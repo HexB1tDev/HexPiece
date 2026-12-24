@@ -47,7 +47,7 @@ public final class StandShots {
         List<Future<BufferedImage>> drawn = new ArrayList<>();
         for (int i = 4; i < args.length; i++) {
             String[] shot = args[i].split(":");
-            drawn.add(pool.submit((Callable<BufferedImage>) () -> shot[0].equals("play") ? play(args[3], shot, w, h) : shot[0].equals("dance") ? dance(args[3], shot, w, h) : carry(args[3], shot, w, h)));
+            drawn.add(pool.submit((Callable<BufferedImage>) () -> shot[0].equals("play") ? play(args[3], shot, w, h) : shot[0].equals("dance") ? dance(args[3], shot, w, h) : shot[0].equals("cradle") ? cradle(shot, w, h) : carry(args[3], shot, w, h)));
         }
         pool.shutdown();
         if (out.endsWith("/")) {
@@ -232,6 +232,61 @@ public final class StandShots {
             }
         }
         couple(to, look, her, c, legs, Double.parseDouble(a[1]) * 14.0);
+        return to.image();
+    }
+
+    /**
+     * A little one in the player's arms: {@code cradle:time:age:gone:rock:swing:amount:VIEW:LOOK:days}, the rest as {@code carry} has it, LOOK
+     * the number of its skin.
+     */
+    static BufferedImage cradle(String[] a, int w, int h) throws Exception {
+        People.Canvas to = new People.Canvas(w, h, 2);
+        to.sky(0x8FBCE6, 0xDDEBF3);
+        Kid kid = new Kid(Integer.parseInt(a[8]), Double.parseDouble(a[9]));
+        double[] c = new double[CosyScene.CHANNELS];
+        double[] at = new double[com.hexhaki.piece.cosy.CradleScene.PLACE];
+        double time = Double.parseDouble(a[1]);
+        double rock = Double.parseDouble(a[4]);
+        double swing = Double.parseDouble(a[5]);
+        double amount = Double.parseDouble(a[6]);
+        String[] view = a[7].split("/");
+        boolean own = view[0].equals("own");
+        com.hexhaki.piece.cosy.CradleScene.at(time, Double.parseDouble(a[2]), Double.parseDouble(a[3]), rock, swing, amount, kid.size, com.hexhaki.piece.cosy.CradleScene.sit(kid.days, com.hexhaki.piece.npc.Stature.height(kid.girl)), own, 5, at, c);
+        if (own) {
+            to.look(new double[] {0.0, 1.62, 0.0}, 180.0 + (view.length > 1 ? Double.parseDouble(view[1]) : 0.0), view.length > 2 ? Double.parseDouble(view[2]) : 0.0, 0.0,
+                70.0);
+        } else {
+            double y = Math.toRadians(Double.parseDouble(view[0]));
+            double p = Math.toRadians(Double.parseDouble(view[1]));
+            double off = 2.6;
+            to.aim(new double[] {Math.sin(y) * Math.cos(p) * off, 1.15 + Math.sin(p) * off, -Math.cos(y) * Math.cos(p) * off - 0.15}, new double[] {0.0, 1.15, -0.15}, 42.0);
+        }
+        for (int x = -6; x < 6; x++) {
+            for (int z = -6; z < 6; z++) {
+                to.quad(new double[][] {{x, 0, z}, {x + 1, 0, z}, {x + 1, 0, z + 1}, {x, 0, z + 1}}, null, null, (x + z & 1) == 0 ? 0xE4D3A2 : 0xDCCA97, false);
+            }
+        }
+        // (the player looks along -z here: right is +x; the child faces back at them)
+        People.Frame f = new People.Frame().move(at[0], at[2], -at[1]).turnDeg(2, at[3]).turnDeg(0, at[4]);
+        kid.yaw = 0.0;
+        kid.draw(to, f, Kid.Does.HELD, time, com.hexhaki.piece.cosy.CradleScene.rocks(rock), null, 0.0);
+        CosyLimb.Sink me = sink(to, People.image(mine));
+        CosyBody.Figure g = new CosyBody.Figure(1.0, 1.0, 0.0, 0.0, false);
+        CosyBody.arms(c, CosyScene.ME, g, me);
+        if (!own) {
+            double[] legs = new double[CosyStand.LEGS];
+            CosyBody.torso(c, CosyScene.ME, g, me);
+            CosyBody.head(c, CosyScene.ME, me);
+            for (int side = 0; side < 2; side++) {
+                double s = 1.4 * amount * Math.cos(swing * 0.6662 + (side == 0 ? 0.0 : Math.PI));
+                int at6 = CosyStand.MINE + side * 6;
+                legs[at6] = side == 0 ? 0.111 : -0.111;
+                legs[at6 + 1] = -Math.sin(s) * 0.703;
+                legs[at6 + 2] = 0.703 - Math.cos(s) * 0.703;
+                legs[at6 + 4] = 1.0;
+            }
+            CosyStand.legs(c, legs, CosyScene.ME, g, me);
+        }
         return to.image();
     }
 

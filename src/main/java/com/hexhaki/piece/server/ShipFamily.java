@@ -97,11 +97,21 @@ public final class ShipFamily {
         return ship.owner != null && !ship.natural && kind(npc) && ship.owner.toString().equals(homeOf(npc));
     }
 
+    /** Whether {@code npc} was told to follow its player, and does. */
+    public static boolean heels(LivingEntity npc) {
+        return npc instanceof Child child ? child.following() : npc instanceof Civilian civilian ? civilian.following()
+            : npc instanceof SeaFighter fighter && fighter.following();
+    }
+
     /**
      * Whether {@code npc} goes about {@code ship} as at home: it lives aboard, or it is of her owner's own (their partner, their child, one who
-     * sails with them) and has come along, unless it was told to keep by their side.
+     * sails with them) and has come along, unless it was told to keep by their side; at night, the ship at anchor, a spouse and a child go to
+     * their beds all the same.
      */
     public static boolean atHome(LivingEntity npc, FleetShip ship) {
+        if (heels(npc)) {
+            return ship.owner != null && !ship.natural && turnsIn(npc, ship) && own(npc, ship.owner.toString());
+        }
         if (livesAboard(npc, ship)) {
             return true;
         }
@@ -109,13 +119,18 @@ public final class ShipFamily {
             return false;
         }
         String owner = ship.owner.toString();
-        if (npc instanceof Child child) {
-            return !child.following() && child.parent().equals(owner);
-        }
-        if (npc instanceof SeaFighter fighter && (fighter.following() || fighter.leader().equals(owner))) {
-            return !fighter.following();
-        }
-        return FamilyServer.partnerOf(npc).equals(owner);
+        return npc instanceof SeaFighter fighter && fighter.leader().equals(owner) || own(npc, owner);
+    }
+
+    /** The child or the partner of the player of id {@code owner}. */
+    private static boolean own(LivingEntity npc, String owner) {
+        return npc instanceof Child child ? child.parent().equals(owner) : FamilyServer.partnerOf(npc).equals(owner);
+    }
+
+    /** Whether it is bedtime for one who keeps by its player's side, aboard {@code ship} lying at anchor. */
+    private static boolean turnsIn(LivingEntity npc, FleetShip ship) {
+        return npc instanceof Mob mob && com.hexhaki.piece.fleet.FleetServer.moored(ship)
+            && ShipLife.night(npc.m_9236_().m_46468_(), npc.m_20148_().hashCode(), young(mob));
     }
 
     /** Everyone of {@code ship}'s aboard her now: who is at home on her, and who sails with her owner; at her seats and guns too. */
@@ -251,6 +266,10 @@ public final class ShipFamily {
         data.m_128379_("HexPieceStays", true);
         if (npc instanceof SeaFighter fighter && fighter.leader().equals(player.m_20148_().toString())) {
             fighter.sail(fighter.leader(), false); // she has a home to go about in: no longer at their heels
+        } else if (npc instanceof Civilian civilian) {
+            civilian.follow("");
+        } else if (npc instanceof Child child) {
+            child.follow(false);
         }
         return line(npc, player, ShipLife.Word.MOVEIN);
     }
@@ -260,6 +279,7 @@ public final class ShipFamily {
         FleetShip ship = mother.m_20202_() instanceof FleetShip seat ? seat : Decks.aboard(mother);
         if (ship != null && ship.owner != null && !ship.natural && ship.owner.toString().equals(parent)) {
             child.getPersistentData().m_128359_(ABOARD, parent);
+            child.follow(false);
         }
     }
 
@@ -316,7 +336,7 @@ public final class ShipFamily {
                 mob.m_6021_(owner.m_20185_(), owner.m_20186_(), owner.m_20189_());
                 continue;
             }
-            if (Decks.aboard(mob) != ship && mob.m_20202_() != ship && !talking(mob, now) && !RomanceActs.holds(mob)) {
+            if (!heels(mob) && Decks.aboard(mob) != ship && mob.m_20202_() != ship && !CarryServer.carried(mob) && !talking(mob, now) && !RomanceActs.holds(mob)) {
                 ship.bringAboard(mob);
             }
         }

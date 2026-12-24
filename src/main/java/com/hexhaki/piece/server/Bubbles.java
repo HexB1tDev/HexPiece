@@ -32,6 +32,10 @@ public final class Bubbles {
         if (speaker == null || text == null || text.isBlank()) {
             return;
         }
+        if (speaker instanceof com.hexhaki.piece.npc.Child child && !child.age().talks()) {
+            // a baby babbles, a toddler has a word or three, whatever they would have to say about it
+            text = com.hexhaki.piece.family.ChildLines.own(child.age(), text, text.hashCode(), child.parentFemale() ? "Mom" : "Dad");
+        }
         try {
             PieceNetwork.around(speaker, new S2CBubble(speaker.m_19879_(), text, SpeechBubble.ticks(text)));
         } catch (RuntimeException failure) {

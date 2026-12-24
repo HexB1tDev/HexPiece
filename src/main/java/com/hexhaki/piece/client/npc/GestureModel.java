@@ -22,7 +22,7 @@ import net.minecraft.world.entity.LivingEntity;
  * A townsperson's or a child's body with its gesture on it, posed as a pirate's or a Marine's is (SeaFighterRenderer.Model): the renderer
  * turns, leans and lifts the whole body about the hips ({@link #turn}), the model lays the head and the limbs out.
  */
-final class GestureModel<T extends LivingEntity> extends PlayerModel<T> {
+class GestureModel<T extends LivingEntity> extends PlayerModel<T> {
     /** The pose of the body drawn now (the render thread's alone), or null. */
     static float[][] pose;
 

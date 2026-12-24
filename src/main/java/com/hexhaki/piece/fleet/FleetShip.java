@@ -2518,6 +2518,9 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         if (mob instanceof com.hexhaki.piece.npc.SeaFighter fighter) {
             return fighter.following() && fighter.leader().equals(owner.m_20148_().toString());
         }
+        if (mob instanceof com.hexhaki.piece.npc.Civilian civilian) {
+            return civilian.follows().equals(owner.m_20148_().toString());
+        }
         if (!(mob instanceof TamableAnimal pet) || !pet.m_21824_() || pet.m_21827_() || pet.m_21523_() || pet.m_20159_() || !pet.m_6084_()
             || !(pet.m_21573_() instanceof GroundPathNavigation)) {
             return false;

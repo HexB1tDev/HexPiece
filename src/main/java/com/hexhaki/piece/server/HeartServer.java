@@ -109,11 +109,20 @@ public final class HeartServer {
         f.name("days", days >= 2L ? String.valueOf(days) : "");
         List<Child> children = level.m_6443_(Child.class, player.m_20191_().m_82400_(CHILDREN),
             one -> one.m_6084_() && one.parent().equals(player.m_20148_().toString()));
-        f.is("kid", !children.isEmpty()).is("kids", children.size() > 1).is("nokid", children.isEmpty() && family.expecting() < 0.0);
+        // (a baby or a toddler has its own things said of it: it does not come home from a fight, nor bake)
+        List<Child> small = new ArrayList<>(children);
+        small.removeIf(one -> one.age().talks());
+        boolean none = children.isEmpty();
+        children = new ArrayList<>(children);
+        children.removeAll(small);
+        f.is("kid", !children.isEmpty()).is("kids", children.size() > 1).is("nokid", none && family.expecting() < 0.0).is("baby", !small.isEmpty());
         f.is("bearing", family.expecting() >= 0.0 && c.female()).is("awaiting", family.expecting() >= 0.0 && she);
         Random random = new Random(npc.m_217043_().m_188503_(1 << 30));
         if (!children.isEmpty()) {
             f.name("child", children.get(random.nextInt(children.size())).given());
+        }
+        if (!small.isEmpty()) {
+            f.name("baby", small.get(random.nextInt(small.size())).given());
         }
         List<ServerPlayer> others = new ArrayList<>(level.m_7654_().m_6846_().m_11314_());
         others.remove(player);

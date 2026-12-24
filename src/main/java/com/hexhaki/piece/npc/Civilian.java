@@ -16,6 +16,7 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
@@ -291,6 +292,56 @@ public class Civilian extends PathfinderMob implements Wed, Bathes {
         }
     }
 
+    /** On one told to follow their partner who plays: whose side they keep by (a player's id); where they were told to wait. */
+    private static final String FOLLOWS = "HexPieceFollows";
+    private static final String WAITS = "HexPieceWaits";
+
+    /** The id of the player whose side they keep by, "" none. */
+    public String follows() {
+        return this.getPersistentData().m_128461_(FOLLOWS);
+    }
+
+    public boolean following() {
+        return !this.follows().isEmpty();
+    }
+
+    /** By the side of the player of id {@code player} from now on; "": no longer, they stay about where they are. */
+    public void follow(String player) {
+        CompoundTag data = this.getPersistentData();
+        if (player.isEmpty()) {
+            if (data.m_128441_(FOLLOWS)) {
+                data.m_128473_(FOLLOWS);
+                CompoundTag at = new CompoundTag();
+                at.m_128405_("X", this.m_20183_().m_123341_());
+                at.m_128405_("Y", this.m_20183_().m_123342_());
+                at.m_128405_("Z", this.m_20183_().m_123343_());
+                data.m_128365_(WAITS, at);
+            }
+            return;
+        }
+        data.m_128359_(FOLLOWS, player);
+        data.m_128473_(WAITS);
+        data.m_128379_("HexPieceStays", true);
+        this.nextWander = 0L;
+    }
+
+    /** After the player they keep by; false if there is none about (one no longer their partner is let go). */
+    private boolean heels(ServerLevel level, long now) {
+        String player = this.follows();
+        if (player.isEmpty()) {
+            return false;
+        }
+        if (PathPace.beat(now, this, 40) && !com.hexhaki.piece.server.FamilyServer.partnerOf(this).equals(player)) {
+            this.follow("");
+            return false;
+        }
+        if (!(level.m_46003_(java.util.UUID.fromString(player)) instanceof ServerPlayer leads) || !leads.m_6084_() || leads.m_5833_()) {
+            return false;
+        }
+        Heels.step(this, this.pace, leads, now);
+        return true;
+    }
+
     /** Where it lives ({x, y, z}), or null. */
     public int[] home() {
         return this.home;
@@ -455,6 +506,9 @@ public class Civilian extends PathfinderMob implements Wed, Bathes {
             return;
         }
         this.talkWith = null;
+        if (this.heels(level, now)) {
+            return; // by their player's side
+        }
         if (com.hexhaki.piece.server.SunServer.tick(this, level, now)) {
             return; // on the beach
         }
@@ -473,6 +527,12 @@ public class Civilian extends PathfinderMob implements Wed, Bathes {
         if (now >= this.nextWander && this.m_21573_().m_26571_()) {
             boolean night = !level.m_46461_();
             this.nextWander = now + (night ? 260 : 100) + this.m_217043_().m_188503_(160);
+            if (this.getPersistentData().m_128441_(WAITS)) {
+                CompoundTag at = this.getPersistentData().m_128469_(WAITS); // told to wait: about that spot
+                this.m_21573_().m_26519_(at.m_128451_("X") + 0.5 + this.m_217043_().m_188500_() * 6.0 - 3.0, at.m_128451_("Y"),
+                    at.m_128451_("Z") + 0.5 + this.m_217043_().m_188500_() * 6.0 - 3.0, 0.7);
+                return;
+            }
             if (this.home != null) {
                 double[] to = com.hexhaki.piece.town.Town.stroll(this.m_20185_() - this.home[0] - 0.5, this.m_20189_() - this.home[2] - 0.5,
                     com.hexhaki.piece.town.Town.about(this.trade(), night), this.m_217043_().m_188500_(), this.m_217043_().m_188500_());

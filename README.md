@@ -487,8 +487,13 @@ Ships are never sold: they are built. Each part is made at a crafting table, and
 - **Learn what they like.** Everyone has a favourite food, flower, colour, weather, hour and animal, a dream and a fear. Ask them on the
   page about the two of you, then take **"How well do I know you?"**: five questions, once a day. Their favourite as a gift counts double,
   and what they say they are craving counts triple.
-- Your child follows you and **grows up** over time: toddler, child, teen and grown. Teach them a lesson once a day; a grown child
-  **fights beside you** with what you taught them.
+- Your child **grows up** a little every day: a **baby**, who sits, babbles and reaches up for you; a **toddler**, who waddles after you; then
+  child, teen and grown. Teach them a lesson once a day; a grown child **fights beside you** with what you taught them.
+- **Pick your little one up.** **Sneak and right click** a baby or a toddler to hold it on your arm. A **right click** rocks it, sneaking and
+  right clicking sets it down, and right clicking a bed tucks it in.
+- **A bed for every child.** Put down a single bed, with no other bed beside it, and a child takes it for its own the moment it is born. At
+  night they go to it by themselves.
+- **"Follow me."** and **"Stop following me."** are always in the talk with your partner and your children.
 
 **Your powers never hurt them.** Your partner, your children and everyone living aboard your ship are safe from everything you do: your
 moves, your blades and your Conqueror's Haki pass them by. They do have a lot to say about your Devil Fruit, though, and so does everyone
@@ -502,7 +507,7 @@ lightning leaps off your body, and milk does not cure it.
 
 - They have a day of their own all over your ship, cabins and hold included: they scrub the decks with a long brush, sit down, watch the sea
   from the rail, keep you company at the helm, and sleep in the ship's beds at night. Bigger ships have room for more friends.
-- **They know whose bed is whose.** A single bed is for the children and for friends. Two single beds set right next to each other are a
+- **They know whose bed is whose.** A single bed is for the children and for friends, and everyone goes to bed only while the ship lies at anchor. Two single beds set right next to each other are a
   couple's bed: your partner takes one half, and lies down beside you whenever you lie in the other, day or night.
 - **The ship's beds are real beds.** Lie down in one and it becomes your **respawn point**, wherever the ship sails afterwards; fall onto one
   and it breaks the fall and bounces you. Nobody sleeps on a ship under way: stop her and **drop the anchor** first (the jump key at the helm).

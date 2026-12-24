@@ -21,12 +21,16 @@ import com.hexhaki.piece.cosy.CarryScene;
 import com.hexhaki.piece.cosy.CosyBody;
 import com.hexhaki.piece.cosy.CosyScene;
 import com.hexhaki.piece.cosy.CosyStand;
+import com.hexhaki.piece.cosy.CradleScene;
 import com.hexhaki.piece.dragon.FireMesh;
+import com.hexhaki.piece.family.ChildRules;
 import com.hexhaki.piece.network.C2SCarry;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CCarry;
 import com.hexhaki.piece.npc.Blinks;
 import com.hexhaki.piece.npc.Build;
+import com.hexhaki.piece.npc.Child;
+import com.hexhaki.piece.npc.Stature;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.HashMap;
 import java.util.Map;
@@ -67,7 +71,8 @@ import net.minecraftforge.fml.common.Mod;
  * jumping, their arms held by a clip of the arms alone ({@link CarryScene#CLIP}); whoever lies in them is drawn here, from the player's own
  * place and the way their body faces, tick for tick (cosy/CarryScene). To the player's own eyes the arms are drawn here as well, and nothing
  * else of them; whoever they hold follows their look, a little behind it. A click at nothing in particular is a kiss, a sneaking one sets
- * them down; nothing is hit and nothing held is used meanwhile.
+ * them down; nothing is hit and nothing held is used meanwhile. A little one of theirs sits on their arm (cosy/CradleScene): it is drawn by
+ * its own renderer, put where {@link #held} has it.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class CarryFx {
@@ -100,10 +105,18 @@ public final class CarryFx {
         final double[] legs = new double[CosyStand.LEGS];
         final double[] axes = new double[9];
         final double[] at = new double[3];
+        /** Whether it is a little one, and its place in the arms (cosy/CradleScene). */
+        final boolean little;
+        final double[] place = new double[CradleScene.PLACE];
 
-        Run(int player, int npc) {
+        Run(int player, int npc, boolean little) {
             this.player = player;
             this.npc = npc;
+            this.little = little;
+        }
+
+        int rock() {
+            return this.little ? CradleScene.ROCK : CarryScene.KISS;
         }
     }
 
@@ -147,7 +160,7 @@ public final class CarryFx {
             return;
         }
         if (run == null || run.npc != m.npc()) {
-            run = new Run(m.player(), m.npc());
+            run = new Run(m.player(), m.npc(), level.m_6815_(m.npc()) instanceof Child);
             RUNS.put(run.player, run);
             if (m.age() < 3 && level.m_6815_(run.npc) instanceof LivingEntity npc && level.m_6815_(run.player) instanceof LivingEntity player) {
                 run.from = npc.m_20182_().m_82546_(player.m_20182_());
@@ -209,10 +222,10 @@ public final class CarryFx {
             LivingEntity player = (LivingEntity) level.m_6815_(run.player);
             run.age++;
             run.gone = run.gone < 0 ? -1 : run.gone + 1;
-            run.kiss = run.kiss < 0 || run.kiss >= CarryScene.KISS ? -1 : run.kiss + 1;
+            run.kiss = run.kiss < 0 || run.kiss >= run.rock() ? -1 : run.kiss + 1;
             if (!run.clip) {
                 run.clip = true;
-                animate(run, CarryScene.CLIP, 9);
+                animate(run, run.little ? CradleScene.CLIP : CarryScene.CLIP, 9);
             }
             run.was = run.way;
             run.way += Math.IEEEremainder(player.m_146908_() - run.way, 360.0) * AFTER;
@@ -337,6 +350,13 @@ public final class CarryFx {
         run.at[0] = feet.f_82479_ + (run.from.f_82479_ + sin * CarryScene.BEFORE) * k;
         run.at[1] = feet.f_82480_ + run.from.f_82480_ * k;
         run.at[2] = feet.f_82481_ + (run.from.f_82481_ - cos * CarryScene.BEFORE) * k;
+        if (npc instanceof Child child) {
+            CradleScene.at(clock % 100_000 + partial, age, gone, run.kiss < 0 ? -1.0 : run.kiss + partial, player.f_267362_.m_267590_(partial),
+                Math.min(1.0, player.f_267362_.m_267711_(partial)), ChildRules.size(child.days()) * Stature.height(child.female()),
+                CradleScene.sit(child.days(), Stature.height(child.female())), own,
+                Math.floorMod(run.seed, 997), run.place, run.c);
+            return true;
+        }
         Build build = CosyLook.build(npc);
         CarryScene.at(clock % 100_000 + partial, age, gone, run.kiss < 0 ? -1.0 : run.kiss + partial, player.f_267362_.m_267590_(partial),
             Math.min(1.0, player.f_267362_.m_267711_(partial)), own, Math.floorMod(run.seed, 997), build.easedWidth(1.0F), build.eased(1.0F), run.c, run.legs);
@@ -358,7 +378,7 @@ public final class CarryFx {
             return;
         }
         for (Run run : RUNS.values()) {
-            if (run.npc == event.getEntity().m_19879_()) {
+            if (run.npc == event.getEntity().m_19879_() && !run.little) {
                 event.setCanceled(true);
                 return;
             }
@@ -409,7 +429,7 @@ public final class CarryFx {
                 if (bodies) {
                     bodies(minecraft, run, buffers, partial, own);
                     says(run, event.getPoseStack(), cam, buffers, partial, own);
-                } else if (run.kiss >= 0) {
+                } else if (run.kiss >= 0 && !run.little) {
                     RenderType type = RenderType.m_269166_();
                     INK.buffer = buffers.m_6299_(type);
                     FireMesh.quality = Math.max(0.35, PieceFx.density());
@@ -431,6 +451,10 @@ public final class CarryFx {
         LivingEntity player = (LivingEntity) level.m_6815_(run.player);
         double[] c = run.c;
         INK.light = minecraft.m_91290_().m_114394_(player, partial);
+        if (run.little) {
+            mine(run, buffers, player, own); // (the little one's own renderer draws it)
+            return;
+        }
         Build build = CosyLook.build(npc);
         ResourceLocation skin = CosyLook.skin(npc);
         if (skin == null) {
@@ -449,12 +473,7 @@ public final class CarryFx {
             CosyBody.head(c, CosyScene.HEAD, INK.on(buffers, type, 0xFFFFFF));
             buffers.m_109912_(type);
         }
-        if (own && player instanceof AbstractClientPlayer mine) {
-            boolean woman = PieceClient.gender(mine.m_19879_()).female();
-            type = RenderType.m_110458_(mine.m_108560_());
-            CosyBody.arms(c, CosyScene.ME, new CosyBody.Figure(1.0, 1.0, 0.0, 0.0, woman || mine.m_108564_().equals("slim")), INK.on(buffers, type, 0xFFFFFF));
-            buffers.m_109912_(type);
-        }
+        mine(run, buffers, player, own);
         if (c[CosyScene.BLUSH] > 0.02) {
             type = RenderType.m_110473_(WHITE);
             INK.on(buffers, type, 0xFF5A6E).alpha = 0.42 * c[CosyScene.BLUSH];
@@ -464,8 +483,57 @@ public final class CarryFx {
         }
     }
 
+    /** One's own arms, to one's own eyes. */
+    private static void mine(Run run, MultiBufferSource.BufferSource buffers, LivingEntity player, boolean own) {
+        if (own && player instanceof AbstractClientPlayer mine) {
+            boolean woman = PieceClient.gender(mine.m_19879_()).female();
+            RenderType type = RenderType.m_110458_(mine.m_108560_());
+            CosyBody.arms(run.c, CosyScene.ME, new CosyBody.Figure(1.0, 1.0, 0.0, 0.0, woman || mine.m_108564_().equals("slim")),
+                INK.on(buffers, type, 0xFFFFFF));
+            buffers.m_109912_(type);
+        }
+    }
+
+    /**
+     * One held in somebody's arms, for its own renderer: how far from its own place it is drawn (blocks), the way its body faces, how it leans
+     * to its side and back (degrees), and how much it is being rocked (0 to 1).
+     */
+    public record Held(double x, double y, double z, float yaw, float roll, float lean, double rock) {
+    }
+
+    /** Where {@code child} is held at this moment, or null if it is not. */
+    public static Held held(LivingEntity child, float partial) {
+        for (Run run : RUNS.values()) {
+            if (run.npc != child.m_19879_() || !run.little) {
+                continue;
+            }
+            if (!moment(run, partial, inside(run))) {
+                return null;
+            }
+            double[] a = run.axes;
+            double[] p = run.place;
+            Vec3 own = child.m_20318_(partial);
+            double x = run.at[0] + p[CradleScene.R] * a[0] + p[CradleScene.U] * a[3] - own.f_82479_;
+            double y = run.at[1] + p[CradleScene.H] - own.f_82480_;
+            double z = run.at[2] + p[CradleScene.R] * a[2] + p[CradleScene.U] * a[5] - own.f_82481_;
+            float faces = (float) Math.toDegrees(Math.atan2(a[3], -a[5])); // back at whoever holds it
+            return new Held(x, y, z, faces, (float) p[CradleScene.ROLL], (float) p[CradleScene.LEAN], CradleScene.rocks(run.kiss < 0 ? -1.0 : run.kiss + partial));
+        }
+        return null;
+    }
+
     /** What they say: over their own head, not over the player's; to the player's own eyes small and near it. */
     private static void says(Run run, PoseStack pose, Vec3 cam, MultiBufferSource.BufferSource buffers, float partial, boolean own) {
+        if (run.little) {
+            double[] a = run.axes;
+            double[] p = run.place;
+            double up = p[CradleScene.H] + (own ? 0.52 : 0.72);
+            double by = own ? 0.30 : 0.0;
+            Vec3 at = new Vec3(run.at[0] + (p[CradleScene.R] + by) * a[0] + p[CradleScene.U] * a[3], run.at[1] + up,
+                run.at[2] + (p[CradleScene.R] + by) * a[2] + p[CradleScene.U] * a[5]);
+            Bubbles.over(Minecraft.m_91087_().f_91073_.m_6815_(run.npc), at, own ? 0.2F : 1.0F, partial, cam, pose, buffers, INK.light);
+            return;
+        }
         Entity npc = Minecraft.m_91087_().f_91073_.m_6815_(run.npc);
         double r = own ? -0.12 : -0.45;
         double u = own ? 1.45 : 0.35;

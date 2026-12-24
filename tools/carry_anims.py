@@ -7,9 +7,9 @@
 # material and claims no rights to it.
 # NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
 # See LICENSE, LEGAL.md and CREDITS.md.
-"""The player's arms while they carry their partner (cosy/CarryScene): one looped clip of the arms alone, carry_hold.json, so that the
-player walks, runs, jumps and looks about under it as ever. The left hand holds the nape of their neck, the right one the hollow of their
-knees; both places are CarryScene's own (LEFT_HOLD, RIGHT_HOLD), so the arms and whoever lies in them meet.
+"""The player's arms while they carry their partner (cosy/CarryScene) or one of their little ones (cosy/CradleScene): one looped clip of
+the arms alone for each, carry_hold.json and cradle_hold.json, so that the player walks, runs, jumps and looks about under it as ever. The
+hands' places are the scenes' own (LEFT_HOLD, RIGHT_HOLD), so the arms and whoever is in them meet.
 
 Usage: python3 tools/carry_anims.py
 """
@@ -25,16 +25,17 @@ import sword_rig as rig  # noqa: E402
 from style_anims import OUT, arm, p  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SCENE = os.path.join(ROOT, "src/main/java/com/hexhaki/piece/cosy/CarryScene.java")
-NAME = "carry_hold"
+SCENES = os.path.join(ROOT, "src/main/java/com/hexhaki/piece/cosy")
+CLIPS = (("carry_hold", "CarryScene.java", "Romance: the partner carried in the arms."),
+         ("cradle_hold", "CradleScene.java", "Family: a little one held in the arms."))
 # a slow breath (ticks), and how far it lifts the hands (degrees)
 BREATH = 72
 LIFT = 1.4
 
 
-def holds():
+def holds(scene):
     """Both hands' places (blocks: right, ahead, up), in the clip's frame (it faces -z)."""
-    text = open(SCENE, encoding="utf-8").read()
+    text = open(os.path.join(SCENES, scene), encoding="utf-8").read()
     out = {}
     for side in ("left", "right"):
         r, u, h = (float(v) for v in re.search(side.upper() + r"_HOLD = \{([^}]*)\}", text).group(1).split(","))
@@ -88,16 +89,16 @@ def reach(q, side, goal):
     return posed(best[1])
 
 
-def pose():
+def pose(scene):
     q = p(rightArm=arm(0, 0, 0), leftArm=arm(0, 0, 0))
-    for side, goal in holds().items():
+    for side, goal in holds(scene).items():
         q = reach(q, side, goal)
     return q
 
 
-def main():
-    q = pose()
-    for side, goal in holds().items():
+def clip(name, scene, about):
+    q = pose(scene)
+    for side, goal in holds(scene).items():
         print(side, {k: round(float(v), 2) for k, v in q[side + "Arm"].items()}, "off by %.4f" % np.linalg.norm(at(q, side, 10.0) - goal),
               "elbow", np.round(at(q, side, 4.0), 3))
     moves = []
@@ -106,14 +107,19 @@ def main():
             for channel, value in q[part].items():
                 up = LIFT if tick == BREATH // 2 and channel == "pitch" else 0.0
                 moves.append({"tick": tick, "easing": "linear" if tick == 0 else "inoutsine", part: {channel: round(float(value) - up, 3)}})
-    data = {"version": 3, "name": NAME, "author": "HexB1tDev", "description": "Romance: the partner carried in the arms.",
+    data = {"version": 3, "name": name, "author": "HexB1tDev", "description": about,
             "emote": {"beginTick": 0, "endTick": BREATH, "stopTick": BREATH, "isLoop": True, "returnTick": 0, "degrees": True,
                       "easeBeforeKeyframe": True, "moves": moves}}
-    path = os.path.join(OUT, NAME + ".json")
+    path = os.path.join(OUT, name + ".json")
     with open(path, "w", encoding="utf-8") as handle:
         json.dump(data, handle, indent=1)
         handle.write("\n")
-    print("wrote", NAME, anim.lint(anim.load(path)))
+    print("wrote", name, anim.lint(anim.load(path)))
+
+
+def main():
+    for name, scene, about in CLIPS:
+        clip(name, scene, about)
 
 
 if __name__ == "__main__":

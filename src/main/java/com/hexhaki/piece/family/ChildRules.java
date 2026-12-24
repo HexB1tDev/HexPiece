@@ -11,30 +11,52 @@
 package com.hexhaki.piece.family;
 
 /**
- * 4.2.0 (the owner: "being able to teach your kid this and that"): a child's growing up and its lessons (pure, tested; HexGhoul's
- * family/ChildRules made HexPiece's): its age by the days since it was born ({@link Age}: a toddler, a child, a teen, grown), how big it
- * is drawn, and what a parent can teach it ({@link Lesson}): each lesson once a day, each time a step further ({@link #STEP}), from the
- * age it can take it. What it learned shows: a grown child fights beside its parent with what it was taught ({@link #damage}).
+ * A child's growing up and its lessons (pure, tested). Its age goes by the days since it was born ({@link Age}): a baby, who sits, babbles
+ * and is carried about; a toddler, who waddles after its parents and has a few words; a child, a teen, and grown. How tall it is and how
+ * its body is made ({@link #height}, {@link #limbs}: a little one's head is a grown one's, its body and limbs half as big) change
+ * smoothly from day to day. What a parent can teach it ({@link Lesson}): each lesson once a day, each time a step further ({@link #STEP}),
+ * from the age it can take it; a grown child fights beside its parent with what it was taught ({@link #damage}).
  */
 public final class ChildRules {
-    /** Its ages, the day each begins (days since it was born), and how big it is drawn (of a grown player's size). */
+    /**
+     * Its ages: the day each begins (days since it was born), how tall it is on that day (blocks), and how big its body and limbs are against
+     * a player's while its head is a player's (1: a player's own proportions).
+     */
     public enum Age {
-        TODDLER("Toddler", 0, 0.45F), CHILD("Child", 1, 0.6F), TEEN("Teen", 4, 0.8F), GROWN("Grown", 8, 0.95F);
+        BABY("Baby", 0, 0.75F, 0.5F), TODDLER("Toddler", 2, 1.0F, 0.5F), CHILD("Child", 5, 1.4F, 1.0F), TEEN("Teen", 9, 1.72F, 1.0F),
+        GROWN("Grown", 16, 1.96F, 1.0F);
 
         public final String label;
         public final int from;
-        public final float size;
+        public final float height;
+        public final float limbs;
 
-        Age(String label, int from, float size) {
+        Age(String label, int from, float height, float limbs) {
             this.label = label;
             this.from = from;
-            this.size = size;
+            this.height = height;
+            this.limbs = limbs;
+        }
+
+        /** Whether it is on its feet yet. */
+        public boolean walks() {
+            return this != BABY;
+        }
+
+        /** Whether it is small enough to be carried in the arms. */
+        public boolean carried() {
+            return this == BABY || this == TODDLER;
+        }
+
+        /** Whether it can say whole sentences. */
+        public boolean talks() {
+            return this.ordinal() >= CHILD.ordinal();
         }
     }
 
     /** What a parent can teach (sent by order on the lessons' page: six, TOPIC_1 to TOPIC_6), from which age. */
     public enum Lesson {
-        FIGHTING("How to fight", Age.CHILD), HAKI("Haki", Age.TEEN), SWIMMING("How to swim", Age.TODDLER), SAILING("Reading the sea", Age.CHILD),
+        FIGHTING("How to fight", Age.CHILD), HAKI("Haki", Age.TEEN), SWIMMING("How to swim", Age.CHILD), SAILING("Reading the sea", Age.CHILD),
         MANNERS("Manners", Age.TODDLER), COOKING("Cooking", Age.CHILD);
 
         public final String label;
@@ -58,7 +80,7 @@ public final class ChildRules {
 
     /** Its age {@code days} after it was born. */
     public static Age age(long days) {
-        Age now = Age.TODDLER;
+        Age now = Age.BABY;
         for (Age age : Age.values()) {
             if (days >= age.from) {
                 now = age;
@@ -67,16 +89,45 @@ public final class ChildRules {
         return now;
     }
 
-    /** How big it is drawn {@code days} after it was born, growing smoothly between the ages. */
-    public static float size(double days) {
+    /** How tall it is {@code days} after it was born (blocks), growing smoothly between the ages. */
+    public static float height(double days) {
         Age[] all = Age.values();
         for (int i = 0; i + 1 < all.length; i++) {
             if (days < all[i + 1].from) {
                 double t = Math.max(0.0, (days - all[i].from) / (all[i + 1].from - all[i].from));
-                return (float) (all[i].size + (all[i + 1].size - all[i].size) * t);
+                return (float) (all[i].height + (all[i + 1].height - all[i].height) * t);
             }
         }
-        return Age.GROWN.size;
+        return Age.GROWN.height;
+    }
+
+    /** How big its body and limbs are against a player's {@code days} after it was born, its head a player's: a little one's for long, then a child's. */
+    public static float limbs(double days) {
+        Age[] all = Age.values();
+        for (int i = 0; i + 1 < all.length; i++) {
+            if (days < all[i + 1].from) {
+                double t = Math.max(0.0, (days - all[i].from) / (all[i + 1].from - all[i].from));
+                return (float) (all[i].limbs + (all[i + 1].limbs - all[i].limbs) * t * t);
+            }
+        }
+        return Age.GROWN.limbs;
+    }
+
+    /** What its body, made as {@link #limbs} has it, is drawn at to be as tall as {@link #height}: a player's is 32 pixels, 8 of them the head. */
+    public static float size(double days) {
+        return height(days) * 16.0F / (8.0F + 24.0F * limbs(days));
+    }
+
+    /** The days of a child kept from before the ages were set apart as they are now (a toddler from its first day, grown on its eighth). */
+    public static double renewed(double days) {
+        double[] was = {0.0, 1.0, 4.0, 8.0};
+        double[] is = {Age.TODDLER.from, Age.CHILD.from, Age.TEEN.from, Age.GROWN.from};
+        for (int i = 0; i + 1 < was.length; i++) {
+            if (days < was[i + 1]) {
+                return is[i] + (is[i + 1] - is[i]) * Math.max(0.0, days - was[i]) / (was[i + 1] - was[i]);
+            }
+        }
+        return days + Age.GROWN.from - was[3];
     }
 
     /** True if a child of {@code age} can take {@code lesson} now. */

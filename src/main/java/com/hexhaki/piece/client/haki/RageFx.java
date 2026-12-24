@@ -183,7 +183,7 @@ public final class RageFx {
         EntityRenderer renderer = minecraft.m_91290_().m_114382_(lost);
         run.skin = renderer == null ? null : renderer.m_5478_(lost);
         run.slim = !(lost instanceof Child);
-        run.size = lost instanceof Child child ? ChildRules.size(child.days()) * com.hexhaki.piece.npc.Stature.height(child.female()) : 1.0;
+        run.size = lost instanceof Child child ? ChildRules.height(child.days()) / 2.0F * com.hexhaki.piece.npc.Stature.height(child.female()) : 1.0;
         run.name = lost.m_7755_().getString();
     }
 

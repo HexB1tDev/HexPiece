@@ -140,7 +140,11 @@ public final class SeaTalk {
         /** A blanket under the night sky (server/StarServer). */
         STARS("Let's watch the stars."),
         /** Who blinks first, here and now (server/StareServer). */
-        STARE("Bet you blink first.");
+        STARE("Bet you blink first."),
+        /** The player's baby or toddler: a game, a tickle, up into the arms (server/CarryServer). */
+        PLAY("Peekaboo!"),
+        TICKLE("Tickle, tickle, tickle!"),
+        PICK_UP("Come here, up you go.");
 
         /** 4.3.2: the page of other things to say, in its order. */
         public static final Choice[] SOCIAL = {BRAG, JOKE, ADVICE, RUMOURS, COMPLIMENT, DRINK};
@@ -211,6 +215,8 @@ public final class SeaTalk {
         MOVE_IN, MOVE_OUT,
         /** The page of kisses. */
         KISSES,
+        /** The player's little one picked up. */
+        PICK_UP,
         /** A date: where to, and off they go. */
         DATE,
         /** The market opens (server/MarketServer). */
@@ -405,6 +411,7 @@ public final class SeaTalk {
             case PIRATE -> SeaRules.TITLES[0][Math.max(0, Math.min(2, c.rank()))];
             case MARINE -> SeaRules.TITLES[1][Math.max(0, Math.min(2, c.rank()))];
             case CHILD -> "Your " + (c.family().kid() == null ? "" : switch (c.family().kid().age()) {
+                case BABY -> "baby ";
                 case TODDLER -> "little ";
                 case TEEN -> "teenage ";
                 case GROWN -> "grown ";
@@ -459,15 +466,26 @@ public final class SeaTalk {
     /** The answers it allows now on the first page. */
     public static List<Choice> choices(Context c) {
         List<Choice> out = new ArrayList<>();
+        if (c.speaker() == Speaker.CHILD && small(c)) {
+            boolean walks = c.family().kid().age().walks();
+            out.add(Choice.PICK_UP);
+            out.add(Choice.PLAY);
+            out.add(Choice.TICKLE);
+            if (walks) {
+                out.add(Choice.TEACH);
+                out.add(c.following() ? Choice.STAY : Choice.FOLLOW);
+            }
+            home(c, out);
+            out.add(Choice.LEAVE);
+            return out;
+        }
         if (c.speaker() == Speaker.CHILD) {
             out.add(Choice.WHO);
             out.add(Choice.CHAT);
             out.add(Choice.TEACH);
             out.add(Choice.NEWS);
             out.add(Choice.KIND_WORD);
-            if (!c.aboard()) {
-                out.add(c.following() ? Choice.STAY : Choice.FOLLOW);
-            }
+            out.add(c.following() ? Choice.STAY : Choice.FOLLOW);
             home(c, out);
             out.add(Choice.LEAVE);
             return out;
@@ -498,6 +516,9 @@ public final class SeaTalk {
         out.add(Choice.NEWS);
         if (c.speaker() == Speaker.CIVILIAN) {
             out.add(Choice.KIND_WORD);
+        }
+        if (c.family().partner() && !c.ally()) {
+            out.add(c.following() ? Choice.STAY : Choice.FOLLOW);
         }
         if (c.speaker() != Speaker.CIVILIAN && c.sameSide()) {
             if (c.ally()) {
@@ -558,6 +579,12 @@ public final class SeaTalk {
                     : "Let me buy you a drink.");
             } else if (choice == Choice.INVITE) {
                 out.add(c.speaker() == Speaker.PIRATE ? "Sail with me. Join my crew." : "Fall in. Patrol with me.");
+            } else if (choice == Choice.STAY && (c.speaker() == Speaker.CHILD || c.family().partner())) {
+                out.add("Stop following me.");
+            } else if (choice == Choice.PICK_UP) {
+                out.add("Pick " + c.given() + " up.");
+            } else if (choice == Choice.PLAY && c.family().kid() != null && c.family().kid().age().walks()) {
+                out.add("Let's play!");
             } else if (c.speaker() == Speaker.CHILD && choice == Choice.WHO) {
                 out.add("How are you, sweetheart?");
             } else if (c.speaker() == Speaker.CHILD && choice == Choice.KIND_WORD) {
@@ -623,8 +650,8 @@ public final class SeaTalk {
             case BACK -> new Reply(pick(BACK_TO, c.seed() + c.regard()), 0, Effect.BACK);
             case KIND_WORD -> kindWord(c);
             case INVITE -> invite(c);
-            case FOLLOW -> c.ally() ? new Reply(follow(c), 0, Effect.FOLLOW) : new Reply("Follow you where?", 0, Effect.NONE);
-            case STAY -> c.ally() ? new Reply(stay(c), 0, Effect.STAY) : new Reply("I stand where I please.", 0, Effect.NONE);
+            case FOLLOW -> c.family().partner() ? new Reply(pick(PARTNER_FOLLOWS, c.seed() + c.regard()), 0, Effect.FOLLOW) : c.ally() ? new Reply(follow(c), 0, Effect.FOLLOW) : new Reply("Follow you where?", 0, Effect.NONE);
+            case STAY -> c.family().partner() ? new Reply(pick(PARTNER_STAYS, c.seed() + c.regard()), 0, Effect.STAY) : c.ally() ? new Reply(stay(c), 0, Effect.STAY) : new Reply("I stand where I please.", 0, Effect.NONE);
             case PART -> c.ally() ? new Reply(part(c), 0, Effect.PART) : new Reply("We were never together.", 0, Effect.NONE);
             case INSULT -> insult(c);
             case MORE -> new Reply(pick(SOCIAL_OPENED, c.seed() + c.regard()), 0, Effect.SOCIAL);
@@ -1002,6 +1029,10 @@ public final class SeaTalk {
     }
 
     /** A partner asked who they are, what is new, and told something kind. */
+    static final String[] PARTNER_FOLLOWS = {"Lead the way, love. I'm right beside you.", "With you? Anywhere.", "Finally. I was getting tired of missing you.",
+        "Hold my hand and I'll follow you off the edge of the map."};
+    static final String[] PARTNER_STAYS = {"Alright. I'll be right here. Don't take too long.", "Fine, but you owe me a kiss when you're back.",
+        "I'll keep the place warm for you.", "Okay. Be careful out there, love."};
     static final String[] PARTNER_WHO = {"Who am I? I'm {name}. The one who gets to keep you.", "Very funny. {name}. Yours. Remember now?",
         "Did you hit your head? It's me, silly. Come here, let me look at you.", "{name}. Best thing that ever happened to you. You said so yourself.",
         "You know every freckle I have and you're asking my name?", "I'm {name}, and I'm in love with an idiot. It's you. You're the idiot."};
@@ -1358,7 +1389,8 @@ public final class SeaTalk {
     /** The tag under its name: a child following or waiting, a partner, a spouse, one expecting, another player's; "" for anyone else. */
     public static String tag(Context c) {
         if (c.speaker() == Speaker.CHILD) {
-            return c.following() ? "FOLLOWS YOU" : "WAITS HERE";
+            Kid kid = c.family().kid();
+            return kid != null && !kid.age().walks() ? "TOO SMALL TO WALK" : c.following() ? "FOLLOWS YOU" : "WAITS HERE";
         }
         Family f = c.family();
         if (f.married()) {
@@ -1470,13 +1502,23 @@ public final class SeaTalk {
 
     // ---------------------------------------------------------------- 4.2.0: a child
 
+    /** Whether it is the player's baby or toddler, who has its own few words (family/ChildLines). */
+    static boolean small(Context c) {
+        return c.speaker() == Speaker.CHILD && c.family().kid() != null && !c.family().kid().age().talks();
+    }
+
+    private static String little(Context c, com.hexhaki.piece.family.ChildLines.When when) {
+        return com.hexhaki.piece.family.ChildLines.of(c.family().kid().age(), when, c.seed() * 31 + c.regard() * 7 + when.ordinal(), c.family().kid().parentWord());
+    }
+
     static String childGreeting(Context c) {
+        if (small(c)) {
+            return little(c, com.hexhaki.piece.family.ChildLines.When.GREET);
+        }
         Kid kid = c.family().kid();
         String word = kid == null ? "Hi" : kid.parentWord();
         com.hexhaki.piece.family.ChildRules.Age age = kid == null ? com.hexhaki.piece.family.ChildRules.Age.CHILD : kid.age();
         return switch (age) {
-            case TODDLER -> pick(new String[] {word + "! " + word + "! Up! Up!", "Ba-ba-bah! *giggles*", word + "! Look! A bug!"}, c.seed()
-                + c.regard());
             case CHILD -> switch (c.temper()) {
                 case SHY -> word + "... can we stay together today?";
                 case CHEEKY -> word + "! Bet you can't catch me! ...Okay, okay, what is it?";
@@ -1518,6 +1560,18 @@ public final class SeaTalk {
         Kid kid = c.family().kid();
         String word = kid == null ? "Hey" : kid.parentWord();
         int topic = choice.topic();
+        if (small(c)) {
+            return switch (choice) {
+                case PLAY -> new Reply(little(c, com.hexhaki.piece.family.ChildLines.When.PLAY), c.kindToday() ? 0 : SeaBonds.KIND, Effect.NONE);
+                case TICKLE -> new Reply(little(c, com.hexhaki.piece.family.ChildLines.When.TICKLE), 0, Effect.NONE);
+                case PICK_UP -> new Reply("", 0, Effect.PICK_UP);
+                case TEACH -> new Reply(little(c, com.hexhaki.piece.family.ChildLines.When.LESSONS), 0, Effect.LESSONS);
+                case FOLLOW -> new Reply(little(c, com.hexhaki.piece.family.ChildLines.When.FOLLOW), 0, Effect.FOLLOW);
+                case STAY -> new Reply(little(c, com.hexhaki.piece.family.ChildLines.When.STAY), 0, Effect.STAY);
+                case BACK -> new Reply(little(c, com.hexhaki.piece.family.ChildLines.When.GREET), 0, Effect.BACK);
+                default -> new Reply("", 0, Effect.CLOSE);
+            };
+        }
         if (topic >= 0) {
             boolean known = (c.learned() & 1 << topic) != 0;
             return new Reply(topic(c, topic), known ? 0 : SeaBonds.TOPIC, Effect.NONE);
@@ -1564,7 +1618,7 @@ public final class SeaTalk {
         labels.add("");
         choices.add(Choice.LEAVE);
         labels.add("");
-        return new Page(pick(new String[] {"What are we learning today?", "Teach me, teach me!", "Okay! I'm ready!"}, c.seed() + c.regard()),
+        return new Page(small(c) ? little(c, com.hexhaki.piece.family.ChildLines.When.LESSONS) : pick(new String[] {"What are we learning today?", "Teach me, teach me!", "Okay! I'm ready!"}, c.seed() + c.regard()),
             choices, labels);
     }
 
@@ -1574,13 +1628,16 @@ public final class SeaTalk {
         com.hexhaki.piece.family.ChildRules.Lesson lesson = com.hexhaki.piece.family.ChildRules.Lesson.values()[Math.max(0,
             Math.min(com.hexhaki.piece.family.ChildRules.Lesson.values().length - 1, index))];
         if (kid == null || !com.hexhaki.piece.family.ChildRules.ready(lesson, kid.age())) {
-            return new Reply("I'm too little for that! Wait till I'm " + lesson.from.label.toLowerCase(java.util.Locale.ROOT) + "!", 0, Effect.NONE);
+            return new Reply(small(c) ? little(c, com.hexhaki.piece.family.ChildLines.When.TOO_SMALL) : "I'm too little for that! Wait till I'm " + lesson.from.label.toLowerCase(java.util.Locale.ROOT) + "!", 0, Effect.NONE);
         }
         if ((kid.taughtToday() & 1 << index) != 0) {
-            return new Reply("We already did that today! My head's full. Tomorrow?", 0, Effect.NONE);
+            return new Reply(small(c) ? little(c, com.hexhaki.piece.family.ChildLines.When.ENOUGH) : "We already did that today! My head's full. Tomorrow?", 0, Effect.NONE);
         }
         int after = Math.min(com.hexhaki.piece.family.ChildRules.MOST, kid.lessons()[index] + com.hexhaki.piece.family.ChildRules.STEP);
         boolean done = after >= com.hexhaki.piece.family.ChildRules.MOST;
+        if (small(c)) {
+            return new Reply(little(c, com.hexhaki.piece.family.ChildLines.When.TAUGHT), 2, Effect.NONE);
+        }
         String line = switch (lesson) {
             case FIGHTING -> done ? "HYAH! *a perfect strike* I did it! I really did it! I fight just like you!"
                 : pick(new String[] {"Like this? Hyah! *wobbles* ...Again!", "Feet apart, fists up... HYAH! Was that better?",

@@ -57,10 +57,10 @@ public final class HeartTalk {
     public static final Set<String> VOICES = Set.of("warm", "shy", "gruff", "sly", "loud");
     /** Everything else {@code when} can ask for. */
     public static final Set<String> KNOWN = Set.of("married", "dating", "aboard", "ashore", "night", "rain", "pirate", "marine", "drifter", "low", "known",
-        "feared", "legend", "kid", "kids", "nokid", "bearing", "awaiting", "others", "ship", "far", "island", "npcpirate", "npcmarine", "fisher", "merchant",
+        "feared", "legend", "kid", "kids", "nokid", "baby", "bearing", "awaiting", "others", "ship", "far", "island", "npcpirate", "npcmarine", "fisher", "merchant",
         "sailor", "shipwright", "innkeeper", "farmer", "dockhand", "doctor", "cook", "noble", "mayor", "traveler", "townsfolk", "dealer");
     /** Every name a line can hold. */
-    public static final Set<String> NAMES = Set.of("player", "bounty", "title", "ship", "island", "far", "child", "other", "days", "pet", "looks", "spouse",
+    public static final Set<String> NAMES = Set.of("player", "bounty", "title", "ship", "island", "far", "child", "baby", "other", "days", "pet", "looks", "spouse",
         "self", "she", "parent");
 
     /** One conversation: its number (its first words', the same from one version to the next), what it is about, when it can be had, what they say, the answers, and what they say to each. */

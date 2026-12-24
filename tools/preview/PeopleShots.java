@@ -29,6 +29,7 @@ import javax.imageio.ImageIO;
  * Sheets of the sea's people as the game draws them ({@link People}): {@code PeopleShots OUT.png COLUMNS WxH SHOT...}; OUT ending in "/":
  * a folder of frames, one a shot. A shot is {@code sun:GESTURE:t:LOOK:VIEW[:day]} (somebody on their towel), {@code walk:WALK:swing:LOOK:VIEW}
  * (somebody walking their own way), {@code act:GESTURE:t:LOOK:VIEW} (somebody at one of their gestures, on their feet),
+ * {@code child:...} (one of a player's children: {@link Kid#shot}),
  * {@code stand:NONE:0:LOOK:VIEW[:day[:shut[:clock]]]} (somebody in swimwear, or in a stance), VIEW the camera's yaw about them.
  */
 public final class PeopleShots {
@@ -90,6 +91,9 @@ public final class PeopleShots {
     }
 
     static BufferedImage draw(String[] shot, int w, int h) throws Exception {
+        if (shot[0].equals("child")) {
+            return Kid.shot(shot, w, h);
+        }
         People.Canvas to = new People.Canvas(w, h, 2);
         to.sky(0x7FB8E6, 0xD6ECF5);
         People.Body body = body(shot[3]);

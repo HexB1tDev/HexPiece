@@ -33,12 +33,13 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 
 /**
- * A player's child (HexGhoul's ChildNpc made HexPiece's), born of a player and their partner (server/FamilyServer): a daughter or a son in
- * one of its kind's skins (textures/piece/npc/child_<look>.png, 0 to 5 daughters, 6 to 11 sons, HexGhoul's own), its name, its parents. It
- * grows up over eight Minecraft days ({@link ChildRules.Age}: a toddler, a child, a teen, grown; drawn bigger as it does), follows its
- * parent or waits where it was told, talks with them (its own lines, npc/SeaTalk), and learns what they teach it, a lesson a day each
- * ({@link ChildRules.Lesson}). Grown, it fights beside its parent with what it learned: whoever strikes them or it, a blow as hard as its
- * fighting and its Haki ({@link ChildRules#damage}). Younger, it runs from a blow. It never goes away when no one is near.
+ * A player's child, born of a player and their partner (server/FamilyServer): a daughter or a son in one of its kind's skins
+ * (textures/piece/npc/child_<look>.png, 0 to 5 daughters, 6 to 11 sons), its name, its parents. It grows up over sixteen Minecraft days
+ * ({@link ChildRules.Age}). A baby sits where it was put, babbles, and is carried about in its parent's arms (server/CarryServer); nothing
+ * harms it. A toddler waddles after them. Older, it follows its parent or waits where it was told, talks with them (its own lines,
+ * npc/SeaTalk), and learns what they teach it, a lesson a day each ({@link ChildRules.Lesson}). At night it sleeps in a single bed of its
+ * own (server/ChildBeds, fleet/DeckHome). Grown, it fights beside its parent with what it learned: whoever strikes them or it, a blow as
+ * hard as its fighting and its Haki ({@link ChildRules#damage}). Younger, it runs from a blow. It never goes away when no one is near.
  */
 public class Child extends PathfinderMob implements Acts {
     static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.m_135353_(Child.class, EntityDataSerializers.f_135028_);
@@ -50,6 +51,8 @@ public class Child extends PathfinderMob implements Acts {
     /** Whose power it stands looking at (null: no one's). */
     private LivingEntity marvels;
     static final String SAVED = "HexPieceChild";
+    /** On a child whose days are counted by the ages as they are now ({@link ChildRules#renewed}). */
+    private static final String AGES = "Ages";
     /** How many looks: the first half daughters'. */
     public static final int LOOKS = 12;
     static final double HEALTH = 20.0;
@@ -59,6 +62,8 @@ public class Child extends PathfinderMob implements Acts {
     static final double REACH = 2.4;
     static final int SWING = 18;
     static final int RUN_TICKS = 80;
+    /** So near somebody a baby holds up its arms (blocks). */
+    static final double REACHES = 2.3;
 
     /** When it looks for its way again. */
     private final PathPace pace = new PathPace();
@@ -71,6 +76,12 @@ public class Child extends PathfinderMob implements Acts {
     private LivingEntity runFrom;
     private ServerPlayer parentSeen;
     private ChildRules.Age grownTo;
+    /** What its box was last made for (its growth and its look). */
+    private int boxed = -1;
+    /** Every client: a baby's arms up to its parent, now and a tick before (0 to 1). */
+    private float reach;
+    private float reachWas;
+    private long nap = -1;
 
     public Child(EntityType<? extends Child> type, Level level) {
         super(type, level);
@@ -104,6 +115,9 @@ public class Child extends PathfinderMob implements Acts {
 
     @Override
     public void act(Gesture gesture, long now) {
+        if (gesture != Gesture.NONE && !this.age().walks()) {
+            return; // (a baby sits)
+        }
         if (DeckBrush.held(gesture)) {
             this.marvels = null; // at work, it looks at that
         }
@@ -207,6 +221,77 @@ public class Child extends PathfinderMob implements Acts {
         this.saved().m_128379_("Following", follow);
     }
 
+    /** The bed it sleeps in ({x, y, z} of its head end), or null (server/ChildBeds). */
+    public int[] bed() {
+        CompoundTag s = this.saved();
+        return s.m_128471_("Bed") ? new int[] {s.m_128451_("BedX"), s.m_128451_("BedY"), s.m_128451_("BedZ")} : null;
+    }
+
+    public void bed(int[] at) {
+        CompoundTag s = this.saved();
+        s.m_128379_("Bed", at != null);
+        if (at != null) {
+            s.m_128405_("BedX", at[0]);
+            s.m_128405_("BedY", at[1]);
+            s.m_128405_("BedZ", at[2]);
+        }
+    }
+
+    /** Put to bed by day: it sleeps till {@code until} (game ticks). */
+    public void nap(long until) {
+        this.nap = until;
+    }
+
+    public boolean napping(long now) {
+        return now < this.nap;
+    }
+
+    // ------------------------------------------------------------------------------------------------------ its body
+
+    /** A little one's box is a little one's: as tall as it stands, or sits. */
+    @Override
+    public net.minecraft.world.entity.EntityDimensions m_6972_(net.minecraft.world.entity.Pose pose) {
+        if (pose == net.minecraft.world.entity.Pose.SLEEPING) {
+            return super.m_6972_(pose);
+        }
+        double days = this.days();
+        float limbs = ChildRules.limbs(days);
+        float tall = ChildRules.height(days) * Stature.height(this.female());
+        if (!this.age().walks()) {
+            tall -= (float) (com.hexhaki.piece.family.ChildPose.seat(limbs) * ChildRules.size(days) * Stature.height(this.female()));
+        }
+        return net.minecraft.world.entity.EntityDimensions.m_20395_(0.30F + 0.30F * limbs, tall);
+    }
+
+    @Override
+    public void m_8119_() {
+        int box = this.f_19804_.m_135370_(GROWTH) * LOOKS + this.look();
+        if (box != this.boxed) {
+            this.boxed = box;
+            this.m_6210_();
+        }
+        super.m_8119_();
+        if (this.m_9236_().f_46443_ && !this.age().walks()) {
+            boolean near = false;
+            for (Player player : this.m_9236_().m_45976_(Player.class, this.m_20191_().m_82400_(REACHES))) {
+                near |= !player.m_5833_() && player.m_20280_(this) < REACHES * REACHES;
+            }
+            this.reachWas = this.reach;
+            this.reach += ((near ? 1.0F : 0.0F) - this.reach) * 0.16F;
+        }
+    }
+
+    /** How far a baby has its arms up to be lifted, somebody close by (0 to 1). */
+    public float reaching(float partial) {
+        return this.reachWas + (this.reach - this.reachWas) * partial;
+    }
+
+    /** One held low in its parent's arms is drawn although its own place is out of their sight. */
+    @Override
+    public net.minecraft.world.phys.AABB m_6921_() {
+        return this.age().carried() ? this.m_20191_().m_82400_(1.6) : this.m_20191_();
+    }
+
     /** What each lesson has come to (0 to 100, in Lesson order). */
     public int[] lessons() {
         int[] out = new int[ChildRules.Lesson.values().length];
@@ -223,11 +308,14 @@ public class Child extends PathfinderMob implements Acts {
 
     /** 4.2.8: it runs from {@code from} for a while (a sea king, the Lord of the Coast, near). */
     public void run(LivingEntity from, long now) {
-        if (com.hexhaki.piece.server.ShipFamily.stands(this)) {
+        if (com.hexhaki.piece.server.ShipFamily.stands(this) || !this.age().walks() || com.hexhaki.piece.server.CarryServer.carried(this)) {
             return;
         }
         this.runFrom = from;
         this.runUntil = now + 100;
+        if (this.m_5803_()) {
+            this.m_5796_();
+        }
         this.talkWith = null;
         if (this.marvels != null) {
             this.act(Gesture.NONE, now);
@@ -271,6 +359,7 @@ public class Child extends PathfinderMob implements Acts {
         s.m_128359_("Other", other);
         s.m_128356_("Born", born);
         s.m_128379_("Following", true);
+        s.m_128379_(AGES, true);
         this.ready = false;
     }
 
@@ -280,6 +369,16 @@ public class Child extends PathfinderMob implements Acts {
             s.m_128356_("Born", now);
             s.m_128405_("Look", this.m_217043_().m_188503_(LOOKS));
             s.m_128359_("Given", SeaNames.given(this.seed(), female(s.m_128451_("Look"))));
+            s.m_128379_(AGES, true);
+        }
+        if (!s.m_128471_(AGES)) {
+            // from before there were babies: as grown now as it was then, and at home where it lives
+            s.m_128379_(AGES, true);
+            double days = Math.max(0L, now - s.m_128454_("Born")) / 24000.0;
+            s.m_128356_("Born", now - (long) (ChildRules.renewed(days) * 24000.0));
+            if (!com.hexhaki.piece.server.ShipFamily.homeOf(this).isEmpty()) {
+                this.follow(false);
+            }
         }
         this.f_19804_.m_135381_(LOOK, s.m_128451_("Look"));
         this.m_6593_(Component.m_237113_(this.given()));
@@ -351,12 +450,18 @@ public class Child extends PathfinderMob implements Acts {
         if (this.grownTo != null && age != this.grownTo && parent != null) {
             // it grew up a stage: its parent is told
             com.hexhaki.piece.server.Say.to(parent, com.hexhaki.piece.server.Say.Look.FAMILY, this.given(), switch (age) {
-                case CHILD -> "walking and talking already";
+                case BABY, TODDLER -> "on two feet, all by " + (this.female() ? "her" : "him") + "self";
+                case CHILD -> "not so little any more, and full of questions";
                 case TEEN -> "a teenager now, old enough to learn Haki";
                 default -> "all grown up, and ready to fight alongside the family";
             });
         }
         this.grownTo = age;
+        if (com.hexhaki.piece.server.CarryServer.carried(this)) {
+            this.m_21573_().m_26573_();
+            this.runFrom = null;
+            return; // in its parent's arms
+        }
         if (this.runFrom != null && now < this.runUntil && this.runFrom.m_6084_()) {
             if (PathPace.beat(now, this, 10)) {
                 double dx = this.m_20185_() - this.runFrom.m_20185_();
@@ -372,6 +477,16 @@ public class Child extends PathfinderMob implements Acts {
             this.defend(foe, now);
             return;
         }
+        if (com.hexhaki.piece.server.ChildBeds.tick(this, parent, level, now)) {
+            return; // asleep, or on the way to its bed
+        }
+        if (!age.walks()) {
+            this.m_21573_().m_26573_();
+            if (this.talkWith != null && now < this.talkUntil && this.talkWith.m_6084_()) {
+                this.m_21563_().m_24960_(this.talkWith, 30.0F, 30.0F);
+            }
+            return; // it stays exactly where it was put
+        }
         if (this.marvelling(now)) {
             return;
         }
@@ -381,17 +496,8 @@ public class Child extends PathfinderMob implements Acts {
             return;
         }
         this.talkWith = null;
-        if (parent != null && this.following() && com.hexhaki.piece.server.ShipFamily.homeOf(this).isEmpty()) {
-            double distance = Math.sqrt(parent.m_20280_(this));
-            if (distance > ChildRules.CATCH_UP) {
-                this.m_6021_(parent.m_20185_() + (this.m_217043_().m_188500_() - 0.5) * 2.0, parent.m_20186_(),
-                    parent.m_20189_() + (this.m_217043_().m_188500_() - 0.5) * 2.0);
-                this.m_21573_().m_26573_();
-            } else if (distance > ChildRules.NEAR) {
-                this.pace.chase(this, parent, distance > 8.0 ? 1.3 : 1.0, now, 10);
-            } else {
-                this.m_21573_().m_26573_();
-            }
+        if (parent != null && this.following()) {
+            Heels.step(this, this.pace, parent, now);
             return;
         }
         if (now >= this.nextWander && this.m_21573_().m_26571_()) {
@@ -426,6 +532,9 @@ public class Child extends PathfinderMob implements Acts {
     }
 
     void defend(LivingEntity foe, long now) {
+        if (this.m_5803_()) {
+            this.m_5796_();
+        }
         this.m_21563_().m_24960_(foe, 30.0F, 30.0F);
         double distance = Math.sqrt(foe.m_20280_(this));
         if (distance > REACH) {
@@ -444,6 +553,10 @@ public class Child extends PathfinderMob implements Acts {
     /** Struck: too young to fight, it runs from whoever struck it. */
     @Override
     public boolean m_6469_(DamageSource source, float amount) {
+        if ((!this.age().walks() || com.hexhaki.piece.server.CarryServer.carried(this))
+            && !source.m_269533_(net.minecraft.tags.DamageTypeTags.f_268738_)) {
+            return false; // nothing harms a baby, nor a little one held
+        }
         boolean hurt = super.m_6469_(source, com.hexhaki.piece.server.ShipFamily.spared(this, source, amount));
         if (hurt && this.blow() <= 0.0F && source.m_7639_() instanceof LivingEntity attacker && attacker != this && this.m_9236_() != null) {
             this.runFrom = attacker;

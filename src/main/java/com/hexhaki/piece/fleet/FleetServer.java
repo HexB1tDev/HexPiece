@@ -568,6 +568,11 @@ public final class FleetServer {
         DeckHome.laid(ship, mob, bed);
     }
 
+    /** {@code child} put to sleep in her bed {@code bed} (-1: whichever single one is nearest) while she lies at anchor; false if there is none, or it is taken. */
+    public static boolean tucks(FleetShip ship, com.hexhaki.piece.npc.Child child, int bed) {
+        return moored(ship) && DeckHome.tucks(ship, child, bed);
+    }
+
     /** {@code mob} gets up, on her deck beside the bed. */
     public static void rises(Mob mob, FleetShip ship) {
         DeckHome.up(ship, mob, Decks.state(mob));

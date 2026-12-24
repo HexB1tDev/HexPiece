@@ -55,8 +55,11 @@ public final class Bedtime {
     static final double INTO = 1.1;
     static final double SHORT = 2.4;
     /** Until they look for a bed again, having found none or no way to it (ticks). */
-    static final int AGAIN = 1200;
+    static final int AGAIN = 400;
     static final int SOON = 200;
+    /** One told to follow goes to bed only with the player this near it (blocks), and is up again when they leave it further behind than this. */
+    static final double BY = 20.0;
+    static final double LEFT = 32.0;
     /** How near the player is greeted (blocks), and how long until they are again (ticks). */
     static final double NEAR = 7.0;
     static final int WORD = 1500;
@@ -120,7 +123,12 @@ public final class Bedtime {
             || RomanceActs.holds(mob) || RomanceActs.comesTo(mob) != null || Hearts.out(mob)) {
             return false;
         }
-        return mob instanceof Civilian civilian ? !civilian.running() : mob instanceof SeaFighter fighter && !fighter.busy() && !fighter.following();
+        return mob instanceof Civilian civilian ? !civilian.running() : mob instanceof SeaFighter fighter && !fighter.busy();
+    }
+
+    /** Whether {@code mob} keeps by its player, and they are further than {@code far} from the bed at {@code at}. */
+    private static boolean away(Mob mob, ServerPlayer player, BlockPos at, double far) {
+        return ShipFamily.heels(mob) && ChildBeds.off(player, at) > far;
     }
 
     // -------------------------------------------------------------------------------------------------------- on land
@@ -136,7 +144,8 @@ public final class Bedtime {
         }
         ServerPlayer player = waitsFor(mob, level);
         boolean sitting = sits(mob);
-        if (player == null || !ShipLife.night(level.m_46468_(), mob.m_20148_().hashCode(), false) || !free(mob) || !stands(level, bed)) {
+        if (player == null || !ShipLife.night(level.m_46468_(), mob.m_20148_().hashCode(), false) || !free(mob) || !stands(level, bed)
+            || away(mob, player, bed.by(), LEFT)) {
             leave(mob, now, SOON);
             return false;
         }
@@ -184,7 +193,7 @@ public final class Bedtime {
             return;
         }
         CosyServer.Two two = CosyServer.two(level, mob.m_20183_(), REACH, REACH_UP);
-        if (two == null || taken(mob, two)) {
+        if (two == null || taken(mob, two) || away(mob, waitsFor(mob, level), two.by(), BY)) {
             LATER.put(mob.m_20148_(), now + AGAIN);
             return;
         }
@@ -279,7 +288,7 @@ public final class Bedtime {
 
     /** {@code player} uses bed {@code bed} of {@code ship}: true if their spouse waits up in it, or in the other half of it. */
     public static boolean aboard(ServerPlayer player, FleetShip ship, int bed) {
-        if (CarryServer.toBed(player)) {
+        if (CarryServer.toBed(player, ship, bed)) {
             return true; // carried there
         }
         Mob waits = null;

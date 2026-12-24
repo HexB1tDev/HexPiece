@@ -107,23 +107,42 @@ public final class FamilyTests {
         }
     }
 
-    /** Ages in order, a size that grows smoothly from a toddler's to nearly a player's, lessons from their ages, a grown child's blow. */
+    /** Ages in order, a body that grows smoothly from a newborn's to a player's, lessons from their ages, a grown child's blow. */
     static void growingUp() {
-        Check.that(ChildRules.age(0) == ChildRules.Age.TODDLER && ChildRules.age(1) == ChildRules.Age.CHILD && ChildRules.age(4)
-            == ChildRules.Age.TEEN && ChildRules.age(8) == ChildRules.Age.GROWN && ChildRules.age(80) == ChildRules.Age.GROWN, "its ages by its days");
+        Check.that(ChildRules.age(0) == ChildRules.Age.BABY && ChildRules.age(1) == ChildRules.Age.BABY && ChildRules.age(2) == ChildRules.Age.TODDLER
+            && ChildRules.age(5) == ChildRules.Age.CHILD && ChildRules.age(9) == ChildRules.Age.TEEN && ChildRules.age(16) == ChildRules.Age.GROWN
+            && ChildRules.age(80) == ChildRules.Age.GROWN, "its ages by its days");
         float last = 0.0F;
-        for (int i = 0; i <= 1200; i++) {
+        float limbs = 0.0F;
+        for (int i = 0; i <= 2000; i++) {
             double days = i / 100.0;
-            float size = ChildRules.size(days);
-            Check.that(size >= last - 1e-6F, "it never shrinks (" + days + ")");
-            Check.that(size >= 0.4F && size <= 1.0F, "never bigger than a player, never a doll");
+            float tall = ChildRules.height(days);
+            Check.that(tall >= last - 1e-6F, "it never shrinks (" + days + ")");
+            Check.that(tall >= 0.7F && tall <= 2.0F, "never bigger than a player, never a doll");
+            Check.that(ChildRules.limbs(days) >= limbs - 1e-6F && ChildRules.limbs(days) >= 0.5F && ChildRules.limbs(days) <= 1.0F, "nor do its limbs (" + days + ")");
+            // the head's top, as it is drawn, is where the height has it
+            Check.near(ChildRules.size(days) * (8.0 + 24.0 * ChildRules.limbs(days)) / 16.0, tall, 1e-4, "as tall as it is drawn (" + days + ")");
             if (i > 0) {
-                Check.that(size - last < 0.01F, "it grows smoothly, no jump at a birthday (" + days + ")");
+                Check.that(tall - last < 0.01F && ChildRules.limbs(days) - limbs < 0.01F, "it grows smoothly, no jump at a birthday (" + days + ")");
             }
-            last = size;
+            last = tall;
+            limbs = ChildRules.limbs(days);
         }
         for (ChildRules.Age age : ChildRules.Age.values()) {
-            Check.near(ChildRules.size(age.from), age.size, 1e-5, age + ": its size on its first day");
+            Check.near(ChildRules.height(age.from), age.height, 1e-5, age + ": its height on its first day");
+            Check.near(ChildRules.limbs(age.from), age.limbs, 1e-5, age + ": its build on its first day");
+        }
+        // one born before the ages were set apart keeps the age it had
+        ChildRules.Age[] had = {ChildRules.Age.TODDLER, ChildRules.Age.CHILD, ChildRules.Age.TEEN, ChildRules.Age.GROWN};
+        double[] was = {0.0, 1.0, 4.0, 8.0};
+        double before = 0.0;
+        for (int i = 0; i <= 2000; i++) {
+            double days = i / 100.0;
+            int then = days < was[1] ? 0 : days < was[2] ? 1 : days < was[3] ? 2 : 3;
+            double now = ChildRules.renewed(days);
+            Check.that(ChildRules.age((long) Math.floor(now + 1e-9)) == had[then], "kept as it was: " + days + " to " + now);
+            Check.that(now >= before, "in order");
+            before = now;
         }
         for (ChildRules.Lesson lesson : ChildRules.Lesson.values()) {
             Check.that(ChildRules.ready(lesson, ChildRules.Age.GROWN), lesson + ": a grown child can take it");
@@ -233,18 +252,32 @@ public final class FamilyTests {
                     SeaTalk.Context c = child(age, temper, none, 0, seed);
                     SeaTalk.Page open = SeaTalk.open(c);
                     TalkTests.line(open.line(), age + " " + temper + " greeting");
-                    Check.that(open.choices().contains(SeaTalk.Choice.TEACH) && open.choices().contains(SeaTalk.Choice.LEAVE), "a child can be taught");
+                    Check.that(open.choices().contains(SeaTalk.Choice.TEACH) == age.walks() && open.choices().contains(SeaTalk.Choice.LEAVE), "a child can be taught");
+                    Check.that(open.choices().contains(SeaTalk.Choice.FOLLOW) != open.choices().contains(SeaTalk.Choice.STAY) || !age.walks(),
+                        age + ": told to follow, or no longer to");
+                    Check.that(open.choices().contains(SeaTalk.Choice.PICK_UP) == age.carried(), age + ": picked up while it is small");
+                    Check.that(open.choices().size() <= com.hexhaki.piece.network.S2CSeaTalk.MOST, "its page fits");
+                    if (!age.talks()) {
+                        Check.that(com.hexhaki.piece.family.ChildLines.own(age, open.line(), 0, "Dad").equals(open.line()), age + ": its own few words: " + open.line());
+                    }
                     Check.that(!open.choices().contains(SeaTalk.Choice.INSULT) && !open.choices().contains(SeaTalk.Choice.COURT),
                         "never an insult nor a courting with one's child");
                     Check.that(SeaTalk.title(c).startsWith("Your "), "it is the player's own");
                     for (SeaTalk.Choice choice : open.choices()) {
-                        if (choice != SeaTalk.Choice.LEAVE) {
-                            TalkTests.line(SeaTalk.answer(c, choice).line(), age + " " + choice);
+                        if (choice == SeaTalk.Choice.PICK_UP) {
+                            Check.that(SeaTalk.answer(c, choice).effect() == SeaTalk.Effect.PICK_UP, "up it goes");
+                        } else if (choice != SeaTalk.Choice.LEAVE) {
+                            String said = SeaTalk.answer(c, choice).line();
+                            TalkTests.line(said, age + " " + choice);
+                            Check.that(age.talks() || com.hexhaki.piece.family.ChildLines.own(age, said, 0, "Dad").equals(said), age + ": its own few words: " + said);
                         }
+                    }
+                    if (!age.walks()) {
+                        continue; // (too small for lessons)
                     }
                     Check.that(SeaTalk.answer(c, SeaTalk.Choice.TEACH).effect() == SeaTalk.Effect.LESSONS, "teaching opens the lessons");
                     SeaTalk.Page topics = SeaTalk.topics(c);
-                    for (int i = 0; i < topics.choices().size(); i++) {
+                    for (int i = 0; age.talks() && i < topics.choices().size(); i++) {
                         if (topics.choices().get(i).topic() >= 0) {
                             TalkTests.line(SeaTalk.answer(c, topics.choices().get(i)).line(), age + " topic " + i);
                         }

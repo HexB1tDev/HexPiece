@@ -81,6 +81,7 @@ public abstract class Entity {
     /** saveWithoutId(tag) */ public net.minecraft.nbt.CompoundTag m_20240_(net.minecraft.nbt.CompoundTag tag) { throw new UnsupportedOperationException(); }
     /** save(tag) */ public boolean m_20223_(net.minecraft.nbt.CompoundTag tag) { throw new UnsupportedOperationException(); }
     /** isPassenger */ public boolean m_20159_() { throw new UnsupportedOperationException(); }
+    /** getEyeHeight(pose) */ public float m_20236_(Pose pose) { throw new UnsupportedOperationException(); }
     /** getPose (2.1.2) */ public net.minecraft.world.entity.Pose m_20089_() { throw new UnsupportedOperationException(); }
     /** isShiftKeyDown */ public boolean m_6144_() { throw new UnsupportedOperationException(); }
     /** isAlliedTo */ public boolean m_7307_(Entity other) { throw new UnsupportedOperationException(); }

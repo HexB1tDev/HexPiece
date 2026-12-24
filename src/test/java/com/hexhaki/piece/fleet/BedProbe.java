@@ -87,7 +87,7 @@ public final class BedProbe {
         Check.that(Beds.choose(Beds.Who.PARTNER, new boolean[] {true, false, true, true}, way, pairs, -1, true) == 0, "not beside a stranger");
         Check.that(Beds.choose(Beds.Who.CHILD, all, way, pairs, -1, true) == 0, "a child: a single, however near the couple's is");
         Check.that(Beds.choose(Beds.Who.CHILD, new boolean[] {false, true, true, false}, way, pairs, -1, true) == -1, "never the couple's");
-        Check.that(Beds.choose(Beds.Who.CHILD, new boolean[] {false, true, true, false}, way, pairs, -1, false) == 1, "unless there is no couple");
+        Check.that(Beds.choose(Beds.Who.CHILD, new boolean[] {false, true, true, false}, way, pairs, -1, false) == -1, "nor with no couple");
         Check.that(Beds.choose(Beds.Who.FRIEND, all, way, pairs, -1, true) == 0 && Beds.choose(Beds.Who.FRIEND, all, way, pairs, 1, false) == 0,
             "a friend: a single");
         Check.that(Beds.choose(Beds.Who.PARTNER, new boolean[4], way, pairs, 1, true) == -1, "no bed free");

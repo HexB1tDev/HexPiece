@@ -13,6 +13,7 @@ package com.hexhaki.piece.server;
 import com.hexhaki.piece.PieceSounds;
 import com.hexhaki.piece.cosy.CarryLines;
 import com.hexhaki.piece.cosy.CarryScene;
+import com.hexhaki.piece.family.ChildLines;
 import com.hexhaki.piece.family.Longing;
 import com.hexhaki.piece.fleet.Decks;
 import com.hexhaki.piece.fleet.FleetServer;
@@ -20,6 +21,7 @@ import com.hexhaki.piece.fleet.FleetShip;
 import com.hexhaki.piece.network.C2SCarry;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CCarry;
+import com.hexhaki.piece.npc.Child;
 import com.hexhaki.piece.npc.Civilian;
 import com.hexhaki.piece.npc.Gesture;
 import com.hexhaki.piece.npc.SeaFighter;
@@ -33,6 +35,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -63,6 +66,9 @@ import net.minecraftforge.fml.common.Mod;
  * cheek, one at a bed takes a spouse there (server/CosyServer). It ends by itself when either is hurt, and when the player swims under,
  * glides, rides, sleeps or goes to another world. Where they are is the player's own place, kept tick for tick; how the two of them look is
  * drawn by client/cosy/CarryFx (S2CCarry).
+ *
+ * <p>A player's own baby or toddler is picked up and held the same way, sitting on their arm (cosy/CradleScene): a right click rocks it, one
+ * at a bed tucks it in there to sleep. It weighs next to nothing.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class CarryServer {
@@ -82,6 +88,7 @@ public final class CarryServer {
     static final double STEP = 1.3;
     /** How much slower they walk with somebody in their arms (a share of their pace). */
     static final double SLOWER = 0.28;
+    static final double SLOWER_LITTLE = 0.08;
     private static final UUID WEIGHT = UUID.fromString("6b0b2f0e-5b1b-4c8c-9a55-2f1d7c1e4a90");
     /** What the first time each day is worth to them (their trust). */
     static final int REGARD = 3;
@@ -96,6 +103,8 @@ public final class CarryServer {
         final int npc;
         final int seed;
         final long began;
+        /** Whether it is the player's little one. */
+        final boolean little;
         long gone = -1;
         long kissed = -1000;
         long told;
@@ -111,6 +120,7 @@ public final class CarryServer {
             this.npc = npc.m_19879_();
             this.seed = this.partner.hashCode();
             this.began = now;
+            this.little = npc instanceof Child;
             this.spoke = now;
             this.idle = now + IDLE;
         }
@@ -157,6 +167,15 @@ public final class CarryServer {
 
     /** {@code player} uses {@code npc}: sneaking, their partner is picked up; false for anyone else, or if they do not sneak. */
     static boolean asks(ServerPlayer player, LivingEntity npc) {
+        if (npc instanceof Child child) {
+            if (!player.m_6144_() || !child.age().carried() || !child.parent().equals(player.m_20148_().toString())) {
+                return false;
+            }
+            if (!carrying(player)) {
+                start(player, child);
+            }
+            return true;
+        }
         if (!player.m_6144_() || !(npc instanceof SeaFighter) && !(npc instanceof Civilian) || FamilyServer.stage(player, npc) < FamilyServer.PARTNER) {
             return false;
         }
@@ -210,12 +229,17 @@ public final class CarryServer {
         }
         AttributeInstance pace = player.m_21051_(Attributes.f_22279_);
         if (pace != null && pace.m_22111_(WEIGHT) == null) {
-            pace.m_22118_(new AttributeModifier(WEIGHT, "HexPiece carrying", -SLOWER, AttributeModifier.Operation.MULTIPLY_TOTAL));
+            pace.m_22118_(new AttributeModifier(WEIGHT, "HexPiece carrying", c.little ? -SLOWER_LITTLE : -SLOWER, AttributeModifier.Operation.MULTIPLY_TOTAL));
         }
         player.setForcedPose(Pose.STANDING); // (the sneak key only slows them: nobody crouches with somebody in their arms)
         RomanceActs.gesture(npc, Gesture.CARRIED, now);
         tell(c, player, now);
         Bubbles.say(npc, line(npc, player, "up"));
+        if (c.little) {
+            ((Child) npc).nap(-1L);
+            LongingServer.teach(player, "cradle", "Right click to rock your little one, or at a bed to tuck them in. Sneak and right click to set them down.");
+            return true;
+        }
         means(MEANT, c, player, npc, Longing.Ask.HUG.eases, now);
         CompoundTag mine = FamilyServer.family(player);
         long day = SeaTalkServer.day(player);
@@ -361,6 +385,15 @@ public final class CarryServer {
     }
 
     static String line(LivingEntity npc, ServerPlayer player, String word) {
+        if (npc instanceof Child child) {
+            return ChildLines.of(child.age(), switch (word) {
+                case "up" -> ChildLines.When.HELD;
+                case "kiss", "run" -> ChildLines.When.ROCKED;
+                case "fall" -> ChildLines.When.SCARED;
+                case "down" -> ChildLines.When.DOWN;
+                default -> ChildLines.When.IDLE;
+            }, npc.m_217043_().m_188503_(1 << 20), child.parentFemale() ? "Mom" : "Dad");
+        }
         return CarryLines.get().pick(word, RomanceActs.temper(npc).name(), npc.m_217043_().m_188503_(1 << 20), player.m_36316_().getName(), 0);
     }
 
@@ -386,8 +419,10 @@ public final class CarryServer {
         } else if (what == C2SCarry.KISS && now - c.kissed >= BETWEEN) {
             c.kissed = now;
             tell(c, player, now);
-            PieceSounds.play(mob, "piece.kibble.love", 0.3F, 1.15F);
-            means(KISSED, c, player, mob, Longing.Ask.KISS.eases, now);
+            PieceSounds.play(mob, "piece.kibble.love", 0.3F, c.little ? 1.6F : 1.15F);
+            if (!c.little) {
+                means(KISSED, c, player, mob, Longing.Ask.KISS.eases, now);
+            }
             if (now - c.spoke > QUIET) {
                 c.spoke = now;
                 Bubbles.say(mob, line(mob, player, "kiss"));
@@ -395,8 +430,42 @@ public final class CarryServer {
         }
     }
 
+    /** ... the bed of blocks at {@code pos}. */
+    static boolean toBed(ServerPlayer player, BlockPos pos) {
+        Carry c = CARRIES.get(player.m_20148_());
+        if (c == null || !c.little) {
+            return toBed(player);
+        }
+        if (c.gone < 0 && player.m_9236_() instanceof ServerLevel level && level.m_6815_(c.npc) instanceof Child child) {
+            end(c, player, child);
+            if (!ChildBeds.tuck(child, level, pos, level.m_46467_())) {
+                place(player, child);
+            }
+        }
+        return true;
+    }
+
+    /** ... bed {@code bed} of {@code ship}. */
+    static boolean toBed(ServerPlayer player, FleetShip ship, int bed) {
+        Carry c = CARRIES.get(player.m_20148_());
+        if (c == null || !c.little) {
+            return toBed(player);
+        }
+        if (c.gone < 0 && player.m_9236_() instanceof ServerLevel level && level.m_6815_(c.npc) instanceof Child child) {
+            end(c, player, child);
+            place(player, child);
+            if (FleetServer.tucks(ship, child, bed)) {
+                child.nap(level.m_46467_() + ChildBeds.NAP);
+                ChildBeds.says(child, ChildLines.When.SLEEPY);
+            } else if (!FleetServer.moored(ship)) {
+                ShipBeds.tell(player, "Nobody sleeps on a ship under way: drop the anchor first");
+            }
+        }
+        return true;
+    }
+
     /** {@code player} uses a bed with somebody in their arms: their spouse is taken to it. True if the click was for that. */
-    public static boolean toBed(ServerPlayer player) {
+    private static boolean toBed(ServerPlayer player) {
         Carry c = CARRIES.get(player.m_20148_());
         if (c == null) {
             return false;
@@ -421,7 +490,8 @@ public final class CarryServer {
             return;
         }
         event.setUseItem(Event.Result.DENY);
-        if (event.getHand() == InteractionHand.MAIN_HAND && player.m_9236_().m_8055_(event.getPos()).m_60734_() instanceof BedBlock && toBed(player)) {
+        if (event.getHand() == InteractionHand.MAIN_HAND && player.m_9236_().m_8055_(event.getPos()).m_60734_() instanceof BedBlock
+            && toBed(player, event.getPos())) {
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.SUCCESS);
         }

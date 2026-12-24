@@ -140,6 +140,10 @@ public final class SeaTalkServer {
             Bubbles.say(npc, WANTED_LINES[Math.floorMod(npc.m_20148_().hashCode() + (int) (day(player)), WANTED_LINES.length)]);
             return true;
         }
+        if (npc instanceof Child && npc.m_5803_()) {
+            Bubbles.say(npc, com.hexhaki.piece.family.ChildLines.ASLEEP);
+            return true; // let it sleep
+        }
         if (npc instanceof Child) {
             // A talk with one's child, once a day a child
             CompoundTag mine = talks(npc);
@@ -252,6 +256,10 @@ public final class SeaTalkServer {
             }
             case MOVE_IN, MOVE_OUT -> {
                 String said = reply.effect() == SeaTalk.Effect.MOVE_IN ? ShipFamily.moveIn(player, npc) : ShipFamily.moveOut(player, npc);
+                if (npc instanceof Child child && !child.age().talks()) {
+                    said = com.hexhaki.piece.family.ChildLines.of(child.age(), ShipFamily.homeOf(npc).isEmpty() || reply.effect() == SeaTalk.Effect.MOVE_OUT
+                        ? com.hexhaki.piece.family.ChildLines.When.ASHORE : com.hexhaki.piece.family.ChildLines.When.ABOARD, c.seed() + c.regard(), "");
+                }
                 send(player, npc, after, new SeaTalk.Page(said, List.of(SeaTalk.Choice.LEAVE), List.of("")), Mode.MAIN);
                 TALKING.put(player.m_20148_(), new Talking(npcId, List.of(), Mode.MAIN));
                 return;
@@ -299,6 +307,13 @@ public final class SeaTalkServer {
                 }
                 SeaTalk.Page romance = SeaTalk.romance(after);
                 send(player, npc, after, new SeaTalk.Page(StarServer.line(npc, player, word, null), romance.choices(), romance.labels()), Mode.ROMANCE);
+                return;
+            }
+            case PICK_UP -> {
+                close(player, npc);
+                if (npc instanceof Child child && child.age().carried()) {
+                    CarryServer.start(player, child);
+                }
                 return;
             }
             case KISS, HUG -> {
@@ -387,6 +402,9 @@ public final class SeaTalkServer {
                 if (npc instanceof Child child && (reply.effect() == SeaTalk.Effect.FOLLOW || reply.effect() == SeaTalk.Effect.STAY)) {
                     child.follow(reply.effect() == SeaTalk.Effect.FOLLOW);
                 }
+                if (npc instanceof Civilian civilian && c.family().partner() && (reply.effect() == SeaTalk.Effect.FOLLOW || reply.effect() == SeaTalk.Effect.STAY)) {
+                    civilian.follow(reply.effect() == SeaTalk.Effect.FOLLOW ? player.m_20148_().toString() : "");
+                }
                 if (npc instanceof SeaFighter fighter) {
                     String uuid = player.m_20148_().toString();
                     switch (reply.effect()) {
@@ -426,6 +444,11 @@ public final class SeaTalkServer {
     // ------------------------------------------------------------------------------------------------------ the pages
 
     static void send(ServerPlayer player, LivingEntity npc, SeaTalk.Context c, SeaTalk.Page page, Mode mode) {
+        if (npc instanceof Child child && !child.age().talks()) {
+            // nothing but its own few words, whatever the occasion
+            page = new SeaTalk.Page(com.hexhaki.piece.family.ChildLines.own(child.age(), page.line(), c.seed() + c.regard(), c.family().kid().parentWord()),
+                page.choices(), page.labels());
+        }
         TALKING.put(player.m_20148_(), new Talking(npc.m_19879_(), page.choices(), mode));
         long until = player.m_9236_().m_46467_() + WAIT;
         if (npc instanceof SeaFighter fighter) {
@@ -484,6 +507,7 @@ public final class SeaTalkServer {
             speaker = SeaTalk.Speaker.CIVILIAN;
             female = civilian.female();
             trade = civilian.trade();
+            following = civilian.follows().equals(player.m_20148_().toString());
         } else if (npc instanceof Child child) {
             speaker = SeaTalk.Speaker.CHILD;
             female = child.female();

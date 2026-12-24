@@ -344,14 +344,17 @@ public final class FamilyServer {
         int look = (daughter ? 0 : Child.LOOKS / 2) + random.nextInt(Child.LOOKS / 2);
         String given = SeaNames.given(random.nextInt(), daughter);
         Child child = PieceEntities.CHILD.get().m_20615_(level);
+        boolean bed = false;
         if (child != null) {
             child.m_7678_(mother.m_20185_() + (random.nextDouble() - 0.5), mother.m_20186_(), mother.m_20189_() + (random.nextDouble() - 0.5),
                 mother.m_146908_(), 0.0F);
             child.born(look, given, parent, motherPlays ? motherName : fatherName, motherPlays, motherPlays ? fatherName : motherName, now);
             level.m_7967_(child);
             ShipFamily.born(mother, child, parent);
+            bed = ChildBeds.born(child, level, now);
         }
-        String what = (daughter ? "a girl. Her" : "a boy. His") + " name is " + given + ".";
+        String what = (daughter ? "a girl. Her" : "a boy. His") + " name is " + given + (bed ? ", and " + (daughter ? "she" : "he")
+            + " is already asleep in " + (daughter ? "her" : "his") + " own little bed." : ".");
         for (ServerPlayer player : level.m_6907_()) {
             if (!player.m_20148_().toString().equals(parent)) {
                 continue;

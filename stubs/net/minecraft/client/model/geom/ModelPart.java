@@ -8,7 +8,7 @@ public final class ModelPart {
     public float f_104204_;
     public float f_104205_;
     /** getChild (the original's HakiChestLayer) */ public ModelPart m_171324_(String name) { throw new UnsupportedOperationException(); }
-    /** copyFrom */ public void m_104315_(ModelPart other) { throw new UnsupportedOperationException(); }
+    /** copyFrom */ public void m_104315_(ModelPart other) { }
     /** x (the pivot, model pixels) */ public float f_104200_;
     /** y (the pivot) */ public float f_104201_;
     /** z (the pivot) */ public float f_104202_;

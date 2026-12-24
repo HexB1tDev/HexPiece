@@ -206,7 +206,8 @@ public final class Beds {
     /**
      * The bed one goes to, of those {@code free} (their way there in {@code way}, blocks), -1 none: a partner to the half beside the captain
      * lying in the other ({@code captain}: the bed they lie in, -1 none), else to a couple's bed neither half of which another has, else to a
-     * single one; everyone else to a single one, and into a couple's bed only while no partner of the captain's is at home ({@code couple}).
+     * single one; a child to a single one and no other; everyone else to a single one, and into a couple's bed only while no partner of the
+     * captain's is at home ({@code couple}).
      */
     public static int choose(Who who, boolean[] free, double[] way, int[] pairs, int captain, boolean couple) {
         if (who == Who.PARTNER && captain >= 0 && captain < pairs.length && pairs[captain] >= 0 && free[pairs[captain]]) {
@@ -223,7 +224,7 @@ public final class Beds {
             if (who == Who.PARTNER) {
                 cost += twin && free[pairs[i]] ? 0.0 : twin ? 2000.0 : 1000.0;
             } else if (twin) {
-                if (couple) {
+                if (couple || who == Who.CHILD) {
                     continue;
                 }
                 cost += 1000.0;

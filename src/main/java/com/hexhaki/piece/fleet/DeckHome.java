@@ -102,6 +102,10 @@ final class DeckHome {
             st.navPath = null;
             return HOLD; // in bed with their player, or in their arms
         }
+        if (mob instanceof com.hexhaki.piece.npc.Child baby && !baby.age().walks()) {
+            cradled(ship, baby, st, level, l, now);
+            return HOLD; // too small to walk: where it was put, or in its bed
+        }
         LivingEntity kisses = RomanceActs.comesTo(mob) != null ? RomanceActs.comesTo(mob) : Hearts.follows(mob);
         boolean out = Hearts.out(mob);
         boolean home = ShipFamily.atHome(mob, ship);
@@ -166,8 +170,10 @@ final class DeckHome {
         boolean child = ShipFamily.young(mob);
         long spell = ShipLife.spell(now, seed);
         boolean asleep = mob.m_5803_();
-        boolean bedtime = ShipLife.night(sea.time(), seed, child) && !sea.battle();
-        int half = sea.battle() ? -1 : beside(ship, mob, level);
+        boolean moored = FleetServer.moored(ship); // (nobody goes to bed, or stays in it, on a ship under way)
+        boolean nap = mob instanceof com.hexhaki.piece.npc.Child little && little.napping(now);
+        boolean bedtime = (ShipLife.night(sea.time(), seed, child) || nap) && !sea.battle() && moored;
+        int half = sea.battle() || !moored ? -1 : beside(ship, mob, level);
         if (asleep && half < 0 && bedtime && h.arrived && h.doing == ShipLife.Doing.BED && h.place == st.bedIndex
             && com.hexhaki.piece.server.Bedtime.waitsFor(mob, level) != null) {
             // the captain is up again, or back: so are they, sitting where they lay
@@ -177,6 +183,9 @@ final class DeckHome {
         }
         if (asleep && (half < 0 ? bedtime : st.bedIndex == half) && lies(ship, mob, st, level)) {
             return HOLD;
+        }
+        if (asleep && nap && !moored) {
+            ((com.hexhaki.piece.npc.Child) mob).nap(-1L);
         }
         if (h.spell != spell || asleep || h.night != bedtime || h.battle != sea.battle() || h.joins != half >= 0) {
             // through the night one stays on the way to the bed, or on the seat, it chose at dusk
@@ -190,7 +199,10 @@ final class DeckHome {
                 up(ship, mob, st);
                 brushDown(mob, now);
                 ShipLife.Doing next = half >= 0 ? ShipLife.Doing.BED
-                    : ShipLife.doing(sea, spell, seed, child, freeBed(ship, mob, level, l) >= 0, freeSeat(ship, l) >= 0);
+                    : ShipLife.doing(sea, spell, seed, child, moored && freeBed(ship, mob, level, l) >= 0, freeSeat(ship, l) >= 0);
+                if (mob instanceof com.hexhaki.piece.npc.Child little && little.age().carried() && (next == ShipLife.Doing.CLEAN || next == ShipLife.Doing.SEAT)) {
+                    next = ShipLife.Doing.STROLL; // (no brush and no bench is that small)
+                }
                 if (mob instanceof Bathes && ShipLife.suns(next, spell, seed, child, !sea.battle() && Swim.sunny(sea.time(), level.m_46471_()))) {
                     next = ShipLife.Doing.SUN;
                 }
@@ -595,6 +607,43 @@ final class DeckHome {
         st.bedShip = ship.m_19879_();
         st.bedIndex = index;
         lay(ship, mob, st, w);
+    }
+
+    /** {@code child} put to sleep in her bed {@code index} (-1: the nearest single one); false if there is none, or somebody has it. */
+    static boolean tucks(FleetShip ship, com.hexhaki.piece.npc.Child child, int index) {
+        if (!(child.m_9236_() instanceof ServerLevel level)) {
+            return false;
+        }
+        double[] l = new double[3];
+        ship.frame.toLocal(child.m_20185_(), child.m_20186_(), child.m_20189_(), l);
+        int bed = index < 0 ? freeBed(ship, child, level, l) : index;
+        if (bed < 0 || !bedFree(ship, child, level, bed)) {
+            return false;
+        }
+        laid(ship, child, bed);
+        DeckHome h = of(Decks.state(child));
+        h.nav = null; // (whatever it was about is over)
+        h.spell = Long.MIN_VALUE;
+        return true;
+    }
+
+    /** A baby aboard: in a bed of its own at night and for its naps while she lies at anchor, else sitting where it was put. */
+    private static void cradled(FleetShip ship, com.hexhaki.piece.npc.Child baby, DeckState st, ServerLevel level, double[] l, long now) {
+        st.navPath = null;
+        boolean battle = ship.threatened() || ship.hitAt != Long.MIN_VALUE && now - ship.hitAt < ShipLife.CALM_AFTER;
+        boolean bedtime = !battle && FleetServer.moored(ship) && com.hexhaki.piece.server.ChildBeds.sleepy(baby, level, now);
+        if (baby.m_5803_()) {
+            if (!bedtime || !lies(ship, baby, st, level)) {
+                up(ship, baby, st);
+            }
+            return;
+        }
+        if (bedtime && ship.owner != null && baby.parent().equals(ship.owner.toString()) && now % 20 == Math.floorMod(baby.m_19879_(), 20) && !ShipFamily.talking(baby, now)) {
+            int bed = freeBed(ship, baby, level, l);
+            if (bed >= 0) {
+                laid(ship, baby, bed);
+            }
+        }
     }
 
     /** Kept lying in its bed as she sails and turns; false when it can lie there no longer (a refit, a player in it). */
