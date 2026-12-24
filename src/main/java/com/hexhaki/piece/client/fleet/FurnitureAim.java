@@ -86,6 +86,16 @@ public final class FurnitureAim {
         return ship >= 0;
     }
 
+    /** The ship whose placed piece is looked at now, with nothing in hand to set down (null: none); {@link #lookedAt} says which. */
+    static FleetShip usable() {
+        ClientLevel level = Minecraft.m_91087_().f_91073_;
+        return ship < 0 || mode != PIECE || level == null || clock < quietUntil ? null : target(level);
+    }
+
+    static String lookedAt() {
+        return socket;
+    }
+
     @SubscribeEvent
     public static void tick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) {

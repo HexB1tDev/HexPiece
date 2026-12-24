@@ -10,5 +10,7 @@ public abstract class GeoModel<T extends software.bernie.geckolib.core.animatabl
 
     public abstract net.minecraft.resources.ResourceLocation getAnimationResource(T animatable);
 
+    public software.bernie.geckolib.cache.object.BakedGeoModel getBakedModel(net.minecraft.resources.ResourceLocation location) { throw new UnsupportedOperationException(); }
+
     public java.util.Optional<software.bernie.geckolib.cache.object.GeoBone> getBone(String name) { throw new UnsupportedOperationException(); }
 }

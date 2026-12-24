@@ -734,6 +734,31 @@ public class UiPreview {
         }
     }
 
+    /** The decorations' few words over the sea, on the smallest screen and a usual one, the spyglass and the mirror (ui/DecorView). */
+    static void decor(String dir) throws Exception {
+        save(dir, "decor_prompt", 427, 240, c -> {
+            world(c, 427, 240);
+            com.hexhaki.piece.ui.DecorView.prompt(c, 213, 120, "RMB", com.hexhaki.piece.fleet.Decor.TEA.verb, 1.0);
+        });
+        save(dir, "decor_words", 427, 240, c -> {
+            world(c, 427, 240);
+            com.hexhaki.piece.ui.DecorView.words(c, 213, 120, "Heading NW · your bed is 1,240 blocks SSE", 1.0);
+        });
+        save(dir, "decor_tale", 427, 240, c -> {
+            world(c, 427, 240);
+            com.hexhaki.piece.ui.DecorView.words(c, 213, 120, "Day 388. A man may steal gold, a ship or a crown. Steal his dinner and he'll follow you to the end of the world.", 1.0);
+        });
+        save(dir, "decor_spyglass", 427, 240, c -> {
+            world(c, 427, 240);
+            com.hexhaki.piece.ui.DecorView.spyglass(c, 427, 240, 240, "Vermilion Wyrm", "312 blocks");
+        });
+        save(dir, "decor_mirror", 427, 240, c -> {
+            world(c, 427, 240);
+            com.hexhaki.piece.ui.DecorView.mirror(c, 427, 240);
+            com.hexhaki.piece.ui.DecorView.shine(c, 427, 240);
+        });
+    }
+
     /** 4.5.2: the wanted poster's sheet as the held map draws it (wanted/PosterSheet), 4 px a map unit; a short name and a long one. */
     static void poster(String dir) throws Exception {
         String[][] cases = {{"HexB1t", "152000000"}, {"Monkey_D_Explorer", "5564800000"}};
@@ -2011,6 +2036,10 @@ public class UiPreview {
         }
         if (args.length > 1 && args[1].equals("family")) {
             family(dir);
+            return;
+        }
+        if (args.length > 1 && args[1].equals("decor")) {
+            decor(args[0]);
             return;
         }
         if (args.length > 1 && args[1].equals("poster")) {

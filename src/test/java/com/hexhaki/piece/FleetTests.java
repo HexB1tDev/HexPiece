@@ -998,9 +998,9 @@ public final class FleetTests {
         }
         // the words: what a right-click does, where a piece goes
         Check.that("Open the Cedar Sea Chest".equals(com.hexhaki.piece.fleet.Dockyard.verb(com.hexhaki.piece.fleet.Dockyard.piece("cedar_sea_chest")))
-            && com.hexhaki.piece.fleet.Dockyard.verb(com.hexhaki.piece.fleet.Dockyard.piece("captains_runner")) == null
+            && com.hexhaki.piece.fleet.Dockyard.verb(com.hexhaki.piece.fleet.Dockyard.piece("salon_side_table")) == null
             && com.hexhaki.piece.fleet.Dockyard.verb(com.hexhaki.piece.fleet.Dockyard.piece(bench)).equals("Use the Joiner's Bench"),
-            "a chest opens, a rug does nothing, the bench is used");
+            "a chest opens, a side table does nothing, the bench is used");
         Check.that(com.hexhaki.piece.fleet.Dockyard.where(bedId).equals("3 × 6 squares of her floor")
             && com.hexhaki.piece.fleet.Dockyard.where("life_ring").startsWith("hangs on a wall of hers")
             && com.hexhaki.piece.fleet.Dockyard.where("tea_service").endsWith("or on a side table or crate"),
@@ -1320,11 +1320,13 @@ public final class FleetTests {
         }
     }
 
-    /** One stands up from seat {@code s} onto her floor (under the seat, near it), never left on the seat. */
+    /** One stands up from seat {@code s} onto her floor (under the seat, near it; a rug's own floor, beside where they sat), never left on it. */
     static void standsUp(String id, ShipType t, com.hexhaki.piece.fleet.Seats.Seat s, double[] at) {
         com.hexhaki.piece.fleet.Seats.stand(t, s, at);
         double away = Math.hypot(at[0] - s.x(), at[2] - s.z());
-        Check.that(at[1] < s.y() - 0.1 && at[1] > s.y() - 1.7 && away > 0.3 && away < 1.3,
+        String on = s.socket() == null ? null : t.furniture.get(s.socket());
+        boolean rug = java.util.Set.of("captains_runner", "seafoam_rug", "round_compass_mat").contains(String.valueOf(on));
+        Check.that((rug ? Math.abs(at[1] - s.y()) < 0.1 : at[1] < s.y() - 0.1 && at[1] > s.y() - 1.7) && away > 0.3 && away < 1.3,
             id + ": one stands up from " + s.name() + " onto her floor beside it (" + String.format("%.2f %.2f %.2f", at[0], at[1], at[2]) + ")");
     }
 

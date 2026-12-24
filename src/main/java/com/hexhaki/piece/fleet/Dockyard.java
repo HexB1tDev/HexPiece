@@ -95,7 +95,7 @@ public final class Dockyard {
         public boolean used() {
             return switch (this.behavior) {
                 case CRAFTING, FURNACE, SMOKER, BLAST, BREWING, ANVIL, GRINDSTONE, LOOM, CARTOGRAPHY, NAVIGATION, WASHSTAND, BED, SEAT, LAMP -> true;
-                default -> this.rows() > 0;
+                default -> this.rows() > 0 || Decor.of(this.id) != null;
             };
         }
     }
@@ -1309,7 +1309,7 @@ public final class Dockyard {
             case SEAT -> "Sit on the " + name; // 5.1.9
             case WASHSTAND -> "Fill a bottle or a bucket at the " + name;
             case NAVIGATION -> "Read her position at the " + name;
-            default -> p.rows() > 0 ? "Open the " + name : "Use the " + name;
+            default -> Decor.of(p.id()) != null ? Decor.of(p.id()).verb : p.rows() > 0 ? "Open the " + name : "Use the " + name;
         };
     }
 
@@ -1332,11 +1332,10 @@ public final class Dockyard {
             case PRIVATE -> "A locker: 27 slots, for her captain alone";
             case STORES -> p.upgradeTo() == null ? "A strongroom: " + p.rows() * 9 + " slots"
                 : "A crate: " + p.rows() * 9 + " slots (it climbs to the " + name(p.upgradeTo()) + ")";
-            case SEAT -> "A seat: sit on it";
+            case SEAT -> Decor.MAT.equals(p.id()) ? "A mat to gather yourself on: sit on it and Haki energy comes back three times as fast" : "A seat: sit on it";
             case LAMP -> DECK_LANTERN.equals(p.id()) ? "A deck lantern: it lights her decks at night (right-click: light it or put it out)"
                 : "A lamp: it lights her rooms at night (right-click: light it or put it out)";
-            case "lectern", "jukebox" -> "Furniture";
-            default -> p.behavior().endsWith("_storage") ? "A chest: 27 slots" : "Furniture";
+            default -> Decor.of(p.id()) != null ? Decor.of(p.id()).does : p.behavior().endsWith("_storage") ? "A chest: 27 slots" : "Furniture";
         };
     }
 }

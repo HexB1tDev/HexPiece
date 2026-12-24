@@ -375,8 +375,13 @@ public final class FurnitureServer {
                 FleetSounds.at(level, w[0], w[1] + 0.4, w[2], alight ? FleetSounds.LAMP_ON : FleetSounds.LAMP_OUT, 0.8F, 1.0F);
             }
             case Dockyard.WASHSTAND -> wash(p, level, w);
-            case Dockyard.NAVIGATION -> ShipyardServer.tell(p, reckoning(ship));
+            case Dockyard.NAVIGATION -> DecorServer.say(p, reckoning(ship));
             default -> {
+                com.hexhaki.piece.fleet.Decor what = com.hexhaki.piece.fleet.Decor.of(id);
+                if (what != null) {
+                    DecorServer.use(p, level, ship, socket.socket(), what, w);
+                    return;
+                }
                 Locker box = ship.locker(socket.socket());
                 if (box == null) {
                     return;
@@ -441,8 +446,8 @@ public final class FurnitureServer {
         double bow = ((ship.yawDegrees() + 180.0) % 360.0 + 360.0) % 360.0; // her bow's compass bearing (north: -z)
         int point = (int) Math.round(bow / 22.5) % 16;
         double speed = Math.abs(ship.motion.speed) * 20.0;
-        return String.format(java.util.Locale.ROOT, "%s at X %d, Z %d, heading %s (%d°), %.1f blocks/s", ship.shownName(),
-            Math.round(ship.m_20185_()), Math.round(ship.m_20189_()), points[point], Math.round(bow) % 360, speed);
+        return String.format(java.util.Locale.ROOT, "X %d, Z %d · Heading %s · %.1f blocks/s", Math.round(ship.m_20185_()), Math.round(ship.m_20189_()),
+            points[point], speed);
     }
 
     /** Whether {@code p} is aboard {@code ship} (her decks or her stations). */

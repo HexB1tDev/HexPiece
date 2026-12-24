@@ -38,4 +38,8 @@ public final class ItemStack {
     /** save(tag) (5.4.3) */ public net.minecraft.nbt.CompoundTag m_41739_(net.minecraft.nbt.CompoundTag tag) { throw new UnsupportedOperationException(); }
     /** getHoverName (5.4.3) */ public net.minecraft.network.chat.Component m_41786_() { throw new UnsupportedOperationException(); }
     /** hurtAndBreak(amount, entity, onBroken) (5.4.3: the crate spear wears) */ public <T extends net.minecraft.world.entity.LivingEntity> void m_41622_(int amount, T entity, java.util.function.Consumer<T> onBroken) { throw new UnsupportedOperationException(); }
+    /** getMaxDamage (1.3.7: mending) */ public int m_41776_() { throw new UnsupportedOperationException(); }
+    /** getDamageValue */ public int m_41773_() { throw new UnsupportedOperationException(); }
+    /** setDamageValue */ public void m_41721_(int damage) { throw new UnsupportedOperationException(); }
+    /** isDamageableItem */ public boolean m_41763_() { throw new UnsupportedOperationException(); }
 }

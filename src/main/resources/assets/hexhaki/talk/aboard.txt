@@ -2,6 +2,7 @@
 # who word tempers | line
 #   who: partner, friend, child, grown (a child grown up)
 #   word: movein full ashore depart land opensea fast storm calm battle won morning night idle kissed sunk back guns empty beast fish clean
+#         tea dinner letter tune rescued
 #   tempers: kind timid gruff chatty shrewd (townsfolk), rowdy cunning loyal (pirates), dutiful stern easy (marines), cheerful shy cheeky
 #            (children); a comma list, or *
 #   {player} what they call the player; {it} what was seen in the sea, with its article ("a cod", "an octopus": fish and beast alone)
@@ -410,3 +411,66 @@ grown fish * | There's {it} riding our wake. They do that when she's sailing wel
 grown fish * | Look, {it}. I used to name all of them, remember?
 grown clean * | I've got the decks today. Go on, sit down for once.
 grown clean * | Still the same loose plank. I've known that plank all my life.
+
+# ------------------------------------------------------------------ what is done with the ship's things (server/DecorServer)
+partner tea * | Mmm. Tea, the sea and you. I could stay in this minute forever.
+partner tea * | You remembered how I take it. Of course you did.
+partner tea * | *blows on the cup, then holds it out* You first. I want to see if it's too hot.
+partner tea * | Sit closer. The tea's warm, but you're warmer.
+partner tea timid | *hides a smile behind the cup* ...Thank you. For this. For all of it.
+partner tea gruff | Hm. Good tea. Don't let it go to your head.
+partner tea rowdy | Tea?! Ha! All right. But only because it's you pouring.
+friend tea * | Ah, that hits the spot. Cheers, {player}.
+friend tea * | A proper cup at sea. You spoil us.
+friend tea gruff | Needs rum. Everything needs rum.
+child tea * | Can I have mine with a LOT of sugar?
+child tea * | Mine's too hot! ...Now it's too cold! ...Now it's good.
+grown tea * | Just like you used to make it. Thanks, {player}.
+grown tea * | One more cup, then I'm back to work. Maybe two.
+partner dinner * | Coming, coming! What did you make us?
+partner dinner * | You cooked? Now I have to marry you all over again.
+partner dinner * | I could hear those pans from the crow's nest, you know. So could the fish.
+partner dinner shrewd | If there's dessert, I was here first.
+friend dinner * | Dinner! Out of my way!
+friend dinner * | That's the sweetest sound on the whole sea.
+friend dinner gruff | About time. I was starting to look at my boots.
+child dinner * | FOOD! FOOD! FOOD!
+child dinner * | Is it fish again? Please don't be fish again.
+grown dinner * | Coming! Save me a seat!
+grown dinner * | You still bang those pans like the ship's on fire.
+partner letter * | You wrote this? For me? I'm keeping it under my pillow.
+partner letter * | *reads it twice, then a third time* ...Come here. Right now.
+partner letter * | "Yours, always." You're trying to make me cry in front of the gulls.
+partner letter * | I'm going to read this every time you're out of my sight.
+partner letter timid | *presses it close* I... I don't have words this pretty. Can I just hold you?
+partner letter gruff | ...There's something in my eye. Sea spray. Leave it.
+partner letter chatty | Your spelling is terrible and I love every single word of it!
+friend letter * | A letter? For me? Well, I'll be.
+friend letter * | Nice handwriting, {player}. Didn't expect that.
+child letter * | You drew a heart on it! I'm gonna hang it over my bed!
+child letter * | Read it to me! Do the voices!
+grown letter * | I'll keep this one. Really. Thank you.
+grown letter * | You could've just told me, you know. ...I'm glad you wrote it.
+partner tune * | Oh, I know this one. Dance with me?
+partner tune * | *sways, eyes closed* Give me your hand. Just for one song.
+partner tune * | Every time I hear this, I think of the first time you held me.
+partner tune * | Leave it playing. I want to remember tonight.
+partner tune rowdy | Now THAT'S a song! On your feet, love!
+partner tune timid | *hums along, very softly* ...You weren't supposed to hear that.
+friend tune * | Ahh, wind it up again when it's done, will you?
+friend tune * | My mother had one of these. Same song and all.
+child tune * | It's so pretty! How do the little people inside do it?
+child tune * | Again! Again! Wind it again!
+grown tune * | I used to fall asleep to this one.
+grown tune * | You still have that old thing? Good.
+partner rescued * | *coughs, clings to you* I knew you'd come. I knew it.
+partner rescued * | My hero. My soaking wet, wonderful hero.
+partner rescued * | Don't you dare let go of me yet.
+partner rescued gruff | I had it under control. ...Hold me anyway.
+friend rescued * | Phew! I owe you one, {player}!
+friend rescued * | Remind me never to dance on the rail again.
+friend rescued gruff | I was having a swim. Mind your business. ...Thanks.
+child rescued * | That was AWESOME! Can I go again?
+child rescued * | *sniffles* The water was really, really big.
+grown rescued * | Good throw! You've still got it.
+grown rescued * | Don't tell anyone I fell in. Please.

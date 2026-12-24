@@ -38,6 +38,7 @@ final class Furnishing implements GeoAnimatable {
     static final int LIT = 0xF0;
 
     private static final Map<String, Furnishing> MODELS = new HashMap<>();
+    private static final Model MODEL = new Model();
     private static LitGeo<Furnishing> renderer;
 
     final ResourceLocation model;
@@ -76,7 +77,7 @@ final class Furnishing implements GeoAnimatable {
             return;
         }
         if (renderer == null) {
-            renderer = new LitGeo<>(new Model());
+            renderer = new LitGeo<>(MODEL);
         }
         renderer.light(lights, frame); // 5.2.0: her lights on her furniture (a lamp alight is its own light, full)
         ResourceLocation chart = ChartTextures.of(ship); // 5.2.1: her journey, laid on each chart table's chart
@@ -99,15 +100,67 @@ final class Furnishing implements GeoAnimatable {
                 chart(pose, buffers, piece.chart(), chart, chartLight(piece.chart(), at, light, lights));
             }
             pose.m_85837_(-0.5, -0.51, -0.5); // GeoObjectRenderer centres a model on a block: undone
+            com.hexhaki.piece.fleet.Decor.Pose stands = DecorFx.pose(ship, e.getKey(), piece.id(), at.yaw());
             try {
-                renderer.solid(of(piece.geo(), piece.texture()).texture);
-                renderer.render(pose, of(lit ? piece.litGeo() : piece.geo(), piece.texture()), buffers, null, null, glows ? light | LIT : light);
+                Furnishing shown = of(lit ? piece.litGeo() : piece.geo(), piece.texture());
+                renderer.solid(shown.texture);
+                if (stands != null) {
+                    stand(shown, stands, false);
+                }
+                renderer.render(pose, shown, buffers, null, null, glows ? light | LIT : light);
+                if (stands != null) {
+                    stand(shown, stands, true); // (every piece of a kind is drawn from the one model)
+                }
             } catch (RuntimeException failure) {
                 // a model missing from the pack: that piece is not drawn, never her whole ship
             }
             pose.m_85849_();
         }
         renderer.light(null, null);
+    }
+
+    /** The parts of {@code piece} put where {@code pose} has them, or all of those back at rest. */
+    private static void stand(Furnishing piece, com.hexhaki.piece.fleet.Decor.Pose pose, boolean rest) {
+        MODEL.getBakedModel(piece.model); // (its bones the ones asked for by name)
+        for (Map.Entry<String, double[]> e : pose.bones.entrySet()) {
+            software.bernie.geckolib.cache.object.GeoBone bone = MODEL.getBone(e.getKey()).orElse(null);
+            if (bone == null) {
+                continue;
+            }
+            double[] v = e.getValue();
+            bone.setRotX(rest ? 0.0F : (float) Math.toRadians(v[com.hexhaki.piece.fleet.Decor.Pose.RX]));
+            bone.setRotY(rest ? 0.0F : (float) Math.toRadians(v[com.hexhaki.piece.fleet.Decor.Pose.RY]));
+            bone.setRotZ(rest ? 0.0F : (float) Math.toRadians(v[com.hexhaki.piece.fleet.Decor.Pose.RZ]));
+            bone.setPosX(rest ? 0.0F : (float) -v[com.hexhaki.piece.fleet.Decor.Pose.X]); // (GeckoLib shifts along x the other way)
+            bone.setPosY(rest ? 0.0F : (float) v[com.hexhaki.piece.fleet.Decor.Pose.Y]);
+            bone.setPosZ(rest ? 0.0F : (float) v[com.hexhaki.piece.fleet.Decor.Pose.Z]);
+            bone.setScaleX(rest ? 1.0F : (float) v[com.hexhaki.piece.fleet.Decor.Pose.SX]);
+            bone.setScaleY(rest ? 1.0F : (float) v[com.hexhaki.piece.fleet.Decor.Pose.SY]);
+            bone.setScaleZ(rest ? 1.0F : (float) v[com.hexhaki.piece.fleet.Decor.Pose.SZ]);
+            bone.setHidden(!rest && v[com.hexhaki.piece.fleet.Decor.Pose.SX] < 0.01);
+        }
+    }
+
+    /** One piece drawn by itself about its own middle, wherever {@code pose} is (the ring on its line: client/fleet/DecorFx). */
+    static void alone(PoseStack pose, MultiBufferSource buffers, Dockyard.Piece piece, int light) {
+        if (piece == null) {
+            return;
+        }
+        if (renderer == null) {
+            renderer = new LitGeo<>(MODEL);
+        }
+        double[] b = piece.bounds();
+        pose.m_85836_();
+        pose.m_85837_(-(b[0] + b[3]) * 0.5 - 0.5, -(b[1] + b[4]) * 0.5 - 0.51, -(b[2] + b[5]) * 0.5 - 0.5);
+        try {
+            Furnishing shown = of(piece.geo(), piece.texture());
+            renderer.light(null, null);
+            renderer.solid(shown.texture);
+            renderer.render(pose, shown, buffers, null, null, light);
+        } catch (RuntimeException failure) {
+            // its model missing from the pack: only its line is seen
+        }
+        pose.m_85849_();
     }
 
     /**

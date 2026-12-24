@@ -571,6 +571,20 @@ lightning leaps off your body, and milk does not cure it.
 - They talk to one another, too: your partner with your children, your friends over cards, and all of them about you.
 - A child born aboard grows up aboard. Whoever wants to live ashore again can ask to be set down at the next shore.
 
+**Every decoration does something.** Look at one on your ship and a few words under the crosshair say what a right-click does:
+
+- **Together:** pour tea and it warms everyone close by, bang the pans and they come running, wind up the music box for one of the slow
+  dances' songs, or sit at the ink and quill and write your partner a love letter. They have something to say about all of it.
+- **Finding the way:** the clock shows the real time and rings the ship's bells, the compass needle always finds north and knows the way to
+  your bed, the sextant finds the nearest island nobody has charted, and the spyglass reads the name of a ship or an island far out.
+- **Every morning anew:** six slices of bread, something fresh from the galley, a flower for someone special, and a bonsai whose care brings
+  Haki energy back. Water the fern three days running and it gives something in return.
+- **For the crew:** turn the sandglass over and everyone works faster for a minute, salute the crest and everyone stands stronger.
+- **On deck:** throw the life ring to someone in the water and pull them aboard, drop the anchor at the mooring bitts, cast the net, hoist
+  floating chests with the tackle, saw logs into six planks each.
+- **For yourself:** hang a whole outfit on the coat stand and change with one click, mend armour with string, wash off fire and poison, look
+  in the mirror, read old tales of the sea, or sit on a rug. On the round compass mat, Haki energy comes back three times as fast.
+
 <p align="center">
   <img src="docs/readme/important.png" alt="Important" width="80%">
 </p>

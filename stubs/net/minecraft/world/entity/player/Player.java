@@ -25,4 +25,5 @@ public abstract class Player extends net.minecraft.world.entity.LivingEntity {
     /** displayClientMessage */ public void m_5661_(net.minecraft.network.chat.Component message, boolean actionBar) { throw new UnsupportedOperationException(); }
     /** isModelPartShown (6.9.1; the original uses it) */ public boolean m_36170_(PlayerModelPart part) { throw new UnsupportedOperationException(); }
     /** closeContainer (6.9.2) */ public void m_6915_() { throw new UnsupportedOperationException(); }
+    /** canEat(alwaysEdible) (1.3.7: a slice of the ship's bread) */ public boolean m_36391_(boolean alwaysEdible) { throw new UnsupportedOperationException(); }
 }

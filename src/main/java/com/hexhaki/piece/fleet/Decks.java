@@ -134,6 +134,11 @@ public final class Decks {
     /**
      * The ships near a box (her bounds widened by {@code reach}) as hulls at their frames now, into the side's scratch; how many.
      */
+    /** {@code mob}, who lives aboard {@code ship}, called to whoever stands at ({@code x}, {@code y}, {@code z}): whether it comes. */
+    public static boolean called(FleetShip ship, net.minecraft.world.entity.Mob mob, double x, double y, double z, net.minecraft.server.level.ServerLevel level) {
+        return DeckHome.called(ship, mob, x, y, z, level);
+    }
+
     static int gather(Side side, List<FleetShip> ships, AABB box, double reach) {
         return gather(side, ships, box, reach, -1);
     }

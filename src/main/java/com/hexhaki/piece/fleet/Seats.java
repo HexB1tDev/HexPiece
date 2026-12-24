@@ -161,10 +161,14 @@ public final class Seats {
     public static void stand(ShipType t, Seat s, double[] out) {
         double[] d = new double[2];
         ahead(s, d);
+        // (a rug lies on its floor: one gets up from it onto that very floor)
+        boolean rug = rug(t, s);
+        double low = s.y() - (rug ? FLOOR_MIN : FLOOR_MAX);
+        double high = s.y() + (rug ? 0.01 : -FLOOR_MIN);
         for (double[] at : TRIES) {
             double fx = s.x() + d[0] * at[0] - d[1] * at[1];
             double fz = s.z() + d[1] * at[0] + d[0] * at[1];
-            double floor = floor(t, fx, fz, s.y() - FLOOR_MAX, s.y() - FLOOR_MIN);
+            double floor = floor(t, fx, fz, low, high);
             if (!Double.isNaN(floor) && fits(t, fx, floor, fz)) {
                 out[0] = fx;
                 out[1] = floor + 0.001;
@@ -175,6 +179,12 @@ public final class Seats {
         out[0] = s.x();
         out[1] = s.y() + 0.01;
         out[2] = s.z();
+    }
+
+    /** Whether seat {@code s} is a rug: nothing solid of its own, the floor itself just under it. */
+    static boolean rug(ShipType t, Seat s) {
+        double under = floor(t, s.x(), s.z(), s.y() - FLOOR_MIN, s.y() + 0.01);
+        return under < s.y() - 0.02; // (never for NaN)
     }
 
     /**

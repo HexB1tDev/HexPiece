@@ -90,7 +90,7 @@ public final class PieceNetwork {
      * 96 (1.2.1): the stars watched together (S2CStars 102, C2SStars 103, S2COwnStars 104, S2CCosy), one more answer in a talk.
      * 97 (1.2.2): the staring contest (S2CStare 105, S2CStareWord 106, C2SStare 107), one more answer in a talk.
      * 100 (1.3.6): hand in hand with a partner (npc/Kiss.NEWS, C2SCosy.NEAR), one more answer in a talk. */
-    private static final String PROTOCOL = "100";
+    private static final String PROTOCOL = "101";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;
@@ -248,6 +248,7 @@ public final class PieceNetwork {
         CHANNEL.registerMessage(107, C2SStare.class, C2SStare::encode, C2SStare::decode, C2SStare::handle);
         // the fight for an island (server/SiegeServer, ui/SiegeHudView)
         CHANNEL.registerMessage(108, S2CSiege.class, S2CSiege::encode, S2CSiege::decode, S2CSiege::handle);
+        CHANNEL.registerMessage(109, S2CDecor.class, S2CDecor::encode, S2CDecor::decode, S2CDecor::handle);
     }
 
     /** A power's key: nothing comes of it while its player is in bed with their spouse, or in the middle of a kiss, a hug, a dance or a staring contest. */

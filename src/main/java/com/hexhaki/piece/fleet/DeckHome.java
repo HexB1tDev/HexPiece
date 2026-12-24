@@ -95,6 +95,30 @@ final class DeckHome {
         return st.home;
     }
 
+    /** {@code mob} called to whoever stands at ({@code x}, {@code y}, {@code z}) in the world (the pans banged): whether it comes; it goes on with its day after. */
+    static boolean called(FleetShip ship, Mob mob, double x, double y, double z, ServerLevel level) {
+        DeckState st = Decks.state(mob);
+        DeckHome h = st == null ? null : st.home;
+        if (h == null || h.nav == null || h.doing == null || h.doing == ShipLife.Doing.BED || h.doing == ShipLife.Doing.BELOW) {
+            return false;
+        }
+        double[] at = new double[3];
+        ship.frame.toLocal(x, y, z, at);
+        int goal = h.nav.inboard(h.nav.beside(at[0], at[1], at[2], new java.util.Random(level.m_213780_().m_188505_())));
+        if (goal < 0) {
+            return false;
+        }
+        up(ship, mob, st);
+        brushDown(mob, level.m_46467_());
+        h.doing = ShipLife.Doing.STROLL;
+        h.goal = goal;
+        h.arrived = false;
+        h.tryAt = 0L;
+        st.navPath = null;
+        st.navFailed = false;
+        return true;
+    }
+
     /** One tick of {@code mob}'s life aboard {@code ship} ({@code l}: where it stands in her frame). */
     static int steer(FleetShip ship, Mob mob, DeckState st, DeckNav nav, double[] l, ServerLevel level, long now) {
         if (com.hexhaki.piece.server.CosyServer.lies(mob) || com.hexhaki.piece.server.CarryServer.carried(mob)

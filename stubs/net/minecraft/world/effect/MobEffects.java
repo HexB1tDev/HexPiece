@@ -21,4 +21,5 @@ public final class MobEffects {
     /** LUCK (1.2.1: a wish on a falling star) */ public static final MobEffect f_19621_ = null;
     /** ABSORPTION (1.1.4) */ public static final MobEffect f_19617_ = null;
     /** DAMAGE_BOOST (Strength) */ public static final MobEffect f_19600_ = null;
+    /** DIG_SPEED (Haste; 1.3.7: the sandglass) */ public static final MobEffect f_19598_ = null;
 }

@@ -66,4 +66,6 @@ public abstract class LivingEntity extends Entity {
     /** broadcastBreakEvent(hand) (5.4.3: the crate spear breaks) */ public void m_21190_(net.minecraft.world.InteractionHand hand) { throw new UnsupportedOperationException(); }
     /** stopUsingItem (6.9.2) */ public void m_5810_() { throw new UnsupportedOperationException(); }
     /** take(item, count) (7.0.7: a pouch flies to who takes it) */ public void m_7938_(Entity item, int count) { throw new UnsupportedOperationException(); }
+    /** getActiveEffects (1.3.7: a clean towel) */ public java.util.Collection<net.minecraft.world.effect.MobEffectInstance> m_21220_() { throw new UnsupportedOperationException(); }
+    /** getLastHurtByMobTimestamp (1.3.7: nobody is hauled out of a fight) */ public int m_21213_() { throw new UnsupportedOperationException(); }
 }

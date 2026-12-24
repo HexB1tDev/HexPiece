@@ -1094,3 +1094,21 @@ M net/minecraft/world/level/Level m_45976_ (Ljava/lang/Class;Lnet/minecraft/worl
 M net/minecraft/server/MinecraftServer m_129843_ (Lnet/minecraft/world/level/storage/LevelResource;)Ljava/nio/file/Path;   # [srg] getWorldPath: joined.tsrg MinecraftServer "a (Ldyw;)Ljava/nio/file/Path; m_129843_"; its region files tell what land is older (world/OlderLand)
 F net/minecraft/world/level/storage/LevelResource f_78182_ Lnet/minecraft/world/level/storage/LevelResource;   # [srg] ROOT ("."): joined.tsrg dyw "l f_78182_", the twelfth of its constants (yarn WorldSavePath.ROOT)
 C net/minecraft/world/level/storage/LevelResource   # [srg] LevelResource: joined.tsrg dyw, what MinecraftServer.getWorldPath (m_129843_) takes
+
+# --- 1.3.7: the ship's decorations in use (server/DecorServer, client/fleet/DecorFx)
+M net/minecraft/world/entity/player/Player m_36391_ (Z)Z   # [srg] canEat: joined.tsrg byo "t (Z)Z m_36391_"
+F net/minecraft/world/effect/MobEffects f_19598_ Lnet/minecraft/world/effect/MobEffect;   # [srg] DIG_SPEED: joined.tsrg bfc "c f_19598_"
+M net/minecraft/world/entity/LivingEntity m_21220_ ()Ljava/util/Collection;   # [srg] getActiveEffects: joined.tsrg bfz "eo ()Ljava/util/Collection; m_21220_"
+M net/minecraft/world/entity/LivingEntity m_21213_ ()I   # [srg] getLastHurtByMobTimestamp: joined.tsrg bfz "ee ()I m_21213_"
+M net/minecraft/server/level/ServerPlayer m_8963_ ()Lnet/minecraft/resources/ResourceKey;   # [srg] getRespawnDimension: joined.tsrg aig "P ()Lacp; m_8963_"
+M net/minecraft/world/item/enchantment/EnchantmentHelper m_44920_ (Lnet/minecraft/world/item/ItemStack;)Z   # [srg] hasBindingCurse: joined.tsrg cki "d (Lcfz;)Z m_44920_"
+M net/minecraft/world/entity/Entity m_20275_ (DDD)D   # [srg] distanceToSqr: joined.tsrg bfj "i (DDD)D m_20275_"
+M net/minecraft/world/item/ItemStack m_41776_ ()I   # [srg] getMaxDamage: joined.tsrg cfz "l ()I m_41776_"
+M net/minecraft/world/item/ItemStack m_41773_ ()I   # [srg] getDamageValue: joined.tsrg cfz "k ()I m_41773_"
+M net/minecraft/world/item/ItemStack m_41721_ (I)V   # [srg] setDamageValue: joined.tsrg cfz "b (I)V m_41721_"
+M net/minecraft/world/item/ItemStack m_41763_ ()Z   # [srg] isDamageableItem: joined.tsrg cfz "i ()Z m_41763_"
+M net/minecraft/world/food/FoodProperties m_38745_ ()F   # [srg] getSaturationModifier: joined.tsrg cbc "b ()F m_38745_"
+F net/minecraft/core/particles/ParticleTypes f_123758_ Lnet/minecraft/core/particles/SimpleParticleType;   # [srg] NOTE: joined.tsrg iv "V f_123758_"
+C net/minecraft/world/item/enchantment/EnchantmentHelper   # [srg] EnchantmentHelper: joined.tsrg cki, whose "d (Lcfz;)Z m_44920_" is hasBindingCurse
+C software/bernie/geckolib/cache/object/BakedGeoModel   # [geckolib] Forge/.../cache/object/BakedGeoModel.java, what GeoModel.getBakedModel gives back
+M software/bernie/geckolib/model/GeoModel getBakedModel (Lnet/minecraft/resources/ResourceLocation;)Lsoftware/bernie/geckolib/cache/object/BakedGeoModel;   # [geckolib] GeoModel.java:108 public BakedGeoModel getBakedModel(ResourceLocation location): the model's bones the ones getBone finds

@@ -27,6 +27,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import deck_lantern  # noqa: E402
+import decor_parts  # noqa: E402
 import furniture_icons  # noqa: E402
 import middle_deck  # noqa: E402
 import stores_crates  # noqa: E402
@@ -35,6 +36,9 @@ from PIL import Image  # noqa: E402
 PLANKS = {"tag": "minecraft:planks"}
 LOGS = {"tag": "minecraft:logs"}
 WOOL = {"tag": "minecraft:wool"}
+
+
+RUGS = ("captains_runner", "seafoam_rug", "round_compass_mat")
 
 
 def item(name):
@@ -351,6 +355,10 @@ def assets(cabin, definitions, geos=None, lantern=None):
     for n in cabin.namelist():
         if n.startswith("assets/hexpiece/geo/dockyard/") and n.endswith(".geo.json"):
             out[n] = cabin.read(n)
+            pid = n.rsplit("/", 1)[1][:-len(".geo.json")]
+            if pid in decor_parts.PARTS:
+                # what moves of a decoration in bones of its own (fleet/Decor)
+                out[n] = json.dumps(decor_parts.split(pid, json.loads(out[n])), indent=1).encode()
     items = json.loads(cabin.read("data/hexpiece/dockyard/items.json"))
     # 5.1.9: the stores crates (tools/stores_crates.py), built here from the collection's own atlas, after its own pieces
     for cid, geo in stores_crates.models().items():
@@ -369,6 +377,8 @@ def assets(cabin, definitions, geos=None, lantern=None):
     for it in items:
         geo = json.loads(out["assets/hexpiece/geo/dockyard/" + it["id"] + ".geo.json"])
         height = it["bounds"][1][1]
+        if it["id"] in RUGS:
+            it["behavior"] = "seat"  # one sits down on a rug as on a bench, on the floor
         if it["behavior"] == "bed":
             it["sleep_y"] = round(surface(geo, under=0.75), 4)
         if it["behavior"] == "seat":

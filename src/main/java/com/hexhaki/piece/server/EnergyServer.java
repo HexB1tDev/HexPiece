@@ -109,7 +109,7 @@ public final class EnergyServer {
             }
             energy = (float) Math.max(0.0, energy - burn);
             if (burn <= 0.0 && energy < most && now - p.spentAt >= HakiEnergy.REST) {
-                energy = (float) Math.min(most, energy + HakiEnergy.refill(most) * SunaMoves.recovery(player) / 20.0); // (less while dehydrated)
+                energy = (float) Math.min(most, energy + HakiEnergy.refill(most) * SunaMoves.recovery(player) * DecorServer.calm(player) / 20.0); // (less while dehydrated)
             }
         }
         if (energy != HakiData.energy(player)) {

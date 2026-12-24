@@ -17,4 +17,5 @@ public class FoodProperties {
         /** fast (5.4.7: sushi eaten quickly) */ public Builder m_38766_() { throw new UnsupportedOperationException(); }
         /** build */ public FoodProperties m_38767_() { throw new UnsupportedOperationException(); }
     }
+    /** getSaturationModifier (1.3.7: the spiced meal) */ public float m_38745_() { throw new UnsupportedOperationException(); }
 }

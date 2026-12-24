@@ -323,6 +323,10 @@ public final class FleetShip extends Entity implements GeoAnimatable {
      * her furniture's (chests, lockers, trunks, toolboxes, bookshelves: fleet/Dockyard.Piece.rows), by its place.
      */
     public final java.util.Map<String, Locker> chests = new java.util.TreeMap<>();
+    /** What her decorations gave today, by their place (fleet/Decor.mark; a coat stand's: 1 while an outfit hangs there). In her outfit. */
+    public final java.util.Map<String, Integer> marks = new java.util.TreeMap<>();
+    /** The outfits hung on her coat stands, by their place (four slots, helmet to boots); the server's, saved with her. */
+    public final java.util.Map<String, Locker> outfits = new java.util.TreeMap<>();
     /** 5.1.5: her furniture (place to piece, fleet/Dockyard) and her stoves alight, saved and synced with her outfit. */
     public final java.util.Map<String, String> furniture = new java.util.TreeMap<>();
     public final java.util.Set<String> lit = new java.util.TreeSet<>();
@@ -407,6 +411,14 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             if (this.dark.remove(was)) {
                 this.dark.add(now);
             }
+            Integer mark = this.marks.remove(was);
+            if (mark != null) {
+                this.marks.put(now, mark);
+            }
+            Locker worn = this.outfits.remove(was);
+            if (worn != null) {
+                this.outfits.put(now, worn);
+            }
         }
     }
 
@@ -437,6 +449,27 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             this.chests.put(socket, box);
         }
         return box;
+    }
+
+    /** What hangs on her coat stand at {@code socket} (helmet, chestplate, leggings, boots), or null if none stands there. */
+    public Locker outfit(String socket) {
+        return Decor.of(this.furniture.get(socket)) == Decor.COAT ? this.outfits.computeIfAbsent(socket, k -> new Locker(4)) : null;
+    }
+
+    /** The mark of her decoration at {@code socket} (fleet/Decor), 0 for none. */
+    public int mark(String socket) {
+        Integer mark = this.marks.get(socket);
+        return mark == null ? 0 : mark;
+    }
+
+    /** The server: her decoration at {@code socket} marked, and everyone told. */
+    public void mark(String socket, int mark) {
+        if (mark == 0) {
+            this.marks.remove(socket);
+        } else {
+            this.marks.put(socket, mark);
+        }
+        this.f_19804_.m_135381_(OUTFIT, this.outfitTag());
     }
 
     /** 5.1.5: her stove at {@code socket} (its fire out the first time), or null if no stove stands there. */
@@ -480,8 +513,13 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         if (still != null) {
             boxes.add(still.items);
         }
+        Locker worn = this.outfits.remove(socket);
+        if (worn != null) {
+            boxes.add(worn);
+        }
         this.lit.remove(socket);
         this.dark.remove(socket);
+        this.marks.remove(socket);
         for (net.minecraft.world.SimpleContainer b : boxes) {
             if (b instanceof Locker l) {
                 l.near = null; // a menu on it closes
@@ -535,6 +573,14 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             this.stills.put(socket, still);
         }
         from.lit.remove(was);
+        Integer mark = from.marks.remove(was);
+        if (mark != null) {
+            this.marks.put(socket, mark);
+        }
+        Locker worn = from.outfits.remove(was);
+        if (worn != null) {
+            this.outfits.put(socket, worn);
+        }
     }
 
     /**
@@ -678,6 +724,11 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         tag.m_128405_("furniture_v", FURNITURE_VERSION);
         tag.m_128359_("lit", String.join(",", this.lit));
         tag.m_128359_("dark", String.join(",", this.dark)); // 5.2.0
+        StringBuilder used = new StringBuilder();
+        for (java.util.Map.Entry<String, Integer> e : this.marks.entrySet()) {
+            used.append(used.length() == 0 ? "" : ";").append(e.getKey()).append('=').append(e.getValue());
+        }
+        tag.m_128359_("marks", used.toString()); // what her decorations gave today (fleet/Decor)
         tag.m_128359_("figurehead", this.figurehead); // 5.2.6
         tag.m_128379_("natural", this.natural); // 5.3.8
         return tag;
@@ -840,6 +891,16 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         for (String socket : tag.m_128461_("lit").split(",")) {
             if (this.furniture.containsKey(socket)) {
                 this.lit.add(socket);
+            }
+        }
+        this.marks.clear();
+        for (java.util.Map.Entry<String, String> e : furnitureOf(tag.m_128461_("marks")).entrySet()) {
+            if (this.furniture.containsKey(e.getKey())) {
+                try {
+                    this.marks.put(e.getKey(), Integer.valueOf(e.getValue()));
+                } catch (NumberFormatException bad) {
+                    // not a mark: as good as new
+                }
             }
         }
         // 5.2.0: her lamps put out (one written before 5.2.0 has none: every lamp alight)
@@ -1193,6 +1254,12 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         out[1] = p.y() + 0.01;
         out[2] = p.z();
         return true;
+    }
+
+    /** The place of the piece {@code rider} sits on, or null if on none. */
+    public String seatSocket(Entity rider) {
+        Seats.Seat seat = this.seat(this.stationOf(rider));
+        return seat == null ? null : seat.socket();
     }
 
     /** 5.1.9: the way a sitter at seat station {@code station} faces (Minecraft's degrees), her heading carried. */
@@ -3146,6 +3213,11 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             boxes.m_128365_(e.getKey(), saveBox(e.getValue()));
         }
         tag.m_128365_("fleet_chests", boxes);
+        CompoundTag worn = new CompoundTag();
+        for (java.util.Map.Entry<String, Locker> e : this.outfits.entrySet()) {
+            worn.m_128365_(e.getKey(), saveBox(e.getValue()));
+        }
+        tag.m_128365_("fleet_outfits", worn);
         // 5.1.5: her stoves and brewing tables, and what is kept for her owner
         CompoundTag fires = new CompoundTag();
         for (java.util.Map.Entry<String, Stove> e : this.stoves.entrySet()) {
@@ -3279,8 +3351,13 @@ public final class FleetShip extends Entity implements GeoAnimatable {
                 loadBox(boxes.m_128469_(socket), box);
             }
         }
+        this.outfits.clear();
         // 5.1.5: her furniture's things, her stoves' fires and brews, what is kept for her owner
         for (String socket : this.furniture.keySet()) {
+            Locker worn = tag.m_128469_("fleet_outfits").m_128441_(socket) ? this.outfit(socket) : null;
+            if (worn != null) {
+                loadBox(tag.m_128469_("fleet_outfits").m_128469_(socket), worn);
+            }
             Locker box = this.locker(socket);
             if (box != null && boxes.m_128441_(socket)) {
                 loadBox(boxes.m_128469_(socket), box);

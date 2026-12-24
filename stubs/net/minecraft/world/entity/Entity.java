@@ -162,4 +162,5 @@ public abstract class Entity {
     /** setSprinting (6.9.2; the original uses it) */ public void m_6858_(boolean sprinting) { throw new UnsupportedOperationException(); }
     /** thunderHit(level, bolt) */ public void m_8038_(net.minecraft.server.level.ServerLevel level, LightningBolt bolt) { throw new UnsupportedOperationException(); }
     /** isSuppressingBounce */ public boolean m_20162_() { throw new UnsupportedOperationException(); }
+    /** distanceToSqr(x, y, z) (1.3.7) */ public double m_20275_(double x, double y, double z) { throw new UnsupportedOperationException(); }
 }
