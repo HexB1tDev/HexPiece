@@ -139,7 +139,7 @@ public final class DanceServer {
     /** {@code player} and {@code npc} begin to dance; null once they do, else what the partner has to say about it (dance/DanceLines' word). */
     public static String start(ServerPlayer player, LivingEntity npc) {
         if (!(npc instanceof Mob mob) || !(player.m_9236_() instanceof ServerLevel level) || !npc.m_6084_() || FamilyServer.stage(player, npc) < FamilyServer.PARTNER
-            || dancing(player) || dances(npc) || CarryServer.carrying(player) || CarryServer.taken(player) || RomanceActs.held(player) || CosyServer.lies(npc)
+            || dancing(player) || dances(npc) || StareServer.staring(player) || StareServer.stares(npc) || CarryServer.carrying(player) || CarryServer.taken(player) || RomanceActs.held(player) || CosyServer.lies(npc)
             || npc.f_20916_ > 0 || npc instanceof SeaFighter fighter && fighter.fighting() || Transformed.zoan(player)) {
             return "notnow";
         }

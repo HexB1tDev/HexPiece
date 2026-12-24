@@ -237,6 +237,65 @@ def hud():
     sheet.save(os.path.join(OUT, "hud.png"), optimize=True)
 
 
+# ---------------------------------------------------------------------------------------------------- the staring contest's (ui/StareHudView)
+
+FACE = ((250, 214, 138), (226, 172, 88), (255, 238, 186))
+
+
+def head(i, tilt=0):
+    """A round little face, nothing on it yet."""
+    i.round(FACE[1], 1, 1, 14, 14).round(FACE[0], 1, 1, 13, 13)
+    return i.dots(FACE[2], (4, 3), (5, 2), (6, 2), (3, 4))
+
+
+def stares():
+    dark = (74, 32, 44)
+    out = {}
+    # an eye narrowed against the wind
+    i = Icon().rows(CREAM[0], 1, 6, "..##########..", "##############", ".############.")
+    i.box((106, 146, 214), 6, 6, 9, 8).box((44, 34, 62), 7, 6, 8, 8)
+    i.box(dark, 2, 5, 13, 5).box(dark, 1, 6, 2, 6).box(dark, 13, 6, 14, 6).box(dark, 3, 9, 12, 9)
+    i.dots((178, 216, 244), (2, 2), (3, 2), (4, 2), (5, 1), (9, 3), (10, 3), (11, 2), (12, 2), (4, 12), (5, 12), (6, 13), (10, 12), (11, 13), (12, 13))
+    out["squint"] = i
+    # a lip bitten
+    i = head(Icon()).box(dark, 4, 5, 5, 7).box(dark, 9, 5, 10, 7)
+    out["bite"] = i.box(ROSE[1], 4, 10, 10, 11).box(CREAM[2], 6, 10, 8, 10).dots(ROSE[2], (4, 11), (10, 11))
+    # a deep breath
+    i = Icon().rows((150, 206, 236), 1, 3, ".......###....", "......#...#...", "..........#...", "##########....", "..............", "############..", "............#.", "......##....#.",
+                    "........#.##..", ".....##.#.....", ".......#......")
+    out["breathe"] = i.dots((222, 242, 252), (1, 6), (2, 6), (3, 6), (1, 8), (2, 8), (3, 8), (4, 8))
+    # the tongue out
+    i = head(Icon()).box(dark, 4, 5, 5, 6).dots(dark, (9, 5), (10, 6), (10, 5), (9, 6), (8, 5), (11, 5))
+    out["silly"] = i.box(dark, 4, 9, 10, 9).box((240, 96, 124), 6, 10, 9, 13).box((206, 62, 96), 7, 10, 7, 12)
+    # one eye shut
+    i = head(Icon()).box(dark, 4, 5, 5, 7).box(dark, 8, 6, 11, 6).dots(dark, (8, 7), (11, 7)).box(dark, 5, 10, 9, 10).dots(dark, (4, 9), (10, 9))
+    out["wink"] = i.rows(ROSE[0], 10, 0, ".#.#.", "#####", ".###.", "..#..")
+    # nose to nose
+    i = Icon().round(YOU[1], 0, 3, 7, 12).round(YOU[0], 0, 3, 6, 11).round(THEM[1], 8, 3, 15, 12).round(THEM[0], 9, 3, 15, 11)
+    i.dots(dark, (4, 6), (4, 7), (11, 6), (11, 7)).box(SKIN[0], 6, 7, 7, 8).box(SKIN[2] if len(SKIN) > 2 else SKIN[0], 8, 7, 9, 8)
+    out["lean"] = i.dots(ROSE[0], (7, 1), (9, 1), (7, 2), (8, 2), (9, 2), (8, 3))
+    # a word behind a hand
+    i = head(Icon()).box(dark, 3, 5, 4, 7).box(dark, 8, 5, 9, 7).box(dark, 5, 10, 7, 11)
+    out["secret"] = i.box(SKIN[0], 10, 6, 13, 13).box(SKIN[1], 11, 6, 11, 11).box(SKIN[1], 13, 7, 13, 12).box(YOU[0], 10, 13, 14, 15)
+    # a star with a smile for somebody
+    i = Icon().rows(GOLD[0], 1, 1, "......##......", "......##......", ".....####.....", ".....####.....", "##############", ".############.", "..##########..", "...########...",
+                    "...########...", "..####..####..", "..###....###..", "..#........#..")
+    out["praise"] = i.dots(GOLD[2], (7, 3), (7, 4), (6, 5), (5, 6), (4, 5)).dots(dark, (6, 6), (6, 7), (9, 6), (9, 7)).box(dark, 7, 9, 8, 9)
+    return out
+
+
+STARES = ("squint", "bite", "breathe", "silly", "wink", "lean", "secret", "praise")
+
+
+def stare():
+    sheet = Image.new("RGBA", (128, 16))
+    made = stares()
+    for n, name in enumerate(STARES):
+        sheet.alpha_composite(made[name].done(), (n * 16, 0))
+    sheet.save(os.path.join(OUT, "stare.png"), optimize=True)
+
+
 if __name__ == "__main__":
     main()
     hud()
+    stare()

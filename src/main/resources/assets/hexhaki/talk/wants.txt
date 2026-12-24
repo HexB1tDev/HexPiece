@@ -1,6 +1,6 @@
 # What a partner says when they miss the player and ask for something (npc/WantLines, server/LongingServer), and of what they like (npc/Like).
 # word tempers | line        ({player} the player's name, {thing} what it is about)
-#   want_X (coming over to ask: hug, kiss, words, talk, date, bed, crave, dance, stars), welcome (the player back after a while), aww (not answered),
+#   want_X (coming over to ask: hug, kiss, words, talk, date, bed, crave, dance, stars, stare), welcome (the player back after a while), aww (not answered),
 #   craved (given what they craved), fav (given their favourite), like_X (telling what they like), likes_all (nothing left to tell),
 #   quiz_begin, quiz_right, quiz_wrong, quiz_low, quiz_mid, quiz_top, quiz_done
 
@@ -90,6 +90,23 @@ want_stars loyal | Same stars, wherever we sail. Watch them with me?
 want_stars dutiful | The sky's perfectly clear. I've checked. Twice. Come with me?
 want_stars stern | You're coming to see the stars. No arguments.
 want_stars easy | Lying down and looking up. My two favourite things. And you.
+
+# ------------------------------------------------------------------ a staring contest
+want_stare * | Bet you can't look at me for one minute without blinking.
+want_stare * | Staring contest. You, me, right here. Loser owes a kiss.
+want_stare * | Sit down and look at me. I want to see who melts first.
+want_stare * | I'm bored and you're pretty. Stare at me?
+want_stare kind | Come and sit with me? I only want to look at you a while.
+want_stare timid | Um... would you look at me? For a long time? It's a game! It's only a game.
+want_stare gruff | You. Me. No blinking. Unless you're scared.
+want_stare chatty | Staring contest! I'm unbeaten! I've never played! Sit down, sit down!
+want_stare shrewd | A small wager: who blinks first. The stakes are on my lips.
+want_stare rowdy | STARE AT ME! I'LL CRUSH YOU! LOVINGLY!
+want_stare cunning | Look into my eyes. No, longer. Let's see how long you last.
+want_stare loyal | I could look at you for hours. Want to see me prove it?
+want_stare dutiful | A test of discipline: no blinking. I have cleared my schedule.
+want_stare stern | Sit. Eyes on me. Let us see what you are made of.
+want_stare easy | Let's sit down and look at each other. That's it. That's the game.
 
 # ------------------------------------------------------------------ a dance
 want_dance * | Dance with me? Right here. I don't care who's watching.

@@ -1,0 +1,241 @@
+# What a player's partner says of a staring contest (stare/StareLines, server/StareServer), written as hearts.txt is:
+# word tempers | line
+#   word: start (it begins), notnow (it cannot be now), noroom (there is no level ground for two to sit on), breeze, funny, sweet (said with
+#         each trick of theirs), held (the player kept a straight face), soft (what they are weak for got to them), gotcha (caught wavering),
+#         blinked (they blinked), won (the player blinked), loses (the match is the player's: what will it be?), wins (the match is theirs:
+#         a kiss is due), kissed (after the kiss), secret, praise (the prizes), again (another?), ahead, behind (another begins, the player
+#         ahead or behind; {score} is how many matches each has won, the leader's first), left (the player gave in)
+#   {player} the player's name, {score} "3 to 2"
+
+# -------------------------------------------------- start
+start * | Whoever blinks first owes the other a kiss. I don't see how I lose.
+start * | Sit. Look at me. No, properly. Oh, this was a mistake, you're gorgeous.
+start * | You want to stare at me and call it a game? Fine by me.
+start * | I should warn you. I've been practising on you while you sleep.
+start * | Eyes on mine. That's not a rule, I just like it.
+start kind | Come and sit with me, love. I could look at you all day anyway.
+start timid | L-looking at you that long? My heart is going to give out before my eyes do.
+start gruff | I've stared down sea kings. You're prettier, though. That might be a problem.
+start chatty | Oh, I'm so good at this! I never blink! I might talk, though. I'll definitely talk.
+start shrewd | Best of three. Winner names the prize. I have already picked mine.
+start rowdy | HA! You're going DOWN! With those beautiful, beautiful eyes!
+start cunning | You'll blink first. They always do. Then you're mine.
+start loyal | I've had my eyes on you since the day we met. This is easy.
+start dutiful | Rules: no hands, no powers, no looking away. Smiling is... permitted.
+start stern | Sit down. Look at me. Do not look away until I say so.
+start easy | Sitting down and looking at you? That's my whole plan for the day.
+
+# -------------------------------------------------- notnow
+notnow * | Not this second, love. I want to be able to look at you properly.
+notnow * | In a moment. My eyes need a rest before I win.
+notnow * | Later. I'll save you my best stare.
+
+# -------------------------------------------------- noroom
+noroom * | Here? There's nowhere to sit. Find us some level ground.
+noroom * | We need a flat bit of floor for two. Then you're finished.
+noroom * | Somewhere we can sit face to face, love. And dry, please.
+
+# -------------------------------------------------- breeze
+breeze * | *fffffff*
+breeze * | Oh, is it windy in here? *fffff*
+breeze * | You've got something in your eye. Let me get it. *fffff*
+breeze kind | Sorry, love. *fffff* Not that sorry.
+breeze timid | *fff* S-sorry! No, wait. I'm not!
+breeze gruff | Storm's coming. *FFFFF*
+breeze chatty | This is allowed, I checked, I made the rules! *fffff*
+breeze shrewd | There's no rule about the weather. *fffff*
+breeze rowdy | FFFFFFFFFFF!
+breeze cunning | A little sea breeze, darling. *fffff*
+breeze loyal | All's fair. *fffff* I still adore you.
+breeze dutiful | Testing your resolve. *fffff*
+breeze stern | Do not flinch. *fffff*
+breeze easy | Lazy little breeze today. *fffff*
+
+# -------------------------------------------------- funny
+funny * | Blblblblbl!
+funny * | This is my serious face. You fell for this face.
+funny * | Look, I'm you before breakfast. Bleh!
+funny * | Moo. That's right. Moo.
+funny kind | *crosses eyes* You're laughing. I can see it at the corners.
+funny timid | If you laugh, we never speak of this. *sticks out tongue*
+funny gruff | ...Bleh. There. Tell nobody.
+funny chatty | I've got nine more of these! Bleh! Eight more!
+funny shrewd | This face has never once lost me a bet. Bleh.
+funny rowdy | I'M A SEA KING! RAAAH! BLEH!
+funny cunning | You weren't expecting this from me, were you? Bleh.
+funny loyal | Only you ever get to see this face. Bleh!
+funny dutiful | I have practised this in the mirror. Bleh.
+funny stern | I am completely serious. *tongue out*
+funny easy | Too lazy to win properly. Bleh.
+
+# -------------------------------------------------- sweet
+sweet * | You have the prettiest eyes. That isn't a trick. It's working, though.
+sweet * | I could live in that look of yours.
+sweet * | Do you know how much I love you? Don't blink. This much.
+sweet * | If you blink, you'll miss me falling for you again.
+sweet kind | You're the best part of every one of my days, {player}.
+sweet timid | I... I think about your smile every night before I sleep.
+sweet gruff | You're beautiful. Said it. Won't say it louder.
+sweet chatty | I tell everybody about you. Everybody. The baker has asked me to stop.
+sweet shrewd | You're the only thing I ever wanted without asking the price.
+sweet rowdy | YOU'RE THE LOVE OF MY LIFE! Oh, was that loud?
+sweet cunning | I had a plan to steal your heart. Then you had mine first.
+sweet loyal | Wherever you go, I go. Always. Even when you blink.
+sweet dutiful | For the record, I fall in love with you daily. At about seven.
+sweet stern | You are the only person I have ever been soft for. Look at me.
+sweet easy | Everything's better with you in it. Even sitting still.
+
+# -------------------------------------------------- held
+held * | How are you still looking at me like that?
+held * | Not even a twitch? Rude.
+held * | Fine. I've got more.
+held * | You're enjoying this far too much.
+held rowdy | ARE YOU MADE OF STONE?!
+held cunning | Oh, you're good. I like you even more.
+held stern | Impressive. Do not let it go to your head.
+
+# -------------------------------------------------- soft
+soft * | N-no, not that one. That's not fair!
+soft * | Stop it. Stop it, I'll laugh. Stop!
+soft * | You know exactly what that does to me.
+soft * | Oh, you play dirty.
+soft kind | Oh, you. My poor heart.
+soft timid | *squeaks* I didn't hear that. You didn't hear that.
+soft gruff | Hrmph. Mmph. I'm not smiling. That's a cramp.
+soft stern | That is... that is not permitted.
+
+# -------------------------------------------------- gotcha
+gotcha * | Ah! I nearly had it back!
+gotcha * | You saw that? You see everything.
+gotcha * | My eyes are swimming. That's your fault.
+gotcha * | Mercy! No. No mercy. I can do this.
+
+# -------------------------------------------------- blinked
+blinked * | That wasn't a blink! That was a long... oh, alright.
+blinked * | I can't, I can't look at you that long without melting!
+blinked * | You win that one. Stop looking so pleased. It suits you.
+blinked * | *hides* Don't look at me, I'm bright red!
+blinked kind | Oh, I blinked. I was busy thinking how lovely you are.
+blinked timid | *covers face* Too much! You're too much!
+blinked gruff | Dust. There was dust.
+blinked chatty | I blinked because I had a thought! It was about you! It doesn't count!
+blinked shrewd | I let you have that one. An investment.
+blinked rowdy | ARGH! AGAIN! I WAS SO CLOSE!
+blinked cunning | Distracted. By your mouth, if you must know.
+blinked loyal | Beaten by you. I can live with that.
+blinked dutiful | A blink. I will note it in the record. In small letters.
+blinked stern | That did not happen. ...Very well. It happened.
+blinked easy | Eh. Blinking's nice. You should try it.
+
+# -------------------------------------------------- won
+won * | HA! You blinked! I saw both of them go!
+won * | Mine! Was it my smile? It was my smile.
+won * | You blinked, you blinked, you're so lovely and you blinked!
+won * | Too much beauty at once. It happens to people around me.
+won kind | You blinked! Oh, come here, your poor eyes.
+won timid | I... I won? I won! Did you see that?
+won gruff | Heh. Told you. Sea kings.
+won chatty | I WON! I'm telling everyone! I'm telling the baker!
+won shrewd | That's one to me. I'll be collecting.
+won rowdy | YEEEEAH! THESE EYES NEVER LOSE!
+won cunning | And there it is. Did you think I'd play fair?
+won loyal | Got you. Don't worry, I still think you're the best.
+won dutiful | Victory. Properly earned, by the rules.
+won stern | You blinked. I expected better. ...That was adorable, though.
+won easy | Oh, did I win? Nice. I'd mostly drifted off in your eyes.
+
+# -------------------------------------------------- loses
+loses * | Alright, you win. Name it. Anything you like.
+loses * | Beaten fair and square. What do I owe you, champion?
+loses * | You win. Take your prize before I ask for another go.
+loses kind | You win, love. I don't mind losing to those eyes one bit.
+loses timid | You won... so, um. What would you like? From me?
+loses gruff | Fine. You win. Be quick about it. Or don't.
+loses chatty | You won! What do you want? I hope it's the kiss. I'm not telling you which!
+loses shrewd | I always pay my debts. Choose carefully.
+loses rowdy | GAH! You beat me! Alright, what's it gonna be?!
+loses cunning | Maybe I wanted to lose. Ever think of that? Go on, choose.
+loses loyal | You've won. Whatever you want, it was yours already.
+loses dutiful | The match is yours. I am at your disposal.
+loses stern | You have earned a reward. Choose it.
+loses easy | You win. Honestly, so do I. What'll it be?
+
+# -------------------------------------------------- wins
+wins * | I win! And I know exactly what I want. Come here.
+wins * | Pay up. Lips. Now.
+wins * | The winner takes a kiss. I don't make the rules. Well, I do.
+wins kind | I win! Just one little kiss, please. A long little one.
+wins timid | I won, so... c-can I have my kiss now?
+wins gruff | My prize. Hold still.
+wins chatty | I win, I win! Kiss! Kiss kiss kiss! That's five, I'm taking five!
+wins shrewd | Payment is due at once. No credit.
+wins rowdy | VICTORY! GIVE ME THAT FACE!
+wins cunning | Did I mention what I was playing for? You.
+wins loyal | I win. All I ever want is this.
+wins dutiful | By the agreed terms, one kiss. Thank you for your cooperation.
+wins stern | You lost. Close your eyes.
+wins easy | Winner's kiss. Slow one. No rush.
+
+# -------------------------------------------------- kissed
+kissed * | Mmh. Best prize in the whole sea.
+kissed * | Worth every tear in my eyes.
+kissed * | I'd lose a hundred more for that.
+kissed * | *smiles* Let's always play for those.
+
+# -------------------------------------------------- secret
+secret * | *whispers* I keep one of your shirts under my pillow when you're away.
+secret * | *whispers* I practised saying hello to you for a week before I ever did it.
+secret * | *whispers* When you come home, I pretend I wasn't watching the road. I was.
+secret * | *whispers* I've already picked out where we sit when we're old.
+secret * | *whispers* I sometimes lose something on purpose so you'll help me look.
+secret kind | *whispers* I always cook too much, so you'll stay longer at the table.
+secret timid | *whispers* I write you letters. There are forty. You can't read them yet.
+secret gruff | *whispers* I hum when you're not here. It's always your song.
+secret chatty | *whispers* The day we met I went home and couldn't say one word. Me!
+secret shrewd | *whispers* I once turned down a fortune because it meant a month without you.
+secret rowdy | *whispers* I cried at our first date. Happy crying. Tell nobody.
+secret cunning | *whispers* I arranged that first meeting. You never noticed. Best thing I ever stole.
+secret loyal | *whispers* I count your scars when you sleep, and thank the sea for each one that healed.
+secret dutiful | *whispers* I have broken exactly one rule in my life. It was to see you sooner.
+secret stern | *whispers* I practise being cross in the mirror. With you it never works.
+secret easy | *whispers* I'm only lazy when you're near. It's the one place I feel safe enough.
+
+# -------------------------------------------------- praise
+praise * | You make brave look easy. You make kind look easier.
+praise * | When you walk in, the whole room gets warmer. I've checked.
+praise * | Nobody has ever looked at me the way you do. Don't stop.
+praise * | You've got strong hands and a soft heart. I'm lucky with both.
+praise kind | You're so good to everyone, {player}. I'm proud to be yours.
+praise timid | You're... you're the bravest person I know. And the prettiest to look at.
+praise gruff | You're the best there is. That's all. Don't make me say it twice.
+praise chatty | Your laugh! Your walk! Your silly hair in the morning! I could go on, shall I go on?
+praise shrewd | I've valued a great many things. You're the only one beyond price.
+praise rowdy | You're the strongest, coolest, best-looking person on ANY sea!
+praise cunning | You're the only one I've never managed to fool. I love that about you.
+praise loyal | There's nobody I'd rather have at my side. Nobody. Ever.
+praise dutiful | You do what's right when nobody's looking. I'm always looking.
+praise stern | You are remarkable. I do not use that word.
+praise easy | Being with you feels like the first warm day of the year.
+
+# -------------------------------------------------- again
+again * | Again? I've barely started looking at you.
+again * | One more. My eyes are fine. They're only a bit red.
+again * | Another round? The prizes are very good here.
+again rowdy | AGAIN! AGAIN! AGAIN!
+again shrewd | Double or nothing?
+again easy | One more? I'm comfy.
+
+# -------------------------------------------------- ahead
+ahead * | {score} to you. I'm letting it get exciting.
+ahead * | {score}, you lead. Not for long, gorgeous.
+ahead * | You're winning, {score}. Enjoy it while it lasts.
+
+# -------------------------------------------------- behind
+behind * | {score} to me. Do you just like losing kisses?
+behind * | {score}, my lead. You're so cute when you're behind.
+behind * | I'm winning, {score}. Come on, love, look alive.
+
+# -------------------------------------------------- left
+left * | Giving in? I'm counting that as a win. A small one.
+left * | Aw. I was only just getting lost in there.
+left * | Next time, then. I'll be practising.

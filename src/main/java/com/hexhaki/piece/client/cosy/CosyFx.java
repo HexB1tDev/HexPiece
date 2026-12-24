@@ -870,7 +870,7 @@ public final class CosyFx {
     }
 
     /** The two eyelids, {@code k} shut, soft at their edges. */
-    private static void lids(GuiGraphics graphics, int width, int height, double k) {
+    static void lids(GuiGraphics graphics, int width, int height, double k) {
         if (k < 0.01) {
             return;
         }

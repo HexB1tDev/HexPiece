@@ -70,7 +70,8 @@ public final class BodyLock {
     /** Whether a scene has one's own body: the Nika fruit's awakening, a kiss, Rage, the Phoenix's Majestic Kick, a bed they rest in, or a dance. */
     static boolean scene() {
         return NikaWakeFx.holds() || KissFx.holds() || RageFx.holds() || com.hexhaki.piece.client.phoenix.PhoenixFx.holds() || RestClient.holds()
-            || com.hexhaki.piece.client.cosy.CosyFx.holds() || com.hexhaki.piece.client.cosy.DanceFx.holds();
+            || com.hexhaki.piece.client.cosy.CosyFx.holds() || com.hexhaki.piece.client.cosy.DanceFx.holds()
+            || com.hexhaki.piece.client.cosy.StareFx.holds();
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)

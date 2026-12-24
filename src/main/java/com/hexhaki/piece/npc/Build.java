@@ -13,7 +13,7 @@ package com.hexhaki.piece.npc;
 import java.util.UUID;
 
 /**
- * One grown-up's own size (pure): a height, a breadth, shoulders, hips and chest a little to either side of {@link Stature}'s, taken from who
+ * One grown-up's own size (pure): a height, a breadth, shoulders and hips a little to either side of {@link Stature}'s, and a chest, taken from who
  * they are (their uuid), so that they are the same on every client and every day. Most are near the middle, few at either end; nobody is
  * as small as a child or taller than a door. The scenes for two are posed for Stature's sizes: {@link #eased} takes a body there.
  */
@@ -23,8 +23,9 @@ public record Build(float height, float width, float shoulders, float hips, floa
     public static final float BROAD = 0.055F;
     public static final float SHOULDERS = 0.05F;
     public static final float HIPS = 0.06F;
-    /** How far a woman's chest goes to either side of the figure's own depth (client/render/FemaleFigure.bust). */
-    public static final float CHEST = 0.26F;
+    /** A woman's chest, of the figure's own depth (client/render/FemaleFigure.bust): the least and the most, every size between them as often. */
+    public static final float CHEST_LEAST = 0.45F;
+    public static final float CHEST_MOST = 1.50F;
 
     /** The build of the grown-up {@code id}. */
     public static Build of(UUID id, boolean woman) {
@@ -33,18 +34,27 @@ public record Build(float height, float width, float shoulders, float hips, floa
         float width = height * (Stature.width(woman) / Stature.height(woman)) * (1.0F + BROAD * bell(h, 2));
         float shoulders = (woman ? 1.0F : 1.03F) + SHOULDERS * bell(h, 3);
         float hips = (woman ? 1.08F : 1.0F) + (woman ? HIPS : HIPS * 0.4F) * bell(h, 4);
-        return new Build(height, width, shoulders, hips, woman ? 0.96F + CHEST * bell(h, 5) : 0.0F, woman);
+        return new Build(height, width, shoulders, hips, woman ? CHEST_LEAST + (CHEST_MOST - CHEST_LEAST) * even(h, 5) : 0.0F, woman);
     }
 
     /** One of the hash's rolls, -1 to 1, near 0 most often. */
     static float bell(long h, int which) {
-        long x = h + which * 0xBF58476D1CE4E5B9L;
-        x = (x ^ x >>> 30) * 0xBF58476D1CE4E5B9L;
-        x = (x ^ x >>> 27) * 0x94D049BB133111EBL;
-        x ^= x >>> 31;
+        long x = mixed(h, which);
         double a = (x & 0xFFFFFL) / (double) 0xFFFFF;
         double b = (x >>> 20 & 0xFFFFFL) / (double) 0xFFFFF;
         return (float) (a + b - 1.0);
+    }
+
+    /** ... 0 to 1, anywhere between them as often. */
+    static float even(long h, int which) {
+        return (float) ((mixed(h, which) & 0xFFFFFL) / (double) 0xFFFFF);
+    }
+
+    private static long mixed(long h, int which) {
+        long x = h + which * 0xBF58476D1CE4E5B9L;
+        x = (x ^ x >>> 30) * 0xBF58476D1CE4E5B9L;
+        x = (x ^ x >>> 27) * 0x94D049BB133111EBL;
+        return x ^ x >>> 31;
     }
 
     /** This one's box, of the entity type's (a player's): as tall as they are, never past a player's own. */

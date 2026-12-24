@@ -15,6 +15,7 @@ import com.hexhaki.fruit.client.FruitClient;
 import com.hexhaki.piece.ui.ChatPlace;
 import com.hexhaki.piece.ui.CosyHudView;
 import com.hexhaki.piece.ui.DanceHudView;
+import com.hexhaki.piece.ui.StareHudView;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.player.LocalPlayer;
@@ -56,6 +57,7 @@ public final class ChatLift {
         int right = (int) Math.ceil(chat.m_93813_() + 12 * chat.m_93815_());
         int width = event.getWindow().m_85445_();
         int lift = com.hexhaki.piece.client.cosy.DanceFx.holds() ? ChatPlace.lift(width, right, DanceHudView.HIGH, DanceHudView.WIDE)
+            : com.hexhaki.piece.client.cosy.StareFx.holds() ? ChatPlace.lift(width, right, StareHudView.HIGH, StareHudView.HALF)
             : com.hexhaki.piece.client.cosy.CosyFx.holds() ? ChatPlace.lift(width, right, CosyHudView.HIGH, CosyHudView.HALF) : ChatPlace.lift(width, right, top);
         up = PLACE.step(lift, System.currentTimeMillis());
         event.setPosY(event.getPosY() - up);

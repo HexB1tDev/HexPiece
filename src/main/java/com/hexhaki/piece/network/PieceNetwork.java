@@ -87,8 +87,9 @@ public final class PieceNetwork {
      * 92 (1.1.1): S2CProfile and S2CConquerorClash carry no alignment. 93 (1.1.4): in bed together (S2CCosy 94, S2CCosyWord 95, C2SCosy
      * 96), one more answer in a talk. 94 (1.1.9): a partner in the arms (S2CCarry 97, C2SCarry 98), a slow dance (S2CDance 99, S2CDanceWord
      * 100, C2SDance 101), one more answer in a talk. 95 (1.2.0): a baby wished for in bed (S2CCosy).
-     * 96 (1.2.1): the stars watched together (S2CStars 102, C2SStars 103, S2COwnStars 104, S2CCosy), one more answer in a talk. */
-    private static final String PROTOCOL = "96";
+     * 96 (1.2.1): the stars watched together (S2CStars 102, C2SStars 103, S2COwnStars 104, S2CCosy), one more answer in a talk.
+     * 97 (1.2.2): the staring contest (S2CStare 105, S2CStareWord 106, C2SStare 107), one more answer in a talk. */
+    private static final String PROTOCOL = "97";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;
@@ -240,14 +241,19 @@ public final class PieceNetwork {
         CHANNEL.registerMessage(102, S2CStars.class, S2CStars::encode, S2CStars::decode, S2CStars::handle);
         CHANNEL.registerMessage(103, C2SStars.class, C2SStars::encode, C2SStars::decode, C2SStars::handle);
         CHANNEL.registerMessage(104, S2COwnStars.class, S2COwnStars::encode, S2COwnStars::decode, S2COwnStars::handle);
+        // 1.2.2: the staring contest (server/StareServer, client/cosy/StareFx)
+        CHANNEL.registerMessage(105, S2CStare.class, S2CStare::encode, S2CStare::decode, S2CStare::handle);
+        CHANNEL.registerMessage(106, S2CStareWord.class, S2CStareWord::encode, S2CStareWord::decode, S2CStareWord::handle);
+        CHANNEL.registerMessage(107, C2SStare.class, C2SStare::encode, C2SStare::decode, C2SStare::handle);
     }
 
-    /** A power's key: nothing comes of it while its player is in bed with their spouse, or in the middle of a kiss, a hug or a dance. */
+    /** A power's key: nothing comes of it while its player is in bed with their spouse, or in the middle of a kiss, a hug, a dance or a staring contest. */
     private static <T> BiConsumer<T, Supplier<NetworkEvent.Context>> power(BiConsumer<T, Supplier<NetworkEvent.Context>> handle) {
         return (message, supplier) -> {
             if (com.hexhaki.piece.server.CosyServer.abed(supplier.get().getSender()) || com.hexhaki.piece.server.RomanceActs.held(supplier.get().getSender())
                 || com.hexhaki.piece.server.CarryServer.carrying(supplier.get().getSender())
-                || com.hexhaki.piece.server.DanceServer.dancing(supplier.get().getSender())) {
+                || com.hexhaki.piece.server.DanceServer.dancing(supplier.get().getSender())
+                || com.hexhaki.piece.server.StareServer.staring(supplier.get().getSender())) {
                 supplier.get().setPacketHandled(true);
                 return;
             }

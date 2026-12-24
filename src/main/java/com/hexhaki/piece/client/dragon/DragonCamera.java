@@ -64,6 +64,11 @@ public final class DragonCamera {
             if (dance != null) {
                 return dance;
             }
+            // a staring contest: their own eyes in it (client/cosy/StareFx)
+            Vec3 stare = com.hexhaki.piece.client.cosy.StareFx.camera(entity, partial);
+            if (stare != null) {
+                return stare;
+            }
             // a death in the family (client/haki/RageFx)
             Vec3 grief = com.hexhaki.piece.client.haki.RageFx.camera(entity, partial);
             if (grief != null) {

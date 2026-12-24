@@ -474,8 +474,14 @@ Ships are never sold: they are built. Each part is made at a crafting table, and
   first ability key and look from star to star** to draw it. After three of them you draw one of your own, and your partner names it; it is
   in your sky on every clear night from then on. Wish on the stars that fall, and hold hands, kiss, come closer or look at them whenever
   you like. Nothing can be failed, and nothing hunts you meanwhile. No ability works.
+- **Have a staring contest.** Choose **"Bet you blink first."** on the romance page, anywhere level enough for two to sit. You sit face to
+  face, and whoever blinks first loses the round; the best of three wins. Your eyes drift, so **keep your look on theirs with the mouse**.
+  They blow in your eyes, pull faces and sweet-talk you: press the one of the first three ability keys that lights up. The next three are
+  your own tricks (a silly face, a wink, leaning in). Everybody has a weakness for one of them, and any of them counts double while their
+  eyes water. Win, and you choose a kiss, a secret or a compliment; lose, and they take a kiss. Hold the last key to give in. No ability
+  works.
 - **They miss you.** The longer you are together with nothing coming of it, the more your partner wants you: they walk over, arms open for a
-  hug, or lean in for a kiss, or ask you to say you love them, to talk, to dance, to watch the stars, to take them out, or to come to bed. A **right click** gives them
+  hug, or lean in for a kiss, or ask you to say you love them, to talk, to dance, to watch the stars, to stare them down, to take them out, or to come to bed. A **right click** gives them
   what they ask for. Leave them standing and they pout, and that is all. Everything loving you do eases it, and after ten minutes apart
   they come running to welcome you back. No ability works in the middle of a kiss or a hug.
 - **Learn what they like.** Everyone has a favourite food, flower, colour, weather, hour and animal, a dream and a fear. Ask them on the

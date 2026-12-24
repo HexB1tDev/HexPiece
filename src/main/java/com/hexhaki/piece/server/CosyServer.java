@@ -195,7 +195,8 @@ public final class CosyServer {
         if (!(npc instanceof Mob mob) || !(player.m_9236_() instanceof ServerLevel level) || FamilyServer.stage(player, npc) != FamilyServer.MARRIED) {
             return "nobed";
         }
-        if (abed(player) || lies(npc) || DanceServer.dancing(player) || DanceServer.dances(npc) || player.m_5803_() || npc.m_5803_() || RomanceActs.busy(player) || player.f_20916_ > 0 || npc.f_20916_ > 0
+        if (abed(player) || lies(npc) || DanceServer.dancing(player) || DanceServer.dances(npc)
+            || StareServer.staring(player) || StareServer.stares(npc) || player.m_5803_() || npc.m_5803_() || RomanceActs.busy(player) || player.f_20916_ > 0 || npc.f_20916_ > 0
             || Rage.grieving(player) || NikaAwakening.on(player)) {
             return "notnow";
         }

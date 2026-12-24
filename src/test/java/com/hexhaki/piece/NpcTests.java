@@ -145,7 +145,7 @@ public final class NpcTests {
                 Check.that(b.box() <= 1.0F && 1.8F * b.box() < 1.875F, "through every door");
                 Check.that(2.0 * b.height() / (1.8 * b.box()) < 1.12, "the box as tall as the body");
                 Check.that(b.width() / b.height() > 0.86F && b.width() / b.height() < 1.08F, "nobody a rail or a barrel");
-                Check.that(woman ? b.chest() >= 0.69F && b.chest() <= 1.23F : b.chest() == 0.0F, "a woman's own chest, a little to either side of the figure's");
+                Check.that(woman ? b.chest() >= com.hexhaki.piece.npc.Build.CHEST_LEAST && b.chest() <= com.hexhaki.piece.npc.Build.CHEST_MOST : b.chest() == 0.0F, "a woman's own chest, from the least to the most");
             }
             Check.that(least >= (woman ? 0.823 : 0.9) && most <= (woman ? 0.897 : 0.975), "heights " + least + " to " + most);
             Check.that(sizes.size() >= 10, "many heights (" + sizes.size() + ")");

@@ -177,7 +177,8 @@ public final class CarryServer {
     /** {@code player} sweeps {@code npc} up; false if it cannot be now. */
     public static boolean start(ServerPlayer player, LivingEntity npc) {
         if (!(npc instanceof Mob mob) || !(player.m_9236_() instanceof ServerLevel level) || !npc.m_6084_() || carrying(player) || carried(npc) || taken(player)
-            || RomanceActs.held(player) || DanceServer.dancing(player) || DanceServer.dances(npc) || CosyServer.lies(npc) || npc.f_20916_ > 0 || npc instanceof SeaFighter fighter && fighter.fighting()
+            || RomanceActs.held(player) || DanceServer.dancing(player) || DanceServer.dances(npc)
+            || StareServer.staring(player) || StareServer.stares(npc) || CosyServer.lies(npc) || npc.f_20916_ > 0 || npc instanceof SeaFighter fighter && fighter.fighting()
             || Transformed.zoan(player)) {
             return false;
         }
