@@ -115,7 +115,7 @@ public final class LongingServer {
         boolean date = !(mine.m_128441_("Dated") && mine.m_128454_("Dated") == day);
         boolean gift = !(bond.m_128441_("Gift") && bond.m_128451_("Gift") == (int) day) || !mine.m_128461_(CRAVES).isEmpty();
         boolean bed = night && FamilyServer.stage(player, partner) == FamilyServer.MARRIED && CosyServer.near(player, partner);
-        Longing.Ask ask = Longing.pick(need(player), date, bed, gift, LAST.get(player.m_20148_()), player.m_217043_().m_188501_());
+        Longing.Ask ask = Longing.pick(need(player), date, bed, gift, DanceServer.room(player), LAST.get(player.m_20148_()), player.m_217043_().m_188501_());
         LAST.put(player.m_20148_(), ask);
         if (ask == Longing.Ask.CRAVE) {
             String still = mine.m_128461_(CRAVES);
@@ -179,6 +179,12 @@ public final class LongingServer {
                 String word = CosyServer.start(player, npc);
                 if (word != null) {
                     Bubbles.say(npc, CosyServer.line(npc, player, word));
+                }
+            }
+            case DANCE -> {
+                String word = DanceServer.start(player, npc);
+                if (word != null) {
+                    Bubbles.say(npc, DanceServer.line(npc, player, word));
                 }
             }
             default -> {

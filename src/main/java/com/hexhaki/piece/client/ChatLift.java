@@ -13,6 +13,8 @@ package com.hexhaki.piece.client;
 import com.hexhaki.fruit.Fruit;
 import com.hexhaki.fruit.client.FruitClient;
 import com.hexhaki.piece.ui.ChatPlace;
+import com.hexhaki.piece.ui.CosyHudView;
+import com.hexhaki.piece.ui.DanceHudView;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.player.LocalPlayer;
@@ -23,7 +25,7 @@ import net.minecraftforge.fml.common.Mod;
 
 /**
  * The chat over the HUD's rows and never across them (ui/ChatPlace): its lines are drawn that much higher, the abilities' board on the left
- * goes up with them (client/AbilityHud), and what is pointed at in the open chat is looked for where it is drawn (mixin/client/ChatPlaceMixin).
+ * goes up with them (client/AbilityHud), a scene's own screen is kept clear as well, and what is pointed at in the open chat is looked for where it is drawn (mixin/client/ChatPlaceMixin).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class ChatLift {
@@ -52,7 +54,10 @@ public final class ChatLift {
         int top = ChatPlace.top(bars, powers, player.m_20069_(), player.m_21230_() > 0,
             powers && FruitClient.fruit(player.m_19879_()) == Fruit.SORU);
         int right = (int) Math.ceil(chat.m_93813_() + 12 * chat.m_93815_());
-        up = PLACE.step(ChatPlace.lift(event.getWindow().m_85445_(), right, top), System.currentTimeMillis());
+        int width = event.getWindow().m_85445_();
+        int lift = com.hexhaki.piece.client.cosy.DanceFx.holds() ? ChatPlace.lift(width, right, DanceHudView.HIGH, DanceHudView.WIDE)
+            : com.hexhaki.piece.client.cosy.CosyFx.holds() ? ChatPlace.lift(width, right, CosyHudView.HIGH, CosyHudView.HALF) : ChatPlace.lift(width, right, top);
+        up = PLACE.step(lift, System.currentTimeMillis());
         event.setPosY(event.getPosY() - up);
     }
 }

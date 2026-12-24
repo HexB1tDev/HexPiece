@@ -946,6 +946,7 @@ public final class BossTests {
         Map.entry("server/SunServer.java", "townsfolk and partners on their own towels"),
         Map.entry("server/Bedtime.java", "a spouse sitting up in bed"),
         Map.entry("server/CarryServer.java", "a partner in the player's own arms"),
+        Map.entry("server/DanceServer.java", "the player's own partner, in a dance with them"),
         Map.entry("fleet/CrateHook.java", "its own hook"),
         Map.entry("fleet/FloatingCrate.java", "its own crate"),
         Map.entry("fleet/Whirlpool.java", "its own whirlpool"),

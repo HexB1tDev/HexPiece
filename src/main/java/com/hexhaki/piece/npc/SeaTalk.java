@@ -135,12 +135,14 @@ public final class SeaTalk {
         BED("Let's go to bed."),
         /** About the two of them: what the partner likes, and a game of how well the player knows it (server/LongingServer). */
         US_LIKES("What do you like?"),
-        US_QUIZ("How well do I know you?");
+        US_QUIZ("How well do I know you?"),
+        /** A slow dance, here and now (server/DanceServer). */
+        DANCE("Dance with me.");
 
         /** 4.3.2: the page of other things to say, in its order. */
         public static final Choice[] SOCIAL = {BRAG, JOKE, ADVICE, RUMOURS, COMPLIMENT, DRINK};
         /** 4.7.3: the romance page (HexGhoul's "Be sweet to NAME. (romance)"), and talking about the two of them. */
-        public static final Choice[] ROMANCE = {LOVE_YOU, KISS, HUG, HEART, DATE, US};
+        public static final Choice[] ROMANCE = {LOVE_YOU, KISS, HUG, HEART, DANCE, DATE, US};
         /** Heart to heart: the two pages of what to talk about. */
         public static final Choice[] HEARTS = {HEART_ANY, HEART_FLIRT, HEART_CUTE, HEART_LOVING, HEART_DREAMS, HEART_KIDS, HEART_OTHERS, HEART_MORE};
         public static final Choice[] LIFE = {HEART_SHIP, HEART_WORK, HEART_BOUNTY, HEART_TITLES, HEART_PLACES, HEART_VILLAGE};
@@ -217,7 +219,9 @@ public final class SeaTalk {
         /** To bed, the two of them (server/CosyServer). */
         BED,
         /** What the partner likes; the game of it (server/LongingServer). */
-        LIKES, QUIZ
+        LIKES, QUIZ,
+        /** The two of them dance (server/DanceServer). */
+        DANCE
     }
 
     /**
@@ -589,7 +593,7 @@ public final class SeaTalk {
         switch (choice) {
             case KISS_LIPS, KISS_CHEEK, KISS_BROW, KISS_HAND, KISS_DIP, KISS_LIFT, FLIRT, SWEET, LOVE_YOU, KISS, HUG, DATE, US, US_LOVE, US_MET, US_FUTURE, US_JEALOUS, US_DANGER, US_SWEET,
                 HEART, HEART_ANY, HEART_FLIRT, HEART_CUTE, HEART_LOVING, HEART_DREAMS, HEART_WORK, HEART_BOUNTY, HEART_TITLES, HEART_PLACES, HEART_VILLAGE,
-                HEART_SHIP, HEART_KIDS, HEART_OTHERS, HEART_MORE, SAY_1, SAY_2, SAY_3, HEART_NEXT, BED, US_LIKES, US_QUIZ -> {
+                HEART_SHIP, HEART_KIDS, HEART_OTHERS, HEART_MORE, SAY_1, SAY_2, SAY_3, HEART_NEXT, BED, US_LIKES, US_QUIZ, DANCE -> {
                 return romance(c, choice);
             }
             case COURT -> {
@@ -1133,6 +1137,9 @@ public final class SeaTalk {
         };
     }
 
+    /** So many answers fit a page: one for each number key. */
+    public static final int MOST = 10;
+
     /**
      * The romance page, HexGhoul's: "I love you.", a kiss, a hug, talking about the two of them; the ring and the family as on the first
      * page; back.
@@ -1149,7 +1156,9 @@ public final class SeaTalk {
             choices.add(Choice.FAMILY);
         }
         choices.add(Choice.BACK);
-        choices.add(Choice.LEAVE);
+        if (choices.size() < MOST) {
+            choices.add(Choice.LEAVE); // (where there is no room for it, back leads there)
+        }
         return new Page(pick(ROMANCE_OPENED, c.seed() + c.regard()), choices, labels(c, choices));
     }
 
@@ -1231,6 +1240,7 @@ public final class SeaTalk {
             case BED -> f.married() ? new Reply("", 0, Effect.BED) : new Reply(pick(NOT_YET, roll), 0, Effect.NONE);
             case US_LIKES -> new Reply("", 0, Effect.LIKES);
             case US_QUIZ -> new Reply("", 0, Effect.QUIZ);
+            case DANCE -> new Reply("", 0, Effect.DANCE);
             case US -> new Reply(pick(US_OPENED, roll), 0, Effect.ABOUT_US);
             default -> new Reply(SeaRomance.about(c.temper(), SeaRomance.Topic.values()[choice.ordinal() - Choice.US_LOVE.ordinal()], roll),
                 0, Effect.ABOUT_US);

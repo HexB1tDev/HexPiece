@@ -164,7 +164,7 @@ public final class CarryServer {
     }
 
     /** The player's arms or body are taken by something else. */
-    private static boolean taken(ServerPlayer player) {
+    static boolean taken(ServerPlayer player) {
         return player.m_20159_() || player.m_5803_() || player.m_21255_() || player.m_6069_() || player.m_204029_(FluidTags.f_13131_) || player.m_5833_()
             || player.f_20916_ > 0 || RomanceActs.busy(player) || Rage.grieving(player) || NikaAwakening.on(player) || CosyServer.abed(player);
     }
@@ -172,7 +172,7 @@ public final class CarryServer {
     /** {@code player} sweeps {@code npc} up; false if it cannot be now. */
     public static boolean start(ServerPlayer player, LivingEntity npc) {
         if (!(npc instanceof Mob mob) || !(player.m_9236_() instanceof ServerLevel level) || !npc.m_6084_() || carrying(player) || carried(npc) || taken(player)
-            || RomanceActs.held(player) || CosyServer.lies(npc) || npc.f_20916_ > 0 || npc instanceof SeaFighter fighter && fighter.fighting()
+            || RomanceActs.held(player) || DanceServer.dancing(player) || DanceServer.dances(npc) || CosyServer.lies(npc) || npc.f_20916_ > 0 || npc instanceof SeaFighter fighter && fighter.fighting()
             || Transformed.zoan(player)) {
             return false;
         }
@@ -245,7 +245,7 @@ public final class CarryServer {
     }
 
     /** Onto the ground in front of {@code player}, as far as there is room and ground there; else at their own feet. */
-    private static void place(ServerPlayer player, Mob mob) {
+    static void place(ServerPlayer player, Mob mob) {
         double a = Math.toRadians(player.m_146908_());
         Vec3 own = player.m_20182_();
         mob.m_6034_(own.f_82479_, own.f_82480_, own.f_82481_);

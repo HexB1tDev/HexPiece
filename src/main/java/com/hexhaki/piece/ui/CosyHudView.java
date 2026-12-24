@@ -87,6 +87,9 @@ public final class CosyHudView {
     static final int WINE = 0xFF6E2438;
     static final int PATCH = 26;
     static final int PITCH = 44;
+    /** What it takes of the screen: to either side of the middle, and from the bottom up, three lines of theirs included. */
+    public static final int HALF = 158;
+    public static final int HIGH = 114;
     public static final int SAID = 110;
 
     private CosyHudView() {
@@ -226,7 +229,7 @@ public final class CosyHudView {
     }
 
     /** A line of text of {@code size}, its middle at {@code cx}. */
-    private static void small(UiCanvas c, String text, int cx, int y, int argb, float size) {
+    static void small(UiCanvas c, String text, int cx, int y, int argb, float size) {
         c.bigText(text, Math.round(cx - c.width(text) * size / 2.0F), y, argb, true, size);
     }
 
@@ -246,7 +249,7 @@ public final class CosyHudView {
     }
 
     /** Part of a circle, from the top round to the right ({@code from}, {@code until}: 0..1). */
-    private static void arc(UiCanvas c, float cx, float cy, double r, double from, double until, float wide, int argb) {
+    static void arc(UiCanvas c, float cx, float cy, double r, double from, double until, float wide, int argb) {
         int n = Math.max(1, (int) Math.ceil((until - from) * 40.0));
         for (int i = 0; i < n; i++) {
             double a = (from + (until - from) * i / n) * Math.PI * 2.0;
@@ -255,17 +258,22 @@ public final class CosyHudView {
         }
     }
 
-    private static void hearts(UiCanvas c, int cx, int y, State s) {
+    /** Five hearts about {@code cx}, {@code warmth} (0..1) of them full. */
+    static void hearts(UiCanvas c, int cx, int y, double warmth, double time) {
         for (int i = 0; i < CosyGame.HEARTS; i++) {
-            double full = Math.max(0.0, Math.min(1.0, s.warmth * CosyGame.HEARTS - i));
+            double full = Math.max(0.0, Math.min(1.0, warmth * CosyGame.HEARTS - i));
             int x = cx - CosyGame.HEARTS * 7 + i * 14;
-            int up = full >= 1.0 && Math.floorMod((int) (s.time / 3.0) - i * 2, 30) < 2 ? 1 : 0; // (a beat runs along the full ones)
+            int up = full >= 1.0 && Math.floorMod((int) (time / 3.0) - i * 2, 30) < 2 ? 1 : 0; // (a beat runs along the full ones)
             c.texture(SHEET, x, y - up, 14, 14, 16, 48, 14, 14, 128, 64);
             int w = (int) Math.round(full * 14.0);
             if (w > 0) {
                 c.texture(SHEET, x, y - up, w, 14, 0, 48, w, 14, 128, 64);
             }
         }
+    }
+
+    private static void hearts(UiCanvas c, int cx, int y, State s) {
+        hearts(c, cx, y, s.warmth, s.time);
         if (s.popFor >= 0.0 && s.popFor < 34.0) {
             double k = s.popFor / 34.0;
             int alpha = (int) (255 * (1.0 - CosyScene.smooth((k - 0.6) / 0.4)));
@@ -277,18 +285,23 @@ public final class CosyHudView {
 
     /** What the spouse says, like a line of a story over the hearts. */
     private static void said(UiCanvas c, int width, int y, State s) {
-        double life = Math.max(SAID, 40 + s.said.length() * 1.6);
-        if (s.saidFor < 0.0 || s.saidFor > life || s.said.isEmpty()) {
+        said(c, width, y, s.name, s.said, s.saidFor);
+    }
+
+    /** ... {@code name}'s {@code said}, up for {@code age} ticks (negative: nothing). */
+    static void said(UiCanvas c, int width, int y, String who, String said, double age) {
+        double life = Math.max(SAID, 40 + said.length() * 1.6);
+        if (age < 0.0 || age > life || said.isEmpty()) {
             return;
         }
-        double k = CosyScene.smooth(s.saidFor / 6.0) * CosyScene.smooth((life - s.saidFor) / 12.0);
+        double k = CosyScene.smooth(age / 6.0) * CosyScene.smooth((life - age) / 12.0);
         int alpha = (int) (255 * k);
         if (alpha < 10) {
             return;
         }
-        String name = s.name + "  ";
+        String name = who + "  ";
         int nameWide = c.width(name);
-        List<String> lines = lines(c, s.said, Math.min(300, width - 60) - nameWide);
+        List<String> lines = lines(c, said, Math.min(300, width - 60) - nameWide);
         int wide = 0;
         for (String line : lines) {
             wide = Math.max(wide, c.width(line));

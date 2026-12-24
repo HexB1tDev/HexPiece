@@ -44,7 +44,12 @@ public final class ChatPlace {
 
     /** How far up the chat goes, on a screen {@code width} wide with its lines ending at {@code right}, over rows {@code top} high. */
     public static int lift(int width, int right, int top) {
-        return right <= width / 2 - HALF - GAP ? 0 : Math.max(0, top + GAP - OWN);
+        return lift(width, right, top, HALF);
+    }
+
+    /** ... over a scene's own screen, {@code half} to either side of the middle and {@code top} high with what the partner says (ui/CosyHudView, ui/DanceHudView). */
+    public static int lift(int width, int right, int top, int half) {
+        return right <= width / 2 - half - GAP ? 0 : Math.max(0, top + GAP - OWN);
     }
 
     /** The same over time: up at once, down {@link #STAYS} after. */

@@ -61,6 +61,13 @@ public final class HudTests {
             Check.that(foot <= 66, "and no higher than it has to be: " + foot);
         }
         int rows = com.hexhaki.piece.ui.ChatPlace.top(true, true, false, true, true);
+        for (int[] scene : new int[][] {{com.hexhaki.piece.ui.CosyHudView.HIGH, com.hexhaki.piece.ui.CosyHudView.HALF},
+            {com.hexhaki.piece.ui.DanceHudView.HIGH, com.hexhaki.piece.ui.DanceHudView.WIDE}}) {
+            for (int width : new int[] {427, 480, 640, 960}) {
+                int foot = com.hexhaki.piece.ui.ChatPlace.OWN + com.hexhaki.piece.ui.ChatPlace.lift(width, 332, scene[0], scene[1]);
+                Check.that(foot > scene[0] || 332 < width / 2 - scene[1], "the chat over a scene's own screen or beside it, never across it");
+            }
+        }
         Check.that(com.hexhaki.piece.ui.ChatPlace.lift(960, 332, rows) == 0, "a wide screen: the chat ends before the HUD begins");
         Check.that(com.hexhaki.piece.ui.ChatPlace.lift(640, 332, rows) > 0 && com.hexhaki.piece.ui.ChatPlace.lift(427, 332, rows) > 0, "a narrow one: over it");
         com.hexhaki.piece.ui.ChatPlace place = new com.hexhaki.piece.ui.ChatPlace();

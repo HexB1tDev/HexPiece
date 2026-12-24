@@ -59,6 +59,11 @@ public final class DragonCamera {
             if (bed != null) {
                 return bed;
             }
+            // a slow dance (client/cosy/DanceFx)
+            Vec3 dance = com.hexhaki.piece.client.cosy.DanceFx.camera(entity, partial);
+            if (dance != null) {
+                return dance;
+            }
             // a death in the family (client/haki/RageFx)
             Vec3 grief = com.hexhaki.piece.client.haki.RageFx.camera(entity, partial);
             if (grief != null) {

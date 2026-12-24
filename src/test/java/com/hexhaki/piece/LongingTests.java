@@ -64,7 +64,7 @@ public final class LongingTests {
             Longing.Ask last = null;
             Map<Longing.Ask, Integer> times = new EnumMap<>(Longing.Ask.class);
             for (int i = 0; i < 4_000; i++) {
-                Longing.Ask ask = Longing.pick(need, true, true, true, last, random.nextDouble());
+                Longing.Ask ask = Longing.pick(need, true, true, true, true, last, random.nextDouble());
                 Check.that(ask != last, "never the same twice in a row");
                 times.merge(ask, 1, Integer::sum);
                 last = ask;
@@ -73,8 +73,8 @@ public final class LongingTests {
             Check.that(times.size() >= Longing.Ask.values().length - 1, "every other ask comes up: " + times);
         }
         for (double roll = -0.5; roll <= 1.5; roll += 0.001) {
-            Longing.Ask ask = Longing.pick(9_900, false, false, false, null, roll);
-            Check.that(ask != Longing.Ask.DATE && ask != Longing.Ask.BED && ask != Longing.Ask.CRAVE, "never what cannot be had now");
+            Longing.Ask ask = Longing.pick(9_900, false, false, false, false, null, roll);
+            Check.that(ask != Longing.Ask.DATE && ask != Longing.Ask.BED && ask != Longing.Ask.CRAVE && ask != Longing.Ask.DANCE, "never what cannot be had now");
         }
         for (Longing.Ask ask : Longing.Ask.values()) {
             Check.that(ask == Longing.Ask.CRAVE || ask.waits.ticks > Longing.WAITS || ask == Longing.Ask.KISS, ask + ": the pose is held for as long as they wait");
@@ -107,7 +107,7 @@ public final class LongingTests {
                     next = t + Longing.gap(need, random.nextDouble());
                     came[answered]++;
                     if (Longing.asks(need, random.nextDouble())) {
-                        last = Longing.pick(need, true, false, true, last, random.nextDouble());
+                        last = Longing.pick(need, true, false, true, true, last, random.nextDouble());
                         need = answered == 1 ? Longing.clamp(need - (last == Longing.Ask.CRAVE ? Longing.GIVEN : last.eases)) : need;
                     }
                 }

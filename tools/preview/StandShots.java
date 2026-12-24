@@ -28,7 +28,8 @@ import javax.imageio.ImageIO;
 /**
  * Two on their feet (cosy/CosyStand): {@code StandShots OUT COLUMNS WxH LOOK SHOT...}, OUT a PNG, or a folder of frames when it ends in "/".
  * A shot of one carried is {@code carry:time:age:gone:kiss:swing:amount:VIEW}, VIEW the yaw and pitch it is seen from ("30/10"; 0 from
- * ahead of them), or "own" for the player's own eyes ("own/yaw/pitch").
+ * ahead of them), or "own" for the player's own eyes ("own/yaw/pitch"). A moment of a dance is {@code dance:...} ({@link #dance}), one of a
+ * whole song danced with its screen {@code play:...} ({@link #play}).
  */
 public final class StandShots {
     private StandShots() {
@@ -46,7 +47,7 @@ public final class StandShots {
         List<Future<BufferedImage>> drawn = new ArrayList<>();
         for (int i = 4; i < args.length; i++) {
             String[] shot = args[i].split(":");
-            drawn.add(pool.submit((Callable<BufferedImage>) () -> carry(args[3], shot, w, h)));
+            drawn.add(pool.submit((Callable<BufferedImage>) () -> shot[0].equals("play") ? play(args[3], shot, w, h) : shot[0].equals("dance") ? dance(args[3], shot, w, h) : carry(args[3], shot, w, h)));
         }
         pool.shutdown();
         if (out.endsWith("/")) {
@@ -75,6 +76,163 @@ public final class StandShots {
             }
             to.quad(p, skin == null ? null : t, skin, skin == null ? 0xFF5A6E : 0xFFFFFF, skin != null);
         };
+    }
+
+    /**
+     * A whole song as the player sees it: {@code play:SONG:tick:MISSED:LEAD}, every move danced a little off its beat, the MISSED-th (from 0; -1
+     * none) not at all, LEAD where the choice is the player's ({@code +card}: so many ticks after its end, the card).
+     */
+    static BufferedImage play(String look, String[] a, int w, int h) throws Exception {
+        com.hexhaki.piece.dance.DanceSong song = com.hexhaki.piece.dance.DanceSong.valueOf(a[1]);
+        double until = Double.parseDouble(a[2]);
+        int missed = Integer.parseInt(a[3]);
+        com.hexhaki.piece.dance.DanceMove lead = com.hexhaki.piece.dance.DanceMove.valueOf(a[4]);
+        com.hexhaki.piece.dance.DanceGame game = new com.hexhaki.piece.dance.DanceGame(song, lead, 0);
+        com.hexhaki.piece.ui.DanceHudView.State hud = new com.hexhaki.piece.ui.DanceHudView.State();
+        double turn = 0.0;
+        double right = -1000.0;
+        double loved = -1000.0;
+        int ticks = Math.min((int) until, song.ticks());
+        for (int t = 0; t <= ticks; t++) {
+            if (t > 0) {
+                turn += com.hexhaki.piece.cosy.DanceScene.turning(song.beat, game.move(), game.age(), game.end());
+                game.tick();
+            }
+            int n = game.next();
+            if (n < song.cues.size() && n != missed) {
+                int off = new int[] {0, 1, -1, 4, 0, 2}[n % 6];
+                if (t == song.cues.get(n).beat() * song.beat + off) {
+                    game.press(song.cues.get(n).move() == null ? lead : song.cues.get(n).move(), t);
+                }
+            }
+            if (game.holding() && game.age() >= game.end() - 2) {
+                game.let(t);
+            }
+            for (com.hexhaki.piece.dance.DanceGame.Event e : game.events()) {
+                if (com.hexhaki.piece.cosy.DanceArt.blooms(e)) {
+                    right = t;
+                }
+                if (e == com.hexhaki.piece.dance.DanceGame.Event.FAVOURITE) {
+                    loved = t;
+                }
+                String pop = com.hexhaki.piece.ui.DanceHudView.pop(e);
+                if (!pop.isEmpty()) {
+                    hud.pop = pop;
+                    hud.popInk = com.hexhaki.piece.ui.DanceHudView.popInk(e);
+                    hud.popFor = -t;
+                }
+            }
+        }
+        double partial = until - Math.floor(until);
+        double facing = 180.0 + turn;
+        double age = game.age() + partial;
+        double k = game.move() == com.hexhaki.piece.dance.DanceMove.NONE ? 0.0 : com.hexhaki.piece.cosy.DanceScene.weight(age, game.end());
+        double[] v = com.hexhaki.piece.cosy.DanceView.at(until, 180.0, facing, game.move(), k, 0.0, 0.0, new double[4]);
+        double yaw = Math.toRadians(facing);
+        double way = Math.toRadians(v[0]);
+        double down = Math.toRadians(v[1]);
+        double[] cam = {-Math.sin(way) * Math.cos(down) * v[2], v[3] + Math.sin(down) * v[2], Math.cos(way) * Math.cos(down) * v[2]};
+        People.Canvas to = new People.Canvas(w, h, 2);
+        to.sky(0x141B3A, 0x6A5A8E);
+        // (the couple's own frame stays as it is, the world turns under them)
+        java.util.function.Function<double[], double[]> seen = p -> new double[] {-p[0] * Math.cos(yaw) - p[2] * Math.sin(yaw), p[1],
+            p[0] * Math.sin(yaw) - p[2] * Math.cos(yaw) - com.hexhaki.piece.cosy.DanceScene.MIDDLE};
+        to.aim(seen.apply(cam), seen.apply(new double[] {0.0, v[3], 0.0}), com.hexhaki.piece.cosy.DanceView.FOV);
+        for (int x = -7; x < 7; x++) {
+            for (int z = -7; z < 7; z++) {
+                to.quad(new double[][] {seen.apply(new double[] {x, 0, z}), seen.apply(new double[] {x + 1, 0, z}), seen.apply(new double[] {x + 1, 0, z + 1}),
+                    seen.apply(new double[] {x, 0, z + 1})}, null, null, (x + z & 1) == 0 ? 0x8E7450 : 0x846A48, false);
+            }
+        }
+        People.Body her = PeopleShots.body(look);
+        double[] c = new double[CosyScene.CHANNELS];
+        double[] legs = new double[CosyStand.LEGS];
+        com.hexhaki.piece.cosy.DanceScene.at(until / song.beat, game.move(), age, game.end(), her.seed, her.wide(), her.tall(), c, legs);
+        couple(to, look, her, c, legs, until);
+        double[] eye = {cam[0], cam[1], cam[2]};
+        com.hexhaki.piece.cosy.DanceArt.draw((xyz, argb) -> {
+            double[][] p = new double[4][];
+            int[] mean = new int[4];
+            for (int i = 0; i < 4; i++) {
+                p[i] = seen.apply(new double[] {xyz[i * 3], xyz[i * 3 + 1], xyz[i * 3 + 2]});
+                for (int j = 0; j < 4; j++) {
+                    mean[j] += argb[i] >>> 24 - 8 * j & 255;
+                }
+            }
+            to.alpha = mean[0] / 1020.0;
+            to.quad(p, null, null, mean[1] / 4 << 16 | mean[2] / 4 << 8 | mean[3] / 4, false);
+            to.alpha = 1.0;
+        }, until, game.move(), age, k, until - right, until - loved, eye, her.seed);
+        BufferedImage lit = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
+        java.awt.Graphics2D g = lit.createGraphics();
+        g.drawImage(to.image(), 0, 0, null);
+        double scale = w >= 800 ? 2.0 : 1.5;
+        g.scale(scale, scale);
+        hud.name = "Nadia";
+        hud.song = song;
+        hud.tick = until;
+        hud.next = game.next();
+        hud.move = game.move();
+        hud.age = age;
+        hud.end = game.end();
+        hud.holding = game.holding();
+        hud.row = game.row();
+        hud.best = game.best();
+        hud.grace = game.grace();
+        hud.time = until;
+        hud.shown = Math.min(1.0, until / 14.0);
+        hud.popFor = hud.pop.isEmpty() ? -1.0 : hud.popFor + until;
+        if (until > song.ticks()) {
+            hud.cardFor = until - song.ticks();
+            hud.result = game.soFar();
+        }
+        com.hexhaki.piece.ui.DanceHudView.draw(new UiPreview.ImageCanvas(g), (int) (w / scale), (int) (h / scale), hud);
+        g.dispose();
+        return lit;
+    }
+
+    /** Both of them, skins, blink and blush. */
+    private static void couple(People.Canvas to, String look, People.Body her, double[] c, double[] legs, double time) throws Exception {
+        String file = People.SKINS + look;
+        com.hexhaki.piece.npc.Build build = her.build();
+        CosyBody.Figure f = new CosyBody.Figure(build.shoulders(), build.hips(), her.woman ? build.chest() : 0.0, 0.0, true);
+        for (int body : new int[] {CosyScene.HEAD, CosyScene.ME}) {
+            CosyLimb.Sink skin = sink(to, People.image(body == CosyScene.ME ? mine : file + ".png"));
+            CosyBody.Figure g = body == CosyScene.ME ? new CosyBody.Figure(1.0, 1.0, 0.0, 0.0, false) : f;
+            CosyBody.torso(c, body, g, skin);
+            CosyBody.arms(c, body, g, skin);
+            CosyStand.legs(c, legs, body, g, skin);
+            CosyBody.head(c, body, skin);
+        }
+        if (c[CosyScene.SHUT] > 0.5 || Blinks.shut(her.seed, (float) time)) {
+            CosyBody.head(c, CosyScene.HEAD, sink(to, People.image(file + "_closed.png")));
+        }
+        to.alpha = 0.42 * c[CosyScene.BLUSH];
+        CosyBody.blush(c, CosyScene.HEAD, PeopleShots.cheeks(look), sink(to, null));
+        to.alpha = 1.0;
+    }
+
+    /** A moment of a dance: {@code dance:beats:MOVE:age:end:turn:YAW/PITCH}, the two of them turned by {@code turn} degrees. */
+    static BufferedImage dance(String look, String[] a, int w, int h) throws Exception {
+        People.Canvas to = new People.Canvas(w, h, 2);
+        to.sky(0x232B4E, 0x6B5B8C);
+        People.Body her = PeopleShots.body(look);
+        double[] c = new double[CosyScene.CHANNELS];
+        double[] legs = new double[CosyStand.LEGS];
+        com.hexhaki.piece.cosy.DanceScene.at(Double.parseDouble(a[1]), com.hexhaki.piece.dance.DanceMove.valueOf(a[2]), Double.parseDouble(a[3]), Double.parseDouble(a[4]), her.seed,
+            her.wide(), her.tall(), c, legs);
+        String[] view = a[6].split("/");
+        double y = Math.toRadians(Double.parseDouble(view[0]) + Double.parseDouble(a[5]));
+        double p = Math.toRadians(Double.parseDouble(view[1]));
+        double off = 3.3;
+        to.aim(new double[] {Math.sin(y) * Math.cos(p) * off, 1.0 + Math.sin(p) * off, -Math.cos(y) * Math.cos(p) * off - 0.26}, new double[] {0.0, 1.0, -0.26}, 42.0);
+        for (int x = -6; x < 6; x++) {
+            for (int z = -6; z < 6; z++) {
+                to.quad(new double[][] {{x, 0, z}, {x + 1, 0, z}, {x + 1, 0, z + 1}, {x, 0, z + 1}}, null, null, (x + z & 1) == 0 ? 0xA98A5E : 0x9F8055, false);
+            }
+        }
+        couple(to, look, her, c, legs, Double.parseDouble(a[1]) * 14.0);
+        return to.image();
     }
 
     static BufferedImage carry(String look, String[] a, int w, int h) throws Exception {

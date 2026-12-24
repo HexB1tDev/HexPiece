@@ -85,8 +85,9 @@ public final class PieceNetwork {
      * 89 (1.0.4): the warlords' strongholds on the map (S2CWarlords 92).
      * 90 (1.0.5): a player's legend, its Dread and auras (S2CLegend 93); the renown, title and aura of everyone seen (S2CProfile).
      * 92 (1.1.1): S2CProfile and S2CConquerorClash carry no alignment. 93 (1.1.4): in bed together (S2CCosy 94, S2CCosyWord 95, C2SCosy
-     * 96), one more answer in a talk. */
-    private static final String PROTOCOL = "93";
+     * 96), one more answer in a talk. 94 (1.1.9): a partner in the arms (S2CCarry 97, C2SCarry 98), a slow dance (S2CDance 99, S2CDanceWord
+     * 100, C2SDance 101), one more answer in a talk. */
+    private static final String PROTOCOL = "94";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;
@@ -230,13 +231,18 @@ public final class PieceNetwork {
         // 1.1.8: a partner in the arms (server/CarryServer, client/cosy/CarryFx)
         CHANNEL.registerMessage(97, S2CCarry.class, S2CCarry::encode, S2CCarry::decode, S2CCarry::handle);
         CHANNEL.registerMessage(98, C2SCarry.class, C2SCarry::encode, C2SCarry::decode, C2SCarry::handle);
+        // 1.1.9: a slow dance (server/DanceServer, client/cosy/DanceFx)
+        CHANNEL.registerMessage(99, S2CDance.class, S2CDance::encode, S2CDance::decode, S2CDance::handle);
+        CHANNEL.registerMessage(100, S2CDanceWord.class, S2CDanceWord::encode, S2CDanceWord::decode, S2CDanceWord::handle);
+        CHANNEL.registerMessage(101, C2SDance.class, C2SDance::encode, C2SDance::decode, C2SDance::handle);
     }
 
-    /** A power's key: nothing comes of it while its player is in bed with their spouse, or in the middle of a kiss or a hug. */
+    /** A power's key: nothing comes of it while its player is in bed with their spouse, or in the middle of a kiss, a hug or a dance. */
     private static <T> BiConsumer<T, Supplier<NetworkEvent.Context>> power(BiConsumer<T, Supplier<NetworkEvent.Context>> handle) {
         return (message, supplier) -> {
             if (com.hexhaki.piece.server.CosyServer.abed(supplier.get().getSender()) || com.hexhaki.piece.server.RomanceActs.held(supplier.get().getSender())
-                || com.hexhaki.piece.server.CarryServer.carrying(supplier.get().getSender())) {
+                || com.hexhaki.piece.server.CarryServer.carrying(supplier.get().getSender())
+                || com.hexhaki.piece.server.DanceServer.dancing(supplier.get().getSender())) {
                 supplier.get().setPacketHandled(true);
                 return;
             }

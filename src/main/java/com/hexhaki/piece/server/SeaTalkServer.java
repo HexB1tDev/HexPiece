@@ -208,7 +208,7 @@ public final class SeaTalkServer {
             if (choice == SeaTalk.Choice.LOVE_YOU) {
                 reply = new SeaTalk.Reply(Hearts.madeUp(player, npc), 0, reply.effect());
             } else if (reply.effect() == SeaTalk.Effect.KISS || reply.effect() == SeaTalk.Effect.HUG || reply.effect() == SeaTalk.Effect.KISSES
-                || reply.effect() == SeaTalk.Effect.BED || reply.effect() == SeaTalk.Effect.QUIZ || reply.effect() == SeaTalk.Effect.HEART) {
+                || reply.effect() == SeaTalk.Effect.BED || reply.effect() == SeaTalk.Effect.DANCE || reply.effect() == SeaTalk.Effect.QUIZ || reply.effect() == SeaTalk.Effect.HEART) {
                 reply = new SeaTalk.Reply(Hearts.line(npc, player, "sulk", 0), 0, SeaTalk.Effect.ROMANCE);
             }
         }
@@ -275,6 +275,16 @@ public final class SeaTalkServer {
                 }
                 SeaTalk.Page romance = SeaTalk.romance(after);
                 send(player, npc, after, new SeaTalk.Page(CosyServer.line(npc, player, word), romance.choices(), romance.labels()), Mode.ROMANCE);
+                return;
+            }
+            case DANCE -> {
+                String word = DanceServer.start(player, npc);
+                if (word == null) {
+                    close(player, npc);
+                    return;
+                }
+                SeaTalk.Page romance = SeaTalk.romance(after);
+                send(player, npc, after, new SeaTalk.Page(DanceServer.line(npc, player, word), romance.choices(), romance.labels()), Mode.ROMANCE);
                 return;
             }
             case KISS, HUG -> {

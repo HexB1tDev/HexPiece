@@ -1,0 +1,162 @@
+# What a player's partner says of a slow dance (dance/DanceLines, server/DanceServer), written as hearts.txt is:
+# word tempers | line
+#   word: start (it begins), notnow (it cannot be now), noroom (there is no room for it), lead (the player's own lead is next: what they
+#         would love), favourite (it was just that), missed (a move missed), whisper (the player whispered something), landed (a held move
+#         let go on its beat), finale (the last dip), grand, lovely, clumsy (how it was), left (the player stopped halfway)
+#   {player} the player's name
+
+# -------------------------------------------------- start
+start * | *takes your hand* I was hoping you'd ask.
+start * | Mind my toes and I'll mind your heart.
+start * | Closer. No, closer. There.
+start * | One, two, three... *smiles* Don't count. Just look at me.
+start kind | You can lean on me if you lose the beat, love.
+start timid | E-everyone will look... Then I'll only look at you.
+start gruff | One dance. If anyone laughs, they're going overboard.
+start chatty | I've practised! With a broom! You're much better than the broom!
+start shrewd | One dance, one kiss at the end. Those are my terms.
+start rowdy | YES! Spin me till the stars go round!
+start cunning | You think you're leading. That's adorable.
+start loyal | Hand in yours. Exactly where it belongs.
+start dutiful | Left foot first. I have read the manual. Twice.
+start stern | Shoulders back. Eyes on me. ...Good.
+start easy | Mm. Slow. My favourite speed.
+
+# -------------------------------------------------- notnow
+notnow * | Not this very second, love. Save me the next one?
+notnow * | Let me catch my breath first. Then I'm all yours.
+notnow * | In a moment. Keep that hand ready for me.
+
+# -------------------------------------------------- noroom
+noroom * | Here? We'd waltz straight into a wall. Find us some open floor.
+noroom * | There isn't room to spin me. And you are going to spin me.
+noroom * | Somewhere with more space, love. And dry feet, please.
+
+# -------------------------------------------------- lead
+lead * | Your turn to lead. Surprise me.
+lead kind | You choose the next one, love. I'd be happy just held close.
+lead kind | Your lead. Something close and quiet, maybe?
+lead timid | Y-you pick. If it's a close one, I can hide in your shoulder.
+lead timid | Your lead... nearer would be nice.
+lead loyal | Lead on. The closer the better.
+lead loyal | Whatever you choose. But hold me close while you do.
+lead rowdy | Your lead! Get me OFF THE GROUND!
+lead rowdy | Come on, pick me up! Higher than the mast!
+lead chatty | Ooh, your pick! Lift me, lift me, lift me!
+lead chatty | You choose! I want to see over everyone's heads!
+lead cunning | Your lead. Sweep me off my feet, if you dare. Backwards.
+lead cunning | Go on, then. Lay me low.
+lead stern | Your lead. Do not drop me. A proper dip, please.
+lead stern | Show me a strong arm. Low, and steady.
+lead easy | You pick. I could go for a nice lazy spin.
+lead easy | Your turn. Let me twirl a bit?
+lead shrewd | Your lead. This outfit cost plenty. Show it off. Spin me.
+lead shrewd | Give me a turn and I'll make it worth your while.
+lead dutiful | Your lead. Nothing reckless. Side to side is perfect.
+lead dutiful | You choose. A steady sway would be in order.
+lead gruff | You pick. No showing off. Just... side to side is fine.
+lead gruff | Your lead. Keep my feet on the floor and sway.
+
+# -------------------------------------------------- favourite
+favourite * | *laughs* How did you know?
+favourite * | That one! That's my favourite, {player}.
+favourite kind | Oh, love... you always know just what I need.
+favourite timid | I... I was hoping you'd pick that.
+favourite gruff | Hmph. Good choice. Don't let it go to your head.
+favourite chatty | YES yes yes, that one! Do it again! After! Do it again after!
+favourite shrewd | Excellent taste. In dances and in partners.
+favourite rowdy | WOOO! That's what I'm TALKING about!
+favourite cunning | So you do pay attention. Dangerous.
+favourite loyal | You know me by heart.
+favourite dutiful | Exactly as I would have ordered it.
+favourite stern | *almost smiles* Correct.
+favourite easy | Mmm. That's the one.
+
+# -------------------------------------------------- missed
+missed * | *giggles* That was my foot.
+missed * | Ow! ...Worth it. Keep going.
+missed * | Never mind that. Look at me, not at your boots.
+missed * | *laughs into your shoulder* Smooth, {player}.
+missed kind | It's all right, love. I've got you.
+missed timid | S-sorry! Was that me? I think that was me.
+missed gruff | You've two left feet. Lucky they're your left feet.
+missed chatty | Ha! We made up a new step! I'm naming it after you!
+missed shrewd | That toe is going on your bill.
+missed rowdy | HA! Is that a dance or a brawl? I love it!
+missed cunning | I moved. You'll never prove it.
+missed loyal | Trip as often as you like. I'll be here.
+missed dutiful | One step out. We recover. We carry on.
+missed stern | Again. From the hips, not the knees.
+missed easy | Whoops. Who's counting, anyway?
+
+# -------------------------------------------------- whisper
+whisper * | *shivers* Say that again. Slower.
+whisper * | *hides a smile* You can't just say that in the middle of a dance.
+whisper * | I forgot the steps. That's your fault.
+whisper * | Oh... *holds you a little tighter*
+whisper kind | I love you too. More than this song. More than any song.
+whisper timid | *goes red to the ears* Y-you can't... say it again?
+whisper gruff | ...Shut up. *doesn't let go*
+whisper chatty | For once I have nothing to say. Don't tell anyone.
+whisper shrewd | Flattery? I'll take it. All of it.
+whisper rowdy | HA! ...Oh. You meant it. Come here.
+whisper cunning | Careful. I might believe you.
+whisper loyal | Every day. For the rest of my days.
+whisper dutiful | That is not in the manual. Do go on.
+whisper stern | *looks away, smiling* Eyes front, {player}.
+whisper easy | Mm. Keep whispering. I'm not going anywhere.
+
+# -------------------------------------------------- landed
+landed * | *breathless* Perfect.
+landed * | I could stay right there all night.
+landed * | You had me. Not for a second did I doubt it.
+landed gruff | Not bad. Not bad at all.
+landed rowdy | AGAIN! AGAIN!
+landed timid | I didn't even close my eyes. ...Maybe a little.
+landed stern | Steady hands. I approve.
+
+# -------------------------------------------------- finale
+finale * | Don't let go...
+finale * | Come here, you.
+finale * | *arm round your neck* This is the best part.
+
+# -------------------------------------------------- grand
+grand * | I'll remember this one when I'm old and grey. With you, old and grey.
+grand * | *out of breath* Where did you learn to do that?!
+grand * | The whole world went quiet, {player}. It was only us.
+grand kind | Thank you, love. My heart's still dancing.
+grand timid | I wasn't scared at all. Not once. That was you.
+grand gruff | ...Best dance of my life. I'll deny I said it.
+grand chatty | I'm telling everyone. EVERYONE. Twice!
+grand shrewd | Priceless. And I never say that about anything.
+grand rowdy | WE'RE THE BEST ON THE SEA! AGAIN TOMORROW!
+grand cunning | I had a clever line ready. You danced it right out of my head.
+grand loyal | If that was the last dance I ever had, I'd die happy.
+grand dutiful | Full marks. I shall write it in the log. In red ink.
+grand stern | Flawless. I'm... rather proud of you.
+grand easy | Whoa. I'm awake now. That was something.
+
+# -------------------------------------------------- lovely
+lovely * | That was lovely. Dance with me again soon?
+lovely * | *kisses your cheek* You're better than you think.
+lovely * | My feet are sore and I've never been happier.
+lovely gruff | You'll do. Same time tomorrow.
+lovely chatty | That was so nice! Can we do the slow bit again? All of it was the slow bit!
+lovely rowdy | Ha! Not bad! Next time, faster!
+lovely stern | Good. With practice, very good. So we will practise.
+lovely easy | Nice. Really nice. Now, a sit-down.
+
+# -------------------------------------------------- clumsy
+clumsy * | *laughing* That was terrible. I loved every second.
+clumsy * | We fell over each other for a whole song. Perfect evening.
+clumsy * | Nobody saw that but me. And I'm keeping it forever.
+clumsy kind | You tried so hard. Do you know how sweet that is?
+clumsy gruff | My toes hurt. My face hurts, too. From grinning.
+clumsy shrewd | You owe me new shoes. And another dance.
+clumsy stern | We start again tomorrow. With the left foot.
+clumsy cunning | I've seen sea kings with better footwork. None I'd rather trip over, though.
+
+# -------------------------------------------------- left
+left * | Already? You owe me the rest of that song.
+left * | *keeps hold of your hand* We'll finish it another day.
+left * | Just when I'd found the beat. Tease.

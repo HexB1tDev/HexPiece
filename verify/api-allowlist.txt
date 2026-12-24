@@ -1041,6 +1041,7 @@ M net/minecraft/world/item/ItemCooldowns m_41524_ (Lnet/minecraft/world/item/Ite
 F net/minecraft/client/resources/sounds/AbstractSoundInstance f_119582_ Z   # [srg] relative: joined.tsrg fxg "l  f_119582_"; intermediary FIELD fxg Z field_18936 (yarn relative)
 M net/minecraft/client/Options m_92147_ (Lnet/minecraft/sounds/SoundSource;)F   # [srg] getSoundSourceVolume: joined.tsrg enr "a (Lami;)F m_92147_"; intermediary METHOD enr (Lami;)F method_1630 (yarn GameOptions.getSoundVolume)
 F net/minecraft/sounds/SoundSource MASTER Lnet/minecraft/sounds/SoundSource;   # [srg] ami.a MASTER: joined.tsrg ami "a MASTER" (enum constants keep their names)
+F net/minecraft/sounds/SoundSource RECORDS Lnet/minecraft/sounds/SoundSource;   # [srg] ami.c RECORDS: joined.tsrg ami "c RECORDS 12660" (enum constants keep their names)
 M net/minecraft/world/entity/Entity m_20240_ (Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/nbt/CompoundTag;   # [srg] saveWithoutId: joined.tsrg bfj "f (Lqr;)Lqr; m_20240_"; intermediary METHOD bfj (Lqr;)Lqr; method_5647 (yarn writeNbt)
 M net/minecraft/world/entity/Entity m_20340_ (Z)V   # [srg] setCustomNameVisible: joined.tsrg bfj "n (Z)V m_20340_"; intermediary METHOD bfj (Z)V method_5880 (yarn setCustomNameVisible)
 

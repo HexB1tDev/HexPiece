@@ -1,6 +1,6 @@
 # What a partner says when they miss the player and ask for something (npc/WantLines, server/LongingServer), and of what they like (npc/Like).
 # word tempers | line        ({player} the player's name, {thing} what it is about)
-#   want_X (coming over to ask: hug, kiss, words, talk, date, bed, crave), welcome (the player back after a while), aww (not answered),
+#   want_X (coming over to ask: hug, kiss, words, talk, date, bed, crave, dance), welcome (the player back after a while), aww (not answered),
 #   craved (given what they craved), fav (given their favourite), like_X (telling what they like), likes_all (nothing left to tell),
 #   quiz_begin, quiz_right, quiz_wrong, quiz_low, quiz_mid, quiz_top, quiz_done
 
@@ -73,6 +73,23 @@ want_talk loyal | You carry a lot. Put some of it down here with me.
 want_talk dutiful | Permission to talk about nothing at all for a while?
 want_talk stern | Stop working. Talk to me.
 want_talk easy | Come sit. Let's talk rubbish for a bit.
+
+# ------------------------------------------------------------------ a dance
+want_dance * | Dance with me? Right here. I don't care who's watching.
+want_dance * | There's a song in my head and it needs two people.
+want_dance * | Give me your hand. No, the other one. Now, one, two, three...
+want_dance * | We haven't danced in ages. My feet are getting ideas.
+want_dance kind | Would you dance with me, love? Just one slow one.
+want_dance timid | Um. If nobody's looking... would you dance with me?
+want_dance gruff | Dance. You and me. Don't make it strange.
+want_dance chatty | Dance dance dance! I'll hum the tune if you hold me up!
+want_dance shrewd | One dance. You may pay me in kisses.
+want_dance rowdy | COME ON, DANCE WITH ME! THE FLOOR'S EMPTY!
+want_dance cunning | I bet you can't get through one song without looking at my lips.
+want_dance loyal | Wherever you step, I'll follow. Dance with me.
+want_dance dutiful | I've made time for one waltz. With you, precisely.
+want_dance stern | On your feet. We're dancing.
+want_dance easy | Slow dance? We barely have to move. Perfect.
 
 # ------------------------------------------------------------------ a date
 want_date * | Take me out. Anywhere. Just us.
