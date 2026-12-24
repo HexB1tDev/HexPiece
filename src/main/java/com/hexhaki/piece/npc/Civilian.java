@@ -124,6 +124,12 @@ public class Civilian extends PathfinderMob implements Wed, Bathes {
         return !this.gesture().together() && super.m_6094_();
     }
 
+    /** In a player's arms (server/CarryServer) it is in nobody's way: the look and the clicks go past it. */
+    @Override
+    public boolean m_6087_() {
+        return this.gesture() != Gesture.CARRIED && super.m_6087_();
+    }
+
     @Override
     protected void m_6138_() {
         if (!this.gesture().together()) {

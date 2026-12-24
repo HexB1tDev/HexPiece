@@ -16,6 +16,11 @@ public class PlayerInteractEvent extends PlayerEvent {
 
     /** 4.1.51: a block used (pressed, opened) with a hand. */
     public static class RightClickBlock extends PlayerInteractEvent {
+        /** (1.1.8) */ public void setUseItem(net.minecraftforge.eventbus.api.Event.Result triggerItem) { throw new UnsupportedOperationException(); }
+    }
+
+    /** 1.1.8: a block hit. */
+    public static class LeftClickBlock extends PlayerInteractEvent {
     }
 
     public static class EntityInteract extends PlayerInteractEvent {

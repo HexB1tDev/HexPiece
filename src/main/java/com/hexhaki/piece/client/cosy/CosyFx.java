@@ -16,7 +16,6 @@ import com.hexhaki.piece.client.PieceKeys;
 import com.hexhaki.piece.client.dragon.DragonCamera;
 import com.hexhaki.piece.client.family.FamilyClient;
 import com.hexhaki.piece.client.fleet.FleetRenderer;
-import com.hexhaki.piece.client.fx.Glow;
 import com.hexhaki.piece.client.fx.PieceFx;
 import com.hexhaki.piece.client.npc.CosyLook;
 import com.hexhaki.piece.client.ui.GuiCanvas;
@@ -25,7 +24,6 @@ import com.hexhaki.piece.cosy.CosyBed;
 import com.hexhaki.piece.cosy.CosyBlanket;
 import com.hexhaki.piece.cosy.CosyBody;
 import com.hexhaki.piece.cosy.CosyGame;
-import com.hexhaki.piece.cosy.CosyLimb;
 import com.hexhaki.piece.cosy.CosyScene;
 import com.hexhaki.piece.cosy.CosyScene.Act;
 import com.hexhaki.piece.cosy.CosyScene.Posture;
@@ -44,7 +42,6 @@ import com.hexhaki.piece.npc.SeaNames;
 import com.hexhaki.piece.server.FamilyServer;
 import com.hexhaki.piece.ui.CosyHudView;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.CameraType;
@@ -57,7 +54,6 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
@@ -78,7 +74,6 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -580,89 +575,7 @@ public final class CosyFx {
 
     // ------------------------------------------------------------------------------------------------------ the scene
 
-    /** The scene's faces in the world, lit by the two lamps of the bed (cosy/CosyView). */
-    private static final class Writer implements CosyLimb.Sink, FireMesh.Sink {
-        VertexConsumer buffer;
-        Matrix4f matrix;
-        Matrix3f normal;
-        Run run;
-        /** The bed's middle as the camera sees it; the eye in the bed's own frame. */
-        double x;
-        double y;
-        double z;
-        final double[] eye = new double[3];
-        int light;
-        int tint = 0xFFFFFF;
-        double alpha = 1.0;
-        boolean hem;
-        boolean lit = true;
-
-        Writer on(MultiBufferSource.BufferSource buffers, RenderType type, int tint) {
-            this.buffer = buffers.m_6299_(type);
-            this.tint = tint;
-            this.hem = false;
-            this.lit = true;
-            this.alpha = 1.0;
-            return this;
-        }
-
-        @Override
-        public void quad(double[] at, double[] uv, double nx, double ny, double nz) {
-            double shade = 1.0;
-            if (this.lit) {
-                // on whichever side of the face is seen
-                double side = nx * (at[0] - this.eye[0]) + ny * (at[1] - this.eye[1]) + nz * (at[2] - this.eye[2]) > 0.0 ? -1.0 : 1.0;
-                double sum = 0.0;
-                for (double[] lamp : CosyView.LAMPS) {
-                    sum += Math.max(0.0, side * (nx * lamp[0] + ny * lamp[1] + nz * lamp[2]));
-                }
-                shade = Math.min(1.0, 0.5 + 0.5 * sum);
-            }
-            boolean white = this.hem;
-            for (int i = 0; i < 4 && white; i++) {
-                white = uv[i * 2 + 1] < 0.121;
-            }
-            int c = white ? 0xFFFFFF : this.tint;
-            float red = (float) (shade * (c >> 16 & 255) / 255.0);
-            float green = (float) (shade * 0.985 * (c >> 8 & 255) / 255.0);
-            float blue = (float) (shade * 0.95 * (c & 255) / 255.0);
-            double[] a = this.run.axes;
-            for (int i = 0; i < 4; i++) {
-                double r = at[i * 3];
-                double u = at[i * 3 + 1];
-                double h = at[i * 3 + 2];
-                this.buffer.m_252986_(this.matrix, (float) (this.x + r * a[0] + u * a[3] + h * a[6]), (float) (this.y + r * a[1] + u * a[4] + h * a[7]),
-                    (float) (this.z + r * a[2] + u * a[5] + h * a[8])).m_85950_(red, green, blue, (float) this.alpha).m_7421_((float) uv[i * 2], (float) uv[i * 2 + 1])
-                    .m_86008_(OverlayTexture.f_118083_).m_85969_(this.light).m_252939_(this.normal, 0.0F, 1.0F, 0.0F).m_5752_();
-            }
-        }
-
-        private final double[] seen = new double[12];
-
-        /** The hearts' and sparkles' (cosy/CosyArt), in the bed's frame. */
-        @Override
-        public void quad(double[] xyz, int[] argb) {
-            double[] a = this.run.axes;
-            for (int i = 0; i < 4; i++) {
-                double r = xyz[i * 3];
-                double u = xyz[i * 3 + 1];
-                double h = xyz[i * 3 + 2];
-                this.seen[i * 3] = this.x + r * a[0] + u * a[3] + h * a[6];
-                this.seen[i * 3 + 1] = this.y + r * a[1] + u * a[4] + h * a[7];
-                this.seen[i * 3 + 2] = this.z + r * a[2] + u * a[5] + h * a[8];
-            }
-            if (Glow.take(this.matrix, this.seen, argb)) {
-                return; // kept for the one sorted effect pass
-            }
-            for (int k = 0; k < 4; k++) {
-                int c = argb[k];
-                this.buffer.m_252986_(this.matrix, (float) this.seen[k * 3], (float) this.seen[k * 3 + 1], (float) this.seen[k * 3 + 2])
-                    .m_85950_((c >>> 16 & 255) / 255.0F, (c >>> 8 & 255) / 255.0F, (c & 255) / 255.0F, (c >>> 24 & 255) / 255.0F).m_5752_();
-            }
-        }
-    }
-
-    private static final Writer SINK = new Writer();
+    private static final SceneInk SINK = new SceneInk();
 
     @SubscribeEvent
     public static void stage(RenderLevelStageEvent event) {
@@ -686,7 +599,7 @@ public final class CosyFx {
                 if (x * x + y * y + z * z > SEEN * SEEN) {
                     continue;
                 }
-                SINK.run = run;
+                SINK.axes = run.axes;
                 SINK.matrix = pose.m_252922_();
                 SINK.normal = pose.m_252943_();
                 SINK.x = x;
@@ -711,7 +624,7 @@ public final class CosyFx {
             RUNS.clear();
         }
         SINK.buffer = null;
-        SINK.run = null;
+        SINK.axes = null;
     }
 
     private static void bodies(Minecraft minecraft, Run run, MultiBufferSource.BufferSource buffers, float partial) {

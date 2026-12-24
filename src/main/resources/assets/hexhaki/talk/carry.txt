@@ -1,0 +1,118 @@
+# What a player's partner says in their arms (cosy/CarryLines, server/CarryServer), written as hearts.txt is:
+# word tempers | line
+#   word: up (swept up), notnow (it cannot be now), kiss (a kiss given), idle (out of nowhere), run (the player running a good while),
+#         fall (a long way down), down (set down again)
+#   {player} the player's name
+
+# -------------------------------------------------- up
+up * | Oh! *laughs* Hello up here.
+up * | My feet hurt anyway. You may proceed.
+up * | *arms round your neck* Mm. I like this view.
+up * | Careful with that hand, {player}. ...No, leave it there.
+up * | Again? Good. Never stop doing that.
+up * | You make it look so easy. Show-off.
+up * | Where are we going? Actually, don't tell me. Just walk.
+up * | *head on your shoulder* This is my favourite seat on any sea.
+up kind | You carry enough already, love. ...But don't you dare put me down.
+up kind | *tucks in close* You're so warm. Are your arms all right?
+up timid | W-wait, people can see! ...Let them, I suppose.
+up timid | *hides a red face in your neck* Hi.
+up gruff | I can walk, you know. ...I said I can. I didn't say I want to.
+up gruff | Tell the crew about this and you're sleeping on deck.
+up chatty | Ooh, everything's so high! I can see the top of your head! You have lovely hair, has anyone said?
+up chatty | Yes! Left! No, right! No, anywhere, I just like saying it!
+up shrewd | Free transport, and the driver's a pleasure to look at. What a bargain.
+up shrewd | I should charge you for the privilege. One kiss a mile.
+up rowdy | WOOO! Charge! Onward, my noble steed!
+up rowdy | Ha! Faster! I want the wind in my face!
+up cunning | You fell for it. I've been limping on purpose for an hour.
+up cunning | Now you can't get away. My plan is complete.
+up loyal | I've stood watch for you all day. This is all the pay I need.
+up loyal | You catch me every time. You know that, don't you?
+up dutiful | This isn't regulation. ...I'll look the other way. Just this once more.
+up dutiful | If anyone asks, I twisted my ankle.
+up stern | Put me d... hm. No. Carry on.
+up stern | Straight back. Firm grip. Good. You may keep me.
+up easy | Ahh. No walking. Best idea you've had all week.
+up easy | Wake me when we get there. Or don't.
+
+# -------------------------------------------------- notnow
+notnow * | Not this very second, love. In a moment, both arms.
+notnow * | Hold that thought! And then hold me.
+notnow * | Later? I want you to have both hands free for it.
+notnow kind | You've got enough on your hands right now. I'll keep.
+
+# -------------------------------------------------- kiss
+kiss * | *kisses your cheek* There. Fuel.
+kiss * | Mmm. That one was for the lift.
+kiss * | *kisses your cheek, slowly* And that one was just because.
+kiss * | I can reach you so nicely from here.
+kiss * | You blushed. Don't deny it, I'm right here.
+kiss * | One more? I'm keeping count, and we're behind.
+kiss kind | *kisses your cheek* You're good to me, {player}.
+kiss timid | *a quick kiss, then hides* ...Did anyone see?
+kiss gruff | *kisses your cheek* Eyes on the road.
+kiss chatty | *kiss* *kiss* *kiss* Sorry, I couldn't pick a favourite spot!
+kiss shrewd | *kisses your cheek* Fare paid. Drive on.
+kiss rowdy | *a loud smack of a kiss* HA! Got you!
+kiss cunning | *right by your ear* You're much easier to steal from up close.
+kiss loyal | *kisses your cheek* Yours. Today and all the other days.
+kiss dutiful | *kisses your cheek* That stays off the record.
+kiss stern | *kisses your cheek* As you were.
+kiss easy | *kisses your cheek and yawns into your neck* Perfect.
+
+# -------------------------------------------------- idle
+idle * | Your heart's right by my ear. It goes faster when I look at you.
+idle * | If you get tired, just tell me. I'll pretend I didn't hear it.
+idle * | People are staring. I'd stare too.
+idle * | I could get used to this. I am used to this. Don't stop.
+idle * | *plays with the hair at the back of your neck*
+idle * | You smell like salt and home.
+idle * | Do you know how nice your jaw is from down here?
+idle * | We should do everything like this. Shopping. Sailing. Breakfast.
+idle kind | Lean on me later, all right? It's only fair.
+idle timid | I like that you don't mind who's looking. I wish I didn't.
+idle gruff | ...Comfortable. Don't make me say it twice.
+idle chatty | From up here I can see a bird, a tree, another bird, and the best face on the whole sea.
+idle shrewd | I'm calculating how much I'm saving on shoes.
+idle rowdy | When we get back it's my turn! I'll carry you! I will!
+idle cunning | *whispers* I can walk perfectly well. I'll never admit it.
+idle loyal | Wherever you take me is where I meant to go.
+idle dutiful | Report: all clear, nice arms, no complaints.
+idle stern | You're holding me as if I might break. I won't. ...Keep doing it.
+idle easy | *half asleep* Mm? No, no. Keep walking.
+
+# -------------------------------------------------- run
+run * | Whoa! *holds on tight, laughing*
+run * | Where's the fire? ...Oh, you're just showing off. Good. More.
+run * | Don't you dare drop me, {player}!
+run timid | T-too fast! ...No, don't slow down!
+run gruff | If I lose a boot, you're going back for it.
+run rowdy | FASTER! FASTER! HAHA!
+run stern | Mind the ground. Mind the GROUND.
+run easy | Bumpy. Seven out of ten. Still not getting off.
+
+# -------------------------------------------------- fall
+fall * | *squeaks and clings to your neck* Warn me next time!
+fall * | My stomach's still up there!
+fall * | You jumped. With me. On purpose. ...Do it again.
+fall gruff | One more of those and I walk.
+fall rowdy | WAAAHOOO! Again!
+fall timid | Are we alive? You check. I'm keeping my eyes shut.
+
+# -------------------------------------------------- down
+down * | Aw. Already?
+down * | *straightens your collar* Thank you for the ride.
+down * | The ground's cold. I liked you better.
+down * | Five more minutes next time. I'll count them.
+down kind | Now rest those arms, love. That's an order from someone who adores you.
+down timid | *won't let go of your sleeve* ...A little longer?
+down gruff | Took you long enough. ...Same time tomorrow?
+down chatty | And we're down! Safe landing! Ten out of ten! When do we go again?
+down shrewd | Smooth handling, no damage. I'll book again.
+down rowdy | Boo! I wasn't done!
+down cunning | Ow, my ankle. It's back. You'd better pick me up again.
+down loyal | My turn to walk beside you, then.
+down dutiful | At ease. And... thank you.
+down stern | Good form. I'll expect the same tomorrow.
+down easy | Oh no. Legs. I'd forgotten about those.

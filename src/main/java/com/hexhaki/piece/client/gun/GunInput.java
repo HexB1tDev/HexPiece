@@ -44,7 +44,7 @@ public final class GunInput {
     public static void interact(InputEvent.InteractionKeyMappingTriggered event) {
         Minecraft minecraft = Minecraft.m_91087_();
         LocalPlayer player = minecraft.f_91074_;
-        if (player == null || minecraft.f_91080_ != null || GunItem.of(player.m_21205_()) == null) {
+        if (player == null || minecraft.f_91080_ != null || GunItem.of(player.m_21205_()) == null || com.hexhaki.piece.client.cosy.CarryFx.holds()) {
             return;
         }
         if (event.isUseItem()) {

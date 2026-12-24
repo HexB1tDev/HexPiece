@@ -100,6 +100,9 @@ public final class StyleInput {
     public static void interact(InputEvent.InteractionKeyMappingTriggered event) {
         Minecraft minecraft = Minecraft.m_91087_();
         int k = event.isAttack() ? SecondaryPreset.ATTACK : SecondaryPreset.USE;
+        if (com.hexhaki.piece.client.cosy.CarryFx.holds()) {
+            return; // (a click is for whoever is in the arms)
+        }
         if (bladeInHand(minecraft)) {
             HitResult aimed = minecraft.f_91077_;
             if (event.isAttack()) {

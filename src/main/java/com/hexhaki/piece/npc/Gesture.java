@@ -106,7 +106,9 @@ public enum Gesture {
     /** the empty half patted: come here (from sitting up and back to it), */
     PAT(74),
     /** and up again. */
-    BED_OUT(14);
+    BED_OUT(14),
+    /** In the player's arms (server/CarryServer; how it looks is drawn by client/cosy/CarryFx): begun anew before it runs out. */
+    CARRIED(1200);
 
     /** How long it lasts (ticks). */
     public final int ticks;
@@ -181,7 +183,7 @@ public enum Gesture {
 
     /** Whether it is one half of a scene for two ({@link Kiss}): the other one's body plays the other half. */
     public boolean together() {
-        return this.ordinal() >= LIPS.ordinal() && this.ordinal() <= EMBRACE.ordinal();
+        return this.ordinal() >= LIPS.ordinal() && this.ordinal() <= EMBRACE.ordinal() || this == CARRIED;
     }
 
     /** Whether it is one of those in the sun: on a towel, or getting down to it or up from it. */

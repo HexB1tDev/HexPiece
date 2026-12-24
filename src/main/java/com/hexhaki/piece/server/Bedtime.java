@@ -261,7 +261,7 @@ public final class Bedtime {
 
     // -------------------------------------------------------------------------------------------------------- the player comes
 
-    /** {@code player} uses {@code npc}: if they sit up in bed for them, the two of them lie down (a sneaking player only talks). */
+    /** {@code player} uses {@code npc}: if they sit up in bed for them, the two of them lie down (a sneaking one picks them up: {@link CarryServer}). */
     static boolean answers(ServerPlayer player, LivingEntity npc) {
         if (player.m_6144_() || !(npc instanceof Mob mob) || !sits(npc) || !(npc.m_9236_() instanceof ServerLevel level) || waitsFor(mob, level) != player) {
             return false;
@@ -279,6 +279,9 @@ public final class Bedtime {
 
     /** {@code player} uses bed {@code bed} of {@code ship}: true if their spouse waits up in it, or in the other half of it. */
     public static boolean aboard(ServerPlayer player, FleetShip ship, int bed) {
+        if (CarryServer.toBed(player)) {
+            return true; // carried there
+        }
         Mob waits = null;
         for (Entity e : ship.aboard) {
             if (e instanceof Mob mob && sits(mob) && FleetServer.waitsIn(ship, mob, bed) && waitsFor(mob, (ServerLevel) player.m_9236_()) == player) {

@@ -457,7 +457,11 @@ Ships are never sold: they are built. Each part is made at a crafting table, and
   golden**, and grant what they wish for, to fill the evening's five hearts. A right click is for talking, and holding the last key gets you
   up. No ability of any kind works meanwhile.
 - **They wait up for you.** At night your spouse goes to bed on their own, at home or aboard, and sits up in it until you come. **Right click**
-  them or the bed and the two of you lie down together, awake for as long as you like. Sneak and right click only talks.
+  them or the bed and the two of you lie down together, awake for as long as you like.
+- **Carry them in your arms.** **Sneak and right click** your partner to sweep them off their feet: one arm under the knees, the other behind
+  the back, theirs around you. Walk, run and jump with them wherever you like. A **right click** is a kiss on the cheek, sneaking and right
+  clicking sets them down, and right clicking a bed takes your spouse there. Your hands are full, so no weapon, item or ability works
+  meanwhile; if either of you is hurt, they are back on their feet.
 - **They miss you.** The longer you are together with nothing coming of it, the more your partner wants you: they walk over, arms open for a
   hug, or lean in for a kiss, or ask you to say you love them, to talk, to take them out, or to come to bed. A **right click** gives them
   what they ask for. Leave them standing and they pout, and that is all. Everything loving you do eases it, and after ten minutes apart

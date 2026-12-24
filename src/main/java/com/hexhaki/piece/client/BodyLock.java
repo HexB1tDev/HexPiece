@@ -89,6 +89,15 @@ public final class BodyLock {
         }
         boolean clash = ConquerorClashFx.inClash();
         boolean held = scene();
+        if (com.hexhaki.piece.client.cosy.CarryFx.holds()) {
+            // somebody in the arms: they walk and look about as ever, but the hands are full
+            swallow(minecraft.f_91066_.f_92096_);
+            swallow(minecraft.f_91066_.f_92093_);
+            swallow(minecraft.f_91066_.f_92094_);
+            for (KeyMapping key : abilityKeys()) {
+                swallow(key);
+            }
+        }
         if (clash || stunLeft > 0 || held) {
             // M1: a tap of the tug in a clash, nothing knocked down
             while (minecraft.f_91066_.f_92096_.m_90859_()) {

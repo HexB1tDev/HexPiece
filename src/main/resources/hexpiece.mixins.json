@@ -17,6 +17,7 @@
     "client.CameraDryMixin",
     "client.ChatPlaceMixin",
     "client.FarBodyMixin",
+    "client.FullHandsMixin",
     "client.HoldWaterMixin",
     "client.RubberBodyMixin",
     "client.ShipLightMixin",

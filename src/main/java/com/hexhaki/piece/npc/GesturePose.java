@@ -71,6 +71,15 @@ public final class GesturePose {
             return p;
         }
         float t = age;
+        if (gesture == Gesture.CARRIED) {
+            // (client/cosy/CarryFx draws them; this is for a moment without it: both arms up about the player's neck)
+            float held = smooth(t / 8.0F) * smooth((gesture.ticks - t) / 8.0F);
+            arm(p, RIGHT_ARM, -96.0F, -14.0F, 0.0F);
+            arm(p, LEFT_ARM, -96.0F, 14.0F, 0.0F);
+            p[RIGHT_ARM][WEIGHT] = held;
+            p[LEFT_ARM][WEIGHT] = held;
+            return p;
+        }
         if (gesture.together()) {
             together(p, gesture, t, woman);
             return p;

@@ -119,8 +119,8 @@ public final class RomanceActs {
 
     /** Each tick of its brain: true while a kiss or a hug drives it (it walks, stands, waits, plays it out). */
     public static boolean tick(LivingEntity npc, ServerLevel level, long now) {
-        if (CosyServer.lies(npc)) {
-            return true; // in bed with its player (server/CosyServer has it there)
+        if (CosyServer.lies(npc) || CarryServer.drives(npc, now)) {
+            return true; // in bed with its player (server/CosyServer has it there), or in their arms (server/CarryServer)
         }
         Act act = ACTS.get(npc.m_19879_());
         if (act == null) {
@@ -274,7 +274,7 @@ public final class RomanceActs {
 
     /** The scene for the two of them begins. */
     static void together(LivingEntity npc, ServerPlayer player, Act act, long now) {
-        if (player.m_20159_() || busy(player) || UPRIGHT.containsKey(act.player)) {
+        if (player.m_20159_() || busy(player) || UPRIGHT.containsKey(act.player) || CarryServer.carrying(player)) {
             end(npc, player, now);
             return;
         }
@@ -348,7 +348,7 @@ public final class RomanceActs {
 
     /** Whether it stands with a player for a kiss or a hug now. */
     public static boolean holds(LivingEntity npc) {
-        return ACTS.containsKey(npc.m_19879_()) || CosyServer.lies(npc);
+        return ACTS.containsKey(npc.m_19879_()) || CosyServer.lies(npc) || CarryServer.carried(npc);
     }
 
     /** It plays {@code gesture} out, then the act is over. */

@@ -251,8 +251,10 @@ m_111304_ ()Z
 m_11259_ (Ljava/util/UUID;)Laig;
 m_11314_ ()Ljava/util/List;
 m_114382_ (Lbfj;)Lfox;
+m_114394_ (Lbfj;F)I
 m_114397_ (Lbfj;Lfmw;DDD)Z
 m_115326_ (Lftg;)Z
+m_117184_ (Lbfz;Lcfz;Lcfw;Lbft;Leij;Lfjx;I)V
 m_117770_ (Leij;Lfjx;ILfiv;)V
 m_117813_ (Leij;Lfjx;ILfiv;)V
 m_117963_ ()I
@@ -827,6 +829,7 @@ m_6067_ ()Z
 m_6069_ ()Z
 m_60717_ (Lcvz;)Ldcb;
 m_60734_ ()Lcpn;
+m_60750_ (Lcmm;Lgu;)Lbea;
 m_60795_ ()Z
 m_60799_ ()Lcvs;
 m_60800_ (Lcls;Lgu;)F

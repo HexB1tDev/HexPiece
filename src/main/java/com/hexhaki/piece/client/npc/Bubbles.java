@@ -61,6 +61,20 @@ public final class Bubbles {
         BubbleDraw.draw(entity, s.text(), age, s.ticks(), partial, pose, buffers, light);
     }
 
+    /** The same, its point at {@code at} in the world, {@code size} times as big (one drawn elsewhere than by its renderer; {@code pose}: the camera's). */
+    public static void over(Entity entity, net.minecraft.world.phys.Vec3 at, float size, float partial, net.minecraft.world.phys.Vec3 camera, PoseStack pose,
+                            MultiBufferSource buffers, int light) {
+        Said s = SAID.get(entity.m_19879_());
+        float age = s == null ? 0.0F : clock - s.start() + partial;
+        if (s == null || age > s.ticks()) {
+            return;
+        }
+        pose.m_85836_();
+        pose.m_85837_(at.f_82479_ - camera.f_82479_, at.f_82480_ - camera.f_82480_, at.f_82481_ - camera.f_82481_);
+        BubbleDraw.draw(at.f_82479_, at.f_82481_, 0.0F, size, s.text(), age, s.ticks(), pose, buffers, light);
+        pose.m_85849_();
+    }
+
     @SubscribeEvent
     public static void tick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) {

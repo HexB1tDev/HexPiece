@@ -15,6 +15,7 @@ public abstract class BlockBehaviour {
         /** getDestroySpeed(level, pos) */ public float m_60800_(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos) { throw new UnsupportedOperationException(); }
         /** is(tag) */ public boolean m_204336_(net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> tag) { throw new UnsupportedOperationException(); }
         /** requiresCorrectToolForDrops */ public boolean m_60834_() { throw new UnsupportedOperationException(); }
+        /** getMenuProvider (1.1.8) */ public net.minecraft.world.MenuProvider m_60750_(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) { throw new UnsupportedOperationException(); }
         /** getBlock */ public net.minecraft.world.level.block.Block m_60734_() { throw new UnsupportedOperationException(); }
         /** getFluidState */ public net.minecraft.world.level.material.FluidState m_60819_() { throw new UnsupportedOperationException(); }
         /** rotate(rotation) (4.3.8) */ public BlockState m_60717_(net.minecraft.world.level.block.Rotation rotation) { throw new UnsupportedOperationException(); }

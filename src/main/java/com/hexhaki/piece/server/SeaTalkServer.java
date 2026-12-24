@@ -98,6 +98,11 @@ public final class SeaTalkServer {
             event.setCancellationResult(InteractionResult.SUCCESS);
             return;
         }
+        if (CarryServer.asks(player, (LivingEntity) target)) {
+            event.setCanceled(true); // swept up into the player's arms, not a talk
+            event.setCancellationResult(InteractionResult.SUCCESS);
+            return;
+        }
         if (gift(player, (LivingEntity) target)) {
             event.setCanceled(true); // 5.6.0: a gift for the player's partner or child, not a talk
             event.setCancellationResult(InteractionResult.SUCCESS);

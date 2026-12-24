@@ -1070,3 +1070,13 @@ F net/minecraft/world/effect/MobEffects f_19617_ Lnet/minecraft/world/effect/Mob
 M net/minecraft/server/level/ServerPlayer m_9158_ (Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/core/BlockPos;FZZ)V   # [mapped] MCPConfig 1.20.1 joined.tsrg ServerPlayer.setRespawnPosition: a bed lain in counts as the respawn point (server/CosyServer, server/ShipBeds)
 M net/minecraft/server/level/ServerPlayer m_8961_ ()Lnet/minecraft/core/BlockPos;   # [mapped] MCPConfig 1.20.1 joined.tsrg ServerPlayer.getRespawnPosition
 M net/minecraft/world/entity/Entity m_20162_ ()Z   # [mapped] MCPConfig 1.20.1 joined.tsrg Entity.isSuppressingBounce (public: sneaking), as BedBlock.updateEntityAfterFallOn asks
+
+# --- 1.1.8: a partner in the arms (client/cosy/CarryFx) -------------------------------------------------------------------------------
+# mixin/client/FullHandsMixin injects at the head of PlayerItemInHandLayer.renderArmWithItem m_117184_: joined.tsrg ftf
+# "a (Lbfz;Lcfz;Lcfw;Lbft;Leij;Lfjx;I)V m_117184_" (nothing drawn in hands that hold somebody)
+M net/minecraftforge/event/entity/player/PlayerInteractEvent$RightClickBlock setUseItem (Lnet/minecraftforge/eventbus/api/Event$Result;)V   # [forge] 1.20.1 PlayerInteractEvent.java line 190: "public void setUseItem(Result triggerItem)"
+C net/minecraft/world/level/block/FenceGateBlock   # [srg] Mojang's own client mappings: net.minecraft.world.level.block.FenceGateBlock -> csi (client.txt 1.20.1)
+C net/minecraft/world/level/block/TrapDoorBlock   # [srg] Mojang's own client mappings: net.minecraft.world.level.block.TrapDoorBlock -> cya (client.txt 1.20.1)
+M net/minecraft/client/renderer/entity/EntityRenderDispatcher m_114394_ (Lnet/minecraft/world/entity/Entity;F)I   # [srg] getPackedLightCoords: joined.tsrg fow "a (Lbfj;F)I m_114394_"
+M net/minecraft/world/level/block/state/BlockState m_60750_ (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/MenuProvider;   # [srg] getMenuProvider: joined.tsrg dca$a (BlockBehaviour$BlockStateBase) "b (Lcmm;Lgu;)Lbea; m_60750_", called through BlockState
+M net/minecraft/world/entity/PathfinderMob m_6087_ ()Z   # [srg] isPickable: joined.tsrg bfj (Entity) and bfz (LivingEntity) "bo ()Z m_6087_"; Civilian's and SeaFighter's super call

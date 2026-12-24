@@ -97,9 +97,9 @@ final class DeckHome {
 
     /** One tick of {@code mob}'s life aboard {@code ship} ({@code l}: where it stands in her frame). */
     static int steer(FleetShip ship, Mob mob, DeckState st, DeckNav nav, double[] l, ServerLevel level, long now) {
-        if (com.hexhaki.piece.server.CosyServer.lies(mob)) {
+        if (com.hexhaki.piece.server.CosyServer.lies(mob) || com.hexhaki.piece.server.CarryServer.carried(mob)) {
             st.navPath = null;
-            return HOLD; // in bed with their player
+            return HOLD; // in bed with their player, or in their arms
         }
         LivingEntity kisses = RomanceActs.comesTo(mob) != null ? RomanceActs.comesTo(mob) : Hearts.follows(mob);
         boolean out = Hearts.out(mob);

@@ -227,12 +227,16 @@ public final class PieceNetwork {
         CHANNEL.registerMessage(94, S2CCosy.class, S2CCosy::encode, S2CCosy::decode, S2CCosy::handle);
         CHANNEL.registerMessage(95, S2CCosyWord.class, S2CCosyWord::encode, S2CCosyWord::decode, S2CCosyWord::handle);
         CHANNEL.registerMessage(96, C2SCosy.class, C2SCosy::encode, C2SCosy::decode, C2SCosy::handle);
+        // 1.1.8: a partner in the arms (server/CarryServer, client/cosy/CarryFx)
+        CHANNEL.registerMessage(97, S2CCarry.class, S2CCarry::encode, S2CCarry::decode, S2CCarry::handle);
+        CHANNEL.registerMessage(98, C2SCarry.class, C2SCarry::encode, C2SCarry::decode, C2SCarry::handle);
     }
 
     /** A power's key: nothing comes of it while its player is in bed with their spouse, or in the middle of a kiss or a hug. */
     private static <T> BiConsumer<T, Supplier<NetworkEvent.Context>> power(BiConsumer<T, Supplier<NetworkEvent.Context>> handle) {
         return (message, supplier) -> {
-            if (com.hexhaki.piece.server.CosyServer.abed(supplier.get().getSender()) || com.hexhaki.piece.server.RomanceActs.held(supplier.get().getSender())) {
+            if (com.hexhaki.piece.server.CosyServer.abed(supplier.get().getSender()) || com.hexhaki.piece.server.RomanceActs.held(supplier.get().getSender())
+                || com.hexhaki.piece.server.CarryServer.carrying(supplier.get().getSender())) {
                 supplier.get().setPacketHandled(true);
                 return;
             }

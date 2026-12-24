@@ -109,6 +109,7 @@ public final class PieceHooks {
     public static boolean ownFirstPerson(java.util.Set<?> own, Object name) {
         return own.contains(name) || com.hexhaki.piece.server.NikaPistol.CLIP_RIGHT.equals(name)
             || com.hexhaki.piece.server.NikaPistol.CLIP_LEFT.equals(name)
+            || com.hexhaki.piece.cosy.CarryScene.CLIP.equals(name)
             || name instanceof String clip && com.hexhaki.piece.gear.GearClips.BODY_ONLY.contains(clip);
     }
 

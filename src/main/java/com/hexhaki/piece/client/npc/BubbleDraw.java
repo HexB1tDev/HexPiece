@@ -37,6 +37,12 @@ public final class BubbleDraw {
 
     /** {@code text} over {@code who} (in the renderer's pose: its feet at the origin) {@code age} ticks into its {@code ticks}. */
     static void draw(Entity who, String text, float age, float ticks, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+        draw(who.f_19790_ + (who.m_20185_() - who.f_19790_) * partial, who.f_19792_ + (who.m_20189_() - who.f_19792_) * partial, who.m_20206_() + 0.55F + WedTag.room(who),
+            1.0F, text, age, ticks, pose, buffers, light);
+    }
+
+    /** ... {@code up} blocks over the pose's origin, which is at ({@code x}, {@code z}) in the world, {@code size} times as big. */
+    static void draw(double x, double z, float up, float size, String text, float age, float ticks, PoseStack pose, MultiBufferSource buffers, int light) {
         float alpha = SpeechBubble.alpha(age, ticks);
         float pop = SpeechBubble.pop(age);
         if (alpha <= 0.02F || pop <= 0.02F) {
@@ -47,17 +53,15 @@ public final class BubbleDraw {
             return;
         }
         Vec3 camera = minecraft.f_91063_.m_109153_().m_90583_();
-        double x = who.f_19790_ + (who.m_20185_() - who.f_19790_) * partial;
-        double z = who.f_19792_ + (who.m_20189_() - who.f_19792_) * partial;
         // its +z away from the camera, as a name tag's (the camera's own forward), about the up axis
         float yaw = (float) Math.toDegrees(Math.atan2(x - camera.f_82479_, z - camera.f_82481_));
         List<SpeechBubble.Rect> rects = new ArrayList<>();
         List<SpeechBubble.Line> lines = new ArrayList<>();
         SpeechBubble.shape(SpeechBubble.wrap(text), rects, lines);
         pose.m_85836_();
-        pose.m_252880_(0.0F, who.m_20206_() + 0.55F + WedTag.room(who), 0.0F);
+        pose.m_252880_(0.0F, up, 0.0F);
         pose.m_252781_(Axis.f_252436_.m_252977_(yaw));
-        pose.m_85841_(-PX * pop, -PX * pop, PX * pop);
+        pose.m_85841_(-PX * pop * size, -PX * pop * size, PX * pop * size);
         Matrix4f m = pose.m_85850_().m_252922_();
         VertexConsumer paper = buffers.m_6299_(RenderType.m_110497_(com.hexhaki.piece.client.sword.SwordFx.WHITE_TEXTURE));
         int a = Math.round(255 * alpha);
