@@ -1,0 +1,243 @@
+# What a partner says when they miss the player and ask for something (npc/WantLines, server/LongingServer), and of what they like (npc/Like).
+# word tempers | line        ({player} the player's name, {thing} what it is about)
+#   want_X (coming over to ask: hug, kiss, words, talk, date, bed, crave), welcome (the player back after a while), aww (not answered),
+#   craved (given what they craved), fav (given their favourite), like_X (telling what they like), likes_all (nothing left to tell),
+#   quiz_begin, quiz_right, quiz_wrong, quiz_low, quiz_mid, quiz_top, quiz_done
+
+# ------------------------------------------------------------------ a hug
+want_hug * | Arms. Around me. Right now, please.
+want_hug * | Hug break. It's a rule. I just made it.
+want_hug * | Come here, you. I've been brave for hours without one.
+want_hug * | I'm going to stand here with my arms out until something happens.
+want_hug * | You've been standing over there being huggable. Do something about it.
+want_hug kind | Come here, love. You look like you need one. Alright, I need one.
+want_hug timid | C-could I have a hug? You don't have to. Please?
+want_hug gruff | Arms are open. I'm not saying it twice.
+want_hug chatty | Hug! Hug hug hug. I counted, it's been ages, come here!
+want_hug shrewd | One hug. Interest has been building since breakfast.
+want_hug rowdy | GET OVER HERE AND LET ME SQUEEZE YOU!
+want_hug cunning | I've hidden something in my arms. Come closer and look.
+want_hug loyal | Rest a moment. Right here, against me.
+want_hug dutiful | Requesting immediate support. The hugging kind.
+want_hug stern | You're overdue. One hug. Now.
+want_hug easy | Hey. Hug? Good. Great. Best idea I've had all week.
+
+# ------------------------------------------------------------------ a kiss
+want_kiss * | You forgot something. Here. On my lips.
+want_kiss * | I was thinking about kissing you, and now you're here. Funny, that.
+want_kiss * | One kiss. Or six. I'm easy to please.
+want_kiss * | Hold still. No, closer. There.
+want_kiss * | I'd like to complain. Nobody has kissed me in ages.
+want_kiss kind | Can I steal one? Just a little one, love.
+want_kiss timid | I practised asking for this. And I forgot. So... um. Kiss?
+want_kiss gruff | You. Kiss. Don't make me ask nicely.
+want_kiss chatty | I had a whole speech about why you should kiss me but let's skip to the end.
+want_kiss shrewd | I'll trade you. One kiss for one kiss. Fair's fair.
+want_kiss rowdy | Oi, gorgeous! Pucker up!
+want_kiss cunning | I bet you can't kiss me without smiling.
+want_kiss loyal | Before you go off and be brave again: kiss me first.
+want_kiss dutiful | It has been far too long since the last one. I kept a record.
+want_kiss stern | Kiss me. That's an order. ...Please.
+want_kiss easy | No rush, but my lips are right here and doing nothing.
+
+# ------------------------------------------------------------------ three words
+want_words * | Say it. You know what. The three words.
+want_words * | Tell me you love me. I know you do. I want to hear it anyway.
+want_words * | Do you still love me? I know. Say it, though.
+want_words * | I'd like to hear something nice. From you. About me.
+want_words kind | It's silly, but... say it again? That you love me?
+want_words timid | You do still... I mean, you haven't changed your... do you love me?
+want_words gruff | You love me, don't you? ...Well, say so sometimes.
+want_words chatty | You haven't said you love me since this morning and I've told everyone you say it hourly!
+want_words shrewd | I'd like it confirmed. Verbally. You love me, yes?
+want_words rowdy | SAY YOU LOVE ME! Louder than that! I'll wait!
+want_words cunning | I know every secret you have. Tell me my favourite one again.
+want_words loyal | I'd follow you anywhere. I only ask to hear why you'd have me.
+want_words dutiful | One question for the record: do you love me?
+want_words stern | You have something to say to me. Three words. I'm listening.
+want_words easy | Hey, say the thing. You know. The good thing.
+
+# ------------------------------------------------------------------ a talk
+want_talk * | Sit with me. Talk to me. I miss your voice.
+want_talk * | You've been quiet. What's going on in that head?
+want_talk * | I've got something to tell you. It's not important. It's just for you.
+want_talk * | Five minutes. You and me and no pirates.
+want_talk kind | Tell me about your day. All of it, even the boring bits.
+want_talk timid | Can we talk? Nothing's wrong! I just like it when we do.
+want_talk gruff | Sit. Talk. I'll listen. Probably.
+want_talk chatty | I have been saving up things to say and I'm FULL. Sit down!
+want_talk shrewd | Spare me a moment? I'll make it worth your time.
+want_talk rowdy | Oi, come and tell me something good!
+want_talk cunning | I heard a secret. I'll trade it for some of your time.
+want_talk loyal | You carry a lot. Put some of it down here with me.
+want_talk dutiful | Permission to talk about nothing at all for a while?
+want_talk stern | Stop working. Talk to me.
+want_talk easy | Come sit. Let's talk rubbish for a bit.
+
+# ------------------------------------------------------------------ a date
+want_date * | Take me out. Anywhere. Just us.
+want_date * | When did we last go somewhere, just the two of us?
+want_date * | I did my hair. We're going out. You just didn't know yet.
+want_date * | Let's run away for an hour. I'll have you back by supper.
+want_date kind | Would you like to go somewhere nice with me, love?
+want_date timid | Would you... go out with me? I know we're already together. I still get nervous.
+want_date gruff | We're going out. Put your good boots on.
+want_date chatty | Date! Date date date! I've already told people we're going!
+want_date shrewd | You, me, somewhere pretty. My treat. Well, your treat.
+want_date rowdy | LET'S GO OUT! Come on, I'm bored and you're beautiful!
+want_date cunning | I know a place. No, I won't say where. Come with me.
+want_date loyal | Lead on. Anywhere, so long as it's with you.
+want_date dutiful | I've cleared the whole evening. For you.
+want_date stern | You work too much. We're going out. That's final.
+want_date easy | Fancy a wander? Just us and nowhere to be?
+
+# ------------------------------------------------------------------ to bed
+want_bed * | It's late. Come to bed. It's cold without you.
+want_bed * | My feet are freezing and you're very warm. Bed. Now.
+want_bed * | Put the sword down and come and lie next to me.
+want_bed * | I can't sleep on my own any more. That's your doing.
+want_bed kind | You're tired, love. Come and lie down with me.
+want_bed timid | It's dark, and... could we go to bed? Will you hold my hand?
+want_bed gruff | Bed. You're falling over. I'll warm your side.
+want_bed chatty | Come to bed, I've got at least nine more things to tell you!
+want_bed shrewd | I've warmed your side of the bed. You owe me one cuddle.
+want_bed rowdy | BEDTIME! Last one in is a sea slug!
+want_bed cunning | I've stolen all the blankets. Come and win some back.
+want_bed loyal | The watch is set. Come and rest. I've got you.
+want_bed dutiful | Lights out. Both of us. I checked the doors twice.
+want_bed stern | It's past midnight, or near enough. Come to bed.
+want_bed easy | Pillow's calling. Come and get cosy.
+
+# ------------------------------------------------------------------ something they crave
+want_crave * | You know what I can't stop thinking about? {thing}. And you. But mostly {thing}.
+want_crave * | If somebody who loved me brought me {thing}, I'd kiss them. Just saying.
+want_crave * | I dreamt about {thing} last night. It's all your job now.
+want_crave * | I'd do a lot for {thing} right now. A lot.
+want_crave kind | It's nothing, love, but... if you see any {thing} out there?
+want_crave timid | I don't want to be a bother. But I'd really love {thing}.
+want_crave gruff | Hm. {thing}. ...What? A person can want things.
+want_crave chatty | {thing}! I need {thing}! I've told four people and none of them had any!
+want_crave shrewd | Bring me {thing} and I'll make sure you don't regret it.
+want_crave rowdy | I WOULD FIGHT A SEA KING FOR {thing}!
+want_crave cunning | I could steal some {thing}. Or you could spoil me. Your choice.
+want_crave loyal | If you pass any {thing} on your way, think of me.
+want_crave dutiful | Supplies are low. Specifically, {thing}. Specifically, for me.
+want_crave stern | {thing}. I'd like some. I won't say it again. Soon, though.
+want_crave easy | You know what'd be perfect right now? {thing}.
+
+# ------------------------------------------------------------------ back again
+welcome * | You're back! You're back, you're back, you're back!
+welcome * | There you are! Come here and let me look at you!
+welcome * | Finally! The whole place is boring without you in it.
+welcome * | You're home. Now it's home.
+welcome kind | Oh, you're safe. Come here. Come here right now.
+welcome timid | You came back! I mean, I knew you would. I only checked the window forty times.
+welcome gruff | Took you long enough. ...Get over here.
+welcome chatty | You're back! So much happened! None of it matters! Hug me!
+welcome shrewd | There's my best investment! I was about to start charging you for the wait.
+welcome rowdy | THERE THEY ARE! THAT'S MINE! GET OVER HERE!
+welcome cunning | I knew you'd be back today. I also knew it yesterday. And the day before.
+welcome loyal | Welcome back. I kept your place warm.
+welcome dutiful | All present again. That's better. That's so much better.
+welcome stern | You're late. Come here. I was not worried. I was a little worried.
+welcome easy | Hey, look who it is. Get in here.
+
+# ------------------------------------------------------------------ not answered
+aww * | Fine. I'll just stand here and be adorable by myself.
+aww * | Alright. But I'm asking again later.
+aww * | No? Okay. I'll remember this. Lovingly.
+aww * | You're lucky you're pretty.
+aww kind | It's alright, love. Later, then.
+aww timid | Oh. That's okay. I'll just... be over here.
+aww gruff | Hmph. Your loss.
+aww chatty | You are IGNORING me and I'm going to talk about it!
+aww shrewd | Noted. That's going on your tab.
+aww rowdy | Boo! BOOOO!
+aww cunning | Playing hard to get? I invented that.
+aww loyal | Another time. I'm not going anywhere.
+aww dutiful | Understood. Request will be submitted again shortly.
+aww stern | I see. We will revisit this.
+aww easy | No worries. I'm patient. Mostly.
+
+# ------------------------------------------------------------------ given what they craved, or their favourite
+craved * | {thing}! You remembered! You actually remembered!
+craved * | You brought me {thing}. I'm going to cry and then I'm going to kiss you.
+craved * | Is that {thing}? For me? Get over here.
+craved gruff | {thing}. You went and got it. ...You're alright, you know that?
+craved timid | You got it? Just because I said so? I... thank you. Thank you.
+craved rowdy | {thing}! I LOVE {thing}! AND YOU! IN THAT ORDER! NO, THE OTHER ONE!
+craved stern | You listened. That's worth more than the {thing}. The {thing} is good too.
+fav * | My favourite! How did you know?
+fav * | {thing}! Oh, you know me so well it's scary.
+fav * | You could have brought anything, and you brought {thing}. That's love.
+fav gruff | {thing}. My favourite. Who told you? ...Me? When?
+fav timid | You remembered I like {thing}? Out of everything?
+fav chatty | {thing}! I'm telling everyone! They already know I like it but now they'll know about you!
+fav shrewd | {thing}. Excellent taste. In gifts, and in me.
+fav dutiful | {thing}. Precisely correct. Ten out of ten.
+
+# ------------------------------------------------------------------ what they like
+like_food * | I could live on {thing}. I once did, for a week. No regrets.
+like_food * | {thing}. Every time. Don't ever share yours with me, there'll be none left.
+like_food * | Bring me {thing} and I'm yours. I'm already yours. Bring it anyway.
+like_flower * | {thing}. They make me think of the day I stopped being lonely.
+like_flower * | I love {thing}. My mother grew them by the door.
+like_flower * | {thing}, always. If you ever forget everything else, remember that.
+like_colour * | My favourite's {thing}. It'd look good on you. Everything does.
+like_colour * | {thing}. I see it and I'm in a good mood for an hour.
+like_colour * | Definitely {thing}. I'd paint the whole house if you'd let me.
+like_weather * | I like {thing} best. Best with you in it.
+like_weather * | Give me {thing} and someone to share a blanket with.
+like_weather * | {thing}. It makes the whole world go quiet.
+like_hour * | I'm happiest {thing}. That's when I think about you most.
+like_hour * | Me? I'm at my best {thing}. Watch me closely then.
+like_hour * | Definitely {thing}. Everything feels possible.
+like_animal * | I'd take home {thing}. Don't tempt me. I've got a name ready.
+like_animal * | {thing}! I've wanted one since I was little.
+like_animal * | If I could have any animal, it'd be {thing}. It'd sleep on your side.
+like_dream * | I dream of {thing}. I've never told anyone that.
+like_dream * | One day? {thing}. With you. Obviously with you.
+like_dream * | Don't laugh. {thing}. That's my dream.
+like_fear * | Promise not to tell? I'm scared of {thing}.
+like_fear * | It's {thing}. I hate {thing}. Hold my hand if it comes up.
+like_fear * | You'll laugh. It's {thing}. Stop laughing.
+likes_all * | You know all of it now. Every last thing. How does it feel?
+likes_all * | There's nothing left to tell! You've got the whole of me.
+likes_all * | I've told you everything I like. It's a short list, and you're on top of it.
+
+# ------------------------------------------------------------------ how well do I know you?
+quiz_begin * | Oh, a test? I love tests. When I'm the one asking. Ready?
+quiz_begin * | Five questions. No cheating. I'll know, I'm me.
+quiz_begin * | You think you know me? We'll see about that.
+quiz_begin * | Alright, clever. First one.
+quiz_begin timid | You want to be asked about... me? O-okay. First one.
+quiz_begin rowdy | HA! You're going DOWN! First question!
+quiz_begin stern | Sit up straight. We begin.
+quiz_begin dutiful | I prepared cards for this. I've had them for weeks.
+quiz_right * | Yes! You do listen!
+quiz_right * | Correct. I'm blushing. Next.
+quiz_right * | Right! Oh, you're good.
+quiz_right * | Mm-hm. Somebody's been paying attention.
+quiz_right * | That's right. How do you always know?
+quiz_right gruff | ...Right. Lucky guess.
+quiz_right stern | Correct. Don't look so smug.
+quiz_right rowdy | YES! THAT'S MY PERSON!
+quiz_wrong * | Wrong! It's {thing}. I'm a little bit hurt. Next.
+quiz_wrong * | {thing}! It's {thing}! Who have you been listening to?
+quiz_wrong * | Nope. {thing}. Write it down.
+quiz_wrong * | Oh, love. No. {thing}.
+quiz_wrong timid | It's... it's {thing}, actually. It's alright! I never say.
+quiz_wrong gruff | {thing}. Hmph. {thing}.
+quiz_wrong shrewd | {thing}. That'll cost you a kiss.
+quiz_low * | {days} out of five. We need to spend a lot more time together. Starting now.
+quiz_low * | {days} out of five! Who did you think you were in love with, a barrel?
+quiz_low * | {days} right. It's fine. I'll just tell you everything again. Slowly. In your lap.
+quiz_mid * | {days} out of five! Not bad. Not bad at all. You may hold my hand.
+quiz_mid * | {days} of five. I'm impressed, and I'm only slightly offended about the rest.
+quiz_mid * | {days} right. That's more than my own family would get.
+quiz_top * | All five! You know me by heart. Come here. You've earned this.
+quiz_top * | Five out of five. I've never felt so seen. Kiss me.
+quiz_top * | Every single one! I'm going to be unbearable about this for days.
+quiz_done * | We did that today! Let me think of harder ones for tomorrow.
+quiz_done * | Again? You just want to look at me while I ask you things.
+quiz_done * | Tomorrow. I need time to become more mysterious.

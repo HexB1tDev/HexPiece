@@ -137,6 +137,26 @@ public final class CosyServer {
 
     // ------------------------------------------------------------------------------------------------------ to bed, and up again
 
+    /** The ship the player stands or sits aboard, or null. */
+    private static FleetShip ship(ServerPlayer player) {
+        FleetShip ship = Decks.aboard(player);
+        return ship == null && player.m_20202_() instanceof FleetShip seated ? seated : ship;
+    }
+
+    /** The evening they would have in the bed for two nearest them, or null: there is none. */
+    private static Evening bed(ServerPlayer player, Mob npc, ServerLevel level, FleetShip ship, long now) {
+        if (ship == null) {
+            return ashore(level, player, npc, now);
+        }
+        int[] two = FleetServer.bedForTwo(ship, player, npc);
+        return two == null ? null : new Evening(player.m_20148_(), npc, ship.m_19879_(), two[0], two[1], null, null, FleetServer.bedFrame(ship, two), now);
+    }
+
+    /** Whether there is a bed near for the two of them to go to (the spouse asks for it only where there is: server/LongingServer). */
+    static boolean near(ServerPlayer player, Mob npc) {
+        return player.m_9236_() instanceof ServerLevel level && bed(player, npc, level, ship(player), level.m_46467_()) != null;
+    }
+
     /** The two of them go to bed; null once they lie there, else what the spouse has to say about it (cosy/CosyLines' word). */
     public static String start(ServerPlayer player, LivingEntity npc) {
         if (!(npc instanceof Mob mob) || !(player.m_9236_() instanceof ServerLevel level) || FamilyServer.stage(player, npc) != FamilyServer.MARRIED) {
@@ -146,20 +166,9 @@ public final class CosyServer {
             || Rage.grieving(player) || NikaAwakening.on(player)) {
             return "notnow";
         }
-        Evening e = null;
         long now = level.m_46467_();
-        FleetShip ship = Decks.aboard(player);
-        if (ship == null && player.m_20202_() instanceof FleetShip seated) {
-            ship = seated;
-        }
-        if (ship != null) {
-            int[] two = FleetServer.bedForTwo(ship, player, mob);
-            if (two != null) {
-                e = new Evening(player.m_20148_(), npc, ship.m_19879_(), two[0], two[1], null, null, FleetServer.bedFrame(ship, two), now);
-            }
-        } else {
-            e = ashore(level, player, npc, now);
-        }
+        FleetShip ship = ship(player);
+        Evening e = bed(player, mob, level, ship, now);
         if (e == null) {
             return "nobed";
         }
@@ -347,10 +356,12 @@ public final class CosyServer {
             case POUT -> say(e, player, npc, "pout", what, now);
             case ENOUGH -> say(e, player, npc, "enough", what, now);
             case HEART -> {
+                LongingServer.eases(player, npc, com.hexhaki.piece.family.Longing.EVENING / 4);
                 PieceSounds.play(npc, "piece.kibble.love", 0.5F, 1.0F);
                 say(e, player, npc, now - e.spoke > QUIET ? "heart" : null, what, now);
             }
             case FULL -> {
+                LongingServer.eases(player, npc, com.hexhaki.piece.family.Longing.EVENING);
                 PieceSounds.play(npc, "piece.kibble.love", 0.8F, 0.9F);
                 say(e, player, npc, "full", what, now);
                 CompoundTag mine = FamilyServer.family(player);

@@ -229,10 +229,10 @@ public final class PieceNetwork {
         CHANNEL.registerMessage(96, C2SCosy.class, C2SCosy::encode, C2SCosy::decode, C2SCosy::handle);
     }
 
-    /** A power's key: nothing comes of it while its player is in bed with their spouse (server/CosyServer). */
+    /** A power's key: nothing comes of it while its player is in bed with their spouse, or in the middle of a kiss or a hug. */
     private static <T> BiConsumer<T, Supplier<NetworkEvent.Context>> power(BiConsumer<T, Supplier<NetworkEvent.Context>> handle) {
         return (message, supplier) -> {
-            if (com.hexhaki.piece.server.CosyServer.abed(supplier.get().getSender())) {
+            if (com.hexhaki.piece.server.CosyServer.abed(supplier.get().getSender()) || com.hexhaki.piece.server.RomanceActs.held(supplier.get().getSender())) {
                 supplier.get().setPacketHandled(true);
                 return;
             }

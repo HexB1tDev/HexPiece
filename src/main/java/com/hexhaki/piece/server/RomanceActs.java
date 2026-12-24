@@ -12,6 +12,7 @@ package com.hexhaki.piece.server;
 
 import com.hexhaki.devilfruit.data.GearData;
 import com.hexhaki.gameplay.HakiServerController;
+import com.hexhaki.piece.family.Longing;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CUoFx;
 import com.hexhaki.piece.npc.Civilian;
@@ -40,7 +41,8 @@ import net.minecraftforge.fml.common.Mod;
  * a scene together (npc/Kiss: the partner's half its gesture, the player's a clip of the whole body), brought face to face, held still and
  * filmed on the player's own screen (client/npc/KissFx), its line after. Asked for, it happens by itself once they are together, but for
  * the kiss on the lips: the partner leans in and waits, and it lasts for as long as the player holds the sneak key. One that comes to the
- * player of its own accord (server/Hearts) waits the same way, and a right click answers it too. A blow to either ends it at once; a pirate or a Marine drops it the moment it has a foe, a
+ * player of its own accord (server/Hearts) waits the same way, and a right click answers it too, as it
+ * does one that comes to ask for something (server/LongingServer). A blow to either ends it at once; a pirate or a Marine drops it the moment it has a foe, a
  * townsperson when it runs.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
@@ -64,6 +66,9 @@ public final class RomanceActs {
         boolean said;
         /** Come of its own accord (server/Hearts): left hanging, it minds nothing. */
         boolean own;
+        /** What it has come to ask for (server/LongingServer), and the word it asks with; null: nothing but a kiss. */
+        Longing.Ask ask;
+        String word;
         /** The way the player faces in the scene, and where the partner stood as it began. */
         float yaw;
         Vec3 from = Vec3.f_82478_;
@@ -92,6 +97,15 @@ public final class RomanceActs {
     static void own(ServerPlayer player, LivingEntity npc) {
         Act act = new Act(player.m_20148_(), Kiss.LIPS, npc.m_9236_().m_46467_());
         act.own = true;
+        ACTS.put(npc.m_19879_(), act);
+    }
+
+    /** {@code npc} comes to {@code player} and asks for something, with {@code word}: theirs once the player answers. */
+    static void asks(ServerPlayer player, LivingEntity npc, Longing.Ask ask, String word) {
+        Act act = new Act(player.m_20148_(), ask == Longing.Ask.HUG ? Kiss.HUG : Kiss.LIPS, npc.m_9236_().m_46467_());
+        act.own = true;
+        act.ask = ask;
+        act.word = word;
         ACTS.put(npc.m_19879_(), act);
     }
 
@@ -146,17 +160,33 @@ public final class RomanceActs {
                     act.stage = Stage.WAIT;
                     act.since = now;
                     act.up = !act.own || !player.m_6144_(); // (asked for, the key may be down already)
+                    if (act.ask != null) {
+                        gesture(npc, act.ask.waits, now);
+                        LongingServer.asked(player, npc, act.ask, act.word);
+                        return true;
+                    }
                     gesture(npc, Gesture.KISS, now);
-                    Say.hint(player, Say.Look.LOVE, "Hold sneak to kiss, let go to stop");
+                    LongingServer.teach(player, "kiss", "Hold sneak to kiss, let go to stop");
                     return true;
                 }
                 case WAIT -> {
                     mob.m_21573_().m_26573_();
+                    if (act.ask != null && act.ask != Longing.Ask.KISS) {
+                        return wants(npc, player, act, now, distance);
+                    }
                     boolean sneak = player.m_6144_();
                     act.up |= !sneak;
                     switch (RomanceRules.lean(now - act.since, act.answered || sneak && act.up, distance)) {
-                        case KISS -> together(npc, player, act, now);
+                        case KISS -> {
+                            if (act.ask != null) {
+                                LongingServer.thanks(player, npc);
+                            }
+                            together(npc, player, act, now);
+                        }
                         case HANGING -> {
+                            if (act.ask != null) {
+                                return minds(npc, player, act, now);
+                            }
                             Hearts.say(npc, player, "left", 0); // it minds nothing
                             if (!act.own) {
                                 play(npc, act, Gesture.CROSS, now); // (asked for, and then not given: arms folded for a moment)
@@ -210,6 +240,31 @@ public final class RomanceActs {
             ACTS.remove(npc.m_19879_()); // a kiss never stops the game
             return false;
         }
+    }
+
+    /** It stands and waits for what it asked for: true while it does. */
+    private static boolean wants(LivingEntity npc, ServerPlayer player, Act act, long now, double distance) {
+        if (act.answered) {
+            if (act.ask == Longing.Ask.HUG) {
+                LongingServer.thanks(player, npc);
+                together(npc, player, act, now);
+                return true;
+            }
+            end(npc, player, now);
+            LongingServer.granted(player, npc, act.ask);
+            return false;
+        }
+        return distance <= RomanceRules.AWAY && now - act.since < Longing.WAITS || minds(npc, player, act, now);
+    }
+
+    /** Nobody answered it: a word of that, and its arms folded for a moment if it misses the player badly; true while they are. */
+    private static boolean minds(LivingEntity npc, ServerPlayer player, Act act, long now) {
+        if (LongingServer.missed(player, npc)) {
+            play(npc, act, Gesture.CROSS, now);
+            return true;
+        }
+        end(npc, player, now);
+        return false;
     }
 
     /** Something else has the player's body: a clash, a knock-down. */
@@ -286,6 +341,11 @@ public final class RomanceActs {
         return true;
     }
 
+    /** Whether {@code player} is in the middle of a kiss or a hug: no power of theirs is used in one (network/PieceNetwork.power). */
+    public static boolean held(net.minecraft.world.entity.player.Player player) {
+        return player != null && UPRIGHT.containsKey(player.m_20148_());
+    }
+
     /** Whether it stands with a player for a kiss or a hug now. */
     public static boolean holds(LivingEntity npc) {
         return ACTS.containsKey(npc.m_19879_()) || CosyServer.lies(npc);
@@ -310,6 +370,9 @@ public final class RomanceActs {
             return;
         }
         boolean whole = act.stage == Stage.PLAY || act.stage == Stage.SCENE && now - act.since >= act.kiss.ticks();
+        if (whole && (act.stage == Stage.SCENE || act.playing == Gesture.PARTED)) {
+            LongingServer.eases(player, npc, act.kiss == Kiss.HUG ? Longing.Ask.HUG.eases : Longing.Ask.KISS.eases);
+        }
         if (act.stage == Stage.SCENE && !whole) {
             tell(Kiss.OFF, npc, player, act, 0);
         }

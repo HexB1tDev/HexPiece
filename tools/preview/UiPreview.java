@@ -427,6 +427,10 @@ public class UiPreview {
             {"heart-says", new com.hexhaki.piece.npc.SeaTalk.Page(com.hexhaki.piece.npc.HeartTalk.fill(longest.opens(), facts), says, words)},
             {"heart-told", new com.hexhaki.piece.npc.SeaTalk.Page(com.hexhaki.piece.npc.HeartTalk.fill(answer, facts), told.choices(), told.labels())},
             {"heart-romance", com.hexhaki.piece.npc.SeaTalk.romance(c)},
+            {"heart-us", com.hexhaki.piece.npc.SeaTalk.aboutUs(c)},
+            {"heart-quiz", new com.hexhaki.piece.npc.SeaTalk.Page("Wrong! It's {t}. I'm a little bit hurt. Next. What do I dream of doing?".replace("{t}", "lilies of the valley"),
+                java.util.List.of(com.hexhaki.piece.npc.SeaTalk.Choice.SAY_1, com.hexhaki.piece.npc.SeaTalk.Choice.SAY_2, com.hexhaki.piece.npc.SeaTalk.Choice.SAY_3,
+                    com.hexhaki.piece.npc.SeaTalk.Choice.LEAVE), java.util.List.of("Finding a treasure of my own", "Sailing round the whole world", "Dancing in a palace once", ""))},
         };
         for (Object[] one : pages) {
             com.hexhaki.piece.npc.SeaTalk.Page page = (com.hexhaki.piece.npc.SeaTalk.Page) one[1];

@@ -96,7 +96,9 @@ public enum Gesture {
     /** flat on the back, an arm under the head, breathing slowly (from sitting up and back to it), */
     SUN(900),
     /** and up again. */
-    RISE(16);
+    RISE(16),
+    /** Asking for something (family/Longing), held until it is answered: arms wide for a hug, on the toes; the hands clasped, swaying, the eyes big. */
+    OPEN(600), PLEAD(600);
 
     /** How long it lasts (ticks). */
     public final int ticks;

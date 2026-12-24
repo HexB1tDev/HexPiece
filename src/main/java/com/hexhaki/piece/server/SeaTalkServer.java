@@ -65,7 +65,9 @@ public final class SeaTalkServer {
         /** Which kiss. */
         KISSES,
         /** Heart to heart (server/HeartServer): what about, the second page of it, one under way, one had. */
-        HEART, HEART_MORE, SAY, SAID
+        HEART, HEART_MORE, SAY, SAID,
+        /** A question of "How well do I know you?" (server/LongingServer). */
+        QUIZ
     }
 
     /** A talk under way: with which NPC, the answers offered, which page is open. */
@@ -183,6 +185,10 @@ public final class SeaTalkServer {
             }
             return;
         }
+        if (talking.mode() == Mode.QUIZ && choice.said() >= 0) {
+            LongingServer.answered(player, npc, c, choice.said());
+            return;
+        }
         SeaTalk.Reply reply = SeaTalk.answer(c, choice);
         if (choice == SeaTalk.Choice.FLIRT) {
             Hearts.flirted(player, npc); // their partner may be looking on
@@ -192,8 +198,7 @@ public final class SeaTalkServer {
             if (choice == SeaTalk.Choice.LOVE_YOU) {
                 reply = new SeaTalk.Reply(Hearts.madeUp(player, npc), 0, reply.effect());
             } else if (reply.effect() == SeaTalk.Effect.KISS || reply.effect() == SeaTalk.Effect.HUG || reply.effect() == SeaTalk.Effect.KISSES
-                || reply.effect() == SeaTalk.Effect.BED
-                || reply.effect() == SeaTalk.Effect.HEART) {
+                || reply.effect() == SeaTalk.Effect.BED || reply.effect() == SeaTalk.Effect.QUIZ || reply.effect() == SeaTalk.Effect.HEART) {
                 reply = new SeaTalk.Reply(Hearts.line(npc, player, "sulk", 0), 0, SeaTalk.Effect.ROMANCE);
             }
         }
@@ -207,7 +212,18 @@ public final class SeaTalkServer {
         if (choice == SeaTalk.Choice.FLIRT && HeartServer.flirts(player, npc, after)) {
             return; // it fell on good ground: they talk
         }
+        if (choice == SeaTalk.Choice.LOVE_YOU) {
+            LongingServer.eases(player, npc, com.hexhaki.piece.family.Longing.Ask.WORDS.eases);
+        }
         switch (reply.effect()) {
+            case LIKES -> {
+                LongingServer.likes(player, npc, after);
+                return;
+            }
+            case QUIZ -> {
+                LongingServer.quiz(player, npc, after);
+                return;
+            }
             case HEART -> {
                 HeartServer.heard(player, npc, after, choice);
                 return;
@@ -549,11 +565,14 @@ public final class SeaTalkServer {
             }
             return true;
         }
-        if (bond.m_128451_("Gift") == day && bond.m_128441_("Gift")) {
+        if (bond.m_128451_("Gift") == day && bond.m_128441_("Gift") && !(partner && LongingServer.craves(player, npc, id))) {
             return true;
         }
+        // (their favourite is twice the gift, and what they were just craving three times)
+        int worth = partner ? LongingServer.given(player, npc, id) : 1;
+        bond = partner ? talks(npc).m_128469_(player.m_20148_().toString()) : bond;
         bond.m_128405_("Gift", day);
-        bond.m_128405_("Regard", SeaBonds.clamp(bond.m_128451_("Regard") + GIFT_REGARD));
+        bond.m_128405_("Regard", SeaBonds.clamp(bond.m_128451_("Regard") + GIFT_REGARD * worth));
         talks(npc).m_128365_(player.m_20148_().toString(), bond);
         if (!player.m_150110_().f_35937_) {
             held.m_41774_(1);

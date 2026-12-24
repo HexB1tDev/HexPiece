@@ -240,6 +240,7 @@ public final class HeartServer {
         bond.m_128405_("HeartGot", got + more);
         bond.m_128405_("Regard", SeaBonds.clamp(bond.m_128451_("Regard") + more));
         keep(player, npc, bond);
+        LongingServer.eases(player, npc, com.hexhaki.piece.family.Longing.TALKED);
         if (best) {
             // just what it hoped to hear
             RomanceActs.gesture(npc, answer == 1 ? Gesture.LAUGH : Gesture.BLUSH, npc.m_9236_().m_46467_());

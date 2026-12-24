@@ -11,6 +11,7 @@
 package com.hexhaki.piece.server;
 
 import com.hexhaki.piece.PieceSounds;
+import com.hexhaki.piece.family.Longing;
 import com.hexhaki.piece.family.Outing;
 import com.hexhaki.piece.fleet.Decks;
 import com.hexhaki.piece.npc.Civilian;
@@ -55,9 +56,6 @@ public final class Hearts {
     /** The player at peace this long, and standing about this long, before they are come to (ticks). */
     static final int PEACE = 400;
     static final int STILL = 60;
-    /** From one word or kiss of their own to the next (ticks: four minutes, and up to five more). */
-    static final int GAP = 4800;
-    static final int MORE = 6000;
     /** How often in ten it is a kiss rather than a word. */
     static final int KISSES = 5;
     /** Every so many days together something is given, and what a flirt with another costs. */
@@ -90,6 +88,9 @@ public final class Hearts {
         Vec3 at = Vec3.f_82478_;
         long next;
         Date date;
+        /** When their partner was last anywhere near, and whether they are owed a welcome since. */
+        long together = Long.MIN_VALUE / 2;
+        boolean back;
     }
 
     private static final Map<UUID, Heart> HEARTS = WorldMemory.of(new HashMap<>());
@@ -147,27 +148,47 @@ public final class Hearts {
                 heart.stillFrom = now;
             }
             heart.at = at;
+            if (now % 40 < EVERY && partner(player, Longing.FAR) != null) {
+                heart.back |= now - heart.together > Longing.AWAY;
+                heart.together = now;
+            }
             if (heart.date != null) {
                 date(player, level, heart, now);
                 return;
             }
-            if (now % 40 >= EVERY || now - heart.peaceFrom < PEACE) {
+            if (now % 40 >= EVERY || now - heart.peaceFrom < 60) {
                 return;
             }
             Mob partner = partner(player, NEAR);
             if (partner == null || !free(partner, now) || SeaTalkServer.talking(player)) {
                 return;
             }
+            if (heart.back && !hurt(partner) && !player.m_20159_() && !player.m_5803_() && !hunted(player, level)) {
+                heart.back = false;
+                heart.next = now + Longing.gap(LongingServer.need(player), player.m_217043_().m_188501_());
+                LongingServer.welcomes(player, partner);
+                return;
+            }
+            if (LongingServer.grows(player, partner)) {
+                heart.next = Math.min(heart.next, now + Longing.gap(LongingServer.need(player), player.m_217043_().m_188501_()));
+            }
+            if (now - heart.peaceFrom < PEACE) {
+                return;
+            }
             if (counted(player, partner)) {
-                heart.next = now + GAP;
+                heart.next = now + Longing.gap(0, 0.0);
                 return;
             }
             if (now < heart.next || now - heart.stillFrom < STILL || player.m_6144_() || player.m_6117_() || hunted(player, level)) {
                 return;
             }
-            heart.next = now + GAP + player.m_217043_().m_188503_(MORE);
+            int need = LongingServer.need(player);
+            heart.next = now + Longing.gap(need, player.m_217043_().m_188501_());
             if (hurt(partner)) {
                 say(partner, player, "sulk", 0);
+            } else if (!player.m_20159_() && !player.m_5803_() && Longing.asks(need, player.m_217043_().m_188501_())) {
+                long time = Math.floorMod(level.m_46468_(), 24000L);
+                LongingServer.asks(player, partner, time > 12_500L && time < 23_000L);
             } else if (player.m_217043_().m_188503_(10) < KISSES && !player.m_20159_()) {
                 say(partner, player, "lean", 0);
                 RomanceActs.own(player, partner);
@@ -187,7 +208,7 @@ public final class Hearts {
         Heart heart = new Heart();
         heart.peaceFrom = now;
         heart.stillFrom = now;
-        heart.next = now + GAP / 2 + player.m_217043_().m_188503_(MORE);
+        heart.next = now + Longing.gap(LongingServer.need(player), player.m_217043_().m_188501_()) / 2;
         return heart;
     }
 
@@ -357,10 +378,11 @@ public final class Hearts {
         }
         // its last word, the trust it brings, and a kiss to end it if the player wants one
         heart.date = null;
-        heart.next = now + GAP + player.m_217043_().m_188503_(MORE);
+        heart.next = now + Longing.gap(LongingServer.need(player), player.m_217043_().m_188501_());
         RomanceActs.gesture(partner, Gesture.NONE, now);
         FamilyServer.family(player).m_128356_("Dated", SeaTalkServer.day(player));
         regard(player, partner, Outing.REGARD);
+        LongingServer.eases(player, partner, Longing.DATED);
         say(partner, player, date.outing.ends(), 0);
         PieceSounds.play(partner, "piece.kibble.love", 0.8F, 1.0F);
         if (!player.m_20159_()) {

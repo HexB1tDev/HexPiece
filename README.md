@@ -456,6 +456,13 @@ Ships are never sold: they are built. Each part is made at a crafting table, and
   their hair, hold them close, kiss, hold hands, tickle and turn over, in five ways of lying. **Hold a key and let go while its ring is
   golden**, and grant what they wish for, to fill the evening's five hearts. A right click is for talking, and holding the last key gets you
   up. No ability of any kind works meanwhile.
+- **They miss you.** The longer you are together with nothing coming of it, the more your partner wants you: they walk over, arms open for a
+  hug, or lean in for a kiss, or ask you to say you love them, to talk, to take them out, or to come to bed. A **right click** gives them
+  what they ask for. Leave them standing and they pout, and that is all. Everything loving you do eases it, and after ten minutes apart
+  they come running to welcome you back. No ability works in the middle of a kiss or a hug.
+- **Learn what they like.** Everyone has a favourite food, flower, colour, weather, hour and animal, a dream and a fear. Ask them on the
+  page about the two of you, then take **"How well do I know you?"**: five questions, once a day. Their favourite as a gift counts double,
+  and what they say they are craving counts triple.
 - Your child follows you and **grows up** over time: toddler, child, teen and grown. Teach them a lesson once a day; a grown child
   **fights beside you** with what you taught them.
 

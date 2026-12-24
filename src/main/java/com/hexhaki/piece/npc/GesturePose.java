@@ -388,6 +388,37 @@ public final class GesturePose {
                 p[BODY][Y] = 0.17F * hop;
                 p[HEAD][PITCH] = -14.0F + 5.0F * pump;
             }
+            case OPEN -> {
+                // arms wide and a little up, the fingers calling, bouncing on the toes, the head on one side and then the other
+                float call = (float) Math.sin(t * 0.42);
+                float hop = (float) Math.max(0.0, Math.sin(t * Math.PI / 11.0)) * smooth((float) Math.sin(t * 0.045) * 2.0F);
+                arm(p, RIGHT_ARM, -62.0F - 7.0F * call, 34.0F, 10.0F);
+                arm(p, LEFT_ARM, -62.0F - 7.0F * call, -34.0F, -10.0F);
+                legs = true;
+                p[BODY][PITCH] = -4.0F;
+                p[RIGHT_LEG][PITCH] = -4.0F;
+                p[LEFT_LEG][PITCH] = -4.0F;
+                p[BODY][Y] = 0.07F * hop;
+                p[HEAD][PITCH] = -9.0F;
+                p[HEAD][ROLL] = 9.0F * (float) Math.sin(t * 0.07);
+            }
+            case PLEAD -> {
+                // the hands clasped low in front, swaying from foot to foot and turning with it, one knee in, the head on one side, looking up
+                float sway = (float) Math.sin(t * 0.13);
+                float plea = (float) Math.sin(t * 0.39);
+                arm(p, RIGHT_ARM, -47.0F + 4.0F * plea, -29.0F, 0.0F);
+                arm(p, LEFT_ARM, -47.0F + 4.0F * plea, 29.0F, 0.0F);
+                legs = true;
+                p[BODY][PITCH] = -5.0F;
+                p[BODY][YAW] = 14.0F * sway;
+                p[BODY][ROLL] = 4.0F * sway;
+                p[BODY][X] = 0.04F * sway;
+                p[BODY][Y] = 0.02F + 0.02F * plea;
+                p[RIGHT_LEG][PITCH] = -5.0F + 16.0F * Math.max(0.0F, sway);
+                p[LEFT_LEG][PITCH] = -5.0F + 16.0F * Math.max(0.0F, -sway);
+                p[HEAD][PITCH] = -11.0F;
+                p[HEAD][ROLL] = 10.0F + 5.0F * (float) Math.sin(t * 0.065);
+            }
             case DANCE -> {
                 // one foot to the other on every beat, the knee thrown up, the arm of that side with it, the whole body leaning into it
                 float side = (float) Math.sin(t * Math.PI / BEAT);
