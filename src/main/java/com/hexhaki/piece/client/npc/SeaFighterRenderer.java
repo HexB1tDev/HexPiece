@@ -175,6 +175,9 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
             return;
         }
         float[][] p = shown.anim() == GESTURE ? GesturePose.pose(fighter.gesture(), shown.tick(), fighter.female()) : StylePoser.sample(shown.animation(), shown.tick());
+        if (shown.anim() == GESTURE) {
+            p = GestureFade.of(fighter, fighter.gesture(), fighter.gestureStart(), p, partial);
+        }
         float out = held(shown);
         for (float[] part : p) {
             part[StylePoser.WEIGHT] *= out;

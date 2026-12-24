@@ -23,7 +23,18 @@ public enum Kiss {
     HAND(Gesture.HAND, "kiss_hand", 26, 43, 1.12, 2.95, 104.0, -18.0),
     DIP(Gesture.DIP, "kiss_dip", 30, 55, 1.1, 2.95, 82.0, 16.0),
     LIFT(Gesture.LIFT, "kiss_lift", 50, 67, 1.4, 3.35, 88.0, 10.0),
-    HUG(Gesture.EMBRACE, "kiss_hug", 11, 56, 1.32, 2.6, 60.0, 44.0);
+    HUG(Gesture.EMBRACE, "kiss_hug", 11, 56, 1.32, 2.6, 60.0, 44.0),
+    /** Hand in hand ({@link NearGame}): the hands taken, held again after anything else, and what comes of it. */
+    HANDS(Gesture.HANDS, "kiss_hands", 9, 1190, 1.34, 2.6, 74.0, 0.0),
+    HOLD(Gesture.HOLD, "kiss_hold", 6, 1190, 1.34, 2.6, 74.0, 0.0),
+    STROKE(Gesture.STROKE, "kiss_stroke", 14, 84, 1.42, 2.4, 124.0, -18.0),
+    BOOP(Gesture.BOOP, "kiss_boop", 12, 46, 1.44, 2.35, 86.0, 8.0),
+    SQUISH(Gesture.SQUISH, "kiss_squish", 13, 50, 1.44, 2.3, 68.0, 12.0),
+    WHISPER(Gesture.WHISPER, "kiss_whisper", 17, 62, 1.44, 2.35, 108.0, 10.0),
+    NOSES(Gesture.NOSES, "kiss_noses", 14, 64, 1.44, 2.3, 82.0, 14.0),
+    BEHIND(Gesture.BEHIND, "kiss_behind", 26, 94, 1.3, 2.6, 132.0, -16.0),
+    TWIRL(Gesture.TWIRL, "kiss_twirl", 56, 80, 1.2, 3.1, 84.0, 18.0),
+    LETGO(Gesture.LETGO, "kiss_let", 8, 20, 1.34, 2.6, 74.0, 8.0);
 
     /** How far apart they stand, and how long the partner takes over the last step to there (ticks). */
     public static final double FACE = KissTable.FACE;
@@ -31,6 +42,8 @@ public enum Kiss {
     /** A kiss on the lips lasts this long at least (from its first tick); where its hold comes round again; the scene that ends it. */
     public static final int LEAST = 26;
     public static final int AGAIN = 26;
+    /** The hands are taken by then; both ways of holding them come round again ({@link Gesture#HANDS} from here). */
+    public static final int TAKEN = 14;
     private static final String PARTED = "kiss_lips_end";
     /** What a clip's name ends in that is posed against a woman's size (npc/Stature, tools/kiss_anims.py). */
     private static final String HER = "_her";
@@ -41,6 +54,8 @@ public enum Kiss {
     public static final int ON = FX;
     public static final int PART = FX + 1;
     public static final int OFF = FX + 2;
+    /** Hand in hand, how it stands now (as ON has it, too: ay what has come of it, az how warm they are, by 1, bz their wish: {@link NearGame}). */
+    public static final int NEWS = FX + 3;
     /** The camera's way out from the player's own and back to it (ticks). */
     public static final double SWEEP = 11.0;
     public static final double BACK = 9.0;
@@ -95,9 +110,49 @@ public enum Kiss {
         return ordinal >= 0 && ordinal < all.length ? all[ordinal] : LIPS;
     }
 
+    /** Whether it is one of those hand in hand. */
+    public boolean near() {
+        return this.gesture.near();
+    }
+
+    /** Whether it goes on until something else comes of it. */
+    public boolean holding() {
+        return this == HANDS || this == HOLD;
+    }
+
+    /** Whether it has hearts of its own. */
+    public boolean hearts() {
+        return !this.holding() && this != LETGO;
+    }
+
     /** Whether they kiss {@code t} ticks in (their eyes shut, hearts between them). */
     public boolean touching(double t) {
         return t >= this.touch && t < this.apart;
+    }
+
+    /** Whether the eyes of the partner in {@code gesture} are shut {@code age} ticks into it. */
+    public static boolean shut(Gesture gesture, double age) {
+        return switch (gesture) {
+            case LIPS -> age > LIPS.touch - 3;
+            case PARTED -> age < 24.0;
+            case EMBRACE -> age > HUG.touch && age < HUG.apart;
+            case BOOP -> age > 11.0 && age < 19.0;
+            case SQUISH -> age > 12.0 && age < 20.0 || age > 40.0 && age < 50.0;
+            case WHISPER -> age > 33.0 && age < 60.0;
+            case TWIRL -> age > 57.0 && age < 80.0;
+            case LETGO -> age > 5.0 && age < 18.0;
+            case SUN -> age > 44.0 && age < gesture.ticks - 40; // dozing in the sun
+            case WAIT_UP -> GesturePose.dozes(age);
+            case CHEEK, BROW, DIP, LIFT, STROKE, NOSES, BEHIND -> {
+                for (Kiss kiss : values()) {
+                    if (kiss.gesture == gesture) {
+                        yield age > kiss.touch - 3 && age < kiss.apart;
+                    }
+                }
+                yield false;
+            }
+            default -> false;
+        };
     }
 
     /** Where the lips meet, in the player's frame (blocks: right, up, ahead): the hearts' place (tools/kiss_anims.py's poses have it). */
@@ -128,11 +183,11 @@ public enum Kiss {
      */
     public void camera(double t, int side, double[] cam, double[] aim) {
         double long_ = this == LIPS ? 200.0 : this.gesture.ticks;
-        double turn = Math.toRadians(this.round + this.drift * Math.min(1.0, t / long_));
+        double turn = Math.toRadians(this.holding() ? this.round + 9.0 * Math.sin(t * 0.017) : this.round + this.drift * Math.min(1.0, t / long_));
         double near = this.off - 0.3 * smooth((t - this.touch) / 40.0);
         aim[0] = 0.0;
         aim[1] = this.height;
-        aim[2] = FACE * 0.5 + (this == DIP ? 0.25 * smooth((t - 14.0) / 10.0) * smooth((68.0 - t) / 10.0) : this == HAND ? 0.2 : 0.0);
+        aim[2] = FACE * 0.5 + (this == TWIRL ? 0.12 * smooth(t / 14.0) * smooth((58.0 - t) / 14.0) : this == DIP ? 0.25 * smooth((t - 14.0) / 10.0) * smooth((68.0 - t) / 10.0) : this == HAND ? 0.2 : 0.0);
         cam[0] = side * Math.sin(turn) * near;
         cam[1] = aim[1] + 0.16 + (this == LIFT ? 0.1 : 0.0);
         cam[2] = aim[2] - Math.cos(turn) * near;

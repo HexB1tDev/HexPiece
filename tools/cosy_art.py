@@ -295,7 +295,68 @@ def stare():
     sheet.save(os.path.join(OUT, "stare.png"), optimize=True)
 
 
+# ---------------------------------------------------------------------------------------------------- hand in hand (ui/NearHudView)
+
+
+def two(i, x=0, y=3):
+    """Two heads from the side, face to face."""
+    i.box(YOU[1], 1 + x, y, 6 + x, y + 6).box(YOU[2], 4 + x, y + 2, 6 + x, y + 6)
+    return i.box(THEM[1], 9 - x, y, 14 - x, y + 6).box(THEM[2], 9 - x, y + 2, 11 - x, y + 6)
+
+
+def nears():
+    dark = (74, 32, 44)
+    out = {"stroke": icons()["hair"], "hug": icons()["hold"], "whisper": icons()["whisper"], "back": icons()["return"]}
+    # one behind the other, an arm round
+    i = Icon().box(YOU[1], 2, 1, 7, 6).box(YOU[2], 5, 3, 7, 6).box(YOU[0], 2, 7, 6, 14).box(THEM[1], 8, 3, 13, 8).box(THEM[2], 11, 5, 13, 8).box(THEM[0], 8, 9, 12, 14)
+    out["behind"] = i.box(YOU[0], 5, 9, 11, 10).box(SKIN[0], 12, 9, 13, 10)
+    # nose to nose
+    i = two(Icon(), 0, 4).dots(dark, (4, 7), (11, 7)).box(SKIN[0], 7, 8, 8, 9)
+    out["noses"] = i.dots(ROSE[0], (6, 0), (8, 0), (5, 1), (6, 1), (7, 1), (8, 1), (9, 1), (6, 2), (7, 2), (8, 2), (7, 3))
+    # a finger on a nose
+    i = Icon().box(THEM[1], 8, 2, 14, 11).box(THEM[2], 8, 5, 12, 11).box(dark, 10, 6, 10, 7).box(SKIN[1], 7, 8, 8, 9)
+    i.box(YOU[0], 0, 9, 1, 13).box(SKIN[0], 1, 9, 4, 12).box(SKIN[0], 4, 9, 6, 9).box(SKIN[1], 2, 12, 4, 12)
+    out["boop"] = i.dots(GOLD[0], (5, 4), (6, 6), (4, 6), (3, 5))
+    # cheeks between two hands
+    i = Icon().box(THEM[1], 4, 2, 11, 4).box(THEM[2], 4, 5, 11, 12).box(dark, 5, 6, 6, 6).box(dark, 9, 6, 10, 6).dots(dark, (7, 10), (8, 10), (7, 9), (8, 9))
+    i.box(SKIN[0], 1, 7, 4, 11).box(SKIN[0], 11, 7, 14, 11).box(SKIN[1], 1, 11, 4, 11).box(SKIN[1], 11, 11, 14, 11).box(YOU[0], 1, 12, 3, 14).box(YOU[0], 12, 12, 14, 14)
+    out["squish"] = i.dots(ROSE[0], (5, 8), (10, 8))
+    # round and round
+    i = Icon().box(THEM[1], 6, 1, 9, 4).box(THEM[2], 7, 3, 8, 4).box(THEM[0], 6, 5, 9, 8).rows(THEM[0], 3, 9, "..######..", ".########.", "##########")
+    i.box(SKIN[0], 3, 5, 5, 6).box(SKIN[0], 10, 5, 12, 6)
+    out["twirl"] = i.rows(GOLD[0], 1, 12, "#............#", "##..........##", "..##########..")
+    # lips on a cheek
+    i = Icon().box(YOU[1], 5, 2, 14, 4).box(YOU[2], 5, 5, 14, 13).box(dark, 12, 6, 12, 8).dots(ROSE[2], (12, 10), (13, 10))
+    out["cheek"] = i.rows(ROSE[0], 2, 7, ".##.##..", "#######.", "#######.", ".#####..", "..###...").rows(ROSE[1], 2, 9, "#######.")
+    # ... on a brow
+    i = Icon().box(THEM[1], 2, 1, 13, 4).box(THEM[2], 3, 5, 12, 13).box(dark, 4, 10, 6, 10).box(dark, 9, 10, 11, 10)
+    out["brow"] = i.rows(ROSE[0], 5, 4, ".#..#.", "######", "######", ".####.").rows(ROSE[1], 5, 6, "######")
+    # laid back over an arm
+    i = Icon().box(YOU[1], 5, 1, 9, 5).box(YOU[2], 4, 3, 6, 5).box(YOU[0], 8, 6, 12, 14)
+    i.box(THEM[1], 0, 6, 4, 9).box(THEM[2], 2, 5, 4, 7).box(THEM[0], 4, 8, 9, 10).box(THEM[0], 9, 10, 11, 14)
+    out["dip"] = i.box(YOU[0], 4, 11, 8, 12).box(SKIN[0], 3, 10, 4, 11)
+    # up off the ground
+    i = Icon().box(YOU[1], 2, 6, 6, 10).box(YOU[2], 5, 7, 6, 10).box(YOU[0], 2, 11, 6, 15).box(THEM[1], 8, 1, 12, 5).box(THEM[2], 8, 3, 9, 5).box(THEM[0], 8, 6, 12, 11)
+    out["lift"] = i.box(YOU[0], 6, 11, 11, 12).box(SKIN[0], 11, 10, 12, 11).dots(GOLD[0], (10, 14), (9, 13), (10, 13), (11, 13), (14, 8), (14, 9))
+    # more of it
+    out["more"] = heart(Icon(), 0, 1).box(GOLD[0], 12, 9, 13, 14).box(GOLD[0], 10, 11, 15, 12)
+    return out
+
+
+# npc/NearGame.KEYS row by row, then what turns to the other row and back
+NEARS = ("stroke", "hug", "behind", "noses", "boop", "squish", "whisper", "twirl", "cheek", "brow", "dip", "lift", "more", "back")
+
+
+def near():
+    sheet = Image.new("RGBA", (128, 32))
+    made = nears()
+    for n, name in enumerate(NEARS):
+        sheet.alpha_composite(made[name].done(), (n % 8 * 16, n // 8 * 16))
+    sheet.save(os.path.join(OUT, "near.png"), optimize=True)
+
+
 if __name__ == "__main__":
     main()
+    near()
     hud()
     stare()

@@ -65,7 +65,7 @@ final class OwnBody {
 
     /** How far (0..1) {@code gesture}, {@code age} ticks in, has a body in a scene for two. */
     static float two(Gesture gesture, float age) {
-        if (gesture == Gesture.NONE || age > gesture.ticks) {
+        if (gesture == Gesture.NONE || age > gesture.ticks + (gesture.stays() ? 40.0F : 0.0F)) {
             return 0.0F;
         }
         boolean scene = gesture == Gesture.PARTED;
@@ -75,8 +75,8 @@ final class OwnBody {
         if (!scene) {
             return 0.0F;
         }
-        float in = gesture == Gesture.PARTED ? 1.0F : Math.min(1.0F, age / EASE);
-        float t = Math.min(in, Math.max(0.0F, Math.min(1.0F, (gesture.ticks - age) / EASE)));
+        float in = gesture == Gesture.PARTED || gesture.near() && gesture.follows() ? 1.0F : Math.min(1.0F, age / EASE);
+        float t = gesture.stays() ? in : Math.min(in, Math.max(0.0F, Math.min(1.0F, (gesture.ticks - age) / EASE)));
         return t * t * (3.0F - 2.0F * t);
     }
 
@@ -84,6 +84,9 @@ final class OwnBody {
     static void scale(LivingEntity body, PoseStack pose, float partial, Gesture gesture, int start, boolean free) {
         Own own = of(body);
         float two = two(gesture, ((int) (body.m_9236_().m_46467_() & 0x3FFFFFFF) - start & 0x3FFFFFFF) + partial);
+        if (gesture != Gesture.HANDS && gesture != Gesture.LETGO && GestureFade.goesOn(body, gesture)) {
+            two = 1.0F; // (hand in hand, from one scene to the next)
+        }
         if (free && body.m_6084_()) {
             own.walk.pose(body.f_267362_.m_267590_(partial), Math.min(1.0F, body.f_267362_.m_267711_(partial)), POSE);
             if (POSE[Walk.WEIGHT] > 0.0F) {

@@ -229,13 +229,16 @@ public final class TalkTests {
                 Check.that(SeaTalk.answer(alone, SeaTalk.Choice.FLIRT).regard() == SeaTalk.FLIRTED, temper + ": a flirt that lands brings trust");
                 SeaTalk.Page page = SeaTalk.romance(loved);
                 Check.that(page.choices().containsAll(List.of(SeaTalk.Choice.ROMANCE)) && page.choices().contains(SeaTalk.Choice.BACK),
-                    temper + ": the romance page: I love you, a kiss, a hug, us, back");
-                Check.that(page.labels().contains("Kiss Nami.") && page.labels().contains("Hug Nami."), temper + ": the kiss and hug by name");
+                    temper + ": the romance page: I love you, their hands, a kiss, us, back");
+                Check.that(page.labels().contains("Kiss Nami.") && page.labels().contains("Take Nami's hands."), temper + ": the kiss and the hands by name");
+                Check.that(SeaTalk.answer(loved, SeaTalk.Choice.CLOSE).effect() == SeaTalk.Effect.NEAR
+                    && SeaTalk.answer(alone, SeaTalk.Choice.CLOSE).effect() == SeaTalk.Effect.NONE, temper + ": hand in hand, and only with a partner");
                 Check.that(SeaTalk.answer(loved, SeaTalk.Choice.KISS).effect() == SeaTalk.Effect.KISSES, temper + ": a kiss: which one?");
                 line(SeaTalk.answer(loved, SeaTalk.Choice.KISS).line(), temper + " asked for a kiss");
                 SeaTalk.Page kisses = SeaTalk.kisses(loved);
                 Check.that(kisses.choices().containsAll(List.of(SeaTalk.Choice.KISSES)) && kisses.choices().contains(SeaTalk.Choice.BACK)
-                    && kisses.labels().size() == kisses.choices().size(), temper + ": the page of kisses");
+                    && kisses.choices().contains(SeaTalk.Choice.HUG) && kisses.labels().contains("Hug Nami.")
+                    && kisses.labels().size() == kisses.choices().size(), temper + ": the page of kisses, a hug among them");
                 for (int i = 0; i < SeaTalk.Choice.KISSES.length; i++) {
                     SeaTalk.Choice one = SeaTalk.Choice.KISSES[i];
                     Check.that(one.kiss() == Kiss.values()[i] && SeaTalk.answer(loved, one).effect() == SeaTalk.Effect.KISS
@@ -278,7 +281,7 @@ public final class TalkTests {
     static void spokenFor() {
         java.util.EnumSet<SeaTalk.Choice> romantic = java.util.EnumSet.of(SeaTalk.Choice.COURT, SeaTalk.Choice.PROPOSE,
             SeaTalk.Choice.FLIRT, SeaTalk.Choice.SWEET, SeaTalk.Choice.LOVE_YOU, SeaTalk.Choice.KISS, SeaTalk.Choice.HUG, SeaTalk.Choice.DATE,
-            SeaTalk.Choice.US);
+            SeaTalk.Choice.US, SeaTalk.Choice.CLOSE);
         romantic.addAll(List.of(SeaTalk.Choice.ROMANCE));
         romantic.addAll(List.of(SeaTalk.Choice.KISSES));
         romantic.addAll(List.of(SeaTalk.Choice.ABOUT_US));
@@ -287,7 +290,7 @@ public final class TalkTests {
         romantic.addAll(List.of(SeaTalk.Choice.SAY_1, SeaTalk.Choice.SAY_2, SeaTalk.Choice.SAY_3, SeaTalk.Choice.HEART_NEXT));
         java.util.EnumSet<SeaTalk.Effect> never = java.util.EnumSet.of(SeaTalk.Effect.PARTNER, SeaTalk.Effect.MARRY,
             SeaTalk.Effect.KISS, SeaTalk.Effect.KISSES, SeaTalk.Effect.HUG, SeaTalk.Effect.DATE, SeaTalk.Effect.ROMANCE, SeaTalk.Effect.ABOUT_US,
-            SeaTalk.Effect.HEART);
+            SeaTalk.Effect.HEART, SeaTalk.Effect.NEAR);
         int seed = 0;
         for (SeaTalk.Speaker speaker : new SeaTalk.Speaker[] {SeaTalk.Speaker.CIVILIAN, SeaTalk.Speaker.PIRATE, SeaTalk.Speaker.MARINE}) {
             for (SeaTalk.Temper temper : SeaTalk.Temper.values()) {

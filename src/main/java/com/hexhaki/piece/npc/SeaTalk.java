@@ -144,16 +144,18 @@ public final class SeaTalk {
         /** The player's baby or toddler: a game, a tickle, up into the arms (server/CarryServer). */
         PLAY("Peekaboo!"),
         TICKLE("Tickle, tickle, tickle!"),
-        PICK_UP("Come here, up you go.");
+        PICK_UP("Come here, up you go."),
+        /** Hand in hand, and whatever the player does next (npc/NearGame, server/RomanceActs). */
+        CLOSE("Come close to me.");
 
         /** 4.3.2: the page of other things to say, in its order. */
         public static final Choice[] SOCIAL = {BRAG, JOKE, ADVICE, RUMOURS, COMPLIMENT, DRINK};
         /** 4.7.3: the romance page (HexGhoul's "Be sweet to NAME. (romance)"), and talking about the two of them. */
-        public static final Choice[] ROMANCE = {LOVE_YOU, KISS, HUG, HEART, DANCE, STARS, STARE, DATE, US};
+        public static final Choice[] ROMANCE = {LOVE_YOU, CLOSE, KISS, HEART, DANCE, STARS, STARE, DATE, US};
         /** Heart to heart: the two pages of what to talk about. */
         public static final Choice[] HEARTS = {HEART_ANY, HEART_FLIRT, HEART_CUTE, HEART_LOVING, HEART_DREAMS, HEART_KIDS, HEART_OTHERS, HEART_MORE};
         public static final Choice[] LIFE = {HEART_SHIP, HEART_WORK, HEART_BOUNTY, HEART_TITLES, HEART_PLACES, HEART_VILLAGE};
-        /** The page of kisses, as npc/Kiss has them. */
+        /** The page of kisses, as npc/Kiss has them (the page itself has a hug below them). */
         public static final Choice[] KISSES = {KISS_LIPS, KISS_CHEEK, KISS_BROW, KISS_HAND, KISS_DIP, KISS_LIFT};
         public static final Choice[] ABOUT_US = {US_LOVE, US_MET, US_FUTURE, US_JEALOUS, US_DANGER, US_SWEET};
 
@@ -234,7 +236,9 @@ public final class SeaTalk {
         /** The two of them watch the stars (server/StarServer). */
         STARS,
         /** The two of them stare each other down (server/StareServer). */
-        STARE
+        STARE,
+        /** The two of them hand in hand (server/RomanceActs). */
+        NEAR
     }
 
     /**
@@ -606,6 +610,8 @@ public final class SeaTalk {
                 });
             } else if (choice == Choice.HUG) {
                 out.add("Hug " + c.given() + ".");
+            } else if (choice == Choice.CLOSE) {
+                out.add("Take " + c.given() + "'s hands.");
             } else {
                 out.add("");
             }
@@ -625,7 +631,7 @@ public final class SeaTalk {
         switch (choice) {
             case KISS_LIPS, KISS_CHEEK, KISS_BROW, KISS_HAND, KISS_DIP, KISS_LIFT, FLIRT, SWEET, LOVE_YOU, KISS, HUG, DATE, US, US_LOVE, US_MET, US_FUTURE, US_JEALOUS, US_DANGER, US_SWEET,
                 HEART, HEART_ANY, HEART_FLIRT, HEART_CUTE, HEART_LOVING, HEART_DREAMS, HEART_WORK, HEART_BOUNTY, HEART_TITLES, HEART_PLACES, HEART_VILLAGE,
-                HEART_SHIP, HEART_KIDS, HEART_OTHERS, HEART_MORE, SAY_1, SAY_2, SAY_3, HEART_NEXT, BED, US_LIKES, US_QUIZ, DANCE, STARS, STARE -> {
+                HEART_SHIP, HEART_KIDS, HEART_OTHERS, HEART_MORE, SAY_1, SAY_2, SAY_3, HEART_NEXT, BED, US_LIKES, US_QUIZ, DANCE, STARS, STARE, CLOSE -> {
                 return romance(c, choice);
             }
             case COURT -> {
@@ -1196,6 +1202,7 @@ public final class SeaTalk {
     /** Which kiss: every one of npc/Kiss, and back to the romance page. */
     public static Page kisses(Context c) {
         List<Choice> choices = new ArrayList<>(List.of(Choice.KISSES));
+        choices.add(Choice.HUG);
         choices.add(Choice.BACK);
         choices.add(Choice.LEAVE);
         return new Page(SeaRomance.which(c.temper(), c.seed() + c.regard()), choices, labels(c, choices));
@@ -1274,6 +1281,7 @@ public final class SeaTalk {
             case DANCE -> new Reply("", 0, Effect.DANCE);
             case STARS -> new Reply("", 0, Effect.STARS);
             case STARE -> new Reply("", 0, Effect.STARE);
+            case CLOSE -> new Reply("", 0, Effect.NEAR);
             case US -> new Reply(pick(US_OPENED, roll), 0, Effect.ABOUT_US);
             default -> new Reply(SeaRomance.about(c.temper(), SeaRomance.Topic.values()[choice.ordinal() - Choice.US_LOVE.ordinal()], roll),
                 0, Effect.ABOUT_US);

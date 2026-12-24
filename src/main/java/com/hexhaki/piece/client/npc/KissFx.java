@@ -17,6 +17,8 @@ import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.network.S2CUoFx;
 import com.hexhaki.piece.npc.Gesture;
 import com.hexhaki.piece.npc.Kiss;
+import com.hexhaki.piece.npc.KissCamera;
+import com.hexhaki.piece.npc.NearGame;
 import com.hexhaki.piece.npc.KissArt;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -68,6 +70,14 @@ public final class KissFx {
         long parted = -1;
         /** Which side the camera takes (0: not yet chosen). */
         int side;
+        /** Hand in hand (npc/NearGame): one scene after another, this one come out of the last; what has come of it, how warm they are, their wish. */
+        boolean near;
+        boolean goesOn;
+        NearGame.Event came = NearGame.Event.NONE;
+        double warmth;
+        Kiss wish;
+        /** The scene's camera, from where the one before had it, turned by the mouse. */
+        final KissCamera film;
 
         Run(int npc, int player, Kiss kiss, float yaw, long born) {
             this.npc = npc;
@@ -75,10 +85,14 @@ public final class KissFx {
             this.kiss = kiss;
             this.yaw = yaw;
             this.born = born;
+            this.film = new KissCamera(kiss);
         }
 
-        /** The tick it is over at (from its birth). */
+        /** The tick it is over at (from its birth); hand in hand, another follows. */
         double over() {
+            if (this.near && this.kiss != Kiss.LETGO) {
+                return 1.0E5;
+            }
             return this.parted >= 0 ? this.parted - this.born + Gesture.PARTED.ticks : this.kiss.ticks();
         }
 
@@ -111,24 +125,9 @@ public final class KissFx {
         return own() != null;
     }
 
-    /** Whether {@code npc}'s eyes are shut for a kiss: {@code age} ticks into {@code gesture}. */
+    /** Whether the eyes of the one in {@code gesture} are shut {@code age} ticks into it. */
     static boolean shut(Gesture gesture, double age) {
-        return switch (gesture) {
-            case LIPS -> age > Kiss.LIPS.touch - 3;
-            case PARTED -> age < 24.0;
-            case EMBRACE -> age > Kiss.HUG.touch && age < Kiss.HUG.apart;
-            case SUN -> age > 44.0 && age < gesture.ticks - 40; // dozing in the sun
-            case WAIT_UP -> com.hexhaki.piece.npc.GesturePose.dozes(age);
-            case CHEEK, BROW, DIP, LIFT -> {
-                for (Kiss kiss : Kiss.values()) {
-                    if (kiss.gesture == gesture) {
-                        yield age > kiss.touch - 3 && age < kiss.apart;
-                    }
-                }
-                yield false;
-            }
-            default -> false;
-        };
+        return Kiss.shut(gesture, age);
     }
 
     // ------------------------------------------------------------------------------------------------------ the server's word
@@ -141,11 +140,24 @@ public final class KissFx {
         switch (m.kind()) {
             case Kiss.ON -> {
                 Run run = new Run(m.id(), m.user(), Kiss.byOrdinal(Math.round(m.bx())), m.ax(), clock);
+                Run before = RUNS.get(m.user());
+                news(run, m);
+                if (run.near && before != null && before.near && before.npc == run.npc) {
+                    run.goesOn = true;
+                    run.side = before.side;
+                    run.film.after(before.film, clock - before.born);
+                }
                 if (level.m_6815_(run.npc) instanceof LivingEntity npc && level.m_6815_(run.player) instanceof Player player) {
                     run.from = npc.m_20182_().m_82546_(player.m_20182_());
                     run.look = player.m_146908_();
                     run.pitch = player.m_146909_();
                     RUNS.put(run.player, run);
+                }
+            }
+            case Kiss.NEWS -> {
+                Run run = RUNS.get(m.user());
+                if (run != null) {
+                    news(run, m);
                 }
             }
             case Kiss.PART -> {
@@ -156,6 +168,23 @@ public final class KissFx {
             }
             default -> RUNS.remove(m.user());
         }
+    }
+
+    private static void news(Run run, S2CUoFx m) {
+        run.near = m.by() > 0.5F;
+        run.came = NearGame.Event.byOrdinal(Math.round(m.ay()));
+        run.warmth = m.az();
+        int wish = Math.round(m.bz()) - 1;
+        run.wish = wish < 0 ? null : Kiss.byOrdinal(wish);
+        LocalPlayer self = Minecraft.m_91087_().f_91074_;
+        if (run.near && self != null && self.m_19879_() == run.player) {
+            NearFx.news(run, clock);
+        }
+    }
+
+    /** The clock the scenes go by. */
+    static long now() {
+        return clock;
     }
 
     // ------------------------------------------------------------------------------------------------------ the clock
@@ -181,6 +210,7 @@ public final class KissFx {
             }
         }
         cinema(minecraft);
+        NearFx.tick(own());
     }
 
     /** Both at their places: the partner carried along with the player, a last step nearer over the first ticks, both turned to one another. */
@@ -225,7 +255,7 @@ public final class KissFx {
     static void cinema(Minecraft minecraft) {
         Run own = own();
         LocalPlayer self = minecraft.f_91074_;
-        boolean stands = own != null && own.parted < 0;
+        boolean stands = own != null && (own.parted < 0 || own.near);
         if (self != null && stands != upright) {
             // the sneak key holds the kiss and does not crouch the body
             self.setForcedPose(stands ? Pose.STANDING : null);
@@ -260,7 +290,13 @@ public final class KissFx {
             return;
         }
         LocalPlayer self = Minecraft.m_91087_().f_91074_;
-        double k = Math.max(0.0, Math.min(1.0, (clock - own.born + event.renderTickTime) / 6.0));
+        if (own.near && (own.goesOn || clock - own.born > 7)) {
+            // hand in hand the mouse turns the camera about the two of them
+            own.film.turn(Math.IEEEremainder(self.m_146908_() - own.yaw, 360.0), self.m_146909_());
+            own.look = own.yaw;
+            own.pitch = 0.0F;
+        }
+        double k = own.goesOn ? 1.0 : Math.max(0.0, Math.min(1.0, (clock - own.born + event.renderTickTime) / 6.0));
         k = k * k * (3.0 - 2.0 * k);
         float yaw = own.look + (float) (Math.IEEEremainder(own.yaw - own.look, 360.0) * k);
         float pitch = own.pitch * (float) (1.0 - k);
@@ -286,7 +322,7 @@ public final class KissFx {
             return null;
         }
         double t = clock - own.born + partial;
-        double out = Kiss.out(t, own.over() - t);
+        double out = Kiss.out(own.goesOn ? Kiss.SWEEP : t, own.over() - t);
         Vec3 feet = entity.m_20318_(partial);
         if (own.side == 0) {
             // the side with more room about it
@@ -301,7 +337,8 @@ public final class KissFx {
                 }
             }
         }
-        own.kiss.camera(t, own.side, CAM, AIM);
+        own.film.side(own.side);
+        own.film.at(t, CAM, AIM);
         Vec3 aim = place(feet, own.yaw, AIM);
         Vec3 cam = place(feet, own.yaw, CAM);
         if (out < 1.0) {
@@ -344,7 +381,7 @@ public final class KissFx {
         Run own = own();
         if (own != null && event.usedConfiguredFov()) {
             double t = clock - own.born + event.getPartialTick();
-            event.setFOV(event.getFOV() - CLOSER * Kiss.out(t, own.over() - t));
+            event.setFOV(event.getFOV() - CLOSER * Kiss.out(own.goesOn ? Kiss.SWEEP : t, own.over() - t));
         }
     }
 
@@ -355,10 +392,10 @@ public final class KissFx {
         }
     }
 
-    /** The bars are out of the way; the chat stays. */
+    /** The bars are out of the way, but for what the keys do hand in hand ({@link NearFx}); the chat stays. */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void bars(RenderGuiOverlayEvent.Pre event) {
-        if (holds() && event.getOverlay() != VanillaGuiOverlay.CHAT_PANEL.type()) {
+        if (holds() && event.getOverlay() != VanillaGuiOverlay.CHAT_PANEL.type() && !event.getOverlay().id().m_135815_().equals(NearFx.OVERLAY)) {
             event.setCanceled(true);
         }
     }
@@ -402,7 +439,7 @@ public final class KissFx {
         try {
             for (Run run : RUNS.values()) {
                 Entity player = minecraft.f_91073_.m_6815_(run.player);
-                if (player == null || player.m_20238_(cam) > SEEN * SEEN) {
+                if (player == null || player.m_20238_(cam) > SEEN * SEEN || !run.kiss.hearts()) {
                     continue;
                 }
                 double t = clock - run.born + partial;

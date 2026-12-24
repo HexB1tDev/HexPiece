@@ -508,6 +508,12 @@ Ships are never sold: they are built. Each part is made at a crafting table, and
   the back, theirs around you. Walk, run and jump with them wherever you like, a little slower than alone. A **right click** is a kiss on the cheek, sneaking and right
   clicking sets them down, and right clicking a bed takes your spouse there. Your hands are full, so no weapon, item or ability works
   meanwhile; if either of you is hurt, they are back on their feet.
+- **Take their hands.** **"Take their hands"** on the romance page (it says their name), or a yes when they ask you, and the two of you stand
+  close, hand in hand, for as long as you like. The ability keys become what you do: stroke their hair, hug them, hug them from behind, rub
+  noses, boop their nose, squish their cheeks; the last key turns to six more: a whisper, a twirl, a kiss on the cheek or the forehead, a dip
+  and a lift. **Hold sneak to kiss them, jump to let go**, and turn the view with the mouse. Everybody has two of these they love best, and
+  now and then they wish for one, which counts the most. Fill the five hearts and they pull you into a kiss of their own; keep them waiting
+  and they do something themselves. No ability works meanwhile.
 - **Dance with them.** **"Dance with me."** on the romance page, or a yes when they ask you, starts a slow dance to one of three waltzes, on
   land or on a deck. The moves come along a ribbon at the foot of the screen: press each ability key as it reaches the ring, **hold the
   long ones and let go at their golden end**. Sway, twirl them, dip them, pull them closer, lift them off their feet; whisper something
@@ -525,7 +531,7 @@ Ships are never sold: they are built. Each part is made at a crafting table, and
   eyes water. Win, and you choose a kiss, a secret or a compliment; lose, and they take a kiss. Hold the last key to give in. No ability
   works.
 - **They miss you.** The longer you are together with nothing coming of it, the more your partner wants you: they walk over, arms open for a
-  hug, or lean in for a kiss, or ask you to say you love them, to talk, to dance, to watch the stars, to stare them down, to take them out, or to come to bed. A **right click** gives them
+  hug, or lean in for a kiss, or ask you to say you love them, to talk, to take their hands, to dance, to watch the stars, to stare them down, to take them out, or to come to bed. A **right click** gives them
   what they ask for. Leave them standing and they pout, and that is all. Everything loving you do eases it, and after ten minutes apart
   they come running to welcome you back. No ability works in the middle of a kiss or a hug.
 - **Learn what they like.** Everyone has a favourite food, flower, colour, weather, hour and animal, a dream and a fear. Ask them on the

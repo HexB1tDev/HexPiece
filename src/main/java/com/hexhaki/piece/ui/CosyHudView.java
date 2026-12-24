@@ -275,27 +275,7 @@ public final class CosyHudView {
         }
         int half = Math.max(2, (int) Math.round(PATCH / 2.0 * turned));
         int h = PATCH / 2;
-        int border = wanted ? GOLD : INK;
-        int face = on ? ROSE : here ? 0xFFF9D6A8 : CREAM;
-        int low = on ? ROSE_LOW : here ? 0xFFEDB97C : CREAM_LOW;
-        c.batch(() -> {
-            c.fill(-half + 1, h, half - 1, h + 2, 0x66200A12);
-            c.fill(-half + 1, -h, half - 1, h, border);
-            c.fill(-half, -h + 1, half, h - 1, border);
-            c.fill(-half + 1, -h + 1, half - 1, 2, face);
-            c.fill(-half + 1, 2, half - 1, h - 1, low);
-            // stitched all round
-            for (int i = -h + 3; i < h - 3; i += 4) {
-                if (i > -half + 1 && i + 2 < half - 1) {
-                    c.fill(i, -h + 2, i + 2, -h + 3, STITCH);
-                    c.fill(i, h - 3, i + 2, h - 2, STITCH);
-                }
-                if (half > 6) {
-                    c.fill(-half + 2, i, -half + 3, i + 2, STITCH);
-                    c.fill(half - 3, i, half - 2, i + 2, STITCH);
-                }
-            }
-        });
+        quilt(c, half, wanted ? GOLD : INK, on ? ROSE : here ? 0xFFF9D6A8 : CREAM, on ? ROSE_LOW : here ? 0xFFEDB97C : CREAM_LOW);
         if (turned > 0.55) {
             c.texture(SHEET, -8, -8, 16, 16, p.icon() % 8 * 16, p.icon() / 8 * 16, 16, 16, 128, 64);
         }
@@ -319,6 +299,29 @@ public final class CosyHudView {
         c.text(cap, kx + 3, ky + 1, 0xFFFFF4E4, false);
         String text = p.text();
         small(c, text, x + PATCH / 2, y + PATCH + 5, wanted ? GOLD : open ? 0xFFFFF0DE : 0xFFA08880, c.width(text) > PITCH * 1.2F ? 0.7F : 0.8F);
+    }
+
+    /** A quilted patch about the canvas' middle, {@code half} as wide as it shows now, stitched all round. */
+    static void quilt(UiCanvas c, int half, int border, int face, int low) {
+        int h = PATCH / 2;
+        c.batch(() -> {
+            c.fill(-half + 1, h, half - 1, h + 2, 0x66200A12);
+            c.fill(-half + 1, -h, half - 1, h, border);
+            c.fill(-half, -h + 1, half, h - 1, border);
+            c.fill(-half + 1, -h + 1, half - 1, 2, face);
+            c.fill(-half + 1, 2, half - 1, h - 1, low);
+            // stitched all round
+            for (int i = -h + 3; i < h - 3; i += 4) {
+                if (i > -half + 1 && i + 2 < half - 1) {
+                    c.fill(i, -h + 2, i + 2, -h + 3, STITCH);
+                    c.fill(i, h - 3, i + 2, h - 2, STITCH);
+                }
+                if (half > 6) {
+                    c.fill(-half + 2, i, -half + 3, i + 2, STITCH);
+                    c.fill(half - 3, i, half - 2, i + 2, STITCH);
+                }
+            }
+        });
     }
 
     /** A line of text of {@code size}, its middle at {@code cx}. */

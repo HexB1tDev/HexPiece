@@ -19,6 +19,7 @@ the other one.
 
 Usage: python3 tools/kiss_anims.py [--sheet out.png [NAME ...]] [--lint]
 """
+import concurrent.futures
 import json
 import math
 import os
@@ -385,6 +386,293 @@ def spun():
     return beats
 
 
+# ---------------------------------------------------------------------------------------------------- hand in hand, and what comes of it
+
+# how much farther than FACE they stand while they only hold hands (blocks)
+OFF = 0.13
+NOSE = (0.0, -3.4, -4.0)
+LEFT_EAR = (4.0, -4.0, 0.0)
+
+
+def back(q, z, x=0.0):
+    """{q} moved {z} blocks away from the player ({x} to its own left)."""
+    q = copy(q)
+    body = q.setdefault("body", {})
+    body["z"] = body.get("z", 0.0) + z
+    body["x"] = body.get("x", 0.0) + x
+    return q
+
+
+def easy(sway=0.0, nod=0.0):
+    """The player as they stand hand in hand: at ease, the elbows down by the sides, the eyes on the partner."""
+    return p(STAND, body={"roll": 1.8 * sway, "bend": 2}, head={"pitch": (8 if her else 1) + nod, "roll": -5 * sway, "yaw": 2 * sway},
+             rightArm=arm(-14, 6, 8, -46), leftArm=arm(-14, -6, -8, -46), rightLeg=leg(-3, 3, 5), leftLeg=leg(4, -3, 4))
+
+
+def fond(sway=0.0, nod=0.0):
+    """The partner as they stand hand in hand: the arms down before them, looking up at the player."""
+    return p(THEM, body={"roll": -1.8 * sway, "pitch": -2}, head={"pitch": (-9 if her else -1) + nod, "roll": -6 * sway, "yaw": 2 * sway},
+             rightArm=arm(-34, 0, 2), leftArm=arm(-34, 0, -2), rightLeg=leg(1, 1), leftLeg=leg(-3, -1))
+
+
+def clasped(you, they, right=True, left=True):
+    """The player's hands on the partner's: theirs are where their straight arms have them."""
+    if right:
+        you = hand(you, "right", seen(fist(they, "left"), THEIRS) + np.array([0.0, 0.0, 0.03]), MINE)
+    if left:
+        you = hand(you, "left", seen(fist(they, "right"), THEIRS) + np.array([0.0, 0.0, 0.03]), MINE)
+    return you
+
+
+def hold(sway=0.0, swing=0.0, nod=0.0):
+    """Hand in hand, face to face, swaying; {swing} takes the hands out to one side and back."""
+    you, they = grounded(easy(sway, nod)), back(grounded(fond(sway, -nod)), OFF)
+    they["rightArm"] = arm(-34 - 5 * abs(swing), 8 * swing, 2 + 9 * swing)
+    they["leftArm"] = arm(-34 - 5 * abs(swing), 8 * swing, -2 + 9 * swing)
+    return clasped(you, they), they
+
+
+def stroke(down=0.0, sway=0.0):
+    """Their head laid on the player's shoulder, the player's right hand going down their hair from the crown ({down} 0) to the nape (1)."""
+    you = p(STAND, body={"pitch": -1, "bend": 4, "roll": 1.6 * sway}, head={"pitch": 10, "roll": -11, "yaw": -14}, rightArm=arm(-88, -20, 10, -60),
+            leftArm=arm(-58, 20, -10, -44), rightLeg=leg(-5, 3, 4), leftLeg=leg(5, -3, 3))
+    you = grounded(you)
+    they = p(THEM, body={"pitch": -7, "roll": -1.6 * sway}, head={"pitch": 13 + 2 * down, "roll": -20, "yaw": -10}, rightArm=arm(-58, -10, 0), leftArm=arm(-62, 16, 0),
+             rightLeg=leg(-7, 1), leftLeg=leg(-7, -1))
+    they = grounded(they)
+    they = back(they, -(FACE - (0.36 if her else 0.38)), 0.21)
+    behind_ = head_point(they, (1.0, (-7.0 if her else -5.4) + (6.0 if her else 4.4) * down, 5.6 - 0.8 * down))
+    you = around(you, "right", seen(behind_, THEIRS), they, ((-95, -20, 20, -70), (-110, 10, 40, -80)), 2)
+    you = hand(you, "left", of(they, (-3.0, 6.0, 3.4), THEIRS), MINE)
+    they = hand(they, "right", of(you, (4.6, 8.4, 3.0), MINE), THEIRS)
+    they = hand(they, "left", of(you, (-4.6, 8.0, 3.0), MINE), THEIRS)
+    return you, they
+
+
+def boop(near=1.0, wince=0.0):
+    """The player's finger on the tip of their nose; {wince}: they start back from it."""
+    you = p(easy(), body={"bend": 4}, head={"pitch": 7 if her else 1, "roll": 6}, rightArm=arm(-92, -8, 0, -26))
+    you = grounded(you)
+    they = p(fond(), head={"pitch": -5 - 9 * wince, "roll": 4 * wince}, body={"pitch": 5 * wince}, rightArm=arm(-34 + 4 * wince, 0, 2), leftArm=arm(-12 - 30 * wince, 0, -8 - 10 * wince))
+    they = back(grounded(they), 0.1)
+    you = hand(you, "right", seen(head_point(they, (0.0, NOSE[1], NOSE[2] - 0.7)), THEIRS) - np.array([0.0, 0.03, 0.0]) - np.array([0.0, 0.0, -0.17 * (1.0 - near)]) * -1.0, MINE)
+    return clasped(you, they, right=False), they
+
+
+def boopback(near=1.0, wince=0.0):
+    """... and theirs on the player's: the arm straight out, up on the toes."""
+    you = p(easy(), body={"bend": 1 - 5 * wince}, head={"pitch": (4 if her else 0) - 8 * wince, "roll": -5 * wince}, rightArm=arm(-20, 0, 12, -30))
+    you = grounded(you)
+    they = p(fond(), body={"yaw": -14}, head={"pitch": -10 if her else -3, "yaw": 12, "roll": -10}, rightArm=arm(-34, 0, 2), leftArm=arm(-108, 24, 0))
+    they = grounded(they, 0.03)
+    # the arm is straight: they stand as far off as it is long
+    goal = head_point(you, (0.0, NOSE[1], NOSE[2] - 0.8))
+    best = min((float(np.linalg.norm(seen(fist(hand(back(they, z), "left", goal, THEIRS), "left"), THEIRS) - goal)), z) for z in np.arange(-0.04, 0.3, 0.02))
+    they = back(they, best[1])
+    they = hand(they, "left", goal + np.array([0.0, -0.05, 0.2]) * (1.0 - near), THEIRS)
+    return clasped(you, they, right=False), they
+
+
+def squish(press=1.0, wag=0.0):
+    """Their cheeks between the player's hands, squeezed; their own arms flap out at the sides."""
+    you = p(easy(), body={"bend": 5}, head={"pitch": 9 if her else 2, "roll": -5 * wag}, rightArm=arm(-92, -16, 4, -36), leftArm=arm(-92, 16, -4, -36))
+    you = grounded(you)
+    they = p(fond(), body={"roll": 2 * wag}, head={"pitch": -6 if her else 2, "roll": 9 * wag}, rightArm=arm(-16, 0, 26 + 14 * press), leftArm=arm(-16, 0, -26 - 14 * press))
+    they = back(grounded(they), 0.0)
+    wide = 6.3 - 1.5 * press
+    you = hand(you, "right", seen(head_point(they, (wide, -2.2, -1.6)), THEIRS), MINE)
+    you = hand(you, "left", seen(head_point(they, (-wide, -2.2, -1.6)), THEIRS), MINE)
+    return you, they
+
+
+def whisper(near=1.0, giggle=0.0):
+    """The player's lips by their ear, a hand held up beside them; they lean to it, and a hand comes up over their smile."""
+    def bent(down):
+        return grounded(p(STAND, body={"bend": 5 + down, "roll": 0}, head={"pitch": 2 - 0.3 * down, "yaw": -24 * near, "roll": 5}, rightArm=arm(-20, 0, 8, -40),
+                          leftArm=arm(-60, 12, -8, -96), rightLeg=leg(-6, 3, 6), leftLeg=leg(7, -3, 3)))
+
+    they = grounded(p(THEM, body={"pitch": -3, "roll": -2}, head={"pitch": 3 + 6 * giggle, "yaw": 13, "roll": -9 - 5 * giggle}, rightArm=arm(-24, 0, 4), leftArm=arm(-20, 0, -6),
+                      rightLeg=leg(-3, 1), leftLeg=leg(-3, -1)))
+    you = stooped(bent, they, MOUTH, LEFT_EAR, 0.0, 34.0) if her else bent(0.0)
+    they = meet(you, they, MOUTH, LEFT_EAR, 0.0)
+    they = back(they, 0.05 + 0.05 * (1.0 - near), 0.03)
+    if giggle:
+        they = hand(they, "right", seen(head_point(they, (-1.0, -1.2, -6.0)), THEIRS), THEIRS)
+    # the hand beside the lips, on the side the world is on
+    you = hand(you, "left", head_point(you, (3.4, -1.8, -6.4)), MINE)
+    you = hand(you, "right", seen(torso_point(they, (4.6, 7.0, 0.4)), THEIRS), MINE)
+    return you, they
+
+
+def noses(wag=0.0, near=1.0):
+    """Brow to brow and nose to nose, one tipped one way and the other the other, both hands held between them."""
+    you, they = hold()
+    you["head"] = {"pitch": 11.0, "roll": 9.0 * wag, "yaw": 0.0}
+    they["head"] = {"pitch": 7.0 if her else 11.0, "roll": 9.0 * wag, "yaw": 0.0}
+    if her:
+        def bent(down):
+            return grounded(p(you, body={"bend": 4 + down}, head={"pitch": 11 - 0.4 * down}))
+        you = stooped(bent, they, BROW, BROW, 0.03)
+    they = meet(you, they, (0.0, -5.0, -4.0), (0.0, -5.0, -4.0), 0.012 + 0.12 * (1.0 - near), 0.03)
+    return clasped(you, they), they
+
+
+# an arm's middle line (px of its own frame, x inward), the lower half's from the elbow on, and how thick it is about it
+UPPER = np.array([(-1.0, y, 0.0, 1.0) for y in (0.0, 2.0, 4.0)]).T
+LOWER = np.array([(-1.0, y, 0.0, 1.0) for y in (4.0, 5.5, 7.0, 8.5, 10.0)]).T
+THICK = 1.9
+SOLID = {"head": ((-4.0, -8.0, -4.0), (4.0, 0.0, 4.0)), "torso": ((-4.0, 0.0, -2.0), (4.0, 12.0, 2.0))}
+
+
+def solids(q, frame):
+    """The head and the chest of {q} as boxes: the way from the player's frame into each one's own px, its corners."""
+    out = []
+    for part, (low, high) in SOLID.items():
+        m = frame @ rig.layer_to_entity(q) @ rig.part_matrix(q, part, (0, 0, 0))
+        out.append((np.linalg.inv(m), np.array(low), np.array(high)))
+    return out
+
+
+def around(q, side, target, others, seeds=((-60, 0, 0, -60),), free=1):
+    """{side}'s hand of the player on {target}, the arm clear of both heads and chests ({others}: the partner) but for its last {free}
+    points, the elbow never above the line from the shoulder to the hand."""
+    part = side + "Arm"
+    goal = np.asarray(target, float)
+    s = 1.0 if side == "right" else -1.0
+    flip = np.diag([s, 1.0, 1.0, 1.0])
+    layer = rig.layer_to_entity(q)
+    boxes = solids(q, MINE) + solids(others, THEIRS)
+
+    def posed(v):
+        out = copy(q)
+        out[part] = {"pitch": v[0], "yaw": v[1] * s, "roll": v[2] * s, "bend": v[3]}
+        return out
+
+    def cost(v, seed):
+        out = posed(v)
+        m = layer @ rig.part_matrix(out, part, rig.ARM_PIVOT[part])
+        line = np.hstack([m @ flip @ UPPER, m @ rig.forearm_bend(out, part) @ flip @ LOWER])
+        d = np.array(rig.point(m @ rig.forearm_bend(out, part), rig.FIST["wide"] if side == "right" else rig.LEFT_FIST["wide"])) - goal
+        c = float(d @ d) * 256.0 * 4.0 + 0.0004 * sum((a - b) ** 2 for a, b in zip(v, seed))
+        shoulder, elbow, wrist_ = line[1, 0], line[1, 3], line[1, 7]
+        c += 60.0 * max(0.0, elbow - 0.5 * (shoulder + wrist_) - 0.02) * 16.0
+        for k, (inv, low, high) in enumerate(boxes):
+            at = (inv @ line)[:3].T
+            if k == 1:
+                at = at[3:]  # (the upper arm hangs by one's own chest)
+            elif k >= 2 and free:
+                at = at[:-free]
+            depth = np.minimum(at - low, high - at).min(axis=1) + THICK
+            c += 3.0 * float(np.square(np.maximum(0.0, depth)).sum())
+        c += 0.05 * max(0.0, v[3]) ** 2 + 0.05 * max(0.0, -135.0 - v[3]) ** 2 + 0.02 * max(0.0, abs(v[1]) - 70.0) ** 2 + 0.02 * max(0.0, abs(v[2]) - 80.0) ** 2
+        return c
+
+    found = None
+    for seed in seeds:
+        v = np.array(seed, float)
+        best = cost(v, seed)
+        step = 18.0
+        while step > 0.2:
+            moved = False
+            for i in range(4):
+                for way in (step, -step):
+                    w = v.copy()
+                    w[i] += way
+                    c = cost(w, seed)
+                    if c < best - 1e-7:
+                        v, best, moved = w, c, True
+            if not moved:
+                step *= 0.5
+        if found is None or best < found[0]:
+            found = (best, v)
+    if os.environ.get("ARMS"):
+        print(f"    {side} arm: {found[0]:.2f} at", [round(float(x)) for x in found[1]])
+    return posed(found[1])
+
+
+def about(they, way):
+    """The partner turned {way} degrees about themselves."""
+    q = copy(they)
+    q["body"]["yaw"] = q["body"].get("yaw", 0.0) + way
+    return q
+
+
+def behind(sway=0.0, round_=1.0, close=1.0):
+    """They have turned about and lean back against the player, whose arms go round their waist and whose chin is over their shoulder."""
+    you = p(STAND, body={"bend": 4, "pitch": -2, "roll": 2.2 * sway - 2}, head={"pitch": 9 if her else 5, "roll": -11, "yaw": -9}, rightArm=arm(-40, 10, 14, -66),
+            leftArm=arm(-40, -10, -14, -66), rightLeg=leg(-5, 3, 5), leftLeg=leg(6, -3, 3))
+    you = grounded(you)
+    they = p(THEM, body={"pitch": 3 * close, "roll": 2.2 * sway + 2 * close}, head={"pitch": 9 * close, "roll": 10 * close, "yaw": -14 * close}, rightArm=arm(-30, -26, 0),
+             leftArm=arm(-30, 26, 0), rightLeg=leg(3, 1), leftLeg=leg(3, -1))
+    they = about(grounded(they), 180.0 * round_)
+    they = back(they, -(FACE - 0.36) * close, 0.22 * close)
+    if close > 0.5:
+        you = around(you, "right", seen(torso_point(they, (-1.2, 9.4, -3.6)), THEIRS), they, ((-40, 10, 14, -66), (-50, -20, 30, -60)), 2)
+        you = around(you, "left", seen(torso_point(they, (1.6, 8.4, -3.8)), THEIRS), they, ((-40, 10, 14, -66), (-50, -20, 30, -60)), 2)
+        they = hand(they, "right", seen(torso_point(they, (0.4, 9.6, -4.4)), THEIRS), THEIRS)
+        they = hand(they, "left", seen(torso_point(they, (-0.6, 9.8, -4.6)), THEIRS), THEIRS)
+    return you, they
+
+
+def twirled(way, out=1.0):
+    """They turn on their toes before the player, {way} degrees round so far, the arms flung out by it ({out}); the player's hand has sent
+    them round and stays up."""
+    you = p(easy(), body={"bend": -2, "yaw": 0}, head={"pitch": 4 if her else 1, "roll": 6}, rightArm=arm(-58, 34, 16, -30), leftArm=arm(-8, 0, -14, -24))
+    you = grounded(you)
+    they = p(THEM, head={"pitch": -9, "roll": -7}, rightArm=arm(-12, 0, 14 + 34 * out), leftArm=arm(-12, 0, -14 - 34 * out), rightLeg=leg(5, 3), leftLeg=leg(-6, -3))
+    return you, about(back(grounded(they, 0.03), 0.3), way)
+
+
+def twirl():
+    whole = lambda pair: (pair[0], about(pair[1], 720.0))
+    beats = [(0, "linear", hold()), (6, "inoutsine", hold(0.0, 1.0)), (12, "inoutsine", twirled(-14.0, 0.0)), (16, "insine", twirled(45.0, 0.5))]
+    for i in range(2, 17):
+        beats.append((16 + round((i - 1) * 1.8), "linear", twirled(45.0 * i, min(1.0, 0.5 + i * 0.1))))
+    end = 43
+    return beats + [(end + 6, "outsine", whole(opened())), (end + 13, "outsine", whole(hug())), (end + 24, "inoutsine", whole(hug(0.8))), (end + 34, "inoutsine", whole(hug())),
+                    (end + 40, "inoutsine", whole(opened())), (end + 51, "inoutsine", whole(hold()))]
+
+
+def let():
+    """The hands lifted between them, pressed, and let go."""
+    you, they = grounded(easy(0.0, 3.0)), back(grounded(fond(0.0, 6.0)), 0.06)
+    they["rightArm"], they["leftArm"] = arm(-66, -16, 0), arm(-66, 16, 0)
+    return clasped(you, they), they
+
+
+# they end hand in hand, and the player's half waits there for the next of them (a moment's lag shows no arm dropping)
+WAITS = ("stroke", "boop", "squish", "whisper", "noses", "behind", "twirl")
+
+
+def near():
+    """The scenes that begin and end hand in hand, as {scenes} has its own."""
+    round_ = [(24, "inoutsine", hold(1.0, 0.4)), (48, "inoutsine", hold(-1.0, -0.4, 1.0)), (60, "inoutsine", hold(0.0, 0.0, 3.0)), (72, "inoutsine", hold(0.7, 1.0)),
+              (84, "inoutsine", hold(-0.7, -1.0)), (100, "inoutsine", hold())]
+    return {
+        "hands": ("HANDS", 114, 14, [(0, "linear", END), (4, "inoutsine", stepping(True)), (14, "inoutsine", hold())] + [(t + 14, e, q) for t, e, q in round_]),
+        "hold": ("HOLD", 100, 0, [(0, "linear", hold())] + round_),
+        "stroke": ("STROKE", 98, None, [(0, "linear", hold()), (6, "inoutsine", opened()), (14, "outsine", stroke()), (26, "inoutsine", stroke(1.0, 0.6)), (34, "inoutsine", stroke(0.0, 0.2)),
+                                        (46, "inoutsine", stroke(1.0, -0.6)), (54, "inoutsine", stroke(0.0, -0.2)), (68, "inoutsine", stroke(1.0, 0.5)),
+                                        (78, "inoutsine", stroke(0.6)), (86, "inoutsine", opened()), (98, "inoutsine", hold())]),
+        "boop": ("BOOP", 66, None, [(0, "linear", hold()), (8, "inoutsine", boop(0.0)), (12, "insine", boop()), (15, "outsine", boop(0.9, 1.0)), (22, "inoutsine", boop(0.0, 0.6)),
+                                    (32, "inoutsine", boopback(0.0)), (37, "insine", boopback()), (40, "outsine", boopback(0.9, 1.0)), (48, "inoutsine", boopback(0.0, 0.4)),
+                                    (66, "inoutsine", hold())]),
+        "squish": ("SQUISH", 68, None, [(0, "linear", hold()), (9, "inoutsine", squish(0.0)), (13, "outback", squish()), (19, "inoutsine", squish(0.4, 1.0)),
+                                        (25, "inoutsine", squish(1.0, -1.0)), (31, "inoutsine", squish(0.4, 1.0)), (37, "inoutsine", squish(1.0, -1.0)),
+                                        (43, "inoutsine", squish(1.0, 0.0)), (50, "inoutsine", squish(0.0)), (68, "inoutsine", hold())]),
+        "whisper": ("WHISPER", 84, None, [(0, "linear", hold()), (12, "inoutsine", whisper(0.0)), (17, "outsine", whisper()), (30, "linear", whisper()), (37, "inoutsine", whisper(1.0, 1.0)),
+                                          (56, "linear", whisper(1.0, 1.0)), (64, "inoutsine", whisper(0.0)), (84, "inoutsine", hold())]),
+        "noses": ("NOSES", 78, None, [(0, "linear", hold()), (10, "inoutsine", noses(0.0, 0.2)), (14, "outsine", noses()), (21, "inoutsine", noses(1.0)), (29, "inoutsine", noses(-1.0)),
+                                      (37, "inoutsine", noses(1.0)), (45, "inoutsine", noses(-1.0)), (52, "inoutsine", noses()), (62, "linear", noses()), (78, "inoutsine", hold())]),
+        "behind": ("BEHIND", 118, None, [(0, "linear", hold()), (7, "inoutsine", behind(0.0, 0.25, 0.0)), (14, "linear", behind(0.0, 0.75, 0.2)), (19, "outsine", behind(0.0, 1.0, 0.45)),
+                                         (26, "inoutsine", behind()), (42, "inoutsine", behind(1.0)), (60, "inoutsine", behind(-1.0)), (78, "inoutsine", behind(1.0)),
+                                         (90, "inoutsine", behind()), (97, "insine", behind(0.0, 1.0, 0.45)), (103, "linear", behind(0.0, 0.5, 0.1)), (118, "inoutsine", hold())]),
+        "twirl": ("TWIRL", 94, None, twirl()),
+        "let": ("LETGO", 40, None, [(0, "linear", hold()), (8, "inoutsine", let()), (16, "linear", let()), (22, "inoutsine", opened()), (27, "outsine", glad(0.8)), (31, "insine", glad()),
+                                    (40, "inoutsine", END)]),
+    }
+
+
 def scenes(woman):
     """Every scene with a partner of that size: the partner's gesture, how long it lasts, where it comes round again (None: it ends), its beats."""
     global her, THEM, END
@@ -416,10 +704,11 @@ def scenes(woman):
         "hug": ("EMBRACE", 70, None, [(0, "linear", END), (4, "inoutsine", stepping(True)), (11, "outsine", hug(0.0)), (22, "inoutsine", hug(1.0)),
                                       (36, "inoutsine", hug(-1.0)), (50, "inoutsine", hug(0.6)), (56, "inoutsine", hug(0.0)), (63, "inoutsine", opened()),
                                       (70, "inoutsine", END)]),
-    }
+    } | near()
 
 
-SCENES = {False: scenes(False), True: scenes(True)}
+with concurrent.futures.ProcessPoolExecutor(2) as pool:
+    SCENES = dict(zip((False, True), pool.map(scenes, (False, True))))
 
 
 def between(beats, t, whose):
@@ -444,7 +733,10 @@ WHAT = {
     "lips": "a kiss on the lips, held as long as they like", "lips_end": "the kiss ending, brow to brow, then let go",
     "cheek": "kissed on the cheek, a hand up to it after", "brow": "a kiss on the brow, their face between the hands",
     "hand": "down on one knee, a kiss on the hand", "dip": "laid back over an arm and kissed", "lift": "lifted, carried twice round and kissed",
-    "hug": "held close, swaying",
+    "hug": "held close, swaying", "hands": "taking one another's hands, swaying, as long as they like", "hold": "hand in hand again after anything else",
+    "stroke": "their head on the player's shoulder, a hand going down their hair", "boop": "a finger on the nose, and one back", "squish": "their cheeks squeezed between the hands",
+    "whisper": "something whispered in the ear, a hand over the smile", "noses": "brow to brow, nose rubbed against nose",
+    "behind": "held from behind, leaning back, swaying", "twirl": "sent twice round on the toes, the arms flung out, and caught", "let": "the hands pressed and let go",
 }
 # the easings of npc/KissTable, by number
 EASES = ("linear", "inoutsine", "insine", "outsine", "outback")
@@ -475,7 +767,7 @@ def clip(name, woman):
                 moves.append({"tick": tick, "easing": eased, part: {c: round(float(value), 3)}})
     moves.sort(key=lambda m: m["tick"])
     data = {"version": 3, "name": called, "author": "HexB1tDev", "description": "Romance: " + WHAT[name] + ".",
-            "emote": {"beginTick": 0, "endTick": ticks, "stopTick": ticks + (0 if again else 4), "isLoop": again is not None,
+            "emote": {"beginTick": 0, "endTick": ticks, "stopTick": ticks + (0 if again else 24 if name in WAITS else 4), "isLoop": again is not None,
                       "returnTick": again or 0, "degrees": True, "easeBeforeKeyframe": True, "moves": moves}}
     with open(os.path.join(OUT, called + ".json"), "w", encoding="utf-8") as handle:
         json.dump(data, handle, indent=1)

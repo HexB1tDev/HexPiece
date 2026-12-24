@@ -193,6 +193,7 @@ public final class LongingServer {
                     Bubbles.say(npc, StarServer.line(npc, player, word, null));
                 }
             }
+            case CLOSE -> RomanceActs.near(player, npc);
             case STARE -> {
                 String word = StareServer.start(player, npc);
                 if (word != null) {

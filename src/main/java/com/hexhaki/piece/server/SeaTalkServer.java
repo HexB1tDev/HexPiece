@@ -212,7 +212,7 @@ public final class SeaTalkServer {
             if (choice == SeaTalk.Choice.LOVE_YOU) {
                 reply = new SeaTalk.Reply(Hearts.madeUp(player, npc), 0, reply.effect());
             } else if (reply.effect() == SeaTalk.Effect.KISS || reply.effect() == SeaTalk.Effect.HUG || reply.effect() == SeaTalk.Effect.KISSES
-                || reply.effect() == SeaTalk.Effect.BED || reply.effect() == SeaTalk.Effect.DANCE || reply.effect() == SeaTalk.Effect.STARS || reply.effect() == SeaTalk.Effect.STARE || reply.effect() == SeaTalk.Effect.QUIZ || reply.effect() == SeaTalk.Effect.HEART) {
+                || reply.effect() == SeaTalk.Effect.BED || reply.effect() == SeaTalk.Effect.DANCE || reply.effect() == SeaTalk.Effect.STARS || reply.effect() == SeaTalk.Effect.STARE || reply.effect() == SeaTalk.Effect.NEAR || reply.effect() == SeaTalk.Effect.QUIZ || reply.effect() == SeaTalk.Effect.HEART) {
                 reply = new SeaTalk.Reply(Hearts.line(npc, player, "sulk", 0), 0, SeaTalk.Effect.ROMANCE);
             }
         }
@@ -320,6 +320,12 @@ public final class SeaTalkServer {
                 // 4.7.3: HexGhoul's: the talk ends and the partner comes to them for it (server/RomanceActs)
                 close(player, npc);
                 RomanceActs.start(player, npc, choice.kiss() != null ? choice.kiss() : com.hexhaki.piece.npc.Kiss.HUG);
+                return;
+            }
+            case NEAR -> {
+                // the talk ends, and the two of them take each other's hands
+                close(player, npc);
+                RomanceActs.near(player, npc);
                 return;
             }
             case KISSES -> {

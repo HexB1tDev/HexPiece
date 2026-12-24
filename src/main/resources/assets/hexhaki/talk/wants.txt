@@ -1,6 +1,6 @@
 # What a partner says when they miss the player and ask for something (npc/WantLines, server/LongingServer), and of what they like (npc/Like).
 # word tempers | line        ({player} the player's name, {thing} what it is about)
-#   want_X (coming over to ask: hug, kiss, words, talk, date, bed, crave, dance, stars, stare), welcome (the player back after a while), aww (not answered),
+#   want_X (coming over to ask: hug, kiss, words, talk, date, bed, crave, dance, stars, stare, close), welcome (the player back after a while), aww (not answered),
 #   craved (given what they craved), fav (given their favourite), like_X (telling what they like), likes_all (nothing left to tell),
 #   quiz_begin, quiz_right, quiz_wrong, quiz_low, quiz_mid, quiz_top, quiz_done
 
@@ -107,6 +107,23 @@ want_stare loyal | I could look at you for hours. Want to see me prove it?
 want_stare dutiful | A test of discipline: no blinking. I have cleared my schedule.
 want_stare stern | Sit. Eyes on me. Let us see what you are made of.
 want_stare easy | Let's sit down and look at each other. That's it. That's the game.
+
+# ------------------------------------------------------------------ their hands
+want_close * | Give me your hands a minute. Both of them.
+want_close * | Come close to me? I don't want anything. Just you.
+want_close * | You've been busy all day. Be busy with me now.
+want_close * | I miss your hands. They're right there and I miss them.
+want_close kind | Hold my hands a little, love? I've missed you today.
+want_close timid | Um... would you hold my hands? You don't have to do anything else.
+want_close gruff | Give me your hands. I'm cold. That's the only reason.
+want_close chatty | Hands! Give me your hands! I've got a whole list of cute things to do with them!
+want_close shrewd | Lend me your hands. I'll return them warmer.
+want_close rowdy | HEY! Get over here and be cute with me!
+want_close cunning | Come closer. Closer. I don't bite. Much.
+want_close loyal | Let me hold your hands. I just want to be near you.
+want_close dutiful | I've set aside some time to hold your hands. It's non-negotiable.
+want_close stern | Come here. Hands. I want you close.
+want_close easy | Let's do nothing, but holding hands.
 
 # ------------------------------------------------------------------ a dance
 want_dance * | Dance with me? Right here. I don't care who's watching.

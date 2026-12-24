@@ -1,0 +1,354 @@
+# What a player's partner says hand in hand with them (npc/NearLines, npc/NearGame, server/RomanceActs), written as hearts.txt is:
+# word tempers | line
+#   word: start (the hands taken), stroke, behind, noses, boop, squish, whisper, twirl (after each of these), loved (one of the two things
+#         they love best), granted (their wish), full (warm through: a kiss of theirs is due), own (after something of their own accord),
+#         let (the player lets go), idle (nobody did anything: they let go), wish_<what> (what they wish for)
+#   {player} the player's name
+
+# -------------------------------------------------- start
+start * | There. Your hands are exactly the right size.
+start * | Hello, you. I was hoping you'd come closer.
+start * | Both hands? You must really like me.
+start * | Don't let go too soon, all right?
+start * | Come here, {player}. A little closer. There.
+start kind | You have such warm hands, love. Stay a while.
+start timid | Oh! You're... holding my hands. Both of them. I'm fine. I'm fine!
+start gruff | Hmph. Your hands are cold. Give them here.
+start chatty | Hands! I love hands! Yours, mostly. Only yours, actually!
+start shrewd | Two hands for the price of one smile. A fair trade.
+start rowdy | HA! Got you! You're not going anywhere now!
+start cunning | You walked right into my hands. Just as I planned.
+start loyal | These two hands are yours. They have been for a long time.
+start dutiful | I've put everything else down. I have both hands free for you.
+start stern | Look at me. Good. Now hold on.
+start easy | Mmm. We could just stand here. All day, even.
+
+# -------------------------------------------------- stroke
+stroke * | Mmm... don't stop. My shoulders just forgot the whole week.
+stroke * | You always find the spot. Right there.
+stroke * | If I fall asleep on your shoulder, it's your fault.
+stroke * | I could stay right here until the tide comes in.
+stroke kind | You're so gentle with me. Thank you, love.
+stroke timid | *hides on your shoulder* ...a little longer?
+stroke gruff | Tell anyone I liked that and I'll deny it. Do it again.
+stroke chatty | I was going to say something and then you did that and now it's gone!
+stroke shrewd | You've just talked me out of every plan I had today.
+stroke rowdy | Hey, you'll ruin my reputation! ...Keep going.
+stroke cunning | You know what that does to me. And you do it anyway.
+stroke loyal | There's no place safer than your shoulder.
+stroke dutiful | I did spend time on that hair this morning. Worth it.
+stroke stern | ...I'll allow it. For as long as you like.
+stroke easy | Zzz... hm? No, no, I'm awake. Carry on.
+
+# -------------------------------------------------- behind
+behind * | You're like a blanket with a heartbeat.
+behind * | Hold me like that and I forget there's a sea out there.
+behind * | I can feel you smiling against my hair.
+behind * | Mmm. Your arms, my favourite place on any map.
+behind kind | I feel so safe like this, {player}.
+behind timid | Oh... you can probably feel how fast my heart is going.
+behind gruff | Anyone else sneaks up behind me, they lose a tooth. You can stay.
+behind chatty | You got me! I'm caught! Oh no! Don't let me go!
+behind shrewd | A guard at my back and a warm one. I'm keeping you.
+behind rowdy | Is that all you've got? Squeeze harder!
+behind cunning | Careful. I lean back, and you're holding me all night.
+behind loyal | You've always had my back. I like it best this way, though.
+behind dutiful | Five more minutes. I'll write it down as important business.
+behind stern | Tighter. ...Yes. Like that.
+behind easy | I'm just going to lean on you and never stand up again.
+
+# -------------------------------------------------- noses
+noses * | Hehe. Your nose is cold!
+noses * | That tickles. Do it again.
+noses * | You're so close I can count your eyelashes.
+noses * | I had a whole sentence ready and now all I have is a grin.
+noses kind | You sweet, silly thing. Come here again.
+noses timid | T-that was very close. I liked very close.
+noses gruff | What are we, puppies? ...Fine. One more.
+noses chatty | Nose to nose! Best greeting there is! Everyone should do it! No, only us!
+noses shrewd | An underrated investment, noses.
+noses rowdy | Haha! I nearly headbutted you! With love!
+noses cunning | So close to my lips and you went for the nose. Tease.
+noses loyal | You're the only one who ever gets this close.
+noses dutiful | Not very dignified. I'd like to repeat it for accuracy.
+noses stern | Is that... how we say hello now? Good.
+noses easy | Hee. Warm nose. Cold nose. Perfect.
+
+# -------------------------------------------------- boop
+boop * | Did you just boop me? Did you actually just boop me?
+boop * | Hey! That's my nose! You can keep it.
+boop * | You'd better run. No, don't. Stay.
+boop * | Nobody has ever booped me and lived. You're the first.
+boop kind | Hehe! Oh, you're impossible, and I adore it.
+boop timid | Eep! ...You could have warned me!
+boop gruff | I've bitten people for less. You're lucky you're cute.
+boop chatty | Boop! Boop boop! I'm doing it back in my head right now!
+boop shrewd | That'll cost you. One kiss, payable at once.
+boop rowdy | OH, it's WAR now! Guard your nose!
+boop cunning | Cute. Remember that I know where your nose sleeps.
+boop loyal | You may boop me any time. Only you.
+boop dutiful | I am a respectable person, {player}. ...Do that again.
+boop stern | I will pretend that did not make me smile.
+boop easy | Boop received. Heh.
+
+# -------------------------------------------------- squish
+squish * | Mmph! Thish ish not my besht shide!
+squish * | You're shquishing my fashe. I love you too.
+squish * | Are my cheeks that soft? Don't answer. Keep holding.
+squish * | You look very pleased with yourself, you know that?
+squish kind | Hee! If it makes you smile like that, squish away.
+squish timid | M-my face is so warm already, you'll burn your hands!
+squish gruff | Mmf. Unhand my fafe. ...In a minute.
+squish chatty | I can shtill talk like thish! You can't shtop me!
+squish shrewd | Handling fee: one kish. Kiss. One kiss.
+squish rowdy | GRRR! I'm a shea king! Fear my sheeks!
+squish cunning | You hold my face like that and then don't kiss me? Cruel.
+squish loyal | Squish me as you please. I'm all yours.
+squish dutiful | I had an important fafe on. You ruined it.
+squish stern | If you tell a shoul about thish...
+squish easy | Heh. Blub.
+
+# -------------------------------------------------- whisper
+whisper * | You... you can't just say that in my ear and look innocent!
+whisper * | Say it again. Slower.
+whisper * | My ears are going red, aren't they? This is your doing.
+whisper * | I'm going to be thinking about that all day now.
+whisper kind | Oh, love... I feel just the same about you.
+whisper timid | *covers face* You said that out loud! Quietly, but out loud!
+whisper gruff | ...Yeah. You too. Don't make me say it louder.
+whisper chatty | That's the best secret anybody's ever told me and I can't tell ANYBODY!
+whisper shrewd | That is going in my private ledger. Underlined twice.
+whisper rowdy | HAHA! I want to shout that from the crow's nest!
+whisper cunning | Careful. I collect secrets like that one.
+whisper loyal | I'll keep that one right here. Forever.
+whisper dutiful | I'll need that in writing. Framed. Over the bed.
+whisper stern | ...You've made me lose my train of thought. That doesn't happen.
+whisper easy | Mmm. Your voice down there is my favourite sound.
+
+# -------------------------------------------------- twirl
+twirl * | Wheee! Again! Again!
+twirl * | The whole world went round and you were still in the middle.
+twirl * | Whoa... I'm dizzy. Good thing somebody caught me.
+twirl * | You always catch me. That's my favourite part.
+twirl kind | Oh, that was lovely! I feel like the start of a story.
+twirl timid | I didn't fall! Did you see? I didn't even fall!
+twirl gruff | If anyone saw that, I was dodging something.
+twirl chatty | Did you see me spin? I spun! Twice! I'm basically a dancer!
+twirl shrewd | Spun right into your arms. Almost as if I'd aimed.
+twirl rowdy | WOOO! Faster next time!
+twirl cunning | You think you were leading. That's sweet.
+twirl loyal | Spin me anywhere. I always end up back at you.
+twirl dutiful | Two full turns, clean finish. I'm rather proud of that.
+twirl stern | I do not twirl. ...That was an exception.
+twirl easy | Wooo... okay. Now I need to lean on you. For balance.
+
+# -------------------------------------------------- loved
+loved * | How do you always know that's the one I love most?
+loved * | That. That right there is my favourite thing you do.
+loved * | You remembered. I go weak for that one, you know.
+loved * | Oh, that's not fair. That one gets me every single time.
+loved kind | My favourite. You know me so well, love.
+loved timid | Th-that's the one I think about when you're away...
+loved gruff | ...That's the good one. You know it is. Smug.
+loved chatty | My FAVOURITE! That's the favourite! You did the favourite!
+loved shrewd | You've found my weak spot. I'd pay you not to stop.
+loved rowdy | YES! That's the stuff! My knees are GONE!
+loved cunning | Using my weakness against me? I taught you well.
+loved loyal | That one's ours. Nobody else could ever do that one.
+loved dutiful | I'd put that one on the daily schedule, if you'd agree.
+loved stern | ...Again. That is an order.
+loved easy | Ahh. That's the one. I'm butter now.
+
+# -------------------------------------------------- granted
+granted * | You actually listened to me. Come here, you.
+granted * | One wish and you made it come true. I'm keeping you.
+granted * | Exactly what I wanted. Exactly who I wanted.
+granted * | See? I ask, you do it, I fall in love again. Good system.
+granted kind | Thank you, love. That was just what I needed.
+granted timid | You really did it... I was scared to even ask.
+granted gruff | Huh. You listen. ...I like that about you.
+granted chatty | You did it! I wished it and you did it! I have so many more wishes!
+granted shrewd | Delivered at once and in perfect condition. You get a tip later.
+granted rowdy | HAHA! Best wish ever! I should ask for things more often!
+granted cunning | I say it, you do it. Don't worry, I'd do anything for you too.
+granted loyal | You never let me down. Not even in the little things.
+granted dutiful | Prompt, thorough and very lovely work. Full marks.
+granted stern | Good. ...Very good.
+granted easy | Heh. Didn't even have to ask twice.
+
+# -------------------------------------------------- full
+full * | That's it. I can't take it any more. Come here.
+full * | You've melted me completely. Now it's my turn.
+full * | Stop being so lovely for one second so I can kiss you.
+full * | My heart's full to the brim. Some of it is going on your lips.
+full kind | I love you so much it doesn't fit in me. Come here.
+full timid | I'm... I'm going to kiss you now! Me! I'm doing it!
+full gruff | Enough. Get over here.
+full chatty | I've got nothing left to say! Me! Quick, kiss me!
+full shrewd | You're owed a great deal. I'd like to begin paying.
+full rowdy | THAT'S IT! PUCKER UP!
+full cunning | You've been asking for this the whole time, haven't you?
+full loyal | You have all of me. You always did. Come here.
+full dutiful | Everything else can wait. This can't.
+full stern | Hold still. I'm going to kiss you.
+full easy | Mm. C'mere. It's kissing time.
+
+# -------------------------------------------------- own
+own * | You were taking too long, so I helped myself.
+own * | I just wanted to. Do I need a reason?
+own * | You looked like you needed that.
+own * | My turn! You can have the next one.
+own kind | I couldn't help it. You're so easy to love.
+own timid | I did it! I did one all by myself!
+own gruff | What? You were standing there. Looking like that.
+own chatty | I got bored of waiting and you're RIGHT THERE!
+own shrewd | I saw an opening and I took it.
+own rowdy | HA! Too slow! That one's mine!
+own cunning | You left yourself wide open, darling.
+own loyal | Just making sure you know. I love you.
+own dutiful | You fell behind schedule. I stepped in.
+own stern | You were thinking too much. I put a stop to it.
+own easy | Didn't feel like waiting. Felt like that.
+
+# -------------------------------------------------- let
+let * | Aww. All right. But you owe me more of that.
+let * | Go on, then. My hands will be right here.
+let * | Already? ...Come back soon.
+let * | Fine, take your hands back. I'll borrow them again tonight.
+let kind | That was lovely. Off you go, my love.
+let timid | Oh... okay. Can we do that again tomorrow?
+let gruff | Go on. Before I change my mind and keep you.
+let chatty | Noooo! Okay. Yes. Bye, hands! Bye!
+let shrewd | I'll be charging interest until next time.
+let rowdy | HEY! Who said you could stop? ...Ha, go on!
+let cunning | You'll be back. You always come back.
+let loyal | Wherever you go next, I'm coming too.
+let dutiful | Right. Back to work. ...In a moment. My knees are soft.
+let stern | Dismissed. ...Come back quickly.
+let easy | Mkay. I'll be here. Missing you. Lying down, probably.
+
+# -------------------------------------------------- idle
+idle * | You drifted off, love. I'll be right here when you're back.
+idle * | Where did you go just now? You were miles away.
+idle * | My arms are getting tired, and you're just staring at me. Cute.
+idle * | You've gone quiet. Let's pick this up again later.
+idle kind | You look tired, my love. Rest a little.
+idle timid | Um... are you still there? I'll, um, give you your hands back.
+idle gruff | Falling asleep on your feet. Go sit down.
+idle chatty | Hello? Helloooo? You're not even here! Your hands are here!
+idle shrewd | I charge for standing about, you know.
+idle rowdy | OI! Wake up! I was being romantic!
+idle cunning | Speechless, are we? I have that effect.
+idle loyal | Take your time. I'm not going anywhere.
+idle dutiful | You seem occupied. We can resume at your convenience.
+idle stern | Pay attention next time.
+idle easy | Heh. You're even lazier than me today.
+
+# -------------------------------------------------- wishes
+wish_stroke * | Would you stroke my hair a little?
+wish_stroke * | My head's so heavy today. Your hand would fix it.
+wish_stroke * | You know what I'd love? Your fingers in my hair.
+wish_stroke timid,kind | Could you... pet my hair? Please?
+wish_stroke gruff,stern | My hair. Your hand. Don't make me explain it.
+wish_stroke chatty,rowdy | Hair! Pets! Now! Please!
+wish_stroke shrewd,cunning | One good stroke of my hair and I'm yours to bargain with.
+wish_stroke loyal,dutiful,easy | I'd like my head on your shoulder and your hand in my hair.
+
+wish_hug * | I want a hug. A big one.
+wish_hug * | Your arms look very empty. I could fix that.
+wish_hug * | Hug me? Just because.
+wish_hug timid,kind | May I have a hug? A long one?
+wish_hug gruff,stern | ...Come here and hug me already.
+wish_hug chatty,rowdy | HUG ME! HUG ME RIGHT NOW!
+wish_hug shrewd,cunning | I'm told I'm very good to hug. You should check.
+wish_hug loyal,dutiful,easy | A hug would make this day perfect.
+
+wish_behind * | Hold me from behind, like you do. I love that.
+wish_behind * | I want your arms round me and your chin on my shoulder.
+wish_behind * | Sneak up behind me and don't let go.
+wish_behind timid,kind | I feel so safe when you hold me from behind...
+wish_behind gruff,stern | Get behind me. Arms round. You know the one.
+wish_behind chatty,rowdy | Do the one where you grab me from behind and I squeal!
+wish_behind shrewd,cunning | I'll turn my back on you. What you do about it is up to you.
+wish_behind loyal,dutiful,easy | Stand behind me and hold on. I'll lean.
+
+wish_noses * | Rub noses with me!
+wish_noses * | Come close. Closer. Nose to nose.
+wish_noses * | My nose is lonely, {player}.
+wish_noses timid,kind | Could we do the thing with the noses?
+wish_noses gruff,stern | The nose thing. Don't laugh. Just do it.
+wish_noses chatty,rowdy | Noses! Let's do noses!
+wish_noses shrewd,cunning | Your nose and mine have unfinished business.
+wish_noses loyal,dutiful,easy | One nose rub, and I'm good for the whole day.
+
+wish_boop * | I dare you to boop my nose.
+wish_boop * | There's something on my nose. Would you check?
+wish_boop * | My nose hasn't been booped in ages. Just saying.
+wish_boop timid,kind | You could boop my nose... if you wanted.
+wish_boop gruff,stern | Do NOT boop my nose. ...I said do not. Go on.
+wish_boop chatty,rowdy | Boop me! I dare you! I DOUBLE dare you!
+wish_boop shrewd,cunning | I bet you haven't got the nerve to touch my nose.
+wish_boop loyal,dutiful,easy | One boop. Right on the tip. Please.
+
+wish_squish * | Squish my cheeks like you do. I pretend to hate it.
+wish_squish * | Hold my face for a second?
+wish_squish * | My cheeks are cold and your hands are warm. Do the sum.
+wish_squish timid,kind | I like it when you hold my face...
+wish_squish gruff,stern | You may squish my cheeks. Once. Tell nobody.
+wish_squish chatty,rowdy | Squish me! Make me do the fish face!
+wish_squish shrewd,cunning | These cheeks are open for business.
+wish_squish loyal,dutiful,easy | Take my face in your hands, would you?
+
+wish_whisper * | Whisper something to me. Something only for me.
+wish_whisper * | Tell me a secret. In my ear.
+wish_whisper * | Say something sweet, but quietly, so I have to lean in.
+wish_whisper timid,kind | Would you tell me something nice? Very quietly?
+wish_whisper gruff,stern | Say it in my ear. I want to hear it up close.
+wish_whisper chatty,rowdy | Secret! Tell me a secret! I won't tell anyone! Probably!
+wish_whisper shrewd,cunning | I pay well for secrets, {player}. Come and whisper one.
+wish_whisper loyal,dutiful,easy | Lean in and tell me what you're thinking.
+
+wish_twirl * | Spin me round!
+wish_twirl * | I feel like twirling. And like being caught.
+wish_twirl * | Twirl me? There's music in my head.
+wish_twirl timid,kind | Would you spin me? Slowly? And catch me?
+wish_twirl gruff,stern | Spin me. Quickly, while nobody's looking.
+wish_twirl chatty,rowdy | SPIN ME! Spin me till I can't see straight!
+wish_twirl shrewd,cunning | A twirl, and I'll land exactly where I mean to.
+wish_twirl loyal,dutiful,easy | One twirl. I trust you to catch me.
+
+wish_cheek * | You've got a kiss there that belongs on my cheek.
+wish_cheek * | Right here. My cheek. It's been waiting.
+wish_cheek * | A little kiss on the cheek? Just a little one.
+wish_cheek timid,kind | A kiss on my cheek would make me so happy.
+wish_cheek gruff,stern | Cheek. Kiss. You heard me.
+wish_cheek chatty,rowdy | Kiss my cheek! This one! Then I'll show you the other one!
+wish_cheek shrewd,cunning | My cheek is free today. An excellent offer.
+wish_cheek loyal,dutiful,easy | Kiss me on the cheek, like you do before you sail.
+
+wish_brow * | Kiss my forehead? It makes everything quiet.
+wish_brow * | I want one of your forehead kisses.
+wish_brow * | Right here, above my eyes. That's where I need it.
+wish_brow timid,kind | When you kiss my forehead, I stop worrying about everything.
+wish_brow gruff,stern | Forehead. Now. I've had a day.
+wish_brow chatty,rowdy | Forehead kiss! It switches my brain off! Do it!
+wish_brow shrewd,cunning | There's a spot on my forehead with your name on it.
+wish_brow loyal,dutiful,easy | One kiss on the forehead and I could take on the sea.
+
+wish_dip * | Sweep me off my feet. Properly.
+wish_dip * | Dip me like they do in the stories!
+wish_dip * | I want to be leaned back and kissed. Dramatically.
+wish_dip timid,kind | Would you... dip me? Like in a story?
+wish_dip gruff,stern | Dip me. Drop me and we're finished.
+wish_dip chatty,rowdy | DIP ME! Big and dramatic! I'll do the leg!
+wish_dip shrewd,cunning | Let's give the neighbours something to talk about. Dip me.
+wish_dip loyal,dutiful,easy | Lean me back. I know you won't let me fall.
+
+wish_lift * | Pick me up! I want to be tall!
+wish_lift * | Lift me up and kiss me. In that order.
+wish_lift * | You're so strong. Prove it. On me.
+wish_lift timid,kind | Could you lift me up? I promise I'm not heavy!
+wish_lift gruff,stern | Bet you can't lift me. Go on, then.
+wish_lift chatty,rowdy | UP! UP! Lift me up!
+wish_lift shrewd,cunning | I'd like a better view. Lift me.
+wish_lift loyal,dutiful,easy | Pick me up. I like it when my feet leave the ground.

@@ -127,7 +127,7 @@ public final class UoFx {
     }
 
     public static void accept(S2CUoFx m) {
-        if (m.kind() >= com.hexhaki.piece.npc.Kiss.FX && m.kind() <= com.hexhaki.piece.npc.Kiss.OFF) {
+        if (m.kind() >= com.hexhaki.piece.npc.Kiss.FX && m.kind() <= com.hexhaki.piece.npc.Kiss.NEWS) {
             com.hexhaki.piece.client.npc.KissFx.accept(m); // a kiss or a hug, for the two in it (1020 to 1022)
             return;
         }

@@ -45,7 +45,8 @@ public final class Longing {
         CRAVE(0, Gesture.NONE, ""),
         DANCE(1_200, Gesture.PLEAD, "to dance with them"),
         STARS(1_200, Gesture.PLEAD, "to watch the stars with them"),
-        STARE(1_200, Gesture.PLEAD, "to stare them down");
+        STARE(1_200, Gesture.PLEAD, "to stare them down"),
+        CLOSE(1_200, Gesture.OPEN, "to take their hands");
 
         /** How much longing it eases once it is given. */
         public final int eases;
@@ -69,6 +70,8 @@ public final class Longing {
     public static final int GIVEN = 2_000;
     public static final int DATED = 7_000;
     public static final int EVENING = 9_000;
+    /** ... and being hand in hand until they are warm through (npc/NearGame). */
+    public static final int CLOSE = 4_500;
 
     private Longing() {
     }
@@ -119,7 +122,7 @@ public final class Longing {
      */
     public static Ask pick(int need, boolean date, boolean bed, boolean gift, boolean dance, boolean stars, boolean stare, Ask last, double roll) {
         int level = level(need);
-        int[] weights = {5, 5, 3, 3, date && level >= 2 ? 3 : 0, bed ? 5 : 0, gift ? 2 : 0, dance ? 3 : 0, stars ? 4 : 0, stare ? 2 : 0};
+        int[] weights = {5, 5, 3, 3, date && level >= 2 ? 3 : 0, bed ? 5 : 0, gift ? 2 : 0, dance ? 3 : 0, stars ? 4 : 0, stare ? 2 : 0, 5};
         if (last != null) {
             weights[last.ordinal()] = 0;
         }

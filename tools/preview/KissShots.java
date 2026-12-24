@@ -26,8 +26,9 @@ public final class KissShots {
     private KissShots() {
     }
 
-    /** The partner of these pictures is a woman (civilian_1). */
-    static final boolean HER = true;
+    /** The partner of these pictures: a townsperson by number (PARTNER, civilian_1), a woman unless HIM is set. */
+    static final boolean HER = System.getenv("HIM") == null;
+    static final String WHO = System.getenv("PARTNER") == null ? "1" : System.getenv("PARTNER");
 
     static BufferedImage partner;
     static BufferedImage closed;
@@ -57,8 +58,8 @@ public final class KissShots {
         }
         try {
             if (partner == null) {
-                partner = javax.imageio.ImageIO.read(new java.io.File("src/main/resources/assets/hexhaki/textures/piece/npc/civilian_1.png"));
-                closed = javax.imageio.ImageIO.read(new java.io.File("src/main/resources/assets/hexhaki/textures/piece/npc/civilian_1_closed.png"));
+                partner = javax.imageio.ImageIO.read(new java.io.File("src/main/resources/assets/hexhaki/textures/piece/npc/civilian_" + WHO + ".png"));
+                closed = javax.imageio.ImageIO.read(new java.io.File("src/main/resources/assets/hexhaki/textures/piece/npc/civilian_" + WHO + "_closed.png"));
             }
         } catch (java.io.IOException failure) {
             throw new IllegalStateException(failure);
@@ -82,6 +83,7 @@ public final class KissShots {
             sink.quad(own, argb);
             BajrangShots.solid = was;
         });
+        AstralArt.slim = true; // (art/user_skin.png's arms)
         AstralArt.left(skin, BoltShots.pose(parted ? Kiss.parted(HER) : kiss.clip(HER), at), new StyleShow.Place(-eye[0], -eye[1], -eye[2], 0.0));
         float[][] theirs = GesturePose.pose(parted ? Gesture.PARTED : kiss.gesture, (float) t, HER);
         float[][] posed = new float[8][8];
@@ -99,7 +101,7 @@ public final class KissShots {
             sized[1] = com.hexhaki.piece.npc.Stature.height(HER) / com.hexhaki.piece.npc.Stature.MAN;
             AstralArt.slim = true;
             AstralArt.left(skin, posed, place);
-            if (parted ? t < 24 : kiss.touching(t)) {
+            if (Kiss.shut(parted ? Gesture.PARTED : kiss.gesture, t)) {
                 NikaShots.userSkin = closed;
                 AstralArt.left(skin, posed, place);
             }
@@ -108,6 +110,9 @@ public final class KissShots {
             NikaShots.userSkin = mine;
             sized[0] = 1.0;
             sized[1] = 1.0;
+        }
+        if (!kiss.hearts()) {
+            return true;
         }
         double[] lips = new double[3];
         kiss.lips(t, HER, lips);

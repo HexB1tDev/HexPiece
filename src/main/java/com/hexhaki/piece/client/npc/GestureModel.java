@@ -33,11 +33,12 @@ class GestureModel<T extends LivingEntity> extends PlayerModel<T> {
     /** {@code gesture}'s pose now, begun at {@code start} (game ticks mod 2^30); null when there is none on. */
     static float[][] of(LivingEntity body, Gesture gesture, int start, float partial) {
         if (gesture == Gesture.NONE) {
-            return null;
+            return GestureFade.of(body, gesture, start, null, partial);
         }
         float age = (float) ((body.m_9236_().m_46467_() - start) & 0x3FFFFFFF) + partial;
         float at = gesture.shown(Math.max(0.0F, age));
-        return at < 0.0F ? null : GesturePose.pose(gesture, at, body instanceof com.hexhaki.piece.npc.Civilian who && who.female());
+        float[][] now = at < 0.0F ? null : GesturePose.pose(gesture, at, body instanceof com.hexhaki.piece.npc.Civilian who && who.female());
+        return GestureFade.of(body, gesture, start, now, partial);
     }
 
     /** The whole body's part of {@code p}, about the hips, in the frame {@code body} faces. */

@@ -77,7 +77,7 @@ public final class GesturePose {
      */
     public static float[][] pose(Gesture gesture, float age, boolean woman) {
         float[][] p = new float[PARTS][WEIGHT + 1];
-        if (gesture == null || gesture == Gesture.NONE || age < 0.0F || age > gesture.ticks) {
+        if (gesture == null || gesture == Gesture.NONE || age < 0.0F || age > gesture.ticks + (gesture.stays() ? LATE : 0)) {
             return p;
         }
         float t = age;
@@ -504,12 +504,23 @@ public final class GesturePose {
             case HAND -> woman ? KissTable.HAND_HER : KissTable.HAND;
             case DIP -> woman ? KissTable.DIP_HER : KissTable.DIP;
             case LIFT -> woman ? KissTable.LIFT_HER : KissTable.LIFT;
+            case HANDS -> woman ? KissTable.HANDS_HER : KissTable.HANDS;
+            case HOLD -> woman ? KissTable.HOLD_HER : KissTable.HOLD;
+            case STROKE -> woman ? KissTable.STROKE_HER : KissTable.STROKE;
+            case BOOP -> woman ? KissTable.BOOP_HER : KissTable.BOOP;
+            case SQUISH -> woman ? KissTable.SQUISH_HER : KissTable.SQUISH;
+            case WHISPER -> woman ? KissTable.WHISPER_HER : KissTable.WHISPER;
+            case NOSES -> woman ? KissTable.NOSES_HER : KissTable.NOSES;
+            case BEHIND -> woman ? KissTable.BEHIND_HER : KissTable.BEHIND;
+            case TWIRL -> woman ? KissTable.TWIRL_HER : KissTable.TWIRL;
+            case LETGO -> woman ? KissTable.LETGO_HER : KissTable.LETGO;
             default -> woman ? KissTable.EMBRACE_HER : KissTable.EMBRACE;
         };
         float at = t;
         float last = beats[beats.length - 1][0];
-        if (gesture == Gesture.LIPS && at > last) {
-            at = Kiss.AGAIN + (at - Kiss.AGAIN) % (last - Kiss.AGAIN);
+        int again = gesture == Gesture.LIPS ? Kiss.AGAIN : gesture == Gesture.HANDS ? Kiss.TAKEN : 0;
+        if ((gesture == Gesture.LIPS || gesture == Gesture.HANDS || gesture == Gesture.HOLD) && at > last) {
+            at = again + (at - again) % (last - again);
         }
         int i = 1;
         while (i < beats.length - 1 && at > beats[i][0]) {
@@ -560,8 +571,39 @@ public final class GesturePose {
         return a + (b - a) * k;
     }
 
+    /** How long a pose that another follows is held if the next is late (ticks). */
+    static final int LATE = 40;
+    /** One gesture gives way to another over so long (ticks). */
+    public static final float CROSS = 5.0F;
+
+    /** {@code next} with what is left of {@code last}, the pose it follows, {@code t} ticks after it: every turn the short way round. */
+    public static float[][] cross(float[][] last, float[][] next, float t) {
+        float k = smooth(Math.min(1.0F, Math.max(0.0F, t / CROSS)));
+        if (last == null || k >= 1.0F) {
+            return next;
+        }
+        float[][] out = new float[PARTS][WEIGHT + 1];
+        for (int part = 0; part < PARTS; part++) {
+            float a = last[part][WEIGHT] * (1.0F - k);
+            float b = next[part][WEIGHT] * k;
+            float sum = a + b;
+            out[part][WEIGHT] = sum;
+            for (int c = 0; c < WEIGHT && sum > 1.0E-4F; c++) {
+                float way = next[part][c] - last[part][c];
+                if (part != BODY || c >= PITCH) {
+                    way = (float) Math.IEEEremainder(way, 360.0);
+                }
+                out[part][c] = last[part][c] + way * b / sum;
+            }
+        }
+        return out;
+    }
+
     /** In over {@link #IN} ticks, out over the last {@link #OUT} (4.7.3: the blush and the kissed follow the kiss with no fade in). */
     public static float envelope(Gesture gesture, float t) {
+        if (gesture.stays()) {
+            return gesture.follows() ? 1.0F : smooth(Math.min(1.0F, t / IN));
+        }
         if (gesture.follows()) {
             return smooth(Math.min(1.0F, Math.max(0.0F, (gesture.ticks - t) / OUT)));
         }

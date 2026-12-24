@@ -11,6 +11,7 @@
 package com.hexhaki.piece.network;
 
 import com.hexhaki.piece.server.CosyServer;
+import com.hexhaki.piece.server.RomanceActs;
 import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
@@ -23,6 +24,8 @@ public record C2SCosy(int what, int value) {
     public static final int LIE = 2;
     public static final int SAY = 3;
     public static final int UP = 4;
+    /** Hand in hand with the partner (client/npc/KissFx to server/RomanceActs): which of npc/Kiss is next, or -1 to let go. */
+    public static final int NEAR = 5;
 
     public static void encode(C2SCosy m, FriendlyByteBuf buf) {
         buf.writeByte(m.what);
@@ -37,7 +40,9 @@ public record C2SCosy(int what, int value) {
         NetworkEvent.Context context = supplier.get();
         context.enqueueWork(() -> {
             ServerPlayer player = context.getSender();
-            if (player != null) {
+            if (player != null && m.what == NEAR) {
+                RomanceActs.key(player, m.value);
+            } else if (player != null) {
                 CosyServer.key(player, m.what, m.value);
             }
         });

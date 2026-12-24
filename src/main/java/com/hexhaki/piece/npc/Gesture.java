@@ -108,7 +108,13 @@ public enum Gesture {
     /** and up again. */
     BED_OUT(14),
     /** In the player's arms (server/CarryServer; how it looks is drawn by client/cosy/CarryFx): begun anew before it runs out. */
-    CARRIED(1200);
+    CARRIED(1200),
+    /** Hand in hand with the player ({@link NearGame}): taking their hands and swaying, and again after anything else; */
+    HANDS(1200), HOLD(1200),
+    /** what comes of it, each from hand in hand and back to it (npc/Kiss's scenes, as those above); */
+    STROKE(98), BOOP(66), SQUISH(68), WHISPER(84), NOSES(78), BEHIND(118), TWIRL(94),
+    /** and the hands let go. */
+    LETGO(40);
 
     /** How long it lasts (ticks). */
     public final int ticks;
@@ -178,12 +184,22 @@ public enum Gesture {
 
     /** 4.7.3: whether it follows another at once, from its pose, with no fade in (the blush and the kissed follow the kiss). */
     public boolean follows() {
-        return this == BLUSH || this == KISSED || this == PARTED;
+        return this == BLUSH || this == KISSED || this == PARTED || this.near() && this != HANDS;
+    }
+
+    /** Whether it is one of those hand in hand. */
+    public boolean near() {
+        return this.ordinal() >= HANDS.ordinal() && this.ordinal() <= LETGO.ordinal();
+    }
+
+    /** Whether another follows it from its last pose: nothing of it eases out, and it waits there for the next. */
+    public boolean stays() {
+        return this.near() && this != LETGO;
     }
 
     /** Whether it is one half of a scene for two ({@link Kiss}): the other one's body plays the other half. */
     public boolean together() {
-        return this.ordinal() >= LIPS.ordinal() && this.ordinal() <= EMBRACE.ordinal() || this == CARRIED;
+        return this.ordinal() >= LIPS.ordinal() && this.ordinal() <= EMBRACE.ordinal() || this == CARRIED || this.near();
     }
 
     /** Whether it is one of those in the sun: on a towel, or getting down to it or up from it. */

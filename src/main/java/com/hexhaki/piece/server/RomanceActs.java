@@ -15,9 +15,12 @@ import com.hexhaki.gameplay.HakiServerController;
 import com.hexhaki.piece.family.Longing;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CUoFx;
+import com.hexhaki.piece.PieceSounds;
 import com.hexhaki.piece.npc.Civilian;
 import com.hexhaki.piece.npc.Gesture;
 import com.hexhaki.piece.npc.Kiss;
+import com.hexhaki.piece.npc.NearGame;
+import com.hexhaki.piece.npc.NearLines;
 import com.hexhaki.piece.npc.RomanceRules;
 import com.hexhaki.piece.npc.SeaFighter;
 import com.hexhaki.piece.npc.SeaRomance;
@@ -25,6 +28,7 @@ import com.hexhaki.piece.npc.SeaTalk;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -53,8 +57,8 @@ public final class RomanceActs {
 
     static final class Act {
         final UUID player;
-        final Kiss kiss;
-        final long began;
+        Kiss kiss;
+        long began;
         Stage stage = Stage.WALK;
         long since;
         /** When it last went on (an act whose partner is gone from the world goes on no more). */
@@ -73,6 +77,15 @@ public final class RomanceActs {
         float yaw;
         Vec3 from = Vec3.f_82478_;
         Gesture playing = Gesture.NONE;
+        /** Hand in hand (npc/NearGame): one thing after another, until they let go; null for a single kiss. What the player's key asked for next. */
+        NearGame near;
+        Kiss next;
+        boolean leaves;
+        /** What has come of the scene under way, and whether it is the partner's own idea. */
+        NearGame.Event came = NearGame.Event.NONE;
+        boolean theirs;
+        /** Whether the player's screen has been told that it is over ({@link #end}). */
+        boolean told;
 
         Act(UUID player, Kiss kiss, long began) {
             this.player = player;
@@ -81,6 +94,9 @@ public final class RomanceActs {
         }
     }
 
+    /** The trust that comes of being hand in hand until they are warm through, once a day. */
+    private static final int NEAR_REGARD = 6;
+    private static final String NEAR_DAY = "Near";
     static final Map<Integer, Act> ACTS = WorldMemory.of(new HashMap<>());
     /** The players whose bodies a scene holds upright, each with the scene. */
     static final Map<UUID, Act> UPRIGHT = WorldMemory.of(new HashMap<>());
@@ -91,6 +107,26 @@ public final class RomanceActs {
     /** {@code npc} comes to {@code player} for {@code kiss} (or the hug). */
     public static void start(ServerPlayer player, LivingEntity npc, Kiss kiss) {
         ACTS.put(npc.m_19879_(), new Act(player.m_20148_(), kiss, npc.m_9236_().m_46467_()));
+    }
+
+    /** {@code npc} comes to {@code player} and the two of them take each other's hands: what comes of it is the player's keys' to say. */
+    public static void near(ServerPlayer player, LivingEntity npc) {
+        Act act = new Act(player.m_20148_(), Kiss.HANDS, npc.m_9236_().m_46467_());
+        act.near = new NearGame(npc.m_20148_().hashCode(), npc.m_217043_().m_188505_());
+        ACTS.put(npc.m_19879_(), act);
+    }
+
+    /** A key of {@code player}'s, hand in hand: what they do next (npc/Kiss's own number), or below 0: they let go. */
+    public static void key(ServerPlayer player, int value) {
+        Act act = UPRIGHT.get(player.m_20148_());
+        if (act == null || act.near == null) {
+            return;
+        }
+        if (value < 0) {
+            act.leaves = true;
+        } else if (value < Kiss.values().length && NearGame.offers(Kiss.byOrdinal(value))) {
+            act.next = Kiss.byOrdinal(value);
+        }
     }
 
     /** {@code npc} comes to {@code player} of its own accord and leans in: a kiss only if the player answers it. */
@@ -208,6 +244,9 @@ public final class RomanceActs {
                         return false;
                     }
                     beside(mob, player, act, age);
+                    if (act.near != null) {
+                        return goesOn(npc, player, act, age, now);
+                    }
                     if (act.kiss == Kiss.LIPS) {
                         if (RomanceRules.parts(age, player.m_6144_(), act.answered)) {
                             HakiServerController.animate(player, Kiss.parted(FamilyServer.female(npc)), 4);
@@ -230,6 +269,16 @@ public final class RomanceActs {
                         say(npc, player, act, age >= 26);
                     }
                     if (age < act.playing.ticks) {
+                        return true;
+                    }
+                    if (act.near != null && player.f_20916_ <= 0 && npc.f_20916_ <= 0 && distance <= RomanceRules.AWAY) {
+                        // the kiss is over: hand in hand again, or, warm through with it, one of theirs
+                        act.answered = act.near.full();
+                        act.came = act.answered ? NearGame.Event.FULL : NearGame.Event.NONE;
+                        if (act.answered) {
+                            word(npc, player, "full");
+                        }
+                        turns(npc, player, act, act.answered ? Kiss.LIPS : Kiss.HOLD, now);
                         return true;
                     }
                     end(npc, player, now);
@@ -291,6 +340,130 @@ public final class RomanceActs {
         tell(Kiss.ON, npc, player, act, act.kiss.ticks());
     }
 
+    /** Hand in hand, a tick of it: true while it goes on. */
+    private static boolean goesOn(LivingEntity npc, ServerPlayer player, Act act, long age, long now) {
+        NearGame game = act.near;
+        act.began = now;
+        boolean sneak = player.m_6144_();
+        act.up |= !sneak;
+        if (act.kiss == Kiss.LIPS) {
+            if (RomanceRules.parts(age, sneak, act.answered)) {
+                HakiServerController.animate(player, Kiss.parted(FamilyServer.female(npc)), 4);
+                tell(Kiss.PART, npc, player, act, Gesture.PARTED.ticks);
+                play(npc, act, Gesture.PARTED, now);
+                act.said = act.came == NearGame.Event.FULL;
+            }
+            return true;
+        }
+        if (act.kiss == Kiss.LETGO) {
+            if (age >= act.kiss.ticks()) {
+                end(npc, player, now);
+                return false;
+            }
+            return true;
+        }
+        if (!act.kiss.holding()) {
+            if (age >= act.kiss.apart + 4 && !act.said) {
+                act.said = true;
+                speaks(npc, player, act);
+            }
+            if (age < act.kiss.ticks()) {
+                return true;
+            }
+            if (game.full()) {
+                act.answered = true; // (a kiss of theirs: it lasts as one given by a click does)
+                act.came = NearGame.Event.FULL;
+                word(npc, player, "full");
+                PieceSounds.play(npc, "piece.kibble.love", 0.6F, 1.0F);
+                turns(npc, player, act, Kiss.LIPS, now);
+                return true;
+            }
+        } else if (age < (act.kiss == Kiss.HANDS ? Kiss.TAKEN : 3)) {
+            return true; // (the hands not taken yet)
+        }
+        if (act.leaves) {
+            word(npc, player, "let");
+            turns(npc, player, act, Kiss.LETGO, now);
+            return true;
+        }
+        if (sneak && act.up) {
+            act.up = false;
+            act.answered = false;
+            act.came = game.did(Kiss.LIPS);
+            turns(npc, player, act, Kiss.LIPS, now);
+            return true;
+        }
+        if (act.next != null) {
+            Kiss next = act.next;
+            act.next = null;
+            act.theirs = false;
+            act.came = game.did(next);
+            turns(npc, player, act, next, now);
+            return true;
+        }
+        if (!act.kiss.holding()) {
+            act.came = NearGame.Event.NONE;
+            turns(npc, player, act, Kiss.HOLD, now);
+            return true;
+        }
+        if (age == Kiss.TAKEN && act.kiss == Kiss.HANDS) {
+            word(npc, player, "start");
+        }
+        switch (game.tick()) {
+            case WISH -> {
+                word(npc, player, NearLines.wish(game.wish()));
+                act.came = NearGame.Event.WISH;
+                tell(Kiss.NEWS, npc, player, act, 0);
+            }
+            case OWN -> {
+                Kiss own = game.own();
+                game.theirs(own);
+                act.theirs = true;
+                act.came = NearGame.Event.OWN;
+                turns(npc, player, act, own, now);
+            }
+            case ENOUGH -> {
+                word(npc, player, "idle");
+                turns(npc, player, act, Kiss.LETGO, now);
+            }
+            default -> {
+            }
+        }
+        return true;
+    }
+
+    /** From one scene to the next, hand in hand. */
+    private static void turns(LivingEntity npc, ServerPlayer player, Act act, Kiss next, long now) {
+        act.kiss = next;
+        act.stage = Stage.SCENE;
+        act.since = now;
+        act.said = false;
+        act.from = npc.m_20182_().m_82546_(player.m_20182_());
+        HakiServerController.animate(player, next.clip(FamilyServer.female(npc)), 4);
+        gesture(npc, next.gesture, now);
+        tell(Kiss.ON, npc, player, act, next.ticks());
+    }
+
+    /** What the partner says of what has just been done. */
+    private static void speaks(LivingEntity npc, ServerPlayer player, Act act) {
+        int roll = (int) (act.since * 7 ^ npc.m_19879_());
+        if (act.came == NearGame.Event.GRANTED || act.came == NearGame.Event.LOVED && (roll & 1) == 0) {
+            word(npc, player, act.came == NearGame.Event.GRANTED ? "granted" : "loved");
+        } else if (act.theirs) {
+            word(npc, player, "own");
+        } else if (NearLines.own(act.kiss)) {
+            word(npc, player, NearLines.word(act.kiss));
+        } else {
+            NpcBarks.quiet(npc);
+            Bubbles.say(npc, SeaRomance.after(act.kiss, temper(npc), roll));
+        }
+    }
+
+    private static void word(LivingEntity npc, ServerPlayer player, String word) {
+        NpcBarks.quiet(npc);
+        Bubbles.say(npc, NearLines.get().pick(word, temper(npc).name(), npc.m_217043_().m_188503_(1 << 20), player.m_36316_().getName(), 0));
+    }
+
     /** The partner's last step, to its place in front of the player, and facing them from there on. */
     static void beside(Mob mob, ServerPlayer player, Act act, long age) {
         float back = act.yaw + 180.0F;
@@ -322,7 +495,8 @@ public final class RomanceActs {
 
     static void tell(int kind, LivingEntity npc, ServerPlayer player, Act act, int ticks) {
         PieceNetwork.around(player, new S2CUoFx(kind, npc.m_19879_(), player.m_19879_(), player.m_20185_(), player.m_20186_(), player.m_20189_(),
-            act.yaw, 0.0F, 0.0F, act.kiss.ordinal(), 0.0F, 0.0F, 1.0F, ticks));
+            act.yaw, act.came.ordinal(), act.near == null ? 0.0F : (float) act.near.warmth(), act.kiss.ordinal(), act.near == null ? 0.0F : 1.0F,
+            act.near == null || act.near.wish() == null ? 0.0F : act.near.wish().ordinal() + 1.0F, 1.0F, ticks));
     }
 
     /** The player {@code npc} is on its way to for a kiss or a hug, or null (aboard a ship her own graph walks it there: fleet/DeckHome). */
@@ -369,11 +543,24 @@ public final class RomanceActs {
         if (player == null) {
             return;
         }
-        boolean whole = act.stage == Stage.PLAY || act.stage == Stage.SCENE && now - act.since >= act.kiss.ticks();
-        if (whole && (act.stage == Stage.SCENE || act.playing == Gesture.PARTED)) {
+        act.told = true;
+        boolean whole = act.near != null ? act.stage == Stage.SCENE && act.kiss == Kiss.LETGO && now - act.since >= act.kiss.ticks()
+            : act.stage == Stage.PLAY || act.stage == Stage.SCENE && now - act.since >= act.kiss.ticks();
+        if (act.near != null) {
+            // whatever came of it, however it ended
+            LongingServer.eases(player, npc, (int) Math.min(Longing.EVENING, act.near.eased() * Longing.CLOSE));
+            if (act.near.fulls() > 0) {
+                CompoundTag mine = FamilyServer.family(player);
+                long day = SeaTalkServer.day(player);
+                if (!mine.m_128441_(NEAR_DAY) || mine.m_128454_(NEAR_DAY) != day) {
+                    mine.m_128356_(NEAR_DAY, day);
+                    Hearts.regard(player, npc, NEAR_REGARD);
+                }
+            }
+        } else if (whole && (act.stage == Stage.SCENE || act.playing == Gesture.PARTED)) {
             LongingServer.eases(player, npc, act.kiss == Kiss.HUG ? Longing.Ask.HUG.eases : Longing.Ask.KISS.eases);
         }
-        if (act.stage == Stage.SCENE && !whole) {
+        if ((act.stage == Stage.SCENE || act.near != null && act.stage == Stage.PLAY) && !whole) {
             tell(Kiss.OFF, npc, player, act, 0);
         }
         if ((act.stage == Stage.SCENE || act.playing == Gesture.PARTED) && !busy(player)) {
@@ -408,9 +595,16 @@ public final class RomanceActs {
             return;
         }
         Act act = UPRIGHT.get(player.m_20148_());
-        if (act != null && (act.stage != Stage.SCENE || !ACTS.containsValue(act) || player.m_9236_().m_46467_() - act.seen > 5)) {
+        if (act != null && (act.stage != Stage.SCENE && act.near == null || !ACTS.containsValue(act) || player.m_9236_().m_46467_() - act.seen > 5)) {
             UPRIGHT.remove(player.m_20148_());
             player.setForcedPose(null);
+            if (act.near != null && !act.told) {
+                // hand in hand there is no end of its own on the player's screen: the partner gone from the world, it is told so here
+                act.told = true;
+                ACTS.values().remove(act);
+                tell(Kiss.OFF, player, player, act, 0);
+                HakiServerController.animate(player, "__clear__", 4);
+            }
         }
     }
 

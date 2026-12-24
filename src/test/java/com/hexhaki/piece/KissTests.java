@@ -14,6 +14,7 @@ import com.hexhaki.piece.npc.Gesture;
 import com.hexhaki.piece.npc.GesturePose;
 import com.hexhaki.piece.npc.Kiss;
 import com.hexhaki.piece.npc.KissArt;
+import com.hexhaki.piece.npc.KissCamera;
 import com.hexhaki.piece.npc.RomanceRules;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -33,6 +34,7 @@ public final class KissTests {
         clips();
         flow();
         camera();
+        film();
         hold();
         hearts();
         wiring();
@@ -45,9 +47,10 @@ public final class KissTests {
             Kiss kiss = Kiss.values()[i / 2];
             String clip = Files.readString(CLIPS.resolve(kiss.clip(i % 2 == 1) + ".json"));
             Check.that(own.add(kiss.clip(i % 2 == 1)) && (i % 2 == 1 || own.add(kiss.gesture.name())) && kiss.gesture.together(), kiss + ": a scene of its own for the partner");
-            Check.that(kiss.touch > Kiss.STEP && kiss.touch < kiss.apart && kiss.apart <= kiss.ticks(), kiss + ": they come together, then part");
-            if (kiss == Kiss.LIPS) {
-                Check.that(clip.contains("\"isLoop\": true") && clip.contains("\"returnTick\": " + Kiss.AGAIN), "the kiss on the lips goes on while held");
+            Check.that((kiss.near() || kiss.touch > Kiss.STEP) && kiss.touch < kiss.apart && kiss.apart <= kiss.ticks(), kiss + ": they come together, then part");
+            if (kiss == Kiss.LIPS || kiss.holding()) {
+                int again = kiss == Kiss.LIPS ? Kiss.AGAIN : kiss == Kiss.HANDS ? Kiss.TAKEN : 0;
+                Check.that(clip.contains("\"isLoop\": true") && clip.contains("\"returnTick\": " + again), kiss + ": it goes on while held");
             } else {
                 Check.that(clip.contains("\"endTick\": " + kiss.ticks()) && clip.contains("\"isLoop\": false"),
                     kiss + ": the player's half as long as the partner's");
@@ -57,7 +60,7 @@ public final class KissTests {
         for (boolean woman : new boolean[] {false, true}) {
             Check.that(Files.readString(CLIPS.resolve(Kiss.parted(woman) + ".json")).contains("\"endTick\": " + Gesture.PARTED.ticks), "the parting's halves alike");
         }
-        Check.that(Kiss.byOrdinal(-1) == Kiss.LIPS && Kiss.byOrdinal(99) == Kiss.LIPS, "a number out of range is no crash");
+        Check.that(Kiss.byOrdinal(-1) == Kiss.LIPS && Kiss.byOrdinal(Kiss.values().length) == Kiss.LIPS, "a number out of range is no crash");
     }
 
     /** No part jumps from one tick to the next (a turn is taken the short way round), the held kiss's round included. */
@@ -65,7 +68,7 @@ public final class KissTests {
         for (int i = 0; i < Kiss.values().length * 2; i++) {
             Kiss kiss = Kiss.values()[i / 2];
             boolean woman = i % 2 == 1;
-            float last = kiss == Kiss.LIPS ? 200.0F : kiss.ticks();
+            float last = kiss == Kiss.LIPS || kiss.holding() ? 300.0F : kiss.gesture.stays() ? kiss.ticks() + 30.0F : kiss.ticks();
             float[][] before = GesturePose.pose(kiss.gesture, 1.0F, woman);
             for (float t = 1.5F; t <= last; t += 0.5F) {
                 float[][] now = GesturePose.pose(kiss.gesture, t, woman);
@@ -87,7 +90,7 @@ public final class KissTests {
         double[] aim = new double[3];
         double[] lips = new double[3];
         for (Kiss kiss : Kiss.values()) {
-            int last = kiss == Kiss.LIPS ? 300 : kiss.ticks();
+            int last = kiss == Kiss.LIPS || kiss.holding() ? 300 : kiss.ticks();
             for (int side = -1; side <= 1; side += 2) {
                 for (int t = 0; t <= last; t++) {
                     kiss.camera(t, side, cam, aim);
@@ -104,6 +107,39 @@ public final class KissTests {
         }
     }
 
+    /** Hand in hand the camera goes on from the scene before, and the mouse turns it about the two of them as it turns a player's view. */
+    static void film() {
+        double[] cam = new double[3];
+        double[] aim = new double[3];
+        double[] was = new double[3];
+        for (Kiss from : Kiss.values()) {
+            for (Kiss to : Kiss.values()) {
+                KissCamera before = new KissCamera(from);
+                before.side(-1);
+                before.at(40.0, was, aim);
+                KissCamera now = new KissCamera(to);
+                now.after(before, 40.0);
+                for (double t = 0.0; t < 30.0; t += 0.5) {
+                    now.at(t, cam, aim);
+                    double step = Math.sqrt(Math.pow(cam[0] - was[0], 2) + Math.pow(cam[1] - was[1], 2) + Math.pow(cam[2] - was[2], 2));
+                    Check.that(step < 0.32, from + " to " + to + " at " + t + ": the camera jumps by " + step);
+                    Check.that(Math.hypot(cam[0], cam[2]) > 1.2 && Math.hypot(cam[0], cam[2] - Kiss.FACE) > 1.2, from + " to " + to + ": clear of both of them");
+                    System.arraycopy(cam, 0, was, 0, 3);
+                }
+            }
+        }
+        KissCamera turned = new KissCamera(Kiss.HOLD);
+        turned.at(40.0, was, aim);
+        turned.turn(90.0, 0.0);
+        turned.at(40.0, cam, aim);
+        Check.that(was[0] > 1.5 && cam[2] < aim[2] - 1.5, "the mouse to the right takes it from the player's right to behind them");
+        for (int i = 0; i < 80; i++) {
+            turned.turn(13.0, i < 40 ? 9.0 : -9.0);
+            turned.at(40.0, cam, aim);
+            Check.that(cam[1] >= 0.25 && cam[1] < 4.0 && Math.hypot(cam[0] - aim[0], cam[2] - aim[2]) > 0.4, "never under the ground nor over the top");
+        }
+    }
+
     static void hold() {
         Check.that(!RomanceRules.parts(RomanceRules.LINGER - 1, false, true) && RomanceRules.parts(RomanceRules.LINGER, false, true), "given by a click: a whole kiss");
         Check.that(RomanceRules.LINGER > Kiss.LEAST && (RomanceRules.LINGER - Kiss.AGAIN) % 48 == 0, "parting where its round begins: no jump");
@@ -113,6 +149,9 @@ public final class KissTests {
 
     static void hearts() {
         for (Kiss kiss : Kiss.values()) {
+            if (!kiss.hearts()) {
+                continue; // (hands held: the hearts are for what they do)
+            }
             int[] quads = new int[1];
             for (double t = 0.0; t <= 120.0; t += 1.5) {
                 double at = t;
