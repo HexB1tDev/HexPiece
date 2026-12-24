@@ -143,10 +143,18 @@ public final class CosyServer {
         return ship == null && player.m_20202_() instanceof FleetShip seated ? seated : ship;
     }
 
-    /** The evening they would have in the bed for two nearest them, or null: there is none. */
+    /** The evening they would have in the bed the spouse waits in, else in the bed for two nearest them, or null: there is none. */
     private static Evening bed(ServerPlayer player, Mob npc, ServerLevel level, FleetShip ship, long now) {
         if (ship == null) {
-            return ashore(level, player, npc, now);
+            BlockPos[] waits = Bedtime.waitsIn(npc);
+            Two two = waits == null ? null : two(level, waits[0], 0, 0);
+            if (two == null) {
+                two = two(level, player.m_20183_(), REACH, REACH_UP);
+            }
+            return two == null ? null : new Evening(player.m_20148_(), npc, -1, 0, 0, two.at, two.by, two.frame, now);
+        }
+        if (!FleetServer.moored(ship)) {
+            return null;
         }
         int[] two = FleetServer.bedForTwo(ship, player, npc);
         return two == null ? null : new Evening(player.m_20148_(), npc, ship.m_19879_(), two[0], two[1], null, null, FleetServer.bedFrame(ship, two), now);
@@ -168,6 +176,9 @@ public final class CosyServer {
         }
         long now = level.m_46467_();
         FleetShip ship = ship(player);
+        if (ship != null && !FleetServer.moored(ship)) {
+            return "sailing";
+        }
         Evening e = bed(player, mob, level, ship, now);
         if (e == null) {
             return "nobed";
@@ -179,11 +190,14 @@ public final class CosyServer {
             player.getPersistentData().m_128379_(HELD, true);
             Powers.set(player, true);
         }
+        Bedtime.ends(npc);
         RomanceActs.gesture(npc, com.hexhaki.piece.npc.Gesture.NONE, now);
         if (ship != null) {
             FleetServer.lieWith(player, ship, e.bed);
+            ShipBeds.home(player, ship, e.bed);
         } else {
             player.m_8127_();
+            player.m_9158_(level.m_46472_(), e.at, player.m_146908_(), false, true); // as any bed one lies down in
             player.m_5802_(e.at);
             ((com.hexhaki.piece.mixin.PlayerAccessor) (Object) player).hexpiece$setSleepCounter(0);
         }
@@ -193,15 +207,18 @@ public final class CosyServer {
         return null;
     }
 
-    /** Two beds side by side near {@code player}, on land; null for none. */
-    private static Evening ashore(ServerLevel level, ServerPlayer player, LivingEntity npc, long now) {
-        BlockPos from = player.m_20183_();
+    /** Two blocks' beds side by side: the head end of the left one (the player's) and of the right one, and the scene's frame in them. */
+    record Two(BlockPos at, BlockPos by, CosyBed frame) {
+    }
+
+    /** The two beds side by side nearest {@code from}, free both, within {@code reach} blocks ({@code reachUp} up and down); null for none. */
+    static Two two(ServerLevel level, BlockPos from, int reach, int reachUp) {
         double least = Double.MAX_VALUE;
         BlockPos at = null;
         int[] head = null;
-        for (int y = -REACH_UP; y <= REACH_UP; y++) {
-            for (int x = -REACH; x <= REACH; x++) {
-                for (int z = -REACH; z <= REACH; z++) {
+        for (int y = -reachUp; y <= reachUp; y++) {
+            for (int x = -reach; x <= reach; x++) {
+                for (int z = -reach; z <= reach; z++) {
                     double off = x * x + 4.0 * y * y + z * z;
                     if (off >= least) {
                         continue;
@@ -226,12 +243,12 @@ public final class CosyServer {
         }
         int[] right = CosyBed.right(head[0], head[1]);
         net.minecraft.resources.ResourceLocation id = net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKey(level.m_8055_(at).m_60734_());
-        return new Evening(player.m_20148_(), npc, -1, 0, 0, at, at.m_7918_(right[0], 0, right[1]),
-            CosyBed.blocks(at.m_123341_(), at.m_123342_(), at.m_123343_(), head[0], head[1], CosyBed.quilt(id == null ? "" : id.m_135815_())), now);
+        return new Two(at, at.m_7918_(right[0], 0, right[1]),
+            CosyBed.blocks(at.m_123341_(), at.m_123342_(), at.m_123343_(), head[0], head[1], CosyBed.quilt(id == null ? "" : id.m_135815_())));
     }
 
     /** The way the bed at {@code pos} points if its head end is there and nobody is in it, else null. */
-    private static int[] head(ServerLevel level, BlockPos pos) {
+    static int[] head(ServerLevel level, BlockPos pos) {
         BlockState state = level.m_8055_(pos);
         if (!(state.m_60734_() instanceof BedBlock) || state.m_61143_(BedBlock.f_49440_) != BedPart.HEAD || state.m_61143_(BedBlock.f_49441_)) {
             return null;
@@ -266,6 +283,9 @@ public final class CosyServer {
         EVENINGS.remove(e.player, e);
         SPOUSES.remove(e.spouse, e);
         ABED.remove(e.player);
+        if (npc != null) {
+            Bedtime.after(npc, npc.m_9236_().m_46467_());
+        }
         if (npc instanceof Mob mob) {
             FleetShip ship = e.ship >= 0 ? Decks.ship(npc.m_9236_(), e.ship) : null;
             if (ship != null) {
@@ -312,6 +332,11 @@ public final class CosyServer {
         long now = level.m_46467_();
         if (npc == null || !npc.m_6084_() || !player.m_6084_() || player.f_20916_ > 0 || npc.f_20916_ > 0 || RomanceActs.busy(player)) {
             end(e, player, npc, null);
+            return;
+        }
+        FleetShip ship = e.ship < 0 ? null : Decks.ship(level, e.ship);
+        if (ship != null && !FleetServer.moored(ship)) {
+            end(e, player, npc, "sailing"); // somebody has got her under way
             return;
         }
         if (!player.m_5803_()) {

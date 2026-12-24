@@ -27,7 +27,39 @@ public final class BedProbe {
         return new ShipType.Point("b" + x + "," + z, "bed", "root", x, y, z, facing);
     }
 
+    /** A ship's bed as a bed: only at anchor, a spring to it, and where on it somebody is. */
+    static void bed() {
+        Check.that(Beds.moored(true, 0.0) && Beds.moored(true, -0.03), "lying still at anchor");
+        Check.that(!Beds.moored(false, 0.0) && !Beds.moored(true, 0.2) && !Beds.moored(true, -0.2) && !Beds.moored(false, 0.3), "never under way, nor with the anchor up");
+        Check.that(Beds.bounce(-0.0784, true) == 0.0 && Beds.bounce(0.2, true) == 0.0, "nobody standing on it is thrown up");
+        Check.that(Math.abs(Beds.bounce(-1.0, true) - 0.66) < 1.0E-9 && Beds.bounce(-1.0, false) < 0.66, "a fall onto it is");
+        double v = Beds.bounce(-1.5, true);
+        int times = 0;
+        while (v > 0.0 && times < 50) { // every bounce lower than the last, till they stand
+            double up = v;
+            double y = 0.0;
+            do {
+                v = (v - 0.08) * 0.98;
+                y += v;
+            } while (y > 0.0);
+            double next = Beds.bounce(v, true);
+            Check.that(next < up, "lower every time");
+            v = next;
+            times++;
+        }
+        Check.that(times < 12, "and soon at rest: " + times);
+        for (double f : new double[] {0.0, 90.0, 180.0, 270.0}) {
+            double sin = Math.sin(Math.toRadians(f));
+            double cos = Math.cos(Math.toRadians(f));
+            List<ShipType.Point> beds = List.of(bed(0, 1, 0, f), bed(6, 1, 0, f));
+            Check.that(Beds.under(beds, 0, 1, 0) == 0 && Beds.under(beds, 6, 0.6, 0) == 1, "on the one, on the other");
+            Check.that(Beds.under(beds, 0.95 * sin, 1, -0.95 * cos) == 0 && Beds.under(beds, -0.95 * sin, 1, 0.95 * cos) == 0, "from the pillow to the foot of it, facing " + f);
+            Check.that(Beds.under(beds, 0.95 * cos, 1, 0.95 * sin) == -1 && Beds.under(beds, 0, 2, 0) == -1 && Beds.under(beds, 0, 0.1, 0) == -1, "not beside, over or under it");
+        }
+    }
+
     public static void pairs() {
+        bed();
         for (double f : new double[] {0.0, 90.0, 180.0, 270.0}) {
             double c = Math.cos(Math.toRadians(f));
             double s = Math.sin(Math.toRadians(f));

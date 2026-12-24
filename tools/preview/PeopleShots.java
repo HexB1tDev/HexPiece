@@ -98,8 +98,15 @@ public final class PeopleShots {
             towel(to, body, gesture, t);
         } else if (shot[0].equals("act")) {
             to.aim(new double[] {Math.sin(view) * 3.6, 1.45, Math.cos(view) * 3.6}, new double[] {0, 1.0, 0}, 38);
-            ground(to, 0x7FA05A, 0x789954);
-            body.pose = GesturePose.pose(Gesture.valueOf(shot[1]), (float) t, body.woman);
+            Gesture gesture = Gesture.valueOf(shot[1]);
+            if (gesture.abed()) {
+                body.shut = gesture == Gesture.WAIT_UP && GesturePose.dozes(t);
+                to.aim(new double[] {Math.sin(view) * 3.3 + 0.3, 1.75, Math.cos(view) * 3.3 + 0.35}, new double[] {0.3, 0.35, 0.35}, 38);
+                bed(to);
+            } else {
+                ground(to, 0x7FA05A, 0x789954);
+            }
+            body.pose = GesturePose.pose(gesture, (float) t, body.woman);
         } else if (shot[0].equals("stand")) {
             to.aim(new double[] {Math.sin(view) * 3.6, 1.45, Math.cos(view) * 3.6}, new double[] {0, 1.0, 0}, 38);
             ground(to, 0xE3D6A2, 0xDCCE97);
@@ -126,6 +133,22 @@ public final class PeopleShots {
         }
         body.draw(to);
         return to.image();
+    }
+
+    /** A bed for two about somebody sitting on the right half of it (the empty half on their left): the wall, the pillows, the quilt. */
+    static void bed(People.Canvas to) {
+        for (int half = 0; half < 2; half++) {
+            double x = half - 0.5;
+            flat(to, x + 0.01, x + 0.99, -0.5, 1.5, 0.0, half == 0 ? 0xB0384A : 0xA83345);
+            flat(to, x + 0.08, x + 0.92, -0.48, -0.02, 0.10, 0xF2EEE4);
+            to.quad(new double[][] {{x + 0.08, 0.10, -0.02}, {x + 0.92, 0.10, -0.02}, {x + 0.92, 0.0, -0.02}, {x + 0.08, 0.0, -0.02}}, null, null, 0xDCD6C8, false);
+        }
+        to.quad(new double[][] {{-0.5, 0.0, 1.5}, {1.5, 0.0, 1.5}, {1.5, -0.45, 1.5}, {-0.5, -0.45, 1.5}}, null, null, 0x7E5A3A, false);
+        to.quad(new double[][] {{-0.5, 0.55, -0.5}, {1.5, 0.55, -0.5}, {1.5, -0.45, -0.5}, {-0.5, -0.45, -0.5}}, null, null, 0x8C6643, false);
+    }
+
+    private static void flat(People.Canvas to, double x0, double x1, double z0, double z1, double y, int rgb) {
+        to.quad(new double[][] {{x0, y, z0}, {x0, y, z1}, {x1, y, z1}, {x1, y, z0}}, null, null, rgb, false);
     }
 
     /** client/npc/SwimWear.towel's numbers. */

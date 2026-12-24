@@ -1,6 +1,6 @@
 # What a player's spouse says in bed (cosy/CosyLines, server/CosyServer), written as hearts.txt is:
 # word tempers | line
-#   word: first (lying down), nobed (no bed for two near), notnow; idle (out of nowhere), in_X (the same, lying as X); hair, squeeze, kiss,
+#   word: first (lying down), nobed (no bed for two near), notnow, sailing (aboard a ship under way); waitup (sitting up in bed, the player near); idle (out of nowhere), in_X (the same, lying as X); hair, squeeze, kiss,
 #         hands, tickle (at a touch), enough (tickled too long), sweet (let go at the right moment); back, spoon, face, chest, lap (turning
 #         over); wish_X (a wish, cosy/CosyGame.Want), granted, pout (forgotten); heart (one more full), full (all five); say_X (to what the
 #         player says); up (getting up), morning (having slept)
@@ -43,6 +43,60 @@ nobed * | Where? On the floor? Find us two beds side by side, love.
 nobed * | You, me, and a bed for one? Romantic, but I'd fall out. Put two together.
 nobed easy | Love the plan. Missing the bed. Two of them, side by side, somewhere close.
 nobed gruff | Bed first. A big one. Two pushed together. Then we'll talk.
+
+# -------------------------------------------------- sailing
+sailing * | Not while we're moving, love. Drop the anchor, then drop everything else.
+sailing * | I'd roll right out of bed. Anchor first, then me.
+sailing * | Park the ship, captain. I want you all to myself, not half on the helm.
+sailing * | We're still under way! Anchor down. I'll keep your side warm.
+sailing kind | Let her rest first, love. Anchor down, and then we rest too.
+sailing timid | Um, who's steering? ...Could you drop the anchor first?
+sailing gruff | Anchor. Then bed. In that order.
+sailing chatty | Oh, oh, wait, the ship's still going! Anchor! Anchor and then cuddles!
+sailing shrewd | A moving ship, an empty helm and us in bed? Bad odds. Anchor first.
+sailing rowdy | Ha! At full sail? I like it, but no. Drop the anchor!
+sailing cunning | Stop the ship, and I'll give you a reason to never start it again.
+sailing loyal | I'll be right here. See to the anchor first, {player}.
+sailing dutiful | No captain leaves a helm unattended. Anchor, please. Then come here.
+sailing stern | Anchor first. I won't say it twice. ...I'll say please once.
+sailing easy | Just drop the anchor, love. The sea can wait. I can't.
+
+# -------------------------------------------------- waitup
+waitup * | There you are. I kept your side warm.
+waitup * | *pats the bed* Come on. The world can wait till morning.
+waitup * | I couldn't sleep without you. Didn't even try.
+waitup * | Finally! Get in here, {player}. My feet are freezing.
+waitup * | I waited up. You owe me at least ten minutes of cuddles.
+waitup * | Don't you dare say "five more minutes". Bed. Now. With me.
+waitup * | *yawns* I'm not tired. I'm just... waiting beautifully.
+waitup * | You look worn out, love. Come lie down with me a while.
+waitup * | We don't have to sleep yet. Just come and be here.
+waitup * | See this half of the bed? It's got your name on it.
+waitup * | The bed's far too big for one. Fix that, please.
+waitup * | Boots off. World off. Me on your chest. That's the plan.
+waitup * | I heard your steps and my heart did a silly little jump.
+waitup kind | Long day? Come here. Tell me all of it, or none of it.
+waitup kind | I saved you the soft pillow, love.
+waitup timid | I, um, stayed awake. I wanted to say good night properly.
+waitup timid | You can come closer. ...Please do.
+waitup gruff | You're late. ...I was worried. Get in.
+waitup gruff | Bed's warm. That's all I'm saying.
+waitup chatty | You're here, you're here! I've got four stories and I need a shoulder for them!
+waitup chatty | I counted the planks, then the stars, then the planks again. Come talk to me!
+waitup shrewd | I've done the sums. You, me, one blanket. We both profit.
+waitup shrewd | Every minute you stand there costs you a kiss. Tick, tock.
+waitup rowdy | Oi! Get in here before I come and carry you!
+waitup rowdy | Last one under the blanket's a sea cucumber!
+waitup cunning | I know something you'll like, and it starts with you lying down.
+waitup cunning | Come closer. Closer. There's room, I checked.
+waitup loyal | I'll always wait up for you, {player}. Always.
+waitup loyal | Safe and home. Now I can breathe. Come here.
+waitup dutiful | Watch is over, love. Off duty means in my arms.
+waitup dutiful | Bed's made. Lamp's lit. You're the only thing missing.
+waitup stern | Bed. You've done enough today. That's an order, sweetheart.
+waitup stern | I don't like falling asleep without you. So don't make me.
+waitup easy | Mm, there you are. I barely moved all evening. Join me.
+waitup easy | Come be lazy with me. It's my best skill.
 
 # -------------------------------------------------- notnow
 notnow * | Not this second, love. Catch your breath first.

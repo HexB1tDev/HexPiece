@@ -36,7 +36,8 @@ final class GestureModel<T extends LivingEntity> extends PlayerModel<T> {
             return null;
         }
         float age = (float) ((body.m_9236_().m_46467_() - start) & 0x3FFFFFFF) + partial;
-        return age > gesture.ticks ? null : GesturePose.pose(gesture, age, body instanceof com.hexhaki.piece.npc.Civilian who && who.female());
+        float at = gesture.shown(Math.max(0.0F, age));
+        return at < 0.0F ? null : GesturePose.pose(gesture, at, body instanceof com.hexhaki.piece.npc.Civilian who && who.female());
     }
 
     /** The whole body's part of {@code p}, about the hips, in the frame {@code body} faces. */

@@ -336,7 +336,7 @@ public final class NpcTests {
             if (com.hexhaki.piece.npc.DeckBrush.held(g)) {
                 continue; // the deck brush's are one chain, each from the last one's pose (ShipLifeTests.brush)
             }
-            boolean chain = g.sun(); // so are those in the sun, each from the last one's pose (swimwear())
+            boolean chain = g.down(); // so are those in the sun and in bed, each from the last one's pose (swimwear())
             Check.that(chain || g.ticks >= 30, g + ": long enough to be seen");
             float[][] start = com.hexhaki.piece.npc.GesturePose.pose(g, 0.0F);
             float[][] end = com.hexhaki.piece.npc.GesturePose.pose(g, g.ticks);

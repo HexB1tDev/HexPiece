@@ -50,6 +50,8 @@ public final class FleetClient {
     static final double STATION_RADIUS = 0.8;
     /** A bed's size to the eye (blocks about its middle). */
     static final double BED_RADIUS = 0.75;
+    /** How far to either side of its middle, along it, a bed is looked at as well (blocks). */
+    static final double BED_PART = 0.6;
     /** 5.1.9: how near a seat's middle the look must pass (blocks): a sitter's width. */
     static final double SEAT_RADIUS = 0.45;
     /** How long a place waits for its ship (ticks), the player held still meanwhile. */
@@ -710,9 +712,12 @@ public final class FleetClient {
             java.util.List<ShipType.Point> beds = ship.type.beds();
             for (int i = 0; i < beds.size(); i++) {
                 ShipType.Point bed = beds.get(i);
-                ship.frame.toWorld(bed.x(), bed.y(), bed.z(), w);
-                if (ball(eye, look, w, BED_RADIUS, best)) {
-                    found = new int[] {ship.m_19879_(), i};
+                double f = Math.toRadians(com.hexhaki.piece.fleet.Beds.facing(bed));
+                for (int part = -1; part <= 1; part++) { // from the pillow to the foot of it
+                    ship.frame.toWorld(bed.x() + Math.sin(f) * BED_PART * part, bed.y(), bed.z() - Math.cos(f) * BED_PART * part, w);
+                    if (ball(eye, look, w, BED_RADIUS, best)) {
+                        found = new int[] {ship.m_19879_(), i};
+                    }
                 }
             }
         }
@@ -880,7 +885,9 @@ public final class FleetClient {
             }
         }
         if (event.isUseItem() && !p.m_20159_()) {
-            int[] bed = lookedBed(p, level);
+            boolean somebody = Minecraft.m_91087_().f_91077_ instanceof net.minecraft.world.phys.EntityHitResult hit
+                && hit.m_82443_() instanceof LivingEntity body && !body.m_5803_();
+            int[] bed = somebody ? null : lookedBed(p, level); // (somebody sitting on it is who is meant)
             if (bed != null) {
                 PieceNetwork.toServer(new C2SFleet(C2SFleet.SLEEP, bed[0], bed[1]));
                 event.setCanceled(true);

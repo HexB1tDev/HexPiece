@@ -404,15 +404,24 @@ public final class FleetServer {
     }
 
     /**
-     * A ship's beds can be lain in, as Minecraft's own: at night or in a thunderstorm to sleep (no monster about, the bed not taken), by day
-     * to rest (server/RestServer). A sleeper lies there as the ship sails and turns; the night passes when everyone sleeps, as anywhere, and
-     * they get up beside the bed (her walking graph's nearest floor).
+     * Whether {@code ship} lies still at anchor: nobody sleeps, rests or goes to bed with anyone aboard a ship that is under way.
+     */
+    public static boolean moored(FleetShip ship) {
+        return Beds.moored(ship.motion.anchored, ship.motion.speed);
+    }
+
+    /**
+     * A ship's beds can be lain in, as Minecraft's own, while she lies at anchor: at night or in a thunderstorm to sleep (no monster about, the
+     * bed not taken), by day to rest (server/RestServer). Whoever may not is told why. The night passes when everyone sleeps, as anywhere,
+     * and they get up beside the bed (her walking graph's nearest floor); after a death they wake there (server/ShipBeds). If their
+     * spouse waits up in it, the two go to bed together (server/Bedtime).
      */
     public static void sleep(ServerPlayer p, FleetShip ship, int bed) {
         if (ship == null || !ship.solid() || p.m_20159_() || p.m_5803_() || bed < 0 || bed >= ship.type.beds().size()) {
             return;
         }
         if (!com.hexhaki.piece.server.CrewServer.mayAboard(p, ship, com.hexhaki.piece.crew.CrewRules.Right.SLEEP)) {
+            com.hexhaki.piece.server.ShipBeds.tell(p, "Only the captain and the crew sleep in the beds of this ship");
             return; // 6.0.9: a player's beds are her owner's and her crew's (crew/CrewRules.aboard)
         }
         DeckState st = Decks.state(p);
@@ -428,22 +437,36 @@ public final class FleetServer {
         double dy = w[1] - p.m_20186_();
         double dz = w[2] - p.m_20189_();
         if (dx * dx + dy * dy + dz * dz > SLEEP_REACH * SLEEP_REACH) {
+            com.hexhaki.piece.server.ShipBeds.tell(p, "The bed is too far away");
+            return;
+        }
+        if (com.hexhaki.piece.server.Bedtime.aboard(p, ship, bed)) {
+            return;
+        }
+        if (!moored(ship)) {
+            com.hexhaki.piece.server.ShipBeds.tell(p, ship.motion.anchored ? "The anchor is down: wait till the ship lies still"
+                : "Nobody sleeps on a ship under way: stop her and drop the anchor first, with the jump key at the helm");
             return;
         }
         ServerLevel level = (ServerLevel) p.m_9236_();
         boolean day = com.hexhaki.piece.server.RestServer.day(level);
         net.minecraft.world.phys.AABB around = new net.minecraft.world.phys.AABB(w[0] - 8.0, w[1] - 5.0, w[2] - 8.0, w[0] + 8.0, w[1] + 5.0,
             w[2] + 8.0);
-        if (!day && !level.m_6443_(net.minecraft.world.entity.Mob.class, around, m -> m instanceof net.minecraft.world.entity.monster.Enemy).isEmpty()) {
+        // (what swims in the sea under her keeps nobody awake)
+        if (!day && !level.m_6443_(net.minecraft.world.entity.Mob.class, around, m -> m instanceof net.minecraft.world.entity.monster.Enemy
+            && (Decks.aboard(m) == ship || !m.m_20069_())).isEmpty()) {
+            com.hexhaki.piece.server.ShipBeds.tell(p, "No rest now: there are monsters nearby");
             return;
         }
         for (ServerPlayer other : level.m_6443_(ServerPlayer.class, around, o -> o != p && o.m_5803_())) {
             DeckState os = Decks.state(other);
             if (os.bedShip == ship.m_19879_() && os.bedIndex == bed) {
+                com.hexhaki.piece.server.ShipBeds.tell(p, "The bed is taken");
                 return;
             }
         }
         lay(p, ship, bed);
+        com.hexhaki.piece.server.ShipBeds.home(p, ship, bed);
         if (!day) {
             level.m_8878_();
         }
@@ -488,6 +511,12 @@ public final class FleetServer {
         }
         List<ShipType.Point> beds = ship.type.beds();
         int[] pairs = ship.type.bedPairs();
+        int waits = DeckHome.waits(npc);
+        if (waits >= 0 && waits < beds.size()) {
+            // where they sit up already: the player beside them, if that half is on their left and free
+            int beside = pairs[waits];
+            return new int[] {beside >= 0 && right(ship.type, beside, waits) && DeckHome.free(ship, npc, p, beside) ? beside : waits, waits};
+        }
         double[] l = new double[3];
         ship.frame.toLocal(p.m_20185_(), p.m_20186_(), p.m_20189_(), l);
         int[] best = null;
@@ -495,9 +524,7 @@ public final class FleetServer {
         for (int i = 0; i < beds.size(); i++) {
             int j = pairs[i] >= 0 ? pairs[i] : i;
             ShipType.Point a = beds.get(i);
-            ShipType.Point b = beds.get(j);
-            if (j != i && !com.hexhaki.piece.cosy.CosyBed.onRight(new double[] {a.x(), a.y(), a.z()}, new double[] {b.x(), b.y(), b.z()}, Beds.facing(a))
-                || !DeckHome.free(ship, npc, p, i) || !DeckHome.free(ship, npc, p, j)) {
+            if (j != i && !right(ship.type, i, j) || !DeckHome.free(ship, npc, p, i) || !DeckHome.free(ship, npc, p, j)) {
                 continue;
             }
             double cost = Math.abs(a.x() - l[0]) + 2.0 * Math.abs(a.y() - l[1]) + Math.abs(a.z() - l[2]) + (j == i ? 1000.0 : 0.0);
@@ -507,6 +534,19 @@ public final class FleetServer {
             }
         }
         return best;
+    }
+
+    /** Whether bed {@code b} is to the right of whoever lies in bed {@code a}. */
+    static boolean right(ShipType type, int a, int b) {
+        ShipType.Point p = type.beds().get(a);
+        ShipType.Point q = type.beds().get(b);
+        return com.hexhaki.piece.cosy.CosyBed.onRight(new double[] {p.x(), p.y(), p.z()}, new double[] {q.x(), q.y(), q.z()}, Beds.facing(p));
+    }
+
+    /** Whether {@code mob} waits up in her bed {@code bed}, or in the half beside it. */
+    public static boolean waitsIn(FleetShip ship, Mob mob, int bed) {
+        int waits = DeckHome.waits(mob);
+        return waits >= 0 && (waits == bed || bed >= 0 && bed < ship.type.bedPairs().length && ship.type.bedPairs()[bed] == waits);
     }
 
     /** The scene's frame in the two beds {@code two} of hers ({@link #bedForTwo}), in her own frame. */

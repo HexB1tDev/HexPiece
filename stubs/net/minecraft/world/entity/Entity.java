@@ -160,4 +160,5 @@ public abstract class Entity {
     /** setShiftKeyDown (6.9.2) */ public void m_20260_(boolean down) { throw new UnsupportedOperationException(); }
     /** setSprinting (6.9.2; the original uses it) */ public void m_6858_(boolean sprinting) { throw new UnsupportedOperationException(); }
     /** thunderHit(level, bolt) */ public void m_8038_(net.minecraft.server.level.ServerLevel level, LightningBolt bolt) { throw new UnsupportedOperationException(); }
+    /** isSuppressingBounce */ public boolean m_20162_() { throw new UnsupportedOperationException(); }
 }

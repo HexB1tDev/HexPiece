@@ -17,6 +17,7 @@ import com.hexhaki.piece.cosy.CosyScene;
 import com.hexhaki.piece.cosy.CosyScene.Act;
 import com.hexhaki.piece.cosy.CosyScene.Posture;
 import com.hexhaki.piece.cosy.CosyView;
+import com.hexhaki.piece.npc.Gesture;
 import com.hexhaki.piece.npc.HeartLines;
 import com.hexhaki.piece.npc.SeaTalk;
 import com.hexhaki.piece.ui.CosyHudView;
@@ -34,6 +35,7 @@ public final class CosyTests {
         view();
         lines();
         talk();
+        waiting();
         wiring();
         Check.done("CosyTests");
     }
@@ -124,6 +126,67 @@ public final class CosyTests {
         Check.that(ways.size() == Posture.values().length, "every way of lying has its key");
     }
 
+    /** Waiting up: sat on their own half against the pillow, the empty one on their left, one pose flowing into the next. */
+    static void waiting() {
+        for (int[] way : new int[][] {{0, -1}, {1, 0}, {0, 1}, {-1, 0}}) {
+            CosyBed bed = CosyBed.blocks(10, 64, -7, way[0], way[1], CosyBed.WINE);
+            double[] at = new double[3];
+            double[] foot = new double[3];
+            double[] empty = new double[3];
+            bed.place(bed.pillow(), 0.0, CosyBed.SEAT, at);
+            bed.place(bed.pillow(), 0.0, CosyBed.SEAT - 1.0, foot);
+            bed.place(-bed.pillow(), 0.0, CosyBed.SEAT, empty);
+            int[] right = CosyBed.right(way[0], way[1]);
+            Check.that(Math.floor(at[0]) == 10 + right[0] && Math.floor(at[2]) == -7 + right[1] && at[1] == 64.5625, "sat on top of their own half, head " + way[0]);
+            double yaw = Math.atan2(-(foot[0] - at[0]), foot[2] - at[2]); // (as server/Bedtime.sit turns them)
+            Check.that(Math.abs(-Math.sin(yaw) + way[0]) < 1.0E-9 && Math.abs(Math.cos(yaw) + way[1]) < 1.0E-9, "they face the foot of it");
+            double left = (empty[0] - at[0]) * Math.cos(yaw) + (empty[2] - at[2]) * Math.sin(yaw);
+            Check.that(Math.abs(left - 2.0 * bed.pillow()) < 1.0E-9, "the empty half is on their left, where the hand pats");
+        }
+        Gesture[] all = {Gesture.BED_IN, Gesture.WAIT_UP, Gesture.PAT, Gesture.BED_OUT};
+        for (Gesture g : all) {
+            Check.that(g.abed() && g.down() && !g.sun() && !g.idle() && !g.together(), g + ": in bed, never an idle habit nor a scene for two");
+            for (boolean woman : new boolean[] {true, false}) {
+                float[][] before = null;
+                for (float t = 0.0F; t <= g.ticks; t += 0.5F) {
+                    float[][] p = com.hexhaki.piece.npc.GesturePose.pose(g, t, woman);
+                    int weight = p[0].length - 1;
+                    if (g == Gesture.WAIT_UP || g == Gesture.PAT) {
+                        Check.that(p[0][weight] == 1.0F, g + ": sat all the while");
+                        for (int leg = 4; leg <= 5; leg++) {
+                            Check.that(Math.abs(p[leg][3] - p[0][3] + 90.0F) < 1.5F,
+                                g + ": the legs lie along the bed at " + t + ": " + p[leg][3] + " " + p[0][3]);
+                        }
+                    }
+                    for (int part = 0; before != null && part < p.length; part++) {
+                        for (int c = 0; c < weight; c++) {
+                            Check.that(Math.abs(p[part][c] * p[part][weight] - before[part][c] * before[part][weight]) < 9.0F, g + ": no jump at " + t + ", part " + part);
+                        }
+                    }
+                    before = p;
+                }
+            }
+        }
+        Check.that(Gesture.WAIT_UP.shown(Gesture.WAIT_UP.ticks + 3.0F) == Gesture.WAIT_UP.ticks && Gesture.WAIT_UP.shown(Gesture.WAIT_UP.ticks + 40.0F) < 0.0F
+            && Gesture.PAT.shown((float) 0x3FFFFFFF) == 0.0F && Gesture.HUG.shown(Gesture.HUG.ticks + 1.0F) < 0.0F && Gesture.NONE.shown(0.0F) < 0.0F, "nobody stands up for a moment between two of them");
+        same(Gesture.BED_IN, Gesture.BED_IN.ticks, Gesture.WAIT_UP, 0.0F);
+        same(Gesture.WAIT_UP, Gesture.WAIT_UP.ticks, Gesture.WAIT_UP, 0.0F);
+        same(Gesture.WAIT_UP, 0.0F, Gesture.PAT, 0.0F);
+        same(Gesture.PAT, Gesture.PAT.ticks, Gesture.WAIT_UP, 0.0F);
+        same(Gesture.WAIT_UP, 0.0F, Gesture.BED_OUT, 0.0F);
+        Check.that(com.hexhaki.piece.npc.GesturePose.dozes(415.0) && !com.hexhaki.piece.npc.GesturePose.dozes(20.0), "the eyes shut in the yawn, open while they wait");
+    }
+
+    private static void same(Gesture one, float t, Gesture two, float u) {
+        float[][] a = com.hexhaki.piece.npc.GesturePose.pose(one, t, true);
+        float[][] b = com.hexhaki.piece.npc.GesturePose.pose(two, u, true);
+        for (int part = 0; part < a.length; part++) {
+            for (int c = 0; c < a[part].length; c++) {
+                Check.that(Math.abs(a[part][c] - b[part][c]) < 0.6F, one + " at " + t + " is " + two + " at " + u + ": part " + part + ", " + c + ": " + a[part][c] + " " + b[part][c]);
+            }
+        }
+    }
+
     /** What keeps powers out of it, and it out of the rest. */
     static void wiring() throws java.io.IOException {
         String net = source("network/PieceNetwork.java");
@@ -136,6 +199,12 @@ public final class CosyTests {
         Check.that(source("server/RestServer.java").contains("CosyServer.awake("), "the night waits for the two of them");
         Check.that(source("fleet/DeckHome.java").contains("CosyServer.lies("), "nothing walks a spouse out of bed");
         String server = source("server/CosyServer.java");
+        Check.that(server.contains("FleetServer.moored(ship)") && source("server/RestServer.java").contains("FleetServer.moored(ship)")
+            && source("fleet/FleetServer.java").contains("if (!moored(ship))"), "nobody goes to bed, rests or sleeps on aboard a ship under way");
+        for (String brain : new String[] {"npc/Civilian.java", "npc/SeaFighter.java"}) {
+            Check.that(source(brain).contains("Bedtime.watch(this, now)") && source(brain).contains("Bedtime.tick(this, level, now)"), brain + ": they wait up");
+        }
+        Check.that(source("fleet/DeckHome.java").contains("Bedtime.sit("), "and aboard too");
         Check.that(server.contains("PlayerLoggedOutEvent") && server.contains("ServerStoppingEvent") && server.contains("PlayerLoggedInEvent"), "powers come back however it ends");
     }
 

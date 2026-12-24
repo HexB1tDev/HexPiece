@@ -423,6 +423,7 @@ m_20153_ ()V
 m_20154_ ()Leei;
 m_20159_ ()Z
 m_20160_ ()Z
+m_20162_ ()Z
 m_20177_ (Lbyo;)Z
 m_20182_ ()Leei;
 m_20183_ ()Lgu;
@@ -1208,6 +1209,7 @@ m_8791_ (Ljava/util/UUID;)Lbfj;
 m_88315_ (Leox;IIF)V
 m_8878_ ()V
 m_8895_ ()Ldyu;
+m_8961_ ()Lgu;
 m_8999_ (Laif;DDDFF)V
 m_90583_ ()Leei;
 m_90592_ ()Lbfj;
@@ -1235,6 +1237,7 @@ m_91397_ ()Lfyx;
 m_91404_ ()Z
 m_91466_ ()Lec;
 m_91474_ (Lcom/mojang/brigadier/context/CommandContext;Ljava/lang/String;)Laig;
+m_9158_ (Lacp;Lgu;FZZ)V
 m_92147_ (Lami;)F
 m_92157_ (Lena;)V
 m_92169_ ()V

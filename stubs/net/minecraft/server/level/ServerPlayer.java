@@ -7,4 +7,6 @@ public class ServerPlayer extends net.minecraft.world.entity.player.Player {
     /** getAdvancements */ public net.minecraft.server.PlayerAdvancements m_8960_() { throw new UnsupportedOperationException(); }
     /** serverLevel */ public ServerLevel m_284548_() { throw new UnsupportedOperationException(); }
     /** teleportTo(level, x, y, z, yaw, pitch) (2.7.8) */ public void m_8999_(ServerLevel level, double x, double y, double z, float yaw, float pitch) { throw new UnsupportedOperationException(); }
+    /** setRespawnPosition */ public void m_9158_(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> level, net.minecraft.core.BlockPos pos, float angle, boolean forced, boolean tell) { throw new UnsupportedOperationException(); }
+    /** getRespawnPosition */ public net.minecraft.core.BlockPos m_8961_() { throw new UnsupportedOperationException(); }
 }

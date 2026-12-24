@@ -456,6 +456,8 @@ Ships are never sold: they are built. Each part is made at a crafting table, and
   their hair, hold them close, kiss, hold hands, tickle and turn over, in five ways of lying. **Hold a key and let go while its ring is
   golden**, and grant what they wish for, to fill the evening's five hearts. A right click is for talking, and holding the last key gets you
   up. No ability of any kind works meanwhile.
+- **They wait up for you.** At night your spouse goes to bed on their own, at home or aboard, and sits up in it until you come. **Right click**
+  them or the bed and the two of you lie down together, awake for as long as you like. Sneak and right click only talks.
 - **They miss you.** The longer you are together with nothing coming of it, the more your partner wants you: they walk over, arms open for a
   hug, or lean in for a kiss, or ask you to say you love them, to talk, to take them out, or to come to bed. A **right click** gives them
   what they ask for. Leave them standing and they pout, and that is all. Everything loving you do eases it, and after ten minutes apart
@@ -480,6 +482,8 @@ lightning leaps off your body, and milk does not cure it.
   from the rail, keep you company at the helm, and sleep in the ship's beds at night. Bigger ships have room for more friends.
 - **They know whose bed is whose.** A single bed is for the children and for friends. Two single beds set right next to each other are a
   couple's bed: your partner takes one half, and lies down beside you whenever you lie in the other, day or night.
+- **The ship's beds are real beds.** Lie down in one and it becomes your **respawn point**, wherever the ship sails afterwards; fall onto one
+  and it breaks the fall and bounces you. Nobody sleeps on a ship under way: stop her and **drop the anchor** first (the jump key at the helm).
 - They notice the voyage: setting sail, land in sight, storms, battles, morning and night, the fish by the hull and the sea beast far too
   close to it, and each of them has something to say about it.
 - **They man your cannons.** When an enemy ship, a hunting sea beast or the Kraken comes for you, the grown ones run to the guns that bear on

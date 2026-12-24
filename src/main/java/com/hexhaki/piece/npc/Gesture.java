@@ -98,7 +98,15 @@ public enum Gesture {
     /** and up again. */
     RISE(16),
     /** Asking for something (family/Longing), held until it is answered: arms wide for a hug, on the toes; the hands clasped, swaying, the eyes big. */
-    OPEN(600), PLEAD(600);
+    OPEN(600), PLEAD(600),
+    /** In bed (server/Bedtime), one after the other: down onto the mattress ({@link #WAIT_UP}'s pose at the end of it), */
+    BED_IN(18),
+    /** sitting up against the pillow, the legs out, the hands in the lap: a look at the empty half, a yawn behind the hand, the toes, */
+    WAIT_UP(640),
+    /** the empty half patted: come here (from sitting up and back to it), */
+    PAT(74),
+    /** and up again. */
+    BED_OUT(14);
 
     /** How long it lasts (ticks). */
     public final int ticks;
@@ -179,6 +187,27 @@ public enum Gesture {
     /** Whether it is one of those in the sun: on a towel, or getting down to it or up from it. */
     public boolean sun() {
         return this.ordinal() >= SETTLE.ordinal() && this.ordinal() <= RISE.ordinal();
+    }
+
+    /** Whether it is one of those in bed, waiting up. */
+    public boolean abed() {
+        return this.ordinal() >= BED_IN.ordinal() && this.ordinal() <= BED_OUT.ordinal();
+    }
+
+    /** Whether they are down on a towel or a bed: nothing of the idle kind takes them from it. */
+    public boolean down() {
+        return this.sun() || this.abed();
+    }
+
+    /** How long the end of one on a towel or a bed is held for the next to follow (ticks): the word of it takes a moment to arrive. */
+    static final float LINGERS = 10.0F;
+
+    /** How far into it a body is drawn that has been at it for {@code age} ticks; -1 once it is over. */
+    public float shown(float age) {
+        if (this.down() && age > 0x20000000) {
+            return 0.0F; // begun by a clock a moment ahead of this one (both run mod 2^30)
+        }
+        return this == NONE ? -1.0F : age <= this.ticks ? age : this.down() && age <= this.ticks + LINGERS ? this.ticks : -1.0F;
     }
 
     /** True if it is over {@code age} ticks in. */

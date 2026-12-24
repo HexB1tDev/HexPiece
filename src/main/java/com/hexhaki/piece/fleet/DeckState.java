@@ -32,6 +32,7 @@ public final class DeckState {
     public final double[] hz = new double[16];
     public double preVx;
     public double preVz;
+    public double preVy;
     /** What her solids made of the move (Minecraft's blocks come after): the world's blocks held the x or z part if theirs differs. */
     public double deckMx;
     public double deckMz;

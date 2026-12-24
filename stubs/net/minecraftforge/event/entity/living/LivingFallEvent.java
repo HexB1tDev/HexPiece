@@ -4,4 +4,6 @@ package net.minecraftforge.event.entity.living;
 /** 2.7.0: a living body landing (@Cancelable: no fall damage); the dragon's flight never ends in one. */
 public class LivingFallEvent extends LivingEvent {
     public void setCanceled(boolean cancel) { throw new UnsupportedOperationException(); }
+    public float getDistance() { throw new UnsupportedOperationException(); }
+    public void setDistance(float distance) { throw new UnsupportedOperationException(); }
 }

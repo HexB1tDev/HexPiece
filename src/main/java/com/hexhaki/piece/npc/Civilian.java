@@ -406,6 +406,7 @@ public class Civilian extends PathfinderMob implements Wed, Bathes {
             com.hexhaki.piece.server.Towns.beat(this, level, now);
         }
         com.hexhaki.piece.server.SunServer.watch(this, now);
+        com.hexhaki.piece.server.Bedtime.watch(this, now);
         if (this.busy(level, now)) {
             return; // 5.4.9: its fists up to a robber, or running for a Marine
         }
@@ -435,6 +436,9 @@ public class Civilian extends PathfinderMob implements Wed, Bathes {
         }
         if (com.hexhaki.piece.server.Hearts.walks(this, level, now)) {
             return; // on a date with their player
+        }
+        if (com.hexhaki.piece.server.Bedtime.tick(this, level, now)) {
+            return; // to bed, and waiting up for their player there
         }
         if (this.marvelling(now)) {
             return;

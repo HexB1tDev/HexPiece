@@ -190,6 +190,7 @@ public final class Decks {
         System.arraycopy(m.hz, 0, st.hz, 0, m.hits);
         st.preVx = v.f_82479_;
         st.preVz = v.f_82481_;
+        st.preVy = v.f_82480_;
         st.deckMx = m.mx;
         st.deckMz = m.mz;
         st.standingOn = m.landed ? m.landedOn : -1;
@@ -266,6 +267,13 @@ public final class Decks {
             double vz = Math.abs(done.f_82481_ - st.deckMz) > 1e-7 ? 0.0 : side.a[1];
             e.m_20334_(vx, v.f_82480_, vz);
         }
+        if (st.standingOn >= 0 && e.m_20096_() && !e.m_20162_()) {
+            double up = Beds.bounce(st.preVy, e instanceof net.minecraft.world.entity.LivingEntity);
+            if (up > 0.0 && onBed(e)) {
+                Vec3 v = e.m_20184_();
+                e.m_20334_(v.f_82479_, up, v.f_82481_); // (as Minecraft's own beds throw one up)
+            }
+        }
         if (st.standingOn >= 0 && e.m_20096_() && !e.m_20067_() && e instanceof net.minecraft.world.entity.LivingEntity) {
             st.stepDist += Math.sqrt(done.f_82479_ * done.f_82479_ + done.f_82481_ * done.f_82481_) * 0.6;
             if (st.stepDist > STEP) {
@@ -273,6 +281,22 @@ public final class Decks {
                 FleetSounds.step(e);
             }
         }
+    }
+
+    /** Whether {@code e} is on one of the beds of the ship it stands on. */
+    public static boolean onBed(Entity e) {
+        int on = state(e).standingOn;
+        for (FleetShip ship : ships(e.m_9236_())) {
+            if (!ship.solid() || on >= 0 && ship.m_19879_() != on || !ship.near(e.m_20191_(), 1.0)) {
+                continue;
+            }
+            double[] l = new double[3];
+            ship.frame.toLocal(e.m_20185_(), e.m_20186_(), e.m_20189_(), l);
+            if (Beds.under(ship.type.beds(), l[0], l[1], l[2]) >= 0) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // ------------------------------------------------------------------------------------------------------------- her hold

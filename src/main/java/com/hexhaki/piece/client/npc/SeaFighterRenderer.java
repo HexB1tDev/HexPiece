@@ -113,7 +113,8 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
             Gesture gesture = fighter.gesture();
             if (gesture != Gesture.NONE) {
                 float age = (float) ((now - fighter.gestureStart()) & 0x3FFFFFFF) + partial;
-                return age > gesture.ticks ? null : new Shown("gesture", gesture.ticks, age, GESTURE);
+                float at = gesture.shown(Math.max(0.0F, age));
+                return at < 0.0F ? null : new Shown("gesture", gesture.ticks, at, GESTURE);
             }
             return null;
         }

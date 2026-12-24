@@ -285,7 +285,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
         }
         Gesture shown = this.gesture();
         if (shown != Gesture.NONE) {
-            if (shown.sun() || !shown.over(now - this.gestureStart)) { // (one in the sun is server/SunServer's)
+            if (shown.down() || !shown.over(now - this.gestureStart)) { // (one in the sun is server/SunServer's)
                 return true;
             }
             this.setGesture(Gesture.NONE, now);
@@ -577,7 +577,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
 
     /** 4.7.2: turns to {@code other} and does {@code gesture} now (a salute to a great officer: server/NpcBarks). */
     public void greet(LivingEntity other, Gesture gesture) {
-        if (this.foe != null || this.move != null || this.m_9236_() == null || this.gesture().sun()) {
+        if (this.foe != null || this.move != null || this.m_9236_() == null || this.gesture().down()) {
             return;
         }
         this.face(other);
@@ -677,6 +677,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
             com.hexhaki.piece.server.SeaShipsServer.crewCheck(this, level); // 5.3.8: a ship's crew whose ship is gone is its own again
         }
         com.hexhaki.piece.server.SunServer.watch(this, now);
+        com.hexhaki.piece.server.Bedtime.watch(this, now);
         if (this.paused(level, now)) {
             return;
         }
@@ -754,6 +755,9 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
         if (com.hexhaki.piece.server.RomanceActs.tick(this, level, now) || com.hexhaki.piece.server.Hearts.walks(this, level, now)) {
             return true;
         }
+        if (com.hexhaki.piece.server.Bedtime.tick(this, level, now)) {
+            return true; // to bed, and waiting up for their player there
+        }
         if (this.inTalk(now)) {
             this.m_21573_().m_26573_();
             this.m_21563_().m_24960_(this.talkWith, 30.0F, 30.0F);
@@ -772,7 +776,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
     public void talking(LivingEntity with, long until) {
         this.talkWith = with;
         this.talkUntil = until;
-        if (with != null && !this.gesture().sun()) { // (up from a towel at its own pace: SunServer.watch)
+        if (with != null && !this.gesture().down()) { // (up from a towel at its own pace: SunServer.watch)
             this.endGesture(until);
         }
     }

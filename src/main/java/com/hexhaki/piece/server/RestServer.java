@@ -53,6 +53,12 @@ public final class RestServer {
             return;
         }
         DeckState st = Decks.state(player);
+        com.hexhaki.piece.fleet.FleetShip ship = st.bedShip < 0 || CosyServer.abed(player) ? null : Decks.ship(level, st.bedShip);
+        if (ship != null && !com.hexhaki.piece.fleet.FleetServer.moored(ship)) {
+            player.m_6145_(false, true);
+            ShipBeds.tell(player, "The ship is under way: nobody sleeps till she lies at anchor again");
+            return;
+        }
         if (day(level) || CosyServer.awake(player)) {
             ((PlayerAccessor) (Object) player).hexpiece$setSleepCounter(0);
             st.rests = true;

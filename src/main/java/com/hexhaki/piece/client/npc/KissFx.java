@@ -118,6 +118,7 @@ public final class KissFx {
             case PARTED -> age < 24.0;
             case EMBRACE -> age > Kiss.HUG.touch && age < Kiss.HUG.apart;
             case SUN -> age > 44.0 && age < gesture.ticks - 40; // dozing in the sun
+            case WAIT_UP -> com.hexhaki.piece.npc.GesturePose.dozes(age);
             case CHEEK, BROW, DIP, LIFT -> {
                 for (Kiss kiss : Kiss.values()) {
                     if (kiss.gesture == gesture) {

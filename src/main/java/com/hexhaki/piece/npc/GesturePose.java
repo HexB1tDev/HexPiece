@@ -83,6 +83,10 @@ public final class GesturePose {
             sun(p, gesture, t);
             return p;
         }
+        if (gesture.abed()) {
+            abed(p, gesture, t);
+            return p;
+        }
         boolean legs = false;
         switch (gesture) {
             case LOOKOUT -> {
@@ -603,6 +607,57 @@ public final class GesturePose {
         for (float[] part : p) {
             part[WEIGHT] = w;
         }
+    }
+
+    /**
+     * Sitting up in bed: onto the mattress and up from it by the weight of the pose; the long wait and the pat on the empty half (the one on
+     * their left) begin and end as each other do, so nothing jumps between them.
+     */
+    static void abed(float[][] p, Gesture gesture, float t) {
+        boolean waits = gesture == Gesture.WAIT_UP;
+        float w = gesture == Gesture.BED_IN ? smooth(t / gesture.ticks) : gesture == Gesture.BED_OUT ? 1.0F - smooth(t / gesture.ticks) : 1.0F;
+        float u = waits ? t : 0.0F;
+        float breath = (float) Math.sin(u * Math.PI * 2.0 / 80.0);
+        float toes = (float) Math.sin(u * Math.PI * 2.0 / 32.0) * hump(u, 40.0F, 200.0F, 20.0F);
+        float glance = hump(u, 214.0F, 300.0F, 16.0F);
+        float yawn = hump(u, 386.0F, 446.0F, 15.0F);
+        float lean = hump(u, 486.0F, 612.0F, 26.0F);
+        float pat = gesture == Gesture.PAT ? hump(t, 4.0F, 70.0F, 13.0F) : hump(u, 228.0F, 292.0F, 14.0F);
+        float beat = pat * Math.max(0.0F, (float) Math.sin((gesture == Gesture.PAT ? t - 16.0F : u - 240.0F) * Math.PI * 2.0 / 13.0));
+        p[BODY][PITCH] = 13.0F + 0.8F * breath + 5.0F * yawn;
+        p[BODY][Y] = SIT;
+        p[BODY][ROLL] = -3.0F * lean; // (nodding off, almost)
+        // the hands one over the other in the lap
+        arm(p, RIGHT_ARM, -33.0F - 1.0F * breath, -31.0F, 0.0F);
+        arm(p, LEFT_ARM, -38.0F - 1.0F * breath, 29.0F, 0.0F);
+        // the right one up before the mouth
+        p[RIGHT_ARM][PITCH] = mix(p[RIGHT_ARM][PITCH], -103.0F, yawn);
+        p[RIGHT_ARM][YAW] = mix(p[RIGHT_ARM][YAW], -36.0F, yawn);
+        // the left one out over the empty half, patting it
+        p[LEFT_ARM][PITCH] = mix(p[LEFT_ARM][PITCH], -20.0F, pat);
+        p[LEFT_ARM][YAW] = mix(p[LEFT_ARM][YAW], 0.0F, pat);
+        p[LEFT_ARM][ROLL] = mix(p[LEFT_ARM][ROLL], -46.0F, pat) - 15.0F * beat;
+        p[HEAD][PITCH] = mix(-4.0F + 1.0F * breath, -16.0F, yawn) + 9.0F * pat + 7.0F * lean;
+        p[HEAD][YAW] = gesture == Gesture.PAT ? 0.0F : 38.0F * glance;
+        p[HEAD][ROLL] = 6.0F * hump(u, 40.0F, 200.0F, 20.0F) - 11.0F * lean + (gesture == Gesture.PAT ? 8.0F * pat : 0.0F);
+        // the legs flat along the mattress
+        p[RIGHT_LEG][PITCH] = -77.0F + 0.8F * breath + 5.0F * yawn;
+        p[LEFT_LEG][PITCH] = -77.0F + 0.8F * breath + 5.0F * yawn;
+        p[RIGHT_LEG][ROLL] = 3.0F + 2.5F * toes;
+        p[LEFT_LEG][ROLL] = -3.0F - 2.5F * toes;
+        for (float[] part : p) {
+            part[WEIGHT] = w;
+        }
+    }
+
+    /** Whether the eyes are shut so far into the wait: in the yawn, and nearly nodding off after it. */
+    public static boolean dozes(double t) {
+        return t > 393.0 && t < 440.0 || t > 508.0 && t < 592.0;
+    }
+
+    /** 0, eased to 1 over {@code ease} ticks from {@code from}, and back to 0 by {@code to}. */
+    static float hump(float t, float from, float to, float ease) {
+        return smooth(Math.max(0.0F, Math.min(1.0F, Math.min(t - from, to - t) / ease)));
     }
 
     /** One slow breath in and out (ticks): both poses are whole numbers of them long. */

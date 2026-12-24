@@ -162,6 +162,8 @@ F net/minecraft/client/CameraType THIRD_PERSON_FRONT Lnet/minecraft/client/Camer
 M net/minecraft/world/entity/player/Abilities m_35942_ ()F                            # [srg] getFlyingSpeed: joined.tsrg byl a ()F m_35942_; byl = Abilities (Player byo fO ()Lbyl; m_150110_ getAbilities, which the original uses with f_35935_ flying, f_35936_ mayfly, m_35943_ setFlyingSpeed)
 M com/mojang/blaze3d/vertex/VertexConsumer m_5954_ (FFFFFFFFFIIFFF)V                  # [srg] vertex(x, y, z, r, g, b, a, u, v, overlay, light, nx, ny, nz): joined.tsrg ein a (FFFFFFFFFIIFFF)V m_5954_ (ein = VertexConsumer: m_252986_, m_85969_ as used); BufferBuilder eie overrides it (its fast path)
 C net/minecraftforge/event/entity/living/LivingFallEvent                              # [forge] 1.20.1 event/entity/living/LivingFallEvent.java (@Cancelable, extends LivingEvent)
+M net/minecraftforge/event/entity/living/LivingFallEvent getDistance ()F              # [forge] 1.20.1 event/entity/living/LivingFallEvent.java:42 "public float getDistance() { return distance; }"
+M net/minecraftforge/event/entity/living/LivingFallEvent setDistance (F)V             # [forge] 1.20.1 event/entity/living/LivingFallEvent.java:43 "public void setDistance(float distance) { this.distance = distance; }"
 M net/minecraftforge/event/entity/living/LivingFallEvent setCanceled (Z)V             # [forge] eventbus Event.setCanceled, the event is @Cancelable
 C net/minecraftforge/event/entity/living/LivingKnockBackEvent                         # [forge] 1.20.1 event/entity/living/LivingKnockBackEvent.java (@Cancelable, extends LivingEvent; posted by ForgeHooks.onLivingKnockBack from LivingEntity.knockback)
 M net/minecraftforge/event/entity/living/LivingKnockBackEvent setCanceled (Z)V        # [forge] eventbus Event.setCanceled, the event is @Cancelable
@@ -1065,3 +1067,6 @@ F net/minecraft/world/level/block/BedBlock f_49441_ Lnet/minecraft/world/level/b
 C net/minecraft/world/level/block/state/properties/BedPart   # [srg] mappings net.minecraft.world.level.block.state.properties.BedPart -> dco
 F net/minecraft/world/level/block/state/properties/BedPart HEAD Lnet/minecraft/world/level/block/state/properties/BedPart;   # [srg] mappings "HEAD -> a"; joined.tsrg dco "a HEAD"
 F net/minecraft/world/effect/MobEffects f_19617_ Lnet/minecraft/world/effect/MobEffect;   # [srg] ABSORPTION: mappings "MobEffect ABSORPTION -> v"; joined.tsrg bfc "v f_19617_"
+M net/minecraft/server/level/ServerPlayer m_9158_ (Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/core/BlockPos;FZZ)V   # [mapped] MCPConfig 1.20.1 joined.tsrg ServerPlayer.setRespawnPosition: a bed lain in counts as the respawn point (server/CosyServer, server/ShipBeds)
+M net/minecraft/server/level/ServerPlayer m_8961_ ()Lnet/minecraft/core/BlockPos;   # [mapped] MCPConfig 1.20.1 joined.tsrg ServerPlayer.getRespawnPosition
+M net/minecraft/world/entity/Entity m_20162_ ()Z   # [mapped] MCPConfig 1.20.1 joined.tsrg Entity.isSuppressingBounce (public: sneaking), as BedBlock.updateEntityAfterFallOn asks

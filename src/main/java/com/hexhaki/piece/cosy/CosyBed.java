@@ -24,6 +24,8 @@ public record CosyBed(double x, double y, double z, double facing, double half, 
     static final double BERTH = 0.6;
     /** Half a ship's single bed. */
     static final double SINGLE = 0.76;
+    /** From the middle between the pillows to where one sits up against them, the legs down the bed (blocks, toward the head). */
+    public static final double SEAT = -0.12;
     /** The wine red a quilt has where the bed has no colour of its own. */
     public static final int WINE = 0xB0384A;
 

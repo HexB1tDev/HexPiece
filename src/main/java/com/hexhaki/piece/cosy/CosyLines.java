@@ -30,7 +30,7 @@ public final class CosyLines {
 
     /** Every word there is to have lines for. */
     public static List<String> words() {
-        List<String> out = new ArrayList<>(List.of("first", "nobed", "notnow", "idle", "sweet", "granted", "pout", "enough", "heart", "full", "up", "morning"));
+        List<String> out = new ArrayList<>(List.of("first", "nobed", "notnow", "sailing", "waitup", "idle", "sweet", "granted", "pout", "enough", "heart", "full", "up", "morning"));
         for (CosyScene.Act act : new CosyScene.Act[] {CosyScene.Act.HAIR, CosyScene.Act.SQUEEZE, CosyScene.Act.KISS, CosyScene.Act.HANDS, CosyScene.Act.TICKLE}) {
             out.add(act.name().toLowerCase(Locale.ROOT));
         }

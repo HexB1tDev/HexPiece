@@ -57,7 +57,7 @@ public final class ShipBoard {
 
     /** One player on their way to a ship that was unloaded: her id, where they stood before, until when she may appear. */
     record Pending(ServerPlayer player, UUID ship, ServerLevel level, double[] sent, ServerLevel fromLevel, double fx, double fy, double fz,
-        float yaw, float pitch, long until) {
+        float yaw, float pitch, long until, boolean bed) {
     }
 
     static final Map<UUID, Pending> PENDING = WorldMemory.of(new HashMap<>());
@@ -136,16 +136,7 @@ public final class ShipBoard {
                 tell(player, "The ship is still coming into the world: try again in a moment");
                 return 0;
             }
-            if (player.m_20159_()) {
-                player.m_8127_();
-            }
-            PENDING.remove(player.m_20148_());
-            double[] local = FleetServer.deckSpot(ship.type);
-            double[] w = new double[3];
-            ship.frame.toWorld(local[0], local[1], local[2], w);
-            Decks.state(player).saidShip = -1;
-            player.m_8999_((ServerLevel) ship.m_9236_(), w[0], w[1] + 0.5, w[2], ship.yawDegrees(), player.m_146909_());
-            PieceNetwork.sendTo(player, new S2CFleetPlace(ship.m_20148_(), local[0], local[1], local[2], 0.0F));
+            set(player, ship, FleetServer.deckSpot(ship.type));
             tell(player, "Aboard the " + named(ship.name, ship.type.bare.name));
             return 1;
         }
@@ -154,22 +145,59 @@ public final class ShipBoard {
             tell(player, "No ship afloat: a shipwright builds one from its parts");
             return 0;
         }
-        ShipBerths.Berth berth = noted.getValue();
-        ServerLevel level = ShipBerths.level(server, berth.level());
+        send(player, noted.getKey(), noted.getValue(), ShipBerths.level(server, noted.getValue().level()), null);
+        tell(player, "On the way to the ship...");
+        return 1;
+    }
+
+    /** {@code player}, back from a death, to {@code spot} (null: by the helm) of the ship {@code id}, wherever she is; false if she is nowhere. */
+    static boolean wakes(ServerPlayer player, UUID id, double[] spot) {
+        MinecraftServer server = player.m_284548_().m_7654_();
+        for (ServerLevel level : server.m_129785_()) {
+            if (level.m_8791_(id) instanceof FleetShip ship && ship.ready()) {
+                if (!ship.solid()) {
+                    return false;
+                }
+                set(player, ship, spot == null ? FleetServer.deckSpot(ship.type) : spot);
+                return true;
+            }
+        }
+        ShipBerths.Berth berth = ShipBerths.where(server, id);
+        ServerLevel level = berth == null ? null : ShipBerths.level(server, berth.level());
+        if (level == null) {
+            return false;
+        }
+        send(player, id, berth, level, spot);
+        return true;
+    }
+
+    /** {@code player} set at {@code local} of {@code ship}, here now. */
+    private static void set(ServerPlayer player, FleetShip ship, double[] local) {
+        if (player.m_20159_()) {
+            player.m_8127_();
+        }
+        PENDING.remove(player.m_20148_());
+        double[] w = new double[3];
+        ship.frame.toWorld(local[0], local[1], local[2], w);
+        Decks.state(player).saidShip = -1;
+        player.m_8999_((ServerLevel) ship.m_9236_(), w[0], w[1] + 0.5, w[2], ship.yawDegrees(), player.m_146909_());
+        PieceNetwork.sendTo(player, new S2CFleetPlace(ship.m_20148_(), local[0], local[1], local[2], 0.0F));
+    }
+
+    /** {@code player} on the way to {@code spot} (null: by the helm) of a ship that is not loaded, where her berth last noted her. */
+    private static void send(ServerPlayer player, UUID id, ShipBerths.Berth berth, ServerLevel level, double[] spot) {
         ShipType hull = ShipTypes.get(berth.hull());
-        double[] local = hull == null ? new double[] {0.0, 0.0, 0.0} : FleetServer.deckSpot(hull);
+        double[] local = spot != null ? spot : hull == null ? new double[] {0.0, 0.0, 0.0} : FleetServer.deckSpot(hull);
         double[] w = new double[3];
         new Frame(berth.x(), berth.y(), berth.z(), berth.yaw()).toWorld(local[0], local[1], local[2], w);
         if (player.m_20159_()) {
             player.m_8127_();
         }
-        PENDING.put(player.m_20148_(), new Pending(player, noted.getKey(), level, local, player.m_284548_(), player.m_20185_(),
-            player.m_20186_(), player.m_20189_(), player.m_146908_(), player.m_146909_(), level.m_46467_() + WAIT));
+        PENDING.put(player.m_20148_(), new Pending(player, id, level, local, player.m_284548_(), player.m_20185_(),
+            player.m_20186_(), player.m_20189_(), player.m_146908_(), player.m_146909_(), level.m_46467_() + WAIT, spot != null));
         Decks.state(player).saidShip = -1;
         player.m_8999_(level, w[0], w[1] + 0.5, w[2], (float) Math.toDegrees(berth.yaw()), player.m_146909_());
-        PieceNetwork.sendTo(player, new S2CFleetPlace(noted.getKey(), local[0], local[1], local[2], 0.0F));
-        tell(player, "On the way to the ship...");
-        return 1;
+        PieceNetwork.sendTo(player, new S2CFleetPlace(id, local[0], local[1], local[2], 0.0F));
     }
 
     /** Each tick: those on their way to an unloaded ship set by her helm once she is there, or brought back if she never comes. */
@@ -191,6 +219,9 @@ public final class ShipBoard {
                 if (!ship.solid()) {
                     back(player, p, "The ship is going down");
                     continue;
+                }
+                if (p.bed()) {
+                    continue; // beside the bed they last slept in: they were sent to the very spot
                 }
                 // set where her fitted decks have room by her helm (her berth's hull was bare): told again only if it moved
                 double[] local = FleetServer.deckSpot(ship.type);

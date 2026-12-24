@@ -115,10 +115,13 @@ final class DeckHome {
         if (h.doing != ShipLife.Doing.SUN && mob instanceof Bathes) {
             SunServer.dress((Mob & Bathes) mob, now);
         }
+        if (kisses == null && !out && !RomanceActs.holds(mob) && ShipFamily.talking(mob, now) && h.sitsUp(ship, mob, level, now)) {
+            return HOLD; // a talk in bed
+        }
         if (kisses != null || out || RomanceActs.holds(mob) || ShipFamily.talking(mob, now)) {
             // someone to attend to: out of bed or off the seat, to them, and still while it lasts
             brushDown(mob, now);
-            if (kisses != null || mob.m_5803_()) {
+            if (kisses != null || mob.m_5803_() || com.hexhaki.piece.server.Bedtime.sits(mob)) {
                 up(ship, mob, st);
             }
             h.spell = Long.MIN_VALUE;
@@ -145,7 +148,7 @@ final class DeckHome {
             return HOLD;
         }
         if (mob instanceof Acts body && body.gesture() != Gesture.NONE && !DeckBrush.held(body.gesture()) && !body.gesture().together()
-            && !body.gesture().sun()
+            && !body.gesture().down()
             && !body.gesture().over((now - body.gestureStart()) & 0x3FFFFFFF)) {
             st.navMovedAt = now; // a yawn, a look at something: it stands for it, and goes on
             return HOLD;
@@ -164,6 +167,13 @@ final class DeckHome {
         boolean asleep = mob.m_5803_();
         boolean bedtime = ShipLife.night(sea.time(), seed, child) && !sea.battle();
         int half = sea.battle() ? -1 : beside(ship, mob, level);
+        if (asleep && half < 0 && bedtime && h.arrived && h.doing == ShipLife.Doing.BED && h.place == st.bedIndex
+            && com.hexhaki.piece.server.Bedtime.waitsFor(mob, level) != null) {
+            // the captain is up again, or back: so are they, sitting where they lay
+            st.bedShip = -1;
+            mob.m_5796_();
+            asleep = false;
+        }
         if (asleep && (half < 0 ? bedtime : st.bedIndex == half) && lies(ship, mob, st, level)) {
             return HOLD;
         }
@@ -217,6 +227,13 @@ final class DeckHome {
             }
             st.navMovedAt = now;
             SunServer.lie((Mob & Bathes) mob, level, now, (float) Math.toDegrees(h.way) + ship.yawDegrees());
+            return HOLD;
+        }
+        if (h.arrived && h.doing == ShipLife.Doing.BED) {
+            st.navMovedAt = now;
+            if (h.joins || !h.sitsUp(ship, mob, level, now)) {
+                h.arrive(ship, mob, st, level, now); // nobody to wait up for (any more): asleep
+            }
             return HOLD;
         }
         if (h.arrived) {
@@ -276,6 +293,10 @@ final class DeckHome {
         switch (what) {
             case BED -> {
                 this.place = freeBed(ship, mob, level, l);
+                int twin = this.place < 0 || !partner(ship, mob) || captainBed(ship, level) >= 0 ? -1 : ship.type.bedPairs()[this.place];
+                if (twin >= 0 && FleetServer.right(ship.type, this.place, twin) && bedFree(ship, mob, level, twin)) {
+                    this.place = twin; // the captain's side is the left one
+                }
                 if (this.place >= 0) {
                     ShipType.Point bed = ship.type.beds().get(this.place);
                     this.goal = nav.nearest(bed.x(), bed.y() - 0.6, bed.z(), INTO);
@@ -490,6 +511,9 @@ final class DeckHome {
                 this.spell = Long.MIN_VALUE;
                 return;
             }
+            if (!this.joins && com.hexhaki.piece.server.Bedtime.waitsFor(mob, level) != null) {
+                return; // they sit up in it for the captain ({@link #sitsUp})
+            }
             ShipType.Point bed = ship.type.beds().get(this.place);
             double[] at = new double[3];
             double[] w = new double[3];
@@ -504,6 +528,35 @@ final class DeckHome {
                 this.spell = Long.MIN_VALUE;
             }
         }
+    }
+
+    /** The bed of hers {@code mob} has got to and waits up in, -1 none. */
+    static int waits(Mob mob) {
+        DeckHome h = Decks.state(mob).home;
+        return h != null && h.arrived && h.doing == ShipLife.Doing.BED && com.hexhaki.piece.server.Bedtime.sits(mob) ? h.place : -1;
+    }
+
+    /** Sitting up in the bed they have got to while the captain is awake (server/Bedtime), as she lies or sails; false if there is no waiting. */
+    private boolean sitsUp(FleetShip ship, Mob mob, ServerLevel level, long now) {
+        if (!this.arrived || this.doing != ShipLife.Doing.BED || !(mob instanceof Acts) || mob.m_5803_() || !bedFree(ship, mob, level, this.place)) {
+            return false;
+        }
+        ServerPlayer captain = com.hexhaki.piece.server.Bedtime.waitsFor(mob, level);
+        if (captain == null) {
+            return false;
+        }
+        int twin = ship.type.bedPairs()[this.place];
+        com.hexhaki.piece.cosy.CosyBed bed = FleetServer.bedFrame(ship,
+            new int[] {twin >= 0 && FleetServer.right(ship.type, twin, this.place) ? twin : this.place, this.place});
+        double[] l = new double[3];
+        double[] at = new double[3];
+        double[] foot = new double[3];
+        bed.place(bed.pillow(), 0.0, com.hexhaki.piece.cosy.CosyBed.SEAT, l);
+        ship.frame.toWorld(l[0], l[1], l[2], at);
+        bed.place(bed.pillow(), 0.0, com.hexhaki.piece.cosy.CosyBed.SEAT - 1.0, l);
+        ship.frame.toWorld(l[0], l[1], l[2], foot);
+        com.hexhaki.piece.server.Bedtime.sit((Mob & Acts) mob, captain, at, foot, now);
+        return true;
     }
 
     private void face(FleetShip ship, Mob mob) {
@@ -573,12 +626,16 @@ final class DeckHome {
         if (mob.m_20202_() == ship && ship.isSeat(ship.stationOf(mob))) {
             mob.m_8127_();
         }
-        if (!mob.m_5803_() || st.bedShip < 0) {
+        int waits = waits(mob);
+        if (waits < 0 && (!mob.m_5803_() || st.bedShip < 0)) {
             return;
         }
-        int index = st.bedIndex;
+        int index = waits < 0 ? st.bedIndex : waits;
         st.bedShip = -1;
-        mob.m_5796_();
+        if (mob.m_5803_()) {
+            mob.m_5796_();
+        }
+        com.hexhaki.piece.server.Bedtime.risen(mob);
         DeckNav nav = DeckNav.of(ship.type);
         List<ShipType.Point> beds = ship.type.beds();
         if (nav == null || index < 0 || index >= beds.size()) {

@@ -25,7 +25,45 @@ public final class Beds {
     /** Above the mattress (blocks), as Minecraft lays a sleeper above its own beds. */
     public static final double ABOVE = 0.12;
 
+    /** How much of a fall is left on a bed, and how much of it one is thrown up again with; slower than this (blocks a tick) one just lands. */
+    public static final float SOFT = 0.5F;
+    public static final double SPRING = 0.66;
+    static final double LANDS = -0.15;
+    /** Half a bed's width and length about its middle (blocks), and how far under the top of its bedding its planks may hold one. */
+    static final double HALF_WIDE = 0.80;
+    static final double HALF_LONG = 1.05;
+    static final double UNDER = 0.65;
+    static final double OVER = 0.30;
+    /** A ship slower than this (blocks a tick), her anchor down, lies still. */
+    static final double STILL = 0.04;
+
     private Beds() {
+    }
+
+    /** Whether a ship lies still at anchor: only then does anyone go to bed aboard her. */
+    public static boolean moored(boolean anchored, double speed) {
+        return anchored && Math.abs(speed) < STILL;
+    }
+
+    /** The upward speed one is thrown off a bed with, having come down on it at {@code vy}; 0 for none. */
+    public static double bounce(double vy, boolean living) {
+        return vy < LANDS ? -vy * SPRING * (living ? 1.0 : 0.8) : 0.0;
+    }
+
+    /** The bed whose mattress a point of her frame is on, -1 none. */
+    public static int under(List<ShipType.Point> beds, double x, double y, double z) {
+        for (int i = 0; i < beds.size(); i++) {
+            ShipType.Point bed = beds.get(i);
+            double f = Math.toRadians(facing(bed));
+            double dx = x - bed.x();
+            double dz = z - bed.z();
+            double along = Math.abs(dx * Math.sin(f) - dz * Math.cos(f));
+            double across = Math.abs(dx * Math.cos(f) + dz * Math.sin(f));
+            if (along <= HALF_LONG && across <= HALF_WIDE && y >= bed.y() - UNDER && y <= bed.y() + OVER) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     /** The tallest a berth's shape may be (blocks) and still be what one lies on (a headboard is taller). */

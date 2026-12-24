@@ -103,6 +103,11 @@ public final class SeaTalkServer {
             event.setCancellationResult(InteractionResult.SUCCESS);
             return;
         }
+        if (Bedtime.answers(player, (LivingEntity) target)) {
+            event.setCanceled(true); // they sat up in bed for them: to bed
+            event.setCancellationResult(InteractionResult.SUCCESS);
+            return;
+        }
         if (open(player, (LivingEntity) target)) {
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.SUCCESS);

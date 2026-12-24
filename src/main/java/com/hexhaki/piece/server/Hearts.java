@@ -125,7 +125,7 @@ public final class Hearts {
 
     /** Whether {@code npc} is free for it: awake, on their feet, neither fighting, running, talking nor in a kiss. */
     static boolean free(Mob npc, long now) {
-        return !npc.m_5803_() && !npc.m_20159_() && !RomanceActs.holds(npc) && !ShipFamily.talking(npc, now) && !Wreck.wrecked(npc)
+        return !npc.m_5803_() && !npc.m_20159_() && !Bedtime.sits(npc) && !RomanceActs.holds(npc) && !ShipFamily.talking(npc, now) && !Wreck.wrecked(npc)
             && !(npc instanceof SeaFighter fighter && fighter.busy()) && !(npc instanceof Civilian civilian && civilian.running());
     }
 
