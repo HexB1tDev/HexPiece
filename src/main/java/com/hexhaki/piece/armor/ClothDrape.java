@@ -323,7 +323,7 @@ public final class ClothDrape {
             return 0.0F;
         }
         float front = Math.min(1.0F, (FRONT_START - z) / (FRONT_START - FRONT_FULL));
-        float bust = pose.female ? bust(y, pose.bounce) * pose.full * ramp(x, SIDE_FULL, SIDE_END) : 0.0F;
+        float bust = pose.female ? bust(y, pose.bounce) * pose.full * FemaleBody.bustAcross(x) * ramp(x, SIDE_FULL, SIDE_END) : 0.0F;
         float belly = belly(y, pose.swell) * ramp(x, BELLY_SIDE_FULL, BELLY_SIDE_END);
         return Math.max(bust, belly) * front;
     }
@@ -405,6 +405,14 @@ public final class ClothDrape {
         }
         float[] xs = pose.swell > 0.0F ? new float[] {-SIDE_END, -SIDE_FULL, -BELLY_SIDE_END, -BELLY_SIDE_FULL, BELLY_SIDE_FULL, BELLY_SIDE_END,
             SIDE_FULL, SIDE_END} : new float[] {-SIDE_END, -SIDE_FULL, SIDE_FULL, SIDE_END};
+        if (pose.female) { // and where the bust's sides round off
+            float[][] across = FemaleBody.BUST_ACROSS;
+            int had = xs.length;
+            xs = java.util.Arrays.copyOf(xs, had + across.length);
+            for (int i = 0; i < across.length; i++) {
+                xs[had + i] = across[i][0];
+            }
+        }
         float[] out = new float[1 + ys.length + belly.length + xs.length];
         out[0] = ys.length + belly.length;
         System.arraycopy(ys, 0, out, 1, ys.length);
@@ -447,11 +455,16 @@ public final class ClothDrape {
 
     /** Whether a face reaches across height {@code y} (some corner above it, some below). */
     static boolean spans(float[][] poly, int n, float y) {
+        return spans(poly, n, 1, y);
+    }
+
+    /** ... across the plane {@code axis} = {@code y}. */
+    static boolean spans(float[][] poly, int n, int axis, float y) {
         boolean above = false;
         boolean below = false;
         for (int k = 0; k < n; k++) {
-            above |= poly[k][1] < y - 1.0E-4F;
-            below |= poly[k][1] > y + 1.0E-4F;
+            above |= poly[k][axis] < y - 1.0E-4F;
+            below |= poly[k][axis] > y + 1.0E-4F;
         }
         return above && below;
     }
@@ -487,6 +500,9 @@ public final class ClothDrape {
         int ny = (int) cuts[0];
         for (int i = 1; i < cuts.length; i++) {
             int axis = i <= ny ? 1 : 0;
+            if (!spans(quad, 4, axis, cuts[i])) {
+                continue; // all of the face on one side of it
+            }
             java.util.List<float[][]> next = new java.util.ArrayList<>();
             for (float[][] piece : pieces) {
                 split(piece, axis, cuts[i], next);

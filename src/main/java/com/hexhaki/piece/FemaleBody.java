@@ -18,16 +18,19 @@ public final class FemaleBody {
     public static final float ARMS = 0.75F;
     public static final float HIPS = 1.25F;
     public static final float THIGHS = 1.1F;
-    public static final float BUST_TOP = 1.5F;
-    public static final float BUST_TIP = 4.5F;
-    public static final float BUST_BOTTOM = 6.0F;
+    public static final float BUST_TOP = 1.2F;
+    public static final float BUST_TIP = 3.7F;
+    public static final float BUST_BOTTOM = 5.8F;
     public static final float BUST_FRONT = -2.0F;
     public static final float BUST_OUT = -3.6F;
     /** A woman player's bust, of the figure's own depth (a townswoman's, a pirate's and a Marine's is their own: npc/Build.chest). */
     public static final float PLAYER = 1.25F;
     /** Down the bust between its top and its tip, and between its tip and its bottom, how far out it is (of its depth): round all the way down, no edge anywhere. */
-    static final float[][] BUST_OVER = {{0.34F, 0.50F}, {0.62F, 0.85F}, {0.84F, 1.0F}};
-    static final float[][] BUST_UNDER = {{0.20F, 1.0F}, {0.55F, 0.84F}, {0.85F, 0.45F}};
+    static final float[][] BUST_OVER = {{0.22F, 0.36F}, {0.46F, 0.70F}, {0.70F, 0.92F}, {0.88F, 1.0F}};
+    static final float[][] BUST_UNDER = {{0.20F, 1.0F}, {0.50F, 0.89F}, {0.77F, 0.66F}, {0.94F, 0.36F}};
+    /** Across it, from her right to her left (model pixels), how much of that depth it has: each side full and round, a soft dip between them. */
+    public static final float[][] BUST_ACROSS = {{-4.0F, 0.66F}, {-3.2F, 0.92F}, {-2.2F, 1.0F}, {-1.1F, 0.94F}, {0.0F, 0.80F}, {1.1F, 0.94F},
+        {2.2F, 1.0F}, {3.2F, 0.92F}, {4.0F, 0.66F}};
     /** The points of {@link #bustProfile}. */
     public static final int BUST_POINTS = 2 + BUST_OVER.length + BUST_UNDER.length;
     /**
@@ -48,8 +51,8 @@ public final class FemaleBody {
     public static final double FALL = 0.45;
     /** A small bust moves less than the figure's own, a full one more, up to this; and the heights its tip keeps between (model pixels). */
     public static final float LIVELY = 1.3F;
-    public static final float TIP_HIGH = 3.1F;
-    public static final float TIP_LOW = 5.6F;
+    public static final float TIP_HIGH = 2.6F;
+    public static final float TIP_LOW = 4.8F;
     /**
      * HexGhoul's belly profile (a woman who is carrying): down the torso (model pixels from the shoulders), how far out (of its fullest,
      * family/Pregnancy.BELLY_OUT). client/render/FemaleFigure draws the skin's belly from it, armor/ClothDrape carries the clothes over it.
@@ -137,18 +140,75 @@ public final class FemaleBody {
         return out;
     }
 
+    /** How much of the bust's depth it has at {@code x} across it. */
+    public static float bustAcross(float x) {
+        float[][] p = BUST_ACROSS;
+        float at = Math.max(p[0][0], Math.min(p[p.length - 1][0], x));
+        for (int i = 0; i + 1 < p.length; i++) {
+            if (at <= p[i + 1][0]) {
+                return p[i][1] + (p[i + 1][1] - p[i][1]) * (at - p[i][0]) / (p[i + 1][0] - p[i][0]);
+            }
+        }
+        return p[p.length - 1][1];
+    }
+
+    /**
+     * The faces of a bust {@code size} full on the torso (model pixels), its tip {@code rise} above and {@code aside} of its rest,
+     * {@code grow} the second layer's stand-off: each four corners and, last, the way it faces.
+     */
+    public static float[][][] bustFaces(float rise, float aside, float size, float grow) {
+        float[][] down = bustProfile(rise);
+        int columns = BUST_ACROSS.length - 1;
+        float[][][] out = new float[(down.length - 1) * (columns + 2)][][];
+        float deep = (BUST_FRONT - BUST_OUT) * size;
+        float front = BUST_FRONT - grow;
+        int at = 0;
+        for (int i = 0; i + 1 < down.length; i++) {
+            float ya = down[i][0];
+            float yb = down[i + 1][0];
+            float oa = down[i][1];
+            float ob = down[i + 1][1];
+            float slope = Math.max(-0.8F, Math.min(0.6F, (oa - ob) * deep / Math.max(0.01F, yb - ya)));
+            for (int c = 0; c < columns; c++) {
+                float[] l = BUST_ACROSS[c];
+                float[] r = BUST_ACROSS[c + 1];
+                float xl = l[0] + Math.signum(l[0]) * grow;
+                float xr = r[0] + Math.signum(r[0]) * grow;
+                float turn = Math.max(-0.6F, Math.min(0.6F, (l[1] - r[1]) * Math.max(oa, ob) * deep / (xr - xl)));
+                out[at++] = new float[][] {{xl + aside * oa, ya, front - oa * l[1] * deep}, {xr + aside * oa, ya, front - oa * r[1] * deep},
+                    {xr + aside * ob, yb, front - ob * r[1] * deep}, {xl + aside * ob, yb, front - ob * l[1] * deep}, {turn, slope, -1.0F}};
+            }
+            for (int side = -1; side <= 1; side += 2) {
+                float[] e = BUST_ACROSS[side < 0 ? 0 : columns];
+                float x = e[0] + side * grow;
+                out[at++] = new float[][] {{x, ya, front}, {x + aside * oa, ya, front - oa * e[1] * deep},
+                    {x + aside * ob, yb, front - ob * e[1] * deep}, {x, yb, front}, {side, 0.0F, 0.0F}};
+            }
+        }
+        return out;
+    }
+
     /** How far out (of its depth) that bust is at height {@code y}. */
     public static float bustAt(float y, float rise) {
         if (y <= BUST_TOP || y >= BUST_BOTTOM) {
             return 0.0F;
         }
-        float[][] p = bustProfile(rise);
-        for (int i = 0; i + 1 < p.length; i++) {
-            if (y <= p[i + 1][0]) {
-                return p[i][1] + (p[i + 1][1] - p[i][1]) * (y - p[i][0]) / Math.max(1.0E-4F, p[i + 1][0] - p[i][0]);
+        float tip = BUST_TIP - rise;
+        return y <= tip ? along(BUST_OVER, (y - BUST_TOP) / (tip - BUST_TOP), 0.0F, 1.0F) : along(BUST_UNDER, (y - tip) / (BUST_BOTTOM - tip), 1.0F, 0.0F);
+    }
+
+    /** {@code p}'s height at {@code t} (0..1) along it, from {@code from} at its beginning to {@code to} at its end. */
+    private static float along(float[][] p, float t, float from, float to) {
+        float t0 = 0.0F;
+        float v0 = from;
+        for (float[] q : p) {
+            if (t <= q[0]) {
+                return v0 + (q[1] - v0) * (t - t0) / (q[0] - t0);
             }
+            t0 = q[0];
+            v0 = q[1];
         }
-        return 0.0F;
+        return v0 + (to - v0) * (t - t0) / (1.0F - t0);
     }
 
     private static float lively(float size) {

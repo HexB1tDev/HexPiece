@@ -225,20 +225,14 @@ public final class CosyBody {
     /** client/render/FemaleFigure's: rounded, on the torso's front, painted with the skin's own. */
     private static void bust(Place on, double size, boolean jacket, CosyLimb.Sink to) {
         double g = jacket ? 0.25 : 0.0;
-        double front = FemaleBody.BUST_FRONT - g;
-        double deep = (FemaleBody.BUST_FRONT - FemaleBody.BUST_OUT) * size;
-        double x0 = -4.0 - g;
-        double x1 = 4.0 + g;
-        double v = jacket ? 36.0 : 20.0;
-        float[][] p = FemaleBody.bustProfile(0.0F);
-        for (int i = 0; i + 1 < p.length; i++) {
-            double ya = p[i][0];
-            double za = front - p[i][1] * deep;
-            double yb = p[i + 1][0];
-            double zb = front - p[i + 1][1] * deep;
-            front(on, v, new double[][] {{x0, ya, za}, {x1, ya, za}, {x1, yb, zb}, {x0, yb, zb}}, to);
-            front(on, v, new double[][] {{x0, ya, front}, {x0, ya, za}, {x0, yb, zb}, {x0, yb, front}}, to);
-            front(on, v, new double[][] {{x1, yb, front}, {x1, yb, zb}, {x1, ya, za}, {x1, ya, front}}, to);
+        for (float[][] f : FemaleBody.bustFaces(0.0F, 0.0F, (float) size, (float) g)) {
+            boolean turned = f[4][0] > 0.0F && f[4][2] == 0.0F; // her left side, wound the other way about
+            double[][] corners = new double[4][];
+            for (int i = 0; i < 4; i++) {
+                float[] at = f[turned ? 3 - i : i];
+                corners[i] = new double[] {at[0], at[1], at[2]};
+            }
+            front(on, jacket ? 36.0 : 20.0, corners, to);
         }
     }
 

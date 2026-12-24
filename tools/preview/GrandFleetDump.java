@@ -165,23 +165,12 @@ public final class GrandFleetDump {
         faces(frame, 1, c);
         if (bust && pose.female) {
             // FemaleFigure.bust's rounded wedge on the torso
-            float[][] profile = FemaleBody.bustProfile(pose.bounce);
-            float front = FemaleBody.BUST_FRONT;
-            float deep = FemaleBody.BUST_FRONT - FemaleBody.BUST_OUT;
-            for (int i = 0; i + 1 < profile.length; i++) {
-                float ya = profile[i][0];
-                float yb = profile[i + 1][0];
-                float za = front - profile[i][1] * deep;
-                float zb = front - profile[i + 1][1] * deep;
-                float[][][] quads = {{{-4, ya, za}, {4, ya, za}, {4, yb, zb}, {-4, yb, zb}}, {{-4, ya, front}, {-4, ya, za}, {-4, yb, zb}, {-4, yb, front}},
-                    {{4, ya, front}, {4, ya, za}, {4, yb, zb}, {4, yb, front}}};
-                for (float[][] q : quads) {
-                    for (float[] p : q) {
-                        ClothDrape.carry(p, ClothGeo.BODY, pose);
-                    }
-                    emitTri(frame, 6, q[0], q[1], q[2]);
-                    emitTri(frame, 6, q[0], q[2], q[3]);
+            for (float[][] q : FemaleBody.bustFaces(pose.bounce, 0.0F, 1.0F, 0.0F)) {
+                for (int i = 0; i < 4; i++) {
+                    ClothDrape.carry(q[i], ClothGeo.BODY, pose);
                 }
+                emitTri(frame, 6, q[0], q[1], q[2]);
+                emitTri(frame, 6, q[0], q[2], q[3]);
             }
         }
     }

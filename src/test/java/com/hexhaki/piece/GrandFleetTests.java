@@ -347,6 +347,17 @@ public final class GrandFleetTests {
                     sharpest = Math.max(sharpest, turn);
                 }
             }
+            for (float[][] f : FemaleBody.bustFaces(rise, 0.4F, 1.5F, 0.0F)) {
+                Check.that(f.length == 5, "four corners and a way to face");
+                for (int i = 0; i < 4; i++) {
+                    float out = FemaleBody.BUST_FRONT - f[i][2];
+                    float x = f[i][0] - (out > 0.0F ? 0.4F * FemaleBody.bustAt(f[i][1], rise) : 0.0F);
+                    Check.that(Math.abs(x) < 4.001F && out > -1.0E-4F && out < 1.6F * 1.5F + 1.0E-3F, "on the chest: " + x + ", " + out);
+                    if (f[4][2] != 0.0F) {
+                        Check.near(out, 1.6 * 1.5 * FemaleBody.bustAt(f[i][1], rise) * FemaleBody.bustAcross(x), 1.0E-3, "one shape for the body and the cloth over it");
+                    }
+                }
+            }
             Check.near(FemaleBody.bustAt(FemaleBody.BUST_TIP - rise, rise), 1.0, 1.0E-5, "as deep as ever at the tip");
             Check.that(sharpest < Math.toRadians(45.0), "no edge on the fullest either: " + Math.toDegrees(sharpest));
         }
@@ -381,7 +392,7 @@ public final class GrandFleetTests {
         Check.near(ClothDrape.bust(FemaleBody.BUST_TIP - 0.5F, 0.5F), 1.6, 1.0E-5, "the tip bounces with hers");
         ClothDrape.Pose pose = new ClothDrape.Pose().rest(true);
         pose.female = true;
-        Check.near(ClothDrape.swellAt(0.0F, FemaleBody.BUST_TIP, -2.3F, pose), 1.6, 1.0E-5, "the shirt's front over the tip");
+        Check.near(ClothDrape.swellAt(-2.2F, FemaleBody.BUST_TIP, -2.3F, pose), 1.6, 1.0E-5, "the shirt's front over the tip");
         Check.near(ClothDrape.swellAt(0.0F, FemaleBody.BUST_TIP, 2.3F, pose), 0.0, 1.0E-6, "the back untouched");
         Check.near(ClothDrape.swellAt(9.0F, FemaleBody.BUST_TIP, -2.3F, pose), 0.0, 1.0E-6, "nothing past the torso's sides");
         Check.near(ClothDrape.swellAt(0.0F, 8.8F, -2.3F, pose), 0.0, 1.0E-6, "no belly unless she carries");
@@ -412,7 +423,17 @@ public final class GrandFleetTests {
                         frontWoman = Math.min(frontWoman, b.data[c * ClothDrape.STRIDE + 2]);
                     }
                 }
-                Check.that(frontWoman < frontMan - 1.0F, outfit + " " + fit + ": her top stands out over her bust (" + frontMan + " -> "
+                for (float side : new float[] {-2.2F, 2.2F}) { // folded where her bust is at its fullest: the cloth over the skin there
+                    float over = Float.MAX_VALUE;
+                    for (int c = 0; c < b.corners; c++) {
+                        float y = b.data[c * ClothDrape.STRIDE + 1];
+                        if (Math.abs(b.data[c * ClothDrape.STRIDE] - side) < 0.05F && y > 3.3F && y < 4.2F) {
+                            over = Math.min(over, b.data[c * ClothDrape.STRIDE + 2]);
+                        }
+                    }
+                    Check.that(over < FemaleBody.BUST_OUT, outfit + " " + fit + ": her top over her skin at " + side + ": " + over);
+                }
+                Check.that(frontWoman < frontMan - 1.2F, outfit + " " + fit + ": her top stands out over her bust (" + frontMan + " -> "
                     + frontWoman + ")");
                 Check.that(frontWoman > frontMan - 1.7F, outfit + " " + fit + ": by her bust's depth, no more");
                 Check.that(b.corners > a.corners, outfit + " " + fit + ": its front cut at the bust's folds");

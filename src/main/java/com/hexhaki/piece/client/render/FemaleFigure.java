@@ -97,26 +97,9 @@ public final class FemaleFigure {
         Matrix4f m = pose.m_85850_().m_252922_();
         Matrix3f n = pose.m_85850_().m_252943_();
         float grow = jacket ? 0.25F : 0.0F;
-        float x0 = -4.0F - grow;
-        float x1 = 4.0F + grow;
-        float front = FemaleBody.BUST_FRONT - grow;
-        float deep = (FemaleBody.BUST_FRONT - FemaleBody.BUST_OUT) * size;
         float v0 = jacket ? 36.0F : 20.0F;
-        float[][] profile = FemaleBody.bustProfile(sway[0]);
-        for (int i = 0; i + 1 < profile.length; i++) {
-            float ya = profile[i][0];
-            float yb = profile[i + 1][0];
-            float za = front - profile[i][1] * deep;
-            float zb = front - profile[i + 1][1] * deep;
-            float sa = sway[1] * profile[i][1];
-            float sb = sway[1] * profile[i + 1][1];
-            float ny = Math.max(-0.8F, Math.min(0.6F, (zb - za) / Math.max(0.01F, yb - ya)));
-            quad(consumer, m, n, light, tint, v0, new float[][] {{x0 + sa, ya, za}, {x1 + sa, ya, za}, {x1 + sb, yb, zb}, {x0 + sb, yb, zb}}, 0.0F,
-                ny, -1.0F);
-            for (float x : new float[] {x0, x1}) {
-                quad(consumer, m, n, light, tint, v0, new float[][] {{x, ya, front}, {x + sa, ya, za}, {x + sb, yb, zb}, {x, yb, front}},
-                    Math.signum(x), 0.0F, 0.0F);
-            }
+        for (float[][] f : FemaleBody.bustFaces(sway[0], sway[1], size, grow)) {
+            quad(consumer, m, n, light, tint, v0, new float[][] {f[0], f[1], f[2], f[3]}, f[4][0], f[4][1], f[4][2]);
         }
         pose.m_85849_();
     }
@@ -169,7 +152,7 @@ public final class FemaleFigure {
                              float nz) {
         for (float[] c : corners) {
             float across = Math.max(-4.0F, Math.min(4.0F, c[0]));
-            float u = (24.0F + across - (nx != 0.0F ? Math.signum(across) * 0.25F : 0.0F)) / 64.0F;
+            float u = (24.0F + across - (nz == 0.0F ? Math.signum(across) * 0.25F : 0.0F)) / 64.0F;
             float v = (v0 + c[1]) / 64.0F;
             consumer.m_252986_(m, c[0] / 16.0F, c[1] / 16.0F, c[2] / 16.0F).m_6122_(tint >> 16 & 255, tint >> 8 & 255, tint & 255, 255).m_7421_(u, v)
                 .m_86008_(OverlayTexture.f_118083_).m_85969_(light).m_252939_(n, nx, ny, nz).m_5752_();

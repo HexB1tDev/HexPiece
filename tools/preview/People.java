@@ -480,23 +480,12 @@ final class People {
 
         private void bust(Canvas to, BufferedImage skin, int tint, boolean jacket) {
             double grow = jacket ? 0.25 : 0.0;
-            double front = com.hexhaki.piece.FemaleBody.BUST_FRONT - grow;
-            double deep = (com.hexhaki.piece.FemaleBody.BUST_FRONT - com.hexhaki.piece.FemaleBody.BUST_OUT) * this.build().chest();
-            double x0 = -4 - grow;
-            double x1 = 4 + grow;
-            double v0 = jacket ? 36 : 20;
-            float[][] f = com.hexhaki.piece.FemaleBody.bustProfile(this.sway[0]);
-            for (int i = 0; i + 1 < f.length; i++) {
-                double ya = f[i][0];
-                double yb = f[i + 1][0];
-                double za = front - f[i][1] * deep;
-                double zb = front - f[i + 1][1] * deep;
-                double sa = this.sway[1] * f[i][1];
-                double sb = this.sway[1] * f[i + 1][1];
-                this.part(to, skin, tint, v0, new double[][] {{x0 + sa, ya, za}, {x1 + sa, ya, za}, {x1 + sb, yb, zb}, {x0 + sb, yb, zb}});
-                for (double x : new double[] {x0, x1}) {
-                    this.part(to, skin, tint, v0, new double[][] {{x, ya, front}, {x + sa, ya, za}, {x + sb, yb, zb}, {x, yb, front}});
+            for (float[][] f : com.hexhaki.piece.FemaleBody.bustFaces(this.sway[0], this.sway[1], this.build().chest(), (float) grow)) {
+                double[][] corners = new double[4][];
+                for (int i = 0; i < 4; i++) {
+                    corners[i] = new double[] {f[i][0], f[i][1], f[i][2]};
                 }
+                this.part(to, skin, tint, jacket ? 36 : 20, corners);
             }
         }
 
