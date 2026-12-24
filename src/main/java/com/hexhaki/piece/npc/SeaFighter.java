@@ -887,7 +887,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
      * ship's crew, neither fighting, running nor already on its way, and no event's own.
      */
     public boolean free() {
-        return this.m_6084_() && this.leader.isEmpty() && !this.busy() && !this.called()
+        return this.m_6084_() && this.leader.isEmpty() && !this.busy() && !this.called() && !com.hexhaki.piece.server.SiegeServer.foe(this)
             && !this.getPersistentData().m_128441_(com.hexhaki.piece.server.SeaShipsServer.CREW)
             && !this.getPersistentData().m_128441_(com.hexhaki.piece.server.WorldEvents.TAG);
     }

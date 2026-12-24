@@ -145,7 +145,7 @@ public final class WantedServer {
         LivingEntity victim = event.getEntity();
         WantedRules.Crime crime = victim instanceof SeaFighter fighter && fighter.faction() == Faction.MARINE ? WantedRules.Crime.STRUCK_MARINE
             : victim instanceof Civilian || victim instanceof Child ? WantedRules.Crime.STRUCK_TOWNSFOLK : null;
-        if (crime == null || victim.m_9236_() == null || own(player, victim)) {
+        if (crime == null || victim.m_9236_() == null || own(player, victim) || SiegeServer.foe(victim)) {
             return;
         }
         long now = victim.m_9236_().m_46467_();
@@ -163,8 +163,8 @@ public final class WantedServer {
             return;
         }
         LivingEntity victim = event.getEntity();
-        if (own(player, victim)) {
-            return;
+        if (own(player, victim) || SiegeServer.foe(victim)) {
+            return; // (those who land to fight for an island are at war with whoever holds it: no crime, no stars, no hunters on top)
         }
         if (victim instanceof SeaFighter fighter && fighter.faction() == Faction.MARINE) {
             crime(player, WantedRules.Crime.killedMarine(fighter.rank()));

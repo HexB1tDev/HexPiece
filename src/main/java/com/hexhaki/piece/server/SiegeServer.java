@@ -239,6 +239,11 @@ public final class SiegeServer {
         return ground.m_60795_() || !ground.m_60819_().m_76178_() || level.m_6924_(Heightmap.Types.MOTION_BLOCKING, x, z) != y ? Integer.MIN_VALUE : y;
     }
 
+    /** Whether {@code body} came ashore to fight for an island. */
+    public static boolean foe(Entity body) {
+        return body instanceof SeaFighter && body.getPersistentData().m_128441_(FOE);
+    }
+
     /** Whether {@code flag} has a place where it stands: a siege's own, or over an island of the one's who raised it. */
     public static boolean stands(ServerLevel level, IslandFlag flag) {
         Siege s = WARS.get(flag.island());

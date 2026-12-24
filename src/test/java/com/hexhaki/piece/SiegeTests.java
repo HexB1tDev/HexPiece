@@ -163,6 +163,9 @@ public final class SiegeTests {
         Check.that(Files.readString(code.resolve("server/Realm.java")).contains("m_128441_(SiegeServer.FOE)"), "an owner's peace does not take a siege's foes away");
         Check.that(Files.readString(code.resolve("client/boss/BossFx.java")).contains("SiegeHudView.draw("), "the card is drawn under the bosses' bars");
         Check.that(Files.readString(code.resolve("client/fleet/FleetRenderer.java")).contains("IslandFlagRenderer::new"), "the flag is seen");
+        String wanted = Files.readString(code.resolve("server/WantedServer.java"));
+        Check.that(wanted.split("SiegeServer\\.foe\\(victim\\)", -1).length == 3, "those who land for an island are fought, struck and beaten, without a crime");
+        Check.that(Files.readString(code.resolve("npc/SeaFighter.java")).contains("SiegeServer.foe(this)"), "and no one else calls them away");
         String deed = Files.readString(code.resolve("ui/DeedView.java"));
         Check.that(deed.contains("Raise your flag") && !deed.contains("\"Buy"), "no island is for sale");
     }

@@ -413,7 +413,7 @@ and **Raise your flag**. The flag of your crew is planted by the mayor and climb
 blocks of it, three minutes in all, and far longer while a foe stands at its foot.
 
 - **Three waves** land to take it down, each stronger than the last, larger against a crew and against someone who holds islands already.
-  The Marines come for a pirate, and pirates come for a Marine.
+  The Marines come for a pirate, and pirates come for a Marine. Fighting them is no crime: it brings no wanted stars.
 - **Their commander** comes down from the sky once the flag is up: one of the Marines' admirals, or the captain the pirates send. Beat them
   and the island is yours. Each island you hold makes the next commander stronger.
 - **Left alone** for a minute, the flag is struck, and the island is on its guard for five.
