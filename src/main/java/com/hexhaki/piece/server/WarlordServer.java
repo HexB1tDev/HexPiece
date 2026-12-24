@@ -30,6 +30,7 @@ import com.hexhaki.piece.quest.Deed;
 import com.hexhaki.piece.style.FightingStyle;
 import com.hexhaki.piece.treasure.TreasureBlades;
 import com.hexhaki.piece.world.Islands;
+import com.hexhaki.piece.world.OlderLand;
 import com.hexhaki.piece.world.Strongholds;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -54,6 +55,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
@@ -75,6 +77,8 @@ public final class WarlordServer {
     static final String DATA = "hexhaki_warlords";
     /** How near a player brings a warlord to his place (blocks): well before he is seen. */
     static final double NEAR = 120.0;
+    /** How far round a stronghold's middle no land may be older than it (blocks): its walls, its ground and a little of the way up. */
+    static final double LAND = 96.0;
     /** The guards before the gate: right of the middle and ahead of it as the stronghold is drawn (its gate north), and how near an
      *  intruder is before they fight. */
     static final int[][] POSTS = {{-7, -34}, {7, -34}, {-11, -39}, {11, -39}, {-5, -43}, {5, -43}};
@@ -93,18 +97,25 @@ public final class WarlordServer {
     }
 
     /**
-     * What is kept with the world: when each is back, whose guards are posted, where each stronghold's floor lies, and which stay where they
-     * were found before the East Blue grew (Strongholds.stay).
+     * What is kept with the world: when each is back, whose guards are posted, where each stronghold's floor lies; which stand where an
+     * older version had them because people have found them there, and the islands whose land is older than the strongholds
+     * (Strongholds.settle).
      */
     static final class Saved extends SavedData {
         final Map<Strongholds.Keep, Long> back = new EnumMap<>(Strongholds.Keep.class);
         final Map<Strongholds.Keep, Integer> floor = new EnumMap<>(Strongholds.Keep.class);
         final Set<Strongholds.Keep> posted = EnumSet.noneOf(Strongholds.Keep.class);
-        final Set<Strongholds.Keep> stay = EnumSet.noneOf(Strongholds.Keep.class);
+        /** Those that stood as in Strongholds.FIRST while the rest had moved out (a world of Strongholds.GROWN). */
+        final Set<Strongholds.Keep> first = EnumSet.noneOf(Strongholds.Keep.class);
+        /** Where the found ones stand: the chunk each starts in and its island's cell. */
+        final Map<Strongholds.Keep, long[]> found = new EnumMap<>(Strongholds.Keep.class);
+        final Set<Long> barred = new java.util.TreeSet<>();
+        /** Which strongholds' places the world was last kept with (Strongholds.NOW's); none yet: 0. */
+        int era;
 
         static Saved load(CompoundTag tag) {
             Saved saved = new Saved();
-            boolean before = !tag.m_128441_("Seas"); // last kept while the East Blue was a third as wide
+            saved.era = tag.m_128441_("Seas") ? tag.m_128451_("Seas") : Strongholds.FIRST;
             for (Strongholds.Keep keep : Strongholds.Keep.values()) {
                 if (tag.m_128441_("Back_" + keep.key)) {
                     saved.back.put(keep, tag.m_128454_("Back_" + keep.key));
@@ -115,9 +126,16 @@ public final class WarlordServer {
                 if (tag.m_128471_("Posted_" + keep.key)) {
                     saved.posted.add(keep);
                 }
-                if (before ? saved.posted.contains(keep) || saved.floor.containsKey(keep) : tag.m_128471_("Stay_" + keep.key)) {
-                    saved.stay.add(keep);
+                if (tag.m_128471_("Stay_" + keep.key)) {
+                    saved.first.add(keep);
                 }
+                if (tag.m_128441_("FoundX_" + keep.key)) {
+                    saved.found.put(keep, new long[] {tag.m_128451_("FoundX_" + keep.key), tag.m_128451_("FoundZ_" + keep.key),
+                        tag.m_128454_("FoundI_" + keep.key), tag.m_128454_("FoundJ_" + keep.key)});
+                }
+            }
+            for (int n = 0; tag.m_128441_("Barred_" + n); n++) {
+                saved.barred.add(tag.m_128454_("Barred_" + n));
             }
             return saved;
         }
@@ -127,9 +145,62 @@ public final class WarlordServer {
             this.back.forEach((keep, at) -> tag.m_128356_("Back_" + keep.key, at));
             this.floor.forEach((keep, y) -> tag.m_128405_("Floor_" + keep.key, y));
             this.posted.forEach(keep -> tag.m_128379_("Posted_" + keep.key, true));
-            tag.m_128405_("Seas", 2);
-            this.stay.forEach(keep -> tag.m_128379_("Stay_" + keep.key, true));
+            tag.m_128405_("Seas", this.era);
+            this.first.forEach(keep -> tag.m_128379_("Stay_" + keep.key, true));
+            this.found.forEach((keep, at) -> {
+                tag.m_128405_("FoundX_" + keep.key, (int) at[0]);
+                tag.m_128405_("FoundZ_" + keep.key, (int) at[1]);
+                tag.m_128356_("FoundI_" + keep.key, at[2]);
+                tag.m_128356_("FoundJ_" + keep.key, at[3]);
+            });
+            int n = 0;
+            for (long island : this.barred) {
+                tag.m_128356_("Barred_" + n++, island);
+            }
             return tag;
+        }
+
+        /**
+         * The strongholds given their places in the world of {@code seed}, its saved land {@code land}. The first time a world opens
+         * with them as they are now, those people have found stay where they were found, and an island with land already made is no place
+         * for the others: nothing would be built on it, and its warlord would have no hall to stand in.
+         */
+        void settle(long seed, OlderLand land) {
+            if (this.era < Strongholds.NOW) {
+                if (this.era > 0) {
+                    Set<Strongholds.Keep> been = EnumSet.copyOf(this.first);
+                    been.addAll(this.posted);
+                    been.addAll(this.floor.keySet());
+                    Strongholds.then(seed, this.era, this.first).forEach((keep, site) -> {
+                        if (been.contains(keep)) {
+                            this.found.put(keep, new long[] {site.chunkX(), site.chunkZ(), site.i(), site.j()});
+                        }
+                    });
+                }
+                this.first.clear();
+                this.apply(seed);
+                for (int tries = 0; tries < 64; tries++) {
+                    boolean older = false;
+                    for (Strongholds.Site site : Strongholds.of(seed).values()) {
+                        if (!this.found.containsKey(site.keep()) && land.about(site.x(), site.z(), LAND)) {
+                            older |= this.barred.add(Islands.of(site.i(), site.j()));
+                        }
+                    }
+                    if (!older) {
+                        break;
+                    }
+                    this.apply(seed);
+                }
+                this.era = Strongholds.NOW;
+                this.m_77762_();
+            }
+            this.apply(seed);
+        }
+
+        private void apply(long seed) {
+            Map<Strongholds.Keep, Strongholds.Site> stand = new EnumMap<>(Strongholds.Keep.class);
+            this.found.forEach((keep, at) -> stand.put(keep, Strongholds.at(keep, (int) at[0], (int) at[1], at[2], at[3], seed)));
+            Strongholds.settle(seed, stand, this.barred);
         }
     }
 
@@ -137,11 +208,12 @@ public final class WarlordServer {
         return level.m_7654_().m_129783_().m_8895_().m_164861_(Saved::load, Saved::new, DATA);
     }
 
-    /** As a world opens, before any of its ground is made: the strongholds already found stay where they are. */
+    /** As a world opens, before any more of its ground is made: where its strongholds stand from here on. */
     @SubscribeEvent
     public static void opens(LevelEvent.Load event) {
         if (event.getLevel() instanceof ServerLevel level && level.m_46472_() == Level.f_46428_) {
-            Strongholds.stay(level.m_7328_(), level.m_8895_().m_164861_(Saved::load, Saved::new, DATA).stay);
+            level.m_8895_().m_164861_(Saved::load, Saved::new, DATA).settle(level.m_7328_(),
+                new OlderLand(level.m_7654_().m_129843_(LevelResource.f_78182_).resolve("region")));
         }
     }
 

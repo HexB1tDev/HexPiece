@@ -191,16 +191,17 @@ when you are ready, the bosses wait:
   everyone's **Map** for twenty minutes with a countdown: open sea for the Kraken, a stretch of an island for Pyrrhax. Players within
   1,500 blocks are told how far and which way. Go in and the legend comes; stay away and it is gone, and none is seen again for hours.
 - **Sea Kings**: the Lord of the Coast, Sea Cows, Sea Lions and Sea Zebras.
-- **The five warlords**, each in a stronghold on an island of its own, marked on the **Map**. Each fights with the blade only they give up, has a
+- **The five warlords**, each in a stronghold on an island of its own in the East Blue, 3,000 to 15,500 blocks from the middle of the
+  world, the strongest farthest out, all marked on the **Map**. Each fights with the blade only they give up, has a
   second half to their fight, and a Conqueror's Haki of their own colour that yours can clash with. Beaten, a warlord is back an hour later.
 
 | Warlord | Sea | Stronghold | Guards |
 | --- | --- | --- | --- |
 | **Sojin**, the Ashen Ronin | East Blue | A dojo | Dragonbone |
-| **Admiral Seraphine Voss**, the Falling Star | Grand Line | A Marine bastion | Yakuza Kasen |
-| **Halvard**, the Storm Jarl | Grand Line | A long hall | Murakumogiri |
-| **Rashomaru**, the Ogre of the Burning Gate | New World | An ogre's castle | The Kanabo |
-| **Valeria Noctis**, the Night Queen | New World | A gothic castle | Yoru |
+| **Admiral Seraphine Voss**, the Falling Star | East Blue | A Marine bastion | Yakuza Kasen |
+| **Halvard**, the Storm Jarl | East Blue | A long hall | Murakumogiri |
+| **Rashomaru**, the Ogre of the Burning Gate | East Blue | An ogre's castle | The Kanabo |
+| **Valeria Noctis**, the Night Queen | East Blue | A gothic castle | Yoru |
 
 ![The five warlords beside a sailor](docs/images/warlords-1.0.4.png)
 

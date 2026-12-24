@@ -68,6 +68,9 @@ public final class WarlordTests {
             for (Site site : all.values()) {
                 double far = Math.hypot(site.x(), site.z());
                 Check.that(far > site.keep().least - 900 && far < site.keep().most + 900, site.keep() + " stands in its range: " + far);
+                Check.that(Seas.at(site.x(), site.z()) == Seas.Sea.EAST_BLUE && far < Seas.Sea.GRAND_LINE.from * 0.6,
+                    site.keep() + " is within a voyage of where everyone starts: " + far);
+                Check.that(Strongholds.at(site.keep(), site.chunkX(), site.chunkZ(), site.i(), site.j(), s).equals(site), "kept as four numbers");
                 Check.that(islands.add(Islands.of(site.i(), site.j())), "no two on one island");
                 Check.that(VillageGround.chosen(site.x(), site.z(), s) == null, "no village on a warlord's island");
                 Check.that(Strongholds.on(site.x(), site.z(), s) == site, "its island knows it");
@@ -77,34 +80,44 @@ public final class WarlordTests {
                 Check.that(Math.abs(site.x() - site.chunkX() * 16) < 31 && Math.abs(site.z() - site.chunkZ() * 16) < 31, "its middle is by its start");
                 turned |= 1 << site.turn();
             }
-            Check.that(Seas.at(all.get(Keep.DOJO).x(), all.get(Keep.DOJO).z()) == Seas.Sea.EAST_BLUE
-                && Seas.at(all.get(Keep.HALL).x(), all.get(Keep.HALL).z()) == Seas.Sea.GRAND_LINE
-                && Seas.at(all.get(Keep.GOTHIC).x(), all.get(Keep.GOTHIC).z()) == Seas.Sea.NEW_WORLD, "each in its own sea");
+            for (Keep keep : Keep.values()) {
+                Check.that(keep.ordinal() == 0 || keep.least > Keep.values()[keep.ordinal() - 1].least && keep.most > Keep.values()[keep.ordinal() - 1].most,
+                    keep + " lies farther out than the one before");
+            }
         }
         Check.that(turned == 15, "turned all four ways");
-        // a world made while the East Blue was a third as wide: what was found there stays, the others move out with their seas
+        // the older worlds: what was found there stays, the others move in, and never onto land that is already made
+        double[][] first = {{4_500, 9_000}, {11_000, 18_000}, {18_000, 24_000}, {26_000, 30_000}, {29_000, 34_000}};
+        double[][] grown = {{4_500, 9_000}, {31_000, 35_500}, {34_500, 39_000}, {41_000, 45_000}, {44_000, 49_000}};
         for (long s : new long[] {5L, 77L, -190_000L}) {
             Map<Keep, Site> now = Strongholds.of(s);
-            Strongholds.stay(s, Set.of(Keep.values()));
-            Map<Keep, Site> was = Strongholds.of(s);
-            double[][] ranges = {{4_500, 9_000}, {11_000, 18_000}, {18_000, 24_000}, {26_000, 30_000}, {29_000, 34_000}};
+            Map<Keep, Site> then = Strongholds.then(s, Strongholds.FIRST, Set.of());
+            Map<Keep, Site> later = Strongholds.then(s, Strongholds.GROWN, Set.of(Keep.ONI));
             for (Keep keep : Keep.values()) {
-                double far = Math.hypot(was.get(keep).x(), was.get(keep).z());
-                Check.that(far > ranges[keep.ordinal()][0] - 900 && far < ranges[keep.ordinal()][1] + 900, keep + " as it was: " + far);
+                double far = Math.hypot(then.get(keep).x(), then.get(keep).z());
+                Check.that(far > first[keep.ordinal()][0] - 900 && far < first[keep.ordinal()][1] + 900, keep + " as it was at first: " + far);
+                double out = Math.hypot(later.get(keep).x(), later.get(keep).z());
+                double[] range = (keep == Keep.ONI ? first : grown)[keep.ordinal()];
+                Check.that(out > range[0] - 900 && out < range[1] + 900, keep + " as it was once the sea had grown: " + out);
             }
-            Check.that(was.get(Keep.DOJO).equals(now.get(Keep.DOJO)), "the dojo never moved");
-            Strongholds.stay(s, Set.of(Keep.BASTION, Keep.ONI));
+            Check.that(later.get(Keep.ONI).equals(then.get(Keep.ONI)), "found before it grew, it had stayed");
+            Set<Long> barred = Set.of(Islands.of(now.get(Keep.HALL).i(), now.get(Keep.HALL).j()), Islands.of(now.get(Keep.GOTHIC).i(), now.get(Keep.GOTHIC).j()));
+            Strongholds.settle(s, Map.of(Keep.BASTION, later.get(Keep.BASTION)), barred);
             Map<Keep, Site> mixed = Strongholds.of(s);
             Set<Long> islands = new HashSet<>();
             for (Keep keep : Keep.values()) {
-                Check.that(mixed.get(keep).equals(keep == Keep.BASTION || keep == Keep.ONI ? was.get(keep) : now.get(keep)), keep + " found, it stays; else it moves");
-                Check.that(islands.add(Islands.of(mixed.get(keep).i(), mixed.get(keep).j())), "no two on one island");
+                Site site = mixed.get(keep);
+                Check.that(site != null && islands.add(Islands.of(site.i(), site.j())), "each on an island of its own");
+                Check.that(keep == Keep.BASTION ? site.equals(later.get(keep)) : !barred.contains(Islands.of(site.i(), site.j())),
+                    keep + " found, it stays; else it stands on new land");
             }
-            Strongholds.stay(s, Set.of());
+            Check.that(mixed.get(Keep.DOJO).equals(now.get(Keep.DOJO)), "nothing in its way, it stands where it would");
+            Strongholds.settle(s, Map.of(), Set.of());
             Check.that(Strongholds.of(s).equals(now), "a new world of the same seed has them all where they belong");
         }
+        older();
         String keeper = Files.readString(Path.of("src/main/java/com/hexhaki/piece/server/WarlordServer.java"));
-        Check.that(keeper.contains("LevelEvent.Load event") && keeper.contains("Strongholds.stay("), "told as the world opens");
+        Check.that(keeper.contains("LevelEvent.Load event") && keeper.contains(".settle(level.m_7328_(),"), "told as the world opens");
         String set = Files.readString(DATA.resolve("worldgen/structure_set/strongholds.json"));
         Check.that(set.contains("\"spacing\": " + Strongholds.SPACING) && set.contains("\"separation\": " + Strongholds.SEPARATION)
             && set.contains("\"salt\": " + Strongholds.SALT), "the structure set's spread is the one worked out here");
@@ -114,6 +127,24 @@ public final class WarlordTests {
         }
         String tool = Files.readString(Path.of("tools/strongholds.py"));
         Check.that(tool.contains("MID = " + Strongholds.MIDDLE) && tool.contains("SIZE = " + Strongholds.SIZE), "the size the tool builds them to");
+    }
+
+    /** Which chunks a world's region files hold, read from their tables. */
+    static void older() throws Exception {
+        Path folder = Files.createTempDirectory("regions");
+        com.hexhaki.piece.world.OlderLand none = new com.hexhaki.piece.world.OlderLand(folder.resolve("nowhere"));
+        Check.that(!none.made(0, 0) && !none.about(0.0, 0.0, 200.0), "a new world has none");
+        byte[] table = new byte[8192];
+        table[((-3 & 31) + (40 & 31) * 32) * 4 + 2] = 2; // the chunk (-3, 40), in the region (-1, 1)
+        Files.write(folder.resolve("r.-1.1.mca"), table);
+        Files.write(folder.resolve("r.0.1.mca"), new byte[100]); // cut short: it holds nothing
+        com.hexhaki.piece.world.OlderLand land = new com.hexhaki.piece.world.OlderLand(folder);
+        Check.that(land.made(-3, 40) && !land.made(-4, 40) && !land.made(-3, 41) && !land.made(3, 40) && !land.made(29, 8), "the one chunk made");
+        Check.that(land.about(-40.0, 648.0, 1.0) && land.about(40.0, 700.0, 100.0) && !land.about(150.0, 648.0, 96.0), "and what lies about it");
+        for (String name : new String[] {"r.-1.1.mca", "r.0.1.mca"}) {
+            Files.delete(folder.resolve(name));
+        }
+        Files.delete(folder);
     }
 
     /** Every act is made of clips there are, its blows inside its strokes, a heavy one seen coming, and the second part opens with his Haki. */

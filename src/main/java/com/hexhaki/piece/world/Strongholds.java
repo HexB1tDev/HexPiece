@@ -13,6 +13,7 @@ package com.hexhaki.piece.world;
 import com.hexhaki.piece.treasure.TreasureRules;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -27,31 +28,37 @@ import java.util.concurrent.ConcurrentHashMap;
  * village (world/VillageGround) and cannot be claimed.
  *
  * <p>The strongholds' structure set tries a chunk in every {@link #SPACING} by {@link #SPACING}; every start is refused but the five
- * chosen here ({@link #refused}). A jigsaw structure turns its one piece about the corner of its chunk, so where its middle falls is
- * worked out as the game turns it ({@link #turn}).
+ * chosen here ({@link #refused}). All five lie in the East Blue, where everyone sails, the last of them about halfway to its edge. A
+ * jigsaw structure turns its one piece about the corner of its chunk, so where its middle falls is worked out as the game turns it
+ * ({@link #turn}).
  */
 public final class Strongholds {
     /**
-     * A stronghold: its structure, how far from the middle of the world its island may lie, and how far it lay while the East Blue was a
-     * third as wide ({@link #stay}).
+     * A stronghold: its structure, how far from the middle of the world its island may lie, and how far it lay in the older worlds: while
+     * the East Blue was a third as wide ({@link #FIRST}), and once it had grown ({@link #GROWN}: four of the five past its edge).
      */
     public enum Keep {
-        DOJO("dojo", 4_500.0, 9_000.0, 4_500.0, 9_000.0), BASTION("bastion", 31_000.0, 35_500.0, 11_000.0, 18_000.0),
-        HALL("hall", 34_500.0, 39_000.0, 18_000.0, 24_000.0), ONI("oni", 41_000.0, 45_000.0, 26_000.0, 30_000.0),
-        GOTHIC("gothic", 44_000.0, 49_000.0, 29_000.0, 34_000.0);
+        DOJO("dojo", 3_000.0, 6_500.0, new double[][] {{4_500.0, 9_000.0}, {4_500.0, 9_000.0}}),
+        BASTION("bastion", 5_000.0, 8_500.0, new double[][] {{11_000.0, 18_000.0}, {31_000.0, 35_500.0}}),
+        HALL("hall", 7_000.0, 10_500.0, new double[][] {{18_000.0, 24_000.0}, {34_500.0, 39_000.0}}),
+        ONI("oni", 9_000.0, 12_500.0, new double[][] {{26_000.0, 30_000.0}, {41_000.0, 45_000.0}}),
+        GOTHIC("gothic", 11_500.0, 15_500.0, new double[][] {{29_000.0, 34_000.0}, {44_000.0, 49_000.0}});
 
         public final String key;
         public final double least;
         public final double most;
-        final double wasLeast;
-        final double wasMost;
+        private final double[][] was;
 
-        Keep(String key, double least, double most, double wasLeast, double wasMost) {
+        Keep(String key, double least, double most, double[][] was) {
             this.key = key;
             this.least = least;
             this.most = most;
-            this.wasLeast = wasLeast;
-            this.wasMost = wasMost;
+            this.was = was;
+        }
+
+        /** How far out its island may lie as the worlds of {@code era} have it: {least, most}. */
+        double[] range(int era) {
+            return era >= NOW ? new double[] {this.least, this.most} : this.was[Math.max(era, FIRST) - FIRST];
         }
 
         /** Its structure's id. */
@@ -67,6 +74,11 @@ public final class Strongholds {
     public record Site(Keep keep, int chunkX, int chunkZ, int turn, double x, double z, long i, long j) {
     }
 
+    /** Where the strongholds lie, as it has changed: at first, once the East Blue had grown, and now (WarlordServer keeps it with the world). */
+    public static final int FIRST = 1;
+    public static final int GROWN = 2;
+    public static final int NOW = 3;
+
     /** The structure set's spread (worldgen/structure_set/strongholds.json; chunks, and its salt). */
     public static final int SPACING = 6;
     public static final int SEPARATION = 3;
@@ -81,8 +93,13 @@ public final class Strongholds {
     static final double ISLAND = 300.0;
 
     private static final Map<Long, Map<Keep, Site>> KNOWN = new ConcurrentHashMap<>();
-    /** The strongholds of a world (its seed) that stay where they were found before the East Blue grew. */
-    private static final Map<Long, Set<Keep>> STAY = new ConcurrentHashMap<>();
+
+    /** What an older world has settled: the strongholds that stay where they were found, and the islands that are no place for one. */
+    private record Settled(Map<Keep, Site> found, Set<Long> barred) {
+        static final Settled NOTHING = new Settled(Map.of(), Set.of());
+    }
+
+    private static final Map<Long, Settled> SETTLED = new ConcurrentHashMap<>();
 
     private Strongholds() {
     }
@@ -100,18 +117,42 @@ public final class Strongholds {
         return known;
     }
 
-    /** In the world of {@code seed}, {@code keeps} stand where they stood while the East Blue was a third as wide: people have been there. */
-    public static void stay(long seed, Set<Keep> keeps) {
-        Set<Keep> kept = Set.copyOf(keeps);
-        if (kept.equals(STAY.getOrDefault(seed, Set.of()))) {
+    /**
+     * In the world of {@code seed} the strongholds {@code found} stand where people have found them, and no other is set on an island of
+     * {@code barred} ({@link Islands#of}: its land is older than the strongholds, so none would be built there).
+     */
+    public static void settle(long seed, Map<Keep, Site> found, Set<Long> barred) {
+        Settled settled = new Settled(Map.copyOf(found), Set.copyOf(barred));
+        if (settled.equals(SETTLED.getOrDefault(seed, Settled.NOTHING))) {
             return;
         }
-        if (kept.isEmpty()) {
-            STAY.remove(seed);
+        if (settled.equals(Settled.NOTHING)) {
+            SETTLED.remove(seed);
         } else {
-            STAY.put(seed, kept);
+            SETTLED.put(seed, settled);
         }
         KNOWN.remove(seed);
+    }
+
+    /** Where they stood in the world of {@code seed} in {@code era}, {@code first} of them still as in the {@link #FIRST}. */
+    public static Map<Keep, Site> then(long seed, int era, Set<Keep> first) {
+        Map<Keep, Site> out = new EnumMap<>(Keep.class);
+        if (era <= FIRST || !first.isEmpty()) {
+            place(out, seed, FIRST, Set.of());
+            if (era <= FIRST) {
+                return out;
+            }
+            out.keySet().retainAll(first);
+        }
+        place(out, seed, era, Set.of());
+        return out;
+    }
+
+    /** The site of {@code keep} started in the chunk (cx, cz) on the island of cell (i, j). */
+    public static Site at(Keep keep, int cx, int cz, long i, long j, long seed) {
+        int turn = turn(cx, cz, seed);
+        return new Site(keep, cx, cz, turn, cx * 16 + (turn == 0 || turn == 3 ? MIDDLE : -MIDDLE) + 0.5,
+            cz * 16 + (turn == 0 || turn == 1 ? MIDDLE : -MIDDLE) + 0.5, i, j);
     }
 
     /** The stronghold on the island (x, z) lies on, or null. */
@@ -138,19 +179,19 @@ public final class Strongholds {
     }
 
     private static Map<Keep, Site> choose(long seed) {
-        Map<Keep, Site> out = new java.util.EnumMap<>(Keep.class);
-        Set<Keep> stay = STAY.getOrDefault(seed, Set.of());
-        if (!stay.isEmpty()) {
-            place(out, seed, true);
-            out.keySet().retainAll(stay);
+        Settled settled = SETTLED.getOrDefault(seed, Settled.NOTHING);
+        Map<Keep, Site> out = new EnumMap<>(Keep.class);
+        out.putAll(settled.found);
+        place(out, seed, NOW, settled.barred);
+        if (out.size() < Keep.values().length && !settled.barred.isEmpty()) {
+            place(out, seed, NOW, Set.of()); // every island of its range is older than the strongholds: one of them after all
         }
-        place(out, seed, false);
         return java.util.Collections.unmodifiableMap(out);
     }
 
-    /** An island for each stronghold that has none yet, never another's; {@code was}: as far out as they once lay. */
-    private static void place(Map<Keep, Site> out, long seed, boolean was) {
-        Set<Long> taken = new HashSet<>();
+    /** An island for each stronghold that has none yet, never another's nor one of {@code barred}, as far out as {@code era} has them. */
+    private static void place(Map<Keep, Site> out, long seed, int era, Set<Long> barred) {
+        Set<Long> taken = new HashSet<>(barred);
         out.values().forEach(site -> taken.add(Islands.of(site.i, site.j)));
         double turn = new Random(seed ^ SALT).nextDouble() * Math.PI * 2.0;
         for (Keep keep : Keep.values()) {
@@ -159,7 +200,8 @@ public final class Strongholds {
             }
             // two fifths of the compass from one to the next: neither neighbour in distance is a neighbour in direction
             double want = turn + keep.ordinal() * Math.PI * 0.8;
-            for (double[] is : islands(was ? keep.wasLeast : keep.least, was ? keep.wasMost : keep.most, want, seed)) {
+            double[] range = keep.range(era);
+            for (double[] is : islands(range[0], range[1], want, seed)) {
                 long id = Islands.of((long) is[6], (long) is[7]);
                 Site site = taken.contains(id) ? null : site(keep, is, seed);
                 if (site != null) {
@@ -204,9 +246,9 @@ public final class Strongholds {
         for (int rx = Math.floorDiv((int) Math.floor(is[0] - reach), region); rx <= Math.floorDiv((int) Math.ceil(is[0] + reach), region); rx++) {
             for (int rz = Math.floorDiv((int) Math.floor(is[1] - reach), region); rz <= Math.floorDiv((int) Math.ceil(is[1] + reach), region); rz++) {
                 int[] c = tried(rx, rz, seed);
-                int turn = turn(c[0], c[1], seed);
-                double x = c[0] * 16 + (turn == 0 || turn == 3 ? MIDDLE : -MIDDLE) + 0.5;
-                double z = c[1] * 16 + (turn == 0 || turn == 1 ? MIDDLE : -MIDDLE) + 0.5;
+                Site here = at(keep, c[0], c[1], (long) is[6], (long) is[7], seed);
+                double x = here.x;
+                double z = here.z;
                 double d = Math.hypot(x - is[0], z - is[1]);
                 if (d >= nearest || d > reach || !dry(x, z, seed) || !TreasureRules.ground(c[0] * 16.0, c[1] * 16.0, seed)) {
                     continue;
@@ -214,7 +256,7 @@ public final class Strongholds {
                 double[] on = VillageGround.island(x, z, seed);
                 if (on != null && on[6] == is[6] && on[7] == is[7]) {
                     nearest = d;
-                    best = new Site(keep, c[0], c[1], turn, x, z, (long) is[6], (long) is[7]);
+                    best = here;
                 }
             }
         }

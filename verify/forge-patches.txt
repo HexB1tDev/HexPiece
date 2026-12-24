@@ -456,6 +456,7 @@ scanned net/minecraft/world/level/material/MapColor none
 scanned net/minecraft/world/level/material/WaterFluid none
 scanned net/minecraft/world/level/saveddata/SavedData none
 scanned net/minecraft/world/level/storage/DimensionDataStorage 9119d0632a9435938b43920e10d68db78cdf00dd930338c6539e0ee6a7594c8a
+scanned net/minecraft/world/level/storage/LevelResource none
 scanned net/minecraft/world/phys/AABB none
 scanned net/minecraft/world/phys/BlockHitResult none
 scanned net/minecraft/world/phys/EntityHitResult none
