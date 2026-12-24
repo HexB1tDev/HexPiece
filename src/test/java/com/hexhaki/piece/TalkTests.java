@@ -276,7 +276,7 @@ public final class TalkTests {
      * and every romantic word there is, asked all the same (two players talking with one person at once), is turned down.
      */
     static void spokenFor() {
-        java.util.EnumSet<SeaTalk.Choice> romantic = java.util.EnumSet.of(SeaTalk.Choice.COURT, SeaTalk.Choice.PROPOSE, SeaTalk.Choice.FAMILY,
+        java.util.EnumSet<SeaTalk.Choice> romantic = java.util.EnumSet.of(SeaTalk.Choice.COURT, SeaTalk.Choice.PROPOSE,
             SeaTalk.Choice.FLIRT, SeaTalk.Choice.SWEET, SeaTalk.Choice.LOVE_YOU, SeaTalk.Choice.KISS, SeaTalk.Choice.HUG, SeaTalk.Choice.DATE,
             SeaTalk.Choice.US);
         romantic.addAll(List.of(SeaTalk.Choice.ROMANCE));
@@ -285,7 +285,7 @@ public final class TalkTests {
         romantic.addAll(List.of(SeaTalk.Choice.HEARTS));
         romantic.addAll(List.of(SeaTalk.Choice.LIFE));
         romantic.addAll(List.of(SeaTalk.Choice.SAY_1, SeaTalk.Choice.SAY_2, SeaTalk.Choice.SAY_3, SeaTalk.Choice.HEART_NEXT));
-        java.util.EnumSet<SeaTalk.Effect> never = java.util.EnumSet.of(SeaTalk.Effect.PARTNER, SeaTalk.Effect.MARRY, SeaTalk.Effect.NIGHT,
+        java.util.EnumSet<SeaTalk.Effect> never = java.util.EnumSet.of(SeaTalk.Effect.PARTNER, SeaTalk.Effect.MARRY,
             SeaTalk.Effect.KISS, SeaTalk.Effect.KISSES, SeaTalk.Effect.HUG, SeaTalk.Effect.DATE, SeaTalk.Effect.ROMANCE, SeaTalk.Effect.ABOUT_US,
             SeaTalk.Effect.HEART);
         int seed = 0;

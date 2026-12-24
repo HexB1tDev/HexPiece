@@ -32,6 +32,8 @@ public final class CosyBlanket {
     static final int HEM = 3;
     /** Where on a body it ends (the model's pixels down from the neck). */
     static final double WAIST = 9.6;
+    /** Drawn up over both heads it ends here, behind them (h). */
+    static final double HOOD = 0.45;
 
     private CosyBlanket() {
     }
@@ -92,6 +94,31 @@ public final class CosyBlanket {
         return out;
     }
 
+    /** ... and both heads and all their arms, for a blanket drawn up over them. */
+    private static double[][] heads(double[] c, double[][] props) {
+        double[][] out = java.util.Arrays.copyOf(props, props.length + 36 + 48);
+        int n = props.length;
+        for (int body : new int[] {CosyScene.HEAD, CosyScene.ME}) {
+            for (double x = -4.5; x <= 4.5; x += 4.5) {
+                for (double y = -8.5; y <= 0.0; y += 4.25) {
+                    for (double z = -4.5; z <= 4.5; z += 9.0) {
+                        out[n] = new double[3];
+                        CosyScene.head(c, body, x, y, z, out[n++]);
+                    }
+                }
+            }
+            for (double x : new double[] {-8.5, -5.0, 5.0, 8.5}) {
+                for (double y : new double[] {-0.5, 5.0, 11.0}) {
+                    for (double z = -2.5; z <= 2.5; z += 5.0) {
+                        out[n] = new double[3];
+                        CosyScene.body(c, body, x, y, z, out[n++]);
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
     /** How high the cloth lies at a place of the bed. */
     static double height(double[][] props, double r, double h) {
         double top = 0.03;
@@ -111,7 +138,13 @@ public final class CosyBlanket {
      * is; the cloth's own places (u, v of 1: across, down; the hem's in the top eighth) go with each face.
      */
     public static void draw(double[] c, double half, double chest, CosyLimb.Sink to) {
-        double[][] props = props(c, chest);
+        draw(c, half, chest, -1.0, 0, to);
+    }
+
+    /** ... {@code covers} ticks since it began to matter that it can go over their heads (cosy/CosyCovers; negative: it does not). */
+    public static void draw(double[] c, double half, double chest, double covers, int seed, CosyLimb.Sink to) {
+        double over = CosyCovers.up(covers);
+        double[][] props = over > 0.0 ? heads(c, props(c, chest)) : props(c, chest);
         int w = ACROSS + 3;
         int rows = ALONG + 1;
         double[][][] at = new double[rows][w][3];
@@ -120,8 +153,14 @@ public final class CosyBlanket {
             double k = (double) i / ALONG;
             for (int j = 0; j <= ACROSS; j++) {
                 double r = -half + 2.0 * half * j / ACROSS;
-                double h = top(c, r) + (FOOT - top(c, r)) * k;
+                double top = top(c, r);
+                top += (HOOD - top) * over;
+                double h = top + (FOOT - top) * k;
                 up[i][j] = height(props, r, h);
+                if (over > 0.0) {
+                    // down behind their heads, so that the two of them are in there whole
+                    up[i][j] = 0.03 + (up[i][j] - 0.03) * (1.0 - over * (1.0 - CosyScene.smooth((HOOD - h) / 0.17))) + over * CosyCovers.pokes(r, h, covers, seed);
+                }
                 at[i][j + 1][0] = r;
                 at[i][j + 1][2] = h;
             }

@@ -191,10 +191,15 @@ def icons():
     out["sleep"] = i.dots((190, 210, 255), (10, 2), (11, 2), (12, 2), (11, 3), (10, 4), (11, 4), (12, 4), (13, 6), (14, 6), (13, 7))
     i = Icon().rows(CREAM[0], 2, 3, "....#.......", "...##.......", "..#########.", ".##########.", "..#########.", "...##...###.", "....#...###.", "......#####.", "......####..")
     out["return"] = i
+    # a cradle, a heart over it
+    i = Icon().box((176, 124, 74), 2, 8, 13, 11).box((142, 94, 54), 2, 11, 13, 11).box((206, 156, 100), 2, 7, 3, 7).box((206, 156, 100), 12, 5, 13, 7)
+    i.box(CREAM[0], 4, 7, 11, 8).box(THEM[2], 9, 6, 11, 7).box((142, 94, 54), 3, 12, 4, 12).box((142, 94, 54), 11, 12, 12, 12)
+    i.box((176, 124, 74), 2, 13, 3, 13).box((176, 124, 74), 12, 13, 13, 13).box((142, 94, 54), 4, 14, 11, 14)
+    out["baby"] = i.dots(ROSE[0], (5, 1), (7, 1), (4, 2), (5, 2), (6, 2), (7, 2), (8, 2), (5, 3), (6, 3), (7, 3), (6, 4)).dots(ROSE[2], (5, 2))
     return out
 
 
-ORDER = ("hair", "hold", "kiss", "hands", "tickle", "pose", "up", "back", "spoon", "face", "chest", "lap", "love", "day", "think", "whisper", "hum", "sleep", "return")
+ORDER = ("hair", "hold", "kiss", "hands", "tickle", "pose", "up", "back", "spoon", "face", "chest", "lap", "love", "day", "think", "whisper", "hum", "sleep", "return", "baby")
 
 
 def hud():

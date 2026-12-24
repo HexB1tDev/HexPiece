@@ -39,6 +39,9 @@ public final class CosyHudView {
         new Patch(11, "Their lap"), new Patch(18, "Back"), new Patch(6, "Get up")};
     static final Patch[] WORDS = {new Patch(12, "I love you"), new Patch(13, "Your day?"), new Patch(14, "Thoughts?"), new Patch(15, "Whisper"),
         new Patch(16, "Hum a tune"), new Patch(17, "Sleep"), new Patch(18, "Back")};
+    /** What there is to say in its place while the two of them can wish for one. */
+    static final Patch BABY = new Patch(19, "Have a baby");
+    public static final int BABY_KEY = 2;
     /** What a touch key holds, what a lying key lies as. */
     private static final Act[] ACTS = {Act.HAIR, Act.SQUEEZE, Act.KISS, Act.HANDS, Act.TICKLE, null, null};
     private static final Posture[] LIES = {Posture.BACK, Posture.SPOON, Posture.FACE, Posture.CHEST, Posture.LAP, null, null};
@@ -72,6 +75,10 @@ public final class CosyHudView {
         public double time;
         /** 0..1: in and out with the scene. */
         public double shown = 1.0;
+        /** They can wish for a baby. */
+        public boolean baby;
+        /** Under the blanket: nothing but what is said. */
+        public boolean under;
         /** The hint about the right button (the first moments). */
         public boolean hint = true;
     }
@@ -147,6 +154,10 @@ public final class CosyHudView {
         int pitch = Math.min(PITCH, (width - 24) / 7);
         int left = width / 2 - pitch * 7 / 2;
         int top = height - 42 + (int) Math.round((1.0 - k) * 60.0);
+        if (s.under) {
+            said(c, width, height - 34, s);
+            return;
+        }
         // the light goes down toward the foot of the screen, so that the patches read over anything
         c.gradient(0, top - 46, width, height, 0x00200A12, 0xB4200A12);
         Patch[] row = patches(s.row);
@@ -158,7 +169,7 @@ public final class CosyHudView {
             boolean here = s.row == Row.LYING && LIES[i] == s.lying && LIES[i] != null;
             // each turns over a moment after the one before it
             double own = Math.max(0.0, Math.min(1.0, flip * 1.6 - i * 0.1));
-            patch(c, x, top, row[i], s, i, on, here, i == wanted, open(s, i), own);
+            patch(c, x, top, s.row == Row.WORDS && s.baby && i == BABY_KEY ? BABY : row[i], s, i, on, here, i == wanted, open(s, i), own);
         }
         hearts(c, width / 2, top - 19, s);
         said(c, width, top - 36, s);
@@ -225,7 +236,7 @@ public final class CosyHudView {
         c.fill(kx + 1, ky + 1, kx + w - 1, ky + 9, wanted ? 0xFF9A5A1C : WINE);
         c.text(cap, kx + 3, ky + 1, 0xFFFFF4E4, false);
         String text = p.text();
-        small(c, text, x + PATCH / 2, y + PATCH + 5, wanted ? GOLD : open ? 0xFFFFF0DE : 0xFFA08880, 0.8F);
+        small(c, text, x + PATCH / 2, y + PATCH + 5, wanted ? GOLD : open ? 0xFFFFF0DE : 0xFFA08880, c.width(text) > PITCH * 1.2F ? 0.7F : 0.8F);
     }
 
     /** A line of text of {@code size}, its middle at {@code cx}. */

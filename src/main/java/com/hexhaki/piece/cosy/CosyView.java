@@ -37,6 +37,17 @@ public final class CosyView {
         return out;
     }
 
+    /** ... the whole bed, with the two of them somewhere under the blanket (cosy/CosyCovers): the place looked at, and from where. */
+    public static final double[] BED = {0.0, 0.18, -0.52};
+
+    public static double[] over(double yaw, double pitch, double[] out) {
+        beside(false, yaw + 14.0, pitch + 4.0, out);
+        for (int i = 0; i < 3; i++) {
+            out[i] = BED[i] + (out[i] - MIDDLE[i]) * 1.38;
+        }
+        return out;
+    }
+
     /** How much of the tip toward the pillow there is with the look at {@code yaw}, {@code head} the bed's own heading (degrees): 1 on the spouse, none away from them. */
     public static double tip(double yaw, double head) {
         return Math.max(-0.35, -Math.sin(Math.toRadians(yaw - head)));

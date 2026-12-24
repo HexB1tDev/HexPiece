@@ -245,12 +245,6 @@ public final class SeaTalkServer {
                 }
                 after = context(player, npc);
             }
-            case NIGHT -> {
-                // 4.2.0: the night together: the talk ends as the screen fades
-                close(player, npc);
-                FamilyServer.night(player, npc);
-                return;
-            }
             case LESSONS -> {
                 SeaTalk.Page lessons = SeaTalk.lessons(after);
                 send(player, npc, after, new SeaTalk.Page(reply.line(), lessons.choices(), lessons.labels()), Mode.LESSONS);

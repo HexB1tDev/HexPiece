@@ -450,7 +450,9 @@ Ships are never sold: they are built. Each part is made at a crafting table, and
 - When their trust is high enough, **ask them to marry you**. A townsperson who marries gives up their trade and wears clothes of their own
   again, and someone new takes over their place in town.
 - Someone who is with another player can be a friend, but never more: the talk shows **Spoken for** under their name.
-- A married couple can start a family. A baby arrives **two Minecraft days** later, the nights you sleep through included. Female players can carry a child too.
+- **Have a baby.** A married couple of a man and a woman can wish for one in bed: right click your partner there and choose **"Have a baby"**.
+  The blanket goes over both your heads, and the light goes out. A baby arrives **two Minecraft days** later, the nights you sleep through
+  included. Female players can carry a child too.
 - **Go to bed together.** With two beds side by side, or aboard your ship, a married couple can lie down and be close: choose "Let's go to bed."
   on the romance page. You see it through your own eyes, or from beside the bed with the camera key. The ability keys become what you do: pet
   their hair, hold them close, kiss, hold hands, tickle and turn over, in five ways of lying. **Hold a key and let go while its ring is

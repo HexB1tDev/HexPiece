@@ -61,7 +61,7 @@ public final class CosyGame {
 
     /** What the player can say (right click; sent by ordinal: new ones at the end). */
     public enum Word {
-        LOVE("I love you."), DAY("How was your day?"), THINK("What's on your mind?"), WHISPER("Come closer..."), HUM("Hum a tune."), SLEEP("Let's sleep.");
+        LOVE("I love you."), DAY("How was your day?"), THINK("What's on your mind?"), WHISPER("Come closer..."), HUM("Hum a tune."), SLEEP("Let's sleep."), BABY("Let's have a baby.");
 
         public final String text;
 
@@ -201,12 +201,28 @@ public final class CosyGame {
         return true;
     }
 
+    /** A tick goes by in which nothing is asked of either of them. */
+    public void passes() {
+        this.since++;
+    }
+
+    /** They lie as {@code next} from now on, nothing going on and nothing wished for. */
+    public void settle(Posture next) {
+        this.before = next;
+        this.lying = next;
+        this.since = 1000;
+        this.act = Act.NONE;
+        this.gone = -1;
+        this.want = null;
+        this.rest = REST_MOST;
+    }
+
     /** The player says something. */
     public void say(Word word) {
         if (this.want == Want.WORDS && (word == Word.LOVE || word == Word.WHISPER) || this.want == Want.HUM && word == Word.HUM) {
             this.grant();
         } else {
-            this.warm(word == Word.LOVE ? 1.5 : 0.8);
+            this.warm(word == Word.LOVE || word == Word.BABY ? 1.5 : 0.8);
         }
     }
 

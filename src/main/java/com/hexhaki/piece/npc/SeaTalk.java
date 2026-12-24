@@ -76,7 +76,6 @@ public final class SeaTalk {
         // Romance, a family, teaching a child
         COURT("Will you be mine?"),
         PROPOSE("Marry me."),
-        FAMILY("Let's start a family."),
         TEACH("Let me teach you something."),
         // The page of other things to say
         MORE("Let's talk about something else."),
@@ -195,7 +194,7 @@ public final class SeaTalk {
     public enum Effect {
         NONE, TOPICS, BACK, ALLY, FOLLOW, STAY, PART, ANGER, FLEE, CLOSE,
         /** 4.2.0: they become the player's partner; they marry; the night together (a fade; a child conceived); the lessons' page. */
-        PARTNER, MARRY, NIGHT, LESSONS,
+        PARTNER, MARRY, LESSONS,
         /** 4.3.2: the page of other things to say. */
         SOCIAL,
         /** 4.7.3: the romance page; talking about the two of them; a kiss; a hug (the NPC comes to them: server/RomanceActs). */
@@ -509,8 +508,6 @@ public final class SeaTalk {
                 out.add(Choice.COURT);
             } else if (f.stage() == 1) {
                 out.add(Choice.PROPOSE);
-            } else if (f.married() && f.expecting() < 0.0) {
-                out.add(Choice.FAMILY);
             }
             // 4.7.3: HexGhoul's romance: flirting with one who could fall for them; a partner's romance page
             if (f.partner()) {
@@ -601,9 +598,6 @@ public final class SeaTalk {
             }
             case PROPOSE -> {
                 return propose(c);
-            }
-            case FAMILY -> {
-                return family(c);
             }
             default -> {
             }
@@ -1152,8 +1146,6 @@ public final class SeaTalk {
         }
         if (f.stage() == 1) {
             choices.add(Choice.PROPOSE);
-        } else if (f.married() && f.expecting() < 0.0) {
-            choices.add(Choice.FAMILY);
         }
         choices.add(Choice.BACK);
         if (choices.size() < MOST) {
@@ -1464,17 +1456,6 @@ public final class SeaTalk {
         return new Reply(c.speaker() == Speaker.PIRATE ? "Yes! Let's marry under the open sky, with the whole crew drunk and singing!"
             : c.speaker() == Speaker.MARINE ? "Yes. I swear it, as I swore to protect the sea. I'll protect you too."
             : pick(new String[] {"Yes! A thousand times yes!", "Yes. I've been waiting for you to ask."}, c.seed()), SeaBonds.MARRIED, Effect.MARRY);
-    }
-
-    static Reply family(Context c) {
-        if (!c.family().married()) {
-            return new Reply("Let's not get ahead of ourselves.", 0, Effect.NONE);
-        }
-        if (c.family().expecting() >= 0.0) {
-            return new Reply("One at a time, love.", 0, Effect.NONE);
-        }
-        return new Reply(pick(new String[] {"A family... with you? I'd like that more than anything. Stay with me tonight.",
-            "I've dreamed about this. Our own little one. Yes. Stay tonight.", "...Yes. Let's not waste another day."}, c.seed()), 0, Effect.NIGHT);
     }
 
     // ---------------------------------------------------------------- 4.2.0: a child

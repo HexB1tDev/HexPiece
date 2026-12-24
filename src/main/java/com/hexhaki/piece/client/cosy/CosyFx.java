@@ -23,6 +23,7 @@ import com.hexhaki.piece.cosy.CosyArt;
 import com.hexhaki.piece.cosy.CosyBed;
 import com.hexhaki.piece.cosy.CosyBlanket;
 import com.hexhaki.piece.cosy.CosyBody;
+import com.hexhaki.piece.cosy.CosyCovers;
 import com.hexhaki.piece.cosy.CosyGame;
 import com.hexhaki.piece.cosy.CosyScene;
 import com.hexhaki.piece.cosy.CosyScene.Act;
@@ -56,6 +57,8 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
@@ -126,6 +129,8 @@ public final class CosyFx {
         int waited;
         long guess = -1;
         long slept = -1;
+        /** Ticks since a baby was wished for (cosy/CosyCovers); -1: it was not. */
+        int covers = -1;
         /** The moment as last worked out, where the bed was then (the middle between the pillows; r, u, h). */
         final double[] c = new double[CosyScene.CHANNELS];
         final double[] at = new double[3];
@@ -200,6 +205,12 @@ public final class CosyFx {
         run.last = m;
         run.heard = clock;
         run.want = m.want();
+        if (m.covers() < 0 || run.covers < 0 || Math.abs(run.covers - m.covers()) > 6) {
+            if (me && m.covers() >= 0 && run.covers < 0) {
+                hush(run);
+            }
+            run.covers = m.covers();
+        }
         run.waited = m.waited();
         if (me && clock < run.guess) {
             return; // the key's own doing, its word on the way
@@ -263,6 +274,10 @@ public final class CosyFx {
         for (Run run : RUNS.values()) {
             run.since++;
             run.waited++;
+            if (run.covers >= 0) {
+                run.covers++;
+                rustle(minecraft, level, run);
+            }
             run.warmBefore = run.warmth;
             run.warmth += (run.last.warmth() - run.warmth) * 0.15;
             if (run.act != Act.NONE) {
@@ -289,6 +304,32 @@ public final class CosyFx {
         }
     }
 
+    /** The blanket's own sound, as something moves under it. */
+    private static void rustle(Minecraft minecraft, ClientLevel level, Run run) {
+        if (!CosyCovers.rustles(run.covers, run.last.seed()) || minecraft.f_91074_ == null || level.m_6815_(run.player) == null
+            || level.m_6815_(run.player).m_20280_(minecraft.f_91074_) > 100.0) {
+            return;
+        }
+        SoundEvent sound = net.minecraftforge.registries.ForgeRegistries.SOUND_EVENTS.getValue(ResourceLocation.m_214293_("minecraft", "block.wool.step"));
+        if (sound != null) {
+            level.m_7785_(run.at[0], run.at[1], run.at[2], sound, SoundSource.PLAYERS, 0.35F, 0.85F + run.covers % 5 * 0.06F, false);
+        }
+    }
+
+    /** One's own keys are nobody's while they are under the blanket; the look starts afresh beside the bed. */
+    private static void hush(Run own) {
+        held = -1;
+        own.guess = -1;
+        lookYaw = 0.0F;
+        lookPitch = 0.0F;
+        row(CosyHudView.Row.TOUCH);
+    }
+
+    /** Whether {@code own} is seen out of one's own eyes now. */
+    private static boolean inside(Run own) {
+        return Minecraft.m_91087_().f_91066_.m_92176_() == CameraType.FIRST_PERSON && !(own != null && CosyCovers.outside(own.covers));
+    }
+
     /** One's own evening begins: every key let go, the look straight at the spouse. */
     private static void begins(Minecraft minecraft, Run own) {
         lookYaw = 0.0F;
@@ -312,7 +353,7 @@ public final class CosyFx {
             return;
         }
         LocalPlayer self = Minecraft.m_91087_().f_91074_;
-        boolean inside = Minecraft.m_91087_().f_91066_.m_92176_() == CameraType.FIRST_PERSON;
+        boolean inside = inside(mine);
         lookYaw += (float) Math.IEEEremainder(self.m_146908_() - yaw, 360.0);
         lookPitch += self.m_146909_() - pitch;
         lookYaw = inside ? Math.max(-ROUND, Math.min(ROUND, lookYaw)) : (float) Math.IEEEremainder(lookYaw, 360.0);
@@ -343,6 +384,8 @@ public final class CosyFx {
             }
             if (event.getAction() == 0) {
                 up(own, i);
+            } else if (own.covers >= 0 && i != 6) {
+                return; // (only getting up is heard from under the blanket)
             } else if (Minecraft.m_91087_().f_91080_ == null) {
                 down(own, i);
             }
@@ -398,11 +441,11 @@ public final class CosyFx {
                 row(CosyHudView.Row.TOUCH);
             }
             default -> {
-                CosyGame.Word word = CosyGame.Word.byOrdinal(key);
+                CosyGame.Word word = key == CosyHudView.BABY_KEY && own.last.baby() ? CosyGame.Word.BABY : CosyGame.Word.byOrdinal(key);
                 if (word == CosyGame.Word.SLEEP && !HUD.night) {
                     return;
                 }
-                PieceNetwork.toServer(new C2SCosy(C2SCosy.SAY, key));
+                PieceNetwork.toServer(new C2SCosy(C2SCosy.SAY, word.ordinal()));
                 row(CosyHudView.Row.TOUCH);
             }
         }
@@ -432,7 +475,7 @@ public final class CosyFx {
     /** A click of the use button: to what there is to say, and back (client/BodyLock, before it uses the click up). */
     public static void clicked() {
         Run own = own();
-        if (own != null && own.last.phase() == S2CCosy.AWAKE && Minecraft.m_91087_().f_91080_ == null) {
+        if (own != null && own.last.phase() == S2CCosy.AWAKE && own.covers < 0 && Minecraft.m_91087_().f_91080_ == null) {
             let(own);
             row(HUD.row == CosyHudView.Row.WORDS ? CosyHudView.Row.TOUCH : CosyHudView.Row.WORDS);
         }
@@ -475,6 +518,7 @@ public final class CosyFx {
         double warm = run.warmBefore + (run.warmth - run.warmBefore) * partial;
         CosyScene.at(run.before, run.lying, run.since + partial, run.act, run.age + partial, run.gone < 0 ? -1.0 : run.gone + partial, clock - run.born + partial, warm,
             run.last.seed(), build.easedWidth(1.0F), build.eased(1.0F), run.c);
+        CosyCovers.lie(run.c, run.covers < 0 ? -1.0 : run.covers + partial);
         return true;
     }
 
@@ -492,7 +536,7 @@ public final class CosyFx {
         }
         double[] c = own.c;
         double head = Math.toDegrees(Math.atan2(-own.axes[6], own.axes[8]));
-        if (Minecraft.m_91087_().f_91066_.m_92176_() == CameraType.FIRST_PERSON) {
+        if (inside(own)) {
             double dr = c[CosyScene.AIM] - c[CosyScene.EYE];
             double du = c[CosyScene.AIM + 1] - c[CosyScene.EYE + 1];
             double dh = c[CosyScene.AIM + 2] - c[CosyScene.EYE + 2];
@@ -502,8 +546,16 @@ public final class CosyFx {
                 new double[] {about + head, nod, c[CosyScene.LEAN] * CosyView.tip(about, 0.0)}};
         }
         // from beside the bed; the look turns it about the two of them
-        double[] o = CosyView.beside(Minecraft.m_91087_().f_91066_.m_92176_() == CameraType.THIRD_PERSON_FRONT, lookYaw, lookPitch, new double[3]);
-        Vec3 aim = place(own, CosyView.MIDDLE[0], CosyView.MIDDLE[1], CosyView.MIDDLE[2]);
+        CameraType chosen = Minecraft.m_91087_().f_91066_.m_92176_();
+        double k = chosen == CameraType.FIRST_PERSON ? 1.0 : CosyCovers.up(own.covers < 0 ? -1.0 : own.covers + partial);
+        double[] o = CosyView.beside(chosen == CameraType.THIRD_PERSON_FRONT, lookYaw, lookPitch, new double[3]);
+        double[] whole = CosyView.over(lookYaw, lookPitch, new double[3]);
+        double[] middle = new double[3];
+        for (int i = 0; i < 3; i++) {
+            o[i] += (whole[i] - o[i]) * k;
+            middle[i] = CosyView.MIDDLE[i] + (CosyView.BED[i] - CosyView.MIDDLE[i]) * k;
+        }
+        Vec3 aim = place(own, middle[0], middle[1], middle[2]);
         Vec3 cam = place(own, o[0], o[1], o[2]);
         Vec3 to = DragonCamera.shot(entity, aim, cam);
         Vec3 way = aim.m_82546_(to);
@@ -531,7 +583,7 @@ public final class CosyFx {
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void fov(ViewportEvent.ComputeFov event) {
         if (event.usedConfiguredFov() && holds()) {
-            event.setFOV(Minecraft.m_91087_().f_91066_.m_92176_() == CameraType.FIRST_PERSON ? CosyView.WITHIN : CosyView.BESIDE); // framed for it
+            event.setFOV(inside(own()) ? CosyView.WITHIN : CosyView.BESIDE); // framed for it
         }
     }
 
@@ -616,6 +668,9 @@ public final class CosyFx {
                     SINK.buffer = buffers.m_6299_(type);
                     FireMesh.quality = Math.max(0.35, PieceFx.density());
                     CosyArt.draw(SINK, run.c, run.act, run.age + partial, run.gone < 0 ? -1.0 : run.gone + partial, SINK.eye[0], SINK.eye[1], SINK.eye[2], run.last.seed());
+                    if (run.covers >= 0) {
+                        CosyCovers.draw(SINK, run.covers + partial, SINK.eye, run.last.seed());
+                    }
                     buffers.m_109912_(type);
                 }
             }
@@ -644,7 +699,8 @@ public final class CosyFx {
 
         Build build = CosyLook.build(npc);
         ResourceLocation skin = CosyLook.skin(npc);
-        if (skin != null) {
+        boolean hidden = CosyCovers.hidden(run.covers);
+        if (skin != null && !hidden) {
             type = RenderType.m_110458_(skin);
             CosyBody.draw(c, CosyScene.HEAD, new CosyBody.Figure(build.shoulders(), build.hips(), build.chest(), FamilyClient.swell(npc.m_20148_()), true),
                 SINK.on(buffers, type, 0xFFFFFF));
@@ -656,9 +712,9 @@ public final class CosyFx {
                 buffers.m_109912_(type);
             }
         }
-        if (level.m_6815_(run.player) instanceof AbstractClientPlayer player) {
+        if (!hidden && level.m_6815_(run.player) instanceof AbstractClientPlayer player) {
             boolean woman = PieceClient.gender(player.m_19879_()).female();
-            boolean inside = player == minecraft.f_91074_ && minecraft.f_91066_.m_92176_() == CameraType.FIRST_PERSON;
+            boolean inside = player == minecraft.f_91074_ && inside(run);
             type = RenderType.m_110458_(player.m_108560_());
             CosyBody.Figure figure = new CosyBody.Figure(1.0, woman ? 1.08 : 1.0, woman ? 1.0 : 0.0, woman ? FamilyClient.swell(player.m_20148_()) : 0.0,
                 woman || player.m_108564_().equals("slim"));
@@ -673,9 +729,9 @@ public final class CosyFx {
         }
         type = RenderType.m_110458_(BLANKET);
         SINK.on(buffers, type, bed.quilt()).hem = true;
-        CosyBlanket.draw(c, bed.half(), build.chest(), SINK);
+        CosyBlanket.draw(c, bed.half(), build.chest(), run.covers < 0 ? -1.0 : run.covers + partial, run.last.seed(), SINK);
         buffers.m_109912_(type);
-        if (c[CosyScene.BLUSH] > 0.02) {
+        if (!hidden && c[CosyScene.BLUSH] > 0.02) {
             type = RenderType.m_110473_(WHITE);
             SINK.on(buffers, type, 0xFF5A6E).alpha = 0.42 * c[CosyScene.BLUSH];
             SINK.lit = false;
@@ -705,10 +761,13 @@ public final class CosyFx {
         Minecraft minecraft = Minecraft.m_91087_();
         double time = clock - own.born + partial;
         boolean asleep = own.last.phase() == S2CCosy.ASLEEP;
-        boolean inside = minecraft.f_91066_.m_92176_() == CameraType.FIRST_PERSON;
+        boolean inside = inside(own);
         double shut = Math.max(inside ? own.c[CosyScene.LIDS] : 0.0, 1.0 - CosyScene.smooth(time / OPENS));
         if (asleep) {
             shut = Math.max(shut, CosyScene.smooth((clock - own.slept + partial) / 50.0));
+        }
+        if (own.covers >= 0 && minecraft.f_91066_.m_92176_() == CameraType.FIRST_PERSON) {
+            shut = Math.max(shut, CosyCovers.lids(own.covers + partial));
         }
         lids(graphics, width, height, shut);
         if (asleep) {
@@ -731,6 +790,8 @@ public final class CosyFx {
         HUD.rising = rising == 0 ? 0.0 : Math.min(1.0, (rising + partial) / RISES);
         HUD.night = !Rest.byDay(minecraft.f_91073_.m_46468_(), minecraft.f_91073_.m_46471_(), minecraft.f_91073_.m_46470_());
         HUD.time = time;
+        HUD.baby = own.last.baby();
+        HUD.under = own.covers >= 0;
         HUD.shown = Math.max(0.0, Math.min(1.0, (time - 16.0) / 14.0));
         CosyHudView.draw(new GuiCanvas(graphics, minecraft.f_91062_, null), width, height, HUD);
     }

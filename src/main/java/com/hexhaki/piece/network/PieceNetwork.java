@@ -86,8 +86,8 @@ public final class PieceNetwork {
      * 90 (1.0.5): a player's legend, its Dread and auras (S2CLegend 93); the renown, title and aura of everyone seen (S2CProfile).
      * 92 (1.1.1): S2CProfile and S2CConquerorClash carry no alignment. 93 (1.1.4): in bed together (S2CCosy 94, S2CCosyWord 95, C2SCosy
      * 96), one more answer in a talk. 94 (1.1.9): a partner in the arms (S2CCarry 97, C2SCarry 98), a slow dance (S2CDance 99, S2CDanceWord
-     * 100, C2SDance 101), one more answer in a talk. */
-    private static final String PROTOCOL = "94";
+     * 100, C2SDance 101), one more answer in a talk. 95 (1.2.0): a baby wished for in bed (S2CCosy). */
+    private static final String PROTOCOL = "95";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;

@@ -12,6 +12,7 @@ package com.hexhaki.piece.server;
 
 import com.hexhaki.piece.PieceSounds;
 import com.hexhaki.piece.cosy.CosyBed;
+import com.hexhaki.piece.cosy.CosyCovers;
 import com.hexhaki.piece.cosy.CosyGame;
 import com.hexhaki.piece.cosy.CosyLines;
 import com.hexhaki.piece.cosy.CosyScene.Act;
@@ -72,6 +73,8 @@ public final class CosyServer {
     /** In a player's own data while a scene holds their powers off: put right at their next login if the game stopped in the middle of one. */
     private static final String HELD = "HexPieceAbed";
     private static final String DAY = "Cuddled";
+    /** From the blanket down again to the light back on (ticks). */
+    private static final int AFTER = 66;
 
     /** One evening. */
     static final class Evening {
@@ -88,9 +91,13 @@ public final class CosyServer {
         final int seed;
         final long began;
         boolean asleep;
+        /** Ticks since they wished for a baby (cosy/CosyCovers); -1: they have not. */
+        int covers = -1;
         long told;
         long spoke;
         long idle;
+        /** When the light is back and there is something to say about it (0: nothing). */
+        long after;
         double warmth;
 
         Evening(UUID player, LivingEntity spouse, int ship, int bed, int other, BlockPos at, BlockPos by, CosyBed frame, long now) {
@@ -347,10 +354,16 @@ public final class CosyServer {
             end(e, player, npc, null);
             return;
         }
-        if (!e.asleep) {
+        if (e.covers >= 0) {
+            under(e, player, npc, now);
+        } else if (!e.asleep) {
             e.game.tick();
             for (CosyGame.Event what : e.game.events()) {
                 came(e, player, npc, what, now);
+            }
+            if (e.after > 0L && now >= e.after) {
+                e.after = 0L;
+                say(e, player, npc, "after", null, now);
             }
             if (now >= e.idle) {
                 e.idle = now + IDLE + npc.m_217043_().m_188503_(IDLE);
@@ -360,6 +373,25 @@ public final class CosyServer {
             }
         }
         if (now - e.told >= KEYFRAME) {
+            tell(e, player, now);
+        }
+    }
+
+    /** A baby wished for: the answer, the blanket over both of them, the light out, and the two of them in each other's arms again. */
+    private static void under(Evening e, ServerPlayer player, LivingEntity npc, long now) {
+        e.covers++;
+        e.game.passes();
+        if (e.covers == CosyCovers.OVER + 14 || e.covers == CosyCovers.OVER + 84) {
+            say(e, player, npc, "under", null, now);
+        } else if (e.covers == CosyCovers.DONE) {
+            if (FamilyServer.canExpect(player, npc)) {
+                FamilyServer.expects(player, npc);
+            }
+        } else if (e.covers >= CosyCovers.DOWN) {
+            e.covers = -1;
+            e.game.settle(Posture.CHEST);
+            e.idle = now + IDLE;
+            e.after = now + AFTER;
             tell(e, player, now);
         }
     }
@@ -411,7 +443,7 @@ public final class CosyServer {
             end(e, player, npc, "up");
             return;
         }
-        if (e.asleep) {
+        if (e.asleep || e.covers >= 0) {
             return;
         }
         boolean changed = false;
@@ -442,6 +474,16 @@ public final class CosyServer {
                     }
                     say(e, player, npc, "say_sleep", null, now);
                     e.asleep = true;
+                    tell(e, player, now);
+                    return;
+                }
+                if (word == CosyGame.Word.BABY) {
+                    if (!FamilyServer.canExpect(player, npc) || !e.game.lie(Posture.FACE) && e.game.lying() != Posture.FACE) {
+                        return; // (or they are still turning over)
+                    }
+                    e.game.say(word);
+                    e.covers = 0;
+                    say(e, player, npc, "say_baby", null, now);
                     tell(e, player, now);
                     return;
                 }
@@ -488,7 +530,8 @@ public final class CosyServer {
         e.told = now;
         CosyGame g = e.game;
         PieceNetwork.around(player, new S2CCosy(player.m_19879_(), e.npc, e.asleep ? S2CCosy.ASLEEP : S2CCosy.AWAKE, e.ship, e.frame, g.before(), g.lying(), g.since(),
-            g.act(), g.age(), g.gone(), (float) (g.warmth() / CosyGame.FULL), g.want(), g.waited(), e.seed));
+            g.act(), g.age(), g.gone(), (float) (g.warmth() / CosyGame.FULL), e.covers >= 0 ? null : g.want(), g.waited(), e.seed,
+            FamilyServer.canExpect(player, player.m_9236_().m_6815_(e.npc) instanceof LivingEntity npc ? npc : null), e.covers));
     }
 
     // ------------------------------------------------------------------------------------------------------ the ends of things

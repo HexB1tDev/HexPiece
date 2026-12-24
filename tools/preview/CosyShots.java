@@ -11,6 +11,7 @@
 import com.hexhaki.piece.cosy.CosyArt;
 import com.hexhaki.piece.cosy.CosyBlanket;
 import com.hexhaki.piece.cosy.CosyBody;
+import com.hexhaki.piece.cosy.CosyCovers;
 import com.hexhaki.piece.cosy.CosyLimb;
 import com.hexhaki.piece.cosy.CosyScene;
 import com.hexhaki.piece.cosy.CosyView;
@@ -47,7 +48,12 @@ public final class CosyShots {
     static boolean front;
 
     record Moment(CosyScene.Posture from, CosyScene.Posture to, double since, CosyScene.Act act, double age, double gone, double time, String look, double yaw,
-                  double pitch, boolean over, double warm, CosyHudView.State hud) {
+                  double pitch, boolean over, double warm, CosyHudView.State hud, double covers) {
+        Moment(CosyScene.Posture from, CosyScene.Posture to, double since, CosyScene.Act act, double age, double gone, double time, String look, double yaw,
+               double pitch, boolean over, double warm, CosyHudView.State hud) {
+            this(from, to, since, act, age, gone, time, look, yaw, pitch, over, warm, hud, -1.0);
+        }
+
         Moment(CosyScene.Posture from, CosyScene.Posture to, double since, CosyScene.Act act, double age, double gone, double time, String look, double yaw,
                double pitch, boolean over) {
             this(from, to, since, act, age, gone, time, look, yaw, pitch, over, 0.3, null);
@@ -142,6 +148,7 @@ public final class CosyShots {
             h.pop = pop;
             h.popFor = t - popAt;
             h.night = true;
+            h.baby = true;
             h.time = t;
             shots.add(new Moment(game.before(), game.lying(), game.since(), game.act(), game.age(), game.gone(), 40 + t, look, 0, 0, outside, warm, outside ? null : h));
         }
@@ -191,6 +198,19 @@ public final class CosyShots {
         } else {
             for (int i = 3; i < args.length; i++) {
                 String[] a = args[i].split(":");
+                if (a[0].equals("covers")) {
+                    // covers:TICKS:LOOK[:SAID[:over]]: a baby wished for so long ago (cosy/CosyCovers), as the player sees it
+                    double t = Double.parseDouble(a[1]);
+                    CosyHudView.State h = new CosyHudView.State();
+                    h.name = "Mira";
+                    h.under = true;
+                    h.said = a.length > 3 ? a[3].replace('_', ' ') : "";
+                    h.saidFor = 30.0;
+                    boolean done = t >= CosyCovers.DOWN;
+                    shots.add(new Moment(CosyScene.Posture.SPOON, done ? CosyScene.Posture.CHEST : CosyScene.Posture.FACE, done ? 1000.0 : a.length > 4 ? -1.0 : t, CosyScene.Act.NONE, 0.0, -1.0, 40.0 + t, a[2], 0,
+                        0, a.length > 4 || CosyCovers.outside(t) && !done, 0.6, h, done ? -1.0 : t));
+                    continue;
+                }
                 String[] p = a[0].split(">");
                 CosyScene.Posture to = CosyScene.Posture.valueOf(p[p.length - 1]);
                 boolean over = a.length > 6 && a[6].equals("over");
@@ -244,7 +264,9 @@ public final class CosyShots {
         int seed = her.seed;
         double wide = her.wide();
         double tall = her.tall();
-        double[] c = CosyScene.at(m.from(), m.to(), m.since(), m.act(), m.age(), m.gone(), m.time(), m.warm(), seed, wide, tall, new double[CosyScene.CHANNELS]);
+        double[] c = CosyScene.at(m.from(), m.to(), m.since() < 0.0 ? 1000.0 : m.since(), m.act(), m.age(), m.gone(), m.time(), m.warm(), seed, wide, tall, new double[CosyScene.CHANNELS]);
+        CosyCovers.lie(c, m.covers());
+        boolean hidden = CosyCovers.hidden(m.covers());
         String nudge = System.getProperty("nudge"); // r,u,h: the player's eyes moved, to try a view
         if (nudge != null && !m.over()) {
             for (int i = 0; i < 3; i++) {
@@ -253,7 +275,8 @@ public final class CosyShots {
         }
         double[] eye = {c[CosyScene.EYE], c[CosyScene.EYE + 1], c[CosyScene.EYE + 2]};
         if (m.over()) {
-            to.aim(CosyView.beside(front, m.yaw(), m.pitch(), new double[3]), CosyView.MIDDLE, CosyView.BESIDE);
+            boolean covered = CosyCovers.outside(m.covers());
+            to.aim(covered ? CosyView.over(m.yaw(), m.pitch(), new double[3]) : CosyView.beside(front, m.yaw(), m.pitch(), new double[3]), covered ? CosyView.BED : CosyView.MIDDLE, CosyView.BESIDE);
         } else {
             double dx = c[CosyScene.AIM] - eye[0];
             double dy = c[CosyScene.AIM + 1] - eye[1];
@@ -268,6 +291,7 @@ public final class CosyShots {
         BufferedImage pillow = People.image(COSY + "pillow.png");
         CosyBlanket.pillow(0.50, 0.06, 0.44, c[CosyScene.HEAD], sink(to, pillow, 0xFFFFFF, false));
         CosyBlanket.pillow(-0.50, 0.06, 0.44, c[CosyScene.ME], sink(to, pillow, 0xFFFFFF, false));
+        if (!hidden) {
         // the two of them, whole: heads, bodies, both arms each (cosy/CosyBody, as the game draws them)
         String file = People.SKINS + m.look();
         com.hexhaki.piece.npc.Build build = her.build();
@@ -289,10 +313,11 @@ public final class CosyShots {
         } else {
             CosyBody.own(c, new CosyBody.Figure(1.0, 1.0, 0.0, 0.0, true), own);
         }
-        CosyBlanket.draw(c, 1.0, her.woman ? her.build().chest() : 0.0, sink(to, People.image(COSY + "blanket.png"), quilt, true));
+        }
+        CosyBlanket.draw(c, 1.0, her.woman ? her.build().chest() : 0.0, m.covers(), seed, sink(to, People.image(COSY + "blanket.png"), quilt, true));
         to.warm = new double[] {1, 1, 1};
         synchronized (CosyArt.class) { // (its scratch is one render thread's)
-        CosyArt.draw((xyz, argb) -> {
+        com.hexhaki.piece.dragon.FireMesh.Sink air = (xyz, argb) -> {
             double[][] q = new double[4][];
             int[] mean = new int[3];
             for (int i = 0; i < 4; i++) {
@@ -302,10 +327,14 @@ public final class CosyShots {
                 }
             }
             to.quad(q, null, null, mean[0] / 4 << 16 | mean[1] / 4 << 8 | mean[2] / 4, false);
-        }, c, m.act(), m.age(), m.gone(), eye[0], eye[1], eye[2], seed);
+        };
+        CosyArt.draw(air, c, m.act(), m.age(), m.gone(), eye[0], eye[1], eye[2], seed);
+        if (m.covers() >= 0.0) {
+            CosyCovers.draw(air, m.covers(), m.over() ? CosyView.over(m.yaw(), m.pitch(), new double[3]) : eye, seed);
+        }
         }
         BufferedImage out = to.image();
-        lids(out, m.over() ? 0.0 : c[CosyScene.LIDS]);
+        lids(out, Math.max(m.since() < 0.0 ? 0.0 : CosyCovers.lids(m.covers()), m.over() ? 0.0 : c[CosyScene.LIDS]));
         if (m.hud() != null) {
             BufferedImage lit = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
             java.awt.Graphics2D g = lit.createGraphics();
@@ -313,6 +342,11 @@ public final class CosyShots {
             double scale = w >= 800 ? 2.0 : 1.5;
             g.scale(scale, scale);
             CosyHudView.draw(new UiPreview.ImageCanvas(g), (int) (w / scale), (int) (h / scale), m.hud());
+            double after = (m.time() - 40.0 - CosyCovers.DONE) / 20.0;
+            if (m.hud().under && after > 0.0 && after < com.hexhaki.piece.ui.FamilyScene.length(com.hexhaki.piece.ui.FamilyScene.NIGHT)) {
+                com.hexhaki.piece.ui.FamilyScene.draw(new UiPreview.ImageCanvas(g), (int) (w / scale), (int) (h / scale), com.hexhaki.piece.ui.FamilyScene.NIGHT,
+                    "Later that night...", "Two under one blanket, and one big wish.", after);
+            }
             g.dispose();
             return lit;
         }

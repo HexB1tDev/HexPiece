@@ -194,15 +194,11 @@ public final class FamilyTests {
                 SeaTalk.Context sure = talk(temper.speaker, temper, side, SeaBonds.MARRY, seed % 2 == 0, family(true, 1, false, false, -1), seed);
                 Check.that(SeaTalk.answer(sure, SeaTalk.Choice.PROPOSE).effect() == SeaTalk.Effect.MARRY, temper + ": sure of them, married");
                 SeaTalk.Context spouse = talk(temper.speaker, temper, side, 90, seed % 2 == 0, family(true, 2, false, false, -1), seed);
-                Check.that(SeaTalk.open(spouse).choices().contains(SeaTalk.Choice.FAMILY), temper + ": married, a family");
-                SeaTalk.Reply night = SeaTalk.answer(spouse, SeaTalk.Choice.FAMILY);
-                Check.that(night.effect() == SeaTalk.Effect.NIGHT, temper + ": the night together");
-                TalkTests.line(night.line(), temper + " a family");
+                Check.that(SeaTalk.romance(spouse).choices().contains(SeaTalk.Choice.BED), temper + ": married, to bed (where a baby is wished for)");
                 TalkTests.line(SeaTalk.open(spouse).line(), temper + " a spouse's greeting");
                 Check.that(SeaTalk.tag(spouse).equals(seed % 2 == 0 ? "YOUR WIFE" : "YOUR HUSBAND"), "a spouse's tag");
                 for (double along : new double[] {0.1, 0.5, 0.9}) {
                     SeaTalk.Context expecting = talk(temper.speaker, temper, side, 90, seed % 2 == 0, family(true, 2, false, false, along), seed);
-                    Check.that(!SeaTalk.open(expecting).choices().contains(SeaTalk.Choice.FAMILY), "one child at a time");
                     TalkTests.line(SeaTalk.open(expecting).line(), temper + " expecting " + along);
                     Check.that(SeaTalk.tag(expecting).equals("EXPECTING"), "expecting: the tag says so");
                 }
@@ -331,7 +327,7 @@ public final class FamilyTests {
             new SeaTalk.Family(true, 2, false, false, -1.0, false, null));
         Check.that(SeaTalk.talks(married.speaker(), married.player(), married.regard()), "devoted: it talks");
         java.util.List<SeaTalk.Choice> page = SeaTalk.open(married).choices();
-        Check.that(page.contains(SeaTalk.Choice.FAMILY) && !page.contains(SeaTalk.Choice.INSULT), "married: the family's page, no insult");
+        Check.that(page.contains(SeaTalk.Choice.SWEET) && !page.contains(SeaTalk.Choice.INSULT), "married: the family's page, no insult");
     }
 
     static boolean contains(java.io.File dir, String text) throws java.io.IOException {

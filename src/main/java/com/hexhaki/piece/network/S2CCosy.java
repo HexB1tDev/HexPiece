@@ -23,10 +23,11 @@ import net.minecraftforge.network.NetworkEvent;
 /**
  * Two in bed as they are now (server/CosyServer to client/cosy/CosyFx), to everyone near: who, the bed (in the world, or in the frame of the
  * ship {@code ship}; -1 ashore), how they lie and lay before, what the player holds, how warm the evening is, what is wished for. Sent at
- * every change and now and then between, so that whoever comes near sees them too. {@code phase}: {@link #OVER} it has ended.
+ * every change and now and then between, so that whoever comes near sees them too. {@code phase}: {@link #OVER} it has ended. {@code baby}:
+ * whether they can wish for one; {@code covers}: ticks since they did (cosy/CosyCovers; -1: they have not).
  */
 public record S2CCosy(int player, int npc, int phase, int ship, CosyBed bed, Posture before, Posture lying, int since, Act act, int age, int gone, float warmth,
-                      CosyGame.Want want, int waited, int seed) {
+                      CosyGame.Want want, int waited, int seed, boolean baby, int covers) {
     public static final int OVER = 0;
     public static final int AWAKE = 1;
     /** The candle is out: they sleep. */
@@ -34,7 +35,7 @@ public record S2CCosy(int player, int npc, int phase, int ship, CosyBed bed, Pos
 
     /** That the two of {@code player}'s scene have got up. */
     public static S2CCosy over(int player, int npc) {
-        return new S2CCosy(player, npc, OVER, -1, null, Posture.BACK, Posture.BACK, 0, Act.NONE, 0, -1, 0.0F, null, 0, 0);
+        return new S2CCosy(player, npc, OVER, -1, null, Posture.BACK, Posture.BACK, 0, Act.NONE, 0, -1, 0.0F, null, 0, 0, false, -1);
     }
 
     public static void encode(S2CCosy m, FriendlyByteBuf buf) {
@@ -61,6 +62,8 @@ public record S2CCosy(int player, int npc, int phase, int ship, CosyBed bed, Pos
         buf.writeByte(m.want == null ? -1 : m.want.ordinal());
         buf.writeInt(m.waited);
         buf.writeInt(m.seed);
+        buf.writeBoolean(m.baby);
+        buf.writeInt(m.covers);
     }
 
     public static S2CCosy decode(FriendlyByteBuf buf) {
@@ -73,7 +76,8 @@ public record S2CCosy(int player, int npc, int phase, int ship, CosyBed bed, Pos
         int ship = buf.readInt();
         CosyBed bed = new CosyBed(buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readFloat(), buf.readFloat(), buf.readInt());
         return new S2CCosy(player, npc, phase, ship, bed, Posture.byOrdinal(buf.readByte()), Posture.byOrdinal(buf.readByte()), buf.readInt(),
-            Act.byOrdinal(buf.readByte()), buf.readInt(), buf.readInt(), buf.readFloat(), CosyGame.Want.byOrdinal(buf.readByte()), buf.readInt(), buf.readInt());
+            Act.byOrdinal(buf.readByte()), buf.readInt(), buf.readInt(), buf.readFloat(), CosyGame.Want.byOrdinal(buf.readByte()), buf.readInt(), buf.readInt(),
+            buf.readBoolean(), buf.readInt());
     }
 
     public static void handle(S2CCosy m, Supplier<NetworkEvent.Context> supplier) {

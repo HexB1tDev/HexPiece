@@ -11,7 +11,9 @@
 package com.hexhaki.piece;
 
 import com.hexhaki.piece.cosy.CosyBed;
+import com.hexhaki.piece.cosy.CosyBlanket;
 import com.hexhaki.piece.cosy.CosyBody;
+import com.hexhaki.piece.cosy.CosyCovers;
 import com.hexhaki.piece.cosy.CosyLimb;
 import com.hexhaki.piece.cosy.CosyLines;
 import com.hexhaki.piece.cosy.CosyScene;
@@ -40,6 +42,7 @@ public final class CosyTests {
         lines();
         talk();
         waiting();
+        covers();
         wiring();
         Check.done("CosyTests");
     }
@@ -483,5 +486,72 @@ public final class CosyTests {
                 Check.that(good, where + ": " + e.getKey() + " " + e.getValue() + " px, " + at.get(e.getKey()));
             }
         }
+    }
+
+    /**
+     * A baby wished for: from the moment the blanket is over them nothing of either body is above it or drawn, one's own eyes open only
+     * then, the screen is dark before it comes down again, and it is the blanket alone that moves.
+     */
+    static void covers() throws Exception {
+        double before = 0.0;
+        for (double t = 0.0; t <= CosyCovers.DOWN; t += 1.0) {
+            double up = CosyCovers.up(t);
+            Check.that(up >= before && up <= 1.0, "drawn up, and never down while it lasts");
+            before = up;
+            Check.that(!CosyCovers.outside(t) || CosyCovers.hidden(t) || CosyCovers.lids(t) > 0.9, "seen from beside the bed with the two of them under it, " + t);
+        }
+        Check.that(CosyCovers.up(-1.0) == 0.0 && !CosyCovers.hidden(-1.0) && !CosyCovers.outside(-1.0) && CosyCovers.lids(-1.0) == 0.0, "and on any other evening it stays where it is");
+        Check.that(CosyCovers.hidden(CosyCovers.OVER) && CosyCovers.DONE > CosyCovers.OVER + 60 && CosyCovers.DONE < CosyCovers.OVER + 200, "over them a while");
+        double dark = com.hexhaki.piece.ui.FamilyScene.dark(com.hexhaki.piece.ui.FamilyScene.NIGHT, (CosyCovers.DOWN - CosyCovers.DONE) / 20.0);
+        Check.that(dark > 0.999, "dark as it comes down again, " + dark);
+        double[] was = null;
+        double moved = 0.0;
+        for (int seed = 1; seed < 6; seed++) {
+            for (double t = CosyCovers.OVER; t < CosyCovers.DONE; t += 2.0) {
+                double[] c = CosyScene.at(Posture.FACE, Posture.FACE, 1000.0, Act.NONE, 0.0, -1.0, 40.0 + t, 0.5, seed, 1.0, 0.97, new double[CosyScene.CHANNELS]);
+                CosyCovers.lie(c, t);
+                List<double[]> cloth = new ArrayList<>();
+                CosyBlanket.draw(c, 1.0, 1.0, t, seed, (at, uv, nx, ny, nz) -> cloth.add(at));
+                double[] p = new double[3];
+                for (int body : new int[] {CosyScene.ME, CosyScene.HEAD}) {
+                    CosyScene.head(c, body, 0.0, -4.0, 0.0, p);
+                    Check.that(p[1] < roof(cloth, p[0], p[2]), "a head over the blanket at " + t + ", seed " + seed);
+                    CosyScene.body(c, body, 0.0, 6.0, 0.0, p);
+                    Check.that(p[1] < roof(cloth, p[0], p[2]), "a body over the blanket at " + t + ", seed " + seed);
+                }
+                double[] now = new double[25];
+                for (int i = 0; i < 25; i++) {
+                    now[i] = roof(cloth, -0.6 + 0.3 * (i % 5), -1.3 + 0.3 * (i / 5));
+                }
+                if (was != null && t > CosyCovers.OVER) {
+                    for (int i = 0; i < 25; i++) {
+                        moved = Math.max(moved, Math.abs(now[i] - was[i]));
+                        Check.that(Math.abs(now[i] - was[i]) < 0.16, "the blanket jumps at " + t + ": " + Math.abs(now[i] - was[i]));
+                    }
+                }
+                was = now;
+            }
+        }
+        Check.that(moved > 0.02, "it moves about a little");
+        // asked for in bed, and nowhere else
+        for (SeaTalk.Choice choice : SeaTalk.Choice.values()) {
+            Check.that(!choice.name().equals("FAMILY"), "no longer asked for in the middle of the street");
+        }
+        String server = source("server/CosyServer.java");
+        Check.that(server.contains("FamilyServer.canExpect(player, npc)") && server.contains("e.asleep || e.covers >= 0"), "only the married, one at a time; no other key meanwhile");
+        Check.that(source("client/cosy/CosyFx.java").contains("!hidden && level"), "neither body is drawn under it");
+    }
+
+    /** How high the cloth is at (r, h): the highest of its faces' corners about there. */
+    private static double roof(List<double[]> cloth, double r, double h) {
+        double best = -1.0;
+        for (double[] at : cloth) {
+            for (int i = 0; i < 4; i++) {
+                if (Math.abs(at[i * 3] - r) < 0.07 && Math.abs(at[i * 3 + 2] - h) < 0.09) {
+                    best = Math.max(best, at[i * 3 + 1]);
+                }
+            }
+        }
+        return best;
     }
 }

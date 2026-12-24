@@ -222,12 +222,23 @@ public final class FamilyServer {
         return progress(she ? player : npc, now);
     }
 
-    /** The night {@code player} and {@code npc}, married, spend together: the screen fades, and the woman of the two conceives. */
-    public static void night(ServerPlayer player, LivingEntity npc) {
+    /** Whether {@code player} and {@code npc} can wish for a baby now: married, a man and a woman, none on the way. */
+    static boolean canExpect(ServerPlayer player, LivingEntity npc) {
+        if (npc == null || stage(player, npc) != MARRIED) {
+            return false;
+        }
+        boolean she = ProfileServer.of(player).gender().female();
+        CompoundTag mine = family(player);
+        return she != female(npc) && carrying(she ? player : npc) == null && !(mine.m_128441_("Expecting") && mine.m_128454_("Expecting") != -1L);
+    }
+
+    /** {@code player} and {@code npc} have wished for a baby (server/CosyServer): the light goes out, and the woman of the two is expecting. */
+    static void expects(ServerPlayer player, LivingEntity npc) {
         long now = player.m_9236_().m_46467_();
         boolean she = ProfileServer.of(player).gender().female();
         LivingEntity mother = she ? player : npc;
-        PieceNetwork.sendTo(player, new S2CScene(S2CScene.NIGHT, "Later that night...", "The night with " + name(npc) + ", until morning."));
+        PieceNetwork.sendTo(player, new S2CScene(S2CScene.NIGHT, player.m_9236_() instanceof ServerLevel level && RestServer.day(level) ? "A while later..." : "Later that night...",
+            "Two under one blanket, and one big wish."));
         if (carrying(mother) != null) {
             return;
         }

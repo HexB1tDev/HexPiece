@@ -3,7 +3,7 @@
 #   word: first (lying down), nobed (no bed for two near), notnow, sailing (aboard a ship under way); waitup (sitting up in bed, the player near); idle (out of nowhere), in_X (the same, lying as X); hair, squeeze, kiss,
 #         hands, tickle (at a touch), enough (tickled too long), sweet (let go at the right moment); back, spoon, face, chest, lap (turning
 #         over); wish_X (a wish, cosy/CosyGame.Want), granted, pout (forgotten); heart (one more full), full (all five); say_X (to what the
-#         player says); up (getting up), morning (having slept)
+#         player says); up (getting up), morning (having slept); under (hidden under the blanket), after (a baby wished for)
 #   {player} the player's name
 
 # -------------------------------------------------- first
@@ -774,3 +774,65 @@ say_sleep loyal | Sleep. I've got the watch. I've always got the watch.
 say_sleep dutiful | Lights out. That's the only order I'm giving tonight.
 say_sleep stern | Sleep. Tomorrow can shout for us. Tonight it can't have you.
 say_sleep easy | Finally, the main event. Night, gorgeous.
+
+# ------------------------------------------------------------------ "Let's have a baby.": the answer, under the blanket, and after
+say_baby * | A little one? Ours? ...Yes. Yes, a thousand times.
+say_baby * | I was hoping you'd say that. I've been hoping for weeks.
+say_baby * | You, me, and someone very small. I'd love that more than anything.
+say_baby * | Say it again. No, really, say it again.
+say_baby * | With your eyes, please. I'll put in a request. Now get under here.
+say_baby kind | Oh, love. I'd be so happy I don't know where to put it all.
+say_baby kind | A family with you. That's the whole dream, you know.
+say_baby timid | R-really? You mean it? ...Yes. Oh, yes. Don't look, I'm crying.
+say_baby timid | I'd wanted to ask you. I practised and everything. Yes!
+say_baby gruff | ...Yeah. I'd like that. A lot. Come here.
+say_baby gruff | Fine. But I'm building the cradle. Nobody else touches it.
+say_baby chatty | YES! I have names! I have a list of names! There are forty!
+say_baby chatty | A baby! We'll need tiny socks! So many tiny socks! Yes!
+say_baby shrewd | The best deal I've ever been offered. Signed and sealed.
+say_baby shrewd | Think of the costs. ...I have. Worth every last berry.
+say_baby rowdy | HA! Let's give this sea another troublemaker!
+say_baby rowdy | A little terror with your grin? YES! The sea won't be ready!
+say_baby cunning | Took you long enough to ask. I'd dropped eleven hints.
+say_baby cunning | Mm. A little you to wrap round my finger as well? Yes.
+say_baby loyal | Anywhere you go, I go. Now there'll be three of us. Yes.
+say_baby loyal | I'd protect the both of you with everything I have. Yes.
+say_baby dutiful | It would be the greatest honour of my life. Yes.
+say_baby dutiful | I've considered it carefully. For months, in fact. Yes.
+say_baby stern | ...You're serious. Good. So am I. Yes.
+say_baby stern | Then they'll be raised properly. And hugged far too much. Yes.
+say_baby easy | Sure. A small one to nap with. Sounds perfect.
+say_baby easy | A tiny you. The world could use one. Yeah, let's.
+under * | Hehe! Your feet are freezing!
+under * | Hey! That was my knee!
+under * | Stop making me laugh!
+under * | Ow. Who put an elbow there?
+under * | It's so warm in here. Don't you dare let the cold in.
+under * | Mmf. I've got the blanket in my mouth.
+under kind | Come here, you. Closer. There.
+under timid | Hehe... it's dark. I like it. I can't see you staring.
+under gruff | Quit tickling. I mean it. ...Heh.
+under chatty | Is that your nose? Hello, nose!
+under shrewd | You're stealing my half of the blanket. I'm charging rent.
+under rowdy | HA HA! Got your ribs! Truce! TRUCE!
+under cunning | Lost something? I've got your hand. You can't have it back.
+under loyal | Got you. Not letting go.
+under dutiful | This is highly undignified. My hair is a disaster.
+under stern | Nobody hears of this. Ever. Heh.
+under easy | Could stay in here till spring.
+after * | So... names. I may have a few ideas.
+after * | Do you think they'll have your laugh? I hope so.
+after * | I can't stop smiling. Look at me. I can't stop.
+after * | Just hold me a while. Let's not say anything.
+after * | Your heart's going so fast. So's mine.
+after kind | Whoever they turn out to be, they'll be so loved.
+after timid | We're really doing this. I'm scared. The good kind.
+after gruff | I'll need good wood for that cradle. Oak, maybe.
+after chatty | If it's a girl, Pearl! If it's a boy, also Pearl! No, wait!
+after shrewd | Right. We'll need savings. And a bigger table.
+after rowdy | They'll be swinging a wooden sword before they walk! You'll see!
+after cunning | They'll have my looks and your luck. Terrible combination.
+after loyal | Our little crew. I like how that sounds.
+after dutiful | I'll draw up a watch roster for the nights. We share it.
+after stern | They'll have rules. And you'll break every one of them for them.
+after easy | Three in the bed, soon. Shove over.
