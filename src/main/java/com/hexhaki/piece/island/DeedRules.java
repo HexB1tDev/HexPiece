@@ -13,24 +13,14 @@ package com.hexhaki.piece.island;
 import com.hexhaki.piece.npc.SeaTalk;
 
 /**
- * What an island costs and what it brings (pure). The price is its land and its homes: a large island with a full town costs the most, and
- * homes standing open for a day count as well, so nobody is worth more to a buyer dead. Every further island costs half the first price
- * more. Its people pay tax every day by what they earn: an island pays itself back in about forty days of the world.
+ * What an island brings whoever holds it (pure): its people pay tax every day by what they earn. No island is for sale: it is taken
+ * (siege/SiegeRules).
  */
 public final class DeedRules {
-    static final double LAND = 50.0;
-    static final int HOME = 700;
-    static final double FURTHER = 0.5;
     /** A town's tax is kept for its owner so many days while they are away, and no longer. */
     public static final int KEPT = 7;
 
     private DeedRules() {
-    }
-
-    /** An island of {@code radius} blocks with {@code homes} homes, for one who owns {@code owned} already. */
-    public static long price(double radius, int homes, int owned) {
-        double worth = (radius * LAND + homes * HOME) * (1.0 + FURTHER * Math.max(0, owned));
-        return Math.max(1L, Math.round(worth / 500.0)) * 500L;
     }
 
     /** What one of {@code trade} pays a day. */

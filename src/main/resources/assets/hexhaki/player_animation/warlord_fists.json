@@ -1,0 +1,125 @@
+{
+ "version": 3,
+ "name": "warlord_fists",
+ "author": "HexPiece",
+ "description": "A commander's own way of coming and standing.",
+ "emote": {
+  "beginTick": 0,
+  "endTick": 48,
+  "stopTick": 48,
+  "isLoop": true,
+  "returnTick": 8,
+  "degrees": true,
+  "easeBeforeKeyframe": true,
+  "moves": [
+   {
+    "tick": 8,
+    "easing": "outquad",
+    "body": {
+     "y": -0.05,
+     "z": 0.0,
+     "yaw": -20.0,
+     "bend": 8.0
+    },
+    "rightArm": {
+     "pitch": -62.0,
+     "yaw": 18.0,
+     "roll": 6.0
+    },
+    "leftArm": {
+     "pitch": -74.0,
+     "yaw": -10.0,
+     "roll": -10.0
+    },
+    "rightItem": {
+     "y": 0.0,
+     "pitch": 0.0,
+     "yaw": 0.0,
+     "roll": 0.0
+    },
+    "rightLeg": {
+     "pitch": 18.0,
+     "yaw": 0.0,
+     "roll": 5.0
+    },
+    "leftLeg": {
+     "pitch": -16.0,
+     "yaw": 0.0,
+     "roll": -5.0
+    }
+   },
+   {
+    "tick": 28,
+    "easing": "inoutsine",
+    "body": {
+     "y": -0.02,
+     "z": 0.0,
+     "yaw": -18.0,
+     "bend": 5.0
+    },
+    "rightArm": {
+     "pitch": -58.0,
+     "yaw": 18.0,
+     "roll": 7.0
+    },
+    "leftArm": {
+     "pitch": -70.0,
+     "yaw": -10.0,
+     "roll": -11.0
+    },
+    "rightItem": {
+     "y": 0.0,
+     "pitch": 0.0,
+     "yaw": 0.0,
+     "roll": 0.0
+    },
+    "rightLeg": {
+     "pitch": 18.0,
+     "yaw": 0.0,
+     "roll": 5.0
+    },
+    "leftLeg": {
+     "pitch": -16.0,
+     "yaw": 0.0,
+     "roll": -5.0
+    }
+   },
+   {
+    "tick": 48,
+    "easing": "inoutsine",
+    "body": {
+     "y": -0.05,
+     "z": 0.0,
+     "yaw": -20.0,
+     "bend": 8.0
+    },
+    "rightArm": {
+     "pitch": -62.0,
+     "yaw": 18.0,
+     "roll": 6.0
+    },
+    "leftArm": {
+     "pitch": -74.0,
+     "yaw": -10.0,
+     "roll": -10.0
+    },
+    "rightItem": {
+     "y": 0.0,
+     "pitch": 0.0,
+     "yaw": 0.0,
+     "roll": 0.0
+    },
+    "rightLeg": {
+     "pitch": 18.0,
+     "yaw": 0.0,
+     "roll": 5.0
+    },
+    "leftLeg": {
+     "pitch": -16.0,
+     "yaw": 0.0,
+     "roll": -5.0
+    }
+   }
+  ]
+ }
+}

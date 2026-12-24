@@ -106,7 +106,23 @@ public enum ConquerorWill {
         "A will the night itself curtsies to. Its Haki: a pure black core in a blood-red glow.",
         new String[] {"Elegance", "Cruelty", "An endless night"},
         new String[] {"Ruling where the sun gave up", "Collecting the brave", "Never raising her voice"},
-        new String[] {"Darling, you shook.", "The night has no equal.", "On your knees, sweet thing.", "How long I've been bored."});
+        new String[] {"Darling, you shook.", "The night has no equal.", "On your knees, sweet thing.", "How long I've been bored."}),
+    /** The commanders' (npc/WarlordRules.Who.commanders), by their names too. */
+    STEELE("The Will of the Iron Verdict", HakiColour.KING, RyouColour.GOLD,
+        "A will that weighs everything once. Its Haki: a gold core in a yellow glow.",
+        new String[] {"Order", "Certainty", "A hand that never shakes"},
+        new String[] {"Carrying out the sentence", "Standing where the line is", "Never striking twice when once will do"},
+        new String[] {"The sentence stands.", "Order is kept.", "You were weighed. You were light.", "Court is adjourned."}),
+    HALE("The Will of the White Gale", HakiColour.FREEDOM, RyouColour.WHITE_SILVER,
+        "A will no one has caught up with. Its Haki: a white core in a silver glow.",
+        new String[] {"Pride", "Impatience", "Speed for its own sake"},
+        new String[] {"Being there first", "Leaving before the dust settles", "Outrunning every order"},
+        new String[] {"Too slow.", "Did you feel a breeze?", "And I was not even trying.", "Try again next year."}),
+    BLACKMAW("The Will of the Scourge", HakiColour.FURY, RyouColour.RED_ORANGE,
+        "A will that takes the whole table with it. Its Haki: a crimson core in a blazing orange glow.",
+        new String[] {"Appetite", "Laughter", "A fist for every answer"},
+        new String[] {"Eating first", "Sinking whatever flies a gull", "Never letting go of what is his"},
+        new String[] {"HAH! Weak!", "My sea! My rules!", "Bring your whole fleet next time!", "Is that all they sent me?"});
 
     public final String title;
     /** Its Haki's colours. */

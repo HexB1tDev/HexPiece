@@ -20,7 +20,7 @@ import java.util.function.IntUnaryOperator;
  * A pirate's robbery of a townsperson ("Hand over your valuables.", npc/SeaTalk.Choice.ROB), pure; server/RobberyServer does it.
  *
  * <p>One try for each pirate at each townsperson, whatever came of it ({@link #ALREADY} after it): no robbing the same one twice, no
- * trying again and again until it works. Its answer ({@link #outcome}) by the robber's bounty and its own temper: an Emperor's bounty
+ * trying again and again until it works. Its answer ({@link #outcome}) by the robber's bounty and its own temper: a Yonko's bounty
  * ({@link #DARE_NOT} and over) and it hands everything over, shaking ({@link #SHAKING}, more of it); else, by chance, it hands it over and
  * runs ({@link #HAND_OVER}), runs off to fetch the Marine nearest ({@link #FETCH}, only with one within reach), or puts up its fists
  * ({@link #FIGHT}); the bigger the bounty, the fewer dare. What it hands over is its trade's ({@link #loot}): a cook's dishes of the
@@ -34,7 +34,7 @@ public final class Robbery {
     public static final int FETCH = 2;
     public static final int FIGHT = 3;
     public static final int ALREADY = 4;
-    /** From this bounty band up (an Emperor's), no townsperson dares anything but hand it over. */
+    /** From this bounty band up (a Yonko's), no townsperson dares anything but hand it over. */
     public static final int DARE_NOT = 4;
     /** How far a townsperson looks for a Marine to fetch (blocks). */
     public static final double MARINE_NEAR = 40.0;
@@ -230,9 +230,9 @@ public final class Robbery {
             {"A poor investment on my part, letting you near. Take it.", "Take it. Consider it a loan you'll never repay.",
                 "Hmph. Here. I'll write it off as a business loss.", "Robbed in my own town. Bad for business. Take it."}
         },
-        { // SHAKING: an Emperor's bounty
+        { // SHAKING: a Yonko's bounty
             {"Y-you're... I know that face from the posters! Take it all, please!",
-                "An Emperor... here? Take everything, everything, just spare the town!",
+                "A Yonko... here? Take everything, everything, just spare the town!",
                 "Please, sir... madam... it's all yours. All of it.", "I've heard what you did. Here. Everything I own."},
             {"I-it's... it's YOU! Take it! Take it all! Please don't kill me!", "*shaking* E-everything... here... please...",
                 "Oh no, oh no, oh no... here, all of it, please go!", "I can't... I can't breathe... take it, take it all!"},

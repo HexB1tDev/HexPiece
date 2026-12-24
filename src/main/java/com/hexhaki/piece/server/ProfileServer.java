@@ -14,6 +14,7 @@ import com.hexhaki.piece.Faction;
 import com.hexhaki.piece.Gender;
 import com.hexhaki.piece.PieceProfile;
 import com.hexhaki.piece.PieceRules;
+import com.hexhaki.piece.career.CareerRules;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2COpenCreation;
 import com.hexhaki.piece.network.S2CProfile;
@@ -59,9 +60,10 @@ public final class ProfileServer {
         Faction faction = Faction.byOrdinal(root.m_128451_("Faction"));
         // 4.5.2: a pirate's bounty as the world knows it: their last poster's (server/BountyPosters)
         long renown = faction == Faction.PIRATE ? BountyPosters.posted(root) : root.m_128454_("Renown");
+        CareerRules.Deeds deeds = CareerServer.deeds(player);
         // 6.7.1: players fight with no style (the fists are the game's own, a sword is anyone's): a saved style is read as none
         return new PieceProfile(Gender.byOrdinal(root.m_128451_("Gender")), faction, FightingStyle.NONE,
-            root.m_128471_("Chosen"), mastery, renown);
+            root.m_128471_("Chosen"), mastery, renown, CareerRules.rank(faction, renown, deeds), deeds);
     }
 
     /**
@@ -123,14 +125,9 @@ public final class ProfileServer {
             root.m_128356_("Renown", root.m_128454_("Renown") + amount);
             return;
         }
-        long after = profile.renown() + amount;
-        root(player).m_128356_("Renown", after);
-        String before = profile.title();
-        String now = PieceRules.title(profile.faction(), after);
-        if (!now.equals(before)) {
-            Say.to(player, Say.Look.HONOR, "Promoted", now);
-        }
+        root(player).m_128356_("Renown", profile.renown() + amount);
         sync(player);
+        CareerServer.check(player);
     }
 
     /**
@@ -148,21 +145,22 @@ public final class ProfileServer {
             BountyPosters.post(player); // 4.5.2: published at once, the seagull with it (a test)
             return after;
         }
-        String now = PieceRules.title(profile.faction(), after);
-        Say.to(player, Say.Look.HONOR, "Honor " + PieceRules.berries(after), now);
+        Say.to(player, Say.Look.HONOR, "Honor " + PieceRules.berries(after), of(player).title());
         sync(player);
+        CareerServer.check(player);
         return after;
     }
 
     static S2CProfile full(ServerPlayer player, PieceProfile profile) {
         return new S2CProfile(player.m_19879_(), profile.gender().ordinal(), profile.faction().ordinal(), profile.style().ordinal(), true,
-            profile.chosen(), profile.mastery().clone(), profile.renown(), Quests.title(player), LegendServer.worn(player));
+            profile.chosen(), profile.mastery().clone(), profile.renown(), Quests.title(player), LegendServer.worn(player),
+            profile.rank(), profile.deeds());
     }
 
     static S2CProfile seen(ServerPlayer player, PieceProfile profile) {
         // 4.5.1: the renown too (the title before their name is everyone's to see, as a bounty is)
         return new S2CProfile(player.m_19879_(), profile.gender().ordinal(), profile.faction().ordinal(), profile.style().ordinal(), false,
-            false, new int[0], profile.renown(), Quests.title(player), LegendServer.worn(player));
+            false, new int[0], profile.renown(), Quests.title(player), LegendServer.worn(player), profile.rank(), CareerRules.Deeds.NONE);
     }
 
     /** The player told everything, everyone who sees them what shows. */

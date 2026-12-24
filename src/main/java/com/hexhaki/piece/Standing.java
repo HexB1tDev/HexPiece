@@ -11,44 +11,37 @@
 package com.hexhaki.piece;
 
 /**
- * 4.2.7 (the owner: "We need like reactions to every different like rank for every single thing. It's like a grand pirate, just being
- * like, okay, yeah, fine. To just, just being a normal person, if you're neutral ... I also need pirates to like be like terrified of
- * you, and I mean terrified if you reach admiral"): where a player stands in the world, as the sea's people see it (pure): their flag and
- * renown (a pirate's bounty, a marine's honor), their exact title (PieceRules.title), and the band their lines are written for
- * ({@link #band}: six a side, from the pirate nobody to the King of the Pirates, from the recruit to the Fleet Admiral; a drifter's own).
+ * Where a player stands in the world, as the sea's people see it (pure): their flag, their renown (a pirate's bounty, a marine's honor),
+ * the rank they stand at (career/CareerRules) and the band their lines are written for ({@link #band}: six a side, from the pirate nobody
+ * to the King of the Pirates, from the recruit to the Fleet Admiral; a drifter's own).
  */
-public record Standing(Faction side, long renown) {
+public record Standing(Faction side, long renown, int rank) {
     public static final Standing NONE = new Standing(Faction.UNSET, 0L);
     /** The bands: a pirate's (by bounty), a marine's (by honor), a drifter's. */
     public static final String[] PIRATE_BANDS = {"p0", "p1", "p2", "p3", "p4", "p5"};
     public static final String[] MARINE_BANDS = {"m0", "m1", "m2", "m3", "m4", "m5"};
     public static final String NEUTRAL = "n";
     /**
-     * Where each band starts: a pirate's bounty (4.5.1's titles: Grunt to Rookie, Dangerous, Super-Nova, Warlord, Emperor Of The Sea,
-     * King Of The Pirates).
+     * The renown each band starts at: Grunt to Rookie, Dangerous, Super-Nova, Warlord, Yonko, King Of The Pirates, and a marine's
+     * Recruit to Petty Officer, Lieutenant, Captain, Vice Admiral, Admiral, Fleet Admiral.
      */
-    static final long[] PIRATE_FROM = {0L, 20_000_000L, 100_000_000L, 750_000_000L, 2_500_000_000L, 5_000_000_000L};
-    /** A marine's honor (Recruit to Petty Officer, Lieutenant, Captain, Vice Admiral, Admiral, Fleet Admiral). */
-    static final long[] MARINE_FROM = {0L, 20_000_000L, 100_000_000L, 750_000_000L, 2_500_000_000L, 5_000_000_000L};
+    static final long[] FROM = {0L, 20_000_000L, 100_000_000L, 750_000_000L, 2_500_000_000L, 5_000_000_000L};
+    /** The first rank of the second band; every rank after it has a band of its own. */
+    private static final int SECOND = 3;
+
+    /** With the rank the renown alone gives. */
+    public Standing(Faction side, long renown) {
+        this(side, renown, PieceRules.rank(side, renown));
+    }
 
     /** 5.1.2: the least renown of band {@code level} (the same for a pirate's bounty and a marine's honor). */
     public static long least(int level) {
-        return PIRATE_FROM[Math.max(0, Math.min(PIRATE_FROM.length - 1, level))];
+        return FROM[Math.max(0, Math.min(FROM.length - 1, level))];
     }
 
     /** Its band's index (0 to 5; 0 for a drifter). */
     public int level() {
-        long[] from = this.side == Faction.PIRATE ? PIRATE_FROM : this.side == Faction.MARINE ? MARINE_FROM : null;
-        if (from == null) {
-            return 0;
-        }
-        int level = 0;
-        for (int i = 0; i < from.length; i++) {
-            if (this.renown >= from[i]) {
-                level = i;
-            }
-        }
-        return level;
+        return this.side.choice() ? Math.max(0, this.rank - SECOND + 1) : 0;
     }
 
     /** The band its lines are written for: "p0" to "p5", "m0" to "m5", "n". */
@@ -58,12 +51,12 @@ public record Standing(Faction side, long renown) {
 
     /** Its exact title ("Supernova", "Vice Admiral"; "Drifter"). */
     public String title() {
-        return PieceRules.title(this.side, this.renown);
+        return this.side.choice() ? PieceRules.rankName(this.side, this.rank) : PieceRules.title(this.side, 0L);
     }
 
-    /** An Admiral or the Fleet Admiral: every pirate is terrified of them (the owner: "terrified if you reach admiral"). */
+    /** An Admiral or the Fleet Admiral: every pirate is terrified of them . */
     public boolean admiral() {
-        return this.side == Faction.MARINE && this.renown >= MARINE_FROM[4];
+        return this.side == Faction.MARINE && this.level() >= 4;
     }
 
     /** Its bounty as the posters print it ("300,000,000"), or its honor. */

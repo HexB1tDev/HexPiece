@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.network;
 
+import com.hexhaki.piece.Faction;
 import com.hexhaki.piece.island.Isle;
 import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
@@ -18,27 +19,29 @@ import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent;
 
 /**
- * An island's deed, laid out by its mayor (server/Realm to client/island/DeedScreen): the island, its price for this player (0: not for
- * sale), what they have in the bank and the purse (-1: a creative player, who pays nothing), how many islands they own, and what this one
- * has paid them so far. {@code mayor} -1: the deed is put away again.
+ * An island's deed, laid out by its mayor (server/Realm to client/island/DeedScreen): the island, who comes for it if this player raises
+ * their flag (UNSET: it is theirs already), what keeps them from it ("" nothing), how many islands they hold, and what this one has paid
+ * them so far. {@code mayor} -1: the deed is put away again.
  */
-public record S2CDeed(int mayor, Isle isle, long price, long funds, int owned, long earned) {
+public record S2CDeed(int mayor, Isle isle, Faction foes, String refused, int owned, long earned) {
+    public static final S2CDeed AWAY = new S2CDeed(-1, null, Faction.UNSET, "", 0, 0L);
+
     public static void encode(S2CDeed m, FriendlyByteBuf buf) {
         buf.writeInt(m.mayor);
         if (m.mayor < 0) {
             return;
         }
         S2CIslands.write(buf, m.isle);
-        S2CHexes.number(buf, m.price);
-        S2CHexes.number(buf, m.funds);
+        buf.writeByte(m.foes.ordinal());
+        S2CSeaTalk.text(buf, m.refused);
         buf.writeInt(m.owned);
         S2CHexes.number(buf, m.earned);
     }
 
     public static S2CDeed decode(FriendlyByteBuf buf) {
         int mayor = buf.readInt();
-        return mayor < 0 ? new S2CDeed(-1, null, 0, 0, 0, 0)
-            : new S2CDeed(mayor, S2CIslands.read(buf), S2CHexes.number(buf), S2CHexes.number(buf), buf.readInt(), S2CHexes.number(buf));
+        return mayor < 0 ? AWAY
+            : new S2CDeed(mayor, S2CIslands.read(buf), Faction.byOrdinal(buf.readByte()), S2CSeaTalk.text(buf), buf.readInt(), S2CHexes.number(buf));
     }
 
     public static void handle(S2CDeed message, Supplier<NetworkEvent.Context> supplier) {

@@ -13,6 +13,7 @@ package com.hexhaki.piece.ui;
 import com.hexhaki.piece.Faction;
 import com.hexhaki.piece.PieceProfile;
 import com.hexhaki.piece.PieceRules;
+import com.hexhaki.piece.career.CareerRules;
 import com.hexhaki.piece.chat.Glyph;
 import com.hexhaki.piece.progress.Attribute;
 import com.hexhaki.piece.progress.ProgressRules;
@@ -391,6 +392,35 @@ public final class MasteriesView {
         }
         if (!QuestsView.titles.isEmpty()) {
             DeckUi.button(c, titleButton(l), "Change", false, true, "title".equals(hover));
+        }
+        career(c, p, left, right, y + 6, l.bottom());
+    }
+
+    /** What the next rank asks for (career/CareerRules), from {@code y} down as far as {@code bottom}: each step, how far along it is. */
+    static void career(UiCanvas c, PieceProfile p, int left, int right, int y, int bottom) {
+        List<CareerRules.Step> steps = CareerRules.steps(p.faction(), p.rank(), p.renown(), p.deeds());
+        if (!p.faction().choice() || y + 23 > bottom) {
+            return;
+        }
+        DeckUi.label(c, steps.isEmpty() ? "Your career" : "To be " + CareerRules.called(p.faction(), p.rank() + 1), left, y, right);
+        y += 13;
+        if (steps.isEmpty()) {
+            c.text(c.fit("There is no rank above yours", right - left), left, y, DeckUi.TEXT, false);
+            return;
+        }
+        boolean roomy = y + steps.size() * 17 <= bottom;
+        for (CareerRules.Step step : steps) {
+            if (y + 9 > bottom) {
+                return;
+            }
+            int w = c.width(step.count());
+            c.text((step.done() ? Glyph.CHECK : Glyph.ARROW_UP).toString(), left, y, 0xFFFFFFFF, false);
+            c.text(c.fit(step.text(), right - left - 20 - w), left + 14, y, step.done() ? DeckUi.DIM : DeckUi.TEXT, false);
+            c.text(step.count(), right - w, y, step.done() ? DeckUi.DIM : DeckUi.BRASS_LIGHT, false);
+            if (roomy) {
+                DeckUi.bar(c, left + 14, y + 10, right, y + 13, step.share(), 0xFFE9B949, 0xFF9A6A1C);
+            }
+            y += roomy ? 17 : 11;
         }
     }
 

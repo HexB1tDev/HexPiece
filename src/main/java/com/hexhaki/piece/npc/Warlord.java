@@ -66,6 +66,11 @@ public class Warlord extends PathfinderMob {
     public static final int CLASHING = -5;
     public static final int PROUD = -6;
     public static final int BROKEN = -7;
+    /** On his way down from the sky to the island he was sent to (npc/WarlordRules.Who.commanders). */
+    public static final int FALLING = -8;
+    /** How far a commander falls, and how fast (blocks a tick). */
+    public static final double DROP = 44.0;
+    public static final double DROPS = 1.9;
     /** Game ticks: until when he stands proud or broken, when he may next answer a charge, when he next gathers his own. */
     public long hakiUntil;
     public long hakiNext;
@@ -88,6 +93,9 @@ public class Warlord extends PathfinderMob {
     /** The act under way, as the server carries it out (server/WarlordMoves). */
     public final WarlordMoves.Play play = new WarlordMoves.Play();
     private int sized = -1;
+    /** The island he was sent to (a commander's), and how much harder he hits and stands than his table says. */
+    private long island;
+    private double might = 1.0;
 
     public Warlord(EntityType<? extends Warlord> type, Level level) {
         super(type, level);
@@ -127,6 +135,29 @@ public class Warlord extends PathfinderMob {
         this.m_6593_(com.hexhaki.piece.chat.Chat.of(who.label));
         this.look(yaw);
         this.m_6210_();
+    }
+
+    /**
+     * A commander sent to {@code island}: from the sky over the ground's middle at {@code ground}, {@code might} times his table's
+     * strength, down on his fist, then at whoever holds the flag there.
+     */
+    public void sent(Who who, Vec3 ground, float yaw, long island, double might) {
+        this.m_7678_(ground.f_82479_, ground.f_82480_ + DROP, ground.f_82481_, yaw, 0.0F);
+        this.setup(who, yaw);
+        this.home = ground;
+        this.island = island;
+        this.might = might;
+        this.m_20242_(true);
+        this.body(FALLING);
+    }
+
+    public long island() {
+        return this.island;
+    }
+
+    /** How many times his table's damage a blow of his does (his health is set with it: server/SiegeServer). */
+    public double might() {
+        return this.might;
     }
 
     /** His health set to {@code health} in all (held at most BossRules.REAL_MOST, every blow divided by the rest), full. */
@@ -223,6 +254,10 @@ public class Warlord extends PathfinderMob {
             return;
         }
         long now = level.m_46467_();
+        if (this.act() == FALLING) {
+            this.fall(level, now);
+            return;
+        }
         if (!this.fighting()) {
             com.hexhaki.piece.server.WarlordHaki.drop(this);
             this.wait(level, now);
@@ -285,6 +320,24 @@ public class Warlord extends PathfinderMob {
         this.close(distance, now);
     }
 
+    /** Down through the air, and onto the ground with everything he has: whoever stands there is thrown clear. */
+    private void fall(ServerLevel level, long now) {
+        double left = this.m_20186_() - this.home.f_82480_;
+        this.m_20256_(Vec3.f_82478_);
+        if (left > DROPS) {
+            this.m_6034_(this.home.f_82479_, this.m_20186_() - DROPS, this.home.f_82481_);
+            return;
+        }
+        this.m_6034_(this.home.f_82479_, this.home.f_82480_, this.home.f_82481_);
+        this.m_20242_(false);
+        this.seek(level, now);
+        this.foeSeen = now;
+        this.body(RISING);
+        this.dread(0);
+        WarlordMoves.lands(this, level);
+        WarlordServer.taken(this, level);
+    }
+
     /** At his place: whole, unmoved, until someone comes near. */
     private void wait(ServerLevel level, long now) {
         if (this.m_20238_(this.home) > 1.0) {
@@ -310,12 +363,16 @@ public class Warlord extends PathfinderMob {
         this.foe = who;
         this.foeSeen = now;
         this.body(RISING);
-        this.dread(who instanceof ServerPlayer p ? com.hexhaki.piece.server.LegendServer.depth(p) : 0);
+        this.dread(!this.who().commander() && who instanceof ServerPlayer p ? com.hexhaki.piece.server.LegendServer.depth(p) : 0);
         WarlordServer.taken(this, level);
     }
 
     /** No one is left to fight: back to his place, whole again. */
     private void settle() {
+        if (this.who().commander()) {
+            this.foeSeen = this.m_9236_().m_46467_(); // he holds the ground he was sent to: the siege's own clock ends it (server/SiegeServer)
+            return;
+        }
         this.foe = null;
         this.turned = false;
         this.last = -1;
@@ -469,7 +526,7 @@ public class Warlord extends PathfinderMob {
         if (by != null && !this.fighting() && this.fair(by)) {
             this.rise(by, level, now);
         }
-        if (this.act() == RISING || this.act() == CALM && by != null || com.hexhaki.piece.server.ConquerorClash.busy(this)) {
+        if (this.act() == RISING || this.act() == FALLING || this.act() == CALM && by != null || com.hexhaki.piece.server.ConquerorClash.busy(this)) {
             return false; // (a clash is between the two alone)
         }
         if (this.act() == BROKEN) {

@@ -127,7 +127,7 @@ public final class SeaRules {
 
     /**
      * 4.5.3 (the owner: "Pirates and Marines will also now spawn with different ranks, just like the players the higher the rank the higher
-     * their rarity. Emperor of the Sea, King Of The pirates, Admiral and fleet admiral ARE LOCKED for player and special NPCS only"): an
+     * their rarity. Yonko, King Of The Pirates, Admiral and Fleet Admiral ARE LOCKED for player and special NPCS only"): an
      * NPC's rank in the players' tables (PieceRules: 0 Grunt or Recruit to 5 Warlord or Vice Admiral; never the locked four), inside its
      * look's tier (a grunt's look Grunt or Novice, Recruit or Seaman; an officer's Rookie or Dangerous, Petty Officer or Lieutenant; a
      * captain's Super-Nova or Warlord, Captain or Vice Admiral), the higher of the two the rarer ({@link #HIGHER}); the tiers themselves

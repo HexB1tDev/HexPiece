@@ -36,7 +36,7 @@ public final class NameTitlesClient {
         S2CProfile seen = PieceClient.seen(event.getEntity().m_19879_());
         if (seen != null && seen.faction() != 0) {
             event.setDisplayname(com.hexhaki.piece.server.NameTitles.titled(com.hexhaki.piece.chat.ChatName.rank(
-                com.hexhaki.piece.Faction.byOrdinal(seen.faction()), seen.renown()), event.getDisplayname()));
+                com.hexhaki.piece.Faction.byOrdinal(seen.faction()), seen.rank()), event.getDisplayname()));
         }
     }
 

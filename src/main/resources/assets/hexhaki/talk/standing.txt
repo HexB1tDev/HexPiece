@@ -3,7 +3,7 @@
 # by where the player stands (com/hexhaki/piece/Standing, npc/SeaLines, npc/SeaTalk).
 # speaker situation bands tempers | line
 #   speaker: pirate, marine, civilian; situation: greet, who, news, invite, insult, kind, chat;
-#   bands (4.5.1's ranks): p0 (Grunt, Novice, Rookie) p1 (Dangerous) p2 (Super-Nova) p3 (Warlord) p4 (Emperor Of The Sea)
+#   bands (4.5.1's ranks): p0 (Grunt, Novice, Rookie) p1 (Dangerous) p2 (Super-Nova) p3 (Warlord) p4 (Yonko)
 #          p5 (King Of The Pirates), m0 (Recruit, Seaman, Petty Officer) m1 (Lieutenant) m2 (Captain) m3 (Vice Admiral) m4 (Admiral)
 #          m5 (Fleet Admiral), n (no flag); a comma list, or *;
 #   tempers: rowdy cunning loyal (pirates), dutiful stern easy (marines), kind timid gruff chatty shrewd (townsfolk); a comma list, or *.
@@ -17,7 +17,7 @@ pirate greet p0 cunning | No price on your head yet. That makes you either harml
 pirate greet p0 cunning | A rookie. I'll remember your face, just in case it's worth something someday.
 pirate greet p0 cunning | Small fry. Still, small fry grow into sharks. Best we're friends early.
 pirate greet p0 loyal | New to the life, eh? Stick close to your crew and you'll live long enough to earn a bounty.
-pirate greet p0 loyal | Welcome to the sea, rookie. Everyone starts with nothing. Even the Emperors did.
+pirate greet p0 loyal | Welcome to the sea, rookie. Everyone starts with nothing. Even the Yonko did.
 pirate greet p0 loyal | A fresh face! Mind the Marines and you'll do just fine.
 pirate greet p1 rowdy | Oi! I've seen your poster! {figure} berries! Not bad, not bad at all!
 pirate greet p1 rowdy | A real wanted pirate! The Marines know your name now. Drink to that!
@@ -46,13 +46,13 @@ pirate greet p3 cunning | A Warlord in this dump. Somebody's in trouble, and I'd
 pirate greet p3 loyal | One of the greatest pirates alive, in the same room as me. It's an honour.
 pirate greet p3 loyal | A Warlord, and you still talk to the likes of me. That says a lot about you.
 pirate greet p3 loyal | Whatever brought you here, {title}, my blade is yours if you need it.
-pirate greet p4 rowdy | E-E-EMPEROR?! Here?! I- I'm- welcome! Welcome! Anything you want, it's yours!
-pirate greet p4 rowdy | An Emperor of the Sea, in the flesh! My knees are shaking. Is that normal?!
-pirate greet p4 rowdy | Okay. Okay. Breathe. An Emperor just walked up to me. Be cool. BE COOL!
-pirate greet p4 cunning | An Emperor. ...Whatever you want, it's yours. I'm not stupid enough to bargain with you.
+pirate greet p4 rowdy | Y-Y-YONKO?! Here?! I- I'm- welcome! Welcome! Anything you want, it's yours!
+pirate greet p4 rowdy | A Yonko, in the flesh! My knees are shaking. Is that normal?!
+pirate greet p4 rowdy | Okay. Okay. Breathe. A Yonko just walked up to me. Be cool. BE COOL!
+pirate greet p4 cunning | A Yonko. ...Whatever you want, it's yours. I'm not stupid enough to bargain with you.
 pirate greet p4 cunning | {figure} berries. I've done the sums, and there's no version of this where I don't bow.
 pirate greet p4 cunning | The whole sea moves when you breathe, {title}. Tell me which way to move.
-pirate greet p4 loyal | An Emperor... my old captain told stories about people like you. I never thought I'd see one.
+pirate greet p4 loyal | A Yonko... my old captain told stories about people like you. I never thought I'd see one.
 pirate greet p4 loyal | Your waters are the only place on the sea I'd call safe. Thank you. Truly.
 pirate greet p4 loyal | If you ever need a hand on deck, {title}, I'd drop everything. Everything.
 pirate greet p5 rowdy | THE KING OF THE PIRATES. Right here. I'm going to faint. I'm actually going to faint.
@@ -96,7 +96,7 @@ pirate who p2 * | And you... well, everybody knows who you are, {title}.
 pirate who p2 * | And you're the one the papers call the worst of the new generation. I mean that kindly.
 pirate who p3 * | And you don't need to introduce yourself, Warlord.
 pirate who p3 * | And you, {title}... I'll be careful what I say around you.
-pirate who p4 * | And you... you're an Emperor. My mother won't believe me.
+pirate who p4 * | And you... you're a Yonko. My mother won't believe me.
 pirate who p4 * | And you're the reason half the sea sleeps with one eye open. An honour.
 pirate who p5 * | And you're the King of the Pirates. I'll be telling this story till the day I die.
 pirate who p5 * | And you need no name. You ARE the name every pirate wants.
@@ -118,7 +118,7 @@ pirate news p3 * | Pirates all over are flying flags they think you'd approve of
 pirate news p3 * | They say the other Warlords are watching you. Closely.
 pirate news p4 * | Half the crews on the sea want to fly under your banner.
 pirate news p4 * | The Navy's moving whole fleets around your waters. They're scared of you, {title}.
-pirate news p4 * | Another Emperor's been asking questions about you. That's never good. Or always good. Hard to say.
+pirate news p4 * | Another Yonko's been asking questions about you. That's never good. Or always good. Hard to say.
 pirate news p5 * | The whole world's gone mad since you claimed the title. Every kid wants to be a pirate now.
 pirate news p5 * | The Navy's called every Admiral home. Because of you. Just you.
 pirate news p5 * | Songs. They're singing songs about you in every port. Bad ones. Loud ones. Wonderful ones.
@@ -139,8 +139,8 @@ pirate invite p2 loyal | It would be an honour, Captain. A real honour.
 pirate invite p3 rowdy | A Warlord's crew! Nobody'll dare touch us! I'm in!
 pirate invite p3 cunning | Under a Warlord's flag, the Navy looks the other way. Smart. I'm in.
 pirate invite p3 loyal | My blade is yours, Warlord. To the end.
-pirate invite p4 rowdy | Me? In an EMPEROR'S crew?! I'll scrub the decks till they shine!
-pirate invite p4 cunning | Under an Emperor's flag? I'd be a fool to say no. I'm yours.
+pirate invite p4 rowdy | Me? In a YONKO'S crew?! I'll scrub the decks till they shine!
+pirate invite p4 cunning | Under a Yonko's flag? I'd be a fool to say no. I'm yours.
 pirate invite p4 loyal | I've dreamed of this, {title}. Lead and I'll follow.
 pirate invite p5 rowdy | The King of the Pirates wants ME?! I'm never washing this hand again!
 pirate invite p5 cunning | Sailing with the King. Every pirate's dream. Yes. A thousand times yes.
@@ -159,7 +159,7 @@ pirate insult p3 * | Understood. I'm leaving. Quietly.
 pirate insult p3 * | Yes, Warlord. Out of your sight.
 pirate insult p4 * | Y-yes! Sorry! Leaving! Right now!
 pirate insult p4 * | I'm gone, I'm gone, please don't look at me like that!
-pirate insult p4 * | As the Emperor wishes. I was never here.
+pirate insult p4 * | As the Yonko wishes. I was never here.
 pirate insult p5 * | Of course, my King. Forgive me.
 pirate insult p5 * | I- yes. Sorry. I'll go cry somewhere else.
 pirate insult p5 * | Out of your sight, my King. Never to return.
@@ -273,10 +273,10 @@ marine news m3 * | The Admirals are watching you, {title}. They say you'll be on
 marine news m3 * | A Warlord's been spotted in these waters. Everyone's waiting on your orders, {title}.
 marine news m4 * | The pirates have gone into hiding since word spread an Admiral's in these waters.
 marine news m4 * | A crew threw their flag into the sea and surrendered at the mere rumour of you, Admiral.
-marine news m4 * | The Emperors are pulling their ships back. They know you're here, Admiral.
+marine news m4 * | The Yonko are pulling their ships back. They know you're here, Admiral.
 marine news m5 * | Every pirate crew on this sea is running for the New World, Fleet Admiral. They know you're here.
 marine news m5 * | Headquarters says the seas have never been so quiet. Your doing, Fleet Admiral.
-marine news m5 * | Even the Emperors have stopped raiding. Nobody wants to be your example, sir.
+marine news m5 * | Even the Yonko have stopped raiding. Nobody wants to be your example, sir.
 marine news n * | A pirate crew was sighted off the cape. Stay ashore tonight, citizen.
 marine news n * | The Navy's checking every flagless ship this week. Keep your papers handy.
 marine news n * | Nothing for a civilian to worry about. That's the Navy's job.
@@ -363,16 +363,16 @@ civilian greet p3 chatty | A WARLORD! A real one! Is it true you have a pardon f
 civilian greet p3 chatty | Oh my goodness. My cousin will never believe a Warlord bought bread here!
 civilian greet p3 shrewd | A Warlord's patronage! Wonderful. My prices are, of course, Government-approved.
 civilian greet p3 shrewd | A Warlord in my shop. Business is about to boom. Or burn. Let's hope boom.
-civilian greet p4 kind | An Emperor... You'll forgive me if my hands shake. I've only heard stories.
+civilian greet p4 kind | A Yonko... You'll forgive me if my hands shake. I've only heard stories.
 civilian greet p4 kind | They say your flag protects the islands under it. Will you protect ours?
-civilian greet p4 timid | AN EMPEROR! ...I'm going to sit down. On the floor. Right here.
-civilian greet p4 timid | Please... please, we're just a small island. We have nothing an Emperor wants.
-civilian greet p4 gruff | An Emperor. Hmph. ...My knees are shaking, but that's the weather.
+civilian greet p4 timid | A YONKO! ...I'm going to sit down. On the floor. Right here.
+civilian greet p4 timid | Please... please, we're just a small island. We have nothing a Yonko wants.
+civilian greet p4 gruff | A Yonko. Hmph. ...My knees are shaking, but that's the weather.
 civilian greet p4 gruff | {title}. Even I know when to shut up. What can I do for you?
-civilian greet p4 chatty | AN EMPEROR OF THE SEA! Here! Buying things! Like a normal person!
-civilian greet p4 chatty | I have SO many questions! Is the New World really like that? Are the other Emperors scary? Are YOU scary?
-civilian greet p4 shrewd | An Emperor. My finest goods, at no charge. Consider it... tribute.
-civilian greet p4 shrewd | {title}! Please, take whatever you like. I'll put up a sign: "An Emperor shopped here."
+civilian greet p4 chatty | A YONKO! Here! Buying things! Like a normal person!
+civilian greet p4 chatty | I have SO many questions! Is the New World really like that? Are the other Yonko scary? Are YOU scary?
+civilian greet p4 shrewd | A Yonko. My finest goods, at no charge. Consider it... tribute.
+civilian greet p4 shrewd | {title}! Please, take whatever you like. I'll put up a sign: "A Yonko shopped here."
 civilian greet p5 kind | The King of the Pirates. ...You have kind eyes. I didn't expect that.
 civilian greet p5 kind | My grandfather sailed with dreamers. He said one day someone would claim the title. It's you.
 civilian greet p5 timid | THE KING OF THE- I can't- I need to- excuse me, I need to breathe-
@@ -459,7 +459,7 @@ civilian who p2 * | And you're {title}. You don't have to tell me. The papers di
 civilian who p2 * | And everyone knows who YOU are, {title}.
 civilian who p3 * | And you're a Warlord of the Sea. I'm still trying to get used to that.
 civilian who p3 * | And you're the Government's own pirate. Strange times.
-civilian who p4 * | And you're an Emperor. ...I'll just be over here, being very ordinary.
+civilian who p4 * | And you're a Yonko. ...I'll just be over here, being very ordinary.
 civilian who p4 * | And you rule half the sea. I sell fish. We're practically equals.
 civilian who p5 * | And you're the King of the Pirates. My grandchildren will hear about this every day of their lives.
 civilian who p5 * | And you're the King of the Pirates! I'm telling everyone. EVERYONE.
@@ -613,7 +613,7 @@ marine topic4 m0,m1 * | You'll meet one soon enough, {title}. Make sure it's on 
 marine topic4 m2,m3 * | But you, {title}, you've beaten more than I can count.
 marine topic4 m2,m3 * | The users fear you, {title}. That says everything.
 marine topic4 m4,m5 * | Though nothing compares to what you can do, {title}. Nothing.
-marine topic4 m4,m5 * | They say your power alone keeps the Emperors in check, {title}.
+marine topic4 m4,m5 * | They say your power alone keeps the Yonko in check, {title}.
 marine topic4 n * | Stay away from them. They're dangerous, every one.
 marine topic5 m0,m1 * | Get some rest yourself, {title}. You look like you need it.
 marine topic5 m0,m1 * | What do you do off duty, {title}? ...Never mind, I don't want to get you in trouble.
@@ -762,8 +762,8 @@ pirate brag p2 loyal | The papers' worst generation. And the best of it, if you 
 pirate brag p3 * | A Warlord. Yes. I know. Please don't remind me so loudly.
 pirate brag p3 rowdy | You're a WARLORD! Everyone, look! ...Okay, now everyone stop looking.
 pirate brag p4 * | ...Yes, {title}. Everyone on the sea knows who you are.
-pirate brag p4 rowdy | You're an EMPEROR! I'm not going to forget THAT in a hurry!
-pirate brag p4 cunning | An Emperor doesn't need to ask that question. But I'll answer: yes. Very much yes.
+pirate brag p4 rowdy | You're a YONKO! I'm not going to forget THAT in a hurry!
+pirate brag p4 cunning | A Yonko doesn't need to ask that question. But I'll answer: yes. Very much yes.
 pirate brag p5 * | You're the King of the Pirates. There isn't a soul on the sea who doesn't know.
 pirate brag p5 loyal | You're the reason I still believe in dreams. That's who you are.
 pirate brag n * | A drifter with a big mouth? No. Should I?
@@ -788,7 +788,7 @@ pirate advice p2 * | The New World chews up Super-Novas, {title}. Get allies bef
 pirate advice p2 loyal | Don't let the papers decide who you are, {title}. You decide.
 pirate advice p3 * | Never trust the Government's leash, Warlord. It tightens when you least expect.
 pirate advice p4,p5 * | Advice? From me? To YOU? ...Keep your crew close, {title}. Even you can't do it alone.
-pirate advice p4,p5 cunning | Watch the other Emperors, {title}. And watch the ones who smile at you most.
+pirate advice p4,p5 cunning | Watch the other Yonko, {title}. And watch the ones who smile at you most.
 pirate advice n * | Pick a flag, stranger. The sea isn't kind to those who stand in the middle.
 pirate advice * * | Respect the sea. It doesn't care how strong you are.
 pirate advice * loyal | Never leave anyone behind. Not ever. It's the one rule that matters.
@@ -800,7 +800,7 @@ pirate rumours p2 * | They say you're the one to watch, {title}. Every captain's
 pirate rumours p2 rowdy | They say you sank a warship and then went back for the anchor! Did you?!
 pirate rumours p3 * | Some call you a traitor for taking the Government's deal. Others call you a genius. Nobody calls you weak.
 pirate rumours p4 * | They say the sea itself bows when you pass, {title}. I'm starting to believe it.
-pirate rumours p4 cunning | They say the other Emperors are making a pact. Against you.
+pirate rumours p4 cunning | They say the other Yonko are making a pact. Against you.
 pirate rumours p5 * | They say you found the One Piece and laughed. Is that true? Did you laugh?
 pirate rumours p5 loyal | They say you'll change the world, {title}. I think you already have.
 pirate rumours n * | They say a drifter's been wandering the islands. Nobody knows what side you're on. It makes people nervous.
@@ -860,7 +860,7 @@ marine rumours m0 easy | Honestly? Nobody says anything about recruits. That's t
 marine rumours m1 * | They say you'll make Captain before the year's out, {title}.
 marine rumours m2 * | The men say your ship never loses, {title}. They're proud to serve near you.
 marine rumours m3 * | They say Headquarters has an Admiral's coat with your name on it, {title}.
-marine rumours m4 * | They say even the Emperors avoid your waters, Admiral.
+marine rumours m4 * | They say even the Yonko avoid your waters, Admiral.
 marine rumours m4 stern | They call you the Navy's wrath, Admiral. The pirates do. The rest of us call you a hero.
 marine rumours m5 * | They say the sea has never been this quiet, Fleet Admiral. All because of you.
 marine rumours n * | They say there's a drifter on the island asking questions. We're keeping an eye on you, you know.
@@ -958,7 +958,7 @@ civilian rumours p2 * | They say a Marine ship turned around when it saw your fl
 civilian rumours p3 * | People say you have the Government's pardon in one hand and a knife in the other, {title}.
 civilian rumours p3 * | They whisper that a Warlord can do whatever they like and the Navy just watches. Can you?
 civilian rumours p4 * | They say this island's under your flag now, {title}. Nobody's sure if that's good or bad.
-civilian rumours p4 * | They say an Emperor's haki can knock out a whole crowd. Please don't.
+civilian rumours p4 * | They say a Yonko's haki can knock out a whole crowd. Please don't.
 civilian rumours p5 * | They say you found the treasure at the end of the world, {title}. They say it changed everything.
 civilian rumours p5 * | Every child here wants to be you. Every mother here is terrified about that.
 civilian rumours m0 * | They say the new Marine is very polite. And very lost. Is that you?
@@ -982,7 +982,7 @@ civilian brag p0 * | A pirate? You? With that face? Pull the other one.
 civilian brag p1 * | Ah. The {figure}-berry pirate. You're smaller in person.
 civilian brag p2 * | The {title}! Yes, yes, I know! Please don't make a scene!
 civilian brag p3 * | A Warlord of the Sea. In my town. Talking to me. I need to sit down.
-civilian brag p4 * | An Emperor... yes. I knew the moment the air got heavy.
+civilian brag p4 * | A Yonko... yes. I knew the moment the air got heavy.
 civilian brag p5 * | The King of the Pirates. My grandchildren will never believe me.
 civilian brag m0 * | A Marine recruit! How nice. Your coat's very white.
 civilian brag m1 * | You're {title}! The officer from the base!
@@ -1012,7 +1012,7 @@ pirate brag * loyal | Someone worth knowing, if your crew says so.
 # ------------------------------------------------------------------ rumours (sailors)
 pirate rumours p0 * | They say you tried to steal a dinghy and got stuck in the harbour. ...You didn't, did you?
 pirate rumours p1 * | They say you're worth more dead than alive, {title}. Nothing personal.
-pirate rumours p2 * | They say you're the next Emperor, {title}. Others say you'll be dead within a month.
+pirate rumours p2 * | They say you're the next Yonko, {title}. Others say you'll be dead within a month.
 pirate rumours p3 * | Some say you sold out to the Government. Some say you're playing them. Nobody knows which.
 pirate rumours p4 * | They say your flag alone keeps the Navy away, {title}.
 pirate rumours p5 * | Every pirate on the sea talks about you, {title}. Every single one.
@@ -1023,7 +1023,7 @@ marine rumours m1 * | They say your men would follow you anywhere, {title}.
 marine rumours m2 * | They say the pirates dread your sails, {title}.
 marine rumours m3 * | They say you're being watched by Headquarters, {title}. In a good way.
 marine rumours m4 * | They say the pirates surrender when they hear your name, Admiral.
-marine rumours m5 * | They say the Emperors themselves fear you, Fleet Admiral.
+marine rumours m5 * | They say the Yonko themselves fear you, Fleet Admiral.
 marine rumours n * | They say you've been asking a lot of questions. Careful.
 marine rumours * easy | Honestly? People say you're alright. Which is more than they say about me.
 # ------------------------------------------------------------------ a drink and advice (townsfolk), band by band
@@ -1157,7 +1157,7 @@ pirate invite p0 * | Why not? I've got nothing better to do and nowhere better t
 pirate invite p1 * | A crew with a price on its captain's head? Exciting! Count me in.
 pirate invite p2 * | Sail with {title}? I'll pack my things. Well, my thing. I have one thing.
 pirate invite p3 * | A Warlord's crew. Fine food, Government protection, and fights. I'm sold.
-pirate invite p4 * | An Emperor's crew. Wait till my old captain hears about this.
+pirate invite p4 * | A Yonko's crew. Wait till my old captain hears about this.
 pirate invite p5 * | The King's crew. There's no greater honour on the sea.
 marine invite m0 * | Two recruits on patrol. We'll probably get lost. Let's go!
 marine invite m1 * | Under your command, {title}? I'd be glad to.
@@ -1287,12 +1287,12 @@ pirate kind p3 * | I'd follow a {title} worth {figure} anywhere. Just saying.
 pirate chat p3 * | {figure}! I need to sit down. Do you mind if I sit down?
 civilian kind p3 * | A {title} worth {figure}, and you held the door for me.
 civilian chat p3 * | The fishmonger says your bounty is {figure}. He's been shaking since you walked in.
-pirate chat p4 * | {figure} berries. An Emperor Of The Sea. I'm not worthy to swab your deck.
+pirate chat p4 * | {figure} berries. A Yonko. I'm not worthy to swab your deck.
 pirate news p4 * | They say the World Government lost a fleet the day your bounty reached {figure}.
-pirate who p4 * | An Emperor. {figure} berries. ...I'll just be over here. Breathing quietly.
+pirate who p4 * | A Yonko. {figure} berries. ...I'll just be over here. Breathing quietly.
 civilian chat p4 * | {figure} berries. If you wanted this island, it'd already be yours.
-civilian news p4 * | The papers called you an Emperor Of The Sea. {figure}. My hands are shaking.
-pirate kind p4 * | An Emperor worth {figure} spoke to me. I'm telling my grandchildren.
+civilian news p4 * | The papers called you a Yonko. {figure}. My hands are shaking.
+pirate kind p4 * | A Yonko worth {figure} spoke to me. I'm telling my grandchildren.
 civilian kind p4 * | You're worth {figure} and you still bought bread here. Thank you, {title}.
 pirate chat p4 * | Your territory has no price, {title}, but your head says {figure}.
 civilian chat p4 * | {figure}. I didn't even know numbers went that high.
@@ -1336,7 +1336,7 @@ marine chat m4 * | {figure} honor. An Admiral. Sir. I mean, {title}. Sir.
 marine news m4 * | The pirates have a name for you, {title}. {figure} honor's worth of nightmares.
 marine who m4 * | An Admiral, {figure} honor. The Navy's strength stands before me.
 civilian chat m4 * | An Admiral on our island! {figure} honor! We'll be safe for a hundred years!
-civilian news m4 * | They say a whole Emperor's fleet turned back when you sailed out. {figure} honor, {title}.
+civilian news m4 * | They say a whole Yonko's fleet turned back when you sailed out. {figure} honor, {title}.
 pirate chat m4 * | {figure} honor... please. Please don't look at me like that.
 pirate insult m4 * | {figure}... honor... I take it back! I take everything back!
 marine kind m4 * | {figure} honor and you trained with us this morning. The men will talk about it for years.
@@ -1359,7 +1359,7 @@ civilian chat m5 * | {figure} honor... Fleet Admiral, may I shake your hand?
 pirate kind p1 * | Spend that {figure} on a better ship, {title}. You'll need it.
 pirate news p2 * | A bounty hunter in the last port was bragging he'd collect your {figure}. He's in the harbor now. Face down.
 pirate kind p3 * | {figure} berries, and you never forgot where you came from. Respect, {title}.
-pirate news p4 * | Even the other Emperors talk about your {figure}, {title}.
+pirate news p4 * | Even the other Yonko talk about your {figure}, {title}.
 pirate kind p5 * | The King Of The Pirates. {figure}. You made every one of us dream bigger.
 civilian kind p1 * | {figure} on your head and you still paid for your drink. I'll remember that.
 civilian news p5 * | The children play "King Of The Pirates" in the square. The winner gets to shout "{figure}!"
@@ -1393,11 +1393,11 @@ pirate react p3 * | Bow your head, idiot. That's a Warlord.
 pirate react p3 rowdy | {figure} on one head! I'd never sleep again!
 pirate react p3 cunning | The government's own pirate. Smile, but keep your hand on your blade.
 pirate react p3 loyal | A Warlord. Even the Marines have to tip their caps to that one.
-pirate react p4 * | An Emperor of the Sea... here? Everybody, mind your manners!
-pirate react p4 * | My knees just gave out. That's an Emperor.
-pirate react p4 rowdy | Captain! CAPTAIN! An Emperor's walking our way!
+pirate react p4 * | A Yonko... here? Everybody, mind your manners!
+pirate react p4 * | My knees just gave out. That's a Yonko.
+pirate react p4 rowdy | Captain! CAPTAIN! A Yonko's walking our way!
 pirate react p4 cunning | Every crew in these waters pays that one tribute. Don't forget it.
-pirate react p4 loyal | An Emperor... I'd follow that flag to the end of the world.
+pirate react p4 loyal | A Yonko... I'd follow that flag to the end of the world.
 pirate react p5 * | The King of the Pirates... I'm looking at the King of the Pirates!
 pirate react p5 * | Kneel, you fools! The King of the Pirates walks among us!
 pirate react p5 rowdy | I'll tell my grandkids about today! If I live that long!
@@ -1481,13 +1481,13 @@ civilian react p3 timid | I can't move. My legs won't move.
 civilian react p3 gruff | Government pirates. What a world.
 civilian react p3 chatty | A Warlord! Here! Oh, my sister will be so jealous!
 civilian react p3 shrewd | A Warlord in port means a deal is being made somewhere.
-civilian react p4 * | An Emperor of the Sea... is our town under their flag now?
-civilian react p4 * | The Emperor! Quick, everyone, bow!
-civilian react p4 kind | They say an Emperor's flag keeps the other pirates away. Maybe we're safe now.
-civilian react p4 timid | *drops everything and hides* An Emperor! An EMPEROR!
+civilian react p4 * | A Yonko... is our town under their flag now?
+civilian react p4 * | The Yonko! Quick, everyone, bow!
+civilian react p4 kind | They say a Yonko's flag keeps the other pirates away. Maybe we're safe now.
+civilian react p4 timid | *drops everything and hides* A Yonko! A YONKO!
 civilian react p4 gruff | Whole fleets answer to that one. Don't make them angry.
-civilian react p4 chatty | An Emperor of the Sea! In my lifetime! On my street!
-civilian react p4 shrewd | If an Emperor wants this town, no Navy on earth will stop them.
+civilian react p4 chatty | A Yonko! In my lifetime! On my street!
+civilian react p4 shrewd | If a Yonko wants this town, no Navy on earth will stop them.
 civilian react p5 * | The King of the Pirates... it's really them!
 civilian react p5 * | The King of the Pirates is HERE! Somebody fetch the mayor!
 civilian react p5 kind | My father said this day would come. I wish he could see it.
@@ -1865,7 +1865,7 @@ marine rumours m0,m1,n easy | Rumour has it the Commodore has a secret stash of 
 marine rumours m0,m1,n stern | They say there's a traitor in the ranks. I'll find them.
 marine rumours m2,m3,m4,m5 * | The men speak of you in the barracks, {title}. All of it good.
 pirate rumours p0,p1,n * | I heard there's a treasure on a sunken island east of here. Nobody's come back from it.
-pirate rumours p0,p1,n * | Word is an Emperor's ship was seen near these waters. Keep your head down.
+pirate rumours p0,p1,n * | Word is a Yonko's ship was seen near these waters. Keep your head down.
 pirate rumours p0,p1,n rowdy | They say there's a bar on the Grand Line where the rum never runs out!
 pirate rumours p0,p1,n cunning | The Marines are moving ships south. Something's got them spooked.
 pirate rumours p2,p3,p4,p5 * | Every tavern on this sea talks about you now, {title}. And not quietly.

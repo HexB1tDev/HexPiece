@@ -124,7 +124,7 @@ public final class QuestBook {
         lt("lt_dragon", "The Crimson Tyrant", "Beat Pyrrhax, the Red Dragon, on the island the map marks.", Category.COMBAT,
             List.of(Objective.of(Deed.KILL, "boss:dragon", 1, "Pyrrhax beaten")), Reward.of(25000, 1600).titled("Dragonslayer"));
         // the warlords: beaten once in the stronghold each holds, a title of each
-        for (com.hexhaki.piece.npc.WarlordRules.Who who : com.hexhaki.piece.npc.WarlordRules.Who.values()) {
+        for (com.hexhaki.piece.npc.WarlordRules.Who who : com.hexhaki.piece.npc.WarlordRules.Who.lords()) {
             lt("lt_warlord_" + who.key, who.quest, "Beat " + who.label + " in the stronghold the map marks.", Category.COMBAT,
                 List.of(Objective.of(Deed.KILL, "warlord:" + who.key, 1, who.label + " beaten")),
                 Reward.of(who.hexes / 2, (int) Math.min(1600, Math.round(800 * who.worth))).titled(who.honour));
@@ -263,7 +263,7 @@ public final class QuestBook {
             {"Trial: A Step Ahead", "Beat ten captains of the other side. You see what comes before it does.",
                 List.of(Objective.of(Deed.KILL, "*:captain", 10, "Captains beaten")), Reward.of(60000, 1600).titled("Seer")}});
         chain(ADVANCED_CONQUEROR, 350, "Advanced Conqueror's Haki", new Object[][] {
-            {"An Emperor's Will", "Put 75 points into Conqueror (your log, P: Haki).",
+            {"A Yonko's Will", "Put 75 points into Conqueror (your log, P: Haki).",
                 List.of(Objective.reach(Deed.MASTERY, "attr:CONQUEROR", 75, "Conqueror points")), Reward.of(60000, 1200)},
             {"Lord of the Seas", "Beat five sea beasts.",
                 List.of(Objective.of(Deed.KILL, "beast:", 5, "Sea beasts beaten")), Reward.of(80000, 1600)},

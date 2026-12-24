@@ -10,22 +10,35 @@
  */
 package com.hexhaki.piece;
 
+import com.hexhaki.piece.career.CareerRules;
 import com.hexhaki.piece.style.FightingStyle;
 
 /**
  * 2.1.1: what HexPiece keeps about a player (pure value): gender, side, fighting style, whether the start menu was completed, the
- * mastery of every style (by ordinal) and their renown (a pirate's bounty in berries, a marine's merit).
+ * mastery of every style (by ordinal), their renown (a pirate's bounty in berries, a marine's honor), the rank they stand at and the deeds
+ * it was earned with (career/CareerRules).
  */
-public record PieceProfile(Gender gender, Faction faction, FightingStyle style, boolean chosen, int[] mastery, long renown) {
+public record PieceProfile(Gender gender, Faction faction, FightingStyle style, boolean chosen, int[] mastery, long renown, int rank,
+                           CareerRules.Deeds deeds) {
     public static final PieceProfile EMPTY = new PieceProfile(Gender.UNSET, Faction.UNSET, FightingStyle.NONE, false,
         new int[FightingStyle.values().length], 0L);
+
+    /** With the rank the renown gives where every deed is done. */
+    public PieceProfile(Gender gender, Faction faction, FightingStyle style, boolean chosen, int[] mastery, long renown) {
+        this(gender, faction, style, chosen, mastery, renown, PieceRules.rank(faction, renown), CareerRules.Deeds.ALL);
+    }
 
     public int mastery(FightingStyle of) {
         int index = of.ordinal();
         return index < this.mastery.length ? this.mastery[index] : 0;
     }
 
+    /** Where they stand in the world, as the sea's people see it. */
+    public Standing standing() {
+        return new Standing(this.faction, this.renown, this.rank);
+    }
+
     public String title() {
-        return PieceRules.title(this.faction, this.renown);
+        return this.faction.choice() ? PieceRules.rankName(this.faction, this.rank) : PieceRules.title(this.faction, 0L);
     }
 }

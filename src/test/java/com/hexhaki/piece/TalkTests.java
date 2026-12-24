@@ -68,7 +68,7 @@ public final class TalkTests {
 
     /**
      * The rules of robbing people (npc/Robbery). A pirate is offered it before a townsperson, nobody else; tried once, it is ALREADY
-     * whatever the roll; an Emperor's bounty is handed everything, shaking; no Marine near, no running for one; the timid never fight; the
+     * whatever the roll; a Yonko's bounty is handed everything, shaking; no Marine near, no running for one; the timid never fight; the
      * bigger the bounty, the fewer fight; every trade hands over something real (the seafood by its id); the Navy pays more for a bigger
      * pirate.
      */
@@ -93,7 +93,7 @@ public final class TalkTests {
                     int alone = com.hexhaki.piece.npc.Robbery.outcome(false, level, temper, false, roll);
                     Check.that(alone != com.hexhaki.piece.npc.Robbery.FETCH, temper + ": no Marine near, none fetched");
                     if (level >= com.hexhaki.piece.npc.Robbery.DARE_NOT) {
-                        Check.that(near == com.hexhaki.piece.npc.Robbery.SHAKING, temper + ": an Emperor is handed it all, shaking");
+                        Check.that(near == com.hexhaki.piece.npc.Robbery.SHAKING, temper + ": a Yonko is handed it all, shaking");
                     }
                     fights += near == com.hexhaki.piece.npc.Robbery.FIGHT ? 1 : 0;
                     fetches += near == com.hexhaki.piece.npc.Robbery.FETCH ? 1 : 0;
@@ -612,11 +612,11 @@ public final class TalkTests {
                 }
             }
         }
-        // the great are let off: an Emperor told off by a pirate of their own side is never fought; a small name may be
+        // the great are let off: a Yonko told off by a pirate of their own side is never fought; a small name may be
         for (int seed = 0; seed < 30; seed++) {
             for (SeaTalk.Temper temper : new SeaTalk.Temper[] {SeaTalk.Temper.ROWDY, SeaTalk.Temper.CUNNING, SeaTalk.Temper.LOYAL}) {
-                SeaTalk.Context emperor = stood(SeaTalk.Speaker.PIRATE, temper, new Standing(Faction.PIRATE, 3_500_000_000L), -30, seed);
-                Check.that(SeaTalk.answer(emperor, SeaTalk.Choice.INSULT).effect() == SeaTalk.Effect.CLOSE, "nobody draws on an Emperor");
+                SeaTalk.Context yonko = stood(SeaTalk.Speaker.PIRATE, temper, new Standing(Faction.PIRATE, 3_500_000_000L), -30, seed);
+                Check.that(SeaTalk.answer(yonko, SeaTalk.Choice.INSULT).effect() == SeaTalk.Effect.CLOSE, "nobody draws on a Yonko");
             }
             SeaTalk.Context admiralToMarine = stood(SeaTalk.Speaker.MARINE, SeaTalk.Temper.STERN, new Standing(Faction.MARINE, 2_500_000_000L), -30, seed);
             Check.that(SeaTalk.answer(admiralToMarine, SeaTalk.Choice.INSULT).effect() == SeaTalk.Effect.CLOSE, "a Marine never fights an Admiral");
@@ -624,10 +624,10 @@ public final class TalkTests {
                 0, seed);
             Check.that(SeaTalk.answer(king, SeaTalk.Choice.INSULT).effect() == SeaTalk.Effect.FLEE, "even the gruff run from the King");
         }
-        // famous names find a crew sooner: an Emperor at a stranger's trust, a nobody only a friend's
-        SeaTalk.Context emperor = stood(SeaTalk.Speaker.PIRATE, SeaTalk.Temper.LOYAL, new Standing(Faction.PIRATE, 3_000_000_000L), 0, 3);
-        Check.that(SeaTalk.open(emperor).choices().contains(SeaTalk.Choice.INVITE)
-            && SeaTalk.answer(emperor, SeaTalk.Choice.INVITE).effect() == SeaTalk.Effect.ALLY, "an Emperor's invitation is never refused");
+        // famous names find a crew sooner: a Yonko at a stranger's trust, a nobody only a friend's
+        SeaTalk.Context yonko = stood(SeaTalk.Speaker.PIRATE, SeaTalk.Temper.LOYAL, new Standing(Faction.PIRATE, 3_000_000_000L), 0, 3);
+        Check.that(SeaTalk.open(yonko).choices().contains(SeaTalk.Choice.INVITE)
+            && SeaTalk.answer(yonko, SeaTalk.Choice.INVITE).effect() == SeaTalk.Effect.ALLY, "a Yonko's invitation is never refused");
         SeaTalk.Context nobody = stood(SeaTalk.Speaker.PIRATE, SeaTalk.Temper.LOYAL, new Standing(Faction.PIRATE, 0), 15, 3);
         Check.that(SeaTalk.answer(nobody, SeaTalk.Choice.INVITE).effect() != SeaTalk.Effect.ALLY, "a nobody earns their crew");
         SeaTalk.Context supernova = stood(SeaTalk.Speaker.PIRATE, SeaTalk.Temper.LOYAL, new Standing(Faction.PIRATE, 120_000_000L), 25, 3);

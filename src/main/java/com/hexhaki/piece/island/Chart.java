@@ -65,11 +65,11 @@ public final class Chart {
 
     /** The strongholds as the server has them {@code now} (milliseconds). */
     public static void warlords(List<com.hexhaki.piece.network.S2CWarlords.Mark> marks, long now) {
-        com.hexhaki.piece.npc.WarlordRules.Who[] all = com.hexhaki.piece.npc.WarlordRules.Who.values();
+        List<com.hexhaki.piece.npc.WarlordRules.Who> all = com.hexhaki.piece.npc.WarlordRules.Who.lords();
         List<Hold> out = new ArrayList<>();
         for (com.hexhaki.piece.network.S2CWarlords.Mark m : marks) {
-            if (m.who() >= 0 && m.who() < all.length) {
-                out.add(new Hold(all[m.who()], m.x(), m.z(), now + m.back() * 50L));
+            if (m.who() >= 0 && m.who() < all.size()) {
+                out.add(new Hold(all.get(m.who()), m.x(), m.z(), now + m.back() * 50L));
             }
         }
         holds = List.copyOf(out);

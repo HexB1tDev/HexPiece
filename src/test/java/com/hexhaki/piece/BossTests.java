@@ -952,6 +952,7 @@ public final class BossTests {
         Map.entry("server/StareServer.java", "the player's own partner, face to face with them"),
         Map.entry("server/StarServer.java", "the player's own partner, beside them on a quilt"),
         Map.entry("fleet/CrateHook.java", "its own hook"),
+        Map.entry("siege/IslandFlag.java", "its own flag, set on its pole"),
         Map.entry("fleet/FloatingCrate.java", "its own crate"),
         Map.entry("fleet/Whirlpool.java", "its own whirlpool"),
         Map.entry("npc/Kraken.java", "a boss (its tentacles)"),

@@ -4633,7 +4633,7 @@ public final class FleetTests {
             }
             Check.that(!of.isEmpty() && of.equals(blades.get(rank)), "cargo: a rank " + rank + " chest's blades " + blades.get(rank) + " are its rank's " + of);
         }
-        int lords = com.hexhaki.piece.npc.WarlordRules.Who.values().length;
+        int lords = com.hexhaki.piece.npc.WarlordRules.Who.lords().size();
         Check.that(found.size() == com.hexhaki.piece.sword.Katana.values().length - 1 - lords
             && !found.contains(com.hexhaki.piece.sword.Katana.NAPOLEON) && java.util.Arrays.stream(com.hexhaki.piece.npc.WarlordRules.Who.values())
                 .noneMatch(who -> found.contains(who.blade)), "cargo: every blade but Napoleon and the warlords' is found (" + found.size() + ")");

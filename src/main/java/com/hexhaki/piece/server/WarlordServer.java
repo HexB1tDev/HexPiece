@@ -13,6 +13,7 @@ package com.hexhaki.piece.server;
 import com.hexhaki.piece.Faction;
 import com.hexhaki.piece.PieceEntities;
 import com.hexhaki.piece.boss.BossRules;
+import com.hexhaki.piece.career.CareerRules;
 import com.hexhaki.piece.legend.Dread;
 import com.hexhaki.piece.fleet.CrateLoot;
 import com.hexhaki.piece.fleet.FloatingCrate;
@@ -219,7 +220,7 @@ public final class WarlordServer {
 
     /** Who holds {@code keep}. */
     static Who lord(Strongholds.Keep keep) {
-        for (Who who : Who.values()) {
+        for (Who who : Who.lords()) {
             if (who.keep == keep) {
                 return who;
             }
@@ -325,7 +326,7 @@ public final class WarlordServer {
     }
 
     /** {@code who} set down at {@code at}, his face to {@code yaw}. */
-    private static Warlord stand(ServerLevel level, Who who, Vec3 at, float yaw) {
+    static Warlord stand(ServerLevel level, Who who, Vec3 at, float yaw) {
         Warlord w = PieceEntities.WARLORD.get().m_20615_(level);
         if (w == null) {
             return null;
@@ -387,6 +388,10 @@ public final class WarlordServer {
 
     /** He takes someone on: as tough as they are many, introduced to everyone near. */
     public static void taken(Warlord w, ServerLevel level) {
+        if (w.who().commander()) {
+            SiegeServer.landed(level, w);
+            return;
+        }
         int players = 0;
         for (ServerPlayer p : level.m_6907_()) {
             players += w.fair(p) && p.m_20280_(w) < WarlordRules.LEASH * WarlordRules.LEASH ? 1 : 0;
@@ -407,6 +412,10 @@ public final class WarlordServer {
     public static void fallen(ServerLevel level, Warlord w) {
         Who who = w.who();
         Bubbles.say(w, WarlordRules.fell(who));
+        if (who.commander()) {
+            SiegeServer.beaten(level, w);
+            return;
+        }
         RandomSource r = level.m_213780_();
         List<ItemStack> stacks = new ArrayList<>();
         stacks.addAll(FloatingCrate.stacks(List.<String[]>of(new String[] {TreasureBlades.item(who.blade), "1"})));
@@ -434,6 +443,11 @@ public final class WarlordServer {
                 double worth = w.dread() > 0 ? Math.max(who.worth, com.hexhaki.piece.world.Seas.worth(com.hexhaki.piece.world.Seas.FARTHEST)) : who.worth;
                 ProgressServer.award(p, ProgressConfig.get().xp("legend") * worth + Dread.xp(w.dread(), ProgressServer.level(p)), "a warlord beaten");
                 LegendServer.beaten(p, "warlord:" + who.key, w.dread());
+                Faction side = ProfileServer.of(p).faction();
+                if (side.choice() && (side != Faction.MARINE || who.side != Faction.MARINE)) {
+                    ProfileServer.addRenown(p, Math.round(CareerRules.WARLORD_WORTH * who.worth)); // a Marine earns nothing by a Marine's fall
+                }
+                CareerServer.check(p);
             }
         }
         if (HERE.get(who.keep) == w) {

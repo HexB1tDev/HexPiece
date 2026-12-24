@@ -150,7 +150,10 @@ public final class WarlordTests {
     /** Every act is made of clips there are, its blows inside its strokes, a heavy one seen coming, and the second part opens with his Haki. */
     static void fights() {
         for (Who who : Who.values()) {
-            Check.that(who.keep.ordinal() == who.ordinal() && Who.of(who.key) == who && Who.guards(who.blade) == who, who + " in a stronghold with a blade");
+            Check.that(Who.of(who.key) == who && who.commander() == Who.commanders().contains(who) && who.commander() != Who.lords().contains(who),
+                who + " is a warlord or a siege's commander");
+            Check.that(who.commander() ? who.keep == null && who.blade == null : who.keep.ordinal() == who.ordinal() && Who.guards(who.blade) == who,
+                who + (who.commander() ? " comes to a siege, bare-handed" : " in a stronghold with a blade"));
             Check.that(who.acts().size() >= 6, who + " has a fight of his own");
             for (int i = 0; i < who.acts().size(); i++) {
                 Act act = who.acts().get(i);
@@ -164,7 +167,7 @@ public final class WarlordTests {
                     for (Blow b : s.blows()) {
                         Check.that(b.at() >= s.from() && b.to() <= s.to() && b.at() <= b.to(), name + ": a blow of " + s.clip() + " falls in it");
                         if (b.hit() == Hit.BLADE || b.hit() == Hit.SLAM) {
-                            Check.that(BladePaths.of(s.clip()) != null || who.keep == Keep.HALL, name + ": where the blade of " + s.clip() + " goes is known");
+                            Check.that(BladePaths.of(s.clip()) != null || who.keep == Keep.HALL || who.commander(), name + ": where the blade of " + s.clip() + " goes is known");
                         }
                         double seen = before + s.when(b.at());
                         if (b.power() >= 1.6 && b.hit() != Hit.METEORS && !act.answer()) { // (a meteor falls long after it is called)
@@ -182,9 +185,10 @@ public final class WarlordTests {
             boolean guards = who.acts().stream().anyMatch(a -> a.strokes().stream().anyMatch(s -> s.blows().stream().anyMatch(b -> b.hit() == Hit.GUARD)));
             Check.that(guards == who.answer() >= 0, who + ": a guard has its answer");
         }
-        for (int i = 1; i < Who.values().length; i++) {
-            Who weaker = Who.values()[i - 1];
-            Who who = Who.values()[i];
+        Check.that(Who.lords().size() == Keep.values().length && Who.commanders().size() == 3, "five thrones and three who come to a siege");
+        for (int i = 1; i < Who.lords().size(); i++) {
+            Who weaker = Who.lords().get(i - 1);
+            Who who = Who.lords().get(i);
             Check.that(who.health > weaker.health && who.hexes > weaker.hexes && who.worth > weaker.worth && WarlordWill.mastery(who) > WarlordWill.mastery(weaker),
                 who + " is more than " + weaker);
         }
@@ -231,7 +235,7 @@ public final class WarlordTests {
             ConquerorWill will = WarlordWill.will(who);
             Check.that(!will.chosen() && will.haki != null && will.ryou != null, who + ": a will no player is given");
             Check.that(Arrays.stream(ConquerorWill.CHOSEN).anyMatch(w -> w.haki == will.haki), who + ": a colour of the pool");
-            Check.that(colours.add(will.haki) && colours.add(will.ryou), who + ": a colour of his own");
+            Check.that(who.commander() || colours.add(will.haki) && colours.add(will.ryou), who + ": a colour of his own");
             Check.that(will.lines.length >= 4, who + ": lines enough");
             for (String line : will.lines) {
                 Check.that(line.length() <= 34 && said.add(line), who + ": a line that fits the card and is his alone: " + line);
@@ -289,6 +293,10 @@ public final class WarlordTests {
     /** What he is seen to do: at his ease, drawing as he rises, behind his weapon, every act in its clip, the blade's light only as it cuts. */
     static void shows() {
         for (Who who : Who.values()) {
+            if (who.commander()) {
+                comes(who);
+                continue;
+            }
             boolean always = WarlordShow.carried(who.blade);
             Check.that(WarlordShow.of(who, Warlord.CALM, 40.0).drawn() == always, who + " at his ease");
             Check.that(WarlordShow.of(who, Warlord.RISING, 2.0).drawn() == always && WarlordShow.of(who, Warlord.RISING, WarlordRules.INTRO - 1.0).drawn()
@@ -318,6 +326,24 @@ public final class WarlordTests {
         Check.near(WarlordShow.mix(a, b, 0.0F)[2][3], a[2][3], 1e-3, "one pose at the start of a blend");
         double turn = Math.IEEEremainder(WarlordShow.mix(a, b, 1.0F)[2][3] - b[2][3], 360.0);
         Check.near(turn, 0.0, 1e-3, "the other at its end");
+    }
+
+    /** A siege's commander: down from the sky, up from his knee, behind his fists, and no blade's light in anything he does. */
+    static void comes(Who who) {
+        Check.that("warlord_fall".equals(WarlordShow.of(who, Warlord.FALLING, 5.0).clip()), who + " falls from the sky");
+        Check.that("warlord_lands".equals(WarlordShow.of(who, Warlord.RISING, 4.0).clip()), who + " comes down on his fist");
+        Check.that(who.guard.equals(WarlordShow.of(who, Warlord.STANDING, 5.0).clip()), who + " stands behind his fists");
+        for (int i = 0; i < who.acts().size(); i++) {
+            for (double t = 0.0; t <= who.acts().get(i).ticks() + 4.0; t += 0.5) {
+                Check.that(WarlordShow.of(who, i, t).clip() != null, who + "'s act " + i + " is seen");
+                Check.that(!WarlordShow.cutting(who, i, t), who + " has no blade to cut with");
+            }
+            for (Stroke s : who.acts().get(i).strokes()) {
+                for (Blow b : s.blows()) {
+                    Check.that(b.hit() != Hit.BLADE && b.hit() != Hit.SLASH, who + "'s act " + i + " is one of fists");
+                }
+            }
+        }
     }
 
     /** Their effects: every point finite, no more shapes than a frame can take, gone when they are over. */
@@ -355,12 +381,13 @@ public final class WarlordTests {
         Path pictures = Path.of("src/main/resources/assets/hexhaki/textures/piece/npc");
         String build = Files.readString(Path.of("build.py"));
         for (Who who : Who.values()) {
-            Check.that(!TreasureBlades.found(who.blade) && TreasureBlades.where(who.blade).contains(who.label), who.blade + " is won from " + who.label);
+            Check.that(who.commander() || !TreasureBlades.found(who.blade) && TreasureBlades.where(who.blade).contains(who.label),
+                who.blade + " is won from " + who.label);
             for (String kind : new String[] {"", "_closed", "_gear"}) {
                 java.awt.image.BufferedImage picture = javax.imageio.ImageIO.read(pictures.resolve("warlord_" + who.key + kind + ".png").toFile());
                 Check.that(picture.getWidth() == (kind.equals("_gear") ? 256 : 128) && picture.getHeight() == picture.getWidth(), who + ": his " + kind + " picture");
             }
-            Check.that(com.hexhaki.piece.quest.QuestBook.get("lt_warlord_" + who.key) != null, who + ": a quest to beat him");
+            Check.that(who.commander() == (com.hexhaki.piece.quest.QuestBook.get("lt_warlord_" + who.key) == null), who + ": a quest to beat a warlord");
         }
         Check.that(build.contains("check_red_hair()"), "the build refuses the Emperor who was removed");
         List<com.hexhaki.piece.network.S2CWarlords.Mark> marks = List.of(new com.hexhaki.piece.network.S2CWarlords.Mark(0, 5000, -20, 0),

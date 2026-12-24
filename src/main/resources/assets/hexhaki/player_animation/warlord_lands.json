@@ -1,0 +1,197 @@
+{
+ "version": 3,
+ "name": "warlord_lands",
+ "author": "HexPiece",
+ "description": "A commander's own way of coming and standing.",
+ "emote": {
+  "beginTick": 0,
+  "endTick": 60,
+  "stopTick": 60,
+  "isLoop": false,
+  "returnTick": 0,
+  "degrees": true,
+  "easeBeforeKeyframe": true,
+  "moves": [
+   {
+    "tick": 0,
+    "easing": "linear",
+    "body": {
+     "y": 0.0,
+     "z": 0.0,
+     "yaw": 0.0,
+     "bend": 24.0
+    },
+    "rightArm": {
+     "pitch": -28.0,
+     "yaw": 0.0,
+     "roll": 78.0
+    },
+    "leftArm": {
+     "pitch": -34.0,
+     "yaw": 0.0,
+     "roll": -86.0
+    },
+    "rightItem": {
+     "y": 0.0,
+     "pitch": 0.0,
+     "yaw": 0.0,
+     "roll": 0.0
+    },
+    "rightLeg": {
+     "pitch": -48.0,
+     "yaw": 0.0,
+     "roll": 6.0
+    },
+    "leftLeg": {
+     "pitch": 22.0,
+     "yaw": 0.0,
+     "roll": -6.0
+    }
+   },
+   {
+    "tick": 3,
+    "easing": "outcubic",
+    "body": {
+     "y": -0.36,
+     "z": 0.06,
+     "yaw": -14.0,
+     "bend": 52.0
+    },
+    "rightArm": {
+     "pitch": -58.0,
+     "yaw": -14.0,
+     "roll": -6.0
+    },
+    "leftArm": {
+     "pitch": 46.0,
+     "yaw": 0.0,
+     "roll": -40.0
+    },
+    "rightItem": {
+     "y": 0.0,
+     "pitch": 0.0,
+     "yaw": 0.0,
+     "roll": 0.0
+    },
+    "rightLeg": {
+     "pitch": 48.0,
+     "yaw": 0.0,
+     "roll": 5.0
+    },
+    "leftLeg": {
+     "pitch": -92.0,
+     "yaw": 0.0,
+     "roll": -6.0
+    }
+   },
+   {
+    "tick": 22,
+    "easing": "inoutsine",
+    "body": {
+     "y": -0.35,
+     "z": 0.06,
+     "yaw": -13.0,
+     "bend": 49.0
+    },
+    "rightArm": {
+     "pitch": -58.0,
+     "yaw": -14.0,
+     "roll": -6.0
+    },
+    "leftArm": {
+     "pitch": 46.0,
+     "yaw": 0.0,
+     "roll": -40.0
+    },
+    "rightItem": {
+     "y": 0.0,
+     "pitch": 0.0,
+     "yaw": 0.0,
+     "roll": 0.0
+    },
+    "rightLeg": {
+     "pitch": 48.0,
+     "yaw": 0.0,
+     "roll": 5.0
+    },
+    "leftLeg": {
+     "pitch": -92.0,
+     "yaw": 0.0,
+     "roll": -6.0
+    }
+   },
+   {
+    "tick": 40,
+    "easing": "inoutcubic",
+    "body": {
+     "y": 0.0,
+     "z": 0.0,
+     "yaw": 0.0,
+     "bend": -6.0
+    },
+    "rightArm": {
+     "pitch": 16.0,
+     "yaw": 0.0,
+     "roll": 26.0
+    },
+    "leftArm": {
+     "pitch": 16.0,
+     "yaw": 0.0,
+     "roll": -26.0
+    },
+    "rightItem": {
+     "y": 0.0,
+     "pitch": 0.0,
+     "yaw": 0.0,
+     "roll": 0.0
+    },
+    "rightLeg": {
+     "pitch": 6.0,
+     "yaw": 0.0,
+     "roll": 7.0
+    },
+    "leftLeg": {
+     "pitch": -6.0,
+     "yaw": 0.0,
+     "roll": -7.0
+    }
+   },
+   {
+    "tick": 60,
+    "easing": "inoutsine",
+    "body": {
+     "y": -0.05,
+     "z": 0.0,
+     "yaw": -20.0,
+     "bend": 8.0
+    },
+    "rightArm": {
+     "pitch": -62.0,
+     "yaw": 18.0,
+     "roll": 6.0
+    },
+    "leftArm": {
+     "pitch": -74.0,
+     "yaw": -10.0,
+     "roll": -10.0
+    },
+    "rightItem": {
+     "y": 0.0,
+     "pitch": 0.0,
+     "yaw": 0.0,
+     "roll": 0.0
+    },
+    "rightLeg": {
+     "pitch": 18.0,
+     "yaw": 0.0,
+     "roll": 5.0
+    },
+    "leftLeg": {
+     "pitch": -16.0,
+     "yaw": 0.0,
+     "roll": -5.0
+    }
+   }
+  ]
+ }
+}

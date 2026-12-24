@@ -312,8 +312,8 @@ public final class MarketTests {
         }
         Check.that(mixed > 190, "a taste for each fruit: " + mixed);
         Check.that(FruitTrade.price("NO_SUCH", 1, true) == 0, "nothing else");
-        // the only one of its kind: worth an island and its town, and more than every lesser fruit together
-        Check.that(FruitTrade.range(4)[0] > 1.5 * com.hexhaki.piece.island.DeedRules.price(442, 24, 0)
+        // the only one of its kind: worth more than every lesser fruit together
+        Check.that(FruitTrade.range(4)[0] > 60_000
             && FruitTrade.range(4)[0] > 1.5 * (FruitTrade.range(0)[1] + FruitTrade.range(1)[1] + FruitTrade.range(2)[1] + FruitTrade.range(3)[1]),
             "a mythical fruit is a fortune");
         Check.that(Galley.MAP_COST > FruitTrade.most(3) + HexRules.BURIED[3][1], "the fleet's map costs more than its fruit and chest bring");

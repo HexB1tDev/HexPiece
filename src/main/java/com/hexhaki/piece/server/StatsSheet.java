@@ -14,6 +14,7 @@ import com.hexhaki.data.HakiData;
 import com.hexhaki.piece.Faction;
 import com.hexhaki.piece.PieceProfile;
 import com.hexhaki.piece.PieceRules;
+import com.hexhaki.piece.career.CareerRules;
 import com.hexhaki.piece.haki.ConquerorWill;
 import com.hexhaki.piece.hexes.HexRules;
 import com.hexhaki.piece.legend.Aura;
@@ -54,6 +55,14 @@ final class StatsSheet {
         boolean marine = profile.faction() == Faction.MARINE;
         out.add(Say.line(marine ? Say.Look.HONOR : Say.Look.BOUNTY, marine ? "Honor" : "Bounty", profile.faction().choice()
             ? PieceRules.berries(profile.renown()) + ", " + profile.title() : "no flag chosen yet"));
+        java.util.List<CareerRules.Step> steps = CareerRules.steps(profile.faction(), profile.rank(), profile.renown(), profile.deeds());
+        if (!steps.isEmpty()) {
+            StringBuilder ahead = new StringBuilder();
+            for (CareerRules.Step step : steps) {
+                ahead.append(ahead.length() == 0 ? "" : ", ").append(step.text()).append(' ').append(step.count());
+            }
+            out.add(Say.line(Say.Look.NOTE, "Next rank", PieceRules.rankName(profile.faction(), profile.rank() + 1) + " \u00a77(" + ahead + ")"));
+        }
         Aura aura = Aura.of(LegendServer.worn(player));
         String title = Quests.title(player);
         int depth = LegendServer.depth(player);

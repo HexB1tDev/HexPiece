@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.network;
 
+import com.hexhaki.piece.career.CareerRules;
 import com.hexhaki.piece.client.PieceClient;
 import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
@@ -18,12 +19,12 @@ import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent;
 
 /**
- * A player's HexPiece profile as a client sees it: gender, side, style, renown (the rank before their name), the title and the aura they
- * wear for everyone that player is seen by; the masteries, whether the start menu was done only for the player
+ * A player's HexPiece profile as a client sees it: gender, side, style, renown, the rank before their name, the title and the aura they
+ * wear for everyone that player is seen by; the masteries, whether the start menu was done and the deeds of their rank only for the player
  * themselves ({@code full}).
  */
 public record S2CProfile(int entity, int gender, int faction, int style, boolean full, boolean chosen, int[] mastery, long renown,
-                         String title, String aura) {
+                         String title, String aura, int rank, CareerRules.Deeds deeds) {
     public static void encode(S2CProfile message, FriendlyByteBuf buffer) {
         buffer.writeInt(message.entity);
         buffer.writeByte(message.gender);
@@ -32,6 +33,7 @@ public record S2CProfile(int entity, int gender, int faction, int style, boolean
         buffer.m_130103_(message.renown);
         S2CSeaTalk.text(buffer, message.title);
         S2CSeaTalk.text(buffer, message.aura);
+        buffer.writeByte(message.rank);
         buffer.writeBoolean(message.full);
         if (message.full) {
             buffer.writeBoolean(message.chosen);
@@ -39,6 +41,9 @@ public record S2CProfile(int entity, int gender, int faction, int style, boolean
             for (int value : message.mastery) {
                 buffer.writeShort(value);
             }
+            buffer.writeShort(message.deeds.captains());
+            buffer.writeShort(message.deeds.warlords());
+            buffer.writeShort(message.deeds.islands());
         }
     }
 
@@ -50,16 +55,18 @@ public record S2CProfile(int entity, int gender, int faction, int style, boolean
         long renown = buffer.m_130258_();
         String title = S2CSeaTalk.text(buffer);
         String aura = S2CSeaTalk.text(buffer);
+        int rank = buffer.readByte();
         boolean full = buffer.readBoolean();
         if (!full) {
-            return new S2CProfile(entity, gender, faction, style, false, false, new int[0], renown, title, aura);
+            return new S2CProfile(entity, gender, faction, style, false, false, new int[0], renown, title, aura, rank, CareerRules.Deeds.NONE);
         }
         boolean chosen = buffer.readBoolean();
         int[] mastery = new int[Math.max(0, Math.min(32, buffer.readByte()))];
         for (int i = 0; i < mastery.length; i++) {
             mastery[i] = buffer.readShort();
         }
-        return new S2CProfile(entity, gender, faction, style, true, chosen, mastery, renown, title, aura);
+        CareerRules.Deeds deeds = new CareerRules.Deeds(buffer.readShort(), buffer.readShort(), buffer.readShort());
+        return new S2CProfile(entity, gender, faction, style, true, chosen, mastery, renown, title, aura, rank, deeds);
     }
 
     public static void handle(S2CProfile message, Supplier<NetworkEvent.Context> supplier) {

@@ -539,7 +539,7 @@ public final class SeaTalkServer {
         return new SeaTalk.Context(speaker, SeaTalk.Temper.of(speaker, seed), rank, female, given, seed, trade, flag,
             bond.m_128451_("Regard"), ally, following, bond.m_128451_("Chat") == (int) day, bond.m_128471_("Asked"), bond.m_128451_("Learned"),
             bond.m_128451_("News") == (int) day, bond.m_128451_("Kind") == (int) day, allies(player) < MOST_ALLIES, family,
-            new com.hexhaki.piece.Standing(ProfileServer.of(player).faction(), ProfileServer.of(player).renown()),
+            ProfileServer.of(player).standing(),
             ShipFamily.offered(player, npc, bond.m_128451_("Regard")));
     }
 

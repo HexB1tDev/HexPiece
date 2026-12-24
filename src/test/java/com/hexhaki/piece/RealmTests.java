@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece;
 
+import com.hexhaki.piece.Faction;
 import com.hexhaki.piece.island.DeedRules;
 import com.hexhaki.piece.island.Deeds;
 import com.hexhaki.piece.island.Isle;
@@ -46,24 +47,14 @@ public final class RealmTests {
     }
 
     static void money() {
-        Check.that(DeedRules.price(258, 14, 0) >= 20_000 && DeedRules.price(760, 34, 0) <= 65_000, "an island is dear, never out of reach: "
-            + DeedRules.price(258, 14, 0) + " to " + DeedRules.price(760, 34, 0));
-        long before = 0;
-        for (int owned = 0; owned < 6; owned++) {
-            long price = DeedRules.price(442, 24, owned);
-            Check.that(price > before && price % 500 == 0, "every further island costs more, in round sums: " + price);
-            before = price;
-        }
-        Check.that(DeedRules.price(442, 24, -3) == DeedRules.price(442, 24, 0) && DeedRules.price(0, 0, 0) >= 500, "never for nothing");
-        // a town's day: it pays its price back in a matter of weeks of play, neither at once nor never
+        // a town's day: worth the fight for it, never a fortune overnight
         SeaTalk.Trade[] trades = SeaTalk.Trade.values();
         for (int homes = 12; homes <= 34; homes += 2) {
             int sum = DeedRules.tax(SeaTalk.Trade.NOBLE) + DeedRules.tax(SeaTalk.Trade.MAYOR);
             for (int n = 2; n < homes; n++) {
                 sum += DeedRules.tax(trades[n % 9]);
             }
-            double days = DeedRules.price(442, homes, 0) / (double) sum;
-            Check.that(days > 20 && days < 75, homes + " homes pay it back in " + days + " days");
+            Check.that(sum > 300 && sum < 2_000, homes + " homes pay " + sum + " a day");
         }
         Check.that(DeedRules.tax(SeaTalk.Trade.MAYOR) == 0, "the mayor works for the owner");
         for (SeaTalk.Trade t : trades) {
@@ -145,20 +136,20 @@ public final class RealmTests {
         for (int[] size : new int[][] {{320, 200}, {427, 240}, {640, 360}, {960, 540}}) {
             DeedView.Layout l = DeedView.Layout.of(size[0], size[1]);
             Check.that(l.x0() >= 0 && l.y0() >= 0 && l.x1() <= size[0] && l.y1() <= size[1], "on the screen at " + size[0]);
-            for (long funds : new long[] {-1, 100, 90_000}) {
-                com.hexhaki.piece.network.S2CDeed d = new com.hexhaki.piece.network.S2CDeed(4, i, 39_500, funds, 0, 0);
-                Check.that(DeedView.ready(d) == (funds != 100), "signed only with the money there");
-                DeedView.draw(new MenuTests.Measure(), l, d, "buy", 1.0);
+            for (String refused : new String[] {"", "Its people have only just seen the last flag come down: 4 min"}) {
+                com.hexhaki.piece.network.S2CDeed d = new com.hexhaki.piece.network.S2CDeed(4, i, Faction.MARINE, refused, 0, 0);
+                Check.that(DeedView.ready(d) == refused.isEmpty(), "raised only when nothing keeps the player from it");
+                DeedView.draw(new MenuTests.Measure(), l, d, "raise", 1.0);
                 boolean found = false;
                 for (int x = l.x0(); x < l.x1(); x += 3) {
-                    found |= "buy".equals(DeedView.at(l, d, x, l.y1() - 14));
+                    found |= "raise".equals(DeedView.at(l, d, x, l.y1() - 14));
                 }
-                Check.that(found, "a button to sign with");
+                Check.that(found, "a button to raise it with");
             }
-            com.hexhaki.piece.network.S2CDeed sold = new com.hexhaki.piece.network.S2CDeed(4, isles(true).get(0), 0, 90_000, 1, 2_000);
-            Check.that(!DeedView.ready(sold), "one's own is not for sale");
+            com.hexhaki.piece.network.S2CDeed sold = new com.hexhaki.piece.network.S2CDeed(4, isles(true).get(0), Faction.UNSET, "", 1, 2_000);
+            Check.that(!DeedView.ready(sold), "one's own needs no flag");
             for (int x = l.x0(); x < l.x1(); x += 3) {
-                Check.that(!"buy".equals(DeedView.at(l, sold, x, l.y1() - 14)), "and has no button");
+                Check.that(!"raise".equals(DeedView.at(l, sold, x, l.y1() - 14)), "and has no button");
             }
             DeedView.draw(new MenuTests.Measure(), l, sold, null, 1.0);
         }
@@ -251,8 +242,8 @@ public final class RealmTests {
 
     static void wiring() throws Exception {
         String realm = Files.readString(SRC.resolve("server/Realm.java"));
-        Check.that(realm.contains("HexServer.draft(player, price, isle.name())") && realm.contains("if (price != m.price())")
-            && realm.contains("mayor.trade() != SeaTalk.Trade.MAYOR"), "the server prices it, asks the mayor and takes the money itself");
+        Check.that(realm.contains("SiegeServer.raise(player, level, island, mayor.m_20182_())") && !realm.contains("HexServer.draft(")
+            && realm.contains("mayor.trade() != SeaTalk.Trade.MAYOR"), "the mayor raises the flag, and no money buys an island");
         Check.that(realm.contains("saved.deeds.put(island, d.taxed(today, amount));"), "a day taxed is written down as it is paid");
         Check.that(Files.readString(SRC.resolve("server/SeaSpawner.java")).contains("Realm.deed(level, island) != null"), "no patrol comes ashore");
         Check.that(Files.readString(SRC.resolve("server/WorldEvents.java")).contains("FIGHT.contains(e) && Realm.deed("), "no raid, blockade or manhunt");

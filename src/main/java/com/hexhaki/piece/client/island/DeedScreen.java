@@ -64,8 +64,8 @@ public final class DeedScreen extends Screen {
             Minecraft.m_91087_().m_91152_(null);
             return true;
         }
-        if ("buy".equals(at) && DeedView.ready(this.deed)) {
-            PieceNetwork.toServer(new C2SDeed(this.deed.mayor(), C2SDeed.BUY, this.deed.price()));
+        if ("raise".equals(at) && DeedView.ready(this.deed)) {
+            PieceNetwork.toServer(new C2SDeed(this.deed.mayor(), C2SDeed.RAISE));
             return true;
         }
         return at != null;
@@ -73,7 +73,7 @@ public final class DeedScreen extends Screen {
 
     @Override
     public void m_7861_() {
-        PieceNetwork.toServer(new C2SDeed(this.deed.mayor(), C2SDeed.LEAVE, 0L));
+        PieceNetwork.toServer(new C2SDeed(this.deed.mayor(), C2SDeed.LEAVE));
     }
 
     @Override

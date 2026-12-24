@@ -15,7 +15,7 @@ client/npc/WarlordRenderer and moved with the part each hangs from. Every one of
 Writes src/main/resources/assets/hexhaki/textures/piece/npc/warlord_<key>.png, _closed.png and _gear.png, and
 src/main/java/com/hexhaki/piece/npc/WarlordGear.java, the boxes' table.
 
-Usage: python3 tools/warlord_skins.py [PREVIEW.png]
+Usage: python3 tools/warlord_skins.py [PREVIEW.png [KEY...]]
 """
 import math
 import os
@@ -26,11 +26,12 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import npc_skins as ns  # noqa: E402
+from blink_lines import lash  # noqa: E402
 from npc_skins import BODY, HAT, HEAD, JACKET, K, L_LEG, L_PANTS, R_LEG, R_PANTS, mix, mul, rgb  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 JAVA = os.path.join(ROOT, "src/main/java/com/hexhaki/piece/npc/WarlordGear.java")
-KEYS = ("sojin", "seraphine", "halvard", "rashomaru", "valeria")
+KEYS = ("sojin", "seraphine", "halvard", "rashomaru", "valeria", "steele", "hale", "blackmaw")
 # the wide arms' regions (the giants'); the others have npc_skins' slim ones
 WIDE_R = {"top": (44, 16, 48, 20), "bottom": (48, 16, 52, 20), "right": (40, 20, 44, 32), "front": (44, 20, 48, 32), "left": (48, 20, 52, 32),
           "back": (52, 20, 56, 32)}
@@ -172,7 +173,7 @@ def torso(s, c, part=BODY, rows=None):
         s.cloth(part["bottom"], c)
 
 
-# ------------------------------------------------------------------------------------------------------------- the five
+# ------------------------------------------------------------------------------------------------------------- each of them
 def sojin():
     """A ronin who burned his own banner: an ash-grey kimono scorched at its hems, his arms bound, a straw hat over a scarred face."""
     s = ns.Skin(901)
@@ -522,7 +523,193 @@ def valeria():
     return s, shut(s, tone, (8, 10), t["l"], [1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 14]), gear, False
 
 
-WARLORDS = {"sojin": sojin, "seraphine": seraphine, "halvard": halvard, "rashomaru": rashomaru, "valeria": valeria}
+def suit(s, c, shirt, tie, buttons, wide, cuff):
+    """A buttoned suit under an admiral's coat: jacket, shirt and tie, sleeves to the cuffs."""
+    torso(s, c)
+    for side in SIDES:
+        s.folds(BODY[side], c, 3, rows=(2, 9))
+    x0, y0, _, _ = BODY["front"]
+    for r in range(0, 9):
+        w = 4 - r // 2
+        for x in range(8 - w, 8 + w):
+            s.put(x0 * K + x, y0 * K + r, shirt if (x + r) % 4 else mul(shirt, 0.92))
+        for x in (8 - w - 1, 8 + w):
+            s.put(x0 * K + x, y0 * K + r, mul(c, 1.35))
+    for r in range(1, 9):
+        for x in (7, 8):
+            s.put(x0 * K + x, y0 * K + r, mul(tie, 0.8 if (r + x) % 3 == 0 else 1.0))
+    for r in range(9, 24):
+        s.put(x0 * K + 8, y0 * K + r, mul(c, 0.6))
+    for r in range(10, 18, 3):
+        for x in (4, 11):
+            s.put(x0 * K + x, y0 * K + r, buttons)
+            s.put(x0 * K + x, y0 * K + r + 1, mul(buttons, 0.7))
+    for side in SIDES:
+        s.cloth(BODY[side], mul(c, 0.55), rows=(9.5, 10.5))
+    s.rect((x0 + 3.5, y0 + 9.5, x0 + 4.5, y0 + 10.5), buttons)
+    for arm in arms(wide):
+        for side in SIDES:
+            s.cloth(arm[side], c, rows=(0, 9))
+            s.folds(arm[side], c, 2, rows=(1, 8))
+            s.hline(arm[side], 8.5, cuff)
+        s.cloth(arm["top"], c)
+
+
+def steele():
+    """The Marines' iron admiral: a jaw like an anvil, cropped iron-grey hair, a scar through his brow, his fists in black steel."""
+    s = ns.Skin(911)
+    tone = rgb("b98362")
+    iron, navy, gold, steel = rgb("8f959e"), rgb("22305a"), rgb("e9b949"), rgb("2a2d36")
+    head_skin(s, tone)
+    hair(s, iron, [9, 7, 4, 3, 3, 2, 2, 2, 2, 2, 2, 3, 3, 4, 7, 9], sides=6, back=8, tips=rgb("6b7078"))
+    stubble = mul(tone, 0.74)
+    t = {"b": rgb("5f646c"), "l": rgb("20140f"), "w": rgb("f2efe8"), "i": rgb("9fd0f0"), "I": rgb("3c6f98"), "n": mul(tone, 0.82), "m": rgb("6b342a"),
+         "g": stubble, "G": mul(tone, 0.66), "s": rgb("e3b79b"), "k": mul(tone, 0.6)}
+    face(s, 5, [t,
+                "............s...",
+                "..bbbbb..bbsbb..",
+                "..bbbbbk.kbsbbb.",
+                "...llll..llsll..",
+                "...wIil..liIw...",
+                "...kiin..niik...",
+                "......nnnnn.....",
+                ".g...nnnnnn...g.",
+                "gg....kkkk....gg",
+                "ggGgmmmmmmmmgGgg",
+                "gGgggggGGgggggGg"])
+    suit(s, navy, rgb("f2f0ea"), rgb("8e1f2a"), gold, True, gold)
+    r_arm, l_arm = arms(True)
+    for arm in (r_arm, l_arm):  # the gauntlets
+        for side in SIDES:
+            s.cloth(arm[side], steel, rows=(8, 12))
+            s.hline(arm[side], 8, rgb("7d8592"))
+            s.hline(arm[side], 10, rgb("565d6b"))
+            s.hline(arm[side], 11, mul(steel, 0.6))
+        s.cloth(arm["bottom"], mul(steel, 0.9))
+    trousers(s, rgb("1b2648"), 2)
+    boots(s, rgb("17161c"), 7.5, rgb("4a4d57"))
+    gear = [box("body", -5, -2, -3, 10, 3, 6, "admiral", grow=0.1), box("body", -5, -4, 1, 10, 4, 2, "admiral", rot=(-12, 0, 0), pivot=(0, 0, 2)),
+            box("right_arm", -5, -3, -3, 6, 5, 6, "admiral", grow=0.15), box("left_arm", -1, -3, -3, 6, 5, 6, "admiral", grow=0.15),
+            box("right_arm", -6, -4, -3, 6, 1, 6, "gold", grow=0.1), box("left_arm", 0, -4, -3, 6, 1, 6, "gold", grow=0.1),
+            box("right_arm", -6, -3, -3, 1, 3, 6, "fringe", grow=0.12), box("left_arm", 5, -3, -3, 1, 3, 6, "fringe", grow=0.12),
+            box("right_arm", -4, 6, -3, 6, 5, 6, "gauntlet", grow=0.05), box("left_arm", -2, 6, -3, 6, 5, 6, "gauntlet", grow=0.05),
+            box("cape", -9, -1, 0, 18, 23, 1, "admiral_back"),
+            box("head", -0.5, -0.5, -2.7, 1, 1, 3, "cigar", rot=(8, -14, 0), pivot=(1.5, -1.6, -4))]
+    return s, shut(s, tone, (8, 10), t["l"], [3, 4, 5, 6, 9, 10, 11, 12]), gear, True
+
+
+def hale():
+    """The Marines' white gale: long and pale, silver hair blown back, ice in his eyes, a cap low over them and a coat like a snowdrift."""
+    s = ns.Skin(912)
+    tone = rgb("ecc9b4")
+    silver, ice, gold, navy = rgb("dfe6ee"), rgb("7fb6dc"), rgb("e9b949"), rgb("26365f")
+    head_skin(s, tone)
+    hair(s, silver, [16, 13, 9, 7, 5, 4, 4, 3, 3, 4, 5, 5, 8, 10, 14, 16], sides=16, back=16, tips=rgb("a9c4dc"))
+    t = {"b": rgb("b4bfcc"), "l": rgb("2c2a34"), "w": rgb("ffffff"), "i": rgb("bfeaff"), "I": rgb("3f8fc4"), "n": mul(tone, 0.86), "m": rgb("a8645a"),
+         "k": mul(tone, 0.78)}
+    face(s, 6, [t,
+                "...bbb....bbb...",
+                "..bbbbb..bbbbb..",
+                "...llll..llll...",
+                "...wIil..liIw...",
+                "...kiin..niik...",
+                "......n.........",
+                "......nn........",
+                "................",
+                "......mmmmm.....",
+                "........kk......"])
+    suit(s, rgb("4b7ba6"), rgb("f6f7f9"), navy, silver, False, silver)
+    for arm in arms(False):  # white gloves
+        for side in SIDES:
+            s.cloth(arm[side], rgb("f4f5f7"), rows=(9, 12))
+            s.hline(arm[side], 9, rgb("c3ccd6"))
+        s.cloth(arm["bottom"], rgb("dfe3e8"))
+    trousers(s, rgb("e9ebee"), 2)
+    boots(s, rgb("22242e"), 6, silver)
+    gear = [box("head", -5, -10, -5, 10, 3, 10, "white"), box("head", -4, -8, -4, 8, 1, 8, "navy_gold", grow=0.75),
+            box("head", -4, 0, -3, 8, 1, 3, "black_gold", rot=(16, 0, 0), pivot=(0, -7.2, -4.2)), box("head", -1, -9, -6, 2, 2, 1, "gold", grow=0.1),
+            box("head", -4, -2, 0, 8, 5, 2, "hair_silver", rot=(16, 0, 0), pivot=(0, -1, 3.2)),
+            box("body", -5, -3, 1, 10, 4, 2, "pale_fur", grow=0.32), box("body", -5, -2, -3, 3, 3, 5, "pale_fur", grow=0.32), box("body", 2, -2, -3, 3, 3, 5, "pale_fur", grow=0.32),
+            box("right_arm", -4, -3, -3, 5, 5, 6, "admiral", grow=0.15), box("left_arm", -1, -3, -3, 5, 5, 6, "admiral", grow=0.15),
+            box("right_arm", -5, -4, -3, 5, 1, 6, "gold", grow=0.1), box("left_arm", 0, -4, -3, 5, 1, 6, "gold", grow=0.1),
+            box("right_arm", -5, -3, -3, 1, 2, 6, "fringe", grow=0.12), box("left_arm", 4, -3, -3, 1, 2, 6, "fringe", grow=0.12),
+            box("cape", -8, -1, 0, 16, 23, 1, "admiral_back"),
+            box("right_leg", -3, -1, -2, 1, 9, 5, "admiral", grow=0.05), box("left_leg", 2, -1, -2, 1, 9, 5, "admiral", grow=0.05)]
+    return s, shut(s, tone, (8, 10), t["l"], [3, 4, 5, 6, 9, 10, 11, 12]), gear, False
+
+
+def blackmaw():
+    """The scourge of the East Blue: a shaven skull, a jaw inked black with a beast's teeth over it, one dead eye, a red coat lined with fur."""
+    s = ns.Skin(913)
+    tone = rgb("a8744f")
+    ink, bone, gold = rgb("1d1716"), rgb("efe6cf"), rgb("e0a93a")
+    head_skin(s, tone)
+    x0, y0, x1, y1 = HEAD["top"]
+    for x in range(x0 * K + 6, x0 * K + 10):  # a strip of hair left down the middle
+        for y in range(y0 * K, y1 * K):
+            s.put(x, y, mul(ink, 1.0 + 0.4 * ((x + y) % 3)))
+    for y in range(0, 10):
+        for x in range(6, 10):
+            s.put(HEAD["back"][0] * K + x, y0 * K + 16 + y, mul(ink, 1.0 + 0.4 * ((x + y) % 3)))
+    t = {"b": rgb("2a1c16"), "l": rgb("1a100c"), "w": rgb("f0e6d6"), "i": rgb("ff8a3a"), "I": rgb("a83a12"), "n": mul(tone, 0.78), "k": ink, "t": bone,
+         "d": rgb("c9d2d6"), "D": rgb("9aa4aa"), "s": rgb("7d4632"), "h": ink}
+    face(s, 4, [t,
+                "......hhhh......",
+                "..........s.....",
+                "..bbbbb..bbsbb..",
+                "...bbbbn.nbsb...",
+                "...llll..lslll..",
+                "...wIil..lDds...",
+                "...niin..nddsn..",
+                "k.....nnnn....sk",
+                "kk...nnnnnn...kk",
+                "kkkktkktkktkkkkk",
+                "kktkttkttkttktkk",
+                "kkkkkkkkkkkkkkkk"])
+    for side in ("right", "left"):  # the ink runs back along the jaw
+        x0, y0, _, _ = HEAD[side]
+        for x in range(16):
+            at = 11 + abs(x - 15 if side == "right" else x) // 3
+            for y in range(at, 16):
+                s.put(x0 * K + x, y0 * K + y, ink)
+    r_arm, l_arm = arms(True)
+    torso(s, tone)
+    muscles(s, tone, 0.8)
+    claw = {"k": ink, "r": rgb("7d4632")}
+    draw(s, BODY["front"], ["", ".k............k.", "..kk........kk..", "...kkk....kkk...", "..k.kkk..kkk.k..", "...k..k..k..k...", "....r...........", ".....rr.........",
+                            ".......rr.......", ".........rr....."], claw)
+    for side in SIDES:
+        s.cloth(BODY[side], rgb("3a2a22"), rows=(9, 12))
+        s.hline(BODY[side], 9, gold)
+    x0, y0, _, _ = BODY["front"]
+    s.rect((x0 + 2.5, y0 + 9, x0 + 5.5, y0 + 11.5), gold)
+    s.rect((x0 + 3.2, y0 + 9.7, x0 + 4.8, y0 + 10.8), ink)
+    for arm in (r_arm, l_arm):
+        bare(s, limb(arm), tone)
+        for side in SIDES:
+            s.cloth(arm[side], rgb("7c1f1c"), rows=(0, 5))
+            s.folds(arm[side], rgb("7c1f1c"), 2, rows=(0, 5))
+            s.cloth(arm[side], rgb("d9ccb2"), rows=(8.5, 12))
+            for q in (9, 10, 11):
+                s.hline(arm[side], q, rgb("a8987a"))
+        s.cloth(arm["top"], rgb("7c1f1c"))
+        s.cloth(arm["bottom"], mul(tone, 0.85))
+    trousers(s, rgb("3b3f4a"), 3)
+    boots(s, rgb("33231a"), 6, gold)
+    gear = [box("body", -4, 0, -4, 4, 4, 8, "dark_fur", rot=(0, 0, -8), pivot=(-2.5, 0, 0), grow=0.3), box("body", 0, 0, -4, 4, 4, 8, "dark_fur", rot=(0, 0, 8), pivot=(2.5, 0, 0), grow=0.3),
+            box("body", -5, -3, 2, 10, 4, 3, "dark_fur", grow=0.35),
+            box("right_arm", -5, -3, -3, 6, 5, 6, "crimson", grow=0.2), box("left_arm", -1, -3, -3, 6, 5, 6, "crimson", grow=0.2),
+            box("right_arm", -6, -4, -3, 6, 1, 6, "gold", grow=0.05), box("left_arm", 0, -4, -3, 6, 1, 6, "gold", grow=0.05),
+            box("right_arm", -7, -7, -1, 1, 4, 2, "tusk"), box("left_arm", 6, -7, -1, 1, 4, 2, "tusk"),
+            box("right_arm", -5, -6, -2, 1, 3, 1, "tusk"), box("left_arm", 4, -6, -2, 1, 3, 1, "tusk"),
+            box("cape", -9, 0, 1, 18, 21, 1, "crimson_back"),
+            box("body", -4, 3, -3, 8, 1, 1, "gold", grow=-0.1), box("body", -3, 4, -3, 6, 1, 1, "gold", grow=-0.1), box("body", -1, 5, -4, 2, 2, 1, "gold"),
+            box("head", -5, -3, -1, 1, 2, 1, "gold", grow=0.05), box("head", 4, -3, -1, 1, 2, 1, "gold", grow=0.05)]
+    return s, shut(s, tone, (8, 10), t["l"], [3, 4, 5, 6, 9, 10, 11, 12]), gear, True
+
+
+WARLORDS = {"sojin": sojin, "seraphine": seraphine, "halvard": halvard, "rashomaru": rashomaru, "valeria": valeria, "steele": steele, "hale": hale,
+            "blackmaw": blackmaw}
 
 
 # ------------------------------------------------------------------------------------------------------------- the boxes
@@ -547,6 +734,27 @@ def pack(gear):
         b["uv"] = (x, y)
         x += across
         row = max(row, down)
+
+
+# the marks on two of the coats' backs, a cell a pixel: an anchor, and a beast's open jaws
+ANCHOR = ("......##......", ".....#..#.....", ".....#..#.....", "......##......", "...########...", "......##......", "......##......", "......##......",
+          "......##......", "#.....##.....#", "##....##....##", "###...##...###", ".###..##..###.", "..##########..", "....######....", "......##......")
+MAW = ("..##......##..", ".####....####.", "##############", "###o##..##o###", "##############", ".############.", ".#.##.##.##.#.", "..#..#..#..#..",
+       "..............", "..#..#..#..#..", ".#.##.##.##.#.", ".############.", "..##########..", "....######....")
+
+
+def emblem(base, rows, ink, down, ends=None):
+    """A cloth with a mark on its back ({down} pixels from the top), of the cells of {rows}; a ragged one's edges stop at {ends}."""
+    def colour(u, v, x, y, f):
+        if ends is not None and (f == "bottom" or f in ("right", "left") and y > ends):
+            return None
+        c = base(u, v, x, y, f)
+        if f != "back" or c is None:
+            return c
+        wide = round(x / u - 0.5 / u) if u else 0
+        i, j = x - (wide - len(rows[0])) // 2, y - down
+        return mul(ink, 1.0 - 0.1 * v) if 0 <= j < len(rows) and 0 <= i < len(rows[0]) and rows[j][i] == "#" else c
+    return colour
 
 
 def material(name, rng):
@@ -600,6 +808,15 @@ def material(name, rng):
         "onyx": metal(rgb("2c2733")), "onyx_plate": lambda u, v, x, y, f: rgb("c9cad6") if y == 5 or f == "top" and x in (0, 1) else mul(rgb("2c2733"), 1.3 - 0.4 * v),
         "ruby": metal(rgb("d01f3f")), "collar": cloth(rgb("1b161f"), rgb("c9cad6"), rgb("a3122f")),
         "night": cloth(rgb("1b161f"), rgb("8e1230"), rgb("a3122f")),
+        "admiral": cloth(rgb("f3f1ea"), gold),
+        "admiral_back": emblem(cloth(rgb("f3f1ea"), gold, rgb("22305a")), ANCHOR, rgb("22305a"), 12),
+        "gauntlet": lambda u, v, x, y, f: mul(rgb("3a3f4b"), (1.7 if y % 4 == 0 else 1.0 - 0.25 * v) * n(0.05)),
+        "cigar": lambda u, v, x, y, f: rgb("ff7a2a") if f == "front" else mul(rgb("6b4426"), n(0.08)),
+        "hair_silver": hairy(rgb("dfe6ee"), rgb("a9c4dc")),
+        "pale_fur": lambda u, v, x, y, f: mul(mix(rgb("c7d3de"), rgb("ffffff"), ((x * 5 + y * 3) % 7) / 6.0 * 0.6 + 0.3 * rng.random()), 1.02 - 0.2 * v),
+        "dark_fur": lambda u, v, x, y, f: mul(mix(rgb("241c1a"), rgb("6a5648"), ((x * 5 + y * 3) % 7) / 6.0 * 0.6 + 0.3 * rng.random()), 1.05 - 0.25 * v),
+        "crimson": cloth(rgb("7c1f1c"), rgb("e0a93a")),
+        "crimson_back": emblem(cloth(rgb("7c1f1c"), None, rgb("2a1614"), ragged=(39, 6)), MAW, rgb("1d1716"), 8, 32),
     }
     return table[name]
 
@@ -677,11 +894,11 @@ def main():
         made[key] = (s.img, closed, gear, wide, sheet(gear, 7000 + i))
     if len(sys.argv) > 1:
         import warlord_preview
-        warlord_preview.sheet(made, sys.argv[1])
+        warlord_preview.sheet({k: v for k, v in made.items() if k in (sys.argv[2:] or KEYS)}, sys.argv[1])
         return
     for key, (skin, closed, gear, wide, gears) in made.items():
         skin.save(os.path.join(ns.OUT, "warlord_%s.png" % key))
-        closed.save(os.path.join(ns.OUT, "warlord_%s_closed.png" % key))
+        lash(closed).save(os.path.join(ns.OUT, "warlord_%s_closed.png" % key))
         gears.save(os.path.join(ns.OUT, "warlord_%s_gear.png" % key))
         print("%s: %d boxes" % (key, len(gear)))
     java(made)

@@ -17,14 +17,14 @@ import com.hexhaki.piece.chat.Glyph;
  * client/Alerts draws it, tools/preview/AlertShots previews it). A level gained: its number in gold between two gold arrows that spring up
  * and keep rising, sparks about them, the point it brings under it. An island reached: its name between two of its own small pictures. A sea
  * crossed into: its name between two helms. A legend sighted: whose, how far and which way. The
- * same ribbon carries any other news of that size (an island bought, a rank reached).
+ * same ribbon carries any other news of that size (an island taken, a rank reached).
  */
 public final class AlertView {
     /** What an alert is about. */
     public enum Kind {
         LEVEL(3.4, 0xFFFFD25A, null), ISLAND(4.2, 0xFFFFF3DC, Glyph.ISLAND), OWNED(5.0, 0xFFFFD25A, Glyph.CROWN),
         SEA(4.6, 0xFFCDEBFF, Glyph.WHEEL),
-        LEGEND(5.0, 0xFFFF8F7A, Glyph.BOSS);
+        LEGEND(5.0, 0xFFFF8F7A, Glyph.BOSS), RANK(5.5, 0xFFFFD25A, Glyph.POSTER);
 
         /** How long it stays (seconds), its words' colour, the picture either side of them (null: the arrows). */
         public final double length;

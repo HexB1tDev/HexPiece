@@ -11,7 +11,7 @@
 The warlords drawn as the game draws them (client/npc/WarlordRenderer: the player's model with straight limbs, their boxes, their blade in
 the hand, at the hip or on the back), beside a player:
 
-  python3 tools/warlord_skins.py OUT.png                       all five, front and back, and their faces
+  python3 tools/warlord_skins.py OUT.png [KEY...]              all of them (or those), front and back, and their faces
   python3 tools/warlord_preview.py OUT.png KEY CLIP TICK...    one of them in a clip at its ticks, from two sides (CLIP "calm": at his ease)
 """
 import math
@@ -27,8 +27,8 @@ import sword_view as sv  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 NPC = ROOT / "src/main/resources/assets/hexhaki/textures/piece/npc"
-SIZES = {"sojin": 1.0, "seraphine": 1.12, "halvard": 2.05, "rashomaru": 2.2, "valeria": 1.08}
-BLADES = {"sojin": "dragonbone", "seraphine": "yakuza_kasen", "halvard": "murakumogiri", "rashomaru": "iron_mace", "valeria": "yoru"}
+SIZES = {"sojin": 1.0, "seraphine": 1.12, "halvard": 2.05, "rashomaru": 2.2, "valeria": 1.08, "steele": 1.5, "hale": 1.42, "blackmaw": 1.62}
+BLADES = {"sojin": "dragonbone", "seraphine": "yakuza_kasen", "halvard": "murakumogiri", "rashomaru": "iron_mace", "valeria": "yoru", "steele": None, "hale": None, "blackmaw": None}
 WOMEN = ("seraphine", "valeria")
 PARTS = ["body", "head", "rightArm", "leftArm", "rightLeg", "leftLeg", "rightItem", "leftItem"]
 CHANNELS = ["x", "y", "z", "pitch", "yaw", "roll", "bend"]
@@ -227,14 +227,15 @@ def clips(out, key, clip, ticks):
 def sheet(made, out):
     unit = 100.0
     order = list(made)
-    img = Image.new("RGB", (1500, 560 * 2 + 330), (150, 170, 190))
+    wide = max(300 * len(order), int(unit * (1.6 + sum(1.5 * SIZES[key] + 0.5 for key in order))))
+    img = Image.new("RGB", (wide, 560 * 2 + 330), (150, 170, 190))
     for row, yaw in enumerate((25, 205)):
-        w, h = 1500, 560
+        w, h = wide, 560
         canvas = sv.Canvas(w, h, bg=(150, 170, 190))
         cam = sv.Camera(yaw, 6.0, unit, w / 2.0, h - 40)
         theta = math.pi + math.radians(yaw)
         across = (math.cos(theta), math.sin(theta))
-        x = -7.0
+        x = -wide / unit / 2.0 + 0.5
         figure(canvas, cam, Image.open(NPC / "pirate_0.png"), False, 0.9375, (across[0] * x, across[1] * x))
         x += 0.9
         spots = []

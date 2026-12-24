@@ -1,0 +1,125 @@
+{
+ "version": 3,
+ "name": "warlord_fall",
+ "author": "HexPiece",
+ "description": "A commander's own way of coming and standing.",
+ "emote": {
+  "beginTick": 0,
+  "endTick": 16,
+  "stopTick": 16,
+  "isLoop": true,
+  "returnTick": 0,
+  "degrees": true,
+  "easeBeforeKeyframe": true,
+  "moves": [
+   {
+    "tick": 0,
+    "easing": "linear",
+    "body": {
+     "y": 0.0,
+     "z": 0.0,
+     "yaw": 0.0,
+     "bend": 24.0
+    },
+    "rightArm": {
+     "pitch": -28.0,
+     "yaw": 0.0,
+     "roll": 78.0
+    },
+    "leftArm": {
+     "pitch": -34.0,
+     "yaw": 0.0,
+     "roll": -86.0
+    },
+    "rightItem": {
+     "y": 0.0,
+     "pitch": 0.0,
+     "yaw": 0.0,
+     "roll": 0.0
+    },
+    "rightLeg": {
+     "pitch": -48.0,
+     "yaw": 0.0,
+     "roll": 6.0
+    },
+    "leftLeg": {
+     "pitch": 22.0,
+     "yaw": 0.0,
+     "roll": -6.0
+    }
+   },
+   {
+    "tick": 8,
+    "easing": "inoutsine",
+    "body": {
+     "y": 0.0,
+     "z": 0.0,
+     "yaw": 4.0,
+     "bend": 28.0
+    },
+    "rightArm": {
+     "pitch": -38.0,
+     "yaw": 0.0,
+     "roll": 88.0
+    },
+    "leftArm": {
+     "pitch": -24.0,
+     "yaw": 0.0,
+     "roll": -76.0
+    },
+    "rightItem": {
+     "y": 0.0,
+     "pitch": 0.0,
+     "yaw": 0.0,
+     "roll": 0.0
+    },
+    "rightLeg": {
+     "pitch": -48.0,
+     "yaw": 0.0,
+     "roll": 6.0
+    },
+    "leftLeg": {
+     "pitch": 22.0,
+     "yaw": 0.0,
+     "roll": -6.0
+    }
+   },
+   {
+    "tick": 16,
+    "easing": "inoutsine",
+    "body": {
+     "y": 0.0,
+     "z": 0.0,
+     "yaw": 0.0,
+     "bend": 24.0
+    },
+    "rightArm": {
+     "pitch": -28.0,
+     "yaw": 0.0,
+     "roll": 78.0
+    },
+    "leftArm": {
+     "pitch": -34.0,
+     "yaw": 0.0,
+     "roll": -86.0
+    },
+    "rightItem": {
+     "y": 0.0,
+     "pitch": 0.0,
+     "yaw": 0.0,
+     "roll": 0.0
+    },
+    "rightLeg": {
+     "pitch": -48.0,
+     "yaw": 0.0,
+     "roll": 6.0
+    },
+    "leftLeg": {
+     "pitch": 22.0,
+     "yaw": 0.0,
+     "roll": -6.0
+    }
+   }
+  ]
+ }
+}

@@ -20,7 +20,7 @@ package com.hexhaki.piece.armor;
  * <p>The protection follows the clothing's conventions (cloth: leather's sound, mended with leather, enchanted like leather) by rank:
  * the recruits' issue is the Marine uniform's (5, 4 and 2: a chest piece is never under chainmail's 5); an officer's coat 6 with 1
  * toughness, the named crews' grade; a captain's or a Warlord's 7 with 2, the great villains' grade; an Admiral's, the Fleet Admiral's
- * or an Emperor's 8 with 3 and a tenth off knockback, the legends' grade (netherite's numbers, the knockback on the chest alone).
+ * or a Yonko's 8 with 3 and a tenth off knockback, the legends' grade (netherite's numbers, the knockback on the chest alone).
  */
 public final class GrandFleet {
     /** The item id prefix the Sea Living catalog gives every Grand Fleet piece. */

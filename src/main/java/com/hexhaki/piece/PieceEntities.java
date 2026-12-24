@@ -137,6 +137,11 @@ public final class PieceEntities {
         () -> EntityType.Builder.<com.hexhaki.piece.treasure.BuriedChest>m_20704_(com.hexhaki.piece.treasure.BuriedChest::new, MobCategory.MISC)
             .m_20699_(0.875F, 0.875F).m_20702_(6).m_20717_(20).m_20719_().m_20712_(HexHaki.id("buried_chest").toString()));
 
+    /** The flag someone raised over an island (siege/IslandFlag). */
+    public static final RegistryObject<EntityType<com.hexhaki.piece.siege.IslandFlag>> ISLAND_FLAG = ENTITIES.register("island_flag",
+        () -> EntityType.Builder.<com.hexhaki.piece.siege.IslandFlag>m_20704_(com.hexhaki.piece.siege.IslandFlag::new, MobCategory.MISC)
+            .m_20699_(0.9F, 7.4F).m_20702_(12).m_20717_(10).m_20719_().m_20712_(HexHaki.id("island_flag").toString()));
+
     private PieceEntities() {
     }
 

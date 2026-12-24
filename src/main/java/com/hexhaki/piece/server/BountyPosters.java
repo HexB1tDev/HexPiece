@@ -34,8 +34,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 4.5.2 (the owner: "Bounty Can be viewed in the P menu, however it only gets updated every 5 minecraft day cycles, when it does a
- * wanted poster is dropped from a seagull that flies over the player then disappears. (not for marines)"): a pirate's published bounty.
+ * A pirate's published bounty.
  * Their renown grows as they earn it ({@code Renown}); the bounty the world knows ({@link #POSTED}: the P menu, the title before their
  * name, the sea's people) is their last poster's. Every {@link BountyPosting#DAYS} Minecraft days, if it changed, a new poster is
  * published: a seagull flies over them ({@link S2CGull}, wanted/GullFlight) and lets the poster fall onto them
@@ -81,9 +80,8 @@ public final class BountyPosters {
             return;
         }
         if (BountyPosting.due(today, root.m_128454_(POSTED_DAY), root.m_128454_("Renown"), root.m_128454_(POSTED))) {
-            // 4.6.2 (the owner: "it's only delievered if the player went up in rank"): the bounty is published every five days as
-            // before; the seagull and the poster only when it lifts them to a higher rank
-            if (BountyPosting.rankUp(root.m_128454_(POSTED), root.m_128454_("Renown"))) {
+            // the bounty is published every five days; the seagull and the poster come only when it lifts them to a higher rank
+            if (BountyPosting.rankUp(root.m_128454_(POSTED), root.m_128454_("Renown"), CareerServer.deeds(player))) {
                 post(player);
             } else {
                 publish(player);
@@ -99,25 +97,24 @@ public final class BountyPosters {
         root.m_128356_(POSTED_DAY, today(player));
         ProfileServer.sync(player);
         NpcBarks.bounty(player); // 4.7.5: the sea's people near say so
+        CareerServer.check(player);
     }
 
     /** A new poster published now: the world told the new bounty, the seagull sent with it. */
     public static void post(ServerPlayer player) {
         CompoundTag root = ProfileServer.root(player);
-        long before = posted(root);
         long bounty = root.m_128454_("Renown");
         root.m_128356_(POSTED, bounty);
         root.m_128356_(POSTED_DAY, today(player));
         ProfileServer.sync(player);
-        String was = PieceRules.title(Faction.PIRATE, before);
-        String now = PieceRules.title(Faction.PIRATE, bounty);
-        Say.to(player, Say.Look.BOUNTY, "Bounty " + PieceRules.berries(bounty), (now.equals(was) ? now : "now " + now)
-            + " \u00a77(a seagull brings the poster)");
+        String now = ProfileServer.of(player).title();
+        Say.to(player, Say.Look.BOUNTY, "Bounty " + PieceRules.berries(bounty), now + " \u00a77(a seagull brings the poster)");
         NpcBarks.bounty(player); // 4.7.5: the sea's people near say so
         int seed = java.util.concurrent.ThreadLocalRandom.current().nextInt();
         ItemStack poster = WantedPosterItem.of(com.hexhaki.piece.PieceItems.WANTED_POSTER.get(), player.m_36316_().getName(), now, bounty);
         FLIGHTS.put(player.m_20148_(), new Flight(player.m_9236_().m_46467_(), seed, poster));
         PieceNetwork.around(player, new S2CGull(player.m_19879_(), seed));
+        CareerServer.check(player);
     }
 
     /** Each tick of a flight: at {@link GullFlight#DROP} the poster let go over the player (under any roof), at its end forgotten. */

@@ -100,7 +100,7 @@ public final class PikaPreview {
         raster.ground(0);
         raster.figure(0, 0, 2.4);
         float[][] pose = StylePoser.sample(name, Math.max(0, t));
-        StylePreview.body(raster, pose, fp);
+        StylePreview.body(raster, pose, fp, 0.0);
         List<Quad> list = new ArrayList<>();
         FireMesh.Sink sink = (xyz, argb) -> {
             double[] q = xyz.clone();

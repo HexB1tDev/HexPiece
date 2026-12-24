@@ -32,11 +32,14 @@ public record WarlordShow(String clip, double tick, boolean drawn) {
             Act one = who.acts().get(act);
             double[] start = new double[1];
             Stroke stroke = one.at(t, start);
-            return new WarlordShow(stroke.clip(), Math.min(stroke.to(), stroke.clip(t - start[0])), true);
+            return new WarlordShow(stroke.clip(), Math.min(stroke.to(), stroke.clip(t - start[0])), who.blade != null);
         }
         String own = WarlordWill.clip(who, act);
         if (own != null) {
             return new WarlordShow(own, t, true);
+        }
+        if (act == Warlord.FALLING) {
+            return new WarlordShow("warlord_fall", t, false);
         }
         if (act == Warlord.RISING) {
             return rising(who, t);
@@ -46,7 +49,7 @@ public record WarlordShow(String clip, double tick, boolean drawn) {
 
     /** Whether his weapon cuts at this moment, a little before a blow sets off to a little after it is over: it leaves its light then. */
     public static boolean cutting(Who who, int act, double ticks) {
-        if (act < 0 || act >= who.acts().size()) {
+        if (who.blade == null || act < 0 || act >= who.acts().size()) {
             return false;
         }
         double[] start = new double[1];
@@ -65,11 +68,15 @@ public record WarlordShow(String clip, double tick, boolean drawn) {
     }
 
     private static WarlordShow calm(Who who, double t) {
-        return new WarlordShow(who.idle, t, carried(who.blade));
+        return new WarlordShow(who.idle, t, who.blade != null && carried(who.blade));
     }
 
     /** He speaks, then draws (or swings up what he holds), then stands behind it. */
     private static WarlordShow rising(Who who, double t) {
+        if (who.commander()) {
+            // down on one knee where he landed, up, and behind his fists
+            return t > LANDS ? new WarlordShow(who.guard, t - LANDS, false) : new WarlordShow(who.rise, t, false);
+        }
         double at = t - SPEAKS;
         if (at < 0.0) {
             return calm(who, t);
@@ -80,6 +87,8 @@ public record WarlordShow(String clip, double tick, boolean drawn) {
         return new WarlordShow(who.rise, at, carried(who.blade) || at >= BladePaths.drawTick(who.rise));
     }
 
+    /** How long a commander takes to stand up from his landing (ticks: the length of its clip, tools/warlord_anims.py). */
+    static final double LANDS = 60.0;
     /** How long the drawing lasts (ticks). */
     static final double RISES = 28.0;
 

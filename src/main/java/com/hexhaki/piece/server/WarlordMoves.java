@@ -71,6 +71,13 @@ public final class WarlordMoves {
     static final double HIGH = 46.0;
     static final double ASIDE = 22.0;
 
+    /** A cannonball thrown by hand: its speed (blocks a tick), how long it flies (ticks) and its breadth (blocks). */
+    static final double THROWN = 1.7;
+    static final int FLIGHT = 40;
+    static final double ROUND = 0.6;
+    private static final List<Ball> THROWS = WorldMemory.of(new ArrayList<>());
+    private static int seeds;
+
     private static final List<Meteor> FALLING = WorldMemory.of(new ArrayList<>());
 
     private record Meteor(Warlord by, ServerLevel level, Vec3 at, long lands, double radius, float damage) {
@@ -184,7 +191,7 @@ public final class WarlordMoves {
                     double off = Math.acos(Math.max(-1.0, Math.min(1.0, flat(aim).m_82526_(ahead))));
                     HakiSlashes.launch(w, chest, off > 1.2 ? ahead : aim, b.size(), WarlordRules.FLIES, WarlordRules.FLIGHT + b.size() * 0.05,
                         power(w, b), who.glow, false, false, source(w), w::hurts);
-                    PieceSounds.play(w, SwordSounds.of(SwordSounds.SLASH, who.blade), (float) Math.min(2.4, 0.9 + b.size() * 0.08),
+                    PieceSounds.play(w, who.blade == null ? IronSounds.SWING : SwordSounds.of(SwordSounds.SLASH, who.blade), (float) Math.min(2.4, 0.9 + b.size() * 0.08),
                         (float) Math.max(0.6, 1.1 - b.size() * 0.02));
                 }
                 case DASH -> {
@@ -192,7 +199,10 @@ public final class WarlordMoves {
                     this.way = flat(d);
                     this.length = foe == null ? b.size() * 0.6 : Math.min(b.size(), Math.hypot(d.f_82479_, d.f_82481_) + 2.5 * who.size);
                     this.from = w.m_20182_();
-                    if (who == Who.RASHOMARU) {
+                    if (who.commander()) {
+                        PieceSounds.play(w, IronSounds.DASH, 1.6F, 0.9F);
+                        PieceSounds.play(w, FightSounds.SHAVE, 1.2F, 0.8F);
+                    } else if (who == Who.RASHOMARU) {
                         WarlordHaki.tellColour(w);
                         PieceSounds.play(w, OwnerSounds.THUNDER_BAGUA, 2.2F, 0.95F);
                     } else {
@@ -219,6 +229,9 @@ public final class WarlordMoves {
                 case METEORS -> meteors(w, level, b);
                 case HAKI -> haki(w, level, b);
                 case GUARD -> PieceSounds.play(w, SwordSounds.GUARD_CLICK, 1.2F, 0.8F);
+                case FIST -> fist(w, s.clip(), ahead, b);
+                case BALL -> ball(w, level, ahead, b);
+                case BEAM -> beam(w, level, ahead, b);
             }
         }
 
@@ -302,7 +315,7 @@ public final class WarlordMoves {
     // ------------------------------------------------------------------------------------------------------ the blows
 
     static float power(Warlord w, Blow b) {
-        return (float) (com.hexhaki.piece.legend.Dread.warlordBlow(w.who().damage, w.dread()) * b.power());
+        return (float) (com.hexhaki.piece.legend.Dread.warlordBlow(w.who().damage, w.dread()) * w.might() * b.power());
     }
 
     static DamageSource source(Warlord w) {
@@ -334,7 +347,7 @@ public final class WarlordMoves {
         if (path == null) {
             return;
         }
-        double extend = w.who().blade.reach();
+        double extend = w.who().blade == null ? 0.0 : w.who().blade.reach();
         double k = w.who().size;
         double wide = SwordRules.RADIUS * k + 0.15;
         List<Vec3> points = new ArrayList<>();
@@ -382,7 +395,182 @@ public final class WarlordMoves {
         }
     }
 
-    /** His weapon brought down at {@code at}. */
+    /** A commander comes down on the island he was sent to: a shock that throws, and hurts no one much. */
+    public static void lands(Warlord w, ServerLevel level) {
+        slam(w, level, w.m_20182_(), new Blow(Hit.SLAM, 0.0, 0.0, 0.35, 5.5));
+        PieceSounds.play(w, IronSounds.SMASH, 2.6F, 0.7F);
+        BossServer.shake(level, w.m_20185_(), w.m_20186_(), w.m_20189_(), 3.4, 26, 90.0);
+    }
+
+    /** The side a clip's fist is thrown from: the jab's and the hook's the left (-1), the others the right. */
+    private static double side(String clip) {
+        return clip.endsWith("_jab") || clip.endsWith("_hook") ? -1.0 : 1.0;
+    }
+
+    /** Where his fist is as it lands: at a man's height before him, however tall he is. */
+    private static Vec3 knuckles(Warlord w, Vec3 ahead, double far, double side) {
+        double k = w.who().size;
+        return w.m_20182_().m_82520_(-ahead.f_82481_ * side * 0.28 * k, 0.62 * w.m_20206_(), ahead.f_82479_ * side * 0.28 * k).m_82549_(ahead.m_82490_(far * k));
+    }
+
+    /** An Iron Fist effect of his (client/ironfist/IronFx), told as a player's are. */
+    private static void iron(Warlord w, int kind, int id, Vec3 at, Vec3 a, double bx, double by, double size, int ticks) {
+        PieceNetwork.around(w, new S2CUoFx(kind, id, w.m_19879_(), at.f_82479_, at.f_82480_, at.f_82481_, (float) a.f_82479_, (float) a.f_82480_,
+            (float) a.f_82481_, (float) bx, (float) by, 0.0F, (float) size, ticks));
+    }
+
+    /** A coated fist: everyone before him within its reach is struck, thrown the harder the heavier it is. */
+    private static void fist(Warlord w, String clip, Vec3 ahead, Blow b) {
+        double k = w.who().size;
+        double side = side(clip);
+        boolean heavy = b.power() >= 1.3;
+        Vec3 at = knuckles(w, ahead, 1.3, side);
+        boolean landed = false;
+        for (LivingEntity e : near(w, w.m_20182_(), b.size() * k, 2.6 * k)) {
+            Vec3 d = e.m_20182_().m_82546_(w.m_20182_());
+            double flat = Math.hypot(d.f_82479_, d.f_82481_);
+            if (flat > 0.9 * k && (d.f_82479_ * ahead.f_82479_ + d.f_82481_ * ahead.f_82481_) / flat < 0.55) {
+                continue;
+            }
+            at = StyleCombat.middle(e).m_82549_(ahead.m_82490_(-0.4));
+            landed = true;
+            strike(w, e, power(w, b), heavy ? Weight.HEAVY : Weight.MEDIUM, ahead.m_82490_(heavy ? 1.3 : 0.3).m_82520_(0.0, heavy ? 0.4 : 0.08, 0.0),
+                heavy ? 8 : 4, ahead);
+        }
+        iron(w, IronFist.PUNCH, 1, at, ahead, heavy ? 3.0 : side < 0.0 ? 0.0 : 1.0, landed ? 1.0 : 0.0, 0.0, 0);
+        PieceSounds.play(w, IronSounds.SWING, heavy ? 1.4F : 0.9F, heavy ? 0.75F : 1.05F);
+        if (heavy && landed) {
+            BossServer.shake((net.minecraft.server.level.ServerLevel) w.m_9236_(), at.f_82479_, at.f_82480_, at.f_82481_, 1.0, 6, 14.0);
+            if (w.phase() == 2) {
+                bolts(w, at, 3.0, 5, 1.0);
+            }
+        }
+    }
+
+    /** A cannonball on its way from his hand. */
+    private static final class Ball {
+        final Warlord by;
+        final ServerLevel level;
+        final Vec3 step;
+        final double radius;
+        final float damage;
+        final int seed;
+        final long until;
+        Vec3 at;
+
+        Ball(Warlord by, ServerLevel level, Vec3 at, Vec3 step, double radius, float damage, int seed, long until) {
+            this.by = by;
+            this.level = level;
+            this.at = at;
+            this.step = step;
+            this.radius = radius;
+            this.damage = damage;
+            this.seed = seed;
+            this.until = until;
+        }
+    }
+
+    /** A cannonball thrown at his foe, a little ahead of where they are going. */
+    private static void ball(Warlord w, ServerLevel level, Vec3 ahead, Blow b) {
+        Vec3 from = knuckles(w, ahead, 1.0, 1.0).m_82520_(0.0, 0.5 * w.who().size, 0.0);
+        LivingEntity foe = w.foe();
+        Vec3 way = ahead;
+        if (foe != null) {
+            Vec3 to = StyleCombat.middle(foe);
+            double flies = to.m_82554_(from) / THROWN;
+            Vec3 aim = to.m_82549_(new Vec3(foe.m_20184_().f_82479_, 0.0, foe.m_20184_().f_82481_).m_82490_(Math.min(12.0, flies))).m_82546_(from);
+            if (flat(aim).m_82526_(ahead) > 0.3) {
+                way = aim.m_82541_();
+            }
+        }
+        int seed = ++seeds;
+        iron(w, IronFist.BALL, seed, from, way.m_82490_(THROWN), 0.0, 0.7, ROUND, FLIGHT);
+        PieceSounds.play(w, IronSounds.THROW, 1.8F, 0.85F);
+        THROWS.add(new Ball(w, level, from, way.m_82490_(THROWN), b.size(), power(w, b), seed, level.m_46467_() + FLIGHT));
+    }
+
+    /** The cannonballs in the air, a tick on: each bursts on the first body, hull or block it meets. */
+    private static void thrown(ServerLevel level, long now) {
+        for (Iterator<Ball> it = THROWS.iterator(); it.hasNext();) {
+            Ball ball = it.next();
+            if (ball.level != level) {
+                continue;
+            }
+            if (!ball.by.m_6084_() || ball.until - now > 400L) {
+                it.remove();
+                iron(ball.by, IronFist.BALL_END, ball.seed, ball.at, ball.step.m_82541_(), 0.0, 0.2, 0.8, 0);
+                continue;
+            }
+            Vec3 next = ball.at.m_82549_(ball.step);
+            Vec3 way = ball.step.m_82541_();
+            double length = ball.step.m_82553_();
+            Vec3 burst = null;
+            for (LivingEntity e : near(ball.by, ball.at.m_82549_(next).m_82490_(0.5), length * 0.5 + ROUND + 1.0, 4.0)) {
+                Vec3 d = StyleCombat.middle(e).m_82546_(ball.at);
+                double along = Math.max(0.0, Math.min(length, d.m_82526_(way)));
+                if (d.m_82546_(way.m_82490_(along)).m_82553_() < ROUND + e.m_20205_() * 0.6 + 0.4) {
+                    burst = ball.at.m_82549_(way.m_82490_(along));
+                    break;
+                }
+            }
+            if (burst == null) {
+                net.minecraft.world.phys.BlockHitResult block = com.hexhaki.piece.fleet.Hulls.clip(level, ball.at, next, ball.by);
+                if (block.m_6662_() == net.minecraft.world.phys.HitResult.Type.BLOCK) {
+                    burst = block.m_82450_();
+                } else if (now >= ball.until) {
+                    burst = next;
+                }
+            }
+            if (burst == null) {
+                ball.at = next;
+                continue;
+            }
+            it.remove();
+            iron(ball.by, IronFist.BALL_END, ball.seed, burst, way, 0.0, 0.7, ball.radius, 0);
+            PieceSounds.playAt(ball.by, burst.f_82479_, burst.f_82480_, burst.f_82481_, IronSounds.BOOM, 1.8F, 0.85F);
+            BossServer.shake(level, burst.f_82479_, burst.f_82480_, burst.f_82481_, 1.5, 9, 22.0);
+            burst(ball.by, burst, ball.radius, ball.damage, 0.7, 0.45);
+            if (ball.by.phase() == 2) {
+                bolts(ball.by, burst, ball.radius, 7, 1.1);
+            }
+        }
+    }
+
+    /** A beam punched forward: whoever stands in it is struck, and where it lands there is a shock. */
+    private static void beam(Warlord w, ServerLevel level, Vec3 ahead, Blow b) {
+        Vec3 from = knuckles(w, ahead, 1.2, 1.0);
+        LivingEntity foe = w.foe();
+        Vec3 way = ahead;
+        if (foe != null) {
+            Vec3 aim = StyleCombat.middle(foe).m_82546_(from);
+            if (flat(aim).m_82526_(ahead) > 0.3) {
+                way = aim.m_82541_();
+            }
+        }
+        net.minecraft.world.phys.BlockHitResult block = com.hexhaki.piece.fleet.Hulls.clip(level, from, from.m_82549_(way.m_82490_(b.size())), w);
+        boolean landed = block.m_6662_() == net.minecraft.world.phys.HitResult.Type.BLOCK;
+        Vec3 to = landed ? block.m_82450_() : from.m_82549_(way.m_82490_(b.size()));
+        double length = to.m_82554_(from);
+        iron(w, IronFist.DIVIDE, ++seeds, from, to, 2.0, landed ? 1.0 : 0.0, length, Math.max(1, (int) Math.round(length / 8.0)));
+        PieceSounds.play(w, IronSounds.SMASH, 2.2F, 0.95F);
+        BossServer.shake(level, w.m_20185_(), w.m_20186_(), w.m_20189_(), 1.8, 12, 34.0);
+        WarlordHaki.tellColour(w);
+        bolts(w, from, 3.0, 8, 1.3);
+        for (LivingEntity e : near(w, from.m_82549_(to).m_82490_(0.5), length * 0.5 + 1.0, 6.0 + length * 0.5)) {
+            Vec3 d = StyleCombat.middle(e).m_82546_(from);
+            double along = d.m_82526_(way);
+            if (along > 0.0 && along < length + 1.0 && d.m_82546_(way.m_82490_(along)).m_82553_() < 1.5 + e.m_20205_() * 0.5) {
+                strike(w, e, power(w, b), Weight.FINISHER, way.m_82490_(1.6).m_82520_(0.0, 0.35, 0.0), 12, flat(way));
+            }
+        }
+        if (landed) {
+            fx(w, SLAM, to, ahead, 3.6, 0);
+            burst(w, to, 3.6, power(w, b) * 0.5F, 0.6, 0.45);
+            bolts(w, to, 4.0, 8, 1.2);
+        }
+    }
+
+    /** His weapon, or his fist, brought down at {@code at}. */
     private static void slam(Warlord w, ServerLevel level, Vec3 at, Blow b) {
         Vec3 g = ground(level, at.m_82520_(0.0, 0.8, 0.0));
         double r = b.size() * w.who().size;
@@ -458,6 +646,9 @@ public final class WarlordMoves {
 
     /** The meteors that come down now. */
     static void falling(ServerLevel level, long now) {
+        if (!THROWS.isEmpty()) {
+            thrown(level, now);
+        }
         if (FALLING.isEmpty()) {
             return;
         }
@@ -522,7 +713,7 @@ public final class WarlordMoves {
     }
 
     private static void swing(Warlord w, boolean heavy) {
-        PieceSounds.play(w, SwordSounds.of(heavy ? SwordSounds.SWING_HEAVY : SwordSounds.SWING, w.who().blade), (float) (0.8 + 0.4 * w.who().size),
+        PieceSounds.play(w, w.who().blade == null ? IronSounds.SWING : SwordSounds.of(heavy ? SwordSounds.SWING_HEAVY : SwordSounds.SWING, w.who().blade), (float) (0.8 + 0.4 * w.who().size),
             (float) (1.12 - 0.17 * w.who().size));
     }
 
@@ -537,6 +728,10 @@ public final class WarlordMoves {
             e.m_7292_(new MobEffectInstance(MobEffects.f_19597_, stun, 1, false, false, false));
         }
         Vec3 at = StyleCombat.middle(e);
+        if (w.who().blade == null) {
+            PieceSounds.play(w, weight == Weight.MEDIUM ? IronSounds.PUNCH : IronSounds.HAKI, 1.1F, weight == Weight.MEDIUM ? 0.95F : 0.8F);
+            return; // (the fist's own flash is told by its blow)
+        }
         PieceNetwork.around(e, new S2CSwordFx(S2CSwordFx.HIT, at.f_82479_, at.f_82480_, at.f_82481_, dir.f_82479_, weight.ordinal(), dir.f_82481_, 0));
         PieceSounds.play(w, w.who().blade == Katana.IRON_MACE ? OwnerSounds.MACE_HIT : SwordSounds.CUT, 1.0F, w.who().size > 1.5 ? 0.8F : 0.95F);
     }

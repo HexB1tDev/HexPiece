@@ -827,7 +827,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
             return false;
         }
         com.hexhaki.piece.PieceProfile profile = ProfileServer.of(player);
-        return new com.hexhaki.piece.Standing(profile.faction(), profile.renown()).admiral();
+        return profile.standing().admiral();
     }
 
     /** 4.2.7: it runs from {@code from} for its life (TERROR_RUN ticks; again while they are near), fighting no one. */

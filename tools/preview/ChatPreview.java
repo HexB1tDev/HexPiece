@@ -90,10 +90,10 @@ public final class ChatPreview {
         int scale = args.length > 2 ? Integer.parseInt(args[2]) : 3;
         String said = "\u00a77: \u00a7f";
         String[] lines = {
-            Glyph.WHEEL + " " + ChatName.before(2, "Straw Hats", Faction.PIRATE, 160_000_000L) + "\u00a7fHexB1tDev" + Markup.colour(0xB4B8C4) + " came aboard",
-            ChatName.before(2, "Straw Hats", Faction.PIRATE, 160_000_000L) + "\u00a7fHexB1tDev" + said + "who left the anchor up?",
-            ChatName.before(1, "", Faction.MARINE, 800_000_000L) + "\u00a7fGarpFan" + said + "that would be the pirate",
-            ChatName.before(0, "Red Tide", Faction.PIRATE, 0L) + "\u00a7fNewbie" + said + "ahoy",
+            Glyph.WHEEL + " " + ChatName.before(2, "Straw Hats", Faction.PIRATE, 4) + "\u00a7fHexB1tDev" + Markup.colour(0xB4B8C4) + " came aboard",
+            ChatName.before(2, "Straw Hats", Faction.PIRATE, 4) + "\u00a7fHexB1tDev" + said + "who left the anchor up?",
+            ChatName.before(1, "", Faction.MARINE, 5) + "\u00a7fGarpFan" + said + "that would be the pirate",
+            ChatName.before(0, "Red Tide", Faction.PIRATE, 0) + "\u00a7fNewbie" + said + "ahoy",
             "\u00a7fDrifter" + said + "just passing through",
             Say.speech(Faction.MARINE, "Lieutenant Bram", "Halt! Hand over the cargo!"),
             Say.speech("Baker Nell", 0xF2D9A0, "Fresh bread, before the sea dogs get it!"),
@@ -112,7 +112,7 @@ public final class ChatPreview {
             Say.line(Say.Look.TREASURE, "Magical Root", "it lay beside the fruit"),
             Say.line(Say.BLADE, "Enma 12", "Adept \u00a77(opens Dragon Twister)"),
             Say.line(Say.SEA, "Caravel", "moored 34 blocks north of the yard \u00a77(120, -48)\u00a7f, her bench and stove in the pack"),
-            Glyph.CANDLE + " " + ChatName.before(0, "Red Tide", Faction.PIRATE, 0L) + "\u00a7fNewbie was slain by a Kraken"};
+            Glyph.CANDLE + " " + ChatName.before(0, "Red Tide", Faction.PIRATE, 0) + "\u00a7fNewbie was slain by a Kraken"};
         int wide = 330;
         BufferedImage out = new BufferedImage(wide, lines.length * 9 + 8, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = out.createGraphics();

@@ -456,7 +456,7 @@ public class UiPreview {
 
     /**
      * 4.2.7: the talk by where the player stands (npc/SeaLines): a pirate before an Admiral (its terror, its page), the longest answers
-     * (who it is and what it makes of an Emperor; a topic's answer and its word on the Fleet Admiral) to see they fit.
+     * (who it is and what it makes of a Yonko; a topic's answer and its word on the Fleet Admiral) to see they fit.
      */
     static void standing(String dir, String npc) throws Exception {
         try (java.io.InputStream in = new java.io.FileInputStream("src/main/resources/assets/hexhaki/talk/standing.txt")) {
@@ -467,7 +467,7 @@ public class UiPreview {
                 new com.hexhaki.piece.Standing(Faction.MARINE, 4000), "open", -1},
             {"talk-terrified-news", "pirate_9", com.hexhaki.piece.npc.SeaTalk.Speaker.PIRATE, com.hexhaki.piece.npc.SeaTalk.Temper.CUNNING,
                 new com.hexhaki.piece.Standing(Faction.MARINE, 7000), "news", -1},
-            {"talk-emperor-who", "pirate_6", com.hexhaki.piece.npc.SeaTalk.Speaker.PIRATE, com.hexhaki.piece.npc.SeaTalk.Temper.LOYAL,
+            {"talk-yonko-who", "pirate_6", com.hexhaki.piece.npc.SeaTalk.Speaker.PIRATE, com.hexhaki.piece.npc.SeaTalk.Temper.LOYAL,
                 new com.hexhaki.piece.Standing(Faction.PIRATE, 3_200_000_000L), "who", -1},
             {"talk-king-greet", "civilian_7", com.hexhaki.piece.npc.SeaTalk.Speaker.CIVILIAN, com.hexhaki.piece.npc.SeaTalk.Temper.CHATTY,
                 new com.hexhaki.piece.Standing(Faction.PIRATE, 5_564_800_000L), "open", -1},
@@ -837,13 +837,14 @@ public class UiPreview {
         }
         com.hexhaki.piece.island.Isle sold = isles.stream().filter(i -> i.town() && i.owner().isEmpty()).findFirst().get();
         com.hexhaki.piece.island.Isle own = isles.stream().filter(i -> i.town() && i.mine()).findFirst().get();
-        Object[][] deeds = {{"deed", sold, 39500L, 61200L, 640, 360, "buy"}, {"deed-short", sold, 39500L, 18250L, 427, 240, null},
-            {"deed-own", own, 0L, 5000L, 640, 360, null}, {"deed-small", sold, 39500L, -1L, 320, 200, null}};
+        Object[][] deeds = {{"deed", sold, com.hexhaki.piece.Faction.MARINE, "", 640, 360, "raise"},
+            {"deed-short", sold, com.hexhaki.piece.Faction.PIRATE, "The island is still on its guard: 4 min", 427, 240, null},
+            {"deed-own", own, com.hexhaki.piece.Faction.UNSET, "", 640, 360, null}, {"deed-small", sold, com.hexhaki.piece.Faction.MARINE, "", 320, 200, null}};
         for (Object[] shot : deeds) {
             int w = (Integer) shot[4];
             int h = (Integer) shot[5];
-            com.hexhaki.piece.network.S2CDeed deed = new com.hexhaki.piece.network.S2CDeed(1, (com.hexhaki.piece.island.Isle) shot[1], (Long) shot[2],
-                (Long) shot[3], 0, 12480L);
+            com.hexhaki.piece.network.S2CDeed deed = new com.hexhaki.piece.network.S2CDeed(1, (com.hexhaki.piece.island.Isle) shot[1],
+                (com.hexhaki.piece.Faction) shot[2], (String) shot[3], 1, 12480L);
             save(dir, (String) shot[0], w, h, c -> com.hexhaki.piece.ui.DeedView.draw(c, com.hexhaki.piece.ui.DeedView.Layout.of(w, h), deed,
                 (String) shot[6], 7.2));
         }
@@ -874,7 +875,7 @@ public class UiPreview {
             {"chart-border", 9.0, 9, "", 640, 360, true}, {"chart-holds", 330.0, 0, "chart:hold:halvard", 640, 360, true},
             {"chart-hold", 13.0, 0, "chart:hold:sojin", 427, 240, true}};
         java.util.List<com.hexhaki.piece.network.S2CWarlords.Mark> lords = new java.util.ArrayList<>();
-        for (com.hexhaki.piece.npc.WarlordRules.Who who : com.hexhaki.piece.npc.WarlordRules.Who.values()) {
+        for (com.hexhaki.piece.npc.WarlordRules.Who who : com.hexhaki.piece.npc.WarlordRules.Who.lords()) {
             com.hexhaki.piece.world.Strongholds.Site site = com.hexhaki.piece.world.Strongholds.of(seed).get(who.keep);
             boolean near = who.ordinal() == 0;
             lords.add(new com.hexhaki.piece.network.S2CWarlords.Mark(who.ordinal(), near ? isles.get(10).x() : (int) site.x(), near ? isles.get(10).z() : (int) site.z(),
@@ -1754,6 +1755,21 @@ public class UiPreview {
             state.picked = -1;
             LogbookView.Layout layout = LogbookView.Layout.of(640, 360);
             save(dir, "masteries-titles", 640, 360, c -> LogbookView.draw(c, layout, data, state, "title", 7.2));
+            // the fight for an island on the HUD, at each of its moments
+            com.hexhaki.piece.network.S2CSiege[] fights = {
+                new com.hexhaki.piece.network.S2CSiege(1, "Saltmarrow Island", 0, 0, 0, 8, true, 0, 0),
+                new com.hexhaki.piece.network.S2CSiege(2, "Saltmarrow Island", 410, 2, 4, 0, true, 0, 0),
+                new com.hexhaki.piece.network.S2CSiege(3, "Saltmarrow Island", 720, 3, 9, 0, false, 0, 0),
+                new com.hexhaki.piece.network.S2CSiege(4, "Saltmarrow Island", 720, 3, 9, 41, false, 48, 0),
+                new com.hexhaki.piece.network.S2CSiege(5, "Saltmarrow Island", 1000, 3, 2, 0, true, 0, 0)};
+            for (int k = 0; k < fights.length; k++) {
+                com.hexhaki.piece.network.S2CSiege fight = fights[k];
+                int w = k == 3 ? 320 : 427;
+                save(dir, "siege-" + k, w, 90, c -> {
+                    c.gradient(0, 0, w, 90, 0xFF6FA8DC, 0xFF9CC5E8);
+                    com.hexhaki.piece.ui.SiegeHudView.still(c, w, 22, fight);
+                });
+            }
             LogbookView.Layout small = LogbookView.Layout.of(427, 240);
             save(dir, "masteries-titles-small", 427, 240, c -> LogbookView.draw(c, small, data, state, "", 7.2));
         }

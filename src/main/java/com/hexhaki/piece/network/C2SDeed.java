@@ -16,19 +16,18 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
 
-/** A player's word over an island's deed (client/island/DeedScreen to server/Realm): bought at {@code price} as shown, or put away. */
-public record C2SDeed(int mayor, int op, long price) {
-    public static final int BUY = 0;
+/** A player's word over an island's deed (client/island/DeedScreen to server/Realm): their flag raised over the island, or put away. */
+public record C2SDeed(int mayor, int op) {
+    public static final int RAISE = 0;
     public static final int LEAVE = 1;
 
     public static void encode(C2SDeed m, FriendlyByteBuf buf) {
         buf.writeInt(m.mayor);
         buf.writeByte(m.op);
-        S2CHexes.number(buf, m.price);
     }
 
     public static C2SDeed decode(FriendlyByteBuf buf) {
-        return new C2SDeed(buf.readInt(), buf.readByte(), S2CHexes.number(buf));
+        return new C2SDeed(buf.readInt(), buf.readByte());
     }
 
     public static void handle(C2SDeed message, Supplier<NetworkEvent.Context> supplier) {

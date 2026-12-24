@@ -89,7 +89,7 @@ public final class PieceNetwork {
      * 100, C2SDance 101), one more answer in a talk. 95 (1.2.0): a baby wished for in bed (S2CCosy).
      * 96 (1.2.1): the stars watched together (S2CStars 102, C2SStars 103, S2COwnStars 104, S2CCosy), one more answer in a talk.
      * 97 (1.2.2): the staring contest (S2CStare 105, S2CStareWord 106, C2SStare 107), one more answer in a talk. */
-    private static final String PROTOCOL = "98";
+    private static final String PROTOCOL = "99";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;
@@ -245,6 +245,8 @@ public final class PieceNetwork {
         CHANNEL.registerMessage(105, S2CStare.class, S2CStare::encode, S2CStare::decode, S2CStare::handle);
         CHANNEL.registerMessage(106, S2CStareWord.class, S2CStareWord::encode, S2CStareWord::decode, S2CStareWord::handle);
         CHANNEL.registerMessage(107, C2SStare.class, C2SStare::encode, C2SStare::decode, C2SStare::handle);
+        // the fight for an island (server/SiegeServer, ui/SiegeHudView)
+        CHANNEL.registerMessage(108, S2CSiege.class, S2CSiege::encode, S2CSiege::decode, S2CSiege::handle);
     }
 
     /** A power's key: nothing comes of it while its player is in bed with their spouse, or in the middle of a kiss, a hug, a dance or a staring contest. */

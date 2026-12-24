@@ -354,6 +354,9 @@ public final class WarlordRenderer extends HumanoidMobRenderer<Warlord, PlayerMo
             try {
                 Who who = w.who();
                 Katana blade = who.blade;
+                if (blade == null) {
+                    return; // his fists are all he brings
+                }
                 PlayerModel<Warlord> model = this.m_117386_();
                 float px = KatanaRenderer.px(blade);
                 if (!WarlordShow.carried(blade)) {

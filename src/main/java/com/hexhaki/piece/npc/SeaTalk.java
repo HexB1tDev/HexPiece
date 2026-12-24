@@ -395,7 +395,7 @@ public final class SeaTalk {
 
     /**
      * 4.2.7: how much it must trust a player of its side before it sails with them, by their standing: a famous name asks less (a
-     * Supernova or a captain FRIENDLY, an Emperor, the King, an Admiral or the Fleet Admiral anyone who does not dislike them).
+     * Supernova or a captain FRIENDLY, a Yonko, the King, an Admiral or the Fleet Admiral anyone who does not dislike them).
      */
     static int inviteAt(Context c) {
         if (c.standing().side() != c.player()) {

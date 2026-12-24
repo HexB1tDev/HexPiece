@@ -10,6 +10,8 @@
  */
 package com.hexhaki.piece.server;
 
+import com.hexhaki.piece.Faction;
+import com.hexhaki.piece.career.CareerRules;
 import com.hexhaki.piece.cooking.Galley;
 import com.hexhaki.piece.hexes.HexRules;
 import com.hexhaki.piece.island.DeedRules;
@@ -50,8 +52,8 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * Islands that are someone's own (island/Deeds, kept with the world). The mayor of a town sells the island it stands on, paid by draft
- * from the bank; everyone hears of it. From then on its people pay their owner tax every day of the world, into the bank; they bow,
+ * Islands that are someone's own (island/Deeds, kept with the world). No island is sold: the mayor of its town raises a player's flag over
+ * it, and once it has been held against all who come for it (server/SiegeServer) it is theirs; everyone hears of it. From then on its people pay their owner tax every day of the world, into the bank; they bow,
  * greet them as their lord or lady and bring them something small once a day; no Marine and no pirate comes to it, and those about it
  * leave; and neither its owner nor their crew is ever wanted there.
  */
@@ -122,6 +124,11 @@ public final class Realm {
         return saved(any).deeds.of(owner);
     }
 
+    /** How many islands {@code player} holds. */
+    static int count(ServerPlayer player) {
+        return of(player.m_284548_(), player.m_20148_()).size();
+    }
+
     /** The deed of the island {@code body} stands on, or null. */
     private static Deeds.Deed under(LivingEntity body) {
         if (!(body.m_9236_() instanceof ServerLevel level) || level.m_46472_() != Level.f_46428_
@@ -174,14 +181,8 @@ public final class Realm {
             return;
         }
         Deeds.Deed d = deed(level, island);
-        PieceNetwork.sendTo(player, new S2CDeed(mayor.m_19879_(), isle, d == null ? price(player, level, island, isle) : 0L,
-            player.m_150110_().f_35937_ ? -1L : HexServer.total(player), of(level, player.m_20148_()).size(),
-            d != null && isle.mine() ? d.earned() : 0L));
-    }
-
-    private static long price(ServerPlayer player, ServerLevel level, long island, Isle isle) {
-        Town town = Towns.town(level, island);
-        return DeedRules.price(isle.radius(), town == null ? 0 : town.homes().size(), of(level, player.m_20148_()).size());
+        PieceNetwork.sendTo(player, new S2CDeed(mayor.m_19879_(), isle, isle.mine() ? Faction.UNSET : SiegeServer.foes(player, level, island),
+            isle.mine() ? "" : SiegeServer.refused(player, level, island), of(level, player.m_20148_()).size(), d != null && isle.mine() ? d.earned() : 0L));
     }
 
     /** {@code player}'s word over the deed. */
@@ -190,40 +191,28 @@ public final class Realm {
             || !(level.m_6815_(m.mayor()) instanceof Civilian mayor) || mayor.trade() != SeaTalk.Trade.MAYOR) {
             return;
         }
-        if (m.op() != C2SDeed.BUY) {
+        if (m.op() != C2SDeed.RAISE) {
             mayor.letGo(player);
             return;
         }
         if (!mayor.m_6084_() || !player.m_6084_() || player.m_5833_() || mayor.m_20280_(player) > Galley.REACH * Galley.REACH) {
-            ShipyardServer.tell(player, "Stand by the mayor to sign");
+            ShipyardServer.tell(player, "Stand by the mayor");
             return;
         }
         long island = Islands.id(mayor.m_20185_(), mayor.m_20189_(), level.m_7328_());
         Isle isle = IslandServer.isle(player, level, island);
-        if (isle == null || deed(level, island) != null) {
-            open(player, mayor); // sold to someone else meanwhile: the deed as it stands now
-            return;
-        }
-        long price = price(player, level, island, isle);
-        if (price != m.price()) {
-            ShipyardServer.tell(player, "The price has changed");
+        if (isle == null || isle.mine()) {
             open(player, mayor);
             return;
         }
-        if (!HexServer.draft(player, price, isle.name())) {
-            ShipyardServer.tell(player, HexRules.say(price - HexServer.total(player)) + " short");
-            open(player, mayor);
+        String no = SiegeServer.raise(player, level, island, mayor.m_20182_());
+        if (!no.isEmpty()) {
+            ShipyardServer.tell(player, no);
+            open(player, mayor); // as it stands now
             return;
         }
-        PieceNetwork.sendTo(player, new S2CDeed(-1, null, 0, 0, 0, 0));
+        PieceNetwork.sendTo(player, S2CDeed.AWAY);
         mayor.letGo(player);
-        own(player, level, island, price);
-        if (FamilyServer.partnerOf(mayor).equals(player.m_20148_().toString())) {
-            Hearts.say(mayor, player, "realm", 0L); // the player's own partner: no bow, no "my lord"
-            return;
-        }
-        mayor.marvel(player, Gesture.BOW, level.m_46467_());
-        Bubbles.say(mayor, RoyalLines.hello(level.m_213780_().m_188503_(1000), player.m_36316_().getName(), lady(player)));
     }
 
     /** {@code island} is {@code player}'s from now on: everyone hears of it. */
@@ -231,6 +220,7 @@ public final class Realm {
         Saved saved = saved(level);
         int today = HexServer.day(level);
         String name = player.m_36316_().getName();
+        Deeds.Deed before = saved.deeds.of(island);
         saved.deeds.put(island, new Deeds.Deed(player.m_20148_(), name, today, price, today, 0L, -1));
         saved.m_77762_();
         IslandServer.known(level, island, player);
@@ -244,6 +234,27 @@ public final class Realm {
         PieceNetwork.sendTo(player, S2CAlert.of(AlertView.Kind.OWNED, "TERRITORY CLAIMED", isle, "The whole island, shore to shore",
             tax > 0 ? HexRules.say(tax) + " of tax a day" : ""));
         IslandServer.told(level, island);
+        CareerServer.check(player);
+        ServerPlayer lost = before == null ? null : level.m_7654_().m_6846_().m_11259_(before.owner());
+        if (lost != null && lost != player) {
+            CareerServer.check(lost); // a rank an island gave goes with the island
+        }
+    }
+
+    /** The mayor by the flag at ({@code x}, {@code y}, {@code z}), once the island is {@code player}'s: a bow, or a partner's own words. */
+    static void hail(ServerPlayer player, ServerLevel level, double x, double y, double z) {
+        for (Civilian mayor : level.m_45976_(Civilian.class, new net.minecraft.world.phys.AABB(x, y, z, x, y, z).m_82400_(SiegeServer.LOOKED + 16.0))) {
+            if (mayor.trade() != SeaTalk.Trade.MAYOR || !mayor.m_6084_()) {
+                continue;
+            }
+            if (FamilyServer.partnerOf(mayor).equals(player.m_20148_().toString())) {
+                Hearts.say(mayor, player, "realm", 0L); // the player's own partner: no bow, no "my lord"
+                return;
+            }
+            mayor.marvel(player, Gesture.BOW, level.m_46467_());
+            Bubbles.say(mayor, RoyalLines.hello(level.m_213780_().m_188503_(1000), player.m_36316_().getName(), lady(player)));
+            return;
+        }
     }
 
     /** {@code /hp island claim}: the island {@code player} stands on is theirs, for nothing; false if there is none. */
@@ -260,11 +271,16 @@ public final class Realm {
     static boolean free(ServerPlayer player) {
         ServerLevel level = (ServerLevel) player.m_9236_();
         long island = Islands.id(player.m_20185_(), player.m_20189_(), level.m_7328_());
+        Deeds.Deed before = saved(level).deeds.of(island);
         if (level.m_46472_() != Level.f_46428_ || !saved(level).deeds.free(island)) {
             return false;
         }
         saved(level).m_77762_();
         IslandServer.told(level, island);
+        ServerPlayer lost = before == null ? null : level.m_7654_().m_6846_().m_11259_(before.owner());
+        if (lost != null) {
+            CareerServer.check(lost);
+        }
         return true;
     }
 
@@ -280,7 +296,7 @@ public final class Realm {
             if (due <= 0) {
                 continue;
             }
-            long amount = (long) due * tax(over, island);
+            long amount = Math.round(due * tax(over, island) * CareerRules.tribute(ProfileServer.of(p).rank()));
             saved.deeds.put(island, d.taxed(today, amount));
             saved.m_77762_();
             if (amount > 0) {
@@ -371,7 +387,7 @@ public final class Realm {
     private static void clear(ServerLevel level, ServerPlayer player) {
         for (SeaFighter f : level.m_6443_(SeaFighter.class, player.m_20191_().m_82400_(CLEARED), f -> f.m_6084_() && f.free())) {
             CompoundTag data = f.getPersistentData();
-            if (!f.leader().isEmpty() || data.m_128471_("HexPieceStays") || data.m_128441_(SeaShipsServer.CREW) || data.m_128441_(WorldEvents.TAG)
+            if (!f.leader().isEmpty() || data.m_128471_("HexPieceStays") || data.m_128441_(SiegeServer.FOE) || data.m_128441_(SeaShipsServer.CREW) || data.m_128441_(WorldEvents.TAG)
                 || !ShipFamily.homeOf(f).isEmpty() || !FamilyServer.couple(f).m_128461_("Partner").isEmpty() || under(f) == null
                 || !Arrivals.unseen(level, f.m_20185_(), f.m_20189_(), UNSEEN)) {
                 continue;

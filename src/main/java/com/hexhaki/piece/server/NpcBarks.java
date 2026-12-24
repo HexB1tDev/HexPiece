@@ -320,7 +320,7 @@ public final class NpcBarks {
     /** The nearest of the sea's people near {@code player} that has not yet reacted to them reacts, by who they are. */
     static void react(ServerLevel level, ServerPlayer player, long now) {
         PieceProfile profile = ProfileServer.of(player);
-        Standing standing = new Standing(profile.faction(), profile.renown());
+        Standing standing = profile.standing();
         boolean drifter = !profile.faction().choice();
         if (player.m_217043_().m_188500_() >= chance(standing.level(), drifter)) {
             return;

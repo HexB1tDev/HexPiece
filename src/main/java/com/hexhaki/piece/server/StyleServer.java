@@ -590,7 +590,8 @@ public final class StyleServer {
         if (event.getEntity() instanceof ServerPlayer victim) {
             com.hexhaki.piece.PieceProfile them = ProfileServer.of(victim);
             if (them.faction() == side.enemy()) {
-                ProfileServer.addRenown(killer, PieceRules.renownForRank(PieceRules.rank(them.faction(), them.renown())));
+                ProfileServer.addRenown(killer, PieceRules.renownForRank(them.rank()));
+                CareerServer.beaten(killer, them.rank());
             }
             return;
         }
@@ -605,7 +606,8 @@ public final class StyleServer {
         }
         int rank = NpcSides.rankIfEnemy(event.getEntity(), side);
         if (rank >= 0) {
-            ProfileServer.addRenown(killer, PieceRules.renownForRank(rank)); // 4.5.3: by its rank, as a player's
+            ProfileServer.addRenown(killer, PieceRules.renownForRank(rank)); // by its rank, as a player's
+            CareerServer.beaten(killer, rank);
         }
     }
 

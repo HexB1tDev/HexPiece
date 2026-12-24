@@ -545,7 +545,9 @@ public final class WorldTests {
                     "a line within the paper: " + t.text());
             }
         }
-        Check.that(com.hexhaki.piece.wanted.BountyPosting.rankUp(9_000_000L, 12_000_000L)
-            && !com.hexhaki.piece.wanted.BountyPosting.rankUp(12_000_000L, 18_000_000L), "a poster only on a rank up");
+        Check.that(com.hexhaki.piece.wanted.BountyPosting.rankUp(9_000_000L, 12_000_000L, com.hexhaki.piece.career.CareerRules.Deeds.NONE)
+            && !com.hexhaki.piece.wanted.BountyPosting.rankUp(12_000_000L, 18_000_000L, com.hexhaki.piece.career.CareerRules.Deeds.NONE)
+            && !com.hexhaki.piece.wanted.BountyPosting.rankUp(90_000_000L, 3_000_000_000L, com.hexhaki.piece.career.CareerRules.Deeds.NONE),
+            "a poster only on a rank up, and a sum without the deeds is none");
     }
 }

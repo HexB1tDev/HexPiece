@@ -281,7 +281,7 @@ public final class StyleTests {
         Check.near(PieceRules.masteryDamage(0), 1.0, 1e-6, "no mastery, plain damage");
         Check.near(PieceRules.masteryDamage(1000), 1.6, 1e-6, "full mastery, 1.6x");
         // 4.5.1: the rank tables, exactly as designed
-        String[] pirates = {"Grunt", "Novice", "Rookie", "Dangerous", "Super-Nova", "Warlord", "Emperor Of The Sea", "King Of The Pirates"};
+        String[] pirates = {"Grunt", "Novice", "Rookie", "Dangerous", "Super-Nova", "Warlord", "Yonko", "King Of The Pirates"};
         String[] marines = {"Recruit", "Seaman", "Petty Officer", "Lieutenant", "Captain", "Vice Admiral", "Admiral", "Fleet Admiral"};
         long[] from = {0L, 1_000_000L, 10_000_000L, 20_000_000L, 100_000_000L, 750_000_000L, 2_500_000_000L, 5_000_000_000L};
         for (int i = 0; i < from.length; i++) {
@@ -295,11 +295,11 @@ public final class StyleTests {
             Check.that(PieceRules.nextTitle(Faction.MARINE, from[i]) == (i + 1 < from.length ? from[i + 1] : -1), "the next rank");
         }
         Check.that(PieceRules.top(Faction.PIRATE) == 5_000_000_000L && PieceRules.top(Faction.MARINE) == 5_000_000_000L, "the top: 5 billion");
-        Check.that(com.hexhaki.piece.chat.Markup.plain(com.hexhaki.piece.chat.ChatName.rank(Faction.PIRATE, 150_000_000L)).equals(" Super-Nova ")
-            && com.hexhaki.piece.chat.Markup.plain(com.hexhaki.piece.chat.ChatName.rank(Faction.MARINE, 800_000_000L)).equals(" Vice Admiral ")
-            && com.hexhaki.piece.chat.ChatName.rank(Faction.UNSET, 9L).isEmpty(), "the rank before the name, nothing for a drifter");
-        Check.that(PieceRules.rankName(Faction.PIRATE, PieceRules.LOCKED).equals("Emperor Of The Sea")
-            && PieceRules.rankName(Faction.MARINE, PieceRules.LOCKED).equals("Admiral"), "locked from Emperor and Admiral up");
+        Check.that(com.hexhaki.piece.chat.Markup.plain(com.hexhaki.piece.chat.ChatName.rank(Faction.PIRATE, 4)).equals(" Super-Nova ")
+            && com.hexhaki.piece.chat.Markup.plain(com.hexhaki.piece.chat.ChatName.rank(Faction.MARINE, 5)).equals(" Vice Admiral ")
+            && com.hexhaki.piece.chat.ChatName.rank(Faction.UNSET, 1).isEmpty(), "the rank before the name, nothing for a drifter");
+        Check.that(PieceRules.rankName(Faction.PIRATE, PieceRules.LOCKED).equals("Yonko")
+            && PieceRules.rankName(Faction.MARINE, PieceRules.LOCKED).equals("Admiral"), "locked from Yonko and Admiral up");
         Check.that(PieceRules.top(Faction.UNSET) == 0L, "a drifter has no top");
         Check.that(PieceRules.renownFor(Faction.PIRATE, 2) > PieceRules.renownFor(Faction.PIRATE, 0), "a captain is worth more");
         Check.that(PieceRules.berries(1_234_000L).equals("1,234,000"), "berries print like a poster");

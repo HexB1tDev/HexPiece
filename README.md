@@ -48,9 +48,10 @@ HexPiece is built on HexB1tDev's own HexHaki mod (mod id `hexhaki`) and grows it
   and **Galaxy Impact**, earned through its own quest chain.
 - **Ships**: build your own ship, choose her parts and colours, sail her with your crew, and fight other ships at sea.
 - **A world of islands**: European towns, Greek seaside villages, rivers and coasts spread across the sea.
-- **Pirates and Marines**: crews, ranks, bounties, wanted posters and a wanted level on every island.
+- **Pirates and Marines**: two careers of eight ranks each, crews, bounties, wanted posters, a wanted level on every island, and islands to
+  take and hold.
 - **Sea living**: 41 wild animals, fishing, more than 580 foods and 800 recipes, and the Sea Living book that explains them all.
-- **Bosses and sea beasts**: a fire-breathing dragon, the Kraken, Sea Kings and an Emperor of the Sea.
+- **Bosses and sea beasts**: a fire-breathing dragon, the Kraken, Sea Kings, five warlords and the admirals who fight for an island.
 - **Quests and levels**: levels without end, skill points, daily quests, long quests and world events.
 - **Hexes**: the money of the sea, a purse to carry and a bank to keep it safe.
 - **Named islands**: every island has its own name, and one great map shows all that anyone has found.
@@ -205,6 +206,13 @@ when you are ready, the bosses wait:
 
 ![The five warlords beside a sailor](docs/images/warlords-1.0.4.png)
 
+- **The commanders of a siege** come only when an island is fought for (see *Hexes*, *Taking an island*). They stand a head and more above any
+  Marine, fight with bare fists and the Iron Fist's own moves, choose what they do anew each time, and halfway through the fight let their
+  Conqueror's Haki out: **Admiral Brannoc Steele**, the Iron Verdict, slow and crushing; **Admiral Corvin Hale**, the White Gale, whom no one
+  keeps up with; and **Drogan Blackmaw**, the Scourge of the East, for the pirates.
+
+![Admiral Steele, Admiral Hale and Drogan Blackmaw beside a sailor](docs/images/commanders-1.2.9.png)
+
 Pyrrhax and the Kraken each have a battle theme of their own, heard by every player within 384 blocks.
 
 #### The Dread
@@ -221,6 +229,24 @@ each harder than the last. The great foes a player wakes come at the depth that 
 | V | 4x | 5x | half as long | 4 every 7 s | 35,000 | 260% of a level |
 
 Three different foes beaten at one depth open the next, and from the third depth on every chest holds a Magical Root.
+
+#### Two careers
+
+A name is worth what it has done. The lower ranks take only a **bounty** (a pirate's) or **honor** (a Marine's); from the fifth on they ask
+for deeds as well, and a rank that rests on islands is lost with them. The log's **Stats** tab shows what the next rank still takes.
+
+| Pirate | Marine | Bounty or honor | And | Paid once |
+| --- | --- | --- | --- | --- |
+| Grunt | Recruit | 0 | | |
+| Novice | Seaman | 1 million | | 250 Hexes |
+| Rookie | Petty Officer | 10 million | | 1,000 Hexes |
+| Dangerous | Lieutenant | 20 million | | 2,500 Hexes |
+| Super-Nova | Captain | 100 million | 3 captains of the other side beaten | 8,000 Hexes |
+| Warlord | Vice Admiral | 750 million | a warlord beaten | 20,000 Hexes |
+| **Yonko** | **Admiral** | 2.5 billion | 2 islands held | 60,000 Hexes |
+| **King Of The Pirates** | **Fleet Admiral** | 5 billion | 3 islands held and every warlord beaten (for a Marine, the four who are no Marine) | 150,000 Hexes |
+
+A warlord beaten is worth 30 million and more, a siege's commander 400 million.
 
 ### Gallery
 
@@ -382,11 +408,22 @@ beasts hunt ships more often, and the Kraken and Pyrrhax are tougher. It pays to
 maps. Strength keeps rising up to 55,000 blocks. The screen names a sea as you cross into it. Crew members keep the strength of the sea they
 were recruited in.
 
-**Owning an island.** The mayor of a town sells the island it stands on: talk to them and choose **Let's talk about the island**. The price
-follows its size and its homes, every further island costs more than the last, and it is paid from the bank and the purse together. An
-island with no town has no mayor and is not for sale. An owner gets:
+**Taking an island.** No island is for sale: it is taken, and held. Talk to the mayor of its town, choose **Let's talk about the island**
+and **Raise your flag**. The flag of your crew is planted by the mayor and climbs its pole while you, or one of your crew, stay within 32
+blocks of it, three minutes in all, and far longer while a foe stands at its foot.
 
-- **Tax**, every day of the world, from everyone who lives there, into the bank. It waits up to seven days for an owner who is away.
+- **Three waves** land to take it down, each stronger than the last, larger against a crew and against someone who holds islands already.
+  The Marines come for a pirate, and pirates come for a Marine.
+- **Their commander** comes down from the sky once the flag is up: one of the Marines' admirals, or the captain the pirates send. Beat them
+  and the island is yours. Each island you hold makes the next commander stronger.
+- **Left alone** for a minute, the flag is struck, and the island is on its guard for five.
+- **Another player's island** can be taken the same way while its owner or one of their crew is on the server. They are told, it is
+  the owner's side that lands to defend it, and a defender at the flag's foot slows it.
+
+An island with no town has no mayor and cannot be taken. Whoever holds one gets:
+
+- **Tax**, every day of the world, from everyone who lives there, into the bank. It waits up to seven days for an owner who is away. A Yonko or
+  an Admiral is paid half as much again, and the highest rank of all twice as much.
 - **A people of their own**, who bow, greet their owner as royalty and bring a small gift once a day.
 - **Peace.** No Marine patrol, pirate or raid comes to the island, and neither its owner nor their crew is ever wanted on it.
 - **A way home.** At the helm of your own ship, press `Y` and choose the island: the ship crosses the sea to its coast with everyone and

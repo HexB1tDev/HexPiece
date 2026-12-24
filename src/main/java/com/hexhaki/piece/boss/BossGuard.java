@@ -42,7 +42,7 @@ public final class BossGuard {
         "com.hexhaki.piece.npc.RedDragon", "com.hexhaki.piece.npc.Warlord", "com.hexhaki.piece.npc.SeaBeast", "com.hexhaki.piece.npc.SeaBeastPart",
         "com.hexhaki.piece.boss.", "com.hexhaki.piece.beast.", "com.hexhaki.piece.server.BossServer",
         "com.hexhaki.piece.server.WarlordServer", "com.hexhaki.piece.server.WarlordMoves", "com.hexhaki.piece.server.WarlordHaki",
-        "com.hexhaki.piece.server.SeaBeastServer", "com.hexhaki.piece.fleet.Decks", "com.hexhaki.piece.fleet.FleetShip");
+        "com.hexhaki.piece.server.SiegeServer", "com.hexhaki.piece.server.SeaBeastServer", "com.hexhaki.piece.fleet.Decks", "com.hexhaki.piece.fleet.FleetShip");
     /** What a frame says: nothing (not the mod's code, or the guard itself), the boss's own code, anyone else's. */
     static final int PASS = 0;
     static final int SELF = 1;

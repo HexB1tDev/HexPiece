@@ -33,7 +33,7 @@ public final class ChatName {
     }
 
     /** What goes before the name, a space at its end ("" for a drifter with nobody and no crew). */
-    public static String before(int love, String crew, Faction side, long renown) {
+    public static String before(int love, String crew, Faction side, int rank) {
         StringBuilder out = new StringBuilder();
         if (love == COURTING || love == MARRIED) {
             out.append(love == MARRIED ? Glyph.HEART_RED : Glyph.HEART_PINK).append(' ');
@@ -41,16 +41,16 @@ public final class ChatName {
         if (crew != null && !crew.isEmpty()) {
             out.append(Markup.colour(BRACKET)).append('[').append(Markup.colour(CREW)).append(crew).append(Markup.colour(BRACKET)).append("] ");
         }
-        out.append(rank(side, renown));
+        out.append(rank(side, rank));
         return out.toString();
     }
 
-    /** The side's symbol and the rank or title its renown gives, a space at its end ("" for a drifter). */
-    public static String rank(Faction side, long renown) {
+    /** The side's symbol and the name of rank {@code rank}, a space at its end ("" for a drifter). */
+    public static String rank(Faction side, int rank) {
         if (side != Faction.PIRATE && side != Faction.MARINE) {
             return "";
         }
-        return side(side) + PieceRules.title(side, renown) + " ";
+        return side(side) + PieceRules.rankName(side, rank) + " ";
     }
 
     /** The side's symbol, a space and its colour, for whatever is written after it. */

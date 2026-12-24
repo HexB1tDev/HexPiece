@@ -22,6 +22,10 @@ import java.util.function.DoubleSupplier;
  * players play: client/npc/StylePoser) from one of its ticks to another at a speed of its own; what it does to those before him is the
  * stroke's {@link Blow}s, placed on the clip's ticks, so that a blow lands when the blade is seen to land. Every heavy act gathers itself
  * first where it can be seen, and has a rest of its own after it.
+ *
+ * <p>Beside the five who hold strongholds there are the commanders who come when an island is taken by force (siege/SiegeRules): two
+ * admirals of the Marines and the captain the pirates send. They hold no ground and carry no blade: they fight with the Iron Fist's own
+ * clips and blows, and with their Conqueror's Haki.
  */
 public final class WarlordRules {
     /** What a blow does. Sizes are blocks, before the warlord's own size but for flights and fields; powers are of his plain cut's damage. */
@@ -49,7 +53,13 @@ public final class WarlordRules {
         /** The Conqueror's Haki let go: lightning, and everyone within {@code size} blocks thrown back. */
         HAKI,
         /** Behind his blade: blows glance off, and the first of them is answered ({@link Act#answer}). */
-        GUARD
+        GUARD,
+        /** A coated fist thrown at whoever stands before him, within {@code size} blocks. */
+        FIST,
+        /** A cannonball thrown by hand: it bursts {@code size} blocks round where it meets someone or something. */
+        BALL,
+        /** A beam punched forward, {@code size} blocks long, and the shock where it lands. */
+        BEAM
     }
 
     public record Blow(Hit hit, double at, double to, double power, double size) {
@@ -111,6 +121,9 @@ public final class WarlordRules {
     static final int STORM = 0xB4ECFF;
     static final int EMBER = 0xFF6A1E;
     static final int BLOOD_MOON = 0xF0264F;
+    static final int VERDICT = 0xFFC24A;
+    static final int GALE = 0xCFEFFF;
+    static final int SCOURGE = 0xFF4A2A;
 
     /** The warlords, from the weakest. */
     public enum Who {
@@ -260,7 +273,126 @@ public final class WarlordRules {
                         stroke("sword_yoko", 0, 9, 1.3, slash(5, 1.0, 6)),
                         stroke("sword_makko", 2, 17, 1.2, slash(7.3, 1.6, 10))));
             }
+        },
+        /** An admiral who hits once: slow, heavy, and never moved. */
+        STEELE("steele", "Admiral Brannoc Steele", "THE IRON VERDICT", null, null, Faction.MARINE, 1.5, 4_000.0, 52.0F, 0.29, 15, VERDICT,
+            "warlord_fists", "warlord_fists", "warlord_lands", null, null, 12_000, 3.0) {
+            @Override
+            List<Act> make() {
+                return List.of(
+                    act(null, 0.0, 5.0, 6, 0, 1,
+                        stroke("style_brawler_m1_jab", 0, 5, 0.75, step(1, 2.4), fist(2, 0.8, 3.0)),
+                        stroke("style_brawler_m1_straight", 0, 6, 0.75, step(1, 2.0), fist(2, 0.9, 3.0)),
+                        stroke("style_brawler_m1_hammer", 0, 14, 0.7, step(2, 2.0), fist(5, 1.6, 3.2))),
+                    act("Verdict: guilty.", 0.0, 8.0, 5, 80, 1,
+                        stroke("style_brawler_crusher", 0, 9, 0.6),
+                        stroke("style_brawler_crusher", 9, 24, 0.8, slam(13, 1.8, 4.2))),
+                    act("Cannonball Fist!", 7.0, 44.0, 6, 100, 1,
+                        stroke("style_brawler_meteor_hold", 0, 16, 0.9),
+                        stroke("style_brawler_meteor_throw", 0, 12, 0.8, ball(3, 1.6, 4.2))),
+                    act(null, 6.0, 20.0, 5, 120, 1,
+                        stroke("style_brawler_crusher", 0, 8, 0.7),
+                        stroke("style_brawler_m1_straight", 0, 7, 0.55, dash(1, 4, 2.0, 14))),
+                    act("You will kneel to the law.", 0.0, 0.0, 0, 0, 2,
+                        stroke("warlord_charge", 0, 24, 1.0),
+                        stroke("style_brawler_crusher", 9, 24, 0.7, haki(13, 0.6, 15))),
+                    act("Falling Verdict!", 8.0, 34.0, 5, 150, 2,
+                        stroke("style_brawler_divide", 0, 14, 0.9, leap(6, 14)),
+                        stroke("style_brawler_crusher", 9, 24, 0.9, slam(13, 2.3, 5.0))),
+                    act("Galaxy Divide!", 6.0, 44.0, 5, 200, 2,
+                        stroke("style_brawler_meteor_hold", 0, 22, 0.9),
+                        stroke("style_brawler_m1_straight", 0, 7, 0.5, beam(2, 2.4, 40))),
+                    act("Again. Again. AGAIN!", 0.0, 7.0, 4, 220, 2, volley(20, 48, 1.0, 3.6)));
+            }
+        },
+        /** An admiral no one keeps up with: the wind goes where his fists go. */
+        HALE("hale", "Admiral Corvin Hale", "THE WHITE GALE", null, null, Faction.MARINE, 1.42, 3_700.0, 44.0F, 0.36, 9, GALE,
+            "warlord_fists", "warlord_fists", "warlord_lands", null, null, 12_000, 3.0) {
+            @Override
+            List<Act> make() {
+                return List.of(
+                    act(null, 0.0, 5.0, 6, 0, 1,
+                        stroke("style_brawler_m1_jab", 0, 5, 1.1, step(1, 2.8), fist(2, 0.7, 2.8)),
+                        stroke("style_brawler_m1_straight", 0, 6, 1.1, step(1, 2.4), fist(2, 0.7, 2.8)),
+                        stroke("style_brawler_m1_hook", 0, 7, 1.05, step(1, 2.4), fist(3, 0.9, 3.0)),
+                        stroke("style_brawler_m1_straight", 0, 7, 0.9, step(1, 2.4), fist(2, 1.3, 3.0))),
+                    act("White squall!", 3.0, 20.0, 5, 110, 1,
+                        stroke("style_brawler_meteor_hold", 0, 12, 1.0),
+                        stroke("style_brawler_m1_straight", 0, 7, 0.6, gust(2, 1.4, 20))),
+                    act(null, 5.0, 24.0, 6, 90, 1,
+                        stroke("style_brawler_crusher", 0, 8, 1.1),
+                        stroke("style_brawler_m1_straight", 0, 7, 0.6, dash(1, 4, 1.7, 18))),
+                    act("Catch!", 7.0, 44.0, 5, 110, 1,
+                        stroke("style_brawler_meteor_hold", 0, 10, 1.0),
+                        stroke("style_brawler_meteor_throw", 0, 9, 1.0, ball(3, 1.2, 3.4)),
+                        stroke("style_brawler_meteor_hold", 0, 6, 1.0),
+                        stroke("style_brawler_meteor_throw", 0, 12, 1.0, ball(3, 1.2, 3.4))),
+                    act("Now the wind turns.", 0.0, 0.0, 0, 0, 2,
+                        stroke("warlord_charge", 0, 20, 1.0),
+                        stroke("style_brawler_crusher", 9, 24, 0.8, gust(13, 0.6, 18), haki(13, 0.5, 14))),
+                    act(null, 3.0, 24.0, 6, 130, 2,
+                        stroke("style_brawler_crusher", 0, 7, 1.2),
+                        stroke("style_brawler_m1_straight", 0, 6, 0.65, dash(1, 4, 1.4, 18)),
+                        stroke("style_brawler_m1_hook", 0, 7, 0.65, dash(2, 5, 1.4, 18)),
+                        stroke("style_brawler_m1_straight", 0, 7, 0.6, dash(1, 4, 1.7, 18))),
+                    act("Eye of the storm!", 0.0, 7.0, 5, 180, 2, volley(20, 44, 1.2, 3.4)),
+                    act("Fall like rain!", 0.0, 44.0, 4, 260, 2,
+                        stroke("style_brawler_meteor_hold", 0, 22, 1.0),
+                        stroke("style_brawler_meteor_throw", 0, 12, 0.7, meteors(3, 1.4, 5))));
+            }
+        },
+        /** The captain the pirates send when the Marines come for an island: a brawler the size of a door. */
+        BLACKMAW("blackmaw", "Drogan Blackmaw", "THE SCOURGE OF THE EAST", null, null, Faction.PIRATE, 1.62, 4_300.0, 54.0F, 0.29, 15, SCOURGE,
+            "warlord_fists", "warlord_fists", "warlord_lands", null, null, 12_000, 3.0) {
+            @Override
+            List<Act> make() {
+                return List.of(
+                    act(null, 0.0, 5.5, 6, 0, 1,
+                        stroke("style_brawler_m1_hook", 0, 7, 0.7, step(1, 2.4), fist(3, 1.0, 3.2)),
+                        stroke("style_brawler_m1_hammer", 0, 14, 0.7, step(2, 2.2), fist(5, 1.7, 3.4))),
+                    act(null, 0.0, 6.0, 4, 90, 1, stroke("style_brawler_m1_hook", 0, 8, 0.45, whirl(2, 6, 1.4, 3.8))),
+                    act("Have the whole gun!", 7.0, 44.0, 5, 110, 1,
+                        stroke("style_brawler_meteor_hold", 0, 18, 0.9),
+                        stroke("style_brawler_meteor_throw", 0, 12, 0.8, ball(3, 1.8, 4.6))),
+                    act("Out of my sea!", 7.0, 30.0, 6, 130, 1,
+                        stroke("style_brawler_divide", 0, 14, 0.9, leap(6, 14)),
+                        stroke("style_brawler_crusher", 9, 24, 0.9, slam(13, 1.9, 4.4))),
+                    act("HAH! Now you have my attention!", 0.0, 0.0, 0, 0, 2,
+                        stroke("warlord_charge", 0, 24, 1.0),
+                        stroke("style_brawler_crusher", 9, 24, 0.7, haki(13, 0.7, 16))),
+                    act("Out of my sea!", 5.0, 30.0, 6, 170, 2,
+                        stroke("style_brawler_divide", 0, 14, 1.0, leap(6, 14)),
+                        stroke("style_brawler_crusher", 9, 20, 1.0, slam(13, 1.6, 4.2)),
+                        stroke("style_brawler_divide", 0, 14, 1.0, leap(6, 14)),
+                        stroke("style_brawler_crusher", 9, 24, 0.9, slam(13, 2.1, 5.0))),
+                    act("Broadside!", 6.0, 44.0, 5, 200, 2,
+                        stroke("style_brawler_meteor_hold", 0, 14, 1.0),
+                        stroke("style_brawler_meteor_throw", 0, 8, 1.0, ball(3, 1.3, 4.0)),
+                        stroke("style_brawler_meteor_hold", 0, 6, 1.0),
+                        stroke("style_brawler_meteor_throw", 0, 8, 1.0, ball(3, 1.3, 4.0)),
+                        stroke("style_brawler_meteor_hold", 0, 6, 1.0),
+                        stroke("style_brawler_meteor_throw", 0, 12, 0.9, ball(3, 1.6, 4.6))),
+                    act("Stay DOWN!", 0.0, 7.0, 4, 220, 2, volley(20, 40, 0.9, 3.8)));
+            }
         };
+
+        private static final List<Who> LORDS = java.util.Arrays.stream(values()).filter(who -> who.keep != null).toList();
+        private static final List<Who> COMMANDERS = java.util.Arrays.stream(values()).filter(who -> who.keep == null).toList();
+
+        /** The five who hold a stronghold, from the weakest. */
+        public static List<Who> lords() {
+            return LORDS;
+        }
+
+        /** Those who come when an island is taken by force. */
+        public static List<Who> commanders() {
+            return COMMANDERS;
+        }
+
+        /** Whether he holds no ground of his own and fights with his fists. */
+        public boolean commander() {
+            return this.keep == null;
+        }
 
         /** The name in commands and quests ("warlord:halvard"), the name on his bar, what the introduction calls him. */
         public final String key;
@@ -352,7 +484,7 @@ public final class WarlordRules {
 
         /** Who guards {@code blade}, or null. */
         public static Who guards(Katana blade) {
-            for (Who who : values()) {
+            for (Who who : LORDS) {
                 if (who.blade == blade) {
                     return who;
                 }
@@ -443,6 +575,31 @@ public final class WarlordRules {
         return new Blow(Hit.HAKI, at, at, power, size);
     }
 
+    static Blow fist(double at, double power, double size) {
+        return new Blow(Hit.FIST, at, at, power, size);
+    }
+
+    static Blow ball(double at, double power, double size) {
+        return new Blow(Hit.BALL, at, at, power, size);
+    }
+
+    static Blow beam(double at, double power, double size) {
+        return new Blow(Hit.BEAM, at, at, power, size);
+    }
+
+    /**
+     * The barrage of the Iron Fist's Infinitum, from its clip's tick 10 (its stance over) for as long as {@code from} to {@code to} runs: a
+     * fist every four ticks of it, then the last one with everything behind it.
+     */
+    static Stroke[] volley(int from, int to, double speed, double reach) {
+        List<Blow> blows = new java.util.ArrayList<>();
+        for (int at = from; at < to; at += 4) {
+            blows.add(fist(at, 0.42, reach));
+        }
+        return new Stroke[] {stroke("style_brawler_infinitum", 0, to, speed, blows.toArray(new Blow[0])),
+            stroke("style_brawler_infinitum", 70, 94, speed, fist(80, 1.9, reach + 0.6))};
+    }
+
     static Blow guard(double at, double to) {
         return new Blow(Hit.GUARD, at, to, 0.0, 0.0);
     }
@@ -502,6 +659,9 @@ public final class WarlordRules {
             case HALVARD -> new String[] {"A guest! Bar the doors, and bring my blade!", "Ha! The storm has blown me something to break!"};
             case RASHOMARU -> new String[] {"Who knocks at my gate?", "Small bones. Loud steps. Come closer."};
             case VALERIA -> new String[] {"You came all this way to kneel? How sweet.", "Mind the carpet, darling. Blood never comes out."};
+            case STEELE -> new String[] {"That flag comes down. So do you.", "The sentence for piracy is me."};
+            case HALE -> new String[] {"They sent for me over THIS? Fine. Quickly, then.", "Do keep up. No one ever does."};
+            case BLACKMAW -> new String[] {"Who puts a Marine rag on MY island?", "I was sleeping. You will pay for that first."};
         };
     }
 
@@ -512,6 +672,9 @@ public final class WarlordRules {
             case HALVARD -> new String[] {"Up, up! The feast has only begun!", "Good heart. Poor footing."};
             case RASHOMARU -> new String[] {"Is that all?", "The gate stays shut."};
             case VALERIA -> new String[] {"Come back when you are interesting.", "Good night."};
+            case STEELE -> new String[] {"Sentence carried out.", "Next."};
+            case HALE -> new String[] {"And that is that.", "Gone with the wind."};
+            case BLACKMAW -> new String[] {"HAH! Feed them to the gulls!", "Soft. All of you, soft."};
         };
     }
 
@@ -522,6 +685,9 @@ public final class WarlordRules {
             case HALVARD -> "Ha... now that is a story worth a song.";
             case RASHOMARU -> "The gate... is yours.";
             case VALERIA -> "So the night ends after all... keep the blade sharp for me.";
+            case STEELE -> "Case... dismissed.";
+            case HALE -> "So someone... caught up with me.";
+            case BLACKMAW -> "Hah... hah... keep the rock. You earned it.";
         };
     }
 }

@@ -11,8 +11,7 @@
 package com.hexhaki.piece.wanted;
 
 /**
- * 4.5.2 (the owner: "Bounty Can be viewed in the P menu, however it only gets updated every 5 minecraft day cycles, when it does a
- * wanted poster is dropped from a seagull that flies over the player then disappears. (not for marines)"): when a pirate's bounty is
+ * When a pirate's bounty is
  * published (pure, tested in WorldTests). A pirate's renown grows as they earn it, but the world (the P menu, the title before their
  * name, the sea's people) knows the bounty of their last poster; every {@link #DAYS} Minecraft days, if it has changed, a new poster is
  * published and a seagull brings it ({@link GullFlight}).
@@ -36,10 +35,10 @@ public final class BountyPosting {
         return today - postedDay >= DAYS && renown != posted;
     }
 
-    /** 4.6.2: whether a bounty going from {@code posted} to {@code renown} lifts a pirate to a higher rank (a poster brought then). */
-    public static boolean rankUp(long posted, long renown) {
-        return com.hexhaki.piece.PieceRules.rank(com.hexhaki.piece.Faction.PIRATE, renown)
-            > com.hexhaki.piece.PieceRules.rank(com.hexhaki.piece.Faction.PIRATE, posted);
+    /** Whether a bounty going from {@code posted} to {@code renown} lifts a pirate of {@code deeds} to a higher rank (a poster brought then). */
+    public static boolean rankUp(long posted, long renown, com.hexhaki.piece.career.CareerRules.Deeds deeds) {
+        return com.hexhaki.piece.career.CareerRules.rank(com.hexhaki.piece.Faction.PIRATE, renown, deeds)
+            > com.hexhaki.piece.career.CareerRules.rank(com.hexhaki.piece.Faction.PIRATE, posted, deeds);
     }
 
     /** Days until the next poster may come (0: at the next check). */

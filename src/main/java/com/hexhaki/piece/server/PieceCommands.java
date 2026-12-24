@@ -227,7 +227,7 @@ public final class PieceCommands {
             Say.to(player, Say.BOSS, "", up ? "Pyrrhax lands." : "No dry ground ahead for it.");
             return up ? 1 : 0;
         }).then(ground(com.hexhaki.piece.boss.BossGrounds.DRAGON)));
-        for (com.hexhaki.piece.npc.WarlordRules.Who who : com.hexhaki.piece.npc.WarlordRules.Who.values()) {
+        for (com.hexhaki.piece.npc.WarlordRules.Who who : com.hexhaki.piece.npc.WarlordRules.Who.lords()) {
             boss.then(Commands.m_82127_(who.key).executes(context -> {
                 ServerPlayer player = context.getSource().m_81375_();
                 com.hexhaki.piece.world.Strongholds.Site site = WarlordServer.back(player.m_284548_(), who);

@@ -35,9 +35,9 @@ public class BubblePreview {
             all.add("The King of the Pirates... I'm looking at the King of the Pirates!");
             all.add("ADMIRAL ON DECK! SALUTE!");
             all.add("Your poster's up on the board in the last port. Terrible drawing. Good number.");
-            all.add("An Emperor of the Sea... is our town under their flag now?");
+            all.add("A Yonko... is our town under their flag now?");
             all.add("Cut 'em down!");
-            all.add("Welcome to the sea, rookie. Everyone starts with nothing. Even the Emperors did. Stick close to your crew and you'll live"
+            all.add("Welcome to the sea, rookie. Everyone starts with nothing. Even the Yonko did. Stick close to your crew and you'll live"
                 + " long enough to earn a bounty, and maybe one day they'll print your face on every wall from here to the Grand Line.");
             all.add("THE FLEET ADMIRAL! Grandma! GRANDMA, COME LOOK!");
             all.add("Ow! Please, stop!");

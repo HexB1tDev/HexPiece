@@ -66,6 +66,8 @@ public final class WarlordWill {
             case HALVARD -> 500;
             case RASHOMARU -> 620;
             case VALERIA -> 700;
+            case HALE -> 420;
+            case STEELE, BLACKMAW -> 480;
         };
     }
 
@@ -82,6 +84,9 @@ public final class WarlordWill {
             case HALVARD -> new String[] {"HA! You bring a storm to MY hall?", "Louder! Let the north hear you!"};
             case RASHOMARU -> new String[] {"Oh? The little one growls!", "Push! Push until something breaks!"};
             case VALERIA -> new String[] {"How bold. Do look at me while you try.", "Careful, darling. The night looks back."};
+            case STEELE -> new String[] {"Then we settle it here.", "Your will against the law's. Come."};
+            case HALE -> new String[] {"Oh, you have one too. Let me see it.", "Try to blow harder than I do."};
+            case BLACKMAW -> new String[] {"Now THAT is a proper greeting!", "Come on then! Push!"};
         };
     }
 
@@ -93,6 +98,9 @@ public final class WarlordWill {
             case HALVARD -> "HA... by the north... what a will!";
             case RASHOMARU -> "Grrh... who ARE you?!";
             case VALERIA -> "You... dare...";
+            case STEELE -> "Impossible. I do not... bend.";
+            case HALE -> "The wind... stopped?";
+            case BLACKMAW -> "Grh... what ARE you made of?!";
         };
     }
 
@@ -144,6 +152,6 @@ public final class WarlordWill {
             case Warlord.BROKEN -> "warlord_broken";
             default -> null;
         };
-        return name != null && who.blade.category() == com.hexhaki.piece.sword.Katana.Category.NAGINATA ? name + "_naginata" : name;
+        return name != null && who.blade != null && who.blade.category() == com.hexhaki.piece.sword.Katana.Category.NAGINATA ? name + "_naginata" : name;
     }
 }

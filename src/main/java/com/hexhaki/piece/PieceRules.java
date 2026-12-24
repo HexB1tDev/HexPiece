@@ -18,25 +18,19 @@ public final class PieceRules {
     public static final float MASTERY_DAMAGE = 0.6F;
 
     /**
-     * A pirate's titles by bounty (berries) and a marine's ranks by honor: {threshold, name}. 4.5.1, the owner's tables ("New Pirate
-     * Ranks and Marines (Bounty/Honor Increases their REP)"): pirates "Grunt (Starter) Novice (1 Million Bounty - 10) Rookie (10-20
-     * Million) Dangerous (20-100 Million) Super-Nova (100-750 Million) Warlord (750 - 2.5 Billion) Emperor Of The Sea (2.5 - 5 Billion)
-     * King Of The Pirates (5+ Billion)"; marines "Recruit (Starter) Seaman (1 Million - 10 Million Honor) Petty Officer (10 - 20 Million
-     * Honor) Lieutenant (20 - 100 Million Honor) Captain (100 - 750 Million Honor) Vice Admiral (750 Million - 2.5 Billion Honor) Admiral
-     * (2.5 - 5 Billion Honor) Fleet Admiral (5+ Billion Honor)". A marine's honor counts in the same millions as a pirate's bounty.
+     * A pirate's titles by bounty (berries) and a marine's ranks by honor: {threshold, name}. A marine's honor counts in the same
+     * millions as a pirate's bounty. The great ranks ask for deeds as well (career/CareerRules): these tables alone give a player's rank
+     * only where nothing else is known of them.
      */
     static final Object[][] PIRATE_TITLES = {
         {0L, "Grunt"}, {1_000_000L, "Novice"}, {10_000_000L, "Rookie"}, {20_000_000L, "Dangerous"}, {100_000_000L, "Super-Nova"},
-        {750_000_000L, "Warlord"}, {2_500_000_000L, "Emperor Of The Sea"}, {5_000_000_000L, "King Of The Pirates"}};
+        {750_000_000L, "Warlord"}, {2_500_000_000L, "Yonko"}, {5_000_000_000L, "King Of The Pirates"}};
     static final Object[][] MARINE_RANKS = {
         {0L, "Recruit"}, {1_000_000L, "Seaman"}, {10_000_000L, "Petty Officer"}, {20_000_000L, "Lieutenant"}, {100_000_000L, "Captain"},
         {750_000_000L, "Vice Admiral"}, {2_500_000_000L, "Admiral"}, {5_000_000_000L, "Fleet Admiral"}};
     /** How many ranks a side has (the same for both: eight). */
     public static final int RANKS = 8;
-    /**
-     * 4.5.1 (the owner: "Emperor of the Sea, King Of The pirates, Admiral and fleet admiral ARE LOCKED for player and special NPCS only"):
-     * the ranks from this one up are never given to an ordinary pirate or marine NPC.
-     */
+    /** The ranks from this one up (Yonko, King Of The Pirates, Admiral, Fleet Admiral) are never given to an ordinary pirate or marine NPC. */
     public static final int LOCKED = 6;
 
     private PieceRules() {
@@ -98,6 +92,12 @@ public final class PieceRules {
         return rank;
     }
 
+    /** The renown a side's rank {@code rank} (0 to 7) starts at; 0 for a drifter. */
+    public static long from(Faction faction, int rank) {
+        Object[][] table = faction == Faction.MARINE ? MARINE_RANKS : faction == Faction.PIRATE ? PIRATE_TITLES : null;
+        return table == null ? 0L : (Long) table[Math.max(0, Math.min(table.length - 1, rank))][0];
+    }
+
     /** 4.5.1: the name of a side's rank {@code rank} (0 to 7). */
     public static String rankName(Faction faction, int rank) {
         Object[][] table = faction == Faction.MARINE ? MARINE_RANKS : PIRATE_TITLES;
@@ -105,8 +105,8 @@ public final class PieceRules {
     }
 
     /**
-     * 4.5.1 (the owner: "Defeat Marines of all the different ranks (the greater the Rank the more the honor gained ...)", and the same of
-     * pirates for marines): what beating one of the other side of rank {@code rank} (0 to 7) is worth, in berries of bounty or of honor.
+     * What beating one of the other side of rank {@code rank} (0 to 7) is worth, in berries of bounty or of honor: the higher their rank,
+     * the more.
      */
     static final long[] RANK_WORTH = {2_500_000L, 5_000_000L, 9_000_000L, 20_000_000L, 35_000_000L, 120_000_000L, 400_000_000L,
         1_000_000_000L};
@@ -125,7 +125,7 @@ public final class PieceRules {
         return faction.choice() ? renownForRank(npcRank(rank)) : 0L;
     }
 
-    /** 4.5.1 (the owner: "help civilians"): felling what was attacking a townsperson, for a pirate's bounty or a marine's honor. */
+    /** Felling what was attacking a townsperson, for a pirate's bounty or a marine's honor. */
     public static final long HELP_CIVILIAN = 1_000_000L;
 
     /** Berries as the wanted posters print them: 1,234,000. */

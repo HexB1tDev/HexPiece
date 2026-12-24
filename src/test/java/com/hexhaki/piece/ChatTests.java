@@ -84,14 +84,14 @@ public final class ChatTests {
     }
 
     static void names() {
-        String whole = ChatName.before(ChatName.MARRIED, "Straw Hats", Faction.PIRATE, 150_000_000L);
+        String whole = ChatName.before(ChatName.MARRIED, "Straw Hats", Faction.PIRATE, 4);
         Check.that(whole.indexOf(Glyph.HEART_RED.character) == 0 && whole.indexOf("Straw Hats") < whole.indexOf(Glyph.SKULL.character)
             && whole.indexOf(Glyph.SKULL.character) < whole.indexOf("Super-Nova"), "the heart, the crew, the rank: " + Markup.plain(whole));
         Check.that(Markup.plain(whole).equals(" [Straw Hats]  Super-Nova "), "as it reads: '" + Markup.plain(whole) + "'");
-        Check.that(ChatName.before(ChatName.COURTING, "", Faction.MARINE, 0L).startsWith(Glyph.HEART_PINK + " " + Glyph.ANCHOR),
+        Check.that(ChatName.before(ChatName.COURTING, "", Faction.MARINE, 0).startsWith(Glyph.HEART_PINK + " " + Glyph.ANCHOR),
             "a pink heart while courting, no crew, a marine's anchor");
-        Check.that(ChatName.before(0, "", Faction.UNSET, 5L).isEmpty() && ChatName.before(0, null, null, 5L).isEmpty(), "a drifter's name stands alone");
-        Check.that(ChatName.before(0, "Reds", Faction.UNSET, 0L).endsWith("] "), "a space before the name");
+        Check.that(ChatName.before(0, "", Faction.UNSET, 1).isEmpty() && ChatName.before(0, null, null, 1).isEmpty(), "a drifter's name stands alone");
+        Check.that(ChatName.before(0, "Reds", Faction.UNSET, 0).endsWith("] "), "a space before the name");
     }
 
     static void lines() throws Exception {

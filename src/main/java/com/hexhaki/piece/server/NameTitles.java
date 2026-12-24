@@ -42,7 +42,7 @@ public final class NameTitles {
         PieceProfile profile = ProfileServer.of(player);
         String crew = CrewServer.crewName(player.m_284548_(), player.m_20148_());
         return ChatName.before(FamilyServer.family(player).m_128451_("Stage"), crew, profile.chosen() ? profile.faction()
-            : com.hexhaki.piece.Faction.UNSET, profile.renown());
+            : com.hexhaki.piece.Faction.UNSET, profile.rank());
     }
 
     /** {@code name} with {@code before} (chat/Markup) ahead of it. */

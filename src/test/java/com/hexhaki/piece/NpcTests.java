@@ -407,7 +407,7 @@ public final class NpcTests {
         for (int r = 1; r < PieceRules.LOCKED; r++) {
             Check.that(seen[r] > 0 && seen[r] < seen[r - 1], "rank " + r + " rarer than " + (r - 1) + " (" + seen[r] + " < " + seen[r - 1] + ")");
         }
-        Check.that(seen[PieceRules.LOCKED] == 0 && seen[PieceRules.LOCKED + 1] == 0, "no Emperor, King, Admiral or Fleet Admiral");
+        Check.that(seen[PieceRules.LOCKED] == 0 && seen[PieceRules.LOCKED + 1] == 0, "no Yonko, King, Admiral or Fleet Admiral");
         String pirate = SeaRules.seaTitle(com.hexhaki.piece.Faction.PIRATE, 4);
         String marine = SeaRules.seaTitle(com.hexhaki.piece.Faction.MARINE, 5);
         Check.that(pirate.startsWith(com.hexhaki.piece.chat.Glyph.SKULL.toString()) && pirate.endsWith("Super-Nova")

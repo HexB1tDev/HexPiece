@@ -21,7 +21,7 @@ public final class WarlordGear {
     public static final int CAPE = 6;
     public static final int SHEET = 128;
     /** Whether each has a man's broad arms (else the slim ones). */
-    public static final boolean[] WIDE = {false, false, true, true, false};
+    public static final boolean[] WIDE = {false, false, true, true, false, true, false, true};
 
     private static final float[][][] BOXES = {
         // sojin
@@ -121,6 +121,61 @@ public final class WarlordGear {
             {3F, 2F, -4F, -1F, 3F, 1F, 2F, 0F, 0F, 34F, 0F, 0F, 0F, 0F, 0F, -24F},
             {4F, -3F, -1F, -2F, 1F, 10F, 5F, 0.05F, 48F, 0F, 0F, 0F, 0F, 0F, 0F, 0F},
             {5F, 2F, -1F, -2F, 1F, 10F, 5F, 0.05F, 60F, 0F, 0F, 0F, 0F, 0F, 0F, 0F},
+        },
+        // steele
+        {
+            {1F, -5F, -2F, -3F, 10F, 3F, 6F, 0.1F, 24F, 24F, 0F, 0F, 0F, 0F, 0F, 0F},
+            {1F, -5F, -4F, 1F, 10F, 4F, 2F, 0F, 24F, 35F, 0F, 0F, 2F, -12F, 0F, 0F},
+            {2F, -5F, -3F, -3F, 6F, 5F, 6F, 0.15F, 38F, 0F, 0F, 0F, 0F, 0F, 0F, 0F},
+            {3F, -1F, -3F, -3F, 6F, 5F, 6F, 0.15F, 62F, 0F, 0F, 0F, 0F, 0F, 0F, 0F},
+            {2F, -6F, -4F, -3F, 6F, 1F, 6F, 0.1F, 84F, 24F, 0F, 0F, 0F, 0F, 0F, 0F},
+            {3F, 0F, -4F, -3F, 6F, 1F, 6F, 0.1F, 0F, 35F, 0F, 0F, 0F, 0F, 0F, 0F},
+            {2F, -6F, -3F, -3F, 1F, 3F, 6F, 0.12F, 56F, 24F, 0F, 0F, 0F, 0F, 0F, 0F},
+            {3F, 5F, -3F, -3F, 1F, 3F, 6F, 0.12F, 70F, 24F, 0F, 0F, 0F, 0F, 0F, 0F},
+            {2F, -4F, 6F, -3F, 6F, 5F, 6F, 0.05F, 86F, 0F, 0F, 0F, 0F, 0F, 0F, 0F},
+            {3F, -2F, 6F, -3F, 6F, 5F, 6F, 0.05F, 0F, 24F, 0F, 0F, 0F, 0F, 0F, 0F},
+            {6F, -9F, -1F, 0F, 18F, 23F, 1F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F},
+            {0F, -0.5F, -0.5F, -2.7F, 1F, 1F, 3F, 0F, 48F, 35F, 1.5F, -1.6F, -4F, 8F, -14F, 0F},
+        },
+        // hale
+        {
+            {0F, -5F, -10F, -5F, 10F, 3F, 10F, 0F, 58F, 0F, 0F, 0F, 0F, 0F, 0F, 0F},
+            {0F, -4F, -8F, -4F, 8F, 1F, 8F, 0.75F, 22F, 24F, 0F, 0F, 0F, 0F, 0F, 0F},
+            {0F, -4F, 0F, -3F, 8F, 1F, 3F, 0F, 88F, 35F, 0F, -7.2F, -4.2F, 16F, 0F, 0F},
+            {0F, -1F, -9F, -6F, 2F, 2F, 1F, 0.1F, 110F, 35F, 0F, 0F, 0F, 0F, 0F, 0F},
+            {0F, -4F, -2F, 0F, 8F, 5F, 2F, 0F, 0F, 35F, 0F, -1F, 3.2F, 16F, 0F, 0F},
+            {1F, -5F, -3F, 1F, 10F, 4F, 2F, 0.32F, 64F, 35F, 0F, 0F, 0F, 0F, 0F, 0F},
+            {1F, -5F, -2F, -3F, 3F, 3F, 5F, 0.32F, 54F, 24F, 0F, 0F, 0F, 0F, 0F, 0F},
+            {1F, 2F, -2F, -3F, 3F, 3F, 5F, 0.32F, 70F, 24F, 0F, 0F, 0F, 0F, 0F, 0F},
+            {2F, -4F, -3F, -3F, 5F, 5F, 6F, 0.15F, 98F, 0F, 0F, 0F, 0F, 0F, 0F, 0F},
+            {3F, -1F, -3F, -3F, 5F, 5F, 6F, 0.15F, 0F, 24F, 0F, 0F, 0F, 0F, 0F, 0F},
+            {2F, -5F, -4F, -3F, 5F, 1F, 6F, 0.1F, 20F, 35F, 0F, 0F, 0F, 0F, 0F, 0F},
+            {3F, 0F, -4F, -3F, 5F, 1F, 6F, 0.1F, 42F, 35F, 0F, 0F, 0F, 0F, 0F, 0F},
+            {2F, -5F, -3F, -3F, 1F, 2F, 6F, 0.12F, 86F, 24F, 0F, 0F, 0F, 0F, 0F, 0F},
+            {3F, 4F, -3F, -3F, 1F, 2F, 6F, 0.12F, 100F, 24F, 0F, 0F, 0F, 0F, 0F, 0F},
+            {6F, -8F, -1F, 0F, 16F, 23F, 1F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F},
+            {4F, -3F, -1F, -2F, 1F, 9F, 5F, 0.05F, 34F, 0F, 0F, 0F, 0F, 0F, 0F, 0F},
+            {5F, 2F, -1F, -2F, 1F, 9F, 5F, 0.05F, 46F, 0F, 0F, 0F, 0F, 0F, 0F, 0F},
+        },
+        // blackmaw
+        {
+            {1F, -4F, 0F, -4F, 4F, 4F, 8F, 0.3F, 38F, 0F, -2.5F, 0F, 0F, 0F, 0F, -8F},
+            {1F, 0F, 0F, -4F, 4F, 4F, 8F, 0.3F, 62F, 0F, 2.5F, 0F, 0F, 0F, 0F, 8F},
+            {1F, -5F, -3F, 2F, 10F, 4F, 3F, 0.35F, 24F, 22F, 0F, 0F, 0F, 0F, 0F, 0F},
+            {2F, -5F, -3F, -3F, 6F, 5F, 6F, 0.2F, 86F, 0F, 0F, 0F, 0F, 0F, 0F, 0F},
+            {3F, -1F, -3F, -3F, 6F, 5F, 6F, 0.2F, 0F, 22F, 0F, 0F, 0F, 0F, 0F, 0F},
+            {2F, -6F, -4F, -3F, 6F, 1F, 6F, 0.05F, 50F, 22F, 0F, 0F, 0F, 0F, 0F, 0F},
+            {3F, 0F, -4F, -3F, 6F, 1F, 6F, 0.05F, 74F, 22F, 0F, 0F, 0F, 0F, 0F, 0F},
+            {2F, -7F, -7F, -1F, 1F, 4F, 2F, 0F, 98F, 22F, 0F, 0F, 0F, 0F, 0F, 0F},
+            {3F, 6F, -7F, -1F, 1F, 4F, 2F, 0F, 104F, 22F, 0F, 0F, 0F, 0F, 0F, 0F},
+            {2F, -5F, -6F, -2F, 1F, 3F, 1F, 0F, 110F, 22F, 0F, 0F, 0F, 0F, 0F, 0F},
+            {3F, 4F, -6F, -2F, 1F, 3F, 1F, 0F, 114F, 22F, 0F, 0F, 0F, 0F, 0F, 0F},
+            {6F, -9F, 0F, 1F, 18F, 21F, 1F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F},
+            {1F, -4F, 3F, -3F, 8F, 1F, 1F, -0.1F, 4F, 33F, 0F, 0F, 0F, 0F, 0F, 0F},
+            {1F, -3F, 4F, -3F, 6F, 1F, 1F, -0.1F, 22F, 33F, 0F, 0F, 0F, 0F, 0F, 0F},
+            {1F, -1F, 5F, -4F, 2F, 2F, 1F, 0F, 118F, 22F, 0F, 0F, 0F, 0F, 0F, 0F},
+            {0F, -5F, -3F, -1F, 1F, 2F, 1F, 0.05F, 124F, 22F, 0F, 0F, 0F, 0F, 0F, 0F},
+            {0F, 4F, -3F, -1F, 1F, 2F, 1F, 0.05F, 0F, 33F, 0F, 0F, 0F, 0F, 0F, 0F},
         },
     };
 

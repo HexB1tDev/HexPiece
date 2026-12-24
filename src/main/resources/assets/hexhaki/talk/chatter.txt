@@ -10,7 +10,7 @@ civilian civilian any | You owe me three berries. | I owe you two. | And now it'
 civilian civilian any | My cousin says he saw a mermaid. | Your cousin says that every week. | This time she waved.
 civilian civilian any | How's the leg? | Tells me when it rains. Better than any almanac. | And today? | Today it says sit down.
 civilian civilian any | I'm thinking of leaving. Seeing the world. | You said that last year. | Last year I didn't have a hat for it.
-civilian civilian any | They say a new Emperor's coming up. | They always say that. | One day they'll be right, and you'll be sorry.
+civilian civilian any | They say a new Yonko's coming up. | They always say that. | One day they'll be right, and you'll be sorry.
 civilian civilian any | What would you do with a hundred million berries? | Fix the well. | You're no fun. | You drink from that well.
 civilian civilian any | You're humming again. | I'm in a good mood. | It's unsettling.
 civilian civilian any | Did you hear what happened at the harbour? | No, what? | Oh, I was hoping you'd tell me.

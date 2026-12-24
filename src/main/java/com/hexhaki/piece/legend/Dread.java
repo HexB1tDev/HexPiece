@@ -61,7 +61,7 @@ public final class Dread {
         List<Foe> out = new ArrayList<>();
         out.add(new Foe("boss:kraken", "The Kraken", "lt_kraken"));
         out.add(new Foe("boss:dragon", "Pyrrhax", "lt_dragon"));
-        for (WarlordRules.Who who : WarlordRules.Who.values()) {
+        for (WarlordRules.Who who : WarlordRules.Who.lords()) {
             out.add(new Foe("warlord:" + who.key, who.label, "lt_warlord_" + who.key));
         }
         return List.copyOf(out);
