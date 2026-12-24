@@ -196,7 +196,7 @@ public final class CosyServer {
             return "nobed";
         }
         if (abed(player) || lies(npc) || DanceServer.dancing(player) || DanceServer.dances(npc)
-            || StareServer.staring(player) || StareServer.stares(npc) || player.m_5803_() || npc.m_5803_() || RomanceActs.busy(player) || player.f_20916_ > 0 || npc.f_20916_ > 0
+            || StareServer.staring(player) || DuoServer.busy(player) || StareServer.stares(npc) || DuoServer.with(npc) || player.m_5803_() || npc.m_5803_() || RomanceActs.busy(player) || player.f_20916_ > 0 || npc.f_20916_ > 0
             || Rage.grieving(player) || NikaAwakening.on(player)) {
             return "notnow";
         }

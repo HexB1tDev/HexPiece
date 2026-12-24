@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.fleet;
 
+import com.hexhaki.piece.duo.Solo;
 import com.hexhaki.piece.family.ShipLife;
 import com.hexhaki.piece.npc.Acts;
 import com.hexhaki.piece.npc.Bathes;
@@ -82,6 +83,11 @@ final class DeckHome {
     /** Until when it stays where it has come to, before the next place of a stroll or of the scrubbing; which way it scrubs (her frame, radians). */
     long until;
     double way;
+    /** The decoration it is at or on its way to, what it does there, whether that has begun, and the last one it was at. */
+    String piece;
+    Solo solo;
+    boolean begun;
+    String last;
     /** Whether it lies down, or is on its way to, beside the captain ({@link #beside}). */
     boolean joins;
 
@@ -122,7 +128,7 @@ final class DeckHome {
     /** One tick of {@code mob}'s life aboard {@code ship} ({@code l}: where it stands in her frame). */
     static int steer(FleetShip ship, Mob mob, DeckState st, DeckNav nav, double[] l, ServerLevel level, long now) {
         if (com.hexhaki.piece.server.CosyServer.lies(mob) || com.hexhaki.piece.server.CarryServer.carried(mob)
-            || com.hexhaki.piece.server.DanceServer.dances(mob) || com.hexhaki.piece.server.StareServer.stares(mob)) {
+            || com.hexhaki.piece.server.DanceServer.dances(mob) || com.hexhaki.piece.server.StareServer.stares(mob) || com.hexhaki.piece.server.DuoServer.with(mob)) {
             st.navPath = null;
             return HOLD; // in bed with their player, or in their arms
         }
@@ -153,6 +159,7 @@ final class DeckHome {
         if (kisses != null || out || RomanceActs.holds(mob) || ShipFamily.talking(mob, now)) {
             // someone to attend to: out of bed or off the seat, to them, and still while it lasts
             brushDown(mob, now);
+            soloDown(mob, now);
             if (kisses != null || mob.m_5803_() || com.hexhaki.piece.server.Bedtime.sits(mob)) {
                 up(ship, mob, st);
             }
@@ -183,6 +190,13 @@ final class DeckHome {
             && !body.gesture().down()
             && !body.gesture().over((now - body.gestureStart()) & 0x3FFFFFFF)) {
             st.navMovedAt = now; // a yawn, a look at something: it stands for it, and goes on
+            if (body.gesture().solo()) {
+                if (ship.threatened() || ship.hitAt != Long.MIN_VALUE && now - ship.hitAt < ShipLife.CALM_AFTER) {
+                    soloDown(mob, now); // no time for tea
+                } else if (h.doing == ShipLife.Doing.USE && h.arrived) {
+                    turnTo(mob, (float) Math.toDegrees(h.way) + ship.yawDegrees());
+                }
+            }
             return HOLD;
         }
         if (h.nav != nav) {
@@ -233,6 +247,9 @@ final class DeckHome {
                 if (mob instanceof Bathes && ShipLife.suns(next, spell, seed, child, !sea.battle() && Swim.sunny(sea.time(), level.m_46471_()))) {
                     next = ShipLife.Doing.SUN;
                 }
+                if (mob instanceof Acts && ShipLife.uses(next, spell, seed, child, partner(ship, mob))) {
+                    next = ShipLife.Doing.USE;
+                }
                 h.choose(ship, mob, nav, l, next, level);
                 st.navPath = null;
                 st.navFailed = false;
@@ -258,6 +275,26 @@ final class DeckHome {
             if (h.goal < 0) {
                 return FREE;
             }
+        }
+        if (h.arrived && h.doing == ShipLife.Doing.USE) {
+            st.navMovedAt = now;
+            if (!h.begun) {
+                if (h.solo == null || h.piece == null || Solo.of(Decor.of(ship.furniture.get(h.piece))) != h.solo) {
+                    h.begun = true; // (it was taken away meanwhile)
+                    h.until = now;
+                } else if (turnTo(mob, (float) Math.toDegrees(h.way) + ship.yawDegrees())) {
+                    h.begun = true;
+                    h.until = now + h.solo.ticks() + STOP / 2 + level.m_213780_().m_188503_(STOP);
+                    ((Acts) mob).act(h.solo.gesture, now);
+                    com.hexhaki.piece.server.DuoServer.own(mob, h.solo, level);
+                }
+                return HOLD;
+            }
+            if (now < h.until) {
+                return HOLD;
+            }
+            h.onward(ship, mob, nav, l, level, now);
+            return h.goal < 0 ? FREE : HOLD;
         }
         if (h.arrived && h.doing == ShipLife.Doing.SUN) {
             if (!Swim.sunny(sea.time(), level.m_46471_())) {
@@ -378,6 +415,13 @@ final class DeckHome {
             }
             case BELOW -> this.goal = below(nav, from);
             case SUN -> this.goal = this.towel(ship, mob, nav, from, random, level);
+            case USE -> {
+                this.goal = this.piece(ship, mob, nav, from, random);
+                if (this.goal < 0) {
+                    this.doing = ShipLife.Doing.STROLL; // she has none to go to
+                    this.goal = nav.anywhere(from, random);
+                }
+            }
             default -> {
                 for (int t = 0; t < TRIES; t++) {
                     this.goal = nav.anywhere(from, random);
@@ -429,12 +473,92 @@ final class DeckHome {
         return -1;
     }
 
-    /** From one place of a stroll, or one spot of the scrubbing, to the next. */
+    /** How far off a decoration one stands at it (blocks), the best first, and how many ways round it are tried. */
+    private static final double[] BEFORE = {0.72, 0.62, 0.84, 0.95};
+    private static final int ROUND = 16;
+
+    /** A place before one of her decorations that there is something to do at ({@link #piece}, {@link #solo}, {@link #way}), not the last one; -1 none. */
+    private int piece(FleetShip ship, Mob mob, DeckNav nav, int from, java.util.Random random) {
+        Dockyard.Rooms rooms = ship.rooms();
+        if (from < 0 || rooms == null) {
+            return -1;
+        }
+        java.util.List<String> sockets = new java.util.ArrayList<>();
+        for (java.util.Map.Entry<String, String> e : ship.furniture.entrySet()) {
+            if (Solo.of(Decor.of(e.getValue())) != null && !e.getKey().equals(this.last)) {
+                sockets.add(e.getKey());
+            }
+        }
+        java.util.Collections.shuffle(sockets, random);
+        for (String socket : sockets) {
+            Dockyard.Piece p = Dockyard.piece(ship.furniture.get(socket));
+            Dockyard.Socket s = rooms.socket(ship.furniture, socket);
+            if (p == null || s == null) {
+                continue;
+            }
+            double[] m = Dockyard.middle(s, p);
+            for (double off : BEFORE) {
+                int first = random.nextInt(ROUND);
+                for (int i = 0; i < ROUND; i++) {
+                    double a = (first + i) * Math.PI * 2.0 / ROUND;
+                    int node = nav.nearest(m[0] + Math.cos(a) * off, m[1] - 0.9, m[2] + Math.sin(a) * off, 0.16);
+                    if (node < 0 || nav.walk(node) != nav.walk(from) || !fits(m, nav, node) || taken(ship, mob, nav, node)) {
+                        continue;
+                    }
+                    double met = ship.type.wallMet(nav.nx[node], nav.ny[node] + 1.35, nav.nz[node], m[0], m[1] + 0.12, m[2], 0.02);
+                    if (met >= 0.0 && met < 0.7) {
+                        continue; // a wall of hers between
+                    }
+                    this.piece = socket;
+                    this.last = socket;
+                    this.solo = Solo.of(Decor.of(p.id()));
+                    this.begun = false;
+                    this.way = Math.atan2(m[0] - nav.nx[node], nav.nz[node] - m[2]);
+                    return node;
+                }
+            }
+        }
+        return -1;
+    }
+
+    /** Whether what is at {@code m} is at a height, and as far off {@code node}, as hands go. */
+    private static boolean fits(double[] m, DeckNav nav, int node) {
+        double high = m[1] - nav.ny[node];
+        double far = Math.hypot(m[0] - nav.nx[node], m[2] - nav.nz[node]);
+        return high > 0.45 && high < 1.5 && far > Solo.nearest(high) - 0.06 && far < Solo.farthest(high) + 0.12;
+    }
+
+    /** {@code mob} turned a little further toward {@code to} (degrees), the whole body and the head; whether it is there. */
+    private static boolean turnTo(Mob mob, float to) {
+        float off = ((to - mob.f_20883_) % 360.0F + 540.0F) % 360.0F - 180.0F;
+        float yaw = mob.f_20883_ + Math.max(-12.0F, Math.min(12.0F, off));
+        mob.m_146922_(yaw);
+        mob.f_20883_ = yaw;
+        mob.m_5616_(yaw);
+        return Math.abs(off) <= 12.0F;
+    }
+
+    /** What {@code mob} was at by itself put down (someone comes to it, or there is trouble). */
+    private static void soloDown(Mob mob, long now) {
+        if (mob instanceof Acts body && body.gesture().solo()) {
+            body.act(Gesture.NONE, now);
+        }
+    }
+
+    /** From one place of a stroll, or one spot of the scrubbing, or one decoration to the next. */
     private void onward(FleetShip ship, Mob mob, DeckNav nav, double[] l, ServerLevel level, long now) {
         java.util.Random random = new java.util.Random(level.m_213780_().m_188505_());
         int from = nav.nearest(l[0], l[1], l[2], 1.0);
         this.arrived = false;
         this.tryAt = 0L;
+        if (this.doing == ShipLife.Doing.USE) {
+            this.goal = this.piece(ship, mob, nav, from, random);
+            if (this.goal >= 0) {
+                return;
+            }
+            this.last = null; // (the only one she has: again after a turn about her)
+            this.doing = ShipLife.Doing.STROLL;
+        }
         for (int t = 0; t < TRIES; t++) {
             this.goal = this.doing == ShipLife.Doing.CLEAN ? nav.stroll(from, SCRUB_LINKS, random) : nav.anywhere(from, random);
             if (this.goal < 0 || !taken(ship, mob, nav, this.goal)) {

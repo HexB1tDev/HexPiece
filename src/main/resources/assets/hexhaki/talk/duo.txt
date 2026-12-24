@@ -1,0 +1,281 @@
+# What a player's partner says at a ship's decorations (duo/DuoLines, server/DuoServer), written as hearts.txt is:
+# word tempers | line
+#   word: notnow (it cannot be now), noroom (there is no room for two there), coming (they are on their way), granted (just what they
+#         wished for), full (every heart full), left (the player ends it), at_<scene> (it begins), <move> (of what was just done, now
+#         and then), own_<thing> (at a decoration by themselves, now and then)
+#   {player} the player's name
+
+# -------------------------------------------------- notnow
+notnow * | Not this second, love. Ask me again soon?
+notnow * | In a moment. Keep it warm for me.
+notnow * | Hands full right now. Heart's still yours.
+
+# -------------------------------------------------- noroom
+noroom * | There's no room for two here. Move it out a little?
+noroom * | We'd be on each other's toes. Not that I mind.
+noroom * | It needs a bit more floor around it, love.
+
+# -------------------------------------------------- coming
+coming * | Coming, love!
+coming * | For you? Always.
+coming * | On my way. Don't start without me.
+coming timid | C-coming! Wait for me!
+coming gruff | Yeah, yeah. I'm coming.
+coming chatty | Ooh! What is it? What is it?
+coming rowdy | Make room! I'm running!
+coming cunning | You called? How bold.
+coming stern | On my way. Stay put.
+
+# -------------------------------------------------- granted
+granted * | How did you know?
+granted * | I was just hoping you'd do that.
+granted * | You read me like a chart.
+granted * | *melts* Exactly that.
+granted timid | I d-didn't even have to ask...
+granted gruff | ...Fine. That was perfect.
+granted chatty | Yes yes yes! That one! That's my favourite!
+granted shrewd | Full marks. You may have a second kiss.
+granted rowdy | HA! That's the stuff!
+granted cunning | Careful. I could get used to being spoiled.
+
+# -------------------------------------------------- full
+full * | I don't think my heart fits in here any more.
+full * | Can we just stay like this? The sea can wait.
+full * | You make a whole ship feel like home.
+full * | I'm so in love with you it's embarrassing.
+full gruff | You've gone and made me soft. Don't tell the crew.
+full stern | Permission to be hopelessly in love, {player}.
+full timid | I'm so happy I might cry a little...
+full loyal | Wherever you sail, I'm aboard. Always.
+
+# -------------------------------------------------- left
+left * | Already? One more for the road, then.
+left * | That was lovely. Let's do it again tomorrow.
+left * | Come find me again soon, hm?
+left cunning | Leaving me wanting more? Clever.
+
+# -------------------------------------------------- at_tea
+at_tea * | Two cups, one of you. My favourite tea.
+at_tea * | Careful, it's hot. ...So is the tea.
+at_tea * | Sit your worries down. It's tea time.
+at_tea gruff | Tea. Hmph. ...With you it's all right.
+at_tea shrewd | Best deal aboard: tea and your company.
+at_tea chatty | I have SO much to tell you. But first, tea!
+
+# -------------------------------------------------- at_bread
+at_bread * | Mm, fresh! Go on, share with me.
+at_bread * | Whoever gets the crust owes a kiss.
+at_bread * | You break it, I'll steal your half.
+at_bread rowdy | Food AND you? Best day ever!
+
+# -------------------------------------------------- at_flower
+at_flower * | For me? You old romantic.
+at_flower * | Out of all of them you picked this one?
+at_flower * | It's pretty. You're staring at me, though.
+at_flower timid | N-nobody ever gave me flowers before you.
+at_flower gruff | A flower. For me. ...Shut up. I love it.
+
+# -------------------------------------------------- at_towel
+at_towel * | Still warm from the sun. Come here.
+at_towel * | Clean linen and you. I'm in heaven.
+at_towel * | Wrap me up and never let go.
+at_towel cunning | Trying to catch me in a towel? It's working.
+
+# -------------------------------------------------- at_mirror
+at_mirror * | Look at us. We look good, don't we?
+at_mirror * | I like the view. The one behind me.
+at_mirror * | Who's that handsome pair?
+at_mirror stern | Presentable. Both of us. Very presentable.
+
+# -------------------------------------------------- at_spyglass
+at_spyglass * | Show me something far away.
+at_spyglass * | Hold me steady, I'll look for land.
+at_spyglass * | All that sea, and I'd rather look at you.
+
+# -------------------------------------------------- at_rug
+at_rug * | Come down here. Closer. There.
+at_rug * | Best seat on the ship is next to you.
+at_rug * | Five minutes. ...Or the whole evening.
+at_rug easy | Mm. I'm never getting up again.
+
+# -------------------------------------------------- clink
+clink * | To us!
+clink * | Cheers, love.
+clink * | To every sea we haven't seen yet.
+clink rowdy | CHEERS! Oops. Spilled a bit.
+
+# -------------------------------------------------- sip
+sip * | Mmm. You make it better than anyone.
+sip * | Warm hands, warm heart, warm you.
+sip * | You've got a little tea on your lip. Let me.
+
+# -------------------------------------------------- treat
+treat * | Yours tastes better. Don't argue.
+treat * | Sharing a cup. That's nearly a kiss, you know.
+treat * | Sip slowly. I like watching you.
+treat timid | Our lips touched the same cup...
+
+# -------------------------------------------------- feed
+feed * | Ahh... Mm! Again!
+feed * | Mind the fingers. Or don't.
+feed * | One for me, one for you. Two for me.
+feed gruff | I can feed myse... mmf. ...Good.
+
+# -------------------------------------------------- fed
+fed * | Open wide. Good.
+fed * | You're cute with your mouth full.
+fed * | Chew. Swallow. Kiss. In that order.
+fed cunning | Say please. ...Fine, have it.
+
+# -------------------------------------------------- crumb
+crumb * | Did I have crumbs? How long?!
+crumb * | You could have just kissed it off.
+crumb * | Your thumb's warm. Leave it there.
+
+# -------------------------------------------------- tuck
+tuck * | Does it suit me? Your face says yes.
+tuck * | I'm never taking it out.
+tuck * | Now I match the ship.
+
+# -------------------------------------------------- smell
+smell * | Mmm. Smells like dry land and you.
+smell * | It smells sweet. So do you.
+smell * | Hold it there. One more breath.
+smell rowdy | Mm! ...Aah... AAH... no. False alarm.
+
+# -------------------------------------------------- give
+give * | I'll keep it till the petals fall. Then longer.
+give * | You make my knees weak, you know that?
+give * | Every flower you give me, I press in my book.
+give shrewd | A flower costs nothing and buys everything.
+
+# -------------------------------------------------- ruffle
+ruffle * | Hey! My hair! ...Don't stop.
+ruffle * | I must look like a sea urchin.
+ruffle * | Mm. Behind the ears too.
+
+# -------------------------------------------------- wrap
+wrap * | Snug as a barnacle.
+wrap * | Now I'm all yours. I can't move anyway.
+wrap * | Warm. Safe. Yours.
+
+# -------------------------------------------------- dried
+dried * | Hold still, you big wet dog.
+dried * | There. My gorgeous mess.
+dried * | My turn to spoil you.
+
+# -------------------------------------------------- sway
+sway * | We don't even need music.
+sway * | Your heart's keeping time.
+sway * | Left... right... mm. Stay behind me.
+
+# -------------------------------------------------- comb
+comb * | You're gentle. I like that about you.
+comb * | A little to the left. Perfect.
+comb * | I could fall asleep standing up.
+
+# -------------------------------------------------- ears
+ears * | I can SEE you in the mirror, love.
+ears * | Are those... rabbit ears? You child.
+ears * | Your turn next. I'm making donkey ears.
+ears stern | Very mature, {player}. ...Do it again.
+
+# -------------------------------------------------- point
+point * | Where? Oh! ...No, that's a seagull.
+point * | Let's sail there. Just us.
+point * | I see it! I see it!
+
+# -------------------------------------------------- steady
+steady * | With you holding on, I can see forever.
+steady * | Steady hands. Steady heart?
+steady * | Closer. For the view. Obviously.
+
+# -------------------------------------------------- peek
+peek * | Found something beautiful. It's you.
+peek * | You're enormous from here!
+peek * | I can see every one of your eyelashes.
+
+# -------------------------------------------------- rest
+rest * | Your shoulder was made for my head.
+rest * | I can hear your heart from here.
+rest * | Shh. Don't move. This is perfect.
+
+# -------------------------------------------------- stroke
+stroke * | Mmm... keep doing that forever.
+stroke * | If I fall asleep, it's your fault.
+stroke * | Best pillow on the Grand Line.
+stroke gruff | Tell anyone I purred and you're swimming.
+
+# -------------------------------------------------- hold
+hold * | Your hand's rough. I love it.
+hold * | Fits just right, doesn't it?
+hold * | Don't let go first. I won't.
+
+# -------------------------------------------------- close
+close * | Tighter.
+close * | You smell like salt and home.
+close * | Right here. This is my favourite place.
+close timid | I c-can feel your heartbeat...
+
+# -------------------------------------------------- kiss
+kiss * | Mm. One more.
+kiss * | *smiles against your lips*
+kiss * | I forgot what I was going to say.
+kiss chatty | You always do that when I'm in the middle of a...
+kiss cunning | Thief. Now give it back.
+
+# -------------------------------------------------- whisper
+whisper * | *giggles* You can't just SAY that!
+whisper * | Say it again. Slower.
+whisper * | ...I love you too.
+whisper stern | Not in front of the crew! ...What else?
+
+# -------------------------------------------------- own_sip
+own_sip * | I made a pot. There's a cup for you too.
+own_sip * | Quiet sea, warm tea. Only you're missing.
+own_sip * | Come share this with me?
+
+# -------------------------------------------------- own_nibble
+own_nibble * | What? I was hungry!
+own_nibble * | I left you a piece. A small one.
+own_nibble * | You didn't see anything.
+
+# -------------------------------------------------- own_water
+own_water * | Drink up, little one. You too, {player}.
+own_water * | It's grown again. I think it likes me.
+own_water * | If you take care of it, it stays. Like us.
+
+# -------------------------------------------------- own_trim
+own_trim * | Shh. This needs a steady hand.
+own_trim * | A little off here... there. Perfect.
+own_trim * | It's looking at me crooked. Not any more.
+
+# -------------------------------------------------- own_preen
+own_preen * | Don't look yet! ...Fine. How do I look?
+own_preen * | Just making sure you keep staring at me.
+own_preen * | Is it the hair or the light? It's me, isn't it.
+
+# -------------------------------------------------- own_scan
+own_scan * | Nothing out there as nice as in here.
+own_scan * | Land! ...No. A very big gull.
+own_scan * | I'm looking for our next island.
+
+# -------------------------------------------------- own_read
+own_read * | Listen to this bit! No, wait, it gets better.
+own_read * | You wrote about me on this page!
+own_read * | One more page. ...One more.
+
+# -------------------------------------------------- own_sniff
+own_sniff * | Mmm. You should bring me more of these.
+own_sniff * | They smell like the day we met.
+own_sniff * | Who put flowers on a pirate ship? I love you.
+
+# -------------------------------------------------- own_write
+own_write * | Don't peek! It's for you. Later.
+own_write * | How do you spell "irresistible"?
+own_write * | Dear {player}... no. My dearest {player}...
+
+# -------------------------------------------------- own_fold
+own_fold * | Someone has to. You fold like a sailor.
+own_fold * | It smells of sun. Come smell.
+own_fold * | This one's yours. I put it on top.

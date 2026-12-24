@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.client.fleet;
 
+import com.hexhaki.piece.duo.Duo;
 import com.hexhaki.piece.fleet.DeckGrid;
 import com.hexhaki.piece.fleet.Decks;
 import com.hexhaki.piece.fleet.Dockyard;
@@ -109,6 +110,11 @@ public final class FurnitureAim {
         Minecraft mc = Minecraft.m_91087_();
         LocalPlayer p = mc.f_91074_;
         ClientLevel level = mc.f_91073_;
+        if (level != null) {
+            asks(mc);
+        } else {
+            asking = false;
+        }
         if (p == null || level == null || p.m_20159_() || p.m_5803_() || mc.f_91080_ != null || p.m_5833_() || KitAim.held(p) != null) {
             said = null;
             return;
@@ -244,6 +250,33 @@ public final class FurnitureAim {
      * (sneaking, an empty hand); 5.2.4: Shift + left-click turns the piece in hand, or the placed piece looked at in place. True: the
      * click is taken. Called by FleetClient.interact after KitAim, before her stations.
      */
+    /** The use key went down on a piece for two: whether it still is, and was held long enough to ask; when, and on what. */
+    private static boolean asking;
+    private static boolean asked;
+    private static long askedAt;
+    private static int askShip;
+    private static String askSocket = "";
+
+    /** The key on such a piece: let go it is used, held for {@link Duo#ASKS} ticks the partner is asked to it. */
+    private static void asks(Minecraft mc) {
+        if (!asking) {
+            return;
+        }
+        boolean down = mc.f_91066_.f_92095_.m_90857_() && mc.f_91080_ == null;
+        if (!asked && (!down || clock - askedAt >= Duo.ASKS)) {
+            asked = true;
+            quietUntil = clock + QUIET;
+            PieceNetwork.toServer(down ? new com.hexhaki.piece.network.C2SDuo(com.hexhaki.piece.network.C2SDuo.ASK, askShip, askSocket)
+                : new C2SFurniture(askShip, C2SFurniture.USE, askSocket));
+        }
+        asking = down;
+    }
+
+    /** How far the key is held for it (0 to 1). */
+    static double held(float partial) {
+        return !asking ? 0.0 : asked ? 1.0 : Math.min(1.0, (clock - askedAt + partial) / Duo.ASKS);
+    }
+
     static boolean use(InputEvent.InteractionKeyMappingTriggered event) {
         Minecraft mc = Minecraft.m_91087_();
         LocalPlayer p = mc.f_91074_;
@@ -300,6 +333,21 @@ public final class FurnitureAim {
         }
         if (action < 0 && FleetClient.chestHand(p) != null) {
             return false; // a sunk ship's chest in hand opens from the hand (FleetClient.interact)
+        }
+        if (action == C2SFurniture.USE && (asking || Duo.with(s.furniture.get(socket)) != null && com.hexhaki.piece.client.cosy.DuoFx.near() != null)) {
+            // the key let go is the piece's own use, held it is done with the partner ({@link #asks})
+            if (!asking) {
+                asking = true;
+                asked = false;
+                askedAt = clock;
+                askShip = s.m_19879_();
+                askSocket = socket;
+                event.setSwingHand(true);
+            } else {
+                event.setSwingHand(false);
+            }
+            event.setCanceled(true);
+            return true;
         }
         if (action >= 0) {
             PieceNetwork.toServer(new C2SFurniture(s.m_19879_(), action, socket));

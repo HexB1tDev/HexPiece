@@ -79,6 +79,24 @@ public final class DecorView {
         return out;
     }
 
+    /** Under {@link #prompt}: {@code verb} done together, the key held for it ({@code held}: 0..1 of the way). {@code second}: there is a prompt over it. */
+    public static void together(UiCanvas c, int cx, int cy, String key, String verb, double shown, double held, boolean second) {
+        if (shown < 0.05) {
+            return;
+        }
+        String cap = "Hold " + key;
+        int w = c.width(cap) + 8;
+        int x = cx - (w + 5 + c.width(verb)) / 2;
+        int y = cy + DOWN + (second ? 17 : 0);
+        DeckUi.round(c, x, y, x + w, y + 13, 2, ink(0xD04A2030, shown));
+        if (held > 0.0) {
+            c.fill(x + 1, y + 1, x + 1 + (int) Math.round((w - 2) * Math.min(1.0, held)), y + 12, ink(0xFFD9566E, shown));
+        }
+        DeckUi.outline(c, x, y, x + w, y + 13, 2, ink(0xFFFF9DB0, shown));
+        c.text(cap, x + 4, y + 3, ink(0xFFFFE3E4, shown), false);
+        c.text(verb, x + w + 5, y + 3, ink(0xFFFFD6DC, shown), true);
+    }
+
     /** What it says, on a soft dark ground so that it reads over the sea and the sky alike. */
     public static void words(UiCanvas c, int cx, int cy, String text, double shown) {
         if (shown < 0.05 || text.isEmpty()) {

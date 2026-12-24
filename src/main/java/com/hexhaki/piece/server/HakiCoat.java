@@ -39,6 +39,6 @@ public final class HakiCoat {
     static boolean busy(ServerPlayer player) {
         return ClipHold.going(player, POSE) || com.hexhaki.data.HakiData.flag(player, "conquerorCharging") || player.m_6117_()
             || Lesser.now(player) < Lesser.state(player).busyUntil || CarryServer.taken(player) || CarryServer.carrying(player) || RomanceActs.held(player)
-            || DanceServer.dancing(player) || StareServer.staring(player);
+            || DanceServer.dancing(player) || StareServer.staring(player) || DuoServer.busy(player);
     }
 }

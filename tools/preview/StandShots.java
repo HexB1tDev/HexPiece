@@ -47,7 +47,7 @@ public final class StandShots {
         List<Future<BufferedImage>> drawn = new ArrayList<>();
         for (int i = 4; i < args.length; i++) {
             String[] shot = args[i].split(":");
-            drawn.add(pool.submit((Callable<BufferedImage>) () -> shot[0].equals("play") ? play(args[3], shot, w, h) : shot[0].equals("dance") ? dance(args[3], shot, w, h) : shot[0].equals("cradle") ? cradle(shot, w, h) : carry(args[3], shot, w, h)));
+            drawn.add(pool.submit((Callable<BufferedImage>) () -> shot[0].equals("play") ? play(args[3], shot, w, h) : shot[0].equals("solo") ? solo(args[3], shot, w, h) : shot[0].equals("duo") ? duo(args[3], shot, w, h) : shot[0].equals("film") ? film(args[3], shot, w, h) : shot[0].equals("dance") ? dance(args[3], shot, w, h) : shot[0].equals("cradle") ? cradle(shot, w, h) : carry(args[3], shot, w, h)));
         }
         pool.shutdown();
         if (out.endsWith("/")) {
@@ -191,12 +191,132 @@ public final class StandShots {
         return lit;
     }
 
+    /**
+     * Two at a decoration: {@code duo:SCENE:MOVE:since:age:end:YAW/PITCH[:side[:gone[:flags]]]}, the camera's way as {@code carry} has it, from
+     * the middle of the two of them.
+     */
+    static BufferedImage duo(String look, String[] a, int w, int h) throws Exception {
+        People.Canvas to = new People.Canvas(w, h, 2);
+        to.sky(0x8FBCE6, 0xDDEBF3);
+        People.Body her = PeopleShots.body(look);
+        com.hexhaki.piece.duo.Duo scene = com.hexhaki.piece.duo.Duo.valueOf(a[1]);
+        int side = a.length > 7 ? Integer.parseInt(a[7]) : 1;
+        com.hexhaki.piece.duo.DuoGame g = new com.hexhaki.piece.duo.DuoGame(scene, her.seed, side);
+        double since = Double.parseDouble(a[3]);
+        double age = Double.parseDouble(a[4]);
+        g.put((int) since, a.length > 8 ? Integer.parseInt(a[8]) : -1, com.hexhaki.piece.duo.DuoMove.valueOf(a[2]), (int) age, Integer.parseInt(a[5]),
+            a.length > 9 ? Integer.parseInt(a[9]) : 0, 0.0);
+        return duo(to, look, her, g, since - Math.floor(since), a[6], since);
+    }
+
+    /** A tick of a whole scene played: {@code film:SCENE:TICK:YAW/PITCH:SIDE:MOVE@FROM-UNTIL,...:LOOK}, the moves by when their keys are pressed and let go. */
+    static BufferedImage film(String look, String[] a, int w, int h) throws Exception {
+        People.Canvas to = new People.Canvas(w, h, 2);
+        to.sky(0x8FBCE6, 0xDDEBF3);
+        String who = a.length > 6 ? a[6] : look;
+        People.Body her = PeopleShots.body(who);
+        double tick = Double.parseDouble(a[2]);
+        com.hexhaki.piece.duo.DuoGame g = new com.hexhaki.piece.duo.DuoGame(com.hexhaki.piece.duo.Duo.valueOf(a[1]), her.seed, Integer.parseInt(a[4]));
+        for (int t = 0; t < (int) tick; t++) {
+            for (String m : a[5].split(",")) {
+                String[] p = m.split("[@-]");
+                if (Integer.parseInt(p[1]) == t) {
+                    if (p[0].equals("LEAVE")) {
+                        g.leave();
+                    } else {
+                        g.press(com.hexhaki.piece.duo.DuoMove.valueOf(p[0]));
+                    }
+                }
+                if (p.length > 2 && Integer.parseInt(p[2]) == t) {
+                    g.let(com.hexhaki.piece.duo.DuoMove.valueOf(p[0]));
+                }
+            }
+            g.tick();
+        }
+        return duo(to, who, her, g, tick - Math.floor(tick), a[3], tick);
+    }
+
+    static BufferedImage duo(People.Canvas to, String look, People.Body her, com.hexhaki.piece.duo.DuoGame g, double partial, String way, double time) throws Exception {
+        double[] c = new double[CosyScene.CHANNELS];
+        double[] legs = new double[CosyStand.LEGS];
+        com.hexhaki.piece.cosy.DuoScene.at(g, partial, her.wide(), her.tall(), c, legs);
+        String[] view = way.split("/");
+        double y = Math.toRadians(Double.parseDouble(view[0]));
+        double p = Math.toRadians(Double.parseDouble(view[1]));
+        boolean low = g.scene == com.hexhaki.piece.duo.Duo.RUG;
+        double off = view.length > 2 ? Double.parseDouble(view[2]) : 2.9;
+        double high = low ? 0.45 : 1.02;
+        double mid = com.hexhaki.piece.cosy.DuoScene.middle(g.scene);
+        double across = low ? 0.1 : 0.0;
+        to.aim(new double[] {across + Math.sin(y) * Math.cos(p) * off, high + Math.sin(p) * off, -Math.cos(y) * Math.cos(p) * off - mid}, new double[] {across, high, -mid}, 42.0);
+        for (int x = -6; x < 6; x++) {
+            for (int z = -6; z < 6; z++) {
+                to.quad(new double[][] {{x, 0, z}, {x + 1, 0, z}, {x + 1, 0, z + 1}, {x, 0, z + 1}}, null, null, (x + z & 1) == 0 ? 0xA98A5E : 0x9F8055, false);
+            }
+        }
+        couple(to, look, her, c, legs, time);
+        com.hexhaki.piece.cosy.DuoProps.draw(g, partial, c, props(to));
+        return to.image();
+    }
+
+    /** One at a decoration by themselves: {@code solo:WHAT:TICK:YAW/PITCH[/OFF][:LOOK]}. */
+    static BufferedImage solo(String look, String[] a, int w, int h) throws Exception {
+        People.Canvas to = new People.Canvas(w, h, 2);
+        to.sky(0x8FBCE6, 0xDDEBF3);
+        String who = a.length > 4 ? a[4] : look;
+        People.Body her = PeopleShots.body(who);
+        com.hexhaki.piece.duo.Solo what = com.hexhaki.piece.duo.Solo.valueOf(a[1]);
+        double t = Double.parseDouble(a[2]);
+        double[] c = new double[CosyScene.CHANNELS];
+        double[] legs = new double[CosyStand.LEGS];
+        double far = 0.72;
+        double high = 0.92;
+        com.hexhaki.piece.cosy.SoloScene.at(what, t, her.seed, far, high, her.wide(), her.tall(), c, legs);
+        String[] view = a[3].split("/");
+        double y = Math.toRadians(Double.parseDouble(view[0]));
+        double p = Math.toRadians(Double.parseDouble(view[1]));
+        double off = view.length > 2 ? Double.parseDouble(view[2]) : 2.6;
+        to.aim(new double[] {Math.sin(y) * Math.cos(p) * off, 1.02 + Math.sin(p) * off, -Math.cos(y) * Math.cos(p) * off - 0.15}, new double[] {0.0, 1.02, -0.15}, 42.0);
+        for (int x = -6; x < 6; x++) {
+            for (int z = -6; z < 6; z++) {
+                to.quad(new double[][] {{x, 0, z}, {x + 1, 0, z}, {x + 1, 0, z + 1}, {x, 0, z + 1}}, null, null, (x + z & 1) == 0 ? 0xA98A5E : 0x9F8055, false);
+            }
+        }
+        com.hexhaki.piece.cosy.DuoProps.Paint paint = props(to);
+        if (what == com.hexhaki.piece.duo.Solo.WRITE || what == com.hexhaki.piece.duo.Solo.TRIM || what == com.hexhaki.piece.duo.Solo.WATER) {
+            com.hexhaki.piece.cosy.DuoProps.stand(far, high - 0.02, paint);
+        }
+        one(to, who, her, c, legs, t);
+        com.hexhaki.piece.cosy.DuoProps.draw(what, t, her.seed, far, high, c, paint);
+        return to.image();
+    }
+
+    /** What they hold, in the stood-up frame on the canvas. */
+    static com.hexhaki.piece.cosy.DuoProps.Paint props(People.Canvas to) {
+        return (rgb, at, nx, ny, nz) -> {
+            double[][] p = new double[4][];
+            for (int i = 0; i < 4; i++) {
+                p[i] = new double[] {at[i * 3], at[i * 3 + 2], -at[i * 3 + 1]};
+            }
+            to.quad(p, null, null, rgb, true);
+        };
+    }
+
     /** Both of them, skins, blink and blush. */
     private static void couple(People.Canvas to, String look, People.Body her, double[] c, double[] legs, double time) throws Exception {
+        bodies(to, look, her, c, legs, time, CosyScene.HEAD, CosyScene.ME);
+    }
+
+    /** ... the partner alone. */
+    private static void one(People.Canvas to, String look, People.Body her, double[] c, double[] legs, double time) throws Exception {
+        bodies(to, look, her, c, legs, time, CosyScene.HEAD);
+    }
+
+    private static void bodies(People.Canvas to, String look, People.Body her, double[] c, double[] legs, double time, int... who) throws Exception {
         String file = People.SKINS + look;
         com.hexhaki.piece.npc.Build build = her.build();
         CosyBody.Figure f = new CosyBody.Figure(build.shoulders(), build.hips(), her.woman ? build.chest() : 0.0, 0.0, true);
-        for (int body : new int[] {CosyScene.HEAD, CosyScene.ME}) {
+        for (int body : who) {
             CosyLimb.Sink skin = sink(to, People.image(body == CosyScene.ME ? mine : file + ".png"));
             CosyBody.Figure g = body == CosyScene.ME ? new CosyBody.Figure(1.0, 1.0, 0.0, 0.0, false) : f;
             CosyBody.torso(c, body, g, skin);

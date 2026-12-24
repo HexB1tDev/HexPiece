@@ -34,7 +34,9 @@ public final class ShipLife {
         /** Scrubbing her decks with the long brush, spot by spot. */
         CLEAN,
         /** On a towel on her open deck, in swimwear. */
-        SUN
+        SUN,
+        /** At her decorations, one after another: a cup of tea, the fern watered, a page or two (duo/Solo). */
+        USE
     }
 
     /** How the voyage stands with one of them now: the time of day (0 to 23999), a thunderstorm, a hit on her hull not long ago. */
@@ -114,6 +116,16 @@ public final class ShipLife {
     public static boolean suns(Doing instead, long spell, int seed, boolean child, boolean sunny) {
         return sunny && !child && instead != Doing.BED && instead != Doing.BELOW
             && Math.floorMod(mix(Math.floorDiv(spell, SUN_SPELLS) * 0xD6E8FEB86659FD93L + seed * 31L), 100) < SUNS;
+    }
+
+    /** How many such spells in a hundred one of the grown is at her decorations; the captain's partner, whose home it is most of all. */
+    static final int USES = 30;
+    static final int PARTNER_USES = 60;
+
+    /** Whether one of the grown goes to her decorations in spell {@code spell} instead of {@code instead}. */
+    public static boolean uses(Doing instead, long spell, int seed, boolean child, boolean partner) {
+        return !child && instead != Doing.BED && instead != Doing.BELOW && instead != Doing.SUN
+            && Math.floorMod(mix(spell * 0x8CB92BA72F3D8DD7L + seed * 17L), 100) < (partner ? PARTNER_USES : USES);
     }
 
     /** A blow of {@code amount} on one aboard their home with {@code health} left: never the last one. */

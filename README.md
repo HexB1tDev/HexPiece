@@ -585,6 +585,16 @@ lightning leaps off your body, and milk does not cure it.
 - **For yourself:** hang a whole outfit on the coat stand and change with one click, mend armour with string, wash off fire and poison, look
   in the mirror, read old tales of the sea, or sit on a rug. On the round compass mat, Haki energy comes back three times as fast.
 
+**Your partner uses them, too.** They pour themselves tea, water the fern, trim the bonsai, do their hair in the mirror or write a letter,
+all by themselves. When they are close by, **hold right-click** on one of these and you do it together:
+
+- **Tea, bread and flowers:** clink cups, feed each other, tuck a flower into their hair.
+- **Clean linen, the mirror and the spyglass:** dry their hair, sway in each other's arms, or look out to sea with their back against you.
+- **A rug:** sit close, hold hands, or let them rest their head on your lap.
+- **The music box, the sandglass and the sextant:** a slow dance, a staring contest, an evening under the stars.
+
+Your ability keys choose what the two of you do. Watch for what they wish for: granting it fills the hearts fastest.
+
 <p align="center">
   <img src="docs/readme/important.png" alt="Important" width="80%">
 </p>

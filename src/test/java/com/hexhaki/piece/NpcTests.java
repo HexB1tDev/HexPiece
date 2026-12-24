@@ -367,6 +367,9 @@ public final class NpcTests {
             if (com.hexhaki.piece.npc.DeckBrush.held(g)) {
                 continue; // the deck brush's are one chain, each from the last one's pose (ShipLifeTests.brush)
             }
+            if (g.solo()) {
+                continue; // drawn whole at a ship's decoration, not by the model (DuoTests.solos)
+            }
             // so are those in the sun and in bed, each from the last one's pose (swimwear()), and those hand in hand, which wait for the next (NearTests)
             boolean chain = g.down() || g.stays();
             Check.that(chain || g.ticks >= 30, g + ": long enough to be seen");

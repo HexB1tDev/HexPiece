@@ -708,6 +708,7 @@ m_49803_ (I)Ldcb;
 m_49840_ (Lcmm;Lgu;Lcfz;)V
 m_49956_ (Ldcb;)I
 m_49966_ ()Ldcb;
+m_5446_ ()Lsw;
 m_5448_ ()Lbfz;
 m_5478_ (Lbfi;)Lacq;
 m_5478_ (Lbfj;)Lacq;

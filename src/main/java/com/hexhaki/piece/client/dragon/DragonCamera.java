@@ -64,6 +64,11 @@ public final class DragonCamera {
             if (dance != null) {
                 return dance;
             }
+            // something for two at a ship's decoration (client/cosy/DuoFx)
+            Vec3 duo = com.hexhaki.piece.client.cosy.DuoFx.camera(entity, partial);
+            if (duo != null) {
+                return duo;
+            }
             // a staring contest: their own eyes in it (client/cosy/StareFx)
             Vec3 stare = com.hexhaki.piece.client.cosy.StareFx.camera(entity, partial);
             if (stare != null) {

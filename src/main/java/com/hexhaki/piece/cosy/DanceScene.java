@@ -29,7 +29,7 @@ public final class DanceScene {
     /** Where the feet are after each of the box's six beats (r, u in steps): the player's left and right, the partner's mirrored. */
     private static final double[][] LEFT = {{0, 1}, {0, 1}, {1, 1}, {1, 1}, {0, 0}, {0, 0}};
     private static final double[][] RIGHT = {{0, 0}, {1, 1}, {1, 1}, {1, 0}, {1, 0}, {0, 0}};
-    private static final double LEG = 12.0 / 16.0;
+    static final double LEG = 12.0 / 16.0;
 
     private DanceScene() {
     }
@@ -136,13 +136,13 @@ public final class DanceScene {
     }
 
     /** Both soles of one: the right one, the left one (r, u, h each), the knees ahead of them ({@code ahead}: 1 up the frame, -1 down it). */
-    private static void stand(double[] legs, int at, double ahead, double rr, double ru, double rh, double lr, double lu, double lh) {
+    static void stand(double[] legs, int at, double ahead, double rr, double ru, double rh, double lr, double lu, double lh) {
         CosyStand.leg(legs, at, 1.0, rr, ru, rh, 0.0, ahead, 0.15);
         CosyStand.leg(legs, at + 6, 1.0, lr, lu, lh, 0.0, ahead, 0.15);
     }
 
     /** Eyes on each other, {@code k} of the way; {@code away}: the partner's go off over the player's shoulder for a while. */
-    private static void looks(double[] c, double k, double away) {
+    static void looks(double[] c, double k, double away) {
         double[] mine = new double[3];
         double[] hers = new double[3];
         CosyScene.body(c, CosyScene.ME, 0.0, -4.0, -4.0, mine);
@@ -240,7 +240,7 @@ public final class DanceScene {
     }
 
     /** Forehead to forehead, barely moving. */
-    private static void close(double beats, double[] c, double[] legs) {
+    static void close(double beats, double[] c, double[] legs) {
         double slow = 3.5 * Math.sin(Math.PI * beats / 3.0);
         double side = 0.03 * Math.sin(Math.PI * beats / 3.0);
         double tall = c[CosyScene.TALL];

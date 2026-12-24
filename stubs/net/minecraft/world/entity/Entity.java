@@ -89,6 +89,7 @@ public abstract class Entity {
     /** hasCustomName */ public boolean m_8077_() { throw new UnsupportedOperationException(); }
     /** isPushable (1.3.15) */ public boolean m_6094_() { throw new UnsupportedOperationException(); }
     /** setNoGravity (1.3.15) */ public void m_20242_(boolean noGravity) { throw new UnsupportedOperationException(); }
+    /** getDisplayName (1.3.8) */ public net.minecraft.network.chat.Component m_5446_() { throw new UnsupportedOperationException(); }
     /** getCustomName */ public net.minecraft.network.chat.Component m_7770_() { throw new UnsupportedOperationException(); }
     /** hurt */ public boolean m_6469_(net.minecraft.world.damagesource.DamageSource source, float amount) { throw new UnsupportedOperationException(); }
     /** blockPosition (5.3.7) */ public net.minecraft.core.BlockPos m_20183_() { throw new UnsupportedOperationException(); }

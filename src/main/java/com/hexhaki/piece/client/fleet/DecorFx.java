@@ -118,6 +118,9 @@ public final class DecorFx {
     /** The prompt's own coming and going: what it says, and how clearly (0 to 1). */
     private static String asked = "";
     private static double askedShown;
+    /** The same with the partner: "Tea with Nadia". */
+    private static String together = "";
+    private static double togetherShown;
     /** The spyglass being looked through (the ship and the place it was taken from), or null. */
     private static Use scope;
     private static String spied = "";
@@ -224,6 +227,7 @@ public final class DecorFx {
             scope = null;
             said = "";
             askedShown = 0.0;
+            togetherShown = 0.0;
             return;
         }
         long now = level.m_46467_();
@@ -344,6 +348,12 @@ public final class DecorFx {
             asked = verb;
         }
         askedShown = Math.max(0.0, Math.min(1.0, askedShown + (verb != null ? 0.34 : -0.34)));
+        String with = ship == null || ship.natural || me.m_6144_() || scope != null ? null : com.hexhaki.piece.duo.Duo.with(ship.furniture.get(socket));
+        String name = with == null ? null : com.hexhaki.piece.client.cosy.DuoFx.near();
+        if (name != null) {
+            together = with + name;
+        }
+        togetherShown = Math.max(0.0, Math.min(1.0, togetherShown + (name != null ? 0.34 : -0.34)));
     }
 
     /** The spyglass: put down again with the same click, sneaking, or by walking off; else what it is on, and how far that is. */
@@ -496,7 +506,9 @@ public final class DecorFx {
         if (shown > 0.0) {
             DecorView.words(canvas, width / 2, height / 2, said, shown);
         } else {
-            DecorView.prompt(canvas, width / 2, height / 2, com.hexhaki.piece.client.AbilityHud.name(mc.f_91066_.f_92095_), asked, askedShown);
+            String key = com.hexhaki.piece.client.AbilityHud.name(mc.f_91066_.f_92095_);
+            DecorView.prompt(canvas, width / 2, height / 2, key, asked, askedShown);
+            DecorView.together(canvas, width / 2, height / 2, key, together, togetherShown, FurnitureAim.held(partial), askedShown > 0.05);
         }
     }
 

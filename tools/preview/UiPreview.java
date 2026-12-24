@@ -759,6 +759,41 @@ public class UiPreview {
         });
     }
 
+    /** Two at a decoration (ui/DuoHudView): over tea with a wish, on the smallest screen before the mirror, on a rug with a full heart; the prompt that asks for it. */
+    static void duo(String dir) throws Exception {
+        Object[][] shots = {{"duo_tea", 427, 240, com.hexhaki.piece.duo.Duo.TEA, 1, 0}, {"duo_mirror", 320, 240, com.hexhaki.piece.duo.Duo.MIRROR, -1, 4},
+            {"duo_rug", 640, 360, com.hexhaki.piece.duo.Duo.RUG, 5, 1}, {"duo_flower", 427, 240, com.hexhaki.piece.duo.Duo.FLOWER, -1, 2},
+            {"duo_towel", 427, 240, com.hexhaki.piece.duo.Duo.TOWEL, 4, -1}, {"duo_bread", 427, 240, com.hexhaki.piece.duo.Duo.BREAD, 0, -1},
+            {"duo_spyglass", 427, 240, com.hexhaki.piece.duo.Duo.SPYGLASS, 2, -1}};
+        for (Object[] a : shots) {
+            save(dir, (String) a[0], (int) a[1], (int) a[2], c -> {
+                world(c, (int) a[1], (int) a[2]);
+                com.hexhaki.piece.ui.DuoHudView.State s = new com.hexhaki.piece.ui.DuoHudView.State();
+                s.name = "Nadia";
+                s.scene = (com.hexhaki.piece.duo.Duo) a[3];
+                s.move = (int) a[4] < 0 ? com.hexhaki.piece.duo.DuoMove.NONE : s.scene.move((int) a[4]);
+                s.holding = true;
+                s.wish = (int) a[5] < 0 ? com.hexhaki.piece.duo.DuoMove.NONE : s.scene.move((int) a[5]);
+                s.wishLeft = 0.7;
+                s.warmth = s.scene == com.hexhaki.piece.duo.Duo.RUG ? 1.0 : 0.46;
+                s.said = "You make it better than anyone. Don't tell the cook.";
+                s.saidFor = 20.0;
+                s.time = 100.0;
+                if (s.scene == com.hexhaki.piece.duo.Duo.TOWEL) {
+                    s.pop = "Just what they wanted!";
+                    s.popFor = 8.0;
+                    s.leaving = 0.6;
+                }
+                com.hexhaki.piece.ui.DuoHudView.draw(c, (int) a[1], (int) a[2], s);
+            });
+        }
+        save(dir, "duo_prompt", 427, 240, c -> {
+            world(c, 427, 240);
+            com.hexhaki.piece.ui.DecorView.prompt(c, 213, 120, "RMB", com.hexhaki.piece.fleet.Decor.TEA.verb, 1.0);
+            com.hexhaki.piece.ui.DecorView.together(c, 213, 120, "RMB", "Tea with Nadia", 1.0, 0.5, true);
+        });
+    }
+
     /** 4.5.2: the wanted poster's sheet as the held map draws it (wanted/PosterSheet), 4 px a map unit; a short name and a long one. */
     static void poster(String dir) throws Exception {
         String[][] cases = {{"HexB1t", "152000000"}, {"Monkey_D_Explorer", "5564800000"}};
@@ -2036,6 +2071,10 @@ public class UiPreview {
         }
         if (args.length > 1 && args[1].equals("family")) {
             family(dir);
+            return;
+        }
+        if (args.length > 1 && args[1].equals("duo")) {
+            duo(args[0]);
             return;
         }
         if (args.length > 1 && args[1].equals("decor")) {

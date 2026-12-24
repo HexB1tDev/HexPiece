@@ -355,8 +355,144 @@ def near():
     sheet.save(os.path.join(OUT, "near.png"), optimize=True)
 
 
+# ---------------------------------------------------------------------------------------------------- two at a ship's decoration (ui/DuoHudView)
+
+CHINA = ((250, 246, 236), (206, 200, 192), (92, 136, 190))
+TEA = ((176, 104, 48), (208, 140, 76))
+CRUST = ((190, 122, 60), (150, 90, 42), (246, 224, 176))
+LEAF = ((104, 168, 76), (72, 128, 58))
+TOWEL = ((248, 246, 240), (214, 220, 224), (127, 179, 200))
+HAIR = ((150, 92, 52), (118, 70, 38), (190, 130, 82))
+
+
+def cup(i, x, y, handle=1):
+    """A little cup, its handle to a side."""
+    i.box(CHINA[0], x, y, x + 5, y + 4).box(CHINA[1], x + 1, y + 5, x + 4, y + 5).box(CHINA[1], x + 5, y + 1, x + 5, y + 4).box(CHINA[2], x, y + 2, x + 5, y + 2)
+    i.box(TEA[0], x + 1, y, x + 4, y)
+    hx = x + 6 if handle > 0 else x - 1
+    return i.dots(CHINA[1], (hx, y + 1), (hx, y + 3)).dots(CHINA[1], (hx + handle, y + 2))
+
+
+def slice_of(i, x, y, bite=False):
+    """A slice of bread."""
+    i.box(CRUST[0], x, y, x + 7, y + 7).box(CRUST[2], x + 1, y + 1, x + 6, y + 6).box(CRUST[1], x, y + 7, x + 7, y + 7).dots(CRUST[0], (x + 3, y + 3), (x + 5, y + 5), (x + 2, y + 5))
+    if bite:
+        for dx, dy in ((7, 0), (6, 0), (7, 1), (6, 1), (5, 0), (7, 2)):
+            i.im.putpixel((x + dx, y + dy), (0, 0, 0, 0))
+    return i
+
+
+def flower(i, x, y, c=ROSE, stem=0):
+    """A flower's head, five petals round a golden middle, on a stem so long."""
+    if stem:
+        i.box(LEAF[1], x + 2, y + 4, x + 2, y + 4 + stem).dots(LEAF[0], (x + 3, y + 3 + stem), (x + 4, y + 2 + stem), (x + 1, y + 2 + stem))
+    i.box(c[0], x + 1, y, x + 3, y + 4).box(c[0], x, y + 1, x + 4, y + 3).dots(c[1], (x + 4, y + 3), (x + 3, y + 4), (x + 1, y + 4)).dots(c[2], (x + 1, y + 1), (x + 2, y))
+    return i.dots(GOLD[0], (x + 2, y + 2))
+
+
+def face(i, x, y, who=None, shut=False, hair=HAIR):
+    """A head from the front, eight by eight."""
+    who = who or SKIN
+    i.box(who[0], x, y + 2, x + 7, y + 7).box(who[1], x, y + 7, x + 7, y + 7).box(hair[0], x, y, x + 7, y + 2).box(hair[0], x, y + 3, x, y + 5).box(hair[1], x + 7, y + 1, x + 7, y + 5)
+    if shut:
+        return i.box((92, 52, 48), x + 1, y + 5, x + 2, y + 5).box((92, 52, 48), x + 5, y + 5, x + 6, y + 5)
+    return i.dots((60, 60, 96), (x + 2, y + 4), (x + 5, y + 4), (x + 2, y + 5), (x + 5, y + 5))
+
+
+def duos():
+    out = {}
+    # cups that meet, a spark between them
+    i = cup(cup(Icon(), 1, 7, -1), 9, 7, 1)
+    out["clink"] = i.dots(GOLD[0], (7, 4), (8, 4), (7, 5), (8, 5), (7, 2), (8, 1), (5, 4), (4, 3), (10, 4), (11, 3)).dots(GOLD[2], (7, 4))
+    # a cup, its steam
+    i = cup(Icon(), 4, 8)
+    out["sip"] = i.box(CHINA[1], 3, 14, 10, 14).dots((232, 240, 248), (5, 5), (5, 4), (6, 3), (6, 2), (8, 6), (8, 5), (9, 4), (9, 3), (8, 2))
+    # one cup to the other's lips
+    i = face(Icon(), 7, 2, shut=True)
+    out["treat"] = cup(i, 1, 8, -1).dots(ROSE[0], (8, 8), (13, 8))
+    # a slice held out
+    i = slice_of(Icon(), 6, 2)
+    out["feed"] = i.box(SKIN[0], 3, 8, 7, 11).box(SKIN[1], 3, 11, 7, 11).box(YOU[0], 1, 10, 3, 14).box(SKIN[0], 6, 7, 8, 8)
+    # a slice with a bite out of it
+    i = slice_of(Icon(), 2, 3, True)
+    out["fed"] = i.box(SKIN[0], 8, 9, 12, 12).box(SKIN[1], 8, 12, 12, 12).box(THEM[0], 12, 11, 14, 14).box(SKIN[0], 7, 8, 9, 9)
+    # a finger at the corner of a mouth
+    i = face(Icon(), 2, 2)
+    out["crumb"] = i.dots(CRUST[0], (8, 8), (9, 8)).box(SKIN[0], 9, 9, 10, 12).box(SKIN[0], 10, 11, 13, 14).box(YOU[0], 13, 12, 14, 14).box(ROSE[1], 5, 8, 6, 8)
+    # a flower over the ear
+    out["tuck"] = flower(face(Icon(), 3, 5, shut=True), 9, 2)
+    # a flower to the nose
+    i = face(Icon(), 6, 1, shut=True)
+    out["smell"] = flower(i, 2, 7, stem=3).dots((255, 214, 224), (8, 9), (9, 11), (11, 10))
+    # a flower given
+    i = flower(Icon(), 6, 1, stem=6)
+    out["give"] = i.box(SKIN[0], 2, 9, 7, 12).box(SKIN[1], 2, 12, 7, 12).box(YOU[0], 1, 11, 2, 14).box(SKIN[0], 8, 11, 12, 13).box(SKIN[1], 8, 13, 12, 13).box(THEM[0], 12, 12, 14, 14)
+    # a towel over a head
+    i = face(Icon(), 4, 6)
+    i.box(TOWEL[0], 2, 2, 13, 6).box(TOWEL[0], 2, 7, 4, 12).box(TOWEL[0], 11, 7, 13, 12).box(TOWEL[1], 13, 3, 13, 12).box(TOWEL[2], 2, 11, 4, 11).box(TOWEL[2], 11, 11, 13, 11)
+    out["ruffle"] = i.dots((150, 206, 240), (1, 4), (14, 1), (0, 9), (15, 8))
+    # a towel about the shoulders
+    i = face(Icon(), 4, 1, shut=True)
+    i.box(TOWEL[0], 2, 9, 13, 14).box(TOWEL[1], 8, 10, 8, 14).box(TOWEL[2], 2, 12, 7, 12).box(TOWEL[2], 9, 12, 13, 12)
+    out["wrap"] = i.dots(ROSE[0], (5, 7), (10, 7))
+    # the towel on the player's own, the partner's hands on it
+    i = face(Icon(), 4, 6, hair=((74, 62, 72), (54, 44, 54), (98, 86, 98)))
+    i.box(TOWEL[0], 3, 2, 12, 6).box(TOWEL[1], 3, 6, 12, 6).box(TOWEL[2], 3, 4, 12, 4)
+    out["dried"] = i.box(SKIN[0], 1, 2, 3, 4).box(SKIN[0], 12, 2, 14, 4).box(THEM[0], 0, 0, 2, 1).box(THEM[0], 13, 0, 15, 1)
+    # two, swaying
+    i = Icon()
+    i.box(YOU[1], 3, 2, 6, 5).box(YOU[0], 3, 6, 6, 12).box(THEM[1], 9, 3, 12, 6).box(THEM[0], 9, 7, 12, 13).box(YOU[0], 6, 8, 11, 9).box(SKIN[0], 11, 8, 12, 9)
+    out["sway"] = i.dots(GOLD[0], (0, 5), (1, 4), (1, 6), (15, 5), (14, 4), (14, 6), (8, 0), (7, 1), (8, 2))
+    # a comb through hair
+    i = Icon().box(HAIR[0], 1, 7, 8, 14).box(HAIR[1], 3, 7, 3, 14).box(HAIR[1], 6, 7, 6, 14).box(HAIR[2], 1, 8, 1, 11)
+    i.box(GOLD[1], 6, 3, 14, 5).box(GOLD[0], 6, 3, 14, 3)
+    for x in (6, 8, 10, 12, 14):
+        i.box(GOLD[1], x, 6, x, 8)
+    out["comb"] = i
+    # two fingers up behind a head
+    i = face(Icon(), 4, 7)
+    i.box(SKIN[0], 5, 1, 6, 6).box(SKIN[0], 9, 1, 10, 6).box(SKIN[1], 6, 2, 6, 6).box(SKIN[1], 10, 2, 10, 6)
+    out["ears"] = i
+    # a hand that points out to sea
+    i = Icon().box((106, 172, 214), 0, 11, 15, 14).box((160, 210, 236), 0, 11, 15, 11).dots((160, 210, 236), (3, 13), (4, 13), (10, 13), (11, 13))
+    out["point"] = i.box(YOU[0], 1, 5, 4, 9).box(SKIN[0], 5, 5, 8, 9).box(SKIN[0], 9, 5, 13, 6).box(SKIN[1], 5, 9, 8, 9)
+    # the spyglass, a hand under it
+    i = Icon()
+    for k in range(10):
+        w = 1 if k < 4 else 2 if k < 7 else 3
+        i.box(GOLD[1] if k in (3, 4, 7, 9) else (128, 78, 48), 2 + k, 10 - k // 2 - w, 3 + k, 10 - k // 2 + w - 1)
+    out["steady"] = i.box(SKIN[0], 5, 10, 8, 12).box(SKIN[1], 5, 12, 8, 12).box(YOU[0], 4, 12, 7, 14).box((190, 230, 242), 12, 3, 12, 7)
+    # a face in the spyglass's round
+    i = Icon().round(GOLD[1], 1, 1, 14, 14).round((190, 230, 242), 2, 2, 13, 13)
+    out["peek"] = face(i, 4, 5).dots(ROSE[0], (12, 2), (14, 2), (12, 3), (13, 3), (14, 3), (13, 4))
+    # one head on the other's shoulder
+    i = Icon().box(YOU[1], 3, 2, 7, 6).box(YOU[2], 4, 4, 7, 6).box(YOU[0], 2, 7, 8, 13).box(THEM[1], 8, 4, 12, 8).box(THEM[2], 8, 6, 10, 8).box(THEM[0], 9, 9, 13, 13)
+    out["rest"] = i.box((190, 70, 66), 0, 14, 15, 15).box((232, 190, 96), 0, 15, 15, 15)
+    # a head in a lap, a hand on it
+    i = Icon().box(YOU[0], 9, 4, 13, 12).box(YOU[1], 9, 0, 13, 3).box(YOU[2], 9, 2, 11, 3).box((84, 92, 122), 4, 11, 13, 13).box(THEM[1], 4, 7, 8, 10).box(THEM[2], 5, 9, 7, 10)
+    out["stroke"] = i.box(THEM[0], 0, 10, 3, 13).box(SKIN[0], 5, 5, 8, 6).box(YOU[0], 8, 5, 9, 7)
+    # the ones the bed has as well
+    bed = icons()
+    out["hold"], out["close"], out["kiss"], out["whisper"] = bed["hands"], bed["hold"], bed["kiss"], bed["whisper"]
+    return out
+
+
+# duo/DuoMove's, by their pictures' numbers
+DUOS = ("clink", "sip", "treat", "feed", "fed", "crumb", "tuck", "smell", "give", "ruffle", "wrap", "dried", "sway", "comb", "ears", "point", "steady", "peek", "rest", "stroke", "hold", "close",
+        "kiss", "whisper")
+
+
+def duo():
+    sheet = Image.new("RGBA", (128, 48))
+    made = duos()
+    for n, name in enumerate(DUOS):
+        sheet.alpha_composite(made[name].done(), (n % 8 * 16, n // 8 * 16))
+    sheet.save(os.path.join(OUT, "duo.png"), optimize=True)
+
+
 if __name__ == "__main__":
     main()
+    duo()
     near()
     hud()
     stare()

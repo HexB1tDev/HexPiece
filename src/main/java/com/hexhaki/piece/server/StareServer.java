@@ -171,7 +171,7 @@ public final class StareServer {
     /** {@code player} and {@code npc} sit down to it; null once they do, else what the partner has to say about it (stare/StareLines' word). */
     public static String start(ServerPlayer player, LivingEntity npc) {
         if (!(npc instanceof Mob mob) || !(player.m_9236_() instanceof ServerLevel level) || !npc.m_6084_() || FamilyServer.stage(player, npc) < FamilyServer.PARTNER
-            || staring(player) || stares(npc) || DanceServer.dancing(player) || DanceServer.dances(npc) || CarryServer.carrying(player) || CarryServer.taken(player)
+            || staring(player) || stares(npc) || DanceServer.dancing(player) || DanceServer.dances(npc) || DuoServer.busy(player) || DuoServer.with(npc) || CarryServer.carrying(player) || CarryServer.taken(player)
             || RomanceActs.held(player) || CosyServer.abed(player) || CosyServer.lies(npc) || npc.f_20916_ > 0 || player.f_20916_ > 0 || npc instanceof SeaFighter fighter && fighter.fighting() || Transformed.zoan(player)) {
             return "notnow";
         }

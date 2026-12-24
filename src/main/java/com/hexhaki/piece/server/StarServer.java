@@ -237,7 +237,7 @@ public final class StarServer {
     public static String start(ServerPlayer player, LivingEntity npc) {
         if (!(npc instanceof Mob mob) || !(player.m_9236_() instanceof ServerLevel level) || !npc.m_6084_() || FamilyServer.stage(player, npc) < FamilyServer.PARTNER
             || CarryServer.carrying(player) || CarryServer.taken(player) || RomanceActs.held(player) || DanceServer.dancing(player) || DanceServer.dances(npc)
-            || StareServer.staring(player) || StareServer.stares(npc)
+            || StareServer.staring(player) || DuoServer.busy(player) || StareServer.stares(npc) || DuoServer.with(npc)
             || CosyServer.lies(npc) || npc.f_20916_ > 0 || npc instanceof SeaFighter fighter && fighter.fighting() || Transformed.zoan(player)) {
             return "notnow";
         }

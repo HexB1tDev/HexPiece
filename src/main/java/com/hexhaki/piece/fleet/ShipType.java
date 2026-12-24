@@ -537,6 +537,28 @@ public final class ShipType {
         return best;
     }
 
+    /**
+     * How far along (0 to 1) the way from a to b (her frame) something {@code margin} thick first meets any solid of hers, decks, walls and
+     * masts but never her rails; -1: none. What it already is in as it sets out does not count.
+     */
+    public double wallMet(double ax, double ay, double az, double bx, double by, double bz, double margin) {
+        int[] found = new int[this.solids.length];
+        int n = this.near(Math.min(ax, bx) - margin, Math.min(az, bz) - margin, Math.max(ax, bx) + margin, Math.max(az, bz) + margin, found,
+            new boolean[this.solids.length]);
+        double best = -1.0;
+        for (int k = 0; k < n; k++) {
+            Prism p = this.solids[found[k]];
+            if (p.rail) {
+                continue;
+            }
+            double u = p.met(ax, ay, az, bx - ax, by - ay, bz - az, margin);
+            if (u > 0.0 && (best < 0.0 || u < best)) {
+                best = u;
+            }
+        }
+        return best;
+    }
+
     public boolean inside(double x, double y, double z, double margin) {
         if (y < this.minY - margin || y > this.maxY + 3.0 || z < this.minZ - margin || z > this.maxZ + margin) {
             return false;

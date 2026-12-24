@@ -163,7 +163,11 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
     @Override
     public void m_7392_(SeaFighter fighter, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
         SwimWear.towel(fighter, partial, pose, buffers, light);
-        this.drawn(fighter, yaw, partial, pose, buffers, light);
+        if (!com.hexhaki.piece.client.cosy.SoloFx.draws(fighter, partial, pose, buffers, light)) {
+            this.drawn(fighter, yaw, partial, pose, buffers, light);
+        } else if (this.m_6512_(fighter)) {
+            this.m_7649_(fighter, fighter.m_5446_(), pose, buffers, light);
+        }
         Bubbles.draw(fighter, partial, pose, buffers, light); // 4.7.2: what it says out loud
     }
 

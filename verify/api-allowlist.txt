@@ -1112,3 +1112,5 @@ F net/minecraft/core/particles/ParticleTypes f_123758_ Lnet/minecraft/core/parti
 C net/minecraft/world/item/enchantment/EnchantmentHelper   # [srg] EnchantmentHelper: joined.tsrg cki, whose "d (Lcfz;)Z m_44920_" is hasBindingCurse
 C software/bernie/geckolib/cache/object/BakedGeoModel   # [geckolib] Forge/.../cache/object/BakedGeoModel.java, what GeoModel.getBakedModel gives back
 M software/bernie/geckolib/model/GeoModel getBakedModel (Lnet/minecraft/resources/ResourceLocation;)Lsoftware/bernie/geckolib/cache/object/BakedGeoModel;   # [geckolib] GeoModel.java:108 public BakedGeoModel getBakedModel(ResourceLocation location): the model's bones the ones getBone finds
+M net/minecraft/client/renderer/entity/EntityRenderer m_6512_ (Lnet/minecraft/world/entity/Entity;)Z   # [srg] shouldShowName: joined.tsrg fox "b (Lbfj;)Z m_6512_"
+M net/minecraft/world/entity/Entity m_5446_ ()Lnet/minecraft/network/chat/Component;   # [srg] getDisplayName: joined.tsrg bfj "H_ ()Lsw; m_5446_"

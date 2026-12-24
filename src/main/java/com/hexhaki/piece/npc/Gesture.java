@@ -114,7 +114,13 @@ public enum Gesture {
     /** what comes of it, each from hand in hand and back to it (npc/Kiss's scenes, as those above); */
     STROKE(98), BOOP(66), SQUISH(68), WHISPER(84), NOSES(78), BEHIND(118), TWIRL(94),
     /** and the hands let go. */
-    LETGO(40);
+    LETGO(40),
+    /**
+     * At a ship's decoration by themselves (duo/Solo; client/cosy/SoloFx draws them whole, cosy/SoloScene poses them): a cup of tea, a slice
+     * of bread, the fern watered, the bonsai trimmed, the hair put right at the mirror, a look out to sea through the spyglass, a book, a
+     * flower, a love letter, the linen folded.
+     */
+    TEA(190), NIBBLE(164), WATER(124), TRIM(168), PREEN(200), SCAN(190), READ(250), SNIFF(126), WRITE(224), FOLD(150);
 
     /** How long it lasts (ticks). */
     public final int ticks;
@@ -185,6 +191,11 @@ public enum Gesture {
     /** 4.7.3: whether it follows another at once, from its pose, with no fade in (the blush and the kissed follow the kiss). */
     public boolean follows() {
         return this == BLUSH || this == KISSED || this == PARTED || this.near() && this != HANDS;
+    }
+
+    /** Whether it is a thing of their own at a ship's decoration (duo/Solo): client/cosy/SoloFx draws them at it, not the model. */
+    public boolean solo() {
+        return this.ordinal() >= TEA.ordinal() && this.ordinal() <= FOLD.ordinal();
     }
 
     /** Whether it is one of those hand in hand. */
