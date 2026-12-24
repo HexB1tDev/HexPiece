@@ -104,6 +104,8 @@ public final class CosyFx {
     /** How far the look goes to either side, up and down (degrees). */
     static final float ROUND = 80.0F;
     static final float NOD = 52.0F;
+    /** The quilt spread on the ground under the stars. */
+    static final int SPREAD = 0x4B5F9E;
 
     private static final ResourceLocation PILLOW = ResourceLocation.m_214293_("hexhaki", "textures/piece/cosy/pillow.png");
     private static final ResourceLocation BLANKET = ResourceLocation.m_214293_("hexhaki", "textures/piece/cosy/blanket.png");
@@ -198,6 +200,12 @@ public final class CosyFx {
         if (run == null || run.npc != m.npc()) {
             run = new Run(m, clock);
             RUNS.put(run.player, run);
+            if (me) {
+                // cleared here and not as the evening begins on the clock: the first word of it comes along with this
+                HUD.said = "";
+                HUD.pop = "";
+                saidAt = popAt = clock - 1000;
+            }
         }
         if (m.phase() == S2CCosy.ASLEEP && run.slept < 0) {
             run.slept = clock;
@@ -298,6 +306,9 @@ public final class CosyFx {
                 begins(minecraft, own);
             }
         }
+        if (own != null) {
+            StarFx.tick(own);
+        }
         if (own != null && rising > 0 && ++rising > RISES) {
             rising = 0;
             PieceNetwork.toServer(new C2SCosy(C2SCosy.UP, 0));
@@ -326,7 +337,7 @@ public final class CosyFx {
     }
 
     /** Whether {@code own} is seen out of one's own eyes now. */
-    private static boolean inside(Run own) {
+    static boolean inside(Run own) {
         return Minecraft.m_91087_().f_91066_.m_92176_() == CameraType.FIRST_PERSON && !(own != null && CosyCovers.outside(own.covers));
     }
 
@@ -338,10 +349,9 @@ public final class CosyFx {
         pitch = minecraft.f_91074_.m_146909_();
         held = -1;
         rising = 0;
-        HUD.row = CosyHudView.Row.TOUCH;
-        HUD.said = "";
-        HUD.pop = "";
-        turned = saidAt = popAt = clock - 1000;
+        StarFx.begins(own.last.sky());
+        HUD.row = home(own);
+        turned = clock - 1000;
         LivingEntity npc = minecraft.f_91073_.m_6815_(own.npc) instanceof LivingEntity body ? body : null;
         HUD.name = npc == null ? "" : SeaNames.given(npc.m_20148_().hashCode(), FamilyServer.female(npc));
     }
@@ -354,8 +364,14 @@ public final class CosyFx {
         }
         LocalPlayer self = Minecraft.m_91087_().f_91074_;
         boolean inside = inside(mine);
-        lookYaw += (float) Math.IEEEremainder(self.m_146908_() - yaw, 360.0);
-        lookPitch += self.m_146909_() - pitch;
+        float right = (float) Math.IEEEremainder(self.m_146908_() - yaw, 360.0);
+        float down = self.m_146909_() - pitch;
+        if (inside && StarFx.up(mine)) {
+            StarFx.looks(mine, right, down);
+        } else {
+            lookYaw += right;
+            lookPitch += down;
+        }
         lookYaw = inside ? Math.max(-ROUND, Math.min(ROUND, lookYaw)) : (float) Math.IEEEremainder(lookYaw, 360.0);
         lookPitch = Math.max(-NOD, Math.min(inside ? NOD : 40.0F, lookPitch));
         pitch = 0.0F; // (kept off the ends of the look, where the mouse would stop)
@@ -393,6 +409,11 @@ public final class CosyFx {
         }
     }
 
+    /** The keys one's own scene has when nothing else is chosen: the touches, or under the open sky, looking up, the stars'. */
+    private static CosyHudView.Row home(Run own) {
+        return own.last.sky() && StarFx.skyward() ? CosyHudView.Row.STARS : CosyHudView.Row.TOUCH;
+    }
+
     private static void row(CosyHudView.Row next) {
         if (HUD.row != next) {
             HUD.row = next;
@@ -404,7 +425,7 @@ public final class CosyFx {
     private static void down(Run own, int key) {
         boolean back = HUD.row == CosyHudView.Row.LYING && key == 5 || HUD.row == CosyHudView.Row.WORDS && key == 6;
         if (back) {
-            row(CosyHudView.Row.TOUCH);
+            row(home(own));
             return;
         }
         if (key == 6) {
@@ -416,29 +437,35 @@ public final class CosyFx {
                 Act act = CosyHudView.act(key);
                 if (act == null) {
                     let(own);
-                    row(CosyHudView.Row.LYING);
-                } else if (own.since >= CosyScene.TURNS) {
-                    let(own);
-                    held = key;
-                    own.act = act;
-                    own.age = 0;
-                    own.gone = -1;
-                    own.guess = clock + GUESS;
-                    PieceNetwork.toServer(new C2SCosy(C2SCosy.HOLD, act.ordinal()));
+                    if (own.last.sky()) {
+                        StarFx.turns(true);
+                        row(CosyHudView.Row.STARS);
+                    } else {
+                        row(CosyHudView.Row.LYING);
+                    }
+                } else {
+                    touch(own, key, act);
                 }
+            }
+            case STARS -> {
+                switch (key) {
+                    case 0 -> StarFx.draw(own);
+                    case 1 -> lie(own, own.lying == Posture.CHEST ? Posture.BACK : Posture.CHEST);
+                    case 2 -> touch(own, key, Act.KISS);
+                    case 3 -> touch(own, key, Act.HANDS);
+                    case 4 -> StarFx.wish();
+                    default -> {
+                        let(own);
+                        StarFx.turns(false);
+                        row(CosyHudView.Row.TOUCH);
+                    }
+                }
+                HUD.hint = false;
             }
             case LYING -> {
                 Posture next = CosyHudView.lying(key);
-                if (next != null && next != own.lying && own.since >= CosyScene.TURNS) {
-                    own.before = own.lying;
-                    own.lying = next;
-                    own.since = 0;
-                    own.act = Act.NONE;
-                    own.gone = -1;
-                    own.guess = clock + GUESS;
-                    PieceNetwork.toServer(new C2SCosy(C2SCosy.LIE, next.ordinal()));
-                }
-                row(CosyHudView.Row.TOUCH);
+                lie(own, next);
+                row(home(own));
             }
             default -> {
                 CosyGame.Word word = key == CosyHudView.BABY_KEY && own.last.baby() ? CosyGame.Word.BABY : CosyGame.Word.byOrdinal(key);
@@ -446,14 +473,45 @@ public final class CosyFx {
                     return;
                 }
                 PieceNetwork.toServer(new C2SCosy(C2SCosy.SAY, word.ordinal()));
-                row(CosyHudView.Row.TOUCH);
+                row(home(own));
             }
         }
+    }
+
+    /** A touch begins with {@code key}, and lasts as long as it is held. */
+    private static void touch(Run own, int key, Act act) {
+        if (own.since < CosyScene.TURNS) {
+            return;
+        }
+        let(own);
+        held = key;
+        own.act = act;
+        own.age = 0;
+        own.gone = -1;
+        own.guess = clock + GUESS;
+        PieceNetwork.toServer(new C2SCosy(C2SCosy.HOLD, act.ordinal()));
+    }
+
+    /** The two of them turn to lie as {@code next}. */
+    private static void lie(Run own, Posture next) {
+        if (next == null || next == own.lying || own.since < CosyScene.TURNS) {
+            return;
+        }
+        own.before = own.lying;
+        own.lying = next;
+        own.since = 0;
+        own.act = Act.NONE;
+        own.gone = -1;
+        own.guess = clock + GUESS;
+        PieceNetwork.toServer(new C2SCosy(C2SCosy.LIE, next.ordinal()));
     }
 
     private static void up(Run own, int key) {
         if (key == 6) {
             rising = 0;
+        }
+        if (key == 0) {
+            StarFx.let();
         }
         if (key == held) {
             let(own);
@@ -477,7 +535,8 @@ public final class CosyFx {
         Run own = own();
         if (own != null && own.last.phase() == S2CCosy.AWAKE && own.covers < 0 && Minecraft.m_91087_().f_91080_ == null) {
             let(own);
-            row(HUD.row == CosyHudView.Row.WORDS ? CosyHudView.Row.TOUCH : CosyHudView.Row.WORDS);
+            StarFx.let();
+            row(HUD.row == CosyHudView.Row.WORDS ? home(own) : CosyHudView.Row.WORDS);
         }
     }
 
@@ -542,8 +601,14 @@ public final class CosyFx {
             double dh = c[CosyScene.AIM + 2] - c[CosyScene.EYE + 2];
             double about = Math.toDegrees(Math.atan2(-dr, dh)) + lookYaw;
             double nod = Math.max(-88.0, Math.min(88.0, Math.toDegrees(Math.atan2(-du, Math.hypot(dr, dh))) + lookPitch));
-            return new Object[] {place(own, c[CosyScene.EYE], c[CosyScene.EYE + 1], c[CosyScene.EYE + 2]),
-                new double[] {about + head, nod, c[CosyScene.LEAN] * CosyView.tip(about, 0.0)}};
+            double roll = c[CosyScene.LEAN] * CosyView.tip(about, 0.0);
+            double sky = own.last.sky() ? StarFx.sky(partial) : 0.0;
+            if (sky > 0.0) {
+                about += Math.IEEEremainder(180.0 + StarFx.yaw() - about, 360.0) * sky;
+                nod += (StarFx.pitch() - nod) * sky;
+                roll *= 1.0 - sky;
+            }
+            return new Object[] {place(own, c[CosyScene.EYE], c[CosyScene.EYE + 1], c[CosyScene.EYE + 2]), new double[] {about + head, nod, roll}};
         }
         // from beside the bed; the look turns it about the two of them
         CameraType chosen = Minecraft.m_91087_().f_91066_.m_92176_();
@@ -692,7 +757,14 @@ public final class CosyFx {
         SINK.light = Math.max(CANDLE, here >> 4 & 15) << 4 | here & 0xF00000;
         float time = clock - run.born + partial;
 
-        RenderType type = RenderType.m_110458_(PILLOW);
+        RenderType type;
+        if (run.last.sky()) {
+            type = RenderType.m_110458_(BLANKET);
+            SINK.on(buffers, type, SPREAD).hem = true;
+            CosyBlanket.quilt(SINK);
+            buffers.m_109912_(type);
+        }
+        type = RenderType.m_110458_(PILLOW);
         CosyBlanket.pillow(bed.pillow(), 0.06, bed.pillowHalf(), c[CosyScene.HEAD], SINK.on(buffers, type, 0xFFFFFF));
         CosyBlanket.pillow(-bed.pillow(), 0.06, bed.pillowHalf(), c[CosyScene.ME], SINK);
         buffers.m_109912_(type);
@@ -788,7 +860,8 @@ public final class CosyFx {
         HUD.saidFor = HUD.said.isEmpty() ? -1.0 : clock - saidAt + partial;
         HUD.popFor = HUD.pop.isEmpty() ? -1.0 : clock - popAt + partial;
         HUD.rising = rising == 0 ? 0.0 : Math.min(1.0, (rising + partial) / RISES);
-        HUD.night = !Rest.byDay(minecraft.f_91073_.m_46468_(), minecraft.f_91073_.m_46471_(), minecraft.f_91073_.m_46470_());
+        StarFx.hud(HUD, inside, partial);
+        HUD.night = !own.last.sky() && !Rest.byDay(minecraft.f_91073_.m_46468_(), minecraft.f_91073_.m_46471_(), minecraft.f_91073_.m_46470_());
         HUD.time = time;
         HUD.baby = own.last.baby();
         HUD.under = own.covers >= 0;

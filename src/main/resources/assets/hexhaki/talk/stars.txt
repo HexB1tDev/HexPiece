@@ -1,0 +1,267 @@
+# What a partner says under the stars (stars/StarLines, server/StarServer). A line: the word, whose it is (* anybody's, or tempers), the text.
+# {player} the player's name, {figure} the figure's, {count} how many stars it has.
+# Words: nosky (no sky in this place), noday (it is not dark), clouds (it rains), roof (something overhead), noroom (nowhere flat), notnow,
+#   sailing (the ship is under way), arrive (just lain down), show (a figure pointed out), stuck (none joined for a while), helped (done for the
+#   player), tell_X (what is told of a figure once it is drawn), draw (one of their own asked for), name (its name), named, remember (theirs,
+#   found again), falls (a star falls), wished, shower, free (all there was; stay a while), dawn, rain, up (they get up), idle, look (the player
+#   looks at them instead of the sky).
+
+# ------------------------------------------------------------------ why not
+nosky * | Stars? Down here? Love, there isn't even a sky.
+nosky * | Take me somewhere with a sky first. Then we'll talk.
+nosky * | I'd love to. We're one sky short.
+noday * | It's still light out! Ask me again when it's dark. I'll bring the blanket.
+noday * | The only star up there right now is the big hot one. Tonight, alright?
+noday * | Tonight. Promise me. I'll think about it all day.
+noday timid | The stars aren't out yet... but tonight? I'd like that very much.
+noday gruff | It's daytime. You'll have to wait. So will I.
+noday shrewd | Come back after dark. I'll keep a place on the blanket for you. No charge.
+clouds * | In this weather? We'd be watching clouds get wet.
+clouds * | It's raining. Hold me inside instead, and we'll do the stars tomorrow.
+clouds * | Not one star out tonight. The sky's sulking.
+roof * | We need the open sky over us. Come outside with me.
+roof * | All I can see from here is the roof. Lovely roof. Let's go out.
+roof * | Outside! The stars are outside, silly.
+noroom * | There's nowhere flat to lie here. Find us somewhere soft?
+noroom * | Where would we put the blanket? Let's find a better spot.
+noroom * | On this? My back says no. Two steps that way, maybe?
+notnow * | Not this very second, love.
+notnow * | Something's not right out there. Let's be safe first.
+notnow * | In a moment. I'd want you all to myself for that.
+sailing * | Let's drop the anchor first. I don't want the sky running off on us.
+sailing * | We're under way! Anchor down, then stars.
+sailing * | Somebody has to steer, love. Stop the ship and I'm all yours.
+
+# ------------------------------------------------------------------ lying down
+arrive * | Mmm. Come here. No, closer. There. Now look up.
+arrive * | Look at all of them. And we've got the best seats in the world.
+arrive * | Put your head by mine. I want us to see the same sky.
+arrive * | Everything goes so quiet out here. Just you, me and about a million stars.
+arrive * | I've been saving this blanket for a night like this one.
+arrive * | Okay. Nobody needs us for a while. Isn't that wonderful?
+arrive kind | Are you warm enough, love? Take more of the blanket. There. Look.
+arrive timid | It's so big up there. It's a bit less scary with you here.
+arrive gruff | Hm. Not bad. The sky's fine too.
+arrive chatty | I know SO many of these! Well, four. I'll make up the rest!
+arrive shrewd | Best view in the sea, and it's free. I checked.
+arrive rowdy | WOW! Look at that! Sorry. Quiet. Wow.
+arrive cunning | I told everyone we'd be busy. I didn't say with what.
+arrive loyal | My favourite watch of the night. Beside you.
+arrive dutiful | I've learnt their names properly. I wanted to show you.
+arrive stern | At ease. That's an order. Lie back and look up.
+arrive easy | This is the life. No, really. This is exactly the life.
+
+# ------------------------------------------------------------------ a figure
+show * | See those? That's {figure}. Can you draw it with me?
+show * | There! Follow my finger. That's {figure}.
+show * | Ooh, {figure}! Go on, join it up. Star by star.
+show * | Do you know {figure}? Look, there. Now you try.
+show * | Those {count} right there. {figure}. Draw it for me?
+show * | Look where I'm pointing. No, not at me. {figure}.
+show kind | That one's {figure}, love. Trace it with me, there's no hurry.
+show timid | Um, that's {figure}. I think. Will you draw it?
+show gruff | {figure}. There. Go on, then.
+show chatty | That's {figure}! It's my favourite! They're all my favourite! Draw it!
+show shrewd | {figure}. {count} stars, none of them for sale. Draw it for me.
+show rowdy | THERE! {figure}! Quick, before it runs off!
+show cunning | Bet you a kiss you can't draw {figure} in one go.
+show loyal | {figure}. I always look for that one when you're away.
+show dutiful | {figure}. {count} stars. Join them in order, please.
+show stern | Eyes up. {figure}. Trace it. Carefully.
+show easy | Mm, {figure}. Take your time. I'm comfy.
+stuck * | Look for the one with the ring round it. Hold on and slide over to the next.
+stuck * | No rush. Here, look, I'll show it to you again.
+stuck * | You're looking at me again, aren't you? Up there, love.
+stuck * | Start at one end and follow the line. I've got you.
+helped * | Here, give me your hand. We'll do this one together. See?
+helped * | Let me guide you... there. We make a good pair.
+helped * | Shh, I'll draw this one. You just keep me warm.
+
+# ------------------------------------------------------------------ what there is to tell of each
+tell_hook * | The Fish-hook. They say it caught the moon once and was too polite to keep it.
+tell_hook * | An old fisherman threw it up there so he'd never lose it. He was that kind of man.
+tell_hook * | It only ever catches fools who fall in love on the beach. Look at us.
+tell_hook * | If it points at the sea, there'll be fish tomorrow. If it points at you, it's got taste.
+tell_ship * | The Little Ship. It's sailed all night, every night, and never once had to stop for water.
+tell_ship * | They say its crew is two people who never wanted to go home.
+tell_ship * | Sailors wave to it. Go on. Wave. ...You waved! I love you.
+tell_ship * | When I was alone I used to pretend I was aboard. Now I'd rather be down here.
+tell_heart * | The Heart. Two people drew it for each other from two different islands. It took years to meet in the middle.
+tell_heart * | You can only see it properly when somebody's lying next to you. That's what they say.
+tell_heart * | It's a bit crooked. So's mine. It still works.
+tell_heart * | They say if you draw it in one go, you're keeping the one beside you. So that's settled.
+tell_fish * | The Flying Fish. It wanted to see the stars up close, and nobody told it that it couldn't.
+tell_fish * | It jumps right over the horizon every morning. That's why the sea's so wet. Don't check that.
+tell_fish * | The other fish still don't believe its stories.
+tell_fish * | Small thing, big jump. I like it. It reminds me of us.
+tell_gull * | The Gull. It stole the last star of the Paper Crown and it isn't sorry.
+tell_gull * | If you're lost at sea, follow its beak. If it's hungry, hide your lunch.
+tell_gull * | One long line and it's a bird. Isn't it nice when things are simple?
+tell_gull * | They say it carries letters for people who are too shy to send them.
+tell_crown * | The Paper Crown. It belonged to a king with no land, no gold and the happiest table in the sea.
+tell_crown * | Whoever draws it is royalty until sunrise. Your Majesty. Move over a little.
+tell_crown * | A child made it, they say, and the sky thought it was the prettiest one it had ever seen.
+tell_crown * | It'd suit you. Everything suits you. It's annoying.
+tell_cat * | The Ship's Cat! It keeps the mice off the moon. That's why there are none up there.
+tell_cat * | It's asleep on the warmest cloud and nobody dares move it.
+tell_cat * | They say it had nine lives and spent every one of them on the same sailor.
+tell_cat * | See the ears? It's listening to us. Say something nice about cats.
+tell_lantern * | The Lantern. Somebody hung it out for a love who was late home. It's never been put out since.
+tell_lantern * | When you're away, I look for that one. I tell it to look after you.
+tell_lantern * | If you can see the Lantern, someone's waiting up for you. I made sure of that.
+tell_lantern * | It's the last one to go in the morning. Stubborn. I like that about it.
+tell_whale * | The Sleeping Whale. The tides are just it breathing. In... and out...
+tell_whale * | It's had the same dream for a thousand years. They say it's about a very small boat.
+tell_whale * | Shh. If you wake it, it'll be high tide till Thursday.
+tell_whale * | It's so big it has to sleep across two seas. And I thought you took up the blanket.
+tell_key * | The Lost Key. Nobody knows what it opens. I like to think it's a very good pantry.
+tell_key * | They say it opens the last door at the end of the sea. Shall we go and see, one day?
+tell_key * | Somebody dropped it in a hurry. Running to someone, I bet. Not away.
+tell_key * | I never lock my heart anyway. You just walked in with your boots on.
+tell_rose * | The Compass Rose. However you turn it, it points at wherever you'd rather be. Mine's pointing left. At you.
+tell_rose * | The first sailor to cross this sea drew that one so the rest of us could follow.
+tell_rose * | Eight points, and not one of them says "home". You have to bring that with you. I did.
+tell_rose * | You'll never be lost while it's up there. And if you are, I'll come and get you.
+
+# ------------------------------------------------------------------ one of their own
+draw * | See those over there? They haven't got a name. Nobody's ever joined them up. Will you?
+draw * | Those ones belong to nobody. Draw something. It'll be ours.
+draw * | I want one that's just ours. Draw it, any way you like, and I'll name it.
+draw * | That patch of sky's empty. That won't do. Draw us something.
+draw chatty | Ooh! OOH! Those haven't got a name! Draw one! Draw one and I'll name it!
+draw shrewd | Unclaimed stars. I say we claim them. You draw, I name.
+draw gruff | Those have no name. Draw one. I'll think of something.
+draw timid | Could we... have one of our own? You draw it. Please.
+name * | The Two of Us
+name * | The Shared Blanket
+name * | The First Kiss
+name * | The Long Way Home
+name * | Tomorrow
+name * | The Warm Side
+name * | The Cold Feet
+name * | Us, Slightly Crooked
+name kind | The Kettle for Two
+name kind | The Open Door
+name kind | The Good Morning
+name timid | The Held Hand
+name timid | The Quiet Yes
+name timid | The Little Secret
+name gruff | The Thing You Drew
+name gruff | The Good Enough
+name gruff | The Mine
+name chatty | The Best Night Ever
+name chatty | The Giggling Goose
+name chatty | The Lovely Whatsit
+name shrewd | The Priceless
+name shrewd | The Fair Trade
+name shrewd | The One I Kept
+name rowdy | The Big Loud Heart
+name rowdy | The Kiss Cannon
+name rowdy | The Two Captains
+name cunning | The Stolen Heart
+name cunning | The Getaway
+name cunning | The Wink
+name loyal | The Always
+name loyal | The Safe Harbour
+name loyal | The Promise
+name dutiful | The Kept Promise
+name dutiful | The Night Off
+name dutiful | The Neat Little Knot
+name stern | The Only Exception
+name stern | The Soft Spot
+name stern | The Standing Order
+name easy | The Lazy Sunday
+name easy | The Hammock
+name easy | The No Rush
+named * | {figure}. That's what it's called now. It's ours, and it's staying up there.
+named * | I'm calling it {figure}. Every clear night, we'll look up and there it'll be.
+named * | {figure}. There. Now the sky knows about us.
+named * | It's perfect. It's a bit wonky and it's perfect. {figure}.
+named * | {figure}! I'm going to show everyone. I'm going to be unbearable.
+named timid | {figure}... Is that silly? You're smiling. You like it!
+named gruff | {figure}. ...Something in my eye. Stardust.
+named stern | {figure}. Let the record show I'm not crying.
+remember * | And there it is. {figure}. Still up there. Still ours.
+remember * | Found it! {figure}. Do you remember the night you drew it? I do.
+remember * | I always look for {figure} first. Before all the famous ones.
+remember * | Hello, {figure}. We're back. We still like each other. More, even.
+remember * | There's {figure}. Every other pair down there has to share. We've got our own.
+remember gruff | {figure}. Checked on it every night. It's fine.
+remember timid | I say goodnight to {figure} when you're away. Don't laugh.
+remember loyal | {figure}. As long as that's up there, I'm yours. After that, too.
+
+# ------------------------------------------------------------------ what falls
+falls * | Look! Quick, a wish!
+falls * | A falling star! Wish, wish!
+falls * | Oh! Did you see it? Make a wish!
+falls * | There goes one! Hurry!
+falls * | Quick, close your eyes! No, open them! Wish!
+falls rowdy | THERE! WISH! NOW!
+falls gruff | There. Wish. Quick.
+wished * | What did you wish for? No! Don't tell me. ...Was it me?
+wished * | I wished too. I think we wished for the same thing.
+wished * | You had your thinking face on. It must've been a good one.
+wished * | Mine's already come true. I just said thank you.
+wished * | If it was a kiss, you didn't need a star for that.
+wished shrewd | You only get one a night, you know. I hope you bargained.
+wished timid | I wished that we'd do this again. Oh no, I told you!
+wished gruff | Didn't wish for anything. Got it already.
+wished chatty | I wished for a hundred more wishes! Is that allowed? It's allowed!
+shower * | Oh... oh, love, look. Look at all of them!
+shower * | They're all falling! All at once! Hold my hand!
+shower * | I've never seen so many. It's like the sky's showing off for us.
+shower * | Don't say anything. Just look.
+shower rowdy | WAHOO! IT'S RAINING STARS!
+shower stern | ...I have no orders for this. It's beautiful.
+free * | Let's not get up yet. Five more minutes. Or all night.
+free * | That was the best sky I've ever seen. And I barely looked at it. I was looking at you.
+free * | Thank you for tonight. I'm going to be warm for a week.
+free * | Shall we find another? I know a few more. Or we could just lie here.
+free * | If anyone asks where we were, we were busy with important sky business.
+
+# ------------------------------------------------------------------ out of nowhere, and looked at
+idle * | You're warmer than the blanket.
+idle * | Do you think someone up there is lying on a blanket looking at us?
+idle * | I can hear your heart. It's a nice one.
+idle * | If I fall asleep, carry me home. If you fall asleep, I'll just stare at you.
+idle * | How far do you think they are? Further than the next island, I bet.
+idle * | I could stay here until I'm old. Let's do that. Let's get old here.
+idle * | My foot's cold. Now yours is too. That's marriage. Or something like it.
+idle * | I don't need the stars, you know. I just wanted an excuse for the blanket.
+idle * | Remember when we were strangers? That was silly of us.
+idle kind | I hope everyone's got somebody to look up with tonight.
+idle timid | I used to be scared of the dark. Now I like it. It's when I get you.
+idle gruff | ...This is nice. Don't tell anyone I said so.
+idle chatty | That one looks like a spoon. And that one! And THAT one! Lots of spoons.
+idle shrewd | All that silver up there and nobody guarding it.
+idle rowdy | I bet I could throw a rock that far. After. I'm comfy.
+idle cunning | I'd steal you one, but you'd only outshine it.
+idle loyal | Every one of those, and I'd still pick you.
+idle dutiful | I should be doing something. No. I'm doing it.
+idle stern | Nobody is to disturb us. I've decided.
+idle easy | Mmmm. Don't move. You're the perfect pillow.
+look * | The stars are up there, you know. ...Don't stop, though.
+look * | What? Have I got something on my face?
+look * | You're missing the sky. Hm. I'm missing it too now.
+look * | Hi. Hi there. You're very close. Good.
+look * | That's not a star, love. That's just me. Oh. Oh, you're sweet.
+look timid | You're staring. I don't mind. I'm just telling you.
+look gruff | Sky's that way. ...Fine. Look all you want.
+look cunning | See something you like up here?
+look stern | Eyes on the sky. That's... never mind. As you were.
+look rowdy | HA! Caught you looking!
+
+# ------------------------------------------------------------------ the end of it
+dawn * | Look, the sun's coming up. We stayed all night!
+dawn * | There go the last ones. Good morning, you.
+dawn * | Morning already? The sky did that on purpose.
+rain * | Ah! That's rain! Grab the blanket! Run!
+rain * | That was a drop. That was another drop. Up, up, up!
+rain * | Even the sky's crying that it's over. Come on, let's get dry!
+up * | My back's all grass and I don't care. Again soon?
+up * | Up we get. Carry me? ...Worth a try.
+up * | Same sky tomorrow?
+up * | I'll shake out the blanket. You keep the wish.
+up gruff | Right. Up. Good night, that.
+up timid | Can we come back? When it's dark again?
+up chatty | I'm telling EVERYONE about this!

@@ -22,6 +22,7 @@ public abstract class BlockBehaviour {
         /** isCollisionShapeFullBlock(level, pos) (4.3.8; the original's) */ public boolean m_60838_(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos) { throw new UnsupportedOperationException(); }
         /** canOcclude (4.3.8) */ public boolean m_60815_() { throw new UnsupportedOperationException(); }
         /** getMapColor(level, pos) (5.2.1: the land a ship's chart shows) */ public net.minecraft.world.level.material.MapColor m_284242_(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos) { throw new UnsupportedOperationException(); }
+        /** isFaceSturdy(level, pos, direction) (1.2.1: firm ground for a quilt) */ public boolean m_60783_(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, net.minecraft.core.Direction side) { throw new UnsupportedOperationException(); }
         /** getCollisionShape(level, pos) */ public net.minecraft.world.phys.shapes.VoxelShape m_60812_(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos) { throw new UnsupportedOperationException(); }
     }
 

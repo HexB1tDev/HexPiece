@@ -25,6 +25,9 @@ import com.hexhaki.piece.network.C2SCosy;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CCosy;
 import com.hexhaki.piece.network.S2CCosyWord;
+import com.hexhaki.piece.network.S2CStars;
+import com.hexhaki.piece.stars.OwnStars;
+import com.hexhaki.piece.stars.StarGame;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
@@ -44,6 +47,7 @@ import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
@@ -56,7 +60,7 @@ import net.minecraftforge.fml.common.Mod;
  * side, on land or aboard; aboard a single one will do, they are wide), the spouse on the player's right, and stay there for as long as
  * the player likes: what they do there is a game of the player's keys ({@link CosyGame}), told to everyone near (S2CCosy) and drawn by
  * client/cosy/CosyFx. Nobody has powers in bed: all of them are off meanwhile ({@link Powers}), and no key of any is heard
- * ({@link #abed}). It ends when the player gets up, falls asleep and wakes, or when anything hurts either of them or takes the bed away.
+ * ({@link #abed}). Under the open sky it is the same scene on a quilt on the ground, with the stars over it ({@link StarServer}). It ends when the player gets up, falls asleep and wakes, or when anything hurts either of them or takes the bed away.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class CosyServer {
@@ -90,6 +94,11 @@ public final class CosyServer {
         final CosyGame game;
         final int seed;
         final long began;
+        /** A night under the stars ({@link StarServer}), and where the player stood as it began; null in bed. */
+        final StarGame stars;
+        final Vec3 from;
+        /** The figure the two of them have named (stars/OwnStars). */
+        OwnStars own = OwnStars.NONE;
         boolean asleep;
         /** Ticks since they wished for a baby (cosy/CosyCovers); -1: they have not. */
         int covers = -1;
@@ -101,6 +110,10 @@ public final class CosyServer {
         double warmth;
 
         Evening(UUID player, LivingEntity spouse, int ship, int bed, int other, BlockPos at, BlockPos by, CosyBed frame, long now) {
+            this(player, spouse, ship, bed, other, at, by, frame, now, null, null);
+        }
+
+        Evening(UUID player, LivingEntity spouse, int ship, int bed, int other, BlockPos at, BlockPos by, CosyBed frame, long now, StarGame stars, Vec3 from) {
             this.player = player;
             this.spouse = spouse.m_20148_();
             this.npc = spouse.m_19879_();
@@ -111,7 +124,12 @@ public final class CosyServer {
             this.by = by;
             this.frame = frame;
             this.seed = this.spouse.hashCode();
-            this.game = new CosyGame(RomanceActs.temper(spouse), Posture.SPOON, now * 31 + this.seed);
+            this.stars = stars;
+            this.from = from;
+            this.game = new CosyGame(RomanceActs.temper(spouse), stars == null ? Posture.SPOON : Posture.BACK, now * 31 + this.seed);
+            if (stars != null) {
+                this.game.calm();
+            }
             this.began = now;
             this.idle = now + IDLE;
         }
@@ -190,13 +208,7 @@ public final class CosyServer {
         if (e == null) {
             return "nobed";
         }
-        EVENINGS.put(e.player, e);
-        SPOUSES.put(e.spouse, e);
-        ABED.add(e.player);
-        if (!Powers.off(player)) {
-            player.getPersistentData().m_128379_(HELD, true);
-            Powers.set(player, true);
-        }
+        begins(e, player);
         Bedtime.ends(npc);
         RomanceActs.gesture(npc, com.hexhaki.piece.npc.Gesture.NONE, now);
         if (ship != null) {
@@ -212,6 +224,29 @@ public final class CosyServer {
         tell(e, player, now);
         say(e, player, npc, "first", null, now);
         return null;
+    }
+
+    /** The evening is theirs from now on: no powers in it. */
+    static void begins(Evening e, ServerPlayer player) {
+        EVENINGS.put(e.player, e);
+        SPOUSES.put(e.spouse, e);
+        ABED.add(e.player);
+        if (!Powers.off(player)) {
+            player.getPersistentData().m_128379_(HELD, true);
+            Powers.set(player, true);
+        }
+    }
+
+    /** {@code player}'s evening, or null. */
+    static Evening evening(LivingEntity player) {
+        return EVENINGS.get(player.m_20148_());
+    }
+
+    /** Whether {@code body} is one of two under the open sky. */
+    static boolean outdoors(LivingEntity body) {
+        Evening e = EVENINGS.get(body.m_20148_());
+        e = e == null ? SPOUSES.get(body.m_20148_()) : e;
+        return e != null && e.stars != null;
     }
 
     /** Two blocks' beds side by side: the head end of the left one (the player's) and of the right one, and the scene's frame in them. */
@@ -290,10 +325,12 @@ public final class CosyServer {
         EVENINGS.remove(e.player, e);
         SPOUSES.remove(e.spouse, e);
         ABED.remove(e.player);
-        if (npc != null) {
+        if (npc != null && e.stars == null) {
             Bedtime.after(npc, npc.m_9236_().m_46467_());
         }
-        if (npc instanceof Mob mob) {
+        if (npc instanceof Mob mob && e.stars != null) {
+            StarServer.rises(player, mob);
+        } else if (npc instanceof Mob mob) {
             FleetShip ship = e.ship >= 0 ? Decks.ship(npc.m_9236_(), e.ship) : null;
             if (ship != null) {
                 FleetServer.rises(mob, ship);
@@ -310,7 +347,7 @@ public final class CosyServer {
         }
         free(player);
         if (word != null && npc != null && npc.m_6084_()) {
-            Bubbles.say(npc, line(npc, player, word));
+            Bubbles.say(npc, e.stars != null ? StarServer.line(npc, player, word, null) : line(npc, player, word));
         }
     }
 
@@ -341,18 +378,26 @@ public final class CosyServer {
             end(e, player, npc, null);
             return;
         }
-        FleetShip ship = e.ship < 0 ? null : Decks.ship(level, e.ship);
-        if (ship != null && !FleetServer.moored(ship)) {
-            end(e, player, npc, "sailing"); // somebody has got her under way
-            return;
-        }
-        if (!player.m_5803_()) {
-            end(e, player, npc, e.asleep && RestServer.day(level) ? "morning" : "up");
-            return;
-        }
-        if (!lay(e, (Mob) npc, level)) {
-            end(e, player, npc, null);
-            return;
+        if (e.stars != null) {
+            String word = StarServer.over(e, player, (Mob) npc, level, now);
+            if (word != null) {
+                end(e, player, npc, word.isEmpty() ? null : word);
+                return;
+            }
+        } else {
+            FleetShip ship = e.ship < 0 ? null : Decks.ship(level, e.ship);
+            if (ship != null && !FleetServer.moored(ship)) {
+                end(e, player, npc, "sailing"); // somebody has got her under way
+                return;
+            }
+            if (!player.m_5803_()) {
+                end(e, player, npc, e.asleep && RestServer.day(level) ? "morning" : "up");
+                return;
+            }
+            if (!lay(e, (Mob) npc, level)) {
+                end(e, player, npc, null);
+                return;
+            }
         }
         if (e.covers >= 0) {
             under(e, player, npc, now);
@@ -361,13 +406,18 @@ public final class CosyServer {
             for (CosyGame.Event what : e.game.events()) {
                 came(e, player, npc, what, now);
             }
+            if (e.stars != null) {
+                StarServer.tick(e, player, npc, now);
+            }
             if (e.after > 0L && now >= e.after) {
                 e.after = 0L;
                 say(e, player, npc, "after", null, now);
             }
             if (now >= e.idle) {
                 e.idle = now + IDLE + npc.m_217043_().m_188503_(IDLE);
-                if (now - e.spoke > QUIET * 2 && e.game.want() == null) {
+                if (e.stars != null) {
+                    StarServer.idle(e, player, npc, now);
+                } else if (now - e.spoke > QUIET * 2 && e.game.want() == null) {
                     say(e, player, npc, npc.m_217043_().m_188503_(3) == 0 ? "in_" + word(e.game.lying()) : "idle", null, now);
                 }
             }
@@ -468,6 +518,9 @@ public final class CosyServer {
                 if (word == null) {
                     return;
                 }
+                if (e.stars != null && (word == CosyGame.Word.SLEEP || word == CosyGame.Word.BABY)) {
+                    return; // (at home, in bed)
+                }
                 if (word == CosyGame.Word.SLEEP) {
                     if (RestServer.day(level)) {
                         return;
@@ -517,7 +570,7 @@ public final class CosyServer {
 
     /** The spouse says one of {@code word}'s lines (null: nothing), and the player's screen hears what came of their touch. */
     private static void say(Evening e, ServerPlayer player, LivingEntity npc, String word, CosyGame.Event what, long now) {
-        String said = word == null ? "" : line(npc, player, word);
+        String said = word == null ? "" : e.stars != null ? StarServer.cosy(npc, player, word) : line(npc, player, word);
         if (!said.isEmpty()) {
             e.spoke = now;
         }
@@ -526,12 +579,15 @@ public final class CosyServer {
         }
     }
 
-    private static void tell(Evening e, ServerPlayer player, long now) {
+    static void tell(Evening e, ServerPlayer player, long now) {
         e.told = now;
         CosyGame g = e.game;
         PieceNetwork.around(player, new S2CCosy(player.m_19879_(), e.npc, e.asleep ? S2CCosy.ASLEEP : S2CCosy.AWAKE, e.ship, e.frame, g.before(), g.lying(), g.since(),
             g.act(), g.age(), g.gone(), (float) (g.warmth() / CosyGame.FULL), e.covers >= 0 ? null : g.want(), g.waited(), e.seed,
-            FamilyServer.canExpect(player, player.m_9236_().m_6815_(e.npc) instanceof LivingEntity npc ? npc : null), e.covers));
+            e.stars == null && FamilyServer.canExpect(player, player.m_9236_().m_6815_(e.npc) instanceof LivingEntity npc ? npc : null), e.covers, e.stars != null));
+        if (e.stars != null) {
+            PieceNetwork.sendTo(player, S2CStars.of(e.stars));
+        }
     }
 
     // ------------------------------------------------------------------------------------------------------ the ends of things

@@ -3,6 +3,7 @@ package net.minecraft.world.level.block;
 
 public class Blocks {
     /** AIR */ public static final Block f_50016_ = null;
+    /** SNOW, the layer (1.2.1: a quilt spread on it) */ public static final Block f_50125_ = null;
     /** WATER (HexGhoul's list) */ public static final Block f_49990_ = null;
     /** LAVA (HexGhoul's list) */ public static final Block f_49991_ = null;
     /** ICE (3.1.9: the Ice fruit's frozen bodies; verify/api-allowlist.txt) */ public static final Block f_50126_ = null;

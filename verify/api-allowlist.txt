@@ -1081,3 +1081,10 @@ C net/minecraft/world/level/block/TrapDoorBlock   # [srg] Mojang's own client ma
 M net/minecraft/client/renderer/entity/EntityRenderDispatcher m_114394_ (Lnet/minecraft/world/entity/Entity;F)I   # [srg] getPackedLightCoords: joined.tsrg fow "a (Lbfj;F)I m_114394_"
 M net/minecraft/world/level/block/state/BlockState m_60750_ (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/MenuProvider;   # [srg] getMenuProvider: joined.tsrg dca$a (BlockBehaviour$BlockStateBase) "b (Lcmm;Lgu;)Lbea; m_60750_", called through BlockState
 M net/minecraft/world/entity/PathfinderMob m_6087_ ()Z   # [srg] isPickable: joined.tsrg bfj (Entity) and bfz (LivingEntity) "bo ()Z m_6087_"; Civilian's and SeaFighter's super call
+F net/minecraft/world/effect/MobEffects f_19621_ Lnet/minecraft/world/effect/MobEffect;   # [srg] LUCK: joined.tsrg bfc "z f_19621_"
+F net/minecraft/world/level/block/Blocks f_50125_ Lnet/minecraft/world/level/block/Block;   # [srg] SNOW: joined.tsrg cpo "dN f_50125_"
+M net/minecraft/world/level/block/state/BlockState m_60783_ (Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;)Z   # [srg] isFaceSturdy: joined.tsrg dca$a (BlockBehaviour$BlockStateBase) "d (Lcls;Lgu;Lha;)Z m_60783_"
+M net/minecraft/client/multiplayer/ClientLevel m_104811_ (F)F   # [srg] getStarBrightness: joined.tsrg few "i (F)F m_104811_"
+M net/minecraft/client/Options m_193772_ ()I   # [srg] getEffectiveRenderDistance: joined.tsrg enr "ax ()I m_193772_"
+M net/minecraft/client/multiplayer/ClientLevel m_46722_ (F)F   # [srg] getRainLevel: joined.tsrg cmm (Level) "d (F)F m_46722_"
+M net/minecraft/client/multiplayer/ClientLevel m_46942_ (F)F   # [srg] getTimeOfDay: joined.tsrg cmt (LevelTimeAccess) "f (F)F m_46942_"

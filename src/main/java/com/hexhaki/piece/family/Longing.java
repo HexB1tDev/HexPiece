@@ -43,7 +43,8 @@ public final class Longing {
         BED(1_200, Gesture.PLEAD, "to go to bed together"),
         /** Said, and not waited for: whatever they crave is given like any gift (npc/Like). */
         CRAVE(0, Gesture.NONE, ""),
-        DANCE(1_200, Gesture.PLEAD, "to dance with them");
+        DANCE(1_200, Gesture.PLEAD, "to dance with them"),
+        STARS(1_200, Gesture.PLEAD, "to watch the stars with them");
 
         /** How much longing it eases once it is given. */
         public final int eases;
@@ -112,11 +113,12 @@ public final class Longing {
 
     /**
      * What they ask for, for {@code roll} (0..1): one still to be had ({@code date}: none yet today; {@code bed}: married, and late;
-     * {@code gift}: none yet today, or something craved still to come; {@code dance}: there is room for one), never {@code last} again.
+     * {@code gift}: none yet today, or something craved still to come; {@code dance}: there is room for one; {@code stars}: a clear night and a place to lie
+     * down), never {@code last} again.
      */
-    public static Ask pick(int need, boolean date, boolean bed, boolean gift, boolean dance, Ask last, double roll) {
+    public static Ask pick(int need, boolean date, boolean bed, boolean gift, boolean dance, boolean stars, Ask last, double roll) {
         int level = level(need);
-        int[] weights = {5, 5, 3, 3, date && level >= 2 ? 3 : 0, bed ? 5 : 0, gift ? 2 : 0, dance ? 3 : 0};
+        int[] weights = {5, 5, 3, 3, date && level >= 2 ? 3 : 0, bed ? 5 : 0, gift ? 2 : 0, dance ? 3 : 0, stars ? 4 : 0};
         if (last != null) {
             weights[last.ordinal()] = 0;
         }

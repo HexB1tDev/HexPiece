@@ -8,170 +8,290 @@
  * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
  * See LICENSE, LEGAL.md and CREDITS.md.
  */
-import com.hexhaki.piece.dragon.FireMesh;
-import com.hexhaki.piece.gear.StarArt;
-import com.hexhaki.piece.gear.StarClock;
-import com.hexhaki.piece.gomu.GomuArm;
-import com.hexhaki.piece.gomu.GomuClock;
-import com.hexhaki.piece.gomu.GomuScene;
-import com.hexhaki.piece.radiance.Prism;
+import com.hexhaki.piece.cosy.CosyArt;
+import com.hexhaki.piece.cosy.CosyBlanket;
+import com.hexhaki.piece.cosy.CosyBody;
+import com.hexhaki.piece.cosy.CosyGame;
+import com.hexhaki.piece.cosy.CosyLimb;
+import com.hexhaki.piece.cosy.CosyScene;
+import com.hexhaki.piece.cosy.CosyView;
+import com.hexhaki.piece.npc.Blinks;
+import com.hexhaki.piece.stars.OwnStars;
+import com.hexhaki.piece.stars.StarGame;
+import com.hexhaki.piece.stars.StarSky;
+import com.hexhaki.piece.ui.CosyHudView;
+import java.awt.image.BufferedImage;
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import javax.imageio.ImageIO;
 
 /**
- * Star Gun for FxPreview, the user at the scene's middle facing +z, the body it strikes {@code reach} blocks down the way:
- * {@code |xgun:t:reach[:haki]} the whole move at t ticks (wound up from 0, thrown at StarClock.WIND, the body flung after it bent);
- * {@code |xgun1:...} from the user's own eye.
+ * Two under the stars as the player sees them (stars/StarSky, cosy/CosyScene), with the screen over them (ui/CosyHudView):
+ * {@code StarShots OUT COLUMNS WxH SHOT...}; OUT ending in / writes one picture a shot. A shot is
+ * {@code TICKS:LOOK[:YAW/UP or auto[:LYING[:ACT/AGE[:SAID[:over]]]]]}: a night played by a steady hand for so many ticks, seen where that
+ * hand is ({@code auto}) or where told. {@code -Dseed}, {@code -Down} (they have a figure of their own already), {@code -Dher} (looking at them).
  */
 public final class StarShots {
     private StarShots() {
     }
 
-    static final int SEED = 41;
-
-    static boolean shot(FireMesh.Sink sink, double[] eye, String[] move) {
-        if (!move[0].startsWith("xgun")) {
-            return false;
-        }
-        boolean fp = move[0].endsWith("1");
-        double t = GomuShots.arg(move, 1, 0.0);
-        double reach = GomuShots.arg(move, 2, 12.0);
-        boolean haki = GomuShots.arg(move, 3, 0.0) > 0.0;
-        // everything behind the solid things, sorted by what is light and what is not, as the game's passes are
-        List<double[]> quads = new ArrayList<>();
-        List<int[]> colours = new ArrayList<>();
-        FireMesh.Sink light = (xyz, argb) -> {
-            quads.add(xyz.clone());
-            colours.add(argb.clone());
-        };
-        Prism.begin(JikiShots.cards(sink), 1);
-        try {
-            gun(sink, light, eye, fp, t, reach, haki);
-        } finally {
-            Prism.end();
-        }
-        for (int k = 0; k < quads.size(); k++) {
-            sink.quad(quads.get(k), colours.get(k));
-        }
-        return true;
+    record Shot(int ticks, String look, boolean auto, double yaw, double up, CosyScene.Posture lying, CosyScene.Act act, double age, String said, boolean over) {
     }
 
-    static void gun(FireMesh.Sink sink, FireMesh.Sink light, double[] eye, boolean fp, double t, double reach, boolean haki) {
-        int rim = haki ? 0xFF2A1A : 0;
-        double[] s = GomuShots.shoulder(eye, false, fp);
-        if (!fp) {
-            GomuShots.body(sink, eye, true, false);
+    static final byte[] STROKE = {0, 4, 1, 5, 8, 4, 6};
+    static final OwnStars OURS = new OwnStars("The Two Fools", 77, STROKE);
+
+    public static void main(String[] args) throws Exception {
+        String[] size = args[2].split("x");
+        int w = Integer.parseInt(size[0]);
+        int h = Integer.parseInt(size[1]);
+        ExecutorService pool = Executors.newFixedThreadPool(4);
+        List<Future<BufferedImage>> drawn = new ArrayList<>();
+        for (int i = 3; i < args.length; i++) {
+            String[] a = args[i].split(":");
+            boolean auto = a.length < 3 || a[2].equals("auto");
+            String[] at = auto ? new String[] {"0", "0"} : a[2].split("/");
+            String[] act = a.length > 4 ? a[4].split("/") : new String[] {"NONE", "0"};
+            Shot s = new Shot(Integer.parseInt(a[0]), a[1], auto, Double.parseDouble(at[0]), Double.parseDouble(at[1]),
+                CosyScene.Posture.valueOf(a.length > 3 ? a[3] : "BACK"), CosyScene.Act.valueOf(act[0]), Double.parseDouble(act[1]), a.length > 5 ? a[5].replace('_', ' ') : "",
+                a.length > 6);
+            drawn.add(pool.submit((Callable<BufferedImage>) () -> draw(s, w, h)));
         }
-        double[] at = {-eye[0], 1.8 * 0.64 - eye[1], reach - eye[2]};
-        double[] w = GomuShots.unit(at, s);
-        double far = Math.sqrt(Math.pow(at[0] - s[0], 2) + Math.pow(at[1] - s[1], 2) + Math.pow(at[2] - s[2], 2)) - StarClock.FULL * 0.9 - 0.15;
-        double[] up = {0, 1, 0};
-        double[] m = new double[3];
-        GomuArm.Shape shape = new GomuArm.Shape();
-        double coat = haki ? GomuClock.smooth(t / 14.0) : 0.0;
-        double thrown = t - StarClock.WIND;
-        double out = StarClock.out(far);
-        double struck = thrown - out;
-        double gone = struck - StarClock.BEND;
-        GomuArm.thickness = fp ? GomuArm.NEAR : 1.0;
-        double[] feet = {0.0, 0.0, reach};
-        if (thrown < 0.0) {
-            double r = StarClock.swelling(t);
-            double[] d = new double[3];
-            StarClock.drawn(t, d);
-            double k = 1.0;
-            if (fp) {
-                k = 0.45;
-                r *= 0.42;
-                m[0] = s[0] - 0.1;
-                m[1] = s[1] - 0.04;
-                m[2] = s[2] + 0.66 + 0.02 * Math.sin(t * 2.7);
-            } else {
-                m[0] = s[0] - w[0] * d[0] - d[1];
-                m[1] = s[1] - w[1] * d[0] + d[2];
-                m[2] = s[2] - w[2] * d[0];
+        pool.shutdown();
+        if (args[0].endsWith("/")) {
+            new File(args[0]).mkdirs();
+            for (int i = 0; i < drawn.size(); i++) {
+                ImageIO.write(drawn.get(i).get(), "png", new File(args[0], String.format("f%04d.png", i)));
             }
-            double[] f = fp ? w : GomuShots.unit(m, s);
-            GomuScene.limb(GomuShots.out(sink), s, m, f[0], f[1], f[2], up, -0.6, r, shape, false, true, coat, rim, 2);
-            StarArt.gather(light, m[0], m[1], m[2], f[0], f[1], f[2], t, r, k, haki, SEED);
-            target(sink, eye, feet, -1.0, -1.0);
             return;
         }
-        if (struck < 0.0) {
-            double d = StarClock.fist(thrown, far);
-            double turn = fp ? 0.0 : StarClock.turning(thrown);
-            along(m, s, w, fp ? Math.max(0.6, d) : d);
-            double[] p = new double[3];
-            StarClock.drawn(StarClock.WIND, p);
-            m[0] -= p[1] * turn;
-            m[1] += p[2] * turn;
-            double a = Math.PI * turn;
-            double[] f = {w[0] * Math.cos(a) - Math.sin(a), w[1] * Math.cos(a), w[2] * Math.cos(a)};
-            GomuScene.limb(GomuShots.out(sink), s, m, f[0], f[1], f[2], up, -0.6 + 0.6 * thrown / out, StarClock.thrown(thrown, far), shape, false, true, coat,
-                rim, 2);
-            target(sink, eye, feet, -1.0, -1.0);
-        } else if (gone < 0.0) {
-            along(m, s, w, far + StarClock.pressed(struck));
-            StarClock.taut(struck, far, shape);
-            GomuScene.limb(GomuShots.out(sink), s, m, w[0], w[1], w[2], up, 0.4 * struck / StarClock.BEND, StarClock.FULL * (1.0 + 0.03 * Math.sin(struck * 2.6)),
-                shape, false, true, coat, rim, 2);
-            target(sink, eye, feet, struck, -1.0);
-            StarArt.press(light, at[0], at[1], at[2], w[0], w[1], w[2], struck, haki, SEED);
-        } else {
-            double from = far + StarClock.DEEP;
-            along(m, s, w, StarClock.gone(gone, from, StarClock.PAST));
-            StarClock.slack(gone, from, StarClock.PAST, shape);
-            GomuScene.limb(GomuShots.out(sink), s, m, w[0], w[1], w[2], up, 0.4, StarClock.shrinking(gone, from), shape, false, true, coat, rim, 2);
-            double[] line = new double[3 * 14];
-            for (int k = 0; k < 14; k++) {
-                double a = Math.max(0.0, gone - k);
-                double z = 6.5 * (1.0 - Math.pow(0.91, a)) / 0.09;
-                double y = 0.7 * (1.0 - Math.pow(0.98, a)) / 0.02 - 0.04 * a * a;
-                line[k * 3] = feet[0] - eye[0];
-                line[k * 3 + 1] = feet[1] + y + 0.9 - eye[1];
-                line[k * 3 + 2] = feet[2] + 1.5 + z - eye[2];
-            }
-            target(sink, eye, new double[] {line[0] + eye[0], line[1] - 0.9 + eye[1], line[2] + eye[2]}, -1.0, gone);
-            StarArt.trail(light, line, 14, 0.4, 1.0, haki, SEED);
-            StarArt.burst(light, at[0] + w[0] * 1.5, at[1] + w[1] * 1.5, at[2] + w[2] * 1.5, w[0], w[1], w[2], gone, true, haki, SEED);
+        int columns = Math.min(Integer.parseInt(args[1]), drawn.size());
+        BufferedImage sheet = new BufferedImage(w * columns, h * ((drawn.size() + columns - 1) / columns), BufferedImage.TYPE_INT_RGB);
+        for (int i = 0; i < drawn.size(); i++) {
+            sheet.getGraphics().drawImage(drawn.get(i).get(), i % columns * w, i / columns * h, null);
         }
-        StarArt.flight(light, s[0], s[1], s[2], w[0], w[1], w[2], thrown, far, haki, SEED);
-        GomuArm.thickness = 1.0;
+        ImageIO.write(sheet, "png", new File(args[0]));
     }
 
-    static void along(double[] m, double[] s, double[] w, double d) {
-        for (int k = 0; k < 3; k++) {
-            m[k] = s[k] + w[k] * d;
-        }
+    private static double[] angles(double[] at) {
+        return new double[] {Math.toDegrees(Math.atan2(at[0], at[2])), Math.toDegrees(Math.asin(at[1]))};
     }
 
-    /** The body struck, facing the user, its skin cut small and moved as client/gear/RubberBody does. */
-    static void target(FireMesh.Sink sink, double[] eye, double[] feet, double bent, double flung) {
-        double[] from = new double[3];
-        FireMesh.Sink fine = (xyz, argb) -> {
-            double[] q = new double[12];
-            double[] p = new double[3];
-            for (int k = 0; k < 4; k++) {
-                p[0] = xyz[k * 3] - from[0];
-                p[1] = xyz[k * 3 + 1] - from[1];
-                p[2] = xyz[k * 3 + 2] - from[2];
-                if (bent >= 0.0) {
-                    StarClock.fold(bent, 1.8 * 0.64, 1.8, p);
-                } else if (flung >= 0.0) {
-                    StarClock.wobble(flung, 1.8, p);
+    /** The night after {@code ticks}, each star joined as the hand comes to it. */
+    static StarSky.State played(int ticks) {
+        StarSky.State s = new StarSky.State();
+        boolean own = Boolean.getBoolean("own");
+        StarGame g = new StarGame(Integer.getInteger("seed", 7), own);
+        s.game = g;
+        s.layout = OURS.seed();
+        s.own = own ? OURS : OwnStars.NONE;
+        double[] look = {0.0, StarSky.UP};
+        for (int t = 0; t < ticks; t++) {
+            g.tick();
+            double[] to = {0.0, StarSky.UP};
+            s.drawing = false;
+            switch (g.phase()) {
+                case SHOW, TOLD -> to = angles(middle(StarSky.figure(g.figure(), g.index())));
+                case TRACE -> {
+                    to = angles(StarSky.figure(g.figure(), g.index())[g.next()]);
+                    s.drawing = g.reached() > 0;
                 }
-                q[k * 3] = p[0] + feet[0] - eye[0];
-                q[k * 3 + 1] = p[1] + feet[1] - eye[1];
-                q[k * 3 + 2] = p[2] + feet[2] - eye[2];
+                case DRAW -> {
+                    if (g.since() > 50) {
+                        to = angles(StarSky.own(s.layout, true)[STROKE[Math.min(s.joined, STROKE.length - 1)]]);
+                        s.drawing = s.joined > 0;
+                    }
+                }
+                default -> {
+                }
             }
-            sink.quad(q, argb);
-        };
-        // every face of it, whichever way it is turned once bent: only those turned to the eye are given, so it is looked at from all sides
-        for (int k = 0; k < 6; k++) {
-            java.util.Arrays.fill(from, 0.0);
-            from[k / 2] = k % 2 == 0 ? 60.0 : -60.0;
-            com.hexhaki.piece.horo.AstralArt.left(NikaShots.skin(fine), com.hexhaki.piece.client.npc.StylePoser.sample("none", 0.0F),
-                new com.hexhaki.piece.style.StyleShow.Place(from[0], from[1], from[2], 180.0));
+            double was = look[0];
+            double wasUp = look[1];
+            double dx = Math.IEEEremainder(to[0] - look[0], 360.0);
+            double dy = to[1] - look[1];
+            double go = Math.min(1.0, 1.1 / Math.max(1.0E-6, Math.hypot(dx * Math.cos(Math.toRadians(look[1])), dy)));
+            look[0] += dx * go;
+            look[1] += dy * go;
+            if (g.phase() == StarGame.Phase.TRACE && g.since() > 20) {
+                int star = StarSky.under(StarSky.figure(g.figure(), g.index()), was, wasUp, look[0], look[1]);
+                if (star >= 0) {
+                    g.trace(star);
+                }
+            } else if (g.phase() == StarGame.Phase.DRAW && g.since() > 50) {
+                int star = StarSky.under(StarSky.own(s.layout, true), was, wasUp, look[0], look[1]);
+                if (s.joined < STROKE.length && star == STROKE[s.joined]) {
+                    s.stroke[s.joined++] = (byte) star;
+                    if (s.joined == STROKE.length) {
+                        g.drawn(STROKE);
+                        s.own = OURS;
+                    }
+                }
+            }
         }
+        s.yaw = look[0];
+        s.up = look[1];
+        s.time = ticks;
+        return s;
+    }
+
+    private static double[] middle(double[][] at) {
+        double[] m = new double[3];
+        for (double[] p : at) {
+            for (int i = 0; i < 3; i++) {
+                m[i] += p[i] / at.length;
+            }
+        }
+        double n = Math.sqrt(m[0] * m[0] + m[1] * m[1] + m[2] * m[2]);
+        return new double[] {m[0] / n, m[1] / n, m[2] / n};
+    }
+
+    static BufferedImage draw(Shot m, int w, int h) throws Exception {
+        People.Canvas to = new People.Canvas(w, h, 2);
+        to.sky(0x070A1C, 0x141B3A);
+        People.Body her = PeopleShots.body(m.look());
+        int seed = her.seed;
+        double[] c = CosyScene.at(m.lying(), m.lying(), 1000.0, m.act(), m.age(), -1.0, 40.0 + m.ticks(), 0.3, seed, her.wide(), her.tall(), new double[CosyScene.CHANNELS]);
+        StarSky.State s = played(m.ticks());
+        if (!m.auto()) {
+            s.yaw = m.yaw();
+            s.up = m.up();
+        }
+        double[] eye = {c[CosyScene.EYE], c[CosyScene.EYE + 1], c[CosyScene.EYE + 2]};
+        if (m.over()) {
+            eye = CosyView.over(m.yaw(), m.up(), new double[3]);
+            to.aim(eye, CosyView.BED, CosyView.BESIDE);
+        } else if (Boolean.getBoolean("her")) {
+            double dx = c[CosyScene.AIM] - eye[0];
+            double dy = c[CosyScene.AIM + 1] - eye[1];
+            double dz = c[CosyScene.AIM + 2] - eye[2];
+            double yaw = Math.toDegrees(Math.atan2(-dx, dz));
+            to.look(eye, yaw, Math.toDegrees(Math.atan2(-dy, Math.hypot(dx, dz))), -c[CosyScene.LEAN] * CosyView.tip(yaw, 0.0), CosyView.WITHIN);
+        } else {
+            to.look(eye, 180.0 + s.yaw, -s.up, 0.0, CosyView.WITHIN);
+        }
+        double[] from = eye;
+        com.hexhaki.piece.dragon.FireMesh.Sink sky = (xyz, argb) -> {
+            double[][] p = new double[4][];
+            double[] rgb = new double[3];
+            double a = 0.0;
+            for (int i = 0; i < 4; i++) {
+                p[i] = new double[] {from[0] + xyz[i * 3], from[1] + xyz[i * 3 + 1], from[2] - xyz[i * 3 + 2]};
+                a += (argb[i] >>> 24) / 255.0 / 4.0;
+            }
+            shaded(to, p, argb);
+        };
+        synchronized (CosyArt.class) {
+            StarSky.draw(sky, s, 80.0, Boolean.getBoolean("her") ? 80.0 : 3.4);
+        }
+        // the ground, a hill or two
+        to.warm = new double[] {0.52, 0.60, 0.92};
+        double floor = -CosyBlanket.THICK;
+        for (int x = -14; x < 14; x++) {
+            for (int z = -16; z < 8; z++) {
+                to.quad(new double[][] {{x, floor, z}, {x + 1, floor, z}, {x + 1, floor, z + 1}, {x, floor, z + 1}}, null, null, (x + z & 1) == 0 ? 0x2F4A2B : 0x2B4528, false);
+            }
+        }
+        to.lamps = CosyView.LAMPS;
+        to.warm = new double[] {1.0, 0.94, 0.86};
+        BufferedImage pillow = People.image(CosyShots.COSY + "pillow.png");
+        BufferedImage cloth = People.image(CosyShots.COSY + "blanket.png");
+        CosyBlanket.quilt(CosyShots.sink(to, cloth, 0x4B5F9E, true));
+        CosyBlanket.pillow(0.50, 0.06, 0.44, c[CosyScene.HEAD], CosyShots.sink(to, pillow, 0xFFFFFF, false));
+        CosyBlanket.pillow(-0.50, 0.06, 0.44, c[CosyScene.ME], CosyShots.sink(to, pillow, 0xFFFFFF, false));
+        String file = People.SKINS + m.look();
+        com.hexhaki.piece.npc.Build build = her.build();
+        CosyLimb.Sink skin = CosyShots.sink(to, People.image(file + ".png"), 0xFFFFFF, false);
+        CosyBody.draw(c, CosyScene.HEAD, new CosyBody.Figure(build.shoulders(), build.hips(), her.woman ? build.chest() : 0.0, 0.0, true), skin);
+        CosyBody.head(c, CosyScene.HEAD, skin);
+        if (c[CosyScene.SHUT] > 0.5 || Blinks.shut(seed, m.ticks())) {
+            CosyBody.head(c, CosyScene.HEAD, CosyShots.sink(to, People.image(file + "_closed.png"), 0xFFFFFF, false));
+        }
+        CosyLimb.Sink own = CosyShots.sink(to, People.image(CosyShots.mine), 0xFFFFFF, false);
+        if (m.over()) {
+            CosyBody.draw(c, CosyScene.ME, new CosyBody.Figure(1.0, 1.0, 0.0, 0.0, true), own);
+            CosyBody.head(c, CosyScene.ME, own);
+        } else {
+            CosyBody.own(c, new CosyBody.Figure(1.0, 1.0, 0.0, 0.0, true), own);
+        }
+        CosyBlanket.draw(c, 1.0, her.woman ? build.chest() : 0.0, CosyShots.sink(to, cloth, 0xB0384A, true));
+        BufferedImage out = to.image();
+        if (m.over()) {
+            return out;
+        }
+        BufferedImage lit = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
+        java.awt.Graphics2D g = lit.createGraphics();
+        g.drawImage(out, 0, 0, null);
+        double scale = w >= 800 ? 2.0 : 1.5;
+        g.scale(scale, scale);
+        CosyHudView.State hud = new CosyHudView.State();
+        StarGame game = s.game;
+        hud.name = "Mira";
+        hud.sky = true;
+        hud.row = Boolean.getBoolean("her") ? CosyHudView.Row.TOUCH : CosyHudView.Row.STARS;
+        hud.lying = m.lying();
+        hud.act = m.act();
+        hud.age = m.age();
+        hud.held = m.act() != CosyScene.Act.NONE;
+        hud.warmth = Math.min(1.0, m.ticks() / 3200.0);
+        hud.draws = game.phase() == StarGame.Phase.TRACE || game.phase() == StarGame.Phase.DRAW;
+        hud.another = game.phase() == StarGame.Phase.FREE;
+        hud.wish = game.wishing() >= 0;
+        hud.hand = hud.draws ? 1.0 : 0.0;
+        hud.drawing = s.drawing;
+        hud.hint = m.ticks() < 200;
+        hud.time = m.ticks();
+        hud.said = m.said();
+        hud.saidFor = m.said().isEmpty() ? -1.0 : 30.0;
+        boolean own2 = game.phase() == StarGame.Phase.NAMED || game.phase() == StarGame.Phase.REMEMBER;
+        if (game.phase() == StarGame.Phase.TOLD || own2) {
+            hud.title = own2 ? s.own.name() : game.figure().title;
+            hud.below = own2 ? "yours and Mira's" : game.index() + 1 + " of " + StarGame.ROUNDS;
+            hud.titleFor = game.since();
+        }
+        CosyHudView.draw(new UiPreview.ImageCanvas(g), (int) (w / scale), (int) (h / scale), hud);
+        g.dispose();
+        return lit;
+    }
+
+    /** A quad of light with a colour at each corner, in as many flat pieces as it takes. */
+    static void shaded(People.Canvas to, double[][] p, int[] argb) {
+        int n = 4;
+        boolean flat = argb[0] == argb[1] && argb[1] == argb[2] && argb[2] == argb[3];
+        if (flat) {
+            n = 1;
+        }
+        for (int i = 0; i < n; i++) {
+            for (int j = 0; j < n; j++) {
+                double[][] q = {mix(p, i / (double) n, j / (double) n), mix(p, (i + 1.0) / n, j / (double) n), mix(p, (i + 1.0) / n, (j + 1.0) / n),
+                    mix(p, i / (double) n, (j + 1.0) / n)};
+                double u = (i + 0.5) / n;
+                double v = (j + 0.5) / n;
+                double[] c = new double[4];
+                double[] k = {(1 - u) * (1 - v), u * (1 - v), u * v, (1 - u) * v};
+                for (int x = 0; x < 4; x++) {
+                    for (int b = 0; b < 4; b++) {
+                        c[b] += k[x] * (argb[x] >>> 24 - 8 * b & 255);
+                    }
+                }
+                to.alpha = c[0] / 255.0;
+                if (to.alpha > 0.004) {
+                    to.quad(q, null, null, (int) c[1] << 16 | (int) c[2] << 8 | (int) c[3], false);
+                }
+            }
+        }
+        to.alpha = 1.0;
+    }
+
+    private static double[] mix(double[][] p, double u, double v) {
+        double[] out = new double[3];
+        for (int i = 0; i < 3; i++) {
+            out[i] = p[0][i] * (1 - u) * (1 - v) + p[1][i] * u * (1 - v) + p[2][i] * u * v + p[3][i] * (1 - u) * v;
+        }
+        return out;
     }
 }

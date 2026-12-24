@@ -21,4 +21,5 @@ public class Options {
     /** keyDrop (6.9.2) */ public KeyMapping f_92094_;
     /** keyPickItem (6.9.2) */ public KeyMapping f_92097_;
     /** keyHotbarSlots (6.9.2) */ public KeyMapping[] f_92056_;
+    /** getEffectiveRenderDistance, in chunks (1.2.1) */ public int m_193772_() { throw new UnsupportedOperationException(); }
 }

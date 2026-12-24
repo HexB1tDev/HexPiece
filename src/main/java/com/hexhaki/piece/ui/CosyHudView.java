@@ -26,7 +26,9 @@ import java.util.List;
 public final class CosyHudView {
     /** Which patches are up. */
     public enum Row {
-        TOUCH, LYING, WORDS
+        TOUCH, LYING, WORDS,
+        /** Under the open sky, looking up (stars/StarGame). */
+        STARS
     }
 
     /** One patch: its picture (tools/cosy_art.py's order), its words. */
@@ -42,6 +44,11 @@ public final class CosyHudView {
     /** What there is to say in its place while the two of them can wish for one. */
     static final Patch BABY = new Patch(19, "Have a baby");
     public static final int BABY_KEY = 2;
+    static final Patch[] STARS = {new Patch(20, "Draw"), new Patch(23, "Come closer"), new Patch(2, "Kiss"), new Patch(3, "Hold hands"), new Patch(21, "Wish"),
+        new Patch(22, "Look at them"), new Patch(6, "Get up")};
+    static final Patch CLOSER = new Patch(7, "Beside me");
+    static final Patch ANOTHER = new Patch(20, "Another");
+    static final Patch SKYWARD = new Patch(22, "Look up");
     /** What a touch key holds, what a lying key lies as. */
     private static final Act[] ACTS = {Act.HAIR, Act.SQUEEZE, Act.KISS, Act.HANDS, Act.TICKLE, null, null};
     private static final Posture[] LIES = {Posture.BACK, Posture.SPOON, Posture.FACE, Posture.CHEST, Posture.LAP, null, null};
@@ -79,6 +86,18 @@ public final class CosyHudView {
         public boolean baby;
         /** Under the blanket: nothing but what is said. */
         public boolean under;
+        /** Out under the stars. What the first key can do there now: draw, or ask for another; whether there is one to wish on. */
+        public boolean sky;
+        public boolean draws;
+        public boolean another;
+        public boolean wish;
+        /** A figure's name across the sky, ticks since (negative: none), and a word below it. */
+        public String title = "";
+        public String below = "";
+        public double titleFor = -1.0;
+        /** Where the hand is: the middle of the view (0: not shown), and whether it draws. */
+        public double hand;
+        public boolean drawing;
         /** The hint about the right button (the first moments). */
         public boolean hint = true;
     }
@@ -98,6 +117,8 @@ public final class CosyHudView {
     public static final int HALF = 158;
     public static final int HIGH = 114;
     public static final int SAID = 110;
+    /** A figure's name is up for so long (ticks). */
+    public static final double TITLED = 130.0;
 
     private CosyHudView() {
     }
@@ -107,6 +128,7 @@ public final class CosyHudView {
             case TOUCH -> TOUCH;
             case LYING -> LYING;
             case WORDS -> WORDS;
+            case STARS -> STARS;
         };
     }
 
@@ -143,6 +165,9 @@ public final class CosyHudView {
     }
 
     static boolean open(State s, int key) {
+        if (s.row == Row.STARS) {
+            return key == 0 ? s.draws || s.another : key != 4 || s.wish;
+        }
         return !(s.row == Row.WORDS && key == 5 && !s.night) && !(s.row == Row.LYING && LIES[key] == s.lying);
     }
 
@@ -165,19 +190,76 @@ public final class CosyHudView {
         double flip = CosyScene.smooth(s.turned);
         for (int i = 0; i < 7; i++) {
             int x = left + i * pitch + (pitch - PATCH) / 2;
-            boolean on = s.row == Row.TOUCH && s.held && ACTS[i] != null && ACTS[i] == s.act;
+            Act does = s.row == Row.STARS ? i == 2 ? Act.KISS : i == 3 ? Act.HANDS : null : ACTS[i];
+            boolean on = (s.row == Row.TOUCH || s.row == Row.STARS) && s.held && does != null && does == s.act || s.row == Row.STARS && i == 0 && s.drawing;
             boolean here = s.row == Row.LYING && LIES[i] == s.lying && LIES[i] != null;
             // each turns over a moment after the one before it
             double own = Math.max(0.0, Math.min(1.0, flip * 1.6 - i * 0.1));
-            patch(c, x, top, s.row == Row.WORDS && s.baby && i == BABY_KEY ? BABY : row[i], s, i, on, here, i == wanted, open(s, i), own);
+            patch(c, x, top, patch(s, row, i), s, i, on, here, i == wanted || s.row == Row.STARS && i == 4 && s.wish, open(s, i), own);
         }
+        if (s.row == Row.STARS) {
+            hand(c, width, height, s);
+        }
+        title(c, width, height, s);
         hearts(c, width / 2, top - 19, s);
         said(c, width, top - 36, s);
         if (s.want != null) {
             wish(c, width, height, s);
         }
-        if (s.hint && s.row == Row.TOUCH) {
+        if (s.hint && (s.row == Row.TOUCH || s.row == Row.STARS)) {
             c.bigText("Right click: talk", width / 2 + 44, top - 15, 0xFFD9B8B0, true, 0.8F);
+        }
+    }
+
+    /** What is on patch {@code i} as things stand. */
+    private static Patch patch(State s, Patch[] row, int i) {
+        if (s.row == Row.WORDS && s.baby && i == BABY_KEY) {
+            return BABY;
+        }
+        if (s.row == Row.TOUCH && s.sky && i == 5) {
+            return SKYWARD;
+        }
+        if (s.row == Row.STARS && i == 0 && s.another) {
+            return ANOTHER;
+        }
+        return s.row == Row.STARS && i == 1 && s.lying == Posture.CHEST ? CLOSER : row[i];
+    }
+
+    /** The hand in the sky: a soft dot where one looks, a ring round it while it draws. */
+    private static void hand(UiCanvas c, int width, int height, State s) {
+        if (s.hand <= 0.02) {
+            return;
+        }
+        int a = (int) (200 * Math.min(1.0, s.hand));
+        float x = width / 2.0F;
+        float y = height / 2.0F;
+        PirateUi.circle(c, x, y, s.drawing ? 1.8F : 1.3F, a << 24 | 0xFFF1CF);
+        if (s.drawing) {
+            for (int i = 0; i < 12; i++) {
+                double p = i * Math.PI / 6.0;
+                double q = (i + 1) * Math.PI / 6.0;
+                PirateUi.line(c, (float) (x + 5.0 * Math.sin(p)), (float) (y - 5.0 * Math.cos(p)), (float) (x + 5.0 * Math.sin(q)), (float) (y - 5.0 * Math.cos(q)), 0.8F,
+                    a * 3 / 4 << 24 | 0xFFD98A);
+            }
+        }
+    }
+
+    /** The name of what is up there. */
+    private static void title(UiCanvas c, int width, int height, State s) {
+        if (s.titleFor < 0.0 || s.titleFor > TITLED || s.title.isEmpty()) {
+            return;
+        }
+        double k = CosyScene.smooth((s.titleFor - 6.0) / 16.0) * CosyScene.smooth((TITLED - s.titleFor) / 24.0);
+        int a = (int) (255 * k);
+        if (a < 10) {
+            return;
+        }
+        int y = Math.round(height * 0.12F);
+        c.bigCentered(s.title, width / 2, y, a << 24 | 0xFFE9B8, true, 1.6F);
+        int half = (int) (c.width(s.title) * 0.8 * CosyScene.smooth((s.titleFor - 10.0) / 26.0)) + 6;
+        c.fill(width / 2 - half, y + 17, width / 2 + half, y + 18, a / 2 << 24 | 0xFFD98A);
+        if (!s.below.isEmpty()) {
+            small(c, s.below, width / 2, y + 22, a << 24 | 0xCFD9F4, 0.8F);
         }
     }
 
@@ -221,7 +303,7 @@ public final class CosyHudView {
             c.fill(-half + 1, -h + 1, half - 1, h - 1, 0x9A3A1822);
         }
         c.pop();
-        if (on && s.act != Act.NONE) {
+        if (on && s.act != Act.NONE && !(s.row == Row.STARS && key == 0)) {
             ring(c, cx, cy, s);
         }
         if (key == 6 && s.row != Row.WORDS && s.rising > 0.0) {

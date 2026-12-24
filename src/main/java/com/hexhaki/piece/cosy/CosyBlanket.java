@@ -32,6 +32,11 @@ public final class CosyBlanket {
     static final int HEM = 3;
     /** Where on a body it ends (the model's pixels down from the neck). */
     static final double WAIST = 9.6;
+    /** A quilt on the ground: half its breadth, where it ends over the pillows and at the feet (h), how thick it is. */
+    static final double SPREAD = 1.12;
+    static final double SPREAD_HEAD = 0.46;
+    static final double SPREAD_FOOT = -1.62;
+    public static final double THICK = 0.07;
     /** Drawn up over both heads it ends here, behind them (h). */
     static final double HOOD = 0.45;
 
@@ -229,6 +234,42 @@ public final class CosyBlanket {
             }
         }
         return top;
+    }
+
+    /** A thick quilt spread on the ground to lie on (stars/StarGame), its top at the scene's own height. */
+    public static void quilt(CosyLimb.Sink to) {
+        int across = 10;
+        int along = 11;
+        double[][][] at = new double[along + 1][across + 1][];
+        for (int i = 0; i <= along; i++) {
+            for (int j = 0; j <= across; j++) {
+                double r = -SPREAD + 2.0 * SPREAD * j / across;
+                double h = SPREAD_HEAD + (SPREAD_FOOT - SPREAD_HEAD) * i / along;
+                boolean rim = i == 0 || j == 0 || i == along || j == across;
+                double out = rim ? 0.02 * Math.sin(j * 1.9 + i * 2.7) : 0.0;
+                at[i][j] = new double[] {r + (j == 0 || j == across ? out : 0.0), rim ? -THICK * 0.55 : 0.004 * Math.sin(j * 2.3 + i * 1.7), h + (i == 0 || i == along ? out : 0.0)};
+            }
+        }
+        for (int i = 0; i < along; i++) {
+            for (int j = 0; j < across; j++) {
+                face(to, at[i][j], at[i][j + 1], at[i + 1][j + 1], at[i + 1][j], (double) j / across, (double) i / along, (double) (j + 1) / across, (double) (i + 1) / along);
+            }
+        }
+        // down to the ground all round
+        for (int j = 0; j < across; j++) {
+            for (int i = 0; i <= along; i += along) {
+                double[] a = at[i][j];
+                double[] b = at[i][j + 1];
+                face(to, a, b, new double[] {b[0], -THICK, b[2]}, new double[] {a[0], -THICK, a[2]}, 0.0, 0.0, 1.0, 0.06);
+            }
+        }
+        for (int i = 0; i < along; i++) {
+            for (int j = 0; j <= across; j += across) {
+                double[] a = at[i][j];
+                double[] b = at[i + 1][j];
+                face(to, a, b, new double[] {b[0], -THICK, b[2]}, new double[] {a[0], -THICK, a[2]}, 0.0, 0.0, 1.0, 0.06);
+            }
+        }
     }
 
     /** A plump pillow, its middle at ({@code r}, {@code h}), pressed in where a head lies at {@code head} (r). */

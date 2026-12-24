@@ -859,9 +859,9 @@ public final class BossTests {
     static void guardEffects() throws Exception {
         String guard = Files.readString(Path.of(SRC + "boss/BossGuard.java"));
         Set<String> stuns = Set.of("f_19597_", "f_19613_", "f_19610_", "f_19604_", "f_19591_", "f_19609_", "f_19603_");
-        // speed, resistance, regeneration, poison, wither, glowing, hunger, night vision, strength, health boost, absorption: a boost or plain damage
+        // speed, resistance, regeneration, poison, wither, glowing, hunger, night vision, strength, health boost, absorption, luck: a boost or plain damage
         Set<String> harmless = Set.of("f_19596_", "f_19606_", "f_19605_", "f_19614_", "f_19615_", "f_19619_", "f_19612_", "f_19611_",
-            "f_19600_", "f_19616_", "f_19617_");
+            "f_19600_", "f_19616_", "f_19617_", "f_19621_");
         for (String s : stuns) {
             Check.that(guard.contains("MobEffects." + s), "a boss refuses " + s);
         }
@@ -947,6 +947,7 @@ public final class BossTests {
         Map.entry("server/Bedtime.java", "a spouse sitting up in bed"),
         Map.entry("server/CarryServer.java", "a partner in the player's own arms"),
         Map.entry("server/DanceServer.java", "the player's own partner, in a dance with them"),
+        Map.entry("server/StarServer.java", "the player's own partner, beside them on a quilt"),
         Map.entry("fleet/CrateHook.java", "its own hook"),
         Map.entry("fleet/FloatingCrate.java", "its own crate"),
         Map.entry("fleet/Whirlpool.java", "its own whirlpool"),

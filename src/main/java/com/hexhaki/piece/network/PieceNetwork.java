@@ -86,8 +86,9 @@ public final class PieceNetwork {
      * 90 (1.0.5): a player's legend, its Dread and auras (S2CLegend 93); the renown, title and aura of everyone seen (S2CProfile).
      * 92 (1.1.1): S2CProfile and S2CConquerorClash carry no alignment. 93 (1.1.4): in bed together (S2CCosy 94, S2CCosyWord 95, C2SCosy
      * 96), one more answer in a talk. 94 (1.1.9): a partner in the arms (S2CCarry 97, C2SCarry 98), a slow dance (S2CDance 99, S2CDanceWord
-     * 100, C2SDance 101), one more answer in a talk. 95 (1.2.0): a baby wished for in bed (S2CCosy). */
-    private static final String PROTOCOL = "95";
+     * 100, C2SDance 101), one more answer in a talk. 95 (1.2.0): a baby wished for in bed (S2CCosy).
+     * 96 (1.2.1): the stars watched together (S2CStars 102, C2SStars 103, S2COwnStars 104, S2CCosy), one more answer in a talk. */
+    private static final String PROTOCOL = "96";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;
@@ -235,6 +236,10 @@ public final class PieceNetwork {
         CHANNEL.registerMessage(99, S2CDance.class, S2CDance::encode, S2CDance::decode, S2CDance::handle);
         CHANNEL.registerMessage(100, S2CDanceWord.class, S2CDanceWord::encode, S2CDanceWord::decode, S2CDanceWord::handle);
         CHANNEL.registerMessage(101, C2SDance.class, C2SDance::encode, C2SDance::decode, C2SDance::handle);
+        // 1.2.1: the stars watched together (server/StarServer, client/cosy/StarFx)
+        CHANNEL.registerMessage(102, S2CStars.class, S2CStars::encode, S2CStars::decode, S2CStars::handle);
+        CHANNEL.registerMessage(103, C2SStars.class, C2SStars::encode, C2SStars::decode, C2SStars::handle);
+        CHANNEL.registerMessage(104, S2COwnStars.class, S2COwnStars::encode, S2COwnStars::decode, S2COwnStars::handle);
     }
 
     /** A power's key: nothing comes of it while its player is in bed with their spouse, or in the middle of a kiss, a hug or a dance. */

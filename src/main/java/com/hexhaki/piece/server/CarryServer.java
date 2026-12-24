@@ -165,8 +165,13 @@ public final class CarryServer {
 
     /** The player's arms or body are taken by something else. */
     static boolean taken(ServerPlayer player) {
+        return engaged(player) || CosyServer.abed(player);
+    }
+
+    /** ... by anything but a scene for the two of them (server/CosyServer). */
+    static boolean engaged(ServerPlayer player) {
         return player.m_20159_() || player.m_5803_() || player.m_21255_() || player.m_6069_() || player.m_204029_(FluidTags.f_13131_) || player.m_5833_()
-            || player.f_20916_ > 0 || RomanceActs.busy(player) || Rage.grieving(player) || NikaAwakening.on(player) || CosyServer.abed(player);
+            || player.f_20916_ > 0 || RomanceActs.busy(player) || Rage.grieving(player) || NikaAwakening.on(player);
     }
 
     /** {@code player} sweeps {@code npc} up; false if it cannot be now. */

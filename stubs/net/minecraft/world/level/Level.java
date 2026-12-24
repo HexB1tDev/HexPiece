@@ -37,4 +37,6 @@ public abstract class Level implements LevelAccessor {
     /** getRecipeManager (5.1.6) */ public net.minecraft.world.item.crafting.RecipeManager m_7465_() { throw new UnsupportedOperationException(); }
     /** registryAccess (5.1.6: Level's own) */ public net.minecraft.core.RegistryAccess m_9598_() { throw new UnsupportedOperationException(); }
     /** getMinBuildHeight */ public int m_141937_() { throw new UnsupportedOperationException(); }
+    /** getRainLevel (1.2.1) */ public float m_46722_(float partial) { throw new UnsupportedOperationException(); }
+    /** LevelTimeAccess.getTimeOfDay (1.2.1) */ public float m_46942_(float partial) { throw new UnsupportedOperationException(); }
 }

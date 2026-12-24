@@ -381,6 +381,28 @@ public final class Decks {
         return top;
     }
 
+    /**
+     * The height (her own frame's) of {@code ship}'s open deck under every one of {@code at} (x, z of her own frame), about {@code y}: level,
+     * nothing of hers standing on it or over it; NaN where it is not.
+     */
+    public static double open(Level level, FleetShip ship, double[][] at, double y) {
+        DeckSolver solver = side(level).solver;
+        double floor = Double.NaN;
+        double[] w = new double[3];
+        for (double[] p : at) {
+            double here = solver.floorUnder(ship.type, p[0], y + 0.3, p[1], 0.1, 0.7);
+            if (Double.isNaN(here) || !Double.isNaN(floor) && Math.abs(here - floor) > 0.02) {
+                return Double.NaN;
+            }
+            floor = here;
+            ship.frame.toWorld(p[0], here, p[1], w);
+            if (solver.penetration(ship.type, p[0], here + 0.02, p[1], 0.2, 1.2) > 0.001 || deckTop(level, w[0], w[2]) > w[1] + 1.0) {
+                return Double.NaN;
+            }
+        }
+        return floor;
+    }
+
     /** Whether an entity's body (its feet's middle, a little up) is in a ship's dry hold. */
     public static boolean dry(Entity e) {
         if (e instanceof FleetShip) {

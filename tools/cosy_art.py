@@ -196,10 +196,33 @@ def icons():
     i.box(CREAM[0], 4, 7, 11, 8).box(THEM[2], 9, 6, 11, 7).box((142, 94, 54), 3, 12, 4, 12).box((142, 94, 54), 11, 12, 12, 12)
     i.box((176, 124, 74), 2, 13, 3, 13).box((176, 124, 74), 12, 13, 13, 13).box((142, 94, 54), 4, 14, 11, 14)
     out["baby"] = i.dots(ROSE[0], (5, 1), (7, 1), (4, 2), (5, 2), (6, 2), (7, 2), (8, 2), (5, 3), (6, 3), (7, 3), (6, 4)).dots(ROSE[2], (5, 2))
+    # three stars and the stroke through them
+    i = Icon()
+    for x0, y0, x1, y1 in ((3, 11, 7, 4), (7, 4, 12, 10)):
+        i.d.line((x0, y0, x1, y1), fill=(150, 178, 232, 255))
+    for x, y in ((3, 11), (7, 4), (12, 10)):
+        i.dots(GOLD[0], (x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)).dots(GOLD[2], (x, y))
+    out["trace"] = i
+    # one that falls
+    i = Icon()
+    for k in range(7):
+        i.dots((150, 178, 232) if k > 3 else (206, 222, 252), (8 + k, 7 - k))
+        if k < 5:
+            i.dots((178, 202, 244), (9 + k, 8 - k), (7 + k, 6 - k))
+    i.box(GOLD[0], 3, 8, 7, 12).dots(GOLD[0], (5, 6), (5, 7), (1, 10), (2, 10), (8, 10), (9, 10), (5, 13), (5, 14)).box(GOLD[2], 4, 9, 6, 11)
+    out["wish"] = i.dots(GOLD[1], (3, 12), (7, 12), (7, 8), (3, 8))
+    # an eye
+    i = Icon().rows(CREAM[0], 1, 4, "....######....", "..##########..", ".############.", "##############", ".############.", "..##########..", "....######....")
+    i.round((106, 146, 214), 5, 4, 10, 10).box((44, 34, 62), 7, 6, 8, 8).dots(CREAM[2], (6, 5), (7, 5))
+    out["look"] = i
+    # one head on the other's chest
+    i = lying(Icon(), YOU, 4, 2, 14, 1)
+    i.box(THEM[1], 8, 5, 11, 8).box(THEM[2], 7, 6, 9, 7).box(THEM[0], 8, 9, 11, 14).box(THEM[1], 11, 9, 11, 14).box(THEM[0], 5, 9, 8, 10)
+    out["closer"] = i
     return out
 
 
-ORDER = ("hair", "hold", "kiss", "hands", "tickle", "pose", "up", "back", "spoon", "face", "chest", "lap", "love", "day", "think", "whisper", "hum", "sleep", "return", "baby")
+ORDER = ("hair", "hold", "kiss", "hands", "tickle", "pose", "up", "back", "spoon", "face", "chest", "lap", "love", "day", "think", "whisper", "hum", "sleep", "return", "baby", "trace", "wish", "look", "closer")
 
 
 def hud():

@@ -62,6 +62,12 @@ public record CosyBed(double x, double y, double z, double facing, double half, 
         return new CosyBed(x + 0.5 + 0.5 * r[0] + PILLOWS * dx, y + MATTRESS, z + 0.5 + 0.5 * r[1] + PILLOWS * dz, facing(dx, dz), 1.0, quilt);
     }
 
+    /** A quilt spread on the ground, its top at {@code y}: over the block ({@code x}, {@code z}) and the one to its right, and those at their feet. */
+    public static CosyBed ground(int x, double y, int z, int dx, int dz, int quilt) {
+        CosyBed bed = blocks(x, 0, z, dx, dz, quilt);
+        return new CosyBed(bed.x, y, bed.z, bed.facing, bed.half, quilt);
+    }
+
     /** A ship's: two of her beds side by side, the player's middle at {@code a}, the spouse's at {@code b} (the same: one bed for both). */
     public static CosyBed berth(double[] a, double[] b, double facing, int quilt) {
         double f = Math.toRadians(facing);

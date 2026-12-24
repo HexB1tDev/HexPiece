@@ -146,6 +146,7 @@ public final class CosyGame {
     private int rest;
     private int run;
     private int granted;
+    private boolean calm;
     private final List<Event> events = new ArrayList<>();
 
     public CosyGame(SeaTalk.Temper temper, Posture lying, long seed) {
@@ -204,6 +205,16 @@ public final class CosyGame {
     /** A tick goes by in which nothing is asked of either of them. */
     public void passes() {
         this.since++;
+    }
+
+    /** There is something else to look at: nothing is wished for (stars/StarGame). */
+    public void calm() {
+        this.calm = true;
+    }
+
+    /** Something else has warmed them. */
+    public void warms(double by) {
+        this.warm(by);
     }
 
     /** They lie as {@code next} from now on, nothing going on and nothing wished for. */
@@ -268,7 +279,7 @@ public final class CosyGame {
                 this.warm(-3.0);
                 this.events.add(Event.POUT);
             }
-        } else if (--this.rest <= 0 && !held && this.since > CosyScene.TURNS + 20) {
+        } else if (!this.calm && --this.rest <= 0 && !held && this.since > CosyScene.TURNS + 20) {
             this.wish(this.pick());
         }
     }
