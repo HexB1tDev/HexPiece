@@ -31,19 +31,27 @@ import java.util.concurrent.ConcurrentHashMap;
  * worked out as the game turns it ({@link #turn}).
  */
 public final class Strongholds {
-    /** A stronghold: its structure, how far from the middle of the world its island may lie, and how far is best. */
+    /**
+     * A stronghold: its structure, how far from the middle of the world its island may lie, and how far it lay while the East Blue was a
+     * third as wide ({@link #stay}).
+     */
     public enum Keep {
-        DOJO("dojo", 4_500.0, 9_000.0), BASTION("bastion", 11_000.0, 18_000.0), HALL("hall", 18_000.0, 24_000.0),
-        ONI("oni", 26_000.0, 30_000.0), GOTHIC("gothic", 29_000.0, 34_000.0);
+        DOJO("dojo", 4_500.0, 9_000.0, 4_500.0, 9_000.0), BASTION("bastion", 31_000.0, 35_500.0, 11_000.0, 18_000.0),
+        HALL("hall", 34_500.0, 39_000.0, 18_000.0, 24_000.0), ONI("oni", 41_000.0, 45_000.0, 26_000.0, 30_000.0),
+        GOTHIC("gothic", 44_000.0, 49_000.0, 29_000.0, 34_000.0);
 
         public final String key;
         public final double least;
         public final double most;
+        final double wasLeast;
+        final double wasMost;
 
-        Keep(String key, double least, double most) {
+        Keep(String key, double least, double most, double wasLeast, double wasMost) {
             this.key = key;
             this.least = least;
             this.most = most;
+            this.wasLeast = wasLeast;
+            this.wasMost = wasMost;
         }
 
         /** Its structure's id. */
@@ -73,6 +81,8 @@ public final class Strongholds {
     static final double ISLAND = 300.0;
 
     private static final Map<Long, Map<Keep, Site>> KNOWN = new ConcurrentHashMap<>();
+    /** The strongholds of a world (its seed) that stay where they were found before the East Blue grew. */
+    private static final Map<Long, Set<Keep>> STAY = new ConcurrentHashMap<>();
 
     private Strongholds() {
     }
@@ -88,6 +98,20 @@ public final class Strongholds {
             KNOWN.put(seed, known);
         }
         return known;
+    }
+
+    /** In the world of {@code seed}, {@code keeps} stand where they stood while the East Blue was a third as wide: people have been there. */
+    public static void stay(long seed, Set<Keep> keeps) {
+        Set<Keep> kept = Set.copyOf(keeps);
+        if (kept.equals(STAY.getOrDefault(seed, Set.of()))) {
+            return;
+        }
+        if (kept.isEmpty()) {
+            STAY.remove(seed);
+        } else {
+            STAY.put(seed, kept);
+        }
+        KNOWN.remove(seed);
     }
 
     /** The stronghold on the island (x, z) lies on, or null. */
@@ -115,12 +139,27 @@ public final class Strongholds {
 
     private static Map<Keep, Site> choose(long seed) {
         Map<Keep, Site> out = new java.util.EnumMap<>(Keep.class);
+        Set<Keep> stay = STAY.getOrDefault(seed, Set.of());
+        if (!stay.isEmpty()) {
+            place(out, seed, true);
+            out.keySet().retainAll(stay);
+        }
+        place(out, seed, false);
+        return java.util.Collections.unmodifiableMap(out);
+    }
+
+    /** An island for each stronghold that has none yet, never another's; {@code was}: as far out as they once lay. */
+    private static void place(Map<Keep, Site> out, long seed, boolean was) {
         Set<Long> taken = new HashSet<>();
+        out.values().forEach(site -> taken.add(Islands.of(site.i, site.j)));
         double turn = new Random(seed ^ SALT).nextDouble() * Math.PI * 2.0;
         for (Keep keep : Keep.values()) {
+            if (out.containsKey(keep)) {
+                continue;
+            }
             // two fifths of the compass from one to the next: neither neighbour in distance is a neighbour in direction
             double want = turn + keep.ordinal() * Math.PI * 0.8;
-            for (double[] is : islands(keep, want, seed)) {
+            for (double[] is : islands(was ? keep.wasLeast : keep.least, was ? keep.wasMost : keep.most, want, seed)) {
                 long id = Islands.of((long) is[6], (long) is[7]);
                 Site site = taken.contains(id) ? null : site(keep, is, seed);
                 if (site != null) {
@@ -130,13 +169,12 @@ public final class Strongholds {
                 }
             }
         }
-        return java.util.Collections.unmodifiableMap(out);
     }
 
-    /** The islands {@code keep} may stand on, best first: the nearest its place on the compass and the middle of its range. */
-    private static List<double[]> islands(Keep keep, double want, long seed) {
-        int reach = (int) Math.ceil(keep.most / IslandField.CELL) + 1;
-        double middle = (keep.least + keep.most) / 2.0;
+    /** The islands from {@code least} to {@code most} out, best first: the nearest their place on the compass and the middle of the range. */
+    private static List<double[]> islands(double least, double most, double want, long seed) {
+        int reach = (int) Math.ceil(most / IslandField.CELL) + 1;
+        double middle = (least + most) / 2.0;
         List<double[]> found = new ArrayList<>();
         for (int i = -reach; i <= reach; i++) {
             for (int j = -reach; j <= reach; j++) {
@@ -145,11 +183,11 @@ public final class Strongholds {
                     continue;
                 }
                 double far = Math.hypot(is[0], is[1]);
-                if (far < keep.least || far > keep.most) {
+                if (far < least || far > most) {
                     continue;
                 }
                 double off = Math.abs(Math.IEEEremainder(Math.atan2(is[1], is[0]) - want, Math.PI * 2.0));
-                double score = off + Math.abs(far - middle) / (keep.most - keep.least);
+                double score = off + Math.abs(far - middle) / (most - least);
                 found.add(new double[] {is[0], is[1], is[2], is[3], is[4], is[5], i, j, score});
             }
         }

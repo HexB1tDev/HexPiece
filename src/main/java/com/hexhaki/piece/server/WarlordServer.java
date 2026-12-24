@@ -59,6 +59,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -91,14 +92,19 @@ public final class WarlordServer {
     private WarlordServer() {
     }
 
-    /** What is kept with the world: when each is back, whose guards are posted, and where each stronghold's floor lies. */
+    /**
+     * What is kept with the world: when each is back, whose guards are posted, where each stronghold's floor lies, and which stay where they
+     * were found before the East Blue grew (Strongholds.stay).
+     */
     static final class Saved extends SavedData {
         final Map<Strongholds.Keep, Long> back = new EnumMap<>(Strongholds.Keep.class);
         final Map<Strongholds.Keep, Integer> floor = new EnumMap<>(Strongholds.Keep.class);
         final Set<Strongholds.Keep> posted = EnumSet.noneOf(Strongholds.Keep.class);
+        final Set<Strongholds.Keep> stay = EnumSet.noneOf(Strongholds.Keep.class);
 
         static Saved load(CompoundTag tag) {
             Saved saved = new Saved();
+            boolean before = !tag.m_128441_("Seas"); // last kept while the East Blue was a third as wide
             for (Strongholds.Keep keep : Strongholds.Keep.values()) {
                 if (tag.m_128441_("Back_" + keep.key)) {
                     saved.back.put(keep, tag.m_128454_("Back_" + keep.key));
@@ -109,6 +115,9 @@ public final class WarlordServer {
                 if (tag.m_128471_("Posted_" + keep.key)) {
                     saved.posted.add(keep);
                 }
+                if (before ? saved.posted.contains(keep) || saved.floor.containsKey(keep) : tag.m_128471_("Stay_" + keep.key)) {
+                    saved.stay.add(keep);
+                }
             }
             return saved;
         }
@@ -118,12 +127,22 @@ public final class WarlordServer {
             this.back.forEach((keep, at) -> tag.m_128356_("Back_" + keep.key, at));
             this.floor.forEach((keep, y) -> tag.m_128405_("Floor_" + keep.key, y));
             this.posted.forEach(keep -> tag.m_128379_("Posted_" + keep.key, true));
+            tag.m_128405_("Seas", 2);
+            this.stay.forEach(keep -> tag.m_128379_("Stay_" + keep.key, true));
             return tag;
         }
     }
 
     static Saved saved(ServerLevel level) {
         return level.m_7654_().m_129783_().m_8895_().m_164861_(Saved::load, Saved::new, DATA);
+    }
+
+    /** As a world opens, before any of its ground is made: the strongholds already found stay where they are. */
+    @SubscribeEvent
+    public static void opens(LevelEvent.Load event) {
+        if (event.getLevel() instanceof ServerLevel level && level.m_46472_() == Level.f_46428_) {
+            Strongholds.stay(level.m_7328_(), level.m_8895_().m_164861_(Saved::load, Saved::new, DATA).stay);
+        }
     }
 
     /** Who holds {@code keep}. */

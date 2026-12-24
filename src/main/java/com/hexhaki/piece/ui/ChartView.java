@@ -34,7 +34,7 @@ public final class ChartView {
     /** Blocks to a pixel: as it opens, the closest, the farthest, and one step of the wheel. */
     public static final double USUAL = 17.0;
     public static final double CLOSEST = 1.6;
-    public static final double FARTHEST = 220.0;
+    public static final double FARTHEST = 420.0;
     static final double STEP = 1.22;
     static final int SPOKES = 56;
     static final int CARD = 158;

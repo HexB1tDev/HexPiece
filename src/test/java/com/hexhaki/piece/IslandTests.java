@@ -44,14 +44,26 @@ public final class IslandTests {
     /** The seas: rings far apart, stronger the farther out and never a step back, an island whole in one of them. */
     static void seas() throws Exception {
         Seas.Sea[] all = Seas.Sea.values();
-        Check.that(Seas.at(0, 0) == Seas.Sea.EAST_BLUE && Seas.at(9_999, 0) == Seas.Sea.EAST_BLUE && Seas.at(0, -10_000) == Seas.Sea.GRAND_LINE
-            && Seas.at(-18_000, 18_000) == Seas.Sea.NEW_WORLD, "the East Blue, the Grand Line, the New World");
+        Check.that(Seas.at(0, 0) == Seas.Sea.EAST_BLUE && Seas.at(29_999, 0) == Seas.Sea.EAST_BLUE && Seas.at(0, -30_000) == Seas.Sea.GRAND_LINE
+            && Seas.at(-29_000, 29_000) == Seas.Sea.NEW_WORLD, "the East Blue, the Grand Line, the New World");
+        double grand = Seas.Sea.GRAND_LINE.from;
+        double beyond = Seas.Sea.NEW_WORLD.from;
+        Check.that(grand >= 3 * (beyond - grand) && grand * grand > beyond * beyond - grand * grand, "the East Blue is the biggest of them, across and in all its water");
+        int land = 0;
+        int cells = (int) Math.ceil(grand / IslandField.CELL) + 1;
+        for (int i = -cells; i <= cells; i++) {
+            for (int j = -cells; j <= cells; j++) {
+                double[] is = IslandField.held(i, j, 77L);
+                land += is != null && Math.hypot(is[0], is[1]) < grand ? 1 : 0;
+            }
+        }
+        Check.that(land > 250, "over two hundred and fifty islands in it: " + land);
         for (int k = 1; k < all.length; k++) {
             Check.that(all[k].from - all[k - 1].from >= 10_000 && all[k].level > all[k - 1].level, "far apart, each for a higher level: " + all[k].label);
         }
         Check.that(Seas.FARTHEST > all[all.length - 1].from + 10_000, "stronger still for a long way out");
         double[] last = new double[6];
-        for (double far = 0; far <= 60_000; far += 250) {
+        for (double far = 0; far <= 80_000; far += 250) {
             double[] now = {Seas.health(far), Seas.damage(far), Seas.beast(far), Seas.legend(far), Seas.worth(far), Seas.beasts(far)};
             for (int k = 0; k < now.length; k++) {
                 Check.that(now[k] >= last[k] && now[k] >= 1.0, "never weaker farther out, never under the middle's: " + k + " at " + far);
@@ -70,7 +82,7 @@ public final class IslandTests {
         // an island is one sea's from shore to shore
         int split = 0;
         int isles = 0;
-        for (int i = -6; i <= 6; i++) {
+        for (int i = 5; i <= 17; i++) {
             for (int j = -6; j <= 6; j++) {
                 for (double[] is : com.hexhaki.piece.treasure.TreasureRules.islands(i * IslandField.CELL, j * IslandField.CELL, 77L)) {
                     double far = Seas.far(is[0], is[1], 77L);

@@ -13,8 +13,9 @@ package com.hexhaki.piece.world;
 /**
  * The seas, rings about the middle of the world (x 0, z 0): the East Blue, where everyone sets out; the Grand Line round it from
  * {@link Sea#GRAND_LINE}'s {@link Sea#from} on; the New World beyond. The farther out, the stronger its pirates, its Marines, its beasts
- * and its legends, the bigger its ships and the finer their cargo, up to {@link #FARTHEST}; each border is a step up of its own. They lie
- * far apart: some forty islands to the East Blue, over two hundred to the Grand Line, more than an hour under full sail from one to the next.
+ * and its legends, the bigger its ships and the finer their cargo, up to {@link #FARTHEST}; each border is a step up of its own. The East
+ * Blue is by far the biggest sea there is a way across: over two hundred and fifty islands, three times as far from its middle to its edge
+ * as the Grand Line is wide, and its people grow stronger all the way out.
  *
  * <p>An island lies whole in one sea, its middle's ({@link #far}), so its two shores are never two seas'. Whoever is born of a sea keeps
  * its strength wherever they go ({@link Born}). Pure: the server asks it as someone comes into the world, the chart draws it.
@@ -22,7 +23,7 @@ package com.hexhaki.piece.world;
 public final class Seas {
     /** A sea: its name, how far out it starts (blocks), the colour the chart gives it, and the level it is meant for. */
     public enum Sea {
-        EAST_BLUE("East Blue", 0.0, 0xFF6FC3F0, 1), GRAND_LINE("Grand Line", 10_000.0, 0xFFF0C766, 50), NEW_WORLD("New World", 25_000.0, 0xFFF07A6A, 250);
+        EAST_BLUE("East Blue", 0.0, 0xFF6FC3F0, 1), GRAND_LINE("Grand Line", 30_000.0, 0xFFF0C766, 50), NEW_WORLD("New World", 40_000.0, 0xFFF07A6A, 250);
 
         public final String label;
         public final double from;
@@ -47,7 +48,7 @@ public final class Seas {
     }
 
     /** Past here no one grows any stronger. */
-    public static final double FARTHEST = 40_000.0;
+    public static final double FARTHEST = 55_000.0;
     /** A border is crossed this far past it, so a ship along it does not cross it over and over. */
     public static final double CROSSED = 48.0;
 
@@ -55,10 +56,10 @@ public final class Seas {
      * Each sea's people at its near edge and at its far one: how many times their health and how many times their blows. A captain of the
      * middle has at most 96 health, and no creature of the game more than 1024 ({@link #HEALTH}'s last).
      */
-    static final double[][] HEALTH = {{1.0, 1.5}, {2.5, 5.0}, {7.0, 10.0}};
-    static final double[][] DAMAGE = {{1.0, 1.25}, {2.5, 5.0}, {8.0, 14.0}};
+    static final double[][] HEALTH = {{1.0, 2.0}, {2.5, 5.0}, {7.0, 10.0}};
+    static final double[][] DAMAGE = {{1.0, 1.75}, {2.5, 5.0}, {8.0, 14.0}};
     /** The sea beasts' health and the legends' toughness: they are huge as they are. */
-    static final double[][] BEAST = {{1.0, 1.2}, {1.6, 2.4}, {3.0, 4.0}};
+    static final double[][] BEAST = {{1.0, 1.4}, {1.6, 2.4}, {3.0, 4.0}};
     static final double[][] LEGEND = {{1.0, 1.0}, {1.3, 1.6}, {2.0, 2.5}};
     /** What beating someone is worth, over what their health already makes it. */
     static final double[] WORTH = {1.0, 1.5, 2.5};

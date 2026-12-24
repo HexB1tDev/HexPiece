@@ -82,6 +82,29 @@ public final class WarlordTests {
                 && Seas.at(all.get(Keep.GOTHIC).x(), all.get(Keep.GOTHIC).z()) == Seas.Sea.NEW_WORLD, "each in its own sea");
         }
         Check.that(turned == 15, "turned all four ways");
+        // a world made while the East Blue was a third as wide: what was found there stays, the others move out with their seas
+        for (long s : new long[] {5L, 77L, -190_000L}) {
+            Map<Keep, Site> now = Strongholds.of(s);
+            Strongholds.stay(s, Set.of(Keep.values()));
+            Map<Keep, Site> was = Strongholds.of(s);
+            double[][] ranges = {{4_500, 9_000}, {11_000, 18_000}, {18_000, 24_000}, {26_000, 30_000}, {29_000, 34_000}};
+            for (Keep keep : Keep.values()) {
+                double far = Math.hypot(was.get(keep).x(), was.get(keep).z());
+                Check.that(far > ranges[keep.ordinal()][0] - 900 && far < ranges[keep.ordinal()][1] + 900, keep + " as it was: " + far);
+            }
+            Check.that(was.get(Keep.DOJO).equals(now.get(Keep.DOJO)), "the dojo never moved");
+            Strongholds.stay(s, Set.of(Keep.BASTION, Keep.ONI));
+            Map<Keep, Site> mixed = Strongholds.of(s);
+            Set<Long> islands = new HashSet<>();
+            for (Keep keep : Keep.values()) {
+                Check.that(mixed.get(keep).equals(keep == Keep.BASTION || keep == Keep.ONI ? was.get(keep) : now.get(keep)), keep + " found, it stays; else it moves");
+                Check.that(islands.add(Islands.of(mixed.get(keep).i(), mixed.get(keep).j())), "no two on one island");
+            }
+            Strongholds.stay(s, Set.of());
+            Check.that(Strongholds.of(s).equals(now), "a new world of the same seed has them all where they belong");
+        }
+        String keeper = Files.readString(Path.of("src/main/java/com/hexhaki/piece/server/WarlordServer.java"));
+        Check.that(keeper.contains("LevelEvent.Load event") && keeper.contains("Strongholds.stay("), "told as the world opens");
         String set = Files.readString(DATA.resolve("worldgen/structure_set/strongholds.json"));
         Check.that(set.contains("\"spacing\": " + Strongholds.SPACING) && set.contains("\"separation\": " + Strongholds.SEPARATION)
             && set.contains("\"salt\": " + Strongholds.SALT), "the structure set's spread is the one worked out here");

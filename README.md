@@ -367,17 +367,18 @@ in them, and a townsperson saved from a fight says thank you with a few.
 The **Map** tab of the Captain's Log (`P`) is that chart: drag to move, scroll to zoom, and click an island to read who holds it, how many
 people live there, how far it is, and which goods are made or wanted there.
 
-**The seas.** The world is three seas, rings round its middle, each a different colour on the Map:
+**The seas.** The world is three seas, rings round its middle, each a different colour on the Map. The East Blue is by far the biggest to
+sail across, with more than 250 islands:
 
 | Sea | From the world's middle | Advised level |
 | --- | --- | --- |
 | **East Blue** | 0 blocks | 1 |
-| **Grand Line** | 10,000 blocks | 50 |
-| **New World** | 25,000 blocks | 250 |
+| **Grand Line** | 30,000 blocks | 50 |
+| **New World** | 40,000 blocks | 250 |
 
 The farther out, the stronger everyone is: pirates and Marines have more health and hit harder, captains and officers are more common, sea
 beasts hunt ships more often, and the Kraken and Pyrrhax are tougher. It pays to go: more XP and Hexes, bigger ships, and finer chests and
-maps. Strength keeps rising up to 40,000 blocks. The screen names a sea as you cross into it. Crew members keep the strength of the sea they
+maps. Strength keeps rising up to 55,000 blocks. The screen names a sea as you cross into it. Crew members keep the strength of the sea they
 were recruited in.
 
 **Owning an island.** The mayor of a town sells the island it stands on: talk to them and choose **Let's talk about the island**. The price

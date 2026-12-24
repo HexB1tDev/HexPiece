@@ -870,8 +870,8 @@ public class UiPreview {
         }
         Object[][] shots = {{"chart", 17.0, 0, "chart:sea", 640, 360, true}, {"chart-pick", 13.0, 3, "chart:in", 640, 360, true},
             {"chart-far", 34.0, 0, "", 640, 360, true}, {"chart-near", 3.0, 3, "", 640, 360, true}, {"chart-small", 17.0, 1, "", 427, 240, true},
-            {"chart-none", 13.0, 0, "", 427, 240, false}, {"chart-seas", 165.0, 0, "chart:kraken", 640, 360, true},
-            {"chart-border", 9.0, 9, "", 640, 360, true}, {"chart-holds", 120.0, 0, "chart:hold:halvard", 640, 360, true},
+            {"chart-none", 13.0, 0, "", 427, 240, false}, {"chart-seas", 420.0, 0, "chart:kraken", 640, 360, true},
+            {"chart-border", 9.0, 9, "", 640, 360, true}, {"chart-holds", 330.0, 0, "chart:hold:halvard", 640, 360, true},
             {"chart-hold", 13.0, 0, "chart:hold:sojin", 427, 240, true}};
         java.util.List<com.hexhaki.piece.network.S2CWarlords.Mark> lords = new java.util.ArrayList<>();
         for (com.hexhaki.piece.npc.WarlordRules.Who who : com.hexhaki.piece.npc.WarlordRules.Who.values()) {
