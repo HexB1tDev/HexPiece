@@ -25,7 +25,7 @@ import org.joml.Matrix4f;
 
 /**
  * The female body ({@link FemaleBody}) drawn on a humanoid model, ported from HexGhoul's: wider, deeper legs, a wide-armed skin's arms
- * slim, the bust (a wedge on the torso's front painted with the skin's own torso, the jacket layer over it) moving with her.
+ * slim, the bust (a wedge with a rounded tip on the torso's front, painted with the skin's own torso, the jacket layer over it) moving with her.
  */
 public final class FemaleFigure {
     /** A body as last drawn: its bust's state (FemaleBody.sway), and where it was (height, facing, the walk's rise and shift, the clock). */
@@ -99,20 +99,24 @@ public final class FemaleFigure {
         float grow = jacket ? 0.25F : 0.0F;
         float x0 = -4.0F - grow;
         float x1 = 4.0F + grow;
-        float top = FemaleBody.BUST_TOP;
-        float tip = FemaleBody.BUST_TIP - sway[0];
-        float aside = sway[1];
-        float bottom = FemaleBody.BUST_BOTTOM;
         float front = FemaleBody.BUST_FRONT - grow;
-        float out = FemaleBody.BUST_FRONT + (FemaleBody.BUST_OUT - FemaleBody.BUST_FRONT) * size - grow;
+        float deep = (FemaleBody.BUST_FRONT - FemaleBody.BUST_OUT) * size;
         float v0 = jacket ? 36.0F : 20.0F;
-        quad(consumer, m, n, light, tint, v0, new float[][] {{x0, top, front}, {x1, top, front}, {x1 + aside, tip, out},
-            {x0 + aside, tip, out}}, 0.0F, -0.8F, -1.0F);
-        quad(consumer, m, n, light, tint, v0, new float[][] {{x0 + aside, tip, out}, {x1 + aside, tip, out}, {x1, bottom, front},
-            {x0, bottom, front}}, 0.0F, 0.6F, -1.0F);
-        for (float x : new float[] {x0, x1}) {
-            quad(consumer, m, n, light, tint, v0, new float[][] {{x, top, front}, {x + aside, tip, out}, {x, bottom, front}, {x, bottom, front}},
-                Math.signum(x), 0.0F, 0.0F);
+        float[][] profile = FemaleBody.bustProfile(sway[0]);
+        for (int i = 0; i + 1 < profile.length; i++) {
+            float ya = profile[i][0];
+            float yb = profile[i + 1][0];
+            float za = front - profile[i][1] * deep;
+            float zb = front - profile[i + 1][1] * deep;
+            float sa = sway[1] * profile[i][1];
+            float sb = sway[1] * profile[i + 1][1];
+            float ny = Math.max(-0.8F, Math.min(0.6F, (zb - za) / Math.max(0.01F, yb - ya)));
+            quad(consumer, m, n, light, tint, v0, new float[][] {{x0 + sa, ya, za}, {x1 + sa, ya, za}, {x1 + sb, yb, zb}, {x0 + sb, yb, zb}}, 0.0F,
+                ny, -1.0F);
+            for (float x : new float[] {x0, x1}) {
+                quad(consumer, m, n, light, tint, v0, new float[][] {{x, ya, front}, {x + sa, ya, za}, {x + sb, yb, zb}, {x, yb, front}},
+                    Math.signum(x), 0.0F, 0.0F);
+            }
         }
         pose.m_85849_();
     }
@@ -194,7 +198,7 @@ public final class FemaleFigure {
         }
         if (clock > state[8] && partial < 1.0F) { // (a menu's picture of her, drawn at a whole tick and turned its own way, only shows it)
             double turned = Math.IEEEremainder(yaw - state[5], Math.PI * 2.0);
-            FemaleBody.sway(state, y - state[4] + up - state[6], side - state[7] - FemaleBody.TURN * Math.max(-0.5, Math.min(0.5, turned)),
+            FemaleBody.sway(state, Math.abs(y - state[4]) > 1.0 ? 2.0 : (y - state[4]) * FemaleBody.FALL + up - state[6], side - state[7] - FemaleBody.TURN * Math.max(-0.5, Math.min(0.5, turned)),
                 clock - state[8]);
             state[4] = y;
             state[5] = yaw;

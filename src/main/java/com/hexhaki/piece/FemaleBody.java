@@ -25,19 +25,27 @@ public final class FemaleBody {
     public static final float BUST_OUT = -3.6F;
     /** A woman player's bust, of the figure's own depth (a townswoman's, a pirate's and a Marine's is their own: npc/Build.chest). */
     public static final float PLAYER = 1.25F;
+    /** Down the bust between its top and its tip, and between its tip and its bottom, how far out it is (of its depth): a softly rounded tip. */
+    static final float[][] BUST_OVER = {{0.70F, 0.80F}, {0.90F, 1.0F}};
+    static final float[][] BUST_UNDER = {{0.18F, 1.0F}, {0.46F, 0.77F}};
+    /** The points of {@link #bustProfile}. */
+    public static final int BUST_POINTS = 2 + BUST_OVER.length + BUST_UNDER.length;
     /**
-     * The spring the bust hangs on: how hard it is drawn back up or down and, softer, from the side, how fast it calms, and how far it goes
-     * either way (blocks).
+     * What the bust hangs on: how hard it is drawn back up or down and, softer, from the side, and how fast each calms (it swings through
+     * its rest once, not on and on); how far it goes either way at the very most (blocks), nearing that ever more slowly.
      */
-    public static final double JIGGLE_STIFF = 0.75;
-    public static final double SWAY_STIFF = 0.42;
-    public static final double JIGGLE_DAMP = 0.26;
-    public static final double JIGGLE_MOST = 0.095;
-    public static final double SWAY_MOST = 0.055;
+    public static final double JIGGLE_STIFF = 0.90;
+    public static final double JIGGLE_DAMP = 0.80;
+    public static final double SWAY_STIFF = 0.55;
+    public static final double SWAY_DAMP = 0.60;
+    public static final double JIGGLE_MOST = 0.075;
+    public static final double SWAY_MOST = 0.045;
     /** What a full stride lifts and shifts the chest by, and what a turn moves it by (blocks a radian: how far before the spine it is). */
-    public static final double GAIT_UP = 0.05;
-    public static final double GAIT_SIDE = 0.06;
-    public static final double TURN = 0.18;
+    public static final double GAIT_UP = 0.040;
+    public static final double GAIT_SIDE = 0.030;
+    public static final double TURN = 0.15;
+    /** How much of her body's own rise and fall it feels. */
+    public static final double FALL = 0.45;
     /** A small bust moves less than the figure's own, a full one more, up to this; and the heights its tip keeps between (model pixels). */
     public static final float LIVELY = 1.3F;
     public static final float TIP_HIGH = 3.1F;
@@ -52,8 +60,9 @@ public final class FemaleBody {
     }
 
     /**
-     * The bust carried on over {@code ticks} as the chest moved {@code up} and {@code aside} (blocks, toward her left): it lags behind and
-     * swings back (state: how far up it is off its rest, the speed of that, how far aside, the speed of that).
+     * The bust carried on over {@code ticks} as the chest moved {@code up} and {@code aside} (blocks, toward her left): it has a weight of
+     * its own, so it lags as the chest sets off and swings on as the chest stops, and keeps still on a chest that only glides (state: how
+     * far up it is off its rest, its own speed, how far aside, its speed that way).
      */
     public static void sway(double[] state, double up, double aside, double ticks) {
         if (Math.abs(up) > 1.0) {
@@ -63,23 +72,27 @@ public final class FemaleBody {
         if (!(ticks > 0.0)) {
             return;
         }
-        spring(state, 0, up, ticks, JIGGLE_STIFF, JIGGLE_MOST);
-        spring(state, 2, aside, ticks, SWAY_STIFF, SWAY_MOST);
+        spring(state, 0, up, ticks, JIGGLE_STIFF, JIGGLE_DAMP);
+        spring(state, 2, aside, ticks, SWAY_STIFF, SWAY_DAMP);
     }
 
-    private static void spring(double[] state, int at, double moved, double ticks, double stiff, double most) {
-        state[at] = Math.max(-most, Math.min(most, state[at] - moved));
-        int steps = (int) Math.ceil(Math.min(ticks, 4.0) / 0.25);
-        double h = Math.min(ticks, 4.0) / steps;
+    private static void spring(double[] state, int at, double moved, double ticks, double stiff, double damp) {
+        double span = Math.min(ticks, 4.0);
+        int steps = (int) Math.ceil(span / 0.1);
+        double h = span / steps;
+        double chest = moved / span; // the chest's own speed
         for (int i = 0; i < steps; i++) {
-            state[at + 1] += (-stiff * state[at] - JIGGLE_DAMP * state[at + 1]) * h;
-            state[at] = Math.max(-most, Math.min(most, state[at] + state[at + 1] * h));
+            state[at + 1] += (-stiff * state[at] - damp * (state[at + 1] - chest)) * h;
+            state[at] = Math.max(-0.5, Math.min(0.5, state[at] + (state[at + 1] - chest) * h));
         }
     }
 
-    /** How high the chest is in a walk (blocks): up and down once a step. {@code swing}, {@code go}: the walk's place and its strength (0..1). */
+    /**
+     * How high the chest is in a walk (blocks), up and down once a step: lowest as a foot lands, the legs apart, highest as one leg passes
+     * the other. {@code swing}, {@code go}: the walk's place and its strength (0..1).
+     */
     public static double gaitUp(double swing, double go) {
-        return GAIT_UP * Math.max(0.0, Math.min(1.0, go)) * Math.cos(2.0 * swing * 0.6662);
+        return -GAIT_UP * Math.max(0.0, Math.min(1.0, go)) * Math.cos(2.0 * swing * 0.6662);
     }
 
     /** How far aside it is: over one foot, then over the other. */
@@ -89,13 +102,53 @@ public final class FemaleBody {
 
     /** How far the tip of a bust {@code size} full stands above its rest at {@code state} (model pixels), kept on the chest. */
     public static float rise(double[] state, float size) {
-        float up = (float) (state[0] * 16.0) * lively(size);
+        float up = eased(state[0], JIGGLE_MOST) * lively(size);
         return Math.max(BUST_TIP - TIP_LOW, Math.min(BUST_TIP - TIP_HIGH, up));
     }
 
     /** ... and how far to her left. */
     public static float aside(double[] state, float size) {
-        return (float) (state[2] * 16.0) * lively(size);
+        return eased(state[2], SWAY_MOST) * lively(size);
+    }
+
+    /** {@code off} (blocks) in model pixels, never past {@code most} and never stopped short at it. */
+    private static float eased(double off, double most) {
+        return (float) (Math.tanh(off / most) * most * 16.0);
+    }
+
+    /**
+     * Down the front of a bust whose tip stands {@code rise} pixels above its rest: the height of each point (model pixels) and how far out
+     * it is (of the bust's depth), from its top to its bottom.
+     */
+    public static float[][] bustProfile(float rise) {
+        float tip = BUST_TIP - rise;
+        float[][] out = new float[BUST_POINTS][2];
+        int at = 0;
+        out[at++][0] = BUST_TOP;
+        for (float[] p : BUST_OVER) {
+            out[at][0] = BUST_TOP + (tip - BUST_TOP) * p[0];
+            out[at++][1] = p[1];
+        }
+        for (float[] p : BUST_UNDER) {
+            out[at][0] = tip + (BUST_BOTTOM - tip) * p[0];
+            out[at++][1] = p[1];
+        }
+        out[at][0] = BUST_BOTTOM;
+        return out;
+    }
+
+    /** How far out (of its depth) that bust is at height {@code y}. */
+    public static float bustAt(float y, float rise) {
+        if (y <= BUST_TOP || y >= BUST_BOTTOM) {
+            return 0.0F;
+        }
+        float[][] p = bustProfile(rise);
+        for (int i = 0; i + 1 < p.length; i++) {
+            if (y <= p[i + 1][0]) {
+                return p[i][1] + (p[i + 1][1] - p[i][1]) * (y - p[i][0]) / Math.max(1.0E-4F, p[i + 1][0] - p[i][0]);
+            }
+        }
+        return 0.0F;
     }
 
     private static float lively(float size) {

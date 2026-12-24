@@ -481,19 +481,22 @@ final class People {
         private void bust(Canvas to, BufferedImage skin, int tint, boolean jacket) {
             double grow = jacket ? 0.25 : 0.0;
             double front = com.hexhaki.piece.FemaleBody.BUST_FRONT - grow;
-            double out = com.hexhaki.piece.FemaleBody.BUST_FRONT + (com.hexhaki.piece.FemaleBody.BUST_OUT
-                - com.hexhaki.piece.FemaleBody.BUST_FRONT) * this.build().chest() - grow;
-            double top = com.hexhaki.piece.FemaleBody.BUST_TOP;
-            double tip = com.hexhaki.piece.FemaleBody.BUST_TIP - this.sway[0];
-            double low = com.hexhaki.piece.FemaleBody.BUST_BOTTOM;
+            double deep = (com.hexhaki.piece.FemaleBody.BUST_FRONT - com.hexhaki.piece.FemaleBody.BUST_OUT) * this.build().chest();
             double x0 = -4 - grow;
             double x1 = 4 + grow;
             double v0 = jacket ? 36 : 20;
-            double s = this.sway[1];
-            this.part(to, skin, tint, v0, new double[][] {{x0, top, front}, {x1, top, front}, {x1 + s, tip, out}, {x0 + s, tip, out}});
-            this.part(to, skin, tint, v0, new double[][] {{x0 + s, tip, out}, {x1 + s, tip, out}, {x1, low, front}, {x0, low, front}});
-            for (double x : new double[] {x0, x1}) {
-                this.part(to, skin, tint, v0, new double[][] {{x, top, front}, {x + s, tip, out}, {x, low, front}, {x, low, front}});
+            float[][] f = com.hexhaki.piece.FemaleBody.bustProfile(this.sway[0]);
+            for (int i = 0; i + 1 < f.length; i++) {
+                double ya = f[i][0];
+                double yb = f[i + 1][0];
+                double za = front - f[i][1] * deep;
+                double zb = front - f[i + 1][1] * deep;
+                double sa = this.sway[1] * f[i][1];
+                double sb = this.sway[1] * f[i + 1][1];
+                this.part(to, skin, tint, v0, new double[][] {{x0 + sa, ya, za}, {x1 + sa, ya, za}, {x1 + sb, yb, zb}, {x0 + sb, yb, zb}});
+                for (double x : new double[] {x0, x1}) {
+                    this.part(to, skin, tint, v0, new double[][] {{x, ya, front}, {x + sa, ya, za}, {x + sb, yb, zb}, {x, yb, front}});
+                }
             }
         }
 

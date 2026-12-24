@@ -164,28 +164,24 @@ public final class GrandFleetDump {
         }
         faces(frame, 1, c);
         if (bust && pose.female) {
-            // FemaleFigure.bust's wedge on the torso
-            float top = FemaleBody.BUST_TOP;
-            float tip = FemaleBody.BUST_TIP - pose.bounce;
-            float bottom = FemaleBody.BUST_BOTTOM;
+            // FemaleFigure.bust's rounded wedge on the torso
+            float[][] profile = FemaleBody.bustProfile(pose.bounce);
             float front = FemaleBody.BUST_FRONT;
-            float out = FemaleBody.BUST_OUT;
-            float[][][] quads = {
-                {{-4, top, front}, {4, top, front}, {4, tip, out}, {-4, tip, out}},
-                {{-4, tip, out}, {4, tip, out}, {4, bottom, front}, {-4, bottom, front}}};
-            for (float[][] q : quads) {
-                for (float[] p : q) {
-                    ClothDrape.carry(p, ClothGeo.BODY, pose);
+            float deep = FemaleBody.BUST_FRONT - FemaleBody.BUST_OUT;
+            for (int i = 0; i + 1 < profile.length; i++) {
+                float ya = profile[i][0];
+                float yb = profile[i + 1][0];
+                float za = front - profile[i][1] * deep;
+                float zb = front - profile[i + 1][1] * deep;
+                float[][][] quads = {{{-4, ya, za}, {4, ya, za}, {4, yb, zb}, {-4, yb, zb}}, {{-4, ya, front}, {-4, ya, za}, {-4, yb, zb}, {-4, yb, front}},
+                    {{4, ya, front}, {4, ya, za}, {4, yb, zb}, {4, yb, front}}};
+                for (float[][] q : quads) {
+                    for (float[] p : q) {
+                        ClothDrape.carry(p, ClothGeo.BODY, pose);
+                    }
+                    emitTri(frame, 6, q[0], q[1], q[2]);
+                    emitTri(frame, 6, q[0], q[2], q[3]);
                 }
-                emitTri(frame, 6, q[0], q[1], q[2]);
-                emitTri(frame, 6, q[0], q[2], q[3]);
-            }
-            for (float x : new float[] {-4, 4}) {
-                float[][] side = {{x, top, front}, {x, tip, out}, {x, bottom, front}};
-                for (float[] p : side) {
-                    ClothDrape.carry(p, ClothGeo.BODY, pose);
-                }
-                emitTri(frame, 6, side[0], side[1], side[2]);
             }
         }
     }

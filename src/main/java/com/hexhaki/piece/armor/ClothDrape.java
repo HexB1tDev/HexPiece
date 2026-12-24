@@ -292,15 +292,9 @@ public final class ClothDrape {
 
     // ------------------------------------------------------------------------------------------------ the bust and the belly
 
-    /** How far forward (pixels) the bust stands off the torso's front at height {@code y} (FemaleFigure.bust's wedge). */
+    /** How far forward (pixels) the bust stands off the torso's front at height {@code y} (FemaleFigure.bust's rounded wedge). */
     public static float bust(float y, float bounce) {
-        float tip = FemaleBody.BUST_TIP - bounce;
-        if (y <= FemaleBody.BUST_TOP || y >= FemaleBody.BUST_BOTTOM) {
-            return 0.0F;
-        }
-        float t = y < tip ? (y - FemaleBody.BUST_TOP) / Math.max(0.1F, tip - FemaleBody.BUST_TOP)
-            : (FemaleBody.BUST_BOTTOM - y) / Math.max(0.1F, FemaleBody.BUST_BOTTOM - tip);
-        return (FemaleBody.BUST_FRONT - FemaleBody.BUST_OUT) * Math.max(0.0F, Math.min(1.0F, t));
+        return (FemaleBody.BUST_FRONT - FemaleBody.BUST_OUT) * FemaleBody.bustAt(y, bounce);
     }
 
     /** How far forward the belly stands at height {@code y} with {@code swell} (FemaleBody.BELLY_PROFILE, family/Pregnancy.BELLY_OUT). */
@@ -392,9 +386,15 @@ public final class ClothDrape {
         }
     }
 
-    /** The heights and widths the torso's front folds at (the bust's top, tip and bottom; the belly's profile; the sides' fades). */
+    /** The heights and widths the torso's front folds at (the bust's profile; the belly's; the sides' fades). */
     static float[] cuts(Pose pose) {
-        float[] ys = pose.female ? new float[] {FemaleBody.BUST_TOP, FemaleBody.BUST_TIP - pose.bounce, FemaleBody.BUST_BOTTOM} : new float[0];
+        float[] ys = new float[pose.female ? FemaleBody.BUST_POINTS : 0];
+        if (pose.female) {
+            float[][] profile = FemaleBody.bustProfile(pose.bounce);
+            for (int i = 0; i < ys.length; i++) {
+                ys[i] = profile[i][0];
+            }
+        }
         float[] belly = new float[0];
         if (pose.swell > 0.0F) {
             float[][] profile = FemaleBody.BELLY_PROFILE;

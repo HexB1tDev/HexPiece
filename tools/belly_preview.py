@@ -38,6 +38,11 @@ def belly_profile():
     return [(float(a), float(b)) for a, b in re.findall(r"\{(-?[\d.]+)F, (-?[\d.]+)F\}", body)]
 
 
+def bust_part(name):
+    text = (SRC / "FemaleBody.java").read_text()
+    return [(float(a), float(b)) for a, b in re.findall(r"\{(-?[\d.]+)F, (-?[\d.]+)F\}", re.search(name + r" = \{(.*?)\};", text).group(1))]
+
+
 BELLY_OUT = java_float("family/Pregnancy.java", "BELLY_OUT")
 BUST = {k: java_float("FemaleBody.java", k) for k in ("BUST_TOP", "BUST_TIP", "BUST_BOTTOM", "BUST_FRONT", "BUST_OUT")}
 PROFILE = belly_profile()
@@ -82,12 +87,16 @@ def bust(jacket):
     grow = 0.25 if jacket else 0.0
     x0, x1 = -4.0 - grow, 4.0 + grow
     top, tip, bottom = BUST["BUST_TOP"], BUST["BUST_TIP"], BUST["BUST_BOTTOM"]
-    front, out = BUST["BUST_FRONT"] - grow, BUST["BUST_OUT"] - grow
+    front, deep = BUST["BUST_FRONT"] - grow, BUST["BUST_FRONT"] - BUST["BUST_OUT"]
     v0 = 36.0 if jacket else 20.0
-    quads = [([(x0, top, front), (x1, top, front), (x1, tip, out), (x0, tip, out)], 0.0),
-             ([(x0, tip, out), (x1, tip, out), (x1, bottom, front), (x0, bottom, front)], 0.0)]
-    for x in (x0, x1):
-        quads.append(([(x, top, front), (x, tip, out), (x, bottom, front), (x, bottom, front)], math.copysign(1.0, x)))
+    points = [(top, 0.0)] + [(top + (tip - top) * a, b) for a, b in bust_part("BUST_OVER")]
+    points += [(tip + (bottom - tip) * a, b) for a, b in bust_part("BUST_UNDER")] + [(bottom, 0.0)]
+    quads = []
+    for (ya, fa), (yb, fb) in zip(points, points[1:]):
+        za, zb = front - fa * deep, front - fb * deep
+        quads.append(([(x0, ya, za), (x1, ya, za), (x1, yb, zb), (x0, yb, zb)], 0.0))
+        for x in (x0, x1):
+            quads.append(([(x, ya, front), (x, ya, za), (x, yb, zb), (x, yb, front)], math.copysign(1.0, x)))
     return [(c, figure_quad(c, v0, nx)) for c, nx in quads]
 
 

@@ -222,21 +222,24 @@ public final class CosyBody {
         }
     }
 
-    /** client/render/FemaleFigure's: a wedge on the torso's front, painted with the skin's own. */
+    /** client/render/FemaleFigure's: a wedge with a rounded tip on the torso's front, painted with the skin's own. */
     private static void bust(Place on, double size, boolean jacket, CosyLimb.Sink to) {
         double g = jacket ? 0.25 : 0.0;
         double front = FemaleBody.BUST_FRONT - g;
-        double out = FemaleBody.BUST_FRONT + (FemaleBody.BUST_OUT - FemaleBody.BUST_FRONT) * size - g;
-        double top = FemaleBody.BUST_TOP;
-        double tip = FemaleBody.BUST_TIP;
-        double low = FemaleBody.BUST_BOTTOM;
+        double deep = (FemaleBody.BUST_FRONT - FemaleBody.BUST_OUT) * size;
         double x0 = -4.0 - g;
         double x1 = 4.0 + g;
         double v = jacket ? 36.0 : 20.0;
-        front(on, v, new double[][] {{x0, top, front}, {x1, top, front}, {x1, tip, out}, {x0, tip, out}}, to);
-        front(on, v, new double[][] {{x0, tip, out}, {x1, tip, out}, {x1, low, front}, {x0, low, front}}, to);
-        front(on, v, new double[][] {{x0, top, front}, {x0, tip, out}, {x0, low, front}, {x0, low, front}}, to);
-        front(on, v, new double[][] {{x1, low, front}, {x1, tip, out}, {x1, top, front}, {x1, top, front}}, to);
+        float[][] p = FemaleBody.bustProfile(0.0F);
+        for (int i = 0; i + 1 < p.length; i++) {
+            double ya = p[i][0];
+            double za = front - p[i][1] * deep;
+            double yb = p[i + 1][0];
+            double zb = front - p[i + 1][1] * deep;
+            front(on, v, new double[][] {{x0, ya, za}, {x1, ya, za}, {x1, yb, zb}, {x0, yb, zb}}, to);
+            front(on, v, new double[][] {{x0, ya, front}, {x0, ya, za}, {x0, yb, zb}, {x0, yb, front}}, to);
+            front(on, v, new double[][] {{x1, yb, front}, {x1, yb, zb}, {x1, ya, za}, {x1, ya, front}}, to);
+        }
     }
 
     /** ... and a belly that carries. */

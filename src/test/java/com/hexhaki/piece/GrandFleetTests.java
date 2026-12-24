@@ -294,7 +294,8 @@ public final class GrandFleetTests {
         for (double go : new double[] {0.5, 0.8, 1.0}) {
             double[] coarse = walked(go, 1.0 / 3.0);
             double[] fine = walked(go, 1.0 / 12.0);
-            Check.that(coarse[0] > 0.3 && coarse[1] > 0.1, "seen in a walk at " + go + ": " + coarse[0] + " up, " + coarse[1] + " aside");
+            Check.that(coarse[0] > 0.12 && coarse[0] < 0.95 && coarse[1] > 0.03 && coarse[1] < 0.65, "seen in a walk at " + go
+                + ", and no more than a body would: " + coarse[0] + " up, " + coarse[1] + " aside");
             Check.that(Math.abs(coarse[0] - fine[0]) < 0.12 && Math.abs(coarse[1] - fine[1]) < 0.12, "the same at any frame rate: " + go);
         }
         double[] state = new double[4];
@@ -314,6 +315,38 @@ public final class GrandFleetTests {
             FemaleBody.sway(state, 0.0, 0.0, 1.0);
         }
         Check.that(Math.abs(state[0]) < 0.002 && Math.abs(state[2]) < 0.002, "still once she is");
+        for (int i = 0; i < 80; i++) {
+            FemaleBody.sway(state, 0.2, 0.1, 1.0);
+        }
+        Check.that(Math.abs(state[0]) < 0.002 && Math.abs(state[2]) < 0.002, "and still on a chest that only glides (a ship, a lift)");
+        java.util.Arrays.fill(state, 0.0);
+        FemaleBody.sway(state, 0.3, 0.0, 1.0); // one push, then nothing: through its rest once to be seen, not on and on
+        int through = 0;
+        double was = state[0];
+        for (int i = 0; i < 400; i++) {
+            FemaleBody.sway(state, 0.0, 0.0, 0.1);
+            if (Math.signum(state[0]) != Math.signum(was) && Math.abs(state[1]) > 0.02) {
+                through++;
+            }
+            was = state[0];
+        }
+        Check.that(through <= 2, "it settles: " + through);
+        // the chest is at its lowest as a foot lands (the legs their widest), as Walk's bob has the whole body
+        Check.that(FemaleBody.gaitUp(0.0, 1.0) < 0.0 && FemaleBody.gaitUp(Math.PI / 2.0 / 0.6662, 1.0) > 0.0, "in time with her steps");
+        for (float rise : new float[] {FemaleBody.BUST_TIP - FemaleBody.TIP_LOW, 0.0F, FemaleBody.BUST_TIP - FemaleBody.TIP_HIGH}) {
+            float[][] p = FemaleBody.bustProfile(rise);
+            Check.that(p.length == FemaleBody.BUST_POINTS && p[0][1] == 0.0F && p[p.length - 1][1] == 0.0F, "from the chest and back to it");
+            double sharpest = 0.0;
+            for (int i = 0; i + 1 < p.length; i++) {
+                Check.that(p[i + 1][0] > p[i][0], "down the chest in order: " + rise);
+                if (i > 0 && rise == 0.0F) {
+                    sharpest = Math.max(sharpest, Math.abs(Math.atan2((p[i + 1][1] - p[i][1]) * 1.6, p[i + 1][0] - p[i][0])
+                        - Math.atan2((p[i][1] - p[i - 1][1]) * 1.6, p[i][0] - p[i - 1][0])));
+                }
+            }
+            Check.near(FemaleBody.bustAt(FemaleBody.BUST_TIP - rise, rise), 1.0, 1.0E-5, "as deep as ever at the tip");
+            Check.that(sharpest < Math.toRadians(50.0), "no edge at the tip: " + Math.toDegrees(sharpest));
+        }
         ClothDrape.Pose pose = new ClothDrape.Pose().rest(true);
         pose.female = true;
         pose.aside = 0.8F;
