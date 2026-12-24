@@ -25,7 +25,7 @@ import org.joml.Matrix4f;
 
 /**
  * The female body ({@link FemaleBody}) drawn on a humanoid model, ported from HexGhoul's: wider, deeper legs, a wide-armed skin's arms
- * slim, the bust (a wedge with a rounded tip on the torso's front, painted with the skin's own torso, the jacket layer over it) moving with her.
+ * slim, the bust (rounded, on the torso's front, painted with the skin's own torso, the jacket layer over it) moving with her.
  */
 public final class FemaleFigure {
     /** A body as last drawn: its bust's state (FemaleBody.sway), and where it was (height, facing, the walk's rise and shift, the clock). */

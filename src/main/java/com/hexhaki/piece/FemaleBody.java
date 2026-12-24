@@ -25,9 +25,9 @@ public final class FemaleBody {
     public static final float BUST_OUT = -3.6F;
     /** A woman player's bust, of the figure's own depth (a townswoman's, a pirate's and a Marine's is their own: npc/Build.chest). */
     public static final float PLAYER = 1.25F;
-    /** Down the bust between its top and its tip, and between its tip and its bottom, how far out it is (of its depth): a softly rounded tip. */
-    static final float[][] BUST_OVER = {{0.70F, 0.80F}, {0.90F, 1.0F}};
-    static final float[][] BUST_UNDER = {{0.18F, 1.0F}, {0.46F, 0.77F}};
+    /** Down the bust between its top and its tip, and between its tip and its bottom, how far out it is (of its depth): round all the way down, no edge anywhere. */
+    static final float[][] BUST_OVER = {{0.34F, 0.50F}, {0.62F, 0.85F}, {0.84F, 1.0F}};
+    static final float[][] BUST_UNDER = {{0.20F, 1.0F}, {0.55F, 0.84F}, {0.85F, 0.45F}};
     /** The points of {@link #bustProfile}. */
     public static final int BUST_POINTS = 2 + BUST_OVER.length + BUST_UNDER.length;
     /**

@@ -222,7 +222,7 @@ public final class CosyBody {
         }
     }
 
-    /** client/render/FemaleFigure's: a wedge with a rounded tip on the torso's front, painted with the skin's own. */
+    /** client/render/FemaleFigure's: rounded, on the torso's front, painted with the skin's own. */
     private static void bust(Place on, double size, boolean jacket, CosyLimb.Sink to) {
         double g = jacket ? 0.25 : 0.0;
         double front = FemaleBody.BUST_FRONT - g;

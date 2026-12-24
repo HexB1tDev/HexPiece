@@ -337,15 +337,18 @@ public final class GrandFleetTests {
             float[][] p = FemaleBody.bustProfile(rise);
             Check.that(p.length == FemaleBody.BUST_POINTS && p[0][1] == 0.0F && p[p.length - 1][1] == 0.0F, "from the chest and back to it");
             double sharpest = 0.0;
+            double deep = (FemaleBody.BUST_FRONT - FemaleBody.BUST_OUT) * com.hexhaki.piece.npc.Build.CHEST_MOST;
             for (int i = 0; i + 1 < p.length; i++) {
                 Check.that(p[i + 1][0] > p[i][0], "down the chest in order: " + rise);
                 if (i > 0 && rise == 0.0F) {
-                    sharpest = Math.max(sharpest, Math.abs(Math.atan2((p[i + 1][1] - p[i][1]) * 1.6, p[i + 1][0] - p[i][0])
-                        - Math.atan2((p[i][1] - p[i - 1][1]) * 1.6, p[i][0] - p[i - 1][0])));
+                    double turn = Math.atan2((p[i][1] - p[i - 1][1]) * deep, p[i][0] - p[i - 1][0])
+                        - Math.atan2((p[i + 1][1] - p[i][1]) * deep, p[i + 1][0] - p[i][0]);
+                    Check.that(turn > 0.0, "round, never hollow");
+                    sharpest = Math.max(sharpest, turn);
                 }
             }
             Check.near(FemaleBody.bustAt(FemaleBody.BUST_TIP - rise, rise), 1.0, 1.0E-5, "as deep as ever at the tip");
-            Check.that(sharpest < Math.toRadians(50.0), "no edge at the tip: " + Math.toDegrees(sharpest));
+            Check.that(sharpest < Math.toRadians(45.0), "no edge on the fullest either: " + Math.toDegrees(sharpest));
         }
         ClothDrape.Pose pose = new ClothDrape.Pose().rest(true);
         pose.female = true;

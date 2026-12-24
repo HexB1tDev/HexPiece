@@ -292,7 +292,7 @@ public final class ClothDrape {
 
     // ------------------------------------------------------------------------------------------------ the bust and the belly
 
-    /** How far forward (pixels) the bust stands off the torso's front at height {@code y} (FemaleFigure.bust's rounded wedge). */
+    /** How far forward (pixels) the bust stands off the torso's front at height {@code y} (FemaleFigure.bust's). */
     public static float bust(float y, float bounce) {
         return (FemaleBody.BUST_FRONT - FemaleBody.BUST_OUT) * FemaleBody.bustAt(y, bounce);
     }
