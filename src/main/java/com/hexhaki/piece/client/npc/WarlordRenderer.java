@@ -182,7 +182,8 @@ public final class WarlordRenderer extends HumanoidMobRenderer<Warlord, PlayerMo
         }
 
         @Override
-        public void m_6973_(Warlord w, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
+        public void m_6973_(Warlord w, float limbSwing, float limbSwingAmount, float ageInTicks, float gameYaw, float headPitch) {
+            float netHeadYaw = com.hexhaki.piece.npc.GesturePose.turned(gameYaw);
             // a giant's stride covers more ground, so his legs swing slower
             super.m_6973_(w, limbSwing / size, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
             float[][] p = pose;

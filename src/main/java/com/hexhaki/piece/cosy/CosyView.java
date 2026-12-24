@@ -10,7 +10,7 @@
  */
 package com.hexhaki.piece.cosy;
 
-/** What the player's own eyes do in the scenes in bed (pure): how the view tips toward the pillow as it turns to the spouse, and their lids. */
+/** What the player's own eyes do in the scenes in bed (pure): their view as the game's camera has it, and their lids. */
 public final class CosyView {
     /** The two lamps the pair of them are lit by (r, u, h; the game's shine from above, and a face on a pillow is turned from both): low, one from either one's side. */
     public static final double[][] LAMPS = {{-0.74, 0.48, -0.47}, {0.30, 0.62, -0.72}};
@@ -48,9 +48,22 @@ public final class CosyView {
         return out;
     }
 
-    /** How much of the tip toward the pillow there is with the look at {@code yaw}, {@code head} the bed's own heading (degrees): 1 on the spouse, none away from them. */
-    public static double tip(double yaw, double head) {
-        return Math.max(-0.35, -Math.sin(Math.toRadians(yaw - head)));
+    /**
+     * A view ({@link CosyScene#sight}) as the game's camera has it: yaw, pitch and roll (degrees), the frame it is given in turned so that its
+     * second axis is the world's up.
+     */
+    public static double[] angles(double[] sight) {
+        double dx = sight[6];
+        double dy = sight[7];
+        double dz = sight[8];
+        double yaw = Math.atan2(-dx, dz);
+        double pitch = Math.atan2(-dy, Math.hypot(dx, dz));
+        // the right and the up of a view that is level; how far this one's own right is turned from it
+        double[] right = {-Math.cos(yaw), 0.0, -Math.sin(yaw)};
+        double[] up = {-Math.sin(yaw) * Math.sin(pitch), Math.cos(pitch), Math.cos(yaw) * Math.sin(pitch)};
+        double cos = sight[0] * right[0] + sight[1] * right[1] + sight[2] * right[2];
+        double sin = sight[0] * up[0] + sight[1] * up[1] + sight[2] * up[2];
+        return new double[] {Math.toDegrees(yaw), Math.toDegrees(pitch), -Math.toDegrees(Math.atan2(sin, cos))};
     }
 
     /** Where the upper lid ends and the lower one begins at {@code x} across the view (0..1 down it), the eyes {@code k} shut. */

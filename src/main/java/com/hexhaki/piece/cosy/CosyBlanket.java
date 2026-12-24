@@ -99,6 +99,50 @@ public final class CosyBlanket {
         return out;
     }
 
+    /**
+     * Their arms, which lie on the blanket or under it: a row for each half of each arm, from (0..2) to (3..5) in the bed's frame, how thick it
+     * is (6), and whether it lies on it, by where its hand is (7: 1 on it, 0 under it).
+     */
+    static double[][] arms(double[] c, double[][] props) {
+        double[][] out = new double[8][8];
+        double[][] arm = new double[3][3];
+        for (int i = 0; i < 4; i++) {
+            int body = i < 2 ? CosyScene.HEAD : CosyScene.ME;
+            double px = (i < 2 ? c[CosyScene.WIDE] : CosyScene.MINE) / 16.0;
+            CosyBody.arm(c, body, i % 2, 1.0, arm);
+            double[] bent = CosyLimb.bend(arm[0], arm[1], arm[2], px);
+            double on = CosyScene.smooth((bent[4] - height(props, bent[3], bent[5]) + 0.09) / 0.10);
+            for (int k = 0; k < 3; k++) {
+                out[i * 2][k] = arm[0][k];
+                out[i * 2][3 + k] = bent[k];
+                out[i * 2 + 1][k] = bent[k];
+                out[i * 2 + 1][3 + k] = bent[3 + k];
+            }
+            for (int half = 0; half < 2; half++) {
+                out[i * 2 + half][6] = 2.3 * px;
+                out[i * 2 + half][7] = on;
+            }
+        }
+        return out;
+    }
+
+    /** The cloth's height {@code up} at a place of the bed with their arms: pressed down under one that lies on it, held up by one under it. */
+    static double pressed(double[][] arms, double r, double h, double up) {
+        double out = up;
+        for (double[] a : arms) {
+            double x = a[3] - a[0];
+            double z = a[5] - a[2];
+            double k = Math.max(0.0, Math.min(1.0, ((r - a[0]) * x + (h - a[2]) * z) / Math.max(1.0E-6, x * x + z * z)));
+            double away = Math.max(0.0, Math.hypot(r - a[0] - x * k, h - a[2] - z * k) - a[6] - 0.04);
+            double middle = a[1] + (a[4] - a[1]) * k;
+            double under = Math.max(0.03, middle - a[6] - 0.03 + 1.6 * away);
+            double over = middle + a[6] + 0.01 - 1.6 * away;
+            out += Math.min(0.0, under - out) * a[7];
+            out += Math.max(0.0, over - out) * (1.0 - a[7]);
+        }
+        return out;
+    }
+
     /** ... and both heads and all their arms, for a blanket drawn up over them. */
     private static double[][] heads(double[] c, double[][] props) {
         double[][] out = java.util.Arrays.copyOf(props, props.length + 36 + 48);
@@ -150,6 +194,7 @@ public final class CosyBlanket {
     public static void draw(double[] c, double half, double chest, double covers, int seed, CosyLimb.Sink to) {
         double over = CosyCovers.up(covers);
         double[][] props = over > 0.0 ? heads(c, props(c, chest)) : props(c, chest);
+        double[][] arms = arms(c, props);
         int w = ACROSS + 3;
         int rows = ALONG + 1;
         double[][][] at = new double[rows][w][3];
@@ -182,7 +227,8 @@ public final class CosyBlanket {
                     }
                 }
                 double crease = 0.006 * Math.sin(at[i][j + 1][0] * 23.0 + at[i][j + 1][2] * 9.0) + 0.004 * Math.sin(at[i][j + 1][2] * 31.0 - at[i][j + 1][0] * 7.0);
-                at[i][j + 1][1] = Math.max(up[i][j], sum / n) + crease;
+                double u = Math.max(up[i][j], sum / n) + crease;
+                at[i][j + 1][1] = u + (pressed(arms, at[i][j + 1][0], at[i][j + 1][2], u) - u) * (1.0 - over);
             }
             // over the sides
             for (int side = 0; side < 2; side++) {

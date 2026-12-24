@@ -461,7 +461,7 @@ Ships are never sold: they are built. Each part is made at a crafting table, and
 - **They wait up for you.** At night your spouse goes to bed on their own, at home or aboard, and sits up in it until you come. **Right click**
   them or the bed and the two of you lie down together, awake for as long as you like.
 - **Carry them in your arms.** **Sneak and right click** your partner to sweep them off their feet: one arm under the knees, the other behind
-  the back, theirs around you. Walk, run and jump with them wherever you like. A **right click** is a kiss on the cheek, sneaking and right
+  the back, theirs around you. Walk, run and jump with them wherever you like, a little slower than alone. A **right click** is a kiss on the cheek, sneaking and right
   clicking sets them down, and right clicking a bed takes your spouse there. Your hands are full, so no weapon, item or ability works
   meanwhile; if either of you is hurt, they are back on their feet.
 - **Dance with them.** **"Dance with me."** on the romance page, or a yes when they ask you, starts a slow dance to one of three waltzes, on

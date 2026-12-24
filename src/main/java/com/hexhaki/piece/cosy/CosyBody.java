@@ -26,6 +26,8 @@ public final class CosyBody {
 
     /** Sitting up this far (degrees) the legs are out in front, on the blanket. */
     static final double SITS = 45.0;
+    /** The player's eyes this far before the middle of their body (the model's pixels) look down their own chest. */
+    static final double OVER = 2.0;
 
     private CosyBody() {
     }
@@ -89,18 +91,86 @@ public final class CosyBody {
 
     /** Both arms, to where the moment has the hands. */
     public static void arms(double[] c, int body, Figure f, CosyLimb.Sink to) {
-        boolean mine = body == CosyScene.ME;
-        double wide = (mine ? CosyScene.MINE : c[CosyScene.WIDE]) / 16.0;
-        double[] shoulder = new double[3];
+        double wide = (body == CosyScene.ME ? CosyScene.MINE : c[CosyScene.WIDE]) / 16.0;
+        double[][] a = new double[3][3];
         for (int side = 0; side < 2; side++) {
-            CosyScene.body(c, body, (side == 0 ? -5.5 : 5.5) * f.shoulders, 2.5, 0.0, shoulder);
-            int hand = side == 0 ? mine ? CosyScene.MY_RIGHT : CosyScene.RIGHT_HAND : mine ? CosyScene.MY_LEFT : CosyScene.LEFT_HAND;
-            double[] h = {c[hand], c[hand + 1], c[hand + 2]};
-            double[] pole = {c[hand + 3], c[hand + 4], c[hand + 5]};
+            arm(c, body, side, f.shoulders, a);
             for (int sleeve = 0; sleeve < 2; sleeve++) {
-                CosyLimb.arm(shoulder, h, pole, wide, side == 0, f.slim, sleeve == 1, to);
+                CosyLimb.arm(a[0], a[1], a[2], wide, side == 0, f.slim, sleeve == 1, to);
             }
         }
+    }
+
+    /** How far an arm goes on past the shoulder to the player's own eyes (pixels of the skin). */
+    static final double JOINED = 6.0;
+
+    /**
+     * What the player's own eyes see of themselves: both arms, where everybody else sees them, and their chest once they look down over it at
+     * the head that lies there; never a neck or a collar right before the view.
+     */
+    public static void mine(double[] c, Figure f, CosyLimb.Sink to) {
+        double[] o = new double[3];
+        double[] back = new double[3];
+        CosyScene.body(c, CosyScene.ME, 0.0, 0.0, 0.0, o);
+        CosyScene.body(c, CosyScene.ME, 0.0, 0.0, 1.0, back);
+        double ahead = 0.0;
+        double px = CosyScene.MINE / 16.0;
+        for (int i = 0; i < 3; i++) {
+            ahead -= (c[CosyScene.EYE + i] - o[i]) * (back[i] - o[i]) / (px * px);
+        }
+        if (ahead > OVER) {
+            torso(c, CosyScene.ME, f, to);
+        }
+        arms(c, CosyScene.ME, f, to);
+        double[][] a = new double[3][3];
+        for (int side = 0; side < 2; side++) {
+            arm(c, CosyScene.ME, side, f.shoulders, a);
+            if (!aside(c, a, px)) {
+                continue;
+            }
+            for (int sleeve = 0; sleeve < 2; sleeve++) {
+                CosyLimb.shoulder(a[0], a[1], a[2], px, side == 0, f.slim, sleeve == 1, JOINED, to);
+            }
+        }
+    }
+
+    /** Whether arm {@code a}, gone on past its shoulder, leaves the player's view, and does not come up into it. */
+    static boolean aside(double[] c, double[][] a, double px) {
+        double[] elbow = CosyLimb.bend(a[0], a[1], a[2], px);
+        double[] on = {a[0][0] - elbow[0], a[0][1] - elbow[1], a[0][2] - elbow[2]};
+        CosyLimb.unit(on);
+        double[] ahead = {c[CosyScene.AIM] - c[CosyScene.EYE], c[CosyScene.AIM + 1] - c[CosyScene.EYE + 1], c[CosyScene.AIM + 2] - c[CosyScene.EYE + 2]};
+        CosyLimb.unit(ahead);
+        double[] near = new double[3];
+        double[] far = new double[3];
+        for (int i = 0; i < 3; i++) {
+            near[i] = a[0][i] - c[CosyScene.EYE + i];
+            far[i] = near[i] + on[i] * (2.0 + JOINED) * px;
+        }
+        CosyLimb.unit(near);
+        CosyLimb.unit(far);
+        return CosyLimb.dot(far, ahead) < Math.min(0.5, CosyLimb.dot(near, ahead) - 0.05);
+    }
+
+    /** An arm of {@code body} ({@code side} 0: the right one) now: its shoulder, its hand, and the way its elbow points, as an elbow does ({@link CosyLimb#elbow}). */
+    public static void arm(double[] c, int body, int side, double shoulders, double[][] out) {
+        boolean mine = body == CosyScene.ME;
+        int hand = side == 0 ? mine ? CosyScene.MY_RIGHT : CosyScene.RIGHT_HAND : mine ? CosyScene.MY_LEFT : CosyScene.LEFT_HAND;
+        CosyScene.body(c, body, (side == 0 ? -5.5 : 5.5) * shoulders, 2.5, 0.0, out[0]);
+        System.arraycopy(c, hand, out[1], 0, 3);
+        double[] o = new double[3];
+        double[][] axes = new double[3][3];
+        CosyScene.body(c, body, 0.0, 0.0, 0.0, o);
+        CosyScene.body(c, body, side == 0 ? -1.0 : 1.0, 0.0, 0.0, axes[0]);
+        CosyScene.body(c, body, 0.0, 1.0, 0.0, axes[1]);
+        CosyScene.body(c, body, 0.0, 0.0, 1.0, axes[2]);
+        for (double[] axis : axes) {
+            for (int i = 0; i < 3; i++) {
+                axis[i] -= o[i];
+            }
+            CosyLimb.unit(axis);
+        }
+        System.arraycopy(CosyLimb.elbow(out[0], out[1], new double[] {c[hand + 3], c[hand + 4], c[hand + 5]}, axes[1], axes[2], axes[0], CosyScene.up(c)), 0, out[2], 0, 3);
     }
 
     /**

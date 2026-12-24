@@ -39,6 +39,8 @@ public final class CosyTests {
         beds();
         view();
         sight();
+        limbs();
+        curtain();
         lines();
         talk();
         waiting();
@@ -91,32 +93,47 @@ public final class CosyTests {
         static final double BACK = 0.51;
     }
 
-    /** Out of the player's own eyes: nothing of their own body but a hand that does something, never over the spouse's face, and the cheeks under the eyes. */
+    /**
+     * Out of the player's own eyes: they are the eyes of the player's own head as everybody sees it lie, their arms are the same two arms, a hand
+     * at the spouse's hair is beside their face, nothing of the player's is before the spouse's eyes, and looking down is down their own body.
+     */
     static void sight() throws java.io.IOException {
         double[] at = new double[3];
+        double[] to = new double[3];
         for (Posture p : Posture.values()) {
-            double[] still = CosyScene.at(p, p, 200, Act.NONE, 0, -1, 40, 0.5, 7, 0.9375, 0.9375, new double[CosyScene.CHANNELS]);
-            Check.that(still[CosyScene.SHOWN] == 0.0 && still[CosyScene.SHOWN + 1] == 0.0, p + ": no arm of one's own in the way while nothing is done");
-            List<double[]> drawn = new ArrayList<>();
-            CosyBody.own(still, CosyBody.Figure.PLAIN, (q, uv, nx, ny, nz) -> drawn.add(q));
-            Check.that(drawn.isEmpty(), p + ": nothing of one's own body is drawn then");
-            CosyScene.head(still, CosyScene.HEAD, 0.0, -4.0, 0.0, at);
-            Check.that(still[CosyScene.EYE + 2] < at[2] - 0.05, p + ": the eyes are down the bed from the spouse's, not at the tip of it");
-            for (int age = 14; age < 140; age += 3) {
-                double[] c = CosyScene.at(p, p, 200, Act.HAIR, age, -1, 40 + age, 0.5, 7, 0.9375, 0.9375, new double[CosyScene.CHANNELS]);
-                Check.that(c[CosyScene.SHOWN] + c[CosyScene.SHOWN + 1] > 0.9, p + ": the hand on their hair is seen");
-                int hand = CosyScene.SEEN + (c[CosyScene.SHOWN] > c[CosyScene.SHOWN + 1] ? 0 : 3);
-                for (double y = -5.5; y <= -0.5; y += 2.5) {
-                    CosyScene.head(c, CosyScene.HEAD, 0.0, y, -4.0, at);
-                    double[] eye = {c[CosyScene.EYE], c[CosyScene.EYE + 1], c[CosyScene.EYE + 2]};
-                    double[] face = unit(minus(at, eye));
-                    double[] mine = unit(minus(new double[] {c[hand], c[hand + 1], c[hand + 2]}, eye));
-                    Check.that(dot(face, mine) < Math.cos(Math.toRadians(9.0)), p + ": the hand is beside their face, not over it, at " + age);
+            for (Act act : Act.values()) {
+                for (int age = act == Act.NONE ? 0 : 20; age <= (act == Act.NONE ? 0 : 130); age += 5) {
+                    for (int time = 40; time <= (act == Act.NONE ? 640 : 40); time += 20) {
+                        double[] c = CosyScene.at(p, p, 200, act, age, -1, time + age, 0.5, 7, 0.9375, 0.9375, new double[CosyScene.CHANNELS]);
+                        String when = p + " " + act + " " + age + " " + time;
+                        double[] eye = {c[CosyScene.EYE], c[CosyScene.EYE + 1], c[CosyScene.EYE + 2]};
+                        CosyScene.head(c, CosyScene.ME, 0.0, -4.0, -2.0, at);
+                        double[] off = minus(eye, at);
+                        Check.that(Math.sqrt(dot(off, off)) < 5.0 * PX, when + ": the eyes are in the player's own head (" + Math.sqrt(dot(off, off)) / PX + ")");
+                        double[] ahead = java.util.Arrays.copyOfRange(CosyScene.sight(c, 0.0, 0.0), 6, 9);
+                        double[] down = java.util.Arrays.copyOfRange(CosyScene.sight(c, 0.0, 35.0), 6, 9);
+                        // (on their lap it is down the spouse, whose face is over the player's the right way up)
+                        int body = p == Posture.LAP ? CosyScene.HEAD : CosyScene.ME;
+                        CosyScene.body(c, body, 0.0, 0.0, 0.0, at);
+                        CosyScene.body(c, body, 0.0, 1.0, 0.0, to);
+                        double[] feet = unit(minus(to, at));
+                        Check.that(dot(down, feet) > Math.min(0.9, dot(ahead, feet) + 0.15), when + ": looking down is down one's own body, " + dot(ahead, feet) + " to " + dot(down, feet));
+                        // (their eyes shut close to in a kiss, and as they press their face into the pillow or the player's neck, are not looked at)
+                        if (act != Act.KISS && act != Act.NOSE && act != Act.NUZZLE && act != Act.WHISPER) {
+                            for (int side = 0; side < 2; side++) {
+                                Box[] arm = arm(c, CosyScene.ME, side, 1.0);
+                                for (double x = -2.0; x <= 2.0; x += 4.0) {
+                                    CosyScene.head(c, CosyScene.HEAD, x, -3.5, -4.0, at);
+                                    Check.that(!through(eye, at, arm[0]) && !through(eye, at, arm[1]), when + ": the player's arm is before their eyes, " + ARMS[2 + side]);
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
         String fx = source("client/cosy/CosyFx.java");
-        Check.that(fx.contains("if (inside) {\n                CosyBody.own("), "the game draws only that in first person");
+        Check.that(fx.contains("CosyBody.mine(") && !fx.contains("CosyBody.own("), "in first person the game draws the player's own two arms where they are");
         for (int look = 0; look < com.hexhaki.piece.npc.CivilianRules.LOOKS.length; look++) {
             cheeks("civilian_" + look, com.hexhaki.piece.npc.FaceTable.civilian(look));
         }
@@ -266,6 +283,13 @@ public final class CosyTests {
         Check.that(server.contains("PlayerLoggedOutEvent") && server.contains("ServerStoppingEvent") && server.contains("PlayerLoggedInEvent"), "powers come back however it ends");
     }
 
+    /** The chat is off the screen in bed and while the eyes close; a family's moment has the screen to itself. */
+    static void curtain() throws java.io.IOException {
+        String s = source("client/Curtain.java");
+        Check.that(s.contains("EventPriority.HIGHEST") && s.contains("FamilyClient.shows()") && s.contains("CHAT_PANEL") && s.contains("m_5803_()") && s.contains("CosyFx.holds()"),
+            "the chat is hidden");
+    }
+
     static String source(String name) throws java.io.IOException {
         return java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/" + name));
     }
@@ -355,6 +379,119 @@ public final class CosyTests {
         return new Box(mid, new double[][] {across, way, cross(across, way)}, new double[] {1.5 * px, Math.sqrt(dot(len, len)) / 2, 2.0 * px});
     }
 
+    /** Both halves of an arm, as it is drawn. */
+    static Box[] arm(double[] c, int body, int side, double shoulders) {
+        double px = (body == CosyScene.HEAD ? c[CosyScene.WIDE] : CosyScene.MINE) / 16.0;
+        double[][] a = new double[3][3];
+        CosyBody.arm(c, body, side, shoulders, a);
+        double[] l = CosyLimb.bend(a[0], a[1], a[2], px);
+        double[] elbow = {l[0], l[1], l[2]};
+        double[] x = {l[6], l[7], l[8]};
+        return new Box[] {limb(a[0], elbow, x, 2.0 * px, px), limb(elbow, new double[] {l[3], l[4], l[5]}, x, 0.0, px)};
+    }
+
+    /** Whether the line from {@code a} to {@code b} goes through a box. */
+    static boolean through(double[] a, double[] b, Box box) {
+        double from = 0.0;
+        double to = 1.0;
+        for (int i = 0; i < 3; i++) {
+            double p = dot(minus(a, box.at), box.axis[i]);
+            double d = dot(minus(b, a), box.axis[i]);
+            if (Math.abs(d) < 1.0E-9) {
+                if (Math.abs(p) > box.half[i]) {
+                    return false;
+                }
+                continue;
+            }
+            double one = (-box.half[i] - p) / d;
+            double two = (box.half[i] - p) / d;
+            from = Math.max(from, Math.min(one, two));
+            to = Math.min(to, Math.max(one, two));
+        }
+        return from < to;
+    }
+
+    /**
+     * Elbows bend as a person's do: never over the line from the shoulder to the hand (a pixel at most, by an arm that hangs straight down), whatever the two are doing, however they lie, as they
+     * turn over and with a blanket drawn up; and neither an elbow, a hand nor a head ever jumps or whirls round.
+     */
+    static void limbs() {
+        for (Posture p : Posture.values()) {
+            for (Act act : Act.values()) {
+                for (double[] size : SIZES) {
+                    Moves m = new Moves(p + " " + act + " " + size[0], act == Act.NONE ? 8.0 : 15.0);
+                    for (double age = 0; age <= (act == Act.NONE ? 660 : 170); age += 0.5) {
+                        boolean over = CosyScene.over(act, age, age - 130.0);
+                        m.see(CosyScene.at(p, p, 200, over ? Act.NONE : act, over ? 0.0 : age, over ? -1.0 : age - 130.0, 60 + age, 0.5, 7, size[0], size[1], new double[CosyScene.CHANNELS]), age);
+                    }
+                }
+            }
+            for (Posture q : Posture.values()) {
+                Moves m = new Moves(p + ">" + q, 15.0);
+                for (double since = 0; p != q && since <= CosyScene.TURNS + 4; since += 0.5) {
+                    m.see(CosyScene.at(p, q, since, Act.NONE, 0, 0, 230 + since, 0.5, 7, 0.9375, 0.9375, new double[CosyScene.CHANNELS]), since);
+                }
+            }
+        }
+        Moves m = new Moves("covers", 8.0);
+        for (double t = 0; t < CosyCovers.OVER; t += 0.5) {
+            double[] c = CosyScene.at(Posture.FACE, Posture.FACE, 1000.0, Act.NONE, 0.0, -1.0, 40.0 + t, 0.5, 7, 1.0, 0.97, new double[CosyScene.CHANNELS]);
+            CosyCovers.lie(c, t);
+            m.see(c, t);
+        }
+    }
+
+    /** A scene followed from moment to moment. */
+    static final class Moves {
+        private final String name;
+        private final double whirl;
+        private double[][] was;
+        private double before;
+
+        /** {@code whirl}: how fast a head may turn in it (degrees a tick). */
+        Moves(String name, double whirl) {
+            this.name = name;
+            this.whirl = whirl;
+        }
+
+        void see(double[] c, double t) {
+            double[][] now = new double[12][];
+            double[] up = CosyScene.up(c);
+            for (int i = 0; i < 4; i++) {
+                double[][] a = new double[3][3];
+                CosyBody.arm(c, i < 2 ? CosyScene.HEAD : CosyScene.ME, i % 2, 1.0, a);
+                double[] l = CosyLimb.bend(a[0], a[1], a[2], (i < 2 ? c[CosyScene.WIDE] : CosyScene.MINE) / 16.0);
+                double[] way = unit(minus(a[1], a[0]));
+                double[] elbow = minus(new double[] {l[0], l[1], l[2]}, a[0]);
+                double along = dot(elbow, way);
+                double over = dot(up, new double[] {elbow[0] - way[0] * along, elbow[1] - way[1] * along, elbow[2] - way[2] * along});
+                Check.that(over < 0.9 * PX, this.name + ": an elbow is bent upward at " + t + ", " + ARMS[i] + " " + over / PX);
+                now[i] = new double[] {l[0], l[1], l[2]};
+                now[4 + i] = new double[] {l[3], l[4], l[5]};
+            }
+            for (int who = 0; who < 2; who++) {
+                int body = who == 0 ? CosyScene.HEAD : CosyScene.ME;
+                Box head = part((x, y, z, o) -> CosyScene.head(c, body, x, y, z, o), -4, -8, -4, 4, 0, 4);
+                now[8 + who * 2] = head.axis[0];
+                now[9 + who * 2] = head.axis[2];
+            }
+            if (this.was != null) {
+                double ticks = t - this.before;
+                for (int i = 0; i < 8; i++) {
+                    double[] d = minus(now[i], this.was[i]);
+                    double px = Math.sqrt(dot(d, d)) / PX / ticks;
+                    Check.that(px < 6.0, this.name + ": " + (i < 4 ? "an elbow" : "a hand") + " jumps at " + t + ", " + ARMS[i % 4] + " " + px + " px a tick");
+                }
+                for (int i = 8; i < 12; i++) {
+                    double turned = Math.toDegrees(Math.acos(Math.max(-1.0, Math.min(1.0, dot(now[i], this.was[i]))))) / ticks;
+                    Check.that(turned < this.whirl, this.name + ": " + (i < 10 ? "their" : "the player's") + " head whirls round at " + t + ", " + turned + " degrees a tick");
+                }
+            }
+            this.was = now;
+            this.before = t;
+        }
+    }
+
     static final String[] ARMS = {"her right", "her left", "my right", "my left"};
 
     /** What is in what, and how deep (pixels), at one moment: the worst of each pair kept. */
@@ -369,11 +506,11 @@ public final class CosyTests {
             body[who] = part((x, y, z, o) -> CosyScene.body(c, b, x, y, z, o), -4, 0, -2, 4, 12, 2);
             double px = (who == 0 ? c[CosyScene.WIDE] : CosyScene.MINE) / 16.0;
             for (int side = 0; side < 2; side++) {
-                int hand = who == 0 ? side == 0 ? CosyScene.RIGHT_HAND : CosyScene.LEFT_HAND : side == 0 ? CosyScene.MY_RIGHT : CosyScene.MY_LEFT;
-                double[] s = new double[3];
-                CosyScene.body(c, b, (side == 0 ? -5.5 : 5.5) * (who == 0 ? shoulders : 1.0), 2.5, 0.0, s);
-                double[] h = {c[hand], c[hand + 1], c[hand + 2]};
-                double[] l = CosyLimb.bend(s, h, new double[] {c[hand + 3], c[hand + 4], c[hand + 5]}, px);
+                double[][] a = new double[3][3];
+                CosyBody.arm(c, b, side, who == 0 ? shoulders : 1.0, a);
+                double[] s = a[0];
+                double[] h = a[1];
+                double[] l = CosyLimb.bend(s, h, a[2], px);
                 double[] elbow = {l[0], l[1], l[2]};
                 double[] tip = {l[3], l[4], l[5]};
                 double[] x = {l[6], l[7], l[8]};
@@ -427,7 +564,8 @@ public final class CosyTests {
         }
         String kind = what.contains(":") ? what.substring(0, what.indexOf(':')) : what;
         return switch (kind) {
-            case "head upper", "head lower", "own upper" -> 2.0;
+            case "head upper", "head lower" -> 2.0;
+            case "own upper" -> 3.0; // (a cheek on one's own shoulder)
             case "heads" -> 1.2;
             case "reach" -> 2.0;
             case "under the bed" -> 0.8;

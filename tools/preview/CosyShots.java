@@ -44,6 +44,8 @@ public final class CosyShots {
     static String mine = "art/user_skin.png";
     static int quilt = 0xB0384A;
     static double belly;
+    /** The game's roll turns the other way than the previews' camera. */
+    static final double ROLL = -1.0;
     /** Where the bed is looked at from, seen from outside. */
     static boolean front;
 
@@ -278,12 +280,8 @@ public final class CosyShots {
             boolean covered = CosyCovers.outside(m.covers());
             to.aim(covered ? CosyView.over(m.yaw(), m.pitch(), new double[3]) : CosyView.beside(front, m.yaw(), m.pitch(), new double[3]), covered ? CosyView.BED : CosyView.MIDDLE, CosyView.BESIDE);
         } else {
-            double dx = c[CosyScene.AIM] - eye[0];
-            double dy = c[CosyScene.AIM + 1] - eye[1];
-            double dz = c[CosyScene.AIM + 2] - eye[2];
-            double yaw = Math.toDegrees(Math.atan2(-dx, dz)) + m.yaw();
-            double pitch = Math.toDegrees(Math.atan2(-dy, Math.hypot(dx, dz))) + m.pitch();
-            to.look(eye, yaw, pitch, -c[CosyScene.LEAN] * CosyView.tip(yaw, 0.0), CosyView.WITHIN);
+            double[] a = CosyView.angles(CosyScene.sight(c, m.yaw(), m.pitch()));
+            to.look(eye, a[0], a[1], ROLL * a[2], CosyView.WITHIN);
         }
         room(to);
         to.lamps = CosyView.LAMPS;
@@ -311,7 +309,7 @@ public final class CosyShots {
             CosyBody.draw(c, CosyScene.ME, new CosyBody.Figure(1.0, 1.0, 0.0, 0.0, true), own);
             CosyBody.head(c, CosyScene.ME, own);
         } else {
-            CosyBody.own(c, new CosyBody.Figure(1.0, 1.0, 0.0, 0.0, true), own);
+            CosyBody.mine(c, new CosyBody.Figure(1.0, 1.0, 0.0, 0.0, true), own);
         }
         }
         CosyBlanket.draw(c, 1.0, her.woman ? her.build().chest() : 0.0, m.covers(), seed, sink(to, People.image(COSY + "blanket.png"), quilt, true));

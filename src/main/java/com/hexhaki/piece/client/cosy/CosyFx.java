@@ -596,12 +596,10 @@ public final class CosyFx {
         double[] c = own.c;
         double head = Math.toDegrees(Math.atan2(-own.axes[6], own.axes[8]));
         if (inside(own)) {
-            double dr = c[CosyScene.AIM] - c[CosyScene.EYE];
-            double du = c[CosyScene.AIM + 1] - c[CosyScene.EYE + 1];
-            double dh = c[CosyScene.AIM + 2] - c[CosyScene.EYE + 2];
-            double about = Math.toDegrees(Math.atan2(-dr, dh)) + lookYaw;
-            double nod = Math.max(-88.0, Math.min(88.0, Math.toDegrees(Math.atan2(-du, Math.hypot(dr, dh))) + lookPitch));
-            double roll = c[CosyScene.LEAN] * CosyView.tip(about, 0.0);
+            double[] a = CosyView.angles(CosyScene.sight(c, lookYaw, lookPitch));
+            double about = a[0];
+            double nod = a[1];
+            double roll = a[2];
             double sky = own.last.sky() ? StarFx.sky(partial) : 0.0;
             if (sky > 0.0) {
                 about += Math.IEEEremainder(180.0 + StarFx.yaw() - about, 360.0) * sky;
@@ -792,7 +790,7 @@ public final class CosyFx {
                 woman || player.m_108564_().equals("slim"));
             SINK.on(buffers, type, 0xFFFFFF);
             if (inside) {
-                CosyBody.own(c, figure, SINK); // (their own body is never in their own way)
+                CosyBody.mine(c, figure, SINK); // (the arms the others see; the rest of their own body is never in their own way)
             } else {
                 CosyBody.draw(c, CosyScene.ME, figure, SINK);
                 CosyBody.head(c, CosyScene.ME, SINK);

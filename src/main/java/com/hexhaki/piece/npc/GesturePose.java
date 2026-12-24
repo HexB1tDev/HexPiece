@@ -44,6 +44,8 @@ public final class GesturePose {
     /** How much of its own look a head keeps under a gesture, and how far that goes at most (degrees). */
     static final float LOOKS = 0.3F;
     static final float LOOKS_MOST = 75.0F;
+    /** How far a head turns on its neck at the most (degrees). */
+    static final float NECK = 85.0F;
 
     /**
      * How far a gesture's head is turned by where the body looks: a share of {@code yaw}, the head's turn from the body (degrees), taken the
@@ -51,9 +53,17 @@ public final class GesturePose {
      * would turn into a head twisted backwards.
      */
     public static float look(float yaw) {
+        return Math.max(-LOOKS_MOST, Math.min(LOOKS_MOST, turned(yaw))) * LOOKS;
+    }
+
+    /**
+     * A head's turn from its body the short way round, no further than a neck goes. A model must have this and not the game's own: with a
+     * whole turn still in it the head looks the same, until a pose eases it to its own angle and it spins that whole turn back.
+     */
+    public static float turned(float yaw) {
         float turn = yaw % 360.0F;
         turn = turn > 180.0F ? turn - 360.0F : turn < -180.0F ? turn + 360.0F : turn;
-        return Math.max(-LOOKS_MOST, Math.min(LOOKS_MOST, turn)) * LOOKS;
+        return Math.max(-NECK, Math.min(NECK, turn));
     }
 
     /** As {@link #pose(Gesture, float, boolean)}, of one of a man's size. */

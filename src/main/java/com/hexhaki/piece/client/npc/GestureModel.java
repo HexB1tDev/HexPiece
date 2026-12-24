@@ -46,7 +46,7 @@ final class GestureModel<T extends LivingEntity> extends PlayerModel<T> {
         for (int channel = 0; channel < StylePoser.WEIGHT; channel++) {
             all[channel] *= p[0][StylePoser.WEIGHT];
         }
-        float yaw = body.f_20884_ + (body.f_20883_ - body.f_20884_) * partial;
+        float yaw = body.f_20884_ + (float) Math.IEEEremainder(body.f_20883_ - body.f_20884_, 360.0) * partial;
         stack.m_252781_(Axis.f_252436_.m_252977_(-yaw));
         stack.m_252880_(-all[0], all[1], -all[2]);
         stack.m_252880_(0.0F, 0.7F, 0.0F);
@@ -58,7 +58,8 @@ final class GestureModel<T extends LivingEntity> extends PlayerModel<T> {
     }
 
     @Override
-    public void m_6973_(T body, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
+    public void m_6973_(T body, float limbSwing, float limbSwingAmount, float ageInTicks, float gameYaw, float headPitch) {
+        float netHeadYaw = GesturePose.turned(gameYaw);
         super.m_6973_(body, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
         float[][] p = pose;
         if (p == null) {

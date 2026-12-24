@@ -26,6 +26,7 @@ public final class CosyStand {
 
     /** Puts {@code body} with its hips' middle at (r, u, h): rolled about its length, its head tilted to the left, leaning ahead of u (degrees). */
     static void put(double[] c, int body, double r, double u, double h, double roll, double tilt, double pitch) {
+        c[CosyScene.STANDS] = 1.0;
         c[body] = 0.0;
         c[body + 1] = 0.0;
         c[body + 2] = 0.0;
@@ -41,6 +42,11 @@ public final class CosyStand {
 
     /** Turns the head of {@code body} to look at (r, u, h), {@code k} of the way there, as far as a neck goes. */
     static void gaze(double[] c, int body, double r, double u, double h, double k) {
+        gaze(c, body, r, u, h, k, 38.0);
+    }
+
+    /** ... a neck that goes {@code back} degrees back. */
+    static void gaze(double[] c, int body, double r, double u, double h, double k, double back) {
         double[] o = new double[3];
         double[] at = new double[3];
         CosyScene.body(c, body, 0.0, -4.0, 0.0, o);
@@ -55,7 +61,7 @@ public final class CosyStand {
         }
         double nod = Math.toDegrees(Math.asin(Math.max(-1.0, Math.min(1.0, own[1]))));
         double turn = Math.toDegrees(Math.atan2(-own[0], -own[2]));
-        c[body + CosyScene.NOD] += (Math.max(-38.0, Math.min(42.0, nod)) - c[body + CosyScene.NOD]) * k;
+        c[body + CosyScene.NOD] += (Math.max(-back, Math.min(42.0, nod)) - c[body + CosyScene.NOD]) * k;
         c[body + CosyScene.TURN] += (Math.max(-58.0, Math.min(58.0, turn)) - c[body + CosyScene.TURN]) * k;
     }
 

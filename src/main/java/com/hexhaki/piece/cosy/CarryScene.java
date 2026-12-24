@@ -36,7 +36,7 @@ public final class CarryScene {
     /**
      * The moment {@code time} (ticks), {@code age} since they were picked up, {@code gone} since they are being set down (negative: they are
      * not), {@code kiss} ticks into a kiss (negative: none), the player's stride at {@code swing}, {@code amount} (0 to 1) of a run;
-     * {@code own}: as the player's own eyes have them, a little further ahead. Into {@code c} ({@link CosyScene}'s channels) and {@code
+     * {@code own}: as the player's own eyes have them, a hand's breadth further ahead, so that their face is in sight. Into {@code c} ({@link CosyScene}'s channels) and {@code
      * legs} ({@link CosyStand#LEGS}).
      */
     public static void at(double time, double age, double gone, double kiss, double swing, double amount, boolean own, int seed, double wide, double tall,
@@ -52,15 +52,15 @@ public final class CarryScene {
         CosyStand.put(c, CosyScene.ME, 0.0, 0.0, 12.0 / 16.0 * CosyScene.MINE, 0.0, 0.0, 0.0);
         double near = kiss < 0.0 ? 0.0 : CosyScene.smooth(kiss / 12.0) * CosyScene.smooth((KISS - kiss) / 12.0);
         // now and then they lay their head on the player's shoulder and shut their eyes for a while
-        double rest = near > 0.0 ? 0.0 : CosyScene.glance(time, seed, 330.0, 120.0) * (own ? 0.5 : 1.0);
+        double rest = near > 0.0 ? 0.0 : CosyScene.glance(time, seed, 330.0, 120.0);
         double rock = Math.sin(time * 0.045 + seed) * 0.6 + amount * 2.2 * Math.sin(swing * 0.6662);
 
-        double r = lerp(0.0, 0.10 + 0.029 * near, up) + (own ? 0.17 * up : 0.0);
-        double u = lerp(BEFORE, 0.375 - 0.07 * near, up) + (own ? 0.42 * up : 0.0);
+        double r = lerp(0.0, 0.10 + 0.029 * near, up) + (own ? 0.10 * up : 0.0);
+        double u = lerp(BEFORE, 0.375 - 0.07 * near, up) + (own ? 0.13 * up : 0.0);
         double stands = 12.0 / 16.0 * tall;
         // swept up in an arc: down a little into the arms, then up
         double arc = -0.10 * Math.sin(Math.PI * Math.min(1.0, up * 1.0)) * (1.0 - up);
-        double h = lerp(stands, 1.050 + 0.036 * near, up) + arc - (own ? 0.15 * up : 0.0) + up * (bob + 0.006 * breath);
+        double h = lerp(stands, 1.050 + 0.036 * near, up) + arc - (own ? 0.06 * up : 0.0) + up * (bob + 0.006 * breath);
         double roll = lerp(-180.0, -86.0 - 16.0 * near - 8.0 * rest, up);
         double tilt = lerp(0.0, 55.0 - 4.0 * near + rock, up);
         // whatever their size, it is their shoulders that lie at the player's own
@@ -74,7 +74,7 @@ public final class CarryScene {
         CosyScene.body(c, CosyScene.ME, 0.0, -4.2, -3.0, face);
         double ahead = near > 0.0 ? 0.0 : CosyScene.glance(time + 90.0, seed * 3 + 1, 210.0, 60.0);
         CosyStand.gaze(c, CosyScene.HEAD, face[0], face[1] - 0.05, face[2], 1.0);
-        CosyStand.gaze(c, CosyScene.HEAD, 0.6, 4.0, 1.3, (own ? 0.0 : 0.75) * ahead * up);
+        CosyStand.gaze(c, CosyScene.HEAD, 0.6, 4.0, 1.3, (own ? 0.35 : 0.75) * ahead * up);
         // (the arm about the player's neck lies along their own head: it turns and tips no further than leaves room for it)
         c[CosyScene.HEAD + CosyScene.TURN] *= 1.0 - 0.15 * up;
         c[CosyScene.HEAD + CosyScene.NOD] = Math.min(c[CosyScene.HEAD + CosyScene.NOD], 36.0);
@@ -95,33 +95,21 @@ public final class CarryScene {
             CosyStand.leg(legs, at, up, hip[0] + l * 1.68 + kick, hip[1] + 0.02 * way, hip[2] - l * 0.12 + 0.05 * side, -0.25, 0.0, 1.0);
         }
 
-        // hands: hanging while they stand; then one about the player's neck, the other on their chest
+        // hands: hanging while they stand; then one about the player's neck, the other on their own belly
         rest(c, CosyScene.HEAD, CosyScene.RIGHT_HAND, CosyScene.LEFT_HAND, 0.0, 1.0);
-        double[] a = new double[3];
-        double[] b = new double[3];
-        CosyScene.body(c, CosyScene.HEAD, -5.5, 2.5, 0.0, a);
-        CosyScene.body(c, CosyScene.HEAD, 5.5, 2.5, 0.0, b);
-        int inner = CosyScene.RIGHT_HAND;
-        int outer = CosyScene.LEFT_HAND;
-        if (own) {
-            CosyStand.hand(c, inner, up, CosyScene.HEAD, -5.6, 11.4, -1.2, 0.1, -0.3, -0.9); // (about one's own neck it would only be in the way)
-        } else {
-            CosyStand.hand(c, inner, up, CosyScene.ME, 0.4, 3.0, 3.7, -0.97, -0.10, -0.24); // (over the near shoulder, across the back)
-        }
-        if (own) {
-            CosyStand.hand(c, outer, up, CosyScene.HEAD, 1.4, 9.0, -3.2, 0.3, 0.8, -0.6);
-        }
-        CosyStand.hand(c, outer, own ? 0.0 : up, CosyScene.ME, 1.2 - 0.3 * near, 6.8 - 0.5 * near + 0.1 * breath, -2.7, -0.21, 0.80, -0.30);
+        CosyStand.hand(c, CosyScene.RIGHT_HAND, up, CosyScene.ME, 0.4, 3.0, 3.7, -0.97, -0.10, -0.24); // (over the near shoulder, across the back)
+        CosyStand.hand(c, CosyScene.LEFT_HAND, up, CosyScene.HEAD, 0.6, 8.6 - 0.8 * near, -3.4 + 0.1 * breath, 0.9, 0.3, 0.3); // (on their own belly)
 
-        // the player's own arms, as the clip has them; to their own eyes a little further, under the back and the knees
+        // the player's own arms, as the clip has them; to their own eyes as much further as the partner is
         rest(c, CosyScene.ME, CosyScene.MY_RIGHT, CosyScene.MY_LEFT, 0.0, -1.0);
         CosyStand.hand(c, CosyScene.MY_LEFT, up, LEFT_HOLD[0], LEFT_HOLD[1], LEFT_HOLD[2], -0.5, -0.2, -1.0);
         CosyStand.hand(c, CosyScene.MY_RIGHT, up, RIGHT_HOLD[0], RIGHT_HOLD[1], RIGHT_HOLD[2], 0.4, -0.2, -1.0);
         if (own) {
-            CosyStand.hand(c, CosyScene.MY_LEFT, up, CosyScene.HEAD, -1.0, 4.5, 2.6, -0.8, 0.1, -0.7);
-            double[] knees = new double[3];
-            CosyScene.body(c, CosyScene.HEAD, 0.0, 12.0, 0.0, knees);
-            CosyStand.hand(c, CosyScene.MY_RIGHT, up, knees[0] + 0.26, knees[1] + 0.06, knees[2] - 0.03, 0.8, 0.1, -0.7);
+            for (int hand : new int[] {CosyScene.MY_LEFT, CosyScene.MY_RIGHT}) {
+                c[hand] += 0.10 * up;
+                c[hand + 1] += 0.13 * up;
+                c[hand + 2] -= 0.06 * up;
+            }
         }
         c[CosyScene.EYE] = face[0];
         c[CosyScene.EYE + 1] = face[1];

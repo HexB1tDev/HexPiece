@@ -166,11 +166,8 @@ public final class StarShots {
             eye = CosyView.over(m.yaw(), m.up(), new double[3]);
             to.aim(eye, CosyView.BED, CosyView.BESIDE);
         } else if (Boolean.getBoolean("her")) {
-            double dx = c[CosyScene.AIM] - eye[0];
-            double dy = c[CosyScene.AIM + 1] - eye[1];
-            double dz = c[CosyScene.AIM + 2] - eye[2];
-            double yaw = Math.toDegrees(Math.atan2(-dx, dz));
-            to.look(eye, yaw, Math.toDegrees(Math.atan2(-dy, Math.hypot(dx, dz))), -c[CosyScene.LEAN] * CosyView.tip(yaw, 0.0), CosyView.WITHIN);
+            double[] a = CosyView.angles(CosyScene.sight(c, 0.0, 0.0));
+            to.look(eye, a[0], a[1], CosyShots.ROLL * a[2], CosyView.WITHIN);
         } else {
             to.look(eye, 180.0 + s.yaw, -s.up, 0.0, CosyView.WITHIN);
         }
@@ -216,7 +213,7 @@ public final class StarShots {
             CosyBody.draw(c, CosyScene.ME, new CosyBody.Figure(1.0, 1.0, 0.0, 0.0, true), own);
             CosyBody.head(c, CosyScene.ME, own);
         } else {
-            CosyBody.own(c, new CosyBody.Figure(1.0, 1.0, 0.0, 0.0, true), own);
+            CosyBody.mine(c, new CosyBody.Figure(1.0, 1.0, 0.0, 0.0, true), own);
         }
         CosyBlanket.draw(c, 1.0, her.woman ? build.chest() : 0.0, CosyShots.sink(to, cloth, 0xB0384A, true));
         BufferedImage out = to.image();

@@ -30,6 +30,7 @@ import net.minecraftforge.fml.common.Mod;
  * birth), drawn over everything by ui/FamilyScene.
  */
 public final class FamilyClient {
+    public static final String OVERLAY = "hexpiece_family_scene";
     static final Map<UUID, Long> BELLIES = new HashMap<>();
     static int sceneKind;
     static String sceneTitle = "";
@@ -67,6 +68,11 @@ public final class FamilyClient {
         sceneAt = System.currentTimeMillis();
     }
 
+    /** Whether one is on the screen now: nothing else of the HUD is meanwhile (client/Curtain). */
+    public static boolean shows() {
+        return sceneAt >= 0L && (System.currentTimeMillis() - sceneAt) / 1000.0 <= FamilyScene.length(sceneKind);
+    }
+
     static void draw(GuiGraphics graphics, int width, int height) {
         if (sceneAt < 0L) {
             return;
@@ -86,7 +92,7 @@ public final class FamilyClient {
 
         @SubscribeEvent
         public static void familyScene(RegisterGuiOverlaysEvent event) {
-            event.registerAboveAll("hexpiece_family_scene", (gui, graphics, partialTick, width, height) -> draw(graphics, width, height));
+            event.registerAboveAll(OVERLAY, (gui, graphics, partialTick, width, height) -> draw(graphics, width, height));
         }
     }
 }

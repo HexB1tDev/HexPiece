@@ -40,6 +40,9 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.phys.Vec3;
@@ -55,7 +58,7 @@ import net.minecraftforge.fml.common.Mod;
 
 /**
  * The player's partner carried in the arms: sneak and right click sweeps them up, every time, wherever they are (standing, sitting, in bed),
- * and sets them down again. The player walks, runs and jumps as ever meanwhile, but their hands are full: nothing is hit, dug, used or
+ * and sets them down again. The player walks, runs and jumps meanwhile, a little slower, but their hands are full: nothing is hit, dug, used or
  * thrown, and every power is off ({@link Powers}; {@link #carrying} for its keys). A right click at nothing in particular gets a kiss on the
  * cheek, one at a bed takes a spouse there (server/CosyServer). It ends by itself when either is hurt, and when the player swims under,
  * glides, rides, sleeps or goes to another world. Where they are is the player's own place, kept tick for tick; how the two of them look is
@@ -77,6 +80,9 @@ public final class CarryServer {
     static final float FALL = 3.5F;
     /** How much deeper the ground may be where they are set down (blocks). */
     static final double STEP = 1.3;
+    /** How much slower they walk with somebody in their arms (a share of their pace). */
+    static final double SLOWER = 0.28;
+    private static final UUID WEIGHT = UUID.fromString("6b0b2f0e-5b1b-4c8c-9a55-2f1d7c1e4a90");
     /** What the first time each day is worth to them (their trust). */
     static final int REGARD = 3;
     /** In a player's own data while their powers are held off: put right at their next login if the game stopped in the middle of it. */
@@ -202,6 +208,10 @@ public final class CarryServer {
             player.getPersistentData().m_128379_(HELD, true);
             Powers.set(player, true);
         }
+        AttributeInstance pace = player.m_21051_(Attributes.f_22279_);
+        if (pace != null && pace.m_22111_(WEIGHT) == null) {
+            pace.m_22118_(new AttributeModifier(WEIGHT, "HexPiece carrying", -SLOWER, AttributeModifier.Operation.MULTIPLY_TOTAL));
+        }
         player.setForcedPose(Pose.STANDING); // (the sneak key only slows them: nobody crouches with somebody in their arms)
         RomanceActs.gesture(npc, Gesture.CARRIED, now);
         tell(c, player, now);
@@ -237,6 +247,10 @@ public final class CarryServer {
         if (player != null) {
             PieceNetwork.around(player, S2CCarry.over(player.m_19879_(), c.npc));
             player.setForcedPose(null);
+            AttributeInstance pace = player.m_21051_(Attributes.f_22279_);
+            if (pace != null) {
+                pace.m_22120_(WEIGHT);
+            }
             free(player);
         }
     }

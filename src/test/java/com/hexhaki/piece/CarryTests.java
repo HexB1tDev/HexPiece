@@ -178,6 +178,8 @@ public final class CarryTests {
         }
         Check.that(CosyTests.source("fleet/DeckHome.java").contains("CarryServer."), "a deck does not walk them out of the arms");
         String server = CosyTests.source("server/CarryServer.java");
+        Check.that(server.contains("m_22118_(new AttributeModifier(WEIGHT") && server.contains("m_22120_(WEIGHT)"), "slower with somebody in the arms, and only then");
+        Check.that(!server.contains("m_22125_("), "nothing of it is saved with the player");
         Check.that(server.contains("PlayerLoggedOutEvent") && server.contains("ServerStoppingEvent") && server.contains("PlayerLoggedInEvent"), "powers come back however it ends");
         Check.that(Files.readString(Path.of("src/main/resources/hexpiece.mixins.json")).contains("client.FullHandsMixin"), "the mixin is listed");
     }

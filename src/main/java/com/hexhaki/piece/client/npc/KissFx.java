@@ -209,8 +209,9 @@ public final class KissFx {
         return run.from.m_82549_(to.m_82546_(run.from).m_82490_(k * k * (3.0 - 2.0 * k)));
     }
 
-    /** The whole body turned one way, its walk stilled. */
-    static void square(LivingEntity body, float yaw) {
+    /** The whole body turned one way, its walk stilled: counted on from where its head is, so that no whole turn comes between the two. */
+    static void square(LivingEntity body, float way) {
+        float yaw = body.f_20885_ + (float) Math.IEEEremainder(way - body.f_20885_, 360.0);
         body.f_20883_ = yaw;
         body.f_20884_ = yaw;
         if (!(body instanceof LocalPlayer)) {

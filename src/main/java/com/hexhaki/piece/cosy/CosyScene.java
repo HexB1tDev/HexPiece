@@ -109,9 +109,13 @@ public final class CosyScene {
     /** Their legs drawn up (degrees), the upper one a little more. */
     public static final int CURL = 21;
     public static final int CURL_MORE = 22;
-    /** The player's eyes (r, u, h), how far the view tips toward the pillow while it is on the spouse (degrees), where it is led (r, u, h), the lids (0 open, 1 shut). */
+    /**
+     * The player's eyes (r, u, h): in their own head, where it lies, so that they see what anybody beside the bed sees them look at; where
+     * they look (r, u, h), and the lids (0 open, 1 shut).
+     */
     public static final int EYE = 23;
-    public static final int LEAN = 26;
+    /** 1 in a scene that is stood up (cosy/CosyStand: up is h there), 0 in bed (up is u). */
+    public static final int STANDS = 26;
     public static final int AIM = 27;
     public static final int LIDS = 30;
     /** The player's hands and where their elbows point. */
@@ -133,11 +137,13 @@ public final class CosyScene {
     public static final int TALL = 50;
     /** The player's body, as the spouse's. */
     public static final int ME = 51;
-    /** How far the player's own hands are in their own view (0: out of it, 1: where they are): the right one's, then the left one's. */
+    /** Sat up (cosy/StareScene): how far the player's own hands are in their own view (0: out of it, 1: where they are), the right one's, then the left one's. */
     public static final int SHOWN = 60;
-    /** Where those hands are in it: where they are, or for a stroke of the hair on the side of the head that is in view, past the face. */
+    /** ... and where in it. */
     public static final int SEEN = 62;
-    public static final int CHANNELS = 68;
+    /** The way the top of the player's own head points (r, u, h), which is up in their own view: a head on a pillow sees the room lie on its side. */
+    public static final int CROWN = 68;
+    public static final int CHANNELS = 71;
 
     /** A player's size. */
     public static final double MINE = 0.9375;
@@ -151,11 +157,11 @@ public final class CosyScene {
     public static final double STROKE = 56.0;
     /** The part of a stroke that goes down. */
     public static final double DOWN = 0.68;
+    /** Where the player's eyes are in their head (the model's pixels: down from the neck, and from its middle to its back). */
+    static final double EYES = -4.2;
+    static final double EYES_IN = 0.0;
     /** A kiss held this long grows deeper (ticks). */
     public static final double DEEPER = 46.0;
-
-    /** The side of the head the player's own eyes see a stroke on, for every way of lying: across and through the head, from how far down it to how far. */
-    static final double[][] STROKES = {{5.2, 1.5, -7.0, 2.0}, {5.0, 2.0, -6.5, 2.5}, {-5.2, 1.5, -6.5, 2.5}, {5.2, 2.0, -7.0, 2.0}, {5.2, 1.5, -6.0, 2.0}};
 
     /** An act now: which, since when, and how long since it was let go (negative: held). */
     record Doing(Act act, double age, double gone) {
@@ -206,17 +212,28 @@ public final class CosyScene {
             out[ME + 2] -= Math.sin(Math.PI * his) * (to == Posture.LAP || from == Posture.LAP ? 0.50 : 0.0);
             out[EYE + 1] += myRise;
             // arms drawn in to their own sides while they turn, then round each other again
-            double in = smooth(since / 6.0) * smooth((TURNS - since) / 6.0);
+            double in = smooth(since / 8.0) * smooth((TURNS - since) / 8.0);
             out[WIDE] = wide;
             out[TALL] = tall;
             on(out, RIGHT_HAND, in, HEAD, -6.6, 11.0, -0.8);
-            on(out, LEFT_HAND, in, HEAD, 6.6, 10.0, to == Posture.LAP || from == Posture.LAP ? 4.0 : -0.8);
+            on(out, LEFT_HAND, in, HEAD, 6.6, 10.0, to == Posture.LAP || from == Posture.LAP ? 3.2 : -0.8);
             if (to == Posture.CHEST || from == Posture.CHEST) {
                 on(out, MY_RIGHT, in, ME, -6.0, 12.0, 3.0); // (out of their way)
             } else {
                 on(out, MY_RIGHT, in, ME, -6.6, 11.0, -0.8);
             }
             on(out, MY_LEFT, in, ME, 6.6, 11.0, -0.8);
+            if (to == Posture.LAP || from == Posture.LAP) {
+                // round the player's head on its way to their lap, not through it
+                out[ME] -= 0.05 * in;
+                out[LEFT_HAND] += 0.17 * in;
+                out[LEFT_HAND + 1] += 0.16 * in;
+            }
+            // their elbows behind them meanwhile
+            for (int side = -1; side <= 1; side += 2) {
+                back(out, side < 0 ? RIGHT_HAND : LEFT_HAND, in, HEAD, side);
+                back(out, side < 0 ? MY_RIGHT : MY_LEFT, in, ME, side);
+            }
         }
         out[WIDE] = wide;
         out[TALL] = tall;
@@ -247,6 +264,17 @@ public final class CosyScene {
         double[] p = new double[3];
         body(o, body, x, y, z, p);
         to(o, at, k, p[0], p[1], p[2]);
+    }
+
+    /** An elbow {@code k} of the way to its body's back and own side ({@code side}: -1 the right, 1 the left). */
+    private static void back(double[] o, int hand, double k, int body, int side) {
+        double[] a = new double[3];
+        double[] b = new double[3];
+        body(o, body, 0.0, 0.0, 0.0, a);
+        body(o, body, side * 5.0, 2.0, 9.0, b);
+        double[] way = {b[0] - a[0], b[1] - a[1], b[2] - a[2]};
+        CosyLimb.unit(way);
+        to(o, hand + 3, k, way[0], way[1], way[2]);
     }
 
     /** ... to a place on a head, which turns on its neck. */
@@ -307,21 +335,19 @@ public final class CosyScene {
         switch (p) {
             case BACK -> {
                 // now and then they turn their head to look at the player, and stay a while
-                laid(o, HEAD, 0.43, 0.32, 0.0, 0.43, 0.19, 6.0, 4.0, -34.0 - 26.0 * up, 0.0);
+                laid(o, HEAD, 0.43, 0.32, 0.0, 0.43, 0.19, 6.0, 4.0, -34.0, 0.0);
                 laid(o, ME, -0.43, 0.32, 0.0, -0.43, 0.19, -6.0, 4.0, 46.0, 0.0);
                 o[CURL] = 2.0;
                 o[CURL_MORE] = 8.0;
                 o[MY_CURL] = 3.0;
-                o[LEAN] = 64.0;
             }
             case SPOON -> {
-                // the player propped up behind them, looking down at the face that is turned to them
-                laid(o, HEAD, 0.27, 0.32, -0.04, 0.24, 0.20, -46.0, 4.0 - 8.0 * up, -48.0 - 10.0 * up, 0.0);
-                laid(o, ME, -0.31, 0.66, 0.10, -0.19, 0.24, -104.0, 6.0, 26.0, -4.0);
+                // both on their sides, the spouse's back to the player, who lies close behind, their head on the player's arm
+                laid(o, HEAD, 0.26, 0.43, -0.08, 0.19, 0.22, -88.0, 8.0, 2.0 * Math.sin(time / 61.0), 2.0 * Math.sin(time / 73.0));
+                laid(o, ME, -0.25, 0.54, 0.08, -0.11, 0.22, -92.0, 8.0, 0.0, -10.0);
                 o[CURL] = 24.0;
                 o[CURL_MORE] = 8.0;
                 o[MY_CURL] = 24.0;
-                o[LEAN] = 72.0;
             }
             case FACE -> {
                 laid(o, HEAD, 0.31, 0.32, 0.02, 0.27, 0.22, 88.0, 4.0, 3.0 * Math.sin(time / 53.0), 3.0 * Math.sin(time / 71.0 + seed));
@@ -329,17 +355,15 @@ public final class CosyScene {
                 o[CURL] = 20.0;
                 o[CURL_MORE] = 10.0;
                 o[MY_CURL] = 20.0;
-                o[LEAN] = 80.0;
             }
             case CHEST -> {
                 laid(o, ME, -0.32, 0.46, 0.20, -0.28, 0.16, -6.0, 18.0, 8.0, 0.0);
                 double[] at = new double[3];
-                body(o, ME, -0.6, 7.8, -8.4 * size, at);
-                laid(o, HEAD, at[0], at[1] + 0.008 * mine, at[2], 0.42, 0.22, 52.0, -16.0 - 10.0 * up, 26.0 + 6.0 * up, 0.0);
+                body(o, ME, -2.4, 8.6, -7.4 * size, at);
+                laid(o, HEAD, at[0], at[1] + 0.008 * mine, at[2], 0.44, 0.22, 58.0, -14.0, 14.0, 0.0);
                 o[CURL] = 14.0;
                 o[CURL_MORE] = 14.0;
                 o[MY_CURL] = 3.0;
-                o[LEAN] = 40.0;
             }
             case LAP -> {
                 laid(o, HEAD, 0.42, 1.03 * size, 0.0, 0.42, 0.125 * size, 0.0, 34.0, 4.0 + 6.0 * Math.sin(time / 83.0), 4.0 * Math.sin(time / 67.0));
@@ -350,6 +374,15 @@ public final class CosyScene {
         }
         o[HEAD + 1] += 0.004 * breath;
         o[ME + 1] += 0.004 * mine;
+        // now and then right into the player's eyes, for a while
+        double[] eyes = new double[3];
+        head(o, ME, 0.0, EYES, -3.0, eyes);
+        double meets = switch (p) {
+            case BACK -> 0.35 + 0.65 * up;
+            case CHEST -> up;
+            default -> 0.0;
+        };
+        CosyStand.gaze(o, HEAD, eyes[0], eyes[1], eyes[2], meets, p == Posture.CHEST ? 62.0 : 38.0);
         o[HEAD + NOD] += 0.8 * breath;
         double[] hers = new double[3];
         double[] his = new double[3];
@@ -359,88 +392,54 @@ public final class CosyScene {
         settle(o, HEAD, hers);
         settle(o, ME, his);
         rest(p, o);
-        double[] idle = o.clone();
         reach(d, p, o);
-        // out of their own eyes only a hand that does something is seen
-        for (int side = 0; side < 2; side++) {
-            int hand = side == 0 ? MY_RIGHT : MY_LEFT;
-            boolean busy = Math.abs(o[hand] - idle[hand]) + Math.abs(o[hand + 1] - idle[hand + 1]) + Math.abs(o[hand + 2] - idle[hand + 2]) > 1.0E-4;
-            o[SHOWN + side] = busy ? d.on(12.0, 14.0) : 0.0;
-            System.arraycopy(o, hand, o, SEEN + 3 * side, 3);
-        }
-        if (d.act == Act.HAIR) {
-            strokes(d, p, o);
-        }
         look(d, p, o);
     }
 
-    /** The hand on their hair as the player's own eyes have it: down the side of the head beside the face, never over it. */
-    private static void strokes(Doing d, Posture p, double[] o) {
-        double[] lane = STROKES[p.ordinal()];
-        double off = 1.0 + 1.5 * lifted(d.age) / Math.hypot(lane[0], lane[1]);
-        int side = lane[0] < 0.0 ? 1 : 0;
-        face(o, SEEN + 3 * side, 1.0, HEAD, lane[0] * off, lane[2] + (lane[3] - lane[2]) * stroke(d.age), lane[1] * off);
-        o[SHOWN + side] = d.on(12.0, 14.0);
-        o[SHOWN + 1 - side] = 0.0;
-    }
-
-    /** Where the hands lie while nothing is done. */
+    /** Where the hands lie while nothing is done: on the two of them or between them, as far off as an arm reaches with an easy bend in its elbow. */
     private static void rest(Posture p, double[] o) {
         switch (p) {
             case BACK -> {
                 // hand in hand between them, the other on their own belly
-                set(o, LEFT_HAND, 0.03, 0.30, -0.74);
-                set(o, LEFT_POLE, -0.11, -0.23, -0.97);
-                set(o, MY_RIGHT, -0.03, 0.30, -0.74);
-                set(o, MY_RIGHT_POLE, 0.11, -0.13, -0.99);
-                on(o, RIGHT_HAND, 1.0, HEAD, -0.7, 9.3, -4.5);
-                set(o, RIGHT_POLE, 0.6, 0.76, -0.16);
-                on(o, MY_LEFT, 1.0, ME, 0.2, 9.6, -3.7);
-                set(o, MY_LEFT_POLE, -0.6, 0.76, -0.2);
+                set(o, LEFT_HAND, 0.07, 0.38, -0.96);
+                set(o, LEFT_POLE, -0.50, -0.86, -0.06);
+                set(o, MY_RIGHT, -0.07, 0.38, -0.96);
+                set(o, MY_RIGHT_POLE, 0.40, -0.91, -0.11);
+                hold(o, RIGHT_HAND, 1.0, HEAD, -2.6, 8.0, -4.4, 0.35, -0.80, -0.49);
+                hold(o, MY_LEFT, 1.0, ME, 1.4, 8.2, -4.8, -0.73, -0.50, -0.52);
             }
             case SPOON -> {
-                // the player's arm round their waist, both their hands on it; the player's head propped on the other
-                on(o, MY_LEFT, 1.0, HEAD, 2.6, 7.4, -3.9);
-                set(o, MY_LEFT_POLE, -0.30, 0.10, -0.95);
-                on(o, LEFT_HAND, 1.0, HEAD, 2.5, 7.9, -7.4);
-                set(o, LEFT_POLE, 0.60, 0.30, -0.70);
-                on(o, RIGHT_HAND, 1.0, HEAD, -1.8, 9.0, -4.4);
-                set(o, RIGHT_POLE, 0.9, -0.1, -0.2);
-                face(o, MY_RIGHT, 1.0, ME, -6.2, -2.4, 0.6);
-                set(o, MY_RIGHT_POLE, -0.82, 0.54, -0.19);
+                // one of the player's arms stretched out under their head, the other low round their waist, their hand on it
+                hold(o, MY_LEFT, 1.0, HEAD, 5.2, 10.4, -2.4, -0.30, -0.70, -0.60);
+                hold(o, LEFT_HAND, 1.0, HEAD, 4.2, 9.2, -4.8, 0.70, -0.60, -0.30);
+                set(o, RIGHT_HAND, 0.60, 0.21, -0.44);
+                set(o, RIGHT_POLE, 0.60, 0.20, -0.78);
+                set(o, MY_RIGHT, 0.34, 0.13, -0.16);
+                set(o, MY_RIGHT_POLE, 0.10, -0.50, -0.85);
             }
             case FACE -> {
-                // a hand on each other's arm, the lower two together on the sheet
-                on(o, MY_LEFT, 1.0, HEAD, -6.7, 6.0, -2.3);
-                set(o, MY_LEFT_POLE, -0.61, -0.04, 0.79);
-                on(o, RIGHT_HAND, 1.0, ME, 2.7, 8.5, -3.7);
-                set(o, RIGHT_POLE, 0.44, 0.18, 0.88);
-                set(o, LEFT_HAND, 0.06, 0.20, -0.74);
-                set(o, LEFT_POLE, -0.82, 0.51, 0.28);
-                set(o, MY_RIGHT, -0.05, 0.12, -0.58);
-                set(o, MY_RIGHT_POLE, 0.47, 0.24, 0.85);
+                // an arm round each other, the player's at their waist; the lower two down between them, the hands together
+                hold(o, MY_LEFT, 1.0, HEAD, -5.8, 9.4, 1.0, -0.45, -0.35, -0.82);
+                hold(o, RIGHT_HAND, 1.0, ME, 3.0, 5.3, -1.4, 0.33, -0.22, -0.92);
+                set(o, LEFT_HAND, 0.05, 0.18, -0.94);
+                set(o, LEFT_POLE, -0.80, -0.50, 0.10);
+                set(o, MY_RIGHT, -0.05, 0.17, -0.94);
+                set(o, MY_RIGHT_POLE, 0.80, -0.50, 0.10);
             }
             case CHEST -> {
                 // the player's arm round their back, their hand on the player's heart, the player's on it
-                on(o, MY_RIGHT, 1.0, HEAD, -4.0, 4.0, 4.1);
-                set(o, MY_RIGHT_POLE, 0.23, 0.86, 0.45);
-                on(o, RIGHT_HAND, 1.0, ME, 2.4, 16.2, -4.3);
-                set(o, RIGHT_POLE, 0.30, 0.86, 0.36);
-                on(o, MY_LEFT, 1.0, ME, 3.6, 11.3, -3.8);
-                set(o, MY_LEFT_POLE, -0.69, 0.72, 0.09);
-                on(o, LEFT_HAND, 1.0, HEAD, 2.0, 10.2, -4.4);
-                set(o, LEFT_POLE, -0.70, 0.10, -0.70);
+                hold(o, MY_RIGHT, 1.0, HEAD, -0.6, 1.9, 6.3, -0.30, -0.85, -0.44);
+                hold(o, RIGHT_HAND, 1.0, ME, 0.2, 15.0, -8.6, 0.52, -0.24, -0.82);
+                hold(o, MY_LEFT, 1.0, ME, 3.6, 10.6, -4.6, -0.80, -0.50, -0.30);
+                hold(o, LEFT_HAND, 1.0, HEAD, 3.3, 9.2, -5.4, -0.77, -0.63, -0.11);
             }
             case LAP -> {
                 // a hand on the player's hair, the other on their shoulder
-                face(o, RIGHT_HAND, 1.0, ME, -5.8, -6.4, 2.4);
-                set(o, RIGHT_POLE, 0.98, 0.15, 0.10);
-                on(o, LEFT_HAND, 1.0, ME, 5.1, 2.4, -3.6);
-                set(o, LEFT_POLE, 0.37, 0.89, 0.26);
-                on(o, MY_RIGHT, 1.0, ME, -1.0, 7.5, -4.7);
-                set(o, MY_RIGHT_POLE, 0.02, 0.60, -0.80);
-                on(o, MY_LEFT, 1.0, ME, 1.8, 9.0, -3.9);
-                set(o, MY_LEFT_POLE, -0.56, 0.26, 0.79);
+                face(o, RIGHT_HAND, 1.0, ME, -1.5, -9.1, 2.0);
+                set(o, RIGHT_POLE, 0.90, -0.29, -0.32);
+                hold(o, LEFT_HAND, 1.0, ME, 5.8, 0.8, -2.1, 0.18, -0.97, 0.15);
+                hold(o, MY_RIGHT, 1.0, ME, -2.4, 8.8, -4.9, 0.43, -0.22, -0.88);
+                hold(o, MY_LEFT, 1.0, ME, 3.2, 8.4, -4.7, -0.94, -0.23, 0.27);
             }
         }
     }
@@ -478,18 +477,20 @@ public final class CosyScene {
                 double u = t / STROKE - Math.floor(t / STROKE);
                 double lean = k * (u < DOWN ? Math.sin(Math.PI * u / DOWN) : 0.0);
                 // their head leans into the hand, their eyes shut under it
-                o[COCK] += (p == Posture.SPOON || p == Posture.BACK ? -7.0 : 7.0) * lean;
+                o[COCK] += (p == Posture.BACK ? -7.0 : 7.0) * lean;
                 o[NOD] -= 4.0 * lean;
                 o[SHUT] = k > 0.5 && u > 0.10 && u < 0.80 ? 1.0 : o[SHUT];
                 o[BLUSH] = Math.max(o[BLUSH], 0.35 * k);
                 if (p == Posture.FACE) {
                     o[HEAD] -= 0.05 * k;
                     o[ME] += 0.05 * k;
-                } else if (p == Posture.SPOON) {
-                    // the player leans back to see them
-                    o[ME] -= 0.08 * k;
-                    o[ME + 1] += 0.10 * k;
-                    o[ME + 2] += 0.08 * k;
+                } else if (p == Posture.BACK) {
+                    // the player turns over on their side to them
+                    o[ME] += 0.24 * k;
+                    o[ME + 1] += 0.03 * k;
+                    o[ME + ROLL] -= 70.0 * k;
+                    o[ME + TURN] -= 40.0 * k;
+                    o[TURN] -= (62.0 + o[TURN]) * k;
                 } else if (p == Posture.LAP) {
                     // they bend down to it
                     o[HEAD + 1] += 0.01 * k;
@@ -504,10 +505,6 @@ public final class CosyScene {
                 double mid = p == Posture.CHEST || p == Posture.LAP ? 0.0 : p == Posture.SPOON ? 0.008 : 0.03;
                 o[HEAD] -= mid * k - 0.010 * sway;
                 o[ME] += mid * k + 0.010 * sway;
-                if (p == Posture.SPOON) {
-                    o[ME + 1] -= 0.05 * k;
-                    o[ME + 2] -= 0.03 * k;
-                }
                 o[HEAD + NOD] -= 5.0 * k;
                 o[COCK] += 4.0 * sway;
                 o[ME + COCK] -= 4.0 * sway;
@@ -517,7 +514,7 @@ public final class CosyScene {
             }
             case HANDS -> {
                 double k = d.on(14.0, 18.0);
-                o[TURN] += (p == Posture.BACK ? 14.0 : 0.0) * k;
+                o[TURN] += (p == Posture.BACK ? 6.0 : 0.0) * k;
                 o[BLUSH] = Math.max(o[BLUSH], 0.4 * k);
             }
             case KISS -> {
@@ -526,10 +523,16 @@ public final class CosyScene {
                 double slow = Math.sin((t - DEEPER) / 26.0) * more;
                 switch (p) {
                     case SPOON -> {
-                        // on the cheek that is turned to the player
-                        o[ME + NOD] += 6.0 * k;
-                        o[ME + TURN] += 4.0 * slow;
-                        lips(o, k, 3.0, -2.2, -4.2);
+                        // they turn over to the player, who comes up on an elbow to them
+                        o[ROLL] += 70.0 * k;
+                        o[TURN] -= 58.0 * k;
+                        o[NOD] -= 0.0 * k;
+                        o[HEAD] += 0.04 * k;
+                        o[HEAD + 1] += 0.07 * k + 0.3 * k * (1.0 - k);
+                        o[ME + 1] += 0.13 * k;
+                        o[ME] -= 0.35 * k * (1.0 - k);
+                        o[ME + TURN] += 8.0 * k + 4.0 * slow;
+                        lips(o, smooth(k * 1.7 - 0.7), 1.0, -1.6, -5.8 - 14.0 * (1.0 - k)); // (their face first, then the player's lips)
                     }
                     case FACE -> {
                         o[HEAD] += (0.225 - o[HEAD]) * k;
@@ -568,12 +571,13 @@ public final class CosyScene {
             }
             case TICKLE -> {
                 double k = d.on(6.0, 14.0);
-                double shake = Math.sin(t * 1.7) * k;
-                o[ROLL] += 5.0 * shake;
+                // (they laugh and squirm; the head goes with the body and never shakes on its own)
+                double shake = Math.sin(t * 1.25) * k;
+                o[ROLL] += 3.4 * shake;
                 o[HEAD] += 0.012 * shake + 0.015 * k;
                 o[HEAD + 1] += 0.012 * Math.abs(shake);
-                o[NOD] -= 9.0 * k + 4.0 * shake;
-                o[COCK] += 6.0 * Math.sin(t * 0.9) * k;
+                o[NOD] -= 9.0 * k + 1.6 * shake;
+                o[COCK] += 4.0 * Math.sin(t * 0.55) * k;
                 o[CURL] += 14.0 * k;
                 o[SHUT] = k > 0.5 ? 1.0 : o[SHUT];
                 o[BLUSH] = Math.max(o[BLUSH], 0.5 * k);
@@ -601,7 +605,9 @@ public final class CosyScene {
             case WHISPER -> {
                 double k = d.on(16.0, 18.0);
                 if (p == Posture.SPOON) {
-                    lips(o, 0.55 * k, 5.0, -3.0, -2.0);
+                    // up over their shoulder to their ear
+                    o[ME + 1] += 0.08 * k;
+                    lips(o, 0.28 * k, 5.0, -3.0, 0.0);
                 } else if (p == Posture.FACE) {
                     // up over their cheek to their ear
                     o[ME + 1] += 0.16 * k;
@@ -623,9 +629,9 @@ public final class CosyScene {
             case NUZZLE -> {
                 double k = d.on(16.0, 20.0);
                 double rub = Math.sin(t / 7.0) * k;
-                o[NOD] += (p == Posture.SPOON ? -8.0 : 8.0) * k;
-                o[COCK] += 7.0 * rub;
-                o[HEAD] -= (p == Posture.CHEST || p == Posture.LAP ? 0.0 : 0.04) * k;
+                o[NOD] += (p == Posture.SPOON ? -4.0 : 8.0) * k;
+                o[COCK] += (p == Posture.SPOON ? 5.0 : 7.0) * rub;
+                o[HEAD] -= (p == Posture.CHEST || p == Posture.LAP || p == Posture.SPOON ? 0.0 : 0.04) * k;
                 o[SHUT] = k > 0.4 ? 1.0 : o[SHUT];
                 o[BLUSH] = Math.max(o[BLUSH], 0.5 * k);
             }
@@ -643,28 +649,29 @@ public final class CosyScene {
                 double k = d.on(12.0, 16.0);
                 // down the lock of hair beside their face that is nearest
                 switch (p) {
-                    case SPOON -> hair(o, k, t, MY_LEFT, 5.4, -5.2, -5.6, 1.2, 0.10, -0.20, -0.97);
-                    case FACE -> hair(o, k, t, MY_LEFT, -5.4, -4.8, -7.0, 0.4, -0.95, 0.12, 0.30);
-                    case CHEST -> hair(o, k, t, MY_LEFT, 4.4, -5.8, -7.4, -0.8, -0.8, 0.7, -0.2);
+                    case SPOON -> hair(o, k, t, MY_LEFT, 5.4, -1.6, -5.8, 0.6, -0.50, -0.20, -0.84);
+                    case FACE -> hair(o, k, t, MY_LEFT, -6.2, 0.6, -6.6, 1.4, 0.97, 0.0, 0.24);
+                    case CHEST -> hair(o, k, t, MY_RIGHT, 3.4, 5.7, -6.2, -0.3, 0.67, 0.0, 0.74); // (with the arm that is round them)
                     case LAP -> {
                         hair(o, k, t, MY_LEFT, 6.0, -1.8, -5.4, 1.0, -0.21, -0.97, -0.14);
-                        hold(o, LEFT_HAND, k, HEAD, 6.4, 10.0, -2.4, 0.2, 0.2, 0.9);
+                        hold(o, LEFT_HAND, k, HEAD, 6.4, 10.0, -2.4, 0.2, -0.4, 0.9);
+                        o[MY_LEFT] -= 1.1 * k * (1.0 - k); // (round the outside of the player's own shoulder)
                     }
-                    default -> hair(o, k, t, MY_RIGHT, 5.6, -4.4, -6.6, 0.4, 0.51, -0.84, -0.19);
+                    default -> hair(o, k, t, MY_LEFT, -5.4, -2.4, -4.6, 1.4, -0.40, -0.40, -0.82); // (the arm that is free, turned over to them)
                 }
             }
             case SQUEEZE -> {
                 double k = d.on(12.0, 18.0);
                 switch (p) {
                     case SPOON -> {
-                        hold(o, MY_LEFT, k, HEAD, -0.6, 7.95, -3.98, -0.10, 0.45, -1.12);
-                        hold(o, LEFT_HAND, k, HEAD, 3.4, 7.7, -6.4, -0.90, 0.66, -0.31);
+                        hold(o, MY_LEFT, k, HEAD, 4.8, 9.6, -3.2, -0.30, -0.70, -0.60);
+                        hold(o, LEFT_HAND, k, HEAD, 3.8, 8.4, -5.4, 0.70, -0.60, -0.30);
                     }
                     case FACE -> {
-                        hold(o, MY_LEFT, k, HEAD, -4.3, 6.2, 2.8, 0.79, 0.0, 0.61);
-                        hold(o, RIGHT_HAND, k, ME, 4.3, 5.4, 2.4, 0.17, -0.08, -0.98);
+                        hold(o, MY_LEFT, k, HEAD, -5.4, 8.6, 2.6, -0.45, -0.35, -0.82);
+                        hold(o, RIGHT_HAND, k, ME, 2.7, 4.6, -0.8, 0.35, -0.56, -0.75);
                     }
-                    case CHEST -> hold(o, MY_RIGHT, k, HEAD, -3.4, 4.8, 4.4, 0.80, 0.59, 0.10);
+                    case CHEST -> hold(o, MY_RIGHT, k, HEAD, -2.8, 3.4, 6.2, 0.62, -0.52, 0.59);
                     default -> {
                     }
                 }
@@ -674,24 +681,24 @@ public final class CosyScene {
                 double turn = Math.sin(t / 24.0);
                 switch (p) {
                     case BACK -> {
-                        to(o, LEFT_HAND, k, 0.05 + 0.03 * turn, 0.66 + 0.012 * turn, -0.50);
-                        to(o, MY_RIGHT, k, -0.05 + 0.03 * turn, 0.66 + 0.012 * turn, -0.50);
+                        to(o, LEFT_HAND, k, 0.07 + 0.03 * turn, 0.66 + 0.012 * turn, -0.58);
+                        to(o, MY_RIGHT, k, -0.11 + 0.03 * turn, 0.66 + 0.012 * turn, -0.58);
                     }
                     case SPOON -> {
-                        laced(o, k, HEAD, 1.1, 5.6, -8.6 - 0.8 * turn, LEFT_HAND, MY_LEFT);
-                        to(o, LEFT_POLE, k, 0.79, 0.23, 0.57);
-                        to(o, MY_LEFT_POLE, k, -0.25, 0.80, -0.35);
+                        hold(o, MY_LEFT, k, HEAD, 4.2, 8.7, -3.8 - 0.4 * turn, -0.30, -0.70, -0.60);
+                        hold(o, LEFT_HAND, k, HEAD, 3.4, 7.2, -6.2 - 0.4 * turn, 0.70, -0.60, -0.30);
                     }
                     case FACE -> {
-                        to(o, RIGHT_HAND, k, 0.07, 0.35 + 0.02 * turn, -0.40);
-                        to(o, MY_LEFT, k, -0.05, 0.35 + 0.02 * turn, -0.39);
-                        to(o, RIGHT_POLE, k, -0.81, -0.37, -0.45);
-                        to(o, MY_LEFT_POLE, k, 0.64, 0.13, -0.76);
+                        lay(o, MY_LEFT, k, 0.12, 0.39 + 0.012 * turn, -0.52, -0.37, -0.20, -0.91);
+                        lay(o, RIGHT_HAND, k, -0.09, 0.56 + 0.012 * turn, -0.64, 0.52, -0.24, -0.82);
                     }
-                    case CHEST -> laced(o, k, ME, 2.8, 14.8, -6.4 - 0.8 * turn, RIGHT_HAND, MY_LEFT);
+                    case CHEST -> {
+                        hold(o, MY_LEFT, k, ME, 3.6, 11.4, -6.2 - 0.4 * turn, -0.92, -0.23, -0.32);
+                        hold(o, RIGHT_HAND, k, ME, 0.4, 14.6, -9.4 - 0.4 * turn, 0.47, -0.24, -0.85);
+                    }
                     case LAP -> {
-                        hold(o, LEFT_HAND, k, ME, 5.4, 1.8, -5.8 - 0.8 * turn, 0.29, 0.79, -0.54);
-                        hold(o, MY_LEFT, k, ME, 4.6, 4.2, -7.4 - 0.8 * turn, -0.53, 0.74, -0.41);
+                        hold(o, LEFT_HAND, k, ME, 5.0, 1.4, -4.8 - 0.4 * turn, -0.49, -0.86, 0.17);
+                        hold(o, MY_LEFT, k, ME, 3.2, 5.6, -6.2 - 0.4 * turn, -0.98, -0.18, 0.11);
                     }
                 }
             }
@@ -700,27 +707,33 @@ public final class CosyScene {
                 double more = deep(t) * k;
                 switch (p) {
                     case FACE -> {
-                        // a hand to their cheek, and on into their hair
-                        face(o, MY_LEFT, k, HEAD, -6.0, -2.4 - 2.0 * more, -1.6 + 3.0 * more);
-                        to(o, MY_LEFT_POLE, k, -0.48, -0.07, -0.88);
-                        hold(o, RIGHT_HAND, more, ME, 4.4, 4.4, 2.6, -0.45, 0.06, 0.89);
+                        // drawn in by the waist
+                        hold(o, MY_LEFT, k, HEAD, -5.4, 9.4, 1.4 + 0.4 * more, -0.45, -0.35, -0.82);
+                        hold(o, RIGHT_HAND, more, ME, 4.4, 4.4, 1.4, 0.35, -0.50, -0.79);
                     }
                     case LAP -> {
                         // propped on a hand beside the player
-                        to(o, RIGHT_HAND, k, 0.84, 0.14, -0.50);
-                        to(o, RIGHT_POLE, k, 0.9, 0.2, 0.4);
-                        to(o, LEFT_POLE, k, -0.08, -0.84, 0.54);
+                        lay(o, RIGHT_HAND, k, 0.74, 0.24, -0.46, 0.54, -0.05, 0.84);
+                        hold(o, LEFT_HAND, k, ME, 4.1, 3.0, -4.0, -0.87, -0.30, 0.39);
                     }
-                    case CHEST -> hold(o, MY_RIGHT, k, HEAD, -4.2, 3.3, 5.6, 0.61, 0.78, 0.16);
+                    case CHEST -> {
+                        hold(o, MY_RIGHT, k, HEAD, -2.4, 3.3, 6.4, 0.62, -0.52, 0.59);
+                        hold(o, RIGHT_HAND, k, ME, 0.0, 15.2, -9.0, 0.57, -0.22, -0.79);
+                    }
+                    case SPOON -> {
+                        // the arm still under their head, the other round them, their hand up to the player's side
+                        lay(o, RIGHT_HAND, k, 0.74, 0.38, -0.62, 0.70, 0.24, -0.70);
+                        lay(o, MY_RIGHT, k, 0.34, 0.11, -0.22, 0.10, -0.50, -0.85);
+                        hold(o, MY_LEFT, k, HEAD, 1.6, 9.4, -4.6, -0.45, -0.70, -0.50);
+                        hold(o, LEFT_HAND, k, HEAD, 3.4, 8.0, -5.4, 0.70, -0.60, -0.30);
+                    }
+                    case BACK -> {
+                        // each a hand on the other
+                        hold(o, RIGHT_HAND, k, ME, 1.2, 3.6, -7.4, 0.04, -0.30, -0.95);
+                        hold(o, MY_LEFT, k, HEAD, 1.6, 9.0, -4.6, -0.48, -0.24, -0.84);
+                    }
                     default -> {
                     }
-                }
-            }
-            case NOSE -> {
-                if (p == Posture.FACE) {
-                    double k = d.on(16.0, 16.0);
-                    face(o, MY_LEFT, k, HEAD, -6.0, -2.4, -1.4);
-                    to(o, MY_LEFT_POLE, k, 0.33, -0.10, -0.94);
                 }
             }
             case TICKLE -> {
@@ -728,11 +741,18 @@ public final class CosyScene {
                 double w = 0.4 * Math.sin(t * 2.3);
                 double v = 0.7 * Math.sin(t * 1.3);
                 switch (p) {
-                    case SPOON -> hold(o, MY_LEFT, k, HEAD, 3.6 + w, 9.4 + v, -2.8, -0.82, 0.54, -0.19);
-                    case CHEST -> hold(o, MY_RIGHT, k, HEAD, -3.4 + w, 4.4 + v, 4.2, 0.55, 0.65, 0.52);
-                    case FACE -> hold(o, MY_LEFT, k, HEAD, -5.8 + w, 8.7 + v, -1.3, 0.59, 0.30, 0.75);
-                    case LAP -> hold(o, MY_RIGHT, k, HEAD, -6.8 + w, 10.6 + v, -6.4, 0.0, -1.0, 0.0);
-                    default -> hold(o, MY_RIGHT, k, HEAD, 5.6 + w, 7.0 + v, -3.4, 0.06, 0.54, -0.84);
+                    case SPOON -> hold(o, MY_LEFT, k, HEAD, 5.0 + w, 9.6 + v, -2.6, -0.30, -0.70, -0.60);
+                    case CHEST -> hold(o, MY_RIGHT, k, HEAD, -1.8 + 0.6 * w, 4.1 + 0.4 * v, 6.7, -0.30, -0.85, -0.44);
+                    case FACE -> {
+                        hold(o, MY_LEFT, k, HEAD, -5.6 + w, 8.6 + v, -1.9, -0.51, -0.54, -0.67);
+                        hold(o, RIGHT_HAND, k, ME, 3.2, 3.0, -1.5, 0.22, -0.86, 0.47);
+                    }
+                    case LAP -> {
+                        hold(o, MY_RIGHT, k, HEAD, -6.6 + w, 10.4 + v, -6.0, 0.0, -1.0, 0.0);
+                        o[MY_RIGHT] += 0.9 * k * (1.0 - k); // (round the outside of the player's own shoulder)
+                        o[MY_RIGHT + 2] -= 1.0 * k * (1.0 - k);
+                    }
+                    default -> hold(o, MY_RIGHT, k, HEAD, 5.2 + w, 8.0 + v, -3.8, -0.70, -0.40, -0.60);
                 }
             }
             default -> {
@@ -746,12 +766,10 @@ public final class CosyScene {
         to(o, hand + 3, k, px, py, pz);
     }
 
-    /** Fingers laced at a place over a body: theirs a hand's breadth beyond it, the player's before it. */
-    private static void laced(double[] o, double k, int body, double x, double y, double z, int theirs, int mine) {
-        double[] at = new double[3];
-        body(o, body, x, y, z, at);
-        to(o, theirs, k, at[0] + 0.05, at[1], at[2]);
-        to(o, mine, k, at[0] - 0.05, at[1], at[2]);
+    /** ... to a place of the bed (r, u, h). */
+    private static void lay(double[] o, int hand, double k, double r, double u, double h, double px, double py, double pz) {
+        to(o, hand, k, r, u, h);
+        to(o, hand + 3, k, px, py, pz);
     }
 
     /**
@@ -768,19 +786,17 @@ public final class CosyScene {
 
     private static void look(Doing d, Posture p, double[] o) {
         double t = d.age;
-        double back = 0.0;
+        double close = 0.0;
         switch (d.act) {
             case KISS -> {
-                double k = d.on(18.0, 18.0);
-                back = 2.6 * k;
-                o[LIDS] = 0.44 * smooth((k - 0.4) / 0.6);
-                o[LED] = k;
+                close = d.on(18.0, 18.0);
+                o[LIDS] = 0.44 * smooth((close - 0.4) / 0.6);
+                o[LED] = close;
             }
             case NOSE -> {
-                double k = d.on(16.0, 16.0);
-                back = 2.0 * k;
-                o[LIDS] = 0.16 * k;
-                o[LED] = k;
+                close = d.on(16.0, 16.0);
+                o[LIDS] = 0.16 * close;
+                o[LED] = close;
             }
             case SQUEEZE -> o[LIDS] = 0.24 * d.on(12.0, 18.0);
             case HUM -> o[LIDS] = 0.16 * d.on(20.0, 24.0);
@@ -790,40 +806,35 @@ public final class CosyScene {
         if (d.act != Act.NONE) {
             o[LED] = Math.max(o[LED], 0.75 * smooth(t / 10.0) * smooth((26.0 - t) / 10.0));
         }
-        // out of the player's own head for a kiss; else held back a little, so that the whole of the spouse's face is in view
+        // out of the player's own head, a little back in it, so that a face right before it is seen whole
         double[] at = new double[3];
-        head(o, ME, 0.0, -3.8, -3.4 + back, at);
+        double[] top = new double[3];
+        double in = (p == Posture.CHEST ? -2.0 : EYES_IN) + 1.5 * close;
+        double eyes = EYES + (p == Posture.CHEST ? 1.4 : 0.0);
+        double over = 0.0;
+        if (p == Posture.SPOON) {
+            // (over their ear, from as far back in the player's own head as it goes)
+            double away = d.act == Act.KISS ? 1.0 - close : 1.0;
+            over = 3.2 * away;
+            in += 1.7 * away - 1.5 * close * away;
+        }
+        head(o, ME, over, eyes, in, at);
         set(o, EYE, at[0], at[1], at[2]);
-        double[] off = switch (p) {
-            case BACK -> new double[] {-0.76, 0.24, -0.20};
-            case SPOON -> new double[] {-0.46, 0.54, -0.28};
-            case FACE -> new double[] {-0.82, 0.12, -0.18};
-            case CHEST -> new double[] {-0.68, 0.30, -0.20};
-            case LAP -> new double[] {-0.10, -0.34, -0.74};
-        };
-        if (p == Posture.LAP && d.act == Act.KISS) {
-            // from right under the face that bends down
-            double k = d.on(18.0, 18.0);
-            off[0] += (-0.04 - off[0]) * k;
-            off[1] += (-0.56 - off[1]) * k;
-            off[2] += (-0.34 - off[2]) * k;
+        head(o, ME, over, eyes - 1.0, in, top);
+        double k = 16.0 / MINE;
+        set(o, CROWN, (top[0] - at[0]) * k, (top[1] - at[1]) * k, (top[2] - at[2]) * k);
+        if (p == Posture.LAP) {
+            // (a face that bends over them is looked at the right way up)
+            double bent = Math.toRadians(o[HEAD + NOD]);
+            set(o, CROWN, 0.0, Math.cos(bent), -Math.sin(bent));
         }
-        if (p == Posture.SPOON && d.act == Act.HAIR) {
-            // a little higher up, the arm reaching past from below
-            double k = d.on(14.0, 16.0);
-            off[0] -= 0.06 * k;
-            off[1] += 0.02 * k;
-            off[2] += 0.20 * k;
-        }
-        double close = switch (d.act) {
-            case KISS, NOSE -> d.on(18.0, 18.0) * (p == Posture.CHEST ? 0.5 : p == Posture.LAP ? 0.0 : 0.8);
-            case SQUEEZE -> 0.3 * d.on(12.0, 18.0);
-            default -> 0.0;
-        };
-        to(o, EYE, 1.0 - close, o[HEAD] + off[0], o[HEAD + 1] + off[1], o[HEAD + 2] + off[2]);
         face(o, AIM, 1.0, HEAD, 0.0, -2.4, -4.0);
+        if (p == Posture.SPOON) {
+            // (over their shoulder: their cheek, and the hands before them)
+            face(o, AIM, d.act == Act.KISS ? 1.0 - close : 1.0, HEAD, 5.0, -1.0, -3.0);
+        }
         double low = switch (p) {
-            case SPOON -> 0.30;
+            case SPOON -> 0.25;
             case BACK -> d.act == Act.HANDS ? 0.55 : 0.10;
             case CHEST -> 0.15;
             case LAP -> 0.0;
@@ -834,23 +845,37 @@ public final class CosyScene {
         to(o, AIM, d.act == Act.KISS || d.act == Act.NOSE ? 0.0 : low, heart[0], heart[1], heart[2]);
     }
 
-    /** The player's own view while it is on the spouse: its right, its up and ahead (three numbers each), tipped as {@link #LEAN} has it. */
+    /** Up in the scene {@code c} is of. */
+    public static double[] up(double[] c) {
+        return c[STANDS] > 0.5 ? new double[] {0.0, 0.0, 1.0} : new double[] {0.0, 1.0, 0.0};
+    }
+
+    /** The player's own view on what they look at: its right, its up and ahead (three numbers each). */
     static double[] sight(double[] c) {
+        return sight(c, 0.0, 0.0);
+    }
+
+    /**
+     * ... the look turned from there by {@code yaw} (to the right) and {@code pitch} (down), degrees: as a neck turns, about the player's own
+     * head, so that down is always down their own body, however they lie.
+     */
+    public static double[] sight(double[] c, double yaw, double pitch) {
         double[] ahead = {c[AIM] - c[EYE], c[AIM + 1] - c[EYE + 1], c[AIM + 2] - c[EYE + 2]};
         CosyLimb.unit(ahead);
-        double[] right = CosyLimb.cross(ahead, new double[] {0.0, 1.0, 0.0});
+        double[] crown = {c[CROWN], c[CROWN + 1], c[CROWN + 2]};
+        double[] right = CosyLimb.cross(ahead, CosyLimb.dot(crown, crown) > 0.01 ? crown : up(c));
         if (CosyLimb.unit(right) < 1.0E-6) {
-            right = new double[] {-1.0, 0.0, 0.0};
+            right = new double[] {1.0, 0.0, 0.0};
         }
         double[] up = CosyLimb.cross(right, ahead);
-        double tip = Math.toRadians(c[LEAN] * CosyView.tip(Math.toDegrees(Math.atan2(-ahead[0], ahead[2])), 0.0));
-        double cos = Math.cos(tip);
-        double sin = Math.sin(tip);
+        double a = Math.toRadians(yaw);
+        double b = Math.toRadians(pitch);
         double[] out = new double[9];
         for (int i = 0; i < 3; i++) {
-            out[i] = right[i] * cos - up[i] * sin;
-            out[3 + i] = up[i] * cos + right[i] * sin;
-            out[6 + i] = ahead[i];
+            double way = ahead[i] * Math.cos(a) + right[i] * Math.sin(a);
+            out[i] = right[i] * Math.cos(a) - ahead[i] * Math.sin(a);
+            out[3 + i] = up[i] * Math.cos(b) + way * Math.sin(b);
+            out[6 + i] = way * Math.cos(b) - up[i] * Math.sin(b);
         }
         return out;
     }

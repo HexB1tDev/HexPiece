@@ -19,6 +19,21 @@ import java.nio.file.Path;
 
 /** 2.1.1: the pirates' and marines' looks, ranks, patrols and styles. */
 public final class NpcTests {
+    /** A head turns the short way round, however many turns the game has counted, and never past its neck. */
+    static void necks() throws java.io.IOException {
+        for (int turns = -3; turns <= 3; turns++) {
+            for (int yaw = -80; yaw <= 80; yaw += 5) {
+                Check.that(Math.abs(com.hexhaki.piece.npc.GesturePose.turned(yaw + 360.0F * turns) - yaw) < 0.01F, "a head " + turns + " whole turns on is no turn at all");
+            }
+        }
+        for (int yaw = -1000; yaw <= 1000; yaw += 7) {
+            Check.that(Math.abs(com.hexhaki.piece.npc.GesturePose.turned(yaw)) <= 85.0F, "no head turns past its neck");
+        }
+        for (String model : new String[] {"GestureModel", "SeaFighterRenderer", "WarlordRenderer"}) {
+            Check.that(CosyTests.source("client/npc/" + model + ".java").contains("GesturePose.turned(gameYaw)"), model + ": its head is turned so");
+        }
+    }
+
     public static void main(String[] args) {
         seaRanks();
         gestures();
@@ -30,6 +45,7 @@ public final class NpcTests {
         walks();
         stances();
         try {
+            necks();
             faces();
         } catch (java.io.IOException failure) {
             throw new IllegalStateException(failure);
