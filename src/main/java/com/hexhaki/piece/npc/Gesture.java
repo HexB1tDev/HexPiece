@@ -139,8 +139,13 @@ public enum Gesture {
     STAGGER(36), BRACE(62), DAZED(58), AWED(1200),
     /** down on the knees with the head bowed and a fist to the heart; backing off, both palms out before them (the legs walk); */
     HOMAGE(1200), WARD(1200),
-    /** both hands to the cheeks, swaying: that is theirs; and a child who does it too, the fists clenched, the head back: RRAAAH! */
-    SWOON(86), MIMIC(72);
+    /** both hands pressed to the heart, swaying: that is theirs; and a child who does it too, the fists clenched, the head back: RRAAAH! */
+    SWOON(86), MIMIC(72),
+    /**
+     * Danger, and the player beside them (mind/Bond): close behind the player's back, a hand on it, an eye past one side of them and then the
+     * other; at their shoulder with the fists up, the weight from foot to foot; a wound of theirs seen to with both hands.
+     */
+    SHELTER(1200), FISTS(1200), TEND(72);
 
     /** How long it lasts (ticks). */
     public final int ticks;
@@ -228,9 +233,14 @@ public enum Gesture {
         return this.ordinal() >= STAGGER.ordinal() && this.ordinal() <= MIMIC.ordinal();
     }
 
+    /** Whether it is one of those of a player's own beside them in danger. */
+    public boolean bond() {
+        return this.ordinal() >= SHELTER.ordinal() && this.ordinal() <= TEND.ordinal();
+    }
+
     /** Whether it gives way to the next, or to nothing, from wherever it is. */
     public boolean flows() {
-        return this.fright() || this.awe();
+        return this.fright() || this.awe() || this.bond();
     }
 
     /** Whether it is one of those hand in hand. */

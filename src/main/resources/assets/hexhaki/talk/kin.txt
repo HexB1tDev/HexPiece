@@ -1,0 +1,120 @@
+# What a player's own say in danger (npc/KinLines, server/Bonds), written as talk/hearts.txt: who_word tempers | words
+# who: love (the player's girlfriend, boyfriend or spouse), child (their own), crew (who sails with them)
+# word: ahead, behind, left, right (where it comes from), many (three of them or more), great (somebody truly dangerous); cover (they get behind
+#   the player), stand (they stand by them), stay (they should go, and do not), away (they get away), kids (they get the children away),
+#   after (it is over), hurt (it is over, and the player is hurt), tend (a wound seen to)
+# ------------------------------------------------------------------------------------------------ the one who loves them
+love_ahead * | {player}, there! Right in front of you!
+love_ahead * | Here it comes. Eyes front, love!
+love_behind * | Behind you! {player}, BEHIND YOU!
+love_behind * | Turn round! Turn round, turn round, turn round!
+love_behind gruff | Your back, you fool! Watch your back!
+love_behind shrewd | Six o'clock, darling. Quickly.
+love_left * | On your left! LEFT!
+love_left * | Left, {player}! No, your OTHER... yes, that left!
+love_right * | To your right! Look out!
+love_right * | Right side! {player}, your right!
+love_many * | There are more of them! {player}, count, they're everywhere!
+love_many * | They've brought friends. Stay close to me.
+love_many shrewd | Three, four... too many to be polite about it.
+love_great * | {player}... I know that face from the posters. Be careful. Please.
+love_great * | That one is different. Promise me you won't be brave about it.
+love_great gruff | That's a big name, that is. Don't you dare die on me.
+love_cover * | I'm right behind you. Don't move. Actually, do move, but take me with you.
+love_cover * | I've got your back. From behind it.
+love_cover * | You're warm. This is a terrible time to notice that.
+love_cover timid | I'm not looking. Tell me when it's over. Are you winning?
+love_cover chatty | Oh no oh no oh no. You've got this. You've got this! Have you got this?
+love_cover shrewd | You're the shield, I'm the brains. Duck when I say duck.
+love_cover kind | Stay in front of me, and I'll watch what you can't see.
+love_stand * | If they want you, they get me as well!
+love_stand * | I grew up with brothers. Come on, then!
+love_stand gruff | Hold my apron. I've had enough of these people.
+love_stand gruff | Nobody touches my {player}. NOBODY.
+love_stand kind | I don't like this. But I like you, so here we are.
+love_stand chatty | I have STONES! And I have been practising! On bottles! Mostly!
+love_stay * | You say run, I say no. We'll argue about it at home.
+love_stay * | If you stay, I stay. That's how this works.
+love_stay gruff | I'm not going anywhere. Try and make me.
+love_away * | I'll only be in your way! Come and find me after! Come and FIND me!
+love_away * | I can't help you here! Stay alive, you hear me?
+love_away timid | I'm sorry, I'm sorry! I can't, I'm sorry!
+love_away shrewd | We can't win this one. I'm going, and you should too!
+love_kids * | I've got the children! Go! Do what you do!
+love_kids * | Take my hand, little one. We're running, it's a game, RUN!
+love_kids gruff | The little ones first! You, with me, NOW!
+love_after * | Is it over? Look at me. All in one piece? Good. GOOD.
+love_after * | My heart is still going. Put your hand here. Feel that?
+love_after * | You were wonderful. Don't ever do that again.
+love_after timid | Can I open my eyes now?
+love_after gruff | Hmph. Dinner's cold, and it's their fault.
+love_after chatty | Did you SEE that? Did you see YOU? I saw you!
+love_after shrewd | We're moving somewhere quieter. I've said it before.
+love_after kind | Come here. Just for a second. There.
+love_hurt * | You're bleeding. Sit. No, don't argue, sit.
+love_hurt * | "It's nothing"? It's running down your arm, {player}.
+love_hurt gruff | Look at the state of you. Hold still.
+love_hurt timid | There's blood... I can do this. I can do this. Give me your arm.
+love_tend * | This will sting. Good. Remember it next time.
+love_tend * | There. Kissed better, more or less.
+love_tend * | Hold still. You face down half the sea, and a bandage makes you squirm?
+love_tend kind | Shh. I've got you. Nearly done.
+love_tend shrewd | That's my good handkerchief. You owe me a handkerchief.
+# ------------------------------------------------------------------------------------------------ their children
+child_ahead * | {player}! {player}, look! There!
+child_ahead * | A bad one! Right there!
+child_behind * | {player}, BEHIND YOU!
+child_behind * | Turn around! Turn around!
+child_left * | On that side! The left one! The LEFT one!
+child_left * | There, there, there! Left!
+child_right * | On the right! I saw it first!
+child_right * | That way! The hand you write with!
+child_many * | There's LOTS of them!
+child_many * | One, two, three... {player}, I can't count that fast!
+child_great * | {player}, that one's scary. Really, really scary.
+child_great * | I know that one! From the POSTER!
+child_cover * | Don't let go of me!
+child_cover * | I'm hiding behind you! Don't tell them!
+child_cover * | You're the best wall in the world.
+child_cover cheeky | Nyah! You can't get me! {player}'s going to flatten you!
+child_cover cheeky | Go on, hit them! Hit them with the BIG one!
+child_cover shy | I'm not here. I'm not here. I'm not here.
+child_cover cheerful | You can do it! Go, go, go!
+child_away * | I'm going, I'm going! {player}, hurry up too!
+child_away * | I don't like this! I want to go inside!
+child_after * | You WON! I knew it! I wasn't scared! Only a bit!
+child_after * | Is it gone? Is it really gone? Check again!
+child_after cheeky | I helped! I made faces at them!
+child_after shy | Can you pick me up now?
+child_hurt * | You've got an ouch! Does it hurt? Do you need a hug?
+child_hurt * | You're bleeding, {player}... I can blow on it. That helps.
+# ------------------------------------------------------------------------------------------------ whoever sails with them
+crew_ahead * | Trouble ahead, captain!
+crew_ahead * | Dead ahead! Here they come!
+crew_behind * | Captain! Behind you!
+crew_behind * | At your back, captain! AT YOUR BACK!
+crew_left * | To port, captain! PORT! Your left!
+crew_left * | On your left, captain!
+crew_right * | Starboard! Your right, captain!
+crew_right * | On your right! Mind yourself!
+crew_many * | There's a whole crowd of them, captain!
+crew_many * | Three at least! Close up, everybody!
+crew_great * | Captain... that's a big name. A very big name.
+crew_great * | I know that one. Every sailor does. Careful!
+crew_cover * | Right behind you, captain! Well behind you!
+crew_cover * | You go first, captain. It's a matter of rank.
+crew_cover timid | I only came aboard to cook!
+crew_cover chatty | I'm watching your back! It's a very good back! Very wide!
+crew_cover shrewd | I'll keep the count, captain. You keep the front.
+crew_stand * | With you, captain!
+crew_stand * | They'll have to come through both of us!
+crew_stand gruff | About time. I was getting rusty.
+crew_away * | This is over my head, captain! I'll get help!
+crew_away * | I'm no use here! Shout when it's done!
+crew_after * | All clear, captain! Everybody still has both ears?
+crew_after * | Ha! They'll think twice about that. If they can still think.
+crew_after gruff | Is that all of them? Pity.
+crew_hurt * | Captain, you're hurt! Sit down before you fall down!
+crew_hurt * | That needs looking at, captain. No, now.
+crew_tend * | Hold still, captain. I've patched sails worse than this.
+crew_tend * | There. It'll hold till the next one.

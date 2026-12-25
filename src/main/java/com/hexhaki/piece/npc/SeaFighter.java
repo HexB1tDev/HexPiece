@@ -552,6 +552,11 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
                 return attacker;
             }
         }
+        // and whatever is after them or their family; one who loves a player stands by them just the same
+        LivingEntity after = com.hexhaki.piece.server.Bonds.foe(com.hexhaki.piece.server.Bonds.captain(this), this, SeaRules.CHASE);
+        if (after != null && this.foeOrRevenge(after)) {
+            return after;
+        }
         AABB around = this.m_20191_().m_82400_(SeaRules.SIGHT);
         List<LivingEntity> about = this.m_9236_().m_6443_(LivingEntity.class, around, this::foe);
         about.sort(java.util.Comparator.comparingDouble(other -> other.m_20280_(this)));
@@ -630,6 +635,11 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
     /** Whether it runs for its life now. */
     boolean running() {
         return this.runFrom != null;
+    }
+
+    /** Whether whoever it was after has nothing more to fear of it: it runs, or has given itself up. */
+    public boolean fleeing() {
+        return this.runFrom != null || this.wits != null && this.wits.yields();
     }
 
     public ServerPlayer leaderNow() {
@@ -824,6 +834,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
             this.foe = null;
         }
         if (PathPace.beat(now, this, this.foe == null ? 20 : 10)) {
+            com.hexhaki.piece.server.Bonds.sailor(this, now); // its captain warned of what it sees
             LivingEntity found = this.findFoe();
             if (found != null) {
                 if (found != this.foe && this.runFrom == null && !this.wits().losing()) {

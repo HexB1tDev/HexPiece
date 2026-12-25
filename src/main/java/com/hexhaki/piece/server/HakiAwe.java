@@ -185,7 +185,7 @@ public final class HakiAwe {
         return !(body instanceof SeaFighter fighter) ? Awe.Who.FOLK : fighter.faction() == Faction.MARINE ? Awe.Who.MARINE : Awe.Who.PIRATE;
     }
 
-    private static SeaTalk.Temper temper(LivingEntity body) {
+    static SeaTalk.Temper temper(LivingEntity body) {
         return body instanceof Child child ? SeaTalk.Temper.of(SeaTalk.Speaker.CHILD, child.seed()) : RomanceActs.temper(body);
     }
 

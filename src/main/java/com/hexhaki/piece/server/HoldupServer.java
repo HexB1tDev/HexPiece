@@ -789,7 +789,7 @@ public final class HoldupServer {
         if (anger.loose >= 0) {
             if (now >= anger.loose) {
                 anger.loose = -1;
-                stone(body, player, level);
+                stone(body, player, level, true);
             }
             return true;
         }
@@ -827,13 +827,14 @@ public final class HoldupServer {
         return held == null || held.m_20191_().m_82400_(0.6).m_82371_(body.m_146892_(), player.m_146892_()).isEmpty();
     }
 
-    private static void stone(LivingEntity body, ServerPlayer player, ServerLevel level) {
+    /** A stone thrown at {@code at}; {@code held}: it is meant for whoever holds a gun on somebody, and hits nobody else ({@link #lands}). */
+    static void stone(LivingEntity body, LivingEntity at, ServerLevel level, boolean held) {
         Snowball stone = new Snowball(level, body);
         stone.m_37446_(new ItemStack(RobberyServer.item("minecraft:cobblestone")));
-        stone.getPersistentData().m_128379_(ROCK, true);
-        double dx = player.m_20185_() - body.m_20185_();
-        double dy = player.m_20186_() + player.m_20206_() * 0.55 - stone.m_20186_();
-        double dz = player.m_20189_() - body.m_20189_();
+        stone.getPersistentData().m_128379_(ROCK, held); // (else it is thrown for the thrower's player: at whatever is after them)
+        double dx = at.m_20185_() - body.m_20185_();
+        double dy = at.m_20186_() + at.m_20206_() * 0.55 - stone.m_20186_();
+        double dz = at.m_20189_() - body.m_20189_();
         stone.m_6686_(dx, dy + Math.sqrt(dx * dx + dz * dz) * 0.14, dz, 1.2F, 5.0F);
         level.m_7967_(stone);
         level.m_6263_(null, body.m_20185_(), body.m_20186_(), body.m_20189_(), net.minecraft.sounds.SoundEvents.f_12473_, net.minecraft.sounds.SoundSource.NEUTRAL,
@@ -846,7 +847,15 @@ public final class HoldupServer {
         if (!event.getProjectile().getPersistentData().m_128441_(ROCK) || !(event.getRayTraceResult() instanceof EntityHitResult hit)) {
             return;
         }
-        if (hit.m_82443_() instanceof ServerPlayer player) {
+        if (!event.getProjectile().getPersistentData().m_128471_(ROCK)) {
+            // for their player: it strikes whatever is after them, and passes by the player and theirs
+            LivingEntity by = event.getProjectile().m_19749_() instanceof LivingEntity thrower ? thrower : null;
+            if (by != null && hit.m_82443_() instanceof LivingEntity struck && Bonds.meant(by, struck)) {
+                struck.m_6469_(struck.m_269291_().m_269390_(event.getProjectile(), null), STONE); // (nobody's: it does not turn on the thrower)
+            } else {
+                event.setImpactResult(ProjectileImpactEvent.ImpactResult.SKIP_ENTITY);
+            }
+        } else if (hit.m_82443_() instanceof ServerPlayer player) {
             player.m_6469_(player.m_269291_().m_269390_(event.getProjectile(), event.getProjectile().m_19749_()), STONE);
         } else {
             event.setImpactResult(ProjectileImpactEvent.ImpactResult.SKIP_ENTITY);

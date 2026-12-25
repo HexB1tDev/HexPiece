@@ -309,6 +309,7 @@ public final class Minds {
 
     /** A fight with {@code foe} goes on where {@code fighter} stands (npc/SeaFighter, now and then as it lasts): those by it get out of its way. */
     public static void fight(SeaFighter fighter, LivingEntity foe, ServerLevel level, long now) {
+        Bonds.fights(fighter, foe, level, now);
         long place = BlockPos.m_121882_(fighter.m_20183_().m_123341_() >> 4, 0, fighter.m_20183_().m_123343_() >> 4);
         Long next = FIGHTS.get(place);
         if (next != null && now < next) {

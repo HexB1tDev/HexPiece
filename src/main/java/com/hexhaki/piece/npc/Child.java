@@ -370,7 +370,7 @@ public class Child extends PathfinderMob implements Acts {
 
     /** 4.7.7: whether it is running now (server/NpcBarks: a running child says nothing). */
     public boolean running() {
-        return this.fear != null && this.fear.on();
+        return this.fear != null && this.fear.on() || com.hexhaki.piece.server.Bonds.on(this);
     }
 
     /** 4.2.6: every lesson mastered at once (the Love Kibble from its parent). */
@@ -521,6 +521,11 @@ public class Child extends PathfinderMob implements Acts {
             this.defend(foe, now);
             return;
         }
+        if (age.walks() && com.hexhaki.piece.server.Bonds.drives(this, level, now)) {
+            this.talkWith = null; // behind its parent
+            this.marvels = null;
+            return;
+        }
         if (age.walks() && this.fear().drives(level, now)) {
             this.talkWith = null;
             return;
@@ -562,7 +567,8 @@ public class Child extends PathfinderMob implements Acts {
         if (this.blow() <= 0.0F) {
             return null;
         }
-        LivingEntity[] tried = {this.m_21188_(), parent == null ? null : parent.m_21188_()};
+        LivingEntity[] tried = {this.m_21188_(), parent == null ? null : parent.m_21188_(),
+            com.hexhaki.piece.server.Bonds.foe(parent, this, DEFEND)}; // (the last: whatever is after any of the family)
         for (LivingEntity other : tried) {
             if (other != null && other != this && other != parent && other.m_6084_() && !other.m_5833_()
                 && !(other instanceof Player player && player.m_7500_()) && !(other instanceof Child)

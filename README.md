@@ -565,6 +565,11 @@ Ships are never sold: they are built. Each part is made at a crafting table, and
 moves, your blades and your Conqueror's Haki pass them by. They are proud of it: your partner presses both hands to the heart, your
 children copy it, your crew cheers. They do have a lot to say about your Devil Fruit, though, and so does everyone else who sees it.
 
+**They have your back.** When something comes after you or your family, your partner, your children and your crew see it too. The first to spot
+what you cannot points at it and calls out where it comes from. Then they keep behind you, or stand at your shoulder with their fists up and
+throw stones, each by their temper and by how good your chances are. Children always stay behind you. Against something far too strong, or badly
+hurt, they get away, and a parent calls the little ones along. Once it is quiet they come over, and one of them sees to your wounds. Whoever fights for you goes for whatever is after any of the family.
+
 **But the sea can still take them.** If your partner, your child or someone who lives aboard dies near you, everything goes silent, and what
 follows is a scene of its own. It leaves you in **Rage** for ten minutes: your Strength, your toughness and your Conqueror's Haki are doubled,
 lightning leaps off your body, and milk does not cure it.

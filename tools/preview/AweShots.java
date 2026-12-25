@@ -224,10 +224,17 @@ public final class AweShots {
     }
 
     private static BufferedImage frame(List<People.Body> bodies, List<Object[]> words, List<Bolt> bolts, int rim, int core, int t, int w, int h) throws Exception {
+        return frame(bodies, words, bolts, rim, core, t, w, h, new double[] {0.6, 3.7, 9.6, 0.7, 1.15, 0.0, 40}, to -> {
+        });
+    }
+
+    /** One picture of a street, seen from {@code eye} (x, y, z, where it looks, how wide in degrees): {@code more} is drawn last, before the words. */
+    static BufferedImage frame(List<People.Body> bodies, List<Object[]> words, List<Bolt> bolts, int rim, int core, int t, int w, int h,
+        double[] eye, java.util.function.Consumer<People.Canvas> more) throws Exception {
         People.Canvas to = new People.Canvas(w, h, 2);
-        boolean dark = t >= 0 && t < ConquerorStorm.HOLD_FULL;
+        boolean dark = !bolts.isEmpty() && t >= 0 && t < ConquerorStorm.HOLD_FULL;
         to.sky(dark ? 0x4F7396 : 0x7FB8E6, dark ? 0x9FB4C0 : 0xD6ECF5);
-        to.aim(new double[] {0.6, 3.7, 9.6}, new double[] {0.7, 1.15, 0.0}, 40);
+        to.aim(new double[] {eye[0], eye[1], eye[2]}, new double[] {eye[3], eye[4], eye[5]}, eye[6]);
         to.bright = dark ? 0.8 : 1.0;
         for (int x = -14; x < 15; x++) {
             for (int z = -14; z < 9; z++) {
@@ -266,6 +273,7 @@ public final class AweShots {
             }
         }
         to.alpha = 1.0;
+        more.accept(to);
         BufferedImage out = to.image();
         Graphics2D g = out.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);

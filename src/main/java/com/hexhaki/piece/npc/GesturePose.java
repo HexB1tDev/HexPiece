@@ -114,6 +114,10 @@ public final class GesturePose {
             awe(p, gesture, t);
             return p;
         }
+        if (gesture.bond()) {
+            bond(p, gesture, t);
+            return p;
+        }
         boolean legs = false;
         switch (gesture) {
             case LOOKOUT -> {
@@ -1000,6 +1004,62 @@ public final class GesturePose {
     }
 
     /** 0, eased to 1 over {@code ease} ticks from {@code from}, and back to 0 by {@code to}. */
+    /** Danger, with the player beside them (mind/Bond). */
+    private static void bond(float[][] p, Gesture gesture, float t) {
+        float in = smooth(Math.max(0.0F, Math.min(1.0F, Math.min(t / 6.0F, (gesture.ticks - t) / 8.0F))));
+        float breath = (float) Math.sin(t * 0.21);
+        float shake = (float) Math.sin(t * 1.55);
+        switch (gesture) {
+            case SHELTER -> {
+                // bent small behind the other's back, the near hand on it, the far one at the chest; an eye past them, now on this side, now on that
+                float side = (float) Math.sin(t * Math.PI * 2.0 / 118.0);
+                float past = Math.signum(side) * smooth(Math.abs(side) * 1.9F);
+                arm(p, RIGHT_ARM, -73.0F + 1.2F * breath, 6.0F + 4.0F * past, 0.0F);
+                arm(p, LEFT_ARM, -55.0F + 0.8F * shake, 33.0F, 0.0F);
+                p[BODY][PITCH] = -12.0F + 0.8F * breath;
+                p[BODY][ROLL] = 8.0F * past;
+                p[BODY][YAW] = 5.0F * past;
+                p[BODY][Y] = -0.03F;
+                p[HEAD][ROLL] = 9.0F * past;
+                p[HEAD][PITCH] = 7.0F;
+                p[HEAD][YAW] = -9.0F * past;
+                p[RIGHT_LEG][PITCH] = 19.0F;
+                p[LEFT_LEG][PITCH] = -3.0F;
+            }
+            case FISTS -> {
+                // side on, both fists up before the chin, the leading one feeling forward; from one foot to the other
+                float step = (float) Math.sin(t * Math.PI * 2.0 / 24.0);
+                float feint = hump(t % 97.0F, 60.0F, 74.0F, 4.0F);
+                arm(p, LEFT_ARM, -92.0F - 4.0F * step - 8.0F * feint, 19.0F - 12.0F * feint, 0.0F);
+                arm(p, RIGHT_ARM, -79.0F + 4.0F * step, -31.0F, 0.0F);
+                p[BODY][YAW] = 17.0F - 8.0F * feint;
+                p[BODY][PITCH] = -8.0F - 3.0F * feint;
+                p[BODY][Y] = -0.03F + 0.025F * Math.abs(step);
+                p[HEAD][YAW] = -15.0F + 8.0F * feint;
+                p[HEAD][PITCH] = 9.0F + 2.0F * feint;
+                p[RIGHT_LEG][PITCH] = 26.0F + 4.0F * step;
+                p[LEFT_LEG][PITCH] = -12.0F + 4.0F * step;
+                p[RIGHT_LEG][ROLL] = 4.0F;
+                p[LEFT_LEG][ROLL] = -4.0F;
+            }
+            default -> {
+                // TEND: bent to it, one hand steadying, the other going round and round it; a last look up: better?
+                float done = smooth((t - 52.0F) / 8.0F);
+                float round = t * 0.42F;
+                arm(p, LEFT_ARM, mix(-64.0F, -30.0F, done), mix(24.0F, 8.0F, done), 0.0F);
+                arm(p, RIGHT_ARM, mix(-61.0F + 8.0F * (float) Math.sin(round), -52.0F, done), mix(-21.0F + 9.0F * (float) Math.cos(round), -14.0F, done), 0.0F);
+                p[BODY][PITCH] = mix(-15.0F, -4.0F, done);
+                p[HEAD][PITCH] = mix(17.0F, -9.0F, done);
+                p[HEAD][ROLL] = 8.0F * done;
+                p[RIGHT_LEG][PITCH] = 14.0F * (1.0F - done);
+                p[LEFT_LEG][PITCH] = -4.0F * (1.0F - done);
+            }
+        }
+        for (int part = 0; part < PARTS - 2; part++) {
+            p[part][WEIGHT] = in;
+        }
+    }
+
     static float hump(float t, float from, float to, float ease) {
         return smooth(Math.max(0.0F, Math.min(1.0F, Math.min(t - from, to - t) / ease)));
     }

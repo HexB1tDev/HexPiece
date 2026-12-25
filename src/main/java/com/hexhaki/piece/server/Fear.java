@@ -142,9 +142,18 @@ public final class Fear {
      * to someone it goes back for.
      */
     public void hear(LivingEntity by, int how, double[] at, boolean mourned, long when) {
-        if (by == null || by == this.body || this.heardAt >= 0 && this.heardHow >= how || Minds.own(this.body, by)) {
-            return;
+        if (by == null || by == this.body || this.heardAt >= 0 && this.heardHow >= how || Minds.own(this.body, by) || Bonds.heard(this.body, by)) {
+            return; // (its player is beside it: it keeps to them)
         }
+        this.takes(by, how, at, mourned, when);
+    }
+
+    /** It gets away from {@code by} now, whoever is beside it (server/Bonds). */
+    void flees(LivingEntity by, int how, long now) {
+        this.takes(by, how, null, false, now + 1);
+    }
+
+    private void takes(LivingEntity by, int how, double[] at, boolean mourned, long when) {
         this.heardAt = when;
         this.heardHow = how;
         this.heardOf = by;

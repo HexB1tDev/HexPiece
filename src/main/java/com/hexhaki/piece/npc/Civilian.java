@@ -486,6 +486,11 @@ public class Civilian extends PathfinderMob implements Wed, Bathes {
             this.marvels = null; // a Conqueror's Haki has gone through it
             return;
         }
+        if (com.hexhaki.piece.server.Bonds.drives(this, level, now)) {
+            this.talkWith = null; // something is after their player: behind them, or by their shoulder
+            this.marvels = null;
+            return;
+        }
         if (this.fear().drives(level, now)) {
             this.talkWith = null; // running, hiding, at the door to look, or on the way out again
             this.marvels = null;
@@ -557,7 +562,7 @@ public class Civilian extends PathfinderMob implements Wed, Bathes {
 
     /** Whether it is running or hiding now. */
     public boolean running() {
-        return this.fear != null && this.fear.on();
+        return this.fear != null && this.fear.on() || com.hexhaki.piece.server.Bonds.on(this);
     }
 
     /** Struck, it runs from whoever struck it. */
