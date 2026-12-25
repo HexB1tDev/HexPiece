@@ -65,6 +65,10 @@ public final class RyouFx {
     public static void groundStorm(Entity entity, float mastery, boolean acoc, long seed) {
     }
 
+    /** Nothing: the original's faint electric crackle, heard now and then from a player with Ryou up. There is no lightning at rest to hear. */
+    public static void zap(Minecraft minecraft, AbstractClientPlayer player, com.hexhaki.client.RemoteHakiStates.State state) {
+    }
+
     /**
      * The original's Armament impact effect, built only for a Ryou punch: a plain Armament punch's effect was its lightning (null here,
      * so {@link #playImpact} plays nothing; its screen jolt and its burst of air stay).

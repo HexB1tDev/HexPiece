@@ -113,15 +113,21 @@ public final class PieceHooks {
 
     /**
      * The original's {@code HakiAnimations.OWN_FIRST_PERSON_ARM.contains(name)}: the clips PlayerAnimator leaves the first person alone
-     * for. Its stretching moves (their first person is the stretched arm itself), Dawn Pistol's two clips and Gear 5's clips of
-     * the whole body (gear/GearClips).
+     * for. Its stretching moves (their first person is the stretched arm itself), Dawn Pistol's two clips, Gear 5's clips of the whole body
+     * (gear/GearClips), and Haki coming on over the hands ({@link #HARDENS}).
      */
     public static boolean ownFirstPerson(java.util.Set<?> own, Object name) {
         return own.contains(name) || com.hexhaki.piece.server.NikaPistol.CLIP_RIGHT.equals(name)
             || com.hexhaki.piece.server.NikaPistol.CLIP_LEFT.equals(name)
             || com.hexhaki.piece.cosy.CarryScene.CLIP.equals(name) || com.hexhaki.piece.cosy.CradleScene.CLIP.equals(name)
-            || name instanceof String clip && com.hexhaki.piece.gear.GearClips.BODY_ONLY.contains(clip);
+            || name instanceof String clip && (com.hexhaki.piece.gear.GearClips.BODY_ONLY.contains(clip) || HARDENS.contains(clip));
     }
+
+    /**
+     * The poses the Armament Haki and Ryou come on with. In the first person none is played: the game's own hand stays where it is and turns
+     * black (client/haki/HakiSkin). Everyone else, and the third person, sees the pose.
+     */
+    static final java.util.Set<String> HARDENS = java.util.Set.of("armament_activate", "acoc_activate");
 
     /**
      * The original plays every other animation in first person with both arms hidden ({@code HakiAnimations.playRemote}). A style's blows,
@@ -135,9 +141,7 @@ public final class PieceHooks {
             // 3.2.7: Dawn Whip's own clip shows the whip's very arms in first person, as gear5_whip does (the owner: first person is fine)
             || name.equals("gear5_dawn_whip")
             // 3.4.4: Goof Ball's spin-up: the arms windmilling in first person before the ball (then client/gear/NikaWhipClient's fists)
-            || name.equals("gear5_goof_spin")
-            // the Armament Haki coming on: the fist brought up into sight as the black climbs it
-            || name.equals("armament_activate"))) {
+            || name.equals("gear5_goof_spin"))) {
             return config.setShowRightArm(true).setShowLeftArm(true);
         }
         return config;

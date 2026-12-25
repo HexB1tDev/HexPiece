@@ -18,6 +18,7 @@ import com.hexhaki.piece.haki.BoltPainter;
 import com.hexhaki.piece.haki.ConquerorBolts;
 import com.hexhaki.piece.haki.ConquerorStorm;
 import com.hexhaki.piece.haki.DrawCrackle;
+import com.hexhaki.piece.haki.SparkRules;
 import com.hexhaki.piece.haki.Sphere;
 import com.hexhaki.piece.haki.Jag;
 import java.util.ArrayList;
@@ -42,11 +43,33 @@ public final class LightningTests {
         conquerorStun();
         conquerorMix();
         sparks();
+        sparkRules();
         lightningSounds();
         culled();
         solid3d();
         lance();
         Check.done("LightningTests");
+    }
+
+    /** Lightning sparks off the body with a move alone: never by itself, nor with a pose, a step, a flight, a dodge, a blow taken or a kiss. */
+    static void sparkRules() {
+        for (String none : new String[] {"armament_activate", "acoc_activate", "observation_activate", "observation_dodge_left", "haki_knockdown_left", "haki_pain_clutch",
+            "kiss_lips", "kiss_hands_her", "carry_hold", "cradle_hold", "gear5_stance", "gear5_run", "gear5_jump", "gear5_land", "gear5_bounce", "gear5_dodge_backflip",
+            "nika_fallen", "light_idle", "light_walk", "light_fly", "pika_laser_end", "sword_draw", "sword_draw_yoru", "sword_sheathe", "sword_guard_mace", "sword_idle",
+            "gun_reload", "rifle_walk", "ito_sky_swinging", "ito_sky_run", "phoenix_semi_hover", "supa_stride", "soru_ride", "style_black_leg_stance", "thragg_victim_haki",
+            "rage_grief", "__clear__", ""}) {
+            Check.that(!SparkRules.strikes(none), "no lightning off the body with " + none);
+        }
+        Check.that(!SparkRules.strikes(null), "no lightning off the body with no clip at all");
+        for (String move : new String[] {"gura_punch", "gura_slam", "magu_erupt", "magu_punch", "pika_laser_charge", "pika_z_kick", "hie_ice_age", "mochi_punch_1", "mera_fist",
+            "ito_sky_leap", "ito_slash_1", "phoenix_bullets", "supa_claw_1", "uo_blast_breath", "lucci_shigan", "gomu_jet_punch", "gear5_pistol", "gear5_don_gun_left",
+            "style_brawler_meteor_throw", "sword_kesa", "sword_draw_cut", "sword_release", "soru_beam", "galaxy_release", "conqueror_release", "rifle_fire_2"}) {
+            Check.that(SparkRules.strikes(move), "lightning with " + move);
+        }
+        String aura = read("src/main/java/com/hexhaki/piece/server/ConquerorAura.java");
+        Check.that(aura.contains("if (!SparkRules.strikes(name) || !awakened(player)) {") && aura.split("SPARKS, Vec3", -1).length == 2 && !aura.contains("SubscribeEvent"),
+            "only a move sparks: nothing on a clock of its own");
+        Check.that(read("patch/PiecePatch.java").contains("RYOU_FX, \"zap\", 2}"), "no crackle heard at rest either");
     }
 
     /** What sparks off the Conqueror's user is the release's own lightning cut short: its thickness where it leaves the body, its burn. */

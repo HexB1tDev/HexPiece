@@ -110,8 +110,9 @@ public final class ClipTests {
         Check.that(coat.contains("if (!holding(player) && !busy(player)) {") && coat.contains("m_21205_().m_41619_()") && coat.contains("m_21206_().m_41619_()"),
             "no pose with anything in either hand");
         Check.that(coat.contains("ClipHold.going(player, POSE)") && coat.contains("conquerorCharging"), "no pose over a move, a stance, a flight or a charge");
-        Check.that(Files.readString(Path.of("src/main/java/com/hexhaki/piece/client/PieceHooks.java")).contains("name.equals(\"armament_activate\")"),
-            "the arms seen in the first person too");
+        String hooks = Files.readString(Path.of("src/main/java/com/hexhaki/piece/client/PieceHooks.java"));
+        Check.that(hooks.contains("HARDENS = java.util.Set.of(\"armament_activate\", \"acoc_activate\")") && hooks.contains("|| HARDENS.contains(clip)")
+            && !hooks.contains("name.equals(\"armament_activate\")"), "the first person keeps its own hand as Haki comes on: no pose there, the hand turns black");
     }
 
     /** {length in ticks, 1 if it loops} of a player clip in the jar, or null. */

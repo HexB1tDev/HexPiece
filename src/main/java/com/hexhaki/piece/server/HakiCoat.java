@@ -16,7 +16,8 @@ import net.minecraft.server.level.ServerPlayer;
  * The pose the Armament Haki comes on with (tools/armament_anims.py). HakiServerController.toggleArmament's {@code animate(player,
  * "armament_activate", 4)} comes here (patch/PiecePatch.armamentClip): the pose is for empty hands and a body at rest. With anything in
  * either hand, or a move, a wind-up, a stance, a flight or a scene for two under way, none is played, so nothing the player is doing is
- * ever cut short by it; the black still climbs the arms (client/haki/HakiSkin), and a blade's own coat still shows.
+ * ever cut short by it; the black still climbs the arms (client/haki/HakiSkin), and a blade's own coat still shows. The player's own first
+ * person never plays it (client/PieceHooks.HARDENS): there the hand simply turns black.
  */
 public final class HakiCoat {
     static final String POSE = "armament_activate";

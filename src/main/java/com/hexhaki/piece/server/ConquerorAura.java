@@ -13,6 +13,7 @@ package com.hexhaki.piece.server;
 import com.hexhaki.data.HakiData;
 import com.hexhaki.data.HakiType;
 import com.hexhaki.gameplay.HakiProgression;
+import com.hexhaki.piece.haki.SparkRules;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CUoFx;
 import java.util.HashMap;
@@ -20,27 +21,20 @@ import java.util.Map;
 import java.util.UUID;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
 
 /**
- * 2.9.1 (the owner: "the higher your mastery on haki, like the faster the Conqueror release will be. Like, I want Conqueror's haki to be
- * fucking crazy. Once you unlock it, Conqueror's haki, your, like, even your Rio, every move, like, should be coating you with
- * lightning. Like, lightning should be shooting out from your body like crazy. And I don't mean too much, but like often lightning is
- * sparking out of you. Whenever you grab a sword, lightning explodes from it ... All of this while avoiding as much lag as possible"):
+ * The Conqueror's Haki on its user, on the server:
  * <ul>
  *   <li>The release's charge fills faster the higher the Conqueror's mastery ({@link #rate}: the original's 0.625 a tick, 8 s to full,
  *       times {@link #speed}: 2.5 s at mastery 1000).</li>
- *   <li>Once the Conqueror's Haki has awakened, its lightning sparks off the body: on most moves (every clip the server has a player
- *       play, Ryou's and every fruit's and style's: PiecePatch hooks HakiServerController.animate), at most one burst every
- *       {@link #GAP} ticks, more arcs the higher the mastery; and now and then on its own.</li>
+ *   <li>With Ryou on and the Conqueror's Haki awakened, its lightning sparks off the body on most moves (haki/SparkRules says which clips
+ *       are one; PiecePatch hooks HakiServerController.animate), at most one burst every {@link #GAP} ticks, more arcs the higher the
+ *       mastery. Between moves there is none: it never sparks by itself, nor with a pose, a step, a dodge or a blow taken.</li>
  *   <li>A blade drawn by a Conqueror bursts with it (server/SwordServer).</li>
  * </ul>
  * Each is one small message (S2CUoFx kinds {@link #SPARKS}, {@link #BLADE}) to those near; every client builds the arcs itself
  * (haki/ConquerorSparks) and draws them as the release's 3D lightning, capped by HakiBolts.MOST.
  */
-@Mod.EventBusSubscriber(modid = "hexhaki")
 public final class ConquerorAura {
     /** S2CUoFx kinds: arcs off a body (size: how many, ticks: the seed), a burst off a drawn blade (x, y, z the hand, a its way, size its length). */
     public static final int SPARKS = 80;
@@ -74,9 +68,6 @@ public final class ConquerorAura {
     /** At most one burst a player this often (ticks), and the share of moves that spark. */
     static final int GAP = 8;
     static final double MOVE_CHANCE = 0.6;
-    /** On its own: a look every this many ticks, and the chance it sparks then. */
-    static final int IDLE_EVERY = 20;
-    static final double IDLE_CHANCE = 0.5;
     private static final Map<UUID, Long> NEXT = WorldMemory.of(new HashMap<>());
     /** 2.9.5: the players whose charge the clients are holding the sound of. */
     private static final java.util.Set<UUID> CHARGING = WorldMemory.of(new java.util.HashSet<>());
@@ -100,11 +91,6 @@ public final class ConquerorAura {
     }
 
     /**
-     * Whether {@code player}'s Conqueror's lightning sparks off them now. 2.9.4 (the owner: "I told you to keep lightning around the
-     * player whenever Rio was activated ... hockey's not activated yet, fucking lightning is shooting for me"): only while their Ryou is
-     * on (Armament with Ryou: the {@code acocOn} flag), the Conqueror's Haki awakened.
-     */
-    /**
      * 3.1.3: whether {@code player} has Ryou on (Armament with Ryou: the {@code armamentOn} and {@code acocOn} flags), whatever their
      * Conqueror's Haki (the Gura fruit's moves reach further with it: GuraMoves.boost).
      */
@@ -116,6 +102,7 @@ public final class ConquerorAura {
         }
     }
 
+    /** Whether {@code player}'s moves throw the Conqueror's lightning now: Ryou on, and the Conqueror's Haki awakened. */
     static boolean awakened(ServerPlayer player) {
         try {
             return HakiData.flag(player, "armamentOn") && HakiData.flag(player, "acocOn") && HakiProgression.conquerorAwakened(player);
@@ -129,11 +116,11 @@ public final class ConquerorAura {
         return 2 + Math.min(4, HakiData.mastery(player, HakiType.CONQUEROR) / 220);
     }
 
-    /** PiecePatch: {@code player} was set playing the clip {@code name} (HakiServerController.animate): most moves spark. */
+    /** PiecePatch: {@code player} was set playing the clip {@code name} (HakiServerController.animate): most moves spark, and nothing else does. */
     public static void moved(ServerPlayer player, String name) {
         try {
             ClipHold.played(player, name); // every clip passes here: another clip ends a held one
-            if (name == null || name.startsWith("__") || !awakened(player)) {
+            if (!SparkRules.strikes(name) || !awakened(player)) {
                 return;
             }
             long now = player.m_9236_().m_46467_();
@@ -329,18 +316,6 @@ public final class ConquerorAura {
             lightning(player, (net.minecraft.server.level.ServerLevel) player.m_9236_(), at, Math.max(1.8, Math.min(10.0, size * 2.4)));
         } catch (RuntimeException failure) {
             // lightning never stops a move
-        }
-    }
-
-    /** Now and then, on its own: a Conqueror's lightning sparks off them even standing still. */
-    @SubscribeEvent
-    public static void tick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)
-            || (player.f_19797_ + (player.m_19879_() & 31)) % IDLE_EVERY != 0) {
-            return;
-        }
-        if (player.m_217043_().m_188500_() < IDLE_CHANCE && awakened(player)) {
-            send(player, SPARKS, Vec3.f_82478_, Vec3.f_82478_, 2);
         }
     }
 

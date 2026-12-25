@@ -320,6 +320,10 @@ public final class PiecePatch implements Opcodes {
         {HAND, "renderFirstPerson", HAND, "renderArmAura", AURA, RYOU_HANDS, "armAura", 1},
         {"com/hexhaki/client/render/HakiRenderHooks$ForgeBus", "tick", VFX, "armamentAmbient", AMBIENT, RYOU_FX, "ambient", 1},
         {"com/hexhaki/client/render/HakiRenderHooks$ForgeBus", "tick", VFX, "armamentGroundStorm", GROUND_STORM, RYOU_FX, "groundStorm", 1},
+        // and the crackle that went with them, at random every few seconds under Ryou
+        {"com/hexhaki/client/render/HakiRenderHooks$ForgeBus", "tick", "com/hexhaki/client/render/HakiRenderHooks", "playMildArmamentZap",
+            "(Lnet/minecraft/client/Minecraft;Lnet/minecraft/client/player/AbstractClientPlayer;Lcom/hexhaki/client/RemoteHakiStates$State;)V",
+            RYOU_FX, "zap", 2},
         // 5.7.0 (the owner: "normal Haki ... should not have lightning on it, and I mean none"): a plain Armament punch's impact without
         // its lightning (RyouFx builds the original's only for Ryou and plays none for a plain one)
         {VFX, "acceptArmamentImpact0", VFX, "armamentImpactWorld", "(Lnet/minecraft/world/phys/Vec3;FZJ)Lcom/lowdragmc/photon/client/fx/FX;",
