@@ -123,6 +123,23 @@ public class Child extends PathfinderMob implements Acts {
         return this.gesture() == Gesture.CARRIED; // (known to every player's game: each moves its own player)
     }
 
+    /** A baby coos, a toddler giggles, now and then, awake; older, it has words. */
+    @Override
+    protected net.minecraft.sounds.SoundEvent m_7515_() {
+        return this.m_5803_() || this.age().talks() && this.age().walks() ? null
+            : com.hexhaki.piece.PieceSounds.event(this.age().walks() ? com.hexhaki.piece.cosy.LoveSounds.LAUGH : com.hexhaki.piece.cosy.LoveSounds.COO);
+    }
+
+    @Override
+    public int m_8100_() {
+        return 220;
+    }
+
+    @Override
+    protected float m_6121_() {
+        return 0.5F;
+    }
+
     /** The look and the clicks of whoever holds it go past it. */
     @Override
     public boolean m_6087_() {

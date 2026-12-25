@@ -10,7 +10,6 @@
  */
 package com.hexhaki.piece.server;
 
-import com.hexhaki.piece.PieceSounds;
 import com.hexhaki.piece.cosy.CarryLines;
 import com.hexhaki.piece.cosy.CarryScene;
 import com.hexhaki.piece.family.ChildLines;
@@ -419,7 +418,6 @@ public final class CarryServer {
         } else if (what == C2SCarry.KISS && now - c.kissed >= BETWEEN) {
             c.kissed = now;
             tell(c, player, now);
-            PieceSounds.play(mob, "piece.kibble.love", 0.3F, c.little ? 1.6F : 1.15F);
             if (!c.little) {
                 means(KISSED, c, player, mob, Longing.Ask.KISS.eases, now);
             }

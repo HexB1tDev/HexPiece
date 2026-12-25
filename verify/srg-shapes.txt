@@ -888,6 +888,7 @@ m_6097_ ()Z
 m_6103_ ()F
 m_61143_ (Ldde;)Ljava/lang/Comparable;
 m_6117_ ()Z
+m_6121_ ()F
 m_6122_ (IIII)Lein;
 m_6138_ ()V
 m_6144_ ()Z
@@ -1095,6 +1096,7 @@ m_7472_ (Lben;IZ)V
 m_7495_ ()Lgu;
 m_7495_ ()Lhz;
 m_7500_ ()Z
+m_7515_ ()Lamg;
 m_7523_ (Lbfz;Leij;FFF)V
 m_7523_ (Lbrg;Leij;FFF)V
 m_7523_ (Lbro;Leij;FFF)V
@@ -1184,6 +1186,7 @@ m_8055_ (Lgu;)Ldcb;
 m_8061_ (Lbfo;Lcfz;)V
 m_8097_ ()V
 m_8099_ ()V
+m_8100_ ()I
 m_8119_ ()V
 m_8127_ ()V
 m_81352_ (Lsw;)V

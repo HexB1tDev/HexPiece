@@ -2,6 +2,8 @@
 package net.minecraft.world.entity;
 
 public abstract class Mob extends LivingEntity {
+    /** getAmbientSound (1.4.2) */ protected net.minecraft.sounds.SoundEvent m_7515_() { throw new UnsupportedOperationException(); }
+    /** getAmbientSoundInterval (1.4.2) */ public int m_8100_() { throw new UnsupportedOperationException(); }
     /** checkSpawnRules (6.1.9: a wild animal's own natural spawn) */ public boolean m_5545_(net.minecraft.world.level.LevelAccessor level, MobSpawnType reason) { throw new UnsupportedOperationException(); }
     /** isNoAi (2.1.4) */ public boolean m_21525_() { throw new UnsupportedOperationException(); }
     /** setNoAi (2.1.4) */ public void m_21557_(boolean noAi) { throw new UnsupportedOperationException(); }

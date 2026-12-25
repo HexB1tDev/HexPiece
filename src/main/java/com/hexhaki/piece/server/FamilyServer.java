@@ -352,6 +352,8 @@ public final class FamilyServer {
             level.m_7967_(child);
             ShipFamily.born(mother, child, parent);
             bed = ChildBeds.born(child, level, now);
+            LoveTunes.play(mother, com.hexhaki.piece.cosy.LoveSounds.Tune.FULL);
+            LoveTunes.voice(child, com.hexhaki.piece.cosy.LoveSounds.COO, 0.5F, 1.0F);
         }
         String what = (daughter ? "a girl. Her" : "a boy. His") + " name is " + given + (bed ? ", and " + (daughter ? "she" : "he")
             + " is already asleep in " + (daughter ? "her" : "his") + " own little bed." : ".");

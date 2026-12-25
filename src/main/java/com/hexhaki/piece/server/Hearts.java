@@ -10,7 +10,7 @@
  */
 package com.hexhaki.piece.server;
 
-import com.hexhaki.piece.PieceSounds;
+import com.hexhaki.piece.cosy.LoveSounds;
 import com.hexhaki.piece.family.Longing;
 import com.hexhaki.piece.family.Outing;
 import com.hexhaki.piece.fleet.Decks;
@@ -254,7 +254,7 @@ public final class Hearts {
                 player.m_36176_(stack, false);
             }
         }
-        PieceSounds.play(partner, "piece.kibble.love", 0.8F, 1.0F);
+        LoveTunes.play(partner, LoveSounds.Tune.GIFT);
         regard(player, partner, 4);
         return true;
     }
@@ -384,7 +384,7 @@ public final class Hearts {
         regard(player, partner, Outing.REGARD);
         LongingServer.eases(player, partner, Longing.DATED);
         say(partner, player, date.outing.ends(), 0);
-        PieceSounds.play(partner, "piece.kibble.love", 0.8F, 1.0F);
+        LoveTunes.play(partner, LoveSounds.Tune.GIFT);
         if (!player.m_20159_()) {
             RomanceActs.own(player, partner);
         }

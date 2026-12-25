@@ -12,6 +12,7 @@ package com.hexhaki.piece.server;
 
 import com.hexhaki.piece.Faction;
 import com.hexhaki.piece.Standing;
+import com.hexhaki.piece.cosy.LoveSounds;
 import com.hexhaki.piece.fleet.FleetShip;
 import com.hexhaki.piece.npc.Child;
 import com.hexhaki.piece.npc.Gesture;
@@ -253,7 +254,10 @@ public final class HeartServer {
         if (best) {
             // just what it hoped to hear
             RomanceActs.gesture(npc, answer == 1 ? Gesture.LAUGH : Gesture.BLUSH, npc.m_9236_().m_46467_());
-            com.hexhaki.piece.PieceSounds.play(npc, "piece.kibble.love", 0.6F, 1.15F);
+            LoveTunes.play(npc, LoveSounds.Tune.HEART);
+            if (answer == 1) {
+                LoveTunes.voice(npc, LoveSounds.GIGGLE, 0.4F, 1.1F);
+            }
         }
         // (had: kept only for what was asked for, and never opened on again)
         TELLING.put(player.m_20148_(), new Telling(telling.npc(), telling.talk(), telling.facts(), telling.asked(), Long.MIN_VALUE));

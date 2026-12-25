@@ -10,7 +10,7 @@
  */
 package com.hexhaki.piece.server;
 
-import com.hexhaki.piece.PieceSounds;
+import com.hexhaki.piece.cosy.LoveSounds;
 import com.hexhaki.piece.family.Longing;
 import com.hexhaki.piece.npc.Gesture;
 import com.hexhaki.piece.npc.HeartLines;
@@ -166,7 +166,7 @@ public final class LongingServer {
             case WORDS -> {
                 Bubbles.say(npc, SeaRomance.loved(RomanceActs.temper(npc), npc.m_217043_().m_188503_(1 << 20)));
                 RomanceActs.gesture(npc, Gesture.KISSED, now);
-                PieceSounds.play(npc, "piece.kibble.love", 0.6F, 1.1F);
+                LoveTunes.play(npc, LoveSounds.Tune.GRANTED);
             }
             case TALK -> {
                 SeaTalk.Context c = SeaTalkServer.context(player, npc);
@@ -325,7 +325,7 @@ public final class LongingServer {
         knows(player, npc, like);
         quiz.right += right ? 1 : 0;
         quiz.at++;
-        PieceSounds.play(npc, "piece.kibble.love", right ? 0.5F : 0.3F, right ? 1.2F : 0.7F);
+        LoveTunes.play(npc, right ? LoveSounds.Tune.GRANTED : LoveSounds.Tune.POUT);
         String word = line(npc, player, right ? "quiz_right" : "quiz_wrong", theirs, 0);
         if (quiz.at < quiz.asked.size()) {
             ask(player, npc, c, quiz, word);

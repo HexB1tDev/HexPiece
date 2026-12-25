@@ -12,10 +12,10 @@ package com.hexhaki.piece.server;
 
 import com.hexhaki.devilfruit.data.GearData;
 import com.hexhaki.gameplay.HakiServerController;
+import com.hexhaki.piece.cosy.LoveSounds;
 import com.hexhaki.piece.family.Longing;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CUoFx;
-import com.hexhaki.piece.PieceSounds;
 import com.hexhaki.piece.npc.Civilian;
 import com.hexhaki.piece.npc.Gesture;
 import com.hexhaki.piece.npc.Kiss;
@@ -376,7 +376,7 @@ public final class RomanceActs {
                 act.answered = true; // (a kiss of theirs: it lasts as one given by a click does)
                 act.came = NearGame.Event.FULL;
                 word(npc, player, "full");
-                PieceSounds.play(npc, "piece.kibble.love", 0.6F, 1.0F);
+                LoveTunes.play(npc, LoveSounds.Tune.FULL);
                 turns(npc, player, act, Kiss.LIPS, now);
                 return true;
             }

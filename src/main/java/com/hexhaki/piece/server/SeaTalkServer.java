@@ -11,6 +11,7 @@
 package com.hexhaki.piece.server;
 
 import com.hexhaki.piece.Faction;
+import com.hexhaki.piece.cosy.LoveSounds;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CSeaTalk;
 import com.hexhaki.piece.family.ChildRules;
@@ -661,7 +662,7 @@ public final class SeaTalkServer {
         if (!player.m_150110_().f_35937_) {
             held.m_41774_(1);
         }
-        com.hexhaki.piece.PieceSounds.play(npc, "piece.kibble.love", 0.8F, 1.1F);
+        LoveTunes.play(npc, LoveSounds.Tune.GIFT);
         Quests.post(player, com.hexhaki.piece.quest.Deed.FAMILY_GIFT, (partner ? "partner:" : "child:") + kind, 1);
         if (partner && bond.m_128451_("Regard") >= SeaBonds.MOST) {
             Quests.post(player, com.hexhaki.piece.quest.Deed.DEVOTED, npc.m_20148_().toString(), 1); // True Love

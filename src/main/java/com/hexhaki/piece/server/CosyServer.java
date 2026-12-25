@@ -10,13 +10,13 @@
  */
 package com.hexhaki.piece.server;
 
-import com.hexhaki.piece.PieceSounds;
 import com.hexhaki.piece.cosy.CosyBed;
 import com.hexhaki.piece.cosy.CosyCovers;
 import com.hexhaki.piece.cosy.CosyGame;
 import com.hexhaki.piece.cosy.CosyLines;
 import com.hexhaki.piece.cosy.CosyScene.Act;
 import com.hexhaki.piece.cosy.CosyScene.Posture;
+import com.hexhaki.piece.cosy.LoveSounds;
 import com.hexhaki.piece.family.Outing;
 import com.hexhaki.piece.fleet.Decks;
 import com.hexhaki.piece.fleet.FleetServer;
@@ -456,21 +456,27 @@ public final class CosyServer {
                 say(e, player, npc, speaks ? "hair" : null, what, now);
             }
             case SWEET -> say(e, player, npc, now - e.spoke > QUIET ? "sweet" : null, what, now);
-            case WISH -> say(e, player, npc, "wish_" + e.game.want().name().toLowerCase(java.util.Locale.ROOT), what, now);
+            case WISH -> {
+                LoveTunes.play(npc, LoveSounds.Tune.WISH);
+                say(e, player, npc, "wish_" + e.game.want().name().toLowerCase(java.util.Locale.ROOT), what, now);
+            }
             case GRANTED -> {
-                PieceSounds.play(npc, "piece.kibble.love", 0.35F, 1.1F);
+                LoveTunes.play(npc, LoveSounds.Tune.GRANTED);
                 say(e, player, npc, "granted", what, now);
             }
-            case POUT -> say(e, player, npc, "pout", what, now);
+            case POUT -> {
+                LoveTunes.play(npc, LoveSounds.Tune.POUT);
+                say(e, player, npc, "pout", what, now);
+            }
             case ENOUGH -> say(e, player, npc, "enough", what, now);
             case HEART -> {
                 LongingServer.eases(player, npc, com.hexhaki.piece.family.Longing.EVENING / 4);
-                PieceSounds.play(npc, "piece.kibble.love", 0.5F, 1.0F);
+                LoveTunes.play(npc, LoveSounds.Tune.HEART);
                 say(e, player, npc, now - e.spoke > QUIET ? "heart" : null, what, now);
             }
             case FULL -> {
                 LongingServer.eases(player, npc, com.hexhaki.piece.family.Longing.EVENING);
-                PieceSounds.play(npc, "piece.kibble.love", 0.8F, 0.9F);
+                LoveTunes.play(npc, LoveSounds.Tune.FULL);
                 say(e, player, npc, "full", what, now);
                 CompoundTag mine = FamilyServer.family(player);
                 long day = SeaTalkServer.day(player);

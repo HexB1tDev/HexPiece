@@ -11,6 +11,7 @@
 package com.hexhaki.piece.duo;
 
 import com.hexhaki.piece.fleet.DecorCues.Cue;
+import com.hexhaki.piece.cosy.LoveSounds;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -33,11 +34,27 @@ public final class DuoCues {
             case CRUMB, RUFFLE, DRIED, COMB -> out.add(new Cue(14, "block.wool.step", 0.35F, 1.3F));
             case TUCK, SMELL, GIVE -> out.add(new Cue(DuoGame.TAKEN, "block.azalea_leaves.hit", 0.45F, 1.4F));
             case WRAP -> out.add(new Cue(8, "item.armor.equip_leather", 0.4F, 1.1F));
+            case KISS -> out.add(new Cue(12, LoveSounds.LIPS, 0.45F, 1.0F));
+            case CLOSE -> out.add(new Cue(8, LoveSounds.HUG, 0.45F, 0.95F));
+            case REST -> out.add(new Cue(14, LoveSounds.HUG, 0.3F, 1.1F));
+            case HOLD -> out.add(new Cue(14, LoveSounds.HANDS, 0.35F, 1.0F));
+            case EARS -> out.add(new Cue(22, LoveSounds.GIGGLE, 0.35F, 1.15F));
+            case PEEK -> out.add(new Cue(24, LoveSounds.GIGGLE, 0.3F, 1.05F));
+            case WHISPER -> {
+                for (int t = 16; t < 44; t += 9) {
+                    out.add(new Cue(t, LoveSounds.WHISPER, 0.22F, 1.3F + t % 4 * 0.07F));
+                }
+            }
             case STEADY -> out.add(new Cue(6, "item.spyglass.use", 0.5F, 1.1F));
             default -> {
             }
         }
         return out;
+    }
+
+    /** What is heard as {@code move} is over; null: nothing. */
+    public static Cue let(DuoMove move) {
+        return move == DuoMove.KISS ? new Cue(0, LoveSounds.SMACK, 0.5F, 1.0F) : null;
     }
 
     /** What goes on while {@code move} is held, {@code age} ticks in; null: nothing now. */
@@ -48,6 +65,8 @@ public final class DuoCues {
         return switch (move) {
             case RUFFLE, DRIED -> age % 11 == 0 ? new Cue(age, "block.wool.step", 0.28F, 1.2F + age % 3 * 0.08F) : null;
             case COMB, STROKE -> age % 26 == 0 ? new Cue(age, "block.wool.step", 0.18F, 1.5F) : null;
+            case KISS -> age % 38 == 12 ? new Cue(age, LoveSounds.LIPS, 0.28F, 0.95F) : age > 58 && age % 23 == 0 ? new Cue(age, LoveSounds.HEARTBEAT, 0.32F, 1.0F) : null;
+            case CLOSE -> age > 40 && age % 23 == 0 ? new Cue(age, LoveSounds.HEARTBEAT, 0.3F, 1.0F) : null;
             case SIP, TREAT -> age % 46 == 0 ? new Cue(age, "entity.generic.drink", 0.3F, 1.2F) : null;
             default -> null;
         };

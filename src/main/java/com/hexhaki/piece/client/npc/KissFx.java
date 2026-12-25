@@ -10,10 +10,13 @@
  */
 package com.hexhaki.piece.client.npc;
 
+import com.hexhaki.piece.client.cosy.LoveFx;
 import com.hexhaki.piece.client.dragon.DragonCamera;
 import com.hexhaki.piece.client.fx.Glow;
 import com.hexhaki.piece.client.fx.PieceFx;
+import com.hexhaki.piece.cosy.LoveSounds;
 import com.hexhaki.piece.dragon.FireMesh;
+import com.hexhaki.piece.fleet.DecorCues;
 import com.hexhaki.piece.network.S2CUoFx;
 import com.hexhaki.piece.npc.Gesture;
 import com.hexhaki.piece.npc.Kiss;
@@ -23,6 +26,7 @@ import com.hexhaki.piece.npc.KissArt;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -76,6 +80,8 @@ public final class KissFx {
         NearGame.Event came = NearGame.Event.NONE;
         double warmth;
         Kiss wish;
+        /** How many of its sounds were heard (cosy/LoveSounds). */
+        int cue;
         /** The scene's camera, from where the one before had it, turned by the mouse. */
         final KissCamera film;
 
@@ -207,10 +213,26 @@ public final class KissFx {
                 || !(level.m_6815_(run.npc) instanceof LivingEntity npc) || !npc.m_6084_());
             for (Run run : RUNS.values()) {
                 beside((Player) level.m_6815_(run.player), (LivingEntity) level.m_6815_(run.npc), run);
+                sounds(level, run);
             }
         }
         cinema(minecraft);
         NearFx.tick(own());
+    }
+
+    /** What is heard of it this tick, from the one it is done with. */
+    private static void sounds(ClientLevel level, Run run) {
+        int age = (int) (clock - run.born);
+        Entity npc = level.m_6815_(run.npc);
+        List<DecorCues.Cue> cues = LoveSounds.of(run.kiss);
+        while (run.cue < cues.size() && cues.get(run.cue).tick() <= age) {
+            LoveFx.play(level, npc, cues.get(run.cue++));
+        }
+        if (run.parted < 0) {
+            LoveFx.play(level, npc, LoveSounds.again(run.kiss, age));
+        } else if (run.kiss == Kiss.LIPS && clock - run.parted == LoveSounds.parted().tick()) {
+            LoveFx.play(level, npc, LoveSounds.parted());
+        }
     }
 
     /** Both at their places: the partner carried along with the player, a last step nearer over the first ticks, both turned to one another. */

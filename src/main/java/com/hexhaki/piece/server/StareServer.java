@@ -10,7 +10,7 @@
  */
 package com.hexhaki.piece.server;
 
-import com.hexhaki.piece.PieceSounds;
+import com.hexhaki.piece.cosy.LoveSounds;
 import com.hexhaki.piece.cosy.StareScene;
 import com.hexhaki.piece.family.Longing;
 import com.hexhaki.piece.fleet.Decks;
@@ -370,7 +370,7 @@ public final class StareServer {
     }
 
     private static void kiss(ServerPlayer player, Mob npc) {
-        PieceSounds.play(npc, "piece.kibble.love", 0.6F, 1.0F);
+        LoveTunes.play(npc, LoveSounds.Tune.HEART);
         LongingServer.eases(player, npc, Longing.Ask.KISS.eases / 2);
     }
 

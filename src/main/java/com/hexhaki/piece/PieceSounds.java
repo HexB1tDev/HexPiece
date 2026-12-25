@@ -65,6 +65,10 @@ public final class PieceSounds {
         for (String name : com.hexhaki.piece.family.KibbleRules.SOUNDS) {
             BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
         }
+        // what love sounds like, and a baby's voice (tools/vanilla_sounds.py LOVE)
+        for (String name : com.hexhaki.piece.cosy.LoveSounds.ALL) {
+            BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
+        }
         // 5.4.6: the giant sea beasts' (Minecraft's sounds, tools/vanilla_sounds.py BEASTS)
         for (String name : com.hexhaki.piece.beast.BeastRules.sounds()) {
             BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
@@ -233,12 +237,15 @@ public final class PieceSounds {
 
     /** {@code name} heard where {@code user} is, by everyone near, at {@code volume} and about {@code pitch} (a little varied). */
     public static void play(LivingEntity user, String name, float volume, float pitch) {
+        tone(user, name, volume, user == null ? pitch : pitch * (0.95F + user.m_217043_().m_188501_() * 0.1F));
+    }
+
+    /** ... at just that pitch: a note of a tune is not varied. */
+    public static void tone(LivingEntity user, String name, float volume, float pitch) {
         RegistryObject<SoundEvent> sound = BY_NAME.get(name);
         if (sound == null || user == null) {
             return;
         }
-        float vary = 0.95F + user.m_217043_().m_188501_() * 0.1F;
-        user.m_9236_().m_6263_(null, user.m_20185_(), user.m_20186_() + 1.0, user.m_20189_(), sound.get(), SoundSource.PLAYERS, volume,
-            pitch * vary);
+        user.m_9236_().m_6263_(null, user.m_20185_(), user.m_20186_() + 1.0, user.m_20189_(), sound.get(), SoundSource.PLAYERS, volume, pitch);
     }
 }

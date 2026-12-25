@@ -317,13 +317,13 @@ public final class DuoFx {
         if (on != null) {
             play(level, run.from, on);
         }
+        if (g.age() == g.end() + 2) {
+            play(level, run.from, DuoCues.let(g.move()));
+        }
     }
 
     static void play(ClientLevel level, double[] at, DecorCues.Cue cue) {
-        SoundEvent sound = net.minecraftforge.registries.ForgeRegistries.SOUND_EVENTS.getValue(ResourceLocation.m_214293_("minecraft", cue.sound()));
-        if (sound != null) {
-            level.m_7785_(at[0], at[1] + 1.1, at[2], sound, SoundSource.NEUTRAL, cue.loud(), cue.pitch(), false);
-        }
+        LoveFx.play(level, at[0], at[1] + 1.1, at[2], cue);
     }
 
     /** One's own begins: every key let go. */

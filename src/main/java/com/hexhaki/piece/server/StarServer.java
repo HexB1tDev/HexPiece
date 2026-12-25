@@ -10,10 +10,10 @@
  */
 package com.hexhaki.piece.server;
 
-import com.hexhaki.piece.PieceSounds;
 import com.hexhaki.piece.cosy.CosyBed;
 import com.hexhaki.piece.cosy.CosyBlanket;
 import com.hexhaki.piece.cosy.CosyLines;
+import com.hexhaki.piece.cosy.LoveSounds;
 import com.hexhaki.piece.family.Longing;
 import com.hexhaki.piece.fleet.Decks;
 import com.hexhaki.piece.fleet.FleetServer;
@@ -357,7 +357,7 @@ public final class StarServer {
                 case NAMED -> {
                     e.game.warms(NAMED);
                     LongingServer.eases(player, npc, Longing.EVENING / 4);
-                    PieceSounds.play(npc, "piece.kibble.love", 0.6F, 1.05F);
+                    LoveTunes.play(npc, LoveSounds.Tune.HEART);
                     say(e, player, npc, "named", null, now);
                 }
                 case REMEMBER -> {
@@ -371,7 +371,7 @@ public final class StarServer {
                 }
                 case WISHED -> {
                     e.game.warms(WISHED);
-                    PieceSounds.play(npc, "piece.kibble.love", 0.4F, 1.25F);
+                    LoveTunes.play(npc, LoveSounds.Tune.WARM);
                     say(e, player, npc, "wished", null, now);
                     if (today(player, WISH)) {
                         player.m_7292_(new MobEffectInstance(MobEffects.f_19621_, LUCKY, 0, false, false, true));

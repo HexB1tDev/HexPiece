@@ -10,8 +10,8 @@
  */
 package com.hexhaki.piece.server;
 
-import com.hexhaki.piece.PieceSounds;
 import com.hexhaki.piece.cosy.DuoScene;
+import com.hexhaki.piece.cosy.LoveSounds;
 import com.hexhaki.piece.duo.Duo;
 import com.hexhaki.piece.duo.DuoGame;
 import com.hexhaki.piece.duo.DuoLines;
@@ -404,12 +404,12 @@ public final class DuoServer {
                     }
                 }
                 case GRANTED -> {
-                    PieceSounds.play(npc, "piece.kibble.love", 0.45F, 1.1F);
+                    LoveTunes.play(npc, LoveSounds.Tune.GRANTED);
                     LongingServer.eases(player, npc, Longing.TALKED);
                     say(s, player, npc, "granted", now);
                 }
                 case FULL -> {
-                    PieceSounds.play(npc, "piece.kibble.love", 0.7F, 0.95F);
+                    LoveTunes.play(npc, LoveSounds.Tune.FULL);
                     LongingServer.eases(player, npc, Longing.EVENING / 3);
                     say(s, player, npc, "full", now);
                     CompoundTag mine = FamilyServer.family(player);

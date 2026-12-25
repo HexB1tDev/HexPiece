@@ -22,6 +22,7 @@ import com.hexhaki.piece.cosy.CosyBody;
 import com.hexhaki.piece.cosy.CosyScene;
 import com.hexhaki.piece.cosy.CosyStand;
 import com.hexhaki.piece.cosy.CradleScene;
+import com.hexhaki.piece.cosy.LoveSounds;
 import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.family.ChildRules;
 import com.hexhaki.piece.network.C2SCarry;
@@ -223,6 +224,7 @@ public final class CarryFx {
             run.age++;
             run.gone = run.gone < 0 ? -1 : run.gone + 1;
             run.kiss = run.kiss < 0 || run.kiss >= run.rock() ? -1 : run.kiss + 1;
+            LoveFx.play(level, level.m_6815_(run.npc), LoveSounds.carried(run.little, run.age, run.gone, run.kiss));
             if (!run.clip) {
                 run.clip = true;
                 animate(run, run.little ? CradleScene.CLIP : CarryScene.CLIP, 9);

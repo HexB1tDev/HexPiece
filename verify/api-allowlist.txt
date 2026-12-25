@@ -1118,3 +1118,7 @@ M net/minecraft/world/entity/Entity m_5446_ ()Lnet/minecraft/network/chat/Compon
 M net/minecraft/client/resources/sounds/SimpleSoundInstance m_119755_ (Lnet/minecraft/sounds/SoundEvent;FF)Lnet/minecraft/client/resources/sounds/SimpleSoundInstance;   # [srg] forUI: joined.tsrg fxt "a (Lamg;FF)Lfxt; m_119755_"
 F net/minecraft/sounds/SoundEvents f_12019_ Lnet/minecraft/sounds/SoundEvent;   # [srg] ITEM_PICKUP: joined.tsrg amh "ma f_12019_"
 M net/minecraft/nbt/CompoundTag m_128431_ ()Ljava/util/Set;   # [srg] getAllKeys: joined.tsrg qr "e ()Ljava/util/Set; m_128431_"
+M net/minecraft/world/entity/Mob m_7515_ ()Lnet/minecraft/sounds/SoundEvent;   # [srg] getAmbientSound: joined.tsrg bgb "s ()Lamg; m_7515_"
+M net/minecraft/world/entity/Mob m_8100_ ()I   # [srg] getAmbientSoundInterval: joined.tsrg bgb "M ()I m_8100_"
+M net/minecraft/world/entity/LivingEntity m_6100_ ()F   # [srg] getVoicePitch: joined.tsrg bfz "eS ()F m_6100_"
+M net/minecraft/world/entity/LivingEntity m_6121_ ()F   # [srg] getSoundVolume: joined.tsrg bfz "eR ()F m_6121_"

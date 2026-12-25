@@ -29,9 +29,11 @@ import com.hexhaki.piece.cosy.CosyScene;
 import com.hexhaki.piece.cosy.CosyScene.Act;
 import com.hexhaki.piece.cosy.CosyScene.Posture;
 import com.hexhaki.piece.cosy.CosyView;
+import com.hexhaki.piece.cosy.LoveSounds;
 import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.family.Rest;
 import com.hexhaki.piece.fleet.Decks;
+import com.hexhaki.piece.fleet.DecorCues;
 import com.hexhaki.piece.fleet.FleetShip;
 import com.hexhaki.piece.network.C2SCosy;
 import com.hexhaki.piece.network.PieceNetwork;
@@ -282,6 +284,9 @@ public final class CosyFx {
         for (Run run : RUNS.values()) {
             run.since++;
             run.waited++;
+            if (run.since == 5 && run.lying != run.before) {
+                LoveFx.play(level, run.at[0], run.at[1], run.at[2], new DecorCues.Cue(5, LoveSounds.COVERS, 0.4F, 1.0F)); // (they turn over)
+            }
             if (run.covers >= 0) {
                 run.covers++;
                 rustle(minecraft, level, run);
@@ -293,6 +298,7 @@ public final class CosyFx {
                 if (run.gone >= 0) {
                     run.gone++;
                 }
+                heard(level, run);
                 if (CosyScene.over(run.act, run.age, run.gone)) {
                     run.act = Act.NONE;
                     run.gone = -1;
@@ -312,6 +318,15 @@ public final class CosyFx {
         if (own != null && rising > 0 && ++rising > RISES) {
             rising = 0;
             PieceNetwork.toServer(new C2SCosy(C2SCosy.UP, 0));
+        }
+    }
+
+    /** What is heard this tick of what they do. */
+    private static void heard(ClientLevel level, Run run) {
+        DecorCues.Cue cue = run.gone < 0 ? LoveSounds.abed(run.act, run.age) : run.gone == 1 ? LoveSounds.let(run.act, run.age) : null;
+        if (cue != null) {
+            LoveFx.play(level, run.at[0], run.at[1], run.at[2],
+                LoveSounds.voiced(cue, level.m_6815_(run.npc) instanceof LivingEntity npc && com.hexhaki.piece.server.FamilyServer.female(npc)));
         }
     }
 

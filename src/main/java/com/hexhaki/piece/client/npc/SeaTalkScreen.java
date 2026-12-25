@@ -71,6 +71,14 @@ public final class SeaTalkScreen extends Screen {
         this.model = model;
         this.choices = choices;
         this.regardShown = model.regard();
+        mood(model);
+    }
+
+    /** Their mood is heard as it changes: a few soft notes. */
+    private static void mood(SeaTalkView.Model model) {
+        if (model.mood() >= 0) {
+            com.hexhaki.piece.client.cosy.LoveFx.tune(com.hexhaki.piece.cosy.LoveSounds.mood(com.hexhaki.piece.npc.Dialogue.Mood.byOrdinal(model.mood())));
+        }
     }
 
     /** S2CSeaTalk: the talk opened, its page turned, or (no answers) ended. */
@@ -132,6 +140,9 @@ public final class SeaTalkScreen extends Screen {
         if (change != 0) {
             this.delta = change;
             this.deltaAt = System.currentTimeMillis();
+        }
+        if (next.mood() != this.model.mood()) {
+            mood(next);
         }
         this.model = next;
         this.choices = nextChoices;

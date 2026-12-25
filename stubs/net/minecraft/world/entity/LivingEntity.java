@@ -2,6 +2,8 @@
 package net.minecraft.world.entity;
 
 public abstract class LivingEntity extends Entity {
+    /** getVoicePitch (1.4.2) */ public float m_6100_() { throw new UnsupportedOperationException(); }
+    /** getSoundVolume (1.4.2) */ protected float m_6121_() { throw new UnsupportedOperationException(); }
     /** hurtTime (4.6.3) */ public int f_20916_;
     /** deathTime (4.6.3) */ public int f_20919_;
     /** getMainArm (3.7.3) */ public net.minecraft.world.entity.HumanoidArm m_5737_() { throw new UnsupportedOperationException(); }

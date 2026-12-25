@@ -13,7 +13,8 @@ with a pitch and a volume of its own), never a recording of ours: the Uo (the dr
 are: the explosions (KEEP) and everything not a fruit's (Haki, the Conqueror, the swords, the guns, Iron Fist, the clashes). The
 recordings no event plays any more are deleted (their credits stay in each folder's SOURCES.txt).
 
-Usage: python3 tools/vanilla_sounds.py
+Usage: python3 tools/vanilla_sounds.py [love]   (love: only LOVE's events; some fruits have recordings again since, so the whole table is
+not to be run over sounds.json without looking at what it changes)
 """
 import json
 import os
@@ -23,10 +24,10 @@ SOUNDS = os.path.join(ROOT, "src", "main", "resources", "assets", "hexhaki", "so
 CLIPS = os.path.join(ROOT, "src", "main", "resources", "assets", "hexhaki", "sounds", "piece")
 FRUIT_FOLDERS = ("uo", "pika", "gura", "magu", "hie", "gear", "nika", "noro", "supa", "horo", "ito", "mochi")
 
-# the explosions: their own recordings kept
+# the explosions and the song of Gear 5: their own recordings kept
 KEEP = {"piece.uo.explode", "piece.uo.blast", "piece.uo.form", "piece.pika.explode", "piece.pika.kick_blast", "piece.gura.boom",
         "piece.gura.quake", "piece.gura.rumble", "piece.magu.boom", "piece.magu.burst", "piece.horo.boom", "piece.mochi.boom",
-        "gear5_impact", "gear5_bajrang_impact"}
+        "gear5_impact", "gear5_bajrang_impact", "piece.gear.song"}
 
 # event -> [(minecraft event, volume, pitch), ...] (more than one: the game picks one each time)
 VANILLA = {
@@ -209,6 +210,27 @@ KIBBLE = {
     "piece.kibble.love": [("entity.player.levelup", 0.6, 1.6), ("block.amethyst_block.chime", 1.0, 1.2)],
 }
 
+# What love sounds like (cosy/LoveSounds): lips, arms, hands, a giggle, a heart, one note of a tune, one that is hummed; a baby's voice
+LOVE = {
+    "piece.love.lips": [("block.honey_block.step", 0.7, 1.7), ("block.honey_block.step", 0.7, 1.9)],
+    "piece.love.smack": [("entity.item.pickup", 0.7, 1.55), ("entity.item.pickup", 0.7, 1.8), ("item.bundle.remove_one", 1.0, 1.7)],
+    "piece.love.hug": [("block.wool.place", 0.8, 0.85), ("item.armor.equip_leather", 0.6, 0.9)],
+    "piece.love.pat": [("block.wool.hit", 0.9, 0.9), ("block.wool.hit", 0.9, 1.0)],
+    "piece.love.stroke": [("block.wool.step", 0.8, 1.35), ("block.wool.step", 0.8, 1.5)],
+    "piece.love.hands": [("block.wool.step", 1.0, 1.1)],
+    "piece.love.boop": [("block.bubble_column.bubble_pop", 1.0, 1.2)],
+    "piece.love.squish": [("entity.slime.squish_small", 0.8, 1.4)],
+    "piece.love.whisper": [("entity.player.breath", 0.7, 1.4)],
+    "piece.love.giggle": [("entity.allay.ambient_with_item", 0.9, 1.25), ("entity.allay.item_given", 0.9, 1.25)],
+    "piece.love.spin": [("item.armor.equip_elytra", 0.9, 1.3)],
+    "piece.love.heartbeat": [("entity.warden.heartbeat", 0.5, 1.45)],
+    "piece.love.covers": [("block.wool.place", 0.9, 0.9), ("block.wool.step", 1.0, 0.8)],
+    "piece.love.note": [("block.note_block.chime", 1.0, 1.0)],
+    "piece.love.hum": [("block.note_block.flute", 1.0, 1.0)],
+    "piece.baby.coo": [("entity.allay.ambient_without_item", 0.9, 1.6), ("entity.axolotl.idle_air", 0.9, 1.5)],
+    "piece.baby.giggle": [("entity.allay.item_given", 0.9, 1.6), ("entity.allay.ambient_with_item", 0.9, 1.6)],
+}
+
 # 6.2.3: the Gates of Control (server/WillGates): the menu opened, a gate bound, cleared; the seals forming, humming; the blast up; the
 # landing
 GATES = {
@@ -260,6 +282,18 @@ def owned():
     return set(EVENTS)
 
 
+def love():
+    """Only LOVE's events, written into sounds.json; everything else in it stays as it is."""
+    with open(SOUNDS, encoding="utf-8") as h:
+        data = json.load(h)
+    for name, sounds in LOVE.items():
+        data[name] = entry(sounds, "subtitles.hexhaki." + name, 16)
+    with open(SOUNDS, "w", encoding="utf-8") as h:
+        json.dump(data, h, indent=2, ensure_ascii=False)
+        h.write("\n")
+    print("the sounds of love:", len(LOVE))
+
+
 def main():
     with open(SOUNDS, encoding="utf-8") as h:
         data = json.load(h)
@@ -309,4 +343,5 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    love() if sys.argv[1:] == ["love"] else main()

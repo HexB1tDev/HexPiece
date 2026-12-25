@@ -10,8 +10,8 @@
  */
 package com.hexhaki.piece.server;
 
-import com.hexhaki.piece.PieceSounds;
 import com.hexhaki.piece.cosy.DanceScene;
+import com.hexhaki.piece.cosy.LoveSounds;
 import com.hexhaki.piece.dance.DanceGame;
 import com.hexhaki.piece.dance.DanceLines;
 import com.hexhaki.piece.dance.DanceMove;
@@ -263,7 +263,7 @@ public final class DanceServer {
             boolean quiet = now - d.spoke > QUIET;
             switch (what) {
                 case FAVOURITE -> {
-                    PieceSounds.play(npc, "piece.kibble.love", 0.5F, 1.1F);
+                    LoveTunes.voice(npc, LoveSounds.GIGGLE, 0.45F, 1.1F); // (no notes of its own over the music)
                     LongingServer.eases(player, npc, Longing.EVENING / 6);
                     say(d, player, npc, "favourite", now);
                 }
@@ -282,7 +282,7 @@ public final class DanceServer {
                     say(d, player, npc, "whisper", now);
                 }
                 case FINALE -> {
-                    PieceSounds.play(npc, "piece.kibble.love", 0.7F, 0.95F);
+                    LoveTunes.play(npc, LoveSounds.Tune.FULL);
                     say(d, player, npc, "finale", now);
                 }
                 case OVER -> {

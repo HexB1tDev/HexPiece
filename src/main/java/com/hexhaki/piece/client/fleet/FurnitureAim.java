@@ -245,11 +245,6 @@ public final class FurnitureAim {
         return null;
     }
 
-    /**
-     * A click at her furniture: a right-click sets the piece in hand where it fits, uses a placed piece (not sneaking) or takes it up
-     * (sneaking, an empty hand); 5.2.4: Shift + left-click turns the piece in hand, or the placed piece looked at in place. True: the
-     * click is taken. Called by FleetClient.interact after KitAim, before her stations.
-     */
     /** The use key went down on a piece for two: whether it still is, and was held long enough to ask; when, and on what. */
     private static boolean asking;
     private static boolean asked;
@@ -277,6 +272,11 @@ public final class FurnitureAim {
         return !asking ? 0.0 : asked ? 1.0 : Math.min(1.0, (clock - askedAt + partial) / Duo.ASKS);
     }
 
+    /**
+     * A click at her furniture: a right-click sets the piece in hand where it fits, uses a placed piece (not sneaking) or takes it up
+     * (sneaking, an empty hand); Shift + left-click turns the piece in hand, or the placed piece looked at in place. True: the
+     * click is taken. Called by FleetClient.interact after KitAim, before her stations.
+     */
     static boolean use(InputEvent.InteractionKeyMappingTriggered event) {
         Minecraft mc = Minecraft.m_91087_();
         LocalPlayer p = mc.f_91074_;
