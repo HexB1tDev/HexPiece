@@ -511,6 +511,10 @@ public class Child extends PathfinderMob implements Acts {
             this.talkWith = null; // its parent points a gun at it, and it shoots back with two fingers
             return;
         }
+        if (com.hexhaki.piece.server.HakiAwe.drives(this, level, now)) {
+            this.marvels = null; // a Conqueror's Haki: its parent's, or a stranger's
+            return;
+        }
         LivingEntity foe = this.foe(parent);
         if (foe != null) {
             this.fear().calm(now);

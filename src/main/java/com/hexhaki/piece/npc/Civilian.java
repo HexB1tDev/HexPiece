@@ -482,6 +482,10 @@ public class Civilian extends PathfinderMob implements Wed, Bathes {
             this.marvels = null;
             return;
         }
+        if (com.hexhaki.piece.server.HakiAwe.drives(this, level, now)) {
+            this.marvels = null; // a Conqueror's Haki has gone through it
+            return;
+        }
         if (this.fear().drives(level, now)) {
             this.talkWith = null; // running, hiding, at the door to look, or on the way out again
             this.marvels = null;

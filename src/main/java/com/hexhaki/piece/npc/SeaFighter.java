@@ -810,6 +810,10 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
             this.f_19804_.m_135381_(AIM_AT, -1);
             return; // held up
         }
+        if (com.hexhaki.piece.server.HakiAwe.drives(this, level, now)) {
+            this.f_19804_.m_135381_(AIM_AT, -1);
+            return; // a Conqueror's Haki has gone through it
+        }
         if (this.wards(now)) {
             return; // its gun on somebody who holds one on another
         }

@@ -169,6 +169,8 @@ Everything found at sea comes in chests of five ranks, each in its own colour, a
   the King (gold), Control (blue into teal-green), Freedom (white and silver), Fury (crimson and orange) or Ambition (violet and
   black). Your Will sets the colour of your Conqueror's lightning, and every Will is equal in power. With Conqueror's Haki and Ryou
   on, every move you make throws your lightning.
+  And everybody about has their own way of taking it, by its colour: a street kneels before a King, laughs with Freedom and runs from
+  Fury, a Marine never runs, and your own children try it themselves.
 
 ### Fights
 
@@ -560,8 +562,8 @@ Ships are never sold: they are built. Each part is made at a crafting table, and
 - **"Follow me."** and **"Stop following me."** are always in the talk with your partner and your children.
 
 **Your powers never hurt them.** Your partner, your children and everyone living aboard your ship are safe from everything you do: your
-moves, your blades and your Conqueror's Haki pass them by. They do have a lot to say about your Devil Fruit, though, and so does everyone
-else who sees it.
+moves, your blades and your Conqueror's Haki pass them by. They are proud of it: your partner presses both hands to the heart, your
+children copy it, your crew cheers. They do have a lot to say about your Devil Fruit, though, and so does everyone else who sees it.
 
 **But the sea can still take them.** If your partner, your child or someone who lives aboard dies near you, everything goes silent, and what
 follows is a scene of its own. It leaves you in **Rage** for ten minutes: your Strength, your toughness and your Conqueror's Haki are doubled,

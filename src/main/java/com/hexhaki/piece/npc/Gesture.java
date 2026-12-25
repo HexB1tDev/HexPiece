@@ -131,7 +131,16 @@ public enum Gesture {
     /** A stone thrown: the arm back behind the head, the whole body into it, and let go (server/HoldupServer). */
     THROW(32),
     /** A gun of two fingers pointed back at a real one: twice it kicks, and the smoke is blown off it. */
-    FINGERS(64);
+    FINGERS(64),
+    /**
+     * A player's Conqueror's Haki (mind/Awe): thrown off balance by it, two steps back and the arms out; leaned into with an arm before the
+     * face; up again after it, a hand to the head; rooted to the spot, staring;
+     */
+    STAGGER(36), BRACE(62), DAZED(58), AWED(1200),
+    /** down on the knees with the head bowed and a fist to the heart; backing off, both palms out before them (the legs walk); */
+    HOMAGE(1200), WARD(1200),
+    /** both hands to the cheeks, swaying: that is theirs; and a child who does it too, the fists clenched, the head back: RRAAAH! */
+    SWOON(86), MIMIC(72);
 
     /** How long it lasts (ticks). */
     public final int ticks;
@@ -212,6 +221,16 @@ public enum Gesture {
     /** Whether it is one of those of the frightened: each gives way to the next from wherever it is (client/npc/GestureFade). */
     public boolean fright() {
         return this.ordinal() >= PANIC.ordinal() && this.ordinal() <= CALL.ordinal();
+    }
+
+    /** Whether it is one of those a Conqueror's Haki leaves people in. */
+    public boolean awe() {
+        return this.ordinal() >= STAGGER.ordinal() && this.ordinal() <= MIMIC.ordinal();
+    }
+
+    /** Whether it gives way to the next, or to nothing, from wherever it is. */
+    public boolean flows() {
+        return this.fright() || this.awe();
     }
 
     /** Whether it is one of those hand in hand. */

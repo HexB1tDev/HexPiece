@@ -35,5 +35,5 @@ Newest last. What each became, or what is left of it, is in `next-ai-1.4.5.md`.
    they should just like hide in the house in different places. I mean, they can't just like be inside each other."
 7. "handoff + prompt please. with your personality etc"
 
-Done: 1's first half (fear, hiding, peeking, a lone Marine and a great name: 1.4.4), 2 and the gun half of 4 (1.4.5), 5 and 6 (1.4.4).
-Open: 1's second half (family and crew, persuading, training, the holding poses), 3, and the Conqueror's Haki half of 4.
+Done: 1's first half (fear, hiding, peeking, a lone Marine and a great name: 1.4.4), 2 and the gun half of 4 (1.4.5), 5 and 6 (1.4.4), the Conqueror's Haki half of 4 (1.4.6).
+Open: 1's second half (family and crew, persuading, training, the holding poses) and 3.

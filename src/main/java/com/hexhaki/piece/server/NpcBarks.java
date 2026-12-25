@@ -267,29 +267,6 @@ public final class NpcBarks {
         }
     }
 
-    /** 4.7.6: how far past a Conqueror's release its pressure is felt by those it did not fell (blocks), and by how many at most. */
-    static final double HAKI_FELT = 24.0;
-    static final int HAKI_VOICES = 2;
-
-    /** 4.7.6: {@code player} let their Conqueror's Haki out over {@code radius}: up to two of the sea's people just past it cry out. */
-    public static void haki(ServerPlayer player, double radius) {
-        try {
-            if (!(player.m_9236_() instanceof ServerLevel level)) {
-                return;
-            }
-            double inner = radius * radius;
-            List<LivingEntity> felt = new java.util.ArrayList<>(level.m_6443_(LivingEntity.class, player.m_20191_().m_82400_(radius + HAKI_FELT),
-                e -> e.m_6084_() && (e instanceof SeaFighter || e instanceof Civilian || e instanceof com.hexhaki.piece.npc.Child)
-                    && e.m_20280_(player) > inner));
-            java.util.Collections.shuffle(felt);
-            for (int i = 0; i < Math.min(HAKI_VOICES, felt.size()); i++) {
-                event(felt.get(i), "haki", 1.0, player);
-            }
-        } catch (RuntimeException failure) {
-            // words never stop the game
-        }
-    }
-
     /** 4.7.9: how far off the Sea King's fall is seen (blocks). */
     static final double SEA_KING_SEEN = 48.0;
 

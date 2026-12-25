@@ -123,6 +123,11 @@ public final class Fear {
         return this.fright.stage() != Fright.Stage.CALM;
     }
 
+    /** Whether it is afraid, or about to be: something it has heard of has yet to sink in. */
+    boolean stirred() {
+        return this.heardAt >= 0 || this.on();
+    }
+
     public Fright.Stage stage() {
         return this.fright.stage();
     }

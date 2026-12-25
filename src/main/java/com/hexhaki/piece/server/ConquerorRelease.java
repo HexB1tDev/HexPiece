@@ -335,7 +335,7 @@ public final class ConquerorRelease {
             maxHold = false;
             power = Math.min(power, 0.95F);
         }
-        NpcBarks.haki(player, radius); // 4.7.6: the sea's people just past it felt it
+        HakiAwe.released(player, radius, power, tapped); // what everybody about makes of it
         if (tapped) {
             return; // 5.5.3: a tap is the gust (server/ConquerorGust): the original's cone never let out
         }
