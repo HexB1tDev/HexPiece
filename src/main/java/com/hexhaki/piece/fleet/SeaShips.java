@@ -24,23 +24,23 @@ public final class SeaShips {
     // ------------------------------------------------------------------------------------------------------------ where and how often
 
     /**
-     * 5.4.2: ships come rarely, likelier the more stars a player has, and only near an island: each player at sea is looked
+     * 5.4.2: ships come rarely, likelier the hotter it is for a player, and only near an island: each player at sea is looked
      * round for a new ship once a minute, and only near an island (land within {@link #ISLAND_NEAR} of them, at least {@link #LAND_SEEN}
-     * of the columns looked at: server/SeaShipsServer.nearLand); then with {@link #chance} by the stars they have there (wanted/the
-     * stars), Marines the likelier the more they have ({@link #marine}). (Before: every half minute, two in five, anywhere at sea.)
+     * of the columns looked at: server/SeaShipsServer.nearLand); then with {@link #chance} by the heat there
+     * (wanted/WantedRules.level), Marines the likelier the more of it ({@link #marine}). (Before: every half minute, two in five, anywhere at sea.)
      * 6.0.7: only while the player sails (server/SeaShipsServer), every minute and a half of sailing, about one ship in half an hour
-     * under sail by an island with no stars.
+     * under sail by an island with no heat.
      */
     public static final int TRY_EVERY = 1800;
     public static final double ISLAND_NEAR = 160.0;
     public static final int LAND_SEEN = 3;
     /**
-     * The chance of a ship a try with no stars, and what each star adds; never more than {@link #MOST_CHANCE}. With no stars a ship is a
+     * The chance of a ship a try with no heat, and what each level of it adds; never more than {@link #MOST_CHANCE}. With no heat a ship is a
      * sight: about one in half an hour under sail by an island, and fewer on the open sea ({@link #OPEN_SEA} of it). A hunted player
-     * meets more of them, the more stars the more.
+     * meets more of them, the hotter the more.
      */
     public static final double BASE_CHANCE = 0.05;
-    public static final double STAR_CHANCE = 0.09;
+    public static final double HEAT_CHANCE = 0.09;
     public static final double MOST_CHANCE = 0.5;
     /** 5.5.1: out of sight of land, the chance is this share of it. */
     public static final double OPEN_SEA = 0.6;
@@ -68,17 +68,17 @@ public final class SeaShips {
     public static final int HUNTING = 0;
     public static final int PASSING = 1;
     public static final int CIVILIAN = 2;
-    /** Of the ships that come with no stars: civilians' share (fewer the more stars: a hunted player meets warships); warships passing. */
+    /** Of the ships that come with no heat: civilians' share (fewer the hotter: a hunted player meets warships); warships passing. */
     public static final double CIVILIAN_SHARE = 0.25;
     public static final double PASSING_SHARE = 0.5;
 
-    /** What a new ship of the sea's is, by two rolls in [0, 1) and the player's {@code stars}. */
-    public static int kind(double roll, double roll2, int stars) {
-        double civilians = CIVILIAN_SHARE * Math.max(0.0, 1.0 - 0.18 * Math.max(0, Math.min(5, stars)));
+    /** What a new ship of the sea's is, by two rolls in [0, 1) and the {@code heat} (its level) there. */
+    public static int kind(double roll, double roll2, int heat) {
+        double civilians = CIVILIAN_SHARE * Math.max(0.0, 1.0 - 0.18 * Math.max(0, Math.min(5, heat)));
         if (roll < civilians) {
             return CIVILIAN;
         }
-        return roll2 < PASSING_SHARE * Math.max(0.0, 1.0 - 0.2 * Math.max(0, Math.min(5, stars))) ? PASSING : HUNTING;
+        return roll2 < PASSING_SHARE * Math.max(0.0, 1.0 - 0.2 * Math.max(0, Math.min(5, heat))) ? PASSING : HUNTING;
     }
 
     /** 5.5.1: a passenger ship's passengers by her size (her hull's tier). */
@@ -86,14 +86,14 @@ public final class SeaShips {
         return 3 + 2 * Math.max(0, tier - 1);
     }
 
-    /** The chance of a ship a try for a player with {@code stars} wanted stars where they are (0 to 5). */
-    public static double chance(int stars) {
-        return Math.min(MOST_CHANCE, BASE_CHANCE + STAR_CHANCE * Math.max(0, Math.min(5, stars)));
+    /** The chance of a ship a try for a player with {@code heat} (its level, 0 to 5) where they are. */
+    public static double chance(int heat) {
+        return Math.min(MOST_CHANCE, BASE_CHANCE + HEAT_CHANCE * Math.max(0, Math.min(5, heat)));
     }
 
-    /** The share of Marine ships for a player with {@code stars} wanted stars: half with none, 0.08 more a star (0.9 at five). */
-    public static double marine(int stars) {
-        return 0.5 + 0.08 * Math.max(0, Math.min(5, stars));
+    /** The share of Marine ships for a player with {@code heat}: half with none, 0.08 more a level (0.9 at five). */
+    public static double marine(int heat) {
+        return 0.5 + 0.08 * Math.max(0, Math.min(5, heat));
     }
     /** A new ship comes up this far from the player (blocks, level): far enough to be seen coming, near enough to be met. */
     public static final double NEAR = 72.0;
@@ -166,9 +166,9 @@ public final class SeaShips {
         return roll < 0.5;
     }
 
-    /** 5.4.2: whether the side is the pirates' (a roll 0 to 1) for a player with {@code stars} wanted stars ({@link #marine}). */
-    public static boolean pirate(double roll, int stars) {
-        return roll >= marine(stars);
+    /** 5.4.2: whether the side is the pirates' (a roll 0 to 1) for a player with {@code heat} ({@link #marine}). */
+    public static boolean pirate(double roll, int heat) {
+        return roll >= marine(heat);
     }
 
     /**

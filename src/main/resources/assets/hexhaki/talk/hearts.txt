@@ -321,3 +321,19 @@ plead * | You'll be so sorry when {player} gets here!
 dread * | That one. I saw what they did. Don't let them near me.
 dread * | Stay between us, love. I remember that face.
 dread * | I don't want them near our home.
+
+# Marines from a warship marching through the street (server/LandingServer)
+marines * | Marines, {player}. A whole column. Tell me they're not here for you.
+marines * | Don't look at them. Look at me. Just walk.
+marines * | If they're here for {player}, they'll have to get past me.
+marines gruff | Boots all over my street. Keep your head down, you.
+marines timid | {player}... they've got guns. Can we go home? Please?
+marines kind | Whatever you did, you tell me tonight. Right now, stay close.
+marines chatty | Okay, okay, act normal. I'm terrible at normal. Say something!
+marines shrewd | Two files, one officer in front. We go round the back.
+marines rowdy | They picked the wrong street today. Say the word, love.
+marines cunning | I know three ways off this street. Pick one.
+marines loyal | Where you go, I go. Even if it's through them.
+marines dutiful | I know that step. They're not here for a stroll.
+marines stern | Don't run. People who run get shot at.
+marines easy | Well, there goes a quiet evening.

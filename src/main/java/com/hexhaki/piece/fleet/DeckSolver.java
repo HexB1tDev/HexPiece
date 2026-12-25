@@ -239,8 +239,9 @@ public final class DeckSolver {
             double bz = 0.0;
             for (int k = 0; k < this.count; k++) {
                 Prism p = this.type.solids[this.cand[k]];
-                double top = p.rail ? p.maxY + RAIL_HEAD : p.maxY;
-                if ((top <= lo && !(p.rail && p.maxY > this.railAbove)) || p.minY >= hi) {
+                boolean rail = p.rail && !this.type.open(px, pz);
+                double top = rail ? p.maxY + RAIL_HEAD : p.maxY;
+                if ((top <= lo && !(rail && p.maxY > this.railAbove)) || p.minY >= hi) {
                     continue;
                 }
                 double t = this.timeOfImpact(p, px, pz, rx, rz);

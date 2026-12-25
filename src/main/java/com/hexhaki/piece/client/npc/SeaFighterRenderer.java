@@ -231,8 +231,9 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
         }
 
         @Override
-        public void m_6973_(SeaFighter fighter, float limbSwing, float limbSwingAmount, float ageInTicks, float gameYaw, float headPitch) {
+        public void m_6973_(SeaFighter fighter, float ownSwing, float limbSwingAmount, float ageInTicks, float gameYaw, float headPitch) {
             float netHeadYaw = GesturePose.turned(gameYaw);
+            float limbSwing = Ranks.swing(fighter, ownSwing, ageInTicks);
             super.m_6973_(fighter, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
             float[][] p = pose;
             if (p == null) {

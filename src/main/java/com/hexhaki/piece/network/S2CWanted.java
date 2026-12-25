@@ -17,19 +17,20 @@ import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent;
 
 /**
- * 4.2.9 (the owner: "a wanted system like in GTA with like the stars"): the player's own wanted level for its HUD (client/WantedHud):
- * {@code stars} where they are (0 to 5), and away from where they are wanted, that island's stars ({@code away}) and how far they have
- * cooled ({@code cooled}, percent: at 100 they are gone).
+ * The heat for the player's own gauge (client/WantedHud), each in percent: how hot it is for them where they are ({@code heat}); away from
+ * where they are wanted, how hot that island is ({@code away}) and how far it has forgotten them ({@code cooled}: at 100 it has); and what
+ * has become of the warship sent for them ({@code ship}: landing/LandingRules.shown).
  */
-public record S2CWanted(int stars, int away, int cooled) {
+public record S2CWanted(int heat, int away, int cooled, int ship) {
     public static void encode(S2CWanted message, FriendlyByteBuf buffer) {
-        buffer.writeByte(message.stars);
+        buffer.writeByte(message.heat);
         buffer.writeByte(message.away);
         buffer.writeByte(message.cooled);
+        buffer.writeByte(message.ship);
     }
 
     public static S2CWanted decode(FriendlyByteBuf buffer) {
-        return new S2CWanted(buffer.readByte(), buffer.readByte(), buffer.readByte());
+        return new S2CWanted(buffer.readByte(), buffer.readByte(), buffer.readByte(), buffer.readByte());
     }
 
     public static void handle(S2CWanted message, Supplier<NetworkEvent.Context> supplier) {

@@ -38,7 +38,9 @@ public enum Walk {
     /** Every eye on the street hers: long crossing steps, the hips going with them, the shoulders back, the chin up. */
     STRUT(1.1F, -3.0F, 0.55F, 9.0F, 0.9F, 7.0F, 0, 1.12F, -4.5F, -7.0F, 2.0F, 1.05F),
     /** In no hurry and sure of herself: slow, the hips from side to side, the arms easy. */
-    SASHAY(1.6F, -2.5F, 0.3F, 5.5F, 0.55F, 9.0F, 0, 0.98F, -5.0F, -5.0F, 3.5F, 1.25F);
+    SASHAY(1.6F, -2.5F, 0.3F, 5.5F, 0.55F, 9.0F, 0, 0.98F, -5.0F, -5.0F, 3.5F, 1.25F),
+    /** In the ranks (landing/Column): upright, the arms swinging straight and high, the eyes front; nobody's walk of their own. */
+    MARCH(0, -1.0F, 0.35F, 2.0F, 1.45F, 0, 0, 1.12F, -0.5F, -2.0F, 0);
 
     /** What {@link #pose} writes: degrees, but the bob (pixels up) and the arms' and the legs' share of their swing. */
     public static final int ROLL = 0;

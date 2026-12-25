@@ -48,8 +48,8 @@ HexPiece is built on HexB1tDev's own HexHaki mod (mod id `hexhaki`) and grows it
   and **Galaxy Impact**, earned through its own quest chain.
 - **Ships**: build your own ship, choose her parts and colours, sail her with your crew, and fight other ships at sea.
 - **A world of islands**: European towns, Greek seaside villages, rivers and coasts spread across the sea.
-- **Pirates and Marines**: two careers of eight ranks each, crews, bounties, wanted posters, a wanted level on every island, and islands to
-  take and hold.
+- **Pirates and Marines**: two careers of eight ranks each, crews, bounties, wanted posters, islands that turn hot for
+  whoever breaks the law on them, and islands to take and hold.
 - **Sea living**: 41 wild animals, fishing, more than 580 foods and 800 recipes, and the Sea Living book that explains them all.
 - **Bosses and sea beasts**: a fire-breathing dragon, the Kraken, Sea Kings, five warlords and the admirals who fight for an island.
 - **Quests and levels**: levels without end, skill points, daily quests, long quests and world events.
@@ -351,6 +351,7 @@ the end of a line runs it for them.
 | `/hp fruit give` | A Devil Fruit the world has free; also `remove`, `list` and `free` |
 | `/hp bounty 500`, `/hp hexes 5000` | A bounty or a Marine's honor, in millions; the purse |
 | `/hp boss kraken`, `/hp event` | A boss or a world event now |
+| `/hp heat 60`, `/hp warship` | How hot the island is for a player, in percent (0 cools every island); a Marine warship sent for them now |
 
 ### 4. Quests
 
@@ -415,7 +416,7 @@ and **Raise your flag**. The flag of your crew is planted by the mayor and climb
 blocks of it, three minutes in all, and far longer while a foe stands at its foot.
 
 - **Three waves** land to take it down, each stronger than the last, larger against a crew and against someone who holds islands already.
-  The Marines come for a pirate, and pirates come for a Marine. Fighting them is no crime: it brings no wanted stars.
+  The Marines come for a pirate, and pirates come for a Marine. Fighting them is no crime: it brings no heat.
 - **Their commander** comes down from the sky once the flag is up: one of the Marines' admirals, or the captain the pirates send. Beat them
   and the island is yours. Each island you hold makes the next commander stronger.
 - **Left alone** for a minute, the flag is struck, and the island is on its guard for five.
@@ -486,8 +487,13 @@ Ships are never sold: they are built. Each part is made at a crafting table, and
   family takes it as a joke.
 - Fighters of the other side do not talk; they fight, **if they dare**. Marines and pirates weigh who stands before them: alone against a
   famous name they keep their distance, call the others and come back together, or run. Break their line of sight and they lose you.
-- Hitting Marines, townspeople or children on an island gives you **wanted stars** there. Marines hunt you until you leave the
-  island long enough for the stars to cool down.
+- Hitting Marines, townspeople or children, robbing people or holding a gun on them turns up the **heat** on that island: the flame and the
+  gauge at the top right. Every Marine who sees you hunts you, and the hotter it is, the likelier the Navy sends a **warship**. She comes
+  up along the coast, lies to beside it and puts her gangway down. Her Marines file down it, fall in and march on the village in two files
+  behind an officer, in step. They search it, starting where you were last seen, and they do not know where you are until one of them sees
+  you.
+- **Heat cools** a little at a time while no Marine sees you, faster once you leave the island, and all at once if they bring you down. With
+  nobody left to look for, they march back, go aboard and sail.
 - Players form **crews** from the Crew page of the Captain's Log: one captain, officers and deckhands, all of the same side.
 - Every member can own a ship, one each, and every ship of the crew flies the **captain's banner**. Only the captain chooses it, with the
   hammer (Style, Flag).

@@ -188,6 +188,13 @@ public final class FleetShip extends Entity implements GeoAnimatable {
      */
     public long event = -1L;
     public boolean adrift;
+    /** A warship bringing Marines ashore (server/LandingServer): she keeps the heading she was given, and her sails are set for her. */
+    private boolean piloted;
+    /** Her gangway (landing/Gangway), as every client draws it: its numbers, whether it is out, and since when (game ticks); empty: none. */
+    static final net.minecraft.network.syncher.EntityDataAccessor<CompoundTag> GANGWAY =
+        net.minecraft.network.syncher.SynchedEntityData.m_135353_(FleetShip.class, net.minecraft.network.syncher.EntityDataSerializers.f_135042_);
+    private CompoundTag gangwaySeen;
+    private com.hexhaki.piece.landing.Gangway gangway;
     /** 5.3.8: the sea's own ship: her crew still to come aboard (once her walking graph is ready), and her crew aboard (their UUIDs). */
     public int crewWanted;
     public final List<java.util.UUID> crew = new ArrayList<>();
@@ -1114,6 +1121,30 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         return this.hull;
     }
 
+    private DeckMover.Hull planked;
+    private ShipType plankedOf;
+    private com.hexhaki.piece.landing.Gangway plankedBy;
+
+    /** Her hull as whoever walks meets it: her gangway with it while it is down (ShipType.planked). */
+    public DeckMover.Hull walked() {
+        if (this.gangwayDown(0.0) < 1.0) {
+            return this.hull;
+        }
+        com.hexhaki.piece.landing.Gangway g = this.gangway();
+        if (this.planked == null || this.plankedOf != this.type || this.plankedBy != g) {
+            this.plankedOf = this.type;
+            this.plankedBy = g;
+            this.planked = new DeckMover.Hull(ShipType.planked(this.type, g), this.frame, this.m_19879_());
+        }
+        return this.planked;
+    }
+
+    /** How much further than her own reach something of hers may be met: her gangway's foot. */
+    double gangwayReach() {
+        com.hexhaki.piece.landing.Gangway g = this.gangwayDown(0.0) < 1.0 ? null : this.gangway();
+        return g == null ? 0.0 : Math.max(0.0, Math.hypot(g.footX, Math.abs(g.footZ) + 1.0) - this.radius());
+    }
+
     /** Her reach from her origin across (blocks): her widest corner. */
     public double radius() {
         double x = Math.max(Math.abs(this.type.minX), Math.abs(this.type.maxX));
@@ -1838,7 +1869,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         if (this.age % 20 != 0) {
             return false;
         }
-        this.alone = com.hexhaki.piece.server.SeaShipsServer.unwatched(level, this.frame.x, this.frame.z) ? this.alone + 20 : 0;
+        this.alone = !this.piloted && com.hexhaki.piece.server.SeaShipsServer.unwatched(level, this.frame.x, this.frame.z) ? this.alone + 20 : 0;
         if (SeaShips.gone(this.alone)) {
             this.vanish(level);
             return true;
@@ -1853,14 +1884,76 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             if (this.crewTick(level)) {
                 return false; // 5.4.2: her whole crew dead, she goes down
             }
+            if (this.sailsAt >= 0 && this.age >= this.sailsAt) {
+                this.sailsAt = -1;
+                this.piloted = false;
+                this.adrift = false;
+            }
             if (this.adrift) {
                 this.motion.sails = 0; // an event's ship held where she lies (server/WorldEvents)
                 this.motion.anchored = true;
                 return false;
             }
+            if (this.piloted) {
+                return false;
+            }
             this.autopilot(level);
         }
         return false;
+    }
+
+    /** She holds {@code yaw} (Minecraft's, radians) from now on, her sails set by whoever sends her (server/LandingServer). */
+    public void pilot(double yaw) {
+        this.piloted = true;
+        this.headed = true;
+        this.course = yaw;
+    }
+
+    /** Her errand done: in {@code ticks} (her gangway up by then) she weighs anchor and sails on as any of the sea's own ships. */
+    public void castOff(int ticks) {
+        this.courseUntil = this.age + SeaShips.HOLD_MIN + ticks;
+        this.sailsAt = this.age + ticks;
+    }
+
+    private int sailsAt = -1;
+
+    /** Her gangway put out over her side, or taken in; every client sees it swing. */
+    public void gangway(com.hexhaki.piece.landing.Gangway gangway, boolean out) {
+        CompoundTag tag = new CompoundTag();
+        double[] n = gangway.pack();
+        for (int i = 0; i < n.length; i++) {
+            tag.m_128347_("n" + i, n[i]);
+        }
+        tag.m_128379_("out", out);
+        tag.m_128356_("at", this.m_9236_().m_46467_());
+        this.f_19804_.m_135381_(GANGWAY, tag);
+    }
+
+    /** Her gangway as it was last put out or taken in, or null. */
+    public com.hexhaki.piece.landing.Gangway gangway() {
+        CompoundTag tag = this.f_19804_.m_135370_(GANGWAY);
+        if (tag != this.gangwaySeen) {
+            this.gangwaySeen = tag;
+            double[] n = new double[8];
+            for (int i = 0; i < n.length; i++) {
+                n[i] = tag.m_128459_("n" + i);
+            }
+            this.gangway = tag.m_128441_("at") ? com.hexhaki.piece.landing.Gangway.unpack(n) : null;
+        }
+        return this.gangway;
+    }
+
+    /** How far down it is now (0 up against her side, 1 on the ground; -1: stowed, none to be seen). */
+    public double gangwayDown(double partial) {
+        CompoundTag tag = this.f_19804_.m_135370_(GANGWAY);
+        if (!tag.m_128441_("at")) {
+            return -1.0;
+        }
+        double ticks = this.m_9236_().m_46467_() - tag.m_128454_("at") + partial;
+        if (tag.m_128471_("out")) {
+            return com.hexhaki.piece.landing.Gangway.down(ticks);
+        }
+        return ticks >= com.hexhaki.piece.landing.Gangway.LOWERS ? -1.0 : 1.0 - Math.max(0.0, ticks) / com.hexhaki.piece.landing.Gangway.LOWERS;
     }
 
     /** 5.4.2: her helmsman alive and at her helm (the sea's own ship sails only so: fleet/CrewPosts). */
@@ -2468,6 +2561,9 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         if (!(mob instanceof PathfinderMob) || !(mob.m_21573_() instanceof GroundPathNavigation)
             || mob.m_20159_() && (mob.m_20202_() != this || !this.isSeat(this.stationOf(mob)))) {
             return;
+        }
+        if (mob instanceof com.hexhaki.piece.npc.SeaFighter drilled && drilled.drill() != com.hexhaki.piece.npc.SeaFighter.FREE) {
+            return; // standing to on her deck, or on the way over her gangway (server/LandingServer)
         }
         DeckState st = Decks.state(mob);
         long now = level.m_46467_();
@@ -3145,6 +3241,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     protected void m_8097_() {
         this.f_19804_.m_135372_(OUTFIT, new CompoundTag()); // 5.0.4: her outfit (outfitTag), set on the server
         this.f_19804_.m_135372_(CHART, new CompoundTag()); // 5.2.1: her chart's inks (chartTick), set on the server
+        this.f_19804_.m_135372_(GANGWAY, new CompoundTag());
     }
 
     @Override
@@ -3184,7 +3281,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
 
     @Override
     public AABB m_6921_() {
-        return this.box(this.frame, 1.0);
+        return this.box(this.frame, 1.0 + this.gangwayReach());
     }
 
     @Override

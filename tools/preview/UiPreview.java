@@ -669,22 +669,53 @@ public class UiPreview {
         }
     }
 
-    /** 4.2.9: the wanted stars (ui/WantedView) over a stand-in of the game: one, three, five (the fifth popping), away cooling (blink on, off). */
+    /**
+     * The heat (ui/WantedView) over a stand-in of the game: a little, half, all of it, a crime just now, a warship sighted, her Marines ashore,
+     * and away as the island forgets. {@code wanted-play/}: frames of a minute of it, for a clip.
+     */
     static void wanted(String dir) throws Exception {
-        Object[][] shots = {{"wanted-1", 1, 0, 0.0, -1.0, 0.0}, {"wanted-3", 3, 0, 0.0, -1.0, 0.0}, {"wanted-5-pop", 5, 0, 0.0, 0.25, 0.0},
-            {"wanted-5", 5, 0, 0.0, 2.0, 0.0}, {"wanted-away-on", 0, 4, 0.35, -1.0, 0.1}, {"wanted-away-off", 0, 4, 0.35, -1.0, 0.5}};
+        Object[][] shots = {{"wanted-10", 10, 0, 0.0, 0, -1.0, 0.0}, {"wanted-45", 45, 0, 0.0, 1, -1.0, 0.2}, {"wanted-100", 100, 0, 0.0, 2, 2.0, 0.0},
+            {"wanted-crime", 62, 0, 0.0, 0, 0.3, 0.1}, {"wanted-away", 0, 80, 0.35, 0, -1.0, 0.3}};
         for (Object[] shot : shots) {
             for (int[] size : new int[][] {{480, 270}, {427, 240}}) {
                 int w = size[0];
                 int h = size[1];
                 save(dir, shot[0] + (w == 480 ? "" : "-small"), w, h, cv -> {
-                    cv.gradient(0, 0, w, h * 55 / 100, 0xFF7FB0E8, 0xFFB9D6F2);
-                    cv.fill(0, h * 55 / 100, w, h, 0xFF5E8C3A);
-                    com.hexhaki.piece.ui.WantedView.draw(cv, w, h, (Integer) shot[1], (Integer) shot[2], (Double) shot[3], (Double) shot[4],
-                        (Double) shot[5]);
+                    behind(cv, w, h);
+                    com.hexhaki.piece.ui.WantedView.draw(cv, w, (Integer) shot[1], (Integer) shot[1], (Integer) shot[2], (Double) shot[3], (Integer) shot[4],
+                        (Double) shot[5], (Double) shot[6]);
                 });
             }
         }
+        new java.io.File(dir, "wanted-play").mkdirs();
+        double shown = 0.0;
+        int[][] at = {{0, 0}, {20, 8}, {60, 28}, {100, 60}, {160, 92}, {320, 0}}; // tick, heat
+        for (int t = 0; t < 400; t += 2) {
+            int heat = 0;
+            double rose = -1.0;
+            for (int[] a : at) {
+                if (t >= a[0]) {
+                    heat = a[1];
+                    rose = (t - a[0]) / 20.0;
+                }
+            }
+            boolean away = t >= 320;
+            shown += (heat - shown) * 0.45;
+            double show = shown;
+            int hot = heat;
+            double since = rose;
+            double time = t / 20.0;
+            int ship = away ? 0 : t >= 260 ? 2 : t >= 190 ? 1 : 0;
+            save(dir, String.format("wanted-play/%04d", t), 160, 60, 4, cv -> {
+                behind(cv, 160, 60);
+                com.hexhaki.piece.ui.WantedView.draw(cv, 160, show, hot, away ? 92 : 0, away ? (time - 16.0) / 4.0 : 0.0, ship, hot > 0 ? since : -1.0, time);
+            });
+        }
+    }
+
+    private static void behind(UiCanvas cv, int w, int h) {
+        cv.gradient(0, 0, w, h * 55 / 100, 0xFF7FB0E8, 0xFFB9D6F2);
+        cv.fill(0, h * 55 / 100, w, h, 0xFF5E8C3A);
     }
 
     static void save(String dir, String name, int w, int h, java.util.function.Consumer<UiCanvas> draw) throws Exception {

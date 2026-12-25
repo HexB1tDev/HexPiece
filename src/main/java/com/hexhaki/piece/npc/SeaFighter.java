@@ -86,6 +86,11 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
     static final EntityDataAccessor<Integer> GESTURE_START = SynchedEntityData.m_135353_(SeaFighter.class, EntityDataSerializers.f_135028_);
     /** The swimwear it has on ({@link Swim#outfit}), 0: its own clothes. */
     static final EntityDataAccessor<Integer> SWIMWEAR = SynchedEntityData.m_135353_(SeaFighter.class, EntityDataSerializers.f_135028_);
+    /** In the ranks (server/LandingServer), as every client sees it: on its own, at attention, or marching in step. */
+    static final EntityDataAccessor<Integer> DRILL = SynchedEntityData.m_135353_(SeaFighter.class, EntityDataSerializers.f_135028_);
+    public static final int FREE = 0;
+    public static final int STANDS = 1;
+    public static final int MARCHES = 2;
     static final String SAVED = "HexPieceFighter";
 
     private boolean ready;
@@ -187,6 +192,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
         this.f_19804_.m_135372_(GESTURE, 0);
         this.f_19804_.m_135372_(GESTURE_START, 0);
         this.f_19804_.m_135372_(SWIMWEAR, 0);
+        this.f_19804_.m_135372_(DRILL, FREE);
     }
 
     @Override
@@ -313,10 +319,31 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
         this.f_19804_.m_135381_(SWIMWEAR, outfit);
     }
 
-    /** In a kiss or a hug it is not pushed, and pushes no one: the two stand closer than bodies do. */
+    /** A good look round where it stands, or done with it. */
+    public void looksAbout(boolean about) {
+        long now = this.m_9236_().m_46467_();
+        if (about) {
+            this.setGesture(Gesture.LOOKOUT, now);
+        } else {
+            this.endGesture(now);
+        }
+    }
+
+    /** {@link #FREE}, {@link #STANDS} or {@link #MARCHES}. */
+    public int drill() {
+        return this.f_19804_.m_135370_(DRILL);
+    }
+
+    public void drill(int drill) {
+        if (this.drill() != drill) {
+            this.f_19804_.m_135381_(DRILL, drill);
+        }
+    }
+
+    /** In a kiss or a hug it is not pushed, and pushes no one: the two stand closer than bodies do; nor on a gangway (nothing under it). */
     @Override
     public boolean m_6094_() {
-        return !this.gesture().together() && super.m_6094_();
+        return !this.gesture().together() && !this.m_20068_() && super.m_6094_();
     }
 
     /** In a player's arms (server/CarryServer) it is in nobody's way: the look and the clicks go past it. */
@@ -629,7 +656,8 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
     boolean resolved() {
         net.minecraft.nbt.CompoundTag data = this.getPersistentData();
         return data.m_128441_(com.hexhaki.piece.server.SeaShipsServer.CREW) || data.m_128441_(com.hexhaki.piece.server.WorldEvents.TAG)
-            || com.hexhaki.piece.server.SiegeServer.foe(this) || com.hexhaki.piece.fleet.Decks.aboard(this) != null;
+            || com.hexhaki.piece.server.SiegeServer.foe(this) || com.hexhaki.piece.server.LandingServer.marked(this)
+            || com.hexhaki.piece.fleet.Decks.aboard(this) != null;
     }
 
     /** Whether it runs for its life now. */
@@ -824,6 +852,10 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
             this.f_19804_.m_135381_(AIM_AT, -1);
             return; // a Conqueror's Haki has gone through it
         }
+        if (com.hexhaki.piece.server.LandingServer.drives(this, level, now)) {
+            this.f_19804_.m_135381_(AIM_AT, -1);
+            return; // on its way over a warship's gangway
+        }
         if (this.wards(now)) {
             return; // its gun on somebody who holds one on another
         }
@@ -850,6 +882,9 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
             this.wits().forget();
         } else if (PathPace.beat(now, this, 20) && !this.wits().losing()) {
             com.hexhaki.piece.server.Minds.fight(this, this.foe, level, now); // those by it get out of its way
+            if (this.faction() == Faction.MARINE && this.foe instanceof ServerPlayer seen) {
+                com.hexhaki.piece.server.WantedServer.seen(seen, now); // and the others know where they are
+            }
         }
         // 4.2.7: a pirate near an Admiral runs for its life
         if (this.move == null && this.terror(level, now)) {
@@ -925,7 +960,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
             return true;
         }
         this.talkWith = null;
-        return this.marching(level, now) || this.followLeader(level, now) || com.hexhaki.piece.server.SunServer.tick(this, level, now);
+        return com.hexhaki.piece.server.LandingServer.marches(this, level, now) || this.marching(level, now) || this.followLeader(level, now) || com.hexhaki.piece.server.SunServer.tick(this, level, now);
     }
 
     /** Whether it stands talking with a player at {@code now}. */
@@ -1050,6 +1085,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
      */
     public boolean free() {
         return this.m_6084_() && this.leader.isEmpty() && !this.busy() && !this.called() && !com.hexhaki.piece.server.SiegeServer.foe(this)
+            && !com.hexhaki.piece.server.LandingServer.marked(this)
             && !this.getPersistentData().m_128441_(com.hexhaki.piece.server.SeaShipsServer.CREW)
             && !this.getPersistentData().m_128441_(com.hexhaki.piece.server.WorldEvents.TAG);
     }

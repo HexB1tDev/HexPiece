@@ -91,11 +91,11 @@ public final class SeaShipsServer {
                 continue;
             }
             NEXT.put(p.m_20148_(), now + SeaShips.TRY_EVERY);
-            // 5.4.2: the likelier the more stars they have there; 5.5.1: the open sea too, less often than by an island
-            int stars = WantedServer.stars(p);
-            double chance = SeaShips.chance(stars);
+            // 5.4.2: the likelier the hotter it is for them there; 5.5.1: the open sea too, less often than by an island
+            int heat = WantedServer.level(p);
+            double chance = SeaShips.chance(heat);
             if (random.m_188500_() < chance && (random.m_188500_() < SeaShips.OPEN_SEA || nearLand(level, p.m_20185_(), p.m_20189_()))) {
-                near(level, p, random, stars);
+                near(level, p, random, heat);
             }
         }
     }
@@ -114,9 +114,9 @@ public final class SeaShipsServer {
 
     /**
      * A ship for the sea round {@code p}, if they are out at sea and the sea round them has room for one; the ship, or null. 5.4.2: a
-     * Marine one the likelier the more wanted {@code stars} they have (SeaShips.marine).
+     * Marine one the likelier the hotter ({@code heat}: its level) it is for them (SeaShips.marine).
      */
-    public static FleetShip near(ServerLevel level, ServerPlayer p, RandomSource random, int stars) {
+    public static FleetShip near(ServerLevel level, ServerPlayer p, RandomSource random, int heat) {
         if (!atSea(level, p.m_20185_(), p.m_20189_()) && Decks.aboard(p) == null) {
             return null;
         }
@@ -137,8 +137,8 @@ public final class SeaShipsServer {
         if (all >= SeaShips.MOST || around >= SeaShips.MOST_AROUND) {
             return null;
         }
-        boolean pirate = SeaShips.pirate(random.m_188500_(), stars);
-        int kind = SeaShips.kind(random.m_188500_(), random.m_188500_(), stars);
+        boolean pirate = SeaShips.pirate(random.m_188500_(), heat);
+        int kind = SeaShips.kind(random.m_188500_(), random.m_188500_(), heat);
         int tier = SeaShips.tier(SeasServer.sea(level, p.m_20185_(), p.m_20189_()), random.m_188500_());
         if (kind == SeaShips.CIVILIAN) {
             tier = Math.min(tier, 2); // 5.5.1: a passenger ship is a sloop or a brig, never a flagship

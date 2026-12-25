@@ -11,19 +11,24 @@
 package com.hexhaki.piece.wanted;
 
 /**
- * 4.2.9: the wanted level's rules (pure; WorldTests), stars as in a crime game. Crimes on an island ({@link Crime}: striking or killing a
- * Marine, a townsperson, a child) heat that island for the player, up to {@link #STARS} stars ({@link #PER_STAR} heat a star). On it, the
- * stars stay and Marines keep coming ({@link #every}, {@link #squad}); every Marine that sees them hunts them. Away from it, the stars
- * cool: {@link #CLEARS_AFTER} away and they are gone; back sooner, they are as they were.
+ * The heat an island holds for a player (pure; WorldTests). Every crime on it ({@link Crime}: striking or killing a Marine, a townsperson, a
+ * child; a robbery; a gun held on somebody) adds to it, up to {@link #MOST}, in {@link #LEVELS} levels of {@link #PER_LEVEL}. The hotter it
+ * is, the more Marines are set on the player, and the likelier the Navy sends a warship (landing/LandingRules).
  *
- * <p>6.0.7: no Marine appears out of nowhere. The free Marines already round the player (within {@link #RECRUIT}) are set on them first;
- * only the rest of a squad is called in, and it comes from a spot no player sees ({@link #NEAR} to {@link #FAR} out, behind the player
- * first: {@link #bearing}; server/Arrivals) and walks in (npc/SeaFighter.hunt).
+ * <p>It cools. Out of the Marines' sight for {@link #QUIET}, with no new crime, the island cools a little at a time ({@link #COOL_EVERY});
+ * away from it, it is forgotten within {@link #CLEARS_AFTER}; back sooner, it is as it was. A player the Marines bring down is even with
+ * them.
+ *
+ * <p>6.0.7: no Marine appears out of nowhere. The free Marines already round the player (within {@link #RECRUIT}) are set on them; the rest
+ * come by sea, or march in from a spot no player sees ({@link #NEAR} to {@link #FAR} out: {@link #bearing}; server/Arrivals).
  */
 public final class WantedRules {
-    public static final int STARS = 5;
-    public static final int PER_STAR = 100;
-    public static final int MOST = STARS * PER_STAR;
+    public static final int LEVELS = 5;
+    public static final int PER_LEVEL = 100;
+    public static final int MOST = LEVELS * PER_LEVEL;
+    /** Unseen by any Marine and quiet this long (ticks), and the island cools by one every so often (ticks): all of it in twelve minutes. */
+    public static final long QUIET = 1200L;
+    public static final int COOL_EVERY = 30;
     /** Away from the island this long (ticks: three minutes) and it is cleared. */
     public static final long CLEARS_AFTER = 3600L;
     /** The islands' cells (world/IslandField.CELL), and how far round an island's middle counts as on it (its radius times REACH, plus). */
@@ -69,9 +74,19 @@ public final class WantedRules {
     private WantedRules() {
     }
 
-    /** The stars for {@code heat}: one from the first crime, one more each PER_STAR, STARS at most. */
-    public static int stars(int heat) {
-        return heat <= 0 ? 0 : Math.min(STARS, (heat + PER_STAR - 1) / PER_STAR);
+    /** The level of {@code heat}: 1 from the first crime, one more each PER_LEVEL, LEVELS at most. */
+    public static int level(int heat) {
+        return heat <= 0 ? 0 : Math.min(LEVELS, (heat + PER_LEVEL - 1) / PER_LEVEL);
+    }
+
+    /** {@code heat} as its gauge reads it: 0 to 100, never 0 while there is any. */
+    public static int percent(int heat) {
+        return heat <= 0 ? 0 : Math.max(1, Math.min(100, (int) Math.round(heat * 100.0 / MOST)));
+    }
+
+    /** What is left of {@code heat} a second later, {@code quiet} ticks after the last crime or the last Marine who saw them. */
+    public static int cooler(int heat, long quiet, long now) {
+        return quiet < QUIET || Math.floorMod(now / 20L, 3L) == 2L ? heat : Math.max(0, heat - 1);
     }
 
     /** {@code heat} after {@code crime}. */
@@ -79,9 +94,9 @@ public final class WantedRules {
         return Math.min(MOST, Math.max(0, heat) + crime.heat);
     }
 
-    /** The heat {@code stars} stars stand for (the command's). */
-    public static int heatOf(int stars) {
-        return Math.max(0, Math.min(STARS, stars)) * PER_STAR;
+    /** The heat {@code percent} of the gauge stands for (the command's). */
+    public static int heatOf(int percent) {
+        return (int) Math.round(Math.max(0, Math.min(100, percent)) * MOST / 100.0);
     }
 
     /** The island (its cell) at (x, z), as one number. */
@@ -117,27 +132,19 @@ public final class WantedRules {
         return Math.max(0.0, Math.min(1.0, away / (double) CLEARS_AFTER));
     }
 
-    /** Ticks between reinforcements at {@code stars}. */
-    public static int every(int stars) {
-        return new int[] {0, 1200, 900, 700, 500, 360}[Math.max(0, Math.min(STARS, stars))];
+    /** Ticks between two calls on the Marines about at {@code level}. */
+    public static int every(int level) {
+        return new int[] {0, 1200, 900, 700, 500, 360}[Math.max(0, Math.min(LEVELS, level))];
     }
 
-    /** How many come each time at {@code stars}. */
-    public static int squad(int stars) {
-        return new int[] {0, 2, 3, 4, 5, 6}[Math.max(0, Math.min(STARS, stars))];
+    /** How many are called on each time at {@code level}. */
+    public static int squad(int level) {
+        return new int[] {0, 2, 3, 4, 5, 6}[Math.max(0, Math.min(LEVELS, level))];
     }
 
-    /** The most Marines hunting the player at once at {@code stars} (no more come while so many are near). */
-    public static int hunters(int stars) {
-        return stars <= 0 ? 0 : 2 + 3 * Math.min(STARS, stars);
-    }
-
-    /** The rank of the {@code i}th of a squad at {@code stars}: a captain leads from four stars, officers from two. */
-    public static int rank(int stars, int i) {
-        if (stars >= 4 && i == 0) {
-            return 2;
-        }
-        return stars >= 2 && i <= (stars >= 4 ? 2 : 0) ? 1 : 0;
+    /** The most Marines hunting the player at once at {@code level} (no more are called while so many are near). */
+    public static int hunters(int level) {
+        return level <= 0 ? 0 : 2 + 3 * Math.min(LEVELS, level);
     }
 
     /**

@@ -80,7 +80,7 @@ public enum Deed {
     WANTED,
     /** Phase 5: an island's stars gone cool (detail its number). */
     WANTED_CLEAR,
-    /** Phase 5: the wanted stars cooled on the island the player's family lives on (FamilyServer.homeIsland); detail: the island. */
+    /** Phase 5: the heat gone from the island the player's family lives on (FamilyServer.homeIsland); detail: the island. */
     HOME_SAFE,
     /** Phase 5: the player's partner's trust at its top (detail the partner's UUID). */
     DEVOTED,

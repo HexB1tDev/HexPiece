@@ -57,7 +57,7 @@ public final class AimShots {
         draw(to, b, two, up, yaw, pitch, wrong, kick, air, 1.0F);
     }
 
-    private static void draw(People.Canvas to, People.Body b, boolean two, float up, float yaw, float pitch, float[] wrong, float kick, float air, float legs)
+    static void draw(People.Canvas to, People.Body b, boolean two, float up, float yaw, float pitch, float[] wrong, float kick, float air, float legs)
         throws ReflectiveOperationException {
         b.pose = Stances.pose(two, up, yaw, pitch, wrong, kick, air, legs);
         b.shut = wrong[Lesson.Fault.HEAD.ordinal()] > 0.4F;

@@ -189,24 +189,38 @@ public final class WorldTests {
     }
 
     /**
-     * The stars by heat, the islands, the cooling away, the reinforcements never in front of the player and more the more stars.
+     * The heat's levels and its gauge, the islands, the cooling (on them, unseen, and away), the Marines called on: never in front of the
+     * player, more of them the hotter it is.
      */
     static void wanted() {
-        Check.that(com.hexhaki.piece.wanted.WantedRules.stars(0) == 0, "no crime, no star");
+        Check.that(com.hexhaki.piece.wanted.WantedRules.level(0) == 0 && com.hexhaki.piece.wanted.WantedRules.percent(0) == 0, "no crime, no heat");
         int heat = 0;
         heat = com.hexhaki.piece.wanted.WantedRules.add(heat, com.hexhaki.piece.wanted.WantedRules.Crime.STRUCK_MARINE);
-        Check.that(com.hexhaki.piece.wanted.WantedRules.stars(heat) == 1, "the first crime: a star");
+        Check.that(com.hexhaki.piece.wanted.WantedRules.level(heat) == 1 && com.hexhaki.piece.wanted.WantedRules.percent(heat) > 0, "the first crime: some");
         heat = com.hexhaki.piece.wanted.WantedRules.add(heat, com.hexhaki.piece.wanted.WantedRules.Crime.KILLED_MARINE);
-        Check.that(com.hexhaki.piece.wanted.WantedRules.stars(heat) == 2, "a Marine killed: another");
+        Check.that(com.hexhaki.piece.wanted.WantedRules.level(heat) == 2, "a Marine killed: more");
         for (int i = 0; i < 20; i++) {
             heat = com.hexhaki.piece.wanted.WantedRules.add(heat, com.hexhaki.piece.wanted.WantedRules.Crime.KILLED_CHILD);
         }
-        Check.that(heat == com.hexhaki.piece.wanted.WantedRules.MOST && com.hexhaki.piece.wanted.WantedRules.stars(heat) == 5, "five stars at most");
+        Check.that(heat == com.hexhaki.piece.wanted.WantedRules.MOST && com.hexhaki.piece.wanted.WantedRules.level(heat) == 5
+            && com.hexhaki.piece.wanted.WantedRules.percent(heat) == 100, "a full gauge at most");
         Check.that(com.hexhaki.piece.wanted.WantedRules.Crime.killedMarine(2).heat > com.hexhaki.piece.wanted.WantedRules.Crime.killedMarine(0).heat,
             "a captain killed weighs more");
-        for (int s = 0; s <= 5; s++) {
-            Check.that(com.hexhaki.piece.wanted.WantedRules.stars(com.hexhaki.piece.wanted.WantedRules.heatOf(s)) == s, "the command's stars: " + s);
+        for (int p = 0; p <= 100; p++) {
+            Check.that(com.hexhaki.piece.wanted.WantedRules.percent(com.hexhaki.piece.wanted.WantedRules.heatOf(p)) == p, "the command's heat: " + p);
         }
+        // on the island: none of it goes while they are hunted, all of it within a quarter of an hour once nobody sees them
+        int cooling = com.hexhaki.piece.wanted.WantedRules.MOST;
+        long quiet = 0;
+        for (; cooling > 0 && quiet < 40000; quiet += 20) {
+            int next = com.hexhaki.piece.wanted.WantedRules.cooler(cooling, quiet, 7000 + quiet);
+            Check.that(quiet >= com.hexhaki.piece.wanted.WantedRules.QUIET || next == cooling, "seen a moment ago: as hot as it was");
+            Check.that(next == cooling || next == cooling - 1, "a little at a time");
+            cooling = next;
+        }
+        Check.that(cooling == 0 && quiet > 12000 && quiet < 18000, "it cools: " + quiet);
+        Check.near((quiet - com.hexhaki.piece.wanted.WantedRules.QUIET) / (double) com.hexhaki.piece.wanted.WantedRules.MOST,
+            com.hexhaki.piece.wanted.WantedRules.COOL_EVERY, 1.0, "one every COOL_EVERY");
         // the islands: one cell, one island; on it within its reach, off it beyond
         long seed = 7L;
         int found = 0;
@@ -238,7 +252,7 @@ public final class WorldTests {
             com.hexhaki.piece.wanted.WantedRules.CLEARS_AFTER) == 1.0, "away a while: cleared");
         Check.that(com.hexhaki.piece.wanted.WantedRules.CLEARS_AFTER >= 1200 && com.hexhaki.piece.wanted.WantedRules.CLEARS_AFTER <= 12000,
             "a while: minutes, not seconds, not hours");
-        // reinforcements: never in front, more and sooner the more stars
+        // those called on: never in front, more and sooner the hotter
         for (double yaw = -360; yaw <= 360; yaw += 7.5) {
             for (double roll = 0; roll <= 1.0; roll += 0.05) {
                 double bearing = com.hexhaki.piece.wanted.WantedRules.bearing(yaw, roll);
@@ -264,8 +278,6 @@ public final class WorldTests {
                 && (s == 1 || com.hexhaki.piece.wanted.WantedRules.every(s) < com.hexhaki.piece.wanted.WantedRules.every(s - 1)), "more, sooner: " + s);
             Check.that(com.hexhaki.piece.wanted.WantedRules.hunters(s) >= com.hexhaki.piece.wanted.WantedRules.squad(s), "room for a squad");
         }
-        Check.that(com.hexhaki.piece.wanted.WantedRules.rank(1, 0) == 0 && com.hexhaki.piece.wanted.WantedRules.rank(2, 0) == 1
-            && com.hexhaki.piece.wanted.WantedRules.rank(4, 0) == 2 && com.hexhaki.piece.wanted.WantedRules.rank(5, 5) == 0, "captains lead at four stars");
     }
 
     /**

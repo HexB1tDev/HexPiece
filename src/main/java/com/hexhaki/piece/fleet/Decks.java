@@ -145,15 +145,20 @@ public final class Decks {
 
     /** As {@link #gather(Side, List, AABB, double)}, leaving out the ship whose id is {@code except} (5.8.3: a push out of her side). */
     static int gather(Side side, List<FleetShip> ships, AABB box, double reach, int except) {
+        return gather(side, ships, box, reach, except, false);
+    }
+
+    /** As above; {@code walked}: as feet meet them, a gangway that is down with its ship (FleetShip.walked). */
+    static int gather(Side side, List<FleetShip> ships, AABB box, double reach, int except, boolean walked) {
         int n = 0;
         for (FleetShip s : ships) {
-            if (!s.solid() || !s.near(box, reach) || s.m_19879_() == except) {
+            if (!s.solid() || !s.near(box, walked ? reach + s.gangwayReach() : reach) || s.m_19879_() == except) {
                 continue;
             }
             if (n == side.hulls.length) {
                 side.hulls = java.util.Arrays.copyOf(side.hulls, n * 2);
             }
-            side.hulls[n++] = s.hull();
+            side.hulls[n++] = walked ? s.walked() : s.hull();
         }
         return n;
     }
@@ -178,7 +183,7 @@ public final class Decks {
         Side side = side(level);
         AABB box = e.m_20191_();
         DeckState st = state(e);
-        int n = gather(side, ships, box, REACH + Math.abs(move.f_82479_) + Math.abs(move.f_82481_) + Math.abs(move.f_82480_), st.shoveFrom);
+        int n = gather(side, ships, box, REACH + Math.abs(move.f_82479_) + Math.abs(move.f_82481_) + Math.abs(move.f_82480_), st.shoveFrom, true);
         if (n == 0) {
             return move;
         }
@@ -487,7 +492,7 @@ public final class Decks {
                 continue;
             }
             s.frame.toLocal(x, box.f_82289_, z, side.a);
-            if (!Double.isNaN(side.solver.floorUnder(s.type, side.a[0], side.a[1], side.a[2], w, step))) {
+            if (!Double.isNaN(side.solver.floorUnder(s.walked().type(), side.a[0], side.a[1], side.a[2], w, step))) {
                 return true;
             }
         }

@@ -465,6 +465,7 @@ public final class TalkTests {
         java.util.Set<String> situations = new java.util.HashSet<>(java.util.Set.of(SeaLines.SITUATIONS));
         situations.addAll(java.util.List.of(SeaLines.FIGHTER_EVENTS)); // 4.7.2: shouted in the world (server/NpcBarks)
         situations.addAll(java.util.List.of(SeaLines.TOWN_EVENTS));
+        situations.addAll(java.util.List.of(SeaLines.LANDING_EVENTS));
         situations.addAll(java.util.List.of(SeaLines.LORE)); // 4.8.0: more answers to the topics
         java.util.Set<String> distinct = new java.util.HashSet<>();
         for (SeaLines.Line line : lines.lines()) {
@@ -524,6 +525,11 @@ public final class TalkTests {
                     Check.that(lines.find(speaker, event, "p5", temper).equals(lines.find(speaker, event, "n", temper)),
                         speaker + " " + event + ": the same whoever is near");
                 }
+            }
+        }
+        for (String temper : tempersOf("marine")) {
+            for (String event : SeaLines.LANDING_EVENTS) {
+                Check.that(lines.find("marine", event, "n", temper).size() >= 2, "a " + temper + " leader calls " + event + " two ways or more");
             }
         }
         // 4.7.7: the children speak up too: every child's temper reacts to every band and chatters, two ways or more

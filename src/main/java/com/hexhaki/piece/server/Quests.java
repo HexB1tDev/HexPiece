@@ -156,7 +156,7 @@ public final class Quests {
         if (q.kind() == QuestDef.Kind.DAILY && !dailies(player, tag(player)).contains(q.id())) {
             return false;
         }
-        if (q.kind() == QuestDef.Kind.FACTION && !"PIRATE".equals(q.side()) && WantedServer.stars(player) > 0) {
+        if (q.kind() == QuestDef.Kind.FACTION && !"PIRATE".equals(q.side()) && WantedServer.heat(player) > 0) {
             return false; // phase 5 (the owner: "quest availability should react to the player's wanted status on the current island")
         }
         if (ProgressServer.level(player) < q.level()) {

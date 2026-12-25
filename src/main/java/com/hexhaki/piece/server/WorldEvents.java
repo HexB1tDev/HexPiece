@@ -344,7 +344,7 @@ public final class WorldEvents {
         if (ProgressServer.level(p) < set.level()) {
             return "Opens at level " + set.level();
         }
-        if (e == WorldEvent.FESTIVAL && s.island != Long.MIN_VALUE && WantedServer.stars(p) > 0
+        if (e == WorldEvent.FESTIVAL && s.island != Long.MIN_VALUE && WantedServer.heat(p) > 0
             && WantedRules.island(p.m_20185_(), p.m_20189_()) == s.island) {
             return "Wanted here: the festival is closed";
         }

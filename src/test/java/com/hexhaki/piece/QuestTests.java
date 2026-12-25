@@ -308,11 +308,11 @@ public final class QuestTests {
         String src = "src/main/java/com/hexhaki/piece/";
         String talk = Files.readString(Path.of(src + "server/SeaTalkServer.java"));
         Check.that(talk.contains("Deed.FAMILY_GIFT") && talk.contains("Deed.FAMILY_TALK") && talk.contains("Deed.DEVOTED")
-            && talk.contains("WantedServer.stars(player) > 0 && FamilyServer.stage(player, npc) == 0"),
+            && talk.contains("WantedServer.heat(player) > 0 && FamilyServer.stage(player, npc) == 0"),
             "gifts, a child's talk, true love, townsfolk shy of the wanted");
         String quests = Files.readString(Path.of(src + "server/Quests.java"));
         Check.that(quests.contains("Deed.ISLAND") && quests.contains("Deed.SAIL") && quests.contains("Deed.WEALTH")
-            && quests.contains("!\"PIRATE\".equals(q.side()) && WantedServer.stars(player) > 0"), "islands, sailing, wealth, the wanted rule");
+            && quests.contains("!\"PIRATE\".equals(q.side()) && WantedServer.heat(player) > 0"), "islands, sailing, wealth, the wanted rule");
         Check.that(Files.readString(Path.of(src + "server/WantedServer.java")).contains("Deed.WANTED_CLEAR")
             && Files.readString(Path.of(src + "server/WantedServer.java")).contains("Deed.WANTED,"), "wanted and cleared");
         Check.that(Files.readString(Path.of(src + "server/ProgressServer.java")).contains("rare ? \"rare\" : \"\""), "a rare catch");
@@ -338,9 +338,9 @@ public final class QuestTests {
         Check.that(c[0] == 300 && c2[0] == 300, "an escort's miles count only beside a passenger ship, and count as sailing too");
         Check.that(quests.contains("s.seaKind == com.hexhaki.piece.fleet.SeaShips.CIVILIAN"), "escorting a passenger ship");
         Check.that(QuestBook.get("rf_safe_haven").objectives().get(0).deed() == Deed.HOME_SAFE
-            && Files.readString(Path.of(src + "server/WantedServer.java")).contains("entry.getKey().equals(FamilyServer.homeIsland(player))")
+            && Files.readString(Path.of(src + "server/WantedServer.java")).contains("Long.valueOf(island).equals(FamilyServer.homeIsland(player))")
             && Files.readString(Path.of(src + "server/FamilyServer.java")).contains("mine.m_128356_(\"HomeIsland\""),
-            "a safe haven: the stars cooled on the island the family lives on");
+            "a safe haven: the heat gone from the island the family lives on");
         // every deed a quest can ask for is posted by some system (none a quest could never finish)
         StringBuilder all = new StringBuilder();
         try (var files = Files.walk(Path.of(src))) {

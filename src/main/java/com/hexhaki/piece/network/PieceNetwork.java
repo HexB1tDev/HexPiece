@@ -92,8 +92,9 @@ public final class PieceNetwork {
      * 100 (1.3.6): hand in hand with a partner (npc/Kiss.NEWS, C2SCosy.NEAR), one more answer in a talk.
      * 102 (1.3.8): two at a ship's decoration (S2CDuo 110, S2CDuoWord 111, C2SDuo 112).
      * 104 (1.4.8): a partner's own gun and the lessons for it (S2CAim 115, C2SAim 116), one more answer in a talk.
-     * 105 (1.4.9): a gun held up and aimed as everybody sees it (S2CGun: gun/GunAnims.RAISED, SHOT). */
-    private static final String PROTOCOL = "105";
+     * 105 (1.4.9): a gun held up and aimed as everybody sees it (S2CGun: gun/GunAnims.RAISED, SHOT).
+     * 106 (1.5.0): the heat in place of the wanted stars (S2CWanted: heat, away, cooled, ship); a warship's gangway. */
+    private static final String PROTOCOL = "106";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;
@@ -151,7 +152,7 @@ public final class PieceNetwork {
         // 4.2.0: a woman carrying (her belly) and a family's moment on the screen (server/FamilyServer, client/family/FamilyClient)
         CHANNEL.registerMessage(33, S2CBelly.class, S2CBelly::encode, S2CBelly::decode, S2CBelly::handle);
         CHANNEL.registerMessage(34, S2CScene.class, S2CScene::encode, S2CScene::decode, S2CScene::handle);
-        // 4.2.9: the wanted stars (server/WantedServer, client/WantedHud)
+        // the heat (server/WantedServer, client/WantedHud)
         CHANNEL.registerMessage(35, S2CWanted.class, S2CWanted::encode, S2CWanted::decode, S2CWanted::handle);
         // 4.4.9: the Conqueror's will's questions (server/WillServer, client/WillScreen)
         CHANNEL.registerMessage(41, S2COpenWill.class, S2COpenWill::encode, S2COpenWill::decode, S2COpenWill::handle);

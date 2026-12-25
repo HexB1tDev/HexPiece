@@ -104,7 +104,7 @@ public final class DeedView {
         y += 6;
         Object[][] brings = i.mine() ? new Object[][] {{Glyph.HEX, "Everyone who lives there pays tax each day, into the bank"},
             {Glyph.CROWN, "Its people treat whoever holds it as royalty"}, {Glyph.SHIELD, "No Marines and no pirates come ashore"},
-            {Glyph.POSTER, "No wanted stars on its soil, for its owner and their crew"}}
+            {Glyph.POSTER, "No heat on its soil, for its owner and their crew"}}
             : new Object[][] {{Glyph.ISLAND, "Hold the ground round your flag for " + SiegeRules.HOLD / 1200 + " minutes"},
                 {Glyph.SWORDS, "Beat the " + SiegeRules.WAVES + " waves that land"},
                 {Glyph.SKULL, d.foes() == Faction.MARINE ? "Then beat the admiral they send" : "Then beat the captain they send"},

@@ -154,7 +154,7 @@ public final class FamilyServer {
             one.wed(spouse(npc));
         }
         if (stage == MARRIED) {
-            // the family's island (where they wed): "Safe Haven" asks for the wanted stars there to cool
+            // the family's island (where they wed): "Safe Haven" asks for the heat there to cool
             mine.m_128356_("HomeIsland", com.hexhaki.piece.wanted.WantedRules.island(npc.m_20185_(), npc.m_20189_()));
         }
         // the Progression list: courting and marriage (each quest pays once, ever: a divorce and a new marriage never again)

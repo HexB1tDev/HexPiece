@@ -34,7 +34,7 @@ import net.minecraftforge.fml.common.Mod;
  * <0-10>} the held blade's mastery, {@code stats reset} every point given back; {@code level}, {@code xp}, {@code unlock [power]};</li>
  * <li>{@code fruit}: {@code give} (only one the world has free: one of each a world), {@code remove}, {@code list}, {@code free},
  * {@code awaken} and {@code rest} (the Nika fruit's); {@code will} (the questions, one given, none);</li>
- * <li>{@code bounty <millions>|max} (a Marine's honor the same way), {@code wanted <0-5>}, {@code hexes <amount>}, {@code reset} (the start
+ * <li>{@code bounty <millions>|max} (a Marine's honor the same way), {@code heat <0-100>}, {@code warship}, {@code hexes <amount>}, {@code reset} (the start
  * menu);</li>
  * <li>the world: {@code boss <name>}, {@code event [name|stop]}, {@code island claim|free}, {@code kibble}, {@code ship forget}.</li>
  * </ul>
@@ -191,14 +191,15 @@ public final class PieceCommands {
                 .then(anyone(Commands.m_82127_("ambition"), context -> willSet(context, com.hexhaki.piece.haki.ConquerorWill.AMBITION))))
             .then(anyone(Commands.m_82127_("reset"), PieceCommands::willReset))
             .then(ofPlayer(PieceCommands::willAsk)));
-        // a pirate's bounty or a Marine's honor (in millions, or the top of the side), the wanted stars, the start menu again
+        // a pirate's bounty or a Marine's honor (in millions, or the top of the side), the heat, a warship, the start menu again
         hp.then(Commands.m_82127_("bounty").requires(OPERATOR)
             .then(anyone(Commands.m_82129_("millions", IntegerArgumentType.integer(0, 1_000_000)),
                 context -> renown(context, IntegerArgumentType.getInteger(context, "millions") * 1_000_000L)))
             .then(anyone(Commands.m_82127_("max"), context -> renown(context, -1L))));
-        hp.then(Commands.m_82127_("wanted").requires(OPERATOR)
-            .then(anyone(Commands.m_82129_("stars", IntegerArgumentType.integer(0, com.hexhaki.piece.wanted.WantedRules.STARS)),
-                context -> wanted(context, IntegerArgumentType.getInteger(context, "stars")))));
+        hp.then(Commands.m_82127_("heat").requires(OPERATOR)
+            .then(anyone(Commands.m_82129_("percent", IntegerArgumentType.integer(0, 100)),
+                context -> heat(context, IntegerArgumentType.getInteger(context, "percent")))));
+        hp.then(anyone(Commands.m_82127_("warship").requires(OPERATOR), PieceCommands::warship));
         hp.then(anyone(Commands.m_82127_("reset").requires(OPERATOR), PieceCommands::reset));
         // timed world events: an operator starts one now (by name, or one at random), or ends the one on
         com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> events = Commands.m_82127_("event").requires(OPERATOR)
@@ -274,7 +275,7 @@ public final class PieceCommands {
         {"/hp unlock", "every Haki power \u00a77(or one by its name)"},
         {"/hp fruit give", "a Devil Fruit the world has free \u00a77(remove, list, free, awaken, rest)"},
         {"/hp will", "the Conqueror's questions \u00a77(will set king, will reset)"},
-        {"/hp bounty 500", "a bounty or honor, in millions \u00a77(or max; wanted 0 to 5)"},
+        {"/hp bounty 500", "a bounty or honor, in millions \u00a77(or max; heat 0 to 100)"},
         {"/hp hexes 5000", "the purse"},
         {"/hp boss kraken", "a boss before you \u00a77(dragon, or a warlord's name, then here or go; kraken ground marks its place)"},
         {"/hp event", "a world event now \u00a77(or one by its name, stop, rage)"},
@@ -554,13 +555,20 @@ public final class PieceCommands {
         return freed ? 1 : 0;
     }
 
-    /** 4.2.9: {@code /hp wanted <0..5>}: the player's wanted stars on the island they are on (0: every island cleared). */
-    static int wanted(CommandContext<CommandSourceStack> context, int stars) throws CommandSyntaxException {
+    /** {@code /hp heat <0..100>}: how hot the island they are on is for the player (0: every island cooled). */
+    static int heat(CommandContext<CommandSourceStack> context, int percent) throws CommandSyntaxException {
         ServerPlayer player = who(context);
-        WantedServer.set(player, stars);
-        say(context, player, stars <= 0 ? "No longer wanted anywhere." : "Wanted here: " + stars + " star" + (stars == 1 ? "" : "s")
-            + ". The Marines are coming.");
+        WantedServer.set(player, percent);
+        say(context, player, percent <= 0 ? "No longer wanted anywhere." : "The heat here: " + percent + "%.");
         return 1;
+    }
+
+    /** {@code /hp warship}: a Marine warship sent for the player now, if there is a shore she can lie at. */
+    static int warship(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        ServerPlayer player = who(context);
+        String no = LandingServer.order(player);
+        say(context, player, no.isEmpty() ? "A warship is on her way." : no);
+        return no.isEmpty() ? 1 : 0;
     }
 
     /** 4.2.6: {@code /hp kibble [count]}: Love Kibbles into the player's inventory. */

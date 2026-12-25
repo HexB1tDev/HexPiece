@@ -263,7 +263,8 @@ public final class KissTests {
             "a scene cut short lets go of both");
         Check.that(server.contains("UPRIGHT.containsKey(act.player)"), "one scene at a time for a player");
         for (String body : new String[] {"npc/Civilian.java", "npc/SeaFighter.java"}) {
-            Check.that(source(body).contains("!this.gesture().together() && super.m_6094_()"), body + ": not pushed out of a kiss");
+            Check.that(source(body).matches("(?s).*return !this\\.gesture\\(\\)\\.together\\(\\) (&& !this\\.m_20068_\\(\\) )?&& super\\.m_6094_\\(\\);.*"),
+                body + ": not pushed out of a kiss");
         }
     }
 }

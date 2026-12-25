@@ -44,6 +44,8 @@ public final class SeaLines {
         "rain", "storm", "night", "haki", "seakingslain", "morning", "evening", "wounded",
         // weighing a foe (npc/Wits)
         "outmatched", "callhelp", "charge", "yield", "lost"};
+    /** A squad come ashore for somebody (server/LandingServer), its leader's words: marching off, at a place to search, nobody there, back aboard. */
+    public static final String[] LANDING_EVENTS = {"march", "search", "noone", "aboard"};
     /**
      * 4.7.4: and both: "idle", a word to itself or its crew now and then with a player near to hear it; "playerfell", a player died near
      * it; "bounty", a player near it got a new bounty.
@@ -51,7 +53,9 @@ public final class SeaLines {
     public static final String[] TOWN_EVENTS = {"hurt", "scared", "idle", "playerfell", "bounty", "rain", "storm", "night", "haki",
         "playerwon", "seakingslain", "morning", "evening", "wounded",
         // afraid (server/Fear)
-        "murder", "hush", "peek", "allclear", "mourn", "plead", "dread"};
+        "murder", "hush", "peek", "allclear", "mourn", "plead", "dread",
+        // Marines off a warship marching through the street (server/LandingServer)
+        "marines"};
 
     /**
      * 4.7.6: which word an NPC standing about says unprompted (server/NpcBarks.idle), for a draw {@code roll} (0 to 1): in

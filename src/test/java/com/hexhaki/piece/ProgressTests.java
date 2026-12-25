@@ -512,7 +512,7 @@ public final class ProgressTests {
         Check.that(commands.contains("stats all 50"), "/hp stats all in the operator's help");
         // every command that sets something of a player's takes a player's name at its end (the server's console has no player of its own)
         for (String own : new String[] {"static int stats(", "static int statsSay(", "static int hakiUnlock(", "static int fruitGive(",
-            "static int willSet(", "static int willReset(", "static int op(", "static int awaken(", "static int rest(", "static int rage(", "static int renown(", "static int wanted(", "static int reset("}) {
+            "static int willSet(", "static int willReset(", "static int op(", "static int awaken(", "static int rest(", "static int rage(", "static int renown(", "static int heat(", "static int warship(", "static int reset("}) {
             int at = commands.indexOf(own);
             String body = commands.substring(at, commands.indexOf("\n    }\n", at));
             Check.that(at > 0 && body.contains("who(context)") && !body.contains("getSource().m_81375_()"), own + "...) runs for the player named");

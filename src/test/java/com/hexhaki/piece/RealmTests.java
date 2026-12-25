@@ -250,7 +250,7 @@ public final class RealmTests {
         Check.that(Files.readString(SRC.resolve("server/SeaSpawner.java")).contains("Realm.deed(level, island) != null"), "no patrol comes ashore");
         Check.that(Files.readString(SRC.resolve("server/WorldEvents.java")).contains("FIGHT.contains(e) && Realm.deed("), "no raid, blockade or manhunt");
         String wanted = Files.readString(SRC.resolve("server/WantedServer.java"));
-        Check.that(wanted.contains("|| Realm.lord(player)") && wanted.contains("if (on && lord)"), "no crime and no stars at home");
+        Check.that(wanted.contains("|| Realm.lord(player)") && wanted.contains("if (on && lord)"), "no crime and no heat at home");
         String voyage = Files.readString(SRC.resolve("server/Voyage.java"));
         Check.that(voyage.indexOf("p.m_6915_();") > 0 && voyage.indexOf("p.m_6915_();") < voyage.indexOf("ship.again(level)"),
             "every chest shut before she is written down: nothing is taken twice");

@@ -94,6 +94,7 @@ public class FleetRenderer extends EntityRenderer<FleetShip> {
         }
         Carving.draw(ship, pose, buffers, light, lights, frame, ShipTextures.of(ship, this.texture)); // 5.2.6: her figurehead carving
         pose.m_85849_();
+        GangwayDraw.draw(ship, pose, buffers, light, partial);
         pose.m_85849_();
     }
 

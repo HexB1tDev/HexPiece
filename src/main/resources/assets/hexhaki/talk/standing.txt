@@ -2519,3 +2519,47 @@ pirate lost * * | Come out! ...No? Nothing?
 pirate lost * rowdy | Come back and FIGHT!
 pirate lost * cunning | Gone to ground. Smart.
 pirate lost * loyal | Eyes open, mates. They're near.
+
+# ================================================================== A squad come ashore (server/LandingServer): its leader's words
+marine march * * | Two files! At the march!
+marine march * * | Eyes front! Forward!
+marine march * * | To the village. Nobody breaks ranks!
+marine march * dutiful | We have a name and a face. Forward, by the book!
+marine march * dutiful | Keep step! The town is watching!
+marine march * stern | Forward. The next one out of step swims home.
+marine march * stern | No talking in the ranks. March.
+marine march * easy | Right, lads, nice and steady. Off we go.
+marine march * easy | Left, right, you know how it goes. Come on.
+marine search * * | Spread out! Look behind everything!
+marine search * * | They were seen here. Find them!
+marine search * dutiful | Knock before you open a door! Then open it.
+marine search * dutiful | Search every yard, and leave it as you found it.
+marine search * stern | Turn this place over.
+marine search * stern | Every barrel. Every bed.
+marine search * easy | Have a poke around. Mind the flowers.
+marine search * easy | Right, who's good at hide and seek?
+marine noone * * | Nobody here. Fall in!
+marine noone * * | Gone. On to the next one!
+marine noone * dutiful | Clear! Note the time, and fall in!
+marine noone * stern | They can't hide for ever. Fall in.
+marine noone * easy | Not a soul. Fall in, we'll try the next.
+marine aboard * * | That's enough for today. Back to the ship!
+marine aboard * * | Recall! Everybody back aboard!
+marine aboard * dutiful | Orders are orders. Back to the ship, two files!
+marine aboard * stern | We'll be back. Move.
+marine aboard * easy | Supper's on aboard. Fall in, lads!
+
+# Townsfolk as such a squad marches by
+civilian marines * * | Marines! And not the ones from here...
+civilian marines * * | Who are they looking for?
+civilian marines * * | Make way, make way! Let them by.
+civilian marines * kind | Children, inside. Quickly, now.
+civilian marines * kind | Oh dear. I hope nobody gets hurt.
+civilian marines * timid | I didn't do anything. I didn't do anything...
+civilian marines * timid | D-don't look at them. Just don't look.
+civilian marines * gruff | Muddy boots all over the street. Typical.
+civilian marines * gruff | Whoever they want, I never saw them.
+civilian marines * chatty | Did you see the ship?! She's ENORMOUS!
+civilian marines * chatty | Ooh, look at them march! Somebody's in trouble!
+civilian marines * shrewd | Marines drink after a search. I'll open early.
+civilian marines * shrewd | A warship, for one person? What did they DO?

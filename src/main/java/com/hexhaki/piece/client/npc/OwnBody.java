@@ -63,6 +63,11 @@ final class OwnBody {
         return own;
     }
 
+    /** How they walk now: their own way, or in the ranks as everybody does there. */
+    private static Walk gait(LivingEntity body, Own own) {
+        return Ranks.marching(body) ? Walk.MARCH : own.walk;
+    }
+
     /** How far (0..1) {@code gesture}, {@code age} ticks in, has a body in a scene for two. */
     static float two(Gesture gesture, float age) {
         if (gesture == Gesture.NONE || age > gesture.ticks + (gesture.stays() ? 40.0F : 0.0F)) {
@@ -88,7 +93,8 @@ final class OwnBody {
             two = 1.0F; // (hand in hand, from one scene to the next)
         }
         if (free && body.m_6084_()) {
-            own.walk.pose(body.f_267362_.m_267590_(partial), Math.min(1.0F, body.f_267362_.m_267711_(partial)), POSE);
+            gait(body, own).pose(Ranks.swing(body, body.f_267362_.m_267590_(partial), body.f_19797_ + partial),
+                Math.min(1.0F, body.f_267362_.m_267711_(partial)), POSE);
             if (POSE[Walk.WEIGHT] > 0.0F) {
                 pose.m_252880_(0.0F, -POSE[Walk.BOB] / 16.0F, 0.0F);
                 pose.m_252781_(Axis.f_252403_.m_252977_(POSE[Walk.ROLL]));
@@ -104,7 +110,7 @@ final class OwnBody {
         Own own = of(body);
         float sway = 0.0F;
         if (free) {
-            own.walk.pose(swing, Math.min(1.0F, amount), POSE);
+            gait(body, own).pose(swing, Math.min(1.0F, amount), POSE);
             if (POSE[Walk.WEIGHT] > 0.0F) {
                 walk(model, POSE);
                 sway = POSE[Walk.HIPS];

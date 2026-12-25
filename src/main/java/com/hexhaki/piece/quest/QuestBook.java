@@ -114,7 +114,7 @@ public final class QuestBook {
             List.of(Objective.of(Deed.SAIL, 100_000, "Blocks sailed")), Reward.of(20000, 1200).titled("Grand Voyager"));
         lt("lt_wanted_3", "Wanted Everywhere", "Be wanted on three different islands.", Category.COMBAT,
             List.of(Objective.distinct(Deed.WANTED, "", 3, "Islands wanted on")), Reward.of(2500, 150));
-        lt("lt_clear_3", "Clean Slate", "Let your wanted stars cool on three different islands.", Category.COMBAT,
+        lt("lt_clear_3", "Clean Slate", "Let the heat die down on three different islands.", Category.COMBAT,
             List.of(Objective.distinct(Deed.WANTED_CLEAR, "", 3, "Islands cleared")), Reward.of(3000, 200));
         lt("lt_wealth", "Treasure Hoard", "Own 10,000 Hexes at once, carried or banked.", Category.PROFESSIONS,
             List.of(Objective.reach(Deed.WEALTH, "", 10_000, "Hexes owned")), Reward.of(5000, 0).with("minecraft:diamond", 4));
@@ -153,14 +153,14 @@ public final class QuestBook {
             List.of(Objective.of(Deed.FAMILY_GIFT, 20, "Gifts and meals")), Reward.of(5000, 400));
         lt("rf_bonds", "Family Bonds", "Spend time with your children on thirty days.", Category.FAMILY,
             List.of(Objective.of(Deed.FAMILY_TALK, 30, "Days with them")), Reward.of(6000, 400).titled("Devoted Parent"));
-        add(new QuestDef("rf_safe_haven", "Safe Haven", "Married, let your wanted stars cool on the island your family lives on.",
+        add(new QuestDef("rf_safe_haven", "Safe Haven", "Married, let the heat die down on the island your family lives on.",
             Kind.LONG_TERM, Category.FAMILY, List.of(Objective.of(Deed.HOME_SAFE, 1, "Your family's island cleared")), 1, "", Reward.of(3000, 200),
             "rf_marry", ""));
         // ------------------------------------------------------------------------------------------------- phase 5: faction quests
         // (each side's, and the neutral ones for anyone; done again every week, Quests' weekly turn)
         faction("fq_raid", "PIRATE", "Raid the Marines", "Sink three Marine ships.", Category.NAVAL,
             Objective.of(Deed.SINK, "sea:marine", 3, "Marine ships sunk"), Reward.of(1800, 250));
-        faction("fq_escape", "PIRATE", "Slip the Net", "Let your wanted stars on an island cool.", Category.COMBAT,
+        faction("fq_escape", "PIRATE", "Slip the Net", "Let the heat on an island die down.", Category.COMBAT,
             Objective.of(Deed.WANTED_CLEAR, 1, "Islands escaped"), Reward.of(900, 150));
         faction("fq_rob", "PIRATE", "Light Purses", "Rob three civilians.", Category.COMBAT,
             Objective.of(Deed.ROB, 3, "Civilians robbed"), Reward.of(900, 150));

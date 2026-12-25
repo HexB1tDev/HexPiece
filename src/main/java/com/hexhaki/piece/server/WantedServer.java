@@ -11,13 +11,12 @@
 package com.hexhaki.piece.server;
 
 import com.hexhaki.piece.Faction;
+import com.hexhaki.piece.landing.LandingRules;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CWanted;
 import com.hexhaki.piece.npc.Child;
 import com.hexhaki.piece.npc.Civilian;
 import com.hexhaki.piece.npc.SeaFighter;
-import com.hexhaki.piece.npc.SeaRules;
-import com.hexhaki.piece.style.FightingStyle;
 import com.hexhaki.piece.wanted.WantedRules;
 import com.hexhaki.piece.world.IslandField;
 import java.util.Comparator;
@@ -28,7 +27,6 @@ import java.util.Map;
 import java.util.UUID;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
@@ -38,35 +36,38 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 4.2.9: the wanted level, the server's half (wanted/WantedRules): stars for crimes, Marines that hunt the player while they stay on
- * the island, the stars cooling once they leave it.
+ * The heat, the server's half (wanted/WantedRules): what an island remembers of a player's crimes on it.
  * <ul>
- *   <li>A player who strikes or kills a Marine, a townsperson or a child commits a crime on the island they are on: its heat for them rises
- *       (a flurry of blows on one counts once); a star more is announced.</li>
- *   <li>On that island the stars stay: Marines keep coming (a squad every while, more and higher ranked the more stars), each hunting
- *       them; and every Marine that sees them hunts them (npc/SeaFighter asks {@link #hunted}), whatever flag they fly. 6.0.7: the
- *       Marines already about are set on them first, and the rest walk in from a spot no player sees ({@link #reinforce}).</li>
- *   <li>Away from it (off its shores, another island) the stars cool: WantedRules.CLEARS_AFTER away and they are gone; back sooner and
- *       they are as they were.</li>
+ *   <li>A player who strikes or kills a Marine, a townsperson or a child commits a crime on the island they are on, and it gets hotter for
+ *       them (a flurry of blows on one counts once). Every Marine there who sees them hunts them (npc/SeaFighter asks {@link #hunted}),
+ *       whatever flag they fly, and those about are set on them ({@link #reinforce}).</li>
+ *   <li>Nobody comes out of nowhere: more of them come by warship (server/LandingServer), the hotter the likelier.</li>
+ *   <li>Unseen by any Marine for a while ({@link #seen}) the island cools; away from it, it is forgotten sooner still; and a player whom the
+ *       Marines bring down is even with them.</li>
  * </ul>
- * Kept while the player plays (a new session starts clean); the player's client is told (S2CWanted: the HUD's stars).
+ * Kept while the player plays (a new session starts clean); the player's client is told (S2CWanted: the HUD's gauge).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class WantedServer {
-    /** One island's heat for a player, and when they left it (-1 while on it). */
+    /**
+     * One island's heat for a player, when they left it (-1 while on it), when it was last stirred (a crime, a Marine who had them in
+     * sight), and where they were last seen.
+     */
     static final class Heat {
         int heat;
         long left = -1;
+        long stirred;
+        double seenX;
+        double seenZ;
     }
 
-    /** Each player's: the islands they are wanted on; the stars where they are now; when the next squad comes; what their client shows. */
+    /** Each player's: the islands they are wanted on; how hot it is where they are now; when Marines are next called; what their client shows. */
     static final class Record {
         final Map<Long, Heat> islands = new HashMap<>();
-        int stars;
+        int heat;
         long nextSquad;
-        int shownStars = -1;
-        int shownAway = -1;
-        int shownCooled = -1;
+        long nextShip;
+        S2CWanted shown;
     }
 
     private static final Map<UUID, Record> RECORDS = WorldMemory.of(new HashMap<>());
@@ -75,15 +76,45 @@ public final class WantedServer {
     private WantedServer() {
     }
 
-    /** The stars {@code player} has on the island they are on now (0 away from any they are wanted on). */
-    public static int stars(ServerPlayer player) {
+    /** How hot it is for {@code player} where they are now (0 to WantedRules.MOST; 0 away from any island they are wanted on). */
+    public static int heat(ServerPlayer player) {
         Record record = RECORDS.get(player.m_20148_());
-        return record == null ? 0 : record.stars;
+        return record == null ? 0 : record.heat;
+    }
+
+    /** The level of it (0 to WantedRules.LEVELS). */
+    public static int level(ServerPlayer player) {
+        return WantedRules.level(heat(player));
+    }
+
+    /** How hot {@code island} is for {@code player}, wherever they are. */
+    static int heat(ServerPlayer player, long island) {
+        Record record = RECORDS.get(player.m_20148_());
+        Heat heat = record == null ? null : record.islands.get(island);
+        return heat == null ? 0 : heat.heat;
+    }
+
+    /** Where a Marine last saw {@code player} on {@code island} (x, z), or null. */
+    static double[] seenAt(ServerPlayer player, long island) {
+        Record record = RECORDS.get(player.m_20148_());
+        Heat heat = record == null ? null : record.islands.get(island);
+        return heat == null ? null : new double[] {heat.seenX, heat.seenZ};
+    }
+
+    /** A Marine has {@code player} in sight at {@code now}: nothing cools meanwhile, and the others know where to look. */
+    public static void seen(ServerPlayer player, long now) {
+        Record record = RECORDS.get(player.m_20148_());
+        Heat heat = record == null ? null : record.islands.get(WantedRules.island(player.m_20185_(), player.m_20189_()));
+        if (heat != null) {
+            heat.stirred = now;
+            heat.seenX = player.m_20185_();
+            heat.seenZ = player.m_20189_();
+        }
     }
 
     /** Hunted by every Marine that sees them: wanted where they are, not in creative, not a spectator. */
     public static boolean hunted(ServerPlayer player) {
-        return stars(player) > 0 && !player.m_7500_() && !player.m_5833_();
+        return heat(player) > 0 && !player.m_7500_() && !player.m_5833_();
     }
 
     /** The island's shape at {@code island} (world/IslandField.held: middle and radius), or null for open sea. */
@@ -104,35 +135,39 @@ public final class WantedServer {
         Record record = RECORDS.computeIfAbsent(player.m_20148_(), id -> new Record());
         long island = WantedRules.island(player.m_20185_(), player.m_20189_());
         Heat heat = record.islands.computeIfAbsent(island, id -> new Heat());
-        int before = WantedRules.stars(heat.heat);
+        boolean first = heat.heat == 0;
+        long now = player.m_9236_() == null ? 0L : player.m_9236_().m_46467_();
         heat.heat = WantedRules.add(heat.heat, crime);
         heat.left = -1;
-        int after = WantedRules.stars(heat.heat);
-        record.stars = Math.max(record.stars, after);
-        if (after > before) {
-            if (before == 0 && player.m_9236_() != null) {
-                record.nextSquad = player.m_9236_().m_46467_() + 100; // the first squad soon after the first crime
-                Quests.post(player, com.hexhaki.piece.quest.Deed.WANTED, String.valueOf(island), 1); // the Progression list
-            }
+        heat.stirred = now;
+        heat.seenX = player.m_20185_();
+        heat.seenZ = player.m_20189_();
+        record.heat = Math.max(record.heat, heat.heat);
+        if (first) {
+            record.nextSquad = now + 100; // the first Marines soon after the first crime
+            Quests.post(player, com.hexhaki.piece.quest.Deed.WANTED, String.valueOf(island), 1); // the Progression list
         }
-        sync(player, record, player.m_9236_() == null ? 0L : player.m_9236_().m_46467_());
+        sync(player, record);
     }
 
-    /** {@code /hp wanted <stars>}: the player's stars on the island they are on set (0: every island cleared). */
-    public static void set(ServerPlayer player, int stars) {
+    /** {@code /hp heat <percent>}: how hot the island they are on is for the player (0: every island cooled). */
+    public static void set(ServerPlayer player, int percent) {
         Record record = RECORDS.computeIfAbsent(player.m_20148_(), id -> new Record());
         long now = player.m_9236_().m_46467_();
-        if (stars <= 0) {
+        if (percent <= 0) {
             record.islands.clear();
-            record.stars = 0;
+            record.heat = 0;
         } else {
             Heat heat = record.islands.computeIfAbsent(WantedRules.island(player.m_20185_(), player.m_20189_()), id -> new Heat());
-            heat.heat = WantedRules.heatOf(stars);
+            heat.heat = WantedRules.heatOf(percent);
             heat.left = -1;
-            record.stars = WantedRules.stars(heat.heat);
+            heat.stirred = now;
+            heat.seenX = player.m_20185_();
+            heat.seenZ = player.m_20189_();
+            record.heat = heat.heat;
             record.nextSquad = now + 60;
         }
-        sync(player, record, now);
+        sync(player, record);
     }
 
     // ------------------------------------------------------------------------------------------------------ crimes
@@ -159,12 +194,17 @@ public final class WantedServer {
 
     @SubscribeEvent
     public static void wantedDeath(LivingDeathEvent event) {
+        if (event.getEntity() instanceof ServerPlayer down && event.getSource().m_7639_() instanceof SeaFighter marine && marine.faction()
+            == Faction.MARINE) {
+            even(down);
+            return;
+        }
         if (!(event.getSource().m_7639_() instanceof ServerPlayer player) || event.getEntity() == player) {
             return;
         }
         LivingEntity victim = event.getEntity();
         if (own(player, victim) || SiegeServer.foe(victim)) {
-            return; // (those who land to fight for an island are at war with whoever holds it: no crime, no stars, no hunters on top)
+            return; // (those who land to fight for an island are at war with whoever holds it: no crime, no heat, no hunters on top)
         }
         if (victim instanceof SeaFighter fighter && fighter.faction() == Faction.MARINE) {
             crime(player, WantedRules.Crime.killedMarine(fighter.rank()));
@@ -172,6 +212,15 @@ public final class WantedServer {
             crime(player, WantedRules.Crime.KILLED_TOWNSFOLK);
         } else if (victim instanceof Child) {
             crime(player, WantedRules.Crime.KILLED_CHILD);
+        }
+    }
+
+    /** The Marines have brought {@code player} down: the island they fell on has nothing more against them. */
+    private static void even(ServerPlayer player) {
+        Record record = RECORDS.get(player.m_20148_());
+        if (record != null && record.islands.remove(WantedRules.island(player.m_20185_(), player.m_20189_())) != null) {
+            record.heat = 0;
+            sync(player, record);
         }
     }
 
@@ -196,6 +245,7 @@ public final class WantedServer {
             return;
         }
         int here = 0;
+        long island = 0L;
         int away = 0;
         double cooled = 0.0;
         boolean lord = Realm.lord(player);
@@ -209,7 +259,14 @@ public final class WantedServer {
             }
             if (on) {
                 heat.left = -1;
-                here = Math.max(here, WantedRules.stars(heat.heat));
+                heat.heat = WantedRules.cooler(heat.heat, now - heat.stirred, now);
+                if (heat.heat <= 0) {
+                    it.remove();
+                    cleared(player, entry.getKey());
+                } else if (heat.heat > here) {
+                    here = heat.heat;
+                    island = entry.getKey();
+                }
                 continue;
             }
             if (heat.left < 0) {
@@ -217,96 +274,68 @@ public final class WantedServer {
             }
             double c = WantedRules.cooled(now - heat.left);
             if (c >= 1.0) {
-                it.remove(); // away long enough: cleared
-                // the owner's Progression list: an island's stars gone (the escape quests, "Clear your wanted status")
-                Quests.post(player, com.hexhaki.piece.quest.Deed.WANTED_CLEAR, String.valueOf(entry.getKey()), 1);
-                if (entry.getKey().equals(FamilyServer.homeIsland(player))) {
-                    Quests.post(player, com.hexhaki.piece.quest.Deed.HOME_SAFE, String.valueOf(entry.getKey()), 1); // "Safe Haven"
-                }
+                it.remove(); // away long enough: forgotten
+                cleared(player, entry.getKey());
                 continue;
             }
-            int s = WantedRules.stars(heat.heat);
-            if (s > away || s == away && c < cooled) {
-                away = s;
+            if (heat.heat > away || heat.heat == away && c < cooled) {
+                away = heat.heat;
                 cooled = c;
             }
         }
-        record.stars = here;
-        if (here > 0 && !player.m_7500_() && !player.m_5833_() && now >= record.nextSquad) {
-            record.nextSquad = now + WantedRules.every(here);
-            reinforce(level, player, here, now);
+        record.heat = here;
+        if (here > 0 && !player.m_7500_() && !player.m_5833_()) {
+            if (now >= record.nextSquad) {
+                record.nextSquad = now + WantedRules.every(WantedRules.level(here));
+                reinforce(level, player, WantedRules.level(here), now);
+            }
+            if (now >= record.nextShip) {
+                record.nextShip = now + LandingRules.TRY_EVERY;
+                LandingServer.consider(level, player, island, here, now);
+            }
         }
-        sync(player, record, now, here == 0 ? away : 0, cooled);
-        if (record.islands.isEmpty() && record.stars == 0) {
+        sync(player, record, here == 0 ? away : 0, cooled);
+        if (record.islands.isEmpty() && record.heat == 0) {
             RECORDS.remove(player.m_20148_());
-            PieceNetwork.sendTo(player, new S2CWanted(0, 0, 0));
+            PieceNetwork.sendTo(player, new S2CWanted(0, 0, 0, LandingRules.NONE));
         }
     }
 
-    /**
-     * A squad of Marines for a wanted player (no more while enough are hunting them). 6.0.7: none appears near them. The free Marines
-     * already round them (WantedRules.RECRUIT) are set on them first, nearest first; the rest of the squad is placed together on one spot
-     * no player sees (WantedRules.NEAR to FAR out, behind the player first; server/Arrivals) and walks in. No hidden spot, none comes
-     * this time.
-     */
-    static void reinforce(ServerLevel level, ServerPlayer player, int stars, long now) {
+    /** {@code island} has nothing more against {@code player}: the escape quests of the Progression list. */
+    private static void cleared(ServerPlayer player, long island) {
+        Quests.post(player, com.hexhaki.piece.quest.Deed.WANTED_CLEAR, String.valueOf(island), 1);
+        if (Long.valueOf(island).equals(FamilyServer.homeIsland(player))) {
+            Quests.post(player, com.hexhaki.piece.quest.Deed.HOME_SAFE, String.valueOf(island), 1); // "Safe Haven"
+        }
+    }
+
+    /** The free Marines already round a wanted player (WantedRules.RECRUIT) are set on them, nearest first, no more while enough hunt them. */
+    static void reinforce(ServerLevel level, ServerPlayer player, int heat, long now) {
         int near = level.m_6443_(SeaFighter.class, player.m_20191_().m_82400_(WantedRules.HUNTERS_RANGE), f -> f.m_6084_() && f.faction()
             == Faction.MARINE && f.hunting(player)).size();
-        int room = WantedRules.hunters(stars) - near;
-        int squad = Math.min(room, WantedRules.squad(stars));
+        int squad = Math.min(WantedRules.hunters(heat) - near, WantedRules.squad(heat));
         if (squad <= 0) {
             return;
         }
-        long until = now + WantedRules.HUNT;
         List<SeaFighter> free = level.m_6443_(SeaFighter.class, player.m_20191_().m_82400_(WantedRules.RECRUIT), f -> f.faction()
             == Faction.MARINE && f.free());
         free.sort(Comparator.comparingDouble(f -> f.m_20280_(player)));
-        int i = 0;
-        for (SeaFighter marine : free) {
-            if (i >= squad) {
-                break;
-            }
-            marine.hunt(player, until);
-            i++;
-        }
-        if (i >= squad) {
-            return;
-        }
-        RandomSource random = level.m_213780_();
-        double[] spot = Arrivals.hidden(level, player, WantedRules.NEAR, WantedRules.FAR, random);
-        if (spot == null) {
-            return;
-        }
-        FightingStyle[] styles = SeaRules.styles(Faction.MARINE);
-        for (int tries = 0; i < squad && tries < squad * 4; tries++) {
-            double x = spot[0] + (random.m_188500_() - 0.5) * 6.0;
-            double z = spot[1] + (random.m_188500_() - 0.5) * 6.0;
-            if (!Arrivals.unseen(level, x, z, WantedRules.NEAR)) {
-                continue;
-            }
-            int rank = WantedRules.rank(stars, i);
-            SeaFighter made = SeaSpawner.place(level, Faction.MARINE, x, z, SeaRules.look(rank, random.m_188503_(16)),
-                styles[random.m_188503_(styles.length)], false);
-            if (made != null) {
-                made.hunt(player, until);
-                i++;
-            }
+        for (int i = 0; i < Math.min(squad, free.size()); i++) {
+            free.get(i).hunt(player, now + WantedRules.HUNT);
         }
     }
 
-    static void sync(ServerPlayer player, Record record, long now) {
-        sync(player, record, now, 0, 0.0);
+    static void sync(ServerPlayer player, Record record) {
+        sync(player, record, 0, 0.0);
     }
 
-    static void sync(ServerPlayer player, Record record, long now, int away, double cooled) {
-        int c = (int) Math.round(cooled * 100.0);
-        if (record.shownStars == record.stars && record.shownAway == away && record.shownCooled == c) {
-            return;
+    static void sync(ServerPlayer player, Record record, int away, double cooled) {
+        S2CWanted now = new S2CWanted(WantedRules.percent(record.heat), WantedRules.percent(away), (int) Math.round(cooled * 100.0),
+            LandingServer.shown(player));
+        if (!now.equals(record.shown)) {
+            record.shown = now;
+            PieceNetwork.sendTo(player, now);
         }
-        record.shownStars = record.stars;
-        record.shownAway = away;
-        record.shownCooled = c;
-        PieceNetwork.sendTo(player, new S2CWanted(record.stars, away, c));
     }
 
     @SubscribeEvent

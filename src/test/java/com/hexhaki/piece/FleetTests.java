@@ -4505,13 +4505,13 @@ public final class FleetTests {
             && server.contains("return false; // 5.5.1: a warship passing by: only a ship that fires on her"),
             "sea ships: no one hunts a passenger ship; a passing warship fights only who fires on her");
         Check.that(!SeaShips.civilianName(1).isEmpty() && !SeaShips.civilianName(-7).isEmpty(), "a passenger ship's name");
-        for (int stars = 1; stars <= 5; stars++) {
-            Check.that(SeaShips.chance(stars) > SeaShips.chance(stars - 1) && SeaShips.chance(stars) <= SeaShips.MOST_CHANCE,
-                "sea ships: the more stars, the likelier (" + SeaShips.chance(stars) + ")");
-            Check.that(SeaShips.marine(stars) > SeaShips.marine(stars - 1) && SeaShips.marine(stars) <= 0.9, "sea ships: the more stars, the more Marines");
+        for (int heat = 1; heat <= 5; heat++) {
+            Check.that(SeaShips.chance(heat) > SeaShips.chance(heat - 1) && SeaShips.chance(heat) <= SeaShips.MOST_CHANCE,
+                "sea ships: the hotter, the likelier (" + SeaShips.chance(heat) + ")");
+            Check.that(SeaShips.marine(heat) > SeaShips.marine(heat - 1) && SeaShips.marine(heat) <= 0.9, "sea ships: the hotter, the more Marines");
         }
         Check.that(Math.abs(SeaShips.marine(0) - 0.5) < 1e-9 && SeaShips.pirate(0.6, 0) && !SeaShips.pirate(0.4, 0) && !SeaShips.pirate(0.6, 5),
-            "sea ships: half pirates with no stars, nearly all Marines at five");
+            "sea ships: half pirates with no heat, nearly all Marines at five");
         // the starters' jib never drawn (and only theirs: the brigs and flagships have none)
         Check.that(ShipPose.GONE.contains("sail_jib"), "the jib: gone");
         for (String id : ShipTypes.IDS) {

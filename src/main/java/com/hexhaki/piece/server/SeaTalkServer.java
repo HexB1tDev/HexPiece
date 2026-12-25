@@ -137,7 +137,7 @@ public final class SeaTalkServer {
             GalleyServer.open(player, merchant);
             return true;
         }
-        if (npc instanceof Civilian && WantedServer.stars(player) > 0 && FamilyServer.stage(player, npc) == 0
+        if (npc instanceof Civilian && WantedServer.heat(player) > 0 && FamilyServer.stage(player, npc) == 0
             && !ShipFamily.homeOf(npc).equals(player.m_20148_().toString())) {
             // Townsfolk shy from one the Marines hunt here (a partner never does)
             Bubbles.say(npc, WANTED_LINES[Math.floorMod(npc.m_20148_().hashCode() + (int) (day(player)), WANTED_LINES.length)]);

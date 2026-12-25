@@ -378,6 +378,27 @@ public final class ShipType {
         }
     }
 
+    /** Where her rail stands open for a gangway (x0, z0, x1, z1 in her frame), or null: there no rail of hers holds anybody back. */
+    private double[] open;
+
+    boolean open(double x, double z) {
+        return this.open != null && x > this.open[0] && z > this.open[1] && x < this.open[2] && z < this.open[3];
+    }
+
+    /** {@code t} as feet meet her with her gangway down: its steps and its plank with her own solids, her rail open under it. */
+    static ShipType planked(ShipType t, com.hexhaki.piece.landing.Gangway gangway) {
+        List<Prism> solids = new ArrayList<>(java.util.Arrays.asList(t.solids));
+        int n = 0;
+        for (double[] b : gangway.boxes()) {
+            solids.add(Prism.box("gangway/" + n++, b[0], b[1], b[2], b[3], b[4], b[5]));
+        }
+        ShipType out = new ShipType(t.id, solids, t.points, t.guns);
+        double in = gangway.hingeX() - gangway.side * gangway.inboard();
+        double half = com.hexhaki.piece.landing.Gangway.WIDTH * 0.5;
+        out.open = new double[] {Math.min(in, gangway.footX), gangway.headZ - half, Math.max(in, gangway.footX), gangway.headZ + half};
+        return out;
+    }
+
     int cellX(double x) {
         return Math.max(0, Math.min(this.gridX - 1, (int) Math.floor((x - this.minX) / CELL)));
     }

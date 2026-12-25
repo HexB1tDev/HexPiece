@@ -20,33 +20,35 @@ import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-/** 4.2.9: the wanted stars on this client's HUD (ui/WantedView), as the server says (S2CWanted). */
+/** The heat on this client's HUD (ui/WantedView), as the server says (S2CWanted). */
 public final class WantedHud {
-    static int stars;
-    static int away;
-    static double cooled;
-    static long poppedAt = Long.MIN_VALUE;
+    static S2CWanted now = new S2CWanted(0, 0, 0, 0);
+    /** What the gauge shows, easing after what it is told, and when it last rose. */
+    static double shown;
+    static long drawnAt;
+    static long roseAt = Long.MIN_VALUE;
 
     private WantedHud() {
     }
 
     public static void accept(S2CWanted message) {
-        if (message.stars() > stars) {
-            poppedAt = System.currentTimeMillis();
+        if (message.heat() > now.heat()) {
+            roseAt = System.currentTimeMillis();
         }
-        stars = message.stars();
-        away = message.away();
-        cooled = message.cooled() / 100.0;
+        now = message;
     }
 
     static void draw(GuiGraphics graphics, int width, int height) {
         Minecraft minecraft = Minecraft.m_91087_();
-        if (minecraft.f_91074_ == null || stars <= 0 && away <= 0) {
+        long time = System.currentTimeMillis();
+        double passed = Math.min(0.1, (time - drawnAt) / 1000.0);
+        drawnAt = time;
+        shown += (now.heat() - shown) * Math.min(1.0, passed * 6.0);
+        if (minecraft.f_91074_ == null || now.heat() <= 0 && now.away() <= 0) {
             return;
         }
-        long now = System.currentTimeMillis();
-        double pop = poppedAt == Long.MIN_VALUE ? -1.0 : (now - poppedAt) / 1000.0;
-        WantedView.draw(new GuiCanvas(graphics, minecraft.f_91062_, null), width, height, stars, away, cooled, pop, now / 1000.0);
+        WantedView.draw(new GuiCanvas(graphics, minecraft.f_91062_, null), width, shown, now.heat(), now.away(), now.cooled() / 100.0, now.ship(),
+            roseAt == Long.MIN_VALUE ? -1.0 : (time - roseAt) / 1000.0, time / 1000.0);
     }
 
     @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
