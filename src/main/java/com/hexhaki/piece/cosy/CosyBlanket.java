@@ -243,6 +243,9 @@ public final class CosyBlanket {
                 double crease = 0.006 * Math.sin(at[i][j + 1][0] * 23.0 + at[i][j + 1][2] * 9.0) + 0.004 * Math.sin(at[i][j + 1][2] * 31.0 - at[i][j + 1][0] * 7.0);
                 double u = Math.max(up[i][j], sum / n) + crease;
                 at[i][j + 1][1] = u + (pressed(arms, at[i][j + 1][0], at[i][j + 1][2], u) - u) * (1.0 - over);
+                if (own) {
+                    at[i][j + 1][1] = Math.min(at[i][j + 1][1], sight(c, at[i][j + 1][2]) + 4.0 * over);
+                }
             }
             // over the sides
             for (int side = 0; side < 2; side++) {
@@ -271,6 +274,15 @@ public final class CosyBlanket {
             double[] c1 = at[rows - 1][j + 1];
             face(to, c0, c1, new double[] {c1[0], -HANG, c1[2] - 0.05}, new double[] {c0[0], -HANG, c0[2] - 0.05}, u0, 0.9, u1, 1.0);
         }
+    }
+
+    /** How far under their eyes the cloth stays for the player, and how much further up it may be the further down the bed it is. */
+    static final double UNDER = 0.14;
+    static final double SLOPE = 0.24;
+
+    /** The highest the cloth is in the player's own view at {@code h}: somebody climbing over them does not hold it up before their eyes. */
+    static double sight(double[] c, double h) {
+        return Math.max(0.03, c[CosyScene.EYE + 1] - UNDER + SLOPE * Math.max(0.0, c[CosyScene.EYE + 2] - h));
     }
 
     /** On the cloth, a hem's thickness over it. */

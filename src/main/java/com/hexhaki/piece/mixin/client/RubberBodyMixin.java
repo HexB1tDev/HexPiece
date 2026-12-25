@@ -12,6 +12,7 @@ package com.hexhaki.piece.mixin.client;
 
 import com.hexhaki.piece.client.gear.RubberBody;
 import com.hexhaki.piece.client.gear.StarBend;
+import com.hexhaki.piece.client.render.CurvedBody;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
@@ -22,7 +23,8 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 /**
  * A living body's faces go through client/gear/RubberBody on their way to the screen (LivingEntityRenderer.render m_7392_, its buffers):
- * bent while a move has it open for the body being drawn, and the game's own buffers, untouched, at any other time.
+ * bent while a move has it open for the body being drawn, and the game's own buffers, untouched, at any other time; before that a grown
+ * woman's skin through client/render/CurvedBody, laid in her curves.
  */
 @Mixin(value = LivingEntityRenderer.class, remap = false)
 public abstract class RubberBodyMixin {
@@ -31,6 +33,6 @@ public abstract class RubberBodyMixin {
     private MultiBufferSource hexpiece$rubber(MultiBufferSource buffers, LivingEntity body, float yaw, float partial, PoseStack pose,
                                               MultiBufferSource given, int light) {
         StarBend.open(body, pose, partial);
-        return RubberBody.wrap(buffers);
+        return CurvedBody.wrap(RubberBody.wrap(buffers), body, (LivingEntityRenderer<?, ?>) (Object) this);
     }
 }

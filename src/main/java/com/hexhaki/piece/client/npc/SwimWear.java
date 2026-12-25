@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.client.npc;
 
+import com.hexhaki.piece.client.render.CurvedBody;
 import com.hexhaki.piece.client.render.FemaleFigure;
 import com.hexhaki.piece.npc.Bathes;
 import com.hexhaki.piece.npc.Gesture;
@@ -74,7 +75,7 @@ final class SwimWear<T extends LivingEntity & Bathes> extends RenderLayer<T, Pla
         }
         try {
             int colour = Swim.colour(outfit);
-            RenderType sheet = RenderType.m_110473_(SHEETS[Swim.sheet(outfit)]);
+            RenderType sheet = CurvedBody.own(RenderType.m_110473_(SHEETS[Swim.sheet(outfit)]));
             PlayerModel<T> model = this.m_117386_();
             model.m_7695_(pose, buffers.m_6299_(sheet), light, OverlayTexture.f_118083_, (colour >> 16 & 255) / 255.0F, (colour >> 8 & 255) / 255.0F,
                 (colour & 255) / 255.0F, 1.0F);

@@ -92,6 +92,7 @@ public final class FemaleFigure {
 
     /** The same, the texture in the colour {@code tint}. */
     public static void bust(ModelPart torso, PoseStack pose, VertexConsumer consumer, int light, float[] sway, float size, boolean jacket, int tint) {
+        consumer = CurvedBody.plain(consumer);
         pose.m_85836_();
         torso.m_104299_(pose);
         Matrix4f m = pose.m_85850_().m_252922_();
@@ -119,6 +120,7 @@ public final class FemaleFigure {
         if (!(swell > 0.01F)) {
             return;
         }
+        consumer = CurvedBody.plain(consumer);
         pose.m_85836_();
         torso.m_104299_(pose);
         Matrix4f m = pose.m_85850_().m_252922_();

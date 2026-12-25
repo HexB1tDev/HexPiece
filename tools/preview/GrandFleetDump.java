@@ -8,6 +8,7 @@
  * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
  * See LICENSE, LEGAL.md and CREDITS.md.
  */
+import com.hexhaki.piece.Curves;
 import com.hexhaki.piece.FemaleBody;
 import com.hexhaki.piece.armor.ClothDrape;
 import com.hexhaki.piece.armor.ClothGeo;
@@ -112,6 +113,7 @@ public final class GrandFleetDump {
         pose.female = Boolean.TRUE.equals(pj.get("female"));
         pose.bounce = (float) num(pj.get("bounce"));
         pose.swell = (float) num(pj.get("swell"));
+        pose.curves = pose.female ? 1.0F - pose.swell : 0.0F;
         if (pose.female) {
             pose.shapeFemale(!slim); // a player's (client/render/FemalePlayers)
         }
@@ -219,13 +221,35 @@ public final class GrandFleetDump {
 
     /** A box in two halves along y (cut at {@code mid}), each corner carried by the part. */
     static void box(int frame, int colour, int part, ClothDrape.Pose pose, float x0, float y0, float z0, float x1, float y1, float z1, float mid) {
-        for (float[] span : new float[][] {{y0, mid}, {mid, y1}}) {
-            float[][] c = corners(x0, span[0], z0, x1, span[1], z1);
+        float[] cut = spans(pose, part, y0, mid, y1);
+        for (int i = 0; i + 1 < cut.length; i++) {
+            float[][] c = corners(x0, cut[i], z0, x1, cut[i + 1], z1);
             for (float[] p : c) {
+                if (pose.curves > 0.0F && part == ClothGeo.BODY) {
+                    Curves.torso(p, pose.curves);
+                } else if (pose.curves > 0.0F && part >= ClothGeo.RIGHT_LEG) {
+                    Curves.leg(p, part == ClothGeo.RIGHT_LEG, pose.curves);
+                }
                 ClothDrape.carry(p, part, pose);
             }
             faces(frame, colour, c);
         }
+    }
+
+    /** Where a part's box is cut: its fold, and the heights a woman's waist, hips and legs change at. */
+    static float[] spans(ClothDrape.Pose pose, int part, float y0, float mid, float y1) {
+        java.util.TreeSet<Float> at = new java.util.TreeSet<>(java.util.List.of(y0, mid, y1));
+        if (pose.curves > 0.0F && (part == ClothGeo.BODY || part >= ClothGeo.RIGHT_LEG)) {
+            for (float y : Curves.heights(part == ClothGeo.BODY)) {
+                at.add(y);
+            }
+        }
+        float[] out = new float[at.size()];
+        int i = 0;
+        for (float y : at) {
+            out[i++] = y;
+        }
+        return out;
     }
 
     static final int[][] FACES = {{0, 1, 3, 2}, {4, 5, 7, 6}, {0, 1, 5, 4}, {2, 3, 7, 6}, {0, 2, 6, 4}, {1, 3, 7, 5}};

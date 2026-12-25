@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.armor;
 
+import com.hexhaki.piece.Curves;
 import com.hexhaki.piece.FemaleBody;
 
 /**
@@ -25,6 +26,7 @@ import com.hexhaki.piece.FemaleBody;
  *   <li>on a woman, the front of the torso's clothes is carried over her bust (FemaleBody's wedge, its tip bouncing as hers does) and,
  *       while she is carrying, over her belly (FemaleFigure's profile), the cloth keeping its thickness, the faces it crosses cut at
  *       every fold so the cloth takes the shape exactly;</li>
+ *   <li>... and round her waist, her hips and her legs as they are drawn (piece/Curves), the faces cut where those change;</li>
  *   <li>the mantle (a coat's or a cape's hanging panels, empty sleeves and hem) turns about its own pivot by the pitch the pose gives
  *       ({@link MantleDrive}).</li>
  * </ul>
@@ -70,6 +72,8 @@ public final class ClothDrape {
         public float full = 1.0F;
         /** How far she is carrying (0 to 1: the belly's swell). */
         public float swell;
+        /** How much of a woman's curves the wearer has (0 to 1: piece/Curves). */
+        public float curves;
         /** The mantle's pitch (degrees, + leans it back from the torso); NaN: the authored rest. */
         public float mantlePitch = Float.NaN;
         /**
@@ -110,6 +114,7 @@ public final class ClothDrape {
             this.aside = 0.0F;
             this.full = 1.0F;
             this.swell = 0.0F;
+            this.curves = 0.0F;
             this.mantlePitch = Float.NaN;
             java.util.Arrays.fill(this.hidden, false);
             return this;
@@ -344,6 +349,8 @@ public final class ClothDrape {
         out.corners = 0;
         float pitch = Float.isNaN(pose.mantlePitch) ? geo.mantleRest : pose.mantlePitch;
         boolean shaped = pose.female || pose.swell > 0.0F;
+        float[] waist = pose.curves > 0.0F ? Curves.heights(true) : null;
+        float[] thigh = pose.curves > 0.0F ? Curves.heights(false) : null;
         float[] cuts = shaped ? cuts(pose) : null;
         float[][] poly = new float[16][5];
         float[] p = new float[3];
@@ -376,12 +383,22 @@ public final class ClothDrape {
                     poly[k][2] = p[2];
                 }
             }
+            // what hangs free of the body keeps its own cut
+            float much = geo.mantle[q] || part == ClothGeo.RIGHT_ARM || part == ClothGeo.LEFT_ARM ? 0.0F : pose.curves;
+            boolean bent = part != ClothGeo.BODY && Math.abs(pose.limb[part - 1][1]) > 1.0E-4F && spans(poly, n, kneeLine(part, pose));
             if (part == ClothGeo.BODY && shaped && reaches(poly, n, cuts)) {
-                emitShaped(poly, geo.winding[q], pose, cuts, out);
-            } else if (part != ClothGeo.BODY && Math.abs(pose.limb[part - 1][1]) > 1.0E-4F && spans(poly, n, kneeLine(part, pose))) {
-                emitFolded(poly, n, part, geo.winding[q], pose, kneeLine(part, pose), out);
+                emitShaped(poly, geo.winding[q], pose, cuts, much > 0.0F ? waist : NONE, much, out);
+            } else if (much > 0.0F && spansAny(poly, n, part == ClothGeo.BODY ? waist : thigh)) {
+                float[] lines = part == ClothGeo.BODY ? waist : thigh;
+                if (bent) {
+                    lines = java.util.Arrays.copyOf(lines, lines.length + 1);
+                    lines[lines.length - 1] = kneeLine(part, pose);
+                }
+                emitFolded(poly, n, part, geo.winding[q], pose, lines, much, out);
+            } else if (bent) {
+                emitFolded(poly, n, part, geo.winding[q], pose, new float[] {kneeLine(part, pose)}, much, out);
             } else {
-                emit(poly, n, part, geo.winding[q], pose, out, false);
+                emit(poly, n, part, geo.winding[q], pose, much, out, false);
             }
         }
     }
@@ -453,6 +470,18 @@ public final class ClothDrape {
         return part == ClothGeo.RIGHT_ARM || part == ClothGeo.LEFT_ARM ? arm(part == ClothGeo.RIGHT_ARM, pose.slim).cy() : LEG.cy();
     }
 
+    private static final float[] NONE = {};
+
+    /** Whether a face reaches across any of the heights {@code ys}. */
+    static boolean spansAny(float[][] poly, int n, float[] ys) {
+        for (float y : ys) {
+            if (spans(poly, n, y)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Whether a face reaches across height {@code y} (some corner above it, some below). */
     static boolean spans(float[][] poly, int n, float y) {
         return spans(poly, n, 1, y);
@@ -472,25 +501,40 @@ public final class ClothDrape {
     /**
      * A sleeve's or a trouser leg's face that reaches across the elbow or the knee, cut there into the piece above and the piece below
      * before it is folded: folded at its corners alone, a face from the hip to the ankle would stay a straight slab while the skin under
-     * it bends at the knee (the leg showing through); cut, each half follows its own half of the limb, as the skin's box does.
+     * it bends at the knee (the leg showing through); cut, each half follows its own half of the limb, as the skin's box does. So is any
+     * face across the heights a woman's waist, hips or legs change at ({@code lines}: all of them it is cut at).
      */
-    static void emitFolded(float[][] quad, int n, int part, int winding, Pose pose, float line, Out out) {
+    static void emitFolded(float[][] quad, int n, int part, int winding, Pose pose, float[] lines, float much, Out out) {
         float[][] face = new float[n][];
         for (int k = 0; k < n; k++) {
             face[k] = quad[k].clone();
         }
         java.util.List<float[][]> pieces = new java.util.ArrayList<>();
-        split(face, 1, line, pieces);
+        pieces.add(face);
+        for (float line : lines) {
+            if (spans(quad, n, line)) {
+                pieces = cut(pieces, 1, line);
+            }
+        }
         for (float[][] piece : pieces) {
             for (int k = 1; k + 1 < piece.length; k++) {
                 float[][] tri = {piece[0], piece[k], piece[k + 1], piece[k + 1]};
-                emit(tri, 4, part, winding, pose, out, true);
+                emit(tri, 4, part, winding, pose, much, out, true);
             }
         }
     }
 
-    /** A torso face cut at every fold of the swell, each piece carried forward, then laid on the pose. */
-    static void emitShaped(float[][] quad, int winding, Pose pose, float[] cuts, Out out) {
+    /** Every one of {@code pieces} cut by the plane {@code axis} = {@code at}. */
+    private static java.util.List<float[][]> cut(java.util.List<float[][]> pieces, int axis, float at) {
+        java.util.List<float[][]> next = new java.util.ArrayList<>();
+        for (float[][] piece : pieces) {
+            split(piece, axis, at, next);
+        }
+        return next;
+    }
+
+    /** A torso face cut at every fold of the swell and where the waist changes ({@code waist}), each piece carried forward, then laid on the pose. */
+    static void emitShaped(float[][] quad, int winding, Pose pose, float[] cuts, float[] waist, float much, Out out) {
         java.util.List<float[][]> pieces = new java.util.ArrayList<>();
         float[][] first = new float[4][];
         for (int k = 0; k < 4; k++) {
@@ -503,11 +547,12 @@ public final class ClothDrape {
             if (!spans(quad, 4, axis, cuts[i])) {
                 continue; // all of the face on one side of it
             }
-            java.util.List<float[][]> next = new java.util.ArrayList<>();
-            for (float[][] piece : pieces) {
-                split(piece, axis, cuts[i], next);
+            pieces = cut(pieces, axis, cuts[i]);
+        }
+        for (float y : waist) {
+            if (spans(quad, 4, y)) {
+                pieces = cut(pieces, 1, y);
             }
-            pieces = next;
         }
         for (float[][] cut : pieces) {
             // the pieces share corners: each carried forward once, into a piece of its own
@@ -520,7 +565,7 @@ public final class ClothDrape {
             // a convex piece as a fan of triangles, each a face of its own
             for (int k = 1; k + 1 < piece.length; k++) {
                 float[][] tri = {piece[0], piece[k], piece[k + 1], piece[k + 1]};
-                emit(tri, 4, ClothGeo.BODY, winding, pose, out, true);
+                emit(tri, 4, ClothGeo.BODY, winding, pose, much, out, true);
             }
         }
     }
@@ -582,7 +627,7 @@ public final class ClothDrape {
     }
 
     /** One face (4 corners, the last repeated for a triangle) carried by its part and written out, its normal from where it lands. */
-    static void emit(float[][] face, int n, int part, int winding, Pose pose, Out out, boolean triangle) {
+    static void emit(float[][] face, int n, int part, int winding, Pose pose, float much, Out out, boolean triangle) {
         out.ensure(4);
         float[] p = new float[3];
         int at = out.corners * STRIDE;
@@ -590,6 +635,11 @@ public final class ClothDrape {
             p[0] = face[k][0];
             p[1] = face[k][1];
             p[2] = face[k][2];
+            if (much > 0.0F && part == ClothGeo.BODY) {
+                Curves.torso(p, much);
+            } else if (much > 0.0F) {
+                Curves.leg(p, part == ClothGeo.RIGHT_LEG, much);
+            }
             carry(p, part, pose);
             out.data[at + k * STRIDE] = p[0];
             out.data[at + k * STRIDE + 1] = p[1];

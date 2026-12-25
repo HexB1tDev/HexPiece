@@ -11,6 +11,7 @@
 package com.hexhaki.piece.client.npc;
 
 import com.hexhaki.piece.PieceEntities;
+import com.hexhaki.piece.client.render.CurvedBody;
 import com.hexhaki.piece.client.render.FemaleFigure;
 import com.hexhaki.piece.npc.Civilian;
 import com.hexhaki.piece.npc.CivilianRules;
@@ -129,7 +130,7 @@ public final class CivilianRenderer extends HumanoidMobRenderer<Civilian, Player
             }
             try {
                 ResourceLocation shut = CLOSED[Math.floorMod(civilian.look(), CLOSED.length)];
-                this.m_117386_().m_7695_(pose, buffers.m_6299_(RenderType.m_110473_(shut)), light, OverlayTexture.f_118083_, 1.0F, 1.0F, 1.0F, 1.0F);
+                this.m_117386_().m_7695_(pose, buffers.m_6299_(CurvedBody.own(RenderType.m_110473_(shut))), light, OverlayTexture.f_118083_, 1.0F, 1.0F, 1.0F, 1.0F);
             } catch (RuntimeException failure) {
                 // a broken layer never stops the townsperson from being drawn
             }

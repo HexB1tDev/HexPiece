@@ -17,6 +17,7 @@ import com.hexhaki.piece.armor.GrandFleet;
 import com.hexhaki.piece.armor.MantleDrive;
 import com.hexhaki.piece.client.PieceClient;
 import com.hexhaki.piece.client.render.Bulk;
+import com.hexhaki.piece.client.render.CurvedBody;
 import com.hexhaki.piece.client.render.FemaleFigure;
 import com.hexhaki.piece.client.sword.SwordLayer;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -144,6 +145,7 @@ public final class GrandFleetModel extends HumanoidModel<LivingEntity> {
             p.female = fighter.female();
             p.full = com.hexhaki.piece.npc.Build.of(fighter.m_20148_(), true).chest();
         }
+        p.curves = p.female ? CurvedBody.much(entity) : 0.0F;
         float partial = Minecraft.m_91087_().m_91296_();
         if (entity != null && this.piece.slot() == GrandFleet.Slot.CHEST) {
             float time = entity.f_19797_ + partial;

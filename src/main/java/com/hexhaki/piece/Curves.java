@@ -18,10 +18,10 @@ package com.hexhaki.piece;
  */
 public final class Curves {
     /** Down the torso (model pixels from the shoulders): its breadth and its depth there, of the box's. */
-    static final float[][] TORSO = {{0.0F, 1.0F, 1.0F}, {5.8F, 1.0F, 1.0F}, {7.0F, 0.93F, 0.96F}, {8.2F, 0.86F, 0.91F}, {9.2F, 0.88F, 0.93F},
-        {10.4F, 0.98F, 1.0F}, {11.4F, 1.06F, 1.05F}, {12.0F, 1.07F, 1.05F}};
+    static final float[][] TORSO = {{0.0F, 1.0F, 1.0F}, {5.8F, 1.0F, 1.0F}, {7.0F, 0.91F, 0.95F}, {8.2F, 0.82F, 0.89F}, {9.2F, 0.85F, 0.91F},
+        {10.4F, 0.98F, 1.0F}, {11.4F, 1.08F, 1.06F}, {12.0F, 1.09F, 1.06F}};
     /** ... down a leg, from the hip to the ankle. */
-    static final float[][] LEG = {{0.0F, 1.06F, 1.05F}, {2.5F, 1.06F, 1.05F}, {5.6F, 0.95F, 0.97F}, {8.0F, 0.94F, 0.98F}, {10.2F, 0.85F, 0.88F},
+    static final float[][] LEG = {{0.0F, 1.08F, 1.06F}, {2.5F, 1.08F, 1.06F}, {5.6F, 0.95F, 0.97F}, {8.0F, 0.94F, 0.98F}, {10.2F, 0.85F, 0.88F},
         {12.0F, 0.84F, 0.88F}};
     private static final int NONE = 0;
     private static final int BODY = 1;
@@ -165,6 +165,42 @@ public final class Curves {
             to.give(slice);
         }
         return true;
+    }
+
+    /** Whether the face painted from {@code uv} is one of the upper half of a torso alone: a box laid over the chest, not the whole of one. */
+    public static boolean chest(double[][] uv) {
+        double u = 0.0;
+        double v = 0.0;
+        double high = 0.0;
+        for (double[] c : uv) {
+            u += c[0] * 16.0;
+            v += c[1] * 16.0;
+            high = Math.max(high, c[1] * 64.0);
+        }
+        int[] part = part(u, v);
+        return part[0] == BODY && v > part[2] && high <= part[2] + 6.05;
+    }
+
+    /** The heights a body's torso, or its legs, change their breadth at (model pixels down the part), none of its two ends. */
+    public static float[] heights(boolean torso) {
+        float[][] table = torso ? TORSO : LEG;
+        float[] out = new float[table.length - 2];
+        for (int i = 0; i < out.length; i++) {
+            out[i] = table[i + 1][0];
+        }
+        return out;
+    }
+
+    /** A point of the torso's clothes (its part's frame, model pixels) as far out as the torso under it is there. */
+    public static void torso(float[] p, double much) {
+        p[0] *= (float) at(TORSO, p[1], 1, much);
+        p[2] *= (float) at(TORSO, p[1], 2, much);
+    }
+
+    /** ... of a leg's ({@code right}: the right one, its outer side towards -x). */
+    public static void leg(float[] p, boolean right, double much) {
+        p[0] *= (float) (1.0 + outer(right ? RIGHT : LEFT, p[0] < 0.0F, at(LEG, p[1], 1, much) - 1.0));
+        p[2] *= (float) at(LEG, p[1], 2, much);
     }
 
     /** What a leg gains towards the other one is nothing: the two would be in each other. {@code right}: on the right side of the part. */

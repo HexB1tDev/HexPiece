@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.client.gear;
 
+import com.hexhaki.piece.client.render.FaceGatherer;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -90,108 +91,13 @@ public final class RubberBody {
         return type.m_173186_() == VertexFormat.Mode.QUADS && type.m_110508_() == DefaultVertexFormat.f_85812_;
     }
 
-    /** A face's four corners gathered, then given on in pieces. */
-    static final class Skin implements VertexConsumer {
-        private static final int X = 0;
-        private static final int R = 3;
-        private static final int U = 7;
-        private static final int N = 9;
-        private final VertexConsumer into;
-        private final float[][] corner = new float[4][12];
-        private final int[] overlay = new int[4];
-        private final int[] light = new int[4];
-        private int count;
+    /** A face given on in pieces. */
+    static final class Skin extends FaceGatherer {
         private final double[] point = new double[3];
         private final Vector3f moved = new Vector3f();
 
         Skin(VertexConsumer into) {
-            this.into = into;
-        }
-
-        @Override
-        public void m_5954_(float x, float y, float z, float r, float g, float b, float a, float u, float v, int over, int bright, float nx, float ny,
-                            float nz) {
-            float[] c = this.corner[this.count];
-            c[X] = x;
-            c[X + 1] = y;
-            c[X + 2] = z;
-            c[R] = r;
-            c[R + 1] = g;
-            c[R + 2] = b;
-            c[R + 3] = a;
-            c[U] = u;
-            c[U + 1] = v;
-            c[N] = nx;
-            c[N + 1] = ny;
-            c[N + 2] = nz;
-            this.overlay[this.count] = over;
-            this.light[this.count] = bright;
-            this.m_5752_();
-        }
-
-        @Override
-        public VertexConsumer m_5483_(double x, double y, double z) {
-            float[] c = this.corner[this.count];
-            c[X] = (float) x;
-            c[X + 1] = (float) y;
-            c[X + 2] = (float) z;
-            return this;
-        }
-
-        @Override
-        public VertexConsumer m_6122_(int r, int g, int b, int a) {
-            float[] c = this.corner[this.count];
-            c[R] = r / 255.0F;
-            c[R + 1] = g / 255.0F;
-            c[R + 2] = b / 255.0F;
-            c[R + 3] = a / 255.0F;
-            return this;
-        }
-
-        @Override
-        public VertexConsumer m_7421_(float u, float v) {
-            this.corner[this.count][U] = u;
-            this.corner[this.count][U + 1] = v;
-            return this;
-        }
-
-        @Override
-        public VertexConsumer m_7122_(int u, int v) {
-            this.overlay[this.count] = u & 0xFFFF | v << 16;
-            return this;
-        }
-
-        @Override
-        public VertexConsumer m_7120_(int u, int v) {
-            this.light[this.count] = u & 0xFFFF | v << 16;
-            return this;
-        }
-
-        @Override
-        public VertexConsumer m_5601_(float x, float y, float z) {
-            float[] c = this.corner[this.count];
-            c[N] = x;
-            c[N + 1] = y;
-            c[N + 2] = z;
-            return this;
-        }
-
-        @Override
-        public void m_7404_(int r, int g, int b, int a) {
-            this.into.m_7404_(r, g, b, a);
-        }
-
-        @Override
-        public void m_141991_() {
-            this.into.m_141991_();
-        }
-
-        @Override
-        public void m_5752_() {
-            if (++this.count == 4) {
-                this.count = 0;
-                this.face();
-            }
+            super(into);
         }
 
         private static double length(float[] a, float[] b) {
@@ -201,7 +107,8 @@ public final class RubberBody {
             return Math.sqrt(x * x + y * y + z * z);
         }
 
-        private void face() {
+        @Override
+        protected void face() {
             float[][] c = this.corner;
             int n = 1;
             int m = 1;
@@ -220,11 +127,6 @@ public final class RubberBody {
             }
         }
 
-        private float mix(int k, double s, double t) {
-            float[][] c = this.corner;
-            return (float) ((c[0][k] * (1.0 - s) + c[1][k] * s) * (1.0 - t) + (c[3][k] * (1.0 - s) + c[2][k] * s) * t);
-        }
-
         /** The corner of a piece {@code s} of the way from the first corner to the second and {@code t} from the first to the last. */
         private void give(double s, double t) {
             this.moved.set(this.mix(X, s, t), this.mix(X + 1, s, t), this.mix(X + 2, s, t));
@@ -240,11 +142,7 @@ public final class RubberBody {
                     (float) (-this.point[0] * sin + this.point[2] * cos));
                 out.transformPosition(this.moved);
             }
-            int near = (s < 0.5 ? 0 : 1) + (t < 0.5 ? 0 : 2);
-            int k = near == 0 ? 0 : near == 1 ? 1 : near == 3 ? 2 : 3;
-            this.into.m_5954_(this.moved.x, this.moved.y, this.moved.z, this.mix(R, s, t) * red, this.mix(R + 1, s, t) * green,
-                this.mix(R + 2, s, t) * blue, this.mix(R + 3, s, t), this.mix(U, s, t), this.mix(U + 1, s, t), this.overlay[k], this.light[k],
-                this.mix(N, s, t), this.mix(N + 1, s, t), this.mix(N + 2, s, t));
+            this.give(this.moved.x, this.moved.y, this.moved.z, s, t, red, green, blue);
         }
     }
 

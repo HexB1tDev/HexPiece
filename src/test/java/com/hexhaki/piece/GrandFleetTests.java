@@ -44,6 +44,7 @@ public final class GrandFleetTests {
         geometry();
         drape();
         bust();
+        curves();
         sway();
         mantle();
         protection();
@@ -367,6 +368,123 @@ public final class GrandFleetTests {
         Check.near(ClothDrape.asideAt(0.0F, FemaleBody.BUST_TIP, -2.3F, pose), 0.8, 1.0E-5, "her top goes with it");
         Check.near(ClothDrape.asideAt(0.0F, FemaleBody.BUST_BOTTOM, -2.3F, pose), 0.0, 1.0E-6, "and stays where it is sewn");
         Check.near(ClothDrape.asideAt(0.0F, FemaleBody.BUST_TIP, 2.3F, pose), 0.0, 1.0E-6, "the back untouched");
+    }
+
+    /** The faces of a box of the skin at ({@code u}, {@code v}) as Minecraft unwraps them, each {places, paint}. */
+    static double[][][][] box(int u, int v, double x, double y, double z, int w, int h, int d, double g) {
+        double x0 = x - g;
+        double y0 = y - g;
+        double z0 = z - g;
+        double x1 = x + w + g;
+        double y1 = y + h + g;
+        double z1 = z + d + g;
+        double[][][] at = {{{x0, y0, z0}, {x1, y0, z0}, {x1, y1, z0}, {x0, y1, z0}}, {{x1, y0, z1}, {x0, y0, z1}, {x0, y1, z1}, {x1, y1, z1}},
+            {{x0, y0, z1}, {x0, y0, z0}, {x0, y1, z0}, {x0, y1, z1}}, {{x1, y0, z0}, {x1, y0, z1}, {x1, y1, z1}, {x1, y1, z0}},
+            {{x0, y0, z1}, {x1, y0, z1}, {x1, y0, z0}, {x0, y0, z0}}, {{x0, y1, z0}, {x1, y1, z0}, {x1, y1, z1}, {x0, y1, z1}}};
+        int[][] on = {{d, d, d + w, d + h}, {2 * d + w, d, 2 * d + 2 * w, d + h}, {0, d, d, d + h}, {d + w, d, 2 * d + w, d + h}, {d, 0, d + w, d},
+            {d + w, 0, d + 2 * w, d}};
+        double[][][][] out = new double[6][2][][];
+        for (int f = 0; f < 6; f++) {
+            double a = (u + on[f][0]) / 64.0;
+            double b = (v + on[f][1]) / 64.0;
+            double c = (u + on[f][2]) / 64.0;
+            double e = (v + on[f][3]) / 64.0;
+            out[f] = new double[][][] {at[f], {{a, b}, {c, b}, {c, e}, {a, e}}};
+        }
+        return out;
+    }
+
+    /** A woman's waist, hips and legs (piece/Curves): a closed body, narrower at the waist than at the hips, and her clothes over all of it. */
+    static void curves() {
+        double[][] boxes = {{16, 16, -4, 8, 0.0}, {16, 32, -4, 8, 0.25}, {0, 16, -2, 4, 0.0}, {0, 32, -2, 4, 0.25}, {16, 48, -2, 4, 0.0}, {0, 48, -2, 4, 0.25}};
+        for (double[] b : boxes) {
+            boolean torso = b[3] == 8;
+            for (double much : new double[] {0.4, 1.0}) {
+                // (where each corner line of the box is at every height, as each of the two faces it belongs to has it)
+                Map<String, double[]> seams = new java.util.TreeMap<>();
+                double[] wide = {9.0, 0.0};
+                int[] joined = {0};
+                for (double[][][] face : box((int) b[0], (int) b[1], b[2], 0, -2, (int) b[3], 12, 4, b[4])) {
+                    boolean laid = Curves.lay(face[0], face[1], much, 1.0, 1.0, 1.0, slice -> {
+                        for (double[] c : slice) {
+                            Check.that(Math.abs(c[0]) < (b[3] / 2 + b[4]) * 1.1 && Math.abs(c[2]) < (2 + b[4]) * 1.1, "no more than a little wider: " + c[0] + ", " + c[2]);
+                            boolean corner = (c[3] < 1.0E-9 || c[3] > 1 - 1.0E-9) && (c[4] < 1.0E-9 || c[4] > 1 - 1.0E-9) || Math.abs(c[1]) < 12 && c[1] > 0;
+                            if (corner) {
+                                String key = String.format(java.util.Locale.ROOT, "%.3f %s %s", c[1], c[0] < 0, c[2] < 0);
+                                double[] had = seams.putIfAbsent(key, new double[] {c[0], c[2]});
+                                if (had != null) {
+                                    joined[0]++;
+                                    Check.near(c[0], had[0], 1.0E-6, "closed at " + key);
+                                    Check.near(c[2], had[1], 1.0E-6, "closed at " + key);
+                                }
+                            }
+                            if (torso && Math.abs(c[1] - 8.2) < 0.1) {
+                                wide[0] = Math.min(wide[0], Math.abs(c[0]));
+                            }
+                            wide[1] = Math.max(wide[1], c[1] > 10 ? Math.abs(c[0]) : 0.0);
+                        }
+                    });
+                    Check.that(laid || torso && face[0][0][1] < 0.5 && face[0][2][1] < 0.5, "every face but the shoulders' is laid");
+                }
+                Check.that(joined[0] >= 16, "the faces share their corners: " + joined[0]);
+                Check.that(!torso || wide[0] < wide[1] - much * 0.7, "a waist over the hips: " + wide[0] + ", " + wide[1]);
+            }
+        }
+        // the two legs never grow into each other
+        for (int side = 0; side < 2; side++) {
+            for (float y = 0.0F; y <= 12.0F; y += 0.25F) {
+                float in = side == 0 ? 2.0F : -2.0F;
+                float[] p = {in, y, 2.0F};
+                Curves.leg(p, side == 0, 1.0);
+                Check.that(Math.abs(p[0]) <= 2.0001F, "the inner side stays its own: " + p[0]);
+            }
+        }
+        double[][] chest = {{20 / 64.0, 20 / 64.0}, {28 / 64.0, 20 / 64.0}, {28 / 64.0, 26 / 64.0}, {20 / 64.0, 26 / 64.0}};
+        double[][] whole = {{20 / 64.0, 20 / 64.0}, {28 / 64.0, 20 / 64.0}, {28 / 64.0, 32 / 64.0}, {20 / 64.0, 32 / 64.0}};
+        Check.that(Curves.chest(chest) && !Curves.chest(whole), "a box over the chest alone is known");
+        for (double[][][] face : box(0, 0, -4, -8, -4, 8, 8, 8, 0.0)) {
+            Check.that(!Curves.lay(face[0], face[1], 1.0, 1.0, 1.0, 1.0, slice -> Check.that(false, "a head has none")), "a head stays a head");
+        }
+        for (double[][][] face : box(40, 16, -2, -2, -2, 3, 12, 4, 0.0)) {
+            Check.that(!Curves.lay(face[0], face[1], 1.0, 1.0, 1.0, 1.0, slice -> Check.that(false, "an arm has none")), "an arm stays an arm");
+        }
+        // the clothes: as far off the skin under them as they are cut, everywhere
+        for (GrandFleet.Outfit outfit : GrandFleet.Outfit.values()) {
+            for (GrandFleet.Slot slot : new GrandFleet.Slot[] {GrandFleet.Slot.CHEST, GrandFleet.Slot.LEGS}) {
+                ClothGeo geo = geo(outfit, slot, GrandFleet.Fit.ALEX);
+                ClothDrape.Pose plain = new ClothDrape.Pose().rest(true);
+                ClothDrape.Pose shaped = new ClothDrape.Pose().rest(true);
+                shaped.curves = 1.0F;
+                ClothDrape.Out a = new ClothDrape.Out();
+                ClothDrape.Out b2 = new ClothDrape.Out();
+                ClothDrape.build(geo, plain, a);
+                ClothDrape.build(geo, shaped, b2);
+                Check.that(b2.corners >= a.corners, outfit + " " + slot + ": nothing of it lost");
+                double before = area(a);
+                double after = area(b2);
+                Check.that(after > before * 0.85 && after < before * 1.1, outfit + " " + slot + ": the same cloth: " + before + ", " + after);
+            }
+        }
+    }
+
+    private static double area(ClothDrape.Out out) {
+        double sum = 0.0;
+        int s = ClothDrape.STRIDE;
+        for (int q = 0; q < out.corners; q += 4) {
+            for (int k = 1; k < 3; k++) {
+                double[] u = new double[3];
+                double[] v = new double[3];
+                for (int i = 0; i < 3; i++) {
+                    u[i] = out.data[(q + k) * s + i] - out.data[q * s + i];
+                    v[i] = out.data[(q + k + 1) * s + i] - out.data[q * s + i];
+                }
+                double x = u[1] * v[2] - u[2] * v[1];
+                double y = u[2] * v[0] - u[0] * v[2];
+                double z = u[0] * v[1] - u[1] * v[0];
+                sum += Math.sqrt(x * x + y * y + z * z) * 0.5;
+            }
+        }
+        return sum;
     }
 
     /** The most it goes up and aside (model pixels) in a walk of strength {@code go}, a frame every {@code dt} ticks. */

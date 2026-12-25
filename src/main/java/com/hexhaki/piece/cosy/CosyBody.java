@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.cosy;
 
+import com.hexhaki.piece.Curves;
 import com.hexhaki.piece.FemaleBody;
 import com.hexhaki.piece.family.Pregnancy;
 
@@ -58,12 +59,42 @@ public final class CosyBody {
         arms(c, body, f, to);
     }
 
+    /** What goes into it goes to {@code to}, a woman's torso and legs laid in her curves (piece/Curves): less of them the further her belly is out. */
+    static CosyLimb.Sink curved(Figure f, CosyLimb.Sink to) {
+        double much = f.chest > 0.0 ? 1.0 - Math.max(0.0, Math.min(1.0, f.belly)) : 0.0;
+        if (much <= 0.0) {
+            return to;
+        }
+        return (at, uv, nx, ny, nz) -> {
+            double[][] p = new double[4][];
+            double[][] paint = new double[4][];
+            for (int i = 0; i < 4; i++) {
+                p[i] = new double[] {at[i * 3], at[i * 3 + 1], at[i * 3 + 2]};
+                paint[i] = new double[] {uv[i * 2], uv[i * 2 + 1]};
+            }
+            boolean laid = Curves.lay(p, paint, much, f.shoulders, f.hips, 1.0, slice -> {
+                double[] where = new double[12];
+                double[] painted = new double[8];
+                for (int i = 0; i < 4; i++) {
+                    System.arraycopy(slice[i], 0, where, i * 3, 3);
+                    painted[i * 2] = Curves.mix(paint, 0, slice[i][3], slice[i][4]);
+                    painted[i * 2 + 1] = Curves.mix(paint, 1, slice[i][3], slice[i][4]);
+                }
+                to.quad(where, painted, nx, ny, nz);
+            });
+            if (!laid) {
+                to.quad(at, uv, nx, ny, nz);
+            }
+        };
+    }
+
     /** The torso and its figure, both layers of the skin. */
     public static void torso(double[] c, int body, Figure f, CosyLimb.Sink to) {
+        CosyLimb.Sink shape = curved(f, to);
         Place torso = (x, y, z, out) -> CosyScene.body(c, body, x * f.shoulders, y, z, out);
         for (int over = 0; over < 2; over++) {
             double g = over * 0.25;
-            cube(torso, 16, 16 + 16 * over, -4, 0, -2, 8, 12, 4, g, to);
+            cube(torso, 16, 16 + 16 * over, -4, 0, -2, 8, 12, 4, g, shape);
             if (f.chest > 0.0) {
                 bust(torso, f.chest, over == 1, to);
             }
@@ -79,12 +110,13 @@ public final class CosyBody {
         double curl = c[mine ? CosyScene.MY_CURL : CosyScene.CURL];
         double more = mine ? curl * 0.3 : c[CosyScene.CURL_MORE];
         boolean left = c[body + CosyScene.ROLL] > 0.0;
+        CosyLimb.Sink shape = curved(f, to);
         for (int side = -1; side <= 1; side += 2) {
             double a = Math.toRadians(-(curl + (side < 0 == left ? more : 0.0)));
             double hip = side * (1.9 + 2.0 * (f.hips - 1.0));
             Place leg = (x, y, z, out) -> CosyScene.body(c, body, hip + x * f.hips, 12.0 + y * Math.cos(a) - z * Math.sin(a), y * Math.sin(a) + z * Math.cos(a), out);
             for (int over = 0; over < 2; over++) {
-                cube(leg, side < 0 ? 0 : 16 - 16 * over, side < 0 ? 16 + 16 * over : 48, -2, 0, -2, 4, 12, 4, over * 0.25, to);
+                cube(leg, side < 0 ? 0 : 16 - 16 * over, side < 0 ? 16 + 16 * over : 48, -2, 0, -2, 4, 12, 4, over * 0.25, shape);
             }
         }
     }

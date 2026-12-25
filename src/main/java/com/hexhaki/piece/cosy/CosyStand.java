@@ -71,13 +71,14 @@ public final class CosyStand {
         double wide = (mine ? CosyScene.MINE : c[CosyScene.WIDE]) / 16.0;
         double tall = (mine ? CosyScene.MINE : c[CosyScene.TALL]) / 16.0;
         double[] hip = new double[3];
+        CosyLimb.Sink shape = CosyBody.curved(f, to);
         for (int side = 0; side < 2; side++) {
             int at = (mine ? MINE : HERS) + side * 6;
             CosyScene.body(c, body, (side == 0 ? -1.0 : 1.0) * (1.9 + 2.0 * (f.hips() - 1.0)), 12.0, 0.0, hip);
             double[] sole = {legs[at], legs[at + 1], legs[at + 2]};
             double[] knee = {legs[at + 3], legs[at + 4], legs[at + 5]};
             for (int over = 0; over < 2; over++) {
-                CosyLimb.leg(hip, sole, knee, wide, tall, f.hips(), side == 0, over == 1, to);
+                CosyLimb.leg(hip, sole, knee, wide, tall, f.hips(), side == 0, over == 1, shape);
             }
         }
     }
