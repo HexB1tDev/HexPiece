@@ -31,10 +31,11 @@ public final class HeartLines {
     public static final String PATH = "/assets/hexhaki/talk/hearts.txt";
     /** The words that are not a date's. */
     public static final String[] WORDS = {"love", "lean", "left", "days", "wed", "jealous", "sulk", "forgiven", "done", "broken", "sun",
-        "morning", "evening", "night", "rain", "storm", "wounded", "bounty", "haki", "playerwon", "playerfell", "seakingslain", "scared", "realm"};
+        "morning", "evening", "night", "rain", "storm", "wounded", "bounty", "haki", "playerwon", "playerfell", "seakingslain", "scared", "realm",
+        "murder", "hush", "peek", "allclear", "mourn", "plead", "dread"};
     /** What the sea's people call out as something happens (npc/SeaLines) that a partner has words of their own for: a stranger's are not theirs. */
     private static final Set<String> OWN = Set.of("morning", "evening", "night", "rain", "storm", "wounded", "bounty", "haki", "playerwon",
-        "playerfell", "seakingslain", "scared");
+        "playerfell", "seakingslain", "scared", "murder", "hush", "peek", "allclear", "mourn", "plead", "dread");
 
     /** One line: of what, in which tempers (empty: any), its words. */
     public record Line(String word, Set<String> tempers, String text) {

@@ -24,7 +24,8 @@ public final class Glances {
     }
 
     private static boolean free(Mob mob) {
-        return !(mob instanceof Acts acts) || !acts.gesture().down();
+        return !(mob instanceof Acts acts) || !acts.gesture().down() && !acts.gesture().fright() && !(mob instanceof Civilian c && c.running())
+            && !(mob instanceof Child child && child.running()); // (nor while they run or hide: their eyes are on what they fear)
     }
 
     /** At a player within eight blocks. */

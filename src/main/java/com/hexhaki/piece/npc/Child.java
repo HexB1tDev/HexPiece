@@ -59,7 +59,6 @@ public class Child extends PathfinderMob implements Acts {
     static final double DEFEND = 20.0;
     static final double REACH = 2.4;
     static final int SWING = 18;
-    static final int RUN_TICKS = 80;
     /** So near somebody a baby holds up its arms (blocks). */
     static final double REACHES = 2.3;
 
@@ -70,8 +69,8 @@ public class Child extends PathfinderMob implements Acts {
     private long nextBlow;
     private long talkUntil = -1;
     private LivingEntity talkWith;
-    private long runUntil = -1;
-    private LivingEntity runFrom;
+    /** What frightens it, and what it does about it. */
+    private com.hexhaki.piece.server.Fear fear;
     private ServerPlayer parentSeen;
     private ChildRules.Age grownTo;
     /** What its box was last made for (its growth and its look). */
@@ -165,7 +164,7 @@ public class Child extends PathfinderMob implements Acts {
 
     /** {@code gesture} at {@code at}, a power seen (server/PowerTalk): it stands and looks for as long as that lasts. */
     public void marvel(LivingEntity at, Gesture gesture, long now) {
-        if (this.runFrom != null || this.gesture() != Gesture.NONE) {
+        if (this.fear().on() || this.gesture() != Gesture.NONE) {
             return;
         }
         this.marvels = at;
@@ -191,6 +190,10 @@ public class Child extends PathfinderMob implements Acts {
     @Override
     protected void m_8099_() {
         this.f_21345_.m_25352_(0, new FloatGoal(this));
+        if (this.m_21573_() instanceof net.minecraft.world.entity.ai.navigation.GroundPathNavigation legs) {
+            legs.m_26477_(true); // it opens a door on its way, and shuts it behind it
+            this.f_21345_.m_25352_(1, new net.minecraft.world.entity.ai.goal.OpenDoorGoal(this, true));
+        }
         this.f_21345_.m_25352_(7, new Glances.AtPlayer(this));
         this.f_21345_.m_25352_(8, new Glances.About(this));
     }
@@ -344,26 +347,30 @@ public class Child extends PathfinderMob implements Acts {
         return this.saved().m_128451_("TaughtDay") == day ? this.saved().m_128451_("Taught") : 0;
     }
 
-    /** 4.2.8: it runs from {@code from} for a while (a sea king, the Lord of the Coast, near). */
+    /** Its fright (server/Fear): of its own temper, made when it is first asked for (its id is its own by then). */
+    public com.hexhaki.piece.server.Fear fear() {
+        if (this.fear == null) {
+            this.fear = new com.hexhaki.piece.server.Fear(this, SeaTalk.Temper.of(SeaTalk.Speaker.CHILD, this.m_20148_().hashCode()));
+        }
+        return this.fear;
+    }
+
+    /** It runs from {@code from} (a sea king near, a blow): to a house near by, and hides there a while. */
     public void run(LivingEntity from, long now) {
         if (com.hexhaki.piece.server.ShipFamily.stands(this) || !this.age().walks() || com.hexhaki.piece.server.CarryServer.carried(this)) {
             return;
         }
-        this.runFrom = from;
-        this.runUntil = now + 100;
         if (this.m_5803_()) {
             this.m_5796_();
         }
         this.talkWith = null;
-        if (this.marvels != null) {
-            this.act(Gesture.NONE, now);
-            this.marvels = null;
-        }
+        this.marvels = null;
+        this.fear().hear(from, com.hexhaki.piece.mind.Fright.BLOWS, null, false, now);
     }
 
     /** 4.7.7: whether it is running now (server/NpcBarks: a running child says nothing). */
     public boolean running() {
-        return this.runFrom != null;
+        return this.fear != null && this.fear.on();
     }
 
     /** 4.2.6: every lesson mastered at once (the Love Kibble from its parent). */
@@ -497,22 +504,17 @@ public class Child extends PathfinderMob implements Acts {
         this.grownTo = age;
         if (com.hexhaki.piece.server.CarryServer.carried(this)) {
             this.m_21573_().m_26573_();
-            this.runFrom = null;
+            this.fear().calm(now);
             return; // in its parent's arms
         }
-        if (this.runFrom != null && now < this.runUntil && this.runFrom.m_6084_()) {
-            if (PathPace.beat(now, this, 10)) {
-                double dx = this.m_20185_() - this.runFrom.m_20185_();
-                double dz = this.m_20189_() - this.runFrom.m_20189_();
-                double l = Math.max(0.1, Math.sqrt(dx * dx + dz * dz));
-                this.m_21573_().m_26519_(this.m_20185_() + dx / l * 8.0, this.m_20186_(), this.m_20189_() + dz / l * 8.0, 1.3);
-            }
-            return;
-        }
-        this.runFrom = null;
         LivingEntity foe = this.foe(parent);
         if (foe != null) {
+            this.fear().calm(now);
             this.defend(foe, now);
+            return;
+        }
+        if (age.walks() && this.fear().drives(level, now)) {
+            this.talkWith = null;
             return;
         }
         if (com.hexhaki.piece.server.ChildBeds.tick(this, parent, level, now)) {
@@ -597,9 +599,7 @@ public class Child extends PathfinderMob implements Acts {
         }
         boolean hurt = super.m_6469_(source, com.hexhaki.piece.server.ShipFamily.spared(this, source, amount));
         if (hurt && this.blow() <= 0.0F && source.m_7639_() instanceof LivingEntity attacker && attacker != this && this.m_9236_() != null) {
-            this.runFrom = attacker;
-            this.runUntil = this.m_9236_().m_46467_() + RUN_TICKS;
-            this.talkWith = null;
+            this.run(attacker, this.m_9236_().m_46467_());
         }
         return hurt;
     }

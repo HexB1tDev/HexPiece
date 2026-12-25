@@ -5,6 +5,8 @@ public abstract class PathNavigation {
     /** moveTo(entity, speed) */ public boolean m_5624_(net.minecraft.world.entity.Entity entity, double speed) { throw new UnsupportedOperationException(); }
     /** moveTo(x, y, z, speed) */ public boolean m_26519_(double x, double y, double z, double speed) { throw new UnsupportedOperationException(); }
     /** stop */ public void m_26573_() { throw new UnsupportedOperationException(); }
+    /** createPath(pos, accuracy) (server/Fear) */ public net.minecraft.world.level.pathfinder.Path m_7864_(net.minecraft.core.BlockPos pos, int accuracy) { throw new UnsupportedOperationException(); }
+    /** moveTo(path, speed) */ public boolean m_26536_(net.minecraft.world.level.pathfinder.Path path, double speed) { throw new UnsupportedOperationException(); }
     /** isDone */ public boolean m_26571_() { throw new UnsupportedOperationException(); }
     /** setCanFloat */ public void m_7008_(boolean canFloat) { throw new UnsupportedOperationException(); }
 }

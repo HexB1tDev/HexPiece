@@ -299,7 +299,10 @@ scanned net/minecraft/world/entity/ai/goal/Goal none
 scanned net/minecraft/world/entity/ai/goal/GoalSelector none
 scanned net/minecraft/world/entity/ai/goal/LookAtPlayerGoal none
 scanned net/minecraft/world/entity/ai/goal/RandomLookAroundGoal none
+scanned net/minecraft/world/entity/ai/navigation/GroundPathNavigation none
 scanned net/minecraft/world/entity/ai/navigation/PathNavigation d82bf70148606c45eefa5e2f1d2f8293b1c9ea03f9d9cdc04c77c1c57a86fe6d
+scanned net/minecraft/world/entity/ai/village/poi/PoiManager none
+scanned net/minecraft/world/entity/ai/village/poi/PoiTypes 09256aaf08c088004e85dd1da5219b412ae68c3097108a65f37867c1edc45d4f
 scanned net/minecraft/world/entity/animal/Animal 9363f2995b67ab54504879538a9cb51565a9d2d0f92aa7c64d4bc95550b6ad04
 scanned net/minecraft/world/entity/animal/WaterAnimal none
 scanned net/minecraft/world/entity/decoration/HangingEntity fe8d27d2b8d3562f905709cd7a59954fbc7d35d2311693a2de2bbbfd393a12e3
@@ -426,6 +429,7 @@ added net/minecraft/world/level/block/Block getRenderPropertiesInternal Object g
 added net/minecraft/world/level/block/Block initClient void initClient()
 added net/minecraft/world/level/block/Block initializeClient void initializeClient(java.util.function.Consumer)
 scanned net/minecraft/world/level/block/Blocks f54ad2c0c422c7ddc3d187fc79ae74f76f248646a32d113e9ab4a087b4fb0643
+scanned net/minecraft/world/level/block/DoorBlock none
 scanned net/minecraft/world/level/block/HorizontalDirectionalBlock none
 scanned net/minecraft/world/level/block/RenderShape none
 scanned net/minecraft/world/level/block/Rotation none
@@ -459,6 +463,8 @@ scanned net/minecraft/world/level/material/FluidState d1de9904ff9c2b1bf00f870df3
 scanned net/minecraft/world/level/material/FogType none
 scanned net/minecraft/world/level/material/MapColor none
 scanned net/minecraft/world/level/material/WaterFluid none
+scanned net/minecraft/world/level/pathfinder/Node none
+scanned net/minecraft/world/level/pathfinder/Path none
 scanned net/minecraft/world/level/saveddata/SavedData none
 scanned net/minecraft/world/level/storage/DimensionDataStorage 9119d0632a9435938b43920e10d68db78cdf00dd930338c6539e0ee6a7594c8a
 scanned net/minecraft/world/level/storage/LevelResource none

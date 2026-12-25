@@ -48,7 +48,7 @@ final class GestureFade {
     /** {@code pose} (null: none) of {@code gesture}, begun at {@code start}, as {@code body} is drawn in it now. */
     static float[][] of(LivingEntity body, Gesture gesture, int start, float[][] pose, float partial) {
         Shown shown = SHOWN.get(body.m_19879_());
-        if (shown == null && !gesture.near() && gesture != Gesture.LIPS) {
+        if (shown == null && !gesture.near() && !gesture.fright() && gesture != Gesture.LIPS) {
             return pose;
         }
         if (shown == null) {
@@ -66,7 +66,8 @@ final class GestureFade {
         shown.seen = now;
         if (shown.gesture != gesture || shown.start != start) {
             // (a kiss on the lips is let go wherever it has got to, and may have got far)
-            shown.from = shown.gesture.near() || (gesture.near() || gesture == Gesture.PARTED) && shown.last != null ? shown.last : null;
+            shown.from = shown.gesture.near() || shown.gesture.fright() || (gesture.near() || gesture == Gesture.PARTED) && shown.last != null
+                ? shown.last : null;
             shown.since = now;
             shown.gesture = gesture;
             shown.start = start;

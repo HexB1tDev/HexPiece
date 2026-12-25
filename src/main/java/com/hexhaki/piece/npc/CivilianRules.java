@@ -57,7 +57,6 @@ public final class CivilianRules {
     public static final double VILLAGE = 72.0;
     /** How near a fight makes them run, and for how long they run (ticks); how fast. */
     public static final double FIGHT_NEAR = 12.0;
-    public static final int RUN_TICKS = 120;
     public static final double RUN_SPEED = 1.35;
     /**
      * 5.4.9 (a robbery, npc/Robbery): a townsperson that puts up its fists punches this hard this often (ticks) for at most BRAWL_TICKS,

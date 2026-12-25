@@ -106,6 +106,10 @@ public final class GesturePose {
             abed(p, gesture, t);
             return p;
         }
+        if (gesture.fright()) {
+            fright(p, gesture, t);
+            return p;
+        }
         boolean legs = false;
         switch (gesture) {
             case LOOKOUT -> {
@@ -708,6 +712,123 @@ public final class GesturePose {
         p[LEFT_LEG][ROLL] = -3.0F - 2.5F * toes;
         for (float[] part : p) {
             part[WEIGHT] = w;
+        }
+    }
+
+    /** On the knees, the seat back on the heels (blocks below standing). */
+    static final float KNEEL = -0.40F;
+
+    /**
+     * The frightened. All but the call for the others are held for as long as it lasts, and begin from the body's own pose; running, the legs
+     * are left to run. The breath and the shaking are their own beats, so that no two of them look like one thing going round.
+     */
+    static void fright(float[][] p, Gesture gesture, float t) {
+        float in = smooth(Math.max(0.0F, Math.min(1.0F, Math.min(t / 5.0F, (gesture.ticks - t) / 8.0F))));
+        float shake = (float) Math.sin(t * 2.1) * 0.6F + (float) Math.sin(t * 3.3 + 1.0) * 0.4F;
+        float pant = (float) Math.sin(t * Math.PI * 2.0 / 13.0);
+        boolean legs = false;
+        switch (gesture) {
+            case PANIC -> {
+                // both arms up over the head and flung about, one after the other
+                float beat = (float) Math.sin(t * Math.PI * 2.0 / 9.0);
+                float other = (float) Math.sin(t * Math.PI * 2.0 / 9.0 + 2.2);
+                arm(p, RIGHT_ARM, -159.0F + 13.0F * other, 0.0F, -27.0F - 13.0F * beat); // (raised, an arm opens the other way)
+                arm(p, LEFT_ARM, -159.0F - 13.0F * beat, 0.0F, 27.0F + 13.0F * other);
+                p[BODY][PITCH] = -7.0F;
+                p[HEAD][PITCH] = -7.0F;
+                p[HEAD][ROLL] = 4.0F * beat;
+            }
+            case GLANCE -> {
+                // bent a little over its breath, a hand pressed to the chest, the other loose
+                arm(p, RIGHT_ARM, -61.0F - 3.0F * pant, -38.0F, 0.0F);
+                arm(p, LEFT_ARM, -13.0F - 3.0F * pant, 0.0F, -7.0F);
+                p[BODY][PITCH] = -9.0F - 2.5F * pant;
+                p[HEAD][PITCH] = 2.0F + 2.0F * pant;
+                p[RIGHT_LEG][PITCH] = 8.0F;
+                p[LEFT_LEG][PITCH] = -19.0F;
+                legs = true;
+            }
+            case HUDDLE -> {
+                // on the floor, the arms wrapped about themselves, rocking a little; now and then the head comes up to listen
+                float rock = (float) Math.sin(t * Math.PI * 2.0 / 46.0);
+                float turn = t % 130.0F;
+                float hark = hump(turn, 74.0F, 122.0F, 9.0F);
+                p[BODY][Y] = SIT;
+                p[BODY][PITCH] = -13.0F - 3.0F * rock;
+                arm(p, RIGHT_ARM, -59.0F + 0.8F * shake, -39.0F, 0.0F);
+                arm(p, LEFT_ARM, -67.0F - 0.8F * shake, 37.0F, 0.0F);
+                p[HEAD][PITCH] = mix(24.0F, -4.0F, hark);
+                p[HEAD][YAW] = 26.0F * hark * (t % 260.0F < 130.0F ? 1.0F : -1.0F);
+                p[RIGHT_LEG][PITCH] = -103.0F - 3.0F * rock;
+                p[LEFT_LEG][PITCH] = -103.0F - 3.0F * rock;
+                p[RIGHT_LEG][ROLL] = -1.0F;
+                p[LEFT_LEG][ROLL] = 1.0F;
+                legs = true;
+            }
+            case PEEK -> {
+                // leaning out to the right past the frame, that hand on it, the other drawn up at the chest; a look one way, then the other
+                float out = smooth((t - 3.0F) / 10.0F);
+                float scan = keyed(t % 60.0F, new float[] {0.0F, 14.0F, 32.0F, 50.0F}, new float[] {0.0F, 24.0F, -27.0F, 0.0F}, 7.0F);
+                p[BODY][ROLL] = -13.0F * out;
+                p[BODY][PITCH] = -8.0F * out;
+                p[BODY][X] = -0.10F * out;
+                arm(p, RIGHT_ARM, -84.0F, 9.0F, 0.0F);
+                arm(p, LEFT_ARM, -62.0F + 0.7F * shake, 35.0F, 0.0F);
+                p[HEAD][ROLL] = 5.0F * out;
+                p[HEAD][YAW] = scan;
+                p[HEAD][PITCH] = 2.0F;
+                p[RIGHT_LEG][ROLL] = 13.0F * out;
+                p[LEFT_LEG][ROLL] = 13.0F * out;
+                p[RIGHT_LEG][PITCH] = -21.0F * out;
+                p[LEFT_LEG][PITCH] = 9.0F * out;
+                legs = true;
+            }
+            case COWER -> {
+                // on the knees, bent low, both arms over the head, shaking all over
+                p[BODY][Y] = KNEEL;
+                p[BODY][PITCH] = -31.0F + 0.8F * shake;
+                p[BODY][ROLL] = 0.8F * shake;
+                arm(p, RIGHT_ARM, -159.0F + 2.0F * shake, -27.0F, 0.0F);
+                arm(p, LEFT_ARM, -159.0F - 2.0F * shake, 27.0F, 0.0F);
+                p[HEAD][PITCH] = 27.0F + 1.2F * shake;
+                p[RIGHT_LEG][PITCH] = 55.0F;
+                p[LEFT_LEG][PITCH] = 55.0F;
+                p[RIGHT_LEG][ROLL] = 3.0F;
+                p[LEFT_LEG][ROLL] = -3.0F;
+                legs = true;
+            }
+            case MOURN -> {
+                // the hands one over the other before them, the head bowed; a long breath
+                float breath = (float) Math.sin(t * Math.PI * 2.0 / 90.0);
+                arm(p, RIGHT_ARM, -36.0F - breath, -30.0F, 0.0F);
+                arm(p, LEFT_ARM, -41.0F - breath, 28.0F, 0.0F);
+                p[HEAD][PITCH] = 27.0F + 2.0F * breath;
+                p[BODY][PITCH] = -4.0F - breath;
+                legs = true;
+            }
+            case HANDS_UP -> {
+                // both hands up beside the head where they can be seen, trembling, the head drawn in and a little aside
+                arm(p, RIGHT_ARM, -160.0F + 2.6F * shake, 0.0F, -24.0F + 1.6F * shake);
+                arm(p, LEFT_ARM, -160.0F - 2.6F * shake, 0.0F, 24.0F + 1.6F * shake);
+                p[BODY][PITCH] = 4.0F + 0.5F * shake;
+                p[HEAD][PITCH] = 5.0F + shake;
+                p[HEAD][ROLL] = 5.0F;
+                p[RIGHT_LEG][ROLL] = 1.5F + 0.7F * shake;
+                p[LEFT_LEG][ROLL] = -1.5F + 0.7F * shake;
+                legs = true;
+            }
+            default -> {
+                // CALL: a hand at the mouth, the other arm up and waving them over
+                float wave = (float) Math.sin(t * Math.PI * 2.0 / 11.0);
+                in = envelope(gesture, t);
+                arm(p, LEFT_ARM, -107.0F, 34.0F, 0.0F);
+                arm(p, RIGHT_ARM, -162.0F, 0.0F, -29.0F - 14.0F * wave);
+                p[BODY][PITCH] = 5.0F;
+                p[HEAD][PITCH] = -7.0F;
+            }
+        }
+        for (int part = 0; part < PARTS - 2; part++) {
+            p[part][WEIGHT] = part < RIGHT_LEG || legs ? in : 0.0F;
         }
     }
 

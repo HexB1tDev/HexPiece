@@ -2275,3 +2275,247 @@ child wounded * shy | Please don't be hurt... please...
 child wounded * shy | *holds on tight* You're going to be okay, right?
 child wounded * cheeky | You're supposed to DODGE! I could have dodged!
 child wounded * cheeky | That's nothing. ...It's nothing, right?
+
+# ================================================================== FRIGHT (server/Fear, npc/Wits: said by whoever goes through it)
+#   the townsfolk and the children: murder (somebody killed before their eyes), hush (in hiding), peek (at the door, looking out), allclear
+#   (out again), mourn (over whoever fell), plead (cornered), dread (a player they saw kill, near again);
+#   the pirates and the Marines: outmatched (keeping off somebody too strong), callhelp, charge (enough of them now), yield (hands up),
+#   lost (whoever they were after is gone)
+
+civilian murder * * | No... no, no, NO!
+civilian murder * * | They killed them! They just killed them!
+civilian murder * * | Somebody help! There's been a killing!
+civilian murder * * | Run! RUN!
+civilian murder * * | Oh, by the sea... they're dead!
+civilian murder * * | Don't look! Just run!
+civilian murder * * | Murder! Murder in the street!
+civilian murder * kind | Get the children inside! Now, now, NOW!
+civilian murder * kind | We have to... no. We have to go. Go!
+civilian murder * timid | I didn't see anything! I didn't see ANYTHING!
+civilian murder * timid | N-no... my legs... move, legs, MOVE!
+civilian murder * gruff | Butcher! You'll hang for that!
+civilian murder * gruff | Everybody off the street! Move it!
+civilian murder * chatty | HELP! HEEELP! They've killed someone! HELP!
+civilian murder * chatty | Did you SEE that?! Did you all SEE that?! RUN!
+civilian murder * shrewd | Time to be somewhere else.
+civilian murder * shrewd | Not my fight, not my funeral. Move!
+
+civilian hush * * | Shh. Not a sound.
+civilian hush * * | Please don't come in here. Please.
+civilian hush * * | Breathe. Just breathe.
+civilian hush * * | Was the door shut? Did I shut the door?
+civilian hush * * | If I'm quiet, they'll go away.
+civilian hush * * | I can still hear them out there...
+civilian hush * kind | It's all right. We're all right in here. Shh.
+civilian hush * timid | Don't find me, don't find me, don't find me...
+civilian hush * timid | I'm a chair. I'm just a chair. Chairs don't get hurt.
+civilian hush * gruff | One step through that door and they get the poker.
+civilian hush * chatty | I have so much to say and I can't say ANY of it...
+civilian hush * chatty | Shh! ...That was me. Shh!
+civilian hush * shrewd | Low and quiet. That's how one gets old.
+civilian hush * shrewd | Back wall. Away from the window. Good.
+
+civilian peek * * | Is it over?
+civilian peek * * | Are they gone?
+civilian peek * * | I can't see them... that might be worse.
+civilian peek * * | Just one look. One little look.
+civilian peek * * | It's gone quiet out there.
+civilian peek * * | Hello...? No. No, don't say hello.
+civilian peek * kind | Is anyone hurt out there?
+civilian peek * timid | One eye. I'm only opening one eye.
+civilian peek * timid | If something moves I'm going straight back.
+civilian peek * gruff | Show yourselves or clear off.
+civilian peek * chatty | Psst! Can anybody see them? Anybody?
+civilian peek * chatty | Oh, I shouldn't look. I'm looking.
+civilian peek * shrewd | Left, clear. Right... clear. For now.
+civilian peek * shrewd | Nobody's cheering. Nobody's screaming. Hm.
+
+civilian allclear * * | I think... I think they're gone.
+civilian allclear * * | You can come out now! It's quiet!
+civilian allclear * * | Is everyone all right?
+civilian allclear * * | It's over. It's over. Breathe.
+civilian allclear * * | Stay close to the houses, just in case.
+civilian allclear * * | What is happening to this island?
+civilian allclear * kind | Is everybody here? Let me look at you all.
+civilian allclear * timid | I'm out. I'm outside. I'm being very brave.
+civilian allclear * timid | I'll walk near the door. Very near the door.
+civilian allclear * gruff | About time. I've got work to do.
+civilian allclear * chatty | Did everyone see that?! I'm telling everyone about that!
+civilian allclear * chatty | You will not BELIEVE where I've been hiding!
+civilian allclear * shrewd | Gone. Count your purses, everyone.
+civilian allclear * shrewd | Let's all remember which way they went.
+
+civilian mourn * * | They only went out for bread...
+civilian mourn * * | Rest now. The sea has you.
+civilian mourn * * | Somebody should tell their family.
+civilian mourn * * | I should have done something.
+civilian mourn * * | We won't forget you. I promise.
+civilian mourn * * | They didn't deserve this.
+civilian mourn * kind | Sleep well, friend. I'll look after yours.
+civilian mourn * kind | I'll bring flowers in the morning. The yellow ones. You liked those.
+civilian mourn * timid | I'm sorry I ran. I'm so sorry.
+civilian mourn * gruff | You still owed me a drink, you old fool.
+civilian mourn * gruff | Damn it. Damn it all.
+civilian mourn * chatty | ...I don't know what to say. Me. Imagine that.
+civilian mourn * shrewd | There was no price on you. There shouldn't have been one to pay.
+
+civilian plead * * | Please! Please don't!
+civilian plead * * | I have a family! Please!
+civilian plead * * | Take what you want! Just let me go!
+civilian plead * * | I didn't do anything! I didn't do anything!
+civilian plead * * | No more, please, no more!
+civilian plead * * | I won't tell anyone! I swear it!
+civilian plead * kind | You don't have to do this. Please.
+civilian plead * timid | I'm nobody! I'm nobody at all!
+civilian plead * timid | P-p-please...
+civilian plead * gruff | Do it, then! But look at me when you do!
+civilian plead * chatty | Wait wait wait, we can talk about this! I'm GREAT at talking!
+civilian plead * shrewd | Name your price! There's always a price!
+civilian plead * shrewd | I'm worth more alive! Think about it!
+
+civilian dread * * | It's you... stay back! Stay away from me!
+civilian dread * * | I saw what you did.
+civilian dread * * | Don't come any closer. Please.
+civilian dread * * | That's the one! That's the one who did it!
+civilian dread * * | I've nothing to say to you. Nothing.
+civilian dread * * | Every night I see it again. What you did.
+civilian dread * kind | How could you? They had people who loved them.
+civilian dread * timid | N-no! Not you! Not again!
+civilian dread * timid | I didn't tell anyone! I didn't! Go away!
+civilian dread * gruff | You've got some nerve, showing your face here.
+civilian dread * gruff | Turn round and keep walking, killer.
+civilian dread * chatty | Everybody inside! They're BACK!
+civilian dread * shrewd | My door is closed. To you, it stays closed.
+civilian dread * shrewd | I know a killer's face when I've seen one work.
+
+child murder * * | AAAH! Mommy! DADDY!
+child murder * * | They fell down! They're not getting up!
+child murder * * | Run! Run run run!
+child murder * cheerful | That's not a game... that's not a game!
+child murder * shy | I don't want to see! I don't want to see!
+child murder * cheeky | I'm telling! I'm telling EVERYONE!
+
+child hush * * | I'm hiding. Shhh.
+child hush * * | They can't find me under here.
+child hush * * | I want to go home...
+child hush * cheerful | We're winning at hide and seek. We have to win.
+child hush * shy | I'm so small. Nobody sees small things.
+child hush * cheeky | If they come in I'll bite them.
+
+child peek * * | Is the bad one gone?
+child peek * * | I'll just look with one eye.
+child peek * * | Hello...?
+child peek * cheerful | Is it safe to play again?
+child peek * shy | You look first. Please.
+child peek * cheeky | I'm not scared. I'm scouting.
+
+child allclear * * | They're gone! I think they're gone!
+child allclear * * | Can somebody hold my hand?
+child allclear * * | Is it over now?
+child allclear * cheerful | We won! We hid the best!
+child allclear * shy | Can I stay near you?
+child allclear * cheeky | See? I scared them off.
+
+child plead * * | Please don't hurt me!
+child plead * * | I'll be good! I'll be so good!
+child plead * * | I want my mom!
+child plead * cheerful | I don't like this game! Stop!
+child plead * shy | Please... please...
+child plead * cheeky | My parents are REALLY strong! You'll see!
+
+child scared * * | They're fighting! Get out of the way!
+child scared * * | That's too loud! That's too close!
+child scared * * | Whoa, whoa, whoa! Run!
+child scared * cheerful | Ooh, a fight! A... big fight. Too big!
+child scared * shy | I don't like it when they shout...
+child scared * cheeky | I could take them! ...Later! Bye!
+
+marine outmatched * * | Hold your distance! Do NOT engage alone!
+marine outmatched * * | That's no ordinary pirate. Keep back!
+marine outmatched * * | Eyes on them. Nobody be a hero.
+marine outmatched * * | I can't take that one by myself.
+marine outmatched * dutiful | I need backup before I need a medal.
+marine outmatched * dutiful | Contain them until the others come!
+marine outmatched * stern | I know when a wall is a wall. We go round it.
+marine outmatched * stern | Patience. They'll make a mistake.
+marine outmatched * easy | Nope. No. Not on my salary.
+marine outmatched * easy | Do you know what the poster says?! I'm staying over HERE!
+
+marine callhelp * * | Backup! I need backup, now!
+marine callhelp * * | To me! All Marines, to me!
+marine callhelp * * | Sound the alarm! We've got a monster here!
+marine callhelp * * | I can't hold them alone! Get over here!
+marine callhelp * dutiful | Marines! Form on me! Protect the town!
+marine callhelp * stern | Every rifle on this street, on me. NOW.
+marine callhelp * easy | HELP! Anyone! Everyone! Bring friends!
+marine callhelp * easy | This is NOT a drill! Hurry up!
+
+marine charge * * | Together now! Forward!
+marine charge * * | We've got the numbers! Take them!
+marine charge * * | On my mark... go, go, GO!
+marine charge * * | Surround them! Don't let them breathe!
+marine charge * dutiful | For Justice! All together!
+marine charge * stern | Now they answer to all of us. Advance!
+marine charge * easy | Oh good, you're all here. Right! CHARGE!
+marine charge * easy | I feel much braver now!
+
+marine yield * * | All right! All right! I'm putting it down!
+marine yield * * | Don't! I yield! I yield!
+marine yield * * | My hands are up! See? They're up!
+marine yield * * | You win! You win, just don't...
+marine yield * dutiful | Do what you want with me. Leave the town alone.
+marine yield * stern | Tch. Go on, then. I won't beg.
+marine yield * easy | I have a cat! Who's going to feed my CAT?!
+marine yield * easy | I never liked this job! Let me go and I quit today!
+
+marine lost * * | Where did they go?
+marine lost * * | I've lost them. Eyes open.
+marine lost * * | They were right here a moment ago.
+marine lost * dutiful | Spread out. Check the alleys.
+marine lost * stern | They can't have gone far.
+marine lost * easy | Gone. And honestly? Good.
+
+pirate outmatched * * | Keep back! Do you know who that IS?!
+pirate outmatched * * | I'm brave, not stupid.
+pirate outmatched * * | That one's out of our league. Circle, circle!
+pirate outmatched * * | Don't let them get close!
+pirate outmatched * rowdy | Oh, they're BIG. Good. No, wait. Bad.
+pirate outmatched * rowdy | I'll have them! In a minute! When you lot get here!
+pirate outmatched * cunning | Never fight a fair fight. Never fight an unfair one either.
+pirate outmatched * cunning | Wait for their back. Everyone turns their back.
+pirate outmatched * loyal | Stay together, mates. Nobody goes in alone.
+pirate outmatched * loyal | I'll hold them off. Somebody warn the captain.
+
+pirate callhelp * * | Crew! Get over here!
+pirate callhelp * * | Oi! A hand! ANY hand!
+pirate callhelp * * | All of you, to me, or there won't be a me!
+pirate callhelp * * | It's a monster! Bring everyone!
+pirate callhelp * rowdy | FIGHT! Big one! Who's coming?!
+pirate callhelp * cunning | Boys! I've found you a famous head! Come and get it!
+pirate callhelp * loyal | Mates! I need you! Now!
+pirate callhelp * loyal | To me, crew! Shoulder to shoulder!
+
+pirate charge * * | Now! All of us!
+pirate charge * * | They can't hit everybody! GO!
+pirate charge * * | Get around behind them!
+pirate charge * * | That's all of us. Let's have them!
+pirate charge * rowdy | HAHA! NOW it's a party!
+pirate charge * rowdy | Pile on, lads!
+pirate charge * cunning | Three in front, one behind. Guess where I'll be.
+pirate charge * loyal | Together! Like always!
+
+pirate yield * * | Wait! Wait wait wait! I give up!
+pirate yield * * | I'm done! Look, empty hands!
+pirate yield * * | You've got me. Don't do it, mate.
+pirate yield * * | Parley! Is that still a thing? PARLEY!
+pirate yield * rowdy | Alright, you win this round! Just this round!
+pirate yield * cunning | Let's not be hasty. I know where there's treasure.
+pirate yield * cunning | A dead man owes you nothing. A living one owes you plenty.
+pirate yield * loyal | Me, then. Not my mates. Just me.
+
+pirate lost * * | Where'd they go?
+pirate lost * * | They've slipped off!
+pirate lost * * | Come out! ...No? Nothing?
+pirate lost * rowdy | Come back and FIGHT!
+pirate lost * cunning | Gone to ground. Smart.
+pirate lost * loyal | Eyes open, mates. They're near.

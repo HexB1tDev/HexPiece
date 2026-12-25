@@ -41,13 +41,17 @@ public final class SeaLines {
      * a fighter's battle cry, struck, a win, running, a comrade down; a townsperson's hurt and scared.
      */
     public static final String[] FIGHTER_EVENTS = {"battle", "struck", "victory", "flee", "allydown", "idle", "playerfell", "bounty",
-        "rain", "storm", "night", "haki", "seakingslain", "morning", "evening", "wounded"};
+        "rain", "storm", "night", "haki", "seakingslain", "morning", "evening", "wounded",
+        // weighing a foe (npc/Wits)
+        "outmatched", "callhelp", "charge", "yield", "lost"};
     /**
      * 4.7.4: and both: "idle", a word to itself or its crew now and then with a player near to hear it; "playerfell", a player died near
      * it; "bounty", a player near it got a new bounty.
      */
     public static final String[] TOWN_EVENTS = {"hurt", "scared", "idle", "playerfell", "bounty", "rain", "storm", "night", "haki",
-        "playerwon", "seakingslain", "morning", "evening", "wounded"};
+        "playerwon", "seakingslain", "morning", "evening", "wounded",
+        // afraid (server/Fear)
+        "murder", "hush", "peek", "allclear", "mourn", "plead", "dread"};
 
     /**
      * 4.7.6: which word an NPC standing about says unprompted (server/NpcBarks.idle), for a draw {@code roll} (0 to 1): in

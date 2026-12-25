@@ -61,8 +61,8 @@ public class Civilian extends PathfinderMob implements Wed, Bathes {
     private final PathPace pace = new PathPace();
     private boolean ready;
     private long nextWander;
-    private long runUntil = -1;
-    private LivingEntity runFrom;
+    /** What frightens it, and what it does about it. */
+    private com.hexhaki.piece.server.Fear fear;
     private long talkUntil = -1;
     private LivingEntity talkWith;
     /** 5.4.9 (a robbery: npc/Robbery): the robber it has put its fists up to, and until when; the Marine it runs to fetch, for whom. */
@@ -70,7 +70,7 @@ public class Civilian extends PathfinderMob implements Wed, Bathes {
     private long brawlUntil = -1;
     private long nextPunch;
     private SeaFighter fetchMarine;
-    private net.minecraft.server.level.ServerPlayer fetchFor;
+    private LivingEntity fetchFor;
     private long fetchUntil = -1;
 
     public Civilian(EntityType<? extends Civilian> type, Level level) {
@@ -137,7 +137,7 @@ public class Civilian extends PathfinderMob implements Wed, Bathes {
 
     /** {@code gesture} at {@code at}, a power seen (server/PowerTalk): it stands and looks for as long as that lasts. */
     public void marvel(LivingEntity at, Gesture gesture, long now) {
-        if (this.runFrom != null || this.gesture() != Gesture.NONE) {
+        if (this.fear().on() || this.gesture() != Gesture.NONE) {
             return;
         }
         this.marvels = at;
@@ -172,6 +172,10 @@ public class Civilian extends PathfinderMob implements Wed, Bathes {
     @Override
     protected void m_8099_() {
         this.f_21345_.m_25352_(0, new FloatGoal(this));
+        if (this.m_21573_() instanceof net.minecraft.world.entity.ai.navigation.GroundPathNavigation legs) {
+            legs.m_26477_(true); // it opens a door on its way, and shuts it behind it
+            this.f_21345_.m_25352_(1, new net.minecraft.world.entity.ai.goal.OpenDoorGoal(this, true));
+        }
         this.f_21345_.m_25352_(7, new Glances.AtPlayer(this));
         this.f_21345_.m_25352_(8, new Glances.About(this));
     }
@@ -355,10 +359,17 @@ public class Civilian extends PathfinderMob implements Wed, Bathes {
         this.wayUntil = until;
     }
 
-    /** 4.2.6: it stops running (the Love Kibble). */
+    /** Its fright (server/Fear): of its own temper, made when it is first asked for (its id is its own by then). */
+    public com.hexhaki.piece.server.Fear fear() {
+        if (this.fear == null) {
+            this.fear = new com.hexhaki.piece.server.Fear(this, SeaTalk.Temper.of(SeaTalk.Speaker.CIVILIAN, this.seed()));
+        }
+        return this.fear;
+    }
+
+    /** It stops running (the Love Kibble). */
     public void calm() {
-        this.runFrom = null;
-        this.runUntil = -1;
+        this.fear().calm(this.m_9236_().m_46467_());
     }
 
     /** 5.4.9: it puts up its fists to {@code robber} (npc/Robbery.FIGHT) for a while. */
@@ -366,18 +377,16 @@ public class Civilian extends PathfinderMob implements Wed, Bathes {
         this.brawlWith = robber;
         this.brawlUntil = now + CivilianRules.BRAWL_TICKS;
         this.talkWith = null;
-        this.runFrom = null;
-        this.runUntil = -1;
+        this.calm();
     }
 
-    /** 5.4.9: it runs to {@code marine} to report {@code robber} (npc/Robbery.FETCH). */
-    public void fetch(SeaFighter marine, net.minecraft.server.level.ServerPlayer robber, long now) {
+    /** It runs to {@code marine} to report {@code robber} (npc/Robbery.FETCH), or whoever it saw kill (server/Minds). */
+    public void fetch(SeaFighter marine, LivingEntity robber, long now) {
         this.fetchMarine = marine;
         this.fetchFor = robber;
         this.fetchUntil = now + CivilianRules.FETCH_TICKS;
         this.talkWith = null;
-        this.runFrom = null;
-        this.runUntil = -1;
+        this.calm();
     }
 
     /**
@@ -404,7 +413,7 @@ public class Civilian extends PathfinderMob implements Wed, Bathes {
         }
         if (this.fetchMarine != null) {
             SeaFighter marine = this.fetchMarine;
-            net.minecraft.server.level.ServerPlayer robber = this.fetchFor;
+            LivingEntity robber = this.fetchFor;
             if (now >= this.fetchUntil || !marine.m_6084_() || marine.m_9236_() != level || robber == null || !robber.m_6084_()) {
                 this.fetchMarine = null;
                 this.fetchFor = null;
@@ -418,8 +427,12 @@ public class Civilian extends PathfinderMob implements Wed, Bathes {
                 this.fetchFor = null;
                 com.hexhaki.piece.server.Bubbles.say(this, Robbery.report(this.seed() + (int) now));
                 com.hexhaki.piece.server.Bubbles.say(marine, Robbery.marineAnswer(this.seed() + (int) (now / 7)));
-                marine.grudge(robber, now + CivilianRules.MARINE_GRUDGE);
-                this.run(robber, now);
+                if (robber instanceof ServerPlayer player) {
+                    marine.grudge(player, now + CivilianRules.MARINE_GRUDGE);
+                } else {
+                    marine.feud(robber, now + CivilianRules.MARINE_GRUDGE);
+                }
+                this.fear().hear(robber, com.hexhaki.piece.mind.Fright.BLOWS, null, false, now + 40); // (its breath back first)
                 return false;
             }
             this.pace.chase(this, marine, CivilianRules.RUN_SPEED, now, 10);
@@ -428,18 +441,16 @@ public class Civilian extends PathfinderMob implements Wed, Bathes {
         return false;
     }
 
-    /** Runs from {@code from} for a while (an insult it was scared by, a blow, a fight near it). */
+    /** Runs from {@code from} (a robbery, raiders, a blow): to a house near by, and hides there a while. */
     public void run(LivingEntity from, long now) {
-        if (com.hexhaki.piece.server.ShipFamily.stands(this)) {
-            return;
-        }
-        this.runFrom = from;
-        this.runUntil = now + CivilianRules.RUN_TICKS;
+        this.fear().hear(from, com.hexhaki.piece.mind.Fright.BLOWS, null, false, now);
         this.talkWith = null;
-        if (this.marvels != null) {
-            this.act(Gesture.NONE, now);
-            this.marvels = null;
-        }
+    }
+
+    /** Gets out of {@code from}'s way (an insult that scared it): off a little, and an eye on them from there. */
+    public void shy(LivingEntity from, long now) {
+        this.fear().hear(from, com.hexhaki.piece.mind.Fright.NOISE, null, false, now);
+        this.talkWith = null;
     }
 
     @Override
@@ -464,27 +475,11 @@ public class Civilian extends PathfinderMob implements Wed, Bathes {
         if (this.busy(level, now)) {
             return; // 5.4.9: its fists up to a robber, or running for a Marine
         }
-        if (PathPace.beat(now, this, 20) && now >= this.runUntil) {
-            // a fight near it: it runs from the one fighting
-            AABB around = this.m_20191_().m_82400_(CivilianRules.FIGHT_NEAR);
-            for (SeaFighter fighter : level.m_6443_(SeaFighter.class, around, SeaFighter::fighting)) {
-                if (this.runFrom == null) {
-                    com.hexhaki.piece.server.NpcBarks.event(this, "scared", 0.4); // 4.7.2: a fight near it
-                }
-                this.run(fighter, now);
-                break;
-            }
-        }
-        if (this.runFrom != null && now < this.runUntil && this.runFrom.m_6084_()) {
-            if (PathPace.beat(now, this, 10)) {
-                double dx = this.m_20185_() - this.runFrom.m_20185_();
-                double dz = this.m_20189_() - this.runFrom.m_20189_();
-                double l = Math.max(0.1, Math.sqrt(dx * dx + dz * dz));
-                this.m_21573_().m_26519_(this.m_20185_() + dx / l * 10.0, this.m_20186_(), this.m_20189_() + dz / l * 10.0, CivilianRules.RUN_SPEED);
-            }
+        if (this.fear().drives(level, now)) {
+            this.talkWith = null; // running, hiding, at the door to look, or on the way out again
+            this.marvels = null;
             return;
         }
-        this.runFrom = null;
         if (com.hexhaki.piece.server.RomanceActs.tick(this, level, now)) {
             return; // 4.7.3: a kiss or a hug asked for
         }
@@ -544,14 +539,14 @@ public class Civilian extends PathfinderMob implements Wed, Bathes {
 
     /** 4.7.2: turns to look at {@code other} a moment (a famous player passing: server/NpcBarks). */
     public void glance(LivingEntity other) {
-        if (this.runFrom == null) {
+        if (!this.fear().on()) {
             this.m_21563_().m_24960_(other, 30.0F, 30.0F);
         }
     }
 
-    /** 4.7.2: whether it is running now. */
+    /** Whether it is running or hiding now. */
     public boolean running() {
-        return this.runFrom != null;
+        return this.fear != null && this.fear.on();
     }
 
     /** Struck, it runs from whoever struck it. */

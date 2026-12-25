@@ -79,6 +79,7 @@ public final class PowerTalk {
         }
         Seen seen = SEEN.computeIfAbsent(player.m_20148_(), id -> new Seen());
         long now = level.m_46467_();
+        Minds.power(player, now); // whoever may have to face them knows of it from now on
         if (now - seen.spokeAt < GAP || player.m_217043_().m_188500_() > 0.2 + cost / 80.0) {
             return;
         }

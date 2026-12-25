@@ -8,6 +8,7 @@ public class ServerLevel extends net.minecraft.world.level.Level implements net.
     /** getMaxBuildHeight (2.1.4) */ public int m_151558_() { throw new UnsupportedOperationException(); }
     /** getServer */ public net.minecraft.server.MinecraftServer m_7654_() { throw new UnsupportedOperationException(); }
     /** getDataStorage */ public net.minecraft.world.level.storage.DimensionDataStorage m_8895_() { throw new UnsupportedOperationException(); }
+    /** getPoiManager */ public net.minecraft.world.entity.ai.village.poi.PoiManager m_8904_() { throw new UnsupportedOperationException(); }
     /** players */ public java.util.List<ServerPlayer> m_6907_() { throw new UnsupportedOperationException(); }
     /** getBlockState */ public net.minecraft.world.level.block.state.BlockState m_8055_(net.minecraft.core.BlockPos pos) { throw new UnsupportedOperationException(); }
     /** noCollision(entity, box) (CollisionGetter) */ public boolean m_45756_(net.minecraft.world.entity.Entity entity, net.minecraft.world.phys.AABB box) { throw new UnsupportedOperationException(); }

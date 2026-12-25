@@ -143,6 +143,12 @@ public final class SeaTalkServer {
             Bubbles.say(npc, WANTED_LINES[Math.floorMod(npc.m_20148_().hashCode() + (int) (day(player)), WANTED_LINES.length)]);
             return true;
         }
+        if (npc instanceof Civilian witness && Minds.shuns(witness, player, player.m_9236_().m_46467_())) {
+            // it saw them kill: not a word with them, and out of their way
+            NpcBarks.event(npc, "dread", 1.0);
+            witness.run(player, player.m_9236_().m_46467_());
+            return true;
+        }
         if (npc instanceof Child && npc.m_5803_()) {
             Bubbles.say(npc, com.hexhaki.piece.family.ChildLines.ASLEEP);
             return true; // let it sleep
@@ -402,7 +408,7 @@ public final class SeaTalkServer {
                     fighter.grudge(player, now + GRUDGE);
                 }
                 if (reply.effect() == SeaTalk.Effect.FLEE && npc instanceof Civilian civilian) {
-                    civilian.run(player, now);
+                    civilian.shy(player, now);
                 }
                 if (reply.effect() == SeaTalk.Effect.FLEE && npc instanceof SeaFighter fighter) {
                     fighter.flee(player, now); // 4.2.7: a pirate told off by an Admiral runs for its life

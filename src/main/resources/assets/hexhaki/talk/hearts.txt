@@ -286,3 +286,38 @@ scared rowdy | Give them one from me, love!
 realm * | A whole island? I'd have been happy with flowers. ...I love it.
 realm * | Ours? All of it? Which beach do we kiss on first?
 realm * | You own the island now. You still take out the rubbish.
+
+# frightened (server/Fear): as standing.txt has them, a partner's own
+
+murder * | Oh no... oh no. Stay close to me. Please.
+murder * | Did you see...? Hold my hand. Don't let go.
+murder timid | I can't look. Tell me when I can look.
+murder gruff | Behind me, love. I mean it.
+murder chatty | {player}! {player}, did you SEE that?!
+
+hush * | Shh. {player} will find me. They always do.
+hush * | I'm all right. I'm all right. Come and get me, love.
+hush * | Please be safe out there, {player}.
+hush timid | Come back, come back, come back...
+
+peek * | {player}...? Is that you?
+peek * | I just want to see your face at this door.
+peek * | Is it you? Please let it be you.
+peek shrewd | If it isn't {player}, I'm not in.
+
+allclear * | You're all right! Let me look at you. Turn round.
+allclear * | It's quiet. Now come here and hold me.
+allclear * | Never do that to my heart again.
+allclear gruff | I wasn't worried. Come here.
+
+mourn * | They had somebody waiting too. Like I wait for you.
+mourn * | Hold me a moment. Just a moment.
+mourn * | Promise me we get to be old, {player}.
+
+plead * | {player}! {player}, HELP!
+plead * | Let me go! You don't know who's coming for me!
+plead * | You'll be so sorry when {player} gets here!
+
+dread * | That one. I saw what they did. Don't let them near me.
+dread * | Stay between us, love. I remember that face.
+dread * | I don't want them near our home.

@@ -475,7 +475,11 @@ Ships are never sold: they are built. Each part is made at a crafting table, and
   over to talk about it. You can give them your word, and they remember whether you kept it.
 - Keys in a talk: **1 to 9** answer, **0** goes back, **Space** shows all the words, **Esc** leaves.
 - A fighter of your own side who trusts you can be asked to **sail with you**. They follow you and fight whoever attacks you.
-- Fighters of the other side do not talk; they fight.
+- **People have eyes.** Whoever sees somebody killed runs, looks back and hides in the nearest house, each in a corner of their own. One at a
+  time they peek out of the door, and call the others once it is safe. Some run for a Marine. Witnesses remember a killer for days and will
+  not talk to them.
+- Fighters of the other side do not talk; they fight, **if they dare**. Marines and pirates weigh who stands before them: alone against a
+  famous name they keep their distance, call the others and come back together, or run. Break their line of sight and they lose you.
 - Hitting Marines, townspeople or children on an island gives you **wanted stars** there. Marines hunt you until you leave the
   island long enough for the stars to cool down.
 - Players form **crews** from the Crew page of the Captain's Log: one captain, officers and deckhands, all of the same side.

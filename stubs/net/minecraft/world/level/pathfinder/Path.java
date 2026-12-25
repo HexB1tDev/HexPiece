@@ -3,4 +3,7 @@ package net.minecraft.world.level.pathfinder;
 
 /** 5.0.0: a mob's path (PathNavigation's createPath gives none to a mob aboard a ship: mixin/PathNavigationMixin). */
 public class Path {
+    /** canReach */ public boolean m_77403_() { throw new UnsupportedOperationException(); }
+    /** getNodeCount */ public int m_77398_() { throw new UnsupportedOperationException(); }
+    /** getNode(index) */ public Node m_77375_(int index) { throw new UnsupportedOperationException(); }
 }

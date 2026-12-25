@@ -480,9 +480,9 @@ final class People {
 
         /** A cube of a woman's torso or legs in her curves (piece/Curves), of anybody else's as it is. */
         private void curved(Canvas to, int part, BufferedImage skin, int tint, int u, int v, double x, double y, double z, int w, int h, int d, double g) {
-            CURVES = this.woman && this.file == null ? new double[] {this.build().shoulders(), this.build().hips()} : null;
+            CURVES.set(this.woman && this.file == null ? new double[] {this.build().shoulders(), this.build().hips()} : null);
             cube(to, this.parts[part], skin, tint, u, v, x, y, z, w, h, d, g);
-            CURVES = null;
+            CURVES.remove();
         }
 
         private void bust(Canvas to, BufferedImage skin, int tint, boolean jacket) {
@@ -532,14 +532,15 @@ final class People {
     }
 
     /** The torso's and the hips' breadth of the woman whose cube is being drawn, in her curves; or null. */
-    static double[] CURVES;
+    static final ThreadLocal<double[]> CURVES = new ThreadLocal<>();
 
     private static void face(Canvas to, BufferedImage skin, int tint, double[] a, double[] b, double[] c, double[] d, double u0, double v0, double u1,
                              double v1) {
         double e = 0.01;
-        if (CURVES != null) {
+        double[] curves = CURVES.get(); // (each picture is drawn by a thread of its own)
+        if (curves != null) {
             double[][] uv = {{u0 / 64, v0 / 64}, {u1 / 64, v0 / 64}, {u1 / 64, v1 / 64}, {u0 / 64, v1 / 64}};
-            if (com.hexhaki.piece.Curves.lay(new double[][] {a, b, c, d}, uv, 1.0, CURVES[0], CURVES[1], 1.0, slice -> {
+            if (com.hexhaki.piece.Curves.lay(new double[][] {a, b, c, d}, uv, 1.0, curves[0], curves[1], 1.0, slice -> {
                 double[][] on = new double[4][];
                 for (int i = 0; i < 4; i++) {
                     on[i] = new double[] {Math.max(u0 + e, Math.min(u1 - e, u0 + (u1 - u0) * slice[i][3])) / 64,

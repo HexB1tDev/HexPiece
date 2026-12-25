@@ -1122,3 +1122,28 @@ M net/minecraft/world/entity/Mob m_7515_ ()Lnet/minecraft/sounds/SoundEvent;   #
 M net/minecraft/world/entity/Mob m_8100_ ()I   # [srg] getAmbientSoundInterval: joined.tsrg bgb "M ()I m_8100_"
 M net/minecraft/world/entity/LivingEntity m_6100_ ()F   # [srg] getVoicePitch: joined.tsrg bfz "eS ()F m_6100_"
 M net/minecraft/world/entity/LivingEntity m_6121_ ()F   # [srg] getSoundVolume: joined.tsrg bfz "eR ()F m_6121_"
+C net/minecraft/world/level/block/DoorBlock   # [srg] DoorBlock: joined.tsrg crp
+C net/minecraft/world/entity/ai/village/poi/PoiType   # [srg] PoiType: joined.tsrg brc
+C net/minecraft/world/entity/ai/village/poi/PoiTypes   # [srg] PoiTypes: joined.tsrg brd
+C net/minecraft/world/entity/ai/village/poi/PoiManager$Occupancy   # [srg] PoiManager$Occupancy: joined.tsrg bqz$b
+C net/minecraft/world/entity/ai/village/poi/PoiManager   # [srg] PoiManager: joined.tsrg bqz
+C net/minecraft/world/level/pathfinder/Node   # [srg] Node: joined.tsrg dxr
+C net/minecraft/world/level/pathfinder/Path   # [srg] Path: joined.tsrg dxt
+M net/minecraft/world/phys/AABB m_82377_ (DDD)Lnet/minecraft/world/phys/AABB;   # [srg] inflate: joined.tsrg eed "c (DDD)Leed; m_82377_"
+M net/minecraft/util/RandomSource m_188499_ ()Z   # [srg] nextBoolean: joined.tsrg apf "h ()Z m_188499_"
+M net/minecraft/world/entity/ai/navigation/PathNavigation m_7864_ (Lnet/minecraft/core/BlockPos;I)Lnet/minecraft/world/level/pathfinder/Path;   # [srg] createPath: joined.tsrg bpj "a (Lgu;I)Ldxt; m_7864_"
+M net/minecraft/world/entity/ai/navigation/PathNavigation m_26536_ (Lnet/minecraft/world/level/pathfinder/Path;D)Z   # [srg] moveTo: joined.tsrg bpj "a (Ldxt;D)Z m_26536_"
+M net/minecraft/world/level/pathfinder/Path m_77403_ ()Z   # [srg] canReach: joined.tsrg dxt "j ()Z m_77403_"
+M net/minecraft/world/level/pathfinder/Path m_77398_ ()I   # [srg] getNodeCount: joined.tsrg dxt "e ()I m_77398_"
+M net/minecraft/world/level/pathfinder/Path m_77375_ (I)Lnet/minecraft/world/level/pathfinder/Node;   # [srg] getNode: joined.tsrg dxt "a (I)Ldxr; m_77375_"
+M net/minecraft/world/level/pathfinder/Node m_77288_ ()Lnet/minecraft/core/BlockPos;   # [srg] asBlockPos: joined.tsrg dxr "a ()Lgu; m_77288_"
+M net/minecraft/world/level/block/DoorBlock m_153165_ (Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Z)V   # [srg] setOpen: joined.tsrg crp "a (Lbfj;Lcmm;Ldcb;Lgu;Z)V m_153165_"
+M net/minecraft/world/level/block/DoorBlock m_52815_ (Lnet/minecraft/world/level/block/state/BlockState;)Z   # [srg] isOpen: joined.tsrg crp "h (Ldcb;)Z m_52815_"
+M net/minecraft/world/level/block/DoorBlock m_52817_ (Lnet/minecraft/world/level/block/state/BlockState;)Z   # [srg] isWoodenDoor: joined.tsrg crp "n (Ldcb;)Z m_52817_"
+M net/minecraft/server/level/ServerLevel m_8904_ ()Lnet/minecraft/world/entity/ai/village/poi/PoiManager;   # [srg] getPoiManager: joined.tsrg aif "w ()Lbqz; m_8904_"
+M net/minecraft/world/entity/ai/village/poi/PoiManager m_27138_ (Ljava/util/function/Predicate;Ljava/util/function/Predicate;Lnet/minecraft/core/BlockPos;ILnet/minecraft/world/entity/ai/village/poi/PoiManager$Occupancy;)Ljava/util/stream/Stream;   # [srg] findAll: joined.tsrg bqz "a (Ljava/util/function/Predicate;Ljava/util/function/Predicate;Lgu;ILbqz$b;)Ljava/util/stream/Stream; m_27138_"
+M net/minecraft/core/Holder m_203565_ (Lnet/minecraft/resources/ResourceKey;)Z   # [srg] is: joined.tsrg he "a (Lacp;)Z m_203565_"
+F net/minecraft/world/entity/ai/village/poi/PoiTypes f_218060_ Lnet/minecraft/resources/ResourceKey;   # [srg] HOME: joined.tsrg brd "n f_218060_"
+M net/minecraft/world/entity/ai/control/MoveControl m_24988_ (FF)V   # [srg] strafe: joined.tsrg bly "a (FF)V m_24988_"
+M net/minecraft/world/entity/Entity m_20252_ (F)Lnet/minecraft/world/phys/Vec3;   # [srg] getViewVector: joined.tsrg bfj "f (F)Leei; m_20252_"
+F net/minecraft/world/entity/ai/village/poi/PoiManager$Occupancy ANY Lnet/minecraft/world/entity/ai/village/poi/PoiManager$Occupancy;   # [srg] an enum's own name: joined.tsrg bqz$b "c ANY"

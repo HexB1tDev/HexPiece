@@ -120,7 +120,14 @@ public enum Gesture {
      * of bread, the fern watered, the bonsai trimmed, the hair put right at the mirror, a look out to sea through the spyglass, a book, a
      * flower, a love letter, the linen folded.
      */
-    TEA(190), NIBBLE(164), WATER(124), TRIM(168), PREEN(200), SCAN(190), READ(250), SNIFF(126), WRITE(224), FOLD(150);
+    TEA(190), NIBBLE(164), WATER(124), TRIM(168), PREEN(200), SCAN(190), READ(250), SNIFF(126), WRITE(224), FOLD(150),
+    /**
+     * Afraid (mind/Fright, server/Fear), held until the next: the arms thrown up as they run, stopped to look back with a hand at the chest,
+     * down in hiding with the arms about themselves, leaning out at a door to look, on the knees with the arms over the head,
+     */
+    PANIC(1200), GLANCE(1200), HUDDLE(1200), PEEK(1200), COWER(1200),
+    /** the head bowed over somebody who fell there, both hands up and shaking, a hand at the mouth and the other arm waving the others over. */
+    MOURN(1200), HANDS_UP(1200), CALL(48);
 
     /** How long it lasts (ticks). */
     public final int ticks;
@@ -196,6 +203,11 @@ public enum Gesture {
     /** Whether it is a thing of their own at a ship's decoration (duo/Solo): client/cosy/SoloFx draws them at it, not the model. */
     public boolean solo() {
         return this.ordinal() >= TEA.ordinal() && this.ordinal() <= FOLD.ordinal();
+    }
+
+    /** Whether it is one of those of the frightened: each gives way to the next from wherever it is (client/npc/GestureFade). */
+    public boolean fright() {
+        return this.ordinal() >= PANIC.ordinal() && this.ordinal() <= CALL.ordinal();
     }
 
     /** Whether it is one of those hand in hand. */

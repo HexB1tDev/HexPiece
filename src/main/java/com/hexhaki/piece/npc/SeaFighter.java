@@ -549,18 +549,21 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
             }
         }
         AABB around = this.m_20191_().m_82400_(SeaRules.SIGHT);
-        LivingEntity best = null;
-        double nearest = Double.MAX_VALUE;
-        List<LivingEntity> seen = this.m_9236_().m_6443_(LivingEntity.class, around, this::foe);
-        for (LivingEntity other : seen) {
-            double distance = other.m_20280_(this);
-            if (distance < nearest) {
-                nearest = distance;
-                best = other;
+        List<LivingEntity> about = this.m_9236_().m_6443_(LivingEntity.class, around, this::foe);
+        about.sort(java.util.Comparator.comparingDouble(other -> other.m_20280_(this)));
+        long now = this.m_9236_().m_46467_();
+        for (int i = 0; i < Math.min(3, about.size()); i++) {
+            LivingEntity other = about.get(i);
+            // the one it is after already (npc/Wits follows whether it still sees them), one it hears behind it, or one it sees
+            if (other == this.foe || other.m_20280_(this) < HEARS * HEARS || com.hexhaki.piece.server.Minds.sees(this, other, false, now)) {
+                return other;
             }
         }
-        return best;
+        return null;
     }
+
+    /** So near it knows of a foe without seeing them (blocks). */
+    static final double HEARS = 4.0;
 
     boolean foeOrRevenge(LivingEntity other) {
         if (other == null || !other.m_6084_() || other.m_5833_() || this.ally(other) || this.dreads(other)) {
@@ -594,6 +597,71 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
     /** 4.7.2: whether it is fighting or running now (no words of greeting then). */
     public boolean busy() {
         return this.foe != null || this.move != null || this.runFrom != null;
+    }
+
+    /** How it goes about a fight. */
+    private Wits wits;
+
+    private Wits wits() {
+        if (this.wits == null) {
+            this.wits = new Wits(this);
+        }
+        return this.wits;
+    }
+
+    /** Until when it is one of a squad sent after somebody: it stands more than it would alone. */
+    private long sentUntil = -1;
+
+    boolean sent(long now) {
+        return now < this.sentUntil;
+    }
+
+    /** Whether it stands a fight whatever the odds: a ship's crew at their posts, a landing force, an event's own, those at home aboard. */
+    boolean resolved() {
+        net.minecraft.nbt.CompoundTag data = this.getPersistentData();
+        return data.m_128441_(com.hexhaki.piece.server.SeaShipsServer.CREW) || data.m_128441_(com.hexhaki.piece.server.WorldEvents.TAG)
+            || com.hexhaki.piece.server.SiegeServer.foe(this) || com.hexhaki.piece.fleet.Decks.aboard(this) != null;
+    }
+
+    /** Whether it runs for its life now. */
+    boolean running() {
+        return this.runFrom != null;
+    }
+
+    ServerPlayer leaderNow() {
+        return this.leaderSeen;
+    }
+
+    /** After {@code other}, at most every {@code least} ticks a new way. */
+    void near(LivingEntity other, double speed, long now, int least) {
+        this.pace.chase(this, other, speed, now, least);
+    }
+
+    void near(double x, double y, double z, double speed, long now, int least) {
+        this.pace.go(this, x, y, z, speed, now, least);
+    }
+
+    /** At its foe {@code distance} off: straight, or round to a side of its own when others go for them too. */
+    private void closes(double distance, long now) {
+        double speed = this.rank() == 0 ? 1.15 : 1.25;
+        double[] side = this.wits().side(this.foe, distance);
+        if (side != null) {
+            this.pace.go(this, side[0], side[1], side[2], speed, now, 8);
+        } else {
+            this.pace.chase(this, this.foe, speed, now, 5);
+        }
+    }
+
+    /** It has lost its foe: it lets them be. */
+    void lose(long now) {
+        this.foe = null;
+        this.endGesture(now);
+        this.nextWander = now + 60;
+    }
+
+    /** Whether nothing of its own blow is under way. */
+    private boolean still() {
+        return this.move == null && this.swordMove == null && this.chargeStart < 0 && this.releaseStart < 0 && this.clashAt < 0;
     }
 
     /** 5.6.7: its gun (null: none). */
@@ -649,6 +717,10 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
         double yaw = Math.atan2(way.f_82481_, way.f_82479_) + (this.m_217043_().m_188500_() - this.m_217043_().m_188500_()) * off;
         double pitch = Math.asin(Math.max(-1.0, Math.min(1.0, way.f_82480_))) + (this.m_217043_().m_188500_() - this.m_217043_().m_188500_()) * off * 0.7;
         Vec3 dir = new Vec3(Math.cos(yaw) * Math.cos(pitch), Math.sin(pitch), Math.sin(yaw) * Math.cos(pitch));
+        if (!this.wits().clear(eye, way, distance)) {
+            this.wits().steps(now); // one of its own is in the line: a step aside, and it holds its fire
+            return true;
+        }
         com.hexhaki.piece.server.GunShots.fire(this, gun, muzzle, dir, false);
         com.hexhaki.piece.PieceSounds.play(this, com.hexhaki.piece.gun.GunSounds.SHOT, 1.6F, 1.0F);
         this.f_19804_.m_135381_(AIM_AT, -1);
@@ -691,22 +763,36 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
             }
             this.foe = null;
         }
-        if (PathPace.beat(now, this, 10)) {
+        if (PathPace.beat(now, this, this.foe == null ? 20 : 10)) {
             LivingEntity found = this.findFoe();
             if (found != null) {
-                if (found != this.foe) {
+                if (found != this.foe && this.runFrom == null && !this.wits().losing()) {
                     com.hexhaki.piece.server.NpcBarks.event(this, "battle", 0.5); // 4.7.2: its battle cry
                 }
                 this.foe = found;
             }
         }
-        if (this.foe != null || this.move != null) {
+        if ((this.foe != null || this.move != null) && !this.gesture().fright() && this.gesture() != Gesture.LOOKOUT) {
             this.endGesture(now);
+        }
+        if (this.foe == null) {
+            this.wits().forget();
+        } else if (PathPace.beat(now, this, 20) && !this.wits().losing()) {
+            com.hexhaki.piece.server.Minds.fight(this, this.foe, level, now); // those by it get out of its way
         }
         // 4.2.7: a pirate near an Admiral runs for its life
         if (this.move == null && this.terror(level, now)) {
             this.endGesture(now);
             return;
+        }
+        if (this.foe != null && this.still()) {
+            if (this.wits().drives(level, now, this.foe)) {
+                this.f_19804_.m_135381_(AIM_AT, -1);
+                return; // off a little, back to the others, away, its hands up, or looking for them
+            }
+            if (this.gesture() != Gesture.NONE && this.gesture() != Gesture.CALL) {
+                this.endGesture(now);
+            }
         }
         if (this.style().sword()) {
             this.swordBrain(level, now);
@@ -737,7 +823,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
             return; // 5.6.7: a Marine with a gun shoots from where it stands
         }
         if (distance > SeaRules.STRIKE) {
-            this.pace.chase(this, this.foe, this.rank() == 0 ? 1.15 : 1.25, now, 5);
+            this.closes(distance, now);
             return;
         }
         this.m_21573_().m_26573_();
@@ -860,11 +946,18 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
             this.runFrom = null;
             return false;
         }
+        if (PathPace.beat(now, this, 10) && !this.dreads(this.runFrom) && this.wits().caught(this.runFrom, now)) {
+            this.foe = this.runFrom; // no further: its hands up, or its fists
+            this.runFrom = null;
+            this.m_21573_().m_26573_();
+            return false;
+        }
         if (PathPace.beat(now, this, 10)) {
-            double dx = this.m_20185_() - this.runFrom.m_20185_();
-            double dz = this.m_20189_() - this.runFrom.m_20189_();
-            double l = Math.max(0.1, Math.sqrt(dx * dx + dz * dz));
-            this.m_21573_().m_26519_(this.m_20185_() + dx / l * 12.0, this.m_20186_(), this.m_20189_() + dz / l * 12.0, TERROR_SPEED);
+            double[] to = this.m_21573_().m_26571_() || PathPace.beat(now, this, 30)
+                ? com.hexhaki.piece.server.Minds.away(this, this.runFrom.m_20185_(), this.runFrom.m_20189_(), 13.0, level) : null;
+            if (to != null && com.hexhaki.piece.server.Minds.take(com.hexhaki.piece.mind.MindBudget.Cost.PATH, now)) {
+                this.m_21573_().m_26519_(to[0], to[1], to[2], TERROR_SPEED);
+            }
         }
         return true;
     }
@@ -893,6 +986,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
     /** 6.0.7: hunts {@code player} down until {@code until}: it walks toward them from wherever it is and fights them once it sees them. */
     public void hunt(ServerPlayer player, long until) {
         this.huntFor = player.m_20148_().toString();
+        this.sentUntil = until;
         this.marchTo = false;
         this.marchUntil = until;
         this.nextMarch = 0;
@@ -1015,7 +1109,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
 
     /** True while it fights someone (civilians run from it). */
     public boolean fighting() {
-        return this.foe != null;
+        return this.foe != null && !this.wits().yields();
     }
 
     /** 5.4.2: whom it fights now (null: no one): a ship's crew chase a boarder over her deck (fleet/FleetShip.steer). */
@@ -1325,7 +1419,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
             return;
         }
         if (distance > SeaRules.STRIKE + 0.4) {
-            this.pace.chase(this, this.foe, this.rank() == 0 ? 1.15 : 1.25, now, 5);
+            this.closes(distance, now);
             return;
         }
         this.m_21573_().m_26573_();
@@ -1419,6 +1513,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
         }
         if (hurt && this.m_6084_() && source.m_7639_() instanceof LivingEntity attacker && attacker != this) {
             com.hexhaki.piece.server.NpcBarks.event(this, "struck", 0.35); // 4.7.2: struck
+            this.wits().struck(this.m_9236_().m_46467_());
         }
         if (hurt && source.m_7639_() instanceof LivingEntity attacker && this.dreads(attacker) && this.m_9236_() != null) {
             this.flee(attacker, this.m_9236_().m_46467_()); // 4.2.7: struck by an Admiral, it runs
