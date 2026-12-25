@@ -43,7 +43,7 @@ import net.minecraftforge.fml.common.Mod;
  *   <li>Beside their player, what a power leaves behind does not hurt them either: fire, lava, a blast, lightning, a fall
  *       ({@link #SAFE}), nor anything else that has no one behind it.</li>
  * </ul>
- * What nothing survives (the void, a command) still does what it does.
+ * On their way home (server/Homefront) nothing harms them at all. What nothing survives (the void, a command) still does what it does.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class Kin {
@@ -112,6 +112,10 @@ public final class Kin {
     public static void attacked(LivingAttackEvent event) {
         if (!(event.getEntity() instanceof Mob body) || !(body.m_9236_() instanceof ServerLevel level) || !ShipFamily.kind(body)
             || event.getSource().m_269533_(DamageTypeTags.f_268738_)) {
+            return;
+        }
+        if (Homefront.away(body)) {
+            event.setCanceled(true); // on its way home nothing harms it
             return;
         }
         DamageSource blow = event.getSource();

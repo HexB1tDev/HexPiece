@@ -1158,3 +1158,7 @@ M net/minecraft/world/entity/projectile/Projectile m_6686_ (DDDFF)V   # [srg] sh
 M net/minecraft/world/damagesource/DamageSources m_269390_ (Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/Entity;)Lnet/minecraft/world/damagesource/DamageSource;   # [srg] thrown: joined.tsrg beo "b (Lbfj;Lbfj;)Lben; m_269390_"
 F net/minecraft/sounds/SoundEvents f_12473_ Lnet/minecraft/sounds/SoundEvent;   # [srg] SNOWBALL_THROW: joined.tsrg amh "wN f_12473_"
 M net/minecraft/client/renderer/RenderType m_285907_ ()Lnet/minecraft/client/renderer/RenderType;   # [srg] gui: joined.tsrg fkf "C ()Lfkf; m_285907_", intermediary method_51784 (yarn RenderLayer.getGui)
+C net/minecraft/nbt/NbtIo   # [srg] joined.tsrg "rb net/minecraft/src/C_4939_", intermediary class_2507 (yarn NbtIo)
+M net/minecraft/nbt/NbtIo m_128928_ (Ljava/io/DataInput;)Lnet/minecraft/nbt/CompoundTag;   # [srg] read: joined.tsrg rb "a (Ljava/io/DataInput;)Lqr; m_128928_" (yarn NbtIo.read): a chunk of saved people read back
+M net/minecraft/nbt/ListTag m_128772_ (I)D   # [srg] getDouble: joined.tsrg qx "h (I)D m_128772_" (yarn NbtList.getDouble): a saved body's Pos
+F net/minecraft/world/entity/Entity$RemovalReason UNLOADED_TO_CHUNK Lnet/minecraft/world/entity/Entity$RemovalReason;   # [srg] joined.tsrg bfj$c "c UNLOADED_TO_CHUNK 146953" (an enum's constant keeps its name)

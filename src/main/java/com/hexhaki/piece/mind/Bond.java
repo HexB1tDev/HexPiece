@@ -17,8 +17,9 @@ import java.util.List;
 /**
  * How one of a player's own takes danger with the player beside them (pure, one step at a time; server/Bonds carries it out). They do not run
  * for the nearest house as a stranger does. Whoever sees it first says where it comes from. Then, by their heart and by how the player
- * stands against it, they keep behind the player's back, or stand by their shoulder and help; and where the player is no match for it, or they
- * are hurt themselves, or there are children to think of, they get away. Once it is over they come to the player, and see to a wound.
+ * stands against it, they keep behind the player's back, or stand by their shoulder and help. The one who loves them and their children never
+ * leave them for bad odds, only badly hurt, and then for home (server/Homefront); a crew's hand gets out of a fight that cannot be won. Once it
+ * is over they come to the player, and see to a wound.
  */
 public final class Bond {
     public enum Stage {
@@ -32,7 +33,7 @@ public final class Bond {
         BEHIND(Gesture.SHELTER),
         /** At the player's shoulder, the fists up, a stone now and then. */
         BESIDE(Gesture.FISTS),
-        /** Away from there, the children first: their own fright takes over (server/Fear). */
+        /** Away from there, the children first: home (server/Homefront), or wherever their own fright takes them (server/Fear). */
         AWAY(null),
         /** It is over: to the player. */
         AFTER(null),
@@ -59,8 +60,12 @@ public final class Bond {
      * @param theirs what is left of the player's
      * @param kids whether there are little ones of theirs about whom they have to take away
      * @param cares whether a wound of the player's can be seen to now
+     * @param insists whether nothing keeps them from standing up to it beside the one they love: a man for his, and whoever has a gun and can use it
      */
-    public record In(long now, int threats, double near, double player, double odds, double health, double theirs, boolean kids, boolean cares) {
+    public record In(long now, int threats, double near, double player, double odds, double health, double theirs, boolean kids, boolean cares, boolean insists) {
+        public In(long now, int threats, double near, double player, double odds, double health, double theirs, boolean kids, boolean cares) {
+            this(now, threats, near, player, odds, health, theirs, kids, cares, false);
+        }
     }
 
     /** Whoever is further from the player than this looks after themselves (blocks). */
@@ -69,9 +74,8 @@ public final class Bond {
     /** Their own health under which nobody stays; a child goes sooner. */
     static final double HURT = 0.35;
     static final double HURT_CHILD = 0.6;
-    /** The odds, each times their heart, under which they go; under which they go when there are children; from which they stand up to it. */
+    /** The odds, each times their heart, under which a hand of the crew goes; from which they stand up to it. */
     static final double GOES = 0.3;
-    static final double GOES_KIDS = 0.75;
     static final double STANDS = 1.0;
     /** How far past them the scales must tip for a change of mind, and how long one is kept (ticks). */
     static final double KEEPS = 0.2;
@@ -155,24 +159,25 @@ public final class Bond {
         double odds = in.odds() * heart;
         double keeps = was == Stage.BEHIND || was == Stage.BESIDE ? KEEPS : 0.0;
         if (who == Awe.Who.CHILD) {
-            return in.health() < HURT_CHILD || odds < GOES_KIDS * (1.0 - keeps) ? Stage.AWAY : Stage.BEHIND;
+            return in.health() < HURT_CHILD ? Stage.AWAY : Stage.BEHIND;
         }
         if (in.health() < HURT) {
             return Stage.AWAY;
         }
-        if (in.kids() && odds < GOES_KIDS * (1.0 - keeps)) {
+        if (who == Awe.Who.LOVE) {
+            if (in.insists() && in.health() > (was == Stage.BESIDE ? HURT : 0.5)) {
+                return Stage.BESIDE;
+            }
+        } else if (odds < GOES * (1.0 - keeps)) {
             return Stage.AWAY;
-        }
-        if (odds < GOES * (1.0 - keeps)) {
-            return stubborn(who, temper, in) ? Stage.BEHIND : Stage.AWAY;
         }
         double stands = STANDS * (was == Stage.BESIDE ? 1.0 - KEEPS : was == Stage.BEHIND ? 1.0 + KEEPS : 1.0);
         return odds >= stands && heart >= 0.95 && in.health() > 0.5 ? Stage.BESIDE : Stage.BEHIND;
     }
 
-    /** Whether they stay where they should go: some would sooner fall beside the one they love than leave them. */
+    /** Whether they stay where anybody else would go: they would sooner fall beside the one they love than leave them. */
     public static boolean stubborn(Awe.Who who, SeaTalk.Temper temper, In in) {
-        return who == Awe.Who.LOVE && heart(who, temper) >= 1.3 && !in.kids() && in.health() >= HURT && in.odds() * heart(who, temper) < GOES;
+        return who == Awe.Who.LOVE && in.health() >= HURT && in.odds() * heart(who, temper) < GOES;
     }
 
     /** One step. */
@@ -194,7 +199,8 @@ public final class Bond {
                     return this.go(Stage.AFTER, now);
                 }
                 if (in.player() > LEFT) {
-                    return this.go(in.threats() > 0 && in.near() < REACH ? Stage.AWAY : Stage.CALM, now); // left behind
+                    // left behind: a hand of the crew runs, the family catches up with them (server/Homefront)
+                    return this.go(in.threats() > 0 && in.near() < REACH && this.who == Awe.Who.CREW ? Stage.AWAY : Stage.CALM, now);
                 }
                 Stage next = choose(this.who, this.temper, in, this.stage);
                 if (next == Stage.AWAY || next != this.stage && t >= KEPT) {

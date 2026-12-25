@@ -33,7 +33,7 @@ public final class BondShots {
     private static final int TURNS = 58;
     private static final int LEAVES = 236;
 
-    private static final class One {
+    static final class One {
         String look;
         double x;
         double z;
@@ -263,7 +263,7 @@ public final class BondShots {
         }
     }
 
-    private static People.Body body(One one, boolean child, int now) {
+    static People.Body body(One one, boolean child, int now) {
         People.Body b = PeopleShots.body(one.look);
         b.x = one.x;
         b.z = one.z;

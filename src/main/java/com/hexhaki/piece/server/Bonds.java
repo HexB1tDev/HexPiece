@@ -360,7 +360,7 @@ public final class Bonds {
     }
 
     /** Whether nothing else has hold of it. Aboard a ship her people have their own ways (server/ShipFamily). */
-    private static boolean able(PathfinderMob body, long now) {
+    static boolean able(PathfinderMob body, long now) {
         Gesture gesture = ((Acts) body).gesture();
         return body.m_6084_() && !BossGuard.immovable(body) && !body.m_5803_() && !body.m_20159_() && !gesture.together() && !gesture.down() && !gesture.solo()
             && !Wreck.wrecked(body) && !RomanceActs.holds(body) && !ShipFamily.stands(body) && Decks.aboard(body) == null
@@ -384,7 +384,13 @@ public final class Bonds {
             }
         }
         return new Bond.In(now, all, Math.sqrt(near), Math.sqrt(body.m_20280_(player)), strength / Math.max(0.5, danger), body.m_21223_() / Math.max(1.0F, body.m_21233_()),
-            player.m_21223_() / Math.max(1.0F, player.m_21233_()), kids, now >= guard.nextTend);
+            player.m_21223_() / Math.max(1.0F, player.m_21233_()), kids, now >= guard.nextTend,
+            who == Awe.Who.LOVE && willing(body));
+    }
+
+    /** Whether {@code body}, the player's partner, would rather fight beside them than stand behind them: a man, or whoever carries a gun. */
+    static boolean willing(LivingEntity body) {
+        return !FamilyServer.female(body) || AimServer.armed(body);
     }
 
     /** Its tick, with its player in danger beside it: true while that moves it. */
@@ -431,7 +437,11 @@ public final class Bonds {
                 if (LEFT.size() > 256) {
                     LEFT.values().removeIf(at -> now - at > GONE);
                 }
-                Minds.fear(body).flees(from, Fright.BLOWS, now);
+                if (!Homefront.parted(body, player, true, now)) { // home, if there is one
+                    Minds.fear(body).flees(from, Fright.BLOWS, now);
+                }
+            } else if (stage == Bond.Stage.CALM && care.bond.who() != Awe.Who.CREW && was != Bond.Stage.AFTER && was != Bond.Stage.TEND) {
+                Homefront.parted(body, player, false, now); // it lost them in the fight: after them
             }
             return false;
         }
@@ -621,7 +631,7 @@ public final class Bonds {
             case AWAY -> {
                 boolean kids = who == Awe.Who.LOVE && in(body, care.player, guard, who, now).kids();
                 guard.nextWord = Math.min(guard.nextWord, now); // (nobody goes without a word)
-                word(body, care, guard, kids ? "kids" : "away", 1.0, now);
+                word(body, care, guard, kids ? "kids" : who != Awe.Who.CREW && Homefront.homed(body, care.player) ? "hurthome" : "away", 1.0, now);
                 if (kids) {
                     for (Care other : CARES.values()) {
                         other.called |= other.player == care.player && other.bond.who() == Awe.Who.CHILD;
@@ -766,6 +776,14 @@ public final class Bonds {
     private static boolean threatens(Guard guard, LivingEntity at) {
         Threat threat = guard.threats.get(at.m_19879_());
         return threat != null && threat.real;
+    }
+
+    /** {@code body} has somewhere else to be: it is by nobody's side any more. */
+    static void leaves(PathfinderMob body, long now) {
+        Care care = CARES.isEmpty() ? null : CARES.get(body.m_19879_());
+        if (care != null) {
+            ends(body, care, GUARDS.get(care.player.m_20148_()), now);
+        }
     }
 
     /** It is over for {@code body}. */

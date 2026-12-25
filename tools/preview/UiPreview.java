@@ -2207,6 +2207,38 @@ public class UiPreview {
             LogbookView.Layout layout = LogbookView.Layout.of(w, h);
             save(dir, (String) shot[0], w, h, c -> LogbookView.draw(c, layout, data, state, (String) shot[3], 7.2));
         }
+        // the Family page: a household spread over the sea, a small screen, one of them picked far away, nobody yet; then the map with them on it
+        java.util.List<com.hexhaki.piece.ui.FamilyView.Member> own = java.util.List.of(
+            new com.hexhaki.piece.ui.FamilyView.Member("a", "Tobias the Fisherman", 0, true, "running home, 64 blocks north-east", true, 312, 71, -1204, true, true, false, false),
+            new com.hexhaki.piece.ui.FamilyView.Member("b", "Finn", 1, false, "by your side", true, 268, 70, -1160, true, true, true, false),
+            new com.hexhaki.piece.ui.FamilyView.Member("c", "Marigold", 2, false, "at home, 1,340 blocks south-west", true, -690, 68, -212, true, false, false, true),
+            new com.hexhaki.piece.ui.FamilyView.Member("d", "Rosalind", 2, false, "being looked for...", false, 0, 0, 0, true, false, false, false),
+            new com.hexhaki.piece.ui.FamilyView.Member("e", "Old Barnaby", 3, false, "aboard your ship, 210 blocks east", true, 480, 64, -1150, true, true, false, false));
+        Object[][] families = {
+            {"family", "a", "family:come:a", 640, 360, 5}, {"family-far", "c", "family:pick:b", 640, 360, 5}, {"family-small", "a", "", 427, 240, 5},
+            {"family-lost", "d", "family:set", 480, 270, 5}, {"family-none", "", "", 640, 360, 0}, {"family-wide", "a", "family:allhome", 960, 540, 5}};
+        for (Object[] shot : families) {
+            int n = (Integer) shot[5];
+            com.hexhaki.piece.ui.FamilyView.latest = new com.hexhaki.piece.ui.FamilyView.Data(own.subList(0, n), n == 0 ? "" : "Where you set it, 1,338 blocks south-west",
+                n > 0, n > 0, n == 0 ? "" : "Tobias the Fisherman is on the way to you");
+            com.hexhaki.piece.island.Chart.here = true;
+            com.hexhaki.piece.island.Chart.x = 268;
+            com.hexhaki.piece.island.Chart.z = -1160;
+            com.hexhaki.piece.island.Chart.yaw = 180.0F; // facing north
+            LogbookView.State state = new LogbookView.State(LogbookView.FAMILY);
+            state.familyPick = (String) shot[1];
+            int w = (Integer) shot[3];
+            int h = (Integer) shot[4];
+            LogbookView.Layout layout = LogbookView.Layout.of(w, h);
+            save(dir, (String) shot[0], w, h, c -> LogbookView.draw(c, layout, LogbookView.sample(0, false), state, (String) shot[2], 7.2));
+        }
+        for (int[] size : new int[][] {{640, 360}, {427, 240}}) { // the same household on the map
+            com.hexhaki.piece.ui.FamilyView.latest = new com.hexhaki.piece.ui.FamilyView.Data(own, "", true, false, "");
+            LogbookView.State state = new LogbookView.State(LogbookView.MAP);
+            state.chartScale = 5.0;
+            LogbookView.Layout layout = LogbookView.Layout.of(size[0], size[1], LogbookView.MAP);
+            save(dir, "family-map-" + size[0], size[0], size[1], c -> LogbookView.draw(c, layout, LogbookView.sample(0, false), state, "", 7.2));
+        }
         // the hammer's Flag tab aboard a crew's ship: its captain's to draw on; closed to a deckhand, under the crew's banner
         Object[][] flags = {{"crew-flag", true, "tool:fill", 640, 360}, {"crew-flag-closed", false, "", 640, 360},
             {"crew-flag-small", false, "", 427, 240}};

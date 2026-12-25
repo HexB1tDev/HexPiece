@@ -16,14 +16,15 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 
-/** What a player's own say in danger ({@code assets/hexhaki/talk/kin.txt}, written as npc/HeartLines' are, each word {@code who_word}; server/Bonds). */
+/** What a player's own say in danger ({@code assets/hexhaki/talk/kin.txt}, written as npc/HeartLines' are, each word {@code who_word}; server/Bonds, server/Homefront). */
 public final class KinLines {
     public static final String PATH = "/assets/hexhaki/talk/kin.txt";
     /** What there is to say, and whether the children have it to say too. */
-    public static final List<String> WORDS = List.of("ahead", "behind", "left", "right", "many", "great", "cover", "away", "after", "hurt");
+    public static final List<String> WORDS = List.of("ahead", "behind", "left", "right", "many", "great", "cover", "away", "after", "hurt",
+        "rally", "insist", "gohome", "hurthome", "comes");
     public static final List<String> GROWN = List.of("stand", "tend");
     /** What only the one who loves them says. */
-    public static final List<String> LOVE = List.of("stay", "kids");
+    public static final List<String> LOVE = List.of("stay", "kids", "keeps", "sethome", "nohome");
     private static HeartLines loaded;
 
     private KinLines() {

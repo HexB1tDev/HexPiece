@@ -290,6 +290,7 @@ public final class AimTests {
             // aimed, the barrel points where they look; lowered, at the floor ahead of them
             float[] way = Stances.barrel(two, 1.0F, 20.0F, -10.0F, new float[4], 0.0F);
             float lean = Stances.pose(two, 1.0F, 20.0F, -10.0F, new float[4], 0.0F, 0.0F, 1.0F)[0][3];
+            Check.that(lean == 0.0F, "whoever stands as taught stands upright");
             Check.that(Math.abs(way[0] - 20.0F) < 0.01F && Math.abs(way[1] - lean + 10.0F) < 0.01F, "straight at it: " + way[0] + ", " + way[1]);
             float[] low = Stances.barrel(two, 0.0F, 0.0F, 0.0F, new float[4], 0.0F);
             Check.that(two ? low[1] < -40.0F && low[0] < -40.0F : low[1] > 40.0F, "lowered: a pistol at the floor, a long gun up across the chest");

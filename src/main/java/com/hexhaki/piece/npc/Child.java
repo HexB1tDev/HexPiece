@@ -48,7 +48,7 @@ public class Child extends PathfinderMob implements Acts {
     static final EntityDataAccessor<Integer> GESTURE_START = SynchedEntityData.m_135353_(Child.class, EntityDataSerializers.f_135028_);
     /** Whose power it stands looking at (null: no one's). */
     private LivingEntity marvels;
-    static final String SAVED = "HexPieceChild";
+    public static final String SAVED = "HexPieceChild";
     /** On a child whose days are counted by the ages as they are now ({@link ChildRules#renewed}). */
     private static final String AGES = "Ages";
     /** How many looks: the first half daughters'. */
@@ -260,6 +260,9 @@ public class Child extends PathfinderMob implements Acts {
 
     public void follow(boolean follow) {
         this.saved().m_128379_("Following", follow);
+        if (follow) {
+            com.hexhaki.piece.server.Homefront.follows(this);
+        }
     }
 
     /** The bed it sleeps in ({x, y, z} of its head end), or null (server/ChildBeds). */
@@ -490,6 +493,9 @@ public class Child extends PathfinderMob implements Acts {
             this.grow(now);
             com.hexhaki.piece.server.ShipFamily.brush(this, now);
         }
+        if (PathPace.beat(now, this, 100)) {
+            com.hexhaki.piece.server.Homefront.beat(this, level, now);
+        }
         ServerPlayer parent = this.parentSeen(level, now);
         ChildRules.Age age = this.age();
         if (this.grownTo != null && age != this.grownTo && parent != null) {
@@ -506,6 +512,11 @@ public class Child extends PathfinderMob implements Acts {
             this.m_21573_().m_26573_();
             this.fear().calm(now);
             return; // in its parent's arms
+        }
+        if (com.hexhaki.piece.server.Homefront.goes(this, level, now)) {
+            this.talkWith = null; // on its way home
+            this.marvels = null;
+            return;
         }
         if (com.hexhaki.piece.server.HoldupServer.drives(this, level, now)) {
             this.talkWith = null; // its parent points a gun at it, and it shoots back with two fingers
@@ -524,6 +535,10 @@ public class Child extends PathfinderMob implements Acts {
         if (age.walks() && com.hexhaki.piece.server.Bonds.drives(this, level, now)) {
             this.talkWith = null; // behind its parent
             this.marvels = null;
+            return;
+        }
+        if (com.hexhaki.piece.server.Homefront.rallies(this, level, now)) {
+            this.marvels = null; // the island is hot for its parent: behind them
             return;
         }
         if (age.walks() && this.fear().drives(level, now)) {
@@ -558,7 +573,11 @@ public class Child extends PathfinderMob implements Acts {
             this.nextWander = now + 80 + this.m_217043_().m_188503_(140);
             double angle = this.m_217043_().m_188500_() * Math.PI * 2;
             double reach = 2 + this.m_217043_().m_188500_() * 4;
-            this.m_21573_().m_26519_(this.m_20185_() + Math.cos(angle) * reach, this.m_20186_(), this.m_20189_() + Math.sin(angle) * reach, 0.8);
+            double[] about = com.hexhaki.piece.server.Homefront.waits(this);
+            if (about == null) {
+                about = new double[] {this.m_20185_(), this.m_20186_(), this.m_20189_()};
+            }
+            this.m_21573_().m_26519_(about[0] + Math.cos(angle) * reach, about[1], about[2] + Math.sin(angle) * reach, 0.8);
         }
     }
 
@@ -612,6 +631,9 @@ public class Child extends PathfinderMob implements Acts {
             return false; // nothing harms a baby, nor a little one held
         }
         boolean hurt = super.m_6469_(source, com.hexhaki.piece.server.ShipFamily.spared(this, source, amount));
+        if (hurt) {
+            com.hexhaki.piece.server.Homefront.struck(this);
+        }
         if (hurt && this.blow() <= 0.0F && source.m_7639_() instanceof LivingEntity attacker && attacker != this && this.m_9236_() != null) {
             this.run(attacker, this.m_9236_().m_46467_());
         }

@@ -82,8 +82,14 @@ Done: 1 to 5, 7, 8 (1.5.3); 9 and the titles of 6 (1.5.4); the sweep for bugs an
     they're for some reason going to the town like the normal NPCs and hiding, which is not what I want at all. So I like, and also there
     has to be a way to find your spouse because I cannot find mine, bro. Like it's impossible to find them."
 
+14. (with a picture of the partner with his fists up in 1.5.8's scene) "I think it's time we talk about this position, bro. What is this?
+    Like bending forward? I've seen that in the shooting, like teaching animation. [...] Because it just looks fucking weird. I don't
+    know why they're bending forward like that."
+
 Plan: one release each, in this order: Light (1.5.7), 13 (1.5.8: a spouse who cannot be found comes before any polish), the Conqueror's
 release with 12's two others (1.5.9), Ice (1.6.0), then Gura, Magu,
 Mera, Suna, Noro, Beri, Mochi, Ito, Horo, Jiki, Tori, Ryu, Neko, Uo, Ushi, Supa, Kuku, Shari, Kiro, Sube, Bane, Bomu, Fuku. A fruit's own
 sounds: tools/fruit_sounds.py. Before every one of them: tools/dev/locked.sh (Nika and Soru as they were in 1.5.6).
-Done: Light (1.5.7). Open: the rest.
+Done: Light (1.5.7), 13 (1.5.8; a small child neither shoots nor fights, a grown one with lessons fights with the fists, guns are a partner's), 14 (1.5.8: these
+bodies have no waist, so a lean tips all of them over: whoever stands, stands upright; BondTests and AimTests hold it).
+Open: the rest.

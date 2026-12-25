@@ -7,5 +7,6 @@ public class ListTag extends java.util.AbstractList<Tag> implements Tag {
     }
     @Override public Tag get(int index) { throw new UnsupportedOperationException(); }
     @Override public int size() { throw new UnsupportedOperationException(); }
+    /** getDouble(index) (1.5.8: a saved body's place) */ public double m_128772_(int index) { throw new UnsupportedOperationException(); }
     /** getCompound(index) */ public CompoundTag m_128728_(int index) { throw new UnsupportedOperationException(); }
 }

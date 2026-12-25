@@ -599,6 +599,26 @@ public final class ShipFamily {
         }
     }
 
+    /** One of {@code owner}'s, of UUID {@code id}, taken out of those kept for the next ship; null: they are not among them. */
+    static CompoundTag fetch(ServerLevel any, UUID owner, UUID id) {
+        Kept kept = kept(any);
+        List<CompoundTag> people = kept.people.get(owner);
+        CompoundTag found = null;
+        for (CompoundTag body : people == null ? List.<CompoundTag>of() : people) {
+            if (body.m_128403_("UUID") && id.equals(body.m_128342_("UUID"))) {
+                found = body;
+            }
+        }
+        if (found != null) {
+            people.remove(found);
+            if (people.isEmpty()) {
+                kept.people.remove(owner);
+            }
+            kept.m_77762_();
+        }
+        return found;
+    }
+
     static Kept kept(ServerLevel any) {
         return any.m_7654_().m_129783_().m_8895_().m_164861_(Kept::load, Kept::new, DATA);
     }

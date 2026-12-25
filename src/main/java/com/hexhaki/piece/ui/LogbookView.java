@@ -33,15 +33,16 @@ import java.util.List;
  *   <li>Legend ({@link LegendView}): the titles, the auras, the head effects and the Dread.</li>
  *   <li>Abilities ({@link AbilitiesPage}): every power that is not the fruit's, and the blades.</li>
  *   <li>Crew ({@link CrewView}).</li>
+ *   <li>Family ({@link FamilyView}): where everybody of the player's is, called to them or sent home from here.</li>
  *   <li>Bank ({@link BankView}): the Hexes carried and kept, and the last that came and went.</li>
  * </ul>
  * A list page is a scrolling list of sections on the left and the picked line in detail on the right, the nine quick slots under it
  * (click one, or press its key, to put the picked ability there).
  */
 public final class LogbookView {
-    public static final String[] TABS = {"Masteries", "Haki", "Fruit", "Quests", "Legend", "Abilities", "Crew", "Bank", "Map"};
+    public static final String[] TABS = {"Masteries", "Haki", "Fruit", "Quests", "Legend", "Abilities", "Crew", "Family", "Bank", "Map"};
     /** The tabs' words where the full ones have no room. */
-    static final String[] SHORT = {"Stats", "Haki", "Fruit", "Quests", "Legend", "Powers", "Crew", "Bank", "Map"};
+    static final String[] SHORT = {"Stats", "Haki", "Fruit", "Quests", "Legend", "Powers", "Crew", "Family", "Bank", "Map"};
     /** The first page: the Masteries ({@link MasteriesView}). */
     public static final int OVERVIEW = 0;
     /** The three Haki ({@link HakiView}). */
@@ -56,18 +57,21 @@ public final class LogbookView {
     public static final int ABILITIES = 5;
     /** The crew ({@link CrewView}). */
     public static final int CREW = 6;
+    /** The player's family, and where each of them is ({@link FamilyView}). */
+    public static final int FAMILY = 7;
     /** The purse and the bank ({@link BankView}). */
-    public static final int BANK = 7;
+    public static final int BANK = 8;
     /** The chart of every island anyone has found ({@link ChartView}). */
-    public static final int MAP = 8;
+    public static final int MAP = 9;
     static final int HEADING_H = 24;
     static final int ROW_H = 13;
-    /** The header's height, the tabs' line's, a tab's width. */
+    /** The header's height, the tabs' line's, the most a tab is wider than its word. */
     static final int HEAD = 31;
     static final int TABS_H = 15;
-    static final int TAB_W = 92;
+    static final int TAB_SPARE = 14;
     /** Each tab's symbol. */
-    static final Glyph[] TAB_GLYPHS = {Glyph.STAR, Glyph.HAKI, Glyph.FRUIT, Glyph.SCROLL, Glyph.CROWN, Glyph.SWORDS, Glyph.FLAG, Glyph.BANK, Glyph.MAP};
+    static final Glyph[] TAB_GLYPHS = {Glyph.STAR, Glyph.HAKI, Glyph.FRUIT, Glyph.SCROLL, Glyph.CROWN, Glyph.SWORDS, Glyph.FLAG, Glyph.HOUSE, Glyph.BANK,
+        Glyph.MAP};
     /**
      * One line of a list: a move, a technique or an upgrade. {@code key}: its key cap ("G", "Ctrl+R", "M1", "-"); {@code info}: how it
      * is used ("tap or hold", "3.0s recharge"); {@code lock}: what it still needs (shown while not {@code open}); {@code ability}: the
@@ -126,6 +130,8 @@ public final class LogbookView {
         public String typed = "";
         public boolean renaming;
         public String crewPick = "";
+        /** The Family page's: the one picked (their UUID). */
+        public String familyPick = "";
         public String armed = "";
         public double armedAt = -10;
         // the Haki page's: the attribute points just went into (its ordinal) and when; the Fruit page's: the move picked (its id, or
@@ -183,11 +189,35 @@ public final class LogbookView {
             return tab == MAP ? wide(width, height) : of(width, height);
         }
 
+        /** How the tabs are written here: their symbols and full words (0), their symbols and short ones (1), the short words alone (2). */
+        int written() {
+            int room = this.x1 - this.x0 - 14;
+            return all(0) <= room ? 0 : all(1) <= room ? 1 : 2;
+        }
+
+        private static int all(int written) {
+            int sum = 0;
+            for (int i = 0; i < TABS.length; i++) {
+                sum += need(written, i);
+            }
+            return sum;
+        }
+
+        /** The room tab {@code index} takes: its word, its symbol, the air about them and the gap after it. */
+        private static int need(int written, int index) {
+            return wordWidth(written == 0 ? TABS[index] : SHORT[index]) + (written < 2 ? 13 : 0) + 12;
+        }
+
+        /** Each tab as wide as its word asks, what room is left shared among them. */
         public int[] tab(int index) {
-            int w = Math.min(TAB_W, (this.x1 - this.x0 - 14) / TABS.length);
-            int x = this.x0 + 8 + index * w;
+            int written = this.written();
+            int spare = Math.min(TAB_SPARE, Math.floorDiv(this.x1 - this.x0 - 14 - all(written), TABS.length));
+            int x = this.x0 + 8;
+            for (int i = 0; i < index; i++) {
+                x += need(written, i) + spare;
+            }
             int y = this.y0 + HEAD + 1;
-            return new int[] {x, y, x + w - 4, y + TABS_H};
+            return new int[] {x, y, x + need(written, index) + spare - 4, y + TABS_H};
         }
 
         /** The close button, top right. */
@@ -228,6 +258,21 @@ public final class LogbookView {
     }
 
     private LogbookView() {
+    }
+
+    /** About how wide {@code word} is in the game's own font, where there is no canvas to ask. */
+    static int wordWidth(String word) {
+        int w = 0;
+        for (int i = 0; i < word.length(); i++) {
+            w += switch (word.charAt(i)) {
+                case 'i' -> 2;
+                case 'l' -> 3;
+                case 't' -> 4;
+                case 'f', 'k' -> 5;
+                default -> 6;
+            };
+        }
+        return w;
     }
 
     static boolean inside(int[] box, double x, double y) {
@@ -330,6 +375,9 @@ public final class LogbookView {
         if (tab == CREW) {
             out.addAll(CrewView.buttons(data.crew()));
         }
+        if (tab == FAMILY) {
+            out.addAll(FamilyView.buttons(FamilyView.latest));
+        }
         if (tab == OVERVIEW && data.progress().free() > 1) {
             out.add(new String[] {"spread", "Spread evenly"});
         }
@@ -398,6 +446,9 @@ public final class LogbookView {
         if (state.tab == CREW) {
             return CrewView.at(c, l, data.crew(), state, x, y, data.crewAge());
         }
+        if (state.tab == FAMILY) {
+            return FamilyView.at(c, l, FamilyView.latest, state, x, y);
+        }
         if (state.tab == BANK) {
             return BankView.at(l, x, y);
         }
@@ -433,7 +484,7 @@ public final class LogbookView {
         header(c, l, data, time);
         for (int i = 0; i < TABS.length; i++) {
             int[] box = l.tab(i);
-            String word = TAB_GLYPHS[i] + " " + (c.width(TAB_GLYPHS[i] + " " + TABS[i]) > box[2] - box[0] - 4 ? SHORT[i] : TABS[i]);
+            String word = l.written() == 2 ? SHORT[i] : TAB_GLYPHS[i] + " " + (l.written() == 0 ? TABS[i] : SHORT[i]);
             tab(c, box, word, badge(data, i), state.tab == i, ("tab:" + i).equals(hover), i == OVERVIEW || i == FRUIT || i == CREW);
         }
         DeckUi.rule(c, l.x0 + 1, l.y0 + HEAD + TABS_H + 1, l.x1 - 1);
@@ -450,6 +501,8 @@ public final class LogbookView {
             LegendView.draw(c, l, data, state, hover, time);
         } else if (state.tab == CREW) {
             CrewView.draw(c, l, data.crew(), state, hover, time, data.crewAge());
+        } else if (state.tab == FAMILY) {
+            FamilyView.draw(c, l, FamilyView.latest, state, hover);
         } else if (state.tab == BANK) {
             BankView.draw(c, l, state, hover);
         } else if (state.tab == MAP) {
@@ -563,6 +616,9 @@ public final class LogbookView {
         }
         if (state.tab == CREW) {
             return CrewView.hint(data.crew(), state);
+        }
+        if (state.tab == FAMILY) {
+            return FamilyView.hint(FamilyView.latest);
         }
         if (state.tab == HAKI) {
             return HakiView.hint(data, hover);

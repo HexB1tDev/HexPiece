@@ -126,8 +126,8 @@ notnow * | Not now, {player}. This isn't the moment for straw.
 notnow gruff | Now? Look around you.
 fix_feet * | Feet apart. Oh. That's... I don't wobble any more.
 fix_feet gruff | Wider. Right. Like on a deck.
-fix_hips * | Lean into it, not away. As if it owed me money.
-fix_hips timid | Towards it? I want to go away from it!
+fix_hips * | Straight up, not leaning away from it. As if it owed me money.
+fix_hips timid | Straight? All of me wants to be further away from it!
 fix_arms * | Elbow in, arms out straight. There. It stopped waving about.
 fix_arms chatty | Your hands are warm. Sorry. Elbow. Yes. Concentrating!
 fix_head * | Eyes open. Right. That does seem useful.

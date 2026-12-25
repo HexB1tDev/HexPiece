@@ -141,6 +141,7 @@ scanned net/minecraft/core/particles/ParticleTypes none
 scanned net/minecraft/core/registries/Registries none
 scanned net/minecraft/nbt/CompoundTag 5ec5e639edc9272b4101ab4d3105b9f9cb009750e0f3f57961694bacaa25223c
 scanned net/minecraft/nbt/ListTag none
+scanned net/minecraft/nbt/NbtIo 971383f071074fb79e7c4fd9d3b0b600c44bb3be2341a9ccd9d8e035c293cc8b
 scanned net/minecraft/nbt/NbtUtils none
 scanned net/minecraft/network/FriendlyByteBuf 10ca188e9fe836d72be1297c8aba28ebe049a18a1e0f0024b9f7337b8ecf6560
 added net/minecraft/network/FriendlyByteBuf writeItemStack FriendlyByteBuf writeItemStack(ItemStack,boolean)

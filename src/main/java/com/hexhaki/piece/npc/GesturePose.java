@@ -1011,36 +1011,34 @@ public final class GesturePose {
         float shake = (float) Math.sin(t * 1.55);
         switch (gesture) {
             case SHELTER -> {
-                // bent small behind the other's back, the near hand on it, the far one at the chest; an eye past them, now on this side, now on that
+                // close behind the other's back, the near hand on it, the far one at the chest; an eye past them, now on this side, now on that
                 float side = (float) Math.sin(t * Math.PI * 2.0 / 118.0);
                 float past = Math.signum(side) * smooth(Math.abs(side) * 1.9F);
                 arm(p, RIGHT_ARM, -73.0F + 1.2F * breath, 6.0F + 4.0F * past, 0.0F);
                 arm(p, LEFT_ARM, -55.0F + 0.8F * shake, 33.0F, 0.0F);
-                p[BODY][PITCH] = -12.0F + 0.8F * breath;
-                p[BODY][ROLL] = 8.0F * past;
+                p[BODY][ROLL] = 7.0F * past;
                 p[BODY][YAW] = 5.0F * past;
-                p[BODY][Y] = -0.03F;
                 p[HEAD][ROLL] = 9.0F * past;
-                p[HEAD][PITCH] = 7.0F;
+                p[HEAD][PITCH] = 3.0F;
                 p[HEAD][YAW] = -9.0F * past;
-                p[RIGHT_LEG][PITCH] = 19.0F;
-                p[LEFT_LEG][PITCH] = -3.0F;
+                p[RIGHT_LEG][PITCH] = 5.0F;
+                p[LEFT_LEG][PITCH] = -4.0F;
             }
             case FISTS -> {
-                // side on, both fists up before the chin, the leading one feeling forward; from one foot to the other
+                // upright and side on, the feet planted, both fists up before the chest, the leading one feeling forward; from one foot to the
+                // other. (A body here has no waist: any lean tips all of it over from the hips, so somebody who stands never leans.)
                 float step = (float) Math.sin(t * Math.PI * 2.0 / 24.0);
                 float feint = hump(t % 97.0F, 60.0F, 74.0F, 4.0F);
-                arm(p, LEFT_ARM, -92.0F - 4.0F * step - 8.0F * feint, 19.0F - 12.0F * feint, 0.0F);
-                arm(p, RIGHT_ARM, -79.0F + 4.0F * step, -31.0F, 0.0F);
-                p[BODY][YAW] = 17.0F - 8.0F * feint;
-                p[BODY][PITCH] = -8.0F - 3.0F * feint;
-                p[BODY][Y] = -0.03F + 0.025F * Math.abs(step);
-                p[HEAD][YAW] = -15.0F + 8.0F * feint;
-                p[HEAD][PITCH] = 9.0F + 2.0F * feint;
-                p[RIGHT_LEG][PITCH] = 26.0F + 4.0F * step;
-                p[LEFT_LEG][PITCH] = -12.0F + 4.0F * step;
-                p[RIGHT_LEG][ROLL] = 4.0F;
-                p[LEFT_LEG][ROLL] = -4.0F;
+                arm(p, LEFT_ARM, -74.0F - 3.0F * step - 16.0F * feint, 21.0F - 15.0F * feint, 0.0F);
+                arm(p, RIGHT_ARM, -60.0F + 3.0F * step, -33.0F, 0.0F);
+                p[BODY][YAW] = 16.0F - 10.0F * feint;
+                p[BODY][Y] = -0.02F + 0.02F * Math.abs(step);
+                p[HEAD][YAW] = -15.0F + 10.0F * feint;
+                p[HEAD][PITCH] = 4.0F;
+                p[RIGHT_LEG][PITCH] = 11.0F + 1.5F * step;
+                p[LEFT_LEG][PITCH] = -9.0F + 1.5F * step;
+                p[RIGHT_LEG][ROLL] = 5.0F;
+                p[LEFT_LEG][ROLL] = -5.0F;
             }
             default -> {
                 // TEND: bent to it, one hand steadying, the other going round and round it; a last look up: better?

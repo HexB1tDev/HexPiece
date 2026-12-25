@@ -46,6 +46,8 @@ public final class LogbookScreen extends Screen {
     private long dataAt;
     /** When the Crew page last asked the server for a fresh copy (its candidates' distances, who is on). */
     private long crewAskedAt;
+    /** When the Family page last did (where everybody is by now). */
+    private long familyAskedAt;
 
     public LogbookScreen() {
         this(LogbookView.OVERVIEW);
@@ -89,6 +91,10 @@ public final class LogbookScreen extends Screen {
         if (this.state.tab == LogbookView.CREW && System.currentTimeMillis() - this.crewAskedAt > CREW_EVERY_MS) {
             this.askCrew();
         }
+        if (this.state.tab == LogbookView.FAMILY && System.currentTimeMillis() - this.familyAskedAt > CREW_EVERY_MS
+            || this.state.tab == LogbookView.MAP && this.familyAskedAt == 0L) {
+            this.askFamily(com.hexhaki.piece.ui.FamilyView.REFRESH, "");
+        }
         this.hold();
         LocalPlayer me = Minecraft.m_91087_().f_91074_;
         com.hexhaki.piece.island.Chart.here = me != null && me.m_9236_().m_46472_() == net.minecraft.world.level.Level.f_46428_;
@@ -115,6 +121,9 @@ public final class LogbookScreen extends Screen {
         this.state.armed = "";
         if (this.state.tab == LogbookView.CREW) {
             this.askCrew();
+        }
+        if (this.state.tab == LogbookView.FAMILY || this.state.tab == LogbookView.MAP) {
+            this.askFamily(com.hexhaki.piece.ui.FamilyView.REFRESH, "");
         }
     }
 
@@ -200,6 +209,12 @@ public final class LogbookScreen extends Screen {
         PieceNetwork.toServer(C2SCrew.of(CrewRules.Op.REFRESH, ""));
     }
 
+    /** The Family page asked for again, or a press on it sent (server/FamilyPage). */
+    private void askFamily(int act, String id) {
+        this.familyAskedAt = System.currentTimeMillis();
+        PieceNetwork.toServer(new com.hexhaki.piece.network.C2SFamily(act, id));
+    }
+
     /** A press of the Crew page sent to the server (server/CrewServer.act). */
     private void send(CrewView.Send send) {
         if (send != null) {
@@ -234,6 +249,11 @@ public final class LogbookScreen extends Screen {
         }
         if (at.startsWith("crew:")) {
             this.send(CrewView.click(data.crew(), this.state, at));
+        } else if (at.startsWith("family:")) {
+            com.hexhaki.piece.ui.FamilyView.Send press = com.hexhaki.piece.ui.FamilyView.click(this.state, at);
+            if (press != null) {
+                this.askFamily(press.act(), press.id());
+            }
         } else if (at.startsWith("qfilter:")) {
             this.state.questFilter = Integer.parseInt(at.substring(8)); // the Quests page's kind filter
             this.state.scroll = 0;
@@ -362,6 +382,11 @@ public final class LogbookScreen extends Screen {
             this.state.scroll = Math.max(0, Math.min(max, this.state.scroll - (int) Math.signum(delta) * 2));
             return true;
         }
+        if (this.state.tab == LogbookView.FAMILY) {
+            int max = com.hexhaki.piece.ui.FamilyView.maxScroll(this.layout(), com.hexhaki.piece.ui.FamilyView.latest);
+            this.state.scroll = Math.max(0, Math.min(max, this.state.scroll - (int) Math.signum(delta)));
+            return true;
+        }
         if (this.state.tab == LogbookView.FRUIT) {
             int max = com.hexhaki.piece.ui.FruitView.maxScroll(this.layout(), this.data().shop());
             this.state.scroll = Math.max(0, Math.min(max, this.state.scroll - (int) Math.signum(delta)));
@@ -423,6 +448,10 @@ public final class LogbookScreen extends Screen {
                 }
                 if (this.state.tab == LogbookView.LEGEND) {
                     com.hexhaki.piece.ui.LegendView.step(this.layout(), this.state, keyCode == 264 ? 1 : -1);
+                    return true;
+                }
+                if (this.state.tab == LogbookView.FAMILY) {
+                    com.hexhaki.piece.ui.FamilyView.step(this.layout(), com.hexhaki.piece.ui.FamilyView.latest, this.state, keyCode == 264 ? 1 : -1);
                     return true;
                 }
                 if (this.state.tab == LogbookView.OVERVIEW) {

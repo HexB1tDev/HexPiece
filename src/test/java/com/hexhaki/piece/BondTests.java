@@ -54,6 +54,10 @@ public final class BondTests {
         return new In(now, threats, 8.0, 2.0, odds, health, 1.0, kids, false);
     }
 
+    private static In insists(long now, double odds, double health) {
+        return new In(now, 1, 8.0, 2.0, odds, health, 1.0, false, false, true);
+    }
+
     private static Stage choose(Who who, Temper temper, double odds, double health, boolean kids) {
         return Bond.choose(who, temper, in(0, 1, odds, health, kids), null);
     }
@@ -65,11 +69,17 @@ public final class BondTests {
         Check.that(choose(Who.LOVE, Temper.TIMID, 1.3, 1.0, false) == Stage.BEHIND, "a timid one keeps behind them");
         Check.that(choose(Who.LOVE, Temper.TIMID, 9.0, 1.0, false) == Stage.BEHIND, "however good they are");
         Check.that(choose(Who.LOVE, Temper.KIND, 0.6, 1.0, false) == Stage.BEHIND, "in an even fight they keep behind the player");
-        Check.that(choose(Who.LOVE, Temper.KIND, 0.6, 1.0, true) == Stage.AWAY, "but with children about they take them away");
-        Check.that(choose(Who.LOVE, Temper.KIND, 1.5, 1.0, true) != Stage.AWAY, "unless there is little to fear");
-        Check.that(choose(Who.LOVE, Temper.KIND, 0.1, 1.0, false) == Stage.AWAY, "they know when they cannot help");
-        Check.that(choose(Who.LOVE, Temper.GRUFF, 0.1, 1.0, false) == Stage.BEHIND, "a gruff one will not hear of it");
-        Check.that(choose(Who.LOVE, Temper.GRUFF, 0.1, 1.0, true) == Stage.AWAY, "except for the children's sake");
+        Check.that(choose(Who.LOVE, Temper.KIND, 0.6, 1.0, true) == Stage.BEHIND, "the children keep behind them too");
+        for (Temper temper : TOWN) {
+            for (double odds = 0.0; odds < 5.0; odds += 0.05) {
+                Check.that(choose(Who.LOVE, temper, odds, 1.0, false) != Stage.AWAY, "the one who loves them never leaves them for bad odds");
+                Check.that(Bond.choose(Who.LOVE, temper, insists(0, odds, 1.0), null) == Stage.BESIDE, "one who insists stands beside them, whatever comes");
+            }
+            Check.that(Bond.choose(Who.LOVE, temper, insists(0, 1.0, 0.4), null) == Stage.BEHIND && Bond.choose(Who.LOVE, temper, insists(0, 1.0, 0.4), Stage.BESIDE)
+                == Stage.BESIDE && Bond.choose(Who.LOVE, temper, insists(0, 1.0, 0.3), Stage.BESIDE) == Stage.AWAY, "until they can hardly stand");
+            Check.that(Bond.stubborn(Who.LOVE, temper, in(0, 1, 0.1, 1.0, false)) && !Bond.stubborn(Who.LOVE, temper, in(0, 1, 0.1, 0.2, false))
+                && !Bond.stubborn(Who.CREW, temper, in(0, 1, 0.1, 1.0, false)), "that they should go they know");
+        }
         Check.that(choose(Who.CREW, Temper.GRUFF, 0.1, 1.0, false) == Stage.AWAY, "that much only love does");
         for (Who who : List.of(Who.LOVE, Who.CREW)) {
             for (Temper temper : TOWN) {
@@ -87,6 +97,7 @@ public final class BondTests {
             for (double odds = 0.0; odds < 6.0; odds += 0.1) {
                 Stage stage = choose(Who.CHILD, temper, odds, 1.0, false);
                 Check.that(stage == Stage.BEHIND || stage == Stage.AWAY, "a child never stands up to it");
+                Check.that(stage == Stage.BEHIND, "nor leaves their parent for bad odds");
             }
             Check.that(choose(Who.CHILD, temper, 3.0, 1.0, false) == Stage.BEHIND && choose(Who.CHILD, temper, 3.0, 0.5, false) == Stage.AWAY,
                 "behind their parent, and away once hurt");
@@ -157,7 +168,7 @@ public final class BondTests {
         for (now = 5; left.stage() != Stage.BEHIND; now += 5) {
             left.step(in(now, 1, 2.0, 1.0, false));
         }
-        Check.that(left.step(new In(now, 1, 6.0, 40.0, 2.0, 1.0, 1.0, false, false)) == Stage.AWAY, "left alone with it, a child runs");
+        Check.that(left.step(new In(now, 1, 6.0, 40.0, 2.0, 1.0, 1.0, false, false)) == Stage.CALM, "left behind, a child does not run anywhere: they catch up");
     }
 
     /** Nobody dithers between two things while the scales swing a little. */
@@ -271,6 +282,13 @@ public final class BondTests {
                     }
                 }
                 was = pose;
+            }
+        }
+        for (Gesture stands : List.of(Gesture.SHELTER, Gesture.FISTS)) {
+            for (float t = 10.0F; t < 300.0F; t += 1.0F) {
+                float[][] pose = GesturePose.pose(stands, t);
+                Check.that(Math.abs(pose[0][3]) < 1.0F, stands + " stands upright: the whole body tips with any lean");
+                Check.that(Math.abs(pose[4][3]) < 14.0F && Math.abs(pose[5][3]) < 14.0F, stands + " has both feet on the ground");
             }
         }
         Check.that(Stage.BEHIND.gesture == Gesture.SHELTER && Stage.BESIDE.gesture == Gesture.FISTS && Stage.TEND.gesture == Gesture.TEND, "each at its place");

@@ -982,6 +982,8 @@ public final class BossTests {
         Map.entry("server/NoroMoves.java", "its own shots (bodies through NoroSlow.slow)"),
         Map.entry("server/HieMoves.java", "freezes through HieFreeze.freeze"),
         Map.entry("server/NikaAwakening.java", "whoever felled its user only loses its aim at a body nothing can harm"),
+        Map.entry("server/Homefront.java", "a player's own family, by the player's side and on the way home: never a boss"),
+        Map.entry("server/FamilyRoll.java", "one of a player's own family brought back where they were: never a boss"),
         Map.entry("server/Rage.java", "whoever aims at its user only loses that aim at a body nothing can harm"),
         Map.entry("treasure/BuriedChest.java", "its chest"));
 

@@ -2,7 +2,10 @@
 # who: love (the player's girlfriend, boyfriend or spouse), child (their own), crew (who sails with them)
 # word: ahead, behind, left, right (where it comes from), many (three of them or more), great (somebody truly dangerous); cover (they get behind
 #   the player), stand (they stand by them), stay (they should go, and do not), away (they get away), kids (they get the children away),
-#   after (it is over), hurt (it is over, and the player is hurt), tend (a wound seen to)
+#   after (it is over), hurt (it is over, and the player is hurt), tend (a wound seen to), rally (the island turns hot: they gather round the
+#   player), insist (they stand there, set on fighting; a child on being brave), keeps (they stand there, no fighter), gohome (told to go home, they
+#   run), hurthome (hurt in the fight, they go home), comes (called, or home is safe again: they come), sethome (this is home now), nohome (here
+#   it cannot be)
 # ------------------------------------------------------------------------------------------------ the one who loves them
 love_ahead * | {player}, there! Right in front of you!
 love_ahead * | Here it comes. Eyes front, love!
@@ -60,6 +63,54 @@ love_tend * | There. Kissed better, more or less.
 love_tend * | Hold still. You face down half the sea, and a bandage makes you squirm?
 love_tend kind | Shh. I've got you. Nearly done.
 love_tend shrewd | That's my good handkerchief. You owe me a handkerchief.
+love_rally * | That's a lot of Marines asking after you. I'm not leaving your side.
+love_rally * | The whole island's looking for you. Then they can look for the both of us.
+love_rally * | I heard the bells. I'm here. Where you go, I go.
+love_rally gruff | They're coming for you? Good. Saves me looking for them.
+love_rally timid | My hands are shaking. I'm staying anyway.
+love_rally chatty | They've put your face on EVERY wall! It's a good drawing! I'm staying with you!
+love_rally kind | Whatever you've done, I'm with you. We'll talk about it after.
+love_rally shrewd | Ships in the bay, squads on the road. Stay close and let me think.
+love_insist * | Let me fight with you, {player}. I'm not made of glass.
+love_insist * | I can take the one on the left. Just give me the one on the left!
+love_insist * | Stand behind you? No. Beside you.
+love_insist * | Say the word and I'm in. Say it. Come on, say it!
+love_insist * | You always do the fighting. Tonight we share.
+love_insist gruff | I've been in worse than this. Move over and let me swing.
+love_insist gruff | One of them. Just let me have ONE of them.
+love_insist timid | I'm scared stiff, and I'd still rather fight than watch you do it alone.
+love_insist chatty | I've got fists! Two of them! I've been saving them for this!
+love_insist kind | Nobody lays a hand on you while I'm standing here.
+love_insist shrewd | Two of us, one wall at our backs. That's how we win this. Let me help.
+love_keeps * | I'm staying right here with you. Don't even start.
+love_keeps * | Just tell me where to stand. I'm not going without you.
+love_keeps * | Keep them in front of us and I'll keep my hand on your back.
+love_keeps gruff | They'll have to drag me off you.
+love_keeps timid | Talk to me. Anything. It helps when you talk.
+love_keeps shrewd | If you mean to fight here, know where the way out is. I do.
+love_gohome * | Fine! Fine, I'm going! But you come home to me, {player}!
+love_gohome * | All right. Home. If you're not back by supper I'm coming to get you.
+love_gohome * | I hate this. I'm going. Be careful!
+love_gohome gruff | Bah! I had them right where I wanted them. I'm going, I'm going!
+love_gohome timid | Going! Oh, thank you. Be safe, be safe, be safe!
+love_gohome kind | I'll keep a light in the window. Come back to it.
+love_gohome chatty | Going! I'll put the kettle on! Don't die! I mean it about the dying!
+love_gohome shrewd | Sensible. I'll have the door barred and the bandages out.
+love_hurthome * | I'm hurt... I have to get home. Finish it and come to me!
+love_hurthome * | I can't, I'm bleeding. I'm going home. Please hurry!
+love_hurthome gruff | It's a scratch! ...It's not a scratch. I'm going home.
+love_comes * | You called? I'm coming, I'm coming!
+love_comes * | On my way, {player}!
+love_comes * | There you are. I came as fast as I could.
+love_comes gruff | Missed me, did you? Coming.
+love_comes chatty | Coming! I left something on the stove! It's fine! Coming!
+love_sethome * | Here? Yes. Yes, I can see us here. This is home, then.
+love_sethome * | Our home. Say it again. Our home!
+love_sethome gruff | Roof's a bit low. It'll do. It's ours.
+love_sethome kind | Then this is where I'll be, whenever you need finding.
+love_sethome shrewd | Good walls, one door, near the water. You chose well.
+love_nohome * | We can't live here, silly. Let's find somewhere with a floor.
+love_nohome * | Here? No, love. Stand somewhere solid and ask me again.
 # ------------------------------------------------------------------------------------------------ their children
 child_ahead * | {player}! {player}, look! There!
 child_ahead * | A bad one! Right there!
@@ -88,6 +139,26 @@ child_after cheeky | I helped! I made faces at them!
 child_after shy | Can you pick me up now?
 child_hurt * | You've got an ouch! Does it hurt? Do you need a hug?
 child_hurt * | You're bleeding, {player}... I can blow on it. That helps.
+child_rally * | {player}, there are soldiers everywhere! I'm staying with you!
+child_rally * | Can I stand behind you? I'm going to stand behind you.
+child_rally * | Why are they all looking for you? Did you do something COOL?
+child_rally cheeky | They've got your face on a poster! Can I have one?
+child_rally shy | I'm holding on to your coat. I won't let go.
+child_rally cheerful | It's all right, {player}! We're together!
+child_insist * | I'm not scared! I'm only standing behind you because it's nice here!
+child_insist * | I can help! I can throw things! I'm really good at throwing!
+child_insist * | When I'm big I'll fight them all for you, {player}!
+child_insist cheeky | Let me at them! ...After you. You go first.
+child_insist shy | Are they going to come over here? Please say no.
+child_insist cheerful | You're going to win. You always win.
+child_gohome * | Okay! I'm running! I'm running really fast! Look!
+child_gohome * | You're coming too, right? Right, {player}?
+child_gohome cheeky | Aww! I never get to see the good part!
+child_gohome shy | Come home soon. Promise?
+child_hurthome * | Ow, ow, ow! I want to go home!
+child_hurthome * | It hurts, {player}! I'm going home!
+child_comes * | Coming! Wait for me! Wait for me!
+child_comes * | {player}! {player}! I'm here!
 # ------------------------------------------------------------------------------------------------ whoever sails with them
 crew_ahead * | Trouble ahead, captain!
 crew_ahead * | Dead ahead! Here they come!
@@ -118,3 +189,14 @@ crew_hurt * | Captain, you're hurt! Sit down before you fall down!
 crew_hurt * | That needs looking at, captain. No, now.
 crew_tend * | Hold still, captain. I've patched sails worse than this.
 crew_tend * | There. It'll hold till the next one.
+crew_rally * | The island's up in arms, captain. I'm on you.
+crew_rally * | Marines on the way. Where do you want me?
+crew_rally gruff | About time this place livened up. I'm with you, captain.
+crew_insist * | Give the order, captain. My hands are itching.
+crew_insist * | Say when, and we go through them.
+crew_gohome * | Back to the ship, aye! I'll have her ready to sail!
+crew_gohome * | Aye, captain! Don't be long!
+crew_hurthome * | I'm no good like this, captain. I'll be aboard!
+crew_hurthome * | Took a bad one. Heading back to the ship!
+crew_comes * | Coming, captain!
+crew_comes * | On my way! What do you need?

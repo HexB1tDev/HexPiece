@@ -152,7 +152,11 @@ public final class SeaTalk {
         ASK_1(""), ASK_2(""), ASK_3(""), ASK_4(""), ASK_5(""), ASK_6(""),
         ANSWER_1(""), ANSWER_2(""), ANSWER_3(""), ANSWER_4(""), ANSWER_5(""), ANSWER_6(""),
         /** A gun of their own, and learning to shoot it (server/AimServer; its words depend on whether they have one). */
-        GUN("I want you to learn to shoot.");
+        GUN("I want you to learn to shoot."),
+        /** Out of danger (server/Homefront): they run home; the whole family does; and which place that is. */
+        GO_HOME("Go home, quick!"),
+        ALL_HOME("Everyone, go home!"),
+        SET_HOME("This is our home now.");
 
         /** How many subjects a page has room for, and how many answers. */
         public static final int ASKS = 6;
@@ -259,18 +263,45 @@ public final class SeaTalk {
         /** The two of them hand in hand (server/RomanceActs). */
         NEAR,
         /** A conversation: its pages are the server's (server/DialogueServer). */
-        TALK
+        TALK,
+        /** They go home, or everybody of the player's does; this is home from now on (server/Homefront). */
+        GO_HOME, ALL_HOME, SET_HOME
     }
 
     /**
      * Everything a page depends on: who is talking (its speaker, temper, rank 0 to 2 for a fighter, a woman or not, its given name, its
      * seed, its trade for a civilian), the flag the player sails under, its trust in them, whether it sails with them (and follows), and
      * what has been said: today's talk, its name asked, the topics it has told them about (bits), today's news, today's kind word; room for
-     * another to sail with them.
+     * another to sail with them. {@code home}: what there is to say of where they live: 1 to come and live aboard, 2 they do, and with either
+     * {@link #GOES}, {@link #HOT}, {@link #HERE} and {@link #WARM}.
      */
     public record Context(Speaker speaker, Temper temper, int rank, boolean female, String given, int seed, Trade trade, Faction player,
                           int regard, boolean ally, boolean following, boolean chattedToday, boolean asked, int learned, boolean newsToday,
                           boolean kindToday, boolean allyRoom, Family family, Standing standing, int home) {
+        /** Added to {@code home}: they can go home now; there is danger about; this place can be made the home; the Marines hunt the player here. */
+        public static final int GOES = 4;
+        public static final int HOT = 8;
+        public static final int HERE = 16;
+        public static final int WARM = 32;
+
+        /** Of living aboard: 0 nothing, 1 to come and live aboard, 2 to live ashore again. */
+        public int berth() {
+            return this.home & 3;
+        }
+
+        public boolean goes() {
+            return (this.home & GOES) != 0;
+        }
+
+        /** Whether there is danger about, and they are the player's own. */
+        public boolean hot() {
+            return (this.home & HOT) != 0;
+        }
+
+        public boolean warm() {
+            return (this.home & WARM) != 0;
+        }
+
         /** No ship of the player's near to live on. */
         public Context(Speaker speaker, Temper temper, int rank, boolean female, String given, int seed, Trade trade, Faction player, int regard,
                        boolean ally, boolean following, boolean chattedToday, boolean asked, int learned, boolean newsToday, boolean kindToday,
@@ -281,7 +312,7 @@ public final class SeaTalk {
 
         /** Whether it lives aboard the player's ship. */
         public boolean aboard() {
-            return this.home == 2;
+            return this.berth() == 2;
         }
 
         public Context(Speaker speaker, Temper temper, int rank, boolean female, String given, int seed, Trade trade, Faction player, int regard,
@@ -491,6 +522,25 @@ public final class SeaTalk {
     /** The answers it allows now on the first page. */
     public static List<Choice> choices(Context c) {
         List<Choice> out = new ArrayList<>();
+        if (c.hot()) {
+            // no time for anything else
+            if (c.goes()) {
+                out.add(Choice.GO_HOME);
+                out.add(Choice.ALL_HOME);
+            }
+            if (c.speaker() == Speaker.CHILD && small(c)) {
+                out.add(Choice.PICK_UP);
+            }
+            if (c.speaker() == Speaker.CHILD ? !small(c) || c.family().kid().age().walks() : c.family().partner() || c.ally()) {
+                out.add(c.following() ? Choice.STAY : Choice.FOLLOW);
+            }
+            out.add(Choice.LEAVE);
+            return out;
+        }
+        if (c.warm() && c.goes()) {
+            out.add(Choice.GO_HOME); // before anything else there is to say
+            out.add(Choice.ALL_HOME);
+        }
         if (c.speaker() == Speaker.CHILD && small(c)) {
             boolean walks = c.family().kid().age().walks();
             out.add(Choice.PICK_UP);
@@ -587,10 +637,16 @@ public final class SeaTalk {
 
     /** To live aboard the player's ship, or ashore again (what {@code home} allows: server/ShipFamily.offered). */
     private static void home(Context c, List<Choice> out) {
-        if (c.home() == 1) {
+        if (c.berth() == 1) {
             out.add(Choice.ABOARD);
-        } else if (c.home() == 2) {
+        } else if (c.berth() == 2) {
             out.add(Choice.ASHORE);
+        }
+        if ((c.home() & Context.HERE) != 0) {
+            out.add(Choice.SET_HOME);
+        }
+        if (c.goes() && !c.warm()) {
+            out.add(Choice.GO_HOME);
         }
     }
 
@@ -609,6 +665,8 @@ public final class SeaTalk {
                 out.add(c.speaker() == Speaker.PIRATE ? "Sail with me. Join my crew." : "Fall in. Patrol with me.");
             } else if (choice == Choice.STAY && (c.speaker() == Speaker.CHILD || c.family().partner())) {
                 out.add("Stop following me.");
+            } else if (choice == Choice.GO_HOME && !c.hot() && !c.warm()) {
+                out.add("Go on home, I'll see you there.");
             } else if (choice == Choice.PICK_UP) {
                 out.add("Pick " + c.given() + " up.");
             } else if (choice == Choice.PLAY && c.family().kid() != null && c.family().kid().age().walks()) {
@@ -646,8 +704,14 @@ public final class SeaTalk {
     /** What it says back to {@code choice}. */
     public static Reply answer(Context c, Choice choice) {
         if (choice == Choice.ABOARD || choice == Choice.ASHORE) {
-            boolean may = c.home() == (choice == Choice.ABOARD ? 1 : 2);
+            boolean may = c.berth() == (choice == Choice.ABOARD ? 1 : 2);
             return new Reply("", 0, !may ? Effect.NONE : choice == Choice.ABOARD ? Effect.MOVE_IN : Effect.MOVE_OUT); // (its words: ShipFamily)
+        }
+        if (choice == Choice.GO_HOME || choice == Choice.ALL_HOME) {
+            return new Reply("", 0, !c.goes() ? Effect.NONE : choice == Choice.GO_HOME ? Effect.GO_HOME : Effect.ALL_HOME); // (their words: Homefront)
+        }
+        if (choice == Choice.SET_HOME) {
+            return new Reply("", 0, (c.home() & Context.HERE) != 0 ? Effect.SET_HOME : Effect.NONE);
         }
         if (c.speaker() == Speaker.CHILD) {
             return childAnswer(c, choice);

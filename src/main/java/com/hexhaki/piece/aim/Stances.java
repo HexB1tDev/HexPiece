@@ -13,8 +13,8 @@ package com.hexhaki.piece.aim;
 /**
  * How somebody who has been taught stands with a gun, pure (client/npc/GunArms draws it on a townsperson, tools/preview/AimShots renders it),
  * laid out as npc/GesturePose lays a gesture out: {@code [part][x, y, z, pitch, yaw, roll, bend, weight]}, the body, the head, the right and
- * the left arm, the right and the left leg. Feet apart and one behind the other, leaning into it, both arms out before the face and the eyes
- * along the barrel. A pistol is held in both hands on the middle line, lowered in the right alone; a long gun has its butt at the right
+ * the left arm, the right and the left leg. Upright (a body here has no waist: a lean tips all of it over from the hips), feet apart and one a
+ * little behind the other, both arms out before the face and the eyes along the barrel. A pistol is held in both hands on the middle line, lowered in the right alone; a long gun has its butt at the right
  * shoulder and the left hand under the barrel, lowered it is across the chest in both. What is wrong with how they stand ({@link Lesson.Fault}) comes on top, each by its own weight, so that it is put right smoothly.
  */
 public final class Stances {
@@ -37,8 +37,8 @@ public final class Stances {
     /** The shot's kick (degrees), and how fast it settles (a tick). */
     static final float KICK = 15.0F;
     static final double SETTLES = 0.34;
-    /** They lean into it so far (degrees). */
-    static final float LEAN = -7.0F;
+    /** One who has not been shown leans away from the gun so far (degrees; {@link Lesson.Fault#HIPS}). */
+    static final float AWAY = 9.0F;
 
     private Stances() {
     }
@@ -54,11 +54,9 @@ public final class Stances {
         return (float) (t * t * (3.0 - 2.0 * t));
     }
 
-    /** No fault, and no leaning into it either: for a body that stands as it stood. */
+    /** No fault at all. */
     public static float[] upright() {
-        float[] out = new float[Lesson.Fault.values().length];
-        out[Lesson.Fault.HIPS.ordinal()] = LEAN / (LEAN - 13.0F);
-        return out;
+        return new float[Lesson.Fault.values().length];
     }
 
     private static float mix(float low, float high, float up) {
@@ -66,7 +64,7 @@ public final class Stances {
     }
 
     private static float lean(float up, float[] wrong) {
-        return up * (LEAN + (13.0F - LEAN) * wrong[Lesson.Fault.HIPS.ordinal()]);
+        return up * AWAY * wrong[Lesson.Fault.HIPS.ordinal()];
     }
 
     /**
@@ -102,14 +100,14 @@ public final class Stances {
         p[LEFT_ARM][WEIGHT] = two ? 1.0F : Math.max(up, 0.0F);
         // one foot back, both apart
         float stand = up * (1.0F - feet);
-        p[RIGHT_LEG][PITCH] = 15.0F * stand - lean * 0.6F;
+        p[RIGHT_LEG][PITCH] = 10.0F * stand - lean * 0.6F;
         p[RIGHT_LEG][YAW] = 9.0F * stand;
         p[RIGHT_LEG][ROLL] = 6.0F * stand - 1.5F * feet * up;
-        p[LEFT_LEG][PITCH] = -13.0F * stand - lean * 0.6F;
+        p[LEFT_LEG][PITCH] = -9.0F * stand - lean * 0.6F;
         p[LEFT_LEG][ROLL] = -5.0F * stand + 1.5F * feet * up;
         p[RIGHT_LEG][WEIGHT] = up * legs;
         p[LEFT_LEG][WEIGHT] = up * legs;
-        p[BODY][1] = -0.035F * stand * legs;
+        p[BODY][1] = -0.018F * stand * legs;
         return p;
     }
 

@@ -319,7 +319,7 @@ Every key can be changed in **Options → Controls**.
 | `H` | Visual (Observation) Haki, on and off |
 | `G` | Conqueror's Haki |
 | Hold `R` | Turn every power off or back on |
-| `P` | The Captain's Log: masteries, Haki, your fruit's moves, quests, abilities, your crew, the bank and the map |
+| `P` | The Captain's Log: masteries, Haki, your fruit's moves, quests, abilities, your crew, your family, the bank and the map |
 | `U` | The Gates of Control (only for the Will of Control) |
 | `Y` | At the helm of your own ship: set a course for an island you own |
 
@@ -406,7 +406,7 @@ in them, and a townsperson saved from a fight says thank you with a few.
 
 **Islands.** Every island has a name, shown on the screen as you reach it. The first to set foot on one puts it on the chart for everyone.
 The **Map** tab of the Captain's Log (`P`) is that chart: drag to move, scroll to zoom, and click an island to read who holds it, how many
-people live there, how far it is, and which goods are made or wanted there.
+people live there, how far it is, and which goods are made or wanted there. Hearts on it show where your family is.
 
 **The seas.** The world is three seas, rings round its middle, each a different colour on the Map. The East Blue is by far the biggest to
 sail across, with more than 250 islands:
@@ -590,8 +590,18 @@ children copy it, your crew cheers. They do have a lot to say about your Devil F
 
 **They have your back.** When something comes after you or your family, your partner, your children and your crew see it too. The first to spot
 what you cannot points at it and calls out where it comes from. Then they keep behind you, or stand at your shoulder with their fists up and
-throw stones, each by their temper and by how good your chances are. Children always stay behind you. Against something far too strong, or badly
-hurt, they get away, and a parent calls the little ones along. Once it is quiet they come over, and one of them sees to your wounds. Whoever fights for you goes for whatever is after any of the family.
+throw stones, each by their temper and by how good your chances are; a husband or boyfriend insists on it. Children always stay behind you.
+Your crew gets out of a fight that cannot be won, your family only goes home, badly hurt. Once it is quiet they come over, and one of them
+sees to your wounds. Whoever fights for you goes for whatever is after any of the family.
+
+**The way home.** While an island hunts you hard enough for the Navy to send a warship, your partner and children gather round you and stay
+there. Talk to one of them: **"Go home, quick!"** or **"Everyone, go home!"** They run, nothing harms them on the way, and out of sight they
+are there: aboard your ship if they live on it, else at the home you set, else by your bed. Set the home by standing there and telling your
+partner **"This is our home now."** They stay until you call them or ask them to follow.
+
+**Where are they?** The **Family** tab of the Captain's Log (`P`) lists everybody of yours with where they are at that moment and which way.
+**Call to me** brings one of them to you from anywhere, **Send home** sends them home, **Show me** has them glow through walls for a while,
+and **Our home is here** sets the home where you stand.
 
 **Teach them to shoot.** Tell your husband or wife that you want them to be able to defend themselves, and answer what worries them about it: each
 temper worries about something else, and pushing gets you nowhere. Once they agree, give them a pistol or a rifle and practise together. Click

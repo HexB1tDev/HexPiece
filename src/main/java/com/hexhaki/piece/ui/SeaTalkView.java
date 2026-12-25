@@ -150,7 +150,7 @@ public final class SeaTalkView {
             case DATE -> Kind.DATE;
             case STARS, HEART_DREAMS -> Kind.STARS;
             case STARE, US_JEALOUS -> Kind.LOOK;
-            case BED, ASHORE, HEART_KIDS -> Kind.HOME;
+            case BED, ASHORE, HEART_KIDS, GO_HOME, ALL_HOME, SET_HOME -> Kind.HOME;
             case ABOARD, SHIPYARD, HEART_SHIP -> Kind.SHIP;
             case TRADE, GALLEY -> Kind.TRADE;
             case DEED, HEART_VILLAGE -> Kind.LAND;

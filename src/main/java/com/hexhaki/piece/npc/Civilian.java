@@ -54,7 +54,7 @@ public class Civilian extends PathfinderMob implements Wed, Bathes {
     /** What it does with it (aim/Holding), and when it last fired it (game ticks mod 2^30, -1: never). */
     static final EntityDataAccessor<Integer> HELD = SynchedEntityData.m_135353_(Civilian.class, EntityDataSerializers.f_135028_);
     static final EntityDataAccessor<Integer> SHOT = SynchedEntityData.m_135353_(Civilian.class, EntityDataSerializers.f_135028_);
-    static final String SAVED = "HexPieceCivilian";
+    public static final String SAVED = "HexPieceCivilian";
 
     /** Where it lives ({x, y, z}: server/Towns), or null for one passing through. */
     private int[] home;
@@ -342,7 +342,7 @@ public class Civilian extends PathfinderMob implements Wed, Bathes {
 
     /** On one told to follow their partner who plays: whose side they keep by (a player's id); where they were told to wait. */
     private static final String FOLLOWS = "HexPieceFollows";
-    private static final String WAITS = "HexPieceWaits";
+    private static final String WAITS = com.hexhaki.piece.server.Homefront.WAITS;
 
     /** The id of the player whose side they keep by, "" none. */
     public String follows() {
@@ -368,7 +368,7 @@ public class Civilian extends PathfinderMob implements Wed, Bathes {
             return;
         }
         data.m_128359_(FOLLOWS, player);
-        data.m_128473_(WAITS);
+        com.hexhaki.piece.server.Homefront.follows(this);
         data.m_128379_("HexPieceStays", true);
         this.nextWander = 0L;
     }
@@ -518,9 +518,15 @@ public class Civilian extends PathfinderMob implements Wed, Bathes {
         if (PathPace.beat(now, this, 100)) {
             com.hexhaki.piece.server.SeaShipsServer.crewCheck(this, level);
             com.hexhaki.piece.server.Towns.beat(this, level, now);
+            com.hexhaki.piece.server.Homefront.beat(this, level, now);
         }
         com.hexhaki.piece.server.SunServer.watch(this, now);
         com.hexhaki.piece.server.Bedtime.watch(this, now);
+        if (com.hexhaki.piece.server.Homefront.goes(this, level, now)) {
+            this.talkWith = null; // on its way home, as fast as it can
+            this.marvels = null;
+            return;
+        }
         if (this.busy(level, now)) {
             return; // 5.4.9: its fists up to a robber, or running for a Marine
         }
@@ -541,6 +547,10 @@ public class Civilian extends PathfinderMob implements Wed, Bathes {
         if (com.hexhaki.piece.server.AimServer.drives(this, level, now)) {
             this.talkWith = null; // learning to shoot, or alone with whatever struck it and a gun in its hand
             this.marvels = null;
+            return;
+        }
+        if (com.hexhaki.piece.server.Homefront.rallies(this, level, now)) {
+            this.marvels = null; // the island is hot for its player: at their shoulder
             return;
         }
         if (this.fear().drives(level, now)) {
@@ -621,6 +631,9 @@ public class Civilian extends PathfinderMob implements Wed, Bathes {
     @Override
     public boolean m_6469_(DamageSource source, float amount) {
         boolean hurt = super.m_6469_(source, com.hexhaki.piece.server.ShipFamily.spared(this, source, amount));
+        if (hurt) {
+            com.hexhaki.piece.server.Homefront.struck(this);
+        }
         if (hurt && source.m_7639_() instanceof LivingEntity attacker && attacker != this && this.m_9236_() != null) {
             if (attacker == this.brawlWith && this.m_21223_() > this.m_21233_() * CivilianRules.BRAWL_HURT) {
                 return hurt; // 5.4.9: its fists up, it takes a blow and fights on

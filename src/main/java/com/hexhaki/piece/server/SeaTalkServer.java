@@ -167,10 +167,10 @@ public final class SeaTalkServer {
         if (c == null || !SeaTalk.talks(c)) {
             return false;
         }
-        if (DialogueServer.answered(player, npc, c)) {
+        if (!c.hot() && DialogueServer.answered(player, npc, c)) {
             return true; // there is something they have to say first
         }
-        if (HeartServer.answered(player, npc, c)) {
+        if (!c.hot() && HeartServer.answered(player, npc, c)) {
             return true; // it had begun one itself, and this is the player's ear for it
         }
         SeaTalk.Page page = SeaTalk.open(c);
@@ -178,6 +178,10 @@ public final class SeaTalkServer {
         String scared = SeaBeastServer.about(npc) ? SeaTalk.seaKing(c) : null;
         String royal = scared == null ? Realm.hello(player, npc, c) : null;
         scared = royal == null ? scared : royal;
+        if (c.hot() || c.warm() && Homefront.presses(npc)) {
+            String danger = Homefront.line(npc, player, "insist"); // it is no time for small talk
+            scared = danger.isEmpty() ? scared : danger;
+        }
         send(player, npc, c, scared == null ? page : new SeaTalk.Page(scared, page.choices(), page.labels()), Mode.MAIN);
         return true;
     }
@@ -288,6 +292,23 @@ public final class SeaTalkServer {
                         ? com.hexhaki.piece.family.ChildLines.When.ASHORE : com.hexhaki.piece.family.ChildLines.When.ABOARD, c.seed() + c.regard(), "");
                 }
                 send(player, npc, after, new SeaTalk.Page(said, List.of(SeaTalk.Choice.LEAVE), List.of("")), Mode.MAIN);
+                TALKING.put(player.m_20148_(), new Talking(npcId, List.of(), Mode.MAIN));
+                return;
+            }
+            case GO_HOME, ALL_HOME -> {
+                // the talk ends, and off they run
+                close(player, npc);
+                if (reply.effect() == SeaTalk.Effect.GO_HOME) {
+                    Homefront.told(player, npc);
+                } else {
+                    Homefront.everyone(player, false);
+                }
+                return;
+            }
+            case SET_HOME -> {
+                boolean set = Homefront.settles(player) != null;
+                send(player, npc, after, new SeaTalk.Page(Homefront.line(npc, player, set ? "sethome" : "nohome"), List.of(SeaTalk.Choice.LEAVE), List.of("")),
+                    Mode.MAIN);
                 TALKING.put(player.m_20148_(), new Talking(npcId, List.of(), Mode.MAIN));
                 return;
             }
@@ -582,7 +603,7 @@ public final class SeaTalkServer {
             bond.m_128451_("Regard"), ally, following, bond.m_128451_("Chat") == (int) day, bond.m_128471_("Asked"), bond.m_128451_("Learned"),
             bond.m_128451_("News") == (int) day, bond.m_128451_("Kind") == (int) day, allies(player) < MOST_ALLIES, family,
             ProfileServer.of(player).standing(),
-            ShipFamily.offered(player, npc, bond.m_128451_("Regard")));
+            ShipFamily.offered(player, npc, bond.m_128451_("Regard")) | Homefront.offered(player, npc));
     }
 
     /** What happened in the talk kept on the NPC: the trust's change, its name asked, a topic told, today's chat, news, kind word. */

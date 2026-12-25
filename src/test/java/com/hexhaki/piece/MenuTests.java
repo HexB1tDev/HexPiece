@@ -101,7 +101,7 @@ public final class MenuTests {
 
     static void rows() {
         LogbookView.Data data = LogbookView.sample(0, false);
-        Check.that(String.join(" ", LogbookView.TABS).equals("Masteries Haki Fruit Quests Legend Abilities Crew Bank Map")
+        Check.that(String.join(" ", LogbookView.TABS).equals("Masteries Haki Fruit Quests Legend Abilities Crew Family Bank Map")
             && LogbookView.TABS[LogbookView.HAKI].equals("Haki") && LogbookView.TABS[LogbookView.FRUIT].equals("Fruit")
             && LogbookView.TABS[LogbookView.ABILITIES].equals("Abilities") && LogbookView.TABS[LogbookView.BANK].equals("Bank")
             && LogbookView.TABS[LogbookView.MAP].equals("Map"), "the log's pages, the Haki before the Fruit");
@@ -176,6 +176,11 @@ public final class MenuTests {
         for (int[] size : new int[][] {{427, 240}, {640, 360}, {960, 540}, {1920, 1080}}) {
             for (int page = 0; page < LogbookView.TABS.length; page++) {
                 LogbookView.Layout s = LogbookView.Layout.of(size[0], size[1], page);
+                Measure letters = new Measure();
+                for (int t = 0; t < LogbookView.TABS.length; t++) {
+                    String word = size[0] >= 640 ? LogbookView.TABS[t] : t == 0 ? "Stats" : t == LogbookView.ABILITIES ? "Powers" : LogbookView.TABS[t];
+                    Check.that(s.tab(t)[2] - s.tab(t)[0] - 4 >= letters.width(word) * (size[0] >= 640 ? 1.0 : 0.85), "every tab has room for its word at " + size[0] + ": " + word);
+                }
                 Check.that(s.top() < s.bottom() - 100 && s.list()[1] < s.detail()[0], "a body with room in its two columns at " + size[0]);
                 for (int t = 0; t < LogbookView.TABS.length; t++) {
                     int[] box = s.tab(t);

@@ -838,10 +838,17 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
         }
         if (PathPace.beat(now, this, 100)) {
             com.hexhaki.piece.server.SeaShipsServer.crewCheck(this, level); // 5.3.8: a ship's crew whose ship is gone is its own again
+            com.hexhaki.piece.server.Homefront.beat(this, level, now);
         }
         com.hexhaki.piece.server.SunServer.watch(this, now);
         com.hexhaki.piece.server.Bedtime.watch(this, now);
         if (this.paused(level, now)) {
+            return;
+        }
+        if (com.hexhaki.piece.server.Homefront.goes(this, level, now)) {
+            this.f_19804_.m_135381_(AIM_AT, -1);
+            this.foe = null; // on its way home
+            this.clashed(now, false);
             return;
         }
         if (com.hexhaki.piece.server.HoldupServer.drives(this, level, now)) {
@@ -919,7 +926,8 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
                 this.nextWander = now + 80 + this.m_217043_().m_188503_(120);
                 double angle = this.m_217043_().m_188500_() * Math.PI * 2;
                 double reach = 4 + this.m_217043_().m_188500_() * 7;
-                this.wander(this.m_20185_() + Math.cos(angle) * reach, this.m_20186_(), this.m_20189_() + Math.sin(angle) * reach);
+                double[] about = this.about();
+                this.wander(about[0] + Math.cos(angle) * reach, about[1], about[2] + Math.sin(angle) * reach);
             }
             return;
         }
@@ -960,7 +968,15 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
             return true;
         }
         this.talkWith = null;
-        return com.hexhaki.piece.server.LandingServer.marches(this, level, now) || this.marching(level, now) || this.followLeader(level, now) || com.hexhaki.piece.server.SunServer.tick(this, level, now);
+        return com.hexhaki.piece.server.LandingServer.marches(this, level, now) || this.marching(level, now)
+            || com.hexhaki.piece.server.Homefront.rallies(this, level, now) || this.followLeader(level, now)
+            || com.hexhaki.piece.server.SunServer.tick(this, level, now);
+    }
+
+    /** What it strolls about: where a player's own was left or told to wait, else where it stands. */
+    private double[] about() {
+        double[] at = com.hexhaki.piece.server.Homefront.waits(this);
+        return at == null ? new double[] {this.m_20185_(), this.m_20186_(), this.m_20189_()} : at;
     }
 
     /** Whether it stands talking with a player at {@code now}. */
@@ -997,6 +1013,9 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
     public void sail(String uuid, boolean follow) {
         this.leader = uuid == null ? "" : uuid;
         this.following = !this.leader.isEmpty() && follow;
+        if (this.following) {
+            com.hexhaki.piece.server.Homefront.follows(this);
+        }
         this.leaderSeen = null;
         CompoundTag sails = new CompoundTag();
         sails.m_128359_("Leader", this.leader);
@@ -1508,7 +1527,8 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
                 this.nextWander = now + 80 + this.m_217043_().m_188503_(120);
                 double angle = this.m_217043_().m_188500_() * Math.PI * 2;
                 double reach = 4 + this.m_217043_().m_188500_() * 7;
-                this.wander(this.m_20185_() + Math.cos(angle) * reach, this.m_20186_(), this.m_20189_() + Math.sin(angle) * reach);
+                double[] about = this.about();
+                this.wander(about[0] + Math.cos(angle) * reach, about[1], about[2] + Math.sin(angle) * reach);
             }
             return;
         }
@@ -1615,6 +1635,9 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
             }
         }
         boolean hurt = super.m_6469_(source, com.hexhaki.piece.server.ShipFamily.spared(this, source, amount));
+        if (hurt) {
+            com.hexhaki.piece.server.Homefront.struck(this);
+        }
         if (hurt && source.m_7639_() instanceof LivingEntity attacker && attacker != this && this.foeOrRevenge(attacker)) {
             this.foe = attacker;
         }

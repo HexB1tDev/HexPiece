@@ -110,7 +110,7 @@ public final class RealmTests {
         Check.that(all.indexOf(SeaTalk.Choice.HEART) == all.indexOf(SeaTalk.Choice.DEED) + 1 && all.subList(all.indexOf(SeaTalk.Choice.HEART_NEXT), all.size()).equals(List.of(SeaTalk.Choice.HEART_NEXT, SeaTalk.Choice.BED,
             SeaTalk.Choice.US_LIKES, SeaTalk.Choice.US_QUIZ, SeaTalk.Choice.DANCE, SeaTalk.Choice.STARS, SeaTalk.Choice.STARE, SeaTalk.Choice.PLAY, SeaTalk.Choice.TICKLE, SeaTalk.Choice.PICK_UP, SeaTalk.Choice.CLOSE, SeaTalk.Choice.TALK,
             SeaTalk.Choice.ASK_1, SeaTalk.Choice.ASK_2, SeaTalk.Choice.ASK_3, SeaTalk.Choice.ASK_4, SeaTalk.Choice.ASK_5, SeaTalk.Choice.ASK_6,
-            SeaTalk.Choice.ANSWER_1, SeaTalk.Choice.ANSWER_2, SeaTalk.Choice.ANSWER_3, SeaTalk.Choice.ANSWER_4, SeaTalk.Choice.ANSWER_5, SeaTalk.Choice.ANSWER_6, SeaTalk.Choice.GUN)),
+            SeaTalk.Choice.ANSWER_1, SeaTalk.Choice.ANSWER_2, SeaTalk.Choice.ANSWER_3, SeaTalk.Choice.ANSWER_4, SeaTalk.Choice.ANSWER_5, SeaTalk.Choice.ANSWER_6, SeaTalk.Choice.GUN, SeaTalk.Choice.GO_HOME, SeaTalk.Choice.ALL_HOME, SeaTalk.Choice.SET_HOME)),
             "the newest answers last: they are sent by number");
     }
 

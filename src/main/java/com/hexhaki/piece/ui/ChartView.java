@@ -204,6 +204,7 @@ public final class ChartView {
         holds(c, l, s, b, hover);
         grounds(c, l, s, b, hover, time);
         names(c, l, s, b, isles, hover);
+        family(c, l, s, b);
         player(c, l, s, b, time);
         DeckUi.border(c, b[0], b[1], b[2], b[3], DeckUi.RULE);
         String[] signs = {"+", "-", ""};
@@ -604,6 +605,46 @@ public final class ChartView {
 
     private static boolean crosses(int[] a, int[] b) {
         return a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+    }
+
+    /** The player's family where each of them is (ui/FamilyView), a heart with their first name; a few of them in one place as one. */
+    static void family(UiCanvas c, LogbookView.Layout l, LogbookView.State s, int[] b) {
+        List<double[]> spots = new ArrayList<>();
+        List<String> names = new ArrayList<>();
+        List<FamilyView.Member> marks = new ArrayList<>();
+        for (FamilyView.Member m : FamilyView.latest.members()) {
+            if (!m.known() || !m.overworld() || m.beside() && Chart.here || m.kind() == FamilyView.FRIEND) {
+                continue;
+            }
+            double x = px(l, s, m.x());
+            double y = py(l, s, m.z());
+            if (x < b[0] + 8 || x > b[2] - 8 || y < b[1] + 8 || y > b[3] - 16) {
+                continue;
+            }
+            String first = m.name().indexOf(' ') > 0 ? m.name().substring(0, m.name().indexOf(' ')) : m.name();
+            int at = 0;
+            while (at < spots.size() && Math.hypot(spots.get(at)[0] - x, spots.get(at)[1] - y) > 11) {
+                at++;
+            }
+            if (at < spots.size()) {
+                names.set(at, names.get(at) + ", " + first);
+            } else {
+                spots.add(new double[] {x, y});
+                names.add(first);
+                marks.add(m);
+            }
+        }
+        for (int i = 0; i < spots.size(); i++) {
+            int x = (int) Math.round(spots.get(i)[0]);
+            int y = (int) Math.round(spots.get(i)[1]);
+            String name = c.fit(names.get(i), 120);
+            int w = c.width(name);
+            int nx = Math.max(b[0] + 3, Math.min(b[2] - 3 - w, x - w / 2));
+            DeckUi.round(c, x - 7, y - 7, x + 7, y + 7, 3, 0xD0140A14);
+            c.centered(marks.get(i).glyph().toString(), x + 1, y - 4, 0xFFFFFFFF, false);
+            DeckUi.round(c, nx - 3, y + 8, nx + w + 3, y + 19, 2, 0xB0140A14);
+            c.text(name, nx, y + 10, 0xFFFFB9CC, false);
+        }
     }
 
     /** The player: an arrow the way they face, a ring spreading from it; off the page, at its edge, pointing to where they are. */
