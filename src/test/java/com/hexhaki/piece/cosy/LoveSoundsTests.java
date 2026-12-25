@@ -33,6 +33,7 @@ public final class LoveSoundsTests {
 
     public static void main(String[] args) throws Exception {
         listed();
+        takes();
         kisses();
         abed();
         arms();
@@ -57,7 +58,28 @@ public final class LoveSoundsTests {
         }
         Cue his = LoveSounds.voiced(cue, false);
         Check.that(his.pitch() <= cue.pitch() && his.pitch() >= 0.5F && LoveSounds.voiced(cue, true) == cue, of + ": in a man's voice, too: " + his);
+        Check.that(his.sound().equals(cue.sound().equals(LoveSounds.GIGGLE) ? LoveSounds.CHUCKLE : cue.sound()) && his.tick() == cue.tick()
+            && his.loud() == cue.loud(), of + ": a man chuckles, as softly and on the same tick: " + his);
+        if (his.sound().equals(LoveSounds.CHUCKLE)) {
+            HEARD.add(LoveSounds.CHUCKLE);
+        }
         return 1;
+    }
+
+    /** Lips, laughs and babies have takes of their own, never the same one alone, each short enough for its moment. */
+    private static void takes() throws Exception {
+        String sounds = Files.readString(Path.of("src/main/resources/assets/hexhaki/sounds.json"));
+        for (String[] of : new String[][] {{LoveSounds.LIPS, "lips"}, {LoveSounds.SMACK, "smack"}, {LoveSounds.GIGGLE, "giggle"}, {LoveSounds.CHUCKLE, "chuckle"},
+            {LoveSounds.COO, "coo"}, {LoveSounds.LAUGH, "laugh"}}) {
+            int from = sounds.indexOf("\"" + of[0] + "\": {");
+            String entry = sounds.substring(from, sounds.indexOf("]", from));
+            int takes = 0;
+            for (int n = 1; entry.contains("\"hexhaki:piece/love/" + of[1] + "_" + n + "\""); n++, takes++) {
+                Path file = Path.of("src/main/resources/assets/hexhaki/sounds/piece/love/" + of[1] + "_" + n + ".ogg");
+                Check.that(Files.size(file) > 3_000 && Files.size(file) < 40_000, "its take: " + file);
+            }
+            Check.that(takes >= 3 && !entry.contains("minecraft:"), of[0] + ": takes of its own: " + takes);
+        }
     }
 
     /** Every event has its sounds and its words. */

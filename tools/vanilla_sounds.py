@@ -212,8 +212,6 @@ KIBBLE = {
 
 # What love sounds like (cosy/LoveSounds): lips, arms, hands, a giggle, a heart, one note of a tune, one that is hummed; a baby's voice
 LOVE = {
-    "piece.love.lips": [("block.honey_block.step", 0.7, 1.7), ("block.honey_block.step", 0.7, 1.9)],
-    "piece.love.smack": [("entity.item.pickup", 0.7, 1.55), ("entity.item.pickup", 0.7, 1.8), ("item.bundle.remove_one", 1.0, 1.7)],
     "piece.love.hug": [("block.wool.place", 0.8, 0.85), ("item.armor.equip_leather", 0.6, 0.9)],
     "piece.love.pat": [("block.wool.hit", 0.9, 0.9), ("block.wool.hit", 0.9, 1.0)],
     "piece.love.stroke": [("block.wool.step", 0.8, 1.35), ("block.wool.step", 0.8, 1.5)],
@@ -221,14 +219,11 @@ LOVE = {
     "piece.love.boop": [("block.bubble_column.bubble_pop", 1.0, 1.2)],
     "piece.love.squish": [("entity.slime.squish_small", 0.8, 1.4)],
     "piece.love.whisper": [("entity.player.breath", 0.7, 1.4)],
-    "piece.love.giggle": [("entity.allay.ambient_with_item", 0.9, 1.25), ("entity.allay.item_given", 0.9, 1.25)],
     "piece.love.spin": [("item.armor.equip_elytra", 0.9, 1.3)],
     "piece.love.heartbeat": [("entity.warden.heartbeat", 0.5, 1.45)],
     "piece.love.covers": [("block.wool.place", 0.9, 0.9), ("block.wool.step", 1.0, 0.8)],
     "piece.love.note": [("block.note_block.chime", 1.0, 1.0)],
     "piece.love.hum": [("block.note_block.flute", 1.0, 1.0)],
-    "piece.baby.coo": [("entity.allay.ambient_without_item", 0.9, 1.6), ("entity.axolotl.idle_air", 0.9, 1.5)],
-    "piece.baby.giggle": [("entity.allay.item_given", 0.9, 1.6), ("entity.allay.ambient_with_item", 0.9, 1.6)],
 }
 
 # 6.2.3: the Gates of Control (server/WillGates): the menu opened, a gate bound, cleared; the seals forming, humming; the blast up; the

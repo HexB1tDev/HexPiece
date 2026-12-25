@@ -18,7 +18,7 @@ import java.util.List;
 /**
  * What love sounds like, soft, each on the tick it happens at: lips that meet and part, arms that close, a hand through somebody's hair, a
  * nose booped; the little tunes a moment ends in; a lullaby hummed in bed; a baby's voice. Every sound is one of the mod's own events
- * ({@code hexhaki:piece.love.*}, tools/vanilla_sounds.py LOVE), so that what it plays can change without a scene being touched. Pure.
+ * ({@code hexhaki:piece.love.*}: the lips, the laughs and the babies tools/love_sounds.py, the rest tools/vanilla_sounds.py LOVE), so that what it plays can change without a scene being touched. Pure.
  */
 public final class LoveSounds {
     /** Lips that meet, and part. */
@@ -31,7 +31,9 @@ public final class LoveSounds {
     public static final String BOOP = "piece.love.boop";
     public static final String SQUISH = "piece.love.squish";
     public static final String WHISPER = "piece.love.whisper";
+    /** A woman's laugh, and a man's: whoever's it is, the cues ask for GIGGLE ({@link #voiced}). */
     public static final String GIGGLE = "piece.love.giggle";
+    public static final String CHUCKLE = "piece.love.chuckle";
     public static final String SPIN = "piece.love.spin";
     public static final String HEARTBEAT = "piece.love.heartbeat";
     public static final String COVERS = "piece.love.covers";
@@ -41,7 +43,7 @@ public final class LoveSounds {
     /** A baby's, a toddler's. */
     public static final String COO = "piece.baby.coo";
     public static final String LAUGH = "piece.baby.giggle";
-    public static final String[] ALL = {LIPS, SMACK, HUG, PAT, STROKE, HANDS, BOOP, SQUISH, WHISPER, GIGGLE, SPIN, HEARTBEAT, COVERS, NOTE, HUM, COO, LAUGH};
+    public static final String[] ALL = {LIPS, SMACK, HUG, PAT, STROKE, HANDS, BOOP, SQUISH, WHISPER, GIGGLE, CHUCKLE, SPIN, HEARTBEAT, COVERS, NOTE, HUM, COO, LAUGH};
 
     /** What a man's own voice is lower by. */
     private static final float HIS = 0.78F;
@@ -107,7 +109,10 @@ public final class LoveSounds {
 
     /** {@code cue} in a woman's voice, or a man's. */
     public static Cue voiced(Cue cue, boolean woman) {
-        return woman || !(cue.sound().equals(GIGGLE) || cue.sound().equals(WHISPER) || cue.sound().equals(HUM)) ? cue
+        if (!woman && cue.sound().equals(GIGGLE)) {
+            return new Cue(cue.tick(), CHUCKLE, cue.loud(), cue.pitch());
+        }
+        return woman || !(cue.sound().equals(WHISPER) || cue.sound().equals(HUM)) ? cue
             : new Cue(cue.tick(), cue.sound(), cue.loud(), cue.pitch() * HIS);
     }
 

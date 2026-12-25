@@ -39,9 +39,10 @@ HexPiece includes the openly licensed works below. Their licences are kept insid
 - **Minecraft's own sounds.** Some moves play Minecraft's built-in sound events. They are played by reference from the game
   and are not included in the mod.
 - **HexPiece's own sound effects.** The fighting styles' sounds, the Swordsman's blade sounds, the Gura Gura no Mi's sounds, the
-  Suna Suna no Mi's sounds, the Jiki Jiki no Mi's sounds and the wildlife's voices (`assets/hexhaki/sounds/piece/fight`,
+  Suna Suna no Mi's sounds, the Jiki Jiki no Mi's sounds, the wildlife's voices, and the kisses, the laughs and the babies'
+  voices of love and family (`assets/hexhaki/sounds/piece/fight`,
   `assets/hexhaki/sounds/piece/blade`, `assets/hexhaki/sounds/piece/quake`, `assets/hexhaki/sounds/piece/suna`,
-  `assets/hexhaki/sounds/piece/jiki` and `assets/hexhaki/sounds/piece/wild`) were created for HexPiece by HexB1tDev and are
+  `assets/hexhaki/sounds/piece/jiki`, `assets/hexhaki/sounds/piece/wild` and `assets/hexhaki/sounds/piece/love`) were created for HexPiece by HexB1tDev and are
   HexB1tDev's own work, not third-party content.
 - **Gear 5's song and the rubber's stretch.** The music of Gear 5's awakening (`assets/hexhaki/sounds/piece/theme/gear5.ogg`) and the
   stretch of the Gomu Gomu no Mi's moves (`assets/hexhaki/sounds/piece/owner/stretch.ogg` and `stretch_short.ogg`) were created for
