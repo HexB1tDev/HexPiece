@@ -59,6 +59,7 @@ public final class CivilianRenderer extends HumanoidMobRenderer<Civilian, Player
         this.m_115326_(new Bust(this));
         this.m_115326_(new SwimWear<>(this));
         this.m_115326_(new BrushLayer<>(this));
+        this.m_115326_(new GunArms.Layer(this));
     }
 
     @Override
@@ -104,6 +105,10 @@ public final class CivilianRenderer extends HumanoidMobRenderer<Civilian, Player
     void posed(Civilian civilian, float yaw, float partial, com.mojang.blaze3d.vertex.PoseStack pose,
                net.minecraft.client.renderer.MultiBufferSource buffers, int light) {
         GestureModel.pose = GestureModel.of(civilian, civilian.gesture(), civilian.gestureStart(), partial);
+        if (civilian.gesture() == com.hexhaki.piece.npc.Gesture.NONE) {
+            float[][] armed = GunArms.pose(civilian, partial);
+            GestureModel.pose = armed != null ? armed : GestureModel.pose;
+        }
         pose.m_85836_();
         try {
             if (GestureModel.pose != null) {
@@ -124,7 +129,7 @@ public final class CivilianRenderer extends HumanoidMobRenderer<Civilian, Player
         @Override
         public void m_6494_(PoseStack pose, MultiBufferSource buffers, int light, Civilian civilian, float limbSwing, float limbSwingAmount,
                             float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
-            if (civilian.m_20145_() || !civilian.m_5803_() && !KissFx.shut(civilian.gesture(),
+            if (civilian.m_20145_() || !civilian.m_5803_() && !GunArms.shut(civilian) && !KissFx.shut(civilian.gesture(),
                 ((civilian.m_9236_().m_46467_() - civilian.gestureStart()) & 0x3FFFFFFF) + partialTick) && !com.hexhaki.piece.npc.Blinks.shut(civilian.m_19879_() * 31 + 7, ageInTicks)) {
                 return;
             }

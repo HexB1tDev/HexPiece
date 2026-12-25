@@ -76,6 +76,23 @@ public final class Kin {
         return player instanceof ServerPlayer && of(player.m_20148_(), body);
     }
 
+    /**
+     * Whether {@code shooter} and {@code body} belong together, one of a player's family and that player, another of it, or one who fights for
+     * them: a ball of theirs passes them by.
+     */
+    static boolean ours(Entity shooter, Entity body) {
+        if (!(shooter instanceof Mob mob) || !ShipFamily.kind(mob) || !(shooter.m_9236_() instanceof ServerLevel level)) {
+            return false;
+        }
+        for (ServerPlayer player : level.m_6907_()) {
+            if (of(player.m_20148_(), shooter) && (body == player || of(player.m_20148_(), body)
+                || body instanceof com.hexhaki.piece.npc.SeaFighter fighter && fighter.leader().equals(player.m_20148_().toString()))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Whether a blow of their player's has just been kept from {@code body}: what comes with it does not land either. */
     public static boolean shielded(LivingEntity body) {
         if (SHIELDED.isEmpty()) {

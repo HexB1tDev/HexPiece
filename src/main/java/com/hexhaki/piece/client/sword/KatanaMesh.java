@@ -59,6 +59,11 @@ public final class KatanaMesh {
         return this.nrm;
     }
 
+    /** Four vertices' numbers a quad. */
+    public int[] corners() {
+        return this.quads;
+    }
+
     public int quadCount() {
         return this.quads.length / 4;
     }

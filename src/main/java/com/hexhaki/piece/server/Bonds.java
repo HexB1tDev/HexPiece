@@ -72,6 +72,8 @@ public final class Bonds {
     /** A stone leaves the hand so long after the arm goes back (npc/GesturePose). */
     static final int LOOSE = 9;
     static final int MOST = 24;
+    /** What one with a gun of their own says as they stand by the player (aim/AimLines). */
+    private static final String COVERS = "covers";
     /** How often what is over is cleared away, and how long a place that cannot be reached is let be (ticks). */
     static final int CLEARS = 100;
     static final int STUCK = 40;
@@ -264,6 +266,19 @@ public final class Bonds {
         return !CARES.isEmpty() && CARES.containsKey(body.m_19879_());
     }
 
+    /** Whether something is after {@code player} or one of theirs now. */
+    static boolean troubled(ServerPlayer player) {
+        Guard guard = GUARDS.isEmpty() ? null : GUARDS.get(player.m_20148_());
+        if (guard != null) {
+            for (Threat threat : guard.threats.values()) {
+                if (threat.real && threat.body.m_6084_()) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     /** Now and then: whoever nothing is after any more needs no guard. */
     @SubscribeEvent
     public static void bondClears(TickEvent.ServerTickEvent event) {
@@ -361,7 +376,7 @@ public final class Bonds {
         }
         int all = guard.threats.size();
         // whoever stands by them counts for something; and theirs know what they can do
-        double strength = Minds.danger(player, now) * 1.5 + guard.beside.size() * 1.5;
+        double strength = Minds.danger(player, now) * 1.5 + guard.beside.size() * 1.5 + (AimServer.armed(body) ? 2.0 + AimServer.skill(body) * 0.06 : 0.0);
         boolean kids = false;
         if (who == Awe.Who.LOVE && all > 0) {
             for (Child child : player.m_9236_().m_6443_(Child.class, body.m_20191_().m_82400_(12.0), c -> c.age().walks() && c.blow() <= 0.0F && Kin.of(player, c))) {
@@ -445,6 +460,7 @@ public final class Bonds {
         }
         Care care = new Care(new Bond(who, HakiAwe.temper(body)), player);
         care.at = nearest(guard, player);
+        AimServer.danger(body, player);
         CARES.put(body.m_19879_(), care);
         care.bond.alarm(false, now);
         body.m_21573_().m_26573_();
@@ -562,7 +578,11 @@ public final class Bonds {
     private static void speaks(LivingEntity body, Care care, Guard guard, long now) {
         if (!care.say.isEmpty() && now >= guard.nextWord && now <= care.sayUntil && Minds.take(MindBudget.Cost.VOICE, now)) {
             guard.nextWord = now + WORDS;
-            says(body, care.player, care.say);
+            if (care.say.equals(COVERS)) {
+                AimServer.covers(body, care.player);
+            } else {
+                says(body, care.player, care.say);
+            }
             care.say = "";
         }
     }
@@ -573,6 +593,9 @@ public final class Bonds {
         guard.beside.remove(id);
         care.spot = null;
         care.loose = -1;
+        if (stage != Bond.Stage.BESIDE) {
+            AimServer.lowers(body);
+        }
         care.say = "";
         Awe.Who who = care.bond.who();
         if (((Acts) body).gesture() != Gesture.NONE) {
@@ -593,7 +616,7 @@ public final class Bonds {
             case BESIDE -> {
                 guard.beside.add(id);
                 care.nextThrow = now + 30 + body.m_217043_().m_188503_(30);
-                word(body, care, guard, "stand", 0.6, now);
+                word(body, care, guard, AimServer.armed(body) ? COVERS : "stand", 0.6, now);
             }
             case AWAY -> {
                 boolean kids = who == Awe.Who.LOVE && in(body, care.player, guard, who, now).kids();
@@ -685,6 +708,15 @@ public final class Bonds {
                     return;
                 }
                 Acts acts = (Acts) body;
+                if (beside && body instanceof Civilian shot && AimServer.armed(body)) {
+                    if (acts.gesture() != Gesture.NONE) {
+                        acts.act(Gesture.NONE, now);
+                    }
+                    if (at != null && threatens(guard, at)) {
+                        AimServer.shoots(shot, at, player, care.sees, now);
+                    }
+                    return;
+                }
                 if (acts.gesture() != stage.gesture || (now - acts.gestureStart() & 0x3FFFFFFF) > 1150) {
                     if (acts.gesture() == Gesture.NONE || acts.gesture().bond() || acts.gesture() == Gesture.THROW && (now - acts.gestureStart() & 0x3FFFFFFF) >= Gesture.THROW.ticks) {
                         acts.act(stage.gesture, now);
@@ -738,6 +770,7 @@ public final class Bonds {
 
     /** It is over for {@code body}. */
     private static void ends(PathfinderMob body, Care care, Guard guard, long now) {
+        AimServer.lowers(body);
         CARES.remove(body.m_19879_());
         if (guard != null) {
             guard.behind.remove((Integer) body.m_19879_());
@@ -750,7 +783,7 @@ public final class Bonds {
     }
 
     /** The body turned toward (x, z), {@code most} degrees a tick. */
-    private static void turn(PathfinderMob body, double x, double z, float most) {
+    static void turn(PathfinderMob body, double x, double z, float most) {
         float to = (float) Math.toDegrees(Math.atan2(body.m_20185_() - x, z - body.m_20189_()));
         float way = (float) Math.IEEEremainder(to - body.f_20883_, 360.0);
         float yaw = body.f_20883_ + Math.max(-most, Math.min(most, way));

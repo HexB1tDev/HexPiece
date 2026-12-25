@@ -198,6 +198,15 @@ public final class SeaTalkServer {
             close(player, npc);
             return;
         }
+        if (choice == SeaTalk.Choice.GUN) {
+            AimServer.asked(player, npc, c);
+            return;
+        }
+        if (choice.answer() >= 0 && AimServer.talks(player, npc)) {
+            AimServer.heard(player, npc, c, choice.answer());
+            return;
+        }
+        AimServer.silent(player);
         if (choice == SeaTalk.Choice.LEAVE) {
             DialogueServer.left(player, npc);
         } else if (choice == SeaTalk.Choice.TALK || choice.ask() >= 0 || choice.answer() >= 0) {
@@ -495,7 +504,7 @@ public final class SeaTalkServer {
         String[] labels = new String[choices.length];
         for (int i = 0; i < choices.length; i++) {
             choices[i] = page.choices().get(i).ordinal();
-            labels[i] = page.label(i).equals(page.choices().get(i).text()) ? "" : page.label(i);
+            labels[i] = page.choices().get(i) == SeaTalk.Choice.GUN ? AimServer.label(npc) : page.label(i).equals(page.choices().get(i).text()) ? "" : page.label(i);
         }
         int look = npc instanceof SeaFighter fighter ? fighter.look() : npc instanceof Civilian civilian ? civilian.look()
             : npc instanceof Child child ? child.look() : 0;

@@ -294,10 +294,15 @@ public final class Bond {
 
     /** Whether nothing of (px, pz) stands in the line from (x, z) to (tx, tz): room for a stone past the player. */
     public static boolean clear(double x, double z, double tx, double tz, double px, double pz) {
+        return clear(x, z, tx, tz, px, pz, 0.9);
+    }
+
+    /** The same for something that must pass them by {@code berth} blocks. */
+    public static boolean clear(double x, double z, double tx, double tz, double px, double pz, double berth) {
         double wx = tx - x;
         double wz = tz - z;
         double long_ = wx * wx + wz * wz;
         double t = long_ < 1.0e-6 ? 0.0 : ((px - x) * wx + (pz - z) * wz) / long_;
-        return t <= 0.0 || t >= 1.0 || Math.hypot(x + wx * t - px, z + wz * t - pz) > 0.9;
+        return t <= 0.0 || t >= 1.0 || Math.hypot(x + wx * t - px, z + wz * t - pz) > berth;
     }
 }

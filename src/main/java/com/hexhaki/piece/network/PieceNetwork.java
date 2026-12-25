@@ -90,8 +90,9 @@ public final class PieceNetwork {
      * 96 (1.2.1): the stars watched together (S2CStars 102, C2SStars 103, S2COwnStars 104, S2CCosy), one more answer in a talk.
      * 97 (1.2.2): the staring contest (S2CStare 105, S2CStareWord 106, C2SStare 107), one more answer in a talk.
      * 100 (1.3.6): hand in hand with a partner (npc/Kiss.NEWS, C2SCosy.NEAR), one more answer in a talk.
-     * 102 (1.3.8): two at a ship's decoration (S2CDuo 110, S2CDuoWord 111, C2SDuo 112). */
-    private static final String PROTOCOL = "103";
+     * 102 (1.3.8): two at a ship's decoration (S2CDuo 110, S2CDuoWord 111, C2SDuo 112).
+     * 104 (1.4.8): a partner's own gun and the lessons for it (S2CAim 115, C2SAim 116), one more answer in a talk. */
+    private static final String PROTOCOL = "104";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;
@@ -257,6 +258,9 @@ public final class PieceNetwork {
         // a gun pointed at somebody (server/HoldupServer, client/gun/HoldupFx)
         CHANNEL.registerMessage(113, S2CHoldup.class, S2CHoldup::encode, S2CHoldup::decode, S2CHoldup::handle);
         CHANNEL.registerMessage(114, C2SHoldup.class, C2SHoldup::encode, C2SHoldup::decode, C2SHoldup::handle);
+        // a shooting lesson (server/AimServer, client/gun/AimFx)
+        CHANNEL.registerMessage(115, S2CAim.class, S2CAim::encode, S2CAim::decode, S2CAim::handle);
+        CHANNEL.registerMessage(116, C2SAim.class, C2SAim::encode, C2SAim::decode, C2SAim::handle);
     }
 
     /** A power's key: nothing comes of it in a scene for two ({@link #free}), nor while its player holds somebody up and the keys are words to them. */
@@ -271,14 +275,15 @@ public final class PieceNetwork {
         };
     }
 
-    /** Nothing comes of it while its player is in bed with their spouse, or in the middle of a kiss, a hug, a dance, a staring contest or something for two at a decoration. */
+    /** Nothing comes of it while its player is in bed with their spouse, or in the middle of a kiss, a hug, a dance, a staring contest, a shooting lesson or something for two at a decoration. */
     private static <T> BiConsumer<T, Supplier<NetworkEvent.Context>> free(BiConsumer<T, Supplier<NetworkEvent.Context>> handle) {
         return (message, supplier) -> {
             if (com.hexhaki.piece.server.CosyServer.abed(supplier.get().getSender()) || com.hexhaki.piece.server.RomanceActs.held(supplier.get().getSender())
                 || com.hexhaki.piece.server.CarryServer.carrying(supplier.get().getSender())
                 || com.hexhaki.piece.server.DanceServer.dancing(supplier.get().getSender())
                 || com.hexhaki.piece.server.DuoServer.busy(supplier.get().getSender())
-                || com.hexhaki.piece.server.StareServer.staring(supplier.get().getSender())) {
+                || com.hexhaki.piece.server.StareServer.staring(supplier.get().getSender())
+                || com.hexhaki.piece.server.AimServer.teaching(supplier.get().getSender())) {
                 supplier.get().setPacketHandled(true);
                 return;
             }

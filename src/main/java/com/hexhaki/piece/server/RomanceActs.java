@@ -534,7 +534,8 @@ public final class RomanceActs {
 
     /** Whether it stands with a player for a kiss or a hug now. */
     public static boolean holds(LivingEntity npc) {
-        return ACTS.containsKey(npc.m_19879_()) || DialogueServer.coming(npc) || CosyServer.lies(npc) || CarryServer.carried(npc) || DanceServer.dances(npc) || StareServer.stares(npc) || DuoServer.with(npc);
+        return ACTS.containsKey(npc.m_19879_()) || DialogueServer.coming(npc) || CosyServer.lies(npc) || CarryServer.carried(npc) || DanceServer.dances(npc) || StareServer.stares(npc) || DuoServer.with(npc)
+            || AimServer.taught(npc);
     }
 
     /** It plays {@code gesture} out, then the act is over. */

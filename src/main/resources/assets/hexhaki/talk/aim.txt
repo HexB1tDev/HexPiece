@@ -1,0 +1,194 @@
+# A gun of their own (aim/AimLines, server/AimServer), written as talk/hearts.txt: word tempers | words
+# say_*: what the player says for it (aim/Persuasion.Say); worry_*, still_*: what keeps them from it, and once more; glad_*: won over by that; heard, cold, hurt, again:
+#   less so; yes, no: their mind made up; tomorrow: asked again the same day; nogun: yes, but where is it; takes: it is put in their hands
+# with one of their own: asks (what is it about), swaps (another one for it), gives (it goes back)
+# lesson: ready, noroom, notnow; fix_*: put right (aim/Lesson.Fault); wrong: not that; stands: all of it right; aims: up it comes; first: the first hit of
+#   their life; ten, hit, miss; spent: out of breath; well, fair, badly: how it went; enough: another one the same day; left: the player walked off
+# in a fight: covers, shot, line (the player is in the way), alone (nobody there but them), loads
+# ------------------------------------------------------------------------------------------------ the player's words
+say_love * | I can't lose you. That's all it is.
+say_kids * | And if somebody comes for the little ones while I'm at sea?
+say_proof * | You saw what came for us. It won't be the last.
+say_game * | It's bottles and straw. Nobody gets hurt.
+say_slow * | We go as slowly as you like. One breath at a time.
+say_dare * | I bet you couldn't hit a barn from inside it.
+say_push * | Just take it. I'm not asking.
+# ------------------------------------------------------------------------------------------------ what keeps them from it
+worry_noise * | A gun? {player}, I jump when a door slams. That bang goes right through me.
+worry_noise timid | I can't. I can't even stand next to one. The bang, {player}, it stays in my ears for days.
+worry_noise gruff | Loud, filthy things. A man can't hear himself think after.
+worry_noise shrewd | Everyone on the island hears a gun, {player}. I prefer not to be heard.
+worry_blood * | And who am I supposed to point it at? I don't want to hurt anybody.
+worry_blood kind | I bandage people, {player}. I don't put holes in them.
+worry_blood timid | What if it goes off? What if somebody's standing there?
+worry_blood gruff | You pull that thing once and somebody's not going home. I know what it is.
+worry_yours * | But you're here. You've always been here. What would I need it for?
+worry_yours shrewd | Correct me if I'm wrong, but isn't keeping me alive rather your department?
+worry_yours chatty | That's what I've got you for! I cook, I talk, you hit people. It works, doesn't it?
+worry_yours gruff | You telling me you won't be there?
+worry_hands * | Look at my hands. I'd only hit the wrong one. I'd hit you.
+worry_hands chatty | Me? I broke three cups this week, and those weren't even loaded!
+worry_hands timid | They shake. See? They're shaking and I'm not even holding anything.
+worry_hands shrewd | I know what I'm good at. This isn't on the list.
+worry_pride * | I got by before I met you, you know. I don't need one.
+worry_pride gruff | I've got two fists. They never jammed on me.
+worry_pride kind | People leave me alone, {player}. I'm nice to them. You should try it.
+worry_pride shrewd | I talk my way out. It's cheaper than powder.
+# the first worry once more, in fewer words, before they make up their mind
+still_noise * | But the bang...
+still_noise gruff | Still loud.
+still_blood * | And if I hurt somebody with it?
+still_blood gruff | And whoever's in front of it?
+still_yours * | And you'd still be there? Gun or no gun?
+still_yours shrewd | And you're not trying to get out of the job?
+still_hands * | And my hands? You've seen my hands.
+still_hands chatty | But the cups, {player}! Remember the cups!
+still_pride * | I still say I don't need one.
+still_pride gruff | Still got my fists.
+# ------------------------------------------------------------------------------------------------ what it does
+glad_love * | ...You mean that. You're actually frightened for me.
+glad_love gruff | Hmph. Don't look at me like that. ...Alright, I'm listening.
+glad_love shrewd | That's not fair. I had an answer ready for everything but that.
+glad_kids * | ...No. No, nobody touches them. Not while I'm standing there.
+glad_kids kind | I couldn't live with it, if I'd stood there with empty hands.
+glad_proof * | I still think about that. I just stood there.
+glad_proof gruff | ...Yeah. I didn't like that. Standing about like a post.
+glad_proof shrewd | I'd done the sums on that one myself. I didn't like how they came out.
+glad_game * | Bottles? Only bottles? ...I suppose nobody misses a bottle.
+glad_game chatty | Oh! Like at the harbour fair? I love the harbour fair!
+glad_slow * | One breath at a time. ...I could do that, maybe. With you there.
+glad_slow timid | And you'd stand right next to me? The whole time?
+glad_dare * | Oh, is that so? Give me that. Where's this barn?
+glad_dare gruff | Ha! Put your money down, then. Go on. Put it down.
+glad_dare chatty | You take that back! I'll hit your barn! I'll hit it twice!
+heard * | Maybe. I'm not saying yes. I'm saying maybe.
+heard * | Mm. That's something, I'll give you that.
+heard gruff | ...Go on.
+heard shrewd | Noted. What else?
+heard chatty | Well, when you say it like that... no, wait. Keep going.
+heard timid | I... I'm still listening.
+cold * | That doesn't really help, {player}.
+cold gruff | That's your argument?
+cold shrewd | You can do better than that, darling.
+cold timid | That's not... that isn't what I'm afraid of.
+hurt * | Don't talk to me like that. I'm not one of your deckhands.
+hurt timid | You're scaring me more than the gun does.
+hurt gruff | Try that again. See how it goes.
+hurt shrewd | An order? To me? How interesting.
+again * | You said that already.
+again chatty | You just said that! I talk a lot and even I don't say it twice!
+again gruff | Heard you the first time.
+yes * | Alright. Teach me. But if I hate it, it goes in the sea.
+yes * | Fine. Show me. Before I change my mind.
+yes kind | Alright. For the ones I'd stand in front of. Show me how.
+yes timid | O-okay. Okay. But you hold it first. And you don't laugh.
+yes gruff | Give it here, then. And don't stand behind me grinning.
+yes chatty | Yes! Alright! Oh, this is a terrible idea. When do we start?
+yes shrewd | You win. Don't get used to it. Now, which end is the expensive one?
+no * | Not today, {player}. Let me think about it.
+no kind | I can't, not yet. Ask me again? I do hear you.
+no timid | I'm sorry. I can't. Maybe tomorrow I can.
+no gruff | No. ...Ask me tomorrow, if you must.
+no chatty | No. No! ...I'll sleep on it. I might be braver at breakfast.
+no shrewd | You made your case. I'm not buying today. Come back tomorrow.
+tomorrow * | We talked about that today already. Let me sleep on it.
+tomorrow gruff | I said tomorrow.
+tomorrow shrewd | Nagging lowers the price of the argument, dear. Tomorrow.
+nogun * | Then bring me one. A pistol or a rifle, you choose. I'm not going shopping for it.
+nogun chatty | So where is it? You talked me into it and you didn't even bring one?
+takes * | It's heavier than it looks.
+takes * | So this is it. ...It's cold.
+takes timid | It's not loaded, is it? Is it? Tell me it isn't.
+takes gruff | Balance is off. ...No. No, it's fine.
+takes chatty | Look at me! Look! Do I look dangerous? I feel dangerous!
+takes shrewd | Nicely made. I hope you kept the receipt.
+asks * | The gun? What about it?
+asks timid | It's safe. I checked. I checked twice.
+asks gruff | Cleaned it this morning. What about it?
+asks chatty | I named it! Don't ask me what. Alright, ask me.
+asks shrewd | It's in better shape than yours, if that's what you came about.
+swaps * | Oh, this one's different. Show me with this one?
+swaps gruff | Hm. Better. Here's the old one.
+swaps shrewd | Trading up, are we? Gladly.
+gives * | Here. I'll manage without it for a while.
+gives timid | Take it. I'll sleep better. ...I think.
+gives gruff | You'd better be giving it back.
+gives shrewd | I expect it back polished.
+# ------------------------------------------------------------------------------------------------ the lesson
+ready * | Like this? Is this right? It doesn't feel right.
+ready timid | Okay. I'm standing. I'm holding it. Now what do I do with my feet?
+ready gruff | Feet, hands, bang. How hard can it be?
+ready chatty | Do I look like you? I'm trying to look like you.
+ready shrewd | Go on, then. What am I doing wrong?
+noroom * | Here? We'd hit somebody. Find us somewhere with a bit of room.
+noroom gruff | Not here. I want nobody in front of me but straw.
+notnow * | Not now, {player}. This isn't the moment for straw.
+notnow gruff | Now? Look around you.
+fix_feet * | Feet apart. Oh. That's... I don't wobble any more.
+fix_feet gruff | Wider. Right. Like on a deck.
+fix_hips * | Lean into it, not away. As if it owed me money.
+fix_hips timid | Towards it? I want to go away from it!
+fix_arms * | Elbow in, arms out straight. There. It stopped waving about.
+fix_arms chatty | Your hands are warm. Sorry. Elbow. Yes. Concentrating!
+fix_head * | Eyes open. Right. That does seem useful.
+fix_head timid | Do I have to look? ...I have to look.
+wrong * | No? That bit feels alright to me.
+wrong gruff | Nothing wrong with that. Look again.
+wrong chatty | That tickles! And I don't think that's it!
+wrong shrewd | If you wanted to touch that, you could have just said.
+stands * | That's it? I look like I know what I'm doing.
+stands kind | I feel steady. Is this how you always feel?
+stands gruff | Yeah. That's how you stand.
+aims * | Tell me when. Tell me when to breathe.
+aims timid | It's moving. Why is it moving? Oh. That's me.
+aims shrewd | Say the word and I'll hold my breath.
+first * | I hit it! {player}, I HIT it! Did you see that?
+first timid | Was that me? That was me? I did that?
+first gruff | Ha! Dead straw. Did you see that?
+first shrewd | Well. It appears I'm magnificent.
+ten * | Right in the middle! Right in the MIDDLE!
+ten gruff | That's how it's done. Write that down.
+ten shrewd | I meant to do that. Obviously.
+ten kind | Oh! Oh, that was a good one, wasn't it?
+hit * | On the straw! That counts!
+hit * | It's in there somewhere. I heard it.
+hit gruff | Good enough to ruin his day.
+hit chatty | Got it, got it, got it! Again!
+miss * | ...Where did that go?
+miss timid | Sorry! Sorry. I shut my eyes.
+miss gruff | Wind.
+miss chatty | I hit something! I hit... that. Whatever that was.
+miss shrewd | Let us agree that never happened.
+spent * | Hah... I can't hold it any longer than that!
+spent chatty | You try not breathing! I talk for a living!
+well * | I'm good at this. {player}, I'm actually good at this.
+well kind | Thank you. For not laughing. And for standing so close.
+well timid | I didn't shut my eyes on the last one. Not once.
+well gruff | Not bad. You're not a bad teacher. Don't repeat that.
+well shrewd | Next time we play for money.
+fair * | That wasn't so terrible. Can we do it again?
+fair gruff | Straw's still standing. So am I. Again tomorrow.
+badly * | I'm hopeless. ...You'll try again with me, won't you?
+badly gruff | Bah. Gun's crooked. Again tomorrow.
+badly chatty | The straw won. I want that on record. I demand a rematch.
+enough * | My arms are done for today. I'd only be wasting powder.
+enough gruff | Enough. Shoulder's had it. Tomorrow.
+left * | ...And off you go. In the middle of it. Lovely.
+left timid | {player}? Where are you... I'll just put this down. Carefully.
+# ------------------------------------------------------------------------------------------------ when it counts
+covers * | I've got you! Go, I've got you!
+covers timid | I can do this. I can do this. I've GOT you!
+covers gruff | Your left's mine. Go.
+covers shrewd | Do go on, darling. I'll see to the ones behind you.
+shot * | Did I get them? I think I got them!
+shot gruff | One.
+shot shrewd | That was a warning. The next one is a bill.
+line * | Move! {player}, you're in my line!
+line gruff | Head down!
+line timid | I can't shoot, you're right there!
+alone * | Stay back! I know how to use this!
+alone timid | D-don't come any closer! I've had lessons!
+alone gruff | One more step. Go on. I've been practising.
+alone shrewd | I should mention that I was taught by {player}.
+loads * | Loading! Loading, loading, loading!
+loads gruff | Reloading. Keep them busy.

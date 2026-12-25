@@ -141,6 +141,7 @@ public final class SeaTalkView {
             case BACK -> Kind.BACK;
             case INSULT -> Kind.CRUEL;
             case ROB -> Kind.ROB;
+            case GUN -> Kind.TEACH;
             case KIND_WORD, COMPLIMENT, DRINK -> Kind.KIND;
             case COURT, FLIRT, SWEET, LOVE_YOU, HUG, CLOSE, HEART, HEART_FLIRT, HEART_LOVING, HEART_CUTE, US_LOVE, US_SWEET, US_LIKES, SAY_1, SAY_2, SAY_3,
                 PLAY, TICKLE -> Kind.LOVE;

@@ -52,7 +52,7 @@ public final class GunAim {
 
     /** Does {@code player} want the aim: no screen open, a gun in the main hand that the server has as theirs, right click held. */
     public static boolean wanted(Minecraft minecraft, LocalPlayer player) {
-        return player != null && !com.hexhaki.piece.client.cosy.CarryFx.holds() && minecraft.f_91080_ == null && !player.m_5833_() && GunItem.of(player.m_21205_()) != null
+        return player != null && !AimFx.holds() && !com.hexhaki.piece.client.cosy.CarryFx.holds() && minecraft.f_91080_ == null && !player.m_5833_() && GunItem.of(player.m_21205_()) != null
             && GunClient.gun(player.m_19879_()) != null && minecraft.f_91066_.f_92095_.m_90857_();
     }
 

@@ -66,6 +66,7 @@ public final class ChatLift {
             : com.hexhaki.piece.client.cosy.DuoFx.holds() ? ChatPlace.lift(width, right, com.hexhaki.piece.ui.DuoHudView.HIGH, com.hexhaki.piece.ui.DuoHudView.HALF)
             : com.hexhaki.piece.client.cosy.StareFx.holds() ? ChatPlace.lift(width, right, StareHudView.HIGH, StareHudView.HALF)
             : com.hexhaki.piece.client.cosy.CosyFx.holds() ? ChatPlace.lift(width, right, CosyHudView.HIGH, CosyHudView.HALF)
+            : com.hexhaki.piece.client.gun.AimFx.holds() ? ChatPlace.lift(width, right, com.hexhaki.piece.client.gun.AimFx.high(), com.hexhaki.piece.ui.AimHudView.HALF)
             : com.hexhaki.piece.client.gun.HoldupFx.holds() ? ChatPlace.lift(width, right, com.hexhaki.piece.client.gun.HoldupFx.high(), com.hexhaki.piece.ui.HoldupView.HALF)
             : ChatPlace.lift(width, right, top);
         up = PLACE.step(lift, System.currentTimeMillis());

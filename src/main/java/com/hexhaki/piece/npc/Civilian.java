@@ -49,6 +49,11 @@ public class Civilian extends PathfinderMob implements Wed, Bathes {
     static final EntityDataAccessor<Integer> GESTURE_START = SynchedEntityData.m_135353_(Civilian.class, EntityDataSerializers.f_135028_);
     /** The swimwear it has on ({@link Swim#outfit}), 0: its own clothes. */
     static final EntityDataAccessor<Integer> SWIMWEAR = SynchedEntityData.m_135353_(Civilian.class, EntityDataSerializers.f_135028_);
+    /** A gun of its own (its kind + 1, 0: none) with what is wrong with how it stands over it (aim/Lesson.Fault's bits from the 8th on). */
+    static final EntityDataAccessor<Integer> GUN = SynchedEntityData.m_135353_(Civilian.class, EntityDataSerializers.f_135028_);
+    /** What it does with it (aim/Holding), and when it last fired it (game ticks mod 2^30, -1: never). */
+    static final EntityDataAccessor<Integer> HELD = SynchedEntityData.m_135353_(Civilian.class, EntityDataSerializers.f_135028_);
+    static final EntityDataAccessor<Integer> SHOT = SynchedEntityData.m_135353_(Civilian.class, EntityDataSerializers.f_135028_);
     static final String SAVED = "HexPieceCivilian";
 
     /** Where it lives ({x, y, z}: server/Towns), or null for one passing through. */
@@ -93,6 +98,47 @@ public class Civilian extends PathfinderMob implements Wed, Bathes {
         this.f_19804_.m_135372_(GESTURE, 0);
         this.f_19804_.m_135372_(GESTURE_START, 0);
         this.f_19804_.m_135372_(SWIMWEAR, 0);
+        this.f_19804_.m_135372_(GUN, 0);
+        this.f_19804_.m_135372_(HELD, com.hexhaki.piece.aim.Holding.AWAY);
+        this.f_19804_.m_135372_(SHOT, -1);
+    }
+
+    /** The gun it was given (server/AimServer), or null. */
+    public com.hexhaki.piece.gun.Gun gun() {
+        int gun = this.f_19804_.m_135370_(GUN) & 255;
+        return gun <= 0 ? null : com.hexhaki.piece.gun.Gun.byOrdinal(gun - 1);
+    }
+
+    public void gun(com.hexhaki.piece.gun.Gun gun) {
+        this.f_19804_.m_135381_(GUN, gun == null ? 0 : gun.ordinal() + 1);
+        this.f_19804_.m_135381_(HELD, com.hexhaki.piece.aim.Holding.AWAY);
+    }
+
+    /** What is wrong with how it stands (aim/Lesson.Fault's bits). */
+    public int stance() {
+        return this.f_19804_.m_135370_(GUN) >> 8;
+    }
+
+    public void stance(int faults) {
+        this.f_19804_.m_135381_(GUN, this.f_19804_.m_135370_(GUN) & 255 | faults << 8);
+    }
+
+    /** What it does with its gun (aim/Holding). */
+    public int held() {
+        return this.f_19804_.m_135370_(HELD);
+    }
+
+    public void holding(int held) {
+        this.f_19804_.m_135381_(HELD, held);
+    }
+
+    /** When it last fired (game ticks mod 2^30, -1: never). */
+    public int shotAt() {
+        return this.f_19804_.m_135370_(SHOT);
+    }
+
+    public void shot(long now) {
+        this.f_19804_.m_135381_(SHOT, (int) (now & 0x3FFFFFFF));
     }
 
     /** Its gesture (NONE: none), and since when (game ticks mod 2^30). */
@@ -273,6 +319,7 @@ public class Civilian extends PathfinderMob implements Wed, Bathes {
             look = CivilianRules.plainLook(true); // (one of the townswomen with no trade, not a cook in her own clothes)
         }
         this.setup(look);
+        com.hexhaki.piece.server.AimServer.restored(this);
     }
 
     /** Whether it stands talking with a player at {@code now}. */
@@ -488,6 +535,11 @@ public class Civilian extends PathfinderMob implements Wed, Bathes {
         }
         if (com.hexhaki.piece.server.Bonds.drives(this, level, now)) {
             this.talkWith = null; // something is after their player: behind them, or by their shoulder
+            this.marvels = null;
+            return;
+        }
+        if (com.hexhaki.piece.server.AimServer.drives(this, level, now)) {
+            this.talkWith = null; // learning to shoot, or alone with whatever struck it and a gun in its hand
             this.marvels = null;
             return;
         }

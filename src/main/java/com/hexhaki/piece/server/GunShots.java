@@ -77,6 +77,9 @@ public final class GunShots {
         int pierced;
         /** Already sent back once, by a Jiki fruit user's magnetism or a Nika fruit eater's rubber: it is never turned a second time. */
         boolean jikiReturned;
+        /** At straw (server/AimServer): it hurts nobody and breaks nothing, and stops in the straw after so many ticks (never, if it missed). */
+        boolean practice;
+        double ends = Double.MAX_VALUE;
         final Set<Long> through = new HashSet<>();
         /** The bodies that dodged it (Observation): it flies on past them. */
         final Set<Integer> missed = new HashSet<>();
@@ -139,6 +142,23 @@ public final class GunShots {
         }
     }
 
+    /** A ball at straw standing at {@code to}, its fall reckoned with: into it, or ({@code hits} false) past it. */
+    static void practice(LivingEntity owner, Gun gun, Vec3 from, Vec3 to, boolean hits) {
+        double ticks = Math.max(0.5, to.m_82554_(from) / GunRules.speed(gun, false));
+        Ball ball = new Ball();
+        ball.id = nextId++;
+        ball.level = (ServerLevel) owner.m_9236_();
+        ball.owner = owner;
+        ball.gun = gun;
+        ball.start = from;
+        ball.velocity = to.m_82546_(from).m_82520_(0.0, GunRules.drop(gun, false, ticks), 0.0).m_82490_(1.0 / ticks);
+        ball.practice = true;
+        ball.ends = hits ? ticks : Double.MAX_VALUE;
+        ACTIVE.add(ball);
+        PieceNetwork.around(owner, new S2CGunShot(S2CGunShot.FLY, ball.id, owner.m_19879_(), from.f_82479_, from.f_82480_, from.f_82481_,
+            ball.velocity.f_82479_, ball.velocity.f_82480_, ball.velocity.f_82481_, false, gun.ordinal()));
+    }
+
     static Vec3 at(Ball ball, double ticks) {
         return new Vec3(GunRules.at(ball.gun, ball.start.f_82479_, ball.velocity.f_82479_, ticks, ball.haki, false),
             GunRules.at(ball.gun, ball.start.f_82480_, ball.velocity.f_82480_, ticks, ball.haki, true),
@@ -172,10 +192,14 @@ public final class GunShots {
         Vec3 a = at(ball, ball.age);
         Vec3 b = at(ball, ball.age + 1);
         ball.age++;
+        if (ball.practice && ball.age >= ball.ends) {
+            stop(ball, at(ball, ball.ends), S2CGunShot.BLOCK);
+            return true;
+        }
         // the blocks: a plain pistol ball stops at the first in its way, a Haki ball (and the Longarm's) after its gun's count of them
         Vec3 end = b;
         int struck = S2CGunShot.AIR;
-        if (!GunRules.pierces(ball.gun, ball.haki)) {
+        if (ball.practice || !GunRules.pierces(ball.gun, ball.haki)) {
             BlockHitResult block = Hulls.clip(ball.level, a, b, ball.owner);
             if (block.m_6662_() != HitResult.Type.MISS) {
                 end = block.m_82450_();
@@ -210,6 +234,13 @@ public final class GunShots {
                 punch(ball, pos, state);
             }
         }
+        if (ball.practice) {
+            if (struck != S2CGunShot.AIR) {
+                stop(ball, end, struck);
+                return true;
+            }
+            return false;
+        }
         // 5.4.0: a ship's hull stops it as a block would (a Haki ball's piercing is the world's blocks, not a hull's planks), and takes it
         Vec3 hull = ShipStrikes.hull(ball.owner, a, end, GunRules.BALL);
         if (hull != null) {
@@ -220,7 +251,7 @@ public final class GunShots {
         AABB area = new AABB(Math.min(a.f_82479_, end.f_82479_), Math.min(a.f_82480_, end.f_82480_), Math.min(a.f_82481_, end.f_82481_),
             Math.max(a.f_82479_, end.f_82479_), Math.max(a.f_82480_, end.f_82480_), Math.max(a.f_82481_, end.f_82481_)).m_82400_(1.0);
         List<LivingEntity> bodies = ball.level.m_6443_(LivingEntity.class, area,
-            e -> e != ball.owner && e.m_6084_() && !e.m_5833_() && !ball.missed.contains(e.m_19879_()) && !Kin.of(ball.owner, e));
+            e -> e != ball.owner && e.m_6084_() && !e.m_5833_() && !ball.missed.contains(e.m_19879_()) && !Kin.of(ball.owner, e) && !Kin.ours(ball.owner, e));
         while (true) {
             LivingEntity hit = null;
             Vec3 hitAt = null;

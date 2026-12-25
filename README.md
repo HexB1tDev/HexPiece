@@ -570,6 +570,12 @@ what you cannot points at it and calls out where it comes from. Then they keep b
 throw stones, each by their temper and by how good your chances are. Children always stay behind you. Against something far too strong, or badly
 hurt, they get away, and a parent calls the little ones along. Once it is quiet they come over, and one of them sees to your wounds. Whoever fights for you goes for whatever is after any of the family.
 
+**Teach them to shoot.** Tell your husband or wife that you want them to be able to defend themselves, and answer what worries them about it: each
+temper worries about something else, and pushing gets you nowhere. Once they agree, give them a pistol or a rifle and practise together. Click
+what is wrong with how they stand, then lead their sight on the straw with your own: **sneak** to have them hold their breath, **click** to
+have them fire. Five shots a lesson, up to three lessons a day, and what they learn stays with them. When something comes after you, a partner
+who stands by you uses it, and never fires with one of the family in the way.
+
 **But the sea can still take them.** If your partner, your child or someone who lives aboard dies near you, everything goes silent, and what
 follows is a scene of its own. It leaves you in **Rage** for ten minutes: your Strength, your toughness and your Conqueror's Haki are doubled,
 lightning leaps off your body, and milk does not cure it.

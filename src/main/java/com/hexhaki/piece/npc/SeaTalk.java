@@ -150,7 +150,9 @@ public final class SeaTalk {
         /** A conversation that goes somewhere (npc/Dialogue, server/DialogueServer): what to talk about, and the player's answers. */
         TALK("Let's talk."),
         ASK_1(""), ASK_2(""), ASK_3(""), ASK_4(""), ASK_5(""), ASK_6(""),
-        ANSWER_1(""), ANSWER_2(""), ANSWER_3(""), ANSWER_4(""), ANSWER_5(""), ANSWER_6("");
+        ANSWER_1(""), ANSWER_2(""), ANSWER_3(""), ANSWER_4(""), ANSWER_5(""), ANSWER_6(""),
+        /** A gun of their own, and learning to shoot it (server/AimServer; its words depend on whether they have one). */
+        GUN("I want you to learn to shoot.");
 
         /** How many subjects a page has room for, and how many answers. */
         public static final int ASKS = 6;
@@ -565,6 +567,9 @@ public final class SeaTalk {
             // 4.7.3: HexGhoul's romance: flirting with one who could fall for them; a partner's romance page
             if (f.partner()) {
                 out.add(Choice.SWEET);
+                if (c.speaker() == Speaker.CIVILIAN) {
+                    out.add(Choice.GUN);
+                }
             } else if (!f.playerTaken()) {
                 out.add(Choice.FLIRT);
             }
@@ -650,7 +655,7 @@ public final class SeaTalk {
         switch (choice) {
             case KISS_LIPS, KISS_CHEEK, KISS_BROW, KISS_HAND, KISS_DIP, KISS_LIFT, FLIRT, SWEET, LOVE_YOU, KISS, HUG, DATE, US, US_LOVE, US_MET, US_FUTURE, US_JEALOUS, US_DANGER, US_SWEET,
                 HEART, HEART_ANY, HEART_FLIRT, HEART_CUTE, HEART_LOVING, HEART_DREAMS, HEART_WORK, HEART_BOUNTY, HEART_TITLES, HEART_PLACES, HEART_VILLAGE,
-                HEART_SHIP, HEART_KIDS, HEART_OTHERS, HEART_MORE, SAY_1, SAY_2, SAY_3, HEART_NEXT, BED, US_LIKES, US_QUIZ, DANCE, STARS, STARE, CLOSE -> {
+                HEART_SHIP, HEART_KIDS, HEART_OTHERS, HEART_MORE, SAY_1, SAY_2, SAY_3, HEART_NEXT, BED, US_LIKES, US_QUIZ, DANCE, STARS, STARE, CLOSE, GUN -> {
                 return romance(c, choice);
             }
             case COURT -> {
