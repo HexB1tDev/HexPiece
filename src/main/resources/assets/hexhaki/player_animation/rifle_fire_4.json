@@ -1,7 +1,7 @@
 {
  "version": 3,
  "name": "rifle_fire_4",
- "author": "HexPiece 3.9.3",
+ "author": "HexPiece 1.4.9",
  "description": "Rifle: shouldered and fired at a look 20 degrees: the butt in the right shoulder, the left fist under the fore-end, the barrel along the look; the shot; the kick rocks the body back; it settles.",
  "emote": {
   "beginTick": 0,
@@ -12,8 +12,8 @@
   "degrees": true,
   "easeBeforeKeyframe": true,
   "moves": [
-   {"tick":0,"easing":"linear","body":{"bend":1.0},"torso":{"pitch":0.0,"yaw":-2.0,"roll":0.5},"rightArm":{"pitch":-15.22,"yaw":-31.94,"roll":10.81,"bend":-126.12},"leftArm":{"pitch":3.0,"yaw":0.0,"roll":-5.0,"bend":-10.0},"rightItem":{"x":0.0,"y":0.0,"z":0.0,"pitch":-68.53,"yaw":9.91,"roll":-57.31}},
-   {"tick":2,"easing":"outquad","body":{"bend":1.0},"torso":{"pitch":0.0,"yaw":7.6,"roll":0.2},"rightArm":{"pitch":-41.26,"yaw":-27.98,"roll":17.77,"bend":-101.9},"leftArm":{"pitch":-86.09,"yaw":12.46,"roll":-48.55,"bend":-44.19},"rightItem":{"x":0.0,"y":0.0,"z":0.0,"pitch":13.39,"yaw":-1.25,"roll":-8.32}},
+   {"tick":0,"easing":"linear","body":{"bend":1.0},"torso":{"pitch":0.0,"yaw":5.0,"roll":0.0},"rightArm":{"pitch":7.44,"yaw":-32.88,"roll":4.34,"bend":-90.03},"leftArm":{"pitch":-54.4,"yaw":43.06,"roll":-49.69,"bend":-65.87},"rightItem":{"x":0.0,"y":0.0,"z":0.0,"pitch":-48.62,"yaw":17.97,"roll":-41.31}},
+   {"tick":2,"easing":"outquad","body":{"bend":1.0},"torso":{"pitch":0.0,"yaw":10.4,"roll":0.0},"rightArm":{"pitch":-32.2,"yaw":-28.36,"roll":15.18,"bend":-87.46},"leftArm":{"pitch":-77.12,"yaw":28.52,"roll":-46.69,"bend":-31.66},"rightItem":{"x":0.0,"y":0.0,"z":0.0,"pitch":21.35,"yaw":1.98,"roll":-1.92}},
    {"tick":5,"easing":"outquad","body":{"bend":1.0},"torso":{"pitch":0.0,"yaw":14.0,"roll":0.0},"rightArm":{"pitch":-58.62,"yaw":-25.34,"roll":22.41,"bend":-85.75},"leftArm":{"pitch":-85.15,"yaw":26.65,"roll":-50.09,"bend":-35.41},"rightItem":{"x":0.0,"y":0.0,"z":0.0,"pitch":68.0,"yaw":-8.69,"roll":24.34}},
    {"tick":6,"easing":"outexpo","body":{"bend":-2.5},"torso":{"pitch":0.0,"yaw":17.0,"roll":0.0},"rightArm":{"pitch":-67.62,"yaw":-25.34,"roll":22.41,"bend":-91.75},"leftArm":{"pitch":-121.25,"yaw":-2.91,"roll":-83.49,"bend":2.03},"rightItem":{"x":0.0,"y":0.0,"z":0.0,"pitch":68.0,"yaw":-8.69,"roll":24.34}},
    {"tick":8,"easing":"inoutsine","body":{"bend":-0.93},"torso":{"pitch":0.0,"yaw":15.65,"roll":0.0},"rightArm":{"pitch":-63.58,"yaw":-25.34,"roll":22.41,"bend":-89.05},"leftArm":{"pitch":-86.4,"yaw":24.59,"roll":-44.16,"bend":-35.82},"rightItem":{"x":0.0,"y":0.0,"z":0.0,"pitch":68.0,"yaw":-8.69,"roll":24.34}},

@@ -30,7 +30,7 @@ import net.minecraftforge.fml.common.Mod;
 
 /**
  * The guns on the server: one ball at a time, loaded again by itself. Anyone holding a gun in the main hand: taken in hand it is spun into
- * the relaxed hold ({@link GunAnims#DRAW}); M1 ({@code network/C2SGun}, with the point under the crosshair) from the hold, loaded, raises
+ * the relaxed hold ({@link GunAnims#DRAW}), up while its owner looks down it ({@link GunAnims#RAISED}); M1 ({@code network/C2SGun}, with the point under the crosshair) from the hold, loaded, raises
  * it ({@link GunAnims#FIRE}, the clip of the look's pitch) and {@link GunRules#AIM} ticks later fires one ball ({@link GunShots}); {@link
  * GunRules#RELOAD_FROM} ticks after that the reload plays ({@link GunAnims#RELOAD}) and at its end it is loaded again. Put away mid-reload,
  * it comes back empty and reloads after its draw. What it is doing goes to everyone near ({@link S2CGun}).
@@ -83,7 +83,9 @@ public final class GunServer {
         int t = (now - hold.start) & 0x3FFFFFFF;
         GunRules.Spec spec = gun.spec();
         if (hold.anim == GunAnims.DRAW && t >= spec.drawTicks()) {
-            set(player, hold, hold.empty ? GunAnims.RELOAD : GunAnims.HOLD, now);
+            set(player, hold, hold.empty ? GunAnims.RELOAD : held(player), now);
+        } else if ((hold.anim == GunAnims.HOLD || hold.anim == GunAnims.RAISED) && hold.anim != held(player)) {
+            set(player, hold, held(player), now);
         } else if (GunAnims.firing(hold.anim)) {
             if (!hold.fired && t >= spec.aim()) {
                 hold.fired = true;
@@ -111,22 +113,28 @@ public final class GunServer {
                 if (spec.cockAt() < 0) {
                     PieceSounds.playAt(player, x, player.m_20186_() + 1.0, z, GunSounds.COCK, 0.8F, 1.0F);
                 }
-                set(player, hold, GunAnims.HOLD, now);
+                set(player, hold, held(player), now);
             }
         }
+    }
+
+    /** What a loaded gun does with nobody firing it: up while its owner looks down it, else the relaxed hold. */
+    private static int held(ServerPlayer player) {
+        return HoldupServer.aims(player) ? GunAnims.RAISED : GunAnims.HOLD;
     }
 
     /** M1 with a gun: from the hold (or its draw), loaded, raise it and fire at {@code aim} (the point under the crosshair). */
     public static void fire(ServerPlayer player, Vec3 aim) {
         Hold hold = HOLDS.get(player.m_20148_());
-        if (hold == null || hold.gun < 0 || hold.empty || !(hold.anim == GunAnims.HOLD || hold.anim == GunAnims.DRAW)
+        if (hold == null || hold.gun < 0 || hold.empty
+            || !(hold.anim == GunAnims.HOLD || hold.anim == GunAnims.RAISED || hold.anim == GunAnims.DRAW)
             || GunItem.of(player.m_21205_()) == null || player.m_5833_() || !player.m_6084_()) {
             return;
         }
         // a point that is no number answers "no" to every check of shoot's: the ball goes along the look instead
         hold.aim = Double.isFinite(aim.f_82479_) && Double.isFinite(aim.f_82480_) && Double.isFinite(aim.f_82481_) ? aim : null;
         hold.fired = false;
-        set(player, hold, GunAnims.FIRE + GunAnims.bucket(player.m_146909_()), now(player));
+        set(player, hold, (hold.anim == GunAnims.RAISED ? GunAnims.SHOT : GunAnims.FIRE) + GunAnims.bucket(player.m_146909_()), now(player));
     }
 
     /** The ball leaves the muzzle for the aim (the look itself if the aim sent is past the range or off the look). */

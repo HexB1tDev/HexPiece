@@ -291,9 +291,43 @@ public final class AimTests {
             float[] way = Stances.barrel(two, 1.0F, 20.0F, -10.0F, new float[4], 0.0F);
             float lean = Stances.pose(two, 1.0F, 20.0F, -10.0F, new float[4], 0.0F, 0.0F, 1.0F)[0][3];
             Check.that(Math.abs(way[0] - 20.0F) < 0.01F && Math.abs(way[1] - lean + 10.0F) < 0.01F, "straight at it: " + way[0] + ", " + way[1]);
-            Check.that(Stances.barrel(two, 0.0F, 0.0F, 0.0F, new float[4], 0.0F)[1] > 40.0F, "and safely down");
+            float[] low = Stances.barrel(two, 0.0F, 0.0F, 0.0F, new float[4], 0.0F);
+            Check.that(two ? low[1] < -40.0F && low[0] < -40.0F : low[1] > 40.0F, "lowered: a pistol at the floor, a long gun up across the chest");
+            if (two) {
+                across(low);
+            }
             Check.that(Stances.barrel(two, 1.0F, 0.0F, 0.0F, new float[4], 1.0F)[1] < Stances.barrel(two, 1.0F, 0.0F, 0.0F, new float[4], 0.0F)[1] - 8.0F, "it kicks up");
         }
+    }
+
+    /** A long gun across the chest ({@code way} its barrel's): the left fist is on it, the body behind it. */
+    private static void across(float[] way) {
+        float[][] p = Stances.pose(true, 0.0F, 0.0F, 0.0F, new float[4], 0.0F, 0.0F, 1.0F);
+        double[] right = fist(p[2], -5.0, -0.5);
+        double[] left = fist(p[3], 5.0, 0.5);
+        double yaw = Math.toRadians(way[0]);
+        double pitch = Math.toRadians(way[1]);
+        double[] barrel = {-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)};
+        double along = 0.0;
+        for (int i = 0; i < 3; i++) {
+            along += (left[i] - right[i]) * barrel[i];
+        }
+        double off = 0.0;
+        for (int i = 0; i < 3; i++) {
+            off += Math.pow(left[i] - right[i] - along * barrel[i], 2.0);
+        }
+        Check.that(along > 4.0 && along < 10.0 && Math.sqrt(off) < 1.6, "the left hand on the fore-end: " + along + ", off it " + Math.sqrt(off));
+        for (double t = -4.0; t < 20.0; t += 0.5) {
+            Check.that(right[2] + barrel[2] * t < -2.5, "never through the chest");
+        }
+    }
+
+    /** A straight arm's fist (model px, y down): the shoulder at {@code x}, 2, 0, {@code in} the fist's middle across the arm. */
+    private static double[] fist(float[] arm, double x, double in) {
+        double a = Math.toRadians(arm[3]);
+        double b = Math.toRadians(arm[4]);
+        double z = 8.5 * Math.sin(a);
+        return new double[] {x + in * Math.cos(b) + z * Math.sin(b), 2.0 + 8.5 * Math.cos(a), -in * Math.sin(b) + z * Math.cos(b)};
     }
 
     private static void holding() {

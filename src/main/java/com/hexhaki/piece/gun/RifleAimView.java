@@ -28,22 +28,22 @@ import com.hexhaki.piece.sword.HolsterView;
 public final class RifleAimView {
     static final Gun GUN = Gun.LONGARM;
     /** Aimed: the trigger's place (blocks): the grip low at the right, the butt behind it in the shoulder. */
-    public static final double[] AIM_TRIGGER = {0.14, -0.25, -0.26};
+    public static final double[] AIM_TRIGGER = {0.14, -0.225, -0.47};
     /** The wrist's cant while aiming (degrees): a touch, the lock's side to the eye. */
-    static final double CANT = 5.0;
+    static final double CANT = 8.0;
     /** Not yet up: held low across the body, the trigger at the lower right, the muzzle dipped and swung to the left (degrees). */
     static final double[] LOW_TRIGGER = {0.30, -0.66, -0.34};
     static final double LOW_DIP = 40.0;
     static final double LOW_LEFT = 26.0;
     /** Where the arms come from: the right shoulder behind the butt (lower right when low), the left low at the left. */
-    static final double[] AIM_SHOULDER = {0.26, -0.33, 0.16};
+    static final double[] AIM_SHOULDER = {0.44, -0.76, 0.06};
     static final double[] LOW_SHOULDER = {0.48, -1.0, -0.20};
     static final double[] LEFT_SHOULDER = {-0.10, -1.10, -0.20};
     /** Where the left forearm comes from while it loads (from the lower left, behind the hand): its cut end always under the view. */
     static final double[] LOAD_SHOULDER = {-0.36, -0.90, 0.04};
     /** The shot's kick: the muzzle up (degrees), the rifle back into the shoulder and up (blocks); how fast it settles (a tick). */
     static final double KICK_UP = 9.0;
-    static final double KICK_BACK = 0.11;
+    static final double KICK_BACK = 0.06;
     static final double KICK_RISE = 0.03;
     static final double SETTLE = 0.42;
     /** The reload: the rifle stood up before the body (its trigger low in the middle, the barrel tipped up and to the left). */
@@ -70,10 +70,10 @@ public final class RifleAimView {
     /** How far the thumb draws the hammer back (blocks along the barrel). */
     static final double DRAW = 0.035;
     /**
-     * Model px: the right fist's trigger finger (GunAimView's: on the fist's top face, the wrist of the stock in the fist), the left
+     * Model px: the right fist's trigger finger (the wrist of the stock through the middle of the fist), the left
      * fingertips (the ball's and the thumb's place).
      */
-    static final double[] FINGER = {0.0, 1.9, -1.4};
+    static final double[] FINGER = {0.0, 1.8, -0.2};
     static final double[] FINGERTIP = {-2.0, 1.9, -1.9};
     /** The left fist's end (its knuckles' face, px from its middle): the rifle rests on it, under the fore-end, the barrel above it. */
     static final double[] REST = {0.0, 2.0, 0.0};

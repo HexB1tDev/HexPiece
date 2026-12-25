@@ -16,8 +16,8 @@ import com.hexhaki.piece.sword.HolsterView;
 /**
  * 4.2.1 (the owner: "Holding right click with a gun now focuses in first person and zooms a bit"): the gun aimed in first person (pure,
  * tested; client/gun/GunHand draws it, tools/aim_preview.py renders it), in the first-person hand's view space (blocks: x right, y up,
- * -z ahead). Held up, the pistol is in the right hand at arm's length, the forearm nearly along the barrel, the gun riding on top of
- * the fist (only its grip held in it), canted a little in the wrist, its muzzle just under the crosshair and the barrel on the centre
+ * -z ahead). Held up, the pistol is in the right hand at arm's length, the forearm coming up to it from below, its grip inside the fist
+ * and all of its lock and barrel ahead of it, canted a little in the wrist, its muzzle just under the crosshair and the barrel on the centre
  * line far ahead ({@link #CONVERGE}); before it is up it rises from a muzzle-down hold below the lower right ({@code aim} 0 to 1,
  * eased by the client). A shot kicks it: the muzzle flicks up and the gun comes back toward the eye, settling. The reload (as the third
  * person's, GunAnims): the barrel tips up and left round the fist, the left forearm comes up from below with the lead ball, holds it
@@ -32,18 +32,18 @@ public final class GunAimView {
      * the gun from a little above: its brass barrel running up to just under the crosshair, the chestnut stock coming back down into the
      * fist.
      */
-    public static final double[] AIM_TRIGGER = {0.10, -0.24, -0.52};
+    public static final double[] AIM_TRIGGER = {0.12, -0.215, -0.62};
     public static final double CONVERGE = 30.0;
     /** The wrist's cant while aiming (degrees, the gun's top rolled to the left): the lock's side turned a little to the eye. */
-    static final double CANT = 14.0;
+    static final double CANT = 10.0;
     /** Not yet up: the trigger below the lower right, the muzzle dipped (degrees). */
     static final double[] LOW_TRIGGER = {0.28, -0.58, -0.45};
     static final double LOW_DIP = 62.0;
     /**
-     * Where the right arm comes from: nearly straight behind the fist while aiming (a one-handed aim holds the arm out toward the target,
-     * so the forearm runs nearly along the barrel and the grip stays inside the fist), from below the lower right when lowered.
+     * Where the right arm comes from: from below, a little to the right, while aiming (the hand is seen round the grip, not the arm's whole
+     * length), from below the lower right when lowered.
      */
-    static final double[] AIM_SHOULDER = {0.20, -0.34, 0.10};
+    static final double[] AIM_SHOULDER = {0.46, -0.80, -0.02};
     static final double[] LOW_SHOULDER = {0.50, -1.0, -0.38};
     /** The shot's kick: the muzzle up (degrees), the gun back toward the eye and up (blocks); how fast it settles (a tick). */
     static final double KICK_UP = 17.0;
@@ -54,8 +54,8 @@ public final class GunAimView {
      * The reload: the fist kept low in the middle as it aims, the barrel tipped up round it and toward the left (degrees) so the
      * muzzle stands up past the crosshair, the right forearm in line with the gun behind it; its ticks in and out.
      */
-    static final double[] RELOAD_TRIGGER = {0.10, -0.34, -0.52};
-    static final double RELOAD_UP = 30.0;
+    static final double[] RELOAD_TRIGGER = {0.13, -0.345, -0.57};
+    static final double RELOAD_UP = 28.0;
     static final double RELOAD_LEFT = 22.0;
     static final float RELOAD_IN = 5.0F;
     static final float RELOAD_OUT = 6.0F;
@@ -64,22 +64,22 @@ public final class GunAimView {
      * faces (away from the eye: the ball in its fingertips is seen), where it waits below the lower left, the belt it takes the ball
      * from, how far it presses the ball into the muzzle (blocks).
      */
-    static final double[] L_WAY = {0.22, 0.78, -0.58};
+    static final double[] L_WAY = {0.20, 0.76, -0.60};
     static final double[] L_BACK = {0.0, -0.45, -1.0};
     static final double[] LEFT_AWAY = {-0.50, -0.80, -0.50};
     static final double[] BELT = {-0.30, -0.62, -0.48};
     static final double PUSH = 0.035;
     /** How far over the mouth the ball is held before it goes in (blocks, along the barrel). */
-    static final double OVER = 0.13;
+    static final double OVER = 0.09;
     /** When the left hand starts up, and is gone again (reload ticks; the ball's own moments are GunAnims'). */
     static final float LEFT_FROM = 1.5F;
     static final float LEFT_GONE = 20.0F;
     /**
-     * Model px: the trigger finger in the fist (the aim's own: on the fist's top face, so the lock and the barrel ride above the hand
-     * and only the grip is held in it; GunLayer's third-person FINGER holds the gun lower, in the middle of the fist), the left
+     * Model px: the trigger finger in the fist (the aim's own: at the fist's end, a little under its middle, so the grip is inside the hand
+     * and the lock and the barrel are ahead of it), the left
      * fingertips (GunLayer FINGERTIP), the gun's trigger and muzzle.
      */
-    static final double[] FINGER = {0.0, 1.96, -1.6};
+    static final double[] FINGER = {0.0, 2.45, 0.35};
     static final double[] FINGERTIP = {-2.0, 1.9, -1.9};
     public static final double[] TRIGGER = {0.0, -0.3, -2.8};
     public static final double[] MUZZLE = {0.0, 2.2, -15.1};

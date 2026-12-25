@@ -19,6 +19,7 @@ played by client/gun/GunClient as gun/GunAnims names them:
   gun_run      sprinting: the same, the elbow bent harder (the arm pumping), the gun still pointing at the ground
   gun_spin     standing still now and then: the forearm comes up and the gun spins twice round the trigger finger, settling down again
   gun_draw     taken in hand: one spin round the finger into the relaxed hold
+  gun_aim_N    held up and aimed for as long as it is wanted, at the pitch of gun_fire_N; gun_shot_N the shot out of it
   gun_fire_N   M1 (N the look's pitch, gun/GunAnims.bucket: -60 to 60 degrees, 20 apart): in AIM ticks the arm snaps out straight,
                the barrel on the line of the look, the body turned side on, the left hand on the hip; the shot; the recoil kicks the
                muzzle up and back; it settles, held to the reload
@@ -160,14 +161,15 @@ def ease_in_out(t):
 IDLE = {
     "body": {"bend": 1.5},
     "torso": {"yaw": -3.0, "roll": 1.0},
-    "rightArm": {"pitch": -7.0, "yaw": 4.0, "roll": 9.0, "bend": -12.0},
-    "leftArm": {"pitch": 4.0, "yaw": 0.0, "roll": -5.0, "bend": -9.0},
-    # 3.9.3 (the owner: "The pistol isnt being held right, it's resting in the hand instead of being held properly"; "Gun handle goes
-    # where the green circle is": the middle of the fist): the grip in the fist (its pivot at the fist's centre, held()), the wrist
-    # cocked so the barrel comes out of the front of the hand pointing ahead and down at the floor (was: the barrel straight down out
-    # of the bottom of the fist like a pipe)
+    # 1.4.9: the elbow easy, the forearm a little ahead of the body: the gun lies along the forearm, over the fist that holds its grip,
+    # the wrist straight (held(), hang_down())
+    "rightArm": {"pitch": 1.0, "yaw": 4.0, "roll": 10.0, "bend": -43.0},
+    "leftArm": {"pitch": 4.0, "yaw": 0.0, "roll": -5.0, "bend": -11.0},
     "rightItem": {"pitch": -25.0},
 }
+# 1.4.9: how far the gun sits over the fist's middle, aimed (fist px, toward the back of the hand): the grip inside the fist, the lock and
+# the barrel above it, never out through its end (npc guns: gun/Gun.LIFT)
+LIFT = 1.4
 # 3.8.8: a spin turns the gun beside the hand (fist px: out to the right of the forearm), never through it; 3.9.6 (the owner: "The spin
 # of the ambient animation (spin) of the GUN is offcenter"): just beside the fingers, the gun's own half thickness off the fist's middle
 SPIN_SIDE = -1.2
@@ -185,7 +187,7 @@ def solve_right(base, target_dir, up_hint=None, keep=None, seed=None, muzzle_at=
     def pose_of(v):
         q = channels(base)
         q["rightArm"] = {"pitch": v[0], "yaw": v[1], "roll": v[2], "bend": v[3]}
-        q["rightItem"] = {"pitch": v[4], "yaw": 0.0, "roll": 0.0}
+        q["rightItem"] = {"pitch": v[4], "yaw": 0.0, "roll": 0.0, "x": 0.0, "y": 0.0, "z": -LIFT}
         return q
 
     def cost(v):
@@ -293,8 +295,8 @@ def idle_beats():
     return beats
 
 
-WALK = {"rightArm": {"yaw": 3.0, "roll": 8.0, "bend": -16.0}, "rightItem": {"pitch": -31.0}}
-RUN = {"rightArm": {"yaw": 6.0, "roll": 9.0, "bend": -42.0}, "rightItem": {"pitch": 9.0}}
+WALK = {"rightArm": {"yaw": 3.0, "roll": 9.0, "bend": -42.0}, "rightItem": {"pitch": -31.0}}
+RUN = {"rightArm": {"yaw": 5.0, "roll": 9.0, "bend": -72.0}, "rightItem": {"pitch": 9.0}}
 
 
 def held(q):
@@ -305,22 +307,23 @@ def held(q):
     it = out["rightItem"]
     r = (rig.rz(math.radians(it["roll"])) @ rig.ry(math.radians(it["yaw"])) @ rig.rx(math.radians(it["pitch"])))[:3, :3]
     pivot = FINGER - r @ FINGER
+    it["x"] = -float(pivot[0])
     it["y"] = -float(pivot[1])
     it["z"] = -float(pivot[2]) - HANG_FORWARD
     return out
 
 
-# 3.9.3 (the owner: "Make the gun point fully down man", with a drawing: the handle out of the fist's front, the barrel down; then
-# "thats too much now up a bit"): how far ahead of the fist's centre the grip sits (px), and the wrist solved so the barrel points at the
-# floor HANG_AHEAD degrees ahead of straight down
-HANG_FORWARD = 1.6
-HANG_AHEAD = 22.0
-HANG_DIR = np.array([0.0, -math.cos(math.radians(HANG_AHEAD)), -math.sin(math.radians(HANG_AHEAD))])
+# how far ahead of the fist's centre the grip sits (px: 1.4.9, inside the hand), and the wrist solved so the barrel points at the floor
+# HANG_AHEAD degrees ahead of straight down, sprinting RUN_AHEAD
+HANG_FORWARD = 1.15
+HANG_AHEAD = 42.0
+RUN_AHEAD = 66.0
 
 
-def hang_down(q):
-    """The pose with the item's pitch and roll solved so the barrel points along HANG_DIR (E: down, a little ahead), the grip held as
+def hang_down(q, ahead=HANG_AHEAD):
+    """The pose with the item's pitch and roll solved so the barrel points {@code ahead} degrees ahead of straight down, the grip held as
     held() holds it."""
+    HANG_DIR = np.array([0.0, -math.cos(math.radians(ahead)), -math.sin(math.radians(ahead))])
     best = None
     for pitch in np.arange(-40.0, 60.0, 1.0):
         for roll in np.arange(-30.0, 30.5, 1.0):
@@ -351,7 +354,7 @@ def hang_down(q):
 
 IDLE = hang_down(IDLE)
 WALK = hang_down(WALK)
-RUN = hang_down(RUN)
+RUN = hang_down(RUN, RUN_AHEAD)
 
 
 def spin_beats(turns, length, raise_to):
@@ -395,16 +398,32 @@ def fire_beats(bucket):
     return beats
 
 
+def aim_beats(bucket):
+    """1.4.9: held up and aimed for as long as it is wanted: the fire bucket's aim, breathing (40 ticks, a loop)."""
+    aim = fire_pose(bucket)
+    beats = []
+    for t in range(0, 41, 5):
+        b = math.sin(2 * math.pi * t / 40.0)
+        beats.append((t, "inoutsine", nudge(aim, {("rightArm", "pitch"): -0.7 * b, ("rightItem", "pitch"): 0.5 * b, ("body", "bend"): 0.4 * b})))
+    return beats
+
+
+def shot_beats(bucket):
+    """1.4.9: fired out of the aim held already: nothing to raise, the shot and its recoil at the ticks of fire_beats."""
+    aim = fire_pose(bucket)
+    return [(0, "linear", aim)] + [b for b in fire_beats(bucket) if b[0] >= AIM]
+
+
 def reload_beats():
     hold = reload_hold()
     m_at, m_dir = muzzle(hold)
-    beats = [(0, "linear", channels(IDLE))]
-    # 0..4: the gun comes up; the left hand drops to the belt at the left hip (the ball's pouch); 4..12 it carries the ball up before
+    # 0..4: the gun comes up from wherever the shot or the draw left it (the client fades it in over them); the left hand drops to the belt at the left hip (the ball's pouch); 4..12 it carries the ball up before
     # the body (out ahead of the chest, never through it) to just over the muzzle; 12..15 the thumb presses it in
     belt = np.array([-0.28, 0.80, -0.16])
     above = m_at + m_dir * 0.16
     path = [belt, np.array([-0.26, 0.92, -0.42]), np.array([-0.16, 1.08, -0.56]), np.array([-0.06, 1.24, -0.58]), above]
     solved = left_path(hold, path, [10.0, 0.0, -10.0, -40.0])
+    beats = [(0, "linear", solved[0])]
     for (t, easing), q in zip(((BALL_FROM, "inoutsine"), (6, "linear"), (8, "linear"), (10, "linear"), (BALL_AT, "outquad")), solved):
         beats.append((t, easing, q))
     press = left_to(hold, m_at + m_dir * 0.02, [solved[-1]["leftArm"][k] for k in ("pitch", "yaw", "roll", "bend")])[0]
@@ -434,7 +453,7 @@ def write(name, beats, end, loop, description, written=None):
             move[part] = {ch: round(q[part][ch], 2) for ch in chs}
         moves.append(move)
     moves.sort(key=lambda m: m["tick"])
-    data = {"version": 3, "name": name, "author": "HexPiece 3.9.3", "description": description,
+    data = {"version": 3, "name": name, "author": "HexPiece 1.4.9", "description": description,
             "emote": {"beginTick": 0, "endTick": end, "stopTick": end, "isLoop": loop, "returnTick": 0, "degrees": True,
                       "easeBeforeKeyframe": True, "moves": []}}
     text = json.dumps(data, indent=1)
@@ -471,6 +490,11 @@ def clips():
                                 f"({'up' if HIGHEST + b * STEP < 0 else 'down' if HIGHEST + b * STEP > 0 else 'level'}): the arm "
                                 "snapped out straight along the look, side on; the shot; the recoil kicks the muzzle up; it settles "
                                 "(the left arm left as the game moves it).", fire_parts)
+        look_way = f"{HIGHEST + b * STEP} degrees ({'up' if HIGHEST + b * STEP < 0 else 'down' if HIGHEST + b * STEP > 0 else 'level'})"
+        out[f"gun_aim_{b}"] = (aim_beats(b), 40, True, f"Gun: held up and aimed at a look {look_way}: the arm out along the look, the "
+                               "barrel over the fist, the breath slow.", fire_parts)
+        out[f"gun_shot_{b}"] = (shot_beats(b), FIRE_TICKS, False, f"Gun: fired out of the held aim at a look {look_way}: the recoil kicks "
+                                "the muzzle up; it settles back into the aim.", fire_parts)
     out["gun_reload"] = (reload_beats(), RELOAD, False, "Gun: the reload: the gun brought up before the chest, the muzzle tipped up; the "
                          "left hand takes a ball from the belt and presses it into the muzzle; the gun back down into the hold.", None)
     return out
@@ -491,7 +515,7 @@ def check(all_clips):
     """Fails on an aim whose barrel is off the look, a reload whose ball misses the muzzle, an arm past what a body does."""
     problems = []
     for name, (beats, end, *_rest) in all_clips.items():
-        if name.startswith("gun_fire_"):
+        if name.startswith(("gun_fire_", "gun_aim_", "gun_shot_")):
             b = int(name.rsplit("_", 1)[1])
             q = pose_at(beats, AIM)
             _, d = muzzle(q)
@@ -506,6 +530,13 @@ def check(all_clips):
                     spun = side == "right" and what in ("wrist tipped", "hand turned", "wrist bent") and name in ("gun_spin", "gun_draw")
                     if by > 12.0 and not spun:
                         problems.append(f"{name} t{t}: {side} {what} by {by:.1f}")
+    for b in range(BUCKETS - 1):
+        # a look between two clips plays both, blended (client/gun/LookPose): the barrel stays on it all the way
+        for part in (0.25, 0.5, 0.75):
+            q = mix(all_clips[f"gun_aim_{b}"][0][0][2], all_clips[f"gun_aim_{b + 1}"][0][0][2], part)
+            off = math.degrees(math.acos(max(-1.0, min(1.0, float(muzzle(q)[1] @ look(HIGHEST + (b + part) * STEP))))))
+            if off > 1.0:
+                problems.append(f"gun_aim_{b}: {part} of the way to the next the barrel is {off:.1f} degrees off the look")
     beats = all_clips["gun_reload"][0]
     q = pose_at(beats, BALL_AT)
     at, d = muzzle(q)

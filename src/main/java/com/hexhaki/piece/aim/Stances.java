@@ -14,8 +14,8 @@ package com.hexhaki.piece.aim;
  * How somebody who has been taught stands with a gun, pure (client/npc/GunArms draws it on a townsperson, tools/preview/AimShots renders it),
  * laid out as npc/GesturePose lays a gesture out: {@code [part][x, y, z, pitch, yaw, roll, bend, weight]}, the body, the head, the right and
  * the left arm, the right and the left leg. Feet apart and one behind the other, leaning into it, both arms out before the face and the eyes
- * along the barrel. A pistol is held in both hands on the middle line; a long gun has its butt at the right shoulder and the left hand under
- * the barrel. What is wrong with how they stand ({@link Lesson.Fault}) comes on top, each by its own weight, so that it is put right smoothly.
+ * along the barrel. A pistol is held in both hands on the middle line, lowered in the right alone; a long gun has its butt at the right
+ * shoulder and the left hand under the barrel, lowered it is across the chest in both. What is wrong with how they stand ({@link Lesson.Fault}) comes on top, each by its own weight, so that it is put right smoothly.
  */
 public final class Stances {
     static final int BODY = 0;
@@ -29,7 +29,11 @@ public final class Stances {
     static final int ROLL = 5;
     static final int WEIGHT = 7;
     /** Lowered, the muzzle is so far down (degrees). */
-    static final float LOW = 58.0F;
+    public static final float LOW = 58.0F;
+    /** A long gun lowered is across the chest in both hands, the muzzle up over the left shoulder: its way, the right arm's and the left's. */
+    static final float[] ACROSS = {-55.0F, -46.0F};
+    static final float[] ACROSS_RIGHT = {-35.0F, -25.0F};
+    static final float[] ACROSS_LEFT = {-70.0F, 36.0F};
     /** The shot's kick (degrees), and how fast it settles (a tick). */
     static final float KICK = 15.0F;
     static final double SETTLES = 0.34;
@@ -48,6 +52,17 @@ public final class Stances {
     public static float raised(double ticks) {
         double t = Math.max(0.0, Math.min(1.0, ticks / 9.0));
         return (float) (t * t * (3.0 - 2.0 * t));
+    }
+
+    /** No fault, and no leaning into it either: for a body that stands as it stood. */
+    public static float[] upright() {
+        float[] out = new float[Lesson.Fault.values().length];
+        out[Lesson.Fault.HIPS.ordinal()] = LEAN / (LEAN - 13.0F);
+        return out;
+    }
+
+    private static float mix(float low, float high, float up) {
+        return low + (high - low) * up;
     }
 
     private static float lean(float up, float[] wrong) {
@@ -73,17 +88,17 @@ public final class Stances {
         p[HEAD][YAW] = up * 41.0F * head; // (its look at what it aims at is the model's own)
         p[HEAD][ROLL] = up * ((two ? 9.0F : 2.0F) * (1.0F - head) - 10.0F * head);
         p[HEAD][WEIGHT] = up;
-        // the right arm, straight: from beside the leg to out before the face
+        // the right arm, straight: from beside the leg (a long gun: before the ribs) to out before the face
         float out = two ? -19.0F : -29.0F;
-        p[RIGHT_ARM][PITCH] = -14.0F + up * (-76.0F + (two ? 5.0F : 0.0F) + 36.0F * arms) + lift;
-        p[RIGHT_ARM][YAW] = up * (out + yaw + 34.0F * arms);
-        p[RIGHT_ARM][ROLL] = 4.0F * (1.0F - up);
+        p[RIGHT_ARM][PITCH] = mix(two ? ACROSS_RIGHT[0] : -14.0F, (two ? -85.0F : -90.0F) + 36.0F * arms, up) + lift;
+        p[RIGHT_ARM][YAW] = mix(two ? ACROSS_RIGHT[1] : 0.0F, out + yaw + 34.0F * arms, up);
+        p[RIGHT_ARM][ROLL] = two ? 0.0F : 4.0F * (1.0F - up);
         p[RIGHT_ARM][WEIGHT] = 1.0F;
         // the left hand over the right one; under the barrel of a long gun; nowhere in particular when nobody has told it
         float held = 1.0F - arms;
-        p[LEFT_ARM][PITCH] = up * ((two ? -86.0F : -88.0F) * held - 20.0F * arms) + lift * held;
-        p[LEFT_ARM][YAW] = up * held * ((two ? 37.0F : 29.0F) + yaw);
-        p[LEFT_ARM][ROLL] = -4.0F * (1.0F - up) - 9.0F * arms * up;
+        p[LEFT_ARM][PITCH] = mix(two ? ACROSS_LEFT[0] : 0.0F, (two ? -86.0F : -88.0F) * held - 20.0F * arms, up) + lift * held;
+        p[LEFT_ARM][YAW] = mix(two ? ACROSS_LEFT[1] : 0.0F, held * ((two ? 37.0F : 29.0F) + yaw), up);
+        p[LEFT_ARM][ROLL] = (two ? 0.0F : -4.0F * (1.0F - up)) - 9.0F * arms * up;
         p[LEFT_ARM][WEIGHT] = two ? 1.0F : Math.max(up, 0.0F);
         // one foot back, both apart
         float stand = up * (1.0F - feet);
@@ -109,6 +124,7 @@ public final class Stances {
     /** Where the barrel points in the frame of the body, its lean taken out of it (degrees, right and down). */
     public static float[] barrel(boolean two, float up, float yaw, float pitch, float[] wrong, float kick) {
         float arms = wrong[Lesson.Fault.ARMS.ordinal()];
-        return new float[] {up * (yaw + 16.0F * arms), LOW + (pitch - LOW) * up + up * (30.0F * arms - KICK * kick) + lean(up, wrong)};
+        return new float[] {mix(two ? ACROSS[0] : 0.0F, yaw + 16.0F * arms, up),
+            mix(two ? ACROSS[1] : LOW, pitch, up) + up * (30.0F * arms - KICK * kick) + lean(up, wrong)};
     }
 }

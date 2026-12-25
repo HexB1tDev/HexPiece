@@ -91,8 +91,9 @@ public final class PieceNetwork {
      * 97 (1.2.2): the staring contest (S2CStare 105, S2CStareWord 106, C2SStare 107), one more answer in a talk.
      * 100 (1.3.6): hand in hand with a partner (npc/Kiss.NEWS, C2SCosy.NEAR), one more answer in a talk.
      * 102 (1.3.8): two at a ship's decoration (S2CDuo 110, S2CDuoWord 111, C2SDuo 112).
-     * 104 (1.4.8): a partner's own gun and the lessons for it (S2CAim 115, C2SAim 116), one more answer in a talk. */
-    private static final String PROTOCOL = "104";
+     * 104 (1.4.8): a partner's own gun and the lessons for it (S2CAim 115, C2SAim 116), one more answer in a talk.
+     * 105 (1.4.9): a gun held up and aimed as everybody sees it (S2CGun: gun/GunAnims.RAISED, SHOT). */
+    private static final String PROTOCOL = "105";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;

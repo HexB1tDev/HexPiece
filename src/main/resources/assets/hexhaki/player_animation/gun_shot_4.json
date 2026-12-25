@@ -1,0 +1,23 @@
+{
+ "version": 3,
+ "name": "gun_shot_4",
+ "author": "HexPiece 1.4.9",
+ "description": "Gun: fired out of the held aim at a look 20 degrees (down): the recoil kicks the muzzle up; it settles back into the aim.",
+ "emote": {
+  "beginTick": 0,
+  "endTick": 9,
+  "stopTick": 9,
+  "isLoop": false,
+  "returnTick": 0,
+  "degrees": true,
+  "easeBeforeKeyframe": true,
+  "moves": [
+   {"tick":0,"easing":"linear","body":{"bend":-0.2},"torso":{"pitch":0.0,"yaw":8.0,"roll":0.0},"rightArm":{"pitch":-70.12,"yaw":3.72,"roll":-10.19,"bend":-6.0},"rightItem":{"x":0.0,"y":0.0,"z":-1.4,"pitch":6.0,"yaw":0.0,"roll":0.0}},
+   {"tick":3,"easing":"outquad","body":{"bend":-0.2},"torso":{"pitch":0.0,"yaw":8.0,"roll":0.0},"rightArm":{"pitch":-70.12,"yaw":3.72,"roll":-10.19,"bend":-6.0},"rightItem":{"x":0.0,"y":0.0,"z":-1.4,"pitch":6.0,"yaw":0.0,"roll":0.0}},
+   {"tick":4,"easing":"outexpo","body":{"bend":-2.7},"torso":{"pitch":0.0,"yaw":11.0,"roll":0.0},"rightArm":{"pitch":-86.12,"yaw":3.72,"roll":-10.19,"bend":-20.0},"rightItem":{"x":0.0,"y":0.0,"z":-1.4,"pitch":28.0,"yaw":0.0,"roll":0.0}},
+   {"tick":5,"easing":"inoutsine","body":{"bend":-2.08},"torso":{"pitch":0.0,"yaw":10.25,"roll":0.0},"rightArm":{"pitch":-82.12,"yaw":3.72,"roll":-10.19,"bend":-16.5},"rightItem":{"x":0.0,"y":0.0,"z":-1.4,"pitch":22.5,"yaw":0.0,"roll":0.0}},
+   {"tick":7,"easing":"inoutsine","body":{"bend":-0.5},"torso":{"pitch":0.0,"yaw":8.36,"roll":0.0},"rightArm":{"pitch":-72.05,"yaw":3.72,"roll":-10.19,"bend":-7.68},"rightItem":{"x":0.0,"y":0.0,"z":-1.4,"pitch":8.64,"yaw":0.0,"roll":0.0}},
+   {"tick":9,"easing":"inoutsine","body":{"bend":-0.2},"torso":{"pitch":0.0,"yaw":8.0,"roll":0.0},"rightArm":{"pitch":-70.12,"yaw":3.72,"roll":-10.19,"bend":-6.0},"rightItem":{"x":0.0,"y":0.0,"z":-1.4,"pitch":6.0,"yaw":0.0,"roll":0.0}}
+  ]
+ }
+}

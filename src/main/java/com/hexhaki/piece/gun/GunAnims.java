@@ -21,12 +21,14 @@ package com.hexhaki.piece.gun;
  *       {@link #IDLE} (now and then {@link #SPIN}), walking {@link #WALK}, sprinting {@link #RUN}.</li>
  *   <li>{@link #FIRE} + a bucket: M1, the arm snapped up to where they look ({@link #bucket}: one clip every {@link #STEP} degrees of
  *       the look's pitch, so the barrel is on the crosshair), the shot at {@link GunRules#AIM}, the recoil, held to the reload.</li>
+ *   <li>{@link #RAISED}: held up and aimed for as long as its owner looks down it (right click, client/gun/GunAim): the gun on the look as
+ *       it moves, seen by everybody; {@link #SHOT} + a bucket the shot out of it, with nothing to raise first.</li>
  *   <li>{@link #RELOAD}: "simple reload animation, put 1 bullet in the hole of the barrel": the gun brought up, the muzzle tipped up,
  *       the left hand takes a ball from the belt ({@link #BALL_FROM}), presses it into the muzzle ({@link #BALL_AT} to
  *       {@link #BALL_HOME}), the gun back down into the hold.</li>
  * </ul>
- * 4.9.4: each gun plays its own set ({@link GunRules.Spec#clips}: the flintlock's "gun_" clips, the Longarm's "rifle_": the rifle on
- * the shoulder, swung down into both hands for its flourish, shouldered to fire, stood muzzle up to be loaded), at its own lengths; the
+ * 4.9.4: each gun plays its own set ({@link GunRules.Spec#clips}: the flintlock's "gun_" clips, the Longarm's "rifle_": the rifle across
+ * the chest in both hands, its lock tipped up for its flourish, shouldered to fire, stood muzzle up to be loaded), at its own lengths; the
  * methods taking a {@link Gun} are those.
  */
 public final class GunAnims {
@@ -34,9 +36,12 @@ public final class GunAnims {
     public static final int HOLD = 1;
     public static final int DRAW = 2;
     public static final int RELOAD = 3;
+    public static final int RAISED = 4;
     /** FIRE + bucket (0 looking {@link #HIGHEST} up ... {@link #BUCKETS} - 1 as far down). */
     public static final int FIRE = 10;
     public static final int BUCKETS = 7;
+    /** SHOT + bucket: fired out of the aim held already. */
+    public static final int SHOT = 20;
     /** Degrees of look pitch a fire clip covers. */
     public static final int STEP = 20;
     /** The look pitch of bucket 0 (the game's: negative is up). */
@@ -73,7 +78,22 @@ public final class GunAnims {
     }
 
     public static boolean firing(int anim) {
-        return anim >= FIRE && anim < FIRE + BUCKETS;
+        return anim >= FIRE && anim < FIRE + BUCKETS || anim >= SHOT && anim < SHOT + BUCKETS;
+    }
+
+    /** Whether the gun is on the look: held up, or fired. */
+    public static boolean aimed(int anim) {
+        return anim == RAISED || firing(anim);
+    }
+
+    /** Where between the fire clips a look pitch lies (0 the highest one's, {@link #BUCKETS} - 1 the lowest one's). */
+    public static float along(float pitch) {
+        return Math.max(0.0F, Math.min(BUCKETS - 1.0F, (pitch - HIGHEST) / STEP));
+    }
+
+    /** The name the {@link #BUCKETS} clips of {@code gun}'s {@code anim} share (each its bucket after it), or null: not one on the look. */
+    public static String look(Gun gun, int anim) {
+        return !aimed(anim) ? null : GunRules.of(gun).clips() + (anim == RAISED ? "_aim_" : anim >= SHOT ? "_shot_" : "_fire_");
     }
 
     /** The clip of a fire bucket. */
@@ -87,11 +107,12 @@ public final class GunAnims {
      */
     public static String name(int anim, boolean moving, boolean sprinting, boolean spinning) {
         if (firing(anim)) {
-            return fireClip(anim - FIRE);
+            return anim >= SHOT ? "gun_shot_" + (anim - SHOT) : fireClip(anim - FIRE);
         }
         return switch (anim) {
             case DRAW -> SPIN_DRAW;
             case RELOAD -> RELOAD_CLIP;
+            case RAISED -> "gun_aim_" + bucket(0.0F);
             case HOLD -> sprinting ? RUN : moving ? WALK : spinning ? SPIN : IDLE;
             default -> null;
         };

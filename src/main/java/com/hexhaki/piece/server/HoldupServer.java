@@ -208,6 +208,11 @@ public final class HoldupServer {
         AIMS.computeIfAbsent(player.m_20148_(), id -> new Aim()).beat = now(player);
     }
 
+    /** Whether {@code player} looks down the gun in their hand now. */
+    public static boolean aims(ServerPlayer player) {
+        return !AIMS.isEmpty() && AIMS.containsKey(player.m_20148_());
+    }
+
     /** Whether {@code player} holds somebody up and talks to them: their hands are full, no power comes of a key. */
     public static boolean speaking(ServerPlayer player) {
         Scene scene = player == null ? null : SCENES.get(player.m_20148_());

@@ -33,7 +33,8 @@ import java.util.concurrent.Future;
 import javax.imageio.ImageIO;
 
 /**
- * A townsperson with a gun as aim/Stances has them stand: {@code AimShots sheet OUT.png} every stance from three sides, right and wrong; {@code AimShots lesson OUT/ WxH FROM-TO:STEP[,FROM-TO:STEP]} a whole
+ * A townsperson with a gun as aim/Stances has them stand: {@code AimShots sheet OUT.png} every stance from three sides, right and wrong; {@code AimShots marines OUT/ WxH FROM-TO:STEP}
+ * two Marines raise, aim, fire and lower theirs; {@code AimShots lesson OUT/ WxH FROM-TO:STEP[,FROM-TO:STEP]} a whole
  * lesson through the teacher's eyes, played by the rules of aim/Lesson, the hud over it.
  */
 public final class AimShots {
@@ -43,6 +44,8 @@ public final class AimShots {
     public static void main(String[] args) throws Exception {
         if (args[0].equals("sheet")) {
             sheet(args[1]);
+        } else if (args[0].equals("marines")) {
+            marines(args);
         } else {
             lesson(args);
         }
@@ -51,7 +54,12 @@ public final class AimShots {
     /** One with a gun: {@code right} her barrel's way in her own body, as client/npc/GunArms draws it. */
     static void draw(People.Canvas to, People.Body b, boolean two, float up, float yaw, float pitch, float[] wrong, float kick, float air)
         throws ReflectiveOperationException {
-        b.pose = Stances.pose(two, up, yaw, pitch, wrong, kick, air, 1.0F);
+        draw(to, b, two, up, yaw, pitch, wrong, kick, air, 1.0F);
+    }
+
+    private static void draw(People.Canvas to, People.Body b, boolean two, float up, float yaw, float pitch, float[] wrong, float kick, float air, float legs)
+        throws ReflectiveOperationException {
+        b.pose = Stances.pose(two, up, yaw, pitch, wrong, kick, air, legs);
         b.shut = wrong[Lesson.Fault.HEAD.ordinal()] > 0.4F;
         b.draw(to);
         float[] way = Stances.barrel(two, up, yaw, pitch, wrong, kick);
@@ -158,6 +166,29 @@ public final class AimShots {
             }
         }
         ImageIO.write(all, "png", new File(file));
+    }
+
+    /** Two Marines (client/npc/SeaGuns): lowered, up and aimed, the look swept up and down, the shot, held a moment, down again. */
+    private static void marines(String[] args) throws Exception {
+        String[] size = args[2].split("x");
+        int[] span = java.util.Arrays.stream(args[3].split("[-:]")).mapToInt(Integer::parseInt).toArray();
+        new File(args[1]).mkdirs();
+        for (int now = span[0]; now <= span[1]; now += span[2]) {
+            People.Canvas to = new People.Canvas(Integer.parseInt(size[0]), Integer.parseInt(size[1]), 2);
+            to.sky(0x7FB8E6, 0xD6ECF5);
+            to.aim(new double[] {-2.6, 1.75, -4.6}, new double[] {0.15, 1.0, -0.2}, 34);
+            double t = now < 74 ? Math.max(0.0, Math.min(1.0, (now - 16) / 5.0)) : Math.max(0.0, 1.0 - (now - 81) / 7.0);
+            float up = (float) (Math.min(1.0, t) * Math.min(1.0, t) * (3.0 - 2.0 * Math.min(1.0, t)));
+            float pitch = now < 24 || now > 64 ? 0.0F : (float) (-26.0 * Math.sin(Math.PI * (now - 24) / 20.0));
+            float kick = now < 74 ? 0.0F : Stances.kick(now - 74);
+            for (int i = 0; i < 2; i++) {
+                People.Body b = PeopleShots.body(i == 0 ? "marine_3" : "marine_4");
+                b.yaw = 180.0;
+                b.x = i == 0 ? -0.75 : 0.85;
+                draw(to, b, i == 1, up, 0.0F, pitch, Stances.upright(), kick, 0.0F, 0.0F);
+            }
+            ImageIO.write(to.image(), "png", new File(args[1], String.format("%04d.png", now)));
+        }
     }
 
     // ------------------------------------------------------------------------------------------------------------------------- a lesson

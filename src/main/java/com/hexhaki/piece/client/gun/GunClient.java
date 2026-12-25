@@ -44,8 +44,8 @@ import net.minecraftforge.fml.common.Mod;
  * (gun/GunAnims, tools/gun_anims.py) play on a playerAnimator layer of their own ({@link #PRIORITY}: over the stance and the sword's),
  * with no first-person view of their own (one's own gun is seen in third person: {@code client/sword/SwordCamera}). In the hold the clip
  * follows the body: standing still the idle (now and then the spin, {@link GunRules#spins}), walking the walk, sprinting the run; a new
- * clip fades in from wherever the last left the arms. While the gun is raised and fired the body turns to the look, so the shot is
- * where the server flies it.
+ * clip fades in from wherever the last left the arms. While the gun is raised and fired it follows the look ({@link LookPose}) and the
+ * body turns with it, so the shot is where the server flies it.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class GunClient {
@@ -149,13 +149,14 @@ public final class GunClient {
                 spinning = true;
                 net.minecraft.sounds.SoundEvent whoosh = com.hexhaki.piece.PieceSounds.event(com.hexhaki.piece.gun.GunSounds.SPIN);
                 if (whoosh != null) {
-                    // 4.9.4: the Longarm's flourish is a swing down off the shoulder, a slower, lower whoosh
+                    // a long gun's flourish is slower and lower: it is turned in both hands, not spun
                     level.m_7785_(player.m_20185_(), player.m_20186_() + 0.9, player.m_20189_(), whoosh,
                         net.minecraft.sounds.SoundSource.PLAYERS, 0.35F, gun != null && gun.twoHanded() ? 0.8F : 1.5F, false);
                 }
             }
         }
-        String name = gun == null ? GunAnims.name(anim, moving, sprinting, spinning) : GunAnims.name(gun, anim, moving, sprinting, spinning);
+        String look = GunAnims.look(gun, anim);
+        String name = look != null ? look : gun == null ? GunAnims.name(anim, moving, sprinting, spinning) : GunAnims.name(gun, anim, moving, sprinting, spinning);
         if (playing != null && playing.anim() == anim && (anim == GunAnims.NONE || playing.start() == start)
             && java.util.Objects.equals(playing.name(), name)) {
             return;
@@ -164,16 +165,27 @@ public final class GunClient {
             return;
         }
         ModifierLayer<IAnimation> layer = layer(player);
-        KeyframeAnimation data = name == null ? null : PlayerAnimationRegistry.getAnimation(HexHaki.id(name));
-        KeyframeAnimationPlayer clip = data == null ? null : new KeyframeAnimationPlayer(data).setFirstPersonMode(FirstPersonMode.NONE);
-        // a shot snaps up in a tick; the hold's clips (idle, walk, run, spin) ease into each other
-        int fade = anim == GunAnims.NONE ? 4 : GunAnims.firing(anim) ? 1 : anim == GunAnims.HOLD ? 5 : 2;
+        IAnimation clip = look != null ? LookPose.of(player, look) : clip(name);
+        // a shot snaps up in a tick; the hold's clips (idle, walk, run, spin) ease into each other; the aim comes up as it does in the first
+        // person, and the reload takes the gun from wherever it is until the left hand has its ball
+        int fade = GunAnims.firing(anim) ? 1 : switch (anim) {
+            case GunAnims.NONE, GunAnims.RAISED -> 4;
+            case GunAnims.HOLD -> 5;
+            case GunAnims.RELOAD -> Math.min(7, spec.ballFrom());
+            default -> 2;
+        };
         layer.replaceAnimationWithFade(AbstractFadeModifier.standardFadeIn(fade, Ease.INOUTQUAD), clip);
         if (anim == GunAnims.NONE) {
             PLAYING.remove(id);
         } else {
             PLAYING.put(id, new Playing(layer, anim, start, name));
         }
+    }
+
+    /** The clip {@code name}, its first person left to the gun's own view, or null. */
+    static KeyframeAnimationPlayer clip(String name) {
+        KeyframeAnimation data = name == null ? null : PlayerAnimationRegistry.getAnimation(HexHaki.id(name));
+        return data == null ? null : new KeyframeAnimationPlayer(data).setFirstPersonMode(FirstPersonMode.NONE);
     }
 
     /** Is {@code player} walking (on the ground or not, any step this tick), as the hold's clip asks? */
@@ -199,7 +211,7 @@ public final class GunClient {
         for (int id : ids) {
             try {
                 update(level, id);
-                if (GunAnims.firing(anim(id)) && level.m_6815_(id) instanceof AbstractClientPlayer player) {
+                if (GunAnims.aimed(anim(id)) && level.m_6815_(id) instanceof AbstractClientPlayer player) {
                     // the body turns to the look while the gun is raised (a player's body otherwise lags it)
                     player.f_20883_ = player.f_20885_;
                     player.f_20884_ = player.f_20886_;

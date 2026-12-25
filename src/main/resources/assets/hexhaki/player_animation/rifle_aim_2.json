@@ -1,0 +1,22 @@
+{
+ "version": 3,
+ "name": "rifle_aim_2",
+ "author": "HexPiece 1.4.9",
+ "description": "Rifle: shouldered and aimed at a look -20 degrees for as long as it is wanted, the breath slow.",
+ "emote": {
+  "beginTick": 0,
+  "endTick": 40,
+  "stopTick": 40,
+  "isLoop": true,
+  "returnTick": 0,
+  "degrees": true,
+  "easeBeforeKeyframe": true,
+  "moves": [
+   {"tick":0,"easing":"inoutsine","body":{"bend":-2.0},"torso":{"pitch":0.0,"yaw":14.0,"roll":0.0},"rightArm":{"pitch":-81.38,"yaw":-15.03,"roll":19.94,"bend":-86.09},"leftArm":{"pitch":-123.65,"yaw":7.29,"roll":-58.9,"bend":-9.34},"rightItem":{"x":0.0,"y":0.0,"z":0.0,"pitch":56.66,"yaw":-11.06,"roll":15.66}},
+   {"tick":10,"easing":"inoutsine","body":{"bend":-1.6},"torso":{"pitch":0.0,"yaw":14.0,"roll":0.0},"rightArm":{"pitch":-81.88,"yaw":-15.03,"roll":19.94,"bend":-86.09},"leftArm":{"pitch":-123.62,"yaw":7.73,"roll":-57.94,"bend":-9.81},"rightItem":{"x":0.0,"y":0.0,"z":0.0,"pitch":56.66,"yaw":-11.06,"roll":15.66}},
+   {"tick":20,"easing":"inoutsine","body":{"bend":-2.0},"torso":{"pitch":0.0,"yaw":14.0,"roll":0.0},"rightArm":{"pitch":-81.38,"yaw":-15.03,"roll":19.94,"bend":-86.09},"leftArm":{"pitch":-123.65,"yaw":7.29,"roll":-58.9,"bend":-9.34},"rightItem":{"x":0.0,"y":0.0,"z":0.0,"pitch":56.66,"yaw":-11.06,"roll":15.66}},
+   {"tick":30,"easing":"inoutsine","body":{"bend":-2.4},"torso":{"pitch":0.0,"yaw":14.0,"roll":0.0},"rightArm":{"pitch":-80.88,"yaw":-15.03,"roll":19.94,"bend":-86.09},"leftArm":{"pitch":-123.69,"yaw":6.94,"roll":-59.7,"bend":-8.9},"rightItem":{"x":0.0,"y":0.0,"z":0.0,"pitch":56.66,"yaw":-11.06,"roll":15.66}},
+   {"tick":40,"easing":"inoutsine","body":{"bend":-2.0},"torso":{"pitch":0.0,"yaw":14.0,"roll":0.0},"rightArm":{"pitch":-81.38,"yaw":-15.03,"roll":19.94,"bend":-86.09},"leftArm":{"pitch":-123.65,"yaw":7.29,"roll":-58.9,"bend":-9.34},"rightItem":{"x":0.0,"y":0.0,"z":0.0,"pitch":56.66,"yaw":-11.06,"roll":15.66}}
+  ]
+ }
+}

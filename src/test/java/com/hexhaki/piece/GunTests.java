@@ -27,14 +27,51 @@ public final class GunTests {
     private GunTests() {
     }
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
         rules();
         anims();
         clips();
         aim();
         sight();
         rifle();
+        raised();
         Check.done("GunTests");
+    }
+
+    /** A gun held up is on the look as everybody sees it: its clips, the blend between them, who says so and who draws it. */
+    static void raised() throws Exception {
+        Check.that(GunAnims.aimed(GunAnims.RAISED) && !GunAnims.firing(GunAnims.RAISED) && !GunAnims.aimed(GunAnims.HOLD)
+            && !GunAnims.aimed(GunAnims.RELOAD) && !GunAnims.aimed(GunAnims.NONE), "held up is on the look, and no shot");
+        for (int b = 0; b < GunAnims.BUCKETS; b++) {
+            Check.that(GunAnims.firing(GunAnims.SHOT + b) && GunAnims.aimed(GunAnims.SHOT + b) && GunAnims.aimed(GunAnims.FIRE + b), "a shot out of it is a shot");
+            Check.that(GunAnims.SHOT + b <= Byte.MAX_VALUE && GunAnims.SHOT + b >= GunAnims.FIRE + GunAnims.BUCKETS, "its own codes");
+            Check.near(GunAnims.along(GunAnims.pitchOf(b)), b, 1.0E-6, "each clip's own pitch is that clip's alone");
+            for (int act : new int[] {GunAnims.RAISED, GunAnims.SHOT, GunAnims.FIRE}) {
+                for (Gun gun : Gun.values()) {
+                    File clip = new File("src/main/resources/assets/hexhaki/player_animation/" + GunAnims.look(gun, act) + b + ".json");
+                    Check.that(clip.isFile(), "the clip " + clip.getName());
+                    if (act != GunAnims.RAISED) {
+                        Check.that(length(clip) == gun.spec().fireTicks(), "the shot as long as it takes: " + clip.getName());
+                    }
+                }
+            }
+        }
+        Check.that(GunAnims.along(-90.0F) == 0.0F && GunAnims.along(90.0F) == GunAnims.BUCKETS - 1.0F, "no look past the clips");
+        for (float pitch = -90.0F; pitch < 90.0F; pitch += 0.5F) {
+            Check.that(Math.abs(GunAnims.along(pitch + 0.5F) - GunAnims.along(pitch)) <= 0.5F / GunAnims.STEP + 1.0E-5F, "and no jump on the way");
+        }
+        Check.that(GunAnims.look(Gun.FLINTLOCK, GunAnims.HOLD) == null && GunAnims.look(Gun.LONGARM, GunAnims.RELOAD) == null, "lowered and loading are single clips");
+        String server = source("server/GunServer.java");
+        Check.that(server.contains("HoldupServer.aims(player) ? GunAnims.RAISED : GunAnims.HOLD")
+            && server.contains("hold.anim == GunAnims.RAISED ? GunAnims.SHOT : GunAnims.FIRE"), "the server says when it is up, and the shot starts from there");
+        String client = source("client/gun/GunClient.java");
+        Check.that(client.contains("LookPose.of(player, look)") && client.contains("GunAnims.aimed(anim(id))"), "everybody sees it follow the look, the body with it");
+        String marine = source("client/npc/SeaGuns.java");
+        Check.that(marine.contains("Stances.pose(two") && marine.contains("Stances.barrel(two"), "a Marine holds a gun as anybody taught does");
+    }
+
+    private static String source(String path) throws java.io.IOException {
+        return java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/" + path));
     }
 
     static void rules() {
@@ -159,6 +196,7 @@ public final class GunTests {
             }
             for (float t = 0; t <= GunAnims.FIRE_TICKS; t += 0.5F) {
                 screen(GunAimView.view(1.0F, fire, t, slim, 0.0F, 0.0F), slim, "the shot at " + t);
+                whole(GunAimView.view(1.0F, fire, t, slim, 0.0F, 0.0F), slim, "the shot at " + t);
             }
             for (float t = 0; t <= GunRules.RELOAD; t += 0.5F) {
                 GunAimView.View v = GunAimView.view(1.0F, GunAnims.RELOAD, t, slim, 0.0F, 0.0F);
@@ -208,6 +246,20 @@ public final class GunTests {
                     double depth = -p[2];
                     boolean off = depth <= 0.05 || p[1] / depth < -edge;
                     Check.that(off, what + ": the " + (right ? "right" : "left") + " arm's cut end off the screen");
+                }
+            }
+        }
+    }
+
+    /** The right hand and its wrist are in front of the eye, never cut open by the view's near plane (0.05). */
+    static void whole(GunAimView.View v, boolean slim, String what) {
+        double[][] m = mul(apply(v.right()), move(-5.0 / 16.0, (slim ? 2.5 : 2.0) / 16.0, 0.0));
+        m = mul(m, turnZ(0.1));
+        for (double x : new double[] {slim ? -2.0 : -3.0, 1.0}) {
+            for (double y : new double[] {6.0, 10.0}) {
+                for (double z : new double[] {-2.0, 2.0}) {
+                    double depth = -point(m, x / 16.0, y / 16.0, z / 16.0)[2];
+                    Check.that(depth > 0.09, what + ": the hand whole before the eye (" + depth + ")");
                 }
             }
         }
@@ -352,6 +404,7 @@ public final class GunTests {
                 GunAimView.View v = GunAimView.view(rifle, 1.0F, fire, t, slim, 0.0F, 0.0F);
                 finite(v, "the rifle's shot");
                 screen(v, slim, "the rifle's shot at " + t);
+                whole(v, slim, "the rifle's shot at " + t);
             }
             for (float t = 0; t <= r.reload(); t += 0.5F) {
                 GunAimView.View v = GunAimView.view(rifle, 1.0F, GunAnims.RELOAD, t, slim, 0.0F, 0.0F);

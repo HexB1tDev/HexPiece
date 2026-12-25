@@ -36,5 +36,5 @@ Newest last. What each became, or what is left of it, is in `next-ai-1.4.5.md`.
 7. "handoff + prompt please. with your personality etc"
 
 Done: 1's first half (fear, hiding, peeking, a lone Marine and a great name: 1.4.4), 2 and the gun half of 4 (1.4.5), 5 and 6 (1.4.4), the Conqueror's Haki half of 4 (1.4.6), the family
-and crew of 1's second half (1.4.7), persuading a spouse to take a gun and training them (1.4.8).
-Open: the holding poses of 1's second half, and 3.
+and crew of 1's second half (1.4.7), persuading a spouse to take a gun and training them (1.4.8), the holding poses of both guns (1.4.9).
+Open: 3.
