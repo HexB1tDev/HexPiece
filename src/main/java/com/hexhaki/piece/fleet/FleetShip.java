@@ -1878,7 +1878,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             if (this.age % SeaBattle.LOOK_EVERY == 0) {
                 this.lookForFoe(level);
             }
-            if (this.foe >= 0) {
+            if (this.foe >= 0 || this.quarry != null || this.shelling != null) {
                 this.foeSeenAt = this.age;
             }
             if (this.crewTick(level)) {
@@ -1916,6 +1916,152 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     }
 
     private int sailsAt = -1;
+
+    // of a blockade (server/BlockadeServer); nothing of it is ever saved, as she is not
+    /** The two ends of her beat along the shore (x, z, x, z), null: of no blockade; and which of them she makes for. */
+    private double[] beat;
+    private boolean beatBack;
+    /** Somebody at sea on no ship of theirs whom her guns are laid on, and since when (her age) she has had anybody in sight. */
+    private LivingEntity quarry;
+    private boolean sighted;
+    private int sightedAt;
+    private int hailedAt = -1;
+    /** The shelling her guns fire in, or null. */
+    private com.hexhaki.piece.landing.Shelling shelling;
+
+    /** She sails to and fro between (ax, az) and (bx, bz) while she has no foe. */
+    public void beat(double ax, double az, double bx, double bz) {
+        this.beat = new double[] {ax, az, bx, bz};
+    }
+
+    /** The blockade is lifted: she sails on, a warship on her way. */
+    public void lift() {
+        this.beat = null;
+        this.sighted = false;
+        this.quarry = null;
+        this.shelling = null;
+        this.hailedAt = -1;
+        this.seaKind = SeaShips.PASSING;
+        this.foe = -1;
+        this.courseUntil = this.age;
+    }
+
+    /** Who her guns are laid on at sea (null: nobody); true when she has only now sighted them. */
+    public boolean quarry(LivingEntity body, boolean sighted) {
+        this.quarry = body;
+        this.sighted = sighted;
+        if (!sighted) {
+            if (this.age - this.sightedAt > com.hexhaki.piece.landing.BlockadeRules.FORGETS) {
+                this.hailedAt = -1;
+            }
+            return false;
+        }
+        this.sightedAt = this.age;
+        if (this.hailedAt >= 0) {
+            return false; // hailed a while ago: no second warning
+        }
+        this.hailedAt = this.age;
+        return true;
+    }
+
+    /** Whether she is sent for somebody (a landing, a blockade): of players' ships she fights only one who carries them off. */
+    public boolean sent() {
+        return this.beat != null || this.piloted;
+    }
+
+    /** Whether she has somebody at sea in sight. */
+    public boolean sights() {
+        return this.sighted;
+    }
+
+    /** Whether her hail is still in the air: her guns are run out, and silent. */
+    private boolean hails() {
+        return this.hailedAt >= 0 && this.age - this.hailedAt < com.hexhaki.piece.landing.BlockadeRules.HAILS;
+    }
+
+    public void shelling(com.hexhaki.piece.landing.Shelling shelling) {
+        this.shelling = shelling;
+    }
+
+    /** One of her crew who is alive and aboard her, or null. */
+    public Mob hand(ServerLevel level) {
+        for (java.util.UUID id : this.crew) {
+            if (level.m_8791_(id) instanceof Mob m && m.m_6084_()) {
+                return m;
+            }
+        }
+        return null;
+    }
+
+    /** Whether she can bring a gun to bear on (x, z): one does, or all she has is in her bow and she is free to turn it there. */
+    public boolean turns(double x, double z) {
+        return this.bearing(x, z) > 0 || !this.adrift && !this.type.guns.isEmpty() && !SeaBattle.broadside(this.type.guns);
+    }
+
+    /** How many of her guns can be trained on (x, z). */
+    public int bearing(double x, double z) {
+        double[] l = new double[3];
+        this.frame.toLocal(x, this.frame.y, z, l);
+        int n = 0;
+        for (int g = 0; g < this.type.guns.size(); g++) {
+            ShipType.Point at = this.stationPoint(g + 1);
+            n += at != null && SeaBattle.bears(this.type.guns.get(g), l[0] - at.x(), l[2] - at.z()) ? 1 : 0;
+        }
+        return n;
+    }
+
+    /**
+     * Gun {@code g} throws its next shell of {@link #shelling}: laid on the place by {@code gunner}, its barrel raised as far as it goes, one
+     * barrel fired with the charge that brings it down there (landing/BlockadeRules.charge).
+     */
+    private void lob(ServerLevel level, int g, double[] l, double[] aim, Mob gunner) {
+        com.hexhaki.piece.landing.Shelling s = this.shelling;
+        ShipType.Gun gun = this.type.guns.get(g);
+        double[] pos = new double[3];
+        double[] dir = new double[3];
+        double[] w = new double[3];
+        GunAim.muzzle(this.type, gun, gun.muzzles().get(0), Math.toRadians(this.gunYaw[g]), Math.toRadians(this.gunPitch[g]), 0.0, pos, dir);
+        this.frame.toWorld(pos[0], pos[1], pos[2], w);
+        double across = Math.hypot(s.x - w[0], s.z - w[2]);
+        if (!com.hexhaki.piece.landing.BlockadeRules.reaches(across)) {
+            return;
+        }
+        double rise = Math.tan(Math.toRadians(com.hexhaki.piece.landing.BlockadeRules.LOB)) * across;
+        this.frame.vecToLocal(s.x - w[0], rise, s.z - w[2], l);
+        if (!SeaBattle.bears(gun, l[0], l[2])) {
+            return;
+        }
+        float facing = (float) Math.toDegrees(Math.atan2(-(s.x - gunner.m_20185_()), s.z - gunner.m_20189_()));
+        gunner.m_146922_(facing);
+        gunner.f_20883_ = facing;
+        gunner.m_21563_().m_24946_(s.x, s.y + across * 0.4, s.z);
+        GunAim.aim(gun, l[0], l[1], l[2], aim);
+        this.gunYaw[g] += Math.max(-SLEW, Math.min(SLEW, (float) aim[0] - this.gunYaw[g]));
+        this.gunPitch[g] += Math.max(-SLEW, Math.min(SLEW, (float) aim[1] - this.gunPitch[g]));
+        if (this.gunReload[g] > 0 || !s.open(level.m_46467_()) || Math.abs(aim[0] - this.gunYaw[g]) > SeaBattle.LAID
+            || Math.abs(aim[1] - this.gunPitch[g]) > SeaBattle.LAID) {
+            return;
+        }
+        double[] to = s.next(level.m_213780_().m_188500_(), level.m_213780_().m_188500_());
+        double dx = to[0] - w[0];
+        double dz = to[1] - w[2];
+        double far = Math.hypot(dx, dz);
+        double speed = com.hexhaki.piece.landing.BlockadeRules.charge(far, s.y - w[1]);
+        if (Double.isNaN(speed)) {
+            return;
+        }
+        double a = Math.toRadians(com.hexhaki.piece.landing.BlockadeRules.LOB);
+        FleetShot shot = new FleetShot(com.hexhaki.piece.PieceEntities.FLEET_SHOT.get(), level);
+        shot.launch(null, this, w[0], w[1], w[2], dx / far * Math.cos(a) * speed, Math.sin(a) * speed, dz / far * Math.cos(a) * speed);
+        shot.lobbed(to[0], s.y, to[1], SeaBattle.flight(far, com.hexhaki.piece.landing.BlockadeRules.LOB, speed));
+        level.m_7967_(shot);
+        s.fires();
+        FleetSounds.cannon(level, w[0], w[1], w[2]);
+        this.frame.vecToWorld(dir[0], dir[1], dir[2], pos);
+        FleetSounds.smoke(level, w[0], w[1], w[2], pos[0], pos[1], pos[2]);
+        this.gunReload[g] = SeaBattle.RELOAD;
+        this.shots.add(g);
+    }
 
     /** Her gangway put out over her side, or taken in; every client sees it swing. */
     public void gangway(com.hexhaki.piece.landing.Gangway gangway, boolean out) {
@@ -2025,10 +2171,13 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         double[] l = new double[3];
         if (f != null) {
             this.frame.toLocal(f.frame.x, f.frame.y, f.frame.z, l);
-            for (int g = 0; g < guns; g++) {
-                ShipType.Point at = this.stationPoint(g + 1);
-                bears[g] = at != null && SeaBattle.bears(this.type.guns.get(g), l[0] - at.x(), l[2] - at.z());
-            }
+            this.bears(bears, l);
+        } else if (this.quarry != null) {
+            this.frame.toLocal(this.quarry.m_20185_(), this.quarry.m_20186_(), this.quarry.m_20189_(), l);
+            this.bears(bears, l);
+        } else if (this.shelling != null) {
+            this.frame.toLocal(this.shelling.x, this.shelling.y, this.shelling.z, l);
+            this.bears(bears, l);
         }
         int[] holding = new int[hands.size()];
         double[][] way = new double[hands.size()][guns];
@@ -2052,6 +2201,14 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             if (dealt[k] >= 0) {
                 this.posts.put(m.m_20148_(), dealt[k] + 1);
             }
+        }
+    }
+
+    /** Which of her guns can be trained on {@code l} (her frame). */
+    private void bears(boolean[] bears, double[] l) {
+        for (int g = 0; g < bears.length; g++) {
+            ShipType.Point at = this.stationPoint(g + 1);
+            bears[g] = at != null && SeaBattle.bears(this.type.guns.get(g), l[0] - at.x(), l[2] - at.z());
         }
     }
 
@@ -2354,6 +2511,33 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             this.courseUntil = this.age + SeaShips.HOLD_MIN;
             this.headed = true;
             cruise = SeaBattle.sails(this.frame.yaw, bearing, d, room, broadside);
+        } else if (this.quarry != null) {
+            // somebody at sea with no ship of their own: across their way out, her broadside on them
+            double d = Math.hypot(this.quarry.m_20185_() - this.frame.x, this.quarry.m_20189_() - this.frame.z);
+            double bearing = SeaBattle.bearing(this.frame.x, this.frame.z, this.quarry.m_20185_(), this.quarry.m_20189_());
+            boolean broadside = SeaBattle.broadside(this.type.guns);
+            this.course = SeaBattle.course(this.frame.yaw, bearing, d, this.radius(), broadside);
+            this.courseUntil = this.age + SeaShips.HOLD_MIN;
+            this.headed = true;
+            cruise = SeaBattle.sails(this.frame.yaw, bearing, d, this.radius(), broadside);
+        } else if (this.beat != null && this.shelling != null && !SeaBattle.broadside(this.type.guns)) {
+            // only a gun in her bow: she turns it on the place, and heaves to once it bears
+            this.course = com.hexhaki.piece.landing.BlockadeRules.course(this.frame.x, this.frame.z, this.shelling.x, this.shelling.z);
+            this.courseUntil = this.age + SeaShips.HOLD_MIN;
+            this.headed = true;
+            cruise = this.bearing(this.shelling.x, this.shelling.z) > 0 ? 0 : 1;
+        } else if (this.beat != null) {
+            int end = this.beatBack ? 2 : 0;
+            if (Math.hypot(this.beat[end] - this.frame.x, this.beat[end + 1] - this.frame.z) < com.hexhaki.piece.landing.BlockadeRules.TURNS) {
+                this.beatBack = !this.beatBack;
+                end = 2 - end;
+            }
+            double far = Math.hypot(this.beat[end] - this.frame.x, this.beat[end + 1] - this.frame.z);
+            this.course = com.hexhaki.piece.landing.BlockadeRules.course(this.frame.x, this.frame.z, this.beat[end], this.beat[end + 1]);
+            this.courseUntil = this.age + SeaShips.HOLD_MIN;
+            this.headed = true;
+            cruise = this.shelling != null && this.bearing(this.shelling.x, this.shelling.z) > 0 ? 0 // hove to: her broadside bears
+                : far > com.hexhaki.piece.landing.BlockadeRules.BEAT * 2.5 ? SeaShips.CRUISE : 1;
         } else if (!this.headed || this.age >= this.courseUntil) {
             this.course = this.headed ? this.course + Math.toRadians((r.nextDouble() * 2.0 - 1.0) * SeaShips.VEER) : this.frame.yaw;
             this.courseUntil = this.age + SeaShips.HOLD_MIN + r.nextInt(SeaShips.HOLD_MAX - SeaShips.HOLD_MIN + 1);
@@ -2361,6 +2545,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         }
         boolean clear = this.clearAhead(level, this.course);
         if (!clear) {
+            this.beatBack ^= this.beat != null && f == null && this.quarry == null && this.age % 100 < 20; // that way is closed: back again
             for (double turn : SeaShips.TURNS) {
                 double c = this.frame.yaw + Math.toRadians(turn);
                 if (this.clearAhead(level, c)) {
@@ -2922,8 +3107,22 @@ public final class FleetShip extends Entity implements GeoAnimatable {
                 continue;
             }
             if (this.natural && e instanceof Mob gunner) {
-                if (f != null) {
+                if (f != null && this.beat != null && this.hails()) {
+                    if (this.gunReload[g] < 20) {
+                        this.gunReload[g] = 20; // hailed first: the guns run out, no shot yet
+                    }
+                    this.layOn(level, g, f, l, aim, gunner);
+                } else if (f != null) {
                     this.layOn(level, g, f, l, aim, gunner); // 5.3.9, 5.4.2: by her gunner at it
+                } else if (this.quarry != null && this.quarry.m_6084_()) {
+                    if (this.hails() && this.gunReload[g] < 20) {
+                        this.gunReload[g] = 20;
+                    }
+                    Vec3 way = this.quarry.m_20184_();
+                    this.layAt(level, g, new double[] {this.quarry.m_20185_(), this.quarry.m_20186_() + 0.4, this.quarry.m_20189_()}, way.f_82479_
+                        - (this.frame.x - this.before.x), way.f_82481_ - (this.frame.z - this.before.z), this.radius(), l, aim, gunner);
+                } else if (this.shelling != null) {
+                    this.lob(level, g, l, aim, gunner);
                 }
                 if (CrewPosts.stroke(this.gunReload[g])) {
                     gunner.m_21011_(net.minecraft.world.InteractionHand.MAIN_HAND, false); // sponge, ram (no sound: the gun's clip has it)
@@ -3113,6 +3312,9 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             shot.launch(gunner, this, w[0], w[1], w[2], d[0] * SHOT_SPEED + pos[0], d[1] * SHOT_SPEED, d[2] * SHOT_SPEED + pos[2]);
             if (gunner == null && !this.natural) {
                 shot.crewed(this.owner);
+            }
+            if (this.sent()) {
+                shot.spares();
             }
             level.m_7967_(shot);
             FleetSounds.cannon(level, w[0], w[1], w[2]);

@@ -45,6 +45,11 @@ public class FleetShot extends Entity {
 
     private UUID owner;
     private int fromShip = -1;
+    /** A shell lobbed ashore from a warship (landing/BlockadeRules): where it comes down, and at which age (0: none such). */
+    private double[] falls;
+    private int fallsAt;
+    /** Its burst spares the town, the Marines and whoever is with the player: a shot of a ship sent for somebody. */
+    private boolean spares;
     /** Fired by the people of its owner's ship (fleet/HomeGuns), not by the owner's own hand. */
     private boolean crewed;
     public int age;
@@ -79,9 +84,29 @@ public class FleetShot extends Entity {
         this.crewed = true;
     }
 
+    /** A shell thrown high, to come down at (x, y, z) {@code after} ticks from now. */
+    void lobbed(double x, double y, double z, int after) {
+        this.spares = true;
+        this.falls = new double[] {x, y, z};
+        this.fallsAt = after;
+    }
+
+    void spares() {
+        this.spares = true;
+    }
+
+    /** Whether the burst of {@code shot} hurts {@code e}. */
+    static boolean hurts(FleetShot shot, Entity e) {
+        return !shot.spares || e instanceof net.minecraft.world.entity.player.Player || e instanceof net.minecraft.world.entity.monster.Enemy
+            || e instanceof com.hexhaki.piece.npc.SeaFighter f && f.faction() == com.hexhaki.piece.Faction.PIRATE && f.leader().isEmpty();
+    }
+
     @Override
     public void m_8119_() {
         this.age++;
+        if (this.falls != null && this.age == Math.max(1, this.fallsAt - com.hexhaki.piece.landing.BlockadeRules.WHISTLE)) {
+            FleetSounds.whistle(this.m_9236_(), this.falls[0], this.falls[1] + 6.0, this.falls[2]);
+        }
         Vec3 v = this.m_20184_();
         Vec3 from = this.m_20182_();
         Vec3 to = from.m_82520_(v.f_82479_, v.f_82480_, v.f_82481_);
@@ -173,7 +198,10 @@ public class FleetShot extends Entity {
     private void burst(ServerLevel level, Vec3 at) {
         ServerPlayer gunner = this.owner == null ? null : (ServerPlayer) level.m_46003_(this.owner);
         level.m_254849_(this, at.f_82479_, at.f_82480_, at.f_82481_, BLAST, Level.ExplosionInteraction.NONE);
-        if (this.hitShip != null) {
+        if (this.falls != null) {
+            FleetSounds.earth(level, at.f_82479_, at.f_82480_, at.f_82481_);
+            com.hexhaki.piece.server.BlockadeServer.lands(level, at.f_82479_, at.f_82480_, at.f_82481_, level.m_6815_(this.fromShip) instanceof FleetShip s ? s : null);
+        } else if (this.hitShip != null) {
             this.hitShip.damage(HULL_DAMAGE, gunner);
             this.hitShip.provoke(level.m_6815_(this.fromShip)); // 5.3.9: the sea's own ship fights back
         }

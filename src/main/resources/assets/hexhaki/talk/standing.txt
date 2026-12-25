@@ -2549,6 +2549,26 @@ marine aboard * dutiful | Orders are orders. Back to the ship, two files!
 marine aboard * stern | We'll be back. Move.
 marine aboard * easy | Supper's on aboard. Fall in, lads!
 
+# The ships off the shore are about to shell the place (server/BlockadeServer): the squad's leader ashore
+marine shells * * | The ships are opening up! Keep clear of there!
+marine shells * * | That's the bell! Heads down!
+marine shells * dutiful | Guns in thirty seconds! See that nobody is out of doors!
+marine shells * dutiful | The bell! Clear the street, everybody indoors!
+marine shells * stern | Let the ships knock on the door. Stand clear.
+marine shells * stern | Stay out of the open. The guns don't ask for names.
+marine shells * easy | Hear that bell? That means not standing there, lads.
+marine shells * easy | Mind your heads! It's about to get loud!
+
+# One of a blockading warship's crew, to somebody putting to sea
+marine heave * * | You there! Heave to, or we fire!
+marine heave * * | Nobody leaves this island! Turn back!
+marine heave * dutiful | By order of the Navy, heave to! This is your only warning!
+marine heave * dutiful | These waters are closed! Turn your bow round!
+marine heave * stern | Turn back or go down. Choose.
+marine heave * stern | One warning. That was it.
+marine heave * easy | Lovely day for a swim. Not here. Turn round!
+marine heave * easy | Going somewhere? No, you're not!
+
 # Townsfolk as such a squad marches by
 civilian marines * * | Marines! And not the ones from here...
 civilian marines * * | Who are they looking for?

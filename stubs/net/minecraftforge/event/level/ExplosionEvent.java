@@ -7,5 +7,7 @@ public class ExplosionEvent extends net.minecraftforge.eventbus.api.Event {
     public net.minecraft.world.level.Explosion getExplosion() { throw new UnsupportedOperationException(); }
 
     public static class Detonate extends ExplosionEvent {
+        /** 1.5.1 */
+        public java.util.List<net.minecraft.world.entity.Entity> getAffectedEntities() { throw new UnsupportedOperationException(); }
     }
 }

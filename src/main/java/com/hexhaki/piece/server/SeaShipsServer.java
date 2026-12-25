@@ -465,6 +465,9 @@ public final class SeaShipsServer {
             return ship.event >= 0 && ship.event == other.event || SeaShips.atWar(ship.m_20148_().getLeastSignificantBits()
                 ^ ship.m_20148_().getMostSignificantBits(), other.m_20148_().getLeastSignificantBits() ^ other.m_20148_().getMostSignificantBits());
         }
+        if (ship.sent()) {
+            return !pirate && BlockadeServer.carries(other); // whoever's ship it is; never one at her moorings, or hove to
+        }
         if (ship.seaKind == SeaShips.PASSING) {
             return false; // 5.5.1: a warship passing by: only a ship that fires on her (FleetShip.provokedBy) is her foe
         }

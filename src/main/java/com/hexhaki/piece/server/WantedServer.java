@@ -112,6 +112,15 @@ public final class WantedServer {
         }
     }
 
+    /** A ship has {@code player} in sight out at sea: nothing cools meanwhile; those ashore learn nothing by it. */
+    static void watched(ServerPlayer player, long island, long now) {
+        Record record = RECORDS.get(player.m_20148_());
+        Heat heat = record == null ? null : record.islands.get(island);
+        if (heat != null) {
+            heat.stirred = now;
+        }
+    }
+
     /** Hunted by every Marine that sees them: wanted where they are, not in creative, not a spectator. */
     public static boolean hunted(ServerPlayer player) {
         return heat(player) > 0 && !player.m_7500_() && !player.m_5833_();
@@ -289,6 +298,7 @@ public final class WantedServer {
                 record.nextSquad = now + WantedRules.every(WantedRules.level(here));
                 reinforce(level, player, WantedRules.level(here), now);
             }
+            BlockadeServer.consider(player, island, here, now);
             if (now >= record.nextShip) {
                 record.nextShip = now + LandingRules.TRY_EVERY;
                 LandingServer.consider(level, player, island, here, now);
@@ -331,7 +341,7 @@ public final class WantedServer {
 
     static void sync(ServerPlayer player, Record record, int away, double cooled) {
         S2CWanted now = new S2CWanted(WantedRules.percent(record.heat), WantedRules.percent(away), (int) Math.round(cooled * 100.0),
-            LandingServer.shown(player));
+            LandingServer.shown(player) + BlockadeServer.shown(player));
         if (!now.equals(record.shown)) {
             record.shown = now;
             PieceNetwork.sendTo(player, now);

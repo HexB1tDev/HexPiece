@@ -43,6 +43,9 @@ public final class LandingRules {
     public static final int NONE = 0;
     public static final int SIGHTED = 1;
     public static final int ASHORE = 2;
+    /** Added to it while ships lie off the shore for them, and while their guns are about to shell it, or do. */
+    public static final int RINGED = 4;
+    public static final int SHELLED = 8;
 
     private LandingRules() {
     }

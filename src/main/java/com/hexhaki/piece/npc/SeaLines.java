@@ -44,8 +44,10 @@ public final class SeaLines {
         "rain", "storm", "night", "haki", "seakingslain", "morning", "evening", "wounded",
         // weighing a foe (npc/Wits)
         "outmatched", "callhelp", "charge", "yield", "lost"};
-    /** A squad come ashore for somebody (server/LandingServer), its leader's words: marching off, at a place to search, nobody there, back aboard. */
-    public static final String[] LANDING_EVENTS = {"march", "search", "noone", "aboard"};
+    /**
+     * A squad come ashore for somebody (server/LandingServer), its leader's words: marching off, at a place to search, nobody there, back aboard;
+     * the ships about to shell the place; and one aboard a ship of the blockade, to somebody putting to sea (server/BlockadeServer). */
+    public static final String[] LANDING_EVENTS = {"march", "search", "noone", "aboard", "shells", "heave"};
     /**
      * 4.7.4: and both: "idle", a word to itself or its crew now and then with a player near to hear it; "playerfell", a player died near
      * it; "bounty", a player near it got a new bounty.

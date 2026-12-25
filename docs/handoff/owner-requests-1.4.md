@@ -37,5 +37,5 @@ Newest last. What each became, or what is left of it, is in `next-ai-1.4.5.md`.
 
 Done: 1's first half (fear, hiding, peeking, a lone Marine and a great name: 1.4.4), 2 and the gun half of 4 (1.4.5), 5 and 6 (1.4.4), the Conqueror's Haki half of 4 (1.4.6), the family
 and crew of 1's second half (1.4.7), persuading a spouse to take a gun and training them (1.4.8), the holding poses of both guns (1.4.9),
-the first half of 3 (heat, the warship that docks, the squads that march on the village: 1.5.0).
-Open: the second half of 3 (the bombardment, and the blockade that lets nobody leave).
+3 (heat, the warship that docks, the squads that march on the village: 1.5.0; the blockade and the bombardment: 1.5.1).
+Open: nothing of this list.

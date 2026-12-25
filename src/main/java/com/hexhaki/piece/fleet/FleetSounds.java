@@ -103,6 +103,34 @@ public final class FleetSounds {
         level.m_8767_(ParticleTypes.f_123796_, x + dx * 1.2, y + dy * 1.2, z + dz * 1.2, 12, 0.5, 0.4, 0.5, 0.03);
     }
 
+    /** A shell coming down on (x, y, z): the rush of it through the air. */
+    static void whistle(Level level, double x, double y, double z) {
+        level.m_6263_(null, x, y, z, SoundEvent.m_262824_(new net.minecraft.resources.ResourceLocation("minecraft", "entity.firework_rocket.launch")),
+            SoundSource.NEUTRAL, 4.0F, 0.52F + level.m_213780_().m_188501_() * 0.08F);
+    }
+
+    /** One stroke of a warship's alarm bell, heard ashore. */
+    public static void alarm(ServerLevel level, double x, double y, double z) {
+        level.m_6263_(null, x, y, z, SoundEvent.m_262824_(new net.minecraft.resources.ResourceLocation("minecraft", "block.bell.use")), SoundSource.NEUTRAL,
+            8.0F, 1.18F);
+    }
+
+    /** Where a shell bursts ashore: the ground thrown up, a column of smoke over it. */
+    static void earth(ServerLevel level, double x, double y, double z) {
+        for (int i = 0; i < 5; i++) {
+            net.minecraft.core.BlockPos at = net.minecraft.core.BlockPos.m_274561_(x + (i % 2 == 0 ? 0.0 : i - 2.0), y - 0.6, z + (i % 2 == 1 ? 0.0 : i * 0.5 - 1.0));
+            net.minecraft.world.level.block.state.BlockState ground = level.m_8055_(at);
+            if (!ground.m_60795_()) {
+                level.m_46796_(2001, new net.minecraft.core.BlockPos(at.m_123341_(), at.m_123342_() + 1, at.m_123343_()),
+                    net.minecraft.world.level.block.Block.m_49956_(ground));
+            }
+        }
+        for (int i = 0; i < 6; i++) {
+            level.m_8767_(ParticleTypes.f_123755_, x, y + 0.6 + i * 0.9, z, 7, 0.35 + i * 0.22, 0.4, 0.35 + i * 0.22, 0.02);
+        }
+        level.m_8767_(ParticleTypes.f_123796_, x, y + 0.4, z, 26, 1.6, 0.3, 1.6, 0.05);
+    }
+
     /** A shot falling into the sea. */
     static void splash(ServerLevel level, double x, double y, double z) {
         at(level, x, y, z, SPLASH, 2.0F, 0.9F + level.m_213780_().m_188501_() * 0.2F);

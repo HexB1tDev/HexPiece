@@ -877,12 +877,13 @@ public final class FleetServer {
     @SubscribeEvent
     public static void exploded(ExplosionEvent.Detonate event) {
         Level level = event.getLevel();
-        if (level.f_46443_ || Decks.ships(level).isEmpty()) {
+        if (level.f_46443_ || Decks.ships(level).isEmpty() && !(event.getExplosion().getExploder() instanceof FleetShot)) {
             return;
         }
         Explosion explosion = event.getExplosion();
         Entity source = explosion.getExploder();
-        if (source instanceof FleetShot) {
+        if (source instanceof FleetShot shot) {
+            event.getAffectedEntities().removeIf(e -> !FleetShot.hurts(shot, e));
             return;
         }
         float radius = ((com.hexhaki.piece.mixin.ExplosionAccessor) (Object) explosion).hexpiece$radius();

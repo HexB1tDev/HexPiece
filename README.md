@@ -351,7 +351,7 @@ the end of a line runs it for them.
 | `/hp fruit give` | A Devil Fruit the world has free; also `remove`, `list` and `free` |
 | `/hp bounty 500`, `/hp hexes 5000` | A bounty or a Marine's honor, in millions; the purse |
 | `/hp boss kraken`, `/hp event` | A boss or a world event now |
-| `/hp heat 60`, `/hp warship` | How hot the island is for a player, in percent (0 cools every island); a Marine warship sent for them now |
+| `/hp heat 60`, `/hp warship`, `/hp shell` | How hot the island is for a player, in percent (0 cools every island); a Marine warship sent for them now; the blockade's guns fire now |
 
 ### 4. Quests
 
@@ -492,6 +492,11 @@ Ships are never sold: they are built. Each part is made at a crafting table, and
   up along the coast, lies to beside it and puts her gangway down. Her Marines file down it, fall in and march on the village in two files
   behind an officer, in step. They search it, starting where you were last seen, and they do not know where you are until one of them sees
   you.
+- From the third part of the gauge on, the island is **blockaded**. Up to two warships lie off the shore you are on and follow you round it.
+  Put to sea, in any ship, in a boat or swimming, and they ring the alarm, hail you, and then fire. They hold their fire on a ship that
+  heaves to. The dark hides you at half the distance, and a ship sunk leaves the way open for four minutes.
+- From the fourth part on they **shell** the place where you were last seen: the alarm bell first, then the shells, each nearer than the
+  last. No block is broken and nobody of the town is hurt; they run for their houses.
 - **Heat cools** a little at a time while no Marine sees you, faster once you leave the island, and all at once if they bring you down. With
   nobody left to look for, they march back, go aboard and sail.
 - Players form **crews** from the Crew page of the Captain's Log: one captain, officers and deckhands, all of the same side.

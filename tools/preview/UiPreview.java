@@ -674,7 +674,7 @@ public class UiPreview {
      * and away as the island forgets. {@code wanted-play/}: frames of a minute of it, for a clip.
      */
     static void wanted(String dir) throws Exception {
-        Object[][] shots = {{"wanted-10", 10, 0, 0.0, 0, -1.0, 0.0}, {"wanted-45", 45, 0, 0.0, 1, -1.0, 0.2}, {"wanted-100", 100, 0, 0.0, 2, 2.0, 0.0},
+        Object[][] shots = {{"wanted-10", 10, 0, 0.0, 0, -1.0, 0.0}, {"wanted-45", 45, 0, 0.0, 1, -1.0, 0.2}, {"wanted-100", 100, 0, 0.0, 14, 2.0, 0.0}, {"wanted-80", 80, 0, 0.0, 5, 2.0, 0.3},
             {"wanted-crime", 62, 0, 0.0, 0, 0.3, 0.1}, {"wanted-away", 0, 80, 0.35, 0, -1.0, 0.3}};
         for (Object[] shot : shots) {
             for (int[] size : new int[][] {{480, 270}, {427, 240}}) {

@@ -34,7 +34,7 @@ import net.minecraftforge.fml.common.Mod;
  * <0-10>} the held blade's mastery, {@code stats reset} every point given back; {@code level}, {@code xp}, {@code unlock [power]};</li>
  * <li>{@code fruit}: {@code give} (only one the world has free: one of each a world), {@code remove}, {@code list}, {@code free},
  * {@code awaken} and {@code rest} (the Nika fruit's); {@code will} (the questions, one given, none);</li>
- * <li>{@code bounty <millions>|max} (a Marine's honor the same way), {@code heat <0-100>}, {@code warship}, {@code hexes <amount>}, {@code reset} (the start
+ * <li>{@code bounty <millions>|max} (a Marine's honor the same way), {@code heat <0-100>}, {@code warship}, {@code shell}, {@code hexes <amount>}, {@code reset} (the start
  * menu);</li>
  * <li>the world: {@code boss <name>}, {@code event [name|stop]}, {@code island claim|free}, {@code kibble}, {@code ship forget}.</li>
  * </ul>
@@ -200,6 +200,7 @@ public final class PieceCommands {
             .then(anyone(Commands.m_82129_("percent", IntegerArgumentType.integer(0, 100)),
                 context -> heat(context, IntegerArgumentType.getInteger(context, "percent")))));
         hp.then(anyone(Commands.m_82127_("warship").requires(OPERATOR), PieceCommands::warship));
+        hp.then(anyone(Commands.m_82127_("shell").requires(OPERATOR), PieceCommands::shell));
         hp.then(anyone(Commands.m_82127_("reset").requires(OPERATOR), PieceCommands::reset));
         // timed world events: an operator starts one now (by name, or one at random), or ends the one on
         com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> events = Commands.m_82127_("event").requires(OPERATOR)
@@ -568,6 +569,14 @@ public final class PieceCommands {
         ServerPlayer player = who(context);
         String no = LandingServer.order(player);
         say(context, player, no.isEmpty() ? "A warship is on her way." : no);
+        return no.isEmpty() ? 1 : 0;
+    }
+
+    /** {@code /hp shell}: the warships off the shore shell where the player was last seen, now. */
+    static int shell(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        ServerPlayer player = who(context);
+        String no = BlockadeServer.order(player);
+        say(context, player, no.isEmpty() ? "The guns are being laid." : no);
         return no.isEmpty() ? 1 : 0;
     }
 

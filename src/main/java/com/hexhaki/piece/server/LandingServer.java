@@ -249,6 +249,30 @@ public final class LandingServer {
         return LandingRules.NONE;
     }
 
+    /** The ship that lies at the shore for {@code player}, her Marines off her, or null. */
+    static FleetShip lying(ServerPlayer player) {
+        for (Landing l : LANDINGS) {
+            if (l.player.equals(player.m_20148_()) && l.phase == Phase.ASHORE && l.ship != null && !l.ship.m_213877_() && l.ship.solid()) {
+                return l.ship;
+            }
+        }
+        return null;
+    }
+
+    /** The ships are about to fire: whoever leads a squad ashore for {@code player} calls it out. */
+    static void warns(ServerPlayer player, long now) {
+        for (Landing l : LANDINGS) {
+            if (l.player.equals(player.m_20148_())) {
+                for (Squad q : l.squads) {
+                    Man lead = q.leader();
+                    if (lead != null) {
+                        Minds.voice(lead.body, "shells", 1.0, now);
+                    }
+                }
+            }
+        }
+    }
+
     // ------------------------------------------------------------------------------------------------------ its course
 
     @SubscribeEvent

@@ -60,6 +60,37 @@ public final class WantedView {
         ".........",
     };
 
+    /** An anchor (12 x 12), for a shore closed off: '#' its iron, '+' the light on it, 'o' its ring. */
+    static final String[] ANCHOR = {
+        "....ooo.....",
+        "....o.o.....",
+        "....ooo.....",
+        "..+######...",
+        ".....#......",
+        ".....#......",
+        "#....#....#.",
+        "##...#...##.",
+        "#.#..#..#.#.",
+        ".##..#..##..",
+        "..##.#.##...",
+        "...#####....",
+    };
+    /** A round shell with a fuse (12 x 13): '#' its iron, '+' the light on it, 'o' the spark. */
+    static final String[] BOMB = {
+        ".......o.o..",
+        "......+.o...",
+        ".....+.o.o..",
+        "....###.....",
+        "..#######...",
+        ".##++#####..",
+        ".#++######..",
+        ".#+#######..",
+        ".#########..",
+        ".#########..",
+        "..#######...",
+        "....###.....",
+    };
+
     private WantedView() {
     }
 
@@ -75,7 +106,7 @@ public final class WantedView {
 
     /**
      * {@code shown} is what the gauge has eased to (percent) of {@code heat}; {@code away} and {@code cooled} (0..1) as S2CWanted has them;
-     * {@code ship} LandingRules' NONE, SIGHTED, ASHORE; {@code rose} seconds since the last crime (negative: never); {@code time} seconds.
+     * {@code ship} LandingRules' NONE, SIGHTED, ASHORE, with RINGED and SHELLED added to it; {@code rose} seconds since the last crime (negative: never); {@code time} seconds.
      */
     public static void draw(UiCanvas cv, int width, double shown, int heat, int away, double cooled, int ship, double rose, double time) {
         if (heat <= 0 && away <= 0) {
@@ -110,15 +141,34 @@ public final class WantedView {
         } else {
             smoke(cv, x0 + FLAME / 2.0F, y0 + 13.0F, time);
         }
-        if (here && ship > 0) {
-            int sx = width - MARGIN - 15;
-            int sy = gy + HIGH + 5;
+        int landed = ship & 3;
+        int right = width - MARGIN - 15;
+        int below = gy + HIGH + 5;
+        if (here && (ship & com.hexhaki.piece.landing.LandingRules.SHELLED) != 0) {
+            // a shell with its fuse alight, throbbing
+            boolean lit = Math.floorMod((long) Math.floor(time * 5.0), 2L) == 0;
+            cv.push();
+            cv.translate(right + 3, below - 1 + (lit ? 0 : 1));
+            sprite(cv, BOMB, lit ? 0xFF4A4D55 : 0xFF6B3A34, 0xFF9BA1AC, lit ? 0xFFFFD257 : 0xFFFF7A22);
+            cv.pop();
+            right -= 18;
+        }
+        if (here && (ship & com.hexhaki.piece.landing.LandingRules.RINGED) != 0) {
+            cv.push();
+            cv.translate(right + 2, below);
+            sprite(cv, ANCHOR, 0xFFB9C4D2, 0xFFEFF4FA, 0xFFFFD257);
+            cv.pop();
+            right -= 18;
+        }
+        if (here && landed > 0) {
+            int sx = right;
+            int sy = below;
             float bob = (float) Math.sin(time * 2.2) * 0.6F;
             cv.push();
             cv.translate(sx, sy + bob);
             sprite(cv, SHIP, 0xFF5E93CC, 0xFFFFFFFF, 0xFFFFD257);
             cv.pop();
-            if (ship >= 2) {
+            if (landed >= 2) {
                 boolean step = Math.floorMod((long) Math.floor(time * 2.0), 2L) == 0;
                 cv.push();
                 cv.translate(sx - 24, sy + 1 - (step ? 1 : 0));

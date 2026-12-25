@@ -31,7 +31,7 @@ import javax.imageio.ImageIO;
 /**
  * A landing off the game (landing/, client/fleet/GangwayDraw, client/npc/Ranks): {@code LandingShots MESHES OUT/ WxH HULL VIEW FROM-TO:STEP}: a
  * warship at a beach puts her gangway down, a squad files down it, falls in and marches off in two files. VIEW: beach (from the shore),
- * plank (close, along it), march (with the column as it comes on). MESHES: the folder tools/preview/landing_mesh.py wrote.
+ * plank (close, along it), march (with the column as it comes on), shells (she lies off the shore and shells it: landing/BlockadeRules). MESHES: the folder tools/preview/landing_mesh.py wrote.
  */
 public final class LandingShots {
     private static final int SQUAD = 9;
@@ -46,15 +46,19 @@ public final class LandingShots {
         int h = Integer.parseInt(size[1]);
         int[] span = java.util.Arrays.stream(args[5].split("[-:]")).mapToInt(Integer::parseInt).toArray();
         new File(args[1]).mkdirs();
-        Scene scene = new Scene(args[0], args[3]);
-        List<List<People.Body>> played = scene.play(span[1]);
+        boolean shells = args[4].equals("shells");
+        Scene scene = new Scene(args[0], args[3], shells ? -62.0 : 0.0);
+        List<List<People.Body>> played = shells ? null : scene.play(span[1]);
+        if (shells) {
+            scene.shell(span[1]);
+        }
         ExecutorService pool = Executors.newFixedThreadPool(3);
         List<Future<BufferedImage>> shots = new ArrayList<>();
         List<Integer> times = new ArrayList<>();
         for (int t = span[0]; t <= span[1]; t += span[2]) {
             int now = t;
             times.add(t);
-            shots.add(pool.submit((Callable<BufferedImage>) () -> scene.draw(now, played.get(now), args[4], w, h)));
+            shots.add(pool.submit((Callable<BufferedImage>) () -> scene.draw(now, shells ? List.of() : played.get(now), args[4], w, h)));
         }
         pool.shutdown();
         for (int i = 0; i < shots.size(); i++) {
@@ -71,14 +75,20 @@ public final class LandingShots {
         /** Where the leader was at each tick once ashore. */
         final List<double[]> led = new ArrayList<>();
 
-        Scene(String meshes, String hull) throws Exception {
+        /** The shells: the tick each is fired, its muzzle, where it goes each tick (x, y, z), and where it comes down. */
+        final List<Shell> shells = new ArrayList<>();
+
+        private record Shell(int at, double[] muzzle, double[] out, List<double[]> way) {
+        }
+
+        Scene(String meshes, String hull, double lies) throws Exception {
             ShipType bare = ShipTypes.get(hull);
             this.type = ShipTypes.fitted(bare, bare.slots.stream().map(ShipType.Slot::socket).toList());
             this.atlas = ImageIO.read(new File(meshes, hull + ".png"));
             for (String line : Files.readAllLines(Path.of(meshes, hull + ".mesh"))) {
                 this.mesh.add(java.util.Arrays.stream(line.split(" ")).mapToDouble(Double::parseDouble).toArray());
             }
-            this.frame.set(0.0, SEA - 0.1, 0.0, 0.0); // her bow along +z, her port side to +x
+            this.frame.set(lies, SEA - 0.1, 0.0, 0.0); // her bow along +z, her port side to +x
             java.lang.reflect.Method rail = Class.forName("com.hexhaki.piece.server.LandingServer").getDeclaredMethod("rail", ShipType.class, int.class, double.class);
             rail.setAccessible(true);
             Gangway best = null;
@@ -94,6 +104,136 @@ public final class LandingShots {
                 }
             }
             this.gangway = best;
+        }
+
+        /** Her guns to landward throw one shell after another at a place on the beach, each flown as fleet/FleetShot flies it. */
+        void shell(int last) {
+            double shore = this.type.maxX + 6.5;
+            com.hexhaki.piece.landing.Shelling s = new com.hexhaki.piece.landing.Shelling(shore + 9.0, SEA + 1, 1.0, 7, -100L);
+            java.util.Random random = new java.util.Random(11);
+            List<ShipType.Gun> port = this.type.guns.stream().filter(g -> g.forward()[0] < -0.5).toList();
+            double[] l = new double[3];
+            double[] aim = new double[2];
+            double[] pos = new double[3];
+            double[] dir = new double[3];
+            double[] w = new double[3];
+            for (int at = 8; at <= last && !s.over(0L); at += at % 100 < 50 ? 34 : 66) {
+                ShipType.Gun gun = port.get(s.fired() % port.size());
+                this.frame.toLocal(s.x, s.y, s.z, l);
+                com.hexhaki.piece.fleet.GunAim.aim(gun, l[0], 100.0, l[2], aim);
+                com.hexhaki.piece.fleet.GunAim.muzzle(this.type, gun, gun.muzzles().get(0), Math.toRadians(aim[0]), Math.toRadians(aim[1]), 0.0, pos, dir);
+                this.frame.toWorld(pos[0], pos[1], pos[2], w);
+                double[] out = new double[3];
+                this.frame.vecToWorld(dir[0], dir[1], dir[2], out);
+                double[] to = s.next(random.nextDouble(), random.nextDouble());
+                double far = Math.hypot(to[0] - w[0], to[1] - w[2]);
+                double speed = com.hexhaki.piece.landing.BlockadeRules.charge(far, s.y - w[1]);
+                double a = Math.toRadians(com.hexhaki.piece.landing.BlockadeRules.LOB);
+                double[] v = {(to[0] - w[0]) / far * Math.cos(a) * speed, Math.sin(a) * speed, (to[1] - w[2]) / far * Math.cos(a) * speed};
+                List<double[]> way = new ArrayList<>();
+                double[] p = w.clone();
+                while (way.size() < 200) {
+                    way.add(p.clone());
+                    double y = ground(Math.floor(p[0]) + 0.5);
+                    if (v[1] < 0.0 && p[1] <= (Double.isNaN(y) ? SEA : y)) {
+                        break;
+                    }
+                    for (int k = 0; k < 3; k++) {
+                        p[k] += v[k];
+                        v[k] *= 0.995;
+                    }
+                    v[1] -= 0.035;
+                }
+                this.shells.add(new Shell(at, w.clone(), out, way));
+                s.fires();
+            }
+        }
+
+        /** The shells in the air at {@code t}, the smoke at the muzzles, the bursts ashore. */
+        private void fire(People.Canvas to, int t) {
+            for (int n = 0; n < this.shells.size(); n++) {
+                Shell s = this.shells.get(n);
+                int age = t - s.at;
+                java.util.Random r = new java.util.Random(n * 91L + 7);
+                if (age >= 0 && age < 46) {
+                    for (int i = 0; i < 16; i++) {
+                        double k = 0.4 + r.nextDouble() * 3.0 + age * 0.03;
+                        puff(to, s.muzzle[0] + s.out[0] * k + (r.nextDouble() - 0.5) * (0.6 + age * 0.05), s.muzzle[1] + s.out[1] * k + age * 0.02 + (r.nextDouble() - 0.5),
+                            s.muzzle[2] + s.out[2] * k + (r.nextDouble() - 0.5) * (0.6 + age * 0.05), 0.5 + age * 0.02, age < 3 ? 0xFFD27A : 0xD9D6D0, 0.75 * (1.0 - age / 46.0));
+                    }
+                }
+                if (age >= 0 && age < s.way.size() - 1) {
+                    double[] p = s.way.get(age);
+                    cube(to, p[0], p[1], p[2], 0.42, 0x23252B);
+                    for (int i = 1; i <= 9 && age - i >= 0; i++) {
+                        double[] q = s.way.get(age - i);
+                        puff(to, q[0], q[1], q[2], 0.16 + i * 0.03, 0x8E8E8E, 0.5 * (1.0 - i / 10.0));
+                    }
+                }
+                int burst = age - (s.way.size() - 1);
+                if (burst >= 0 && burst < 60) {
+                    double[] p = s.way.get(s.way.size() - 1);
+                    boolean wet = Double.isNaN(ground(Math.floor(p[0]) + 0.5));
+                    if (burst < 7 && !wet) {
+                        for (int i = 0; i < 10; i++) {
+                            puff(to, p[0] + (r.nextDouble() - 0.5) * 3.4, p[1] + r.nextDouble() * 2.4, p[2] + (r.nextDouble() - 0.5) * 3.4, 1.5 - burst * 0.14, i % 3 == 0 ? 0xFFF3C4 : 0xF6F6F4,
+                                0.95 - burst * 0.11);
+                        }
+                    }
+                    if (burst < 26) {
+                        for (int i = 0; i < 34; i++) {
+                            double a = r.nextDouble() * Math.PI * 2.0;
+                            double out = 0.05 + r.nextDouble() * 0.13;
+                            double up = 0.28 + r.nextDouble() * 0.3;
+                            double y = p[1] + up * burst - 0.02 * burst * burst;
+                            if (y > p[1] - 0.2) {
+                                cube(to, p[0] + Math.cos(a) * out * burst, y, p[2] + Math.sin(a) * out * burst, 0.13, wet ? 0xBFE0F6 : i % 3 == 0 ? 0xBFAF7C : 0xE0D29A);
+                            }
+                        }
+                    }
+                    if (!wet) {
+                        for (int i = 0; i < 26; i++) {
+                            double k = i / 26.0;
+                            puff(to, p[0] + (r.nextDouble() - 0.5) * (0.8 + k * 2.4), p[1] + 0.6 + k * 5.4 + burst * 0.03, p[2] + (r.nextDouble() - 0.5) * (0.8 + k * 2.4), 0.55 + 0.3 * r.nextDouble(),
+                                i % 2 == 0 ? 0x4A4744 : 0x6B6762, 0.7 * Math.pow(1.0 - burst / 60.0, 1.4));
+                        }
+                    }
+                }
+            }
+            to.alpha = 1.0;
+        }
+
+        /** A square of smoke facing the eye. */
+        private static void puff(People.Canvas to, double x, double y, double z, double size, int rgb, double alpha) {
+            if (alpha <= 0.02) {
+                return;
+            }
+            to.alpha = Math.min(1.0, alpha);
+            double[][] p = new double[4][3];
+            for (int i = 0; i < 4; i++) {
+                double a = i == 0 || i == 3 ? -size : size;
+                double b = i < 2 ? -size : size;
+                p[i] = new double[] {x + to.right[0] * a + to.up[0] * b, y + to.right[1] * a + to.up[1] * b, z + to.right[2] * a + to.up[2] * b};
+            }
+            to.quad(p, null, null, rgb, false);
+            to.alpha = 1.0;
+        }
+
+        private static void cube(People.Canvas to, double x, double y, double z, double h, int rgb) {
+            to.alpha = 1.0;
+            for (int axis = 0; axis < 3; axis++) {
+                for (int side = -1; side <= 1; side += 2) {
+                    double[][] p = new double[4][];
+                    for (int i = 0; i < 4; i++) {
+                        double[] c = new double[3];
+                        c[axis] = side * h;
+                        c[(axis + 1) % 3] = i == 0 || i == 3 ? -h : h;
+                        c[(axis + 2) % 3] = i < 2 ? -h : h;
+                        p[i] = new double[] {x + c[0], y + c[1], z + c[2]};
+                    }
+                    to.quad(p, null, null, rgb, true);
+                }
+            }
         }
 
         /** The beach: its height {@code x} blocks out from her keel (NaN: too deep to stand). */
@@ -205,6 +345,10 @@ public final class LandingShots {
                 double[] was = this.led.get(Math.max(0, t - 24));
                 double z = (lead[2] + was[2]) * 0.5;
                 to.aim(new double[] {f[0] + 15.0, SEA + 4.4, z - 8.0}, new double[] {(lead[0] + was[0]) * 0.5, lead[1] + 0.9, z + 1.6}, 40);
+            } else if (view.equals("shells")) {
+                double shore = this.type.maxX + 6.5;
+                f[0] = shore;
+                to.aim(new double[] {shore + 23.0, SEA + 6.5, -15.0}, new double[] {shore - 12.0, SEA + 6.8, 5.5}, 50);
             } else {
                 to.aim(new double[] {f[0] + 13.0, f[1] + 4.4, f[2] - 11.0}, new double[] {f[0] - 0.5, f[1] + 1.5, f[2] - 0.8}, 42);
             }
@@ -235,7 +379,7 @@ public final class LandingShots {
                 }
                 to.quad(p, uv, this.atlas, 0xFFFFFF, true);
             }
-            for (GangwayArt.Face face : GangwayArt.faces(this.gangway, Gangway.down(t))) {
+            for (GangwayArt.Face face : view.equals("shells") ? List.<GangwayArt.Face>of() : GangwayArt.faces(this.gangway, Gangway.down(t))) {
                 double[][] p = new double[4][];
                 double[][] uv = new double[4][];
                 for (int i = 0; i < 4; i++) {
@@ -255,16 +399,30 @@ public final class LandingShots {
                 }
             }
             to.alpha = 0.72;
-            for (int x = -40; x < this.type.maxX + 8; x += 2) {
-                for (int z = -60; z < 60; z += 2) {
+            boolean far = view.equals("shells");
+            for (int x = far ? -150 : -40; x < this.type.maxX + 8; x += 2) {
+                for (int z = far ? -130 : -60; z < (far ? 170 : 60); z += 2) {
                     int n = (int) (3.5 + 3.5 * Math.sin(x * 0.9 + z * 0.55 + t * 0.09));
-                    if (Math.abs(x + 1.0) < this.type.halfWidth(-(z + 1.0), 0.0) - 1.0) {
+                    if (Math.abs(x + 1.0 - this.frame.x) < this.type.halfWidth(-(z + 1.0), 0.0) - 1.0) {
                         continue; // (her water mask)
                     }
                     to.quad(new double[][] {{x, SEA - 0.1, z}, {x + 2, SEA - 0.1, z}, {x + 2, SEA - 0.1, z + 2}, {x, SEA - 0.1, z + 2}}, null, null, shade(0x3F7FC4, n), false);
                 }
             }
             to.alpha = 1.0;
+            if (far) {
+                for (int i = 0; i < 3; i++) { // the town runs
+                    People.Body b = PeopleShots.body("civilian_" + (i * 4 + 1));
+                    b.x = this.type.maxX + 6.5 + 6.0 + i * 2.1 + Math.max(0, t - 4 - i * 5) * 0.2;
+                    b.z = 4.5 - i * 3.4 - Math.max(0, t - 4 - i * 5) * 0.03;
+                    b.y = ground(Math.floor(b.x) + 0.5);
+                    b.yaw = -98.0;
+                    b.swing = Math.max(0, t - 4 - i * 5) * 0.2F * 4.0F;
+                    b.amount = t > 4 + i * 5 ? 0.85F : 0.0F;
+                    b.draw(to);
+                }
+                this.fire(to, t);
+            }
             return to.image();
         }
 
