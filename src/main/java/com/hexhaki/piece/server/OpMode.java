@@ -80,6 +80,7 @@ public final class OpMode {
         CompoundTag kept = new CompoundTag();
         kept.m_128359_("Title", Quests.tag(player).m_128461_("Title"));
         kept.m_128359_("Aura", LegendServer.tag(player).m_128461_("Aura"));
+        kept.m_128359_("Head", LegendServer.tag(player).m_128461_("Head"));
         kept.m_128405_("Depth", LegendServer.tag(player).m_128451_("Depth"));
         for (GearUpgrade u : GearUpgrade.values()) {
             kept.m_128405_(u.nbtKey(), HakiData.root(player).m_128451_(u.nbtKey()));
@@ -96,6 +97,7 @@ public final class OpMode {
         CompoundTag kept = root.m_128469_(KEPT);
         Quests.tag(player).m_128359_("Title", kept.m_128461_("Title"));
         LegendServer.tag(player).m_128359_("Aura", kept.m_128461_("Aura"));
+        LegendServer.tag(player).m_128359_("Head", kept.m_128461_("Head"));
         LegendServer.tag(player).m_128405_("Depth", kept.m_128451_("Depth"));
         for (GearUpgrade u : GearUpgrade.values()) {
             HakiData.root(player).m_128405_(u.nbtKey(), kept.m_128451_(u.nbtKey()));

@@ -13,9 +13,11 @@ package com.hexhaki.piece.client.fx;
 import com.hexhaki.piece.Check;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.joml.Matrix4f;
 
 /** What the one effect pass keeps, also with a shader pack drawing the hand and the shadows at other times than the game does. */
 public final class GlowTests {
@@ -26,6 +28,7 @@ public final class GlowTests {
     public static void main(String[] args) throws Exception {
         window();
         hand();
+        units();
         packs();
         biomes();
         Check.done("GlowTests");
@@ -49,6 +52,51 @@ public final class GlowTests {
         Glow.handPass();
         Glow.stage(false, true);
         Check.that(Glow.on() && Glow.kept() == 0, "the particle stage draws what the frame kept: it is not begun anew");
+    }
+
+    /** What is worn for show is drawn as one thing: at its own distance, in its own order, whatever stands before and behind it. */
+    static void units() {
+        Matrix4f here = null; // placed already
+        Glow.stage(true, false);
+        Glow.stage(false, true);
+        Glow.take(here, at(3), LIGHT); // 0
+        Glow.take(here, at(9), LIGHT); // 1
+        Glow.unit(here, 0, 0, 5, false);
+        for (double far : new double[] {4.9, 5.4, 4.6}) { // 2, 3, 4
+            Glow.take(here, at(far), LIGHT);
+        }
+        Glow.whole();
+        Glow.take(here, at(5.2), LIGHT); // 5
+        Glow.unit(here, 0, 0, 7, true);
+        for (double far : new double[] {6.0, 8.0, 7.0}) { // 6, 7, 8
+            Glow.take(here, at(far), LIGHT);
+        }
+        Glow.whole();
+        Glow.take(here, at(5.2), LIGHT); // 9: as far as 5, given after it
+        Check.that(Arrays.equals(Glow.order(), new int[] {1, 7, 8, 6, 5, 9, 2, 3, 4, 0}), "units whole, in their places: " + Arrays.toString(Glow.order()));
+        Glow.stage(true, false);
+        Glow.stage(false, true);
+        java.util.Random random = new java.util.Random(4);
+        for (int i = 0; i < 20_000; i++) { // far more than the arrays begin with
+            if (i % 200 == 0) {
+                Glow.unit(here, 0, 0, 1 + random.nextInt(40), i % 400 == 0);
+            } else if (i % 200 == 150) {
+                Glow.whole();
+            }
+            Glow.take(here, at(1 + 40 * random.nextDouble()), LIGHT);
+        }
+        int[] all = Glow.order();
+        boolean[] drawn = new boolean[all.length];
+        for (int q : all) {
+            Check.that(!drawn[q], "no quad twice: " + q);
+            drawn[q] = true;
+        }
+        Check.that(all.length == 20_000, "every quad once");
+        Glow.stage(true, false);
+    }
+
+    private static double[] at(double far) {
+        return new double[] {-1, -1, far, 1, -1, far, 1, 1, far, -1, 1, far};
     }
 
     static void packs() {

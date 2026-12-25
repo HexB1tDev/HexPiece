@@ -70,6 +70,23 @@ public final class GuiCanvas implements UiCanvas {
     }
 
     @Override
+    public void shade(float[] xs, float[] ys, int[] argb) {
+        // the menus' type shows one side only: the corners go round as its own fills' do
+        double area = 0.0;
+        for (int k = 0; k < 4; k++) {
+            int next = k + 1 & 3;
+            area += (double) xs[k] * ys[next] - (double) xs[next] * ys[k];
+        }
+        com.mojang.blaze3d.vertex.VertexConsumer out = this.graphics.m_280091_().m_6299_(net.minecraft.client.renderer.RenderType.m_285907_());
+        org.joml.Matrix4f matrix = this.graphics.m_280168_().m_85850_().m_252922_();
+        for (int k = 0; k < 4; k++) {
+            int i = area > 0.0 ? 3 - k : k;
+            int c = argb[i];
+            out.m_252986_(matrix, xs[i], ys[i], 0.0F).m_85950_((c >>> 16 & 255) / 255.0F, (c >>> 8 & 255) / 255.0F, (c & 255) / 255.0F, (c >>> 24) / 255.0F).m_5752_();
+        }
+    }
+
+    @Override
     public void batch(Runnable draws) {
         this.graphics.m_286007_(draws);
     }

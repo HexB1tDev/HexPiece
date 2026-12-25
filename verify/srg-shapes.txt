@@ -29,6 +29,9 @@ f_108567_
 f_108572_
 f_108573_
 f_110110_
+f_110114_
+f_110115_
+f_110116_
 f_110126_
 f_110139_
 f_118083_
@@ -254,6 +257,7 @@ m_110628_ ()Lfkf$b$a;
 m_110661_ (Lfke$c;)Lfkf$b$a;
 m_110675_ (Lfke$k;)Lfkf$b$a;
 m_110685_ (Lfke$p;)Lfkf$b$a;
+m_110687_ (Lfke$q;)Lfkf$b$a;
 m_110691_ (Z)Lfkf$b;
 m_110910_ (Ldcb;)Lfwr;
 m_110912_ (Ldcb;Leij;Lfjx;II)V
@@ -634,6 +638,7 @@ m_280614_ (Leov;Lsw;IIIZ)I
 m_280618_ ()V
 m_284242_ (Lcls;Lgu;)Ldxi;
 m_284548_ ()Laif;
+m_285907_ ()Lfkf;
 m_286007_ (Ljava/lang/Runnable;)V
 m_287172_ ()Lben;
 m_288197_ (Ljava/util/function/Supplier;Z)V

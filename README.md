@@ -334,11 +334,19 @@ The **Abilities board** on the left of the screen lists everything at once: the 
 heading, every other ability gained (a held blade's moves, a katana's WiFi Haki, Galaxy Impact), each with the key that throws it. The
 **Abilities** page of the Captain's Log lists the same with what each one does and what a locked one still needs.
 
-- The **Legend** tab holds what there is to win after that: **titles**, won by quests and worn over the name in bronze, silver, gold or
-  crimson; **auras**, thirteen of them, won by great deeds or bought with skill points, worn for everyone near to see; and the **Dread**, the
-  harder versions of the great foes. Titles and auras change nothing but the look.
+- The **Legend** tab holds what there is to win after that. None of it changes a player's strength: it is there to be seen.
+  - **Titles**, won by quests and worn over the name in bronze, silver, gold or crimson.
+  - **Auras**, thirteen of them: a burning hoop, a window on the sea, an eclipse, a ship's helm in gold. One stands behind the back while
+    its wearer stands still, closes as they walk and slowly comes back once they stop. They are won by great deeds or bought with skill
+    points.
+  - **Head effects**, twenty of them, worn round the head: Burning Flames, Scorching Flames, Nebula, a fishbowl with a tenant, a small
+    storm. They lean, stream back and swing with every step, turn and fall. Seven are found by luck, on great foes and in buried
+    treasure, likelier with every miss; the others are won by quests.
+  - The **Dread**, the seven great foes again, stronger and worth more. Beating each of them once opens Dread I. Pick a Dread in the
+    list and press Set, and the next great foe comes that strong; beating three different ones at one Dread opens the next, up to Dread V.
+    Each step pays more Hexes, more experience and a better chance of a head effect, and it can be turned off at any time.
 
-![The Legend tab and five of the thirteen auras](docs/images/legend-1.0.5.png)
+![Head effects, auras and the Legend tab](docs/images/legend-1.5.3.png)
 
 **Commands**: `/hp` lists them all. `/hp board` takes any player back aboard their ship; the rest are for operators, and a player's name at
 the end of a line runs it for them.

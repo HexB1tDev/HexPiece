@@ -26,7 +26,7 @@ public final class AuraShots {
         double z = -eye[2];
         if (move[0].equals("aura") && move.length >= 3) {
             figure(sink, x, y, z, 1.8);
-            AuraArt.draw(sink, Aura.of(move[1]), x, y, z, 1.8, 0.0, Double.parseDouble(move[2]), 5, move.length > 3 ? Double.parseDouble(move[3]) : 1.0, 1.0);
+            AuraArt.draw(sink, Aura.of(move[1]), x, y, z, 1.8, 0.0, Double.parseDouble(move[2]), 5, move.length > 3 ? Double.parseDouble(move[3]) : 1.0, 1.0, 1.0);
             return true;
         }
         if (move[0].equals("dread") && move.length >= 5) {

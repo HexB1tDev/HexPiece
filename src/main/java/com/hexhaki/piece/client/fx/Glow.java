@@ -52,6 +52,12 @@ import org.joml.Vector3f;
  * be drawn again through the world's projection and slide off the hand. The shadow map is drawn before the sky: a glow drawn into it
  * would darken the ground under it, so see-through quads are dropped there while solid ones (a stretched arm) cast their shadow. And
  * a pack that shades plain coloured quads as overlays gets the textured type instead (see {@link Shaders#plainQuadsDimmed}).
+ *
+ * <p>A figure made of soft layers in one plane, or packed closely about one point (what a player wears for show: client/legend/AuraFx), is
+ * given as a unit ({@link #unit}). Sorted quad by quad its layers would change places with every step of whoever looks, and each would
+ * cut the ones behind it out by its depth. A unit stands in the order as one thing, at its own point's distance; its quads are drawn one
+ * after another as they were given (or far to near among themselves), light alone, and its depth is written after all of them. A frame
+ * without a unit is drawn as ever, in one batch.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class Glow {
@@ -68,6 +74,12 @@ public final class Glow {
     /** Whether the first-person hand is being drawn inside the window (a shader pack's hand pass). */
     private static boolean hand;
     private static final Vector3f V = new Vector3f(0.0F, 0.0F, 0.0F);
+    /** The unit each quad is of (from 1 on, 0: none), how many there are, how far each is (squared), and whether its quads are sorted. */
+    private static int[] owner = new int[4096];
+    private static int units;
+    private static float[] unitFar = new float[64];
+    private static boolean[] unitSorted = new boolean[64];
+    private static int unitNow;
 
     private Glow() {
     }
@@ -93,6 +105,7 @@ public final class Glow {
             return false;
         }
         room(4);
+        owner[vertices >> 2] = unitNow;
         for (int k = 0; k < 4; k++) {
             int c = argb[k];
             put(matrix, (float) xyz[k * 3], (float) xyz[k * 3 + 1], (float) xyz[k * 3 + 2],
@@ -116,8 +129,37 @@ public final class Glow {
             return false;
         }
         room(1);
+        owner[vertices >> 2] = unitNow;
         put(matrix, x, y, z, r, g, b, a);
         return true;
+    }
+
+    /**
+     * The quads given from now on, until {@link #whole}, are one figure about the point ({@code x}, {@code y}, {@code z}) of
+     * {@code matrix}'s space: drawn as one thing at that point's distance, in the order they come, or far to near among themselves
+     * ({@code sorted}). Nothing while nothing is collected.
+     */
+    public static void unit(Matrix4f matrix, double x, double y, double z, boolean sorted) {
+        if (!open || hand) {
+            return;
+        }
+        if (units + 1 >= unitFar.length) {
+            unitFar = Arrays.copyOf(unitFar, unitFar.length * 2);
+            unitSorted = Arrays.copyOf(unitSorted, unitSorted.length * 2);
+        }
+        unitNow = ++units;
+        if (matrix == null) { // placed already
+            unitFar[unitNow] = (float) (x * x + y * y + z * z);
+        } else {
+            matrix.transformPosition(V.set((float) x, (float) y, (float) z));
+            unitFar[unitNow] = V.x * V.x + V.y * V.y + V.z * V.z;
+        }
+        unitSorted[unitNow] = sorted;
+    }
+
+    /** The figure begun with {@link #unit} is whole. */
+    public static void whole() {
+        unitNow = 0;
     }
 
     private static void room(int more) {
@@ -125,15 +167,24 @@ public final class Glow {
         if (need > data.length) {
             data = Arrays.copyOf(data, Math.max(need, data.length * 2));
         }
+        if ((vertices + more + 3 >> 2) > owner.length) {
+            owner = Arrays.copyOf(owner, Math.max(vertices + more + 3 >> 2, owner.length * 2));
+        }
     }
 
     private static void put(Matrix4f matrix, float x, float y, float z, float r, float g, float b, float a) {
-        // the same sum VertexConsumer.vertex(Matrix4f, x, y, z) makes: the matrix times (x, y, z, 1)
-        matrix.transformPosition(V.set(x, y, z));
         int i = vertices * STRIDE;
-        data[i] = V.x;
-        data[i + 1] = V.y;
-        data[i + 2] = V.z;
+        if (matrix == null) { // placed already
+            data[i] = x;
+            data[i + 1] = y;
+            data[i + 2] = z;
+        } else {
+            // the same sum VertexConsumer.vertex(Matrix4f, x, y, z) makes: the matrix times (x, y, z, 1)
+            matrix.transformPosition(V.set(x, y, z));
+            data[i] = V.x;
+            data[i + 1] = V.y;
+            data[i + 2] = V.z;
+        }
         data[i + 3] = r;
         data[i + 4] = g;
         data[i + 5] = b;
@@ -151,8 +202,10 @@ public final class Glow {
     /** A stage of the level's drawing has come: the hand's pass, if one ran inside the window, is over. */
     static void stage(boolean sky, boolean particles) {
         hand = false;
+        unitNow = 0;
         if (sky || particles && !open) {
             vertices = 0;
+            units = 0;
             open = true;
         }
         late = particles;
@@ -201,24 +254,137 @@ public final class Glow {
         try {
             MultiBufferSource.BufferSource buffers = Minecraft.m_91087_().m_91269_().m_110104_();
             boolean textured = Shaders.plainQuadsDimmed();
+            if (units > 0) {
+                parts(buffers, textured);
+                return;
+            }
             RenderType type = textured ? Types.GLOW_TEXTURED : Types.GLOW;
             VertexConsumer out = buffers.m_6299_(type);
-            for (int v = 0, i = 0; v < vertices; v++, i += STRIDE) {
-                out.m_5483_(data[i], data[i + 1], data[i + 2]);
-                if (textured) {
-                    out.m_7421_(0.5F, 0.5F);
-                }
-                out.m_85950_(data[i + 3], data[i + 4], data[i + 5], data[i + 6]).m_5752_();
+            for (int v = 0; v < vertices; v++) {
+                corner(out, v, textured);
             }
             buffers.m_109912_(type);
         } catch (RuntimeException failure) {
             // one frame's effects never stop the game
         } finally {
             vertices = 0;
+            units = 0;
             if (data.length > STRIDE * 4 * 65536) {
                 data = new float[STRIDE * 4 * 4096]; // a rare huge frame does not keep its memory
+                owner = new int[4096];
             }
         }
+    }
+
+    private static void corner(VertexConsumer out, int v, boolean textured) {
+        int i = v * STRIDE;
+        out.m_5483_(data[i], data[i + 1], data[i + 2]);
+        if (textured) {
+            out.m_7421_(0.5F, 0.5F);
+        }
+        out.m_85950_(data[i + 3], data[i + 4], data[i + 5], data[i + 6]).m_5752_();
+    }
+
+    /** A frame with units: the loose quads between them in batches of their own, each unit its light first and then its depth. */
+    private static void parts(MultiBufferSource.BufferSource buffers, boolean textured) {
+        int[] order = order();
+        for (int from = 0, to; from < order.length; from = to) {
+            int of = owner[order[from]];
+            for (to = from + 1; to < order.length && owner[order[to]] == of; to++) {
+            }
+            if (of == 0) {
+                batch(buffers, textured ? Types.LOOSE_TEXTURED : Types.LOOSE, textured, order, from, to, 0.0F);
+            } else {
+                batch(buffers, textured ? Types.LIGHT_TEXTURED : Types.LIGHT, textured, order, from, to, 0.0F);
+                batch(buffers, textured ? Types.DEPTH_TEXTURED : Types.DEPTH, textured, order, from, to, SEEN);
+            }
+        }
+    }
+
+    /** How solid some corner of a unit's quad must be for its depth to be written: its faint edges hide nothing. */
+    private static final float SEEN = 0.12F;
+
+    private static void batch(MultiBufferSource.BufferSource buffers, RenderType type, boolean textured, int[] order, int from, int to, float least) {
+        VertexConsumer out = null;
+        for (int q = from; q < to; q++) {
+            int v = order[q] * 4;
+            if (least > 0.0F && Math.max(Math.max(solid(v), solid(v + 1)), Math.max(solid(v + 2), solid(v + 3))) < least) {
+                continue;
+            }
+            if (out == null) {
+                out = buffers.m_6299_(type);
+            }
+            for (int k = 0; k < 4; k++) {
+                corner(out, v + k, textured);
+            }
+        }
+        if (out != null) {
+            buffers.m_109912_(type);
+        }
+    }
+
+    private static float solid(int v) {
+        return data[v * STRIDE + 6];
+    }
+
+    /**
+     * The kept quads in the order they are drawn: far to near, each by the middle of its first and third corner as the game sorts its own;
+     * a unit's all together, at its place, as they were given or far to near among themselves.
+     */
+    static int[] order() {
+        int quads = vertices >> 2;
+        int[] first = new int[units + 2];
+        int loose = 0;
+        for (int q = 0; q < quads; q++) {
+            first[owner[q] + 1]++;
+            loose += owner[q] == 0 ? 1 : 0;
+        }
+        for (int u = 1; u < first.length; u++) {
+            first[u] += first[u - 1];
+        }
+        long[] by = new long[quads]; // every unit's quads together, the loose ones first of all
+        int[] next = first.clone();
+        for (int q = 0; q < quads; q++) {
+            by[next[owner[q]]++] = place(unitSorted[owner[q]] || owner[q] == 0 ? far(q) : 0.0F, q);
+        }
+        for (int u = 1; u <= units; u++) {
+            if (unitSorted[u]) {
+                Arrays.sort(by, first[u], first[u + 1]);
+            }
+        }
+        long[] all = new long[loose + units];
+        System.arraycopy(by, 0, all, 0, loose);
+        for (int u = 1; u <= units; u++) {
+            all[loose + u - 1] = place(unitFar[u], quads + u);
+        }
+        Arrays.sort(all);
+        int[] out = new int[quads];
+        int n = 0;
+        for (long one : all) {
+            int which = (int) one;
+            if (which < quads) {
+                out[n++] = which;
+                continue;
+            }
+            for (int i = first[which - quads]; i < first[which - quads + 1]; i++) {
+                out[n++] = (int) by[i];
+            }
+        }
+        return out;
+    }
+
+    /** A number that is smaller the farther {@code far} is, and of two as far the smaller the earlier {@code which}. */
+    private static long place(float far, int which) {
+        return (long) (Integer.MAX_VALUE - Float.floatToIntBits(Math.max(0.0F, far))) << 32 | which;
+    }
+
+    private static float far(int quad) {
+        int a = quad * 4 * STRIDE;
+        int c = a + 2 * STRIDE;
+        float x = (data[a] + data[c]) * 0.5F;
+        float y = (data[a + 1] + data[c + 1]) * 0.5F;
+        float z = (data[a + 2] + data[c + 2]) * 0.5F;
+        return x * x + y * y + z * z;
     }
 
     /** Holds the render type; a subclass of RenderType only to reach the shared state shards, never made. */
@@ -244,6 +410,35 @@ public final class Glow {
                 .m_110661_(RenderStateShard.f_110110_)
                 .m_110675_(RenderStateShard.f_110126_)
                 .m_110691_(false));
+
+        /** The same three ways for a frame with units, whose order is made here: loose quads, a unit's light, and then its depth. */
+        static final RenderType LOOSE = plain("hexpiece_glow_loose", RenderStateShard.f_110114_);
+        static final RenderType LIGHT = plain("hexpiece_glow_light", RenderStateShard.f_110115_);
+        static final RenderType DEPTH = plain("hexpiece_glow_depth", RenderStateShard.f_110116_);
+        static final RenderType LOOSE_TEXTURED = white("hexpiece_glow_loose_textured", RenderStateShard.f_110114_);
+        static final RenderType LIGHT_TEXTURED = white("hexpiece_glow_light_textured", RenderStateShard.f_110115_);
+        static final RenderType DEPTH_TEXTURED = white("hexpiece_glow_depth_textured", RenderStateShard.f_110116_);
+
+        private static RenderType plain(String name, RenderStateShard.WriteMaskStateShard mask) {
+            return RenderType.m_173215_(name, DefaultVertexFormat.f_85815_, VertexFormat.Mode.QUADS, 256, false, false, RenderType.CompositeState.m_110628_()
+                .m_173292_(RenderStateShard.f_173104_)
+                .m_110685_(RenderStateShard.f_110139_)
+                .m_110661_(RenderStateShard.f_110110_)
+                .m_110675_(RenderStateShard.f_110126_)
+                .m_110687_(mask)
+                .m_110691_(false));
+        }
+
+        private static RenderType white(String name, RenderStateShard.WriteMaskStateShard mask) {
+            return RenderType.m_173215_(name, DefaultVertexFormat.f_85819_, VertexFormat.Mode.QUADS, 256, false, false, RenderType.CompositeState.m_110628_()
+                .m_173292_(new RenderStateShard.ShaderStateShard(GameRenderer::m_172820_))
+                .m_173290_(new RenderStateShard.TextureStateShard(ResourceLocation.m_214293_("hexhaki", "textures/piece/white.png"), false, false))
+                .m_110685_(RenderStateShard.f_110139_)
+                .m_110661_(RenderStateShard.f_110110_)
+                .m_110675_(RenderStateShard.f_110126_)
+                .m_110687_(mask)
+                .m_110691_(false));
+        }
 
         private Types() {
             super("hexpiece_glow", DefaultVertexFormat.f_85815_, VertexFormat.Mode.QUADS, 256, false, true, null, null);

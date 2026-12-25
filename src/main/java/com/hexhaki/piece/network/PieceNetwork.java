@@ -94,8 +94,9 @@ public final class PieceNetwork {
      * 104 (1.4.8): a partner's own gun and the lessons for it (S2CAim 115, C2SAim 116), one more answer in a talk.
      * 105 (1.4.9): a gun held up and aimed as everybody sees it (S2CGun: gun/GunAnims.RAISED, SHOT).
      * 106 (1.5.0): the heat in place of the wanted stars (S2CWanted: heat, away, cooled, ship); a warship's gangway.
-     * 107 (1.5.1): the blockade and the shelling on the same gauge (S2CWanted.ship: landing/LandingRules.RINGED, SHELLED). */
-    private static final String PROTOCOL = "107";
+     * 107 (1.5.1): the blockade and the shelling on the same gauge (S2CWanted.ship: landing/LandingRules.RINGED, SHELLED).
+     * 108 (1.5.3): the head effects (S2CProfile.head; S2CLegend: crests, head). */
+    private static final String PROTOCOL = "108";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;

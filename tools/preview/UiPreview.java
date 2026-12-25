@@ -178,6 +178,44 @@ public class UiPreview {
             this.fill(x + size * 5 / 8, y + size / 2, x + size * 3 / 4, y + size * 5 / 8, 0xFFFFFFFF);
         }
 
+        /** The shades between the corners, as the game's own quads have them: cut into small flat ones that meet without a seam. */
+        public void shade(float[] xs, float[] ys, int[] argb) {
+            double most = 0.0;
+            for (int k = 0; k < 4; k++) {
+                most = Math.max(most, Math.hypot(xs[k] - xs[k + 1 & 3], ys[k] - ys[k + 1 & 3]));
+            }
+            int n = (int) Math.max(1, Math.min(10, Math.ceil(most * this.g.getTransform().getScaleX() / 5.0)));
+            java.awt.RenderingHints was = this.g.getRenderingHints();
+            this.g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_OFF);
+            for (int i = 0; i < n; i++) {
+                for (int j = 0; j < n; j++) {
+                    java.awt.geom.Path2D.Double path = new java.awt.geom.Path2D.Double();
+                    for (int k = 0; k < 4; k++) {
+                        double u = (i + (k == 1 || k == 2 ? 1 : 0)) / (double) n;
+                        double v = (j + (k >= 2 ? 1 : 0)) / (double) n;
+                        double x = (xs[0] * (1 - u) + xs[1] * u) * (1 - v) + (xs[3] * (1 - u) + xs[2] * u) * v;
+                        double y = (ys[0] * (1 - u) + ys[1] * u) * (1 - v) + (ys[3] * (1 - u) + ys[2] * u) * v;
+                        if (k == 0) {
+                            path.moveTo(x, y);
+                        } else {
+                            path.lineTo(x, y);
+                        }
+                    }
+                    path.closePath();
+                    double u = (i + 0.5) / n;
+                    double v = (j + 0.5) / n;
+                    int c = 0;
+                    for (int b = 0; b < 32; b += 8) {
+                        double sum = ((argb[0] >>> b & 255) * (1 - u) + (argb[1] >>> b & 255) * u) * (1 - v) + ((argb[3] >>> b & 255) * (1 - u) + (argb[2] >>> b & 255) * u) * v;
+                        c |= (int) Math.round(sum) << b;
+                    }
+                    this.g.setColor(colour(c));
+                    this.g.fill(path);
+                }
+            }
+            this.g.setRenderingHints(was);
+        }
+
         public void push() {
             this.stack.push(this.g.getTransform());
         }
@@ -1847,14 +1885,16 @@ public class UiPreview {
         });
     }
 
-    /** The Legend page: its three lists, won and not, at two sizes. */
+    /** The Legend page: its four lists, won and not, at two sizes. */
     static void legend(String dir) throws Exception {
         com.hexhaki.piece.ui.LegendView.sample();
         Object[][] shots = {{"legend-titles", 0, -1, "legend:do", 640, 360, 7.2}, {"legend-title-far", 0, 9, "legend:row:3", 640, 360, 7.2},
             {"legend-aura", 1, -1, "", 640, 360, 7.2}, {"legend-aura-tyrant", 1, 5, "", 640, 360, 6.1}, {"legend-aura-moon", 1, 7, "", 640, 360, 6.1},
-            {"legend-aura-buy", 1, 9, "legend:do", 640, 360, 6.1}, {"legend-dread", 2, -1, "", 640, 360, 7.2}, {"legend-dread-0", 2, 0, "", 640, 360, 7.2},
-            {"legend-dread-5", 2, 5, "", 640, 360, 7.2}, {"legend-titles-small", 0, -1, "", 427, 240, 7.2}, {"legend-aura-small", 1, 12, "", 427, 240, 7.2},
-            {"legend-dread-small", 2, 3, "", 427, 240, 7.2}, {"legend-big", 1, 12, "", 960, 540, 7.2}};
+            {"legend-aura-buy", 1, 9, "legend:do", 640, 360, 6.1}, {"legend-head", 2, -1, "", 640, 360, 7.2}, {"legend-head-nebula", 2, 2, "", 640, 360, 7.2},
+            {"legend-head-scorching", 2, 1, "", 640, 360, 7.2}, {"legend-head-bubbles", 2, 12, "", 640, 360, 7.2}, {"legend-head-small", 2, 19, "", 427, 240, 7.2},
+            {"legend-dread", 3, -1, "", 640, 360, 7.2}, {"legend-dread-0", 3, 0, "", 640, 360, 7.2},
+            {"legend-dread-5", 3, 5, "", 640, 360, 7.2}, {"legend-titles-small", 0, -1, "", 427, 240, 7.2}, {"legend-aura-small", 1, 12, "", 427, 240, 7.2},
+            {"legend-dread-small", 3, 3, "", 427, 240, 7.2}, {"legend-dread-0-small", 3, 0, "", 427, 240, 7.2}, {"legend-big", 1, 12, "", 960, 540, 7.2}};
         for (Object[] shot : shots) {
             LogbookView.State state = new LogbookView.State(LogbookView.LEGEND);
             state.legendList = (Integer) shot[1];
@@ -2150,6 +2190,10 @@ public class UiPreview {
         String dir = args[0];
         if (args.length > 1 && args[1].equals("bosses")) {
             bosses(dir); // 5.6.2: the legendary bosses' intro and health bars
+            return;
+        }
+        if (args.length > 1 && args[1].equals("legend")) {
+            legend(dir);
             return;
         }
         if (args.length > 1 && args[1].equals("masteries")) {

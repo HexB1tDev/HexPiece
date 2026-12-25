@@ -39,3 +39,17 @@ Done: 1's first half (fear, hiding, peeking, a lone Marine and a great name: 1.4
 and crew of 1's second half (1.4.7), persuading a spouse to take a gun and training them (1.4.8), the holding poses of both guns (1.4.9),
 3 (heat, the warship that docks, the squads that march on the village: 1.5.0; the blockade and the bombardment: 1.5.1).
 Open: nothing of this list.
+
+## After 1.5.2
+
+1. "Now better the auras and add head effect unlocks [...] like burning flames, scorching flames, nebula etc"
+2. "The ones from the p menu"
+3. "Avoid body spirals and full body cosmetica, the eclipse and the other backgrouns is ok"
+4. "No one understand the dread system"
+5. "Put lots of detail on all of them, head effects that react to movement but dont lag, the backgrounds disappear when walking and slowly
+   manifest when still"
+6. "After all this, improve the titles above the name, add more, push, apply the biggest bug and lag sweep weve done"
+7. "Meh, should be around or in the head", "Not all of em above" (the head effects)
+8. "Flames and scorching flames dont pass" (redone as sheets of fire)
+
+Done: 1 to 5, 7, 8 (1.5.3). Open: 6, first the titles over the name (one release), then the sweep for bugs and lag.

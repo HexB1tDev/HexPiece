@@ -278,6 +278,7 @@ public final class Quests {
             titles.add(r.title().replace(",", ""));
             list(t, "Titles", titles);
         }
+        LegendServer.done(player, q.id());
         if (!q.unlocks().isEmpty()) {
             ProgressServer.apply(player); // 5.7.0: a Haki opened: its mastery reads its attribute's points from now
             ProgressServer.sync(player);

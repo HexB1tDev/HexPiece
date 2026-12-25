@@ -8,6 +8,7 @@ public abstract class RenderType extends RenderStateShard {
     /** format() (6.9.2) */ public com.mojang.blaze3d.vertex.VertexFormat m_110508_() { throw new UnsupportedOperationException(); }
     /** mode() (6.9.2) */ public com.mojang.blaze3d.vertex.VertexFormat.Mode m_173186_() { throw new UnsupportedOperationException(); }
     /** debugQuads() (2.1.9): position and colour, unlit, alpha blended, both faces, depth tested: every glow and trail (no additive blending, which some setups draw opaque) */ public static RenderType m_269166_() { throw new UnsupportedOperationException(); }
+    /** gui() (1.5.3): position and colour, unlit, alpha blended, back faces culled, drawn in the order given: the menus' own fills */ public static RenderType m_285907_() { throw new UnsupportedOperationException(); }
     /** textBackground() (2.1.5): position, colour, lightmap; unlit, alpha blended, depth tested and written, with the world's fog */ public static RenderType m_269058_() { throw new UnsupportedOperationException(); }
     /** eyes(texture): additive, full bright, no depth write (spider and enderman eyes) */ public static RenderType m_110488_(net.minecraft.resources.ResourceLocation texture) { throw new UnsupportedOperationException(); }
     /** entityTranslucentCull(texture) (2.1.3): alpha blended, back faces culled, depth tested and written */ public static RenderType m_110470_(net.minecraft.resources.ResourceLocation texture) { throw new UnsupportedOperationException(); }

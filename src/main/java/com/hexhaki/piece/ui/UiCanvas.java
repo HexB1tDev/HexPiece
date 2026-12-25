@@ -100,6 +100,20 @@ public interface UiCanvas {
         }
     }
 
+    /**
+     * Fills a convex four-cornered shape, a colour (ARGB) at each corner and the shades between them where the canvas can: one quad to the
+     * game. Elsewhere one flat colour, the middle of the four.
+     */
+    default void shade(float[] xs, float[] ys, int[] argb) {
+        int[] sum = new int[4];
+        for (int c : argb) {
+            for (int k = 0; k < 4; k++) {
+                sum[k] += c >>> 24 - 8 * k & 255;
+            }
+        }
+        this.polygon(xs, ys, sum[0] / 4 << 24 | sum[1] / 4 << 16 | sum[2] / 4 << 8 | sum[3] / 4);
+    }
+
     /** Runs {@code draws} as one batch where the canvas can (the game's drawManaged: one flush for many fills). */
     default void batch(Runnable draws) {
         draws.run();

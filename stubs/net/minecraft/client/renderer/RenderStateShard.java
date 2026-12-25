@@ -6,6 +6,8 @@ public abstract class RenderStateShard {
     /** TRANSLUCENT_TRANSPARENCY: alpha blending; alpha itself added as one plus one minus */ protected static final TransparencyStateShard f_110139_ = null;
     /** NO_CULL: both faces drawn */ protected static final CullStateShard f_110110_ = null;
     /** COLOR_WRITE: colour written, no depth (the original's gore glow) */ protected static final WriteMaskStateShard f_110115_ = null;
+    /** COLOR_DEPTH_WRITE (1.5.3): colour and depth both written, what a type does unless told */ protected static final WriteMaskStateShard f_110114_ = null;
+    /** DEPTH_WRITE (1.5.3): depth written, no colour */ protected static final WriteMaskStateShard f_110116_ = null;
     /** PARTICLES_TARGET (6.6.8): with Fabulous graphics the particles' own target (composited by depth against water, glass and clouds); else nothing changes */ protected static final OutputStateShard f_110126_ = null;
 
     public RenderStateShard(String name, Runnable setup, Runnable clear) {

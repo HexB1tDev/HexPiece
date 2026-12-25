@@ -18,6 +18,7 @@ import com.hexhaki.piece.career.CareerRules;
 import com.hexhaki.piece.haki.ConquerorWill;
 import com.hexhaki.piece.hexes.HexRules;
 import com.hexhaki.piece.legend.Aura;
+import com.hexhaki.piece.legend.Crest;
 import com.hexhaki.piece.legend.Dread;
 import com.hexhaki.piece.progress.Attribute;
 import com.hexhaki.piece.progress.FruitShop;
@@ -65,10 +66,11 @@ final class StatsSheet {
         }
         Aura aura = Aura.of(LegendServer.worn(player));
         String title = Quests.title(player);
+        Crest head = Crest.of(LegendServer.head(player));
         int depth = LegendServer.depth(player);
-        out.add(Say.line(Say.Look.REALM, "Legend", (title.isEmpty() ? "no title worn" : title) + ", " + (aura == null ? "no aura" : aura.label)
+        out.add(Say.line(Say.Look.REALM, "Legend", (title.isEmpty() ? "no title worn" : title) + ", " + (aura == null ? "no aura" : aura.label) + (head == null ? "" : ", " + head.label)
             + (depth > 0 ? ", " + Dread.label(depth) : "") + " \u00a77(" + Quests.titles(player).size() + " titles, "
-            + Integer.bitCount(LegendServer.auras(player)) + " auras, " + Quests.done(player).size() + " quests done)"));
+            + Integer.bitCount(LegendServer.auras(player)) + " auras, " + Integer.bitCount(LegendServer.crests(player)) + " head effects, " + Quests.done(player).size() + " quests done)"));
         long purse = HexServer.purse(player);
         out.add(Say.line(Say.Look.TREASURE, "Hexes", HexRules.say(purse) + " \u00a77(" + PieceRules.berries(HexServer.total(player) - purse)
             + " in the bank)"));

@@ -10,7 +10,8 @@
  */
 package com.hexhaki.piece.legend;
 
-/** This client's own legend as the server last told it (network/S2CLegend): how deep its Dread goes, what it has beaten, its auras. Plain data. */
+/** This client's own legend as the server last told it (network/S2CLegend): how deep its Dread goes, what it has beaten, its
+ * auras and head effects. Plain data. */
 public final class MyLegend {
     /** The depth chosen, and the deepest open. */
     public static int depth;
@@ -22,11 +23,14 @@ public final class MyLegend {
     public static int auras;
     public static int bought;
     public static String worn = "";
+    /** The head effects open (a bit each), and the one worn ("" none). */
+    public static int crests;
+    public static String head = "";
 
     private MyLegend() {
     }
 
-    public static void set(int depth, int open, int first, int[] beaten, int auras, int bought, String worn) {
+    public static void set(int depth, int open, int first, int[] beaten, int auras, int bought, String worn, int crests, String head) {
         MyLegend.depth = depth;
         MyLegend.open = open;
         MyLegend.first = first;
@@ -34,9 +38,15 @@ public final class MyLegend {
         MyLegend.auras = auras;
         MyLegend.bought = bought;
         MyLegend.worn = worn == null ? "" : worn;
+        MyLegend.crests = crests;
+        MyLegend.head = head == null ? "" : head;
     }
 
     public static boolean has(Aura a) {
         return (auras & a.bit()) != 0;
+    }
+
+    public static boolean has(Crest c) {
+        return (crests & c.bit()) != 0;
     }
 }

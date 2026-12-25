@@ -542,6 +542,7 @@ public final class ProgressServer {
     public static void treasure(ServerPlayer player) {
         award(player, ProgressConfig.get().xp("treasure"), "a treasure found");
         Quests.post(player, com.hexhaki.piece.quest.Deed.TREASURE, "fruit", 1); // (a buried chest holds the world's fruit)
+        LegendServer.seek(player, -1);
     }
 
     /** A robbery done (RobberyServer). */

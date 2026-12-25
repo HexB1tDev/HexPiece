@@ -89,7 +89,7 @@ public final class OpModeTests {
         String op = read("OpMode");
         String keep = body(op, "private static void keep(");
         String restore = body(op, "private static void restore(");
-        for (String kept : new String[] {"\"Title\"", "\"Aura\"", "\"Depth\"", "u.nbtKey()", "SPENT"}) {
+        for (String kept : new String[] {"\"Title\"", "\"Aura\"", "\"Head\"", "\"Depth\"", "u.nbtKey()", "SPENT"}) {
             Check.that(keep.contains(kept) && restore.contains(kept), kept + " kept and put back");
         }
         Check.that(restore.contains("m_128473_(KEPT)"), "put back once");

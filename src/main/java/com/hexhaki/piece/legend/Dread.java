@@ -44,6 +44,9 @@ public final class Dread {
     /** From this depth a chest always holds a Magical Root. */
     public static final int ROOT = 3;
 
+    /** What a player reads the moment it opens to them. */
+    public static final String OPENED = "you have beaten all seven great foes. They can now come back stronger, with better rewards: choose how strong on the log's Legend page (P)";
+
     private static final String[] NUMERALS = {"", "I", "II", "III", "IV", "V"};
     /** What burns round a foe at each depth, and what its name is written in. */
     static final int[] COLOURS = {0xFFFFFF, 0xB05CFF, 0xE043D0, 0xFF3D7A, 0xFF4A2E, 0xFFC23A};
@@ -185,21 +188,40 @@ public final class Dread {
         return clamp(depth) == 0 ? own : label(depth).toUpperCase(java.util.Locale.ROOT) + "  \u2022  " + own;
     }
 
-    /** What a depth does, in lines (the Legend page). */
-    public static List<String> says(int depth) {
+    /** How it works, in four steps (the Legend page). */
+    public static final List<String> HOW = List.of("Beat each of the seven great foes once. That opens Dread I.",
+        "Pick a Dread in the list, press Set: the next great foe you fight comes that strong.",
+        "Beat " + OPENS + " different ones at one Dread to open the next, up to V.",
+        "Too hard? Turn it off here: they are as they always were.");
+
+    /** What a foe has at a depth, in lines. */
+    public static List<String> gets(int depth) {
         int d = clamp(depth);
-        if (d == 0) {
-            return List.of("The great foes as they always are.");
-        }
         List<String> out = new ArrayList<>();
-        out.add(times(health(d)) + " health, " + times(blow(d)) + " blows");
-        out.add(Math.round((1.0 - REST[d]) * 100) + "% shorter rests between moves");
-        if (fallEvery(d) > 0) {
-            out.add(fallStars(d) + (fallStars(d) == 1 ? " star" : " stars") + " on each fighter every " + fallEvery(d) / 20 + " s");
+        if (d == 0) {
+            return out;
         }
-        out.add("+" + com.hexhaki.piece.hexes.HexRules.say(hexes(d)) + ", +" + Math.round(SHARE[d] * 100) + "% of a level");
+        out.add(times(health(d)) + " health");
+        out.add(times(blow(d)) + " damage");
+        out.add("Attacks " + Math.round((1.0 / REST[d] - 1.0) * 100) + "% faster");
+        if (fallEvery(d) > 0) {
+            out.add(fallStars(d) + (fallStars(d) == 1 ? " falling star" : " falling stars") + " every " + fallEvery(d) / 20 + " s");
+        }
+        return out;
+    }
+
+    /** What beating one there gives everyone who fought it, in lines. */
+    public static List<String> gives(int depth) {
+        int d = clamp(depth);
+        List<String> out = new ArrayList<>();
+        if (d == 0) {
+            return out;
+        }
+        out.add("+" + com.hexhaki.piece.hexes.HexRules.say(hexes(d)));
+        out.add("+" + Math.round(SHARE[d] * 100) + "% of a level");
+        out.add(Math.round(Crest.chance(d, 0) * 100) + "% for a head effect");
         if (d >= ROOT) {
-            out.add("A Magical Root in every chest");
+            out.add("A Magical Root");
         }
         return out;
     }

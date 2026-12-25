@@ -154,13 +154,13 @@ public final class ProfileServer {
     static S2CProfile full(ServerPlayer player, PieceProfile profile) {
         return new S2CProfile(player.m_19879_(), profile.gender().ordinal(), profile.faction().ordinal(), profile.style().ordinal(), true,
             profile.chosen(), profile.mastery().clone(), profile.renown(), Quests.title(player), LegendServer.worn(player),
-            profile.rank(), profile.deeds());
+            LegendServer.head(player), profile.rank(), profile.deeds());
     }
 
     static S2CProfile seen(ServerPlayer player, PieceProfile profile) {
         // 4.5.1: the renown too (the title before their name is everyone's to see, as a bounty is)
         return new S2CProfile(player.m_19879_(), profile.gender().ordinal(), profile.faction().ordinal(), profile.style().ordinal(), false,
-            false, new int[0], profile.renown(), Quests.title(player), LegendServer.worn(player), profile.rank(), CareerRules.Deeds.NONE);
+            false, new int[0], profile.renown(), Quests.title(player), LegendServer.worn(player), LegendServer.head(player), profile.rank(), CareerRules.Deeds.NONE);
     }
 
     /** The player told everything, everyone who sees them what shows. */

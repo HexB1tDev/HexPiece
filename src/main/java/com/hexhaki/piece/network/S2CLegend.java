@@ -18,9 +18,10 @@ import net.minecraftforge.network.NetworkEvent;
 
 /**
  * A player's own legend (server/LegendServer to legend/MyLegend): the depth of Dread they chose and the deepest open to them, the great
- * foes they have beaten, once and at each depth, the auras open to them, the ones they bought, and the one they wear.
+ * foes they have beaten, once and at each depth, the auras open to them, the ones they bought, and the one they
+ * wear; the head effects open to them, and the one they wear.
  */
-public record S2CLegend(int depth, int open, int first, int[] beaten, int auras, int bought, String worn) {
+public record S2CLegend(int depth, int open, int first, int[] beaten, int auras, int bought, String worn, int crests, String head) {
     public static void encode(S2CLegend m, FriendlyByteBuf buf) {
         buf.writeByte(m.depth);
         buf.writeByte(m.open);
@@ -31,6 +32,8 @@ public record S2CLegend(int depth, int open, int first, int[] beaten, int auras,
         buf.writeInt(m.auras);
         buf.writeInt(m.bought);
         S2CSeaTalk.text(buf, m.worn);
+        buf.writeInt(m.crests);
+        S2CSeaTalk.text(buf, m.head);
     }
 
     public static S2CLegend decode(FriendlyByteBuf buf) {
@@ -41,12 +44,12 @@ public record S2CLegend(int depth, int open, int first, int[] beaten, int auras,
         for (int i = 0; i < beaten.length; i++) {
             beaten[i] = buf.readInt();
         }
-        return new S2CLegend(depth, open, first, beaten, buf.readInt(), buf.readInt(), S2CSeaTalk.text(buf));
+        return new S2CLegend(depth, open, first, beaten, buf.readInt(), buf.readInt(), S2CSeaTalk.text(buf), buf.readInt(), S2CSeaTalk.text(buf));
     }
 
     public static void handle(S2CLegend m, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> MyLegend.set(m.depth, m.open, m.first, m.beaten, m.auras, m.bought, m.worn));
+        context.enqueueWork(() -> MyLegend.set(m.depth, m.open, m.first, m.beaten, m.auras, m.bought, m.worn, m.crests, m.head));
         context.setPacketHandled(true);
     }
 }
