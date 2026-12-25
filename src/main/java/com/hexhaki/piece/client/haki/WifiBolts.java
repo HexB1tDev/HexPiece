@@ -44,6 +44,7 @@ public final class WifiBolts {
             HakiBolts.sparks(level, source, feet.f_82479_, feet.f_82480_, feet.f_82481_,
                 ConquerorSparks.wifi(from, to, message.power(), message.travelTicks(), message.seed() + message.pulseIndex()), 0.0, 0.0F);
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "WifiBolts.accept");
             // lightning never stops the game
         }
     }

@@ -55,6 +55,7 @@ public final class ConquerorSounds {
                 played = SoundBalance.volume(sound, volume) * ConquerorMix.QUIETER;
             }
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "ConquerorSounds.pos");
             played = volume; // as the original's
         }
         SoundBalance.pos(level, except, at, sound, source, played, pitch);
@@ -73,6 +74,7 @@ public final class ConquerorSounds {
             PieceSounds.play(player, ConquerorMix.EXPLOSION, ConquerorMix.volume(power, tap),
                 ConquerorMix.pitch(power, tap));
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "ConquerorSounds.explode");
             // a sound never stops the release
         }
     }

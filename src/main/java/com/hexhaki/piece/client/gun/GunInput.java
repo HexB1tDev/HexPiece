@@ -68,6 +68,7 @@ public final class GunInput {
             Vec3 aim = aim(minecraft, player);
             PieceNetwork.toServer(new C2SGun(aim.f_82479_, aim.f_82480_, aim.f_82481_));
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "GunInput.interact");
             // no shot rather than a crash
         }
     }

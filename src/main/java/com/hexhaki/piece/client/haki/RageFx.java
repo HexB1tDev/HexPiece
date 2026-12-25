@@ -639,7 +639,7 @@ public final class RageFx {
                 SINK.buffer = null;
             }
         } catch (RuntimeException failure) {
-            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: a player's grief could not be drawn", failure);
+            com.hexhaki.piece.Guard.failed(failure, "RageFx.stage");
             RUNS.clear();
         } finally {
             AstralArt.slim = false;

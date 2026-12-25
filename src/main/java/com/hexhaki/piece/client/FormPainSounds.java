@@ -61,6 +61,7 @@ public final class FormPainSounds {
                 }
             }
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "FormPainSounds.play");
             // a sound is played as it was
         }
     }

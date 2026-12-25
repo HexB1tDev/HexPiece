@@ -1398,6 +1398,7 @@ public final class PikaMoves {
             try {
                 done = live.tick(now);
             } catch (RuntimeException failure) {
+                com.hexhaki.piece.Guard.failed(failure, "PikaMoves.pikaTick");
                 done = true;
             }
             if (done) {

@@ -513,7 +513,7 @@ public final class HieFx {
             SINK.buffer = buffers.m_6299_(type);
             draw(level, cam, partial);
         } catch (RuntimeException failure) {
-            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: an Ice fruit move could not be drawn", failure);
+            com.hexhaki.piece.Guard.failed(failure, "HieFx.stage");
             clear();
         } finally {
             HieArt.lite = false;

@@ -36,6 +36,7 @@ public final class BladeCoatClient {
         try {
             return timed(player);
         } catch (RuntimeException | LinkageError failure) {
+            com.hexhaki.piece.Guard.failed(failure, "BladeCoatClient.progress");
             return 0.0F; // 2.6.5: the coat never stops the sword being drawn
         }
     }

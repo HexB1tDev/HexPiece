@@ -202,6 +202,7 @@ public final class GunBullets {
             buffers.m_109912_(RenderType.m_269166_());
             buffers.m_109912_(RenderType.m_110458_(GunRenderer.TEXTURE));
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "GunBullets.stage");
             FLIGHTS.clear(); // a ball never stops the frame
         }
     }

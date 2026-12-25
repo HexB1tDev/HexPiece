@@ -77,12 +77,12 @@ public class FleetRenderer extends EntityRenderer<FleetShip> {
         pose.m_85836_();
         pose.m_85837_(-0.5, -0.51, -0.5);
         this.geo.solid(this.texture);
-        this.geo.light(lights, frame);
+        this.geo.light(lights, frame, ship.hullShown); // (posed for this frame as her model is, before its first cube)
         this.backs(ship);
         try {
             this.geo.render(pose, ship, buffers, null, null, light);
         } finally {
-            this.geo.light(null, null);
+            this.geo.light(null, null, null);
         }
         this.geo.putBacks(buffers, SAIL_LEATHER);
         pose.m_85849_();

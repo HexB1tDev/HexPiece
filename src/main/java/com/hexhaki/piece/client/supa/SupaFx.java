@@ -325,7 +325,7 @@ public final class SupaFx {
             SINK.buffer = buffers.m_6299_(type);
             draw(minecraft, cam, partial);
         } catch (RuntimeException failure) {
-            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: a Supa fruit move could not be drawn", failure);
+            com.hexhaki.piece.Guard.failed(failure, "SupaFx.stage");
             clear();
         }
         if (SINK.buffer != null) {

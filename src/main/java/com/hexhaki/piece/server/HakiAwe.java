@@ -149,6 +149,7 @@ public final class HakiAwe {
                     lasts)));
             }
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "HakiAwe.released");
             // what they make of it never stops the release
         }
     }

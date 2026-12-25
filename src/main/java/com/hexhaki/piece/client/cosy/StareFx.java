@@ -599,7 +599,7 @@ public final class StareFx {
                 buffers.m_109912_(type);
             }
         } catch (RuntimeException failure) {
-            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: a staring contest could not be drawn", failure);
+            com.hexhaki.piece.Guard.failed(failure, "StareFx.stage");
             RUNS.clear();
         }
         INK.buffer = null;

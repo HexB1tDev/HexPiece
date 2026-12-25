@@ -267,6 +267,7 @@ public final class ConquerorClash {
                 HakiData.integer(other, "conquerorCharge", 0);
                 HakiData.integer(other, "conquerorChargeTicks", 0);
             } catch (RuntimeException failure) {
+                com.hexhaki.piece.Guard.failed(failure, "ConquerorClash.begin");
                 // the charge is the original's; the clash goes on
             }
         } else if (best instanceof Warlord w) {
@@ -289,6 +290,7 @@ public final class ConquerorClash {
         try {
             com.hexhaki.fx.Impact.quake(level, meet, clash.radius * 2.5, 1.0F, 30);
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "ConquerorClash.begin");
             // the shake is the original's
         }
         return true;
@@ -321,6 +323,7 @@ public final class ConquerorClash {
         try {
             return com.hexhaki.fruit.FruitUtil.foe(a, b) && com.hexhaki.fruit.FruitUtil.foe(b, a);
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "ConquerorClash.hostile");
             return true;
         }
     }
@@ -357,6 +360,7 @@ public final class ConquerorClash {
             try {
                 done = step(clash);
             } catch (RuntimeException failure) {
+                com.hexhaki.piece.Guard.failed(failure, "ConquerorClash.tick");
                 done = true; // a clash that fails ends, never the server
             }
             if (done) {
@@ -377,6 +381,7 @@ public final class ConquerorClash {
                     spare(blast.body, SPARE_AFTER); // 5.5.3: its landing never hurts
                 }
             } catch (RuntimeException failure) {
+                com.hexhaki.piece.Guard.failed(failure, "ConquerorClash.tick");
                 blasts.remove();
             }
         }
@@ -488,6 +493,7 @@ public final class ConquerorClash {
         try {
             com.hexhaki.fx.Impact.quake(clash.level, mid, clash.radius * 3.0, 1.4F, 36);
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "ConquerorClash.step");
             // the shake is the original's
         }
         double dx = loser.m_20185_() - winner.m_20185_();
@@ -536,6 +542,7 @@ public final class ConquerorClash {
         try {
             com.hexhaki.fx.Impact.quake(clash.level, mid, clash.radius * 2.5, 1.1F, 28);
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "ConquerorClash.drawn");
             // the shake is the original's
         }
         double dx = clash.b.m_20185_() - clash.a.m_20185_();
@@ -571,6 +578,7 @@ public final class ConquerorClash {
                 try {
                     ConquerorRelease.clashClip(player, "__clear__", 3);
                 } catch (RuntimeException failure) {
+                    com.hexhaki.piece.Guard.failed(failure, "ConquerorClash.release");
                     // the pose is the original's
                 }
             } else if (party instanceof Warlord w && w.m_6084_()) {

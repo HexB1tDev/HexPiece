@@ -78,7 +78,7 @@ public final class KrakenFx {
                 bubble(x - cam.f_82479_, y - cam.f_82480_, z - cam.f_82481_, b.age + partial, b.m_19879_());
             }
         } catch (RuntimeException failure) {
-            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: the Kraken's ink or bubbles could not be drawn", failure);
+            com.hexhaki.piece.Guard.failed(failure, "KrakenFx.stage");
         }
         buffers.m_109912_(type);
         SINK.buffer = null;

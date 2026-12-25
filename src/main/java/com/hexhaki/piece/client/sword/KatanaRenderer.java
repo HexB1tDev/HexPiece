@@ -173,6 +173,7 @@ public final class KatanaRenderer {
                     coated(last, solid, bladeMesh, first, bladeMesh.bladeCount, light, coat, katana.heel(),
                         Math.max(katana.heel() + 1.0F, katana.tip()));
                 } catch (RuntimeException | LinkageError failure) {
+                    com.hexhaki.piece.Guard.failed(failure, "KatanaRenderer.draw");
                     quads(last, solid, bladeMesh, first, bladeMesh.bladeCount, light); // 2.6.5: the bare steel, never a hole
                 }
             }

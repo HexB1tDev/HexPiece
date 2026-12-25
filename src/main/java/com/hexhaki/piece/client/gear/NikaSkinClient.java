@@ -207,7 +207,7 @@ public final class NikaSkinClient {
             buffers.m_109912_(heat);
             HEAT.buffer = null;
         } catch (RuntimeException failure) {
-            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: Dawn Pistol's stretched skin could not be drawn", failure);
+            com.hexhaki.piece.Guard.failed(failure, "NikaSkinClient.stage");
             THROUGH.clear();
             SKIN.out = null;
             HEAT.buffer = null;
@@ -235,6 +235,10 @@ public final class NikaSkinClient {
     }
 
     static LivingEntity BODY;
+
+    static {
+        com.hexhaki.piece.client.ClientMemory.holds(() -> BODY = null);
+    }
 
     /** How round the skin is where it leaves the body (blocks). */
     static double radius(LivingEntity body) {

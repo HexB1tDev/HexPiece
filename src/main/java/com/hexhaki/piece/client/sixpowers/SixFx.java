@@ -367,6 +367,7 @@ public final class SixFx {
         try {
             return com.hexhaki.client.HakiClientState.armamentOn;
         } catch (RuntimeException e) {
+            com.hexhaki.piece.Guard.failed(e, "SixFx.armament");
             return false;
         }
     }
@@ -417,7 +418,7 @@ public final class SixFx {
             SINK.buffer = buffers.m_6299_(type);
             draw(level, cam, partial);
         } catch (RuntimeException failure) {
-            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: a Six Powers move could not be drawn", failure);
+            com.hexhaki.piece.Guard.failed(failure, "SixFx.stage");
             clear();
         }
         if (SINK.buffer != null) {

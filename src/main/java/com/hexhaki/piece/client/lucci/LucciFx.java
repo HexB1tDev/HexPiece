@@ -330,6 +330,7 @@ public final class LucciFx {
             int rgb = level.m_8055_(pos).m_284242_(level, pos).f_283871_;
             return rgb == 0 ? 0x8A7054 : rgb;
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "LucciFx.ground");
             return 0x8A7054;
         }
     }
@@ -641,7 +642,7 @@ public final class LucciFx {
             }
             ghosts(stack, buffers, camera, partial);
         } catch (RuntimeException failure) {
-            HexPiece.LOGGER.error("HexPiece: a leopard could not be drawn", failure);
+            com.hexhaki.piece.Guard.failed(failure, "LucciFx.render");
             ENTRIES.clear();
             GHOSTS.clear();
         }
@@ -1015,7 +1016,7 @@ public final class LucciFx {
             SINK.buffer = buffers.m_6299_(type);
             draw(event.getCamera().m_90583_(), event.getPartialTick());
         } catch (RuntimeException failure) {
-            HexPiece.LOGGER.error("HexPiece: a Neko Neko no Mi move could not be drawn", failure);
+            com.hexhaki.piece.Guard.failed(failure, "LucciFx.stage");
         }
         FireMesh.palette(FireMesh.BAND);
         if (SINK.buffer != null) {

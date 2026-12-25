@@ -686,6 +686,7 @@ public final class HoroMoves {
             try {
                 done = live.tick(now);
             } catch (RuntimeException failure) {
+                com.hexhaki.piece.Guard.failed(failure, "HoroMoves.horoTick");
                 done = true;
             }
             if (done) {

@@ -11,6 +11,7 @@
 package com.hexhaki.piece.client.npc;
 
 import com.hexhaki.piece.aim.Stances;
+import com.hexhaki.piece.client.ClientMemory;
 import com.hexhaki.piece.client.gun.GunLayer;
 import com.hexhaki.piece.client.gun.GunRenderer;
 import com.hexhaki.piece.gun.Gun;
@@ -69,7 +70,7 @@ final class SeaGuns {
     /** One-handed, the arm hangs so far forward (degrees), and swings half as far as the walk would have it. */
     private static final float HANGS = 18.0F;
     private static final float[] UPRIGHT = Stances.upright();
-    private static final Map<Integer, Hold> HOLDS = new HashMap<>();
+    private static final Map<Integer, Hold> HOLDS = ClientMemory.of(new HashMap<>());
 
     private SeaGuns() {
     }
@@ -173,6 +174,7 @@ final class SeaGuns {
                     GunLayer.flash(pose, buffers, since / FLASH, gun.muzzle(), two ? 1.4F : 1.0F);
                 }
             } catch (RuntimeException failure) {
+                com.hexhaki.piece.Guard.failed(failure, "SeaGuns.drawing");
                 // a broken layer never stops the fighter from being drawn
             } finally {
                 pose.m_85849_();

@@ -86,6 +86,7 @@ public final class ConquerorAura {
         try {
             return 0.625 * speed(HakiData.mastery(player, HakiType.CONQUEROR));
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "ConquerorAura.rate");
             return 0.625;
         }
     }
@@ -98,6 +99,7 @@ public final class ConquerorAura {
         try {
             return HakiData.flag(player, "armamentOn") && HakiData.flag(player, "acocOn");
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "ConquerorAura.ryou");
             return false;
         }
     }
@@ -107,6 +109,7 @@ public final class ConquerorAura {
         try {
             return HakiData.flag(player, "armamentOn") && HakiData.flag(player, "acocOn") && HakiProgression.conquerorAwakened(player);
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "ConquerorAura.awakened");
             return false;
         }
     }
@@ -131,6 +134,7 @@ public final class ConquerorAura {
             NEXT.put(player.m_20148_(), now + GAP);
             send(player, SPARKS, Vec3.f_82478_, Vec3.f_82478_, arcs(player));
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "ConquerorAura.moved");
             // a spark never stops a move
         }
     }
@@ -149,6 +153,7 @@ public final class ConquerorAura {
             send(player, BLADE, hand, way, 2.2);
             NEXT.put(player.m_20148_(), player.m_9236_().m_46467_() + GAP);
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "ConquerorAura.drew");
             // a spark never stops a draw
         }
     }
@@ -166,6 +171,7 @@ public final class ConquerorAura {
                 send(player, CHARGE_END, Vec3.f_82478_, Vec3.f_82478_, 0);
             }
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "ConquerorAura.charging");
             // a sound never stops the charge
         }
     }
@@ -176,6 +182,7 @@ public final class ConquerorAura {
             PieceNetwork.around(body, new S2CUoFx(begun ? CHARGE : CHARGE_END, 0, body.m_19879_(), 0, 0, 0, 0, 0, 0, 0, 0, 0,
                 (float) (begun ? ticks : 0.0), 0));
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "ConquerorAura.npcCharge");
             // a sound never stops the charge
         }
     }
@@ -216,6 +223,7 @@ public final class ConquerorAura {
                 (float) floor, 0, atFist ? 1.0F : 0.0F, (float) radius, seed));
             return true;
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "ConquerorAura.mixed");
             return false; // lightning never stops a move
         }
     }
@@ -231,6 +239,7 @@ public final class ConquerorAura {
             PieceNetwork.around(player, new S2CUoFx(MIXED, count, player.m_19879_(), at.f_82479_, at.f_82480_, at.f_82481_, (float) thick, 0, 0,
                 (float) floor, 0, 0.0F, (float) radius, seed));
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "ConquerorAura.bolts");
             // lightning never stops a move
         }
     }
@@ -242,6 +251,7 @@ public final class ConquerorAura {
             PieceNetwork.around(player, new S2CUoFx(SKY, count, player.m_19879_(), at.f_82479_, at.f_82480_, at.f_82481_, 0.0F, 0.0F, 0.0F, 0.0F,
                 0.0F, 0.0F, (float) thick, seed));
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "ConquerorAura.sky");
             // lightning never stops a move
         }
     }
@@ -251,6 +261,7 @@ public final class ConquerorAura {
         try {
             return HakiProgression.conquerorAwakened(player);
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "ConquerorAura.conqueror");
             return false;
         }
     }
@@ -290,6 +301,7 @@ public final class ConquerorAura {
             int count = (int) Math.max(3, Math.min(14, 3 + radius * 0.9));
             mixed(player, at, Math.max(1.8, Math.min(9.0, radius * 0.8)), count, floor);
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "ConquerorAura.lightning");
             // lightning never stops a blast
         }
     }
@@ -307,6 +319,7 @@ public final class ConquerorAura {
         try {
             ShipStrikes.gear(player, kind, at, size); // 5.4.0: Gear 5's blows on the ships they meet
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "ConquerorAura.gear");
             // a ship never stops a move
         }
         try {
@@ -315,6 +328,7 @@ public final class ConquerorAura {
             }
             lightning(player, (net.minecraft.server.level.ServerLevel) player.m_9236_(), at, Math.max(1.8, Math.min(10.0, size * 2.4)));
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "ConquerorAura.gear");
             // lightning never stops a move
         }
     }

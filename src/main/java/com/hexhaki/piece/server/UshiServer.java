@@ -156,6 +156,7 @@ public final class UshiServer {
                 event.setNewEyeHeight(UshiRules.EYE);
             }
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "UshiServer.size");
             // a body is never left without a size: the game's own
         }
     }

@@ -291,6 +291,7 @@ public final class RomanceActs {
                 }
             }
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "RomanceActs.tick");
             ACTS.remove(npc.m_19879_()); // a kiss never stops the game
             return false;
         }

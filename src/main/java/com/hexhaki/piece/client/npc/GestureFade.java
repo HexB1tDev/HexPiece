@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.client.npc;
 
+import com.hexhaki.piece.client.ClientMemory;
 import com.hexhaki.piece.npc.Gesture;
 import com.hexhaki.piece.npc.GesturePose;
 import java.util.HashMap;
@@ -33,7 +34,7 @@ final class GestureFade {
     /** Not drawn for so long (ticks), it is another time. */
     private static final double LONG = 20.0;
 
-    private static final Map<Integer, Shown> SHOWN = new HashMap<>();
+    private static final Map<Integer, Shown> SHOWN = ClientMemory.of(new HashMap<>());
     private static final float[][] NOTHING = GesturePose.pose(Gesture.NONE, 0.0F);
 
     private GestureFade() {

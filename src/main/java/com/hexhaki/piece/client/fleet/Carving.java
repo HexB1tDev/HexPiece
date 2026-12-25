@@ -65,15 +65,16 @@ final class Carving implements GeoAnimatable {
             renderer = new LitGeo<>(new Model());
         }
         renderer.solid(carving.atlas);
-        renderer.light(lights, frame);
+        renderer.light(lights, frame, ship.hullShown);
         pose.m_85836_();
         pose.m_85837_(-0.5, -0.51, -0.5); // GeoObjectRenderer centres a model on a block: undone, as for her own
         try {
             renderer.render(pose, carving, buffers, null, null, light);
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "Carving.draw");
             // a model missing from the pack: her carving is not drawn, never her whole ship
         } finally {
-            renderer.light(null, null);
+            renderer.light(null, null, null);
             pose.m_85849_();
         }
     }

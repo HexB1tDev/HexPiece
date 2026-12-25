@@ -126,6 +126,7 @@ public final class BajrangGun {
             GearServerController.mechanicsCancel(player);
             GearServerController.endGigante(player, false);
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "BajrangGun.begin");
             // the original's own state is never a reason to refuse the move
         }
         long now = now(player);
@@ -210,6 +211,7 @@ public final class BajrangGun {
         try {
             GearServerController.setCooldown(player, "bajrang", BajrangClock.COOLDOWN);
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "BajrangGun.throwIt");
             // a cooldown that cannot be set never stops the move
         }
         if (perfect) {
@@ -349,6 +351,7 @@ public final class BajrangGun {
         try {
             GearServerController.award(player, perfect ? 45 : 25);
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "BajrangGun.blast");
             // the fruit's experience is never a reason to stop the blast
         }
         // the Conqueror's lightning thrown outward from the blast (visual only)
@@ -430,6 +433,7 @@ public final class BajrangGun {
         try {
             return GearServerController.punchDamage(player, 1.0F) * GearServerController.dawnPower(player);
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "BajrangGun.gear");
             return 1.0F; // the original's scaling missing: the move's own damage
         }
     }

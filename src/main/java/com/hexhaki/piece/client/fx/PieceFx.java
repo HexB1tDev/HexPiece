@@ -207,6 +207,7 @@ public final class PieceFx {
             try {
                 piece.run();
             } catch (RuntimeException failure) {
+                com.hexhaki.piece.Guard.failed(failure, "PieceFx.tick");
                 // an effect never stops the game
             }
         }

@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.client.family;
 
+import com.hexhaki.piece.client.ClientMemory;
 import com.hexhaki.piece.client.ui.GuiCanvas;
 import com.hexhaki.piece.family.Pregnancy;
 import com.hexhaki.piece.network.S2CBelly;
@@ -31,7 +32,7 @@ import net.minecraftforge.fml.common.Mod;
  */
 public final class FamilyClient {
     public static final String OVERLAY = "hexpiece_family_scene";
-    static final Map<UUID, Long> BELLIES = new HashMap<>();
+    static final Map<UUID, Long> BELLIES = ClientMemory.of(new HashMap<>());
     static int sceneKind;
     static String sceneTitle = "";
     static String sceneLine = "";

@@ -134,7 +134,7 @@ public final class GustFx {
                     d.radius(), d.power(), clock - d.born() + partial, d.seed());
             }
         } catch (RuntimeException failure) {
-            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: a Conqueror's gust could not be drawn", failure);
+            com.hexhaki.piece.Guard.failed(failure, "GustFx.stage");
             GUSTS.clear(); // a look never stops the game
             DUSTS.clear();
         }

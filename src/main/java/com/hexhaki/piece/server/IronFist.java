@@ -149,6 +149,7 @@ public final class IronFist {
         try {
             return HakiData.flag(player, "armamentOn");
         } catch (RuntimeException e) {
+            com.hexhaki.piece.Guard.failed(e, "IronFist.armament");
             return false;
         }
     }
@@ -1446,6 +1447,7 @@ public final class IronFist {
             try {
                 done = live.tick(now);
             } catch (RuntimeException failure) {
+                com.hexhaki.piece.Guard.failed(failure, "IronFist.ironTick");
                 done = true;
             }
             if (done) {

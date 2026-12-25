@@ -99,6 +99,7 @@ public final class HakiStorm {
                 }
             }
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "HakiStorm.thin");
             // the composition plays as the original made it
         }
     }
@@ -125,6 +126,7 @@ public final class HakiStorm {
             pending.burst = true;
             pending.silent = true;
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "HakiStorm.release");
             // the release plays as the original made it
         }
     }

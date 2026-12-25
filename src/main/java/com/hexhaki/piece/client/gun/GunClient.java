@@ -74,6 +74,7 @@ public final class GunClient {
             try {
                 update(level, message.entity());
             } catch (RuntimeException failure) {
+                com.hexhaki.piece.Guard.failed(failure, "GunClient.accept");
                 PLAYING.remove(message.entity());
             }
         }
@@ -217,6 +218,7 @@ public final class GunClient {
                     player.f_20884_ = player.f_20886_;
                 }
             } catch (RuntimeException failure) {
+                com.hexhaki.piece.Guard.failed(failure, "GunClient.tick");
                 PLAYING.remove(id); // a gun never stops the game
             }
         }

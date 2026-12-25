@@ -270,6 +270,31 @@ public final class FleetTests {
             + " in thunder, " + whirl + " in a whirlpool");
     }
 
+    /** What her hull's bone does to a plank (ShipPose.swayed) undone exactly (ShipPose.still): a plank stays put in her hull's frame. */
+    static void stillPlanks() {
+        java.util.Random random = new java.util.Random(12);
+        double worst = 0.0;
+        double moved = 0.0;
+        double[] at = new double[3];
+        for (int k = 0; k < 2000; k++) {
+            double[] bone = {random.nextGaussian() * 0.2, random.nextGaussian() * 0.2, random.nextGaussian() * 0.2, random.nextGaussian() * 8.0,
+                random.nextGaussian() * 8.0, random.nextGaussian() * 8.0, 0.8 + random.nextDouble() * 0.4, 0.8 + random.nextDouble() * 0.4,
+                0.8 + random.nextDouble() * 0.4};
+            float[] m = {1.0F, 0.0F, 0.0F, 0.0F, 0.0F, 1.0F, 0.0F, 0.0F, 0.0F, 0.0F, 1.0F, 0.0F, 0.0F, 0.0F, 0.0F, 1.0F};
+            com.hexhaki.piece.fleet.ShipPose.still(bone, m);
+            double x = random.nextGaussian() * 5.0;
+            double y = random.nextGaussian() * 10.0;
+            double z = random.nextGaussian() * 20.0;
+            com.hexhaki.piece.fleet.ShipPose.swayed(bone, x, y, z, at);
+            moved = Math.max(moved, Math.abs(at[1] - y));
+            for (int r = 0; r < 3; r++) {
+                double back = m[r] * at[0] + m[4 + r] * at[1] + m[8 + r] * at[2] + m[12 + r];
+                worst = Math.max(worst, Math.abs(back - (r == 0 ? x : r == 1 ? y : z)));
+            }
+        }
+        Check.that(moved > 1.0 && worst < 1.0E-4, "a plank rocked by up to " + moved + " blocks is back in its place (" + worst + " off at worst)");
+    }
+
     /**
      * 5.5.6: a lit face's squares in stretches (fleet/LightCover): together they cover the face exactly once, every grid point shown
      * within TOL of its light, a slope of light is one stretch, a lantern's peak is cut finer; and LitGeo keeps each face's cut.
@@ -349,6 +374,9 @@ public final class FleetTests {
         String geo = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/client/fleet/LitGeo.java"));
         Check.that(geo.contains("LightCover.cover(") && geo.contains("this.kept(face, at, block)"), "LitGeo draws stretches and keeps its cuts");
         Check.that(!geo.contains("for (int j = 0; j < nt; j++) {\n            for (int i = 0; i < ns; i++) {"), "no square-by-square drawing left");
+        stillPlanks();
+        Check.that(geo.contains("ShipPose.still(this.hull, this.toShipMat)"), "a face's place is taken in her hull's own frame: a rocking ship"
+            + " cuts none of her planks anew");
         String eye = java.nio.file.Files.readString(java.nio.file.Path.of("tools/deck_eye.py"));
         Check.that(eye.contains("def cover(") && eye.contains("def shown("), "deck_eye draws the stretches as the game does (--cover=1)");
     }
@@ -1658,7 +1686,7 @@ public final class FleetTests {
         String fleet = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/client/fleet/FleetRenderer.java"));
         Check.that(lit.split("buffer\\.m_5954_\\(", -1).length == 2, "every vertex of the model goes through put (one write to her buffer)");
         Check.that(lit.contains("RenderType.m_110458_(leather)"), "the leather drawn cut out, both sides, as her own model is");
-        for (String drawn : new String[] {"this.geo.render(pose, ship, buffers, null, null, light);\n        } finally {\n            this.geo.light(null, null);\n        }\n        this.geo.putBacks(buffers, SAIL_LEATHER);",
+        for (String drawn : new String[] {"this.geo.render(pose, ship, buffers, null, null, light);\n        } finally {\n            this.geo.light(null, null, null);\n        }\n        this.geo.putBacks(buffers, SAIL_LEATHER);",
             "this.geo.render(pose, ship, buffers, null, null, light);\n        this.geo.putBacks(buffers, SAIL_LEATHER);"}) {
             Check.that(fleet.contains(drawn), "the backs put down after her model, at sea and in the shipwright's stage");
         }

@@ -130,7 +130,7 @@ public final class NikaPistolArm {
         try {
             fist(pose, out, light, start, start, TO, side, hand, slim);
         } catch (RuntimeException failure) {
-            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: Dawn Pistol's fist could not be drawn", failure);
+            com.hexhaki.piece.Guard.failed(failure, "NikaPistolArm.emitSkin");
         }
         // last: the cuff may move on to the cuff's own batch
         GearOutfitLayer.emitWithCuff(pose, out, light, geometry, slim, twist, start, MID, TO, side, width, hand * NikaFist.HIDE, segments, a, b,

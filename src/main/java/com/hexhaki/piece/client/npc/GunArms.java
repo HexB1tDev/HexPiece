@@ -13,6 +13,7 @@ package com.hexhaki.piece.client.npc;
 import com.hexhaki.piece.aim.Holding;
 import com.hexhaki.piece.aim.Lesson;
 import com.hexhaki.piece.aim.Stances;
+import com.hexhaki.piece.client.ClientMemory;
 import com.hexhaki.piece.client.gun.AimFx;
 import com.hexhaki.piece.client.gun.GunLayer;
 import com.hexhaki.piece.client.gun.GunRenderer;
@@ -40,7 +41,7 @@ final class GunArms {
         double at = -1.0;
     }
 
-    private static final Map<Integer, Shown> SHOWN = new HashMap<>();
+    private static final Map<Integer, Shown> SHOWN = ClientMemory.of(new HashMap<>());
     static final float PX = 1.0F / 16.0F;
     /** The flash lasts so long (ticks). */
     static final float FLASH = 2.0F;
@@ -189,6 +190,7 @@ final class GunArms {
                     GunLayer.flash(pose, buffers, since / FLASH, gun.muzzle(), two ? 1.4F : 1.0F);
                 }
             } catch (RuntimeException failure) {
+                com.hexhaki.piece.Guard.failed(failure, "GunArms.drawing");
                 // a broken layer never stops the townsperson from being drawn
             } finally {
                 pose.m_85849_();

@@ -244,6 +244,7 @@ public final class NikaPistol {
             try {
                 done = live.tick(now);
             } catch (RuntimeException failure) {
+                com.hexhaki.piece.Guard.failed(failure, "NikaPistol.tick");
                 done = true;
             }
             if (done) {

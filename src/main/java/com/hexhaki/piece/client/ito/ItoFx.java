@@ -382,7 +382,7 @@ public final class ItoFx {
             SINK.buffer = buffers.m_6299_(type);
             draw(minecraft, level, cam, partial);
         } catch (RuntimeException failure) {
-            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: an Ito fruit move could not be drawn", failure);
+            com.hexhaki.piece.Guard.failed(failure, "ItoFx.stage");
             clear();
         }
         SEEN.clear();

@@ -125,6 +125,7 @@ public final class SlashRenderer {
         try {
             draw(event.getPoseStack(), event.getCamera().m_90583_(), level, event.getPartialTick());
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "SlashRenderer.stage");
             FLYING.clear();
         }
     }

@@ -68,9 +68,10 @@ public final class FireMesh {
     /** {@code a} to {@code b} by {@code t} (RGB only). */
     public static int mix(int a, int b, double t) {
         double u = Math.max(0.0, Math.min(1.0, t));
-        int r = (int) Math.round(((a >> 16) & 255) * (1 - u) + ((b >> 16) & 255) * u);
-        int g = (int) Math.round(((a >> 8) & 255) * (1 - u) + ((b >> 8) & 255) * u);
-        int bl = (int) Math.round((a & 255) * (1 - u) + (b & 255) * u);
+        double w = 1.0 - u;
+        int r = (int) (((a >> 16) & 255) * w + ((b >> 16) & 255) * u + 0.5); // (never under 0: cut off after a half is rounded)
+        int g = (int) (((a >> 8) & 255) * w + ((b >> 8) & 255) * u + 0.5);
+        int bl = (int) ((a & 255) * w + (b & 255) * u + 0.5);
         return r << 16 | g << 8 | bl;
     }
 
@@ -159,11 +160,20 @@ public final class FireMesh {
         double u = fx * fx * (3 - 2 * fx);
         double v = fy * fy * (3 - 2 * fy);
         double w = fz * fz * (3 - 2 * fz);
-        double a = lerp(u, hash(ix, iy, iz, seed), hash(ix + 1, iy, iz, seed));
-        double b = lerp(u, hash(ix, iy + 1, iz, seed), hash(ix + 1, iy + 1, iz, seed));
-        double c = lerp(u, hash(ix, iy, iz + 1, seed), hash(ix + 1, iy, iz + 1, seed));
-        double d = lerp(u, hash(ix, iy + 1, iz + 1, seed), hash(ix + 1, iy + 1, iz + 1, seed));
-        return lerp(w, lerp(v, a, b), lerp(v, c, d));
+        // the eight corners' hashes ({@link #hash}), the parts they share worked out once and scaled to -1..1 once at the end
+        int h = ix * 374761393 + iy * 668265263 + iz * 1274126177 + seed * 1442695041;
+        double a = lerp(u, mixed(h), mixed(h + 374761393));
+        double b = lerp(u, mixed(h + 668265263), mixed(h + 668265263 + 374761393));
+        h += 1274126177;
+        double c = lerp(u, mixed(h), mixed(h + 374761393));
+        double d = lerp(u, mixed(h + 668265263), mixed(h + 668265263 + 374761393));
+        return lerp(w, lerp(v, a, b), lerp(v, c, d)) / 0x7FFFFF - 1.0;
+    }
+
+    /** The last steps of {@link #hash}, 0 to 0xFFFFFF. */
+    private static int mixed(int sum) {
+        int h = (sum ^ (sum >>> 13)) * 1274126177;
+        return (h ^ h >>> 16) & 0xFFFFFF;
     }
 
     static double lerp(double t, double a, double b) {
@@ -277,11 +287,12 @@ public final class FireMesh {
             double dy = dirs[i * 3 + 1];
             double dz = dirs[i * 3 + 2];
             double big = noise(dx * 1.4 + ox, dy * 1.4 + oy - roll, dz * 1.4 + oz, seed);
-            double fine = noise(dx * 2.6 + oz, dy * 2.6 + ox - roll * 1.8, dz * 2.6 + oy, seed + 17);
-            double ridge = 1.0 - Math.abs(fine);
-            double r = radius * (0.8 + 0.26 * big + tongues * ridge * ridge * ridge);
             double back = -(dx * ux + dy * uy + dz * uz);
-            if (back > 0.0 && stretch > 0.0) {
+            boolean drawn = back > 0.0 && stretch > 0.0;
+            double ridge = tongues == 0.0 && !drawn ? 0.0
+                : 1.0 - Math.abs(noise(dx * 2.6 + oz, dy * 2.6 + ox - roll * 1.8, dz * 2.6 + oy, seed + 17));
+            double r = radius * (0.8 + 0.26 * big + tongues * ridge * ridge * ridge);
+            if (drawn) {
                 r *= 1.0 + stretch * back * back * (0.6 + 0.8 * ridge * ridge);
             }
             double px = x + dx * r;
@@ -293,12 +304,13 @@ public final class FireMesh {
             double el = Math.max(1.0E-6, Math.sqrt(px * px + py * py + pz * pz));
             double facing = -(dx * px + dy * py + dz * pz) / el;
             double edge = 1.0 - Math.min(1.0, Math.abs(facing));
-            double pull = rim * Math.min(1.0, Math.pow(edge, 1.4) * 1.6);
+            double pull = rim == 0.0 ? 0.0 : edge > PULLED ? rim : rim * Math.min(1.0, Math.pow(edge, 1.4) * 1.6);
             double h = heat + (RIM - heat) * pull + 0.16 * big;
             if (outline && edge > 0.94 && heat < 0.86) {
                 h = 0.15; // the dark red line round a spent flame
             }
             H[i] = h;
+            K[i] = band(h);
         }
         for (int f = 0; f < faces.length; f += 3) {
             banded(sink, faces[f], faces[f + 1], faces[f + 2], alpha);
@@ -362,15 +374,22 @@ public final class FireMesh {
                 h -= 0.22 * crust;
             }
             H[i] = h;
+            K[i] = band(h);
         }
         for (int f = 0; f < faces.length; f += 3) {
             banded(sink, faces[f], faces[f + 1], faces[f + 2], alpha);
         }
     }
 
+    /** How far round a puff ({@link #puff}: 1 at its outline) its colour is wholly pulled to the rim's: pow(edge, 1.4) * 1.6 is 1 there. */
+    private static final double PULLED = 0.715;
+    /** Each corner's heat and the band it lies in. */
     static final double[] H = new double[MOST];
+    static final int[] K = new int[MOST];
+    /** A face's corners as it is cut (x, y, z, heat each), and the piece that is left of it. */
     static final double[] POLY = new double[8 * 4];
     static final double[] CLIP = new double[8 * 4];
+    static final double[] CUT = new double[8 * 4];
 
     static int band(double heat) {
         int i = 0;
@@ -382,9 +401,9 @@ public final class FireMesh {
 
     /** One face of a puff, cut along the band edges its heat crosses (heat is linear over a face), each piece in its band's colour. */
     static void banded(Sink sink, int a, int b, int c, double alpha) {
-        int ba = band(H[a]);
-        int bb = band(H[b]);
-        int bc = band(H[c]);
+        int ba = K[a];
+        int bb = K[b];
+        int bc = K[c];
         if (ba == bb && bb == bc) {
             int col = argb(alpha, palette[ba]);
             C[a] = col;
@@ -395,20 +414,20 @@ public final class FireMesh {
         }
         int lo = Math.min(ba, Math.min(bb, bc));
         int hi = Math.max(ba, Math.max(bb, bc));
+        corner(0, a);
+        corner(1, b);
+        corner(2, c);
         for (int k = lo; k <= hi; k++) {
-            int[] idx = {a, b, c};
-            for (int v = 0; v < 3; v++) {
-                POLY[v * 4] = P[idx[v] * 3];
-                POLY[v * 4 + 1] = P[idx[v] * 3 + 1];
-                POLY[v * 4 + 2] = P[idx[v] * 3 + 2];
-                POLY[v * 4 + 3] = H[idx[v]];
-            }
+            // the face's part in this band: over its lower edge, under its upper one (what lies in no band is never cut)
+            double[] p = POLY;
             int m = 3;
-            if (k > 0) {
-                m = clip(m, EDGE[k - 1], true);
+            if (k > lo) {
+                m = clip(p, CLIP, m, EDGE[k - 1], true);
+                p = CLIP;
             }
-            if (k < EDGE.length && m >= 3) {
-                m = clip(m, EDGE[k], false);
+            if (k < hi && m >= 3) {
+                m = clip(p, CUT, m, EDGE[k], false);
+                p = CUT;
             }
             if (m < 3) {
                 continue;
@@ -416,35 +435,48 @@ public final class FireMesh {
             int col = argb(alpha, palette[k]);
             for (int i = 1; i + 1 < m; i += 2) {
                 int j = Math.min(i + 2, m - 1);
-                quad(sink, POLY[0], POLY[1], POLY[2], col, POLY[i * 4], POLY[i * 4 + 1], POLY[i * 4 + 2], col, POLY[(i + 1) * 4],
-                    POLY[(i + 1) * 4 + 1], POLY[(i + 1) * 4 + 2], col, POLY[j * 4], POLY[j * 4 + 1], POLY[j * 4 + 2], col);
+                quad(sink, p[0], p[1], p[2], col, p[i * 4], p[i * 4 + 1], p[i * 4 + 2], col, p[(i + 1) * 4], p[(i + 1) * 4 + 1], p[(i + 1) * 4 + 2],
+                    col, p[j * 4], p[j * 4 + 1], p[j * 4 + 2], col);
             }
         }
     }
 
-    /** {@link #POLY}'s first {@code m} corners kept where heat is over (or under) {@code edge}; returns how many are left. */
-    static int clip(int m, double edge, boolean over) {
+    private static void corner(int v, int i) {
+        POLY[v * 4] = P[i * 3];
+        POLY[v * 4 + 1] = P[i * 3 + 1];
+        POLY[v * 4 + 2] = P[i * 3 + 2];
+        POLY[v * 4 + 3] = H[i];
+    }
+
+    /** {@code from}'s first {@code m} corners kept where heat is over (or under) {@code edge}, into {@code to}; returns how many are left. */
+    static int clip(double[] from, double[] to, int m, double edge, boolean over) {
         int out = 0;
+        double hi = from[3];
+        boolean in = over ? hi >= edge : hi < edge;
         for (int i = 0; i < m; i++) {
-            int j = (i + 1) % m;
-            double hi = POLY[i * 4 + 3];
-            double hj = POLY[j * 4 + 3];
-            boolean in = over ? hi >= edge : hi < edge;
+            int a = i * 4;
+            int b = i + 1 == m ? 0 : a + 4;
+            double hj = from[b + 3];
             boolean jin = over ? hj >= edge : hj < edge;
             if (in) {
-                System.arraycopy(POLY, i * 4, CLIP, out * 4, 4);
-                out++;
+                to[out] = from[a];
+                to[out + 1] = from[a + 1];
+                to[out + 2] = from[a + 2];
+                to[out + 3] = hi;
+                out += 4;
             }
             if (in != jin) {
                 double t = (edge - hi) / (hj - hi);
-                for (int k = 0; k < 4; k++) {
-                    CLIP[out * 4 + k] = POLY[i * 4 + k] + (POLY[j * 4 + k] - POLY[i * 4 + k]) * t;
-                }
-                out++;
+                to[out] = from[a] + (from[b] - from[a]) * t;
+                to[out + 1] = from[a + 1] + (from[b + 1] - from[a + 1]) * t;
+                to[out + 2] = from[a + 2] + (from[b + 2] - from[a + 2]) * t;
+                to[out + 3] = hi + (hj - hi) * t;
+                out += 4;
             }
+            hi = hj;
+            in = jin;
         }
-        System.arraycopy(CLIP, 0, POLY, 0, out * 4);
-        return out;
+        return out >> 2;
     }
 
     /** A soft-edged ball in one colour: {@code centre} alpha in its middle, {@code rim} alpha at its outline (a shock shell: rim > centre). */
@@ -719,6 +751,17 @@ public final class FireMesh {
     static final double[] SHARD_CORNERS = new double[24];
     static final int[][] SHARD_SIDES = {{0, 1, 3, 2}, {4, 6, 7, 5}, {0, 4, 5, 1}, {2, 3, 7, 6}, {0, 2, 6, 4}, {1, 5, 7, 3}};
     static final int TUBE_AROUND = 12;
+    /** The ways round a tube, the same for every one. */
+    private static final double[] TUBE_COS = new double[TUBE_AROUND];
+    private static final double[] TUBE_SIN = new double[TUBE_AROUND];
+
+    static {
+        for (int i = 0; i < TUBE_AROUND; i++) {
+            TUBE_COS[i] = Math.cos(i * Math.PI * 2.0 / TUBE_AROUND);
+            TUBE_SIN[i] = Math.sin(i * Math.PI * 2.0 / TUBE_AROUND);
+        }
+    }
+
     static final double[] TUBE_A = new double[TUBE_AROUND * 3];
     static final double[] TUBE_B = new double[TUBE_AROUND * 3];
     static final int[] TUBE_CA = new int[TUBE_AROUND];
@@ -797,11 +840,12 @@ public final class FireMesh {
             double cz = az + dz * t;
             int base = mix(ca, cb, t);
             for (int i = 0; i < around; i++) {
-                double a = i * Math.PI * 2.0 / around;
-                double ox = B[0] * Math.cos(a) + B[3] * Math.sin(a);
-                double oy = B[1] * Math.cos(a) + B[4] * Math.sin(a);
-                double oz = B[2] * Math.cos(a) + B[5] * Math.sin(a);
-                double rr = r * (1.0 + wobble * noise(Math.cos(a) * 1.3 + 7.0, Math.sin(a) * 1.3, t * len * 0.35 - time * 0.45, seed));
+                double cos = TUBE_COS[i];
+                double sin = TUBE_SIN[i];
+                double ox = B[0] * cos + B[3] * sin;
+                double oy = B[1] * cos + B[4] * sin;
+                double oz = B[2] * cos + B[5] * sin;
+                double rr = wobble == 0.0 ? r : r * (1.0 + wobble * noise(cos * 1.3 + 7.0, sin * 1.3, t * len * 0.35 - time * 0.45, seed));
                 double px = cx + ox * rr;
                 double py = cy + oy * rr;
                 double pz = cz + oz * rr;

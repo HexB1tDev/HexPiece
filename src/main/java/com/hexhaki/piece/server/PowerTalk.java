@@ -122,6 +122,7 @@ public final class PowerTalk {
                 }
             }
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "PowerTalk.react");
             // words never stop the game
         }
     }

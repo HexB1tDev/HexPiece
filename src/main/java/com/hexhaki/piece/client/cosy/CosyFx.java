@@ -753,7 +753,7 @@ public final class CosyFx {
                 }
             }
         } catch (RuntimeException failure) {
-            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: two in bed could not be drawn", failure);
+            com.hexhaki.piece.Guard.failed(failure, "CosyFx.stage");
             RUNS.clear();
         }
         SINK.buffer = null;

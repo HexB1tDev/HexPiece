@@ -152,7 +152,7 @@ public final class CounterScreen extends Screen {
             graphics.m_280262_();
             drawn = true;
         } catch (RuntimeException | LinkageError failure) {
-            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: the shipwright's counter could not draw {}", id, failure);
+            com.hexhaki.piece.Guard.failed(failure, "CounterScreen.drawShip");
         } finally {
             pose.m_85849_();
             Lighting.m_84931_();

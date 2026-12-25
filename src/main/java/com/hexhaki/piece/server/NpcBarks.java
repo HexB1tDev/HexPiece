@@ -115,6 +115,7 @@ public final class NpcBarks {
             NEXT.put(npc.m_19879_(), now + GAP);
             Bubbles.say(npc, lines.get(npc.m_217043_().m_188503_(lines.size())));
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "NpcBarks.event");
             // words never stop the game
         }
     }
@@ -247,6 +248,7 @@ public final class NpcBarks {
                 NEXT.values().removeIf(t -> t < now);
             }
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "NpcBarks.tick");
             // words never stop the game
         }
     }
@@ -290,6 +292,7 @@ public final class NpcBarks {
                 event(nearest, "bounty", 1.0, player);
             }
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "NpcBarks.bounty");
             // words never stop the game
         }
     }

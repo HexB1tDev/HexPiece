@@ -120,6 +120,7 @@ public final class AirServer {
                 mastery = ProfileServer.of(player).mastery(ProfileServer.of(player).style()) / 1000.0;
                 points = ProgressServer.points(player, com.hexhaki.piece.progress.Attribute.STRENGTH);
             } catch (RuntimeException failure) {
+                com.hexhaki.piece.Guard.failed(failure, "AirServer.attack");
                 mastery = 0.0;
             }
         }
@@ -145,6 +146,7 @@ public final class AirServer {
                     it.remove();
                 }
             } catch (RuntimeException failure) {
+                com.hexhaki.piece.Guard.failed(failure, "AirServer.airServerTick");
                 it.remove();
             }
         }

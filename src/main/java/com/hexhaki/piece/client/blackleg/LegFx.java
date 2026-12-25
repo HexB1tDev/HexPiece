@@ -214,6 +214,7 @@ public final class LegFx {
                 b.view[5] = foot.z;
                 b.seen = frame;
             } catch (RuntimeException failure) {
+                com.hexhaki.piece.Guard.failed(failure, "LegFx.drawing");
                 // a leg never stops the player from being drawn
             }
         }
@@ -305,7 +306,7 @@ public final class LegFx {
             SINK.buffer = buffers.m_6299_(type);
             draw(minecraft, level, new Matrix4f(SINK.matrix).invert(), cam, partial);
         } catch (RuntimeException failure) {
-            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: a burning leg could not be drawn", failure);
+            com.hexhaki.piece.Guard.failed(failure, "LegFx.stage");
             clear();
         }
         if (SINK.buffer != null) {

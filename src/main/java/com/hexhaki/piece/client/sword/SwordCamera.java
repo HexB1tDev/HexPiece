@@ -103,6 +103,7 @@ public final class SwordCamera {
             aiming = aiming(player) || com.hexhaki.piece.client.soru.MaserFx.aiming(player.m_19879_());
             drawn = drawn(player) || aiming;
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "SwordCamera.tick");
             aiming = false;
             drawn = false;
         }
@@ -111,6 +112,7 @@ public final class SwordCamera {
         try {
             aim = com.hexhaki.piece.client.gun.GunAim.tick(minecraft, player);
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "SwordCamera.tick");
             aim = false;
         }
         if (aim) {

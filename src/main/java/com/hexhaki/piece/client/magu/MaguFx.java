@@ -384,7 +384,7 @@ public final class MaguFx {
             SINK.buffer = buffers.m_6299_(type);
             draw(level, cam, partial);
         } catch (RuntimeException failure) {
-            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: a Magma fruit move could not be drawn", failure);
+            com.hexhaki.piece.Guard.failed(failure, "MaguFx.stage");
             clear();
         }
         FireMesh.palette(FireMesh.BAND);

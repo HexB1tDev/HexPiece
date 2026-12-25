@@ -190,6 +190,7 @@ public final class Clashes {
                 attribute = Math.min(100, 12 * (rank + 1));
             }
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "Clashes.attackOf");
             mastery = 0.0; // a fighter whose numbers cannot be read clashes as a fresh one
         }
         return Attack.melee(blow, weight, charge, mastery, attribute, Attack.Haki.of(blow.armed(), blow.ryou() != 0, infused), look, dir[0],

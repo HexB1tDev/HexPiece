@@ -64,6 +64,11 @@ public final class BossTheme extends AbstractTickableSoundInstance {
 
     private static final Map<Integer, Heard> BOSSES = new HashMap<>();
     private static ClientLevel where;
+
+    static {
+        com.hexhaki.piece.client.ClientMemory.holds(() -> where = null);
+    }
+
     private static int clock;
     /** The boss whose theme plays (its id), or none. */
     private static Integer whose;

@@ -50,6 +50,7 @@ final class BrushLayer<T extends LivingEntity & Acts> extends RenderLayer<T, Pla
             DeckBrush.draw(this.writer, DeckBrush.lies(gesture, t, new double[] {model.f_102811_.f_104203_, model.f_102811_.f_104204_,
                 model.f_102811_.f_104205_}), CrateHookRenderer.brightness(light));
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "BrushLayer.drawing");
             // a broken layer never stops its bearer from being drawn
         } finally {
             this.writer.buffer = null;

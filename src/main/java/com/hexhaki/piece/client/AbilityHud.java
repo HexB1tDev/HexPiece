@@ -94,6 +94,7 @@ public final class AbilityHud {
         try {
             input = input(player);
         } catch (RuntimeException unknown) {
+            com.hexhaki.piece.Guard.failed(unknown, "AbilityHud.draw");
             return; // the panel never stops the game
         }
         GuiCanvas canvas = new GuiCanvas(graphics, minecraft.f_91062_, null);

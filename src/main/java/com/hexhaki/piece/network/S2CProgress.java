@@ -79,6 +79,7 @@ public record S2CProgress(int level, long xp, int[] spent, int focus, String con
                 try {
                     ProgressConfig.use(ProgressConfig.read(MiniJson.parse(m.config())));
                 } catch (RuntimeException bad) {
+                    com.hexhaki.piece.Guard.failed(bad, "S2CProgress.handle");
                     ProgressConfig.use(null);
                 }
             }

@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.client.render;
 
+import com.hexhaki.piece.client.ClientMemory;
 import com.hexhaki.piece.client.PieceClient;
 import java.util.IdentityHashMap;
 import java.util.Map;
@@ -27,7 +28,7 @@ import net.minecraftforge.fml.common.Mod;
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class FemalePlayers {
-    private static final Map<AbstractClientPlayer, Boolean> SHAPED = new IdentityHashMap<>();
+    private static final Map<AbstractClientPlayer, Boolean> SHAPED = ClientMemory.of(new IdentityHashMap<>());
 
     private FemalePlayers() {
     }

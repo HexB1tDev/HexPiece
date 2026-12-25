@@ -673,7 +673,7 @@ heard(IronSounds.SLAM, 1.0F, 0.55F);
                 }
             }
         } catch (RuntimeException failure) {
-            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: the Bajrang Gun could not be drawn", failure);
+            com.hexhaki.piece.Guard.failed(failure, "BajrangFx.stage");
             RUNS.clear();
             keys = null;
         }

@@ -83,6 +83,7 @@ public final class SwordClient {
             try {
                 update(level, message.entity());
             } catch (RuntimeException failure) {
+                com.hexhaki.piece.Guard.failed(failure, "SwordClient.accept");
                 PLAYING.remove(message.entity());
             }
         }
@@ -259,6 +260,7 @@ public final class SwordClient {
                 update(level, id);
                 face(level, id);
             } catch (RuntimeException failure) {
+                com.hexhaki.piece.Guard.failed(failure, "SwordClient.tick");
                 PLAYING.remove(id); // a sword never stops the game
             }
         }

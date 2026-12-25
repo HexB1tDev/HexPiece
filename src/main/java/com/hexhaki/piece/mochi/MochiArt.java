@@ -106,22 +106,32 @@ public final class MochiArt {
             // the ground's warm bounce under it
             c = FireMesh.mix(c, MOCHI_BOUNCE, Math.max(0.0, -ny) * 0.3 * (1.0 - wrap));
             // light through its lit edges (soft, a little see-through)
-            c = FireMesh.mix(c, MOCHI_GLOW, Math.pow(edge, 2.2) * Math.max(0.0, lam + 0.2) * 0.55);
+            if (lam > -0.2) {
+                c = FireMesh.mix(c, MOCHI_GLOW, Math.pow(edge, 2.2) * (lam + 0.2) * 0.55);
+            }
             // a soft satin shine
-            double shine = Math.pow(half, 26.0) * 0.55 + Math.pow(half, 6.0) * 0.08;
+            double h2 = half * half;
+            double h4 = h2 * h2;
+            double h8 = h4 * h4;
+            double shine = h8 * h8 * h8 * h2 * 0.55 + h4 * h2 * 0.08;
             return FireMesh.mix(c, 0xFFFFFF, Math.min(1.0, shine));
         }
         if (bands == HAKI || bands == HAKI_CRIMSON) {
             boolean red = bands == HAKI_CRIMSON;
             double diff = Math.max(0.0, lam) * 0.8 + 0.2 * (0.5 + 0.5 * ny);
             int c = FireMesh.mix(HAKI_BODY, HAKI_LIT, diff);
-            c = FireMesh.mix(c, red ? 0x8E1020 : HAKI_RIM, Math.pow(edge, 4.0) * (red ? 0.85 : 0.75));
-            double shine = Math.pow(half, 70.0) * 0.95 + Math.pow(half, 10.0) * 0.18;
+            c = FireMesh.mix(c, red ? 0x8E1020 : HAKI_RIM, edge * edge * edge * edge * (red ? 0.85 : 0.75));
+            double h2 = half * half;
+            double h4 = h2 * h2;
+            double h8 = h4 * h4;
+            double h64 = h8 * h8 * h8 * h8;
+            h64 *= h64;
+            double shine = h64 * h4 * h2 * 0.95 + h8 * h2 * 0.18;
             return FireMesh.mix(c, red ? 0xFF6070 : HAKI_SHINE, Math.min(1.0, shine));
         }
         double diff = Math.max(0.0, lam) * 0.75 + 0.25 * (0.5 + 0.5 * ny);
         int c = FireMesh.mix(0x2A2A33, 0x8A8A98, diff);
-        c = FireMesh.mix(c, 0x9EA0B8, Math.pow(edge, 3.0) * 0.6);
+        c = FireMesh.mix(c, 0x9EA0B8, edge * edge * edge * 0.6);
         return FireMesh.mix(c, 0xE4E6F2, Math.min(1.0, Math.pow(half, 40.0) * 0.8));
     }
 
@@ -151,9 +161,12 @@ public final class MochiArt {
     /** 3.6.5: how fast the dough's lumps churn (noise units a tick; 0.05 before: "feels like mochi is dead"). */
     public static final double CHURN = 0.11;
 
+    /** A blob's sides, four numbers each ({@link #blob}). */
+    private static final double[] ROUND = new double[(SIDES_MOST + 1) * 4];
+
     /** x^e keeping the sign. */
     static double spow(double x, double e) {
-        return Math.copySign(Math.pow(Math.abs(x), e), x);
+        return e == 1.0 ? x : Math.copySign(Math.pow(Math.abs(x), e), x);
     }
 
     /**
@@ -177,27 +190,36 @@ public final class MochiArt {
         }
         double e = square;
         double ne = 2.0 - square;
+        // round it: each side's cosine and sine raised to e and to 2 - e (keeping their signs), the same on every ring
+        for (int i = 0; i <= sides; i++) {
+            double th = 2 * Math.PI * i / sides;
+            double ct = Math.cos(th);
+            double st = Math.sin(th);
+            ROUND[i * 4] = spow(ct, e);
+            ROUND[i * 4 + 1] = spow(st, e);
+            ROUND[i * 4 + 2] = spow(ct, ne);
+            ROUND[i * 4 + 3] = spow(st, ne);
+        }
         for (int j = 0; j <= rings; j++) {
             double phi = -Math.PI / 2 + Math.PI * j / rings;
             double cp = Math.cos(phi);
             double sp = Math.sin(phi);
+            double cpe = spow(cp, e);
+            double b = spow(sp, e);
+            double cpn = spow(cp, ne);
+            double nb = spow(sp, ne) / rv;
             for (int i = 0; i <= sides; i++) {
-                double th = 2 * Math.PI * i / sides;
-                double ct = Math.cos(th);
-                double st = Math.sin(th);
                 // on the super-ellipsoid: (cos phi cos th, sin phi, cos phi sin th) each raised to e (keeping its sign)
-                double a = spow(cp, e) * spow(ct, e);
-                double b = spow(sp, e);
-                double c = spow(cp, e) * spow(st, e);
+                double a = cpe * ROUND[i * 4];
+                double c = cpe * ROUND[i * 4 + 1];
                 // 3.6.5 (the owner: "more animated, more squishy"): the dough's lumps churn twice as fast as they did
                 double bump = lump > 0.0 ? 1.0 + lump * FireMesh.noise(a * 1.7 + seed * 0.37, b * 1.7, c * 1.7 + time * CHURN, seed) : 1.0;
                 double px = cx + (ux * a * ru + vx * b * rv + wx * c * rw) * bump;
                 double py = cy + (uy * a * ru + vy * b * rv + wy * c * rw) * bump;
                 double pz = cz + (uz * a * ru + vz * b * rv + wz * c * rw) * bump;
                 // its normal: the super-ellipsoid's (the powers 2 - e), scaled back by the radii
-                double na = spow(cp, ne) * spow(ct, ne) / ru;
-                double nb = spow(sp, ne) / rv;
-                double nc = spow(cp, ne) * spow(st, ne) / rw;
+                double na = cpn * ROUND[i * 4 + 2] / ru;
+                double nc = cpn * ROUND[i * 4 + 3] / rw;
                 double nx = ux * na + vx * nb + wx * nc;
                 double ny = uy * na + vy * nb + wy * nc;
                 double nz = uz * na + vz * nb + wz * nc;

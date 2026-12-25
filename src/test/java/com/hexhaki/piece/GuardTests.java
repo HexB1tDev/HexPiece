@@ -36,7 +36,58 @@ public final class GuardTests {
         reports();
         handlers();
         commands();
+        silences();
         Check.done("GuardTests");
+    }
+
+    /**
+     * Where a failure may pass without a word: what is read may simply not be there (a setting before it is loaded, one bad line of a
+     * save, another mod's part), and the code goes on with its plain answer.
+     */
+    private static final java.util.Set<String> QUIET = java.util.Set.of("PieceConfig", "OpMode", "Powers", "BossGuard", "Town", "Growth", "Market",
+        "Atlas", "Deeds", "LoadedRecipes", "PieceCommands", "ArmourFollowsBody", "HolsterHand", "FinisherFx", "DodgeGhosts", "RyouAura", "FormView",
+        "WillServer", "HakiSkin", "LightningSounds", "AirFx", "StyleVfx", "OuterLayers");
+
+    /** Read or set once, or given up on once it has failed: these may write to the log themselves. */
+    private static final java.util.Set<String> ONCE = java.util.Set.of("KeyLayout", "CookbookScreen", "ShipTextures", "SolidPixels", "GunRenderer",
+        "KatanaRenderer", "FukuForms", "AuraFx", "PieceHooks", "BlowFx");
+
+    /**
+     * A move, a drawing or a tick that fails says so in the log (Guard.failed, once a minute at most): it never just stops, and what is
+     * drawn never writes the same failure at every frame.
+     */
+    static void silences() throws Exception {
+        java.util.regex.Pattern caught = java.util.regex.Pattern.compile("catch \\((?:final )?RuntimeException(?: \\| \\w+)*\\s+(\\w+)\\) \\{");
+        List<String> silent = new ArrayList<>();
+        List<String> floods = new ArrayList<>();
+        int[] said = {0};
+        try (java.util.stream.Stream<java.nio.file.Path> files = java.nio.file.Files.walk(java.nio.file.Path.of("src/main/java/com/hexhaki/piece"))) {
+            for (java.nio.file.Path file : files.filter(f -> f.toString().endsWith(".java")).toList()) {
+                String text = java.nio.file.Files.readString(file);
+                String name = file.getFileName().toString().replace(".java", "");
+                java.util.regex.Matcher m = caught.matcher(text);
+                while (m.find()) {
+                    int depth = 1;
+                    int end = m.end();
+                    while (depth > 0) {
+                        char c = text.charAt(end++);
+                        depth += c == '{' ? 1 : c == '}' ? -1 : 0;
+                    }
+                    String body = text.substring(m.end(), end - 1).replaceAll("//.*", "");
+                    if (java.util.regex.Pattern.compile("\\b" + m.group(1) + "\\b").matcher(body).find() || body.contains("LOGGER") || body.contains("throw ")) {
+                        said[0]++;
+                        if (body.contains("LOGGER") && file.toString().contains("/client/") && !ONCE.contains(name)) {
+                            floods.add(name + ":" + text.substring(0, m.start()).lines().count());
+                        }
+                    } else if (!QUIET.contains(name)) {
+                        silent.add(name + ":" + text.substring(0, m.start()).lines().count());
+                    }
+                }
+            }
+        }
+        Check.that(silent.isEmpty(), "a failure is said in the log, never swallowed: " + silent);
+        Check.that(floods.isEmpty(), "a drawing that fails is written once a minute, not at every frame: " + floods);
+        Check.that(said[0] > 150, "the rule reads the sources (" + said[0] + " that say so)");
     }
 
     static void reports() {

@@ -79,6 +79,7 @@ public final class PosterHand {
             }
             failures = 0;
         } catch (RuntimeException | LinkageError failure) {
+            com.hexhaki.piece.Guard.failed(failure, "PosterHand.hand");
             failures++;
             restUntil = System.nanoTime() + 10_000_000_000L;
         }

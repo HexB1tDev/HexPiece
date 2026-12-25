@@ -382,6 +382,7 @@ public final class AimFx {
                 }
             }
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "AimFx.aimStage");
             LESSONS.clear(); // a lesson never stops the frame
         }
         INK.buffer = null;

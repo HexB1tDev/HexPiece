@@ -70,6 +70,7 @@ public final class GunLayer extends PlayerItemInHandLayer<AbstractClientPlayer, 
             }
             draw(pose, buffers, light, player, gun, partialTick);
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "GunLayer.drawing");
             // a gun that cannot be drawn never stops the player from being drawn
         }
     }

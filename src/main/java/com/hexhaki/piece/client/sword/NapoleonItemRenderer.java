@@ -102,6 +102,7 @@ public final class NapoleonItemRenderer extends BlockEntityWithoutLevelRenderer 
             }
             pose.m_85849_();
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "NapoleonItemRenderer.drawing");
             // Napoleon not drawn this frame never stops the frame
         } finally {
             NapoleonDraw.reset();

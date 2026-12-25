@@ -477,7 +477,7 @@ public final class BoltFx {
                 mark(minecraft.f_91074_, own, now - own.born, partial, cam);
             }
         } catch (RuntimeException failure) {
-            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: the lightning in Gear 5's hands could not be drawn", failure);
+            com.hexhaki.piece.Guard.failed(failure, "BoltFx.stage");
             WAITING.clear();
             RUNS.clear();
         }

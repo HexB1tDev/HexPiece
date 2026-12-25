@@ -352,6 +352,7 @@ public final class AlloServer {
                 event.setNewEyeHeight(size[2]);
             }
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "AlloServer.size");
             // a body is never left without a size: the game's own
         }
     }

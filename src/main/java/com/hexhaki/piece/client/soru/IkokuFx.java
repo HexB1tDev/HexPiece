@@ -346,6 +346,7 @@ public final class IkokuFx {
             }
             buffers.m_109912_(type);
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "IkokuFx.stage");
             buffers.m_109912_(type);
             WAVES.clear(); // never stops the game
         }

@@ -316,7 +316,7 @@ public final class MeraFx {
             SINK.buffer = buffers.m_6299_(type);
             draw(level, cam, partial);
         } catch (RuntimeException failure) {
-            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: a Mera fruit move could not be drawn", failure);
+            com.hexhaki.piece.Guard.failed(failure, "MeraFx.stage");
             clear();
         }
         FireMesh.palette(FireMesh.BAND);

@@ -385,7 +385,7 @@ public final class NikaWhipClient {
             SINK.buffer = buffers.m_6299_(type);
             draw(minecraft, level, cam, now, partial, firstPerson, own);
         } catch (RuntimeException failure) {
-            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: Goof Ball / Dawn Whip could not be drawn", failure);
+            com.hexhaki.piece.Guard.failed(failure, "NikaWhipClient.stage");
             clear();
         }
         SKIN.end();

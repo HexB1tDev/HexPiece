@@ -61,6 +61,7 @@ public final class ShipLights {
             try {
                 e.field = e.job.join();
             } catch (RuntimeException failed) {
+                com.hexhaki.piece.Guard.failed(failed, "ShipLights.field");
                 e.field = null; // (never her whole ship for a light: she is drawn as before)
             }
             e.key = e.building;

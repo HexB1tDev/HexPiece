@@ -277,7 +277,7 @@ public final class RubberWorldDraw {
                 }
             }
         } catch (RuntimeException failure) {
-            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: Rubber World's ground could not be drawn", failure);
+            com.hexhaki.piece.Guard.failed(failure, "RubberWorldDraw.stage");
             FIELDS.clear();
             HOPS.clear();
         }

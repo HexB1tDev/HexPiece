@@ -178,6 +178,7 @@ public final class GunShots {
                     it.remove();
                 }
             } catch (RuntimeException failure) {
+                com.hexhaki.piece.Guard.failed(failure, "GunShots.tick");
                 it.remove(); // a ball never stops the server
             }
         }

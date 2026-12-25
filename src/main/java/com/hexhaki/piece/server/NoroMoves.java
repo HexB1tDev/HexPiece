@@ -721,6 +721,7 @@ public final class NoroMoves {
             try {
                 done = live.tick(now);
             } catch (RuntimeException failure) {
+                com.hexhaki.piece.Guard.failed(failure, "NoroMoves.noroTick");
                 done = true;
             }
             if (done) {

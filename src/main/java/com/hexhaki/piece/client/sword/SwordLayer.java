@@ -126,6 +126,7 @@ public final class SwordLayer extends PlayerItemInHandLayer<AbstractClientPlayer
                 NapoleonDraw.reset();
             }
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "SwordLayer.drawing");
             // a sword that cannot be drawn never stops the player from being drawn
         }
     }

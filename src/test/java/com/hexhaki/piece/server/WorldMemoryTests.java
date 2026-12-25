@@ -53,7 +53,7 @@ public final class WorldMemoryTests {
                     boolean emptied = Pattern.compile("\\b" + name + "\\.(remove|clear|poll|pop|keySet\\(\\)|values\\(\\)|entrySet\\(\\)|iterator)").matcher(source).find();
                     if (m.group(2).startsWith("WorldMemory.of(")) {
                         kept++;
-                    } else if (filled && emptied && !file.endsWith("WorldMemory.java")) {
+                    } else if (filled && (emptied || times(m.group())) && !file.endsWith("WorldMemory.java")) {
                         missed.add(file.getFileName() + " " + name);
                     }
                 }
@@ -74,5 +74,10 @@ public final class WorldMemoryTests {
         Collection<?> none = next.values();
         Check.that(none.isEmpty(), "nothing is left");
         Check.done("WorldMemoryTests");
+    }
+
+    /** A table of times: even one that only ever grows would hold the next world to the clock of the last. */
+    private static boolean times(String table) {
+        return table.contains(", Long> ");
     }
 }

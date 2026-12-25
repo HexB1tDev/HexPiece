@@ -857,6 +857,7 @@ public final class MaguMoves {
             try {
                 done = live.tick(now);
             } catch (RuntimeException failure) {
+                com.hexhaki.piece.Guard.failed(failure, "MaguMoves.maguTick");
                 done = true;
             }
             if (done) {

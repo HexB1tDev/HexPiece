@@ -152,6 +152,7 @@ public final class ConquerorRelease {
                     return;
                 }
             } catch (RuntimeException failure) {
+                com.hexhaki.piece.Guard.failed(failure, "ConquerorRelease.visual");
                 // the release goes on as a release
             }
         }
@@ -166,6 +167,7 @@ public final class ConquerorRelease {
             try {
                 current = new Release(player, seed, power, true);
             } catch (RuntimeException failure) {
+                com.hexhaki.piece.Guard.failed(failure, "ConquerorRelease.visual");
                 current = null;
             }
             ConquerorGust.begin(player, seed);
@@ -177,6 +179,7 @@ public final class ConquerorRelease {
             try {
                 current = new Release(player, seed, power, false);
             } catch (RuntimeException failure) {
+                com.hexhaki.piece.Guard.failed(failure, "ConquerorRelease.visual");
                 current = null; // the release goes on as the original's
             }
         }
@@ -350,6 +353,7 @@ public final class ConquerorRelease {
             try {
                 r.struck = struck(r, radius);
             } catch (RuntimeException failure) {
+                com.hexhaki.piece.Guard.failed(failure, "ConquerorRelease.apply");
                 r.struck = List.of();
             }
         }
@@ -421,6 +425,7 @@ public final class ConquerorRelease {
             double start = THROUGH_SPEED * Math.sqrt(ticks / 15.0);
             ConquerorClash.throwThrough(level, body, player, away.f_82479_ * start, away.f_82481_ * start, Math.max(40, stun));
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "ConquerorRelease.throwBack");
             // a throw never stops the release
         }
     }
@@ -618,6 +623,7 @@ public final class ConquerorRelease {
         try {
             chosen = ConquerorStun.animation(name);
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "ConquerorRelease.animate");
             // the original's
         }
         if (!NikaJump.willed(player, chosen, fade)) {

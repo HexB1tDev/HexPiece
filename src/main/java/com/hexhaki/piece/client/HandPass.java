@@ -90,7 +90,7 @@ public final class HandPass {
                 source.m_109912_(type);
             }
         } catch (RuntimeException failure) {
-            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: a charge on the first-person fist could not be drawn", failure);
+            com.hexhaki.piece.Guard.failed(failure, "HandPass.hand");
         } finally {
             SINK.buffer = null;
         }

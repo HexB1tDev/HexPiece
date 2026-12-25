@@ -56,7 +56,9 @@ public final class LimbArt {
         double d = Math.max(0.0, nx * 0.32 + ny * 0.78 + nz * 0.54);
         double back = Math.max(0.0, -nx * 0.5 - ny * 0.2 - nz * 0.6) * 0.18; // a cool bounce light from behind and below
         double l = (0.38 + 0.72 * d + back) * light;
-        double s = Math.pow(d, 10) * shine * light;
+        double d2 = d * d;
+        double d4 = d2 * d2;
+        double s = d4 * d4 * d2 * shine * light; // (the tenth power)
         int r = (int) Math.min(255, (rgb >> 16 & 0xFF) * l + 255 * s);
         int g = (int) Math.min(255, (rgb >> 8 & 0xFF) * l + 255 * s);
         int b = (int) Math.min(255, (rgb & 0xFF) * l + 255 * s);
@@ -150,9 +152,8 @@ public final class LimbArt {
             double py = ay + dy * h + ry * radius;
             double pz = az + dz * h + rz * radius;
             for (int i = 0; i < WIRE_SIDES; i++) {
-                double b = Math.PI * 2.0 * i / WIRE_SIDES;
-                double cb = Math.cos(b);
-                double sb = Math.sin(b);
+                double cb = WIRE_COS[i];
+                double sb = WIRE_SIN[i];
                 double ox = n1x * cb + n2x * sb;
                 double oy = n1y * cb + n2y * sb;
                 double oz = n1z * cb + n2z * sb;
@@ -177,6 +178,17 @@ public final class LimbArt {
             int[] swapC = prevC;
             prevC = curC;
             curC = swapC;
+        }
+    }
+
+    /** The ways round the wire, the same all along it. */
+    private static final double[] WIRE_COS = new double[WIRE_SIDES];
+    private static final double[] WIRE_SIN = new double[WIRE_SIDES];
+
+    static {
+        for (int i = 0; i < WIRE_SIDES; i++) {
+            WIRE_COS[i] = Math.cos(Math.PI * 2.0 * i / WIRE_SIDES);
+            WIRE_SIN[i] = Math.sin(Math.PI * 2.0 * i / WIRE_SIDES);
         }
     }
 

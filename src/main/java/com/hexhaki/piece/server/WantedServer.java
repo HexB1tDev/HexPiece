@@ -132,6 +132,7 @@ public final class WantedServer {
         try {
             return IslandField.held(cell[0], cell[1], level.m_7328_());
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "WantedServer.shape");
             return null;
         }
     }

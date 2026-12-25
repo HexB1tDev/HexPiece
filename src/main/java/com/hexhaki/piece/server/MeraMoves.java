@@ -928,6 +928,7 @@ public final class MeraMoves {
             try {
                 done = live.tick(now);
             } catch (RuntimeException failure) {
+                com.hexhaki.piece.Guard.failed(failure, "MeraMoves.meraTick");
                 done = true;
             }
             if (done) {

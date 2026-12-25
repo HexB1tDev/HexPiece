@@ -124,6 +124,7 @@ public final class GunSight {
                     event.setCanceled(true);
                 }
             } catch (RuntimeException failure) {
+                com.hexhaki.piece.Guard.failed(failure, "GunSight.hideCrosshair");
                 // the game's crosshair then
             }
         }

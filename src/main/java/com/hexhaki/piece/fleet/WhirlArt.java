@@ -77,10 +77,27 @@ public final class WhirlArt {
         return face * (1.0 - edge) - UNDER * edge - sunk;
     }
 
-    /** How churned its ridge is at angle {@code a}, {@code t} ticks old (about 0.7 to 1.3). */
-    static double chop(double a, double t, int turn, int seed) {
-        double m = a - turn * t * TURN_RATE * 1.15;
-        return 0.7 + 0.6 * smooth((FireMesh.noise(Math.cos(m) * 3.2, Math.sin(m) * 3.2, t * 0.035, seed + 11) + 0.55) / 1.1);
+    /** The ways out to the basin's segments, and the turn its ridge's churn has made ({@link #draw} sets it for the whole drawing). */
+    private static final double[] COS = new double[SEGMENTS + 1];
+    private static final double[] SIN = new double[SEGMENTS + 1];
+    private static double churnCos = 1.0;
+    private static double churnSin;
+    /** The basin's face at the point asked last ({@link #face}): its height over the sea's surface and its colour. */
+    private static double faceY;
+    private static int faceC;
+
+    static {
+        for (int j = 0; j <= SEGMENTS; j++) {
+            COS[j] = Math.cos(j * Math.PI * 2.0 / SEGMENTS);
+            SIN[j] = Math.sin(j * Math.PI * 2.0 / SEGMENTS);
+        }
+    }
+
+    /** How churned its ridge is toward ({@code cos}, {@code sin}), {@code t} ticks old (about 0.7 to 1.3). */
+    static double chop(double cos, double sin, double t, int seed) {
+        double x = cos * churnCos + sin * churnSin;
+        double z = sin * churnCos - cos * churnSin;
+        return 0.7 + 0.6 * smooth((FireMesh.noise(x * 3.2, z * 3.2, t * 0.035, seed + 11) + 0.55) / 1.1);
     }
 
     /** How far round its face has turned {@code u} of its reach out at {@code t} ticks (radians, inner rings faster). */
@@ -96,6 +113,9 @@ public final class WhirlArt {
         FireMesh.Sink sink = light >= 0.999 ? out : dim(out, light);
         double reach = WhirlRules.RADIUS * (0.35 + 0.65 * strength);
         double eye = WhirlRules.EYE * strength / reach;
+        double churn = turn * t * TURN_RATE * 1.15;
+        churnCos = Math.cos(churn);
+        churnSin = Math.sin(churn);
         basin(sink, ox, oy, oz, reach, eye, strength, t, turn, seed);
         arms(sink, ox, oy, oz, reach, eye, strength, t, turn, seed);
         flecks(sink, ox, oy, oz, reach, eye, strength, t, turn, seed);
@@ -110,7 +130,7 @@ public final class WhirlArt {
         return eye + (0.8 - eye) * Math.pow(1.0 - s, 1.35);
     }
 
-    static void basin(FireMesh.Sink sink, double ox, double oy, double oz, double reach, double eye, double strength, double t, int turn,
+    private static void basin(FireMesh.Sink sink, double ox, double oy, double oz, double reach, double eye, double strength, double t, int turn,
                       int seed) {
         int n = RINGS + 1 + EYE_RINGS;
         double[] us = new double[n];
@@ -122,7 +142,7 @@ public final class WhirlArt {
         }
         double[] chops = new double[SEGMENTS + 1];
         for (int j = 0; j <= SEGMENTS; j++) {
-            chops[j] = chop(j * Math.PI * 2.0 / SEGMENTS, t, turn, seed);
+            chops[j] = chop(COS[j], SIN[j], t, seed);
         }
         double[] px = new double[(SEGMENTS + 1) * 2];
         double[] py = new double[(SEGMENTS + 1) * 2];
@@ -131,15 +151,13 @@ public final class WhirlArt {
         for (int k = 0; k < n; k++) {
             int row = (k & 1) * (SEGMENTS + 1);
             double u = us[k];
-            double spin = turned(u, t, turn);
-            double arm = armPhase(u, t, turn);
+            double r = u * reach;
+            ring(u, eye, t, turn);
             for (int j = 0; j <= SEGMENTS; j++) {
-                double a = j * Math.PI * 2.0 / SEGMENTS;
-                double r = u * reach;
-                px[row + j] = ox + Math.cos(a) * r;
+                px[row + j] = ox + COS[j] * r;
                 py[row + j] = oy + height(u, strength, chops[j]);
-                pz[row + j] = oz + Math.sin(a) * r;
-                pc[row + j] = shade(u, eye, a, spin, arm, strength, t, seed, chops[j]);
+                pz[row + j] = oz + SIN[j] * r;
+                pc[row + j] = shade(u, eye, COS[j], SIN[j], strength, t, seed, chops[j]);
             }
             if (k == 0) {
                 continue;
@@ -158,50 +176,80 @@ public final class WhirlArt {
         return turn * (t * TURN_RATE * 1.6 + TWIST * Math.log(1.0 / Math.max(0.05, u)));
     }
 
-    /** The basin's colour {@code u} out at angle {@code a} (opaque), its ridge churned by {@code chop}. */
-    static int shade(double u, double eye, double a, double spin, double arm, double strength, double t, int seed, double chop) {
-        int sea;
+    /** What a whole ring of the basin shares ({@link #ring}): the sea's colour there, how far its flow and its arms have turned, its foams. */
+    private static int ringSea;
+    private static double flowCos;
+    private static double flowSin;
+    private static double armCos;
+    private static double armSin;
+    private static double armFoam;
+    private static double crestFoam;
+    private static double rimFoam;
+    private static double lipFoam;
+
+    /** Sets what the ring {@code u} out shares, for {@link #shade}. */
+    private static void ring(double u, double eye, double t, int turn) {
         if (u > 0.85) {
-            sea = FireMesh.mix(MID_SEA, RIM_SEA, (u - 0.85) / 0.15);
+            ringSea = FireMesh.mix(MID_SEA, RIM_SEA, (u - 0.85) / 0.15);
         } else if (u > 0.55) {
-            sea = FireMesh.mix(DEEP_SEA, MID_SEA, (u - 0.55) / 0.3);
+            ringSea = FireMesh.mix(DEEP_SEA, MID_SEA, (u - 0.55) / 0.3);
         } else if (u > eye) {
-            sea = FireMesh.mix(EYE_SEA, DEEP_SEA, (u - eye) / Math.max(1.0E-6, 0.55 - eye));
+            ringSea = FireMesh.mix(EYE_SEA, DEEP_SEA, (u - eye) / Math.max(1.0E-6, 0.55 - eye));
         } else {
-            sea = FireMesh.mix(PIT, EYE_SEA, u / Math.max(1.0E-6, eye));
+            ringSea = FireMesh.mix(PIT, EYE_SEA, u / Math.max(1.0E-6, eye));
         }
+        double spin = turned(u, t, turn);
+        flowCos = Math.cos(spin);
+        flowSin = Math.sin(spin);
+        double arm = armPhase(u, t, turn);
+        armCos = Math.cos(arm);
+        armSin = Math.sin(arm);
+        armFoam = smooth((0.9 - u) / 0.1) * smooth((u - eye - 0.03) / 0.12);
+        crestFoam = 0.4 * smooth((u - 0.4) / 0.3);
+        double rim = (u - RIDGE_AT) / RIDGE_WIDTH;
+        rimFoam = Math.exp(-rim * rim);
+        double lip = (u - eye - 0.035) / 0.025;
+        lipFoam = Math.exp(-lip * lip);
+    }
+
+    /** The basin's colour {@code u} out toward ({@code cos}, {@code sin}) (opaque), its ridge churned by {@code chop}; its ring is set. */
+    private static int shade(double u, double eye, double cos, double sin, double strength, double t, int seed, double chop) {
         // the flow: noise drawn out round it, turning with its ring
-        double f = a - spin;
-        double flow = FireMesh.noise(Math.cos(f) * 2.2, Math.sin(f) * 2.2, u * 16.0 - t * 0.01, seed);
-        // its arms' foam on its face
-        double s = Math.cos(ARMS * (a - arm));
-        double foam = smooth((s - 0.72) / 0.26) * smooth((0.9 - u) / 0.1) * smooth((u - eye - 0.03) / 0.12);
-        int c = FireMesh.mix(sea, flow > 0 ? RIM_SEA : PIT, Math.abs(flow) * 0.35);
-        c = FireMesh.mix(c, FOAM, foam * 0.55 + Math.max(0.0, flow - 0.45) * 0.4 * smooth((u - 0.4) / 0.3));
+        double fx = cos * flowCos + sin * flowSin;
+        double fz = sin * flowCos - cos * flowSin;
+        double flow = FireMesh.noise(fx * 2.2, fz * 2.2, u * 16.0 - t * 0.01, seed);
+        // its arms' foam on its face: the cosine of ARMS (five) times the angle from the first
+        double foam = 0.0;
+        if (armFoam > 0.0) {
+            double c1 = cos * armCos + sin * armSin;
+            double c2 = c1 * c1;
+            foam = smooth((c1 * (c2 * (16.0 * c2 - 20.0) + 5.0) - 0.72) / 0.26) * armFoam;
+        }
+        int c = FireMesh.mix(ringSea, flow > 0 ? RIM_SEA : PIT, Math.abs(flow) * 0.35);
+        c = FireMesh.mix(c, FOAM, foam * 0.55 + Math.max(0.0, flow - 0.45) * crestFoam);
         // its ridge's churned water whiter where it stands highest, and the white water pouring over the eye's lip
-        double rim = Math.exp(-Math.pow((u - RIDGE_AT) / RIDGE_WIDTH, 2.0));
-        c = FireMesh.mix(c, FOAM, rim * (0.25 + 0.45 * smooth((chop - 0.8) / 0.4)) * (0.6 + 0.4 * flow));
-        double lip = Math.exp(-Math.pow((u - eye - 0.035) / 0.025, 2.0));
-        double lipFoam = smooth((FireMesh.noise(Math.cos(f) * 4.0, Math.sin(f) * 4.0, t * 0.03, seed + 5) + 0.2) / 0.5);
-        c = FireMesh.mix(c, FOAM, lip * 0.75 * lipFoam);
+        c = FireMesh.mix(c, FOAM, rimFoam * (0.25 + 0.45 * smooth((chop - 0.8) / 0.4)) * (0.6 + 0.4 * flow));
+        if (lipFoam > 1.0E-3) {
+            c = FireMesh.mix(c, FOAM, lipFoam * 0.75 * smooth((FireMesh.noise(fx * 4.0, fz * 4.0, t * 0.03, seed + 5) + 0.2) / 0.5));
+        }
         // still forming or fading: the sea's own colour
         c = FireMesh.mix(RIM_SEA, c, smooth(strength / 0.5));
         return 0xFF000000 | c;
     }
 
-    /** The basin's colour at the point (x, z) from its middle. */
-    static int shadeAt(double x, double z, double reach, double eye, double strength, double t, int turn, int seed) {
-        double u = Math.sqrt(x * x + z * z) / reach;
-        double a = Math.atan2(z, x);
-        return shade(u, eye, a, turned(u, t, turn), armPhase(u, t, turn), strength, t, seed, chop(a, t, turn, seed));
+    /** The basin's face at the point ({@code x}, {@code z}) from its middle, into {@link #faceY} and {@link #faceC}. */
+    private static void face(double x, double z, double reach, double eye, double strength, double t, int turn, int seed) {
+        double r = Math.sqrt(x * x + z * z);
+        double u = r / reach;
+        double cos = r > 1.0E-9 ? x / r : 1.0;
+        double sin = r > 1.0E-9 ? z / r : 0.0;
+        double chop = chop(cos, sin, t, seed);
+        ring(u, eye, t, turn);
+        faceY = height(u, strength, chop);
+        faceC = shade(u, eye, cos, sin, strength, t, seed, chop);
     }
 
-    /** The basin's height at the point (x, z) from its middle. */
-    static double heightAt(double x, double z, double reach, double strength, double t, int turn, int seed) {
-        return height(Math.sqrt(x * x + z * z) / reach, strength, chop(Math.atan2(z, x), t, turn, seed));
-    }
-
-    static void arms(FireMesh.Sink sink, double ox, double oy, double oz, double reach, double eye, double strength, double t, int turn,
+    private static void arms(FireMesh.Sink sink, double ox, double oy, double oz, double reach, double eye, double strength, double t, int turn,
                      int seed) {
         int n = ARM_STEPS + 1;
         double[] cx = new double[n];
@@ -234,14 +282,15 @@ public final class WhirlArt {
                 double lz = cz[i] - nz * w;
                 double rx = cx[i] + nx * w;
                 double rz = cz[i] + nz * w;
-                double[] row = {
-                    lx, heightAt(lx, lz, reach, strength, t, turn, seed) + 0.02, lz,
-                    cx[i], heightAt(cx[i], cz[i], reach, strength, t, turn, seed) + 0.02 + crest, cz[i],
-                    rx, heightAt(rx, rz, reach, strength, t, turn, seed) + 0.02, rz};
-                int edgeL = shadeAt(lx, lz, reach, eye, strength, t, turn, seed);
-                int edgeR = shadeAt(rx, rz, reach, eye, strength, t, turn, seed);
-                int mid = shadeAt(cx[i], cz[i], reach, eye, strength, t, turn, seed);
-                int[] cols = {edgeL, 0xFF000000 | FireMesh.mix(mid, FOAM, 0.9 * on), edgeR};
+                face(lx, lz, reach, eye, strength, t, turn, seed);
+                double lift = faceY + 0.02;
+                int edgeL = faceC;
+                face(rx, rz, reach, eye, strength, t, turn, seed);
+                double liftR = faceY + 0.02;
+                int edgeR = faceC;
+                face(cx[i], cz[i], reach, eye, strength, t, turn, seed);
+                double[] row = {lx, lift, lz, cx[i], faceY + 0.02 + crest, cz[i], rx, liftR, rz};
+                int[] cols = {edgeL, 0xFF000000 | FireMesh.mix(faceC, FOAM, 0.9 * on), edgeR};
                 if (last != null) {
                     for (int side = 0; side < 2; side++) {
                         int p = side * 3;
@@ -258,7 +307,7 @@ public final class WhirlArt {
         }
     }
 
-    static void flecks(FireMesh.Sink sink, double ox, double oy, double oz, double reach, double eye, double strength, double t, int turn,
+    private static void flecks(FireMesh.Sink sink, double ox, double oy, double oz, double reach, double eye, double strength, double t, int turn,
                        int seed) {
         for (int i = 0; i < FLECKS; i++) {
             double life = 140.0 + FireMesh.rand(seed, i * 5) * 120.0;
@@ -278,14 +327,19 @@ public final class WhirlArt {
             double am = a - turn * len * 0.35;
             double[] xs = {Math.cos(a0) * r, Math.cos(am) * (r - w), Math.cos(a) * r, Math.cos(am) * (r + w)};
             double[] zs = {Math.sin(a0) * r, Math.sin(am) * (r - w), Math.sin(a) * r, Math.sin(am) * (r + w)};
-            int tail = shadeAt(xs[0], zs[0], reach, eye, strength, t, turn, seed);
-            int head = 0xFF000000 | FireMesh.mix(shadeAt(xs[2], zs[2], reach, eye, strength, t, turn, seed), FOAM, 0.85 * on);
-            int side = 0xFF000000 | FireMesh.mix(shadeAt(xs[1], zs[1], reach, eye, strength, t, turn, seed), FOAM, 0.6 * on);
-            double lift = 0.05;
-            FireMesh.quad(sink, ox + xs[0], oy + heightAt(xs[0], zs[0], reach, strength, t, turn, seed) + lift, oz + zs[0], tail,
-                ox + xs[1], oy + heightAt(xs[1], zs[1], reach, strength, t, turn, seed) + lift, oz + zs[1], side,
-                ox + xs[2], oy + heightAt(xs[2], zs[2], reach, strength, t, turn, seed) + lift, oz + zs[2], head,
-                ox + xs[3], oy + heightAt(xs[3], zs[3], reach, strength, t, turn, seed) + lift, oz + zs[3], side);
+            double lift = oy + 0.05;
+            face(xs[0], zs[0], reach, eye, strength, t, turn, seed);
+            double y0 = faceY + lift;
+            int tail = faceC;
+            face(xs[1], zs[1], reach, eye, strength, t, turn, seed);
+            double y1 = faceY + lift;
+            int side = 0xFF000000 | FireMesh.mix(faceC, FOAM, 0.6 * on);
+            face(xs[2], zs[2], reach, eye, strength, t, turn, seed);
+            double y2 = faceY + lift;
+            int head = 0xFF000000 | FireMesh.mix(faceC, FOAM, 0.85 * on);
+            face(xs[3], zs[3], reach, eye, strength, t, turn, seed);
+            FireMesh.quad(sink, ox + xs[0], y0, oz + zs[0], tail, ox + xs[1], y1, oz + zs[1], side, ox + xs[2], y2, oz + zs[2], head,
+                ox + xs[3], faceY + lift, oz + zs[3], side);
         }
     }
 

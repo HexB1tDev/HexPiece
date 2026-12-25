@@ -221,6 +221,7 @@ public final class HakiSkin {
                 progress(id, coated(player) && !GEAR.contains(id), now);
             }
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "HakiSkin.hakiSkinTick");
             // the coat's clock never stops the game
         }
     }

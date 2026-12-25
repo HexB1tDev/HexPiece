@@ -786,7 +786,7 @@ public final class PhoenixFx {
             PhoenixRenderer.draw(pose, e.body, event.getMultiBufferSource(), event.getPackedLight());
             pose.m_85849_();
         } catch (RuntimeException failure) {
-            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: the phoenix could not be drawn", failure);
+            com.hexhaki.piece.Guard.failed(failure, "PhoenixFx.hideHuman");
         }
     }
 
@@ -956,7 +956,7 @@ public final class PhoenixFx {
                 talonLeg(pose, buffers, model, player, k, partial);
             }
         } catch (RuntimeException failure) {
-            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: the phoenix's wings could not be drawn", failure);
+            com.hexhaki.piece.Guard.failed(failure, "PhoenixFx.wings");
         }
     }
 
@@ -1250,7 +1250,7 @@ public final class PhoenixFx {
             SINK.buffer = buffers.m_6299_(type);
             draw(level, cam, partial);
         } catch (RuntimeException failure) {
-            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: a Phoenix fruit move could not be drawn", failure);
+            com.hexhaki.piece.Guard.failed(failure, "PhoenixFx.stage");
         }
         FireMesh.palette(FireMesh.BAND);
         if (SINK.buffer != null) {

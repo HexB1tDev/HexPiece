@@ -11,6 +11,7 @@
 package com.hexhaki.piece.client.npc;
 
 import com.hexhaki.piece.PieceEntities;
+import com.hexhaki.piece.client.ClientMemory;
 import com.hexhaki.piece.client.haki.ClashPortrait;
 import com.hexhaki.piece.client.render.Bulk;
 import com.hexhaki.piece.client.render.FemaleFigure;
@@ -76,7 +77,7 @@ public final class WarlordRenderer extends HumanoidMobRenderer<Warlord, PlayerMo
         float[][] shown;
     }
 
-    private static final Map<Integer, Mix> MIXES = new HashMap<>();
+    private static final Map<Integer, Mix> MIXES = ClientMemory.of(new HashMap<>());
 
     private final Model slim;
     private final Model wide;
@@ -232,6 +233,7 @@ public final class WarlordRenderer extends HumanoidMobRenderer<Warlord, PlayerMo
                     this.m_117386_().m_7695_(pose, buffers.m_6299_(RenderType.m_110473_(CLOSED[who.ordinal()])), light, overlay(w), 1.0F, 1.0F, 1.0F, 1.0F);
                 }
             } catch (RuntimeException failure) {
+                com.hexhaki.piece.Guard.failed(failure, "WarlordRenderer.drawing");
                 // a broken layer never stops him from being drawn
             }
         }
@@ -276,6 +278,7 @@ public final class WarlordRenderer extends HumanoidMobRenderer<Warlord, PlayerMo
                     pose.m_85849_();
                 }
             } catch (RuntimeException failure) {
+                com.hexhaki.piece.Guard.failed(failure, "WarlordRenderer.drawing");
                 // a broken layer never stops him from being drawn
             }
         }
@@ -403,6 +406,7 @@ public final class WarlordRenderer extends HumanoidMobRenderer<Warlord, PlayerMo
                     pose.m_85849_();
                 }
             } catch (RuntimeException failure) {
+                com.hexhaki.piece.Guard.failed(failure, "WarlordRenderer.drawing");
                 // a broken layer never stops him from being drawn
             }
         }

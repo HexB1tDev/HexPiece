@@ -2077,6 +2077,7 @@ public final class MochiMoves {
             try {
                 done = live.tick(now);
             } catch (RuntimeException failure) {
+                com.hexhaki.piece.Guard.failed(failure, "MochiMoves.mochiTick");
                 done = true;
             }
             if (done) {

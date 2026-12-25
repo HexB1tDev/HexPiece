@@ -240,6 +240,7 @@ public final class AlloFx {
             int rgb = level.m_8055_(pos).m_284242_(level, pos).f_283871_;
             return rgb == 0 ? 0x8A7054 : rgb;
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "AlloFx.ground");
             return 0x8A7054;
         }
     }
@@ -527,7 +528,7 @@ public final class AlloFx {
                 draw(en.getValue(), player, stack, buffers, camera, partial, level);
             }
         } catch (RuntimeException failure) {
-            HexPiece.LOGGER.error("HexPiece: an allosaurus could not be drawn", failure);
+            com.hexhaki.piece.Guard.failed(failure, "AlloFx.render");
             ENTRIES.clear();
         }
     }
@@ -938,7 +939,7 @@ public final class AlloFx {
             SINK.buffer = buffers.m_6299_(type);
             draw(event.getCamera().m_90583_(), event.getPartialTick());
         } catch (RuntimeException failure) {
-            HexPiece.LOGGER.error("HexPiece: a Ryu Ryu no Mi move could not be drawn", failure);
+            com.hexhaki.piece.Guard.failed(failure, "AlloFx.stage");
         }
         FireMesh.palette(FireMesh.BAND);
         if (SINK.buffer != null) {

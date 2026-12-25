@@ -241,7 +241,7 @@ public final class GateFx {
                 }
             }
         } catch (RuntimeException failure) {
-            HexPiece.LOGGER.error("HexPiece: a gate could not be drawn", failure);
+            com.hexhaki.piece.Guard.failed(failure, "GateFx.effects");
         } finally {
             FireMesh.palette(FireMesh.BAND);
         }

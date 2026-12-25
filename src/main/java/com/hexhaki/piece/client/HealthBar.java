@@ -64,6 +64,7 @@ public final class HealthBar {
                 gui.leftHeight += 10; // one row, as one row of hearts raises it
             }
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "HealthBar.hearts");
             lift = -1; // the game's hearts are gone either way; never a crash for a bar
         }
     }

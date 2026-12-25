@@ -180,6 +180,7 @@ public final class ClashFlights {
             try {
                 mastery = ProfileServer.of(player).mastery(ProfileServer.of(player).style()) / 1000.0;
             } catch (RuntimeException failure) {
+                com.hexhaki.piece.Guard.failed(failure, "ClashFlights.shot");
                 mastery = 0.0;
             }
         } else {
@@ -202,6 +203,7 @@ public final class ClashFlights {
         try {
             return com.hexhaki.fruit.FruitData.mastery(player) / 1000.0;
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "ClashFlights.fruitMastery");
             return 0.0;
         }
     }
@@ -211,6 +213,7 @@ public final class ClashFlights {
         try {
             return ProgressServer.points(player, com.hexhaki.piece.progress.Attribute.STRENGTH);
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "ClashFlights.strength");
             return 0;
         }
     }
@@ -238,6 +241,7 @@ public final class ClashFlights {
             flight.swept = now;
             return meet(flight, now);
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "ClashFlights.sweep");
             return null; // a clash never stops a flight
         }
     }
@@ -258,6 +262,7 @@ public final class ClashFlights {
             }
             return meet(flight, now);
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "ClashFlights.beam");
             return null;
         }
     }

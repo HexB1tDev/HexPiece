@@ -131,7 +131,7 @@ public final class WarlordFx {
         } catch (RuntimeException failure) {
             RUNS.clear();
             TRAILS.clear();
-            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: a warlord's effects could not be drawn", failure);
+            com.hexhaki.piece.Guard.failed(failure, "WarlordFx.stage");
         }
         buffers.m_109912_(type);
         SINK.buffer = null;

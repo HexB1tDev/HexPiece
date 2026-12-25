@@ -110,7 +110,7 @@ public final class WantedGull {
                     at[3], at[4], GullFlight.flap(t), GullFlight.holding(t), GullFlight.alpha(t));
             }
         } catch (RuntimeException failure) {
-            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: the wanted poster seagull could not be drawn", failure);
+            com.hexhaki.piece.Guard.failed(failure, "WantedGull.stage");
             FLIGHTS.clear();
         }
         if (SINK.buffer != null) {

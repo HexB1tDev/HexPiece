@@ -1108,6 +1108,7 @@ public final class HieMoves {
             try {
                 done = live.tick(now);
             } catch (RuntimeException failure) {
+                com.hexhaki.piece.Guard.failed(failure, "HieMoves.hieTick");
                 done = true;
             }
             if (done) {

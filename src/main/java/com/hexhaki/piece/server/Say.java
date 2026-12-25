@@ -79,7 +79,7 @@ public final class Say {
 
     /** The least time between two passing hints to one player (milliseconds), and when each was last told one. */
     static final long HINT_REST = 4000L;
-    private static final java.util.Map<java.util.UUID, Long> HINTED = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Map<java.util.UUID, Long> HINTED = WorldMemory.of(new java.util.concurrent.ConcurrentHashMap<>());
 
     /** A passing hint (a key that found nothing to act on): {@link #to}, but never one on the heels of another. */
     public static void hint(ServerPlayer p, Look look, String text) {

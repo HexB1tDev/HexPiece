@@ -87,8 +87,7 @@ public final class StarClock {
     public static double fist(double t, double reach) {
         if (t < SNAP) {
             double u = GomuClock.clamp(t / SNAP, 0.0, 1.0);
-            drawn(WIND, PLACE);
-            return -PLACE[0] + (PLACE[0] + GomuClock.PULLED) * u * u;
+            return -LET_GO[0] + (LET_GO[0] + GomuClock.PULLED) * u * u;
         }
         double u = GomuClock.clamp((t - SNAP) / (out(reach) - SNAP), 0.0, 1.0);
         return GomuClock.PULLED + (reach - GomuClock.PULLED) * (0.3 * (1.0 - (1.0 - u) * (1.0 - u)) + 0.7 * u);
@@ -99,7 +98,12 @@ public final class StarClock {
         return 1.0 - GomuClock.smooth(t / SNAP);
     }
 
-    private static final double[] PLACE = new double[3];
+    /** Where the fist is as it is let go, fully drawn back ({@link #drawn}). */
+    private static final double[] LET_GO = new double[3];
+
+    static {
+        drawn(WIND, LET_GO);
+    }
 
     /** How deep the fist is in the body {@code t} after it landed on it (0 to {@link #DEEP}). */
     public static double pressed(double t) {

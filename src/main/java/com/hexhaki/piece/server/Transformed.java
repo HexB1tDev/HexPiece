@@ -43,6 +43,7 @@ public final class Transformed {
         try {
             return GearData.hasFruit(player) && GearData.flag(player, "gear5");
         } catch (RuntimeException e) {
+            com.hexhaki.piece.Guard.failed(e, "Transformed.transformed");
             return false;
         }
     }

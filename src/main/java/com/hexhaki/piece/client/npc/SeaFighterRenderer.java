@@ -324,6 +324,7 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
                     pose.m_85849_();
                 }
             } catch (RuntimeException failure) {
+                com.hexhaki.piece.Guard.failed(failure, "SeaFighterRenderer.drawing");
                 // a broken layer never stops the fighter from being drawn
             }
         }
@@ -349,6 +350,7 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
                 ResourceLocation shut = CLOSED[fighter.faction() == com.hexhaki.piece.Faction.MARINE ? 1 : 0][Math.floorMod(fighter.look(), SKINS[0].length)];
                 this.m_117386_().m_7695_(pose, buffers.m_6299_(CurvedBody.own(RenderType.m_110473_(shut))), light, OverlayTexture.f_118083_, 1.0F, 1.0F, 1.0F, 1.0F);
             } catch (RuntimeException failure) {
+                com.hexhaki.piece.Guard.failed(failure, "SeaFighterRenderer.drawing");
                 // a broken layer never stops the fighter from being drawn
             }
         }
@@ -378,6 +380,7 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
                 FemaleFigure.belly(this.m_117386_().f_102810_, pose, buffers.m_6299_(skin), light, swell, false);
                 FemaleFigure.belly(this.m_117386_().f_102810_, pose, buffers.m_6299_(skin), light, swell, true);
             } catch (RuntimeException failure) {
+                com.hexhaki.piece.Guard.failed(failure, "SeaFighterRenderer.drawing");
                 // a broken layer never stops the fighter from being drawn
             }
         }

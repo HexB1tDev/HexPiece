@@ -458,7 +458,7 @@ public final class CarryFx {
                 }
             }
         } catch (RuntimeException failure) {
-            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: one carried could not be drawn", failure);
+            com.hexhaki.piece.Guard.failed(failure, "CarryFx.stage");
             RUNS.clear();
         }
         INK.buffer = null;

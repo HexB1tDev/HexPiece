@@ -15,6 +15,7 @@ import com.hexhaki.piece.fleet.FaceCull;
 import com.hexhaki.piece.fleet.LightCover;
 import com.hexhaki.piece.fleet.SailBacks;
 import com.hexhaki.piece.fleet.ShipLight;
+import com.hexhaki.piece.fleet.ShipPose;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -107,7 +108,9 @@ class LitGeo<T extends GeoAnimatable> extends GeoObjectRenderer<T> {
     }
 
     private ShipLight field;
-    private Matrix4f toShip;
+    /** Her hull's bone in her frame (live: posed as her model is, just before its first cube), and whether it is undone yet ({@link #settle}). */
+    private double[] hull;
+    private boolean toHull;
     /** Whether only what is seen is drawn now, the projection and view it is judged by, and the judge. */
     private boolean culls;
     private final float[] picture = new float[16];
@@ -160,12 +163,17 @@ class LitGeo<T extends GeoAnimatable> extends GeoObjectRenderer<T> {
     /**
      * Her lights for what is drawn next ({@code shipPose}: her frame's matrix now, as the pose stack holds it), or none (null). With a
      * frame she is drawn in the world, only what is seen of her; with none (null) in a menu, whole.
+     *
+     * <p>{@code hull}: her hull's bone (fleet/ShipPose.HULL), read as the first cube is laid down. Her lights hang on her hull and rock
+     * with it, so a face's place is taken in the hull's own frame: a plank stays where it is however she rocks and keeps its cut. (In
+     * the frame outside that bone every plank near a lantern moved at every frame and was cut anew at every one.)
      */
-    void light(ShipLight field, Matrix4f shipPose) {
+    void light(ShipLight field, Matrix4f shipPose, double[] hull) {
         this.field = field;
-        this.toShip = field == null ? null : new Matrix4f(shipPose).invert();
-        if (this.toShip != null) {
-            this.toShip.get(this.toShipMat);
+        this.hull = hull;
+        this.toHull = false;
+        if (field != null) {
+            new Matrix4f(shipPose).invert().get(this.toShipMat);
         }
         this.faces = field == null ? null : this.cuts.computeIfAbsent(field, k -> new IdentityHashMap<>());
         if (this.faces != null && this.faces.size() > MOST_FACES) {
@@ -200,6 +208,7 @@ class LitGeo<T extends GeoAnimatable> extends GeoObjectRenderer<T> {
         if (cubes.all.length == 0) {
             return;
         }
+        this.settle();
         PoseStack.Pose now = pose.m_85850_();
         this.pose(now.m_252922_());
         boolean eye = false;
@@ -236,6 +245,17 @@ class LitGeo<T extends GeoAnimatable> extends GeoObjectRenderer<T> {
                 Vector3f n = now.m_252943_().transform(this.point.set(face.normal.x, face.normal.y, face.normal.z));
                 this.face(face, n.x, n.y, n.z, buffer, packedLight, packedOverlay, red, green, blue, alpha);
             }
+        }
+    }
+
+    /** The way back into her hull's own frame, from her frame and her hull's bone as posed for this drawing (once a drawing). */
+    private void settle() {
+        if (this.toHull) {
+            return;
+        }
+        this.toHull = true;
+        if (this.field != null) {
+            ShipPose.still(this.hull, this.toShipMat);
         }
     }
 
@@ -613,12 +633,15 @@ class LitGeo<T extends GeoAnimatable> extends GeoObjectRenderer<T> {
         lit.block = block;
         lit.whole = !f.reaches(minX - AROUND, minY - AROUND, minZ - AROUND, maxX + AROUND, maxY + AROUND, maxZ + AROUND);
         if (!lit.whole) {
-            // her frame's normal: the face's as drawn, turned back
-            Vector3f n = this.toShip.transformDirection(this.point.set(fx, fy, fz));
-            double len = Math.sqrt(n.x * n.x + n.y * n.y + n.z * n.z);
-            double nx = len > 1e-6 ? n.x / len : 0.0;
-            double ny = len > 1e-6 ? n.y / len : 1.0;
-            double nz = len > 1e-6 ? n.z / len : 0.0;
+            // its normal in her hull's frame: the face's as drawn, turned back
+            float[] m = this.toShipMat;
+            double nx = m[0] * fx + m[4] * fy + m[8] * fz;
+            double ny = m[1] * fx + m[5] * fy + m[9] * fz;
+            double nz = m[2] * fx + m[6] * fy + m[10] * fz;
+            double len = Math.sqrt(nx * nx + ny * ny + nz * nz);
+            nx = len > 1e-6 ? nx / len : 0.0;
+            ny = len > 1e-6 ? ny / len : 1.0;
+            nz = len > 1e-6 ? nz / len : 0.0;
             int ns = Math.max(1, Math.min(MOST, (int) Math.ceil(dist(at, 0, 1) / STEP)));
             int nt = Math.max(1, Math.min(MOST, (int) Math.ceil(dist(at, 0, 3) / STEP)));
             int w = ns + 1;

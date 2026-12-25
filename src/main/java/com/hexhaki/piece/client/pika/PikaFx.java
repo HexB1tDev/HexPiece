@@ -670,7 +670,7 @@ public final class PikaFx {
             CLONE_LIGHT.replay(SINK);
             draw(level, cam, partial);
         } catch (RuntimeException failure) {
-            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: a Light fruit move could not be drawn", failure);
+            com.hexhaki.piece.Guard.failed(failure, "PikaFx.stage");
             clear();
         }
         SKIN.end();

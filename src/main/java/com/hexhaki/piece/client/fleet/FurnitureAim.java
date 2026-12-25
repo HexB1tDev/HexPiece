@@ -404,6 +404,7 @@ public final class FurnitureAim {
             Prism g = Dockyard.ghost(at, shown);
             KitAim.box(f, s.hullShown, cam, g.cx, g.cz, g.ux, g.uz, g.a, g.b, g.minY, g.maxY, rgb, pulse);
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "FurnitureAim.stage");
             ship = -1;
         }
         if (KitAim.SINK.buffer != null) {

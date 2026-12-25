@@ -80,6 +80,7 @@ public final class KatanaItemRenderer extends BlockEntityWithoutLevelRenderer {
             }
             // the third-person hands, the head and the inventory: nothing here (the sword layer, or the icon)
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "KatanaItemRenderer.drawing");
             // a katana that cannot be drawn never stops the frame
         }
     }

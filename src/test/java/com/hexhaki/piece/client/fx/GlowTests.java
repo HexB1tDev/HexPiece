@@ -29,6 +29,7 @@ public final class GlowTests {
         window();
         hand();
         units();
+        sorted();
         packs();
         biomes();
         Check.done("GlowTests");
@@ -95,8 +96,39 @@ public final class GlowTests {
         Glow.stage(true, false);
     }
 
+    /** A frame without anything worn: far to near, as they came where they are as far; what nobody can see is not kept. */
+    static void sorted() {
+        Matrix4f here = null; // placed already
+        Glow.stage(true, false);
+        Glow.stage(false, true);
+        java.util.Random random = new java.util.Random(9);
+        double[] far = new double[30_000]; // far more than the arrays begin with
+        for (int i = 0; i < far.length; i++) {
+            far[i] = 1 + random.nextInt(4_000) * 0.01;
+            Check.that(Glow.take(here, at(far[i]), i % 3 == 0 ? SOLID : LIGHT), "kept");
+        }
+        Check.that(Glow.sorted() == far.length, "every quad once");
+        for (int i = 1; i < far.length; i++) {
+            int a = Glow.drawn(i - 1);
+            int b = Glow.drawn(i);
+            Check.that(far[a] > far[b] || far[a] == far[b] && a < b, "far to near, as they came: " + a + " then " + b);
+        }
+        Glow.stage(true, false);
+        Glow.stage(false, true);
+        Check.that(Glow.take(here, at(-3), LIGHT) && Glow.kept() == 0, "a quad behind the eye is not kept");
+        double[] through = at(-3);
+        through[2] = -1.0;
+        Check.that(Glow.take(here, through, LIGHT) && Glow.kept() == 4, "one that reaches past the eye is");
+        Check.that(Glow.take(here, at(3), new int[] {0x00FFFFFF, 0x00FFFFFF, 0, 0}) && Glow.kept() == 4, "a quad with no light is not kept");
+        for (int k = 0; k < 8; k++) {
+            Check.that(Glow.vertex(here, k, 0, k < 4 ? 2 : -2, 1, 1, 1, 0.5F), "a writer that gives corner after corner is still collected");
+        }
+        Check.that(Glow.kept() == 8 && Glow.sorted() == 2, "and only its quad behind the eye let go");
+        Glow.stage(true, false);
+    }
+
     private static double[] at(double far) {
-        return new double[] {-1, -1, far, 1, -1, far, 1, 1, far, -1, 1, far};
+        return new double[] {-1, -1, -far, 1, -1, -far, 1, 1, -far, -1, 1, -far}; // (ahead of the eye: it looks down -z)
     }
 
     static void packs() {

@@ -129,6 +129,7 @@ public final class GunHand {
             }
             failures = 0;
         } catch (RuntimeException | LinkageError failure) {
+            com.hexhaki.piece.Guard.failed(failure, "GunHand.gunHand");
             failures++;
             restUntil = System.nanoTime() + 10_000_000_000L; // a frame lost, never a strobe between this and the game's hand
         }

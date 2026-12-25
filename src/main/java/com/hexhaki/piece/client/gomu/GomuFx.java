@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.client.gomu;
 
+import com.hexhaki.piece.client.ClientMemory;
 import com.hexhaki.piece.client.render.Bulk;
 import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.gomu.GomuArm;
@@ -751,7 +752,7 @@ public final class GomuFx {
     // ------------------------------------------------------------------------------------------------------ the body
 
     private static ModelPart[] hidden;
-    private static final Set<Integer> LEANED = new HashSet<>();
+    private static final Set<Integer> LEANED = ClientMemory.of(new HashSet<>());
 
     /** The user's body without the arms the move stretches, turned the way it throws them, leaning as it flies or swings. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -1039,7 +1040,7 @@ public final class GomuFx {
                 StarBend.trails(SINK, level, cam, partial);
             }
         } catch (RuntimeException failure) {
-            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: the Nika fruit's arms could not be drawn", failure);
+            com.hexhaki.piece.Guard.failed(failure, "GomuFx.stage");
             RUNS.clear();
             BURSTS.clear();
         }

@@ -158,6 +158,7 @@ public final class OuterLayers {
             }
             return taken;
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "OuterLayers.off");
             return 0;
         }
     }
@@ -172,6 +173,7 @@ public final class OuterLayers {
             Vec3f bend = stack.get3DTransform("body", TransformType.BEND, partial, new Vec3f(0.0F, 0.0F, 0.0F));
             return Math.abs(bend.getY()) > MOST_BEND;
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "OuterLayers.bent");
             return false;
         }
     }

@@ -333,6 +333,7 @@ public final class MaserFx {
             }
             buffers.m_109912_(type);
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "MaserFx.stage");
             buffers.m_109912_(type);
             CANNONS.clear(); // never stops the game
             BOOMS.clear();

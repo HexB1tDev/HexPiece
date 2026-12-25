@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.client.fx;
 
+import com.hexhaki.piece.client.ClientMemory;
 import java.util.HashSet;
 import java.util.Set;
 import net.minecraft.client.model.PlayerModel;
@@ -31,7 +32,7 @@ import net.minecraftforge.fml.common.Mod;
 public final class StandUp {
     /** How far down the game draws a sneaking player (PlayerRenderer's offset). */
     static final double CROUCH_DROP = 0.125;
-    private static final Set<Integer> RAISED = new HashSet<>();
+    private static final Set<Integer> RAISED = ClientMemory.of(new HashSet<>());
 
     private StandUp() {
     }

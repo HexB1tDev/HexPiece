@@ -134,7 +134,7 @@ public final class NikaPow {
                 NikaArt.pow(SINK, x, y, z, p.wx, p.wy, p.wz, now - p.born, p.size, p.seed);
             }
         } catch (RuntimeException failure) {
-            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: Dawn Pistol's POW could not be drawn", failure);
+            com.hexhaki.piece.Guard.failed(failure, "NikaPow.stage");
             POWS.clear();
         }
         if (SINK.buffer != null) {

@@ -14,6 +14,7 @@ import com.hexhaki.client.devilfruit.RemoteGearStates;
 import com.hexhaki.client.devilfruit.render.RubberLimbGeometry;
 import com.hexhaki.client.devilfruit.render.RubberLimbMesh;
 import com.hexhaki.devilfruit.data.BajrangPhase;
+import com.hexhaki.piece.client.ClientMemory;
 import com.hexhaki.piece.client.render.Bulk;
 import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.gear.NikaArt;
@@ -45,9 +46,13 @@ public final class NikaFist {
     /** The hand cube drawn at this share of its size (inside the rounded fist). */
     static final float HIDE = 0.5F;
     /** Each player's slam: the game time (and the partial tick) it began. */
-    static final Map<Integer, Double> SLAMS = new HashMap<>();
+    static final Map<Integer, Double> SLAMS = ClientMemory.of(new HashMap<>());
     static AbstractClientPlayer player;
     static double now;
+
+    static {
+        ClientMemory.holds(() -> player = null);
+    }
 
     private NikaFist() {
     }
@@ -97,7 +102,7 @@ public final class NikaFist {
         try {
             fist(pose, out, light, start, end, side, hand, slim);
         } catch (RuntimeException failure) {
-            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: the Bajrang Gun's fist could not be drawn", failure);
+            com.hexhaki.piece.Guard.failed(failure, "NikaFist.emitSkin");
         }
     }
 

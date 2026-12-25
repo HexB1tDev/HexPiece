@@ -124,6 +124,33 @@ public final class ShipPose {
     }
 
     /**
+     * {@link #swayed} undone: {@code m} (sixteen numbers, column by column), a way into her frame, made the way into her hull's own frame,
+     * where her planks and all that is fixed to them stay put however she rocks (client/fleet/LitGeo keeps what it worked out for a face
+     * by its place there).
+     */
+    public static void still(double[] bone, float[] m) {
+        double cx = Math.cos(bone[0]);
+        double sx = Math.sin(bone[0]);
+        double cy = Math.cos(bone[1]);
+        double sy = Math.sin(bone[1]);
+        double cz = Math.cos(bone[2]);
+        double sz = Math.sin(bone[2]);
+        for (int o = 0; o < 16; o += 4) {
+            boolean place = o == 12; // (the way's own place: moved too; its three directions only turned)
+            double x = m[o] + (place ? bone[3] / 16.0 : 0.0);
+            double y = m[o + 1] - (place ? bone[4] / 16.0 : 0.0);
+            double z = m[o + 2] - (place ? bone[5] / 16.0 : 0.0);
+            double x1 = x * cz + y * sz;
+            double y1 = y * cz - x * sz;
+            double x2 = x1 * cy - z * sy;
+            double z2 = x1 * sy + z * cy;
+            m[o] = (float) (x2 / bone[6]);
+            m[o + 1] = (float) ((y1 * cx + z2 * sx) / bone[7]);
+            m[o + 2] = (float) ((z2 * cx - y1 * sx) / bone[8]);
+        }
+    }
+
+    /**
      * Her bones at a moment: {@code seconds} of her life, her way (blocks a tick, signed), her sails shown (0 furled, 1 set), her anchor
      * shown (0 home, 1 let go), her rudder (-1 hard to port, 1 hard to starboard), each gun's traverse and elevation (degrees) and the
      * seconds since it fired (negative or huge: not lately). The map is this pose's own, refilled each call.

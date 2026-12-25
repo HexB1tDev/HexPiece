@@ -299,6 +299,16 @@ public final class BossMotion {
 
     /** The segments of an arm, a tentacle's and each of the Kraken's eight (arm_01 to arm_10; the tip beyond them). */
     static final int SEGMENTS = 10;
+    /** The segments' bones: a tentacle's own arm first (arm_01 to arm_10), then each of the Kraken's eight (arm_01_01 to arm_08_10). */
+    private static final String[][] ARM = new String[9][SEGMENTS + 1];
+
+    static {
+        for (int n = 0; n < ARM.length; n++) {
+            for (int k = 1; k <= SEGMENTS; k++) {
+                ARM[n][k] = n == 0 ? String.format(java.util.Locale.ROOT, "arm_%02d", k) : String.format(java.util.Locale.ROOT, "arm_%02d_%02d", n, k);
+            }
+        }
+    }
 
     static void tentacleLife(String clip, Life life, BeastRig rig, double[][] pose) {
         if (life.age >= 0.0) {
@@ -307,14 +317,14 @@ public final class BossMotion {
             for (int k = 0; k < SEGMENTS; k++) {
                 // a wave running up the arm, stronger toward its tip, and a second one across it
                 double amp = (0.016 + 0.0075 * k) * w;
-                add(rig, pose, String.format("arm_%02d", k + 1), amp * Math.sin(a * 2.3 - k * 0.62), 0.0,
+                add(rig, pose, ARM[0][k + 1], amp * Math.sin(a * 2.3 - k * 0.62), 0.0,
                     amp * 0.85 * Math.sin(a * 1.7 - k * 0.5 + 1.3));
             }
             add(rig, pose, "root", 0.0, 0.18 * w * Math.sin(a * 0.45), 0.0);
         }
         if (life.hurt > 0.0) {
             for (int k = 0; k < SEGMENTS; k++) {
-                add(rig, pose, String.format("arm_%02d", k + 1), 0.05 * life.hurt, 0.0, 0.035 * life.hurt * Math.sin(k * 1.7));
+                add(rig, pose, ARM[0][k + 1], 0.05 * life.hurt, 0.0, 0.035 * life.hurt * Math.sin(k * 1.7));
             }
         }
     }
@@ -327,7 +337,7 @@ public final class BossMotion {
             arms(rig, pose, (n, k) -> w * (0.016 + 0.0072 * k) * Math.sin(a * 1.7 - k * 0.44 + n * 0.79), 0.0);
             for (int n = 1; n <= 8; n++) {
                 for (int k = 2; k <= SEGMENTS; k++) {
-                    add(rig, pose, String.format("arm_%02d_%02d", n, k), 0.0, w * (0.016 + 0.0056 * k) * Math.sin(a * 1.3 - k * 0.48 + n * 1.9),
+                    add(rig, pose, ARM[n][k], 0.0, w * (0.016 + 0.0056 * k) * Math.sin(a * 1.3 - k * 0.48 + n * 1.9),
                         0.0);
                 }
             }
@@ -354,7 +364,7 @@ public final class BossMotion {
             for (int k = 1; k <= SEGMENTS; k++) {
                 double phi = curl.at(n, k);
                 // about the axis across the arm (up x its way turns it down): (-dz, 0, dx) lifts it for +phi... so -phi lifts
-                add(rig, pose, String.format("arm_%02d_%02d", n, k), phi * d[1], sway, -phi * d[0]);
+                add(rig, pose, ARM[n][k], phi * d[1], sway, -phi * d[0]);
             }
         }
     }
@@ -367,8 +377,8 @@ public final class BossMotion {
         if (ways == null) {
             ways = new double[9][];
             for (int i = 1; i <= 8; i++) {
-                int a = rig.index(String.format("arm_%02d_01", i));
-                int b = rig.index(String.format("arm_%02d_%02d", i, SEGMENTS));
+                int a = rig.index(ARM[i][1]);
+                int b = rig.index(ARM[i][SEGMENTS]);
                 if (a < 0 || b < 0) {
                     continue;
                 }

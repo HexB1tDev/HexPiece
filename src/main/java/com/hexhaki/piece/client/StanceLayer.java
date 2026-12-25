@@ -128,6 +128,7 @@ public final class StanceLayer {
             try {
                 update(level, id);
             } catch (RuntimeException failure) {
+                com.hexhaki.piece.Guard.failed(failure, "StanceLayer.tick");
                 PLAYING.remove(id); // a stance never stops the game
             }
         }

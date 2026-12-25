@@ -132,6 +132,7 @@ public final class FirstPersonLegs {
         try {
             draw(event, player, StylePoser.sample(move, ticks), partial);
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "FirstPersonLegs.stage");
             move = null; // a leg never stops the game
         }
     }

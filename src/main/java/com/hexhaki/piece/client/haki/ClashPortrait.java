@@ -54,6 +54,7 @@ public final class ClashPortrait {
             }
             body(graphics, who, x, feet, scale, dark);
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "ClashPortrait.draw");
             // a picture that cannot be drawn is left out
         } finally {
             RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);

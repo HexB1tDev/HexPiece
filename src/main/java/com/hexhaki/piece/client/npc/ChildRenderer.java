@@ -156,6 +156,7 @@ public final class ChildRenderer extends HumanoidMobRenderer<Child, PlayerModel<
                 ResourceLocation shut = CLOSED[Math.floorMod(child.look(), CLOSED.length)];
                 this.m_117386_().m_7695_(pose, buffers.m_6299_(RenderType.m_110473_(shut)), light, OverlayTexture.f_118083_, 1.0F, 1.0F, 1.0F, 1.0F);
             } catch (RuntimeException failure) {
+                com.hexhaki.piece.Guard.failed(failure, "ChildRenderer.drawing");
                 // a broken layer never stops the child from being drawn
             }
         }

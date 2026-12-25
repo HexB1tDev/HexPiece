@@ -77,6 +77,7 @@ public final class ClashBoard {
         try {
             met = Clashes.landing(player, player.m_9236_().m_46467_(), other -> com.hexhaki.fruit.FruitUtil.foe(player, other));
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "ClashBoard.lands");
             met = false; // a clash never stops the blow
         }
         landed(player);
@@ -128,6 +129,7 @@ public final class ClashBoard {
             try {
                 swing.stop().run();
             } catch (RuntimeException failure) {
+                com.hexhaki.piece.Guard.failed(failure, "ClashBoard.stop");
                 // a move that fails to stop never stops the clash
             }
         }
@@ -137,6 +139,7 @@ public final class ClashBoard {
         try {
             return !swing.who().m_213877_() && swing.who().m_6084_() && swing.live().getAsBoolean();
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "ClashBoard.alive");
             return false;
         }
     }

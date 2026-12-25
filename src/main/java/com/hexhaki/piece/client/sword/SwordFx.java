@@ -200,6 +200,7 @@ public final class SwordFx {
             try {
                 drawTrails(event.getPoseStack(), event.getCamera().m_90583_());
             } catch (RuntimeException failure) {
+                com.hexhaki.piece.Guard.failed(failure, "SwordFx.stage");
                 TRAILS.clear();
             }
         }

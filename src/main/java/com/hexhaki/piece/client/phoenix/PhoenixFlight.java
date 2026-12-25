@@ -11,6 +11,7 @@
 package com.hexhaki.piece.client.phoenix;
 
 import com.hexhaki.HexHaki;
+import com.hexhaki.piece.client.ClientMemory;
 import com.hexhaki.piece.phoenix.KickScene;
 import com.hexhaki.piece.phoenix.PhoenixRules;
 import com.hexhaki.piece.phoenix.SemiFlight;
@@ -333,7 +334,7 @@ public final class PhoenixFlight {
         LEANT.add(body.m_19879_());
     }
 
-    static final Set<Integer> LEANT = new HashSet<>();
+    static final Set<Integer> LEANT = ClientMemory.of(new HashSet<>());
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void unlean(net.minecraftforge.client.event.RenderPlayerEvent.Post event) {

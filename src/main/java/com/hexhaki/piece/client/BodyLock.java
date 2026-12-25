@@ -144,6 +144,7 @@ public final class BodyLock {
                 before = null;
             }
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "BodyLock.tick");
             before = null; // the camera stays as it is
         }
     }

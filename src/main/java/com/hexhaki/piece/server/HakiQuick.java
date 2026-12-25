@@ -104,6 +104,7 @@ public final class HakiQuick {
                 }
             }
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "HakiQuick.tidy");
             // the slots stay as they were
         } finally {
             tidying = false;
@@ -115,6 +116,7 @@ public final class HakiQuick {
         try {
             Binds.sync(player);
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "HakiQuick.styleChanged");
             // sent at the next login
         }
     }

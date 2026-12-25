@@ -170,6 +170,7 @@ public final class ConquerorClashFx {
                 dx / l, dz / l, 3.0F, m.colorA() | 0xFF000000, m.colorB() | 0xFF000000, m.a(), m.b(),
                 S2CClash.CLASH | S2CClash.OVERWHELMED | S2CClash.CONQUEROR));
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "ConquerorClashFx.collide");
             // the frame never stops the clash
         }
         HakiBolts.clash(level, meet.f_82479_, meet.f_82480_, meet.f_82481_, 1.3, 3.0F, m.colorA() & 0xFFFFFF, m.colorB() & 0xFFFFFF,

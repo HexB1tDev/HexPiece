@@ -103,6 +103,7 @@ public final class FormAim {
             shown = Math.abs(screenX) <= 1.0F && Math.abs(screenY) <= 1.0F;
             onBody = body;
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "FormAim.render");
             shown = false;
         }
     }

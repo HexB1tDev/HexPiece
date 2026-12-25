@@ -43,7 +43,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 public final class BossServer {
     /** The live bosses by kind ("kraken", "dragon"), and when each kind may come again (game time). */
     private static final Map<String, UUID> LIVE = WorldMemory.of(new HashMap<>());
-    private static final Map<String, Long> REST_UNTIL = new HashMap<>();
+    private static final Map<String, Long> REST_UNTIL = WorldMemory.of(new HashMap<>());
 
     private BossServer() {
     }

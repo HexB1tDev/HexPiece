@@ -12,6 +12,7 @@ package com.hexhaki.piece.client.mochi;
 
 import com.hexhaki.fruit.Fruit;
 import com.hexhaki.fruit.client.ClientKits;
+import com.hexhaki.piece.client.ClientMemory;
 import com.hexhaki.piece.client.fx.PieceFx;
 import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.mochi.MochiDraw;
@@ -1007,7 +1008,7 @@ public final class MochiFx {
             SINK.buffer = buffers.m_6299_(type);
             draw(minecraft, level, cam, partial);
         } catch (RuntimeException failure) {
-            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: a Mochi fruit move could not be drawn", failure);
+            com.hexhaki.piece.Guard.failed(failure, "MochiFx.stage");
             clear();
         }
         if (SINK.buffer != null) {
@@ -1074,7 +1075,7 @@ public final class MochiFx {
     /** 3.6.4: a Lotus donut's place and way (the render thread only). */
     private static final double[] DONUT_AT = new double[6];
     /** 3.6.4: the bodies the Lotus combo has in the air turned like rag dolls this frame (their pose pushed: popped after they are drawn). */
-    private static final java.util.Set<LivingEntity> TUMBLING = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+    private static final java.util.Set<LivingEntity> TUMBLING = ClientMemory.of(java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()));
 
     /**
      * 3.6.4: the body the Lotus combo strikes is pushed about like a rag doll, the way each punch comes from: the one it has in the

@@ -253,7 +253,7 @@ public final class NoroFx {
             SINK.buffer = buffers.m_6299_(type);
             draw(level, cam, partial);
         } catch (RuntimeException failure) {
-            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: a Noro fruit move could not be drawn", failure);
+            com.hexhaki.piece.Guard.failed(failure, "NoroFx.stage");
             clear();
         }
         if (SINK.buffer != null) {

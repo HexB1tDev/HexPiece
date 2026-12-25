@@ -58,6 +58,10 @@ import org.joml.Vector3f;
  * cut the ones behind it out by its depth. A unit stands in the order as one thing, at its own point's distance; its quads are drawn one
  * after another as they were given (or far to near among themselves), light alone, and its depth is written after all of them. A frame
  * without a unit is drawn as ever, in one batch.
+ *
+ * <p>The order is made here ({@link #sorted}) for every frame, by plain numbers in arrays that are kept: the game's own sort makes an object
+ * for every quad and compares them through one another, which costs a big move more than drawing it does. What cannot be seen is not kept
+ * at all: a quad wholly behind the eye, and one with no light in any corner.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class Glow {
@@ -80,6 +84,8 @@ public final class Glow {
     private static float[] unitFar = new float[64];
     private static boolean[] unitSorted = new boolean[64];
     private static int unitNow;
+    /** The frame's quads in their order, one number each ({@link #place}), kept from frame to frame. */
+    private static long[] keys = new long[4096];
 
     private Glow() {
     }
@@ -103,6 +109,9 @@ public final class Glow {
         }
         if (vertices + 4 > MOST_QUADS * 4 || !late && solid) {
             return false;
+        }
+        if ((argb[0] | argb[1] | argb[2] | argb[3]) >>> 24 == 0) {
+            return true; // no light at all: the game's shader would throw every pixel of it away
         }
         room(4);
         owner[vertices >> 2] = unitNow;
@@ -190,6 +199,11 @@ public final class Glow {
         data[i + 5] = b;
         data[i + 6] = a;
         vertices++;
+        // the eye looks down -z: a quad with all of its corners behind it is let go again (the view's bobbing turns it far less than that)
+        if ((vertices & 3) == 0 && data[i + 2] > 0.0F && data[i + 2 - STRIDE] > 0.0F && data[i + 2 - 2 * STRIDE] > 0.0F
+            && data[i + 2 - 3 * STRIDE] > 0.0F) {
+            vertices -= 4;
+        }
     }
 
     /** Opens the window at the sky, before anything that draws effects; a frame whose particle stage never came is dropped. */
@@ -258,13 +272,18 @@ public final class Glow {
                 parts(buffers, textured);
                 return;
             }
-            RenderType type = textured ? Types.GLOW_TEXTURED : Types.GLOW;
+            RenderType type = textured ? Types.LOOSE_TEXTURED : Types.LOOSE;
             VertexConsumer out = buffers.m_6299_(type);
-            for (int v = 0; v < vertices; v++) {
-                corner(out, v, textured);
+            int quads = sorted();
+            for (int q = 0; q < quads; q++) {
+                int v = (int) keys[q] * 4;
+                for (int k = 0; k < 4; k++) {
+                    corner(out, v + k, textured);
+                }
             }
             buffers.m_109912_(type);
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "Glow.glowClose");
             // one frame's effects never stop the game
         } finally {
             vertices = 0;
@@ -272,6 +291,7 @@ public final class Glow {
             if (data.length > STRIDE * 4 * 65536) {
                 data = new float[STRIDE * 4 * 4096]; // a rare huge frame does not keep its memory
                 owner = new int[4096];
+                keys = new long[4096];
             }
         }
     }
@@ -325,6 +345,24 @@ public final class Glow {
 
     private static float solid(int v) {
         return data[v * STRIDE + 6];
+    }
+
+    /** A frame without units: {@link #keys} filled with its quads far to near, those as far as one another as they came; returns how many. */
+    static int sorted() {
+        int quads = vertices >> 2;
+        if (keys.length < quads) {
+            keys = new long[Math.max(quads, keys.length * 2)];
+        }
+        for (int q = 0; q < quads; q++) {
+            keys[q] = place(far(q), q);
+        }
+        Arrays.sort(keys, 0, quads);
+        return quads;
+    }
+
+    /** The quad drawn {@code i}th of a frame {@link #sorted}. */
+    static int drawn(int i) {
+        return (int) keys[i];
     }
 
     /**
@@ -389,19 +427,7 @@ public final class Glow {
 
     /** Holds the render type; a subclass of RenderType only to reach the shared state shards, never made. */
     abstract static class Types extends RenderType {
-        /**
-         * Position and colour with the plain position_color shader (unlit, as the game's debug quads), alpha blended, both faces,
-         * depth tested and written, sorted far to near on upload, into the particles' target (the main target unless Fabulous).
-         */
-        static final RenderType GLOW = RenderType.m_173215_("hexpiece_glow", DefaultVertexFormat.f_85815_, VertexFormat.Mode.QUADS, 256, false,
-            true, RenderType.CompositeState.m_110628_()
-                .m_173292_(RenderStateShard.f_173104_)
-                .m_110685_(RenderStateShard.f_110139_)
-                .m_110661_(RenderStateShard.f_110110_)
-                .m_110675_(RenderStateShard.f_110126_)
-                .m_110691_(false));
-
-        /** The same with a white texture, for a shader pack that reads plain coloured quads as overlays. */
+        /** Plain coloured quads for a writer that draws for itself ({@link Glow#mesh}), with a white texture, sorted by the game on upload. */
         static final RenderType GLOW_TEXTURED = RenderType.m_173215_("hexpiece_glow_textured", DefaultVertexFormat.f_85819_,
             VertexFormat.Mode.QUADS, 256, false, true, RenderType.CompositeState.m_110628_()
                 .m_173292_(new RenderStateShard.ShaderStateShard(GameRenderer::m_172820_))
@@ -411,7 +437,12 @@ public final class Glow {
                 .m_110675_(RenderStateShard.f_110126_)
                 .m_110691_(false));
 
-        /** The same three ways for a frame with units, whose order is made here: loose quads, a unit's light, and then its depth. */
+        /**
+         * What is kept, in the order it is given ({@link Glow#sorted}, {@link Glow#order}): position and colour with the plain position_color
+         * shader (unlit, as the game's debug quads), alpha blended, both faces, depth tested, into the particles' target (the main target
+         * unless Fabulous). Loose quads write their depth too; a unit gives its light and then its depth. The same three with a white texture
+         * for a shader pack that reads plain coloured quads as overlays.
+         */
         static final RenderType LOOSE = plain("hexpiece_glow_loose", RenderStateShard.f_110114_);
         static final RenderType LIGHT = plain("hexpiece_glow_light", RenderStateShard.f_110115_);
         static final RenderType DEPTH = plain("hexpiece_glow_depth", RenderStateShard.f_110116_);

@@ -297,6 +297,7 @@ public final class ItoMoves {
         try {
             return com.hexhaki.data.HakiData.flag(player, "armamentOn");
         } catch (RuntimeException e) {
+            com.hexhaki.piece.Guard.failed(e, "ItoMoves.coated");
             return false;
         }
     }
@@ -1668,6 +1669,7 @@ public final class ItoMoves {
             try {
                 done = live.tick(now);
             } catch (RuntimeException failure) {
+                com.hexhaki.piece.Guard.failed(failure, "ItoMoves.itoTick");
                 done = true;
             }
             if (done) {

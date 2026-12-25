@@ -36,6 +36,7 @@ public final class ConquerorCharge {
             ConquerorRelease.charging(player, charging, charging ? HakiData.integer(player, "conquerorCharge") : 0);
             ConquerorAura.charging(player, charging);
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "ConquerorCharge.playerTick");
             // a charge's sound never stops the game
         }
     }

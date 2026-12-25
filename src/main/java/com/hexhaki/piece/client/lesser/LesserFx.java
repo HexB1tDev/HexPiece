@@ -235,7 +235,7 @@ public final class LesserFx {
             draw(level, cam, partial);
             bursts(minecraft, level, cam, partial);
         } catch (RuntimeException failure) {
-            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: a lesser fruit's move could not be drawn", failure);
+            com.hexhaki.piece.Guard.failed(failure, "LesserFx.stage");
             SPLITS.clear();
             SCATTERS.clear();
             SPHERES.clear();

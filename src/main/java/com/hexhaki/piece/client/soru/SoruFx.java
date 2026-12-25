@@ -914,6 +914,7 @@ public final class SoruFx {
             }
             buffers.m_109912_(type);
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "SoruFx.stage");
             buffers.m_109912_(type);
             PAIRS.clear(); // the homies never stop the game
             POCUSES.clear();

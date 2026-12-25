@@ -1338,6 +1338,7 @@ public final class GuraMoves {
             try {
                 done = live.tick(now);
             } catch (RuntimeException failure) {
+                com.hexhaki.piece.Guard.failed(failure, "GuraMoves.guraTick");
                 done = true;
             }
             if (done) {

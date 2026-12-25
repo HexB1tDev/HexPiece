@@ -613,7 +613,7 @@ public final class DuoFx {
                 bodies(minecraft, run, buffers, partial);
             }
         } catch (RuntimeException failure) {
-            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: a scene at a decoration could not be drawn", failure);
+            com.hexhaki.piece.Guard.failed(failure, "DuoFx.stage");
             RUNS.clear();
         }
         INK.buffer = null;

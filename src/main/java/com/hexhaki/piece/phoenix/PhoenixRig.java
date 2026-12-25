@@ -300,30 +300,29 @@ public final class PhoenixRig {
         return out;
     }
 
-    final double[] v = new double[3];
-
     void add(Map<String, double[]> out, String name, double seconds, double w) {
         ShipClips.Clip c = this.clips.get(name);
         if (c == null || w <= 1.0E-4) {
             return;
         }
         double t = c.time(seconds);
+        double[] v = new double[3]; // (its own: the server asks the same rig while a frame is drawn)
         for (ShipClips.Track track : c.tracks()) {
             double[] p = out.get(track.bone());
             if (p == null) {
                 continue;
             }
             if (track.rotation() != null) {
-                track.rotation().sample(t, this.v);
-                p[0] += Math.toRadians(-this.v[0]) * w;
-                p[1] += Math.toRadians(-this.v[1]) * w;
-                p[2] += Math.toRadians(this.v[2]) * w;
+                track.rotation().sample(t, v);
+                p[0] += Math.toRadians(-v[0]) * w;
+                p[1] += Math.toRadians(-v[1]) * w;
+                p[2] += Math.toRadians(v[2]) * w;
             }
             if (track.position() != null) {
-                track.position().sample(t, this.v);
-                p[3] += this.v[0] * w;
-                p[4] += this.v[1] * w;
-                p[5] += this.v[2] * w;
+                track.position().sample(t, v);
+                p[3] += v[0] * w;
+                p[4] += v[1] * w;
+                p[5] += v[2] * w;
             }
         }
     }
@@ -335,22 +334,23 @@ public final class PhoenixRig {
             return;
         }
         double t = c.time(time);
+        double[] v = new double[3]; // (its own: the server asks the same rig while a frame is drawn)
         for (ShipClips.Track track : c.tracks()) {
             double[] p = out.get(track.bone());
             if (p == null || only != null && !under(track.bone(), only)) {
                 continue;
             }
             if (track.rotation() != null) {
-                track.rotation().sample(t, this.v);
-                p[0] += (Math.toRadians(-this.v[0]) - p[0]) * w;
-                p[1] += (Math.toRadians(-this.v[1]) - p[1]) * w;
-                p[2] += (Math.toRadians(this.v[2]) - p[2]) * w;
+                track.rotation().sample(t, v);
+                p[0] += (Math.toRadians(-v[0]) - p[0]) * w;
+                p[1] += (Math.toRadians(-v[1]) - p[1]) * w;
+                p[2] += (Math.toRadians(v[2]) - p[2]) * w;
             }
             if (track.position() != null) {
-                track.position().sample(t, this.v);
-                p[3] += (this.v[0] - p[3]) * w;
-                p[4] += (this.v[1] - p[4]) * w;
-                p[5] += (this.v[2] - p[5]) * w;
+                track.position().sample(t, v);
+                p[3] += (v[0] - p[3]) * w;
+                p[4] += (v[1] - p[4]) * w;
+                p[5] += (v[2] - p[5]) * w;
             }
         }
     }

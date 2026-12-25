@@ -54,6 +54,7 @@ public final class Bubbles {
                 }
             }
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "Bubbles.say");
             // words never stop the game
         }
     }

@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.client.npc;
 
+import com.hexhaki.piece.client.ClientMemory;
 import com.hexhaki.piece.landing.Column;
 import com.hexhaki.piece.npc.SeaFighter;
 import java.util.HashMap;
@@ -26,7 +27,7 @@ final class Ranks {
     /** Ticks to fall into step, or out of it. */
     private static final float EASE = 9.0F;
     /** By entity: its own age when last drawn, and how far in step it was. */
-    private static final Map<Integer, float[]> IN = new HashMap<>();
+    private static final Map<Integer, float[]> IN = ClientMemory.of(new HashMap<>());
 
     private Ranks() {
     }

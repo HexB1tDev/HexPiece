@@ -256,6 +256,7 @@ public final class AirFx {
         try {
             draw(event.getPoseStack(), event.getCamera().m_90583_(), level, event.getPartialTick());
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "AirFx.airStage");
             clear(); // air never stops the game
         }
     }

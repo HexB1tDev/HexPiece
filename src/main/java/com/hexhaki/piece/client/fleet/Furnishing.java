@@ -79,7 +79,7 @@ final class Furnishing implements GeoAnimatable {
         if (renderer == null) {
             renderer = new LitGeo<>(MODEL);
         }
-        renderer.light(lights, frame); // 5.2.0: her lights on her furniture (a lamp alight is its own light, full)
+        renderer.light(lights, frame, ship.hullShown); // 5.2.0: her lights on her furniture (a lamp alight is its own light, full)
         ResourceLocation chart = ChartTextures.of(ship); // 5.2.1: her journey, laid on each chart table's chart
         for (Map.Entry<String, String> e : ship.furniture.entrySet()) {
             Dockyard.Piece piece = Dockyard.piece(e.getValue());
@@ -112,11 +112,12 @@ final class Furnishing implements GeoAnimatable {
                     stand(shown, stands, true); // (every piece of a kind is drawn from the one model)
                 }
             } catch (RuntimeException failure) {
+                com.hexhaki.piece.Guard.failed(failure, "Furnishing.draw");
                 // a model missing from the pack: that piece is not drawn, never her whole ship
             }
             pose.m_85849_();
         }
-        renderer.light(null, null);
+        renderer.light(null, null, null);
     }
 
     /** The parts of {@code piece} put where {@code pose} has them, or all of those back at rest. */
@@ -154,10 +155,11 @@ final class Furnishing implements GeoAnimatable {
         pose.m_85837_(-(b[0] + b[3]) * 0.5 - 0.5, -(b[1] + b[4]) * 0.5 - 0.51, -(b[2] + b[5]) * 0.5 - 0.5);
         try {
             Furnishing shown = of(piece.geo(), piece.texture());
-            renderer.light(null, null);
+            renderer.light(null, null, null);
             renderer.solid(shown.texture);
             renderer.render(pose, shown, buffers, null, null, light);
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "Furnishing.alone");
             // its model missing from the pack: only its line is seen
         }
         pose.m_85849_();

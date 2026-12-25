@@ -202,7 +202,7 @@ public final class StyleVfx {
             draw(level, event.getCamera().m_90583_(), event.getPartialTick());
             COLLECT.flush(SINK);
         } catch (RuntimeException failure) {
-            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: a style move's effect could not be drawn", failure);
+            com.hexhaki.piece.Guard.failed(failure, "StyleVfx.stage");
             ACTIVE.clear();
             LANDED.clear();
             SHOTS.clear();

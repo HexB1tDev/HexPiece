@@ -367,7 +367,7 @@ public final class LesserLimbs {
             try {
                 draw(l, player, event.getPartialTick(), applied);
             } catch (RuntimeException failure) {
-                com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: a spring or a wheel could not be drawn", failure);
+                com.hexhaki.piece.Guard.failed(failure, "LesserLimbs.after");
             } finally {
                 SINK.buffer = null;
             }

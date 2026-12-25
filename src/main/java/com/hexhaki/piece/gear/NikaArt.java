@@ -127,22 +127,37 @@ public final class NikaArt {
         double kb = ru * r;
         double kc = rs * r;
         double power = 2.0 / e;
+        if (ROUND.length < (n + 1) * 4) {
+            ROUND = new double[(n + 1) * 4];
+            LOW = new double[(n + 1) * 3];
+            HIGH = new double[(n + 1) * 3];
+        }
+        // round it: each side's cosine and sine to the power, and those of the face's middle, the same on every ring
+        for (int j = 0; j <= n; j++) {
+            double l0 = 2 * Math.PI * j / n;
+            double lm = (l0 + 2 * Math.PI * (j + 1) / n) * 0.5;
+            ROUND[j * 4] = signedPow(Math.cos(l0), power) * ka;
+            ROUND[j * 4 + 1] = signedPow(Math.sin(l0), power) * kc;
+            ROUND[j * 4 + 2] = Math.cos(lm) / ka;
+            ROUND[j * 4 + 3] = Math.sin(lm) / kc;
+        }
+        double[] low = LOW;
+        double[] high = HIGH;
+        ring(low, -Math.PI / 2, n, power, kb, cx, cy, cz);
         for (int i = 0; i < m; i++) {
             double p0 = -Math.PI / 2 + Math.PI * i / m;
             double p1 = -Math.PI / 2 + Math.PI * (i + 1) / m;
+            ring(high, p1, n, power, kb, cx, cy, cz);
+            double pm = (p0 + p1) * 0.5;
+            double cm = Math.cos(pm);
+            double nu = Math.sin(pm) / kb;
             for (int j = 0; j < n; j++) {
-                double l0 = 2 * Math.PI * j / n;
-                double l1 = 2 * Math.PI * (j + 1) / n;
-                corner(0, p0, l0, power, ka, kb, kc, cx, cy, cz);
-                corner(1, p0, l1, power, ka, kb, kc, cx, cy, cz);
-                corner(2, p1, l1, power, ka, kb, kc, cx, cy, cz);
-                corner(3, p1, l0, power, ka, kb, kc, cx, cy, cz);
+                System.arraycopy(low, j * 3, QUAD, 0, 6);
+                System.arraycopy(high, j * 3 + 3, QUAD, 6, 3);
+                System.arraycopy(high, j * 3, QUAD, 9, 3);
                 // the face's way out (the lump's own normal at its middle), banded by the light
-                double pm = (p0 + p1) * 0.5;
-                double lm = (l0 + l1) * 0.5;
-                double nf = Math.cos(pm) * Math.cos(lm) / ka;
-                double nu = Math.sin(pm) / kb;
-                double ns = Math.cos(pm) * Math.sin(lm) / kc;
+                double nf = cm * ROUND[j * 4 + 2];
+                double ns = cm * ROUND[j * 4 + 3];
                 double wx = F[0] * nf + U[0] * nu + S[0] * ns;
                 double wy = F[1] * nf + U[1] * nu + S[1] * ns;
                 double wz = F[2] * nf + U[2] * nu + S[2] * ns;
@@ -154,6 +169,9 @@ public final class NikaArt {
                 }
                 sink.quad(QUAD, COL);
             }
+            double[] swap = low;
+            low = high;
+            high = swap;
         }
     }
 
@@ -265,14 +283,22 @@ public final class NikaArt {
         }
     }
 
-    static void corner(int k, double p, double l, double power, double ka, double kb, double kc, double cx, double cy, double cz) {
-        double cp = Math.cos(p);
-        double sf = signedPow(cp * Math.cos(l), power) * ka;
+    /** A lump's sides ({@link #blob}), four numbers each, and its rings below and above the faces being drawn. */
+    private static double[] ROUND = new double[0];
+    private static double[] LOW;
+    private static double[] HIGH;
+
+    /** A lump's ring of corners at the angle {@code p} up from its middle, into {@code out}. */
+    private static void ring(double[] out, double p, int n, double power, double kb, double cx, double cy, double cz) {
+        double cp = Math.pow(Math.abs(Math.cos(p)), power);
         double su = signedPow(Math.sin(p), power) * kb;
-        double ss = signedPow(cp * Math.sin(l), power) * kc;
-        QUAD[k * 3] = cx + F[0] * sf + U[0] * su + S[0] * ss;
-        QUAD[k * 3 + 1] = cy + F[1] * sf + U[1] * su + S[1] * ss;
-        QUAD[k * 3 + 2] = cz + F[2] * sf + U[2] * su + S[2] * ss;
+        for (int j = 0; j <= n; j++) {
+            double sf = cp * ROUND[j * 4];
+            double ss = cp * ROUND[j * 4 + 1];
+            out[j * 3] = cx + F[0] * sf + U[0] * su + S[0] * ss;
+            out[j * 3 + 1] = cy + F[1] * sf + U[1] * su + S[1] * ss;
+            out[j * 3 + 2] = cz + F[2] * sf + U[2] * su + S[2] * ss;
+        }
     }
 
     static double signedPow(double v, double power) {

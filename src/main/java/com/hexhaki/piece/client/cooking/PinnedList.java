@@ -50,6 +50,7 @@ public final class PinnedList {
                 try {
                     plan = SeaPlan.page(pin.pin, pin.pinCount, CookbookScreen.held(mc.f_91074_));
                 } catch (RuntimeException failure) {
+                    com.hexhaki.piece.Guard.failed(failure, "PinnedList.register");
                     plan = null; // the list never stops the game
                 }
             }

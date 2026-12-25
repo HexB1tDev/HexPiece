@@ -97,6 +97,7 @@ public final class LightningSounds {
                 }
             }
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "LightningSounds.play");
             // a sound is played as it was
         }
     }

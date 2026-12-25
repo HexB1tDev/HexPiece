@@ -313,6 +313,7 @@ public final class Lesser {
         try {
             return striker instanceof ServerPlayer p && com.hexhaki.data.HakiData.flag(p, "armamentOn");
         } catch (RuntimeException e) {
+            com.hexhaki.piece.Guard.failed(e, "Lesser.haki");
             return false;
         }
     }

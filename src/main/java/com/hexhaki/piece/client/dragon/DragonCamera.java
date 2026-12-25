@@ -138,6 +138,7 @@ public final class DragonCamera {
             // 3.4.9: Gear 5's giant has a camera its size (client/gear/GiantCamera)
             return com.hexhaki.piece.client.gear.GiantCamera.position(entity, partial);
         } catch (RuntimeException e) {
+            com.hexhaki.piece.Guard.failed(e, "DragonCamera.position");
             return null; // the game's own camera
         }
     }

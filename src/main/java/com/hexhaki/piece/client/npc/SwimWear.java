@@ -89,6 +89,7 @@ final class SwimWear<T extends LivingEntity & Bathes> extends RenderLayer<T, Pla
                 }
             }
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "SwimWear.drawing");
             // a broken layer never stops its bearer from being drawn
         }
     }
@@ -139,6 +140,7 @@ final class SwimWear<T extends LivingEntity & Bathes> extends RenderLayer<T, Pla
                 }
             }
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "SwimWear.towel");
             // a broken towel never stops its owner from being drawn
         } finally {
             pose.m_85849_();

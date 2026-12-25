@@ -994,6 +994,7 @@ public final class UoMoves {
                 try {
                     done = live.tick(now);
                 } catch (RuntimeException failure) {
+                    com.hexhaki.piece.Guard.failed(failure, "UoMoves.uoTick");
                     done = true;
                 }
                 if (done) {

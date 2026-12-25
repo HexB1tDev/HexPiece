@@ -113,6 +113,7 @@ public final class ClashFx {
                     message.ryouB() & 0xFFFFFF, seed);
             }
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "ClashFx.accept");
             // effects never stop the game
         }
         // the screen's impact frame only for a Conqueror's clash (6.8.2), and only on the two who clashed (the Gura ultimate's own kept)
@@ -257,7 +258,7 @@ public final class ClashFx {
                 ClashMesh.draw(SINK, here, now - m.start() + partial);
             }
         } catch (RuntimeException failure) {
-            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: a clash could not be drawn", failure);
+            com.hexhaki.piece.Guard.failed(failure, "ClashFx.clashStage");
             MESHES.clear(); // a look never stops the game
         }
         buffers.m_109912_(type);

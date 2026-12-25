@@ -196,6 +196,7 @@ public final class ConquestFx {
             }
             buffers.m_109912_(type);
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "ConquestFx.stage");
             buffers.m_109912_(type);
             LIVE.clear(); // never stops the game
         }

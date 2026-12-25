@@ -210,6 +210,7 @@ public final class CookbookScreen extends Screen {
             net.minecraft.client.gui.screens.inventory.InventoryScreen.m_274545_(graphics, cx, feet, scale,
                 Math.max(-60.0F, Math.min(60.0F, cx - mouseX)), Math.max(-30.0F, Math.min(30.0F, (p[1] + p[3]) / 2.0F - mouseY)), body);
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "CookbookScreen.animal");
             MODELS.put(a.id(), null); // drawn as its spawn egg from the next frame on
         }
     }
@@ -217,6 +218,13 @@ public final class CookbookScreen extends Screen {
     /** One body of each animal, made once for the book in the world it was made in (never added to it). */
     private static final Map<String, net.minecraft.world.entity.LivingEntity> MODELS = new HashMap<>();
     private static Object modelsWorld;
+
+    static {
+        com.hexhaki.piece.client.ClientMemory.holds(() -> {
+            MODELS.clear();
+            modelsWorld = null;
+        });
+    }
 
     static net.minecraft.world.entity.LivingEntity model(String id) {
         Minecraft minecraft = Minecraft.m_91087_();

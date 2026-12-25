@@ -280,6 +280,7 @@ public final class FirstPersonLight {
         try {
             draw(event, player, clip, partial);
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "FirstPersonLight.stage");
             CLIPS.remove(player.m_19879_()); // an arm never stops the game
         }
     }

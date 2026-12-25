@@ -589,7 +589,7 @@ public final class GuraFx {
                     }
                 }
             } catch (RuntimeException failure) {
-                com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: the Gura ultimate's ground could not be drawn", failure);
+                com.hexhaki.piece.Guard.failed(failure, "GuraFx.stage");
                 HEAVES.clear();
             }
             buffers.m_109911_();
@@ -598,7 +598,7 @@ public final class GuraFx {
             SINK.buffer = buffers.m_6299_(type);
             draw(level, cam, partial);
         } catch (RuntimeException failure) {
-            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: a Gura fruit move could not be drawn", failure);
+            com.hexhaki.piece.Guard.failed(failure, "GuraFx.stage");
             clear();
         }
         FireMesh.palette(FireMesh.BAND);

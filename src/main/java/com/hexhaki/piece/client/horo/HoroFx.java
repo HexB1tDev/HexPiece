@@ -315,7 +315,7 @@ public final class HoroFx {
             SINK.buffer = buffers.m_6299_(type);
             draw(minecraft, level, cam, partial);
         } catch (RuntimeException failure) {
-            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: a Horo fruit move could not be drawn", failure);
+            com.hexhaki.piece.Guard.failed(failure, "HoroFx.stage");
             clear();
         }
         SKIN.end();

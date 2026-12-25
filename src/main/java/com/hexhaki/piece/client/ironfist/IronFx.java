@@ -412,7 +412,7 @@ public final class IronFx {
             SINK.buffer = buffers.m_6299_(type);
             draw(minecraft, level, cam, partial);
         } catch (RuntimeException failure) {
-            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: an Iron Fist move could not be drawn", failure);
+            com.hexhaki.piece.Guard.failed(failure, "IronFx.stage");
             clear();
         }
         if (SINK.buffer != null) {

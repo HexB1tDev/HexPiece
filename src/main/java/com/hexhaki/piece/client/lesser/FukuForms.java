@@ -106,6 +106,7 @@ public final class FukuForms {
                 }
             }
         } catch (RuntimeException | LinkageError e) {
+            com.hexhaki.piece.Guard.failed(e, "FukuForms.make");
             f.stand = null;
             f.block = null;
         }

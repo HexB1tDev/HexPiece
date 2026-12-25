@@ -997,6 +997,7 @@ public final class SupaMoves {
             try {
                 done = live.tick(now);
             } catch (RuntimeException failure) {
+                com.hexhaki.piece.Guard.failed(failure, "SupaMoves.supaTick");
                 done = true;
             }
             if (done) {

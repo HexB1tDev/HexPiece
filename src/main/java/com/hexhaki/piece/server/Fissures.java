@@ -97,6 +97,7 @@ public final class Fissures {
                     it.remove();
                 }
             } catch (RuntimeException failure) {
+                com.hexhaki.piece.Guard.failed(failure, "Fissures.tick");
                 it.remove(); // a fissure that fails is dropped, never the server
             }
         }

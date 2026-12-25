@@ -170,6 +170,7 @@ public final class HakiSlashes {
             try {
                 done = step(slash, budget);
             } catch (RuntimeException failure) {
+                com.hexhaki.piece.Guard.failed(failure, "HakiSlashes.tick");
                 done = true; // a slash that fails is dropped, never the server
             }
             if (done) {
@@ -192,6 +193,7 @@ public final class HakiSlashes {
                 mastery = SwordServer.mastery(player) / 1000.0;
                 points = ProgressServer.points(player, com.hexhaki.piece.progress.Attribute.STRENGTH);
             } catch (RuntimeException failure) {
+                com.hexhaki.piece.Guard.failed(failure, "HakiSlashes.attack");
                 mastery = 0.0;
             }
         } else if (owner instanceof com.hexhaki.piece.npc.SeaFighter fighter) {

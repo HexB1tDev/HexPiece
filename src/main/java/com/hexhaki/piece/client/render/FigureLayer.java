@@ -53,6 +53,7 @@ public final class FigureLayer extends RenderLayer<AbstractClientPlayer, EntityM
                 FemaleFigure.belly(model.f_102810_, pose, buffers.m_6299_(skin), light, swell, true);
             }
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "FigureLayer.drawing");
             // a broken layer never stops the player from being drawn
         }
     }

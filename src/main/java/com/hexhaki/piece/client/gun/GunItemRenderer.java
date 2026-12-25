@@ -94,6 +94,7 @@ public final class GunItemRenderer extends BlockEntityWithoutLevelRenderer {
                 pose.m_85849_();
             }
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "GunItemRenderer.drawing");
             // a gun that cannot be drawn never stops the frame
         }
     }

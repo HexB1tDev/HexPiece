@@ -473,7 +473,7 @@ public final class KissFx {
                     run.kiss == Kiss.LIPS, run.npc * 31 + (int) run.born);
             }
         } catch (RuntimeException failure) {
-            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: a kiss could not be drawn", failure);
+            com.hexhaki.piece.Guard.failed(failure, "KissFx.stage");
             RUNS.clear();
         }
         buffers.m_109912_(type);

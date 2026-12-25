@@ -643,7 +643,7 @@ public final class UoFx {
             draw(level, event.getCamera().m_90583_(), event.getPartialTick());
         } catch (RuntimeException failure) {
             // a move's look never stops the game
-            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: a Uo move could not be drawn", failure);
+            com.hexhaki.piece.Guard.failed(failure, "UoFx.stage");
             SHOTS.clear();
             BANGS.clear();
             TORNADOES.clear();

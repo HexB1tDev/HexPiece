@@ -202,6 +202,7 @@ public final class KitAim {
                 box(f, s.hullShown, cam, p.cx, p.cz, p.ux, p.uz, p.a, p.b, p.minY, p.maxY, rgb, pulse);
             }
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "KitAim.stage");
             ship = -1;
         }
         if (SINK.buffer != null) {

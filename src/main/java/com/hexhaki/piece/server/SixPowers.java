@@ -467,6 +467,7 @@ public final class SixPowers {
             try {
                 done = live.tick(now);
             } catch (RuntimeException failure) {
+                com.hexhaki.piece.Guard.failed(failure, "SixPowers.sixTick");
                 done = true;
             }
             if (done) {

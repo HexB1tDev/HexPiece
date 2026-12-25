@@ -84,6 +84,7 @@ public final class ConquerorGust {
             try {
                 awakened = HakiProgression.conquerorAwakened(player);
             } catch (RuntimeException failure) {
+                com.hexhaki.piece.Guard.failed(failure, "ConquerorGust.strength");
                 awakened = false;
             }
             return awakened ? 1 + HakiData.mastery(player, HakiType.CONQUEROR) : 0;
@@ -122,6 +123,7 @@ public final class ConquerorGust {
             try {
                 blow(player, level, g.seed());
             } catch (RuntimeException failure) {
+                com.hexhaki.piece.Guard.failed(failure, "ConquerorGust.gustTick");
                 // a gust never stops the game
             }
         }

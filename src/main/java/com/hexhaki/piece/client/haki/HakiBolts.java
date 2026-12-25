@@ -238,6 +238,7 @@ public final class HakiBolts {
             }
             return objects.isEmpty();
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "HakiBolts.launch");
             return false; // the original plays it as it was
         }
     }
@@ -429,6 +430,7 @@ public final class HakiBolts {
         try {
             draw(event.getPoseStack(), event.getCamera().m_90583_(), level, event.getPartialTick());
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "HakiBolts.stage");
             LIVE.clear(); // lightning never stops the game
             alive = 0;
         }
@@ -559,6 +561,7 @@ public final class HakiBolts {
             alive += all.size();
             zap(level, x, y, z, 0.5F);
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "HakiBolts.clash");
             // lightning never stops the game
         }
     }

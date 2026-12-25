@@ -109,6 +109,7 @@ public final class SeaBeastServer {
             try {
                 mastery = com.hexhaki.data.HakiData.mastery(source, com.hexhaki.data.HakiType.CONQUEROR);
             } catch (RuntimeException failure) {
+                com.hexhaki.piece.Guard.failed(failure, "SeaBeastServer.awed");
                 mastery = 0;
             }
             if (beast.kind.spooks(mastery)) {

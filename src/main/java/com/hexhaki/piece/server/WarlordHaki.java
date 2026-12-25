@@ -232,6 +232,7 @@ public final class WarlordHaki {
         try {
             return HakiData.flag(player, "conquerorCharging");
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "WarlordHaki.gathers");
             return false;
         }
     }

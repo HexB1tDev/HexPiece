@@ -119,41 +119,47 @@ public final class BajrangArt {
         }
     }
 
-    /** The frame from the knuckles' way and the back of the hand's; false if they are not two ways. */
+    /** The frame from the knuckles' way and the back of the hand's into {@link #F}, {@link #U}, {@link #S}; false if they are not two ways. */
     static boolean frame(double[] f, double[] u) {
+        return frame(f, u, F, U, S);
+    }
+
+    /** The frame from the knuckles' way {@code f} and the back of the hand's {@code u} into {@code fo}, {@code uo} and {@code so}. */
+    private static boolean frame(double[] f, double[] u, double[] fo, double[] uo, double[] so) {
         double fl = Math.sqrt(f[0] * f[0] + f[1] * f[1] + f[2] * f[2]);
         if (fl < 1.0E-9) {
             return false;
         }
-        F[0] = f[0] / fl;
-        F[1] = f[1] / fl;
-        F[2] = f[2] / fl;
-        double d = u[0] * F[0] + u[1] * F[1] + u[2] * F[2];
-        U[0] = u[0] - F[0] * d;
-        U[1] = u[1] - F[1] * d;
-        U[2] = u[2] - F[2] * d;
-        double ul = Math.sqrt(U[0] * U[0] + U[1] * U[1] + U[2] * U[2]);
+        fo[0] = f[0] / fl;
+        fo[1] = f[1] / fl;
+        fo[2] = f[2] / fl;
+        double d = u[0] * fo[0] + u[1] * fo[1] + u[2] * fo[2];
+        uo[0] = u[0] - fo[0] * d;
+        uo[1] = u[1] - fo[1] * d;
+        uo[2] = u[2] - fo[2] * d;
+        double ul = Math.sqrt(uo[0] * uo[0] + uo[1] * uo[1] + uo[2] * uo[2]);
         if (ul < 1.0E-6) {
-            double[] t = Math.abs(F[1]) < 0.9 ? new double[] {0, 1, 0} : new double[] {1, 0, 0};
-            d = t[0] * F[0] + t[1] * F[1] + t[2] * F[2];
-            U[0] = t[0] - F[0] * d;
-            U[1] = t[1] - F[1] * d;
-            U[2] = t[2] - F[2] * d;
-            ul = Math.sqrt(U[0] * U[0] + U[1] * U[1] + U[2] * U[2]);
+            double[] t = Math.abs(fo[1]) < 0.9 ? new double[] {0, 1, 0} : new double[] {1, 0, 0};
+            d = t[0] * fo[0] + t[1] * fo[1] + t[2] * fo[2];
+            uo[0] = t[0] - fo[0] * d;
+            uo[1] = t[1] - fo[1] * d;
+            uo[2] = t[2] - fo[2] * d;
+            ul = Math.sqrt(uo[0] * uo[0] + uo[1] * uo[1] + uo[2] * uo[2]);
         }
-        U[0] /= ul;
-        U[1] /= ul;
-        U[2] /= ul;
+        uo[0] /= ul;
+        uo[1] /= ul;
+        uo[2] /= ul;
         // a right hand: the thumb on the left of knuckles-forward, back-of-the-hand-up
-        S[0] = -(F[1] * U[2] - F[2] * U[1]);
-        S[1] = -(F[2] * U[0] - F[0] * U[2]);
-        S[2] = -(F[0] * U[1] - F[1] * U[0]);
+        so[0] = -(fo[1] * uo[2] - fo[2] * uo[1]);
+        so[1] = -(fo[2] * uo[0] - fo[0] * uo[2]);
+        so[2] = -(fo[0] * uo[1] - fo[1] * uo[0]);
         return true;
     }
 
     /** The thumb side's way (unit) of a right fist whose knuckles point along {@code f}, the back of the hand toward {@code u}. */
     public static double[] thumb(double[] f, double[] u) {
-        return frame(f, u) ? S.clone() : null;
+        double[] side = new double[3]; // (worked out in arrays of its own: the server asks while a frame draws the fist)
+        return frame(f, u, new double[3], new double[3], side) ? side : null;
     }
 
     static final double[] Q = new double[12];
@@ -210,7 +216,6 @@ public final class BajrangArt {
         if (coat <= 0.0) {
             return 0xFF000000 | skin;
         }
-        double in = spread(along, up, side);
         int steel = ramp(STEEL, light);
         if (el > 1.0E-6) {
             // the glint: the light's way and the way to the eye halved, a narrow soft band where the skin faces it
@@ -227,7 +232,8 @@ public final class BajrangArt {
             // the outline: the Ryou's colour round the black (as round a coated fist)
             steel = FireMesh.mix(steel, rim, 0.9 * smoothstep(0.34, 0.08, facing));
         }
-        if (in >= 1.0 || coat >= 1.0) {
+        double in = coat >= 1.0 ? 1.0 : spread(along, up, side);
+        if (in >= 1.0) {
             return 0xFF000000 | steel;
         }
         // the spreading edge, a band ahead of the black: lit in the Ryou's colour (or darkening) as the Haki pushes forward

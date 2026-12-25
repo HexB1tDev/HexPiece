@@ -109,6 +109,7 @@ public final class ConquerorSparksClient {
                 }
             }
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "ConquerorSparksClient.accept");
             // lightning never stops the game
         }
     }

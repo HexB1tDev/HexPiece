@@ -205,6 +205,7 @@ public final class UshiFx {
             int rgb = level.m_8055_(pos).m_284242_(level, pos).f_283871_;
             return rgb == 0 ? 0x8A7054 : rgb;
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "UshiFx.ground");
             return 0x8A7054;
         }
     }
@@ -376,7 +377,7 @@ public final class UshiFx {
             KakuRenderer.draw(pose, e.body, event.getMultiBufferSource(), event.getPackedLight());
             pose.m_85849_();
         } catch (RuntimeException failure) {
-            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: the giraffe hybrid could not be drawn", failure);
+            com.hexhaki.piece.Guard.failed(failure, "UshiFx.hideHuman");
         }
     }
 
@@ -482,7 +483,7 @@ public final class UshiFx {
             SINK.buffer = buffers.m_6299_(type);
             draw(level, cam, partial);
         } catch (RuntimeException failure) {
-            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: an Ushi Ushi no Mi move could not be drawn", failure);
+            com.hexhaki.piece.Guard.failed(failure, "UshiFx.stage");
         }
         FireMesh.palette(FireMesh.BAND);
         if (SINK.buffer != null) {

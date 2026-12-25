@@ -11,6 +11,7 @@
 package com.hexhaki.piece.client.npc;
 
 import com.hexhaki.piece.Faction;
+import com.hexhaki.piece.client.ClientMemory;
 import com.hexhaki.piece.npc.Build;
 import com.hexhaki.piece.npc.Civilian;
 import com.hexhaki.piece.npc.Gesture;
@@ -40,7 +41,7 @@ final class OwnBody {
     record Own(UUID id, boolean woman, Build build, Walk walk) {
     }
 
-    private static final Map<Integer, Own> KNOWN = new HashMap<>();
+    private static final Map<Integer, Own> KNOWN = ClientMemory.of(new HashMap<>());
     /** The render thread's one pose of a walk. */
     private static final float[] POSE = new float[Walk.CHANNELS];
     private static final float RAD = (float) (Math.PI / 180.0);

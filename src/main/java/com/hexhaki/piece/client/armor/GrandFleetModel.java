@@ -15,6 +15,7 @@ import com.hexhaki.piece.armor.ClothDrape;
 import com.hexhaki.piece.armor.ClothGeo;
 import com.hexhaki.piece.armor.GrandFleet;
 import com.hexhaki.piece.armor.MantleDrive;
+import com.hexhaki.piece.client.ClientMemory;
 import com.hexhaki.piece.client.PieceClient;
 import com.hexhaki.piece.client.render.Bulk;
 import com.hexhaki.piece.client.render.CurvedBody;
@@ -44,7 +45,7 @@ import net.minecraft.world.entity.LivingEntity;
  * layer's cutout render type, nearest texels) in one pass of whole vertices.
  */
 public final class GrandFleetModel extends HumanoidModel<LivingEntity> {
-    private static final Map<Integer, MantleDrive.State> MANTLES = new HashMap<>();
+    private static final Map<Integer, MantleDrive.State> MANTLES = ClientMemory.of(new HashMap<>());
     private final GrandFleet.Piece piece;
     private final GrandFleet.Fit fit;
     private final ClothDrape.Pose pose = new ClothDrape.Pose();
@@ -188,6 +189,7 @@ public final class GrandFleetModel extends HumanoidModel<LivingEntity> {
                     light, d[at + 5], d[at + 6], d[at + 7]);
             }
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "GrandFleetModel.drawing");
             // clothes that cannot be drawn never stop the wearer from being drawn
         }
     }

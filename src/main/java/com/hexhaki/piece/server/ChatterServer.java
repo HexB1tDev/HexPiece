@@ -101,6 +101,7 @@ public final class ChatterServer {
                 begin(ear, player, level, now);
             }
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "ChatterServer.tick");
             ear.talk = null; // words never stop the game
             ear.next = now + GAP;
         }

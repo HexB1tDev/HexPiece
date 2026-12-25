@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.client.haki;
 
+import com.hexhaki.piece.client.ClientMemory;
 import com.hexhaki.piece.haki.Bolt;
 import com.hexhaki.piece.haki.ConquerorStorm;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -31,7 +32,7 @@ public final class LanceLightning {
     record Pending(Vec3 a, Vec3 b, float width, float alpha, long seed) {
     }
 
-    private static final List<Pending> PENDING = new ArrayList<>();
+    private static final List<Pending> PENDING = ClientMemory.of(new ArrayList<>());
     /** At most this many strokes a frame (the lance asks for some forty). */
     static final int MOST = 96;
     /**
@@ -78,6 +79,7 @@ public final class LanceLightning {
             java.util.Arrays.fill(ages, 2.0);
             HakiBolts.drawInView(pose, bolts, ages, level, 0.5F);
         } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "LanceLightning.draw");
             // lightning never stops the game
         } finally {
             PENDING.clear();
