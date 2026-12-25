@@ -463,7 +463,7 @@ final class People {
             this.head(to, skin, tint);
             for (int over = 0; over < 2; over++) {
                 double g = over * 0.25;
-                cube(to, this.parts[1], skin, tint, 16, 16 + 16 * over, -4, 0, -2, 8, 12, 4, g);
+                this.curved(to, 1, skin, tint, 16, 16 + 16 * over, -4, 0, -2, 8, 12, 4, g);
                 if (this.woman && this.file == null) {
                     this.bust(to, skin, tint, over == 1);
                 }
@@ -472,10 +472,17 @@ final class People {
                     cube(to, this.parts[3], skin, tint, 32 + 16 * over, 48, -1, -2, -2, 3, 12, 4, g);
                 }
                 if (!this.legless) {
-                    cube(to, this.parts[4], skin, tint, 0, 16 + 16 * over, -2, 0, -2, 4, 12, 4, g);
-                    cube(to, this.parts[5], skin, tint, 16 - 16 * over, 48, -2, 0, -2, 4, 12, 4, g);
+                    this.curved(to, 4, skin, tint, 0, 16 + 16 * over, -2, 0, -2, 4, 12, 4, g);
+                    this.curved(to, 5, skin, tint, 16 - 16 * over, 48, -2, 0, -2, 4, 12, 4, g);
                 }
             }
+        }
+
+        /** A cube of a woman's torso or legs in her curves (piece/Curves), of anybody else's as it is. */
+        private void curved(Canvas to, int part, BufferedImage skin, int tint, int u, int v, double x, double y, double z, int w, int h, int d, double g) {
+            CURVES = this.woman && this.file == null ? new double[] {this.build().shoulders(), this.build().hips()} : null;
+            cube(to, this.parts[part], skin, tint, u, v, x, y, z, w, h, d, g);
+            CURVES = null;
         }
 
         private void bust(Canvas to, BufferedImage skin, int tint, boolean jacket) {
@@ -524,9 +531,25 @@ final class People {
         face(to, skin, tint, c[3], c[2], c[6], c[7], u + d + w, v, u + d + 2 * w, v + d);
     }
 
+    /** The torso's and the hips' breadth of the woman whose cube is being drawn, in her curves; or null. */
+    static double[] CURVES;
+
     private static void face(Canvas to, BufferedImage skin, int tint, double[] a, double[] b, double[] c, double[] d, double u0, double v0, double u1,
                              double v1) {
         double e = 0.01;
+        if (CURVES != null) {
+            double[][] uv = {{u0 / 64, v0 / 64}, {u1 / 64, v0 / 64}, {u1 / 64, v1 / 64}, {u0 / 64, v1 / 64}};
+            if (com.hexhaki.piece.Curves.lay(new double[][] {a, b, c, d}, uv, 1.0, CURVES[0], CURVES[1], 1.0, slice -> {
+                double[][] on = new double[4][];
+                for (int i = 0; i < 4; i++) {
+                    on[i] = new double[] {Math.max(u0 + e, Math.min(u1 - e, u0 + (u1 - u0) * slice[i][3])) / 64,
+                        Math.max(v0 + e, Math.min(v1 - e, v0 + (v1 - v0) * slice[i][4])) / 64};
+                }
+                to.quad(slice, on, skin, tint, true);
+            })) {
+                return;
+            }
+        }
         to.quad(new double[][] {a, b, c, d}, new double[][] {{(u0 + e) / 64, (v0 + e) / 64}, {(u1 - e) / 64, (v0 + e) / 64}, {(u1 - e) / 64, (v1 - e) / 64},
             {(u0 + e) / 64, (v1 - e) / 64}}, skin, tint, true);
     }
