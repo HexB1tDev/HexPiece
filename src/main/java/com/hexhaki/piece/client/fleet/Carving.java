@@ -45,7 +45,7 @@ final class Carving implements GeoAnimatable {
 
     private Carving(ResourceLocation model, String hull) {
         this.model = model;
-        this.atlas = new ResourceLocation("hexpiece", "textures/entity/ship/" + hull + ".png");
+        this.atlas = new ResourceLocation("hexpiece", "textures/entity/ship/" + com.hexhaki.piece.fleet.ShipTypes.atlas(hull) + ".png");
     }
 
     /**

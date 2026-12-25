@@ -32,7 +32,7 @@ jobs:
           python-version: '3.13'
       # numpy and Pillow for the pose checks and the ships' models, oxipng for the jar's lossless texture compression
       - name: Python packages
-        run: python3 -m pip install --quiet numpy pillow pyoxipng==9.1.1
+        run: python3 -m pip install --quiet numpy pillow pyoxipng==9.1.1 deflate==0.9.0
       # build.py encodes oversized sounds again (Vorbis) to keep the jar light
       - name: ffmpeg for the jar's sounds
         run: command -v ffmpeg || (sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends ffmpeg)

@@ -114,7 +114,7 @@ public record S2CCrew(CrewView.Data data) {
 
     public static void handle(S2CCrew message, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> CrewView.received(message.data(), System.currentTimeMillis()));
+        PieceNetwork.work(context, () -> CrewView.received(message.data(), System.currentTimeMillis()));
         context.setPacketHandled(true);
     }
 }

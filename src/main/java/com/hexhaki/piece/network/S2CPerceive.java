@@ -56,7 +56,7 @@ public record S2CPerceive(boolean on, int[] ids, float[] xyz, byte[] marks) {
 
     public static void handle(S2CPerceive message, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+        PieceNetwork.work(context, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
             () -> () -> com.hexhaki.piece.client.haki.ObservationFlames.accept(message.on, message.ids, message.xyz, message.marks)));
         context.setPacketHandled(true);
     }

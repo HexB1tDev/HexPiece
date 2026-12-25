@@ -179,6 +179,15 @@ public final class ShipTypes {
             at[2], facing);
     }
 
+    /** The hull whose atlas {@code id} is drawn with: her own, or the one hers is a copy of (build.py SHARED_ATLASES). */
+    public static String atlas(String id) {
+        return switch (id) {
+            case "marine_patrol_brig" -> "g8_breakwater";
+            case "pirate_brig" -> "vermilion_wyrm";
+            default -> id;
+        };
+    }
+
     /** Index of a type id in {@link #IDS}, or -1. */
     public static int index(String id) {
         for (int i = 0; i < IDS.length; i++) {

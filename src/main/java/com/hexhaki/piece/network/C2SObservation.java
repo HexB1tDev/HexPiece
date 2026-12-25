@@ -30,7 +30,7 @@ public record C2SObservation(boolean on) {
         NetworkEvent.Context context = supplier.get();
         ServerPlayer sender = context.getSender();
         if (sender != null) {
-            context.enqueueWork(() -> ObservationServer.turn(sender, message.on));
+            PieceNetwork.work(context, () -> ObservationServer.turn(sender, message.on));
         }
         context.setPacketHandled(true);
     }

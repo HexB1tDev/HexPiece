@@ -54,4 +54,6 @@ Open: nothing of this list.
 
 9. "The flames are too big [...] they're just meant to be cute and small [...] it's not meant to be realistic"
 
-Done: 1 to 5, 7, 8 (1.5.3); 9 and the titles of 6 (1.5.4); the sweep for bugs and lag of 6 (1.5.5). Open: nothing of this list.
+10. "Do another final lag, glitch, bug and size sweep"
+
+Done: 1 to 5, 7, 8 (1.5.3); 9 and the titles of 6 (1.5.4); the sweep for bugs and lag of 6 (1.5.5); 10 (1.5.6). Open: nothing of this list.

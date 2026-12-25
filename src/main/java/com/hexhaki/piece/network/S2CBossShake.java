@@ -30,7 +30,7 @@ public record S2CBossShake(float strength, int ticks) {
 
     public static void handle(S2CBossShake m, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
+        PieceNetwork.work(context, () -> net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
             () -> () -> com.hexhaki.piece.client.boss.BossFx.shake(m)));
         context.setPacketHandled(true);
     }

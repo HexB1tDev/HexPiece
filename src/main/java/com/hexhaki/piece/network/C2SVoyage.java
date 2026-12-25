@@ -30,7 +30,7 @@ public record C2SVoyage(long island) {
         NetworkEvent.Context context = supplier.get();
         ServerPlayer sender = context.getSender();
         if (sender != null) {
-            context.enqueueWork(() -> Voyage.asked(sender, message.island()));
+            PieceNetwork.work(context, () -> Voyage.asked(sender, message.island()));
         }
         context.setPacketHandled(true);
     }

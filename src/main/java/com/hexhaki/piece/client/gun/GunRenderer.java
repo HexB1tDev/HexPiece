@@ -16,10 +16,6 @@ import com.hexhaki.piece.client.sword.KatanaRenderer;
 import com.hexhaki.piece.gun.Gun;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Set;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
@@ -36,26 +32,18 @@ public final class GunRenderer {
     /** Model px: the trigger (where the finger is: tools/gun_anims.py TRIGGER) and the muzzle's centre (MUZZLE). */
     public static final float[] TRIGGER = {0.0F, -0.3F, -2.8F};
     public static final float[] MUZZLE = {0.0F, 2.2F, -15.1F};
-    private static final Map<String, KatanaMesh> MESHES = new HashMap<>();
-    private static final Set<String> FAILED = new HashSet<>();
+    private static final String FOLDER = "/assets/hexhaki/gun/";
     static final float FULL_WITHIN = 2.5F;
     static final float MID_WITHIN = 10.0F;
 
     private GunRenderer() {
     }
 
-    static KatanaMesh mesh(String name) {
-        KatanaMesh mesh = MESHES.get(name);
-        if (mesh == null && !FAILED.contains(name)) {
-            try {
-                mesh = KatanaMesh.read("/assets/hexhaki/gun/" + name + ".hkm", name);
-                MESHES.put(name, mesh);
-            } catch (Exception failure) {
-                FAILED.add(name);
-                HexPiece.LOGGER.error("HexPiece could not read the gun mesh {}", name, failure);
-            }
+    /** Every gun's far mesh read ahead (sword/KatanaRenderer.ahead). */
+    public static void ahead() {
+        for (Gun gun : Gun.values()) {
+            KatanaMesh.ahead(FOLDER + gun.key());
         }
-        return mesh;
     }
 
     static String lod(PoseStack.Pose pose) {
@@ -70,7 +58,7 @@ public final class GunRenderer {
         pose.m_85836_();
         pose.m_85841_(Gun.SCALE, Gun.SCALE, Gun.SCALE);
         PoseStack.Pose last = pose.m_85850_();
-        KatanaMesh mesh = mesh(gun.key() + lod(last));
+        KatanaMesh mesh = KatanaMesh.at(FOLDER + gun.key(), lod(last));
         if (mesh != null) {
             VertexConsumer buffer = buffers.m_6299_(RenderType.m_110458_(TEXTURE));
             KatanaRenderer.quads(last, buffer, mesh, 0, mesh.quadCount(), light);
@@ -80,7 +68,7 @@ public final class GunRenderer {
 
     /** The ball (model px, its centre at 0) at {@code scale} blocks a px; pure black with Haki (the owner: "bullets come out black"). */
     public static void ball(PoseStack pose, MultiBufferSource buffers, int light, float scale, boolean haki) {
-        KatanaMesh mesh = mesh(Gun.BULLET);
+        KatanaMesh mesh = KatanaMesh.only(FOLDER + Gun.BULLET);
         if (mesh == null) {
             return;
         }

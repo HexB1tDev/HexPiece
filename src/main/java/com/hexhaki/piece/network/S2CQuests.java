@@ -78,7 +78,7 @@ public record S2CQuests(List<QuestsView.Line> lines, long dailyLeft, long weekLe
 
     public static void handle(S2CQuests m, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> {
+        PieceNetwork.work(context, () -> {
             QuestsView.received(m.lines(), m.dailyLeft(), m.weekLeft(), m.level(), System.currentTimeMillis());
             QuestsView.titles(m.titles(), m.title());
         });

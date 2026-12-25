@@ -25,7 +25,6 @@ import com.hexhaki.piece.soru.SoruArt;
 import com.hexhaki.piece.soru.SoruRules;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -64,8 +63,7 @@ import org.joml.Matrix4f;
 public final class SoruFx {
     private static long clock;
     private static boolean kitAdded;
-    private static HomieModel model;
-    private static boolean modelFailed;
+    private static final com.hexhaki.piece.Shelf<HomieModel> MODEL = new com.hexhaki.piece.Shelf<>("/assets/hexhaki/soru/homies.hom", HomieModel::read);
 
     /** Zeus's lightning: a deep, saturated purple, never blue, yellow, pink or mostly white. */
     public static final int PURPLE = 0x7A1CE8;
@@ -208,17 +206,14 @@ public final class SoruFx {
     private SoruFx() {
     }
 
+    /** The homies (null if they could not be read). */
     public static HomieModel model() {
-        if (model == null && !modelFailed) {
-            try (InputStream in = SoruFx.class.getResourceAsStream("/assets/hexhaki/soru/homies.hom")) {
-                model = in == null ? null : HomieModel.read(in);
-                modelFailed = model == null;
-            } catch (java.io.IOException | RuntimeException e) {
-                modelFailed = true;
-                com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: the homies' model could not be read", e);
-            }
-        }
-        return model;
+        return MODEL.get();
+    }
+
+    /** The homies, read ahead of the first of them. */
+    public static void ahead() {
+        MODEL.ahead();
     }
 
     // ------------------------------------------------------------------------------------------------------ the messages

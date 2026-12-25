@@ -41,7 +41,7 @@ public record S2CFinisher(int entity, int kind, int ticks, float yaw, float dx, 
 
     public static void handle(S2CFinisher message, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> FinisherFx.accept(message)));
+        PieceNetwork.work(context, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> FinisherFx.accept(message)));
         context.setPacketHandled(true);
     }
 }

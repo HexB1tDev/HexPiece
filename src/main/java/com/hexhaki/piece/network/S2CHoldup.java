@@ -44,7 +44,7 @@ public record S2CHoldup(int npc, String name, String said, byte[] words) {
 
     public static void handle(S2CHoldup m, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.hexhaki.piece.client.gun.HoldupFx.accept(m)));
+        PieceNetwork.work(context, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.hexhaki.piece.client.gun.HoldupFx.accept(m)));
         context.setPacketHandled(true);
     }
 }

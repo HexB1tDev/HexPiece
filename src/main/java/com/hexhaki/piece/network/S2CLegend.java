@@ -49,7 +49,7 @@ public record S2CLegend(int depth, int open, int first, int[] beaten, int auras,
 
     public static void handle(S2CLegend m, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> MyLegend.set(m.depth, m.open, m.first, m.beaten, m.auras, m.bought, m.worn, m.crests, m.head));
+        PieceNetwork.work(context, () -> MyLegend.set(m.depth, m.open, m.first, m.beaten, m.auras, m.bought, m.worn, m.crests, m.head));
         context.setPacketHandled(true);
     }
 }

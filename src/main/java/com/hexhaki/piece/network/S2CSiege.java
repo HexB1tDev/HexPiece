@@ -56,7 +56,7 @@ public record S2CSiege(int state, String name, int up, int waves, int foes, int 
 
     public static void handle(S2CSiege message, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> SiegeHudView.told(message, System.currentTimeMillis())));
+        PieceNetwork.work(context, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> SiegeHudView.told(message, System.currentTimeMillis())));
         context.setPacketHandled(true);
     }
 }

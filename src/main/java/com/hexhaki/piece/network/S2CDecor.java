@@ -44,7 +44,7 @@ public record S2CDecor(int ship, String socket, int decor, int arg, int by, Stri
 
     public static void handle(S2CDecor m, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.hexhaki.piece.client.fleet.DecorFx.accept(m)));
+        PieceNetwork.work(context, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.hexhaki.piece.client.fleet.DecorFx.accept(m)));
         context.setPacketHandled(true);
     }
 }

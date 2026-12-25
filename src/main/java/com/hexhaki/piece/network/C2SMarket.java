@@ -41,7 +41,7 @@ public record C2SMarket(int npc, int op, String id, int lots, int price) {
         NetworkEvent.Context context = supplier.get();
         ServerPlayer sender = context.getSender();
         if (sender != null) {
-            context.enqueueWork(() -> com.hexhaki.piece.server.MarketServer.asked(sender, message));
+            PieceNetwork.work(context, () -> com.hexhaki.piece.server.MarketServer.asked(sender, message));
         }
         context.setPacketHandled(true);
     }

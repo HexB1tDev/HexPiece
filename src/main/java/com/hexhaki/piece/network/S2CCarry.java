@@ -46,7 +46,7 @@ public record S2CCarry(int player, int npc, boolean on, int age, int gone, int k
 
     public static void handle(S2CCarry m, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.hexhaki.piece.client.cosy.CarryFx.accept(m)));
+        PieceNetwork.work(context, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.hexhaki.piece.client.cosy.CarryFx.accept(m)));
         context.setPacketHandled(true);
     }
 }

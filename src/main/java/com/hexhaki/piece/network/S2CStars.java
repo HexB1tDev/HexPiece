@@ -43,7 +43,7 @@ public record S2CStars(int phase, int since, int at, int index, int reached, boo
 
     public static void handle(S2CStars m, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.hexhaki.piece.client.cosy.StarFx.accept(m)));
+        PieceNetwork.work(context, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.hexhaki.piece.client.cosy.StarFx.accept(m)));
         context.setPacketHandled(true);
     }
 }

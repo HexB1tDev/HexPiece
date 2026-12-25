@@ -43,7 +43,7 @@ public record C2SWill(int seed, int[] shown) {
         NetworkEvent.Context context = supplier.get();
         ServerPlayer sender = context.getSender();
         if (sender != null) {
-            context.enqueueWork(() -> WillServer.answered(sender, message.seed, message.shown));
+            PieceNetwork.work(context, () -> WillServer.answered(sender, message.seed, message.shown));
         }
         context.setPacketHandled(true);
     }

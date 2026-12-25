@@ -42,7 +42,7 @@ public record S2CStyleFx(int move, int stage, int entity, double x, double y, do
 
     public static void handle(S2CStyleFx message, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> StyleFx.accept(message)));
+        PieceNetwork.work(context, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> StyleFx.accept(message)));
         context.setPacketHandled(true);
     }
 }

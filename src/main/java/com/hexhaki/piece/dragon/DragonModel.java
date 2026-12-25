@@ -10,13 +10,11 @@
  */
 package com.hexhaki.piece.dragon;
 
-import java.io.BufferedInputStream;
 import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.zip.GZIPInputStream;
 
 /**
  * 2.7.0: the Uo Uo no Mi's dragon (the owner's model, input/kaido_dragon_form.zip), as tools/dragon_mesh.py packs it
@@ -156,7 +154,7 @@ public final class DragonModel {
     }
 
     public static DragonModel read(InputStream raw) throws IOException {
-        DataInputStream in = new DataInputStream(new BufferedInputStream(new GZIPInputStream(raw), 1 << 16));
+        DataInputStream in = new DataInputStream(com.hexhaki.piece.Packed.open(raw));
         byte[] magic = new byte[4];
         in.readFully(magic);
         if (magic[0] != 'S' || magic[1] != 'R' || magic[2] != 'Y' || magic[3] != '1') {

@@ -35,7 +35,7 @@ public record S2CRyou(int entity, int color, int aura) {
 
     public static void handle(S2CRyou message, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> RyouColors.accept(message)));
+        PieceNetwork.work(context, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> RyouColors.accept(message)));
         context.setPacketHandled(true);
     }
 }

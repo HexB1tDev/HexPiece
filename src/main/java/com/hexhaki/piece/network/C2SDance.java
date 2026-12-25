@@ -35,7 +35,7 @@ public record C2SDance(int what, int value, float at) {
 
     public static void handle(C2SDance m, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> {
+        PieceNetwork.work(context, () -> {
             ServerPlayer player = context.getSender();
             if (player != null) {
                 DanceServer.key(player, m.what, m.value, m.at);

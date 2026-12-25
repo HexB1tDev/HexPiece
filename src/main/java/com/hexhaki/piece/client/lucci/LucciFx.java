@@ -29,7 +29,6 @@ import com.hexhaki.piece.sixpowers.SixArt;
 import com.hexhaki.piece.ushi.UshiArt;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -78,8 +77,8 @@ public final class LucciFx {
     static final double FAR = 96.0;
     static final int MOST = 48;
 
-    private static final DragonModel[] MODELS = new DragonModel[3];
-    private static final boolean[] FAILED = new boolean[3];
+    private static final List<com.hexhaki.piece.Shelf<DragonModel>> MODELS = java.util.Arrays.stream(FILES)
+        .map(file -> new com.hexhaki.piece.Shelf<>("/assets/hexhaki/lucci/" + file + ".sry", DragonModel::read)).toList();
 
     /** One player seen in a form. */
     static final class Entry {
@@ -205,23 +204,14 @@ public final class LucciFx {
     private LucciFx() {
     }
 
-    /** A form's model, read once from the mod's own jar (null if it could not be). */
+    /** A form's model (null if it could not be read). */
     static DragonModel model(int i) {
-        if (i < 0 || i >= MODELS.length) {
-            return null;
-        }
-        if (MODELS[i] == null && !FAILED[i]) {
-            try (InputStream in = LucciFx.class.getResourceAsStream("/assets/hexhaki/lucci/" + FILES[i] + ".sry")) {
-                if (in == null) {
-                    throw new java.io.IOException("assets/hexhaki/lucci/" + FILES[i] + ".sry is missing");
-                }
-                MODELS[i] = DragonModel.read(in);
-            } catch (java.io.IOException | RuntimeException e) {
-                FAILED[i] = true;
-                HexPiece.LOGGER.error("HexPiece: the leopard's model could not be read", e);
-            }
-        }
-        return MODELS[i];
+        return i < 0 || i >= MODELS.size() ? null : MODELS.get(i).get();
+    }
+
+    /** Every form's model, read ahead of the first change. */
+    public static void ahead() {
+        MODELS.forEach(com.hexhaki.piece.Shelf::ahead);
     }
 
     /** The form one's own player is in (the panel lists its moves). */

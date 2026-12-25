@@ -10,10 +10,9 @@
  */
 package com.hexhaki.piece.allo;
 
+import com.hexhaki.piece.Shelf;
 import com.hexhaki.piece.dragon.DragonModel;
 import com.hexhaki.piece.dragon.DragonPose;
-import java.io.IOException;
-import java.io.InputStream;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -34,8 +33,8 @@ public final class AlloScene {
     public static final String EXTINCTION = "m_extinction";
     public static final String EXTINCTION_BEAST = "m_beast";
 
-    private static final Map<String, DragonModel> MODELS = new HashMap<>();
-    private static final Map<String, Boolean> FAILED = new HashMap<>();
+    private static final Map<String, Shelf<DragonModel>> MODELS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static volatile boolean asked;
     /** {forward, up, right, turn (degrees, + to the right)} a tick at a time, by clip. */
     private static final Map<String, double[][]> TRAVEL = new HashMap<>();
     /** The foe's feet a tick at a time through Extinction Event, by phase. */
@@ -44,21 +43,26 @@ public final class AlloScene {
     private AlloScene() {
     }
 
-    /** One of the mod's own models, read once from its jar (null if it could not be). */
-    public static synchronized DragonModel model(String file) {
-        DragonModel m = MODELS.get(file);
-        if (m == null && !FAILED.containsKey(file)) {
-            try (InputStream in = AlloScene.class.getResourceAsStream(file)) {
-                if (in == null) {
-                    throw new IOException(file + " is missing");
-                }
-                m = DragonModel.read(in);
-                MODELS.put(file, m);
-            } catch (IOException | RuntimeException e) {
-                FAILED.put(file, Boolean.TRUE);
-            }
+    /** One of the mod's own models (null if it could not be read). */
+    public static DragonModel model(String file) {
+        return MODELS.computeIfAbsent(file, f -> new Shelf<>(f, DragonModel::read)).get();
+    }
+
+    /**
+     * The four models read and the travelling moves' ways laid ahead of the first form ({@link Shelf}): asked for as long as somebody has
+     * the fruit, on both sides.
+     */
+    public static void ahead() {
+        if (asked) {
+            return;
         }
-        return m;
+        asked = true;
+        for (String file : new String[] {PATHS, SHIFT, HYBRID, BEAST}) {
+            Shelf.later(() -> model(file));
+        }
+        for (int phase : new int[] {AlloForm.EXTINCTION, AlloForm.EXTINCTION_BEAST}) {
+            Shelf.later(() -> socketTrack(phase));
+        }
     }
 
     /** The clip a phase travels on (null: none). */

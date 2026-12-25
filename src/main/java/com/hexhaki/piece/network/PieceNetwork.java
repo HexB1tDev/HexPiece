@@ -267,6 +267,22 @@ public final class PieceNetwork {
         CHANNEL.registerMessage(116, C2SAim.class, C2SAim::encode, C2SAim::decode, C2SAim::handle);
     }
 
+    /**
+     * A message's {@code work}, done on the game's own thread. What fails in it is reported with the message's name: the game's network
+     * keeps a failure in a result that nobody reads, so a move or a menu would do nothing and the log would not say why.
+     */
+    public static void work(NetworkEvent.Context context, Runnable work) {
+        context.enqueueWork(() -> {
+            try {
+                work.run();
+            } catch (RuntimeException | LinkageError | StackOverflowError failure) {
+                String of = work.getClass().getName();
+                int end = of.indexOf("$$Lambda");
+                com.hexhaki.piece.Guard.failed(failure, "the message " + of.substring(of.lastIndexOf('.') + 1, end < 0 ? of.length() : end));
+            }
+        });
+    }
+
     /** A power's key: nothing comes of it in a scene for two ({@link #free}), nor while its player holds somebody up and the keys are words to them. */
     private static <T> BiConsumer<T, Supplier<NetworkEvent.Context>> power(BiConsumer<T, Supplier<NetworkEvent.Context>> handle) {
         BiConsumer<T, Supplier<NetworkEvent.Context>> free = free(handle);

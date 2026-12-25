@@ -36,7 +36,7 @@ public record S2CGun(int entity, int gun, int anim, int start) {
 
     public static void handle(S2CGun message, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> GunClient.accept(message)));
+        PieceNetwork.work(context, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> GunClient.accept(message)));
         context.setPacketHandled(true);
     }
 }

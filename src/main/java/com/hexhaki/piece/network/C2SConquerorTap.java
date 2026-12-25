@@ -33,7 +33,7 @@ public record C2SConquerorTap(int seq) {
         NetworkEvent.Context context = supplier.get();
         ServerPlayer player = context.getSender();
         if (player != null) {
-            context.enqueueWork(() -> ConquerorClash.tap(player, message.seq()));
+            PieceNetwork.work(context, () -> ConquerorClash.tap(player, message.seq()));
         }
         context.setPacketHandled(true);
     }

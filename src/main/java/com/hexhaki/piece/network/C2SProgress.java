@@ -60,7 +60,7 @@ public record C2SProgress(int op, int attribute, int count, String move) {
         NetworkEvent.Context context = supplier.get();
         ServerPlayer sender = context.getSender();
         if (sender != null) {
-            context.enqueueWork(() -> com.hexhaki.piece.server.ProgressServer.asked(sender, m.op(), m.attribute(), m.count(), m.move()));
+            PieceNetwork.work(context, () -> com.hexhaki.piece.server.ProgressServer.asked(sender, m.op(), m.attribute(), m.count(), m.move()));
         }
         context.setPacketHandled(true);
     }

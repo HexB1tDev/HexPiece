@@ -38,7 +38,7 @@ public record C2SCosy(int what, int value) {
 
     public static void handle(C2SCosy m, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> {
+        PieceNetwork.work(context, () -> {
             ServerPlayer player = context.getSender();
             if (player != null && m.what == NEAR) {
                 RomanceActs.key(player, m.value);

@@ -57,8 +57,8 @@ public final class ShipTextures {
                 release(ship.m_19879_());
             }
             // as built, or the alternate livery as the pack gives it: its own file
-            return livery == ShipLook.STANDARD ? plain : ResourceLocation.m_214293_(plain.m_135827_(), "textures/entity/ship/" + ship.type.id
-                + "_" + ship.type.bare.liveries.get(livery) + ".png");
+            return livery == ShipLook.STANDARD ? plain : ResourceLocation.m_214293_(plain.m_135827_(), "textures/entity/ship/"
+                + com.hexhaki.piece.fleet.ShipTypes.atlas(ship.type.id) + "_" + ship.type.bare.liveries.get(livery) + ".png");
         }
         String key = ship.type.id + "|" + livery + "|" + sails + "|" + java.util.Arrays.hashCode(paint) + "|" + java.util.Arrays.hashCode(flag) + "|"
             + name;
@@ -107,7 +107,8 @@ public final class ShipTextures {
 
     /** 5.1.3: the name of a hull's atlas in a livery: "vermilion_wyrm", "vermilion_wyrm_alternate". */
     public static String atlasName(String type, String livery) {
-        return livery == null || "standard".equals(livery) ? type : type + "_" + livery;
+        String own = com.hexhaki.piece.fleet.ShipTypes.atlas(type);
+        return livery == null || "standard".equals(livery) ? own : own + "_" + livery;
     }
 
     /** The pack's atlas of {@code type} as ARGB (read once from the jar), or null if it cannot be read. */

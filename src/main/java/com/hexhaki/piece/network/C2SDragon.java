@@ -33,7 +33,7 @@ public record C2SDragon(boolean flame) {
         NetworkEvent.Context context = supplier.get();
         ServerPlayer player = context.getSender();
         if (player != null) {
-            context.enqueueWork(() -> {
+            PieceNetwork.work(context, () -> {
                 boolean on = message.flame() && !com.hexhaki.piece.server.Powers.off(player); // 3.5.9
                 UoMoves.flame(player, on);
                 // 5.2.8: the Soru fruit's M1 held, Prometheus's fire

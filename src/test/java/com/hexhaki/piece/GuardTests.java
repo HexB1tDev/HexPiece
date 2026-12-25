@@ -37,6 +37,7 @@ public final class GuardTests {
         handlers();
         commands();
         silences();
+        messages();
         Check.done("GuardTests");
     }
 
@@ -183,5 +184,22 @@ public final class GuardTests {
 
     static int endless(int n) {
         return endless(n + 1) + 1;
+    }
+
+    /** Every message's work goes through PieceNetwork.work, which says what fails in it: the game's own queue keeps a failure to itself. */
+    static void messages() throws Exception {
+        List<String> past = new ArrayList<>();
+        int through = 0;
+        try (Stream<Path> files = Files.walk(Path.of("src/main/java/com/hexhaki/piece"))) {
+            for (Path file : files.filter(f -> f.toString().endsWith(".java")).toList()) {
+                String text = Files.readString(file);
+                if (text.contains("enqueueWork(") && !file.endsWith("PieceNetwork.java")) {
+                    past.add(file.getFileName().toString());
+                }
+                through += text.split("PieceNetwork\\.work\\(", -1).length - 1;
+            }
+        }
+        Check.that(past.isEmpty(), "a message's work that fails is reported: " + past + " hand theirs to the game's queue themselves");
+        Check.that(through > 100, "the rule reads the messages (" + through + ")");
     }
 }

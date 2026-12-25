@@ -37,7 +37,7 @@ public record C2SHexes(int op, long amount) {
         NetworkEvent.Context context = supplier.get();
         ServerPlayer sender = context.getSender();
         if (sender != null) {
-            context.enqueueWork(() -> com.hexhaki.piece.server.HexServer.asked(sender, m.op(), m.amount()));
+            PieceNetwork.work(context, () -> com.hexhaki.piece.server.HexServer.asked(sender, m.op(), m.amount()));
         }
         context.setPacketHandled(true);
     }

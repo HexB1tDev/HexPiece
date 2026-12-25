@@ -49,7 +49,7 @@ public record S2CWorkshop(List<Workshop.Job> jobs) {
 
     public static void handle(S2CWorkshop message, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+        PieceNetwork.work(context, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
             () -> () -> com.hexhaki.piece.client.fleet.WorkshopClient.accept(message.jobs)));
         context.setPacketHandled(true);
     }

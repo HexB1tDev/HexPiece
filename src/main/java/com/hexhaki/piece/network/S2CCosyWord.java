@@ -36,7 +36,7 @@ public record S2CCosyWord(int event, String said) {
 
     public static void handle(S2CCosyWord m, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.hexhaki.piece.client.cosy.CosyFx.accept(m)));
+        PieceNetwork.work(context, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.hexhaki.piece.client.cosy.CosyFx.accept(m)));
         context.setPacketHandled(true);
     }
 }

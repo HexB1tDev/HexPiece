@@ -48,7 +48,7 @@ public record S2CGrounds(List<Mark> marks) {
 
     public static void handle(S2CGrounds m, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> Chart.grounds(m.marks, System.currentTimeMillis()));
+        PieceNetwork.work(context, () -> Chart.grounds(m.marks, System.currentTimeMillis()));
         context.setPacketHandled(true);
     }
 }

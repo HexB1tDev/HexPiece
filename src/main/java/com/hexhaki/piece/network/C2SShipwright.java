@@ -36,7 +36,7 @@ public record C2SShipwright(int npc, int action, int a) {
         NetworkEvent.Context context = supplier.get();
         ServerPlayer sender = context.getSender();
         if (sender != null) {
-            context.enqueueWork(() -> com.hexhaki.piece.server.ShipwrightServer.act(sender, message.npc(), message.action(), message.a()));
+            PieceNetwork.work(context, () -> com.hexhaki.piece.server.ShipwrightServer.act(sender, message.npc(), message.action(), message.a()));
         }
         context.setPacketHandled(true);
     }

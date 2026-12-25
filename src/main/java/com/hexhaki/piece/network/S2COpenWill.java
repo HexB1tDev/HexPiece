@@ -32,7 +32,7 @@ public record S2COpenWill(int seed) {
 
     public static void handle(S2COpenWill message, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> PieceClient.openWill(message.seed)));
+        PieceNetwork.work(context, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> PieceClient.openWill(message.seed)));
         context.setPacketHandled(true);
     }
 }

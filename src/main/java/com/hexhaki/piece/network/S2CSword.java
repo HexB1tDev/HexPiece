@@ -36,7 +36,7 @@ public record S2CSword(int entity, int katana, int anim, int start) {
 
     public static void handle(S2CSword message, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> SwordClient.accept(message)));
+        PieceNetwork.work(context, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> SwordClient.accept(message)));
         context.setPacketHandled(true);
     }
 }

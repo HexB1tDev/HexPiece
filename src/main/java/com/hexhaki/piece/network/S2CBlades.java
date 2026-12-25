@@ -42,7 +42,7 @@ public record S2CBlades(int[] xp) {
 
     public static void handle(S2CBlades m, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> BladeMastery.latest = m.xp().clone());
+        PieceNetwork.work(context, () -> BladeMastery.latest = m.xp().clone());
         context.setPacketHandled(true);
     }
 }

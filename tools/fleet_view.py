@@ -54,13 +54,18 @@ def jar():
     return max(jars, key=os.path.getmtime) if jars else None
 
 
+def atlas(ship):
+    """The hull whose atlas {ship} is drawn with in the jar (fleet/ShipTypes.atlas)."""
+    return {"marine_patrol_brig": "g8_breakwater", "pirate_brig": "vermilion_wyrm"}.get(ship, ship)
+
+
 def pack(ship, rig="working"):
     built = jar()
     if built:
         with zipfile.ZipFile(built) as z:
             geo = f"assets/hexpiece/geo/{ship}.geo.json" if rig == "working" else f"assets/hexpiece/geo/rigs/{ship}_{rig}.geo.json"
             geo = json.loads(z.read(geo))
-            tex = Image.open(io.BytesIO(z.read(f"assets/hexpiece/textures/entity/ship/{ship}.png"))).convert("RGBA")
+            tex = Image.open(io.BytesIO(z.read(f"assets/hexpiece/textures/entity/ship/{atlas(ship)}.png"))).convert("RGBA")
         return geo["minecraft:geometry"][0], np.asarray(tex).astype(np.float32) / 255.0
     with zipfile.ZipFile(ZIP) as z:
         geo = json.loads(z.read(f"HexPiece_Fleet/assets/hexpiece/geo/{ship}.geo.json"))

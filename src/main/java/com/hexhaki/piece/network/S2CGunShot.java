@@ -52,7 +52,7 @@ public record S2CGunShot(int kind, int id, int shooter, double x, double y, doub
 
     public static void handle(S2CGunShot message, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> GunBullets.accept(message)));
+        PieceNetwork.work(context, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> GunBullets.accept(message)));
         context.setPacketHandled(true);
     }
 }

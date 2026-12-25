@@ -39,7 +39,7 @@ public record C2SSeaBook(List<String> marks, List<String> recent, List<String> p
         NetworkEvent.Context context = supplier.get();
         net.minecraft.server.level.ServerPlayer sender = context.getSender();
         if (sender != null) {
-            context.enqueueWork(() -> com.hexhaki.piece.server.SeaBookServer.save(sender, message.marks, message.recent,
+            PieceNetwork.work(context, () -> com.hexhaki.piece.server.SeaBookServer.save(sender, message.marks, message.recent,
                 message.pin));
         }
         context.setPacketHandled(true);

@@ -16,7 +16,6 @@ import com.hexhaki.piece.dragon.DragonModel;
 import com.hexhaki.piece.dragon.DragonPose;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import java.io.InputStream;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -34,9 +33,8 @@ import org.joml.Vector3f;
  */
 final class DragonRenderer {
     static final ResourceLocation TEXTURE = ResourceLocation.m_214293_("hexhaki", "textures/piece/dragon/seiryu.png");
-    private static DragonModel model;
-    private static DragonForm.Shape shape;
-    private static boolean failed;
+    private static final com.hexhaki.piece.Shelf<Built> MODEL = new com.hexhaki.piece.Shelf<>("/assets/hexhaki/dragon/seiryu.sry",
+        in -> Built.of(DragonModel.read(in)));
     private static final Map<Integer, Skin> SKINS = new HashMap<>();
 
     /** One dragon's working pose and skinned parts. */
@@ -61,24 +59,25 @@ final class DragonRenderer {
         }
     }
 
+    /** The model with what its form is posed by. */
+    private record Built(DragonModel model, DragonForm.Shape shape) {
+        static Built of(DragonModel model) {
+            return new Built(model, new DragonForm.Shape(model));
+        }
+    }
+
     private DragonRenderer() {
     }
 
-    /** The model, read once from the mod's own jar (null if it could not be). */
+    /** The model (null if it could not be read). */
     static DragonModel model() {
-        if (model == null && !failed) {
-            try (InputStream in = DragonRenderer.class.getResourceAsStream("/assets/hexhaki/dragon/seiryu.sry")) {
-                if (in == null) {
-                    throw new java.io.IOException("assets/hexhaki/dragon/seiryu.sry is missing");
-                }
-                model = DragonModel.read(in);
-                shape = new DragonForm.Shape(model);
-            } catch (java.io.IOException | RuntimeException e) {
-                failed = true;
-                HexPiece.LOGGER.error("HexPiece: the dragon's model could not be read", e);
-            }
-        }
-        return model;
+        Built built = MODEL.get();
+        return built == null ? null : built.model;
+    }
+
+    /** The model, read ahead of the first change. */
+    static void ahead() {
+        MODEL.ahead();
     }
 
     static void forget(int id) {
@@ -97,7 +96,9 @@ final class DragonRenderer {
                      int phase, float seconds,
                      float hover, float flight, float age, float yaw, float pitch, float bank, int light, int overlay, float mouth, float bite,
                      float[] mouthOut, DragonForm.Ground ground) {
-        DragonModel m = model();
+        Built built = MODEL.get();
+        DragonModel m = built == null ? null : built.model;
+        DragonForm.Shape shape = built == null ? null : built.shape;
         if (m == null) {
             return;
         }

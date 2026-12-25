@@ -34,7 +34,7 @@ public record S2CDragon(int id, int phase, int ticks) {
 
     public static void handle(S2CDragon message, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> DragonClient.accept(message)));
+        PieceNetwork.work(context, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> DragonClient.accept(message)));
         context.setPacketHandled(true);
     }
 }

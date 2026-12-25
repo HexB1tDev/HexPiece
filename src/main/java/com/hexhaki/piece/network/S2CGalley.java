@@ -51,7 +51,7 @@ public record S2CGalley(int npc, String keeper, List<String> menu, long hexes) {
 
     public static void handle(S2CGalley message, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+        PieceNetwork.work(context, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
             () -> () -> com.hexhaki.piece.client.cooking.GalleyScreen.accept(message)));
         context.setPacketHandled(true);
     }

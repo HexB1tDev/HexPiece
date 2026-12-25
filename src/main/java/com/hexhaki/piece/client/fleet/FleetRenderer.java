@@ -53,7 +53,7 @@ public class FleetRenderer extends EntityRenderer<FleetShip> {
         super(context);
         this.geo = new LitGeo<>(new FleetModel(id));
         this.id = id;
-        this.texture = new ResourceLocation("hexpiece", "textures/entity/ship/" + id + ".png");
+        this.texture = new ResourceLocation("hexpiece", "textures/entity/ship/" + com.hexhaki.piece.fleet.ShipTypes.atlas(id) + ".png");
     }
 
     @Override
@@ -104,7 +104,7 @@ public class FleetRenderer extends EntityRenderer<FleetShip> {
             this.geo.backs(null, 0, 0);
             return;
         }
-        ShipTextures.base(this.id);
+        ShipTextures.base(com.hexhaki.piece.fleet.ShipTypes.atlas(this.id));
         int[] size = ShipTextures.size(this.id);
         this.geo.backs(ship.type.flagTiles, size == null ? 512 : size[0], size == null ? 512 : size[1]);
     }

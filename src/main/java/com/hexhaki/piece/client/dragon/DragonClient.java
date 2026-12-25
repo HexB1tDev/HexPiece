@@ -92,6 +92,11 @@ public final class DragonClient {
     private DragonClient() {
     }
 
+    /** The dragon's model read ahead of the first change (client/ModelsAhead). */
+    public static void ahead() {
+        DragonRenderer.ahead();
+    }
+
     public static void accept(S2CDragon message) {
         Minecraft minecraft = Minecraft.m_91087_();
         boolean self = minecraft.f_91074_ != null && minecraft.f_91074_.m_19879_() == message.id();

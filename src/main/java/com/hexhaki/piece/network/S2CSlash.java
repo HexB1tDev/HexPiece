@@ -49,7 +49,7 @@ public record S2CSlash(int id, double x, double y, double z, float dx, float dy,
 
     public static void handle(S2CSlash message, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> SlashRenderer.accept(message)));
+        PieceNetwork.work(context, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> SlashRenderer.accept(message)));
         context.setPacketHandled(true);
     }
 }

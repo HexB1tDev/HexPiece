@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "1.5.5"
+VERSION = "1.5.6"
 # What a release of this version is called after its number (its GitHub releases' titles; "" for none): "HexPiece 1.0.0 Experimental".
 STAGE = "Experimental"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
@@ -1823,6 +1823,11 @@ def assemble():
         if name in entries:
             raise RuntimeError(f"A fleet asset would overwrite an entry: {name}")
         entries[name] = data
+    for ship, other in SHARED_ATLASES.items():
+        for livery in ("", "_alternate"):
+            one, same = (f"assets/hexpiece/textures/entity/ship/{s}{livery}.png" for s in (ship, other))
+            if entries.pop(one) != entries[same]:
+                raise RuntimeError(f"The {ship}'s atlas is no longer the {other}'s: take her out of SHARED_ATLASES and ShipTypes.atlas")
     lang = json.loads(entries[LANG].decode("utf-8"))
     for key, value in list(fleet_names(fleet).items()) + list(DOCKYARD_LANG.items()) + list(FIGUREHEAD_LANG.items()):
         if key in lang:
@@ -1843,21 +1848,71 @@ def assemble():
         elif name not in entries:
             raise RuntimeError(f"The owner's logo is for {name}, which the jar does not have")
         entries[name] = data
+    place_sounds(entries)
     with zipfile.ZipFile(INPUT) as original:
         for name in unheard(entries[SOUNDS], original.namelist()):
             del entries[name]
     for clip in UNPLAYED:
         del entries[f"{ANIMATIONS}{clip}.json"]
+    pack_models(entries)
     slim(entries)
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(OUTPUT, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as out:
-        for name, data in entries.items():
-            out.writestr(name, data)
+    packed_tool().write(OUTPUT, entries)
+    with zipfile.ZipFile(OUTPUT) as jar:
+        if jar.namelist() != list(entries) or jar.testzip() is not None:
+            raise RuntimeError("The jar does not hold what was put into it")
 
+
+# Hulls whose atlases are another's, byte for byte (fleet/ShipTypes.atlas names the one each is drawn with): one copy in the jar.
+SHARED_ATLASES = {"marine_patrol_brig": "g8_breakwater", "pirate_brig": "vermilion_wyrm"}
 
 # The original's clips that nothing plays any more (check_archive_scope proves that no class names them), left out of the jar: Gear 5's
 # long transformation (server/NikaAwakening.turn takes hold in one burst) and the Last Stand (PiecePatch.noLastStand).
 UNPLAYED = ("conqueror_last_stand", "gear5_awaken")
+
+
+# The original's effect sounds recorded in stereo, and by how much their two sides' mean is raised to be as loud as they were (dB). The game
+# places only a one-channel sound in the world: a stereo one is heard at full strength, from nowhere, however far away it was made.
+STEREO = {"gear5_dawn_pistol": 1.2, "armament_crackle": 0.5, "observation_on": 0.8, "dominion_on": 0.0, "dominion_off": 2.7,
+          "sovereign_strike": 0.0, "galaxy_rage_crack": 0.3, "wifi_haki_start": 0.0, "wifi_haki_pulse": 0.7, "wifi_haki_end": 0.0}
+PLACED = "piece/placed/"
+
+
+def place_sounds(entries):
+    """Every sound of STEREO gets a one-channel copy under sounds/piece/placed, and its event plays that: it comes from where it is made and
+    fades with the distance. Music (sounds/piece/theme) is the one thing left in stereo; anything else fails the build."""
+    events = json.loads(entries[SOUNDS])
+    told = set()
+    for body in events.values():
+        for i, sound in enumerate(body.get("sounds", [])):
+            name = sound["name"] if isinstance(sound, dict) else sound
+            bare = name.split(":", 1)[-1]
+            if bare in STEREO:
+                told.add(bare)
+                body["sounds"][i] = {**sound, "name": f"hexhaki:{PLACED}{bare}"} if isinstance(sound, dict) else f"hexhaki:{PLACED}{bare}"
+    if told != set(STEREO):
+        raise RuntimeError(f"No event plays {sorted(set(STEREO) - told)} any more: take them out of STEREO")
+    SLIM.mkdir(parents=True, exist_ok=True)
+    for bare, gain in STEREO.items():
+        data = entries[f"assets/hexhaki/sounds/{bare}.ogg"]
+        cached = SLIM / f"{hashlib.sha256(data).hexdigest()}-{gain}-{SOUND_QUALITY}.mono.ogg"
+        if not cached.exists():
+            source, target = cached.with_suffix(".in"), cached.with_suffix(".out.ogg")
+            source.write_bytes(data)
+            half = 0.5 * 10 ** (gain / 20)
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(source), "-map", "0:a", "-map_metadata", "-1", "-fflags", "+bitexact",
+                            "-flags:a", "+bitexact", "-af", f"pan=mono|c0={half:.4f}*c0+{half:.4f}*c1", "-c:a", "libvorbis", "-q:a",
+                            str(SOUND_QUALITY), str(target)], check=True)
+            source.unlink()
+            target.replace(cached)
+        entries[f"assets/hexhaki/sounds/{PLACED}{bare}.ogg"] = cached.read_bytes()
+    entries[SOUNDS] = json.dumps(events, indent=2, ensure_ascii=False).encode("utf-8")
+    with zipfile.ZipFile(INPUT) as original:
+        quiet = set(unheard(entries[SOUNDS], original.namelist()))
+    wide = sorted(n for n, data in entries.items() if n.endswith(".ogg") and n not in quiet and "/sounds/piece/theme/" not in n
+                  and data[data.index(b"\x01vorbis") + 11] != 1)
+    if wide:
+        raise RuntimeError(f"Stereo sounds outside the music, which the game cannot place in the world: {wide}")
 
 
 def unheard(sounds_json, names):
@@ -1886,6 +1941,55 @@ SLIM = BUILD / "slim"
 # stereo, transparent for game sounds; a sound already near it is kept as it is, so it is never encoded twice for nothing.
 SOUND_QUALITY = 4
 SOUND_SAVING = 1 / 6
+
+
+def packed_tool():
+    try:
+        import deflate  # noqa: F401 (tools/packed.py writes the jar with it)
+    except ImportError:
+        raise RuntimeError("build.py needs deflate to write the jar: python3 -m pip install deflate==0.9.0")
+    if str(ROOT / "tools") not in sys.path:
+        sys.path.insert(0, str(ROOT / "tools"))
+    import packed
+    return packed
+
+
+def pack_models(entries):
+    """The models laid out for the jar (tools/packed.py): the rigged ones by columns, the blades' and guns' meshes corner by corner from
+    what their quads foretell, and each blade's atlas without the texels none of its meshes reaches. The files they come from stay as
+    they are. Cached by content under build/slim, by the tool's own text too, so a change to it packs everything anew."""
+    from concurrent.futures import ProcessPoolExecutor
+    tool = packed_tool()
+    spec = hashlib.sha256(Path(tool.__file__).read_bytes()).hexdigest()[:12]
+    SLIM.mkdir(parents=True, exist_ok=True)
+    blades = {}
+    for name in entries:
+        if name.startswith(KATANA_MESHES):
+            blades.setdefault(re.sub(r"(_sheath)?(_mid|_far)?\.hkm$", "", name[len(KATANA_MESHES):]), []).append(name)
+    work = {}
+    for name, data in entries.items():
+        if name.startswith(KATANA_TEXTURES) and name.endswith(".png"):
+            meshes = [entries[m] for m in sorted(blades[name[len(KATANA_TEXTURES):-4]])]
+            work[name] = (tool.atlas, data, meshes)
+        elif name.endswith(".hkm"):
+            work[name] = (tool.mesh, data)
+        elif name.endswith((".sry", ".hom")) or name == "assets/hexpiece/jiki/foundry.bin":
+            work[name] = (tool.model, data)
+    kept = {}
+    for name, (made, *given) in work.items():
+        digest = hashlib.sha256(spec.encode() + made.__name__.encode())
+        for part in [given[0], *(given[1] if len(given) > 1 else [])]:
+            digest.update(hashlib.sha256(part).digest())
+        kept[name] = SLIM / f"{digest.hexdigest()}.packed"
+    missing = [n for n in work if not kept[n].exists()]
+    if missing:
+        with ProcessPoolExecutor(max_workers=os.cpu_count() or 4) as pool:
+            for name, job in [(n, pool.submit(*work[n])) for n in missing]:
+                kept[name].write_bytes(job.result())
+    before = sum(len(entries[n]) for n in work)
+    for name in work:
+        entries[name] = kept[name].read_bytes()
+    print(f"Packed {len(work)} models and blades' atlases ({len(missing)} anew): {before / 1e6:.2f} MB of files laid out for the jar")
 
 
 def slim(entries):

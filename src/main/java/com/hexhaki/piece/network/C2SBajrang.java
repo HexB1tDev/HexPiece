@@ -34,7 +34,7 @@ public record C2SBajrang(int hits, boolean end) {
         NetworkEvent.Context context = supplier.get();
         ServerPlayer player = context.getSender();
         if (player != null) {
-            context.enqueueWork(() -> BajrangGun.keys(player, message.end(), message.hits()));
+            PieceNetwork.work(context, () -> BajrangGun.keys(player, message.end(), message.hits()));
         }
         context.setPacketHandled(true);
     }

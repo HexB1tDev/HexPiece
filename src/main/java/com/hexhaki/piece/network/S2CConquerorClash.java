@@ -69,7 +69,7 @@ public record S2CConquerorClash(int id, int phase, int a, int b, double ax, doub
 
     public static void handle(S2CConquerorClash message, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+        PieceNetwork.work(context, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
             () -> () -> com.hexhaki.piece.client.haki.ConquerorClashFx.accept(message)));
         context.setPacketHandled(true);
     }

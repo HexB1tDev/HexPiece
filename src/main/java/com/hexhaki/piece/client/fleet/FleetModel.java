@@ -42,7 +42,7 @@ public class FleetModel extends GeoModel<FleetShip> {
     public FleetModel(String id) {
         this.id = id;
         this.model = new ResourceLocation("hexpiece", "geo/" + id + ".geo.json");
-        this.texture = new ResourceLocation("hexpiece", "textures/entity/ship/" + id + ".png");
+        this.texture = new ResourceLocation("hexpiece", "textures/entity/ship/" + com.hexhaki.piece.fleet.ShipTypes.atlas(id) + ".png");
         this.animations = new ResourceLocation("hexpiece", "animations/" + id + ".animation.json");
     }
 

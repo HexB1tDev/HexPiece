@@ -50,7 +50,7 @@ public record S2CWater(int kind, int id, int user, int index, int target, double
 
     public static void handle(S2CWater message, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> WaterFx.accept(message)));
+        PieceNetwork.work(context, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> WaterFx.accept(message)));
         context.setPacketHandled(true);
     }
 }

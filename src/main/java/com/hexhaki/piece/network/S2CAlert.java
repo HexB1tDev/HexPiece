@@ -38,7 +38,7 @@ public record S2CAlert(int kind, String over, String title, String text, String 
 
     public static void handle(S2CAlert m, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> Alerts.accept(
+        PieceNetwork.work(context, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> Alerts.accept(
             new AlertView.Alert(AlertView.Kind.of(m.kind()), m.over(), m.title(), m.text(), m.note()))));
         context.setPacketHandled(true);
     }

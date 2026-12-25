@@ -76,7 +76,7 @@ public record S2CAim(int npc, int teacher, boolean on, int phase, int gun, int f
 
     public static void handle(S2CAim m, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.hexhaki.piece.client.gun.AimFx.accept(m)));
+        PieceNetwork.work(context, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.hexhaki.piece.client.gun.AimFx.accept(m)));
         context.setPacketHandled(true);
     }
 }

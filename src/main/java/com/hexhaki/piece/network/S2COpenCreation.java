@@ -32,7 +32,7 @@ public record S2COpenCreation(boolean again) {
 
     public static void handle(S2COpenCreation message, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> PieceClient.openCreation(message.again)));
+        PieceNetwork.work(context, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> PieceClient.openCreation(message.again)));
         context.setPacketHandled(true);
     }
 }

@@ -38,7 +38,7 @@ public record C2SCreate(int gender, int faction, int style) {
         NetworkEvent.Context context = supplier.get();
         ServerPlayer sender = context.getSender();
         if (sender != null) {
-            context.enqueueWork(() -> ProfileServer.create(sender, Gender.byOrdinal(message.gender), Faction.byOrdinal(message.faction),
+            PieceNetwork.work(context, () -> ProfileServer.create(sender, Gender.byOrdinal(message.gender), Faction.byOrdinal(message.faction),
                 FightingStyle.byOrdinal(message.style)));
         }
         context.setPacketHandled(true);

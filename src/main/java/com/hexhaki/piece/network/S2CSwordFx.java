@@ -46,7 +46,7 @@ public record S2CSwordFx(int kind, double x, double y, double z, double dx, doub
 
     public static void handle(S2CSwordFx message, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> SwordFx.accept(message)));
+        PieceNetwork.work(context, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> SwordFx.accept(message)));
         context.setPacketHandled(true);
     }
 }

@@ -45,7 +45,7 @@ public record C2SStare(byte[] off, byte[] key) {
 
     public static void handle(C2SStare m, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> {
+        PieceNetwork.work(context, () -> {
             ServerPlayer player = context.getSender();
             if (player != null) {
                 StareServer.played(player, m.off, m.key);

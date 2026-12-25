@@ -55,7 +55,7 @@ public record S2CSeaBook(List<String> marks, List<String> recent, List<String> p
 
     public static void handle(S2CSeaBook message, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+        PieceNetwork.work(context, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
             () -> () -> com.hexhaki.piece.client.cooking.CookbookScreen.accept(message.marks, message.recent, message.pin)));
         context.setPacketHandled(true);
     }

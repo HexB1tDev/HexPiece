@@ -82,7 +82,7 @@ public record S2CEvent(EventInfo info) {
 
     public static void handle(S2CEvent m, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> EventInfo.received(m.info(), System.currentTimeMillis()));
+        PieceNetwork.work(context, () -> EventInfo.received(m.info(), System.currentTimeMillis()));
         context.setPacketHandled(true);
     }
 }

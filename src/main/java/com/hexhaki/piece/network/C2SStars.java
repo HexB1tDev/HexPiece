@@ -53,7 +53,7 @@ public record C2SStars(int what, int value, byte[] path) {
 
     public static void handle(C2SStars m, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> {
+        PieceNetwork.work(context, () -> {
             ServerPlayer player = context.getSender();
             if (player != null) {
                 StarServer.key(player, m.what, m.value, m.path);

@@ -37,7 +37,7 @@ public record S2CFall(int id, float dx, float dz, int down, long seed) {
 
     public static void handle(S2CFall message, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> Tumbles.fall(message)));
+        PieceNetwork.work(context, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> Tumbles.fall(message)));
         context.setPacketHandled(true);
     }
 }

@@ -46,7 +46,7 @@ public record S2CDeed(int mayor, Isle isle, Faction foes, String refused, int ow
 
     public static void handle(S2CDeed message, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.hexhaki.piece.client.island.DeedScreen.accept(message)));
+        PieceNetwork.work(context, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.hexhaki.piece.client.island.DeedScreen.accept(message)));
         context.setPacketHandled(true);
     }
 }

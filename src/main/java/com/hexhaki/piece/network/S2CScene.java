@@ -39,7 +39,7 @@ public record S2CScene(int kind, String title, String line) {
 
     public static void handle(S2CScene message, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.hexhaki.piece.client.family.FamilyClient.scene(
+        PieceNetwork.work(context, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.hexhaki.piece.client.family.FamilyClient.scene(
             message.kind(), message.title(), message.line())));
         context.setPacketHandled(true);
     }

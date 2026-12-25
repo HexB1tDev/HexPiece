@@ -84,7 +84,7 @@ public record S2CCosy(int player, int npc, int phase, int ship, CosyBed bed, Pos
 
     public static void handle(S2CCosy m, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.hexhaki.piece.client.cosy.CosyFx.accept(m)));
+        PieceNetwork.work(context, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.hexhaki.piece.client.cosy.CosyFx.accept(m)));
         context.setPacketHandled(true);
     }
 }

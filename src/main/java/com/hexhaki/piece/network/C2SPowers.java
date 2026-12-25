@@ -30,7 +30,7 @@ public record C2SPowers(boolean off) {
         NetworkEvent.Context context = supplier.get();
         ServerPlayer sender = context.getSender();
         if (sender != null) {
-            context.enqueueWork(() -> Powers.set(sender, message.off));
+            PieceNetwork.work(context, () -> Powers.set(sender, message.off));
         }
         context.setPacketHandled(true);
     }

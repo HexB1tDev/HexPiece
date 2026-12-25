@@ -30,7 +30,7 @@ public record C2SSeaTalk(int npc, int choice) {
         NetworkEvent.Context context = supplier.get();
         ServerPlayer sender = context.getSender();
         if (sender != null) {
-            context.enqueueWork(() -> com.hexhaki.piece.server.SeaTalkServer.heard(sender, message.npc, message.choice));
+            PieceNetwork.work(context, () -> com.hexhaki.piece.server.SeaTalkServer.heard(sender, message.npc, message.choice));
         }
         context.setPacketHandled(true);
     }

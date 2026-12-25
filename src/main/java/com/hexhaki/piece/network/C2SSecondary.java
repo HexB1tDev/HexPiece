@@ -33,7 +33,7 @@ public record C2SSecondary(boolean held) {
         NetworkEvent.Context context = supplier.get();
         ServerPlayer sender = context.getSender();
         if (sender != null) {
-            context.enqueueWork(() -> StyleServer.secondary(sender, message.held));
+            PieceNetwork.work(context, () -> StyleServer.secondary(sender, message.held));
         }
         context.setPacketHandled(true);
     }

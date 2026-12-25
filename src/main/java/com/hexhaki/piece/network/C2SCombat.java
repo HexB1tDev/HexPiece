@@ -31,7 +31,7 @@ public record C2SCombat(boolean on) {
         ServerPlayer sender = context.getSender();
         if (sender != null) {
             // 3.5.9: no combat mode while every power is off (R held)
-            context.enqueueWork(() -> StyleServer.combat(sender, message.on && !com.hexhaki.piece.server.Powers.off(sender)));
+            PieceNetwork.work(context, () -> StyleServer.combat(sender, message.on && !com.hexhaki.piece.server.Powers.off(sender)));
         }
         context.setPacketHandled(true);
     }

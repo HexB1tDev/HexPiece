@@ -37,7 +37,7 @@ public record C2SShipyard(int ship, int action, int a, int b) {
         NetworkEvent.Context context = supplier.get();
         ServerPlayer sender = context.getSender();
         if (sender != null) {
-            context.enqueueWork(() -> com.hexhaki.piece.server.ShipyardServer.act(sender, message.ship(), message.action(), message.a(),
+            PieceNetwork.work(context, () -> com.hexhaki.piece.server.ShipyardServer.act(sender, message.ship(), message.action(), message.a(),
                 message.b()));
         }
         context.setPacketHandled(true);

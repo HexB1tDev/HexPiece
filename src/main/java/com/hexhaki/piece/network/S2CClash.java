@@ -121,7 +121,7 @@ public record S2CClash(int id, double x, double y, double z, float dx, float dz,
 
     public static void handle(S2CClash message, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ClashFx.accept(message)));
+        PieceNetwork.work(context, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ClashFx.accept(message)));
         context.setPacketHandled(true);
     }
 }

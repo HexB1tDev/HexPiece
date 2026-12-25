@@ -81,7 +81,7 @@ public record S2CShipwright(int npc, String keeper, List<String> hulls, List<Str
 
     public static void handle(S2CShipwright message, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+        PieceNetwork.work(context, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
             () -> () -> com.hexhaki.piece.client.fleet.CounterScreen.accept(message)));
         context.setPacketHandled(true);
     }

@@ -61,7 +61,7 @@ public record C2SShipLook(int ship, int[] paint, byte[] flag, String name) {
         NetworkEvent.Context context = supplier.get();
         ServerPlayer sender = context.getSender();
         if (sender != null) {
-            context.enqueueWork(() -> com.hexhaki.piece.server.ShipyardServer.look(sender, message.ship(), message.paint(), message.flag(),
+            PieceNetwork.work(context, () -> com.hexhaki.piece.server.ShipyardServer.look(sender, message.ship(), message.paint(), message.flag(),
                 message.name()));
         }
         context.setPacketHandled(true);

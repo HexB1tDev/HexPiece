@@ -35,7 +35,7 @@ public record C2SDuo(int what, int value, String socket) {
 
     public static void handle(C2SDuo m, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> {
+        PieceNetwork.work(context, () -> {
             ServerPlayer player = context.getSender();
             if (player != null) {
                 DuoServer.hear(player, m.what, m.value, m.socket);

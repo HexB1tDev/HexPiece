@@ -34,7 +34,7 @@ public record S2CBlow(int user, int target, int weight, float dx, float dz) {
 
     public static void handle(S2CBlow m, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
+        PieceNetwork.work(context, () -> net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
             () -> () -> com.hexhaki.piece.client.fx.BlowFx.felt(m)));
         context.setPacketHandled(true);
     }

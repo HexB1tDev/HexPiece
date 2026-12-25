@@ -37,7 +37,7 @@ public record C2SGun(double x, double y, double z) {
         NetworkEvent.Context context = supplier.get();
         ServerPlayer sender = context.getSender();
         if (sender != null) {
-            context.enqueueWork(() -> {
+            PieceNetwork.work(context, () -> {
                 if (!com.hexhaki.piece.server.HoroMoves.astral(sender)) {
                     GunServer.fire(sender, new Vec3(message.x, message.y, message.z));
                 }

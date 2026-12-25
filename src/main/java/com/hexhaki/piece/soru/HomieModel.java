@@ -10,13 +10,11 @@
  */
 package com.hexhaki.piece.soru;
 
-import java.io.BufferedInputStream;
 import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.zip.GZIPInputStream;
 
 /**
  * 5.2.8: the owner's six forms of Big Mom's homies (input/soru/Rework.zip's "Big Moms Homies Rev 5.blend", baked by tools/soru_bake.py into
@@ -151,7 +149,7 @@ public final class HomieModel {
     }
 
     public static HomieModel read(InputStream raw) throws IOException {
-        DataInputStream in = new DataInputStream(new BufferedInputStream(new GZIPInputStream(raw), 1 << 16));
+        DataInputStream in = new DataInputStream(com.hexhaki.piece.Packed.open(raw));
         byte[] magic = new byte[4];
         in.readFully(magic);
         if (magic[0] != 'H' || magic[1] != 'O' || magic[2] != 'M' || magic[3] != 'I') {

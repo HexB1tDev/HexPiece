@@ -76,7 +76,7 @@ public record S2CStare(int player, int npc, boolean on, float start, int temper,
 
     public static void handle(S2CStare m, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.hexhaki.piece.client.cosy.StareFx.accept(m)));
+        PieceNetwork.work(context, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.hexhaki.piece.client.cosy.StareFx.accept(m)));
         context.setPacketHandled(true);
     }
 }

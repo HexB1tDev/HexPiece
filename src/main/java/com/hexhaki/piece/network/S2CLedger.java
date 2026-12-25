@@ -53,7 +53,7 @@ public record S2CLedger(Map<String, String> lines) {
     /** Kept as the client's copy (plain data: no client class is named, the handler runs on the client's thread). */
     public static void handle(S2CLedger message, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> FruitLedger.SEEN.replace(message.lines()));
+        PieceNetwork.work(context, () -> FruitLedger.SEEN.replace(message.lines()));
         context.setPacketHandled(true);
     }
 }

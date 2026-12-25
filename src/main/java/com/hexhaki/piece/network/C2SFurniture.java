@@ -63,7 +63,7 @@ public record C2SFurniture(int ship, int action, String socket) {
         NetworkEvent.Context context = supplier.get();
         ServerPlayer sender = context.getSender();
         if (sender != null) {
-            context.enqueueWork(() -> com.hexhaki.piece.server.FurnitureServer.act(sender, message.ship(), message.action(), message.socket()));
+            PieceNetwork.work(context, () -> com.hexhaki.piece.server.FurnitureServer.act(sender, message.ship(), message.action(), message.socket()));
         }
         context.setPacketHandled(true);
     }

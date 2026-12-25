@@ -536,7 +536,7 @@ def main():
         tex = np.asarray(Image.open(opts["atlas"]).convert("RGBA")).astype(np.float32) / 255.0
     else:
         with zipfile.ZipFile(fv.jar()) as z:
-            tex = np.asarray(Image.open(io.BytesIO(z.read(f"assets/hexpiece/textures/entity/ship/{ship}.png"))).convert("RGBA")) \
+            tex = np.asarray(Image.open(io.BytesIO(z.read(f"assets/hexpiece/textures/entity/ship/{fv.atlas(ship)}.png"))).convert("RGBA")) \
                 .astype(np.float32) / 255.0
     geo, hidden = fv.carved(geo, hidden, ship, opts.get("figurehead", ""))  # 5.2.6: her figurehead carving
     faces = uv_faces(geo, bones_pose, hidden)

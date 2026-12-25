@@ -114,7 +114,7 @@ public record S2CSeaTalk(int npc, String name, String title, String temper, int 
 
     public static void handle(S2CSeaTalk message, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.hexhaki.piece.client.npc.SeaTalkScreen.told(message)));
+        PieceNetwork.work(context, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.hexhaki.piece.client.npc.SeaTalkScreen.told(message)));
         context.setPacketHandled(true);
     }
 }

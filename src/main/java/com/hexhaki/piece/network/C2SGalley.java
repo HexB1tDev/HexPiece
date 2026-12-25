@@ -36,7 +36,7 @@ public record C2SGalley(int npc, int action, int index, int times) {
         NetworkEvent.Context context = supplier.get();
         ServerPlayer sender = context.getSender();
         if (sender != null) {
-            context.enqueueWork(() -> com.hexhaki.piece.server.GalleyServer.act(sender, message.npc(), message.action(), message.index(),
+            PieceNetwork.work(context, () -> com.hexhaki.piece.server.GalleyServer.act(sender, message.npc(), message.action(), message.index(),
                 message.times()));
         }
         context.setPacketHandled(true);

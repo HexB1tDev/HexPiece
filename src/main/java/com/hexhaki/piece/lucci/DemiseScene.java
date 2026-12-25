@@ -10,10 +10,9 @@
  */
 package com.hexhaki.piece.lucci;
 
+import com.hexhaki.piece.Shelf;
 import com.hexhaki.piece.dragon.DragonModel;
 import com.hexhaki.piece.dragon.DragonPose;
-import java.io.IOException;
-import java.io.InputStream;
 
 /**
  * Heaven's Demise as HexB1tDev staged it: the scene's own groups (assets/hexhaki/lucci/demise.sry, baked by tools/lucci_bake.py from
@@ -31,27 +30,25 @@ public final class DemiseScene {
     /** The stand-in's feet below its group's origin (pixels): its place at rest is the foe standing on the ground. */
     static final double FEET = 31.0 / 16.0;
 
-    private static DragonModel model;
-    private static boolean failed;
+    private static final Shelf<DragonModel> MODEL = new Shelf<>(FILE, DragonModel::read);
+    private static volatile boolean asked;
     /** {forward, up, side} of the foe's feet, a tick apart (blocks from the user's feet along its facing). */
     private static double[][] track;
 
     private DemiseScene() {
     }
 
-    /** The scene's rig, read once from the mod's own jar (null if it could not be). */
-    public static synchronized DragonModel model() {
-        if (model == null && !failed) {
-            try (InputStream in = DemiseScene.class.getResourceAsStream(FILE)) {
-                if (in == null) {
-                    throw new IOException(FILE + " is missing");
-                }
-                model = DragonModel.read(in);
-            } catch (IOException | RuntimeException e) {
-                failed = true;
-            }
+    /** The scene's rig (null if it could not be read). */
+    public static DragonModel model() {
+        return MODEL.get();
+    }
+
+    /** The scene read and its foe's track laid ahead of the move ({@link Shelf}): asked for as long as somebody has the fruit. */
+    public static void ahead() {
+        if (!asked) {
+            asked = true;
+            Shelf.later(DemiseScene::track);
         }
-        return model;
     }
 
     /** The scene posed {@code ticks} in (null if the scene could not be read). */

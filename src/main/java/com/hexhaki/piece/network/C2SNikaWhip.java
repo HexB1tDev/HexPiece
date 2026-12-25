@@ -32,7 +32,7 @@ public record C2SNikaWhip() {
         NetworkEvent.Context context = supplier.get();
         ServerPlayer player = context.getSender();
         if (player != null) {
-            context.enqueueWork(() -> NikaWhip.letGo(player));
+            PieceNetwork.work(context, () -> NikaWhip.letGo(player));
         }
         context.setPacketHandled(true);
     }

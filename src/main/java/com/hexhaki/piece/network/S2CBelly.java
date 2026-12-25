@@ -51,7 +51,7 @@ public record S2CBelly(UUID body, long conceived) {
 
     public static void handle(S2CBelly message, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.hexhaki.piece.client.family.FamilyClient.belly(
+        PieceNetwork.work(context, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.hexhaki.piece.client.family.FamilyClient.belly(
             message.body(), message.conceived())));
         context.setPacketHandled(true);
     }

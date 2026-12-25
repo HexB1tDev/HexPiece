@@ -78,7 +78,7 @@ public record S2CGates(boolean open, boolean[] set, String[] names, int[] xs, in
 
     public static void handle(S2CGates message, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.hexhaki.piece.client.GateScreen.told(message)));
+        PieceNetwork.work(context, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.hexhaki.piece.client.GateScreen.told(message)));
         context.setPacketHandled(true);
     }
 }

@@ -1876,7 +1876,7 @@ public final class FleetTests {
         for (String id : ShipTypes.IDS) {
             ShipType t = load(id);
             Check.that(t.liveries.equals(java.util.List.of("standard", "alternate")), id + ": the standard and the alternate livery");
-            Check.that(ShipTypes.class.getResource("/assets/hexpiece/textures/entity/ship/" + id + "_alternate.png") != null,
+            Check.that(ShipTypes.class.getResource("/assets/hexpiece/textures/entity/ship/" + ShipTypes.atlas(id) + "_alternate.png") != null,
                 id + ": her alternate atlas is in the jar");
             boolean flagship = id.equals("vermilion_wyrm") || id.equals("g8_breakwater");
             Check.that((t.sailCloth != null) == flagship, id + ": sail cloth only where the pack gives a plain tile");
@@ -2102,7 +2102,7 @@ public final class FleetTests {
         Check.that(!t.paintGroups.isEmpty() && t.paintGroups.size() <= 11, t.id + " has parts to paint (" + t.paintGroups.size() + ")");
         Check.that(t.paintGroups.get(t.paintGroups.size() - 1).id().equals("sails"), t.id + ": her sails are the last part to paint");
         java.awt.image.BufferedImage img;
-        try (java.io.InputStream in = FleetTests.class.getResourceAsStream("/assets/hexpiece/textures/entity/ship/" + t.id + ".png")) {
+        try (java.io.InputStream in = FleetTests.class.getResourceAsStream("/assets/hexpiece/textures/entity/ship/" + ShipTypes.atlas(t.id) + ".png")) {
             if (in == null) {
                 return; // (no built jar at hand)
             }

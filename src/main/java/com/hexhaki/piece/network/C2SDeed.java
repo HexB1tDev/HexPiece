@@ -34,7 +34,7 @@ public record C2SDeed(int mayor, int op) {
         NetworkEvent.Context context = supplier.get();
         ServerPlayer sender = context.getSender();
         if (sender != null) {
-            context.enqueueWork(() -> Realm.asked(sender, message));
+            PieceNetwork.work(context, () -> Realm.asked(sender, message));
         }
         context.setPacketHandled(true);
     }

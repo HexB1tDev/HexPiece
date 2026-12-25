@@ -50,7 +50,7 @@ public record S2CWarlords(List<Mark> marks) {
 
     public static void handle(S2CWarlords m, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> Chart.warlords(m.marks, System.currentTimeMillis()));
+        PieceNetwork.work(context, () -> Chart.warlords(m.marks, System.currentTimeMillis()));
         context.setPacketHandled(true);
     }
 }

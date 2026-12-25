@@ -38,7 +38,7 @@ public record S2CDodge(int entity, int dodge, float x, float y, float z, float t
 
     public static void handle(S2CDodge message, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.hexhaki.piece.client.haki.DodgeFx.accept(message)));
+        PieceNetwork.work(context, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.hexhaki.piece.client.haki.DodgeFx.accept(message)));
         context.setPacketHandled(true);
     }
 }

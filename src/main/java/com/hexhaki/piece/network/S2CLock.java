@@ -33,7 +33,7 @@ public record S2CLock(int ticks) {
 
     public static void handle(S2CLock message, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+        PieceNetwork.work(context, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
             () -> () -> com.hexhaki.piece.client.BodyLock.stun(message.ticks)));
         context.setPacketHandled(true);
     }

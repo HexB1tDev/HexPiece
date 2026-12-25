@@ -93,7 +93,7 @@ public record S2CUoFx(int kind, int id, int user, double x, double y, double z, 
 
     public static void handle(S2CUoFx message, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> UoFx.accept(message)));
+        PieceNetwork.work(context, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> UoFx.accept(message)));
         context.setPacketHandled(true);
     }
 }

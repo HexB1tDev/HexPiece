@@ -45,7 +45,7 @@ public record S2CFukuForm(int user, String form) {
 
     public static void handle(S2CFukuForm message, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+        PieceNetwork.work(context, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
             () -> () -> com.hexhaki.piece.client.lesser.FukuForms.accept(message.user(), message.form())));
         context.setPacketHandled(true);
     }

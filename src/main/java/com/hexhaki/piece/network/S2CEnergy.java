@@ -33,7 +33,7 @@ public record S2CEnergy(int energy, int most, boolean denied) {
 
     public static void handle(S2CEnergy message, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.hexhaki.piece.client.EnergyBar.accept(message)));
+        PieceNetwork.work(context, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.hexhaki.piece.client.EnergyBar.accept(message)));
         context.setPacketHandled(true);
     }
 }

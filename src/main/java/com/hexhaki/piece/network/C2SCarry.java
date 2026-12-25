@@ -31,7 +31,7 @@ public record C2SCarry(int what) {
 
     public static void handle(C2SCarry m, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> {
+        PieceNetwork.work(context, () -> {
             ServerPlayer player = context.getSender();
             if (player != null) {
                 CarryServer.key(player, m.what);

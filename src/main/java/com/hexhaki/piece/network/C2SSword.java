@@ -42,7 +42,7 @@ public record C2SSword(int action) {
         NetworkEvent.Context context = supplier.get();
         ServerPlayer sender = context.getSender();
         if (sender != null) {
-            context.enqueueWork(() -> {
+            PieceNetwork.work(context, () -> {
                 if (!com.hexhaki.piece.server.HoroMoves.astral(sender) && !com.hexhaki.piece.server.Powers.off(sender)) { // 3.4.2, 3.5.9
                     SwordServer.input(sender, message.action);
                 }

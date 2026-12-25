@@ -26,7 +26,7 @@ final class Foundry {
         return a;
     }
     static {
-        try(var in=new DataInputStream(new BufferedInputStream(Foundry.class.getResourceAsStream("/assets/hexpiece/jiki/foundry.bin")))){
+        try(var in=new DataInputStream(com.hexhaki.piece.Packed.open(Foundry.class.getResourceAsStream("/assets/hexpiece/jiki/foundry.bin")))){
             for(int j=0;j<2;j++){
                 Body[] b=new Body[in.readInt()];
                 for(int i=0;i<b.length;i++)b[i]=new Body(in.readUnsignedByte(),boxes(in));

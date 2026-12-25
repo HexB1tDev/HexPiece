@@ -109,7 +109,7 @@ public record S2CFleet(int ship, FleetPlayback.State state) {
 
     public static void handle(S2CFleet message, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.hexhaki.piece.client.fleet.FleetClient.state(message)));
+        PieceNetwork.work(context, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.hexhaki.piece.client.fleet.FleetClient.state(message)));
         context.setPacketHandled(true);
     }
 }

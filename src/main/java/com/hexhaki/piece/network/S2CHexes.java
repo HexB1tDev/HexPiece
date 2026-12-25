@@ -65,7 +65,7 @@ public record S2CHexes(long purse, long bank, int day, List<Account.Line> lines,
 
     public static void handle(S2CHexes m, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> MyHexes.set(m.purse(), m.bank(), m.day(), m.lines(), m.login()));
+        PieceNetwork.work(context, () -> MyHexes.set(m.purse(), m.bank(), m.day(), m.lines(), m.login()));
         context.setPacketHandled(true);
     }
 }

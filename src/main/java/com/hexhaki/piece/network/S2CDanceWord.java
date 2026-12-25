@@ -33,7 +33,7 @@ public record S2CDanceWord(int result, int best, String said) {
 
     public static void handle(S2CDanceWord m, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.hexhaki.piece.client.cosy.DanceFx.accept(m)));
+        PieceNetwork.work(context, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.hexhaki.piece.client.cosy.DanceFx.accept(m)));
         context.setPacketHandled(true);
     }
 }

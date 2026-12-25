@@ -64,7 +64,7 @@ public record S2CDuo(int player, int npc, boolean on, int scene, int ship, float
 
     public static void handle(S2CDuo m, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.hexhaki.piece.client.cosy.DuoFx.accept(m)));
+        PieceNetwork.work(context, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.hexhaki.piece.client.cosy.DuoFx.accept(m)));
         context.setPacketHandled(true);
     }
 }

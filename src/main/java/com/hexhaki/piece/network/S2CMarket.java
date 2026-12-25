@@ -68,7 +68,7 @@ public record S2CMarket(int npc, String keeper, boolean fruit, boolean dealer, l
 
     public static void handle(S2CMarket message, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+        PieceNetwork.work(context, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
             () -> () -> com.hexhaki.piece.client.market.MarketScreen.accept(message)));
         context.setPacketHandled(true);
     }

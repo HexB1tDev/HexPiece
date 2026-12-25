@@ -34,7 +34,7 @@ public record S2CBossIntro(int entity, String name, String title, int ticks) {
 
     public static void handle(S2CBossIntro m, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
+        PieceNetwork.work(context, () -> net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
             () -> () -> com.hexhaki.piece.client.boss.BossFx.intro(m)));
         context.setPacketHandled(true);
     }

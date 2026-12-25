@@ -362,6 +362,9 @@ public final class AlloServer {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) {
             return;
         }
+        if (player.f_19797_ % 40 == 0 && FruitData.fruit(player) == Fruit.RYU) {
+            com.hexhaki.piece.allo.AlloScene.ahead(); // (read before the first form asks for it: a tick never waits for the models)
+        }
         held(player);
         State s = FORMS.get(player.m_20148_());
         if (s == null) {

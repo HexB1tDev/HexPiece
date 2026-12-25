@@ -46,7 +46,7 @@ public record S2CFleetPlace(UUID ship, double x, double y, double z, float yaw, 
 
     public static void handle(S2CFleetPlace message, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.hexhaki.piece.client.fleet.FleetClient.place(message)));
+        PieceNetwork.work(context, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.hexhaki.piece.client.fleet.FleetClient.place(message)));
         context.setPacketHandled(true);
     }
 }

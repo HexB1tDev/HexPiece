@@ -32,7 +32,7 @@ public record S2CBossTheme(int boss, int theme, double x, double z) {
 
     public static void handle(S2CBossTheme m, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
+        PieceNetwork.work(context, () -> net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
             () -> () -> com.hexhaki.piece.client.boss.BossTheme.accept(m)));
         context.setPacketHandled(true);
     }

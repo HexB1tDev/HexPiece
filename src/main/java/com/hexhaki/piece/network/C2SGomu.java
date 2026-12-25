@@ -42,7 +42,7 @@ public record C2SGomu(int move, boolean down, double x, double y, double z) {
         NetworkEvent.Context context = supplier.get();
         ServerPlayer player = context.getSender();
         if (player != null) {
-            context.enqueueWork(() -> GomuMoves.key(player, message.move(), message.down(), message.x(), message.y(), message.z()));
+            PieceNetwork.work(context, () -> GomuMoves.key(player, message.move(), message.down(), message.x(), message.y(), message.z()));
         }
         context.setPacketHandled(true);
     }

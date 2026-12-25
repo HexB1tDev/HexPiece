@@ -35,7 +35,7 @@ public record C2SAim(int what, float x, float y) {
 
     public static void handle(C2SAim m, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> {
+        PieceNetwork.work(context, () -> {
             ServerPlayer player = context.getSender();
             if (player == null) {
                 return;

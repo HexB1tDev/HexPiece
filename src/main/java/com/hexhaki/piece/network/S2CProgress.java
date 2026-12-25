@@ -74,7 +74,7 @@ public record S2CProgress(int level, long xp, int[] spent, int focus, String con
 
     public static void handle(S2CProgress m, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> {
+        PieceNetwork.work(context, () -> {
             if (!m.config().isEmpty()) {
                 try {
                     ProgressConfig.use(ProgressConfig.read(MiniJson.parse(m.config())));

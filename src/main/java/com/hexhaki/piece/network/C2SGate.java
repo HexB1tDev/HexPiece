@@ -40,7 +40,7 @@ public record C2SGate(int action, int slot, String text) {
         NetworkEvent.Context context = supplier.get();
         ServerPlayer sender = context.getSender();
         if (sender != null) {
-            context.enqueueWork(() -> com.hexhaki.piece.server.WillGates.act(sender, message.action, message.slot, message.text));
+            PieceNetwork.work(context, () -> com.hexhaki.piece.server.WillGates.act(sender, message.action, message.slot, message.text));
         }
         context.setPacketHandled(true);
     }

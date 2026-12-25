@@ -51,7 +51,7 @@ public record C2SCrew(int act, String text) {
         NetworkEvent.Context context = supplier.get();
         ServerPlayer sender = context.getSender();
         if (sender != null) {
-            context.enqueueWork(() -> com.hexhaki.piece.server.CrewServer.act(sender, message.act(), message.text()));
+            PieceNetwork.work(context, () -> com.hexhaki.piece.server.CrewServer.act(sender, message.act(), message.text()));
         }
         context.setPacketHandled(true);
     }

@@ -25,6 +25,8 @@ public final class ScrapArt {
         public double dot(V v){return x*v.x+y*v.y+z*v.z;}
         public V unit(){return mul(1/max(1e-8,sqrt(dot(this))));}
     }
+    /** The boxes and poses read ahead of the first arm: naming {@link Foundry}'s tables has them read. */
+    public static void ahead(){com.hexhaki.piece.Shelf.later(()->{if(Foundry.RIG[0]==null)throw new IllegalStateException("no rig");});}
     static final V UP=new V(0,1,0), X=new V(1,0,0), Z=new V(0,0,1), LIGHT=new V(-.44,.81,.39), LIGHT_DOWN=new V(-.44,-.81,.39);
     static final int PLUM=0x8e32ff,VIOLET=0xcb69ff,ICE=0xffedff,EMBER=0xff8a2f;
     static final double TAU=2*PI;

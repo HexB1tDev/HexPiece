@@ -15,9 +15,6 @@ import com.hexhaki.piece.sword.BladeCoat;
 import com.hexhaki.piece.sword.Katana;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Set;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -71,8 +68,6 @@ public final class KatanaRenderer {
     public static final float GRIP = -2.4F;
     static final ResourceLocation WHITE = ResourceLocation.m_214293_("hexhaki", "textures/piece/white.png");
     static final int FULL_BRIGHT = 0xF000F0;
-    private static final Map<String, KatanaMesh> MESHES = new java.util.HashMap<>();
-    private static final Set<String> FAILED = new HashSet<>();
     /** Camera distances (blocks) within which the owner's full mesh, then the mid level of detail, are drawn (beyond: the far one). */
     static final float FULL_WITHIN = 2.5F;
     static final float MID_WITHIN = 10.0F;
@@ -82,10 +77,13 @@ public final class KatanaRenderer {
 
     /** 5.7.8: each blade's texture made once (texture() is asked twice a frame for every blade drawn). */
     private static final ResourceLocation[] TEXTURES = new ResourceLocation[Katana.values().length];
+    /** Each blade's mesh and its saya's, without the distance. */
+    private static final String[][] FILES = new String[Katana.values().length][];
 
     static {
         for (Katana k : Katana.values()) {
             TEXTURES[k.ordinal()] = ResourceLocation.m_214293_("hexhaki", "textures/katana/" + k.key() + ".png");
+            FILES[k.ordinal()] = new String[] {"/assets/hexhaki/katana/" + k.key(), "/assets/hexhaki/katana/" + k.key() + "_sheath"};
         }
     }
 
@@ -93,23 +91,27 @@ public final class KatanaRenderer {
         return TEXTURES[katana.ordinal()];
     }
 
-    /** The mesh at a level of detail ("" the owner's whole mesh, "_mid", "_far"), read once. */
+    /** The mesh at a level of detail ("" the whole mesh, "_mid", "_far"), or the nearest to it that is there ({@link KatanaMesh#at}). */
     static KatanaMesh mesh(Katana katana, boolean saya, String lod) {
-        if (saya && katana.carry() == Katana.Carry.BACK) {
-            return null; // 2.2.7: Yoru has no saya (it is tied on the back)
-        }
-        String name = katana.key() + (saya ? "_sheath" : "") + lod;
-        KatanaMesh mesh = MESHES.get(name);
-        if (mesh == null && !FAILED.contains(name)) {
-            try {
-                mesh = KatanaMesh.load(name);
-                MESHES.put(name, mesh);
-            } catch (Exception failure) {
-                FAILED.add(name);
-                HexPiece.LOGGER.error("HexPiece could not read the katana mesh {}", name, failure);
+        String file = file(katana, saya);
+        return file == null ? null : KatanaMesh.at(file, lod);
+    }
+
+    /** The blade's or its saya's mesh; null: it has none (one tied on the back has no saya, Napoleon is a homie's model). */
+    private static String file(Katana katana, boolean saya) {
+        return katana == Katana.NAPOLEON || saya && katana.carry() == Katana.Carry.BACK ? null : FILES[katana.ordinal()][saya ? 1 : 0];
+    }
+
+    /** Every blade's far mesh read ahead, so that no blade seen for the first time holds a frame up. */
+    public static void ahead() {
+        for (Katana katana : Katana.values()) {
+            for (boolean saya : new boolean[] {false, true}) {
+                String file = file(katana, saya);
+                if (file != null) {
+                    KatanaMesh.ahead(file);
+                }
             }
         }
-        return mesh;
     }
 
     /** The level of detail for a katana whose origin the pose puts {@code distance} blocks from the eye. */

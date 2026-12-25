@@ -32,7 +32,7 @@ public record S2CHold(int ticks) {
 
     public static void handle(S2CHold message, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+        PieceNetwork.work(context, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
             () -> () -> com.hexhaki.piece.client.haki.ReleaseHold.hold(message.ticks)));
         context.setPacketHandled(true);
     }

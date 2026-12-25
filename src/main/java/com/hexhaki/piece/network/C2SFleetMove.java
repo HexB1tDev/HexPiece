@@ -37,7 +37,7 @@ public record C2SFleetMove(int ship, double x, double y, double z, float yaw) {
         NetworkEvent.Context context = supplier.get();
         ServerPlayer sender = context.getSender();
         if (sender != null) {
-            context.enqueueWork(() -> com.hexhaki.piece.fleet.FleetServer.said(sender, message));
+            PieceNetwork.work(context, () -> com.hexhaki.piece.fleet.FleetServer.said(sender, message));
         }
         context.setPacketHandled(true);
     }

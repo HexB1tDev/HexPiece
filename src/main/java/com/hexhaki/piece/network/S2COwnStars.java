@@ -39,7 +39,7 @@ public record S2COwnStars(String name, int seed, String path) {
 
     public static void handle(S2COwnStars m, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.hexhaki.piece.client.cosy.StarFx.accept(m)));
+        PieceNetwork.work(context, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.hexhaki.piece.client.cosy.StarFx.accept(m)));
         context.setPacketHandled(true);
     }
 }

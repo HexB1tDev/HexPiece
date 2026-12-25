@@ -73,7 +73,7 @@ public record S2CProfile(int entity, int gender, int faction, int style, boolean
 
     public static void handle(S2CProfile message, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> PieceClient.accept(message)));
+        PieceNetwork.work(context, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> PieceClient.accept(message)));
         context.setPacketHandled(true);
     }
 }

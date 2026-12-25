@@ -259,6 +259,9 @@ public final class LucciServer {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) {
             return;
         }
+        if (player.f_19797_ % 40 == 0 && FruitData.fruit(player) == Fruit.NEKO) {
+            com.hexhaki.piece.lucci.DemiseScene.ahead(); // (read before the move asks for it)
+        }
         State s = FORMS.get(player.m_20148_());
         if (s == null) {
             held(player);

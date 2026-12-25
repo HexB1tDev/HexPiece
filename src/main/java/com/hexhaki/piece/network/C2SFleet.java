@@ -49,7 +49,7 @@ public record C2SFleet(int action, int ship, int index) {
         NetworkEvent.Context context = supplier.get();
         ServerPlayer sender = context.getSender();
         if (sender != null) {
-            context.enqueueWork(() -> com.hexhaki.piece.fleet.FleetServer.act(sender, message));
+            PieceNetwork.work(context, () -> com.hexhaki.piece.fleet.FleetServer.act(sender, message));
         }
         context.setPacketHandled(true);
     }

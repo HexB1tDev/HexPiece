@@ -33,7 +33,7 @@ public record S2CStance(int entity, int style) {
 
     public static void handle(S2CStance message, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> StanceLayer.accept(message)));
+        PieceNetwork.work(context, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> StanceLayer.accept(message)));
         context.setPacketHandled(true);
     }
 }

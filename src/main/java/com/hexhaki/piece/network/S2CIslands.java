@@ -71,7 +71,7 @@ public record S2CIslands(boolean whole, List<Isle> isles) {
 
     public static void handle(S2CIslands m, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> Chart.set(m.isles, m.whole));
+        PieceNetwork.work(context, () -> Chart.set(m.isles, m.whole));
         context.setPacketHandled(true);
     }
 }
