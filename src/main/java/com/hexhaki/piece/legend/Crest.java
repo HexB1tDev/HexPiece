@@ -21,8 +21,8 @@ import java.util.Collection;
  * but the look (legend/CrestArt draws them). Pure.
  */
 public enum Crest {
-    BURNING("burning", "Burning Flames", "A crown of living fire, coals and smoke.", 0xFF8A2E, ""),
-    SCORCHING("scorching", "Scorching Flames", "White-hot, turning green as it twists up.", 0x9DFF5A, ""),
+    BURNING("burning", "Burning Flames", "A little fire that likes it up there.", 0xFF8A2E, ""),
+    SCORCHING("scorching", "Scorching Flames", "White-hot, green at the edges, and curly.", 0x9DFF5A, ""),
     NEBULA("nebula", "Nebula", "A birthplace of stars, turning slowly.", 0xC77CFF, ""),
     HORIZON("horizon", "Event Horizon", "Light bends round it and does not come back.", 0xFFB45A, ""),
     LIVE_WIRE("live_wire", "Live Wire", "Current with nowhere left to go.", 0x6FE8FF, ""),

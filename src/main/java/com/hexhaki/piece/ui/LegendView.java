@@ -19,6 +19,7 @@ import com.hexhaki.piece.legend.CrestArt;
 import com.hexhaki.piece.legend.Dread;
 import com.hexhaki.piece.legend.MyLegend;
 import com.hexhaki.piece.legend.Sway;
+import com.hexhaki.piece.legend.TitleArt;
 import com.hexhaki.piece.legend.Titles;
 import com.hexhaki.piece.quest.QuestBook;
 import com.hexhaki.piece.quest.QuestDef;
@@ -237,7 +238,7 @@ public final class LegendView {
         int x1 = d[1] - 7;
         int foot = button(l)[1] - 4;
         if (s.legendList == TITLES) {
-            title(c, l, x0, x1, foot, titles.get(picked), data, hover);
+            title(c, l, x0, x1, foot, titles.get(picked), data, hover, time);
         } else if (s.legendList == AURAS) {
             aura(c, l, x0, x1, foot, Aura.values()[picked], data.progress().free(), s, hover, time);
         } else if (s.legendList == CRESTS) {
@@ -249,7 +250,7 @@ public final class LegendView {
 
     /** A line of a list: its colour's gem, its name, and at its end a word, or a padlock while it is not won. */
     private static void line(UiCanvas c, int[] b, int colour, String name, boolean open, String word) {
-        gem(c, b[0] + 9, (b[1] + b[3]) / 2.0F, 3.6F, open ? colour : 0xFF3A4656);
+        gem(c, b[0] + 9, (b[1] + b[3]) / 2.0F, 3.6F, open ? colour : com.hexhaki.piece.dragon.FireMesh.mix(colour, 0x1C2634, 0.68) | 0xFF000000); // what it would be, dimly
         int right = b[2] - 5;
         if (!word.isEmpty()) {
             right -= c.width(word);
@@ -275,7 +276,7 @@ public final class LegendView {
         return y + 25;
     }
 
-    private static void title(UiCanvas c, LogbookView.Layout l, int x0, int x1, int foot, Titles.Title t, LogbookView.Data data, String hover) {
+    private static void title(UiCanvas c, LogbookView.Layout l, int x0, int x1, int foot, Titles.Title t, LogbookView.Data data, String hover, double time) {
         boolean won = won(t);
         boolean worn = t.name().equals(QuestsView.title);
         String metal = t.metal().name();
@@ -286,15 +287,16 @@ public final class LegendView {
         c.text(c.fit(Glyph.SCROLL + " " + (q == null ? "" : q.title()), x1 - x0), x0, y, DeckUi.TEXT, false);
         y = c.wrap(t.how(), x0, y + 12, x1 - x0, DeckUi.DIM, 10, 3) + 5;
         // how it stands over the name
-        int tall = Math.min(58, foot - y);
+        int tall = Math.min(92, foot - y);
         if (tall >= 30) {
             int[] w = {x0, foot - tall, x1, foot};
             DeckUi.well(c, w);
             int cx = (x0 + x1) / 2;
             int mid = (w[1] + w[3]) / 2;
             String name = c.fit(data.name(), x1 - x0 - 20);
-            tag(c, cx, mid - 11, t.name(), won ? t.metal().colour : DeckUi.FAINT);
-            tag(c, cx, mid + 1, name, 0xFFFFFFFF);
+            double size = Math.min(tall >= 80 ? 1.9 : tall >= 50 ? 1.5 : 1.15, (x1 - x0 - 8) / TitleArt.wide(c.width(t.name())) / TitleArt.size(t.metal())) * TitleArt.size(t.metal());
+            c.title(t.name(), cx, mid + 2 - 9 * size, size, time);
+            tag(c, cx, mid + 7, name, 0xFFFFFFFF);
         }
         DeckUi.button(c, button(l), worn ? "Take it off" : won ? "Wear it" : "Not won yet", won && !worn, won, "legend:do".equals(hover));
     }

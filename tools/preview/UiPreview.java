@@ -178,6 +178,81 @@ public class UiPreview {
             this.fill(x + size * 5 / 8, y + size / 2, x + size * 3 / 4, y + size * 5 / 8, 0xFFFFFFFF);
         }
 
+        private static BufferedImage marks;
+
+        /** The title as legend/TitleTag draws it: rim, letters lit pixel by pixel, marks and stones. */
+        public void title(String title, double cx, double y, double size, double t) {
+            com.hexhaki.piece.legend.Titles.Metal m = com.hexhaki.piece.legend.Titles.of(title);
+            int s = (int) Math.max(4, Math.ceil(size * this.g.getTransform().getScaleX()));
+            int letters = this.width(title) - 1;
+            double wide = com.hexhaki.piece.legend.TitleArt.wide(letters);
+            int w = (int) Math.ceil(wide) + 4;
+            int h = 24;
+            double x0 = w / 2.0 - letters / 2.0;
+            BufferedImage mask = new BufferedImage(w * s, h * s, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D mg = mask.createGraphics();
+            mg.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            mg.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            mg.scale(s, s);
+            mg.translate(x0, 0);
+            mg.setFont(this.g.getFont());
+            mg.setColor(Color.WHITE);
+            new ImageCanvas(mg).glyphs(title, 0, 8 + 7);
+            mg.dispose();
+            BufferedImage out = new BufferedImage(w * s, h * s, BufferedImage.TYPE_INT_ARGB);
+            if (marks == null) {
+                marks = sheet("src/main/resources/assets/hexhaki/textures/piece/title_marks.png");
+            }
+            Graphics2D og = out.createGraphics();
+            og.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+            BufferedImage marked = new BufferedImage(w * s, h * s, BufferedImage.TYPE_INT_ARGB);
+            for (int layer = 0; layer < (m == com.hexhaki.piece.legend.Titles.Metal.BRONZE ? 1 : 2); layer++) {
+                marked = new BufferedImage(w * s, h * s, BufferedImage.TYPE_INT_ARGB);
+                Graphics2D k = marked.createGraphics();
+                k.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+                int top = (int) Math.round((8 + com.hexhaki.piece.legend.TitleArt.MIDDLE - 8) * s);
+                int a = (int) Math.round((x0 - com.hexhaki.piece.legend.TitleArt.GAP) * s);
+                int b = (int) Math.round((x0 + letters + com.hexhaki.piece.legend.TitleArt.GAP) * s);
+                int row = m.ordinal() * 64;
+                k.drawImage(marks, a - 24 * s, top, a, top + 16 * s, layer * 96, row, layer * 96 + 96, row + 64, null);
+                k.drawImage(marks, b, top, b + 24 * s, top + 16 * s, layer * 96 + 96, row, layer * 96, row + 64, null);
+                k.dispose();
+                int stone = com.hexhaki.piece.legend.TitleArt.stone(m, t);
+                for (int py = 0; py < h * s; py++) {
+                    for (int px = 0; px < w * s; px++) {
+                        int c = marked.getRGB(px, py);
+                        if (c >>> 24 > 0) {
+                            int tint = layer == 1 ? stone : com.hexhaki.piece.legend.TitleArt.colour(m, (px + 0.5) / s - w / 2.0, (py - top) / (16.0 * s), wide, t);
+                            int l = c & 255;
+                            int al = layer == 1 ? (c >>> 24) * (stone >>> 24) / 255 : c >>> 24;
+                            marked.setRGB(px, py, al << 24 | (tint >> 16 & 255) * l / 255 << 16 | (tint >> 8 & 255) * l / 255 << 8 | (tint & 255) * l / 255);
+                        }
+                    }
+                }
+                og.drawImage(marked, 0, 0, null);
+            }
+            BufferedImage face = new BufferedImage(w * s, h * s, BufferedImage.TYPE_INT_ARGB);
+            BufferedImage rim = new BufferedImage(w * s, h * s, BufferedImage.TYPE_INT_ARGB);
+            for (int py = 0; py < h * s; py++) {
+                for (int px = 0; px < w * s; px++) {
+                    int c = mask.getRGB(px, py) >>> 24;
+                    if (c > 0) {
+                        face.setRGB(px, py, c << 24 | com.hexhaki.piece.legend.TitleArt.colour(m, (px + 0.5) / s - w / 2.0, ((py + 0.5) / s - 8) / 7.0, wide, t));
+                        rim.setRGB(px, py, c * (com.hexhaki.piece.legend.TitleArt.RIM >>> 24) / 255 << 24 | com.hexhaki.piece.legend.TitleArt.RIM & 0xFFFFFF);
+                    }
+                }
+            }
+            for (int[] o : new int[][] {{-1, 0}, {1, 0}, {0, -1}, {0, 1}}) {
+                og.drawImage(rim, o[0] * s, o[1] * s, null);
+            }
+            og.drawImage(face, 0, 0, null);
+            og.dispose();
+            AffineTransform at = new AffineTransform();
+            at.translate(cx - w / 2.0 * size, y - 8 * size);
+            at.scale(size / s, size / s);
+            this.g.drawImage(out, at, null);
+        }
+
         /** The shades between the corners, as the game's own quads have them: cut into small flat ones that meet without a seam. */
         public void shade(float[] xs, float[] ys, int[] argb) {
             double most = 0.0;
@@ -1886,9 +1961,40 @@ public class UiPreview {
     }
 
     /** The Legend page: its four lists, won and not, at two sizes. */
+    /** Titles over names as they stand in the world, by night and by day: one picture, or a clip of {@code frames} a tenth of a second apart. */
+    static void titles(String out, int frames) throws Exception {
+        String[][] all = {{"Emperor of the Sea", "HexB1t"}, {"King of Kings", "Marlow"}, {"Army of One", "Ines"}, {"Dreadwalker", "Rook"}, {"Dragonslayer", "HexB1t"}, {"Treasure Hunter", "Sable"},
+            {"Cartographer", "Bram"}, {"Haki Master", "Odette"}, {"Old Salt", "Finn"}, {"Captain", "Wren"}};
+        for (int f = 0; f < frames; f++) {
+            int w = 460;
+            int h = all.length / 2 * 44 + 10;
+            BufferedImage img = new BufferedImage(w * 3, h * 3, BufferedImage.TYPE_INT_RGB);
+            Graphics2D g = img.createGraphics();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+            g.scale(3, 3);
+            g.setFont(new java.awt.Font("SansSerif", java.awt.Font.PLAIN, 9));
+            ImageCanvas c = new ImageCanvas(g);
+            c.gradient(0, 0, w, h / 2, 0xFF0B1024, 0xFF232B4A);
+            c.gradient(0, h / 2, w, h, 0xFF7FB8E6, 0xFFDDEFF7);
+            for (int i = 0; i < all.length; i++) {
+                int cx = i % 2 * w / 2 + w / 4;
+                int y = i / 2 * 44 + 32;
+                double size = com.hexhaki.piece.legend.TitleArt.size(com.hexhaki.piece.legend.Titles.of(all[i][0]));
+                c.title(all[i][0], cx, y - 11.4 - 8 * (size - 1), size, f * 0.1 + 0.6 + i * 0.35);
+                int n = c.width(all[i][1]);
+                c.fill(cx - n / 2 - 1, y - 1, cx + n / 2 + 1, y + 8, 0x40000000);
+                c.centered(all[i][1], cx, y, 0xFFFFFFFF, false);
+            }
+            g.dispose();
+            ImageIO.write(img, "png", new File(frames == 1 ? out : String.format("%s/f_%03d.png", out, f)));
+        }
+    }
+
     static void legend(String dir) throws Exception {
         com.hexhaki.piece.ui.LegendView.sample();
-        Object[][] shots = {{"legend-titles", 0, -1, "legend:do", 640, 360, 7.2}, {"legend-title-far", 0, 9, "legend:row:3", 640, 360, 7.2},
+        Object[][] shots = {{"legend-titles", 0, -1, "legend:do", 640, 360, 7.2}, {"legend-title-far", 0, 9, "legend:row:3", 640, 360, 7.2}, {"legend-title-gold", 0, 24, "", 640, 360, 7.2},
             {"legend-aura", 1, -1, "", 640, 360, 7.2}, {"legend-aura-tyrant", 1, 5, "", 640, 360, 6.1}, {"legend-aura-moon", 1, 7, "", 640, 360, 6.1},
             {"legend-aura-buy", 1, 9, "legend:do", 640, 360, 6.1}, {"legend-head", 2, -1, "", 640, 360, 7.2}, {"legend-head-nebula", 2, 2, "", 640, 360, 7.2},
             {"legend-head-scorching", 2, 1, "", 640, 360, 7.2}, {"legend-head-bubbles", 2, 12, "", 640, 360, 7.2}, {"legend-head-small", 2, 19, "", 427, 240, 7.2},
@@ -2190,6 +2296,10 @@ public class UiPreview {
         String dir = args[0];
         if (args.length > 1 && args[1].equals("bosses")) {
             bosses(dir); // 5.6.2: the legendary bosses' intro and health bars
+            return;
+        }
+        if (args.length > 2 && args[1].equals("titles")) {
+            titles(args[2], args.length > 3 ? Integer.parseInt(args[3]) : 1);
             return;
         }
         if (args.length > 1 && args[1].equals("legend")) {

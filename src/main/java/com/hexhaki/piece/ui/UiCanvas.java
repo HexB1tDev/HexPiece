@@ -101,6 +101,14 @@ public interface UiCanvas {
     }
 
     /**
+     * A title as it stands over a name (legend/TitleArt), its middle at {@code cx}, its letters' top at {@code y}, {@code size} of the
+     * canvas's own letters, at {@code t} seconds. Where the canvas has no letters of its own to light: its words in their metal's colour.
+     */
+    default void title(String title, double cx, double y, double size, double t) {
+        this.centered(title, (int) Math.round(cx), (int) Math.round(y), com.hexhaki.piece.legend.Titles.colour(title), false);
+    }
+
+    /**
      * Fills a convex four-cornered shape, a colour (ARGB) at each corner and the shades between them where the canvas can: one quad to the
      * game. Elsewhere one flat colour, the middle of the four.
      */

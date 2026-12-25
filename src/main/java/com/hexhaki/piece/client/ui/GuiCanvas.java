@@ -70,6 +70,15 @@ public final class GuiCanvas implements UiCanvas {
     }
 
     @Override
+    public void title(String title, double cx, double y, double size, double t) {
+        this.graphics.m_280168_().m_85836_();
+        this.graphics.m_280168_().m_252880_((float) cx, (float) y, 0.0F);
+        this.graphics.m_280168_().m_85841_((float) size, (float) size, 1.0F);
+        com.hexhaki.piece.client.legend.TitleTag.draw(this.font, title, this.graphics.m_280168_().m_85850_().m_252922_(), this.graphics.m_280091_(), 0.0F, 0.0F, 0.0, 1.0F, t, 1.0);
+        this.graphics.m_280168_().m_85849_();
+    }
+
+    @Override
     public void shade(float[] xs, float[] ys, int[] argb) {
         // the menus' type shows one side only: the corners go round as its own fills' do
         double area = 0.0;

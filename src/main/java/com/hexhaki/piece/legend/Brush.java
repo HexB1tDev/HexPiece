@@ -600,6 +600,8 @@ final class Brush {
 
     /** How finely a sheet of fire is woven up close: a low one needs less. */
     int weave = 30;
+    /** How small its tongues are: 1 a bonfire's, more for a little one. */
+    double knit = 1.0;
 
     /**
      * A body of fire that stands upright and faces the eye, {@code push} toward it from the wearer's middle (away below nothing): one sheet
@@ -628,15 +630,16 @@ final class Brush {
             double v = (double) j / rows;
             double y = v * f.tall;
             double wide = (0.86 + 0.14 * soft(v / 0.2)) * Math.pow(Math.max(0.0, 1.0 - Math.pow(v, 1.6)), 0.85);
-            double drift = (noise(1.7 * y - t * 1.1, 3.1, salt) - 0.5) * 0.55 * v * f.half * (0.6 + f.torn);
+            double drift = (noise(1.7 * this.knit * y - t * 1.1, 3.1, salt) - 0.5) * 0.55 * v * f.half * (0.6 + f.torn);
             for (int i = 0; i <= cols; i++) {
                 int k = j * (cols + 1) + i;
                 double u = 2.0 * i / cols - 1.0;
                 double x = u * f.half;
-                double bend = noise(x * 3.2 + 11.0, y * 3.0 - t * 1.6, salt + 5) - 0.5;
-                double nx = x * 6.4 + bend * 1.5;
-                double ny = y * 3.6 - t * 2.4;
-                double grain = 0.58 * noise(nx, ny, salt) + 0.29 * noise(nx * 2.1 + 5.0, ny * 1.9 - t, salt + 1) + 0.13 * noise(nx * 4.3, ny * 3.6 - 2.0 * t, salt + 2);
+                double bend = noise(x * 3.2 * this.knit + 11.0, y * 3.0 * this.knit - t * 1.6, salt + 5) - 0.5;
+                double nx = x * 6.4 * this.knit + bend * 1.5;
+                double ny = y * 3.6 * this.knit - t * 2.4;
+                double grain = this.knit > 1.0 ? 0.86 * noise(nx, ny, salt) + 0.14 * noise(nx * 2.1 + 5.0, ny * 1.9 - t, salt + 1)
+                    : 0.58 * noise(nx, ny, salt) + 0.29 * noise(nx * 2.1 + 5.0, ny * 1.9 - t, salt + 1) + 0.13 * noise(nx * 4.3, ny * 3.6 - 2.0 * t, salt + 2);
                 double d;
                 if (f.wind > 0.0) { // two strands about each other
                     double turn = v * 7.5 * f.wind - t * 2.6;
@@ -648,14 +651,14 @@ final class Brush {
                     d = Math.abs(u) / Math.max(0.05, wide);
                 }
                 double h = 1.18 - 1.0 * Math.pow(d, 2.4) - 0.62 * v + (grain - 0.52) * (1.1 + 2.0 * v) * (0.55 + 0.75 * f.torn);
-                h *= soft((v - 0.13 * noise(x * 7.0, t * 0.9, salt + 9)) / 0.11) * soft((1.0 - v) / 0.12);
+                h *= soft((v - 0.13 * noise(x * 7.0 * this.knit, t * 0.9, salt + 9)) / 0.11) * soft((1.0 - v) / 0.12);
                 if (clear > 0.0) {
                     double fy = (f.foot + y + 0.31) / 0.2;
                     double fx = x / 0.29;
                     h -= 1.8 * clear * soft((1.4 - Math.sqrt(fx * fx + fy * fy)) / 0.55);
                 }
                 this.heat[k] = h;
-                this.place[k * 2] = x + drift + bend * 0.1 * v;
+                this.place[k * 2] = x + drift + bend * 0.1 * v / this.knit;
                 this.place[k * 2 + 1] = y;
             }
         }
@@ -680,6 +683,11 @@ final class Brush {
 
     private int lit(Blaze f, int k, double a) {
         double h = this.heat[k];
+        if (this.knit > 1.0) { // a little one is painted: a clean edge, a few flat colours one inside the other
+            double band = h * f.rgb.length * 0.95;
+            double at = Math.floor(band) + soft((band - Math.floor(band) - 0.62) / 0.38);
+            return this.argb(a * soft(h / 0.12), ramp(at / f.rgb.length, f.rgb));
+        }
         return this.argb(a * soft(h / 0.3), ramp(h * 0.95, f.rgb));
     }
 

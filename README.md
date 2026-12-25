@@ -335,7 +335,8 @@ heading, every other ability gained (a held blade's moves, a katana's WiFi Haki,
 **Abilities** page of the Captain's Log lists the same with what each one does and what a locked one still needs.
 
 - The **Legend** tab holds what there is to win after that. None of it changes a player's strength: it is there to be seen.
-  - **Titles**, won by quests and worn over the name in bronze, silver, gold or crimson.
+  - **Titles**, more than seventy of them, won by quests and worn over the name in letters of bronze, silver, gold or crimson, or a
+    legend's own violet and ice, between clasps, wings, laurels or horns of the same metal.
   - **Auras**, thirteen of them: a burning hoop, a window on the sea, an eclipse, a ship's helm in gold. One stands behind the back while
     its wearer stands still, closes as they walk and slowly comes back once they stop. They are won by great deeds or bought with skill
     points.
@@ -346,7 +347,9 @@ heading, every other ability gained (a held blade's moves, a katana's WiFi Haki,
     list and press Set, and the next great foe comes that strong; beating three different ones at one Dread opens the next, up to Dread V.
     Each step pays more Hexes, more experience and a better chance of a head effect, and it can be turned off at any time.
 
-![Head effects, auras and the Legend tab](docs/images/legend-1.5.3.png)
+![Head effects, auras and the Legend tab](docs/images/legend-1.5.4.png)
+
+![Titles over the name](docs/images/titles-1.5.4.png)
 
 **Commands**: `/hp` lists them all. `/hp board` takes any player back aboard their ship; the rest are for operators, and a player's name at
 the end of a line runs it for them.

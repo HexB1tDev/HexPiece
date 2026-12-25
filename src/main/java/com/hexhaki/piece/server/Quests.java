@@ -305,6 +305,22 @@ public final class Quests {
         }
     }
 
+    /** The titles of quests done before those quests gave one: theirs all the same. */
+    private static void owed(ServerPlayer player) {
+        CompoundTag t = tag(player);
+        Set<String> titles = list(t, "Titles");
+        int had = titles.size();
+        for (String id : list(t, "Done")) {
+            QuestDef q = QuestBook.get(id);
+            if (q != null && !q.reward().title().isEmpty()) {
+                titles.add(q.reward().title().replace(",", ""));
+            }
+        }
+        if (titles.size() != had) {
+            list(t, "Titles", titles);
+        }
+    }
+
     /** The titles {@code player} may wear: those they earned (in op mode: every one there is). */
     static Set<String> titles(ServerPlayer player) {
         Set<String> out = list(tag(player), "Titles");
@@ -461,6 +477,7 @@ public final class Quests {
     @SubscribeEvent
     public static void loggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            owed(player);
             sync(player);
         }
     }

@@ -22,7 +22,8 @@ import java.util.List;
 public final class Titles {
     /** How hard a title was to come by: its colour, and the least XP its quest gives. */
     public enum Metal {
-        BRONZE(0xFFD09A6A, 0), SILVER(0xFFD5DEE8, 9_000), GOLD(0xFFFFD257, 20_000), CRIMSON(0xFFFF5470, 40_000);
+        BRONZE(0xFFD09A6A, 0), SILVER(0xFFD5DEE8, 9_000), GOLD(0xFFFFD257, 20_000), CRIMSON(0xFFFF5470, 40_000),
+        LEGEND(0xFFC79BFF, 100_000);
 
         public final int colour;
         final long worth;
@@ -60,13 +61,28 @@ public final class Titles {
         return best;
     }
 
-    /** What {@code title} is written in: its metal's colour (bronze for one no quest gives any more). */
-    public static int colour(String title) {
-        for (QuestDef q : QuestBook.all()) {
-            if (title.equals(q.reward().title().replace(",", ""))) {
-                return metal(q).colour;
+    /** The metal {@code title} is written in (bronze for one no quest gives any more). */
+    public static Metal of(String title) {
+        return METALS.computeIfAbsent(title, name -> {
+            for (QuestDef q : QuestBook.all()) {
+                if (name.equals(q.reward().title().replace(",", ""))) {
+                    return metal(q);
+                }
             }
+            return Metal.BRONZE;
+        });
+    }
+
+    /** Asked for by every title drawn, every frame; no more of them than there are names a player could be told to wear. */
+    private static final java.util.Map<String, Metal> METALS = new java.util.LinkedHashMap<>() {
+        @Override
+        protected boolean removeEldestEntry(java.util.Map.Entry<String, Metal> eldest) {
+            return this.size() > 256;
         }
-        return Metal.BRONZE.colour;
+    };
+
+    /** The colour of {@code title}'s metal. */
+    public static int colour(String title) {
+        return of(title).colour;
     }
 }

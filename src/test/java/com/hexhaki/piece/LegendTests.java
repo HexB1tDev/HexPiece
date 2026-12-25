@@ -17,6 +17,7 @@ import com.hexhaki.piece.legend.CrestArt;
 import com.hexhaki.piece.legend.Dread;
 import com.hexhaki.piece.legend.MyLegend;
 import com.hexhaki.piece.legend.Sway;
+import com.hexhaki.piece.legend.TitleArt;
 import com.hexhaki.piece.legend.Titles;
 import com.hexhaki.piece.quest.QuestBook;
 import com.hexhaki.piece.quest.QuestDef;
@@ -294,6 +295,30 @@ public final class LegendTests {
             Check.that(q != null && !q.reward().title().isEmpty(), dread + " gives a title");
         }
         Check.that(Titles.colour("no such title") == Titles.Metal.BRONZE.colour, "one no quest gives any more");
+        Check.that(all.size() >= 70 && metals[Titles.Metal.LEGEND.ordinal()] >= 6 && metals[Titles.Metal.LEGEND.ordinal()] <= 12, "many to win, few of a legend: " + all.size());
+        double last = 0.0;
+        for (Titles.Metal m : Titles.Metal.values()) {
+            Check.that(TitleArt.size(m) >= last && TitleArt.size(m) <= 1.25, "the greater the larger, none a banner");
+            last = TitleArt.size(m);
+            boolean gleams = false;
+            for (double t = 0.0; t < 15.0; t += 0.05) {
+                for (double x = -40.0; x <= 40.0; x += 8.0) {
+                    int top = TitleArt.colour(m, x, 0.0, 80.0, t);
+                    int foot = TitleArt.colour(m, x, 1.0, 80.0, t);
+                    Check.that(bright(foot) > 0.24 && bright(top) >= bright(foot) - 0.02, m + " reads by night, lit from above: " + Integer.toHexString(foot));
+                    gleams |= bright(foot) > 0.85;
+                }
+                Check.that(TitleArt.stone(m, t) >>> 24 > 150, "its stones never go out");
+            }
+            Check.that(gleams == (m != Titles.Metal.BRONZE), m + ": a gleam passes over all but bronze");
+        }
+        for (Crest c : Crest.values()) {
+            Check.that(CrestArt.lift(c) >= 0.0 && CrestArt.lift(c) < 1.0, "a name keeps near its head: " + c);
+        }
+    }
+
+    private static double bright(int rgb) {
+        return (0.3 * (rgb >> 16 & 255) + 0.59 * (rgb >> 8 & 255) + 0.11 * (rgb & 255)) / 255.0;
     }
 
     /** Every line and the button where they are drawn, at every size, and what a press asks of the server. */
@@ -381,6 +406,8 @@ public final class LegendTests {
         Check.that(layer.contains("Glow.on()") && layer.contains("Shaders.shadowPass()") && layer.contains("isFirstPersonPass()") && layer.contains("m_20145_()"), "a head is read in the level's own pass alone");
         String tag = Files.readString(SRC.resolve("client/NameTitlesClient.java"));
         Check.that(tag.contains("m_20177_(") && tag.contains("Result.DENY"), "no title where no name is drawn");
+        Check.that(tag.contains("pose.m_252880_(0.0F, lift, 0.0F)") && tag.contains("m_252880_(0.0F, -lift, 0.0F)") && tag.contains("RenderPlayerEvent.Post"), "what is lifted is lowered again");
+        Check.that(Files.readString(SRC.resolve("server/Quests.java")).contains("owed(player);"), "a quest done before it gave a title gives it still");
         String server = Files.readString(SRC.resolve("server/LegendServer.java"));
         Check.that(server.contains("ProgressServer.free(player) >= a.points") && server.contains("Math.min(Dread.clamp(depth), open(player))"),
             "the server decides what is bought and how deep it goes");

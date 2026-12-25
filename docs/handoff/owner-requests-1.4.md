@@ -52,4 +52,6 @@ Open: nothing of this list.
 7. "Meh, should be around or in the head", "Not all of em above" (the head effects)
 8. "Flames and scorching flames dont pass" (redone as sheets of fire)
 
-Done: 1 to 5, 7, 8 (1.5.3). Open: 6, first the titles over the name (one release), then the sweep for bugs and lag.
+9. "The flames are too big [...] they're just meant to be cute and small [...] it's not meant to be realistic"
+
+Done: 1 to 5, 7, 8 (1.5.3); 9 and the titles of 6 (1.5.4). Open: the sweep for bugs and lag (6).

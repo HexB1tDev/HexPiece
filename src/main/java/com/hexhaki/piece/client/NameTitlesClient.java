@@ -58,7 +58,14 @@ public final class NameTitlesClient {
     static final double FAR = 64.0;
     static final double FAR_SNEAKING = 32.0;
 
-    /** The title {@code event}'s player wears, a line over their name, wherever that is drawn. */
+    /** The player whose tag is lifted over their head effect right now, and by how much (blocks). */
+    private static int lifted = Integer.MIN_VALUE;
+    private static float lift;
+
+    /**
+     * What stands over {@code event}'s player: their name a little higher if a head effect needs the room (put back in {@link #lowered}),
+     * and the title they wear, a line over it, wherever a name is drawn.
+     */
     @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
     public static void title(net.minecraftforge.client.event.RenderNameTagEvent event) {
         if (!(event.getEntity() instanceof net.minecraft.world.entity.player.Player who) || event.getResult() == net.minecraftforge.eventbus.api.Event.Result.DENY) {
@@ -66,26 +73,53 @@ public final class NameTitlesClient {
         }
         S2CProfile seen = PieceClient.seen(who.m_19879_());
         Minecraft minecraft = Minecraft.m_91087_();
-        if (seen == null || seen.title().isEmpty() || minecraft.f_91074_ == null || who == minecraft.f_91074_ || who == minecraft.m_91288_()
+        if (seen == null || seen.title().isEmpty() && seen.head().isEmpty() || minecraft.f_91074_ == null || who == minecraft.f_91074_ || who == minecraft.m_91288_()
             || !Minecraft.m_91404_() || who.m_20177_(minecraft.f_91074_) || who.m_20160_()) {
             return;
         }
         double far = who.m_6047_() ? FAR_SNEAKING : FAR;
-        if (minecraft.f_91063_.m_109153_().m_90583_().m_82557_(who.m_20182_()) > far * far) {
+        double away = Math.sqrt(minecraft.f_91063_.m_109153_().m_90583_().m_82557_(who.m_20182_()));
+        if (away > far) {
             return;
         }
         com.mojang.blaze3d.vertex.PoseStack pose = event.getPoseStack();
+        com.hexhaki.piece.legend.Crest crest = com.hexhaki.piece.legend.Crest.of(seen.head());
+        if (crest != null && !who.m_6047_()) {
+            lift = (float) com.hexhaki.piece.legend.CrestArt.lift(crest);
+            lifted = who.m_19879_();
+            pose.m_252880_(0.0F, lift, 0.0F);
+        }
+        if (seen.title().isEmpty()) {
+            return;
+        }
+        float size = (float) com.hexhaki.piece.legend.TitleArt.size(com.hexhaki.piece.legend.Titles.of(seen.title()));
         pose.m_85836_();
         try {
-            pose.m_252880_(0.0F, who.m_278726_() + LINE, 0.0F);
+            // the letters' foot stays as far over the name whatever their size
+            pose.m_252880_(0.0F, who.m_278726_() + LINE + ROOM + 0.025F * 8.0F * (size - 1.0F), 0.0F);
             pose.m_252781_(minecraft.m_91290_().m_253208_());
-            pose.m_85841_(-0.025F, -0.025F, 0.025F);
-            net.minecraft.client.gui.Font font = minecraft.f_91062_;
-            float x = -font.m_92895_(seen.title()) / 2.0F;
-            font.m_271703_(seen.title(), x, 0.0F, com.hexhaki.piece.legend.Titles.colour(seen.title()), false, pose.m_85850_().m_252922_(), event.getMultiBufferSource(),
-                net.minecraft.client.gui.Font.DisplayMode.NORMAL, 0x40000000, event.getPackedLight());
+            pose.m_85841_(-0.025F * size, -0.025F * size, 0.025F * size);
+            com.hexhaki.piece.client.legend.TitleTag.draw(minecraft.f_91062_, seen.title(), pose.m_85850_().m_252922_(), event.getMultiBufferSource(), 0.0F, 0.0F, away, -1.0F,
+                who.f_19797_ % 72_000 / 20.0 + minecraft.m_91296_() / 20.0 + who.m_19879_() % 53 * 0.41, who.m_6047_() ? 0.45 : 1.0);
         } finally {
             pose.m_85849_();
+        }
+    }
+
+    /** The room between a name and the title over it (blocks). */
+    static final float ROOM = 0.03F;
+
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGHEST)
+    public static void unlifted(net.minecraftforge.client.event.RenderPlayerEvent.Pre event) {
+        lifted = Integer.MIN_VALUE;
+    }
+
+    /** The lift taken back: what is drawn after the name (the shadow on the ground) stays where it was. */
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGHEST)
+    public static void lowered(net.minecraftforge.client.event.RenderPlayerEvent.Post event) {
+        if (lifted == event.getEntity().m_19879_()) {
+            lifted = Integer.MIN_VALUE;
+            event.getPoseStack().m_252880_(0.0F, -lift, 0.0F);
         }
     }
 

@@ -37,6 +37,17 @@ public final class CrestArt {
         return crest != Crest.BURNING && crest != Crest.SCORCHING && crest != Crest.BLACK_FLAMES;
     }
 
+    /** How far a name over the head is lifted for {@code crest} to have its room (blocks). */
+    public static double lift(Crest crest) {
+        return switch (crest) {
+            case BUBBLES, SKULL, SHANTY, FESTIVAL -> 0.5;
+            case HEARTS, LIVE_WIRE, BURNING, SCORCHING, BLACK_FLAMES -> 0.35;
+            case COLD_SNAP, NEBULA, DAYBREAK, EMBERS, STORM -> 0.25;
+            case GHOSTFIRE, TRUE_NORTH, GLASSWINGS, HORIZON -> 0.15;
+            case COMET, MAELSTROM -> 0.0;
+        };
+    }
+
     /**
      * {@code crest} over a head whose top is at ({@code x}, {@code y}, {@code z}) (the eye at the origin) and faces {@code yaw} (radians:
      * x = -sin, z = cos), bowed {@code pitch} (radians, down), {@code size} of a body's own, at {@code t} seconds, {@code detail} of its shapes (1 near, less far off).
@@ -51,7 +62,7 @@ public final class CrestArt {
         b.bend(s, switch (crest) { // what is grown on the head or hangs about it stiffly gives less than what burns
             case BUBBLES, COLD_SNAP, TRUE_NORTH -> 0.25;
             case HORIZON, DAYBREAK, MAELSTROM -> 0.45;
-            case BURNING, SCORCHING, BLACK_FLAMES -> 0.66; // a tall sheet: its tip would be drawn out to a thread
+            case BURNING, SCORCHING, BLACK_FLAMES -> 0.6;
             default -> 1.0;
         });
         switch (crest) {
@@ -97,28 +108,26 @@ public final class CrestArt {
 
     // ---------------------------------------------------------------------------------------------------------------- fire
 
-    /** A head on fire: one body of flame about it and over it, open before the face; sparks, and smoke off its tips. */
+    /** A little fire that lives on the crown of the head: a flame no taller than the head itself, a smaller one before it, sparks. */
     private static void burning(Brush b, Sway s, double yaw) {
-        double high = 1.0 + 0.25 * s.pace + 0.35 * s.jolt;
-        b.glow(0.0, MID + 0.15, 0.0, 0.95 + 0.04 * Math.sin(b.t * 9.0), 0xFF7A1E, 0.3);
-        smoke(b, 520, 6, 1.9, 0.55, 0.5 * high, 0x2A1C18, 0.26);
-        b.blaze(new Brush.Blaze(-0.6, 1.5 * high, 0.58, 1.0, 0.72, 0.0, FIRE), -0.3, 0.0, 1.0);
-        b.blaze(new Brush.Blaze(-0.54, 1.05 * high, 0.5, 1.15, 0.8, 0.0, FIRE), FRONT, open(b, yaw), 0.92);
-        b.sparks(600, 26, 1.2, 0.2, 0.45, MID, 1.35 * high, 0.013, 1.0, 0xFFF6C0, 0xFFB84A, 0xFF5A12);
+        b.glow(0.0, 0.08, 0.0, 0.46 + 0.02 * Math.sin(b.t * 9.0), 0xFF7A1E, 0.26);
+        hat(b, s, 0.4, 0.62, 0.0, FIRE);
+        b.sparks(600, 9, 0.9, 0.08, 0.26, -0.02, 0.5, 0.012, 1.0, 0xFFF6C0, 0xFFB84A, 0xFF5A12);
     }
 
-    /** How far before the head's middle a fire's near sheet stands: clear of the head's corners. */
-    private static final double FRONT = 0.5;
+    /** The small fire three of them wear: it sits on the head, never over the face; a run or a shock blows it a little higher. */
+    private static void hat(Brush b, Sway s, double tall, double torn, double wind, int[] rgb) {
+        double high = tall * (1.0 + 0.12 * s.pace + 0.2 * s.jolt);
+        b.weave = 20;
+        b.knit = 1.7;
+        b.blaze(new Brush.Blaze(-0.12, high + 0.12, 0.35, 0.8, torn, wind, rgb), -0.12, 0.0, 1.0);
+        b.blaze(new Brush.Blaze(-0.02, high * 0.62, 0.27, 0.95, torn, wind, rgb), 0.2, 0.0, 1.0);
+    }
+
     private static final int[] FIRE = {0x9A1404, 0xE2380A, 0xFF7410, 0xFFB02A, 0xFFE264, 0xFFFAD0};
     private static final int[] ACID = {0x06501E, 0x1FA82E, 0x62E02E, 0xB6FF4A, 0xF0FFA8, 0xFFFFFF};
-    private static final int[] DARK = {0x7A0418, 0xE81E38, 0xFF6A5A, 0x6A0A1C, 0x160007, 0x050002, 0x020001};
+    private static final int[] DARK = {0xC00E2C, 0xFF3A4C, 0x5A0818, 0x1C0209, 0x0A0004, 0x050002, 0x020001};
     private static final int[] SOUL = {0x1A2A9A, 0x2F62E0, 0x4FA8FF, 0x9FE0FF, 0xE8FBFF, 0xFFFFFF};
-
-    /** How much of a fire before the head is taken away so that the face is seen: all of it from before, none from behind. */
-    private static double open(Brush b, double yaw) {
-        double l = Math.max(1.0E-6, Math.hypot(b.x, b.z));
-        return smooth(((b.x * Math.sin(yaw) - b.z * Math.cos(yaw)) / l + 0.15) / 0.5);
-    }
 
     /** Smoke that leaves the fire's tips at {@code h} and climbs {@code rise}, wider and thinner as it goes. */
     private static void smoke(Brush b, int first, int n, double seconds, double h, double rise, int rgb, double a) {
@@ -130,22 +139,17 @@ public final class CrestArt {
         }
     }
 
-    /** Acid-white fire that winds up round the head in strands and draws out into a long green tip. */
+    /** The same little fire in acid green, white at its heart, winding up into a curl. */
     private static void scorching(Brush b, Sway s, double yaw) {
-        double high = 1.0 + 0.25 * s.pace + 0.35 * s.jolt;
-        b.glow(0.0, MID + 0.2, 0.0, 1.0, 0x6FE83A, 0.24);
-        b.blaze(new Brush.Blaze(-0.56, 1.72 * high, 0.56, 1.25, 0.6, 1.0, ACID), -0.3, 0.0, 1.0);
-        b.blaze(new Brush.Blaze(-0.5, 1.3 * high, 0.47, 1.4, 0.65, 1.0, ACID), FRONT, open(b, yaw), 0.92);
-        b.sparks(400, 28, 1.05, 0.22, 0.46, -0.4, 1.6, 0.013, 1.0, 0xFFFFFF, 0xD8FF7A, 0x4FE04A);
+        b.glow(0.0, 0.1, 0.0, 0.48, 0x6FE83A, 0.22);
+        hat(b, s, 0.45, 0.55, 0.45, ACID);
+        b.sparks(400, 10, 0.85, 0.08, 0.27, -0.02, 0.58, 0.012, 1.0, 0xFFFFFF, 0xD8FF7A, 0x4FE04A);
     }
 
-    /** Black fire on the head: red light first, then a thin bright hem, the dark before both; two red eyes burn through it. */
+    /** The same in black with a bright red hem, and two red eyes. */
     private static void blackFlames(Brush b, Sway s, double yaw, double pitch) {
-        double high = 1.0 + 0.4 * s.pace + 0.5 * s.jolt;
-        b.glow(0.0, MID + 0.12, 0.0, 0.95, 0xB01030, 0.36);
-        smoke(b, 600, 7, 1.7, 0.5, 0.6, 0x12000A, 0.45);
-        b.blaze(new Brush.Blaze(-0.6, 1.55 * high, 0.58, 0.95, 0.75, 0.0, DARK), -0.3, 0.0, 1.0);
-        b.blaze(new Brush.Blaze(-0.54, 1.05 * high, 0.5, 1.1, 0.8, 0.0, DARK), FRONT, open(b, yaw), 0.95);
+        b.glow(0.0, 0.08, 0.0, 0.5, 0xC01030, 0.34);
+        hat(b, s, 0.41, 0.62, 0.0, DARK);
         for (int side = -1; side <= 1; side += 2) { // the eyes, on the face whichever way it looks
             double fx = -Math.sin(yaw);
             double fz = Math.cos(yaw);
@@ -156,14 +160,10 @@ public final class CrestArt {
             double x = Math.cos(yaw) * side * 0.118 + fx * (sp * up + cp * out);
             double y = cp * up - sp * out;
             double z = Math.sin(yaw) * side * 0.118 + fz * (sp * up + cp * out);
-            b.glow(x, y, z, 0.1, 0xFF1A2A, 0.6);
-            b.glow(x, y, z, 0.034, 0xFFD8C8, 1.0);
-            for (int j = 0; j < 3; j++) {
-                double beat = 0.8 + 0.2 * Math.sin(b.t * (9.0 + j) + side + j);
-                b.lick(x, y, z, Math.cos(yaw) * side * (0.07 + 0.03 * j), (0.1 + 0.045 * j) * beat, Math.sin(yaw) * side * (0.07 + 0.03 * j), 0.022, 0xFF9A8A, 0xE01030, 0.95, b.t * 9.0 + j * 2.0 + side);
-            }
+            b.glow(x, y, z, 0.075, 0xFF1A2A, 0.55);
+            b.glow(x, y, z, 0.028, 0xFFD8C8, 1.0);
         }
-        b.sparks(700, 20, 1.2, 0.2, 0.42, MID, 1.2, 0.013, 1.0, 0xFFC0B0, 0xFF3A4A, 0x7A0018);
+        b.sparks(700, 8, 0.95, 0.08, 0.26, -0.02, 0.5, 0.012, 1.0, 0xFFC0B0, 0xFF3A4A, 0x7A0018);
     }
 
     /** Seven coals on their round, each with its flame and the sparks it leaves. */
@@ -197,9 +197,7 @@ public final class CrestArt {
     /** Three little ghosts that chase each other round the head, a low blue fire about its neck and on its crown. */
     private static void ghostfire(Brush b, Sway s, double yaw) {
         b.glow(0.0, MID + 0.05, 0.0, 0.8, 0x3F8AFF, 0.24);
-        b.weave = 24;
-        b.blaze(new Brush.Blaze(-0.58, 1.0, 0.5, 0.55, 0.45, 0.0, SOUL), -0.3, 0.0, 0.8);
-        b.blaze(new Brush.Blaze(-0.5, 0.7, 0.42, 0.6, 0.5, 0.0, SOUL), FRONT, open(b, yaw), 0.6);
+        hat(b, s, 0.28, 0.42, 0.0, SOUL);
         for (int k = 0; k < 3; k++) {
             double p = b.t * (1.15 + 0.12 * k) + k * 2.1;
             int n = b.fine > 0.5 ? 12 : 6;
