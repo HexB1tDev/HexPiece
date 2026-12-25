@@ -30,6 +30,9 @@ public final class CosyBlanket {
     /** Over what it lies on (blocks); how many of its rows are turned down at the hem. */
     static final double OVER = 0.035;
     static final int HEM = 3;
+    /** How far down a leg its knee is (the model's pixels), and how much of what the thigh is drawn up the shin is folded back again. */
+    static final double KNEE = 6.0;
+    static final double FOLDS = 1.7;
     /** Where on a body it ends (the model's pixels down from the neck). */
     static final double WAIST = 9.6;
     /** A quilt on the ground: half its breadth, where it ends over the pillows and at the feet (h), how thick it is. */
@@ -80,8 +83,11 @@ public final class CosyBlanket {
                 if (b[3] > 0.0) {
                     // the legs drawn up: turned forward about the hip
                     double a = Math.toRadians(curl + (b[3] == (c[body + CosyScene.ROLL] > 0.0 ? 1.0 : 2.0) ? more : 0.0));
-                    y = 12.0 + b[1] * Math.cos(a) + b[2] * Math.sin(a);
-                    z = b[2] * Math.cos(a) - b[1] * Math.sin(a);
+                    double thigh = Math.min(KNEE, b[1]);
+                    double shin = b[1] - thigh;
+                    double back = a * (1.0 - FOLDS); // (the shin folded back at the knee)
+                    y = 12.0 + thigh * Math.cos(a) + shin * Math.cos(back) + b[2] * Math.sin(shin > 0.0 ? back : a);
+                    z = b[2] * Math.cos(shin > 0.0 ? back : a) - thigh * Math.sin(a) - shin * Math.sin(back);
                 } else if (who == 0 && b[2] < 0.0 && b[1] > 2.0 && b[1] < 7.0) {
                     z -= 1.5 * chest;
                 }
@@ -307,8 +313,7 @@ public final class CosyBlanket {
         double[] head = new double[3];
         CosyScene.body(c, CosyScene.ME, 0.0, 3.0, -2.0, chest);
         CosyScene.head(c, CosyScene.HEAD, 0.0, -4.0, 0.0, head);
-        k *= CosyScene.smooth((Math.sqrt((head[0] - chest[0]) * (head[0] - chest[0]) + (head[1] - chest[1]) * (head[1] - chest[1])
-            + (head[2] - chest[2]) * (head[2] - chest[2])) - 0.40) / 0.12);
+        k *= CosyScene.smooth((head[2] - chest[2] + 0.15) / 0.25);
         return low + (Math.max(low, neck[2]) - low) * k;
     }
 

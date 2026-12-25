@@ -121,7 +121,15 @@ public final class CosyBody {
         if (ahead > OVER) {
             torso(c, CosyScene.ME, f, to);
         }
-        arms(c, CosyScene.ME, f, to);
+        double veil = CosyScene.smooth(c[CosyScene.VEIL]);
+        if (veil > 0.0) {
+            own(c, f, to);
+        }
+        if (veil >= 1.0) {
+            return;
+        }
+        CosyLimb.Sink arms = veil > 0.0 ? lower(c, 0.9 * veil, to) : to; // (on their way out of the view, or into it)
+        arms(c, CosyScene.ME, f, arms);
         double[][] a = new double[3][3];
         for (int side = 0; side < 2; side++) {
             arm(c, CosyScene.ME, side, f.shoulders, a);
@@ -129,9 +137,21 @@ public final class CosyBody {
                 continue;
             }
             for (int sleeve = 0; sleeve < 2; sleeve++) {
-                CosyLimb.shoulder(a[0], a[1], a[2], px, side == 0, f.slim, sleeve == 1, JOINED, to);
+                CosyLimb.shoulder(a[0], a[1], a[2], px, side == 0, f.slim, sleeve == 1, JOINED, arms);
             }
         }
+    }
+
+    /** What is drawn into it goes to {@code to}, {@code by} blocks further down in the player's own view. */
+    private static CosyLimb.Sink lower(double[] c, double by, CosyLimb.Sink to) {
+        double[] axes = CosyScene.sight(c);
+        return (at, uv, nx, ny, nz) -> {
+            double[] moved = at.clone();
+            for (int i = 0; i < moved.length; i++) {
+                moved[i] -= axes[3 + i % 3] * by;
+            }
+            to.quad(moved, uv, nx, ny, nz);
+        };
     }
 
     /** Whether arm {@code a}, gone on past its shoulder, leaves the player's view, and does not come up into it. */

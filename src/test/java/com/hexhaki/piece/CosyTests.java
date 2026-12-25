@@ -121,7 +121,8 @@ public final class CosyTests {
                         double[] feet = unit(minus(to, at));
                         Check.that(dot(down, feet) > Math.min(0.9, dot(ahead, feet) + 0.15), when + ": looking down is down one's own body, " + dot(ahead, feet) + " to " + dot(down, feet));
                         // (their eyes shut close to in a kiss, and as they press their face into the pillow or the player's neck, are not looked at)
-                        if (act != Act.KISS && act != Act.NOSE && act != Act.NUZZLE && act != Act.WHISPER) {
+                        // (nor is an arm that is kept out of their own view)
+                        if (c[CosyScene.VEIL] < 1.0 && act != Act.KISS && act != Act.NOSE && act != Act.NUZZLE && act != Act.WHISPER) {
                             for (int side = 0; side < 2; side++) {
                                 Box[] arm = arm(c, CosyScene.ME, side, 1.0);
                                 for (double x = -2.0; x <= 2.0; x += 4.0) {
