@@ -103,21 +103,19 @@ public final class PikaMoves {
 
     // ---- numbers
     /**
-     * 3.0.0 (the owner: "Z has no cooldown by the way"): Z had three uses that came back on their own and no cooldown at all (its light
-     * never started one); now its cooldown (the move panel's, PikaKit.YATA's "pika_yata") starts the moment the light is a body again.
+     * 3.0.0: Z had three uses that came back on their own and no cooldown at all (its light never started one); now its cooldown (the move
+     * panel's, PikaKit.YATA's "pika_yata") starts the moment the light is a body again.
      */
     static final int Z_COOLDOWN = 80;
     /**
-     * 2.9.6 (the owner: "1 Ability (Z) has to turn you into light itself, and travel in a beam where you're looking at and reflect
-     * against any object/water"; asked, "Hold Z" and "Hit and pass through"): how fast the light goes (blocks a tick; the client moves
-     * itself, the server's movement check allows under 10), the least and the most it lasts (ticks), how much of its speed the body
-     * keeps when it reforms, and how fast a dash as light goes.
+     * 2.9.6: how fast the light goes (blocks a tick; the client moves itself, the server's movement check allows under 10), the least and
+     * the most it lasts (ticks), how much of its speed the body keeps when it reforms, and how fast a dash as light goes.
      */
     public static final double LIGHT_SPEED = 3.0;
     static final int LIGHT_MIN = 6;
     /**
-     * 3.0.1 (the owner: "Also Z does not end till the user lets go of the Key"): no time limit while Z is held (it was 3 s); only a
-     * 30 s safety, in case the key's release is never heard (a screen opened while holding it).
+     * 3.0.1: no time limit while Z is held (it was 3 s); only a 30 s safety, in case the key's release is never heard (a screen opened
+     * while holding it).
      */
     static final int LIGHT_MAX = 600;
     public static final double LIGHT_CARRY = 0.9;
@@ -131,8 +129,8 @@ public final class PikaMoves {
     static final int TAP = 6;
     static final int VOLLEY_MAX = 56;
     /**
-     * 3.0.4 (the owner: "X move is causing extreme lag, and is shooting too fast, too many projectiles"): one slug every 5 ticks (was 2)
-     * at {@link #VOLLEY_SPEED} blocks a tick (was 3.2), and where each lands a small flash of light (PikaFx), not a whole explosion.
+     * 3.0.4: one slug every 5 ticks (was 2) at {@link #VOLLEY_SPEED} blocks a tick (was 3.2), and where each lands a small flash of light
+     * (PikaFx), not a whole explosion.
      */
     static final int VOLLEY_EVERY = 5;
     static final double VOLLEY_SPEED = 2.2;
@@ -168,11 +166,9 @@ public final class PikaMoves {
     }
 
     /**
-     * 3.0.9 (the owner: "while reflecting over water, the player sinks to the sea floor nearly instantly. while in yata no kagami, the
-     * player NEVER suffers the effect of the sea"): the original's FruitServer.inSea asks here (PiecePatch VIRTUAL_REDIRECTS) whether the
-     * player is in the water: never while their body is light (Z, its kick, a dash as light), so the sea neither sinks nor weakens
-     * them nor cancels the light. 5.6.6 (the owner: "only disabled if the player is FULLY submerged in water not just touching it"):
-     * otherwise only fully under water ({@link com.hexhaki.piece.FruitSea}), never while wading or swimming on top.
+     * 3.0.9: the original's FruitServer.inSea asks here (PiecePatch VIRTUAL_REDIRECTS) whether the player is in the water: never while
+     * their body is light (Z, its kick, a dash as light), so the sea neither sinks nor weakens them nor cancels the light. 5.6.6: otherwise
+     * only fully under water ({@link com.hexhaki.piece.FruitSea}), never while wading or swimming on top.
      */
     public static boolean inWater(net.minecraft.world.entity.player.Player player) {
         State s = STATES.get(player.m_20148_());
@@ -347,7 +343,7 @@ public final class PikaMoves {
         return n;
     }
 
-    /** Light blowing up at {@code at}: damage falling off, a throw out; nothing broken (the owner's world stays). */
+    /** Light blowing up at {@code at}: damage falling off, a throw out; nothing broken (the world stays whole). */
     static void burst(ServerPlayer player, Vec3 at, double radius, float damage, double knock) {
         UoMoves.explode(player, (ServerLevel) player.m_9236_(), at, new Vec3(0, 1, 0), radius, damage, 0, knock);
         fx(player, BURST, 0, at, Vec3.f_82478_, 0, 0, 0, radius, 0);
@@ -392,8 +388,8 @@ public final class PikaMoves {
     // ------------------------------------------------------------------------------------------------------ LMB: nothing
 
     /**
-     * 2.9.7 (the owner: "get rid of the M1s entirely, of the light fruit"): the attack button does nothing with the Light fruit: no kicks,
-     * no sprinting kick, no fall from the air, no cuts of the sword (Ama no Murakumo is a move of its own now, C).
+     * 2.9.7: the attack button does nothing with the Light fruit: no kicks, no sprinting kick, no fall from the air, no cuts of the sword
+     * (Ama no Murakumo is a move of its own now, C).
      */
     static void attack(ServerPlayer player, int flags) {
     }
@@ -476,16 +472,14 @@ public final class PikaMoves {
             if (target != null) {
                 hit(player, target, 4.0F, player.m_20154_().m_82490_(0.4).m_82520_(0, 0.25, 0), false);
             }
-            // 3.0.2 (the owner: "the Right click (tap) should just be the laser (small) no explosion at the end"): only the laser and
-            // its glint where it struck (LightArt.laser); no blast, no explosion sound
+            // 3.0.2: only the laser and its glint where it struck (LightArt.laser); no blast, no explosion sound
         });
     }
 
     /**
-     * The light gathered at the fingertip let go: a beam burning through everything in its way, blowing up at its end. 3.1.5 (the owner:
-     * "I think the beam should drag entities to the end of it and then explode, like the magma hound does"): whoever it crosses is burned
-     * and dragged along it to its end ({@link #DRAG_SPEED} blocks a tick at most, all there by the same tick), and the end blows up the
-     * moment they arrive, throwing them out.
+     * The light gathered at the fingertip let go: a beam burning through everything in its way, blowing up at its end. 3.1.5: whoever it
+     * crosses is burned and dragged along it to its end ({@link #DRAG_SPEED} blocks a tick at most, all there by the same tick), and the
+     * end blows up the moment they arrive, throwing them out.
      */
     static void beam(ServerPlayer player, float charge) {
         if (!ready(player, PikaKit.LASER)) {
@@ -501,7 +495,7 @@ public final class PikaMoves {
         Vec3 to = point(player, BEAM_RANGE);
         double width = 0.7 + 1.3 * charge;
         fx(player, BEAM, 0, from, to, 0, 0, 0, width, 0);
-        sound(player, from, PikaSounds.BEAM, 2.0F, 1.0F);
+        sound(player, from, PikaSounds.LANCE, 2.0F, 1.0F);
         double length = to.m_82554_(from);
         Vec3 way = to.m_82546_(from).m_82541_();
         ShipStrikes.line(player, from, to, width, 5.0F + 5.0F * charge); // 5.4.0: the ships it burns through
@@ -533,9 +527,9 @@ public final class PikaMoves {
                     // 3.0.5: 5 to 13 blocks, thrown 2.6 to 6 times as hard; 3.0.2: the blast is its own lingering burst
                     double radius = 5.0 + 8.0 * charge;
                     UoMoves.explode(player, level, to, look, radius, 2.0F + 3.0F * charge, 0, 2.6 + 3.4 * charge);
-                    fx(player, BURST, 0, to, Vec3.f_82478_, 0, 0, 0, 3.0 + 5.0 * charge, 0);
+                    fx(player, BURST, 0, to, Vec3.f_82478_, 0, 0, 0, radius * 0.9, 0); // seen as wide as it strikes
                     Impact.quake(level, to, radius * 4.0, (float) Math.min(1.0, radius / 6.0), 12);
-                    sound(player, to, PikaSounds.EXPLODE, 2.2F, 0.9F);
+                    sound(player, to, PikaSounds.BURST, 2.2F, 0.9F);
                     return true;
                 }
                 int left = Math.max(1, drag - this.age);
@@ -568,14 +562,13 @@ public final class PikaMoves {
     }
 
     /**
-     * 2.9.6 (the owner: "1 Ability (Z) has to turn you into light itself, and travel in a beam where you're looking at and reflect against
-     * any object/water"; asked, they chose to hold Z and for the light to strike whoever it meets and go on through): Z pressed, the body
-     * is light at once, the way the player looks, {@link #LIGHT_SPEED} blocks a tick. As at Egghead it is reflected off whatever it meets,
-     * every block at any angle and the sea, so light thrown at the water comes back up off it. The player's own client moves the body
-     * (client/pika/PikaFx.Glide: the game's own movement and collisions, so it is smooth on screen and the server's movement check agrees),
-     * the server follows where it went: whoever the light passes through is struck once, every reflection seen and heard by everyone.
-     * Let go of Z (a tap still lasts {@link #LIGHT_MIN} ticks; 3.0.1: held, it lasts as long as it is held) it is a body again where the light is,
-     * keeping {@link #LIGHT_CARRY} of its speed. 3.0.0: its cooldown ({@link #Z_COOLDOWN}) starts as it is a body again.
+     * 2.9.6: Z pressed, the body is light at once, the way the player looks, {@link #LIGHT_SPEED} blocks a tick. As at Egghead it is
+     * reflected off whatever it meets, every block at any angle and the sea, so light thrown at the water comes back up off it. The
+     * player's own client moves the body (client/pika/PikaFx.Glide: the game's own movement and collisions, so it is smooth on screen and
+     * the server's movement check agrees), the server follows where it went: whoever the light passes through is struck once, every
+     * reflection seen and heard by everyone. Let go of Z (a tap still lasts {@link #LIGHT_MIN} ticks; 3.0.1: held, it lasts as long as it
+     * is held) it is a body again where the light is, keeping {@link #LIGHT_CARRY} of its speed. 3.0.0: its cooldown ({@link #Z_COOLDOWN})
+     * starts as it is a body again.
      */
     static void light(ServerPlayer player) {
         State s = state(player);
@@ -604,10 +597,9 @@ public final class PikaMoves {
         double length = d.m_82553_();
         if (length > 0.05) {
             Vec3 way = d.m_82490_(1.0 / length);
-            // 2.9.9 (the owner: "when Z collides with an entity it should be a kick like the reference I sent causing ragdoll after the
-            // kick and a ton of knockback"): the first one the light meets is kicked, and the light is a body again there
-            // 3.0.0 (the owner: "currently im stopping a bit after it, or on the side"): the server hears where the body is a tick late
-            // and the light goes 3 blocks a tick, so it also looks a tick ahead (never through a wall), and zKick puts him in front
+            // 2.9.9: the first one the light meets is kicked, and the light is a body again there. 3.0.0: the server hears where the body is
+            // a tick late and the light goes 3 blocks a tick, so it also looks a tick ahead (never through a wall), and zKick puts him in
+            // front
             LivingEntity first = null;
             double nearest = Double.MAX_VALUE;
             Vec3 ahead = c.m_82549_(way.m_82490_(LIGHT_SPEED));
@@ -641,11 +633,9 @@ public final class PikaMoves {
     }
 
     /**
-     * 2.9.9 (the owner, with a frame of Kizaru's light-speed kick sending Gear 5 Luffy flying: "when Z collides with an entity it should
-     * be a kick like the reference I sent causing ragdoll after the kick and a ton of knockback"): the light meets {@code target} and is
-     * Kizaru again, a flying kick driven into them (pika_z_kick), hanging there while it lands ({@link #Z_KICK_HOLD}); they are thrown
-     * far along the light's way ({@link #Z_KICK_THROW}) with a trail of light, and knocked down where they land, ragdolled, for the rest
-     * of {@link #Z_KICK_STUN} ticks (HakiFalls, as Blast Breath's blast does).
+     * 2.9.9: the light meets {@code target} and is Kizaru again, a flying kick driven into them (pika_z_kick), hanging there while it lands
+     * ({@link #Z_KICK_HOLD}); they are thrown far along the light's way ({@link #Z_KICK_THROW}) with a trail of light, and knocked down
+     * where they land, ragdolled, for the rest of {@link #Z_KICK_STUN} ticks (HakiFalls, as Blast Breath's blast does).
      */
     static void zKick(ServerPlayer player, State s, LivingEntity target, Vec3 way) {
         ServerLevel level = (ServerLevel) player.m_9236_();
@@ -663,14 +653,12 @@ public final class PikaMoves {
             flat = new Vec3(side.f_82479_, 0, side.f_82481_);
         }
         flat = flat.m_82556_() < 1.0E-6 ? new Vec3(0, 0, 1) : flat.m_82541_();
-        // 3.0.0 (the owner: "when kicking, the player stops directly infront of the entity looking at it. currently im stopping a bit
-        // after it, or on the side"; "sometimes looking behind me"): where he stands to kick is worked out here, directly in front of
-        // them on the side the light came from, high enough that the kick meets their chest; his own client carries him there in
-        // Z_KICK_GLIDE ticks (following them if they move) and turns him to them from there, and the kick lands as he arrives
+        // 3.0.0: where he stands to kick is worked out here, directly in front of them on the side the light came from, high enough that
+        // the kick meets their chest; his own client carries him there in Z_KICK_GLIDE ticks (following them if they move) and turns him to
+        // them from there, and the kick lands as he arrives
         Vec3 t0 = target.m_20182_();
-        // 3.0.1 (the owner: "If Z hits from above the entity make it slams the entity downwards, not to the side with a downwards kick
-        // animation"): the light coming down on them steeply (or from over their head): he is over them, just in front, and drives an
-        // axe kick down onto them (pika_z_slam), slamming them into the ground
+        // 3.0.1: the light coming down on them steeply (or from over their head): he is over them, just in front, and drives an axe kick
+        // down onto them (pika_z_slam), slamming them into the ground
         boolean above = way.f_82480_ < Z_SLAM_STEEP || player.m_20186_() > t0.f_82480_ + target.m_20206_() * 0.9;
         Vec3 stand;
         if (above) {
@@ -722,7 +710,7 @@ public final class PikaMoves {
             Vec3 ground = point(target, 6.0);
             fx(player, BURST, 0, ground, Vec3.f_82478_, 0, 0, 0, 2.6, 0);
             Impact.quake(level, ground, 30.0, 1.0F, 16);
-            sound(player, ground, PikaSounds.EXPLODE, 1.4F, 1.1F);
+            sound(player, ground, PikaSounds.BURST, 1.4F, 1.1F);
         }
         if (hit(player, target, Z_KICK_DAMAGE, thrown, true)) {
             long start = now;
@@ -802,9 +790,9 @@ public final class PikaMoves {
     }
 
     /**
-     * 2.9.6 (the owner: "rework all of his abilities to be smooth"): across to {@code to} as light, no longer in one jump (a teleport
-     * snapped the view): the player's own client carries the body there over a few ticks ({@link #DASH_SPEED} blocks a tick, following
-     * {@code target} if it moves) and holds it there {@code hold} ticks; the body is light on the way. Returns the ticks it takes.
+     * 2.9.6: across to {@code to} as light, no longer in one jump (a teleport snapped the view): the player's own client carries the body
+     * there over a few ticks ({@link #DASH_SPEED} blocks a tick, following {@code target} if it moves) and holds it there {@code hold}
+     * ticks; the body is light on the way. Returns the ticks it takes.
      */
     static int dash(ServerPlayer player, Vec3 to, LivingEntity target, int hold) {
         return dash(player, to, target, hold, DASH_SPEED, false);
@@ -856,7 +844,7 @@ public final class PikaMoves {
     /** A tick of the torrent: three beads from the crossed hands onto the ground where the player looks (all onto one when focused). */
     static void volleyTick(ServerPlayer player, State s, long now) {
         long held = now - s.volleySince;
-        // held in the air while it pours (2.9.9: as before 2.9.7; the owner: "The only flight should be through Z")
+        // held in the air while it pours (the only flight is through Z)
         Vec3 v = player.m_20184_();
         player.m_20334_(v.f_82479_ * 0.6, held < VOLLEY_WINDUP ? v.f_82480_ : Math.max(-0.02, v.f_82480_ * 0.3), v.f_82481_ * 0.6);
         player.f_19864_ = true;
@@ -873,8 +861,8 @@ public final class PikaMoves {
         Vec3 centre = target != null ? StyleCombat.middle(target) : point(player, 50.0);
         double spread = target != null ? 1.4 : VOLLEY_SPREAD;
         ServerLevel level = (ServerLevel) player.m_9236_();
-        // 2.9.0 (the owner: "The X move is shooting countless projectiles. It's way too many"): one bullet every other tick (three a
-        // tick before: 210 over the 3.5 s), some 25 in all; 3.0.4: one every 5 ticks, some 10 in all
+        // 2.9.0: one bullet every other tick (three a tick before: 210 over the 3.5 s), some 25 in all; 3.0.4: one every 5 ticks, some 10
+        // in all
         if ((held - VOLLEY_WINDUP) % VOLLEY_EVERY != 0) {
             return;
         }
@@ -908,6 +896,7 @@ public final class PikaMoves {
                     this.at = wall.m_6662_() == HitResult.Type.BLOCK ? wall.m_82450_() : to;
                     if (end) {
                         UoMoves.explode(player, level, this.at, step.m_82541_(), target != null ? 1.6 : 2.2, target != null ? 1.2F : 2.0F, 0, 0.55);
+                        sound(player, this.at, PikaSounds.POP, 0.9F, 0.95F + level.m_213780_().m_188501_() * 0.25F); // heard where it bursts
                     }
                     return end;
                 }
@@ -918,19 +907,15 @@ public final class PikaMoves {
                 }
             });
         }
-        if (held % 4 == 0) {
-            sound(player, centre, PikaSounds.POP, 0.9F, 1.3F + level.m_213780_().m_188501_() * 0.3F);
-        }
     }
 
     // ------------------------------------------------------------------------------------------------------ C: Ama no Murakumo
 
     /**
-     * 2.9.7 (the owner: "adapt the other abilities to your reference gifs ... scrap moves if you can make better moves"; the sword's cuts
-     * on the attack button went with every M1): as at Egghead, Ama no Murakumo drawn out of the joined hands and Kizaru flying at them
-     * with it thrust out ahead (pika_lunge), {@link #LUNGE_SPEED} blocks a tick, seen (not as light: the sword leads), through whoever he
-     * looks at and on {@link #LUNGE_PAST} blocks beyond them (or {@link #LUNGE_RANGE} where he looks), cutting everyone the blade passes;
-     * where he arrives, one wide level cut (pika_sword_1) and a wave of light, and the sword is gone.
+     * 2.9.7: as at Egghead, Ama no Murakumo drawn out of the joined hands and Kizaru flying at them with it thrust out ahead (pika_lunge),
+     * {@link #LUNGE_SPEED} blocks a tick, seen (not as light: the sword leads), through whoever he looks at and on {@link #LUNGE_PAST}
+     * blocks beyond them (or {@link #LUNGE_RANGE} where he looks), cutting everyone the blade passes; where he arrives, one wide level cut
+     * (pika_sword_1) and a wave of light, and the sword is gone.
      */
     static void lunge(ServerPlayer player) {
         State s = state(player);
@@ -1069,12 +1054,10 @@ public final class PikaMoves {
         LivingEntity target = aimed(player, KICK_RANGE, 0.06);
         Vec3 from = player.m_20182_();
         if (target != null) {
-            // 3.0.4 (the owner: "Light kick should now be like V, kicks forward but much much farther with an impact frame and sending
-            // through blocks (like Speed kick in HexGhoul)"): as HexGhoul's Speed Kick (Kizaru's kick), there as light to straight in
-            // front of them on his side (a dash, following them), turned to them, the flying kick driven into their middle as he
-            // arrives; an impact frame; and they are sent off straight away from him, low and very far, carried (no air drag), smashing
-            // through every block up to iron on the way (the self-repairing Scars), stopped dead by anything harder, knocked down and
-            // ragdolled where they come to rest
+            // 3.0.4: as HexGhoul's Speed Kick (Kizaru's kick), there as light to straight in front of them on his side (a dash, following
+            // them), turned to them, the flying kick driven into their middle as he arrives; an impact frame; and they are sent off
+            // straight away from him, low and very far, carried (no air drag), smashing through every block up to iron on the way (the
+            // self-repairing Scars), stopped dead by anything harder, knocked down and ragdolled where they come to rest
             Vec3 t = target.m_20182_();
             Vec3 flat = t.m_82546_(from);
             flat = new Vec3(flat.f_82479_, 0, flat.f_82481_);
@@ -1100,8 +1083,8 @@ public final class PikaMoves {
                 Vec3 foot = player.m_20182_().m_82520_(0, 0.9, 0).m_82549_(player.m_20154_().m_82490_(0.8));
                 Vec3 to = point(player, 40.0);
                 fx(player, BEAM, 1, foot, to, 0, 0, 0, 0.8 + 0.8 * charge, 0);
-                fx(player, BURST, 0, to, Vec3.f_82478_, 0, 0, 0, 2.0 + 2.0 * charge, 0); // 3.0.2: its blast lingers on its own
-                sound(player, foot, PikaSounds.BEAM, 1.6F, 1.1F);
+                fx(player, BURST, 0, to, Vec3.f_82478_, 0, 0, 0, 2.7 + 2.7 * charge, 0); // 3.0.2: its blast lingers on its own
+                sound(player, foot, PikaSounds.LANCE, 1.6F, 1.1F);
                 UoMoves.explode(player, (ServerLevel) player.m_9236_(), to, player.m_20154_(), 3.0 + 3.0 * charge, 5.0F + 6.0F * charge, 0,
                     1.4 + 1.4 * charge);
                 Impact.quake((ServerLevel) player.m_9236_(), to, 16.0, 0.5F, 10);
@@ -1110,7 +1093,7 @@ public final class PikaMoves {
     }
 
     /**
-     * 3.0.4: V's kick landing (HexGhoul's Speed Kick, the owner's word): the blow, an impact frame (the clash's: Clashes' S2CClash, no
+     * 3.0.4: V's kick landing (HexGhoul's Speed Kick): the blow, an impact frame (the clash's: Clashes' S2CClash, no
      * Haki colours), and the launch ({@link Launch}): off along {@code flat} at {@link #V_SPEED} (more charged, faster), carried.
      */
     static void speedKick(ServerPlayer player, LivingEntity target, Vec3 flat, float charge) {

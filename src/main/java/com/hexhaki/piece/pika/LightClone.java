@@ -16,11 +16,11 @@ import com.hexhaki.piece.style.StyleRig;
 import com.hexhaki.piece.style.StyleShow;
 
 /**
- * 2.8.8 (the owner: "the light clones are bad to look it, overall terrible"): a clone of light as the user's own body (pure; the game's
- * client/pika/PikaFx and tools/preview/ClonePreview draw the very same quads). Where 2.7.8 drew a man of glowing boxes of its own
- * proportions, a clone is now the player model exactly (StyleRig: head, body, both arms and legs bent at elbow and knee, posed by the
- * Light fruit's own animations), in the user's own skin washed white and gold and lit from within (no shading: it is light), its edges
- * burning gold in two shells round every box, a glow at its heart, and Ama no Murakumo in its right hand held by the grip.
+ * 2.8.8: a clone of light as the user's own body (pure; the game's client/pika/PikaFx and tools/preview/ClonePreview draw the very same
+ * quads). Where 2.7.8 drew a man of glowing boxes of its own proportions, a clone is now the player model exactly (StyleRig: head, body,
+ * both arms and legs bent at elbow and knee, posed by the Light fruit's own animations), in the user's own skin washed white and gold and
+ * lit from within (no shading: it is light), its edges burning gold in two shells round every box, a glow at its heart, and Ama no Murakumo
+ * in its right hand held by the grip.
  */
 public final class LightClone {
     private LightClone() {
@@ -126,12 +126,10 @@ public final class LightClone {
     }
 
     /**
-     * How far ahead of the fist the guard sits (blocks). 2.9.0 (the owner: "The sword grabbing is still broken in third person because
-     * you're grabbing it way too up"): the hand closes at the bottom of the grip, just over its end (0.24 before: the hand under the
-     * guard and most of the grip sticking out below it); LightArt.blade's grip runs 0.8 back from the guard.
+     * How far ahead of the fist the guard sits (blocks). 2.9.0: the hand closes at the bottom of the grip, just over its end (0.24 before:
+     * the hand under the guard and most of the grip sticking out below it); LightArt.blade's grip runs 0.8 back from the guard.
      */
-    // 2.9.8 (the owner: "its held wrong, and looks bad"; their reference, docs/handoff/murakumo-ref-1.png: the ring right under the
-    // hand): the fist on the short grip (LightArt.GRIP), the ring just past it, nothing of the grip sticking out past the hand
+    // 2.9.8: the fist on the short grip (LightArt.GRIP), the ring just past it, nothing of the grip sticking out past the hand
     public static final double GUARD = 0.14;
 
     /** Ama no Murakumo in the right hand: the blade out of the front of the fist, the grip through it, the guard just ahead of it. */

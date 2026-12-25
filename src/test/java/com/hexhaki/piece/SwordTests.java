@@ -1229,8 +1229,8 @@ public final class SwordTests {
      */
     static void dragonSounds() throws Exception {
         webSounds("uo", com.hexhaki.piece.dragon.UoSounds.EVENTS, 25);
-        // 2.9.0 (the owner: "The sounds are atrocious ... I keep telling you to get the sounds from the web"): the Light fruit's too
-        webSounds("pika", com.hexhaki.piece.pika.PikaSounds.EVENTS, 30);
+        // the Pika Pika no Mi's: HexPiece's own (tools/fruit_sounds.py)
+        fruitSounds("pika", com.hexhaki.piece.pika.PikaSounds.EVENTS, 28);
         // 3.1.1: the Gura Gura no Mi's (tools/gura_sounds.py)
         webSounds("gura", com.hexhaki.piece.gura.GuraSounds.EVENTS, 11);
         // 3.1.3: the Magu Magu no Mi's (tools/magu_sounds.py)
@@ -1343,6 +1343,22 @@ public final class SwordTests {
         }
         Check.that(entry.contains("\"name\": \"minecraft:") && !entry.contains("\"hexhaki:piece/"), event + ": only Minecraft's own sounds");
         return true;
+    }
+
+    /** One fruit's own sounds (tools/fruit_sounds.py): its events defined, subtitled and playing their clips, and each clip its own. */
+    static void fruitSounds(String folder, String[][] events, int least) throws Exception {
+        String json = Files.readString(Path.of("src/main/resources/assets/hexhaki/sounds.json"));
+        String lang = Files.readString(Path.of("src/main/resources/assets/hexhaki/lang/en_us.json"));
+        for (String[] event : events) {
+            int at = json.indexOf("\"" + event[0] + "\": {");
+            Check.that(at >= 0 && lang.contains("\"subtitles.hexhaki." + event[0] + "\""), event[0] + ": defined, subtitled");
+            String entry = json.substring(at, json.indexOf("\n  }", at));
+            for (int i = 1; i < event.length; i++) {
+                Check.that(entry.contains("\"hexhaki:piece/" + folder + "/" + event[i] + "\""), event[0] + ": plays " + event[i]);
+            }
+            Check.that(event.length > 1 || entry.contains("\"hexhaki:piece/owner/"), event[0] + ": plays its own clips or a shared one");
+        }
+        ownSounds(folder, json, least);
     }
 
     /** One fruit's web sounds (sounds/piece/{folder}): as {@link #dragonSounds} checks them, at least {@code least} clips. */

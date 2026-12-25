@@ -16,6 +16,7 @@ import com.hexhaki.piece.client.fx.PieceFx;
 import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.network.S2CUoFx;
 import com.hexhaki.piece.pika.LightArt;
+import com.hexhaki.piece.pika.Daylight;
 import com.hexhaki.piece.pika.SolarArt;
 import com.hexhaki.piece.client.radiance.PrismPass;
 import com.hexhaki.piece.server.PikaMoves;
@@ -77,8 +78,7 @@ public final class PikaFx {
     static final class Kicked {
         final int id;
         final long born;
-        final double[] trail = new double[24 * 3];
-        int count;
+        final Trail trail = new Trail(24);
 
         Kicked(int id, long born) {
             this.id = id;
@@ -86,11 +86,62 @@ public final class PikaFx {
         }
     }
 
-    /** A flying or streaming player's trail of light (newest first). */
+    /**
+     * The way a body goes as light, or is thrown by it: where it was each tick (newest first) and how far it has come. When it ends the
+     * way stays where it was flown and goes out there ({@link #GONE} ticks).
+     */
     static final class Trail {
-        final double[] points = new double[16 * 3];
+        static final double GONE = 9.0;
+        final double[] points;
         int count;
+        /** Blocks flown up to the newest point. */
+        double far;
         long last;
+
+        Trail(int most) {
+            this.points = new double[most * 3];
+        }
+
+        void add(Vec3 p) {
+            if (this.count > 0) {
+                double step = Math.sqrt(sq(p.f_82479_ - this.points[0]) + sq(p.f_82480_ - this.points[1]) + sq(p.f_82481_ - this.points[2]));
+                if (step > 32.0) {
+                    this.count = 0; // carried elsewhere: another way begins
+                } else {
+                    this.far += step;
+                }
+            }
+            push(this.points, this.count, p);
+            this.count = Math.min(this.points.length / 3, this.count + 1);
+            this.last = clock;
+        }
+
+        /** The way as the eye at {@code cam} sees it, its newest point at {@code head} (null: where it ended). */
+        double[] seen(Vec3 head, Vec3 cam) {
+            double[] out = new double[this.count * 3];
+            for (int i = 0; i < this.count; i++) {
+                out[i * 3] = this.points[i * 3] - cam.f_82479_;
+                out[i * 3 + 1] = this.points[i * 3 + 1] - cam.f_82480_;
+                out[i * 3 + 2] = this.points[i * 3 + 2] - cam.f_82481_;
+            }
+            if (head != null) {
+                out[0] = head.f_82479_ - cam.f_82479_;
+                out[1] = head.f_82480_ - cam.f_82480_;
+                out[2] = head.f_82481_ - cam.f_82481_;
+            }
+            return out;
+        }
+
+        /** Blocks flown up to the newest point of {@code seen}: the body is still on its way to where it is at the tick's end. */
+        double travelled(double[] seen) {
+            double to = Math.sqrt(sq(this.points[0] - this.points[3]) + sq(this.points[1] - this.points[4]) + sq(this.points[2] - this.points[5]));
+            double now = Math.sqrt(sq(seen[0] - seen[3]) + sq(seen[1] - seen[4]) + sq(seen[2] - seen[5]));
+            return this.far - to + now;
+        }
+
+        private static double sq(double v) {
+            return v * v;
+        }
     }
 
     private static final List<Line> LINES = new ArrayList<>();
@@ -243,7 +294,7 @@ public final class PikaFx {
      */
     static void held(int id, Map<Integer, Long> in, float pitch, double up) {
         Long since = in.get(id);
-        com.hexhaki.piece.client.LoopSound.play(com.hexhaki.piece.pika.PikaSounds.CHARGE, entity(id), 0.9F, pitch, false, false, up,
+        com.hexhaki.piece.client.LoopSound.play(com.hexhaki.piece.pika.PikaSounds.GATHER, entity(id), 0.9F, pitch, false, false, up,
             () -> since.equals(in.get(id)));
     }
 
@@ -281,8 +332,8 @@ public final class PikaFx {
         if (level == null || minecraft.m_91104_()) {
             return;
         }
-        LINES.removeIf(l -> clock - l.born > (l.kind == PikaMoves.BEAM ? LightArt.BEAM_LIFE : LightArt.PATH_LIFE) + 2);
-        SPOTS.removeIf(s -> clock - s.born > (s.kind == PikaMoves.BURST ? LightArt.burstLife(s.size) : s.kind == PikaMoves.REFLECT
+        LINES.removeIf(l -> clock - l.born > (l.kind == PikaMoves.BEAM ? LightArt.BEAM_LIFE : LightArt.PATH_LIFE) + 1);
+        SPOTS.removeIf(s -> clock - s.born > (s.kind == PikaMoves.BURST || s.kind == PikaMoves.BEAD ? Daylight.life(s.size) : s.kind == PikaMoves.REFLECT
             || s.kind == PikaMoves.LIGHT_ON || s.kind == PikaMoves.LIGHT_OFF ? LightArt.REFLECT_LIFE : (s.kind == PikaMoves.KICK && s.step == 8 ? 15 : 9)) + 1);
         LIGHTS.entrySet().removeIf(e -> e.getValue()[1] < clock);
         LUNGES.entrySet().removeIf(e -> e.getValue() < clock);
@@ -295,8 +346,7 @@ public final class PikaFx {
             Bead b = it.next();
             if (clock - b.born >= b.flight) {
                 it.remove();
-                // 3.0.4: X's lag removed: a slug landing is a small flash of light and its star (LightArt.impact:
-                // some 80 quads for 7 ticks), no longer a whole explosion (some 1,500 quads for 28 ticks, a dozen of them at once)
+                // a slug landing is a small explosion of its own (its light, spears and sparks counted by its size)
                 SPOTS.add(new Spot(b.to.m_82520_(0, 0.3, 0), Vec3.f_82478_, b.size * 2.6, 0, clock, PikaMoves.BEAD));
                 SolarPhoton.cue("bead", b.to, 0.84, clock);
                 if (RANDOM.nextInt(3) == 0) {
@@ -311,37 +361,30 @@ public final class PikaFx {
                 it.remove();
                 continue;
             }
-            push(k.trail, k.count, e.m_20182_().m_82520_(0, e.m_20206_() * 0.5, 0));
-            k.count = Math.min(24, k.count + 1);
+            k.trail.add(e.m_20182_().m_82520_(0, e.m_20206_() * 0.5, 0));
             if (clock % 2 == 0) {
                 motes(e.m_20182_().m_82520_(0, e.m_20206_() * 0.5, 0), 2, 0.2);
             }
         }
         net.minecraft.client.player.LocalPlayer self = minecraft.f_91074_;
+        wideBefore = wide;
+        wide += ((self != null && LIGHTS.containsKey(self.m_19879_()) ? 1.0 : 0.0) - wide) * 0.34;
         // 2.9.9: the only flight is through Z: the light flight (sprinting while flying) is gone
         if (glide != null) {
             glide(self, level);
         }
         // trails: a player going as light (Z, a dash), or lunging
         for (Player player : level.m_6907_()) {
-            boolean streaming = lit(player);
-            boolean flying = false;
-            Trail trail = TRAILS.get(player.m_19879_());
-            if (streaming || flying || LUNGES.containsKey(player.m_19879_())) {
-                if (trail == null) {
-                    trail = new Trail();
+            if (lit(player) || LUNGES.containsKey(player.m_19879_())) {
+                Trail trail = TRAILS.get(player.m_19879_());
+                if (trail == null || clock - trail.last > 1) {
+                    trail = new Trail(18);
                     TRAILS.put(player.m_19879_(), trail);
                 }
-                push(trail.points, trail.count, player.m_20182_().m_82520_(0, 1.0, 0));
-                trail.count = Math.min(16, trail.count + 1);
-                trail.last = clock;
-            } else if (trail != null) {
-                trail.count = Math.max(0, trail.count - 2);
-                if (trail.count == 0) {
-                    TRAILS.remove(player.m_19879_());
-                }
+                trail.add(player.m_20182_().m_82520_(0, 1.0, 0));
             }
         }
+        TRAILS.values().removeIf(t -> clock - t.last > Trail.GONE);
         hum(CHARGES, 1.0F, 1.4);
         hum(KICK_CHARGES, 0.8F, 0.5);
         // light gathering in a leg or at a fingertip throws motes
@@ -417,6 +460,10 @@ public final class PikaFx {
         Vec3 last;
         Vec3 step = Vec3.f_82478_;
         boolean flipY;
+        /** Whether the way follows the view: until a reflection, and again once the view has been turned to the new way. */
+        boolean steered = true;
+        /** Ticks it still goes straight on after a reflection, wherever the view is. */
+        int straight;
 
         static Glide free(Vec3 way, double speed) {
             Glide g = new Glide();
@@ -463,6 +510,9 @@ public final class PikaFx {
         Vec3 moved = g.last == null ? g.step : pos.m_82546_(g.last);
         Vec3 step;
         if (g.mode == Glide.FREE) {
+            double wx = g.dx;
+            double wy = g.dy;
+            double wz = g.dz;
             if (g.flipY) {
                 g.dy = -g.dy;
                 g.flipY = false;
@@ -479,6 +529,19 @@ public final class PikaFx {
                 if (body.f_19863_ && Math.abs(g.step.f_82480_) > 0.01 && Math.abs(moved.f_82480_) < Math.abs(g.step.f_82480_) - 0.001) {
                     g.dy = -g.dy;
                 }
+            }
+            if (wx != g.dx || wy != g.dy || wz != g.dz) {
+                g.steered = false;
+                g.straight = 8;
+            }
+            Vec3 look = self.m_20154_();
+            double[] turned = --g.straight >= 0 ? null
+                : Daylight.steer(g.dx, g.dy, g.dz, look.f_82479_, look.f_82480_, look.f_82481_, g.steered);
+            g.steered = turned != null;
+            if (g.steered) {
+                g.dx = turned[0];
+                g.dy = turned[1];
+                g.dz = turned[2];
             }
             step = new Vec3(g.dx * g.speed, g.dy * g.speed, g.dz * g.speed);
             if (g.dy < -0.01) {
@@ -563,6 +626,19 @@ public final class PikaFx {
         input.f_108567_ = 0.0F;
         input.f_108572_ = false;
         input.f_108573_ = false;
+    }
+
+    /** How far the view is widened by one's own body going as light: 0 to 1, eased in and out. */
+    private static double wide;
+    private static double wideBefore;
+
+    /** Going as light opens the view a little (scaled by the game's own FOV Effects setting), and it settles again as the body is back. */
+    @SubscribeEvent
+    public static void fov(net.minecraftforge.client.event.ViewportEvent.ComputeFov event) {
+        double now = wideBefore + (wide - wideBefore) * event.getPartialTick();
+        if (now > 0.004 && event.usedConfiguredFov()) {
+            event.setFOV(event.getFOV() + 16.0 * now * Minecraft.m_91087_().f_91066_.m_231925_().m_231551_());
+        }
     }
 
     /** 2.9.6: light has no hands: in first person none is drawn while one's own body is light. */
@@ -861,75 +937,43 @@ public final class PikaFx {
             SolarArt.wave(SINK, p.f_82479_ - cx, p.f_82480_ - cy, p.f_82481_ - cz, flat.f_82479_, flat.f_82481_, w.width, fade);
         }
         for (Kicked k : KICKED) {
-            if (k.count < 2) {
+            if (k.trail.count < 2) {
                 continue;
             }
-            double[] pts = new double[k.count * 3];
-            for (int i = 0; i < k.count; i++) {
-                pts[i * 3] = k.trail[i * 3] - cx;
-                pts[i * 3 + 1] = k.trail[i * 3 + 1] - cy;
-                pts[i * 3 + 2] = k.trail[i * 3 + 2] - cz;
-            }
             Entity launched = level.m_6815_(k.id);
-            if (launched != null) {
-                Vec3 now = launched.m_20318_(partial);
-                pts[0] = now.f_82479_ - cx;
-                pts[1] = now.f_82480_ + launched.m_20206_() * 0.5 - cy;
-                pts[2] = now.f_82481_ - cz;
-            }
+            double[] pts = k.trail.seen(launched == null ? null : launched.m_20318_(partial).m_82520_(0, launched.m_20206_() * 0.5, 0), cam);
             double fade = Math.max(0.0, 1.0 - (clock - k.born + partial) / 26.0);
-            SolarArt.trail(SINK, pts, k.count, 0.9, fade);
+            Daylight.flight(SINK, pts, k.trail.count, k.trail.travelled(pts), 0.75, fade, k.id);
         }
         for (Map.Entry<Integer, Trail> e : TRAILS.entrySet()) {
             Trail t = e.getValue();
             if (t.count < 2 || !(level.m_6815_(e.getKey()) instanceof Player player)) {
                 continue;
             }
-            double[] pts = new double[t.count * 3];
-            Vec3 now = player.m_20318_(partial).m_82520_(0, 1.0, 0);
-            pts[0] = now.f_82479_ - cx;
-            pts[1] = now.f_82480_ - cy;
-            pts[2] = now.f_82481_ - cz;
-            for (int i = 1; i < t.count; i++) {
-                pts[i * 3] = t.points[i * 3] - cx;
-                pts[i * 3 + 1] = t.points[i * 3 + 1] - cy;
-                pts[i * 3 + 2] = t.points[i * 3 + 2] - cz;
-            }
             boolean streaming = lit(player);
+            boolean going = clock - t.last <= 1 && (streaming || LUNGES.containsKey(e.getKey()));
+            double[] pts = t.seen(going ? player.m_20318_(partial).m_82520_(0, 1.0, 0) : null, cam);
+            double travelled = t.travelled(pts);
             boolean inside = player == Minecraft.m_91087_().f_91074_ && Minecraft.m_91087_().f_91066_.m_92176_().m_90612_();
-            // 3.0.1: no trail of light in one's own first person, only in the third (the speed marks stay): one's own trail (it started at
-            // the eye and filled the view) is drawn only for others and in third person
+            // one's own way is not drawn from inside it while it is flown (it starts at the eye and would fill the view); once ended it is
+            // seen like anyone's
+            double fade = going ? 1.0 : 1.0 - (clock - t.last - 1 + partial) / Trail.GONE;
+            if (!(inside && going) && fade > 0.0) {
+                Daylight.flight(SINK, pts, t.count, travelled, streaming || !going ? 0.75 : 0.5, fade, e.getKey());
+            }
+            if (!streaming || !going) {
+                continue;
+            }
+            Vec3 way = new Vec3(pts[0] - pts[3], pts[1] - pts[4], pts[2] - pts[5]);
+            if (inside && glide != null && glide.mode == Glide.FREE) {
+                way = new Vec3(glide.dx, glide.dy, glide.dz);
+            }
+            way = way.m_82556_() < 1.0E-6 ? new Vec3(0, 1, 0) : way.m_82541_();
+            com.hexhaki.piece.radiance.Prism.V d = new com.hexhaki.piece.radiance.Prism.V(way.f_82479_, way.f_82480_, way.f_82481_);
             if (inside) {
-                // nothing of one's own trail
-            } else if (streaming) {
-                SolarArt.ribbon(SINK, pts, t.count, 0.8, 1.0);
-            } else if (LUNGES.containsKey(e.getKey())) {
-                SolarArt.trail(SINK, pts, t.count, 0.6, 1.0); // 2.9.7: the lunge's trail of light
+                Daylight.rush(SINK, d, travelled, e.getKey());
             } else {
-                SolarArt.trail(SINK, pts, t.count, 0.35, 0.7);
-            }
-            if (streaming && inside && LIGHTS.containsKey(player.m_19879_())) {
-                // 2.9.6: one's own body as light, seen from inside it: light rushing past round the view
-                Vec3 way = glide != null && glide.mode == Glide.FREE ? new Vec3(glide.dx, glide.dy, glide.dz)
-                    : new Vec3(pts[0] - pts[3], pts[1] - pts[4], pts[2] - pts[5]);
-                if (way.m_82556_() > 1.0E-6) {
-                    way = way.m_82541_();
-                    SolarArt.rush(SINK, way.f_82479_, way.f_82480_, way.f_82481_, clock + partial, e.getKey());
-                }
-            }
-            if (streaming && !inside) {
-                // 2.9.6: the body as light: a white-hot head drawn out along its way, a star of light on it, rings thrown off behind
-                double wx = pts[0] - pts[3];
-                double wy = pts[1] - pts[4];
-                double wz = pts[2] - pts[5];
-                double wl = Math.sqrt(wx * wx + wy * wy + wz * wz);
-                if (wl < 1.0E-3) {
-                    wx = 0;
-                    wy = 1;
-                    wz = 0;
-                    wl = 1;
-                }
-                SolarArt.head(SINK, pts[0], pts[1], pts[2], wx / wl, wy / wl, wz / wl, clock + partial, e.getKey());
+                Daylight.comet(SINK, new com.hexhaki.piece.radiance.Prism.V(pts[0], pts[1], pts[2]), d, clock + partial);
             }
         }
         for (Map.Entry<Integer, Long> e : CHARGES.entrySet()) {
@@ -1119,6 +1163,8 @@ public final class PikaFx {
         LIGHTS.clear();
         LUNGES.clear();
         glide = null;
+        wide = 0.0;
+        wideBefore = 0.0;
         SWORDS.clear();
         TRAILS.clear();
     }

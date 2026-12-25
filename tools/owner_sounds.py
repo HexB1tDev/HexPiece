@@ -115,20 +115,11 @@ CLIPS = {
     "punch_hit": dict(src="Punch_or_Kick_hit_Hakiless.mp3", kind="cut", start=0.0, end=0.49, fin=0.003, fout=0.15, level=MOVE),
     "miss": dict(src="Hit_Miss.mp3", kind="cut", start=0.0, end=0.49, fin=0.01, fout=0.12, level=SMALL),
     "blade_hit": dict(src="Katana_Saber_Yoru_HIT.mp3", kind="cut", start=0.0, end=0.8, fin=0.003, fout=0.3, level=MOVE),
-    "blade_swing": dict(src="Katana_Saber_Yoru_Miss_swing.mp3", kind="cut", start=0.0, end=0.49, fin=0.005, fout=0.15, level=SMALL),
     "mace_hit": dict(src="Mace_Swing_Hit.mp3", kind="cut", start=0.05, end=2.2, fin=0.005, fout=0.8, level=MOVE),
     "mace_swing": dict(src="Mace_swing_miss.mp3", kind="cut", start=0.3, end=1.9, fin=0.02, fout=0.6, level=SMALL),
-    # the Light fruit ("Glint"): going as light, its bounce off a block
-    "glint_flight": dict(src="Glint_Flight.mp3", kind="loop", start=2.2, end=8.4, cross=1.0, level=LOOP),
-    "glint_reflect": dict(src="Glint_Reflect_OFF_BLOCKS.mp3", kind="cut", start=0.0, end=0.49, fin=0.003, fout=0.2, level=SMALL),
-    # 5.0.3 (the owner: "Didn't I include, like, light sounds for the charge? ... why does the right-click still have the old one?"):
-    # every Light fruit move on the owner's Glint recordings: the light gathering (Glint_Flight's own swell), the beam let go and a dash
-    # as light (its loudest part), the sword put away (its dying tail), a small burst (Glint_Explosions' crack)
+    # Gear 5's Star Gun: the light gathering in the fist, and let go
     "glint_charge": dict(src="Glint_Flight.mp3", kind="cut", start=0.1, end=2.3, fin=0.05, fout=0.3, level=MOVE),
     "glint_beam": dict(src="Glint_Flight.mp3", kind="cut", start=2.4, end=4.6, fin=0.02, fout=0.9, level=MOVE),
-    "glint_dash": dict(src="Glint_Flight.mp3", kind="cut", start=3.0, end=3.9, fin=0.03, fout=0.45, level=SMALL),
-    "glint_fade": dict(src="Glint_Flight.mp3", kind="cut", start=8.0, end=11.0, fin=0.2, fout=2.0, level=MOVE),
-    "glint_pop": dict(src="Glint_Explosions.mp3", kind="cut", start=0.0, end=1.0, fin=0.003, fout=0.5, level=MOVE),
     # the Ito Ito no Mi
     "ito_slice": dict(src="Ito_String_Sounds_Abilities.mp3", kind="cut", start=0.1, end=0.75, fin=0.01, fout=0.3, level=SMALL),
     "ito_cage": dict(src="Ito_BirdCage_Charge.mp3", kind="cut", start=0.0, end=2.2, fin=0.02, fout=1.0, level=MOVE),
@@ -224,9 +215,6 @@ EVENTS = {
     "conqueror_supreme_snap": ([], 64, None, False),
     "piece.mace.swing": ([owner("mace_swing"), owner("mace_swing", 1.0, 1.06)], 16, None, False),
     "piece.mace.swing_heavy": ([owner("mace_swing", 1.0, 0.88)], 20, None, False),
-    "piece.pika.explode": ([owner("glint_explosion")], 80, None, False),
-    "piece.pika.light_travel": ([owner("glint_flight")], 48, None, True),
-    "piece.pika.reflect": ([owner("glint_reflect"), owner("glint_reflect", 1.0, 1.1)], 24, None, False),
     "piece.ito.shot": ([owner(f"ito_shot_{i}") for i in range(1, 5)], 24, None, False),
     "piece.ito.wave": ([owner("ito_ability")], 32, None, False),
     "piece.ito.web": ([owner("ito_ability", 1.0, 1.15)], 24, None, False),
@@ -241,24 +229,12 @@ EVENTS = {
     "piece.gura.deep_tail": ([owner("quake_tail", 1.0, 0.8)], 48, "Rock groans", False),
     "piece.gura.deep_charge": ([owner("quake_charge")], 32, "Quake gathers", True),
     # 5.0.3: every move of the fruits the owner recorded for on their recordings (adapted where no file was labelled for it)
+    # Gear 5's Star Gun (server/StarGun)
     "piece.pika.charge": ([owner("glint_charge")], 32, None, False),
-    "piece.pika.charge_hold": ([owner("glint_flight", 1.0, 1.15)], 32, None, True),
-    "piece.pika.laser": ([owner("glint_reflect", 1.0, 0.8), owner("glint_reflect", 1.0, 0.9)], 48, None, False),
     "piece.pika.beam": ([owner("glint_beam"), owner("glint_beam", 1.0, 1.08)], 64, None, False),
-    "piece.pika.pop": ([owner("glint_pop", 1.0, 1.15), owner("glint_pop", 1.0, 1.3)], 48, None, False),
-    "piece.pika.zap": ([owner("glint_reflect", 1.0, 1.2), owner("glint_reflect", 1.0, 1.35)], 32, None, False),
-    "piece.pika.travel": ([owner("glint_dash")], 48, None, False),
-    "piece.pika.zip": ([owner("glint_dash", 1.0, 1.25)], 32, None, False),
-    "piece.pika.whoosh": ([owner("glint_dash", 1.0, 1.45), owner("glint_dash", 1.0, 1.55)], 24, None, False),
+    "piece.pika.explode": ([owner("glint_explosion")], 80, None, False),
     "piece.pika.hit": ([owner("punch_hit", 1.0, 1.1), owner("punch_hit", 1.0, 1.2)], 24, None, False),
-    "piece.pika.hit_heavy": ([owner("punch_hit", 1.0, 0.85), owner("glint_pop", 0.8, 1.1)], 32, None, False),
-    "piece.pika.kick_blast": ([owner("glint_explosion", 1.0, 1.1)], 64, None, False),
-    "piece.pika.sword_on": ([owner("glint_charge", 1.0, 1.35)], 24, None, False),
-    "piece.pika.hum": ([owner("glint_flight", 0.6, 1.5)], 16, None, True),
-    "piece.pika.swing": ([owner("blade_swing", 1.0, 1.2), owner("blade_swing", 1.0, 1.3)], 16, None, False),
-    "piece.pika.sword_off": ([owner("glint_fade", 1.0, 1.3)], 24, None, False),
     "piece.pika.parry": ([owner("blade_hit", 1.0, 1.25)], 24, None, False),
-    "piece.pika.sparkle": ([owner("glint_reflect", 0.5, 1.5), owner("glint_reflect", 0.5, 1.7)], 16, None, False),
     "piece.ito.swish": ([owner(f"ito_shot_{i}", 1.0, 1.15) for i in range(1, 5)], 16, None, False),
     "piece.ito.slice": ([owner("ito_slice", 1.0, 1.1), owner("ito_slice", 1.0, 1.2)], 24, None, False),
     "piece.ito.burn": ([owner("magma", 1.0, 1.25)], 32, None, False),

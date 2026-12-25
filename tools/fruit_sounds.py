@@ -1,0 +1,187 @@
+# HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+# Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+#
+# HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+# characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+# material and claims no rights to it.
+# NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+# See LICENSE, LEGAL.md and CREDITS.md.
+"""
+The Devil Fruits' own sounds, one for each thing a fruit does: HexPiece's takes (input/sounds/<fruit>/*.mp3) laid over one another, cut,
+shaped and levelled into the jar (sounds/piece/<fruit>, mono 44.1 kHz Ogg Vorbis), and their events in sounds.json.
+
+A clip is one or more layers: a take, the part of it used, how loud it lies under the others, when it comes in, how fast it runs (which
+moves its pitch as well). The low end of a take is eased where it would bury the rest (low), and a clip may be opened above a
+frequency (above) or closed above one (below). Everything is levelled by its loudest moment as the other sounds of the
+mod are (owner_sounds: MOVE, SMALL, BLAST, LOOP); a loop's end is crossfaded into its start.
+
+Usage: python3 tools/fruit_sounds.py [fruit ...]
+"""
+import json
+import os
+import sys
+import tempfile
+
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from owner_sounds import BLAST, LOOP, MOVE, RATE, SMALL, fades, levelled, looped, loudest, ogg, pcm  # noqa: E402
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+TAKES = os.path.join(ROOT, "input", "sounds")
+ASSETS = os.path.join(ROOT, "src", "main", "resources", "assets", "hexhaki")
+SOUNDS = os.path.join(ASSETS, "sounds.json")
+
+
+def layer(take, start=0.0, end=None, gain=0.0, at=0.0, speed=1.0, fin=0.002, fout=0.05, **tone):
+    return dict(take=take, start=start, end=end, gain=gain, at=at, speed=speed, fin=fin, fout=fout, tone=tone)
+
+
+# fruit -> its clips: {name: (level, crossfade of a loop or 0, fade out, its layers)}, and its events: {event: ({clip: pitch}, volume, blocks)}
+FRUITS = {
+    "pika": ({
+        # the laser off a fingertip; light gathering there, held; the beam let go
+        "laser1": (MOVE, 0, 0.25, [layer("laser_3", 0.0, 0.75), layer("laser_2", 0.0, 0.3, -5.0, low=-8.0)]),
+        "laser2": (MOVE, 0, 0.25, [layer("laser_2", 0.0, 0.7, low=-6.0), layer("laser_3", 0.0, 0.5, -6.0, speed=1.12)]),
+        "charge": (MOVE, 0, 0.25, [layer("gather_1", 0.0, 1.85), layer("charge_1", 0.2, 1.9, -9.0, below=9000.0)]),
+        "charge_hold": (LOOP, 0.4, 0, [layer("hold_2", low=-6.0), layer("hold_1", gain=-14.0, below=9000.0)]),
+        "beam1": (BLAST, 0, 0.7, [layer("ray_2", 0.0, 1.8, low=-5.0), layer("laser_2", 0.0, 0.5, -3.0, low=-8.0),
+                                  layer("beam_1", 0.0, 1.6, -8.0, low=-9.0)]),
+        "beam2": (BLAST, 0, 0.7, [layer("ray_1", 0.0, 1.8, low=-5.0), layer("laser_3", 0.0, 0.6, -2.0),
+                                  layer("beam_2", 0.0, 1.7, -8.0, low=-9.0)]),
+        # light blowing up: its crack and blast, then the light that rains down; a slug's small one
+        "explode1": (BLAST, 0, 1.0, [layer("burst_2", 0.0, 2.6, low=-3.0), layer("explode_2", 0.0, 2.6, -5.0, low=-4.0),
+                                     layer("glitter_2", 0.0, 2.9, -13.0, 0.18, below=9500.0)]),
+        "explode2": (BLAST, 0, 1.0, [layer("burst_3", 0.0, 2.4, low=-4.0), layer("explode_3", 0.0, 2.6, -5.0, low=-4.0),
+                                     layer("glitter_1", 0.0, 2.8, -13.0, 0.10, below=9500.0)]),
+        "pop1": (MOVE, 0, 0.3, [layer("pop_1", 0.0, 0.75, low=-5.0), layer("reflect_2", 0.0, 0.5, -11.0, 0.02)]),
+        "pop2": (MOVE, 0, 0.3, [layer("pop_2", 0.0, 0.7, low=-5.0), layer("reflect_3", 0.0, 0.5, -11.0, 0.02)]),
+        "zap1": (SMALL, 0, 0.12, [layer("zap_1", 0.02, 0.34)]),
+        "zap2": (SMALL, 0, 0.12, [layer("zap_4", 0.0, 0.34)]),
+        "zap3": (SMALL, 0, 0.12, [layer("zap_3", 0.0, 0.30), layer("laser_3", 0.0, 0.25, -9.0, speed=1.35)]),
+        # going as light: off, the dash, the way itself, turned back by a wall
+        "travel": (MOVE, 0, 0.35, [layer("travel_1", 0.24, 1.1), layer("zip_2", 0.08, 0.6, -7.0, 0.05, low=-8.0)]),
+        "zip1": (SMALL, 0, 0.2, [layer("zip_2", 0.06, 0.55, low=-12.0), layer("travel_1", 0.32, 0.8, -4.0, speed=1.3)]),
+        "zip2": (SMALL, 0, 0.2, [layer("zip_3", 0.04, 0.5, low=-12.0), layer("travel_1", 0.32, 0.8, -4.0, speed=1.45)]),
+        "light_travel": (LOOP, 0.6, 0, [layer("stream_2", speed=0.62, below=7000.0), layer("flight_2", gain=-9.0, below=5000.0)]),
+        "reflect1": (SMALL, 0, 0.3, [layer("reflect_2", 0.0, 0.7)]),
+        "reflect2": (SMALL, 0, 0.3, [layer("reflect_3", 0.0, 0.7)]),
+        # the blows
+        "hit_heavy1": (MOVE, 0, 0.25, [layer("heavy_1", 0.0, 0.7, low=-3.0), layer("pop_3", 0.0, 0.5, -8.0, low=-6.0)]),
+        "hit_heavy2": (MOVE, 0, 0.25, [layer("heavy_2", 0.0, 0.7, low=-4.0), layer("laser_2", 0.0, 0.4, -9.0, low=-8.0)]),
+        "kick_blast1": (BLAST, 0, 0.6, [layer("kick_1", 0.0, 1.6, low=-4.0), layer("burst_2", 0.0, 1.5, -6.0, 0.03, low=-8.0)]),
+        "kick_blast2": (BLAST, 0, 0.6, [layer("kick_3", 0.0, 1.6, low=-4.0), layer("burst_3", 0.0, 1.5, -6.0, 0.03, low=-8.0)]),
+        # Ama no Murakumo
+        "sword_on": (SMALL, 0, 0.3, [layer("sword_on_2", 0.0, 0.95)]),
+        "hum": (LOOP, 0.3, 0, [layer("hold_2", 0.0, 2.6, speed=1.2, low=-8.0)]),
+        "swing1": (SMALL, 0, 0.2, [layer("swing_2", 0.0, 0.6, low=-6.0)]),
+        "swing2": (SMALL, 0, 0.2, [layer("swing_3", 0.0, 0.55, low=-6.0), layer("travel_1", 0.32, 0.7, -10.0, speed=1.6)]),
+        "sword_off": (SMALL, 0, 0.35, [layer("bladeoff_2", 0.0, 0.9, low=-8.0)]),
+        "sparkle1": (SMALL, 0, 0.4, [layer("sparkle_1", 0.0, 1.1, below=9000.0)]),
+        "sparkle2": (SMALL, 0, 0.4, [layer("sparkle_2", 0.0, 1.1, speed=0.8, below=9000.0)]),
+    }, {
+        "piece.pika.laser": ({"laser1": 1.0, "laser2": 1.0}, 1.0, 48),
+        "piece.pika.gather": ({"charge": 1.0}, 1.0, 32),
+        "piece.pika.charge_hold": ({"charge_hold": 1.0}, 1.0, 32),
+        "piece.pika.lance": ({"beam1": 1.0, "beam2": 1.0}, 1.0, 64),
+        "piece.pika.burst": ({"explode1": 1.0, "explode2": 1.0}, 1.0, 80),
+        "piece.pika.pop": ({"pop1": 1.0, "pop2": 1.0}, 1.0, 48),
+        "piece.pika.zap": ({"zap1": 1.0, "zap2": 1.0, "zap3": 1.0}, 1.0, 32),
+        "piece.pika.travel": ({"travel": 1.0}, 1.0, 48),
+        "piece.pika.zip": ({"zip1": 1.0, "zip2": 1.0}, 1.0, 32),
+        "piece.pika.whoosh": ({"swing1": 0.9, "zip2": 0.9}, 0.9, 24),
+        "piece.pika.hit_heavy": ({"hit_heavy1": 1.0, "hit_heavy2": 1.0}, 1.0, 32),
+        "piece.pika.kick_blast": ({"kick_blast1": 1.0, "kick_blast2": 1.0}, 1.0, 64),
+        "piece.pika.sword_on": ({"sword_on": 1.0}, 1.0, 24),
+        "piece.pika.hum": ({"hum": 1.0}, 0.6, 16),
+        "piece.pika.swing": ({"swing1": 1.0, "swing2": 1.0}, 1.0, 16),
+        "piece.pika.sword_off": ({"sword_off": 1.0}, 1.0, 24),
+        "piece.pika.sparkle": ({"sparkle1": 1.0, "sparkle2": 1.0}, 0.7, 16),
+        "piece.pika.light_travel": ({"light_travel": 1.0}, 1.0, 48),
+        "piece.pika.reflect": ({"reflect1": 1.0, "reflect2": 1.0}, 1.0, 24),
+    }),
+}
+
+
+def shaped(a, low=0.0, above=0.0, below=0.0):
+    """{a} with everything under some 140 Hz {low} dB down, nothing under {above} Hz or over {below} Hz (0: not cut), in gentle slopes."""
+    if not (low or above or below):
+        return a
+    n = len(a)
+    f = np.fft.rfftfreq(n * 2, 1.0 / RATE)
+    g = 10.0 ** (low / 20.0 / (1.0 + (f / 140.0) ** 4))
+    if above:
+        g = g / np.sqrt(1.0 + (above / np.maximum(f, 1.0)) ** 6)
+    if below:
+        g = g / np.sqrt(1.0 + (f / below) ** 6)
+    return np.fft.irfft(np.fft.rfft(a, n * 2) * g, n * 2)[:n]
+
+
+def run(a, speed):
+    """{a} played {speed} times as fast (its pitch with it)."""
+    if speed == 1.0:
+        return a
+    return np.interp(np.arange(0.0, len(a) - 1.0, speed), np.arange(len(a)), a)
+
+
+def mixed(fruit, layers, loop):
+    parts = []
+    for one in layers:
+        a = pcm(os.path.join(TAKES, fruit, one["take"] + ".mp3"), one["start"], one["end"])
+        a = run(shaped(a, **one["tone"]), one["speed"])
+        a = a / max(1.0E-9, np.sqrt(np.convolve(a ** 2, np.ones(RATE // 10) / (RATE // 10), mode="valid").max()))  # each as loud as the first
+        parts.append((int(one["at"] * RATE), (a if loop else fades(a, one["fin"], one["fout"])) * 10.0 ** (one["gain"] / 20.0)))
+    length = (min if loop else max)(at + len(a) for at, a in parts)
+    out = np.zeros(length)
+    for at, a in parts:
+        out[at:at + len(a)] += a[:length - at]
+    return out
+
+
+def make(fruit):
+    clips, events = FRUITS[fruit]
+    into = os.path.join(ASSETS, "sounds", "piece", fruit)
+    os.makedirs(into, exist_ok=True)
+    for f in os.listdir(into):
+        if f.endswith(".ogg") and f[:-4] not in clips:
+            os.remove(os.path.join(into, f))
+    takes = sorted({one["take"] for _, _, _, layers in clips.values() for one in layers})
+    kept = {f[:-4] for f in os.listdir(os.path.join(TAKES, fruit)) if f.endswith(".mp3")}
+    if kept != set(takes):
+        raise SystemExit(f"input/sounds/{fruit}: missing {sorted(set(takes) - kept)}, used by nothing {sorted(kept - set(takes))}")
+    with tempfile.TemporaryDirectory() as tmp:
+        for name, (level, cross, out, layers) in clips.items():
+            a = mixed(fruit, layers, cross > 0)
+            a = looped(a, cross) if cross else fades(a, 0.002, out)
+            a, _ = levelled(a, level, tmp)
+            ogg(a, os.path.join(into, name + ".ogg"), tmp)
+            print(f"{fruit}/{name:14} {len(a) / RATE:5.2f} s {loudest(a, tmp):6.1f} LUFS, peak {20.0 * np.log10(np.abs(a).max()):5.1f} dB")
+    with open(os.path.join(into, "SOURCES.txt"), "w", encoding="utf-8") as h:
+        h.write(f"The takes are kept in input/sounds/{fruit}; tools/fruit_sounds.py cuts, mixes and levels them.\n")
+        for name in clips:
+            h.write(f"{name}.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev\n")
+    return events
+
+
+def main():
+    with open(SOUNDS, encoding="utf-8") as h:
+        data = json.load(h)
+    for fruit in sys.argv[1:] or FRUITS:
+        for event, (clips, volume, far) in make(fruit).items():
+            sounds = []
+            for clip, pitch in clips.items():
+                one = {"name": f"hexhaki:piece/{fruit}/{clip}"}
+                if volume != 1.0:
+                    one["volume"] = volume
+                if pitch != 1.0:
+                    one["pitch"] = pitch
+                one["attenuation_distance"] = far
+                sounds.append(one)
+            data[event] = {"subtitle": data.get(event, {}).get("subtitle", "subtitles.hexhaki." + event), "sounds": sounds}
+    with open(SOUNDS, "w", encoding="utf-8") as h:
+        json.dump(data, h, indent=2, ensure_ascii=False)
+        h.write("\n")
+
+
+if __name__ == "__main__":
+    main()

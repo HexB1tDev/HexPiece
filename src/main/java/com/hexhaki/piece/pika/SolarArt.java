@@ -46,7 +46,8 @@ public final class SolarArt {
     private static void quad(Sink f,P a,P b,P d,P e,int ca,int cb,int cd,int ce){
         FireMesh.quad(f,a.x,a.y,a.z,ca,b.x,b.y,b.z,cb,d.x,d.y,d.z,cd,e.x,e.y,e.z,ce);
     }
-    private static P vec(double[] p,int i){return new P(p[i*3],p[i*3+1],p[i*3+2]);}
+    /** The same place on the screen, {@code layer} hairs nearer to the eye: what lies over another layer never fights it for its pixels. */
+    private static P over(P p,int layer){return p.mul(1-.004*layer);}
 
     // Two halves share a luminous ridge. Their outer vertices disappear into the scene.
     private static void line(Sink f,P a,P b,double w0,double w1,int color,double a0,double a1){
@@ -60,8 +61,8 @@ public final class SolarArt {
     }
     private static void wire(Sink f,P a,P b,double w,double w1,double strength,double end){
         line(f,a,b,w*3.4,w1*3.4,AMBER,strength*.32,end*.32);
-        line(f,a,b,w*1.52,w1*1.52,GOLD,strength,end);
-        line(f,a,b,w*.59,w1*.59,WHITE,strength,end);
+        line(f,over(a,1),over(b,1),w*1.52,w1*1.52,GOLD,strength,end);
+        line(f,over(a,2),over(b,2),w*.59,w1*.59,WHITE,strength,end);
     }
     private static void disc(Sink f,P p,double radius,int colour,double alpha){
         if(alpha<.008||radius<.0005)return;
@@ -93,15 +94,17 @@ public final class SolarArt {
         if(size<.003||a<.01)return;
         double s=min(size,max(.065,p.norm()*.64));P d=p.unit(),u=d.right(),v=d.cross(u);
         disc(f,p,s*.75,AMBER,.35*a);
-        disc(f,p,s*.30,GOLD,.88*a);
+        disc(f,over(p,1),s*.30,GOLD,.88*a);
         for(int i=0;i<8;i++){
             P e=angle(u,v,rot+PI*i/4);
             double w=(i%2==1?.042:.088)*s;
             double len=s*(i%2==1?.26:i%4==0?1:.77);
-            line(f,p,p.add(e,len*1.14),w*2,0,GOLD,.84*a,.03*a);
-            line(f,p,p.add(e,len),w,.001,WHITE,a,.42*a);
+            // the long points, the short ones between them, each a white ridge on its gold: every one its own hair nearer
+            P o=over(p,2+i),h=over(p,10+i);
+            line(f,o,o.add(e,len*1.14),w*2,0,GOLD,.84*a,.03*a);
+            line(f,h,h.add(e,len),w,.001,WHITE,a,.42*a);
         }
-        disc(f,p,s*.142,WHITE,a);
+        disc(f,over(p,19),s*.142,WHITE,a);
     }
     // A pointed lozenge with two differently lit faces.
     private static void facet(Sink f,P p,P travel,double len,double w,int colour,double a){
@@ -139,10 +142,10 @@ public final class SolarArt {
         double size=scale*(.29+.48*t+.039*sin(age*.61));
         Prism.gather(pt(p),pt(p),size*.43,age,seed,false);
         orbit(f,p,size,age,seed,14);
-        iris(f,p,p,.47*size,size*.041,b,TAU,GOLD,.8);
-        for(int i=0;i<3;i++)iris(f,p,p,(.67+.067*i)*size,size*.069,i*TAU/3-b,1.63,i==1?ICE:LEMON,.94);
+        iris(f,over(p,20),p,.47*size,size*.041,b,TAU,GOLD,.8);
+        for(int i=0;i<3;i++)iris(f,over(p,21+i),p,(.67+.067*i)*size,size*.069,i*TAU/3-b,1.63,i==1?ICE:LEMON,.94);
         glint(f,p,size*1.32,.19+.16*sin(b),.98);
-        if(t>.80)iris(f,p,p,(1+frac(age*.085))*.77*size,.036*size,0,TAU,LEMON,(1-frac(age*.085))*ease((t-.8)*5));
+        if(t>.80)iris(f,over(p,24),p,(1+frac(age*.085))*.77*size,.036*size,0,TAU,LEMON,(1-frac(age*.085))*ease((t-.8)*5));
     }
     public static void charge(Sink f,double x,double y,double z,double age,double charge,int seed){
         P p=new P(x,y,z);focus(f,p,age,charge,seed,min(1,p.norm()*.56));
@@ -150,7 +153,7 @@ public final class SolarArt {
     public static void palm(Sink f,double x,double y,double z,double age,int seed){
         P p=new P(x,y,z);double q=frac((age-1)/5.);
         double s=(.37+.20*(1-q))*ease((age+1)/5)*min(1,p.norm()*.65);
-        iris(f,p,p,s*(.42+.45*q),s*.073,.16*q,TAU,GOLD,1-q);
+        iris(f,over(p,20),p,s*(.42+.45*q),s*.073,.16*q,TAU,GOLD,1-q);
         Prism.sun(pt(p),s*.58,age,false,1);
         glint(f,p,s,.38+sin(age*.1)*.14,.91);
     }
@@ -170,43 +173,21 @@ public final class SolarArt {
         glint(f,p,k,.4,k);
     }
     private static Prism.V pt(P p){return new Prism.V(p.x,p.y,p.z);}
-    private static void shaft(Sink f,P a,P b,double width,double age,double life,int seed,boolean thin){
-        Prism.beam(f,pt(a),pt(b),width*(thin?1.42:.93),age,life,seed,false);
-    }
     public static void laser(Sink f,double x,double y,double z,double bx,double by,double bz,double width,double age,int seed){
-        shaft(f,new P(x,y,z),new P(bx,by,bz),width,age,6,seed,true);
+        Daylight.lance(f,new Prism.V(x,y,z),new Prism.V(bx,by,bz),width*.62,age,LightArt.LASER_LIFE,seed,false);
     }
     public static void beam(Sink f,double x,double y,double z,double bx,double by,double bz,double width,double age,int seed){
-        shaft(f,new P(x,y,z),new P(bx,by,bz),width,age,12,seed,false);
+        Daylight.lance(f,new Prism.V(x,y,z),new Prism.V(bx,by,bz),width*.62,age,LightArt.BEAM_LIFE,seed,true);
     }
     // The impact originates on BURST, never at the predictive beam endpoint.
     public static void burst(Sink f,double x,double y,double z,double radius,double age,int seed){
-        Prism.blast(f,new Prism.V(x,y,z),radius,age,LightArt.burstLife(radius),seed,false);
+        Daylight.burst(f,new Prism.V(x,y,z),radius,age,seed);
     }
     public static void bullet(Sink f,double x,double y,double z,double vx,double vy,double vz,double size,double age,int seed){
-        if(age<0)return;
-        P p=new P(x,y,z),vel=new P(vx,vy,vz),d=vel.unit(),u=d.right(),v=d.cross(u);
-        double len=min(11.7*size,vel.norm()*age);
-        for(int j=0;j<3;j++){
-            P last=p;double w0=0;
-            for(int i=1;i<=16;i++){
-                double k=i/16.,phi=seed*2.39+age*.25+k*3.1+j*2.09;
-                P at=p.add(d,-len*k).add(angle(u,v,phi),size*(.37+j*.57)*sin(PI*k));
-                double w=(j==0?.33:.079)*size*pow(1-k,.81);
-                if(j==0)wire(f,last,at,w0,w,1.05-k,1-k);
-                else line(f,last,at,w0,w,j==1?ICE:LEMON,1.05-k,1-k);
-                last=at;w0=w;
-            }
-        }
-        Prism.sun(pt(p),.61*size,age,false,1);
-        Prism.wake(pt(p),pt(d),size*.79,len,age,seed,false,83);
+        Daylight.slug(f,new Prism.V(x,y,z),new Prism.V(vx,vy,vz),size,age,seed);
     }
     public static void beadHit(Sink f,double x,double y,double z,double size,double age,int seed){
-        if(age<0||age>8)return;
-        P p=new P(x,y,z);double a=1-ease(age/8);
-        Prism.blast(f,pt(p),size*.86,age,8,seed,false);
-        iris(f,p,Y,size*(.15+.71*out(age/7)),size*.069,0,TAU,LEMON,a);
-        glint(f,p,size*.76,.16+.1*age,a);shatter(f,p,size*.91,age,8,seed,11,1);
+        Daylight.burst(f,new Prism.V(x,y,z),size,age,seed);
     }
     public static void dodge(Sink f,double x,double y,double z,double size,double age,int seed){
         if(age<0||age>9)return;
@@ -244,6 +225,7 @@ public final class SolarArt {
             if(i%9==0)Prism.spark(pt(head),WHITE,rad*5,k,b);
             else Prism.dot(3,pt(head),LEMON,k,rad*.48,rad*.48,0);
         }
+        Daylight.drive(f,pt(p),pt(d),size,t);
         // Disc of compressed air travels downrange and breaks into motes.
         for(int i=0;i<n(135,51);i++){
             double q=r(seed,i+191),b=i*2.39996;
@@ -256,7 +238,7 @@ public final class SolarArt {
         P p=new P(x,y,z);double h=out(age/8),a=1-ease(age/9);
         Prism.sun(pt(p),size*.31,age,false,a);
         glint(f,p,size*(.65+.41*h),.37-.17*h,a);
-        for(int i=0;i<2;i++)iris(f,p,p,size*(.15+h*(.53+.19*i)),size*.13*(1-.63*h),PI*i+.8*h,2.88,i==0?LEMON:WHITE,a);
+        for(int i=0;i<2;i++)iris(f,over(p,20+i),p,size*(.15+h*(.53+.19*i)),size*.13*(1-.63*h),PI*i+.8*h,2.88,i==0?LEMON:WHITE,a);
         shatter(f,p,size*1.22,age,9,seed,25,1);
     }
     public static void reflect(Sink f,double x,double y,double z,double nx,double ny,double nz,double size,double age,int seed){
@@ -275,73 +257,20 @@ public final class SolarArt {
     public static void flare(Sink f,double x,double y,double z,double size,double age,int seed){
         if(age<0||age>=10)return;
         P p=new P(x,y,z);double t=age/10,h=out(t),a=1-ease(t);
-        iris(f,p,p,size*h,size*.075,0,TAU,GOLD,a);
         glint(f,p,size*1.4,.22+.38*t,a);
-        for(int i=0;i<n(14,5);i++){
-            double angle=i*2.4;
-            P q=p.add(new P(cos(angle),0,sin(angle)),size*(.15+.5*h)*(.51+.45*r(seed,i)));
-            line(f,q.add(Y,-.66),q.add(Y,.41+1.39*r(seed,17+i)),size*.045,.002,i%2==0?WHITE:GOLD,a,0);
+        iris(f,over(p,20),p,size*(.2+1.15*h),size*.16*(1-t),0,TAU,LEMON,a);
+        iris(f,over(p,21),p,size*(.1+.8*h),size*.07*(1-t),0,TAU,GOLD,a);
+        shatter(f,p,size*1.9,age,10,seed,34,1);
+        for(int i=0;i<n(30,10);i++){
+            // the body come apart into (or together out of) motes that drift up and go out
+            double k=sat(t*(1.1+.5*r(seed,i+60)));if(k>=1)continue;
+            P q=p.add(angle(X,Z,r(seed,i)*TAU),size*(.12+.42*r(seed,i+20))).add(Y,(r(seed,i+40)-.5)*1.5+k*.8);
+            Prism.gas(pt(q),i%4==0?ICE:LEMON,.13*(1-.5*k),.8*(1-ease(k)));
+            Prism.dot(3,pt(q),WHITE,1-ease(k),.022,.022,0);
         }
     }
     public static void path(Sink f,double ax,double ay,double az,double bx,double by,double bz,double age,int seed){
-        if(age<0||age>=8)return;
-        shaft(f,new P(ax,ay,az),new P(bx,by,bz),.36,age,8,seed,true);
-    }
-    public static void head(Sink f,double x,double y,double z,double dx,double dy,double dz,double age,int seed){
-        P p=new P(x,y,z),d=new P(dx,dy,dz).unit();
-        Prism.sun(pt(p),.69,age,false,1);
-        Prism.wake(pt(p),pt(d),.72,4.7,age,seed,false,122);
-        glint(f,p,1.24,.45+.26*sin(age*.43),1);
-    }
-    // Cubic interpolation only between consecutive samples, with tangents clamped at discontinuities.
-    private static P sample(double[] points,int count,double t){
-        double u=sat(t)*(count-1);int i=min((int)u,count-2);u-=i;
-        P a=vec(points,i),b=vec(points,i+1),prev=vec(points,max(0,i-1)),next=vec(points,min(count-1,i+2));
-        if(prev.sub(a).norm()>32)prev=a;
-        if(next.sub(b).norm()>32)next=b;
-        return a.add(b.sub(a),ease(u)).add(b.sub(prev),.5*u*(1-u)*(1-u)).add(next.sub(a),-.5*u*u*(1-u));
-    }
-    private static void stream(Sink f,double[] points,int count,double width,double alpha,boolean travel){
-        if(count<2||alpha<=0)return;
-        for(int k=1;k<count;k++)if(vec(points,k).sub(vec(points,k-1)).norm()>32){count=k;break;}
-        if(count<2)return;
-        P start=vec(points,0),d=start.sub(vec(points,count-1)).unit(),u=d.right(),v=d.cross(u);
-        int N=(count-1)*n(7,4);
-        for(int j=0;j<6;j++){
-            P last=start;double before=0;
-            for(int i=0;i<=N;i++){
-                double k=i/(double)N,fade=1-k,s=sin(PI*k),phi=j*2.4-k*(5.2+.49*j);
-                double w=width*(j==0?.49:.114)*(1+.36*sin(13*k+j))*pow(fade,.72);
-                P at=sample(points,count,k).add(angle(u,v,phi),s*width*(.23+.46*j)*(.74+.32*sin(k*7)));
-                if(i!=0){
-                    if(j==0)wire(f,last,at,before,w,alpha*(fade+1./N),alpha*fade);
-                    else line(f,last,at,before,w,j%3==0?ICE:j%2==0?LEMON:WHITE,alpha*(fade+1./N),alpha*fade);
-                }
-                if(j==0){
-                    Prism.gas(pt(at),GOLD,w*3.6,alpha*fade*.53);
-                    for(int l=0;l<3;l++){
-                        int seed=3*i+l;P spark=at.add(angle(u,v,seed*2.4),width*r(88,seed)*2.1);
-                        double size=width*(.024+.076*r(31,seed));
-                        if(seed%8==0)Prism.spark(pt(spark),LEMON,size*3,alpha*fade,phi);
-                        else Prism.dot(3,pt(spark),seed%3==0?ICE:LEMON,alpha*fade,size*.46,size*.46,0);
-                    }
-                }
-                last=at;before=w;
-            }
-        }
-        if(!travel)Prism.sun(pt(start),width*.56,0,false,alpha);
-    }
-    public static void ribbon(Sink f,double[] p,int count,double w,double a){stream(f,p,count,w,a,true);}
-    public static void trail(Sink f,double[] p,int count,double w,double a){stream(f,p,count,w,a,false);}
-    public static void rush(Sink f,double dx,double dy,double dz,double age,int seed){
-        P d=new P(dx,dy,dz).unit(),u=d.right(),v=d.cross(u);
-        for(int i=0;i<n(24,7);i++){
-            double h=frac(age*.082+r(seed,i)),b=2.4*i;
-            P q=angle(u,v,b).mul(.96+.44*r(seed,i+8));
-            // Keep the centre of the first-person view clear.
-            P p=q.add(d,.53+1.47*(1-h));
-            line(f,p,p.add(d,.84),.014,0,i%3==0?ICE:LEMON,.47*sin(PI*h),0);
-        }
+        Daylight.lance(f,new Prism.V(ax,ay,az),new Prism.V(bx,by,bz),.3,age,LightArt.PATH_LIFE,seed,false);
     }
     private static void sweep(Sink f,P center,P u,P v,P axis,double radius,double start,double arc,double fade,double body,boolean wave){
         int steps=wave?n(35,19):n(25,12);

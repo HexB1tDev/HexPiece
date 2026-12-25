@@ -43,10 +43,9 @@ final class PikaClient implements ClientKit {
 
     @Override
     public String stance(AbstractClientPlayer player, CompoundTag state, long now) {
-        // 3.1.0 (the owner, with a screenshot of the player stood with the hands in the pockets: "this pose presists, its not needed,
-        // and it bugs like shit"): no stance at all with the Light fruit: the original plays a fruit's stance without end, and these held
-        // the arms (and in the air the whole body), so the game's own punch, walk and every other animation could not move them. Only
-        // the moves themselves animate; between them the body is the game's own.
+        // 3.1.0: no stance at all with the Light fruit: the original plays a fruit's stance without end, and these held the arms (and in
+        // the air the whole body), so the game's own punch, walk and every other animation could not move them. Only the moves themselves
+        // animate; between them the body is the game's own.
         return null;
     }
 
@@ -72,7 +71,7 @@ final class PikaClient implements ClientKit {
             return false; // 2.9.0: while it cuts, the arm and the sword are drawn posed (client/FirstPersonLight)
         }
         pose.m_85836_();
-        // 2.8.8 (the owner: "the sword isnt being grabbed by the handle"): in the game's own first-person right hand, held by the grip
+        // 2.8.8: in the game's own first-person right hand, held by the grip
         apply(pose, LightArt.FIRST_PERSON_GRIP);
         draw(pose, buffers, (player.f_19797_ + partial) * 0.2);
         pose.m_85849_();

@@ -56,4 +56,34 @@ Open: nothing of this list.
 
 10. "Do another final lag, glitch, bug and size sweep"
 
-Done: 1 to 5, 7, 8 (1.5.3); 9 and the titles of 6 (1.5.4); the sweep for bugs and lag of 6 (1.5.5); 10 (1.5.6). Open: nothing of this list.
+Done: 1 to 5, 7, 8 (1.5.3); 9 and the titles of 6 (1.5.4); the sweep for bugs and lag of 6 (1.5.5); 10 (1.5.6). Open: 11 to 13, below.
+
+11. "Okay. Now it's a complete overall. This is going to be the biggest one so far. [...] I want you to better every single fruit that is
+    not the Hito Hito no Mi. The Nika fruit is to be untouched completely because it's already as perfect as it can get and it's
+    finalized. That one is locked. But all the other fruits, they all can be open to improvement. The ideas are all there, but improve
+    upon the existing animations, make sure there's no bugs, make the playability feel better, make the explosions feel better, make the
+    effects better. Everything that you deem that would be better, you do it, including the like shout out to the light fruit and the ice
+    fruit that are like they kind of need a little bit of a rework and a little love. Like the light fruit feels like the particles are
+    like not moving when you're flying, and it just feels the sounds kind of sound pretty shitty if I'm being honest. The ice fruit is
+    just such a compelling fruit, yet it feels so soulless, so so bad if I'm being honest. Also, the soul fruit, that one is also locked
+    because it's also good, but all the others are game."
+12. "You are also allowed to better the Conqueror's hockey release, the whole G move. [...] And I don't think people should go through
+    blocks or anything when it's like not a clash. I think when it's a clash, they should like be propelled backwards, like hard, but like
+    just normal. [...] I think it's missing something. Like the Conqueror's release, like the hold move. [...] I think that the chest from
+    women being carried to like jumping up and down should still happen even when they're being carried. Currently, it doesn't, but it
+    should."
+
+13. "if the heat goes up to 100%, or like even to the requirement for the ship starts spawning, if the player is a woman and is dating a
+    man, the man will stick by his side and try to like insist on wanting to fight, but always stands around the player. Um, unless like
+    there's going to be a dialogue option that tells them to go home, in which case they will run away and they will teleport to whatever
+    home they have set, which is either the ship or an actual physical home that the player set for them. Same for the kids. The kids will
+    usually hide behind their father or mother. Um, uh, and if they know how to shoot, they will attempt to help. But all of them have the
+    same option to be like, go home quick, or like something like that, so they can actually return to their thing like safely. Currently,
+    they're for some reason going to the town like the normal NPCs and hiding, which is not what I want at all. So I like, and also there
+    has to be a way to find your spouse because I cannot find mine, bro. Like it's impossible to find them."
+
+Plan: one release each, in this order: Light (1.5.7), 13 (1.5.8: a spouse who cannot be found comes before any polish), the Conqueror's
+release with 12's two others (1.5.9), Ice (1.6.0), then Gura, Magu,
+Mera, Suna, Noro, Beri, Mochi, Ito, Horo, Jiki, Tori, Ryu, Neko, Uo, Ushi, Supa, Kuku, Shari, Kiro, Sube, Bane, Bomu, Fuku. A fruit's own
+sounds: tools/fruit_sounds.py. Before every one of them: tools/dev/locked.sh (Nika and Soru as they were in 1.5.6).
+Done: Light (1.5.7). Open: the rest.

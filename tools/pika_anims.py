@@ -7,8 +7,7 @@
 # material and claims no rights to it.
 # NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
 # See LICENSE, LEGAL.md and CREDITS.md.
-"""2.7.8: the Pika Pika no Mi rebuilt after Kizaru (the owner: "better the Lightfruit in every way, make it cooler, more dramatic,
-better animations ... copy his moves and how he uses them exactly").
+"""2.7.8: the Pika Pika no Mi rebuilt after Kizaru, his moves and the way he uses them.
 
 Writes src/main/resources/assets/hexhaki/player_animation/pika_<move>.json in tools/style_anims.py's conventions. Borsalino's way of
 fighting, as the anime shows it: lazy and unhurried, hands in his trouser pockets even while he kicks, one finger pointed for a laser,
@@ -60,11 +59,9 @@ def write_loop(name, duration, beats, description, parts=None):
         handle.write("\n")
 
 
-# 2.9.0 (the owner: "The M1s are locking your head into place ... why is it like controlling your fucking arms if you're not using them?
-# Why is it like not just using the legs? ... Do you not learn from every single fucking problem we've had thus far?"): PlayerAnimator
-# freezes every part a file keys, so every Light animation keys only the parts its move uses, and never the head (the look is always
-# the player's own). Kicks: the legs and the body; the laser: the right arm; Yata: the arms; the stances: the arms (and the legs and the
-# lean in flight).
+# 2.9.0: PlayerAnimator freezes every part a file keys, so every Light animation keys only the parts its move uses, and never the head (the
+# look is always the player's own). Kicks: the legs and the body; the laser: the right arm; Yata: the arms; the stances: the arms (and the
+# legs and the lean in flight).
 KICK = ("body", "torso", "rightLeg", "leftLeg")
 RIGHT = ("body", "torso", "rightArm")
 ARMS = ("body", "torso", "rightArm", "leftArm")
@@ -101,11 +98,10 @@ def stances():
     write_loop("pika_walk", 20, [(0, "linear", POCKETS), (10, "linear", p(POCKETS, rightArm={"pitch": 12}, leftArm={"pitch": 8})),
                                  (20, "linear", POCKETS)],
                "Pika Pika: walking with his hands in his pockets (the legs the game's own).", parts=("rightArm", "leftArm"))
-    # 2.9.0 (the owner: "Flying and jumping gives you a fuck ass animation"): only real flight has a pose (a jump is the game's own, the
-    # hands in the pockets): upright as Kizaru hangs in the air, the legs easy, one knee a little up; going fast, leaning a little into
-    # the way he goes (never laid flat: the look stays the player's), the legs together trailing
-    # 2.9.7 (the owner: "adapt the other abilities to your reference gifs"): as Kizaru hangs and flies over Egghead, the arms held out
-    # from his sides and a little forward, the hands open, the legs together and straight under him
+    # 2.9.0: only real flight has a pose (a jump is the game's own, the hands in the pockets): upright as Kizaru hangs in the air, the legs
+    # easy, one knee a little up; going fast, leaning a little into the way he goes (never laid flat: the look stays the player's), the
+    # legs together trailing 2.9.7: as Kizaru hangs and flies over Egghead, the arms held out from his sides and a little forward, the
+    # hands open, the legs together and straight under him
     hang = p(OPEN_ARMS, rightLeg=leg(-4, 2, 8), leftLeg=leg(4, -2, 4), body={"bend": 3})
     write_loop("pika_float", 40, [(0, "inoutsine", hang), (20, "inoutsine", p(hang, body={"y": 0.05}, rightLeg={"pitch": -7, "bend": 12},
                                                                                rightArm={"roll": 40}, leftArm={"roll": -40})),
@@ -137,15 +133,25 @@ def lasers():
     ], "Pika Pika: a finger pointed and a laser out of its tip, the other hand left in its pocket.", RIGHT)
     gather = p(aim, rightArm={"pitch": -88, "bend": -4}, body={"yaw": 14, "bend": 0}, rightLeg=leg(6, 4, 10), leftLeg=leg(-10, -4, 14))
     beats = [(0, "linear", LAZY), (4, "outexpo", gather)]
-    for t in range(8, 121, 4):
-        beats.append((t, "inoutsine", p(gather, rightArm={"pitch": -88 + (1.2 if t % 8 else -1.2)})))
+    # the body coils behind the finger as the light grows (full at 40 ticks: server/PikaMoves.BEAM_FULL), the arm shakes harder with it, and
+    # the finger stays on what it is aimed at (the arm turned back by as much as the body turns)
+    coil = {}
+    for t in range(6, 121, 2):
+        k = min(1.0, (t - 4) / 36.0)
+        k = k * k * (3 - 2 * k)
+        jolt = (0.5 + 2.1 * k) * (1 if t % 4 else -1)
+        coil = p(gather, rightArm={"pitch": -88 + 10 * k + jolt, "yaw": 4 + 22 * k + 0.6 * jolt, "bend": -4 + 2 * k},
+                 body={"yaw": 14 + 13 * k, "bend": -7 * k, "z": 0.05 * k, "y": -0.03 * k})
+        beats.append((t, "inoutsine", coil))
     write_parts("pika_laser_charge", 120, beats, "Pika Pika: the light gathered at the fingertip, the arm held out, trembling with it.", RIGHT)
-    write_parts("pika_laser_fire", 10, [
-        (0, "constant", gather),
-        (1, "outexpo", p(gather, rightArm={"pitch": -112, "bend": -10}, body={"yaw": 8, "bend": -10, "z": 0.06}, head={"pitch": -6})),
-        (3, "outback", p(gather, rightArm={"pitch": -104, "bend": -6}, body={"yaw": 10, "bend": -6, "z": 0.04})),
-        (10, "inoutsine", LAZY),
-    ], "Pika Pika: the beam let go, the arm thrown up by it.", RIGHT)
+    write_parts("pika_laser_fire", 14, [
+        (0, "constant", coil),
+        (1, "outexpo", p(gather, rightArm={"pitch": -90, "bend": 0}, body={"yaw": -6, "bend": 5, "z": -0.05})),
+        (2, "outexpo", p(gather, rightArm={"pitch": -122, "bend": -14}, body={"yaw": 20, "bend": -14, "z": 0.12})),
+        (5, "outsine", p(gather, rightArm={"pitch": -108, "bend": -8}, body={"yaw": 14, "bend": -8, "z": 0.07})),
+        (8, "inoutsine", p(gather, rightArm={"pitch": -96, "bend": -4}, body={"yaw": 12, "bend": -2, "z": 0.02})),
+        (14, "inoutsine", LAZY),
+    ], "Pika Pika: the beam let go: the whole body snapped in behind the finger, then thrown back by it.", RIGHT)
     write_parts("pika_laser_end", 6, [(0, "constant", aim), (6, "inoutsine", LAZY)], "Pika Pika: the pointed hand back into its pocket.", RIGHT)
 
 
@@ -180,8 +186,8 @@ CROSS_R = arm(-100, -30, -4, -18)
 CROSSED = arms(right=CROSS_R, left=mirror(CROSS_R))
 
 
-# 2.9.7 (the owner: "adapt the other abilities to your reference gifs"): as at Egghead, up in the air over them, both arms thrust out
-# toward the ground ahead, the hands open (the light pours from both palms), the legs together under him
+# 2.9.7: as at Egghead, up in the air over them, both arms thrust out toward the ground ahead, the hands open (the light pours from both
+# palms), the legs together under him
 POUR_R = arm(-62, -14, 8, -6)
 POURING = arms(right=POUR_R, left=mirror(POUR_R))
 
@@ -204,13 +210,12 @@ def yasakani():
 
 # ------------------------------------------------------------------------------------------------------ Ama no Murakumo
 
-# 2.9.0 (the owner: "The sword grabbing is still broken in third person because you're grabbing it way too up, and the animations of
-# the sword are fucking awful. Not to mention that they don't even work in first person"): Ama no Murakumo held at the bottom of its
-# grip, the blade leaning on from the fist toward the line of the arm (pika/LightArt.LightArtGrip), the right elbow always straight (the
-# game hangs the sword on the arm's own pivot: a bent elbow would leave the sword where the arm was), and every cut a real cut, its blade
-# swept through a plane by the arm and the body's turn: arm(pitch, yaw, roll) with roll 90 sweeps the arm level across the front as the
-# pitch goes (the blade flat at the shoulder), roll -45 down a diagonal, roll 0 up and down the middle. Only the right arm and the body
-# (and the legs where he lunges) are keyed: the left arm and the head are the player's own.
+# 2.9.0: Ama no Murakumo held at the bottom of its grip, the blade leaning on from the fist toward the line of the arm
+# (pika/LightArt.LightArtGrip), the right elbow always straight (the game hangs the sword on the arm's own pivot: a bent elbow would leave
+# the sword where the arm was), and every cut a real cut, its blade swept through a plane by the arm and the body's turn: arm(pitch, yaw,
+# roll) with roll 90 sweeps the arm level across the front as the pitch goes (the blade flat at the shoulder), roll -45 down a diagonal,
+# roll 0 up and down the middle. Only the right arm and the body (and the legs where he lunges) are keyed: the left arm and the head are
+# the player's own.
 HOLD_R = arm(-40, 10, 8, 0)
 SWORD_REST = arm(-6, 0, 12, 0)
 # 2.9.7: the lunge's arm: thrust straight out ahead along the laid-out body (the blade, leaning off the fist toward the arm's line,
@@ -230,8 +235,7 @@ def murakumo():
         (6, "outback", p(drawn, rightArm={"yaw": 36})),
         (10, "inoutsine", p(LAZY, rightArm=HOLD_R)),
     ], "Pika Pika: Ama no Murakumo, the joined hands drawn apart and a sword of solid light between them.", ARMS)
-    # 2.9.8 (the owner: "its held wrong, and looks bad"; their reference docs/handoff/murakumo-ref-1.png): at rest the arm hangs easy at
-    # his side, a little out, and the blade points down and ahead past his legs, the ring at his hand
+    # 2.9.8: at rest the arm hangs easy at his side, a little out, and the blade points down and ahead past his legs, the ring at his hand
     ready = p(rightArm=SWORD_REST)
     write_loop("pika_sword_idle", 40, [(0, "inoutsine", p(ready, body={"bend": 3})),
                                        (20, "inoutsine", p(ready, rightArm={"pitch": -12}, body={"bend": 4})),
@@ -257,10 +261,9 @@ def murakumo():
                              body={"yaw": y1 * 1.08, "bend": b1, "z": -0.04})),
             (8, "inoutsine", ready),
         ], "Pika Pika: Ama no Murakumo, cut " + str(i) + ".", SWORD)
-    # 2.9.7 (the owner: "adapt the other abilities to your reference gifs ... scrap moves if you can make better moves"): as at Egghead,
-    # Ama no Murakumo drawn out of the joined hands and Kizaru flying at them with it, laid out along the way he goes, the sword thrust
-    # out ahead at the end of the straight right arm, the left arm swept back, the legs together trailing; held until he arrives (the
-    # server ends it with the level cut, pika_sword_1)
+    # 2.9.7: as at Egghead, Ama no Murakumo drawn out of the joined hands and Kizaru flying at them with it, laid out along the way he
+    # goes, the sword thrust out ahead at the end of the straight right arm, the left arm swept back, the legs together trailing; held
+    # until he arrives (the server ends it with the level cut, pika_sword_1)
     thrust = p(rightArm=LUNGE_R, leftArm=arm(30, 0, -24, -10), rightLeg=leg(8, 2, 4), leftLeg=leg(14, -2, 10), body={"pitch": -72, "bend": -6})
     beats = [(0, "linear", LAZY), (2, "outexpo", joined), (3, "outexpo", drawn), (5, "outexpo", thrust)]
     for t in range(9, 41, 4):
@@ -273,15 +276,19 @@ def murakumo():
 def light_kick():
     gather = p(LAZY, rightLeg=leg(-44, 6, 96), leftLeg=leg(-4, -4, 26), body={"bend": -8, "y": -0.08})
     beats = [(0, "linear", LAZY), (6, "outexpo", gather)]
-    for t in range(10, 81, 4):
-        beats.append((t, "inoutsine", p(gather, rightLeg={"pitch": -44 + (2 if t % 8 else -2)})))
+    # the knee is drawn higher and the body wound up behind it as the light grows (full at 40 ticks), the leg shaking harder with it
+    for t in range(8, 81, 2):
+        k = min(1.0, (t - 6) / 34.0)
+        k = k * k * (3 - 2 * k)
+        jolt = (0.8 + 2.6 * k) * (1 if t % 4 else -1)
+        beats.append((t, "inoutsine", p(gather, rightLeg={"pitch": -44 - 14 * k + jolt}, leftLeg={"bend": 26 + 8 * k},
+                                        body={"yaw": 20 * k, "bend": -8 - 4 * k, "y": -0.08 - 0.05 * k})))
     write_parts("pika_light_kick_charge", 80, beats,
                 "Pika Pika: the light gathered in the leg, the knee drawn up, hands in his pockets. \"Have you ever been kicked at the speed "
                 "of light?\"", KICK)
-    # 2.9.0 (the owner: "It is meant to be a really dramatic one, like kick from the side, like comes from the back and then rotates and
-    # it hits on the left side of the mob or whatever was hit, like on the around the head area"): out of the light behind them, turned
-    # away, he spins round (most of a turn in three ticks), the right leg swung out wide and level and driven into the left side of their
-    # head on tick 3 (server/PikaMoves lands it then), follows through, and drops to the ground
+    # 2.9.0: out of the light behind them, turned away, he spins round (most of a turn in three ticks), the right leg swung out wide and
+    # level and driven into the left side of their head on tick 3 (server/PikaMoves lands it then), follows through, and drops to the
+    # ground
     tuck = p(rightLeg=leg(-40, 6, 80), leftLeg=leg(-30, -6, 70), body={"yaw": 300, "y": 0.12, "bend": 6})
     chamber = p(rightLeg=leg(-70, 34, 100), leftLeg=leg(-12, -4, 40), body={"yaw": 150, "y": 0.1, "roll": -6})
     strike = p(rightLeg=leg(-96, 26, 0), leftLeg=leg(10, -6, 30), body={"yaw": 0, "y": 0.08, "roll": -20, "bend": -10})
@@ -298,9 +305,8 @@ def light_kick():
 
 
 def z_kick():
-    # 2.9.9 (the owner, with a frame of Kizaru's light-speed kick sending Gear 5 Luffy flying: "when Z collides with an entity it should
-    # be a kick"): out of the light, a flying side kick driven straight into them, leaning back off it, the other leg tucked; held a
-    # moment as they fly off, then down to rest. The blow lands as the clip starts (server/PikaMoves.zKick)
+    # 2.9.9: out of the light, a flying side kick driven straight into them, leaning back off it, the other leg tucked; held a moment as
+    # they fly off, then down to rest. The blow lands as the clip starts (server/PikaMoves.zKick)
     chamber = p(rightLeg=leg(-62, 6, 96), leftLeg=leg(-40, -6, 80), body={"pitch": 10, "bend": -4})
     strike = p(rightLeg=leg(-110, 4, 0), leftLeg=leg(-34, -6, 84), body={"pitch": 24, "bend": -10, "yaw": -8})
     follow = p(rightLeg=leg(-104, 4, 4), leftLeg=leg(-30, -6, 80), body={"pitch": 22, "bend": -8, "yaw": -10})
@@ -313,9 +319,8 @@ def z_kick():
 
 
 def z_slam():
-    # 3.0.1 (the owner: "If Z hits from above the entity make it slams the entity downwards, not to the side with a downwards kick
-    # animation"): out of the light over them, the right leg swung up high and the heel brought down onto them (an axe kick), the body
-    # bent over it, the other leg tucked; the heel lands on tick 2 (server/PikaMoves.zKick: as he arrives)
+    # 3.0.1: out of the light over them, the right leg swung up high and the heel brought down onto them (an axe kick), the body bent over
+    # it, the other leg tucked; the heel lands on tick 2 (server/PikaMoves.zKick: as he arrives)
     raised = p(rightLeg=leg(-150, 6, 4), leftLeg=leg(-36, -6, 76), body={"pitch": 14, "bend": -6})
     down = p(rightLeg=leg(-26, 4, 0), leftLeg=leg(-30, -6, 70), body={"pitch": -18, "bend": 12})
     write_parts("pika_z_slam", 14, [

@@ -74,6 +74,11 @@ blow lives in the air on its own line, and what it hits reacts where it is hit (
 what it hits, not a wave along the ground). Moves are filmed in the third person: no cutscene switches to the first person (the
 Galaxy Impact opening was moved to a third-person close-up for it).
 
+RULE: two fruits are finished and locked (HexB1tDev, 1.5.6: "The Nika fruit is to be untouched completely ... That one is locked", "the
+soul fruit, that one is also locked"): Hito Hito no Mi, Model: Nika and Soru Soru no Mi. None of their code, clips, sounds or art changes,
+nor what the art they share with other fruits draws for them. `tools/dev/locked.sh` compares them with 1.5.6; run it before every release.
+Every other fruit is open to a rework (docs/handoff/owner-requests-1.4.md, 11).
+
 RULE: the Conqueror's Haki colour is the player's WILL's (the owner, 4.4.9: "Conquerors Haki from now on will be randomized upon unlocking
 Conqueror's Haki, as soon as you unlock it a Menu will pop on the screen with a few choices and a series of questions that determine the
 type of person and the color of Conqueror the player will be"). Decided by the questions (haki/WillQuiz, server/WillServer) when the

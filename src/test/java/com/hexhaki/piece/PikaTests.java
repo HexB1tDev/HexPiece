@@ -11,7 +11,9 @@
 package com.hexhaki.piece;
 
 import com.hexhaki.piece.dragon.FireMesh;
+import com.hexhaki.piece.pika.Daylight;
 import com.hexhaki.piece.pika.SolarArt;
+import com.hexhaki.piece.radiance.Prism;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -32,6 +34,8 @@ public final class PikaTests {
         resources();
         meshes();
         lifetimes();
+        flight();
+        steering();
         Check.done("PikaTests");
     }
 
@@ -105,10 +109,10 @@ public final class PikaTests {
             (f, t) -> SolarArt.wave(f, 0, 1, 4, 0, 1, 3, Math.max(0, 1 - t / 20)),
             (f, t) -> SolarArt.echo(f, 0, 1, 3, t, 1),
             (f, t) -> SolarArt.path(f, 0, 1.3, 0.5, 4, 1, 24, t, 3),
-            (f, t) -> SolarArt.head(f, 0, 1, 3, 0, 0, 1, t, 3),
-            (f, t) -> SolarArt.ribbon(f, TRAIL, 5, 0.8, 1),
-            (f, t) -> SolarArt.trail(f, TRAIL, 5, 0.6, 1),
-            (f, t) -> SolarArt.rush(f, 0, 0, 1, t, 3),
+            (f, t) -> Daylight.comet(f, new Prism.V(0, 1, 3), new Prism.V(0, 0, 1), t),
+            (f, t) -> Daylight.flight(f, TRAIL, 5, 40 + 3 * t, 0.75, 1, 3),
+            (f, t) -> Daylight.flight(f, TRAIL, 5, 2, 0.5, 0.4, 3),
+            (f, t) -> Daylight.rush(f, new Prism.V(0, 0, 1), 3 * t, 3),
             (f, t) -> SolarArt.blade(f, 1.6, 0.12, 0.5 + 0.5 * Math.sin(t))};
     }
 
@@ -139,6 +143,58 @@ public final class PikaTests {
         Check.that(most < 12000, "at most 12000 quads a draw a frame: " + most);
     }
 
+    /** What a flight sheds stays where it was shed: the same light seen a moment later lies in the same places, the body further on. */
+    static void flight() {
+        java.util.List<double[]> first = marks(30.0);
+        java.util.List<double[]> next = marks(30.9);
+        int kept = 0;
+        for (double[] a : first) {
+            for (double[] b : next) {
+                if (Math.abs(a[0] - b[0]) < 0.12 && Math.abs(a[1] - b[1]) < 0.12 && Math.abs(a[2] - b[2]) < 0.12) {
+                    kept++;
+                    break;
+                }
+            }
+        }
+        Check.that(first.size() > 60, "a flight sheds light along its way: " + first.size());
+        Check.that(kept > first.size() * 0.85, "the light shed stays where it was shed: " + kept + " of " + first.size());
+    }
+
+    /** The glow cards of a flight along z, {@code far} blocks flown, their places in the world. */
+    static java.util.List<double[]> marks(double far) {
+        double[] way = new double[16 * 3];
+        for (int i = 0; i < 16; i++) {
+            way[i * 3 + 1] = 40.0;
+            way[i * 3 + 2] = far - 3.0 * i;
+        }
+        java.util.List<double[]> out = new java.util.ArrayList<>();
+        Prism.begin((tile, rgb, opacity, x, y, z, rx, ry, rotation) -> out.add(new double[] {x, y, z}), 1.0);
+        try {
+            Daylight.flight((xyz, argb) -> { }, way, 16, far, 0.75, 1.0, 5);
+        } finally {
+            Prism.end();
+        }
+        return out;
+    }
+
+    /** The way as light follows the view, a little each tick, never as sharply as a reflection; after one it goes straight on. */
+    static void steering() {
+        double[] d = {0, 0, 1};
+        int ticks = 0;
+        while (d[0] < 0.9999 && ticks < 100) {
+            double[] to = Daylight.steer(d[0], d[1], d[2], 1, 0, 0, true);
+            double dot = d[0] * to[0] + d[1] * to[1] + d[2] * to[2];
+            Check.that(dot > 0.985, "a tick's turn is under the server's reflection");
+            Check.that(Math.abs(to[0] * to[0] + to[1] * to[1] + to[2] * to[2] - 1.0) < 1.0E-9, "the way stays a unit way");
+            d = to;
+            ticks++;
+        }
+        Check.that(ticks >= 14 && ticks <= 17, "a quarter turn takes 15 ticks: " + ticks);
+        Check.that(Daylight.steer(0, 0, -1, 0, 0, 1, false) == null, "reflected, it goes straight on");
+        Check.that(Daylight.steer(0, 0, -1, 0.1, 0, -0.995, false) != null, "the view turned to the new way takes it again");
+        Check.that(Daylight.steer(0, 0, -1, 0, 0, 1, true) != null, "a view straight behind still turns it or keeps it, never lost");
+    }
+
     /** Beams, bursts and blows end: nothing is drawn after their lives. */
     static void lifetimes() {
         long[] count = {0};
@@ -152,7 +208,7 @@ public final class PikaTests {
             (f, t) -> SolarArt.impact(f, 0, 1, 2, 1.6, t, 3),
             (f, t) -> SolarArt.reflect(f, 0, 1, 6, 0, 0, -1, 1, t, 3),
             (f, t) -> SolarArt.echo(f, 0, 1, 3, t, 1)};
-        double[] lives = {6, 12, 8.5, 9.5, 15, 9, 10, 26};
+        double[] lives = {6, 12, Daylight.life(1.4), 9.5, 15, 9, 10, 26};
         for (int i = 0; i < ended.length; i++) {
             count[0] = 0;
             ended[i].at(sink, lives[i] + 0.01);

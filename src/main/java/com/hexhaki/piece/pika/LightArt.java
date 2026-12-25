@@ -13,11 +13,10 @@ package com.hexhaki.piece.pika;
 import com.hexhaki.piece.dragon.FireMesh;
 
 /**
- * 2.7.8 (the owner: "better the Lightfruit in every way, make it cooler, more dramatic ... copy his moves and how he uses them
- * exactly"): Kizaru's light as 3D shapes, worked out from where and when each move began (no game class: tools/preview/FxPreview
- * renders it off-game, the tests check it). His light is gold round a white core: every shape here is a white heart, a pale-gold to
- * gold body and a soft gold glow, cut into flat bands like the Uo fire ({@link FireMesh}, palette {@link FireMesh#LIGHT}).
- * Positions are eye-centred; directions unit.
+ * 2.7.8: Kizaru's light as 3D shapes, worked out from where and when each move began (no game class: tools/preview/FxPreview renders it
+ * off-game, the tests check it). His light is gold round a white core: every shape here is a white heart, a pale-gold to gold body and a
+ * soft gold glow, cut into flat bands like the Uo fire ({@link FireMesh}, palette {@link FireMesh#LIGHT}). Positions are eye-centred;
+ * directions unit.
  */
 public final class LightArt {
     private LightArt() {
@@ -181,11 +180,10 @@ public final class LightArt {
     }
 
     /**
-     * Light blowing up ({@code radius}, {@code age} ticks old), as his lasers, beams and bullets do. 2.9.0 (the owner: "The explosion of
-     * the right click is bad. It's too fast. It vanishes without animation or anything"): it gathers first (a point of light swelling,
-     * rays drawn in to it, {@link #BURST_GATHER} ticks), then goes off: a blinding flash, a dome of light and a ring racing over the
-     * ground, rays thrown out all round, a ball of light that burns from white to gold to amber as it climbs, sparks on arcs; then the
-     * dust it raised, gold in its own light, climbing and spreading and thinning over seconds, motes of light drifting out of it.
+     * Light blowing up ({@code radius}, {@code age} ticks old), as his lasers, beams and bullets do. 2.9.0: it gathers first (a point of
+     * light swelling, rays drawn in to it, {@link #BURST_GATHER} ticks), then goes off: a blinding flash, a dome of light and a ring racing
+     * over the ground, rays thrown out all round, a ball of light that burns from white to gold to amber as it climbs, sparks on arcs; then
+     * the dust it raised, gold in its own light, climbing and spreading and thinning over seconds, motes of light drifting out of it.
      */
     public static void burst(FireMesh.Sink sink, double x, double y, double z, double radius, double age, int seed) {
         double rr = Math.max(0.5, radius);
@@ -292,8 +290,7 @@ public final class LightArt {
      */
     public static void bullet(FireMesh.Sink sink, double x, double y, double z, double vx, double vy, double vz, double size, double age,
                               int seed) {
-        // 2.9.7 (the owner: "adapt the other abilities to your reference gifs"): as at Egghead, each one a long oval slug of light, white
-        // at its heart, drawn out along its flight, a gold streak behind it
+        // 2.9.7: as at Egghead, each one a long oval slug of light, white at its heart, drawn out along its flight, a gold streak behind it
         double vl = Math.max(1.0E-6, Math.sqrt(vx * vx + vy * vy + vz * vz));
         light(sink, x, y, z, size * 0.38, vx, vy, vz, 2.6, 1.0, 1.0, age * 2.0, seed);
         glow(sink, x, y, z, size * 1.5, 0xFFE070, 0.5);
@@ -373,28 +370,26 @@ public final class LightArt {
     // ------------------------------------------------------------------------------------------------------ Ama no Murakumo
 
     /**
-     * Ama no Murakumo in the hand's own frame (the fist at the origin, the sword out along -Y as an item is held). 2.7.9 (the owner,
-     * with two anime frames, docs/handoff/murakumo-ref-*.png: "its meant to be a full light sword no handle"): no hilt at all, the
-     * sword is light from end to end: a long, very thin rod, white-hot down its core in a pale-gold sheath and a soft gold glow,
-     * pointed at its tip and short behind the fist; at the fist a ring of light with a cross through it (the first frame) and a
-     * starburst of rays (the second), that breathe with {@code shimmer} (0 to 1). {@code length} from the fist to the point,
-     * {@code width} the rod's radius. Independent of the eye, so it is drawn through the arm's own pose.
+     * Ama no Murakumo in the hand's own frame (the fist at the origin, the sword out along -Y as an item is held). 2.7.9: no hilt at all,
+     * the sword is light from end to end: a long, very thin rod, white-hot down its core in a pale-gold sheath and a soft gold glow,
+     * pointed at its tip and short behind the fist; at the fist a ring of light with a cross through it (the first frame) and a starburst
+     * of rays (the second), that breathe with {@code shimmer} (0 to 1). {@code length} from the fist to the point, {@code width} the rod's
+     * radius. Independent of the eye, so it is drawn through the arm's own pose.
      */
     /** Ama no Murakumo: a long rod of light (blocks from the guard to the point), its radius (2.8.8: here, for the clones too). */
     public static final double BLADE_LENGTH = 1.9;
     public static final double BLADE_WIDTH = 0.05;
     /**
-     * 2.9.8 (the owner: "its held wrong, and looks bad"): the grip behind the ring (blocks): short, as in the owner's reference
-     * (docs/handoff/murakumo-ref-1.png): the hand closes on it right over the ring, nothing of it sticking out past the fist.
+     * 2.9.8: the grip behind the ring (blocks): short, as in the reference (docs/handoff/murakumo-ref-1.png): the hand closes on it
+     * right over the ring, nothing of it sticking out past the fist.
      */
     public static final double GRIP = 0.26;
 
     /**
-     * 2.8.8 (the owner: "the sword isnt being grabbed by the handle"): from the game's first-person view to the right hand's grip, as
-     * the game places its first-person right arm (ItemInHandRenderer.renderPlayerArm, at rest: no swing, fully up; then the arm's
-     * pivot, as PlayerRenderer.renderRightHand draws it), then to the fist, the blade turned out of its front, and on past the fist to the
-     * guard ({@link LightClone#GUARD}): the hand closes on the middle of the grip. Each step: {kind (0 translate, 1 turn about x, 2 about
-     * y, 3 about z), x, y, z or degrees}.
+     * 2.8.8: from the game's first-person view to the right hand's grip, as the game places its first-person right arm
+     * (ItemInHandRenderer.renderPlayerArm, at rest: no swing, fully up; then the arm's pivot, as PlayerRenderer.renderRightHand draws it),
+     * then to the fist, the blade turned out of its front, and on past the fist to the guard ({@link LightClone#GUARD}): the hand closes on
+     * the middle of the grip. Each step: {kind (0 translate, 1 turn about x, 2 about y, 3 about z), x, y, z or degrees}.
      */
     public static final double[][] FIRST_PERSON_GRIP = {
         {0, 0.64, -0.6, -0.72}, {2, 45.0}, {0, -1.0, 3.6, 3.5}, {3, 120.0}, {1, 200.0}, {2, -135.0}, {0, 5.6, 0.0, 0.0},
@@ -402,9 +397,9 @@ public final class LightArt {
     };
 
     /**
-     * 3.0.5 (the owner: "right click is still not showing the arm"): where the game's own first-person right hand's fingertips are, in
-     * the view at rest (x right, y up, z back toward the eye: ahead is -z), from {@link #FIRST_PERSON_GRIP}'s steps up to the fist and
-     * {@code past} blocks on down the hand: the laser leaves from there and the light gathers there in first person.
+     * 3.0.5: where the game's own first-person right hand's fingertips are, in the view at rest (x right, y up, z back toward the eye:
+     * ahead is -z), from {@link #FIRST_PERSON_GRIP}'s steps up to the fist and {@code past} blocks on down the hand: the laser leaves from
+     * there and the light gathers there in first person.
      */
     public static double[] firstPersonFingertip(double past) {
         double[] m = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
@@ -459,9 +454,8 @@ public final class LightArt {
     public static final double[][] THIRD_PERSON_GRIP = {{0, -1.0 / 16.0, 0.6, 0.0}, {1, 90.0 + LightArtGrip.TILT}, {0, 0.0, -LightClone.GUARD, 0.0}};
 
     /**
-     * 2.9.0 (the owner: "the animations of the sword are fucking awful"): the blade no longer stands square out of the front of the fist
-     * (every swing of the arm stood it up straight); it leans this far (degrees) on toward the line of the forearm, as a sword is held,
-     * so every swing of the arm sweeps the blade through the cut.
+     * 2.9.0: the blade no longer stands square out of the front of the fist (every swing of the arm stood it up straight); it leans this
+     * far (degrees) on toward the line of the forearm, as a sword is held, so every swing of the arm sweeps the blade through the cut.
      */
     public static final class LightArtGrip {
         public static final double TILT = 50.0;
@@ -471,8 +465,8 @@ public final class LightArt {
     }
 
     public static void blade(FireMesh.Sink sink, double length, double width, double shimmer) {
-        // 2.9.8 (the owner: "its held wrong, and looks bad"): after the owner's reference, a blade of light that reads at a distance: a
-        // short grip in the hand (GRIP), the ring and its cross right at the hand, a white-hot core in a gold sheath in a soft glow
+        // 2.9.8: a blade of light that reads at a distance: a short grip in the hand (GRIP), the ring and its
+        // cross right at the hand, a white-hot core in a gold sheath in a soft glow
         double back = GRIP;
         double tipAt = -length + width * 9.0;
         // the rod: a white core in a gold sheath, eight-sided, pointed at the tip
@@ -615,10 +609,9 @@ public final class LightArt {
     }
 
     /**
-     * 3.0.6 (the owner: "Ama no Murako is sending slashes in a weird way, like, it's going vertical its very strange"): the wave of light
-     * Ama no Murakumo's last cut throws, flying along ({@code wx}, {@code wz}) (level, unit), its middle at ({@code x}..): a crescent
-     * lying level, bowed out ahead the way it flies, its ends trailing (it stood upright across its way before, an arch), five bands
-     * deep so it reads from behind; {@code width} its half span, {@code fade} 1 to 0 over its flight.
+     * 3.0.6: the wave of light Ama no Murakumo's last cut throws, flying along ({@code wx}, {@code wz}) (level, unit), its middle at
+     * ({@code x}..): a crescent lying level, bowed out ahead the way it flies, its ends trailing (it stood upright across its way before,
+     * an arch), five bands deep so it reads from behind; {@code width} its half span, {@code fade} 1 to 0 over its flight.
      */
     public static void wave(FireMesh.Sink sink, double x, double y, double z, double wx, double wz, double width, double fade) {
         double a = Math.atan2(-wx, -wz); // the way, as FireMesh.basis(0, 1, 0) turns it

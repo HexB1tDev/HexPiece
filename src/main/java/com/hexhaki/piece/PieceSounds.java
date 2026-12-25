@@ -102,7 +102,7 @@ public final class PieceSounds {
             String name = event[0];
             BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
         }
-        // 2.9.0: the Pika Pika no Mi's (CC0 recordings from Freesound.org, pika/PikaSounds)
+        // the Pika Pika no Mi's (HexPiece's own, sounds/piece/pika, pika/PikaSounds)
         for (String[] event : com.hexhaki.piece.pika.PikaSounds.EVENTS) {
             String name = event[0];
             BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));

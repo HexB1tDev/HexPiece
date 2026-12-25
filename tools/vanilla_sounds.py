@@ -270,11 +270,12 @@ def entry(sounds, subtitle, distance):
 
 
 def owned():
-    """5.0.2: the events the owner's own recordings play (tools/owner_sounds.py): left as they are here."""
+    """The events that play HexPiece's own sounds (tools/owner_sounds.py, tools/fruit_sounds.py): left as they are here."""
     import sys
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from fruit_sounds import FRUITS
     from owner_sounds import EVENTS
-    return set(EVENTS)
+    return set(EVENTS).union(*(events for _, events in FRUITS.values()))
 
 
 def love():

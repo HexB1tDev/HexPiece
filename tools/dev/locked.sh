@@ -1,0 +1,44 @@
+#!/bin/bash
+# HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+# Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+#
+# The two finished fruits stay as they are: Hito Hito no Mi, Model: Nika and Soru Soru no Mi. Every file of theirs, every sound event
+# they play and the shared art they are drawn with is compared with the version they were finished in (1.5.6).
+# Usage: tools/dev/locked.sh   (ends with "locked: ok", or names what differs)
+cd "$(dirname "$0")/../.." || exit 1
+BASE=${BASE:-dcd4f9a}
+OURS='/(gear|nika|gomu|bajrang|soru)/|/(Nika|Gomu|Bajrang|Soru|Homie|BlockHomie|HomieTalk|StarGun|GiantThrow|Rubber|Napoleon|Ikoku|Maser|Conquest)[A-Za-z]*\.java$'
+OURS="$OURS"'|/C2S(Bajrang|Gomu|Nika)[A-Za-z]*\.java$|player_animation/(gear5?|nika|gomu|bajrang|soru)_|sounds/piece/(gear|nika|theme)/|soul_?bar|SoulBar'
+SHARED='/radiance/Prism\.java$|/dragon/FireMesh\.java$|/client/fx/Glow\.java$|/client/radiance/PrismPass\.java$|/client/LoopSound\.java$'
+bad=0
+changed=$( (git diff --name-only "$BASE" -- src patch input; git ls-files --others --exclude-standard src patch) | grep -E "$OURS|$SHARED" | grep -v '^src/test/')
+if [ -n "$changed" ]; then
+  echo "changed since $BASE:"; echo "$changed"; bad=1
+fi
+BASE=$BASE python3 - <<'P' || bad=1
+import json, os, re, subprocess, sys
+path = "src/main/resources/assets/hexhaki/sounds.json"
+old = json.loads(subprocess.run(["git", "show", os.environ["BASE"] + ":" + path], capture_output=True, text=True, check=True).stdout)
+new = json.load(open(path, encoding="utf-8"))
+files = subprocess.run(["git", "ls-files", "src/main/java"], capture_output=True, text=True, check=True).stdout.split()
+theirs = [f for f in files if re.search(r"/(gear|gomu|bajrang|soru)/|/(Nika|Gomu|Bajrang|Soru|StarGun|GiantThrow|Homie|BlockHomie)[A-Za-z]*\.java$", f)]
+names = {}
+for f in files:
+    if f.endswith("Sounds.java"):
+        for k, v in re.findall(r'String (\w+) = "([a-z0-9_.]+)"', open(f, encoding="utf-8").read()):
+            names[os.path.basename(f)[:-5] + "." + k] = v
+played = {k for k in old if re.match(r"(gear|nika|piece\.(gear|soru|gomu|nika))", k)}
+for f in theirs:
+    text = open(f, encoding="utf-8").read()
+    played |= {names[n] for n in re.findall(r"\b(\w+Sounds\.\w+)\b", text) if n in names} | {s for s in re.findall(r'"([a-z0-9_.]+)"', text) if s in old}
+wrong = sorted(k for k in played if old.get(k) != new.get(k))
+clips = {(s["name"] if isinstance(s, dict) else s).split(":")[-1] for k in played for s in (old.get(k) or {}).get("sounds", [])}
+moved = subprocess.run(["git", "diff", "--name-only", os.environ["BASE"], "--"] + [f"src/main/resources/assets/hexhaki/sounds/{c}.ogg" for c in sorted(clips)],
+                       capture_output=True, text=True, check=True).stdout.split()
+print(f"{len(theirs)} sources, {len(played)} sound events, {len(clips)} clips compared")
+if wrong or moved:
+    print("sounds changed:", wrong, moved)
+    sys.exit(1)
+P
+[ $bad = 0 ] && echo "locked: ok"
+exit $bad

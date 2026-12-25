@@ -30,38 +30,9 @@ public final class JikiShots {
     private JikiShots() {
     }
 
-    /** PrismPass.write's billboards as soft discs (a bright centre fading to nothing at the rim), into the preview's quads. */
+    /** PrismPass's cards, kept for FxPreview to draw as the game does: textured, before the sorted quads, writing no depth. */
     static Prism.Sheet cards(FireMesh.Sink sink) {
-        return (tile, rgb, op, x, y, z, rx, ry, angle) -> {
-            double h = Math.hypot(x, z);
-            double len = Math.sqrt(x * x + y * y + z * z);
-            if (len < 1e-6) {
-                return;
-            }
-            double ux = h < 1e-7 ? 1 : -z / h;
-            double uz = h < 1e-7 ? 0 : x / h;
-            double vx = -uz * y / len;
-            double vy = (uz * x - ux * z) / len;
-            double vz = ux * y / len;
-            int core = FireMesh.argb(Math.min(1.0, op * (tile == 3 ? 1.0 : 0.75)), tile == 3 ? rgb : FireMesh.mix(rgb, 0xFFFFFF, 0.25));
-            int rim = FireMesh.argb(0.0, rgb);
-            int sides = 10;
-            for (int k = 0; k < sides; k++) {
-                double[] q = new double[12];
-                double[][] at = {{0, 0}, {0, 0}, {Math.cos(k * 2 * Math.PI / sides), Math.sin(k * 2 * Math.PI / sides)},
-                    {Math.cos((k + 1) * 2 * Math.PI / sides), Math.sin((k + 1) * 2 * Math.PI / sides)}};
-                for (int j = 0; j < 4; j++) {
-                    double a = at[j][0] * rx;
-                    double d = at[j][1] * ry;
-                    double l = a * Math.cos(angle) - d * Math.sin(angle);
-                    double m = d * Math.cos(angle) + a * Math.sin(angle);
-                    q[j * 3] = x + ux * l + vx * m;
-                    q[j * 3 + 1] = y + vy * m;
-                    q[j * 3 + 2] = z + uz * l + vz * m;
-                }
-                sink.quad(q, new int[] {core, core, rim, rim});
-            }
-        };
+        return FxPreview::card;
     }
 
     static boolean shot(FireMesh.Sink sink, double[] eye, String[] move) {

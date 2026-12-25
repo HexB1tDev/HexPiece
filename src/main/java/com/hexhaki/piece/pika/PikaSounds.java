@@ -11,10 +11,9 @@
 package com.hexhaki.piece.pika;
 
 /**
- * 2.9.0 (the owner: "The sounds are atrocious ... I keep telling you to get the sounds from the web ... you cannot fucking create
- * sounds"): the Pika Pika no Mi's own sound events ({@code hexhaki:piece.pika.*}, the merged sounds.json; the clips in
- * assets/hexhaki/sounds/piece/pika, every one a CC0 recording from Freesound.org, cut by tools/pika_sounds.py, credited in its
- * SOURCES.txt). Pure: names only (PieceSounds registers them; the two loops are played on the client while their move lasts).
+ * The Pika Pika no Mi's sounds: one event for each thing its light does ({@code hexhaki:piece.pika.*}), and the clips each plays
+ * (assets/hexhaki/sounds/piece/pika, mixed from HexPiece's own takes by tools/fruit_sounds.py; a plain blow and a parry play the sounds
+ * shared by every fist and blade). Names only: PieceSounds registers them; the loops are played by the client while their move lasts.
  */
 public final class PikaSounds {
     private PikaSounds() {
@@ -22,11 +21,11 @@ public final class PikaSounds {
 
     /** The laser out of the fingertip; the light gathering there and held (a loop); the beam let go. */
     public static final String LASER = "piece.pika.laser";
-    public static final String CHARGE = "piece.pika.charge";
+    public static final String GATHER = "piece.pika.gather";
     public static final String CHARGE_HOLD = "piece.pika.charge_hold";
-    public static final String BEAM = "piece.pika.beam";
+    public static final String LANCE = "piece.pika.lance";
     /** Light blowing up: the laser's, the beam's, the kick's beam; each of Yasakani's bullets bursting. */
-    public static final String EXPLODE = "piece.pika.explode";
+    public static final String BURST = "piece.pika.burst";
     public static final String POP = "piece.pika.pop";
     /** Yasakani no Magatama's bullets of light, loosed. */
     public static final String ZAP = "piece.pika.zap";
@@ -46,17 +45,22 @@ public final class PikaSounds {
     public static final String PARRY = "piece.pika.parry";
     /** The clones of light, a blow passing through the body of light, the mirror forming. */
     public static final String SPARKLE = "piece.pika.sparkle";
-    /** 2.9.6: the body gone as light (Z held: a loop, faded out the moment it reforms), and the light reflected off a block or the water. */
+    /** The body gone as light (Z held: a loop, faded out the moment it reforms), and the light reflected off a block or the water. */
     public static final String LIGHT_TRAVEL = "piece.pika.light_travel";
     public static final String REFLECT = "piece.pika.reflect";
 
-    /** Every event and its clips (assets/hexhaki/sounds/piece/pika/{clip}.ogg). */
+    /** The light of Gear 5's Star Gun (server/StarGun): gathering in the fist, let go, bursting. */
+    public static final String CHARGE = "piece.pika.charge";
+    public static final String BEAM = "piece.pika.beam";
+    public static final String EXPLODE = "piece.pika.explode";
+
+    /** Every event and its clips (assets/hexhaki/sounds/piece/pika/{clip}.ogg; those without a clip here play one shared with other moves). */
     public static final String[][] EVENTS = {
-        {LASER, "laser1", "laser2"}, {CHARGE, "charge"}, {CHARGE_HOLD, "charge_hold"}, {BEAM, "beam1", "beam2", "beam3"},
-        {EXPLODE, "explode1", "explode2"}, {POP, "pop1"}, {ZAP, "zap1", "zap2", "zap3", "zap4"}, {TRAVEL, "travel1"}, {ZIP, "travel2"},
-        {WHOOSH, "whoosh1", "whoosh2"}, {HIT, "hit1", "hit2", "hit3", "hit4"}, {HIT_HEAVY, "hit_heavy1", "hit_heavy2"},
-        {KICK_BLAST, "kick_blast"}, {SWORD_ON, "sword_on"}, {HUM, "hum"},
-        {SWING, "swing1", "swing2", "swing3", "swing4", "swing5"}, {SWORD_OFF, "sword_off"}, {PARRY, "parry1"},
-        {SPARKLE, "sparkle1", "sparkle2"}, {LIGHT_TRAVEL, "light_travel"}, {REFLECT, "reflect1"},
+        {LASER, "laser1", "laser2"}, {GATHER, "charge"}, {CHARGE_HOLD, "charge_hold"}, {LANCE, "beam1", "beam2"},
+        {BURST, "explode1", "explode2"}, {POP, "pop1", "pop2"}, {ZAP, "zap1", "zap2", "zap3"}, {TRAVEL, "travel"}, {ZIP, "zip1", "zip2"},
+        {WHOOSH, "swing1", "zip2"}, {HIT}, {HIT_HEAVY, "hit_heavy1", "hit_heavy2"}, {KICK_BLAST, "kick_blast1", "kick_blast2"},
+        {SWORD_ON, "sword_on"}, {HUM, "hum"}, {SWING, "swing1", "swing2"}, {SWORD_OFF, "sword_off"}, {PARRY},
+        {SPARKLE, "sparkle1", "sparkle2"}, {LIGHT_TRAVEL, "light_travel"}, {REFLECT, "reflect1", "reflect2"},
+        {CHARGE}, {BEAM}, {EXPLODE},
     };
 }

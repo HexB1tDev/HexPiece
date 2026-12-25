@@ -414,13 +414,11 @@
     "subtitle": "subtitles.hexhaki.piece.pika.laser",
     "sounds": [
       {
-        "name": "hexhaki:piece/owner/glint_reflect",
-        "pitch": 0.8,
+        "name": "hexhaki:piece/pika/laser1",
         "attenuation_distance": 48
       },
       {
-        "name": "hexhaki:piece/owner/glint_reflect",
-        "pitch": 0.9,
+        "name": "hexhaki:piece/pika/laser2",
         "attenuation_distance": 48
       }
     ]
@@ -438,8 +436,7 @@
     "subtitle": "subtitles.hexhaki.piece.pika.charge_hold",
     "sounds": [
       {
-        "name": "hexhaki:piece/owner/glint_flight",
-        "pitch": 1.15,
+        "name": "hexhaki:piece/pika/charge_hold",
         "attenuation_distance": 32
       }
     ]
@@ -471,13 +468,11 @@
     "subtitle": "subtitles.hexhaki.piece.pika.pop",
     "sounds": [
       {
-        "name": "hexhaki:piece/owner/glint_pop",
-        "pitch": 1.15,
+        "name": "hexhaki:piece/pika/pop1",
         "attenuation_distance": 48
       },
       {
-        "name": "hexhaki:piece/owner/glint_pop",
-        "pitch": 1.3,
+        "name": "hexhaki:piece/pika/pop2",
         "attenuation_distance": 48
       }
     ]
@@ -486,13 +481,15 @@
     "subtitle": "subtitles.hexhaki.piece.pika.zap",
     "sounds": [
       {
-        "name": "hexhaki:piece/owner/glint_reflect",
-        "pitch": 1.2,
+        "name": "hexhaki:piece/pika/zap1",
         "attenuation_distance": 32
       },
       {
-        "name": "hexhaki:piece/owner/glint_reflect",
-        "pitch": 1.35,
+        "name": "hexhaki:piece/pika/zap2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "hexhaki:piece/pika/zap3",
         "attenuation_distance": 32
       }
     ]
@@ -501,7 +498,7 @@
     "subtitle": "subtitles.hexhaki.piece.pika.travel",
     "sounds": [
       {
-        "name": "hexhaki:piece/owner/glint_dash",
+        "name": "hexhaki:piece/pika/travel",
         "attenuation_distance": 48
       }
     ]
@@ -510,8 +507,11 @@
     "subtitle": "subtitles.hexhaki.piece.pika.zip",
     "sounds": [
       {
-        "name": "hexhaki:piece/owner/glint_dash",
-        "pitch": 1.25,
+        "name": "hexhaki:piece/pika/zip1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "hexhaki:piece/pika/zip2",
         "attenuation_distance": 32
       }
     ]
@@ -520,13 +520,15 @@
     "subtitle": "subtitles.hexhaki.piece.pika.whoosh",
     "sounds": [
       {
-        "name": "hexhaki:piece/owner/glint_dash",
-        "pitch": 1.45,
+        "name": "hexhaki:piece/pika/swing1",
+        "volume": 0.9,
+        "pitch": 0.9,
         "attenuation_distance": 24
       },
       {
-        "name": "hexhaki:piece/owner/glint_dash",
-        "pitch": 1.55,
+        "name": "hexhaki:piece/pika/zip2",
+        "volume": 0.9,
+        "pitch": 0.9,
         "attenuation_distance": 24
       }
     ]
@@ -550,14 +552,11 @@
     "subtitle": "subtitles.hexhaki.piece.pika.hit_heavy",
     "sounds": [
       {
-        "name": "hexhaki:piece/owner/punch_hit",
-        "pitch": 0.85,
+        "name": "hexhaki:piece/pika/hit_heavy1",
         "attenuation_distance": 32
       },
       {
-        "name": "hexhaki:piece/owner/glint_pop",
-        "volume": 0.8,
-        "pitch": 1.1,
+        "name": "hexhaki:piece/pika/hit_heavy2",
         "attenuation_distance": 32
       }
     ]
@@ -566,8 +565,11 @@
     "subtitle": "subtitles.hexhaki.piece.pika.kick_blast",
     "sounds": [
       {
-        "name": "hexhaki:piece/owner/glint_explosion",
-        "pitch": 1.1,
+        "name": "hexhaki:piece/pika/kick_blast1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "hexhaki:piece/pika/kick_blast2",
         "attenuation_distance": 64
       }
     ]
@@ -576,8 +578,7 @@
     "subtitle": "subtitles.hexhaki.piece.pika.sword_on",
     "sounds": [
       {
-        "name": "hexhaki:piece/owner/glint_charge",
-        "pitch": 1.35,
+        "name": "hexhaki:piece/pika/sword_on",
         "attenuation_distance": 24
       }
     ]
@@ -586,9 +587,8 @@
     "subtitle": "subtitles.hexhaki.piece.pika.hum",
     "sounds": [
       {
-        "name": "hexhaki:piece/owner/glint_flight",
+        "name": "hexhaki:piece/pika/hum",
         "volume": 0.6,
-        "pitch": 1.5,
         "attenuation_distance": 16
       }
     ]
@@ -597,13 +597,11 @@
     "subtitle": "subtitles.hexhaki.piece.pika.swing",
     "sounds": [
       {
-        "name": "hexhaki:piece/owner/blade_swing",
-        "pitch": 1.2,
+        "name": "hexhaki:piece/pika/swing1",
         "attenuation_distance": 16
       },
       {
-        "name": "hexhaki:piece/owner/blade_swing",
-        "pitch": 1.3,
+        "name": "hexhaki:piece/pika/swing2",
         "attenuation_distance": 16
       }
     ]
@@ -612,8 +610,7 @@
     "subtitle": "subtitles.hexhaki.piece.pika.sword_off",
     "sounds": [
       {
-        "name": "hexhaki:piece/owner/glint_fade",
-        "pitch": 1.3,
+        "name": "hexhaki:piece/pika/sword_off",
         "attenuation_distance": 24
       }
     ]
@@ -632,15 +629,13 @@
     "subtitle": "subtitles.hexhaki.piece.pika.sparkle",
     "sounds": [
       {
-        "name": "hexhaki:piece/owner/glint_reflect",
-        "volume": 0.5,
-        "pitch": 1.5,
+        "name": "hexhaki:piece/pika/sparkle1",
+        "volume": 0.7,
         "attenuation_distance": 16
       },
       {
-        "name": "hexhaki:piece/owner/glint_reflect",
-        "volume": 0.5,
-        "pitch": 1.7,
+        "name": "hexhaki:piece/pika/sparkle2",
+        "volume": 0.7,
         "attenuation_distance": 16
       }
     ]
@@ -735,7 +730,7 @@
     "subtitle": "subtitles.hexhaki.piece.pika.light_travel",
     "sounds": [
       {
-        "name": "hexhaki:piece/owner/glint_flight",
+        "name": "hexhaki:piece/pika/light_travel",
         "attenuation_distance": 48
       }
     ]
@@ -744,12 +739,11 @@
     "subtitle": "subtitles.hexhaki.piece.pika.reflect",
     "sounds": [
       {
-        "name": "hexhaki:piece/owner/glint_reflect",
+        "name": "hexhaki:piece/pika/reflect1",
         "attenuation_distance": 24
       },
       {
-        "name": "hexhaki:piece/owner/glint_reflect",
-        "pitch": 1.1,
+        "name": "hexhaki:piece/pika/reflect2",
         "attenuation_distance": 24
       }
     ]
@@ -6519,6 +6513,41 @@
         "volume": 1.0,
         "pitch": 0.92,
         "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.pika.gather": {
+    "subtitle": "subtitles.hexhaki.piece.pika.gather",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/pika/charge",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.pika.lance": {
+    "subtitle": "subtitles.hexhaki.piece.pika.lance",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/pika/beam1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "hexhaki:piece/pika/beam2",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.pika.burst": {
+    "subtitle": "subtitles.hexhaki.piece.pika.burst",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/pika/explode1",
+        "attenuation_distance": 80
+      },
+      {
+        "name": "hexhaki:piece/pika/explode2",
+        "attenuation_distance": 80
       }
     ]
   }

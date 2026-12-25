@@ -625,7 +625,11 @@ public final class FxPreview {
                 }
             }
         }
-        quads = list.size();
+        quads = list.size() + CARDS.size();
+        for (double[] c : CARDS) {
+            card(r, eye, c);
+        }
+        CARDS.clear();
         list.sort((a, b) -> Double.compare(b.far, a.far));
         for (Quad q : list) {
             double[] v = q.xyz;
@@ -643,6 +647,92 @@ public final class FxPreview {
         g.drawString(halves.length > 1 ? halves[1] + "  (" + quads + " quads)" : DragonPreview.label, 6, 15);
         g.dispose();
         return img;
+    }
+
+    /** The glow cards of the shot being drawn (client/radiance/PrismPass's: at most as many as it keeps). */
+    static final List<double[]> CARDS = new ArrayList<>();
+    static BufferedImage aurora;
+
+    /** PrismPass.dot, with its rule for a card near the eye. */
+    static void card(int tile, int rgb, double op, double x, double y, double z, double rx, double ry, double angle) {
+        if (CARDS.size() >= 5800 || op < .006 || x * x + y * y + z * z < .055) {
+            return;
+        }
+        double d = Math.sqrt(x * x + y * y + z * z);
+        if (d < 3) {
+            double limit = .27 * d / Math.max(rx, ry);
+            double q = Math.min(1, limit + (1 - limit) * Math.max(0, d - 1) / 2);
+            if (limit < 1) {
+                rx *= q;
+                ry *= q;
+                op *= q;
+            }
+            op *= Math.min(1, (d - .23) * .8);
+        }
+        CARDS.add(new double[] {tile, rgb, op, x, y, z, rx, ry, angle});
+    }
+
+    /** One card: textured, blended, depth tested and writing none (the game's translucent emissive entity type). */
+    static void card(DragonPreview.Raster r, double[] eye, double[] c) {
+        if (aurora == null) {
+            try (java.io.InputStream in = FxPreview.class.getResourceAsStream("/assets/hexpiece/textures/particle/radiance/aurora.png")) {
+                aurora = ImageIO.read(in);
+            } catch (java.io.IOException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+        double x = c[3];
+        double y = c[4];
+        double z = c[5];
+        double h = Math.hypot(x, z);
+        double len = Math.sqrt(x * x + y * y + z * z);
+        double ux = h < 1e-7 ? 1 : -z / h;
+        double uz = h < 1e-7 ? 0 : x / h;
+        double vx = -uz * y / len;
+        double vy = (uz * x - ux * z) / len;
+        double vz = ux * y / len;
+        double[] o = r.project(x + eye[0], y + eye[1], z + eye[2]);
+        double[] a = r.project(x + ux * 0.01 + eye[0], y + eye[1], z + uz * 0.01 + eye[2]);
+        double[] b = r.project(x + vx * 0.01 + eye[0], y + vy * 0.01 + eye[1], z + vz * 0.01 + eye[2]);
+        if (o == null || a == null || b == null) {
+            return;
+        }
+        double ax = (a[0] - o[0]) * 100;
+        double ay = (a[1] - o[1]) * 100;
+        double bx = (b[0] - o[0]) * 100;
+        double by = (b[1] - o[1]) * 100;
+        double det = ax * by - ay * bx;
+        double reach = Math.hypot(c[6], c[7]) * Math.max(Math.hypot(ax, ay), Math.hypot(bx, by));
+        if (Math.abs(det) < 1e-9) {
+            return;
+        }
+        int tile = (int) c[0];
+        int half = aurora.getWidth() / 2;
+        double co = Math.cos(c[8]);
+        double si = Math.sin(c[8]);
+        for (int py = (int) Math.max(0, o[1] - reach); py <= Math.min(r.h - 1, o[1] + reach); py++) {
+            for (int px = (int) Math.max(0, o[0] - reach); px <= Math.min(r.w - 1, o[0] + reach); px++) {
+                int i = py * r.w + px;
+                if (o[2] > r.depth[i]) {
+                    continue;
+                }
+                double dx = px + 0.5 - o[0];
+                double dy = py + 0.5 - o[1];
+                double l = (dx * by - dy * bx) / det;
+                double k = (dy * ax - dx * ay) / det;
+                double u = (l * co + k * si) / c[6];
+                double v = (k * co - l * si) / c[7];
+                if (Math.abs(u) >= 1 || Math.abs(v) >= 1) {
+                    continue;
+                }
+                int tx = (tile & 1) * half + (int) ((u + 1) / 2 * (half - 1));
+                int ty = (tile >> 1) * half + (int) ((1 - v) / 2 * (half - 1));
+                int t = aurora.getRGB(tx, ty);
+                int src = ((int) c[1] >> 16 & 255) * (t >> 16 & 255) / 255 << 16 | ((int) c[1] >> 8 & 255) * (t >> 8 & 255) / 255 << 8
+                    | ((int) c[1] & 255) * (t & 255) / 255;
+                r.rgb[i] = blend(r.rgb[i], src, c[2] * (t >>> 24) / 255.0);
+            }
+        }
     }
 
     /** An ember as Photon draws one: a glowing dot (added), {@code d[3]} blocks across. */
