@@ -808,15 +808,18 @@ public final class DuoScene {
     private static void kiss(Duo scene, double age, double time, int seed, double[] c, double[] legs) {
         double sway = Math.sin(time * 0.045 + seed % 11);
         double[] at = new double[3];
+        // (held on, it grows: npc/Kiss.heat, the heads from side to side)
+        double wild = com.hexhaki.piece.npc.Kiss.heat(age - 12.0);
+        double tip = 1.0 - wild + wild * com.hexhaki.piece.npc.Kiss.tip(age - 12.0);
         c[SHUT] = 1.0;
-        c[BLUSH] = 0.9;
+        c[BLUSH] = 0.9 + 0.1 * wild;
         switch (scene.stance) {
             case FACE -> {
                 double lower = (CosyScene.MINE - c[TALL]) * 40.0;
                 me(c, legs, 0.0, 0.0, 0.0, 1.5 * sway, 4.0, 0.0);
                 they(c, legs, 0.0, 0.50, 180.0, 1.5 * sway, 2.0, 0.0);
-                turn(c, HEAD, -7.0 - lower, 0.0, 11.0);
-                turn(c, ME, 5.0 + lower, 0.0, 11.0);
+                turn(c, HEAD, -7.0 - lower, 0.0, (11.0 + 3.0 * wild) * tip);
+                turn(c, ME, 5.0 + lower, 0.0, (11.0 + 3.0 * wild) * tip);
                 CosyScene.head(c, HEAD, 0.0, -1.6, -4.4, at);
                 lips(c, ME, at, 1.0);
                 // (what they hold kept out of the way, the free hands where they belong)
@@ -843,8 +846,8 @@ public final class DuoScene {
                 seated(time, seed, 1.0, c, legs);
                 sits(c, ME, -SIDE + 0.02, 0.0, -40.0, -6.0, 3.0);
                 sits(c, HEAD, SIDE - 0.03, 0.02, 44.0, 6.0, 3.0);
-                turn(c, HEAD, -3.0, 32.0, 6.0);
-                turn(c, ME, 3.0, -32.0, 6.0);
+                turn(c, HEAD, -3.0, 32.0, (6.0 + 4.0 * wild) * tip);
+                turn(c, ME, 3.0, -32.0, (6.0 + 4.0 * wild) * tip);
                 CosyScene.head(c, HEAD, 0.0, -1.6, -4.4, at);
                 lips(c, ME, at, 1.0);
                 touch(c, MY_RIGHT, HEAD, 1.0, 4.0, 2.8);

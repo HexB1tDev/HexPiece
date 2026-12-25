@@ -170,6 +170,7 @@ public final class KissFx {
                 Run run = RUNS.get(m.user());
                 if (run != null) {
                     run.parted = clock;
+                    run.film.let(clock - run.born);
                 }
             }
             default -> RUNS.remove(m.user());
@@ -403,7 +404,8 @@ public final class KissFx {
         Run own = own();
         if (own != null && event.usedConfiguredFov()) {
             double t = clock - own.born + event.getPartialTick();
-            event.setFOV(event.getFOV() - CLOSER * Kiss.out(own.goesOn ? Kiss.SWEEP : t, own.over() - t));
+            double closer = CLOSER + (own.kiss == Kiss.LIPS ? CLOSER * 0.5 * Kiss.heat((own.parted < 0 ? t : own.parted - own.born) - own.kiss.touch) : 0.0);
+            event.setFOV(event.getFOV() - closer * Kiss.out(own.goesOn ? Kiss.SWEEP : t, own.over() - t));
         }
     }
 
@@ -465,10 +467,10 @@ public final class KissFx {
                     continue;
                 }
                 double t = clock - run.born + partial;
-                run.kiss.lips(t, minecraft.f_91073_.m_6815_(run.npc) instanceof LivingEntity npc && com.hexhaki.piece.server.FamilyServer.female(npc), LIPS);
+                run.kiss.lips(run.parted < 0 ? t : run.parted - run.born, minecraft.f_91073_.m_6815_(run.npc) instanceof LivingEntity npc && com.hexhaki.piece.server.FamilyServer.female(npc), LIPS);
                 Vec3 at = place(player.m_20318_(partial), run.yaw, LIPS).m_82546_(cam);
                 KissArt.draw(SINK, at.f_82479_, at.f_82480_, at.f_82481_, run.yaw, t, run.kiss.touch, run.apart(), run.kiss == Kiss.HUG ? 0.6 : 1.0,
-                    run.npc * 31 + (int) run.born);
+                    run.kiss == Kiss.LIPS, run.npc * 31 + (int) run.born);
             }
         } catch (RuntimeException failure) {
             com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: a kiss could not be drawn", failure);

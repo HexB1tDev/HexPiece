@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "1.4.2"
+VERSION = "1.4.3"
 # What a release of this version is called after its number (its GitHub releases' titles; "" for none): "HexPiece 1.0.0 Experimental".
 STAGE = "Experimental"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"

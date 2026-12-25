@@ -19,9 +19,9 @@ package com.hexhaki.piece.npc;
  * {@link #WAIT}, it was left hanging.
  */
 public final class RomanceRules {
-    /** It leans in and waits this long; one given by a right click lasts this long (its clip's round, so it parts without a jump); at most so long. */
+    /** It leans in and waits this long; one given by a right click lasts this long (a tender one, over before it grows: {@link Kiss#TENDER}); at most so long. */
     public static final int WAIT = 160;
-    public static final int LINGER = 74;
+    public static final int LINGER = Kiss.TENDER;
     public static final int HOLD_MOST = Kiss.LIPS.ticks() - 20;
     /** It stops this close to them; farther off than AWAY while it waits, they left it hanging; it gives up walking past GIVE_UP. */
     public static final double NEAR = 1.3;

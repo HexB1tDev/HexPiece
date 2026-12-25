@@ -547,6 +547,9 @@ public final class CosyScene {
             case KISS -> {
                 double k = d.on(18.0, 18.0);
                 double more = deep(t) * d.on(18.0, 18.0);
+                // (held on, it grows as a kiss does: npc/Kiss.heat, their heads from side to side)
+                double wild = com.hexhaki.piece.npc.Kiss.heat(t - 16.0) * d.on(18.0, 18.0);
+                double tip = (1.0 - com.hexhaki.piece.npc.Kiss.tip(t - 16.0)) * 0.5 * wild;
                 double slow = Math.sin((t - DEEPER) / 26.0) * more;
                 switch (p) {
                     case SPOON -> {
@@ -559,12 +562,13 @@ public final class CosyScene {
                         o[ME + 1] += 0.13 * k + 0.3 * k * (1.0 - k);
                         o[ME] -= 1.1 * k * (1.0 - k);
                         o[ME + TURN] += 8.0 * k + 4.0 * slow;
+                        o[ME + COCK] -= 9.0 * tip; // (their own head lies on the player's arm, and stays there)
                         lips(o, smooth(k * 2.2 - 1.2), 1.0, -1.6, -6.7 - 20.0 * (1.0 - k)); // (their face first, then the player's lips)
                     }
                     case FACE -> {
                         o[HEAD] += (0.225 - o[HEAD]) * k;
-                        o[COCK] += (9.0 + 5.0 * slow) * k;
-                        o[ME + COCK] += (9.0 - 5.0 * slow) * k;
+                        o[COCK] += (9.0 + 5.0 * slow - 18.0 * tip) * k;
+                        o[ME + COCK] += (9.0 - 5.0 * slow - 18.0 * tip) * k;
                         lips(o, k, 0.0, -1.6, -4.4);
                     }
                     case CHEST -> {

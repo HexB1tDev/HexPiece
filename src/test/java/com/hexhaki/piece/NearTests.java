@@ -201,7 +201,7 @@ public final class NearTests {
     static void lines() {
         HeartLines lines = NearLines.get();
         Set<String> known = new HashSet<>(NearLines.words());
-        Check.that(known.size() == 26 && lines.lines().size() > 280, "words for all of it: " + lines.lines().size());
+        Check.that(known.size() == 27 && lines.lines().size() > 280, "words for all of it: " + lines.lines().size());
         Set<String> tempers = new HashSet<>();
         for (SeaTalk.Temper temper : SeaTalk.Temper.values()) {
             tempers.add(temper.name().toLowerCase(java.util.Locale.ROOT));

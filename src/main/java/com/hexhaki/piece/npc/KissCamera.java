@@ -23,6 +23,8 @@ public final class KissCamera {
 
     private final Kiss kiss;
     private int side = 1;
+    /** When a kiss on the lips was let go (ticks in). */
+    private double let = 1.0E9;
     /** As the scene before had it: its way round (radians), how far off and how high above what it looks at, and that. */
     private double[] last;
     private double round;
@@ -35,6 +37,11 @@ public final class KissCamera {
     /** Which side of the two of them it is on (1, -1). */
     public void side(int side) {
         this.side = side < 0 ? -1 : 1;
+    }
+
+    /** The kiss was let go {@code t} ticks in. */
+    public void let(double t) {
+        this.let = t;
     }
 
     /** It goes on from {@code before}, {@code t} ticks into that one's scene. */
@@ -54,7 +61,7 @@ public final class KissCamera {
     double[] seen(double t) {
         double[] cam = new double[3];
         double[] aim = new double[3];
-        this.kiss.camera(t, this.side, cam, aim);
+        this.kiss.camera(t, this.let, this.side, cam, aim);
         double x = cam[0] - aim[0];
         double z = cam[2] - aim[2];
         double[] now = {Math.atan2(x, z), Math.hypot(x, z), cam[1] - aim[1], aim[0], aim[1], aim[2]};

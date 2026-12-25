@@ -182,16 +182,60 @@ public final class LoveSounds {
 
     /** What goes on in a kiss that is held, {@code age} ticks in: lips, and before long a heart; null: nothing now. */
     public static Cue again(Kiss kiss, int age) {
-        return kiss == Kiss.LIPS ? held(age - kiss.touch) : null;
+        return kiss == Kiss.LIPS ? held(age - kiss.touch, true) : null;
     }
 
-    /** ... {@code t} ticks after the lips met. */
-    private static Cue held(int t) {
-        if (t >= AGAIN && t % AGAIN == 0) {
-            return new Cue(t, LIPS, 0.28F, 0.92F + t / AGAIN % 3 * 0.06F);
+    /** ... of any other kiss that goes on as long as it is held (in bed, at a ship's decoration), {@code t} ticks after the lips met. */
+    public static Cue held(int t) {
+        return held(t, false);
+    }
+
+    /** What is heard {@code t} ticks after the lips met; {@code stand}: the two are on their feet, and off them ({@link Kiss#AGAIN}). */
+    private static Cue held(int t, boolean stand) {
+        return t < 0 || t >= GOES ? null : (stand ? STANDING : LYING)[t];
+    }
+
+    /** How long a held kiss is told for (ticks). */
+    private static final int GOES = 1200;
+    private static final Cue[] STANDING = grows(true);
+    private static final Cue[] LYING = grows(false);
+
+    /**
+     * A kiss held on and on: tender, a touch of the lips now and then and before long a heart; then, as it grows ({@link Kiss#heat}), the
+     * heart quicker, and the lips parting and meeting again as the heads change sides ({@link Kiss#tip}).
+     */
+    private static Cue[] grows(boolean stand) {
+        Cue[] out = new Cue[GOES];
+        for (int t = AGAIN; t < 84; t += AGAIN) {
+            out[t] = new Cue(t, LIPS, 0.28F, 0.95F);
         }
-        int since = t % AGAIN; // (a heartbeat that would fall on the lips' own touch is left out)
-        return t > 2 * BEAT && t % BEAT == 0 && since > 3 && since < AGAIN - 3 ? new Cue(t, HEARTBEAT, 0.32F, 1.0F) : null;
+        int round = 0;
+        for (int t = 84; t < GOES - 60; round++) {
+            // (the lips part, and meet again on the other side)
+            int first = t;
+            for (int side = 0; side < 2; side++) {
+                int from = t + (side == 0 ? 0 : round == 0 ? 26 : 28);
+                out[from] = new Cue(from, SMACK, 0.24F, 1.0F + 0.05F * side);
+                out[from + 11] = new Cue(from + 11, LIPS, 0.42F, 0.94F + 0.08F * side);
+            }
+            if (stand && round > 0) {
+                out[first - 24] = new Cue(first - 24, HUG, 0.36F, 0.95F); // bent back
+                out[first + 50] = new Cue(first + 50, SPIN, 0.34F, 1.05F); // off the feet
+                out[first + 56] = new Cue(first + 56, GIGGLE, 0.28F, 1.1F);
+            }
+            t = round == 0 ? 150 : t + Kiss.ROUND;
+        }
+        for (double t = 2.0 * BEAT + BEAT; t < GOES; t += BEAT - 11.0 * Kiss.heat(t)) {
+            int at = (int) Math.round(t);
+            boolean free = true;
+            for (int i = Math.max(0, at - 3); i <= Math.min(GOES - 1, at + 3); i++) {
+                free &= out[i] == null;
+            }
+            if (free && at < GOES) {
+                out[at] = new Cue(at, HEARTBEAT, 0.32F, (float) (1.0 + 0.18 * Kiss.heat(at)));
+            }
+        }
+        return out;
     }
 
     /** The lips part again after a kiss that was held. */

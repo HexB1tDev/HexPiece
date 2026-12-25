@@ -29,7 +29,7 @@ public final class NearLines {
 
     /** Every word there is to have lines for. */
     public static List<String> words() {
-        List<String> out = new ArrayList<>(List.of("start", "loved", "granted", "full", "own", "let", "idle"));
+        List<String> out = new ArrayList<>(List.of("start", "loved", "granted", "full", "own", "wild", "let", "idle"));
         for (Kiss kiss : NearGame.all()) {
             out.add(wish(kiss));
             if (own(kiss)) {

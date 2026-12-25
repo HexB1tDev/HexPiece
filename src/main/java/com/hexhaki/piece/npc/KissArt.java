@@ -25,6 +25,8 @@ public final class KissArt {
     /** A small heart's life, how often one sets out, how high it climbs (ticks, ticks, blocks). */
     static final int LIFE = 34;
     static final int EVERY = 5;
+    /** ... and how often one more may, in a kiss that has grown wild. */
+    static final int MORE = 2;
     static final double CLIMB = 0.95;
     /** The heart's outline, and the rings that round it: how far out, how thick (of its size). */
     static final int AROUND = 22;
@@ -48,13 +50,19 @@ public final class KissArt {
      * faces (degrees), the lips together from {@code touch} to {@code apart}; {@code hearts} how many of them (1 a kiss's, less a hug's).
      */
     public static void draw(FireMesh.Sink sink, double x, double y, double z, double yaw, double t, double touch, double apart, double hearts, int seed) {
+        draw(sink, x, y, z, yaw, t, touch, apart, hearts, false, seed);
+    }
+
+    /** ... {@code grows}: a kiss that grows as it is held ({@link Kiss#heat}): more hearts the longer it lasts, bigger, the glow stronger. */
+    public static void draw(FireMesh.Sink sink, double x, double y, double z, double yaw, double t, double touch, double apart, double hearts, boolean grows, int seed) {
         double in = t - touch;
         if (in < 0.0) {
             return;
         }
         double held = Kiss.smooth(in / 6.0) * (1.0 - Kiss.smooth((t - apart) / 12.0));
         if (held > 0.01) {
-            double beat = 0.85 + 0.15 * Math.sin(in * 0.32);
+            double heat = grows ? Kiss.heat(in) : 0.0;
+            double beat = (0.85 + 0.15 * Math.sin(in * 0.32) + 0.12 * heat * Math.sin(in * 0.55)) * (1.0 + 0.6 * heat);
             FireMesh.shell(sink, x, y, z, 0.62, GLOW, 0.16 * held * beat * hearts, 0.0);
             FireMesh.shell(sink, x, y, z, 0.3, LIGHT, 0.2 * held * beat * hearts, 0.0);
         }
@@ -68,6 +76,24 @@ public final class KissArt {
             // the one that swells out of the kiss
             double grown = 0.17 * back(in / 9.0) * (1.0 - Kiss.smooth((in - 17.0) / 9.0));
             heart(sink, x, y + 0.42 + 0.3 * Kiss.smooth(in / 24.0), z, grown, face + 0.45 * Math.sin(in * 0.16), 0.12 * Math.sin(in * 0.3), 1.0);
+        }
+        if (grows) {
+            // the wild ones between: from either side of them, higher and quicker, more and more of them
+            int from = Math.max(0, (int) Math.floor((in - LIFE) / MORE));
+            int to = (int) Math.floor(Math.min(in, apart - touch) / MORE);
+            for (int i = from; i <= to; i++) {
+                double born = i * MORE;
+                double age = (in - born) / LIFE;
+                double heat = Kiss.heat(born);
+                if (age < 0.0 || age >= 1.0 || FireMesh.rand(seed, i * 11 + 401) > 0.85 * heat) {
+                    continue;
+                }
+                double way = FireMesh.rand(seed, i * 11 + 402) * Math.PI * 2.0;
+                double out = 0.14 + (0.34 + 0.3 * FireMesh.rand(seed, i * 11 + 403)) * (1.0 - (1.0 - age) * (1.0 - age));
+                double up = -0.3 + (1.0 + 0.6 * FireMesh.rand(seed, i * 11 + 404)) * age;
+                double size = (0.045 + 0.045 * FireMesh.rand(seed, i * 11 + 405)) * back(age / 0.16) * (1.0 - Kiss.smooth((age - 0.62) / 0.38));
+                heart(sink, x + Math.cos(way) * out, y + up, z + Math.sin(way) * out, size, face + 0.7 * Math.sin(way + age * 6.0), 0.24 * Math.sin(in * 0.21 + i), 1.0);
+            }
         }
         int first = Math.max(0, (int) Math.floor((in - LIFE) / EVERY));
         int last = (int) Math.floor(Math.min(in, apart - touch) / EVERY);

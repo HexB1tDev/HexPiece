@@ -38,6 +38,7 @@ public final class KissTests {
         film();
         hold();
         hearts();
+        grows();
         wiring();
         Check.done("KissTests");
     }
@@ -150,6 +151,20 @@ public final class KissTests {
                 }
             }
         }
+        for (double let = 40.0; let < 330.0; let += 23.0) {
+            // a kiss let go wherever it has got to: the camera eases back to a tender one's
+            KissCamera film = new KissCamera(Kiss.LIPS);
+            film.at(0.0, was, aim);
+            for (double t = 0.5; t < let + 50.0; t += 0.5) {
+                if (t >= let) {
+                    film.let(let);
+                }
+                film.at(t, cam, aim);
+                double step = Math.sqrt(Math.pow(cam[0] - was[0], 2) + Math.pow(cam[1] - was[1], 2) + Math.pow(cam[2] - was[2], 2));
+                Check.that(step < 0.06, "let go at " + let + ", " + t + ": the camera jumps by " + step);
+                System.arraycopy(cam, 0, was, 0, 3);
+            }
+        }
         KissCamera turned = new KissCamera(Kiss.HOLD);
         turned.at(40.0, was, aim);
         turned.turn(90.0, 0.0);
@@ -164,7 +179,25 @@ public final class KissTests {
 
     static void hold() {
         Check.that(!RomanceRules.parts(RomanceRules.LINGER - 1, false, true) && RomanceRules.parts(RomanceRules.LINGER, false, true), "given by a click: a whole kiss");
-        Check.that(RomanceRules.LINGER > Kiss.LEAST && (RomanceRules.LINGER - Kiss.AGAIN) % 48 == 0, "parting where its round begins: no jump");
+        for (boolean woman : new boolean[] {false, true}) {
+            float[][] held = GesturePose.pose(Gesture.LIPS, RomanceRules.LINGER, woman);
+            float[][] parted = GesturePose.pose(Gesture.PARTED, 0.0F, woman);
+            for (int part = 0; part < GesturePose.PARTS; part++) {
+                for (int c = 0; c < 6; c++) {
+                    Check.that(Math.abs(held[part][c] - parted[part][c]) < 0.01F, "a kiss given by a click parts where the parting begins: no jump");
+                }
+            }
+        }
+        Check.that(RomanceRules.LINGER > Kiss.LEAST && RomanceRules.LINGER <= Kiss.TENDER, "and is a tender one");
+        // held on, it grows: never at once, never back, and wild well before anybody's finger is tired
+        double before = 0.0;
+        for (double t = 0.0; t < 600.0; t += 0.5) {
+            double heat = Kiss.heat(t);
+            Check.that(heat >= before && heat - before < 0.02 && Math.abs(Kiss.tip(t)) <= 1.0 && Math.abs(Kiss.tip(t + 0.5) - Kiss.tip(t)) < 0.2, "it grows, their heads change sides without a jump, at " + t);
+            before = heat;
+        }
+        Check.that(Kiss.heat(50.0) == 0.0 && Kiss.heat(Kiss.AGAIN - Kiss.LIPS.touch) == 1.0 && Kiss.AGAIN + Kiss.ROUND <= RomanceRules.HOLD_MOST, "tender at first, wild from " + Kiss.AGAIN);
+        Check.that(Kiss.tip(60.0) == 1.0 && Kiss.tip(102.0) == -1.0 && Kiss.tip(135.0) == 1.0 && Kiss.tip(170.0) == -1.0 && Kiss.tip(270.0) == -1.0, "from side to side");
         Check.that(!RomanceRules.parts(200, true, false), "it lasts as long as the key is held");
         Check.that(RomanceRules.parts(RomanceRules.HOLD_MOST, true, false) && RomanceRules.HOLD_MOST < Kiss.LIPS.ticks(), "and never for good");
     }
@@ -191,6 +224,23 @@ public final class KissTests {
         }
     }
 
+    /** Held on, a kiss has more hearts than a tender one, and no more than a screen bears. */
+    static void grows() {
+        int[] quads = new int[1];
+        int tender = 0;
+        for (double t = 20.0; t < 400.0; t += 5.0) {
+            quads[0] = 0;
+            KissArt.draw((xyz, argb) -> {
+                quads[0]++;
+                for (double v : xyz) {
+                    Check.that(Double.isFinite(v) && Math.abs(v) < 8.0, "the hearts stay about the two of them");
+                }
+            }, 0.0, 0.0, 3.0, 40.0, t, Kiss.LIPS.touch, 1.0E6, 1.0, true, 5);
+            tender = t <= 60.0 ? Math.max(tender, quads[0]) : tender;
+            Check.that(quads[0] < 5500 && (t < 170.0 || quads[0] > tender * 1.4), "at " + t + ": " + quads[0] + " quads, " + tender + " at first");
+        }
+    }
+
     static String source(String name) throws Exception {
         return Files.readString(SRC.resolve(name));
     }
@@ -202,6 +252,7 @@ public final class KissTests {
         Check.that(source("client/dragon/DragonCamera.java").contains("KissFx.camera(") && source("client/dragon/UoFx.java").contains("KissFx.accept("),
             "the scene's camera and its word from the server");
         Check.that(source("client/BodyLock.java").contains("KissFx.holds()"), "the keys are held through it");
+        Check.that(source("client/npc/GestureFade.java").contains("gesture == Gesture.PARTED"), "let go from wherever it has got to, without a jump");
         String server = source("server/RomanceActs.java");
         Check.that(server.contains("if (!RomanceRules.waits(act.kiss, act.own)) {\n                        together(npc, player, act, now);"),
             "asked for, it begins by itself; the kiss on the lips waits for the sneak key");

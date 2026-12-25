@@ -39,9 +39,17 @@ public enum Kiss {
     /** How far apart they stand, and how long the partner takes over the last step to there (ticks). */
     public static final double FACE = KissTable.FACE;
     public static final int STEP = 5;
-    /** A kiss on the lips lasts this long at least (from its first tick); where its hold comes round again; the scene that ends it. */
+    /**
+     * A kiss on the lips lasts this long at least (from its first tick). It is a tender one for its first {@link #TENDER} ticks; held on, it
+     * grows ({@link #heat}): drawn closer, a hand in the hair; from {@link #AGAIN} on it is a wild one, round and round of {@link #ROUND}
+     * ticks (tools/kiss_anims.py longer()): bent back, up again, the player bent back, lifted off the feet.
+     */
     public static final int LEAST = 26;
-    public static final int AGAIN = 26;
+    public static final int TENDER = 74;
+    public static final int AGAIN = 134;
+    public static final int ROUND = 100;
+    /** When the heads change sides in a long kiss (ticks since the lips met): twice as it grows, then twice a round. */
+    private static final double[] SIDES = {89.0, 115.0, 155.0, 183.0};
     /** The hands are taken by then; both ways of holding them come round again ({@link Gesture#HANDS} from here). */
     public static final int TAKEN = 14;
     private static final String PARTED = "kiss_lips_end";
@@ -82,6 +90,24 @@ public enum Kiss {
         this.drift = drift;
     }
 
+    /** How wild a kiss is that has been held {@code held} ticks since the lips met: 0 a tender one, 1 as wild as it gets. */
+    public static double heat(double held) {
+        return smooth((held - 50.0) / 72.0);
+    }
+
+    /** Where in its rounds a kiss held so long is (ticks since the lips met, never past the first round's end). */
+    private static double round(double held) {
+        double from = AGAIN - LIPS.touch;
+        return held <= from ? held : from + (held - from) % ROUND;
+    }
+
+    /** Which way their heads are tipped in it (1, -1, between the two as they change sides). */
+    public static double tip(double held) {
+        double t = round(held);
+        int from = t < AGAIN - LIPS.touch ? 0 : 2;
+        return 1.0 - 2.0 * smooth((t - SIDES[from] + 6.0) / 12.0) + 2.0 * smooth((t - SIDES[from + 1] + 6.0) / 12.0);
+    }
+
     /** The player's clip for it, with a partner who is a woman or a man. */
     public String clip(boolean woman) {
         return woman ? this.clip + HER : this.clip;
@@ -95,6 +121,13 @@ public enum Kiss {
     /** As {@link #lips(double, double[])}, with a partner who is a woman or a man. */
     public void lips(double t, boolean woman, double[] out) {
         this.lips(t, out);
+        if (this == LIPS && t > TENDER) {
+            double[] far = new double[3];
+            strays(t, woman, far);
+            for (int i = 0; i < 3; i++) {
+                out[i] += far[i];
+            }
+        }
         if (woman && (this == LIPS || this == CHEEK || this == BROW)) {
             out[1] -= LOWER;
         }
@@ -174,6 +207,24 @@ public enum Kiss {
         }
     }
 
+    /** How far a long kiss has taken the lips from where they met (blocks: right, up, ahead). */
+    private static void strays(double t, boolean woman, double[] out) {
+        float[][] rows = woman ? KissTable.MOUTHS_HER : KissTable.MOUTHS;
+        double at = t <= AGAIN + ROUND ? t : AGAIN + (t - AGAIN) % ROUND;
+        int first = 0;
+        while (rows[first][0] < TENDER) {
+            first++;
+        }
+        int i = first + 1;
+        while (i < rows.length - 1 && at > rows[i][0]) {
+            i++;
+        }
+        float k = GesturePose.eased((int) rows[i][1], (float) Math.max(0.0, Math.min(1.0, (at - rows[i - 1][0]) / (rows[i][0] - rows[i - 1][0]))));
+        for (int c = 0; c < 3; c++) {
+            out[c] = rows[i - 1][2 + c] + (rows[i][2 + c] - rows[i - 1][2 + c]) * k - rows[first][2 + c];
+        }
+    }
+
     private static void set(double[] out, double x, double y, double z) {
         out[0] = x;
         out[1] = y;
@@ -190,12 +241,31 @@ public enum Kiss {
      * {@code aim}; {@code side} 1 from the player's right, -1 from the left (whichever has the room).
      */
     public void camera(double t, int side, double[] cam, double[] aim) {
+        this.camera(t, 1.0E9, side, cam, aim);
+    }
+
+    /** ... of a kiss on the lips let go at {@code let}: what its heat brought is gone again soon after. */
+    public void camera(double t, double let, int side, double[] cam, double[] aim) {
         double long_ = this == LIPS ? 200.0 : this.gesture.ticks;
         double turn = Math.toRadians(this.holding() ? this.round + 9.0 * Math.sin(t * 0.017) : this.round + this.drift * Math.min(1.0, t / long_));
         double near = this.off - 0.3 * smooth((t - this.touch) / 40.0);
         aim[0] = 0.0;
         aim[1] = this.height;
         aim[2] = FACE * 0.5 + (this == TWIRL ? 0.12 * smooth(t / 14.0) * smooth((58.0 - t) / 14.0) : this == DIP ? 0.25 * smooth((t - 14.0) / 10.0) * smooth((68.0 - t) / 10.0) : this == HAND ? 0.2 : 0.0);
+        if (this == LIPS && t > this.touch) {
+            // held on, it draws nearer and goes with them, slowly about them
+            double held = Math.min(t, let);
+            double left = 1.0 - smooth((t - let) / 16.0);
+            double heat = heat(held - this.touch) * left;
+            near -= 0.32 * heat;
+            turn += Math.toRadians(16.0) * heat * Math.sin((held - TENDER) * 0.021);
+            if (held > TENDER) {
+                double[] far = new double[3];
+                strays(held, false, far);
+                aim[1] += 0.6 * left * far[1];
+                aim[2] += 0.6 * left * far[2];
+            }
+        }
         cam[0] = side * Math.sin(turn) * near;
         cam[1] = aim[1] + 0.16 + (this == LIFT ? 0.1 : 0.0);
         cam[2] = aim[2] - Math.cos(turn) * near;

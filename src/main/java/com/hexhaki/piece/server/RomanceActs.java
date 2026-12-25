@@ -84,6 +84,8 @@ public final class RomanceActs {
         /** What has come of the scene under way, and whether it is the partner's own idea. */
         NearGame.Event came = NearGame.Event.NONE;
         boolean theirs;
+        /** Whether the kiss now ending was held till it was a wild one ({@link Kiss#heat}): there is a word for that. */
+        boolean wild;
         /** Whether the first words of it have been said. */
         boolean met;
         /** Whether the player's screen has been told that it is over ({@link #end}). */
@@ -252,6 +254,7 @@ public final class RomanceActs {
                     if (act.kiss == Kiss.LIPS) {
                         if (RomanceRules.parts(age, player.m_6144_(), act.answered)) {
                             HakiServerController.animate(player, Kiss.parted(FamilyServer.female(npc)), 4);
+                            act.wild = Kiss.heat(age - Kiss.LIPS.touch) > 0.6;
                             tell(Kiss.PART, npc, player, act, Gesture.PARTED.ticks);
                             play(npc, act, Gesture.PARTED, now);
                         }
@@ -351,6 +354,7 @@ public final class RomanceActs {
         if (act.kiss == Kiss.LIPS) {
             if (RomanceRules.parts(age, sneak, act.answered)) {
                 HakiServerController.animate(player, Kiss.parted(FamilyServer.female(npc)), 4);
+                act.wild = Kiss.heat(age - Kiss.LIPS.touch) > 0.6;
                 tell(Kiss.PART, npc, player, act, Gesture.PARTED.ticks);
                 play(npc, act, Gesture.PARTED, now);
                 act.said = act.came == NearGame.Event.FULL;
@@ -492,6 +496,11 @@ public final class RomanceActs {
             return;
         }
         act.said = true;
+        if (act.kiss == Kiss.LIPS && act.wild) {
+            act.wild = false;
+            word(npc, player, "wild");
+            return;
+        }
         String line = SeaRomance.after(act.kiss, temper(npc), (int) (act.since * 7 ^ npc.m_19879_()));
         Bubbles.say(npc, act.kiss == Kiss.HUG ? line : ShipFamily.kissed(npc, player, line));
     }

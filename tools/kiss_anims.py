@@ -17,7 +17,7 @@ The two stand FACE blocks apart, facing one another: the player at the origin fa
 authored in each one's own frame; meet() moves the partner's body until the two named spots touch, hand() reaches an arm to a place on
 the other one.
 
-Usage: python3 tools/kiss_anims.py [--sheet out.png [NAME ...]] [--lint]
+Usage: python3 tools/kiss_anims.py [--sheet out.png [NAME ...]] [--ticks out.png NAME TICK,TICK,... [him]] [--lint]
 """
 import concurrent.futures
 import json
@@ -50,6 +50,9 @@ FACE = 0.62
 # the partner's frame in the player's: turned about, FACE ahead
 THEIRS = np.array([[-1, 0, 0, 0], [0, 1, 0, 0], [0, 0, -1, -FACE], [0, 0, 0, 1]], float)
 MINE = np.eye(4)
+
+# which way the player's right is
+RIGHT = 1.0 if (rig.layer_to_entity({}) @ np.array([rig.ARM_PIVOT["rightArm"][0], 0.0, 0.0, 1.0]))[0] > 0 else -1.0
 
 # spots on a head (model px in the head's own frame, -z its face, -x its right side)
 MOUTH = (0.0, -2.0, -4.0)
@@ -196,6 +199,61 @@ def lips(sway=0.0, pop=0.0, near=1.0, long=0.0):
     they = hand(they, "right", of(you, (5.4, -0.6, 2.5), MINE), THEIRS)
     they = hand(they, "left", of(you, (-5.4, -0.6, 2.5), MINE), THEIRS)
     return you, they
+
+
+def deeper(side=1.0, lean=0.0, pop=1.0, near=1.0, hair=1.0, sway=0.0):
+    """A kiss held longer: the heads tipped to {side} (1, -1; 0 on their way across), {lean} how far the player bends them back (below 0
+    they bend the player back), {hair} the player's hand up at the side of their head (0: round their back), {pop} their foot up behind."""
+    back = max(0.0, lean)
+    over = max(0.0, -lean)
+
+    def bent(down):
+        return grounded(p(STAND, body={"pitch": -7 * back + 13 * over - 2, "bend": 7 + 17 * back - 9 * over + down, "roll": 2.2 * sway},
+                          head={"pitch": -10 + 5 * back - 9 * over - 0.35 * down, "roll": 14 * side + 2 * sway, "yaw": 4 * side},
+                          rightArm=arm(-70, -18, 12, -40), leftArm=arm(-52, 16, -14, -44), rightLeg=leg(-10 - 14 * back + 6 * over, 4 + 11 * back, 10 + 24 * back),
+                          leftLeg=leg(10 + 12 * back - 4 * over, -4, 4 + 10 * back + 10 * over)))
+
+    they = p(THEM, body={"pitch": 36 * back - 13 * over - 5, "roll": -2.2 * sway}, head={"pitch": -8 - 10 * back + 4 * over - (12 if her else 0) * (1.0 - back), "roll": 14 * side + 2 * sway,
+             "yaw": 4 * side}, rightArm=arm(-112, -8, 0), leftArm=arm(-115, 8, 0), rightLeg=leg(14 * back - 8 * over - 4, 1), leftLeg=leg(4 * back - 8 * over - 4 + 50 * pop * (1.0 - min(1.0, back * 1.6)), -2 + 5 * back))
+    they = grounded(they, 0.0)
+    you = stooped(bent, they, MOUTH, MOUTH, toes())
+    they = meet(you, they, gap=0.012 + 0.16 * (1.0 - near), rise=toes())
+    up = seen(head_point(they, (4.9, -3.2, 1.0)), THEIRS)
+    round_ = np.asarray(of(they, (4.4, 6.0, 2.4), THEIRS))
+    you = hand(you, "right", round_ + (up - round_) * hair, MINE)
+    you = hand(you, "left", of(they, (-3.4, 9.0, 2.7), THEIRS), MINE)
+    neck = [np.asarray(of(you, (5.4 * s, -0.6, 2.5), MINE)) for s in (1, -1)]
+    head = [np.asarray(head_point(you, (4.9 * s, -3.0, 1.2))) for s in (1, -1)]
+    held = min(1.0, over * 3.0)
+    they = hand(they, "right", neck[0] + (head[0] - neck[0]) * held, THEIRS)
+    they = hand(they, "left", neck[1] + (head[1] - neck[1]) * held, THEIRS)
+    return you, they
+
+
+def swept(up=1.0, near=1.0, kick=1.0, sway=0.0):
+    """Lifted off the ground in the middle of a kiss, the feet swung up behind."""
+    you, they = lift(up, near, kick)
+    for q, s in ((you, 1.0), (they, -1.0)):
+        q["body"]["roll"] = q["body"].get("roll", 0.0) + 2.0 * sway * s
+        q["head"]["roll"] = 12.0 + 2.0 * sway
+    they = meet(you, they, MOUTH, MOUTH, 0.012 + 0.16 * (1.0 - near), 0.16)
+    you = hand(you, "right", of(they, (3.4, 10.4, 2.8), THEIRS), MINE)
+    you = hand(you, "left", of(they, (-3.4, 9.0, 2.8), THEIRS), MINE)
+    they = hand(they, "right", of(you, (5.4, -0.8, 2.4), MINE), THEIRS)
+    they = hand(they, "left", of(you, (-5.4, -0.8, 2.4), MINE), THEIRS)
+    return you, they
+
+
+def longer():
+    """What a kiss on the lips grows into, held on past its first round (74 ticks): drawn closer, a hand in the hair, the heads changing
+    sides; and from 134 on, round and round: bent back, up again, the player bent back, lifted off the feet."""
+    wild = deeper(1.0, 0.34, 0.9, hair=0.0)
+    return [(84, "inoutsine", deeper(1.0, 0.04, 0.8)), (95, "inoutsine", deeper(1.0, 0.1, 1.0, sway=0.7)), (101, "inoutsine", deeper(0.0, 0.04, 0.5, 0.9)),
+            (108, "outsine", deeper(-1.0, 0.1, 0.8)), (120, "inoutsine", deeper(-1.0, 0.18, 1.0, sway=-0.7)), (127, "inoutsine", deeper(0.0, 0.1, 0.5, 0.9, 0.5)),
+            (134, "outsine", wild), (146, "inoutsine", deeper(1.0, 0.95, 0.8, hair=0.0)), (159, "inoutsine", deeper(1.0, 0.85, 0.8, hair=0.0, sway=1.0)),
+            (168, "inoutsine", deeper(0.0, 0.06, 0.4, 0.9)), (175, "outsine", deeper(-1.0, -0.3, 0.8, hair=0.6)), (187, "inoutsine", deeper(-1.0, -0.5, 1.0, hair=0.3, sway=-0.7)),
+            (194, "inoutsine", deeper(0.0, -0.05, 0.4, 0.9, 0.0)), (203, "outsine", swept(0.7, 1.0, 0.7)), (214, "inoutsine", swept(0.85, 1.0, 1.0, 1.0)),
+            (225, "inoutsine", swept(0.35, 1.0, 0.5)), (234, "inoutsine", wild)]
 
 
 def cheek(touch=1.0):
@@ -680,10 +738,10 @@ def scenes(woman):
     THEM = p(BY, size=HER_SIZE if woman else HIS_SIZE)
     END = (STAND, THEM)
     return {
-        "lips": ("LIPS", 74, 26, [(0, "linear", END), (4, "inoutsine", stepping(True)), (9, "inoutsine", lips(near=0.0)), (13, "outsine", lips()),
+        "lips": ("LIPS", 234, 134, [(0, "linear", END), (4, "inoutsine", stepping(True)), (9, "inoutsine", lips(near=0.0)), (13, "outsine", lips()),
                                   (20, "outback", lips(0.4, 1.0)), (26, "inoutsine", lips(0.0, 1.0, 1.0, 0.5)), (38, "inoutsine", lips(1.0, 0.9, 1.0, 0.7)),
                                   (50, "inoutsine", lips(0.0, 1.0, 1.0, 0.8)), (62, "inoutsine", lips(-1.0, 0.9, 1.0, 0.7)),
-                                  (74, "inoutsine", lips(0.0, 1.0, 1.0, 0.5))]),
+                                  (74, "inoutsine", lips(0.0, 1.0, 1.0, 0.5))] + longer()),
         "lips_end": ("PARTED", 52, None, [(0, "linear", lips(0.0, 1.0, 1.0, 0.5)), (5, "outsine", lips(0.0, 0.3, 0.3)), (11, "inoutsine", brows()),
                                           (24, "inoutsine", brows()), (31, "inoutsine", opened()), (36, "outsine", glad(1.0)), (40, "insine", glad()),
                                           (46, "inoutsine", glad(0.0, 0.6)), (52, "inoutsine", END)]),
@@ -775,6 +833,26 @@ def clip(name, woman):
     return called
 
 
+def joints(name, woman):
+    """How the player's elbows point through a scene: the furthest up and the furthest in toward the other arm any of them is off the line from
+    its shoulder to its hand (model px; a person's points down, out or back), and when."""
+    worst = [(-9.0, 0, ""), (-9.0, 0, "")]
+    _, ticks, _, beats = SCENES[woman][name]
+    for t in range(ticks + 1):
+        q = between(beats, t, 0)
+        m = rig.layer_to_entity(q)
+        for side in ("right", "left"):
+            part = side + "Arm"
+            at = m @ rig.part_matrix(q, part, rig.ARM_PIVOT[part])
+            shoulder, elbow, end = np.array(rig.point(at, (0, 0, 0))), np.array(rig.point(at, (0, 4, 0))), fist(q, side)
+            line = end - shoulder
+            off = (elbow - shoulder - line * float((elbow - shoulder) @ line) / float(line @ line)) * 16.0
+            across = (m[:3, :3] @ np.array([1.0 if side == "right" else -1.0, 0, 0]))
+            for i, v in enumerate((float(off[1]), float(off @ across) / float(np.linalg.norm(across)))):
+                worst[i] = max(worst[i], (round(v, 2), t, side))
+    return worst
+
+
 def table():
     """The partner's half, for npc/GesturePose."""
     out = [JAVA_HEADER.rstrip("\n"), "package com.hexhaki.piece.npc;", "", "/**",
@@ -797,6 +875,14 @@ def table():
                 line = "    " + line[cut + 1:]
             out.append("        " + line)
         out.append("    };")
+    for woman in (False, True):
+        out.append("    /** Where the lips are through a kiss on them (blocks: right, up, ahead of the player), a row a beat: tick, easing, place"
+                   + (" (with a woman). */" if woman else ". */"))
+        out.append(f"    static final float[][] MOUTHS{'_HER' if woman else ''} = {{")
+        for tick, easing, (you, _) in SCENES[woman]["lips"][3]:
+            at = head_point(you, MOUTH)
+            out.append(f"        {{{tick}, {EASES.index(easing)}, {RIGHT * at[0]:.3f}F, {at[1]:.3f}F, {-at[2]:.3f}F}},")
+        out.append("    };")
     out += ["", "    private KissTable() {", "    }", "}", ""]
     with open(JAVA, "w", encoding="utf-8") as handle:
         handle.write("\n".join(out))
@@ -807,11 +893,16 @@ def main():
         at = sys.argv.index("--sheet")
         strips(sys.argv[at + 1], sys.argv[at + 2:] or list(SCENES[True]))
         return
+    if "--ticks" in sys.argv:
+        out, name, ticks = sys.argv[sys.argv.index("--ticks") + 1:][:3]
+        beats = SCENES["him" not in sys.argv][name][3]
+        draw(out, [(f"{name} {t}", (between(beats, int(t), 0), between(beats, int(t), 1))) for t in ticks.split(",")], ((90, 4), (270, 4), (35, 12), (200, 14)), (230, 230), 100.0)
+        return
     for woman in (False, True):
         for name in SCENES[woman]:
             called = clip(name, woman)
             problems = anim.lint(anim.load(os.path.join(OUT, called + ".json")))
-            print("wrote", called, problems[:3], len(problems))
+            print("wrote", called, problems[:3], len(problems), "elbows up, in:", *joints(name, woman))
     table()
 
 

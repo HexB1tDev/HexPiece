@@ -22,6 +22,9 @@ public final class CosyArt {
     static final int LIFE = 46;
     static final int[] INK = {0xFFD98A, 0xFFB3C8, 0xB9D8FF};
 
+    /** How often one more heart may set out in a kiss that has grown wild (ticks). */
+    private static final double MORE = 2.0;
+
     private CosyArt() {
     }
 
@@ -57,6 +60,28 @@ public final class CosyArt {
         }
         double until = act.most > 0 ? act.most - 14.0 : gone < 0.0 ? 1.0E9 : t - gone;
         double in = t - from;
+        for (int i = Math.max(0, (int) Math.floor((in - LIFE) / MORE)); act == CosyScene.Act.KISS && i <= Math.min(in, until - from) / MORE; i++) {
+            // held on, it grows (npc/Kiss.heat): more and more of them
+            double age = (in - i * MORE) / LIFE;
+            if (age < 0.0 || age >= 1.0 || FireMesh.rand(seed, i * 7 + 501) > 0.7 * com.hexhaki.piece.npc.Kiss.heat(i * MORE)) {
+                continue;
+            }
+            // (up either side of the face, a little before it, as the one who is kissed sees it)
+            double dx = c[CosyScene.HEAD] - c[CosyScene.ME];
+            double dy = c[CosyScene.HEAD + 1] - c[CosyScene.ME + 1];
+            double dz = c[CosyScene.HEAD + 2] - c[CosyScene.ME + 2];
+            double far = Math.max(0.01, Math.sqrt(dx * dx + dy * dy + dz * dz));
+            double flat = Math.max(0.01, Math.sqrt(dx * dx + dz * dz));
+            double way = FireMesh.rand(seed, i * 7 + 502) * Math.PI * 2.0;
+            double out = (FireMesh.rand(seed, i * 7 + 506) < 0.5 ? -1.0 : 1.0) * (0.25 + 0.16 * FireMesh.rand(seed, i * 7 + 503) + 0.05 * Math.sin(age * 6.0 + way));
+            double back = 0.02 + 0.10 * FireMesh.rand(seed, i * 7 + 507);
+            double x = c[CosyScene.HEAD] - dx / far * back - dz / flat * out;
+            double y = c[CosyScene.HEAD + 1] - dy / far * back - 0.12 + (0.40 + 0.2 * FireMesh.rand(seed, i * 7 + 504)) * age;
+            double z = c[CosyScene.HEAD + 2] - dz / far * back + dx / flat * out;
+            double grown = CosyScene.smooth(age / 0.16) * (1.0 - CosyScene.smooth((age - 0.62) / 0.38));
+            KissArt.heart(to, x, y, z, (0.018 + 0.014 * FireMesh.rand(seed, i * 7 + 505)) * grown, Math.atan2(x - r, z - h) + 0.6 * Math.sin(way + age * 5.0),
+                0.2 * Math.sin(age * 9.0 + way), 1.0);
+        }
         int first = Math.max(0, (int) Math.floor((in - LIFE) / every));
         int last = (int) Math.floor(Math.min(in, until - from) / every);
         for (int i = first; i <= last; i++) {

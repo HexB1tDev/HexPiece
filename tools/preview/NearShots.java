@@ -175,14 +175,19 @@ public final class NearShots {
         ImageIO.write(sheet, "png", new File(args[0]));
     }
 
+    /** A kiss on the lips let go this many ticks in ({@code LET@230:t:...}); below 0: held. */
+    static double let = -1.0;
+
     static BufferedImage shot(String[] s, int w, int h) throws Exception {
+        let = s[0].startsWith("LET@") ? Double.parseDouble(s[0].substring(4)) : -1.0;
+        s[0] = let >= 0.0 ? "LIPS" : s[0];
         String[] names = s[0].split("<");
         Kiss kiss = Kiss.valueOf(names[0]);
         double t = Double.parseDouble(s[1]);
         String[] view = s[3].split("/");
         double[] cam = new double[3];
         double[] aim = new double[3];
-        kiss.camera(t, view.length > 1 && view[0].equals("own") ? Integer.parseInt(view[1]) : 1, cam, aim);
+        kiss.camera(let >= 0.0 ? let + t : t, let >= 0.0 ? let : 1.0E9, view.length > 1 && view[0].equals("own") ? Integer.parseInt(view[1]) : 1, cam, aim);
         double[] eye = {-cam[0], cam[1], cam[2]};
         double[] at = {-aim[0], aim[1], aim[2]};
         if (!view[0].equals("own")) {
@@ -211,8 +216,13 @@ public final class NearShots {
                     {x - eye[0], -eye[1], z + 1 - eye[2]}}, null, null, (x + z & 1) == 0 ? 0x7FA05A : 0x789954, false);
             }
         }
-        float[][] mine = BoltShots.pose(kiss.clip(body.woman), t);
+        float[][] mine = BoltShots.pose(kiss.clip(body.woman), kiss == Kiss.LIPS && t > Kiss.AGAIN + Kiss.ROUND ? Kiss.AGAIN + (t - Kiss.AGAIN) % Kiss.ROUND : t);
         float[][] theirs = GesturePose.pose(kiss.gesture, (float) t, body.woman);
+        if (let >= 0.0) {
+            double held = let > Kiss.AGAIN + Kiss.ROUND ? Kiss.AGAIN + (let - Kiss.AGAIN) % Kiss.ROUND : let;
+            mine = GesturePose.cross(BoltShots.pose(kiss.clip(body.woman), held), BoltShots.pose(Kiss.parted(body.woman), t), (float) (t * 1.25));
+            theirs = GesturePose.cross(GesturePose.pose(Gesture.LIPS, (float) let, body.woman), GesturePose.pose(Gesture.PARTED, (float) t, body.woman), (float) t);
+        }
         if (before != null && t < GesturePose.CROSS) {
             mine = GesturePose.cross(BoltShots.pose(before.clip(body.woman), end), mine, (float) t);
             theirs = GesturePose.cross(GesturePose.pose(before.gesture, (float) end, body.woman), theirs, (float) t);
@@ -234,11 +244,11 @@ public final class NearShots {
         body.yaw = 180.0;
         body.own = 0.0;
         body.pose = theirs;
-        body.shut = Kiss.shut(kiss.gesture, t);
+        body.shut = Kiss.shut(let >= 0.0 ? Gesture.PARTED : kiss.gesture, t);
         body.draw(to);
         if (kiss.hearts()) {
             double[] lips = new double[3];
-            kiss.lips(t, body.woman, lips);
+            kiss.lips(let >= 0.0 ? let : t, body.woman, lips);
             FireMesh.Sink sink = (xyz, argb) -> {
                 to.alpha = (argb[0] >>> 24) / 255.0;
                 double[][] p = new double[4][];
@@ -248,7 +258,8 @@ public final class NearShots {
                 to.quad(p, null, null, argb[0] & 0xFFFFFF, false);
                 to.alpha = 1.0;
             };
-            KissArt.draw(sink, -lips[0] - eye[0], lips[1] - eye[1], lips[2] - eye[2], 0.0, t, kiss.touch, kiss.apart, kiss == Kiss.HUG ? 0.6 : 1.0, 77);
+            KissArt.draw(sink, -lips[0] - eye[0], lips[1] - eye[1], lips[2] - eye[2], 0.0, let >= 0.0 ? let + t : t, kiss.touch, let >= 0.0 ? let + 3.0 : kiss.apart,
+                kiss == Kiss.HUG ? 0.6 : 1.0, kiss == Kiss.LIPS, 77);
         }
         return to.image();
     }

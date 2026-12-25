@@ -36,6 +36,7 @@ import com.hexhaki.piece.network.S2CDuo;
 import com.hexhaki.piece.network.S2CDuoWord;
 import com.hexhaki.piece.npc.Blinks;
 import com.hexhaki.piece.npc.Build;
+import com.hexhaki.piece.npc.Kiss;
 import com.hexhaki.piece.npc.SeaNames;
 import com.hexhaki.piece.server.FamilyServer;
 import com.hexhaki.piece.ui.DuoHudView;
@@ -268,6 +269,9 @@ public final class DuoFx {
                 came(level, run, what);
             }
             sounds(minecraft, level, run);
+            if (run.game.move() == DuoMove.KISS && run.game.age() < run.game.end() && level.m_213780_().m_188501_() < 0.05 + 0.3 * Kiss.heat(run.game.age() - 12.0)) {
+                hearts(level, run, 1); // (held on, it grows)
+            }
         }
         if (own != null && own.game.warmth() >= 1.0 && HUD.warmth < 1.0) {
             came(level, own, DuoGame.Event.FULL);
@@ -284,17 +288,22 @@ public final class DuoFx {
     /** What has come of a scene: hearts about them, a word beside one's own. */
     private static void came(ClientLevel level, Run run, DuoGame.Event what) {
         int hearts = what == DuoGame.Event.FULL ? 7 : what == DuoGame.Event.GRANTED ? 3 : what == DuoGame.Event.WARMED && run.game.move().near() ? 1 : 0;
+        hearts(level, run, hearts);
+        String pop = run == mine ? DuoHudView.pop(what) : "";
+        if (!pop.isEmpty()) {
+            HUD.pop = pop;
+            popAt = clock;
+        }
+    }
+
+    /** So many hearts about the two of them. */
+    private static void hearts(ClientLevel level, Run run, int hearts) {
         for (int i = 0; i < hearts; i++) {
             var random = level.m_213780_();
             double u = DuoScene.middle(run.game.scene);
             level.m_7106_(ParticleTypes.f_123750_, run.from[0] + run.axes[3] * u + (random.m_188500_() - 0.5) * 1.1,
                 run.from[1] + (run.game.scene.stance == Duo.Stance.SEATED ? 0.95 : 1.75) + random.m_188500_() * 0.35,
                 run.from[2] + run.axes[5] * u + (random.m_188500_() - 0.5) * 1.1, 0.0, 0.0, 0.0);
-        }
-        String pop = run == mine ? DuoHudView.pop(what) : "";
-        if (!pop.isEmpty()) {
-            HUD.pop = pop;
-            popAt = clock;
         }
     }
 

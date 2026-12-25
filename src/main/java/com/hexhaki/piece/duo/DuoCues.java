@@ -65,7 +65,7 @@ public final class DuoCues {
         return switch (move) {
             case RUFFLE, DRIED -> age % 11 == 0 ? new Cue(age, "block.wool.step", 0.28F, 1.2F + age % 3 * 0.08F) : null;
             case COMB, STROKE -> age % 26 == 0 ? new Cue(age, "block.wool.step", 0.18F, 1.5F) : null;
-            case KISS -> age % 38 == 12 ? new Cue(age, LoveSounds.LIPS, 0.28F, 0.95F) : age > 58 && age % 23 == 0 ? new Cue(age, LoveSounds.HEARTBEAT, 0.32F, 1.0F) : null;
+            case KISS -> LoveSounds.held(age - 12);
             case CLOSE -> age > 40 && age % 23 == 0 ? new Cue(age, LoveSounds.HEARTBEAT, 0.3F, 1.0F) : null;
             case SIP, TREAT -> age % 46 == 0 ? new Cue(age, "entity.generic.drink", 0.3F, 1.2F) : null;
             default -> null;

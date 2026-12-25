@@ -67,7 +67,7 @@ public final class KissShots {
         boolean parted = move[1].equals("PARTED");
         Kiss kiss = kiss(move);
         double t = GomuShots.arg(move, 2, 0.0);
-        double at = kiss == Kiss.LIPS && !parted && t > 74.0 ? Kiss.AGAIN + (t - Kiss.AGAIN) % 48.0 : t;
+        double at = kiss == Kiss.LIPS && !parted && t > Kiss.AGAIN + Kiss.ROUND ? Kiss.AGAIN + (t - Kiss.AGAIN) % Kiss.ROUND : t;
         // the bodies are drawn before every effect, as the game draws its entities
         double[] feet = {-eye[0], -eye[1], Kiss.FACE - eye[2]};
         double[] sized = {1.0, 1.0};
@@ -118,7 +118,7 @@ public final class KissShots {
         kiss.lips(t, HER, lips);
         double into = parted ? 60.0 + t : t;
         KissArt.draw(sink, -lips[0] - eye[0], lips[1] - eye[1], lips[2] - eye[2], 0.0, into, kiss.touch, parted ? 63.0 : kiss == Kiss.LIPS ? 1.0E6 : kiss.apart,
-            kiss == Kiss.HUG ? 0.6 : 1.0, 77);
+            kiss == Kiss.HUG ? 0.6 : 1.0, kiss == Kiss.LIPS && !parted, 77);
         return true;
     }
 }

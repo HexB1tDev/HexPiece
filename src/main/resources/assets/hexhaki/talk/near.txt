@@ -2,7 +2,7 @@
 # word tempers | line
 #   word: start (the hands taken), stroke, behind, noses, boop, squish, whisper, twirl (after each of these), loved (one of the two things
 #         they love best), granted (their wish), full (warm through: a kiss of theirs is due), own (after something of their own accord),
-#         let (the player lets go), idle (nobody did anything: they let go), wish_<what> (what they wish for)
+#         wild (after a kiss held for long), let (the player lets go), idle (nobody did anything: they let go), wish_<what> (what they wish for)
 #   {player} the player's name
 
 # -------------------------------------------------- start
@@ -192,6 +192,25 @@ full loyal | You have all of me. You always did. Come here.
 full dutiful | Everything else can wait. This can't.
 full stern | Hold still. I'm going to kiss you.
 full easy | Mm. C'mere. It's kissing time.
+
+# -------------------------------------------------- wild
+wild * | ...Wow. Give me a second. I forgot which way is up.
+wild * | Hah... where did THAT come from? Do it again.
+wild * | My knees stopped working halfway through. Hold me a moment.
+wild * | You can't just kiss me like that and expect me to do anything today.
+wild * | I think I left the ground. Did I leave the ground?
+wild * | Look at my hair! ...No, don't fix it. Mess it up more.
+wild kind | Oh, love... my heart's going like a drum. Feel it.
+wild timid | I... you... I can't feel my face! It was... again? Please?
+wild gruff | ...Hah. Don't you dare tell anyone my legs shook.
+wild chatty | I... I've got no words. Me! No words! Look what you did!
+wild shrewd | I'd have paid good Hexes for that. Don't quote me.
+wild rowdy | WOOO! That's how you KISS somebody! AGAIN!
+wild cunning | And here I thought I was the dangerous one.
+wild loyal | Nobody else. Ever. Only you, only like that.
+wild dutiful | I had a list of things to do today. I don't remember one of them.
+wild stern | ...Straighten my collar. Nobody saw that. ...Later, again.
+wild easy | Whoa. Slow down, world. No, not you. You keep going.
 
 # -------------------------------------------------- own
 own * | You were taking too long, so I helped myself.
