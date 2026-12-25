@@ -189,8 +189,8 @@ public final class DanceScene {
         CosyStand.put(c, CosyScene.ME, 0.0, -0.04 * out, LEG * CosyScene.MINE - 0.02, 0.0, 2.0 * out, 3.0 * out);
         CosyStand.put(c, CosyScene.HEAD, 0.05 - 0.05 * out, u, LEG * tall - 0.02 + up, 180.0 - turn + (q > 0.5 ? 360.0 : 0.0), 0.0, 0.0); // (round to where they began)
         stand(legs, CosyStand.MINE, 1.0, 0.15, -0.06, 0.0, -0.15, 0.10 * out, 0.0);
-        // on the ball of one foot, the other drawn up beside its knee
-        double a = Math.toRadians(-turn);
+        // on the ball of one foot, the other drawn up beside its knee, both knees ahead of them all the way round (CosyScene.body's own facing)
+        double a = Math.toRadians(turn);
         double[] hip = new double[3];
         CosyScene.body(c, CosyScene.HEAD, -1.4, 24.0, 0.0, hip);
         double ahead = -Math.cos(a);
@@ -210,6 +210,11 @@ public final class DanceScene {
         CosyScene.body(c, CosyScene.HEAD, -16.0, 0.0, -4.0, side);
         CosyScene.body(c, CosyScene.HEAD, 0.0, 0.0, 0.0, neck);
         CosyStand.hand(c, CosyScene.RIGHT_HAND, loose, CosyScene.HEAD, -7.6, -5.6, -0.6, side[0] - neck[0], side[1] - neck[1], -0.1);
+        // (up and down again in front of her, never round behind her shoulder)
+        CosyScene.body(c, CosyScene.HEAD, 0.0, 0.0, -4.0, side);
+        for (int i = 0; i < 3; i++) {
+            c[CosyScene.RIGHT_HAND + i] += (side[i] - neck[i]) * 4.0 * loose * (1.0 - loose);
+        }
         CosyStand.hand(c, CosyScene.LEFT_HAND, loose, CosyScene.HEAD, 11.5, 8.2, -1.0, 0.0, 0.0, -1.0);
     }
 

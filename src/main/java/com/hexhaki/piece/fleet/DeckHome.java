@@ -46,6 +46,7 @@ final class DeckHome {
     static final double HURRY = 1.15;
     /** How close to a bed or a seat one must have come over the graph to get into it (blocks across). */
     static final double INTO = 1.8;
+    static final double OVER_TWIN = 3.4;
     /** How long one waits before looking for a way again when there was none (ticks). */
     static final int AGAIN = 100;
     /** Held up this often on the way to a spot, one gives it up; near enough to it (blocks across), it does as well as the spot. */
@@ -214,6 +215,9 @@ final class DeckHome {
         boolean moored = FleetServer.moored(ship); // (nobody goes to bed, or stays in it, on a ship under way)
         boolean nap = mob instanceof com.hexhaki.piece.npc.Child little && little.napping(now);
         boolean bedtime = (ShipLife.night(sea.time(), seed, child) || nap) && !sea.battle() && moored;
+        if (!moored && !sea.battle() && partner(ship, mob) && ShipLife.night(sea.time(), seed, child)) {
+            com.hexhaki.piece.server.Bedtime.underWay(mob, level, now);
+        }
         int half = sea.battle() || !moored ? -1 : beside(ship, mob, level);
         if (asleep && half < 0 && bedtime && h.arrived && h.doing == ShipLife.Doing.BED && h.place == st.bedIndex
             && com.hexhaki.piece.server.Bedtime.waitsFor(mob, level) != null) {
@@ -329,6 +333,10 @@ final class DeckHome {
             if (st.navStuck >= HELD_UP && st.navGoal == h.goal) {
                 // something holds it up on the way there, time and again: from here will do, or something else instead
                 st.navStuck = 0;
+                if (h.carries()) {
+                    h.arrive(ship, mob, st, level, now);
+                    return HOLD;
+                }
                 if ((h.doing == ShipLife.Doing.RAIL || h.doing == ShipLife.Doing.HELM) && dx * dx + dz * dz <= AS_GOOD * AS_GOOD) {
                     h.arrived = true;
                     return HOLD;
@@ -343,6 +351,10 @@ final class DeckHome {
             }
             h.tryAt = now + 10;
             ship.plan(nav, st, mob, l, h.goal, DeckLead.NONE, now);
+            if (st.navPath == null && h.carries()) {
+                h.arrive(ship, mob, st, level, now);
+                return HOLD;
+            }
             if (st.navPath == null) {
                 h.tryAt = now + AGAIN; // no walk there from here
                 brushDown(mob, now);
@@ -356,6 +368,20 @@ final class DeckHome {
         }
         st.navSpeed = h.doing == ShipLife.Doing.BELOW ? HURRY : h.doing == ShipLife.Doing.CLEAN && brushing(mob) ? SCRUB_SPEED : SPEED;
         return WALK;
+    }
+
+    /** Where one at {@code from} gets into {@code bed}: the floor by it they can walk to; without one, the nearest spot to it ({@link #carries}). */
+    static int toBed(DeckNav nav, int from, ShipType.Point bed) {
+        int goal = nav.by(from, bed.x(), bed.y() - 0.6, bed.z(), INTO);
+        if (goal < 0) {
+            goal = nav.by(from, bed.x(), bed.y() - 0.6, bed.z(), OVER_TWIN); // (against a wall: from the other half's side)
+        }
+        return goal >= 0 ? goal : nav.nearest(bed.x(), bed.y() - 0.6, bed.z(), FleetServer.WAKE_REACH);
+    }
+
+    /** Whether one with no way there on foot is brought there all the same: to their bed at night, whatever stands in the way. */
+    private boolean carries() {
+        return this.doing == ShipLife.Doing.BED;
     }
 
     /** Where {@code what} leads on her decks from where {@code mob} stands. */
@@ -376,7 +402,7 @@ final class DeckHome {
                 }
                 if (this.place >= 0) {
                     ShipType.Point bed = ship.type.beds().get(this.place);
-                    this.goal = nav.nearest(bed.x(), bed.y() - 0.6, bed.z(), INTO);
+                    this.goal = toBed(nav, from, bed);
                 }
             }
             case SEAT -> {

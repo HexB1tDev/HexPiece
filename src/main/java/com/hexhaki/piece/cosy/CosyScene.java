@@ -411,19 +411,19 @@ public final class CosyScene {
             case SPOON -> {
                 // one of the player's arms stretched out under their head, the other low round their waist, their hand on it
                 hold(o, MY_LEFT, 1.0, HEAD, 5.2, 10.4, -2.4, -0.30, -0.70, -0.60);
-                hold(o, LEFT_HAND, 1.0, HEAD, 4.2, 9.2, -4.8, 0.70, -0.60, -0.30);
-                set(o, RIGHT_HAND, 0.60, 0.21, -0.44);
+                hold(o, LEFT_HAND, 1.0, HEAD, 4.2, 9.2, -5.1, 0.70, -0.60, -0.30);
+                set(o, RIGHT_HAND, 0.60, 0.262, -0.44);
                 set(o, RIGHT_POLE, 0.60, 0.20, -0.78);
-                set(o, MY_RIGHT, 0.34, 0.13, -0.16);
+                set(o, MY_RIGHT, 0.34, 0.12, -0.16);
                 set(o, MY_RIGHT_POLE, 0.10, -0.50, -0.85);
             }
             case FACE -> {
                 // an arm round each other, the player's at their waist; the lower two down between them, the hands together
                 hold(o, MY_LEFT, 1.0, HEAD, -5.8, 9.4, 1.0, -0.45, -0.35, -0.82);
                 hold(o, RIGHT_HAND, 1.0, ME, 3.0, 5.3, -1.4, 0.33, -0.22, -0.92);
-                set(o, LEFT_HAND, 0.05, 0.18, -0.94);
+                set(o, LEFT_HAND, 0.05, 0.246, -0.94);
                 set(o, LEFT_POLE, -0.80, -0.50, 0.10);
-                set(o, MY_RIGHT, -0.05, 0.17, -0.94);
+                set(o, MY_RIGHT, -0.05, 0.226, -0.94);
                 set(o, MY_RIGHT_POLE, 0.80, -0.50, 0.10);
             }
             case CHEST -> {
@@ -665,13 +665,13 @@ public final class CosyScene {
                 switch (p) {
                     case SPOON -> {
                         hold(o, MY_LEFT, k, HEAD, 4.8, 9.6, -3.2, -0.30, -0.70, -0.60);
-                        hold(o, LEFT_HAND, k, HEAD, 3.8, 8.4, -5.4, 0.70, -0.60, -0.30);
+                        hold(o, LEFT_HAND, k, HEAD, 3.8, 8.4, -5.8, 0.70, -0.60, -0.30);
                     }
                     case FACE -> {
                         hold(o, MY_LEFT, k, HEAD, -5.4, 8.6, 2.6, -0.45, -0.35, -0.82);
                         hold(o, RIGHT_HAND, k, ME, 2.7, 4.6, -0.8, 0.35, -0.56, -0.75);
                     }
-                    case CHEST -> hold(o, MY_RIGHT, k, HEAD, -2.8, 3.4, 6.2, 0.62, -0.52, 0.59);
+                    case CHEST -> hold(o, MY_RIGHT, k, HEAD, -2.8, 3.7, 6.3, 0.62, -0.52, 0.59);
                     default -> {
                     }
                 }
@@ -724,8 +724,8 @@ public final class CosyScene {
                         // the arm still under their head, the other round them, their hand up to the player's side
                         lay(o, RIGHT_HAND, k, 0.74, 0.38, -0.62, 0.70, 0.24, -0.70);
                         lay(o, MY_RIGHT, k, 0.34, 0.11, -0.22, 0.10, -0.50, -0.85);
-                        hold(o, MY_LEFT, k, HEAD, 1.6, 9.4, -4.6, -0.45, -0.70, -0.50);
-                        hold(o, LEFT_HAND, k, HEAD, 3.4, 8.0, -5.4, 0.70, -0.60, -0.30);
+                        hold(o, MY_LEFT, k, HEAD, 4.8, 9.6, -3.2, -0.30, -0.70, -0.60);
+                        hold(o, LEFT_HAND, k, HEAD, 3.8, 8.4, -5.8, 0.70, -0.60, -0.30);
                     }
                     case BACK -> {
                         // each a hand on the other
@@ -737,22 +737,22 @@ public final class CosyScene {
                 }
             }
             case TICKLE -> {
-                double k = d.on(6.0, 14.0);
+                double k = d.on(p == Posture.LAP ? 15.0 : 6.0, 14.0);
                 double w = 0.4 * Math.sin(t * 2.3);
                 double v = 0.7 * Math.sin(t * 1.3);
                 switch (p) {
-                    case SPOON -> hold(o, MY_LEFT, k, HEAD, 5.0 + w, 9.6 + v, -2.6, -0.30, -0.70, -0.60);
+                    case SPOON -> hold(o, MY_LEFT, k, HEAD, 5.0 + w, 9.9 + v, -2.5, -0.30, -0.70, -0.60);
                     case CHEST -> hold(o, MY_RIGHT, k, HEAD, -1.8 + 0.6 * w, 4.1 + 0.4 * v, 6.7, -0.30, -0.85, -0.44);
                     case FACE -> {
                         hold(o, MY_LEFT, k, HEAD, -5.6 + w, 8.6 + v, -1.9, -0.51, -0.54, -0.67);
                         hold(o, RIGHT_HAND, k, ME, 3.2, 3.0, -1.5, 0.22, -0.86, 0.47);
                     }
                     case LAP -> {
-                        hold(o, MY_RIGHT, k, HEAD, -6.6 + w, 10.4 + v, -6.0, 0.0, -1.0, 0.0);
-                        o[MY_RIGHT] += 0.9 * k * (1.0 - k); // (round the outside of the player's own shoulder)
-                        o[MY_RIGHT + 2] -= 1.0 * k * (1.0 - k);
+                        hold(o, MY_RIGHT, k, HEAD, -7.0 + w, 7.3 + v, -5.6, 0.60, -0.31, -0.80);
+                        o[MY_RIGHT] += 1.1 * k * (1.0 - k); // (round the outside of the player's own shoulder)
+                        o[MY_RIGHT + 2] -= 1.4 * k * (1.0 - k);
                     }
-                    default -> hold(o, MY_RIGHT, k, HEAD, 5.2 + w, 8.0 + v, -3.8, -0.70, -0.40, -0.60);
+                    default -> hold(o, MY_RIGHT, k, HEAD, 5.2 + w, 8.6 + v, -4.6, -0.70, -0.40, -0.60);
                 }
             }
             default -> {
@@ -783,6 +783,9 @@ public final class CosyScene {
     }
 
     // ------------------------------------------------------------------------------------------------------ the player's eyes
+
+    /** By way to lie: how much nearer to them the player's eyes are than in their own head, how much higher, how much further down the bed (blocks). */
+    private static final double[][] NEARER = {{0.06, 0.12, 0.02}, {0.12, 0.03, 0.03}, {0.0, 0.0, 0.03}, {0.0, 0.0, 0.0}, {0.05, 0.0, 0.0}};
 
     private static void look(Doing d, Posture p, double[] o) {
         double t = d.age;
@@ -819,8 +822,22 @@ public final class CosyScene {
             in += 1.7 * away - 1.5 * close * away;
         }
         head(o, ME, over, eyes, in, at);
-        set(o, EYE, at[0], at[1], at[2]);
         head(o, ME, over, eyes - 1.0, in, top);
+        // (nearer to them and further down the bed than the head itself: a lens sees two who touch as far apart)
+        double[] face = new double[3];
+        head(o, HEAD, 0.0, -3.0, 0.0, face);
+        double[] near = NEARER[p.ordinal()];
+        double own = 1.0 - close;
+        if (d.act == Act.SQUEEZE || d.act == Act.NUZZLE) {
+            own *= 1.0 - d.on(12.0, 18.0); // (their own arm goes by just there)
+        }
+        double off = Math.max(0.01, Math.sqrt((face[0] - at[0]) * (face[0] - at[0]) + (face[1] - at[1]) * (face[1] - at[1]) + (face[2] - at[2]) * (face[2] - at[2])));
+        for (int i = 0; i < 3; i++) {
+            double by = ((face[i] - at[i]) / off * near[0] + (i == 1 ? near[1] : i == 2 ? -near[2] : 0.0)) * own;
+            at[i] += by;
+            top[i] += by;
+        }
+        set(o, EYE, at[0], at[1], at[2]);
         double k = 16.0 / MINE;
         set(o, CROWN, (top[0] - at[0]) * k, (top[1] - at[1]) * k, (top[2] - at[2]) * k);
         if (p == Posture.LAP) {

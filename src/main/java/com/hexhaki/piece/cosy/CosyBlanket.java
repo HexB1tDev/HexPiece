@@ -192,6 +192,14 @@ public final class CosyBlanket {
 
     /** ... {@code covers} ticks since it began to matter that it can go over their heads (cosy/CosyCovers; negative: it does not). */
     public static void draw(double[] c, double half, double chest, double covers, int seed, CosyLimb.Sink to) {
+        draw(c, half, chest, covers, seed, false, to);
+    }
+
+    /**
+     * ... {@code own}: through the player's own eyes it is drawn up to their chin. Their body is not in their own view, and the bare mattress
+     * where it lies would look like a gap between the two.
+     */
+    public static void draw(double[] c, double half, double chest, double covers, int seed, boolean own, CosyLimb.Sink to) {
         double over = CosyCovers.up(covers);
         double[][] props = over > 0.0 ? heads(c, props(c, chest)) : props(c, chest);
         double[][] arms = arms(c, props);
@@ -203,7 +211,7 @@ public final class CosyBlanket {
             double k = (double) i / ALONG;
             for (int j = 0; j <= ACROSS; j++) {
                 double r = -half + 2.0 * half * j / ACROSS;
-                double top = top(c, r);
+                double top = own ? snug(c, r) : top(c, r);
                 top += (HOOD - top) * over;
                 double h = top + (FOOT - top) * k;
                 up[i][j] = height(props, r, h);
@@ -280,6 +288,28 @@ public final class CosyBlanket {
             }
         }
         return top;
+    }
+
+    /** How far down from their own neck it ends for the player (the model's pixels), and how far beside them it is still drawn up (blocks). */
+    static final double CHIN = 3.5;
+    static final double BESIDE = 0.34;
+
+    /** {@link #top}, up to the player's own chin over them. */
+    static double snug(double[] c, double r) {
+        double low = top(c, r);
+        double[] neck = new double[3];
+        CosyScene.body(c, CosyScene.ME, 0.0, CHIN, 0.0, neck);
+        double to = c[CosyScene.HEAD] > c[CosyScene.ME] ? 1.0 : -1.0; // (which side the other lies on)
+        double off = (r - neck[0]) * to;
+        double k = CosyScene.smooth((BESIDE - off) / 0.24);
+        // (a head on their chest lies on their shirt, not under the hem)
+        double[] chest = new double[3];
+        double[] head = new double[3];
+        CosyScene.body(c, CosyScene.ME, 0.0, 3.0, -2.0, chest);
+        CosyScene.head(c, CosyScene.HEAD, 0.0, -4.0, 0.0, head);
+        k *= CosyScene.smooth((Math.sqrt((head[0] - chest[0]) * (head[0] - chest[0]) + (head[1] - chest[1]) * (head[1] - chest[1])
+            + (head[2] - chest[2]) * (head[2] - chest[2])) - 0.40) / 0.12);
+        return low + (Math.max(low, neck[2]) - low) * k;
     }
 
     /** A thick quilt spread on the ground to lie on (stars/StarGame), its top at the scene's own height. */

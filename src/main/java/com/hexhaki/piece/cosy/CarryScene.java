@@ -44,7 +44,7 @@ public final class CarryScene {
         java.util.Arrays.fill(c, 0.0);
         c[CosyScene.WIDE] = wide;
         c[CosyScene.TALL] = tall;
-        double up = CosyScene.smooth(age / UP) * (gone < 0.0 ? 1.0 : 1.0 - CosyScene.smooth(gone / DOWN));
+        double up = up(age, gone);
         double breath = Math.sin(time * 0.085 + seed % 7);
         c[CosyScene.BREATH] = breath;
         // the player, as the game has them: upright, the step's rise and fall
@@ -97,7 +97,7 @@ public final class CarryScene {
 
         // hands: hanging while they stand; then one about the player's neck, the other on their own belly
         rest(c, CosyScene.HEAD, CosyScene.RIGHT_HAND, CosyScene.LEFT_HAND, 0.0, 1.0);
-        CosyStand.hand(c, CosyScene.RIGHT_HAND, up, CosyScene.ME, 0.4, 3.0, 3.7, -0.97, -0.10, -0.24); // (over the near shoulder, across the back)
+        CosyStand.hand(c, CosyScene.RIGHT_HAND, up, CosyScene.ME, 0.4, 2.6, 3.7, -0.97, -0.10, -0.24); // (over the near shoulder, across the back)
         CosyStand.hand(c, CosyScene.LEFT_HAND, up, CosyScene.HEAD, 0.6, 8.6 - 0.8 * near, -3.4 + 0.1 * breath, 0.9, 0.3, 0.3); // (on their own belly)
 
         // the player's own arms, as the clip has them; to their own eyes as much further as the partner is
@@ -114,6 +114,31 @@ public final class CarryScene {
         c[CosyScene.EYE] = face[0];
         c[CosyScene.EYE + 1] = face[1];
         c[CosyScene.EYE + 2] = face[2];
+    }
+
+    /** Where to the player's own eyes the near side of the one they hold is: how far ahead, how far under the eyes (blocks). */
+    static final double EDGE = 0.40;
+    static final double UNDER = 0.50;
+    /** So far back under the eyes they come at most. */
+    static final double CLOSEST = 0.70;
+
+    /**
+     * How much nearer the player's own eyes have the one they hold while they look {@code down} (degrees; the lens {@code half} as wide again up
+     * and down): their own chest is not in their view, and the ground where it is would lie open between the two. As far as it takes for
+     * the near side to be at the lower edge of the picture; nothing while they look ahead.
+     */
+    public static double nearer(double down, double half) {
+        double low = Math.min(130.0, down + half);
+        if (low <= 20.0) {
+            return 0.0;
+        }
+        double seen = UNDER / Math.tan(Math.toRadians(low));
+        return Math.max(0.0, Math.min(CLOSEST, EDGE - seen + 0.02));
+    }
+
+    /** How far they are up in the arms (0 to 1), {@code age} since they were picked up, {@code gone} since they are being set down. */
+    public static double up(double age, double gone) {
+        return CosyScene.smooth(age / UP) * (gone < 0.0 ? 1.0 : 1.0 - CosyScene.smooth(gone / DOWN));
     }
 
     /** Both hands hanging by the sides. */

@@ -29,10 +29,8 @@ public final class CosyLimb {
     /** However far it reaches, an arm keeps a little bend in its elbow (of its length, from the shoulder to the hand). */
     static final double BENT = 0.96;
 
-    /** How far to either side of where it hangs by itself an elbow can be turned (radians), and how far below level it stays at least (degrees, of an arm that lies level). */
-    static final double BENDS = Math.toRadians(68.0);
-    static final double STEEP = 0.55;
-    static final double DROOP = 14.0;
+    /** An elbow never folds quite shut: the least from the shoulder to the hand, of what the lower arm is longer than the upper. */
+    static final double SHUT = 1.70;
 
     private CosyLimb() {
     }
@@ -42,63 +40,108 @@ public final class CosyLimb {
         return bend(s, h, pole, UPPER * px, LOWER * px);
     }
 
+    /** How far an upper arm turns about itself in its shoulder with the elbow bent (degrees): the forearm out to its own side, and in across the body. */
+    public static final double TURNS_OUT = 50.0;
+    public static final double TURNS_IN = 85.0;
+    /** In how many places about the arm's own line an elbow is tried. */
+    private static final int TRIED = 48;
+
     /**
-     * The way an elbow can point (long one) between a shoulder {@code s} and its hand {@code h}: as near to {@code wish} as an arm bends. An
-     * elbow points down the body, to its back and out to its own side ({@code down}, {@code back}, {@code aside}: the body's own axes), and
-     * hangs: it is never over the line from the shoulder to the hand ({@code up} is up in the scene).
+     * The way the elbow points (long one) of an arm {@code px} blocks to the pixel, between its shoulder {@code s} and its hand {@code h}: as
+     * near to {@code wish} as a person's arm bends. The upper arm turns in its shoulder ({@link #turn}) from {@link #TURNS_OUT} to {@link
+     * #TURNS_IN}, reaches no further across the chest or behind the back than a shoulder lets it ({@code down}, {@code back}, {@code aside}:
+     * the body's own axes, {@code aside} to the arm's own side), and within that hangs: under the line from the shoulder to the hand ({@code
+     * up} is up in the scene). Every place about that line is weighed, and it lies in the middle of the good ones: it never leaps from one to
+     * another.
      */
-    static double[] elbow(double[] s, double[] h, double[] wish, double[] down, double[] back, double[] aside, double[] up) {
+    static double[] elbow(double[] s, double[] h, double[] wish, double[] down, double[] back, double[] aside, double[] up, double px) {
         double[] d = {h[0] - s[0], h[1] - s[1], h[2] - s[2]};
-        if (unit(d) < 1.0E-6) {
+        double far = unit(d);
+        if (far < 1.0E-6) {
             d = new double[] {down[0], down[1], down[2]};
         }
-        double[] low = {-up[0], -up[1], -up[2]};
-        double flat = across(low, d); // (how much of up and down is left across an arm that lies as it does)
-        double[] rest = new double[3];
+        double[] one = new double[3];
         for (int i = 0; i < 3; i++) {
-            rest[i] = 0.80 * down[i] + 0.55 * back[i] + 0.30 * aside[i];
+            one[i] = 0.80 * down[i] + 0.55 * back[i] + 0.30 * aside[i];
         }
-        across(rest, d);
-        unit(rest);
-        double[] mid = new double[3];
-        if (flat > 1.0E-6) {
-            unit(low);
-            for (int i = 0; i < 3; i++) {
-                mid[i] = rest[i] + low[i] * (0.4 + 1.2 * flat);
-            }
-        } else {
-            System.arraycopy(rest, 0, mid, 0, 3);
+        if (across(one, d) < 1.0E-4) {
+            one = new double[] {back[0], back[1], back[2]};
+            across(one, d);
         }
-        if (unit(mid) < 1.0E-6) {
-            System.arraycopy(rest, 0, mid, 0, 3);
-        }
+        unit(one);
+        double[] two = cross(d, one);
         double[] want = wish.clone();
-        if (across(want, d) < 1.0E-6) {
-            return mid;
-        }
         unit(want);
-        // turned about the arm's own line, from where it hangs by itself toward where it is wanted, as far as it goes
-        double[] side = cross(d, mid);
-        double turn = Math.atan2(dot(want, side), dot(want, mid));
-        // (wanted right behind it, either side is as near: it stays where it hangs, and never flips from the one to the other)
-        turn = Math.signum(turn) * Math.min(Math.abs(turn), BENDS * CosyScene.smooth((Math.PI - Math.abs(turn)) / BENDS));
-        double least = -BENDS;
-        double most = BENDS;
-        if (flat > 1.0E-6) {
-            double under = Math.atan2(dot(low, side), dot(low, mid)); // (straight down, and as far as level on either side of it)
-            // (an arm that hangs or reaches nearly straight up and down has no over and under: any side of it will do)
-            double level = Math.toRadians(90.0 - DROOP * flat + 90.0 * (1.0 - CosyScene.smooth(flat / STEEP)));
-            least = Math.max(least, under - level);
-            most = Math.min(most, under + level);
-            if (least > most) {
-                least = under > 0.0 ? least : most;
-                most = least;
+        across(want, d); // (the less of it is across the arm, the less it counts)
+        double[] bent = bend(s, h, one, px);
+        double[] at = {bent[0] - s[0], bent[1] - s[1], bent[2] - s[2]};
+        double along = dot(at, d);
+        double off = dot(at, one);
+        double reach = (bent[3] - s[0]) * d[0] + (bent[4] - s[1]) * d[1] + (bent[5] - s[2]) * d[2];
+        double[][] p = new double[TRIED][3];
+        double[] cost = new double[TRIED];
+        double least = Double.MAX_VALUE;
+        double[] upper = new double[3];
+        double[] lower = new double[3];
+        for (int n = 0; n < TRIED; n++) {
+            double cos = Math.cos(n * 2.0 * Math.PI / TRIED);
+            double sin = Math.sin(n * 2.0 * Math.PI / TRIED);
+            for (int i = 0; i < 3; i++) {
+                p[n][i] = one[i] * cos + two[i] * sin;
+                upper[i] = d[i] * along + p[n][i] * off;
+                lower[i] = d[i] * reach - upper[i];
+            }
+            unit(upper);
+            unit(lower);
+            double hangs = dot(upper, down);
+            // (straight up over the head an arm turns nearly any way, only not out from it)
+            double raised = CosyScene.smooth((-0.55 - hangs) / 0.35);
+            double turn = turn(upper, lower, down, back, aside);
+            double good = (1.0 - raised) * (over(turn - TURNS_IN, 5.0) + over(-turnsOut(upper, down, aside) - turn, 5.0)) + raised * over(dot(lower, aside) - 0.2, 0.15);
+            good += over(-dot(upper, aside) - 0.45, 0.08) + over(dot(upper, back) - 0.60, 0.12);
+            good += over(dot(p[n], up) * off / px, 0.45);
+            // (and clear of the body it is on: the shoulder is 5.5 pixels from its middle, the body 8 by 4 and the arm 4 thick)
+            good += over(Math.min(0.5 - dot(upper, aside) * UPPER, 4.0 - Math.abs(dot(upper, back)) * UPPER) - 1.0, 0.8);
+            cost[n] = good - 3.0 * dot(p[n], want) - 0.8 * dot(p[n], one);
+            least = Math.min(least, cost[n]);
+        }
+        double[] out = new double[3];
+        for (int n = 0; n < TRIED; n++) {
+            double w = Math.exp(least - cost[n]);
+            for (int i = 0; i < 3; i++) {
+                out[i] += p[n][i] * w;
             }
         }
-        turn = Math.max(least, Math.min(most, turn));
-        double cos = Math.cos(turn);
-        double sin = Math.sin(turn);
-        return new double[] {mid[0] * cos + side[0] * sin, mid[1] * cos + side[1] * sin, mid[2] * cos + side[2] * sin};
+        return unit(out) < 1.0E-6 ? one : out;
+    }
+
+    /** How far out that upper arm turns: held out from the side, or up, as far as the forearm straight up beside the head. */
+    public static double turnsOut(double[] upper, double[] down, double[] aside) {
+        return TURNS_OUT + 45.0 * CosyScene.smooth((dot(upper, aside) - 0.20) / 0.40) * CosyScene.smooth((0.50 - dot(upper, down)) / 0.50);
+    }
+
+    /** The square of how far {@code by} is over nothing, in {@code units} of it. */
+    private static double over(double by, double units) {
+        return by <= 0.0 ? 0.0 : by * by / (units * units);
+    }
+
+    /**
+     * How an upper arm is turned about itself (degrees), told by the way its forearm goes: 0 straight ahead of the body when the arm hangs, 90
+     * in across it, -90 out to its own side; and the same for an arm raised, as raising it takes the forearm along.
+     */
+    public static double turn(double[] upper, double[] lower, double[] down, double[] back, double[] aside) {
+        double[] ahead = raise(down, upper, new double[] {-back[0], -back[1], -back[2]});
+        double[] in = raise(down, upper, new double[] {-aside[0], -aside[1], -aside[2]});
+        return Math.toDegrees(Math.atan2(dot(lower, in), dot(lower, ahead)));
+    }
+
+    /** {@code v} turned as {@code from} turns to {@code to} the shortest way. */
+    private static double[] raise(double[] from, double[] to, double[] v) {
+        double[] axis = cross(from, to);
+        double cos = dot(from, to);
+        double part = dot(axis, v) / (1.0 + Math.max(-0.97, cos));
+        double[] turned = cross(axis, v);
+        return new double[] {v[0] * cos + turned[0] + axis[0] * part, v[1] * cos + turned[1] + axis[1] * part, v[2] * cos + turned[2] + axis[2] * part};
     }
 
     /** What of {@code p} is across {@code d}, left in it; how long that is. */
@@ -121,7 +164,7 @@ public final class CosyLimb {
             unit(d);
         }
         double most = (l1 + l2) * STRETCH;
-        double reach = Math.max(Math.abs(l1 - l2) * 1.3, Math.min(most, far));
+        double reach = Math.max(Math.abs(l1 - l2) * SHUT, Math.min(most, far));
         double grow = Math.max(1.0, reach / ((l1 + l2) * BENT));
         l1 *= grow;
         l2 *= grow;

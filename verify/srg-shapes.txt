@@ -1172,8 +1172,10 @@ m_7998_ (Lbfj;Z)Z
 m_8009_ (Z)V
 m_8020_ (I)Lcfz;
 m_8024_ ()V
+m_8036_ ()Z
 m_8038_ (Laif;Lbfy;)V
 m_8043_ (Lhs;)Lcfz;
+m_8045_ ()Z
 m_8050_ (II)V
 m_8055_ (Lgu;)Ldcb;
 m_8061_ (Lbfo;Lcfz;)V

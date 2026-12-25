@@ -451,6 +451,40 @@ public final class DeckNav {
         return best;
     }
 
+    /**
+     * The node nearest a point (her frame, feet) within {@code reach} across and a step and a half up or down that one at {@code from} can
+     * walk to, -1 none. {@link #nearest} may be the top of a mattress or a table, which no walk leads up onto.
+     */
+    public int by(int from, double x, double y, double z, double reach) {
+        if (from < 0) {
+            return -1;
+        }
+        boolean[] seen = new boolean[this.nx.length];
+        int[] queue = new int[this.nx.length];
+        int head = 0;
+        int tail = 0;
+        queue[tail++] = from;
+        seen[from] = true;
+        int best = -1;
+        double bestD = Double.MAX_VALUE;
+        while (head < tail) {
+            int i = queue[head++];
+            double dy = this.ny[i] - y;
+            double across = sq(this.nx[i] - x) + sq(this.nz[i] - z);
+            if (dy <= 1.0 && dy >= -1.6 && across <= reach * reach && across + dy * dy * 4.0 < bestD) {
+                bestD = across + dy * dy * 4.0;
+                best = i;
+            }
+            for (int j : this.links[i]) {
+                if (!seen[j]) {
+                    seen[j] = true;
+                    queue[tail++] = j;
+                }
+            }
+        }
+        return best;
+    }
+
     /** 5.9.2: how far across from someone a body set down beside them on her decks stands (blocks), and how far it may stand. */
     public static final double BESIDE_NEAR = 1.5;
     public static final double BESIDE_FAR = 3.5;

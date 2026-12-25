@@ -363,6 +363,16 @@ public final class CarryFx {
         return true;
     }
 
+    /** Whether {@code body} is in somebody's arms: drawn, and what it says with it, where they have it. */
+    public static boolean carried(Entity body) {
+        for (Run run : RUNS.values()) {
+            if (run.npc == body.m_19879_()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Whether {@code run} is one's own, seen by one's own eyes. */
     private static boolean inside(Run run) {
         Minecraft minecraft = Minecraft.m_91087_();
@@ -408,6 +418,14 @@ public final class CarryFx {
                 boolean own = inside(run);
                 if (!moment(run, partial, own)) {
                     continue;
+                }
+                if (own && !run.little) {
+                    double by = CarryScene.nearer(minecraft.f_91074_.f_19860_ + (minecraft.f_91074_.m_146909_() - minecraft.f_91074_.f_19860_) * partial,
+                        Math.toDegrees(Math.atan(1.0 / com.mojang.blaze3d.systems.RenderSystem.getProjectionMatrix().m11())))
+                        * CarryScene.up(run.age + partial, run.gone < 0 ? -1.0 : run.gone + partial);
+                    for (int i = 0; i < 3; i++) {
+                        run.at[i] -= by * run.axes[3 + i];
+                    }
                 }
                 double x = run.at[0] - cam.f_82479_;
                 double y = run.at[1] - cam.f_82480_;

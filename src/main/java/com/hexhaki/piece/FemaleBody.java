@@ -37,15 +37,15 @@ public final class FemaleBody {
      * What the bust hangs on: how hard it is drawn back up or down and, softer, from the side, and how fast each calms (it swings through
      * its rest once, not on and on); how far it goes either way at the very most (blocks), nearing that ever more slowly.
      */
-    public static final double JIGGLE_STIFF = 0.90;
-    public static final double JIGGLE_DAMP = 0.80;
-    public static final double SWAY_STIFF = 0.55;
-    public static final double SWAY_DAMP = 0.60;
-    public static final double JIGGLE_MOST = 0.075;
+    public static final double JIGGLE_STIFF = 0.48;
+    public static final double JIGGLE_DAMP = 0.50;
+    public static final double SWAY_STIFF = 0.46;
+    public static final double SWAY_DAMP = 0.54;
+    public static final double JIGGLE_MOST = 0.080;
     public static final double SWAY_MOST = 0.045;
     /** What a full stride lifts and shifts the chest by, and what a turn moves it by (blocks a radian: how far before the spine it is). */
-    public static final double GAIT_UP = 0.040;
-    public static final double GAIT_SIDE = 0.030;
+    public static final double GAIT_UP = 0.050;
+    public static final double GAIT_SIDE = 0.034;
     public static final double TURN = 0.15;
     /** How much of her body's own rise and fall it feels. */
     public static final double FALL = 0.45;
@@ -53,6 +53,8 @@ public final class FemaleBody {
     public static final float LIVELY = 1.3F;
     public static final float TIP_HIGH = 2.6F;
     public static final float TIP_LOW = 4.8F;
+    /** How much of its tip's way up or down its lower edge goes with it: the whole of it moves, not its tip alone. */
+    public static final float HANGS = 0.45F;
     /**
      * HexGhoul's belly profile (a woman who is carrying): down the torso (model pixels from the shoulders), how far out (of its fullest,
      * family/Pregnancy.BELLY_OUT). client/render/FemaleFigure draws the skin's belly from it, armor/ClothDrape carries the clothes over it.
@@ -95,18 +97,25 @@ public final class FemaleBody {
      * the other. {@code swing}, {@code go}: the walk's place and its strength (0..1).
      */
     public static double gaitUp(double swing, double go) {
-        return -GAIT_UP * Math.max(0.0, Math.min(1.0, go)) * Math.cos(2.0 * swing * 0.6662);
+        return -GAIT_UP * stride(go) * Math.cos(2.0 * swing * 0.6662);
     }
 
     /** How far aside it is: over one foot, then over the other. */
     public static double gaitSide(double swing, double go) {
-        return GAIT_SIDE * Math.max(0.0, Math.min(1.0, go)) * Math.sin(swing * 0.6662);
+        return GAIT_SIDE * stride(go) * Math.sin(swing * 0.6662);
+    }
+
+    /** A walk's strength in the chest: a stroll has most of a run's steps in it already. */
+    private static double stride(double go) {
+        double g = 1.0 - Math.max(0.0, Math.min(1.0, go));
+        return 1.0 - g * g * g;
     }
 
     /** How far the tip of a bust {@code size} full stands above its rest at {@code state} (model pixels), kept on the chest. */
     public static float rise(double[] state, float size) {
         float up = eased(state[0], JIGGLE_MOST) * lively(size);
-        return Math.max(BUST_TIP - TIP_LOW, Math.min(BUST_TIP - TIP_HIGH, up));
+        float most = up < 0.0F ? TIP_LOW - BUST_TIP : BUST_TIP - TIP_HIGH;
+        return (float) Math.tanh(up / most) * most; // (nearing its furthest, never stopped short at it)
     }
 
     /** ... and how far to her left. */
@@ -121,23 +130,33 @@ public final class FemaleBody {
 
     /**
      * Down the front of a bust whose tip stands {@code rise} pixels above its rest: the height of each point (model pixels) and how far out
-     * it is (of the bust's depth), from its top to its bottom.
+     * it is (of the bust's depth), from its top to its bottom, and the height of the same point at rest, where the skin has its paint.
      */
     public static float[][] bustProfile(float rise) {
         float tip = BUST_TIP - rise;
-        float[][] out = new float[BUST_POINTS][2];
+        float bottom = bustBottom(rise);
+        float[][] out = new float[BUST_POINTS][3];
         int at = 0;
-        out[at++][0] = BUST_TOP;
+        out[at][0] = BUST_TOP;
+        out[at++][2] = BUST_TOP;
         for (float[] p : BUST_OVER) {
             out[at][0] = BUST_TOP + (tip - BUST_TOP) * p[0];
-            out[at++][1] = p[1];
+            out[at][1] = p[1];
+            out[at++][2] = BUST_TOP + (BUST_TIP - BUST_TOP) * p[0];
         }
         for (float[] p : BUST_UNDER) {
-            out[at][0] = tip + (BUST_BOTTOM - tip) * p[0];
-            out[at++][1] = p[1];
+            out[at][0] = tip + (bottom - tip) * p[0];
+            out[at][1] = p[1];
+            out[at++][2] = BUST_TIP + (BUST_BOTTOM - BUST_TIP) * p[0];
         }
-        out[at][0] = BUST_BOTTOM;
+        out[at][0] = bottom;
+        out[at][2] = BUST_BOTTOM;
         return out;
+    }
+
+    /** Where its lower edge is while its tip stands {@code rise} above its rest. */
+    static float bustBottom(float rise) {
+        return BUST_BOTTOM - rise * HANGS;
     }
 
     /** How much of the bust's depth it has at {@code x} across it. */
@@ -154,7 +173,8 @@ public final class FemaleBody {
 
     /**
      * The faces of a bust {@code size} full on the torso (model pixels), its tip {@code rise} above and {@code aside} of its rest,
-     * {@code grow} the second layer's stand-off: each four corners and, last, the way it faces.
+     * {@code grow} the second layer's stand-off: each four corners and, last, the way it faces. A corner: its place, then where at rest it is
+     * (across, down), the place of its paint: the skin goes with the body under it.
      */
     public static float[][][] bustFaces(float rise, float aside, float size, float grow) {
         float[][] down = bustProfile(rise);
@@ -168,6 +188,8 @@ public final class FemaleBody {
             float yb = down[i + 1][0];
             float oa = down[i][1];
             float ob = down[i + 1][1];
+            float pa = down[i][2];
+            float pb = down[i + 1][2];
             float slope = Math.max(-0.8F, Math.min(0.6F, (oa - ob) * deep / Math.max(0.01F, yb - ya)));
             for (int c = 0; c < columns; c++) {
                 float[] l = BUST_ACROSS[c];
@@ -175,14 +197,14 @@ public final class FemaleBody {
                 float xl = l[0] + Math.signum(l[0]) * grow;
                 float xr = r[0] + Math.signum(r[0]) * grow;
                 float turn = Math.max(-1.6F, Math.min(1.6F, (l[1] - r[1]) * Math.max(oa, ob) * deep / (xr - xl)));
-                out[at++] = new float[][] {{xl + aside * oa, ya, front - oa * l[1] * deep}, {xr + aside * oa, ya, front - oa * r[1] * deep},
-                    {xr + aside * ob, yb, front - ob * r[1] * deep}, {xl + aside * ob, yb, front - ob * l[1] * deep}, {turn, slope, -1.0F}};
+                out[at++] = new float[][] {{xl + aside * oa, ya, front - oa * l[1] * deep, xl, pa}, {xr + aside * oa, ya, front - oa * r[1] * deep, xr, pa},
+                    {xr + aside * ob, yb, front - ob * r[1] * deep, xr, pb}, {xl + aside * ob, yb, front - ob * l[1] * deep, xl, pb}, {turn, slope, -1.0F}};
             }
             for (int side = -1; side <= 1; side += 2) {
                 float[] e = BUST_ACROSS[side < 0 ? 0 : columns];
                 float x = e[0] + side * grow;
-                out[at++] = new float[][] {{x, ya, front}, {x + aside * oa, ya, front - oa * e[1] * deep},
-                    {x + aside * ob, yb, front - ob * e[1] * deep}, {x, yb, front}, {side, 0.0F, 0.0F}};
+                out[at++] = new float[][] {{x, ya, front, x, pa}, {x + aside * oa, ya, front - oa * e[1] * deep, x, pa},
+                    {x + aside * ob, yb, front - ob * e[1] * deep, x, pb}, {x, yb, front, x, pb}, {side, 0.0F, 0.0F}};
             }
         }
         return out;
@@ -190,11 +212,12 @@ public final class FemaleBody {
 
     /** How far out (of its depth) that bust is at height {@code y}. */
     public static float bustAt(float y, float rise) {
-        if (y <= BUST_TOP || y >= BUST_BOTTOM) {
+        float bottom = bustBottom(rise);
+        if (y <= BUST_TOP || y >= bottom) {
             return 0.0F;
         }
         float tip = BUST_TIP - rise;
-        return y <= tip ? along(BUST_OVER, (y - BUST_TOP) / (tip - BUST_TOP), 0.0F, 1.0F) : along(BUST_UNDER, (y - tip) / (BUST_BOTTOM - tip), 1.0F, 0.0F);
+        return y <= tip ? along(BUST_OVER, (y - BUST_TOP) / (tip - BUST_TOP), 0.0F, 1.0F) : along(BUST_UNDER, (y - tip) / (bottom - tip), 1.0F, 0.0F);
     }
 
     /** {@code p}'s height at {@code t} (0..1) along it, from {@code from} at its beginning to {@code to} at its end. */

@@ -84,6 +84,8 @@ public final class RomanceActs {
         /** What has come of the scene under way, and whether it is the partner's own idea. */
         NearGame.Event came = NearGame.Event.NONE;
         boolean theirs;
+        /** Whether the first words of it have been said. */
+        boolean met;
         /** Whether the player's screen has been told that it is over ({@link #end}). */
         boolean told;
 
@@ -278,7 +280,7 @@ public final class RomanceActs {
                         if (act.answered) {
                             word(npc, player, "full");
                         }
-                        turns(npc, player, act, act.answered ? Kiss.LIPS : Kiss.HOLD, now);
+                        turns(npc, player, act, act.answered ? Kiss.LIPS : Kiss.HANDS, now);
                         return true;
                     }
                     end(npc, player, now);
@@ -403,10 +405,11 @@ public final class RomanceActs {
         }
         if (!act.kiss.holding()) {
             act.came = NearGame.Event.NONE;
-            turns(npc, player, act, Kiss.HOLD, now);
+            turns(npc, player, act, act.kiss.back(), now);
             return true;
         }
-        if (age == Kiss.TAKEN && act.kiss == Kiss.HANDS) {
+        if (age == Kiss.TAKEN && act.kiss == Kiss.HANDS && !act.met) {
+            act.met = true;
             word(npc, player, "start");
         }
         switch (game.tick()) {

@@ -51,7 +51,7 @@ public final class Bubbles {
     /** {@code entity}'s bubble, if it is saying something (its renderer calls this with the pose at its feet). */
     static void draw(Entity entity, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
         Said s = SAID.get(entity.m_19879_());
-        if (s == null) {
+        if (s == null || com.hexhaki.piece.client.cosy.CarryFx.carried(entity)) { // (in somebody's arms: drawn over their head there)
             return;
         }
         float age = clock - s.start() + partial;

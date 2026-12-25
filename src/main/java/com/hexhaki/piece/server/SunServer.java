@@ -167,6 +167,7 @@ public final class SunServer {
         // the feet stay where they point: nothing passing by turns the head, and the body after it
         double a = Math.toRadians(yaw);
         mob.m_146922_(yaw);
+        mob.m_146926_(0.0F);
         mob.f_20883_ = yaw;
         mob.m_5616_(yaw);
         mob.m_21563_().m_24946_(mob.m_20185_() - Math.sin(a) * 8.0, mob.m_20188_(), mob.m_20189_() + Math.cos(a) * 8.0);

@@ -295,7 +295,10 @@ added net/minecraft/world/entity/ai/attributes/AttributeSupplier hasAttribute bo
 scanned net/minecraft/world/entity/ai/attributes/Attributes none
 scanned net/minecraft/world/entity/ai/control/LookControl none
 scanned net/minecraft/world/entity/ai/control/MoveControl e7185133ce5ce048bda11b7e99edaf18f4a12317cb48df741070cdf624869583
+scanned net/minecraft/world/entity/ai/goal/Goal none
 scanned net/minecraft/world/entity/ai/goal/GoalSelector none
+scanned net/minecraft/world/entity/ai/goal/LookAtPlayerGoal none
+scanned net/minecraft/world/entity/ai/goal/RandomLookAroundGoal none
 scanned net/minecraft/world/entity/ai/navigation/PathNavigation d82bf70148606c45eefa5e2f1d2f8293b1c9ea03f9d9cdc04c77c1c57a86fe6d
 scanned net/minecraft/world/entity/animal/Animal 9363f2995b67ab54504879538a9cb51565a9d2d0f92aa7c64d4bc95550b6ad04
 scanned net/minecraft/world/entity/animal/WaterAnimal none

@@ -36,7 +36,35 @@ public final class CarryTests {
         clip();
         lines();
         wiring();
+        nearer();
         Check.done("CarryTests");
+    }
+
+    /** The further down the player looks the nearer they are, to where no ground shows between the two; never a leap, nothing while looking ahead. */
+    static void nearer() throws Exception {
+        for (double half : new double[] {15.0, 30.0, 35.0, 45.0, 55.0}) {
+            double was = 0.0;
+            for (double down = -90.0; down <= 90.0; down += 0.5) {
+                double by = CarryScene.nearer(down, half);
+                Check.that(by >= was - 1.0E-9 && by - was < 0.03, "a little nearer with every degree: " + down + ", " + half + ": " + by);
+                Check.that(down > -10.0 || by == 0.0 || half > 40.0, "nothing while they look up or ahead");
+                if (down + half > 20.0 && by < 0.699) {
+                    // the lower edge of the picture meets the one they hold, not the ground before their own feet
+                    Check.that((0.40 - by) * Math.tan(Math.toRadians(down + half)) <= 0.50 + 1.0E-6 || down + half >= 90.0, "no ground between them at " + down);
+                }
+                was = by;
+            }
+            Check.that(CarryScene.nearer(89.0, half) <= 0.70, "never past them");
+        }
+        Check.that(CarryScene.up(0.0, -1.0) == 0.0 && CarryScene.up(100.0, -1.0) == 1.0 && CarryScene.up(100.0, 50.0) == 0.0, "only in the arms");
+        String npc = "src/main/java/com/hexhaki/piece/npc/";
+        for (String body : new String[] {"Child", "Civilian", "SeaFighter"}) {
+            String src = Files.readString(Path.of(npc + body + ".java"));
+            Check.that(src.contains("boolean m_6094_()") && src.contains("void m_6138_()"), body + ": held, it pushes nobody on, and is not pushed");
+            Check.that(src.contains("new Glances.AtPlayer(this)") && src.contains("new Glances.About(this)") && !src.contains("new LookAtPlayerGoal("),
+                body + ": no glance shakes the head of one lying in the sun");
+        }
+        Check.that(Files.readString(Path.of(npc + "Child.java")).contains("gesture != Gesture.CARRIED && !this.age().walks()"), "a baby is known to be held");
     }
 
     static double[] at(double time, double age, double gone, double kiss, double amount, boolean own, double[] size, double[] legs) {

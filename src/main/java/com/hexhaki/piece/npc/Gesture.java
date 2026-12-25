@@ -230,13 +230,19 @@ public enum Gesture {
 
     /** How long the end of one on a towel or a bed is held for the next to follow (ticks): the word of it takes a moment to arrive. */
     static final float LINGERS = 10.0F;
+    /** ... and of one hand in hand, which only the next, or the server's word that they have let go, ends ({@link #stays}). */
+    static final float WAITS = 200.0F;
 
     /** How far into it a body is drawn that has been at it for {@code age} ticks; -1 once it is over. */
     public float shown(float age) {
-        if (this.down() && age > 0x20000000) {
+        if (this == NONE) {
+            return -1.0F;
+        }
+        if (age > 0x20000000) {
             return 0.0F; // begun by a clock a moment ahead of this one (both run mod 2^30)
         }
-        return this == NONE ? -1.0F : age <= this.ticks ? age : this.down() && age <= this.ticks + LINGERS ? this.ticks : -1.0F;
+        float waits = this.stays() ? WAITS : this.down() ? LINGERS : 0.0F;
+        return age <= this.ticks ? age : age <= this.ticks + waits ? this.ticks : -1.0F;
     }
 
     /** True if it is over {@code age} ticks in. */

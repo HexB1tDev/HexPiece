@@ -33,6 +33,7 @@ public final class KissTests {
     public static void main(String[] args) throws Exception {
         clips();
         flow();
+        again();
         camera();
         film();
         hold();
@@ -81,6 +82,27 @@ public final class KissTests {
                     }
                 }
                 before = now;
+            }
+        }
+    }
+
+    /**
+     * From one thing hand in hand to the next there is no moment with neither: each ends as it holds till the server's word of the next, however
+     * late, on both of them; and those who let go for it take hands again, never there at once.
+     */
+    static void again() throws Exception {
+        for (Kiss kiss : Kiss.values()) {
+            Gesture g = kiss.gesture;
+            Check.that(g.shown((float) 0x3FFFFFFF) == 0.0F, kiss + ": begun by a clock a moment ahead");
+            if (kiss == Kiss.LIPS || kiss.holding() || kiss == Kiss.LETGO) {
+                continue;
+            }
+            Check.that(kiss.back() == (kiss.near() ? Kiss.HOLD : Kiss.HANDS), kiss + ": hand in hand after it");
+            Check.that(!kiss.near() || g.shown(kiss.ticks() + 60.0F) == kiss.ticks(), kiss + ": held for the next");
+            for (int i = 0; i < 2 && kiss.near(); i++) {
+                String clip = Files.readString(CLIPS.resolve(kiss.clip(i == 1) + ".json"));
+                java.util.regex.Matcher stop = java.util.regex.Pattern.compile("\"stopTick\": (\\d+)").matcher(clip);
+                Check.that(stop.find() && Integer.parseInt(stop.group(1)) >= kiss.ticks() + 100, kiss + ": the player's half held as long");
             }
         }
     }

@@ -14,6 +14,7 @@ import com.hexhaki.piece.cosy.CosyBed;
 import com.hexhaki.piece.cosy.CosyBlanket;
 import com.hexhaki.piece.cosy.CosyBody;
 import com.hexhaki.piece.cosy.CosyCovers;
+import com.hexhaki.piece.cosy.CosyGame;
 import com.hexhaki.piece.cosy.CosyLimb;
 import com.hexhaki.piece.cosy.CosyLines;
 import com.hexhaki.piece.cosy.CosyScene;
@@ -44,6 +45,7 @@ public final class CosyTests {
         lines();
         talk();
         waiting();
+        wishes();
         covers();
         wiring();
         Check.done("CosyTests");
@@ -250,6 +252,29 @@ public final class CosyTests {
         same(Gesture.PAT, Gesture.PAT.ticks, Gesture.WAIT_UP, 0.0F);
         same(Gesture.WAIT_UP, 0.0F, Gesture.BED_OUT, 0.0F);
         Check.that(com.hexhaki.piece.npc.GesturePose.dozes(415.0) && !com.hexhaki.piece.npc.GesturePose.dozes(20.0), "the eyes shut in the yawn, open while they wait");
+    }
+
+    /** A wish is something now and then: most of a minute before the first, a minute and a half at least between two, and no two alike in a row. */
+    static void wishes() {
+        for (int seed = 0; seed < 60; seed++) {
+            CosyGame game = new CosyGame(com.hexhaki.piece.npc.SeaTalk.Temper.values()[seed % com.hexhaki.piece.npc.SeaTalk.Temper.values().length], Posture.SPOON, seed);
+            int count = 0;
+            int last = -1;
+            CosyGame.Want was = null;
+            for (int t = 0; t < 12000; t++) {
+                game.tick();
+                for (CosyGame.Event e : game.events()) {
+                    if (e == CosyGame.Event.WISH) {
+                        Check.that(last < 0 ? t >= 1000 : t - last >= 1800, "wished for again after " + (t - last) + " ticks");
+                        Check.that(game.want() != was, "never the same twice in a row");
+                        was = game.want();
+                        last = t;
+                        count++;
+                    }
+                }
+            }
+            Check.that(count >= 2 && count <= 5, "ten quiet minutes, " + count + " wishes");
+        }
     }
 
     private static void same(Gesture one, float t, Gesture two, float u) {
@@ -494,8 +519,44 @@ public final class CosyTests {
 
     static final String[] ARMS = {"her right", "her left", "my right", "my left"};
 
+    /**
+     * How far past what a person's arm can do each of the four is bent (degrees; none: 0): the upper arm turned in its shoulder no further than
+     * a shoulder turns, not wrung across the chest nor behind the back, the elbow not folded shut.
+     */
+    static double[] strain(double[] c, double shoulders) {
+        double[] out = new double[4];
+        for (int i = 0; i < 4; i++) {
+            int body = i < 2 ? CosyScene.HEAD : CosyScene.ME;
+            double[][] a = new double[3][3];
+            CosyBody.arm(c, body, i % 2, i < 2 ? shoulders : 1.0, a);
+            double[] l = CosyLimb.bend(a[0], a[1], a[2], (i < 2 ? c[CosyScene.WIDE] : CosyScene.MINE) / 16.0);
+            double[] elbow = {l[0], l[1], l[2]};
+            double[] upper = unit(minus(elbow, a[0]));
+            double[] lower = unit(minus(new double[] {l[3], l[4], l[5]}, elbow));
+            Box frame = part((x, y, z, o) -> CosyScene.body(c, body, x, y, z, o), -4, 0, -2, 4, 12, 2);
+            double[] aside = frame.axis[0].clone();
+            double[] down = frame.axis[1];
+            double[] back = frame.axis[2];
+            for (int k = 0; k < 3; k++) {
+                aside[k] *= i % 2 == 0 ? -1.0 : 1.0;
+            }
+            double turn = CosyLimb.turn(upper, lower, down, back, aside);
+            double fold = Math.toDegrees(Math.acos(Math.max(-1.0, Math.min(1.0, -dot(upper, lower)))));
+            double raised = -dot(upper, down);
+            double over = raised > 0.7 ? 0.0 : Math.max(turn - CosyLimb.TURNS_IN, -CosyLimb.turnsOut(upper, down, aside) - turn);
+            over = Math.max(over, Math.toDegrees(Math.asin(Math.max(-1.0, Math.min(1.0, -dot(upper, aside))))) - 42.0);
+            over = Math.max(over, Math.toDegrees(Math.asin(Math.max(-1.0, Math.min(1.0, dot(upper, back))))) - 52.0);
+            out[i] = Math.max(0.0, Math.max(over, 31.0 - fold));
+        }
+        return out;
+    }
+
     /** What is in what, and how deep (pixels), at one moment: the worst of each pair kept. */
     static void measure(double[] c, double shoulders, String when, Map<String, Double> worst, Map<String, String> at) {
+        double[] strain = strain(c, shoulders);
+        for (int i = 0; i < 4; i++) {
+            keep("strained: " + ARMS[i], strain[i] * PX, when, worst, at); // (degrees)
+        }
         Box[] head = new Box[2];
         Box[] body = new Box[2];
         Box[] upper = new Box[4];
@@ -559,6 +620,9 @@ public final class CosyTests {
      * so under it a hand rests on hair or a cheek, and never goes through.
      */
     static double most(String where, String what) {
+        if (what.startsWith("strained")) {
+            return 8.0;
+        }
         if (where.contains(">")) {
             return what.equals("heads") ? 1.5 : 3.7; // (a sleeve brushed for a tick or two on the way over)
         }
@@ -569,7 +633,7 @@ public final class CosyTests {
             case "heads" -> 1.2;
             case "reach" -> 2.0;
             case "under the bed" -> 0.8;
-            case "arms" -> where.endsWith("HANDS") ? 4.4 : 3.4; // (fingers laced)
+            case "arms" -> where.endsWith("HANDS") ? 4.4 : 3.6; // (fingers laced; a hand laid on a sleeve)
             default -> 3.4; // (cloth against cloth: an arm along a side, a cheek on a chest)
         };
     }

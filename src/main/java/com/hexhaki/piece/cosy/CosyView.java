@@ -19,7 +19,7 @@ public final class CosyView {
     public static final double[] MIDDLE = {0.0, 0.36, -0.30};
     public static final double OFF = 2.35;
     public static final double BESIDE = 45.0;
-    public static final double WITHIN = 70.0;
+    public static final double WITHIN = 58.0;
 
     private CosyView() {
     }

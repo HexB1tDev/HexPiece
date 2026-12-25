@@ -93,6 +93,38 @@ public final class BedProbe {
         Check.that(Beds.choose(Beds.Who.PARTNER, new boolean[4], way, pairs, 1, true) == -1, "no bed free");
     }
 
+    /** Wherever a couple's bed stands, both halves of it can be walked to from the helm, and never by way of the mattress. */
+    private static void walked(String id, ShipType bare, Dockyard.Rooms rooms) {
+        int tried = 0;
+        for (double z = bare.minZ; z <= bare.maxZ && tried < 5; z += (bare.maxZ - bare.minZ) / 9.0) {
+            String one = Dockyard.nearest(rooms, Map.of(), BED, 0.0, -0.5, z, tried, null);
+            if (one == null) {
+                continue;
+            }
+            Map<String, String> has = new LinkedHashMap<>();
+            has.put(one, BED);
+            Dockyard.Socket at = rooms.socket(Map.of(), one, BED);
+            double f = Math.toRadians(Beds.facing(Dockyard.bed(at, Dockyard.piece(BED))));
+            String two = Dockyard.nearest(rooms, has, BED, at.x() + 1.55 * Math.cos(f), at.y(), at.z() + 1.55 * Math.sin(f), tried, null);
+            if (two == null) {
+                continue;
+            }
+            has.put(two, BED);
+            ShipType fitted = ShipTypes.fitted(bare, List.of(), has);
+            if (fitted.beds().size() != 2 || fitted.bedPairs()[0] != 1) {
+                continue;
+            }
+            tried++;
+            DeckNav nav = DeckNav.build(fitted);
+            int from = ShipHomeProbe.from(fitted, nav);
+            for (ShipType.Point bed : fitted.beds()) {
+                int goal = DeckHome.toBed(nav, from, bed);
+                Check.that(goal >= 0 && nav.path(from, goal) != null, id + ": no walk to the bed at " + bed.x() + ", " + bed.y() + ", " + bed.z());
+            }
+        }
+        Check.that(tried > 0, id + ": no couple's bed tried");
+    }
+
     /** On every ship's own squares: a second bed set as near beside the first as she takes one makes the two a couple's. */
     public static void placed() throws Exception {
         for (String id : ShipTypes.IDS) {
@@ -133,6 +165,7 @@ public final class BedProbe {
             }
             System.out.printf(java.util.Locale.ROOT, "    %s: %d of %d second beds made a couple's, %.2f apart at the nearest%n", id, paired, tried, best);
             Check.that(paired > 0, id + ": nowhere for a couple's bed");
+            walked(id, bare, rooms);
         }
     }
 }

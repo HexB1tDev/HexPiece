@@ -425,7 +425,8 @@ public final class StandShots {
         if (own) {
             double yaw = view.length > 1 ? Double.parseDouble(view[1]) : 0.0;
             double pitch = view.length > 2 ? Double.parseDouble(view[2]) : 0.0;
-            to.look(new double[] {0.0, 1.62, 0.0}, 180.0 + yaw, pitch, 0.0, 70.0);
+            double by = CarryScene.nearer(pitch, 35.0) * CarryScene.up(Double.parseDouble(a[2]), Double.parseDouble(a[3]));
+            to.look(new double[] {0.0, 1.62, -by}, 180.0 + yaw, pitch, 0.0, 70.0);
         } else {
             double y = Math.toRadians(Double.parseDouble(view[0]));
             double p = Math.toRadians(Double.parseDouble(view[1]));

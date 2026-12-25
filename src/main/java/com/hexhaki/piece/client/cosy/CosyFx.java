@@ -799,7 +799,8 @@ public final class CosyFx {
         }
         type = RenderType.m_110458_(BLANKET);
         SINK.on(buffers, type, bed.quilt()).hem = true;
-        CosyBlanket.draw(c, bed.half(), build.chest(), run.covers < 0 ? -1.0 : run.covers + partial, run.last.seed(), SINK);
+        CosyBlanket.draw(c, bed.half(), build.chest(), run.covers < 0 ? -1.0 : run.covers + partial, run.last.seed(),
+            run.player == minecraft.f_91074_.m_19879_() && inside(run), SINK);
         buffers.m_109912_(type);
         if (!hidden && c[CosyScene.BLUSH] > 0.02) {
             type = RenderType.m_110473_(WHITE);

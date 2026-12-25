@@ -640,7 +640,7 @@ def let():
     return clasped(you, they), they
 
 
-# they end hand in hand, and the player's half waits there for the next of them (a moment's lag shows no arm dropping)
+# they end hand in hand, and the player's half waits there for the next of them (npc/Gesture.WAITS as long: no arm drops meanwhile)
 WAITS = ("stroke", "boop", "squish", "whisper", "noses", "behind", "twirl")
 
 
@@ -767,7 +767,7 @@ def clip(name, woman):
                 moves.append({"tick": tick, "easing": eased, part: {c: round(float(value), 3)}})
     moves.sort(key=lambda m: m["tick"])
     data = {"version": 3, "name": called, "author": "HexB1tDev", "description": "Romance: " + WHAT[name] + ".",
-            "emote": {"beginTick": 0, "endTick": ticks, "stopTick": ticks + (0 if again else 24 if name in WAITS else 4), "isLoop": again is not None,
+            "emote": {"beginTick": 0, "endTick": ticks, "stopTick": ticks + (0 if again else 200 if name in WAITS else 4), "isLoop": again is not None,
                       "returnTick": again or 0, "degrees": True, "easeBeforeKeyframe": True, "moves": moves}}
     with open(os.path.join(OUT, called + ".json"), "w", encoding="utf-8") as handle:
         json.dump(data, handle, indent=1)

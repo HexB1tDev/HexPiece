@@ -170,7 +170,8 @@ public final class CosyBody {
             }
             CosyLimb.unit(axis);
         }
-        System.arraycopy(CosyLimb.elbow(out[0], out[1], new double[] {c[hand + 3], c[hand + 4], c[hand + 5]}, axes[1], axes[2], axes[0], CosyScene.up(c)), 0, out[2], 0, 3);
+        System.arraycopy(CosyLimb.elbow(out[0], out[1], new double[] {c[hand + 3], c[hand + 4], c[hand + 5]}, axes[1], axes[2], axes[0], CosyScene.up(c),
+            (mine ? CosyScene.MINE : c[CosyScene.WIDE]) / 16.0), 0, out[2], 0, 3);
     }
 
     /**

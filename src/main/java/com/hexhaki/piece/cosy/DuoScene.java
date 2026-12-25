@@ -406,7 +406,7 @@ public final class DuoScene {
         turn(c, ME, 3.0, 0.5 * pan, 3.0);
         CosyClear.part(c, 1.0, 0.0, 0.6);
         glass(c);
-        round(c, MY_LEFT, HEAD, 5.4, 9.0, -2.0 - 0.1 * breath);
+        round(c, MY_LEFT, HEAD, 5.9, 9.0, -2.6 - 0.1 * breath);
         touch(c, MY_RIGHT, HEAD, -6.4, 2.4, 1.2);
     }
 
@@ -427,7 +427,7 @@ public final class DuoScene {
         double reach = 0.70 * c[TALL];
         CosyStand.leg(legs, CosyStand.HERS, 1.0, SIDE + 0.13, reach * 0.93, 0.02 - toes, 0.1, 0.2, 1.0);
         CosyStand.leg(legs, CosyStand.HERS + 6, 1.0, SIDE - 0.04, reach * 0.80, 0.02 + toes, -0.05, 0.3, 1.0);
-        hand(c, MY_LEFT, -SIDE - 0.34, -0.16, 0.02);
+        hand(c, MY_LEFT, -SIDE - 0.44, -0.12, 0.02);
         touch(c, MY_RIGHT, HEAD, -2.0, 9.0, 3.2);
         touch(c, RIGHT_HAND, HEAD, -2.4, 12.6, -3.4 - 0.1 * breath);
         touch(c, LEFT_HAND, HEAD, 1.6, 12.6, -3.8 - 0.1 * breath);
@@ -507,7 +507,7 @@ public final class DuoScene {
                 me(c, legs, 0.0, 0.14, -OPEN, 0.0, 4.0, 0.0);
                 turn(c, HEAD, -4.0, 0.0, -10.0);
                 double rub = Math.sin(age * 0.36);
-                face(c, MY_LEFT, HEAD, -4.4 + 0.3 * rub, -1.8 + 0.5 * rub, -4.1);
+                face(c, MY_LEFT, HEAD, -4.45 + 0.3 * rub, -1.8 + 0.5 * rub, -4.15);
                 hand(c, MY_RIGHT, 0.24, 0.32, 0.98);
                 hand(c, LEFT_HAND, 0.16, 0.44, 0.93);
                 eyes(c, ME, HEAD);
@@ -677,7 +677,7 @@ public final class DuoScene {
                 turn(c, ME, 9.0, 10.0, -13.0);
                 turn(c, HEAD, 9.0, 4.0, 22.0);
                 double[] arm = new double[3];
-                CosyScene.body(c, HEAD, -4.4, 5.4, 0.4, arm);
+                CosyScene.body(c, HEAD, -4.9, 5.4, 1.0, arm);
                 double[] pole = pole(c, ME, true);
                 CosyStand.hand(c, MY_RIGHT, 1.0, arm[0], arm[1], arm[2], pole[0] * 0.22, pole[1] * 0.22, -1.0);
                 touch(c, LEFT_HAND, ME, -2.6, 13.4, -3.4);
@@ -823,7 +823,7 @@ public final class DuoScene {
                 touch(c, MY_LEFT, HEAD, -6.0, 6.4, 1.0);
                 touch(c, RIGHT_HAND, ME, 6.0, 4.2, 0.6);
                 touch(c, MY_RIGHT, HEAD, 5.0, 9.0, -0.4);
-                touch(c, LEFT_HAND, ME, -4.4, 5.2, -2.4);
+                touch(c, LEFT_HAND, ME, -3.6, 5.6, -4.4);
                 if (scene == Duo.TOWEL) {
                     touch(c, MY_RIGHT, HEAD, 3.2, 6.2, -3.2);
                     touch(c, MY_LEFT, HEAD, -3.2, 6.2, -3.2);
@@ -849,7 +849,7 @@ public final class DuoScene {
                 lips(c, ME, at, 1.0);
                 touch(c, MY_RIGHT, HEAD, 1.0, 4.0, 2.8);
                 touch(c, MY_LEFT, HEAD, -4.9, 9.4, -0.8);
-                touch(c, LEFT_HAND, ME, -2.4, 9.4, -3.4);
+                touch(c, LEFT_HAND, ME, 0.6, 7.6, -5.2);
                 touch(c, RIGHT_HAND, ME, 2.4, 6.6, -2.7);
             }
         }

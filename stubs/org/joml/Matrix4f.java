@@ -12,4 +12,5 @@ public class Matrix4f implements Matrix4fc {
     /** 2.3.4 */ public Vector3f transformDirection(Vector3f direction) { throw new UnsupportedOperationException(); }
     /** 3.2.9 (the original's RubberBendDeformer uses it) */ public Matrix4f m12(float m12) { throw new UnsupportedOperationException(); }
     /** 2.5.3 (the original uses it) */ public float determinant() { throw new UnsupportedOperationException(); }
+    /** The lens' height (client/cosy/CarryFx) */ public float m11() { throw new UnsupportedOperationException(); }
 }

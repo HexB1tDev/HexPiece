@@ -27,8 +27,6 @@ import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
-import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
-import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 
@@ -108,6 +106,29 @@ public class Child extends PathfinderMob implements Acts {
         return Gesture.byOrdinal(this.f_19804_.m_135370_(GESTURE));
     }
 
+    /** In its parent's arms (server/CarryServer) it is not pushed, and pushes no one: whoever holds it is not moved on by it. */
+    @Override
+    public boolean m_6094_() {
+        return !this.held() && super.m_6094_();
+    }
+
+    @Override
+    protected void m_6138_() {
+        if (!this.held()) {
+            super.m_6138_();
+        }
+    }
+
+    private boolean held() {
+        return this.gesture() == Gesture.CARRIED; // (known to every player's game: each moves its own player)
+    }
+
+    /** The look and the clicks of whoever holds it go past it. */
+    @Override
+    public boolean m_6087_() {
+        return !this.held() && super.m_6087_();
+    }
+
     @Override
     public int gestureStart() {
         return this.f_19804_.m_135370_(GESTURE_START);
@@ -115,8 +136,8 @@ public class Child extends PathfinderMob implements Acts {
 
     @Override
     public void act(Gesture gesture, long now) {
-        if (gesture != Gesture.NONE && !this.age().walks()) {
-            return; // (a baby sits)
+        if (gesture != Gesture.NONE && gesture != Gesture.CARRIED && !this.age().walks()) {
+            return; // (a baby sits, or is held)
         }
         if (DeckBrush.held(gesture)) {
             this.marvels = null; // at work, it looks at that
@@ -153,8 +174,8 @@ public class Child extends PathfinderMob implements Acts {
     @Override
     protected void m_8099_() {
         this.f_21345_.m_25352_(0, new FloatGoal(this));
-        this.f_21345_.m_25352_(7, new LookAtPlayerGoal(this, Player.class, 8.0F));
-        this.f_21345_.m_25352_(8, new RandomLookAroundGoal(this));
+        this.f_21345_.m_25352_(7, new Glances.AtPlayer(this));
+        this.f_21345_.m_25352_(8, new Glances.About(this));
     }
 
     // ------------------------------------------------------------------------------------------------------ who it is

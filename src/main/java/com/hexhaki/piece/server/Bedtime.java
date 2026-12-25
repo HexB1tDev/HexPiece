@@ -63,6 +63,8 @@ public final class Bedtime {
     /** How near the player is greeted (blocks), and how long until they are again (ticks). */
     static final double NEAR = 7.0;
     static final int WORD = 1500;
+    /** ... and until they ask again for the anchor to be dropped (ticks). */
+    static final int UNDER_WAY = 2400;
     /** How far they turn the head after the player (degrees). */
     static final double TURN = 58.0;
 
@@ -101,6 +103,21 @@ public final class Bedtime {
     static BlockPos[] waitsIn(LivingEntity npc) {
         Bed bed = BEDS.get(npc.m_20148_());
         return bed == null ? null : new BlockPos[] {bed.at(), bed.by()};
+    }
+
+    /**
+     * Aboard {@code npc}'s own player's ship at night with her anchor up nobody goes to bed (fleet/Beds.moored): they say so, near the player,
+     * once in a while.
+     */
+    public static void underWay(Mob npc, ServerLevel level, long now) {
+        if (!PathPace.beat(now, npc, 40) || now - SPOKE.getOrDefault(npc.m_20148_(), Long.MIN_VALUE / 2) <= UNDER_WAY || ShipFamily.talking(npc, now)) {
+            return;
+        }
+        ServerPlayer player = waitsFor(npc, level);
+        if (player != null && player.m_20280_(npc) < NEAR * NEAR * 4.0) {
+            SPOKE.put(npc.m_20148_(), now);
+            Bubbles.say(npc, CosyServer.line(npc, player, "sailing"));
+        }
     }
 
     /** First in each tick of their brain: one whom nothing keeps sitting there any more is up again. */

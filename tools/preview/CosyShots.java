@@ -312,7 +312,7 @@ public final class CosyShots {
             CosyBody.mine(c, new CosyBody.Figure(1.0, 1.0, 0.0, 0.0, true), own);
         }
         }
-        CosyBlanket.draw(c, 1.0, her.woman ? her.build().chest() : 0.0, m.covers(), seed, sink(to, People.image(COSY + "blanket.png"), quilt, true));
+        CosyBlanket.draw(c, 1.0, her.woman ? her.build().chest() : 0.0, m.covers(), seed, !m.over(), sink(to, People.image(COSY + "blanket.png"), quilt, true));
         to.warm = new double[] {1, 1, 1};
         synchronized (CosyArt.class) { // (its scratch is one render thread's)
         com.hexhaki.piece.dragon.FireMesh.Sink air = (xyz, argb) -> {

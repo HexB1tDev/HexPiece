@@ -122,10 +122,14 @@ public final class CosyGame {
     public static final int HEARTS = 5;
     /** Warmth a second of what is neither loved nor minded. */
     static final double WARMS = 0.55;
-    /** Ticks a wish waits to be granted; between two of them, at least and at most. */
-    public static final int WAITS = 280;
-    static final int REST_LEAST = 120;
-    static final int REST_MOST = 260;
+    /**
+     * Ticks a wish waits to be granted; between two of them, at least and at most, and before the first: a wish is something now and then, with
+     * minutes of only lying there between one and the next.
+     */
+    public static final int WAITS = 400;
+    static final int REST_LEAST = 1800;
+    static final int REST_MOST = 3600;
+    static final int REST_FIRST = 1200;
     /** Tickled this long they wriggle free. */
     public static final int TICKLED = 84;
 
@@ -154,7 +158,7 @@ public final class CosyGame {
         this.random = new Random(seed);
         this.lying = lying;
         this.before = lying;
-        this.rest = 100;
+        this.rest = REST_FIRST + this.random.nextInt(REST_FIRST / 2);
     }
 
     // ------------------------------------------------------------------------------------------------------ the keys
@@ -275,7 +279,7 @@ public final class CosyGame {
         if (this.want != null) {
             if (++this.waited >= WAITS) {
                 this.want = null;
-                this.rest = REST_LEAST;
+                this.rest = REST_MOST;
                 this.warm(-3.0);
                 this.events.add(Event.POUT);
             }
@@ -301,7 +305,7 @@ public final class CosyGame {
     }
 
     private void grant() {
-        this.warm(this.waited < 80 ? 9.0 : 7.0);
+        this.warm(this.waited < 120 ? 16.0 : 12.0);
         this.granted++;
         this.want = null;
         this.rest = REST_LEAST + this.random.nextInt(REST_MOST - REST_LEAST);

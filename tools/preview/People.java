@@ -483,7 +483,7 @@ final class People {
             for (float[][] f : com.hexhaki.piece.FemaleBody.bustFaces(this.sway[0], this.sway[1], this.build().chest(), (float) grow)) {
                 double[][] corners = new double[4][];
                 for (int i = 0; i < 4; i++) {
-                    corners[i] = new double[] {f[i][0], f[i][1], f[i][2]};
+                    corners[i] = new double[] {f[i][0], f[i][1], f[i][2], f[i][3], f[i][4]};
                 }
                 this.part(to, skin, tint, jacket ? 36 : 20, corners);
             }
@@ -494,7 +494,8 @@ final class People {
             double[][] uv = new double[4][];
             for (int i = 0; i < 4; i++) {
                 p[i] = this.parts[1].at(c[i][0] / 16, c[i][1] / 16, c[i][2] / 16);
-                uv[i] = new double[] {(24 + Math.max(-3.99, Math.min(3.99, c[i][0]))) / 64, (v0 + c[i][1]) / 64};
+                boolean moved = c[i].length > 3;
+                uv[i] = new double[] {(24 + Math.max(-3.99, Math.min(3.99, moved ? c[i][3] : c[i][0]))) / 64, (v0 + (moved ? c[i][4] : c[i][1])) / 64};
             }
             to.quad(p, uv, skin, tint, true);
         }

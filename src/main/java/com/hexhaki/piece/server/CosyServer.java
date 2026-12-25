@@ -68,7 +68,7 @@ public final class CosyServer {
     static final int REACH = 16;
     static final int REACH_UP = 6;
     /** Between two words out of nowhere (ticks, at least and up to as much again); after any word, before the next that can wait. */
-    static final int IDLE = 520;
+    static final int IDLE = 1200;
     static final int QUIET = 90;
     /** Everyone near is told how it stands at least so often (ticks). */
     static final int KEYFRAME = 20;

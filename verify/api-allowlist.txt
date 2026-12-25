@@ -140,6 +140,7 @@ M com/mojang/blaze3d/systems/RenderSystem getProjectionMatrix ()Lorg/joml/Matrix
 M com/mojang/blaze3d/systems/RenderSystem getModelViewMatrix ()Lorg/joml/Matrix4f;    # [srg] unobfuscated: joined.tsrg RenderSystem getModelViewMatrix ()Lorg/joml/Matrix4f; getModelViewMatrix
 F com/mojang/blaze3d/platform/GlStateManager$SourceFactor ZERO Lcom/mojang/blaze3d/platform/GlStateManager$SourceFactor;   # [srg] unobfuscated: joined.tsrg GlStateManager$SourceFactor ZERO ZERO (doEntityOutline's alpha factor)
 F com/mojang/blaze3d/platform/GlStateManager$DestFactor ONE_MINUS_SRC_ALPHA Lcom/mojang/blaze3d/platform/GlStateManager$DestFactor;   # [srg] unobfuscated: joined.tsrg GlStateManager$DestFactor ONE_MINUS_SRC_ALPHA ONE_MINUS_SRC_ALPHA
+M org/joml/Matrix4f m11 ()F   # [lib] JOML 1.10 (bundled with 1.20.1): Matrix4f.m11(): 1 / tan of half the lens' height in a projection (client/cosy/CarryFx)
 M org/joml/Matrix4f transformProject (Lorg/joml/Vector3f;)Lorg/joml/Vector3f;   # [lib] JOML 1.10 (bundled with 1.20.1): Matrix4f.transformProject(Vector3f v): v = this * (v, 1), divided by its w
 
 # --- 2.5.3: Ryou's fist aura as geometry (client/haki/RyouAura, haki/FistAura; RyouGlow and its post chain are gone) -------------

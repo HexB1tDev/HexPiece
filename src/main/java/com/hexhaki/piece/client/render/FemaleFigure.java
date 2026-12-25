@@ -151,9 +151,10 @@ public final class FemaleFigure {
     private static void quad(VertexConsumer consumer, Matrix4f m, Matrix3f n, int light, int tint, float v0, float[][] corners, float nx, float ny,
                              float nz) {
         for (float[] c : corners) {
-            float across = Math.max(-4.0F, Math.min(4.0F, c[0]));
+            boolean moved = c.length > 3; // (a bust's: painted as it is at rest)
+            float across = Math.max(-4.0F, Math.min(4.0F, moved ? c[3] : c[0]));
             float u = (24.0F + across - (nz == 0.0F ? Math.signum(across) * 0.25F : 0.0F)) / 64.0F;
-            float v = (v0 + c[1]) / 64.0F;
+            float v = (v0 + (moved ? c[4] : c[1])) / 64.0F;
             consumer.m_252986_(m, c[0] / 16.0F, c[1] / 16.0F, c[2] / 16.0F).m_6122_(tint >> 16 & 255, tint >> 8 & 255, tint & 255, 255).m_7421_(u, v)
                 .m_86008_(OverlayTexture.f_118083_).m_85969_(light).m_252939_(n, nx, ny, nz).m_5752_();
         }

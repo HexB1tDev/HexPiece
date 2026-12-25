@@ -120,6 +120,14 @@ public enum Kiss {
         return this == HANDS || this == HOLD;
     }
 
+    /**
+     * How they are hand in hand again after it: still so, after what ended that way; after one that let go of the hands (a kiss on the cheek, a
+     * hug), they are taken again, and never there at once.
+     */
+    public Kiss back() {
+        return this.near() ? HOLD : HANDS;
+    }
+
     /** Whether it has hearts of its own. */
     public boolean hearts() {
         return !this.holding() && this != LETGO;

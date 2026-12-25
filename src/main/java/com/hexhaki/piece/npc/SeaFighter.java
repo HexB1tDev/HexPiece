@@ -54,8 +54,6 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
-import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
-import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -194,8 +192,8 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
     @Override
     protected void m_8099_() {
         this.f_21345_.m_25352_(0, new FloatGoal(this));
-        this.f_21345_.m_25352_(7, new LookAtPlayerGoal(this, Player.class, 8.0F));
-        this.f_21345_.m_25352_(8, new RandomLookAroundGoal(this));
+        this.f_21345_.m_25352_(7, new Glances.AtPlayer(this));
+        this.f_21345_.m_25352_(8, new Glances.About(this));
     }
 
     @Override

@@ -35,6 +35,7 @@ public final class DanceTests {
     public static void main(String[] args) throws Exception {
         bodies(args.length > 0);
         steps();
+        knees();
         songs();
         game();
         late();
@@ -114,6 +115,28 @@ public final class DanceTests {
                 stood = legs;
             }
             Check.that(stood != null, "danced");
+        }
+    }
+
+    /** A knee points the way its body faces, whatever the move and however they turn in it: a leg never goes round its own way. */
+    static void knees() {
+        for (DanceMove move : DanceMove.values()) {
+            double last = move == DanceMove.NONE ? 30 * 12 : end(move) + DanceMove.OUT;
+            for (double age = 0.0; age <= last; age += 0.5) {
+                double[] legs = new double[CosyStand.LEGS];
+                double[] c = at(6.0 + age / 12.0, move, age, CosyTests.SIZES[0], legs);
+                for (int leg = 0; leg < 4; leg++) {
+                    int body = leg * 6 >= CosyStand.MINE ? CosyScene.ME : CosyScene.HEAD;
+                    double[] o = new double[3];
+                    double[] f = new double[3];
+                    CosyScene.body(c, body, 0.0, 12.0, 0.0, o);
+                    CosyScene.body(c, body, 0.0, 12.0, -1.0, f);
+                    double faces = Math.hypot(f[0] - o[0], f[1] - o[1]);
+                    double knee = Math.hypot(legs[leg * 6 + 3], legs[leg * 6 + 4]);
+                    double same = ((f[0] - o[0]) * legs[leg * 6 + 3] + (f[1] - o[1]) * legs[leg * 6 + 4]) / faces / knee;
+                    Check.that(same > 0.5, move + " at " + age + ": knee " + leg + " points " + Math.toDegrees(Math.acos(Math.max(-1.0, Math.min(1.0, same)))) + " degrees off");
+                }
+            }
         }
     }
 
