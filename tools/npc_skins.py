@@ -897,7 +897,12 @@ def build(side, look, own=False):
             hat.paste(sheet.crop(box), box[:2])
     girl.head(sheet, dye)
     if side != "marine":
-        girl.hair(sheet, dye)
+        over = Image.new("RGBA", sheet.size, (0, 0, 0, 0))
+        girl.hair(over, dye)
+        box = tuple(v * K for v in JACKET["front"])
+        front = over.crop(box)
+        sheet.paste(front, box[:2], front)
+        girls.mane(sheet, girl, dye, look)
     sheet.alpha_composite(hat)
     return sheet, shut
 

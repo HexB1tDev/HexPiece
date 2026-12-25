@@ -14,8 +14,11 @@ line of lashes (most are drawn with their eyes shut or lost under the fringe, an
 shorter to make room for them; skin drawn grey or white takes a living tone; a printed brand or picture on a shirt or a cap becomes plain cloth. The
 hair, which falls from the head over the breast and the back, can be taken off by itself (Girl.hair) and dyed another colour, for a woman in the
 clothes of her trade, in a pirate's, in a Marine's or in swimwear (tools/npc_skins.py, tools/swim_skins.py).
+Before the shoulders it lies as the skin has it; down the back it is drawn anew (mane), in one piece as far as its tips, over clothes as over bare
+skin.
 """
 import os
+import random
 import sys
 
 from PIL import Image
@@ -360,6 +363,62 @@ class Girl:
                 if x0 <= x // K < x1 and 0 <= v < 12 and (name != "front" or v < LOCKS[u]):
                     out[x, y] = c, 0.0
         return out
+
+
+# how far down the back (units) the hair comes, column by column from the spine out to the side: long and full, long to a point, to the middle of
+# the back, to the shoulder blades
+CUTS = ((10.0, 9.5, 8.5, 6.0), (9.5, 8.0, 6.0, 3.5), (7.5, 7.0, 6.0, 4.0), (5.5, 5.5, 4.5, 3.0))
+# lighter and darker strands across the back, column by column (pixels)
+STRANDS = (-0.55, -0.1, 0.2, -0.25, 0.3, 0.0, -0.35, 0.15, -0.15, 0.35, 0.05, -0.3, 0.25, -0.2, 0.0, -0.5)
+
+
+def nape(img, girl, dye):
+    """The hair's tone where it leaves the head, column by column (pixels) of the back: the middle one of what the head has there, or her hair's
+    own under a hood or a hat."""
+    px = img.load()
+    (hx, hy, _, _), (tx, ty, _, _) = HEAD["back"], HAT["back"]
+    out = []
+    for x in range(8 * K):
+        seen = []
+        for y in range(4 * K, 8 * K):
+            c = px[tx * K + x, ty * K + y]
+            c = c if c[3] > 200 else px[hx * K + x, hy * K + y]
+            if c[3] > 200 and (dye or girl.hairy(c)):
+                seen.append(c[:3])
+        seen.sort(key=light)
+        out.append(seen[len(seen) // 2] if len(seen) > 2 else None)
+    half = [dye or girl.half(False), dye or girl.half(True)]  # (seen from behind her left is on the left)
+    return [c or half[x // (4 * K)] for x, c in enumerate(out)]
+
+
+def mane(img, girl, dye, look):
+    """The hair down the back, over clothes or bare skin: out of the head in its own colours, in one piece as far as its tips, which end one below the other, narrower the
+    further down; a sheen across it under the nape, darker towards the tips, and its shade on what is below it."""
+    px = img.load()
+    rng = random.Random(7700 + look)
+    x0, y0, _, _ = JACKET["back"]
+    bx, by, _, _ = BODY["back"]
+    cut = CUTS[rng.randrange(len(CUTS))]
+    tones = nape(img, girl, dye)
+    ends = []
+    for x in range(8 * K):
+        out = abs(x + 0.5 - 4 * K) / K  # units from the spine
+        i = min(3, int(out))
+        tip = cut[i] + (rng.random() - 0.5) * 1.2 - (0.5 if x % 3 == 2 else 0.0)
+        ends.append(max(2, int(round(tip * K))))
+    ends[0], ends[-1] = min(ends[0], ends[1] - 1), min(ends[-1], ends[-2] - 1)
+    for x, end in enumerate(ends):
+        for y in range(end):
+            down = y / end
+            d = STRANDS[x] * (0.5 + 0.7 * down) - 0.9 * max(0.0, down - 0.55) / 0.45
+            wave = y - 2.5 * K + abs(x + 0.5 - 4 * K) * 0.35
+            d += 0.75 * max(0.0, 1.0 - abs(wave) / K)
+            px[x0 * K + x, y0 * K + y] = shade(tones[x], max(-1.6, min(1.1, d))) + (255,)
+        for y in range(end, min(12 * K, end + K)):  # its shade
+            at = (x0 * K + x, y0 * K + y) if px[x0 * K + x, y0 * K + y][3] else (bx * K + x, by * K + y)
+            r, g, b, a = px[at]
+            k = 0.84 if y == end else 0.93
+            px[at] = (int(r * k), int(g * k), int(b * k), a)
 
 
 def of(side, look):
