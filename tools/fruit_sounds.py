@@ -100,6 +100,31 @@ FRUITS = {
         "piece.pika.light_travel": ({"light_travel": 1.0}, 1.0, 48),
         "piece.pika.reflect": ({"reflect1": 1.0, "reflect2": 1.0}, 1.0, 24),
     }),
+    "ice": ({
+        # spires bursting out of what was struck; a body frozen in an instant; frozen solid ice smashed apart
+        "erupt1": (BLAST, 0, 0.6, [layer("erupt_2", 0.38, 1.9), layer("smash_2", 0.0, 1.0, -7.0)]),
+        "erupt2": (BLAST, 0, 0.6, [layer("erupt_3", 0.0, 1.7), layer("smash_1", 0.0, 0.9, -8.0)]),
+        "snap1": (MOVE, 0, 0.3, [layer("snap_2", 0.0, 0.9), layer("erupt_3", 0.0, 0.5, -9.0, speed=1.25)]),
+        "snap2": (MOVE, 0, 0.3, [layer("snap_3", 0.0, 0.9, low=-8.0), layer("snap_2", 0.0, 0.7, -5.0, speed=1.15)]),
+        "smash1": (BLAST, 0, 0.6, [layer("smash_1", 0.0, 1.7, low=-3.0), layer("erupt_1", 0.18, 1.7, -8.0, 0.05)]),
+        "smash2": (BLAST, 0, 0.6, [layer("smash_3", 0.0, 1.7, low=-3.0), layer("erupt_1", 0.84, 1.9, -9.0, 0.05)]),
+        # Ice Age running out over the ground
+        "wave": (BLAST, 0, 1.2, [layer("wave_2", 0.0, 3.8, low=-3.0), layer("wave_1", 0.1, 3.9, -7.0)]),
+        # the pheasant's wings; a partisan thrown; the skates
+        "bird": (MOVE, 0, 0.6, [layer("bird_2", 0.05, 1.8, low=-5.0), layer("bird_1", 0.0, 1.5, -8.0, low=-6.0)]),
+        "throw1": (SMALL, 0, 0.2, [layer("throw_2", 0.0, 0.7, low=-6.0)]),
+        "throw2": (SMALL, 0, 0.2, [layer("throw_3", 0.0, 0.6, low=-6.0)]),
+        "throw3": (SMALL, 0, 0.2, [layer("throw_1", 0.05, 0.7, low=-8.0, speed=1.1)]),
+        "skate": (LOOP, 0.5, 0, [layer("skate_1"), layer("skate_2", gain=-9.0)]),
+    }, {
+        "piece.ice.erupt": ({"erupt1": 1.0, "erupt2": 1.0}, 1.0, 64),
+        "piece.ice.snap": ({"snap1": 1.0, "snap2": 1.0}, 1.0, 32),
+        "piece.ice.smash": ({"smash1": 1.0, "smash2": 1.0}, 1.0, 64),
+        "piece.ice.wave": ({"wave": 1.0}, 1.0, 80),
+        "piece.ice.bird": ({"bird": 1.0}, 1.0, 48),
+        "piece.ice.throw": ({"throw1": 1.0, "throw2": 1.0, "throw3": 1.0}, 1.0, 32),
+        "piece.ice.skate": ({"skate": 1.0}, 0.8, 32),
+    }),
 }
 
 

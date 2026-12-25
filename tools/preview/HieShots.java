@@ -9,15 +9,17 @@
  * See LICENSE, LEGAL.md and CREDITS.md.
  */
 import com.hexhaki.piece.dragon.FireMesh;
+import com.hexhaki.piece.hie.GlacierArt;
 import com.hexhaki.piece.hie.HieArt;
 
 /**
- * 3.1.9: the Hie Hie no Mi's drawn ice (hie/HieArt, the smooth glassy look the owner chose) for FxPreview, round the scene's middle (the
- * ground at 0, a body standing at the middle facing +z). The frozen ground is real blocks in the game (it cannot be drawn here); since
- * 3.2.2 the frozen bodies are drawn crystal ({@code |hblock}, {@code |hlblock} lite, {@code |hcshatter}, {@code |hlcshatter}, {@code |hfrost},
- * {@code |harm} the frost from the arm, {@code |hprison}). Shots after the camera: {@code |hshatter:age}, {@code |hburst:age:radius}, {@code |hspear:grow}, {@code |hspears:age}
- * (Partisan's spears in the air round the body), {@code |hflight:age}, {@code |horb:age}, {@code |hgather:age},
- * {@code |hpheasant:age[:scale]}, {@code |hcoat:age}, {@code |hglove:grow}, {@code |hglovehit:age}, {@code |hscatter:age}, {@code |hmist:age}.
+ * The Hie Hie no Mi's drawn ice for FxPreview, round the scene's middle (the ground at 0, a body standing at the middle facing +z). The
+ * frozen ground and the cores of Ice Age's spires are real blocks in the game and cannot be drawn here. Shots after the camera, hie/HieArt's
+ * crystal: {@code |hblock:age:life}, {@code |hcshatter:age}, their cheap forms {@code |hlblock}, {@code |hlcshatter}, {@code |hfrost:age:spread},
+ * {@code |harm:age:spread} the frost from the arm, {@code |hprison:age:life}; hie/GlacierArt's: {@code |gblow:age:size:splay[:side]},
+ * {@code |gmark:age}, {@code |gpartisan:grown[:spin]}, {@code |hspears:age} the fan of them, {@code |gflight:age}, {@code |gorb:age},
+ * {@code |hgather:age}, {@code |gbird:age[:scale]}, {@code |hcoat:age}, {@code |hglove:grow}, {@code |gglove:age}, {@code |gage:age},
+ * {@code |gskate:age}, {@code |gscatter:age}, {@code |gchill:age}.
  */
 public final class HieShots {
     private HieShots() {
@@ -50,9 +52,62 @@ public final class HieShots {
         double ez = eye[2];
         double a = move.length > 1 ? Double.parseDouble(move[1]) : 0.0;
         switch (move[0]) {
-            case "hshatter" -> HieArt.shatter(sink, -ex, 1.0 - ey, -ez, 1.2, a, 6);
-            // 3.2.2: a body frozen in crystal (the owner: "in a crystal like you had before that then shatters"), its shattering, the
-            // frost a punch leaves (frost 0 to 1), the Ice Ball's crystal prison
+            // hie/GlacierArt: gblow:age:size:spread[:side] a blow of ice (out of the ground, or driven along +x), gmark:age, gpartisan:grown[:spin],
+            // gflight:age a partisan flying
+            case "gblow" -> {
+                boolean along = move.length > 4;
+                body(sink, 2.4 - ex, -ey, -ez);
+                GlacierArt.blow(sink, -ex, (along ? 1.4 : 0.0) - ey, -ez, along ? 1 : 0, along ? 0 : 1, 0, Double.parseDouble(move[2]), Double.parseDouble(move[3]), a, 7);
+            }
+            case "gbird" -> GlacierArt.pheasant(sink, -ex, 2.0 - ey, -ez, 0, 0, 1, move.length > 2 ? Double.parseDouble(move[2]) : 2.4, a, 9);
+            case "gglove" -> {
+                body(sink, -ex, -ey, -1.0 - ez);
+                GlacierArt.gloveBlow(sink, -0.3 - ex, 1.3 - ey, -ez, 0, 0, 1, 9.0, a, 7);
+            }
+            case "gorb" -> {
+                GlacierArt.orb(sink, -ex, 1.4 - ey, -ez, 0.5, a, 11);
+                GlacierArt.wake(sink, -ex, 1.4 - ey, -0.3 - ez, 0, 0, 1, 0.5, 4.0, a, 5);
+            }
+            case "gskate" -> {
+                body(sink, -ex, -ey, -ez);
+                GlacierArt.skate(sink, -ex, -ey, -ez, 0, 1.2, 1.8, a, 7);
+            }
+            case "gscatter" -> GlacierArt.scatter(sink, -ex, 0.95 - ey, -ez, 1.8, a, 19);
+            case "gchill" -> {
+                body(sink, -ex, -ey, -ez);
+                GlacierArt.chill(sink, -ex, -ey, -ez, 1.8, 100 + a, 3);
+                GlacierArt.breath(sink, -ex, 1.55 - ey, 0.28 - ez, 0, 1, a, 4);
+            }
+            // gage:age Ice Age out of the scene's middle along +z
+            case "gage" -> {
+                body(sink, -ex, -ey, -ez);
+                double half = Math.toRadians(50.0);
+                double front = a * HieArt.SHEET_SPEED;
+                if (front < 26.0) {
+                    double[] row = new double[27];
+                    for (int i = 0; i < 9; i++) {
+                        double ang = Math.PI / 2 - half + 2.0 * half * i / 8;
+                        row[i * 3] = Math.cos(ang) * front - ex;
+                        row[i * 3 + 1] = -ey;
+                        row[i * 3 + 2] = Math.sin(ang) * front - ez;
+                    }
+                    GlacierArt.ageFront(sink, row, 9, Math.PI / 2, half, 1.0 - front / 28.0, a, 7);
+                }
+                for (int k = 0; k < GlacierArt.AGE_SPIRES; k++) {
+                    double[] p = GlacierArt.ageSpire(7, k, half, 26.0);
+                    double ang = Math.PI / 2 + p[0];
+                    double ox = Math.cos(ang);
+                    double oz = Math.sin(ang);
+                    GlacierArt.ageCluster(sink, ox * p[1] - ex, -ey, oz * p[1] - ez, ox, oz, p[2], p[3], GlacierArt.ageCore(k, p[1]) > 0, a - p[1] / HieArt.SHEET_SPEED, 7 + k * 31);
+                }
+            }
+            case "gmark" -> GlacierArt.mark(sink, -ex, 1.2 - ey, -ez, 2.0, a, 5);
+            case "gpartisan" -> GlacierArt.partisan(sink, -ex, 1.4 - ey, -ez, 0.98, 0.2, 0, 3.0, a, move.length > 2 ? Double.parseDouble(move[2]) : 0.3, 1.0, 5);
+            case "gflight" -> {
+                GlacierArt.partisan(sink, -ex, 1.4 - ey, -ez, 0, 0, 1, 3.0, 1.0, a * 0.5, 1.0, 5);
+                GlacierArt.wake(sink, -ex, 1.4 - ey, -1.2 - ez, 0, 0, 1, 0.16, 5.0, a, 5);
+            }
+            // a body frozen in crystal, its shattering, the frost a cold blow leaves (0 to 1), the Ice Ball's crystal prison
             case "hblock" -> {
                 body(sink, -ex, -ey, -ez);
                 HieArt.block(sink, -ex, -ey, -ez, 0.3, 1.9, a, move.length > 2 ? Double.parseDouble(move[2]) : 80, 5);
@@ -83,8 +138,6 @@ public final class HieShots {
                 body(sink, -ex, -ey, -ez);
                 HieArt.prison(sink, -ex, 1.4 - ey, -ez, 2.6, a, move.length > 2 ? Double.parseDouble(move[2]) : 80, 12);
             }
-            case "hburst" -> HieArt.burst(sink, -ex, 0.6 - ey, 4.0 - ez, move.length > 2 ? Double.parseDouble(move[2]) : 3.0, 1.0, a, 7);
-            case "hspear" -> HieArt.spear(sink, -ex, 1.6 - ey, 3.0 - ez, 1, 0, 0, HieArt.SPEAR_LENGTH, a, 1.0, 8);
             case "hspears" -> {
                 body(sink, -ex, -ey, -ez);
                 for (int k = 0; k < 8; k++) {
@@ -98,27 +151,13 @@ public final class HieShots {
                     double fy = 0.1;
                     double fz = 1.0;
                     double fl = Math.sqrt(fx * fx + fy * fy + fz * fz);
-                    HieArt.spear(sink, x - ex, y - ey, z - ez, fx / fl, fy / fl, fz / fl, HieArt.SPEAR_LENGTH, grow, 1.0, 40 + k);
+                    GlacierArt.partisan(sink, x - ex, y - ey, z - ez, fx / fl, fy / fl, fz / fl, HieArt.SPEAR_LENGTH, grow, 0.4 + k * 0.7, 1.0, 40 + k);
                 }
             }
-            case "hflight" -> {
-                double z = 2.0 + a * 2.4;
-                HieArt.spear(sink, -ex, 1.6 - ey, z - ez, 0, 0, 1, HieArt.SPEAR_LENGTH, 1.0, 1.0, 9);
-                HieArt.trail(sink, -ex, 1.6 - ey, z - 1.2 - ez, 0, 0, 2.4, 0.18, a, 9);
-            }
-            case "horb" -> {
-                HieArt.orb(sink, -ex, 1.4 - ey, 2.5 - ez, 0.5, a, 10);
-                HieArt.trail(sink, -ex, 1.4 - ey, 2.5 - ez, 0, 0, 2.2, 0.5, a, 10);
-            }
-            case "hgather" -> HieArt.gather(sink, -ex, 1.25 - ey, 0.6 - ez, 0.5, a, 11);
-            case "hpheasant" -> {
-                double size = move.length > 2 ? Double.parseDouble(move[2]) : 2.4;
-                HieArt.pheasant(sink, -ex, 2.6 - ey, 6.0 + a * 0.5 - ez, 0, 0, 1, size, a, 13);
-                HieArt.trail(sink, -ex, 2.6 - ey, 6.0 + a * 0.5 - ez, 0, 0, 2.0, size * 0.6, a, 13);
-            }
+            case "hgather" -> GlacierArt.gather(sink, -ex, 1.25 - ey, 0.6 - ez, 0.5, a, 11);
             case "hcoat" -> {
                 body(sink, -ex, -ey, -ez);
-                HieArt.coat(sink, -0.35 - ex, 1.3 - ey, 0.7 - ez, 0, 0, 1, 1.0, a, 16);
+                GlacierArt.coat(sink, -0.35 - ex, 1.3 - ey, 0.7 - ez, 0, 0, 1, 1.0, a, 16);
             }
             case "hglove" -> {
                 // the Ice Glove's gauntlet on the body's right hand, its grip frame's -y onto +z (a: how far it has formed, 0 to 1)
@@ -132,44 +171,7 @@ public final class HieShots {
                     }
                     sink.quad(q, argb);
                 };
-                HieArt.glove(turned, Math.min(1.0, a), 0.5);
-            }
-            case "hskate" -> {
-                // the Ice Road's skate: the body skating along +z at its speed, the wind and spray where it is
-                body(sink, -ex, -ey, -ez);
-                HieArt.skate(sink, -ex, -ey, -ez, 0, com.hexhaki.piece.server.HieMoves.SKATE_SPEED, 1.8, a, 23);
-            }
-            case "hagewind" -> {
-                // Ice Age's front a ticks out: the freezing wind and the mist row along it (the palm at the origin, the cone along +z)
-                body(sink, -ex, -ey, -ez);
-                double half = Math.toRadians(40.0);
-                double front = a * 1.4;
-                int n = 9;
-                double[] row = new double[n * 3];
-                double base = Math.PI / 2.0;
-                for (int i = 0; i < n; i++) {
-                    double ang = base - half + 2.0 * half * i / (n - 1);
-                    row[i * 3] = Math.cos(ang) * front - ex;
-                    row[i * 3 + 1] = 0.7 - ey;
-                    row[i * 3 + 2] = Math.sin(ang) * front + 1.0 - ez;
-                }
-                HieArt.mistRow(sink, row, n, 1.2 + front * 0.04, 0.5 * (1.0 - front / 24.0) + 0.1, a, 31);
-                HieArt.ageWind(sink, row, n, base, half, 1.0 - front / 24.0, a, 31);
-            }
-            case "hglovehit" -> {
-                body(sink, -ex, -ey, -ez);
-                HieArt.gloveHit(sink, -0.35 - ex, 1.3 - ey, 1.1 - ez, 0, 0, 1, com.hexhaki.piece.server.HieMoves.GLOVE_BLAST, a, 17);
-            }
-            case "hscatter" -> HieArt.scatter(sink, -ex, 0.95 - ey, -ez, 1.8, a, 19);
-            case "hmist" -> {
-                double[] pts = new double[9 * 3];
-                for (int i = 0; i < 9; i++) {
-                    double ang = Math.toRadians(-45 + 11.25 * i);
-                    pts[i * 3] = Math.sin(ang) * a * 1.5 - ex;
-                    pts[i * 3 + 1] = 0.6 - ey;
-                    pts[i * 3 + 2] = Math.cos(ang) * a * 1.5 - ez;
-                }
-                HieArt.mistRow(sink, pts, 9, 1.3, 0.45, a, 20);
+                GlacierArt.glove(turned, Math.min(1.0, a), 0.5);
             }
             default -> {
                 return false;

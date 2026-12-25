@@ -1066,6 +1066,7 @@ public final class SwordTests {
                 || java.util.Arrays.stream(com.hexhaki.piece.gura.GuraSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1)))
                 || java.util.Arrays.stream(com.hexhaki.piece.magu.MaguSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1)))
                 || java.util.Arrays.stream(com.hexhaki.piece.hie.HieSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1)))
+                || java.util.Arrays.stream(com.hexhaki.piece.hie.HieSounds.OWN).anyMatch(e -> e[0].equals(event.group(1)))
                 || java.util.Arrays.stream(com.hexhaki.piece.gear.GearSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1)))
                 || java.util.Arrays.stream(com.hexhaki.piece.noro.NoroSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1)))
                 || java.util.Arrays.stream(com.hexhaki.piece.LesserSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1))) // 5.0.7
@@ -1231,6 +1232,7 @@ public final class SwordTests {
         webSounds("uo", com.hexhaki.piece.dragon.UoSounds.EVENTS, 25);
         // the Pika Pika no Mi's: HexPiece's own (tools/fruit_sounds.py)
         fruitSounds("pika", com.hexhaki.piece.pika.PikaSounds.EVENTS, 28);
+        fruitSounds("ice", com.hexhaki.piece.hie.HieSounds.OWN, 12);
         // 3.1.1: the Gura Gura no Mi's (tools/gura_sounds.py)
         webSounds("gura", com.hexhaki.piece.gura.GuraSounds.EVENTS, 11);
         // 3.1.3: the Magu Magu no Mi's (tools/magu_sounds.py)

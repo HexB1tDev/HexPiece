@@ -1,0 +1,13 @@
+The takes are kept in input/sounds/ice; tools/fruit_sounds.py cuts, mixes and levels them.
+erupt1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+erupt2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+snap1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+snap2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+smash1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+smash2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+wave.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+bird.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+throw1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+throw2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+throw3.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+skate.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev

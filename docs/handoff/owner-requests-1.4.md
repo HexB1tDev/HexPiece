@@ -93,5 +93,7 @@ sounds: tools/fruit_sounds.py. Before every one of them: tools/dev/locked.sh (Ni
 Done: Light (1.5.7), 13 (1.5.8; a small child neither shoots nor fights, a grown one with lessons fights with the fists, guns are a partner's), 14 (1.5.8: these
 bodies have no waist, so a lean tips all of them over: whoever stands, stands upright; BondTests and AimTests hold it), 12 (1.5.9: the hold
 lifts the ground (haki/ReleaseArt), the release is a front that throws as it arrives (haki/ReleaseRules, server/Hurls) and walls stop who it
-throws; the loser of a clash alone still goes through them; a carried woman's chest moves with the steps of whoever carries her).
+throws; the loser of a clash alone still goes through them; a carried woman's chest moves with the steps of whoever carries her), Ice
+(1.6.0: hie/GlacierArt is everything that strikes, erupts or flies, hie/HieArt the crystal that holds; Ice Age's great spires stand round
+cores of real ice that server/HieMoves lays at the same places; whole moves with tools/dev/ice.sh; sounds in sounds/piece/ice).
 Open: the rest.

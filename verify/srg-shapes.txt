@@ -294,6 +294,7 @@ m_122022_ (J)Lgu;
 m_122169_ (DDD)Lgu$a;
 m_122178_ (III)Lgu$a;
 m_122429_ ()I
+m_122430_ ()I
 m_122431_ ()I
 m_122780_ (ILjava/lang/Object;)Lhn;
 m_123341_ ()I
@@ -1232,6 +1233,7 @@ m_82390_ (Leei;)Z
 m_82399_ ()Leei;
 m_82400_ (D)Leed;
 m_82425_ ()Lgu;
+m_82434_ ()Lha;
 m_82443_ ()Lbfj;
 m_82450_ ()Leei;
 m_82490_ (D)Leei;

@@ -154,7 +154,7 @@ public final class ReleaseShots {
     }
 
     /** A quad whose corners differ, in pieces small enough to show it. */
-    private static void soft(People.Canvas to, double[] q, int[] c, double[] eye) {
+    static void soft(People.Canvas to, double[] q, int[] c, double[] eye) {
         int n = c[0] == c[1] && c[1] == c[2] && c[2] == c[3] ? 1 : 5;
         for (int a = 0; a < n; a++) {
             for (int b = 0; b < n; b++) {

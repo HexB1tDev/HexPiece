@@ -583,34 +583,44 @@ public final class DragonTests {
             count[0] = 0;
             for (int k = 0; k < com.hexhaki.piece.server.HieMoves.SPEARS_MOST; k++) {
                 double[] slot = com.hexhaki.piece.hie.HieArt.slot(k);
-                com.hexhaki.piece.hie.HieArt.spear(sink, -slot[0], slot[1] - 1.62, -slot[2], 0, 0, 1, com.hexhaki.piece.hie.HieArt.SPEAR_LENGTH,
-                    age / 4.0, 1.0, 40 + k);
-                com.hexhaki.piece.hie.HieArt.spear(sink, -3 + k, 0.5, 3.0 + age * 2.4, 0, 0, 1, com.hexhaki.piece.hie.HieArt.SPEAR_LENGTH, 1.0, 1.0, 50 + k);
-                com.hexhaki.piece.hie.HieArt.trail(sink, -3 + k, 0.5, 2.0 + age * 2.4, 0, 0, 2.4, 0.16, age, 50 + k);
-                com.hexhaki.piece.hie.HieArt.burst(sink, -3 + k, 0.0, 14.0, 0.9, 0.3, (age + k * 2) % 34, 60 + k);
+                com.hexhaki.piece.hie.GlacierArt.partisan(sink, -slot[0], slot[1] - 1.62, -slot[2], 0, 0, 1, com.hexhaki.piece.hie.HieArt.SPEAR_LENGTH,
+                    Math.min(1.0, age / 4.0), 0.4, 1.0, 40 + k);
+                com.hexhaki.piece.hie.GlacierArt.partisan(sink, -3 + k, 0.5, 3.0 + age * 3.2, 0, 0, 1, com.hexhaki.piece.hie.HieArt.SPEAR_LENGTH, 1.0, age * 0.5, 1.0, 50 + k);
+                com.hexhaki.piece.hie.GlacierArt.wake(sink, -3 + k, 0.5, 2.0 + age * 3.2, 0, 0, 1, 0.14, 5.5, age, 50 + k);
+                com.hexhaki.piece.hie.GlacierArt.blow(sink, -3 + k, 0.0, 14.0, 0, 1, 0, 1.25, 0.45, (age + k * 2) % 34, 60 + k);
             }
             check(count[0], finite[0], "Partisan", age);
             count[0] = 0;
-            com.hexhaki.piece.hie.HieArt.pheasant(sink, 0, 0.5, 6.0 + age * 0.4, 0, 0, 1, com.hexhaki.piece.server.HieMoves.PHEASANT_SCALE, age, 13);
-            com.hexhaki.piece.hie.HieArt.trail(sink, 0, 0.5, 6.0 + age * 0.4, 0, 0, 1.6, 1.4, age, 13);
-            com.hexhaki.piece.hie.HieArt.burst(sink, 0, -0.5, 12.0, 4.5, 1.0, age, 14);
+            com.hexhaki.piece.hie.GlacierArt.pheasant(sink, 0, 0.5, 6.0 + age * 0.4, 0, 0, 1, com.hexhaki.piece.server.HieMoves.PHEASANT_SCALE, age, 13);
+            com.hexhaki.piece.hie.GlacierArt.wake(sink, 0, 0.5, 6.0 + age * 0.4, 0, 0, 1, 1.2, 4.9, age, 13);
+            com.hexhaki.piece.hie.GlacierArt.blow(sink, 0, -0.5, 12.0, 0, 0, 1, 5.0, 0.85, age, 14);
             check(count[0], finite[0], "Pheasant Beak", age);
             count[0] = 0;
-            com.hexhaki.piece.hie.HieArt.gather(sink, 0.4, -0.3, 0.8, 0.35, age % 12, 15);
-            com.hexhaki.piece.hie.HieArt.orb(sink, 0, 0, 3.0 + age * 1.6, 0.35, age, 16);
-            com.hexhaki.piece.hie.HieArt.trail(sink, 0, 0, 3.0 + age * 1.6, 0, 0, 1.6, 0.35, age, 16);
-            com.hexhaki.piece.hie.HieArt.shatter(sink, 0, -0.5, 8.0, com.hexhaki.piece.server.HieMoves.BALL_RADIUS * 1.2, age % 32, 17);
-            for (int k = 0; k < 3; k++) {
-                com.hexhaki.piece.hie.HieArt.mist(sink, -2 + 2 * k, -1.2, 8.0, 1.0, 0.3, age, 18 + k);
-            }
-            com.hexhaki.piece.hie.HieArt.mistRow(sink, row, 9, 1.6, 0.5, age, 19);
-            check(count[0], finite[0], "Ice Ball and Ice Age", age);
+            com.hexhaki.piece.hie.GlacierArt.gather(sink, 0.4, -0.3, 0.8, 0.35, age % 12, 15);
+            com.hexhaki.piece.hie.GlacierArt.orb(sink, 0, 0, 3.0 + age * 1.6, 0.35, age, 16);
+            com.hexhaki.piece.hie.GlacierArt.wake(sink, 0, 0, 3.0 + age * 1.6, 0, 0, 1, 0.35, 3.0, age, 16);
+            com.hexhaki.piece.hie.GlacierArt.mark(sink, 0, -0.5, 8.0, com.hexhaki.piece.server.HieMoves.BALL_RADIUS * 2.7, age % 14, 17);
+            com.hexhaki.piece.hie.GlacierArt.fog(sink, 0, -1.2, 8.0, 0.4, 3.5, 12, age % 20, 20.0, 18);
+            com.hexhaki.piece.hie.GlacierArt.snow(sink, 0, -0.5, 8.0, 4.0, 34, age % 24, 24.0, 19);
+            check(count[0], finite[0], "the Ice Ball", age);
+            // Ice Age: the front running out, then the whole field standing and breaking
             count[0] = 0;
-            com.hexhaki.piece.hie.HieArt.gloveHit(sink, 0, -0.35, 0.8, 0, 0, 1, com.hexhaki.piece.server.HieMoves.GLOVE_BLAST, age % 21, 20);
-            com.hexhaki.piece.hie.HieArt.glove(sink, Math.min(1.0, age / 4.0), 0.5);
-            com.hexhaki.piece.hie.HieArt.coat(sink, 0.4, -0.3, 0.8, 0, 0, 1, 1.0, age, 21);
-            com.hexhaki.piece.hie.HieArt.scatter(sink, 0, -0.7, 3.0, 1.8, age % 15, 22);
-            com.hexhaki.piece.hie.HieArt.burst(sink, 0, -0.4, 3.0, 2.4, 1.0, age, 23);
+            com.hexhaki.piece.hie.GlacierArt.ageFront(sink, row, 9, 1.57, 0.87, 0.8, age, 19);
+            for (int k = 0; k < com.hexhaki.piece.hie.GlacierArt.AGE_SPIRES; k++) {
+                double[] spire = com.hexhaki.piece.hie.GlacierArt.ageSpire(19, k, com.hexhaki.piece.server.HieMoves.AGE_HALF, com.hexhaki.piece.server.HieMoves.AGE_REACH);
+                com.hexhaki.piece.hie.GlacierArt.ageCluster(sink, Math.sin(spire[0]) * spire[1], -1.6, Math.cos(spire[0]) * spire[1], Math.sin(spire[0]), Math.cos(spire[0]),
+                    spire[2], spire[3], com.hexhaki.piece.hie.GlacierArt.ageCore(k, spire[1]) > 0, age * 1.4 - spire[1] / com.hexhaki.piece.hie.HieArt.SHEET_SPEED, 19 + k * 31);
+            }
+            check(count[0], finite[0], "Ice Age", age);
+            count[0] = 0;
+            com.hexhaki.piece.hie.GlacierArt.gloveBlow(sink, 0, -0.35, 0.8, 0, 0, 1, com.hexhaki.piece.server.HieMoves.GLOVE_BLAST, age % 35, 20);
+            com.hexhaki.piece.hie.GlacierArt.glove(sink, Math.min(1.0, age / 4.0), 0.5);
+            com.hexhaki.piece.hie.GlacierArt.coat(sink, 0.4, -0.3, 0.8, 0, 0, 1, 1.0, age, 21);
+            com.hexhaki.piece.hie.GlacierArt.scatter(sink, 0, -0.7, 3.0, 1.8, age % 14, 22);
+            com.hexhaki.piece.hie.GlacierArt.blow(sink, 0, -0.4, 3.0, 0, 0.2, 1, 3.2, 0.55, age, 23);
+            com.hexhaki.piece.hie.GlacierArt.skate(sink, 0, -1.6, 0.5, 0, 1.35, 1.8, age, 24);
+            com.hexhaki.piece.hie.GlacierArt.chill(sink, 0, -1.6, 2.0, 1.8, age, 25);
+            com.hexhaki.piece.hie.GlacierArt.breath(sink, 0, 0, 2.0, 0, 1, age, 26);
             check(count[0], finite[0], "the Ice Glove, the ice fist and the ice body", age);
             // 3.2.2: a crowd frozen in crystal by Ice Age (client/hie/HieFx: FULL_FROZEN in full, the rest lite), shattering (FULL_SHATTERS
             // in full), with the Ice Ball's prison breaking beside them

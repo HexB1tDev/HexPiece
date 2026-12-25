@@ -97,7 +97,7 @@ public final class PieceNetwork {
      * 107 (1.5.1): the blockade and the shelling on the same gauge (S2CWanted.ship: landing/LandingRules.RINGED, SHELLED).
      * 108 (1.5.3): the head effects (S2CProfile.head; S2CLegend: crests, head).
      * 109 (1.5.8): the family's page (C2SFamily 117, S2CFamily 118), three more answers in a talk. */
-    private static final String PROTOCOL = "110";
+    private static final String PROTOCOL = "111";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;

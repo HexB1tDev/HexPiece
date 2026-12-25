@@ -121,8 +121,9 @@ public final class PieceSounds {
             String name = event[0];
             BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
         }
-        // 3.1.9: the Hie Hie no Mi's (CC0 recordings from Freesound.org, hie/HieSounds)
-        for (String[] event : com.hexhaki.piece.hie.HieSounds.EVENTS) {
+        // the Hie Hie no Mi's (CC0 recordings from Freesound.org, and HexPiece's own in sounds/piece/ice: hie/HieSounds)
+        for (String[] event : java.util.stream.Stream.concat(java.util.Arrays.stream(com.hexhaki.piece.hie.HieSounds.EVENTS),
+            java.util.Arrays.stream(com.hexhaki.piece.hie.HieSounds.OWN)).toArray(String[][]::new)) {
             String name = event[0];
             BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
         }

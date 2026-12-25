@@ -34,19 +34,15 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * A body frozen solid by the Hie Hie no Mi. 3.2.2 (the owner: "the ice sometimes melts" and "I think like the entity should be like in a
- * crystal like you had before that then shatters"): no block of the world changes any more (3.1.9's real ice blocks melted into water by
- * any light); every client draws the body held in hie/HieArt's cut crystal (client/hie/HieFx), cracking over its last
- * {@link #CRACK_TICKS} ticks and shattering into crystal shards. It is held exactly where it froze (put back if it drifts, no gravity, its
- * legs slowed to nothing), it strikes nothing (its blows and shots cancelled, as a Water Prison's). When its time is up, or once it has
- * taken {@link #BREAKS} damage, or the next time the one who froze it strikes it ("when you hit them again, you can shatter them"), it
- * shatters with a last bite of damage.
- * <p>
- * The frost (the owner: "imagine whenever an entity punches you that doesn't have Haki on, their limbs that they hit with like turn blue"
- * and "whenever you left-click someone. You should be able to, like, freeze them slowly, and when we punch them a certain number of times,
- * they get completely frozen, and when you hit them again, you can shatter them"): every cold hit ({@link #frost}) leaves the body bluer
- * and slower; the {@link #FROST_FULL}th within {@link #FROST_KEEP} ticks of the last freezes it solid. The Ice fruit's own punches in fruit
- * mode frost what they hit ({@link #punch}); a bare-handed blow on the body of ice frosts the attacker from the arm (server/HieMoves.dodged).
+ * A body frozen solid by the Hie Hie no Mi: every client draws it held in hie/HieArt's cut crystal (client/hie/HieFx), cracking over its last
+ * {@link #CRACK_TICKS} ticks and shattering into shards; no block of the world changes for it. It is held exactly where it froze (put back
+ * if it drifts, no gravity, its legs slowed to nothing) and strikes nothing (its blows and shots cancelled, as a Water Prison's). When its
+ * time is up, or once it has taken {@link #BREAKS} damage, or the next time the one who froze it strikes it, it shatters with a last bite
+ * of damage; smashed by that blow, its shards fly into whoever stands close (server/HieMoves.shards).
+ *
+ * <p>The frost: every cold hit ({@link #frost}) leaves the body bluer and slower; the {@link #FROST_FULL}th within {@link #FROST_KEEP}
+ * ticks of the last freezes it solid. The Ice fruit's own punches in fruit mode frost what they hit ({@link #punch}); a bare-handed blow on
+ * the body of ice frosts the attacker from the arm that struck (server/HieMoves.dodged).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class HieFreeze {
@@ -166,7 +162,7 @@ public final class HieFreeze {
         PieceNetwork.around(body, new S2CUoFx(HieMoves.FREEZE, body.m_19879_(), owner.m_19879_(), at.f_82479_, at.f_82480_, at.f_82481_, 0, 0, 0,
             body.m_20206_(), inBall ? 1.0F : 0.0F, 0.0F, (float) (body.m_20205_() * 0.5), ticks));
         if (old == null) {
-            HieMoves.sound(owner, at.m_82520_(0, body.m_20206_() * 0.5, 0), HieSounds.FREEZE, 1.1F, 0.9F + level.m_213780_().m_188501_() * 0.2F);
+            HieMoves.sound(owner, at.m_82520_(0, body.m_20206_() * 0.5, 0), HieSounds.SNAP, 1.2F, 0.9F + level.m_213780_().m_188501_() * 0.2F);
         }
         return true;
     }
@@ -214,14 +210,18 @@ public final class HieFreeze {
         }
         Vec3 middle = body.m_20182_().m_82520_(0, body.m_20206_() * 0.5, 0);
         PieceNetwork.around(body, new S2CUoFx(HieMoves.THAW, body.m_19879_(), hold.owner.m_19879_(), middle.f_82479_, middle.f_82480_,
-            middle.f_82481_, 0, 0, 0, 0, shatter ? 1.0F : 0.0F, hold.ball && !hold.smashed ? 1.0F : 0.0F, (float) Math.max(0.9, body.m_20206_() * 0.7), 0));
+            middle.f_82481_, 0, 0, 0, hold.smashed ? 1.0F : 0.0F, shatter ? 1.0F : 0.0F, hold.ball && !hold.smashed ? 1.0F : 0.0F, (float) Math.max(0.9, body.m_20206_() * 0.7), 0));
         if (shatter && body.m_6084_()) {
             if (hold.owner.m_6084_()) {
                 HieMoves.hurt(hold.owner, body, hold.smashed ? SMASH_DAMAGE : SHATTER_DAMAGE);
             }
             if (!hold.ball || hold.smashed) {
-                HieMoves.sound(hold.owner, middle, HieSounds.SHATTER, hold.smashed ? 1.2F : 0.9F, 0.95F + hold.level.m_213780_().m_188501_() * 0.2F);
+                HieMoves.sound(hold.owner, middle, hold.smashed ? HieSounds.SMASH : HieSounds.SHATTER, hold.smashed ? 1.3F : 0.9F,
+                    0.95F + hold.level.m_213780_().m_188501_() * 0.2F);
             }
+        }
+        if (hold.smashed && hold.owner.m_6084_()) {
+            HieMoves.shards(hold.owner, middle, HieMoves.SHARDS, body);
         }
     }
 
@@ -287,9 +287,8 @@ public final class HieFreeze {
     }
 
     /**
-     * {@code owner} strikes {@code body} on purpose (a punch, a spear, a cut of the saber): if it froze that body at least
-     * {@link #SMASH_AFTER} ticks ago, the crystal shatters on the next tick with {@link #SMASH_DAMAGE} ("when you hit them again, you can
-     * shatter them"). Returns whether it will.
+     * {@code owner} strikes {@code body} on purpose (a punch, a spear): if it froze that body at least
+     * {@link #SMASH_AFTER} ticks ago, the crystal shatters on the next tick with {@link #SMASH_DAMAGE}. Returns whether it will.
      */
     public static boolean smash(ServerPlayer owner, LivingEntity body) {
         Hold hold = HELD.get(body.m_19879_());

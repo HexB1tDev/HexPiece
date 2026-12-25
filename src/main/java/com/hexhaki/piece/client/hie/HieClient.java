@@ -13,7 +13,7 @@ package com.hexhaki.piece.client.hie;
 import com.hexhaki.fruit.Fruit;
 import com.hexhaki.fruit.FruitMove;
 import com.hexhaki.fruit.client.ClientKit;
-import com.hexhaki.piece.hie.HieArt;
+import com.hexhaki.piece.hie.GlacierArt;
 import com.hexhaki.piece.pika.LightArt;
 import com.hexhaki.piece.server.HieKit;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -89,7 +89,7 @@ final class HieClient implements ClientKit {
         HieFx.Writer writer = new HieFx.Writer();
         writer.buffer = buffers.m_6299_(RenderType.m_269166_());
         writer.matrix = pose.m_85850_().m_252922_();
-        HieArt.glove(writer, grow, shimmer % 1.0);
+        GlacierArt.glove(writer, grow, shimmer % 1.0);
         if (buffers instanceof MultiBufferSource.BufferSource source) {
             source.m_109912_(RenderType.m_269166_());
         }

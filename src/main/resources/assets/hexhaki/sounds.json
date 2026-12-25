@@ -6550,5 +6550,89 @@
         "attenuation_distance": 80
       }
     ]
+  },
+  "piece.ice.erupt": {
+    "subtitle": "subtitles.hexhaki.piece.ice.erupt",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/ice/erupt1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "hexhaki:piece/ice/erupt2",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.ice.snap": {
+    "subtitle": "subtitles.hexhaki.piece.ice.snap",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/ice/snap1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "hexhaki:piece/ice/snap2",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.ice.smash": {
+    "subtitle": "subtitles.hexhaki.piece.ice.smash",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/ice/smash1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "hexhaki:piece/ice/smash2",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.ice.wave": {
+    "subtitle": "subtitles.hexhaki.piece.ice.wave",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/ice/wave",
+        "attenuation_distance": 80
+      }
+    ]
+  },
+  "piece.ice.bird": {
+    "subtitle": "subtitles.hexhaki.piece.ice.bird",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/ice/bird",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "piece.ice.throw": {
+    "subtitle": "subtitles.hexhaki.piece.ice.throw",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/ice/throw1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "hexhaki:piece/ice/throw2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "hexhaki:piece/ice/throw3",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.ice.skate": {
+    "subtitle": "subtitles.hexhaki.piece.ice.skate",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/ice/skate",
+        "volume": 0.8,
+        "attenuation_distance": 32
+      }
+    ]
   }
 }

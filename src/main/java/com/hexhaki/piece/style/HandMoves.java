@@ -101,6 +101,9 @@ public final class HandMoves {
         {6, -0.42, 0.02, -0.2, 0, 44, 14}, {10, -0.44, 0.0, -0.2, 0, 48, 14}, {16, 0, 0, 0, 0, 0, 0}};
     static final double[][] SWEEP_BACK = {{0, 0, 0, 0, 0, 0, 0}, {1, -0.36, 0.04, -0.14, 0, 34, 10}, {3, 0.26, 0.0, -0.08, 0, -34, -6},
         {8, 0, 0, 0, 0, 0, 0}};
+    /** Pheasant Beak: the arm flung up and back like a wing (3), swept forward (4) and held after the bird, let down. */
+    static final double[][] WINGS = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.26, 0.2, 0.05, 32, -22, -16}, {5, -0.12, 0.02, -0.28, -8, 10, 0},
+        {9, -0.13, 0.04, -0.29, -10, 10, 0}, {17, 0, 0, 0, 0, 0, 0}};
     static final double[][] POINT = {{0, 0, 0, 0, 0, 0, 0}, {2, -0.12, 0.06, -0.24, 6, 8, 0}};
     static final double[][] POINT_TAP = {{0, 0, 0, 0, 0, 0, 0}, {2, -0.12, 0.06, -0.24, 6, 8, 0}, {5, -0.12, 0.06, -0.24, 6, 8, 0},
         {8, 0, 0, 0, 0, 0, 0}};
@@ -528,7 +531,7 @@ public final class HandMoves {
             case "hie_grab_reach" -> new Move(POINT, 0.2);
             case "hie_grab", "hie_road_punch" -> new Move(BIG, 0);
             case "hie_ball_gather" -> new Move(DRAWN, 0.6);
-            case "hie_pheasant" -> new Move(SWEEP, 0);
+            case "hie_pheasant" -> new Move(WINGS, 0);
             case "hie_ice_age" -> new Move(DOWN, 0);
             case "hie_road_slide" -> new Move(COCKED, 0.3);
             case "hie_glove" -> new Move(GLOVE, 0.4);
