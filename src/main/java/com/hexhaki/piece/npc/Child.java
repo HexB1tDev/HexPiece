@@ -508,7 +508,7 @@ public class Child extends PathfinderMob implements Acts {
             }
             return; // it stays exactly where it was put
         }
-        if (this.marvelling(now)) {
+        if (this.marvelling(now) || com.hexhaki.piece.server.DialogueServer.comes(this, level, now)) {
             return;
         }
         if (this.talkWith != null && now < this.talkUntil && this.talkWith.m_6084_()) {

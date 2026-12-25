@@ -22,11 +22,21 @@ import net.minecraftforge.network.NetworkEvent;
  * with them (4.2.0: and its tag, and which page it is, 0 the talk's own, 1 the topics, 2 a child's lessons; "YOUR SPOUSE", "EXPECTING", "" for none), what it says, and the answers (npc/SeaTalk.Choice ordinals, each with its words, "" for the answer's own). A page with no
  * answers ends the talk. Opens the talk screen, or turns its page.
  */
-public record S2CSeaTalk(int npc, String name, String title, String temper, int speaker, int look, int regard, boolean ally, String tag,
-                         int page, String line, int[] choices, String[] labels) {
+public record S2CSeaTalk(int npc, String name, String title, String temper, int speaker, int look, int regard, boolean ally, boolean partner, String tag,
+                         int page, String line, String subject, int mood, int creed, int[] choices, String[] labels, int[] stands) {
     /** Longest text sent (characters) and the most answers on a page. */
     static final int MAX_TEXT = 1024;
     public static final int MOST = 12;
+
+    /** The talk with {@code npc} over. */
+    public static S2CSeaTalk over(int npc) {
+        return new S2CSeaTalk(npc, "", "", "", 0, 0, 0, false, false, "", 0, "", "", -1, -1, new int[0], new String[0], new int[0]);
+    }
+
+    /** What answer {@code i} stands for (npc/Dialogue.Word), -1 for nothing. */
+    public int stands(int i) {
+        return i < this.stands.length ? this.stands[i] : -1;
+    }
 
     public String label(int i) {
         return i < this.labels.length && this.labels[i] != null ? this.labels[i] : "";
@@ -41,14 +51,19 @@ public record S2CSeaTalk(int npc, String name, String title, String temper, int 
         buffer.writeByte(m.look);
         buffer.writeInt(m.regard);
         buffer.writeBoolean(m.ally);
+        buffer.writeBoolean(m.partner);
         text(buffer, m.tag);
         buffer.writeByte(m.page);
         text(buffer, m.line);
+        text(buffer, m.subject);
+        buffer.writeByte(m.mood);
+        buffer.writeByte(m.creed);
         int count = Math.min(m.choices.length, MOST);
         buffer.writeByte(count);
         for (int i = 0; i < count; i++) {
             buffer.writeByte(m.choices[i]);
             text(buffer, m.label(i));
+            buffer.writeByte(m.stands(i));
         }
     }
 
@@ -61,17 +76,23 @@ public record S2CSeaTalk(int npc, String name, String title, String temper, int 
         int look = buffer.readByte();
         int regard = buffer.readInt();
         boolean ally = buffer.readBoolean();
+        boolean partner = buffer.readBoolean();
         String tag = text(buffer);
         int page = buffer.readByte();
         String line = text(buffer);
+        String subject = text(buffer);
+        int mood = buffer.readByte();
+        int creed = buffer.readByte();
         int count = Math.max(0, Math.min(MOST, buffer.readByte()));
         int[] choices = new int[count];
         String[] labels = new String[count];
+        int[] stands = new int[count];
         for (int i = 0; i < count; i++) {
             choices[i] = buffer.readByte();
             labels[i] = text(buffer);
+            stands[i] = buffer.readByte();
         }
-        return new S2CSeaTalk(npc, name, title, temper, speaker, look, regard, ally, tag, page, line, choices, labels);
+        return new S2CSeaTalk(npc, name, title, temper, speaker, look, regard, ally, partner, tag, page, line, subject, mood, creed, choices, labels, stands);
     }
 
     static void text(FriendlyByteBuf buffer, String text) {

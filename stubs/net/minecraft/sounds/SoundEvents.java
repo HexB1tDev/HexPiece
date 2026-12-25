@@ -3,4 +3,5 @@ package net.minecraft.sounds;
 
 public class SoundEvents {
     /** UI_BUTTON_CLICK (2.2.4, as the original's Ability Book uses it) */ public static net.minecraft.core.Holder.Reference<SoundEvent> f_12490_;
+    /** ITEM_PICKUP (a voice in the conversation screen) */ public static SoundEvent f_12019_;
 }

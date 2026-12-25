@@ -49,7 +49,7 @@ public final class SeaTalkServer {
     /** Where the talks are kept on the NPC, how far a player may stand from it, how long it waits for an answer (ticks). */
     static final String TALKS = "HexPieceTalks";
     static final double REACH = 8.0;
-    static final int WAIT = 400;
+    static final int WAIT = 1200;
     /** How many fighters may sail with one player, how far they are counted, how long a grudge lasts (ticks). */
     static final int MOST_ALLIES = 3;
     static final double ALLIES_RANGE = 160.0;
@@ -67,16 +67,18 @@ public final class SeaTalkServer {
         /** Heart to heart (server/HeartServer): what about, the second page of it, one under way, one had. */
         HEART, HEART_MORE, SAY, SAID,
         /** A question of "How well do I know you?" (server/LongingServer). */
-        QUIZ
+        QUIZ,
+        /** What there is to talk about, and a conversation under way (server/DialogueServer). */
+        TALK, SCENE
     }
 
-    /** A talk under way: with which NPC, the answers offered, which page is open. */
     /** 5.4.9: the talk with {@code npc} left on its last page (only the way out), as an insult's last words leave it. */
     static void lastPage(ServerPlayer player, LivingEntity npc) {
         TALKING.put(player.m_20148_(), new Talking(npc.m_19879_(), List.of(), Mode.MAIN));
     }
 
-        record Talking(int npc, List<SeaTalk.Choice> offered, Mode mode) {
+    /** A talk under way: with which NPC, the answers offered, which page is open. */
+    record Talking(int npc, List<SeaTalk.Choice> offered, Mode mode) {
     }
 
     private static final Map<UUID, Talking> TALKING = WorldMemory.of(new HashMap<>());
@@ -158,6 +160,9 @@ public final class SeaTalkServer {
         if (c == null || !SeaTalk.talks(c)) {
             return false;
         }
+        if (DialogueServer.answered(player, npc, c)) {
+            return true; // there is something they have to say first
+        }
         if (HeartServer.answered(player, npc, c)) {
             return true; // it had begun one itself, and this is the player's ear for it
         }
@@ -184,6 +189,12 @@ public final class SeaTalkServer {
         SeaTalk.Context c = context(player, npc);
         if (c == null) {
             close(player, npc);
+            return;
+        }
+        if (choice == SeaTalk.Choice.LEAVE) {
+            DialogueServer.left(player, npc);
+        } else if (choice == SeaTalk.Choice.TALK || choice.ask() >= 0 || choice.answer() >= 0) {
+            DialogueServer.heard(player, npc, c, choice);
             return;
         }
         if (talking.mode() == Mode.LESSONS && choice.topic() >= 0 && npc instanceof Child child) {
@@ -340,7 +351,7 @@ public final class SeaTalkServer {
                 return;
             }
             default -> {
-                if (talking.mode().ordinal() > Mode.HEART.ordinal() && reply.effect() == SeaTalk.Effect.BACK && after.family().partner()) {
+                if (talking.mode().ordinal() > Mode.HEART.ordinal() && talking.mode().ordinal() < Mode.TALK.ordinal() && reply.effect() == SeaTalk.Effect.BACK && after.family().partner()) {
                     HeartServer.about(player, npc, after, reply.line()); // back to what there is to talk about
                     return;
                 }
@@ -449,7 +460,16 @@ public final class SeaTalkServer {
 
     // ------------------------------------------------------------------------------------------------------ the pages
 
+    /** What a page of a conversation has besides its words: what it is about, how they say it, what each answer stands for (npc/Dialogue). */
+    record Tone(String subject, int mood, int[] stands) {
+        static final Tone NONE = new Tone("", -1, new int[0]);
+    }
+
     static void send(ServerPlayer player, LivingEntity npc, SeaTalk.Context c, SeaTalk.Page page, Mode mode) {
+        send(player, npc, c, page, mode, Tone.NONE);
+    }
+
+    static void send(ServerPlayer player, LivingEntity npc, SeaTalk.Context c, SeaTalk.Page page, Mode mode, Tone tone) {
         if (npc instanceof Child child && !child.age().talks()) {
             // nothing but its own few words, whatever the occasion
             page = new SeaTalk.Page(com.hexhaki.piece.family.ChildLines.own(child.age(), page.line(), c.seed() + c.regard(), c.family().kid().parentWord()),
@@ -473,9 +493,10 @@ public final class SeaTalkServer {
         int look = npc instanceof SeaFighter fighter ? fighter.look() : npc instanceof Civilian civilian ? civilian.look()
             : npc instanceof Child child ? child.look() : 0;
         PieceNetwork.sendTo(player, new S2CSeaTalk(npc.m_19879_(), c.given(), SeaTalk.title(c), c.temper().label, c.speaker().ordinal(), look,
-            c.regard(), c.ally(), SeaTalk.tag(c), mode.ordinal(), page.line(), choices, labels));
-        // Said out loud, over its head
-        Bubbles.say(npc, page.line());
+            c.regard(), c.ally(), c.family().partner(), SeaTalk.tag(c), mode.ordinal(), page.line(), tone.subject(), tone.mood(),
+            DialogueServer.creed(player, npc, c), choices, labels, tone.stands()));
+        // Said out loud for whoever else stands near: the player reads it in the conversation itself
+        Bubbles.say(npc, page.line(), player);
     }
 
     /** Ends {@code player}'s talk: the screen closed, the NPC free to go (unless another player has its ear by now). */
@@ -488,8 +509,7 @@ public final class SeaTalkServer {
         } else if (npc instanceof Child child) {
             child.letGo(player);
         }
-        PieceNetwork.sendTo(player, new S2CSeaTalk(npc == null ? -1 : npc.m_19879_(), "", "", "", 0, 0, 0, false, "", 0, "", new int[0],
-            new String[0]));
+        PieceNetwork.sendTo(player, S2CSeaTalk.over(npc == null ? -1 : npc.m_19879_()));
     }
 
     // ------------------------------------------------------------------------------------------------------ what it remembers
@@ -704,6 +724,18 @@ public final class SeaTalkServer {
             }
         }
         return false;
+    }
+
+    /** Struck in the middle of a talk: it is over at once, there are other things to see to. */
+    @SubscribeEvent
+    public static void struck(net.minecraftforge.event.entity.living.LivingHurtEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && event.getSource().m_7639_() instanceof LivingEntity foe && foe != player) {
+            Talking talking = TALKING.get(player.m_20148_());
+            if (talking != null) {
+                DialogueServer.dropped(player);
+                close(player, player.m_9236_().m_6815_(talking.npc()) instanceof LivingEntity npc ? npc : null);
+            }
+        }
     }
 
     /** A player left: their talk ends. */

@@ -173,6 +173,7 @@ public final class Quests {
         if (player == null || count <= 0 || player.m_213877_()) {
             return;
         }
+        DialogueServer.deed(player, deed, detail, count); // what the people who know them have to say about it
         WorldEvents.deed(player, deed, detail, count); // phase 6: what the deed is worth to the event on now
         if (OpMode.on(player)) {
             return; // op mode: every quest reads as done, none is counted

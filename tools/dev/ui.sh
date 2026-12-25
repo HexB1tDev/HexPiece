@@ -1,11 +1,12 @@
 #!/bin/bash
 # ui.sh OUT.png COLUMNS PAGE PICTURE...: the menus drawn by tools/preview/UiPreview from quick.sh's classes (run that first), the named
 # pictures of PAGE (masteries: also the bank, the market, the map, the deed, the helm and the crossing) joined into one. ASCII: the game's own
-# font sheet (textures/font/ascii.png of a game jar) when there is one at hand; without it the letters are the preview's.
+# font sheet (textures/font/ascii.png of a game jar) when there is one at hand; without it the letters are the preview's. BEHIND: a folder of
+# pictures to stand behind the conversations (PICTURE.png each, people.sh's talk: shots).
 . "$(dirname "$0")/env.sh"; cd "$R"; out=$(realpath -m "$1"); cols=$2; page=$3; shift 3; U=$W/ui; J=$G/classes:$G/stubs:$JAR:$G/base.jar
 rm -rf "$U"; mkdir -p "$U/classes" "$U/pictures"
 javac -nowarn -encoding UTF-8 -proc:none -cp "$J" -sourcepath tools/preview -d "$U/classes" tools/preview/UiPreview.java 2>&1 | q | head -10
-timeout 100 java ${ASCII:+-Dascii=$ASCII} -cp "src/main/resources:$U/classes:$J" UiPreview "$U/pictures" "$page" 2>&1 | q | tail -5
+timeout 100 java ${ASCII:+-Dascii=$ASCII} ${BEHIND:+-Dbehind=$BEHIND} -cp "src/main/resources:$U/classes:$J" UiPreview "$U/pictures" "$page" 2>&1 | q | tail -5
 python3 - "$U/pictures" "$out" "$cols" "$@" <<'P'
 import sys
 from PIL import Image

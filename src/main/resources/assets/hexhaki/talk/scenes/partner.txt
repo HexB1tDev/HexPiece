@@ -1,0 +1,720 @@
+# The one who loves the player: what they bring up themselves because of something the player did, and what there is to talk about
+# (npc/Dialogue has the form of it, server/DialogueServer runs it).
+
+# ====================================================================== what the player did
+
+=== p.blood.first | blood>=12 | The blood on your hands |
+> (worried) {Player}. Sit down a moment. People are counting. They say {blood} didn't make it home because of you. I need to hear it from you, not from them.
+* justice | They hurt people who couldn't fight back. I stopped them.
+  >+ (proud) ...Then I'd have done the same. I just hate that it had to be your hands.
+  >- (thinking) That's what every one of them would say too, you know. With the same face.
+  > (calm) And you're sure? Of every single one?
+  ** honest | No. Not of every one.
+     > (tender) Thank you for not lying to me. Carry that. It's heavy because it should be. I'll carry the other end.
+  ** justice | Someone has to be sure. The sea won't be.
+     > (worried) Just don't become the thing you're stopping. I'd still love you. I'd just miss you.
+  ** mercy promise=blood | Next time I'll look for another way first.
+     > (glad) That's all I wanted. Not a saint. Just you, trying.
+* power | Out here you're strong or you're buried. I chose.
+  >+ (thinking) I know what this sea does to soft people. I just didn't think it would be you doing it.
+  >- (hurt) Strong. Is that what we're calling it? I fell for how gentle you were when nobody was looking.
+  > (worried) And when is it enough? How strong is strong enough to stop?
+  ** power | When nobody dares to touch what's mine.
+     > (sad) I'm not a thing you guard, {pet}. I'm the one who waits up.
+  ** family | When you never have to be afraid again.
+     > (tender) Then hear me. The only thing I'm afraid of is you not coming back the same.
+  ** honest | I don't know if I can stop.
+     > (tender) Come here. Then we'll find out together. Slowly. Starting with tonight.
+* family | Every one of them stood between me and coming home to you.
+  >+ (tender) ...That's not fair. How am I supposed to be angry at that?
+  > (sad) Don't put them on me. I love you. I don't want to be the reason.
+  ** sweet | You're not the reason. You're why I stop.
+     > (tender) Then stop a little sooner. For me. Come here, you're shaking.
+  ** mercy promise=blood | You're right. That was never yours to carry.
+     > (tender) No. But I'll help you put it down. Give me your word you'll try.
+* cold | Don't ask me about the sea if you can't stand the answer.
+  > (hurt) I asked because I can. I said yes to the whole of you, not just the part that smiles.
+  ** honest | ...I'm sorry. I'm tired. I don't like who I was out there.
+     > (tender) There you are. That's who I was looking for. Sit. I'll get you something warm.
+  ** cold | Then you know what you got.
+     > (hurt) I do. I'm going to go stand over there now, before I say something I mean.
+
+=== p.blood.marines | marines>=15, pirate | White coats |
+> (worried) {Marines} Marines, {player}. They had mothers. They'll send more now, and the next ones won't be boys. What are we doing?
+* freedom | Living. They'd put us in chains for the flag on our mast.
+  >+ (proud) I know. God help me, I know. And I'd still pick this over a quiet life in a cage.
+  >- (worried) Free. Always free. And always looking over our shoulder.
+  > (thinking) And if being free means running forever?
+  ** freedom | Then we run together, laughing.
+     > (glad) You make it sound like a holiday. ...Fine. But I'm packing the good blanket.
+  ** family | Then I'll make a place where we can stop.
+     > (tender) An island with your flag and my curtains. I'm holding you to that.
+* justice | They fire on villages and call it order. I won't stand for it.
+  >+ (proud) That's the one I fell for. Just promise me you still see the difference between a uniform and a man.
+  > (thinking) Some of them do. Some of them just needed the pay.
+  ** mercy | Then I'll let the ones who run, run.
+     > (tender) Thank you. Somebody's child comes home because of that sentence.
+  ** cold | The coat makes the choice for them.
+     > (sad) I hope nobody ever says that about yours.
+* tease | They started it. I just finished it {marines} times.
+  > (amused) That's terrible. That's a terrible thing to laugh at. Stop making me laugh.
+  ** sweet | I'll stop when you stop looking so worried.
+     > (tender) Then hold me until I do.
+  ** honest | I joke because it's easier.
+     > (tender) I know, {pet}. I always know. You don't have to be funny in here.
+
+=== p.blood.pirates | pirates>=15, marine | The ones you bring in |
+> (thinking) {Pirates} pirates. They're calling you a hero in the harbour. You haven't slept a whole night since. Nobody in the harbour knows that part.
+* justice | The seas are safer. That's what the coat is for.
+  >+ (proud) I know. I sleep in a house nobody burned because of people like you. I just want you to sleep in it too.
+  >- (worried) Safer for whom? You talk in your sleep, did you know? You say their names.
+  ** honest | Some of them were barely grown.
+     > (tender) Oh, {pet}. Come here. You're allowed to be right and sad at the same time.
+  ** cold | It's duty. It isn't meant to feel good.
+     > (sad) No. But it isn't meant to turn you to stone either.
+* mercy | I keep thinking some of them would have given up, if I'd asked.
+  >+ (tender) Then ask next time. You've got a voice that makes people listen. It worked on me.
+  > (calm) Maybe. Maybe they'd have put a knife in you. I'm selfish. I'd rather have you alive and wondering.
+  ** mercy promise=blood | I'm going to ask first from now on.
+     > (glad) And I'll sleep better. Look at that. Two of us saved.
+  ** family | I'd rather be alive and here too.
+     > (tender) Good. Then we agree on the important part.
+* power | They fear my name now. Fear works.
+  > (worried) It does. Until the day the wrong person is frightened of you. Like the baker's little girl. She hid when you walked past.
+  ** honest | ...She hid from me?
+     > (sad) Behind her mother. Go buy bread tomorrow. Smile. The real one.
+  ** power | She'll learn who I'm guarding her from.
+     > (thinking) I hope so. I'd hate for that to be the lesson.
+
+=== p.folk | folk>=1 | Someone who never fought |
+> (angry) They found somebody in the village. No sword. No flag. Just someone who lived there. Tell me it wasn't you. {Player}. Look at me and tell me.
+* honest | It was me. I won't lie to you.
+  > (hurt) ...They sold me bread. Do you understand? They asked how you were.
+  ** mercy promise=folk | I'll never raise a hand to people like that again. I swear it.
+     > (sad) I want to believe that so badly. Start by believing it yourself. I'll be here. I'm just going to need a while.
+  ** plain | I don't have an excuse.
+     > (sad) No. You don't. ...But you said so. Hold on to that part of you with both hands.
+  ** cold -8 | It happens.
+     > (angry) It happens? It HAPPENS? Don't touch me. Not tonight.
+* power -8 | They were in my way.
+  > (hurt) So was I, once. I stood right in your way and wouldn't move. Is that what I should be afraid of now?
+  ** sweet | Never. Never you.
+     > (sad) That's not the comfort you think it is.
+  ** honest promise=folk | ...God. No. What did I just say? I'm sorry. Never again.
+     > (sad) There. That's a person talking. Stay that person. Please.
+* freedom -4 | It was an accident. A fight got too close.
+  > (sad) Then fight further away from the people who can't. You're strong enough to choose where. That's what strong is for.
+  ** mercy promise=folk | You're right. I'll keep it away from them.
+     > (tender) That's all I'll ask. And go see the family. Not with money. With your hat in your hands.
+  ** cold | It's not always that easy.
+     > (sad) I know it isn't. I'm asking you anyway.
+
+=== p.folk.many | folk>=5 | I don't know who came home |
+> (hurt) I packed a bag. I unpacked it again. I've done that twice. {Folk} people, {player}. People who sold fish and swept their steps. Who are you when I'm not there?
+* honest +2 promise=folk | Someone I'm ashamed of. Help me stop.
+  > (sad) That's the first true thing you've said in weeks. I'm not leaving. But I'm not smiling either. Give me your word, and then keep it where I can see it.
+  ** plain | You have it.
+     > (calm) Good. Then the bag stays under the bed. Don't make me look at it again.
+* power -12 | The strongest there is.
+  > (hurt) Then I hope it keeps you warm. I won't, tonight.
+* cold -10 | If you want to go, go.
+  > (sad) I want you to ask me to stay. That's all I wanted. And you couldn't even do that.
+  ** honest +6 promise=folk | Stay. Please. I'll be better than this.
+     > (sad) ...Say it again. Slower. And then prove it for a very long time.
+
+=== p.broke.blood | broke.blood | You gave me your word |
+> (hurt) You promised me. You looked right at me and you promised. I believed you. I told people you'd changed.
+* honest +2 promise=blood | I broke it. I'm not going to dress it up. Let me try again.
+  > (sad) Once more. Because I love you, and because you didn't make me drag it out of you. But a promise is like a hull, {pet}. You can only patch it so many times.
+* justice | I had no choice. They'd have killed somebody.
+  >+ (thinking) ...Then you should have told me before the harbour did. That's all. I can live with a reason. I can't live with finding out.
+  > (sad) There's always somebody. That's why I asked you to promise, and not just to hope.
+  ** sweet | You're right. You'll hear it from me first, always.
+     > (tender) Always. Even at three in the morning. Especially then.
+* cold -6 | It was only words.
+  > (hurt) "I love you" is only words too. Should I stop believing that one as well?
+  ** honest +5 | No. God, no. That one's true. I'm sorry.
+     > (sad) Then treat them the same. All your words. Or I won't know which ones are mine.
+
+=== p.broke.folk | broke.folk | Not again |
+> (angry) No. No, don't come closer. You swore to me. On us. And there's another door in that village nobody will open again.
+* honest | I have nothing to say that would make it right.
+  > (sad) No. There isn't anything. ...At least you know that. Go wash your hands. I'll be here. I don't know why, but I'll be here.
+  ** promise=folk mercy | Never again. I'll leave my sword at the gate if I must.
+     > (sad) Do that. Do exactly that. And when they ask why, tell them.
+* power -10 | I'm not a dog on a leash.
+  > (hurt) No. A dog would have listened.
+* family | I'm losing myself. Don't let go of me.
+  >+ (tender) I've got you. I've got you. But you have to hold on too, do you hear me? I can't do it with both hands.
+  > (sad) I'm holding. My arms are tired, {player}. Hold back.
+
+=== p.kept.blood | kept.blood | You kept it |
+> (glad) Do you know what today is? Five days. Five whole days since you gave me your word, and not one story from the harbour. I counted. I count everything about you.
+* sweet | It got easier. I kept thinking about your face.
+  > (tender) This face? This one right here? Then think about it some more. Closer.
+* honest | It was hard. Twice I nearly didn't.
+  > (proud) And twice you did. That's worth more than if it had been easy. I'm so proud of you I could burst.
+* tease | Do I get a prize?
+  > (amused) You get me. You've already got me. ...Fine. You get me and the last piece of cake.
+
+=== p.kept.folk | kept.folk | The baker waved |
+> (glad) The baker waved at me this morning. Just waved, like nothing. She said you carried flour for her. You didn't tell me that.
+* mercy | I'm trying to be somebody they don't hide from.
+  > (tender) You're doing it. One sack at a time. I love you. I loved you before, but it's nicer now.
+* tease | I was hoping for free bread.
+  > (amused) Liar. You went red. You're red right now!
+* family | I want us to be able to live here with our heads up.
+  > (tender) We can. Today I walked right down the middle of the street. Nobody looked away. That was you.
+
+=== p.robbed | robbed>=2 | Somebody else's money |
+> (worried) That purse isn't yours. I know it isn't, because I know whose stitching that is. How many people did you take from this week?
+* fortune | Enough to keep us comfortable. The sea doesn't pay wages.
+  >+ (amused) ...How much is in it? No. No! I'm being cross with you. Put it away before I count it.
+  > (sad) I don't want comfortable if it has somebody's winter in it.
+  ** mercy promise=rob | Then I'll give it back. And I'm done with it.
+     > (tender) Tonight. Before supper. I'll walk with you if you're shy about it.
+  ** tease | It has very nice stitching though.
+     > (amused) Stop it. You're awful. Give it back and I'll sew you a better one.
+* power | They had it. I wanted it. That's how it goes.
+  >- (angry) And when somebody bigger wants what we have? Is that how it goes too?
+  > (worried) That's how it goes until it's our door.
+  ** honest promise=rob | ...I hadn't thought of it that way.
+     > (calm) Think of it that way. Every time. Then come home with clean pockets.
+  ** power | Let them try our door.
+     > (sad) That's not an answer, {pet}. That's just a taller fence.
+* justice | They got rich off people with nothing. I evened it out.
+  > (thinking) Then the people with nothing should have it. Not the hook behind our door.
+  ** mercy | You're right. I'll see that they do.
+     > (proud) There's my {looks} outlaw. Go on. I'll keep your supper hot.
+  ** fortune | Even heroes have to eat.
+     > (amused) Heroes eat what they're given and say thank you. Sit down.
+
+=== p.broke.rob | broke.rob | Clean pockets, you said |
+> (sad) Clean pockets. That was the promise. I found a ring in your coat and for one stupid second I thought it was for me.
+* honest promise=rob | I took it. I'm sorry. For both of those things.
+  > (sad) Take it back to its finger. And next time you want to surprise me, bring me a flower somebody left growing.
+* fortune | I got it for you.
+  > (hurt) You got it from someone. That's not the same word.
+  ** honest promise=rob | No. It isn't. I'll return it.
+     > (calm) Good. I'd wear a bit of rope if it was really from you.
+* cold -5 | You used to like presents.
+  > (hurt) I used to like where they came from.
+
+=== p.sunk | sunk>=3 | The ships that didn't come back |
+> (thinking) {Sunk} ships. You sent {sunk} ships to the bottom. I watched the gulls circle this morning and wondered what they were circling.
+* power | Nobody takes the sea from us now.
+  >+ (amused) I shouldn't like how you said that. I do. It's a problem.
+  > (worried) The sea takes itself back, {pet}. From everyone. Even you.
+  ** tease | Then I'll sink the sea as well.
+     > (amused) I believe you'd try. I'd have to row out and get you.
+  ** honest | I heard them, going down. I still hear it.
+     > (tender) Oh. Come here. Put your ear on me. Listen to this instead.
+* mercy | I left them the boats. Most of them got away.
+  >+ (tender) Of course you did. I don't know why I was afraid to ask.
+  > (calm) Good. That's the difference between a storm and a person. A storm doesn't leave the boats.
+* fortune | You should have seen the holds. We'll eat for a year.
+  >+ (glad) A year? What kind of eating? Fancy eating? ...Is there chocolate?
+  > (sad) I'd rather have you at the table than a year on it.
+  ** sweet | You'll have both. I'm home now.
+     > (tender) Say that again. The last part.
+
+=== p.deaths | deaths>=1 | They carried you home |
+> (hurt) They told me you were gone. Do you know what I did? I set your plate anyway. I sat there and I waited, and then you walked in like you'd been for a stroll.
+* sweet | I came back. I'll always come back to you.
+  > (sad) You can't promise that. But say it again. I need to hear it more than I need it to be true.
+  ** sweet | I'll always come back.
+     > (tender) ...Alright. Alright. You can take your boots off now.
+  ** honest promise=safe | I'll be more careful. That one I can promise.
+     > (tender) That's better. That one I can hold on to.
+* honest | I was scared. I thought about you the whole time.
+  > (tender) Oh, love. Don't be brave in here. Out there, be as brave as you like. In here you just be mine.
+  ** family promise=safe | I don't want to put you through that again.
+     > (tender) Then don't. Duck. Run. Hide behind somebody large. I don't care how it looks.
+* tease | You should see the other one.
+  > (hurt) Don't. Don't you dare make me laugh, I've been crying since noon and I look terrible.
+  ** sweet | You look like the best thing I've ever come home to.
+     > (tender) ...That's not fair. That's not fair at all. Hold me.
+  ** tease | You do look a little terrible.
+     > (amused) I'm going to finish what they started. Come here. Come HERE.
+
+=== p.deaths.many | deaths>=3 | I can't keep setting your plate |
+> (hurt) That's {deaths} times. {Deaths} times somebody came up the path with their hat in their hands. I'm running out of ways to breathe.
+* family promise=safe | I'll slow down. We're more important than any of it.
+  > (tender) Then let the sea spin without you for a few days. Stay. Get bored. Get fat. I'd like that so much.
+* power | I have to get stronger. Then it won't happen again.
+  > (sad) Every time it's "stronger". You were strong enough for me the day we met, you know. You carried my basket.
+  ** sweet | It was a heavy basket.
+     > (amused) It was three apples! ...I missed you. I missed you so much.
+  ** honest promise=safe | I'm afraid of losing. I think that's all it is.
+     > (tender) I know. So lose sometimes. And run away. I'll never tell a soul.
+* freedom | I can't live tied to the shore. You knew that.
+  >+ (sad) I knew. I love it about you. I just wish the sea loved you back half as much as I do.
+  > (sad) I'm not asking for a rope. I'm asking you to look over your shoulder once and see who's standing there.
+  ** sweet | I see you. Every single time.
+     > (tender) Then look twice next time. The second one's for luck.
+
+=== p.broke.safe | broke.safe | You said careful |
+> (sad) "I'll be more careful." That was you. I remember, because I slept that night.
+* honest promise=safe | I know. I got careless. I'm sorry you had to hear it.
+  > (sad) I don't want sorry. I want you with all your pieces. Come here, let me count them.
+* tease | I was careful. It just wasn't enough.
+  > (amused) ...You're impossible. You're lucky you're {looks}. Sit still, you're bleeding on the good chair.
+* power | I don't lose the same fight twice.
+  > (thinking) No. You find new ones. That's what worries me.
+
+=== p.away | away>=3 | Three cold suppers |
+> (hurt) {Away} days. I'm not angry. I was angry on the second day. Now I'm just very, very glad, and I'd like to hit you with a spoon.
+* sweet | I missed you every one of those days.
+  > (tender) Every one? Tell me what you missed on the first one. Then the next. I've got all evening.
+  ** sweet | Your cold feet at night.
+     > (shy) They're colder than ever. You've got a lot of catching up to do.
+  ** tease | Your cooking. No, wait.
+     > (amused) Out! Go back to sea! ...Come back. I made the thing you like.
+* honest promise=home | I should have sent word. I'm sorry.
+  > (tender) A gull. A bottle. A very fast fish. Anything. Just so I know which way to look.
+* freedom | The wind was good. I forgot the days.
+  >+ (glad) Tell me about the wind, then. All of it. If I can't have the days, I want the stories.
+  > (sad) I didn't. I can tell you what each one of them smelled like.
+  ** sweet promise=home | Come with me next time.
+     > (glad) I thought you'd never ask. I've had a bag packed since the day we met.
+* cold | I had things to do.
+  > (sad) So did I. I did them all looking at the door.
+
+=== p.broke.home | broke.home | The candle in the window |
+> (sad) I left the candle in the window, like you said. It burned right down. I lit another one. I've gone through the whole box, {pet}.
+* honest promise=home | That's on me. Tonight I'll buy you every candle in town.
+  > (tender) I don't want candles. I want to blow them out with you in the room.
+* sweet | I saw it. I swear I saw it all the way from the sea.
+  > (shy) You did not. ...Did you? You're just saying that. Say it again.
+* cold | You know what I do out there.
+  > (sad) I do. I'm proud of it. I'd be prouder with my feet on yours.
+
+=== p.ranks | ranks>=1 | A bigger name |
+> (proud) {Title}! They're saying it in the street! A child stopped me and asked if it's true I know you. I said "a little".
+* tease | A little?
+  > (amused) A very little. Enough to know you snore. I didn't tell them that. I may have told one of them.
+* power | And I'm only getting started.
+  >+ (glad) That look. That look right there is why it was never going to be the fisherman.
+  > (thinking) Go as high as you like. Just leave the window open so I can still call you down for supper.
+  ** sweet | I'd come down for you from the top of the world.
+     > (tender) From the top of the world, for soup. You're such a fool. I love you.
+  ** power | From the top you'll see everything.
+     > (calm) I already see everything I want. It's standing right here, tracking mud.
+* honest | It doesn't feel different. I thought it would.
+  > (tender) It isn't. It's a word they gave you. You were already mine at "nobody".
+  ** sweet | Then I'll stay nobody, in here.
+     > (tender) Good. Nobody and me. That's my favourite crew.
+* family | It means people will think twice before they touch us.
+  >+ (tender) Is that why you do it? You never said. You never say the lovely things until I ask.
+  > (worried) Or it means they'll come looking. Both, I think. Let's be ready for both.
+
+=== p.isles | isles>=1 | An island of our own |
+> (glad) You took an island. An ISLAND. I turned round for one moment to hang the washing. What do we do with an island?
+* family | We live on it. All of us, one day.
+  >+ (tender) All of us. You said "all of us". How many is "us", in your head? No, don't tell me. Yes, tell me.
+  > (glad) With a real kitchen? And a gate that squeaks? I want a gate that squeaks.
+* power | We hold it. And then the next one.
+  >+ (amused) The next one. Listen to you. Should I be sewing flags?
+  > (worried) And the people on it? They went to bed under one flag and woke up under yours. Did anybody ask them?
+  ** mercy | I will. First thing tomorrow, I'll ask them what they need.
+     > (proud) That's how you keep an island. Not with cannons. With roofs.
+  ** power | They'll be safer under mine.
+     > (thinking) Then be better than the last one. That's all people ever want.
+* fortune | Taxes, {pet}. Beautiful taxes.
+  >+ (amused) You're wicked. Will there be enough for a bathtub? I'll forgive a great deal for a bathtub.
+  > (amused) You take a whole island and you're thinking about the coins. Leave them enough to like us.
+* freedom | We leave the gate open. Anybody can come, anybody can go.
+  >+ (glad) An island with no gate! They'll write songs. Bad ones. I'll sing them anyway.
+  > (calm) That's a lovely thought. Let's put a lock on the bedroom, at least.
+
+=== p.feats | feats>=1 | You did what |
+> (afraid) They're saying you stood in front of that thing, that monster, and it was the one that fell. Tell me they made it up. Tell me you were in a tavern.
+* honest | I was terrified. I did it anyway.
+  > (tender) That's what brave is, you know. The others are only loud. Come here, you brave, terrified idiot.
+* power | It fell. They all fall.
+  >+ (shy) I shouldn't find that as attractive as I do. Say it again with your chin up.
+  > (worried) Until one doesn't. I sat here with my hands folded and I thought: this is the one that doesn't.
+  ** sweet | I had something to come home to. It didn't.
+     > (tender) ...You practised that. On the way home. You did! It worked.
+  ** honest promise=safe | I thought it too. For a second.
+     > (sad) Then next time, listen to that second. Please.
+* tease | I was in a tavern. It was a very rough tavern.
+  > (amused) You have a scale in your hair. A SCALE. What kind of tavern serves scales?
+
+=== p.treasure | treasure>=2 | Shiny things |
+> (amused) There's sand on the floor, sand on the bed, and a crown on the cat. We don't have a cat. Have you been digging again?
+* fortune | A chest. A big one. You should have seen it shine.
+  >+ (glad) How big? Show me with your hands. No. Really? REALLY? I'm coming next time.
+  > (amused) Your eyes do a thing when you talk about gold. I'd be jealous if it could cook.
+* sweet | I only kept one thing. It's the colour of your eyes.
+  > (shy) You... walked past all that gold and thought about my eyes? You're not allowed to just say things like that.
+* freedom | It's not the gold. It's the finding.
+  >+ (glad) Yes! The map, the wrong tree, the right tree! That's the best part! You understand!
+  > (tender) I know. You come home with dirty knees and you look about seven years old. It's my favourite you.
+
+=== p.gifts | gifts>=6 | You keep bringing me things |
+> (shy) You know you don't have to bring me something every time? I'd still be happy if you came home with empty hands. I'd just have more to hold.
+* sweet | I see things, and I think of you. Then they're in my pocket.
+  > (tender) All day? You think of me all day? Out there, with everything trying to eat you?
+  ** sweet | Especially then.
+     > (tender) That's the sweetest, worst thing anybody ever told me. Pay attention to the teeth, love.
+* honest | I'm away a lot. I want something of me to be here.
+  > (tender) It is. I kept every single one. Even the fish. I had to stop keeping the fish.
+* tease | I'm bribing you to put up with me.
+  > (amused) It's working. I'd have done it for free, but I won't tell you that until I've had the necklace.
+
+# ====================================================================== the first time, and why
+
+=== p.why.me | dating | Why me | Why did you choose me?
+> (thinking) Do you want the pretty answer or the true one?
+* honest | The true one.
+  > (tender) You looked lonely. In a room full of people laughing at your joke. I thought: that one. I want to be there when that one stops being lonely.
+  ** sweet | I stopped.
+     > (tender) I know. I was there. It was a Tuesday.
+  ** honest | Some days I still am.
+     > (tender) Then on those days, find me first. Before the sea. Before anybody.
+* sweet | The pretty one. I've had a long day.
+  > (shy) You have the kindest hands I ever saw on somebody so dangerous. And you smell like the sea. And your eyes. I could go on, but you're blushing.
+  ** tease | I'm not. Go on.
+     > (amused) Your ears. They're red. I love your ears. That's the end of the pretty answer, there's no room left for your head.
+* tease | Because I'm the best-looking one on the island.
+  > (amused) Second best. The other one was a goat. But the goat never learned to dance.
+
+=== p.before.me | * | Before we met | Who were you, before me?
+> (thinking) Somebody who counted other people's boats. I used to sit on the pier and make up lives for every one of them. I never put myself in any.
+* freedom | And now you're in one.
+  >+ (glad) And now I'm in the best one. The one with the ridiculous captain and too much weather.
+  > (tender) Now I'm in one. It has a leak. I wouldn't change it.
+* sweet | I wish I'd met that person sooner.
+  > (shy) You'd have walked straight past. I was the one behind the fish.
+  ** sweet | I'd have bought a lot of fish.
+     > (amused) You'd have bought all the fish. And I'd have wondered what was wrong with you, and I'd have fallen in love over the change.
+* honest | Do you miss it? The quiet?
+  > (thinking) ...On Sundays. A little. Then you do something stupid and I forget what quiet even is.
+  ** family | We could have quiet. When you want it.
+     > (tender) One day. When you want it too. I'd never ask you to want it for me.
+  ** tease | I'm never quiet.
+     > (amused) You're quiet when you sleep. For a whole breath at a time.
+
+=== p.grow.old | married | When we're old | Will you still want me when I'm old?
+> (amused) I'm planning on it. I've already picked the chairs. Yours is the one that creaks, so I'll know where you are.
+* family | I want the creaky chair. I want all of it.
+  > (tender) Me too. I want your grey hair and your same four stories. I want to be the one who corrects them.
+* freedom | I'll be old at the helm, not in a chair.
+  >+ (glad) Then we'll nail the chairs to the deck! Both of them! Side by side, with the good view.
+  > (amused) Then I'll be old and seasick. You owe me so many blankets.
+* honest | I never thought I'd get that far.
+  > (sad) I know. I could tell. You used to talk about next week like it was a rumour.
+  ** sweet | Now I think about it all the time.
+     > (tender) Good. Then you have to be there. I'm not sitting next to an empty chair, {player}. I refuse.
+* tease | You'll be old first.
+  > (amused) I will be ELEGANT first. There's a difference. You'll be the one looking for your own hat, on your own head.
+
+=== p.fear | * | What frightens you | What are you most afraid of?
+> (thinking) You'd laugh. It isn't sea monsters. It's the day you get used to me.
+* sweet | I forget how to talk when you walk in. Still.
+  > (shy) ...You do go a bit quiet. I thought it was indigestion.
+  ** tease | Sometimes it is.
+     > (amused) And there it is. The romance of the high seas.
+  ** sweet | It's you. It's always you.
+     > (tender) Well then. I'll have to keep walking in.
+* honest | I'm afraid of that too. That you'll get used to me.
+  > (tender) You came home last month with a crab in your boot and a flag that wasn't ours. There's nothing in the world to get used to, {pet}.
+* power | I'm not afraid of anything.
+  >- (sad) Yes you are. You check that I'm breathing at night. I'm awake, you know. Every time.
+  > (tender) Not even a little? Then why do you hold my hand so tight in your sleep?
+  ** honest | ...Because you're the one thing I couldn't win back.
+     > (tender) You won't have to. I'm not something that gets taken. I'm here on purpose.
+
+=== p.what.fight | * | What it's all for | What do you think I'm fighting for?
+> (thinking) I used to think I knew. I'd rather hear you say it. If somebody asked me tomorrow what you're for, what do I tell them?
+* justice | Tell them nobody gets hurt just because they're weak. Not where I am.
+  >+ (proud) ...I'm going to have that carved over the door.
+  >- (thinking) That's a heavy thing to carry around a whole ocean. Who carries you?
+  > (calm) That's a good thing to be for. It's a hard one to finish.
+* freedom | Tell them nobody owns me. Or you. Or the sea.
+  >+ (glad) Yes. Yes! That's it! That's why I can breathe next to you!
+  >- (worried) Free is a lovely word. I've noticed it never comes with a roof.
+  > (calm) I'll tell them. They'll ask where you're going. I'll say you don't know either.
+* power | Tell them I'm going to stand at the very top.
+  >+ (shy) They'd believe me. I'd believe me. It's something in how you stand.
+  >- (sad) And when you're there? It's only as wide as one person, the top. I've always thought so.
+  > (thinking) Alright. And I'll tell them somebody has to hold the ladder.
+* mercy | Tell them I'm trying to leave it kinder than I found it.
+  >+ (tender) Oh. Oh, I love you. I don't have a clever thing to say. I just love you.
+  >- (thinking) Kind gets people killed out there. I want you to know I know that. And I still like the answer.
+  > (tender) That's the hardest one there is. Trust you to pick it.
+* family | Tell them I'm fighting to come home.
+  >+ (tender) Then you've already won, haven't you? You're standing in it.
+  > (tender) That's not a cause. That's me. ...I'll take it.
+* fortune | Tell them I'm in it for the gold.
+  >+ (glad) Ha! At least you're honest! An honest thief. I'll sew you a bigger pocket.
+  >- (sad) I'd hoped there was something under that. There is. I've seen it. You just don't like it when I look.
+  > (amused) I'll tell them that. And they'll never know about the stray dog you fed for a week.
+
+=== p.you.changed | gave.blood | Your word to me | How am I doing? With what I promised you?
+> (thinking) You really want to know? Alright. You stand differently. You used to come through that door like something was behind you.
+* honest | Something always was.
+  > (tender) I know. I used to look over your shoulder for it. Now I just look at you.
+* sweet | It's because of you.
+  > (tender) No. I only asked. You're the one who does it, every day, out there where I can't see. That's all you.
+* tease | It's the new boots.
+  > (amused) It is NOT the new boots. Though they're very nice boots. Turn around.
+
+# ====================================================================== the life they lead
+
+=== p.house | married | A house, a real one | What would our house look like, if you could choose?
+> (glad) Windows. Far too many windows. You'd hate it. You'd want to put cannons in them.
+* family | One small cannon. For the look of it. And a room for the little ones.
+  > (tender) ...You just said that like it was nothing. "The little ones". I'm going to need to sit down in our imaginary kitchen.
+* freedom | Let it float. Then the view changes.
+  >+ (glad) A house that sails! With flower boxes! We'd be the terror of the seas, us and our geraniums!
+  > (amused) That's a ship, {pet}. You've described a ship. We live on a ship.
+* fortune | Marble. Fountains. A door for every day of the week.
+  >+ (amused) Seven doors! And who dusts them? Not me. I'll be in the fountain.
+  > (calm) All I heard was "somewhere to lose you in". Make it small. I want to be able to hear you hum.
+* sweet | I don't care. Which room are you in?
+  > (shy) The one with the good light. ...You're getting better at this, do you know that?
+
+=== p.sea.night | night | The sea at night | Can't sleep?
+> (thinking) I like it when it's dark and there's only the water. It sounds like something enormous breathing. I used to be scared of it. Now I think it's just asleep.
+* sweet | Like me next to you.
+  > (amused) Exactly like you. Enormous, breathing, takes all the blanket.
+* honest | I'm still scared of it sometimes.
+  > (tender) You? ...Thank you for telling me. Then we'll sit close, and listen, and it can be as big as it likes.
+  ** sweet | It's better with you here.
+     > (tender) Everything is. That's what I'm for.
+* freedom | One day I want to hear every bit of it.
+  >+ (glad) Every bay. Every weird little cove. Take me. I'll keep a list of what each one sounds like.
+  > (tender) Every bit? That'll take a lifetime. ...Oh. That was a clever way to ask me.
+
+=== p.rain | rain | Rain | You always go to the window when it rains. Why?
+> (thinking) My mother said rain is the sea come to visit. It climbs all the way up there just to fall on people it misses.
+* sweet | Then it must miss you a lot. You're soaked.
+  > (amused) I went out to say hello! It would have been rude not to!
+* family | I'd have liked to meet her.
+  > (tender) She'd have fed you until you couldn't stand, and then she'd have asked you what you do for a living, very slowly.
+  ** tease | What would I have said?
+     > (amused) "I'm in shipping." And I'd have laughed so hard I'd have given us away.
+  ** honest | I'd have told her the truth. And that I love you.
+     > (tender) ...She'd have given you seconds.
+* tease | It's water. It falls down.
+  > (amused) You have the soul of a bucket. Come here, bucket. Stand in it with me.
+
+=== p.my.ship | ship | She's got a name | Be honest. Do you like the {ship} more than me?
+> (amused) Well. She never leaves wet towels on the bed. She always comes back when you call her. And she's got a lovely figure.
+* sweet | She doesn't laugh the way you do.
+  > (shy) ...Keep going. I'm still jealous.
+  ** sweet | She doesn't wait up.
+     > (tender) No. She just waits. Alright. You're forgiven for the ship.
+* tease | You didn't let me answer.
+  > (amused) You hesitated! I saw it! You looked at the mast and you HESITATED!
+* honest | She got me to you. I'll always love her for that.
+  > (tender) Oh. That's... that's the best answer there was. I'm going to go and thank her. I'm going to pat her on the plank.
+
+=== p.island | island | This island | What do you make of {island}?
+> (thinking) I like the way the paths don't go straight. Somebody walked round a tree a hundred years ago, and everybody's been polite to it ever since.
+* freedom | Paths should go wherever they like.
+  >+ (glad) So should people. Let's pick one and not ask it where it's going.
+  > (amused) That's how we got lost last time. And the time before. ...Alright. Which one?
+* family | Could you live here?
+  > (thinking) With you? I could live in a barrel with you. But yes. That house at the end, with the blue door. I've already looked in the window.
+  ** sweet | I saw you looking.
+     > (shy) You notice everything. I never know if I should be flattered or start hiding things better.
+* fortune | Good harbour. Somebody could get rich here.
+  >+ (glad) That's what I thought! You put the stall THERE, by the steps, where they're tired!
+  > (amused) You look at a sunset and see a toll gate. I love you. It's a problem.
+
+=== p.far | far | Somewhere we haven't been | Where should I take you next?
+> (glad) {Far}. I heard somebody say it in the market and I've been saying it to myself all day. It sounds like a place where something happens.
+* sweet | Then we'll go. Pack the blanket.
+  > (glad) It's packed! It's been packed since breakfast! I was waiting for you to ask!
+* tease | I heard it's all mud.
+  > (amused) Then it'll be OUR mud. I'll push you in it. That's something happening.
+* family | Anywhere, if we all come back from it.
+  > (tender) That's the only ticket I'd ever buy. There and back. Two of them.
+
+=== p.bounty | bounty, pirate | The number on your head | Did you see my new poster?
+> (thinking) I took one off a wall. {Bounty}. I folded it up very small. They drew your nose wrong.
+* tease | They always draw the nose wrong.
+  > (amused) I wrote to them. "Dear Marines. That is not the nose." I signed it "a concerned citizen".
+* power | It's going to be a lot more than that.
+  >+ (amused) Then get them to use bigger paper. I want one for over the fireplace.
+  > (worried) Every nought on that is somebody deciding to come after you. I can count noughts, {pet}.
+  ** sweet | Let them come. I've got the best lookout in the world.
+     > (tender) You do. She doesn't blink. He doesn't either. Whoever it is, they don't blink.
+  ** honest | Does it scare you?
+     > (sad) At night. In the daytime I'm mostly just insulted about the nose.
+* freedom | It's the price of not kneeling.
+  >+ (proud) Then I hope it's the highest one there is. I'll frame it.
+  > (thinking) I'd pay it too. I just wish they'd send me the bill, and not you.
+
+=== p.marine.life | marine | The coat | Do you ever wish I'd hang up the coat?
+> (thinking) When you put it on, you stand like somebody who's never been tired. When you take it off, I get you back. I like the taking off part.
+* justice | Somebody has to wear it. I'd rather it was somebody who means it.
+  >+ (proud) And you do mean it. That's the whole reason I iron it. I hate ironing.
+  > (calm) I know. I'm not asking you to stop. I'm asking you to come home before it does.
+* honest | Some days it's heavy.
+  > (tender) Then give it here. There. Now it's just cloth on a hook, and you're just you, and there's soup.
+* family | I wear it so nobody ever comes for us in the night.
+  >+ (tender) ...I never thought of it like that. That you put it on for me.
+  > (tender) Nobody would dare. I've got a pan. And you.
+
+=== p.drifter | drifter | No flag at all | You never asked why I don't fly a flag.
+> (amused) I assumed you hadn't found one that matched your boots.
+* freedom | I don't want anyone's colours but my own.
+  >+ (glad) Then let me sew one with nothing on it at all. The best flag in the world. It'll drive them mad.
+  > (tender) I like that about you. Nobody can hand you a paper and say "this is who you are now".
+* honest | I couldn't tell which side was right.
+  > (thinking) That's the most sensible thing I've ever heard anyone say about it. Everyone else is so sure. It makes them so loud.
+* tease | They all wanted me to get up early.
+  > (amused) There it is. The truth. You'd have been the Pirate King by now, if it started after lunch.
+
+=== p.fruit.dream | * | If you could have any power | If you could eat any Devil Fruit, which one?
+> (glad) The power to know where you left things. "It's under the bed." "It's in your other coat." They'd fear me from here to the Grand Line.
+* tease | You already have that power.
+  > (amused) I do, don't I? And I can still swim. I've won.
+* power | Something that shakes the world.
+  >+ (glad) And I'd use it to make you come to dinner! The whole island would tremble! "SOUP!"
+  > (thinking) What would I do with a shaken world? I'd only have to tidy it.
+* sweet | You don't need one. You stop my heart as it is.
+  > (shy) That's... that's actually quite dangerous. You should see the doctor about that. Come here first.
+* honest | The sea takes something back for each one.
+  > (sad) I know. It would take the swimming. I'd miss it. Would you miss it? If you had to choose?
+  ** freedom | The sea's never owned me. It wouldn't then, either.
+     > (proud) No. I don't think it's ever met anyone like you.
+  ** honest | Every day.
+     > (tender) Then I'll swim for both of us. You sit on the edge and tell me I'm splendid.
+
+=== p.kids.want | married, nokid | The empty room | Do you ever think about children?
+> (shy) ...I walked past the toymaker's yesterday. I didn't go in. I walked past it four times.
+* family | I think about it too. More than I say.
+  >+ (tender) You do? You DO? Why didn't you say? I've been walking past shops like a burglar!
+  > (tender) Then maybe we should both say it more. Out loud. To each other. Like grown people.
+* honest | It frightens me. With the life I lead.
+  > (thinking) It frightens me too. Every good thing we ever did frightened me first. You. The ship. The dancing.
+  ** family | Then maybe it's the next good thing.
+     > (tender) Maybe it is. No hurry. I just like that it's a "maybe" now.
+  ** honest | I'd want to be there for it. Really there.
+     > (tender) You would be. I've seen you with other people's. You let that little one steer. We hit a dock.
+* tease | I've got enough trouble with one of you.
+  > (amused) Imagine two of me. Small. Quick. Knowing where all your things are.
+
+=== p.kid | kid | Our {child} | How do you think {child}'s doing?
+> (glad) {Child} asked me today if you're the strongest person in the world. I said "ask in the morning, before the coffee".
+* power | I am, though.
+  >+ (amused) I know. I didn't want it going to your head. Or theirs. You both have the same head.
+  > (thinking) I'd rather they thought you were the kindest. Strong they'll hear from everybody else.
+* family | What do you tell them, when I'm away?
+  > (tender) That you're chasing the edge of the world, and that it's round, so you always end up here again.
+  ** sweet | That's beautiful.
+     > (shy) I got it from you. You say it in your sleep. That, and "more gravy".
+* honest | I worry I'm not here enough.
+  > (tender) They've got a drawing of you by the bed. You've got eleven fingers in it. You're here, {pet}. You're just away sometimes.
+  ** family promise=home | I'll be here more. I mean it.
+     > (glad) Then tell them so yourself. They'll want it in writing.
+
+=== p.baby | baby | The little one | Is {baby} finally asleep?
+> (tender) Finally. Don't breathe. Don't even look over there too loudly. I swear they can hear you blink.
+* sweet | They've got your nose.
+  > (tender) And your lungs. The whole harbour knows about your lungs.
+* family | I didn't know I could love anything that much.
+  > (tender) I know. It's horrible, isn't it? I cried at a sock today. It was so small.
+* tease | I'm not scared of any beast in the sea, but that one...
+  > (amused) That one's got you wrapped round one finger. One TINY finger. I've got the other end, by the way.
+
+=== p.others | others | Your friends | What do you really think of {other}?
+> (thinking) {Other}? Laughs at the right things. Eats like there's a war on. Looks at you like you hung the moon, and then hides it. I approve.
+* sweet | You notice a lot.
+  > (calm) I notice who'd come if you called at night. {Other} would come. In the wrong shoes, but they'd come.
+* tease | Should I be jealous?
+  > (amused) Of someone who put sugar in the stew? No, {pet}. You can sleep.
+* family | They're family, I think. By now.
+  >+ (tender) Then I'll lay another plate. I'd been wondering whether to say so.
+  > (glad) Then somebody should teach them to cook. For the good of the family.
+
+=== p.temper.gruff | gruff | You never say it | You never say you love me first.
+> (thinking) I fixed your boots. I've sat up every night you were out. I threw a man off a pier for what he said about you. What did you think that was?
+* sweet | I know. I just like hearing it.
+  > (shy) ...Fine. I love you. There. It's said. Don't look at me like that. Don't you DARE tell anyone.
+* tease | I thought you hated him.
+  > (amused) I did hate him. That's beside the point. I hated him FOR you.
+* honest | Sometimes I'm not sure. I need the words.
+  > (tender) ...I didn't know that. I'm bad at it. They get stuck. But they're there. I love you. I'll practise. Alright?
+
+=== p.temper.shy | shy | Something small | You've been wanting to say something.
+> (shy) It's silly. It's just... when you hold my hand in front of people. I go all warm. And I forget what I was buying. That's all. That was it.
+* sweet | Then I'm never letting go of it.
+  > (shy) We're going to have a very empty kitchen. I don't mind. I don't mind at all.
+* tease | So THAT's why we had nine turnips.
+  > (amused) You said you wouldn't bring up the turnips! ...You winked at me by the turnips. What was I supposed to do?
+* honest | Me too. Every time.
+  > (tender) You? But you look so calm! You always look so... oh. Oh. Is that why you squeeze?
+
+=== p.temper.sly | sly | What you're not telling me | You've got a secret. I can tell.
+> (amused) I've got several, {pet}. Which one have you found?
+* tease | All of them.
+  > (amused) If you'd found all of them, you'd be running. Or proposing. You did that one already, didn't you?
+* honest | I just want to know you. All of you.
+  > (thinking) Careful. Nobody's ever asked me that and meant it. ...Alright. One. I saw you a week before you saw me. I moved my table so you'd have to walk past it.
+  ** sweet | I walked past it four times.
+     > (shy) ...You what? You KNEW? You absolute snake. I have never loved you more.
+* fortune | Is it worth anything?
+  >+ (amused) Everything's worth something, to the right buyer. You're the right buyer. You always were.
+  > (amused) To you? A great deal. You'll have to earn it. I take kisses, and I don't give change.
+
+=== p.temper.loud | loud | The song about you | I heard you singing about me. In public.
+> (glad) It's got nine verses! Everyone knows the chorus! There's a bit about your knees!
+* tease | What about my knees?
+  > (amused) They're heroic! They rhyme with "seas"! I had no choice, {player}, the song needed it!
+* sweet | Sing it to me.
+  > (shy) Now? Just you? That's... it's different when it's just you. I can sing it for a whole tavern. You look at me like that, and I forget verse one.
+* honest | You could just tell me those things.
+  > (tender) I do tell you! I just tell everyone else as well! I want them all to know. That one. That one's mine. Look at the knees!
+
+=== p.temper.warm | warm | How you look at people | How can you like everyone you meet?
+> (calm) I don't. I just look until I find the bit I like. Everybody's got one. Sometimes you have to look for a really long time.
+* tease | How long did it take with me?
+  > (amused) You were carrying a hurt gull inside your coat and pretending you weren't. About as long as it took it to bite you.
+* mercy | I wish I could do that. Look that long.
+  >+ (tender) You do. You did it with me. I wasn't easy either.
+  > (tender) You can. You're just always in a hurry. Start with the next one who annoys you.
+* power | Some people don't have one.
+  >- (sad) I hope nobody ever thinks that about you. A lot of people looked at that poster and decided.
+  > (thinking) Maybe. I've never met one. But I've met plenty who thought it about themselves.
+
+=== p.believe | * | What you believe | Do you believe in anything? Something bigger?
+> (thinking) I believe people are mostly tired. And that if you give a tired person a chair and something hot, you find out who they really are.
+* mercy | That's a kinder creed than most.
+  >+ (glad) It's cheaper, too. You only need a chair.
+  > (calm) It's not kind. It's practical. It just looks the same from outside.
+* justice | And the ones who are still cruel, after the chair?
+  >+ (proud) For those, I've got you.
+  > (thinking) Then at least I know. And I've still got the chair. It's a heavy chair.
+* freedom | I believe nobody should tell anyone what to believe.
+  >+ (glad) Ha! Then we agree, and neither of us can say so!
+  > (amused) That's a very bossy thing to say about not being bossy.
+* sweet | I believe in you.
+  > (shy) You can't just... I was being wise! I was having a wise moment! Now I'm just pink.
+
+=== p.sorry | * | Something I should have said | I'm sorry. For the times I wasn't easy.
+> (tender) ...Where did that come from? Come here. Is somebody dying? Are you dying?
+* honest | No. I just never say it when I should.
+  > (tender) Then I'll tell you something I never say either. I was wrong about the map. You were right. We were upside down.
+  ** tease | I KNEW it.
+     > (amused) And that's why I never said it.
+  ** sweet | I liked where we ended up.
+     > (tender) Me too. Best wrong turn I ever insisted on.
+* sweet | I want you to know I notice. All of it.
+  > (shy) The socks? You noticed the socks? I didn't think anybody would ever... I matched them all, you know. Every one.
+* family | I want to do it right. All of it. You and me.
+  > (tender) You think you're not? You came back. You asked. You're standing there going red. That's what right looks like, {pet}. It's just this.
+
+=== p.names | * | What they call you | What do you tell people about me?
+> (glad) Depends who's asking. The baker gets "away on business". The harbour gets "coming back any day now". My sister gets the truth.
+* tease | What's the truth?
+  > (amused) That you're impossible and I'd follow you into a volcano. She says I always had terrible taste. She's jealous.
+* sweet | And what do you tell yourself?
+  > (tender) "Any minute now." Every evening. And then the door goes, and it's true, and I get to stop saying it.
+* honest | I hope I'm not hard to explain.
+  > (tender) You're impossible to explain. That's not the same. I wouldn't want somebody I could explain to the baker.

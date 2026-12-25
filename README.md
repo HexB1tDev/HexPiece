@@ -469,6 +469,11 @@ Ships are never sold: they are built. Each part is made at a crafting table, and
   lives aboard a player's ship goes about in swimwear while the sun is out.
 - **Talk to people** by right-clicking them. Townspeople, Pirates and Marines remember you. Each one has a **trust** level, from
   enemy to friend, that grows when you chat, ask about them and say kind words, and drops when you are rude or hurt them.
+- **Let's talk** opens a real conversation, with follow-up questions and answers of your own. Many answers stand for an ideal (Justice, Freedom,
+  Power, Mercy, Family or Fortune). Everyone believes in one of them and cannot stand another. Find out which, and choose your words.
+- **What you do is noticed.** Kill, rob, sink, die, rise in rank or slay a great beast, and your partner, your child, a shipmate or a friend comes
+  over to talk about it. You can give them your word, and they remember whether you kept it.
+- Keys in a talk: **1 to 9** answer, **0** goes back, **Space** shows all the words, **Esc** leaves.
 - A fighter of your own side who trusts you can be asked to **sail with you**. They follow you and fight whoever attacks you.
 - Fighters of the other side do not talk; they fight.
 - Hitting Marines, townspeople or children on an island gives you **wanted stars** there. Marines hunt you until you leave the

@@ -1,0 +1,158 @@
+# Fighters who sail with the player: what they come to say because of what their captain did, and what there is to talk about aboard.
+
+# ====================================================================== what the player did
+
+=== c.folk | folk>=1 | They weren't fighters |
+> (worried) Captain. A word. The others won't say it, so I will. Those people in the village weren't fighters. Some of us grew up in houses like that.
+* honest promise=folk | You're right to say it. It won't happen again.
+  > (proud) That's why I follow you. Not because you're never wrong. Because you'll stand there and hear it.
+* power | I didn't ask for your opinion.
+  >+ (thinking) No, Captain. ...Aye, Captain. I'll go and see to the ropes.
+  > (hurt) No. You didn't. I gave it anyway. That's what I thought a crew was for.
+  ** honest | ...It is. Sit down. Say it again.
+     > (tender) They were scared, Captain. That's all. They were just scared. And I was on the side they were scared of.
+  ** cold | It's for sailing.
+     > (sad) Then I'll sail.
+* family | I was thinking about you lot. Getting you out.
+  >+ (tender) ...I know. I know you were. Then next time, trust us to get ourselves out. We're better than you think.
+  > (thinking) Then don't do it for us. We'd rather bleed a bit.
+
+=== c.blood | blood>=25 | How many is enough |
+> (thinking) I keep the log, Captain. I've been writing numbers in it. {Blood}, since the last time I sharpened the pen. I just thought somebody ought to tell you there's a number.
+* power | Good. Let them hear it coming.
+  >+ (proud) Aye! I'll write it bigger, then! In red! I'll need red!
+  > (worried) They hear it. So do our own, at night. I'm only saying.
+* mercy promise=blood | I didn't know it was that many. Put the pen down for a while.
+  >+ (glad) Gladly, Captain. I'd rather write about the weather. I do lovely weather.
+  > (calm) Aye. I'll write "quiet day". It's been a while since I wrote "quiet day".
+* justice | Were any of them wrong?
+  >+ (thinking) No. No, I don't think so. I just think it should cost something to say that. It did, just now. I saw it.
+  > (thinking) I'm not the one to ask. I only hold the pen.
+* freedom | They'd have hung every one of us.
+  >+ (proud) They would. I'd have looked terrible in a noose. Alright, Captain. Alright. As long as you know there's a number.
+  > (calm) Aye. That's true too. I'll put it in the margin.
+
+=== c.deaths | deaths>=1 | We thought we'd lost you |
+> (hurt) You went down, and nobody gave an order. Nobody. We all just stood there. I never want to hear a ship that quiet again.
+* sweet | I heard you. All of you. That's what brought me back.
+  > (tender) ...I was the one shouting. I'll never admit it. I called you some terrible things. I meant every one.
+* honest promise=safe | I took a stupid risk. I'll be smarter.
+  > (glad) Good. Be a bit of a coward. For us. We'd look the other way.
+* power | Next time I won't fall.
+  >+ (proud) No, you won't! Because next time I'm standing next to you, whether you like it or not!
+  > (worried) That's what the last one said. He had a very nice hat. I've still got the hat.
+* tease | You didn't share out my things, did you?
+  > (shy) ...No. ...Only the hat. And the good spoon. I'll get you the spoon back.
+
+=== c.ranks | ranks>=1 | A toast to the captain |
+> (glad) {Title}! It's all over the harbour! I told them I sail with you, and somebody bought me a drink! Then somebody else ran away! It was the best morning of my life!
+* family | It's yours as well. All of yours.
+  >+ (tender) ...You can't just say that. I've got something in my eye. It's salt. It's a very salty ship.
+  > (proud) Then we'll drink to all of us. And then to you. And then to all of us again.
+* power | And there's further up to go.
+  >+ (glad) Then up we GO! I'll hold the ladder! No! I'll BE the ladder!
+  > (calm) Aye. There's always further. I'd like one night at this height first. The view's good.
+* fortune | Does it come with a raise? For either of us?
+  >+ (amused) I was GOING to ask! I had a speech! It had a graph in it!
+  > (amused) It comes with better free drinks. That's what a title IS, Captain. Better free drinks.
+
+=== c.feats | feats>=1 | I was there |
+> (glad) I was THERE! I saw it! When it fell, the whole sea jumped! I'm going to be telling that story in taverns when I've got no teeth!
+* sweet | How does it go?
+  > (amused) "There we stood, the captain and I." I've moved myself up a bit. I was behind a barrel. In the story, the barrel's not in it.
+* honest | Between us? I was sure we were done for.
+  > (tender) ...You were? You didn't look it. You winked! You WINKED at me! ...Was that a twitch?
+* power | They'll sing about it.
+  >+ (proud) They'd BETTER! I've already written the first bit! It's mostly "BOOM"!
+  > (thinking) They will. They'll get it all wrong. They'll leave out how your hand was shaking.
+* family | Everybody came back. That's what I'll remember.
+  >+ (tender) Aye. Every one. I counted twice. I always count twice.
+  > (glad) Everybody! Even the cook! He slept through it!
+
+# ====================================================================== aboard
+
+=== c.why.follow | * | Why you stayed | Why do you sail with me?
+> (thinking) I was going to rob you. That first day. I'd got my hand right on the purse. And you turned round and asked me if I'd eaten.
+* sweet | Had you?
+  > (tender) No. Not for two days. How did you KNOW? You always know. It's very irritating.
+* tease | I felt the hand. It was a bad attempt.
+  > (shy) You... all this time? You KNEW? And you still gave me the key to the stores?
+* family | You were already crew. You just hadn't noticed.
+  >+ (tender) ...I'm going to go and look at the sea for a minute. It's nothing. I like looking at it. It's right over there.
+  > (amused) Is that how it works? You just decide? ...It worked, I suppose. Here I am, scrubbing.
+* power | I needed fighters.
+  > (calm) I know. That's what I told the others. "It's just a job." I've been saying that for a good long while now.
+
+=== c.homesick | * | Home | Do you ever miss home?
+> (thinking) I miss a smell. Isn't that daft? Wet hay. I walked past a stable last week, and I had to pretend I'd lost something on the ground.
+* family | We could stop there. It wouldn't be out of our way.
+  >+ (tender) It's four days out of our way. ...You'd do that? You'd do that. You really would. I'd have to warn my mum.
+  > (shy) Don't be soft, Captain. ...It's north. If anybody's asking.
+* honest | With me it's a sound. A certain door.
+  > (tender) What does it do?
+  ** sweet | It sticks. You have to lift it.
+     > (tender) You always have to lift it. They never fix those. I hope they never fix it.
+  ** honest | I don't know if it's still there.
+     > (thinking) Then we'll say it is. Until somebody proves it isn't. That's how I do the hay.
+* freedom | This is home. It just moves.
+  >+ (glad) HA! Aye! And no hay to rake! Just the one smell, and it's the cook!
+  > (calm) It is. Mostly it is. Then somebody walks past with a bale, and that's me done for.
+
+=== c.next | ship | Where to | Where do you think we should go next?
+> (glad) They ASK me! Finally! There's an island where the hot water comes straight out of the ground! You just SIT in it! That's all! That's the whole island!
+* tease | What do we plunder there?
+  > (amused) TOWELS, Captain! We take ALL the towels!
+* sweet | Set the course. You've earned it.
+  > (glad) Me? I set the... I'll need the map. I'll need the GOOD map. Nobody talk to me. I'm navigating.
+* power | We go where the strong ones are.
+  >+ (glad) And THEN the bath! Promise me the bath! You can't fight a legend with stiff knees!
+  > (amused) Aye, aye. The strong ones. I bet not one of them's got warm feet, though.
+* fortune | Is there anything there worth having?
+  >+ (glad) Have you ever seen what people PAY to sit in hot water? We could buy the puddle!
+  > (thinking) Not everything's worth something, Captain. Some things are just warm.
+
+=== c.scar | * | That scar | How did you get that scar?
+> (amused) Which story do you want? I've got the shark, the duel, or the truth.
+* tease | The shark.
+  > (glad) ENORMOUS shark! It came out of the sun! We fought for an hour! In the end I bit IT!
+* honest | The truth.
+  > (shy) ...A gate. I was running to meet somebody, and I was looking at the flowers I'd brought. And there was a gate.
+  ** sweet | Did they like the flowers?
+     > (tender) They pressed one. In a book. I had it for years. Then we had a wet winter.
+  ** tease | I'm telling everybody about the shark.
+     > (glad) You're a good captain. You're a very good captain.
+* power | The duel. Did you win?
+  >+ (proud) He's got one that matches! On the OTHER side! We'd look wonderful on a mantelpiece!
+  > (amused) In the story, I do. That's what it's for.
+
+=== c.after | * | When it's all over | What will you do when we're done with all this?
+> (thinking) I used to say "die". It got a good laugh. I stopped saying it a while ago. I don't know when. I think it was around when you taught us that card game.
+* family | Then we'll never be done.
+  >+ (glad) That's a TERRIBLE plan! I'm in! I'm in for all of it!
+  > (tender) Aye. That'd suit me. That'd suit me fine.
+* sweet | You could have a house next to mine.
+  > (tender) ...With a fence? I've always wanted to lean on a fence and say something about the weather. To you. Every morning. You'd be sick of me.
+* freedom | Whatever you like. That's the point of it.
+  >+ (glad) Whatever I LIKE! Say that again! I could be a BAKER! I could be TWO bakers!
+  > (thinking) That's the hard part, isn't it? Nobody ever asked me what I liked. I'll have to make a list. It'll start with pie.
+* honest | I'm not sure I'll get that far.
+  > (angry) Don't. Don't you dare. I didn't learn that stupid card game to play it on my own.
+
+=== c.loyal.gift | loyal | Something I made | What are you hiding behind your back?
+> (shy) It's not finished. I'm no good at it. It's... it's the ship. Out of driftwood. That bit's you. That's the hat. I know it looks like a mushroom.
+* sweet | It's going right next to the wheel.
+  > (glad) Where everyone can SEE it? ...I'll do the hat again. I'll do it properly. Give me a week.
+* tease | I love my mushroom.
+  > (amused) It's a HAT! It's CLEARLY a hat! ...It does look like a mushroom. You make a good mushroom, Captain.
+* family | Did you make everyone?
+  > (tender) 'Course I did. That's the cook. That one's me. I'm the one next to you. I didn't plan it like that. It's just where there was wood.
+
+=== c.watch | night | The night watch | Quiet night?
+> (calm) Quiet as anything. You go to bed. I've got the wheel. I like it, to be honest. Everybody I care about, all asleep, all in one place. It's the only time I can count you.
+* sweet | Who counts you?
+  > (shy) ...Never thought of that. I just start from two.
+* honest | I'll stay up with you a while.
+  > (tender) Would you? I won't talk. ...I will talk. There's one star I've been arguing with all week, and I'd like a second opinion.
+* family | One. There. Now it's everybody.
+  >+ (tender) ...One. Aye. Alright. That's me told. Goodnight, Captain.
+  > (glad) Heh. One. That's going to keep me warm till morning, that is.

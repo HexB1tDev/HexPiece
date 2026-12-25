@@ -22,17 +22,37 @@ import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 
 /**
  * 4.1.9: a talk with a pirate, a marine or a civilian (4.2.0: or the player's own child) in game (ui/SeaTalkView draws it; server/SeaTalkServer runs it): its face from the
- * skin it wears, its words typed out (a click, Space or Enter shows them at once), then the answers: a click or the number key picks one
- * and the server answers with the next page. Esc (or Farewell) ends it. It does not pause the game.
+ * skin it wears, blinking, its words typed out with a soft voice (a click, Space or Enter shows them at once), then the answers: a click or
+ * the number key picks one and the server answers with the next page; 0 or Backspace goes back. Esc (or Farewell) ends it. It does not pause
+ * the game, and behind it the view turns to the one talking ({@link TalkFx}). One that somebody else begins (server/DialogueServer) waits
+ * until no other screen is open.
  */
+@Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class SeaTalkScreen extends Screen {
+    /** How long a talk that was opened on another screen waits for it to be closed (milliseconds). */
+    private static final long WAITS = 14_000L;
+    private static S2CSeaTalk waiting;
+    private static long waitingSince;
+
+    /** Every how many letters the voice is heard. */
+    private static final int VOICE = 5;
+
     final int npc;
     private final ResourceLocation face;
+    private final ResourceLocation closed;
+    /** How many letters had come at the last frame: the voice is heard as they do. */
+    private int spoken;
     private final long openedAt = System.currentTimeMillis();
     private SeaTalkView.Model model;
     private int[] choices;
@@ -43,10 +63,11 @@ public final class SeaTalkScreen extends Screen {
     private long deltaAt;
     private boolean left;
 
-    SeaTalkScreen(int npc, ResourceLocation face, SeaTalkView.Model model, int[] choices) {
+    SeaTalkScreen(int npc, ResourceLocation face, ResourceLocation closed, SeaTalkView.Model model, int[] choices) {
         super(Component.m_237113_("Talk"));
         this.npc = npc;
         this.face = face;
+        this.closed = closed;
         this.model = model;
         this.choices = choices;
         this.regardShown = model.regard();
@@ -55,6 +76,12 @@ public final class SeaTalkScreen extends Screen {
     /** S2CSeaTalk: the talk opened, its page turned, or (no answers) ended. */
     public static void told(S2CSeaTalk m) {
         Minecraft minecraft = Minecraft.m_91087_();
+        waiting = null;
+        if (m.choices().length > 0 && minecraft.f_91080_ != null && !(minecraft.f_91080_ instanceof SeaTalkScreen)) {
+            waiting = m; // they are at something else: it opens once they are done with it
+            waitingSince = System.currentTimeMillis();
+            return;
+        }
         if (m.choices().length == 0) {
             if (minecraft.f_91080_ instanceof SeaTalkScreen screen) {
                 screen.left = true;
@@ -70,15 +97,33 @@ public final class SeaTalkScreen extends Screen {
             labels.add(label.isEmpty() ? choice.text() : label);
             kinds.add(SeaTalkView.kind(choice, m.page()));
         }
-        SeaTalkView.Model model = new SeaTalkView.Model(m.name(), m.title(), m.temper(), m.speaker(), m.regard(), m.ally(), m.tag(), m.line(),
-            labels, kinds);
+        SeaTalkView.Model model = new SeaTalkView.Model(m.name(), m.title(), m.temper(), m.speaker(), m.regard(), m.ally(), m.partner(), m.tag(), m.line(),
+            m.subject(), m.mood(), m.creed(), labels, kinds, m.stands());
         if (minecraft.f_91080_ instanceof SeaTalkScreen screen && screen.npc == m.npc()) {
             screen.page(model, m.choices());
             return;
         }
         String side = m.speaker() == 0 ? "pirate" : m.speaker() == 1 ? "marine" : m.speaker() == 3 ? "child" : "civilian";
-        ResourceLocation face = ResourceLocation.m_214293_("hexhaki", "textures/piece/npc/" + side + "_" + m.look() + ".png");
-        minecraft.m_91152_(new SeaTalkScreen(m.npc(), face, model, m.choices()));
+        String skin = "textures/piece/npc/" + side + "_" + m.look();
+        minecraft.m_91152_(new SeaTalkScreen(m.npc(), ResourceLocation.m_214293_("hexhaki", skin + ".png"), ResourceLocation.m_214293_("hexhaki", skin + "_closed.png"),
+            model, m.choices()));
+    }
+
+    /** A talk that waited for another screen to close opens. */
+    @SubscribeEvent
+    public static void tick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || waiting == null) {
+            return;
+        }
+        Minecraft minecraft = Minecraft.m_91087_();
+        if (minecraft.f_91073_ == null || System.currentTimeMillis() - waitingSince > WAITS) {
+            if (minecraft.f_91073_ != null) {
+                PieceNetwork.toServer(new C2SSeaTalk(waiting.npc(), SeaTalk.Choice.LEAVE.ordinal()));
+            }
+            waiting = null;
+        } else if (minecraft.f_91080_ == null) {
+            told(waiting);
+        }
     }
 
     /** The next page: its words typed out afresh; what the last answer did to the trust floats up off the knot. */
@@ -92,6 +137,7 @@ public final class SeaTalkScreen extends Screen {
         this.choices = nextChoices;
         this.pageAt = System.currentTimeMillis();
         this.skipped = false;
+        this.spoken = 0;
     }
 
     private double seconds(long since) {
@@ -105,15 +151,33 @@ public final class SeaTalkScreen extends Screen {
     }
 
     private boolean typing() {
-        String line = this.model.line() == null ? "" : this.model.line();
+        String line = SeaTalkView.plain(this.model.line());
         return !this.skipped && SeaTalkView.revealed(line, this.seconds(this.pageAt)) < line.length();
     }
 
     @Override
     public void m_88315_(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         Minecraft minecraft = Minecraft.m_91087_();
-        GuiCanvas canvas = new GuiCanvas(graphics, minecraft.f_91062_, this.face, 128);
+        this.voice(minecraft);
+        boolean shut = com.hexhaki.piece.npc.Blinks.shut(this.npc * 31 + 7, this.seconds(this.openedAt) * 20.0);
+        GuiCanvas canvas = new GuiCanvas(graphics, minecraft.f_91062_, shut ? this.closed : this.face, 128);
         SeaTalkView.draw(canvas, this.f_96543_, this.f_96544_, this.model, mouseX, mouseY, this.seconds(this.openedAt), this.motion());
+    }
+
+    /** Their voice as the words come: a small soft sound every few letters, each person's at a pitch of their own. */
+    private void voice(Minecraft minecraft) {
+        String line = SeaTalkView.plain(this.model.line());
+        int out = this.skipped ? line.length() : SeaTalkView.revealed(line, this.seconds(this.pageAt));
+        if (!this.skipped && out > this.spoken && out / VOICE != this.spoken / VOICE && Character.isLetter(line.charAt(out - 1))) {
+            float own = this.model.speaker() == 3 ? 1.65F : 0.95F + Math.floorMod(this.model.name().hashCode(), 9) * 0.06F;
+            float up = Math.floorMod(line.charAt(out - 1) * 7, 5) * 0.035F;
+            minecraft.m_91106_().m_120367_(SimpleSoundInstance.m_119755_(SoundEvents.f_12019_, own + up, 0.05F));
+        }
+        this.spoken = out;
+    }
+
+    private static void click(float pitch) {
+        Minecraft.m_91087_().m_91106_().m_120367_(SimpleSoundInstance.m_263171_(SoundEvents.f_12490_, pitch));
     }
 
     @Override
@@ -154,12 +218,20 @@ public final class SeaTalkScreen extends Screen {
             this.skipped = true;
             return true;
         }
+        if (keyCode == 48 || keyCode == 320 || keyCode == 259) {
+            if (this.typing()) {
+                this.skipped = true;
+            } else {
+                this.pick(this.model.back());
+            }
+            return true;
+        }
         int number = keyCode >= 49 && keyCode <= 57 ? keyCode - 49 : keyCode >= 321 && keyCode <= 329 ? keyCode - 321 : -1;
         if (number >= 0) {
             if (this.typing()) {
                 this.skipped = true;
             } else {
-                this.pick(number);
+                this.pick(this.model.numbered(number));
             }
             return true;
         }
@@ -172,6 +244,7 @@ public final class SeaTalkScreen extends Screen {
             return;
         }
         int choice = this.choices[index];
+        click(choice == SeaTalk.Choice.BACK.ordinal() ? 0.9F : 1.25F);
         if (choice == SeaTalk.Choice.LEAVE.ordinal()) {
             this.m_7379_();
             return;

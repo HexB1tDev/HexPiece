@@ -54,6 +54,9 @@ public final class Bubbles {
         if (s == null || com.hexhaki.piece.client.cosy.CarryFx.carried(entity)) { // (in somebody's arms: drawn over their head there)
             return;
         }
+        if (Minecraft.m_91087_().f_91080_ instanceof SeaTalkScreen talk && talk.npc == entity.m_19879_()) {
+            return; // what they say to the player is in the conversation's own box
+        }
         float age = clock - s.start() + partial;
         if (age > s.ticks()) {
             return;

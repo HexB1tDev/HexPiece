@@ -29,6 +29,7 @@ import javax.imageio.ImageIO;
  * Sheets of the sea's people as the game draws them ({@link People}): {@code PeopleShots OUT.png COLUMNS WxH SHOT...}; OUT ending in "/":
  * a folder of frames, one a shot. A shot is {@code sun:GESTURE:t:LOOK:VIEW[:day]} (somebody on their towel), {@code walk:WALK:swing:LOOK:VIEW}
  * (somebody walking their own way), {@code act:GESTURE:t:LOOK:VIEW} (somebody at one of their gestures, on their feet),
+ * {@code talk:GESTURE:t:LOOK:VIEW} (the same, seen by whoever they talk with),
  * {@code child:...} (one of a player's children: {@link Kid#shot}),
  * {@code stand:NONE:0:LOOK:VIEW[:day[:shut[:clock]]]} (somebody in swimwear, or in a stance), VIEW the camera's yaw about them.
  */
@@ -107,6 +108,10 @@ public final class PeopleShots {
             body.pose = GesturePose.pose(gesture, (float) t, body.woman);
             body.shut = gesture == Gesture.SUN && t > 44 && t < 860;
             towel(to, body, gesture, t);
+        } else if (shot[0].equals("talk")) { // as the one they talk with sees them, the talk's box still to come (client/npc/TalkFx)
+            to.aim(new double[] {Math.sin(view) * 1.9, 1.62, Math.cos(view) * 1.9}, new double[] {Math.cos(view) * 0.62, 1.22, -Math.sin(view) * 0.62}, 58);
+            ground(to, 0x7FA05A, 0x789954);
+            body.pose = GesturePose.pose(Gesture.valueOf(shot[1]), (float) t, body.woman);
         } else if (shot[0].equals("act")) {
             to.aim(new double[] {Math.sin(view) * 3.6, 1.45, Math.cos(view) * 3.6}, new double[] {0, 1.0, 0}, 38);
             Gesture gesture = Gesture.valueOf(shot[1]);

@@ -1,0 +1,160 @@
+# Pirates met ashore or at sea: what there is to talk about with them.
+
+=== r.why.sail | * | Why we fly it | Why did you turn pirate?
+> (thinking) They came for my father's boat. Paid the tax twice, and they came anyway. I was twelve. I remember thinking: whoever they're afraid of, I want to be that.
+* justice | They made you. They always do.
+  >- (amused) Nobody made me, friend. I'd have ended up here anyway. I just would have been politer about it.
+  > (calm) Maybe. I don't lose sleep over it. I lost the boat over it.
+* freedom | And now nobody can take anything from you.
+  >+ (glad) HA! Because I own nothing! One hat, one knife, one whole ocean! Try and tax THAT!
+  > (thinking) They can. They just have to catch it first. That's the whole difference.
+* power | And are they afraid?
+  >+ (proud) One of them saw me last spring. Same man. Older. He dropped his bucket. I've never enjoyed a bucket so much.
+  > (thinking) Not enough. Not yet. Ask me again when I've got a ship of my own.
+* mercy | I'm sorry about the boat.
+  >+ (tender) ...It was blue. Nobody ever says that, you know. They always ask about the fighting.
+  > (thinking) Huh. Sorry. That's a word you don't hear much round here. Wears funny.
+
+=== r.captain | * | What makes a captain | What makes somebody worth following?
+> (thinking) I've had four captains. One was strong. One was clever. One was rich. The fourth gave me his boots in the snow. Guess which one I cried for.
+* family | The boots.
+  >+ (tender) The boots. I've still got them. They don't fit. They never fit. That's not what they're for.
+  > (calm) The boots. Aye. You knew that before I'd finished. You'll do alright.
+* power | Boots don't win battles.
+  >+ (thinking) No. The strong one won plenty of battles. I just don't remember a single thing he said.
+  > (amused) No. But they march to them. Think about it.
+* freedom | Somebody who never orders you to stay.
+  >+ (glad) That's it! That's the trick of it! The best one I ever had, he left the gangplank down every night! And nobody ever used it!
+  > (thinking) Aye, that's part of it. You can only be loyal if the door's open. Otherwise you're just in the room.
+* fortune | A fair share and a full belly.
+  >+ (amused) A realist! Give me a fair count over a fine speech any day. You can't eat a speech.
+  > (calm) That gets you a crew. It doesn't get you somebody who'll go back into a burning hold for you.
+
+=== r.treasure.end | * | The last treasure | What would you do with the greatest treasure there is?
+> (glad) Drink! Then sleep! Then drink! ...Then I suppose I'd be sad. What do you do the morning after you've got everything?
+* freedom | You throw it back and look for it again.
+  >+ (glad) HAHAHA! YES! With no map! You're mad! I'd sail with you tomorrow!
+  > (amused) That's the stupidest thing I've ever heard. I love it. I'm going to pretend I said it.
+* family | You share it out until it's gone.
+  >+ (tender) Until it's gone. Aye. One bloody enormous supper. Everybody we ever met. Even the ones who bite.
+  > (thinking) Hm. There'd be a lot of cousins turning up.
+* power | You find out who wants to take it from you.
+  >+ (proud) And then the fun STARTS! Now you're talking!
+  > (thinking) That's no way to spend a morning. Sitting on a box with a knife. I've seen men do it.
+* fortune | You buy the second greatest.
+  >+ (glad) You beautiful, greedy creature. Marry me. No. Go into business with me.
+  > (amused) There's always a second one with you, isn't there? I bet you've never finished a meal without looking at the next plate.
+
+=== r.marine.friend | * | One of them | Did you ever know a decent Marine?
+> (thinking) One. He had me dead to rights. Sword right here. He looked at my hands and said, "You're a carpenter." I said I used to be. He said, "Go and be one, then," and turned his back.
+* mercy | So why aren't you a carpenter?
+  >+ (sad) I built a chair. It was a good chair. Then somebody burned the town it was in. ...I still think about him, though.
+  > (amused) Splinters.
+* justice | He broke his orders for you.
+  >- (angry) He did what was RIGHT for me. There's a word for orders that need breaking, and it isn't "justice".
+  > (thinking) He did. I hope nobody ever found out. I hope he's fat, somewhere, with a medal.
+* power | Never turn your back on an enemy.
+  >+ (thinking) That's what I thought. I had the knife. I stood there holding the knife. It's the heaviest thing I ever held.
+  > (calm) He knew I wouldn't. That's what gets me. He KNEW.
+* freedom | Then he was freer than most of them.
+  >+ (proud) I'll drink to that. I do, every year. To the only free man I ever met in a uniform.
+  > (thinking) I never thought of it that way round. Him being the free one. And me running down the beach.
+
+=== r.scared | * | A pirate's bad dream | Does anything keep you awake?
+> (thinking) Don't laugh. Fog. I can't stand fog. You can hear a bell in it, and you can't tell if it's calling you in or warning you off.
+* tease | You raid towns, and it's FOG?
+  > (amused) Towns stay where they are! Fog has no face! You can't punch it! I've TRIED!
+* honest | For me it's the quiet after a fight.
+  > (sad) ...Aye. When you start counting heads. That's a worse one. I'll swap you for the fog.
+* family | Next time, call out. Somebody'll answer.
+  >+ (tender) That's what my old captain did. Sang, the whole way through. Couldn't hold a note. Best sound in the world.
+  > (calm) Hm. Maybe. Beats shouting at a cloud.
+
+=== r.bounty.proud | pirate | Your number and mine | What do you think of my bounty?
+> (glad) Your poster's up in the privy at the Crooked Mast! That's an HONOUR! Only the good ones get the privy!
+* tease | I'm touched. Truly.
+  > (amused) You should be! It's got the best light! Everybody has time to read it!
+* power | It'll be in every privy on the sea.
+  >+ (glad) To every privy on the sea! That's the best toast I ever heard! DRINK!
+  > (amused) Dream big! You'll need a bigger privy!
+* honest | I sort of miss nobody knowing me.
+  > (thinking) ...Aye. First week mine went up, I went home to see my mum. She'd cut it out. She'd put it in the good frame. I didn't know where to look.
+
+=== r.cruel | * | Where you draw the line | Is there anything you wouldn't do?
+> (thinking) Kids. Old folk. Anybody who's asleep. Beyond that it depends on the day. You?
+* mercy | Anybody who can't fight back.
+  >+ (glad) Good. Then we can drink together. There's some in this harbour I can't say that about.
+  > (calm) That's a longer list than mine. It'll cost you, one day. I hope you pay it.
+* freedom | I'd never put anyone in chains.
+  >+ (proud) NEVER! I've worn them! I'd sooner sink with a slaver than sail with him! Give me your hand on that!
+  > (calm) No. No, nor me. I've seen the marks they leave. Even on the ones who hold the other end.
+* power | No.
+  >+ (thinking) ...Heh. I believe you. I'm going to sit on this side of the table, if it's all the same.
+  > (worried) Nothing at all? Huh. I've met two people who said that. One of them was lying.
+* fortune | Anything that doesn't pay.
+  >+ (amused) Hah! A code! A very short one! I respect that in a person!
+  > (amused) That's not a line, friend. That's a price list.
+
+=== r.crew.fight | loyal | My brothers and sisters | Your crew never stops arguing.
+> (glad) You should hear us when we LIKE each other! That was about who loses the last dumpling! It went on for three days!
+* family | That's what a family sounds like.
+  >+ (tender) Aye. It is. I grew up in a very quiet house. You've no idea how good it is to be shouted at about a dumpling.
+  > (glad) Loudest one on the sea. Come and eat with us. Bring your own dumpling.
+* tease | Who got it?
+  > (sad) ...The gull. The GULL got it. We don't talk about the gull.
+* power | A crew needs one voice.
+  > (thinking) In a storm, aye. The rest of the time it needs all of them. That's how you know they're still there.
+
+=== r.cunning.trade | cunning | A quiet offer | You look like you want to sell me something.
+> (amused) Not sell. Share. I know where a certain governor keeps a certain painting. And I know he's never once looked behind it.
+* fortune | What's behind it?
+  >+ (glad) See, THAT'S the right question. A dull person asks about the painting. Letters. To somebody else's wife. He'd pay by the page.
+  > (amused) Straight to it! Letters. The kind that rhyme. He's a terrible poet, and he'd pay a great deal for nobody to know.
+* mercy | Leave the poor man his secrets.
+  > (thinking) "Poor." He's got nine horses. ...Fine. Fine! I'll let him sweat a little longer, for you.
+* justice | Did he earn that painting honestly?
+  >- (amused) Did he... HA! Oh, you're adorable. Nobody ever earned a painting honestly. That's what paintings are FOR.
+  > (thinking) No. He took it off a man who couldn't pay. There. Does that help you sleep? It helps me.
+* tease | I bet it's you in the painting.
+  > (shy) ...It was a long time ago. I had more hair. Stop looking at me like that.
+
+=== r.rowdy.song | rowdy | One more verse | Do you ever stop singing?
+> (glad) When I'm DEAD! And then only if they bury me deep! Come on, you know this one! Everybody knows this one!
+* tease | I know it. I wish I didn't.
+  > (amused) HAH! That's the spirit! Hate it LOUDER! From the TOP!
+* freedom | Sing it. The whole harbour should hear it.
+  >+ (glad) YES! Let them open their windows! Let them throw things! I'll catch the shoes and sing in them!
+  > (glad) There's a true sailor! You take the low part! No, lower! LOWER! Like a sad cow!
+* honest | It's nice. It makes the place feel alive.
+  > (tender) ...You think so? They mostly just shout. My mate and I made it up. He did the high part. I leave a gap for it. Did you notice the gap?
+  ** sweet | I'll sing the high part.
+     > (tender) You... aye. Aye, alright. It goes up at the end. Like a question. There. That's it. That's him.
+  ** honest | I noticed.
+     > (tender) Good ear. Good ear. Alright. From the top, then. Leave him his gap.
+
+=== r.sea.king | far | The edge of the chart | What's out there, past {far}?
+> (thinking) Past {far}? Depends who's drunk. I've heard a waterfall that goes up. I've heard an island that's asleep. I've heard "nothing", from a man who was shaking when he said it.
+* freedom | I want to see it. All of it.
+  >+ (glad) Then GO! Go before you've got something to lose! And come back and tell me! I'll be right here, being jealous!
+  > (amused) Everybody does. It's a good kind of wanting. Keeps the sails full.
+* power | Whatever's there, it'll get out of my way.
+  >+ (proud) That's how you talk to a horizon! Look it in the eye!
+  > (thinking) Say that again when you've met it. I'd love to be wrong.
+* honest | I'd want somebody with me for that.
+  > (tender) Smart. The sea's too big to see alone. You need somebody to turn round to and say, "Did you SEE that?"
+
+=== r.marine.talk | marine | You're in the wrong coat | You're not going to run?
+> (amused) From you? You walked up here with your hands empty. Either you're very brave or you're very off duty.
+* mercy | Off duty. Sit down.
+  >+ (glad) Hah! Well! First round's on me, then! Don't tell your lot! Definitely don't tell MY lot!
+  > (thinking) ...I'll stand. But I'll stand here. That's something, isn't it?
+* justice | I could take you in right now.
+  >- (angry) You could try. And then we'd both have a worse afternoon. What did I do today? Go on. TODAY.
+  > (calm) You could. And there'd be ten more behind me by morning. You know that. I can see that you know that.
+  ** honest | ...I do know that.
+     > (calm) Then you're the first one of you I've ever wanted to talk to. Funny old day.
+  ** justice | Every one of them counts.
+     > (thinking) To you, maybe they do. That's almost sweet. Go on. Before my mates come back.
+* freedom | I wanted to know what it's like. On your side.
+  >+ (glad) Windy! It's WINDY! And you never have to iron anything! You'd love it!
+  > (thinking) It's a lot like yours, I think. Less soap. More singing.

@@ -13,6 +13,7 @@ package com.hexhaki.piece.server;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CBubble;
 import com.hexhaki.piece.ui.SpeechBubble;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 
 /**
@@ -26,6 +27,11 @@ public final class Bubbles {
 
     /** {@code speaker} says {@code text} (nothing for an empty line). */
     public static void say(LivingEntity speaker, String text) {
+        say(speaker, text, null);
+    }
+
+    /** The same, for everyone near but {@code listener}, who reads it in the conversation itself (client/npc/SeaTalkScreen); null: for all. */
+    static void say(LivingEntity speaker, String text, ServerPlayer listener) {
         if (Wreck.wrecked(speaker)) {
             return; // 5.6.7: a sunk ship's crew says nothing to anyone
         }
@@ -37,7 +43,16 @@ public final class Bubbles {
             text = com.hexhaki.piece.family.ChildLines.own(child.age(), text, text.hashCode(), child.parentFemale() ? "Mom" : "Dad");
         }
         try {
-            PieceNetwork.around(speaker, new S2CBubble(speaker.m_19879_(), text, SpeechBubble.ticks(text)));
+            S2CBubble bubble = new S2CBubble(speaker.m_19879_(), text, SpeechBubble.ticks(text));
+            if (listener == null) {
+                PieceNetwork.around(speaker, bubble);
+                return;
+            }
+            for (ServerPlayer near : listener.m_284548_().m_6907_()) {
+                if (near != listener && near.m_20280_(speaker) < 48.0 * 48.0) {
+                    PieceNetwork.sendTo(near, bubble);
+                }
+            }
         } catch (RuntimeException failure) {
             // words never stop the game
         }

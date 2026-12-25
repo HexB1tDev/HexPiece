@@ -223,6 +223,7 @@ public final class Realm {
         Deeds.Deed before = saved.deeds.of(island);
         saved.deeds.put(island, new Deeds.Deed(player.m_20148_(), name, today, price, today, 0L, -1));
         saved.m_77762_();
+        DialogueServer.count(player, "isles", 1);
         IslandServer.known(level, island, player);
         String isle = IslandServer.name(level, island);
         for (ServerPlayer p : level.m_7654_().m_6846_().m_11314_()) {

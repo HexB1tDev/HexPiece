@@ -1,0 +1,212 @@
+# The player's own child, old enough to talk: what they come to ask because of something their parent did, and what there is to talk about.
+
+# ====================================================================== what the player did
+
+=== k.blood | blood>=20 | Are you a bad guy? |
+> (worried) {Parent}? A kid at the harbour said you hurt a lot of people. I said you didn't. Then I said if you did, they were bad. ...Were they bad?
+* honest | Some of them were. Some were only on the other side.
+  > (thinking) How do you tell? ...You don't, do you? That's why you look sad when you clean your sword.
+  ** mercy promise=blood | I'm going to try harder to tell.
+     > (glad) Okay. I'll help. I'm good at telling. The baker's good. The goose is bad.
+  ** family | I'm sad because I miss you when I'm gone.
+     > (tender) That too. You can hug me now. I'm not busy.
+* justice | They hurt people smaller than them. Somebody had to say no.
+  >+ (proud) I KNEW it! I'm going to say no to somebody too! I'm going to do it tomorrow!
+  > (thinking) Did you say no first? With words? You always tell me to use words first.
+* power | I'm the strongest. That's why they come.
+  >- (sad) Then could you be the second strongest? Just for a bit? Then they'd go to the other one.
+  > (thinking) When I'm strongest, I'm going to make everybody sit down and have soup.
+* cold | That's not for children.
+  > (sad) ...Okay. I'm going to ask the goose, then. It always tells me.
+
+=== k.folk | folk>=1 | The lady with the oranges |
+> (sad) The lady with the oranges isn't there any more. Nobody'll tell me why. They all stopped talking when I came in. They looked at my shoes.
+* honest promise=folk | I did something very wrong. I'm so sorry.
+  > (sad) ...She used to give me the ones with the funny shapes. ...Are you going to be in trouble? You should be a bit in trouble.
+* mercy promise=folk | It should never have happened. I'll make sure it never does again.
+  > (thinking) Pinky promise? It has to be a pinky one. The other ones don't count, you can just say those.
+* cold -6 | Don't ask about that.
+  > (afraid) ...You did it. That's why. ...I want to go to my room now.
+
+=== k.deaths | deaths>=1 | You have to look both ways |
+> (hurt) You said you'd be back for supper, and then everybody was crying, and I had to be brave, and I DIDN'T WANT TO. You have to look BOTH WAYS! Even at sea!
+* sweet | You're right. Both ways. I'm here now. Come here.
+  > (tender) ...You smell like smoke. I don't mind. Don't put me down yet. I'll say when.
+* honest promise=safe | I'm sorry. I'll be more careful. I promise.
+  > (thinking) I'm going to draw you a sign. "LOOK". You can put it on your ship. You HAVE to put it on your ship.
+* family | You were very brave. Braver than me.
+  > (proud) I only cried for a bit. I held the spoon you like. So you'd know which way it was.
+* tease | Did you at least eat my pudding?
+  > (shy) ...Only half. In case you came back. And then I ate a quarter of the other half.
+
+=== k.away | away>=3 | How long is a day |
+> (sad) I counted {away} sleeps. I ran out of fingers once, so I had to borrow some. You missed my tooth. It came OUT.
+* sweet | Show me! Show me the gap!
+  > (glad) LOOK! I can whistle through it! It doesn't work yet! Listen! ...No. Wait. LISTEN!
+* honest promise=home | I'm sorry I missed it. I won't stay away so long again.
+  > (thinking) There's another wobbly one. It's THIS one. It says about a week. So you can't go anywhere.
+* tease | Did the tooth fight back?
+  > (glad) YES! I had to use a DOOR! There was a string! And I yelled your attack name!
+* fortune | What was it worth?
+  > (proud) A whole Hex! I'm going to do them all! I'm going to be RICH!
+
+=== k.ranks | ranks>=1 | Is it a real title |
+> (glad) They said you're a {title}! Is that higher than a teacher? My teacher says there isn't anything higher than a teacher!
+* tease | Your teacher's right. I'm a bit scared of your teacher.
+  > (amused) EVERYONE is! She made a pirate wipe his FEET!
+* power | It's higher than nearly everybody.
+  >- (thinking) Does that mean I have to call you it? At breakfast? "Pass the jam, {title}"?
+  > (glad) Higher than the LIGHTHOUSE? Can you see our house from there?
+* family | The best title I've got is the one you call me.
+  >+ (tender) ...{Parent}? That's not a title! That's just YOU! ...Oh. OH. That's a good one.
+  > (glad) That's soppy. Say it again, but quieter, there's people.
+
+=== k.feats | feats>=1 | The big one |
+> (glad) DID YOU REALLY? Was it as big as the house? Was it as big as TWO houses? Did it have a face? What was its FACE doing?
+* tease | It was as big as nine houses. And a shed.
+  > (glad) AND A SHED! I'm telling EVERYBODY about the shed!
+* honest | It was big. And I was scared.
+  > (thinking) You were? ...I didn't know you could be. I thought it ran out when you got tall. ...Can I be scared AND do it, then?
+  ** sweet | That's the only way anybody ever does it.
+     > (proud) Then I'm brave ALL THE TIME! I'm scared of everything!
+  ** family | You can. And I'll be right next to you.
+     > (tender) Okay. Then I want to look under the bed. Tonight. Bring your sword. No. Bring the lamp.
+* mercy | I think it was mostly lost.
+  >+ (tender) Aw. Did you tell it where to go? You should have drawn it a map. A really big one.
+  > (thinking) Then maybe next time you could just turn it round. By the shoulders. Has it got shoulders?
+
+# ====================================================================== what they think about
+
+=== k.sea.salty | * | Big questions | What are you thinking about so hard?
+> (thinking) Why is the sea salty and the rain isn't, if it's the same water? The teacher said "because". That's not a reason. That's just a noise.
+* tease | Because the fish never wash.
+  > (glad) I KNEW it was the fish! I'm going to tell her! She'll be so embarrassed!
+* sweet | Maybe it cries when ships go home.
+  > (tender) ...That's really sad. Then we should wave longer. When we leave. So it knows.
+* honest | I don't know. Shall we find out?
+  > (glad) You don't KNOW? You? ...YES! We need a bucket! And a fire! And a hat! The hat's for me!
+* freedom | Because nobody can own it that way. You can't drink it, so it's free.
+  >+ (glad) So it did it on PURPOSE! It's a CLEVER sea!
+  > (thinking) That's a bit clever for water. But I like it.
+
+=== k.grow.up | * | When I'm big | What will you be when you're big?
+> (glad) A captain! Or a doctor! Or a goose! I haven't decided! A goose captain would need a doctor, though!
+* freedom | You can be every one of them. One after the other.
+  >+ (glad) THREE things! I'll start with goose! You have to start young for goose!
+  > (thinking) Do they let you? Is there a form?
+* justice | Be somebody who looks after the others.
+  >+ (proud) I already do that! I'm in charge of the small ones! I tell them when it's MUD!
+  > (thinking) Can a goose do that? ...I think a goose would be really good at that, actually. Nobody argues with a goose.
+* power | Be the strongest there is.
+  >- (thinking) That sounds like a lot of getting up early. Do you like it? Being the strongest? You never say.
+  > (glad) Stronger than YOU? You'd have to let me! ...You wouldn't let me. You'd do the face.
+* family | Whatever you are, you'll be mine.
+  >+ (tender) Even if I'm a goose?
+  > (amused) That doesn't go on a business card. But okay.
+
+=== k.monster.bed | night | Under the bed | You should be asleep.
+> (afraid) There's something under the bed. It isn't a big thing. It's a medium thing. It breathes when I breathe.
+* sweet | Let's say hello to it. Together.
+  > (shy) ...Hello? ...It stopped! It's SHY! It was more scared than me! ...It can stay. Just till morning.
+* power | I'll throw it out.
+  >- (sad) No! Don't throw it! It's only medium!
+  > (glad) Do the voice! Do the voice you do at pirates!
+* tease | That's my left boot.
+  > (amused) Your boot BREATHES? ...I mean, I believe you. I've smelled it.
+* honest | I used to have one too.
+  > (thinking) What did you do with it?
+  ** sweet | I gave it a name. It was called Gerald.
+     > (glad) Then this one's Gerald's little brother. Goodnight, Gerald's little brother. Goodnight, {parent}.
+  ** honest | I called for somebody. And they came.
+     > (tender) ...That's what I did. Just now. I called really quietly. And you came anyway.
+
+=== k.love | * | Grown-up things | Why are you looking at me like that?
+> (thinking) When you look at my other parent, your face goes all soft. Like butter. Does it hurt?
+* sweet | No. It's the best thing there is.
+  > (shy) Better than jam? ...That's how I feel about the dog. I go all butter about the dog.
+* tease | Terribly. I may never recover.
+  > (amused) You're doing it NOW! You're all BUTTER! EVERYONE LOOK!
+* honest | A bit. When I'm far away.
+  > (tender) I get that too. When you go. It's here. Under the buttons. Is it the same one?
+  ** family | It's exactly the same one.
+     > (tender) Oh. Then it's alright. It just means it's working.
+* family | You'll see, one day.
+  > (shy) EW! No! I'm going to live with a horse!
+
+=== k.fight | * | Teach me to fight | Why have you got a stick?
+> (proud) It's not a stick! It's a SWORD! I'm going to come with you! I've been practising on the bush! The bush is LOSING!
+* power | Feet apart. Look at its eyes, not its hands.
+  >+ (glad) The bush hasn't GOT any! ...I drew some. Look. NOW it's scared.
+  > (glad) Like THIS? Like THIS? Is this how YOU stand? I'm doing the FACE!
+* mercy | First, learn how to stop. That's the hard part.
+  >+ (thinking) Stopping's the hard part? ...Like when I'm running down the hill?
+  > (thinking) But then how do you win? ...Oh. You're going to say you don't have to win. You always say that. And then you win.
+* family | I fight so that you don't have to.
+  >+ (tender) ...But who fights so that YOU don't have to? That's what the stick's for.
+  > (sad) But I WANT to. It's boring being the one who waits. Nobody ever does a song about the one who waits.
+  ** sweet | I'll write you one.
+     > (glad) Does it have the bush in it? It has to have the bush in it!
+  ** honest | It's the hardest job there is. I couldn't do it.
+     > (thinking) Really? You couldn't? ...Then I'm better than you at one thing. I'm better than you at WAITING!
+
+=== k.friend | * | My best friend | Who were you talking to?
+> (shy) Nobody. ...Captain Pim. You can't see him. He's got one leg, and he's not allowed to swim. He had a Devil Fruit. It was the Button-Button Fruit. He can do up any coat.
+* sweet | Good evening, Captain Pim.
+  > (glad) He saluted! He did! With the wrong hand, but he's only got the one leg, so he gets mixed up!
+* tease | What's his bounty?
+  > (amused) SIX. It would be seven, but he paid some back.
+* honest | I had somebody like that. When I was small.
+  > (tender) Where did he go?
+  ** sweet | I think he moved in with somebody who needed him more.
+     > (thinking) ...What did he look like? ...Did he have one leg?
+  ** honest | I stopped looking for him. I wish I hadn't.
+     > (tender) Pim says yours waves at you sometimes. When you're at the wheel. He says you wave back and don't know why.
+
+=== k.pirate.marine | * | Which side am I on? | Something happened at school?
+> (thinking) We had to pick teams. Pirates or Marines. I didn't want to pick, so I said I was the island. Then nobody knew what to do.
+* freedom | That's the best answer anybody's ever given.
+  >+ (glad) They all had to come and STAND on me! I was WINNING!
+  > (shy) The teacher said it was cheating. Is it cheating, if you didn't want to?
+* justice | Pick the side that's being fair.
+  >+ (proud) That's what I did! They were both throwing mud! So I threw mud at BOTH of them!
+  > (thinking) Nobody was. They were all just shouting "I'm the captain".
+* power | You should have been the one who chose the teams.
+  > (thinking) ...You can DO that? You can be the one who chooses the TEAMS?
+* mercy | Did somebody get left out?
+  >+ (tender) Mika. She's always last. So I said an island needs a tree. So she was the tree. She was a really good tree.
+  > (thinking) Only the ball. Everyone forgot the ball.
+
+=== k.cheeky.deal | cheeky | Let's make a deal | What have you done?
+> (amused) Nothing! But IF I had, and IF there was a vase, and IF I told you before you found it, how much would that be worth?
+* tease | How big is the vase?
+  > (amused) ...It used to be medium. Now it's a lot of small.
+* honest | It's worth a lot that you told me.
+  > (shy) ...Really? You're not going to do the forehead? ...Then there was also a window.
+* fortune | Half price if you bring me the pieces.
+  >+ (glad) DEAL! ...Wait. What's the price of the whole thing? You didn't say the price! {Parent}! THE PRICE!
+  > (thinking) I'd have to find them first. Some of it went in the soup.
+* justice | You break it, you help mend it.
+  > (thinking) With the GLUE? You mean I'm allowed the glue? ...I'm really very sorry. Where's the glue?
+
+=== k.shy.show | shy | Something in your hands | What have you got there?
+> (shy) ...You can look. But don't laugh. It's a beetle. He's called Admiral. He was on his back. Nobody was helping him, so I sat there till he got it.
+* sweet | He's lucky he met you.
+  > (tender) He's got green on him. If you turn him. Look. He only does it when he trusts you.
+* mercy | You didn't turn him over yourself?
+  >+ (thinking) I wanted to. But I thought he'd like to do it. So I just said "nearly". A lot of times.
+  > (shy) I put my finger there. In case. He used it a little bit at the end. We don't talk about it.
+* tease | Do I salute?
+  > (glad) ...Yes. You do. He's an ADMIRAL. ...He liked that. He did a wiggle.
+* honest | I never notice things like that. I'm always rushing.
+  > (tender) It's alright. I'll notice them for you. I'll keep them till you get home.
+
+=== k.cheer.song | cheerful | I made you something | What's all this?
+> (glad) It's a PARTY! For your BOAT! It's her birthday! I decided! There's a cake, it's mostly sand!
+* sweet | Mostly sand is my favourite kind.
+  > (glad) I KNOW! I put a shell in one slice! If you get the shell, you're the king!
+* family | Best birthday she's ever had.
+  > (tender) She said so. She creaked. That's how they say it.
+* tease | How old is she?
+  > (thinking) ...Four hundred. She looks good, doesn't she? It's the paint.
+* honest | I needed this today.
+  > (tender) I could tell. You had the forehead on. So I thought, sand. Sand always helps.

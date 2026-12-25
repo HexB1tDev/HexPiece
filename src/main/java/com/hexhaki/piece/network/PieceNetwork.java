@@ -91,7 +91,7 @@ public final class PieceNetwork {
      * 97 (1.2.2): the staring contest (S2CStare 105, S2CStareWord 106, C2SStare 107), one more answer in a talk.
      * 100 (1.3.6): hand in hand with a partner (npc/Kiss.NEWS, C2SCosy.NEAR), one more answer in a talk.
      * 102 (1.3.8): two at a ship's decoration (S2CDuo 110, S2CDuoWord 111, C2SDuo 112). */
-    private static final String PROTOCOL = "102";
+    private static final String PROTOCOL = "103";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;

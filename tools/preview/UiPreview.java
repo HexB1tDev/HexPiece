@@ -365,7 +365,7 @@ public class UiPreview {
                 kinds.add(com.hexhaki.piece.ui.SeaTalkView.kind(page.choices().get(i), shot[7].equals("lessons") ? 2 : 0));
             }
             com.hexhaki.piece.ui.SeaTalkView.Model model = new com.hexhaki.piece.ui.SeaTalkView.Model(c.given(),
-                com.hexhaki.piece.npc.SeaTalk.title(c), temper.label, speaker.ordinal(), regard, ally, com.hexhaki.piece.npc.SeaTalk.tag(c), line,
+                com.hexhaki.piece.npc.SeaTalk.title(c), temper.label, speaker.ordinal(), regard, ally, c.family().partner(), com.hexhaki.piece.npc.SeaTalk.tag(c), line,
                 labels, kinds);
             com.hexhaki.piece.ui.SeaTalkView.Motion motion = shot[7].equals("typing")
                 ? new com.hexhaki.piece.ui.SeaTalkView.Motion(5.0, 1.1, regard, 3, 0.5)
@@ -383,7 +383,121 @@ public class UiPreview {
         }
         standing(dir, npc);
         heart(dir, npc);
+        scenes(dir, npc);
         FACE_SKIN = null;
+    }
+
+    /** Conversations that go somewhere (npc/Dialogue): what there is to ask, and what is said and answered, at three sizes of the screen. */
+    static void scenes(String dir, String npc) throws Exception {
+        Object[][] shots = {
+            {"scene-asks", "civilian_26", null, 0, "asks"}, {"scene-folk", "civilian_26", "p.folk", 0, ""}, {"scene-typing", "civilian_26", "p.blood.first", 0, "typing"},
+            {"scene-tender", "civilian_40", "p.grow.old", 0, ""}, {"scene-end", "civilian_40", "p.grow.old", 9, ""}, {"scene-child", "child_0", "k.blood", 0, ""},
+            {"scene-pirate", "pirate_6", "r.bounty.proud", 0, ""}, {"scene-longest", "civilian_18", "", 0, ""},
+        };
+        for (Object[] shot : shots) {
+            FACE_SKIN = ImageIO.read(new File(npc + shot[1] + ".png"));
+            boolean child = ((String) shot[1]).startsWith("child");
+            boolean partner = !child && !((String) shot[1]).startsWith("pirate");
+            com.hexhaki.piece.npc.SeaTalk.Speaker speaker = child ? com.hexhaki.piece.npc.SeaTalk.Speaker.CHILD : partner ? com.hexhaki.piece.npc.SeaTalk.Speaker.CIVILIAN
+                : com.hexhaki.piece.npc.SeaTalk.Speaker.PIRATE;
+            com.hexhaki.piece.npc.SeaTalk.Temper temper = child ? com.hexhaki.piece.npc.SeaTalk.Temper.CHEEKY : partner ? com.hexhaki.piece.npc.SeaTalk.Temper.KIND
+                : com.hexhaki.piece.npc.SeaTalk.Temper.ROWDY;
+            com.hexhaki.piece.npc.SeaTalk.Context c = new com.hexhaki.piece.npc.SeaTalk.Context(speaker, temper, 1, true, "Mira", 26,
+                partner ? com.hexhaki.piece.npc.SeaTalk.Trade.INNKEEPER : null, Faction.PIRATE, 78, false, false, true, true, 0, false, false, true,
+                new com.hexhaki.piece.npc.SeaTalk.Family(partner, partner ? 2 : 0, false, false, -1.0, false, !child ? null
+                    : new com.hexhaki.piece.npc.SeaTalk.Kid(com.hexhaki.piece.family.ChildRules.Age.CHILD, new int[] {40, 0, 100, 20, 60, 0}, 0, "Dad", "Mira", "Black Leg")));
+            com.hexhaki.piece.npc.HeartTalk.Facts facts = new com.hexhaki.piece.npc.HeartTalk.Facts();
+            for (String name : com.hexhaki.piece.npc.HeartTalk.NAMES) {
+                facts.name(name, name.equals("bounty") ? "1,250,000,000" : name.equals("player") ? "Captain" : name);
+            }
+            com.hexhaki.piece.npc.Dialogue.Life life = new com.hexhaki.piece.npc.Dialogue.Life(facts);
+            for (String count : com.hexhaki.piece.npc.Dialogue.COUNTS) {
+                life.count(count, 27);
+            }
+            java.util.List<String> labels = new java.util.ArrayList<>();
+            java.util.List<com.hexhaki.piece.ui.SeaTalkView.Kind> kinds = new java.util.ArrayList<>();
+            int[] stands = new int[0];
+            String line;
+            String subject = "";
+            int mood = -1;
+            java.util.List<com.hexhaki.piece.npc.SeaTalk.Choice> choices = new java.util.ArrayList<>();
+            if (shot[4].equals("asks")) {
+                java.util.List<String> asks = new java.util.ArrayList<>();
+                for (com.hexhaki.piece.npc.Dialogue.Scene one : com.hexhaki.piece.npc.Dialogue.get().subjects(com.hexhaki.piece.npc.Dialogue.Who.PARTNER, temper, life,
+                    java.util.List.of(), 3, 6)) {
+                    asks.add(com.hexhaki.piece.npc.HeartTalk.fill(one.ask(), facts));
+                }
+                com.hexhaki.piece.npc.SeaTalk.Page page = com.hexhaki.piece.npc.SeaTalk.talk(c, asks);
+                line = page.line();
+                choices.addAll(page.choices());
+                for (int i = 0; i < choices.size(); i++) {
+                    labels.add(page.label(i));
+                }
+            } else {
+                com.hexhaki.piece.npc.Dialogue.Scene scene = com.hexhaki.piece.npc.Dialogue.get().get((String) shot[2]);
+                com.hexhaki.piece.npc.Dialogue.Node node = null;
+                if (scene == null) { // the longest there is
+                    int most = 0;
+                    for (com.hexhaki.piece.npc.Dialogue.Scene one : com.hexhaki.piece.npc.Dialogue.get().all()) {
+                        for (com.hexhaki.piece.npc.Dialogue.Node n : one.nodes()) {
+                            int letters = n.text().length();
+                            for (com.hexhaki.piece.npc.Dialogue.Answer a : n.answers()) {
+                                letters += a.text().length();
+                            }
+                            if (letters > most) {
+                                most = letters;
+                                scene = one;
+                                node = n;
+                            }
+                        }
+                    }
+                } else {
+                    java.util.List<com.hexhaki.piece.npc.Dialogue.Node> nodes = scene.nodes();
+                    node = nodes.get(Math.min(nodes.size() - 1, (Integer) shot[3] == 0 ? 0 : nodes.size() - 1));
+                }
+                line = com.hexhaki.piece.npc.HeartTalk.fill(node.text(), facts);
+                subject = com.hexhaki.piece.npc.HeartTalk.fill(scene.subject(), facts);
+                mood = node.mood().ordinal();
+                stands = new int[node.answers().size()];
+                for (int i = 0; i < stands.length; i++) {
+                    choices.add(com.hexhaki.piece.npc.SeaTalk.Choice.values()[com.hexhaki.piece.npc.SeaTalk.Choice.ANSWER_1.ordinal() + i]);
+                    labels.add(com.hexhaki.piece.npc.HeartTalk.fill(node.answers().get(i).text(), facts));
+                    stands[i] = node.answers().get(i).word().ordinal();
+                }
+                if (stands.length == 0) {
+                    choices.addAll(java.util.List.of(com.hexhaki.piece.npc.SeaTalk.Choice.HUG, com.hexhaki.piece.npc.SeaTalk.Choice.TALK, com.hexhaki.piece.npc.SeaTalk.Choice.BACK));
+                    labels.addAll(java.util.List.of(com.hexhaki.piece.npc.SeaTalk.Choice.HUG.text(), "There's something else.", com.hexhaki.piece.npc.SeaTalk.Choice.BACK.text()));
+                }
+                choices.add(com.hexhaki.piece.npc.SeaTalk.Choice.LEAVE);
+                labels.add(com.hexhaki.piece.npc.SeaTalk.Choice.LEAVE.text());
+            }
+            for (com.hexhaki.piece.npc.SeaTalk.Choice one : choices) {
+                kinds.add(com.hexhaki.piece.ui.SeaTalkView.kind(one, 0));
+            }
+            com.hexhaki.piece.ui.SeaTalkView.Model model = new com.hexhaki.piece.ui.SeaTalkView.Model(c.given(), com.hexhaki.piece.npc.SeaTalk.title(c), temper.label,
+                speaker.ordinal(), c.regard(), false, partner, com.hexhaki.piece.npc.SeaTalk.tag(c), line, subject, mood,
+                com.hexhaki.piece.npc.Dialogue.Creed.of(temper, 26).most().ordinal(), labels, kinds, stands);
+            com.hexhaki.piece.ui.SeaTalkView.Motion motion = shot[4].equals("typing") ? new com.hexhaki.piece.ui.SeaTalkView.Motion(5.0, 1.4, 78, 4, 0.5)
+                : com.hexhaki.piece.ui.SeaTalkView.Motion.still(78);
+            for (int[] size : new int[][] {{640, 360}, {480, 270}, {427, 240}}) {
+                int w = size[0];
+                int h = size[1];
+                save(dir, shot[0] + (w == 640 ? "" : w == 480 ? "-mid" : "-small"), w, h, cv -> {
+                    cv.gradient(0, 0, w, h * 55 / 100, 0xFF7FB0E8, 0xFFB9D6F2);
+                    cv.fill(0, h * 55 / 100, w, h, 0xFF5E8C3A);
+                    cv.fill(w * 28 / 100 - w / 40, h * 22 / 100, w * 28 / 100 + w / 40, h * 70 / 100, 0xFF3A4A7A);
+                    File behind = new File(System.getProperty("behind", "none"), shot[0] + ".png"); // (a picture of whoever speaks, where one was made: PeopleShots talk:)
+                    if (behind.isFile()) {
+                        try {
+                            ((ImageCanvas) cv).g.drawImage(ImageIO.read(behind), 0, 0, w, h, null);
+                        } catch (java.io.IOException e) {
+                            throw new java.io.UncheckedIOException(e);
+                        }
+                    }
+                    com.hexhaki.piece.ui.SeaTalkView.draw(cv, w, h, model, w * 0.75, h * 0.5, 4.0, motion);
+                });
+            }
+        }
     }
 
     /** Heart to heart (npc/HeartTalk): what there is to talk about, the longest conversation there is with its answers, and what follows one. */
@@ -441,7 +555,7 @@ public class UiPreview {
                 kinds.add(com.hexhaki.piece.ui.SeaTalkView.kind(page.choices().get(i), 0));
             }
             com.hexhaki.piece.ui.SeaTalkView.Model model = new com.hexhaki.piece.ui.SeaTalkView.Model(c.given(), com.hexhaki.piece.npc.SeaTalk.title(c),
-                c.temper().label, c.speaker().ordinal(), c.regard(), false, com.hexhaki.piece.npc.SeaTalk.tag(c), page.line(), labels, kinds);
+                c.temper().label, c.speaker().ordinal(), c.regard(), false, c.family().partner(), com.hexhaki.piece.npc.SeaTalk.tag(c), page.line(), labels, kinds);
             for (int[] size : new int[][] {{480, 270}, {427, 240}}) {
                 int w = size[0];
                 int h = size[1];
@@ -539,7 +653,7 @@ public class UiPreview {
                 kinds.add(com.hexhaki.piece.ui.SeaTalkView.kind(page.choices().get(i), 0));
             }
             com.hexhaki.piece.ui.SeaTalkView.Model model = new com.hexhaki.piece.ui.SeaTalkView.Model(c.given(),
-                com.hexhaki.piece.npc.SeaTalk.title(c), temper.label, speaker.ordinal(), c.regard(), false, com.hexhaki.piece.npc.SeaTalk.tag(c),
+                com.hexhaki.piece.npc.SeaTalk.title(c), temper.label, speaker.ordinal(), c.regard(), false, false, com.hexhaki.piece.npc.SeaTalk.tag(c),
                 line, labels, kinds);
             com.hexhaki.piece.ui.SeaTalkView.Motion motion = com.hexhaki.piece.ui.SeaTalkView.Motion.still(c.regard());
             for (int[] size : new int[][] {{480, 270}, {427, 240}}) {

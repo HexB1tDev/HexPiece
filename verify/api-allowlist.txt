@@ -1115,3 +1115,6 @@ C software/bernie/geckolib/cache/object/BakedGeoModel   # [geckolib] Forge/.../c
 M software/bernie/geckolib/model/GeoModel getBakedModel (Lnet/minecraft/resources/ResourceLocation;)Lsoftware/bernie/geckolib/cache/object/BakedGeoModel;   # [geckolib] GeoModel.java:108 public BakedGeoModel getBakedModel(ResourceLocation location): the model's bones the ones getBone finds
 M net/minecraft/client/renderer/entity/EntityRenderer m_6512_ (Lnet/minecraft/world/entity/Entity;)Z   # [srg] shouldShowName: joined.tsrg fox "b (Lbfj;)Z m_6512_"
 M net/minecraft/world/entity/Entity m_5446_ ()Lnet/minecraft/network/chat/Component;   # [srg] getDisplayName: joined.tsrg bfj "H_ ()Lsw; m_5446_"
+M net/minecraft/client/resources/sounds/SimpleSoundInstance m_119755_ (Lnet/minecraft/sounds/SoundEvent;FF)Lnet/minecraft/client/resources/sounds/SimpleSoundInstance;   # [srg] forUI: joined.tsrg fxt "a (Lamg;FF)Lfxt; m_119755_"
+F net/minecraft/sounds/SoundEvents f_12019_ Lnet/minecraft/sounds/SoundEvent;   # [srg] ITEM_PICKUP: joined.tsrg amh "ma f_12019_"
+M net/minecraft/nbt/CompoundTag m_128431_ ()Ljava/util/Set;   # [srg] getAllKeys: joined.tsrg qr "e ()Ljava/util/Set; m_128431_"

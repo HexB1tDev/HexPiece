@@ -162,7 +162,7 @@ public final class RomanceActs {
         }
         Act act = ACTS.get(npc.m_19879_());
         if (act == null) {
-            return false;
+            return DialogueServer.comes(npc, level, now); // on the way over to talk
         }
         try {
             ServerPlayer player = Hearts.find(level, act.player);
@@ -525,7 +525,7 @@ public final class RomanceActs {
 
     /** Whether it stands with a player for a kiss or a hug now. */
     public static boolean holds(LivingEntity npc) {
-        return ACTS.containsKey(npc.m_19879_()) || CosyServer.lies(npc) || CarryServer.carried(npc) || DanceServer.dances(npc) || StareServer.stares(npc) || DuoServer.with(npc);
+        return ACTS.containsKey(npc.m_19879_()) || DialogueServer.coming(npc) || CosyServer.lies(npc) || CarryServer.carried(npc) || DanceServer.dances(npc) || StareServer.stares(npc) || DuoServer.with(npc);
     }
 
     /** It plays {@code gesture} out, then the act is over. */

@@ -114,6 +114,7 @@ public final class CareerServer {
 
     private static void risen(ServerPlayer player, PieceProfile profile, CompoundTag tag, String side) {
         int rank = profile.rank();
+        DialogueServer.count(player, "ranks", 1);
         long purse = 0L;
         for (int r = tag.m_128451_(PAID + side) + 1; r <= rank; r++) {
             purse += CareerRules.purse(r);

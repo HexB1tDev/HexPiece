@@ -224,6 +224,7 @@ public final class TalkTests {
                 List<SeaTalk.Choice> first = SeaTalk.open(alone).choices();
                 Check.that(first.contains(SeaTalk.Choice.FLIRT) && !first.contains(SeaTalk.Choice.SWEET), temper + ": one who could fall for them is flirted with");
                 List<SeaTalk.Choice> theirs = SeaTalk.open(loved).choices();
+                Check.that(!theirs.contains(SeaTalk.Choice.WHO) && !SeaTalk.social(loved).choices().contains(SeaTalk.Choice.INSULT), temper + ": nobody asks their own partner who they are");
                 Check.that(theirs.contains(SeaTalk.Choice.SWEET) && !theirs.contains(SeaTalk.Choice.FLIRT), temper + ": a partner's romance page");
                 line(SeaTalk.answer(alone, SeaTalk.Choice.FLIRT).line(), temper + " flirted with");
                 Check.that(SeaTalk.answer(alone, SeaTalk.Choice.FLIRT).regard() == SeaTalk.FLIRTED, temper + ": a flirt that lands brings trust");
@@ -312,7 +313,7 @@ public final class TalkTests {
                         line(reply.line(), who + " " + one);
                     }
                     Check.that(SeaTalk.answer(theirs, SeaTalk.Choice.INVITE).effect() == SeaTalk.Effect.NONE, who + ": stays with their own");
-                    Check.that(offered.contains(SeaTalk.Choice.CHAT) && offered.contains(SeaTalk.Choice.MORE), who + ": a friend to talk with");
+                    Check.that(offered.contains(SeaTalk.Choice.TALK) && offered.contains(SeaTalk.Choice.MORE), who + ": a friend to talk with");
                     SeaTalk.Reply chat = SeaTalk.answer(theirs, SeaTalk.Choice.CHAT);
                     Check.that(chat.regard() == SeaBonds.CHAT, who + ": and their friendship grows: " + chat);
                     // the player with a partner of their own; no match: no yes either, however much they are trusted
@@ -561,7 +562,11 @@ public final class TalkTests {
                 Check.that(SeaTalk.answer(c, SeaTalk.Choice.MORE).effect() == SeaTalk.Effect.SOCIAL, "it opens the page of other things");
                 SeaTalk.Page social = SeaTalk.social(c);
                 Check.that(social.choices().containsAll(List.of(SeaTalk.Choice.SOCIAL)) && social.choices().contains(SeaTalk.Choice.BACK)
-                    && social.choices().contains(SeaTalk.Choice.LEAVE) && social.choices().size() <= 8, "its page: six things, back, leave");
+                    && social.choices().contains(SeaTalk.Choice.LEAVE) && social.choices().size() <= 11, "its page: six things, what suits who it is, back, leave");
+                Check.that(!SeaTalk.open(c).choices().contains(SeaTalk.Choice.INSULT) && social.choices().contains(SeaTalk.Choice.INSULT),
+                    "cruelty is not among the first things there are to say");
+                Check.that(SeaTalk.open(c).choices().contains(SeaTalk.Choice.TALK) && SeaTalk.answer(c, SeaTalk.Choice.TALK).effect() == SeaTalk.Effect.TALK,
+                    temper + ": a conversation comes first");
                 java.util.Set<String> said = new java.util.HashSet<>();
                 for (SeaTalk.Choice choice : SeaTalk.Choice.SOCIAL) {
                     for (int seed = 0; seed < 12; seed++) {

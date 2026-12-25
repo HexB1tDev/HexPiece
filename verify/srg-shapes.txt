@@ -32,6 +32,7 @@ f_110110_
 f_110126_
 f_110139_
 f_118083_
+f_12019_
 f_123744_
 f_123748_
 f_123750_
@@ -274,6 +275,7 @@ m_118412_ ()F
 m_118495_ (Lacq;Lfug;)V
 m_118506_ (Lacq;)Lfug;
 m_118513_ (Lacq;)V
+m_119755_ (Lamg;FF)Lfxt;
 m_120186_ ()V
 m_120367_ (Lfxy;)V
 m_120386_ (Lacq;Lami;)V
@@ -302,6 +304,7 @@ m_128379_ (Ljava/lang/String;Z)V
 m_128385_ (Ljava/lang/String;[I)V
 m_128403_ (Ljava/lang/String;)Z
 m_128405_ (Ljava/lang/String;I)V
+m_128431_ ()Ljava/util/Set;
 m_128437_ (Ljava/lang/String;I)Lqx;
 m_128441_ (Ljava/lang/String;)Z
 m_128451_ (Ljava/lang/String;)I

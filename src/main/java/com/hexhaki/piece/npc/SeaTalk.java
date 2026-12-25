@@ -65,7 +65,7 @@ public final class SeaTalk {
         CHAT("Talk a while."),
         NEWS("Heard any news?"),
         TOPIC_1(""), TOPIC_2(""), TOPIC_3(""), TOPIC_4(""), TOPIC_5(""), TOPIC_6(""),
-        BACK("Something else."),
+        BACK("Back."),
         KIND_WORD("Stay safe out there."),
         INVITE("Come with me."),
         FOLLOW("Follow me."),
@@ -78,7 +78,7 @@ public final class SeaTalk {
         PROPOSE("Marry me."),
         TEACH("Let me teach you something."),
         // The page of other things to say
-        MORE("Let's talk about something else."),
+        MORE("Pass the time with me."),
         BRAG("Do you know who I am?"),
         JOKE("Tell me a joke."),
         ADVICE("Any advice for me?"),
@@ -146,8 +146,15 @@ public final class SeaTalk {
         TICKLE("Tickle, tickle, tickle!"),
         PICK_UP("Come here, up you go."),
         /** Hand in hand, and whatever the player does next (npc/NearGame, server/RomanceActs). */
-        CLOSE("Come close to me.");
+        CLOSE("Come close to me."),
+        /** A conversation that goes somewhere (npc/Dialogue, server/DialogueServer): what to talk about, and the player's answers. */
+        TALK("Let's talk."),
+        ASK_1(""), ASK_2(""), ASK_3(""), ASK_4(""), ASK_5(""), ASK_6(""),
+        ANSWER_1(""), ANSWER_2(""), ANSWER_3(""), ANSWER_4(""), ANSWER_5(""), ANSWER_6("");
 
+        /** How many subjects a page has room for, and how many answers. */
+        public static final int ASKS = 6;
+        public static final int ANSWERS = 6;
         /** 4.3.2: the page of other things to say, in its order. */
         public static final Choice[] SOCIAL = {BRAG, JOKE, ADVICE, RUMOURS, COMPLIMENT, DRINK};
         /** 4.7.3: the romance page (HexGhoul's "Be sweet to NAME. (romance)"), and talking about the two of them. */
@@ -183,6 +190,16 @@ public final class SeaTalk {
         /** Which of a conversation's three answers it is (0 to 2), or -1. */
         public int said() {
             return this.ordinal() >= SAY_1.ordinal() && this.ordinal() <= SAY_3.ordinal() ? this.ordinal() - SAY_1.ordinal() : -1;
+        }
+
+        /** Which of a page's subjects it brings up (0 to 5), or -1. */
+        public int ask() {
+            return this.ordinal() >= ASK_1.ordinal() && this.ordinal() <= ASK_6.ordinal() ? this.ordinal() - ASK_1.ordinal() : -1;
+        }
+
+        /** Which of a conversation's answers it is (0 to 5), or -1. */
+        public int answer() {
+            return this.ordinal() >= ANSWER_1.ordinal() && this.ordinal() <= ANSWER_6.ordinal() ? this.ordinal() - ANSWER_1.ordinal() : -1;
         }
 
         public static Choice byOrdinal(int ordinal) {
@@ -238,7 +255,9 @@ public final class SeaTalk {
         /** The two of them stare each other down (server/StareServer). */
         STARE,
         /** The two of them hand in hand (server/RomanceActs). */
-        NEAR
+        NEAR,
+        /** A conversation: its pages are the server's (server/DialogueServer). */
+        TALK
     }
 
     /**
@@ -485,7 +504,7 @@ public final class SeaTalk {
         }
         if (c.speaker() == Speaker.CHILD) {
             out.add(Choice.WHO);
-            out.add(Choice.CHAT);
+            out.add(Choice.TALK);
             out.add(Choice.TEACH);
             out.add(Choice.NEWS);
             out.add(Choice.KIND_WORD);
@@ -515,11 +534,12 @@ public final class SeaTalk {
         if (c.speaker() == Speaker.CIVILIAN && c.trade() == Trade.MAYOR) {
             out.add(Choice.DEED);
         }
-        out.add(Choice.WHO);
-        out.add(Choice.CHAT);
-        out.add(Choice.NEWS);
-        if (c.speaker() == Speaker.CIVILIAN) {
-            out.add(Choice.KIND_WORD);
+        out.add(Choice.TALK);
+        if (!c.asked() && !c.family().partner()) {
+            out.add(Choice.WHO); // (once told, it is among the other things to say)
+        }
+        if (!c.family().partner()) {
+            out.add(Choice.NEWS);
         }
         if (c.family().partner() && !c.ally()) {
             out.add(c.following() ? Choice.STAY : Choice.FOLLOW);
@@ -555,7 +575,6 @@ public final class SeaTalk {
             if (c.player() == Faction.PIRATE && c.speaker() == Speaker.CIVILIAN) {
                 out.add(Choice.ROB); // 5.4.9: its own choice (it was the insult's words for a pirate before a townsperson)
             }
-            out.add(Choice.INSULT);
         }
         out.add(Choice.LEAVE);
         return out;
@@ -661,6 +680,8 @@ public final class SeaTalk {
             case PART -> c.ally() ? new Reply(part(c), 0, Effect.PART) : new Reply("We were never together.", 0, Effect.NONE);
             case INSULT -> insult(c);
             case MORE -> new Reply(pick(SOCIAL_OPENED, c.seed() + c.regard()), 0, Effect.SOCIAL);
+            case TALK, ASK_1, ASK_2, ASK_3, ASK_4, ASK_5, ASK_6, ANSWER_1, ANSWER_2, ANSWER_3, ANSWER_4, ANSWER_5, ANSWER_6 -> new Reply(pick(TALK_OPENED, c.seed()
+                + c.regard()), 0, Effect.TALK);
             case BRAG, JOKE, ADVICE, RUMOURS, COMPLIMENT, DRINK -> social(c, choice);
             case LEAVE -> new Reply("", 0, Effect.CLOSE);
             case SHIPYARD -> c.trade() == Trade.SHIPWRIGHT ? new Reply(pick(SHIPYARD_OPENED, c.seed() + c.regard()), 0, Effect.SHIPYARD)
@@ -1312,6 +1333,17 @@ public final class SeaTalk {
      */
     public static Page social(Context c) {
         List<Choice> choices = new ArrayList<>(List.of(Choice.SOCIAL));
+        if (c.speaker() == Speaker.CIVILIAN) {
+            choices.add(0, Choice.KIND_WORD);
+        }
+        if (c.family().partner()) {
+            choices.add(Choice.NEWS);
+        } else if (c.asked()) {
+            choices.add(Choice.WHO);
+        }
+        if (!c.ally() && !c.family().partner() && !c.aboard()) {
+            choices.add(Choice.INSULT);
+        }
         choices.add(Choice.BACK);
         choices.add(Choice.LEAVE);
         return new Page(pick(SOCIAL_OPENED, c.seed() + c.regard()), choices, labels(c, choices));
@@ -1327,6 +1359,36 @@ public final class SeaTalk {
             default -> 0;
         };
     }
+
+    /**
+     * What there is to talk about today: the player's questions to bring up ({@code asks}, server/DialogueServer), small talk (a partner's is
+     * heart to heart), what they do and know, and the way back.
+     */
+    public static Page talk(Context c, List<String> asks) {
+        List<Choice> choices = new ArrayList<>();
+        for (int i = 0; i < Math.min(Choice.ASKS, asks.size()); i++) {
+            choices.add(Choice.values()[Choice.ASK_1.ordinal() + i]);
+        }
+        if (c.family().partner()) {
+            choices.add(Choice.HEART);
+        }
+        choices.add(Choice.CHAT);
+        choices.add(Choice.BACK);
+        choices.add(Choice.LEAVE);
+        List<String> labels = labels(c, choices);
+        for (int i = 0; i < asks.size() && i < Choice.ASKS; i++) {
+            labels.set(i, asks.get(i));
+        }
+        labels.set(choices.indexOf(Choice.CHAT), c.speaker() == Speaker.CHILD ? "Tell me everything." : c.family().partner() ? "Tell me about your day."
+            : "Tell me about your life here.");
+        String[] opened = c.speaker() == Speaker.CHILD ? CHILD_OPENED : c.family().partner() ? HEART_OPENED : TALK_OPENED;
+        return new Page(pick(opened, c.seed() * 7 + c.regard()), choices, labels);
+    }
+
+    static final String[] CHILD_OPENED = {"Okay! What about?", "Is it a secret? I'm really good at secrets.", "Talk? Can I stand on one leg while we do it?",
+        "Yeah? Is it about the goose?"};
+    static final String[] TALK_OPENED = {"Talk? Go on, then. I've got a moment.", "What's on your mind?", "I'm listening.", "You look like you've got a question.",
+        "Ask away.", "Alright. What do you want to know?"};
 
     /** 4.3.2: what it says to one of the page's things: by who it is, its temper and where the player stands. */
     static Reply social(Context c, Choice choice) {
@@ -1590,6 +1652,7 @@ public final class SeaTalk {
                 "*hugs you* I'm happy! I'm always happy when you're here.", "Hungry. And a little sleepy. But okay!"}, c.seed() + c.regard()),
                 c.asked() ? 0 : SeaBonds.WHO, Effect.NONE);
             case CHAT -> new Reply("Yeah? What do you wanna talk about?", c.chattedToday() ? 0 : SeaBonds.CHAT, Effect.TOPICS);
+            case TALK, ASK_1, ASK_2, ASK_3, ASK_4, ASK_5, ASK_6, ANSWER_1, ANSWER_2, ANSWER_3, ANSWER_4, ANSWER_5, ANSWER_6 -> new Reply("Okay! What about?", 0, Effect.TALK);
             case TEACH -> new Reply(pick(new String[] {"Yes! Teach me something cool!", "Okay, I'm listening! What are we learning?",
                 "Again? ...Okay, okay, I'm ready."}, c.seed() + c.regard()), 0, Effect.LESSONS);
             case NEWS -> new Reply(pick(new String[] {"I found a shell shaped like a heart! Here, you can have it.",
