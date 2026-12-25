@@ -46,6 +46,7 @@ f_123796_
 f_123797_
 f_123804_
 f_123816_
+f_12473_
 f_12490_
 f_131099_
 f_13131_
@@ -608,6 +609,7 @@ m_269075_ (Lbyo;)Lben;
 m_269166_ ()Lfkf;
 m_269291_ ()Lbeo;
 m_269333_ (Lbfz;)Lben;
+m_269390_ (Lbfj;Lbfj;)Lben;
 m_269425_ ()Lben;
 m_269533_ (Lanl;)Z
 m_27138_ (Ljava/util/function/Predicate;Ljava/util/function/Predicate;Lgu;ILbqz$b;)Ljava/util/stream/Stream;
@@ -648,6 +650,7 @@ m_36326_ ()Z
 m_36335_ ()Lcfv;
 m_36384_ (Z)V
 m_36391_ (Z)Z
+m_37446_ (Lcfz;)V
 m_38707_ (IF)V
 m_38744_ ()I
 m_38745_ ()F
@@ -972,6 +975,7 @@ m_6651_ ()F
 m_6662_ ()Leeg$a;
 m_6667_ (Lben;)V
 m_6674_ (Lbdw;)V
+m_6686_ (DDDFF)V
 m_6704_ (Lakx;)V
 m_6710_ (Lbfz;)V
 m_6742_ (Lbfz;I)V

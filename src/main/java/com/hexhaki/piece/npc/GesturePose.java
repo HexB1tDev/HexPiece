@@ -106,7 +106,7 @@ public final class GesturePose {
             abed(p, gesture, t);
             return p;
         }
-        if (gesture.fright()) {
+        if (gesture.fright() || gesture == Gesture.THROW || gesture == Gesture.FINGERS) {
             fright(p, gesture, t);
             return p;
         }
@@ -806,6 +806,38 @@ public final class GesturePose {
                 p[BODY][PITCH] = -4.0F - breath;
                 legs = true;
             }
+            case THROW -> {
+                // drawn back in six ticks, the shoulder with it; over and forward in four, across the body, and the weight comes after it
+                float back = smooth(t / 6.0F);
+                float go = smooth((t - 7.0F) / 4.0F);
+                float rest = 1.0F - smooth((t - 17.0F) / 10.0F);
+                arm(p, RIGHT_ARM, mix(-152.0F * back, -46.0F, go) * rest, mix(16.0F * back, -30.0F, go) * rest, 0.0F);
+                arm(p, LEFT_ARM, mix(-62.0F * back, 22.0F, go) * rest, mix(12.0F * back, 0.0F, go) * rest, -8.0F * rest);
+                p[BODY][YAW] = mix(24.0F * back, -26.0F, go) * rest;
+                p[BODY][PITCH] = mix(8.0F * back, -15.0F, go) * rest;
+                p[HEAD][YAW] = -0.8F * p[BODY][YAW];
+                p[HEAD][PITCH] = mix(-4.0F * back, 6.0F, go) * rest;
+                p[LEFT_LEG][PITCH] = mix(-26.0F * back, -30.0F, go) * rest;
+                p[RIGHT_LEG][PITCH] = mix(12.0F * back, 26.0F, go) * rest;
+                legs = true;
+            }
+            case FINGERS -> {
+                // the arm out at whoever it is, the other hand on the hip; two kicks of it, then up to the lips and blown on
+                float out = eased(4, Math.min(1.0F, t / 8.0F));
+                float blow = smooth((t - 33.0F) / 7.0F);
+                float rest = 1.0F - smooth((t - 54.0F) / 9.0F);
+                float kick = kick(t - 14.0F) + kick(t - 23.0F);
+                arm(p, RIGHT_ARM, mix(-91.0F * out - 21.0F * kick, -112.0F, blow) * rest, mix(-3.0F, -33.0F, blow) * rest, 0.0F);
+                arm(p, LEFT_ARM, 16.0F * out * rest, 0.0F, -34.0F * out * rest);
+                p[BODY][YAW] = mix(-13.0F * out, 0.0F, blow) * rest;
+                p[BODY][PITCH] = 2.0F * kick * rest;
+                p[HEAD][ROLL] = mix(-7.0F * out, 9.0F, blow) * rest;
+                p[HEAD][PITCH] = mix(-3.0F * kick, 5.0F, blow) * rest;
+                p[HEAD][YAW] = mix(9.0F * out, 0.0F, blow) * rest;
+                p[RIGHT_LEG][ROLL] = 4.0F * out * rest;
+                p[LEFT_LEG][ROLL] = -4.0F * out * rest;
+                legs = true;
+            }
             case HANDS_UP -> {
                 // both hands up beside the head where they can be seen, trembling, the head drawn in and a little aside
                 arm(p, RIGHT_ARM, -160.0F + 2.6F * shake, 0.0F, -24.0F + 1.6F * shake);
@@ -835,6 +867,11 @@ public final class GesturePose {
     /** Whether the eyes are shut so far into the wait: in the yawn, and nearly nodding off after it. */
     public static boolean dozes(double t) {
         return t > 393.0 && t < 440.0 || t > 508.0 && t < 592.0;
+    }
+
+    /** A gun's kick {@code t} ticks after it: up at once, down again in six. */
+    private static float kick(float t) {
+        return t <= 0.0F || t >= 7.0F ? 0.0F : t < 1.0F ? t : 1.0F - smooth((t - 1.0F) / 6.0F);
     }
 
     /** 0, eased to 1 over {@code ease} ticks from {@code from}, and back to 0 by {@code to}. */

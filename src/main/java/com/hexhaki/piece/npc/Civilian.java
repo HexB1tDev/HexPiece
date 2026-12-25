@@ -427,7 +427,9 @@ public class Civilian extends PathfinderMob implements Wed, Bathes {
                 this.fetchFor = null;
                 com.hexhaki.piece.server.Bubbles.say(this, Robbery.report(this.seed() + (int) now));
                 com.hexhaki.piece.server.Bubbles.say(marine, Robbery.marineAnswer(this.seed() + (int) (now / 7)));
-                if (robber instanceof ServerPlayer player) {
+                if (robber instanceof ServerPlayer holds && com.hexhaki.piece.server.HoldupServer.called(marine, holds, now)) {
+                    this.talkWith = null; // somebody is held up: it goes to see
+                } else if (robber instanceof ServerPlayer player) {
                     marine.grudge(player, now + CivilianRules.MARINE_GRUDGE);
                 } else {
                     marine.feud(robber, now + CivilianRules.MARINE_GRUDGE);
@@ -474,6 +476,11 @@ public class Civilian extends PathfinderMob implements Wed, Bathes {
         com.hexhaki.piece.server.Bedtime.watch(this, now);
         if (this.busy(level, now)) {
             return; // 5.4.9: its fists up to a robber, or running for a Marine
+        }
+        if (com.hexhaki.piece.server.HoldupServer.drives(this, level, now)) {
+            this.talkWith = null; // a gun on it, or a stone in its hand for whoever has one on somebody
+            this.marvels = null;
+            return;
         }
         if (this.fear().drives(level, now)) {
             this.talkWith = null; // running, hiding, at the door to look, or on the way out again

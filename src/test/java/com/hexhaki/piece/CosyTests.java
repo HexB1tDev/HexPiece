@@ -293,8 +293,13 @@ public final class CosyTests {
         String net = source("network/PieceNetwork.java");
         for (String power : new String[] {"C2SStyleAction", "C2SCombat", "C2SSword", "C2SDragon", "C2SNikaJump", "C2SNikaWhip", "C2SItoSky", "C2SPowers", "C2SGun",
             "C2SObservation", "C2SSecondary", "C2SBajrang", "C2SGomu"}) {
-            Check.that(net.matches("(?s).*power\\(" + power + "::handle\\).*"), power + " is not heard in bed");
+            // a gun is still fired at whoever it holds up, where the powers' keys are words to them (free); neither is heard in bed
+            String lock = power.equals("C2SGun") ? "free" : "power";
+            Check.that(net.matches("(?s).*" + lock + "\\(" + power + "::handle\\).*"), power + " is not heard in bed");
         }
+        String free = net.substring(net.indexOf(" free(BiConsumer"));
+        Check.that(free.substring(0, free.indexOf("\n    }")).contains("CosyServer.abed(") && net.contains("free = free(handle);"),
+            "nothing of either is heard in bed: a power's lock is a gun's and more");
         Check.that(source("client/BodyLock.java").contains("CosyFx.holds()"), "the body is held in bed");
         Check.that(source("client/dragon/DragonCamera.java").contains("CosyFx.camera("), "the view is the scene's");
         Check.that(source("server/RestServer.java").contains("CosyServer.awake("), "the night waits for the two of them");

@@ -375,7 +375,8 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
                     AIMING.put(id, at);
                 } else if (was != null) {
                     AIMING.remove(id);
-                    if ((((int) (now & 0x3FFFFFFF) - was) & 0x3FFFFFFF) >= com.hexhaki.piece.npc.MarineGuns.AIM - 1) {
+                    if ((was & com.hexhaki.piece.npc.MarineGuns.GUARD) == 0
+                        && (((int) (now & 0x3FFFFFFF) - was) & 0x3FFFFFFF) >= com.hexhaki.piece.npc.MarineGuns.AIM - 1) {
                         FIRED.put(id, now); // lowered after a full aim: the shot
                     }
                 }

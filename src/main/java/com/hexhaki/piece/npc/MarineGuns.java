@@ -29,6 +29,8 @@ public final class MarineGuns {
     public static final double HOLD = 14.0;
     /** Ticks it shoulders its gun before it fires. */
     public static final int AIM = 14;
+    /** On the tick it was shouldered (SeaFighter.aimedAt): it is held on somebody and not fired; lowered again, there was no shot. */
+    public static final int GUARD = 0x40000000;
     /** Ticks it takes to load again after a shot (a little slower than a player's). */
     public static final int[] RELOAD = {48, 70};
 

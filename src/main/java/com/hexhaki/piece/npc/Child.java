@@ -507,6 +507,10 @@ public class Child extends PathfinderMob implements Acts {
             this.fear().calm(now);
             return; // in its parent's arms
         }
+        if (com.hexhaki.piece.server.HoldupServer.drives(this, level, now)) {
+            this.talkWith = null; // its parent points a gun at it, and it shoots back with two fingers
+            return;
+        }
         LivingEntity foe = this.foe(parent);
         if (foe != null) {
             this.fear().calm(now);

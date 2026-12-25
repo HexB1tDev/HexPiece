@@ -139,7 +139,7 @@ public final class PieceNetwork {
         // 3.8.8: the guns (server/GunServer, server/GunShots, client/gun)
         CHANNEL.registerMessage(26, S2CGun.class, S2CGun::encode, S2CGun::decode, S2CGun::handle);
         CHANNEL.registerMessage(27, S2CGunShot.class, S2CGunShot::encode, S2CGunShot::decode, S2CGunShot::handle);
-        CHANNEL.registerMessage(28, C2SGun.class, C2SGun::encode, C2SGun::decode, power(C2SGun::handle));
+        CHANNEL.registerMessage(28, C2SGun.class, C2SGun::encode, C2SGun::decode, free(C2SGun::handle));
         // the Gates of Control (server/WillGates, client/GateScreen)
         CHANNEL.registerMessage(29, S2CGates.class, S2CGates::encode, S2CGates::decode, S2CGates::handle);
         CHANNEL.registerMessage(30, C2SGate.class, C2SGate::encode, C2SGate::decode, C2SGate::handle);
@@ -254,10 +254,25 @@ public final class PieceNetwork {
         CHANNEL.registerMessage(110, S2CDuo.class, S2CDuo::encode, S2CDuo::decode, S2CDuo::handle);
         CHANNEL.registerMessage(111, S2CDuoWord.class, S2CDuoWord::encode, S2CDuoWord::decode, S2CDuoWord::handle);
         CHANNEL.registerMessage(112, C2SDuo.class, C2SDuo::encode, C2SDuo::decode, C2SDuo::handle);
+        // a gun pointed at somebody (server/HoldupServer, client/gun/HoldupFx)
+        CHANNEL.registerMessage(113, S2CHoldup.class, S2CHoldup::encode, S2CHoldup::decode, S2CHoldup::handle);
+        CHANNEL.registerMessage(114, C2SHoldup.class, C2SHoldup::encode, C2SHoldup::decode, C2SHoldup::handle);
     }
 
-    /** A power's key: nothing comes of it while its player is in bed with their spouse, or in the middle of a kiss, a hug, a dance, a staring contest or something for two at a decoration. */
+    /** A power's key: nothing comes of it in a scene for two ({@link #free}), nor while its player holds somebody up and the keys are words to them. */
     private static <T> BiConsumer<T, Supplier<NetworkEvent.Context>> power(BiConsumer<T, Supplier<NetworkEvent.Context>> handle) {
+        BiConsumer<T, Supplier<NetworkEvent.Context>> free = free(handle);
+        return (message, supplier) -> {
+            if (com.hexhaki.piece.server.HoldupServer.speaking(supplier.get().getSender())) {
+                supplier.get().setPacketHandled(true);
+                return;
+            }
+            free.accept(message, supplier);
+        };
+    }
+
+    /** Nothing comes of it while its player is in bed with their spouse, or in the middle of a kiss, a hug, a dance, a staring contest or something for two at a decoration. */
+    private static <T> BiConsumer<T, Supplier<NetworkEvent.Context>> free(BiConsumer<T, Supplier<NetworkEvent.Context>> handle) {
         return (message, supplier) -> {
             if (com.hexhaki.piece.server.CosyServer.abed(supplier.get().getSender()) || com.hexhaki.piece.server.RomanceActs.held(supplier.get().getSender())
                 || com.hexhaki.piece.server.CarryServer.carrying(supplier.get().getSender())

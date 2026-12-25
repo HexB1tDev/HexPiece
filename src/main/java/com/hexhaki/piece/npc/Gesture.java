@@ -127,7 +127,11 @@ public enum Gesture {
      */
     PANIC(1200), GLANCE(1200), HUDDLE(1200), PEEK(1200), COWER(1200),
     /** the head bowed over somebody who fell there, both hands up and shaking, a hand at the mouth and the other arm waving the others over. */
-    MOURN(1200), HANDS_UP(1200), CALL(48);
+    MOURN(1200), HANDS_UP(1200), CALL(48),
+    /** A stone thrown: the arm back behind the head, the whole body into it, and let go (server/HoldupServer). */
+    THROW(32),
+    /** A gun of two fingers pointed back at a real one: twice it kicks, and the smoke is blown off it. */
+    FINGERS(64);
 
     /** How long it lasts (ticks). */
     public final int ticks;

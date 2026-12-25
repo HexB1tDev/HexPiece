@@ -945,6 +945,7 @@ public final class BossTests {
         Map.entry("fleet/DeckHome.java", "those who live aboard the player's ship, in her beds"),
         Map.entry("server/SunServer.java", "townsfolk and partners on their own towels"),
         Map.entry("server/Bedtime.java", "a spouse sitting up in bed"),
+        Map.entry("server/HoldupServer.java", "townsfolk, a player's own and a pirate of the sea at gunpoint (never a warlord: HoldupServer.begin)"),
         Map.entry("server/Fear.java", "a townsperson or a child, stopped by their own fright"),
         Map.entry("npc/Wits.java", "a fighter of the sea, by its own judgement"),
         Map.entry("server/ChildBeds.java", "a player's children in their own beds"),

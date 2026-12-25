@@ -326,7 +326,7 @@ public final class Minds {
     }
 
     /** The people of the town and the children about {@code middle}, who stand somewhere they can run. */
-    private static List<PathfinderMob> people(ServerLevel level, LivingEntity middle, double reach) {
+    static List<PathfinderMob> people(ServerLevel level, LivingEntity middle, double reach) {
         List<PathfinderMob> out = new ArrayList<>(level.m_6443_(PathfinderMob.class, middle.m_20191_().m_82377_(reach, 10.0, reach),
             e -> e != middle && e.m_6084_() && fear(e) != null && e.m_20280_(middle) < reach * reach));
         out.sort(Comparator.comparingDouble(e -> e.m_20280_(middle)));
@@ -364,7 +364,7 @@ public final class Minds {
     }
 
     /** One of those who saw it runs for the nearest Marine, by nature; the Marine goes after {@code killer}. */
-    private static void fetch(ServerLevel level, List<PathfinderMob> saw, LivingEntity killer, long now) {
+    static void fetch(ServerLevel level, List<PathfinderMob> saw, LivingEntity killer, long now) {
         if (killer instanceof SeaFighter marine && marine.faction() == Faction.MARINE
             || killer instanceof ServerPlayer player && ProfileServer.of(player).faction() == Faction.MARINE) {
             return;

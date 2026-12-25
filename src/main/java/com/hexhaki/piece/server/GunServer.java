@@ -146,6 +146,7 @@ public final class GunServer {
         }
         boolean haki = com.hexhaki.data.HakiData.flag(player, "armamentOn");
         GunShots.fire(player, gun, from, dir.m_82541_(), haki);
+        HoldupServer.fired(player);
         // 4.9.4: the Longarm's report louder and deeper than the pistol's crack
         float volume = gun.twoHanded() ? 3.0F : 2.2F;
         float pitch = gun.twoHanded() ? 0.72F : 1.0F;

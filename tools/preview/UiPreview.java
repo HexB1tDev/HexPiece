@@ -2053,6 +2053,43 @@ public class UiPreview {
         }
     }
 
+    /** Somebody held up (ui/HoldupView) over a plain street, the player's own bars and the sight in their places, on a wide and on a small screen. */
+    static void holdups(String dir) throws Exception {
+        new File(dir).mkdirs();
+        com.hexhaki.piece.mind.Holdup.Word[] w = com.hexhaki.piece.mind.Holdup.Word.values();
+        Object[][] shots = {
+            {"ask", 640, 360, "Freya", "What do you want? My valuables? Take them, take them all, just don't shoot!", java.util.List.of(w[0], w[2], w[3], w[4], w[5]), 3.0, -1.0},
+            {"gives", 640, 360, "Old Barnaby", "Here. Here! That's all I have, I swear on my mother!", java.util.List.of(w[1], w[2], w[3], w[4]), 6.0, 0.1},
+            {"small", 427, 240, "Constantine", "Oh, that's easy: Marguerite, the devil fruit dealer, to the south-west! You didn't hear it from me!",
+                java.util.List.of(w[0], w[2], w[3], w[4], w[5]), 6.0, -1.0},
+            {"typing", 427, 240, "Freya", "What do you want? My valuables? Take them, take them all, just don't shoot!", java.util.List.of(w[0], w[2], w[3], w[4], w[5]), 1.0, -1.0}};
+        for (Object[] shot : shots) {
+            int wide = (Integer) shot[1];
+            int high = (Integer) shot[2];
+            save(dir, "holdup-" + shot[0], wide, high, c -> {
+                c.fill(0, 0, wide, high * 3 / 5, 0xFF7FA9D6);
+                c.fill(0, high * 3 / 5, wide, high, 0xFF9A8A5C);
+                c.fill(wide / 2 - 91, high - 22, wide / 2 + 91, high, 0xC0303030);
+                c.fill(wide / 2 - 91, high - 49, wide / 2 - 10, high - 24, 0x90B03030);
+                c.fill(wide / 2 + 10, high - 49, wide / 2 + 91, high - 24, 0x9030A0C0);
+                c.fill(wide / 2 - 5, high / 2, wide / 2 + 5, high / 2 + 1, 0xFFFFFFFF);
+                c.fill(wide / 2, high / 2 - 5, wide / 2 + 1, high / 2 + 5, 0xFFFFFFFF);
+                com.hexhaki.piece.ui.HoldupView.State s = new com.hexhaki.piece.ui.HoldupView.State();
+                s.name = (String) shot[3];
+                s.said = (String) shot[4];
+                @SuppressWarnings("unchecked")
+                java.util.List<com.hexhaki.piece.mind.Holdup.Word> words = (java.util.List<com.hexhaki.piece.mind.Holdup.Word>) shot[5];
+                s.words = words;
+                s.time = (Double) shot[6];
+                s.all = (Double) shot[6];
+                s.picked = (Double) shot[7];
+                s.pick = s.picked >= 0 ? words.get(0) : null;
+                s.bars = 53;
+                com.hexhaki.piece.ui.HoldupView.draw(c, wide, high, s);
+            });
+        }
+    }
+
     /** 6.7.3: J's hold bar at a few moments of the hold, over a plain scene and a hotbar's place, at GUI scale 2 (as CombatMode.powers). */
     static void jbars(String dir) throws Exception {
         new File(dir).mkdirs();
@@ -2099,6 +2136,10 @@ public class UiPreview {
         }
         if (args.length > 1 && args[1].equals("hud")) {
             huds(dir); // 5.5.2: the abilities panel alone
+            return;
+        }
+        if (args.length > 1 && args[1].equals("holdup")) {
+            holdups(dir);
             return;
         }
         if (args.length > 1 && args[1].equals("jbar")) {

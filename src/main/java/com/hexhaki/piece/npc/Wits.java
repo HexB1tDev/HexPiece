@@ -337,6 +337,10 @@ final class Wits {
 
     /** Whether nobody of its own stands in the line of a shot from {@code eye} along {@code way}, {@code reach} long. */
     boolean clear(Vec3 eye, Vec3 way, double reach) {
+        LivingEntity held = com.hexhaki.piece.server.HoldupServer.hostage(this.about);
+        if (held != null && held.m_20191_().m_82400_(0.5).m_82371_(eye, eye.m_82549_(way.m_82490_(reach))).isPresent()) {
+            return false; // somebody is held in front of them
+        }
         for (SeaFighter other : this.beside) {
             if (other == this.body || !other.m_6084_()) {
                 continue;

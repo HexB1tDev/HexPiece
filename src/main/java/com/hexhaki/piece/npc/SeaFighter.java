@@ -520,6 +520,10 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
         if (other == this.foe || this.grudged(other)) {
             return true;
         }
+        // one who put their gun down and left as they were told is left in peace for a while
+        if (this.faction() == Faction.MARINE && com.hexhaki.piece.server.HoldupServer.truce(other, this.m_9236_().m_46467_())) {
+            return false;
+        }
         // Fuku Fuku's Disguise: a grunt or an officer takes no notice of a player in plain clothes (a captain sees through it; a fight
         // already on stays on)
         if (this.rank() < 2 && other instanceof ServerPlayer disguised && com.hexhaki.piece.server.FukuKit.disguised(disguised)) {
@@ -628,7 +632,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
         return this.runFrom != null;
     }
 
-    ServerPlayer leaderNow() {
+    public ServerPlayer leaderNow() {
         return this.leaderSeen;
     }
 
@@ -678,11 +682,56 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
     private long gunLoaded;
 
     /**
+     * A Marine who sees somebody held up (server/HoldupServer): near enough to be heard and no nearer, its own gun up at whoever does it, and
+     * not a shot before theirs; true while it does.
+     */
+    private boolean wards(long now) {
+        com.hexhaki.piece.server.HoldupServer.Guard guard = this.faction() == Faction.MARINE ? com.hexhaki.piece.server.HoldupServer.guard(this, now) : null;
+        if (guard == null) {
+            int at = this.aimedAt();
+            if (at >= 0 && (at & MarineGuns.GUARD) != 0) { // it is up already, should there be a fight now
+                boolean fires = this.foe != null && !com.hexhaki.piece.server.HoldupServer.byHand(this.foe, now);
+                this.f_19804_.m_135381_(AIM_AT, fires ? (int) (now - MarineGuns.AIM / 2 & 0x3FFFFFFF) : -1);
+            }
+            return false;
+        }
+        this.foe = null;
+        this.talkWith = null;
+        this.wits().forget();
+        ServerPlayer player = guard.player();
+        double distance = Math.sqrt(player.m_20280_(this));
+        if (distance > guard.most()) {
+            this.pace.chase(this, player, 1.15, now, 10);
+        } else {
+            this.m_21573_().m_26573_();
+            this.m_21566_().m_24988_(distance < guard.least() ? -0.6F : 0.0F, 0.0F);
+        }
+        this.face(player);
+        if (this.gun() == null) {
+            return true;
+        }
+        if (this.gesture() != Gesture.NONE && this.gesture() != Gesture.ORDER) {
+            this.endGesture(now);
+        }
+        if (this.gesture() == Gesture.NONE && this.aimedAt() < 0) {
+            this.f_19804_.m_135381_(AIM_AT, (int) (now & 0x3FFFFFFF) | MarineGuns.GUARD);
+            com.hexhaki.piece.PieceSounds.play(this, com.hexhaki.piece.gun.GunSounds.COCK, 0.7F, 1.0F);
+        } else if (this.gesture() == Gesture.ORDER) {
+            this.f_19804_.m_135381_(AIM_AT, -1);
+        }
+        return true;
+    }
+
+    /**
      * 5.6.7: a Marine's gun at its foe {@code distance} blocks off: in reach and in sight, it holds off (aboard its ship: its post),
      * shoulders the gun, fires one ball at the foe's body a little off true (npc/MarineGuns.spread) and loads again; true while it does.
      * Too near, too far or out of sight: false (its fists, or it closes in).
      */
     boolean gunner(ServerLevel level, long now, double distance) {
+        if (com.hexhaki.piece.server.HoldupServer.byHand(this.foe, now)) {
+            this.f_19804_.m_135381_(AIM_AT, -1);
+            return false; // nobody has fired yet: neither does it
+        }
         com.hexhaki.piece.gun.Gun gun = this.gun();
         if (distance < MarineGuns.CLOSE || distance > MarineGuns.RANGE || !this.m_142582_(this.foe)) {
             this.f_19804_.m_135381_(AIM_AT, -1);
@@ -756,6 +805,13 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
         com.hexhaki.piece.server.Bedtime.watch(this, now);
         if (this.paused(level, now)) {
             return;
+        }
+        if (com.hexhaki.piece.server.HoldupServer.drives(this, level, now)) {
+            this.f_19804_.m_135381_(AIM_AT, -1);
+            return; // held up
+        }
+        if (this.wards(now)) {
+            return; // its gun on somebody who holds one on another
         }
         if (this.foe != null && (!this.foe.m_6084_() || this.foe.m_20280_(this) > SeaRules.CHASE * SeaRules.CHASE || this.ally(this.foe))) {
             if (!this.foe.m_6084_() && this.foe.m_20280_(this) < 24.0 * 24.0) {

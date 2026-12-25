@@ -41,6 +41,15 @@ public final class ChatLift {
         return up;
     }
 
+    /** How high the player's own bars stand, from the bottom of the screen. */
+    public static int rows(Minecraft mc) {
+        LocalPlayer player = mc.f_91074_;
+        boolean bars = !player.m_7500_() && !player.m_5833_();
+        boolean powers = !CombatMode.powersOff();
+        return Math.max(24, ChatPlace.top(bars, powers, player.m_20069_(), player.m_21230_() > 0,
+            powers && FruitClient.fruit(player.m_19879_()) == Fruit.SORU));
+    }
+
     @SubscribeEvent
     public static void chat(CustomizeGuiOverlayEvent.Chat event) {
         Minecraft mc = Minecraft.m_91087_();
@@ -50,16 +59,15 @@ public final class ChatLift {
             return;
         }
         ChatComponent chat = mc.f_91065_.m_93076_();
-        boolean bars = !player.m_7500_() && !player.m_5833_();
-        boolean powers = !CombatMode.powersOff();
-        int top = ChatPlace.top(bars, powers, player.m_20069_(), player.m_21230_() > 0,
-            powers && FruitClient.fruit(player.m_19879_()) == Fruit.SORU);
+        int top = rows(mc);
         int right = (int) Math.ceil(chat.m_93813_() + 12 * chat.m_93815_());
         int width = event.getWindow().m_85445_();
         int lift = com.hexhaki.piece.client.cosy.DanceFx.holds() ? ChatPlace.lift(width, right, DanceHudView.HIGH, DanceHudView.WIDE)
             : com.hexhaki.piece.client.cosy.DuoFx.holds() ? ChatPlace.lift(width, right, com.hexhaki.piece.ui.DuoHudView.HIGH, com.hexhaki.piece.ui.DuoHudView.HALF)
             : com.hexhaki.piece.client.cosy.StareFx.holds() ? ChatPlace.lift(width, right, StareHudView.HIGH, StareHudView.HALF)
-            : com.hexhaki.piece.client.cosy.CosyFx.holds() ? ChatPlace.lift(width, right, CosyHudView.HIGH, CosyHudView.HALF) : ChatPlace.lift(width, right, top);
+            : com.hexhaki.piece.client.cosy.CosyFx.holds() ? ChatPlace.lift(width, right, CosyHudView.HIGH, CosyHudView.HALF)
+            : com.hexhaki.piece.client.gun.HoldupFx.holds() ? ChatPlace.lift(width, right, com.hexhaki.piece.client.gun.HoldupFx.high(), com.hexhaki.piece.ui.HoldupView.HALF)
+            : ChatPlace.lift(width, right, top);
         up = PLACE.step(lift, System.currentTimeMillis());
         event.setPosY(event.getPosY() - up);
     }

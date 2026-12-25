@@ -1,0 +1,292 @@
+# What people say with a gun pointed at them, and of it (mind/Holdup, server/HoldupServer). One line a line:
+#   word tempers | words          (tempers: *, or some of npc/SeaTalk's in lower case, with commas)
+# {player} the player as they call them, {rich} the name and {trade} the trade of somebody with money, {way} where they are, {steps} how far.
+#
+# ask: hands up, once it has sunk in; beg: still held; stand: one who dares them; bluff: they will not shoot, and turn away;
+# run: off at once; give, givemore, nothing, refuse: their valuables; kneel; tell, tellnone: who has money here; go; angry: it was a joke?;
+# down: the gun is lowered; thanks: somebody stepped in.
+ask * | Whoa! Whoa! What do you want?
+ask * | Okay! Okay! My hands are up! See? What do you want?
+ask * | Please don't shoot! What is it? Do you want my valuables?
+ask * | Easy... easy now. Just tell me what you want.
+ask * | Don't... don't do anything you'd regret. What do you want from me?
+ask kind | You don't need that thing. Tell me what's wrong. What do you need?
+ask kind | If you're hungry, I'd have fed you, you know. What do you want?
+ask kind | There are children on this street. Please. What do you want?
+ask timid | D-don't shoot! Please! W-what do you want?
+ask timid | I-is it money? You can have it! You can have all of it!
+ask timid | Oh no. Oh no, oh no. W-what did I do?
+ask gruff | Fine. Hands are up. Say what you want and be quick.
+ask gruff | My arms are up, aren't they? What is it, then?
+ask chatty | Hands up, yes, right, up they are, look how up they are! What are we doing here? What do you want?
+ask chatty | Is this a robbery? I've never been robbed! Not by somebody I know! What do you want?
+ask shrewd | Let's not waste powder. You want something. What is it?
+ask shrewd | A gun costs more than I've got on me, friend. What are you after?
+ask rowdy | Ha... all right, you got the drop on me. What do you want?
+ask cunning | Well played. Hands are up. Now, what's the price?
+ask loyal | My captain will hear of this. What do you want?
+beg * | Please... say something.
+beg * | My arms are getting tired...
+beg * | I have a family. Please.
+beg * | I won't tell anyone. I swear it.
+beg * | Could you... could you point it a little to the side?
+beg * | Is your finger on the trigger? Please tell me it isn't.
+beg kind | You don't look like somebody who does this. You don't have to be.
+beg kind | Somebody hurt you once, didn't they? Put it down. Please.
+beg timid | I'm going to be sick...
+beg timid | P-please, please, please...
+beg gruff | Well? I haven't got all day. Or have I?
+beg gruff | Shoot or talk. My back hurts.
+beg chatty | So... lovely weather for it. The robbing. Is it robbing? You haven't said.
+beg chatty | You know, my cousin was held up once. Nice fellow, the robber. Sent a card after.
+beg shrewd | Every minute you stand here, somebody else sees your face. Just saying.
+beg shrewd | I can be worth more to you walking about. Think about it.
+beg rowdy | My crew's going to laugh at me for a month.
+beg cunning | You're thinking it over. Good. Think some more.
+beg loyal | I've had worse pointed at me. Not much worse.
+stand * | Go on, then. Do it. Do it in front of everybody.
+stand * | You think I'm scared of that?
+stand * | Put that thing away before you hurt yourself.
+stand kind | No. I won't put my hands up. Not to you, and not here.
+stand kind | I'm not moving. If you want to be that person, look at me while you are.
+stand gruff | I've buried two brothers and a boat. You think THAT scares me?
+stand gruff | Big gun. Little hands. Get out of my face.
+stand chatty | Do you know how many people I'm going to tell about this? EVERYBODY.
+stand shrewd | You won't. A shot brings Marines, and you know it.
+stand rowdy | HA! Closer! You'll want to be closer to hit anything with that!
+stand cunning | You'd have done it already. So let's stop pretending.
+stand loyal | Pull it or don't. I don't bend my knee to strangers.
+bluff * | That's what I thought.
+bluff * | I'm going home. You think about what you're doing.
+bluff kind | You see? You're better than that. Go home.
+bluff gruff | Waste of my time.
+bluff gruff | My soup's getting cold.
+bluff chatty | Wait until I tell them at the tavern!
+bluff shrewd | A pleasure doing no business with you.
+bluff rowdy | Come back when you've grown a spine!
+bluff cunning | Never point what you won't fire.
+bluff loyal | We're done here.
+run * | GUN! They've got a GUN!
+run * | No no no no no!
+run * | Help! HELP!
+run timid | Aaaah! Don't shoot, don't shoot!
+run chatty | Nope! Not today! NOT TODAY!
+run shrewd | Not worth it!
+give * | Here! Here, take it! That's all I have on me!
+give * | It's yours! Just take it, take it!
+give * | There. That was a week's work. Take it.
+give kind | Take it. I hope it goes to something good.
+give kind | Here. If you needed it this badly, you could have asked.
+give timid | H-here! Everything! E-even the lint!
+give timid | T-take it, take it, p-please don't be angry...
+give gruff | Take it and choke on it.
+give gruff | There. Happy? Now get lost.
+give chatty | Here, and mind the button, that's my lucky button, well, not THAT lucky, clearly...
+give shrewd | There you are. That's everything. Honestly. Every last coin.
+give shrewd | All I have. Would I lie to a gun?
+give rowdy | Bah! Take it! I'll win it back at cards!
+give cunning | Here. Call it a loan. I collect.
+give loyal | Take the coin. The honour stays with me.
+givemore * | All right! All right! There was some in the boot!
+givemore * | I forgot about this pocket! I forgot, I swear!
+givemore gruff | ...Fine. FINE. Here's the rest.
+givemore chatty | Oh, THAT purse! You mean the other purse! You should have said!
+givemore shrewd | Hm. You've done this before. Here.
+givemore shrewd | You can't blame me for trying.
+givemore cunning | Sharp. Most people stop at the first pocket.
+nothing * | There's nothing left! I swear there's nothing left!
+nothing * | You have it all! Look, my pockets! Empty!
+nothing * | You've already taken everything I had...
+nothing kind | I gave you all of it. I don't have anything else to give.
+nothing timid | N-nothing! There's n-nothing! Please!
+nothing gruff | What do you want, my boots? They've got holes.
+nothing chatty | There's a biscuit. Half a biscuit. Do you want half a biscuit?
+nothing shrewd | This time it's even true.
+refuse * | No.
+refuse * | You heard me. No.
+refuse kind | No. That's for my family's table.
+refuse gruff | Over my dead body, and you haven't got the stomach for it.
+refuse gruff | I said no. Are you deaf as well as stupid?
+refuse chatty | No! And no again! And in case you missed it: NO!
+refuse shrewd | No deal.
+refuse rowdy | Come and TAKE it!
+refuse cunning | I don't think I will.
+refuse loyal | Never.
+kneel * | All right... I'm down. I'm down.
+kneel * | Okay... okay. Please, I'm on my knees.
+kneel kind | If that's what makes you feel big... there.
+kneel timid | Y-yes! Down! I'm down!
+kneel gruff | My knees aren't what they were. ...There.
+kneel chatty | Down, yes, good idea, I was about to sit anyway...
+kneel shrewd | These are good trousers. ...Fine.
+kneel loyal | You'll remember this day. So will I.
+tell * | {rich}! The {trade}! {way}, about {steps} steps! I didn't tell you that!
+tell * | You want money? {rich}, the {trade}. {way}. Please don't say it was me.
+tell kind | I... {rich}, the {trade}, {way}. Please, don't hurt them. They're good people.
+tell timid | {rich}! {rich}! The {trade}! {way}! I'm sorry, {rich}...
+tell gruff | {rich}, the {trade}. {way}, {steps} steps. Owes me money anyway.
+tell chatty | Oh, that's easy: {rich}, the {trade}, {way}! You didn't hear it from me!
+tell shrewd | {rich}, the {trade}. {way}. Worth ten of me. See? Useful, aren't I?
+tellnone * | Here? Nobody! Look around you! We're poor people!
+tellnone * | If anybody here had money, do you think the roof would leak?
+tellnone gruff | Rich? HERE? Ha!
+tellnone shrewd | If I knew that, I'd have sold them something.
+go * | Going! I'm going!
+go * | Thank you! Thank you! I'm gone!
+go kind | ...I hope you find whatever it is you're missing.
+go timid | Y-yes! Going! Bye! Sorry! Bye!
+go gruff | Don't have to tell me twice.
+go chatty | Gone! Never here! Never met you!
+go shrewd | Smart. Smarter than the rest of it, anyway.
+angry * | A JOKE?! That's not funny! That is NOT funny!
+angry * | Are you out of your mind?! You scared me half to death!
+angry kind | You can't do that to people! My heart! ...You can't do that to people.
+angry timid | I-I nearly... that was... d-don't EVER do that again!
+angry gruff | A joke. I'll give you a joke. Get out of my sight.
+angry chatty | Oh, ha ha! Ha! Hilarious! I'm telling EVERYONE!
+angry shrewd | You owe me a new pair of trousers. I'm not joking. YOU were joking.
+angry rowdy | HA! ...I hate you. That was good. I hate you.
+angry cunning | One day somebody won't wait for the punchline.
+angry loyal | Draw on me again and it won't end in a laugh.
+down * | ...Is it over?
+down * | You're... you're letting me go?
+down * | Thank you... oh, thank you...
+down kind | Thank you. I knew you wouldn't.
+down timid | C-can I go? I'm going to go. I'm g-going.
+down gruff | Hmph. Thought better of it, did you.
+down chatty | Right! Well! That was... I'm leaving!
+down shrewd | Wise. Good day.
+thanks * | Thank you! Thank you, all of you!
+thanks * | I thought that was it for me... thank you.
+thanks timid | I w-want to go home...
+thanks gruff | I had it under control. ...Thanks.
+thanks chatty | Did you SEE that? Did everybody see that? You were all magnificent!
+#
+# crowd: the street stands up to them; throw: with every other stone; chased: they are driven off.
+crowd * | Hey! Let them GO!
+crowd * | Leave them alone! There's more of us than of you!
+crowd * | Not in our street!
+crowd * | Put it down! Put it down RIGHT NOW!
+crowd kind | Leave them be! What's WRONG with you?
+crowd gruff | Oi! Pick on somebody your own size!
+crowd chatty | Everybody! EVERYBODY! Over here! Look what they're doing!
+crowd shrewd | One gun, one shot! Then what, eh?
+throw * | Get OUT of here!
+throw * | Take THAT!
+throw * | Shame on you!
+throw gruff | I've got plenty more stones!
+throw chatty | And stay... hold on... out! Ha! Did you see that throw?
+chased * | And don't come back!
+chased * | That's right! RUN!
+chased kind | Is everybody all right? Is anybody hurt?
+chased gruff | Coward.
+chased chatty | WE DID IT! Drinks! Drinks for everybody!
+#
+# A player's own people know better: the one they are seeing, the one they married, their child, a shipmate; still: it goes on.
+partner * | Okay, okay. Enough playing around.
+partner * | Very funny, {player}. Put it away.
+partner * | {player}. No. We've talked about this.
+partner * | Is that supposed to impress me? ...A little. Put it down.
+partner kind | Ha ha. Now put it down before somebody gets hurt, silly.
+partner timid | {player}! Don't! You know I don't like that...
+partner gruff | Point that somewhere else, or sleep outside.
+partner chatty | Oh, is this what we're doing today? Enough playing around, you!
+partner shrewd | You'd miss me by dinner. Enough now.
+partnerstill * | I'm serious, {player}. Enough.
+partnerstill * | Okay, now it's not cute anymore.
+partnerstill kind | {player}... please. Put it down and come here.
+partnerstill gruff | I'm counting to three. One.
+partnerstill chatty | Still going? You're still going. Unbelievable.
+spouse * | Oh no! My heart! ...You already stole it, dummy.
+spouse * | Pew pew. Got you first.
+spouse * | Hands up? You just want to see me stretch.
+spouse * | I surrender! Take me prisoner, captain.
+spouse * | You shoot me, you do the dishes. Forever.
+spouse * | Is that how you ask for a kiss now?
+spouse kind | Oh, you scary thing. Come here, you.
+spouse timid | Hehe... pew. ...Did I do it right?
+spouse gruff | You couldn't hit me if I stood still. I am standing still.
+spouse chatty | Aaargh, I'm hit! Tell the children... tell them... it's their turn to cook!
+spouse shrewd | My valuables? You married them.
+spousestill * | Your arm's shaking, love. Put it down and hug me.
+spousestill * | I can do this all day. Pew. Pew pew.
+spousestill * | Okay, tough one. Dinner's in an hour.
+spousestill chatty | And then I fall down very dramatically, and you cry, and it's beautiful.
+child * | Bang bang! I got you first!
+child * | Pew! Pew pew pew!
+child * | You're the bad guy and I'm the Marine! Bang!
+child * | Hands up, {player}! No, YOUR hands!
+child cheerful | Hahaha! Bang! You're out! You're OUT!
+child shy | Hehe... pew.
+child cheeky | You missed! You missed, you missed, you missed!
+childstill * | Again! Do it again!
+childstill * | Bang! Now you have to fall down!
+childstill cheeky | You're not even good at this game!
+crew * | Watch where you point that, captain.
+crew * | Wrong way, captain. The enemy's over there.
+crew * | Checking if I'm awake? I'm awake.
+crew rowdy | HA! Again with that! Get off it, captain!
+crew cunning | You need me alive for the paperwork, captain.
+crew loyal | If you say so, captain. ...You're joking. You're joking?
+crewstill * | ...Captain? It was funny the first time.
+crewstill * | Shall I hold it for you, captain?
+#
+# A pirate with a gun on them who thinks they can take it: a warning, and then it is a fight; and if it is put away again.
+pirate * | You'd better be ready to use that.
+pirate * | Big mistake.
+pirate rowdy | Oho! You want to dance? Let's DANCE!
+pirate cunning | Last chance to put that away. For your sake.
+pirate loyal | You point that at one of us, you point it at all of us.
+pirateoff * | Thought so.
+pirateoff * | Smart.
+pirateoff rowdy | Ha! No fun!
+#
+# The Marines who see it do not shoot first: first, again, last: their orders; take: they come and take it; leave, leavenow: be gone;
+# gone: they are; own: it is pointed at one of them; awe: the same orders from one who knows whom they have before them.
+first * | Lower the gun! NOW!
+first * | Marines! Put the weapon down!
+first * | Drop it! Nobody has to get hurt here!
+first dutiful | In the name of the Marines, lower that weapon!
+first stern | Weapon down. I won't ask nicely twice.
+first easy | Hey, hey, hey! Easy! Put it down, and we talk.
+again * | I said put it DOWN! Let them go!
+again * | They've done nothing to you! Lower it!
+again dutiful | That is a citizen under our protection! Lower the weapon!
+again stern | You're not walking out of here with that in your hand.
+again easy | Come on. You don't want this. Look at them, they're shaking.
+last * | Last warning! Put it down!
+last * | This is the last time I say it! DOWN!
+last easy | I really, really don't want to do this. Last chance.
+last dutiful | By order of the Marines: this is your final warning!
+last stern | I count to three. You won't like three.
+take * | That's it! Take the gun off them!
+take * | Move in! Take them alive!
+take stern | Enough. Take them.
+take dutiful | You leave us no choice! Take them in!
+take easy | Aw, damn it. All right, everybody, take them down!
+leave * | Good. Now leave. Get off this street.
+leave * | That's better. Now turn around and walk.
+leave dutiful | You will leave this village at once. We'll be watching.
+leave stern | Go. Before I change my mind.
+leave easy | Thank you. Now go home, sleep it off, all right?
+leavenow * | I told you to leave. I'm not going to tell you again.
+leavenow * | Out. NOW.
+leavenow dutiful | You were ordered to leave this village. Do it, now.
+leavenow stern | Still here? Walk. Before I start counting.
+leavenow easy | Come on, friend. The road's that way. Off you go.
+gone * | Is everybody all right? It's over. It's over now.
+gone * | Stand easy. They're gone.
+gone easy | Phew. Somebody get that poor soul a drink.
+gone dutiful | The street is safe again. Is anybody hurt?
+gone stern | Back to your posts. And somebody write that face down.
+own * | You're pointing that at a MARINE? Put it down!
+own stern | Do you have any idea what you're doing? Lower it!
+own easy | Uh. That's loaded, right? Let's lower that.
+own * | Careful! You're aiming at a Marine of the World Government!
+own dutiful | Lower that weapon! You're threatening an officer of the law!
+awe * | P-put it down! Please! That's... that's an order!
+awe * | We know who you are! Just... just let them go!
+awe * | Hold! Nobody move! Nobody do anything stupid!
+awe easy | Okay. Okay, okay, okay. Let's all stay very, very calm.
+awe dutiful | Th-this is the Marines! Lower it... please lower it!
+awe stern | I know the name. I know the bounty. I'm still telling you to put it down.

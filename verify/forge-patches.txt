@@ -322,6 +322,9 @@ added net/minecraft/world/entity/player/Player setForcedPose void setForcedPose(
 scanned net/minecraft/world/entity/player/PlayerModelPart none
 scanned net/minecraft/world/entity/projectile/AbstractHurtingProjectile 01a691537eee321c93435eb1e393d2b9c37f8cc3f44012ac0e70a15aa2d8a317
 scanned net/minecraft/world/entity/projectile/Projectile 27bf0ed45922f4a0979012ef20b19cf49fbef40c049ba3b3dc65ee064cbab85b
+scanned net/minecraft/world/entity/projectile/Snowball none
+scanned net/minecraft/world/entity/projectile/ThrowableItemProjectile none
+scanned net/minecraft/world/entity/projectile/ThrowableProjectile 7c60b0b35e3302ec7dc47e57a6f5c76a8bd65861e6bbac61ca9847f758b39c0d
 scanned net/minecraft/world/food/FoodData 24e385adbfdb32524eb863e013d6d331e0901636a99f4e4477a4fa1922b07141
 added net/minecraft/world/food/FoodData eat void eat(Item,ItemStack,.jetbrains.annotations.Nullable)
 scanned net/minecraft/world/food/FoodProperties 05ac567a33124ccb87b3e89cb8c553e8f6546934bcbaa630ecb245d0fa28c8fa

@@ -29,7 +29,8 @@ import javax.imageio.ImageIO;
 
 /**
  * A street in which somebody is cut down, and a lone Marine who meets one far too strong (mind/Fright, mind/Nerve played as server/Fear and
- * npc/Wits carry them out): {@code FrightShots street|marine OUT/ WxH FROM-TO:STEP ...}, a frame every STEP ticks.
+ * npc/Wits carry them out), somebody held up in the street and the player's own family laughing at it (mind/Holdup, as server/HoldupServer
+ * carries it out): {@code FrightShots street|marine|holdup|own OUT/ WxH FROM-TO:STEP ...}, a frame every STEP ticks.
  */
 public final class FrightShots {
     /** Somebody on the street: where they are, which way they face, what they are at. */
@@ -52,6 +53,10 @@ public final class FrightShots {
         Nerve.Stance stance;
         boolean flails;
         Stage act = Stage.CALM;
+        /** A gun in its hand; how far up it is (0..1). */
+        boolean gun;
+        double aims;
+        long next;
 
         Actor(String look, double x, double z, double yaw) {
             this.look = look;
@@ -110,7 +115,8 @@ public final class FrightShots {
             }
         }
         boolean street = args[0].equals("street");
-        List<Actor> all = street ? street() : marines();
+        String scene = args[0];
+        List<Actor> all = street ? street() : scene.equals("holdup") ? holdup() : scene.equals("own") ? own() : marines();
         new File(args[1]).mkdirs();
         ExecutorService pool = Executors.newFixedThreadPool(3);
         List<Future<BufferedImage>> frames = new ArrayList<>();
@@ -118,6 +124,10 @@ public final class FrightShots {
         for (int now = 0; now <= last; now++) {
             if (street) {
                 streetTick(all, now);
+            } else if (scene.equals("holdup")) {
+                holdupTick(all, now);
+            } else if (scene.equals("own")) {
+                ownTick(all, now);
             } else {
                 marineTick(all, now);
             }
@@ -128,7 +138,19 @@ public final class FrightShots {
                         bodies.add(body(a, now));
                     }
                 }
-                frames.add(pool.submit(() -> frame(bodies, w, h, street)));
+                List<double[]> flying = new ArrayList<>();
+                for (double[] s : STONES) {
+                    double[] one = java.util.Arrays.copyOf(s, 7);
+                    one[6] = now - s[4];
+                    flying.add(one);
+                }
+                java.util.Map<Integer, Double> up = new java.util.HashMap<>();
+                for (Actor a : all) {
+                    if (a.gun && a.fall < 1.6) {
+                        up.put(all.indexOf(a), a.aims);
+                    }
+                }
+                frames.add(pool.submit(() -> frame(bodies, w, h, scene, flying, up)));
             }
         }
         pool.shutdown();
@@ -145,6 +167,13 @@ public final class FrightShots {
         b.swing = (float) a.swing;
         b.amount = (float) a.amount;
         b.pose = a.gesture == Gesture.NONE ? null : GesturePose.pose(a.gesture, (float) (now - a.since), b.woman);
+        if (a.gun && a.gesture == Gesture.NONE) {
+            float[][] p = new float[6][8];
+            p[2][3] = (float) (-18.0 - 72.0 * a.aims);
+            p[2][4] = (float) (-5.0 * a.aims);
+            p[2][7] = 1.0F;
+            b.pose = p;
+        }
         if (a.fall > 0) { // as the game drops whoever dies
             b.base = new People.Frame().move(a.x, 0, a.z).turnDeg(1, -a.yaw).turnDeg(0, -90.0 * Math.min(1.0, a.fall)).turnDeg(1, a.yaw);
         }
@@ -363,11 +392,153 @@ public final class FrightShots {
         }
     }
 
-    private static BufferedImage frame(List<People.Body> bodies, int w, int h, boolean street) throws Exception {
+    /** Stones on their way: from, to, when they left. */
+    private static final List<double[]> STONES = new ArrayList<>();
+    private static com.hexhaki.piece.mind.Holdup.Held held;
+    private static com.hexhaki.piece.mind.Holdup.Ward ward;
+
+    private static List<Actor> holdup() {
+        List<Actor> all = new ArrayList<>();
+        Actor robber = new Actor("pirate_3", 2.9, 1.8, 90.0);
+        robber.gun = true;
+        all.add(robber);
+        all.add(new Actor("civilian_30", -0.4, 1.8, -90.0));
+        Object[][] who = {{"civilian_12", -5.6, -2.4, -60.0}, {"civilian_45", -5.8, 3.2, -100.0}, {"civilian_9", -2.4, -5.4, -30.0}, {"civilian_36", 3.0, -6.0, 0.0}};
+        for (Object[] one : who) {
+            all.add(new Actor((String) one[0], (Double) one[1], (Double) one[2], (Double) one[3]));
+        }
+        for (int i = 0; i < 2; i++) {
+            Actor marine = new Actor("marine_" + (i + 1), 14.0 + i * 1.3, 0.2 + i * 2.6, 90.0);
+            marine.gun = true;
+            all.add(marine);
+        }
+        int seed = 0;
+        while (com.hexhaki.piece.mind.Holdup.react(SeaTalk.Temper.TIMID, seed, 4.0) != com.hexhaki.piece.mind.Holdup.React.HANDS) {
+            seed++;
+        }
+        held = new com.hexhaki.piece.mind.Holdup.Held(SeaTalk.Temper.TIMID, seed, 4.0, false, 12);
+        return all;
+    }
+
+    /** The gun comes up; the hands go up; the street stands together and throws; two Marines, guns up, not a shot; it is put down, and whoever held it goes. */
+    private static void holdupTick(List<Actor> all, int now) {
+        Actor robber = all.get(0);
+        Actor victim = all.get(1);
+        for (Actor a : all) {
+            a.amount *= 0.7;
+        }
+        boolean aimed = now >= 10 && now < 236;
+        robber.aims += ((aimed ? 1.0 : 0.0) - robber.aims) * 0.3;
+        if (now < 262) {
+            if (now < 150) {
+                robber.face(victim.x, victim.z, 20.0);
+            }
+        } else {
+            robber.gun = now < 268;
+            robber.go(6.0, 12.0, 0.15, true);
+        }
+        if (now >= 12) {
+            switch (held.step(now, aimed)) {
+                case START -> victim.act(Gesture.GASP, now);
+                case UP, DOWN -> victim.act(Gesture.HANDS_UP, now);
+                case RUN -> {
+                    victim.act(Gesture.NONE, now);
+                    victim.go(-9.0, -1.0, 0.2, true);
+                }
+                default -> {
+                }
+            }
+        }
+        for (int i = 2; i < 6; i++) {
+            Actor a = all.get(i);
+            if (now < 26 + i * 4) {
+                continue;
+            }
+            if (now < 40 + i * 4) {
+                a.act(Gesture.GASP, now);
+                a.face(robber.x, robber.z, 24.0);
+                continue;
+            }
+            double[][] spots = {{-3.0, 0.0}, {-2.6, 4.6}, {-0.9, -2.4}, {2.4, -3.0}};
+            double[] at = spots[i - 2];
+            if (a.gesture == Gesture.GASP) {
+                a.act(Gesture.NONE, now);
+                a.next = now + 26 + i * 7;
+            }
+            if (a.gesture == Gesture.THROW) {
+                a.face(robber.x, robber.z, 20.0);
+                if (now - a.since == 9) {
+                    STONES.add(new double[] {a.x, a.z, robber.x, robber.z, now, i % 2 == 0 ? 0.0 : 0.5});
+                }
+                if (now - a.since >= Gesture.THROW.ticks) {
+                    a.act(Gesture.NONE, now);
+                }
+            } else if (a.go(at[0], at[1], 0.12, true)) {
+                a.face(robber.x, robber.z, 20.0);
+                if (now >= 262) {
+                    a.act(now > 285 ? Gesture.CHEER : Gesture.NONE, now);
+                } else if (now >= a.next && now < 230) {
+                    a.act(Gesture.THROW, now);
+                    a.next = now + 62;
+                }
+            }
+        }
+        STONES.removeIf(s -> now - s[4] > 12);
+        for (Actor marine : all.subList(6, 8)) {
+            int i = all.indexOf(marine) - 6;
+            if (now < 96) {
+                continue;
+            }
+            boolean there = marine.go(6.2 + i * 0.7, -1.4 + i * 1.7, 0.16, true);
+            marine.face(robber.x, robber.z, 30.0);
+            marine.aims += ((there || now > 118 ? 1.0 : 0.0) - marine.aims) * 0.3;
+            if (now > 290) {
+                marine.aims *= 0.7;
+            }
+        }
+        if (now > 150 && now < 262) {
+            robber.face(now % 60 < 30 && now < 236 ? victim.x : 7.6, now % 60 < 30 && now < 236 ? victim.z : 1.9, 9.0);
+        }
+    }
+
+    private static List<Actor> own() {
+        List<Actor> all = new ArrayList<>();
+        Actor player = new Actor("pirate_3", 2.6, 1.8, 90.0);
+        player.gun = true;
+        all.add(player);
+        all.add(new Actor("civilian_9", -0.4, 1.0, -90.0));
+        all.add(new Actor("civilian_30", -0.6, 2.7, -95.0));
+        return all;
+    }
+
+    /** The player's own: two fingers back at it, and a good laugh. */
+    private static void ownTick(List<Actor> all, int now) {
+        Actor player = all.get(0);
+        player.aims += ((now >= 6 && now < 70 ? 1.0 : 0.0) - player.aims) * 0.3;
+        all.get(1).act(now < 14 ? Gesture.NONE : now < 14 + Gesture.FINGERS.ticks ? Gesture.FINGERS : Gesture.LAUGH, now);
+        all.get(2).act(now < 22 ? Gesture.NONE : now < 60 ? Gesture.LAUGH : Gesture.CROSS, now);
+    }
+
+    /** A pistol in the hand of {@code body}: the barrel on along the arm, its grip in the fist. */
+    private static void gun(People.Canvas to, People.Body body) {
+        People.Frame f = body.parts[2].copy().move(-0.5 / 16, 9.2 / 16, 0).turnDeg(0, 90.0);
+        double u = 1 / 16.0;
+        to.box(f, -0.8 * u, -1.6 * u, -7.0 * u, 0.8 * u, 0.2 * u, 2.2 * u, null, 0x5B3A22);
+        to.box(f, -0.55 * u, -2.3 * u, -9.0 * u, 0.55 * u, -1.2 * u, 0.6 * u, null, 0x8C8F98);
+        to.box(f, -0.7 * u, -0.4 * u, 0.4 * u, 0.7 * u, 3.4 * u, 2.4 * u, null, 0x4A2E1A);
+    }
+
+    private static BufferedImage frame(List<People.Body> bodies, int w, int h, String scene, List<double[]> stones, java.util.Map<Integer, Double> guns)
+        throws Exception {
+        boolean street = scene.equals("street");
         People.Canvas to = new People.Canvas(w, h, 2);
         to.sky(0x7FB8E6, 0xD6ECF5);
         if (street) {
             to.aim(new double[] {0.6, 8.2, 5.6}, new double[] {0.6, 0.0, -2.3}, 44);
+        } else if (scene.equals("holdup")) {
+            to.aim(new double[] {5.0, 4.3, 9.6}, new double[] {1.7, 0.7, 0.6}, 47);
+        } else if (scene.equals("own")) {
+            to.aim(new double[] {4.9, 2.6, 5.4}, new double[] {0.7, 0.95, 1.8}, 40);
         } else {
             to.aim(new double[] {-1.6, 3.2, 10.4}, new double[] {-1.6, 0.9, 0.6}, 40);
         }
@@ -383,8 +554,18 @@ public final class FrightShots {
             house(to, -6.2, -0.8, -3.5, 0xE7DCC3);
             house(to, 1.8, 7.2, 4.5, 0xD8C6A6);
         }
-        for (People.Body body : bodies) {
-            body.draw(to);
+        for (int i = 0; i < bodies.size(); i++) {
+            bodies.get(i).draw(to);
+            if (guns.containsKey(i)) {
+                gun(to, bodies.get(i));
+            }
+        }
+        for (double[] s : stones) {
+            double k = s[6] / 12.0;
+            double x = s[0] + (s[2] - s[0]) * k;
+            double z = s[1] + (s[3] - s[1]) * k + s[5] * k;
+            double y = 1.5 + 1.1 * Math.sin(Math.PI * k) - 0.4 * k;
+            to.box(new People.Frame().move(x, y, z).turnDeg(0, s[6] * 40).turnDeg(1, s[6] * 25), -0.12, -0.12, -0.12, 0.12, 0.12, 0.12, null, 0x8A8A8A);
         }
         return to.image();
     }

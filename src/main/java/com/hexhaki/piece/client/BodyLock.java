@@ -98,6 +98,11 @@ public final class BodyLock {
             for (KeyMapping key : abilityKeys()) {
                 swallow(key);
             }
+        } else if (com.hexhaki.piece.client.gun.HoldupFx.speaks()) {
+            // somebody held up: the keys are words to them (client/gun/HoldupFx reads them as they are pressed)
+            for (KeyMapping key : abilityKeys()) {
+                swallow(key);
+            }
         }
         if (clash || stunLeft > 0 || held) {
             // M1: a tap of the tug in a clash, nothing knocked down

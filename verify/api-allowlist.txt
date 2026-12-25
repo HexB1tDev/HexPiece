@@ -1147,3 +1147,9 @@ F net/minecraft/world/entity/ai/village/poi/PoiTypes f_218060_ Lnet/minecraft/re
 M net/minecraft/world/entity/ai/control/MoveControl m_24988_ (FF)V   # [srg] strafe: joined.tsrg bly "a (FF)V m_24988_"
 M net/minecraft/world/entity/Entity m_20252_ (F)Lnet/minecraft/world/phys/Vec3;   # [srg] getViewVector: joined.tsrg bfj "f (F)Leei; m_20252_"
 F net/minecraft/world/entity/ai/village/poi/PoiManager$Occupancy ANY Lnet/minecraft/world/entity/ai/village/poi/PoiManager$Occupancy;   # [srg] an enum's own name: joined.tsrg bqz$b "c ANY"
+C net/minecraft/world/entity/projectile/Snowball   # [srg] net.minecraft.world.entity.projectile.Snowball: joined.tsrg bzk
+M net/minecraft/world/entity/projectile/Snowball <init> (Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;)V   # [srg] <init>: joined.tsrg bzk "<init> (Lcmm;Lbfz;)V <init>"
+M net/minecraft/world/entity/projectile/ThrowableItemProjectile m_37446_ (Lnet/minecraft/world/item/ItemStack;)V   # [srg] setItem: joined.tsrg bzm "a (Lcfz;)V m_37446_"
+M net/minecraft/world/entity/projectile/Projectile m_6686_ (DDDFF)V   # [srg] shoot: joined.tsrg bzg "c (DDDFF)V m_6686_"
+M net/minecraft/world/damagesource/DamageSources m_269390_ (Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/Entity;)Lnet/minecraft/world/damagesource/DamageSource;   # [srg] thrown: joined.tsrg beo "b (Lbfj;Lbfj;)Lben; m_269390_"
+F net/minecraft/sounds/SoundEvents f_12473_ Lnet/minecraft/sounds/SoundEvent;   # [srg] SNOWBALL_THROW: joined.tsrg amh "wN f_12473_"

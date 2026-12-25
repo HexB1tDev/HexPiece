@@ -478,6 +478,9 @@ Ships are never sold: they are built. Each part is made at a crafting table, and
 - **People have eyes.** Whoever sees somebody killed runs, looks back and hides in the nearest house, each in a corner of their own. One at a
   time they peek out of the door, and call the others once it is safe. Some run for a Marine. Witnesses remember a killer for days and will
   not talk to them.
+- **Point a gun at somebody** and most put their hands up and shake; some run, a few stare you down. Keep it on them and you can answer them
+  (**Z X C V B**): their valuables, on their knees, who has money, get lost, or just kidding. Enough neighbours who see it throw stones, and
+  Marines order the gun down, without firing first, and have you leave. Your own family takes it as a joke.
 - Fighters of the other side do not talk; they fight, **if they dare**. Marines and pirates weigh who stands before them: alone against a
   famous name they keep their distance, call the others and come back together, or run. Break their line of sight and they lose you.
 - Hitting Marines, townspeople or children on an island gives you **wanted stars** there. Marines hunt you until you leave the

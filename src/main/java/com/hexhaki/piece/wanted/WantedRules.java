@@ -50,7 +50,9 @@ public final class WantedRules {
         STRUCK_MARINE(20), KILLED_MARINE(100), KILLED_OFFICER(140), KILLED_CAPTAIN(200), STRUCK_TOWNSFOLK(25), KILLED_TOWNSFOLK(120),
         KILLED_CHILD(250),
         /** 5.4.9: a townsperson robbed (or the robbery reported to a Marine: npc/Robbery). */
-        ROBBED_TOWNSFOLK(40);
+        ROBBED_TOWNSFOLK(40),
+        /** A gun held on somebody of the town before the street or the Marines (server/HoldupServer). */
+        THREATENED_TOWNSFOLK(15);
 
         public final int heat;
 
