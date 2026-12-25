@@ -1024,48 +1024,8 @@ public final class BoltMesh {
         flat(x, y + 0.015, z, size * 0.52, centre, ink, false, sink);
     }
 
-    /** Ticks the full-power shockwave takes to sweep out. */
+    /** Ticks a full release is kept up for at the least, its lightning short or not (client/haki/HakiBolts). */
     public static final double WAVE = 14.0;
-
-    /**
-     * 2.1.7: the full-power release's shockwave, {@code age} ticks after it, centred at {@code (x, y, z)} (camera space, the ground under
-     * the player): a flat ring racing out to {@code reach} (fast, then easing), its front an inked line with a red edge, a band of red
-     * light trailing it and fading behind, all of it thinning away as it reaches the end.
-     */
-    public static void ring(double x, double y, double z, double age, double reach, int color, double shine, Sink sink) {
-        S.reset(); // 3.4.8: this drawing's arrays from the pool
-        if (age < 0 || age > WAVE) {
-            return;
-        }
-        double t = age / WAVE;
-        double radius = reach * (1.0 - Math.pow(1.0 - t, 2.5));
-        double fade = t < 0.6 ? 1.0 : 1.0 - (t - 0.6) / 0.4;
-        double band = 2.0 + radius * 0.12;
-        int segments = 96;
-        int none = color & 0xFF000000;
-        int light = scale(color, 0.8 * fade * shine);
-        double line = (0.12 + radius * 0.004) * (0.4 + 0.6 * fade);
-        for (int k = 0; k < segments; k++) {
-            double a0 = Math.PI * 2.0 * k / segments;
-            double a1 = Math.PI * 2.0 * (k + 1) / segments;
-            double c0 = Math.cos(a0);
-            double s0 = Math.sin(a0);
-            double c1 = Math.cos(a1);
-            double s1 = Math.sin(a1);
-            double inner = Math.max(0.0, radius - band);
-            // the light trailing the front
-            emit(true, new double[] {x + c0 * inner, y + 0.08, z + s0 * inner, x + c1 * inner, y + 0.08, z + s1 * inner, x + c1 * radius, y + 0.08,
-                z + s1 * radius, x + c0 * radius, y + 0.08, z + s0 * radius}, new int[] {none, none, light, light}, sink);
-            // the front: ink, and a red edge just inside it
-            double out = radius + line;
-            emit(false, new double[] {x + c0 * radius, y + 0.1, z + s0 * radius, x + c1 * radius, y + 0.1, z + s1 * radius, x + c1 * out, y + 0.1,
-                z + s1 * out, x + c0 * out, y + 0.1, z + s0 * out}, new int[] {INK, INK, INK, INK}, sink);
-            double in = Math.max(0.0, radius - line * 0.8);
-            int edge = scale(color, Math.min(1.0, 0.7 + 0.3 * fade));
-            emit(false, new double[] {x + c0 * in, y + 0.105, z + s0 * in, x + c1 * in, y + 0.105, z + s1 * in, x + c1 * radius, y + 0.105,
-                z + s1 * radius, x + c0 * radius, y + 0.105, z + s0 * radius}, new int[] {edge, edge, edge, edge}, sink);
-        }
-    }
 
     /** A flat disc on the ground (twelve wedges), {@code centre} in its middle, {@code edge} at its rim. */
     static void flat(double x, double y, double z, double radius, int centre, int edge, boolean glow, Sink sink) {

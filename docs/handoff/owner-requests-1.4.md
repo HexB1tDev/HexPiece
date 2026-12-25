@@ -91,5 +91,7 @@ release with 12's two others (1.5.9), Ice (1.6.0), then Gura, Magu,
 Mera, Suna, Noro, Beri, Mochi, Ito, Horo, Jiki, Tori, Ryu, Neko, Uo, Ushi, Supa, Kuku, Shari, Kiro, Sube, Bane, Bomu, Fuku. A fruit's own
 sounds: tools/fruit_sounds.py. Before every one of them: tools/dev/locked.sh (Nika and Soru as they were in 1.5.6).
 Done: Light (1.5.7), 13 (1.5.8; a small child neither shoots nor fights, a grown one with lessons fights with the fists, guns are a partner's), 14 (1.5.8: these
-bodies have no waist, so a lean tips all of them over: whoever stands, stands upright; BondTests and AimTests hold it).
+bodies have no waist, so a lean tips all of them over: whoever stands, stands upright; BondTests and AimTests hold it), 12 (1.5.9: the hold
+lifts the ground (haki/ReleaseArt), the release is a front that throws as it arrives (haki/ReleaseRules, server/Hurls) and walls stop who it
+throws; the loser of a clash alone still goes through them; a carried woman's chest moves with the steps of whoever carries her).
 Open: the rest.

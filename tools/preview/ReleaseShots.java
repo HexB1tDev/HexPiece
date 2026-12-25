@@ -1,0 +1,266 @@
+/*
+ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+ *
+ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+ * material and claims no rights to it.
+ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+ * See LICENSE, LEGAL.md and CREDITS.md.
+ */
+
+import com.hexhaki.piece.dragon.FireMesh;
+import com.hexhaki.piece.haki.Bolt;
+import com.hexhaki.piece.haki.BoltMesh;
+import com.hexhaki.piece.haki.ConquerorStorm;
+import com.hexhaki.piece.haki.ConquerorWill;
+import com.hexhaki.piece.haki.GustArt;
+import com.hexhaki.piece.haki.ReleaseArt;
+import com.hexhaki.piece.haki.ReleaseRules;
+import com.hexhaki.piece.haki.StunFall;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import javax.imageio.ImageIO;
+
+/**
+ * A held Conqueror's release from its first stone to its last dust (haki/ReleaseArt, the holder in their own clips, those about thrown as
+ * server/Hurls throws them, one of them against a wall): {@code ReleaseShots WILL OUT/ WxH FROM-TO:STEP}; tick 0 is G let go, before it the
+ * hold (its 160 ticks run in {@value #HOLD}).
+ */
+public final class ReleaseShots {
+    static final int HOLD = 70;
+    private static final int[] GROUND = {0x7FA05A, 0x976D4D, 0x789954, 0x8A6245};
+    /** Who stands about: x, z, look. */
+    private static final Object[][] WHO = {{-4.4, -2.6, "marine_1"}, {5.0, 1.2, "pirate_1"}, {-0.2, -6.4, "marine_3"}, {3.6, -6.8, "civilian_12"},
+        {-7.4, -0.6, "marine_2"}, {7.0, -2.6, "pirate_3"}};
+    private static final double WALL = 13.0;
+
+    private ReleaseShots() {
+    }
+
+    public static void main(String[] args) throws Exception {
+        ConquerorWill will = ConquerorWill.valueOf(args[0]);
+        String[] size = args[2].split("x");
+        String[] span = args[3].split("(?<=\\d)[-:]");
+        new File(args[1]).mkdirs();
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        List<Future<BufferedImage>> frames = new ArrayList<>();
+        for (int t = Integer.parseInt(span[0]); t <= Integer.parseInt(span[1]); t += Integer.parseInt(span[2])) {
+            int at = t;
+            frames.add(pool.submit(() -> frame(at, will, Integer.parseInt(size[0]), Integer.parseInt(size[1]))));
+        }
+        pool.shutdown();
+        for (int i = 0; i < frames.size(); i++) {
+            ImageIO.write(frames.get(i).get(), "png", new File(args[1], String.format("%04d.png", i)));
+        }
+    }
+
+    private static BufferedImage frame(int t, ConquerorWill will, int w, int h) throws Exception {
+        People.Canvas to = new People.Canvas(w, h, 2);
+        double held = Math.min(160.0, (t + HOLD) * 160.0 / HOLD);
+        double fill = ReleaseRules.fill(held, 160.0);
+        double dark = t < 0 ? 0.35 * fill : Math.max(0.0, 0.5 - t / 90.0);
+        to.sky(mix(0x7FB8E6, 0x2C3350, dark), mix(0xD6ECF5, 0x8C93A8, dark));
+        to.bright = 1.0 - 0.35 * dark;
+        double shake = t < 0 ? 0.03 * fill : 0.0;
+        double out = t < 0 ? 0.0 : Math.min(1.0, t / 8.0);
+        double[] eye = {-3.4 - 7.6 * out + shake * Math.sin(t * 2.1), 2.3 + 9.1 * out + shake * Math.cos(t * 1.7), 7.6 + 18.4 * out};
+        to.aim(eye, new double[] {2.2 * out, 1.35 - 0.6 * out, 0.0}, 42.0 + 6.0 * out);
+        for (int x = -40; x < 34; x++) {
+            for (int z = -44; z < 26; z++) {
+                to.quad(new double[][] {{x, 0, z}, {x + 1, 0, z}, {x + 1, 0, z + 1}, {x, 0, z + 1}}, null, null, (x + z & 1) == 0 ? 0x7FA05A : 0x789954, false);
+            }
+        }
+        for (int y = 0; y < 4; y++) {
+            for (int z = -9; z < 7; z++) {
+                to.box(new People.Frame(), WALL, y, z, WALL + 1, y + 1, z + 1, null, (y + z & 1) == 0 ? 0x8E8E8E : 0x828282);
+            }
+        }
+        double radius = 30.0;
+        People.Body me = PeopleShots.body("pirate_2");
+        me.file = "art/user_skin.png";
+        me.woman = false;
+        me.yaw = 25.0;
+        me.pose = t < 0 ? pose("conqueror_gear5_charge", held) : t <= 56 ? pose("supreme_conqueror_release", t) : null;
+        me.draw(to);
+        for (Object[] one : WHO) {
+            fallen((Double) one[0], (Double) one[1], (String) one[2], t, radius).draw(to);
+        }
+        to.bright = 1.0;
+        List<double[]> quads = new ArrayList<>();
+        List<int[]> colours = new ArrayList<>();
+        FireMesh.Sink sink = (xyz, argb) -> {
+            quads.add(xyz.clone());
+            colours.add(argb.clone());
+        };
+        int rgb = will.haki.rim;
+        int core = will.haki.body == 0 ? 0x0A0306 : will.haki.body;
+        synchronized (ReleaseShots.class) { // (the meshes are built in shared arrays)
+            if (t < 0) {
+                ReleaseArt.gather(sink, -eye[0], -eye[1], -eye[2], 1.2, fill, held, rgb, GROUND, true, 5);
+            } else {
+                ReleaseArt.burst(sink, -eye[0], -eye[1], -eye[2], 1.2, t, radius, 1.0, 1.0, 160.0, rgb, core, GROUND, true, 5);
+                GustArt.releaseDust(sink, -eye[0], -eye[1], -eye[2], radius, 1.0, t - ReleaseRules.DRAWN, 5);
+                BoltMesh.light(0.4, 0.8, 0.3);
+                BoltMesh.Frame frame = BoltMesh.Frame.at(-eye[0], -eye[1], -eye[2]);
+                for (ConquerorStorm.Strand strand : ConquerorStorm.release(500, 17L, true)) {
+                    for (Bolt bolt : ConquerorStorm.bolts(strand)) {
+                        BoltMesh.build(bolt.tinted(rgb), frame, t - bolt.delay, 0.002, 1.0, (glow, xyz, argb) -> sink.quad(xyz, glow ? light(argb) : argb));
+                    }
+                }
+            }
+        }
+        // far to near, each in its corners' mean colour
+        Integer[] order = new Integer[quads.size()];
+        double[] far = new double[order.length];
+        for (int i = 0; i < order.length; i++) {
+            order[i] = i;
+            double[] q = quads.get(i);
+            for (int k = 0; k < 4; k++) {
+                far[i] += q[k * 3] * to.ahead[0] + q[k * 3 + 1] * to.ahead[1] + q[k * 3 + 2] * to.ahead[2];
+            }
+        }
+        java.util.Arrays.sort(order, (a, b) -> Double.compare(far[b], far[a]));
+        for (int i : order) {
+            soft(to, quads.get(i), colours.get(i), eye);
+        }
+        to.alpha = 1.0;
+        return to.image();
+    }
+
+    /** A glow's colour is its light: its hue, as opaque as it is bright (client/haki/HakiBolts). */
+    private static int[] light(int[] argb) {
+        int[] out = new int[4];
+        int top = 1;
+        int hue = 0xFFFFFF;
+        for (int c : argb) {
+            int bright = Math.max(c >> 16 & 255, Math.max(c >> 8 & 255, c & 255));
+            if (bright > top) {
+                top = bright;
+                hue = c;
+            }
+        }
+        for (int k = 0; k < 4; k++) {
+            int c = argb[k];
+            int bright = Math.max(c >> 16 & 255, Math.max(c >> 8 & 255, c & 255));
+            out[k] = (int) (bright * 0.9) << 24 | (hue >> 16 & 255) * 255 / top << 16 | (hue >> 8 & 255) * 255 / top << 8 | (hue & 255) * 255 / top;
+        }
+        return out;
+    }
+
+    /** A quad whose corners differ, in pieces small enough to show it. */
+    private static void soft(People.Canvas to, double[] q, int[] c, double[] eye) {
+        int n = c[0] == c[1] && c[1] == c[2] && c[2] == c[3] ? 1 : 5;
+        for (int a = 0; a < n; a++) {
+            for (int b = 0; b < n; b++) {
+                double[][] p = new double[4][3];
+                double[] sum = new double[4];
+                for (int k = 0; k < 4; k++) {
+                    double u = (a + (k == 1 || k == 2 ? 1 : 0)) / (double) n;
+                    double v = (b + (k > 1 ? 1 : 0)) / (double) n;
+                    double[] share = {(1 - u) * (1 - v), u * (1 - v), u * v, (1 - u) * v};
+                    for (int m = 0; m < 4; m++) {
+                        for (int j = 0; j < 3; j++) {
+                            p[k][j] += share[m] * (q[m * 3 + j] + eye[j]);
+                        }
+                        for (int j = 0; j < 4; j++) {
+                            sum[j] += share[m] * (c[m] >>> 24 - 8 * j & 255) / 4.0;
+                        }
+                    }
+                }
+                to.alpha = sum[0] / 255.0;
+                to.quad(p, null, null, (int) sum[1] << 16 | (int) sum[2] << 8 | (int) sum[3], false);
+            }
+        }
+    }
+
+    private static final List<String> PARTS = List.of("body", "head", "rightArm", "leftArm");
+    private static final List<String> CHANNELS = List.of("x", "y", "z", "pitch", "yaw", "roll", "bend");
+    private static final java.util.regex.Pattern BEAT = java.util.regex.Pattern.compile("\\{\"tick\":([\\d.]+),\"easing\":\"(\\w+)\",(.*)\\}");
+    private static final java.util.regex.Pattern PART = java.util.regex.Pattern.compile("\"(\\w+)\":\\{([^}]*)\\}");
+
+    /** The Conqueror's own clips (tools/conqueror_anims.py: a beat a line, every part in it) at {@code tick}, in npc/GesturePose's order. */
+    private static float[][] pose(String clip, double tick) throws java.io.IOException {
+        float[][] pose = new float[8][8];
+        for (float[] part : pose) {
+            part[7] = 1.0F;
+        }
+        pose[4][7] = 0.0F;
+        pose[5][7] = 0.0F;
+        double before = 0.0;
+        boolean done = false;
+        for (String line : java.nio.file.Files.readAllLines(java.nio.file.Path.of("src/main/resources/assets/hexhaki/player_animation", clip + ".json"))) {
+            java.util.regex.Matcher beat = BEAT.matcher(line);
+            if (!beat.find() || done) {
+                continue;
+            }
+            double at = Double.parseDouble(beat.group(1));
+            double k = at <= before ? 1.0 : Math.min(1.0, (tick - before) / (at - before));
+            k = switch (beat.group(2)) {
+                case "outquad" -> 1.0 - (1.0 - k) * (1.0 - k);
+                case "inquad" -> k * k;
+                case "outexpo" -> k >= 1.0 ? 1.0 : 1.0 - Math.pow(2.0, -10.0 * k);
+                case "inoutsine" -> 0.5 - 0.5 * Math.cos(Math.PI * k);
+                default -> k;
+            };
+            java.util.regex.Matcher part = PART.matcher(beat.group(3));
+            while (part.find()) {
+                int who = PARTS.indexOf(part.group(1));
+                for (String one : who < 0 ? new String[0] : part.group(2).split(",")) {
+                    String[] pair = one.replace("\"", "").split(":");
+                    int c = CHANNELS.indexOf(pair[0].trim());
+                    pose[who][c] += (Float.parseFloat(pair[1]) - pose[who][c]) * (float) k;
+                }
+            }
+            before = at;
+            done = at >= tick;
+        }
+        return pose;
+    }
+
+    /** One of those about at {@code t}: standing, thrown as the front reaches them, down. */
+    private static People.Body fallen(double x, double z, String look, int t, double radius) {
+        People.Body b = PeopleShots.body(look);
+        double d = Math.hypot(x, z);
+        double wait = ReleaseRules.arrives(d, radius);
+        double force = ReleaseRules.force(1.0, d, radius);
+        double along = ReleaseRules.speed(force);
+        double up = ReleaseRules.lift(force);
+        double go = 0.0;
+        double y = 0.0;
+        for (double k = wait; k < t && along > ReleaseRules.STOPS; k++) {
+            if (x > 0 && x / d * (d + go + along) > WALL - 0.4 && Math.abs(z / d * (d + go)) < 7) {
+                go = (WALL - 0.4) / (x / d) - d; // against the wall: no further, down along it
+                along = 0.0;
+                y = Math.max(0.0, y - 0.4);
+                continue;
+            }
+            go += along;
+            y = Math.max(0.0, y + up);
+            along *= y > 0.0 ? ReleaseRules.AIR : ReleaseRules.GROUND;
+            up = y > 0.0 ? ReleaseRules.falls(up) : 0.0;
+        }
+        b.x = x / d * (d + go);
+        b.y = y;
+        b.z = z / d * (d + go);
+        b.yaw = Math.toDegrees(Math.atan2(x, -z)); // facing whoever let it out
+        double tilt = t > wait ? Math.toDegrees(StunFall.at(t - wait, 300, 3L).angle()) : 0.0;
+        if (tilt > 0.0) {
+            b.base = new People.Frame().move(b.x, b.y, b.z).turnDeg(1, -b.yaw).turnDeg(0, -tilt).turnDeg(1, b.yaw);
+        }
+        return b;
+    }
+
+    private static int mix(int a, int b, double k) {
+        int out = 0;
+        for (int s = 16; s >= 0; s -= 8) {
+            out |= (int) Math.round((a >> s & 255) + ((b >> s & 255) - (a >> s & 255)) * k) << s;
+        }
+        return out;
+    }
+}

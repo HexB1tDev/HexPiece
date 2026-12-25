@@ -16,6 +16,7 @@ import com.hexhaki.piece.client.family.FamilyClient;
 import com.hexhaki.piece.client.fx.PieceFx;
 import com.hexhaki.piece.client.npc.Bubbles;
 import com.hexhaki.piece.client.npc.CosyLook;
+import com.hexhaki.piece.client.render.FemaleFigure;
 import com.hexhaki.piece.cosy.CarryArt;
 import com.hexhaki.piece.cosy.CarryScene;
 import com.hexhaki.piece.cosy.CosyBody;
@@ -482,6 +483,10 @@ public final class CarryFx {
         }
         RenderType type = RenderType.m_110458_(skin);
         CosyBody.Figure figure = new CosyBody.Figure(build.shoulders(), build.hips(), build.chest(), FamilyClient.swell(npc.m_20148_()), true);
+        if (build.woman()) {
+            // carried, her chest goes with the steps, the leaps and the turns of whoever carries her
+            figure = figure.swayed(FemaleFigure.sway(player, build.chest(), partial));
+        }
         INK.on(buffers, type, 0xFFFFFF);
         CosyBody.torso(c, CosyScene.HEAD, figure, INK);
         CosyBody.arms(c, CosyScene.HEAD, figure, INK);

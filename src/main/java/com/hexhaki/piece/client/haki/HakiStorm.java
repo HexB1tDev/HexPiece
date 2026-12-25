@@ -27,8 +27,8 @@ import java.util.List;
  *
  * <p>The patch calls {@link #release} as the original's {@code HakiVfx.conquerorRelease(charge, variant, seed)} hands back its
  * composition: at full charge the {@link ConquerorStorm} is painted into the same composition ({@link HakiBolts#pending}), so it is
- * let go with it, from the same point, when the original plays it; {@link HakiBolts} lays it on the terrain, sweeps its shockwave out
- * and lands its strikes. The original's own release (its range lightning, burst and dome) is untouched. 2.4.7: the full release's
+ * let go with it, from the same point, when the original plays it; {@link HakiBolts} lays it on the terrain and lands its strikes. Its blast,
+ * domes and dust are haki/ReleaseArt's (client/haki/ReleaseFx); of the original's soft puffs a few are kept. 2.4.7: the full release's
  * lightning lands silently (the owner: "the crackle lightning sound at the end is to be removed along with all the old sounds").
  */
 public final class HakiStorm {
@@ -107,10 +107,13 @@ public final class HakiStorm {
     /** {@code conquerorRelease}'s composition, its charge (0..1), its variant (mastery x 4 + mode) and its seed. */
     public static void release(FX fx, float charge, int variant, long seed) {
         try {
-            if (fx == null || charge < 0.96F) {
+            if (fx == null) {
                 return;
             }
-            thin(fx);
+            thin(fx); // its soft puffs, whatever the charge: the blast itself is haki/ReleaseArt's
+            if (charge < 0.96F) {
+                return;
+            }
             int mastery = Math.max(0, variant / 4);
             // 2.2.5 (the owner: "anyone by default at max charge shall be able to do that"): every full-charge release is the
             // supreme (JoyBoy) one, whatever the mastery (the server's releaseConqueror reads the same since this version)

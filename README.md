@@ -168,7 +168,8 @@ Everything found at sea comes in chests of five ranks, each in its own colour, a
 - **Conqueror's Haki** is the rarest. When it awakens, a few questions reveal your **Will**: the Protector (red), Strength (purple),
   the King (gold), Control (blue into teal-green), Freedom (white and silver), Fury (crimson and orange) or Ambition (violet and
   black). Your Will sets the colour of your Conqueror's lightning, and every Will is equal in power. With Conqueror's Haki and Ryou
-  on, every move you make throws your lightning.
+  on, every move you make throws your lightning. A tap of `G` is a gust that floors whoever stands ahead; held, the ground breaks loose
+  and rises round you, and let go it all bursts outward: everybody in reach is thrown off their feet, and only a wall stops them.
   And everybody about has their own way of taking it, by its colour: a street kneels before a King, laughs with Freedom and runs from
   Fury, a Marine never runs, and your own children try it themselves.
 

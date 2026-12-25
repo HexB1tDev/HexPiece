@@ -20,9 +20,21 @@ import com.hexhaki.piece.family.Pregnancy;
  * show the same two people. The legs of whoever lies under the blanket are left out: only the blanket shows them.
  */
 public final class CosyBody {
-    /** A body's own figure: shoulders and hips (1: a player's), the chest's depth (0: none), how far a belly is out (0..1), arms three pixels wide or four. */
-    public record Figure(double shoulders, double hips, double chest, double belly, boolean slim) {
+    /**
+     * A body's own figure: shoulders and hips (1: a player's), the chest's depth (0: none), how far a belly is out (0..1), arms three pixels wide
+     * or four; and how far the chest is off its rest just now, as {@code FemaleBody.sway} has it (model pixels: up, to her left).
+     */
+    public record Figure(double shoulders, double hips, double chest, double belly, boolean slim, float rise, float aside) {
         public static final Figure PLAIN = new Figure(1.0, 1.0, 0.0, 0.0, false);
+
+        public Figure(double shoulders, double hips, double chest, double belly, boolean slim) {
+            this(shoulders, hips, chest, belly, slim, 0.0F, 0.0F);
+        }
+
+        /** The same, moving: {@code sway} is {up, to her left}. */
+        public Figure swayed(float[] sway) {
+            return new Figure(this.shoulders, this.hips, this.chest, this.belly, this.slim, sway[0], sway[1]);
+        }
     }
 
     /** Sitting up this far (degrees) the legs are out in front, on the blanket. */
@@ -96,7 +108,7 @@ public final class CosyBody {
             double g = over * 0.25;
             cube(torso, 16, 16 + 16 * over, -4, 0, -2, 8, 12, 4, g, shape);
             if (f.chest > 0.0) {
-                bust(torso, f.chest, over == 1, to);
+                bust(torso, f, over == 1, to);
             }
             if (f.belly > 0.01) {
                 belly(torso, f.belly, over == 1, to);
@@ -276,9 +288,9 @@ public final class CosyBody {
     }
 
     /** client/render/FemaleFigure's: rounded, on the torso's front, painted with the skin's own. */
-    private static void bust(Place on, double size, boolean jacket, CosyLimb.Sink to) {
+    private static void bust(Place on, Figure figure, boolean jacket, CosyLimb.Sink to) {
         double g = jacket ? 0.25 : 0.0;
-        for (float[][] f : FemaleBody.bustFaces(0.0F, 0.0F, (float) size, (float) g)) {
+        for (float[][] f : FemaleBody.bustFaces(figure.rise, figure.aside, (float) figure.chest, (float) g)) {
             boolean turned = f[4][0] > 0.0F && f[4][2] == 0.0F; // her left side, wound the other way about
             double[][] corners = new double[4][];
             for (int i = 0; i < 4; i++) {

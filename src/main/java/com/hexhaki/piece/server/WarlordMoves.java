@@ -689,7 +689,7 @@ public final class WarlordMoves {
         bolts(w, at, b.size() * 0.8, 14, 2.2);
         PieceNetwork.around(w, new S2CUoFx(ConquerorAura.SKY, 6, w.m_19879_(), at.f_82479_, at.f_82480_, at.f_82481_, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 1.6F,
             w.m_217043_().m_188503_(1 << 30)));
-        fx(w, SLAM, ground(level, w.m_20182_().m_82520_(0.0, 0.5, 0.0)), StyleCombat.facing(w), b.size() * 0.7, 0);
+        ConquerorRelease.burst(w, level, w.m_20182_(), b.size(), 0.85F, w.m_217043_().m_188503_(1 << 30));
         PieceSounds.playAt(w, at.f_82479_, at.f_82480_, at.f_82481_, com.hexhaki.piece.haki.ConquerorMix.EXPLOSION, com.hexhaki.piece.haki.ConquerorMix.SCALE,
             0.95F);
         BossServer.shake(level, w.m_20185_(), w.m_20186_(), w.m_20189_(), 3.4, 24, 70.0);

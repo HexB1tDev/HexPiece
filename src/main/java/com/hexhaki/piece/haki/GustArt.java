@@ -247,69 +247,63 @@ public final class GustArt {
         }
     }
 
-    /** 5.5.3: how long a held release's dust is drawn (ticks). */
-    public static final int DUST_LIFE = 44;
+    /** How long a held release's dust is drawn (ticks). */
+    public static final int DUST_LIFE = 27;
+    /** The furthest it rolls (blocks). */
+    public static final double DUST_REACH = 12.0;
+    /** Its colours, lit, in half light and in shade. */
+    static final int DUST_LIGHT = 0xE2D7BF;
+    static final int DUST_MID = 0xBFB092;
+    static final int DUST_SHADE = 0x8E7F65;
+    /** Drawn at this share of the effects' detail. */
+    static final double DUST_DETAIL = 0.18;
+    /** A cloud of it is never wider than this share of how far it is from the eyes: one beside them never fills the view. */
+    static final double DUST_WIDE = 0.2;
 
     /**
-     * 5.5.3 (the owner, of G held: "more dust"): a held release's dust from the ground under the releaser ({@code x}, {@code gy},
-     * {@code z}: the camera at the origin), {@code radius} the release's (its dust rolls out to a little over half of it, at most
-     * {@link #DUST_REACH}), {@code power} its charge (a fuller one throws more), {@code age} ticks old: two rings of dust rolling out low
-     * over the ground, the second a little after the first, and a few puffs thrown up at the releaser's feet; sand and dry earth, fading
-     * as it spreads. No lightning in it (the release's own is drawn by the original and client/haki/HakiBolts).
+     * A held release's dust off the ground under the releaser ({@code x}, {@code gy}, {@code z}: the camera at the origin), {@code radius}
+     * the release's, {@code power} its charge (a fuller one throws more), {@code age} ticks old: a bank of billowing clouds driven out
+     * low round them, solid and lit from above as smoke is drawn everywhere else (FireMesh.cloud), so close that they are one; then the whole
+     * bank settles, sinking into the ground it came off, before its clouds have spread far enough to be seen apart.
      */
     public static void releaseDust(FireMesh.Sink sink, double x, double gy, double z, double radius, double power, double age, int seed) {
         double p = age / DUST_LIFE;
-        if (p < 0.0 || p > 1.0) {
+        if (p <= 0.0 || p >= 1.0) {
             return;
         }
         double pw = clamp(power);
-        double reach = Math.min(DUST_REACH, Math.max(4.0, radius * 0.55));
-        // soft dust needs no fine facets: its puffs one detail step coarser than fire's (the owner: "less lag")
+        double reach = Math.max(3.0, Math.min(DUST_REACH, radius * 0.4)) * (0.6 + 0.4 * pw);
         double quality = FireMesh.quality;
         FireMesh.quality = quality * DUST_DETAIL;
         try {
-            dustRings(sink, x, gy, z, reach, pw, p, age, seed);
+            bank(sink, x, gy, z, reach, pw, (int) Math.round(11 + 8 * pw), p, age, seed);
+            if (pw > 0.45) {
+                bank(sink, x, gy, z, reach * 0.62, pw, 9, p, age, seed + 57);
+            }
         } finally {
             FireMesh.quality = quality;
-            FireMesh.palette(FireMesh.BAND);
         }
     }
 
-    /** A release's dust is drawn at this share of the effects' detail. */
-    static final double DUST_DETAIL = 0.18;
-
-    static void dustRings(FireMesh.Sink sink, double x, double gy, double z, double reach, double pw, double p, double age, int seed) {
-        FireMesh.palette(DUST);
-        int rings = pw > 0.5 ? 2 : 1; // a weak release one ring, a strong one two
-        for (int ring = 0; ring < rings; ring++) {
-            double pr = clamp((p - 0.12 * ring) / (1.0 - 0.12 * ring));
-            if (pr <= 0.0) {
-                continue;
+    /** One bank of it: {@code n} clouds {@code reach} blocks out by its end, {@code p} of its time gone. */
+    private static void bank(FireMesh.Sink sink, double x, double gy, double z, double reach, double pw, int n, double p, double age, int seed) {
+        double out = 0.7 + (reach - 0.7) * front(p);
+        double swell = Math.min(1.0, 0.3 + p * 6.0);
+        for (int i = 0; i < n; i++) {
+            int s = seed * 29 + i;
+            double a = (i + 0.6 * FireMesh.rand(s, 1)) * Math.PI * 2.0 / n;
+            double d = out * (0.84 + 0.3 * FireMesh.rand(s, 2));
+            double lasts = 0.48 + 0.14 * FireMesh.rand(s, 4);
+            double left = clamp((lasts - p) / (lasts * 0.7));
+            // as wide as its share of the ring needs, so the bank stays whole while it goes out
+            double r = Math.min(1.45, 0.35 + 3.3 * out / n) * (0.7 + 0.6 * FireMesh.rand(s, 3)) * (0.65 + 0.5 * pw) * swell * (0.35 + 0.65 * left * (2.0 - left));
+            double cx = x + Math.cos(a) * d;
+            double cy = gy + (0.42 - 1.9 * (1.0 - left) * (1.0 - left)) * r + 0.35 * p * FireMesh.rand(s, 5) * left;
+            double cz = z + Math.sin(a) * d;
+            r = Math.min(r, (Math.sqrt(cx * cx + cy * cy + cz * cz) - 0.6) * DUST_WIDE);
+            if (r >= 0.05 && left > 0.0) {
+                FireMesh.cloud(sink, cx, cy, cz, r, 0.42, DUST_LIGHT, DUST_MID, DUST_SHADE, 1.0, age, s);
             }
-            double out = 1.2 + (reach * (1.0 - 0.25 * ring) - 1.2) * front(pr);
-            int n = (int) Math.round((9 + 7 * pw) * (1.0 - 0.3 * ring)); // few large puffs overlapping: a cloud, cheap
-            for (int i = 0; i < n; i++) {
-                int s = seed * 29 + ring * 997 + i;
-                double a = (i + 0.6 * FireMesh.rand(s, 1)) * Math.PI * 2.0 / n;
-                double d = out * (0.88 + 0.24 * FireMesh.rand(s, 2));
-                double r = (0.8 + 1.9 * pr) * (0.8 + 0.4 * FireMesh.rand(s, 3)) * (0.75 + 0.5 * pw) * Math.max(1.0, out / 12.0);
-                double alpha = 0.5 * Math.pow(1.0 - pr, 1.1) * (0.6 + 0.4 * pw);
-                double cos = Math.cos(a);
-                double sin = Math.sin(a);
-                FireMesh.puff(sink, x + cos * d, gy + r * 0.4, z + sin * d, r, cos, 0.04, sin, 0.7, 0.12, 0.8, 0.3, false, alpha, age, s);
-            }
-        }
-        // thrown up at the releaser's feet
-        for (int i = 0; i < 3; i++) {
-            int s = seed * 31 + 5000 + i;
-            double a = FireMesh.rand(s, 1) * Math.PI * 2.0;
-            double rise = (0.4 + 2.6 * front(p)) * (0.6 + 0.6 * FireMesh.rand(s, 2));
-            double r = (0.5 + 1.1 * p) * (0.7 + 0.5 * pw);
-            FireMesh.puff(sink, x + Math.cos(a) * 1.1, gy + rise, z + Math.sin(a) * 1.1, r, 0.0, 1.0, 0.0, 0.3, 0.15, 0.85, 0.3, false,
-                0.38 * Math.pow(1.0 - p, 1.3), age, s);
         }
     }
-
-    /** 5.5.3: the furthest a release's dust rolls (blocks). */
-    public static final double DUST_REACH = 26.0;
 }

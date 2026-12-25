@@ -1111,18 +1111,6 @@ public final class BoltPreview {
                         glowC.add(argb.clone());
                     });
             }
-            if (this.wave > 0) {
-                BoltMesh.ring(origin[0] - this.eye[0], origin[1] - this.eye[1], origin[2] - this.eye[2], age, this.wave, this.stormColor,
-                    this.night ? 1.0 : 0.5, (glow, xyz, argb) -> {
-                    quads[0]++;
-                    if (glow) {
-                        glowV.add(xyz.clone());
-                        glowC.add(argb.clone());
-                    } else {
-                        quad(xyz, argb, false);
-                    }
-                });
-            }
             if (this.landings != null) {
                 for (double[] hit : this.landings) {
                     BoltMesh.landing(hit[0] - this.eye[0], 0.0 - this.eye[1], hit[2] - this.eye[2], age - hit[3], this.stormColor, 1.0,

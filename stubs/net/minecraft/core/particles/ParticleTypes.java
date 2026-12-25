@@ -2,6 +2,7 @@
 package net.minecraft.core.particles;
 
 public class ParticleTypes {
+    /** BLOCK (the original uses it) */ public static final ParticleType<BlockParticleOption> f_123794_ = null;
     /** NOTE (1.3.7: the music box) */ public static final SimpleParticleType f_123758_ = null;
     /** HEART (1.3.0; the original uses it too) */ public static final SimpleParticleType f_123750_ = null;
     /** FLAME */ public static final SimpleParticleType f_123744_ = null;

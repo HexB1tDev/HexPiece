@@ -54,8 +54,22 @@ public final class HakiFalls {
     /** A push faster than this (blocks a tick, along the ground) tells the way the stun came from. */
     static final double PUSHED = 0.03;
 
-    /** A body down: when it fell and until when it lies there (game ticks), the way it fell, its seed. */
-    record Down(ServerLevel level, long start, long until, float dx, float dz, long seed) {
+    /**
+     * A body down: when it falls and until when it lies there (game ticks), the way it falls, its seed, and whether the clients have been
+     * told: one a release's front has yet to reach is stunned already and falls as the front gets there ({@link ConquerorRelease#wait}).
+     */
+    record Down(ServerLevel level, long start, long until, float dx, float dz, long seed, boolean told) {
+        Down till(long later) {
+            return new Down(this.level, this.start, later, this.dx, this.dz, this.seed, this.told);
+        }
+
+        Down fallen() {
+            return new Down(this.level, this.start, this.until, this.dx, this.dz, this.seed, true);
+        }
+
+        S2CFall message(int body) {
+            return new S2CFall(body, this.dx, this.dz, (int) (this.until - this.start), this.seed);
+        }
     }
 
     private static final Map<Integer, Down> DOWN = WorldMemory.of(new HashMap<>());
@@ -120,17 +134,23 @@ public final class HakiFalls {
         if (was != null && was.level() == level && now < was.until() + StunFall.GETUP_TICKS) {
             long until = Math.max(was.until(), now + down);
             if (until > was.until()) {
-                DOWN.put(id, new Down(level, was.start(), until, was.dx(), was.dz(), was.seed()));
-                PieceNetwork.around(body, new S2CFall(id, was.dx(), was.dz(), (int) (until - was.start()), was.seed()));
+                Down longer = was.till(until);
+                DOWN.put(id, longer);
+                if (was.told()) {
+                    PieceNetwork.around(body, longer.message(id));
+                }
             }
             return;
         }
         double[] away = away(level, body, now);
         double[] way = StunFall.direction(away[0], away[1], body.m_217043_().m_188500_(), body.m_217043_().m_188500_());
         long seed = body.m_217043_().m_188505_();
-        Down fall = new Down(level, now, now + down, (float) way[0], (float) way[1], seed);
+        int waits = Math.min(ConquerorRelease.wait(body), down - 1);
+        Down fall = new Down(level, now + waits, now + down, (float) way[0], (float) way[1], seed, waits <= 0);
         DOWN.put(id, fall);
-        PieceNetwork.around(body, new S2CFall(id, fall.dx(), fall.dz(), down, seed));
+        if (fall.told()) {
+            PieceNetwork.around(body, fall.message(id));
+        }
     }
 
     /**
@@ -205,7 +225,8 @@ public final class HakiFalls {
             return;
         }
         long now = level.m_46467_();
-        DOWN.values().removeIf(down -> down.level() == level && (now >= down.until() + StunFall.GETUP_TICKS || now < down.start()));
+        DOWN.values().removeIf(down -> down.level() == level && (now >= down.until() + StunFall.GETUP_TICKS || now < down.start() - 100L));
+        DOWN.replaceAll((id, down) -> down.told() || down.level() != level || now < down.start() ? down : falls(level, id, down));
         // 4.7.1 (the owner: "They shouldn't go up into the sky like a fucking rocket into the moon"): a body knocked down never rises:
         // whatever pushes it up while it lies stunned (a delayed launch, a hit) is taken off; it may still fall, and be flown level
         for (java.util.Map.Entry<Integer, Down> e : DOWN.entrySet()) {
@@ -213,7 +234,7 @@ public final class HakiFalls {
                 continue;
             }
             net.minecraft.world.entity.Entity body = level.m_6815_(e.getKey());
-            if (body instanceof LivingEntity living && living.m_6084_()) {
+            if (body instanceof LivingEntity living && living.m_6084_() && !Hurls.flying(living)) {
                 Vec3 motion = living.m_20184_();
                 if (motion.f_82480_ > RISE_MOST) {
                     living.m_20256_(new Vec3(motion.f_82479_, 0.0, motion.f_82481_));
@@ -221,6 +242,15 @@ public final class HakiFalls {
                 }
             }
         }
+    }
+
+    /** The front has reached {@code id}: every client near sees it fall. */
+    private static Down falls(ServerLevel level, int id, Down down) {
+        net.minecraft.world.entity.Entity body = level.m_6815_(id);
+        if (body != null) {
+            PieceNetwork.around(body, down.message(id));
+        }
+        return down.fallen();
     }
 
     /** 4.7.1: the most a knocked-down body may rise a tick (blocks): a bounce off the ground, never a launch. */

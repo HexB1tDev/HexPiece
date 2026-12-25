@@ -514,15 +514,6 @@ public final class LightningTests {
         heavyStorm();
         conquerorClash();
         clashPortrait();
-        int[] counts = {0, 0};
-        BoltMesh.ring(0, -1.6, 0, 6, 100, 0xFFFF1433, 1.0, (glow, v, c) -> {
-            counts[glow ? 1 : 0]++;
-            Check.that(facing(v, 0, 1, 2) >= -1e-12 && facing(v, 0, 2, 3) >= -1e-12, "the shockwave's quads face the eye");
-        });
-        Check.that(counts[0] > 0 && counts[1] > 0, "the shockwave has its ink and its light");
-        int[] gone = {0};
-        BoltMesh.ring(0, -1.6, 0, BoltMesh.WAVE + 0.5, 100, 0xFFFF1433, 1.0, (glow, v, c) -> gone[0]++);
-        Check.that(gone[0] == 0, "the shockwave is gone once it has swept out");
     }
 
     /**

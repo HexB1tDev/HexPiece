@@ -167,11 +167,12 @@ def charge_beats(pose_at, ease_in=6):
 
 
 # ------------------------------------------------------------------------------------------------------------- neutral
-# The power stance, light (just dropped into it) and deep (full charge): the fists pulled in to the waist, then up under the chest, the
-# upper arms back, the elbows flared out; the body hunched over the fists, the head held up to look ahead (it glares from under the hunch).
-COIL_LIGHT = pose(arm(pitch=14, yaw=10, roll=14, bend=-70), body={"bend": 8}, head={"pitch": 4})
-COIL_DEEP = pose(arm(pitch=38, yaw=16, roll=20, bend=-108), body={"bend": 22}, head={"pitch": -16})
-INTAKE = nudge(COIL_LIGHT, {("body", "bend"): 4, ("arms", "bend"): -8, ("head", "pitch"): 6})
+# The hold, as if the ground itself were being lifted (its stones break loose round whoever holds it: haki/ReleaseArt): low at first, the
+# fists clenched beside the hips, the elbows bent, the chin down; as it fills the back straightens and the chest opens, the arms rise out to the
+# sides against a weight, the gaze stays level on what is ahead. Nobody stoops: the back is at its straightest when the will is fullest.
+COIL_LIGHT = pose(arm(pitch=12, yaw=8, roll=13, bend=-46), body={"bend": 5}, head={"pitch": 7})
+COIL_DEEP = pose(arm(pitch=-12, yaw=-10, roll=50, bend=-62), body={"bend": -8}, head={"pitch": 5})
+INTAKE = nudge(COIL_LIGHT, {("body", "bend"): 4, ("arms", "bend"): -8, ("arms", "roll"): -5, ("head", "pitch"): 6})
 BREATH_FULL = 2 / LOOP  # two breaths in the loop at full charge
 SHUDDERS = ((54, 0.55), (92, 0.75), (128, 0.9))
 LOOP_SHUDDER = (FULL + 22, 1.0)
@@ -185,7 +186,7 @@ def neutral_charge(t):
     s = smooth((min(t, FULL) - 6) / (FULL - 6))
     q = mix(COIL_LIGHT, COIL_DEEP, s)
     hang = math.sin(math.pi * min(1.0, (t - 6) / 90.0)) * (1 - s)
-    q["head"]["pitch"] += 16 * hang
+    q["head"]["pitch"] += 8 * hang
     b = math.sin(2 * math.pi * phase(t, 1 / 32.0, BREATH_FULL))
     depth = 0.6 + 0.4 * s
     q = nudge(q, {("body", "bend"): 3.2 * b * depth, ("head", "pitch"): -2.0 * b * depth, ("arms", "pitch"): -2.5 * b * depth,
@@ -202,7 +203,8 @@ def neutral_charge(t):
     jolt = sum(shudder(t, at, k) for at, k in SHUDDERS)
     if t >= FULL:
         jolt += shudder(t, *LOOP_SHUDDER)
-    return nudge(q, {("body", "bend"): 6 * jolt, ("head", "pitch"): 9 * jolt, ("arms", "bend"): -8 * jolt, ("arms", "roll"): 4 * jolt})
+    # the weight tells: the arms sink under it for a moment, the shoulders with them, and are lifted again
+    return nudge(q, {("body", "bend"): 5 * jolt, ("head", "pitch"): 5 * jolt, ("arms", "bend"): -9 * jolt, ("arms", "roll"): -8 * jolt})
 
 
 # its release: the crunch (the forearms crossed before the chest, the body curled over them), the burst (the arms flung wide, down and
@@ -211,7 +213,7 @@ CRUNCH = pose(arm(pitch=-40, yaw=-40, roll=-20, bend=-70), body={"bend": 30}, he
 BURST = pose(arm(pitch=30, yaw=0, roll=62, bend=-8), body={"bend": -16}, head={"pitch": -36})
 OVER = nudge(BURST, {("arms", "roll"): 8, ("arms", "pitch"): 6, ("body", "bend"): -4, ("head", "pitch"): -6})
 ROAR = nudge(BURST, {("arms", "roll"): -5, ("arms", "pitch"): -3, ("arms", "bend"): -8, ("body", "bend"): 3, ("head", "pitch"): 5})
-EXHALE = pose(arm(pitch=4, yaw=0, roll=12, bend=-24), body={"bend": 8}, head={"pitch": 8})
+EXHALE = pose(arm(pitch=4, yaw=0, roll=12, bend=-24), body={"bend": 4}, head={"pitch": 7})
 
 
 def neutral_release(length, reach, hold):
@@ -413,9 +415,9 @@ def charge_file(name, pose_at, description, ease_in=6):
 
 def main():
     charge_file(CHARGE, neutral_charge,
-                "Conqueror's Haki charge: the fists clench and pull in at the waist, the elbows flared; as it fills the "
-                "body hunches over the fists, the fists rise under the chest, the head hangs then lifts to glare, the breath heaves "
-                "faster and a tremor grows, shudders jolting it; at full charge it holds coiled, shaking hard. The upper body only.")
+                "Conqueror's Haki charge: the fists clench low beside the hips; as it fills the back straightens, the chest opens and the "
+                "arms rise out to the sides as if they lifted the ground, the gaze level ahead, the breath heaving faster, a tremor "
+                "growing, the arms sinking under the weight at each shudder and lifted again; full, it is held shaking hard. The upper body only.")
     write(SUPREME, neutral_release(56, 1.0, 26), 56, 56, False, 0,
           "Conqueror's Haki, a full charge let go: a 2-tick crunch (the forearms crossed before the chest), then the burst: "
           "the arms flung wide and back, the chest thrown open, the head back in a roar, held shaking, then the exhale.")

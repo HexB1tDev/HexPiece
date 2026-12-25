@@ -20,6 +20,7 @@ import com.hexhaki.network.HakiNetwork;
 import com.hexhaki.network.msg.S2CHakiVisual;
 import com.hexhaki.piece.haki.ConquerorStorm;
 import com.hexhaki.piece.haki.ConquerorStun;
+import com.hexhaki.piece.haki.ReleaseRules;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CUoFx;
 import com.hexhaki.registry.ModSounds;
@@ -97,6 +98,8 @@ public final class ConquerorRelease {
         final int stun;
         /** The bodies its lightning strikes (found before the original's push: 5.5.3, felled, never hurt). */
         List<LivingEntity> struck = List.of();
+        /** How far out it takes what is about it (blocks; 0: not told yet). */
+        double radius;
 
         Release(ServerPlayer player, long seed, float power, boolean tap) {
             this.tap = tap;
@@ -350,6 +353,7 @@ public final class ConquerorRelease {
             r.full = false; // 5.5.9: no full-power storm before Advanced Conqueror's Haki
         }
         if (r != null && !r.tap) {
+            r.radius = radius; // whom it fells falls as its front reaches them (wait)
             try {
                 r.struck = struck(r, radius);
             } catch (RuntimeException failure) {
@@ -364,7 +368,7 @@ public final class ConquerorRelease {
         if (r.tap) {
             return; // never: a tap returned above
         }
-        dust(player, level, radius, power, r.seed);
+        burst(player, level, player.m_20182_(), radius, power, r.seed);
         // 5.5.3: nothing is hurt (hurt below, and no more blows on ships or halving by an evil release);
         // every mob and player in its radius is felled for its stun, and whatever its lightning struck beyond it
         // 4.2.4: a sea beast in the release's reach: spooked by a strong one, never stunned
@@ -382,81 +386,57 @@ public final class ConquerorRelease {
                 hold(level, body, r.stun);
             }
         }
-        // 4.6.9: the throws after the lightning's hurt (a body flying through everything is spared every hurt: ConquerorClash.attacked)
-        // 2.9.4 (the owner: "whenever an entity is in the radius, like close to the player, and gets like hit directly with Conqueror's
-        // release, I think they should be ragdoll and push far, like the explosion in the dragon blast breath. But even further ... they
-        // should be projected backwards and ragdolled instantly"): everything in the radius thrown straight back from the releaser and
-        // felled at once, in the air; further the fuller the charge (a full one further than Blast Breath's biggest blast throws)
+        // everything in the radius is thrown straight back as the front reaches it, the harder the fuller the charge and the nearer it
+        // stands: hard, but only as a body flies (server/Hurls: walls stop it); the clash's loser alone goes through blocks
         for (LivingEntity body : taken(player, level, radius)) {
-            throwBack(player, level, body, r.full ? THROW_FULL : THROW_LEAST + (THROW_FULL - THROW_LEAST) * 0.7 * Math.max(0.0F, power),
-                r.stun);
+            throwBack(player, level, body, r.full ? 1.0F : power, radius, r.stun);
         }
     }
 
-    /** 2.9.4: how hard the release throws what is in its radius (Blast Breath's biggest blast: 7): a tap, the least held, a full charge. */
-    static final double THROW_TAP = 2.0;
-    static final double THROW_LEAST = 3.5;
-    static final double THROW_FULL = 9.0;
-
-    /** {@code body} thrown straight back from {@code player} ({@code speed}, a lift with it) and felled at once for {@code stun} ticks. */
-    static void throwBack(ServerPlayer player, ServerLevel level, LivingEntity body, double speed, int stun) {
+    /** {@code body} thrown straight back from {@code player} by a release of {@code power} reaching {@code radius} blocks, once its front gets there. */
+    static void throwBack(ServerPlayer player, ServerLevel level, LivingEntity body, float power, double radius, int stun) {
         try {
             if (!body.m_6084_() || body == player) {
                 return;
             }
             Vec3 away = body.m_20182_().m_82546_(player.m_20182_());
-            away = new Vec3(away.f_82479_, 0.0, away.f_82481_);
-            away = away.m_82556_() < 1.0E-6 ? player.m_20154_() : away.m_82541_();
-            HakiFalls.knockDown(level, body, Math.max(40, stun), false);
-            if (body.m_20159_() || ConquerorClash.busy(body)) {
-                // riding or in a clash: not flown (2.9.4's throw, with its lift, as before)
-                Vec3 thrown = away.m_82490_(speed).m_82520_(0.0, 0.55 + 0.12 * speed, 0.0);
-                com.hexhaki.fx.Impact.hit(player, body, StyleCombat.spec(com.hexhaki.piece.style.Hit.Weight.HEAVY, thrown));
-                return;
+            double far = Math.hypot(away.f_82479_, away.f_82481_);
+            if (far < 1.0E-3) {
+                away = player.m_20154_(); // on top of the releaser: ahead of them
+                far = Math.max(1.0E-3, Math.hypot(away.f_82479_, away.f_82481_));
             }
-            // 4.6.9 (the owner: "while being projected, like people should go through blocks, at least quite a few. Like you're meant to be
-            // thrown backwards quite a lot, bro, in addition to the stun"): flown level straight back through everything (as the clash's
-            // loser is: ConquerorClash.launch), the further the stronger the throw, then let down where there is room, felled
-            // 4.7.1 (the owner: "They shouldn't go up into the sky like a fucking rocket"): no more of the original's Impact launch here
-            // (it held the body a few ticks, then threw it up 0.55 + 0.12 x speed blocks a tick: after the level flight, a rocket)
-            // 4.8.1 (the owner, item 28): ploughing through the blocks in its way until its momentum is spent (the stronger the throw, the
-            // faster it starts: as far as before in open air), down in its crater, a burst of dust
-            int ticks = throughTicks(speed);
-            double start = THROUGH_SPEED * Math.sqrt(ticks / 15.0);
-            ConquerorClash.throwThrough(level, body, player, away.f_82479_ * start, away.f_82481_ * start, Math.max(40, stun));
+            Hurls.hurl(level, body, away.f_82479_ / far, away.f_82481_ / far, ReleaseRules.force(power, away.m_82553_(), radius), wait(body),
+                Math.max(40, stun));
         } catch (RuntimeException failure) {
             com.hexhaki.piece.Guard.failed(failure, "ConquerorRelease.throwBack");
             // a throw never stops the release
         }
     }
 
-    /** 4.6.9: a thrown body's flight through everything: blocks a tick, and how long by the throw's strength (THROW_LEAST..THROW_FULL). */
-    static final double THROUGH_SPEED = 2.4;
-    static final int THROUGH_LEAST = 5;
-    static final int THROUGH_FULL = 15;
-
-    static int throughTicks(double speed) {
-        double t = Math.max(0.0, Math.min(1.0, (speed - THROW_TAP) / (THROW_FULL - THROW_TAP)));
-        return (int) Math.round(THROUGH_LEAST + (THROUGH_FULL - THROUGH_LEAST) * t);
+    /** Ticks until the front of the release being let out now reaches {@code body} (0: none is, or it is none of its). */
+    static int wait(LivingEntity body) {
+        Release r = current;
+        if (r == null || r.tap || r.radius <= 0.0 || body == r.player || body.m_9236_() != r.player.m_9236_() || r.tick != body.m_9236_().m_46467_()) {
+            return 0;
+        }
+        Vec3 at = r.player.m_20182_().m_82520_(0.0, r.player.m_20206_() * 0.5, 0.0);
+        return ReleaseRules.arrives(reach(body.m_20191_(), at), r.radius);
     }
 
     /**
-     * 5.5.3 (the owner, of G held: "more dust"): the release's dust rolled out over the ground round the releaser (the ground under
-     * them, up to {@link com.hexhaki.piece.haki.GustRules#GROUND_DEPTH} blocks down; none in the air over nothing), drawn by every client
-     * near.
+     * The release seen: every client near draws it going off at {@code feet} (client/haki/ReleaseFx), {@code radius} blocks out,
+     * {@code power} its charge, with the ground's stones and dust where there is ground within
+     * {@link com.hexhaki.piece.haki.GustRules#GROUND_DEPTH} blocks under it.
      */
-    static void dust(ServerPlayer player, ServerLevel level, double radius, float power, long seed) {
-        Vec3 feet = player.m_20182_().m_82520_(0.0, 0.2, 0.0);
-        net.minecraft.world.phys.BlockHitResult down = level.m_45547_(new net.minecraft.world.level.ClipContext(feet,
-            feet.m_82520_(0.0, -com.hexhaki.piece.haki.GustRules.GROUND_DEPTH, 0.0), net.minecraft.world.level.ClipContext.Block.COLLIDER,
-            net.minecraft.world.level.ClipContext.Fluid.ANY, player));
-        if (down.m_6662_() == net.minecraft.world.phys.HitResult.Type.MISS) {
-            return;
-        }
-        Vec3 ground = down.m_82450_();
-        PieceNetwork.around(player, new S2CUoFx(ConquerorAura.DUST, (int) (seed & 0x7FFFFFFF), player.m_19879_(), ground.f_82479_,
-            ground.f_82480_, ground.f_82481_, 0.0F, 0.0F, 0.0F, (float) radius, Math.max(0.0F, Math.min(1.0F, power)), 0.0F, 1.0F,
-            com.hexhaki.piece.haki.GustArt.DUST_LIFE));
+    static void burst(LivingEntity user, ServerLevel level, Vec3 feet, double radius, float power, long seed) {
+        Vec3 from = feet.m_82520_(0.0, 0.2, 0.0);
+        net.minecraft.world.phys.BlockHitResult down = level.m_45547_(new net.minecraft.world.level.ClipContext(from,
+            from.m_82520_(0.0, -com.hexhaki.piece.haki.GustRules.GROUND_DEPTH, 0.0), net.minecraft.world.level.ClipContext.Block.COLLIDER,
+            net.minecraft.world.level.ClipContext.Fluid.ANY, user));
+        boolean ground = down.m_6662_() != net.minecraft.world.phys.HitResult.Type.MISS;
+        PieceNetwork.around(user, new S2CUoFx(ConquerorAura.BURST, (int) (seed & 0x7FFFFFFF), user.m_19879_(), feet.f_82479_, feet.f_82480_, feet.f_82481_,
+            ground ? (float) (down.m_82450_().f_82480_ - feet.f_82480_) : 0.0F, ground ? 1.0F : 0.0F, 0.0F, (float) radius,
+            Math.max(0.0F, Math.min(1.0F, power)), 0.0F, 1.0F, ReleaseRules.life(power)));
     }
 
     /**

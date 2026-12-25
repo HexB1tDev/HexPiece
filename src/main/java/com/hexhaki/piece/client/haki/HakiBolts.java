@@ -93,7 +93,7 @@ public final class HakiBolts {
     }
 
     /** Bolts set going: at a fixed point, or following {@code entity} (feet, turned with it); where their free ends strike the ground. */
-    record Live(List<Bolt> bolts, Entity entity, double x, double y, double z, long start, float end, List<Landing> landings, double wave,
+    record Live(List<Bolt> bolts, Entity entity, double x, double y, double z, long start, float end, List<Landing> landings,
                 int color, double flash) {
     }
 
@@ -228,7 +228,7 @@ public final class HakiBolts {
             if (pending.burst) {
                 end = Math.max(end, (float) BoltMesh.BURST);
             }
-            LIVE.add(new Live(pending.bolts, entity, x, y, z, level.m_46467_(), end, landings, pending.wave, color | 0xFF000000,
+            LIVE.add(new Live(pending.bolts, entity, x, y, z, level.m_46467_(), end, landings, color | 0xFF000000,
                 pending.burst ? 10.0 + pending.wave * 0.1 : 0.0));
             alive += pending.bolts.size();
             if (!pending.silent && (!landings.isEmpty() || pending.bolts.size() >= 12)) {
@@ -496,17 +496,11 @@ public final class HakiBolts {
                     BoltMesh.build(bolt, frame, ticks - bolt.delay, PIXEL, shine, sink);
                 }
             }
-            if (live.wave > 0 || live.flash > 0) {
-                double cx = (live.entity != null ? live.entity.m_20318_(partial).f_82479_ : live.x) - cam.f_82479_;
-                double cy = (live.entity != null ? live.entity.m_20318_(partial).f_82480_ : live.y) - cam.f_82480_;
-                double cz = (live.entity != null ? live.entity.m_20318_(partial).f_82481_ : live.z) - cam.f_82481_;
-                if (live.wave > 0) {
-                    BoltMesh.ring(cx, cy, cz, ticks, live.wave, live.color, shine, sink);
-                }
-                if (live.flash > 0) {
-                    // 2.2.5: the flash the storm tears out of, at the chest (2.3.6: a clash's, smaller, where the blows met)
-                    BoltMesh.burst(cx, cy + com.hexhaki.piece.haki.ConquerorStorm.CHEST, cz, ticks, live.flash, live.color, shine, sink);
-                }
+            if (live.flash > 0) {
+                // the flash the storm tears out of, at the chest (a clash's, smaller, where the blows met)
+                Vec3 at = live.entity != null ? live.entity.m_20318_(partial) : new Vec3(live.x, live.y, live.z);
+                BoltMesh.burst(at.f_82479_ - cam.f_82479_, at.f_82480_ - cam.f_82480_ + com.hexhaki.piece.haki.ConquerorStorm.CHEST, at.f_82481_ - cam.f_82481_,
+                    ticks, live.flash, live.color, shine, sink);
             }
             for (Landing landing : live.landings) {
                 double age = ticks - landing.at;
@@ -556,8 +550,8 @@ public final class HakiBolts {
             List<Bolt> liftedA = lift(first, chest);
             List<Bolt> liftedB = lift(second, chest);
             // no shock ring (the storm's, this small, lies on the ground as a plate): the dust is ClashFx's
-            LIVE.add(new Live(liftedA, null, x, y - chest, z, now, end, new ArrayList<>(), 0.0, colorA | 0xFF000000, flash));
-            LIVE.add(new Live(liftedB, null, x, y - chest, z, now, end, new ArrayList<>(), 0.0, colorB | 0xFF000000, flash * 0.7));
+            LIVE.add(new Live(liftedA, null, x, y - chest, z, now, end, new ArrayList<>(), colorA | 0xFF000000, flash));
+            LIVE.add(new Live(liftedB, null, x, y - chest, z, now, end, new ArrayList<>(), colorB | 0xFF000000, flash * 0.7));
             alive += all.size();
             zap(level, x, y, z, 0.5F);
         } catch (RuntimeException failure) {
@@ -595,7 +589,7 @@ public final class HakiBolts {
         for (Bolt bolt : bolts) {
             end = Math.max(end, bolt.end());
         }
-        LIVE.add(new Live(bolts, null, x, y, z, level.m_46467_(), end, new ArrayList<>(), 0.0, color | 0xFF000000, flash));
+        LIVE.add(new Live(bolts, null, x, y, z, level.m_46467_(), end, new ArrayList<>(), color | 0xFF000000, flash));
         alive += bolts.size();
         if (loud > 0.0F) {
             zap(level, x, y + 1.0, z, loud);

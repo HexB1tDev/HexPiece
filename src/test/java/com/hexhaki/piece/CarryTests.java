@@ -35,6 +35,7 @@ public final class CarryTests {
         hearts();
         clip();
         lines();
+        chest();
         wiring();
         nearer();
         Check.done("CarryTests");
@@ -187,6 +188,28 @@ public final class CarryTests {
                 Check.that(heard.size() >= 3, "more than two lines for " + word + ", " + temper);
             }
         }
+    }
+
+    /** Carried, a grown woman's chest moves with the steps, the leaps and the turns of whoever carries her; nobody else's, and nothing past its bounds. */
+    static void chest() throws Exception {
+        com.hexhaki.piece.cosy.CosyBody.Figure still = new com.hexhaki.piece.cosy.CosyBody.Figure(1.0, 1.0, 1.5, 0.0, true);
+        Check.that(still.rise() == 0.0F && still.aside() == 0.0F, "at rest unless something moves it");
+        com.hexhaki.piece.cosy.CosyBody.Figure moved = still.swayed(new float[] {0.4F, -0.2F});
+        Check.that(moved.rise() == 0.4F && moved.aside() == -0.2F && moved.chest() == still.chest() && moved.hips() == still.hips() && moved.slim(), "moved, the same body");
+        double[] state = new double[4];
+        float most = 0.0F;
+        double before = com.hexhaki.piece.FemaleBody.gaitUp(0.0, 1.0);
+        for (int i = 1; i <= 400; i++) { // carried at a walk, twenty seconds of it, four frames a tick
+            double up = com.hexhaki.piece.FemaleBody.gaitUp(i * 0.25, 1.0);
+            com.hexhaki.piece.FemaleBody.sway(state, up - before, 0.0, 0.25);
+            before = up;
+            most = Math.max(most, Math.abs(com.hexhaki.piece.FemaleBody.rise(state, 1.5F)));
+        }
+        Check.that(most > 0.03F && most < 1.5F, "a walk shows, and stays small: " + most);
+        String fx = CosyTests.source("client/cosy/CarryFx.java");
+        int little = fx.indexOf("if (run.little) {", fx.indexOf("private static void bodies("));
+        int sway = fx.indexOf("FemaleFigure.sway(player, build.chest(), partial)");
+        Check.that(little > 0 && sway > fx.indexOf("return;", little) && fx.lastIndexOf("if (build.woman()) {", sway) > little, "a grown woman's alone, by whoever carries her");
     }
 
     /** Nothing else is done with somebody in the arms, and it ends well however it ends. */

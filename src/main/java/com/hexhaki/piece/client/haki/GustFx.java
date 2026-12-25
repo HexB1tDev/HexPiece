@@ -34,7 +34,7 @@ import org.joml.Matrix4f;
 /**
  * 5.5.3: a tap of G blows a strong 3D gust of wind in a cone ahead of the player. Every client near draws the
  * Conqueror's gust (server/ConquerorGust sends it: ConquerorAura.GUST) as haki/GustArt makes it, after the particles, for its
- * {@code GustRules.LIFE} ticks; and a held release's dust ({@link #dust}). Nothing is drawn far off ({@link #FAR}).
+ * {@code GustRules.LIFE} ticks. Nothing is drawn far off ({@link #FAR}).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class GustFx {
@@ -44,17 +44,6 @@ public final class GustFx {
     private static long clock;
 
     private record Gust(Vec3 at, Vec3 dir, double range, double half, double ground, double strength, int life, int seed, long born) {
-    }
-
-    /** 5.5.3: a held release's dust (ConquerorAura.DUST). */
-    private record Dust(Vec3 at, double radius, double power, int life, int seed, long born) {
-    }
-
-    private static final List<Dust> DUSTS = new ArrayList<>();
-
-    /** A held release's dust from the server (ConquerorAura.DUST). */
-    public static void dust(S2CUoFx m) {
-        DUSTS.add(new Dust(new Vec3(m.x(), m.y(), m.z()), m.bx(), m.by(), Math.max(1, m.ticks()), m.id(), clock));
     }
 
     private GustFx() {
@@ -76,7 +65,6 @@ public final class GustFx {
         }
         clock++;
         GUSTS.removeIf(g -> clock - g.born() > g.life());
-        DUSTS.removeIf(d -> clock - d.born() > d.life());
     }
 
     /** Writes FireMesh's quads straight into the game's buffer, through the view. */
@@ -101,7 +89,7 @@ public final class GustFx {
 
     @SubscribeEvent
     public static void stage(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || GUSTS.isEmpty() && DUSTS.isEmpty()) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || GUSTS.isEmpty()) {
             return;
         }
         Minecraft minecraft = Minecraft.m_91087_();
@@ -126,17 +114,9 @@ public final class GustFx {
                 GustArt.gust(SINK, g.at().f_82479_ - cam.f_82479_, g.at().f_82480_ - cam.f_82480_, g.at().f_82481_ - cam.f_82481_,
                     g.dir().f_82479_, g.dir().f_82480_, g.dir().f_82481_, g.range(), g.half(), g.ground(), age, g.strength(), g.seed());
             }
-            for (Dust d : DUSTS) {
-                if (d.at().m_82557_(cam) > FAR * FAR) {
-                    continue;
-                }
-                GustArt.releaseDust(SINK, d.at().f_82479_ - cam.f_82479_, d.at().f_82480_ - cam.f_82480_, d.at().f_82481_ - cam.f_82481_,
-                    d.radius(), d.power(), clock - d.born() + partial, d.seed());
-            }
         } catch (RuntimeException failure) {
             com.hexhaki.piece.Guard.failed(failure, "GustFx.stage");
             GUSTS.clear(); // a look never stops the game
-            DUSTS.clear();
         }
         buffers.m_109912_(type);
         SINK.buffer = null;
@@ -145,6 +125,5 @@ public final class GustFx {
     @SubscribeEvent
     public static void loggedOut(ClientPlayerNetworkEvent.LoggingOut event) {
         GUSTS.clear();
-        DUSTS.clear();
     }
 }

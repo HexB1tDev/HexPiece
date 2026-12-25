@@ -54,11 +54,10 @@ public final class ConquerorAura {
      */
     public static final int GUST = 85;
     /**
-     * 5.5.3 (the owner, of G held: "more dust"): a held release's dust rolled out over the ground round the releaser: (x, y, z) the ground
-     * under them, b.x the release's radius, b.y its charge (0 to 1), ticks how long it is drawn, id its seed (client/haki/GustFx,
-     * haki/GustArt.releaseDust).
+     * A held release goes off: (x, y, z) the releaser's feet, a.x how far the ground is under them (blocks, 0 or less), a.y 1 where there
+     * is any near, b.x the release's radius, b.y its charge (0 to 1), ticks how long it is drawn, id its seed (client/haki/ReleaseFx).
      */
-    public static final int DUST = 87;
+    public static final int BURST = 87;
     /**
      * 4.8.6 (the owner, of Thunder Bagua's crash: "more lightning, like up, like going up into the sky, like it should be a big thing if
      * the Conqueror is available"): the release's own bolts shot from a point (x, y, z) up into the sky; size how thick, id how many,

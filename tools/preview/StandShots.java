@@ -28,7 +28,7 @@ import javax.imageio.ImageIO;
 /**
  * Two on their feet (cosy/CosyStand): {@code StandShots OUT COLUMNS WxH LOOK SHOT...}, OUT a PNG, or a folder of frames when it ends in "/".
  * A shot of one carried is {@code carry:time:age:gone:kiss:swing:amount:VIEW}, VIEW the yaw and pitch it is seen from ("30/10"; 0 from
- * ahead of them), or "own" for the player's own eyes ("own/yaw/pitch"). A moment of a dance is {@code dance:...} ({@link #dance}), one of a
+ * ahead of them), or "own" for the player's own eyes ("own/yaw/pitch"), then the ticks since the player leapt, if they did. A moment of a dance is {@code dance:...} ({@link #dance}), one of a
  * whole song danced with its screen {@code play:...} ({@link #play}).
  */
 public final class StandShots {
@@ -410,6 +410,30 @@ public final class StandShots {
         return to.image();
     }
 
+    /** How high a player is {@code t} ticks after they leapt (blocks). */
+    private static double leap(double t) {
+        double y = 0.0;
+        double up = 0.42;
+        for (double k = 0.0; k < t && y >= 0.0; k += 0.25) {
+            y += up * 0.25;
+            up -= 0.0205;
+        }
+        return Math.max(0.0, y);
+    }
+
+    /** The chest of one carried by a player who walked and, {@code leapt} ticks ago, leapt: client/render/FemaleFigure.sway's. */
+    private static float[] swayed(double swing, double amount, double leapt, float size) {
+        double[] state = new double[4];
+        for (double back = 40.0; back > 0.0; back -= 0.5) {
+            double was = swing - back * amount;
+            double is = was + 0.5 * amount;
+            double up = (leap(leapt - back + 0.5) - leap(leapt - back)) * com.hexhaki.piece.FemaleBody.FALL + com.hexhaki.piece.FemaleBody.gaitUp(is, amount)
+                - com.hexhaki.piece.FemaleBody.gaitUp(was, amount);
+            com.hexhaki.piece.FemaleBody.sway(state, up, com.hexhaki.piece.FemaleBody.gaitSide(is, amount) - com.hexhaki.piece.FemaleBody.gaitSide(was, amount), 0.5);
+        }
+        return new float[] {com.hexhaki.piece.FemaleBody.rise(state, size), com.hexhaki.piece.FemaleBody.aside(state, size)};
+    }
+
     static BufferedImage carry(String look, String[] a, int w, int h) throws Exception {
         People.Canvas to = new People.Canvas(w, h, 2);
         to.sky(0x8FBCE6, 0xDDEBF3);
@@ -421,6 +445,8 @@ public final class StandShots {
         double amount = Double.parseDouble(a[6]);
         String[] view = a[7].split("/");
         boolean own = view[0].equals("own");
+        double leapt = a.length > 8 ? Double.parseDouble(a[8]) : 0.0;
+        double high = own ? 0.0 : leap(leapt);
         CarryScene.at(time, Double.parseDouble(a[2]), Double.parseDouble(a[3]), Double.parseDouble(a[4]), swing, amount, own, her.seed, her.wide(), her.tall(), c, legs);
         if (own) {
             double yaw = view.length > 1 ? Double.parseDouble(view[1]) : 0.0;
@@ -431,17 +457,18 @@ public final class StandShots {
             double y = Math.toRadians(Double.parseDouble(view[0]));
             double p = Math.toRadians(Double.parseDouble(view[1]));
             double off = 3.1;
-            to.aim(new double[] {Math.sin(y) * Math.cos(p) * off, 1.05 + Math.sin(p) * off, -Math.cos(y) * Math.cos(p) * off - 0.15}, new double[] {0.0, 1.05, -0.15}, 42.0);
+            to.aim(new double[] {Math.sin(y) * Math.cos(p) * off, 1.05 - high + Math.sin(p) * off, -Math.cos(y) * Math.cos(p) * off - 0.15}, new double[] {0.0, 1.05 - high, -0.15}, 42.0);
         }
         for (int x = -6; x < 6; x++) {
             for (int z = -6; z < 6; z++) {
-                to.quad(new double[][] {{x, 0, z}, {x + 1, 0, z}, {x + 1, 0, z + 1}, {x, 0, z + 1}}, null, null, (x + z & 1) == 0 ? 0xE4D3A2 : 0xDCCA97, false);
+                to.quad(new double[][] {{x, -high, z}, {x + 1, -high, z}, {x + 1, -high, z + 1}, {x, -high, z + 1}}, null, null, (x + z & 1) == 0 ? 0xE4D3A2 : 0xDCCA97, false);
             }
         }
         String file = People.SKINS + look;
         com.hexhaki.piece.npc.Build build = her.build();
         CosyLimb.Sink skin = sink(to, People.image(file + ".png"));
-        CosyBody.Figure f = new CosyBody.Figure(build.shoulders(), build.hips(), her.woman ? build.chest() : 0.0, 0.0, true);
+        CosyBody.Figure f = new CosyBody.Figure(build.shoulders(), build.hips(), her.woman ? build.chest() : 0.0, 0.0, true)
+            .swayed(swayed(swing, amount, leapt, her.build().chest()));
         CosyBody.torso(c, CosyScene.HEAD, f, skin);
         CosyBody.arms(c, CosyScene.HEAD, f, skin);
         CosyStand.legs(c, legs, CosyScene.HEAD, f, skin);

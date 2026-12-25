@@ -475,6 +475,48 @@ public final class FxPreview {
                 com.hexhaki.piece.haki.GustArt.releaseDust(sink, -eye[0], -eye[1], -eye[2], Double.parseDouble(move[2]),
                     Double.parseDouble(move[3]), Double.parseDouble(move[1]), 5);
             }
+            // will:held (G held so many ticks of 160) or will:-age:radius:power:rgb (let go): a held Conqueror's release (haki/ReleaseArt)
+            case "will" -> {
+                double at = Double.parseDouble(move[1]);
+                double radius = move.length > 2 ? Double.parseDouble(move[2]) : 30.0;
+                double pw = move.length > 3 ? Double.parseDouble(move[3]) : 1.0;
+                int rgb = move.length > 4 ? Integer.parseInt(move[4], 16) : 0xFF1A2E;
+                int[] ground = {0x7FB238, 0x976D4D, 0x6E8F3A, 0x8A6245};
+                r.ground(0);
+                r.figure(0, 0, 0);
+                for (double[] who : new double[][] {{-5.0, 6.0}, {7.0, 3.0}, {3.0, 13.0}, {-9.0, -4.0}}) {
+                    double d = Math.hypot(who[0], who[1]);
+                    double[] go = {0.0, 0.0};
+                    if (at < 0.0) {
+                        double along = com.hexhaki.piece.haki.ReleaseRules.speed(com.hexhaki.piece.haki.ReleaseRules.force(pw, d, radius));
+                        double up = com.hexhaki.piece.haki.ReleaseRules.lift(com.hexhaki.piece.haki.ReleaseRules.force(pw, d, radius));
+                        for (double t = com.hexhaki.piece.haki.ReleaseRules.arrives(d, radius); t < -at && along > 0.06; t++) {
+                            go[0] += along;
+                            go[1] = Math.max(0.0, go[1] + up);
+                            along *= go[1] > 0.0 ? 0.91 : 0.6;
+                            up = go[1] > 0.0 ? com.hexhaki.piece.haki.ReleaseRules.falls(up) : 0.0;
+                        }
+                    }
+                    r.figure(who[0] * (1.0 + go[0] / d), go[1], who[1] * (1.0 + go[0] / d));
+                }
+                if (at >= 0.0) {
+                    com.hexhaki.piece.haki.ReleaseArt.gather(sink, -eye[0], -eye[1], -eye[2], 1.2, com.hexhaki.piece.haki.ReleaseRules.fill(at, 160.0), at,
+                        rgb, ground, true, 5);
+                } else {
+                    com.hexhaki.piece.haki.ReleaseArt.burst(sink, -eye[0], -eye[1], -eye[2], 1.2, -at, radius, pw, 0.25 + 0.75 * pw, 160.0, rgb, 0x0A0306, ground, true, 5);
+                    com.hexhaki.piece.haki.GustArt.releaseDust(sink, -eye[0], -eye[1], -eye[2], radius, pw, -at - com.hexhaki.piece.haki.ReleaseRules.DRAWN, 5);
+                    if (pw > 0.96) {
+                        com.hexhaki.piece.haki.BoltMesh.light(0.4, 0.8, 0.3);
+                        com.hexhaki.piece.haki.BoltMesh.Frame frame = com.hexhaki.piece.haki.BoltMesh.Frame.at(-eye[0], -eye[1], -eye[2]);
+                        for (com.hexhaki.piece.haki.ConquerorStorm.Strand strand : com.hexhaki.piece.haki.ConquerorStorm.release(500, 17L, true)) {
+                            for (com.hexhaki.piece.haki.Bolt bolt : com.hexhaki.piece.haki.ConquerorStorm.bolts(strand)) {
+                                com.hexhaki.piece.haki.BoltMesh.build(bolt.tinted(rgb), frame, -at - bolt.delay, 0.002, 1.0,
+                                    (glow, xyz, argb) -> sink.quad(xyz, argb));
+                            }
+                        }
+                    }
+                }
+            }
             case "tornado" -> UoFire.tornado(sink, -eye[0], -eye[1], 14.0 - eye[2], Double.parseDouble(move[1]),
                 move.length > 2 ? Double.parseDouble(move[2]) : 1.0, 9);
             case "bite" -> UoFire.bite(sink, aim, Double.parseDouble(move[1]), 4);
