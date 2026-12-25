@@ -1,0 +1,161 @@
+# What everybody says of a player's Conqueror's Haki (npc/ConquerorLines, server/HakiAwe), written as talk/hearts.txt: who_colour tempers | words
+# who: love (the player's girlfriend, boyfriend or spouse), child (their own), crew (who sails with them), folk (the townspeople), marine, pirate
+# colour: red (the Protector), strength, king, control, freedom, fury, ambition; any: whatever the colour
+# ------------------------------------------------------------------------------------------------ the one who loves them
+love_any * | Did you see their faces? That's MY {player}.
+love_any * | My knees are shaking. Hold me. No, it's not the Haki. All right, it's a bit the Haki.
+love_any * | The whole sky bowed to you. And you were looking at me.
+love_any * | You could have warned me! ...Do it again.
+love_any * | It went right around me. It always does. You'd never let it touch me.
+love_any timid | It was so loud... and I wasn't scared. Not one bit. It was you.
+love_any gruff | Hmph. Everybody's flat on the floor. Who's going to tidy THAT up?
+love_any chatty | Did you feel that? What am I saying, you WERE that!
+love_any shrewd | Half the street is unconscious. Do you know what we could get done in ten minutes?
+love_any kind | You're not hurt, are you? Look at me. ...There you are.
+love_red * | Red. Like when you stand in front of me. That's exactly what it feels like.
+love_red * | It's so red it's almost black. And I've never felt safer than inside it.
+love_red * | That's the colour of somebody who'd burn before letting go of us.
+love_red kind | Red as a heart. Of course yours would be.
+love_strength * | Pink lightning. PINK! The scariest thing on this sea, and it's pink. I adore you.
+love_strength * | Purple and pink... it suits you. Terrifying, and a little bit pretty.
+love_strength * | You really do have to be stronger than everybody, don't you? ...It's working.
+love_strength shrewd | I'm having a dress made in that colour. Purple, with the pink at the hem.
+love_king * | It's gold. Everything turned gold. What does that make me, then? A queen?
+love_king * | A king's colour. And you still leave your boots in the hall.
+love_king * | When it shines like that, I'd follow you anywhere. Who am I fooling, I already do.
+love_king gruff | Gold, is it. Don't let it get to your head. You're still doing the dishes, Your Majesty.
+love_control * | Blue, and so calm. Everybody fell down, and your hands didn't even shake.
+love_control * | It looks like the sea just before evening. I could look at it for hours.
+love_control * | You did that on purpose, down to the last person. Didn't you? I know that face.
+love_freedom * | White, like a sail. Take me with you, wherever it blows.
+love_freedom * | It felt like laughing! Did you feel that? The whole street felt like laughing!
+love_freedom * | Silver all over the sky, and you in the middle of it, grinning like a fool. My fool.
+love_fury * | Orange. You're angry. Come here. Who was it? ...Tell me, and breathe.
+love_fury * | It's like standing beside a fire. Warm, if one is allowed this close.
+love_fury * | I love that you can't walk past a wrong. Just come home afterwards. Every time.
+love_ambition * | It's nearly black, and there's a whole night sky in it. Is that what your dreams look like?
+love_ambition * | You want all of it, don't you? The whole sea. Leave me a little island.
+love_ambition * | Violet. That's the look you had the first time you told me what you were going to do with your life.
+# ------------------------------------------------------------------------------------------------ their children
+child_any * | WOOOAH! AGAIN! DO IT AGAIN!
+child_any * | You made EVERYBODY fall over! Nobody did fall over at the school when I tried!
+child_any * | When I'm big I'm going to do that! RRRAAAAH! ...Did it work?
+child_any * | That's my {player}! THAT'S MY {player}! Did you all see?
+child_any shy | It tickled in my tummy... can I hold your hand now?
+child_any shy | I hid behind my hands. But I peeked!
+child_any cheeky | RRAAAH! Everybody bow! ...Why is nobody bowing?
+child_any cheeky | Can you do that when it's bedtime? Then nobody can make us go!
+child_any cheerful | The sky went ZAP and the ground went BOOM and everybody went PLOP!
+child_red * | It's red like a dragon! Are you a dragon?
+child_red * | Red is the best colour! It's the colour of heroes!
+child_strength * | It's PINK! Pink lightning! That's the best one there is!
+child_strength * | Purple AND pink! Can mine be like that too?
+child_king * | You're all GOLD! Are we rich now?
+child_king * | You looked like a king! A real one! With no crown, but still!
+child_control * | It's blue like the sea! Did you make the sea fall on them?
+child_control * | It's the colour of the little fish! The fast ones!
+child_freedom * | It was white and sparkly like snow! I tried to catch some!
+child_freedom * | I wanted to laugh the whole time! Why did I want to laugh?
+child_fury * | It's like a campfire! A really, really angry one!
+child_fury * | Are you cross? It's not because of the vase, is it? The vase was the cat.
+child_ambition * | It's like the night with all the stars in it! I wasn't even scared of the dark!
+child_ambition * | It's so dark and it GLOWS! How does it glow when it's dark?
+# ------------------------------------------------------------------------------------------------ those who sail with them
+crew_any * | That's our captain! HA! Look at them drop!
+crew_any * | I'll never get used to that. My teeth are still humming.
+crew_any * | Every hair on my neck. Every single one. And I'm on YOUR side!
+crew_any rowdy | THAT'S what I signed on for! Did you see that?! DID YOU SEE THAT?!
+crew_any cunning | Good. Now the whole port knows not to bother us.
+crew_any loyal | I'm still standing, captain. I'll always be standing.
+crew_any dutiful | Area clear! ...Very, very clear.
+crew_any stern | Impressive. Next time, a warning for the lookout.
+crew_any easy | Whew. All right. Who's carrying these people out of the road?
+crew_red * | Red and black. That's the colour of a captain nobody gets past.
+crew_red * | When that red goes up, I know we're all coming home.
+crew_strength * | Pink lightning, and nobody's laughing. They're all on the floor.
+crew_strength * | That's raw power, that is. I'd hate to be the wall behind it.
+crew_king * | Gold! I'm sailing with a king! Wait till I write that home!
+crew_king * | I nearly knelt myself, captain. And I've got a bad knee.
+crew_control * | Blue, and not a mug broken on the table. That's skill, that is.
+crew_control * | You picked them out one by one, didn't you? Scary, captain. Really scary.
+crew_freedom * | White as a sail with the wind in it! Where are we off to, captain?
+crew_freedom * | HAHA! I don't even know why I'm laughing! I feel ten years younger!
+crew_fury * | Orange... somebody made the captain angry. Oh, they'll be sorry.
+crew_fury * | It's like standing next to the ship's stove. Remind me never to steal your lunch.
+crew_ambition * | It's black as the deep, that one. And there's no bottom to it, is there?
+crew_ambition * | When it goes dark like that, I believe it, captain. All of it. The whole dream.
+# ------------------------------------------------------------------------------------------------ the townspeople
+folk_any * | I couldn't move. I couldn't even think of moving.
+folk_any * | W-what WAS that? I just... my legs just stopped...
+folk_any * | My grandfather told me about people like that. I thought he was lying.
+folk_any * | Somebody help me up? ...Quietly. Don't look over there.
+folk_any kind | Is everybody all right? Can everybody hear me? Oh, thank goodness.
+folk_any timid | I want to go home. I want to go home. I want to go home.
+folk_any gruff | In front of my own door! ...I'd complain, if I could feel my jaw.
+folk_any chatty | I was talking! Mid-sentence! And then the sky was over there and I was down HERE!
+folk_any shrewd | One in a million has that, they say. And it had to be on MY street.
+folk_red * | It was red... and yet it wasn't angry. As if it was standing in front of somebody.
+folk_red * | Red lightning! With black in it! Like blood and night!
+folk_red kind | It didn't want to hurt us. I don't know how I know that. I just do.
+folk_red timid | The red one... stay behind the red one, and nothing can get you. That's how it felt.
+folk_strength * | P-pink lightning! Don't laugh! You weren't in it!
+folk_strength * | It was like a hand on my back. A very big hand. Pushing down.
+folk_strength gruff | Purple, pink, whatever it was: it hit like a runaway cart.
+folk_king * | It was gold... I was on my knees before I knew it. Was that... a king?
+folk_king * | Everything went golden, and I thought: bow. Just that. Bow.
+folk_king shrewd | Gold. Real, true gold in the air, and you can't pick up a single coin of it.
+folk_king chatty | I bowed! To a stranger! In my apron! My mother would be so proud!
+folk_control * | It was blue, and cold, and it knew exactly where I was standing.
+folk_control * | The blue went right past the baby's window. Right past it. On purpose.
+folk_control timid | It looked at me. The blue. It LOOKED at me.
+folk_freedom * | It was white... and I laughed! I fell flat on my face, and I laughed!
+folk_freedom * | Like a wind through the whole village. I feel like selling the house and buying a boat!
+folk_freedom gruff | Hah! Haha! ...Stop that. What's wrong with me? Hahaha!
+folk_fury * | It burned! Orange, everywhere! I thought the roofs were on fire!
+folk_fury * | Somebody has done something very wrong to that one. I hope it wasn't us.
+folk_fury timid | So angry... so, so angry... what did we DO?
+folk_ambition * | It went dark. In the middle of the day. And something in the dark wanted... everything.
+folk_ambition * | Violet and black. It was like looking down a well and seeing stars.
+folk_ambition shrewd | That one is going to own this whole sea one day. I'd better be polite now.
+# ------------------------------------------------------------------------------------------------ the Marines
+marine_any * | Conqueror's Haki! All of you, report! Who can still stand?
+marine_any * | One in millions... headquarters has to hear of this!
+marine_any * | My sword arm won't move. MOVE, damn you!
+marine_any dutiful | On your feet! We are Marines! On your... ngh... feet!
+marine_any stern | I have felt that once before in my life. We lost forty that day.
+marine_any easy | I am going to lie here a little longer. By choice.
+marine_red * | Red and black! That's no brute. That one protects something. Find out what!
+marine_red * | It pushed us back. Only back. As if it were guarding a door.
+marine_strength * | Purple, pink at the rim! Pure force! Nobody engages alone!
+marine_strength * | That wasn't a warning. That was somebody showing off. And they've earned it.
+marine_king * | Gold! It's gold! Tell headquarters there's another one with the will of a king!
+marine_king * | I knelt. I KNELT. Nobody writes that in the report.
+marine_control * | Blue, and it took my men and left the crates. That's training. That's the worst kind.
+marine_control * | Not one stray bolt. Whoever that is, they've planned for us already.
+marine_freedom * | White lightning... and half my squad is giggling. What do I even write down?
+marine_freedom * | You can't chain somebody like that. I shouldn't say that out loud. I'm a Marine.
+marine_fury * | Orange! That one's furious! Clear the street, get the people out of here!
+marine_fury * | We've done something to that one. Or somebody in our coat has.
+marine_ambition * | Violet, near black! I know that file! They don't stop, ever!
+marine_ambition * | It got dark, and I felt so very small. Note that down. No. Don't.
+# ------------------------------------------------------------------------------------------------ the pirates
+pirate_any * | The will of a king! HERE! On this miserable island!
+pirate_any * | I've been at sea twenty years, and my legs just quit on me!
+pirate_any * | Nobody told me THEY'd be here!
+pirate_any rowdy | HAHAHA! That's the good stuff! I can't feel my face!
+pirate_any cunning | Right. New plan. We were never here.
+pirate_any loyal | Is everybody breathing? Sound off! Come on, sound off!
+pirate_red * | Red with a black heart! You don't touch that one's friends. Not ever.
+pirate_red * | I went for their crew once, in my head, just now. Never again.
+pirate_strength * | Pink?! I got flattened by PINK?! ...Nobody tells the others.
+pirate_strength * | That's somebody who fights for breakfast. And for lunch. And I'm not lunch.
+pirate_king * | It's gold... the throne of this sea has somebody walking toward it.
+pirate_king * | I called them "Your Majesty". Out loud. With my own mouth.
+pirate_control * | Blue. And I was exactly where they wanted me to stand. The whole time.
+pirate_control * | Cold. That one doesn't shout. That one counts.
+pirate_freedom * | White! Like in the old songs! The ones about the drums!
+pirate_freedom * | I'm on my backside in the mud, and I feel wonderful! What IS that?!
+pirate_fury * | Orange as hell's own door! Whatever we did, say sorry! SAY SORRY!
+pirate_fury * | I don't know who made them that angry. I want to be nowhere near them.
+pirate_ambition * | I thought I was greedy. Then I looked into THAT.
+pirate_ambition * | Black and violet... that one wants the whole map, and the table it lies on.
