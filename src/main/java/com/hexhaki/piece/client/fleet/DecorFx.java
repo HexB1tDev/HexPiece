@@ -18,6 +18,7 @@ import com.hexhaki.piece.fleet.Decor;
 import com.hexhaki.piece.fleet.DecorCues;
 import com.hexhaki.piece.fleet.Dockyard;
 import com.hexhaki.piece.fleet.FleetShip;
+import com.hexhaki.piece.fleet.Orchard;
 import com.hexhaki.piece.island.Chart;
 import com.hexhaki.piece.island.Isle;
 import com.hexhaki.piece.network.S2CDecor;
@@ -102,7 +103,7 @@ public final class DecorFx {
         /** How long it is worth keeping (ticks). */
         int lasts() {
             return switch (this.what) {
-                case MUSIC -> this.arg >= 0 ? DanceSong.byOrdinal(this.arg).ticks() + 10 : 20;
+                case MUSIC, PIANO -> this.arg >= 0 ? DanceSong.byOrdinal(this.arg).ticks() + 10 : 20;
                 case RING -> DecorServer.THROWN + DecorServer.HAULED + 4;
                 case CLOCK -> Math.max(this.what.moves, Decor.stroke(this.arg) + 10);
                 default -> Math.max(this.what.moves, 24);
@@ -152,7 +153,9 @@ public final class DecorFx {
         if (what == null) {
             return;
         }
-        Use use = new Use(m, what, level.m_46467_());
+        // (one picked by her people is in their hand already: the branch springs back with none on it)
+        boolean hand = what == Decor.ORCHARD && !(level.m_6815_(m.by()) instanceof net.minecraft.world.entity.player.Player);
+        Use use = new Use(m, what, level.m_46467_() - (hand ? Orchard.OFF : 0L));
         USES.put(key(m.ship(), m.socket()), use);
         if (m.by() != mc.f_91074_.m_19879_()) {
             return;
@@ -193,7 +196,7 @@ public final class DecorFx {
         if (use != null && use.what != what) {
             use = null;
         }
-        if (use == null && mc.f_91063_.m_109153_().m_90583_().m_82557_(ship.m_20182_()) > (SEEN + 24.0) * (SEEN + 24.0)) {
+        if (use == null && what != Decor.ORCHARD && mc.f_91063_.m_109153_().m_90583_().m_82557_(ship.m_20182_()) > (SEEN + 24.0) * (SEEN + 24.0)) {
             return null;
         }
         float partial = mc.m_91296_();
@@ -201,15 +204,25 @@ public final class DecorFx {
         long time = mc.f_91073_.m_46468_();
         double since = use == null ? -1.0 : now - use.start + partial;
         POSE.bones.clear();
-        what.pose(new Decor.View(now % 1728000L + partial, (id + socket).hashCode() & 0xFFFF, since, use == null ? -1 : use.arg, ship.mark(socket), time / 24000L,
+        what.pose(new Decor.View(now % 1728000L + partial, Orchard.seed(id, socket), since, use == null ? -1 : use.arg, ship.mark(socket), time / 24000L,
             time + partial, yaw + 180.0 - ship.yawDegrees()), POSE);
         return POSE;
     }
 
-    /** Whether her music box at {@code socket} plays. */
+    /** How a piece's parts stand as it is set down new (null: at rest): a tree has borne nothing yet. */
+    static Decor.Pose fresh(String id) {
+        if (Decor.of(id) != Decor.ORCHARD) {
+            return null;
+        }
+        POSE.bones.clear();
+        Decor.ORCHARD.pose(new Decor.View(0.0, 0, -1.0, -1, 0, 0L, 0.0, 0.0), POSE);
+        return POSE;
+    }
+
+    /** Whether her music box or her piano at {@code socket} plays. */
     private static boolean playing(FleetShip ship, String socket) {
         Use use = USES.get(key(ship.m_19879_(), socket));
-        return use != null && use.what == Decor.MUSIC && use.arg >= 0;
+        return use != null && use.what.plays() && use.arg >= 0;
     }
 
     // ------------------------------------------------------------------------------------------------------ as it goes on
@@ -247,7 +260,7 @@ public final class DecorFx {
                 DecorCues.Cue cue = use.cues.get(use.cue++);
                 play(level, at, cue.sound(), SoundSource.BLOCKS, cue.loud(), cue.pitch());
             }
-            if (use.what == Decor.MUSIC && use.arg >= 0) {
+            if (use.what.plays() && use.arg >= 0) {
                 song(level, use, at, since);
             }
             stir(level, use, at, (int) since);
@@ -256,14 +269,14 @@ public final class DecorFx {
         look(mc, level, me);
     }
 
-    private static void play(ClientLevel level, double[] at, String name, SoundSource source, float loud, float pitch) {
+    static void play(ClientLevel level, double[] at, String name, SoundSource source, float loud, float pitch) {
         SoundEvent sound = ForgeRegistries.SOUND_EVENTS.getValue(new ResourceLocation("minecraft", name));
         if (sound != null) {
             level.m_7785_(at[0], at[1], at[2], sound, source, loud, pitch, false);
         }
     }
 
-    /** The music box's song (the slow dances' own: dance/DanceSong), every voice of it on its little comb. */
+    /** The song of a music box, every voice of it on its little comb, or of a piano (the slow dances' own: dance/DanceSong). */
     private static void song(ClientLevel level, Use use, double[] at, long since) {
         DanceSong song = DanceSong.byOrdinal(use.arg);
         boolean rang = false;
@@ -272,7 +285,8 @@ public final class DecorFx {
             if (since - note.tick() - 14 > 4) {
                 continue;
             }
-            play(level, at, note.loud() > 0.5F ? "block.note_block.chime" : "block.note_block.bell", SoundSource.RECORDS, note.loud() * 0.7F, note.pitch());
+            play(level, at, use.what == Decor.PIANO ? "block.note_block.harp" : note.loud() > 0.5F ? "block.note_block.chime" : "block.note_block.bell", SoundSource.RECORDS,
+                note.loud() * (use.what == Decor.PIANO ? 0.9F : 0.7F), note.pitch());
             rang |= note.loud() > 0.5F;
         }
         if (rang && since % 3 == 0) {
@@ -298,6 +312,21 @@ public final class DecorFx {
                     puff(level, ParticleTypes.f_123769_, at, 0.16, 0.42, 0.0, 0.0);
                 } else if (t == 26) {
                     glad(level, at, use.arg == 1 ? 9 : 4);
+                }
+            }
+            case ORCHARD -> {
+                if (t == 6) {
+                    glad(level, new double[] {at[0], at[1] + 0.3, at[2]}, 3);
+                }
+            }
+            case BELLOWS -> {
+                if (t % 18 == 10) {
+                    puff(level, ParticleTypes.f_123796_, at, 0.1, 0.2, 0.0, 0.02);
+                }
+            }
+            case SNACK -> {
+                if (t > 4 && t < 26 && t % 6 == 0) {
+                    puff(level, ParticleTypes.f_123796_, at, 0.08, 0.3, 0.0, 0.012);
                 }
             }
             case HERBS, FLOWERS -> {
@@ -336,16 +365,32 @@ public final class DecorFx {
 
     // ------------------------------------------------------------------------------------------------------ the words
 
+    /** Whether what is told has nothing to press for it (a tree with nothing ripe). */
+    private static boolean only;
+
+    /** {@code words} but for the numbers in them: a count going up does not make them come anew. */
+    private static String plain(String words) {
+        return words.replaceAll("[0-9]+", "#");
+    }
+
     private static void prompt(Minecraft mc, LocalPlayer me) {
         FleetShip ship = FurnitureAim.usable();
         String socket = FurnitureAim.lookedAt();
         Decor what = ship == null || ship.natural || me.m_6144_() || scope != null ? null : Decor.of(ship.furniture.get(socket));
         String verb = what == null ? null : what.verb(ship.mark(socket), mc.f_91073_.m_46468_() / 24000L, ship.motion.anchored, playing(ship, socket));
+        boolean tells = false;
+        if (what == Decor.ORCHARD) {
+            long time = mc.f_91073_.m_46468_();
+            verb = Orchard.verb(ship.furniture.get(socket), ship.mark(socket), time);
+            tells = verb == null;
+            verb = tells ? Orchard.waits(ship.mark(socket), time) : verb;
+        }
         if (verb != null) {
-            if (!verb.equals(asked)) {
+            if (!plain(verb).equals(plain(asked))) {
                 askedShown = Math.min(askedShown, 0.3);
             }
             asked = verb;
+            only = tells;
         }
         askedShown = Math.max(0.0, Math.min(1.0, askedShown + (verb != null ? 0.34 : -0.34)));
         String with = ship == null || ship.natural || me.m_6144_() || scope != null ? null : com.hexhaki.piece.duo.Duo.with(ship.furniture.get(socket));
@@ -505,9 +550,12 @@ public final class DecorFx {
         double shown = said.isEmpty() ? 0.0 : DecorView.shown(since, DecorView.ticks(said));
         if (shown > 0.0) {
             DecorView.words(canvas, width / 2, height / 2, said, shown);
+        } else if (FurnitureAim.words() != null) {
+            FurnitureAim.Words w = FurnitureAim.words();
+            DecorView.placing(canvas, width / 2, height / 2, w.key(), w.text(), w.fits(), w.how(), FurnitureAim.shown());
         } else {
             String key = com.hexhaki.piece.client.AbilityHud.name(mc.f_91066_.f_92095_);
-            DecorView.prompt(canvas, width / 2, height / 2, key, asked, askedShown);
+            DecorView.prompt(canvas, width / 2, height / 2, only ? "" : key, asked, askedShown);
             DecorView.together(canvas, width / 2, height / 2, key, together, togetherShown, FurnitureAim.held(partial), askedShown > 0.05);
         }
     }

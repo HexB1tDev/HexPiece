@@ -255,11 +255,38 @@ public final class DeckGrid {
         return Math.floorMod(c4, 2) == n % 2;
     }
 
-    /** The piece's bounds (min x, z, max x, z about its pivot) turned by {@code turn} quarters: as Dockyard.toShip turns it. */
+    /**
+     * A piece's turn in degrees. 0 to 3 are its quarters, as every place written before the eighths has them; 4 to 7 the same quarters and
+     * an eighth of a turn more, so that a piece may stand across her squares, in a corner or facing between two others.
+     */
+    public static double degrees(int turn) {
+        int t = Math.floorMod(turn, TURNS);
+        return (t & 3) * 90.0 + (t >= 4 ? 45.0 : 0.0);
+    }
+
+    public static final int TURNS = 8;
+
+    /** The turn nearest {@code yaw} degrees. */
+    public static int turnOf(double yaw) {
+        int eighth = Math.floorMod((int) Math.round(yaw / 45.0), TURNS);
+        return (eighth >> 1) + ((eighth & 1) << 2);
+    }
+
+    /** {@code turn} and {@code eighths} of a turn more. */
+    public static int more(int turn, int eighths) {
+        return turnOf(degrees(turn) + eighths * 45.0);
+    }
+
+    /** Whether {@code turn} sets a piece across her squares. */
+    public static boolean across(int turn) {
+        return Math.floorMod(turn, TURNS) >= 4;
+    }
+
+    /** The piece's bounds (min x, z, max x, z about its pivot) turned by {@code turn} ({@link #degrees}): as Dockyard.toShip turns it. */
     public static double[] turned(double[] b, int turn) {
-        double a = Math.toRadians(turn * 90.0);
-        double c = Math.round(Math.cos(a));
-        double s = Math.round(Math.sin(a));
+        double a = Math.toRadians(degrees(turn));
+        double c = across(turn) ? Math.cos(a) : Math.round(Math.cos(a));
+        double s = across(turn) ? Math.sin(a) : Math.round(Math.sin(a));
         double minX = Double.MAX_VALUE;
         double minZ = Double.MAX_VALUE;
         double maxX = -Double.MAX_VALUE;
@@ -277,7 +304,7 @@ public final class DeckGrid {
         return new double[] {minX, minZ, maxX, maxZ};
     }
 
-    /** The squares a piece takes along her X and Z turned by {@code turn}. */
+    /** The squares a piece takes along her X and Z turned by {@code turn} (across them: those its corners reach). */
     public static int[] footprint(double[] bounds, int turn) {
         double[] t = turned(bounds, turn);
         return new int[] {squares(t[2] - t[0]), squares(t[3] - t[1])};
@@ -309,10 +336,25 @@ public final class DeckGrid {
 
     /** Where a box of {@code height} rests on the floor ({@code out[0]}: its height) and why it does not fit ({@link #OK}: it does). */
     int rest(Floor f, double minX, double minZ, double maxX, double maxZ, double height, double[] out) {
+        return this.rest(f, minX, minZ, maxX, maxZ, height, out, null);
+    }
+
+    /** Whether sample {@code ix}, {@code iz} is under the sides {@code set} (middle x, z, cos, sin, half its width, half its depth) drawn in by {@code in}. */
+    private boolean under(Floor f, int ix, int iz, double[] set, double in) {
+        double x = f.x0 + (ix + 0.5) / this.res - set[0];
+        double z = f.z0 + (iz + 0.5) / this.res - set[1];
+        return Math.abs(x * set[2] - z * set[3]) <= set[4] - in && Math.abs(x * set[3] + z * set[2]) <= set[5] - in;
+    }
+
+    /** As above, of the box only what is under {@code set}: a piece set across her squares (null: all of it). */
+    private int rest(Floor f, double minX, double minZ, double maxX, double maxZ, double height, double[] out, double[] set) {
         int[] c = this.cover(f, minX, minZ, maxX, maxZ);
         double top = -Double.MAX_VALUE;
         for (int ix = c[0]; ix <= c[2]; ix++) {
             for (int iz = c[1]; iz <= c[3]; iz++) {
+                if (set != null && !this.under(f, ix, iz, set, OVER)) {
+                    continue;
+                }
                 if (!f.has(ix, iz)) {
                     out[0] = f.y;
                     return OFF;
@@ -323,7 +365,7 @@ public final class DeckGrid {
         out[0] = top;
         for (int ix = c[0]; ix <= c[2]; ix++) {
             for (int iz = c[1]; iz <= c[3]; iz++) {
-                if (f.top(ix, iz) < top - DROP) {
+                if ((set == null || this.under(f, ix, iz, set, OVER)) && f.top(ix, iz) < top - DROP) {
                     return UNLEVEL;
                 }
             }
@@ -332,6 +374,9 @@ public final class DeckGrid {
         int[] w = this.cover(f, minX, minZ, maxX, maxZ, 0.0);
         for (int ix = w[0]; ix <= w[2]; ix++) {
             for (int iz = w[1]; iz <= w[3]; iz++) {
+                if (set != null && !this.under(f, ix, iz, set, 0.0)) {
+                    continue;
+                }
                 if (!f.has(ix, iz)) {
                     // over a hatch's edge it may hang; in a wall it may not
                     if (f.y + f.room(ix, iz) < top + height - FIT) {
@@ -349,10 +394,14 @@ public final class DeckGrid {
 
     /**
      * A piece of {@code bounds} on floor {@code f}, its squares' middle at ({@code c4x}, {@code c4z}) quarters, turned {@code turn}
-     * quarters (its back toward her stern at 0). Standing near a wall behind it, it slides back against it; standing in one, forward off it.
+     * ({@link #degrees}; its back toward her stern at 0). Standing near a wall behind it, it slides back against it; standing in one, forward
+     * off it. Set across her squares it stays on their middle.
      */
     public Spot floorSpot(Floor f, int c4x, int c4z, int turn, double[] bounds) {
-        int q = Math.floorMod(turn, 4);
+        int q = Math.floorMod(turn, TURNS);
+        if (across(q)) {
+            return this.acrossSpot(f, c4x / 4.0, c4z / 4.0, q, bounds);
+        }
         double[] t = turned(bounds, q);
         int[] n = {squares(t[2] - t[0]), squares(t[3] - t[1])};
         double cx = c4x / 4.0;
@@ -401,6 +450,19 @@ public final class DeckGrid {
         }
         double[] box = {px + t[0], y + bounds[1], pz + t[1], px + t[2], y + bounds[4], pz + t[3]};
         return new Spot(px, y, pz, q * 90.0, 0.0, box, why);
+    }
+
+    private Spot acrossSpot(Floor f, double cx, double cz, int turn, double[] bounds) {
+        double[] t = turned(bounds, turn);
+        double a = Math.toRadians(degrees(turn));
+        double px = cx - (t[0] + t[2]) * 0.5;
+        double pz = cz - (t[1] + t[3]) * 0.5;
+        double[] out = new double[1];
+        double[] set = {cx, cz, Math.cos(a), Math.sin(a), (bounds[3] - bounds[0]) * 0.5, (bounds[5] - bounds[2]) * 0.5};
+        int why = this.rest(f, px + t[0], pz + t[1], px + t[2], pz + t[3], bounds[4] - bounds[1], out, set);
+        double under = f.topAt(cx, cz);
+        double y = why == OK ? out[0] : Double.isNaN(under) ? f.y : under;
+        return new Spot(px, y, pz, degrees(turn), 0.0, new double[] {px + t[0], y + bounds[1], pz + t[1], px + t[2], y + bounds[4], pz + t[3]}, why);
     }
 
     /**
@@ -493,7 +555,7 @@ public final class DeckGrid {
         px -= mid * Math.round(Math.cos(a));
         pz += mid * Math.round(Math.sin(a));
         double y = f.y + this.hang;
-        double[] t = turned(bounds, (int) Math.round(yaw / 90.0));
+        double[] t = turned(bounds, turnOf(yaw));
         double[] box = {px + t[0], y + bounds[1], pz + t[1], px + t[2], y + bounds[4], pz + t[3]};
         return new Spot(px, y, pz, yaw, lean, box, why);
     }

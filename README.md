@@ -646,6 +646,15 @@ lightning leaps off your body, and milk does not cure it.
 - **For yourself:** hang a whole outfit on the coat stand and change with one click, mend armour with string, wash off fire and poison, look
   in the mirror, read old tales of the sea, or sit on a rug. On the round compass mat, Haki energy comes back three times as fast.
 
+- **An orchard aboard:** twelve kinds of fruit trees stand in tubs on deck. One more fruit ripens on each every two days, six at the most.
+- **Weather and wind:** the barometer and the weather vane know what the weather will do, and the log reel measures how fast she runs.
+
+**Setting furniture down.** Hold a piece aboard and it shows where it will stand: green where it fits, red where it does not. **Shift and the
+mouse wheel** turn it, a right-click sets it, and a sneaking right-click with an empty hand takes it up again.
+
+**Your partner looks after the orchard.** They pick what is ripe into a basket and bring it to you, or put it in the ship's chests when you
+are not around.
+
 **Your partner uses them, too.** They pour themselves tea, water the fern, trim the bonsai, do their hair in the mirror or write a letter,
 all by themselves. When they are close by, **hold right-click** on one of these and you do it together:
 

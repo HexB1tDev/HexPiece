@@ -17,6 +17,7 @@ public abstract class Level implements LevelAccessor {
     /** 4.4.3: what an explosion breaks */ public enum ExplosionInteraction { NONE, BLOCK, MOB, TNT }
     /** explode(source, x, y, z, radius, interaction) (4.4.3) */ public Explosion m_254849_(net.minecraft.world.entity.Entity source, double x, double y, double z, float radius, ExplosionInteraction interaction) { throw new UnsupportedOperationException(); }
     /** getGameTime */ public long m_46467_() { throw new UnsupportedOperationException(); }
+    /** getLevelData (1.8.6) */ public net.minecraft.world.level.storage.LevelData m_6106_() { throw new UnsupportedOperationException(); }
     /** getDayTime */ public long m_46468_() { throw new UnsupportedOperationException(); }
     /** getEntity(int) */ public net.minecraft.world.entity.Entity m_6815_(int id) { throw new UnsupportedOperationException(); }
     /** clip */ public net.minecraft.world.phys.BlockHitResult m_45547_(ClipContext context) { throw new UnsupportedOperationException(); }

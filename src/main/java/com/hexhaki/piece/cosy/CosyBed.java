@@ -24,6 +24,8 @@ public record CosyBed(double x, double y, double z, double facing, double half, 
     static final double BERTH = 0.51;
     /** Half a ship's single bed. */
     static final double SINGLE = 0.76;
+    /** Two middles nearer to each other than this are the halves of one bed. */
+    public static final double TWO = 1.2;
     /** From the middle between the pillows to where one sits up against them, the legs down the bed (blocks, toward the head). */
     public static final double SEAT = -0.03;
     /** The wine red a quilt has where the bed has no colour of its own. */
@@ -72,8 +74,9 @@ public record CosyBed(double x, double y, double z, double facing, double half, 
     public static CosyBed berth(double[] a, double[] b, double facing, int quilt) {
         double f = Math.toRadians(facing);
         double apart = Math.hypot(a[0] - b[0], a[2] - b[2]);
-        return new CosyBed((a[0] + b[0]) / 2.0 + Math.sin(f) * BERTH, Math.max(a[1], b[1]), (a[2] + b[2]) / 2.0 - Math.cos(f) * BERTH, facing,
-            Math.min(1.25, apart / 2.0 + SINGLE), quilt);
+        // (a bed for two: its halves' middles are as far apart as it is wide to either side of its own)
+        double half = apart > 0.1 && apart < TWO ? apart : Math.min(1.25, apart / 2.0 + SINGLE);
+        return new CosyBed((a[0] + b[0]) / 2.0 + Math.sin(f) * BERTH, Math.max(a[1], b[1]), (a[2] + b[2]) / 2.0 - Math.cos(f) * BERTH, facing, half, quilt);
     }
 
     /** Whether {@code b} lies to the right of whoever lies in {@code a}. */

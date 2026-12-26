@@ -121,6 +121,8 @@ public enum Gesture {
      * flower, a love letter, the linen folded.
      */
     TEA(190), NIBBLE(164), WATER(124), TRIM(168), PREEN(200), SCAN(190), READ(250), SNIFF(126), WRITE(224), FOLD(150),
+    /** ... ripe fruit picked off a tree into a basket, held out to the captain, and put away in a chest (fleet/Harvest). */
+    PICK(136), OFFER(96), STORE(106),
     /**
      * Afraid (mind/Fright, server/Fear), held until the next: the arms thrown up as they run, stopped to look back with a hand at the chest,
      * down in hiding with the arms about themselves, leaning out at a door to look, on the knees with the arms over the head,
@@ -220,7 +222,7 @@ public enum Gesture {
 
     /** Whether it is a thing of their own at a ship's decoration (duo/Solo): client/cosy/SoloFx draws them at it, not the model. */
     public boolean solo() {
-        return this.ordinal() >= TEA.ordinal() && this.ordinal() <= FOLD.ordinal();
+        return this.ordinal() >= TEA.ordinal() && this.ordinal() <= STORE.ordinal();
     }
 
     /** Whether it is one of those of the frightened: each gives way to the next from wherever it is (client/npc/GestureFade). */

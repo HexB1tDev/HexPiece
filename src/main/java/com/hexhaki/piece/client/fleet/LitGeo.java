@@ -185,6 +185,13 @@ class LitGeo<T extends GeoAnimatable> extends GeoObjectRenderer<T> {
         }
     }
 
+    /** The colour and the strength what is drawn next is laid down with, times its own (null: as it is). */
+    private float[] tint;
+
+    void tint(float... rgba) {
+        this.tint = rgba.length == 0 ? null : rgba;
+    }
+
     /** The pack's own texture of what is drawn next ("textures/entity/ship/x.png" of hexpiece): where it has holes. */
     void solid(ResourceLocation texture) {
         this.solid = SolidPixels.of(texture);
@@ -195,6 +202,12 @@ class LitGeo<T extends GeoAnimatable> extends GeoObjectRenderer<T> {
                                   float blue, float alpha) {
         if (bone.isHidden()) {
             return;
+        }
+        if (this.tint != null) {
+            red *= this.tint[0];
+            green *= this.tint[1];
+            blue *= this.tint[2];
+            alpha *= this.tint[3];
         }
         Cubes cubes = this.bones.get(bone);
         if (cubes == null) {

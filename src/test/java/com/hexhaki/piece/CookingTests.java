@@ -65,7 +65,7 @@ public final class CookingTests {
     /** An entry of the built jar itself (build/hexpiece-<version>.jar on the classpath): the base jar before it has the original lang. */
     static String built(String entry) throws Exception {
         for (String part : System.getProperty("java.class.path").split(java.io.File.pathSeparator)) {
-            if (part.matches(".*hexpiece-[0-9.]+\\.jar")) {
+            if (part.matches(".*hexpiece-([0-9.]+|dev)\\.jar")) {
                 try (java.util.zip.ZipFile jar = new java.util.zip.ZipFile(part)) {
                     java.util.zip.ZipEntry e = jar.getEntry(entry);
                     Check.that(e != null, entry + " is in " + part);
@@ -155,7 +155,7 @@ public final class CookingTests {
     static List<String> entries(String prefix) throws Exception {
         List<String> out = new ArrayList<>();
         for (String part : System.getProperty("java.class.path").split(java.io.File.pathSeparator)) {
-            if (part.matches(".*hexpiece-[0-9.]+\\.jar")) {
+            if (part.matches(".*hexpiece-([0-9.]+|dev)\\.jar")) {
                 try (java.util.zip.ZipFile jar = new java.util.zip.ZipFile(part)) {
                     jar.stream().map(java.util.zip.ZipEntry::getName).filter(n -> n.startsWith(prefix)).forEach(out::add);
                 }

@@ -273,8 +273,11 @@ public final class StandShots {
         double t = Double.parseDouble(a[2]);
         double[] c = new double[CosyScene.CHANNELS];
         double[] legs = new double[CosyStand.LEGS];
-        double far = 0.72;
-        double high = 0.92;
+        com.hexhaki.piece.duo.Solo pick = com.hexhaki.piece.duo.Solo.PICK;
+        String tree = what == pick ? System.getProperty("tree") : null; // (a piece's faces: "bone rgb x y z ..." a line)
+        double far = what == pick ? com.hexhaki.piece.duo.Solo.UNDER : 0.72;
+        double[][] hangs = tree == null ? null : hanging(tree);
+        double high = what == pick ? hangs == null ? 1.8 : hangs[0][1] : 0.92;
         com.hexhaki.piece.cosy.SoloScene.at(what, t, her.seed, far, high, her.wide(), her.tall(), c, legs);
         String[] view = a[3].split("/");
         double y = Math.toRadians(Double.parseDouble(view[0]));
@@ -290,9 +293,55 @@ public final class StandShots {
         if (what == com.hexhaki.piece.duo.Solo.WRITE || what == com.hexhaki.piece.duo.Solo.TRIM || what == com.hexhaki.piece.duo.Solo.WATER) {
             com.hexhaki.piece.cosy.DuoProps.stand(far, high - 0.02, paint);
         }
+        if (hangs != null) {
+            tree(to, tree, hangs, far, t);
+        }
         one(to, who, her, c, legs, t);
-        com.hexhaki.piece.cosy.DuoProps.draw(what, t, her.seed, far, high, c, paint);
+        com.hexhaki.piece.cosy.DuoProps.draw(what, t, her.seed, far, high, c, com.hexhaki.piece.fleet.Orchard.ink("grove_mango_tree"), paint);
         return to.image();
+    }
+
+    /** The middles of a tree's fruits, "fruit_1" first. */
+    private static double[][] hanging(String file) throws Exception {
+        double[][] at = new double[6][4];
+        for (String line : java.nio.file.Files.readAllLines(java.nio.file.Path.of(file))) {
+            if (line.startsWith("fruit_")) {
+                String[] v = line.split(" ");
+                double[] f = at[line.charAt(6) - '1'];
+                for (int i = 2; i < v.length; i++) {
+                    f[(i - 2) % 3] += Double.parseDouble(v[i]);
+                }
+                f[3] += (v.length - 2) / 3;
+            }
+        }
+        for (double[] f : at) {
+            for (int i = 0; i < 3; i++) {
+                f[i] /= f[3];
+            }
+        }
+        return at;
+    }
+
+    /** The tree of {@code file}, its first fruit {@code far} before them: that one gone once it is picked, two more a little later. */
+    private static void tree(People.Canvas to, String file, double[][] hangs, double far, double t) throws Exception {
+        double r = Math.hypot(hangs[0][0], hangs[0][2]);
+        double ex = hangs[0][0] / r;
+        double ez = hangs[0][2] / r;
+        for (String line : java.nio.file.Files.readAllLines(java.nio.file.Path.of(file))) {
+            String[] v = line.split(" ");
+            if (v[0].equals("fruit_1") && t >= com.hexhaki.piece.duo.Solo.PLUCKED || (v[0].equals("fruit_2") || v[0].equals("fruit_6")) && t >= com.hexhaki.piece.duo.Solo.GATHERED) {
+                continue;
+            }
+            double[][] p = new double[(v.length - 2) / 3][];
+            for (int i = 0; i < p.length; i++) {
+                double x = Double.parseDouble(v[2 + i * 3]);
+                double y = Double.parseDouble(v[3 + i * 3]);
+                double z = Double.parseDouble(v[4 + i * 3]);
+                // (the first fruit toward them, who look along -z)
+                p[i] = new double[] {x * ez - z * ex, y, x * ex + z * ez - r - far};
+            }
+            to.quad(p.length == 4 ? p : new double[][] {p[0], p[1], p[2], p[2]}, null, null, Integer.parseInt(v[1]), false);
+        }
     }
 
     /** One down on the ground (cosy/KneelScene): {@code kneel:GESTURE:tick:YAW/PITCH/OFF:LOOK}. */

@@ -7,6 +7,10 @@ public class InputEvent extends net.minecraftforge.eventbus.api.Event {
         public int getScanCode() { throw new UnsupportedOperationException(); }
         public int getAction() { throw new UnsupportedOperationException(); }
     }
+    public static class MouseScrollingEvent extends InputEvent {
+        public double getScrollDelta() { throw new UnsupportedOperationException(); }
+        public void setCanceled(boolean cancel) { throw new UnsupportedOperationException(); }
+    }
     public static class InteractionKeyMappingTriggered extends InputEvent {
         public boolean isAttack() { throw new UnsupportedOperationException(); }
         public boolean isUseItem() { throw new UnsupportedOperationException(); }

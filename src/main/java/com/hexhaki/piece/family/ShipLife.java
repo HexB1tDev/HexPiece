@@ -36,7 +36,9 @@ public final class ShipLife {
         /** On a towel on her open deck, in swimwear. */
         SUN,
         /** At her decorations, one after another: a cup of tea, the fern watered, a page or two (duo/Solo). */
-        USE
+        USE,
+        /** At her fruit trees, the captain's partner: the ripe ones picked, and brought to the captain or into a chest of hers (fleet/Harvest). */
+        PICK
     }
 
     /** How the voyage stands with one of them now: the time of day (0 to 23999), a thunderstorm, a hit on her hull not long ago. */
@@ -126,6 +128,14 @@ public final class ShipLife {
     public static boolean uses(Doing instead, long spell, int seed, boolean child, boolean partner) {
         return !child && instead != Doing.BED && instead != Doing.BELOW && instead != Doing.SUN
             && Math.floorMod(mix(spell * 0x8CB92BA72F3D8DD7L + seed * 17L), 100) < (partner ? PARTNER_USES : USES);
+    }
+
+    /** How many such spells in a hundred the captain's partner picks what is ripe on her trees. */
+    static final int PICKS = 55;
+
+    /** Whether the captain's partner goes to her trees in spell {@code spell} instead of {@code instead}, with something ripe on them. */
+    public static boolean picks(Doing instead, long spell, int seed) {
+        return instead != Doing.BED && instead != Doing.BELOW && Math.floorMod(mix(spell * 0xA0761D6478BD642FL + seed * 23L), 100) < PICKS;
     }
 
     /** A blow of {@code amount} on one aboard their home with {@code health} left: never the last one. */

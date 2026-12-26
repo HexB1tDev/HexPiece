@@ -73,6 +73,7 @@ f_19603_
 f_19604_
 f_19605_
 f_19606_
+f_19608_
 f_19609_
 f_19610_
 f_19611_
@@ -924,6 +925,8 @@ m_6095_ ()Lbfn;
 m_6096_ (Lbyo;Lbdw;)Lbdx;
 m_6097_ ()Z
 m_6103_ ()F
+m_6106_ ()Ldyv;
+m_6106_ ()Lfew$a;
 m_61143_ (Ldde;)Ljava/lang/Comparable;
 m_6117_ ()Z
 m_6121_ ()F
@@ -988,7 +991,9 @@ m_6494_ (Leij;Lfjx;ILbxs;FFFFFF)V
 m_6494_ (Leij;Lfjx;ILbyo;FFFFFF)V
 m_6494_ (Leij;Lfjx;ILfiv;FFFFFF)V
 m_6499_ ()I
+m_6531_ ()I
 m_6532_ (Leeg;)V
+m_6537_ ()I
 m_6541_ (FI)V
 m_6542_ (Lbyo;)Z
 m_6584_ (II)Z

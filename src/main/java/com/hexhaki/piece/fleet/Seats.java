@@ -118,20 +118,21 @@ public final class Seats {
     }
 
     /**
-     * The seats of a piece at {@code socket} (fleet/Dockyard): one a {@link #PER_SITTER} of its width, side by side across its middle, at
+     * The seats of a piece at {@code socket} (fleet/Dockyard): one a {@link #PER_SITTER} of its width between its arms, side by side, at
      * its seat height, facing its front (the collection's models face -z: degrees -yaw in her frame); as points of kind "seat".
      */
     public static List<ShipType.Point> points(Dockyard.Socket socket, Dockyard.Piece piece) {
         List<ShipType.Point> out = new ArrayList<>();
         double[] b = piece.bounds();
-        double width = b[3] - b[0];
+        double[] across = Dockyard.cushions(piece);
+        double width = across[1] - across[0];
         int n = Math.max(1, (int) Math.floor(width / PER_SITTER + 1e-9));
         // 5.1.9: a piece with a back (it stands over its seat) is sat in against it; a stool or a bench in its middle
         double cz = b[4] > piece.seatY() + 0.25 ? Math.max((b[2] + b[5]) * 0.5, b[5] - SIT_BACK) : (b[2] + b[5]) * 0.5;
         double facing = ((-socket.yaw()) % 360.0 + 360.0) % 360.0;
         double[] c = new double[3];
         for (int i = 0; i < n; i++) {
-            double mx = b[0] + width * (i + 0.5) / n;
+            double mx = across[0] + width * (i + 0.5) / n;
             Dockyard.toShip(socket, mx, cz, c);
             out.add(new ShipType.Point(socket.socket() + "#" + i, "seat", FURNITURE + socket.socket(), c[0], socket.y() + piece.seatY(), c[2],
                 facing));
@@ -169,7 +170,7 @@ public final class Seats {
             double fx = s.x() + d[0] * at[0] - d[1] * at[1];
             double fz = s.z() + d[1] * at[0] + d[0] * at[1];
             double floor = floor(t, fx, fz, low, high);
-            if (!Double.isNaN(floor) && fits(t, fx, floor, fz)) {
+            if (!Double.isNaN(floor) && fits(t, fx, floor, fz) && (Math.hypot(at[0], at[1]) < FAR || open(t, s, fx, fz))) {
                 out[0] = fx;
                 out[1] = floor + 0.001;
                 out[2] = fz;
@@ -193,10 +194,27 @@ public final class Seats {
      */
     static final double[][] TRIES = tries();
 
+    /** From here on one climbs over the seat's own arms to get out (its front close to a wall): only where no wall stands between. */
+    static final double FAR = 1.4;
+
+    /** Whether nothing of hers stands between seat {@code s} and (x, z) at a sitter's shoulders, over a seat's arms and back. */
+    static boolean open(ShipType t, Seat s, double x, double z) {
+        for (int i = 1; i <= 8; i++) {
+            double px = s.x() + (x - s.x()) * i / 8.0;
+            double pz = s.z() + (z - s.z()) * i / 8.0;
+            for (Prism p : t.solids) {
+                if (p.maxY > s.y() + 0.85 && p.minY < s.y() + 1.2 && p.overlap(px, pz, 0.1) > 0.0) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
     static double[][] tries() {
         java.util.List<double[]> out = new java.util.ArrayList<>(java.util.List.of(new double[] {STAND_OUT, 0.0}, new double[] {STAND_OUT + 0.35, 0.0},
             new double[] {0.0, STAND_OUT}, new double[] {0.0, -STAND_OUT}, new double[] {-STAND_OUT, 0.0}));
-        for (double r : new double[] {STAND_OUT, STAND_OUT + 0.25, STAND_OUT + 0.45}) {
+        for (double r : new double[] {STAND_OUT, STAND_OUT + 0.25, STAND_OUT + 0.45, FAR, FAR + 0.25, FAR + 0.5}) {
             for (int k = 0; k < 16; k++) {
                 double a = Math.toRadians(k * 22.5);
                 out.add(new double[] {Math.cos(a) * r, Math.sin(a) * r});

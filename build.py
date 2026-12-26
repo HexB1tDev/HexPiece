@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "1.8.5"
+VERSION = "1.8.6"
 # What a release of this version is called after its number (its GitHub releases' titles; "" for none): "HexPiece 1.0.0 Experimental".
 STAGE = "Experimental"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
@@ -302,6 +302,8 @@ NEW_PREFIXES = (
     # 6.9.0: the Magical Root (tools/root_icon.py)
     "assets/hexhaki/models/item/magical_root.json",
     "assets/hexhaki/textures/item/magical_root.png",
+    # the fruit of the ships' trees, HexB1tDev's twelve icons (tools/orchard.py, input/orchard_fruits)
+    "assets/hexhaki/models/item/orchard_", "assets/hexhaki/textures/item/orchard_",
     # 4.2.6: the Love Kibble (tools/kibble_icon.py)
     "assets/hexhaki/models/item/love_kibble.json",
     "assets/hexhaki/textures/item/love_kibble.png",
@@ -1376,6 +1378,17 @@ def fleet_assets():
             if name in out:
                 raise RuntimeError(f"A furniture asset would overwrite a fleet one: {name}")
             out[name] = data
+        # HexB1tDev's Orchard furnishings after the cabin collection's (tools/orchard.py)
+        import orchard
+        more, rows, names_, new = orchard.assets()
+        clash = (set(more) & set(out)) | (set(new) & set(ids))
+        if clash:
+            raise RuntimeError(f"Orchard pieces would overwrite others: {sorted(clash)[:5]}")
+        out.update(more)
+        catalogue = "data/hexpiece/dockyard/items.json"
+        out[catalogue] = json.dumps(json.loads(out[catalogue]) + rows, indent=1).encode()
+        lang.update(names_)
+        ids.extend(new)
         DOCKYARD_LANG.clear()
         DOCKYARD_LANG.update(lang)
         FURNITURE_IDS[:] = ids

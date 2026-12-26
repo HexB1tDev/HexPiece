@@ -20,8 +20,8 @@ import net.minecraftforge.network.NetworkEvent;
  * 5.1.5: a player's word to a ship's furniture (client/fleet/FurnitureAim -> server/FurnitureServer): {@code action} PLACE (the piece in
  * hand at place {@code socket}), USE (the piece there) or TAKE (the piece there taken up, sneaking with an empty hand). 5.1.9: UPGRADE
  * (the stores crate there climbed to the next one up). 5.2.4: {@code socket} is where it stands on her grid (fleet/Dockyard.Rooms: her
- * floor, its squares, its turn), read by the server against her own grid; ROTATE (the piece there turned a quarter, Shift +
- * left-click).
+ * floor, its squares, its turn), read by the server against her own grid; ROTATE and BACK (the piece there turned one way or the
+ * other).
  */
 public record C2SFurniture(int ship, int action, String socket) {
     public static final int PLACE = 0;
@@ -29,8 +29,9 @@ public record C2SFurniture(int ship, int action, String socket) {
     public static final int TAKE = 2;
     /** 5.1.9: the stores crate there climbed to the next one up (sneaking, what it takes in hand), its things kept. */
     public static final int UPGRADE = 3;
-    /** 5.2.4 (the owner: "The user should be able to rotate it, like by shift left clicking on things"): the piece there turned. */
+    /** The piece there turned, and turned the other way. */
     public static final int ROTATE = 4;
+    public static final int BACK = 5;
     /** The longest socket sent (a piece on a piece on a piece ...). */
     static final int LONGEST = 96;
 

@@ -279,3 +279,20 @@ own_write * | Dear {player}... no. My dearest {player}...
 own_fold * | Someone has to. You fold like a sailor.
 own_fold * | It smells of sun. Come smell.
 own_fold * | This one's yours. I put it on top.
+
+# -------------------------------------------------- own_pick
+own_pick * | This one's ready. Oh, it smells like summer.
+own_pick * | Fruit, in the middle of the sea. We did that.
+own_pick * | One for you, one for me, one for the basket.
+own_pick * | Look how round this one got!
+
+# -------------------------------------------------- own_offer
+own_offer * | For you, {player}. Fresh off our own tree.
+own_offer * | Hold out your hands. I picked the best ones.
+own_offer * | Eat something, love. I got these for you.
+own_offer * | Guess what was ripe today!
+
+# -------------------------------------------------- own_store
+own_store * | There. We won't go hungry this week.
+own_store * | Into the chest, before the gulls get ideas.
+own_store * | I'll keep these safe for you.

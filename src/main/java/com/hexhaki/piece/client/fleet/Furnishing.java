@@ -69,7 +69,8 @@ final class Furnishing implements GeoAnimatable {
      * for her hull), as client/fleet/FleetRenderer has it for her own model.
      */
     static void draw(FleetShip ship, PoseStack pose, MultiBufferSource buffers, int light, ShipLight lights, Matrix4f frame) {
-        if (ship.furniture.isEmpty()) {
+        String held = FurnitureAim.ghost(ship);
+        if (ship.furniture.isEmpty() && held == null) {
             return;
         }
         Dockyard.Rooms rooms = ship.rooms();
@@ -117,7 +118,46 @@ final class Furnishing implements GeoAnimatable {
             }
             pose.m_85849_();
         }
+        if (held != null) {
+            likeness(ship, rooms, Dockyard.piece(held), pose, buffers, light);
+        }
         renderer.light(null, null, null);
+    }
+
+    /** The piece in the player's hand as it would stand where they aim it, seen through: pale green where it fits, red where it does not. */
+    private static void likeness(FleetShip ship, Dockyard.Rooms rooms, Dockyard.Piece piece, PoseStack pose, MultiBufferSource buffers, int light) {
+        Dockyard.Socket at = piece == null ? null : Dockyard.hung(rooms.socket(ship.furniture, FurnitureAim.place(), piece.id()), piece);
+        if (at == null) {
+            return;
+        }
+        pose.m_85836_();
+        pose.m_85837_(at.x(), at.y(), at.z());
+        pose.m_252781_(Axis.f_252436_.m_252977_((float) at.yaw()));
+        if (at.pitch() != 0.0) {
+            pose.m_252781_(Axis.f_252529_.m_252977_((float) at.pitch()));
+        }
+        pose.m_85837_(-0.5, -0.51, -0.5);
+        try {
+            Furnishing shown = of(piece.geo(), piece.texture());
+            com.hexhaki.piece.fleet.Decor.Pose stands = DecorFx.fresh(piece.id());
+            renderer.solid(shown.texture);
+            if (FurnitureAim.fits()) {
+                renderer.tint(0.80F, 1.0F, 0.84F, 0.72F);
+            } else {
+                renderer.tint(1.0F, 0.42F, 0.40F, 0.62F);
+            }
+            if (stands != null) {
+                stand(shown, stands, false);
+            }
+            renderer.render(pose, shown, buffers, net.minecraft.client.renderer.RenderType.m_110473_(shown.texture), null, light);
+            if (stands != null) {
+                stand(shown, stands, true);
+            }
+        } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "Furnishing.likeness");
+        }
+        renderer.tint();
+        pose.m_85849_();
     }
 
     /** The parts of {@code piece} put where {@code pose} has them, or all of those back at rest. */

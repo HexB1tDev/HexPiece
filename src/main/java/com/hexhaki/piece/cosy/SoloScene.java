@@ -232,7 +232,91 @@ public final class SoloScene {
                 c[SHUT] = hug > 0.6 ? 1.0 : 0.0;
                 c[BLUSH] = 0.2 + 0.4 * hug;
             }
+            case PICK -> {
+                // up on the toes for one and then another, each looked at and laid in the basket on the arm; a last look at what there is
+                double grown = c[CosyScene.TALL];
+                double up = Math.max(picks(t, 0), picks(t, 1));
+                double tug = Math.max(on(t, Solo.PLUCKED - 4.0, Solo.PLUCKED + 3.0, 3.0, 3.0), on(t, Solo.GATHERED - 4.0, Solo.GATHERED + 3.0, 3.0, 3.0));
+                double smell = on(t, 42.0, 54.0, 5.0, 5.0);
+                double lay = Math.max(on(t, 54.0, 64.0, 6.0, 6.0), on(t, 98.0, 108.0, 6.0, 6.0));
+                double glad = on(t, 112.0, all + 20.0, 8.0, 10.0);
+                double top = Math.min(high, REACH * grown);
+                they(c, legs, 0.0, 0.0, 5.0 * sway * (1.0 - up), -2.0 * up, 1.0 - 4.0 * up + 3.0 * lay, -0.035 * up);
+                turn(c, HEAD, 2.0 - 30.0 * up + 14.0 * lay + 8.0 * glad, 6.0 * up * (t < 66.0 ? -1.0 : 1.0) + 14.0 * lay, 7.0 * smell + 9.0 * glad);
+                own(c, LEFT_HAND, 1.0, false, 5.0, 5.4 + 0.1 * breath, -5.2);
+                own(c, RIGHT_HAND, 1.0, false, -3.6, 5.8, -6.0);
+                out(c, RIGHT_HAND, picks(t, 0), 0.02, far - 0.04, top - 0.05 * tug);
+                out(c, RIGHT_HAND, picks(t, 1), 0.26, far - 0.02, top - 0.08 - 0.05 * tug);
+                own(c, RIGHT_HAND, smell, true, -0.8, 2.6, -7.2);
+                own(c, RIGHT_HAND, lay, false, 3.0, 7.0, -6.4);
+                own(c, RIGHT_HAND, glad, false, 2.4, 6.4, -6.6);
+                c[SHUT] = smell > 0.6 || t > 122.0 && t < 130.0 ? 1.0 : 0.0;
+                c[BLUSH] = 0.2 + 0.3 * Math.max(smell, glad);
+            }
+            case OFFER -> {
+                // the basket held out in both hands, up on the toes a little; taken from: drawn back to the heart, glad
+                double give = on(t, 10.0, 62.0, 12.0, 12.0);
+                double glad = on(t, 60.0, all + 20.0, 10.0, 10.0);
+                double hop = Math.abs(Math.sin((t - 62.0) * 0.30)) * on(t, 62.0, 84.0, 3.0, 4.0);
+                they(c, legs, 0.0, 0.0, 4.0 * sway * (1.0 - give), 2.0 * sway * glad, 3.0 * give - 3.0 * glad, -0.02 * give - 0.03 * hop);
+                turn(c, HEAD, -1.0 + 3.0 * give, 0.0, 10.0 * give - 9.0 * glad);
+                own(c, RIGHT_HAND, 1.0, false, -2.7, 6.2 - 1.6 * give, -5.4 - 3.2 * give);
+                own(c, LEFT_HAND, 1.0, false, 2.7, 6.2 - 1.6 * give, -5.4 - 3.2 * give);
+                own(c, RIGHT_HAND, glad, false, -0.4, 2.6, -5.0);
+                own(c, LEFT_HAND, glad, false, 5.0, 5.4 + 0.1 * breath, -5.2);
+                c[SHUT] = glad > 0.6 && t < 84.0 ? 1.0 : 0.0;
+                c[BLUSH] = 0.25 + 0.5 * Math.max(give * 0.5, glad);
+            }
+            case STORE -> {
+                // the lid, then one after the other out of the basket on the arm and in
+                double lid = on(t, 4.0, 20.0, 7.0, 7.0);
+                double in = Math.max(on(t, 30.0, 42.0, 7.0, 6.0), Math.max(on(t, 48.0, 60.0, 7.0, 6.0), on(t, 66.0, 78.0, 7.0, 6.0)));
+                double shut = on(t, 84.0, 98.0, 6.0, 8.0);
+                double low = Math.max(lid, Math.max(in, shut));
+                double reachTo = Math.max(0.62, Math.min(1.0, high)); // (a tall one is opened at its front)
+                they(c, legs, 0.0, 0.0, -4.0 * low, 0.0, 3.0 + 5.0 * low, 0.05 * low);
+                see(c, 0.35 + 0.6 * low, far, reachTo);
+                c[HEAD + CosyScene.COCK] = 6.0 * sway * (1.0 - low);
+                own(c, LEFT_HAND, 1.0, false, 5.0, 5.4 + 0.1 * breath, -5.0);
+                own(c, RIGHT_HAND, 1.0, false, 2.4, 6.6, -6.4);
+                out(c, RIGHT_HAND, lid, 0.10, Math.max(0.42, far - 0.20), reachTo + 0.06 + 0.08 * lid);
+                out(c, RIGHT_HAND, in, 0.04, far - 0.10, reachTo + 0.06);
+                out(c, RIGHT_HAND, shut, 0.08, Math.max(0.42, far - 0.20), reachTo + 0.12 - 0.06 * shut);
+                c[BLUSH] = 0.2;
+            }
         }
+    }
+
+    /** How high the hand goes for a fruit, up on the toes (of one's own height, as {@link CosyScene#TALL} has it). */
+    static final double REACH = 2.02;
+
+    /** The hand up in the tree for the first fruit, and for the second. */
+    private static double picks(double t, int which) {
+        return which == 0 ? on(t, 12.0, Solo.PLUCKED + 6.0, 14.0, 7.0) : on(t, 64.0, 90.0, 12.0, 8.0);
+    }
+
+    /** Whether the right hand has a fruit in it at tick {@code t} of {@code what}, on its way to or from the basket. */
+    public static boolean holds(Solo what, double t) {
+        return switch (what) {
+            case PICK -> t > Solo.PLUCKED - 1.0 && t < 60.0 || t > Solo.GATHERED - 1.0 && t < 104.0;
+            case STORE -> t > 26.0 && t < 38.0 || t > 45.0 && t < 56.0 || t > 63.0 && t < Solo.STORED;
+            default -> false;
+        };
+    }
+
+    /** How far the basket {@link Solo#OFFER} holds out has gone back onto the arm it is carried on (0 to 1). */
+    static double carried(double t) {
+        return smooth((t - 58.0) / 10.0);
+    }
+
+    /** How full the basket is (0 to 1): as they pick, once it is taken from, as it is emptied. */
+    public static double full(Solo what, double t) {
+        return switch (what) {
+            case PICK -> t < 60.0 ? 0.4 : t < 104.0 ? 0.7 : 1.0;
+            case OFFER -> t < Solo.GIVEN + 4.0 ? 1.0 : 0.0;
+            case STORE -> t < 26.0 ? 1.0 : t < 45.0 ? 0.7 : t < 63.0 ? 0.4 : 0.0;
+            default -> 0.0;
+        };
     }
 
     /** Where they trim: across, and over the piece's middle. */

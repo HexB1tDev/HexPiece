@@ -19,7 +19,9 @@ import com.hexhaki.piece.duo.DuoCues;
 import com.hexhaki.piece.duo.Solo;
 import com.hexhaki.piece.fleet.Decks;
 import com.hexhaki.piece.fleet.Decor;
+import com.hexhaki.piece.fleet.Dockyard;
 import com.hexhaki.piece.fleet.FleetShip;
+import com.hexhaki.piece.fleet.Orchard;
 import com.hexhaki.piece.npc.Acts;
 import com.hexhaki.piece.npc.Build;
 import com.hexhaki.piece.npc.Gesture;
@@ -74,6 +76,8 @@ public final class SoloFx {
     }
 
     private static final Map<Integer, At> ALL = new HashMap<>();
+    /** The colour of the fruit in each one's basket, by their entity id: of the tree they last picked from. */
+    private static final Map<Integer, Integer> BASKETS = new HashMap<>();
 
     private SoloFx() {
     }
@@ -123,7 +127,7 @@ public final class SoloFx {
         RenderType type = RenderType.m_110458_(WHITE);
         INK.on(source, type, 0xFFFFFF);
         if (weight > 0.6) {
-            DuoProps.draw(what, t, seed, at.far, at.high, C, DuoFx.paint(INK));
+            DuoProps.draw(what, t, seed, at.far, at.high, C, BASKETS.getOrDefault(npc.m_19879_(), Orchard.ink(null)), DuoFx.paint(INK));
         }
         source.m_109912_(type);
         DuoFx.blush(INK, npc, C, source);
@@ -134,13 +138,22 @@ public final class SoloFx {
 
     /** Where the piece is from where they stand: the nearest of its kind aboard. */
     private static void place(LivingEntity npc, At at) {
+        if (at.what == Solo.OFFER) {
+            return; // (before them stands the captain)
+        }
+        if (at.what == Solo.PICK) {
+            branch(npc, at);
+            return;
+        }
         double best = 2.4;
         for (FleetShip ship : Decks.ships(npc.m_9236_())) {
             if (ship.m_20280_(npc) > 128.0 * 128.0) {
                 continue;
             }
             for (Map.Entry<String, String> piece : ship.furniture.entrySet()) {
-                if (Decor.of(piece.getValue()) != at.what.at) {
+                Dockyard.Piece there = Dockyard.piece(piece.getValue());
+                boolean chest = at.what == Solo.STORE;
+                if (there == null || (chest ? !there.behavior().endsWith("_storage") : Decor.of(piece.getValue()) != at.what.at)) {
                     continue;
                 }
                 double[] w = ship.pieceWorld(piece.getKey());
@@ -148,11 +161,48 @@ public final class SoloFx {
                     continue;
                 }
                 double off = Math.hypot(w[0] - npc.m_20185_(), w[2] - npc.m_20189_());
-                double up = w[1] - npc.m_20186_();
+                // (a chest is reached into from over it)
+                double up = w[1] - npc.m_20186_() + (chest ? there.height() * 0.5 : 0.0);
                 if (off < best && up > 0.0 && up < 2.2) {
                     best = off;
                     at.high = Math.max(0.55, Math.min(1.30, up));
                     at.far = Math.max(Solo.nearest(at.high), Math.min(Solo.farthest(at.high), off));
+                }
+            }
+        }
+    }
+
+    /** The fruit before them: the nearest to where their hand goes of all those of the trees about. */
+    private static void branch(LivingEntity npc, At at) {
+        double way = Math.toRadians(npc.f_20883_);
+        double best = 0.8;
+        double[] w = new double[3];
+        at.far = Solo.UNDER;
+        at.high = 1.8;
+        for (FleetShip ship : Decks.ships(npc.m_9236_())) {
+            Dockyard.Rooms rooms = ship.m_20280_(npc) > 128.0 * 128.0 ? null : ship.rooms();
+            if (rooms == null) {
+                continue;
+            }
+            for (Map.Entry<String, String> piece : ship.furniture.entrySet()) {
+                double[][] fruits = Dockyard.fruits(piece.getValue());
+                Dockyard.Socket s = fruits == null ? null : rooms.socket(ship.furniture, piece.getKey());
+                if (s == null) {
+                    continue;
+                }
+                for (double[] f : fruits) {
+                    Dockyard.toShip(s, f[0], f[2], w);
+                    ship.frame.toWorld(w[0], s.y() + f[1], w[2], w);
+                    double dx = w[0] - npc.m_20185_();
+                    double dz = w[2] - npc.m_20189_();
+                    double ahead = -Math.sin(way) * dx + Math.cos(way) * dz;
+                    double off = Math.hypot(ahead - Solo.UNDER, Math.cos(way) * dx + Math.sin(way) * dz);
+                    if (off < best) {
+                        best = off;
+                        at.far = Math.max(0.36, Math.min(0.54, ahead));
+                        at.high = w[1] - npc.m_20186_();
+                        BASKETS.put(npc.m_19879_(), Orchard.ink(piece.getValue()));
+                    }
                 }
             }
         }

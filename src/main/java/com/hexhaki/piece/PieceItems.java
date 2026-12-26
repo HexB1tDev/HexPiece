@@ -58,6 +58,23 @@ public final class PieceItems {
         }
     }
 
+    /** The fruit of a ship's trees ({@code hexhaki:orchard_<fruit>}; fleet/Orchard, its icons HexB1tDev's): a small meal each. */
+    public static final Map<String, RegistryObject<Item>> ORCHARD = new java.util.LinkedHashMap<>();
+
+    static {
+        for (String fruit : com.hexhaki.piece.fleet.Orchard.fruits()) {
+            ORCHARD.put(fruit, ITEMS.register(com.hexhaki.piece.fleet.Orchard.item(fruit), () -> new Item(new Item.Properties().m_41489_(
+                new net.minecraft.world.food.FoodProperties.Builder().m_38760_(com.hexhaki.piece.fleet.Orchard.HUNGER)
+                    .m_38758_(com.hexhaki.piece.fleet.Orchard.SATURATION).m_38767_()))));
+        }
+    }
+
+    /** The item of a tree's {@code fruit}, or null if there is none of that name. */
+    public static Item fruit(String fruit) {
+        RegistryObject<Item> item = ORCHARD.get(fruit);
+        return item == null ? null : item.get();
+    }
+
     public static final RegistryObject<Item> COOKBOOK = ITEMS.register(com.hexhaki.piece.cooking.CookbookItem.ID,
         com.hexhaki.piece.cooking.CookbookItem::new);
     /** 4.9.5: the fleet: each ship as one carries her ({@code hexhaki:fleet_<ship>}, fleet/FleetItem), launched on open water. */
@@ -273,6 +290,9 @@ public final class PieceItems {
             output.m_246342_(new ItemStack(MAGICAL_ROOT.get(), 1));
             for (RegistryObject<Item> food : SEAFOOD.values()) {
                 output.m_246342_(new ItemStack(food.get(), 1));
+            }
+            for (RegistryObject<Item> fruit : ORCHARD.values()) {
+                output.m_246342_(new ItemStack(fruit.get(), 1));
             }
             for (RegistryObject<Item> egg : WILD_EGGS.values()) {
                 output.m_246342_(new ItemStack(egg.get(), 1));

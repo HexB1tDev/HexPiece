@@ -468,7 +468,7 @@ public final class DuoServer {
             if (player.m_6084_() && player.m_20280_(npc) < 81.0 && FamilyServer.stage(player, npc) >= FamilyServer.PARTNER) {
                 long now = level.m_46467_();
                 Long last = SPOKE.get(npc.m_20148_());
-                if ((last == null || now - last > SPOKEN || now < last) && npc.m_217043_().m_188503_(SPEAKS) == 0) {
+                if ((last == null || now - last > SPOKEN || now < last || what == Solo.OFFER) && (what == Solo.OFFER || npc.m_217043_().m_188503_(SPEAKS) == 0)) {
                     SPOKE.put(npc.m_20148_(), now);
                     NpcBarks.quiet(npc);
                     Bubbles.say(npc, line(npc, player, DuoLines.word(what)));

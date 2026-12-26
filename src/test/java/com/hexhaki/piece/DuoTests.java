@@ -121,12 +121,17 @@ public final class DuoTests {
     /** What they do by themselves, at a piece near and far, low and high. */
     static void solos(boolean tell) {
         for (Solo what : Solo.values()) {
-            Check.that(Solo.of(what.gesture) == what && Solo.of(what.at) == what && what.gesture.solo() && !what.gesture.idle(), what + " is its gesture's and its piece's");
+            Check.that(Solo.of(what.gesture) == what && (what.at == null ? what == Solo.OFFER || what == Solo.STORE : Solo.of(what.at) == what) && what.gesture.solo() && !what.gesture.idle(), what + " is its gesture's and its piece's");
             Map<String, Double> worst = new TreeMap<>();
             Map<String, String> when = new TreeMap<>();
             for (double[] size : CosyTests.SIZES) {
-                for (double[] at : new double[][] {{0.72, 0.92}, {0.0, 0.55}, {9.0, 0.55}, {0.0, 0.92}, {9.0, 0.92}, {0.0, 1.30}, {9.0, 1.30}}) {
-                    at[0] = Math.max(Solo.nearest(at[1]), Math.min(Solo.farthest(at[1]), at[0]));
+                for (double[] place : new double[][] {{0.72, 0.92}, {0.0, 0.55}, {9.0, 0.55}, {0.0, 0.92}, {9.0, 0.92}, {0.0, 1.30}, {9.0, 1.30}}) {
+                    double[] at = place;
+                    if (what == Solo.PICK) {
+                        at = new double[] {at[0] < 1.0 ? 0.36 : 0.54, 1.6 + 1.3 * (at[1] - 0.55)}; // (the fruit over them, near and far, low and high)
+                    } else {
+                        at[0] = Math.max(Solo.nearest(at[1]), Math.min(Solo.farthest(at[1]), at[0]));
+                    }
                     CosyTests.Moves m = new CosyTests.Moves(what + " " + at[0] + "/" + at[1], 15.0);
                     for (int t = 0; t <= what.ticks(); t++) {
                         double[] c = new double[CosyScene.CHANNELS];

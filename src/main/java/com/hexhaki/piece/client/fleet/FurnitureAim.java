@@ -17,7 +17,6 @@ import com.hexhaki.piece.fleet.Dockyard;
 import com.hexhaki.piece.fleet.FleetShip;
 import com.hexhaki.piece.fleet.Frame;
 import com.hexhaki.piece.fleet.FurnitureItem;
-import com.hexhaki.piece.fleet.Prism;
 import com.hexhaki.piece.fleet.Shipwright;
 import com.hexhaki.piece.network.C2SFurniture;
 import com.hexhaki.piece.network.PieceNetwork;
@@ -36,14 +35,18 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * A ship's furniture aimed at by this player alone. Her whole floor is laid out in squares, each piece taking one, two or three by its
- * size, set on the floor itself wherever its owner pleases and turned as they please (Shift + left-click). Holding a piece: the
- * squares of her floor it would stand on (fleet/Dockyard.aimPlace: about the square looked at; a wall's piece over the square before
- * the wall looked at; a small piece on top of the side table or crate looked at) drawn on her floor among her squares about it, green
- * where it fits, red where it does not with the reason over the hotbar, and the piece's ghost where it would stand; a right-click sets
- * it; Shift + left-click turns it. Not holding one: the placed piece looked at named with what a right-click does; a right-click uses
- * it, sneaking with an empty hand takes it up, Shift + left-click turns it in place; 5.1.9: sneaking with what a stores crate takes to
- * climb in hand climbs it. The server checks everything again (server/FurnitureServer).
+ * A ship's furniture aimed at by this player alone. Her whole floor is laid out in squares, each piece taking as many as its size asks for,
+ * set wherever its owner pleases and turned as they please.
+ *
+ * <p>Holding a piece: the piece itself stands where it would be set (fleet/Dockyard.aimTurned: about the square looked at; a wall's piece on
+ * the wall looked at; a small piece on top of the table or crate looked at), clear and pale green where it fits, red where it does not, over
+ * its squares among hers; under the crosshair the key that sets it, or why it does not fit. It faces its owner until it is turned, Shift and
+ * the wheel either way or Shift + left-click, an eighth at a time; from then on it keeps that turn aboard her, however they walk about with
+ * it. A right-click sets it.
+ *
+ * <p>Not holding one: a right-click uses the placed piece looked at, sneaking with an empty hand takes it up, Shift and the wheel or Shift +
+ * left-click turns it in place; sneaking with what a stores crate takes to climb in hand climbs it. What sneaking does there is told under
+ * the crosshair too. The server checks everything again (server/FurnitureServer).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class FurnitureAim {
@@ -55,6 +58,8 @@ public final class FurnitureAim {
     static final int PIECE = 1;
     /** Ticks the prompt keeps quiet after a click, so the server's answer is read. */
     static final int QUIET = 40;
+    /** ... and after one is set down, till her floor is as it is with it. */
+    static final int SETTLES = 8;
     /** Her squares drawn about the piece's own (squares each side). */
     static final int AROUND = 3;
 
@@ -65,11 +70,20 @@ public final class FurnitureAim {
     private static int state;
     private static String piece;
     private static String why;
-    private static String said;
     private static long clock;
     private static long quietUntil;
-    /** The held piece's turn (quarters more than facing one): Shift + left-click. */
-    private static int turn;
+    /** The piece held, how it is turned aboard her (DeckGrid.degrees; -1: facing its owner still), and how it stands now. */
+    private static String holds;
+    private static int turned = -1;
+    private static int stands;
+    /** The words under the crosshair, how clearly they show (0 to 1), and how long the last piece's own turning keeps the next off. */
+    private static Words words;
+    private static double shown;
+    private static long turnedAt;
+
+    /** Under the crosshair: a key and what it does, or why it does nothing ({@code fits} false), and how the piece is turned (empty: it is not). */
+    record Words(String key, String text, boolean fits, String how) {
+    }
 
     private FurnitureAim() {
     }
@@ -103,7 +117,6 @@ public final class FurnitureAim {
             return;
         }
         clock++;
-        String was = ship + "|" + socket;
         ship = -1;
         socket = null;
         why = null;
@@ -116,10 +129,16 @@ public final class FurnitureAim {
             asking = false;
         }
         if (p == null || level == null || p.m_20159_() || p.m_5803_() || mc.f_91080_ != null || p.m_5833_() || KitAim.held(p) != null) {
-            said = null;
+            holds = null;
+            words = null;
+            shown = 0.0;
             return;
         }
         FurnitureItem item = held(p);
+        if (!(item == null ? "" : item.piece).equals(holds)) {
+            holds = item == null ? "" : item.piece;
+            turned = -1;
+        }
         double[] eye = new double[3];
         double[] look = new double[3];
         double[] end = new double[3];
@@ -139,12 +158,14 @@ public final class FurnitureAim {
             look[0] = end[0] - eye[0];
             look[1] = end[1] - eye[1];
             look[2] = end[2] - eye[2];
-            String at = item == null ? null : Dockyard.aimPlace(s.type, rooms, s.furniture, item.piece, turn, eye, look);
+            int turn = turned < 0 ? Dockyard.facing(look) : turned;
+            String at = item == null ? null : Dockyard.aimTurned(s.type, rooms, s.furniture, item.piece, turn, eye, look);
             if (at != null) {
                 ship = s.m_19879_();
                 socket = at;
                 mode = PLACE;
                 piece = item.piece;
+                stands = turn;
                 why = Dockyard.refused(rooms, s.furniture, at, item.piece);
                 state = why == null ? FITS : WRONG;
                 continue;
@@ -158,61 +179,108 @@ public final class FurnitureAim {
                 state = TAKEN;
             }
         }
-        if (ship < 0) {
-            // holding a piece aboard her, aimed at nothing: how to set it
-            String hint = item != null && on != null ? (Dockyard.hangs(Dockyard.piece(item.piece)) ? "Aim at a wall of hers to hang the "
-                : "Aim at her floor to set the ") + Dockyard.name(item.piece) + "  ·  [Shift + left-click] Turn it" : null;
-            if (hint != null && clock >= quietUntil && (clock % 20 == 0 || !hint.equals(said))) {
-            }
-            said = hint;
-            return;
-        }
-        if (clock < quietUntil) {
-            return;
-        }
-        String text = prompt(level, p, item);
-        // held: kept up every few ticks (it follows the aim); a hint: said once a place, and again before it fades
-        boolean changed = !was.equals(ship + "|" + socket) || text == null || !text.equals(said);
-        if (text != null && (item != null ? clock % 5 == 0 || changed : changed || clock % 50 == 0)) {
-        }
-        said = text;
+        Words now = clock < quietUntil ? null : told(mc, level, p);
+        shown = Math.max(0.0, Math.min(1.0, shown + (now != null ? 0.34 : -0.34)));
+        words = now != null ? now : shown > 0.0 ? words : null;
     }
 
-    /** The words over the hotbar for what is aimed at now, or null for none. */
-    static String prompt(ClientLevel level, LocalPlayer p, FurnitureItem item) {
+    /** What stands under the crosshair for her furniture now (null: nothing), and how clearly. */
+    static Words words() {
+        return words;
+    }
+
+    static double shown() {
+        return shown;
+    }
+
+    /** The words for what is aimed at: a piece in hand and its place, or, sneaking, what that does to a placed piece. */
+    private static Words told(Minecraft mc, ClientLevel level, LocalPlayer p) {
         FleetShip s = target(level);
-        if (s == null) {
+        if (s == null || s.natural) {
+            return null;
+        }
+        String key = com.hexhaki.piece.client.AbilityHud.name(mc.f_91066_.f_92095_);
+        Dockyard.Piece one = Dockyard.piece(piece);
+        if (one == null) {
             return null;
         }
         if (mode == PLACE) {
-            if (state == FITS) {
-                Dockyard.Socket at = s.rooms().socket(s.furniture, socket, piece);
-                return "[Right-click] Set the " + Dockyard.name(piece) + (at == null ? "" : " (" + at.room() + ")")
-                    + "  ·  [Shift + left-click] Turn it";
-            }
-            return why + "  ·  [Shift + left-click] Turn it";
+            return new Words(key, state == FITS ? "Set the " + Dockyard.name(piece) : why, state == FITS, Dockyard.hangs(one) ? "" : TURNS);
         }
-        Dockyard.Piece there = Dockyard.piece(piece);
-        if (there == null) {
+        if (!p.m_6144_()) {
             return null;
         }
-        String verb = Dockyard.verb(there, s.dark.contains(socket));
-        // 5.1.9: a stores crate climbs to the next one up, sneaking with what it takes in hand
-        String climb = there.upgradeTo() == null ? null : "Upgrade to the " + Dockyard.name(there.upgradeTo()) + " ("
-            + Dockyard.piece(there.upgradeTo()).rows() * 9 + " slots): " + costs(there.id());
-        if (p.m_6144_()) {
-            if (climb != null && pays(p, there.id())) {
-                return "[Right-click] " + climb;
-            }
-            return p.m_21205_().m_41619_() ? "[Right-click] Take up the " + Dockyard.name(piece) + "  ·  [Left-click] Turn it" : climb;
+        // a stores crate climbs to the next one up, sneaking with what it takes in hand
+        if (one.upgradeTo() != null && (pays(p, one.id()) || !p.m_21205_().m_41619_())) {
+            return pays(p, one.id()) ? new Words(key, "Make it a " + Dockyard.name(one.upgradeTo()) + ": " + costs(one.id()), true, "") : null;
         }
-        if (verb != null && climb != null) {
-            return "[Right-click] " + verb + "  ·  [Sneak + right-click holding " + costs(there.id()) + "] Upgrade";
+        return p.m_21205_().m_41619_() ? new Words(key, "Take up the " + Dockyard.name(piece), true, TURNS) : null;
+    }
+
+    /** How a piece is turned, in words. */
+    static final String TURNS = "Shift + wheel turns it";
+
+    /** The piece in hand turned {@code way} (1 or -1) from how it stands now. */
+    private static void turn(FurnitureItem item, int way) {
+        Dockyard.Piece p = Dockyard.piece(item.piece);
+        if (p == null || Dockyard.hangs(p)) {
+            return;
         }
-        if (verb != null) {
-            return "[Right-click] " + verb + "  ·  [Sneak, empty hand] Take it up  ·  [Shift + left-click] Turn it";
+        int by = Dockyard.STORES.equals(p.behavior()) && ship >= 0 && Dockyard.kind(socket) == Dockyard.TOP ? 4 : Dockyard.step(p);
+        turned = DeckGrid.more(stands, way * by);
+        stands = turned;
+        quietUntil = 0L;
+        clicked();
+    }
+
+    /** The placed piece looked at turned {@code way}; not faster than the server answers. */
+    private static void turnPlaced(FleetShip s, int way) {
+        if (clock - turnedAt < 3L) {
+            return;
         }
-        return Dockyard.name(piece) + "  ·  [Sneak + right-click] Take it up  ·  [Shift + left-click] Turn it";
+        turnedAt = clock;
+        PieceNetwork.toServer(new C2SFurniture(s.m_19879_(), way > 0 ? C2SFurniture.ROTATE : C2SFurniture.BACK, socket));
+    }
+
+    private static void clicked() {
+        Minecraft mc = Minecraft.m_91087_();
+        if (mc.f_91073_ != null && mc.f_91074_ != null) {
+            DecorFx.play(mc.f_91073_, new double[] {mc.f_91074_.m_20185_(), mc.f_91074_.m_20188_(), mc.f_91074_.m_20189_()}, "block.wooden_button.click_on",
+                net.minecraft.sounds.SoundSource.BLOCKS, 0.25F, 1.7F);
+        }
+    }
+
+    /** Shift and the wheel: the piece in hand, or the placed one looked at, turned either way; else the belt's, as ever. */
+    @SubscribeEvent
+    public static void scroll(InputEvent.MouseScrollingEvent event) {
+        Minecraft mc = Minecraft.m_91087_();
+        LocalPlayer p = mc.f_91074_;
+        if (p == null || mc.f_91073_ == null || mc.f_91080_ != null || !p.m_6144_() || p.m_20159_() || event.getScrollDelta() == 0.0) {
+            return;
+        }
+        int way = event.getScrollDelta() > 0.0 ? 1 : -1;
+        FurnitureItem item = held(p);
+        FleetShip s = target(mc.f_91073_);
+        if (item != null && ship >= 0 && mode == PLACE) {
+            turn(item, way);
+            event.setCanceled(true);
+        } else if (item == null && s != null && mode == PIECE && p.m_21205_().m_41619_()) {
+            turnPlaced(s, way);
+            event.setCanceled(true);
+        }
+    }
+
+    /** What the piece in hand would stand as aboard {@code on} now, for its likeness there (client/fleet/Furnishing): its id and its place, or null. */
+    static String ghost(FleetShip on) {
+        return ship >= 0 && mode == PLACE && on.m_19879_() == ship ? piece : null;
+    }
+
+    static String place() {
+        return socket;
+    }
+
+    static boolean fits() {
+        return state == FITS;
     }
 
     /** 5.1.9: what climbing the piece takes, in words ("8 iron ingots", "4 gold ingots, 4 copper ingots"). */
@@ -274,8 +342,7 @@ public final class FurnitureAim {
 
     /**
      * A click at her furniture: a right-click sets the piece in hand where it fits, uses a placed piece (not sneaking) or takes it up
-     * (sneaking, an empty hand); Shift + left-click turns the piece in hand, or the placed piece looked at in place. True: the
-     * click is taken. Called by FleetClient.interact after KitAim, before her stations.
+     * (sneaking, an empty hand); Shift + left-click turns the piece in hand, or the placed one looked at. True: the click is taken. Called by FleetClient.interact after KitAim, before her stations.
      */
     static boolean use(InputEvent.InteractionKeyMappingTriggered event) {
         Minecraft mc = Minecraft.m_91087_();
@@ -289,17 +356,14 @@ public final class FurnitureAim {
                 return false;
             }
             if (holding && (ship >= 0 || Decks.aboard(p) != null)) {
-                turn = Math.floorMod(turn + 1, 4);
-                quietUntil = 0;
-                said = null;
+                turn(held(p), 1);
                 event.setSwingHand(false);
                 event.setCanceled(true);
                 return true;
             }
             FleetShip s = target(mc.f_91073_);
             if (!holding && s != null && mode == PIECE) {
-                PieceNetwork.toServer(new C2SFurniture(s.m_19879_(), C2SFurniture.ROTATE, socket));
-                quietUntil = clock + 4;
+                turnPlaced(s, 1);
                 event.setSwingHand(true);
                 event.setCanceled(true);
                 return true;
@@ -352,7 +416,7 @@ public final class FurnitureAim {
         if (action >= 0) {
             PieceNetwork.toServer(new C2SFurniture(s.m_19879_(), action, socket));
             event.setSwingHand(true);
-            quietUntil = clock + QUIET;
+            quietUntil = clock + (action == C2SFurniture.PLACE ? SETTLES : QUIET);
         } else {
             event.setSwingHand(false);
         }
@@ -360,7 +424,7 @@ public final class FurnitureAim {
         return true;
     }
 
-    // ------------------------------------------------------------------------------------------------------------ the squares and the ghost
+    // ------------------------------------------------------------------------------------------------------------ her squares
 
     private static final double[] QUAD = new double[12];
     private static final int[] COLOURS = new int[4];
@@ -368,14 +432,13 @@ public final class FurnitureAim {
     @SubscribeEvent
     public static void stage(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || ship < 0 || mode != PLACE) {
-            return; // the squares and the ghost are the held piece's alone; a placed piece looked at is told over the hotbar
+            return; // the squares and the likeness (client/fleet/Furnishing) are the held piece's alone
         }
         Minecraft mc = Minecraft.m_91087_();
         ClientLevel level = mc.f_91073_;
         LocalPlayer p = mc.f_91074_;
         FleetShip s = level == null ? null : target(level);
-        Dockyard.Piece shown = Dockyard.piece(piece);
-        if (s == null || p == null || held(p) == null || shown == null) {
+        if (s == null || p == null || held(p) == null || Dockyard.piece(piece) == null) {
             return;
         }
         Dockyard.Rooms rooms = s.rooms();
@@ -401,8 +464,6 @@ public final class FurnitureAim {
             if (floor != null) {
                 squares(floor, sq, f, s.hullShown, cam, rgb, pulse);
             }
-            Prism g = Dockyard.ghost(at, shown);
-            KitAim.box(f, s.hullShown, cam, g.cx, g.cz, g.ux, g.uz, g.a, g.b, g.minY, g.maxY, rgb, pulse);
         } catch (RuntimeException failure) {
             com.hexhaki.piece.Guard.failed(failure, "FurnitureAim.stage");
             ship = -1;

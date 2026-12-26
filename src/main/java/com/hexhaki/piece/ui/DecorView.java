@@ -46,9 +46,15 @@ public final class DecorView {
         return a << 24 | argb & 0xFFFFFF;
     }
 
-    /** A key and what it does, centred on {@code cx}, {@link #DOWN} below {@code cy}. */
+    /** A key and what it does ({@code key} empty: a plain word on it), centred on {@code cx}, {@link #DOWN} below {@code cy}. */
     public static void prompt(UiCanvas c, int cx, int cy, String key, String verb, double shown) {
         if (shown < 0.05) {
+            return;
+        }
+        if (key.isEmpty()) {
+            int wide = c.width(verb); // (nothing to press: only told)
+            DeckUi.round(c, cx - wide / 2 - 5, cy + DOWN, cx + (wide + 1) / 2 + 5, cy + DOWN + 13, 2, ink(0xA80C1219, shown));
+            c.centered(verb, cx, cy + DOWN + 3, ink(DeckUi.DIM, shown), false);
             return;
         }
         int cap = Math.max(13, c.width(key) + 8);
@@ -58,6 +64,28 @@ public final class DecorView {
         DeckUi.outline(c, x, y, x + cap, y + 13, 2, ink(DeckUi.BRASS, shown));
         c.text(key, x + (cap - c.width(key) + 1) / 2, y + 3, ink(DeckUi.BRASS_LIGHT, shown), false);
         c.text(verb, x + cap + 5, y + 3, ink(DeckUi.TEXT, shown), true);
+    }
+
+    /**
+     * A piece of furniture in hand, under the crosshair: the key and "Set the Barrel" where it {@code fits}, else why it does not, and under
+     * that how it is turned.
+     */
+    public static void placing(UiCanvas c, int cx, int cy, String key, String text, boolean fits, String how, double shown) {
+        if (shown < 0.05) {
+            return;
+        }
+        if (fits) {
+            prompt(c, cx, cy, key, text, shown);
+        } else {
+            int y = cy + DOWN;
+            int wide = c.width(text);
+            DeckUi.round(c, cx - wide / 2 - 6, y, cx + (wide + 1) / 2 + 6, y + 13, 2, ink(0xD02B1416, shown));
+            DeckUi.outline(c, cx - wide / 2 - 6, y, cx + (wide + 1) / 2 + 6, y + 13, 2, ink(DeckUi.RED, shown));
+            c.centered(text, cx, y + 3, ink(0xFFFFD9D4, shown), false);
+        }
+        if (!how.isEmpty()) {
+            c.centered(how, cx, cy + DOWN + 18, ink(0xFFC4CCD6, shown), true);
+        }
     }
 
     /** {@code text} in lines no wider than {@code wide}. */

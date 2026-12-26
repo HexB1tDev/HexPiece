@@ -39,6 +39,9 @@ HexPiece includes the openly licensed works below. Their licences are kept insid
   `assets/hexhaki/sounds/piece/suna`, `assets/hexhaki/sounds/piece/noro`, `assets/hexhaki/sounds/piece/beri`, `assets/hexhaki/sounds/piece/kuku`, `assets/hexhaki/sounds/piece/mochi`, `assets/hexhaki/sounds/piece/ito`, `assets/hexhaki/sounds/piece/horo`,
   `assets/hexhaki/sounds/piece/jiki`, `assets/hexhaki/sounds/piece/tori`, `assets/hexhaki/sounds/piece/ryu`, `assets/hexhaki/sounds/piece/lucci`, `assets/hexhaki/sounds/piece/ushi`, `assets/hexhaki/sounds/piece/supa`, `assets/hexhaki/sounds/piece/uo`, `assets/hexhaki/sounds/piece/pika`, `assets/hexhaki/sounds/piece/ice`, `assets/hexhaki/sounds/piece/wild` and `assets/hexhaki/sounds/piece/love`) were created for HexPiece by HexB1tDev and are
   HexB1tDev's own work, not third-party content.
+- **The orchard furnishings and their fruit.** The 116 furnishings of the orchard collection, fruit trees, double beds, doors and four ship
+  models among them (`input/orchard`, `assets/hexpiece/geo/dockyard/grove_*`), and the twelve fruit icons (`input/orchard_fruits`) were
+  made for HexPiece by HexB1tDev and are HexB1tDev's own work.
 - **Gear 5's song and the rubber's stretch.** The music of Gear 5's awakening (`assets/hexhaki/sounds/piece/theme/gear5.ogg`) and the
   stretch of the Gomu Gomu no Mi's moves (`assets/hexhaki/sounds/piece/owner/stretch.ogg` and `stretch_short.ogg`) were created for
   HexPiece by HexB1tDev and are HexB1tDev's own work.

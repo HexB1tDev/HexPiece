@@ -36,7 +36,7 @@ public final class FurnitureItem extends Item {
         if (p != null) {
             lines.add(Component.m_237113_("§7" + Dockyard.does(p)));
         }
-        lines.add(Component.m_237113_("§7Hold it aboard your ship: the empty place it fits glows green."));
-        lines.add(Component.m_237113_("§7Right-click to set it there; sneak and right-click it with an empty hand to take it up."));
+        lines.add(Component.m_237113_("§7Hold it aboard your ship to see it stand there. Right-click sets it."));
+        lines.add(Component.m_237113_("§7Shift + wheel turns it. Sneak + right-click with an empty hand takes it up."));
     }
 }

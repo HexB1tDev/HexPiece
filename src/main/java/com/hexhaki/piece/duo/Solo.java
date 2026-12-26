@@ -15,7 +15,7 @@ import com.hexhaki.piece.npc.Gesture;
 
 /**
  * What one who lives aboard does at her decorations by themselves (pure): a cup of tea, a slice of bread, the fern watered, the bonsai
- * trimmed, their hair put right at the mirror, a long look out to sea, a page or two, a flower, a love letter, the linen folded. Each goes
+ * trimmed, their hair put right at the mirror, a long look out to sea, a page or two, a flower, a love letter, the linen folded, a tree's ripe fruit. Each goes
  * with a {@link Gesture} of its own; cosy/SoloScene poses it, fleet/DeckHome sends them there.
  */
 public enum Solo {
@@ -28,7 +28,17 @@ public enum Solo {
     READ(Decor.JOURNALS, Gesture.READ),
     SNIFF(Decor.FLOWERS, Gesture.SNIFF),
     WRITE(Decor.LETTER, Gesture.WRITE),
-    FOLD(Decor.LINEN, Gesture.FOLD);
+    FOLD(Decor.LINEN, Gesture.FOLD),
+    /** Ripe fruit off a tree into a basket; what is in it held out to the captain; put away in a chest: these two at no decoration. */
+    PICK(Decor.ORCHARD, Gesture.PICK),
+    OFFER(null, Gesture.OFFER),
+    STORE(null, Gesture.STORE);
+
+    /** The tick of {@link #PICK} the first fruit comes off, the one the rest do, of {@link #OFFER} the basket is taken from, and of {@link #STORE} it is empty. */
+    public static final int PLUCKED = 34;
+    public static final int GATHERED = 82;
+    public static final int GIVEN = 40;
+    public static final int STORED = 72;
 
     public final Decor at;
     public final Gesture gesture;
@@ -41,11 +51,16 @@ public enum Solo {
     /** What one does at {@code piece} by themselves, null if nothing. */
     public static Solo of(Decor piece) {
         for (Solo s : values()) {
-            if (s.at == piece) {
+            if (piece != null && s.at == piece) {
                 return s;
             }
         }
         return null;
+    }
+
+    /** Whether it is something they do for its own sake, now and then through the day (not the harvest, which has its own time). */
+    public boolean leisure() {
+        return this.ordinal() < PICK.ordinal();
     }
 
     public static Solo of(Gesture gesture) {
@@ -66,6 +81,9 @@ public enum Solo {
     public static double farthest(double high) {
         return 0.95 - 0.20 * Math.max(0.0, Math.min(1.0, (0.90 - high) / 0.30));
     }
+
+    /** How far before them the fruit hangs they pick (blocks), standing under the edge of the crown. */
+    public static final double UNDER = 0.44;
 
     /** How long it lasts (ticks). */
     public int ticks() {

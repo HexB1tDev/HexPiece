@@ -615,7 +615,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         for (Entity e : this.aboard) {
             if (e instanceof net.minecraft.world.entity.player.Player p && p.m_5803_()) {
                 DeckState st = Decks.state(p);
-                if (st.bedShip == this.m_19879_() && st.bedIndex >= 0 && st.bedIndex < beds.size() && beds.get(st.bedIndex).name().equals(socket)) {
+                if (st.bedShip == this.m_19879_() && st.bedIndex >= 0 && st.bedIndex < beds.size() && Dockyard.bedAt(beds.get(st.bedIndex).name()).equals(socket)) {
                     return true;
                 }
             }
@@ -647,6 +647,10 @@ public final class FleetShip extends Entity implements GeoAnimatable {
                 this.cookSpeed = com.hexhaki.piece.progress.ProgressRules.workSpeed(
                     com.hexhaki.piece.server.ProgressServer.points(captain, com.hexhaki.piece.progress.Attribute.EXPERTISE));
             }
+            if (level.m_46467_() < this.stokedTill) {
+                this.cookSpeed *= Decor.HOTTER;
+            }
+            this.tendTrees(level);
         }
         for (java.util.Map.Entry<String, String> e : this.furniture.entrySet()) {
             String socket = e.getKey();
@@ -683,10 +687,61 @@ public final class FleetShip extends Entity implements GeoAnimatable {
                 this.recovered.clear();
                 if (p instanceof ServerPlayer owner) {
                     com.hexhaki.piece.server.Say.to(owner, com.hexhaki.piece.server.Say.SEA, this.type.name,
-                        "furniture that found no place aboard is back in the pack");
+                        "what found no place aboard is in the pack");
                 }
             }
         }
+    }
+
+    /** Until when her bellows feed her stoves (the world's ticks). */
+    private long stokedTill = Long.MIN_VALUE;
+
+    /** Her stoves fed by the bellows till {@code till}; false if she has none. */
+    public boolean stoked(long till) {
+        for (String socket : this.furniture.keySet()) {
+            if (this.stove(socket) != null) {
+                this.stokedTill = till;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** What her people picked off her trees and carry about her, till it is handed over or put away (fleet/Harvest); saved with {@link #recovered}. */
+    public final java.util.Map<java.util.UUID, java.util.List<net.minecraft.world.item.ItemStack>> picked = new java.util.HashMap<>();
+    /** The world's day time and its ticks as her trees were last looked after, and how far the days fell behind since her marks were set right. */
+    private long treesDay = Long.MIN_VALUE;
+    private long treesAt;
+    private long treesBehind;
+
+    /** Once a second (the server): a tree new to her is planted, a clock that stood still or went back is made up for, fruit nobody carries any more put away. */
+    private void tendTrees(ServerLevel level) {
+        long day = level.m_46468_();
+        long now = level.m_46467_();
+        if (this.treesDay != Long.MIN_VALUE) {
+            this.treesBehind += Orchard.behind(this.treesDay, day, Math.max(0L, Math.min(200L, now - this.treesAt)));
+        }
+        this.treesDay = day;
+        this.treesAt = now;
+        boolean right = this.treesBehind >= Orchard.BEHIND;
+        boolean changed = false;
+        for (java.util.Map.Entry<String, String> e : this.furniture.entrySet()) {
+            if (Orchard.fruit(e.getValue()) == null) {
+                continue;
+            }
+            Integer mark = this.marks.get(e.getKey());
+            if (mark == null || right) {
+                this.marks.put(e.getKey(), mark == null ? Orchard.plant(day) : Orchard.catchUp(mark, this.treesBehind));
+                changed = true;
+            }
+        }
+        if (right) {
+            this.treesBehind = 0L;
+        }
+        if (changed) {
+            this.f_19804_.m_135381_(OUTFIT, this.outfitTag());
+        }
+        Harvest.lost(this, level);
     }
 
     /** 5.1.5: her piece at {@code socket}'s middle in the world now, or null if none stands there. */
@@ -3577,13 +3632,15 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             }
         }
         tag.m_128365_("fleet_gun_loads", loads);
-        if (!this.recovered.isEmpty()) {
-            net.minecraft.world.SimpleContainer kept = new net.minecraft.world.SimpleContainer(this.recovered.size());
-            for (int i = 0; i < this.recovered.size(); i++) {
-                kept.m_6836_(i, this.recovered.get(i));
+        java.util.List<net.minecraft.world.item.ItemStack> back = new ArrayList<>(this.recovered);
+        this.picked.values().forEach(back::addAll); // (whoever carries it now may not be there when she is loaded again)
+        if (!back.isEmpty()) {
+            net.minecraft.world.SimpleContainer kept = new net.minecraft.world.SimpleContainer(back.size());
+            for (int i = 0; i < back.size(); i++) {
+                kept.m_6836_(i, back.get(i));
             }
             tag.m_128365_("fleet_recovered", saveBox(kept));
-            tag.m_128405_("fleet_recovered_n", this.recovered.size());
+            tag.m_128405_("fleet_recovered_n", back.size());
         }
         tag.m_128365_("fleet_chart", chartTag(this.chart)); // 5.2.1
     }

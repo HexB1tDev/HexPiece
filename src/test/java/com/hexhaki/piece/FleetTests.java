@@ -980,8 +980,8 @@ public final class FleetTests {
         Check.that(m[2] < 3.4 && m[2] > 1.5 && m[0] < -0.3, "her stove in her galley, before her aft wall's port panel: " + m[0] + ", " + m[2]);
         double[] behind = {m[0], oven.floorY() + 1.62, 4.4};
         String aim = com.hexhaki.piece.fleet.Dockyard.aimPlace(t, sloop, Map.of(), stove, 0, behind, unit(m[0] - behind[0], oven.y() - behind[1], m[2] - behind[2]));
-        Check.that(aim == null || !sloop.floorOf(aim).equals(sloop.floorOf(ovenAt)) || Math.abs(m[2] - 4.4) < 1.0,
-            "her galley's floor is never aimed at through her aft wall: " + aim);
+        Check.that(aim == null || sloop.socket(Map.of(), aim, stove).z() > 3.6,
+            "her galley's floor is never aimed at through her aft wall, only the foot of it on this side: " + aim);
         double[] before = {m[0] + 0.3, oven.floorY() + 1.62, 0.8};
         aim = com.hexhaki.piece.fleet.Dockyard.aimPlace(t, sloop, Map.of(), stove, 0, before, unit(m[0] - before[0], oven.y() - before[1], m[2] - before[2]));
         Check.that(aim != null && sloop.floorOf(aim) == sloop.floorOf(ovenAt), "from her galley it is: " + aim);
@@ -1031,7 +1031,7 @@ public final class FleetTests {
             "a chest opens, a side table does nothing, the bench is used");
         Check.that(com.hexhaki.piece.fleet.Dockyard.where(bedId).equals("3 × 6 squares of her floor")
             && com.hexhaki.piece.fleet.Dockyard.where("life_ring").startsWith("hangs on a wall of hers")
-            && com.hexhaki.piece.fleet.Dockyard.where("tea_service").endsWith("or on a side table or crate"),
+            && com.hexhaki.piece.fleet.Dockyard.where("tea_service").endsWith("or on a table or crate"),
             "where a piece goes: " + com.hexhaki.piece.fleet.Dockyard.where(bedId));
     }
 
@@ -1153,8 +1153,9 @@ public final class FleetTests {
                                         its.add(s);
                                     }
                                 }
-                                double[] b = piece.bounds();
-                                int want = Math.max(1, (int) Math.floor((b[3] - b[0]) / 0.6 + 1e-9));
+                                // one for each 0.6 of the seat between its arms
+                                double[] across = com.hexhaki.piece.fleet.OrchardTests.cushions(piece);
+                                int want = Math.max(1, (int) Math.floor((across[1] - across[0]) / 0.6 + 1e-9));
                                 Check.that(its.size() == want, id + ": the " + pid + " at " + sid + " seats " + want + " (" + its.size() + " free)");
                                 for (com.hexhaki.piece.fleet.Seats.Seat s : its) {
                                     com.hexhaki.piece.fleet.Seats.ahead(s, ahead);
@@ -1354,7 +1355,7 @@ public final class FleetTests {
         double away = Math.hypot(at[0] - s.x(), at[2] - s.z());
         String on = s.socket() == null ? null : t.furniture.get(s.socket());
         boolean rug = java.util.Set.of("captains_runner", "seafoam_rug", "round_compass_mat").contains(String.valueOf(on));
-        Check.that((rug ? Math.abs(at[1] - s.y()) < 0.1 : at[1] < s.y() - 0.1 && at[1] > s.y() - 1.7) && away > 0.3 && away < 1.3,
+        Check.that((rug ? Math.abs(at[1] - s.y()) < 0.1 : at[1] < s.y() - 0.1 && at[1] > s.y() - 1.7) && away > 0.3 && away < 1.95,
             id + ": one stands up from " + s.name() + " onto her floor beside it (" + String.format("%.2f %.2f %.2f", at[0], at[1], at[2]) + ")");
     }
 

@@ -129,6 +129,47 @@ public final class DecorCues {
                 out.add(new Cue(8, "item.axe.strip", 0.7F, 0.95F));
                 out.add(new Cue(15, "block.wood.break", 0.7F, 1.0F));
             }
+            case ORCHARD -> {
+                out.add(new Cue(3, "block.azalea_leaves.hit", 0.5F, 1.1F));
+                out.add(new Cue(6, "block.sweet_berry_bush.pick_berries", 0.8F, 1.0F));
+            }
+            case SNACK -> {
+                out.add(new Cue(2, "block.decorated_pot.place", 0.4F, 1.7F));
+                out.add(new Cue(9, "entity.generic.eat", 0.6F, 1.0F));
+                out.add(new Cue(14, "entity.generic.eat", 0.5F, 1.1F));
+            }
+            case PIANO -> out.add(new Cue(0, arg >= 0 ? "block.wood.hit" : "block.barrel.close", 0.4F, 1.5F));
+            case GLOBE -> {
+                for (int t = 0, step = 3; t < 70; t += step, step += 2) {
+                    out.add(new Cue(t, "block.wooden_button.click_on", 0.3F, 1.8F - 0.008F * t));
+                }
+            }
+            case WEATHER -> {
+                out.add(new Cue(0, "block.copper.hit", 0.5F, 1.5F));
+                out.add(new Cue(8, "entity.phantom.flap", 0.25F, 1.6F));
+            }
+            case LOG -> {
+                out.add(new Cue(0, "entity.fishing_bobber.throw", 0.7F, 0.8F));
+                for (int t = 4; t < 38; t += 4) {
+                    out.add(new Cue(t, "block.wooden_button.click_on", 0.3F, 1.5F));
+                }
+                out.add(new Cue(42, "entity.fishing_bobber.retrieve", 0.7F, 0.9F));
+            }
+            case BELLOWS -> {
+                for (int i = 0; i < 3; i++) {
+                    out.add(new Cue(9 + 18 * i, "block.fire.extinguish", 0.18F, 0.6F));
+                    out.add(new Cue(10 + 18 * i, "block.furnace.fire_crackle", 0.8F, 1.0F));
+                }
+            }
+            case PAINT -> {
+                out.add(new Cue(1, "item.bucket.empty", 0.4F, 1.6F));
+                out.add(new Cue(10, "block.slime_block.step", 0.5F, 1.3F));
+                out.add(new Cue(18, "item.dye.use", 0.8F, 1.0F));
+            }
+            case HELMET -> {
+                out.add(new Cue(0, "item.armor.equip_iron", 0.9F, 0.8F));
+                out.add(new Cue(10, "ambient.underwater.enter", 0.4F, 1.4F));
+            }
             case CREST -> out.add(new Cue(0, "item.armor.equip_elytra", 1.0F, 0.9F));
             default -> {
                 // the anchor has its own sound, the mirror none

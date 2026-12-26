@@ -119,6 +119,22 @@ public final class DuoCues {
                 out.add(new Cue(40, "block.wool.step", 0.4F, 1.1F));
                 out.add(new Cue(72, "block.wool.step", 0.4F, 1.2F));
             }
+            case PICK -> {
+                out.add(new Cue(Solo.PLUCKED + 18, "item.bundle.insert", 0.5F, 1.0F));
+                out.add(new Cue(Solo.GATHERED, "block.sweet_berry_bush.pick_berries", 0.5F, 1.1F));
+                out.add(new Cue(100, "item.bundle.insert", 0.5F, 1.1F));
+            }
+            case OFFER -> {
+                out.add(new Cue(Solo.GIVEN, "item.bundle.drop_contents", 0.6F, 1.1F));
+                out.add(new Cue(Solo.GIVEN + 3, "entity.item.pickup", 0.4F, 1.2F));
+            }
+            case STORE -> {
+                out.add(new Cue(12, "block.barrel.open", 0.5F, 1.1F));
+                out.add(new Cue(36, "item.bundle.insert", 0.5F, 1.0F));
+                out.add(new Cue(54, "item.bundle.insert", 0.5F, 1.1F));
+                out.add(new Cue(Solo.STORED, "item.bundle.insert", 0.5F, 0.95F));
+                out.add(new Cue(94, "block.barrel.close", 0.5F, 1.1F));
+            }
             default -> {
             }
         }

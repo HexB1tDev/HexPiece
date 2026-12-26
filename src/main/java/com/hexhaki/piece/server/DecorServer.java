@@ -19,6 +19,7 @@ import com.hexhaki.piece.fleet.Decor;
 import com.hexhaki.piece.fleet.FleetShip;
 import com.hexhaki.piece.fleet.FloatingCrate;
 import com.hexhaki.piece.fleet.Locker;
+import com.hexhaki.piece.fleet.Orchard;
 import com.hexhaki.piece.fleet.SeaTales;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CDecor;
@@ -168,6 +169,15 @@ public final class DecorServer {
                 }
                 p.m_36324_().m_38707_(3, 0.6F);
             }
+            case SNACK -> {
+                if (!p.m_36391_(false)) {
+                    return done.no("You couldn't eat another bite");
+                }
+                p.m_36324_().m_38707_(4, 0.6F);
+            }
+            case ORCHARD -> {
+                return pick(p, level, ship, socket, mark, done);
+            }
             case PANS -> pans(p, level, ship, now);
             case SPICE -> {
                 data(p).m_128379_("Spiced", true);
@@ -217,7 +227,30 @@ public final class DecorServer {
                 int close = p.m_19879_();
                 later(60, () -> letter(level, close, partner));
             }
-            case MUSIC -> done.arg = music(p, level, ship, socket, now);
+            case MUSIC, PIANO -> done.arg = music(p, level, ship, socket, now);
+            case GLOBE -> done.text = island(p, level);
+            case WEATHER -> {
+                if (level.m_46472_() != Level.f_46428_ || !(level.m_6106_() instanceof net.minecraft.world.level.storage.ServerLevelData sky)) {
+                    return done.no("No weather to read here");
+                }
+                done.text = Decor.forecast(level.m_46471_(), level.m_46470_(), sky.m_6537_(), sky.m_6531_());
+            }
+            case LOG -> done.text = Decor.knots(ship.motion.speed);
+            case BELLOWS -> {
+                if (!ship.stoked(now + Decor.STOKED)) {
+                    return done.no("There's no stove aboard to feed");
+                }
+                done.text = "The fires roar!";
+            }
+            case PAINT -> {
+                String dye = DYES[p.m_217043_().m_188503_(DYES.length)];
+                Quests.give(p, "minecraft:" + dye + "_dye", 1);
+                done.text = com.hexhaki.piece.fleet.Shipwright.materialName("minecraft:" + dye + "_dye", 1);
+            }
+            case HELMET -> {
+                p.m_7292_(new MobEffectInstance(MobEffects.f_19608_, 3600, 0, true, false, true));
+                done.text = "Three minutes of breath. Down you go!";
+            }
             case COAT -> {
                 String no = CrewServer.refusedAboard(p, ship, CrewRules.Right.SLEEP);
                 if (no != null) {
@@ -306,6 +339,42 @@ public final class DecorServer {
             }
         }
         return true;
+    }
+
+    private static final String[] DYES = {"white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray", "light_gray", "cyan", "purple", "blue",
+        "brown", "green", "red", "black"};
+
+    /** One ripe fruit off a tree of hers, into the hand that picked it. */
+    private static boolean pick(ServerPlayer p, ServerLevel level, FleetShip ship, String socket, int mark, Done done) {
+        long time = level.m_46468_();
+        String fruit = Orchard.fruit(ship.furniture.get(socket));
+        if (fruit == null || Orchard.ripe(mark, time) == 0) {
+            return done.no(Orchard.waits(mark, time));
+        }
+        int left = Orchard.pick(mark, time, 1);
+        ship.mark(socket, left);
+        Quests.give(p, "hexhaki:" + Orchard.item(fruit), 1);
+        done.arg = 1;
+        if (Orchard.ripe(left, time) == 0) {
+            done.text = "The last one. " + Orchard.waits(left, time);
+        }
+        return true;
+    }
+
+    /** An island of the chart, as the globe stops at it: its name, how far it is and which way. */
+    private static String island(ServerPlayer p, ServerLevel level) {
+        List<Long> charted = level.m_46472_() == Level.f_46428_ ? IslandServer.charted(level) : List.of();
+        if (charted.isEmpty()) {
+            return "No island is on the chart yet";
+        }
+        long island = charted.get(p.m_217043_().m_188503_(charted.size()));
+        double[] is = WantedServer.shape(level, island);
+        if (is == null) {
+            return IslandServer.name(level, island);
+        }
+        double dx = is[0] - p.m_20185_();
+        double dz = is[1] - p.m_20189_();
+        return IslandServer.name(level, island) + " · " + blocks(Math.max(0.0, Math.sqrt(dx * dx + dz * dz) - is[2])) + " " + Decor.way(dx, dz);
     }
 
     // ------------------------------------------------------------------------------------------------------ the people aboard

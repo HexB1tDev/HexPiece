@@ -32,8 +32,16 @@ import java.util.regex.Pattern;
 public final class DecorTests {
     private static final Path SRC = Path.of("src/main/java/com/hexhaki/piece");
     /** What is there to be put on, not to be used. */
-    private static final Set<String> TABLES = Set.of("salon_side_table");
-    private static final Set<String> RUGS = Set.of("captains_runner", "seafoam_rug", "round_compass_mat");
+    private static final Set<String> TABLES = Set.of("salon_side_table", "grove_marble_kitchen_island", "grove_dining_table", "grove_low_tea_table",
+        "grove_sunroom_table");
+    private static final Set<String> RUGS = Set.of("captains_runner", "seafoam_rug", "round_compass_mat", "grove_koi_runner", "grove_checkerboard_mat",
+        "grove_indigo_star_rug", "grove_palm_weave_mat", "grove_crimson_kilim", "grove_sunburst_rug");
+    /** What is there to be looked at, or to stand under. */
+    private static final Set<String> SHOWN = Set.of("grove_draughts_table", "grove_brass_vise", "grove_tool_ladder", "grove_buoy_stand", "grove_canvas_parasol",
+        "grove_striped_awning", "grove_sunset_seascape", "grove_mountains_at_dawn", "grove_crossed_oars", "grove_brass_porthole", "grove_sword_display",
+        "grove_mounted_marlin", "grove_key_rail");
+    /** Used, and nothing of it moves. */
+    private static final Set<String> STILL = Set.of("grove_rose_trellis", "grove_cabin_screen");
 
     private DecorTests() {
     }
@@ -62,7 +70,7 @@ public final class DecorTests {
         int idle = 0;
         for (Dockyard.Piece p : Dockyard.pieces()) {
             String id = p.id();
-            if (!p.used() && !Dockyard.LAMP.equals(p.behavior()) && !TABLES.contains(id) && !RUGS.contains(id)) {
+            if (!p.used() && !Dockyard.LAMP.equals(p.behavior()) && !TABLES.contains(id) && !RUGS.contains(id) && !SHOWN.contains(id)) {
                 System.out.println("does nothing: " + id + " (" + p.behavior() + ")");
                 idle++;
             }
@@ -75,6 +83,10 @@ public final class DecorTests {
         Map<String, Set<String>> out = new TreeMap<>();
         String text = Files.readString(Path.of("tools/decor_parts.py"));
         for (String id : Decor.pieces().keySet()) {
+            if (id.startsWith("grove_")) {
+                out.put(id, bones(id));
+                continue;
+            }
             Matcher m = Pattern.compile("\"" + id + "\": (.*(?:\n {4,}\\S.*)*)").matcher(text);
             if (!m.find()) {
                 continue;
@@ -89,6 +101,19 @@ public final class DecorTests {
         return out;
     }
 
+    /** The bones of a piece's model as it is in the jar (tools/orchard.py gives it its parts). */
+    static Set<String> bones(String id) throws Exception {
+        Set<String> out = new HashSet<>();
+        try (var in = DecorTests.class.getResourceAsStream("/assets/hexpiece/geo/dockyard/" + id + ".geo.json")) {
+            Check.that(in != null, id + " has its model");
+            Matcher name = Pattern.compile("\"name\"\\s*:\\s*\"([a-z_0-9]+)\"").matcher(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+            while (name.find()) {
+                out.add(name.group(1));
+            }
+        }
+        return out;
+    }
+
     static Decor.View at(Decor d, double since, int arg, int mark) {
         return new Decor.View(5000.0 + Math.max(0.0, since), 77, since, arg, mark, 3L, 4500.0 + Math.max(0.0, since), 30.0);
     }
@@ -96,16 +121,33 @@ public final class DecorTests {
     static void parts() throws Exception {
         Map<String, Set<String>> given = given();
         String made = Files.readString(Path.of("tools/decor_parts.py"));
+        Map<Decor, Set<String>> asked = new TreeMap<>();
+        Map<Decor, Set<String>> had = new TreeMap<>();
         for (Map.Entry<String, Decor> e : Decor.pieces().entrySet()) {
             Decor.Pose pose = new Decor.Pose();
             e.getValue().pose(at(e.getValue(), 5.0, 1, 0), pose);
             Check.that(e.getValue().poses() == !pose.bones.isEmpty(), e.getKey() + " moves, or has nothing to move");
+            Set<String> has = given.getOrDefault(e.getKey(), Set.of());
+            int moved = 0;
             for (String bone : pose.bones.keySet()) {
-                Set<String> has = given.getOrDefault(e.getKey(), Set.of());
                 boolean stems = bone.startsWith("stem_") && made.contains("\"" + e.getKey() + "\"") && made.contains("stem_");
-                Check.that(has.contains(bone) || stems || bone.matches(".*_\\d") && made.contains(bone.substring(0, bone.length() - 1)),
-                    e.getKey() + "'s model has a part called " + bone + " (" + has + ")");
+                boolean its = has.contains(bone) || stems || !e.getKey().startsWith("grove_") && bone.matches(".*_\\d") && made.contains(bone.substring(0, bone.length() - 1));
+                asked.computeIfAbsent(e.getValue(), k -> new HashSet<>()).add(bone);
+                if (its) {
+                    had.computeIfAbsent(e.getValue(), k -> new HashSet<>()).add(bone);
+                    moved++;
+                }
             }
+            Check.that(moved > 0 == (e.getValue().poses() && !STILL.contains(e.getKey())), e.getKey() + "'s model has something its use moves: " + has);
+            for (String bone : e.getKey().startsWith("grove_") ? has : Set.<String>of()) {
+                Check.that(bone.equals("root") || pose.bones.containsKey(bone), e.getKey() + "'s " + bone + " is moved");
+            }
+        }
+        // (pieces of one use share its parts between them: a cauldron has the spoon, a steamer the lid)
+        for (Decor d : asked.keySet()) {
+            Set<String> none = new HashSet<>(asked.get(d));
+            none.removeAll(had.getOrDefault(d, Set.of()));
+            Check.that(none.isEmpty(), d + " moves no part that no model of its has: " + none);
         }
     }
 
@@ -115,7 +157,7 @@ public final class DecorTests {
             if (!d.poses()) {
                 continue;
             }
-            int arg = d == Decor.MUSIC || d == Decor.RING ? -1 : 1;
+            int arg = d.plays() || d == Decor.RING ? -1 : 1;
             int mark = Decor.mark(3L, d == Decor.BREAD ? 2 : 0);
             Map<String, double[]> was = null;
             for (double t = -0.25; t <= d.moves + 4.0; t += 0.25) {
@@ -129,7 +171,7 @@ public final class DecorTests {
                         for (int i = 0; i < 9 && seen; i++) {
                             double by = Math.abs(b[i] - a[i]);
                             if (i < 3) {
-                                by = Math.min(by, Math.abs(360.0 - by));
+                                by = Math.min(by % 360.0, 360.0 - by % 360.0);
                                 // (the sandglass and the coil look the same turned half round)
                                 by = d == Decor.SANDGLASS || d == Decor.NET ? Math.min(by, Math.abs(180.0 - by)) : by;
                             }
@@ -259,7 +301,7 @@ public final class DecorTests {
             "through the spyglass no hand is in the way, and the mouse is as calm as it is close");
         Check.that(!server.contains("m_213846_") && !server.contains("m_5661_"), "never a word in the chat");
         for (Decor d : Decor.values()) {
-            Check.that(server.contains("case " + d + " ") || Set.of(Decor.SPYGLASS, Decor.CHART, Decor.DESK, Decor.MIRROR).contains(d), d + " does something");
+            Check.that(Pattern.compile("case (\\w+, )*" + d + "( |,)").matcher(server).find() || Set.of(Decor.SPYGLASS, Decor.CHART, Decor.DESK, Decor.MIRROR).contains(d), d + " does something");
         }
     }
 }

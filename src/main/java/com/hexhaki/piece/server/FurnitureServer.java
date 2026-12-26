@@ -73,7 +73,8 @@ public final class FurnitureServer {
             case C2SFurniture.TAKE -> take(p, ship, rooms, socket);
             case C2SFurniture.USE -> use(p, level, ship, socket);
             case C2SFurniture.UPGRADE -> upgrade(p, ship, socket);
-            case C2SFurniture.ROTATE -> rotate(p, ship, rooms, socket);
+            case C2SFurniture.ROTATE -> rotate(p, ship, rooms, socket, 1);
+            case C2SFurniture.BACK -> rotate(p, ship, rooms, socket, -1);
             default -> {
             }
         }
@@ -160,7 +161,7 @@ public final class FurnitureServer {
      * turned a quarter in place (a wall's piece: to her next wall about its square), the next turn that fits; what it holds and what
      * stands on it go with it. Her owner alone; no one asleep or sitting on it, no one where it would stand.
      */
-    static void rotate(ServerPlayer p, FleetShip ship, Dockyard.Rooms rooms, Dockyard.Socket socket) {
+    static void rotate(ServerPlayer p, FleetShip ship, Dockyard.Rooms rooms, Dockyard.Socket socket, int way) {
         String id = socket.socket();
         String piece = ship.furniture.get(id);
         if (piece == null) {
@@ -174,7 +175,7 @@ public final class FurnitureServer {
             ShipyardServer.tell(p, why);
             return;
         }
-        String to = Dockyard.turned(rooms, ship.furniture, id, piece);
+        String to = Dockyard.turned(rooms, ship.furniture, id, piece, way);
         if (to == null) {
             ShipyardServer.tell(p, "No room to turn the " + Dockyard.name(piece) + " here");
             return;
@@ -191,8 +192,8 @@ public final class FurnitureServer {
 
     /** Whether anyone stands where the piece's solid would be (they would be in it; on top of it is not in it). */
     static boolean standing(FleetShip ship, Dockyard.Socket socket, String piece) {
-        Prism solid = Dockyard.solid(socket, Dockyard.piece(piece));
-        if (solid == null) {
+        java.util.List<Prism> solids = Dockyard.solids(socket, Dockyard.piece(piece));
+        if (solids.isEmpty()) {
             return false;
         }
         java.util.List<Entity> near = new java.util.ArrayList<>(ship.aboard);
@@ -203,13 +204,13 @@ public final class FurnitureServer {
         for (Entity e : near) {
             ship.frame.toLocal(e.m_20185_(), e.m_20186_(), e.m_20189_(), l);
             double r = e.m_20205_() * 0.5;
-            if (l[1] + e.m_20206_() <= solid.minY || l[1] >= solid.maxY) {
-                continue;
-            }
-            double dx = l[0] - solid.cx;
-            double dz = l[2] - solid.cz;
-            if (Math.abs(dx * solid.ux + dz * solid.uz) <= solid.a + r && Math.abs(-dx * solid.uz + dz * solid.ux) <= solid.b + r) {
-                return true;
+            for (Prism solid : solids) {
+                double dx = l[0] - solid.cx;
+                double dz = l[2] - solid.cz;
+                if (l[1] + e.m_20206_() > solid.minY && l[1] < solid.maxY && Math.abs(dx * solid.ux + dz * solid.uz) <= solid.a + r
+                    && Math.abs(-dx * solid.uz + dz * solid.ux) <= solid.b + r) {
+                    return true;
+                }
             }
         }
         return false;
@@ -361,12 +362,9 @@ public final class FurnitureServer {
                     title));
             }
             case Dockyard.BED -> {
-                java.util.List<ShipType.Point> beds = ship.type.beds();
-                for (int b = 0; b < beds.size(); b++) {
-                    if (beds.get(b).name().equals(socket.socket())) {
-                        FleetServer.sleep(p, ship, b);
-                        return;
-                    }
+                int bed = FleetServer.bedAt(ship, socket.socket(), p);
+                if (bed >= 0) {
+                    FleetServer.sleep(p, ship, bed);
                 }
             }
             case Dockyard.LAMP -> {

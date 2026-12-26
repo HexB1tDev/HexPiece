@@ -146,3 +146,9 @@ Done:
 - 11 (1.8.5): cosy/KneelScene and client/cosy/KneelFx: HOMAGE, COWER and HUDDLE drawn with the jointed body of the scenes; children sit.
 - 16 (1.8.5): npc/Walk: SWAGGER is men's alone, ARM_OUT of every woman's walk at most 2.5; six new walks of hers.
 - 13, the first half (1.8.5): men's walks and stances. Still to do: men stepping between danger and the women and children.
+- 20 (trees) and 27 (furnishings, placing, double beds) (1.8.6): his 116 furnishings (tools/orchard.py makes the assets from input/orchard, whose
+  files stay as they came), twelve fruit trees among them (fleet/Orchard: one more fruit every two days, six at the most; his twelve icons are
+  the items, input/orchard_fruits), double beds shared by a couple, the partner picking fruit and giving it to the captain or storing it
+  (fleet/Harvest, DeckHome.PICK, duo/Solo PICK, OFFER, STORE), pieces shown as themselves where they will stand and turned both ways by an eighth
+  (client/fleet/FurnitureAim). "The growing cycle should be relatively balanced [...] one every 2 days ish"; "your spouse can pick them up and put
+  them in chests or give them to you straight away." Still to do of 27: the four ships as designs of the three sizes; then 20's doors.

@@ -677,13 +677,11 @@ public final class ShipTypes {
         for (Map.Entry<String, String> e : pieces.entrySet()) {
             Dockyard.Socket socket = rooms.socket(pieces, e.getKey());
             Dockyard.Piece piece = Dockyard.piece(e.getValue());
-            Prism solid = Dockyard.solid(socket, piece);
-            if (solid != null) {
-                solids.add(solid);
-            }
+            solids.addAll(Dockyard.solids(socket, piece));
             if (Dockyard.BED.equals(piece.behavior())) {
-                ShipType.Point bed = Dockyard.bed(socket, piece);
-                points.put(bed.name(), bed);
+                for (ShipType.Point bed : Dockyard.beds(socket, piece)) { // (a bed for two: its halves)
+                    points.put(bed.name(), bed);
+                }
             }
             if (Dockyard.SEAT.equals(piece.behavior())) {
                 for (ShipType.Point seat : Seats.points(socket, piece)) { // 5.1.8: a chair's, a stool's, a bench's two

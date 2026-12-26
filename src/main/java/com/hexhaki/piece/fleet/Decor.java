@@ -27,7 +27,7 @@ public enum Decor {
     SPICE("Take a pinch of spice", "A pinch of spice makes the next meal go further", 1200, 0, 36),
     HERBS("Pick something fresh", "Something fresh for the pot, once a day", 10, 1, 34),
     FLOWERS("Pick a flower", "A flower a day, for someone special", 10, 1, 34),
-    FERN("Water the fern", "Water it three days running and it gives something back", 10, 1, 44),
+    FERN("Water it", "Water it three days running and it gives something back", 10, 1, 44),
     BONSAI("Trim the bonsai", "A moment's calm: it brings Haki energy back, once a day", 10, 1, 44),
     CLOCK("Ring the hour", "It shows the real time; ring it for the hour and the day", 100, 0, 60),
     COMPASS("Take a heading", "Its needle always finds north; it knows the way home", 20, 0, 30),
@@ -48,7 +48,16 @@ public enum Decor {
     NET("Cast the net", "Cast the net and haul up fish", 3600, 0, 90),
     TACKLE("Hoist a chest aboard", "It hoists a floating chest aboard", 60, 0, 60),
     SAW("Saw a log", "It gets six planks out of a log", 8, 0, 22),
-    CREST("Salute the crest", "Salute, and everyone aboard stands stronger for a while", 12000, 0, 60);
+    CREST("Salute the crest", "Salute, and everyone aboard stands stronger for a while", 12000, 0, 60),
+    ORCHARD("Pick a fruit", "One more fruit ripens every other day, six at the most", 4, 0, 30),
+    SNACK("Help yourself", "Five helpings, fresh every morning", 10, 5, 30),
+    PIANO("Play a tune", "It plays the slow dances' songs", 10, 0, 0),
+    GLOBE("Spin the globe", "Spin it, and it stops at an island on the chart", 60, 0, 84),
+    WEATHER("Read the weather", "It knows what the weather will do, and when", 20, 0, 44),
+    LOG("Cast the log", "It measures how fast the ship runs", 20, 0, 60),
+    BELLOWS("Pump the bellows", "For a minute every stove aboard burns hotter", 1200, 0, 54),
+    PAINT("Mix a dye", "Two dyes a day, of any colour", 10, 2, 24),
+    HELMET("Put it on for a dive", "Three minutes of breath under the sea", 6000, 0, 24);
 
     /** What a right-click does, in a few words (the prompt under the crosshair). */
     public final String verb;
@@ -102,6 +111,34 @@ public enum Decor {
         PIECES.put("tackle_block", TACKLE);
         PIECES.put("log_sawhorse", SAW);
         PIECES.put("embroidered_crest", CREST);
+        for (String tree : Orchard.crops().keySet()) {
+            PIECES.put(tree, ORCHARD);
+        }
+        for (String snack : new String[] {"sushi_counter", "soup_cauldron", "fruit_compote", "rice_steamer", "fish_drying_rack"}) {
+            PIECES.put("grove_" + snack, SNACK);
+        }
+        for (String green : new String[] {"aloe_bowl", "snake_plant", "elephant_ear", "blue_agave", "jade_succulent", "ruby_caladium", "parlor_palm",
+            "pampas_grass", "dwarf_bamboo", "desert_cactus", "hanging_ivy"}) {
+            PIECES.put("grove_" + green, FERN);
+        }
+        for (String blooms : new String[] {"bird_of_paradise", "coral_orchid", "sunflower_pot", "lily_trough", "lavender_box", "hydrangea_tub",
+            "rose_trellis", "butterfly_bush"}) {
+            PIECES.put("grove_" + blooms, FLOWERS);
+        }
+        PIECES.put("grove_tea_kettle", TEA);
+        PIECES.put("grove_upright_piano", PIANO);
+        PIECES.put("grove_grandfather_clock", CLOCK);
+        PIECES.put("grove_cabin_screen", COAT);
+        PIECES.put("grove_captains_globe", GLOBE);
+        PIECES.put("grove_star_finder", SEXTANT);
+        PIECES.put("grove_signal_compass", COMPASS);
+        PIECES.put("grove_lookout_telescope", SPYGLASS);
+        PIECES.put("grove_weather_vane", WEATHER);
+        PIECES.put("grove_ships_barometer", WEATHER);
+        PIECES.put("grove_log_reel", LOG);
+        PIECES.put("grove_ships_bellows", BELLOWS);
+        PIECES.put("grove_paint_mixer", PAINT);
+        PIECES.put("grove_diving_helmet", HELMET);
     }
 
     /** The mat one sits on to gather oneself: Haki energy comes back {@link #CALM} times as fast there. */
@@ -143,6 +180,10 @@ public enum Decor {
 
     public static final int FERN_DAYS = 3;
 
+    /** How long the bellows feed her stoves (ticks), and how many times as fast they cook. */
+    public static final int STOKED = 1200;
+    public static final double HOTTER = 1.5;
+
     /** How long the sandglass runs, and everyone aboard works faster (ticks). */
     public static final int SAND = 1200;
 
@@ -150,9 +191,9 @@ public enum Decor {
     public String verb(int mark, long day, boolean anchored, boolean playing) {
         return switch (this) {
             case BITTS -> anchored ? "Weigh the anchor" : this.verb;
-            case MUSIC -> playing ? "Stop the music" : this.verb;
+            case MUSIC, PIANO -> playing ? "Stop the music" : this.verb;
             case COAT -> mark == 1 ? "Put the outfit on" : this.verb;
-            case BREAD -> used(mark, day) >= this.daily ? null : this.verb;
+            case BREAD, SNACK, PAINT -> used(mark, day) >= this.daily ? null : this.verb;
             case HERBS, FLOWERS, FERN, BONSAI -> used(mark, day) > 0 ? null : this.verb;
             default -> this.verb;
         };
@@ -166,6 +207,8 @@ public enum Decor {
             case FLOWERS -> "More will open tomorrow";
             case FERN -> "It has had its water today";
             case BONSAI -> "Not a needle out of place";
+            case SNACK -> "Nothing left till the morning";
+            case PAINT -> "The pots are empty till tomorrow";
             default -> "Tomorrow again";
         };
     }
@@ -211,6 +254,29 @@ public enum Decor {
     public static String left(long ticks) {
         long s = Math.max(1L, (ticks + 19L) / 20L);
         return s < 60L ? s + " s" : s / 60L + ":" + String.format(Locale.ROOT, "%02d", s % 60L);
+    }
+
+    /** So many ticks in the world's own hours and days: "about 3 hours", "about a day". */
+    public static String about(long ticks) {
+        long hours = Math.round(ticks / 1000.0);
+        return hours < 1L ? "less than an hour" : hours == 1L ? "about an hour" : hours < 21L ? "about " + hours + " hours"
+            : hours < 36L ? "about a day" : "about " + Math.round(hours / 24.0) + " days";
+    }
+
+    /** What the weather does and will do next: the ticks fair weather was promised for, and till the rain begins or ends. */
+    public static String forecast(boolean raining, boolean storm, long fair, long turns) {
+        return raining ? (storm ? "A storm, for " : "Rain, for ") + about(turns) + " yet" : "Fair. Rain in " + about(Math.max(0L, fair) + turns);
+    }
+
+    /** How fast a ship runs that makes {@code speed} blocks a tick, as a log line tells it. */
+    public static String knots(double speed) {
+        double knots = Math.abs(speed) * 20.0 * 1.944;
+        return knots < 0.2 ? "The ship lies still" : String.format(Locale.ROOT, "Running at %.1f knots", knots);
+    }
+
+    /** Whether it plays a song once it is used, till that is over or it is used again. */
+    public boolean plays() {
+        return this == MUSIC || this == PIANO;
     }
 
     // ------------------------------------------------------------------------------------------------------ how it moves
@@ -278,7 +344,7 @@ public enum Decor {
     /** Whether this one's parts are ever anywhere but at rest. */
     public boolean poses() {
         return switch (this) {
-            case CHART, MIRROR, BITTS -> false;
+            case CHART, MIRROR, BITTS, PAINT, HELMET -> false;
             default -> true;
         };
     }
@@ -296,6 +362,10 @@ public enum Decor {
                 pot[Pose.X] = 0.9 * lift;
                 pot[Pose.Y] = 4.4 * lift;
                 pot[Pose.RZ] = -46.0 * tip;
+                double[] kettle = out.at("kettle"); // (its spout is on the other side)
+                kettle[Pose.X] = -0.7 * lift;
+                kettle[Pose.Y] = 3.4 * lift;
+                kettle[Pose.RZ] = 34.0 * tip;
                 double[] tea = out.at("tea");
                 tea[Pose.Y] = v.within(38) ? -1.7 * smooth(t / 8.0) * (1.0 - smooth((t - 14.0) / 20.0)) : 0.0;
             }
@@ -334,6 +404,12 @@ public enum Decor {
                 }
             }
             case HERBS, FLOWERS, FERN, BONSAI -> {
+                double stir = v.within(this.moves) ? sway(t, 5.0, 0.62, 12.0) : 0.0;
+                if (this == FLOWERS || this == FERN) { // (the larger ones, a whole pot of leaves in one)
+                    double[] leaves = out.at("leaves");
+                    leaves[Pose.RZ] = sea(v, 1.1) + stir;
+                    leaves[Pose.RX] = 0.5 * sea(v, 1.1) + 0.3 * stir;
+                }
                 int[] taken = (this == HERBS || this == FLOWERS) && used(v.mark, v.day) > 0 ? STEMS[Math.floorMod(v.seed, 3)] : new int[0];
                 for (int i = 1; i <= 7; i++) {
                     String name = "stem_" + i;
@@ -421,6 +497,50 @@ public enum Decor {
                 double busy = v.within(22) ? hump(t, 3, 17, 21) : 0.0;
                 log[Pose.X] = busy * 0.35 * Math.sin(t * 1.9);
                 log[Pose.RX] = busy * 5.0 * Math.sin(t * 1.9 + 1.0);
+            }
+            case ORCHARD -> Orchard.pose(v, this.moves, out);
+            case SNACK -> {
+                // what is taken is lifted off and gone; the pot is stirred, the steamer's lid lifted for it
+                int had = used(v.mark, v.day);
+                boolean taking = v.within(this.moves) && had > 0;
+                for (int i = 1; i <= this.daily; i++) {
+                    double[] bite = out.at("bite_" + i);
+                    double up = taking && i == had ? smooth(t / 9.0) : 0.0;
+                    double size = i < had || i == had && !taking ? 0.0 : i == had ? 1.0 - smooth((t - 6.0) / 4.0) : 1.0;
+                    bite[Pose.Y] = 3.2 * up;
+                    bite[Pose.SX] = bite[Pose.SY] = bite[Pose.SZ] = size;
+                }
+                double busy = v.within(this.moves) ? hump(t, 7, 20, 29) : 0.0;
+                double[] spoon = out.at("spoon");
+                spoon[Pose.RY] = busy * 40.0 * Math.sin(t * 0.45);
+                spoon[Pose.RZ] = busy * 5.0 * Math.cos(t * 0.45);
+                double[] lid = out.at("lid");
+                lid[Pose.RX] = 52.0 * busy;
+                lid[Pose.Y] = 0.6 * busy;
+            }
+            case PIANO -> {
+                boolean on = v.arg >= 0 && v.since >= 0.0;
+                for (int i = 1; i <= 6; i++) {
+                    // each key goes down in a beat of its own, as a tune wanders over them
+                    double down = on ? Math.max(0.0, Math.sin(t * 0.23 + i * 2.4) * Math.sin(t * 0.057 + i)) : 0.0;
+                    out.at("key_" + i)[Pose.Y] = -0.45 * smooth(down * 1.6) * smooth(t / 14.0);
+                }
+            }
+            case GLOBE -> {
+                double u = v.within(84) ? 1.0 - t / 84.0 : 0.0;
+                out.at("ball")[Pose.RY] = 1080.0 * (1.0 - u * u * u); // (three times round, slower and slower, till it is as it was)
+            }
+            case WEATHER -> {
+                double gust = v.within(44) ? sway(t, 30.0, 0.32, 12.0) : 0.0;
+                out.at("vane")[Pose.RY] = -v.turned + 14.0 * Math.sin(v.now * 0.021 + (v.seed & 63)) + 5.0 * Math.sin(v.now * 0.067) + gust;
+                out.at("dial")[Pose.RZ] = 3.0 * Math.sin(v.now * 0.013) + 0.6 * gust;
+            }
+            case LOG -> out.at("reel")[Pose.RX] = v.within(60) ? 1080.0 * smooth(t / 40.0) - 360.0 * smooth((t - 40.0) / 20.0) : 0.0;
+            case BELLOWS -> {
+                // three pumps: the board up, and down on the fold under it
+                double up = v.within(54) ? Math.pow(Math.sin(Math.PI * t / 18.0), 2.0) : 0.0;
+                out.at("board")[Pose.RX] = -10.0 * up;
+                out.at("fold")[Pose.RX] = -5.0 * up;
             }
             case CREST -> {
                 double[] cloth = out.at("cloth");

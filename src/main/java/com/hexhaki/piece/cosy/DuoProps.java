@@ -88,8 +88,8 @@ public final class DuoProps {
         }
     }
 
-    /** What one has in hand at a decoration by themselves, in the moment {@code c} ({@link SoloScene#at}). */
-    public static void draw(Solo what, double t, int seed, double far, double high, double[] c, Paint to) {
+    /** What one has in hand at a decoration by themselves, in the moment {@code c} ({@link SoloScene#at}); {@code ink}: the colour of the fruit they pick. */
+    public static void draw(Solo what, double t, int seed, double far, double high, double[] c, int ink, Paint to) {
         double k = SoloScene.taken(what, t);
         if (k < 0.05) {
             return;
@@ -109,9 +109,78 @@ public final class DuoProps {
             }
             case WRITE -> letter(c, k, t, far, high, to);
             case FOLD -> cloth(c, k, t, to);
+            case PICK, STORE -> {
+                basket(onArm(c), facing(c, CosyScene.HEAD), k,
+                    SoloScene.full(what, t), ink, to);
+                if (SoloScene.holds(what, t)) {
+                    double[] mine = forearm(c, CosyScene.HEAD, right);
+                    double r = 1.5 * PX;
+                    fruit(new double[] {c[right] + mine[0] * r, c[right + 1] + mine[1] * r, c[right + 2] + mine[2] * r}, 1.55, ink, to);
+                }
+            }
+            case OFFER -> {
+                double[] at = mid(c);
+                at[2] += 4.6 * PX;
+                double[] arm = onArm(c);
+                double back = SoloScene.carried(t);
+                for (int i = 0; i < 3; i++) {
+                    at[i] += (arm[i] - at[i]) * back;
+                }
+                basket(at, facing(c, CosyScene.HEAD), k, SoloScene.full(what, t), ink, to);
+            }
             default -> {
             }
         }
+    }
+
+    /** Where a basket carried on the left arm hangs from: a little up the forearm. */
+    private static double[] onArm(double[] c) {
+        int left = CosyScene.LEFT_HAND;
+        double[] arm = forearm(c, CosyScene.HEAD, left);
+        return new double[] {c[left] - arm[0] * 2.2 * PX, c[left + 1] - arm[1] * 2.2 * PX, c[left + 2] - arm[2] * 2.2 * PX - 0.5 * PX};
+    }
+
+    static final int WICKER = 0xC79A5B;
+    static final int WICKER_LOW = 0xA97C42;
+    static final int WICKER_RIM = 0xE0BC80;
+
+    /** A basket hanging by the top of its handle at {@code o}: {@code full} of fruit (0 to 1). */
+    static void basket(double[] o, double[] face, double k, double full, int ink, Paint to) {
+        double[][] f = frame(new double[] {0.0, 0.0, 1.0}, face);
+        double[] body = place(o, f, 0.0, -7.6 * k, 0.0);
+        turned(body, f, PX * k, new double[][] {{0.0, 2.3}, {1.5, 2.9}, {3.0, 3.3}, {3.6, 3.5}}, 10, new int[] {WICKER_LOW, WICKER, WICKER_RIM}, to);
+        disc(body, f, PX * k, 0.0, 2.3, 10, WICKER_LOW, false, to);
+        disc(body, f, PX * k, 2.6, 3.2, 10, WICKER_LOW, true, to);
+        // the handle, over from side to side
+        for (int i = 0; i < 9; i++) {
+            double a = Math.PI * (i + 0.5) / 9.0;
+            box(o, f, k, 3.2 * Math.cos(a), -4.4 + 4.2 * Math.sin(a), 0.0, 0.32 + 0.36 * Math.sin(a), 0.32 + 0.36 * Math.abs(Math.cos(a)), 0.4, WICKER_RIM, to);
+        }
+        int many = (int) Math.round(full * 7.0);
+        for (int i = 0; i < many; i++) {
+            double a = i * 2.4;
+            double r = i == 0 ? 0.0 : 1.75;
+            fruit(place(o, f, r * Math.cos(a) * k, (i == 0 ? -3.6 : -4.3) * k, r * Math.sin(a) * k), 1.25 * k, shade(ink, 1.0 - 0.07 * (i % 3)), to);
+        }
+    }
+
+    /** A round fruit of radius {@code r} (pixels) about {@code o}, its stalk and leaf on top. */
+    private static void fruit(double[] o, double r, int ink, Paint to) {
+        double[][] f = {{1.0, 0.0, 0.0}, {0.0, 0.0, 1.0}, {0.0, 1.0, 0.0}};
+        int low = shade(ink, 0.80);
+        turned(o, f, PX * r, new double[][] {{-0.92, 0.42}, {-0.45, 0.92}, {0.35, 0.96}, {0.86, 0.5}}, 8, new int[] {low, ink, shade(ink, 1.08)}, to);
+        disc(o, f, PX * r, -0.92, 0.42, 8, low, false, to);
+        disc(o, f, PX * r, 0.86, 0.5, 8, shade(ink, 1.08), true, to);
+        box(o, f, r, 0.0, 1.05, 0.0, 0.10, 0.24, 0.10, STEM, to);
+        box(o, f, r, 0.30, 1.12, 0.0, 0.30, 0.07, 0.16, LEAF, to);
+    }
+
+    private static int shade(int rgb, double by) {
+        int out = 0;
+        for (int s = 16; s >= 0; s -= 8) {
+            out |= (int) Math.max(0.0, Math.min(255.0, (rgb >> s & 255) * by)) << s;
+        }
+        return out;
     }
 
     /** A plain stand in place of the piece, for the previews (tools/preview/StandShots). */

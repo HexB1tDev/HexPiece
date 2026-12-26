@@ -49,9 +49,9 @@ PARTS = {
 }
 
 
-def split(pid, geo):
+def split(pid, geo, parts=None):
     """{geo} (a model read from the collection) with {pid}'s parts in bones of their own; itself if it has none."""
-    parts = PARTS.get(pid)
+    parts = parts or PARTS.get(pid)
     if not parts:
         return geo
     out = copy.deepcopy(geo)

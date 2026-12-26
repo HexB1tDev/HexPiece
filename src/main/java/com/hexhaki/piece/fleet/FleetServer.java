@@ -472,6 +472,40 @@ public final class FleetServer {
         }
     }
 
+    /** Which of her beds {@code p} lies down in at {@code socket}: a bed's for two nearer half, the other if somebody has it; -1 none. */
+    public static int bedAt(FleetShip ship, String socket, ServerPlayer p) {
+        java.util.List<ShipType.Point> beds = ship.type.beds();
+        double[] at = new double[3];
+        ship.frame.toLocal(p.m_20185_(), p.m_20186_(), p.m_20189_(), at);
+        int best = -1;
+        double least = Double.MAX_VALUE;
+        for (int i = 0; i < beds.size(); i++) {
+            ShipType.Point bed = beds.get(i);
+            if (!Dockyard.bedAt(bed.name()).equals(socket)) {
+                continue;
+            }
+            double far = Math.hypot(bed.x() - at[0], bed.z() - at[2]) + (had(ship, p, i) ? 100.0 : 0.0);
+            if (far < least) {
+                least = far;
+                best = i;
+            }
+        }
+        return best;
+    }
+
+    /** Whether another player than {@code p} lies in her bed {@code index}. */
+    private static boolean had(FleetShip ship, ServerPlayer p, int index) {
+        for (Entity e : ship.aboard) {
+            if (e != p && e instanceof ServerPlayer other && other.m_5803_()) {
+                DeckState st = Decks.state(other);
+                if (st.bedShip == ship.m_19879_() && st.bedIndex == index) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     /** {@code p} laid in her bed {@code bed}, told to their client. */
     private static void lay(ServerPlayer p, FleetShip ship, int bed) {
         ShipType.Point point = ship.type.beds().get(bed);

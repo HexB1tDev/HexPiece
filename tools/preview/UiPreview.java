@@ -998,6 +998,22 @@ public class UiPreview {
             world(c, 427, 240);
             com.hexhaki.piece.ui.DecorView.prompt(c, 213, 120, "RMB", com.hexhaki.piece.fleet.Decor.TEA.verb, 1.0);
         });
+        save(dir, "decor_place", 427, 240, c -> {
+            world(c, 427, 240);
+            com.hexhaki.piece.ui.DecorView.placing(c, 213, 120, "RMB", "Set the " + com.hexhaki.piece.fleet.Dockyard.name("grove_orange_tree"), true, "Shift + wheel turns it", 1.0);
+        });
+        save(dir, "decor_place_no", 427, 240, c -> {
+            world(c, 427, 240);
+            com.hexhaki.piece.ui.DecorView.placing(c, 213, 120, "RMB", "Taken: a Captain's Globe stands there", false, "Shift + wheel turns it", 1.0);
+        });
+        save(dir, "decor_tree", 427, 240, c -> {
+            world(c, 427, 240);
+            com.hexhaki.piece.ui.DecorView.prompt(c, 213, 120, "RMB", com.hexhaki.piece.fleet.Orchard.verb("grove_cherry_tree", com.hexhaki.piece.fleet.Orchard.plant(0L), 200000L), 1.0);
+        });
+        save(dir, "decor_tree_waits", 427, 240, c -> {
+            world(c, 427, 240);
+            com.hexhaki.piece.ui.DecorView.prompt(c, 213, 120, "", com.hexhaki.piece.fleet.Orchard.waits(com.hexhaki.piece.fleet.Orchard.plant(0L), 9000L), 1.0);
+        });
         save(dir, "decor_words", 427, 240, c -> {
             world(c, 427, 240);
             com.hexhaki.piece.ui.DecorView.words(c, 213, 120, "Heading NW · your bed is 1,240 blocks SSE", 1.0);
