@@ -45,6 +45,7 @@ public final class MochiTests {
         lie();
         matter();
         moves();
+        cold();
         rules();
         Check.done("MochiTests");
     }
@@ -124,10 +125,11 @@ public final class MochiTests {
         light("a crown of dough", 1000, 0, Dough.CROWN_LIFE, a -> Dough.crown(COUNTED, 0, -1.5, 5, 0, 1, 0, 1.2, a, MochiArt.MOCHI, 3));
         light("a slap of dough", 1200, 0, 16, a -> Dough.slap(COUNTED, 0, -1.5, 5, 0, 1, 0, 1.0, -1.6, a, 16, MochiArt.MOCHI, 3));
         light("a will's light", 1500, 0, Dough.WILL_LIFE, a -> Dough.will(COUNTED, 0, 0, 6, 1.2, a, 3));
-        light("a blast", 4500, 0, Dough.blastLife(3.0), a -> Dough.blast(COUNTED, 0, 0, 9, 3.0, a, 3));
+        light("a bang", 4500, 0, Dough.bangLife(5.0), a -> Dough.bang(COUNTED, 0, 0, 12, 5.0, a, 3));
+        light("a grilled blast", 6500, 0, Dough.blastLife(3.0), a -> Dough.blast(COUNTED, 0, 0, 9, 3.0, a, 3));
         light("dust", 4500, 0, 60, a -> Dough.dust(COUNTED, 0, -1.6, 12, 5.0, a, 60, 3));
         Check.that(drawn(() -> Dough.crown(COUNTED, 0, 0, 5, 0, 1, 0, 1, Dough.CROWN_LIFE, MochiArt.MOCHI, 1)) + drawn(() -> Dough.will(COUNTED, 0, 0, 6, 1, Dough.WILL_LIFE, 1))
-            + drawn(() -> Dough.blast(COUNTED, 0, 0, 9, 3, Dough.blastLife(3.0), 1)) + drawn(() -> Dough.dust(COUNTED, 0, -1.6, 12, 5, 60, 60, 1)) == 0, "gone when over");
+            + drawn(() -> Dough.bang(COUNTED, 0, 0, 9, 3, Dough.bangLife(3.0) + 0.1, 1)) + drawn(() -> Dough.blast(COUNTED, 0, 0, 9, 3, Dough.blastLife(3.0), 1)) + drawn(() -> Dough.dust(COUNTED, 0, -1.6, 12, 5, 60, 60, 1)) == 0, "gone when over");
     }
 
     static void moves() {
@@ -136,10 +138,61 @@ public final class MochiTests {
         light("Oblivion on stairs", 9000, 0, MochiV2.OBL_LIFE, a -> MochiV2.oblivion(COUNTED, 0, -1.6, 0.5, 0, -1.6, 6, stairs, a, 5));
         light("the claw on stairs", 9000, 0, 60, a -> MochiDraw.claw(COUNTED, 0, -1.6, 8, 0, 1, a, true, 5, stairs));
         light("the swing's blow", 1500, 0, 12, a -> MochiDraw.buzzBlow(COUNTED, 0, 0, 6, a, 5));
-        light("Grilled Lance's blasts", 9000, 0, MochiV2.LANCE_LIFE, a -> MochiV2.lanceHit(COUNTED, 0, 0, 12, -1.6, a, 5));
+        light("Grilled Lance's blasts", 11500, 0, MochiV2.LANCE_LIFE, a -> MochiV2.lanceHit(COUNTED, 0, 0, 12, -1.6, a, 5));
         light("Scorching's slam", 9000, 0, 60, a -> MochiV2.scorchCrater(COUNTED, 0, -1.6, 14, a, 5));
         Check.that(drawn(() -> MochiV2.oblivion(COUNTED, 0, -1.6, 0, 0, -1.6, 6, stairs, MochiV2.OBL_LIFE + 1, 5)) == 0
             && drawn(() -> MochiV2.lanceHit(COUNTED, 0, 0, 12, -1.6, MochiV2.LANCE_LIFE + 1, 5)) == 0, "the moves gone when over");
+    }
+
+    static int hot;
+    /** Counts what is drawn in the colours of a flame: orange and yellow, not cream, dust, pink or crimson. */
+    static final FireMesh.Sink FLAMES = (xyz, argb) -> {
+        for (int c : argb) {
+            int r = c >> 16 & 0xFF;
+            int g = c >> 8 & 0xFF;
+            int b = c & 0xFF;
+            if (c >>> 24 > 30 && r > 190 && r - b > 95 && g - b > 35) {
+                hot++;
+                return;
+            }
+        }
+    };
+
+    static int burning(double to, java.util.function.DoubleConsumer at) {
+        hot = 0;
+        for (double age = 0.0; age <= to; age += 1.0) {
+            at.accept(age);
+        }
+        return hot;
+    }
+
+    /** Only the two grilled moves on Z burn: nothing else of the fruit is drawn in fire, set alight by the server or heard burning. */
+    static void cold() throws Exception {
+        FireMesh.quality = 1.0;
+        Check.that(burning(MochiV2.LANCE_LIFE, a -> MochiV2.lanceHit(FLAMES, 0, 0, 12, -1.6, a, 5)) > 1000, "Grilled Lance burns");
+        Check.that(burning(20, a -> MochiDraw.boom(FLAMES, 0, 0, 12, 3.0, a, 5)) > 1000, "Grilled Mochi's blast burns");
+        String[] names = {"the Awakening", "Power Mochi", "its end", "its fists", "Blazing Storm", "Oblivion", "Scorching's wheel", "its whirl", "its rise", "its slam", "its ground", "a bang"};
+        int[] fire = {
+            burning(40, a -> MochiV2.awaken(FLAMES, 0, -1.6, 4, a, 5)),
+            burning(60, a -> MochiV2.powerDonut(FLAMES, 1, 0, 4, 0, 0, 1, a, -1, 0, 5)),
+            burning(14, a -> MochiV2.powerDonut(FLAMES, 1, 0, 4, 0, 0, 1, 80 + a, a, 0, 5)),
+            burning(MochiV2.POWER_LIFE, a -> MochiV2.powerPunch(FLAMES, 1, 0, 4, 0, 0, 10, a, 5)),
+            burning(MochiV2.STORM_LIFE, a -> MochiV2.storm(FLAMES, 0, -1.6, 3, 0, 1, 0, 0, 12, a, 5)),
+            burning(MochiV2.OBL_LIFE, a -> MochiV2.oblivion(FLAMES, 0, -1.6, 0.5, 0, -1.6, 6, a, 5)),
+            burning(40, a -> MochiV2.scorchWheel(FLAMES, 0, 0, 8, 0, 1, a * 0.7, 1.0, 1.0, a, 5)),
+            burning(40, a -> MochiV2.scorchWhirl(FLAMES, 0, -1.6, 12, a * 0.5, 7, 1.0, a, 5)),
+            burning(40, a -> MochiV2.scorchColumn(FLAMES, 0, -1.6, 8, 6.5, 1.0, a, 5)),
+            burning(46, a -> MochiV2.scorchCrater(FLAMES, 0, -1.6, 14, a, 5)),
+            burning(60, a -> MochiDraw.buzzCrater(FLAMES, 0, -1.6, 14, a, 5, MochiDraw.SCORCH_CRATER_SCALE)),
+            burning(46, a -> Dough.bang(FLAMES, 0, 0, 14, 8.0, a, 5)),
+        };
+        for (int i = 0; i < fire.length; i++) {
+            Check.that(fire[i] == 0, names[i] + " never burns: " + fire[i]);
+        }
+        String moves = read("server/MochiMoves.java");
+        Check.that(moves.split("m_20254_\\(", -1).length == 2 && moves.split("MochiSounds\\.FIRE", -1).length == 4, "only whom the lance holds is set alight, only the two fists on Z are heard burning");
+        String fx = read("client/mochi/MochiFx.java");
+        Check.that(fx.split("MochiDraw\\.boom\\(", -1).length == 2 && fx.contains("Dough.bang("), "the slam's blast is dough");
     }
 
     static void rules() throws Exception {

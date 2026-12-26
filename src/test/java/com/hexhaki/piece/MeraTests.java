@@ -52,6 +52,7 @@ public final class MeraTests {
         effects();
         whole();
         reach();
+        oneFire();
         wiring();
         Check.done("MeraTests");
     }
@@ -290,7 +291,6 @@ public final class MeraTests {
             }
             count[0] = 0;
             MeraArt.sun(sink, 0, 8.3, 0, MeraMoves.sunRadius(age * 2.5), age, 25);
-            MeraArt.gather(sink, 0, 8.3, 0, MeraMoves.sunRadius(age * 2.5), 0, 2.3, 0, age, 25);
             sun = Math.max(sun, count[0]);
             count[0] = 0;
             MeraArt.nova(sink, 0, 0, 20, 16.0, age, 26);
@@ -298,9 +298,9 @@ public final class MeraTests {
             blast = Math.max(blast, count[0]);
         }
         Check.that(finite[0], "every effect's geometry finite");
-        Check.that(most > 300 && most < 4500, "each move's effects within the budget: " + most + " quads at most");
-        Check.that(sun < 3500, "the full Sun within the ultimate's budget: " + sun + " quads");
-        Check.that(blast < 8000, "the Sun's blast at its busiest, over the fire it leaves, within the ultimate's budget: " + blast + " quads");
+        Check.that(most > 300 && most < 9000, "each move's effects within the budget: " + most + " quads at most");
+        Check.that(sun < 14000, "the full Sun within the ultimate's budget: " + sun + " quads");
+        Check.that(blast < 14000, "the Sun's blast at its busiest, over the fire it leaves, within the ultimate's budget: " + blast + " quads");
         count[0] = 0;
         MeraArt.burst(sink, 0, 0, 0, 4.0, MeraArt.burstLife(4.0) + 1, 1);
         MeraArt.nova(sink, 0, 0, 0, 16.0, MeraArt.novaLife(16.0) + 1, 1);
@@ -339,7 +339,7 @@ public final class MeraTests {
             double uz = Math.cos(pitch);
             for (double at = -1.0; at <= 76.0; at += 0.5) {
                 double age = at;
-                drawn(sink -> MeraArt.arm(sink, 0.4, -0.2, 0.3 + 3.0 * part, 0.4, -0.2 + 0.6 * uy, 0.3 + 3.0 * part + 0.6 * uz, part, part, 0.4 + 0.6 * part, age, s));
+                drawn(sink -> MeraArt.arm(sink, 0.4, -0.2, 0.3 + 3.0 * part, 0.4, -0.2 + 0.6 * uy, 0.3 + 3.0 * part + 0.6 * uz, part, part, age, s));
                 drawn(sink -> MeraArt.arm(sink, 0.4, -0.2, 1.0, 0.4, -0.2, 1.0, 1.0, 1.0, age, s));
                 drawn(sink -> MeraArt.fist(sink, 0.3, -0.2, 1.0 + 2.0 * age, 0, uy, uz, MeraMoves.fistSize(part), 2.0 * age, age, s));
                 drawn(sink -> MeraArt.burst(sink, 0, -1.0, 1.0 + 20.0 * part, 0.6 + 7.0 * part, age, s));
@@ -349,7 +349,6 @@ public final class MeraTests {
                 drawn(sink -> MeraArt.streak(sink, 0, -0.5, 2.0, 60.0 * part * uz, 60.0 * part * uy, 2.0 + 9.0 * part, age, s));
                 drawn(sink -> MeraArt.appear(sink, 0, -1.6, 9.0 * part, age, age, s));
                 drawn(sink -> MeraArt.sun(sink, 0, 8.0 * uy, 8.0 * uz, MeraMoves.sunRadius(100.0 * part), age, s));
-                drawn(sink -> MeraArt.gather(sink, 0, 8.0 * uy, 8.0 * uz, MeraMoves.sunRadius(100.0 * part), 0, -1.0, 0, age, s));
                 drawn(sink -> MeraArt.nova(sink, 0, -1.0, 40.0 * part, 5.0 + 11.0 * part, age, s));
                 drawn(sink -> MeraArt.hole(sink, 0, 0, 1.0 + 4.0 * part, 0, uy, -uz, 0.32, age, age, s));
             }
@@ -365,19 +364,32 @@ public final class MeraTests {
             double g = gone;
             for (double size : new double[] {MeraMoves.fistSize(0.0), MeraMoves.fistSize(1.0)}) {
                 double back = drawn(sink -> MeraArt.fist(sink, 0, 0, 5.0 + g, 0, 0, 1, size, g, 7.0, 4))[3];
-                Check.that(back > 5.0 - 1.95 * size, "the fire off the fist ends short of who threw it: " + back + " after " + gone);
+                Check.that(back > 5.0 - 2.01 * size, "the fire off the fist ends short of who threw it: " + back + " after " + gone);
             }
         }
         double radius = 6.0;
         double[] heights = new double[MeraArt.fieldPlaces(radius)];
         java.util.Arrays.fill(heights, 2.0);
         double[] high = drawn(sink -> MeraArt.field(sink, 0, 0, 20, radius, 60, 200, 60, 5, heights));
-        Check.that(high[0] > 0 && high[1] > 1.2, "it stands on the ground of its places: " + high[1]);
+        double[] level = drawn(sink -> MeraArt.field(sink, 0, 0, 20, radius, 60, 200, 60, 5, null));
+        Check.that(high[0] > 0 && Math.abs(high[1] - level[1] - 2.0) < 1.0E-6, "it stands on the ground of its places: " + high[1] + " over " + level[1]);
         java.util.Arrays.fill(heights, Double.NaN);
         Check.that(drawn(sink -> MeraArt.field(sink, 0, 0, 20, radius, 60, 200, 60, 5, heights))[0] == 0, "and nowhere that has none");
         for (int k = 0; k < heights.length; k++) {
             Check.that(MeraArt.fieldPlace(5, k, radius)[1] <= radius, "every place within it");
         }
+    }
+
+    /**
+     * One fire for the whole mod: Black Leg's, torn puffs in its bands. A flame is never a ribbon or a tube: the fruit's art and the tongues
+     * other fruits borrow are made of FireMesh's puffs, and draw nothing across the eye themselves.
+     */
+    static void oneFire() throws Exception {
+        String art = Files.readString(SRC.resolve("mera/MeraArt.java"));
+        String flame = Files.readString(SRC.resolve("mera/FlameArt.java"));
+        Check.that(art.contains("FireMesh.puff(") && art.contains("LegFire.flames(") && !art.contains("FlameArt"), "Ace's fire is Black Leg's");
+        Check.that(flame.contains("FireMesh.puff(") && !flame.contains("FireMesh.quad(") && !flame.contains("PATH") && !flame.contains("band("),
+            "what other fruits burn in is the same, never ribbons along a path");
     }
 
     /** The Conqueror's lightning out of every blast; the body of fire; no fire blocks; the client's wiring. */

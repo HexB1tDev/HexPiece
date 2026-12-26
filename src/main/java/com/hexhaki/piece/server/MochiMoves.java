@@ -175,14 +175,13 @@ public final class MochiMoves {
 
     /**
      * 3.6.6: Power Mochi (awakened V; kind POWER: bx 1 on (ticks), 0 off; kind POWER_PUNCH: bx the donut (0 right, 1 left), x, y, z where
-     * its fist strikes, size the reach): two flaming donuts at the shoulders for MochiV2.POWER_TICKS; while they are out the left click
-     * is their fists, one then the other, every {@link #POWER_EVERY} ticks, setting whoever they strike on fire.
+     * its fist strikes, size the reach): two donuts at the shoulders for MochiV2.POWER_TICKS; while they are out the left click
+     * is their fists, one then the other, every {@link #POWER_EVERY} ticks.
      */
     public static final int POWER = 285;
     public static final int POWER_PUNCH = 286;
     public static final int POWER_EVERY = 7;
     static final float POWER_HURT = 6.0F;
-    static final int POWER_BURN = 2;
     static final int POWER_COOL = 600;
     /**
      * 3.6.6: Grilled Lance (awakened Z, held; kind LANCE, bx: LANCE_HOLD the charge begins (ticks the longest hold), LANCE_FLY (x, y, z
@@ -637,7 +636,7 @@ public final class MochiMoves {
     }
 
     /**
-     * B awakened: Blazing Storm (mochi/MochiV2.storm, the reference's frames 16 to 112): six burning Haki arms batter the point aimed
+     * B awakened: Blazing Storm (mochi/MochiV2.storm, the reference's frames 16 to 112): six Haki arms batter the point aimed
      * at (followed as the user turns: "This move can be aimed") every {@link #STORM_EVERY} ticks, then all six strike at once and it
      * explodes there.
      */
@@ -651,7 +650,8 @@ public final class MochiMoves {
         s.stormAim = target(player, MochiV2.STORM_RANGE);
         animate(player, "mochi_storm");
         fx(player, STORM, ++seeds, s.stormAim, ItoMoves.flat(player), STORM_ON, 0, 0, (int) MochiV2.STORM_LIFE);
-        sound(player, ItoMoves.chest(player), MochiSounds.FIRE, 1.1F, 0.85F);
+        sound(player, ItoMoves.chest(player), MochiSounds.SQUISH, 1.3F, 0.75F);
+        later(player, 5, () -> sound(player, ItoMoves.chest(player), MochiSounds.STRETCH, 1.1F, 0.75F));
     }
 
     static void stormTick(ServerPlayer player, State s, long now) {
@@ -663,9 +663,7 @@ public final class MochiMoves {
             fx(player, STORM, 0, s.stormAim, Vec3.f_82478_, STORM_AIM, 0, 0, 0);
             ShipStrikes.sphere(player, s.stormAim, STORM_HIT_RADIUS, STORM_HIT_HURT); // 5.4.0: the barrage on a hull
             for (LivingEntity body : ItoMoves.foes(player, s.stormAim, STORM_HIT_RADIUS)) {
-                if (MaguMoves.hurt(player, body, STORM_HIT_HURT)) {
-                    body.m_20254_(1);
-                }
+                MaguMoves.hurt(player, body, STORM_HIT_HURT);
             }
             ItoMoves.lightning(player, s.stormAim);
             if ((t / STORM_EVERY) % 2 == 0) {
@@ -739,8 +737,8 @@ public final class MochiMoves {
     }
 
     /**
-     * V awakened: Power Mochi (mochi/MochiV2.powerDonut and powerPunch, the reference's frames 15 to 155): a splash of cream and a
-     * fireball at each shoulder, two burning donuts out of them for MochiV2.POWER_TICKS ticks.
+     * V awakened: Power Mochi (mochi/MochiV2.powerDonut and powerPunch, the reference's frames 15 to 155): a splash of cream at
+     * each shoulder, two donuts out of them for MochiV2.POWER_TICKS ticks.
      */
     static void power(ServerPlayer player, State s, long now) {
         if (now < s.powerUntil) {
@@ -771,7 +769,7 @@ public final class MochiMoves {
         fx(player, POWER, 0, player.m_20182_(), Vec3.f_82478_, 0, 0, 0, 0);
     }
 
-    /** A Power Mochi punch (the awakened left click while the donuts are out): the next donut's burning fist at whom is aimed at. */
+    /** A Power Mochi punch (the awakened left click while the donuts are out): the next donut's fist at whom is aimed at. */
     static void powerPunch(ServerPlayer player, State s, long now) {
         if (now < s.powerNext || s.lanceSince >= 0 || player.m_20159_()) {
             return;
@@ -782,7 +780,7 @@ public final class MochiMoves {
         Vec3 at = aimed != null ? StyleCombat.middle(aimed) : player.m_146892_().m_82549_(player.m_20154_().m_82490_(MochiV2.POWER_REACH));
         animate(player, side == 0 ? "mochi_power_1" : "mochi_power_2");
         fx(player, POWER_PUNCH, ++seeds, at, player.m_20154_(), side, 0, MochiV2.POWER_REACH, 0);
-        sound(player, ItoMoves.chest(player), MochiSounds.FIRE, 0.7F, 1.3F);
+        sound(player, ItoMoves.chest(player), MochiSounds.STRETCH, 0.9F, 0.9F);
         if (aimed == null) {
             return;
         }
@@ -793,7 +791,6 @@ public final class MochiMoves {
             Vec3 f = ItoMoves.flat(player);
             if (MaguMoves.hurt(player, aimed, POWER_HURT)) {
                 StyleCombat.push(aimed, aimed.m_20184_().m_82490_(0.3).m_82549_(f.m_82490_(0.35)).m_82520_(0, 0.1, 0));
-                aimed.m_20254_(POWER_BURN);
             }
             Vec3 mid = StyleCombat.middle(aimed);
             sounds(player, mid, MochiSounds.PUNCH, 0.9F, 0.9F, 1, 2);
@@ -1510,8 +1507,8 @@ public final class MochiMoves {
     }
 
     /**
-     * N awakened, held: Scorching Buzz Cut (MochiV2.scorch*, over Buzz Cut Mochi's own): the burning spiked wheel rolls while N is held,
-     * hurting and burning whoever it rolls over; let go (or at its longest), they are caught and swung.
+     * N awakened, held: Scorching Buzz Cut (MochiV2.scorch*, over Buzz Cut Mochi's own): the spiked wheel rolls while N is held,
+     * hurting whoever it rolls over; let go (or at its longest), they are caught and swung.
      */
     static void scorch(ServerPlayer player, State s, long now) {
         if (!ItoMoves.ready(player, MochiKit.SCORCH)) {
@@ -1521,9 +1518,9 @@ public final class MochiMoves {
         s.busyUntil = now + MochiDraw.BUZZ_ROLL + (long) MochiDraw.BUZZ_END + 4;
         s.scorchHeld = true;
         player.f_19789_ = 0.0F;
-        // by 1: scorching (the client draws the fire over Buzz Cut's own)
+        // by 1: scorching (the client draws its Haki over Buzz Cut's own)
         fx(player, WHEEL, ++seeds, player.m_20182_(), player.m_20154_(), BUZZ_ROLLING, 1, MochiDraw.BUZZ_WHEEL, MochiDraw.BUZZ_ROLL);
-        sound(player, player.m_20182_(), MochiSounds.FIRE, 1.2F, 0.8F);
+        sound(player, player.m_20182_(), MochiSounds.SQUISH, 1.3F, 0.7F);
         Wheel w = new Wheel((ServerLevel) player.m_9236_(), player, now);
         w.scorch = s;
         LIVE.add(w);
@@ -1545,7 +1542,7 @@ public final class MochiMoves {
         }
 
         /**
-         * Scorching: whoever the wheel meets is rolled over and carried along pinned under its front (hurt and burning every few ticks), so
+         * Scorching: whoever the wheel meets is rolled over and carried along pinned under its front (hurt every few ticks), so
          * whoever it rolled over is still there when N is let go; let go, they are caught, with anyone near (or it unrolls if none).
          * (Rolled past and knocked off, they would lie more than SCORCH_NEAR behind it by the time it was let go, and no swing would come.)
          */
@@ -1565,7 +1562,7 @@ public final class MochiMoves {
             for (int k = 0; k < this.rolled.size(); k++) {
                 LivingEntity body = this.rolled.get(k);
                 if (com.hexhaki.piece.boss.BossGuard.immovable(body)) {
-                    continue; // a boss is rolled into and burnt, never pinned under the wheel
+                    continue; // a boss is rolled into, never pinned under the wheel
                 }
                 Vec3 side = new Vec3(-f.f_82481_, 0, f.f_82479_).m_82490_((k - (this.rolled.size() - 1) * 0.5) * 0.7);
                 body.m_20256_(Vec3.f_82478_);
@@ -1575,9 +1572,7 @@ public final class MochiMoves {
             }
             if (age % SCORCH_ROLL_EVERY == 0 && !this.rolled.isEmpty()) {
                 for (LivingEntity body : this.rolled) {
-                    if (MaguMoves.hurt(this.owner, body, SCORCH_ROLL_HURT)) {
-                        body.m_20254_(2);
-                    }
+                    MaguMoves.hurt(this.owner, body, SCORCH_ROLL_HURT);
                 }
                 ItoMoves.lightning(this.owner, at);
             }
@@ -1688,7 +1683,7 @@ public final class MochiMoves {
         final long born;
         boolean struck;
         boolean slammed;
-        /** 3.6.6: Scorching Buzz Cut's: harder blows, set on fire, a bigger crater and blast. */
+        /** 3.6.6: Scorching Buzz Cut's: harder blows, a bigger crater and blast. */
         boolean scorch;
 
         Whirl(ServerLevel level, ServerPlayer owner, List<LivingEntity> caught, Vec3 feet, float yaw0, long born) {
@@ -1792,9 +1787,6 @@ public final class MochiMoves {
                 fx(this.owner, WHEEL, ++seeds, ball, Vec3.f_82478_, BUZZ_BLOW, 0, 0, 0);
                 for (LivingEntity body : this.caught) {
                     hit(this.owner, body, this.scorch ? SCORCH_BLOW_HURT : BUZZ_BLOW_HURT, Vec3.f_82478_);
-                    if (this.scorch) {
-                        body.m_20254_(4);
-                    }
                 }
                 sound(this.owner, ball, MochiSounds.SLAM, 1.4F, 1.0F);
             }
@@ -1815,7 +1807,7 @@ public final class MochiMoves {
                 sound(this.owner, ball, MochiSounds.WHIRL, 1.3F, (float) (0.72 + 0.5 * Math.min(1.0, turned / turns)));
             }
             if (this.scorch && t >= MochiDraw.BUZZ_HIT && !this.slammed && ((long) t) % SCORCH_CRACKLE == 0 && ConquerorAura.conqueror(this.owner)) {
-                // the Conqueror's lightning crackling off the burning ball as it whirls (with the Conqueror's Haki)
+                // the Conqueror's lightning crackling off the ball as it whirls (with the Conqueror's Haki)
                 ConquerorAura.bolts(this.owner, ball, MochiDraw.buzzBall(t) + 1.5, 3, -1.0, 1.0);
             }
             if (t >= MochiDraw.BUZZ_HIT && !this.slammed) {
@@ -1847,8 +1839,8 @@ public final class MochiMoves {
                 }
                 Craters.open(this.level, this.owner, ground.m_82520_(0, -0.8, 0), this.scorch ? SCORCH_CRATER : 4.0);
                 if (this.scorch) {
-                    // wider than Buzz Cut's: a burning blast round the slam (its own lightning:
-                    // UoMoves.explode): a great blast (SCORCH_BLAST blocks round, drawn by the client as Grilled Mochi's explosion at its
+                    // wider than Buzz Cut's: a second blast round the slam (its own lightning:
+                    // UoMoves.explode): a great blast (SCORCH_BLAST blocks round, drawn by the client as a bang of dough at its
                     // size), the Conqueror's lightning out of it and up into the sky (with the Conqueror's Haki), the ground
                     // shaking hard far round
                     UoMoves.explode(this.owner, this.level, ground.m_82520_(0, 0.6, 0), new Vec3(0, 1, 0), SCORCH_BLAST, SCORCH_BLAST_HURT, 6, 2.0);

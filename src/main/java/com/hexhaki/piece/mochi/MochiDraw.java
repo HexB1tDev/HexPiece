@@ -108,7 +108,7 @@ public final class MochiDraw {
 
     /**
      * 3.6.6: the point of {@link #arm}'s bar {@code t} of the way from the shoulder (0) to the back of the fist (1), as it is drawn (its
-     * wobble, its sag, its thinning) into out (x, y, z, its half width): what rides on the bar (Power Mochi's seams of fire) sits on it.
+     * wobble, its sag, its thinning) into out (x, y, z, its half width): what rides on the bar sits on it.
      */
     public static double[] armAt(double sx, double sy, double sz, double fx, double fy, double fz, double r, double size, double sag, boolean coat,
                                  double time, int seed, double t, double[] out) {
@@ -410,7 +410,7 @@ public final class MochiDraw {
         for (int k = 0; k < 5; k++) {
             double a = k * 2.4 + seed;
             com.hexhaki.piece.mera.FlameArt.lick(sink, x, y, z, wx * 1.4 + Math.cos(a) * 0.9, wy * 1.4 + Math.sin(a) * 0.9 + 0.2, wz * 1.4 + Math.sin(a * 1.7) * 0.9,
-                1.5 * ease(f * 2.5) * left, 0.5 * left, 1.0, 1.0 - 0.6 * f, smooth(f * 2.0), age, seed + 20 + k);
+                1.5 * ease(f * 2.5) * left, 0.5 * left, 1.0, 1.0 - 0.6 * f, age, seed + 20 + k);
         }
     }
 

@@ -52,11 +52,11 @@ public final class MochiKit extends FruitKit {
     public static final FruitMove OBLIVION = new FruitMove("Oblivion", "[C]", 0, "mochi_oblivion",
         "A stomp: mochi erupts round whoever is ahead, holds them in its walls, then bursts.");
     public static final FruitMove POWER = new FruitMove("Power Mochi", "[V]", 0, "mochi_power",
-        "Two burning donuts of mochi stand at the shoulders for twenty seconds: the left click becomes their long Haki fists.");
+        "Two donuts of mochi stand at the shoulders for twenty seconds: the left click becomes their long Haki fists.");
     public static final FruitMove STORM = new FruitMove("Blazing Storm", "[B]", 0, "mochi_storm",
-        "Six burning Haki arms batter the place in sight over and over and end in one great strike.");
+        "Six Haki arms batter the place in sight over and over and end in one great strike.");
     public static final FruitMove SCORCH = new FruitMove("Scorching Buzz Cut", "[N] hold", 0, "mochi_scorch",
-        "Held, a burning spiked wheel of mochi rolls over everyone it meets. Let go, they are whirled round in a ring of fire"
+        "Held, a spiked wheel of mochi rolls over everyone it meets. Let go, they are whirled round in a ring of Haki"
             + " and slammed down in a far bigger blast.");
     /** The moves as the panel and the Ability Book list them. */
     public static final List<FruitMove> MOVES = List.of(PUNCH, GRILLED, MUDDLE, LOTUS, CHESTNUT, ANEMONE, BUZZ_CUT, AWAKEN);

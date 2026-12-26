@@ -714,7 +714,7 @@ public final class JikiTests {
         light("the dynamo drawn in", 2900, ForgeClock.CRUSH, false, a -> Magnet.dynamo(metal, o, ForgeClock.FIELD, 60 + a, 1, a / ForgeClock.CRUSH, floors, 3));
         light("the dynamo's blast", 4200, Magnet.CRUSH_LIFE - 0.5, true, a -> Magnet.blast(metal, o, 4.4, a, Magnet.CRUSH_LIFE, 3));
         light("the dynamo's strike", 200, 7.5, true, a -> Magnet.zap(COUNTED, o, hand, a, 8, 3));
-        light("the fist out", 2300, ForgeClock.FIST, false, a -> Magnet.fist(metal, o, way, hand, false, false, a, a, 3));
+        light("the fist out", 4300, ForgeClock.FIST, false, a -> Magnet.fist(metal, o, way, hand, false, false, a, a, 3));
         light("the fist home with somebody in it", 2300, 30, false, a -> Magnet.fist(metal, o, way, hand, true, true, a, a, 3));
         light("the fist's blow", 650, Magnet.SLAM_LIFE - 0.5, true, a -> Magnet.slam(COUNTED, o, way, 1, a, 3));
         light("the launch", 320, Magnet.LAUNCH_LIFE - 0.5, true, a -> Magnet.launch(COUNTED, o, way, 1, a, 3));

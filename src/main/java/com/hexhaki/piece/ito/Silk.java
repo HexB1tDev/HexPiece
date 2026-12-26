@@ -841,14 +841,14 @@ public final class Silk {
             glow.flare(sink, tx, ty, tz, 0.9 + 0.8 * charge, 6.4, 0.9);
             glow.front(sink, tx - fx * 0.3, ty - fy * 0.3, tz - fz * 0.3, fx, fy, fz, 0.5 + 0.35 * charge, 0.42 + 0.2 * charge, 1.3, 0.75, age, seed);
             if (!coat) {
-                FlameArt.ball(sink, tx, ty, tz, 0.3 + 0.3 * charge, 1.0, 0.86, 0.0, 1.0, age, seed);
-                int licks = own ? 5 : count(11, 5);
+                FlameArt.ball(sink, tx, ty, tz, 0.3 + 0.3 * charge, 0.86, 0.0, 1.0, age, seed);
+                int licks = own ? 2 : count(4, 2);
                 for (int k = 0; k < licks; k++) {
                     int j = Math.min(n, (int) Math.round(n * (0.1 + 0.9 * (k + rnd(seed, k)) / licks)));
                     double turn = k * GOLDEN + age * 0.3;
                     double big = (0.55 + 0.75 * charge) * (0.6 + 0.6 * j / n);
                     FlameArt.lick(sink, P[j * 3], P[j * 3 + 1], P[j * 3 + 2], a.rx * Math.cos(turn) * 0.45 - fx * 0.9, 0.7 + a.uy * Math.sin(turn) * 0.3, a.rz * Math.cos(turn) * 0.45 - fz * 0.9,
-                        big, big * 0.3, 0.95, 0.62 + 0.3 * j / n, 0.4, age * 1.5 + k, seed + 50 + k);
+                        big, big * 0.45, 0.95, 0.62 + 0.3 * j / n, age * 1.5 + k, seed + 50 + k);
                 }
             }
             return;
@@ -867,7 +867,7 @@ public final class Silk {
 
     /**
      * Overheat's explosion at (x, y, z), {@code size} across from its middle: a white-hot heart, a shell of fire that tears open, flames
-     * thrown out every way, a wavefront, and the whip's red-hot strings scattering out of it, trailing off as they cool; smoke after it.
+     * thrown out every way, a wavefront, and the whip's red-hot strings scattering out of it, trailing off as they cool.
      */
     public static void blaze(FireMesh.Sink sink, double x, double y, double z, double size, double age, boolean coat, int seed) {
         if (age < 0.0 || age > BLAZE_LIFE) {
@@ -883,15 +883,15 @@ public final class Silk {
         int[] c = coat ? COAT : age < 9.0 ? HOT : ItoArt.COOLING;
         if (!coat) {
             double burnt = smooth((age - 2.0) / 13.0);
-            for (int k = 0; k < 4; k++) {
+            for (int k = 0; k < 3; k++) {
                 double a = k * GOLDEN + seed;
                 double out = size * 0.34 * ease(age / 7.0);
                 double up = size * (0.1 + 0.3 * u + 0.12 * (k % 2));
-                FlameArt.ball(sink, x + Math.cos(a) * out, y + up, z + Math.sin(a) * out, size * (0.34 + 0.2 * ease(age / 6.0)) * (1.0 - 0.25 * burnt), 1.05, 0.95 - 0.95 * burnt, burnt * 0.95, 1.0,
+                FlameArt.ball(sink, x + Math.cos(a) * out, y + up, z + Math.sin(a) * out, size * (0.34 + 0.2 * ease(age / 6.0)) * (1.0 - 0.25 * burnt), 0.95 - 0.95 * burnt, burnt * 0.95, 1.0,
                     age, seed + k);
             }
             if (age < 15.0) {
-                int n = count((int) (16 * fine), 7);
+                int n = count((int) (9 * fine), 5);
                 for (int k = 0; k < n; k++) {
                     double b = Math.asin(1.7 * (k + 0.5) / n - 0.7);
                     double a = k * GOLDEN + seed * 0.7;
@@ -901,14 +901,8 @@ public final class Silk {
                     double t = age / 15.0;
                     double out = size * (0.25 + 0.65 * ease(t * 1.6));
                     double long1 = size * (0.65 + 0.4 * rnd(seed, k)) * (1.0 - smooth((t - 0.35) / 0.65)) * smooth(age / 2.0 + 0.3);
-                    FlameArt.lick(sink, x + dx * out, y + dy * out, z + dz * out, dx, dy + 0.35 * t, dz, long1, long1 * 0.3, 1.0, 1.0 - 0.75 * t, 0.7 * t, age * 1.4 + k, seed + 20 + k);
+                    FlameArt.lick(sink, x + dx * out, y + dy * out, z + dz * out, dx, dy + 0.35 * t, dz, long1, long1 * 0.45, 1.0, 1.0 - 0.75 * t, age * 1.4 + k, seed + 20 + k);
                 }
-            }
-            for (int k = 0; k < 3; k++) {
-                double a = k * GOLDEN * 1.7 + seed;
-                double t = clamp((age - 7.0) / (BLAZE_LIFE - 7.0));
-                FlameArt.smoke(sink, x + Math.cos(a) * size * 0.35, y + size * (0.35 + 0.8 * t), z + Math.sin(a) * size * 0.35, size * (0.4 + 0.3 * t), 0.6 * (1.0 - t),
-                    0.5 * smooth((age - 7.0) / 4.0) * (1.0 - smooth((t - 0.4) / 0.6)), age, seed + 90 + k);
             }
         }
         lashes(sink, x, y, z, size * 1.7, age, 20.0, count((int) (16 * fine), 8), c, 0.13, seed + 3);

@@ -158,5 +158,8 @@ rest of the pack's clips and its sounds are left out (tools/jiki_bake.py); Z, X 
 home, the dynamo crushed, the fist taking hold), told to every client by the effect's bx (ForgeClock.OUT, STOPPED, HOME, GONE); in flight
 every move stays in reach (State.flying); clips by tools/jiki_anims.py; the arm in first person with tools/preview/JikiHandPreview, whole
 moves with tools/dev/moves.sh MagnetShots).
+Fire (1.7.2): the ribbon flames of 1.6.4 to 1.7.1 are gone. mera/MeraArt is the art from before 1.6.4 again (the moves, clips and sounds of
+1.6.4 stay), mera/FlameArt lends the same puffs to other fruits (Overheat, Rocket Fist, Grilled Mochi, Grilled Lance), and every other move
+of the Mochi Mochi no Mi is without fire: its blasts are mochi/Dough.bang. The next fruits keep that fire, the phoenix its own blue one.
 A preview shows what the game draws, through the game's own camera and at its own speed: never a picture the game cannot make.
 Open: the rest.

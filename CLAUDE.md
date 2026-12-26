@@ -74,6 +74,11 @@ blow lives in the air on its own line, and what it hits reacts where it is hit (
 what it hits, not a wave along the ground). Moves are filmed in the third person: no cutscene switches to the first person (the
 Galaxy Impact opening was moved to a third-person close-up for it).
 
+RULE: fire is Black Leg's fire, and only what burns burns (HexB1tDev, 1.7.2). Every flame of every fruit is drawn with FireMesh.puff in its
+bands (or LegFire.flames): the Mera Mera no Mi's chunky torn puffs are the look. Never ribbons, strings, tubes or licks drawn along a path.
+Of the Mochi Mochi no Mi only the two grilled moves on Z burn (Grilled Mochi, Grilled Lance); all its other moves are white dough, black
+Haki and the awakened Haki's light, and blow up in mochi/Dough.bang (MochiTests.cold looks for a flame's colours in every one of them).
+
 RULE: two fruits are finished and locked (HexB1tDev, 1.5.6: "The Nika fruit is to be untouched completely ... That one is locked", "the
 soul fruit, that one is also locked"): Hito Hito no Mi, Model: Nika and Soru Soru no Mi. None of their code, clips, sounds or art changes,
 nor what the art they share with other fruits draws for them. `tools/dev/locked.sh` compares them with 1.5.6; run it before every release.

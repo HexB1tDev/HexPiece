@@ -11,7 +11,6 @@
 package com.hexhaki.piece.mochi;
 
 import com.hexhaki.piece.dragon.FireMesh;
-import com.hexhaki.piece.mera.FlameArt;
 
 /**
  * The Mochi fruit's Awakening (M), drawn as the house draws every fruit (pure: client/mochi/MochiFx and the previews,
@@ -74,7 +73,6 @@ public final class MochiV2 {
     public static final double POWER_SIDE = 1.4;
     public static final double POWER_UP = 1.75;
     public static final double POWER_BACK = 0.0;
-    static final int FIRE = 0xFF7A1E;
 
     /**
      * Where Power Mochi's donut {@code side} (0 the right, 1 the left) hangs from the feet of a body facing {@code yaw} (the game's yaw,
@@ -97,8 +95,8 @@ public final class MochiV2 {
     /**
      * One of Power Mochi's donuts at (x, y, z) facing (wx, wy, wz) (unit: the way its fist punches), {@code age} ticks from the press,
      * {@code gone} ticks since it ended (negative while it lasts), {@code out} its fist out of it as a punch (0 resting in its hole): a
-     * splash of dough and a small blast it swells out of, then the donut itself, fire licking up round its rim, its hole filled from behind
-     * by the dough its Haki-black fist grows out of; going, it shrinks away and its flames flare up a last time.
+     * splash of dough and a small burst it swells out of, then the donut itself, its hole filled from behind by the dough its Haki-black
+     * fist grows out of; going, it shrinks away in a last splash.
      */
     public static void powerDonut(FireMesh.Sink sink, double x, double y, double z, double wx, double wy, double wz, double age, double gone,
                                   double out, int seed) {
@@ -108,7 +106,10 @@ public final class MochiV2 {
         if (age < 12.0) {
             Dough.crown(sink, x, y - 0.5, z, 0, 1, 0, 0.8, age, MochiArt.MOCHI, seed);
         }
-        Dough.blast(sink, x, y, z, 0.7, age - 3.0, seed + 1);
+        Dough.bang(sink, x, y, z, 0.7, age - 3.0, seed + 1);
+        if (gone > 0.0) {
+            Dough.crown(sink, x, y, z, wx, wy, wz, 0.7, gone, MochiArt.MOCHI, seed + 2);
+        }
         double form = smooth((age - 7.0) / 5.0) * (gone < 0 ? 1.0 : 1.0 - smooth(gone / POWER_GONE));
         double big = POWER_DONUT * MochiDraw.springy(form);
         if (form >= 0.02) {
@@ -128,34 +129,14 @@ public final class MochiV2 {
             double back = thick * 1.2;
             MochiArt.ball(sink, x - wx * back, y - wy * back, z - wz * back, hole * 1.06, wx, wy, wz, 0.6, 0.25, age, seed + 9, MochiArt.MOCHI);
         }
-        // fire standing on its rim, taller as its fist goes and once more as it all ends
-        double flame = gone < 0 ? form * (0.75 + 0.5 * Math.min(1.0, out)) : Math.sin(Math.PI * clamp(0.35 + 0.65 * gone / POWER_GONE)) * 1.1;
-        if (flame < 0.05) {
-            return;
-        }
-        double[] b = B6;
-        FireMesh.basis(wx, wy, wz, b);
-        double rim = POWER_DONUT * Math.max(0.25, form);
-        for (int k = 0; k < 9; k++) {
-            double a = 2 * Math.PI * k / 9.0 + age * 0.045;
-            double ox = b[0] * Math.cos(a) + b[3] * Math.sin(a);
-            double oy = b[1] * Math.cos(a) + b[4] * Math.sin(a);
-            double oz = b[2] * Math.cos(a) + b[5] * Math.sin(a);
-            // (small under it, tall over it)
-            double tall = flame * (0.62 + 0.42 * oy + 0.25 * FireMesh.rand(seed, k)) * (0.85 + 0.25 * Math.sin(age * 0.8 + k * 2.1));
-            FlameArt.lick(sink, x + ox * rim * 1.02 - wx * 0.08, y + oy * rim * 1.02 - wy * 0.08, z + oz * rim * 1.02 - wz * 0.08, ox * 0.9 - wx * 0.4, oy * 0.7 + 0.75, oz * 0.9 - wz * 0.4,
-                tall * 1.25, tall * 0.55, 1.0, 0.95, age, seed + 40 + k);
-        }
     }
 
     private static final double[] B6 = new double[6];
-    private static final double[] SEAM = new double[4];
-    private static final double[] SEAM2 = new double[4];
 
     /**
      * A Power Mochi punch: from the donut at (x, y, z) its fist shoots out onto (tx, ty, tz) as a long thick black square Haki bar (as wide
-     * as the donut's hole) with seams of fire glowing along it and flames blown back off it, fire bursting out of the donut as it goes, dough
-     * splashing off the fist and fire thrown back round it where it lands; {@code age} ticks in.
+     * as the donut's hole), dough thrown out of the donut and a wave of air round it as it goes, dough splashing off the fist and sparks of
+     * Haki where it lands; {@code age} ticks in.
      */
     public static void powerPunch(FireMesh.Sink sink, double x, double y, double z, double tx, double ty, double tz, double age, int seed) {
         if (age < 0 || age > POWER_LIFE) {
@@ -183,103 +164,23 @@ public final class MochiV2 {
         FireMesh.basis(ux, uy, uz, b);
         if (d > 0.2) {
             MochiDraw.arm(sink, x, y, z, ex, ey, ez, r, size, 0.0, true, age, seed, false);
-            // seams of fire glowing along the bar (frames 68 to 76): one along each face by its edge, broken and kinked, white-hot to
-            // orange, riding its wobble; a few cracks across it
-            double glow = age < POWER_OUT + 3.0 ? 1.0 : out;
-            double across = -uz;
-            double acrossZ = ux;
-            double al = Math.max(1.0E-6, Math.sqrt(across * across + acrossZ * acrossZ));
-            across /= al;
-            acrossZ /= al;
-            double vx = -acrossZ * uy;
-            double vy = acrossZ * ux - across * uz;
-            double vz = across * uy;
-            for (int k = 0; k < 7; k++) {
-                int face = k % 4;
-                double fa = face == 0 ? 1 : face == 2 ? -1 : 0;
-                double fv = face == 1 ? 1 : face == 3 ? -1 : 0;
-                boolean cross = k >= 4;
-                double edge = (FireMesh.rand(seed, k + 60) < 0.5 ? -1.0 : 1.0) * (0.45 + 0.2 * FireMesh.rand(seed, k + 65));
-                double t0 = cross ? 0.15 + 0.7 * FireMesh.rand(seed, k + 70) : 0.04 + 0.08 * FireMesh.rand(seed, k + 70);
-                double t1 = cross ? t0 + 0.03 : 0.9 + 0.07 * FireMesh.rand(seed, k + 80);
-                int dashes = cross ? 1 : 5;
-                for (int j = 0; j < dashes; j++) {
-                    double ta = t0 + (t1 - t0) * (j + (cross ? 0.0 : 0.08)) / dashes;
-                    double tb = t0 + (t1 - t0) * (j + (cross ? 1.0 : 0.92)) / dashes;
-                    MochiDraw.armAt(x, y, z, ex, ey, ez, r, size, 0.0, true, age, seed, ta, SEAM);
-                    MochiDraw.armAt(x, y, z, ex, ey, ez, r, size, 0.0, true, age, seed, tb, SEAM2);
-                    double oa = cross ? -0.65 : edge + (FireMesh.rand(seed, k * 7 + j) - 0.5) * 0.3;
-                    double ob = cross ? 0.65 : edge + (FireMesh.rand(seed, k * 7 + j + 1) - 0.5) * 0.3;
-                    // on the face (its normal n = a fa + v fv) at r, across it (t = a fv + v fa) by o r
-                    double ra = SEAM[3] * 1.04;
-                    double rb = SEAM2[3] * 1.04;
-                    double nx = across * fa + vx * fv;
-                    double ny = vy * fv;
-                    double nz = acrossZ * fa + vz * fv;
-                    double gx = across * fv + vx * fa;
-                    double gy = vy * fa;
-                    double gz = acrossZ * fv + vz * fa;
-                    double px = SEAM[0] + (nx + gx * oa) * ra;
-                    double py = SEAM[1] + (ny + gy * oa) * ra;
-                    double pz = SEAM[2] + (nz + gz * oa) * ra;
-                    double qx = SEAM2[0] + (nx + gx * ob) * rb;
-                    double qy = SEAM2[1] + (ny + gy * ob) * rb;
-                    double qz = SEAM2[2] + (nz + gz * ob) * rb;
-                    double sl = Math.sqrt((qx - px) * (qx - px) + (qy - py) * (qy - py) + (qz - pz) * (qz - pz));
-                    // a streak's head is a quarter of its length past its point: put its point there so it runs p to q
-                    FireMesh.streak(sink, px + (qx - px) * 0.75, py + (qy - py) * 0.75, pz + (qz - pz) * 0.75, qx - px, qy - py, qz - pz, sl, 0.04,
-                        j % 2 == 0 ? FIRE : 0xFFB020, 0.95 * glow);
-                }
-            }
-            // flames off the bar near the donut, streaming back
-            int n = Math.min(7, 3 + (int) (d * 0.8));
-            for (int k = 0; k < n; k++) {
-                double t = 0.04 + 0.5 * (k + 0.5) / n;
-                MochiDraw.armAt(x, y, z, ex, ey, ez, r, size, 0.0, true, age, seed, t, SEAM);
-                double a = k * 2.4 + seed;
-                double ox = b[0] * Math.cos(a) + b[3] * Math.sin(a);
-                double oy = b[1] * Math.cos(a) + b[4] * Math.sin(a);
-                double oz = b[2] * Math.cos(a) + b[5] * Math.sin(a);
-                double rr = SEAM[3];
-                FlameArt.lick(sink, SEAM[0] + ox * rr, SEAM[1] + oy * rr, SEAM[2] + oz * rr, -ux * 1.2 + ox * 0.7, -uy * 1.2 + oy * 0.7 + 0.3,
-                    -uz * 1.2 + oz * 0.7, 0.9 * glow * (1.1 - t), 0.32 * glow, 1.0, 1.0 - 0.5 * t, age, seed + k);
-            }
         }
         // right by the eye (one's own first person) the burst is drawn smaller, so it never buries the view on every punch
         double near = 0.45 + 0.55 * Math.max(0.0, Math.min(1.0, (Math.sqrt(x * x + y * y + z * z) - 1.5) / 4.0));
-        // fire bursting out of the donut the way the fist goes, a wave of air round it, embers with it
+        // dough thrown out of the donut the way the fist goes, a wave of air round it
+        Dough.crown(sink, x + ux * 0.2, y + uy * 0.2, z + uz * 0.2, ux, uy, uz, 1.15 * near, age, MochiArt.MOCHI, seed + 20);
         if (age < 7.0) {
             double f = age / 7.0;
-            double left = 1.0 - smooth((f - 0.25) / 0.75);
-            for (int k = 0; k < 9; k++) {
-                double a = 2 * Math.PI * k / 9.0 + seed;
-                double cone = 0.35 + 0.45 * FireMesh.rand(seed, k + 31);
-                double ox = (b[0] * Math.cos(a) + b[3] * Math.sin(a)) * cone;
-                double oy = (b[1] * Math.cos(a) + b[4] * Math.sin(a)) * cone;
-                double oz = (b[2] * Math.cos(a) + b[5] * Math.sin(a)) * cone;
-                double off = POWER_DONUT * (0.55 + 1.3 * smooth((f - 0.15) / 0.85)) * near;
-                FlameArt.lick(sink, x + (ox * 1.2 + ux * 0.6) * off, y + (oy * 1.2 + uy * 0.6) * off, z + (oz * 1.2 + uz * 0.6) * off, ux + ox, uy + oy + 0.35 * f, uz + oz,
-                    (1.5 + 1.0 * FireMesh.rand(seed, k + 41)) * ease(f * 3.0) * left * near, 0.55 * left * near, 1.0, 1.0 - 0.7 * f, smooth(f * 2.5), age, seed + 50 + k);
-            }
             Dough.CREAM.front(sink, x + ux * (0.4 + 1.4 * f), y + uy * (0.4 + 1.4 * f), z + uz * (0.4 + 1.4 * f), ux, uy, uz, POWER_DONUT * (0.9 + 1.5 * ease(f)) * near, 0.4 * near, -0.9,
                 0.8 * (1.0 - f) * (1.0 - f), age, seed + 21);
         }
-        // the blow: dough splashing off the fist where it lands, fire thrown back round it, a wave of air
+        // the blow: dough splashing off the fist where it lands, a wave of air, sparks of Haki
         double hit = age - POWER_OUT;
         if (hit >= 0.0) {
             double f = hit / (POWER_LIFE - POWER_OUT);
             Dough.slap(sink, tx - ux * 0.2, ty - uy * 0.2, tz - uz * 0.2, -ux, -uy, -uz, 0.95, Double.NaN, hit, POWER_LIFE - POWER_OUT, MochiArt.MOCHI, seed + 30);
             Dough.CREAM.front(sink, tx, ty, tz, ux, uy, uz, 0.4 + 1.9 * ease(f * 1.3), 0.35, 0.6, 0.85 * (1.0 - f) * (1.0 - f), age, seed + 31);
-            double left = 1.0 - smooth((f - 0.2) / 0.7);
-            for (int k = 0; k < 7; k++) {
-                double a = 2 * Math.PI * k / 7.0 + seed * 0.7;
-                double ox = b[0] * Math.cos(a) + b[3] * Math.sin(a);
-                double oy = b[1] * Math.cos(a) + b[4] * Math.sin(a);
-                double oz = b[2] * Math.cos(a) + b[5] * Math.sin(a);
-                double off = 0.25 + 0.9 * smooth(f * 1.4);
-                FlameArt.lick(sink, tx + ox * off, ty + oy * off, tz + oz * off, ox - ux * 0.5, oy - uy * 0.5 + 0.45, oz - uz * 0.5, 1.15 * ease(f * 4.0) * left, 0.42 * left, 1.0,
-                    1.0 - 0.8 * f, smooth(f * 2.5), age, seed + 70 + k);
-            }
+            Dough.WILL.sparks(sink, tx, ty, tz, 9, 1.7, 0.8, hit, POWER_LIFE - POWER_OUT, 0.07, seed + 70);
         }
     }
 
@@ -456,7 +357,11 @@ public final class MochiV2 {
         }
         double b1 = age - LANCE_BOOM;
         if (b1 >= 0.0) {
-            MochiDraw.boom(sink, x, y, z, LANCE_BOOM_SIZE, b1, seed + 50);
+            // (the lesser of the two: quick, burnt out as the second one goes off, and made of fewer pieces, the grilling dough being drawn too)
+            double quality = FireMesh.quality;
+            FireMesh.quality = quality * 0.9;
+            MochiDraw.boom(sink, x, y, z, LANCE_BOOM_SIZE, b1 * 2.0, seed + 50);
+            FireMesh.quality = quality;
         }
         double second = LANCE_BOOM2 - LANCE_BOOM;
         if (b1 >= 3.0 && b1 < second) {
@@ -795,9 +700,9 @@ public final class MochiV2 {
 
     /**
      * Blazing Storm (the reference's Blazing_Storm.gif, a tick a frame from its frame 16): ticks from the press: six arms of mochi sprout
-     * curling out of the user and a burst of fire and dough (to {@link #STORM_FORM}); the six black Haki arms jab out of white puffs at
-     * the user onto the point aimed at, over and over, wrapped in fire (to {@link #STORM_BARRAGE}); the last strike, all six fully out at
-     * once ({@link #STORM_LAST}), held; an explosion of fire where they meet ({@link #STORM_BOOM}); the arms drawn back.
+     * curling out of the user and a burst of dough (to {@link #STORM_FORM}); the six black Haki arms jab out of white puffs at
+     * the user onto the point aimed at, over and over (to {@link #STORM_BARRAGE}); the last strike, all six fully out at
+     * once ({@link #STORM_LAST}), held; an explosion of dough and Haki where they meet ({@link #STORM_BOOM}); the arms drawn back.
      */
     public static final double STORM_FORM = 8.0;
     public static final double STORM_BARRAGE = 80.0;
@@ -883,10 +788,10 @@ public final class MochiV2 {
             double pr = 0.26 * grow * (1.0 + 0.06 * Math.sin(age * 0.6 + i) + 0.15 * Math.min(1.0, out));
             Dough.toast(sink, r[0], r[1], r[2], pr * 1.1, fx, 0, fz, 1.1, 0.0, 0.0, age, seed + i);
         }
-        // ---- the burst of fire and dough as they form
+        // ---- the burst of dough as they form
         Dough.crown(sink, x, y + 0.05, z, 0, 1, 0, 1.3, age - 2.0, MochiArt.MOCHI, seed + 31);
-        Dough.blast(sink, x - fx * 0.35, y + 1.4, z - fz * 0.35, 0.9, age - 3.0, seed + 30);
-        // ---- the arms: black Haki bars out of the puffs onto the point aimed at, fire blown back off them
+        Dough.bang(sink, x - fx * 0.35, y + 1.4, z - fz * 0.35, 0.9, age - 3.0, seed + 30);
+        // ---- the arms: black Haki bars out of the puffs onto the point aimed at
         for (int i = 0; i < STORM_ARMS; i++) {
             double out = stormOut(i, age);
             if (out < 0.04) {
@@ -916,33 +821,18 @@ public final class MochiV2 {
             boolean last = age >= STORM_LAST;
             double rad = last ? 0.3 : 0.2;
             MochiDraw.arm(sink, r[0], r[1], r[2], ex, ey, ez, rad, rad * 1.3, 0.0, true, age, seed + i, i % 2 == 1);
-            double drive = Math.min(1.0, out) * gone;
-            int n = last ? 5 : 3;
-            for (int k = 0; k < n; k++) {
-                double t = (k + 0.6) / n;
-                double a = k * 2.4 + i * 1.1;
-                double ox = Math.cos(a) * uz;
-                double oy = Math.sin(a);
-                double oz = -Math.cos(a) * ux;
-                FlameArt.lick(sink, r[0] + ux * d * t + ox * rad, r[1] + uy * d * t + oy * rad, r[2] + uz * d * t + oz * rad, -ux * 1.3 + ox * 0.6, -uy * 1.3 + oy * 0.6 + 0.35,
-                    -uz * 1.3 + oz * 0.6, (last ? 1.5 : 1.15) * drive * (0.55 + 0.6 * t), rad * 1.7 * drive, 1.0, 0.45 + 0.55 * t, age, seed + i * 7 + k);
-            }
-            // where the fist lands: a wave off it, fire thrown back round it, a splash of dough
+            // where the fist lands: a wave off it, dough thrown back off it
             double since = last ? age - STORM_LAST - 1.6 : ((age - STORM_FORM) + i * STORM_JAB / STORM_ARMS * 1.7) % STORM_JAB - 1.4;
             if (since >= 0.0 && since < 4.0) {
                 double f = since / 4.0;
                 Dough.CREAM.front(sink, ex, ey, ez, ux, uy, uz, (last ? 0.5 : 0.35) + (last ? 1.8 : 1.1) * ease(f), last ? 0.4 : 0.26, 0.7, 0.85 * (1.0 - f) * (1.0 - f), age, seed + 50 + i);
-                for (int k = 0; k < 3; k++) {
-                    double a = 2 * Math.PI * k / 3.0 + i * 1.7;
-                    FlameArt.lick(sink, ex, ey, ez, Math.cos(a) * uz - ux * 0.6, Math.sin(a) + 0.2 - uy * 0.6, -Math.cos(a) * ux - uz * 0.6, 0.95 * ease(f * 3.0) * (1.0 - 0.7 * f), 0.36 * (1.0 - f), 1.0,
-                        1.0 - 0.5 * f, f, age, seed + 60 + 3 * i + k);
-                }
+                Dough.crown(sink, ex, ey, ez, -ux, -uy, -uz, last ? 1.1 : 0.7, since * 2.2, MochiArt.MOCHI, seed + 60 + i);
             }
         }
         // ---- the explosion where they meet, a wave of Haki through it
         double bo = age - STORM_BOOM;
         if (bo >= 0.0) {
-            MochiDraw.boom(sink, ax, ay, az, STORM_BLAST, bo, seed + 90);
+            Dough.bang(sink, ax, ay, az, STORM_BLAST, bo, seed + 90);
             double f = bo / 16.0;
             if (f < 1.0) {
                 Dough.WILL.front(sink, ax, ay, az, fx, 0.0, fz, 0.8 + 6.5 * ease(f), 0.9, 0.5, 0.9 * (1.0 - f) * (1.0 - f), age, seed + 91);
@@ -953,12 +843,12 @@ public final class MochiV2 {
     // ------------------------------------------------------------------------------------------------------ N: Scorching Buzz Cut
 
     /*
-     * Scorching Buzz Cut: Buzz Cut Mochi's machinery (MochiDraw.buzz*, server MochiMoves Wheel and Whirl, client MochiFx Buzz) with fire over
-     * it: the wheel studded with Haki and burning, fire bent behind the ball and the arm as they whirl, a column of it as the arm rises, the
-     * mace itself on fire, and an explosion where it comes down.
+     * Scorching Buzz Cut: Buzz Cut Mochi's machinery (MochiDraw.buzz*, server MochiMoves Wheel and Whirl, client MochiFx Buzz) in the
+     * awakened Haki: the wheel studded with it and throwing it off, bands of it bent round the whirl, rings of air climbing after the arm as
+     * it rises, and a great bang of dough where it comes down.
      */
 
-    /** The burning studs over Buzz Cut's wheel (MochiDraw.buzzWheel): its middle (x, y, z), rolling along (wx, wz), as that one. */
+    /** The studs over Buzz Cut's wheel (MochiDraw.buzzWheel): its middle (x, y, z), rolling along (wx, wz), as that one. */
     public static void scorchWheel(FireMesh.Sink sink, double x, double y, double z, double wx, double wz, double rolled, double speed, double form,
                                    double age, int seed) {
         if (form < 0.02) {
@@ -974,89 +864,52 @@ public final class MochiV2 {
             double l = r + 0.45 * form;
             MochiArt.cone(sink, x + wx * fx * r * 0.88, y + fy * r * 0.88, z + wz * fx * r * 0.88, x + wx * fx * l, y + fy * l, z + wz * fx * l, 0.14 * form, MochiArt.HAKI);
         }
-        // fire all round its rim, blown back over the top of it by its rolling
-        int n = com.hexhaki.piece.matter.Matter.count(16, 8);
-        for (int k = 0; k < n; k++) {
-            double a = 2 * Math.PI * (k + 0.5) / n;
-            double fx = Math.cos(a);
-            double fy = Math.sin(a);
-            double side = (k % 3 - 1) * r * MochiDraw.DONUT_THICK * 0.7;
-            FlameArt.lick(sink, x + wx * fx * r - wz * side, y + fy * r, z + wz * fx * r + wx * side, wx * (fx * 0.7 - 1.3 * speed), fy * 0.7 + 0.45, wz * (fx * 0.7 - 1.3 * speed),
-                form * (0.9 + 0.8 * speed) * (0.7 + 0.5 * FireMesh.rand(seed, k)) * (0.85 + 0.25 * Math.sin(age * 0.9 + k * 2.1)), 0.42 * form, 1.0, 1.0, age, seed + 20 + k);
-        }
         if (speed < 0.05) {
             return;
         }
-        // tongues torn off it that burn out in the air behind, and embers
-        for (int k = 0; k < 6; k++) {
-            double ph = (age * 0.13 + k / 6.0) % 1.0;
-            int s = seed + 13 * k + 97 * (int) (age * 0.13 + k / 6.0);
-            double side = (FireMesh.rand(s, 1) - 0.5) * 1.3;
-            double back = r * 0.9 + 3.4 * ph * speed;
-            FlameArt.lick(sink, x - wx * back - wz * side, y + r * (0.7 * (FireMesh.rand(s, 2) - 0.25)) + 0.9 * ph, z - wz * back + wx * side, -wx, 0.45, -wz, 1.35 * (1.0 - ph) * speed * form,
-                0.5 * (1.0 - ph) * form, 1.0, 1.0 - ph, 1.0, age, seed + 60 + k);
-        }
-        EMBERS.sparks(sink, x - wx * r, y, z - wz * r, 9, 3.0, 0.8, age % 12.0, 12.0, 0.09, seed + (int) (age / 12.0));
+        // the Haki it throws off behind it as it rolls
+        Dough.WILL.sparks(sink, x - wx * r * 0.7, y - r * 0.3, z - wz * r * 0.7, 12, 3.4, 0.8, age % 12.0, 12.0, 0.1, seed + (int) (age / 12.0));
     }
 
-    /** What flies out of the fire. */
-    private static final com.hexhaki.piece.matter.Matter EMBERS = new com.hexhaki.piece.matter.Matter(0x2A0A04, 0x5E1406, 0x9C2608, 0xD84A10, 0xF97A1C, 0xFFA834, 0xFFD062, 0xFFEBA6, 0xFFFBE8);
-
     /**
-     * The whirl's fire and Haki in the air round the feet (x, y, z): fire bent behind the ball (at {@code turn} radians, {@code reach} out) and
-     * behind the arm along its length, a band of Haki round the outside; {@code alpha} its strength.
+     * The whirl's Haki in the air round the feet (x, y, z): a band of it bent behind the ball (at {@code turn} radians, {@code reach} out), one
+     * round the outside, motes of it left hanging; {@code alpha} its strength.
      */
     public static void scorchWhirl(FireMesh.Sink sink, double x, double y, double z, double turn, double reach, double alpha, double age, int seed) {
         if (alpha < 0.02) {
             return;
         }
         double high = y + 1.35;
-        Dough.wake(EMBERS, sink, x, high, z, turn, reach, 2.2, 3.4, 5.2, 0.8 * alpha);
-        Dough.wake(EMBERS, sink, x, high, z, turn, reach, 1.5, 1.3, 7.2, 0.85 * alpha);
-        Dough.blaze(sink, x, high, z, turn, reach, 1.7, 3.8, 24, alpha, age, seed);
-        for (int k = 0; k < 3; k++) {
-            double f = (k + 0.6) / 3.4;
-            Dough.blaze(sink, x, high + 0.3 * Math.sin(k * 2.4), z, turn - 0.05, 1.0 + (reach - 2.6) * f, 0.8 + 0.2 * k, 1.1 + 1.0 * f, 6, alpha, age, seed + 30 + 20 * k);
-        }
+        Dough.wake(Dough.WILL, sink, x, high, z, turn, reach, 1.7, 1.5, 4.4, 0.8 * alpha);
         Dough.wake(Dough.WILL, sink, x, high, z, turn, reach + 2.4, 3.2, 1.1, 5.0, 0.85 * alpha);
         for (int k = 0; k < 9; k++) {
             double ph = (age * 0.07 + k / 9.0) % 1.0;
             double a = turn - 0.3 - 3.4 * ph;
             double d = reach * (0.75 + 0.5 * FireMesh.rand(seed, k + 90)) * (1.0 + 0.15 * ph);
-            (k % 3 == 0 ? Dough.WILL : EMBERS).mote(sink, x + Math.cos(a) * d, high + 2.2 * ph * (FireMesh.rand(seed, k + 95) - 0.2), z + Math.sin(a) * d, 0.17 * (1.0 - ph) + 0.03, 6.4,
+            (k % 3 == 0 ? Dough.CREAM : Dough.WILL).mote(sink, x + Math.cos(a) * d, high + 2.2 * ph * (FireMesh.rand(seed, k + 95) - 0.2), z + Math.sin(a) * d, 0.17 * (1.0 - ph) + 0.03, 6.4,
                 alpha * Math.sin(Math.PI * Math.min(1.0, ph + 0.15)));
         }
     }
 
-    /** How strong the column of fire is {@code t} ticks from the catch: from late in the whirl to just after the arm is raised. */
+    /** How strong the rings of air are {@code t} ticks from the catch: from late in the whirl to just after the arm is raised. */
     public static double scorchColumnAlpha(double t) {
         return smooth((t - MochiDraw.BUZZ_WHIRL + 10.0) / 4.0) * (1.0 - smooth((t - MochiDraw.BUZZ_RAISED - 2.0) / 4.0));
     }
 
-    /** Fire climbing after the arm as it rises: tongues winding up from (x, y, z), {@code top} high; {@code alpha} its strength. */
+    /** Air climbing after the arm as it rises: rings of it going up from (x, y, z), {@code top} high; {@code alpha} its strength. */
     public static void scorchColumn(FireMesh.Sink sink, double x, double y, double z, double top, double alpha, double age, int seed) {
         if (alpha < 0.02) {
             return;
         }
-        int n = com.hexhaki.piece.matter.Matter.count(18, 9);
-        for (int k = 0; k < n; k++) {
-            double ph = (age * 0.075 + (double) k / n) % 1.0;
-            double a = k * 2.4 + age * 0.32;
-            double wide = 1.5 * (1.0 - 0.45 * ph);
-            double size = Math.sin(Math.PI * Math.min(1.0, ph * 0.9 + 0.12)) * alpha;
-            FlameArt.lick(sink, x + Math.cos(a) * wide, y + 0.4 + top * ph, z + Math.sin(a) * wide, -Math.sin(a) * 0.8, 1.2, Math.cos(a) * 0.8, 2.3 * size, 0.85 * size, 1.0, 1.0 - 0.7 * ph,
-                0.6 * ph, age, seed + k);
+        for (int k = 0; k < 4; k++) {
+            double ph = (age * 0.09 + k / 4.0) % 1.0;
+            (k % 2 == 0 ? Dough.CREAM : Dough.WILL).front(sink, x, y + 0.3 + top * ph, z, 0, 1, 0, 1.0 + 1.3 * ph, 0.5, 0.9, 0.7 * alpha * Math.sin(Math.PI * ph), age, seed + k);
         }
     }
 
-    /** The mace on fire (the whole swing): flames all over the head at (x, y, z), {@code r} its radius. */
-    public static void scorchBall(FireMesh.Sink sink, double x, double y, double z, double r, double age, int seed) {
-        Dough.wreath(sink, x, y, z, r, 0, 0.35, 0, r * 1.25, 14, 1.0, age, seed + 40);
-    }
-
     /**
-     * The slam's fire at the ground (x, y, z), {@code age} ticks from it, over its explosion (MochiDraw.boom): two waves of Haki one after
-     * the other, sparks of it that hang, tongues of fire standing up all round, one after another, and burning down.
+     * The slam's Haki at the ground (x, y, z), {@code age} ticks from it, over its bang ({@link Dough#bang}): two waves of it one after the
+     * other, sparks of it that hang.
      */
     public static void scorchCrater(FireMesh.Sink sink, double x, double y, double z, double age, int seed) {
         if (age < 0 || age > 46.0) {
@@ -1071,17 +924,6 @@ public final class MochiV2 {
         }
         if (age < 26.0) {
             Dough.WILL.sparks(sink, x, y + s, z, 44, s * 9.0, 0.6, age, 26.0, 0.16 * s, seed + 3);
-        }
-        int n = com.hexhaki.piece.matter.Matter.count(16, 8);
-        for (int k = 0; k < n; k++) {
-            double t = (age - 3.0 - 5.0 * FireMesh.rand(seed, k + 10)) / (26.0 + 10.0 * FireMesh.rand(seed, k + 30));
-            if (t <= 0.0 || t >= 1.0) {
-                continue;
-            }
-            double a = k * 2.399963 + seed;
-            double d = s * (1.6 + 3.4 * Math.sqrt((k + 0.5) / n));
-            double tall = s * (1.3 + 1.1 * FireMesh.rand(seed, k + 50)) * ease(t * 5.0) * (1.0 - smooth((t - 0.35) / 0.65));
-            FlameArt.lick(sink, x + Math.cos(a) * d, y - 0.05, z + Math.sin(a) * d, Math.cos(a) * 0.2, 1.0, Math.sin(a) * 0.2, tall, tall * 0.42, 1.0, 1.0 - 0.8 * t, age, seed + 70 + k);
         }
     }
 }

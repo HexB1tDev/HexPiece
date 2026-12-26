@@ -178,11 +178,8 @@ public final class MeraFx {
         double[] back = com.hexhaki.piece.pika.LightArt.firstPersonFingertip(-0.95);
         double power = Math.min(1.0, 0.25 + age / 10.0) * (since != null ? 1.0 : 0.6);
         double ready = since != null ? ready(age) : 0.0;
-        MeraArt.arm(sink, back[0], back[1], back[2], fist[0], fist[1], fist[2], power, ready, OWN_SLIM, clock + partial, id);
+        MeraArt.arm(sink, back[0], back[1], back[2], fist[0], fist[1], fist[2], power, ready, clock + partial, id);
     }
-
-    /** How big one's own flames are in the first person, right before the eye. */
-    static final double OWN_SLIM = 0.42;
 
     /** How ready the fist is {@code age} ticks into its charge (0 to 1 over the charge's last third). */
     static double ready(double age) {
@@ -505,9 +502,6 @@ public final class MeraFx {
             Vec3 c = MeraMoves.sunAt(feet, yaw, radius);
             if (!far(c, cam)) {
                 MeraArt.sun(SINK, c.f_82479_ - cx, c.f_82480_ - cy, c.f_82481_ - cz, radius, time, e.getKey());
-                // (the hand is right under it: MeraMoves.SUN_HIGH)
-                MeraArt.gather(SINK, c.f_82479_ - cx, c.f_82480_ - cy, c.f_82481_ - cz, radius, c.f_82479_ - cx, c.f_82480_ - MeraMoves.SUN_HIGH - cy, c.f_82481_ - cz, time,
-                    e.getKey());
             }
             if (!firstPerson(e.getKey())) {
                 arm(player, cam, partial, 0.6 * Math.min(1.0, 0.25 + age / 10.0), 0.0, time);

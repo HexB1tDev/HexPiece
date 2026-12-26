@@ -90,7 +90,7 @@ public final class MochiFx {
         final java.util.Set<Integer> victims = new java.util.HashSet<>();
         double rolled;
         Vec3 last;
-        /** 3.6.6: Scorching Buzz Cut's (the fire over it: MochiV2.scorch*; 3.6.8: two more turns, a bigger crater). */
+        /** 3.6.6: Scorching Buzz Cut's (the Haki over it: MochiV2.scorch*; 3.6.8: two more turns, a bigger crater). */
         boolean scorch;
 
         double turns() {
@@ -1438,16 +1438,14 @@ public final class MochiFx {
                 MochiDraw.buzzMace(SINK, arm[0] - cx, arm[1] - cy, arm[2] - cz, arm[3], arm[4], arm[5], arm[6], MochiDraw.buzzSwell(t), bend[0],
                     bend[1], bend[2], bend[3], t, b.seed, b.scorch);
                 if (b.scorch) {
-                    com.hexhaki.piece.mochi.MochiV2.scorchBall(SINK, arm[0] + arm[3] * arm[6] - cx, arm[1] + arm[4] * arm[6] - cy,
-                        arm[2] + arm[5] * arm[6] - cz, MochiDraw.buzzBall(t) * MochiDraw.LEAN_GIRTH, t, b.seed);
                     com.hexhaki.piece.mochi.MochiV2.scorchColumn(SINK, at.f_82479_ - cx, at.f_82480_ - cy, at.f_82481_ - cz, 6.5,
                         com.hexhaki.piece.mochi.MochiV2.scorchColumnAlpha(t), t, b.seed + 13);
                 }
                 if (t >= MochiDraw.BUZZ_HIT && t < MochiDraw.BUZZ_WHIRL + 4) {
                     double a = Math.min(1.0, (t - MochiDraw.BUZZ_HIT) / 6.0) * (1.0 - Math.max(0.0, (t - MochiDraw.BUZZ_WHIRL) / 4.0));
-                    // Scorching: the white swirl faint under its ring of fire (the reference's disc is fire and dark bands)
+                    // (the awakened one: its white swirl a little fainter under its bands of Haki)
                     MochiDraw.buzzVortex(SINK, at.f_82479_ - cx, at.f_82480_ - cy, at.f_82481_ - cz, Math.atan2(arm[5], arm[3]), arm[6],
-                        b.scorch ? a * 0.4 : a);
+                        b.scorch ? a * 0.75 : a);
                     if (b.scorch) {
                         com.hexhaki.piece.mochi.MochiV2.scorchWhirl(SINK, at.f_82479_ - cx, at.f_82480_ - cy, at.f_82481_ - cz,
                             Math.atan2(arm[5], arm[3]), arm[6], a, t, b.seed + 9);
@@ -1470,7 +1468,7 @@ public final class MochiFx {
                     k.scorch ? MochiDraw.SCORCH_CRATER_SCALE : 1.0);
                 if (k.scorch) {
                     // the awakened version's far larger explosion, as big as its blast (server/MochiMoves.SCORCH_BLAST)
-                    MochiDraw.boom(SINK, k.at.f_82479_ - cx, k.at.f_82480_ + 0.5 - cy, k.at.f_82481_ - cz, MochiDraw.SCORCH_BOOM_SIZE, age, k.seed + 31);
+                    com.hexhaki.piece.mochi.Dough.bang(SINK, k.at.f_82479_ - cx, k.at.f_82480_ + 0.8 - cy, k.at.f_82481_ - cz, MochiDraw.SCORCH_BOOM_SIZE, age, k.seed + 31);
                 }
                 if (k.scorch) {
                     com.hexhaki.piece.mochi.MochiV2.scorchCrater(SINK, k.at.f_82479_ - cx, k.at.f_82480_ - cy, k.at.f_82481_ - cz, age, k.seed + 15);

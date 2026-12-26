@@ -32,7 +32,7 @@ public final class MochiSounds {
     public static final String INFLATE = "piece.mochi.inflate";
     /** A burning fist let go. */
     public static final String FIRE = "piece.mochi.fire";
-    /** Grilled dough blowing up. */
+    /** Dough blowing up. */
     public static final String BOOM = "piece.mochi.boom";
     /** Buzz Cut's ball driven into the ground. */
     public static final String CRASH = "piece.mochi.crash";

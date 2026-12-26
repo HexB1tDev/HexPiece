@@ -333,7 +333,7 @@ public final class MochiShots {
                 }
             }
             case "mbuzz", "mscorch" -> {
-                // 3.6.6 |mscorch:age: Scorching Buzz Cut (the same, the wheel spiked and on fire, the whirl's ring of fire and Haki, the
+                // 3.6.6 |mscorch:age: Scorching Buzz Cut (the same, the wheel spiked, the whirl's ring of Haki, the
                 // column of fire, the ball on fire, the slam's fire and the great block)
                 boolean scorch = move[0].equals("mscorch");
                 // 3.6.3 |mbuzz:age: Buzz Cut Mochi from the press: the wheel rolling along +z from the origin (speeding up), the body 10
@@ -381,10 +381,6 @@ public final class MochiShots {
                     com.hexhaki.piece.mochi.MochiDraw.buzzSwell(t), t, turns);
                 if (armOut) com.hexhaki.piece.mochi.MochiDraw.buzzMace(sink, arm[0] - ex, arm[1] - ey, arm[2] - ez, arm[3], arm[4], arm[5], arm[6],
                     com.hexhaki.piece.mochi.MochiDraw.buzzSwell(t), bend[0], bend[1], bend[2], bend[3], t, 7, scorch);
-                if (scorch && armOut) {
-                    com.hexhaki.piece.mochi.MochiV2.scorchBall(sink, arm[0] + arm[3] * arm[6] - ex, arm[1] + arm[4] * arm[6] - ey, arm[2] + arm[5] * arm[6] - ez,
-                        com.hexhaki.piece.mochi.MochiDraw.buzzBall(t) * com.hexhaki.piece.mochi.MochiDraw.LEAN_GIRTH, t, 7);
-                }
                 if (scorch) {
                     double col = com.hexhaki.piece.mochi.MochiV2.scorchColumnAlpha(t);
                     com.hexhaki.piece.mochi.MochiV2.scorchColumn(sink, -ex, -ey, rolled - ez, 6.5, col, t, 13);
@@ -405,7 +401,7 @@ public final class MochiShots {
                     double turn = Math.atan2(arm[5], arm[3]);
                     double a = Math.min(1.0, (t - com.hexhaki.piece.mochi.MochiDraw.BUZZ_HIT) / 6.0)
                         * (1.0 - Math.max(0.0, (t - com.hexhaki.piece.mochi.MochiDraw.BUZZ_WHIRL) / 4.0));
-                    com.hexhaki.piece.mochi.MochiDraw.buzzVortex(sink, -ex, -ey, rolled - ez, turn, arm[6], scorch ? a * 0.4 : a);
+                    com.hexhaki.piece.mochi.MochiDraw.buzzVortex(sink, -ex, -ey, rolled - ez, turn, arm[6], scorch ? a * 0.75 : a);
                     if (scorch) {
                         com.hexhaki.piece.mochi.MochiV2.scorchWhirl(sink, -ex, -ey, rolled - ez, turn, arm[6], a, t, 9);
                     }
@@ -415,7 +411,7 @@ public final class MochiShots {
                 }
                 if (t >= com.hexhaki.piece.mochi.MochiDraw.BUZZ_SLAM) {
                     if (scorch) {
-                        com.hexhaki.piece.mochi.MochiDraw.boom(sink, bx - ex, 0.5 - ey, bz - ez, com.hexhaki.piece.mochi.MochiDraw.SCORCH_BOOM_SIZE,
+                        com.hexhaki.piece.mochi.Dough.bang(sink, bx - ex, 0.8 - ey, bz - ez, com.hexhaki.piece.mochi.MochiDraw.SCORCH_BOOM_SIZE,
                             t - com.hexhaki.piece.mochi.MochiDraw.BUZZ_SLAM, 42);
                     }
                     com.hexhaki.piece.mochi.MochiDraw.buzzCrater(sink, bx - ex, -ey, bz - ez, t - com.hexhaki.piece.mochi.MochiDraw.BUZZ_SLAM, 11,

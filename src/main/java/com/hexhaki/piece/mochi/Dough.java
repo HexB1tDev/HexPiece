@@ -697,6 +697,55 @@ public final class Dough {
         splash(sink, x, y, z, 0, 1, 0, Math.min(2.4, radius * 0.6), 14, Double.NaN, age, 20.0, MochiArt.MOCHI, seed + 40);
     }
 
+    /** How long a {@link #bang} {@code radius} blocks across lasts. */
+    public static double bangLife(double radius) {
+        return 20.0 + 2.2 * Math.min(8.0, radius);
+    }
+
+    /**
+     * Dough blowing up at (x, y, z), {@code radius} blocks, with no fire in it: a white flash, crowns of dough leaping out every way, drops
+     * flung out on their strings, a cloud of flour rolling off it, a wave of air and one of the awakened Haki. Every blast of the fruit but
+     * the grilled ones (Z) is this one: only grilled mochi burns.
+     */
+    public static void bang(FireMesh.Sink sink, double x, double y, double z, double radius, double age, int seed) {
+        double life = bangLife(radius);
+        if (age < 0.0 || age > life) {
+            return;
+        }
+        double u = age / life;
+        if (age < 6.0) {
+            CREAM.flare(sink, x, y, z, radius * (0.9 + 0.12 * age), 7.8, Math.pow(1.0 - age / 6.0, 1.4));
+        }
+        double pace = CROWN_LIFE / (13.0 + radius);
+        for (int k = 0; k < 4; k++) {
+            double a = GOLDEN * k + seed;
+            double lean = k == 0 ? 0.0 : 1.05;
+            crown(sink, x, y, z, Math.sin(lean) * Math.cos(a), Math.cos(lean), Math.sin(lean) * Math.sin(a), radius * (k == 0 ? 0.95 : 0.7), (age - 0.5 * k) * pace, MochiArt.MOCHI, seed + k);
+        }
+        double out = ease(u * 1.6);
+        int n = Matter.count(7, 4);
+        for (int i = 0; i < n; i++) {
+            double a = GOLDEN * i + seed * 1.7;
+            double up = 0.75 - 1.1 * (i + 0.5) / n;
+            double flat = Math.sqrt(1.0 - up * up);
+            double d = radius * (0.2 + 0.75 * out);
+            double r = radius * (0.2 + 0.2 * out) * (0.8 + 0.4 * rnd(seed, i + 20));
+            com.hexhaki.piece.suna.SandMatter.cloud(CREAM, sink, x + Math.cos(a) * flat * d, y + up * d + radius * 0.15 * u, z + Math.sin(a) * flat * d, r, 0.95, 4.6, smooth((u - 0.18 - 0.12 * rnd(seed, i)) / 0.6),
+                0.92 * Math.min(1.0, age / 2.0), age * 0.7, seed + 30 + i);
+        }
+        double f = age / 13.0;
+        if (f < 1.0) {
+            CREAM.front(sink, x, y, z, 0, 1, 0, radius * (0.4 + 1.8 * ease(f)), radius * 0.16, 0.8, 0.85 * (1.0 - f) * (1.0 - f), age, seed);
+        }
+        double g = (age - 1.5) / 12.0;
+        if (g > 0.0 && g < 1.0) {
+            double a = seed * 1.3;
+            WILL.front(sink, x, y, z, 0.6 * Math.cos(a), 0.8, 0.6 * Math.sin(a), radius * (0.3 + 1.45 * ease(g)), radius * 0.13, 0.4, 0.8 * (1.0 - g) * (1.0 - g), age, seed + 9);
+        }
+        WILL.sparks(sink, x, y, z, 14, radius * 1.6, 0.8, age, Math.min(life, 20.0), 0.05 + radius * 0.03, seed + 11);
+        splash(sink, x, y, z, 0, 1, 0, Math.min(2.6, radius * 0.65), 16, Double.NaN, age, 22.0, MochiArt.MOCHI, seed + 40);
+    }
+
     // ------------------------------------------------------------------------------------------------------ Haki and wind
 
     /** How long a burst of the awakened Haki lasts. */
@@ -770,28 +819,6 @@ public final class Dough {
                 LAST[0] = heart;
                 LAST[1] = edge;
             }
-        }
-    }
-
-    /**
-     * The fire behind something burning swung round (x, y, z) at {@code reach} blocks, now at the angle {@code turn}: tongues {@code tall} long
-     * blown back along the last {@code sweep} radians of its way, each smaller and redder than the one before it.
-     */
-    public static void blaze(FireMesh.Sink sink, double x, double y, double z, double turn, double reach, double sweep, double tall, int most, double alpha, double time, int seed) {
-        if (alpha < 0.05 || tall < 0.05) {
-            return;
-        }
-        int n = Matter.count(most, Math.max(3, most / 2));
-        for (int i = 0; i < n; i++) {
-            double f = (i + 0.35) / n;
-            double a = turn - sweep * f;
-            double c = Math.cos(a);
-            double s = Math.sin(a);
-            double off = (rnd(seed, i) - 0.5) * tall * 0.55;
-            double level = (rnd(seed, i + 40) - 0.5) * tall * 0.5;
-            double left = (1.0 - f) * alpha;
-            FlameArt.lick(sink, x + c * (reach + off), y + level, z + s * (reach + off), s + c * 0.25, 0.35 + 0.3 * f, -c + s * 0.25, tall * (0.35 + 0.65 * left) * (0.8 + 0.4 * rnd(seed, i + 80)),
-                tall * 0.4 * (0.3 + 0.7 * left), 1.0, 1.0 - 0.85 * f, 0.5 + 0.5 * f, time, seed + 120 + i);
         }
     }
 

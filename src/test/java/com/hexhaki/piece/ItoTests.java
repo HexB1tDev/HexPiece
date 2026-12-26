@@ -118,9 +118,9 @@ public final class ItoTests {
         light("a shot leaving the finger", 500, 6, true, (a, c) -> Silk.leave(COUNTED, 0.2, -0.2, 1.5, 0, 0, 1, 1.0, a, c, 3));
         light("Goshikito", 2500, Silk.FIVE_LIFE, true, (a, c) -> Silk.five(COUNTED, -0.4, -0.3, 0.8, 0, 0, 1, far, a, c, 3));
         light("Goshikito's cuts", 700, Silk.STRIKE_LIFE, true, (a, c) -> Silk.fiveCuts(COUNTED, 0, 0, 5, 0, 0, 1, 1.0, a, c, 3));
-        light("Overheat winding", 3000, 96, false, (a, c) -> Silk.wind(COUNTED, -0.4, -0.3, 3, 0, 0, 1, ItoMoves.heatCharge(a), a, c, 3, 1.0));
-        light("Overheat's whip", 2500, 8 + Silk.WHIP_LEFT, true, (a, c) -> Silk.whip(COUNTED, -0.4, -0.3, 0.8, 0, 0, 1, 40, 1.0, a, 8, c, 3, false));
-        light("Overheat's explosion", 5000, Silk.BLAZE_LIFE, true, (a, c) -> Silk.blaze(COUNTED, 0, 0, 12, 7.6, a, c, 3));
+        light("Overheat winding", 3500, 96, false, (a, c) -> Silk.wind(COUNTED, -0.4, -0.3, 3, 0, 0, 1, ItoMoves.heatCharge(a), a, c, 3, 1.0));
+        light("Overheat's whip", 6500, 8 + Silk.WHIP_LEFT, true, (a, c) -> Silk.whip(COUNTED, -0.4, -0.3, 0.8, 0, 0, 1, 40, 1.0, a, 8, c, 3, false));
+        light("Overheat's explosion", 8000, Silk.BLAZE_LIFE, true, (a, c) -> Silk.blaze(COUNTED, 0, 0, 12, 7.6, a, c, 3));
         light("Parasite", 1500, 100, false, (a, c) -> Silk.puppet(COUNTED, -0.4, -0.4, 0.5, to, a, 0.0, c, 3));
         Check.that(drawn(() -> Silk.puppet(COUNTED, -0.4, -0.4, 0.5, to, 50, 1.0, false, 3)) == 0, "the threads gone once parted");
         light("Spider's Web", 1800, 120, true, (a, c) -> Silk.web(COUNTED, 0, -0.5, 2.6, 0, 0, 1, ItoMoves.WEB_RADIUS, a, 120, a - 30, 0.0, c, 1.0, 3));

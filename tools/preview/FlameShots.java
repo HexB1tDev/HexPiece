@@ -156,7 +156,7 @@ public final class FlameShots extends MoveScene {
                 double[] back = com.hexhaki.piece.pika.LightArt.firstPersonFingertip(-0.95);
                 double ready = Math.max(0.0, Math.min(1.0, (t - MeraMoves.FIST_CHARGE * 0.66) / (MeraMoves.FIST_CHARGE * 0.34)));
                 if (t < MeraMoves.FIST_CHARGE) {
-                    MeraArt.arm(this.sink, back[0], back[1], back[2], fist[0], fist[1], fist[2], Math.min(1.0, 0.25 + t / 10.0), ready, 0.42, t, 3);
+                    MeraArt.arm(this.sink, back[0], back[1], back[2], fist[0], fist[1], fist[2], Math.min(1.0, 0.25 + t / 10.0), ready, t, 3);
                 }
                 double gone = (t - MeraMoves.FIST_CHARGE) * MeraMoves.FIST_SPEED;
                 if (gone >= 0.0 && gone < 20.0) {
@@ -234,7 +234,6 @@ public final class FlameShots extends MoveScene {
                     MeraArt.sun(this.sink, p[0] - ex, p[1] - ey, p[2] - ez, radius, t, 8);
                     double[] a = this.rightArm(0.08);
                     double[] b = this.rightArm(1.0);
-                    MeraArt.gather(this.sink, p[0] - ex, p[1] - ey, p[2] - ez, radius, b[0] - ex, b[1] - ey, b[2] - ez, t, 8);
                     MeraArt.arm(this.sink, a[0] - ex, a[1] - ey, a[2] - ez, b[0] - ex, b[1] - ey, b[2] - ez, 0.6 * Math.min(1.0, 0.25 + t / 10.0), 0.0, t, 3);
                 } else if (t < lands) {
                     double[] f = sunFlight(t - SUN_GOES);

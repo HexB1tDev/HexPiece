@@ -361,15 +361,15 @@ public final class Magnet {
         double len = length * (1.0 + 0.1 * Math.sin(time * 2.3 + seed) + 0.07 * Math.sin(time * 4.9 + seed * 2.0));
         FireMesh.basis(out.x(), out.y(), out.z(), AXES);
         double ax = AXES[0], ay = AXES[1], az = AXES[2], bx = AXES[3], by = AXES[4], bz = AXES[5];
-        int n = el > length * 14.0 ? 2 : Matter.count(length > 1.5 ? 6 : 4, 3);
+        int n = el > length * 14.0 ? 2 : Matter.count(length > 1.5 ? 4 : 3, 2);
         for (int i = 0; i < n; i++) {
             double a = TURN * i / n + seed + time * 0.21;
             double c = Math.cos(a), s = Math.sin(a), r = width * 0.5;
             double dx = ax * c + bx * s, dy = ay * c + by * s, dz = az * c + bz * s;
             FlameArt.lick(sink, o.x() + dx * r, o.y() + dy * r, o.z() + dz * r, out.x() + dx * 0.13, out.y() + dy * 0.13, out.z() + dz * 0.13, len * (0.72 + 0.4 * rnd(seed, i)), width * 1.7,
-                0.92 * alpha, 0.9, 0.0, time * 3.1 + i * 2.0, seed + i);
+                0.92 * alpha, 0.9, time * 3.1 + i * 2.0, seed + i);
         }
-        FlameArt.lick(sink, o.x(), o.y(), o.z(), out.x(), out.y(), out.z(), len * 1.12, width * 2.1, alpha, 1.0, 0.0, time * 3.4, seed + 17);
+        FlameArt.lick(sink, o.x(), o.y(), o.z(), out.x(), out.y(), out.z(), len * 1.12, width * 2.1, alpha, 1.0, time * 3.4, seed + 17);
         // the spike of it, white-hot
         int sides = length > el * 0.12 ? 8 : 5;
         int base = HOT.light(8.0, alpha), waist = HOT.light(7.2, 0.9 * alpha), end = HOT.light(5.4, 0.0);
