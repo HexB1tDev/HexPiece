@@ -34,6 +34,9 @@ abstract class MoveScene {
     double tick;
     double[] me = {0.0, 0.0, 0.0};
     double myYaw;
+    /** The user's body is not drawn (it is something else now), or their arms are not. */
+    boolean gone;
+    boolean armless;
     /** The user as drawn (their parts' frames), once the effects are asked for. */
     People.Body user;
     /** Everybody else, drawn as they stand. */
@@ -142,7 +145,10 @@ abstract class MoveScene {
         user.z = this.me[2];
         user.yaw = this.myYaw;
         user.pose = this.clip == null ? null : BoltShots.pose(this.clip, this.tick);
-        user.draw(to);
+        user.armless = this.armless;
+        if (!this.gone) {
+            user.draw(to);
+        }
         for (People.Body b : this.others) {
             b.draw(to);
         }

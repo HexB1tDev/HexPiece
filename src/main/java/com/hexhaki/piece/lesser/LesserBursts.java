@@ -58,17 +58,15 @@ public final class LesserBursts {
     public static final int SHARI_TRAIL = 15;
     /** Dust kicked up behind the wheels. */
     public static final int SHARI_DUST = 16;
-    /** The Beri body bursting apart or hitting: berries flying out, a blue ring, glints. */
-    public static final int BERI_POP = 17;
     /** Protective Clothing and Disguise: ribbons of cloth spiralling in round the body and sewn on. */
-    public static final int FUKU_CLOTH = 18;
+    public static final int FUKU_CLOTH = 17;
     /** A Fuku change: a poof of smoke with scraps of cloth tumbling out of it. */
-    public static final int FUKU_POOF = 19;
+    public static final int FUKU_POOF = 18;
     /**
      * The Magical Root eaten (treasure/MagicalRootItem): roots climb the body, draw the fruit's power (its colour the tint) out of the
      * chest, out before the eyes along its way, and tear it free there: it flies away into the sky.
      */
-    public static final int UPROOT = 20;
+    public static final int UPROOT = 19;
 
     /** The air's whites. */
     public static final int AIR_WHITE = 0xF4F8FC;
@@ -94,8 +92,6 @@ public final class LesserBursts {
     public static final int STEEL = 0xC9D3DD;
     /** The cloths a Fuku user sews. */
     public static final int[] CLOTH = {0xC8303C, 0x2E4FB8, 0xE8B53A, 0x2F9E6B};
-    /** The berry's lighter blue (rings and glints). */
-    public static final int BERRY_LIGHT = 0x8FA8FF;
 
     /** A thrown rock's fall (blocks a tick, each tick). */
     static final double GRAVITY = 0.045;
@@ -137,7 +133,6 @@ public final class LesserBursts {
             case BANE_LAUNCH -> 16;
             case SHARI_SPARKS -> 12;
             case SHARI_DUST -> 18;
-            case BERI_POP -> 12;
             case FUKU_CLOTH -> 28;
             case FUKU_POOF -> 26;
             case UPROOT -> 52;
@@ -228,7 +223,6 @@ public final class LesserBursts {
             case BANE_LAUNCH -> baneLaunch(sink, x, y, z, wx, wy, wz, size, age, life, seed);
             case SHARI_SPARKS -> shariSparks(sink, x, y, z, wx, wy, wz, size, age, life, seed);
             case SHARI_DUST -> shariDust(sink, x, y, z, wx, wz, size, age, life, seed);
-            case BERI_POP -> beriPop(sink, x, y, z, size, age, life, seed);
             case FUKU_CLOTH -> fukuCloth(sink, x, y, z, age, life, seed);
             case FUKU_POOF -> fukuPoof(sink, x, y, z, age, life, seed);
             case UPROOT -> uproot(sink, x, y, z, wx, wz, rgb, age, life, seed);
@@ -1067,33 +1061,6 @@ public final class LesserBursts {
         double s = Math.max(0.3, size);
         dust(sink, x - wx * 0.6 * ease(u), y + 0.15 + 0.35 * u, z - wz * 0.6 * ease(u), (0.18 + 0.32 * ease(u)) * s, 0.62,
             0.45 * Math.min(1.0, age / 2.0) * (1.0 - u), age, seed);
-    }
-
-    // ------------------------------------------------------------------------------------------------------------ Beri Beri no Mi
-
-    static void beriPop(FireMesh.Sink sink, double x, double y, double z, double size, double age, double life, int seed) {
-        double s = Math.max(0.4, size);
-        double u = age / life;
-        if (age < 3.0) {
-            FireMesh.shell(sink, x, y, z, 0.35 * s, BERRY_LIGHT, 0.55 * (1.0 - age / 3.0), 0.0);
-        }
-        FireMesh.ring(sink, x, y, z, 0, 1, 0, (0.3 + 1.1 * ease(u)) * s, 0.14 * s, 0.1 * s, BERRY_LIGHT, 0.7 * (1.0 - u));
-        // little berries popping out and shrinking away
-        int n = 8;
-        for (int k = 0; k < n; k++) {
-            int sd = seed * 13 + k;
-            double a = Math.PI * 2.0 * (k + r(sd, 1) * 0.5) / n;
-            double e = (r(sd, 2) - 0.4) * 1.2;
-            double d = (0.25 + 0.9 * ease(u)) * s;
-            LesserArt.berry(sink, x + Math.cos(a) * Math.cos(e) * d, y + Math.sin(e) * d, z + Math.sin(a) * Math.cos(e) * d,
-                0.09 * s * (1.0 - u * u), LesserArt.BERRY, 1.0);
-        }
-        for (int k = 0; k < 4; k++) {
-            int sd = seed * 17 + k;
-            double a = r(sd, 1) * 6.283;
-            double d = (0.2 + 0.6 * ease(u)) * s;
-            glint(sink, x + Math.cos(a) * d, y + (r(sd, 2) - 0.5) * 0.6 * s, z + Math.sin(a) * d, 0.18 * s * (1.0 - u), BERRY_LIGHT, 1.0 - u);
-        }
     }
 
     // ------------------------------------------------------------------------------------------------------------ Fuku Fuku no Mi

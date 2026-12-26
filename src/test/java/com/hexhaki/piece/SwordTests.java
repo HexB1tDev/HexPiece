@@ -1069,6 +1069,7 @@ public final class SwordTests {
                 || java.util.Arrays.stream(com.hexhaki.piece.hie.HieSounds.OWN).anyMatch(e -> e[0].equals(event.group(1)))
                 || java.util.Arrays.stream(com.hexhaki.piece.gear.GearSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1)))
                 || java.util.Arrays.stream(com.hexhaki.piece.noro.NoroSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1)))
+                || java.util.Arrays.stream(com.hexhaki.piece.beri.BerrySounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1)))
                 || java.util.Arrays.stream(com.hexhaki.piece.LesserSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1))) // 5.0.7
                 || java.util.Arrays.stream(com.hexhaki.piece.soru.SoruSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1))) // 5.2.8
                 || java.util.Arrays.stream(com.hexhaki.piece.supa.SupaSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1)))
@@ -1242,6 +1243,7 @@ public final class SwordTests {
         fruitSounds("mera", com.hexhaki.piece.mera.MeraSounds.EVENTS, 15);
         fruitSounds("suna", com.hexhaki.piece.suna.SunaSounds.EVENTS, 17);
         fruitSounds("noro", com.hexhaki.piece.noro.NoroSounds.EVENTS, 18);
+        fruitSounds("beri", com.hexhaki.piece.beri.BerrySounds.EVENTS, 12);
         // 3.1.9: the Hie Hie no Mi's (tools/hie_sounds.py)
         webSounds("hie", com.hexhaki.piece.hie.HieSounds.EVENTS, 11);
         // 3.2.3: the Nika fruit's transformation drums (tools/gear_sounds.py)

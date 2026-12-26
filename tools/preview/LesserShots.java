@@ -9,7 +9,6 @@
  * See LICENSE, LEGAL.md and CREDITS.md.
  */
 import com.hexhaki.piece.dragon.FireMesh;
-import com.hexhaki.piece.lesser.LesserArt;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
@@ -20,7 +19,7 @@ import java.util.List;
 import javax.imageio.ImageIO;
 
 /**
- * 5.0.8: the lesser fruits' drawings (lesser/LesserArt) on paper, to judge them: every quad projected from a camera, sorted far to near
+ * 5.0.8: the lesser fruits' drawings (lesser/LimbArt, lesser/LesserBursts) on paper, to judge them: every quad projected from a camera, sorted far to near
  * and painted in its corners' mean colour over a sky and a grass floor, with a grey player's outline for scale. Usage: java -cp
  * build/preview:build/classes LesserShots OUT.png
  */
@@ -111,20 +110,11 @@ public final class LesserShots {
         yaw = Math.PI;
         pitch = -0.12;
         BufferedImage[] shots = {
-            shot(w, h, () -> LesserArt.body(SINK, 0, 0, 0, 180, 0.0, 0, 1.0), "Beri: together (spread 0)"),
-            shot(w, h, () -> LesserArt.body(SINK, 0, 0, 0, 180, 1.0, 7, 1.0), "Beri: Body Separation (spread 1)"),
             shot(w, h, () -> {
-                for (int i = 0; i < 3; i++) {
-                    LesserArt.berry(SINK, -0.6 + 0.6 * i, 1.3, -1.0 - i * 0.7, 0.22, LesserArt.BERRY, 1.0);
-                }
-            }, "Beri: Sphere Strike's spheres"),
-            shot(w, h, () -> {
-                double keep = yaw;
                 com.hexhaki.piece.lesser.LimbArt.wheel(SINK, -0.15, 0.3, 0, new double[] {0, 0, 1}, new double[] {1, 0, 0}, 0.3, 0.15,
                     0.6, 0.0);
                 com.hexhaki.piece.lesser.LimbArt.wheel(SINK, 0.15, 0.3, 0, new double[] {0, 0, 1}, new double[] {1, 0, 0}, 0.3, 0.15,
                     0.9, 0.0);
-                LesserArt.berry(SINK, 0, 1.1, 0, 0.0, LesserArt.BERRY, 0.0);
             }, "Shari: Wheel Drive (legs), from the side"),
         };
         BufferedImage sheet = new BufferedImage(w * 2, h * 2, BufferedImage.TYPE_INT_RGB);

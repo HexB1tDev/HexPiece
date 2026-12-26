@@ -438,6 +438,13 @@ public final class HandMoves {
         {21, 0, 0, 0, 0, 0, 0}};
     static final double[][] NORO_FOLD = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.22, 0.08, -0.12, 6, -30, -18}, {8, -0.24, 0.04, -0.2, 0, 26, 8}, {11, -0.25, 0.03, -0.2, 0, 27, 8},
         {17, 0, 0, 0, 0, 0, 0}};
+    /**
+     * The Beri Beri no Mi (tools/beri_anims.py): drawn in close and thrown open as the body bursts; thrown open out of the clap; thrust out
+     * for the arms' balls. While the body is balls the hand is one of them and out of the view (client/beri/BeriFx.handAway).
+     */
+    static final double[][] BERI_SPLIT = {{0, 0, 0, 0, 0, 0, 0}, {2, -0.3, -0.02, 0.06, -4, 30, 14}, {3.4, 0.2, 0.08, -0.14, 6, -30, -20}, {7, 0.16, 0.05, -0.1, 4, -24, -14}, {12, 0, 0, 0, 0, 0, 0}};
+    static final double[][] BERI_CLAP = {{0, -0.28, -0.04, 0.02, -4, 28, 12}, {2.4, 0.18, 0.09, -0.14, 8, -28, -18}, {7, 0.12, 0.05, -0.08, 4, -18, -10}, {14, 0, 0, 0, 0, 0, 0}};
+    static final double[][] BERI_STRIKE = {{0, 0, 0, 0, 0, 0, 0}, {1.2, 0.07, -0.03, 0.1, -6, -8, -6}, {2.6, -0.16, 0.06, -0.3, 4, 12, 0}, {14, -0.12, 0.02, -0.22, 2, 8, 0}, {20, 0, 0, 0, 0, 0, 0}};
 
     record Move(double[][] track, double tremble) {
     }
@@ -597,14 +604,16 @@ public final class HandMoves {
             case "soru_blitz" -> new Move(SORU_BLITZ, 0.5); // 5.3.1: Heavenly Feuer Blitz (straining against the storm)
             case "soru_ride" -> new Move(SORU_RIDE, 0); // 5.3.0: Thundercloud Rider (steady: the tremble is a shake, not a sway)
             // 5.8.6: the common and uncommon fruits' own clips (tools/lesser_anims.py): the springs' punch and wind-up and launch, the
-            // hops, the cannon's dive; the wheels' ride and strike; the berries flung apart; the bomb's push
+            // hops, the cannon's dive; the wheels' ride and strike; the bomb's push
             case "bane_punch", "shari_strike" -> new Move(JAB, 0);
             case "bane_coil" -> new Move(MELT, 0.3);
             case "bane_launch" -> new Move(UP, 0);
             case "bane_hop" -> new Move(KICK, 0);
             case "bane_cannon", "bomu_propel" -> new Move(THRUST, 0);
             case "shari_drive" -> new Move(COCKED, 0.25);
-            case "beri_scatter" -> new Move(SIDE_QUICK, 0);
+            case "beri_split" -> new Move(BERI_SPLIT, 0);
+            case "beri_clap", "beri_scatter" -> new Move(BERI_CLAP, 0);
+            case "beri_strike" -> new Move(BERI_STRIKE, 0);
             // 6.2.7: the Ushi Ushi no Mi's human moves (tools/ushi_anims.py)
             case "ushi_shigan" -> new Move(SHIGAN, 0);
             case "ushi_rankyaku" -> new Move(USHI_KICK, 0);

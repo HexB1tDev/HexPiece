@@ -86,10 +86,17 @@ public final class Lesser {
         long chargeUntil = -1;
         Vec3 chargeWay = Vec3.f_82478_;
         // Beri Beri
+        /** Where the user was a tick ago and how they have been going since (blocks a tick): their own steps, which no motion on the server shows. */
+        Vec3 stood;
+        Vec3 going = Vec3.f_82478_;
+        long splitSince = -1;
         long splitUntil = -1;
+        long clapAt = -1;
         long scatterAt = -1;
         Vec3 scatterTo;
-        final List<Sphere> spheres = new ArrayList<>();
+        Vec3 scatterWay = Vec3.f_82478_;
+        long bouncedAt;
+        final List<BeriKit.Shot> shots = new ArrayList<>();
         // Fuku Fuku
         long disguiseUntil = -1;
         String form;
@@ -107,19 +114,6 @@ public final class Lesser {
         Bomb(Vec3 at, Vec3 v) {
             this.at = at;
             this.v = v;
-        }
-    }
-
-    /** A sphere of the body sent out (Beri Beri's Sphere Strike): where it is, its way out, its age, whom it has struck. */
-    static final class Sphere {
-        Vec3 at;
-        final Vec3 way;
-        int age;
-        final Set<Integer> struck = new HashSet<>();
-
-        Sphere(Vec3 at, Vec3 way) {
-            this.at = at;
-            this.way = way;
         }
     }
 
@@ -364,6 +358,10 @@ public final class Lesser {
         boolean defending = s != null && now < s.defenseUntil;
         boolean physical = physical(source);
         boolean haki = physical && haki(source);
+        if (fruit == Fruit.BERI && BeriKit.scattered(s) && source.m_7639_() != null && !haki) {
+            event.setCanceled(true); // it goes between the balls
+            return;
+        }
         double kept = kept(fruit, source.m_19385_(), physical, haki, source.m_7639_() == player, s != null && now < s.safeUntil, defending,
             physical && sharp(source), s != null && now < s.splitUntil);
         if (kept < 1.0) {
@@ -371,7 +369,7 @@ public final class Lesser {
             if (fruit == Fruit.SUBE && physical) {
                 SubeKit.glanced(player, defending);
             } else if (fruit == Fruit.BERI && physical) {
-                BeriKit.bounced(player);
+                BeriKit.bounced(player, source.m_7639_());
             }
         }
     }

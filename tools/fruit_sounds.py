@@ -266,6 +266,28 @@ FRUITS = {
         "piece.noro.fold": ({"fold": 1.0}, 1.0, 40),
         "piece.noro.snap": ({"snap": 1.0}, 1.0, 40),
     }),
+    "beri": ({
+        "split1": (MOVE, 0, 0.4, [layer("split_1", 0.0, 1.2), layer("shoot_1", 0.0, 0.4, -8.0, low=-6.0)]),
+        "split2": (MOVE, 0, 0.4, [layer("split_1", 0.0, 1.2, speed=0.88), layer("shoot_1", 0.0, 0.4, -8.0, low=-6.0, speed=0.9)]),
+        "join": (MOVE, 0, 0.2, [layer("join_1", 0.06, 0.62, speed=1.35, low=-4.0)]),
+        "clap": (BLAST, 0, 0.5, [layer("clap_1", 0.0, 1.1, low=-3.0), layer("split_1", 0.0, 0.14, -4.0, speed=0.8), layer("hit_1", 0.0, 0.3, -6.0, speed=0.8)]),
+        "scatter": (MOVE, 0, 0.25, [layer("split_1", 0.0, 0.16), layer("scatter_1", 0.0, 0.8, -2.0, 0.08, speed=1.25), layer("split_1", 0.16, 0.9, -7.0, 0.1, speed=1.3)]),
+        "shoot1": (MOVE, 0, 0.2, [layer("shoot_1", 0.0, 0.4, low=-9.0), layer("split_1", 0.0, 0.13, -3.0, speed=1.15)]),
+        "shoot2": (MOVE, 0, 0.2, [layer("shoot_1", 0.0, 0.4, low=-9.0, speed=1.12), layer("split_1", 0.15, 0.3, -3.0, speed=1.2)]),
+        "hit1": (MOVE, 0, 0.2, [layer("hit_1", 0.0, 0.4, low=-5.0), layer("split_1", 0.0, 0.12, -7.0, speed=0.8)]),
+        "hit2": (MOVE, 0, 0.2, [layer("hit_1", 0.0, 0.4, low=-5.0, speed=1.12), layer("split_1", 0.15, 0.27, -7.0, speed=0.85)]),
+        "hit3": (MOVE, 0, 0.2, [layer("hit_1", 0.0, 0.4, low=-5.0, speed=0.9), layer("split_1", 0.3, 0.44, -7.0, speed=0.8)]),
+        "bounce1": (SMALL, 0, 0.15, [layer("split_1", 0.15, 0.36), layer("scatter_1", 0.0, 0.12, -6.0, speed=0.8)]),
+        "bounce2": (SMALL, 0, 0.15, [layer("split_1", 0.3, 0.5, speed=0.92), layer("scatter_1", 0.0, 0.12, -6.0, speed=0.7)]),
+    }, {
+        "piece.beri.split": ({"split1": 1.0, "split2": 1.0}, 1.0, 32),
+        "piece.beri.join": ({"join": 1.0}, 1.0, 32),
+        "piece.beri.clap": ({"clap": 1.0}, 1.0, 48),
+        "piece.beri.scatter": ({"scatter": 1.0}, 1.0, 32),
+        "piece.beri.shoot": ({"shoot1": 1.0, "shoot2": 1.0}, 1.0, 32),
+        "piece.beri.hit": ({"hit1": 1.0, "hit2": 1.0, "hit3": 1.0}, 1.0, 32),
+        "piece.beri.bounce": ({"bounce1": 1.0, "bounce2": 1.0}, 1.0, 24),
+    }),
     # a held Conqueror's release going off (haki/ConquerorMix): one blast, its low end and the Conqueror's thunder in a single clip, the hit
     # on the tick the drawn-in will goes off (haki/ReleaseRules.DRAWN), and over before the shortest cooldown lets another one out
     "release": ({

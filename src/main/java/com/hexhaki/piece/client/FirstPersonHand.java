@@ -88,10 +88,16 @@ public final class FirstPersonHand {
         PoseStack pose = event.getPoseStack();
         if (event.getHand() == InteractionHand.MAIN_HAND) {
             applied = false;
-            if (!current(event.getPartialTick())) {
+            double away = com.hexhaki.piece.client.beri.BeriFx.handAway(event.getPartialTick());
+            if (away >= 1.0) {
+                event.setCanceled(true); // the hand is one of the balls the body came apart into
+                return;
+            }
+            if (!current(event.getPartialTick()) && away <= 0.0) {
                 return;
             }
             System.arraycopy(NOW, 0, APPLIED, 0, 6);
+            APPLIED[1] -= 0.9 * away * away;
             push(pose, APPLIED);
             applied = true;
         } else if (applied) {

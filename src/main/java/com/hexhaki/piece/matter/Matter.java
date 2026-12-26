@@ -8,58 +8,61 @@
  * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
  * See LICENSE, LEGAL.md and CREDITS.md.
  */
-package com.hexhaki.piece.noro;
+package com.hexhaki.piece.matter;
 
 import com.hexhaki.piece.dragon.FireMesh;
 
 /**
- * What the Noro Noro no Mi's photons are made of (noro/PhotonArt puts it together): wavefronts of light, bright at the crest with a veil
- * swept back behind it, bubbles whose skin shimmers in bands, streaks, glints and flares, and the rolling light of a burst. Everything is
- * relative to the eye, only what faces it is made, and what is far or small is made coarser.
+ * What the fruits' light, air and shock are made of, each in the colours of its own fruit (one of these per palette, nine tones from the
+ * darkest to white): wavefronts, bright at the crest with a veil swept back behind it, bubbles whose skin shimmers in bands, streaks,
+ * glints and flares, sparks that leap out and hang, and the rolling light of a burst. Everything is relative to the eye, only what faces it
+ * is made, and what is far or small is made coarser. Drawn from one thread at a time (the scratch arrays are shared).
  */
-final class PhotonMatter {
-    private PhotonMatter() {
+public final class Matter {
+    /** The nine tones, darkest first. */
+    private final int[] tones;
+
+    public Matter(int... tones) {
+        this.tones = tones;
     }
 
-    static final double TURN = Math.PI * 2.0;
-    static final double GOLDEN = 2.399963;
-    /** From the dark violet at the heart of a photon to white light. */
-    private static final int[] LIGHT = {0x230A3E, 0x47157C, 0x7626C8, 0xA93CE4, 0xDB4FE2, 0xF772DD, 0xFF9FE8, 0xFFD3F6, 0xFFFFFF};
+    public static final double TURN = Math.PI * 2.0;
+    public static final double GOLDEN = 2.399963;
 
-    static double clamp(double v) {
+    public static double clamp(double v) {
         return v < 0.0 ? 0.0 : Math.min(v, 1.0);
     }
 
-    static double smooth(double v) {
+    public static double smooth(double v) {
         double c = clamp(v);
         return c * c * (3.0 - 2.0 * c);
     }
 
     /** Fast at first, settling. */
-    static double ease(double v) {
+    public static double ease(double v) {
         double c = 1.0 - clamp(v);
         return 1.0 - c * c * c;
     }
 
     /** How far something thrown out has come ({@code u} of its time, 0 to 1): almost all the way at once, then it hangs in the air. */
-    static double hang(double u) {
+    public static double hang(double u) {
         return 1.0 - Math.exp(-6.5 * clamp(u)) + 0.04 * clamp(u);
     }
 
-    static double rnd(int seed, int i) {
+    public static double rnd(int seed, int i) {
         return FireMesh.rand(seed, i);
     }
 
     /** {@code most} of something, fewer with the effects turned down, never under {@code least}. */
-    static int count(int most, int least) {
+    public static int count(int most, int least) {
         return Math.max(least, (int) Math.round(most * FireMesh.quality));
     }
 
-    /** Light of {@code tone} (0 the dark violet heart, 8 white). */
-    static int light(double tone, double alpha) {
-        double t = Math.max(0.0, Math.min(LIGHT.length - 1.001, tone));
+    /** The colour of {@code tone} (0 the darkest, 8 white). */
+    public int light(double tone, double alpha) {
+        double t = Math.max(0.0, Math.min(this.tones.length - 1.001, tone));
         int i = (int) t;
-        return FireMesh.argb(clamp(alpha), FireMesh.mix(LIGHT[i], LIGHT[i + 1], t - i));
+        return FireMesh.argb(clamp(alpha), FireMesh.mix(this.tones[i], this.tones[i + 1], t - i));
     }
 
     // ------------------------------------------------------------------------------------------------------ wavefronts
@@ -77,10 +80,10 @@ final class PhotonMatter {
 
     /**
      * A wavefront round the unit way (ux, uy, uz), {@code radius} out from (x, y, z) and {@code width} deep: a bright crest that runs
-     * brighter and dimmer round it, a veil of violet light swept back behind. {@code lean} widens the section along the way (1 a bell,
+     * brighter and dimmer round it, a veil of light swept back behind. {@code lean} widens the section along the way (1 a bell,
      * under 0 one that opens the other way), {@code from} to {@code to} (0 to 1) is how much of the circle is lit.
      */
-    static void front(FireMesh.Sink sink, double x, double y, double z, double ux, double uy, double uz, double radius, double width, double lean, double alpha, double from, double to,
+    public void front(FireMesh.Sink sink, double x, double y, double z, double ux, double uy, double uz, double radius, double width, double lean, double alpha, double from, double to,
         double time, int seed) {
         double el = Math.sqrt(x * x + y * y + z * z);
         if (alpha < 0.02 || radius < 0.01 || to <= from || width < el * 0.0012) {
@@ -122,7 +125,7 @@ final class PhotonMatter {
     }
 
     /** A whole wavefront. */
-    static void front(FireMesh.Sink sink, double x, double y, double z, double ux, double uy, double uz, double radius, double width, double lean, double alpha, double time, int seed) {
+    public void front(FireMesh.Sink sink, double x, double y, double z, double ux, double uy, double uz, double radius, double width, double lean, double alpha, double time, int seed) {
         front(sink, x, y, z, ux, uy, uz, radius, width, lean, alpha, 0.0, 1.0, time, seed);
     }
 
@@ -138,7 +141,7 @@ final class PhotonMatter {
      * ({@code rim}), bands of light rising over its skin. Only what lies above {@code floor} (-1 to 1 of its height) is made. {@code torn}
      * goes from 0 (whole) to 1: its skin tears open from the top.
      */
-    static void bubble(FireMesh.Sink sink, double x, double y, double z, double radius, double clear, double rim, double floor, double torn, double time, int seed) {
+    public void bubble(FireMesh.Sink sink, double x, double y, double z, double radius, double clear, double rim, double floor, double torn, double time, int seed) {
         double el = Math.sqrt(x * x + y * y + z * z);
         if (radius < 0.02 || Math.max(clear, rim) < 0.01 || torn >= 1.0 || radius < el * 0.003) {
             return;
@@ -195,7 +198,7 @@ final class PhotonMatter {
      * Rolling light {@code radius} across at (x, y, z), the cloud of a burst: {@code heat} from white (1) through pink to the tone it
      * dies down to (0: {@code deep}), clearer as it cools, its folds darker, its edge lit, torn open by {@code torn} (0 to 1).
      */
-    static void billow(FireMesh.Sink sink, double x, double y, double z, double radius, double deep, double heat, double alpha, double torn, double time, int seed) {
+    public void billow(FireMesh.Sink sink, double x, double y, double z, double radius, double deep, double heat, double alpha, double torn, double time, int seed) {
         double el = Math.sqrt(x * x + y * y + z * z);
         if (radius < 0.02 || alpha < 0.03 || torn >= 1.0 || radius < el * 0.004) {
             return;
@@ -250,7 +253,7 @@ final class PhotonMatter {
     // ------------------------------------------------------------------------------------------------------ small lights
 
     /** A streak of light from (ax, ay, az) to its bright head (bx, by, bz), {@code width} across near the head, facing the eye. */
-    static void streak(FireMesh.Sink sink, double ax, double ay, double az, double bx, double by, double bz, double width, double tone, double alpha) {
+    public void streak(FireMesh.Sink sink, double ax, double ay, double az, double bx, double by, double bz, double width, double tone, double alpha) {
         double dx = bx - ax;
         double dy = by - ay;
         double dz = bz - az;
@@ -275,7 +278,7 @@ final class PhotonMatter {
     }
 
     /** A photon hanging in the air at (x, y, z), {@code size} across: a glint of four points, turned to the eye. */
-    static void mote(FireMesh.Sink sink, double x, double y, double z, double size, double tone, double alpha) {
+    public void mote(FireMesh.Sink sink, double x, double y, double z, double size, double tone, double alpha) {
         double el = Math.sqrt(x * x + y * y + z * z);
         if (alpha < 0.03 || el < 0.2 || size < el * 0.0008) {
             return;
@@ -298,7 +301,7 @@ final class PhotonMatter {
     }
 
     /** A flare of light at (x, y, z), {@code size} from its bright heart to its clear edge, turned to the eye. */
-    static void flare(FireMesh.Sink sink, double x, double y, double z, double size, double tone, double alpha) {
+    public void flare(FireMesh.Sink sink, double x, double y, double z, double size, double tone, double alpha) {
         double el = Math.sqrt(x * x + y * y + z * z);
         if (alpha < 0.02 || el < 0.15 || size < el * 0.0012) {
             return;
@@ -327,6 +330,35 @@ final class PhotonMatter {
                 z + (rz * c1 + vz * s1) * k, mid);
             FireMesh.quad(sink, x + (rx * c0 + vx * s0) * k, y + vy * s0 * k, z + (rz * c0 + vz * s0) * k, mid, x + rx * c0 + vx * s0, y + vy * s0, z + rz * c0 + vz * s0, edge, x + rx * c1 + vx * s1,
                 y + vy * s1, z + rz * c1 + vz * s1, edge, x + (rx * c1 + vx * s1) * k, y + vy * s1 * k, z + (rz * c1 + vz * s1) * k, mid);
+        }
+    }
+
+    /** Something thrown out from (x, y, z) every way ({@code flat} squeezes it toward the ground's plane), hanging where it stops. */
+    public void sparks(FireMesh.Sink sink, double x, double y, double z, int most, double reach, double flat, double age, double life, double size, int seed) {
+        double u = age / life;
+        if (u >= 1.0) {
+            return;
+        }
+        int n = count(most, most / 3);
+        double fade = 1.0 - smooth((u - 0.62) / 0.38);
+        for (int i = 0; i < n; i++) {
+            double b = Math.asin(2.0 * (i + 0.5) / n - 1.0);
+            double a = i * GOLDEN + seed;
+            double cb = Math.cos(b);
+            double dx = Math.cos(a) * cb;
+            double dy = Math.sin(b) * flat;
+            double dz = Math.sin(a) * cb;
+            double far = reach * (0.35 + 0.65 * rnd(seed, i));
+            double now = far * hang(u);
+            double was = far * hang(Math.max(0.0, u - 1.6 / life));
+            double hx = x + dx * now;
+            double hy = y + dy * now;
+            double hz = z + dz * now;
+            if (now - was > size * 0.8) {
+                streak(sink, x + dx * was, y + dy * was, z + dz * was, hx, hy, hz, size * 0.55, 6.0, fade);
+            }
+            double twinkle = 0.75 + 0.25 * Math.sin(age * 0.5 + i * 2.1);
+            mote(sink, hx, hy, hz, size * (0.8 + 0.9 * rnd(seed, 200 + i)), i % 3 == 0 ? 7.0 : 5.0, fade * twinkle);
         }
     }
 }

@@ -2903,10 +2903,11 @@
     "subtitle": "subtitles.hexhaki.piece.beri.split",
     "sounds": [
       {
-        "name": "minecraft:entity.slime.squish",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 1.4,
+        "name": "hexhaki:piece/beri/split1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "hexhaki:piece/beri/split2",
         "attenuation_distance": 32
       }
     ]
@@ -2915,10 +2916,11 @@
     "subtitle": "subtitles.hexhaki.piece.beri.shoot",
     "sounds": [
       {
-        "name": "minecraft:entity.slime.jump_small",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 1.2,
+        "name": "hexhaki:piece/beri/shoot1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "hexhaki:piece/beri/shoot2",
         "attenuation_distance": 32
       }
     ]
@@ -2927,10 +2929,15 @@
     "subtitle": "subtitles.hexhaki.piece.beri.hit",
     "sounds": [
       {
-        "name": "minecraft:entity.slime.attack",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 1.2,
+        "name": "hexhaki:piece/beri/hit1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "hexhaki:piece/beri/hit2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "hexhaki:piece/beri/hit3",
         "attenuation_distance": 32
       }
     ]
@@ -6833,6 +6840,46 @@
       {
         "name": "hexhaki:piece/noro/snap",
         "attenuation_distance": 40
+      }
+    ]
+  },
+  "piece.beri.join": {
+    "subtitle": "subtitles.hexhaki.piece.beri.join",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/beri/join",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.beri.clap": {
+    "subtitle": "subtitles.hexhaki.piece.beri.clap",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/beri/clap",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "piece.beri.scatter": {
+    "subtitle": "subtitles.hexhaki.piece.beri.scatter",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/beri/scatter",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.beri.bounce": {
+    "subtitle": "subtitles.hexhaki.piece.beri.bounce",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/beri/bounce1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/beri/bounce2",
+        "attenuation_distance": 24
       }
     ]
   }

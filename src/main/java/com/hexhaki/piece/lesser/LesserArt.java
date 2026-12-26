@@ -12,22 +12,8 @@ package com.hexhaki.piece.lesser;
 
 import com.hexhaki.piece.dragon.FireMesh;
 
-/**
- * 5.0.8: what the lesser fruits draw beyond Minecraft's own particles (pure: client/lesser/LesserFx draws it in the world, tools/preview
- * LesserShots on paper): the Beri Beri no Mi's body as a cluster of berry-blue spheres (together as a figure, or apart and floating),
- * a single sphere flying. Every ball lit from above and in front, so it reads as solid. (5.8.6: the Shari Shari's wheels and the Bane
- * Bane's springs are lesser/LimbArt's.)
- */
+/** A solid ball for the lesser fruits (a Bomb Shot's bomb), lit from above and in front (pure). */
 public final class LesserArt {
-    /** The Beri Beri fruit's blue (its logo's berries). */
-    public static final int BERRY = 0x3B5BC4;
-
-    /** The body's spheres: x (right), y (up from the feet), z (forward), radius. */
-    static final double[][] PARTS = {
-        {0, 1.60, 0, 0.27}, {0, 1.22, 0, 0.30}, {0, 0.92, 0, 0.26},
-        {-0.40, 1.28, 0, 0.15}, {-0.42, 0.98, 0.02, 0.14}, {0.40, 1.28, 0, 0.15}, {0.42, 0.98, 0.02, 0.14},
-        {-0.13, 0.60, 0, 0.16}, {-0.13, 0.24, 0.02, 0.15}, {0.13, 0.60, 0, 0.16}, {0.13, 0.24, 0.02, 0.15},
-    };
     static final int RINGS = 8;
     static final int SEGMENTS = 12;
     private static final double[] Q = new double[12];
@@ -74,30 +60,5 @@ public final class LesserArt {
         int cg = (int) Math.min(255, (rgb >> 8 & 0xFF) * light + 255 * shine);
         int cb = (int) Math.min(255, (rgb & 0xFF) * light + 255 * shine);
         C[k] = (int) Math.round(Math.max(0, Math.min(1, alpha)) * 255) << 24 | cr << 16 | cg << 8 | cb;
-    }
-
-    /**
-     * The Beri Beri body at its feet ({@code x}, {@code y}, {@code z}), facing {@code yaw} (Minecraft's, degrees): {@code spread} 0 its
-     * spheres together in a person's shape, 1 each floated out from its middle and bobbing; {@code time} in ticks.
-     */
-    public static void body(FireMesh.Sink sink, double x, double y, double z, double yaw, double spread, double time, double alpha) {
-        double a = Math.toRadians(yaw);
-        double fx = -Math.sin(a);
-        double fz = Math.cos(a);
-        double rx = -Math.cos(a);
-        double rz = -Math.sin(a);
-        for (int i = 0; i < PARTS.length; i++) {
-            double[] p = PARTS[i];
-            double ox = p[0];
-            double oy = p[1] - 1.0;
-            double oz = p[2];
-            double len = Math.max(0.15, Math.sqrt(ox * ox + oy * oy + oz * oz));
-            double out = spread * 0.45;
-            double bob = Math.sin(time * 0.2 + i * 1.7) * 0.07 * spread;
-            double lx = ox + ox / len * out;
-            double ly = 1.0 + oy + oy / len * out + bob;
-            double lz = oz + oz / len * out;
-            berry(sink, x + rx * lx + fx * lz, y + ly, z + rz * lx + fz * lz, p[3], BERRY, alpha);
-        }
     }
 }

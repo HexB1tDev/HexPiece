@@ -1100,7 +1100,7 @@ public final class HudTests {
             Check.that(quads[0] == 0, "bursts: style " + style + " gone after its life");
             styles++;
         }
-        Check.that(styles == 19, "bursts: every style looked at (" + styles + ")");
+        Check.that(styles == 18, "bursts: every style looked at (" + styles + ")");
         // the bomb flies as server/BomuKit throws it
         double[] p = {0, 0, 0};
         double[] v = {0.3, 0.4, 1.2};
@@ -1115,7 +1115,7 @@ public final class HudTests {
         }
         Check.near(com.hexhaki.piece.lesser.LesserBursts.BOMB_FALL, com.hexhaki.piece.server.BomuKit.SHOT_FALL, 1e-12,
             "bursts: the bomb falls as the server's");
-        for (String kit : new String[] {"BaneKit", "BeriKit", "BomuKit", "FukuKit", "KiroKit", "KukuKit", "ShariKit", "SubeKit"}) {
+        for (String kit : new String[] {"BaneKit", "BomuKit", "FukuKit", "KiroKit", "KukuKit", "ShariKit", "SubeKit"}) {
             String source = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/" + kit + ".java"));
             Check.that(source.contains("LesserBursts.") && (source.contains("Lesser.burst(") || source.contains("Lesser.blast(")),
                 "bursts: " + kit + "'s moves send their bursts");
@@ -1294,7 +1294,7 @@ public final class HudTests {
         Check.near(com.hexhaki.piece.server.Lesser.kept(com.hexhaki.fruit.Fruit.BERI, "player", true, true, false, false, false, false, true),
             1.0, 1e-9, "Beri: Haki is not fooled");
         Check.that(com.hexhaki.piece.server.ShariKit.WHEELS >= 480 && com.hexhaki.piece.server.ShariKit.WHEELS < 500
-            && com.hexhaki.piece.server.BeriKit.SPLIT_FX >= 480 && com.hexhaki.piece.server.BeriKit.SPHERES < 500,
+            && com.hexhaki.piece.server.BeriKit.SPLIT_FX >= 480 && com.hexhaki.piece.server.BeriKit.BOUNCED < 500,
             "lesser: their drawings in the kinds the client hands to LesserFx (480 to 499)");
         String[][] keys = {
             keys(com.hexhaki.piece.server.ShariKit.MOVES), {"[Z]", "[X]", "[C]"},
@@ -1400,7 +1400,8 @@ public final class HudTests {
             "wheels: a wheel within its tyre, on the ground");
         // the kinds every client hands on, and the clips the lesser moves play
         int[] kinds = {com.hexhaki.piece.server.BeriKit.SPLIT_FX, com.hexhaki.piece.server.BeriKit.JOIN,
-            com.hexhaki.piece.server.BeriKit.SCATTER_FX, com.hexhaki.piece.server.BeriKit.SPHERES, com.hexhaki.piece.server.ShariKit.WHEELS,
+            com.hexhaki.piece.server.BeriKit.SCATTER_FX, com.hexhaki.piece.server.BeriKit.VOLLEY, com.hexhaki.piece.server.BeriKit.LEG,
+            com.hexhaki.piece.server.BeriKit.KNOCK, com.hexhaki.piece.server.BeriKit.BOUNCED, com.hexhaki.piece.server.ShariKit.WHEELS,
             com.hexhaki.piece.server.BaneKit.SPRINGS, com.hexhaki.piece.server.BaneKit.SPRING_ARM, com.hexhaki.piece.lesser.LesserBursts.KIND};
         java.util.Set<Integer> seen = new java.util.HashSet<>();
         for (int kind : kinds) {

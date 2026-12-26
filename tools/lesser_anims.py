@@ -21,7 +21,6 @@ body's own): the clips only carry the arms and the body round them.
   bane_cannon  Spring Cannon in flight: both arms straight overhead (the body is turned head first along its way, so they lead).
   shari_drive  Wheel Drive and Wheel Charge: leant into the ride, one arm back, one forward, swaying as it goes.
   shari_strike Wheel Strike: the right shoulder driven forward, the arm (a whirling wheel, drawn) held out into the foe.
-  beri_scatter Berry Scatter: the arms flung wide as the body flies apart.
   bomu_propel  Bomb Propulsion: bent forward, both arms swept back as the blast throws the body on.
 
 Usage: python3 tools/lesser_anims.py
@@ -92,16 +91,6 @@ def shari():
     ], "Shari Shari: Wheel Strike: the right shoulder driven forward, the arm a whirling wheel ground into the foe.", ARMS)
 
 
-def beri():
-    flung = p(rightArm=arm(-46, 0, 84, -6), leftArm=mirror(arm(-46, 0, 84, -6)), body={"bend": -8})
-    write_parts("beri_scatter", 12, [
-        (0, "linear", REST),
-        (2, "outexpo", flung),
-        (8, "outsine", p(flung, rightArm={"roll": 92}, leftArm={"roll": -92})),
-        (12, "inoutsine", REST),
-    ], "Beri Beri: Berry Scatter: the arms flung wide as the body flies apart.", ARMS)
-
-
 def bomu():
     swept = p(rightArm=arm(52, 0, 22, -6), leftArm=mirror(arm(52, 0, 22, -6)), body={"bend": 26})
     write_parts("bomu_propel", 18, [
@@ -115,9 +104,8 @@ def bomu():
 def main():
     bane()
     shari()
-    beri()
     bomu()
-    print("lesser_anims: 9 clips written")
+    print("lesser_anims: 8 clips written")
 
 
 if __name__ == "__main__":
