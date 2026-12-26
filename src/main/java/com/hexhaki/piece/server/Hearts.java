@@ -91,6 +91,8 @@ public final class Hearts {
         /** When their partner was last anywhere near, and whether they are owed a welcome since. */
         long together = Long.MIN_VALUE / 2;
         boolean back;
+        /** When their partner last called the player's name, out of sight of them ({@link Voice#calls}). */
+        long called = Long.MIN_VALUE / 2;
     }
 
     private static final Map<UUID, Heart> HEARTS = WorldMemory.of(new HashMap<>());
@@ -160,7 +162,24 @@ public final class Hearts {
                 return;
             }
             Mob partner = partner(player, NEAR);
+            boolean near = partner != null;
+            if (!near) {
+                partner = partner(player, Voice.ABOARD);
+                partner = partner != null && Voice.shipmates(partner, player) ? partner : null;
+            }
             if (partner == null || !free(partner, now) || SeaTalkServer.talking(player)) {
+                return;
+            }
+            if (!near || !Voice.sees(partner, player)) {
+                // out of sight they say nothing; with something on their mind they call the player's name, and say it once they see each other
+                if (now >= heart.next && now - heart.called >= Voice.CALL_AGAIN && now - heart.peaceFrom >= PEACE && now - heart.stillFrom >= STILL
+                    && !player.m_5803_() && !hurt(partner) && !hunted(player, level)) {
+                    heart.called = now;
+                    Voice.calls(partner, player);
+                }
+                if (near) {
+                    LongingServer.grows(player, partner);
+                }
                 return;
             }
             if (heart.back && !hurt(partner) && !player.m_20159_() && !player.m_5803_() && !hunted(player, level)) {

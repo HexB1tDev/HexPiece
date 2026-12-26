@@ -452,7 +452,7 @@ public final class QuakeArt {
                 colour(ground, k * 2 + 1), seed + k * 17);
         }
         rubble(sink, x, y, z, radius, pw, age, 8 + (int) Math.round(10.0 * pw), seed, ground);
-        dust(sink, x, y, z, radius * 1.3, 0.8 + 0.26 * radius, 0.6 + 0.3 * pw, age, 26.0, seed);
+        dust(sink, x, y, z, radius * 1.3, 0.8 + 0.26 * radius, 0.6 + 0.3 * pw, age, 26.0, seed, light(ground));
     }
 
     /** Rubble thrown out of a blow on arcs: it lands, hops once, lies there and crumbles away. */
@@ -486,8 +486,28 @@ public final class QuakeArt {
     static final int DUST_SHADE = 0xA8987B;
     static final int VEIL = 36;
 
+    /**
+     * How light it is where the ground's colours were taken (0 to 1): the top byte of any of them (client/fx/GroundTone), 1 when they carry
+     * none. The dust of that ground stands in the same light as its slabs.
+     */
+    public static double light(int[] ground) {
+        if (ground != null) {
+            for (int c : ground) {
+                if (c >>> 24 != 0) {
+                    return (c >>> 24) / 255.0;
+                }
+            }
+        }
+        return 1.0;
+    }
+
     /** Dust driven out of a blow to {@code reach}, veil after veil, each lower and slower than the one before it, settling over {@code life} ticks. */
     public static void dust(FireMesh.Sink sink, double x, double y, double z, double reach, double tall, double alpha, double age, double life, int seed) {
+        dust(sink, x, y, z, reach, tall, alpha, age, life, seed, 1.0);
+    }
+
+    /** As above, in {@code light} (0 to 1). */
+    static void dust(FireMesh.Sink sink, double x, double y, double z, double reach, double tall, double alpha, double age, double life, int seed, double light) {
         for (int k = 0; k < 4; k++) {
             double t = clamp((age - 0.8 * k) / (life - 2.0 * k));
             if (t <= 0.0 || t >= 1.0) {
@@ -495,7 +515,7 @@ public final class QuakeArt {
             }
             double out = reach * (1.0 - 0.23 * k) * (1.0 - Math.pow(1.0 - t, 2.8));
             double high = tall * (1.0 - 0.14 * k) * Math.min(1.0, 0.35 + 4.0 * t) * (1.0 - 0.45 * t);
-            veil(sink, x, y, z, 0.6 + out, high, alpha * Math.pow(1.0 - t, 0.8), age + 7.0 * k, seed + 3 * k);
+            veil(sink, x, y, z, 0.6 + out, high, alpha * Math.pow(1.0 - t, 0.8), age + 7.0 * k, seed + 3 * k, 0.0, TURN, light);
         }
     }
 
@@ -504,25 +524,33 @@ public final class QuakeArt {
      * rolling along its top, thick at its foot and clear above.
      */
     static void veil(FireMesh.Sink sink, double x, double y, double z, double out, double tall, double alpha, double time, int seed) {
-        veil(sink, x, y, z, out, tall, alpha, time, seed, 0.0, TURN);
+        veil(sink, x, y, z, out, tall, alpha, time, seed, 0.0, TURN, 1.0);
     }
 
     /** As above, only from {@code from} on over {@code sweep} radians; a part of a ring thins out to its ends. */
     static void veil(FireMesh.Sink sink, double x, double y, double z, double out, double tall, double alpha, double time, int seed, double from, double sweep) {
+        veil(sink, x, y, z, out, tall, alpha, time, seed, from, sweep, 1.0);
+    }
+
+    /** As above, in {@code light} (0 to 1). */
+    static void veil(FireMesh.Sink sink, double x, double y, double z, double out, double tall, double alpha, double time, int seed, double from, double sweep,
+                     double light) {
         if (alpha < 0.01 || out < 0.6) {
             return;
         }
         int n = sweep >= TURN ? VEIL : (int) Math.max(8, VEIL * sweep / TURN * 1.6);
-        int clear = FireMesh.argb(0.0, DUST_LIGHT);
+        int clear = FireMesh.argb(0.0, shade(DUST_LIGHT, light));
+        int low = shade(DUST_SHADE, light);
+        int middle = shade(DUST_MID, light);
         for (int i = 0; i < n; i++) {
             double a = from + sweep * i / n;
             double b = from + sweep * (i + 1) / n;
             double here = sweep >= TURN ? alpha : alpha * Math.min(1.0, 4.0 * i / n * (1.0 - (double) i / n));
             double there = sweep >= TURN ? alpha : alpha * Math.min(1.0, 4.0 * (i + 1.0) / n * (1.0 - (i + 1.0) / n));
-            int foot = FireMesh.argb(here * 0.55, DUST_SHADE);
-            int body = FireMesh.argb(here, DUST_MID);
-            int foot2 = FireMesh.argb(there * 0.55, DUST_SHADE);
-            int body2 = FireMesh.argb(there, DUST_MID);
+            int foot = FireMesh.argb(here * 0.55, low);
+            int body = FireMesh.argb(here, middle);
+            int foot2 = FireMesh.argb(there * 0.55, low);
+            int body2 = FireMesh.argb(there, middle);
             double ha = tall * ragged(a, time, seed);
             double hb = tall * ragged(b, time, seed);
             double ax = Math.cos(a);
@@ -567,7 +595,7 @@ public final class QuakeArt {
                     colour(ground, k * 2), colour(ground, k * 2 + 1), seed + k * 17);
             }
         }
-        dust(sink, x, y, z, radius * 1.2, 0.5 + 0.2 * radius, 0.75, age, 18.0, seed);
+        dust(sink, x, y, z, radius * 1.2, 0.5 + 0.2 * radius, 0.75, age, 18.0, seed, light(ground));
     }
 
     // ------------------------------------------------------------------------------------------------------ the island held, and tilted
@@ -610,7 +638,7 @@ public final class QuakeArt {
                 colour(ground, k), 1.0);
         }
         double out = 1.0 - (1.0 - pulse) * (1.0 - pulse);
-        veil(sink, x, y, z, 1.0 + (3.0 + 6.0 * grip) * out, 0.35 + 0.75 * grip, (0.45 + 0.3 * grip) * (1.0 - pulse), held, seed + lurch);
+        veil(sink, x, y, z, 1.0 + (3.0 + 6.0 * grip) * out, 0.35 + 0.75 * grip, (0.45 + 0.3 * grip) * (1.0 - pulse), held, seed + lurch, 0.0, TURN, light(ground));
     }
 
     /**
@@ -629,8 +657,8 @@ public final class QuakeArt {
         }
         double fall = clamp(1.0 - age / (radius / speed + 14.0));
         double lags = Math.max(0.0, Math.min(front, radius * 1.05) - 1.2);
-        veil(sink, x, y, z, lags, 1.4 + 2.6 * pw, 0.9 * pw * fall, age, seed);
-        veil(sink, x, y, z, lags * 0.72, 1.0 + 1.8 * pw, 0.7 * pw * fall, age + 9.0, seed + 5);
+        veil(sink, x, y, z, lags, 1.4 + 2.6 * pw, 0.9 * pw * fall, age, seed, 0.0, TURN, light(ground));
+        veil(sink, x, y, z, lags * 0.72, 1.0 + 1.8 * pw, 0.7 * pw * fall, age + 9.0, seed + 5, 0.0, TURN, light(ground));
         for (int k = 0; k < WAVE_SLABS; k++) {
             double h = height(heights, k);
             if (Double.isNaN(h)) {

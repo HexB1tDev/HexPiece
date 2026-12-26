@@ -17,6 +17,8 @@ import com.hexhaki.piece.haki.GustArt;
 import com.hexhaki.piece.haki.GustRules;
 import com.hexhaki.piece.haki.HakiColour;
 import com.hexhaki.piece.network.S2CUoFx;
+import com.hexhaki.piece.client.gura.GuraFx;
+import com.hexhaki.piece.gura.QuakeArt;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayList;
@@ -48,13 +50,33 @@ public final class GustFx {
 
     private static final List<Struck> STRUCK = ClientMemory.of(new ArrayList<>());
 
-    private record Gust(Vec3 at, Vec3 dir, double range, double half, double strength, int life, int rgb, int seed, long born) {
+    private record Gust(int user, Vec3 at, Vec3 dir, double range, double half, double strength, int life, int rgb, int seed, long born, double stop) {
+        /** The same, stopped where another's meets it. */
+        Gust stopped(double at) {
+            return new Gust(this.user, this.at, this.dir, this.range, this.half, this.strength, this.life, this.rgb, this.seed, this.born, at);
+        }
     }
 
     private record Struck(Vec3 at, Vec3 dir, double tall, double after, int rgb, int seed, long born) {
     }
 
+    private static final List<Met> MET = ClientMemory.of(new ArrayList<>());
+
+    /** Two gusts met; {@code floor}, {@code lie}: the ground they broke under them (its height, its slabs), null in the air. */
+    private record Met(Vec3 at, Vec3 dir, double radius, int rgb, int rgb2, int seed, long born, Vec3 floor, GuraFx.Lie lie) {
+    }
+
     private GustFx() {
+    }
+
+    /** Two of them against each other (ConquerorAura.GUST_MET). */
+    static void met(ClientLevel level, S2CUoFx m) {
+        Vec3 at = new Vec3(m.x(), m.y(), m.z());
+        GUSTS.replaceAll(g -> (g.user() == m.user() || g.user() == (int) m.bx()) && clock - g.born() <= GustRules.BLOWN ? g.stopped(g.at().m_82554_(at)) : g);
+        Vec3 floor = GuraFx.ground(at, 0.2, 3.5);
+        GuraFx.Lie lie = floor == null ? null : GuraFx.lie(floor, QuakeArt::blowSlab, QuakeArt.BLOW_SLABS, m.size() * 0.95, m.id());
+        MET.add(new Met(at, new Vec3(m.ax(), m.ay(), m.az()), m.size(), HakiBolts.colorOf(level.m_6815_(m.user())),
+            HakiBolts.colorOf(level.m_6815_((int) m.bx())), m.id(), clock, floor, lie));
     }
 
     /** A gust from the server (ConquerorAura.GUST). */
@@ -63,8 +85,8 @@ public final class GustFx {
         if (dir.m_82556_() < 1.0E-6) {
             return;
         }
-        GUSTS.add(new Gust(new Vec3(m.x(), m.y(), m.z()), dir.m_82541_(), m.bx(), m.by(), m.size(), Math.max(1, m.ticks()),
-            HakiBolts.colorOf(level.m_6815_(m.user())), m.id(), clock));
+        GUSTS.add(new Gust(m.user(), new Vec3(m.x(), m.y(), m.z()), dir.m_82541_(), m.bx(), m.by(), m.size(), Math.max(1, m.ticks()),
+            HakiBolts.colorOf(level.m_6815_(m.user())), m.id(), clock, Double.POSITIVE_INFINITY));
     }
 
     /** Somebody it takes (ConquerorAura.GUST_STRUCK). */
@@ -81,6 +103,7 @@ public final class GustFx {
         clock++;
         GUSTS.removeIf(g -> clock - g.born() > g.life());
         STRUCK.removeIf(s -> clock - s.born() > s.after() + GustRules.STRUCK);
+        MET.removeIf(m -> clock - m.born() > (m.lie() == null ? GustRules.MET_LIFE : QuakeArt.BLOW_LIFE));
     }
 
     /** Writes FireMesh's quads straight into the game's buffer, through the view. */
@@ -105,7 +128,8 @@ public final class GustFx {
 
     @SubscribeEvent
     public static void stage(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || GUSTS.isEmpty() && STRUCK.isEmpty()) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || GUSTS.isEmpty() && STRUCK.isEmpty()
+            && MET.isEmpty()) {
             return;
         }
         Minecraft minecraft = Minecraft.m_91087_();
@@ -128,7 +152,20 @@ public final class GustFx {
                 }
                 double age = clock - g.born() + partial;
                 GustArt.gust(SINK, g.at().f_82479_ - cam.f_82479_, g.at().f_82480_ - cam.f_82480_, g.at().f_82481_ - cam.f_82481_,
-                    g.dir().f_82479_, g.dir().f_82480_, g.dir().f_82481_, g.range(), g.half(), age, g.strength(), g.rgb(), core(g.rgb()), g.seed());
+                    g.dir().f_82479_, g.dir().f_82480_, g.dir().f_82481_, g.range(), g.half(), age, g.strength(), g.rgb(), core(g.rgb()), g.seed(),
+                    g.stop());
+            }
+            for (Met m : MET) {
+                if (m.at().m_82557_(cam) > FAR * FAR) {
+                    continue;
+                }
+                double age = clock - m.born() + partial;
+                if (m.lie() != null) {
+                    QuakeArt.blow(SINK, m.floor().f_82479_ - cam.f_82479_, m.floor().f_82480_ - cam.f_82480_, m.floor().f_82481_ - cam.f_82481_, m.radius() * 0.95,
+                        0.3, age, m.seed(), m.lie().heights(), m.lie().colours());
+                }
+                GustArt.met(SINK, m.at().f_82479_ - cam.f_82479_, m.at().f_82480_ - cam.f_82480_, m.at().f_82481_ - cam.f_82481_, m.dir().f_82479_,
+                    m.dir().f_82480_, m.dir().f_82481_, m.radius(), age, m.rgb(), core(m.rgb()), m.rgb2(), core(m.rgb2()), m.seed());
             }
             for (Struck s : STRUCK) {
                 double age = clock - s.born() + partial - s.after();
@@ -141,6 +178,7 @@ public final class GustFx {
             com.hexhaki.piece.Guard.failed(failure, "GustFx.stage");
             GUSTS.clear(); // a look never stops the game
             STRUCK.clear();
+            MET.clear();
         }
         buffers.m_109912_(type);
         SINK.buffer = null;
@@ -158,5 +196,6 @@ public final class GustFx {
     public static void loggedOut(ClientPlayerNetworkEvent.LoggingOut event) {
         GUSTS.clear();
         STRUCK.clear();
+        MET.clear();
     }
 }

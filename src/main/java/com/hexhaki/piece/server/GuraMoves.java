@@ -471,17 +471,6 @@ public final class GuraMoves {
                     ++frames, at.f_82479_, at.f_82480_, at.f_82481_, (float) flat.f_82479_, (float) flat.f_82481_, 2.4F, 0, 0,
                     player.m_19879_(), first.m_19879_(), 0)));
             }
-            // the air goes on breaking along the blow's way as the shock passes, farther the longer it was gathered
-            for (int k = 1; k <= Math.round(3.0F * charge); k++) {
-                double d = reach * (0.12 + 0.19 * k);
-                Vec3 on = fist.m_82549_(look.m_82490_(d));
-                double wide = (1.3 + 0.45 * k) * (0.7 + 0.5 * charge);
-                later(player, (int) (d / SHOCK_SPEED), () -> {
-                    if (level.m_8055_(new net.minecraft.core.BlockPos((int) Math.floor(on.f_82479_), (int) Math.floor(on.f_82480_), (int) Math.floor(on.f_82481_))).m_60795_()) {
-                        fx(player, CRACK, 0, on, look, 0, 0, 0, wide, ++seeds);
-                    }
-                });
-            }
             if (charge >= 0.3F) {
                 // where the shock meets the ground or a wall along the look: torn into a crater there (self-repairing), never a row of
                 // craters along the floor under its way
@@ -495,7 +484,6 @@ public final class GuraMoves {
                     later(player, (int) (d / SHOCK_SPEED), () -> {
                         Craters.open(level, player, g, radius);
                         fx(player, QUAKE, 0, g, flat, 0.5 + 0.5 * charge, 0, 0, radius * 2.0, seed);
-                        fx(player, CRACK, 0, g.m_82549_(look.m_82490_(-0.6)), look, 0, 0, 0, radius * 0.9, ++seeds);
                         ConquerorAura.exploded(player, level, g.m_82520_(0, 0.4, 0), radius);
                         sound(player, g, GuraSounds.CRUMBLE, 1.6F, 0.85F);
                     });
@@ -711,7 +699,9 @@ public final class GuraMoves {
     /** Kabutowari: the solid ground under him struck at {@code spot}. */
     static void struck(ServerPlayer player, Vec3 spot, Vec3 way, Set<Integer> skip, double b) {
         ServerLevel level = (ServerLevel) player.m_9236_();
-        fx(player, CRACK, 3, spot.m_82520_(0, 0.5, 0).m_82549_(way.m_82490_(0.4)), new Vec3(0, 1, 0), 0, 0, 0, 1.2, ++seeds);
+        if (skip.isEmpty()) { // (over somebody's head the air has broken already: one break a blow)
+            fx(player, CRACK, 3, spot.m_82520_(0, 0.5, 0).m_82549_(way.m_82490_(0.4)), new Vec3(0, 1, 0), 0, 0, 0, 1.2, ++seeds);
+        }
         double big = b > 1.0 ? 1.5 : 1.0;
         Craters.open(level, player, spot, 2.6 * big);
         fx(player, QUAKE, 1, spot, way, 1.0, 0, 0, 7.0 * big, ++seeds);
@@ -1117,7 +1107,6 @@ public final class GuraMoves {
                 if (PikaMoves.hit(this.owner, body, this.wide ? 12.0F : 9.0F, thrown, true)) {
                     downOnLanding(this.level, body, STUN);
                 }
-                fx(this.owner, CRACK, 0, at, this.dir, 0, 0, 0, 1.4, ++seeds);
                 ConquerorAura.exploded(this.owner, this.level, at, 1.4);
                 sound(this.owner, at, GuraSounds.HIT, 1.2F, 0.9F);
             }

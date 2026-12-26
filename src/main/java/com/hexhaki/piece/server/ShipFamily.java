@@ -498,7 +498,7 @@ public final class ShipFamily {
 
     private static boolean heard(Mob mob, ServerLevel level) {
         for (ServerPlayer player : level.m_6907_()) {
-            if (player.m_20280_(mob) <= HEARD * HEARD) {
+            if (player.m_20280_(mob) <= HEARD * HEARD && Voice.sees(mob, player)) {
                 return true;
             }
         }
@@ -559,7 +559,9 @@ public final class ShipFamily {
         }
         kept.m_77762_();
         if (owner != null) {
-            Say.raw(owner, word);
+            if (owner.m_9236_() == level && owner.m_20280_(ship) <= Bubbles.HEARD * Bubbles.HEARD) {
+                Say.raw(owner, word); // (from the longboat: heard only from near her)
+            }
             Say.to(owner, Say.SEA, "Safe in the longboat", "everyone who lived aboard returns with the next ship");
         }
     }

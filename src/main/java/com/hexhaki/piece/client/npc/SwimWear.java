@@ -66,6 +66,11 @@ final class SwimWear<T extends LivingEntity & Bathes> extends RenderLayer<T, Pla
             : BARE.computeIfAbsent(clothed, k -> ResourceLocation.m_214293_("hexhaki", "textures/piece/npc/" + side + "_" + look + "_swim.png"));
     }
 
+    /** The sheet {@code outfit} is drawn from. */
+    static ResourceLocation sheet(int outfit) {
+        return SHEETS[Swim.sheet(outfit)];
+    }
+
     @Override
     public void m_6494_(PoseStack pose, MultiBufferSource buffers, int light, T body, float limbSwing, float limbSwingAmount, float partialTick,
                         float ageInTicks, float netHeadYaw, float headPitch) {

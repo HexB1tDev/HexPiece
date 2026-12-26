@@ -218,7 +218,8 @@ public final class ItoMoves {
     static final int KNIGHT_REST = 200;
     /**
      * The Birdcage: the smallest and largest radius, the hold that reaches the largest, the longest hold, how long it stands, how long it
-     * takes to shut (very slowly: half a minute), how small it shuts, the shut cage's blow.
+     * takes to shut (very slowly: half a minute), how small it shuts, the shut cage's blow (at its middle; half of it at the edge of its
+     * burst) and how far that reaches, how small it is when its strings begin to draw blood, and how often at most.
      */
     public static final double CAGE_LEAST = 8.0;
     public static final double CAGE_RADIUS = 40.0;
@@ -227,7 +228,10 @@ public final class ItoMoves {
     public static final int CAGE_TICKS = 900;
     public static final int CAGE_CLOSE = 600;
     public static final double CAGE_SHUT = 1.2;
-    static final float CAGE_DAMAGE = 18.0F;
+    public static final float CAGE_DAMAGE = 40.0F;
+    public static final double CAGE_BURST = 7.0;
+    public static final double CAGE_TIGHT = 9.0;
+    static final int CAGE_BLEED_EVERY = 60;
     /**
      * Sky Road has no time limit: it lasts until the ground (SKY_MOST only keeps the clients' count of it far away); the rest after it, and
      * how long on the ground ends it.
@@ -1402,19 +1406,22 @@ public final class ItoMoves {
             // began to close); standing, it pushes back in whoever is inside and keeps out whoever is outside
             boolean inside = closing ? dist < s.cageR + 0.5 : gap < 0.0;
             Vec3 v = body.m_20184_();
-            double[] shove = cageShove(out.f_82479_, out.f_82480_, out.f_82481_, gap, v.f_82479_, v.f_82480_, v.f_82481_, inside, sweep);
+            double[] shove = cageShove(out.f_82479_, out.f_82480_, out.f_82481_, gap, v.f_82479_, v.f_82480_, v.f_82481_, inside, sweep, dist);
             if (shove == null) {
                 continue;
             }
             body.m_20256_(new Vec3(shove[0], shove[1], shove[2]));
             body.f_19864_ = true;
             body.f_19789_ = 0.0F;
-            // touching its strings cuts (once every half second)
+            // its strings push and never cut; drawn tight at the end, they draw a little blood from whoever they press on
+            boolean tight = closing && r <= CAGE_TIGHT;
             Long last = s.cut.get(body.m_19879_());
-            if (last == null || now - last >= 10) {
+            if (last == null || now - last >= (tight ? CAGE_BLEED_EVERY : 10)) {
                 s.cut.put(body.m_19879_(), now);
-                cut(player, body, 4.0F, Vec3.f_82478_);
                 fx(player, HIT, ++seeds, c.m_82549_(out.m_82490_(r)), out, HIT_CAGE, 0, 0.8, 0);
+                if (tight) {
+                    com.hexhaki.gore.Gore.bleed(player, body, 1, 40);
+                }
             }
         }
     }
@@ -1432,6 +1439,12 @@ public final class ItoMoves {
      * its side (inside: in toward the middle, swept along as the wall closes; outside: out, kept out).
      */
     public static double[] cageShove(double ox, double oy, double oz, double gap, double vx, double vy, double vz, boolean inside, double sweep) {
+        return cageShove(ox, oy, oz, gap, vx, vy, vz, inside, sweep, Double.MAX_VALUE);
+    }
+
+    /** As above, {@code dist} blocks off its middle: nobody is pushed past it (shut small, its walls would throw a body to and fro). */
+    public static double[] cageShove(double ox, double oy, double oz, double gap, double vx, double vy, double vz, boolean inside, double sweep,
+                                     double dist) {
         if (Math.abs(gap) > CAGE_TOUCH && !(inside && gap > 0.0)) {
             return null;
         }
@@ -1440,7 +1453,7 @@ public final class ItoMoves {
         double sy = inside ? -oy : oy;
         double sz = inside ? -oz : oz;
         double into = vx * sx + vy * sy + vz * sz;
-        double push = CAGE_PUSH + (inside ? sweep : 0.0);
+        double push = inside ? Math.min(CAGE_PUSH + sweep, dist * 0.35) : CAGE_PUSH;
         // only the part of its own velocity heading through the wall is taken away
         double through = Math.min(0.0, into);
         double nx = vx - sx * through + sx * push;
@@ -1450,26 +1463,32 @@ public final class ItoMoves {
     }
 
     /**
-     * The cage shut: everyone swept into its middle is cut deeply and left bleeding (the original's own wounds, gore/Gore.bleed), the
-     * strings burst out of it, the Conqueror's lightning out of the burst.
+     * The cage shut: the strings burst out of its middle, and that is its blow: whoever is caught within {@link #CAGE_BURST} blocks of it takes
+     * {@link #CAGE_DAMAGE} (half of it at the edge) and is left bleeding (the original's own wounds, gore/Gore.bleed), the Conqueror's lightning
+     * out of the burst. Who stands further off, on ground the cage has long left behind, is not touched.
      */
     static void cageShut(ServerPlayer player, State s) {
         ServerLevel level = (ServerLevel) player.m_9236_();
         Vec3 c = s.cageAt;
-        ShipStrikes.sphere(player, c, s.cageR, CAGE_DAMAGE);
-        for (LivingEntity body : foes(player, c, s.cageR + 1.0)) {
-            Vec3 d = StyleCombat.middle(body).m_82546_(c);
-            if (d.m_82553_() > s.cageR + 0.5) {
+        ShipStrikes.sphere(player, c, CAGE_BURST, CAGE_DAMAGE);
+        for (LivingEntity body : foes(player, c, CAGE_BURST + 1.0)) {
+            float blow = cageBlow(StyleCombat.middle(body).m_82554_(c));
+            if (blow <= 0.0F) {
                 continue;
             }
-            cut(player, body, CAGE_DAMAGE, new Vec3(0, 0.25, 0), HIT_FIVE, false);
-            com.hexhaki.gore.Gore.bleed(player, body, 5, 200);
+            cut(player, body, blow, new Vec3(0, 0.25, 0), HIT_FIVE, false);
+            com.hexhaki.gore.Gore.bleed(player, body, 2, 100);
         }
         fx(player, SCATTER, ++seeds, c.m_82520_(0, 1.0, 0), Vec3.f_82478_, SCATTER_WHITE, 0, 7.0, 0);
         ConquerorAura.exploded(player, level, c.m_82520_(0, 1.0, 0), 5.0);
         sound(player, c.m_82520_(0, 1, 0), ItoSounds.BURST, 2.4F, 0.75F);
         Impact.quake(level, c, 24.0, 0.5F, 10);
         cageEnd(player, s);
+    }
+
+    /** What the shut cage's burst does {@code away} blocks from its middle. */
+    public static float cageBlow(double away) {
+        return away > CAGE_BURST ? 0.0F : CAGE_DAMAGE * (float) (1.0 - 0.5 * Math.max(0.0, away - 2.5) / (CAGE_BURST - 2.5));
     }
 
     static void cageEnd(ServerPlayer player, State s) {

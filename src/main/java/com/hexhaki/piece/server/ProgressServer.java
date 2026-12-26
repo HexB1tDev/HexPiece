@@ -622,6 +622,7 @@ public final class ProgressServer {
         if (event.getEntity() instanceof ServerPlayer player) {
             ensure();
             apply(player);
+            Recovery.back(player); // (the save's health was cut to the bar without Vitality)
             syncAll(player);
         }
     }

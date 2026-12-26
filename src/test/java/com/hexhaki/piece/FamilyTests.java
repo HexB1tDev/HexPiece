@@ -75,8 +75,7 @@ public final class FamilyTests {
         Check.that(all == (1 << Pregnancy.ALERTS.length) - 1, "every alert crossed on the way");
         for (int i = 0; i < Pregnancy.ALERTS.length; i++) {
             TalkTests.line(Pregnancy.felt(i), "what she feels " + i);
-            TalkTests.line(Pregnancy.told(i, "Mira"), "what the father is told " + i);
-            Check.that(Pregnancy.told(i, "Mira").contains("Mira"), "the father is told by her name");
+            TalkTests.line(Pregnancy.told(i), "what the father is told " + i);
         }
     }
 

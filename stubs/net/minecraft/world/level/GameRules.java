@@ -5,6 +5,7 @@ package net.minecraft.world.level;
 public class GameRules {
     /** RULE_MOBGRIEFING */ public static final Key<BooleanValue> f_46132_ = null;
     /** RULE_KEEPINVENTORY (7.0.7) */ public static final Key<BooleanValue> f_46133_ = null;
+    /** RULE_NATURAL_REGENERATION */ public static final Key<BooleanValue> f_46139_ = null;
     /** RULE_DOMOBSPAWNING (5.3.8: the sea's own ships come only where mobs do) */ public static final Key<BooleanValue> f_46134_ = null;
 
     /** getBoolean */ public boolean m_46207_(Key<BooleanValue> key) { throw new UnsupportedOperationException(); }

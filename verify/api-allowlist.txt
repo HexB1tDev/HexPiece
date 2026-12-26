@@ -786,6 +786,11 @@ M net/minecraft/client/renderer/texture/TextureAtlasSprite m_118409_ ()F   # [sr
 M net/minecraft/client/renderer/texture/TextureAtlasSprite m_118410_ ()F   # [srg] getU1: joined.tsrg fuv "d ()F m_118410_"; intermediary method_4577 (yarn getMaxU)
 M net/minecraft/client/renderer/texture/TextureAtlasSprite m_118411_ ()F   # [srg] getV0: joined.tsrg fuv "g ()F m_118411_"; intermediary method_4593 (yarn getMinV)
 M net/minecraft/client/renderer/texture/TextureAtlasSprite m_118412_ ()F   # [srg] getV1: joined.tsrg fuv "h ()F m_118412_"; intermediary method_4575 (yarn getMaxV)
+M net/minecraft/client/renderer/texture/TextureAtlasSprite m_245424_ ()Lnet/minecraft/client/renderer/texture/SpriteContents;   # [srg] contents: joined.tsrg fuv "e ()Lfup; m_245424_"; intermediary METHOD fuv ()Lfup; e method_45851 (yarn Sprite.getContents)
+M net/minecraft/client/renderer/texture/TextureAtlasSprite getPixelRGBA (III)I   # [forge] 1.20.1 patches/minecraft/net/minecraft/client/renderer/texture/TextureAtlasSprite.java.patch: "public int getPixelRGBA(int frameIndex, int x, int y)"
+C net/minecraft/client/renderer/texture/SpriteContents   # [srg] joined.tsrg fup; intermediary net/minecraft/class_7764 (yarn SpriteContents)
+M net/minecraft/client/renderer/texture/SpriteContents m_246492_ ()I   # [srg] width: joined.tsrg fup "a ()I m_246492_" (yarn SpriteContents.getWidth)
+M net/minecraft/client/renderer/texture/SpriteContents m_245330_ ()I   # [srg] height: joined.tsrg fup "b ()I m_245330_" (yarn SpriteContents.getHeight)
 M net/minecraft/client/renderer/block/model/BakedQuad m_173410_ ()Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;   # [srg] getSprite: joined.tsrg fkr "a ()Lfuv; m_173410_"; intermediary method_35788 (yarn BakedQuad.getSprite)
 M net/minecraft/client/resources/model/BakedModel m_6160_ ()Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;   # [srg] getParticleIcon: joined.tsrg fwr "e ()Lfuv; m_6160_"; intermediary method_4711 (yarn getParticleSprite)
 F net/minecraft/world/level/material/MapColor f_283871_ I   # [srg] col: joined.tsrg dxi C_283734_ "ak f_283871_"; intermediary field_16011 (yarn MapColor.color)
@@ -991,6 +996,7 @@ C net/minecraftforge/event/entity/player/EntityItemPickupEvent   # [forge] 1.20.
 M net/minecraftforge/event/entity/player/EntityItemPickupEvent getItem ()Lnet/minecraft/world/entity/item/ItemEntity;   # [forge] the same file: public ItemEntity getItem()
 M net/minecraft/world/entity/LivingEntity m_7938_ (Lnet/minecraft/world/entity/Entity;I)V   # [srg] take: joined.tsrg bfz "a (Lbfj;I)V m_7938_"; intermediary method_6103, yarn LivingEntity.sendPickup
 F net/minecraft/world/level/GameRules f_46133_ Lnet/minecraft/world/level/GameRules$Key;   # [srg] RULE_KEEPINVENTORY: joined.tsrg cmi "d f_46133_"; intermediary field_19389, yarn GameRules.KEEP_INVENTORY
+F net/minecraft/world/level/GameRules f_46139_ Lnet/minecraft/world/level/GameRules$Key;   # [srg] RULE_NATURAL_REGENERATION: joined.tsrg cmi "j f_46139_"; intermediary field_19395 (unnamed in yarn); by the rules' order between yarn's field_19392 DO_TILE_DROPS and field_19401 REDUCED_DEBUG_INFO: doEntityDrops, commandBlockOutput, naturalRegeneration
 M net/minecraft/world/entity/Entity m_20146_ ()I   # [srg] getAirSupply: joined.tsrg bfj "()I m_20146_"; intermediary method_5669, yarn Entity.getAir
 C net/minecraft/server/level/TicketType   # [srg] joined.tsrg "aik net/minecraft/src/C_18_"; intermediary class_3230, yarn ChunkTicketType (Mojang: TicketType)
 M net/minecraft/server/level/TicketType m_9465_ (Ljava/lang/String;Ljava/util/Comparator;I)Lnet/minecraft/server/level/TicketType;   # [srg] create: joined.tsrg aik "a (Ljava/lang/String;Ljava/util/Comparator;I)Laik; m_9465_"; intermediary method_20628, yarn ChunkTicketType.create

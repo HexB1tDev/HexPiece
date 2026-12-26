@@ -112,6 +112,7 @@ public final class ConquerorSparksClient {
                     HakiBolts.sparks(level, user, m.x(), m.y(), m.z(), bolts, 0.0, 0.0F);
                 }
                 case ConquerorAura.GUST -> GustFx.add(level, m); // G tapped: wind, no lightning
+                case ConquerorAura.GUST_MET -> GustFx.met(level, m); // two of them against each other
                 case ConquerorAura.GUST_STRUCK -> GustFx.struck(level, m); // and whoever it takes
                 case ConquerorAura.BURST -> ReleaseFx.burst(level, user, m); // a held release goes off
                 default -> {

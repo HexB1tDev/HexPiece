@@ -67,6 +67,10 @@ public final class StandShots {
 
     /** The stood-up frame on the canvas: r is its x, h its height, u goes into its negative z. */
     static CosyLimb.Sink sink(People.Canvas to, BufferedImage skin) {
+        return sink(to, skin, 0xFFFFFF);
+    }
+
+    static CosyLimb.Sink sink(People.Canvas to, BufferedImage skin, int tint) {
         return (at, uv, nx, ny, nz) -> {
             double[][] p = new double[4][];
             double[][] t = new double[4][];
@@ -74,7 +78,7 @@ public final class StandShots {
                 p[i] = new double[] {at[i * 3], at[i * 3 + 2], -at[i * 3 + 1]};
                 t[i] = new double[] {uv[i * 2], uv[i * 2 + 1]};
             }
-            to.quad(p, skin == null ? null : t, skin, skin == null ? 0xFF5A6E : 0xFFFFFF, skin != null);
+            to.quad(p, skin == null ? null : t, skin, skin == null ? 0xFF5A6E : tint, skin != null);
         };
     }
 
@@ -466,13 +470,19 @@ public final class StandShots {
         }
         String file = People.SKINS + look;
         com.hexhaki.piece.npc.Build build = her.build();
-        CosyLimb.Sink skin = sink(to, People.image(file + ".png"));
+        int outfit = Integer.getInteger("swim", 0); // (-Dswim=1: carried in swimwear)
+        CosyLimb.Sink skin = sink(to, People.image(file + (outfit == 0 ? ".png" : "_swim.png")));
         CosyBody.Figure f = new CosyBody.Figure(build.shoulders(), build.hips(), her.woman ? build.chest() : 0.0, 0.0, true)
             .swayed(swayed(swing, amount, leapt, her.build().chest()));
         CosyBody.torso(c, CosyScene.HEAD, f, skin);
         CosyBody.arms(c, CosyScene.HEAD, f, skin);
         CosyStand.legs(c, legs, CosyScene.HEAD, f, skin);
         CosyBody.head(c, CosyScene.HEAD, skin);
+        if (outfit != 0) {
+            CosyLimb.Sink suit = sink(to, People.image(People.SKINS + "swim_" + com.hexhaki.piece.npc.Swim.sheet(outfit) + ".png"), com.hexhaki.piece.npc.Swim.colour(outfit));
+            CosyBody.torso(c, CosyScene.HEAD, f, suit);
+            CosyStand.legs(c, legs, CosyScene.HEAD, f, suit);
+        }
         if (c[CosyScene.SHUT] > 0.5 || Blinks.shut(her.seed, (float) time)) {
             CosyBody.head(c, CosyScene.HEAD, sink(to, People.image(file + "_closed.png")));
         }

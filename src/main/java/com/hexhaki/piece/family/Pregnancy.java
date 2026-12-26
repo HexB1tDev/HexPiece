@@ -85,11 +85,12 @@ public final class Pregnancy {
         };
     }
 
-    public static String told(int i, String name) {
+    /** What she tells the father herself, as each comes. */
+    public static String told(int i) {
         return switch (i) {
-            case 0 -> name + " grabs your hand: \"Feel that? The baby moved!\"";
-            case 1 -> name + " is getting heavy. \"This one kicks like a pirate.\"";
-            default -> name + " winces: \"It's close now. Stay near me.\"";
+            case 0 -> "Come here, quick, give me your hand. Feel that? The baby moved!";
+            case 1 -> "Oof. I'm getting heavy, and this one kicks like a pirate.";
+            default -> "It's close now, I can feel it. Stay near me, okay?";
         };
     }
 }

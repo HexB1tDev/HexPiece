@@ -1163,6 +1163,7 @@ public final class LightningTests {
             "the tap's cooldown: 8 seconds (the stare's was 30)");
         Check.that(com.hexhaki.piece.server.ConquerorRelease.cooldown(4) == 80L && com.hexhaki.piece.server.ConquerorRelease.cooldown(100) == 480L
             && com.hexhaki.piece.server.ConquerorRelease.cooldown(52) == 280L, "a held release's cooldown: 4 to 24 seconds (was 10 to 60)");
+        meeting();
         Check.near(com.hexhaki.piece.haki.GustArt.front(0.0), 0.0, 1e-9, "the wind's front starts at the face");
         Check.near(com.hexhaki.piece.haki.GustArt.front(1.0), 1.0, 1e-9, "and ends at its reach");
         Check.that(com.hexhaki.piece.haki.GustArt.front(0.3) > 0.5, "fast out, slowing");
@@ -1401,5 +1402,36 @@ public final class LightningTests {
         } catch (java.io.IOException failure) {
             throw new AssertionError(failure);
         }
+    }
+
+    /** Two taps against each other meet between the two; no clash, nobody held. */
+    private static void meeting() {
+        for (double d : new double[] {1.5, 5.0, 12.0, 20.0, 30.0}) {
+            Check.that(com.hexhaki.piece.haki.GustRules.meets(0, 0, d, 0, 0, 1, 16, 0, 0, -1, 16), "face to face " + d + " blocks apart: they meet");
+            Check.that(!com.hexhaki.piece.haki.GustRules.meets(0, 0, d, 0, 0, 1, 16, 0, 0, 1, 16), "one blown at the other's back: no meeting");
+            Check.that(!com.hexhaki.piece.haki.GustRules.meets(0, 0, d, 1, 0, 0, 16, 0, 0, -1, 16), "one blown aside: no meeting");
+            for (double ahead = 0.0; ahead <= com.hexhaki.piece.haki.GustRules.MEET; ahead++) {
+                double at = com.hexhaki.piece.haki.GustRules.meetsAt(ahead, d, 16, 16);
+                int in = com.hexhaki.piece.haki.GustRules.meetsIn(ahead, d, 16, 16);
+                Check.that(at >= 0.2 && at <= 0.8, "between the two, never in a face: " + at);
+                Check.that(in >= 0 && in <= com.hexhaki.piece.haki.GustRules.BLOWN, "while they still blow: " + in);
+                Check.that(ahead > 0.0 || Math.abs(at - 0.5) < 1.0E-9, "let out together: half way");
+            }
+        }
+        Check.that(!com.hexhaki.piece.haki.GustRules.meets(0, 0, 40, 0, 0, 1, 16, 0, 0, -1, 16), "too far apart: no meeting");
+        Check.that(com.hexhaki.piece.haki.GustRules.met(1000, 1000) > com.hexhaki.piece.haki.GustRules.met(0, 0)
+            && com.hexhaki.piece.haki.GustRules.met(1000, 1000) < 5.0, "a small burst, bigger for stronger wills");
+        double[] most = {0.0};
+        for (double age = 0.0; age <= com.hexhaki.piece.haki.GustRules.MET_LIFE; age += 0.5) {
+            int[] quads = {0};
+            com.hexhaki.piece.haki.GustArt.met((xyz, argb) -> {
+                quads[0]++;
+                for (double v : xyz) {
+                    Check.that(Double.isFinite(v) && Math.abs(v) < 60.0, "the burst drawn where it is");
+                }
+            }, 0, 0, 8, 0, 0, 1, 4.4, age, 0xFF2A2A, 0x0A0306, 0xFFD040, 0x5A3A00, 7);
+            most[0] = Math.max(most[0], quads[0]);
+        }
+        Check.that(most[0] > 200 && most[0] < 9000, "its quads at most: " + most[0]);
     }
 }

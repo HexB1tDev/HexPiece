@@ -290,14 +290,26 @@ public final class FamilyServer {
             keep(mine, "Expecting", level, now);
             long expecting = mine.m_128454_("Expecting");
             String partner = mine.m_128461_("PartnerName");
-            mine.m_128405_("Alerted", alert(mine.m_128451_("Alerted"), Pregnancy.progress(expecting, now), i -> Say.to(player,
-                Say.Look.FAMILY, "", Pregnancy.told(i, partner))));
+            // she says so herself, once he stands by her: told late, only the last of it
+            int told = mine.m_128451_("Alerted");
+            int all = alert(told, Pregnancy.progress(expecting, now), i -> {
+            });
+            net.minecraft.world.entity.Mob her = all == told ? null : Hearts.partner(player, TOLD_NEAR);
+            if (her != null && Hearts.free(her, now) && Voice.sees(her, player)) {
+                Hearts.glance(her, player);
+                NpcBarks.quiet(her);
+                Bubbles.say(her, Pregnancy.told(31 - Integer.numberOfLeadingZeros(all & ~told)));
+                mine.m_128405_("Alerted", all);
+            }
             if (Pregnancy.due(expecting, now)) {
                 mine.m_128356_("Expecting", -1L);
                 Say.to(player, Say.Look.FAMILY, "A child is born", partner + " waits at home with the baby");
             }
         }
     }
+
+    /** How near he stands to her when she tells him of the child she carries (blocks). */
+    static final double TOLD_NEAR = 6.0;
 
     interface Alert {
         void tell(int index);

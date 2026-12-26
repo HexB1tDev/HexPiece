@@ -113,6 +113,9 @@ added net/minecraft/client/renderer/texture/AbstractTexture restoreLastBlurMipma
 added net/minecraft/client/renderer/texture/AbstractTexture setBlurMipmap void setBlurMipmap(boolean,boolean)
 scanned net/minecraft/client/renderer/texture/DynamicTexture none
 scanned net/minecraft/client/renderer/texture/OverlayTexture none
+scanned net/minecraft/client/renderer/texture/SpriteContents 4035f4868189d79d091a0bc5d02d4f8357c5fa1ee5ea00d819c3c486cdf358d3
+added net/minecraft/client/renderer/texture/SpriteContents SpriteContents public SpriteContents(ResourceLocation,FrameSize,NativeImage,AnimationMetadataSection,.jetbrains.annotations.Nullable)
+added net/minecraft/client/renderer/texture/SpriteContents getOriginalImage NativeImage getOriginalImage()
 scanned net/minecraft/client/renderer/texture/TextureAtlasSprite 84e1d8a2341ba468371b74b2466a0ecc14643fa1f9aa2b791ba5170f672aab9c
 added net/minecraft/client/renderer/texture/TextureAtlasSprite getPixelRGBA int getPixelRGBA(int,int,int)
 scanned net/minecraft/client/renderer/texture/TextureManager 6fa1bc018f055e4ff6a01afd63b3e5f18269fccbd992458fdb3a019f93bd7012

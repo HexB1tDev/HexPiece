@@ -11,15 +11,20 @@
 package com.hexhaki.piece.client.npc;
 
 import com.hexhaki.piece.Faction;
+import com.hexhaki.piece.npc.Bathes;
 import com.hexhaki.piece.npc.Build;
 import com.hexhaki.piece.npc.Civilian;
 import com.hexhaki.piece.npc.CivilianRules;
 import com.hexhaki.piece.npc.FaceTable;
 import com.hexhaki.piece.npc.SeaFighter;
+import com.hexhaki.piece.npc.Swim;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 
-/** What one of the sea's people looks like to whoever draws them other than their own renderer does (client/cosy/CosyFx): never in swimwear. */
+/**
+ * What one of the sea's people looks like to whoever draws them other than their own renderer does (client/cosy): in bed in clothes of their own
+ * ({@link #skin}), anywhere else in what they go in now ({@link #worn}, {@link #swimwear}), carried off a towel as they lay on it.
+ */
 public final class CosyLook {
     private CosyLook() {
     }
@@ -31,6 +36,26 @@ public final class CosyLook {
             return CivilianRenderer.OWN[look] != null && civilian.plain() ? CivilianRenderer.OWN[look] : CivilianRenderer.SKINS[look];
         }
         return body instanceof SeaFighter fighter ? SeaFighterRenderer.SKINS[side(fighter)][Math.floorMod(fighter.look(), SeaFighterRenderer.SKINS[0].length)] : null;
+    }
+
+    /** Their skin in what they go in now: {@link #skin}, or the same person's under swimwear; null for anyone else. */
+    public static ResourceLocation worn(LivingEntity body) {
+        ResourceLocation clothed = skin(body);
+        if (clothed == null || !(body instanceof Bathes bathes) || bathes.swimwear() == 0) {
+            return clothed;
+        }
+        return body instanceof Civilian civilian ? SwimWear.skin(bathes, clothed, "civilian", Math.floorMod(civilian.look(), CivilianRules.LOOKS.length))
+            : SwimWear.skin(bathes, clothed, side((SeaFighter) body) == 1 ? "marine" : "pirate",
+                Math.floorMod(((SeaFighter) body).look(), SeaFighterRenderer.SKINS[0].length));
+    }
+
+    /** The swimwear they have on, to be drawn over {@link #worn} in {@link #swimColour}; null: none. */
+    public static ResourceLocation swimwear(LivingEntity body) {
+        return body instanceof Bathes bathes && bathes.swimwear() != 0 ? SwimWear.sheet(bathes.swimwear()) : null;
+    }
+
+    public static int swimColour(LivingEntity body) {
+        return body instanceof Bathes bathes ? Swim.colour(bathes.swimwear()) : 0xFFFFFF;
     }
 
     /** The same face, its eyes shut. */

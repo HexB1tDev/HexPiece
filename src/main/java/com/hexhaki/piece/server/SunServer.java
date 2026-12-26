@@ -87,7 +87,7 @@ public final class SunServer {
     /** Each tick aboard a player's ship, whatever they are at there: in swimwear on a clear day, in their clothes for a {@code battle}. */
     public static <T extends Mob & Bathes> void aboard(T mob, ServerLevel level, long now, boolean battle) {
         long time = level.m_46468_();
-        if (battle || mob.m_5803_() || !Swim.wears(mob.m_20148_().hashCode(), Math.floorDiv(time, 24000L), time, level.m_46471_())) {
+        if (battle || mob.m_5803_() || CarryServer.carried(mob) || !Swim.wears(mob.m_20148_().hashCode(), Math.floorDiv(time, 24000L), time, level.m_46471_())) {
             return;
         }
         DECKS.put(mob.m_19879_(), now);
@@ -100,6 +100,11 @@ public final class SunServer {
     public static <T extends Mob & Bathes> void watch(T mob, long now) {
         Gesture shown = mob.gesture();
         if (!shown.sun() && mob.swimwear() == 0) {
+            return;
+        }
+        if (CarryServer.carried(mob)) {
+            LAIN.put(mob.m_19879_(), now);
+            DECKS.put(mob.m_19879_(), now); // nobody changes in somebody's arms: they stay in what they were picked up in
             return;
         }
         long lain = now - LAIN.getOrDefault(mob.m_19879_(), Long.MIN_VALUE / 2);

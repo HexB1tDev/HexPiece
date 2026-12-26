@@ -7,4 +7,7 @@ public class TextureAtlasSprite {
     /** getU1 */ public float m_118410_() { throw new UnsupportedOperationException(); }
     /** getV0 */ public float m_118411_() { throw new UnsupportedOperationException(); }
     /** getV1 */ public float m_118412_() { throw new UnsupportedOperationException(); }
+    /** contents */ public SpriteContents m_245424_() { throw new UnsupportedOperationException(); }
+    /** getPixelRGBA (Forge): the colour of a pixel of one of its pictures (alpha, blue, green, red) */
+    public int getPixelRGBA(int frame, int x, int y) { throw new UnsupportedOperationException(); }
 }

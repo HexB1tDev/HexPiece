@@ -605,12 +605,14 @@ public final class DanceFx {
         AbstractClientPlayer player = (AbstractClientPlayer) level.m_6815_(run.player);
         double[] c = run.c;
         INK.light = minecraft.m_91290_().m_114394_(player, partial);
-        ResourceLocation skin = CosyLook.skin(npc);
+        ResourceLocation skin = CosyLook.worn(npc);
         if (skin != null) {
             Build build = CosyLook.build(npc);
             RenderType type = RenderType.m_110458_(skin);
-            body(run, CosyScene.HEAD, new CosyBody.Figure(build.shoulders(), build.hips(), build.chest(), FamilyClient.swell(npc.m_20148_()), true), INK.on(buffers, type, 0xFFFFFF));
+            CosyBody.Figure hers = new CosyBody.Figure(build.shoulders(), build.hips(), build.chest(), FamilyClient.swell(npc.m_20148_()), true);
+            body(run, CosyScene.HEAD, hers, INK.on(buffers, type, 0xFFFFFF));
             buffers.m_109912_(type);
+            DuoFx.swimwear(INK, npc, c, run.legs, hers, buffers);
             if (c[CosyScene.SHUT] > 0.5 || Blinks.shut(run.seed, clock % 100_000 + partial)) {
                 type = RenderType.m_110458_(CosyLook.shut(npc));
                 CosyBody.head(c, CosyScene.HEAD, INK.on(buffers, type, 0xFFFFFF));

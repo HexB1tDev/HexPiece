@@ -210,5 +210,33 @@ public final class ItoTests {
             Check.that(!move.description().toLowerCase().contains("you"), move.name() + ": its text never addresses the player");
         }
         Check.that(ItoArt.CAGE_SPREAD > 0 && ItoMoves.CAGE_CLOSE == 600, "the Birdcage closes in half a minute");
+        cage();
+    }
+
+    /** The Birdcage's strings push and do not cut; its blow is the burst at the end, and nobody shut in its middle is thrown to and fro. */
+    static void cage() throws Exception {
+        String moves = read("server/ItoMoves.java");
+        String tick = moves.substring(moves.indexOf("static void cageTick("), moves.indexOf("static final double CAGE_TOUCH"));
+        Check.that(!tick.contains("cut(player") && tick.contains("tight ? CAGE_BLEED_EVERY : 10"), "touching the cage hurts nobody; tight, it draws a little blood");
+        Check.near(ItoMoves.cageBlow(0.0), ItoMoves.CAGE_DAMAGE, 1.0E-6, "the burst strikes in full at its middle");
+        Check.near(ItoMoves.cageBlow(ItoMoves.CAGE_BURST), ItoMoves.CAGE_DAMAGE * 0.5, 1.0E-4, "and half as hard at its edge");
+        Check.that(ItoMoves.cageBlow(ItoMoves.CAGE_BURST + 0.1) == 0.0F, "whoever stands further off is not struck");
+        // half a minute's bleeding from the tight strings is far less than the burst
+        double tight = 0.0;
+        for (int t = 0; t < ItoMoves.CAGE_CLOSE; t += 2) {
+            tight += ItoMoves.cageRadius(ItoMoves.CAGE_RADIUS, t, ItoMoves.CAGE_CLOSE) <= ItoMoves.CAGE_TIGHT ? 2.0 : 0.0;
+        }
+        Check.that(tight / 20.0 * 0.8 < ItoMoves.CAGE_DAMAGE * 0.35, "the strings draw far less than the burst (" + tight + " ticks tight)");
+        // the last seconds, shut small: a body in it comes to rest at the middle
+        double x = 1.1;
+        double v = 0.4;
+        for (int t = 0; t < 40; t++) {
+            double dist = Math.abs(x);
+            double[] s = dist < 1.0E-4 ? null : ItoMoves.cageShove(Math.signum(x), 0, 0, dist - ItoMoves.CAGE_SHUT, v, 0, 0, true, 0.02, dist);
+            v = (s == null ? v : s[0]) * 0.6;
+            x += v;
+            Check.that(Math.abs(x) < 1.6, "shut in, it is not thrown out of the cage (" + x + " at " + t + ")");
+        }
+        Check.that(Math.abs(x) < 0.6, "it comes to rest near the middle (" + x + ")");
     }
 }

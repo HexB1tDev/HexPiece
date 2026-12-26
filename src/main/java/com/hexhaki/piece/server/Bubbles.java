@@ -17,11 +17,13 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 
 /**
- * 4.7.2 (the owner: "the speech bubbles showing up for everyone, like when they say something ... I want this to be the most immersive
- * fucking mod in the entire world"): an NPC says something out loud: a speech bubble over its head for everyone near (network/S2CBubble,
- * client/npc/Bubbles), up long enough to read it (ui/SpeechBubble.ticks).
+ * An NPC says something out loud: a speech bubble over its head for everyone near (network/S2CBubble, client/npc/Bubbles), up long enough to
+ * read it (ui/SpeechBubble.ticks). A player's own people are heard by that player only in sight of them ({@link Voice}).
  */
 public final class Bubbles {
+    /** How far off a voice is told of (blocks). */
+    static final double HEARD = 48.0;
+
     private Bubbles() {
     }
 
@@ -44,12 +46,11 @@ public final class Bubbles {
         }
         try {
             S2CBubble bubble = new S2CBubble(speaker.m_19879_(), text, SpeechBubble.ticks(text));
-            if (listener == null) {
-                PieceNetwork.around(speaker, bubble);
+            if (!(speaker.m_9236_() instanceof net.minecraft.server.level.ServerLevel level)) {
                 return;
             }
-            for (ServerPlayer near : listener.m_284548_().m_6907_()) {
-                if (near != listener && near.m_20280_(speaker) < 48.0 * 48.0) {
+            for (ServerPlayer near : level.m_6907_()) {
+                if (near != listener && near.m_20280_(speaker) < HEARD * HEARD && (!Voice.own(near, speaker) || Voice.sees(speaker, near))) {
                     PieceNetwork.sendTo(near, bubble);
                 }
             }

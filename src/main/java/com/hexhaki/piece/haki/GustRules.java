@@ -42,10 +42,20 @@ public final class GustRules {
     public static final double AHEAD = 0.8;
     /** How far down a held release looks for the ground its dust and stones come off (blocks). */
     public static final double GROUND_DEPTH = 6.0;
+    /**
+     * Two gusts let out within {@link #MEET} ticks of each other, each aimed at the other's releaser within {@link #MEET_HALF} degrees, meet in
+     * the air: neither pushes the other's releaser, they go up in one small burst ({@link #met} blocks round, drawn for {@link #MET_LIFE}
+     * ticks) and the ground shakes. It is no clash: nobody is held, nobody wins.
+     */
+    public static final int MEET = 12;
+    public static final double MEET_HALF = 40.0;
+    public static final int MET_LIFE = 26;
     /** Its sound (sounds/piece/gust, three of them), its clips' names, its volume and its pitch. */
     public static final String SOUND = "piece.conqueror.gust";
     public static final String[] SOUNDS = {"gust1", "gust2", "gust3"};
     public static final float LOUD = 1.6F;
+    /** Two of them meeting (the clash's own blows, quieter and higher). */
+    public static final String MET_SOUND = "piece.clash";
     public static final float PITCH = 1.0F;
 
     private GustRules() {
@@ -59,6 +69,48 @@ public final class GustRules {
     /** The gust's reach (blocks) at {@code mastery}. */
     public static double range(int mastery) {
         return RANGE_LEAST + (RANGE_MOST - RANGE_LEAST) * share(mastery);
+    }
+
+    /** How far round (blocks) two gusts of these masteries burst where they meet. */
+    public static double met(int mastery, int other) {
+        return 2.4 + 1.0 * share(mastery) + 1.0 * share(other);
+    }
+
+    /**
+     * Whether two winds blow against each other: ({@code dx}, {@code dy}, {@code dz}) from the first's start to the second's, their looks (unit),
+     * their reaches. Each is turned to the other within {@link #MEET_HALF} degrees and together they reach far enough.
+     */
+    public static boolean meets(double dx, double dy, double dz, double ax, double ay, double az, double range, double bx, double by, double bz, double other) {
+        double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (dist > range + other) {
+            return false;
+        }
+        if (dist < 1.0) {
+            return ax * bx + ay * by + az * bz < 0.0; // face to face
+        }
+        double turned = Math.cos(Math.toRadians(MEET_HALF));
+        return (dx * ax + dy * ay + dz * az) / dist >= turned && -(dx * bx + dy * by + dz * bz) / dist >= turned;
+    }
+
+    /**
+     * Where on the way between them (0 to 1, from the first) they meet: the first {@code ahead} ticks older than the second, {@code dist} blocks
+     * apart. Never at either's own face.
+     */
+    public static double meetsAt(double ahead, double dist, double range, double other) {
+        double t = meetsIn(ahead, dist, range, other);
+        double one = range * GustArt.front((t + ahead) / BLOWN);
+        double two = other * GustArt.front(t / BLOWN);
+        return one + two <= 0.0 ? 0.5 : Math.max(0.2, Math.min(0.8, one / (one + two)));
+    }
+
+    /** And how many ticks after the second is let out. */
+    public static int meetsIn(double ahead, double dist, double range, double other) {
+        for (int t = 0; t < BLOWN; t++) {
+            if (range * GustArt.front((t + ahead) / BLOWN) + other * GustArt.front((double) t / BLOWN) >= dist) {
+                return t;
+            }
+        }
+        return BLOWN;
     }
 
     /** The push's speed (blocks a tick) at {@code mastery}. */

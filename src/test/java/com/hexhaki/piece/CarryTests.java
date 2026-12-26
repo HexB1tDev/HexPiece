@@ -214,6 +214,15 @@ public final class CarryTests {
 
     /** Nothing else is done with somebody in the arms, and it ends well however it ends. */
     static void wiring() throws Exception {
+        // whoever is picked up in swimwear stays in it: drawn in it in somebody's arms, and nobody changes there
+        String own = "src/main/java/com/hexhaki/piece/";
+        String look = java.nio.file.Files.readString(java.nio.file.Path.of(own + "client/cosy/CarryFx.java"));
+        Check.that(look.contains("CosyLook.worn(npc)") && look.contains("DuoFx.swimwear("), "the carried one drawn in what they go in");
+        String sun = java.nio.file.Files.readString(java.nio.file.Path.of(own + "server/SunServer.java"));
+        String watch = sun.substring(sun.indexOf("void watch(T mob"));
+        Check.that(watch.indexOf("CarryServer.carried(mob)") > 0 && watch.indexOf("CarryServer.carried(mob)") < watch.indexOf("mob.swimwear(0)"),
+            "nobody dresses in somebody's arms");
+        Check.that(sun.contains("battle || mob.m_5803_() || CarryServer.carried(mob)"), "nor puts swimwear on there");
         Check.that(Gesture.CARRIED.together(), "nobody pushes them");
         Check.that(CosyTests.source("network/PieceNetwork.java").contains("CarryServer.carrying("), "no power's key is heard");
         Check.that(CosyTests.source("client/BodyLock.java").contains("CarryFx.holds()"), "no ability, no blow");

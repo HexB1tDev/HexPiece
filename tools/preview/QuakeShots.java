@@ -32,6 +32,11 @@ public final class QuakeShots extends MoveScene {
                 this.clip = "gura_punch";
                 thrown(this.somebody(0.2, 6.0, "marine_1", 180.0), 0, 1, t - 4, 0.8, 0.45);
             }
+            case "noon", "night" -> {
+                this.eye = new double[] {-6.4, 5.2, -5.6};
+                this.at = new double[] {0.4, 0.6, 5.0};
+                this.clip = "gura_punch";
+            }
             case "kaishin" -> {
                 this.eye = new double[] {-6.4, 2.6, -1.6};
                 this.at = new double[] {0.6, 1.9, 6.4};
@@ -101,6 +106,16 @@ public final class QuakeShots extends MoveScene {
         }
     }
 
+    private static int dim(int rgb, double k) {
+        return (int) ((rgb >> 16 & 255) * k) << 16 | (int) ((rgb >> 8 & 255) * k) << 8 | (int) ((rgb & 255) * k);
+    }
+
+    @Override
+    int ground(String move, int t, int x, int z) {
+        return move.equals("night") ? dim((x + z & 1) == 0 ? 0x536D33 : 0x4B642E, com.hexhaki.piece.client.fx.GroundTone.light(0.0, 1.0, 0.2))
+            : move.equals("noon") ? (x + z & 1) == 0 ? 0x536D33 : 0x4B642E : super.ground(move, t, x, z);
+    }
+
     private void glass(double x, double y, double z, double nx, double ny, double nz, double radius, double age, int s) {
         QuakeArt.glass(this.sink, x - this.eye[0], y - this.eye[1], z - this.eye[2], nx, ny, nz, radius, age, s);
     }
@@ -129,11 +144,17 @@ public final class QuakeShots extends MoveScene {
                     this.bubble(0.2 + 0.26 * Math.min(1.0, t / 24.0), t);
                 }
                 this.glass(FIST[0], FIST[1], FIST[2] + 0.7, 0, 0, 1, 2.6, t - 25, 11);
-                for (int k = 1; k <= 3; k++) {
-                    double d = 40.0 * (0.12 + 0.19 * k);
-                    this.glass(FIST[0], FIST[1], FIST[2] + d, 0, 0, 1, (1.3 + 0.45 * k) * 1.2, t - 25 - (int) (d / GuraMoves.SHOCK_SPEED), 11 + k);
-                }
                 this.shock(FIST[0], FIST[1], FIST[2], 40.0, 0.48, 1.0, t - 25);
+            }
+            case "noon", "night" -> {
+                // the ground broken by a tap aimed down at it, in the light there (client/fx/GroundTone)
+                double light = move.equals("noon") ? 1.0 : com.hexhaki.piece.client.fx.GroundTone.light(0.0, 1.0, 0.2);
+                int[] lit = {0x536D33, 0x866043, 0x4E6830, 0x7E5A3E, 0x587236, 0x8A6547};
+                for (int k = 0; k < lit.length; k++) {
+                    lit[k] = (int) Math.round(light * 255.0) << 24 | dim(lit[k], light);
+                }
+                this.glass(FIST[0], FIST[1], FIST[2] + 0.5, 0, -0.55, 0.83, 2.0, t - 2, 11);
+                QuakeArt.blow(this.sink, -ex, -ey, 5.0 - ez, 5.6, 0.9, t - 3, this.seed, null, lit);
             }
             case "shima" -> {
                 if (t < 60) {
@@ -150,7 +171,6 @@ public final class QuakeShots extends MoveScene {
                 if (t < 14) {
                     GuraArt.bubble(this.sink, -0.35 - ex, this.me[1] + 2.1 - ey, this.me[2] - ez, 0.42, t, 3);
                 }
-                this.glass(0.2, 0.5, 9.5, 0, 1, 0, 1.2, t - 14, 15);
                 QuakeArt.blow(this.sink, -ex, -ey, 9.0 - ez, 7.0, 1.0, t - 14, this.seed, null, GuraShots.GROUND);
             }
             case "gekishin" -> {
@@ -164,10 +184,6 @@ public final class QuakeShots extends MoveScene {
                 double length = 24.0;
                 QuakeArt.blade(this.sink, -ex, 1.07 - ey, 1.3 - ez, 0, 0, 1, length, GuraMoves.SPLIT_HALF, GuraMoves.SPLIT_SPEED, t - 4, this.seed);
                 this.glass(0.0, 1.07, 1.3, 0, 0, 1, 2.2, t - 4, 17);
-                double lands = t - 4 - length / GuraMoves.SPLIT_SPEED;
-                this.glass(0.0, 1.07, 25.0, 0, 0, 1, 2.6, lands, 18);
-                this.glass(0.9, 1.0, 11.0, 0, 0, 1, 1.4, t - 4 - 10.0 / GuraMoves.SPLIT_SPEED, 19);
-                this.glass(-0.9, 1.0, 13.0, 0, 0, 1, 1.4, t - 4 - 12.0 / GuraMoves.SPLIT_SPEED, 20);
             }
             case "tsunami" -> {
                 this.glass(1.3, 1.3, 0.0, 1, 0, 0, 0.9, t - 4, 12);

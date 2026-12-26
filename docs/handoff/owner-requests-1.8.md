@@ -73,9 +73,45 @@ Murakumogiri last ("literally only after everything else is done"), then "the fi
     said no, they're gonna ask again after a few days. [...] if you do have a kid with them and you accept, they're not gonna ask ever again, and
     you can just choose to have more kids on your own."
 24. "tridents from the drowned [...] they're going through the ship [...] they're hitting us from the bottom of the sea somehow."
+25. (added 2026-12-26, with a picture: two fists meeting in the air, a violet sphere of light round them, black lightning with red edges) "From now on,
+    Galaxy Impact fully and utterly, completely deleted from the game. Completely. [...] But however, its quest is going to be reworked into
+    something else. The new move is going to be basically just a really, really strong punch. Like a projection punch, imagine the tap G of
+    Conqueror, but stronger, and that breaks the floor, and is just faster and stronger. It deals damage in a cone, just like the Conqueror. Well,
+    but it actually deals damage, this one. If it has Haki on, it deals even more, and the cone is bigger. [Ryou], likewise, it's bigger as well.
+    And I want a clash mechanic. [...] if the two connect, there's a little cutscene, just like the Conqueror's Clash, that both users charge
+    their fist and then they just rush at each other running and then punch each other's fist. Then it's another spam mouse one to see who
+    wins. Obviously, the one with the strongest armament Haki is the one who's going to come out as a winner. And upon clash, the strongest
+    version of both users' Haki is the one that comes out. So, if my opponent does not have [Ryou] and I do, my [Ryou] is activated and his is
+    basically just a base armament Haki, which gives me the advantage. If both of us got [Ryou], then it's about who [has] influence, who spams
+    M1 faster, but as well as whoever has the most legend or most mastery is the one that is going to be having an easier time, with increments.
+    So the more you have, the easier it's going to be, the more ahead you are of the opponent. [...] if you don't have Haki at all, then you can
+    still clash, but it's going to be really hard for the user. While during the clash, both users their fists are clashed against each other
+    [...] look at how Rob Lucci and Gear 5 Luffy clashed with their fists." Order: after 3 (Legend ranks) and 4 (clashes that scale), whose
+    numbers decide it; before 19, which stays the last.
+26. (added 2026-12-26, critical, with a picture: a health bar at 20 / 820) "upon reaching the 20 HP, which is the base Minecraft health, your health no
+    longer goes up. It does not regenerate. Not to mention that when you're out of combat, your health should regenerate significantly faster.
+    So if you're not in combat for over a minute, then it should be way faster [...] I'm not saying instant, but like on 50s, like 50 plus 50
+    plus 50 plus 50. And as soon as combat starts, it stops."
+27. (added 2026-12-26, "at the end": after the rest, just before 19; the pictures he spoke of did not arrive, asked for again) The ships, "the best
+    feature in the entire mod", "I really can't lose this": "give the ships a little love. They feel rough, and they should have more shapes
+    as well. I don't mean change them entirely. [...] The, like, a door and stairs right underneath, it's weird. [...] the decorations, placing
+    them is not easy. Sometimes you want to rotate them in certain positions, but they flip weird. [...] compare it to the ships in One Piece.
+    There's so many different shapes [...] I'm not saying copy all of them, but at least the shapes. Look at Luffy's ship, it has a garden in
+    the middle. Imagine if we had a garden in the middle of our ships that we could grow plants on. [...] I don't want NPCs to have those
+    custom ships. [...] there should be double beds. [...] I think I can create the models myself. [...] the ship model, that's what I don't
+    think I'm gonna be able to do. Can you do that?" Answered: yes; new hulls beside the present ones, which stay untouched; one garden ship
+    first, shown to him before any other; players only; the stairs under the doors, free turning of decorations with a preview; double beds
+    (his own Blockbench models are welcome).
 
 Done:
 - 1 (1.8.1): server/PoseGuard ends every repeating pose that nothing keeps (style/ClipLayers.keeper says what keeps which); the tap of the
   Conqueror's Haki clears a hold's stance beneath it; a release pressed while stunned or held is not lost.
 - 21 (1.8.1): every press in the shipwright's menus is answered there (network/S2CYardWord, ui/YardWord); the refit no longer asks for a dock.
 - 24 (1.8.1): fleet/ShipShots: her planks stop arrows, tridents, thrown things and fireballs; monsters off her do not see through her hull.
+- 26 (1.8.2): server/Recovery and progress/RecoveryRules: the health is kept with the progress and given back at login (the save cut it to 20 because
+  Vitality's modifier is not in it yet); back as a share of the bar: 1/160 a second ten seconds after a fight, 1/16 (at most 50 shown) after a minute.
+- 7 (1.8.2): ItoMoves: the closing strings only push, a little bleed at 9 blocks and less, the burst 40 at the middle and less to 7 blocks.
+- 9 (1.8.2): GuraMoves: one crack a punch; client/fx/GroundTone: slabs in the blocks' own colours and light.
+- 10 (1.8.2): ConquerorGust.meet: two taps against each other burst between their users, no clash.
+- 14 (1.8.2): server/Voice: a player's own people are heard only in sight; a partner aboard or next door calls the name first, to the player alone.
+- 18 (1.8.2): client/npc/CosyLook.worn: carried in what they were picked up in; nobody changes in somebody's arms.

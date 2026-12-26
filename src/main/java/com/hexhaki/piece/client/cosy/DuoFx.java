@@ -648,19 +648,34 @@ public final class DuoFx {
 
     /** One of the sea's people as posed in {@code c}: the skin, the lids over it as they blink. */
     static void partner(SceneInk ink, LivingEntity npc, double[] c, double[] legs, int seed, double time, MultiBufferSource.BufferSource buffers) {
-        ResourceLocation skin = CosyLook.skin(npc);
+        ResourceLocation skin = CosyLook.worn(npc);
         if (skin == null) {
             return;
         }
         Build build = CosyLook.build(npc);
         RenderType type = RenderType.m_110458_(skin);
-        body(c, legs, CosyScene.HEAD, new CosyBody.Figure(build.shoulders(), build.hips(), build.chest(), FamilyClient.swell(npc.m_20148_()), true), ink.on(buffers, type, 0xFFFFFF));
+        CosyBody.Figure figure = new CosyBody.Figure(build.shoulders(), build.hips(), build.chest(), FamilyClient.swell(npc.m_20148_()), true);
+        body(c, legs, CosyScene.HEAD, figure, ink.on(buffers, type, 0xFFFFFF));
         buffers.m_109912_(type);
+        swimwear(ink, npc, c, legs, figure, buffers);
         if (c[CosyScene.SHUT] > 0.5 || Blinks.shut(seed, (float) time)) {
             type = RenderType.m_110458_(CosyLook.shut(npc));
             CosyBody.head(c, CosyScene.HEAD, ink.on(buffers, type, 0xFFFFFF));
             buffers.m_109912_(type);
         }
+    }
+
+    /** What {@code npc} has on for the water, over the skin just drawn as {@code figure}; nothing in clothes of their own. */
+    static void swimwear(SceneInk ink, LivingEntity npc, double[] c, double[] legs, CosyBody.Figure figure, MultiBufferSource.BufferSource buffers) {
+        ResourceLocation sheet = CosyLook.swimwear(npc);
+        if (sheet == null) {
+            return;
+        }
+        RenderType type = RenderType.m_110473_(sheet);
+        ink.on(buffers, type, CosyLook.swimColour(npc));
+        CosyBody.torso(c, CosyScene.HEAD, figure, ink);
+        CosyStand.legs(c, legs, CosyScene.HEAD, figure, ink);
+        buffers.m_109912_(type);
     }
 
     static void blush(SceneInk ink, LivingEntity npc, double[] c, MultiBufferSource.BufferSource buffers) {

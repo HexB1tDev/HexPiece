@@ -33,6 +33,7 @@ public final class GuraTests {
     public static void main(String[] args) throws Exception {
         still();
         glass();
+        breaks();
         ground();
         kept();
         Clips.upright("gura_", 14);
@@ -151,14 +152,9 @@ public final class GuraTests {
         {3.2, 1.0, 50.0, 73, 2485.7540, 40004},
     };
 
-    /** A gathered Kaishin goes on breaking the air along its own line, as its shock passes; a tap breaks it once, and comes again sooner. */
+    /** A tapped Kaishin comes again soon. */
     static void kaishin() throws Exception {
         String moves = Files.readString(Path.of(SRC + "server/GuraMoves.java"));
-        String release = moves.substring(moves.indexOf("static void kaishin("));
-        release = release.substring(0, release.indexOf("\n    }\n"));
-        Check.that(release.contains("k <= Math.round(3.0F * charge)") && release.contains("fist.m_82549_(look.m_82490_(d))") && release.contains("(int) (d / SHOCK_SPEED)"),
-            "the air breaks along the look, when the shock is there");
-        Check.that(release.contains(".m_60795_()"), "never inside a wall");
         Check.that(moves.contains("cool(player, GuraKit.KAISHIN, 13);"), "the tap's pause");
     }
 
@@ -211,6 +207,28 @@ public final class GuraTests {
             body = body.substring(0, body.indexOf("\n    }\n"));
             Check.that(body.contains("GuraSounds.STRIKE") && !body.contains("GuraSounds.BOOM") && !body.contains("GuraSounds.CRACK"), method + " one sound");
         }
+    }
+
+    /** One break of the air a punch, where the fist strikes: none along its way, none on what it meets; the ground in the world's own light. */
+    static void breaks() throws Exception {
+        String moves = Files.readString(Path.of(SRC + "server/GuraMoves.java"));
+        String[][] most = {{"static void punch(", "1"}, {"static void kaishin(", "1"}, {"static void gekishinLands(", "1"}, {"static void split(", "1"}, {"static final class Split ", "0"}};
+        for (String[] m : most) {
+            int from = moves.indexOf(m[0]);
+            Check.that(from > 0, m[0] + " is there");
+            String body = moves.substring(from, moves.indexOf("\n    }\n", from));
+            int n = body.split(", CRACK,", -1).length - 1;
+            Check.that(n == Integer.parseInt(m[1]), m[0] + " breaks the air " + m[1] + " time(s), not " + n);
+        }
+        Check.that(moves.contains("if (skip.isEmpty()) { // (over somebody's head"), "Kabutowari breaks it once");
+        String fx = Files.readString(Path.of(SRC + "client/gura/GuraFx.java"));
+        Check.that(!fx.contains("new Spot(GuraMoves.CRACK, 0"), "and the client adds none");
+        double noon = com.hexhaki.piece.client.fx.GroundTone.light(0.0, 1.0, 1.0);
+        double night = com.hexhaki.piece.client.fx.GroundTone.light(0.0, 1.0, 0.2);
+        double lamp = com.hexhaki.piece.client.fx.GroundTone.light(14.0 / 15.0, 1.0, 0.2);
+        Check.that(noon > 0.99 && night < 0.3 && lamp > 0.6, "the ground's slabs stand in the world's light: " + noon + ", by night " + night + ", by a torch " + lamp);
+        Check.near(QuakeArt.light(new int[] {0, 64 << 24 | 0x204010}), 64 / 255.0, 1.0E-9, "its dust in the same light");
+        Check.near(QuakeArt.light(new int[] {0x204010}), 1.0, 0.0, "colours that say nothing of it: full light");
     }
 
     interface Draw {

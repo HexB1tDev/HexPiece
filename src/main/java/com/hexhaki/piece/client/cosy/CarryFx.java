@@ -477,7 +477,7 @@ public final class CarryFx {
             return;
         }
         Build build = CosyLook.build(npc);
-        ResourceLocation skin = CosyLook.skin(npc);
+        ResourceLocation skin = CosyLook.worn(npc);
         if (skin == null) {
             return;
         }
@@ -493,6 +493,7 @@ public final class CarryFx {
         CosyStand.legs(c, run.legs, CosyScene.HEAD, figure, INK);
         CosyBody.head(c, CosyScene.HEAD, INK);
         buffers.m_109912_(type);
+        DuoFx.swimwear(INK, npc, c, run.legs, figure, buffers);
         if (c[CosyScene.SHUT] > 0.5 || Blinks.shut(run.seed, clock % 100_000 + partial)) {
             type = RenderType.m_110458_(CosyLook.shut(npc));
             CosyBody.head(c, CosyScene.HEAD, INK.on(buffers, type, 0xFFFFFF));

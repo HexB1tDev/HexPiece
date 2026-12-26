@@ -57,6 +57,8 @@ public final class ConquerorAura {
      * reaches them, size how tall they are, ticks how long it is drawn, id its seed; the user is who let it out (client/haki/GustFx).
      */
     public static final int GUST_STRUCK = 88;
+    /** Two gusts met: (x, y, z) where, (a) from the first releaser to the second (unit), size how far round, bx the second's entity id. */
+    public static final int GUST_MET = 90;
     /**
      * A held release goes off: (x, y, z) the releaser's feet, a.x how far the ground is under them (blocks, 0 or less), a.y 1 where there
      * is any near, b.x the release's radius, b.y its charge (0 to 1), ticks how long it is drawn, id its seed (client/haki/ReleaseFx).

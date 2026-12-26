@@ -166,7 +166,8 @@ public final class ReleaseFx {
             for (int down = 0; down < 2; down++) {
                 BlockPos pos = new BlockPos((int) Math.floor(x), (int) Math.floor(at.f_82480_ - 0.2) - down, (int) Math.floor(z));
                 BlockState state = level.m_8055_(pos);
-                int c = state.m_60795_() || !state.m_60819_().m_76178_() ? 0 : state.m_284242_(level, pos).f_283871_;
+                int c = state.m_60795_() || !state.m_60819_().m_76178_() ? 0 : com.hexhaki.piece.client.fx.GroundTone.of(level, pos,
+                    new BlockPos(pos.m_123341_(), pos.m_123342_() + down, pos.m_123343_()));
                 if (c != 0) {
                     out[n++] = c;
                 }

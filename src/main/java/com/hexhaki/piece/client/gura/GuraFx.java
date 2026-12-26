@@ -12,6 +12,7 @@ package com.hexhaki.piece.client.gura;
 
 import com.hexhaki.fruit.Fruit;
 import com.hexhaki.fruit.client.ClientKits;
+import com.hexhaki.piece.client.fx.GroundTone;
 import com.hexhaki.piece.client.fx.PieceFx;
 import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.gura.GuraArt;
@@ -66,7 +67,8 @@ public final class GuraFx {
         }
     }
 
-    /** The ground under each slab a quake heaves up: its height off the quake's own point (not a number: none there), two colours a slab. */
+    /** The ground under each slab a quake heaves up: its height off the quake's own point (not a number: none there), two colours a slab
+     * (client/fx/GroundTone: the blocks' own, in the light that falls there). */
     public record Lie(double[] heights, int[] colours) {
     }
 
@@ -90,8 +92,8 @@ public final class GuraFx {
                 continue; // nothing there, or water: no slab of it
             }
             net.minecraft.core.BlockPos pos = hit.m_82425_();
-            int top = colour(level, pos);
-            int under = colour(level, pos.m_7495_());
+            int top = GroundTone.of(level, pos, pos);
+            int under = GroundTone.of(level, pos.m_7495_(), pos);
             if (top != 0) {
                 heights[k] = hit.m_82450_().f_82480_ - at.f_82480_;
                 colours[k * 2] = top;
@@ -99,11 +101,6 @@ public final class GuraFx {
             }
         }
         return new Lie(heights, colours);
-    }
-
-    private static int colour(ClientLevel level, net.minecraft.core.BlockPos pos) {
-        net.minecraft.world.level.block.state.BlockState state = level.m_8055_(pos);
-        return state.m_60795_() ? 0 : state.m_284242_(level, pos).f_283871_;
     }
 
     /** A quake bubble on {@code user}'s fist: since, which (0 Kaishin, 1 Gekishin, 2 Kabutowari), until (-1: until let go). */
@@ -206,14 +203,13 @@ public final class GuraFx {
             case GuraMoves.CRACK, GuraMoves.SHOCK, GuraMoves.SPLIT -> add(new Spot(m.kind(), m.id(), m.user(), at, a, m.size(), m.bx(), m.by(),
                 clock, m.ticks()));
             case GuraMoves.SPLIT_END -> {
-                // the blade cut short where it met the ground or a wall: it ends there (and shatters), the glass of the air bursting
+                // the blade cut short where it met the ground or a wall: it ends there
                 for (int i = 0; i < SPOTS.size(); i++) {
                     Spot s = SPOTS.get(i);
                     if (s.kind == GuraMoves.SPLIT && s.seed == m.id()) {
                         SPOTS.set(i, new Spot(s.kind, s.id, s.user, s.at, s.dir, Math.min(s.size, at.m_82554_(s.at)), s.bx, s.by, s.born, s.seed));
                     }
                 }
-                add(new Spot(GuraMoves.CRACK, 0, m.user(), at.m_82549_(a.m_82490_(-0.4)), a, m.size() * 1.1, 0, 0, clock, m.id() + 7));
             }
             case GuraMoves.QUAKE, GuraMoves.TREMOR -> {
                 // on the ground under it, or not at all
