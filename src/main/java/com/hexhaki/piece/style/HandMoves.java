@@ -494,6 +494,13 @@ public final class HandMoves {
     /** Spar Break: the arm out level while the world goes round, then stopped. */
     static final double[][] SUPA_WHIRL = {{0, 0, 0, 0, 0, 0, 0}, {4, -0.36, 0.02, 0.06, 4, 42, 14}, {7, 0.30, 0.08, -0.16, 0, -36, -12},
         {31, 0.30, 0.08, -0.16, 0, -36, -12}, {33, 0.40, 0.10, -0.12, 4, -50, -24}, {43, 0, 0, 0, 0, 0, 0}};
+    /** Pressed again: the whirl stopped dead; the skater's own turn; back through whoever was passed. */
+    static final double[][] SUPA_STOP = {{0, 0.30, 0.08, -0.16, 0, -36, -12}, {2, 0.40, 0.10, -0.12, 4, -50, -24}, {5, 0.38, 0.09, -0.12, 4, -48, -23},
+        {14, 0, 0, 0, 0, 0, 0}};
+    static final double[][] SUPA_PIROUETTE = {{0, 0, 0, 0, 0, 0, 0}, {2, -0.32, 0.03, 0.04, 6, 38, 12}, {5, 0.20, 0.07, -0.24, 2, -28, -14},
+        {9, 0.36, 0.05, -0.10, 0, -44, -20}, {18, 0, 0, 0, 0, 0, 0}};
+    static final double[][] SUPA_BACK = {{0, 0.42, 0.10, -0.14, 6, -52, -26}, {2, 0.02, 0.04, -0.10, 2, -4, 0}, {3, -0.24, 0.04, -0.06, 2, 30, 10},
+        {6, 0.24, 0.09, -0.32, 3, -28, -12}, {9, 0.42, 0.09, -0.14, 4, -52, -26}, {15, 0.38, 0.05, -0.12, 0, -46, -22}, {24, 0, 0, 0, 0, 0, 0}};
 
     /**
      * The Noro Noro no Mi (tools/noro_anims.py): drawn back and thrust to the middle of the view for a burst (3); held there for the beam
@@ -610,6 +617,9 @@ public final class HandMoves {
             case "supa_daisy" -> new Move(SUPA_LOW, 0);
             case "supa_daisy_cut" -> new Move(SUPA_PASS, 0);
             case "supa_break" -> new Move(SUPA_WHIRL, 0.3);
+            case "supa_spin" -> new Move(SUPA_PIROUETTE, 0);
+            case "supa_daisy_back" -> new Move(SUPA_BACK, 0);
+            case "supa_break_end" -> new Move(SUPA_STOP, 0);
             // the Light fruit
             case "pika_laser" -> new Move(POINT_TAP, 0);
             case "pika_laser_charge" -> new Move(POINT, 0.4);

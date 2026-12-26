@@ -96,14 +96,6 @@ VANILLA = {
     "gear5_coil": [("entity.slime.squish", 1.0, 0.7)],
     "gear5_sky_bounce": [("block.slime_block.fall", 1.0, 0.8)],
     "gear5_rubber_world": [("block.slime_block.place", 1.0, 0.7)],
-    # the Supa Supa no Mi (blades)
-    "piece.supa.swish": [("entity.player.attack.sweep", 1.0, 1.1)],
-    "piece.supa.draw": [("item.armor.equip_iron", 1.0, 1.1)],
-    "piece.supa.cut": [("entity.player.attack.crit", 1.0, 1.0)],
-    "piece.supa.glance": [("item.shield.block", 1.0, 1.2)],
-    "piece.supa.rip": [("block.chain.break", 1.0, 0.9)],
-    "piece.supa.skate": [("block.grindstone.use", 1.0, 1.2)],
-    "piece.supa.spin": [("item.trident.riptide_1", 1.0, 1.3)],
     # the Horo Horo no Mi (ghosts: its boom kept)
 }
 

@@ -1137,27 +1137,13 @@
       }
     ]
   },
-  "piece.supa.swish": {
-    "subtitle": "subtitles.hexhaki.piece.supa.swish",
-    "sounds": [
-      {
-        "name": "minecraft:entity.player.attack.sweep",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 1.1,
-        "attenuation_distance": 40
-      }
-    ]
-  },
   "piece.supa.draw": {
     "subtitle": "subtitles.hexhaki.piece.supa.draw",
     "sounds": [
       {
-        "name": "minecraft:item.armor.equip_iron",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 1.1,
-        "attenuation_distance": 40
+        "name": "hexhaki:piece/supa/draw1",
+        "volume": 0.8,
+        "attenuation_distance": 24
       }
     ]
   },
@@ -1165,11 +1151,19 @@
     "subtitle": "subtitles.hexhaki.piece.supa.cut",
     "sounds": [
       {
-        "name": "minecraft:entity.player.attack.crit",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 1.0,
-        "attenuation_distance": 40
+        "name": "hexhaki:piece/supa/cut1",
+        "volume": 0.9,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "hexhaki:piece/supa/cut2",
+        "volume": 0.9,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "hexhaki:piece/supa/cut3",
+        "volume": 0.9,
+        "attenuation_distance": 32
       }
     ]
   },
@@ -1177,23 +1171,14 @@
     "subtitle": "subtitles.hexhaki.piece.supa.glance",
     "sounds": [
       {
-        "name": "minecraft:item.shield.block",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 1.2,
-        "attenuation_distance": 40
-      }
-    ]
-  },
-  "piece.supa.rip": {
-    "subtitle": "subtitles.hexhaki.piece.supa.rip",
-    "sounds": [
+        "name": "hexhaki:piece/supa/glance1",
+        "volume": 0.8,
+        "attenuation_distance": 32
+      },
       {
-        "name": "minecraft:block.chain.break",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.9,
-        "attenuation_distance": 40
+        "name": "hexhaki:piece/supa/glance2",
+        "volume": 0.8,
+        "attenuation_distance": 32
       }
     ]
   },
@@ -1201,11 +1186,9 @@
     "subtitle": "subtitles.hexhaki.piece.supa.skate",
     "sounds": [
       {
-        "name": "minecraft:block.grindstone.use",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 1.2,
-        "attenuation_distance": 40
+        "name": "hexhaki:piece/supa/skate1",
+        "volume": 0.8,
+        "attenuation_distance": 32
       }
     ]
   },
@@ -1213,10 +1196,8 @@
     "subtitle": "subtitles.hexhaki.piece.supa.spin",
     "sounds": [
       {
-        "name": "minecraft:item.trident.riptide_1",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 1.3,
+        "name": "hexhaki:piece/supa/spin1",
+        "volume": 0.9,
         "attenuation_distance": 40
       }
     ]
@@ -7839,6 +7820,136 @@
         "name": "hexhaki:piece/ushi/shrink",
         "volume": 0.8,
         "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.supa.claw": {
+    "subtitle": "subtitles.hexhaki.piece.supa.claw",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/supa/claw1",
+        "volume": 0.8,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/supa/claw2",
+        "volume": 0.8,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/supa/claw3",
+        "volume": 0.8,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.supa.slash": {
+    "subtitle": "subtitles.hexhaki.piece.supa.slash",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/supa/slash1",
+        "volume": 0.9,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "hexhaki:piece/supa/slash2",
+        "volume": 0.9,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.supa.great": {
+    "subtitle": "subtitles.hexhaki.piece.supa.great",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/supa/great1",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "piece.supa.clang": {
+    "subtitle": "subtitles.hexhaki.piece.supa.clang",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/supa/clang1",
+        "volume": 0.9,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.supa.mark": {
+    "subtitle": "subtitles.hexhaki.piece.supa.mark",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/supa/mark1",
+        "volume": 0.9,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "piece.supa.saw": {
+    "subtitle": "subtitles.hexhaki.piece.supa.saw",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/supa/saw1",
+        "volume": 0.9,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "piece.supa.drill": {
+    "subtitle": "subtitles.hexhaki.piece.supa.drill",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/supa/drill1",
+        "volume": 0.9,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "piece.supa.thrust": {
+    "subtitle": "subtitles.hexhaki.piece.supa.thrust",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/supa/thrust1",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.supa.steel": {
+    "subtitle": "subtitles.hexhaki.piece.supa.steel",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/supa/steel1",
+        "volume": 0.9,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.supa.blast": {
+    "subtitle": "subtitles.hexhaki.piece.supa.blast",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/supa/blast1",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.supa.pass": {
+    "subtitle": "subtitles.hexhaki.piece.supa.pass",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/supa/pass1",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "piece.supa.bloom": {
+    "subtitle": "subtitles.hexhaki.piece.supa.bloom",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/supa/bloom1",
+        "attenuation_distance": 64
       }
     ]
   }

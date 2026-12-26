@@ -49,10 +49,12 @@ import net.minecraftforge.fml.common.Mod;
 
 /**
  * The Supa Supa no Mi's moves (server/SupaKit has their keys and words). A body made of blades fights by flow: the claws chain into one
- * another and are caught early (a press just before the next blow is due is kept, not lost), they can be used while skating, a dash gathers
- * and settles (supa/SupaPace) and what it hits stays with it, and the big cuts land twice, once as the blade passes and again a breath
- * later. Everyone sees it through one small message, {@link S2CUoFx} (kinds {@link #PARTS} to {@link #BLOOM}, within 200 to 219): which
- * blades a body has out, which clip its edges are cutting in, and the cuts in the air (client/supa/SupaFx, supa/SupaArt, supa/SupaSteel).
+ * another, a press just before the body is free is kept, not lost, they can be used while skating, a dash gathers and settles (supa/SupaPace)
+ * and what it hits stays with it, and most moves answer a second press: the X in flight stops and saws where it is, the drills are driven
+ * home at once, the skater whirls round and throws a cut off the skates, Spider's steel bursts, Sparkling Daisy goes back through whoever it
+ * passed, the whirl lets its blades go. What is thrown goes where the crosshair rests, or at the foe it just misses. Everyone sees it through
+ * one small message, {@link S2CUoFx} (kinds {@link #PARTS} to {@link #THRUST}, within 200 to 219): which blades a body has out, which clip its
+ * edges are cutting in, and the cuts in the air (client/supa/SupaFx, supa/SupaArt, supa/SupaSteel).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class SupaMoves {
@@ -69,14 +71,21 @@ public final class SupaMoves {
     public static final int HIT = 204;
     /** A blow glancing off the steel body: x, y, z where, a its way. */
     public static final int GLANCE = 205;
-    /** One's own dash and its wake: user, x, y, z to, a from, bx how long it gathers, by 0 Spiral Hollow, 1 Sparkling Daisy, ticks. */
+    /**
+     * One's own dash and its wake: user, x, y, z to, a from, bx how long it gathers, by 0 Spiral Hollow, 1 Sparkling Daisy, size 1 when it is held
+     * to its line (through the air) and 0 when the body keeps its own fall (over the ground), ticks (0: it stops here).
+     */
     public static final int DASH = 206;
     /** Atomic Spar's X left glowing on a body: id the body, ticks until it bursts. */
     public static final int BRAND = 207;
-    /** Blades flung out all round: x, y, z the middle, size how far, bx how many. */
+    /** Blades flung out all round: x, y, z the middle, size how far, bx how many, by 1 with ground under them to break. */
     public static final int BURST = 208;
-    /** Sparkling Daisy's flower of cuts: id the body, x, y, z its middle, size. */
+    /** Sparkling Daisy's flower of cuts: id the body, x, y, z its middle, size, ticks until it opens. */
     public static final int BLOOM = 209;
+    /** Atomic Spar's X stopped and sawing: id its seed, x, y, z where, a its way, size its reach, ticks how long. */
+    public static final int SAW = 210;
+    /** Spiral Hollow driven home: x, y, z where, a its way, size. */
+    public static final int THRUST = 211;
 
     /** The blade masks (client/supa/SupaFx has the same). */
     static final int ARMS = 1;
@@ -95,7 +104,11 @@ public final class SupaMoves {
     public static final double SLASH_SPEED = 1.7;
     static final double SLASH_RANGE = 24.0;
     static final double SLASH_REACH = 1.2;
-    static final double SLASH_TILT = 0.24;
+    static final double SLASH_TILT = 0.5;
+    /** How far beside the crosshair (blocks a block of range) a foe is still found by what is thrown. */
+    static final double SLACK = 0.05;
+    /** A press this long before the body is free is kept until it is (ticks). */
+    static final int EARLY = 6;
     /** Spar Claw: four blows, each so many ticks after the one before (tools/supa_anims.CHAIN), a rest after the last; its reach, its arc. */
     static final int CLAW_EVERY = 6;
     static final int CLAW_REST = 11;
@@ -107,21 +120,34 @@ public final class SupaMoves {
     static final double CLAW_ARC = 78.0;
     /** Atomic Spar: how long its mark glows on a body before it bursts. */
     public static final int BRAND_WAIT = 8;
+    /** The X stopped in the air: how long it saws there, its reach, how often it cuts, how far it draws people in. */
+    public static final int SAW_TICKS = 24;
+    public static final double SAW_REACH = 2.5;
+    static final int SAW_EVERY = 4;
+    static final double SAW_DRAW = 5.0;
     /** Spiral Hollow: how far; how often the drills bite whoever is on them. */
     static final double SPIRAL_LENGTH = 13.0;
     static final int SPIRAL_BITE = 3;
+    /** Looked up this steeply from the ground (or from the air), it is driven along the look; no steeper down than this. */
+    static final double SPIRAL_RISE = 0.35;
+    static final double SPIRAL_DIVE = -0.8;
     /** Atomic Spurt: how long, its cut's reach, one stride clip after another (tools/supa_anims.skate). */
     public static final int SPURT_TICKS = 112;
     static final double SPURT_REACH = 1.7;
     static final int STRIDE_FIRST = 40;
     static final int STRIDES = 36;
+    /** The skater's whirl: when its cut goes, how far, its size; what it does to those beside the skater. */
+    static final int SPIN_AT = 4;
+    static final double SPIN_RANGE = 18.0;
+    static final double SPIN_SCALE = 2.1;
+    static final double SPIN_REACH = 3.2;
     /** Spider: how long; the blows it can store. */
     public static final int SPIDER_TICKS = 160;
     static final int STORED_MOST = 10;
     /** Sparkling Daisy: how far it looks for its target, how far past it; its petals open this long after the blade has passed. */
     static final double DAISY_RANGE = 16.0;
     static final double DAISY_PAST = 3.2;
-    static final int DAISY_BREATH = 8;
+    public static final int DAISY_BREATH = 10;
     /** Spar Break: the whirl's length (tools/supa_anims.WHIRL), when it starts cutting, its reach, a cut every so many ticks. */
     public static final int BREAK_TICKS = 31;
     static final int BREAK_FROM = 6;
@@ -148,8 +174,25 @@ public final class SupaMoves {
         int stored;
         long breakUntil = -1;
         long breakFrom;
+        /** The key pressed just before the body was free ({@link #USE} the use button), and when; -1 none. */
+        int kept = -1;
+        long keptAt;
+        /** Atomic Spar's X while it flies. */
+        Slash cross;
+        /** The dash under way. */
+        Dash dash;
+        /** Whether the skater has whirled round in this skating. */
+        boolean spun;
+        /** Sparkling Daisy: whom it passed, held shut until it opens; a second pass asked for, or made. */
+        LivingEntity daisy;
+        long daisyOpens;
+        boolean daisyAgain;
+        boolean daisyBack;
         final Map<Integer, Long> cut = new HashMap<>();
     }
+
+    /** The use button among the kept presses. */
+    static final int USE = -2;
 
     private static final Map<UUID, State> STATES = WorldMemory.of(new HashMap<>());
     private static final List<UoMoves.Live> LIVE = WorldMemory.of(new ArrayList<>());
@@ -304,6 +347,22 @@ public final class SupaMoves {
         }
     }
 
+    /** The way from {@code from} to what the crosshair rests on, or to the foe it just misses. */
+    static Vec3 aim(ServerPlayer player, Vec3 from, double range) {
+        LivingEntity body = PikaMoves.aimed(player, range, SLACK);
+        Vec3 look = player.m_20154_();
+        Vec3 eye = player.m_146892_();
+        Vec3 end = body != null ? StyleCombat.middle(body) : Hulls.clip((ServerLevel) player.m_9236_(), eye, eye.m_82549_(look.m_82490_(range)), player).m_82450_();
+        Vec3 way = end.m_82546_(from);
+        // too close to tell, or behind the hand: straight along the look
+        return way.m_82553_() < 1.5 || way.m_82526_(look) <= 0.0 ? look : way.m_82541_();
+    }
+
+    /** Whether there is ground close under {@code player} to break. */
+    static boolean grounded(ServerPlayer player) {
+        return ItoMoves.ground((ServerLevel) player.m_9236_(), player.m_20182_(), 0.5, 1.2) != null;
+    }
+
     /** Living foes in front of {@code player} within {@code reach} and {@code arc} degrees each side of the look. */
     static List<LivingEntity> ahead(ServerPlayer player, double reach, double arc) {
         List<LivingEntity> out = new ArrayList<>();
@@ -326,7 +385,11 @@ public final class SupaMoves {
     static void press(ServerPlayer player, int slot) {
         State s = state(player);
         long now = now(player);
-        if (busy(s, now) || player.m_20159_()) {
+        if (player.m_20159_() || again(player, s, slot, now)) {
+            return;
+        }
+        if (busy(s, now)) {
+            keep(s, now, slot);
             return;
         }
         if (slot == N_SLOT) {
@@ -336,7 +399,11 @@ public final class SupaMoves {
         } else if (slot == SupaKit.SPIRAL.slot()) {
             spiralHollow(player, s);
         } else if (slot == SupaKit.SPURT.slot()) {
-            atomicSpurt(player, s);
+            if (now < s.spurtUntil) {
+                skaterSpin(player, s);
+            } else {
+                atomicSpurt(player, s);
+            }
         } else if (slot == SupaKit.SPIDER.slot()) {
             if (now < s.spiderUntil) {
                 spiderBurst(player, s);
@@ -345,6 +412,38 @@ public final class SupaMoves {
             }
         } else if (slot == SupaKit.DAISY.slot()) {
             sparklingDaisy(player, s);
+        }
+    }
+
+    /** The second press of a move still under way, whatever the body is doing: whether there was one to answer it. */
+    private static boolean again(ServerPlayer player, State s, int slot, long now) {
+        if (slot == SupaKit.ATOMIC.slot() && s.cross != null) {
+            s.cross.stop(player);
+            return true;
+        }
+        if (slot == SupaKit.SPIRAL.slot() && s.dash != null && s.dash.kind == 0) {
+            s.dash.home |= now - s.dash.begun > SupaPace.DRILL_WIND;
+            return true;
+        }
+        if (slot == SupaKit.DAISY.slot() && s.daisy != null && !s.daisyBack) {
+            s.daisyAgain = true; // carried out by the tick, once the blade is through
+            return true;
+        }
+        if (slot == N_SLOT && now < s.breakUntil) {
+            if (now - s.breakFrom > BREAK_FROM + BREAK_EVERY) {
+                s.breakUntil = now;
+                animate(player, "supa_break_end");
+            }
+            return true;
+        }
+        return false;
+    }
+
+    /** A press the body is not free for yet, kept if it is about to be (the last one pressed counts). */
+    private static void keep(State s, long now, int key) {
+        if (s.useSince < 0 && Math.max(s.busyUntil, s.breakUntil) - now <= EARLY) {
+            s.kept = key;
+            s.keptAt = now;
         }
     }
 
@@ -374,7 +473,7 @@ public final class SupaMoves {
             case 2 -> animate(player, "supa_claw_3");
             default -> animate(player, "supa_claw_4");
         }
-        sound(player, chest(player), SupaSounds.SWISH, 0.8F + blow * 0.07F, blow == 3 ? 0.95F : 1.15F + blow * 0.08F);
+        sound(player, chest(player), SupaSounds.CLAW, 0.85F + blow * 0.07F, blow == 3 ? 0.9F : 1.0F + blow * 0.05F);
         close(player, s);
         boolean last = blow == CLAW_CHAIN - 1;
         float damage = last ? 6.0F : 4.0F;
@@ -424,7 +523,14 @@ public final class SupaMoves {
     static void use(ServerPlayer player) {
         State s = state(player);
         long now = now(player);
-        if (busy(s, now) || player.m_20159_() || !ready(player, SupaKit.SLASH)) {
+        if (player.m_20159_()) {
+            return;
+        }
+        if (busy(s, now)) {
+            keep(s, now, USE);
+            return;
+        }
+        if (!ready(player, SupaKit.SLASH)) {
             return;
         }
         s.useSince = now;
@@ -434,6 +540,14 @@ public final class SupaMoves {
     static void useUp(ServerPlayer player) {
         State s = state(player);
         if (s.useSince < 0) {
+            if (s.kept == USE) {
+                s.kept = -1; // let go before the body was free: a quick one, thrown as soon as it is
+                later(player, (int) Math.max(0, Math.max(s.busyUntil, s.breakUntil) - now(player)), () -> {
+                    if (!busy(s, now(player)) && ready(player, SupaKit.SLASH)) {
+                        throwSlash(player, s, 0.0, false);
+                    }
+                });
+            }
             return;
         }
         long held = now(player) - s.useSince;
@@ -459,24 +573,26 @@ public final class SupaMoves {
             animate(player, "supa_slash_r");
         }
         parts(player, s, ARMS, 18);
-        sound(player, chest(player), SupaSounds.SWISH, 1.0F + (float) charge * 0.3F, 1.0F - (float) charge * 0.25F);
+        sound(player, chest(player), charge > 0.35 ? SupaSounds.GREAT : SupaSounds.SLASH, 1.0F + (float) charge * 0.3F, 1.0F);
         double scale = 1.0 + 1.6 * charge;
         float damage = (float) (5.5 + 8.5 * charge);
         double range = SLASH_RANGE + 14.0 * charge;
         later(player, 2, () -> {
-            Vec3 look = player.m_20154_();
-            shoot(player, chest(player).m_82549_(look.m_82490_(0.9)), look, scale, damage, range, false, left ? -SLASH_TILT : SLASH_TILT);
+            Vec3 from = chest(player).m_82549_(player.m_20154_().m_82490_(0.9));
+            shoot(player, from, aim(player, from, range), scale, damage, range, false, charged ? SLASH_TILT * 0.4 : left ? -SLASH_TILT : SLASH_TILT);
         });
     }
 
     /** A crescent (or Atomic Spar's X, {@code cross}) flying from {@code from} along {@code way}, cutting through everyone it meets. */
-    static void shoot(ServerPlayer player, Vec3 from, Vec3 way, double scale, float damage, double range, boolean cross, double tilt) {
+    static Slash shoot(ServerPlayer player, Vec3 from, Vec3 way, double scale, float damage, double range, boolean cross, double tilt) {
         ServerLevel level = (ServerLevel) player.m_9236_();
         Vec3 step = way.m_82541_().m_82490_(SLASH_SPEED);
         int flight = (int) Math.ceil(range / SLASH_SPEED);
         int seed = ++seeds;
         fx(player, SLASH, seed, from, step, cross ? 1 : 0, tilt, scale, flight);
-        LIVE.add(new Slash(player, level, from, step, flight, seed, scale, damage, cross, tilt));
+        Slash slash = new Slash(player, level, from, step, flight, seed, scale, damage, cross, tilt);
+        LIVE.add(slash);
+        return slash;
     }
 
     /** A flying cut. */
@@ -496,6 +612,8 @@ public final class SupaMoves {
         /** Its flight in the clashes: a flying blade meets other projectiles and coated blows where they touch. */
         final ClashFlights.Flight clash;
         float power = 1.0F;
+        /** Stopped in the air (Atomic Spar pressed again): how many ticks of sawing are left, -1 while it flies. */
+        int sawing = -1;
 
         Slash(ServerPlayer user, ServerLevel level, Vec3 at, Vec3 step, int left, int seed, double scale, float damage, boolean cross, double tilt) {
             this.user = user;
@@ -517,8 +635,64 @@ public final class SupaMoves {
             return level;
         }
 
+        /** Atomic Spar pressed again: the X stops where it is and saws there. */
+        void stop(ServerPlayer player) {
+            if (sawing >= 0) {
+                return;
+            }
+            sawing = SAW_TICKS;
+            state(player).cross = null;
+            ClashFlights.close(clash);
+            fx(user, SLASH_END, seed, at, step, 2, tilt, scale, 0);
+            fx(user, SAW, seed, at, step.m_82541_(), 0, 0, SAW_REACH, SAW_TICKS);
+            sound(user, at, SupaSounds.SAW, 1.3F, 1.0F);
+        }
+
+        private void gone() {
+            State s = STATES.get(user.m_20148_());
+            if (s != null && s.cross == this) {
+                s.cross = null;
+            }
+        }
+
+        /** The saw: whoever is near drawn in and cut again and again, then all of it thrown out at once. */
+        private boolean saws() {
+            if (!user.m_6084_()) {
+                return true;
+            }
+            if (sawing-- <= 0) {
+                blades(user, at, SAW_REACH + 1.0, 6.0F * power, 10, false);
+                return true;
+            }
+            boolean cuts = sawing % SAW_EVERY == 0;
+            if (cuts) {
+                ShipStrikes.sphere(user, at, SAW_REACH, 2.0F * power);
+            }
+            for (LivingEntity body : PikaMoves.foes(user, at, SAW_DRAW)) {
+                Vec3 middle = StyleCombat.middle(body);
+                Vec3 in = at.m_82546_(middle);
+                double far = in.m_82553_();
+                StyleCombat.push(body, body.m_20184_().m_82490_(0.4).m_82549_(far < 0.2 ? Vec3.f_82478_ : in.m_82490_(Math.min(0.42, 0.12 + 0.1 * far) / far)));
+                if (cuts && far < SAW_REACH + body.m_20205_() * 0.5) {
+                    bite(user, body, 2.0F * power, step.m_82541_(), sawing * 0.7);
+                }
+            }
+            return false;
+        }
+
         @Override
         public boolean tick(long now) {
+            if (sawing >= 0) {
+                return this.saws();
+            }
+            boolean over = this.flies();
+            if (over) {
+                this.gone();
+            }
+            return over;
+        }
+
+        private boolean flies() {
             if (left-- <= 0 || !user.m_6084_()) {
                 fx(user, SLASH_END, seed, at, step, 0, tilt, scale, 0);
                 ClashFlights.close(clash);
@@ -550,7 +724,7 @@ public final class SupaMoves {
             if (end != to) {
                 ClashFlights.close(clash);
                 fx(user, SLASH_END, seed, end, step, 1, tilt, scale, 0);
-                sounds(user, end, SupaSounds.RIP, 0.9F, 1.0F, 1, 4);
+                sounds(user, end, SupaSounds.CLANG, 0.9F + 0.2F * (float) scale, 1.0F, 1, 4);
                 if (scale > 1.5) {
                     ConquerorAura.exploded(user, level, end, 1.6 * scale);
                 }
@@ -563,7 +737,7 @@ public final class SupaMoves {
 
     // ------------------------------------------------------------------------------------------------------ Z: Atomic Spar
 
-    /** Both arm blades cross and rip apart: an X flies out, cuts through everyone in its way and marks them. */
+    /** Both arm blades cross and rip apart: an X flies out, cuts through everyone in its way and marks them ({@link Slash#stop} its second press). */
     static void atomicSpar(ServerPlayer player, State s) {
         if (!ready(player, SupaKit.ATOMIC)) {
             return;
@@ -575,9 +749,9 @@ public final class SupaMoves {
         parts(player, s, ARMS, 24);
         sound(player, chest(player), SupaSounds.DRAW, 0.9F, 1.0F);
         later(player, 5, () -> {
-            Vec3 look = player.m_20154_();
-            sound(player, chest(player), SupaSounds.SWISH, 1.2F, 0.85F);
-            shoot(player, chest(player).m_82549_(look.m_82490_(0.8)), look, 1.7, 7.0F, 20.0, true, 0.0);
+            Vec3 from = chest(player).m_82549_(player.m_20154_().m_82490_(0.8));
+            sound(player, from, SupaSounds.GREAT, 1.1F, 1.1F);
+            s.cross = shoot(player, from, aim(player, from, 20.0), 1.7, 7.0F, 20.0, true, 0.0);
         });
     }
 
@@ -592,62 +766,126 @@ public final class SupaMoves {
             if (MaguMoves.hurt(player, body, damage)) {
                 StyleCombat.push(body, new Vec3(body.m_20184_().f_82479_, 0.38, body.m_20184_().f_82481_));
             }
-            fx(player, HIT, ++seeds, at, new Vec3(0, 1, 0), 0, 0, 1.0, 0);
-            sounds(player, at, SupaSounds.RIP, 1.0F, 1.1F, 1, 3);
+            sounds(player, at, SupaSounds.MARK, 1.1F, 1.0F, 1, 3);
             ConquerorAura.exploded(player, (ServerLevel) player.m_9236_(), at, 2.4);
         });
     }
 
     // ------------------------------------------------------------------------------------------------------ the dashes
 
-    /** What a dash does to the blades' path each tick: {@code k} of {@code ticks}, the body there, its step from the tick before. */
+    /** What a dash does each tick: {@code k} its tick, the body there, the step it is taking. */
     interface Along {
         void tick(int k, Vec3 at, Vec3 step);
     }
 
     /**
-     * One's own dash from {@code from} to {@code to} ({@code kind} 0 Spiral Hollow, 1 Sparkling Daisy): the user's own client carries the
-     * body by the same pace (supa/SupaPace), {@code along} runs every tick of it. Returns how long it takes.
+     * One's own dash from {@code from} to {@code to} ({@code kind} 0 Spiral Hollow, 1 Sparkling Daisy): the user's own client carries the body by
+     * supa/SupaPace, over the ground with its own weight (past a ledge it falls, up a block it climbs), or {@code held} to its line through the
+     * air; {@code along} runs every tick of it where the body really is, {@code over} once, at its end or as soon as it is driven {@link #home}.
      */
-    static int dash(ServerPlayer player, State s, Vec3 from, Vec3 to, int kind, Along along) {
-        int wind = kind == 0 ? SupaPace.DRILL_WIND : SupaPace.DAISY_WIND;
-        int ticks = SupaPace.ticks(to.m_82554_(from), kind == 0 ? SupaPace.DRILL_SPEED : SupaPace.DAISY_SPEED, wind);
-        s.busyUntil = now(player) + ticks + 6;
-        s.strideNext = s.busyUntil + 6;
-        player.f_19789_ = 0.0F;
-        fx(player, DASH, 0, to, from, wind, kind, 0, ticks);
-        Vec3 whole = to.m_82546_(from);
-        for (int k = wind + 1; k <= ticks; k++) {
-            int tick = k;
-            Vec3 at = from.m_82549_(whole.m_82490_(SupaPace.at(k, wind, ticks)));
-            Vec3 step = at.m_82546_(from.m_82549_(whole.m_82490_(SupaPace.at(k - 1, wind, ticks))));
-            later(player, k, () -> {
-                player.f_19789_ = 0.0F;
-                along.tick(tick, at, step);
-            });
+    static final class Dash implements UoMoves.Live {
+        final ServerPlayer user;
+        final ServerLevel level;
+        final int kind;
+        final Vec3 whole;
+        final long begun;
+        final int wind;
+        final int ticks;
+        final Along along;
+        final Runnable over;
+        /** Ended by the second press. */
+        boolean home;
+
+        Dash(ServerPlayer user, Vec3 from, Vec3 to, int kind, boolean held, Along along, Runnable over) {
+            this.user = user;
+            this.level = (ServerLevel) user.m_9236_();
+            this.kind = kind;
+            this.whole = to.m_82546_(from);
+            this.wind = kind == 0 ? SupaPace.DRILL_WIND : SupaPace.DAISY_WIND;
+            this.ticks = SupaPace.ticks(this.whole.m_82553_(), kind == 0 ? SupaPace.DRILL_SPEED : SupaPace.DAISY_SPEED, this.wind);
+            this.begun = now(user);
+            this.along = along;
+            this.over = over;
+            State s = state(user);
+            s.dash = this;
+            s.busyUntil = this.begun + this.ticks + 6;
+            s.strideNext = s.busyUntil + 6;
+            user.f_19789_ = 0.0F;
+            fx(user, DASH, 0, to, from, this.wind, kind, held ? 1 : 0, this.ticks);
+            climbs(user, s);
+            LIVE.add(this);
         }
-        return ticks;
+
+        @Override
+        public ServerLevel level() {
+            return level;
+        }
+
+        @Override
+        public boolean tick(long now) {
+            State s = STATES.get(user.m_20148_());
+            if (s == null || s.dash != this) {
+                return true;
+            }
+            int k = (int) (now - begun);
+            if (user.m_6084_() && user.m_9236_() == level && !home && k <= ticks) {
+                user.f_19789_ = 0.0F;
+                if (k > wind) {
+                    along.tick(k, user.m_20182_(), whole.m_82490_(SupaPace.at(k, wind, ticks) - SupaPace.at(k - 1, wind, ticks)));
+                }
+                return false;
+            }
+            s.dash = null;
+            climbs(user, s);
+            if (user.m_6084_() && user.m_9236_() == level) {
+                if (home) {
+                    fx(user, DASH, 0, user.m_20182_(), user.m_20182_(), 0, kind, 0, 0);
+                    s.busyUntil = now + 6;
+                    s.strideNext = s.busyUntil + 6;
+                }
+                over.run();
+            }
+            return true;
+        }
+    }
+
+    /** Where a dash from {@code from} can get to; over the ground (not {@code held}) a single block in the way is climbed, not run into. */
+    private static Vec3 reach(ServerPlayer player, Vec3 from, Vec3 to, boolean held) {
+        double up = held ? 0.0 : 0.15; // (the line runs a block above it: just over the block's top)
+        return PikaMoves.room(player, from.m_82520_(0, up, 0), to.m_82520_(0, up, 0)).m_82520_(0, -up, 0);
+    }
+
+    /** Single blocks are no obstacle to a dash or to the skates. */
+    static void climbs(ServerPlayer player, State s) {
+        ProgressServer.modifier(player, net.minecraftforge.common.ForgeMod.STEP_HEIGHT_ADDITION.get(), STRIDE, "Supa Supa stride",
+            s.dash != null || now(player) < s.spurtUntil ? 0.6 : 0.0);
     }
 
     // ------------------------------------------------------------------------------------------------------ X: Spiral Hollow
 
-    /** Drills of blades round both forearms, a charge that takes whoever it meets along on them, and a last thrust that throws them off. */
+    /**
+     * Drills of blades round both forearms, a charge that takes whoever it meets along on them, and a last thrust that throws them off (at once,
+     * when the key is pressed again). Over the ground it runs level; from the air, or looked up from the ground, it is driven along the look.
+     */
     static void spiralHollow(ServerPlayer player, State s) {
         if (!ready(player, SupaKit.SPIRAL)) {
             return;
         }
         cool(player, SupaKit.SPIRAL, 160);
         Vec3 from = player.m_20182_();
-        Vec3 way = flat(player);
-        Vec3 to = PikaMoves.room(player, from, from.m_82549_(way.m_82490_(SPIRAL_LENGTH)));
+        Vec3 look = player.m_20154_();
+        boolean held = !player.m_20096_() || look.f_82480_ > SPIRAL_RISE;
+        LivingEntity target = PikaMoves.aimed(player, SPIRAL_LENGTH + 2.0, SLACK);
+        Vec3 way = held ? new Vec3(look.f_82479_, Math.max(SPIRAL_DIVE, look.f_82480_), look.f_82481_).m_82541_()
+            : target != null ? level(from, target.m_20182_(), flat(player)) : flat(player);
+        Vec3 to = reach(player, from, from.m_82549_(way.m_82490_(SPIRAL_LENGTH)), held);
+        boolean wall = to.m_82554_(from) < SPIRAL_LENGTH - 1.0;
         Set<LivingEntity> caught = new LinkedHashSet<>();
-        int ticks = dash(player, s, from, to, 0, (k, at, step) -> {
+        Dash dash = new Dash(player, from, to, 0, held, (k, at, step) -> {
             Vec3 point = at.m_82549_(way.m_82490_(1.5)).m_82520_(0, 1.0, 0);
             ShipStrikes.sphere(player, point, 1.8, 3.0F);
-            for (LivingEntity body : PikaMoves.foes(player, point, 1.8)) {
-                caught.add(body);
-            }
-            for (LivingEntity body : caught) {
+            caught.addAll(PikaMoves.foes(player, point, 1.8));
+            for (LivingEntity body : List.copyOf(caught)) {
                 if (!body.m_6084_() || body.m_20182_().m_82554_(at) > 6.0) {
                     continue;
                 }
@@ -659,26 +897,31 @@ public final class SupaMoves {
                     bite(player, body, 2.0F, way, k * 0.9);
                 }
             }
+        }, () -> {
+            animate(player, "supa_drill_end");
+            parts(player, s, DRILLS, 16);
+            later(player, 2, () -> thrust(player, way, caught, wall));
         });
-        parts(player, s, DRILLS, ticks + 16);
-        hold(player, "supa_drill", ticks + 3);
+        parts(player, s, DRILLS, dash.ticks + 16);
+        hold(player, "supa_drill", dash.ticks + 3);
         sound(player, from, SupaSounds.DRAW, 1.0F, 0.9F);
-        later(player, SupaPace.DRILL_WIND + 1, () -> sound(player, player.m_20182_(), SupaSounds.RIP, 1.1F, 1.0F));
-        later(player, ticks, () -> animate(player, "supa_drill_end"));
-        later(player, ticks + 2, () -> {
-            Vec3 point = player.m_20182_().m_82549_(way.m_82490_(2.0)).m_82520_(0, 1.0, 0);
-            caught.addAll(PikaMoves.foes(player, point, 2.2));
-            for (LivingEntity body : caught) {
-                if (body.m_6084_() && body.m_20182_().m_82554_(point) < 5.0) {
-                    cut(player, body, 6.0F, way.m_82490_(1.45).m_82520_(0, 0.42, 0), 0.3);
-                }
+        later(player, SupaPace.DRILL_WIND, () -> sound(player, player.m_20182_(), SupaSounds.GREAT, 0.9F, 0.8F));
+    }
+
+    /** The last thrust: everyone on the drills thrown off their points; against a wall ({@code wall}) driven into it. */
+    private static void thrust(ServerPlayer player, Vec3 way, Set<LivingEntity> caught, boolean wall) {
+        Vec3 point = player.m_20182_().m_82549_(way.m_82490_(2.0)).m_82520_(0, 1.0, 0);
+        caught.addAll(PikaMoves.foes(player, point, 2.4));
+        for (LivingEntity body : List.copyOf(caught)) {
+            if (body.m_6084_() && body.m_20182_().m_82554_(point) < 5.0) {
+                cut(player, body, wall ? 8.0F : 6.0F, way.m_82490_(1.45).m_82520_(0, 0.42, 0), 0.3);
             }
-            ShipStrikes.sphere(player, point, 2.2, 6.0F);
-            fx(player, HIT, ++seeds, point, way, 0, 0, 1.0, 0);
-            sound(player, point, SupaSounds.RIP, 1.1F, 0.85F);
-            ConquerorAura.exploded(player, (ServerLevel) player.m_9236_(), point, 2.8);
-            Impact.quake((ServerLevel) player.m_9236_(), point, 14.0, 0.3F, 6);
-        });
+        }
+        ShipStrikes.sphere(player, point, 2.4, 6.0F);
+        fx(player, THRUST, ++seeds, point, way, 0, 0, 1.15, 0);
+        sound(player, point, SupaSounds.THRUST, 1.3F, 1.0F);
+        ConquerorAura.exploded(player, (ServerLevel) player.m_9236_(), point, 2.8);
+        Impact.quake((ServerLevel) player.m_9236_(), point, 14.0, 0.35F, 6);
     }
 
     // ------------------------------------------------------------------------------------------------------ C: Atomic Spurt
@@ -694,10 +937,33 @@ public final class SupaMoves {
         s.busyUntil = now + 4;
         s.strideNext = now + STRIDE_FIRST;
         s.cut.clear();
-        ProgressServer.modifier(player, net.minecraftforge.common.ForgeMod.STEP_HEIGHT_ADDITION.get(), STRIDE, "Supa Supa stride", 0.6);
+        s.spun = false;
+        climbs(player, s);
         hold(player, "supa_skate", STRIDE_FIRST + 1);
         sound(player, player.m_20182_(), SupaSounds.DRAW, 0.9F, 1.2F);
         send(player, s);
+    }
+
+    /** Pressed again, once a skating: the skater whirls round on one blade and throws a wide low cut off the other. */
+    static void skaterSpin(ServerPlayer player, State s) {
+        if (s.spun) {
+            return;
+        }
+        s.spun = true;
+        s.busyUntil = now(player) + 10;
+        s.strideNext = s.busyUntil + 1;
+        animate(player, "supa_spin");
+        parts(player, s, ARMS, 16);
+        sound(player, player.m_20182_(), SupaSounds.GREAT, 1.0F, 1.2F);
+        later(player, SPIN_AT, () -> {
+            Vec3 middle = StyleCombat.middle(player);
+            ShipStrikes.sphere(player, middle, SPIN_REACH, 5.0F);
+            for (LivingEntity body : PikaMoves.foes(player, middle, SPIN_REACH)) {
+                cut(player, body, 5.0F, level(player.m_20182_(), body.m_20182_(), flat(player)).m_82490_(0.7).m_82520_(0, 0.3, 0), 0.1);
+            }
+            Vec3 from = player.m_20182_().m_82520_(0, 0.75, 0).m_82549_(flat(player).m_82490_(0.9));
+            shoot(player, from, aim(player, from, SPIN_RANGE), SPIN_SCALE, 9.0F, SPIN_RANGE, false, 0.12);
+        });
     }
 
     static void skating(ServerPlayer player, State s, long now) {
@@ -720,7 +986,7 @@ public final class SupaMoves {
 
     static void spurtEnds(ServerPlayer player, State s) {
         s.spurtUntil = -1;
-        ProgressServer.modifier(player, net.minecraftforge.common.ForgeMod.STEP_HEIGHT_ADDITION.get(), STRIDE, "Supa Supa stride", 0.0);
+        climbs(player, s);
         part(player, SKATES, 0, s);
     }
 
@@ -739,7 +1005,7 @@ public final class SupaMoves {
         s.strideNext = Math.max(s.strideNext, now + 14);
         animate(player, "supa_spider");
         player.m_7292_(new MobEffectInstance(MobEffects.f_19597_, SPIDER_TICKS, 0, false, false, true));
-        sound(player, player.m_20182_(), SupaSounds.DRAW, 1.1F, 0.8F);
+        sound(player, player.m_20182_(), SupaSounds.STEEL, 1.1F, 1.0F);
         send(player, s);
     }
 
@@ -751,7 +1017,7 @@ public final class SupaMoves {
         s.strideNext = s.busyUntil + 3;
         animate(player, "supa_burst");
         parts(player, s, ARMS, 22);
-        sound(player, player.m_20182_(), SupaSounds.DRAW, 1.1F, 0.7F);
+        sound(player, player.m_20182_(), SupaSounds.DRAW, 1.1F, 0.8F);
         later(player, 4, () -> {
             s.spiderUntil = -1;
             s.stored = 0;
@@ -759,20 +1025,23 @@ public final class SupaMoves {
             part(player, STEEL, 0, s);
             Vec3 middle = StyleCombat.middle(player);
             double reach = 4.0 + 0.25 * stored;
-            blades(player, middle, reach, 6.0F + stored, 10 + stored);
+            blades(player, middle, reach, 6.0F + stored, 12 + stored, grounded(player));
         });
     }
 
-    /** Blades thrown out all round ({@code count} seen), everyone within {@code reach} cut and thrown away from the middle. */
-    static void blades(ServerPlayer player, Vec3 middle, double reach, float damage, int count) {
+    /**
+     * Blades thrown out all round ({@code count} seen), everyone within {@code reach} cut and thrown away from the middle; {@code ground}: what lies
+     * under them breaks with it.
+     */
+    static void blades(ServerPlayer player, Vec3 middle, double reach, float damage, int count, boolean ground) {
         ShipStrikes.sphere(player, middle, reach, damage);
         for (LivingEntity body : PikaMoves.foes(player, middle, reach)) {
-            cut(player, body, damage, level(player.m_20182_(), body.m_20182_(), flat(player)).m_82490_(1.0).m_82520_(0, 0.42, 0), 0.15);
+            cut(player, body, damage, level(middle, body.m_20182_(), flat(player)).m_82490_(1.0).m_82520_(0, 0.42, 0), 0.15);
         }
-        fx(player, BURST, ++seeds, middle, Vec3.f_82478_, count, 0, reach + 0.8, 0);
-        sound(player, middle, SupaSounds.RIP, 1.2F, 0.85F);
+        fx(player, BURST, ++seeds, middle, Vec3.f_82478_, count, ground ? 1 : 0, reach + 0.8, 0);
+        sound(player, middle, SupaSounds.BLAST, 1.4F, 1.0F);
         ConquerorAura.exploded(player, (ServerLevel) player.m_9236_(), middle, reach + 1.0);
-        Impact.quake((ServerLevel) player.m_9236_(), middle, 16.0, 0.35F, 8);
+        Impact.quake((ServerLevel) player.m_9236_(), middle, 16.0, 0.4F, 8);
     }
 
     /** Whether {@code source} names a blow struck with a blade in hand: a sword, an axe, one of the mod's katanas. */
@@ -820,7 +1089,10 @@ public final class SupaMoves {
 
     // ------------------------------------------------------------------------------------------------------ B: Sparkling Daisy
 
-    /** A lunge straight through the one looked at; a breath with the back turned; then a flower of cuts opens on them. */
+    /**
+     * A lunge straight through the one looked at; a breath with the back turned; then a flower of cuts opens on them. Pressed again before it has
+     * opened, the blade goes back through them the other way, and the flower opens the wider for it.
+     */
     static void sparklingDaisy(ServerPlayer player, State s) {
         if (!ready(player, SupaKit.DAISY)) {
             return;
@@ -830,9 +1102,20 @@ public final class SupaMoves {
         Vec3 from = player.m_20182_();
         Vec3 way = target != null ? level(from, target.m_20182_(), flat(player)) : flat(player);
         Vec3 end = target != null ? target.m_20182_().m_82549_(way.m_82490_(target.m_20205_() * 0.5 + DAISY_PAST)) : from.m_82549_(way.m_82490_(10.0));
-        Vec3 to = PikaMoves.room(player, from, end);
+        s.daisy = target;
+        s.daisyAgain = false;
+        s.daisyBack = false;
+        s.daisyOpens = Long.MAX_VALUE;
+        sound(player, from, SupaSounds.DRAW, 1.0F, 1.1F);
+        lunge(player, s, target, from, end, way);
+    }
+
+    /** One pass of Sparkling Daisy from {@code from} to {@code end} through {@code target} (null: through nobody), {@link State#daisyBack} the second. */
+    private static void lunge(ServerPlayer player, State s, LivingEntity target, Vec3 from, Vec3 end, Vec3 way) {
+        boolean held = !player.m_20096_() || Math.abs(end.f_82480_ - from.f_82480_) > 1.1;
+        Vec3 to = reach(player, from, end, held);
         Set<Integer> struck = new HashSet<>();
-        int ticks = dash(player, s, from, to, 1, (k, at, step) -> {
+        Dash dash = new Dash(player, from, to, 1, held, (k, at, step) -> {
             Vec3 body = at.m_82520_(0, 1.0, 0);
             ShipStrikes.sphere(player, body, 1.7, 6.0F);
             for (LivingEntity other : PikaMoves.foes(player, body, 1.7)) {
@@ -840,49 +1123,94 @@ public final class SupaMoves {
                     cut(player, other, 6.0F, level(at, other.m_20182_(), way).m_82490_(0.4).m_82549_(way.m_82490_(0.3)).m_82520_(0, 0.25, 0), 0.15);
                 }
             }
+        }, () -> {
         });
         double part = target == null ? 0.85 : Math.min(1.0, target.m_20182_().m_82554_(from) / Math.max(0.1, to.m_82554_(from)));
-        int through = Math.max(SupaPace.DAISY_WIND + 1, SupaPace.when(part, SupaPace.DAISY_WIND, ticks));
+        int through = Math.max(SupaPace.DAISY_WIND + 1, SupaPace.when(part, SupaPace.DAISY_WIND, dash.ticks));
         parts(player, s, ARMS, through + 26);
-        hold(player, "supa_daisy", through + 1);
-        s.busyUntil = now(player) + Math.max(ticks, through) + 10;
+        boolean back = s.daisyBack;
+        if (back) {
+            animate(player, "supa_daisy_back");
+        } else {
+            hold(player, "supa_daisy", through + 1);
+        }
+        s.busyUntil = now(player) + Math.max(dash.ticks, through) + 10;
         s.strideNext = s.busyUntil + 6;
-        sound(player, from, SupaSounds.DRAW, 1.0F, 1.1F);
         later(player, through - 1, () -> {
-            animate(player, "supa_daisy_cut");
-            sound(player, player.m_20182_(), SupaSounds.SWISH, 1.2F, 0.9F);
+            if (!back) {
+                animate(player, "supa_daisy_cut");
+            }
+            sound(player, player.m_20182_(), SupaSounds.PASS, 1.2F, back ? 1.1F : 1.0F);
         });
         if (target == null) {
             return;
         }
         later(player, through, () -> {
             if (!target.m_6084_() || target.m_20182_().m_82554_(player.m_20182_()) > 7.0) {
+                if (s.daisyBack && target.m_6084_()) {
+                    // missed on the way back: the first cut opens all the same
+                    s.daisyBack = false;
+                    s.daisyAgain = false;
+                    s.daisyOpens = now(player) + 2;
+                    bloom(player, target, way, 1.0, 2);
+                } else {
+                    s.daisy = null;
+                }
                 return;
             }
             bite(player, target, 4.0F, way, 0.12);
             StyleCombat.push(target, Vec3.f_82478_);
             target.m_7292_(new MobEffectInstance(MobEffects.f_19597_, DAISY_BREATH + 2, 4, false, false, false));
-            fx(player, BLOOM, target.m_19879_(), StyleCombat.middle(target), way, 0, 0, Math.max(0.9, target.m_20206_() * 0.62), 0);
-            later(player, DAISY_BREATH, () -> {
-                if (!target.m_6084_() || target.m_9236_() != player.m_9236_()) {
-                    return;
-                }
-                Vec3 at = StyleCombat.middle(target);
-                if (MaguMoves.hurt(player, target, 11.0F)) {
-                    StyleCombat.push(target, way.m_82490_(-0.35).m_82520_(0, 0.5, 0));
-                }
-                fx(player, HIT, ++seeds, at, new Vec3(0, 1, 0), 0, 0, 1.0, 0);
-                sound(player, at, SupaSounds.RIP, 1.2F, 1.05F);
-                sound(player, at, SupaSounds.CUT, 1.0F, 0.8F);
-                ConquerorAura.exploded(player, (ServerLevel) player.m_9236_(), at, 3.0);
-                Impact.quake((ServerLevel) player.m_9236_(), at, 14.0, 0.3F, 6);
-            });
+            s.daisyOpens = now(player) + DAISY_BREATH;
+            bloom(player, target, way, s.daisyBack ? 1.35 : 1.0, DAISY_BREATH);
         });
+    }
+
+    /** The flower on {@code target}, {@code size} of its usual size, {@code wait} ticks before it opens (sent again, it waits anew). */
+    private static void bloom(ServerPlayer player, LivingEntity target, Vec3 way, double size, int wait) {
+        fx(player, BLOOM, target.m_19879_(), StyleCombat.middle(target), way, 0, 0, Math.max(0.9, target.m_20206_() * 0.62) * size, wait);
+    }
+
+    /** Each tick while somebody passed by Sparkling Daisy has not come apart yet: the way back when it is asked for, the flower when it is time. */
+    private static void daisy(ServerPlayer player, State s, long now) {
+        LivingEntity target = s.daisy;
+        if (!target.m_6084_() || target.m_9236_() != player.m_9236_()) {
+            s.daisy = null;
+            return;
+        }
+        if (s.daisyOpens == Long.MAX_VALUE && s.dash == null && now > s.busyUntil + 4) {
+            s.daisy = null; // the blade never got there
+            return;
+        }
+        if (s.daisyAgain && !s.daisyBack && s.dash == null && s.daisyOpens != Long.MAX_VALUE) {
+            Vec3 from = player.m_20182_();
+            Vec3 way = level(from, target.m_20182_(), flat(player).m_82490_(-1.0));
+            s.daisyBack = true;
+            s.daisyOpens = Long.MAX_VALUE;
+            bloom(player, target, way, 1.0, 30);
+            target.m_7292_(new MobEffectInstance(MobEffects.f_19597_, 20, 4, false, false, false));
+            lunge(player, s, target, from, target.m_20182_().m_82549_(way.m_82490_(target.m_20205_() * 0.5 + DAISY_PAST)), way);
+            return;
+        }
+        if (now < s.daisyOpens) {
+            return;
+        }
+        s.daisy = null;
+        Vec3 at = StyleCombat.middle(target);
+        if (MaguMoves.hurt(player, target, s.daisyBack ? 15.0F : 11.0F)) {
+            StyleCombat.push(target, level(target.m_20182_(), player.m_20182_(), flat(player)).m_82490_(0.35).m_82520_(0, 0.5, 0));
+        }
+        sound(player, at, SupaSounds.BLOOM, 1.4F, s.daisyBack ? 0.94F : 1.0F);
+        ConquerorAura.exploded(player, (ServerLevel) player.m_9236_(), at, 3.0);
+        Impact.quake((ServerLevel) player.m_9236_(), at, 14.0, 0.35F, 6);
     }
 
     // ------------------------------------------------------------------------------------------------------ N: Spar Break
 
-    /** The whole body whirled round, both arm blades out: it draws in and cuts everyone near, and ends in a ring of blades thrown out. */
+    /**
+     * The whole body whirled round, both arm blades out: it draws in and cuts everyone near, and ends in a ring of blades thrown out (at once, when
+     * the key is pressed again).
+     */
     static void sparBreak(ServerPlayer player, State s) {
         if (!ready(player, SupaKit.BREAK)) {
             return;
@@ -903,7 +1231,7 @@ public final class SupaMoves {
         if (now >= s.breakUntil) {
             s.breakUntil = -1;
             s.busyUntil = now + 6;
-            blades(player, middle, BREAK_REACH + 0.8, 6.0F, 12);
+            blades(player, middle, BREAK_REACH + 0.8, 6.0F, 14, grounded(player));
             return;
         }
         if (age < BREAK_FROM || age % 2 != 0) {
@@ -946,6 +1274,20 @@ public final class SupaMoves {
         if (s.clawKept && now >= s.clawNext && now >= s.busyUntil) {
             claw(player);
         }
+        if (s.kept != -1 && !busy(s, now)) {
+            int key = s.kept;
+            s.kept = -1;
+            if (now - s.keptAt <= EARLY + 2) {
+                if (key == USE) {
+                    use(player);
+                } else {
+                    press(player, key);
+                }
+            }
+        }
+        if (s.daisy != null) {
+            daisy(player, s, now);
+        }
         if (s.breakUntil >= 0) {
             breakTick(player, s, now);
         }
@@ -966,9 +1308,9 @@ public final class SupaMoves {
         if (s != null) {
             fx(player, PARTS, 0, player.m_20182_(), Vec3.f_82478_, ARMS | CLAWS | DRILLS | SKATES | STEEL, 0, 0, 0);
             fx(player, CLIP, -1, player.m_20182_(), Vec3.f_82478_, 0, 0, 0, 0);
-            if (s.spurtUntil >= 0) {
-                ProgressServer.modifier(player, net.minecraftforge.common.ForgeMod.STEP_HEIGHT_ADDITION.get(), STRIDE, "Supa Supa stride", 0.0);
-            }
+            s.spurtUntil = -1;
+            s.dash = null;
+            climbs(player, s);
         }
     }
 

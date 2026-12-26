@@ -144,20 +144,24 @@ public final class SupaTests {
                     for (int n = 0; n < 3; n++) {
                         SupaArt.crescent(sink, x, 0, 4 + age * 0.5 + n, 0, 0, 1, 0.24, 1.0 + 0.8 * n, age, 1.0, coat);
                     }
-                    SupaArt.crossed(sink, x, 0, 6 + age * 0.4, 0, 0, 1, 1.7, age, 1.0, coat);
+                    SupaArt.crossed(sink, x, 0, 6 + age * 0.4, 0, 0, 1, 0.08 * age, 1.7, age, 1.0, coat);
+                    SupaArt.saw(sink, x, 0, 8, 0, 0, 1, SupaMoves.SAW_REACH, age, 1.0, coat, k);
                     for (int n = 0; n < 4; n++) {
                         SupaArt.gash(sink, x + n, 0, 5, 0.4 * n, 1.4, 0.09, age, SupaArt.GASH_LIFE, coat);
                         SupaArt.sparks(sink, x + n, 0, 5, 0, 0.2, 1, 1.0, age, n);
                     }
                     SupaArt.glance(sink, x, 0, 3, 0, 1, age, k);
-                    SupaArt.brand(sink, x, 0, 6, 0.9, SupaMoves.BRAND_WAIT, age, coat);
-                    SupaArt.bloom(sink, x, 0, 7, 1.2, age, coat, k);
+                    SupaArt.brand(sink, x, 0, 6, 0.9, SupaMoves.BRAND_WAIT, age, coat, k);
+                    SupaArt.bloom(sink, x, 0, 7, 1.2, SupaArt.BREATH, age, coat, k);
                     SupaArt.burst(sink, x, 0, 4, 6.5, 20, age, coat, k);
-                    SupaArt.corkscrew(sink, x, 0, -12, x, 0, 1, age, 1.0, coat);
-                    SupaArt.streaks(sink, x, 0, -12, x, 0, 1, 1.0, coat, k);
+                    SupaArt.bore(sink, x, 0, 4, 0, 0, 1, age, 1.0, coat, k);
+                    SupaArt.thrust(sink, x, 0, 4, 0, 0, 1, 1.15, age, coat, k);
+                    SupaArt.pass(sink, x, 0, -12, x, 0, 1, 1.0, coat, k);
+                    SupaArt.whirl(sink, x, 0, 6, SupaMoves.BREAK_REACH, age * SupaArt.WHIRLS, 1.0, age, coat, k, 1.0);
+                    SupaArt.spray(sink, x, -1.5, 4, 0, 1, 0.5, age, k);
                     int from = age;
                     for (int side = 0; side < 2; side++) {
-                        SupaArt.trail(sink, t -> StylePoser.sample("supa_break", (float) t), SupaArt.cut("supa_break"), from, side == 0, place, coat, 1.0);
+                        SupaArt.trail(sink, t -> StylePoser.sample("supa_spin", (float) t), SupaArt.cut("supa_spin"), from, side == 0, place, coat, 1.0);
                     }
                 }
                 Check.that(finite[0], "the cuts are finite at " + age);
@@ -168,9 +172,25 @@ public final class SupaTests {
         count[0] = 0;
         SupaArt.gash(sink, 0, 0, 5, 0.4, 1.4, 0.09, SupaArt.GASH_LIFE + 0.1, SupaArt.GASH_LIFE, 0);
         SupaArt.sparks(sink, 0, 0, 5, 0, 0.2, 1, 1.0, SupaArt.SPARK_LIFE + 0.1, 1);
-        SupaArt.bloom(sink, 0, 0, 7, 1.2, SupaArt.BLOOM_LIFE + 0.1, 0, 1);
+        SupaArt.bloom(sink, 0, 0, 7, 1.2, SupaMoves.DAISY_BREATH, SupaMoves.DAISY_BREATH + SupaArt.BLOOM_LIFE - SupaArt.BREATH + 0.1, 0, 1);
+        SupaArt.brand(sink, 0, 0, 7, 0.9, SupaMoves.BRAND_WAIT, SupaMoves.BRAND_WAIT + SupaArt.SPARK_LIFE + 0.1, 0, 1);
+        SupaArt.thrust(sink, 0, 0, 7, 0, 0, 1, 1.15, SupaArt.SPARK_LIFE + 0.1, 0, 1);
+        SupaArt.bore(sink, 0, 0, 7, 0, 0, 1, 9, 0.0, 0, 1);
+        SupaArt.whirl(sink, 0, 0, 7, 3.8, 9, SupaArt.whirling(33.0), 9, 0, 1, 1.0);
+        SupaArt.spray(sink, 0, 0, 7, 0, 1, 0.6, SupaArt.SPRAY_LIFE + 0.1, 1);
         SupaArt.burst(sink, 0, 0, 4, 4.6, 12, SupaArt.BURST_LIFE + 0.1, 0, 1);
         Check.that(count[0] == 0, "a cut's light is gone when its life is over (" + count[0] + " quads left)");
+        // a sweep, never a hoop: what a blade leaves behind it in a whirl of the whole body stays short of half a round
+        for (String clip : new String[] {"supa_claw_4", "supa_spin", "supa_daisy_back"}) {
+            double[] long0 = {0.0};
+            FireMesh.Sink rim = (xyz, argb) -> long0[0] += argb[0] >>> 24 > 30 ? Math.hypot(xyz[3] - xyz[0], xyz[5] - xyz[2]) : 0.0;
+            for (double t = SupaArt.cut(clip).from() + 0.5; t < SupaArt.cut(clip).to(); t += 0.5) {
+                long0[0] = 0.0;
+                double at = t;
+                SupaArt.trail(rim, k -> StylePoser.sample(clip, (float) k), SupaArt.cut(clip), at, true, place, 0.0, 1.0);
+                Check.that(long0[0] < (SupaArt.cut(clip).claws() ? 4 : 1) * 3 * 3.6, clip + ": its trail is a sweep, not a hoop, at " + t + " (" + long0[0] + ")");
+            }
+        }
         Check.that(SupaArt.spring(0.0) == 0.0 && Math.abs(SupaArt.spring(1.0) - 1.0) < 1.0E-9, "a blade springs from nothing to its length");
     }
 
@@ -230,7 +250,7 @@ public final class SupaTests {
             SupaArt.Cut cut = SupaArt.cut(clip);
             Check.that(cut == null || cut.from() >= 0 && cut.to() > cut.from() && cut.to() <= length[0], clip + ": its cut lies within it");
             String json = Files.readString(Path.of("src/main/resources/assets/hexhaki/player_animation/" + clip + ".json"), StandardCharsets.UTF_8);
-            boolean skating = clip.equals("supa_skate") || clip.equals("supa_stride");
+            boolean skating = clip.equals("supa_skate") || clip.equals("supa_stride") || clip.equals("supa_spin");
             Check.that(!json.contains("\"head\"") && (skating || !json.contains("\"rightLeg\"") && !json.contains("\"leftLeg\"")),
                 clip + " keys no head, and no leg unless it skates");
             // the forearm never jumps between two ticks: the drawn blade is a long lever on it
@@ -246,7 +266,7 @@ public final class SupaTests {
             }
             Check.that(most < 0.62, clip + ": the hand swings, never jumps (" + most + " blocks in a quarter of a tick)");
         }
-        Check.that(SupaArt.cut("supa_skate") == null && SupaArt.cut("supa_draw") == null && SupaArt.cut("supa_break") != null, "only what cuts leaves a trail");
+        Check.that(SupaArt.cut("supa_skate") == null && SupaArt.cut("supa_draw") == null && SupaArt.cut("supa_spin") != null, "only what cuts leaves a trail");
         // the strides that follow begin and end in one stance: played after one another they never hitch
         float[][] first = StylePoser.sample("supa_stride", 0.0F);
         float[][] last = StylePoser.sample("supa_stride", 36.0F);
@@ -291,7 +311,11 @@ public final class SupaTests {
         Check.that(moves.contains("s.clawKept |= Math.max(s.clawNext, s.busyUntil) - now <= CLAW_EARLY;") && moves.contains("if (s.clawKept && now >= s.clawNext"),
             "an early press of the claws is kept for the next blow");
         Check.that(moves.contains("spiderBurst(player, s);") && moves.contains("s.stored++;"), "Spider stores blows and lets them go");
-        Check.that(moves.contains("later(player, BRAND_WAIT,") && moves.contains("later(player, DAISY_BREATH,"), "the great cuts land twice");
+        Check.that(moves.contains("later(player, BRAND_WAIT,") && moves.contains("s.daisyOpens = now(player) + DAISY_BREATH;"), "the great cuts land twice");
+        Check.that(moves.contains("s.cross.stop(player);") && moves.contains("s.dash.home |=") && moves.contains("skaterSpin(player, s);")
+            && moves.contains("s.daisyAgain = true;") && moves.contains("s.breakUntil = now;"), "a second press answers: the saw, the thrust, the skater's whirl, the way back, the end of the whirl");
+        Check.that(moves.contains("keep(s, now, slot);") && moves.contains("keep(s, now, USE);") && moves.contains("if (s.kept != -1 && !busy(s, now)) {"), "a press just before the body is free is kept");
+        Check.that(moves.contains("blades(player, middle, reach, 6.0F + stored, 12 + stored, grounded(player));"), "the ground breaks only where there is some");
         Check.that(moves.contains("ConquerorAura.exploded(") && moves.contains("lightning(player, at"), "the Conqueror's lightning goes with every blow");
         String fx = Files.readString(CLIENT.resolve("SupaFx.java"));
         Check.that(fx.contains("SupaPace.at(m.at, m.wind, m.ticks)") && moves.contains("SupaPace.at(k, wind, ticks)"),

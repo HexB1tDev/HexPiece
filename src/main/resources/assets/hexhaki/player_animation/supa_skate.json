@@ -205,7 +205,7 @@
     "tick": 4,
     "easing": "outcubic",
     "body": {
-     "bend": 26.0
+     "bend": 10.0
     }
    },
    {
@@ -373,7 +373,7 @@
     "tick": 13,
     "easing": "inoutsine",
     "body": {
-     "bend": 26.0
+     "bend": 10.0
     }
    },
    {
@@ -541,7 +541,7 @@
     "tick": 22,
     "easing": "inoutsine",
     "body": {
-     "bend": 26.0
+     "bend": 10.0
     }
    },
    {
@@ -709,7 +709,7 @@
     "tick": 31,
     "easing": "inoutsine",
     "body": {
-     "bend": 26.0
+     "bend": 10.0
     }
    },
    {
@@ -877,7 +877,7 @@
     "tick": 40,
     "easing": "inoutsine",
     "body": {
-     "bend": 26.0
+     "bend": 10.0
     }
    },
    {

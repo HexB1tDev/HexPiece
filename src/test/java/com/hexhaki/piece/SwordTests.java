@@ -1260,6 +1260,7 @@ public final class SwordTests {
         fruitSounds("ryu", com.hexhaki.piece.allo.AlloSounds.EVENTS, 22);
         fruitSounds("lucci", com.hexhaki.piece.lucci.LucciSounds.EVENTS, 29);
         fruitSounds("ushi", com.hexhaki.piece.ushi.UshiSounds.EVENTS, 25);
+        fruitSounds("supa", com.hexhaki.piece.supa.SupaSounds.EVENTS, 23);
         fruitSounds("tori", com.hexhaki.piece.phoenix.ToriSounds.EVENTS, 20);
         // 3.1.9: the Hie Hie no Mi's (tools/hie_sounds.py)
         webSounds("hie", com.hexhaki.piece.hie.HieSounds.EVENTS, 11);
@@ -1268,8 +1269,6 @@ public final class SwordTests {
         // 3.4.9 (the owner: "we also need a sound redesign for most of the abilities ... mostly like cartoony sounds, so go get them from
         // the web"): the original's Gear 5 events play CC0 recordings (tools/gear_sounds.py, sounds/piece/nika)
         redone("nika", com.hexhaki.piece.gear.GearSounds.REDONE, 10);
-        // 3.3.5: the Supa Supa no Mi's (tools/supa_sounds.py)
-        webSounds("supa", com.hexhaki.piece.supa.SupaSounds.EVENTS, 7);
         // 3.8.8: the guns' (tools/gun_sounds.py: six of their own; a ball striking the mod's own clash impacts)
         mixedSounds("gun", com.hexhaki.piece.gun.GunSounds.EVENTS, 6);
         // 3.5.8: Iron Fist's: every clip one of the mod's own already (folder and name), each event subtitled

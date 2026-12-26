@@ -7,7 +7,7 @@
 # material and claims no rights to it.
 # NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
 # See LICENSE, LEGAL.md and CREDITS.md.
-"""What the tools that fetch recordings share (hie_sounds.py, gear_sounds.py, supa_sounds.py, gun_sounds.py and others).
+"""What the tools that fetch recordings share (hie_sounds.py, gear_sounds.py, gun_sounds.py and others).
 
 A recording is a CC0 (public domain) sound on Freesound.org: its page is read to check the licence, its high-quality preview fetched
 (kept in $SOUND_CACHE when set, so a second run downloads nothing). A clip is a part of one recording cut out, made mono (Minecraft

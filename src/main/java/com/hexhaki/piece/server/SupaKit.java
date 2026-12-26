@@ -27,24 +27,26 @@ public final class SupaKit extends FruitKit {
         "Fingers of steel in a chain of four: a rake, the other hand's rake, a launching lift and a full turn that throws everyone near"
             + " away. A press just before the next blow is due is kept, and the claws work while skating.");
     public static final FruitMove SLASH = new FruitMove("Flying Slash", "[RMB]", 0, "supa_slash",
-        "A crescent of cutting force thrown off one arm blade, then off the other. Held, the blade grows and glows before it is let go: a"
-            + " far larger cut that flies further. It passes through everyone in its path.");
+        "A blade of cutting force thrown off one arm, then off the other. Held, the arm blade grows before it is let go: a far larger cut"
+            + " that flies further. It goes where the crosshair rests and passes through everyone in its path.");
     public static final FruitMove ATOMIC = new FruitMove("Atomic Spar", "[Z]", 0, "supa_atomic",
-        "Both arm blades cross and rip apart: an X flies out through everyone in its way and leaves its mark glowing on them, and a moment"
-            + " later the mark bursts.");
+        "Both arm blades cross and rip apart: an X flies out and leaves its mark on everyone it cuts, and a moment later the mark bursts."
+            + " Pressed again while it flies, the X stops in the air, draws people in and saws, then bursts.");
     public static final FruitMove SPIRAL = new FruitMove("Spiral Hollow", "[X]", 0, "supa_spiral",
-        "The forearms spin as drills and the body drives forward behind them, carrying whoever it meets along on the points until a last"
-            + " thrust throws them off.");
+        "The body drives forward as one great drill and carries whoever it meets on its point, until a last thrust throws them off."
+            + " Pressed again, the thrust comes at once. In the air it goes wherever the look goes.");
     public static final FruitMove SPURT = new FruitMove("Atomic Spurt", "[C]", 0, "supa_spurt",
-        "Blades under the feet: five seconds of fast skating that glides through its turns, climbs single blocks and cuts whoever is passed."
-            + " The claws and the slashes can be used on the move.");
+        "Blades under the feet: five seconds of fast skating that climbs single blocks and cuts whoever is passed, with claws and slashes"
+            + " free on the move. Pressed again, once: a whirl on one skate that throws a wide cut.");
     public static final FruitMove SPIDER = new FruitMove("Spider", "[V]", 0, "supa_spider",
         "The whole body turns to steel for 8 seconds: blows without Haki glance off and are stored. Pressed again, the steel"
-            + " bursts off in a ring of blades, stronger for every blow stored.");
+            + " bursts off in blades on every side, stronger for every blow stored.");
     public static final FruitMove DAISY = new FruitMove("Sparkling Daisy", "[B]", 0, "supa_daisy",
-        "One pass, straight through whoever is looked at. The blade is already still when the cuts open behind it like a flower.");
+        "One pass, straight through whoever is looked at, and a breath later the cuts open on them like a flower. Pressed again before"
+            + " it opens, the blade goes back through them and the flower opens wider.");
     public static final FruitMove BREAK = new FruitMove("Spar Break", "[N]", 0, "supa_break",
-        "A whirl of arm blades that draws everyone around into it, cutting as it turns, and ends by throwing blades out on every side.");
+        "A whirl of blades that draws everyone around into it, cutting as it turns, and ends by throwing blades out on every side."
+            + " Pressed again, it lets them go at once.");
     public static final FruitMove IMMUNE = new FruitMove("Slashing Immunity", "passive", 0, null,
         "A body as hard as steel: swords, axes and other blades cannot cut it unless they are coated in Armament Haki.");
     public static final List<FruitMove> MOVES = List.of(CLAW, SLASH, ATOMIC, SPIRAL, SPURT, SPIDER, DAISY, BREAK, IMMUNE);

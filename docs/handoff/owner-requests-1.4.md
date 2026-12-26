@@ -192,6 +192,11 @@ ushi/KakuRig poses the model: mirrored, drawn (the neck pulled in), blend (one p
 server/UshiMoves: a press just before the body is free is kept (keep), a key pressed again goes on (fingers, the other leg, a second dash,
 the swing back, the opened blade), X held is the Giraffe Cannon (draw, shoot), B high in the air the dive (dive, heel). Messages 760 to 772.
 Sounds in ushi/UshiSounds, "ushi" in tools/fruit_sounds.py; whole moves with tools/dev/moves.sh GiraffeShots).
+Supa (1.7.9: supa/SupaArt redrawn: crescent, crossed, saw, sweep, bore (the great drill: solid steel), thrust, pass, whirl, burst, bloom, dagger;
+everything metal is shaded by SupaSteel.shade on the eye's axes, a trail is never longer than TRAIL_LONG so a whirling body draws sweeps, not
+hoops; the skates' sparks die at the heel (no ground tracers). server/SupaMoves: again() answers a second press (the X's saw, the thrust, the
+way back, the whirl let go), skaterSpin the skater's; keep() keeps a press made too early; Dash runs where the body really is and is held to
+its line only in the air. Sounds in supa/SupaSounds, "supa" in tools/fruit_sounds.py; whole moves with tools/dev/moves.sh SteelShots).
 The Conqueror's Haki on G (1.7.8; HexB1tDev, 2026-12-26: "I want different conquers and like release the hold and tap. I want the tap
 version to be better looking ... In the hold, each type of will that you got should have a different animation. Control should be
 disturbing. Good like something else ... make up good poses for each one of the wills"): done. tools/will_anims.py writes each will's four

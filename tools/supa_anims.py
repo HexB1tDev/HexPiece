@@ -13,8 +13,9 @@ Writes src/main/resources/assets/hexhaki/player_animation/supa_<move>.json and t
 them: the trails behind the blades' edges are drawn from where the clip puts them, supa/SupaRig). Every swing leads with the edge: the arm
 blade stands out of the outer side of the forearm, so the arm blades cut backhanded, out of a coil across the chest; the finger blades hook
 down from the back of the hand, so they rake from above or haul up from below. The claw combination is one movement in four clips: each
-starts where the one before it is when it is cut short ({CHAIN} ticks in). No clip keys a head or a leg but the skating, whose whole subject
-is the legs; Spar Break and the combination's last blow turn the whole body.
+starts where the one before it is when it is cut short ({CHAIN} ticks in). Nobody stoops: the trunk leans no more than ten degrees either way,
+the turn of the shoulders and the arms carry the blow. No clip keys a head or a leg but the skating, whose whole subject is the legs; Spar
+Break, the combination's last blow, the skater's whirl and the way back of Sparkling Daisy turn the whole body.
 
 Usage: python3 tools/supa_anims.py
 """
@@ -28,7 +29,7 @@ from style_anims import PARTS, WRITTEN, arm, java_poses, leg, mirror, mirror_pos
 
 BODY = ("yaw", "roll", "bend")
 LEGS = ("rightLeg", "leftLeg")
-SKATING = ("supa_skate", "supa_stride")
+SKATING = ("supa_skate", "supa_stride", "supa_spin")
 # the claw combination: a blow every so many ticks (server/SupaMoves.CLAW_EVERY)
 CHAIN = 6
 
@@ -65,7 +66,7 @@ def both(a, **body):
 # ---------------------------------------------------------------------------------------------------------- LMB: Spar Claw
 
 RAKE_UP = p(rightArm=arm(-134, 18, 20, -46), leftArm=arm(18, 0, -20, -36), body={"yaw": -24, "bend": -4})
-RAKE_DOWN = p(rightArm=arm(-34, -38, 0, -14), leftArm=arm(26, 0, -28, -46), body={"yaw": 30, "bend": 15})
+RAKE_DOWN = p(rightArm=arm(-34, -38, 0, -14), leftArm=arm(26, 0, -28, -46), body={"yaw": 30, "bend": 8})
 
 
 def claws():
@@ -85,8 +86,8 @@ def claws():
         (CHAIN, "linear", p(left_down, body={"yaw": -32})),
         (14, "inoutsine", REST),
     ], "Supa Supa: Spar Claw, the second blow: the left hand's, back the other way.")
-    low = both(arm(34, 0, 24, -34), yaw=0, bend=20)
-    high = both(arm(-138, -22, 4, -20), yaw=0, bend=-12)
+    low = both(arm(34, 0, 24, -34), yaw=0, bend=8)
+    high = both(arm(-138, -22, 4, -20), yaw=0, bend=-8)
     save("supa_claw_3", 14, [
         (0, "linear", p(left_down, body={"yaw": -32})),
         (1, "linear", low),
@@ -94,7 +95,7 @@ def claws():
         (CHAIN, "linear", p(high, rightArm={"pitch": -142}, leftArm={"pitch": -142})),
         (14, "inoutsine", REST),
     ], "Supa Supa: Spar Claw, the third blow: both hands hauled up from below.")
-    hug = both(arm(-72, -44, 0, -84), yaw=-34, bend=12)
+    hug = both(arm(-72, -44, 0, -84), yaw=-34, bend=6)
     wide = both(arm(-14, 0, 88, -4), yaw=360, bend=4)
     save("supa_claw_4", 18, [
         (0, "linear", p(high, rightArm={"pitch": -142}, leftArm={"pitch": -142})),
@@ -110,7 +111,7 @@ def claws():
 
 COIL = p(rightArm=arm(-74, -64, 0, -76), leftArm=arm(22, 0, -22, -40), body={"yaw": 34, "bend": 8})
 CUT = p(rightArm=arm(-90, 52, 8, -4), leftArm=arm(30, 0, -34, -30), body={"yaw": -26, "bend": 4})
-DEEP = p(rightArm=arm(-70, -60, 0, -80), leftArm=arm(-52, 30, -10, -88), body={"yaw": 42, "bend": 16})
+DEEP = p(rightArm=arm(-70, -60, 0, -80), leftArm=arm(-52, 30, -10, -88), body={"yaw": 42, "bend": 8})
 
 
 def slashes():
@@ -125,7 +126,7 @@ def slashes():
     save("supa_slash_l", 14, [(t, e, mirror_pose(q)) for t, e, q in beats],
          "Supa Supa: a flying slash off the left arm's blade, backhanded out of the chest.")
     held = [(0, "linear", REST), (5, "outcubic", DEEP)]
-    held += tremble(DEEP, 9, 141, 4, lambda b, s: p(b, rightArm={"yaw": -60 + 1.2 * s}, body={"bend": 16 + 0.8 * s}))
+    held += tremble(DEEP, 9, 141, 4, lambda b, s: p(b, rightArm={"yaw": -60 + 1.2 * s}, body={"bend": 8 + 0.6 * s}))
     save("supa_draw", 141, held, "Supa Supa: a flying slash held: coiled round the blade while it grows.")
     full = p(rightArm=arm(-94, 66, 12, 0), leftArm=arm(36, 0, -52, -18), body={"yaw": -42, "bend": 2})
     save("supa_release", 18, [
@@ -140,36 +141,36 @@ def slashes():
 # --------------------------------------------------------------------------------------------------------- Z: Atomic Spar
 
 def atomic_spar():
-    cross = p(both(arm(-84, -34, 40, -74), yaw=0, bend=10), leftArm=mirror(arm(-74, -28, 40, -70)))
-    tight = p(both(arm(-86, -42, 50, -82), yaw=0, bend=17), leftArm=mirror(arm(-74, -36, 50, -78)))
-    rip = both(arm(-52, 54, 26, -4), yaw=0, bend=-10)
+    cross = p(both(arm(-84, -34, 40, -74), yaw=0, bend=6), leftArm=mirror(arm(-74, -28, 40, -70)))
+    tight = p(both(arm(-86, -42, 50, -82), yaw=0, bend=9), leftArm=mirror(arm(-74, -36, 50, -78)))
+    rip = both(arm(-52, 54, 26, -4), yaw=0, bend=-7)
     save("supa_spar", 20, [
         (0, "linear", REST),
         (3, "outback", cross),
         (4, "insine", tight),
         (7, "outcubic", rip),
-        (11, "outsine", p(rip, rightArm={"yaw": 60}, leftArm={"yaw": -60}, body={"bend": -12})),
+        (11, "outsine", p(rip, rightArm={"yaw": 60}, leftArm={"yaw": -60}, body={"bend": -8})),
         (20, "inoutsine", REST),
     ], "Supa Supa: Atomic Spar: the arm blades crossed before the face and ripped apart.")
 
 
 # ------------------------------------------------------------------------------------------------------- X: Spiral Hollow
 
-DRILLING = both(arm(-94, -16, 2, -4), yaw=0, bend=36)
+DRILLING = both(arm(-92, -15, 2, -4), yaw=0, bend=9)
 
 
 def spiral_hollow():
-    back = both(arm(38, 0, 16, -104), yaw=0, bend=8)
+    back = both(arm(38, 0, 16, -104), yaw=0, bend=-5)
     save("supa_drill", 40, [
         (0, "linear", REST),
         (3, "outsine", back),
         (5, "outexpo", DRILLING),
         (40, "constant", DRILLING),
     ], "Supa Supa: Spiral Hollow: both drills drawn back, then driven ahead of the body.")
-    thrust = p(rightArm=arm(-96, 6, 0, 0), leftArm=arm(40, 0, -22, -100), body={"yaw": 34, "bend": 22})
+    thrust = p(rightArm=arm(-94, 20, 0, 0), leftArm=arm(40, 0, -22, -100), body={"yaw": 34, "bend": 8})
     save("supa_drill_end", 16, [
         (0, "constant", DRILLING),
-        (1, "insine", p(DRILLING, rightArm=arm(-50, -6, 14, -70), body={"yaw": -20, "bend": 24})),
+        (1, "insine", p(DRILLING, rightArm=arm(-50, -6, 14, -70), body={"yaw": -20, "bend": 9})),
         (4, "outcubic", thrust),
         (8, "outsine", p(thrust, body={"yaw": 37})),
         (16, "inoutsine", REST),
@@ -186,7 +187,7 @@ LIFT = 0.15
 def skate():
     """Long skating strides: the weight on one bent leg, the other pushed out behind and to its side, the arms swung across it."""
     right = p(rightArm=arm(34, 0, 34, -24), leftArm=arm(-46, 16, -10, -44), rightLeg=leg(-26, 2, 46), leftLeg=leg(34, -28, 14),
-              body={"yaw": 10, "roll": 0, "bend": 26, "y": LIFT})
+              body={"yaw": 10, "roll": 0, "bend": 10, "y": LIFT})
     left = mirror_pose(right)
     beats = [(0, "linear", p(REST, body={"y": LIFT})), (4, "outcubic", right)]
     t = 4
@@ -199,34 +200,45 @@ def skate():
     # and on, from the stride the first clip ends in back to the same one: played again and again while the skates are out
     on = [(0, "constant", right)] + [(SKATE_STEP * i, "inoutsine", left if i % 2 else right) for i in range(1, 5)]
     save("supa_stride", 4 * SKATE_STEP, on, "Supa Supa: Atomic Spurt: the strides that follow.", ARMS + LEGS)
+    # pressed again: once round on one blade, the arms thrown out by the turn
+    hug = both(arm(-70, -46, 0, -88), yaw=-46, bend=6, y=LIFT)
+    wide = both(arm(-20, 0, 84, -6), yaw=360, bend=-4, y=LIFT)
+    save("supa_spin", 18, [
+        (0, "linear", p(REST, body={"y": LIFT})),
+        (2, "outsine", hug),
+        (4, "linear", p(wide, body={"yaw": 170})),
+        (8, "outcubic", wide),
+        (9, "linear", p(wide, body={"yaw": 0}), {("body", "yaw"): "constant"}),
+        (18, "inoutsine", p(REST, body={"y": LIFT})),
+    ], "Supa Supa: Atomic Spurt pressed again: the skater whirled once round, a cut thrown off the turn.")
 
 
 # --------------------------------------------------------------------------------------------------------------- V: Spider
 
 def spider():
-    guard = both(arm(-84, -46, 0, -88), yaw=0, bend=20)
-    out = both(arm(14, 0, 40, -16), yaw=0, bend=-12)
+    guard = both(arm(-84, -46, 0, -88), yaw=0, bend=8)
+    out = both(arm(14, 0, 40, -16), yaw=0, bend=-9)
     save("supa_spider", 18, [
         (0, "linear", REST),
         (4, "outsine", guard),
         (7, "outcubic", out),
-        (11, "outsine", p(out, body={"bend": -9})),
+        (11, "outsine", p(out, body={"bend": -7})),
         (18, "inoutsine", REST),
     ], "Supa Supa: Spider: drawn in, then opened out as the body turns to steel.")
-    curl = both(arm(-60, -50, 0, -104), yaw=0, bend=34)
-    burst = both(arm(-28, 0, 92, 0), yaw=0, bend=-16)
+    curl = both(arm(-60, -50, 0, -104), yaw=0, bend=9)
+    burst = both(arm(-28, 0, 92, 0), yaw=0, bend=-9)
     save("supa_burst", 18, [
         (0, "linear", REST),
         (3, "outsine", curl),
         (6, "outcubic", burst),
-        (10, "outsine", p(burst, body={"bend": -12})),
+        (10, "outsine", p(burst, body={"bend": -7})),
         (18, "inoutsine", REST),
     ], "Supa Supa: Spider let out: curled up, then thrown wide as the steel gives back every blow it took.")
 
 
 # ----------------------------------------------------------------------------------------------------- B: Sparkling Daisy
 
-SHEATHED = p(rightArm=arm(-46, -66, 0, -62), leftArm=arm(36, 0, -20, -20), body={"yaw": 38, "bend": 32})
+SHEATHED = p(rightArm=arm(-46, -66, 0, -62), leftArm=arm(36, 0, -20, -20), body={"yaw": 38, "bend": 9})
 
 
 def daisy():
@@ -235,14 +247,25 @@ def daisy():
         (3, "outcubic", SHEATHED),
         (40, "constant", SHEATHED),
     ], "Supa Supa: Sparkling Daisy: running low, the blade held across the body.")
-    through = p(rightArm=arm(-84, 62, 14, 0), leftArm=arm(48, 0, -40, -8), body={"yaw": -34, "bend": 26})
+    through = p(rightArm=arm(-84, 62, 14, 0), leftArm=arm(48, 0, -40, -8), body={"yaw": -34, "bend": 8})
     save("supa_daisy_cut", 26, [
         (0, "constant", SHEATHED),
         (3, "outcubic", through),
-        (13, "outsine", p(through, rightArm=arm(-62, 60, 26, -4), body={"yaw": -30, "bend": 18})),
-        (16, "outsine", p(through, rightArm=arm(-30, 30, 26, -10), body={"yaw": -18, "bend": 8})),
+        (13, "outsine", p(through, rightArm=arm(-62, 60, 26, -4), body={"yaw": -30, "bend": 6})),
+        (16, "outsine", p(through, rightArm=arm(-30, 30, 26, -10), body={"yaw": -18, "bend": 3})),
         (26, "inoutsine", REST),
     ], "Supa Supa: Sparkling Daisy, the cut: past them, the back turned, still, then the blade let fall.")
+    # the way back: once round against the hand, the blade out all the way
+    out = p(rightArm=arm(-86, 58, 8, 0), leftArm=arm(34, 0, -44, -14), body={"yaw": -360, "bend": 4})
+    save("supa_daisy_back", 24, [
+        (0, "constant", through),
+        (2, "insine", p(rightArm=arm(-66, -20, 0, -54), leftArm=arm(30, 0, -30, -30), body={"yaw": -62, "bend": 6})),
+        (5, "linear", p(out, body={"yaw": -215})),
+        (9, "outcubic", out),
+        (10, "linear", p(out, body={"yaw": 0}), {("body", "yaw"): "constant"}),
+        (15, "outsine", p(out, rightArm=arm(-60, 54, 22, -4), body={"yaw": 0, "bend": 3})),
+        (24, "inoutsine", REST),
+    ], "Supa Supa: Sparkling Daisy pressed again: back through them, whirled once round with the blade out.")
 
 
 # --------------------------------------------------------------------------------------------------------- N: Spar Break
@@ -252,7 +275,7 @@ WHIRL = (4, 30, 6)
 
 
 def spar_break():
-    coil = both(arm(-70, -48, 0, -86), yaw=-58, bend=16)
+    coil = both(arm(-70, -48, 0, -86), yaw=-58, bend=7)
     # the turn is to the left: the right arm sweeps forward and the left one back, so each is laid out with its own edge leading
     level = p(rightArm=arm(84, -86, 0, -4), leftArm=arm(-86, -88, 0, -4), body={"yaw": 0, "bend": 4})
     start, end, turns = WHIRL
@@ -266,12 +289,17 @@ def spar_break():
         tilt = 6 if i % 4 < 2 else -6
         beats.append((start + (end - start) * i / steps, "linear", p(level, body={"yaw": -58 + (whole + 58) * turned, "roll": 0},
                                                                     rightArm={"roll": tilt}, leftArm={"roll": tilt})))
-    done = p(level, body={"yaw": 0, "bend": -10})
+    done = p(level, body={"yaw": 0, "bend": -8})
     beats.append((end + 1, "linear", done, {("body", "yaw"): "constant"}))
-    beats.append((end + 5, "outsine", p(done, body={"bend": -8})))
+    beats.append((end + 5, "outsine", p(done, body={"bend": -6})))
     beats.append((end + 12, "inoutsine", REST))
     save("supa_break", end + 12, [(round(t), *rest) for t, *rest in beats],
          "Supa Supa: Spar Break: the whole body whirled round, the arm blades out level, and stopped dead.")
+    save("supa_break_end", 14, [
+        (0, "constant", done),
+        (4, "outsine", p(done, body={"bend": -5})),
+        (14, "inoutsine", REST),
+    ], "Supa Supa: Spar Break pressed again: the whirl stopped dead, the blades let go.")
 
 
 def main():

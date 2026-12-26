@@ -19,7 +19,7 @@ import com.hexhaki.piece.supa.SupaSteel;
 /**
  * The Supa Supa no Mi's shots for FxPreview: {@code supa:clip:tick:mask[:coat[:grown[:first]]]} a body in a clip with its blades and their
  * trails (mask as server/SupaMoves: 1 arm blades, 2 finger blades, 4 drills, 8 skates, 16 Spider's steel), and its cuts in the air by age:
- * supaslash, supacross, supagash, supabrand, supabloom, supaburst, supacork, supastreaks, supasparks, supaglance.
+ * supaslash, supacross, supagash, supabrand, supabloom, supaburst, supabore, supapass, supasaw, supawhirl, supathrust, supasparks, supaglance.
  */
 final class SupaShots {
     private SupaShots() {
@@ -110,13 +110,16 @@ final class SupaShots {
         switch (move[0]) {
             case "supa" -> body(sink, eye, move[1], GomuShots.arg(move, 2, 0), Integer.parseInt(move[3]), coat, GomuShots.arg(move, 5, 1), GomuShots.arg(move, 6, 0));
             case "supaslash" -> SupaArt.crescent(sink, x, y, z + age * 1.5, 0, 0, 1, GomuShots.arg(move, 4, 0.22), GomuShots.arg(move, 3, 1), age, 1.0, coat);
-            case "supacross" -> SupaArt.crossed(sink, x, y, z + age * 1.5, 0, 0, 1, 1.6, age, 1.0, coat);
+            case "supacross" -> SupaArt.crossed(sink, x, y, z + age * 1.5, 0, 0, 1, 0.0, 1.6, age, 1.0, coat);
             case "supagash" -> SupaArt.gash(sink, x, y, z, 0.5, 1.2, 0.09, age, SupaArt.GASH_LIFE, coat);
-            case "supabrand" -> SupaArt.brand(sink, x, y, z, 0.9, 8, age, coat);
-            case "supabloom" -> SupaArt.bloom(sink, x, y, z, 1.2, age, coat, 3);
+            case "supabrand" -> SupaArt.brand(sink, x, y, z, 0.9, 8, age, coat, 3);
+            case "supabloom" -> SupaArt.bloom(sink, x, y, z, 1.2, SupaArt.BREATH, age, coat, 3);
             case "supaburst" -> SupaArt.burst(sink, x, y, z, 4.6, 10, age, coat, 2);
-            case "supacork" -> SupaArt.corkscrew(sink, x, y, z - 5, x, y, z + 1.6, age, 1.0, coat);
-            case "supastreaks" -> SupaArt.streaks(sink, x, y, z - 6, x, y, z, 1.0, coat, 3);
+            case "supabore" -> SupaArt.bore(sink, x, y, z + 1.6, 0, 0, 1, age, 1.0, coat, 3);
+            case "supapass" -> SupaArt.pass(sink, x, y, z - 6, x, y, z, 1.0, coat, 3);
+            case "supasaw" -> SupaArt.saw(sink, x, y, z, 0, 0, 1, 2.5, age * 0.95, 1.0, coat, 3);
+            case "supawhirl" -> SupaArt.whirl(sink, x, y, z, 3.8, age * SupaArt.WHIRLS, 1.0, age, coat, 3, 1.0);
+            case "supathrust" -> SupaArt.thrust(sink, x, y, z, 0, 0, 1, 1.15, age, coat, 3);
             case "supasparks" -> SupaArt.sparks(sink, x, y, z, 0, 0.2, 1, 1.0, age, 5);
             case "supaglance" -> SupaArt.glance(sink, x, y, z, 0, 1, age, 5);
             default -> {
