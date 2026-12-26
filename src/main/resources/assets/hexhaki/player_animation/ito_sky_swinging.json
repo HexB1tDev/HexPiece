@@ -1,7 +1,7 @@
 {
  "version": 3,
  "name": "ito_sky_swinging",
- "author": "HexPiece 3.4.3",
+ "author": "HexPiece",
  "description": "Ito Ito: Sky Road: swinging on one string like a pendulum, the hand straight up on it, the other reaching for the next.",
  "emote": {
   "beginTick": 0,

@@ -141,6 +141,11 @@ bud, talon, toast, blast, will, wake, blaze, dust), in the palettes of matter/Ma
 (client/mochi/MochiFx.lie); a closed body's far side is neither lit nor drawn (Dough.skin's last argument, MochiArt.solid); the torn slabs
 behind Buzz Cut's wheel are gone, and a wheel that met nobody rests half a minute (MochiMoves.BUZZ_MISS_COOLDOWN); its sounds are
 tools/fruit_sounds.py's, one a turn of the whirl; clips by tools/mochi_anims.py; whole moves with tools/dev/moves.sh DoughShots. The first
-Lotus combo (mochi/LotusArm, MochiMoves.lotus) is no longer cast by any key).
+Lotus combo (mochi/LotusArm, MochiMoves.lotus) is no longer cast by any key),
+Ito (1.6.9: ito/Silk is what the strings are made of (claw, strike, five, wind, whip, blaze, puppet, web, bound, weaving, burst, pour, ground,
+spike) over ito/ItoArt's plain strand, cage, tentacles and Sky Road, which look as before; Goshikito is raked through the air along the view
+(ItoMoves.rake/raked, no ground tracer), Parasite again flings (Flung), the web again is thrown (ThrownWeb, Bound), Overheat's kick adds to
+State.going; its recordings stay under the new clips (tools/fruit_sounds.py, "owner:" layers); see the moves with tools/dev/moves.sh
+SilkShots).
 A preview shows what the game draws, through the game's own camera and at its own speed: never a picture the game cannot make.
 Open: the rest.

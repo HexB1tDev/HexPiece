@@ -1,7 +1,7 @@
 {
  "version": 3,
  "name": "ito_sky_sprint",
- "author": "HexPiece 3.4.3",
+ "author": "HexPiece",
  "description": "Ito Ito: Sky Road at speed: an aggressive sprint through the sky, the steps long as a skater's.",
  "emote": {
   "beginTick": 0,

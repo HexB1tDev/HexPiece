@@ -109,6 +109,58 @@ public final class HandMoves {
         {8, 0, 0, 0, 0, 0, 0}};
     static final double[][] RECOIL = {{0, -0.12, 0.06, -0.24, 6, 8, 0}, {1, -0.1, 0.16, -0.1, 25, 8, 0}, {3, -0.12, 0.1, -0.18, 12, 8, 0},
         {10, 0, 0, 0, 0, 0, 0}};
+    /** Tamaito: the finger levelled and jolted up as the string bullet leaves it (1), level (4), let down; held, every eighth tick. */
+    static final double[][] FLICK = {{0, 0, 0, 0, 0, 0, 0}, {1, -0.12, 0.13, -0.16, 20, 8, 0}, {4, -0.12, 0.06, -0.24, 5, 8, 0}, {9, 0, 0, 0, 0, 0, 0}};
+    static final double[][] FLICKS = flicks();
+
+    static double[][] flicks() {
+        double[] level = {-0.1, 0.06, -0.24, 5, 6, 0};
+        double[] up = {-0.1, 0.14, -0.16, 20, 6, 0};
+        java.util.List<double[]> rows = new java.util.ArrayList<>();
+        rows.add(new double[7]);
+        rows.add(row(2, level));
+        for (int k = 0; k < 3; k++) {
+            rows.add(row(8 * k + 4, level));
+            rows.add(row(8 * k + 5, up));
+            rows.add(row(8 * k + 8, level));
+        }
+        rows.add(new double[] {30, 0, 0, 0, 0, 0, 0});
+        return rows.toArray(new double[0][]);
+    }
+
+    /** Goshikito: the fist up (3), raked down (5) and held low where the strings lie, let down. */
+    static final double[][] RAKED = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.02, 0.31, -0.02, 46, 0, 0}, {5.4, -0.12, -0.14, -0.3, -24, 8, 0},
+        {9, -0.12, -0.15, -0.28, -24, 8, 0}, {18, 0, 0, 0, 0, 0, 0}};
+    /** Parasite: the hand thrown out (2), drawn back to hang over the threads (5), tugging at them by turns, let down. */
+    static final double[][] PUPPET = puppet();
+
+    static double[][] puppet() {
+        double[] tug = {-0.02, 0.16, -0.16, 22, 4, 0};
+        double[] ease = {0.0, 0.08, -0.12, 4, 2, 0};
+        java.util.List<double[]> rows = new java.util.ArrayList<>();
+        rows.add(new double[] {0, 0, 0, 0, 0, 0, 0});
+        rows.add(new double[] {2, -0.14, 0.06, -0.3, 4, 8, 0});
+        for (int k = 0; k < 9; k++) {
+            rows.add(row(k == 0 ? 6 : 10 + 10 * k, k % 2 == 0 ? tug : ease));
+        }
+        rows.add(new double[] {104, 0, 0, 0, 0, 0, 0});
+        return rows.toArray(new double[0][]);
+    }
+
+    /** Parasite let go: hauled back over the shoulder (2), thrown forward (4), let down. */
+    static final double[][] FLUNG = {{0, 0, 0.1, -0.12, 10, 0, 0}, {2, 0.12, 0.26, 0.1, 44, -8, -6}, {4, -0.16, 0.0, -0.38, -12, 10, 0}, {8, -0.15, -0.02, -0.34, -14, 10, 0},
+        {14, 0, 0, 0, 0, 0, 0}};
+    /** Spider's Web: the hand across the chest (2), torn out to the right (4) and held, let down; thrown: drawn in (1), driven ahead (3). */
+    static final double[][] SPREAD = {{0, 0, 0, 0, 0, 0, 0}, {2, -0.2, 0.06, -0.1, 0, 26, 6}, {4, 0.2, 0.08, -0.16, 4, -28, -14}, {10, 0.21, 0.07, -0.15, 3, -30, -14},
+        {16, 0, 0, 0, 0, 0, 0}};
+    static final double[][] SHOVED = {{0, 0, 0, 0, 0, 0, 0}, {1, 0.06, 0.02, 0.08, -4, -6, 0}, {3, -0.16, 0.08, -0.4, 8, 10, 0}, {8, -0.15, 0.07, -0.38, 7, 10, 0},
+        {14, 0, 0, 0, 0, 0, 0}};
+    /** Black Knight: the hand held out low (2), drawn up as if lifting somebody by their strings (9 to 11), let down. */
+    static final double[][] LIFTED = {{0, 0, 0, 0, 0, 0, 0}, {2, 0.06, -0.1, -0.14, -20, -4, 0}, {9, 0.04, 0.2, -0.1, 30, 0, 0}, {11, 0.04, 0.23, -0.09, 34, 0, 0},
+        {16, 0, 0, 0, 0, 0, 0}};
+    /** The Awakening: the hand spread low (3), dragged up out to the side (9), held, let down. */
+    static final double[][] DRAGGED = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.04, -0.14, -0.18, -30, -4, 0}, {5, 0.04, -0.13, -0.18, -28, -4, 0}, {9, 0.18, 0.2, -0.08, 30, -18, -12},
+        {17, 0.18, 0.21, -0.08, 32, -18, -12}, {24, 0, 0, 0, 0, 0, 0}};
     static final double[][] POINT_END = {{0, -0.12, 0.06, -0.24, 6, 8, 0}, {6, 0, 0, 0, 0, 0, 0}};
     /** The hand raised to the sky (3), held (to 26), let down. */
     static final double[][] RAISED = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.04, 0.3, -0.02, 45, 0, 0}, {26, 0.04, 0.31, -0.02, 46, 0, 0},
@@ -560,16 +612,23 @@ public final class HandMoves {
             case "hie_ice_age" -> new Move(DOWN, 0);
             case "hie_road_slide" -> new Move(COCKED, 0.3);
             case "hie_glove" -> new Move(GLOVE, 0.4);
-            // 3.4.2: the String fruit's own clips (tools/ito_anims.py)
+            // the String fruit's own clips (tools/ito_anims.py)
             case "ito_slash_1" -> new Move(SWEEP, 0);
             case "ito_slash_2" -> new Move(SWEEP_BACK, 0);
-            case "ito_goshiki" -> new Move(DOWN, 0);
+            case "ito_shot" -> new Move(FLICK, 0);
+            case "ito_burst" -> new Move(FLICKS, 0);
+            case "ito_goshiki" -> new Move(RAKED, 0);
             case "ito_heat_charge" -> new Move(POINT, 0.4);
             case "ito_heat_fire" -> new Move(RECOIL, 0);
             case "ito_cage_charge" -> new Move(UP, 0.3);
             case "ito_cage_cast" -> new Move(UP_END, 0);
             case "ito_cage_close" -> new Move(DOWN, 0);
-            case "ito_knight" -> new Move(POINT_TAP, 0);
+            case "ito_knight" -> new Move(LIFTED, 0);
+            case "ito_parasite" -> new Move(PUPPET, 0);
+            case "ito_fling" -> new Move(FLUNG, 0);
+            case "ito_web" -> new Move(SPREAD, 0);
+            case "ito_web_throw" -> new Move(SHOVED, 0);
+            case "ito_awaken" -> new Move(DRAGGED, 0);
             // 3.5.5: the Mochi fruit's own clips (tools/mochi_anims.py)
             case "mochi_punch_1", "mochi_punch_2", "mochi_yaki_fire", "mochi_lance_fire" -> new Move(JAB, 0);
             case "mochi_lotus" -> new Move(LOTUS, 0);

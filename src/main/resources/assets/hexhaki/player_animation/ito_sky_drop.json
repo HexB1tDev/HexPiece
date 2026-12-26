@@ -1,7 +1,7 @@
 {
  "version": 3,
  "name": "ito_sky_drop",
- "author": "HexPiece 3.4.3",
+ "author": "HexPiece",
  "description": "Ito Ito: Sky Road: dropping through the air, the arms flung up, the legs dangling.",
  "emote": {
   "beginTick": 0,

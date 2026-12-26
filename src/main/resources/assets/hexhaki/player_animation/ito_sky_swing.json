@@ -1,7 +1,7 @@
 {
  "version": 3,
  "name": "ito_sky_swing",
- "author": "HexPiece 3.5.0",
+ "author": "HexPiece",
  "description": "Ito Ito: Sky Road: a string caught overhead, a swing under it like a pendulum, let go at the top to fly on.",
  "emote": {
   "beginTick": 0,

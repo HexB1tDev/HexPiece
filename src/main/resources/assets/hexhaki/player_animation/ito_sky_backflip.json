@@ -1,7 +1,7 @@
 {
  "version": 3,
  "name": "ito_sky_backflip",
- "author": "HexPiece 3.5.0",
+ "author": "HexPiece",
  "description": "Ito Ito: Sky Road: a tucked backflip from one string to the next, the hand thrown up to catch it.",
  "emote": {
   "beginTick": 0,

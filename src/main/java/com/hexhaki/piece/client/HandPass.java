@@ -82,7 +82,7 @@ public final class HandPass {
             com.hexhaki.piece.client.magu.MaguFx.handPass(SINK, id, partial);
             com.hexhaki.piece.client.pika.PikaFx.handPass(SINK, id, partial);
             com.hexhaki.piece.client.hie.HieFx.handPass(SINK, id, partial); // 3.1.9: the Ice Ball's orb, the ice fist
-            com.hexhaki.piece.client.ito.ItoFx.handPass(SINK, id, partial); // 3.4.2: Overheat's knot
+            com.hexhaki.piece.client.ito.ItoFx.handPass(SINK, id, partial); // Overheat winding
             com.hexhaki.piece.client.mera.MeraFx.handPass(SINK, id, partial); // 6.5.7: the arm of fire
             com.hexhaki.piece.client.suna.SunaFx.handPass(SINK, id, partial); // 6.7.9: the sand round the forearm and over the palm
             FireMesh.palette(FireMesh.BAND);

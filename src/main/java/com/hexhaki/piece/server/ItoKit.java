@@ -27,15 +27,16 @@ public final class ItoKit extends FruitKit {
     public static final FruitMove BULLET = new FruitMove("Tamaito", "[RMB]", 0, "ito_bullet",
         "A string bullet that pierces everyone in its way. Held: a burst of six.");
     public static final FruitMove GOSHIKI = new FruitMove("Goshikito", "[Z]", 0, "ito_goshiki",
-        "Five strings rake down over a long strip of ground ahead, cutting everyone on it.");
+        "Five strings of five colors rake down through the air along the view, cutting everyone they come down on.");
     public static final FruitMove OVERHEAT = new FruitMove("Overheat", "[X] hold", 0, "ito_overheat",
-        "Held, a ball of red-hot string winds itself before the palm; let go, it fires as a burning rope that explodes where it"
-            + " lands and scatters. Held longer, it hits harder.");
+        "Held, a ball of red-hot string winds itself before the palm; let go, it lashes out as a burning whip that explodes where"
+            + " it lands. Held longer, it hits harder.");
     public static final FruitMove PARASITE = new FruitMove("Parasite", "[C]", 0, "ito_parasite",
         "Threads sink into the foe in sight: for five seconds they cannot move on their own and are dragged along with the"
-            + " view. Again: let go.");
+            + " view. Again: they are flung away, hurting whoever they crash into.");
     public static final FruitMove WEB = new FruitMove("Spider's Web", "[V]", 0, "ito_web",
-        "A web of string stands ahead for six seconds: shots stop in it and blows from the front are caught.");
+        "A web of string stands ahead for six seconds: shots stop in it and blows from the front are caught. Again: it is thrown,"
+            + " its shots flying back, and wraps up whoever it meets.");
     public static final FruitMove KNIGHT = new FruitMove("Black Knight", "[B]", 0, "ito_knight",
         "A clone woven of string follows and fights on its own for thirty seconds. When it falls, or is pressed again, it"
             + " bursts into cutting strings.");
@@ -67,7 +68,7 @@ public final class ItoKit extends FruitKit {
     public void action(ServerPlayer player, int kind, int ability, int flags) {
         switch (kind) {
             case 0 -> ItoMoves.press(player, ability);
-            case 1 -> ItoMoves.pressUp(player, ability); // 3.4.2: Overheat and the Birdcage are held
+            case 1 -> ItoMoves.pressUp(player, ability); // Overheat and the Birdcage are held
             case 2 -> ItoMoves.slash(player);
             case 3 -> ItoMoves.use(player);
             case 4 -> ItoMoves.useUp(player);

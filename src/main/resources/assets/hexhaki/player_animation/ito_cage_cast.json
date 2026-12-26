@@ -135,7 +135,7 @@
     "tick": 2,
     "easing": "outexpo",
     "body": {
-     "bend": -10.0
+     "bend": -9.0
     }
    },
    {

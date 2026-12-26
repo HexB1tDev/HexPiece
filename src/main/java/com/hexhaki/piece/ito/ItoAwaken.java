@@ -11,14 +11,7 @@
 package com.hexhaki.piece.ito;
 
 /**
- * 3.5.0 (the owner: "the awakening in hockey mode should be different and same for the default awakening ... without hockey, the floor
- * itself should be turned into string-like material and just like spike up and create like little spikes on the floor whenever someone
- * steps in it, like sharp spikes from the floor that like rise up high whenever something steps on it, causing bleed. When hockey's on
- * ... massive tentacles like rise from the floor and from trees, like entire trees. Whenever the player has awakening activated, like it
- * becoming a toggle while hockey's on, and whenever the player like has an hostile entity nearby, the environment will automatically
- * generate massive tentacles of strings with the tip coded in hockey that will like impale, lift the targets up into the sky, and just
- * like throw them afterwards. This should be a visual spectacle"): the Ito fruit's Awakening (M), the numbers the server and every client
- * share. Pure.
+ * The Ito fruit's Awakening (M), the numbers the server and every client share. Pure.
  *
  * <ul>
  *   <li>Without Haki: the ground round the user turns to string ({@link #FIELD_RADIUS} blocks, {@link #FIELD_TICKS}); whoever stands on
@@ -34,9 +27,6 @@ package com.hexhaki.piece.ito;
 public final class ItoAwaken {
     public static final double FIELD_RADIUS = 14.0;
     public static final int FIELD_TICKS = 300;
-    /** How long the string ground takes to spread out and to fade at its end (ticks). */
-    public static final double FIELD_SPREAD = 12.0;
-    public static final double FIELD_FADE = 20.0;
     public static final int SPIKE_EVERY = 4;
     public static final int SPIKE_REST = 24;
     public static final double SPIKE_HEIGHT = 4.5;
@@ -56,7 +46,7 @@ public final class ItoAwaken {
     public static final int TREE_REACH = 6;
     public static final double GROUND_ROOT = 3.5;
     /**
-     * 3.5.1: the tentacle is massive now (ItoArt.tentacle: a giant rope 1.6 blocks across at its foot): out of the ground toward the user
+     * The tentacle is massive (ItoArt.tentacle: a giant rope 1.6 blocks across at its foot): out of the ground toward the user
      * only while the user is at least this far (flat) from the body; nearer, it bursts out beside the body instead, never under the user.
      */
     public static final double ROOT_CLEAR = 7.0;
@@ -67,7 +57,7 @@ public final class ItoAwaken {
     }
 
     /**
-     * 3.5.1: where out of the ground a tentacle bursts, from the body it takes: (ux, uz) the flat way from the body to the user and
+     * Where out of the ground a tentacle bursts, from the body it takes: (ux, uz) the flat way from the body to the user and
      * {@code far} how far the user is (flat); {@code side} 1 or -1. {@link #GROUND_ROOT} toward the user while they are {@link #ROOT_CLEAR}
      * or more away, else as far to the side (square to that way): {x, z} from the body.
      */

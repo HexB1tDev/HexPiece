@@ -1200,6 +1200,11 @@ public final class SwordTests {
             used.add(clip.group(1));
             Check.that(Files.exists(dir.resolve(clip.group(1) + ".ogg")), "owner/" + clip.group(1) + ".ogg exists");
         }
+        // or laid under a fruit's own mix (tools/fruit_sounds.py)
+        Matcher laid = Pattern.compile("layer\\(\"owner:([a-z0-9_]+)\"").matcher(Files.readString(Path.of("tools/fruit_sounds.py")));
+        while (laid.find()) {
+            used.add(laid.group(1));
+        }
         int files = 0;
         try (java.util.stream.Stream<Path> list = Files.list(dir)) {
             for (Path file : (Iterable<Path>) list::iterator) {
@@ -1245,6 +1250,7 @@ public final class SwordTests {
         fruitSounds("noro", com.hexhaki.piece.noro.NoroSounds.EVENTS, 18);
         fruitSounds("beri", com.hexhaki.piece.beri.BerrySounds.EVENTS, 12);
         fruitSounds("mochi", com.hexhaki.piece.mochi.MochiSounds.EVENTS, 21);
+        fruitSounds("ito", com.hexhaki.piece.ito.ItoSounds.EVENTS, 27);
         // 3.1.9: the Hie Hie no Mi's (tools/hie_sounds.py)
         webSounds("hie", com.hexhaki.piece.hie.HieSounds.EVENTS, 11);
         // 3.2.3: the Nika fruit's transformation drums (tools/gear_sounds.py)
@@ -1256,8 +1262,6 @@ public final class SwordTests {
         webSounds("supa", com.hexhaki.piece.supa.SupaSounds.EVENTS, 7);
         // 3.3.6: the Horo Horo no Mi's (tools/horo_sounds.py)
         webSounds("horo", com.hexhaki.piece.horo.HoroSounds.EVENTS, 6);
-        // 3.3.7: the Ito Ito no Mi's (tools/ito_sounds.py)
-        webSounds("ito", com.hexhaki.piece.ito.ItoSounds.EVENTS, 9);
         // 3.8.8: the guns' (tools/gun_sounds.py: six of their own; a ball striking the mod's own clash impacts)
         mixedSounds("gun", com.hexhaki.piece.gun.GunSounds.EVENTS, 6);
         // 3.5.8: Iron Fist's: every clip one of the mod's own already (folder and name), each event subtitled

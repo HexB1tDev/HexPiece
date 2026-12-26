@@ -1,7 +1,7 @@
 {
  "version": 3,
  "name": "ito_sky_run",
- "author": "HexPiece 3.4.3",
+ "author": "HexPiece",
  "description": "Ito Ito: Sky Road: running through the air in long bounds, the arms spread loosely, carried by strings.",
  "emote": {
   "beginTick": 0,

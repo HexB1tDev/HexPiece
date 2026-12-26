@@ -47,13 +47,10 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 3.3.7: the Ito Ito no Mi's moves (server/ItoKit; the keys the owner accepted "As proposed" and their Birdcage, "40 blocks, 45 s":
- * docs/handoff 8zzc). What everyone sees is one small {@link S2CUoFx} (kinds {@link #SLASH} to {@link #STITCH}, 240 to 252: the kind is
- * one byte) and every client draws the strings from it (client/ito/ItoFx, ito/ItoArt); with Armament on (bz 1) every string is coated
- * black-purple. The animations are the mod's own (the owner: "reuse already in the game first person and third person animations"):
- * pika_sword_1/2, hie_partisan_launch, pika_laser_charge/end, hie_partisan_throw, hie_pheasant, hie_grab_reach, hie_ball_gather,
- * hie_partisan_raise, magu_rise, hie_ice_age, hie_ball_throw. With the Conqueror's Haki and Ryou on, every string that strikes throws the
- * Conqueror's lightning and every blast throws it out of itself (POINT ONE).
+ * The Ito Ito no Mi's moves (server/ItoKit names the keys). What everyone sees is one small {@link S2CUoFx} (kinds {@link #SLASH} to
+ * {@link #SKY_STRING}, 240 to 254: the kind is one byte) and every client draws the strings from it (client/ito/ItoFx, ito/Silk,
+ * ito/ItoArt); with Armament on (bz 1) every string is coated violet black. The animations are tools/ito_anims.py's. With the Conqueror's
+ * Haki and Ryou on, every string that strikes throws the Conqueror's lightning and every blast throws it out of itself.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class ItoMoves {
@@ -62,15 +59,18 @@ public final class ItoMoves {
     public static final int SLASH = 240;
     /** A string bullet flying: id its seed, x, y, z from, a its step a tick, ticks its flight. */
     public static final int BULLET = 241;
-    /** Strings striking: id its seed, x, y, z where, a the way, bx what (HIT_*), size how big. */
+    /**
+     * Strings striking: id its seed, x, y, z where, a the way, bx what (HIT_*), size how big; by 1: the bullet of that id is spent.
+     * {@link #HIT_BOUND}: id the body wrapped in the web, ticks how long.
+     */
     public static final int HIT = 242;
     /**
-     * Goshikito (3.4.2): id its seed, user, x, y, z the ground at the user's feet, a the way the strip runs (flat), size its length,
-     * ticks how long it shows: five strings hang from the raised hand, then rake down over the strip on {@link #GOSHIKI_RAKE}.
+     * Goshikito: id its seed, user, x, y, z where the strings are raked from (the chest), a the way (unit, the whole look), size their
+     * length: five strings stand up out of the raised hand, then are raked down through the air on {@link #GOSHIKI_RAKE}.
      */
     public static final int GOSHIKI = 243;
     /**
-     * Overheat (3.4.2): id its seed, user; bx {@link #HEAT_CHARGE} (the rope winding in front of the fist; ticks the longest hold),
+     * Overheat: id its seed, user; bx {@link #HEAT_CHARGE} (the rope winding in front of the fist; ticks the longest hold),
      * {@link #HEAT_FIRE} (x, y, z where it leaves the fist, a its step a tick, by the charge 0 to 1, size how far it flies before it
      * explodes, ticks its flight) or {@link #HEAT_DROP} (the charge let go of with nothing fired).
      */
@@ -78,19 +78,23 @@ public final class ItoMoves {
     public static final int HEAT_CHARGE = 0;
     public static final int HEAT_FIRE = 1;
     public static final int HEAT_DROP = 2;
-    /** Parasite: id the one held, user, ticks how long (0: let go). */
+    /** Parasite: id the one held, user, ticks how long (0: let go); bx 1: flung away, the threads parting. */
     public static final int PARASITE = 245;
-    /** Spider's Web: user, x, y, z its middle, a its facing (out, away from its user), size its radius, ticks how long (0: down). */
+    /**
+     * Spider's Web: user, x, y, z its middle, a its facing (out, away from its user), size its radius, ticks how long (0: down); bx 1:
+     * thrown from there, a its step a tick, ticks its flight.
+     */
     public static final int WEB = 246;
     /**
-     * 3.4.2: strings bursting out in every direction: id its seed, x, y, z where, a the way it came (or zero), bx what (SCATTER_*), size
-     * how far they fly. The Black Knight's burst (it is a real body now: ito/StringKnight) and Overheat's explosion.
+     * Strings bursting out in every direction: id its seed, x, y, z where, a the way it came (or zero), bx what (SCATTER_*), size how far
+     * they fly: a knight's or the shut cage's burst, Overheat's explosion; {@link #SCATTER_WOVEN}: a Black Knight being woven (id its body).
      */
     public static final int SCATTER = 247;
     public static final int SCATTER_WHITE = 0;
     public static final int SCATTER_HEAT = 1;
+    public static final int SCATTER_WOVEN = 2;
     /**
-     * The Birdcage (3.4.2): user; bx {@link #CAGE_CHARGING} (the stream of strings poured up out of the hand, growing the cage; ticks
+     * The Birdcage: user; bx {@link #CAGE_CHARGING} (the stream of strings poured up out of the hand, growing the cage; ticks
      * the longest hold), {@link #CAGE_STANDING} (x, y, z its middle on the ground, size its radius, ticks how long it stands) or
      * {@link #CAGE_CLOSING} (as standing, ticks how long it takes to shut); ticks 0: down.
      */
@@ -99,24 +103,23 @@ public final class ItoMoves {
     public static final int CAGE_CLOSING = 1;
     public static final int CAGE_CHARGING = 2;
     /**
-     * 3.5.0: the Awakening's string ground (ito/ItoAwaken): id its seed, user, x, y, z its middle, size its radius, ticks how long (0:
+     * The Awakening's string ground (ito/ItoAwaken): id its seed, user, x, y, z its middle, size its radius, ticks how long (0:
      * gone); bx 1: the Haki Awakening's, round the user's feet wherever they go, while it is on.
      */
     public static final int FIELD = 249;
-    /** 3.5.0: a tentacle of string (the Haki Awakening): id the body it takes, user, x, y, z its root, bx 1 out of a tree, ticks its life. */
+    /** A tentacle of string (the Haki Awakening): id the body it takes, user, x, y, z its root, bx 1 out of a tree, ticks its life. */
     public static final int TENTACLE = 250;
     /**
-     * Sky Road (3.4.3, the owner: "Ito Ito No mi double jump tap now has a new move: Sky Road movement ability"; was 3.3.7's three air
-     * steps): user; bx 1 on (ticks how long at the most, x, y, z the feet), 0 off. The runner's own client moves it (client/ito/SkyRoad),
+     * Sky Road: user; bx 1 on (ticks how long at the most, x, y, z the feet), 0 off. The runner's own client moves it (client/ito/SkyRoad),
      * every client draws its strings and poses it.
      */
     public static final int SKY = 251;
     /** Self-Surgery: user, ticks how long the stitching shows. */
     public static final int STITCH = 252;
-    /** 3.5.0: a spike of string shooting up out of the string ground: id its seed, x, y, z its foot, size its height, ticks its life. */
+    /** A spike of string shooting up out of the string ground: id its seed, x, y, z its foot, size its height, ticks its life. */
     public static final int SPIKE = 253;
     /**
-     * 3.5.2: Sky Road's string or step (the runner's own client throws it: network/C2SItoSky): user; id ROPE_SWING or ROPE_HANG (x, y, z the
+     * Sky Road's string or step (the runner's own client throws it: network/C2SItoSky): user; id ROPE_SWING or ROPE_HANG (x, y, z the
      * anchor, by the string's length), SKY_FLY (no string held: bx the trick, SKY_LET_GO, SKY_LEAP, SKY_DROP) or SKY_STEP (x, y, z the
      * step, by the way it faces, bx the foot). Its own client already has it.
      */
@@ -137,6 +140,9 @@ public final class ItoMoves {
     public static final int HIT_STRING = 0;
     public static final int HIT_CAGE = 1;
     public static final int HIT_WEB = 2;
+    /** Goshikito's five cuts across a body; somebody wrapped in the thrown web. */
+    public static final int HIT_FIVE = 3;
+    public static final int HIT_BOUND = 4;
 
     // ---- numbers
     /** The N and M keys' ability numbers (client/FruitKeyN), the air step's. */
@@ -155,20 +161,19 @@ public final class ItoMoves {
     static final double BULLET_RANGE = 40.0;
     static final double BULLET_REACH = 0.6;
     /**
-     * Goshikito (3.4.2, the owner: "Z Often doesnt work and looks bad overall (redo entirely)": it struck where the look met a block,
-     * behind whoever was aimed at): the strip the five strings rake (from the feet along the way, centred on whoever is aimed at), its
-     * length, the strings' spacing, its half width; the tick of ito_goshiki they land on; how long the cuts show; the damage.
+     * Goshikito: how long the five strings are, the tick of ito_goshiki they come down on, how wide they rake each side (at the hand, at
+     * their ends), how far over the way they still catch somebody (they come down from above) and how far under it; the damage.
      */
     public static final double GOSHIKI_LENGTH = 22.0;
-    public static final double GOSHIKI_SPREAD = 0.9;
-    static final double GOSHIKI_WIDTH = 2.4;
     public static final int GOSHIKI_RAKE = 5;
-    public static final int GOSHIKI_LIFE = 44;
+    static final double GOSHIKI_NEAR = 1.0;
+    static final double GOSHIKI_WIDTH = 3.0;
+    static final double GOSHIKI_OVER = 3.0;
+    static final double GOSHIKI_UNDER = 1.5;
     static final float GOSHIKI_DAMAGE = 12.0F;
     /**
-     * Overheat (3.4.2, the owner: "Should be a charge beam that DOES NOT COME BACK (explodes on landing) when it ends the strings scatter
-     * into every direction (The charging should be one arm pointed forward and the strings gathering infront of the fist"): full in
-     * {@link #HEAT_FULL} ticks, let go by itself at {@link #HEAT_MOST}; the beam's speed, its reach at no charge and at full, the blast.
+     * Overheat: full in {@link #HEAT_FULL} ticks, let go by itself at {@link #HEAT_MOST}; the whip's speed, its reach at no charge and at
+     * full, the blast where it lands (it never comes back).
      */
     public static final int HEAT_FULL = 30;
     /** How hard the release kicks the user back at a full charge (blocks a tick). */
@@ -177,18 +182,31 @@ public final class ItoMoves {
     public static final double HEAT_SPEED = 5.0;
     public static final double HEAT_REACH_LEAST = 18.0;
     public static final double HEAT_REACH_MOST = 40.0;
-    /** Parasite: how far it reaches, how long it holds, how near and far the held body is kept. */
+    /**
+     * Parasite: how far it reaches, how long it holds; flung away: how fast (blocks a tick), how long it may still crash into somebody,
+     * what the throw and the crash do.
+     */
     static final double PARASITE_RANGE = 24.0;
     public static final int PARASITE_TICKS = 100;
-    /** Spider's Web: how far ahead, its radius, how long. */
+    static final double FLING_SPEED = 1.9;
+    static final int FLING_TICKS = 16;
+    static final float FLING_DAMAGE = 5.0F;
+    static final float CRASH_DAMAGE = 7.0F;
+    /**
+     * Spider's Web: how far ahead, its radius, how long; thrown: its speed, its flight (ticks), how many it wraps, how long they hang in it
+     * (ticks), what it does to them.
+     */
     static final double WEB_AHEAD = 2.2;
     public static final double WEB_RADIUS = 2.4;
     public static final int WEB_TICKS = 120;
+    static final double WEB_SPEED = 1.35;
+    static final int WEB_FLIGHT = 18;
+    static final int WEB_MOST = 4;
+    static final int WEB_BIND = 40;
+    static final float WEB_DAMAGE = 5.0F;
     /**
-     * Black Knight (3.4.2, the owner: "it should be a clone that roams on it's own / follows the player, when killed it explodes into
-     * tons of strings, if the key is recast while it's alive it explodes into strings too"): a real body now (ito/StringKnight): how
-     * long it lasts, its reach, a cut every so many ticks, how far it looks for foes, how far it strays from its weaver before it walks
-     * back, the burst's reach and damage, the rest after it bursts.
+     * Black Knight, a real body (ito/StringKnight): how long it lasts, its reach, a cut every so many ticks, how far it looks for foes, how
+     * far it strays from its weaver before it walks back, the burst's reach and damage, the rest after it bursts.
      */
     public static final int KNIGHT_TICKS = 600;
     static final double KNIGHT_REACH = 2.2;
@@ -199,26 +217,20 @@ public final class ItoMoves {
     static final float KNIGHT_BURST_DAMAGE = 8.0F;
     static final int KNIGHT_REST = 200;
     /**
-     * The Birdcage (the owner: "40 blocks, 45 s"; 3.4.2: "Bird cage should be also a charge, the user points at the sky and shoots a
-     * steady stream of strings that spread into the cage when it reaches the right height. (the longer you hold it the bigger it gets
-     * (max is the current size), when recasting it, the bird cage slowly closes, cutting down anything caught in the cage, all entities
-     * are pulled towards the center of the cage and when the cage fully closes, they take damage + bleed"): the smallest and largest
-     * radius, the hold that reaches the largest, the longest hold, how long it stands, how long it takes to shut, the shut cage's blow.
+     * The Birdcage: the smallest and largest radius, the hold that reaches the largest, the longest hold, how long it stands, how long it
+     * takes to shut (very slowly: half a minute), how small it shuts, the shut cage's blow.
      */
     public static final double CAGE_LEAST = 8.0;
     public static final double CAGE_RADIUS = 40.0;
     public static final int CAGE_FULL = 80;
     public static final int CAGE_HOLD_MOST = 96;
     public static final int CAGE_TICKS = 900;
-    /** 3.5.0 (the owner: "the birdcage should close way slower ... it should come slowly, very slowly back. Like I mean, very slow"):
-     *  30 s to shut (was 5 s). */
     public static final int CAGE_CLOSE = 600;
     public static final double CAGE_SHUT = 1.2;
     static final float CAGE_DAMAGE = 18.0F;
-    /** Break White: three waves, born so many ticks apart, rolling so fast, so far. */
     /**
-     * Sky Road: no time limit (3.8.0, the owner: "not stop swinging": it ended after 30 seconds, wherever the runner was): it lasts until
-     * the ground (SKY_MOST only keeps the clients' count of it far away); the rest after it, and how long on the ground ends it.
+     * Sky Road has no time limit: it lasts until the ground (SKY_MOST only keeps the clients' count of it far away); the rest after it, and
+     * how long on the ground ends it.
      */
     public static final int SKY_MOST = Integer.MAX_VALUE / 4;
     static final int SKY_REST = 30;
@@ -245,8 +257,11 @@ public final class ItoMoves {
         final List<Projectile> caught = new ArrayList<>();
         long heatSince = -1;
         int heatSeed;
+        /** Where the user was a tick ago and how they have been going since: their own steps, which no motion on the server shows. */
+        Vec3 stood;
+        Vec3 going = Vec3.f_82478_;
         com.hexhaki.piece.ito.StringKnight knight;
-        /** 3.5.0: the Awakening: the string ground's end and middle (no Haki), the bodies it spiked lately; the Haki toggle, the next
+        /** The Awakening: the string ground's end and middle (no Haki), the bodies it spiked lately; the Haki toggle, the next
          *  tentacle's earliest tick, the bodies taken lately. */
         long fieldUntil = -1;
         Vec3 fieldAt;
@@ -387,13 +402,20 @@ public final class ItoMoves {
 
     /** Strings cut {@code body}: damage (more with Armament), a push, the Conqueror's lightning at the strike. */
     static void cut(ServerPlayer player, LivingEntity body, float damage, Vec3 push) {
+        cut(player, body, damage, push, HIT_STRING, true);
+    }
+
+    /** As {@link #cut}: {@code what} is drawn on it (HIT_*), {@code heard} false where the blow has a sound of its own already. */
+    static void cut(ServerPlayer player, LivingEntity body, float damage, Vec3 push, int what, boolean heard) {
         Vec3 at = StyleCombat.middle(body);
         if (MaguMoves.hurt(player, body, damage)) {
             StyleCombat.push(body, body.m_20184_().m_82490_(0.3).m_82549_(push));
         }
         Vec3 way = push.m_82556_() < 1.0E-6 ? Vec3.f_82478_ : push.m_82541_();
-        fx(player, HIT, ++seeds, at, way, HIT_STRING, 0, Math.min(1.5, 0.5 + damage / 10.0), 0);
-        sounds(player, at, ItoSounds.SLICE, 0.9F, 0.95F + (seeds % 5) * 0.04F, 2, 3);
+        fx(player, HIT, ++seeds, at, way, what, 0, Math.min(1.5, 0.5 + damage / 10.0), 0);
+        if (heard) {
+            sounds(player, at, ItoSounds.SLICE, 0.9F, 0.95F + (seeds % 5) * 0.04F, 2, 3);
+        }
         lightning(player, at);
     }
 
@@ -440,15 +462,21 @@ public final class ItoMoves {
             return;
         }
         if (slot == ItoKit.PARASITE.slot() && s.held != null) {
-            release(player, s); // the second press: let go
+            fling(player, s); // the second press: flung away
             return;
         }
         if (slot == N_SLOT && s.cageUntil >= 0) {
-            cageClose(player, s); // the second press: the cage closes (3.4.2)
+            cageClose(player, s); // the second press: the cage closes
             return;
         }
         if (slot == ItoKit.KNIGHT.slot() && s.knight != null && s.knight.m_6084_()) {
-            knightBurst(player, s.knight); // the second press: the knight bursts into strings (3.4.2)
+            knightBurst(player, s.knight); // the second press: the knight bursts into strings
+            return;
+        }
+        if (slot == ItoKit.WEB.slot() && s.webUntil >= 0) {
+            if (!busy(s, now)) {
+                webThrow(player, s); // the second press: the web thrown
+            }
             return;
         }
         if (busy(s, now) || player.m_20159_()) {
@@ -471,7 +499,7 @@ public final class ItoMoves {
         }
     }
 
-    /** 3.4.2: a held key let go (Overheat on X, the Birdcage on N). */
+    /** A held key let go (Overheat on X, the Birdcage on N). */
     static void pressUp(ServerPlayer player, int slot) {
         State s = STATES.get(player.m_20148_());
         if (s == null) {
@@ -496,18 +524,17 @@ public final class ItoMoves {
         s.slashNext = now + SLASH_EVERY;
         s.slashes++;
         int which = s.slashes % 2;
-        // 3.4.2 (the owner: "I dont like how M1 looks animationwise"): the String fruit's own whip of the hand (tools/ito_anims.py),
-        // forehand (the strings swept right to left: ItoArt.lash which 0) then backhand
+        // the String fruit's own whip of the hand (tools/ito_anims.py): forehand (the strings swept right to left), then backhand
         animate(player, which == 0 ? "ito_slash_1" : "ito_slash_2");
         sound(player, chest(player), ItoSounds.SWISH, 0.8F, 1.1F + which * 0.1F);
-        boolean[] cut = ClashBoard.swing(player, now, now + 2, SLASH_REACH, 4.5, com.hexhaki.piece.clash.ClashRules.Kind.BLADE); // 3.8.4: on the clash board
+        boolean[] cut = ClashBoard.swing(player, now, now + 2, SLASH_REACH, 4.5, com.hexhaki.piece.clash.ClashRules.Kind.BLADE);
         later(player, 2, () -> {
             if (ClashBoard.lands(player, cut)) {
                 return; // met by a blow coming back: the clash played instead
             }
             Vec3 f = flat(player);
             fx(player, SLASH, which, chest(player), f, which, 0, SLASH_REACH, 0);
-            ShipStrikes.cone(player, chest(player), f, SLASH_REACH, SLASH_ARC, 4.5F); // 5.4.0: the strings on a hull
+            ShipStrikes.cone(player, chest(player), f, SLASH_REACH, SLASH_ARC, 4.5F);
             for (LivingEntity body : ahead(player, SLASH_REACH, SLASH_ARC)) {
                 if (body instanceof com.hexhaki.piece.ito.StringKnight knight && knight.weaver() == player) {
                     continue;
@@ -529,7 +556,7 @@ public final class ItoMoves {
         s.useSince = now;
         s.sent = 0;
         s.nextBullet = now + TAP;
-        animate(player, "hie_partisan_launch");
+        animate(player, "ito_shot");
         shoot(player, s);
     }
 
@@ -542,9 +569,6 @@ public final class ItoMoves {
         cool(player, ItoKit.BULLET, burst ? 30 + 5 * s.sent : 18);
         s.useSince = -1;
         s.busyUntil = now(player) + 5;
-        if (burst) {
-            animate(player, "pika_laser_end");
-        }
     }
 
     /** One string bullet off the fingertip, along the look. */
@@ -609,7 +633,7 @@ public final class ItoMoves {
             }
             BlockHitResult block = Hulls.clip(level, at, to, user);
             Vec3 end = block.m_6662_() == HitResult.Type.BLOCK ? block.m_82450_() : to;
-            Vec3 hull = ShipStrikes.hull(user, at, end, BULLET_REACH); // 5.4.0: it stops in a hull as in a wall
+            Vec3 hull = ShipStrikes.hull(user, at, end, BULLET_REACH);
             if (hull != null) {
                 end = hull;
                 ShipStrikes.sphere(user, hull, BULLET_REACH, 4.0F);
@@ -632,60 +656,72 @@ public final class ItoMoves {
     // ------------------------------------------------------------------------------------------------------ Z: Goshikito
 
     /**
-     * Goshikito (3.4.2, redone): the hand raised high with five strings hanging from its fingers (ito_goshiki), then raked down over the
-     * strip in front of the user, {@link #GOSHIKI_LENGTH} long and {@link #GOSHIKI_WIDTH} each side, centred on whoever is aimed at:
-     * everyone on it cut (and their mobs turned on the user) on {@link #GOSHIKI_RAKE}; the ground cut in five lines; the Conqueror's
-     * lightning where the strings strike. It never misses for want of a block under the crosshair (3.3.7's did).
+     * Goshikito: the hand raised high, five strings of five colours standing up out of its fingers (ito_goshiki), then raked down through the
+     * air along the look, or along the way to whoever is aimed at: everyone within {@link #GOSHIKI_LENGTH} the strings come down on is cut
+     * on {@link #GOSHIKI_RAKE}, on the ground or in the air, wherever its user stands or flies; no string goes through a wall.
      */
     static void goshikito(ServerPlayer player, State s) {
         if (!ready(player, ItoKit.GOSHIKI)) {
             return;
         }
-        ServerLevel level = (ServerLevel) player.m_9236_();
-        Vec3 way = flat(player);
+        Vec3 from = chest(player);
+        Vec3 way = player.m_20154_();
         LivingEntity aimed = PikaMoves.aimed(player, GOSHIKI_LENGTH + 2.0, 0.15);
         if (aimed != null && !(aimed instanceof com.hexhaki.piece.ito.StringKnight)) {
-            Vec3 d = aimed.m_20182_().m_82546_(player.m_20182_());
-            Vec3 f = new Vec3(d.f_82479_, 0.0, d.f_82481_);
-            if (f.m_82553_() > 1.0) {
-                way = f.m_82541_();
+            Vec3 d = StyleCombat.middle(aimed).m_82546_(from);
+            if (d.m_82553_() > 1.0) {
+                way = d.m_82541_();
             }
         }
-        Vec3 g = ground(level, player.m_20182_(), 0.5, 4.0);
-        Vec3 start = g != null ? g : player.m_20182_();
         cool(player, ItoKit.GOSHIKI, 160);
         s.busyUntil = now(player) + 12;
         animate(player, "ito_goshiki");
-        int seed = ++seeds;
-        fx(player, GOSHIKI, seed, start, way, 0, 0, GOSHIKI_LENGTH, GOSHIKI_LIFE);
-        sound(player, chest(player), ItoSounds.SWISH, 1.0F, 0.8F);
+        fx(player, GOSHIKI, ++seeds, from, way, 0, 0, GOSHIKI_LENGTH, 0);
+        sound(player, from, ItoSounds.RAKE, 1.6F, 1.0F); // (its crack falls on the tick the strings do)
         Vec3 along = way;
-        later(player, GOSHIKI_RAKE, () -> rake(player, level, start, along));
+        later(player, GOSHIKI_RAKE, () -> rake(player, along));
     }
 
-    /** The five strings landing: everyone on the strip cut, the ground's lightning, a quake. */
-    static void rake(ServerPlayer player, ServerLevel level, Vec3 start, Vec3 way) {
-        Vec3 side = new Vec3(-way.f_82481_, 0, way.f_82479_);
-        Vec3 middle = start.m_82549_(way.m_82490_(GOSHIKI_LENGTH * 0.5));
-        ShipStrikes.line(player, start, start.m_82549_(way.m_82490_(GOSHIKI_LENGTH)), GOSHIKI_WIDTH, GOSHIKI_DAMAGE); // 5.4.0: the strip on a hull
-        for (LivingEntity body : foes(player, middle, GOSHIKI_LENGTH * 0.5 + GOSHIKI_WIDTH + 1.0)) {
-            Vec3 d = body.m_20182_().m_82546_(start);
-            double on = d.f_82479_ * way.f_82479_ + d.f_82481_ * way.f_82481_;
-            double across = d.f_82479_ * side.f_82479_ + d.f_82481_ * side.f_82481_;
-            double half = body.m_20205_() * 0.5;
-            if (on >= 0.3 - half && on <= GOSHIKI_LENGTH + half && Math.abs(across) <= GOSHIKI_WIDTH + half && d.f_82480_ > -4.0
-                && d.f_82480_ < 10.0) {
-                cut(player, body, GOSHIKI_DAMAGE, way.m_82490_(0.25).m_82520_(0.0, -0.3, 0.0));
+    /**
+     * Whether Goshikito's strings come down on a body: {@code along} the way, {@code across} it and {@code over} it (blocks, from the chest
+     * they are raked from), {@code half} the body's half width, {@code tall} its half height. They fan out toward their ends and come down
+     * from above, so they catch somebody further over the way than under it.
+     */
+    static boolean raked(double along, double across, double over, double half, double tall) {
+        double width = GOSHIKI_NEAR + (GOSHIKI_WIDTH - GOSHIKI_NEAR) * Math.max(0.0, Math.min(1.0, along / GOSHIKI_LENGTH));
+        return along >= 0.3 - half && along <= GOSHIKI_LENGTH + half && Math.abs(across) <= width + half && over <= GOSHIKI_OVER + tall
+            && over >= -GOSHIKI_UNDER - tall;
+    }
+
+    /** The five strings landing: everyone they come down on cut, the Conqueror's lightning out of the strike. */
+    static void rake(ServerPlayer player, Vec3 way) {
+        ServerLevel level = (ServerLevel) player.m_9236_();
+        Vec3 from = chest(player);
+        double flat = Math.hypot(way.f_82479_, way.f_82481_);
+        Vec3 right = flat < 1.0E-5 ? new Vec3(1, 0, 0) : new Vec3(-way.f_82481_ / flat, 0, way.f_82479_ / flat);
+        Vec3 up = right.m_82537_(way);
+        Vec3 end = from.m_82549_(way.m_82490_(GOSHIKI_LENGTH));
+        BlockHitResult wall = Hulls.clip(level, from, end, player);
+        if (wall.m_6662_() == HitResult.Type.BLOCK) {
+            end = wall.m_82450_();
+        }
+        ShipStrikes.line(player, from, end, GOSHIKI_WIDTH, GOSHIKI_DAMAGE);
+        for (LivingEntity body : foes(player, from.m_82549_(way.m_82490_(GOSHIKI_LENGTH * 0.5)), GOSHIKI_LENGTH * 0.5 + GOSHIKI_WIDTH + 1.0)) {
+            Vec3 middle = StyleCombat.middle(body);
+            Vec3 d = middle.m_82546_(from);
+            if (raked(d.m_82526_(way), d.m_82526_(right), d.m_82526_(up), body.m_20205_() * 0.5, body.m_20206_() * 0.5)
+                && Hulls.clip(level, from, middle, player).m_6662_() != HitResult.Type.BLOCK) {
+                cut(player, body, GOSHIKI_DAMAGE, way.m_82490_(0.35).m_82520_(0.0, -0.2, 0.0), HIT_FIVE, false);
             }
         }
-        sound(player, middle, ItoSounds.SLICE, 1.6F, 0.75F);
-        ConquerorAura.exploded(player, level, middle.m_82520_(0, 0.5, 0), 4.0);
-        Impact.quake(level, middle, 20.0, 0.35F, 6);
+        Vec3 middle = from.m_82549_(end.m_82546_(from).m_82490_(0.5));
+        ConquerorAura.exploded(player, level, middle, 4.0);
+        Impact.quake(level, middle, 20.0, 0.3F, 6);
     }
 
     // ------------------------------------------------------------------------------------------------------ X: Overheat
 
-    /** Overheat held: one arm pointed ahead (ito_heat_charge) while the red-hot rope winds itself in front of the fist. */
+    /** Overheat held: one arm pointed ahead (ito_heat_charge) while the red-hot string winds itself in front of the fist. */
     static void heatCharge(ServerPlayer player, State s) {
         if (!ready(player, ItoKit.OVERHEAT)) {
             return;
@@ -694,7 +730,7 @@ public final class ItoMoves {
         s.heatSeed = ++seeds;
         animate(player, "ito_heat_charge");
         fx(player, OVERHEAT, s.heatSeed, chest(player), player.m_20154_(), HEAT_CHARGE, 0, 0, HEAT_MOST);
-        // 5.0.2: its sound the owner's own, played on each client while the knot is held (client/ito/ItoFx: faded out when let go)
+        // (its sound is played on each client while the string winds, and faded out when it is let go: client/ito/ItoFx)
     }
 
     /** How full Overheat's charge is after {@code held} ticks (a tap still fires a short one). */
@@ -703,9 +739,9 @@ public final class ItoMoves {
     }
 
     /**
-     * Overheat let go: the beam fired along the look from the fist, {@link #HEAT_SPEED} a tick, never drawn back: it explodes where it
-     * lands (the first body or block in its way, or the end of its reach), the blast burning and throwing, its strings scattering every
-     * way; the Conqueror's lightning out of the blast (UoMoves.explode).
+     * Overheat let go: the whip fired along the look from the fist, {@link #HEAT_SPEED} a tick, never drawn back: it explodes where it
+     * lands (the first body or block in its way, or the end of its reach), the blast burning and throwing; the Conqueror's lightning out of
+     * the blast (UoMoves.explode).
      */
     static void heatFire(ServerPlayer player, State s) {
         ServerLevel level = (ServerLevel) player.m_9236_();
@@ -722,7 +758,7 @@ public final class ItoMoves {
         Vec3 to = from.m_82549_(look.m_82490_(reach));
         BlockHitResult block = Hulls.clip(level, from, to, player);
         Vec3 end = block.m_6662_() == HitResult.Type.BLOCK ? block.m_82450_() : to;
-        Vec3 hull = ShipStrikes.hull(player, from, end, 0.8); // 5.4.0: it strikes a hull as a wall (and bursts there)
+        Vec3 hull = ShipStrikes.hull(player, from, end, 0.8);
         if (hull != null) {
             end = hull;
         }
@@ -742,9 +778,9 @@ public final class ItoMoves {
         int flight = Math.max(1, (int) Math.ceil(length / HEAT_SPEED));
         fx(player, OVERHEAT, seed, from, look.m_82490_(HEAT_SPEED), HEAT_FIRE, c, length, flight);
         sound(player, from, ItoSounds.BURN, 1.4F, 1.1F - 0.2F * (float) c);
-        // the ball torn open: the release kicks the user back a step and shakes the ground round them, the Conqueror's lightning out of
-        // the palm
-        Vec3 v = player.m_20184_();
+        // the release kicks the user back a step, on top of the way they are going, and shakes the ground round them; the Conqueror's
+        // lightning out of the palm
+        Vec3 v = s.going;
         double kick = HEAT_KICK * c;
         player.m_20334_(v.f_82479_ - look.f_82479_ * kick, v.f_82480_ + Math.max(0.0, -look.f_82480_) * kick * 0.5, v.f_82481_ - look.f_82481_ * kick);
         player.f_19864_ = true;
@@ -755,14 +791,14 @@ public final class ItoMoves {
             double radius = 2.2 + 2.6 * c;
             UoMoves.explode(player, level, at, look, radius, (float) (8.0 + 10.0 * c), (int) (3 + 4 * c), 1.0 + 0.8 * c);
             fx(player, SCATTER, seed, at, look, SCATTER_HEAT, 0, radius * 1.6, 0);
-            sound(player, at, ItoSounds.BURN, 2.0F, 0.7F);
+            sound(player, at, ItoSounds.BLAST, 2.0F, 1.1F - 0.15F * (float) c);
             Impact.quake(level, at, 18.0 + 10.0 * c, 0.3F + 0.2F * (float) c, 8);
         });
     }
 
     // ------------------------------------------------------------------------------------------------------ C: Parasite
 
-    /** Threads into the one looked at: for {@link #PARASITE_TICKS} it is moved where the user looks, not by itself. */
+    /** Threads into the one looked at: for {@link #PARASITE_TICKS} it is moved where the user looks, not by itself; again: {@link #fling}. */
     static void parasite(ServerPlayer player, State s) {
         if (!ready(player, ItoKit.PARASITE)) {
             return;
@@ -781,7 +817,7 @@ public final class ItoMoves {
         s.held = target;
         s.heldUntil = now(player) + PARASITE_TICKS;
         s.heldDistance = Math.max(3.0, Math.min(10.0, target.m_20182_().m_82554_(player.m_20182_())));
-        animate(player, "hie_grab_reach");
+        animate(player, "ito_parasite");
         fx(player, PARASITE, target.m_19879_(), StyleCombat.middle(target), Vec3.f_82478_, 0, 0, 0, PARASITE_TICKS);
         sound(player, StyleCombat.middle(target), ItoSounds.PULL, 1.0F, 1.0F);
         lightning(player, StyleCombat.middle(target));
@@ -815,9 +851,87 @@ public final class ItoMoves {
         s.held = null;
     }
 
+    /**
+     * C again: the held body flung away along the look, the threads parting behind it. Hurt by the throw, and once more, with whoever it
+     * crashes into or against whatever wall stops it ({@link Flung}).
+     */
+    static void fling(ServerPlayer player, State s) {
+        LivingEntity body = s.held;
+        s.held = null;
+        s.busyUntil = now(player) + 8;
+        Vec3 at = StyleCombat.middle(body);
+        fx(player, PARASITE, body.m_19879_(), at, Vec3.f_82478_, 1, 0, 0, 0);
+        animate(player, "ito_fling");
+        sound(player, at, ItoSounds.FLING, 1.4F, 1.0F);
+        if (!body.m_6084_() || body.m_9236_() != player.m_9236_()) {
+            return;
+        }
+        MaguMoves.hurt(player, body, FLING_DAMAGE);
+        lightning(player, at);
+        Vec3 look = player.m_20154_();
+        boolean down = look.f_82480_ < -0.3; // (thrown at the ground, it is dashed against it)
+        body.m_20256_(new Vec3(look.f_82479_ * FLING_SPEED, down ? look.f_82480_ * FLING_SPEED : Math.max(0.25, look.f_82480_ * FLING_SPEED + 0.15),
+            look.f_82481_ * FLING_SPEED));
+        body.f_19864_ = true;
+        LIVE.add(new Flung(player, body, down, now(player)));
+    }
+
+    /** A body flung from the threads: the first it crashes into goes down with it; a wall that stops it is as hard. */
+    static final class Flung implements UoMoves.Live {
+        final ServerPlayer user;
+        final ServerLevel level;
+        final LivingEntity body;
+        final boolean down;
+        final long born;
+        Vec3 at;
+
+        Flung(ServerPlayer user, LivingEntity body, boolean down, long born) {
+            this.user = user;
+            this.level = (ServerLevel) body.m_9236_();
+            this.body = body;
+            this.down = down;
+            this.born = born;
+            this.at = StyleCombat.middle(body);
+        }
+
+        @Override
+        public ServerLevel level() {
+            return this.level;
+        }
+
+        @Override
+        public boolean tick(long now) {
+            long age = now - this.born;
+            if (age > FLING_TICKS || !this.body.m_6084_() || !this.user.m_6084_() || this.body.m_9236_() != this.level) {
+                return true;
+            }
+            Vec3 to = StyleCombat.middle(this.body);
+            Vec3 way = to.m_82546_(this.at);
+            LivingEntity met = null;
+            for (LivingEntity other : foes(this.user, to, 2.0)) {
+                if (other != this.body && other.m_20191_().m_82400_(0.35).m_82381_(this.body.m_20191_())) {
+                    met = other;
+                    break;
+                }
+            }
+            this.at = to;
+            if (met == null && !(age > 1 && (this.body.f_19862_ || this.down && this.body.m_20096_()))) {
+                return age > 4 && this.body.m_20096_();
+            }
+            Vec3 on = way.m_82556_() < 1.0E-4 ? this.user.m_20154_() : way.m_82541_();
+            cut(this.user, this.body, CRASH_DAMAGE, on.m_82490_(-0.25).m_82520_(0.0, 0.15, 0.0), HIT_STRING, false);
+            if (met != null) {
+                cut(this.user, met, CRASH_DAMAGE, on.m_82490_(0.7).m_82520_(0.0, 0.25, 0.0), HIT_STRING, false);
+            }
+            sound(this.user, to, ItoSounds.CRASH, 1.5F, 1.0F);
+            Impact.quake(this.level, to, 12.0, 0.25F, 5);
+            return true;
+        }
+    }
+
     // ------------------------------------------------------------------------------------------------------ V: Spider's Web
 
-    /** A web of string in front for {@link #WEB_TICKS}: shots stop in it, blows from the front are caught. */
+    /** A web of string in front for {@link #WEB_TICKS}: shots stop in it, blows from the front are caught; again: {@link #webThrow}. */
     static void web(ServerPlayer player, State s) {
         if (!ready(player, ItoKit.WEB)) {
             return;
@@ -828,7 +942,7 @@ public final class ItoMoves {
         s.webUntil = now + WEB_TICKS;
         s.webFacing = flat(player);
         s.webAt = chest(player).m_82549_(s.webFacing.m_82490_(WEB_AHEAD));
-        animate(player, "hie_ball_gather");
+        animate(player, "ito_web");
         fx(player, WEB, 0, s.webAt, s.webFacing, 0, 0, WEB_RADIUS, WEB_TICKS);
         sound(player, s.webAt, ItoSounds.WEB, 1.0F, 1.0F);
     }
@@ -854,7 +968,7 @@ public final class ItoMoves {
                 shot.m_20242_(true);
                 s.caught.add(shot);
                 fx(player, HIT, ++seeds, shot.m_20182_(), n.m_82490_(-1.0), HIT_WEB, 0, 0.6, 0);
-                sounds(player, shot.m_20182_(), ItoSounds.WEB, 0.7F, 1.3F, 1, 4);
+                sounds(player, shot.m_20182_(), ItoSounds.CAUGHT, 0.9F, 1.0F, 1, 4);
             }
         }
         for (Projectile shot : s.caught) {
@@ -878,6 +992,144 @@ public final class ItoMoves {
         fx(player, WEB, 0, s.webAt != null ? s.webAt : player.m_20182_(), Vec3.f_82478_, 0, 0, 0, 0);
     }
 
+    /**
+     * V again: the web thrown forward along the look. The shots it caught fly on with it as its thrower's own; the first bodies it meets
+     * are wrapped in it ({@link ThrownWeb}).
+     */
+    static void webThrow(ServerPlayer player, State s) {
+        Vec3 look = player.m_20154_();
+        Vec3 at = s.webAt;
+        long now = now(player);
+        s.webUntil = -1;
+        s.busyUntil = now + 8;
+        for (Projectile shot : s.caught) {
+            if (shot.m_6084_()) {
+                shot.m_20242_(false);
+                shot.m_5602_(player);
+                shot.m_20256_(look.m_82490_(2.2));
+                shot.f_19864_ = true;
+            }
+        }
+        s.caught.clear();
+        animate(player, "ito_web_throw");
+        Vec3 step = look.m_82490_(WEB_SPEED);
+        fx(player, WEB, 0, at, step, 1, 0, WEB_RADIUS, WEB_FLIGHT);
+        sound(player, at, ItoSounds.FLING, 1.2F, 0.9F);
+        LIVE.add(new ThrownWeb(player, at, step));
+    }
+
+    /** The web on its way: it wraps the first bodies it meets (up to {@link #WEB_MOST} in one tick) and is gone; a wall stops it. */
+    static final class ThrownWeb implements UoMoves.Live {
+        final ServerPlayer user;
+        final ServerLevel level;
+        final Vec3 step;
+        final Vec3 way;
+        Vec3 at;
+        int left = WEB_FLIGHT;
+
+        ThrownWeb(ServerPlayer user, Vec3 at, Vec3 step) {
+            this.user = user;
+            this.level = (ServerLevel) user.m_9236_();
+            this.at = at;
+            this.step = step;
+            this.way = step.m_82541_();
+        }
+
+        @Override
+        public ServerLevel level() {
+            return this.level;
+        }
+
+        @Override
+        public boolean tick(long now) {
+            if (this.left-- <= 0 || !this.user.m_6084_()) {
+                return true;
+            }
+            Vec3 to = this.at.m_82549_(this.step);
+            int wrapped = 0;
+            for (LivingEntity body : foes(this.user, to, WEB_RADIUS + WEB_SPEED + 1.0)) {
+                Vec3 d = StyleCombat.middle(body).m_82546_(this.at);
+                double along = d.m_82526_(this.way);
+                double half = body.m_20205_() * 0.5;
+                if (along < -0.5 - half || along > WEB_SPEED + half || d.m_82546_(this.way.m_82490_(along)).m_82553_() > WEB_RADIUS + half) {
+                    continue;
+                }
+                bind(this.user, body, this.way);
+                if (++wrapped >= WEB_MOST) {
+                    break;
+                }
+            }
+            boolean wall = Hulls.clip(this.level, this.at, to, this.user).m_6662_() == HitResult.Type.BLOCK;
+            if (wrapped > 0) {
+                ShipStrikes.sphere(this.user, to, WEB_RADIUS, WEB_DAMAGE);
+                sounds(this.user, to, ItoSounds.CAUGHT, 1.3F, 0.8F, 1, 2);
+            }
+            if (wrapped > 0 || wall) {
+                fx(this.user, WEB, 0, to, Vec3.f_82478_, 0, 0, 0, 0);
+                return true;
+            }
+            this.at = to;
+            return false;
+        }
+    }
+
+    /** {@code body} wrapped in the thrown web: cut a little and held where it stands for {@link #WEB_BIND} ticks (a boss only cut). */
+    static void bind(ServerPlayer player, LivingEntity body, Vec3 way) {
+        boolean holds = !com.hexhaki.piece.boss.BossGuard.immovable(body);
+        int ticks = holds ? CrowdControl.hard(body, player, WEB_BIND) : 0; // (a player bound by players again and again: the shared ladder's share)
+        cut(player, body, WEB_DAMAGE, ticks > 0 ? Vec3.f_82478_ : way.m_82490_(0.3), HIT_STRING, false);
+        if (ticks <= 0 || !body.m_6084_()) {
+            return;
+        }
+        fx(player, HIT, body.m_19879_(), body.m_20182_(), way, HIT_BOUND, 0, body.m_20206_(), ticks);
+        LIVE.add(new Bound(player, body, now(player) + ticks));
+    }
+
+    /** A body wrapped in the web: put back where it was caught once it has moved, its fall kept. */
+    static final class Bound implements UoMoves.Live {
+        final ServerPlayer user;
+        final ServerLevel level;
+        final LivingEntity body;
+        final long until;
+        Vec3 at;
+
+        Bound(ServerPlayer user, LivingEntity body, long until) {
+            this.user = user;
+            this.level = (ServerLevel) body.m_9236_();
+            this.body = body;
+            this.until = until;
+            this.at = body.m_20182_();
+        }
+
+        @Override
+        public ServerLevel level() {
+            return this.level;
+        }
+
+        @Override
+        public boolean tick(long now) {
+            if (now >= this.until || !this.body.m_6084_() || this.body.m_9236_() != this.level) {
+                return true;
+            }
+            Vec3 p = this.body.m_20182_();
+            this.at = new Vec3(this.at.f_82479_, Math.min(this.at.f_82480_, p.f_82480_), this.at.f_82481_);
+            double dx = p.f_82479_ - this.at.f_82479_;
+            double dz = p.f_82481_ - this.at.f_82481_;
+            if (dx * dx + dz * dz > 36.0) {
+                return true; // (carried off by something stronger: a teleport)
+            }
+            if (dx * dx + dz * dz > 0.01 || p.f_82480_ > this.at.f_82480_ + 0.01) {
+                this.body.m_6021_(this.at.f_82479_, this.at.f_82480_, this.at.f_82481_);
+            }
+            Vec3 v = this.body.m_20184_();
+            this.body.m_20256_(new Vec3(0.0, Math.min(0.0, v.f_82480_), 0.0));
+            if (this.body instanceof Mob mob) {
+                mob.m_21573_().m_26573_();
+            }
+            return false;
+        }
+    }
+
     /** A blow from in front of a user behind the web is caught in it (true: stopped). */
     static boolean blocks(ServerPlayer player, DamageSource source) {
         State s = STATES.get(player.m_20148_());
@@ -895,14 +1147,14 @@ public final class ItoMoves {
             return false;
         }
         fx(player, HIT, ++seeds, s.webAt, s.webFacing.m_82490_(-1.0), HIT_WEB, 0, 0.9, 0);
-        sounds(player, s.webAt, ItoSounds.WEB, 0.8F, 1.2F, 1, 4);
+        sounds(player, s.webAt, ItoSounds.CAUGHT, 1.0F, 0.9F, 1, 4);
         return true;
     }
 
     // ------------------------------------------------------------------------------------------------------ B: Black Knight
 
     /**
-     * Black Knight (3.4.2): a clone of the user woven of string, a real body ({@link com.hexhaki.piece.ito.StringKnight}, the user's own
+     * Black Knight: a clone of the user woven of string, a real body ({@link com.hexhaki.piece.ito.StringKnight}, the user's own
      * skin on every client): it follows its weaver, roams round them, fights their foes, can be struck and killed; killed, pressed again
      * or out of time it bursts into strings ({@link #knightBurst}).
      */
@@ -928,8 +1180,8 @@ public final class ItoMoves {
         level.m_7967_(knight);
         s.knight = knight;
         animate(player, "ito_knight");
-        fx(player, SCATTER, ++seeds, feet.m_82520_(0, 1.0, 0), Vec3.f_82478_, SCATTER_WHITE, 1, 1.4, 0);
-        sound(player, feet.m_82520_(0, 1, 0), ItoSounds.PULL, 1.0F, 0.8F);
+        fx(player, SCATTER, knight.m_19879_(), feet, Vec3.f_82478_, SCATTER_WOVEN, 0, knight.m_20206_(), 0);
+        sound(player, feet.m_82520_(0, 1, 0), ItoSounds.WEAVE, 1.2F, 1.0F);
     }
 
     /**
@@ -945,6 +1197,9 @@ public final class ItoMoves {
             return;
         }
         long now = level.m_46467_();
+        if (knight.f_19797_ < com.hexhaki.piece.ito.Silk.WEAVING) {
+            return; // it is still being woven
+        }
         if (now >= knight.until()) {
             knightBurst(owner, knight);
             return;
@@ -1030,17 +1285,17 @@ public final class ItoMoves {
         Vec3 at = StyleCombat.middle(knight);
         if (owner != null) {
             fx(owner, SCATTER, ++seeds, at, Vec3.f_82478_, SCATTER_WHITE, 0, KNIGHT_BURST * 1.4, 0);
-            ShipStrikes.sphere(owner, at, KNIGHT_BURST, KNIGHT_BURST_DAMAGE); // 5.4.0
+            ShipStrikes.sphere(owner, at, KNIGHT_BURST, KNIGHT_BURST_DAMAGE);
             for (LivingEntity body : foes(owner, at, KNIGHT_BURST)) {
                 if (body == knight || body.m_20280_(knight) > KNIGHT_BURST * KNIGHT_BURST) {
                     continue;
                 }
                 Vec3 out = StyleCombat.middle(body).m_82546_(at);
                 out = out.m_82556_() < 1.0E-6 ? Vec3.f_82478_ : out.m_82541_();
-                cut(owner, body, KNIGHT_BURST_DAMAGE, out.m_82490_(0.7).m_82520_(0, 0.35, 0));
+                cut(owner, body, KNIGHT_BURST_DAMAGE, out.m_82490_(0.7).m_82520_(0, 0.35, 0), HIT_STRING, false);
             }
             ConquerorAura.exploded(owner, level, at, KNIGHT_BURST);
-            sound(owner, at, ItoSounds.SLICE, 1.5F, 0.85F);
+            sound(owner, at, ItoSounds.BURST, 1.6F, 1.0F);
             State s = STATES.get(owner.m_20148_());
             if (s != null && s.knight == knight) {
                 s.knight = null;
@@ -1053,7 +1308,7 @@ public final class ItoMoves {
 
     // ------------------------------------------------------------------------------------------------------ N: Birdcage
 
-    /** The Birdcage's radius after {@code held} ticks of the stream (the owner: "the longer you hold it the bigger it gets"). */
+    /** The Birdcage's radius after {@code held} ticks of the stream: the longer it is held, the bigger. */
     public static double cageSize(double held) {
         double t = Math.max(0.0, Math.min(1.0, held / CAGE_FULL));
         return CAGE_LEAST + (CAGE_RADIUS - CAGE_LEAST) * t;
@@ -1067,7 +1322,7 @@ public final class ItoMoves {
         s.cageSince = now(player);
         animate(player, "ito_cage_charge");
         fx(player, CAGE, 0, player.m_20182_(), Vec3.f_82478_, CAGE_CHARGING, 0, 0, CAGE_HOLD_MOST);
-        // 5.0.2: its sound the owner's own, a loop on each client while the strings pour up (client/ito/ItoFx: faded out when let go)
+        // (its sound is a loop on each client while the strings pour up, faded out when they stop: client/ito/ItoFx)
     }
 
     /** N let go (or held its longest): the strings spread down from the height they reached into the cage, round the user. */
@@ -1090,10 +1345,8 @@ public final class ItoMoves {
     }
 
     /**
-     * N pressed again: the cage slowly closes ({@link #CAGE_CLOSE} ticks). 3.5.4 (the owner: "Bird cage is freezing and forcing entities to
-     * the middle, regarless if the cage pulls them or Not, thats wrong, they are free to move around at all times, if they touch the cage
-     * they get damage and get pushed along with it, only at the end are they free after taking the full damage"): no pull to the middle;
-     * only its wall sweeps in whoever it reaches ({@link #cageShove}).
+     * N pressed again: the cage slowly closes ({@link #CAGE_CLOSE} ticks). Nobody is pulled to the middle: inside it everyone moves as they
+     * like, and only its wall sweeps in whoever it reaches ({@link #cageShove}).
      */
     static void cageClose(ServerPlayer player, State s) {
         if (s.closeFrom >= 0) {
@@ -1132,7 +1385,7 @@ public final class ItoMoves {
         for (LivingEntity body : foes(player, c, Math.max(r, s.cageR) + 2.0)) {
             Vec3 m = StyleCombat.middle(body);
             Vec3 d = m.m_82546_(c);
-            // 3.5.0: the cage is a whole sphere round its middle (as drawn: its strings go on down into the ground)
+            // the cage is a whole sphere round its middle (as drawn: its strings go on down into the ground)
             Vec3 dd = d;
             double dist = dd.m_82553_();
             if (dist < 1.0E-4) {
@@ -1167,7 +1420,7 @@ public final class ItoMoves {
     public static final double CAGE_PUSH = 0.3;
 
     /**
-     * 3.5.4: what the cage's wall does to a body: (ox, oy, oz) the way from the cage's middle to it (unit), {@code gap} how far it is
+     * What the cage's wall does to a body: (ox, oy, oz) the way from the cage's middle to it (unit), {@code gap} how far it is
      * outside the wall (negative: inside), (vx, vy, vz) its velocity, {@code inside} on the cage's inner side, {@code sweep} how fast the
      * wall comes in (0 standing). Away from the wall: null, left alone, free to move. Touching it: its velocity with the part going
      * through the wall taken away (it slides along the wall as it likes) and pushed {@link #CAGE_PUSH} plus the wall's own speed back to
@@ -1198,18 +1451,18 @@ public final class ItoMoves {
     static void cageShut(ServerPlayer player, State s) {
         ServerLevel level = (ServerLevel) player.m_9236_();
         Vec3 c = s.cageAt;
-        ShipStrikes.sphere(player, c, s.cageR, CAGE_DAMAGE); // 5.4.0: Birdcage shut through a hull
+        ShipStrikes.sphere(player, c, s.cageR, CAGE_DAMAGE);
         for (LivingEntity body : foes(player, c, s.cageR + 1.0)) {
             Vec3 d = StyleCombat.middle(body).m_82546_(c);
             if (d.m_82553_() > s.cageR + 0.5) {
                 continue;
             }
-            cut(player, body, CAGE_DAMAGE, new Vec3(0, 0.25, 0));
+            cut(player, body, CAGE_DAMAGE, new Vec3(0, 0.25, 0), HIT_FIVE, false);
             com.hexhaki.gore.Gore.bleed(player, body, 5, 200);
         }
         fx(player, SCATTER, ++seeds, c.m_82520_(0, 1.0, 0), Vec3.f_82478_, SCATTER_WHITE, 0, 7.0, 0);
         ConquerorAura.exploded(player, level, c.m_82520_(0, 1.0, 0), 5.0);
-        sound(player, c.m_82520_(0, 1, 0), ItoSounds.SLICE, 2.0F, 0.6F);
+        sound(player, c.m_82520_(0, 1, 0), ItoSounds.BURST, 2.4F, 0.75F);
         Impact.quake(level, c, 24.0, 0.5F, 10);
         cageEnd(player, s);
     }
@@ -1227,7 +1480,7 @@ public final class ItoMoves {
     // ------------------------------------------------------------------------------------------------------ M: Awakening
 
     /**
-     * 3.5.0: the Awakening (ito/ItoAwaken): without Haki the ground round the user turns to string for a while, spiking whoever stands
+     * The Awakening (ito/ItoAwaken): without Haki the ground round the user turns to string for a while, spiking whoever stands
      * on it; with Armament a toggle: tentacles of string out of the ground and the trees at hostile bodies near, while it is on. M again
      * (or Armament off) ends the toggle.
      */
@@ -1242,14 +1495,14 @@ public final class ItoMoves {
         ServerLevel level = (ServerLevel) player.m_9236_();
         long now = now(player);
         s.busyUntil = now + 14;
-        animate(player, "hie_ice_age");
+        animate(player, "ito_awaken");
         if (coated(player)) {
             cool(player, ItoKit.AWAKEN, 20);
             s.awakened = true;
             s.awakenedUntil = now + ItoAwaken.TOGGLE_MOST;
             s.nextTentacle = now + 6;
             fx(player, FIELD, ++seeds, player.m_20182_(), Vec3.f_82478_, 1, 0, 6.0, ItoAwaken.TOGGLE_MOST);
-            sound(player, player.m_20182_(), ItoSounds.WAVE, 2.0F, 0.7F);
+            sound(player, player.m_20182_(), ItoSounds.GROUND, 1.8F, 0.85F);
             return;
         }
         cool(player, ItoKit.AWAKEN, 600);
@@ -1259,7 +1512,7 @@ public final class ItoMoves {
         s.fieldSeed = ++seeds;
         s.spiked.clear();
         fx(player, FIELD, s.fieldSeed, s.fieldAt, Vec3.f_82478_, 0, 0, ItoAwaken.FIELD_RADIUS, ItoAwaken.FIELD_TICKS);
-        sound(player, s.fieldAt, ItoSounds.WAVE, 2.0F, 0.9F);
+        sound(player, s.fieldAt, ItoSounds.GROUND, 2.0F, 1.0F);
     }
 
     static void awakenOff(ServerPlayer player, State s) {
@@ -1292,7 +1545,8 @@ public final class ItoMoves {
                     s.spiked.put(body.m_19879_(), now);
                     // a sharp spike of string out of the ground under it: cut, bleeding, thrown up
                     fx(player, SPIKE, ++seeds, body.m_20182_(), Vec3.f_82478_, 0, 0, ItoAwaken.SPIKE_HEIGHT, ItoAwaken.SPIKE_LIFE);
-                    cut(player, body, ItoAwaken.SPIKE_DAMAGE, new Vec3(0, 0.9, 0));
+                    cut(player, body, ItoAwaken.SPIKE_DAMAGE, new Vec3(0, 0.9, 0), HIT_STRING, false);
+                    sounds(player, body.m_20182_(), ItoSounds.SPIKE, 1.2F, 0.95F + (seeds % 4) * 0.04F, 2, 3);
                     com.hexhaki.gore.Gore.bleed(player, body, 3, 120);
                 }
             }
@@ -1335,7 +1589,7 @@ public final class ItoMoves {
             Vec3 flat = new Vec3(toward.f_82479_, 0, toward.f_82481_);
             double far = Math.sqrt(flat.m_82556_());
             flat = flat.m_82556_() < 1.0E-6 ? new Vec3(1, 0, 0) : flat.m_82541_();
-            // 3.5.1: a near body's tentacle bursts out beside it, never under the user (it is massive now)
+            // a near body's tentacle bursts out beside it, never under the user (it is massive)
             double[] off = ItoAwaken.root(flat.f_82479_, flat.f_82481_, far, (best.m_19879_() & 1) == 0 ? 1 : -1);
             Vec3 at = best.m_20182_().m_82520_(off[0], 0.0, off[1]);
             Vec3 g = ground(level, at, 3.0, 8.0);
@@ -1343,7 +1597,7 @@ public final class ItoMoves {
         }
         s.tentacles++;
         fx(player, TENTACLE, best.m_19879_(), root, Vec3.f_82478_, tree != null ? 1 : 0, 0, ItoAwaken.LIFT_HEIGHT, ItoAwaken.tentacleLife());
-        sound(player, root, ItoSounds.PULL, 1.8F, 0.6F);
+        sound(player, root, ItoSounds.GROUND, 1.2F, 1.3F);
         LIVE.add(new Tentacle(player, s, level, best, root, now));
     }
 
@@ -1438,9 +1692,9 @@ public final class ItoMoves {
                 // a boss (or a player lifted again and again by players: the shared hard-control ladder) is impaled, never lifted
                 caught = com.hexhaki.piece.boss.BossGuard.immovable(body) || !CrowdControl.allow(body, user, ItoAwaken.LIFT) ? null
                     : body.m_20182_();
-                cut(user, body, ItoAwaken.TENTACLE_DAMAGE, Vec3.f_82478_);
+                cut(user, body, ItoAwaken.TENTACLE_DAMAGE, Vec3.f_82478_, HIT_STRING, false);
                 com.hexhaki.gore.Gore.bleed(user, body, 4, 160);
-                sound(user, StyleCombat.middle(body), ItoSounds.SLICE, 1.6F, 0.6F);
+                sound(user, StyleCombat.middle(body), ItoSounds.SPIKE, 1.6F, 0.8F);
             }
             if (caught != null && age > ItoAwaken.RISE && age <= ItoAwaken.RISE + ItoAwaken.LIFT) {
                 // lifted into the sky on the tentacle's tip
@@ -1458,7 +1712,7 @@ public final class ItoMoves {
                 flat = flat.m_82556_() < 1.0E-6 ? new Vec3(1, 0, 0) : flat.m_82541_();
                 body.m_20256_(flat.m_82490_(2.2).m_82520_(0, 0.7, 0));
                 body.f_19864_ = true;
-                sound(user, StyleCombat.middle(body), ItoSounds.SWISH, 1.4F, 0.7F);
+                sound(user, StyleCombat.middle(body), ItoSounds.FLING, 1.4F, 0.9F);
             }
             return false;
         }
@@ -1467,10 +1721,10 @@ public final class ItoMoves {
     // ------------------------------------------------------------------------------------------------------ the passives
 
     /**
-     * Sky Road (3.4.3): the jump pressed again in the air: the user is held up by strings to anchors in the sky and runs through it,
+     * Sky Road: the jump pressed again in the air: the user is held up by strings to anchors in the sky and runs through it,
      * moved by their own client (client/ito/SkyRoad: momentum, arcs, the slingshot, the hover) as the Light fruit's glide is; here only
      * what the server must keep: the player may fly while it lasts (so no server kicks a floating runner; flying itself is kept off), no
-     * fall is counted, and it ends on the ground ({@link #SKY_GROUNDED} ticks), fully under water (5.6.6), or on riding or dying (3.8.0: never on a
+     * fall is counted, and it ends on the ground ({@link #SKY_GROUNDED} ticks), fully under water, or on riding or dying (never on a
      * timer). A second air jump while it runs is the runner going up (the client), never a toggle.
      */
     static void sky(ServerPlayer player, State s) {
@@ -1505,7 +1759,7 @@ public final class ItoMoves {
     }
 
     /**
-     * 3.5.2: a runner's own client threw a string, let one go or stepped on one (network/C2SItoSky): only while its Sky Road runs, near it,
+     * A runner's own client threw a string, let one go or stepped on one (network/C2SItoSky): only while its Sky Road runs, near it,
      * at most {@link #SKY_PER_TICK} a tick; passed to everyone near (SKY_STRING), with a soft sound: a string's flick as one is thrown, a
      * swish as a swing lets go or a leap leaves, a faint swish under a step.
      */
@@ -1572,9 +1826,15 @@ public final class ItoMoves {
     static void tick(ServerPlayer player) {
         State s = state(player);
         long now = now(player);
+        Vec3 stands = player.m_20182_();
+        if (s.stood != null) {
+            Vec3 step = stands.m_82546_(s.stood);
+            s.going = step.m_82556_() > 9.0 ? Vec3.f_82478_ : step; // (a teleport is no step)
+        }
+        s.stood = stands;
         if (s.useSince >= 0 && now - s.useSince >= TAP && s.sent < BURST_MOST && now >= s.nextBullet) {
             if (s.sent == 1) {
-                animate(player, "pika_laser_charge");
+                animate(player, "ito_burst");
             }
             s.nextBullet = now + BURST_EVERY;
             shoot(player, s);

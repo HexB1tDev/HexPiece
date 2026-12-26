@@ -228,7 +228,7 @@ public final class UoFx {
             return;
         }
         if (m.kind() >= 240 && m.kind() < 256) {
-            com.hexhaki.piece.client.ito.ItoFx.accept(m); // 3.3.7: the Ito fruit's (240 to 255)
+            com.hexhaki.piece.client.ito.ItoFx.accept(m); // the Ito fruit's (240 to 254)
             return;
         }
         if (m.kind() == com.hexhaki.piece.server.NikaJump.LAND) {

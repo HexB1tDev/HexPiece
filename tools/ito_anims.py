@@ -7,13 +7,12 @@
 # material and claims no rights to it.
 # NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
 # See LICENSE, LEGAL.md and CREDITS.md.
-"""3.4.2: the Ito Ito no Mi's own animations (3.3.7 reused other fruits' clips; the owner after playing it: "I dont like how M1 looks
-animationwise, its shitty", Overheat "The charging should be one arm pointed forward and the strings gathering infront of the fist",
-the Birdcage "the user points at the sky and shoots a stedy stream of strings"). Doflamingo's way: the hand does the work, never a
-sword's swing: the strings are whipped out of the fingers by a cocked hand flicked out straight (the elbow snapping open), forehand
-then backhand; the hand raised high and raked down for Goshikito's five strings; one arm pointed straight ahead while Overheat's rope
-winds itself in front of the fist; the arm straight up at the sky while the Birdcage's strings pour up, then the hand yanked down to
-close it.
+"""The Ito Ito no Mi's own animations. The hand does the work, never a sword's swing: the strings are whipped out of the fingers by a cocked
+hand flicked out straight (the elbow snapping open), forehand then backhand; a finger levelled for the string bullets; the hand raised high
+and raked down for Goshikito's five strings; one arm pointed straight ahead while Overheat winds itself in front of the fist; a
+puppeteer's two hands for Parasite, hauled back and thrown to fling who hangs from them; the web drawn out between the hands and shoved
+away; the arm straight up at the sky while the Birdcage's strings pour up, then the hand yanked down to close it; both hands dragging the
+ground up as string for the Awakening.
 
 Writes src/main/resources/assets/hexhaki/player_animation/ito_<move>.json and client/npc/ItoPoses (StylePoser samples them: the
 gathering rope sits on the posed fist). Every strike lands on the tick server/ItoMoves lands it (a lash on 2, Goshikito's rake on 5).
@@ -37,7 +36,7 @@ def slash():
     # forehand: the hand cocked back by the right shoulder (the elbow bent and up), then flicked out across to the left, the elbow
     # snapping straight: a whip cracked, not a blade swung (server/ItoMoves lands it on tick 2)
     cocked = p(rightArm=arm(-70, 62, 30, -70), leftArm=arm(-18, 0, -14, -26), body={"yaw": -20, "bend": -2})
-    flick = p(rightArm=arm(-92, -32, 6, -2), leftArm=arm(10, 0, -16, -20), body={"yaw": 18, "bend": 6})
+    flick = p(rightArm=arm(-92, -32, 6, -2), leftArm=arm(10, 0, -16, -20), body={"yaw": 18, "bend": 5})
     write_parts("ito_slash_1", 10, [
         (0, "linear", REST),
         (1, "insine", cocked),
@@ -57,20 +56,45 @@ def slash():
     ], "Ito Ito: String Slash: a backhand, the folded arm flung open, strings lashing out to the side.", ARMS)
 
 
+# ------------------------------------------------------------------------------------------------------ RMB: Tamaito
+
+FINGER = p(rightArm=arm(-90, -6, 4, -2), leftArm=arm(8, 0, -14, -22), body={"yaw": 12, "bend": 1})
+
+
+def tamaito():
+    # one finger levelled at the crosshair, the hand jolting up as the ball of string leaves it
+    jolt = p(FINGER, rightArm=arm(-103, -4, 6, -16), body={"yaw": 8, "bend": -3})
+    write_parts("ito_shot", 9, [
+        (0, "linear", p(FINGER, rightArm={"bend": -26})),
+        (1, "outexpo", jolt),
+        (4, "outsine", FINGER),
+        (9, "inoutsine", REST),
+    ], "Ito Ito: Tamaito: a finger levelled, the hand jolted up as the string bullet leaves it.", ARMS)
+    # held: shot after shot, one every four ticks, right and left hand by turns
+    both = p(rightArm=arm(-90, -6, 4, -2), leftArm=mirror(arm(-90, -6, 4, -2)), body={"bend": 1})
+    beats = [(0, "linear", p(both, leftArm=mirror(arm(-60, 0, 14, -40))))]
+    for k in range(6):
+        up = arm(-103, -4, 6, -16)
+        beats.append((4 * k + 1, "outexpo", p(both, **({"leftArm": mirror(up)} if k % 2 == 0 else {"rightArm": up}), body={"yaw": -7 if k % 2 == 0 else 7, "bend": -2})))
+        beats.append((4 * k + 4, "outsine", both))
+    beats.append((30, "inoutsine", REST))
+    write_parts("ito_burst", 30, beats, "Ito Ito: Tamaito held: string bullets off both hands by turns.", ARMS)
+
+
 # ------------------------------------------------------------------------------------------------------ Z: Goshikito
 
 def goshiki():
-    # the hand raised high, fingers to the sky (five strings hanging from them), then raked down and across in front: the five strings
-    # come down onto everything ahead on tick 5
+    # the hand raised high, fingers to the sky (five strings standing up out of them), then raked down in front: the five strings come
+    # down onto everything ahead on tick 5
     raised = p(rightArm=arm(-166, 10, -14, -12), leftArm=arm(-14, 0, -16, -20), body={"yaw": -10, "bend": -6})
-    raked = p(rightArm=arm(-38, -28, 6, -6), leftArm=arm(16, 0, -18, -16), body={"yaw": 14, "bend": 18})
-    write_parts("ito_goshiki", 16, [
+    raked = p(rightArm=arm(-58, -22, 6, -4), leftArm=arm(16, 0, -18, -16), body={"yaw": 14, "bend": 8})
+    write_parts("ito_goshiki", 18, [
         (0, "linear", REST),
         (3, "outback", raised),
         (4, "linear", p(raised, rightArm={"pitch": -170})),
         (5, "outexpo", raked),
-        (8, "outsine", p(raked, rightArm={"pitch": -30}, body={"bend": 20})),
-        (16, "inoutsine", REST),
+        (9, "outsine", p(raked, rightArm={"pitch": -50})),
+        (18, "inoutsine", REST),
     ], "Ito Ito: Goshikito: the hand raised high, then raked down, five strings coming down onto everything ahead.", ARMS)
 
 
@@ -80,19 +104,72 @@ POINTED = p(rightArm=arm(-90, -10, 6, -2), leftArm=arm(14, 0, -14, -22), body={"
 
 
 def overheat():
-    # held: one arm pointed straight ahead at the crosshair, the rope winding itself in front of the fist (it trembles harder as it
-    # heats); let go: the arm jolts with the beam's kick, then comes down
+    # held: one arm pointed straight ahead at the crosshair, the string winding itself in front of the fist (it trembles harder as it
+    # heats); let go: the arm is thrown back past the shoulder and lashed out after the whip, then comes down
     beats = [(0, "linear", REST), (4, "outsine", POINTED)]
     beats += tremble(POINTED, 6, 96, 4, lambda b, s: p(b, rightArm={"pitch": -90 + 1.2 * s, "yaw": -10 - 0.8 * s}))
     write_parts("ito_heat_charge", 96, beats,
-                "Ito Ito: Overheat held: one arm pointed straight ahead, the red-hot rope winding itself in front of the fist.", ARMS)
-    kick = p(POINTED, rightArm=arm(-84, 14, 18, -30), body={"yaw": 4, "bend": -6})
-    write_parts("ito_heat_fire", 12, [
+                "Ito Ito: Overheat held: one arm pointed straight ahead, the red-hot string winding itself in front of the fist.", ARMS)
+    lash = p(POINTED, rightArm=arm(-78, -24, 4, 0), leftArm=arm(26, 0, -18, -24), body={"yaw": 22, "bend": 7})
+    kick = p(POINTED, rightArm=arm(-112, 6, 2, -24), body={"yaw": 2, "bend": -7})
+    write_parts("ito_heat_fire", 14, [
         (0, "constant", POINTED),
         (1, "outexpo", kick),
-        (4, "outsine", p(kick, rightArm={"pitch": -70, "bend": -20})),
-        (12, "inoutsine", REST),
-    ], "Ito Ito: Overheat let go: the arm jolted up by the beam's kick, then lowered.", ARMS)
+        (3, "outexpo", lash),
+        (7, "outsine", p(lash, rightArm={"pitch": -70})),
+        (14, "inoutsine", REST),
+    ], "Ito Ito: Overheat let go: the arm jolted up by the kick, then lashed out after the whip.", ARMS)
+
+
+# ------------------------------------------------------------------------------------------------------ C: Parasite
+
+def parasite():
+    # both hands thrown out, the threads sinking in; then a puppeteer's hands, high and loose, one tugging after the other
+    out = p(rightArm=arm(-92, -8, 8, -2), leftArm=mirror(arm(-92, -8, 8, -2)), body={"bend": 3})
+    high = p(rightArm=arm(-78, 4, 16, -34), leftArm=mirror(arm(-78, 4, 16, -34)), body={"bend": -3})
+    beats = [(0, "linear", REST), (2, "outexpo", out), (5, "outback", high)]
+    for k in range(9):
+        right = k % 2 == 0
+        tug = arm(-94, 2, 14, -52)
+        ease = arm(-66, 6, 20, -26)
+        beats.append((10 + 10 * k, "inoutsine", p(high, rightArm=tug if right else ease, leftArm=mirror(ease if right else tug),
+                                                  body={"yaw": 6 if right else -6, "bend": -3})))
+    beats.append((104, "inoutsine", REST))
+    write_parts("ito_parasite", 104, beats, "Ito Ito: Parasite: a puppeteer's hands, one tugging at its threads after the other.", ARMS)
+    # let go: both hands hauled back over the shoulder and thrown forward, and what hangs from them with it
+    back = p(rightArm=arm(-150, 12, -10, -46), leftArm=mirror(arm(-128, 10, -4, -52)), body={"yaw": -12, "bend": -7})
+    thrown = p(rightArm=arm(-74, -18, 6, 0), leftArm=mirror(arm(-70, -10, 8, -4)), body={"yaw": 12, "bend": 8})
+    write_parts("ito_fling", 14, [
+        (0, "linear", high),
+        (2, "outsine", back),
+        (4, "outexpo", thrown),
+        (8, "outsine", p(thrown, rightArm={"pitch": -60}, leftArm={"pitch": -56})),
+        (14, "inoutsine", REST),
+    ], "Ito Ito: Parasite let go: both hands hauled back and thrown forward, the puppet flung with them.", ARMS)
+
+
+# ------------------------------------------------------------------------------------------------------ V: Spider's Web
+
+def web():
+    # the hands crossed before the chest and torn apart, the web drawn out between them; again: both palms driven forward
+    crossed = p(rightArm=arm(-72, -34, 0, -48), leftArm=mirror(arm(-72, -34, 0, -48)), body={"bend": 3})
+    spread = p(rightArm=arm(-86, 38, 14, -8), leftArm=mirror(arm(-86, 38, 14, -8)), body={"bend": -5})
+    write_parts("ito_web", 16, [
+        (0, "linear", REST),
+        (2, "outsine", crossed),
+        (4, "outexpo", spread),
+        (10, "outsine", p(spread, rightArm={"yaw": 42}, leftArm={"yaw": -42})),
+        (16, "inoutsine", REST),
+    ], "Ito Ito: Spider's Web: the crossed hands torn apart, the web drawn out between them.", ARMS)
+    drawn = p(rightArm=arm(-64, 10, 18, -86), leftArm=mirror(arm(-64, 10, 18, -86)), body={"bend": -6})
+    driven = p(rightArm=arm(-92, -4, 6, 0), leftArm=mirror(arm(-92, -4, 6, 0)), body={"bend": 8})
+    write_parts("ito_web_throw", 14, [
+        (0, "linear", REST),
+        (1, "outsine", drawn),
+        (3, "outexpo", driven),
+        (8, "outsine", driven),
+        (14, "inoutsine", REST),
+    ], "Ito Ito: Spider's Web thrown: both palms driven forward, the web flying off them.", ARMS)
 
 
 # ------------------------------------------------------------------------------------------------------ N: Birdcage
@@ -106,7 +183,7 @@ def birdcage():
     beats += tremble(SKY, 6, 96, 4, lambda b, s: p(b, rightArm={"pitch": -172 + 1.0 * s, "roll": -12 - 1.2 * s}))
     write_parts("ito_cage_charge", 96, beats, "Ito Ito: Birdcage held: the arm straight up at the sky, strings pouring up out of the hand.",
                 ARMS)
-    flung = p(SKY, rightArm=arm(-160, 4, -30, -4), body={"bend": -10})
+    flung = p(SKY, rightArm=arm(-160, 4, -30, -4), body={"bend": -9})
     write_parts("ito_cage_cast", 14, [
         (0, "constant", SKY),
         (2, "outexpo", flung),
@@ -114,7 +191,7 @@ def birdcage():
         (14, "inoutsine", REST),
     ], "Ito Ito: Birdcage let go: the hand flung open, the strings spreading into the cage.", ARMS)
     # recast: the raised hand clenched and yanked down to the chest, pulling the cage shut
-    pulled = p(rightArm=arm(-26, -8, 14, -38), leftArm=arm(-6, 0, -16, -24), body={"yaw": 8, "bend": 16})
+    pulled = p(rightArm=arm(-26, -8, 14, -38), leftArm=arm(-6, 0, -16, -24), body={"yaw": 8, "bend": 8})
     write_parts("ito_cage_close", 16, [
         (0, "linear", REST),
         (3, "outsine", p(SKY, rightArm={"roll": -30, "yaw": 14})),
@@ -127,26 +204,39 @@ def birdcage():
 # ------------------------------------------------------------------------------------------------------ B: Black Knight
 
 def knight():
-    # the hand held out, then the fingers drawn back as if pulling the knight's strings: weaving it, or (pressed again) bursting it
-    out = p(rightArm=arm(-80, 6, 14, -6), body={"yaw": 10})
-    pulled = p(rightArm=arm(-36, -4, 18, -58), body={"yaw": 4, "bend": 6})
-    write_parts("ito_knight", 12, [
+    # the hand held out low, then drawn up as if lifting somebody by their strings: weaving it, or (pressed again) bursting it
+    out = p(rightArm=arm(-48, 22, 18, -6), body={"yaw": -6, "bend": 2})
+    lifted = p(rightArm=arm(-104, 26, 6, -48), body={"yaw": -10, "bend": -5})
+    write_parts("ito_knight", 16, [
         (0, "linear", REST),
-        (2, "outback", out),
-        (5, "outexpo", pulled),
-        (8, "outsine", pulled),
-        (12, "inoutsine", REST),
-    ], "Ito Ito: Black Knight: the hand held out, then drawn back as if pulling strings.", RIGHT)
+        (2, "outsine", out),
+        (9, "inoutsine", lifted),
+        (11, "outback", p(lifted, rightArm={"pitch": -112, "bend": -66})),
+        (16, "inoutsine", REST),
+    ], "Ito Ito: Black Knight: the hand held out low, then drawn up as if lifting somebody by their strings.", RIGHT)
+
+
+# ------------------------------------------------------------------------------------------------------ M: Awakening
+
+def awaken():
+    # both hands spread low over the ground, then dragged up out to the sides: the ground comes up as string with them
+    low = p(rightArm=arm(-22, 12, 22, -6), leftArm=mirror(arm(-22, 12, 22, -6)), body={"bend": 6})
+    up = p(rightArm=arm(-64, 38, 44, -30), leftArm=mirror(arm(-64, 38, 44, -30)), body={"bend": -8})
+    write_parts("ito_awaken", 24, [
+        (0, "linear", REST),
+        (3, "outsine", low),
+        (5, "linear", p(low, rightArm={"pitch": -18}, leftArm={"pitch": -18})),
+        (9, "outback", up),
+        (17, "outsine", p(up, rightArm={"pitch": -70}, leftArm={"pitch": -70})),
+        (24, "inoutsine", REST),
+    ], "Ito Ito: Awakening: both hands spread low, then dragged up, the ground coming up as string with them.", ARMS)
 
 
 # ------------------------------------------------------------------------------------------------------ Sky Road (the air jump)
 
-# 3.4.3 (the owner: "Sky Road movement ability ... The running animation should be unique. The player's upper body leans slightly
-# forward, their arms spread loosely outward with their fingers extended, and their legs perform exaggerated, elegant running strides
-# through empty air ... At higher speeds ... their legs cycle faster, and individual steps become elongated, almost like they're skating
-# or leaping between invisible footholds ... a relaxed suspended stance with one leg slightly bent and their arms loosely positioned at
-# their sides"): a run in the air, so the legs are keyed here (it is running); the lean and the bank into turns are the body's momentum,
-# turned by client/ito/SkyRoad round the hips (never keyed: they follow the speed and the turn). Loops; never the head.
+# Sky Road: a run in the air, so the legs are keyed here (it is running): long, easy strides, the arms spread loosely; the lean and the bank
+# into turns are the body's momentum, turned by client/ito/SkyRoad round the hips (never keyed: they follow the speed and the turn).
+# Loops; never the head.
 SKY_PARTS = {"body": ("yaw", "roll", "bend"), "rightArm": ("pitch", "yaw", "roll", "bend"), "leftArm": ("pitch", "yaw", "roll", "bend"),
              "rightLeg": ("pitch", "yaw", "roll", "bend"), "leftLeg": ("pitch", "yaw", "roll", "bend")}
 
@@ -159,7 +249,7 @@ def write_loop(name, duration, beats, description):
             for channel in channels:
                 moves.append({"tick": tick, "easing": easing, part: {channel: round(float(values.get(channel, 0.0)), 3)}})
     moves.sort(key=lambda m: m["tick"])
-    data = {"version": 3, "name": name, "author": "HexPiece 3.4.3", "description": description,
+    data = {"version": 3, "name": name, "author": "HexPiece", "description": description,
             "emote": {"beginTick": 0, "endTick": duration, "stopTick": duration + 3, "isLoop": True, "returnTick": 0,
                       "degrees": True, "easeBeforeKeyframe": True, "moves": moves}}
     WRITTEN[name] = data
@@ -203,11 +293,8 @@ def sky():
                "Ito Ito: Sky Road at rest: hanging easy on the strings, one leg slightly bent, the arms loose at the sides.")
 
 
-# 3.5.0 (the owner: "I don't want the player to just be attached to two strings in the air at all times. I want it to like do break
-# dances in the fucking sky ... jump from rope to rope ... backflip to another string, just skip to another one, jump from one to the
-# other, and like swing, just like grab a string from the sky and swing to the next line ... If the player is just, like, hanging in
-# midair, then we just make the player, like, grabbing onto a string with one hand ... animate it a little bit more"): the hang and the
-# tricks client/ito/SkyRoad plays between strides. The tricks turn the whole body (its pitch: the flip, the swing), so they key it.
+# The hang from one string and the tricks client/ito/SkyRoad plays between strides. The tricks turn the whole body (its pitch: the flip, the
+# swing), so they key it.
 TRICK_PARTS = dict(SKY_PARTS, body=("pitch", "yaw", "roll", "bend"))
 # the right hand straight up, gripping a string over the head: raised out by the side (from the run's arms out it never crosses the face)
 UP_RIGHT = arm(-6, 0, 152, -4)
@@ -221,7 +308,7 @@ def write_trick(name, duration, beats, description, loop=False):
             for channel in channels:
                 moves.append({"tick": tick, "easing": easing, part: {channel: round(float(values.get(channel, 0.0)), 3)}})
     moves.sort(key=lambda m: m["tick"])
-    data = {"version": 3, "name": name, "author": "HexPiece 3.5.0", "description": description,
+    data = {"version": 3, "name": name, "author": "HexPiece", "description": description,
             "emote": {"beginTick": 0, "endTick": duration, "stopTick": duration + 3, "isLoop": loop, "returnTick": 0,
                       "degrees": True, "easeBeforeKeyframe": True, "moves": moves}}
     WRITTEN[name] = data
@@ -233,7 +320,7 @@ def write_trick(name, duration, beats, description, loop=False):
 def tricks():
     run = p(rightLeg=leg(-40, 0, 30), leftLeg=mirror(leg(30, 0, 60)), rightArm=arm(0, 0, 50, -12), leftArm=mirror(arm(0, 0, 50, -12)),
             body={"bend": 8})
-    # 3.5.2: the backflip and the leap play as a swing lets go of its string or a leap leaves the hang: they start from the grip (the right
+    # the backflip and the leap play as a swing lets go of its string or a leap leaves the hang: they start from the grip (the right
     # hand still up on the string, the left reaching ahead, the knees bent)
     letgo = p(rightArm=UP_RIGHT, leftArm=mirror(arm(-64, 0, 28, -16)), rightLeg=leg(-24, 0, 42), leftLeg=mirror(leg(-12, 0, 30)),
               body={"bend": 2})
@@ -294,11 +381,10 @@ def tricks():
     ], "Ito Ito: Sky Road: a string caught overhead, a swing under it like a pendulum, let go at the top to fly on.")
 
 
-# 3.5.2 (the owner: "Sky walk needs a rework, I dont want 2 constant lines holding me up I wanna climb up like stairs when I hold Space,
-# I wanna jump from 1 string to another further away, I want to swing like spiderman"): the swing on one string (client/ito/SkyRoad turns
-# the whole body along the string round the hand, so the clip keeps the body upright: the hand straight up on the string, the left hand
-# reaching ahead for the next one, the legs pumping), the climb up steps of string like stairs (a step every 5 ticks: the knee driven up
-# onto the next step, the other leg pushing off, the arms swinging loose), and the drop (Shift: arms flung up, legs dangling).
+# The swing on one string (client/ito/SkyRoad turns the whole body along the string round the hand, so the clip keeps the body upright: the
+# hand straight up on the string, the left hand reaching ahead for the next one, the legs pumping), the climb up steps of string like
+# stairs (a step every 5 ticks: the knee driven up onto the next step, the other leg pushing off, the arms swinging loose), and the drop
+# (Shift: arms flung up, legs dangling).
 def swing_climb_drop():
     def swinging(k):
         return p(rightArm=UP_RIGHT, leftArm=mirror(arm(-70 - 8 * k, 0, 26 + 4 * k, -14)),
@@ -335,10 +421,14 @@ def swing_climb_drop():
 
 def main():
     slash()
+    tamaito()
     goshiki()
     overheat()
+    parasite()
+    web()
     birdcage()
     knight()
+    awaken()
     sky()
     tricks()
     swing_climb_drop()

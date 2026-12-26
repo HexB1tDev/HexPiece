@@ -240,7 +240,7 @@
     "tick": 2,
     "easing": "outexpo",
     "body": {
-     "bend": 6.0
+     "bend": 5.0
     }
    },
    {
@@ -345,7 +345,7 @@
     "tick": 4,
     "easing": "outsine",
     "body": {
-     "bend": 6.0
+     "bend": 5.0
     }
    },
    {

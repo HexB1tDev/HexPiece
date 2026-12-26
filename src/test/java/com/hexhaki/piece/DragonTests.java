@@ -429,47 +429,53 @@ public final class DragonTests {
             boolean c = coat == 1;
             for (int age = 0; age <= 40; age += 4) {
                 count[0] = 0;
-                // 3.4.2: one user holds one charge at a time: the Birdcage's stream (no cage of theirs stands while it pours) and
-                // Overheat's knot (no beam of theirs flies while it winds), or else the cage (spreading, then closing taut) and a beam
+                // one user holds one charge at a time: the Birdcage's stream (no cage of theirs stands while it pours) and
+                // Overheat's ball (no whip of theirs flies while it winds), or else the cage (spreading, then closing taut) and a whip
                 boolean held = (age / 4) % 2 == 1;
                 double close = Math.max(0, age - 20) * 2.5;
-                if (held) {
-                    com.hexhaki.piece.ito.ItoArt.stream(sink, -0.36, 0.7, 0.1, 0, 38.4, 0, 40, age, c, 3);
-                    com.hexhaki.piece.ito.ItoArt.knot(sink, -0.36, -0.25, 0.95, 0, 0, 1, Math.min(1.0, age / 40.0), age, c, 3);
+                if (held && (age / 8) % 2 == 0) {
+                    com.hexhaki.piece.ito.Silk.pour(sink, -0.36, 0.7, 0.1, 0, 38.4, 0, 40, age, c, 3);
+                } else if (held) {
+                    com.hexhaki.piece.ito.Silk.wind(sink, -0.36, -0.25, 0.95, 0, 0, 1, Math.min(1.0, age / 40.0), age, c, 3, 1.0);
                 } else {
                     com.hexhaki.piece.ito.ItoArt.cage(sink, 0, -1.6, 0, com.hexhaki.piece.server.ItoMoves.cageRadius(40, close, 100),
                         Math.min(1.0, age / 20.0), Math.min(1.0, close / 100.0), 1.0, c);
-                    com.hexhaki.piece.ito.ItoArt.beam(sink, -0.36, -0.25, 1.0, 0, 0, 1, 40, 1.0, age % 20, 8, c, 3);
+                    com.hexhaki.piece.ito.Silk.whip(sink, -0.36, -0.25, 1.0, 0, 0, 1, 40, 1.0, age % 20, 8, c, 3, false);
                 }
                 if (!c) {
-                    // 3.5.0: the Awakening is one key: the string ground and its spikes bare, the tentacles with Armament (below)
-                    com.hexhaki.piece.ito.ItoArt.stringGround(sink, 0, -1.6, 0, com.hexhaki.piece.ito.ItoAwaken.FIELD_RADIUS,
-                        com.hexhaki.piece.ito.ItoArt.FIELD_RAYS, com.hexhaki.piece.ito.ItoArt.FIELD_RINGS, null, age + 20,
-                        com.hexhaki.piece.ito.ItoAwaken.FIELD_TICKS, c);
+                    // the Awakening is one key: the woven ground and its spikes bare, the tentacles with Armament (below)
+                    com.hexhaki.piece.ito.Silk.ground(sink, 0, -1.6, 0, com.hexhaki.piece.ito.ItoAwaken.FIELD_RADIUS, null, age + 20,
+                        com.hexhaki.piece.ito.ItoAwaken.FIELD_TICKS, c, 3);
                     for (int k = 0; k < 6; k++) {
-                        com.hexhaki.piece.ito.ItoArt.spike(sink, -5 + 2 * k, -1.6, 6, com.hexhaki.piece.ito.ItoAwaken.SPIKE_HEIGHT, (age + k * 3) % 16, c, k);
+                        com.hexhaki.piece.ito.Silk.spike(sink, -5 + 2 * k, -1.6, 6, com.hexhaki.piece.ito.ItoAwaken.SPIKE_HEIGHT, (age + k * 3) % 16, c, k);
                     }
                 }
-                for (int k = 0; k < 6; k++) {
-                    com.hexhaki.piece.ito.ItoArt.bullet(sink, -0.3, -0.3, 1 + 2.4 * ((age + k * 4) % 16), 0, 0, 1, age, c);
+                // (held, one leaves the finger every eight ticks)
+                for (int k = 0; k < 3; k++) {
+                    com.hexhaki.piece.ito.Silk.bullet(sink, -0.3, -0.3, 1 + 2.4 * ((age + k * 8) % 24), 0, 0, 1, age, c, k);
                 }
-                com.hexhaki.piece.ito.ItoArt.lash(sink, -0.36, -0.45, 0.35, 0, 1, 4.5, age % 2, age % 8, c);
-                com.hexhaki.piece.ito.ItoArt.scatter(sink, 0, -0.2, 41, 7.6, true, age % 18, c, 3, false);
-                com.hexhaki.piece.ito.ItoArt.scatter(sink, 2, -0.6, 5, 6.3, false, age % 18, c, 4, false);
-                com.hexhaki.piece.ito.ItoArt.goshiki(sink, -0.36, 0.8, 0.5, 0, -1.6, 0, 0, 1, 22, age, 44, c, 5);
-                com.hexhaki.piece.ito.ItoArt.woven(sink, 1.5, -1.6, 3, 1.8, age, c, 2);
-                double[] at = {0, 0.2, 5, 0.3, -0.3, 5, -0.3, -0.3, 5, 0.15, -1.4, 5, -0.15, -1.4, 5};
-                com.hexhaki.piece.ito.ItoArt.parasite(sink, -0.36, -0.45, 0.35, at, age, 1.0, c);
-                com.hexhaki.piece.ito.ItoArt.web(sink, 0, -0.5, 2.2, 0, 0, 1, 2.4, age, 120, c, 1.0);
+                com.hexhaki.piece.ito.Silk.claw(sink, 0, -0.4, 0, 0, 0, 1, 4.5, age % 2, age % 8, c, 3);
+                // what a hand can have let go within the second: Overheat's explosion and Goshikito, or a Black Knight bursting while
+                // Parasite and the web hold
+                if (held) {
+                    com.hexhaki.piece.ito.Silk.burst(sink, 2, -0.6, 5, 6.3, age % 18, c, 4);
+                    double[] at = {0, 0.2, 5, 0.3, -0.3, 5, -0.3, -0.3, 5, 0.15, -1.4, 5, -0.15, -1.4, 5};
+                    com.hexhaki.piece.ito.Silk.puppet(sink, -0.36, -0.45, 0.35, at, age, 0.0, c, 2);
+                    com.hexhaki.piece.ito.Silk.web(sink, 0, -0.5, 2.2, 0, 0, 1, 2.4, age, 120, age - 12, 0.0, c, 1.0, 2);
+                } else {
+                    com.hexhaki.piece.ito.Silk.blaze(sink, 0, -0.2, 41, 7.6, (age % 20) - 8, c, 3); // (it goes off as the whip lands)
+                    com.hexhaki.piece.ito.Silk.five(sink, -0.36, 0.8, 0.5, 0, 0, 1, new double[] {22, 21, 22, 18, 22}, age, c, 5);
+                }
+                com.hexhaki.piece.ito.Silk.threads(sink, 1.5, -1.6, 3, 1.8, age, c, 2);
                 if (c) {
-                    // 3.5.0: the Haki Awakening: its string round the feet and three tentacles at once, one out of a tree
-                    com.hexhaki.piece.ito.ItoArt.stringGround(sink, 0, -1.6, 0, 6.0, 8, 2, null, age + 20, 6000, c);
+                    // the Haki Awakening: its string round the feet and three tentacles at once, one out of a tree
+                    com.hexhaki.piece.ito.Silk.ground(sink, 0, -1.6, 0, 6.0, null, age + 20, 6000, c, 3);
                     for (int k = 0; k < com.hexhaki.piece.ito.ItoAwaken.TENTACLES; k++) {
                         com.hexhaki.piece.ito.ItoArt.tentacle(sink, -6 + 6 * k, -1.6 + (k == 2 ? 5 : 0), 10, -6 + 6 * k, 6, 14, age, k == 2, k);
                     }
                 }
                 for (int k = 0; k < 4; k++) {
-                    com.hexhaki.piece.ito.ItoArt.hit(sink, -2 + k, -0.4, 4, 0, 0, -1, 1.0, (age + k * 2) % 10, c, k);
+                    com.hexhaki.piece.ito.Silk.strike(sink, -2 + k, -0.4, 4, 0, 0, -1, 1.0, 2, (age + k * 2) % 10, c, k);
                 }
                 // 3.5.2: a Sky Road runner holds one string at a time (a swing or the hang) with the one it let go fading, or climbs on
                 // steps of string with none (one every 5 ticks, each showing 18); its feet's streak

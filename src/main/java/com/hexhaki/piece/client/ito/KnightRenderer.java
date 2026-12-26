@@ -29,10 +29,10 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 3.4.2 (the owner: "Black knight looks odd as well, it should be a clone"): the Black Knight (ito/StringKnight) drawn as a true clone
- * of its weaver: the player model in the weaver's own skin, slim or wide armed as the weaver is, walking with the game's own stride; its
- * lashes posed from the weaver's own String Slash (tools/ito_anims.py, through {@link StylePoser}, as the pirates' moves are). The
- * strings it is woven of are drawn over it by client/ito/ItoFx (told here which knights were drawn this frame).
+ * The Black Knight (ito/StringKnight) drawn as a true clone of its weaver: the player model in the weaver's own skin, slim or wide armed as
+ * the weaver is, walking with the game's own stride; its lashes posed from the weaver's own String Slash (tools/ito_anims.py, through
+ * {@link StylePoser}, as the pirates' moves are). It is there once the threads have closed into its shape (Silk.WOVEN); the threads it is
+ * woven of are drawn over it by client/ito/ItoFx (told here which knights were drawn this frame).
  */
 public final class KnightRenderer extends HumanoidMobRenderer<StringKnight, PlayerModel<StringKnight>> {
     /** Steve's skin, while its weaver is unknown to this client. */
@@ -64,6 +64,9 @@ public final class KnightRenderer extends HumanoidMobRenderer<StringKnight, Play
 
     @Override
     public void m_7392_(StringKnight knight, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+        if (ItoFx.woven(knight.m_19879_(), partial) < com.hexhaki.piece.ito.Silk.WOVEN) {
+            return; // only its threads yet
+        }
         AbstractClientPlayer weaver = weaver(knight);
         if (this.slim != null && weaver != null && "slim".equals(weaver.m_108564_())) {
             this.slim.m_7392_(knight, yaw, partial, pose, buffers, light);

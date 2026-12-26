@@ -1,7 +1,7 @@
 {
  "version": 3,
  "name": "ito_sky_leap",
- "author": "HexPiece 3.5.0",
+ "author": "HexPiece",
  "description": "Ito Ito: Sky Road: a flying split leap from one string to the next.",
  "emote": {
   "beginTick": 0,

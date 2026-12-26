@@ -26,10 +26,8 @@ import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.level.Level;
 
 /**
- * 3.4.2 (the owner, after playing 3.3.7's Black Knight: "Black knight looks odd as well, it should be a clone that roams on it's own /
- * follows the player, when killed it explodes into tons of strings, if the key is recast while it's alive it explodes into strings
- * too"): Doflamingo's Black Knight, a clone of its weaver woven of string, now a real body: it walks the world (the game's own
- * pathfinding), can be struck and killed, and every client draws it in its weaver's own skin (client/ito/KnightRenderer). Its mind is
+ * The Black Knight, a clone of its weaver woven of string, a real body: it walks the world (the game's own pathfinding), can be struck and
+ * killed, and every client draws it in its weaver's own skin (client/ito/KnightRenderer). Its mind is
  * server/ItoMoves.knightTick (follow, roam, fight the weaver's foes); dead, pressed again or out of time it bursts into strings
  * (ItoMoves.knightBurst). It is never kept: a knight whose weaver is gone (a reload, a logout) unravels on its next tick.
  */

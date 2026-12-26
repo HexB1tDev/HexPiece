@@ -1,7 +1,7 @@
 {
  "version": 3,
  "name": "ito_sky_skip",
- "author": "HexPiece 3.5.0",
+ "author": "HexPiece",
  "description": "Ito Ito: Sky Road: a skip from string to string, a knee high, the other foot kicked up behind.",
  "emote": {
   "beginTick": 0,

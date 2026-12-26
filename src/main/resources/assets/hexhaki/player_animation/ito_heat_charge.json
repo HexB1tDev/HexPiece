@@ -2,7 +2,7 @@
  "version": 3,
  "name": "ito_heat_charge",
  "author": "HexPiece 3.1.2",
- "description": "Ito Ito: Overheat held: one arm pointed straight ahead, the red-hot rope winding itself in front of the fist.",
+ "description": "Ito Ito: Overheat held: one arm pointed straight ahead, the red-hot string winding itself in front of the fist.",
  "emote": {
   "beginTick": 0,
   "endTick": 96,

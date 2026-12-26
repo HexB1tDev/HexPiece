@@ -22,7 +22,7 @@ import os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOUNDS = os.path.join(ROOT, "src", "main", "resources", "assets", "hexhaki", "sounds.json")
 CLIPS = os.path.join(ROOT, "src", "main", "resources", "assets", "hexhaki", "sounds", "piece")
-FRUIT_FOLDERS = ("uo", "pika", "gura", "magu", "hie", "gear", "nika", "noro", "supa", "horo", "ito")
+FRUIT_FOLDERS = ("uo", "pika", "gura", "magu", "hie", "gear", "nika", "noro", "supa", "horo")
 
 # the explosions and the song of Gear 5: their own recordings kept
 KEEP = {"piece.uo.explode", "piece.uo.blast", "piece.uo.form", "piece.pika.explode", "piece.pika.kick_blast", "piece.gura.boom",
@@ -125,16 +125,6 @@ VANILLA = {
     "piece.horo.pop": [("block.bubble_column.bubble_pop", 1.0, 0.8)],
     "piece.horo.spirit": [("entity.allay.ambient_without_item", 1.0, 0.7)],
     "piece.horo.network": [("entity.vex.charge", 1.0, 0.8)],
-    # the Ito Ito no Mi (strings)
-    "piece.ito.swish": [("block.tripwire.click_on", 1.0, 0.7)],
-    "piece.ito.shot": [("entity.arrow.shoot", 1.0, 1.3)],
-    "piece.ito.slice": [("entity.player.attack.sweep", 1.0, 1.5)],
-    "piece.ito.burn": [("block.fire.extinguish", 1.0, 1.2)],
-    "piece.ito.pull": [("entity.fishing_bobber.retrieve", 1.0, 0.9)],
-    "piece.ito.web": [("block.wool.place", 1.0, 0.8)],
-    "piece.ito.cage": [("block.chain.place", 1.0, 0.8)],
-    "piece.ito.wave": [("entity.phantom.swoop", 1.0, 1.2)],
-    "piece.ito.step": [("block.wool.step", 1.0, 1.0)],
 }
 
 # 3.9.6: the mace's own sounds (the owner: the mace "has sword sounds"): a heavy iron club's

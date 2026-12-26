@@ -1,7 +1,7 @@
 {
  "version": 3,
  "name": "ito_sky_hang",
- "author": "HexPiece 3.5.0",
+ "author": "HexPiece",
  "description": "Ito Ito: Sky Road at rest: hanging by one hand from a string, the other arm and the legs swinging easy.",
  "emote": {
   "beginTick": 0,

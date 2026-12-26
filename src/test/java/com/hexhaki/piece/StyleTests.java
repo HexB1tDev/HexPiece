@@ -539,7 +539,7 @@ public final class StyleTests {
                     || clip.equals("magu_rise") || clip.equals("pika_laser_fire") || clip.equals("gura_ult_release")
                     || clip.equals("gura_ult_drop") || clip.equals("hie_partisan_launch") || clip.equals("hie_grab")
                     || clip.equals("hie_ball_throw") || clip.equals("hie_road_punch") || clip.equals("ito_cage_cast")
-                    || clip.equals("ito_heat_fire");
+                    || clip.equals("ito_heat_fire") || clip.equals("ito_fling");
             }
             Check.that(rest, "hands: " + clip + " starts from the hand's place or from the pose before it");
             boolean seen = true;

@@ -19,8 +19,8 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.nbt.CompoundTag;
 
 /**
- * 3.3.7: the Ito Ito no Mi on the client (client/ito/ItoFx puts it in the original's ClientKits): its moves for the panel and the
- * log. No stance (between moves the body is the game's own, as every fruit's since 3.1.0).
+ * The Ito Ito no Mi on the client (client/ito/ItoFx puts it in the original's ClientKits): its moves for the panel and the
+ * log. No stance (between moves the body is the game's own, as every fruit's).
  */
 final class ItoClient implements ClientKit {
     @Override

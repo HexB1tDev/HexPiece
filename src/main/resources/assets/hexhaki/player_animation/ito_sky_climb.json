@@ -1,7 +1,7 @@
 {
  "version": 3,
  "name": "ito_sky_climb",
- "author": "HexPiece 3.4.3",
+ "author": "HexPiece",
  "description": "Ito Ito: Sky Road: climbing up steps of string like stairs, a knee driven up onto each step.",
  "emote": {
   "beginTick": 0,

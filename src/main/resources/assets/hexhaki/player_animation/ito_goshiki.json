@@ -5,8 +5,8 @@
  "description": "Ito Ito: Goshikito: the hand raised high, then raked down, five strings coming down onto everything ahead.",
  "emote": {
   "beginTick": 0,
-  "endTick": 16,
-  "stopTick": 19,
+  "endTick": 18,
+  "stopTick": 21,
   "isLoop": false,
   "returnTick": 0,
   "degrees": true,
@@ -345,7 +345,7 @@
     "tick": 5,
     "easing": "outexpo",
     "body": {
-     "bend": 18.0
+     "bend": 8.0
     }
    },
    {
@@ -380,14 +380,14 @@
     "tick": 5,
     "easing": "outexpo",
     "rightArm": {
-     "pitch": -38.0
+     "pitch": -58.0
     }
    },
    {
     "tick": 5,
     "easing": "outexpo",
     "rightArm": {
-     "yaw": -28.0
+     "yaw": -22.0
     }
    },
    {
@@ -401,7 +401,7 @@
     "tick": 5,
     "easing": "outexpo",
     "rightArm": {
-     "bend": -6.0
+     "bend": -4.0
     }
    },
    {
@@ -433,210 +433,210 @@
     }
    },
    {
-    "tick": 8,
+    "tick": 9,
     "easing": "outsine",
     "body": {
      "yaw": 14.0
     }
    },
    {
-    "tick": 8,
+    "tick": 9,
     "easing": "outsine",
     "body": {
      "roll": 0.0
     }
    },
    {
-    "tick": 8,
+    "tick": 9,
     "easing": "outsine",
     "body": {
-     "bend": 20.0
+     "bend": 8.0
     }
    },
    {
-    "tick": 8,
+    "tick": 9,
     "easing": "outsine",
     "torso": {
      "pitch": 0.0
     }
    },
    {
-    "tick": 8,
+    "tick": 9,
     "easing": "outsine",
     "torso": {
      "yaw": 0.0
     }
    },
    {
-    "tick": 8,
+    "tick": 9,
     "easing": "outsine",
     "torso": {
      "roll": 0.0
     }
    },
    {
-    "tick": 8,
+    "tick": 9,
     "easing": "outsine",
     "torso": {
      "bend": 0.0
     }
    },
    {
-    "tick": 8,
+    "tick": 9,
     "easing": "outsine",
     "rightArm": {
-     "pitch": -30.0
+     "pitch": -50.0
     }
    },
    {
-    "tick": 8,
+    "tick": 9,
     "easing": "outsine",
     "rightArm": {
-     "yaw": -28.0
+     "yaw": -22.0
     }
    },
    {
-    "tick": 8,
+    "tick": 9,
     "easing": "outsine",
     "rightArm": {
      "roll": 6.0
     }
    },
    {
-    "tick": 8,
+    "tick": 9,
     "easing": "outsine",
     "rightArm": {
-     "bend": -6.0
+     "bend": -4.0
     }
    },
    {
-    "tick": 8,
+    "tick": 9,
     "easing": "outsine",
     "leftArm": {
      "pitch": 16.0
     }
    },
    {
-    "tick": 8,
+    "tick": 9,
     "easing": "outsine",
     "leftArm": {
      "yaw": 0.0
     }
    },
    {
-    "tick": 8,
+    "tick": 9,
     "easing": "outsine",
     "leftArm": {
      "roll": -18.0
     }
    },
    {
-    "tick": 8,
+    "tick": 9,
     "easing": "outsine",
     "leftArm": {
      "bend": -16.0
     }
    },
    {
-    "tick": 16,
+    "tick": 18,
     "easing": "inoutsine",
     "body": {
      "yaw": 0.0
     }
    },
    {
-    "tick": 16,
+    "tick": 18,
     "easing": "inoutsine",
     "body": {
      "roll": 0.0
     }
    },
    {
-    "tick": 16,
+    "tick": 18,
     "easing": "inoutsine",
     "body": {
      "bend": 0.0
     }
    },
    {
-    "tick": 16,
+    "tick": 18,
     "easing": "inoutsine",
     "torso": {
      "pitch": 0.0
     }
    },
    {
-    "tick": 16,
+    "tick": 18,
     "easing": "inoutsine",
     "torso": {
      "yaw": 0.0
     }
    },
    {
-    "tick": 16,
+    "tick": 18,
     "easing": "inoutsine",
     "torso": {
      "roll": 0.0
     }
    },
    {
-    "tick": 16,
+    "tick": 18,
     "easing": "inoutsine",
     "torso": {
      "bend": 0.0
     }
    },
    {
-    "tick": 16,
+    "tick": 18,
     "easing": "inoutsine",
     "rightArm": {
      "pitch": 0.0
     }
    },
    {
-    "tick": 16,
+    "tick": 18,
     "easing": "inoutsine",
     "rightArm": {
      "yaw": 0.0
     }
    },
    {
-    "tick": 16,
+    "tick": 18,
     "easing": "inoutsine",
     "rightArm": {
      "roll": 4.0
     }
    },
    {
-    "tick": 16,
+    "tick": 18,
     "easing": "inoutsine",
     "rightArm": {
      "bend": -4.0
     }
    },
    {
-    "tick": 16,
+    "tick": 18,
     "easing": "inoutsine",
     "leftArm": {
      "pitch": 0.0
     }
    },
    {
-    "tick": 16,
+    "tick": 18,
     "easing": "inoutsine",
     "leftArm": {
      "yaw": 0.0
     }
    },
    {
-    "tick": 16,
+    "tick": 18,
     "easing": "inoutsine",
     "leftArm": {
      "roll": -4.0
     }
    },
    {
-    "tick": 16,
+    "tick": 18,
     "easing": "inoutsine",
     "leftArm": {
      "bend": -4.0
