@@ -673,7 +673,7 @@ public final class DeckTests {
     @SuppressWarnings("unchecked")
     static boolean frames(ShipType type) throws Exception {
         java.util.Map<String, Object> plan = (java.util.Map<String, Object>) com.hexhaki.piece.fleet.MiniJson.parse(java.nio.file.Files.readString(
-            java.nio.file.Path.of("input/orchard/Fleet/Planning/door_frames/" + type.id + ".json")));
+            java.nio.file.Path.of("input/orchard/Fleet/Planning/door_frames/" + type.decksOf + ".json")));
         int passed = 0;
         for (Object o : (List<Object>) plan.get("frames")) {
             java.util.Map<String, Object> frame = (java.util.Map<String, Object>) o;

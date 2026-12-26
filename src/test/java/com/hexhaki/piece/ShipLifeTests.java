@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece;
 
+import com.hexhaki.piece.family.HomeShip;
 import com.hexhaki.piece.family.ShipLife;
 import com.hexhaki.piece.fleet.DeckNav;
 import com.hexhaki.piece.fleet.ShipHomeProbe;
@@ -39,6 +40,7 @@ public final class ShipLifeTests {
         decks();
         lines();
         talk();
+        oneHome();
         still();
         brush();
         guns();
@@ -237,14 +239,53 @@ public final class ShipLifeTests {
     }
 
     static void talk() {
-        for (int home = 0; home < 3; home++) {
+        for (int home = 0; home < 4; home++) {
             SeaTalk.Context c = new SeaTalk.Context(SeaTalk.Speaker.CIVILIAN, SeaTalk.Temper.KIND, 0, true, "Mira", 7, SeaTalk.Trade.FARMER,
                 Faction.PIRATE, 60, false, false, false, true, 0, false, false, true, SeaTalk.Family.NONE, Standing.NONE, home);
             List<SeaTalk.Choice> offered = SeaTalk.choices(c);
-            Check.that(offered.contains(SeaTalk.Choice.ABOARD) == (home == 1) && offered.contains(SeaTalk.Choice.ASHORE) == (home == 2), "asked aboard, or ashore");
-            Check.that(home != 2 || !offered.contains(SeaTalk.Choice.ROB) && !offered.contains(SeaTalk.Choice.INSULT), "no robbing one's own");
+            Check.that(offered.contains(SeaTalk.Choice.ABOARD) == (home == 1) && offered.contains(SeaTalk.Choice.ASHORE) == (home >= 2), "asked aboard, or ashore");
+            Check.that(offered.contains(SeaTalk.Choice.NEW_SHIP) == (home == 3), "asked to change ships where there is another");
+            Check.that(home < 2 || !offered.contains(SeaTalk.Choice.ROB) && !offered.contains(SeaTalk.Choice.INSULT), "no robbing one's own");
             Check.that(SeaTalk.answer(c, SeaTalk.Choice.ABOARD).effect() == (home == 1 ? SeaTalk.Effect.MOVE_IN : SeaTalk.Effect.NONE), "only when asked");
-            Check.that(SeaTalk.answer(c, SeaTalk.Choice.ASHORE).effect() == (home == 2 ? SeaTalk.Effect.MOVE_OUT : SeaTalk.Effect.NONE), "only from aboard");
+            Check.that(SeaTalk.answer(c, SeaTalk.Choice.ASHORE).effect() == (home >= 2 ? SeaTalk.Effect.MOVE_OUT : SeaTalk.Effect.NONE), "only from aboard");
+            Check.that(SeaTalk.answer(c, SeaTalk.Choice.NEW_SHIP).effect() == (home == 3 ? SeaTalk.Effect.MOVE_SHIP : SeaTalk.Effect.NONE), "only to another ship");
         }
+    }
+
+    /**
+     * A captain with two ships has one home: a crossing back and forth is what each of the two calling its own aboard came to. The ship written
+     * down stays home whichever ship is nearer, stood on or looked at first; only her loss or the captain's word makes it the other.
+     */
+    static void oneHome() {
+        java.util.UUID a = new java.util.UUID(1L, 1L);
+        java.util.UUID b = new java.util.UUID(2L, 2L);
+        java.util.UUID written = null;
+        java.util.UUID aboard = null;
+        int crossings = 0;
+        java.util.Random random = new java.util.Random(11L);
+        for (int second = 0; second < 600; second++) {
+            if (second == 400) {
+                written = b; // the captain says so
+            }
+            List<HomeShip.Ship> afloat = new java.util.ArrayList<>(List.of(new HomeShip.Ship(a, second % 7 < 3, random.nextDouble() * 90.0, second),
+                new HomeShip.Ship(b, second % 7 > 4, random.nextDouble() * 90.0, second + 1)));
+            if (second % 2 == 1) {
+                java.util.Collections.reverse(afloat);
+            }
+            for (HomeShip.Ship ship : afloat) { // each of them looks after her own, as server/ShipFamily.tick does
+                written = HomeShip.of(written, afloat);
+                if (ship.id().equals(written) && !ship.id().equals(aboard)) {
+                    aboard = ship.id();
+                    crossings++;
+                }
+            }
+        }
+        Check.that(crossings == 2 && b.equals(aboard), "ten minutes beside two ships, moved once by the captain's word: aboard twice in all, " + crossings);
+        Check.that(b.equals(HomeShip.of(a, List.of(new HomeShip.Ship(b, false, Double.MAX_VALUE, 5L)))), "her home lost: the other is");
+        Check.that(HomeShip.of(a, List.of()) == null, "no ship afloat: no home");
+        java.util.UUID c = new java.util.UUID(3L, 3L);
+        List<HomeShip.Ship> three = List.of(new HomeShip.Ship(a, false, 10.0, 9L), new HomeShip.Ship(b, false, Double.MAX_VALUE, 99L), new HomeShip.Ship(c, true, 60.0, 1L));
+        Check.that(c.equals(HomeShip.of(null, three)), "none written down yet: the one stood on");
+        Check.that(a.equals(HomeShip.of(null, three.subList(0, 2))), "else the nearest");
     }
 }

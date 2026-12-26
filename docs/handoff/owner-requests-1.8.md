@@ -137,6 +137,13 @@ Murakumogiri last ("literally only after everything else is done"), then "the fi
 32. (added 2026-12-26, with a picture of the bed scene "On my chest" from above) "the girl is too down, and the legs are missing?"
 33. (added 2026-12-26, with a picture of the purple string ground round the feet on a deck) "if removing the fruit during Ito ito awakening it gets
     permanently bugged"
+34. (added 2026-12-26, playing 1.8.7; bugs, so they go first) "should be in a different tab not the hulls (new ships)"
+35. "Also the family is tweaking if the player has 2 ships, teleporting at high speeds between the 2, like crazy, we gotta find a way to prevent this
+    (even if the player cheated another ship we gotta find a way to say, we're changing ship to this one."
+36. "The player cannot build inside most rooms of the ship at all." (two pictures: a double bed in hand in the Crownwake's cabins at her deck's
+    height, nothing shown); later a third picture: a stores crate red at the Crownwake's rail, "It would stand in her wall or off her floor"
+37. "the back of the sails isnt leather." (a picture of the Clover's sails from behind, the skull through them)
+38. "The roof of the 2nd floor of the ship with the garden is grass." (a picture from her lower deck: the turf seen from below)
 
 Done:
 - 1 (1.8.1): server/PoseGuard ends every repeating pose that nothing keeps (style/ClipLayers.keeper says what keeps which); the tap of the
@@ -178,4 +185,16 @@ Done:
   shows lying people's legs); CosyBlanket covers both hips in every posture (CosyTests.covered).
 - 33 (1.8.8): ItoMoves.forget let the state go without ending the string ground the clients had been told to draw for five minutes; it ends it now,
   and the ground is told a few seconds at a time, so nothing lost on the way can leave it standing (ItoTests.left).
-  Still to do next: 31, the Clover's flagship grade; then 20's doors (input/orchard/Door_kits, Fleet/Planning/door_frames).
+- 34 (1.8.9): the shipwright's counter has a page New ships of its own (ui/CounterView.NEW), and the ship's menu a page Ships for making her into
+  another (ui/ShipyardView.SHIPS); the page Style, Hull has her hull's shapes alone.
+- 35 (1.8.9): every ship of a captain's called whoever lived "aboard their ship" back to her own deck once a second. One ship is home now
+  (family/HomeShip, pure; server/FamilyShip; kept in ShipBerths' "hn"): only she calls them. The captain changes it by a talk ("We're changing
+  ships. This one is home now.") or by Move in on the other ship's Ship page; her sinking, a trade up and a conversion take care of it themselves.
+- 36 (1.8.9): two causes. The doors' swing rooms walled the doorways in while her floors were read (tools/orchard_fleet.py doorways now), so whole
+  rooms of the new ships had no floor; and every gun's home was kept free of furniture, a gun there or not (build.py deck_grid reads the floors
+  without the gun places; GunPlaces.inWay keeps furniture and the guns she really carries apart). OrchardTests.rooms holds the rooms to it.
+- 37 (1.8.9): fleet/SailBacks: only the two old flagships were on its list; every design is backed in leather now.
+- 38 (1.8.9): tools/orchard_fleet.py TURF: the turf's underside is her deck's planks.
+- 31 (1.8.9): the Grand Clover (tools/orchard_fleet.py: "of": clover), her own decks (ShipType.decksOf), 1,400, twelve guns; the Clover is
+  traded up to her with everyone and everything in its place (Shipwright.carry with the guns' places, ShipyardServer.places).
+  Still to do next: 20's doors (input/orchard/Door_kits, Fleet/Planning/door_frames).

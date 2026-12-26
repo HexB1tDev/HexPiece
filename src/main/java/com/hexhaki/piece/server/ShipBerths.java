@@ -63,8 +63,10 @@ public final class ShipBerths {
         final Map<UUID, Berth> berths = new HashMap<>();
         /** 5.4.9: a ship traded up: her old id to her new hull's. */
         final Map<UUID, UUID> successors = new HashMap<>();
+        /** 1.8.9: which of their ships each captain's family lives aboard: the captain's id to hers (server/FamilyShip). */
+        final Map<UUID, UUID> homes = new HashMap<>();
 
-        /** Kept as "n" berths, "b0", "b1"...: each its ship's id, level, origin and heading (5.4.9: owner, hull, time); "sn" successors. */
+        /** Kept as "n" berths, "b0", "b1"...: each its ship's id, level, origin and heading (5.4.9: owner, hull, time); "sn" successors; "hn" homes. */
         static Saved load(CompoundTag tag) {
             Saved saved = new Saved();
             int n = tag.m_128451_("n");
@@ -81,6 +83,13 @@ public final class ShipBerths {
                 CompoundTag b = tag.m_128469_("s" + i);
                 if (b.m_128403_("from") && b.m_128403_("to")) {
                     saved.successors.put(b.m_128342_("from"), b.m_128342_("to"));
+                }
+            }
+            int h = tag.m_128451_("hn");
+            for (int i = 0; i < h; i++) {
+                CompoundTag b = tag.m_128469_("h" + i);
+                if (b.m_128403_("owner") && b.m_128403_("ship")) {
+                    saved.homes.put(b.m_128342_("owner"), b.m_128342_("ship"));
                 }
             }
             return saved;
@@ -114,6 +123,14 @@ public final class ShipBerths {
                 tag.m_128365_("s" + s++, b);
             }
             tag.m_128405_("sn", s);
+            int h = 0;
+            for (Map.Entry<UUID, UUID> e : this.homes.entrySet()) {
+                CompoundTag b = new CompoundTag();
+                b.m_128362_("owner", e.getKey());
+                b.m_128362_("ship", e.getValue());
+                tag.m_128365_("h" + h++, b);
+            }
+            tag.m_128405_("hn", h);
             return tag;
         }
     }
@@ -189,11 +206,15 @@ public final class ShipBerths {
 
     /**
      * 5.4.9: a ship traded up for her next hull ({@code next}): the old hull struck off, her successor's id kept for whoever logged out
-     * aboard her (and their berths on the new hull begin at her next note).
+     * aboard her. 1.8.9: the new hull is written down where the old one lay at once, and is home to the family that lived aboard that one.
      */
     public static void succeed(ServerLevel level, FleetShip old, FleetShip next) {
         Saved saved = saved(level);
-        saved.berths.remove(old.m_20148_());
+        Berth was = saved.berths.remove(old.m_20148_());
+        if (was != null) {
+            saved.berths.put(next.m_20148_(), new Berth(was.level(), was.x(), was.y(), was.z(), was.yaw(), was.owner(), next.type.bare.id, was.time()));
+        }
+        saved.homes.replaceAll((owner, ship) -> ship.equals(old.m_20148_()) ? next.m_20148_() : ship);
         saved.successors.put(old.m_20148_(), next.m_20148_());
         // whoever followed an older hull of hers now follows the newest
         for (Map.Entry<UUID, UUID> e : saved.successors.entrySet()) {

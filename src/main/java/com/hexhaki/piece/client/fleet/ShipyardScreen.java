@@ -112,6 +112,8 @@ public final class ShipyardScreen extends Screen {
         com.hexhaki.piece.ui.CrewView.Data crew = com.hexhaki.piece.ui.CrewView.latest;
         boolean mates = crew.in() && ship.owner != null && crew.member(ship.owner.toString()) != null;
         this.state.crew = ship.crewName;
+        // 1.8.9: whether her owner's family lives aboard her or another ship of theirs (their owner alone moves them)
+        this.state.kin = p != null && p.m_20148_().equals(ship.owner) ? ship.kin : 0;
         this.state.bannerLocked = com.hexhaki.piece.crew.CrewRules.bannerRefused(ship.crewName, mates ? crew.role() : null);
         String atlasName = ShipTextures.atlasName(ship.type.id, ship.livery >= 0 && ship.livery < ship.type.bare.liveries.size()
             ? ship.type.bare.liveries.get(ship.livery) : "standard");
@@ -161,10 +163,10 @@ public final class ShipyardScreen extends Screen {
         }, material -> p == null ? 0 : ShipyardServer.count(p.m_150109_(), material));
         // (the carving tried on her shown while the Style tab's Figurehead part is open)
         ship.previewFigurehead = ShipyardView.figureheadOpen(this.state) ? this.state.trial : null;
-        // 5.5.4: her hull (the Hull part): 1.8.7: the other hulls of her size, then the shapes of hers, the one tried on her shown meanwhile
+        // 5.5.4: the shapes of her hull (the Hull part), 1.8.9: the other ships of her size (the Ships tab), the one tried on her shown meanwhile
+        ShipyardView.fillShips(this.state, ship.type.bare, material -> p == null ? 0 : ShipyardServer.count(p.m_150109_(), material));
         ShipyardView.fillShapes(this.state, ship.type.bare, ship.shell, material -> p == null ? 0 : ShipyardServer.count(p.m_150109_(), material));
-        ShipyardView.Shape tried = ShipyardView.shapeOpen(this.state) && this.state.shapeTrial >= 0 ? this.state.shapes.get(this.state.shapeTrial)
-            : null;
+        ShipyardView.Shape tried = ShipyardView.tried(this.state);
         ship.previewShell = tried == null || tried.design() ? null : tried.id();
         ship.previewDesign = tried == null || !tried.design() ? null : tried.id();
         // 5.0.5: her look as tried here shown on her while the menu is open (hers again when it closes or is applied)
@@ -253,14 +255,17 @@ public final class ShipyardScreen extends Screen {
             // 6.6.3: a piece taken out of one's workshop queue, its materials given back
             send(ship, Shipwright.CANCEL, Integer.parseInt(at.substring(7)), 0);
         } else if (at.startsWith("reshape:")) {
-            // 5.5.4: her hull refitted to this shape, 1.8.7: or she made into that hull (the server checks her way, her helm and guns, the
-            // room where she lies, the cost)
-            int i = Integer.parseInt(at.substring(8));
+            // 5.5.4: her hull refitted to this shape (the server checks her way, her helm and guns, the room where she lies, the cost)
             this.state.shapeTrial = -1;
-            int designs = com.hexhaki.piece.fleet.Shipyard.designs(ship.type).size();
-            send(ship, i < designs ? Shipwright.DESIGN : Shipwright.SHELL, i < designs ? i : i - designs, 0);
+            send(ship, Shipwright.SHELL, Integer.parseInt(at.substring(8)), 0);
+        } else if (at.startsWith("convert:")) {
+            // 1.8.7: she made into that ship (the server checks the same)
+            this.state.shipTrial = -1;
+            send(ship, Shipwright.DESIGN, Integer.parseInt(at.substring(8)), 0);
         } else if (at.startsWith("rig:")) {
             send(ship, Shipwright.RIG, Integer.parseInt(at.substring(4)), 0);
+        } else if (at.equals("family")) {
+            send(ship, Shipwright.FAMILY, 0, 0); // 1.8.9: they move aboard her
         } else if (at.equals("mend")) {
             send(ship, Shipwright.MEND, 0, 0); // 5.4.1: her whole hull at once (the server checks it: never under fire)
         } else if (at.equals("upgrade")) {

@@ -776,6 +776,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         tag.m_128385_("paint", this.paint);
         tag.m_128385_("flag", packFlag(this.flag));
         tag.m_128359_("name", this.name);
+        tag.m_128405_("kin", this.kin); // 1.8.9
         tag.m_128359_("crew", this.crewName); // 5.5.5: her owner's crew's name (server/CrewServer), shown over her hull bar
         if (this.crewFlag != null) {
             tag.m_128385_("crewflag", packFlag(this.crewFlag)); // 7.1.8: and its banner, flown in place of her own flag
@@ -869,6 +870,17 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         }
     }
 
+    /** 1.8.9: what her owner's family is to her (family/HomeShip: NONE, HERS, ELSEWHERE), looked at by the server and synced in her outfit. */
+    public int kin;
+
+    /** The server: {@link #kin} as it is now, sent to every client if it changed. */
+    public void kinStamp(int now) {
+        if (now != this.kin) {
+            this.kin = now;
+            this.f_19804_.m_135381_(OUTFIT, this.outfitTag());
+        }
+    }
+
     /** 5.5.5: her name as her hull bar shows it: with her owner's crew's after it. */
     public String barName() {
         return this.crewName.isEmpty() ? this.shownName() : this.shownName() + " - " + this.crewName;
@@ -941,6 +953,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         this.flag = ShipLook.valid(bare, this.paint, flag) ? flag : ShipLook.blankFlag();
         this.name = ShipLook.cleanName(tag.m_128461_("name"));
         this.crewName = com.hexhaki.piece.crew.CrewRules.cleanName(tag.m_128461_("crew"));
+        this.kin = tag.m_128451_("kin");
         byte[] banner = tag.m_128441_("crewflag") ? unpackFlag(tag.m_128465_("crewflag")) : null;
         this.crewFlag = banner != null && ShipLook.valid(bare, this.paint, banner) ? banner : null;
         // 5.1.3: her livery and sail cloth, as built where not hers to have

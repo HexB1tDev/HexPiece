@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "1.8.8"
+VERSION = "1.8.9"
 # What a release of this version is called after its number (its GitHub releases' titles; "" for none): "HexPiece 1.0.0 Experimental".
 STAGE = "Experimental"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
@@ -837,7 +837,7 @@ def owner_logos():
     return out
 # the fleet's ships by size (their deeds' order), the Orchard designs after them, then any other ship of the pack by id
 FLEET_FIRST = ("cinderfin_sloop", "tern_patrol_cutter", "pirate_brig", "marine_patrol_brig", "vermilion_wyrm", "g8_breakwater",
-               "pipit", "clover", "kestrel", "crownwake")
+               "pipit", "clover", "kestrel", "crownwake", "grand_clover")
 FLEET_NAMES = {"vermilion_wyrm": "Vermilion Wyrm", "g8_breakwater": "G-8 Breakwater", "cinderfin_sloop": "Cinderfin Sloop",
                "tern_patrol_cutter": "Tern Patrol Cutter", "pirate_brig": "Emberwake Brig", "marine_patrol_brig": "Galeguard Patrol Brig"}
 # 5.0.4: each hull's strength (her hull points: her size's), by her catalog tier (1 starter, 2 brig, 3 flagship) and side
@@ -1470,9 +1470,11 @@ def fleet_assets():
         # goes"): every floor of every ship as the game places furniture on it, read off her model and solids (tools/deck_grid.py)
         for ship in definitions:
             seen, told = geos[ship], out[f"data/hexpiece/ships/{ship}.json"]
-            if definitions[ship].get("design"):
-                seen, told = orchard_fleet.floor_reading(ship, seen, told)
-            out[f"data/hexpiece/dockyard/grid/{ship}.json"] = deck_grid(ship, seen, told)
+            design = definitions[ship].get("design")
+            if design:
+                seen = orchard_fleet.floor_reading(seen)
+            read = deck_grid(ship, seen, told)
+            out[f"data/hexpiece/dockyard/grid/{ship}.json"] = orchard_fleet.doorways(ship, read) if design else read
         out.update(shell_grids)
     finally:
         pack.close()
@@ -1482,9 +1484,14 @@ def fleet_assets():
 
 def deck_grid(ship, geo, definition, name=None):
     """5.2.4: her grid (tools/deck_grid.py) as data/hexpiece/dockyard/grid/<ship>.json, cached under build/ by what it is read from
-    (her model, her definition, the tool itself): a few seconds a ship. 5.5.4: {@code name} her hull shell's grid's ("<ship>__<shell>")."""
+    (her model, her definition, the tool itself): a few seconds a ship. 5.5.4: {@code name} her hull shell's grid's ("<ship>__<shell>").
+    Her floors are read as if she had no guns: a gun stands wherever it was set, and only the guns she carries take her floor
+    (fleet/GunPlaces.inWay)."""
     import deck_grid as tool
     name = name or ship
+    told = json.loads(definition)
+    told["outfit_slots"] = []
+    definition = json.dumps(told, sort_keys=True).encode()
     key = hashlib.sha256(geo + b"\0" + definition + b"\0" + (ROOT / "tools" / "deck_grid.py").read_bytes()).hexdigest()[:24]
     cache = BUILD / "deck-grid-cache" / f"{name}-{key}.json"
     if not cache.exists():
@@ -1942,7 +1949,7 @@ def assemble():
 
 
 # Hulls whose atlases are another's, byte for byte (fleet/ShipTypes.atlas names the one each is drawn with): one copy in the jar.
-SHARED_ATLASES = {"marine_patrol_brig": "g8_breakwater", "pirate_brig": "vermilion_wyrm", "kestrel": "pipit", "crownwake": "pipit"}
+SHARED_ATLASES = {"marine_patrol_brig": "g8_breakwater", "pirate_brig": "vermilion_wyrm", "kestrel": "pipit", "crownwake": "pipit", "grand_clover": "clover"}
 
 # The original's clips that nothing plays any more (check_archive_scope proves that no class names them), left out of the jar: Gear 5's
 # long transformation (server/NikaAwakening.turn takes hold in one burst) and the Last Stand (PiecePatch.noLastStand).

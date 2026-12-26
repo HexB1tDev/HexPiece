@@ -80,6 +80,8 @@ public final class Shipwright {
      * ({@link #design}): her name, crew, health, chests, flag and fittings kept (server/ShipyardServer.design).
      */
     public static final int DESIGN = 12;
+    /** 1.8.9: FAMILY: her owner's family, living aboard another ship of theirs, moves aboard her (server/FamilyShip.moves). */
+    public static final int FAMILY = 13;
     /** blocks a tick: at most this way on her for her hull to be refitted (she lies still at the dock). */
     public static final double SHELL_STILL = 0.02;
 
@@ -92,14 +94,15 @@ public final class Shipwright {
      * {@code kept}: her installed slots the new hull has by the same name and kind (their chests and loaded balls go across);
      * {@code returned}: the rest (their kit, contents and balls given back); {@code moves}: each piece of her furniture to its place on
      * the new hull's grid (Dockyard.moved: on her floor of the same name, never two on one place), {@code into} the new hull's furniture;
-     * {@code back}: the pieces that found no place (given back with what they hold).
+     * {@code back}: the pieces that found no place (given back with what they hold). {@code guns}: where the guns that go across stand on the
+     * new hull (1.8.9: on the same decks, {@link ShipType#sameDecks}, where they stood; else none: each at its home), furniture beside them.
      */
     public record Carry(java.util.List<String> kept, java.util.List<String> returned, java.util.Map<String, String> moves,
         java.util.Map<String, String> into, java.util.List<String> back) {
     }
 
     public static Carry carry(ShipType bare, ShipType next, java.util.Collection<String> installed, Dockyard.Rooms rooms,
-        java.util.Map<String, String> furniture, Dockyard.Rooms nextRooms) {
+        java.util.Map<String, String> furniture, java.util.Map<String, GunPlaces.Place> guns, Dockyard.Rooms nextRooms) {
         java.util.List<String> kept = new java.util.ArrayList<>();
         java.util.List<String> returned = new java.util.ArrayList<>();
         for (String socket : installed) {
@@ -112,7 +115,8 @@ public final class Shipwright {
             }
         }
         java.util.Map<String, String> into = new java.util.TreeMap<>();
-        java.util.Map<String, String> moves = Dockyard.moved(rooms, furniture, nextRooms, into);
+        java.util.Map<String, String> moves = Dockyard.moved(rooms, furniture, nextRooms, into,
+            ShipTypes.fitted(next, kept, java.util.Map.of(), guns));
         java.util.List<String> back = new java.util.ArrayList<>();
         for (String id : furniture.keySet()) {
             if (!moves.containsKey(id)) {

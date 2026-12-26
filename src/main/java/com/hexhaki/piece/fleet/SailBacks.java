@@ -14,9 +14,9 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * The flagships' banner sails backed in leather. A flagship's square sails carry her drawn flag across her atlas's flag tiles, and a
- * sail's two faces both sample those tiles, so the flag showed from behind as well, reading against its front. On the two flagships
- * the back face of every sail that samples a flag tile is drawn instead in warm brown leather (textures/piece/fleet/sail_leather.png,
+ * Banner sails backed in leather. A flagship's square sails, and a design's, carry her drawn flag across her atlas's flag tiles, and a
+ * sail's two faces both sample those tiles, so the flag showed from behind as well, reading against its front. On those
+ * ships the back face of every sail that samples a flag tile is drawn instead in warm brown leather (textures/piece/fleet/sail_leather.png,
  * tools/sail_leather.py), one image across the whole sail: the face's place in its tile is its place on the leather. The front is
  * untouched. Pure (the game's renderer, client/fleet/LitGeo, asks it face by face).
  */
@@ -24,7 +24,7 @@ public final class SailBacks {
     private SailBacks() {
     }
 
-    /** The ships whose banner sails are backed: the two flagships. */
+    /** The ships whose banner sails are backed: the two flagships, and every hull built to a design of her own. */
     public static final Set<String> SHIPS = Set.of("vermilion_wyrm", "g8_breakwater");
 
     /**
@@ -34,8 +34,8 @@ public final class SailBacks {
      */
     public static final int BACK_Z = 1;
 
-    public static boolean backed(String type) {
-        return type != null && SHIPS.contains(type);
+    public static boolean backed(String type, boolean design) {
+        return type != null && (design || SHIPS.contains(type));
     }
 
     /** The index in {@code tiles} (x0, y0, x1, y1 each, atlas pixels) of the tile holding the point (u, v), or -1. */

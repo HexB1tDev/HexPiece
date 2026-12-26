@@ -507,6 +507,33 @@ def furniture_uv_faces(pieces):
     return out, tex
 
 
+LEATHER = os.path.join(fv.ROOT, "src/main/resources/assets/hexhaki/textures/piece/fleet/sail_leather.png")
+
+
+def leathered(ship, faces, tex):
+    """1.8.9: the backs of a backed ship's banner sails in leather (fleet/SailBacks): the leather laid beside her atlas, their uv on it."""
+    with zipfile.ZipFile(fv.jar()) as z:
+        hers = json.loads(z.read(f"data/hexpiece/ships/{ship}.json"))
+    if not (hers.get("design") or ship in ("vermilion_wyrm", "g8_breakwater")):
+        return faces, tex
+    leather = np.asarray(Image.open(LEATHER).convert("RGBA")).astype(np.float32) / 255.0
+    lh, lw = leather.shape[:2]
+    h, w = tex.shape[:2]
+    wide = np.zeros((max(h, lh), w + lw, 4), np.float32)
+    wide[:h, :w] = tex
+    wide[:lh, w:] = leather
+    out = []
+    for pts, uvs, n, label in faces:
+        if label.startswith("sail") and label.endswith(".south"):
+            u, v = uvs.mean(axis=0)
+            for x0, y0, x1, y1 in hers.get("flag_tiles") or [hers["emblem_tile"]]:
+                if x0 <= u <= x1 and y0 <= v <= y1:
+                    uvs = np.c_[w + (uvs[:, 0] - x0) / (x1 - x0) * lw, (uvs[:, 1] - y0) / (y1 - y0) * lh]
+                    break
+        out.append((pts, uvs, n, label))
+    return out, wide
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     opts = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--") and "=" in a)
@@ -540,6 +567,7 @@ def main():
                 .astype(np.float32) / 255.0
     geo, hidden = fv.carved(geo, hidden, ship, opts.get("figurehead", ""))  # 5.2.6: her figurehead carving
     faces = uv_faces(geo, bones_pose, hidden)
+    faces, tex = leathered(ship, faces, tex)
     dark = set(opts.get("dark", "").split(","))
     glow = (lambda lab: lab.startswith("furniture:") and lab.split(":")[2] in LAMPS and lab.split(":")[1] not in dark)
     if night is not None:

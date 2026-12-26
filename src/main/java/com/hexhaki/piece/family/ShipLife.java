@@ -157,7 +157,9 @@ public final class ShipLife {
         /** To her guns; no cannonball left for them; a sea beast in sight; a fish or a dolphin by her side; at the scrubbing. */
         GUNS, EMPTY, BEAST, FISH, CLEAN,
         /** Tea poured for them; the pans banged for dinner; a letter written to them; the music box wound up; pulled out of the sea (server/DecorServer). */
-        TEA, DINNER, LETTER, TUNE, RESCUED;
+        TEA, DINNER, LETTER, TUNE, RESCUED,
+        /** Told that the family moves to another ship of the player's (server/FamilyShip). */
+        NEWSHIP;
 
         public String key() {
             return this.name().toLowerCase(java.util.Locale.ROOT);

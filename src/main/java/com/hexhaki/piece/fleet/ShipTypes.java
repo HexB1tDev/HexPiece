@@ -185,6 +185,7 @@ public final class ShipTypes {
             case "marine_patrol_brig" -> "g8_breakwater";
             case "pirate_brig" -> "vermilion_wyrm";
             case "kestrel", "crownwake" -> "pipit";
+            case "grand_clover" -> "clover";
             default -> id;
         };
     }
@@ -493,6 +494,7 @@ public final class ShipTypes {
         t.upgradeTo = root.get("upgrade_to") instanceof String s && !s.isEmpty() ? s : null;
         // 1.8.7: a captains' design, and whose figurehead carvings she wears, set where
         t.design = Boolean.TRUE.equals(root.get("design"));
+        t.decksOf = root.get("decks_of") instanceof String s && !s.isEmpty() ? s : id;
         t.carvings = id;
         if (root.get("carvings") instanceof Map<?, ?> carved) {
             Map<String, Object> c = obj(carved, id + ".carvings");
@@ -726,6 +728,7 @@ public final class ShipTypes {
         t.tier = bare.tier;
         t.upgradeTo = bare.upgradeTo;
         t.design = bare.design;
+        t.decksOf = bare.decksOf;
         t.carvings = bare.carvings;
         t.carvingAt = bare.carvingAt;
         t.price = bare.price;

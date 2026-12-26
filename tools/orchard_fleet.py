@@ -7,7 +7,7 @@
 # NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
 # See LICENSE, LEGAL.md and CREDITS.md.
 """The four Orchard hulls (input/orchard/Fleet: Pipit, Clover, Kestrel, Crownwake) as the game sails them: designs of the fleet's three
-sizes, for players alone (fleet/ShipType.design; no NPC sails one).
+sizes, for players alone (fleet/ShipType.design; no NPC sails one). A fifth is grown from one of them ("of": the Clover as a flagship).
 
 Their files stay as they came. This composes, at build time, the fleet pack's entries for each of them (build.FleetPack reads them after
 its own), so that every step the present hulls take is theirs too:
@@ -22,14 +22,16 @@ its own), so that every step the present hulls take is theirs too:
   has), each at a place of the hull's own on a low timber bed that lifts its barrel over her rail. The bed comes and goes with the gun.
 
 The base hull is the pirates' of the same size: the Cinderfin Sloop for the Pipit, the Emberwake Brig for the Clover and the Kestrel, the
-Vermilion Wyrm for the Crownwake. Her figureheads are that hull's fittings, moved to her stem (carvings()).
+Vermilion Wyrm for the Crownwake and the Grand Clover. Her figureheads are that hull's fittings, moved to her stem (carvings()).
 
 Definitions count in blocks (+x starboard, +y up, -z bow), models in sixteenths with x the other way round.
 """
+import base64
 import io
 import json
 import math
 import os
+import zlib
 
 from PIL import Image
 
@@ -61,7 +63,7 @@ DESIGNS = {
         "anchor": (-3.47, 3.42, -7.6), "rail": 2.7, "carving": (0.0, 1.4, -1.6),
     },
     "clover": {
-        "base": "pirate_brig", "tier": 2, "price": 4200, "upgrade_to": "vermilion_wyrm",
+        "base": "pirate_brig", "tier": 2, "price": 4200, "upgrade_to": "grand_clover",
         "guns": broadside([(4.91, 3.0, -8.25), (5.91, 3.0, -1.6), (5.91, 3.0, 0.65)], NUMBERED),
         "anchor": (-5.36, 3.92, -12.0), "rail": 4.46, "carving": (0.0, 1.5, -1.9),
     },
@@ -76,8 +78,22 @@ DESIGNS = {
                  "chaser_port": (-1.9, 8.0, -17.9), "chaser_starboard": (1.9, 8.0, -17.9)},
         "anchor": (-6.99, 7.47, -15.2), "rail": 5.82, "carving": (0.0, 0.3, -2.4),
     },
+    # 1.8.9: the Clover grown into a flagship, her model and her lawn as they are ("of": whose files she is made of), so that her captain
+    # keeps the garden to the end: a flagship's hull and guns, and the Clover's own carvings, which fit her stem
+    "grand_clover": {
+        "of": "clover", "name": "Grand Clover", "base": "vermilion_wyrm", "tier": 3, "price": 16000, "upgrade_to": None,
+        "guns": {**broadside([(4.91, 3.0, -8.25), (5.91, 3.0, -1.6), (5.91, 3.0, 0.65), (5.91, 3.0, 5.15), (6.12, 3.0, 7.4)], NUMBERED),
+                 "chaser_port": (-1.9, 4.5, -12.0), "chaser_starboard": (1.9, 4.5, -12.0)},
+        "anchor": (-5.36, 3.92, -12.0), "rail": 4.46, "carvings": "pirate_brig", "carving": (0.0, 1.5, -1.9),
+    },
 }
-STRENGTH = {"pipit": 450, "clover": 1000, "kestrel": 850, "crownwake": 1400}
+STRENGTH = {"pipit": 450, "clover": 1000, "kestrel": 850, "crownwake": 1400, "grand_clover": 1400}
+
+
+def source(ship):
+    """Whose files a design is made of: her own, or the design's she is grown from."""
+    return DESIGNS[ship].get("of", ship)
+
 
 # The clips a design takes from her base hull (her own keep the rest); a gun's come with the gun.
 BASE_CLIPS = ("turn_port", "turn_starboard", "helm_rotate", "rudder_turn", "lower_anchor", "weigh_anchor", "damage", "sink")
@@ -105,6 +121,11 @@ RISE = 0.5
 LIP = 0.5
 # Her clear floors: the blades of the lawn are no floor (tools/deck_grid.py reads the turf under them).
 LAWN = "lawn_grass"
+# Her turf is laid in her deck: grass on top, and under it the planks of that deck, which are the ceiling of the room below. (The turf's
+# tile in her atlas, and her deck's, both 64 by 64.)
+TURF = "garden"
+TURF_TILE = (0, 128)
+DECK_TILE = (192, 0)
 
 
 def _json(path):
@@ -244,7 +265,7 @@ def _span(solid):
 
 def atlas(ship, base_png):
     """Her atlas for the game: her own, the fleet's cells where hers are empty, the fleet's banner on her heraldic tile and ensign."""
-    own = Image.open(os.path.join(SOURCE, "assets", "hexpiece", "textures", "entity", "ship", ship + ".png")).convert("RGBA")
+    own = Image.open(os.path.join(SOURCE, "assets", "hexpiece", "textures", "entity", "ship", source(ship) + ".png")).convert("RGBA")
     fleet = Image.open(io.BytesIO(base_png)).convert("RGBA")
     if own.size != (512, 512) or fleet.size != own.size:
         raise RuntimeError(f"{ship}: her atlas is {own.size}, the fleet's {fleet.size}")
@@ -268,11 +289,15 @@ def composed(ship, read):
     lift = LIFT[base]
     out = {}
     base_def = json.loads(read(f"{PACK}definitions/{base}.json"))
-    definition = _json(os.path.join(SOURCE, "definitions", ship + ".json"))
+    definition = _json(os.path.join(SOURCE, "definitions", source(ship) + ".json"))
     _, base_geo = _geometry(read(f"{PACK}assets/hexpiece/geo/{base}.geo.json"))
-    with open(os.path.join(SOURCE, "assets", "hexpiece", "geo", ship + ".geo.json"), "rb") as f:
+    with open(os.path.join(SOURCE, "assets", "hexpiece", "geo", source(ship) + ".geo.json"), "rb") as f:
         root, geo = _geometry(f.read())
-    clips = _json(os.path.join(SOURCE, "assets", "hexpiece", "animations", ship + ".animation.json"))
+    clips = _json(os.path.join(SOURCE, "assets", "hexpiece", "animations", source(ship) + ".animation.json"))
+    if source(ship) != ship:
+        geo["description"]["identifier"] = f"geometry.hexpiece.{ship}"
+        clips["animations"] = {n.replace(f"animation.{source(ship)}.", f"animation.{ship}."): c for n, c in clips["animations"].items()}
+        definition["name"] = plan["name"]
     base_clips = json.loads(read(f"{PACK}assets/hexpiece/animations/{base}.animation.json"))["animations"]
     bones = geo["bones"]
     by_name = {b["name"]: b for b in bones}
@@ -286,6 +311,15 @@ def composed(ship, read):
             bone["cubes"] = cubes
         bones.append(bone)
         by_name[name] = bone
+
+    for cube in by_name[TURF]["cubes"] if TURF in by_name else ():
+        for side, face in cube["uv"].items():
+            if side == "up":
+                continue
+            u, v = (a - t for a, t in zip(face["uv"], TURF_TILE))
+            if not (0 <= u <= u + face["uv_size"][0] <= 64 and 0 <= v <= v + face["uv_size"][1] <= 64):
+                raise RuntimeError(f"{ship}: her turf's {side} is not off its tile: {face}")
+            face["uv"] = [u + DECK_TILE[0], v + DECK_TILE[1]]
 
     add("artillery", "visual")
     add("interaction", "visual")
@@ -369,7 +403,9 @@ def composed(ship, read):
         "solids": headroom(raked(definition["solids"])),
         "outfit_slots": slots, "installed_modules": {}, "base_storage_slots": 0,
         "sail_cloth": {"heraldic": list(HERALDIC), "plain": list(PLAIN)},
-        "carvings": {"hull": base, "move": list(plan["carving"])}})
+        "carvings": {"hull": plan.get("carvings", base), "move": list(plan["carving"])}})
+    if source(ship) != ship:
+        definition["decks_of"] = source(ship)
     if plan["upgrade_to"]:
         definition["upgrade_to"] = plan["upgrade_to"]
     out[f"{PACK}definitions/{ship}.json"] = _bytes(definition)
@@ -381,7 +417,7 @@ def composed(ship, read):
 
 
 def entries(read):
-    """{fleet pack entry: bytes} of the four designs; {@code read} gives the pack's own."""
+    """{fleet pack entry: bytes} of every design; {@code read} gives the pack's own."""
     out = {}
     for ship in DESIGNS:
         out.update(composed(ship, read))
@@ -390,22 +426,48 @@ def entries(read):
 
 def icon(ship):
     """Her deed's icon, as it came with her (64 x 64)."""
-    with open(os.path.join(ICONS, ship + ".png"), "rb") as f:
-        return f.read()
+    with open(os.path.join(ICONS, source(ship) + ".png"), "rb") as f:
+        data = f.read()
+    if source(ship) == ship:
+        return data
+    # (a grown design's: the same ship under gilded sails)
+    image = Image.open(io.BytesIO(data)).convert("RGBA")
+    for y in range(image.height):
+        for x in range(image.width):
+            r, g, b, a = image.getpixel((x, y))
+            if a and min(r, g, b) > 120 and max(r, g, b) - min(r, g, b) < 34:
+                image.putpixel((x, y), (min(255, round(r * 1.12)), round(g * 0.90), round(b * 0.42), a))
+    out = io.BytesIO()
+    image.save(out, "PNG", optimize=True)
+    return out.getvalue()
 
 
-def floor_reading(ship, geo_bytes, definition_bytes):
-    """What tools/deck_grid.py reads her floors from: her model without the blades of her lawn (one stands on its turf), and her definition
-    with the room every one of her doors swings in kept clear, as a gun's place is."""
+def floor_reading(geo_bytes):
+    """What tools/deck_grid.py reads her floors from: her model without the blades of her lawn (one stands on its turf)."""
     root, geo = _geometry(geo_bytes)
     for b in geo["bones"]:
         if b["name"] == LAWN:
             b["cubes"] = []
-    definition = json.loads(definition_bytes)
-    swings = []
-    for frame in _json(os.path.join(PLANS, "door_frames", ship + ".json"))["frames"]:
-        lo, hi = frame["swing_reserve"]
-        swings.append({"id": "door/" + frame["id"], "center": [(a + b) / 2 for a, b in zip(lo, hi)],
-                       "half": [abs(b - a) / 2 for a, b in zip(lo, hi)], "rotation_xyz": [0.0, 0.0, 0.0]})
-    definition["outfit_slots"] = definition["outfit_slots"] + [{"socket": "doors", "collision": swings}]
-    return _bytes(root), _bytes(definition)
+    return _bytes(root)
+
+
+def doorways(ship, grid_bytes):
+    """Her floors as tools/deck_grid.py read them, less the room every one of her doors swings in: nothing is set there. (Taken off the
+    floors once they are read: a door is walked through, and what lies behind one is as much hers as the open deck.)"""
+    import numpy as np
+
+    import deck_grid as tool
+    data = json.loads(grid_bytes)
+    res = data["res"]
+    for frame in _json(os.path.join(PLANS, "door_frames", source(ship) + ".json"))["frames"]:
+        lo, hi = ([f(a, b) for a, b in zip(*frame["swing_reserve"])] for f in (min, max))
+        for f in data["floors"]:
+            if not lo[1] - 0.5 <= f["y"] <= hi[1] - 0.5:
+                continue
+            top = np.frombuffer(zlib.decompress(base64.b64decode(f["top"])), "<i2").reshape(f["w"], f["h"]).copy()
+            ix0, ix1 = (min(f["w"], max(0, round((x - f["x0"]) * res))) for x in (lo[0], hi[0]))
+            iz0, iz1 = (min(f["h"], max(0, round((z - f["z0"]) * res))) for z in (lo[2], hi[2]))
+            top[ix0:ix1, iz0:iz1] = tool.NONE
+            f["top"] = tool.packed(top, "<i2")
+            f["walls"] = [w for w in f["walls"] if not (lo[0] <= (w[0] + 0.5) * tool.CELL <= hi[0] and lo[2] <= (w[1] + 0.5) * tool.CELL <= hi[2])]
+    return json.dumps(data, separators=(",", ":")).encode()

@@ -506,12 +506,17 @@ public final class FamilyRoll {
         if (Homefront.home(player, aboard(one, owner)).home() == com.hexhaki.piece.family.Homeward.Home.NONE) {
             return Homefront.NO_HOME;
         }
+        away(one, server, Where.HOME);
+        return one.name + " is on the way home";
+    }
+
+    /** {@code one}, loaded nowhere, is out of the world from now on and at home as soon as {@code where} is there. */
+    static void away(One one, MinecraftServer server, Where where) {
         CompoundTag own = one.tag.m_128469_(OWN);
         own.m_128405_(BODY, ++one.body);
         own.m_128405_(Homefront.SENT, Homefront.THERE);
-        one.where = Where.HOME;
+        one.where = where;
         changed(server);
-        return one.name + " is on the way home";
     }
 
     /** Once a second for each player: their partner is on the roll, and whoever is kept comes home as soon as home is there. */
@@ -559,7 +564,7 @@ public final class FamilyRoll {
             return;
         }
         if (home.home().ship()) {
-            FleetShip ship = ShipBoard.loaded(server, player.m_20148_(), level, home.x(), home.z());
+            FleetShip ship = FamilyShip.loaded(server, player.m_20148_());
             if (ship == null || ship.m_9236_() != level || !ship.ready() || !ship.walkable()) {
                 return;
             }

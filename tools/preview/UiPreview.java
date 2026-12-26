@@ -1299,19 +1299,21 @@ public class UiPreview {
             {"counter-build", 0, 0, false, false, "", null, 640, 360, "", bag},
             {"counter-build-hover", 0, 0, false, false, "", "part:hexhaki:ship_mast", 640, 360, "", bag},
             {"counter-build-open", 0, 7, false, false, "", "part:hexhaki:ship_frame", 640, 360, "hexhaki:ship_hull_flagship,hexhaki:ship_hull_brig", bag},
-            {"counter-build-flagship", 0, 8, false, false, "", "pick:9", 640, 360, "", bag},
+            {"counter-build-flagship", 0, 7, false, false, "", "pick:8", 640, 360, "", bag},
             {"counter-build-finished", 0, 3, false, false, "", "build", 640, 360, "", whole},
             {"counter-build-berth", 0, 1, false, false, "No open water near this yard where she fits", "pick:0", 640, 360, "", bag},
             {"counter-build-creative", 0, 4, false, true, "", "build", 640, 360, "", bag},
-            {"counter-refit", 1, 0, true, false, "", "refit", 640, 360, "", bag},
-            {"counter-refit-none", 1, 0, false, false, "", "hammer", 640, 360, "", bag},
-            {"counter-next", 2, 0, true, false, "", null, 640, 360, "", bag},
-            {"counter-next-creative", 2, 0, true, true, "", "next", 640, 360, "", bag},
+            {"counter-new", 1, 5, false, false, "", "pick:6", 640, 360, "", bag},
+            {"counter-new-flagship", 1, 10, false, false, "", null, 640, 360, "", bag},
+            {"counter-refit", 2, 0, true, false, "", "refit", 640, 360, "", bag},
+            {"counter-refit-none", 2, 0, false, false, "", "hammer", 640, 360, "", bag},
+            {"counter-next", 3, 0, true, false, "", null, 640, 360, "", bag},
+            {"counter-next-creative", 3, 0, true, true, "", "next", 640, 360, "", bag},
             {"counter-small-build", 0, 0, false, false, "", "pick:1", 427, 240, "", bag},
-            {"counter-small-clover", 0, 5, false, false, "", "pick:6", 427, 240, "", bag},
+            {"counter-small-clover", 1, 5, false, false, "", "pick:6", 427, 240, "", bag},
             {"counter-small-open", 0, 7, false, false, "", null, 427, 240, "hexhaki:ship_hull_flagship", bag},
-            {"counter-small-refit", 1, 0, true, false, "", "refit", 427, 240, "", bag},
-            {"counter-small-next", 2, 0, true, false, "", null, 427, 240, "", bag},
+            {"counter-small-refit", 2, 0, true, false, "", "refit", 427, 240, "", bag},
+            {"counter-small-next", 3, 0, true, false, "", null, 427, 240, "", bag},
         };
         for (Object[] shot : shots) {
             com.hexhaki.piece.ui.CounterView.State state = new com.hexhaki.piece.ui.CounterView.State();
@@ -1356,6 +1358,10 @@ public class UiPreview {
             {"shipyard-cutter-creative", "tern_patrol_cutter", java.util.Set.of(), "working", 0, 0, true, "fit:0", 640, 360},
             {"shipyard-small", "marine_patrol_brig", java.util.Set.of("gun__port_1"), "working", 0, 0, false, "fit:1", 427, 240},
             {"shipyard-small-hull", "marine_patrol_brig", java.util.Set.of(), "working", 1, 0, false, "upgrade", 427, 240},
+            // 1.8.9: who lives aboard her: another ship of theirs is home, or she is
+            {"shipyard-family", "clover", java.util.Set.of(), "working", 1, 0, false, "family", 640, 360},
+            {"shipyard-family-hers", "vermilion_wyrm", java.util.Set.of(), "working", 1, 0, false, null, 640, 360},
+            {"shipyard-family-small", "pirate_brig", java.util.Set.of(), "working", 1, 0, false, null, 427, 240},
             // 5.1.3: the Look tab's livery and sail cloth rows (the alternate livery and plain sails chosen), scrolled on the flagship
             {"shipyard-wyrm-look", "vermilion_wyrm", java.util.Set.of(), "working", 2, 0, false, "option:1:0", 640, 360},
             {"shipyard-wyrm-look-scrolled", "vermilion_wyrm", java.util.Set.of(), "working", 2, 3, false, "down", 640, 360},
@@ -1449,6 +1455,7 @@ public class UiPreview {
             state.sails = 1;
             float health = ((String) shot[0]).endsWith("-low") ? 0.22F : ((String) shot[0]).endsWith("-whole") ? 1.0F : 0.82F;
             com.hexhaki.piece.ui.ShipyardView.fill(state, bare, (String) shot[3], installed, options, health, (Boolean) shot[6], false, false, have);
+            state.kin = !((String) shot[0]).startsWith("shipyard-family") ? 0 : ((String) shot[0]).endsWith("-hers") ? 1 : 2;
             yardTab(state, (Integer) shot[4]);
             state.scroll = (Integer) shot[5];
             state.lookScroll = (Integer) shot[5];
@@ -1880,12 +1887,13 @@ public class UiPreview {
         java.util.Map<String, Integer> bag = java.util.Map.of(com.hexhaki.piece.fleet.Shipwright.PLANKS, 64, com.hexhaki.piece.fleet.Shipwright.IRON, 10);
         java.util.function.ToIntFunction<String> have = m -> bag.getOrDefault(m, 0);
         Object[][] shots = {
-            {"shipyard-shape-wyrm", "vermilion_wyrm", "icebreaker", 3, "reshape:3", 640, 360},
+            {"shipyard-shape-wyrm", "vermilion_wyrm", "icebreaker", 0, "reshape:0", 640, 360},
             {"shipyard-shape-sloop", "cinderfin_sloop", "standard", 1, "shape:1", 640, 360},
-            {"shipyard-shape-small", "pirate_brig", "deep_v", 4, "reshape:4", 427, 240},
-            {"shipyard-hull-brig", "pirate_brig", "standard", 1, "reshape:1", 640, 360},
-            {"shipyard-hull-clover", "clover", "standard", 2, "reshape:2", 640, 360},
-            {"shipyard-hull-small", "pipit", "standard", 0, "reshape:0", 427, 240},
+            {"shipyard-shape-small", "pirate_brig", "deep_v", 1, "reshape:1", 427, 240},
+            {"shipyard-ships-brig", "pirate_brig", "standard", 1, "convert:1", 640, 360},
+            {"shipyard-ships-clover", "clover", "standard", 2, "convert:2", 640, 360},
+            {"shipyard-ships-wyrm", "vermilion_wyrm", "standard", 0, "ship:1", 640, 360},
+            {"shipyard-ships-small", "pirate_brig", "standard", 0, "convert:0", 427, 240},
         };
         for (Object[] shot : shots) {
             com.hexhaki.piece.fleet.ShipType bare = com.hexhaki.piece.fleet.ShipTypes.get((String) shot[1]);
@@ -1893,10 +1901,13 @@ public class UiPreview {
             com.hexhaki.piece.ui.ShipyardView.fill(state, bare, "working", java.util.Set.of(), java.util.Map.of(), 0.8F, false, false, false, have,
                 com.hexhaki.piece.fleet.ShipLook.originalPaint(bare), com.hexhaki.piece.fleet.ShipLook.blankFlag(), "Black Pearl", atlas(bare.id),
                 ATLAS_W, ATLAS_H);
+            com.hexhaki.piece.ui.ShipyardView.fillShips(state, bare, have);
             com.hexhaki.piece.ui.ShipyardView.fillShapes(state, bare, (String) shot[2], have);
-            state.tab = com.hexhaki.piece.ui.ShipyardView.STYLE;
+            state.tab = ((String) shot[0]).contains("-ships-") ? com.hexhaki.piece.ui.ShipyardView.SHIPS : com.hexhaki.piece.ui.ShipyardView.STYLE;
             state.style = com.hexhaki.piece.ui.ShipyardView.SHAPE;
             state.shapeTrial = (Integer) shot[3];
+            state.shipTrial = (Integer) shot[3];
+            state.jobs.add(new com.hexhaki.piece.fleet.Workshop.Job(com.hexhaki.piece.fleet.Workshop.FURNITURE, "sea_chest", 200, 400));
             int w = (Integer) shot[5];
             int h = (Integer) shot[6];
             CreationView.Layout layout = CreationView.Layout.of(w, h);

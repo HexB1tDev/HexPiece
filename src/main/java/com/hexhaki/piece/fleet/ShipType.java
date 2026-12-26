@@ -105,6 +105,13 @@ public final class ShipType {
      */
     public String carvings;
     public double[] carvingAt = new double[3];
+    /** 1.8.9: the hull whose decks are hers too (a design grown from another: the same model, the same floors), else her own id. */
+    public String decksOf;
+
+    /** Whether she and {@code other} have the very same decks: whoever and whatever is aboard one stands in the same place on the other. */
+    public boolean sameDecks(ShipType other) {
+        return this.decksOf != null && this.decksOf.equals(other.decksOf);
+    }
     /** 5.0.4: her shipyard price (the catalog's), her base storage slots, her outfit slots, rigs and fitting choices (slot to choice to bones). */
     public int price;
     public int baseStorage;

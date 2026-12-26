@@ -444,9 +444,6 @@ scanned net/minecraft/world/level/block/HorizontalDirectionalBlock none
 scanned net/minecraft/world/level/block/RenderShape none
 scanned net/minecraft/world/level/block/Rotation none
 scanned net/minecraft/world/level/block/SoundType b7fa86d6bc04ed61eb53a6118e1288db051ce215654e5b5fee44dbdeaba84f7e
-scanned net/minecraft/world/level/block/state/BlockBehaviour 502ea6dd01ee4169ab454401104d31c457d468be36ffff4f1d9c4bf76c4ad79a
-added net/minecraft/world/level/block/state/BlockBehaviour isAir boolean isAir(BlockState)
-added net/minecraft/world/level/block/state/BlockBehaviour lootFrom BlockBehaviour.Properties lootFrom(java.util.function.Supplier)
 scanned net/minecraft/world/level/block/state/BlockState 001acd132f6f62756d286710bd43266e2e9f66a976cf57e09b058c1ab5beed52
 scanned net/minecraft/world/level/block/state/properties/BedPart none
 scanned net/minecraft/world/level/chunk/ChunkAccess bd0f633ee081f47cba5d93dd0034a15444df699f0ff5619bb65f25fbb8fe83f5
@@ -467,8 +464,6 @@ added net/minecraft/world/level/levelgen/structure/templatesystem/StructureTempl
 added net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate processEntityInfos List processEntityInfos(StructureTemplate,LevelAccessor,BlockPos,StructurePlaceSettings,List)
 added net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate transformedVec3d Vec3 transformedVec3d(StructurePlaceSettings,Vec3)
 scanned net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplateManager none
-scanned net/minecraft/world/level/material/Fluid 5ebc222043b146e88df9db11e44c42a2e3b28abdea17f5d0d12dadc9b8edb1c8
-added net/minecraft/world/level/material/Fluid getFluidType net.minecraftforge.fluids.FluidType getFluidType()
 scanned net/minecraft/world/level/material/FluidState d1de9904ff9c2b1bf00f870df337b5718e7ec9e73787a8f88b7b28cf8cc80903
 scanned net/minecraft/world/level/material/FogType none
 scanned net/minecraft/world/level/material/MapColor none

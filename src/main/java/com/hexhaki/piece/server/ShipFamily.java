@@ -34,9 +34,9 @@ import net.minecraft.world.level.saveddata.SavedData;
 
 /**
  * Who lives aboard a player's ship, and what the voyage has them say. One asked aboard (a partner, a child, a friend) keeps the player's
- * id ({@link #ABOARD}): home is that player's ship, whichever it is, so a new hull needs nothing told. They are brought back aboard when
- * they are off her and near, never fall to a blow while aboard, and when she goes down they are kept with the world ({@link Kept}) until
- * the player stands on the deck of another ship.
+ * id ({@link #ABOARD}): home is that player's ship, so a new hull needs nothing told; of several, the one {@link FamilyShip} has written down,
+ * and she alone. They are brought back aboard when they are off her and near, never fall to a blow while aboard, and when she goes down
+ * they are kept with the world ({@link Kept}) until the player stands on the deck of another ship.
  */
 public final class ShipFamily {
     /** On one who lives aboard: whose ship; that they asked to go ashore, and wait for the player to stand on land. */
@@ -72,6 +72,8 @@ public final class ShipFamily {
         long fishAt;
         int beast = -1;
         long beastAt;
+        /** Her owner was told once that the family lives aboard another ship of theirs. */
+        boolean told;
         long emptyAt = Long.MIN_VALUE / 2;
     }
 
@@ -92,9 +94,9 @@ public final class ShipFamily {
         return npc.getPersistentData().m_128461_(ABOARD);
     }
 
-    /** Whether {@code npc} lives aboard {@code ship}. */
+    /** Whether {@code npc} lives aboard {@code ship}: aboard her owner's ship, and she is the one the family has. */
     public static boolean livesAboard(LivingEntity npc, FleetShip ship) {
-        return ship.owner != null && !ship.natural && kind(npc) && ship.owner.toString().equals(homeOf(npc));
+        return ship.owner != null && !ship.natural && kind(npc) && ship.owner.toString().equals(homeOf(npc)) && FamilyShip.is(ship);
     }
 
     /** Whether {@code npc} was told to follow its player, and does. */
@@ -222,43 +224,54 @@ public final class ShipFamily {
 
     // ------------------------------------------------------------------------------------------------------ coming and going
 
-    /** What the talk may offer: 0 nothing, 1 to come and live aboard, 2 to live ashore again. */
+    /** What the talk may offer: 0 nothing, 1 to come and live aboard, 2 to live ashore again, 3 that or to move to the player's other ship. */
     static int offered(ServerPlayer player, LivingEntity npc, int regard) {
         if (!kind(npc)) {
             return 0;
         }
         String home = homeOf(npc);
         if (home.equals(player.m_20148_().toString())) {
-            return 2;
+            return FamilyShip.other(player) != null ? 3 : 2;
         }
         boolean mine = FamilyServer.stage(player, npc) > 0 || npc instanceof Child;
         boolean friend = npc instanceof Civilian && regard >= ShipLife.TRUST && !FamilyServer.taken(npc, player);
         return home.isEmpty() && (mine || friend) && shipNear(player) != null ? 1 : 0;
     }
 
-    /** The player's own ship afloat within reach of them, or null. */
+    /** The player's own ship they are on, else the nearest of theirs afloat within reach of them, or null. */
     static FleetShip shipNear(ServerPlayer player) {
         if (!(player.m_9236_() instanceof ServerLevel level)) {
             return null;
+        }
+        FleetShip on = player.m_20202_() instanceof FleetShip seat ? seat : Decks.aboard(player);
+        if (on != null && ShipBoard.afloat(on, player.m_20148_())) {
+            return on;
         }
         FleetShip ship = ShipBoard.loaded(level.m_7654_(), player.m_20148_(), level, player.m_20185_(), player.m_20189_());
         return ship != null && ship.m_9236_() == level && ship.m_20280_(player) <= ShipLife.ASK_REACH * ShipLife.ASK_REACH ? ship : null;
     }
 
-    /** {@code npc} asked to live aboard {@code player}'s ship: brought to her deck if there is room; its answer. */
+    /**
+     * {@code npc} asked to live aboard {@code player}'s ship: brought to her deck if there is room; its answer. The family lives together: one
+     * more comes to the ship the others have, or, where she is not at hand, the others to the ship {@code npc} was asked aboard of.
+     */
     static String moveIn(ServerPlayer player, LivingEntity npc) {
         FleetShip ship = shipNear(player);
         if (ship == null || !(npc instanceof Mob mob)) {
             return line(npc, player, ShipLife.Word.FULL);
         }
-        if (who(npc).equals("friend")) {
-            int friends = 0;
-            for (Mob other : hers(ship, (ServerLevel) ship.m_9236_())) {
-                friends += who(other).equals("friend") ? 1 : 0;
-            }
-            if (friends >= ShipLife.friends(ship.type.tier)) {
-                return line(npc, player, ShipLife.Word.FULL);
-            }
+        net.minecraft.server.MinecraftServer server = player.m_284548_().m_7654_();
+        FleetShip home = FamilyShip.loaded(server, player.m_20148_());
+        boolean alone = FamilyShip.living(server, player.m_20148_(), false, npc) == 0;
+        boolean near = home != null && home.m_9236_() == player.m_9236_() && home.m_20280_(player) <= ShipLife.ASK_REACH * ShipLife.ASK_REACH;
+        FleetShip to = alone || !near ? ship : home;
+        if (who(npc).equals("friend") && FamilyShip.living(server, player.m_20148_(), true, npc) >= ShipLife.friends(to.type.tier)) {
+            return line(npc, player, ShipLife.Word.FULL);
+        }
+        if (alone) {
+            FamilyShip.claims(player, to);
+        } else if (to != home) {
+            FamilyShip.moves(player, to);
         }
         CompoundTag data = npc.getPersistentData();
         data.m_128359_(ABOARD, player.m_20148_().toString());
@@ -274,10 +287,20 @@ public final class ShipFamily {
         return line(npc, player, ShipLife.Word.MOVEIN);
     }
 
-    /** {@code child} of the player of UUID {@code parent} (as text), born where {@code mother} is: aboard that player's own ship, it lives there. */
+    /** {@code npc}, who lives aboard, told that the family moves to {@code player}'s other ship: everyone does; its answer. */
+    static String movesShip(ServerPlayer player, LivingEntity npc) {
+        FleetShip ship = FamilyShip.other(player);
+        if (ship == null) {
+            return line(npc, player, ShipLife.Word.FULL);
+        }
+        FamilyShip.moves(player, ship);
+        return line(npc, player, ShipLife.Word.NEWSHIP);
+    }
+
+    /** {@code child} of the player of UUID {@code parent} (as text), born where {@code mother} is: aboard the ship the family lives on, it lives there. */
     static void born(LivingEntity mother, Child child, String parent) {
         FleetShip ship = mother.m_20202_() instanceof FleetShip seat ? seat : Decks.aboard(mother);
-        if (ship != null && ship.owner != null && !ship.natural && ship.owner.toString().equals(parent)) {
+        if (ship != null && ship.owner != null && !ship.natural && ship.owner.toString().equals(parent) && FamilyShip.is(ship)) {
             child.getPersistentData().m_128359_(ABOARD, parent);
             child.follow(false);
         }
@@ -327,6 +350,13 @@ public final class ShipFamily {
         if (ownerAboard || owner != null && owner.m_20202_() == ship) {
             back(ship, level, owner);
         }
+        int kin = FamilyShip.kin(ship, level);
+        ship.kinStamp(kin);
+        if (kin == com.hexhaki.piece.family.HomeShip.ELSEWHERE && ownerAboard && !v.told) {
+            v.told = true;
+            Say.to(owner, Say.SEA, "The family lives aboard " + FamilyShip.named(level.m_7654_(), ship.owner),
+                "tell one of them to change ships, or press Move in on this one's Ship page");
+        }
         List<Mob> hers = hers(ship, level);
         for (Mob mob : hers) {
             if (mob.getPersistentData().m_128471_(LEAVING) && owner != null && !ownerAboard && owner.m_9236_() == level && owner.m_20096_()
@@ -336,7 +366,7 @@ public final class ShipFamily {
                 mob.m_6021_(owner.m_20185_(), owner.m_20186_(), owner.m_20189_());
                 continue;
             }
-            if (!heels(mob) && Decks.aboard(mob) != ship && mob.m_20202_() != ship && !CarryServer.carried(mob) && !talking(mob, now) && !RomanceActs.holds(mob)) {
+            if (Decks.aboard(mob) != ship && mob.m_20202_() != ship && fetched(mob, now)) {
                 ship.bringAboard(mob);
             }
         }
@@ -344,6 +374,11 @@ public final class ShipFamily {
         if (!people.isEmpty()) {
             speak(ship, level, v, people, now);
         }
+    }
+
+    /** Whether {@code mob}, off the ship it lives aboard, is free to be brought back to her: nobody it follows, talks with or is held by. */
+    static boolean fetched(Mob mob, long now) {
+        return !heels(mob) && !CarryServer.carried(mob) && !talking(mob, now) && !RomanceActs.holds(mob);
     }
 
     /** What has changed about the voyage said by one of them near a player, another answering; else an everyday word now and then. */
@@ -537,6 +572,10 @@ public final class ShipFamily {
             return;
         }
         VOYAGES.remove(ship.m_20148_());
+        if (!FamilyShip.is(ship)) {
+            visitors(ship, level);
+            return;
+        }
         Kept kept = kept(level);
         ServerPlayer owner = level.m_7654_().m_6846_().m_11259_(ship.owner);
         String word = "";
@@ -566,13 +605,29 @@ public final class ShipFamily {
         }
     }
 
-    /** Those kept since her owner's last ship went down come aboard {@code ship}. */
+    /** {@code ship}, not the one the family has, goes down with some of them aboard: they are back on theirs. */
+    private static void visitors(FleetShip ship, ServerLevel level) {
+        FleetShip home = FamilyShip.loaded(level.m_7654_(), ship.owner);
+        for (Mob mob : level.m_6443_(Mob.class, ship.m_20191_().m_82400_(ShipLife.FETCH), m -> m.m_6084_() && kind(m)
+            && ship.owner.toString().equals(homeOf(m)) && (m.m_20202_() == ship || Decks.aboard(m) == ship))) {
+            ship.rise(mob);
+            mob.m_8127_();
+            if (home != null && home.m_9236_() == level && home.walkable()) {
+                home.bringAboard(mob);
+            } else {
+                FamilyRoll.keeps(mob, FamilyRoll.Where.ABOARD, level, level.m_46467_());
+            }
+        }
+    }
+
+    /** Those kept since her owner's last ship went down come aboard {@code ship}: the family lives on her from now on. */
     private static void back(FleetShip ship, ServerLevel level, ServerPlayer owner) {
         Kept kept = kept(level);
         List<CompoundTag> people = kept.people.get(ship.owner);
         if (people == null || people.isEmpty() || !ship.walkable()) {
             return;
         }
+        FamilyShip.claims(owner, ship);
         List<CompoundTag> still = new ArrayList<>();
         LivingEntity last = null;
         for (CompoundTag tag : people) {

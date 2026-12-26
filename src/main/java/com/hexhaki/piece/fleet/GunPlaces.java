@@ -443,15 +443,23 @@ public final class GunPlaces {
         return null;
     }
 
-    /** Whether {@code piece} set at {@code id} would stand in one of her guns that is away from its home (her grid keeps their homes free). */
+    /** Whether {@code piece} set at {@code id} would stand in one of her guns or where its gunner does (her grid has only her hull in it). */
     public static boolean inWay(ShipType now, Dockyard.Rooms rooms, String id, String piece) {
-        if (now.gunPlaces.isEmpty() || rooms == null) {
+        return inWay(now, rooms, now.furniture, id, piece);
+    }
+
+    /** As above, {@code furniture} aboard her with it. */
+    static boolean inWay(ShipType now, Dockyard.Rooms rooms, Map<String, String> furniture, String id, String piece) {
+        if (now.installed.isEmpty() || rooms == null) {
             return false;
         }
-        Dockyard.Socket s = rooms.socket(now.furniture, id, piece);
+        Dockyard.Socket s = rooms.socket(furniture, id, piece);
         for (Prism q : s == null ? List.<Prism>of() : Dockyard.solids(s, Dockyard.piece(piece))) {
-            for (String socket : now.gunPlaces.keySet()) {
+            for (String socket : now.installed) {
                 ShipType.Slot slot = now.slot(socket);
+                if (!holds(slot)) {
+                    continue;
+                }
                 ShipType.Gun g = live(now, slot);
                 Prism foot = footing(slot, g);
                 ShipType.Point o = now.points.get(g.operator());
@@ -567,16 +575,32 @@ public final class GunPlaces {
             for (Map.Entry<String, String> e : now.furniture.entrySet()) {
                 p.take(now.furniture, e.getKey(), e.getValue());
             }
-            for (ShipType.Slot slot : now.slots) {
-                Place at = now.gunPlaces.get(slot.socket());
-                if (at != null) {
-                    p.take(at.floor(), footing(slot, live(now, slot)));
+            for (String socket : now.installed) {
+                ShipType.Slot slot = now.slot(socket);
+                Place at = now.gunPlaces.get(socket);
+                int floor = at != null ? at.floor() : holds(slot) ? floor(rooms, slot.anchor()) : -1;
+                if (floor >= 0) {
+                    p.take(floor, footing(slot, live(now, slot)));
                 }
             }
             ways = p;
             waysOf = now.key;
         }
         return ways;
+    }
+
+    /** The floor of hers a home at {@code at} stands on (-1: none of them). */
+    private static int floor(Dockyard.Rooms rooms, double[] at) {
+        int best = -1;
+        double off = 1.0;
+        for (DeckGrid.Floor f : rooms.grid.floors) {
+            double d = Math.abs(f.y - at[1]);
+            if (d < off && at[0] >= f.x0 && at[2] >= f.z0 && at[0] <= f.x0 + (double) f.w / rooms.grid.res && at[2] <= f.z0 + (double) f.h / rooms.grid.res) {
+                off = d;
+                best = f.index;
+            }
+        }
+        return best;
     }
 
     // ------------------------------------------------------------------------------------------------------------ aiming

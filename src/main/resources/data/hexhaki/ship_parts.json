@@ -18,7 +18,7 @@
       "pattern": ["pFp", "BkB"]},
     {"id": "ship_hull_brig", "name": "Brig Hull", "note": "For an Emberwake Brig, a Galeguard Patrol Brig, a Clover or a Kestrel.", "stack": 1,
       "pattern": ["FpF", "pGp", "kGk"]},
-    {"id": "ship_hull_flagship", "name": "Flagship Hull", "note": "For the Vermilion Wyrm, the G-8 Breakwater or the Crownwake.", "stack": 1,
+    {"id": "ship_hull_flagship", "name": "Flagship Hull", "note": "For a Vermilion Wyrm, a G-8 Breakwater, a Crownwake or a Grand Clover.", "stack": 1,
       "pattern": ["GFG", "pXp", "GkG"]}
   ],
   "ships": {
@@ -31,13 +31,14 @@
     "pipit": {"hull": "ship_hull_sloop", "pattern": ["fMS", "hHa", " G "]},
     "clover": {"hull": "ship_hull_brig", "pattern": ["MeM", "SGS", "hHa"]},
     "kestrel": {"hull": "ship_hull_brig", "pattern": ["MfM", "SGS", "hHa"]},
-    "crownwake": {"hull": "ship_hull_flagship", "pattern": ["MMM", "SGS", "hHa"]}
+    "crownwake": {"hull": "ship_hull_flagship", "pattern": ["MMM", "SGS", "hHa"]},
+    "grand_clover": {"hull": "ship_hull_flagship", "pattern": ["MMM", "SES", "hHa"]}
   },
   "key": {
     "P": "#minecraft:planks", "L": "#minecraft:logs", "C": "#minecraft:wool",
     "s": "minecraft:stick", "t": "minecraft:string", "c": "minecraft:chain",
     "i": "minecraft:iron_ingot", "n": "minecraft:iron_nugget", "B": "minecraft:iron_block", "g": "minecraft:gold_ingot", "G": "minecraft:gold_block",
-    "1": "minecraft:black_banner", "2": "minecraft:white_banner", "f": "minecraft:feather", "e": "minecraft:emerald",
+    "1": "minecraft:black_banner", "2": "minecraft:white_banner", "f": "minecraft:feather", "e": "minecraft:emerald", "E": "minecraft:emerald_block",
     "k": "hexhaki:ship_keel", "F": "hexhaki:ship_frame", "p": "hexhaki:ship_planking",
     "M": "hexhaki:ship_mast", "S": "hexhaki:ship_sail", "h": "hexhaki:ship_wheel", "a": "hexhaki:ship_anchor",
     "H": "the hull", "X": "hexhaki:ship_hull_brig"

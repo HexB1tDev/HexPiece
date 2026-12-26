@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "MMM",
+    "SES",
+    "hHa"
+  ],
+  "key": {
+    "M": {
+      "item": "hexhaki:ship_mast"
+    },
+    "S": {
+      "item": "hexhaki:ship_sail"
+    },
+    "E": {
+      "item": "minecraft:emerald_block"
+    },
+    "h": {
+      "item": "hexhaki:ship_wheel"
+    },
+    "H": {
+      "item": "hexhaki:ship_hull_flagship"
+    },
+    "a": {
+      "item": "hexhaki:ship_anchor"
+    }
+  },
+  "result": {
+    "item": "hexhaki:fleet_grand_clover",
+    "count": 1
+  }
+}

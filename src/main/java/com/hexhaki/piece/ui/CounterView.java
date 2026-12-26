@@ -22,9 +22,9 @@ import java.util.function.ToIntFunction;
 /**
  * The shipwright's counter, drawn (pure: previewed by tools/preview/UiPreview "counter", run by client/fleet/CounterScreen, which draws the
  * hull itself turning in the stage this leaves for it). The shipyard menu's parchment over the sea at dusk, the shipwright's name over it
- * and three tabs. Build a ship: the yard's hulls by size, the pirates' beside the Marines' and the captains' designs of that size under
- * them, the picked one's facts and the crafting grid she is put together on, each part one has in it, what is missing in red; Launch puts her in the water at the yard's berth, from her parts or as
- * a finished ship in the pack. Refit my ship: one's own ship at this dock (the hammer's menu without the hammer), and the hammer itself.
+ * and four tabs. Build a ship: the yard's hulls by size, the pirates' beside the Marines', the picked one's facts and the crafting grid
+ * she is put together on, each part one has in it, what is missing in red; Launch puts her in the water at the yard's berth, from her
+ * parts or as a finished ship in the pack. New ships: the same for the captains' designs (fleet/ShipType.design). Refit my ship: one's own ship at this dock (the hammer's menu without the hammer), and the hammer itself.
  * Next hull: her line's next hull, for that hull and the parts she carries more of, her old hull given back. A part under the mouse shows
  * how it is made on the stage; clicked, it stays there and its own parts can be looked into. Every button one cannot use is greyed, its
  * reason in red beside it.
@@ -33,10 +33,12 @@ public final class CounterView {
     private CounterView() {
     }
 
-    public static final String[] TABS = {"Build a ship", "Refit my ship", "Next hull"};
+    public static final String[] TABS = {"Build a ship", "New ships", "Refit my ship", "Next hull"};
     public static final int BUILD = 0;
-    public static final int REFIT = 1;
-    public static final int NEXT = 2;
+    /** 1.8.9: the captains' designs, on a tab of their own beside the pirates' and the Marines' hulls. */
+    public static final int NEW = 1;
+    public static final int REFIT = 2;
+    public static final int NEXT = 3;
     static final int LINE = 11;
     static final int GREEN = 0xFF2F6B2F;
 
@@ -171,26 +173,37 @@ public final class CounterView {
         return new int[] {col[2] - w, col[3] - 17, col[2], col[3] - 1};
     }
 
+    /** Whether the open tab builds ships (Build a ship, New ships). */
+    static boolean builds(State s) {
+        return s.tab == BUILD || s.tab == NEW;
+    }
+
+    /** Whether hull {@code i} of the yard's is one the open tab shows: a design on New ships, any other on Build a ship. */
+    static boolean here(State s, int i) {
+        ShipType t = ShipTypes.get(s.hulls.get(i).id());
+        return (t != null && t.design) == (s.tab == NEW);
+    }
+
     /** The size of hull shown (a tier: the picked hull's). */
     static int size(State s) {
         return s.hulls.isEmpty() ? 1 : s.hulls.get(s.pick).facts().tier();
     }
 
-    /** The hulls of the size shown, by their place among the yard's. */
+    /** The open tab's hulls of the size shown, by their place among the yard's. */
     static List<Integer> shownHulls(State s) {
         List<Integer> out = new ArrayList<>();
         for (int i = 0; i < s.hulls.size(); i++) {
-            if (s.hulls.get(i).facts().tier() == size(s)) {
+            if (s.hulls.get(i).facts().tier() == size(s) && here(s, i)) {
                 out.add(i);
             }
         }
         return out;
     }
 
-    /** The first hull of size {@code tier} on the counter (-1: none). */
+    /** The open tab's first hull of size {@code tier} (-1: none). */
     static int first(State s, int tier) {
         for (int i = 0; i < s.hulls.size(); i++) {
-            if (s.hulls.get(i).facts().tier() == tier) {
+            if (s.hulls.get(i).facts().tier() == tier && here(s, i)) {
                 return i;
             }
         }
@@ -206,15 +219,15 @@ public final class CounterView {
         return new int[] {x, col[1], x + w, col[1] + (roomy(l) ? 13 : 11)};
     }
 
-    /** The cards' rows under the sizes: two columns of them. */
-    static final int ROWS = 2;
+    /** The cards' rows under the sizes: a tab has at most two hulls of a size, side by side. */
+    static final int ROWS = 1;
 
     /** Whether the counter has room for a card's picture, the facts and the parts' names. */
     static boolean roomy(CreationView.Layout l) {
         return column(l)[3] - column(l)[1] >= 170;
     }
 
-    /** The {@code k}-th card of the size shown: the pirates' hull on the left, the Marines' on the right, the designs of that size under them. */
+    /** The {@code k}-th card of the size shown: the pirates' hull on the left, the Marines' on the right; the designs in their own order. */
     static int[] card(CreationView.Layout l, int k) {
         int[] col = column(l);
         int gap = 6;
@@ -300,7 +313,7 @@ public final class CounterView {
             }
             return CreationView.inside(back(l), x, y) ? "back" : null;
         }
-        if (s.tab == BUILD) {
+        if (builds(s)) {
             for (int tier = 1; tier <= Shipyard.SIZES; tier++) {
                 if (first(s, tier) >= 0 && CreationView.inside(sizeTab(l, tier), x, y)) {
                     return "size:" + tier;
@@ -416,7 +429,7 @@ public final class CounterView {
         if (!s.open.isEmpty()) {
             return "";
         }
-        if (s.tab == BUILD) {
+        if (builds(s)) {
             return s.hulls.isEmpty() ? "" : s.hulls.get(s.pick).id();
         }
         if (s.tab == NEXT && s.next != null) {
@@ -425,14 +438,29 @@ public final class CounterView {
         return s.ship >= 0 ? s.shipType : "";
     }
 
+    /** Tab {@code tab} opened: on one that builds, the hull picked is one of its own, of the size picked before where it has one. */
+    public static void open(State s, int tab) {
+        int tier = size(s);
+        s.tab = tab;
+        s.open.clear();
+        if (builds(s) && !s.hulls.isEmpty() && !here(s, s.pick)) {
+            for (int k = 0; k <= Shipyard.SIZES; k++) {
+                int at = first(s, k == 0 ? tier : k);
+                if (at >= 0) {
+                    s.pick = at;
+                    break;
+                }
+            }
+        }
+    }
+
     /** A click: true if it changed the counter here (the screen sends what asks the server). */
     public static boolean click(State s, String what) {
         if (what == null) {
             return false;
         }
         if (what.startsWith("tab:")) {
-            s.tab = Math.max(0, Math.min(TABS.length - 1, Integer.parseInt(what.substring(4))));
-            s.open.clear();
+            open(s, Math.max(0, Math.min(TABS.length - 1, Integer.parseInt(what.substring(4)))));
             return true;
         }
         if (what.startsWith("size:")) {
@@ -490,7 +518,7 @@ public final class CounterView {
         if (part != null) {
             recipe(c, l, s, part, hover);
         }
-        if (s.tab == BUILD) {
+        if (builds(s)) {
             build(c, l, s, hover);
         } else if (s.tab == REFIT) {
             refit(c, l, s, hover);

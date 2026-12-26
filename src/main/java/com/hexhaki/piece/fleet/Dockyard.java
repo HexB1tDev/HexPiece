@@ -1152,12 +1152,19 @@ public final class Dockyard {
      * to new, for every piece that found one (the rest are given back). 1.8.7: aboard a design her ways stay open ({@link Passage}).
      */
     public static Map<String, String> moved(Rooms from, Map<String, String> furniture, Rooms to, Map<String, String> into) {
+        return moved(from, furniture, to, into, null);
+    }
+
+    /** As above, clear of the guns {@code armed} carries (the new hull with the guns that go across; null: none). */
+    static Map<String, String> moved(Rooms from, Map<String, String> furniture, Rooms to, Map<String, String> into, ShipType armed) {
         Map<String, String> out = new LinkedHashMap<>();
         if (to == null || from == null) {
             return out;
         }
         ShipType hull = ShipTypes.get(to.ship);
-        Passage ways = hull != null && hull.bare.design && from.grid != to.grid && !furniture.isEmpty() ? new Passage(to, hull.bare) : null;
+        ShipType before = ShipTypes.get(from.ship);
+        boolean same = from.grid == to.grid || hull != null && before != null && !from.ship.equals(to.ship) && hull.bare.sameDecks(before.bare);
+        Passage ways = hull != null && hull.bare.design && !same && !furniture.isEmpty() ? new Passage(to, hull.bare) : null;
         // bases before what stands on them (a base's socket is shorter)
         List<String> order = new ArrayList<>(furniture.keySet());
         order.sort(java.util.Comparator.comparingInt(String::length).thenComparing(s -> s));
@@ -1170,9 +1177,9 @@ public final class Dockyard {
             int turn = DeckGrid.turnOf(was.yaw());
             String at = null;
             Place old = place(id);
-            if (from.grid == to.grid && (old.kind != TOP || id.equals(old.id) && out.containsKey(old.base) && out.get(old.base).equals(old.base))
-                && refused(to, into, id, piece) == null) {
-                at = id; // the same hull: where it stood
+            if (same && (old.kind != TOP || id.equals(old.id) && out.containsKey(old.base) && out.get(old.base).equals(old.base))
+                && refused(to, into, id, piece) == null && (armed == null || !GunPlaces.inWay(armed, to, into, id, piece))) {
+                at = id; // the same hull, or her own decks grown stronger (1.8.9): where it stood
             }
             if (at == null && old.kind == TOP && out.containsKey(old.base)) {
                 for (int k = 0; k < 4 && at == null; k++) {
@@ -1185,7 +1192,7 @@ public final class Dockyard {
             if (at == null) {
                 DeckGrid.Floor f = from.floorOf(id);
                 at = nearest(to, into, piece, was.x(), was.y(), was.z(), turn, f == null ? null : f.name,
-                    place -> ways == null || ways.lets(into, place, piece));
+                    place -> (ways == null || ways.lets(into, place, piece)) && (armed == null || !GunPlaces.inWay(armed, to, into, place, piece)));
             }
             if (at != null) {
                 if (ways != null) {

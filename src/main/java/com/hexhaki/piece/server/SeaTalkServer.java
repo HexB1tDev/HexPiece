@@ -285,8 +285,9 @@ public final class SeaTalkServer {
                 send(player, npc, after, new SeaTalk.Page(reply.line(), lessons.choices(), lessons.labels()), Mode.LESSONS);
                 return;
             }
-            case MOVE_IN, MOVE_OUT -> {
-                String said = reply.effect() == SeaTalk.Effect.MOVE_IN ? ShipFamily.moveIn(player, npc) : ShipFamily.moveOut(player, npc);
+            case MOVE_IN, MOVE_OUT, MOVE_SHIP -> {
+                String said = reply.effect() == SeaTalk.Effect.MOVE_IN ? ShipFamily.moveIn(player, npc)
+                    : reply.effect() == SeaTalk.Effect.MOVE_OUT ? ShipFamily.moveOut(player, npc) : ShipFamily.movesShip(player, npc);
                 if (npc instanceof Child child && !child.age().talks()) {
                     said = com.hexhaki.piece.family.ChildLines.of(child.age(), ShipFamily.homeOf(npc).isEmpty() || reply.effect() == SeaTalk.Effect.MOVE_OUT
                         ? com.hexhaki.piece.family.ChildLines.When.ASHORE : com.hexhaki.piece.family.ChildLines.When.ABOARD, c.seed() + c.regard(), "");

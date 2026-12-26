@@ -2,7 +2,7 @@
 # who word tempers | line
 #   who: partner, friend, child, grown (a child grown up)
 #   word: movein full ashore depart land opensea fast storm calm battle won morning night idle kissed sunk back guns empty beast fish clean
-#         tea dinner letter tune rescued
+#         tea dinner letter tune rescued newship
 #   tempers: kind timid gruff chatty shrewd (townsfolk), rowdy cunning loyal (pirates), dutiful stern easy (marines), cheerful shy cheeky
 #            (children); a comma list, or *
 #   {player} what they call the player; {it} what was seen in the sea, with its article ("a cod", "an octopus": fish and beast alone)
@@ -127,6 +127,11 @@ partner sunk gruff | Well. That's one way to get out of sanding the rail.
 partner sunk kind | Everyone's here, I counted twice. Come and find us.
 partner back rowdy | HAHA! You can sink the ship, you can't sink US!
 partner back kind | You look tired. Did you sleep at all without us?
+partner newship * | This one? All right. Give me a minute to fetch the good blankets.
+partner newship * | A change of decks! I get to pick our cabin this time.
+partner newship * | Then that's home. Wherever you hang your coat, {player}.
+partner newship gruff | Fine. But you're carrying the heavy trunk.
+partner newship chatty | Oh, I've had my eye on her! Wait until you hear what I'm doing with the stern windows.
 
 # ------------------------------------------------------------------ a friend
 friend movein * | Live aboard? With you? Give me a moment to fetch my things!
@@ -217,6 +222,9 @@ friend idle loyal | You ever need someone at your back, you shout. That's all.
 friend kissed * | I saw nothing! I was looking at that very interesting cloud!
 friend kissed * | About time. We had a bet going.
 friend back chatty | We told stories in that longboat the whole night. You were in most of them.
+friend newship * | Changing ships? I'll get my hammock.
+friend newship * | Aye. She looks like she can take a wave.
+friend newship chatty | A new deck! I'll have a new favorite spot by supper, you'll see.
 
 # ------------------------------------------------------------------ a child
 child movein * | We're gonna live on the SHIP?! For real?!
@@ -299,6 +307,9 @@ child kissed cheeky | I'm telling the whole crew.
 child kissed shy | *covers eyes, peeks through fingers*
 child sunk cheeky | I went down with the ship! Almost! Well, I got my feet wet.
 child back cheeky | Dibs on EVERYTHING.
+child newship * | We're moving ships? Can I run over first? Can I?
+child newship * | I call the top bunk! They're all my top bunks!
+child newship shy | Can my shell collection come too?
 
 # ------------------------------------------------------------------ a grown child
 grown movein * | Back aboard with you? I thought you'd never ask, {player}.
@@ -333,6 +344,8 @@ grown idle shy | I like it best when it's all of us and nobody's in a hurry.
 grown kissed * | You know I'm standing right here. Both of you know that.
 grown sunk * | We're all safe, {player}. I counted heads, like you showed me.
 grown back * | New ship, same crew. That's all I wanted.
+grown newship * | Got it. I'll bring everyone's things across.
+grown newship * | She's a fine one, {player}. Good choice.
 
 # ------------------------------------------------------------------ at the guns, on lookout, at the scrubbing
 partner guns * | You steer, love. I've got this one.

@@ -56,7 +56,7 @@ def jar():
 
 def atlas(ship):
     """The hull whose atlas {ship} is drawn with in the jar (fleet/ShipTypes.atlas)."""
-    return {"marine_patrol_brig": "g8_breakwater", "pirate_brig": "vermilion_wyrm", "kestrel": "pipit", "crownwake": "pipit"}.get(ship, ship)
+    return {"marine_patrol_brig": "g8_breakwater", "pirate_brig": "vermilion_wyrm", "kestrel": "pipit", "crownwake": "pipit", "grand_clover": "clover"}.get(ship, ship)
 
 
 def pack(ship, rig="working"):

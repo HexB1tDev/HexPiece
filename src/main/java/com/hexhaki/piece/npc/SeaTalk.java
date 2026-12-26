@@ -107,6 +107,8 @@ public final class SeaTalk {
         /** Living aboard the player's ship (server/ShipFamily): asked to, and to live ashore again. */
         ABOARD("Come live aboard with me."),
         ASHORE("Let's find you a home ashore."),
+        /** The family moves to the player's other ship (server/FamilyShip). */
+        NEW_SHIP("We're changing ships. This one is home now."),
         /** Which kiss (npc/Kiss, in its order). */
         KISS_LIPS("On the lips."),
         KISS_CHEEK("On my cheek."),
@@ -236,8 +238,8 @@ public final class SeaTalk {
         SHIPYARD,
         /** 5.4.7: the cook's menu opens (server/GalleyServer). */
         GALLEY,
-        /** They move aboard the player's ship; they ask to be set down ashore. */
-        MOVE_IN, MOVE_OUT,
+        /** They move aboard the player's ship; they ask to be set down ashore; the whole family moves to the player's other ship. */
+        MOVE_IN, MOVE_OUT, MOVE_SHIP,
         /** The page of kisses. */
         KISSES,
         /** The player's little one picked up. */
@@ -284,7 +286,7 @@ public final class SeaTalk {
         public static final int HERE = 16;
         public static final int WARM = 32;
 
-        /** Of living aboard: 0 nothing, 1 to come and live aboard, 2 to live ashore again. */
+        /** Of living aboard: 0 nothing, 1 to come and live aboard, 2 to live ashore again, 3 that or to move to the player's other ship. */
         public int berth() {
             return this.home & 3;
         }
@@ -312,7 +314,7 @@ public final class SeaTalk {
 
         /** Whether it lives aboard the player's ship. */
         public boolean aboard() {
-            return this.berth() == 2;
+            return this.berth() >= 2;
         }
 
         public Context(Speaker speaker, Temper temper, int rank, boolean female, String given, int seed, Trade trade, Faction player, int regard,
@@ -639,7 +641,10 @@ public final class SeaTalk {
     private static void home(Context c, List<Choice> out) {
         if (c.berth() == 1) {
             out.add(Choice.ABOARD);
-        } else if (c.berth() == 2) {
+        } else if (c.aboard()) {
+            if (c.berth() == 3) {
+                out.add(Choice.NEW_SHIP);
+            }
             out.add(Choice.ASHORE);
         }
         if ((c.home() & Context.HERE) != 0) {
@@ -703,9 +708,10 @@ public final class SeaTalk {
 
     /** What it says back to {@code choice}. */
     public static Reply answer(Context c, Choice choice) {
-        if (choice == Choice.ABOARD || choice == Choice.ASHORE) {
-            boolean may = c.berth() == (choice == Choice.ABOARD ? 1 : 2);
-            return new Reply("", 0, !may ? Effect.NONE : choice == Choice.ABOARD ? Effect.MOVE_IN : Effect.MOVE_OUT); // (its words: ShipFamily)
+        if (choice == Choice.ABOARD || choice == Choice.ASHORE || choice == Choice.NEW_SHIP) {
+            boolean may = choice == Choice.ABOARD ? c.berth() == 1 : choice == Choice.ASHORE ? c.aboard() : c.berth() == 3;
+            return new Reply("", 0, !may ? Effect.NONE : choice == Choice.ABOARD ? Effect.MOVE_IN : choice == Choice.ASHORE ? Effect.MOVE_OUT
+                : Effect.MOVE_SHIP); // (its words: ShipFamily)
         }
         if (choice == Choice.GO_HOME || choice == Choice.ALL_HOME) {
             return new Reply("", 0, !c.goes() ? Effect.NONE : choice == Choice.GO_HOME ? Effect.GO_HOME : Effect.ALL_HOME); // (their words: Homefront)

@@ -41,6 +41,7 @@ public final class OrchardTests {
         words();
         stands();
         pieces();
+        rooms();
         trees();
         turns();
         beds();
@@ -164,6 +165,48 @@ public final class OrchardTests {
                 }
             }
             Check.that(none.size() <= (ship.startsWith("cinder") ? 12 : 0), ship + " has no place for " + none);
+        }
+    }
+
+    /**
+     * The rooms of a design are to furnish: wherever a captain can stand on a floor of hers, a piece no bigger than they are stands too, but
+     * for the edges, the stairs and the ways through; and a double bed has a place on every deck that is a room.
+     */
+    static void rooms() {
+        Dockyard.Piece small = Dockyard.pieces().stream().filter(p -> !Dockyard.hangs(p) && !p.id().contains("rug") && p.stands()[3] - p.stands()[0] > 0.4)
+            .min(java.util.Comparator.comparingDouble(p -> (p.stands()[3] - p.stands()[0]) * (p.stands()[5] - p.stands()[2]))).orElseThrow();
+        for (String ship : ShipTypes.IDS) {
+            ShipType type = ShipTypes.get(ship);
+            if (!type.design) {
+                continue;
+            }
+            Dockyard.Rooms rooms = Dockyard.rooms(ship);
+            DeckSolver solver = new DeckSolver();
+            int[] bed = DeckGrid.footprint(Dockyard.piece("grove_royal_double_bed").stands(), 0);
+            int rest = 0;
+            for (DeckGrid.Floor f : rooms.grid.floors) {
+                int stood = 0;
+                int took = 0;
+                int beds = 0;
+                for (double x = f.x0; x <= f.x0 + (double) f.w / rooms.grid.res; x += 0.5) {
+                    for (double z = f.z0; z <= f.z0 + (double) f.h / rooms.grid.res; z += 0.5) {
+                        double floor = solver.floorUnder(type, x, f.y + 0.4, z, 0.3, 0.6);
+                        if (Double.isNaN(floor) || Math.abs(floor - f.y) > 0.1 || solver.penetration(type, x, floor, z, 0.3, 1.8) > 1e-9) {
+                            continue;
+                        }
+                        stood++;
+                        int[] n = DeckGrid.footprint(small.stands(), 0);
+                        String at = Dockyard.floorSocket(f.index, DeckGrid.snap(x, n[0]), DeckGrid.snap(z, n[1]), 0);
+                        took += Dockyard.refused(rooms, Map.of(), at, small.id()) == null ? 1 : 0;
+                        beds += Dockyard.refused(rooms, Map.of(), Dockyard.floorSocket(f.index, DeckGrid.snap(x, bed[0]), DeckGrid.snap(z, bed[1]), 0),
+                            "grove_royal_double_bed") == null ? 1 : 0;
+                    }
+                }
+                System.out.println("    " + ship + ", " + f.name + ": a " + small.id() + " on " + took + " of the " + stood + " places one can stand, a double bed on " + beds);
+                Check.that(took >= stood * (stood > 150 ? 0.85 : 0.7), ship + ", " + f.name + ": hers to furnish, " + took + " of " + stood);
+                rest += stood > 300 && beds == 0 ? 1 : 0;
+            }
+            Check.that(rest == 0, ship + ": a place for a double bed on every deck of a size for one");
         }
     }
 

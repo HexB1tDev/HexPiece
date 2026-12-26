@@ -182,16 +182,21 @@ public final class Homefront {
             house = null;
         }
         BlockPos bed = player.m_8961_();
-        FleetShip ship = ShipBoard.loaded(server, id, player.m_284548_(), player.m_20185_(), player.m_20189_());
-        Map.Entry<UUID, ShipBerths.Berth> noted = ship != null ? null : ShipBoard.noted(server, id);
+        FleetShip ship = FamilyShip.loaded(server, id);
+        ShipBerths.Berth noted = ship != null ? null : FamilyShip.noted(server, id);
         Homeward.Home home = Homeward.home(aboard, ship != null || noted != null, house != null, bed != null);
         return switch (home) {
             case SHIP, BERTH -> ship != null ? new Place(home, ShipBerths.name((ServerLevel) ship.m_9236_()), ship.m_20185_(), ship.m_20186_(), ship.m_20189_())
-                : new Place(home, noted.getValue().level(), noted.getValue().x(), noted.getValue().y(), noted.getValue().z());
+                : new Place(home, noted.level(), noted.x(), noted.y(), noted.z());
             case HOUSE -> new Place(home, house.level(), house.x() + 0.5, house.y(), house.z() + 0.5);
             case BED -> new Place(home, player.m_8963_().m_135782_().toString(), bed.m_123341_() + 0.5, bed.m_123342_(), bed.m_123343_() + 0.5);
             case NONE -> Place.NONE;
         };
+    }
+
+    /** {@code owner}'s family has another home to go to: it is worked out anew. */
+    static void moved(UUID owner) {
+        HOMES.keySet().removeIf(key -> key.startsWith(owner.toString()));
     }
 
     static boolean aboard(Mob body, UUID owner) {
@@ -211,7 +216,7 @@ public final class Homefront {
         BlockPos at = player.m_20183_();
         FamilyRoll.clan(server, player.m_20148_()).house = new FamilyRoll.House(ShipBerths.name(player.m_284548_()), at.m_123341_(), at.m_123342_(), at.m_123343_());
         FamilyRoll.changed(server);
-        HOMES.keySet().removeIf(key -> key.startsWith(player.m_20148_().toString()));
+        moved(player.m_20148_());
         return "This is home now. Whoever is told to go home comes here; whoever lives aboard your ship goes there.";
     }
 
@@ -425,7 +430,7 @@ public final class Homefront {
         body.getPersistentData().m_128405_(SENT, THERE);
         body.m_21573_().m_26573_();
         if (home.home().ship()) {
-            FleetShip ship = here ? ShipBoard.loaded(level.m_7654_(), trip.owner, level, body.m_20185_(), body.m_20189_()) : null;
+            FleetShip ship = here ? FamilyShip.loaded(level.m_7654_(), trip.owner) : null;
             if (ship != null && ship.m_9236_() == level && ship.ready() && ship.walkable()) {
                 ship.bringAboard(body);
             } else if (!FamilyRoll.keeps(body, FamilyRoll.Where.ABOARD, level, now)) {
@@ -1023,7 +1028,7 @@ public final class Homefront {
             STIRRED.remove(body.m_19879_());
         } else if (event.getEntity() instanceof ServerPlayer player) {
             CIRCLES.remove(player.m_20148_());
-            HOMES.keySet().removeIf(key -> key.startsWith(player.m_20148_().toString()));
+            moved(player.m_20148_());
         }
     }
 }

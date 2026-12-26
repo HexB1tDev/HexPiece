@@ -44,7 +44,7 @@ public class FleetRenderer extends EntityRenderer<FleetShip> {
     private final FleetModel model;
     private final LitGeo<FleetShip> geo;
     private final ResourceLocation texture;
-    /** Her hull's id: a flagship's banner sails are backed in leather (fleet/SailBacks). */
+    /** Her hull's id: a flagship's and a design's banner sails are backed in leather (fleet/SailBacks). */
     private final String id;
     static final ResourceLocation SAIL_LEATHER = new ResourceLocation("hexhaki", "textures/piece/fleet/sail_leather.png");
     /** Her waterline's inside, a quad strip along her length: z, half width (once, from her type). */
@@ -145,9 +145,9 @@ public class FleetRenderer extends EntityRenderer<FleetShip> {
         }
     }
 
-    /** Her banner sails' backs in leather if she is a flagship (fleet/SailBacks): her flag tiles and her atlas's size; else none. */
+    /** Her banner sails' backs in leather if she is a flagship or a design (fleet/SailBacks): her flag tiles and her atlas's size; else none. */
     void backs(FleetShip ship) {
-        if (!com.hexhaki.piece.fleet.SailBacks.backed(this.id) || ship.type == null) {
+        if (ship.type == null || !com.hexhaki.piece.fleet.SailBacks.backed(this.id, ship.type.bare.design)) {
             this.geo.backs(null, 0, 0);
             return;
         }

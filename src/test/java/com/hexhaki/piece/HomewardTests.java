@@ -270,7 +270,7 @@ public final class HomewardTests {
     /** What a partner can be told, by how things stand: home is always the first thing to say in danger, and never offered with nowhere to go. */
     private static void talk() {
         int goes = SeaTalk.Context.GOES;
-        for (int berth = 0; berth < 3; berth++) {
+        for (int berth = 0; berth < 4; berth++) {
             List<SeaTalk.Choice> danger = SeaTalk.choices(married(berth | goes | SeaTalk.Context.HOT, true));
             Check.that(danger.size() <= 5 && danger.get(0) == SeaTalk.Choice.GO_HOME && danger.get(1) == SeaTalk.Choice.ALL_HOME && danger.contains(SeaTalk.Choice.STAY)
                 && danger.get(danger.size() - 1) == SeaTalk.Choice.LEAVE, "in danger there is little to say, and home is first: " + danger);

@@ -125,6 +125,7 @@ public final class ShipyardServer {
             case Shipwright.MEND -> mend(player, level, ship);
             case Shipwright.SHELL -> shell(player, level, ship, arg);
             case Shipwright.DESIGN -> design(player, level, ship, arg);
+            case Shipwright.FAMILY -> FamilyShip.moves(player, ship);
             case Shipwright.FURNISH -> furnish(player, ship, arg);
             case Shipwright.FIGUREHEAD -> figurehead(player, ship, Figureheads.get(arg), b);
             case Shipwright.LIVERY -> {
@@ -336,14 +337,19 @@ public final class ShipyardServer {
         }
         ship.shell = id;
         // 1.8.8: her guns stay where they stand if that hull has room for every one of them there; else all of them go home
-        boolean home = !com.hexhaki.piece.fleet.GunPlaces.stand(com.hexhaki.piece.fleet.ShipTypes.shelled(ship.type, id), ship.installed,
-            ship.furniture, ship.gunPlaces);
+        boolean home = !ship.gunPlaces.isEmpty() && gunsIn(ship, id).isEmpty();
         if (home) {
             ship.gunPlaces.clear();
         }
         ship.refit();
         FleetSounds.repair(ship, player);
         tell(player, "Her hull refitted: " + shell.name() + (home ? ", her guns back at their own places" : ""));
+    }
+
+    /** Where her guns stand in shell {@code id}: where they are, if every one of them can there, else all of them at their homes. */
+    private static java.util.Map<String, com.hexhaki.piece.fleet.GunPlaces.Place> gunsIn(FleetShip ship, String id) {
+        return com.hexhaki.piece.fleet.GunPlaces.stand(com.hexhaki.piece.fleet.ShipTypes.shelled(ship.type, id), ship.installed, ship.furniture,
+            ship.gunPlaces) ? ship.gunPlaces : java.util.Map.of();
     }
 
     /**
@@ -358,14 +364,15 @@ public final class ShipyardServer {
             return why;
         }
         ShipType next = com.hexhaki.piece.fleet.ShipTypes.fitted(com.hexhaki.piece.fleet.ShipTypes.shelled(ship.type, id), ship.installed,
-            ship.furniture, ship.gunPlaces);
+            ship.furniture, gunsIn(ship, id));
         if (ship.blocked(level, ship.frame, next) > ship.blocked(level, ship.frame)) {
             return "That hull has no room where she lies";
         }
         com.hexhaki.piece.fleet.Dockyard.Rooms rooms = com.hexhaki.piece.fleet.Dockyard.rooms(ship.type.bare.id, id);
         if (rooms != null) {
             for (java.util.Map.Entry<String, String> e : ship.furniture.entrySet()) {
-                if (com.hexhaki.piece.fleet.Dockyard.refused(rooms, ship.furniture, e.getKey(), e.getValue(), e.getKey()) != null) {
+                if (com.hexhaki.piece.fleet.Dockyard.refused(rooms, ship.furniture, e.getKey(), e.getValue(), e.getKey()) != null
+                    || com.hexhaki.piece.fleet.GunPlaces.inWay(next, rooms, e.getKey(), e.getValue())) {
                     return "Her " + com.hexhaki.piece.fleet.Dockyard.name(e.getValue()) + " has no room in that hull: take it up first";
                 }
             }
@@ -428,7 +435,7 @@ public final class ShipyardServer {
 
     /**
      * Her trade up to her line's next hull, where she lies: the new hull takes everything of hers ({@link #across}), whole; everyone aboard
-     * is set on her new deck at her helm; the old hull is given back. Refused without room for the bigger hull there (paid nothing).
+     * is set on her new deck at her helm (on the same decks grown stronger: where they are); the old hull is given back. Refused without room for the bigger hull there (paid nothing).
      */
     static void upgrade(ServerPlayer player, ServerLevel level, FleetShip ship) {
         String why = ShipwrightServer.tradeUpBlocked(player, ship); // her line, her state
@@ -441,7 +448,8 @@ public final class ShipyardServer {
         if (grown == null) {
             return;
         }
-        if (grown.blocked(level, grown.frame) > 0) {
+        boolean same = next.sameDecks(ship.type.bare);
+        if (grown.blocked(level, grown.frame) > (same ? ship.blocked(level, ship.frame) : 0)) {
             refuse(player, "Not enough open water here for the " + next.name);
             return;
         }
@@ -450,10 +458,14 @@ public final class ShipyardServer {
         }
         List<Entity> aboard = new ArrayList<>(ship.aboard);
         across(player, level, ship, grown);
-        // everyone and everything aboard set on her new deck by her helm
-        double[] spot = com.hexhaki.piece.fleet.FleetServer.deckSpot(grown.type);
-        for (Entity e : aboard) {
-            aboard(grown, e, spot);
+        // everyone and everything aboard set on her new deck by her helm; 1.8.9: on the same decks, where they are
+        if (same) {
+            places(ship, grown, aboard);
+        } else {
+            double[] spot = com.hexhaki.piece.fleet.FleetServer.deckSpot(grown.type);
+            for (Entity e : aboard) {
+                aboard(grown, e, spot);
+            }
         }
         if (!player.m_150110_().f_35937_) {
             give(player, List.of(new Shipwright.Part(com.hexhaki.piece.fleet.ShipParts.hull(ship.type.bare.id), 1))); // 7.1.9: her old hull is kept
@@ -499,6 +511,13 @@ public final class ShipyardServer {
             made.sails = ShipLook.PLAIN; // no flag drawn: she does not sail off under the other side's emblem
             made.refit();
         }
+        places(ship, made, aboard);
+        FleetSounds.repair(made, player);
+        tell(player, "She is a " + next.name + " now");
+    }
+
+    /** Everyone and everything of {@code aboard} from {@code ship} to the same place on {@code made}, or the nearest clear one (fleet/Refit.place). */
+    private static void places(FleetShip ship, FleetShip made, List<Entity> aboard) {
         com.hexhaki.piece.fleet.DeckSolver solver = new com.hexhaki.piece.fleet.DeckSolver();
         double[] l = new double[3];
         for (Entity e : aboard) {
@@ -507,8 +526,6 @@ public final class ShipyardServer {
             com.hexhaki.piece.fleet.Refit.place(solver, made.type, l[0], l[1], l[2], e.m_20205_() * 0.5, e.m_20206_(), to);
             aboard(made, e, to);
         }
-        FleetSounds.repair(made, player);
-        tell(player, "She is a " + next.name + " now");
     }
 
     /**
@@ -566,7 +583,15 @@ public final class ShipyardServer {
         grown.owner = ship.owner != null ? ship.owner : player.m_20148_();
         // One plan, the one FleetTests.upgradeKeepsAll proves keeps everything (fleet/Shipwright.carry)
         grown.furniture.clear();
-        Shipwright.Carry plan = Shipwright.carry(ship.type.bare, next, ship.installed, ship.rooms(), ship.furniture, grown.rooms());
+        // 1.8.9: on the same decks her guns stay where they were set up, and so everything stays in its place
+        if (next.sameDecks(ship.type.bare)) {
+            for (java.util.Map.Entry<String, com.hexhaki.piece.fleet.GunPlaces.Place> e : ship.gunPlaces.entrySet()) {
+                if (next.slot(e.getKey()) != null) {
+                    grown.gunPlaces.put(e.getKey(), e.getValue());
+                }
+            }
+        }
+        Shipwright.Carry plan = Shipwright.carry(ship.type.bare, next, ship.installed, ship.rooms(), ship.furniture, grown.gunPlaces, grown.rooms());
         for (String socket : plan.kept()) {
             grown.installed.add(socket);
             grown.takeChest(socket, ship);
