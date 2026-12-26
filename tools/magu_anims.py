@@ -7,16 +7,16 @@
 # material and claims no rights to it.
 # NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
 # See LICENSE, LEGAL.md and CREDITS.md.
-"""3.1.3: the Magu Magu no Mi's animations (the owner: "make his abilities. Make sure not to animate the feet, like the legs, unless it's
-absolutely needed").
+"""The Magu Magu no Mi's animations.
 
 Writes src/main/resources/assets/hexhaki/player_animation/magu_<move>.json and their keyframes for client/npc/MaguPoses (StylePoser
-samples them: the swelling fist of magma sits where the pose puts the fist). Akainu's way, as docs/handoff/magu-ref shows it: upright and
-heavy, the fist drawn back low and driven out (Dai Funka), the fist cocked at the hip and thrust straight through (Meigo), the fist
-punched up at the sky (Ryusei Kazan), both arms thrust out to let the hound loose (Inugami Guren), both fists into the ground (Bakuretsu
-Kazan), slumping as he melts and rising out of the magma (Magma Flow). Every strike lands on the tick server/MaguMoves lands it (the
-tap's on 2, the giant fist's on 1, Meigo's on 1, the sky's on 3, the hound's on 3, the ground's on 4). No clip keys a leg, nor the
-body's place or pitch (tools/gura_anims.write_parts: the arms and the upper body only); never the head; no stance.
+samples them: the swelling fist of magma sits where the pose puts the fist). Akainu's way: upright and heavy, every blow thrown from the
+shoulder: the fist drawn back low and driven out (Dai Funka), cocked at the hip and thrust straight through (Meigo), punched up at the sky
+(Ryusei Kazan), both arms thrust out to let the hound loose (Inugami Guren), both fists brought down on the ground from over the head
+(Bakuretsu Kazan), the arms hanging as he melts and thrown open as he rises out of the magma (Magma Flow). Every strike lands on the tick
+server/MaguMoves lands it (the tap's on 2, the giant fist's on 1, Meigo's on 1, the sky's on 3, the hound's on 3, the ground's on 4). No
+clip keys a leg, the head, nor the body's place or pitch (tools/gura_anims.write_parts: the arms and the upper body only); no stance. These
+bodies have no waist, so nobody stoops: the back bends a few degrees at the most.
 
 Usage: python3 tools/magu_anims.py
 """
@@ -24,91 +24,108 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from gura_anims import ARMS, REST, RIGHT, tremble, write_parts  # noqa: E402
+from gura_anims import ARMS, REST, tremble, write_parts  # noqa: E402
 from style_anims import WRITTEN, arm, java_poses, mirror, p  # noqa: E402
 
-DRAWN = p(rightArm=arm(28, -8, 18, -96), leftArm=arm(-62, -10, -12, -14), body={"yaw": -26, "bend": 6})
-LOW = p(rightArm=arm(18, 0, 14, -70), body={"yaw": -20, "bend": 8})
+DRAWN = p(rightArm=arm(34, -10, 20, -98), leftArm=arm(-66, -12, -12, -14), body={"yaw": -30, "bend": -2})
+LOW = p(rightArm=arm(28, -4, 16, -90), leftArm=arm(-44, -10, -12, -18), body={"yaw": -22, "bend": 0})
 
 
 def dai_funka():
-    strike = p(rightArm=arm(-92, 6, 4, -4), body={"yaw": 24, "bend": 8})
-    write_parts("magu_punch", 8, [
+    strike = p(rightArm=arm(-92, 6, 4, -4), leftArm=arm(18, 0, -14, -46), body={"yaw": 26, "bend": 4})
+    write_parts("magu_punch", 10, [
         (0, "linear", REST),
         (1, "insine", LOW),
         (2, "outexpo", strike),
-        (4, "outback", p(strike, rightArm={"pitch": -97}, body={"yaw": 27})),
-        (8, "inoutsine", REST),
-    ], "Magu Magu: Dai Funka tapped: a fist of magma shot out of the fist.", RIGHT)
+        (4, "outback", p(strike, rightArm={"pitch": -98, "bend": -2}, body={"yaw": 30})),
+        (6, "outsine", p(strike, rightArm={"pitch": -88}, body={"yaw": 24})),
+        (10, "inoutsine", REST),
+    ], "Magu Magu: Dai Funka tapped: a fist of magma shot out of the fist, the other arm swung back against it.", ARMS)
     beats = [(0, "linear", REST), (6, "outexpo", DRAWN)]
-    beats += tremble(DRAWN, 8, 120, 3, lambda b, s: p(b, rightArm={"roll": 18 + 2 * s}, body={"roll": s}))
+    # the heavier the fist, the lower it hangs and the harder it shakes
+    beats += tremble(DRAWN, 8, 120, 3, lambda b, s: p(b, rightArm={"roll": 20 + 2.5 * s, "pitch": 36 + 1.5 * s}, body={"roll": 1.2 * s, "yaw": -31 + s}))
     write_parts("magu_charge", 120, beats, "Magu Magu: the fist drawn back, swelling into a giant fist of magma.", ARMS)
-    punch = p(rightArm=arm(-95, 4, 2, 0), leftArm=arm(14, 0, -14, -44), body={"yaw": 30, "bend": 10})
-    write_parts("magu_release", 12, [
+    punch = p(rightArm=arm(-95, 4, 2, 0), leftArm=arm(16, 0, -16, -46), body={"yaw": 33, "bend": 6})
+    write_parts("magu_release", 14, [
         (0, "constant", DRAWN),
         (1, "outexpo", punch),
-        (4, "outback", p(punch, rightArm={"pitch": -100}, body={"yaw": 33})),
-        (12, "inoutsine", REST),
-    ], "Magu Magu: Dai Funka let go: the giant fist of magma driven out.", ARMS)
+        (4, "outback", p(punch, rightArm={"pitch": -101}, body={"yaw": 38, "bend": 7})),
+        (8, "outsine", p(punch, rightArm={"pitch": -84}, body={"yaw": 28, "bend": 4})),
+        (14, "inoutsine", REST),
+    ], "Magu Magu: Dai Funka let go: the giant fist of magma driven out, the whole shoulder behind it.", ARMS)
 
 
 def meigo():
-    cocked = p(rightArm=arm(30, 0, 12, -100), leftArm=arm(-30, 0, -20, -20), body={"yaw": -22, "bend": 16})
+    cocked = p(rightArm=arm(38, -4, 14, -104), leftArm=arm(-52, 0, -22, -24), body={"yaw": -30, "bend": 3})
     write_parts("magu_meigo_wind", 24, [(0, "linear", REST), (3, "outexpo", cocked), (24, "constant", cocked)],
                 "Magu Magu: Meigo: lunging, the fist cocked at the hip.", ARMS)
-    thrust = p(rightArm=arm(-90, 0, 2, 0), leftArm=arm(24, 0, -16, -40), body={"yaw": 26, "bend": 18})
-    write_parts("magu_meigo", 12, [
+    thrust = p(rightArm=arm(-90, 0, 2, 0), leftArm=arm(26, 0, -18, -44), body={"yaw": 32, "bend": 7})
+    write_parts("magu_meigo", 14, [
         (0, "constant", cocked),
         (1, "outexpo", thrust),
-        (5, "outsine", p(thrust, rightArm={"pitch": -93})),
-        (12, "inoutsine", REST),
-    ], "Magu Magu: Meigo: the fist of magma thrust straight through them.", ARMS)
+        (4, "outsine", p(thrust, rightArm={"pitch": -94}, body={"yaw": 36, "bend": 8})),
+        # held in them, then wrenched back out
+        (7, "linear", p(thrust, rightArm={"pitch": -92}, body={"yaw": 35, "bend": 7})),
+        (9, "outexpo", p(rightArm=arm(-46, -4, 10, -70), leftArm=arm(-12, 0, -14, -30), body={"yaw": 4, "bend": 0})),
+        (14, "inoutsine", REST),
+    ], "Magu Magu: Meigo: the fist of magma thrust straight through them, held, and wrenched back out.", ARMS)
 
 
 def ryusei():
-    # 3.2.2 (the owner: "the animation makes the hand go inside the player's head instead of being a little more to the right"): the
-    # raised fist up and out to the right of the head (the roll the other way: with the arm up a positive roll tipped it over the head)
-    up = p(rightArm=arm(-168, 0, -22, -10), leftArm=arm(-20, 0, -24, -20), body={"bend": -8, "yaw": 6})
-    # 3.1.5 (the owner: "the more you hold X, the more fireballs you throw at the sky"): a punch up at tick 3 and every 6 ticks after,
-    # 15 in all (MaguMoves.THROW_FIRST, THROW_EVERY, THROWS_MOST), the fist drawn back to the shoulder between them; held up after
-    pulled = p(up, rightArm=arm(-110, 0, -14, -8), body={"bend": -2, "yaw": 6})
-    beats = [(0, "linear", REST), (2, "insine", p(rightArm=arm(10, 0, 14, -90), body={"bend": 6})), (3, "outexpo", up)]
+    # the raised fist up and out to the right of the head, never in it (with the arm up a positive roll tips it over the head)
+    up = p(rightArm=arm(-168, 0, -22, -10), leftArm=arm(-10, 0, -26, -34), body={"bend": -7, "yaw": 10})
+    # a punch up at tick 3 and every 6 ticks after, 15 in all (MaguMoves.THROW_FIRST, THROW_EVERY, THROWS_MOST), the fist drawn back to the
+    # shoulder between them; held up after
+    pulled = p(up, rightArm=arm(-104, 0, -12, -64), leftArm=arm(-34, 0, -22, -20), body={"bend": 0, "yaw": -8})
+    beats = [(0, "linear", REST), (2, "insine", p(rightArm=arm(10, 0, 14, -90), body={"bend": 3, "yaw": -10})), (3, "outexpo", up)]
     for k in range(1, 15):
         t = 3 + 6 * k
         beats.append((t - 3, "inoutsine", pulled))
         beats.append((t, "outexpo", up))
     beats.append((96, "linear", up))
     write_parts("magu_sky", 96, beats, "Magu Magu: Ryusei Kazan: fist after fist of magma punched up at the sky while X is held.", ARMS)
-    write_parts("magu_sky_end", 10, [(0, "constant", up), (10, "inoutsine", REST)], "Magu Magu: the fist brought down.", ARMS)
+    # let go: the arm swung down and out at where they will fall
+    call = p(rightArm=arm(-78, 10, 6, -6), leftArm=arm(4, 0, -16, -34), body={"yaw": 16, "bend": 4})
+    write_parts("magu_sky_end", 14, [(0, "constant", up), (3, "outexpo", call), (7, "outsine", p(call, rightArm={"pitch": -72})), (14, "inoutsine", REST)],
+                "Magu Magu: the arm brought down, the fists of magma called down with it.", ARMS)
 
 
 def hound():
-    gather = p(rightArm=arm(20, 0, 16, -80), leftArm=mirror(arm(20, 0, 16, -80)), body={"bend": 4})
-    loose = p(rightArm=arm(-88, -14, 8, -6), leftArm=mirror(arm(-88, -14, 8, -6)), body={"bend": 14})
-    write_parts("magu_hound", 14, [
+    gather = p(rightArm=arm(34, 0, 18, -96), leftArm=mirror(arm(34, 0, 18, -96)), body={"bend": -4})
+    loose = p(rightArm=arm(-88, -14, 8, -6), leftArm=mirror(arm(-88, -14, 8, -6)), body={"bend": 7})
+    write_parts("magu_hound", 18, [
         (0, "linear", REST),
         (2, "insine", gather),
         (3, "outexpo", loose),
-        (7, "outsine", p(loose, rightArm={"yaw": -30, "roll": 30}, leftArm={"yaw": 30, "roll": -30})),
-        (14, "inoutsine", REST),
+        (5, "outback", p(loose, rightArm={"pitch": -94}, leftArm={"pitch": -94}, body={"bend": 9})),
+        # the arms opened as it tears away from them
+        (10, "outsine", p(loose, rightArm={"pitch": -80, "yaw": -34, "roll": 34}, leftArm={"pitch": -80, "yaw": 34, "roll": -34}, body={"bend": 2})),
+        (18, "inoutsine", REST),
     ], "Magu Magu: Inugami Guren: both arms thrust out, the hound of magma let loose.", ARMS)
 
 
 def ground():
-    up = p(rightArm=arm(-170, 0, 16, -30), leftArm=mirror(arm(-170, 0, 16, -30)), body={"bend": -10})
-    down = p(rightArm=arm(-82, 0, 6, -6), leftArm=mirror(arm(-82, 0, 6, -6)), body={"bend": 52})
-    write_parts("magu_erupt", 16, [
+    up = p(rightArm=arm(-170, 0, 14, -34), leftArm=mirror(arm(-170, 0, 14, -34)), body={"bend": -9})
+    down = p(rightArm=arm(-36, -10, 6, 0), leftArm=mirror(arm(-36, -10, 6, 0)), body={"bend": 9})
+    pressed = p(down, rightArm={"pitch": -31}, leftArm={"pitch": -31}, body={"bend": 8})
+    write_parts("magu_erupt", 22, [
         (0, "linear", REST),
         (2, "insine", up),
         (4, "outexpo", down),
-        (8, "outsine", p(down, body={"bend": 50})),
-        (16, "inoutsine", REST),
-    ], "Magu Magu: Bakuretsu Kazan: both fists into the ground, the ground boiling.", ARMS)
-    slump = p(rightArm=arm(-10, 0, 20, -20), leftArm=mirror(arm(-10, 0, 20, -20)), body={"bend": 30})
+        (6, "outsine", pressed),
+        # held down while the ground gives, shaking with it
+        (8, "linear", p(pressed, rightArm={"roll": 9}, leftArm={"roll": -3}, body={"roll": 1.5})),
+        (10, "linear", p(pressed, rightArm={"roll": 3}, leftArm={"roll": -9}, body={"roll": -1.5})),
+        (12, "linear", p(pressed, rightArm={"roll": 8}, leftArm={"roll": -4}, body={"roll": 1})),
+        (14, "linear", pressed),
+        (22, "inoutsine", REST),
+    ], "Magu Magu: Bakuretsu Kazan: both fists brought down from over the head, held to the ground as it boils.", ARMS)
+    slump = p(rightArm=arm(-4, 0, 24, -14), leftArm=mirror(arm(-4, 0, 24, -14)), body={"bend": 8})
     write_parts("magu_melt", 8, [(0, "linear", REST), (4, "insine", slump), (8, "constant", slump)],
-                "Magu Magu: melting into magma.", ARMS)
-    risen = p(rightArm=arm(-130, 0, 50, -10), leftArm=mirror(arm(-130, 0, 50, -10)), body={"bend": -6})
-    write_parts("magu_rise", 14, [(0, "constant", slump), (3, "outexpo", risen), (14, "inoutsine", REST)],
+                "Magu Magu: melting into magma, the arms gone heavy.", ARMS)
+    risen = p(rightArm=arm(-14, 0, 112, -12), leftArm=mirror(arm(-14, 0, 112, -12)), body={"bend": -8})
+    write_parts("magu_rise", 16, [(0, "constant", slump), (3, "outexpo", risen), (7, "outsine", p(risen, rightArm={"roll": 98}, leftArm={"roll": -98})),
+                                  (16, "inoutsine", REST)],
                 "Magu Magu: rising out of the magma, the arms thrown open.", ARMS)
 
 

@@ -1236,8 +1236,8 @@ public final class SwordTests {
         // the Gura Gura no Mi's own (tools/fruit_sounds.py; its booms, its water and its hum: ownSounds("quake"))
         fruitSounds("gura", java.util.Arrays.stream(com.hexhaki.piece.gura.GuraSounds.EVENTS).filter(e -> java.util.Set.of("piece.gura.strike", "piece.gura.crack",
             "piece.gura.fall", "piece.gura.quake", "piece.gura.tilt").contains(e[0])).toArray(String[][]::new), 8);
-        // 3.1.3: the Magu Magu no Mi's (tools/magu_sounds.py)
-        webSounds("magu", com.hexhaki.piece.magu.MaguSounds.EVENTS, 9);
+        // the Magu Magu no Mi's own, over its recordings in sounds/piece/owner (tools/fruit_sounds.py)
+        fruitSounds("magu", com.hexhaki.piece.magu.MaguSounds.EVENTS, 7);
         // 3.1.9: the Hie Hie no Mi's (tools/hie_sounds.py)
         webSounds("hie", com.hexhaki.piece.hie.HieSounds.EVENTS, 11);
         // 3.2.3: the Nika fruit's transformation drums (tools/gear_sounds.py)

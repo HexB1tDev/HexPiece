@@ -11,10 +11,9 @@
 package com.hexhaki.piece.magu;
 
 /**
- * 3.1.3 (the owner: "Now do the same as you did with the Gurunomi for the Magunomi ... make his abilities"): the Magu Magu no Mi's own
- * sound events ({@code hexhaki:piece.magu.*}, the merged sounds.json; the clips in assets/hexhaki/sounds/piece/magu, every one a CC0
- * recording from Freesound.org, cut by tools/magu_sounds.py, credited in its SOURCES.txt). Pure: names only (PieceSounds registers them;
- * the bubbling is a loop the client plays while magma is gathered or the ground boils).
+ * The Magu Magu no Mi's sound events ({@code hexhaki:piece.magu.*}, the merged sounds.json): its magma's own recordings in
+ * assets/hexhaki/sounds/piece/owner, and what tools/fruit_sounds.py mixes over them into sounds/piece/magu, one clip a blow. Pure: names
+ * only (PieceSounds registers them; the bubbling is a loop the client plays while magma is gathered or the ground boils).
  */
 public final class MaguSounds {
     private MaguSounds() {
@@ -24,18 +23,26 @@ public final class MaguSounds {
     public static final String BUBBLE = "piece.magu.bubble";
     /** A magma fist or a stream of magma thrown: a fire whoosh. */
     public static final String WHOOSH = "piece.magu.whoosh";
+    /** The giant fist thrown. */
+    public static final String FLING = "piece.magu.fling";
+    /** The body melted into a stream of magma, running. */
+    public static final String FLOW = "piece.magu.flow";
     /** Magma bursting where it lands. */
     public static final String BURST = "piece.magu.burst";
-    /** The giant fist exploding, the hound's flood: a big fiery explosion. */
+    /** The ground giving way, magma bursting up through it. */
+    public static final String ERUPT = "piece.magu.erupt";
+    /** The giant fist exploding, the hound's flood, magma raining down after. */
+    public static final String BLAST = "piece.magu.blast";
+    /** An explosion other moves share (the Mera Mera no Mi's, the warlords', the red dragon's). */
     public static final String BOOM = "piece.magu.boom";
     /** Magma meeting flesh or the ground: a hiss. */
     public static final String SIZZLE = "piece.magu.sizzle";
-    /** The hound and the geysers: a roar of fire. */
+    /** The hound let loose: a beast's roar through fire. */
     public static final String ROAR = "piece.magu.roar";
 
-    /** Every event and its clips (assets/hexhaki/sounds/piece/magu/{clip}.ogg). */
+    /** Every event, and the clips of its own that it plays (assets/hexhaki/sounds/piece/magu/{clip}.ogg). */
     public static final String[][] EVENTS = {
-        {BUBBLE, "bubble"}, {WHOOSH, "whoosh1", "whoosh2"}, {BURST, "burst1", "burst2"}, {BOOM, "boom1"}, {SIZZLE, "sizzle1", "sizzle2"},
-        {ROAR, "roar1"},
+        {BUBBLE}, {WHOOSH}, {FLING, "fling"}, {FLOW}, {BURST}, {ERUPT, "erupt1", "erupt2"}, {BLAST, "blast1", "blast2"}, {BOOM}, {SIZZLE},
+        {ROAR, "hound1", "hound2"},
     };
 }

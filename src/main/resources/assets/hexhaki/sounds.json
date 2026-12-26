@@ -913,6 +913,19 @@
     "subtitle": "subtitles.hexhaki.piece.magu.roar",
     "sounds": [
       {
+        "name": "hexhaki:piece/magu/hound1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "hexhaki:piece/magu/hound2",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.magu.flow": {
+    "subtitle": "subtitles.hexhaki.piece.magu.flow",
+    "sounds": [
+      {
         "name": "hexhaki:piece/owner/magma_flowing",
         "attenuation_distance": 40
       }
@@ -6663,6 +6676,41 @@
       },
       {
         "name": "hexhaki:piece/gura/strike2",
+        "attenuation_distance": 80
+      }
+    ]
+  },
+  "piece.magu.erupt": {
+    "subtitle": "subtitles.hexhaki.piece.magu.erupt",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/magu/erupt1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "hexhaki:piece/magu/erupt2",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.magu.fling": {
+    "subtitle": "subtitles.hexhaki.piece.magu.fling",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/magu/fling",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "piece.magu.blast": {
+    "subtitle": "subtitles.hexhaki.piece.magu.blast",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/magu/blast1",
+        "attenuation_distance": 80
+      },
+      {
+        "name": "hexhaki:piece/magu/blast2",
         "attenuation_distance": 80
       }
     ]

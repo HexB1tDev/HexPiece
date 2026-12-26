@@ -296,7 +296,7 @@ public final class DragonTests {
             for (int k = 0; k < 4; k++) {
                 com.hexhaki.piece.magu.MaguArt.pool(sink, -5 + 3 * k, -1.6, 13.0, 2.4, age, 120, 5 + k);
             }
-            com.hexhaki.piece.magu.MaguArt.swell(sink, 0.4, -0.4, 1.0, 0.22, age, 3);
+            com.hexhaki.piece.magu.MaguArt.swell(sink, 0.4, -0.4, 1.0, 0, 0, 1, 0.22, age, 3);
             check(count[0], finite[0], "Dai Funka", age);
             // Ryusei Kazan: three meteors falling, three bursting, the ground burning where six fell, the fist up in the sky
             count[0] = 0;

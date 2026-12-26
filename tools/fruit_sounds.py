@@ -147,6 +147,22 @@ FRUITS = {
         "piece.gura.quake": ({"heave1": 1.0, "heave2": 1.0}, 1.0, 96),
         "piece.gura.tilt": ({"tilt": 1.0}, 1.0, 96),
     }),
+    # what the Magu Magu no Mi adds to its recordings in sounds/piece/owner, each of them under one of those
+    "magu": ({
+        # the ground giving way and magma bursting up through it; the hound let loose; the giant fist going; its blast and what rains down after
+        "erupt1": (BLAST, 0, 0.8, [layer("erupt_2", 0.0, 2.4), layer("erupt_1", 0.2, 2.4, -3.0), layer("owner:magma_burst", 0.06, 1.7, -7.0)]),
+        "erupt2": (BLAST, 0, 0.8, [layer("erupt_1", 0.2, 2.5), layer("erupt_2", 0.0, 0.9, -2.0, speed=0.9), layer("owner:magma_burst", 0.06, 1.7, -7.0)]),
+        "hound1": (BLAST, 0, 0.5, [layer("hound_2", 0.0, 2.1), layer("owner:magma_flowing", 0.1, 1.9, -5.0)]),
+        "hound2": (BLAST, 0, 0.5, [layer("hound_1", 0.0, 2.3), layer("owner:magma_flowing", 0.1, 1.9, -5.0)]),
+        "fling": (MOVE, 0, 0.4, [layer("fling_1", 0.0, 1.5), layer("owner:magma", 0.1, 1.5, -3.0)]),
+        "blast1": (BLAST, 0, 1.4, [layer("owner:explosion", 0.06, 3.8), layer("erupt_2", 0.0, 1.6, -4.0), layer("rain_1", 0.0, 2.9, -7.0, 0.3)]),
+        "blast2": (BLAST, 0, 1.4, [layer("owner:explosion", 0.06, 3.8, speed=0.92), layer("erupt_1", 0.2, 2.2, -4.0), layer("rain_1", 0.0, 2.9, -7.0, 0.35, speed=1.1)]),
+    }, {
+        "piece.magu.erupt": ({"erupt1": 1.0, "erupt2": 1.0}, 1.0, 64),
+        "piece.magu.roar": ({"hound1": 1.0, "hound2": 1.0}, 1.0, 64),
+        "piece.magu.fling": ({"fling": 1.0}, 1.0, 48),
+        "piece.magu.blast": ({"blast1": 1.0, "blast2": 1.0}, 1.0, 80),
+    }),
     # a held Conqueror's release going off (haki/ConquerorMix): one blast, its low end and the Conqueror's thunder in a single clip, the hit
     # on the tick the drawn-in will goes off (haki/ReleaseRules.DRAWN), and over before the shortest cooldown lets another one out
     "release": ({

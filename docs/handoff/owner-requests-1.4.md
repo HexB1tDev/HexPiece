@@ -106,6 +106,9 @@ whole moves with tools/dev/moves.sh QuakeShots, the scene shared by every fruit 
 blast, flash, shake, zoom, aftershocks and hit signs played over the new release and the preview showed none of them. All of that is gone
 from a held release (client/haki/HakiStorm and HakiTint, server/ConquerorRelease), the preview's camera and dark sky are the game's now
 (haki/ReleaseView, client/haki/ReleaseCamera, ReleaseSky), tools/dev/release.sh draws only through those rules, and the explosion is in
-sounds/piece/release. The charge's own lightning is kept, since it stuns whom it touches).
+sounds/piece/release. The charge's own lightning is kept, since it stuns whom it touches), Magu (1.6.2: magu/MaguArt draws magma as a
+liquid (gush), a crust (block, plates; never loose chunks flying: in this world boxes in the air read as parts of bodies), fire and smoke (tongue, roll); a pool looks its ground up once at MaguArt.poolPlace's
+places (client/magu/MaguFx.ground), a burst its floor, none in midair; MaguArt.lump is the clash's and stays as it is (MaguTests.shared),
+MaguSounds.BOOM is what Mera, the warlords, the red dragon and Dreadfall play; whole moves with tools/dev/moves.sh LavaShots).
 A preview shows what the game draws, through the game's own camera and at its own speed: never a picture the game cannot make.
 Open: the rest.

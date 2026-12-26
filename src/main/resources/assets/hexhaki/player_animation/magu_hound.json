@@ -5,8 +5,8 @@
  "description": "Magu Magu: Inugami Guren: both arms thrust out, the hound of magma let loose.",
  "emote": {
   "beginTick": 0,
-  "endTick": 14,
-  "stopTick": 17,
+  "endTick": 18,
+  "stopTick": 21,
   "isLoop": false,
   "returnTick": 0,
   "degrees": true,
@@ -135,7 +135,7 @@
     "tick": 2,
     "easing": "insine",
     "body": {
-     "bend": 4.0
+     "bend": -4.0
     }
    },
    {
@@ -170,7 +170,7 @@
     "tick": 2,
     "easing": "insine",
     "rightArm": {
-     "pitch": 20.0
+     "pitch": 34.0
     }
    },
    {
@@ -184,21 +184,21 @@
     "tick": 2,
     "easing": "insine",
     "rightArm": {
-     "roll": 16.0
+     "roll": 18.0
     }
    },
    {
     "tick": 2,
     "easing": "insine",
     "rightArm": {
-     "bend": -80.0
+     "bend": -96.0
     }
    },
    {
     "tick": 2,
     "easing": "insine",
     "leftArm": {
-     "pitch": 20.0
+     "pitch": 34.0
     }
    },
    {
@@ -212,14 +212,14 @@
     "tick": 2,
     "easing": "insine",
     "leftArm": {
-     "roll": -16.0
+     "roll": -18.0
     }
    },
    {
     "tick": 2,
     "easing": "insine",
     "leftArm": {
-     "bend": -80.0
+     "bend": -96.0
     }
    },
    {
@@ -240,7 +240,7 @@
     "tick": 3,
     "easing": "outexpo",
     "body": {
-     "bend": 14.0
+     "bend": 7.0
     }
    },
    {
@@ -328,210 +328,315 @@
     }
    },
    {
-    "tick": 7,
+    "tick": 5,
+    "easing": "outback",
+    "body": {
+     "yaw": 0.0
+    }
+   },
+   {
+    "tick": 5,
+    "easing": "outback",
+    "body": {
+     "roll": 0.0
+    }
+   },
+   {
+    "tick": 5,
+    "easing": "outback",
+    "body": {
+     "bend": 9.0
+    }
+   },
+   {
+    "tick": 5,
+    "easing": "outback",
+    "torso": {
+     "pitch": 0.0
+    }
+   },
+   {
+    "tick": 5,
+    "easing": "outback",
+    "torso": {
+     "yaw": 0.0
+    }
+   },
+   {
+    "tick": 5,
+    "easing": "outback",
+    "torso": {
+     "roll": 0.0
+    }
+   },
+   {
+    "tick": 5,
+    "easing": "outback",
+    "torso": {
+     "bend": 0.0
+    }
+   },
+   {
+    "tick": 5,
+    "easing": "outback",
+    "rightArm": {
+     "pitch": -94.0
+    }
+   },
+   {
+    "tick": 5,
+    "easing": "outback",
+    "rightArm": {
+     "yaw": -14.0
+    }
+   },
+   {
+    "tick": 5,
+    "easing": "outback",
+    "rightArm": {
+     "roll": 8.0
+    }
+   },
+   {
+    "tick": 5,
+    "easing": "outback",
+    "rightArm": {
+     "bend": -6.0
+    }
+   },
+   {
+    "tick": 5,
+    "easing": "outback",
+    "leftArm": {
+     "pitch": -94.0
+    }
+   },
+   {
+    "tick": 5,
+    "easing": "outback",
+    "leftArm": {
+     "yaw": 14.0
+    }
+   },
+   {
+    "tick": 5,
+    "easing": "outback",
+    "leftArm": {
+     "roll": -8.0
+    }
+   },
+   {
+    "tick": 5,
+    "easing": "outback",
+    "leftArm": {
+     "bend": -6.0
+    }
+   },
+   {
+    "tick": 10,
     "easing": "outsine",
     "body": {
      "yaw": 0.0
     }
    },
    {
-    "tick": 7,
+    "tick": 10,
     "easing": "outsine",
     "body": {
      "roll": 0.0
     }
    },
    {
-    "tick": 7,
+    "tick": 10,
     "easing": "outsine",
     "body": {
-     "bend": 14.0
+     "bend": 2.0
     }
    },
    {
-    "tick": 7,
+    "tick": 10,
     "easing": "outsine",
     "torso": {
      "pitch": 0.0
     }
    },
    {
-    "tick": 7,
+    "tick": 10,
     "easing": "outsine",
     "torso": {
      "yaw": 0.0
     }
    },
    {
-    "tick": 7,
+    "tick": 10,
     "easing": "outsine",
     "torso": {
      "roll": 0.0
     }
    },
    {
-    "tick": 7,
+    "tick": 10,
     "easing": "outsine",
     "torso": {
      "bend": 0.0
     }
    },
    {
-    "tick": 7,
+    "tick": 10,
     "easing": "outsine",
     "rightArm": {
-     "pitch": -88.0
+     "pitch": -80.0
     }
    },
    {
-    "tick": 7,
+    "tick": 10,
     "easing": "outsine",
     "rightArm": {
-     "yaw": -30.0
+     "yaw": -34.0
     }
    },
    {
-    "tick": 7,
+    "tick": 10,
     "easing": "outsine",
     "rightArm": {
-     "roll": 30.0
+     "roll": 34.0
     }
    },
    {
-    "tick": 7,
+    "tick": 10,
     "easing": "outsine",
     "rightArm": {
      "bend": -6.0
     }
    },
    {
-    "tick": 7,
+    "tick": 10,
     "easing": "outsine",
     "leftArm": {
-     "pitch": -88.0
+     "pitch": -80.0
     }
    },
    {
-    "tick": 7,
+    "tick": 10,
     "easing": "outsine",
     "leftArm": {
-     "yaw": 30.0
+     "yaw": 34.0
     }
    },
    {
-    "tick": 7,
+    "tick": 10,
     "easing": "outsine",
     "leftArm": {
-     "roll": -30.0
+     "roll": -34.0
     }
    },
    {
-    "tick": 7,
+    "tick": 10,
     "easing": "outsine",
     "leftArm": {
      "bend": -6.0
     }
    },
    {
-    "tick": 14,
+    "tick": 18,
     "easing": "inoutsine",
     "body": {
      "yaw": 0.0
     }
    },
    {
-    "tick": 14,
+    "tick": 18,
     "easing": "inoutsine",
     "body": {
      "roll": 0.0
     }
    },
    {
-    "tick": 14,
+    "tick": 18,
     "easing": "inoutsine",
     "body": {
      "bend": 0.0
     }
    },
    {
-    "tick": 14,
+    "tick": 18,
     "easing": "inoutsine",
     "torso": {
      "pitch": 0.0
     }
    },
    {
-    "tick": 14,
+    "tick": 18,
     "easing": "inoutsine",
     "torso": {
      "yaw": 0.0
     }
    },
    {
-    "tick": 14,
+    "tick": 18,
     "easing": "inoutsine",
     "torso": {
      "roll": 0.0
     }
    },
    {
-    "tick": 14,
+    "tick": 18,
     "easing": "inoutsine",
     "torso": {
      "bend": 0.0
     }
    },
    {
-    "tick": 14,
+    "tick": 18,
     "easing": "inoutsine",
     "rightArm": {
      "pitch": 0.0
     }
    },
    {
-    "tick": 14,
+    "tick": 18,
     "easing": "inoutsine",
     "rightArm": {
      "yaw": 0.0
     }
    },
    {
-    "tick": 14,
+    "tick": 18,
     "easing": "inoutsine",
     "rightArm": {
      "roll": 4.0
     }
    },
    {
-    "tick": 14,
+    "tick": 18,
     "easing": "inoutsine",
     "rightArm": {
      "bend": -4.0
     }
    },
    {
-    "tick": 14,
+    "tick": 18,
     "easing": "inoutsine",
     "leftArm": {
      "pitch": 0.0
     }
    },
    {
-    "tick": 14,
+    "tick": 18,
     "easing": "inoutsine",
     "leftArm": {
      "yaw": 0.0
     }
    },
    {
-    "tick": 14,
+    "tick": 18,
     "easing": "inoutsine",
     "leftArm": {
      "roll": -4.0
     }
    },
    {
-    "tick": 14,
+    "tick": 18,
     "easing": "inoutsine",
     "leftArm": {
      "bend": -4.0

@@ -30,6 +30,9 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
@@ -40,8 +43,8 @@ import net.minecraftforge.fml.common.Mod;
 import org.joml.Matrix4f;
 
 /**
- * 3.1.3: the Magu Magu no Mi's moves as every client sees them (server/MaguMoves sends S2CUoFx kinds 100 to 119; client/dragon/UoFx hands
- * them here): Akainu's magma in 3D (magu/MaguArt), drawn once a frame after the particles through the game's own debugQuads type (alpha
+ * The Magu Magu no Mi's moves as every client sees them (server/MaguMoves sends S2CUoFx kinds 100 to 119; client/dragon/UoFx hands
+ * them here): the magma in 3D (magu/MaguArt), its pools lying on the ground as it is, drawn once a frame after the particles through the game's own debugQuads type (alpha
  * blended, depth tested, no culling; never additive, which some devices draw opaque), eye-centred. Here too: the fist swelling (on the
  * posed fist, client/ FirstPersonLight.fist), one's own lunge and the stream of magma flown by the game's own movement, the body hidden
  * while it is magma, the bubbling held while magma gathers or the ground boils (client/LoopSound: faded out the moment the move ends), the
@@ -52,11 +55,37 @@ public final class MaguFx {
     private static long clock;
     private static boolean kitAdded;
 
-    /** One effect in the world. */
-    record Spot(int kind, int id, int user, Vec3 at, Vec3 dir, double size, double bx, int ticks, long born) {
+    /** One effect in the world; {@code lie}: a pool's ground at each of its places, a burst's ground under it (looked up once, as it begins). */
+    record Spot(int kind, int id, int user, Vec3 at, Vec3 dir, double size, double bx, int ticks, long born, double[] lie) {
     }
 
-    /** Inugami Guren's hound: its head's start, step a tick (3.1.5: straight along the aim), scale, life, seed. */
+    /** How far under a pool its ground may lie, and how far over it. */
+    static final double POOL_DOWN = 1.7;
+    static final double POOL_UP = 1.3;
+    static final double NO_GROUND = -1.0E6;
+
+    /** The ground's height at each of a pool's places, off its own; not a number where there is a wall or a drop. */
+    static double[] ground(Vec3 at, double radius, int seed) {
+        double[] heights = new double[MaguArt.poolPlaces(radius)];
+        ClientLevel level = Minecraft.m_91087_().f_91073_;
+        for (int k = 0; k < heights.length; k++) {
+            double[] p = MaguArt.poolPlace(seed, k, radius);
+            Vec3 on = at.m_82520_(Math.cos(p[0]) * p[1], 0.0, Math.sin(p[0]) * p[1]);
+            BlockHitResult hit = level == null ? null : level.m_45547_(new ClipContext(on.m_82520_(0, POOL_UP, 0), on.m_82520_(0, -POOL_DOWN, 0),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, null));
+            double h = hit == null || hit.m_6662_() != HitResult.Type.BLOCK ? Double.NaN : hit.m_82450_().f_82480_ - at.f_82480_;
+            heights[k] = h > POOL_UP - 0.05 ? Double.NaN : h;
+        }
+        return heights;
+    }
+
+    /** The ground's height under a burst at {@code at}, off it; far down when it bursts in midair. */
+    static double[] floor(Vec3 at, double radius) {
+        Vec3 g = com.hexhaki.piece.client.gura.GuraFx.ground(at, 0.6, 3.0 + radius * 0.6);
+        return new double[] {g == null ? NO_GROUND : g.f_82480_ - at.f_82480_};
+    }
+
+    /** Inugami Guren's hound: its head's start, its step a tick (straight along the aim), scale, life, seed. */
     record Hound(Vec3 at, Vec3 step, double scale, int life, long born, int seed) {
     }
 
@@ -90,12 +119,12 @@ public final class MaguFx {
         return self(id) && Minecraft.m_91087_().f_91066_.m_92176_() == net.minecraft.client.CameraType.FIRST_PERSON;
     }
 
-    /** 3.1.8 (client/HandPass): whether {@code id} has a swelling fist to draw on the first-person fist. */
+    /** For client/HandPass: whether {@code id} has a swelling fist to draw on the first-person fist. */
     public static boolean handWanted(int id) {
         return SWELLS.containsKey(id);
     }
 
-    /** 3.1.8 (client/HandPass): one's own swelling fist of magma, in the hand's pass, on the fist (small: it sits close to the eye). */
+    /** For client/HandPass: one's own swelling fist of magma, in the hand's pass, on the fist (small: it sits close to the eye). */
     public static void handPass(FireMesh.Sink sink, int id, float partial) {
         Long since = SWELLS.get(id);
         if (since == null) {
@@ -103,7 +132,7 @@ public final class MaguFx {
         }
         double age = clock - since + partial;
         double[] v = com.hexhaki.piece.pika.LightArt.firstPersonFingertip(-0.05);
-        MaguArt.swell(sink, v[0], v[1], v[2], Math.min(0.22, 0.22 + 0.38 * Math.min(1.0, age / 40.0)), age, id);
+        MaguArt.swell(sink, v[0], v[1], v[2], 0.0, 0.0, -1.0, 0.16 + 0.06 * Math.min(1.0, age / 40.0), age, id);
     }
 
     static boolean self(int id) {
@@ -128,19 +157,21 @@ public final class MaguFx {
                     SPOTS.removeIf(s -> (s.kind == MaguMoves.FIST || s.kind == MaguMoves.METEOR) && s.id == ended);
                     HOUNDS.removeIf(h -> h.seed == ended);
                 }
-                add(new Spot(m.kind(), m.id(), m.user(), at, a, m.size(), m.bx(), 0, clock));
+                add(new Spot(m.kind(), m.id(), m.user(), at, a, m.size(), m.bx(), 0, clock, floor(at, m.size())));
             }
             case MaguMoves.FIST, MaguMoves.POOL, MaguMoves.METEOR, MaguMoves.SKY, MaguMoves.GEYSER, MaguMoves.PIERCE, MaguMoves.TOUCH,
                 MaguMoves.ERUPT -> {
                 if (m.kind() == MaguMoves.POOL || m.kind() == MaguMoves.GEYSER || m.kind() == MaguMoves.ERUPT) {
-                    // 3.2.2: no cracks, puddles or lava ground art in midair: the magma on the ground under it, or nowhere
+                    // never in midair: on the ground under it, or nowhere
                     Vec3 g = com.hexhaki.piece.client.gura.GuraFx.ground(at, 0.6, 3.0);
                     if (g == null) {
                         return;
                     }
                     at = g;
                 }
-                add(new Spot(m.kind(), m.id(), m.user(), at, a, m.size(), m.bx(), m.ticks(), clock));
+                boolean lies = m.kind() == MaguMoves.POOL || m.kind() == MaguMoves.ERUPT;
+                add(new Spot(m.kind(), m.id(), m.user(), at, a, m.size(), m.bx(), m.ticks(), clock,
+                    lies ? ground(at, m.size(), m.id()) : m.kind() == MaguMoves.TOUCH ? floor(at, 0.6) : null));
                 if (m.kind() == MaguMoves.ERUPT) {
                     long until = clock + m.ticks();
                     com.hexhaki.piece.client.LoopSound.play(MaguSounds.BUBBLE, entity(m.user()), 1.4F, 0.9F, true, true, 0.2,
@@ -408,10 +439,8 @@ public final class MaguFx {
                 continue;
             }
             double age = clock - s.born + partial;
-            if (s.kind == MaguMoves.POOL) {
-                MaguArt.pool(SINK, s.at.f_82479_ - cx, s.at.f_82480_ - cy, s.at.f_82481_ - cz, s.size, age, s.ticks, s.id);
-            } else if (s.kind == MaguMoves.ERUPT) {
-                MaguArt.pool(SINK, s.at.f_82479_ - cx, s.at.f_82480_ - cy, s.at.f_82481_ - cz, s.size, age, s.ticks, s.id);
+            if (s.kind == MaguMoves.POOL || s.kind == MaguMoves.ERUPT) {
+                MaguArt.pool(SINK, s.at.f_82479_ - cx, s.at.f_82480_ - cy, s.at.f_82481_ - cz, s.size, age, s.ticks, s.id, s.lie);
             }
         }
         for (Map.Entry<Integer, Stream> e : STREAMS.entrySet()) {
@@ -459,8 +488,8 @@ public final class MaguFx {
                     }
                 }
                 case MaguMoves.SKY -> MaguArt.meteor(SINK, x, y + 2.6 * age, z, 0, 2.6, 0, s.size, age, s.id, 2.6 * age);
-                case MaguMoves.BURST -> MaguArt.burst(SINK, x, y, z, s.size, s.bx, age, s.id);
-                case MaguMoves.TOUCH -> MaguArt.burst(SINK, x, y, z, 0.6, 0.2, age, s.id);
+                case MaguMoves.BURST -> MaguArt.burst(SINK, x, y, z, s.size, s.bx, age, s.id, y + s.lie[0]);
+                case MaguMoves.TOUCH -> MaguArt.burst(SINK, x, y, z, 0.6, 0.2, age, s.id, y + s.lie[0]);
                 case MaguMoves.GEYSER -> MaguArt.geyser(SINK, x, y, z, s.size, age, s.id);
                 case MaguMoves.PIERCE -> MaguArt.pierce(SINK, x, y, z, s.dir.f_82479_, s.dir.f_82480_, s.dir.f_82481_, s.size, age, s.id);
                 default -> {
@@ -469,19 +498,19 @@ public final class MaguFx {
         }
         for (Map.Entry<Integer, Long> e : SWELLS.entrySet()) {
             if (!(level.m_6815_(e.getKey()) instanceof Player player) || firstPerson(e.getKey())) {
-                continue; // 3.1.8: one's own, in first person, is drawn on the fist in the hand's pass (client/HandPass)
+                continue; // one's own, in the first person, is drawn on the fist in the hand's pass (client/HandPass)
             }
             double age = clock - e.getValue() + partial;
+            Vec3 look = player.m_20252_(partial);
             Vec3 fist = com.hexhaki.piece.client.FirstPersonLight.fist(player, partial);
             if (fist == null) {
-                Vec3 look = player.m_20252_(partial);
                 fist = player.m_20299_(partial).m_82549_(look.m_82490_(0.8)).m_82520_(0, -0.3, 0);
             }
-            double radius = 0.22 + 0.38 * Math.min(1.0, age / 40.0);
-            if (self(e.getKey()) && Minecraft.m_91087_().f_91066_.m_92176_() == net.minecraft.client.CameraType.FIRST_PERSON) {
-                radius = Math.min(radius, 0.22);
-            }
-            MaguArt.swell(SINK, fist.f_82479_ - cx, fist.f_82480_ - cy, fist.f_82481_ - cz, radius, age, e.getKey());
+            // drawn back, the fist still points where it will go, a little less steeply than the eye looks
+            Vec3 way = new Vec3(look.f_82479_, look.f_82480_ * 0.5, look.f_82481_);
+            way = way.m_82556_() < 1.0E-6 ? new Vec3(0, 0, 1) : way.m_82541_();
+            MaguArt.swell(SINK, fist.f_82479_ - cx, fist.f_82480_ - cy, fist.f_82481_ - cz, way.f_82479_, way.f_82480_, way.f_82481_,
+                MaguArt.swollen(age), age, e.getKey());
         }
     }
 

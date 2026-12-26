@@ -40,7 +40,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 3.1.3: the Magu Magu no Mi's moves (server/MaguKit), as Akainu uses them in the references (docs/handoff/magu-ref). Every hit, burn and
+ * The Magu Magu no Mi's moves (server/MaguKit), as Akainu uses them in the references (docs/handoff/magu-ref). Every hit, burn and
  * throw is worked out here on the server's ticks, in step with its animation (tools/magu_anims.py keeps the same beats); what everyone
  * sees is one small {@link S2CUoFx} (kinds {@link #FIST} to {@link #TOUCH}, 100 to 119) and every client builds the magma from it
  * (client/magu/MaguFx, magu/MaguArt). Nothing becomes real lava: the burning ground is drawn and its burns are worked out here, and the
@@ -88,7 +88,7 @@ public final class MaguMoves {
     static final double MEIGO_RANGE = 16.0;
     static final double MEIGO_SPEED = 2.6;
     /**
-     * Ryusei Kazan (3.1.5): the first fist up this many ticks after X, then one every {@link #THROW_EVERY}, at most {@link #THROWS_MOST};
+     * Ryusei Kazan: the first fist up this many ticks after X, then one every {@link #THROW_EVERY}, at most {@link #THROWS_MOST};
      * let go by {@link #RAIN_HOLD_MOST} ticks at the latest; one falls every {@link #FALL_EVERY} ticks after; their fall, where, how wide.
      */
     public static final int THROW_FIRST = 3;
@@ -121,7 +121,7 @@ public final class MaguMoves {
         long busyUntil;
         long chargeSince = -1;
         long rainSince = -1;
-        /** 3.1.5: the fists of magma thrown up into the sky while X is held (as many fall when it is let go). */
+        /** The fists of magma thrown up into the sky while X is held (as many fall when it is let go). */
         int thrown;
         long moveUntil;
     }
@@ -150,7 +150,7 @@ public final class MaguMoves {
     static void fx(ServerPlayer player, int kind, int id, Vec3 at, Vec3 a, double bx, double by, double bz, double size, int ticks) {
         PieceNetwork.around(player, new S2CUoFx(kind, id, player.m_19879_(), at.f_82479_, at.f_82480_, at.f_82481_, (float) a.f_82479_,
             (float) a.f_82480_, (float) a.f_82481_, (float) bx, (float) by, (float) bz, (float) size, ticks));
-        // 3.1.5: Meigo's fist through them throws the Conqueror's lightning out of the wound (every burst throws it: UoMoves.explode)
+        // Meigo's fist through them throws the Conqueror's lightning out of the wound (every burst throws it: UoMoves.explode)
         if (kind == PIERCE) {
             ConquerorAura.exploded(player, (ServerLevel) player.m_9236_(), at, 2.5 + size);
         }
@@ -324,7 +324,7 @@ public final class MaguMoves {
      */
     static void shot(ServerPlayer player, State s, float charge) {
         boolean giant = charge > 0.0F;
-        cool(player, MaguKit.DAI_FUNKA, giant ? 60 + (int) (80 * charge) : 14);
+        cool(player, MaguKit.DAI_FUNKA, giant ? 60 + (int) (80 * charge) : 11);
         s.busyUntil = now(player) + (giant ? 12 : 6);
         animate(player, giant ? "magu_release" : "magu_punch");
         later(player, giant ? 1 : 2, () -> {
@@ -337,8 +337,8 @@ public final class MaguMoves {
             int flight = (int) Math.ceil(FUNKA_RANGE / speed);
             int seed = ++seeds;
             fx(player, FIST, seed, from, step, 0, 0, 0, size, flight);
-            sound(player, from, MaguSounds.WHOOSH, giant ? 1.6F : 1.0F, giant ? 0.75F : 1.1F);
-            // 6.2.6 (THE WILL OF BATTLE): the fist of magma is clashable: it meets other projectiles, beams and coated blows where they
+            sound(player, from, giant ? MaguSounds.FLING : MaguSounds.WHOOSH, giant ? 1.6F : 1.0F, giant ? 1.1F - 0.2F * charge : 1.1F);
+            // the fist of magma is clashable: it meets other projectiles, beams and coated blows where they
             // touch (server/ClashFlights); the giant one, a heavy charged move, may go on through a much weaker one
             ClashFlights.Flight clash = ClashFlights.open(player, com.hexhaki.piece.clash.Attack.flight(false, giant
                 ? com.hexhaki.piece.clash.Attack.Weight.HEAVY : com.hexhaki.piece.clash.Attack.Weight.QUICK,
@@ -370,7 +370,7 @@ public final class MaguMoves {
                     }
                     BlockHitResult wall = Hulls.clip(level, this.at, to, player);
                     Vec3 end = wall.m_6662_() == HitResult.Type.BLOCK ? wall.m_82450_() : to;
-                    Vec3 hull = ShipStrikes.hull(player, this.at, end, size * 0.5); // 5.4.0: it bursts on a hull as on a wall
+                    Vec3 hull = ShipStrikes.hull(player, this.at, end, size * 0.5); // it bursts on a hull as on a wall
                     if (hull != null) {
                         end = hull;
                     }
@@ -411,7 +411,7 @@ public final class MaguMoves {
                             }
                         }
                         Impact.quake(level, this.at, 24.0 + 24.0 * charge, 0.5F + 0.5F * charge, 14);
-                        sound(player, this.at, MaguSounds.BOOM, 2.2F, 0.95F - 0.2F * charge);
+                        sound(player, this.at, MaguSounds.BLAST, 1.6F + 0.6F * charge, 1.12F - 0.2F * charge);
                     } else {
                         if (first != null) {
                             burn(player, first, (float) (6.0F * this.left), look.m_82490_(0.7).m_82520_(0, 0.3, 0), false, 5);
@@ -476,7 +476,7 @@ public final class MaguMoves {
                     GuraMoves.downOnLanding(level, target, 80);
                 }
                 fx(player, PIERCE, ++seeds, struck, aim, 0, 0, 0, 1.0, 0);
-                ShipStrikes.line(player, struck, struck.m_82549_(aim.m_82490_(4.0)), 1.4, 13.0F); // 5.4.0: through a hull
+                ShipStrikes.line(player, struck, struck.m_82549_(aim.m_82490_(4.0)), 1.4, 13.0F); // through a hull
                 for (LivingEntity body : along(player, struck, struck.m_82549_(aim.m_82490_(4.0)), 1.4)) {
                     if (body != target) {
                         burn(player, body, 5.0F, aim.m_82490_(1.2).m_82520_(0, 0.3, 0), false, 5);
@@ -487,7 +487,7 @@ public final class MaguMoves {
             } else {
                 Vec3 ahead = fist(player).m_82549_(aim.m_82490_(0.8));
                 fx(player, PIERCE, ++seeds, ahead, aim, 0, 0, 0, 0.7, 0);
-                ShipStrikes.line(player, ahead, ahead.m_82549_(aim.m_82490_(3.0)), 1.2, 7.0F); // 5.4.0: into a hull
+                ShipStrikes.line(player, ahead, ahead.m_82549_(aim.m_82490_(3.0)), 1.2, 7.0F); // into a hull
                 for (LivingEntity body : along(player, ahead, ahead.m_82549_(aim.m_82490_(3.0)), 1.2)) {
                     burn(player, body, 7.0F, aim.m_82490_(1.4).m_82520_(0, 0.3, 0), true, 6);
                 }
@@ -521,7 +521,7 @@ public final class MaguMoves {
         if (s.thrown >= THROWS_MOST || held < THROW_FIRST || (held - THROW_FIRST) % THROW_EVERY != 0) {
             return;
         }
-        // one more fist of magma up into the sky, out of the raised fist (3.2.2: up and out to the right of the head, as magu_sky holds it)
+        // one more fist of magma up into the sky, out of the raised fist (up and out to the right of the head, as magu_sky holds it)
         s.thrown++;
         Vec3 f = flat(player);
         Vec3 from = player.m_20182_().m_82520_(0, 2.45, 0).m_82549_(f.m_82490_(0.1)).m_82549_(new Vec3(-f.f_82481_, 0, f.f_82479_).m_82490_(0.5));
@@ -542,16 +542,21 @@ public final class MaguMoves {
         Vec3 centre = PikaMoves.point(player, RAIN_RANGE);
         double spread = RAIN_SPREAD * (0.55 + 0.45 * Math.min(1.0, count / 8.0));
         for (int i = 0; i < count; i++) {
-            later(player, 4 + i * FALL_EVERY, () -> meteor(player, centre, spread));
+            boolean led = i % 3 == 1;
+            later(player, 4 + i * FALL_EVERY, () -> meteor(player, centre, spread, led));
         }
     }
 
-    /** One fist of magma falling from the sky somewhere within {@code spread} of {@code centre}, bursting where it lands. */
-    static void meteor(ServerPlayer player, Vec3 centre, double spread) {
+    /**
+     * One fist of magma falling from the sky somewhere within {@code spread} of {@code centre}, bursting where it lands; a {@code led} one
+     * falls on a foe who stands there as it is thrown (it can still be run out from under).
+     */
+    static void meteor(ServerPlayer player, Vec3 centre, double spread, boolean led) {
         ServerLevel level = (ServerLevel) player.m_9236_();
         double a = level.m_213780_().m_188500_() * Math.PI * 2.0;
         double r = spread * Math.sqrt(level.m_213780_().m_188500_());
-        Vec3 aim = centre.m_82520_(Math.cos(a) * r, 0, Math.sin(a) * r);
+        LivingEntity foe = led ? one(level, PikaMoves.foes(player, centre, spread)) : null;
+        Vec3 aim = foe != null ? foe.m_20182_() : centre.m_82520_(Math.cos(a) * r, 0, Math.sin(a) * r);
         Vec3 g = ground(level, aim, 6.0, 12.0);
         Vec3 land = g != null ? g : aim;
         Vec3 from = land.m_82520_((level.m_213780_().m_188500_() - 0.5) * 10.0, 28.0, (level.m_213780_().m_188500_() - 0.5) * 10.0);
@@ -562,6 +567,11 @@ public final class MaguMoves {
             Impact.quake(level, land, 16.0, 0.35F, 8);
             sound(player, land, MaguSounds.BURST, 1.1F, 0.9F + level.m_213780_().m_188501_() * 0.25F);
         });
+    }
+
+    /** One of {@code bodies} by chance, or null when there is none. */
+    static LivingEntity one(ServerLevel level, List<LivingEntity> bodies) {
+        return bodies.isEmpty() ? null : bodies.get(level.m_213780_().m_188503_(bodies.size()));
     }
 
     // ------------------------------------------------------------------------------------------------------ C: Inugami Guren
@@ -593,7 +603,7 @@ public final class MaguMoves {
             Vec3 step = look.m_82490_(HOUND_SPEED);
             int seed = ++seeds;
             fx(player, HOUND, seed, start, step, 0, 0, 0, HOUND_SCALE, HOUND_LIFE);
-            sound(player, start, MaguSounds.ROAR, 2.0F, 0.85F);
+            sound(player, start, MaguSounds.ROAR, 2.0F, 0.95F);
             Vec3 origin = start;
             List<LivingEntity> caught = new ArrayList<>();
             LIVE.add(new UoMoves.Live() {
@@ -621,10 +631,10 @@ public final class MaguMoves {
                             }
                         }
                         Impact.quake(level, jaws, 30.0, 0.8F, 14);
-                        sound(player, jaws, MaguSounds.BOOM, 2.0F, 1.0F);
+                        sound(player, jaws, MaguSounds.BLAST, 2.0F, 1.05F);
                         return true;
                     }
-                    ShipStrikes.sphere(player, jaws, HOUND_SCALE * 1.3, 6.0F); // 5.4.0: the hound's jaws through a hull
+                    ShipStrikes.sphere(player, jaws, HOUND_SCALE * 1.3, 6.0F); // the hound's jaws through a hull
                     for (LivingEntity body : PikaMoves.foes(player, jaws, HOUND_SCALE * 1.3)) {
                         if (!caught.contains(body)) {
                             caught.add(body);
@@ -660,7 +670,8 @@ public final class MaguMoves {
     /**
      * Bakuretsu Kazan (refs 11, 38: the ground under him bubbling magma): both fists into the ground, and the ground round him
      * ({@link #ERUPT_RADIUS}) boils into magma for {@link #ERUPT_LIFE} ticks: for the first {@link #GEYSERS_FOR} a geyser bursts out of it
-     * every {@link #GEYSER_EVERY} ticks, throwing up and burning whoever stands there; all the while it burns whoever is in it.
+     * every {@link #GEYSER_EVERY} ticks, every other one under somebody who stands in it, throwing up and burning whoever stands there;
+     * all the while it burns whoever is in it.
      */
     static void bakuretsu(ServerPlayer player, State s, long now) {
         if (!ready(player, MaguKit.BAKURETSU)) {
@@ -676,7 +687,7 @@ public final class MaguMoves {
             Vec3 centre = g != null ? g : feet;
             fx(player, ERUPT, ++seeds, centre, Vec3.f_82478_, 0, 0, 0, ERUPT_RADIUS, ERUPT_LIFE);
             Impact.quake(level, centre, 30.0, 0.7F, 14);
-            sound(player, centre, MaguSounds.BOOM, 1.6F, 1.15F);
+            sound(player, centre, MaguSounds.ERUPT, 2.0F, 0.85F);
             LIVE.add(new UoMoves.Live() {
                 int age;
 
@@ -689,11 +700,13 @@ public final class MaguMoves {
                     if (this.age <= GEYSERS_FOR && this.age % GEYSER_EVERY == 0) {
                         double a = level.m_213780_().m_188500_() * Math.PI * 2.0;
                         double r = 2.0 + (ERUPT_RADIUS - 2.5) * Math.sqrt(level.m_213780_().m_188500_());
-                        Vec3 spot = centre.m_82520_(Math.cos(a) * r, 0, Math.sin(a) * r);
+                        // every other one breaks out under somebody who stands in it
+                        LivingEntity foe = this.age % (2 * GEYSER_EVERY) == 0 ? one(level, PikaMoves.foes(player, centre, ERUPT_RADIUS)) : null;
+                        Vec3 spot = foe != null ? foe.m_20182_() : centre.m_82520_(Math.cos(a) * r, 0, Math.sin(a) * r);
                         Vec3 sg = ground(level, spot, 3.0, 5.0);
                         Vec3 base = sg != null ? sg : spot;
                         fx(player, GEYSER, ++seeds, base, Vec3.f_82478_, 0, 0, 0, GEYSER_HEIGHT, 0);
-                        ShipStrikes.line(player, base, base.m_82520_(0, GEYSER_HEIGHT, 0), 2.0, 5.0F); // 5.4.0: up through a hull
+                        ShipStrikes.line(player, base, base.m_82520_(0, GEYSER_HEIGHT, 0), 2.0, 5.0F); // up through a hull
                         for (LivingEntity body : PikaMoves.foes(player, base.m_82520_(0, 1.0, 0), 2.0)) {
                             burn(player, body, 5.0F, new Vec3(0, 1.5, 0), true, 5);
                         }
@@ -742,7 +755,7 @@ public final class MaguMoves {
         int seed = ++seeds;
         fx(player, FLOW, seed, to, from, 0, 0, 0, 0, ticks);
         animate(player, "magu_melt");
-        sound(player, from, MaguSounds.WHOOSH, 1.0F, 0.7F);
+        sound(player, from, MaguSounds.FLOW, 1.3F, 1.0F);
         Set<Integer> burned = new HashSet<>();
         LIVE.add(new UoMoves.Live() {
             int age;
@@ -755,7 +768,7 @@ public final class MaguMoves {
                     return true;
                 }
                 Vec3 at = player.m_20182_();
-                ShipStrikes.line(player, this.last, at, 1.6, 6.0F); // 5.4.0: the flow through a hull
+                ShipStrikes.line(player, this.last, at, 1.6, 6.0F); // the flow through a hull
                 for (LivingEntity body : along(player, this.last, at, 1.6)) {
                     if (burned.add(body.m_19879_())) {
                         burn(player, body, 6.0F, way.m_82490_(0.5).m_82520_(0, 0.5, 0), false, 6);
@@ -772,7 +785,7 @@ public final class MaguMoves {
                     body.f_19864_ = true;
                 }
                 Impact.quake(level, at, 20.0, 0.5F, 10);
-                sound(player, at, MaguSounds.BURST, 1.4F, 0.9F);
+                sound(player, at, MaguSounds.ERUPT, 1.5F, 1.1F);
                 return true;
             }
 

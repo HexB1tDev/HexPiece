@@ -155,7 +155,7 @@ The work folder is `$HEXWORK` (default `~/hexwork`), outside the repository. Old
   hexpiece-<version>.jar ... 100 test suites pass". It builds a copy of the commit, so editing meanwhile is fine.
 - `quick.sh` before every commit and before any picture, **its whole output read**: "PATCH FAILED" is its first line when a call count in
   `patch/PiecePatch.java` is wrong. Count calls in the original jar (`javap -c -cp input/hexhaki-2.1.0.jar`), never in a cut listing.
-- `tests.sh Suite...` or `tests.sh all` (about 5 minutes; DragonTests and WildTests fail there for want of the finished jar, nothing else may),
+- `tests.sh Suite...` or `tests.sh all` (about 5 minutes; every suite must pass: they look into the newest finished jar),
   `checks.sh proofs` ("shapes 0, patches 0, prove 0"), `static.sh` ("animations: ok"), `locked.sh` ("locked: ok").
 - No quick.sh and no edits in `src/` while tests run. At most two heavy jobs at once.
 - A new Minecraft or Forge member: a stub in `stubs/` and a line in `verify/api-allowlist.txt` with where it is proven.

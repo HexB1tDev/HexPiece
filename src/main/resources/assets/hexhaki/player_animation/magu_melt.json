@@ -2,7 +2,7 @@
  "version": 3,
  "name": "magu_melt",
  "author": "HexPiece 3.1.2",
- "description": "Magu Magu: melting into magma.",
+ "description": "Magu Magu: melting into magma, the arms gone heavy.",
  "emote": {
   "beginTick": 0,
   "endTick": 8,
@@ -135,7 +135,7 @@
     "tick": 4,
     "easing": "insine",
     "body": {
-     "bend": 30.0
+     "bend": 8.0
     }
    },
    {
@@ -170,7 +170,7 @@
     "tick": 4,
     "easing": "insine",
     "rightArm": {
-     "pitch": -10.0
+     "pitch": -4.0
     }
    },
    {
@@ -184,21 +184,21 @@
     "tick": 4,
     "easing": "insine",
     "rightArm": {
-     "roll": 20.0
+     "roll": 24.0
     }
    },
    {
     "tick": 4,
     "easing": "insine",
     "rightArm": {
-     "bend": -20.0
+     "bend": -14.0
     }
    },
    {
     "tick": 4,
     "easing": "insine",
     "leftArm": {
-     "pitch": -10.0
+     "pitch": -4.0
     }
    },
    {
@@ -212,14 +212,14 @@
     "tick": 4,
     "easing": "insine",
     "leftArm": {
-     "roll": -20.0
+     "roll": -24.0
     }
    },
    {
     "tick": 4,
     "easing": "insine",
     "leftArm": {
-     "bend": -20.0
+     "bend": -14.0
     }
    },
    {
@@ -240,7 +240,7 @@
     "tick": 8,
     "easing": "constant",
     "body": {
-     "bend": 30.0
+     "bend": 8.0
     }
    },
    {
@@ -275,7 +275,7 @@
     "tick": 8,
     "easing": "constant",
     "rightArm": {
-     "pitch": -10.0
+     "pitch": -4.0
     }
    },
    {
@@ -289,21 +289,21 @@
     "tick": 8,
     "easing": "constant",
     "rightArm": {
-     "roll": 20.0
+     "roll": 24.0
     }
    },
    {
     "tick": 8,
     "easing": "constant",
     "rightArm": {
-     "bend": -20.0
+     "bend": -14.0
     }
    },
    {
     "tick": 8,
     "easing": "constant",
     "leftArm": {
-     "pitch": -10.0
+     "pitch": -4.0
     }
    },
    {
@@ -317,14 +317,14 @@
     "tick": 8,
     "easing": "constant",
     "leftArm": {
-     "roll": -20.0
+     "roll": -24.0
     }
    },
    {
     "tick": 8,
     "easing": "constant",
     "leftArm": {
-     "bend": -20.0
+     "bend": -14.0
     }
    }
   ]
