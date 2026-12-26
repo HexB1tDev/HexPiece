@@ -52,8 +52,21 @@ public final class ItoAwaken {
     public static final double ROOT_CLEAR = 7.0;
     /** The longest the Haki Awakening stays on (a safety: M again ends it). */
     public static final int TOGGLE_MOST = 6000;
+    /**
+     * The string round the user's feet lives on the server's word alone: told again every {@link #AGAIN} ticks, it lasts {@link #KEPT} from
+     * each, so that nothing which ends the Awakening (the fruit gone, a death, a user out of sight) can leave it behind.
+     */
+    public static final int AGAIN = 20;
+    public static final int KEPT = 80;
+    /** How long the string ground takes to sink away. */
+    public static final int SINKS = 20;
 
     private ItoAwaken() {
+    }
+
+    /** How long a string ground lasts from its birth, {@code age} ticks old and meant to last {@code life}, at word of {@code ticks} more (0: it ends). */
+    public static int lasts(int life, long age, int ticks) {
+        return (int) (ticks > 0 ? age + ticks : Math.min(life, age + SINKS));
     }
 
     /**

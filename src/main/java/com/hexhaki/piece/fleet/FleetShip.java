@@ -95,6 +95,8 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     /** 5.5.4: the hull shell she wears (ShipType.Shell: the standard, or one of the hull collection's, set at a shipwright's dock). */
     public String shell = ShipType.STANDARD_SHELL;
     public final java.util.Set<String> installed = new java.util.TreeSet<>();
+    /** 1.8.8: where her guns stand that are not at their slots' own places (fleet/GunPlaces: slot to place); saved and synced in her outfit. */
+    public final java.util.Map<String, GunPlaces.Place> gunPlaces = new java.util.TreeMap<>();
     public final java.util.Map<String, String> options = new java.util.TreeMap<>();
     public java.util.UUID owner;
     /**
@@ -295,7 +297,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         if (was != null) {
             rider[0] = this.stationRider[0];
             for (int g = 0; g < guns; g++) {
-                int o = was.guns.indexOf(this.type.guns.get(g));
+                int o = gunOf(was, this.type.guns.get(g));
                 if (o >= 0) {
                     rider[1 + g] = this.stationRider[1 + o];
                     yaw[g] = this.gunYaw[o];
@@ -764,6 +766,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         tag.m_128359_("rig", this.rig);
         tag.m_128359_("shell", this.shell); // 5.5.4
         tag.m_128359_("installed", String.join(",", this.installed));
+        tag.m_128359_("guns", GunPlaces.pack(this.gunPlaces)); // 1.8.8
         StringBuilder chosen = new StringBuilder();
         for (java.util.Map.Entry<String, String> e : this.options.entrySet()) {
             chosen.append(chosen.length() == 0 ? "" : ";").append(e.getKey()).append('=').append(e.getValue());
@@ -911,6 +914,13 @@ public final class FleetShip extends Entity implements GeoAnimatable {
                 this.installed.add(socket);
             }
         }
+        // 1.8.8: her guns where her captain set them; one of them on a deck that is no longer hers: all at their homes, clear of each other
+        this.gunPlaces.clear();
+        java.util.Map<String, GunPlaces.Place> set = GunPlaces.unpack(tag.m_128461_("guns"));
+        java.util.Map<String, GunPlaces.Place> stand = GunPlaces.valid(ShipTypes.shelled(this.type, this.shell), this.installed, set);
+        if (stand.size() == set.size()) {
+            this.gunPlaces.putAll(stand);
+        }
         this.options.clear();
         for (String pair : tag.m_128461_("options").split(";")) {
             int eq = pair.indexOf('=');
@@ -989,7 +999,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     public void refit() {
         ShipType was = this.type;
         // 5.5.4: in her hull shell (its solids, its hull's strength: her damage kept as a share of it)
-        ShipType now = ShipTypes.fitted(ShipTypes.shelled(this.type, this.shell), this.installed, this.furniture);
+        ShipType now = ShipTypes.fitted(ShipTypes.shelled(this.type, this.shell), this.installed, this.furniture, this.gunPlaces);
         if (now.hullStrength != this.maxHealth && now.hullStrength > 0) {
             float share = this.maxHealth > 0 ? this.health / this.maxHealth : 1.0F;
             this.maxHealth = now.hullStrength;
@@ -1300,11 +1310,21 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         return -1;
     }
 
+    /** The index among {@code type}'s guns of {@code gun}, wherever it stands on her now (its id), or -1. */
+    static int gunOf(ShipType type, ShipType.Gun gun) {
+        for (int g = 0; g < type.guns.size(); g++) {
+            if (type.guns.get(g).id().equals(gun.id())) {
+                return g;
+            }
+        }
+        return -1;
+    }
+
     /** Whether station {@code i} of type {@code was} is still a station of type {@code now} (its gun still hers, its seat still free). */
     static boolean kept(ShipType was, ShipType now, int i) {
         int guns = was.guns.size();
         if (i <= guns) {
-            return now.guns.contains(was.guns.get(i - 1));
+            return gunOf(now, was.guns.get(i - 1)) >= 0;
         }
         java.util.List<Seats.Seat> had = was.seats();
         return i - 1 - guns < had.size() && seatIndex(now.seats(), had.get(i - 1 - guns).name()) >= 0;

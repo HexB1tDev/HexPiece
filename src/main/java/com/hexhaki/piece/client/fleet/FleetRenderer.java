@@ -41,6 +41,7 @@ public class FleetRenderer extends EntityRenderer<FleetShip> {
     static final double MASK_INSET = 0.06;
     static final double MASK_STEP = 0.25;
 
+    private final FleetModel model;
     private final LitGeo<FleetShip> geo;
     private final ResourceLocation texture;
     /** Her hull's id: a flagship's banner sails are backed in leather (fleet/SailBacks). */
@@ -51,7 +52,8 @@ public class FleetRenderer extends EntityRenderer<FleetShip> {
 
     public FleetRenderer(EntityRendererProvider.Context context, String id) {
         super(context);
-        this.geo = new LitGeo<>(new FleetModel(id));
+        this.model = new FleetModel(id);
+        this.geo = new LitGeo<>(this.model);
         this.id = id;
         this.texture = new ResourceLocation("hexpiece", "textures/entity/ship/" + com.hexhaki.piece.fleet.ShipTypes.atlas(id) + ".png");
     }
@@ -103,7 +105,44 @@ public class FleetRenderer extends EntityRenderer<FleetShip> {
         Carving.draw(ship, pose, buffers, light, lights, frame, ShipTextures.of(ship, this.texture)); // 5.2.6: her figurehead carving
         pose.m_85849_();
         GangwayDraw.draw(ship, pose, buffers, light, partial);
+        this.likeness(ship, pose, buffers, light);
         pose.m_85849_();
+    }
+
+    /** The bones of the gun last drawn alone, by its slot ({@link #likeness}). */
+    private String gunOf = "";
+    private java.util.Set<String> gunBones = java.util.Set.of();
+
+    /** 1.8.8: the gun in the player's hand as it would stand where they aim it (client/fleet/GunHand), seen through: pale green, or red. */
+    private void likeness(FleetShip ship, PoseStack pose, MultiBufferSource buffers, int light) {
+        com.hexhaki.piece.fleet.GunPlaces.Aim at = com.hexhaki.piece.client.fx.Shaders.shadowPass() ? null : GunHand.ghost(ship);
+        if (at == null) {
+            return;
+        }
+        java.util.Map<String, double[]> roots = com.hexhaki.piece.fleet.GunPlaces.roots(ship.type.bare, at);
+        if (!at.socket().equals(this.gunOf)) {
+            this.gunOf = at.socket();
+            this.gunBones = com.hexhaki.piece.fleet.GunPlaces.bones(ship.type.bare, at.socket());
+        }
+        this.geo.only(this.gunBones);
+        this.model.ghost(at.socket(), roots);
+        if (at.why() == null) {
+            this.geo.tint(0.80F, 1.0F, 0.84F, 0.72F);
+        } else {
+            this.geo.tint(1.0F, 0.42F, 0.40F, 0.62F);
+        }
+        pose.m_85836_();
+        pose.m_85837_(-0.5, -0.51, -0.5);
+        this.geo.backs(null, 0, 0);
+        ResourceLocation own = ShipTextures.of(ship, this.texture);
+        try {
+            this.geo.render(pose, ship, buffers, RenderType.m_110473_(own), null, light);
+        } finally {
+            this.geo.tint();
+            this.geo.only(null);
+            this.model.ghost(null, java.util.Map.of());
+            pose.m_85849_();
+        }
     }
 
     /** Her banner sails' backs in leather if she is a flagship (fleet/SailBacks): her flag tiles and her atlas's size; else none. */

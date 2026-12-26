@@ -192,6 +192,13 @@ class LitGeo<T extends GeoAnimatable> extends GeoObjectRenderer<T> {
         this.tint = rgba.length == 0 ? null : rgba;
     }
 
+    /** The bones drawn next, by name; null: all of them. */
+    private java.util.Set<String> only;
+
+    void only(java.util.Set<String> bones) {
+        this.only = bones;
+    }
+
     /** The pack's own texture of what is drawn next ("textures/entity/ship/x.png" of hexpiece): where it has holes. */
     void solid(ResourceLocation texture) {
         this.solid = SolidPixels.of(texture);
@@ -200,7 +207,7 @@ class LitGeo<T extends GeoAnimatable> extends GeoObjectRenderer<T> {
     @Override
     public void renderCubesOfBone(PoseStack pose, GeoBone bone, VertexConsumer buffer, int packedLight, int packedOverlay, float red, float green,
                                   float blue, float alpha) {
-        if (bone.isHidden()) {
+        if (bone.isHidden() || this.only != null && !this.only.contains(bone.getName())) {
             return;
         }
         if (this.tint != null) {

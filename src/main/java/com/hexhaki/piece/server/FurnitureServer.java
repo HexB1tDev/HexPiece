@@ -139,6 +139,9 @@ public final class FurnitureServer {
         if (why == null) {
             why = Dockyard.refused(rooms, ship.furniture, socket.socket(), piece);
         }
+        if (why == null && com.hexhaki.piece.fleet.GunPlaces.inWay(ship.type, rooms, socket.socket(), piece)) {
+            why = "Too near one of her guns";
+        }
         if (why == null && standing(ship, socket, piece)) {
             why = "Someone is standing there";
         }
@@ -176,7 +179,7 @@ public final class FurnitureServer {
             return;
         }
         String to = Dockyard.turned(rooms, ship.furniture, id, piece, way);
-        if (to == null) {
+        if (to == null || com.hexhaki.piece.fleet.GunPlaces.inWay(ship.type, rooms, to, piece)) {
             ShipyardServer.tell(p, "No room to turn the " + Dockyard.name(piece) + " here");
             return;
         }

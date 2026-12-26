@@ -650,6 +650,12 @@ public final class ShipTypes {
      * stand there left out): each piece's solid (a bed's and a seat's to their tops, a rug none) and a bed for each bed, named as its place.
      */
     public static synchronized ShipType fitted(ShipType bare, java.util.Collection<String> installed, Map<String, String> furniture) {
+        return fitted(bare, installed, furniture, Map.of());
+    }
+
+    /** 1.8.8: ... her guns standing at {@code places} where they are given one (fleet/GunPlaces; what is no place of hers left out). */
+    public static synchronized ShipType fitted(ShipType bare, java.util.Collection<String> installed, Map<String, String> furniture,
+                                               Map<String, GunPlaces.Place> places) {
         bare = bare.bare;
         java.util.TreeSet<String> sockets = new java.util.TreeSet<>();
         for (String socket : installed) {
@@ -657,6 +663,7 @@ public final class ShipTypes {
                 sockets.add(socket);
             }
         }
+        Map<String, GunPlaces.Place> set = places.isEmpty() ? Map.of() : GunPlaces.valid(bare, sockets, places);
         Dockyard.Rooms rooms = furniture.isEmpty() ? null : Dockyard.rooms(bare.id, bare.shell); // 5.5.4: on her hull shell's grid
         Map<String, String> pieces = Dockyard.valid(rooms, furniture);
         if (sockets.isEmpty() && pieces.isEmpty()) {
@@ -666,15 +673,21 @@ public final class ShipTypes {
         for (Map.Entry<String, String> e : pieces.entrySet()) {
             placed.append(placed.length() == 0 ? "" : ",").append(e.getKey()).append('=').append(e.getValue());
         }
-        String key = (bare.key != null ? bare.key : bare.id) + "|" + String.join(",", sockets) + "|" + placed;
+        String key = (bare.key != null ? bare.key : bare.id) + "|" + String.join(",", sockets) + "|" + placed + (set.isEmpty() ? "" : "|" + GunPlaces.pack(set));
         ShipType t = FITTED.get(key);
         if (t != null) {
             return t;
         }
         List<Prism> solids = new ArrayList<>(java.util.Arrays.asList(bare.solids));
         Map<String, ShipType.Point> points = new LinkedHashMap<>(bare.points);
+        Map<String, GunPlaces.Moved> moved = new LinkedHashMap<>();
+        for (Map.Entry<String, GunPlaces.Place> e : set.entrySet()) {
+            GunPlaces.Moved m = GunPlaces.moved(bare, e.getKey(), e.getValue());
+            moved.put(e.getKey(), m);
+            points.putAll(m.points());
+        }
         for (String socket : sockets) {
-            ShipType.Slot slot = bare.slot(socket);
+            ShipType.Slot slot = moved.containsKey(socket) ? moved.get(socket).slot() : bare.slot(socket);
             solids.addAll(slot.solids());
             if (slot.kind().startsWith("berth")) {
                 ShipType.Point bed = Beds.ofSlot(slot, bare);
@@ -701,7 +714,7 @@ public final class ShipTypes {
         List<ShipType.Gun> guns = new ArrayList<>();
         for (ShipType.Gun g : bare.allGuns) {
             if (g.socket() == null || sockets.contains(g.socket())) {
-                guns.add(g);
+                guns.add(moved.containsKey(g.socket()) ? moved.get(g.socket()).gun() : g);
             }
         }
         t = new ShipType(bare.id, solids, points, guns);
@@ -729,7 +742,9 @@ public final class ShipTypes {
         t.emblemTile = bare.emblemTile;
         t.flagTiles = bare.flagTiles;
         t.namePlate = bare.namePlate;
-        t.slots.addAll(bare.slots);
+        for (ShipType.Slot slot : bare.slots) {
+            t.slots.add(moved.containsKey(slot.socket()) ? moved.get(slot.socket()).slot() : slot);
+        }
         t.rigs.addAll(bare.rigs);
         t.shells.addAll(bare.shells);
         t.shellBones.addAll(bare.shellBones);
@@ -738,6 +753,15 @@ public final class ShipTypes {
         t.paintGroups.addAll(bare.paintGroups);
         t.pivots.putAll(bare.pivots);
         t.parents.putAll(bare.parents);
+        if (!moved.isEmpty()) {
+            Map<String, double[]> roots = new LinkedHashMap<>();
+            for (GunPlaces.Moved m : moved.values()) {
+                t.pivots.putAll(m.pivots());
+                roots.putAll(m.roots());
+            }
+            t.gunPlaces = java.util.Collections.unmodifiableMap(set);
+            t.gunRoots = roots;
+        }
         t.installed = java.util.Set.copyOf(sockets);
         t.furniture = java.util.Collections.unmodifiableMap(new java.util.TreeMap<>(pieces));
         t.key = key;

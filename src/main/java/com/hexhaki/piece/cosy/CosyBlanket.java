@@ -20,7 +20,7 @@ public final class CosyBlanket {
     static final int ACROSS = 22;
     static final int ALONG = 18;
     /** How far down the bed it ends, and how far past the sides it hangs (blocks). */
-    static final double FOOT = -1.61;
+    public static final double FOOT = -1.61;
     static final double HANG = 0.20;
     static final double TOES = -1.43;
     /** How steeply cloth falls away from what holds it up. */
@@ -149,6 +149,18 @@ public final class CosyBlanket {
         return out;
     }
 
+    /** As far down as an arm presses it at (r, h): onto the bodies under it and never through them. */
+    static double firm(double[][] props, double r, double h) {
+        double top = 0.03;
+        for (int i = 0; i < 2 * BODY.length; i++) {
+            if (BODY[i % BODY.length][3] == 0.0) {
+                double[] p = props[i];
+                top = Math.max(top, p[1] + 0.012 - 2.2 * Math.max(0.0, Math.hypot(r - p[0], h - p[2]) - HELD));
+            }
+        }
+        return top;
+    }
+
     /** ... and both heads and all their arms, for a blanket drawn up over them. */
     private static double[][] heads(double[] c, double[][] props) {
         double[][] out = java.util.Arrays.copyOf(props, props.length + 36 + 48);
@@ -242,7 +254,8 @@ public final class CosyBlanket {
                 }
                 double crease = 0.006 * Math.sin(at[i][j + 1][0] * 23.0 + at[i][j + 1][2] * 9.0) + 0.004 * Math.sin(at[i][j + 1][2] * 31.0 - at[i][j + 1][0] * 7.0);
                 double u = Math.max(up[i][j], sum / n) + crease;
-                at[i][j + 1][1] = u + (pressed(arms, at[i][j + 1][0], at[i][j + 1][2], u) - u) * (1.0 - over);
+                double low = Math.max(pressed(arms, at[i][j + 1][0], at[i][j + 1][2], u), firm(props, at[i][j + 1][0], at[i][j + 1][2]));
+                at[i][j + 1][1] = u + (low - u) * (1.0 - over);
                 if (own) {
                     at[i][j + 1][1] = Math.min(at[i][j + 1][1], sight(c, at[i][j + 1][2]) + 4.0 * over);
                 }
@@ -290,20 +303,36 @@ public final class CosyBlanket {
         return new double[] {at[0], at[1] + 0.024, at[2]};
     }
 
+    /** The least it is drawn up, and how much further it goes behind the back of somebody whose waist is lower than that (blocks). */
+    static final double LOW = -1.05;
+    static final double TUCKED = 0.27;
+    /** How far over the hips it goes at the least (blocks). */
+    static final double HIPS = 0.03;
+
     /** How far up it is drawn at {@code r}: to the waist of whoever lies there, so that the arms they have round each other are free of it. */
-    static double top(double[] c, double r) {
+    public static double top(double[] c, double r) {
         double[] a = new double[3];
         double[] b = new double[3];
         CosyScene.body(c, CosyScene.ME, 0.0, WAIST, 0.0, a);
         CosyScene.body(c, CosyScene.HEAD, 0.0, WAIST, 0.0, b);
         double apart = Math.max(0.12, b[0] - a[0]);
         double k = CosyScene.smooth((r - a[0]) / apart);
-        double top = Math.max(-1.05, Math.min(-0.60, a[2] + (b[2] - a[2]) * k));
-        // never over a face: below wherever a head lies
+        double top = Math.max(LOW, Math.min(-0.60, a[2] + (b[2] - a[2]) * k));
+        // (somebody who lies further down than it goes: tucked up along their back, so that nobody looks in under the hem behind them)
+        top += TUCKED * CosyScene.smooth((LOW - b[2]) / 0.10) * CosyScene.smooth((r - b[0] - 0.02) / 0.22);
+        // over the hips of both, however they turn to each other: a body ends there, and the legs are the cloth's to show
+        double[] hip = new double[3];
         for (int body : new int[] {CosyScene.ME, CosyScene.HEAD}) {
-            if (c[body + 1] < 0.8) {
-                top += (Math.min(top, c[body + 2] - 0.36) - top) * CosyScene.smooth((0.62 - Math.abs(r - c[body])) / 0.3);
+            if (!CosyBody.sits(c, body)) {
+                for (int corner = 0; corner < 4; corner++) {
+                    CosyScene.body(c, body, corner % 2 == 0 ? -4.0 : 4.0, 12.0, corner / 2 == 0 ? -2.0 : 2.0, hip);
+                    top += Math.max(0.0, hip[2] + HIPS - top) * CosyScene.smooth((0.24 - Math.abs(r - hip[0])) / 0.16);
+                }
             }
+        }
+        // never over a face: below wherever a head lies (one that rests high on a chest has the cloth far under it)
+        for (int body : new int[] {CosyScene.ME, CosyScene.HEAD}) {
+            top += (Math.min(top, c[body + 2] - 0.36) - top) * CosyScene.smooth((0.62 - Math.abs(r - c[body])) / 0.3) * CosyScene.smooth((0.63 - c[body + 1]) / 0.1);
         }
         return top;
     }

@@ -823,6 +823,9 @@ public final class FleetClient {
         if (p == null || level == null || Decks.ships(level).isEmpty()) {
             return;
         }
+        if (GunHand.use(event)) {
+            return; // 1.8.8: a gun set on her deck, or taken up from it
+        }
         if (KitAim.use(event)) {
             return; // 5.1.1: a kit fitted into the slot it points at
         }

@@ -52,6 +52,7 @@ public final class ItoTests {
         light();
         five();
         ground();
+        left();
         moves();
         Check.done("ItoTests");
     }
@@ -184,6 +185,26 @@ public final class ItoTests {
         Check.that(box[0] < -5.0 && box[1] > 1.0, "up the slope and down it: " + box[0] + " to " + box[1]);
         Check.that(Silk.groundRing(0) == 0.0 && Silk.groundRing(Silk.GROUND_OUT) == 1.0, "from its middle to its rim");
         Check.that(read("client/ito/ItoFx.java").contains("follow ? null : heights(at, m.size())"), "the ground is read once, when it begins");
+    }
+
+    /** Whatever ends the Awakening (the fruit taken out, the powers off, a death, its user out of sight), none of its string stays behind. */
+    static void left() throws Exception {
+        int life = ItoAwaken.KEPT;
+        for (long age = 0; age <= 1200; age++) {
+            if (age % ItoAwaken.AGAIN == 0) {
+                life = ItoAwaken.lasts(life, age, ItoAwaken.KEPT);
+            }
+            Check.that(life - age > ItoAwaken.SINKS + ItoAwaken.AGAIN, "it stands still while it is told again, even a second late: " + (life - age));
+        }
+        Check.that(life <= 1200 + ItoAwaken.KEPT && ItoAwaken.KEPT <= 100, "no more word of it: gone in seconds");
+        Check.that(ItoAwaken.lasts(life, 1200, 0) == 1200 + ItoAwaken.SINKS && ItoAwaken.lasts(300, 295, 0) == 300, "its end: it sinks away, and never later than it would have");
+        String server = read("server/ItoMoves.java");
+        String forget = method(server, "static void forget(");
+        for (String end : new String[] {"release(player, s);", "webEnd(player, s);", "skyEnd(player, s);", "cageEnd(player, s);", "fieldEnd(player, s);", "awakenOff(player, s);"}) {
+            Check.that(forget.contains(end) && forget.indexOf(end) < forget.indexOf("STATES.remove("), "a fruit gone ends what it holds: " + end);
+        }
+        Check.that(!server.contains("FEET, ItoAwaken.TOGGLE_MOST") && method(server, "static void awakenTick(").contains("now % ItoAwaken.AGAIN == 0"), "it lives on the server's word");
+        Check.that(read("client/ito/ItoFx.java").contains("ItoAwaken.lasts(had.life, age, m.ticks())"), "and every client goes by it");
     }
 
     static void moves() throws Exception {

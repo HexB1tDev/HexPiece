@@ -80,8 +80,8 @@ public final class KitAim {
             return;
         }
         FittingKitItem kit = held(p);
-        if (kit == null) {
-            return;
+        if (kit == null || com.hexhaki.piece.fleet.GunPlaces.gunKind(kit.kind)) {
+            return; // (1.8.8: a gun stands wherever her deck is open: client/fleet/GunHand)
         }
         double[] eye = new double[3];
         double[] look = new double[3];
@@ -106,17 +106,6 @@ public final class KitAim {
                 slot = pick.slot();
                 state = pick.state();
                 kind = kit.kind;
-            }
-        }
-        if (clock % 5 == 0) {
-            FleetShip s = target(level);
-            if (s != null) {
-                ShipType.Slot sl = s.type.bare.slots.get(slot);
-                String what = Shipwright.kindName(sl.kind()).toLowerCase(java.util.Locale.ROOT);
-                String where = Shipwright.slotName(sl.socket());
-                String text = state == KitPick.FITS ? "[Right-click] Install " + Shipwright.kindName(kind).toLowerCase(java.util.Locale.ROOT) + " (" + where + ")"
-                    : state == KitPick.TAKEN ? "Taken: a " + what + " is fitted there (" + where + ")"
-                    : "That is a " + what + " slot: this kit fits a " + Shipwright.kindName(kind).toLowerCase(java.util.Locale.ROOT) + " slot";
             }
         }
     }

@@ -241,11 +241,17 @@ public final class ShipyardServer {
             refuse(player, "Someone is asleep aboard her");
             return;
         }
+        // 1.8.8: a gun's own place may be taken up by one that was set beside it
+        String near = com.hexhaki.piece.fleet.GunPlaces.holds(slot) ? com.hexhaki.piece.fleet.GunPlaces.refused(ship.type, socket, null) : null;
+        if (near != null) {
+            refuse(player, near);
+            return;
+        }
         // 5.8.2: never set where someone stands (inside it they would sink through her or walk out through her side), as furniture
         java.util.Set<String> with = new java.util.TreeSet<>(ship.installed);
         with.add(socket);
         if (ship.inTheWay(com.hexhaki.piece.fleet.ShipTypes.fitted(com.hexhaki.piece.fleet.ShipTypes.shelled(ship.type, ship.shell), with,
-            ship.furniture)) != null) {
+            ship.furniture, ship.gunPlaces)) != null) {
             refuse(player, "Someone is standing there");
             return;
         }
@@ -284,6 +290,7 @@ public final class ShipyardServer {
         ship.dropChest(socket, player);
         int balls = ship.unload(socket); // 5.1.8: what was loaded in it, back to the player
         ship.installed.remove(socket);
+        ship.gunPlaces.remove(socket);
         ship.refit();
         giveKit(player, slot.kind()); // 5.1.1: its kit back, to fit again
         com.hexhaki.piece.fleet.FleetServer.giveCannonballs(player, balls);
@@ -328,9 +335,15 @@ public final class ShipyardServer {
             }
         }
         ship.shell = id;
+        // 1.8.8: her guns stay where they stand if that hull has room for every one of them there; else all of them go home
+        boolean home = !com.hexhaki.piece.fleet.GunPlaces.stand(com.hexhaki.piece.fleet.ShipTypes.shelled(ship.type, id), ship.installed,
+            ship.furniture, ship.gunPlaces);
+        if (home) {
+            ship.gunPlaces.clear();
+        }
         ship.refit();
         FleetSounds.repair(ship, player);
-        tell(player, "Her hull refitted: " + shell.name());
+        tell(player, "Her hull refitted: " + shell.name() + (home ? ", her guns back at their own places" : ""));
     }
 
     /**
@@ -345,7 +358,7 @@ public final class ShipyardServer {
             return why;
         }
         ShipType next = com.hexhaki.piece.fleet.ShipTypes.fitted(com.hexhaki.piece.fleet.ShipTypes.shelled(ship.type, id), ship.installed,
-            ship.furniture);
+            ship.furniture, ship.gunPlaces);
         if (ship.blocked(level, ship.frame, next) > ship.blocked(level, ship.frame)) {
             return "That hull has no room where she lies";
         }

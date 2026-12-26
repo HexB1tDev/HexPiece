@@ -98,8 +98,9 @@ public final class PieceNetwork {
      * 108 (1.5.3): the head effects (S2CProfile.head; S2CLegend: crests, head).
      * 109 (1.5.8): the family's page (C2SFamily 117, S2CFamily 118), three more answers in a talk.
      * 112 (1.8.1): the shipwright's word on a press (S2CYardWord 119).
-     * 114 (1.8.7): four hulls more, a ship made into another of her size (C2SShipyard: Shipwright.DESIGN; S2CShipwright: ten hulls). */
-    private static final String PROTOCOL = "114";
+     * 114 (1.8.7): four hulls more, a ship made into another of her size (C2SShipyard: Shipwright.DESIGN; S2CShipwright: ten hulls).
+     * 115 (1.8.8): a ship's guns set where her captain points (C2SShipGun 120). */
+    private static final String PROTOCOL = "115";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;
@@ -271,6 +272,7 @@ public final class PieceNetwork {
         CHANNEL.registerMessage(117, C2SFamily.class, C2SFamily::encode, C2SFamily::decode, C2SFamily::handle);
         CHANNEL.registerMessage(118, S2CFamily.class, S2CFamily::encode, S2CFamily::decode, S2CFamily::handle);
         CHANNEL.registerMessage(119, S2CYardWord.class, S2CYardWord::encode, S2CYardWord::decode, S2CYardWord::handle);
+        CHANNEL.registerMessage(120, C2SShipGun.class, C2SShipGun::encode, C2SShipGun::decode, C2SShipGun::handle);
     }
 
     /**

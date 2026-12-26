@@ -33,7 +33,24 @@ public class FleetModel extends GeoModel<FleetShip> {
     private final ResourceLocation texture;
     private final ResourceLocation animations;
     /** 5.0.4: her pose by her fitted type and rig (her guns and her rig's clips), her rigs' models and clips. */
-    private final Map<String, ShipPose> poses = new java.util.HashMap<>();
+    private final Map<String, ShipPose> poses = new java.util.LinkedHashMap<>(16, 0.75F, true) {
+        private static final long serialVersionUID = 1L;
+
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, ShipPose> eldest) {
+            return this.size() > MOST_POSES;
+        }
+    };
+    /** The poses kept (1.8.8: a gun may stand anywhere, so there is no end of them). */
+    static final int MOST_POSES = 64;
+    /** 1.8.8: the slot whose gun alone is being drawn as it would stand (FleetRenderer.likeness), and how its roots are moved; null: she herself. */
+    private String ghost;
+    private Map<String, double[]> ghostRoots = Map.of();
+
+    void ghost(String socket, Map<String, double[]> roots) {
+        this.ghost = socket;
+        this.ghostRoots = roots;
+    }
     private final Map<String, ResourceLocation> resources = new java.util.HashMap<>();
     private float[] gunYaw = new float[0];
     private float[] gunPitch = new float[0];
@@ -84,7 +101,7 @@ public class FleetModel extends GeoModel<FleetShip> {
 
     @Override
     public void setCustomAnimations(FleetShip ship, long instanceId, AnimationState<FleetShip> state) {
-        String key = ship.type.installed + "|" + ship.rig;
+        String key = ship.type.installed + "|" + ship.rig + (ship.type.gunPlaces.isEmpty() ? "" : "|" + ship.type.gunPlaces);
         ShipPose pose = this.poses.computeIfAbsent(key, k -> new ShipPose(ship.type, ShipClips.get(this.clips(ship))));
         int guns = ship.gunYaw.length;
         if (this.gunYaw.length != guns) {
@@ -167,6 +184,24 @@ public class FleetModel extends GeoModel<FleetShip> {
             bone.setScaleX((float) p[6]);
             bone.setScaleY((float) p[7]);
             bone.setScaleZ((float) p[8]);
+        }
+        if (this.ghost != null) {
+            for (String name : ship.type.bare.slot(this.ghost).bones()) {
+                GeoBone bone = this.getBone(name).orElse(null);
+                if (bone != null) {
+                    bone.setHidden(false);
+                }
+            }
+            for (Map.Entry<String, double[]> e : this.ghostRoots.entrySet()) {
+                GeoBone bone = this.getBone(e.getKey()).orElse(null);
+                if (bone != null) {
+                    double[] m = e.getValue();
+                    bone.setRotY((float) m[0]);
+                    bone.setPosX((float) (-m[1] * 16.0));
+                    bone.setPosY((float) (m[2] * 16.0));
+                    bone.setPosZ((float) (m[3] * 16.0));
+                }
+            }
         }
     }
 }

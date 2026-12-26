@@ -41,6 +41,7 @@ public final class CosyTests {
         view();
         sight();
         limbs();
+        covered();
         curtain();
         lines();
         talk();
@@ -121,8 +122,8 @@ public final class CosyTests {
                         double[] feet = unit(minus(to, at));
                         Check.that(dot(down, feet) > Math.min(0.9, dot(ahead, feet) + 0.15), when + ": looking down is down one's own body, " + dot(ahead, feet) + " to " + dot(down, feet));
                         // (their eyes shut close to in a kiss, and as they press their face into the pillow or the player's neck, are not looked at)
-                        // (nor is an arm that is kept out of their own view)
-                        if (c[CosyScene.VEIL] < 1.0 && act != Act.KISS && act != Act.NOSE && act != Act.NUZZLE && act != Act.WHISPER) {
+                        // (nor is an arm that is kept out of their own view; a brow kissed is looked at)
+                        if (c[CosyScene.VEIL] < 1.0 && (act != Act.KISS || p == Posture.CHEST) && act != Act.NOSE && act != Act.NUZZLE && act != Act.WHISPER) {
                             for (int side = 0; side < 2; side++) {
                                 Box[] arm = arm(c, CosyScene.ME, side, 1.0);
                                 for (double x = -2.0; x <= 2.0; x += 4.0) {
@@ -470,6 +471,59 @@ public final class CosyTests {
             CosyCovers.lie(c, t);
             m.see(c, t);
         }
+    }
+
+    /** Whoever lies there lies on the bed, and is under the quilt from the waist down (their legs are not drawn, the quilt shows them): from every side, whatever the two are doing. */
+    static void covered() {
+        double[] at = new double[3];
+        for (Posture p : Posture.values()) {
+            for (Act act : Act.values()) {
+                for (double[] size : SIZES) {
+                    for (int age = 0; age <= (act == Act.NONE ? 0 : 160); age += 8) {
+                        double[] c = CosyScene.at(p, p, 200, act, age, -1, 60 + age, 0.5, 7, size[0], size[1], new double[CosyScene.CHANNELS]);
+                        List<double[]> cloth = new ArrayList<>();
+                        for (int body : new int[] {CosyScene.HEAD, CosyScene.ME}) {
+                            if (body == CosyScene.HEAD && p == Posture.LAP) {
+                                continue; // (they sit by the player's head)
+                            }
+                            for (int corner = 0; corner < 4; corner++) {
+                                CosyScene.body(c, body, corner % 2 == 0 ? -4.0 : 4.0, 12.0, corner / 2 == 0 ? -2.0 : 2.0, at);
+                                String who = p + " " + act + " " + size[1] + " " + age + (body == CosyScene.ME ? ": the player's" : ": their") + " hips ";
+                                Check.that(at[2] > CosyBlanket.FOOT + 0.05, who + "are past the end of the bed, " + at[2]);
+                                Check.that(at[2] < CosyBlanket.top(c, at[0]), who + "are above the hem, " + at[2] + " of " + CosyBlanket.top(c, at[0]));
+                                if (age % 80 == 0) {
+                                    if (cloth.isEmpty()) {
+                                        CosyBlanket.draw(c, 1.0, 1.0, (q, uv, nx, ny, nz) -> cloth.add(q));
+                                    }
+                                    Check.that(at[1] < over(cloth, at[0], at[2]) + 0.01, who + "come through the cloth, " + at[1] + " of " + over(cloth, at[0], at[2]));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /** How high the cloth is right over (r, h). */
+    private static double over(List<double[]> cloth, double r, double h) {
+        double best = -1.0;
+        for (double[] q : cloth) {
+            double across = q[3] - q[0];
+            double k = across == 0.0 ? -1.0 : (r - q[0]) / across;
+            if (k < 0.0 || k > 1.0) {
+                continue;
+            }
+            double from = q[2] + (q[5] - q[2]) * k;
+            double to = q[11] + (q[8] - q[11]) * k;
+            double down = to == from ? -1.0 : (h - from) / (to - from);
+            if (down >= 0.0 && down <= 1.0) {
+                double near = q[1] + (q[4] - q[1]) * k;
+                double far = q[10] + (q[7] - q[10]) * k;
+                best = Math.max(best, near + (far - near) * down);
+            }
+        }
+        return best;
     }
 
     /** A scene followed from moment to moment. */

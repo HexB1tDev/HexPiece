@@ -166,6 +166,9 @@ public final class ShipType {
     public final List<PaintGroup> paintGroups = new java.util.ArrayList<>();
     /** 5.0.4: the modules this type is fitted with (none: the bare hull) and the bare hull it was fitted from (itself if bare). */
     public java.util.Set<String> installed = java.util.Set.of();
+    /** 1.8.8: her guns that stand away from their slots' own places (fleet/GunPlaces: slot to place), and how far each one's bones are moved. */
+    public Map<String, GunPlaces.Place> gunPlaces = Map.of();
+    Map<String, double[]> gunRoots = Map.of();
     /** 5.1.5: her furniture (socket to piece, fleet/Dockyard) and what tells her fitting apart (her id, modules and furniture). */
     public Map<String, String> furniture = Map.of();
     public String key;

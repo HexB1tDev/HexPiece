@@ -167,6 +167,9 @@ public final class FurnitureAim {
                 piece = item.piece;
                 stands = turn;
                 why = Dockyard.refused(rooms, s.furniture, at, item.piece);
+                if (why == null && com.hexhaki.piece.fleet.GunPlaces.inWay(s.type, rooms, at, item.piece)) {
+                    why = "Too near one of her guns";
+                }
                 state = why == null ? FITS : WRONG;
                 continue;
             }

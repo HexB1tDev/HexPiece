@@ -50,9 +50,14 @@ public final class FittingKitItem extends Item {
 
     @Override
     public void m_7373_(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
-        lines.add(Component.m_237113_("§7Hold it aboard your ship: the empty " + Shipwright.kindName(this.kind).toLowerCase(java.util.Locale.ROOT)
-            + " slot you look at glows green."));
-        lines.add(Component.m_237113_("§7Right-click it to fit it there."));
+        if (GunPlaces.gunKind(this.kind)) { // 1.8.8: client/fleet/GunHand
+            lines.add(Component.m_237113_("§7Hold it aboard your ship and right-click any open spot of her deck."));
+            lines.add(Component.m_237113_("§7Shift and the wheel turn it. Sneak and right-click a gun with empty hands to take it up."));
+        } else {
+            lines.add(Component.m_237113_("§7Hold it aboard your ship: the empty " + Shipwright.kindName(this.kind).toLowerCase(java.util.Locale.ROOT)
+                + " slot you look at glows green."));
+            lines.add(Component.m_237113_("§7Right-click it to fit it there."));
+        }
         lines.add(Component.m_237113_("§8Made with the Shipwright's Hammer; taken off, it comes back as this kit."));
     }
 }

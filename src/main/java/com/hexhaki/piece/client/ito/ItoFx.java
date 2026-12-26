@@ -224,10 +224,13 @@ public final class ItoFx {
             }
             case ItoMoves.CAGE -> cage(m, at, coat);
             case ItoMoves.FIELD -> {
-                if (m.ticks() <= 0) {
-                    FIELDS.remove(m.user());
-                } else {
-                    boolean follow = m.bx() > 0.5F;
+                boolean follow = m.bx() > 0.5F;
+                Field had = FIELDS.get(m.user());
+                if (had != null && (m.ticks() <= 0 || follow && had.follow)) {
+                    // word of one that is there: it goes on, or sinks away
+                    long age = clock - had.born;
+                    FIELDS.put(m.user(), new Field(had.at, had.radius, had.born, com.hexhaki.piece.ito.ItoAwaken.lasts(had.life, age, m.ticks()), had.coat, had.follow, had.heights));
+                } else if (m.ticks() > 0) {
                     put(FIELDS, m.user(), new Field(at, m.size(), clock, m.ticks(), coat, follow, follow ? null : heights(at, m.size())));
                 }
             }

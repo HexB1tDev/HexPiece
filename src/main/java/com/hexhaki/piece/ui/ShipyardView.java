@@ -1644,7 +1644,7 @@ public final class ShipyardView {
         }
         String foot = switch (s.tab) {
             case SHIP -> s.creative ? "Creative: nothing costs anything" : "";
-            case FITTINGS -> "Right-click the glowing slot aboard with a kit in hand";
+            case FITTINGS -> "A gun's kit in hand sets it anywhere on her open deck";
             case WORKSHOP -> workshopFoot(s, hover);
             default -> switch (s.style) {
                 case FLAG -> s.bannerLocked != null ? s.bannerLocked : "";

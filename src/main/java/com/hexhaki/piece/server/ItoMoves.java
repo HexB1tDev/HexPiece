@@ -1525,7 +1525,7 @@ public final class ItoMoves {
             s.awakened = true;
             s.awakenedUntil = now + ItoAwaken.TOGGLE_MOST;
             s.nextTentacle = now + 6;
-            fx(player, FIELD, ++seeds, player.m_20182_(), Vec3.f_82478_, 1, 0, 6.0, ItoAwaken.TOGGLE_MOST);
+            fx(player, FIELD, ++seeds, player.m_20182_(), Vec3.f_82478_, 1, 0, FEET, ItoAwaken.KEPT);
             sound(player, player.m_20182_(), ItoSounds.GROUND, 1.8F, 0.85F);
             return;
         }
@@ -1539,6 +1539,9 @@ public final class ItoMoves {
         sound(player, s.fieldAt, ItoSounds.GROUND, 2.0F, 1.0F);
     }
 
+    /** How far the string round the user's feet reaches while the Haki Awakening is on. */
+    static final double FEET = 6.0;
+
     static void awakenOff(ServerPlayer player, State s) {
         if (!s.awakened) {
             return;
@@ -1549,12 +1552,24 @@ public final class ItoMoves {
         cool(player, ItoKit.AWAKEN, 300);
     }
 
+    /** The string ground without Haki, before its time is up: it sinks away. */
+    static void fieldEnd(ServerPlayer player, State s) {
+        if (s.fieldUntil < 0) {
+            return;
+        }
+        s.fieldUntil = -1;
+        s.spiked.clear();
+        fx(player, FIELD, s.fieldSeed, s.fieldAt, Vec3.f_82478_, 0, 0, 0, 0);
+    }
+
     static void awakenTick(ServerPlayer player, State s, long now) {
         ServerLevel level = (ServerLevel) player.m_9236_();
         if (s.fieldUntil >= 0) {
-            if (now >= s.fieldUntil || !player.m_6084_()) {
+            if (now >= s.fieldUntil) {
                 s.fieldUntil = -1;
                 s.spiked.clear();
+            } else if (!player.m_6084_()) {
+                fieldEnd(player, s);
             } else if (now % ItoAwaken.SPIKE_EVERY == 0) {
                 Vec3 c = s.fieldAt;
                 for (LivingEntity body : PikaMoves.foes(player, c, ItoAwaken.FIELD_RADIUS + 1.0)) {
@@ -1581,6 +1596,9 @@ public final class ItoMoves {
         if (now >= s.awakenedUntil || !player.m_6084_() || !coated(player)) {
             awakenOff(player, s);
             return;
+        }
+        if (now % ItoAwaken.AGAIN == 0) {
+            fx(player, FIELD, 0, player.m_20182_(), Vec3.f_82478_, 1, 0, FEET, ItoAwaken.KEPT);
         }
         if (now < s.nextTentacle || s.tentacles >= ItoAwaken.TENTACLES) {
             return;
@@ -1913,6 +1931,8 @@ public final class ItoMoves {
             knightBurst(player, s.knight);
         }
         cageEnd(player, s);
+        fieldEnd(player, s);
+        awakenOff(player, s);
         STATES.remove(player.m_20148_());
     }
 

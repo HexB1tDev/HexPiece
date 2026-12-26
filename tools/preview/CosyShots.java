@@ -366,8 +366,10 @@ public final class CosyShots {
             for (int z = -5; z < 3; z++) {
                 to.quad(new double[][] {{x, floor, z}, {x + 1, floor, z}, {x + 1, floor, z + 1}, {x, floor, z + 1}}, null, null, (x + z & 1) == 0 ? 0x6E5434 : 0x66502F,
                     false);
-                to.quad(new double[][] {{x, floor + 3, z}, {x + 1, floor + 3, z}, {x + 1, floor + 3, z + 1}, {x, floor + 3, z + 1}}, null, null,
-                    (x & 1) == 0 ? 0x5E4830 : 0x57432C, false);
+                if (!Boolean.getBoolean("open")) { // (-Dopen=true: no ceiling, for a look straight down)
+                    to.quad(new double[][] {{x, floor + 3, z}, {x + 1, floor + 3, z}, {x + 1, floor + 3, z + 1}, {x, floor + 3, z + 1}}, null, null,
+                        (x & 1) == 0 ? 0x5E4830 : 0x57432C, false);
+                }
             }
         }
         for (int k = 0; k < 12; k++) {

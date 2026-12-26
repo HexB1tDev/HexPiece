@@ -57,6 +57,9 @@ public final class ShipPose {
      */
     public static final java.util.Set<String> GONE = java.util.Set.of("sail_jib");
 
+    /** Each gun's own lateral axis as her model has it. */
+    private final double[][] laid;
+
     public ShipPose(ShipType type, Map<String, ShipClips.Clip> clips) {
         this.type = type;
         this.clips = clips;
@@ -70,6 +73,18 @@ public final class ShipPose {
             bones.add(g.yawBone());
             bones.add(g.pitchBone());
             bones.add(g.recoilBone());
+        }
+        // 1.8.8: what a gun away from its slot's own place hangs from is moved there (the model's bones are shared by every ship of her
+        // type: put back at rest for the next one)
+        for (ShipType.Slot slot : type.slots) {
+            if (GunPlaces.holds(slot)) {
+                bones.addAll(GunPlaces.roots(type.bare == null ? type : type.bare, slot));
+            }
+        }
+        this.laid = new double[type.guns.size()][];
+        for (int g = 0; g < type.guns.size(); g++) {
+            ShipType.Gun home = type.gunRoots.isEmpty() ? null : GunPlaces.gun(type.bare, type.slot(type.guns.get(g).socket()));
+            this.laid[g] = (home == null ? type.guns.get(g) : home).lateral();
         }
         for (String bone : bones) {
             this.pose.put(bone, new double[9]);
@@ -208,15 +223,24 @@ public final class ShipPose {
         if (turn != null && rudder != 0.0) {
             add(turn, Math.min(1.0, Math.abs(rudder)) * turn.length(), 1.0);
         }
+        for (Map.Entry<String, double[]> e : this.type.gunRoots.entrySet()) {
+            double[] root = this.pose.get(e.getKey());
+            double[] m = e.getValue();
+            root[1] += m[0];
+            root[3] -= m[1] * 16.0;
+            root[4] += m[2] * 16.0;
+            root[5] += m[3] * 16.0;
+        }
         // her guns: trained, laid, and run back by their shots
         for (int g = 0; g < this.type.guns.size(); g++) {
             ShipType.Gun gun = this.type.guns.get(g);
             this.pose.get(gun.yawBone())[1] += Math.toRadians(gunYaw[g]);
             double[] pitch = this.pose.get(gun.pitchBone());
             double b = Math.toRadians(gunPitch[g]);
-            pitch[0] += b * gun.lateral()[0];
-            pitch[1] += b * gun.lateral()[1];
-            pitch[2] += b * gun.lateral()[2];
+            double[] across = this.laid[g]; // (in the model's own frame, whichever way she stands turned)
+            pitch[0] += b * across[0];
+            pitch[1] += b * across[1];
+            pitch[2] += b * across[2];
             double since = sinceFired[g];
             ShipClips.Clip fire = this.clips.get(gun.id() + "_fire");
             ShipClips.Clip reload = this.clips.get(gun.id() + "_reload");

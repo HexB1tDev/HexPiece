@@ -37,8 +37,18 @@ final class Passage {
     private final Sheet[] sheets;
 
     Passage(Dockyard.Rooms rooms, ShipType t) {
+        this(rooms, t, false);
+    }
+
+    /** {@code helm}: her helm, too, is a place everybody's way leads to (1.8.8: the guns, fleet/GunPlaces). */
+    Passage(Dockyard.Rooms rooms, ShipType t, boolean helm) {
         this.rooms = rooms;
         List<double[]> ways = ways(t);
+        for (ShipType.Point p : helm ? t.points.values() : List.<ShipType.Point>of()) {
+            if (p.kind().equals("steer")) {
+                ways.add(new double[] {p.x() - 0.4, p.x() + 0.4, p.z() - 0.4, p.z() + 0.4, p.y()});
+            }
+        }
         this.sheets = new Sheet[rooms.grid.floors.size()];
         for (DeckGrid.Floor f : rooms.grid.floors) {
             this.sheets[f.index] = new Sheet(f, ways, rooms.grid.res);
@@ -59,6 +69,17 @@ final class Passage {
             boxes.forEach(box -> s.shut(box, s.shut));
             s.reached = s.flood(s.shut);
         }
+    }
+
+    /** 1.8.8: as {@link #lets} and {@link #take} for a gun's footing on floor {@code floor}. */
+    boolean lets(int floor, Prism foot) {
+        return this.sheets[floor].lets(List.of(new double[] {foot.minX, foot.minZ, foot.maxX, foot.maxZ}));
+    }
+
+    void take(int floor, Prism foot) {
+        Sheet s = this.sheets[floor];
+        s.shut(new double[] {foot.minX, foot.minZ, foot.maxX, foot.maxZ}, s.shut);
+        s.reached = s.flood(s.shut);
     }
 
     /** The room it takes from whoever walks by: none for a rug, for a piece on top of another and for what hangs over their heads. */

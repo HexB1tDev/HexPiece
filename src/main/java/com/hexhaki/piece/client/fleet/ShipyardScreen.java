@@ -122,6 +122,14 @@ public final class ShipyardScreen extends Screen {
             material -> p == null ? 0 : ShipyardServer.count(p.m_150109_(), material), ship.paint, ship.flownFlag(), ship.name, atlas, size[0], size[1]);
         this.order.clear();
         this.order.addAll(rows);
+        // 1.8.8: a gun away from its mount is named by the way it faces
+        for (int k = 0; k < rows.size() && !ship.gunPlaces.isEmpty(); k++) {
+            String socket = ship.type.bare.slots.get(rows.get(k)).socket();
+            if (ship.gunPlaces.containsKey(socket)) {
+                ShipyardView.Slot slot = this.state.slots.get(k);
+                this.state.slots.set(k, new ShipyardView.Slot(slot.kind(), com.hexhaki.piece.fleet.GunPlaces.words(ship.type, socket), slot.fitted(), slot.cost()));
+            }
+        }
         // 5.1.8, 5.2.4: her furniture (the Furniture tab): what each piece is made of, where it goes, how many one carries
         List<String[]> pieces = new ArrayList<>();
         for (Dockyard.Piece piece : Dockyard.pieces()) {

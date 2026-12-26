@@ -130,6 +130,13 @@ Murakumogiri last ("literally only after everything else is done"), then "the fi
     square of deck under the sky; never under a roof nor in the way of a door, stairs, a hatch or the helm; turned as the captain wants, with a
     clear shot past her own hull; each size keeps its number of guns; the present places stay as the starting ones (and the NPC ships'). A release
     of its own for all ten ships right after the four ships (1.8.8), unless he says to leave it for the end.
+31. (added 2026-12-26, while 1.8.7 was being built) "I feel like the one with the garden people will want it as a final ship you know?" Answered: right;
+    the Clover is a brig (hull 1,000, six guns). 1.8.7 goes out as it is; then the Clover gets a flagship grade: his model and her lawn as they
+    are, a flagship's hull and up to twelve guns (30's free placing makes room for them), reached by trading her up, so that her captain keeps the
+    garden to the end. Right after 30, unless he would rather model a bigger garden ship himself.
+32. (added 2026-12-26, with a picture of the bed scene "On my chest" from above) "the girl is too down, and the legs are missing?"
+33. (added 2026-12-26, with a picture of the purple string ground round the feet on a deck) "if removing the fruit during Ito ito awakening it gets
+    permanently bugged"
 
 Done:
 - 1 (1.8.1): server/PoseGuard ends every repeating pose that nothing keeps (style/ClipLayers.keeper says what keeps which); the tap of the
@@ -164,4 +171,11 @@ Done:
   Built at the counter or the crafting table, or made of any ship of the size (Shipwright.DESIGN, ShipyardServer.design), tried on where she
   lies (client/fleet/DesignTrial). Mended on the way: the stairs below (a head met the deck's edge by five hundredths), her raked timbers'
   solids, her high rails (no jump cleared them), furniture moved aboard walling her stairs in (fleet/Passage).
-  Still to do: 30, the guns placed anywhere on all ten ships (1.8.8); then 20's doors (input/orchard/Door_kits, Fleet/Planning/door_frames).
+- 30 (1.8.8): fleet/GunPlaces (the rules, pure; fleet/GunPlacesTests tries them on all ten hulls), client/fleet/GunHand (the kit in hand: the gun
+  itself shown, Shift and the wheel, a right-click; sneaking at a gun with empty hands takes it up or turns it), network/C2SShipGun and
+  server/ShipGunServer (asked again), the places in her outfit ("guns"), ShipPose moving the model's own gun there. tools/gun_hand.py draws it.
+- 32 (1.8.8): cosy/CosyScene's CHEST: her head lay on his belly, so her hips were past the mattress and the blanket's end (the blanket is what
+  shows lying people's legs); CosyBlanket covers both hips in every posture (CosyTests.covered).
+- 33 (1.8.8): ItoMoves.forget let the state go without ending the string ground the clients had been told to draw for five minutes; it ends it now,
+  and the ground is told a few seconds at a time, so nothing lost on the way can leave it standing (ItoTests.left).
+  Still to do next: 31, the Clover's flagship grade; then 20's doors (input/orchard/Door_kits, Fleet/Planning/door_frames).

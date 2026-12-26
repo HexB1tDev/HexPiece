@@ -550,6 +550,9 @@ public final class DecorFx {
         double shown = said.isEmpty() ? 0.0 : DecorView.shown(since, DecorView.ticks(said));
         if (shown > 0.0) {
             DecorView.words(canvas, width / 2, height / 2, said, shown);
+        } else if (GunHand.words() != null) {
+            FurnitureAim.Words w = GunHand.words();
+            DecorView.placing(canvas, width / 2, height / 2, w.key(), w.text(), w.fits(), w.how(), GunHand.shown());
         } else if (FurnitureAim.words() != null) {
             FurnitureAim.Words w = FurnitureAim.words();
             DecorView.placing(canvas, width / 2, height / 2, w.key(), w.text(), w.fits(), w.how(), FurnitureAim.shown());

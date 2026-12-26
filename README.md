@@ -471,6 +471,9 @@ Ships are never sold: they are built. Each part is made at a crafting table, and
   Everything aboard goes with her and her old hull comes back.
 - She can also be made into any other hull of her size where she lies: Style, Hull in the ship's menu. She keeps her name, crew, health,
   chests, furniture, flag and upgrades.
+- **Guns go where the captain wants them**, on every ship: with a gun's kit in hand it shows where it would stand, green where it fits, red with
+  the reason where it does not. Any open deck will do, never under a roof or a stair. **Shift and the wheel** turn it, a right-click sets it.
+  Sneak at a gun with empty hands: a right-click takes it up as its kit again, Shift and the wheel turn it where it stands.
 - The bigger the ship, the harder she is to sink: a sloop's hull stands 450, a cutter's 520, the Emberwake Brig's 850, the Galeguard's
   1,000, the Vermilion Wyrm's 1,400 and the Breakwater's 2,000. The Pipit's stands 450, the Clover's 1,000, the Kestrel's 850 and the
   Crownwake's 1,400. A cannonball takes 40, and a plank used while sneaking aboard mends 25.
