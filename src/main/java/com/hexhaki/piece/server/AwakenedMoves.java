@@ -15,7 +15,8 @@ import com.hexhaki.fruit.FruitUtil;
 import com.hexhaki.piece.fleet.Hulls;
 import com.hexhaki.piece.lucci.AwakenedRules;
 import com.hexhaki.piece.lucci.LucciForm;
-import com.hexhaki.piece.style.FightSounds;
+import com.hexhaki.piece.lucci.LucciScene;
+import com.hexhaki.piece.lucci.LucciSounds;
 import com.hexhaki.piece.style.Hit;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -209,26 +210,56 @@ public final class AwakenedMoves {
         s.sixQueued = false;
         LucciMoves.state(player).busyUntil = now + AwakenedRules.SIX_END[step];
         LucciMoves.clip(player, LucciForm.M1_1 + step);
-        ItoMoves.sound(player, LucciMoves.chest(player, 0.0), step == 4 ? FightSounds.WHOOSH_HEAVY : FightSounds.WHOOSH, 0.7F,
-            1.05F + 0.06F * step);
+        ItoMoves.sound(player, LucciMoves.chest(player, 0.0), LucciSounds.SWING, 0.7F, step == 4 ? 0.85F : 1.05F + 0.05F * step);
+        stepIn(player, AwakenedRules.SIX_AT[step]);
         LucciMoves.later(player, AwakenedRules.SIX_AT[step], () -> sixLand(player, step));
+    }
+
+    /** A blow's own step in: with a foe ahead just out of the claws' reach, the body closes on it over the blow's {@code ticks}. */
+    static void stepIn(ServerPlayer player, int ticks) {
+        if (!player.m_20096_()) {
+            return;
+        }
+        double near = Double.MAX_VALUE;
+        for (LivingEntity body : LucciMoves.arc(player, AwakenedRules.SIX_REACH + AwakenedRules.SIX_STEP, AwakenedRules.SIX_ARC)) {
+            double x = body.m_20185_() - player.m_20185_();
+            double z = body.m_20189_() - player.m_20189_();
+            near = Math.min(near, Math.sqrt(x * x + z * z) - body.m_20205_() * 0.5);
+        }
+        double by = AwakenedRules.stepIn(near);
+        if (by <= 0.0) {
+            return;
+        }
+        Vec3 d = StyleCombat.facing(player);
+        for (int k = 0; k < ticks; k++) {
+            LucciMoves.later(player, k, () -> Carry.along(player, d.f_82479_ * by / ticks, d.f_82481_ * by / ticks));
+        }
+    }
+
+    /** Where a blow of {@code hand} (its place in the world) meets {@code body} struck along {@code d}: its near side, at the hand's height. */
+    static Vec3 met(LivingEntity body, Vec3 hand, Vec3 d) {
+        Vec3 c = StyleCombat.middle(body);
+        double low = body.m_20186_() + body.m_20206_() * 0.35;
+        double y = Math.max(low, Math.min(body.m_20186_() + body.m_20206_() * 0.95, hand.f_82480_));
+        return new Vec3(c.f_82479_ - d.f_82479_ * body.m_20205_() * 0.5, y, c.f_82481_ - d.f_82481_ * body.m_20205_() * 0.5);
     }
 
     static void sixLand(ServerPlayer player, int step) {
         boolean last = step == AwakenedRules.SIX_END.length - 1;
         Vec3 d = StyleCombat.facing(player);
-        Vec3 at = LucciMoves.chest(player, 1.6);
+        Vec3 hand = LucciMoves.at(player, LucciScene.fist(true, LucciForm.M1_1 + step, AwakenedRules.SIX_AT[step], false));
+        Vec3 at = hand;
         double nearest = Double.MAX_VALUE;
         Vec3 feet = player.m_20182_();
         for (LivingEntity body : LucciMoves.arc(player, AwakenedRules.SIX_REACH, AwakenedRules.SIX_ARC)) {
             Vec3 push = last ? new Vec3(d.f_82479_ * AwakenedRules.SIX_BACK, AwakenedRules.SIX_LIFT, d.f_82481_ * AwakenedRules.SIX_BACK)
                 : d.m_82490_(0.25);
             boolean landed = LucciMoves.strike(player, body, AwakenedRules.SIX_DAMAGE[step], push, last ? Hit.Weight.HEAVY : Hit.Weight.MEDIUM,
-                d, last, last ? FightSounds.PUNCH_HEAVY : FightSounds.PUNCH);
+                d, last, last ? LucciSounds.HIT : LucciSounds.CLAW);
             double far = body.m_20182_().m_82557_(feet);
             if (landed && far < nearest) {
                 nearest = far;
-                at = StyleCombat.middle(body).m_82549_(d.m_82490_(-body.m_20205_() * 0.5));
+                at = met(body, hand, d);
             }
             if (landed && last) {
                 watch(player, body);
@@ -238,9 +269,6 @@ public final class AwakenedMoves {
         ShipStrikes.sphere(player, at, 1.5, AwakenedRules.SIX_DAMAGE[step]);
         if (nearest == Double.MAX_VALUE) {
             ItoMoves.lightning(player, at); // the Conqueror's lightning off a blow into the air too
-        }
-        if (last) {
-            ItoMoves.sound(player, at, FightSounds.AIR_SHOT, 1.0F, 0.75F);
         }
     }
 
@@ -257,7 +285,7 @@ public final class AwakenedMoves {
         s.caught.clear();
         LucciMoves.state(player).busyUntil = now + AwakenedRules.PISTOL_OPEN + AwakenedRules.PISTOL_MOST + AwakenedRules.PISTOL_RELEASE;
         LucciMoves.clip(player, LucciForm.X_START);
-        ItoMoves.sound(player, LucciMoves.chest(player, 0.0), FightSounds.WHOOSH, 0.8F, 1.3F);
+        ItoMoves.sound(player, LucciMoves.chest(player, 0.0), LucciSounds.GROWL, 0.7F, 1.0F);
         LucciMoves.later(player, AwakenedRules.PISTOL_OPEN, () -> {
             if (state(player).pistolHeld) {
                 LucciMoves.hold(player, LucciForm.X_HOLD);
@@ -275,8 +303,7 @@ public final class AwakenedMoves {
             return;
         }
         Vec3 f = StyleCombat.facing(player);
-        Vec3 v = player.m_20184_();
-        StyleCombat.push(player, new Vec3(f.f_82479_ * AwakenedRules.PISTOL_STEP, Math.min(v.f_82480_, 0.0), f.f_82481_ * AwakenedRules.PISTOL_STEP));
+        Carry.along(player, f.f_82479_ * AwakenedRules.PISTOL_STEP, f.f_82481_ * AwakenedRules.PISTOL_STEP);
         Vec3 from = LucciMoves.chest(player, 0.3);
         s.caught.addAll(LucciMoves.lane(player, from, f, AwakenedRules.PISTOL_REACH, AwakenedRules.PISTOL_HALF));
         s.caught.removeIf(b -> !b.m_6084_() || b.m_9236_() != player.m_9236_() || b.m_20182_().m_82554_(player.m_20182_()) > 8.0);
@@ -286,33 +313,33 @@ public final class AwakenedMoves {
             k++;
         }
         if ((t - AwakenedRules.PISTOL_OPEN) % AwakenedRules.PISTOL_EVERY == 0) {
+            Vec3 hand = LucciMoves.at(player, LucciScene.fist(true, LucciForm.X_HOLD, t - AwakenedRules.PISTOL_OPEN, true));
             // over a copy: a blow answered (thorns, a counter) can kill the striker, whose fruit then lets go of everyone caught
             for (LivingEntity body : List.copyOf(s.caught)) {
                 if (s.pistolFrom < 0) {
                     return;
                 }
-                Vec3 at = StyleCombat.middle(body).m_82549_(f.m_82490_(-body.m_20205_() * 0.5));
+                Vec3 at = met(body, hand, f);
                 if (LucciMoves.hit(player, body, AwakenedRules.PISTOL_JAB, Vec3.f_82478_, null)) {
                     fx(player, JAB, at, f, 0, 0);
-                    ItoMoves.sounds(player, at, FightSounds.PUNCH, 0.6F, 1.4F + player.m_217043_().m_188501_() * 0.2F, 2, 3);
                     ItoMoves.lightning(player, at);
                 }
             }
             if (s.caught.isEmpty() && (t - AwakenedRules.PISTOL_OPEN) % (AwakenedRules.PISTOL_EVERY * 3) == 0) {
-                fx(player, JAB, LucciMoves.chest(player, 2.2), f, 0, 0); // jabs into the air
+                fx(player, JAB, hand, f, 0, 0); // jabs into the air
             }
-            ItoMoves.sounds(player, from, FightSounds.WHOOSH, 0.4F, 1.6F, 1, 4);
+            ItoMoves.sound(player, hand, LucciSounds.JAB, s.caught.isEmpty() ? 0.35F : 0.75F, 1.05F + player.m_217043_().m_188501_() * 0.15F);
         }
     }
 
-    /** {@code body} dragged along in front of the user's chest ({@code ahead} blocks, {@code side} to its left), its motion stilled. */
+    /** {@code body} held up on the fists in front of the user ({@code ahead} blocks, {@code side} to its left), its motion stilled. */
     static void drag(ServerPlayer player, LivingEntity body, double ahead, double side) {
         if (com.hexhaki.piece.boss.BossGuard.immovable(body) || !CrowdControl.allow(body, player, 4)) {
             return;
         }
         Vec3 f = StyleCombat.facing(player);
         Vec3 at = player.m_20182_().m_82549_(f.m_82490_(ahead + body.m_20205_() * 0.5)).m_82520_(-f.f_82481_ * side, 0.0, f.f_82479_ * side);
-        place(player, body, new Vec3(at.f_82479_, player.m_20186_() + 0.2, at.f_82481_));
+        place(player, body, new Vec3(at.f_82479_, player.m_20186_() + AwakenedRules.lifted(AwakenedRules.FISTS, body.m_20206_()), at.f_82481_));
     }
 
     /** A body put at {@code feet} unless a block is there, its motion and its fall stilled. */
@@ -343,24 +370,26 @@ public final class AwakenedMoves {
             Vec3 from = LucciMoves.chest(player, 0.3);
             Set<LivingEntity> all = new LinkedHashSet<>(held);
             all.addAll(LucciMoves.lane(player, from, d, AwakenedRules.PISTOL_REACH, AwakenedRules.PISTOL_HALF));
-            Vec3 at = LucciMoves.chest(player, 2.0);
+            Vec3 hand = LucciMoves.at(player, LucciScene.fist(true, LucciForm.X_RELEASE, AwakenedRules.PISTOL_FINAL_AT, false));
+            Vec3 at = hand;
             boolean first = true;
             for (LivingEntity body : all) {
                 if (!body.m_6084_() || body.m_20182_().m_82554_(player.m_20182_()) > 8.0) {
                     continue;
                 }
                 Vec3 push = LucciMoves.thrown(d, AwakenedRules.PISTOL_THROW).m_82520_(0.0, 0.3, 0.0);
-                if (LucciMoves.strike(player, body, AwakenedRules.PISTOL_FINAL, push, Hit.Weight.HEAVY, d, true, FightSounds.PUNCH_HEAVY)) {
+                Vec3 in = met(body, hand, d);
+                if (LucciMoves.strike(player, body, AwakenedRules.PISTOL_FINAL, push, Hit.Weight.HEAVY, d, true, null)) {
                     watch(player, body);
                     if (first) {
-                        at = StyleCombat.middle(body).m_82549_(d.m_82490_(-body.m_20205_() * 0.5));
+                        at = in;
                         first = false;
                     }
                 }
             }
             fx(player, THRUST, at, d, 0, 0);
-            ItoMoves.sound(player, at, FightSounds.AIR_SHOT, 1.0F, 0.8F);
-            ItoMoves.lightning(player, at);
+            ItoMoves.sound(player, at, LucciSounds.BURST, 1.2F, 1.12F);
+            ConquerorAura.exploded(player, (ServerLevel) player.m_9236_(), at, 1.8); // the Conqueror's lightning out of the burst
             ShipStrikes.line(player, from, from.m_82549_(d.m_82490_(AwakenedRules.PISTOL_REACH)), AwakenedRules.PISTOL_HALF,
                 AwakenedRules.PISTOL_FINAL);
             t.pistolFrom = -1;
@@ -378,9 +407,8 @@ public final class AwakenedMoves {
         state(player).sixStep = -1;
         LucciMoves.state(player).busyUntil = now + LucciMoves.length(player, LucciForm.RANKYAKU_KICK) - 2;
         LucciMoves.clip(player, LucciForm.RANKYAKU_KICK);
-        ItoMoves.sound(player, player.m_20182_(), FightSounds.WHOOSH_HEAVY, 0.9F, 0.8F);
         LucciMoves.later(player, LucciForm.kickAt(true), () -> {
-            Vec3 from = LucciMoves.chest(player, 0.9).m_82520_(0.0, -0.5, 0.0);
+            Vec3 from = LucciMoves.at(player, LucciScene.foot(true, LucciForm.RANKYAKU_KICK, LucciForm.kickAt(true)));
             Vec3 d = LucciMoves.way(player, from, LucciMoves.aim(player, AwakenedRules.SONIC_RANGE + 6.0));
             fx(player, KICK, from, d, 0, 0);
             bolt(player, from, d);
@@ -394,7 +422,7 @@ public final class AwakenedMoves {
         int flight = AwakenedRules.sonicFlight(reach);
         int seed = ++seeds;
         ItoMoves.fx(player, BOLT, seed, from, d, 0, 0, reach, flight);
-        ItoMoves.sound(player, from, FightSounds.AIR_SHOT, 1.2F, 1.1F);
+        ItoMoves.sound(player, from, LucciSounds.BLADE, 1.4F, 0.8F);
         ItoMoves.lightning(player, from);
         // a clashable bolt (THE WILL OF BATTLE): it meets other projectiles and coated blows where they touch (server/ClashFlights) and,
         // much the stronger, goes on through a weaker one
@@ -417,6 +445,7 @@ public final class AwakenedMoves {
                     ClashFlights.close(clash);
                     ItoMoves.fx(player, BOLT_END, seed, met.at(), d, 0, 0, 0, 0);
                     fx(player, BLAST, met.at(), d, 0, AwakenedRules.SONIC_RADIUS * 0.6);
+                    ItoMoves.sound(player, met.at(), LucciSounds.BURST, 1.4F, 1.15F);
                     ConquerorAura.exploded(player, level, met.at(), AwakenedRules.SONIC_RADIUS * 0.6);
                     return;
                 }
@@ -438,13 +467,12 @@ public final class AwakenedMoves {
     static void burst(ServerPlayer player, int seed, Vec3 at, Vec3 d, LivingEntity struck) {
         ItoMoves.fx(player, BOLT_END, seed, at, d, 0, 0, 0, 0);
         fx(player, BLAST, at, d, 0, AwakenedRules.SONIC_RADIUS);
-        ItoMoves.sound(player, at, FightSounds.AIR_SHOT, 1.4F, 0.6F);
-        ItoMoves.sound(player, at, "piece.iron.slam", 1.0F, 0.8F);
+        ItoMoves.sound(player, at, LucciSounds.BURST, 2.0F, 1.0F);
         ServerLevel level = (ServerLevel) player.m_9236_();
         ConquerorAura.exploded(player, level, at, AwakenedRules.SONIC_RADIUS); // the Conqueror's lightning out of the burst
         ShipStrikes.sphere(player, at, AwakenedRules.SONIC_RADIUS, AwakenedRules.SONIC_BLAST);
         if (struck != null && LucciMoves.strike(player, struck, AwakenedRules.SONIC_DAMAGE,
-            LucciMoves.thrown(d, AwakenedRules.SONIC_THROW).m_82520_(0.0, 0.35, 0.0), Hit.Weight.HEAVY, d, true, FightSounds.PUNCH_HEAVY)) {
+            LucciMoves.thrown(d, AwakenedRules.SONIC_THROW).m_82520_(0.0, 0.35, 0.0), Hit.Weight.HEAVY, d, true, null)) {
             watch(player, struck);
         }
         for (LivingEntity body : ItoMoves.foes(player, at, AwakenedRules.SONIC_RADIUS + 1.0)) {
@@ -453,7 +481,7 @@ public final class AwakenedMoves {
             }
             Vec3 out = LucciMoves.way(player, at, StyleCombat.middle(body));
             LucciMoves.strike(player, body, AwakenedRules.SONIC_BLAST, LucciMoves.thrown(out, AwakenedRules.SONIC_THROW * 0.6).m_82520_(0.0, 0.25, 0.0),
-                Hit.Weight.MEDIUM, out, false, FightSounds.PUNCH);
+                Hit.Weight.MEDIUM, out, false, null);
         }
     }
 
@@ -513,7 +541,7 @@ public final class AwakenedMoves {
         LucciMoves.clip(player, demise ? LucciForm.DEMISE : LucciForm.INFINITY);
         LucciMoves.face(player, s.yaw, length);
         tellScene(player, s, now);
-        ItoMoves.sound(player, LucciMoves.chest(player, 0.0), FightSounds.WHOOSH_HEAVY, 1.0F, demise ? 0.5F : 0.7F);
+        ItoMoves.sound(player, LucciMoves.chest(player, 0.0), LucciSounds.GROWL, 1.1F, demise ? 0.8F : 0.9F);
         int dash = demise ? AwakenedRules.DEMISE_DASH : AwakenedRules.DRIVE_DASH;
         LucciMoves.later(player, dash, () -> dashIn(player));
         if (demise) {
@@ -535,7 +563,7 @@ public final class AwakenedMoves {
             return;
         }
         Vec3 from = player.m_20182_();
-        Vec3 t = s.target.m_20182_();
+        Vec3 t = AlloMoves.ground(player, s.target.m_20182_()); // one caught in a leap is met where it comes down
         Vec3 flat = new Vec3(t.f_82479_ - from.f_82479_, 0.0, t.f_82481_ - from.f_82481_);
         double len = Math.sqrt(flat.m_82556_());
         Vec3 dir = len < 1.0E-4 ? StyleCombat.facing(player) : flat.m_82490_(1.0 / len);
@@ -549,13 +577,13 @@ public final class AwakenedMoves {
             }
         }
         fx(player, DASH, from.m_82520_(0.0, 1.6, 0.0), to.m_82546_(from), 0, 0);
-        ItoMoves.sound(player, from, FightSounds.SHAVE, 1.0F, 0.8F);
+        ItoMoves.sound(player, from, LucciSounds.VANISH, 1.1F, 0.9F);
         player.m_6021_(to.f_82479_, to.f_82480_, to.f_82481_);
         s.feet = to;
         s.yaw = (float) Math.toDegrees(Math.atan2(-dir.f_82479_, dir.f_82481_));
         player.m_146922_(s.yaw);
         LucciMoves.face(player, s.yaw, (int) Math.max(1, s.sceneUntil - LucciMoves.now(player)));
-        s.targetFeet = new Vec3(to.f_82479_ + dir.f_82479_ * AwakenedRules.STAND, s.targetFeet.f_82480_, to.f_82481_ + dir.f_82481_ * AwakenedRules.STAND);
+        s.targetFeet = new Vec3(to.f_82479_ + dir.f_82479_ * AwakenedRules.STAND, t.f_82480_, to.f_82481_ + dir.f_82481_ * AwakenedRules.STAND);
         tellScene(player, s, LucciMoves.now(player));
     }
 
@@ -565,7 +593,7 @@ public final class AwakenedMoves {
         return new Vec3(-Math.sin(a), 0.0, Math.cos(a));
     }
 
-    /** A blow of the cutscene on the one caught (alive and still there), with its effect at it. */
+    /** A blow of the cutscene on the one caught (alive and still there), with its {@code effect} at it (-1: none). */
     static boolean blow(ServerPlayer player, float damage, Vec3 push, Hit.Weight weight, int effect, double size, boolean heavy) {
         State s = state(player);
         LivingEntity body = s.target;
@@ -574,8 +602,8 @@ public final class AwakenedMoves {
         }
         Vec3 d = ahead(s);
         Vec3 at = StyleCombat.middle(body);
-        boolean landed = LucciMoves.strike(player, body, damage, push, weight, d, heavy, heavy ? FightSounds.PUNCH_HEAVY : FightSounds.PUNCH);
-        if (landed) {
+        boolean landed = LucciMoves.strike(player, body, damage, push, weight, d, heavy, heavy ? null : effect == CLAW ? LucciSounds.CLAW : LucciSounds.HIT);
+        if (landed && effect >= 0) {
             fx(player, effect, at, d, 0, size);
         }
         return landed;
@@ -588,26 +616,34 @@ public final class AwakenedMoves {
         for (int at : AwakenedRules.DRIVE_SIDES) {
             LucciMoves.later(player, at, () -> {
                 blow(player, AwakenedRules.DRIVE_SIDE, Vec3.f_82478_, null, CLAW, 1.6, false);
-                ItoMoves.sound(player, LucciMoves.chest(player, 0.0), FightSounds.SHAVE, 0.7F, 1.3F);
+                State s = state(player);
+                if (s.target != null) {
+                    ItoMoves.sound(player, StyleCombat.middle(s.target), LucciSounds.VANISH, 0.6F, 1.25F);
+                }
             });
         }
         LucciMoves.later(player, AwakenedRules.DRIVE_SLAM, () -> {
             State s = state(player);
-            LivingEntity body = s.target;
-            if (body == null) {
+            if (s.scene != SCENE_DRIVE) {
                 return;
             }
+            LivingEntity body = s.target;
             Vec3 d = ahead(s);
-            Vec3 at = StyleCombat.middle(body);
+            // the slam lands whether its foe lived through the blows before it or not
+            Vec3 at = body != null && body.m_6084_() ? StyleCombat.middle(body) : player.m_20182_().m_82549_(d.m_82490_(AwakenedRules.STAND)).m_82520_(0.0,
+                1.0, 0.0);
             Pins.unpin(body);
             Vec3 push = LucciMoves.thrown(d, AwakenedRules.DRIVE_THROW).m_82520_(0.0, 0.45, 0.0);
-            if (blow(player, AwakenedRules.DRIVE_FINAL, push, Hit.Weight.HEAVY, STAR, 0, true)) {
+            fx(player, STAR, at, d, 0, 0);
+            ItoMoves.sound(player, at, LucciSounds.DOOM, 2.0F, 1.0F);
+            com.hexhaki.fx.Impact.quake((ServerLevel) player.m_9236_(), at, 14.0, 0.6F, 12);
+            if (blow(player, AwakenedRules.DRIVE_FINAL, push, Hit.Weight.HEAVY, -1, 0, true)) {
                 watch(player, body);
             }
+            wave(player, at, AwakenedRules.DRIVE_RADIUS, AwakenedRules.DRIVE_BLAST, 4.0);
+            ShipStrikes.sphere(player, at, AwakenedRules.DRIVE_RADIUS, AwakenedRules.DRIVE_BLAST);
             s.target = null; // let go: thrown away
-            ItoMoves.sound(player, at, FightSounds.AIR_SHOT, 1.3F, 0.55F);
-            ItoMoves.sound(player, at, "piece.iron.slam", 1.0F, 0.7F);
-            ConquerorAura.exploded(player, (ServerLevel) player.m_9236_(), at, 3.0);
+            ConquerorAura.exploded(player, (ServerLevel) player.m_9236_(), at, AwakenedRules.DRIVE_RADIUS);
         });
     }
 
@@ -616,27 +652,26 @@ public final class AwakenedMoves {
             false));
         LucciMoves.later(player, AwakenedRules.DEMISE_LAUNCH, () -> {
             blow(player, AwakenedRules.DEMISE_LAUNCH_DAMAGE, Vec3.f_82478_, null, ORB, 0, true);
-            ItoMoves.sound(player, LucciMoves.chest(player, 1.0), FightSounds.AIR_SHOT, 1.0F, 1.2F);
+            ItoMoves.sound(player, LucciMoves.chest(player, 1.0), LucciSounds.HIT, 1.3F, 0.9F);
         });
         for (int at : AwakenedRules.DEMISE_STRIKES) {
             LucciMoves.later(player, at, () -> {
                 blow(player, AwakenedRules.DEMISE_STRIKE, Vec3.f_82478_, null, STRIKE, 0, false);
                 State s = state(player);
                 if (s.target != null) {
-                    ItoMoves.sounds(player, StyleCombat.middle(s.target), FightSounds.AIR_STEP, 0.8F, 1.1F, 1, 2);
+                    ItoMoves.sound(player, StyleCombat.middle(s.target), LucciSounds.VANISH, 0.7F, 1.2F);
                 }
             });
         }
         LucciMoves.later(player, AwakenedRules.DEMISE_CHARGE, () -> ItoMoves.sound(player, ground(player).m_82520_(0.0, 20.0, 0.0),
-            FightSounds.WHOOSH_HEAVY, 1.4F, 0.4F));
+            LucciSounds.ROAR, 1.6F, 1.0F));
         LucciMoves.later(player, AwakenedRules.DEMISE_DIVE, () -> ItoMoves.sound(player, ground(player).m_82520_(0.0, 8.0, 0.0),
-            FightSounds.AIR_SHOT, 2.0F, 0.5F));
+            LucciSounds.BURST, 2.0F, 0.85F));
         LucciMoves.later(player, AwakenedRules.DEMISE_IMPACT, () -> {
             Vec3 ground = ground(player);
             blow(player, AwakenedRules.DEMISE_IMPACT_DAMAGE, new Vec3(0.0, -0.4, 0.0), Hit.Weight.HEAVY, WALL, 0, true);
             fx(player, DEMISE, ground, ahead(state(player)), 0, AwakenedRules.DEMISE_RADIUS);
-            ItoMoves.sound(player, ground, "piece.iron.slam", 2.0F, 0.45F);
-            ItoMoves.sound(player, ground, FightSounds.AIR_SHOT, 2.0F, 0.4F);
+            ItoMoves.sound(player, ground, LucciSounds.DOOM, 2.4F, 0.9F);
             ServerLevel level = (ServerLevel) player.m_9236_();
             ConquerorAura.exploded(player, level, ground.m_82520_(0.0, 1.0, 0.0), AwakenedRules.DEMISE_RADIUS);
             ShipStrikes.sphere(player, ground, AwakenedRules.DEMISE_RADIUS, AwakenedRules.DEMISE_BLAST);
@@ -646,7 +681,7 @@ public final class AwakenedMoves {
             LucciMoves.later(player, at, () -> {
                 Vec3 ground = ground(player);
                 blow(player, AwakenedRules.DEMISE_SHOCK, Vec3.f_82478_, null, FLASH, 1.2, false);
-                ItoMoves.sound(player, ground, FightSounds.AIR_SHOT, 1.2F, 0.6F);
+                ItoMoves.sound(player, ground, LucciSounds.BURST, 1.3F, 0.9F);
                 wave(player, ground, AwakenedRules.DEMISE_SHOCK_RADIUS, AwakenedRules.DEMISE_SHOCK_BLAST, 1.5);
             });
         }
@@ -654,8 +689,7 @@ public final class AwakenedMoves {
             Vec3 ground = ground(player);
             blow(player, AwakenedRules.DEMISE_FLARE_DAMAGE, Vec3.f_82478_, Hit.Weight.HEAVY, FLASH, 2.0, true);
             fx(player, FINALE, ground, ahead(state(player)), 0, AwakenedRules.DEMISE_RADIUS);
-            ItoMoves.sound(player, ground, "piece.iron.slam", 2.0F, 0.4F);
-            ItoMoves.sound(player, ground, FightSounds.AIR_SHOT, 2.0F, 0.35F);
+            ItoMoves.sound(player, ground, LucciSounds.DOOM, 2.6F, 0.8F);
             ServerLevel level = (ServerLevel) player.m_9236_();
             // the move ends in an explosion: the Conqueror's lightning is thrown out of it
             ConquerorAura.exploded(player, level, ground.m_82520_(0.0, 1.0, 0.0), AwakenedRules.DEMISE_RADIUS);
@@ -665,7 +699,7 @@ public final class AwakenedMoves {
         LucciMoves.later(player, AwakenedRules.DEMISE_THROW, () -> {
             State s = state(player);
             if (s.target != null) {
-                ItoMoves.sound(player, StyleCombat.middle(s.target), FightSounds.WHOOSH_HEAVY, 1.0F, 0.7F);
+                ItoMoves.sound(player, StyleCombat.middle(s.target), LucciSounds.SWING, 1.0F, 0.75F);
             }
         });
         LucciMoves.later(player, AwakenedRules.DEMISE_HELD, () -> {
@@ -680,7 +714,7 @@ public final class AwakenedMoves {
             }
             s.target = null;
         });
-        LucciMoves.later(player, AwakenedRules.DEMISE_LAND, () -> ItoMoves.sound(player, player.m_20182_(), "piece.iron.slam", 1.0F, 0.9F));
+        LucciMoves.later(player, AwakenedRules.DEMISE_LAND, () -> ItoMoves.sound(player, player.m_20182_(), LucciSounds.STOMP, 1.1F, 0.9F));
     }
 
     /** Where Heaven's Demise strikes the ground: under the one caught, where the scene drives it down. */
@@ -700,8 +734,7 @@ public final class AwakenedMoves {
                 continue;
             }
             Vec3 way = LucciMoves.way(player, at, StyleCombat.middle(other));
-            LucciMoves.strike(player, other, damage, LucciMoves.thrown(way, out).m_82520_(0.0, 0.3, 0.0), Hit.Weight.HEAVY, way, true,
-                FightSounds.PUNCH_HEAVY);
+            LucciMoves.strike(player, other, damage, LucciMoves.thrown(way, out).m_82520_(0.0, 0.3, 0.0), Hit.Weight.HEAVY, way, true, null);
         }
     }
 
@@ -716,15 +749,22 @@ public final class AwakenedMoves {
             player.m_6021_(s.feet.f_82479_, s.feet.f_82480_, s.feet.f_82481_);
         }
         Vec3 v = player.m_20184_();
-        if (Math.abs(v.f_82479_) + Math.abs(v.f_82481_) > 1.0E-3 || v.f_82480_ > 0.0) {
-            StyleCombat.push(player, new Vec3(0.0, Math.min(v.f_82480_, 0.0), 0.0));
+        if (!player.m_20096_() || Math.abs(v.f_82479_) + Math.abs(v.f_82481_) > 1.0E-3 || v.f_82480_ > 0.0) {
+            StyleCombat.push(player, Vec3.f_82478_); // no fall either: over a drop the scene plays out where it began
         }
         player.f_19789_ = 0.0F;
         LivingEntity body = s.target;
         if (body == null || !body.m_6084_() || body.m_9236_() != player.m_9236_()) {
             return;
         }
-        if (s.scene == SCENE_DRIVE || t < AwakenedRules.DEMISE_DASH + 1) {
+        if (s.scene == SCENE_DRIVE) {
+            // held up on the fists, thrown up with the leap, driven down with the slam
+            if (t < AwakenedRules.DRIVE_SLAM) {
+                place(player, body, s.targetFeet.m_82520_(0.0, AwakenedRules.driveHold(t, body.m_20206_()), 0.0));
+            }
+            return;
+        }
+        if (t < AwakenedRules.DEMISE_DASH + 1) {
             place(player, body, s.targetFeet); // held where it stood
             return;
         }
@@ -755,7 +795,7 @@ public final class AwakenedMoves {
                     done[0] = true;
                     Vec3 at = StyleCombat.middle(body);
                     fx(player, WALL, at, Vec3.f_82478_, 0, 0);
-                    ItoMoves.sound(player, at, "piece.iron.slam", 0.9F, 0.9F);
+                    ItoMoves.sound(player, at, LucciSounds.STOMP, 0.9F, 1.15F);
                 }
             });
         }

@@ -55,7 +55,19 @@ public final class AwakenedFx {
     static final int TRAIL = 8;
     static final int MOST = 96;
 
-    record Fx(int type, Vec3 at, Vec3 a, double extra, double size, long born, int seed) {
+    /** One effect; {@code floor}: how far under it the ground is and {@code lie} its lie (not a number and null: none near). */
+    record Fx(int type, Vec3 at, Vec3 a, double extra, double size, long born, int seed, double floor, com.hexhaki.piece.client.gura.GuraFx.Lie lie) {
+        Fx(int type, Vec3 at, Vec3 a, double extra, double size, long born, int seed) {
+            this(type, at, a, extra, size, born, seed, Double.NaN, null);
+        }
+
+        /** One that breaks the ground under it, where there is any within three blocks. */
+        static Fx slam(int type, Vec3 at, Vec3 a, long born, int seed) {
+            Vec3 under = at.m_82520_(0.0, -1.6, 0.0);
+            double h = com.hexhaki.piece.client.mera.MeraFx.floor(under);
+            return Double.isNaN(h) ? new Fx(type, at, a, 0.0, 0.0, born, seed) : new Fx(type, at, a, 0.0, 0.0, born, seed, h - 1.6,
+                LucciFx.lie(under.m_82520_(0.0, h, 0.0), FangArt.DOOM_RADIUS, seed));
+        }
     }
 
     static final class Bolt {
@@ -133,7 +145,7 @@ public final class AwakenedFx {
             case AwakenedMoves.AWAKE -> {
                 int type = (int) m.bx();
                 // the ground struck in Heaven's Demise keeps that scene's own look
-                add(new Fx(type == AwakenedMoves.WALL && !demise(m.user()) ? CRASH : type, at, a, m.by(), m.size(), clock(), m.id()));
+                add(type == AwakenedMoves.STAR ? Fx.slam(type, at, a, clock(), m.id()) : new Fx(type == AwakenedMoves.WALL && !demise(m.user()) ? CRASH : type, at, a, m.by(), m.size(), clock(), m.id()));
             }
             case AwakenedMoves.BOLT -> {
                 if (BOLTS.size() < MOST) {
@@ -329,7 +341,8 @@ public final class AwakenedFx {
                 case AwakenedMoves.BLAST -> FangArt.blast(sink, x, y, z, f.size(), age, f.seed());
                 case AwakenedMoves.DASH -> FangArt.dash(sink, x, y, z, x + f.a().f_82479_, y + f.a().f_82480_, z + f.a().f_82481_, age, f.seed());
                 case AwakenedMoves.FLASH -> AwakenedArt.flash(sink, x, y, z, u.f_82479_, u.f_82480_, u.f_82481_, f.size(), age, f.seed());
-                case AwakenedMoves.STAR -> FangArt.doom(sink, x, y, z, u.f_82479_, u.f_82481_, age, f.seed());
+                case AwakenedMoves.STAR -> FangArt.doom(sink, x, y, z, u.f_82479_, u.f_82481_, age, f.seed(), y + f.floor(),
+                    f.lie() == null ? null : f.lie().heights(), f.lie() == null ? null : f.lie().colours());
                 case AwakenedMoves.ORB -> DemiseArt.launch(sink, x, y, z, age, f.seed());
                 case AwakenedMoves.STRIKE -> DemiseArt.hit(sink, x, y, z, u.f_82479_, u.f_82480_, u.f_82481_, age, f.seed());
                 case AwakenedMoves.DEMISE -> DemiseArt.impact(sink, x, y, z, age, f.seed());
@@ -339,8 +352,8 @@ public final class AwakenedFx {
                     FangArt.STEEL, f.seed());
                 case AwakenedMoves.SWEEP -> {
                     int k = (int) f.extra();
-                    FangArt.sweep(sink, x, y, z, u.f_82479_, u.f_82481_, f.size(), k % 2 == 0 ? 0.32 : -0.32, k % 2 == 0 ? 1 : -1, age, FangArt.AMBER,
-                        f.seed());
+                    FangArt.sweep(sink, x, y, z, u.f_82479_, u.f_82481_, f.size(), FangArt.fan(k), k % 2 == 0 ? 1 : -1,
+                        k == com.hexhaki.piece.lucci.LucciForm.HYBRID_KICKS.length - 1, age, k % 2 == 0 ? FangArt.STEEL : FangArt.AMBER, f.seed());
                 }
                 case CRASH -> FangArt.crash(sink, x, y, z, age, f.seed());
                 case STEP -> DemiseArt.step(sink, x, y, z, age, f.seed());

@@ -21,6 +21,7 @@ import com.hexhaki.piece.lucci.FangArt;
 import com.hexhaki.piece.lucci.LucciBodies;
 import com.hexhaki.piece.lucci.LucciForm;
 import com.hexhaki.piece.lucci.LucciRules;
+import com.hexhaki.piece.lucci.LucciScene;
 import com.hexhaki.piece.server.LucciKit;
 import com.hexhaki.piece.sixpowers.Rankyaku;
 import com.hexhaki.piece.style.HandMoves;
@@ -57,6 +58,7 @@ public final class LucciTests {
         gallop();
         awakened();
         effects();
+        holds();
         wiring();
         cutsceneCameras();
         Check.done("LucciTests");
@@ -676,12 +678,13 @@ public final class LucciTests {
             count[0] = 0;
             FangArt.fang(sink, 0, 1.5, 4 + age, 0, 0, 1, -1, 0, 0, LucciRules.RAKE_WIDTH, age, 0.0, false, true, true, 3);
             FangArt.fang(sink, 0, 1.5, 4 + age, 0, 0, 1, -0.8, 0.6, 0, LucciRules.CROSS_WIDTH, age, 0.0, true, false, false, 4);
-            FangArt.king(sink, 0, 2, 1, 0, 0, 1, LucciRules.ROKU_REACH, LucciRules.ROKU_HALF, age, true, 5);
+            FangArt.king(sink, 0, 2, 1, 0, 0, 1, LucciRules.ROKU_REACH, LucciRules.ROKU_HALF, age, false, 5); // the hybrid's alone: never in black fire
             FangArt.slip(sink, 1, 0, 0, LucciRules.AWAKENED_HEIGHT, 1, 0, age, FangArt.VIOLET, 7);
             FangArt.quake(sink, 0, 0, 5, LucciRules.TEKKAI_RADIUS, 0x7FB238, age, FangArt.STEEL, 8);
             FangArt.rend(sink, 0, 1.5, 5, 0, 0, 1, 1.0, 1.0, age, FangArt.AMBER, 9);
             FangArt.flurry(sink, 0, 1.8, 1, 0, 0, 1, LucciRules.BARRAGE_REACH, false, age, FangArt.STEEL, 10);
-            FangArt.sweep(sink, 0, 1.4, 3, 0, 1, 2.7, 0.3, 1, age, FangArt.AMBER, 11);
+            FangArt.sweep(sink, 0, 1.4, 3, 0, 1, LucciRules.WHEEL_REACH, FangArt.fan(5), 1, true, age, FangArt.AMBER, 11);
+            FangArt.meet(sink, 0, 1.4, 14, 0, 0, 1, LucciRules.CROSS_TILT, LucciRules.CROSS_BURST, age, FangArt.STEEL, 18);
             FangArt.ward(sink, 0, 1.4, 3, 0, 0, 1, age, FangArt.AMBER, 12);
             FangArt.burst(sink, 0, 0, 3, 0, 1, age, FangArt.STEEL, 13);
             FangArt.launch(sink, 0, 1, 3, 0, 0, 1, LucciRules.RAKE_WIDTH, age, FangArt.STEEL, 14);
@@ -730,14 +733,17 @@ public final class LucciTests {
         Check.that(ult < 14000, "the ultimate's busiest moment within the budget: " + ult + " quads");
         FireMesh.palette(FireMesh.BAND);
         Check.that(finite[0], "every effect's geometry finite");
-        Check.that(peak > 100 && peak < 12000, "the leopard's effects at once within the budget: " + peak + " quads");
+        // every one of the human's and the hybrid's effects drawn at once, which no fight does: within what any fruit's whole scene is held to
+        Check.that(peak > 100 && peak < 16000, "the leopard's effects at once within the budget: " + peak + " quads");
         count[0] = 0;
         FangArt.king(sink, 0, 0, 0, 0, 0, 1, 6, 30, FangArt.KING_LIFE + 1, false, 1);
         FangArt.fang(sink, 0, 0, 0, 0, 0, 1, -1, 0, 0, 4, 3, 1.0, false, true, false, 1);
         FangArt.rend(sink, 0, 0, 0, 0, 0, 1, 1.0, 1.0, FangArt.REND_LIFE + 1, FangArt.AMBER, 1);
         FangArt.pierce(sink, 0, 0, 0, 0, 0, 1, 1.0, FangArt.PIERCE_LIFE + 1, FangArt.AMBER, 1);
         FangArt.flurry(sink, 0, 0, 0, 0, 0, 1, 4, false, FangArt.FLURRY_LIFE + 1, FangArt.STEEL, 1);
-        FangArt.sweep(sink, 0, 0, 0, 0, 1, 2.7, 0.3, 1, FangArt.SWEEP_LIFE + 1, FangArt.AMBER, 1);
+        FangArt.sweep(sink, 0, 0, 0, 0, 1, 2.7, 0.3, 1, true, FangArt.SWEEP_LIFE + 1, FangArt.AMBER, 1);
+        FangArt.meet(sink, 0, 0, 0, 0, 0, 1, 38, 4, FangArt.MEET_LIFE + 1, FangArt.STEEL, 1);
+        FangArt.boom(sink, 0, 0, 0, 3, 21, 20, FangArt.VIOLET, true, 1);
         FangArt.ward(sink, 0, 0, 0, 0, 0, 1, FangArt.WARD_LIFE + 1, FangArt.AMBER, 1);
         FangArt.ring(sink, 0, 0, 0, 0, 0, 1, 1.0, FangArt.RING_LIFE + 1, FangArt.STEEL, 1);
         FangArt.burst(sink, 0, 0, 0, 0, 1, FangArt.BURST_LIFE + 1, FangArt.STEEL, 1);
@@ -760,6 +766,65 @@ public final class LucciTests {
         DemiseArt.hit(sink, 0, 0, 0, 0, 0, 1, DemiseArt.HIT_LIFE + 1, 1);
         DemiseArt.step(sink, 0, 0, 0, DemiseArt.STEP_LIFE + 1, 1);
         Check.that(count[0] == 0, "nothing drawn past an effect's life");
+    }
+
+    /** What the moves take hold of is where the clips have the hands and the feet, and nothing holds its user up in the air. */
+    static void holds() throws Exception {
+        // the pounce: seized low in front, raised over the head, driven down with the paws by the slam
+        double top = 0.0;
+        double[] was = LucciScene.grip(false, LucciForm.POUNCE_GRAB_SLAM, 0);
+        for (int t = 0; t <= LucciForm.SLAM_AT; t++) {
+            double[] g = LucciScene.grip(false, LucciForm.POUNCE_GRAB_SLAM, t);
+            Check.that(g[0] > 0.7 && Math.abs(g[2]) < 0.4, "the one seized is between the paws, in front, at " + t + ": " + g[0] + ", " + g[2]);
+            Check.that(Math.abs(g[1] - was[1]) < 1.0, "carried, never jumped, at " + t);
+            top = Math.max(top, g[1]);
+            was = g;
+        }
+        Check.that(top > 2.0 && was[1] < 1.1, "raised and driven down: " + top + " to " + was[1]);
+        for (int i = 0; i < LucciForm.HYBRID_KICKS.length; i++) {
+            double[] f = LucciScene.foot(false, LucciForm.KICK_BARRAGE, Math.round(LucciForm.HYBRID_KICKS[i] * 20.0F));
+            Check.that(f[1] > 0.7 && f[0] > 0.7, "Fang Wheel's kick " + i + " goes off a raised foot: " + f[1] + " up, " + f[0] + " ahead");
+        }
+        Check.that(FangArt.fan(5) == 0.0 && FangArt.fan(0) == -FangArt.fan(1) && FangArt.fan(2) == -FangArt.fan(3), "its fangs fanned to both sides, the last straight on");
+        double chest = LucciScene.bone(true, LucciForm.X_HOLD, LucciScene.HAND_R, 5, true)[1];
+        Check.that(Math.abs(chest - AwakenedRules.FISTS) < 0.9, "who is held on the awakened fists is held where they strike: " + chest);
+        // Infinity Drive: on the fists, up with the leap, down with the slam
+        for (double tall : new double[] {0.9, 1.8, 3.2}) {
+            double h = AwakenedRules.driveHold(0, tall);
+            for (double t = 0.5; t <= AwakenedRules.DRIVE_LENGTH; t += 0.5) {
+                double n = AwakenedRules.driveHold(t, tall);
+                Check.that(n >= 0.0 && Math.abs(n - h) < 1.4, "the one caught is carried, never jumped, at " + t + ": " + (n - h));
+                h = n;
+            }
+            Check.that(AwakenedRules.driveHold(AwakenedRules.DRIVE_DASH, tall) == 0.0 && AwakenedRules.driveHold(AwakenedRules.DRIVE_SLAM, tall) == 0.0,
+                "it stands where it was met and ends in the ground");
+        }
+        for (int at : AwakenedRules.DRIVE_SIDES) {
+            double body = AwakenedRules.driveHold(at, 1.8) + 0.9;
+            double hips = LucciScene.bone(true, LucciForm.INFINITY, "hips", at, false)[1];
+            Check.that(body > hips - 0.5 && body < hips + 2.5, "the blows from every side meet it in the air by the leopard at " + at + ": " + body + ", hips " + hips);
+        }
+        Check.that(AwakenedRules.lifted(2.5, 1.8) > 1.5 && AwakenedRules.lifted(2.5, 8.0) == 0.1, "a giant is not held under the ground");
+        Check.that(AwakenedRules.stepIn(2.0) == 0.0 && AwakenedRules.stepIn(5.5) == AwakenedRules.SIX_STEP && AwakenedRules.stepIn(9.0) == 0.0,
+            "a blow steps in on a foe just out of reach, never on one far off");
+        // Cross Cut: the first blade still hangs where it was aimed when the second comes through it
+        for (double far : new double[] {0.0, 5.0, 11.3, 22.0, 60.0}) {
+            double d = LucciRules.crossing(far);
+            Check.that(d >= LucciRules.CROSS_NEAREST && d <= LucciRules.CROSS_RANGE, "they cross within reach, never in the user's face: " + d);
+            int flight = LucciRules.flight(d);
+            Check.that(LucciRules.CROSS_FIRST + flight + LucciRules.crossHang(d) == LucciRules.CROSS_SECOND + flight, "the two end together at " + d);
+        }
+        String moves = Files.readString(SRC.resolve("server/LucciMoves.java"));
+        String awake = Files.readString(SRC.resolve("server/AwakenedMoves.java"));
+        Check.that(!(moves + awake).matches("(?s).*Math\\.min\\([a-z.()_0-9]*f_82480_, 0\\.0\\).*") && moves.contains("Carry.along(")
+            && awake.contains("Carry.along("), "no rush, skid or walk of it holds its user up over a drop");
+        for (String src : new String[] {moves, awake, Files.readString(SRC.resolve("server/LucciServer.java"))}) {
+            Check.that(!src.contains("FightSounds") && !src.contains("\"piece.iron") && !src.contains("\"piece.supa") && !src.contains("\"piece.wild"),
+                "every sound of the leopard is its own");
+        }
+        Check.that(moves.contains("AlloMoves.close(player, at)") && moves.contains("ground == null ? 1 : 0"), "a stomp in the air breaks no ground");
+        String art = Files.readString(SRC.resolve("lucci/FangArt.java"));
+        Check.that(!art.contains("void coil(") && !art.contains("void tongue(") && !art.contains("FireMesh.ring("), "no hoops, coils or strings of fire");
     }
 
     /** Where it plugs in: its messages, the bosses' guard, the crowd control, the Conqueror's lightning, server safety. */

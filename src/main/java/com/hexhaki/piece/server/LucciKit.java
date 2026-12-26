@@ -13,7 +13,6 @@ package com.hexhaki.piece.server;
 import com.hexhaki.fruit.Fruit;
 import com.hexhaki.fruit.FruitKit;
 import com.hexhaki.fruit.FruitMove;
-import com.hexhaki.piece.lucci.LucciForm;
 import java.util.List;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -45,15 +44,16 @@ public final class LucciKit extends FruitKit {
         "A brief window against one melee blow: it is slipped like paper in the wind and answered with a Shigan. A miss leaves a moment"
             + " open.");
     public static final FruitMove CROSS = new FruitMove("Rankyaku: Cross Cut", "[M]", 0, "lucci_cross",
-        "Two sweeping kicks throw two vast blades of air that cross in an X down one lane 22 blocks long; where they cross, both cut.");
+        "Two sweeping kicks throw two vast blades of air up to 22 blocks. The first hangs where it was aimed until the second crosses it there: the X"
+            + " bursts and throws everyone near out of it.");
     // ------------------------------------------------------------------------------------------------------ the hybrid
     public static final FruitMove BARRAGE = new FruitMove("Hybrid: Leopard Barrage", "[X]", 0, "lucci_barrage",
         "As the hybrid: twelve quick punches reaching 4 blocks that keep a foe close, the last one throwing it back.");
     public static final FruitMove RAKE = new FruitMove("Hybrid: Rankyaku: Rake", "[C]", 0, "lucci_rake",
         "As the hybrid: one broad blade of air raked out at the leg's snap, 16 blocks down a lane, cutting everyone in it.");
     public static final FruitMove POUNCE = new FruitMove("Hybrid: Predatory Pounce", "[V]", 0, "lucci_pounce",
-        "As the hybrid: a rush of up to 9 blocks on all fours; the first foe caught at its end is seized, driven into the ground and let"
-            + " go.");
+        "As the hybrid: a rush of up to 9 blocks on all fours, steered by the look; the first foe met is seized in both paws and driven into the"
+            + " ground, which breaks and shakes everyone near.");
     public static final FruitMove WHEEL = new FruitMove("Hybrid: Fang Wheel", "[B]", 0, "lucci_wheel",
         "As the hybrid: six rapid kicks through a wide arc 5 blocks out in front, the last one clearing space.");
     public static final FruitMove GUARD = new FruitMove("Hybrid: Iron Guard", "[N]", 0, "lucci_guard",
@@ -72,8 +72,8 @@ public final class LucciKit extends FruitKit {
         "Awakened: one kick throws a bolt of compressed air 34 blocks; it bursts on the first body or wall it meets, through any guard,"
             + " throwing everyone near.");
     public static final FruitMove DRIVE = new FruitMove("Awakened: Infinity Drive", "[V]", 0, "lucci_drive",
-        "Awakened, on a foe in sight within 26 blocks: a dash in, a barrage, blows from every side and a slam that throws it away. The"
-            + " one caught can neither move nor use a power until it ends.");
+        "Awakened, on a foe in sight within 26 blocks: a dash in, a barrage, blows from every side that keep it up in the air and a slam"
+            + " that breaks the ground under it. The one caught can neither move nor use a power until it ends.");
     public static final FruitMove DEMISE = new FruitMove("Awakened: Heaven's Demise", "[B]", 0, "lucci_demise",
         "The ultimate. Awakened, on a foe in sight within 26 blocks: thrown up, struck from every side by a climbing Sky Walk"
             + " and driven into the ground from the top of the sky.");

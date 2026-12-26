@@ -18,7 +18,6 @@ import com.hexhaki.piece.lucci.LucciForm;
 import com.hexhaki.piece.lucci.LucciRules;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CUoFx;
-import com.hexhaki.piece.style.FightSounds;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -195,11 +194,12 @@ public final class LucciServer {
             change ? 1 : 0, 0, 0, 0, 0));
         if (change) {
             boolean going = phase == LucciForm.SHIFT || phase == LucciForm.AWAKENING;
-            ItoMoves.sound(player, feet, FightSounds.SHAVE, 0.9F, going ? 0.75F : 1.1F);
-            ItoMoves.sound(player, feet, FightSounds.WHOOSH_HEAVY, 0.8F, phase == LucciForm.AWAKENING ? 0.55F : 0.8F);
+            if (phase != LucciForm.AWAKENING) {
+                ItoMoves.sound(player, feet, going ? com.hexhaki.piece.lucci.LucciSounds.GROWL : com.hexhaki.piece.lucci.LucciSounds.BACK, 1.1F, 1.0F);
+            }
             if (phase == LucciForm.AWAKENING) {
                 // the awakening's roar, the black mane bursting into fire with it (client/lucci/LucciFx)
-                ItoMoves.sound(player, feet.m_82520_(0.0, 2.5, 0.0), "piece.wild.sunmane.warn", 2.0F, 0.72F);
+                ItoMoves.sound(player, feet.m_82520_(0.0, 2.5, 0.0), com.hexhaki.piece.lucci.LucciSounds.ROAR, 2.2F, 1.0F);
             }
             ItoMoves.lightning(player, feet.m_82520_(0.0, 1.5, 0.0)); // the Conqueror's lightning off the change (Haki, Ryou)
         }
@@ -260,7 +260,8 @@ public final class LucciServer {
             return;
         }
         if (player.f_19797_ % 40 == 0 && FruitData.fruit(player) == Fruit.NEKO) {
-            com.hexhaki.piece.lucci.DemiseScene.ahead(); // (read before the move asks for it)
+            com.hexhaki.piece.lucci.DemiseScene.ahead(); // (read before the moves ask for them)
+            com.hexhaki.piece.lucci.LucciScene.ahead();
         }
         State s = FORMS.get(player.m_20148_());
         if (s == null) {

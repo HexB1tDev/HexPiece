@@ -17,7 +17,7 @@ package com.hexhaki.piece.lucci;
  * <p>
  * The human: X Shigan (3 blocks, interrupting without a launch), C Rankyaku (a blade 18 blocks), V Soru (8 blocks; X within 0.4 s
  * stops it into a Shigan), B Tekkai Breaker (a stomp staggering all within 3), N Kami-e Counter (one melee blow slipped and answered),
- * M Rankyaku: Cross Cut (two crossing blades 22 blocks). The hybrid: X Leopard Barrage (twelve punches, 4 blocks), C Rankyaku: Rake (a
+ * M Rankyaku: Cross Cut (two blades up to 22 blocks, the first hanging where it was aimed until the second crosses it there and both burst). The hybrid: X Leopard Barrage (twelve punches, 4 blocks), C Rankyaku: Rake (a
  * broad blade 16 blocks), V Predatory Pounce (a rush of 9 blocks into a grab and slam), B Fang Wheel (six kicks over a 5-block arc),
  * N Iron Guard (a frontal guard answered by a Shigan), M Rokuogan (a shockwave through a 6-block cone). The awakened form's own kit
  * (HexB1tDev's: Six Styles, Finger Pistol, Sonic Kick, Infinity Drive, Heaven's Demise) is lucci/AwakenedRules'.
@@ -76,13 +76,33 @@ public final class LucciRules {
     public static final double KAMIE_SLIP = 1.4;
     public static final int KAMIE_ANSWER = 4;
     public static final int KAMIE_WHIFF = 12;
-    /** Rankyaku: Cross Cut: two blades crossing in an X along one lane (each tilted its own way), one per kick, then a braced landing. */
+    /**
+     * Rankyaku: Cross Cut: two blades, one per kick, each tilted its own way, then a braced landing. The first flies to what is aimed at and hangs
+     * there; the second is thrown through the same place, and where they cross the X they cut bursts ({@link #CROSS_BURST} round).
+     */
     public static final double CROSS_RANGE = 22.0;
     public static final double CROSS_WIDTH = 7.0;
     public static final double CROSS_TILT = 38.0;
     public static final int CROSS_FIRST = 7;
     public static final int CROSS_SECOND = 16;
     public static final int CROSS_LENGTH = 30;
+    /** The nearest the two blades may cross (never in the user's own face), the burst's radius, what it does and how far it throws. */
+    public static final double CROSS_NEAREST = 5.0;
+    public static final double CROSS_BURST = 4.0;
+    public static final float CROSS_MEET = 14.0F;
+    public static final double CROSS_THROW = 5.0;
+    /** The push of the blades themselves: next to none, so who is cut is still there when they cross. */
+    public static final double CROSS_KEEP = 0.3;
+
+    /** How far out the blades cross for something aimed at {@code far} blocks off. */
+    public static double crossing(double far) {
+        return Math.max(CROSS_NEAREST, Math.min(CROSS_RANGE, far));
+    }
+
+    /** How long the first blade hangs at {@code far} blocks out: until the second, thrown later over the same way, is there. */
+    public static int crossHang(double far) {
+        return CROSS_SECOND - CROSS_FIRST;
+    }
     /** Melee: a blow from this close (blocks between the two) is a melee blow a counter answers. */
     public static final double MELEE = 5.0;
 
@@ -98,10 +118,13 @@ public final class LucciRules {
     /** Rankyaku: Rake: one broad blade, spawned at the leg's snap. */
     public static final double RAKE_RANGE = 16.0;
     public static final double RAKE_WIDTH = 9.0;
-    /** Predatory Pounce: the rush on all fours (up to 9 blocks at this speed), the catch at its end, the slam's push down. */
+    /** Predatory Pounce: the rush on all fours (up to 9 blocks at this speed), the catch at its end, the ground broken by the slam and what it does to those near. */
     public static final double POUNCE_RANGE = 9.0;
     public static final double POUNCE_SPEED = 0.9;
     public static final double CATCH = 1.8;
+    public static final double POUNCE_QUAKE = 2.6;
+    public static final float POUNCE_SHOCK = 4.0F;
+    public static final int POUNCE_STAGGER = 10;
     /** Fang Wheel: six kicks over a frontal arc (degrees each side of the facing) 5 blocks out; the last one's throw. */
     public static final double WHEEL_REACH = 5.0;
     public static final double WHEEL_ARC = 65.0;
@@ -119,6 +142,8 @@ public final class LucciRules {
 
     /** A blade's speed (blocks a tick): faster than Storm Leg's 2.2. */
     public static final double BLADE_SPEED = 3.0;
+    /** How far a blade pushes on whom it cuts (blocks). */
+    public static final double BLADE_THROW = 1.4;
     /** How thick a blade's cut is across its span, besides the body's own half-width. */
     public static final double BLADE_THICK = 0.9;
 
@@ -133,7 +158,7 @@ public final class LucciRules {
     public static final float RANKYAKU_DAMAGE = 9.0F;
     public static final float TEKKAI_DAMAGE = 10.0F;
     public static final float KAMIE_DAMAGE = 11.0F;
-    public static final float CROSS_DAMAGE = 12.0F;
+    public static final float CROSS_DAMAGE = 9.0F;
     public static final float BARRAGE_PULSE = 2.6F;
     public static final float BARRAGE_FINAL = 6.0F;
     public static final float RAKE_DAMAGE = 10.0F;

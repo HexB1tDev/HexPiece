@@ -7398,5 +7398,226 @@
         "attenuation_distance": 32
       }
     ]
+  },
+  "piece.lucci.finger": {
+    "subtitle": "subtitles.hexhaki.piece.lucci.finger",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/lucci/finger1",
+        "volume": 0.9,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "hexhaki:piece/lucci/finger2",
+        "volume": 0.9,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.lucci.jab": {
+    "subtitle": "subtitles.hexhaki.piece.lucci.jab",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/lucci/jab1",
+        "volume": 0.7,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/lucci/jab2",
+        "volume": 0.7,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/lucci/jab3",
+        "volume": 0.7,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.lucci.hit": {
+    "subtitle": "subtitles.hexhaki.piece.lucci.hit",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/lucci/hit1",
+        "volume": 0.9,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "hexhaki:piece/lucci/hit2",
+        "volume": 0.9,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.lucci.claw": {
+    "subtitle": "subtitles.hexhaki.piece.lucci.claw",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/lucci/claw1",
+        "volume": 0.8,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/lucci/claw2",
+        "volume": 0.8,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.lucci.swing": {
+    "subtitle": "subtitles.hexhaki.piece.lucci.swing",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/lucci/swing1",
+        "volume": 0.8,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/lucci/swing2",
+        "volume": 0.8,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.lucci.blade": {
+    "subtitle": "subtitles.hexhaki.piece.lucci.blade",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/lucci/blade1",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "hexhaki:piece/lucci/blade2",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "piece.lucci.cut": {
+    "subtitle": "subtitles.hexhaki.piece.lucci.cut",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/lucci/cut1",
+        "volume": 0.9,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "hexhaki:piece/lucci/cut2",
+        "volume": 0.9,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.lucci.meet": {
+    "subtitle": "subtitles.hexhaki.piece.lucci.meet",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/lucci/meet",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.lucci.vanish": {
+    "subtitle": "subtitles.hexhaki.piece.lucci.vanish",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/lucci/vanish1",
+        "volume": 0.9,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "hexhaki:piece/lucci/vanish2",
+        "volume": 0.9,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.lucci.stomp": {
+    "subtitle": "subtitles.hexhaki.piece.lucci.stomp",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/lucci/stomp1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "hexhaki:piece/lucci/stomp2",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "piece.lucci.king": {
+    "subtitle": "subtitles.hexhaki.piece.lucci.king",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/lucci/king",
+        "attenuation_distance": 80
+      }
+    ]
+  },
+  "piece.lucci.guard": {
+    "subtitle": "subtitles.hexhaki.piece.lucci.guard",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/lucci/guard1",
+        "volume": 0.9,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "hexhaki:piece/lucci/guard2",
+        "volume": 0.9,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.lucci.burst": {
+    "subtitle": "subtitles.hexhaki.piece.lucci.burst",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/lucci/burst",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.lucci.doom": {
+    "subtitle": "subtitles.hexhaki.piece.lucci.doom",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/lucci/doom",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "piece.lucci.growl": {
+    "subtitle": "subtitles.hexhaki.piece.lucci.growl",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/lucci/growl1",
+        "volume": 0.9,
+        "attenuation_distance": 40
+      },
+      {
+        "name": "hexhaki:piece/lucci/growl2",
+        "volume": 0.9,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "piece.lucci.roar": {
+    "subtitle": "subtitles.hexhaki.piece.lucci.roar",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/lucci/roar",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "piece.lucci.back": {
+    "subtitle": "subtitles.hexhaki.piece.lucci.back",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/lucci/back",
+        "volume": 0.8,
+        "attenuation_distance": 32
+      }
+    ]
   }
 }

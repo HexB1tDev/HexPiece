@@ -50,6 +50,22 @@ public final class AwakenedRules {
     public static final double SIX_LIFT = 0.95;
     public static final double SIX_BACK = 0.75;
 
+    /** How far a blow steps in at most on a foe just out of its reach. */
+    public static final double SIX_STEP = 1.8;
+
+    /** How far a blow steps in on a foe whose near side is {@code away}: enough to have it well within reach, {@link #SIX_STEP} at most. */
+    public static double stepIn(double away) {
+        return away > SIX_REACH + SIX_STEP ? 0.0 : Math.max(0.0, Math.min(SIX_STEP, away - SIX_REACH * 0.6));
+    }
+
+    /** How high the awakened form's fists strike (blocks from its feet): who is held on them is held there by the middle. */
+    public static final double FISTS = 2.5;
+
+    /** How high the feet of a body {@code tall} are when it is held by the middle at {@code height}: never under the ground. */
+    public static double lifted(double height, double tall) {
+        return Math.max(0.1, height - tall * 0.5);
+    }
+
     /** What a click does. */
     public static final int SIX_START = 0;
     public static final int SIX_NEXT = 1;
@@ -129,6 +145,27 @@ public final class AwakenedRules {
     public static final float DRIVE_SIDE = 2.0F;
     public static final float DRIVE_FINAL = 14.0F;
     public static final double DRIVE_THROW = 8.0;
+    /** The slam's burst round it, and what it does to everyone else near. */
+    public static final double DRIVE_RADIUS = 3.6;
+    public static final float DRIVE_BLAST = 8.0F;
+    /** How high the one caught is held by the middle at these ticks: on the fists, up with the leopard's own leap, down with the slam. */
+    private static final double[][] DRIVE_HELD = {{DRIVE_DASH, 0.0}, {18, FISTS}, {42, FISTS + 0.1}, {45, 4.0}, {48, 4.5}, {51, 5.1}, {54, 5.8}, {56, 6.0},
+        {58, 1.6}, {DRIVE_SLAM, 0.0}};
+
+    /** How high the feet of the one caught by Infinity Drive, {@code tall} high, are {@code t} ticks in (blocks off the ground it stood on). */
+    public static double driveHold(double t, double tall) {
+        if (t <= DRIVE_HELD[0][0] || t >= DRIVE_SLAM) {
+            return 0.0;
+        }
+        int i = 0;
+        while (t > DRIVE_HELD[i + 1][0]) {
+            i++;
+        }
+        double u = (t - DRIVE_HELD[i][0]) / (DRIVE_HELD[i + 1][0] - DRIVE_HELD[i][0]);
+        double a = Math.max(0.0, DRIVE_HELD[i][1] - tall * 0.5);
+        double b = Math.max(0.0, DRIVE_HELD[i + 1][1] - tall * 0.5);
+        return a + (b - a) * u;
+    }
 
     // ------------------------------------------------------------------------------------------------------ B: Heaven's Demise
 

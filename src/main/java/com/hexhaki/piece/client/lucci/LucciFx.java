@@ -21,11 +21,11 @@ import com.hexhaki.piece.lucci.FangArt;
 import com.hexhaki.piece.lucci.LucciBodies;
 import com.hexhaki.piece.lucci.LucciForm;
 import com.hexhaki.piece.lucci.LucciRules;
+import com.hexhaki.piece.lucci.LucciScene;
 import com.hexhaki.piece.network.S2CUoFx;
 import com.hexhaki.piece.server.LucciMoves;
 import com.hexhaki.piece.server.LucciServer;
 import com.hexhaki.piece.sixpowers.Rankyaku;
-import com.hexhaki.piece.sixpowers.SixArt;
 import com.hexhaki.piece.ushi.UshiArt;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -77,8 +77,9 @@ public final class LucciFx {
     static final double FAR = 96.0;
     static final int MOST = 48;
 
-    private static final List<com.hexhaki.piece.Shelf<DragonModel>> MODELS = java.util.Arrays.stream(FILES)
-        .map(file -> new com.hexhaki.piece.Shelf<>("/assets/hexhaki/lucci/" + file + ".sry", DragonModel::read)).toList();
+    /** The two forms' models are the ones the moves read too (lucci/LucciScene); the awakening's is the client's alone. */
+    private static final List<com.hexhaki.piece.Shelf<DragonModel>> MODELS = List.of(LucciScene.shelf(false), LucciScene.shelf(true),
+        new com.hexhaki.piece.Shelf<>("/assets/hexhaki/lucci/awaken.sry", DragonModel::read));
 
     /** One player seen in a form. */
     static final class Entry {
@@ -141,7 +142,8 @@ public final class LucciFx {
     record Burst(Vec3 at, Vec3 d, double size, double half, boolean dark, long born, int seed) {
     }
 
-    record Slam(Vec3 at, double radius, int rgb, long born, int seed) {
+    /** The ground (or, {@code lie} null, the air) broken by a foot or a body. */
+    record Slam(Vec3 at, double radius, com.hexhaki.piece.client.gura.GuraFx.Lie lie, boolean dark, long born, int seed) {
     }
 
     /** A ghost of a form's body where it slipped from: its skinned parts and their place as they were (world, absolute). */
@@ -157,11 +159,13 @@ public final class LucciFx {
         final double tilt;
         final boolean haki;
         final boolean dark;
+        /** How long it is there: flown to its end, then hung there biting. */
+        final int life;
         final long born;
         final double[] span;
         long ended = -1;
 
-        Blade(int seed, Vec3 from, Vec3 d, double width, double reach, double tilt, boolean haki, boolean dark, long born) {
+        Blade(int seed, Vec3 from, Vec3 d, double width, double reach, double tilt, boolean haki, boolean dark, int life, long born) {
             this.seed = seed;
             this.from = from;
             this.d = d;
@@ -170,6 +174,7 @@ public final class LucciFx {
             this.tilt = tilt;
             this.haki = haki;
             this.dark = dark;
+            this.life = life;
             this.born = born;
             this.span = tilted(d, tilt);
         }
@@ -193,6 +198,7 @@ public final class LucciFx {
     static final List<Ring> CUTS = new ArrayList<>();
     static final List<Ring> SLIPS = new ArrayList<>();
     static final List<Burst> CONES = new ArrayList<>();
+    static final List<Ring> MEETS = new ArrayList<>();
     static final List<Slam> STOMPS = new ArrayList<>();
     static final List<Ghost> GHOSTS = new ArrayList<>();
     static final Map<Integer, Blade> BLADES = new HashMap<>();
@@ -278,10 +284,11 @@ public final class LucciFx {
             }
             case LucciMoves.SLIP -> slip(m, at, unit(a));
             case LucciMoves.CONE -> add(CONES, new Burst(at, unit(a), m.size(), m.bx(), m.by() > 0.5F, clock, m.id()));
-            case LucciMoves.STOMP -> add(STOMPS, new Slam(at, m.size(), ground(at), clock, m.id()));
+            case LucciMoves.MEET -> add(MEETS, new Ring(at, unit(a), m.size(), 0, dark(e), clock, m.id()));
+            case LucciMoves.STOMP -> add(STOMPS, new Slam(at, m.size(), m.bx() > 0.5F ? null : lie(at, m.size(), m.id()), dark(e), clock, m.id()));
             case LucciMoves.BLADE -> {
                 if (BLADES.size() < MOST) {
-                    BLADES.put(m.id(), new Blade(m.id(), at, unit(a), m.bx(), m.size(), m.by(), m.bz() > 0.5F, dark(e), clock));
+                    BLADES.put(m.id(), new Blade(m.id(), at, unit(a), m.bx(), m.size(), m.by(), m.bz() > 0.5F, dark(e), m.ticks(), clock));
                 }
             }
             case LucciMoves.BLADE_END -> {
@@ -292,6 +299,12 @@ public final class LucciFx {
             }
             default -> AwakenedFx.accept(m, e); // the awakened kit's (793 to 796)
         }
+    }
+
+    /** The ground a blow {@code radius} round {@code at} breaks up. */
+    static com.hexhaki.piece.client.gura.GuraFx.Lie lie(Vec3 at, double radius, int seed) {
+        return com.hexhaki.piece.client.gura.GuraFx.lie(at, com.hexhaki.piece.gura.QuakeArt::blowSlab, com.hexhaki.piece.gura.QuakeArt.BLOW_SLABS, radius,
+            seed);
     }
 
     /** Whether an effect is the awakened form's (violet running into black, never the hybrid's steel and amber). */
@@ -307,22 +320,6 @@ public final class LucciFx {
     /** The light the leopard's own blows are drawn in. */
     static int[] blow(boolean dark) {
         return dark ? FangArt.VIOLET : FangArt.AMBER;
-    }
-
-    /** The colour of the ground under {@code at} (its map colour), for the stomp's dust. */
-    static int ground(Vec3 at) {
-        ClientLevel level = Minecraft.m_91087_().f_91073_;
-        if (level == null) {
-            return 0x8A7054;
-        }
-        try {
-            BlockPos pos = new BlockPos((int) Math.floor(at.f_82479_), (int) Math.floor(at.f_82480_ - 0.2), (int) Math.floor(at.f_82481_));
-            int rgb = level.m_8055_(pos).m_284242_(level, pos).f_283871_;
-            return rgb == 0 ? 0x8A7054 : rgb;
-        } catch (RuntimeException failure) {
-            com.hexhaki.piece.Guard.failed(failure, "LucciFx.ground");
-            return 0x8A7054;
-        }
     }
 
     /** A phase begun: the form seen (or let go), the body resized, the dust and one's own camera. */
@@ -454,6 +451,7 @@ public final class LucciFx {
         SLIPS.removeIf(p -> clock - p.born() > FangArt.SLIP_LIFE);
         GHOSTS.removeIf(p -> clock - p.born() > GHOST_LIFE);
         CONES.removeIf(p -> clock - p.born() > FangArt.KING_LIFE);
+        MEETS.removeIf(p -> clock - p.born() > FangArt.MEET_LIFE);
         STOMPS.removeIf(p -> clock - p.born() > FangArt.QUAKE_LIFE);
         BLADES.values().removeIf(b -> b.ended >= 0 && clock - b.ended > 5 || clock - b.born > 60);
     }
@@ -954,6 +952,7 @@ public final class LucciFx {
         GHOSTS.clear();
         CONES.clear();
         AwakenedFx.clear();
+        MEETS.clear();
         STOMPS.clear();
         BLADES.clear();
         fromFirstPerson = false;
@@ -982,7 +981,7 @@ public final class LucciFx {
 
     static boolean empty() {
         if (!(PUFFS.isEmpty() && CLOUDS.isEmpty() && RINGS.isEmpty() && LAUNCHES.isEmpty() && DUSTS.isEmpty() && CUTS.isEmpty() && SLIPS.isEmpty()
-            && CONES.isEmpty() && STOMPS.isEmpty() && BLADES.isEmpty())) {
+            && CONES.isEmpty() && MEETS.isEmpty() && STOMPS.isEmpty() && BLADES.isEmpty())) {
             return false;
         }
         return AwakenedFx.empty();
@@ -1114,8 +1113,21 @@ public final class LucciFx {
         }
         for (Slam s : STOMPS) {
             if (!far(s.at(), cam)) {
-                FangArt.quake(SINK, s.at().f_82479_ - cx, s.at().f_82480_ - cy, s.at().f_82481_ - cz, s.radius(), s.rgb(), clock - s.born() + partial,
-                    FangArt.STEEL, s.seed());
+                double x = s.at().f_82479_ - cx;
+                double y = s.at().f_82480_ - cy;
+                double z = s.at().f_82481_ - cz;
+                double age = clock - s.born() + partial;
+                if (s.lie() != null) {
+                    FangArt.quake(SINK, x, y, z, s.radius(), age, air(s.dark()), s.seed(), s.lie().heights(), s.lie().colours());
+                } else {
+                    FangArt.boom(SINK, x, y, z, s.radius() * 0.7, age, 18.0, air(s.dark()), s.dark(), s.seed());
+                }
+            }
+        }
+        for (Ring r : MEETS) {
+            if (!far(r.at(), cam)) {
+                FangArt.meet(SINK, r.at().f_82479_ - cx, r.at().f_82480_ - cy, r.at().f_82481_ - cz, r.d().f_82479_, r.d().f_82480_, r.d().f_82481_,
+                    LucciRules.CROSS_TILT, r.size(), clock - r.born() + partial, air(r.dark()), r.seed());
             }
         }
         for (Blade b : BLADES.values()) {
@@ -1125,7 +1137,7 @@ public final class LucciFx {
             if (far(at, cam)) {
                 continue;
             }
-            double fade = b.ended >= 0 ? (clock - b.ended + partial) / 5.0 : run >= b.reach ? (age - b.reach / LucciRules.BLADE_SPEED) / 5.0 : 0.0;
+            double fade = b.ended >= 0 ? (clock - b.ended + partial) / 5.0 : (age - b.life) / 5.0;
             FangArt.fang(SINK, at.f_82479_ - cx, at.f_82480_ - cy, at.f_82481_ - cz, b.d.f_82479_, b.d.f_82480_, b.d.f_82481_, b.span[0],
                 b.span[1], b.span[2], b.width, age, Math.max(0.0, Math.min(1.0, fade)), b.haki, b.dark, b.width >= LucciRules.RAKE_WIDTH, b.seed);
         }

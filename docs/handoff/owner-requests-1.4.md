@@ -173,5 +173,13 @@ broken) and breaks nothing in the air. X leaps at a foe that is off its feet (al
 thrown crashes (Thrown), bites step in (stepIn), the charge stamps where the clip's feet land (AlloScene.foot), tears trees down (trample,
 only where mobs may grief) and crushes what it carries against a wall; carry is the one push along the ground that still falls; sounds in
 allo/AlloSounds, "ryu" in tools/fruit_sounds.py; whole moves with tools/dev/moves.sh DinoShots, one pose with tools/preview/AlloPreview).
+Neko (1.7.5: lucci/FangArt redrawn: air is slashes (gust, crescent), smooth fronts and needles, never puffs (white puffs read as boulders);
+the awakened form's blasts (boom, blackBurst) are built as mera/MeraArt.burst is, in FLARE's bands: violet as hot as an ordinary fire's
+yellow, black where that is red (a dark heart read as coal, a pale rim as crystal). lucci/LucciScene gives the hands and feet of every clip
+by the tick: blows, blades and held bodies go where they are. Cross Cut hangs its first blade at the point aimed at (LucciRules.crossing,
+crossHang) until the second makes the X burst (MEET 786); the pounce is steered and its slam breaks the ground; Infinity Drive carries the
+one caught (AwakenedRules.driveHold) on the fists, about in the air and down; server/Carry is the push along the ground that still falls:
+use it wherever a move still keeps Math.min(v.y, 0). Sounds in lucci/LucciSounds, "lucci" in tools/fruit_sounds.py; whole moves with
+tools/dev/moves.sh CatShots, one pose with tools/preview/LucciPreview).
 A preview shows what the game draws, through the game's own camera and at its own speed: never a picture the game cannot make.
 Open: the rest.

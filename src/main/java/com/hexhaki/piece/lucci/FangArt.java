@@ -10,15 +10,18 @@
  */
 package com.hexhaki.piece.lucci;
 
+import com.hexhaki.piece.blackleg.LegFire;
 import com.hexhaki.piece.dragon.FireMesh;
+import com.hexhaki.piece.gura.QuakeArt;
 
 /**
  * The Neko Neko no Mi's effects in both forms, all but Heaven's Demise's (lucci/DemiseArt): solid blades of light and torn air, drawn as
  * FireMesh's quads round the camera at the origin, ages in ticks, pure (the tests count what each draws). Every one is made of the same
  * few shapes: the lens (a blade with a white cutting edge, a ridge above and below it and a ragged afterglow streaming off its back),
- * bent into a claw mark, a crescent in flight or a swing round the body; the torn ring of shock; the dome of pressure driven ahead of a
- * blow; the coil wound round a thrust; needles flung out of a hit. The human's and the hybrid's are white steel and a leopard's amber,
- * the awakened form's white-hot violet running into black, with its black fire. Everything lives in the air where it happens.
+ * bent into a claw mark, a crescent in flight or a swing round the body; the front of struck air, a smooth bowl of it with no line drawn
+ * round it; the air it tears loose, slashes that fly off; the black fire, FireMesh's puffs as every fire of HexPiece is; the explosion made of them; needles flung out
+ * of a hit. The human's and the hybrid's are white steel and a leopard's amber, the awakened form's white-hot violet running into black.
+ * Everything lives in the air where it happens; the ground breaks (gura/QuakeArt) only where there is ground.
  */
 public final class FangArt {
     /** Light from the cutting edge to the last of the afterglow: torn air, the same coated in Armament, the leopard's amber, the awakened violet. */
@@ -26,8 +29,8 @@ public final class FangArt {
     public static final int[] COATED = {0xFFFFFF, 0xDCC9F4, 0x5F3D84, 0x170B24};
     public static final int[] AMBER = {0xFFFFFF, 0xFFF1C2, 0xFFAE2B, 0xB4500A};
     public static final int[] VIOLET = {0xFFFFFF, 0xE7DBFF, 0x8A4BFF, 0x250A5C};
-    /** The black fire: a violet edge on black. */
-    static final int[] INK = {0xA777FF, 0x3A1670, 0x0B0514, 0x05020A};
+    /** Its black fire bursting: violet light as hot as an ordinary fire's yellow, black where that is red (FireMesh's bands). */
+    static final int[] FLARE = {0x05020A, 0x12072C, 0x2A1068, 0x4E22B8, 0x7740EE, 0xA077FF, 0xD3BEFF, 0xFFFFFF};
 
     public static final double PIERCE_LIFE = 9.0;
     public static final double REND_LIFE = 13.0;
@@ -35,19 +38,20 @@ public final class FangArt {
     public static final double SWEEP_LIFE = 9.0;
     public static final double WARD_LIFE = 9.0;
     public static final double RING_LIFE = 8.0;
-    public static final double BURST_LIFE = 10.0;
+    public static final double BURST_LIFE = 11.0;
     public static final double LAUNCH_LIFE = 8.0;
-    public static final double SLIP_LIFE = 10.0;
-    public static final double QUAKE_LIFE = 22.0;
+    public static final double SLIP_LIFE = 12.0;
+    public static final double QUAKE_LIFE = QuakeArt.BLOW_LIFE;
     public static final double CUT_LIFE = 9.0;
     public static final double KING_LIFE = 16.0;
     public static final double SIX_LIFE = 14.0;
     public static final double LANCE_LIFE = 16.0;
-    public static final double CRASH_LIFE = 14.0;
+    public static final double CRASH_LIFE = 16.0;
     public static final double KICK_LIFE = 11.0;
-    public static final double BLAST_LIFE = 24.0;
+    public static final double BLAST_LIFE = 26.0;
     public static final double DASH_LIFE = 13.0;
-    public static final double DOOM_LIFE = 30.0;
+    public static final double DOOM_LIFE = QuakeArt.BLOW_LIFE;
+    public static final double MEET_LIFE = 24.0;
 
     private static final int MOST = 40;
     private static final double[] SPINE = new double[(MOST + 1) * 3];
@@ -77,6 +81,11 @@ public final class FangArt {
 
     static int many(double n) {
         return Math.max(1, (int) Math.round(n * FireMesh.quality));
+    }
+
+    /** A ball of black fire's radius, held under the share of the view above which a puff is cut four times finer: a blast is many of them. */
+    static double held(double radius, double x, double y, double z) {
+        return Math.min(radius, 0.158 * Math.sqrt(x * x + y * y + z * z));
     }
 
     static int steps(double n) {
@@ -230,12 +239,18 @@ public final class FangArt {
      */
     static void crescent(FireMesh.Sink sink, double x, double y, double z, double dx, double dy, double dz, double ax, double ay, double az,
                          double width, double deep, double thick, double tail, int[] lit, double alpha, double time, int seed) {
+        crescent(sink, 34, x, y, z, dx, dy, dz, ax, ay, az, width, deep, thick, tail, lit, alpha, time, seed);
+    }
+
+    /** As above, in {@code fine} steps from horn to horn (a small one needs few). */
+    private static void crescent(FireMesh.Sink sink, int fine, double x, double y, double z, double dx, double dy, double dz, double ax, double ay,
+                                 double az, double width, double deep, double thick, double tail, int[] lit, double alpha, double time, int seed) {
         double ux = ay * dz - az * dy;
         double uy = az * dx - ax * dz;
         double uz = ax * dy - ay * dx;
         double span = Math.toRadians(74.0);
         double radius = width * 0.5 / Math.sin(span);
-        int n = steps(34);
+        int n = steps(fine);
         for (int i = 0; i <= n; i++) {
             double s = i / (double) n * 2.0 - 1.0;
             double a = s * span;
@@ -270,38 +285,169 @@ public final class FangArt {
         lens(sink, n, width, thick, tail, lit, alpha, time, seed);
     }
 
+    /** A front's cut: how many steps from its crown to its rim. */
+    private static final int OUT = 6;
+    /** How bright a front is at each of them: near clear at its crown, swelling softly, nothing at its rim, so no line is ever drawn round it. */
+    private static final double[] SWELL = {0.10, 0.12, 0.17, 0.27, 0.42, 0.46, 0.0};
+
     /**
-     * A ring of shock torn through the air round ({@code ux}, ...) (unit): its crest bright and sharp at {@code radius}, clear inside,
-     * ragged teeth of air thrown off its outside and swept {@code lift} along the axis.
+     * A front of struck air driven along ({@code ux}, ...) (unit) through ({@code x}, ...), {@code radius} round there: a smooth bowl of it, its
+     * crown leading, in the light {@code body} swelling toward {@code crest}.
      */
-    public static void shock(FireMesh.Sink sink, double x, double y, double z, double ux, double uy, double uz, double radius, double width,
-                             double lift, int crest, int body, double alpha, int seed) {
-        if (alpha < 0.004 || radius < 0.02) {
+    public static void front(FireMesh.Sink sink, double x, double y, double z, double ux, double uy, double uz, double radius, int crest, int body,
+                             double alpha, int seed) {
+        if (alpha < 0.006 || radius < 0.05) {
             return;
         }
         FireMesh.basis(ux, uy, uz, B);
-        int n = steps(Math.min(MOST, 22 + radius * 5.0));
-        for (int i = 0; i <= n; i++) {
-            int k = i % n;
-            double a = i * Math.PI * 2.0 / n;
-            double wave = 1.0 + 0.035 * Math.sin(a * 5.0 + r(seed, 1) * 6.28) + 0.03 * (r(seed, k + 10) - 0.5);
-            double ox = B[0] * Math.cos(a) + B[3] * Math.sin(a);
-            double oy = B[1] * Math.cos(a) + B[4] * Math.sin(a);
-            double oz = B[2] * Math.cos(a) + B[5] * Math.sin(a);
-            step(i, x + ox * radius * wave, y + oy * radius * wave, z + oz * radius * wave, ox, oy, oz, ux, uy, uz, 1.0);
-            double tooth = (k % 2 == 0 ? 0.35 : 1.0) * (0.6 + 0.8 * r(seed, k + 60));
-            row(0, i, -Math.min(radius * 0.9, width * 1.5), -lift * 0.4);
-            row(1, i, -width * 0.22, 0.0);
-            row(2, i, 0.0, width * 0.16);
-            row(3, i, width * 0.2, 0.0);
-            row(4, i, width * 1.1 * tooth, lift * tooth);
+        double half = 0.95;
+        double ball = radius / Math.sin(half);
+        double back = ball * Math.cos(half);
+        int n = steps(28);
+        for (int k = 0; k <= OUT; k++) {
+            for (int i = 0; i <= n; i++) {
+                double a = (i % n) * Math.PI * 2.0 / n;
+                double wave = 1.0 + (0.05 * Math.sin(a * 2.0 + seed * 1.7) + 0.035 * Math.sin(a * 3.0 - seed * 2.3)) * k / OUT;
+                double e = half * k / OUT * wave;
+                double ahead = Math.cos(e) * ball - back;
+                double out = Math.sin(e) * ball;
+                double c = Math.cos(a) * out;
+                double s = Math.sin(a) * out;
+                int at = (k * (MOST + 1) + i) * 3;
+                ROW[at] = x + ux * ahead + B[0] * c + B[3] * s;
+                ROW[at + 1] = y + uy * ahead + B[1] * c + B[4] * s;
+                ROW[at + 2] = z + uz * ahead + B[2] * c + B[5] * s;
+            }
         }
-        for (int i = 0; i < n; i++) {
-            band(sink, 0, 1, i, body, 0.0, 0.0, body, alpha * 0.55, alpha * 0.55);
-            band(sink, 1, 2, i, body, alpha * 0.8, alpha * 0.8, crest, alpha, alpha);
-            band(sink, 2, 3, i, crest, alpha, alpha, body, alpha * 0.85, alpha * 0.85);
-            band(sink, 3, 4, i, body, alpha * 0.7, alpha * 0.7, body, 0.0, 0.0);
+        for (int k = 0; k < OUT; k++) {
+            int inner = FireMesh.mix(body, crest, 0.7 * k / OUT);
+            int outer = FireMesh.mix(body, crest, 0.7 * (k + 1) / OUT);
+            for (int i = 0; i < n; i++) {
+                band(sink, k, k + 1, i, inner, alpha * SWELL[k], alpha * SWELL[k], outer, alpha * SWELL[k + 1], alpha * SWELL[k + 1]);
+            }
         }
+    }
+
+    /**
+     * What a blow tears out of ({@code x}, ...) within {@code open} radians of ({@code dx}, ...) (unit), {@code count} pieces thrown out to
+     * {@code reach}, each {@code size} big, over {@code life} ticks: slashes of air, small crescents of it flying turned every way; of the awakened
+     * form ({@code dark}) puffs of its black fire, drawn out behind as they fly.
+     */
+    static void gust(FireMesh.Sink sink, double x, double y, double z, double dx, double dy, double dz, double open, int count, double reach,
+                     double size, boolean dark, double age, double life, int seed) {
+        if (age < 0.0 || age >= life) {
+            return;
+        }
+        double[] b = new double[6];
+        FireMesh.basis(dx, dy, dz, b);
+        double u = age / life;
+        int n = many(count);
+        double low = Math.cos(Math.min(Math.PI, open));
+        FireMesh.palette(FLARE);
+        try {
+            for (int i = 0; i < n; i++) {
+                double a = Math.PI * 2.0 * (i + 0.8 * r(seed, i)) / n;
+                double c = low + (1.0 - low) * r(seed, i + 40);
+                double s = Math.sqrt(Math.max(0.0, 1.0 - c * c));
+                double vx = dx * c + (b[0] * Math.cos(a) + b[3] * Math.sin(a)) * s;
+                double vy = dy * c + (b[1] * Math.cos(a) + b[4] * Math.sin(a)) * s;
+                double vz = dz * c + (b[2] * Math.cos(a) + b[5] * Math.sin(a)) * s;
+                double out = reach * (0.35 + 0.65 * r(seed, i + 80)) * (dark ? ease(u * 1.2) : 1.0 - Math.pow(1.0 - u, 1.7));
+                if (dark) {
+                    double big = size * (0.6 + 0.5 * r(seed, i + 120)) * (0.4 + 0.6 * ease(u * 3.0)) * (1.0 - u * u * 0.85);
+                    FireMesh.puff(sink, x + vx * out, y + vy * out, z + vz * out, held(big, x + vx * out, y + vy * out, z + vz * out), vx, vy, vz, 1.4 - u, 0.8, 0.86 - 0.7 * u, 0.35, true,
+                        1.0 - smooth((u - 0.7) / 0.3), age * 1.1 + i, seed * 13 + i);
+                } else {
+                    slash(sink, x + vx * out, y + vy * out, z + vz * out, vx, vy, vz, Math.PI * r(seed, i + 160),
+                        size * (2.2 + 2.0 * r(seed, i + 120)) * (0.5 + 0.5 * ease(u * 4.0)), u, age, seed * 13 + i);
+                }
+            }
+        } finally {
+            FireMesh.palette(FireMesh.BAND);
+        }
+    }
+
+    /** One slash of air at ({@code x}, ...) flying along ({@code vx}, ...) (unit), {@code turn} radians round its way, {@code width} across. */
+    private static void slash(FireMesh.Sink sink, double x, double y, double z, double vx, double vy, double vz, double turn, double width, double u,
+                              double age, int seed) {
+        FireMesh.basis(vx, vy, vz, B);
+        double c = Math.cos(turn);
+        double s = Math.sin(turn);
+        double thin = 1.0 - 0.45 * u;
+        crescent(sink, 7, x, y, z, vx, vy, vz, B[0] * c + B[3] * s, B[1] * c + B[4] * s, B[2] * c + B[5] * s, width, 0.24 * width * thin, 0.05 * width * thin,
+            1.6, STEEL, 0.9 * (1.0 - smooth((u - 0.25) / 0.6)), age, seed);
+    }
+
+    static double smooth(double v) {
+        double t = clamp(v);
+        return t * t * (3.0 - 2.0 * t);
+    }
+
+    /**
+     * An explosion at ({@code x}, ...), {@code radius} its reach, over {@code life} ticks: a white flash, a ball of pressure running out of it,
+     * slashes of air thrown every way (of the awakened form, {@code dark}, great puffs of black fire that swell, rise and thin), needles flung all
+     * round.
+     */
+    public static void boom(FireMesh.Sink sink, double x, double y, double z, double radius, double age, double life, int[] lit, boolean dark,
+                            int seed) {
+        if (age < 0.0 || age >= life) {
+            return;
+        }
+        double u = age / life;
+        if (age < 3.5) {
+            double f = 1.0 - age / 3.5;
+            FireMesh.shell(sink, x, y, z, radius * (0.26 + 0.36 * (1.0 - f)), lit[0], 0.95 * f, 0.35 * f);
+            FireMesh.shell(sink, x, y, z, radius * (0.45 + 0.5 * (1.0 - f)), lit[2], 0.4 * f, 0.08 * f);
+        }
+        double run = age / 9.0;
+        if (run < 1.0) {
+            FireMesh.shell(sink, x, y, z, radius * (0.4 + 0.95 * ease(run)), lit[2], 0.02 * (1.0 - run), 0.5 * (1.0 - run));
+        }
+        if (dark) {
+            blackBurst(sink, x, y, z, radius, u, age, seed);
+        } else {
+            gust(sink, x, y, z, 0, 1, 0, Math.PI, 12, 1.5 * radius, 0.24 * radius, false, age, Math.min(life, 14.0), seed + 30);
+        }
+        needles(sink, x, y, z, 0, 1, 0, Math.PI, 18, 1.55 * radius, 0.36 * radius, 0.02 * radius, lit, u * 1.5, seed + 60);
+    }
+
+    /**
+     * The black fire of a blast {@code radius} across at ({@code x}, ...), {@code u} (0 to 1) of the way through it: built as the fire of every
+     * other blast is (mera/MeraArt.burst): a ball of puffs swelling out, a column of them rising through it, tongues licking off its foot;
+     * violet-white as it goes off, violet with black tips as it burns, black as it dies.
+     */
+    private static void blackBurst(FireMesh.Sink sink, double x, double y, double z, double radius, double u, double age, int seed) {
+        double fade = 1.0 - smooth((u - 0.5) / 0.5);
+        double heat = 0.88 - 0.72 * u;
+        FireMesh.palette(FLARE);
+        try {
+            int column = radius > 2.0 ? 3 : 2;
+            for (int k = column - 1; k >= 0; k--) {
+                double up = radius * (0.15 + 0.42 * k) * ease((age + 0.5) / 8.0) + radius * 0.5 * u * k / column;
+                puff(sink, x + Math.sin(age * 0.2 + k) * radius * 0.06, y + up, z, radius * (0.5 - 0.07 * k) * (0.5 + 0.5 * ease((age + 0.5) / 4.0)) * (1.0 - 0.5 * u),
+                    0.0, 1.0, 0.0, 1.0 + 0.3 * k, heat - 0.1 * k, fade * (1.0 - 0.12 * k), age * 1.5 + k, seed + 40 + k);
+            }
+            int balls = many(6);
+            for (int i = 0; i < balls; i++) {
+                double a = Math.PI * 2.0 * (i + 0.8 * r(seed, i)) / balls;
+                double tilt = (r(seed, i + 20) - 0.35) * 1.7;
+                double out = radius * (0.45 + 0.35 * r(seed, i + 40)) * ease((age + 0.5) / 8.0);
+                double dx = Math.cos(a) * Math.cos(tilt);
+                double dy = Math.sin(tilt);
+                double dz = Math.sin(a) * Math.cos(tilt);
+                puff(sink, x + dx * out, y + dy * out + radius * 0.4 * u, z + dz * out, radius * (0.28 + 0.14 * r(seed, i + 60)) * (0.5 + 0.5 * ease((age + 0.5) / 4.0))
+                    * (1.0 - 0.6 * u), dx, dy + 0.8, dz, 0.7, heat, fade, age * 1.5, seed * 13 + i);
+            }
+        } finally {
+            FireMesh.palette(FireMesh.BAND);
+        }
+        tongues(sink, x, y - 0.25 * radius, z, radius * (0.3 + 0.5 * ease(age / 7.0)), 5, 0.17 * radius, fade, age, FLARE, 0.8 - 0.55 * u, seed + 80);
+    }
+
+    /** One puff of black fire, torn and outlined as every other fire's are. */
+    private static void puff(FireMesh.Sink sink, double x, double y, double z, double radius, double vx, double vy, double vz, double stretch,
+                             double heat, double alpha, double time, int seed) {
+        FireMesh.puff(sink, x, y, z, held(radius, x, y, z), vx, vy, vz, stretch, 0.8, heat, 0.35, true, alpha, time, seed);
     }
 
     /**
@@ -343,30 +489,6 @@ public final class FangArt {
     }
 
     /**
-     * A ribbon wound round the way from ({@code x}, ...) along ({@code dx}, ...) (unit), {@code length} of it, {@code turns} times round
-     * from {@code phase}, {@code from} out at its start and {@code to} at its end: {@code width} wide, pointed at both ends.
-     */
-    static void coil(FireMesh.Sink sink, double x, double y, double z, double dx, double dy, double dz, double length, double from, double to,
-                     double turns, double phase, double width, int[] lit, double alpha, double time, int seed) {
-        if (alpha < 0.004 || length < 0.05) {
-            return;
-        }
-        FireMesh.basis(dx, dy, dz, B);
-        int n = steps(Math.min(MOST, 12 + turns * 16.0));
-        for (int i = 0; i <= n; i++) {
-            double s = i / (double) n;
-            double a = phase + turns * Math.PI * 2.0 * s;
-            double out = from + (to - from) * s;
-            double ox = B[0] * Math.cos(a) + B[3] * Math.sin(a);
-            double oy = B[1] * Math.cos(a) + B[4] * Math.sin(a);
-            double oz = B[2] * Math.cos(a) + B[5] * Math.sin(a);
-            step(i, x + dx * length * s + ox * out, y + dy * length * s + oy * out, z + dz * length * s + oz * out, dx, dy, dz, ox, oy, oz,
-                Math.sin(Math.PI * s));
-        }
-        lens(sink, n, width, width * 0.12, 0.9, lit, alpha, time, seed);
-    }
-
-    /**
      * Needles flung out of ({@code x}, ...): {@code count} of them, within {@code open} radians of ({@code dx}, ...) (unit; a half turn or
      * more: all round), out to {@code reach}, {@code length} long at first, thinning as {@code u} (0 to 1) runs out.
      */
@@ -394,39 +516,24 @@ public final class FangArt {
         }
     }
 
-    /**
-     * A tongue of black fire standing on ({@code x}, ...), leaning along ({@code lx}, {@code lz}) and swaying as {@code time} runs:
-     * {@code tall} high, a violet edge on black, pointed.
-     */
-    static void tongue(FireMesh.Sink sink, double x, double y, double z, double lx, double lz, double tall, double wide, double power, double time,
-                       int seed) {
-        if (power < 0.02) {
-            return;
-        }
-        double side = r(seed, 1) < 0.5 ? -1.0 : 1.0;
-        double way = Math.atan2(lz, lx) + side * (0.9 + 0.5 * r(seed, 2));
-        double ex = Math.cos(way);
-        double ez = Math.sin(way);
-        double high = tall * (0.8 + 0.2 * Math.sin(time * 1.9 + seed)) * (0.35 + 0.65 * power);
-        int n = 9;
-        for (int i = 0; i <= n; i++) {
-            double t = i / (double) n;
-            double sway = 0.16 * tall * Math.sin(time * 0.9 - t * 4.2 + seed * 1.7) * t;
-            double lean = 0.45 * tall * t * t;
-            step(i, x + lx * lean + ex * sway, y + high * t, z + lz * lean + ez * sway, ex, 0.25, ez, -ez, 0.0, ex,
-                Math.pow(1.0 - t, 0.8) * Math.min(1.0, 0.35 + t * 3.0));
-        }
-        lens(sink, n, wide, wide * 0.32, 0.5, INK, Math.min(1.0, power * 1.6), time, seed);
+    private static final double[] FIRES = new double[16 * 3];
+
+    /** Black fire (Black Leg's, in its black bands) burning round ({@code x}, ...) in {@code count} places {@code out} from it, {@code size} its scale. */
+    static void blackFire(FireMesh.Sink sink, double x, double y, double z, double out, int count, double size, double power, double time, int seed) {
+        tongues(sink, x, y, z, out, count, size, power, time, LegFire.BLACK, 0.35, seed);
     }
 
-    /** Black fire standing in {@code count} tongues round ({@code x}, ...), {@code out} from it (level), {@code size} its breadth. */
-    static void blackFire(FireMesh.Sink sink, double x, double y, double z, double out, int count, double size, double power, double time, int seed) {
-        for (int i = 0; i < count; i++) {
-            double a = Math.PI * 2.0 * (i + 0.8 * r(seed, i)) / count;
+    private static void tongues(FireMesh.Sink sink, double x, double y, double z, double out, int count, double size, double power, double time,
+                                int[] palette, double heat, int seed) {
+        int n = Math.min(16, count);
+        for (int i = 0; i < n; i++) {
+            double a = Math.PI * 2.0 * (i + 0.8 * r(seed, i)) / n;
             double at = out * (0.75 + 0.5 * r(seed, i + 20));
-            tongue(sink, x + Math.cos(a) * at, y - size * 0.6, z + Math.sin(a) * at, Math.cos(a), Math.sin(a), size * (3.2 + 2.6 * r(seed, i + 40)),
-                size * (0.85 + 0.4 * r(seed, i + 60)), power, time + i * 1.3, seed * 7 + i);
+            FIRES[i * 3] = x + Math.cos(a) * at;
+            FIRES[i * 3 + 1] = y;
+            FIRES[i * 3 + 2] = z + Math.sin(a) * at;
         }
+        LegFire.flames(sink, FIRES, n, size, clamp(power), time, palette, heat, VIOLET[2], seed);
     }
 
     /** The pop of light a blow lands with: gone in three ticks. */
@@ -441,7 +548,7 @@ public final class FangArt {
 
     /**
      * A finger pistol, a punch or a kick going through a body at ({@code x}, ...) along ({@code dx}, ...) (unit), {@code size} its
-     * strength: a needle of light clean through it, a ring of shock where it went in and a wider one where it came out, needles after it.
+     * strength: a needle of light clean through it, the air driven out behind it in a front and a few torn puffs, sparks after it.
      */
     public static void pierce(FireMesh.Sink sink, double x, double y, double z, double dx, double dy, double dz, double size, double age, int[] lit,
                               int seed) {
@@ -459,18 +566,16 @@ public final class FangArt {
                 lit[0], lit[2], fade);
         }
         pop(sink, x, y, z, 0.34 * size, lit[1], age);
-        shock(sink, x, y, z, dx, dy, dz, (0.18 + 0.55 * ease(age / 5.0)) * size, 0.16 * size, -0.12 * size, lit[0], lit[2], 0.95 * fade * fade, seed);
-        double out = 0.9 * size;
-        if (age > 0.6) {
-            shock(sink, x + dx * out, y + dy * out, z + dz * out, dx, dy, dz, (0.15 + 0.95 * ease((age - 0.6) / 6.0)) * size, 0.2 * size, 0.3 * size,
-                lit[1], lit[2], 0.75 * fade * fade, seed + 1);
-        }
+        double out = (0.4 + 0.9 * ease(age / 6.0)) * size;
+        front(sink, x + dx * out, y + dy * out, z + dz * out, dx, dy, dz, (0.3 + 0.8 * ease(age / 6.0)) * size, lit[0], lit[2], 1.3 * (1.0 - u), seed);
+        gust(sink, x + dx * 0.3 * size, y + dy * 0.3 * size, z + dz * 0.3 * size, dx, dy, dz, 0.45, 4, 2.1 * size, 0.2 * size, lit == VIOLET, age,
+            PIERCE_LIFE, seed + 1);
         needles(sink, x, y, z, dx, dy, dz, 1.0, 9, 2.4 * size, 0.75 * size, 0.05 * size, lit, u, seed + 2);
     }
 
     /**
-     * A heavy blow torn through a body at ({@code x}, ...) along ({@code dx}, ...) (unit): three claw marks at {@code angle}, a ring of
-     * shock behind them and needles flung on.
+     * A heavy blow torn through a body at ({@code x}, ...) along ({@code dx}, ...) (unit): three claw marks at {@code angle}, a front
+     * of struck air driven on behind them and needles flung after it.
      */
     public static void rend(FireMesh.Sink sink, double x, double y, double z, double dx, double dy, double dz, double angle, double size, double age,
                             int[] lit, int seed) {
@@ -483,10 +588,11 @@ public final class FangArt {
         double fy = y - dy * 0.35;
         double fz = z - dz * 0.35;
         pop(sink, x, y, z, 0.6 * size, lit[1], age);
-        shock(sink, x + dx * 0.3, y + dy * 0.3, z + dz * 0.3, dx, dy, dz, (0.4 + 1.5 * ease(age / 7.0)) * size, 0.3 * size, 0.45 * size, lit[0], lit[2],
-            0.8 * fade, seed);
+        double out = (0.3 + 1.1 * ease(age / 8.0)) * size;
+        front(sink, x + dx * out, y + dy * out, z + dz * out, dx, dy, dz, (0.4 + 1.3 * ease(age / 8.0)) * size, lit[0], lit[2], 1.2 * fade, seed);
+        gust(sink, x, y, z, dx, dy, dz, 0.7, 6, 2.6 * size, 0.3 * size, lit == VIOLET, age, REND_LIFE, seed + 7);
         claws(sink, fx, fy, fz, dx, dy, dz, angle, 3, 1.15 * size, 0.42 * size, 0.3 * size, age, REND_LIFE, lit, seed + 3);
-        needles(sink, x, y, z, dx, dy, dz, 1.25, 14, 3.2 * size, 0.9 * size, 0.06 * size, lit, u * 1.2, seed + 5);
+        needles(sink, x, y, z, dx, dy, dz, 1.25, 10, 3.2 * size, 0.9 * size, 0.06 * size, lit, u * 1.2, seed + 5);
     }
 
     /**
@@ -523,38 +629,50 @@ public final class FangArt {
                 lit[0], lit[2], 0.95 * fade);
             double round = 0.75 * size * (0.7 + 0.5 * u);
             dome(sink, hx - dx * round, hy - dy * round, hz - dz * round, dx, dy, dz, round, 1.35, lit[1], lit[0], 0.95 * fade, seed + k);
-            shock(sink, hx - dx * 0.8 * size, hy - dy * 0.8 * size, hz - dz * 0.8 * size, dx, dy, dz, (0.3 + 0.6 * u) * size, 0.14 * size, -0.3 * size,
-                lit[0], lit[2], 0.7 * fade, seed + k + 20);
+        }
+        if (heavy) {
+            gust(sink, x + dx * 0.6, y + dy * 0.6, z + dz * 0.6, dx, dy, dz, 0.4, 7, reach, 0.34, lit == VIOLET, age, FLURRY_LIFE, seed + 20);
         }
     }
 
+    /** Which way each of Fang Wheel's kicks goes (radians from the facing, to the kicking leg's own side): fanned over the whole arc, the last straight on. */
+    private static final double[] FAN = {-0.75, 0.75, -0.35, 0.35, -0.1, 0.0};
+
+    /** The way of Fang Wheel's {@code turn}th kick off the facing (radians). */
+    public static double fan(int turn) {
+        return FAN[Math.max(0, Math.min(FAN.length - 1, turn))];
+    }
+
     /**
-     * A kick swung round the body at ({@code x}, ...) facing ({@code dx}, ...) (flat, unit): one long blade of air swept across the front
-     * of it, tipped {@code tilt} radians, a thinner one inside it; {@code hand} its way round (1 or -1).
+     * One of Fang Wheel's kicks off the foot, the body at ({@code x}, ...: the height of the foot) facing ({@code dx}, {@code dz}) (flat, unit): the leg
+     * snaps up and a fang of air standing on its point goes off it, {@code way} radians off the facing, out to {@code reach}, leaning to the
+     * leg's own side {@code hand} (1 or -1); {@code last}: the great one, two more beside it.
      */
-    public static void sweep(FireMesh.Sink sink, double x, double y, double z, double dx, double dz, double radius, double tilt, int hand, double age,
-                             int[] lit, int seed) {
+    public static void sweep(FireMesh.Sink sink, double x, double y, double z, double dx, double dz, double reach, double way, int hand, boolean last,
+                             double age, int[] lit, int seed) {
         if (age < 0.0 || age >= SWEEP_LIFE) {
             return;
         }
         double u = age / SWEEP_LIFE;
         double fade = 1.0 - u * u;
-        // the swing's axis: up, tipped over to the side
-        double ax = -dz * Math.sin(tilt);
-        double ay = Math.cos(tilt);
-        double az = dx * Math.sin(tilt);
-        double[] b = new double[6];
-        FireMesh.basis(ax, ay, az, b);
-        double front = Math.atan2(b[3] * dx + b[5] * dz, b[0] * dx + b[2] * dz);
-        double head = -2.0 + 4.3 * ease((age + 0.4) / 4.0);
-        double tail = Math.max(-2.0, head - 3.0 + 2.4 * clamp((age - 2.0) / 6.0));
-        double out = radius * (0.92 + 0.12 * u);
-        swing(sink, x, y, z, ax, ay, az, out, front + hand * tail, hand * (head - tail), 0.62 * fade, 0.13 * fade, 1.7, lit, fade, age, seed);
-        swing(sink, x, y - 0.12, z, ax, ay, az, out * 0.72, front + hand * (tail + 0.25), hand * (head - tail) * 0.8, 0.26 * fade, 0.05, 1.2, lit,
-            0.85 * fade, age, seed + 1);
+        for (int k = last ? -1 : 0; k <= (last ? 1 : 0); k++) {
+            double w = way + 0.42 * k;
+            double fx = dx * Math.cos(w) - dz * Math.sin(w);
+            double fz = dz * Math.cos(w) + dx * Math.sin(w);
+            double lean = hand * (0.42 + 0.1 * k);
+            double head = 1.1 + (reach - 1.4) * ease((age + 0.3) / 7.0);
+            double size = (last ? 3.3 : 2.5) * (k == 0 ? 1.0 : 0.75) * (0.55 + 0.45 * ease((age + 0.5) / 3.0));
+            crescent(sink, x + fx * head, y + 0.25 + 0.3 * u, z + fz * head, fx, 0.0, fz, -fz * Math.sin(lean), Math.cos(lean), fx * Math.sin(lean), size,
+                (last ? 0.78 : 0.6) * fade, 0.13 * fade, 1.8, lit, fade, age, seed + k);
+        }
+        if (last) {
+            front(sink, x + dx * (1.2 + 2.2 * ease(u)), y + 0.3, z + dz * (1.2 + 2.2 * ease(u)), dx, 0.0, dz, 0.7 + 1.5 * ease(u * 1.3), lit[0], lit[2],
+                1.2 * (1.0 - u), seed + 5);
+            gust(sink, x + dx, y + 0.2, z + dz, dx, 0.15, dz, 0.55, 7, reach * 0.8, 0.34, lit == VIOLET, age, SWEEP_LIFE, seed + 6);
+        }
     }
 
-    /** A blow stopped on Iron Guard at ({@code x}, ...) from the way of ({@code dx}, ...) (unit, out of the guard): a dome of iron air, its shock. */
+    /** A blow stopped on Iron Guard at ({@code x}, ...) from the way of ({@code dx}, ...) (unit, out of the guard): a dome of iron air, the blow's own breaking up on it. */
     public static void ward(FireMesh.Sink sink, double x, double y, double z, double dx, double dy, double dz, double age, int[] lit, int seed) {
         if (age < 0.0 || age >= WARD_LIFE) {
             return;
@@ -562,39 +680,37 @@ public final class FangArt {
         double u = age / WARD_LIFE;
         double fade = 1.0 - u * u;
         dome(sink, x - dx * 0.9, y - dy * 0.9, z - dz * 0.9, dx, dy, dz, 1.5 + 0.35 * ease(u), 1.0, lit[1], lit[2], fade, seed);
-        shock(sink, x, y, z, dx, dy, dz, 0.3 + 1.5 * ease(age / 6.0), 0.24, -0.3, lit[0], lit[2], 0.9 * fade, seed + 1);
-        needles(sink, x, y, z, dx, dy, dz, 1.4, 12, 1.9, 0.6, 0.05, lit, u, seed + 2);
+        gust(sink, x, y, z, dx, dy, dz, 1.5, 6, 1.6, 0.24, lit == VIOLET, age, WARD_LIFE, seed + 1);
+        needles(sink, x, y, z, dx, dy, dz, 1.4, 9, 1.9, 0.6, 0.05, lit, u, seed + 2);
         pop(sink, x, y, z, 0.45, lit[1], age);
     }
 
-    /** A ring of air alone, {@code size} its strength (a slip made ready, a blade spent). */
+    /** A breath of air alone, {@code size} its strength (a slip made ready, a blade spent). */
     public static void ring(FireMesh.Sink sink, double x, double y, double z, double dx, double dy, double dz, double size, double age, int[] lit,
                             int seed) {
         if (age < 0.0 || age >= RING_LIFE) {
             return;
         }
         double u = age / RING_LIFE;
-        shock(sink, x, y, z, dx, dy, dz, (0.35 + 1.5 * ease(u)) * size, 0.26 * size, 0.2 * size, lit[0], lit[2], 0.85 * (1.0 - u), seed);
-        shock(sink, x, y, z, dx, dy, dz, (0.2 + 0.95 * ease(u)) * size, 0.16 * size, 0.3 * size, lit[1], lit[2], 0.6 * (1.0 - u), seed + 1);
+        front(sink, x, y, z, dx, dy, dz, (0.35 + 1.5 * ease(u)) * size, lit[0], lit[2], 1.1 * (1.0 - u), seed);
+        gust(sink, x, y, z, dx, dy, dz, 1.4, 5, 1.5 * size, 0.22 * size, lit == VIOLET, age, RING_LIFE, seed + 1);
     }
 
     /**
-     * A burst of speed from ({@code x}, ...) (the feet) along ({@code dx}, {@code dz}) (flat, unit): the air left behind in two torn rings,
-     * needles of it racing back and a wedge of air thrown up either side.
+     * A burst of speed from ({@code x}, ...) (the feet) along ({@code dx}, {@code dz}) (flat, unit): the air it left behind bursting where it
+     * stood, needles of it racing back and a wedge of air thrown up either side.
      */
     public static void burst(FireMesh.Sink sink, double x, double y, double z, double dx, double dz, double age, int[] lit, int seed) {
         if (age < 0.0 || age >= BURST_LIFE) {
             return;
         }
         double u = age / BURST_LIFE;
-        double fade = 1.0 - u;
-        for (int k = 0; k < 2; k++) {
-            double t = clamp((age - k * 1.4) / (BURST_LIFE - 1.4));
-            double back = 0.2 + 0.7 * k + 0.5 * t;
-            shock(sink, x - dx * back, y + 1.0, z - dz * back, -dx, 0.0, -dz, (0.35 + (1.15 - 0.3 * k) * ease(t * 1.3)), 0.26, 0.5, lit[0], lit[2],
-                0.85 * (1.0 - t) * (age >= k * 1.4 ? 1.0 : 0.0), seed + k);
-        }
-        needles(sink, x, y + 0.9, z, -dx, 0.12, -dz, 0.55, 12, 3.0, 1.5, 0.05, lit, u, seed + 4);
+        boolean dark = lit == VIOLET;
+        front(sink, x - dx * (0.2 + 0.7 * ease(u)), y + 1.0, z - dz * (0.2 + 0.7 * ease(u)), -dx, 0.0, -dz, 0.4 + 1.2 * ease(u * 1.3), lit[0], lit[2],
+            1.2 * (1.0 - u), seed);
+        gust(sink, x, y + 0.9, z, -dx, 0.1, -dz, 0.7, 8, 2.0, 0.4, dark, age, BURST_LIFE, seed + 1);
+        gust(sink, x, y + 0.2, z, 0, 1, 0, 1.45, 4, 1.5, 0.34, dark, age, BURST_LIFE, seed + 2);
+        needles(sink, x, y + 0.9, z, -dx, 0.12, -dz, 0.55, 9, 3.0, 1.5, 0.05, lit, u, seed + 4);
         for (int side = -1; side <= 1; side += 2) {
             // a wedge of air off each foot, its edge up and back
             double sx = -dz * side;
@@ -616,86 +732,55 @@ public final class FangArt {
         double u = age / LAUNCH_LIFE;
         double fade = 1.0 - u;
         double size = 0.55 + 0.09 * width;
-        shock(sink, x, y, z, dx, dy, dz, (0.3 + 1.7 * ease(u)) * size, 0.34 * size, 0.6 * size, lit[0], lit[2], 0.9 * fade, seed);
-        shock(sink, x + dx, y + dy, z + dz, dx, dy, dz, (0.2 + 1.1 * ease(u)) * size, 0.22 * size, 0.6 * size, lit[1], lit[2], 0.7 * fade, seed + 1);
-        needles(sink, x, y, z, dx, dy, dz, 0.7, 12, 3.6 * size, 1.2 * size, 0.06 * size, lit, u, seed + 2);
+        double out = (0.2 + 1.6 * ease(u)) * size;
+        front(sink, x + dx * out, y + dy * out, z + dz * out, dx, dy, dz, (0.4 + 1.5 * ease(u)) * size, lit[0], lit[2], 1.2 * fade, seed);
+        gust(sink, x, y, z, dx, dy, dz, 0.75, 7, 2.6 * size, 0.32 * size, lit == VIOLET, age, LAUNCH_LIFE, seed + 1);
+        needles(sink, x, y, z, dx, dy, dz, 0.7, 10, 3.6 * size, 1.2 * size, 0.06 * size, lit, u, seed + 2);
     }
 
     /**
      * What a slip leaves where the body stood ({@code x}, ...: its feet; {@code height} the body's), gone toward ({@code sx}, {@code sz})
-     * (flat, unit): thin blades of air bent round where it was, one at the shoulders, the hips and the knees, and a ring at its middle.
+     * (flat, unit): the air closing over the place in puffs from the knees to the head, drawn after it, and three thin cuts of it.
      */
     public static void slip(FireMesh.Sink sink, double x, double y, double z, double height, double sx, double sz, double age, int[] lit, int seed) {
         if (age < 0.0 || age >= SLIP_LIFE) {
             return;
         }
         double u = age / SLIP_LIFE;
-        double fade = (1.0 - u) * (1.0 - u);
-        double[] b = new double[6];
-        FireMesh.basis(0, 1, 0, b);
-        double to = Math.atan2(b[3] * sx + b[5] * sz, b[0] * sx + b[2] * sz);
+        boolean dark = lit == VIOLET;
         for (int k = 0; k < 3; k++) {
             double h = height * (0.25 + 0.27 * k);
-            int hand = k % 2 == 0 ? 1 : -1;
-            double sweep = 2.7 * ease((age + 0.5 - k * 0.4) / 3.0);
-            swing(sink, x, y + h, z, 0.0, 1.0, 0.0, 0.62 + 0.45 * u + 0.08 * k, to - hand * 1.9 + hand * 0.8 * u, hand * sweep, 0.2 * fade, 0.03, 1.8, lit,
-                fade, age, seed + k);
+            gust(sink, x, y + h, z, sx, 0.05, sz, 1.1, dark ? 2 : 3, 0.75 + 0.2 * k, 0.17 * height, dark, age - 0.3 * k, SLIP_LIFE - 1.0, seed + k);
+            double along = 0.25 + 0.9 * ease(u);
+            claw(sink, x + sx * along, y + h, z + sz * along, sx, 0.0, sz, 0.0, k % 2 == 0 ? 1.0 : -1.0, 0.0, -sz, 0.0, sx, 0.75, 0.12, 0.12, age - 0.5 * k,
+                SLIP_LIFE - 2.0, lit, seed + 5 + k);
         }
-        shock(sink, x, y + height * 0.5, z, sx, 0.0, sz, 0.3 + 0.9 * ease(u), 0.2, 0.4, lit[1], lit[2], 0.6 * fade, seed + 5);
+    }
+
+    private static final int[] PLAIN = new int[QuakeArt.BLOW_SLABS * 2];
+
+    /** {@link #quake} on level ground all of one colour, {@code rgb}. */
+    public static void quake(FireMesh.Sink sink, double x, double y, double z, double radius, int rgb, double age, int[] lit, int seed) {
+        java.util.Arrays.fill(PLAIN, rgb);
+        quake(sink, x, y, z, radius, age, lit, seed, null, PLAIN);
     }
 
     /**
-     * A foot (or a body) slammed into the ground at ({@code x}, ...), {@code radius} the blow's reach, the ground {@code rgb}: slabs of it
-     * heaved up all round and falling back, two rings of shock thrown out, a dome of air and grit blown up.
+     * A foot (or a body) slammed into the ground at ({@code x}, ...), {@code radius} the blow's reach: the ground itself broken up and thrown open
+     * (gura/QuakeArt.blow, its slabs lying where it does: {@code heights}, in its colours {@code ground}), a flash and a dome of struck air over it.
      */
-    public static void quake(FireMesh.Sink sink, double x, double y, double z, double radius, int rgb, double age, int[] lit, int seed) {
+    public static void quake(FireMesh.Sink sink, double x, double y, double z, double radius, double age, int[] lit, int seed, double[] heights,
+                             int[] ground) {
         if (age < 0.0 || age >= QUAKE_LIFE) {
             return;
         }
-        double u = age / QUAKE_LIFE;
-        double fade = clamp((1.0 - u) * 2.2);
+        QuakeArt.blow(sink, x, y, z, radius, 0.6, age, seed, heights, ground);
         pop(sink, x, y + 0.2, z, 0.5 * radius, lit[1], age);
-        double wave = age / 9.0;
+        double wave = age / 10.0;
         if (wave < 1.0) {
-            dome(sink, x, y - 0.1, z, 0, 1, 0, radius * (0.35 + 0.75 * ease(wave)), 1.5, lit[1], lit[0], 0.8 * (1.0 - wave), seed);
-            shock(sink, x, y + 0.14, z, 0, 1, 0, radius * (0.3 + 1.15 * ease(wave)), 0.16 * radius, 0.22 * radius, lit[0], lit[2], 1.0 - wave, seed + 1);
+            front(sink, x, y + 0.35 * radius * ease(wave), z, 0, 1, 0, radius * (0.4 + 0.95 * ease(wave)), lit[0], lit[2], 1.2 * (1.0 - wave), seed);
         }
-        double late = (age - 1.5) / 10.0;
-        if (late > 0.0 && late < 1.0) {
-            shock(sink, x, y + 0.2, z, 0, 1, 0, radius * (0.2 + 0.8 * ease(late)), 0.12 * radius, 0.3 * radius, lit[1], lit[2], 0.75 * (1.0 - late), seed + 2);
-        }
-        int n = many(7 + 4 * radius);
-        for (int i = 0; i < n; i++) {
-            double a = Math.PI * 2.0 * (i + 0.7 * r(seed, i)) / n;
-            double far = radius * (0.35 + 0.6 * r(seed, i + 30));
-            double out = far + radius * 0.35 * u * r(seed, i + 40);
-            double up = (0.32 + 0.45 * r(seed, i + 50)) * radius * 0.75;
-            double t = clamp(age / (9.0 + 7.0 * r(seed, i + 60)));
-            double h = up * 4.0 * t * (1.0 - t);
-            double size = (0.1 + 0.14 * r(seed, i + 70)) * radius * 0.75;
-            if (t >= 1.0) {
-                size *= fade;
-            }
-            FireMesh.shard(sink, x + Math.cos(a) * out, y + 0.05 + h, z + Math.sin(a) * out, size, t * (2.0 + 3.0 * r(seed, i + 80)), seed * 5 + i,
-                FireMesh.mix(rgb, i % 3 == 0 ? 0xFFFFFF : 0x000000, 0.14), fade);
-        }
-        int grit = many(16);
-        int[] dust = {lit[0], FireMesh.mix(rgb, 0xFFFFFF, 0.55), FireMesh.mix(rgb, 0xFFFFFF, 0.25), rgb};
-        for (int i = 0; i < grit; i++) {
-            double t = age / 11.0;
-            if (t >= 1.0) {
-                break;
-            }
-            double a = Math.PI * 2.0 * (i + r(seed, i + 100)) / grit;
-            double lean = 0.35 + 0.5 * r(seed, i + 110);
-            double l = Math.sqrt(1.0 + lean * lean);
-            double vx = Math.cos(a) * lean / l;
-            double vy = 1.0 / l;
-            double vz = Math.sin(a) * lean / l;
-            double out = radius * (0.2 + 0.8 * ease(t)) * (0.6 + 0.4 * r(seed, i + 120));
-            FireMesh.streak(sink, x + Math.cos(a) * radius * 0.35 + vx * out, y + vy * out, z + Math.sin(a) * radius * 0.35 + vz * out, vx, vy, vz,
-                0.6 * radius * (1.0 - 0.6 * t), 0.018 * radius, dust[1 + i % 2], (1.0 - t * t) * 0.95);
-        }
+        needles(sink, x, y + 0.1, z, 0, 1, 0, 1.2, 12, 1.3 * radius, 0.3 * radius, 0.02 * radius, lit, age / 11.0, seed + 3);
     }
 
     // ------------------------------------------------------------------------------------------------------ the blades of air
@@ -757,7 +842,7 @@ public final class FangArt {
         }
     }
 
-    /** Sonic Kick's bolt: the awakened blade of air, a white needle driven through its middle and rings of shock left hanging behind it. */
+    /** Sonic Kick's bolt: the awakened blade of air, a white needle driven through its middle and black fire torn off behind it. */
     public static void sonic(FireMesh.Sink sink, double x, double y, double z, double dx, double dy, double dz, double ax, double ay, double az,
                              double width, double run, double age, double fade, int seed) {
         double live = 1.0 - clamp(fade);
@@ -769,15 +854,43 @@ public final class FangArt {
         double nose = width * 0.16;
         DemiseArt.line(sink, x - dx * tail, y - dy * tail, z - dz * tail, x + dx * nose, y + dy * nose, z + dz * nose, 0, 1, 0, 0.0, 0.75, VIOLET[0],
             VIOLET[2], live);
-        for (int k = 0; k < 3; k++) {
-            double back = 1.4 + 1.9 * k;
-            if (back > run) {
-                break;
+        int n = many(7);
+        FireMesh.palette(FLARE);
+        try {
+            for (int k = 0; k < n; k++) {
+                double phase = (age * 0.35 + k / (double) n) % 1.0;
+                double back = 0.8 + 4.6 * phase;
+                if (back > run) {
+                    continue;
+                }
+                double side = (r(seed, k + 30) - 0.5) * width * 0.6;
+                double lift = (r(seed, k + 50) - 0.5) * 1.1;
+                FireMesh.puff(sink, x - dx * back + ax * side, y - dy * back + ay * side + lift, z - dz * back + az * side, 0.62 * (1.0 - 0.6 * phase), dx, dy,
+                    dz, 1.5, 1.0, 0.6 - 0.35 * phase, 0.95, false, live * (1.0 - phase * phase), age + k * 3.0, seed * 7 + k);
             }
-            double t = back / 7.0;
-            shock(sink, x - dx * back, y - dy * back, z - dz * back, dx, dy, dz, 0.55 + 1.5 * t, 0.3, -0.5, VIOLET[0], VIOLET[2], 0.85 * (1.0 - t) * live,
-                seed + 20 + k);
+        } finally {
+            FireMesh.palette(FireMesh.BAND);
         }
+    }
+
+    /**
+     * Cross Cut's two blades meeting at ({@code x}, ...) as they fly along ({@code dx}, ...) (unit): the great X they cut into the air there, {@code tilt}
+     * degrees either side of level, torn open in an explosion {@code radius} round.
+     */
+    public static void meet(FireMesh.Sink sink, double x, double y, double z, double dx, double dy, double dz, double tilt, double radius, double age,
+                            int[] lit, int seed) {
+        if (age < 0.0 || age >= MEET_LIFE) {
+            return;
+        }
+        double u = age / MEET_LIFE;
+        double t = Math.toRadians(tilt);
+        claws(sink, x - dx * 0.3, y - dy * 0.3, z - dz * 0.3, dx, dy, dz, t, 1, 1.35 * radius, 0.0, 0.3 * radius, age, 17.0, lit, seed);
+        claws(sink, x - dx * 0.35, y - dy * 0.35, z - dz * 0.35, dx, dy, dz, Math.PI - t, 1, 1.35 * radius, 0.0, 0.3 * radius, age, 17.0, lit, seed + 1);
+        boom(sink, x, y, z, radius, age, MEET_LIFE, lit, lit == VIOLET, seed + 2);
+        double go = ease(age / 9.0);
+        front(sink, x + dx * radius * go, y + dy * radius * go, z + dz * radius * go, dx, dy, dz, radius * (0.4 + 0.9 * go), lit[0], lit[2],
+            1.3 * (1.0 - clamp(age / 11.0)), seed + 3);
+        needles(sink, x, y, z, dx, dy, dz, 1.2, 14, 2.4 * radius, 0.6 * radius, 0.03 * radius, lit, u * 1.6, seed + 4);
     }
 
     /** A blade of air going through a body at ({@code x}, ...) along ({@code dx}, ...), its span along ({@code ax}, ...): one long cut. */
@@ -796,8 +909,8 @@ public final class FangArt {
 
     /**
      * Rokuogan (Six King Gun) from both fists at ({@code x}, ...) along ({@code dx}, ...) (unit) through a cone {@code reach} long and
-     * {@code half} degrees each side: the air bursts where the fists meet it, a dome of pressure is driven down the cone with torn rings
-     * chasing it and three coils of air wound round its way, needles thrown on past it.
+     * {@code half} degrees each side: the air explodes where the fists meet it, two domes of pressure are driven down the cone one behind the other
+     * and everything between is torn along with them, needles thrown on past it.
      */
     public static void king(FireMesh.Sink sink, double x, double y, double z, double dx, double dy, double dz, double reach, double half, double age,
                             boolean dark, int seed) {
@@ -806,35 +919,23 @@ public final class FangArt {
         }
         int[] lit = dark ? VIOLET : AMBER;
         int[] air = dark ? VIOLET : STEEL;
-        double u = age / KING_LIFE;
-        double tan = Math.tan(Math.toRadians(half));
-        pop(sink, x, y, z, 1.1, lit[1], age * 0.75);
-        needles(sink, x, y, z, dx, dy, dz, 1.35, 12, 2.2, 1.0, 0.07, lit, age / 6.0, seed);
-        double go = ease((age + 0.5) / 7.0);
-        double front = reach * (0.12 + 0.88 * go);
-        double fade = 1.0 - clamp((age - 5.0) / 8.0);
-        double round = 0.4 + front * tan;
-        dome(sink, x + dx * (front - round * 0.55), y + dy * (front - round * 0.55), z + dz * (front - round * 0.55), dx, dy, dz, round * 1.15, 1.25,
-            lit[1], lit[0], 0.95 * fade, seed + 1);
-        for (int k = 0; k < 4; k++) {
-            double t = clamp((age - 0.8 * k) / (KING_LIFE - 3.5));
-            if (age < 0.8 * k || t >= 1.0) {
-                continue;
+        double open = Math.toRadians(half);
+        double tan = Math.tan(open);
+        boom(sink, x + dx * 0.5, y + dy * 0.5, z + dz * 0.5, 1.7, age, 13.0, lit, dark, seed);
+        for (int k = 0; k < 2; k++) {
+            double t = age - 2.4 * k;
+            if (t < 0.0) {
+                break;
             }
-            double along = reach * (0.92 - 0.2 * k) * ease(t * 1.5);
-            shock(sink, x + dx * along, y + dy * along, z + dz * along, dx, dy, dz, 0.35 + along * tan * 1.08, 0.24 + 0.07 * along, -0.3 - 0.08 * along,
-                lit[0], k % 2 == 0 ? air[2] : lit[2], 0.95 * (1.0 - t) * (1.0 - t), seed + 4 + k);
+            double front = reach * (0.12 + 0.88 * ease((t + 0.5) / 7.0)) * (1.0 - 0.12 * k);
+            double round = 0.4 + front * tan;
+            double fade = 1.0 - smooth((t - 3.0) / 9.0);
+            dome(sink, x + dx * (front - round * 0.55), y + dy * (front - round * 0.55), z + dz * (front - round * 0.55), dx, dy, dz, round * 1.15, 1.25,
+                k == 0 ? lit[1] : air[1], k == 0 ? lit[0] : air[2], (k == 0 ? 0.95 : 0.6) * fade, seed + 1 + k);
         }
-        for (int k = 0; k < 3; k++) {
-            double start = reach * 0.55 * clamp((age - 4.0) / 8.0);
-            coil(sink, x + dx * start, y + dy * start, z + dz * start, dx, dy, dz, Math.max(0.0, front - start), 0.3 + start * tan, 0.3 + front * tan * 0.95,
-                1.15, k * 2.094 + age * 0.55, 0.5 + 0.05 * front, k == 0 ? lit : air, 0.9 * (1.0 - u), age, seed + 9 + k);
-        }
-        needles(sink, x + dx * front * 0.4, y + dy * front * 0.4, z + dz * front * 0.4, dx, dy, dz, Math.toRadians(half) * 1.1, 16, reach * 0.9, 1.6, 0.07,
-            air, (age - 1.0) / 11.0, seed + 15);
-        if (dark) {
-            blackFire(sink, x, y - 0.3, z, 0.5, 5, 0.3, 1.0 - u, age, seed + 21);
-        }
+        gust(sink, x + dx * 0.8, y + dy * 0.8, z + dz * 0.8, dx, dy, dz, open * 0.95, 14, reach, 0.72, dark, age, dark ? KING_LIFE : 14.0, seed + 4);
+        needles(sink, x, y, z, dx, dy, dz, open * 1.2, 14, reach * 1.25, 1.7, 0.075, air, age / 12.0, seed + 15);
+        needles(sink, x, y, z, dx, dy, dz, 1.35, 10, 2.4, 1.0, 0.07, lit, age / 6.0, seed + 16);
     }
 
     // ------------------------------------------------------------------------------------------------------ the awakened form
@@ -844,7 +945,7 @@ public final class FangArt {
 
     /**
      * One of Six Styles' blows at ({@code x}, ...) along ({@code dx}, ...) (unit), {@code step} 0 to 4: three violet claw marks torn the
-     * way the hand went, needles off them; the fifth, the launcher, half as big again with a ring of shock and black fire.
+     * way the hand went, needles off them; the fifth, the launcher, half as big again with a front of struck air and black fire.
      */
     public static void six(FireMesh.Sink sink, double x, double y, double z, double dx, double dy, double dz, int step, double age, int seed) {
         if (age < 0.0 || age >= SIX_LIFE) {
@@ -858,14 +959,19 @@ public final class FangArt {
         pop(sink, x, y, z, 0.4 * size, VIOLET[1], age);
         needles(sink, x, y, z, dx, dy, dz, 1.2, last ? 18 : 10, 2.8 * size, 0.9 * size, 0.055 * size, VIOLET, u * 1.2, seed + 4);
         if (last) {
-            shock(sink, x, y, z, dx, dy, dz, 0.4 + 2.1 * ease(age / 8.0), 0.36, 0.6, VIOLET[0], VIOLET[2], 0.9 * (1.0 - u), seed + 5);
-            blackFire(sink, x, y - 0.5, z, 0.8, 6, 0.26, 1.0 - u, age, seed + 6);
+            // the launcher drives the air up with it
+            double up = 0.3 + 1.7 * ease(age / 8.0);
+            front(sink, x + dx * 0.4 * up, y + 0.9 * up, z + dz * 0.4 * up, dx * 0.4, 0.917, dz * 0.4, 0.5 + 1.7 * ease(age / 8.0), VIOLET[0], VIOLET[2],
+                1.3 * (1.0 - u), seed + 5);
+            gust(sink, x, y - 0.2, z, dx * 0.4, 0.917, dz * 0.4, 0.6, 9, 3.2, 0.42, true, age, SIX_LIFE, seed + 6);
+        } else {
+            gust(sink, x, y, z, dx, dy, dz, 0.9, 4, 1.7, 0.26, true, age, 10.0, seed + 6);
         }
     }
 
     /**
      * One of Finger Pistol Barrage's jabs at ({@code x}, ...) along ({@code dx}, ...) (unit): the finger's needle clean through, two more
-     * beside it and a coil of air twisted round the first.
+     * beside it, a lick of black fire out behind the first.
      */
     public static void jab(FireMesh.Sink sink, double x, double y, double z, double dx, double dy, double dz, double age, int seed) {
         if (age < 0.0 || age >= PIERCE_LIFE) {
@@ -891,8 +997,7 @@ public final class FangArt {
                         z + oz + dz * head, 0, 1, 0, 0.0, 0.42, VIOLET[0], VIOLET[2], fade);
                 }
                 pop(sink, x + ox, y + oy, z + oz, 0.26, VIOLET[1], age);
-                shock(sink, x + ox + dx * 0.4, y + oy + dy * 0.4, z + oz + dz * 0.4, dx, dy, dz, 0.15 + 0.5 * ease(age / 5.0), 0.16, 0.25, VIOLET[0],
-                    VIOLET[2], 0.9 * fade * fade * fade, seed);
+                gust(sink, x + ox, y + oy, z + oz, dx, dy, dz, 0.5, 3, 1.7, 0.2, true, age, PIERCE_LIFE, seed);
                 needles(sink, x + ox, y + oy, z + oz, dx, dy, dz, 0.9, 5, 2.2, 0.6, 0.045, VIOLET, u, seed + 2);
             } else if (t >= 0.0) {
                 double head = -0.6 + 3.2 * ease((t + 0.4) / 3.0);
@@ -905,7 +1010,7 @@ public final class FangArt {
 
     /**
      * Finger Pistol Barrage's last thrust at ({@code x}, ...) along ({@code dx}, ...) (unit): a lance of white-hot violet driven clean
-     * through and far out behind, rings of shock strung along it, coils of air twisted round it, black fire where it went in.
+     * through and far out behind, black fire bursting where it went in and torn along with it, a front of struck air ahead of it.
      */
     public static void lance(FireMesh.Sink sink, double x, double y, double z, double dx, double dy, double dz, double age, int seed) {
         if (age < 0.0 || age >= LANCE_LIFE) {
@@ -920,46 +1025,21 @@ public final class FangArt {
                 VIOLET[0], VIOLET[2], fade);
         }
         pop(sink, x, y, z, 0.9, VIOLET[1], age * 0.8);
-        for (int k = 0; k < 4; k++) {
-            double along = 0.2 + 1.5 * k;
-            double t = (age - 0.6 * k) / (LANCE_LIFE - 3.0);
-            if (t < 0.0 || t >= 1.0) {
-                continue;
-            }
-            shock(sink, x + dx * along, y + dy * along, z + dz * along, dx, dy, dz, 0.3 + (1.75 - 0.27 * k) * ease(t * 1.4), 0.34 - 0.03 * k, 0.55, VIOLET[0],
-                VIOLET[2], 0.95 * (1.0 - t), seed + k);
-        }
-        for (int k = 0; k < 2; k++) {
-            coil(sink, x - dx * 0.6, y - dy * 0.6, z - dz * 0.6, dx, dy, dz, Math.max(0.0, head + 0.2), 0.25, 0.8, 2.0, k * Math.PI + age * 0.7, 0.42, VIOLET,
-                0.95 * (1.0 - u), age, seed + 6 + k);
-        }
+        boom(sink, x, y, z, 1.5, age, LANCE_LIFE, VIOLET, true, seed);
+        double go = ease(age / 9.0);
+        front(sink, x + dx * (0.4 + 3.4 * go), y + dy * (0.4 + 3.4 * go), z + dz * (0.4 + 3.4 * go), dx, dy, dz, 0.4 + 1.6 * go, VIOLET[0], VIOLET[2],
+            1.4 * (1.0 - clamp(age / 11.0)), seed + 3);
+        gust(sink, x + dx * 0.3, y + dy * 0.3, z + dz * 0.3, dx, dy, dz, 0.35, 10, 6.0, 0.55, true, age, LANCE_LIFE, seed + 6);
         needles(sink, x, y, z, dx, dy, dz, 0.8, 20, 5.5, 1.5, 0.075, VIOLET, u * 1.2, seed + 9);
-        blackFire(sink, x, y - 0.4, z, 0.6, 7, 0.32, 1.0 - u, age, seed + 12);
     }
 
-    /** A thrown body meeting a wall or the ground at ({@code x}, ...): the air burst all round it, chips flung out. */
+    /** A thrown body meeting a wall or the ground at ({@code x}, ...): the air burst all round it in black fire and dust. */
     public static void crash(FireMesh.Sink sink, double x, double y, double z, double age, int seed) {
         if (age < 0.0 || age >= CRASH_LIFE) {
             return;
         }
-        double u = age / CRASH_LIFE;
-        double fade = 1.0 - u;
-        pop(sink, x, y, z, 1.1, VIOLET[1], age * 0.8);
-        double a = Math.PI * 2.0 * r(seed, 1);
-        for (int k = 0; k < 3; k++) {
-            double e = 0.5 + 1.1 * k;
-            shock(sink, x, y, z, Math.cos(a + k * 2.1) * Math.sin(e), Math.cos(e), Math.sin(a + k * 2.1) * Math.sin(e), 0.5 + (2.1 - 0.35 * k) * ease(u * 1.3),
-                0.32, 0.4, STEEL[0], k == 1 ? VIOLET[2] : STEEL[2], 0.85 * fade, seed + k);
-        }
-        needles(sink, x, y, z, 0, 1, 0, Math.PI, 16, 3.0, 0.9, 0.06, STEEL, u, seed + 4);
-        int n = many(12);
-        for (int i = 0; i < n; i++) {
-            double b = Math.PI * 2.0 * (i + r(seed, i + 20)) / n;
-            double e = r(seed, i + 40) * 1.3 - 0.3;
-            double out = 0.4 + 2.6 * ease(u) * (0.5 + 0.6 * r(seed, i + 60));
-            FireMesh.shard(sink, x + Math.cos(b) * Math.cos(e) * out, y + Math.sin(e) * out - 2.0 * u * u, z + Math.sin(b) * Math.cos(e) * out,
-                0.14 + 0.18 * r(seed, i + 80), age * 0.45, seed * 3 + i, 0x8F8A86, clamp(fade * 2.0));
-        }
+        boom(sink, x, y, z, 1.7, age, CRASH_LIFE, VIOLET, true, seed);
+        gust(sink, x, y, z, 0, 1, 0, Math.PI, 7, 2.2, 0.5, false, age, CRASH_LIFE, seed + 3);
     }
 
     /**
@@ -989,62 +1069,34 @@ public final class FangArt {
         double out = 2.7 + 0.35 * u;
         swing(sink, cx, y, cz, ax, ay, az, out, front + tail, head - tail, 1.05 * fade, 0.2 * fade, 1.5, VIOLET, fade, age, seed);
         swing(sink, cx, y + 0.05, cz, ax, ay, az, out * 0.7, front + tail + 0.2, (head - tail) * 0.85, 0.3 * fade, 0.06, 1.3, VIOLET, 0.9 * fade, age, seed + 1);
-        int n = many(7);
+        int n = 8;
         for (int i = 0; i < n; i++) {
             double a = front + tail + (head - tail) * (0.35 + 0.6 * i / n);
-            double ox = b[0] * Math.cos(a) + b[3] * Math.sin(a);
-            double oy = b[1] * Math.cos(a) + b[4] * Math.sin(a);
-            double oz = b[2] * Math.cos(a) + b[5] * Math.sin(a);
-            tongue(sink, cx + ox * (out - 0.3), y - 0.1 + oy * (out - 0.3), cz + oz * (out - 0.3), ox, oz, 0.6 + 0.5 * r(seed, i + 30), 0.22, fade, age + i,
-                seed * 3 + i);
+            FIRES[i * 3] = cx + (b[0] * Math.cos(a) + b[3] * Math.sin(a)) * (out - 0.2);
+            FIRES[i * 3 + 1] = y - 0.1 + (b[1] * Math.cos(a) + b[4] * Math.sin(a)) * (out - 0.2);
+            FIRES[i * 3 + 2] = cz + (b[2] * Math.cos(a) + b[5] * Math.sin(a)) * (out - 0.2);
         }
-        shock(sink, x, y, z, dx, dy, dz, 0.4 + 2.0 * ease(u * 1.3), 0.36, 0.7, VIOLET[0], VIOLET[2], 0.85 * (1.0 - u), seed + 3);
+        LegFire.flames(sink, FIRES, n, 0.17, fade, age, LegFire.BLACK, 0.35, VIOLET[2], seed * 3);
+        front(sink, x + dx * (0.4 + ease(u)), y + dy * (0.4 + ease(u)), z + dz * (0.4 + ease(u)), dx, dy, dz, 0.5 + 1.7 * ease(u * 1.3), VIOLET[0],
+            VIOLET[2], 1.2 * (1.0 - u), seed + 3);
     }
 
     /**
-     * Sonic Kick's bolt bursting at ({@code x}, ...), {@code radius} its reach: a white flash, claw blades torn out of it on every side as
-     * they spin outward, two rings of shock crossed, violet needles and black fire.
+     * Sonic Kick's bolt bursting at ({@code x}, ...), {@code radius} its reach: a white flash, black fire exploding out of it all the way to its
+     * edge, the blade's own cut torn across it, black fire left burning in the air a moment.
      */
     public static void blast(FireMesh.Sink sink, double x, double y, double z, double radius, double age, int seed) {
         if (age < 0.0 || age >= BLAST_LIFE) {
             return;
         }
-        double u = age / BLAST_LIFE;
-        double fade = 1.0 - u * u;
-        pop(sink, x, y, z, 0.42 * radius, VIOLET[1], age * 0.6);
-        double burst = age / 11.0;
-        if (burst < 1.0) {
-            double out = radius * (0.2 + 0.85 * ease(burst));
-            FireMesh.shell(sink, x, y, z, out * 0.8, VIOLET[2], 0.04 * (1.0 - burst), 0.55 * (1.0 - burst));
-            shock(sink, x, y, z, 0, 1, 0, out * 1.15, 0.12 * radius, 0.12 * radius, VIOLET[0], VIOLET[2], 1.0 - burst, seed);
-            double a = Math.PI * 2.0 * r(seed, 1);
-            shock(sink, x, y, z, Math.cos(a) * 0.95, 0.3, Math.sin(a) * 0.95, out * 0.95, 0.1 * radius, 0.1 * radius, VIOLET[1], VIOLET[2],
-                0.85 * (1.0 - burst), seed + 1);
-        }
-        int n = 9;
-        for (int k = 0; k < n; k++) {
-            // a claw's blade on the face of a growing sphere, each in a plane of its own
-            double t = age - 0.35 * k;
-            double life = 13.0;
-            if (t < 0.0 || t >= life) {
-                continue;
-            }
-            double v = t / life;
-            double a = Math.PI * 2.0 * (k * 0.381966 + r(seed, 2));
-            double c = 1.0 - 2.0 * (k + 0.5) / n;
-            double s = Math.sqrt(1.0 - c * c);
-            double start = Math.PI * 2.0 * r(seed, k + 10);
-            double sweep = 2.5 * ease((t + 0.4) / 3.0) * (1.0 - 0.75 * v * v);
-            swing(sink, x, y, z, Math.cos(a) * s, c, Math.sin(a) * s, radius * (0.35 + 0.55 * ease(v * 1.3)), start + 1.6 * v, sweep, 0.17 * radius * (1.0 - v),
-                0.035 * radius * (1.0 - v), 1.5, VIOLET, 1.0 - v * v, age, seed + 20 + k);
-        }
-        needles(sink, x, y, z, 0, 1, 0, Math.PI, 26, 1.7 * radius, 0.42 * radius, 0.022 * radius, VIOLET, u * 1.35, seed + 40);
-        blackFire(sink, x, y - 0.15 * radius, z, radius * (0.25 + 0.3 * ease(age / 7.0)), 10, 0.085 * radius, 1.0 - clamp(age / 13.0), age, seed + 50);
+        boom(sink, x, y, z, radius * 0.95, age, BLAST_LIFE, VIOLET, true, seed);
+        gust(sink, x, y, z, 0, 1, 0, Math.PI, 7, radius * 1.15, 0.15 * radius, true, age, 17.0, seed + 5);
+        needles(sink, x, y, z, 0, 1, 0, Math.PI, 14, 1.9 * radius, 0.45 * radius, 0.022 * radius, VIOLET, age / 15.0, seed + 40);
     }
 
     /**
-     * Infinity Drive's dash in from A to B: blades of violet speed drawn along the way it went, thinning after it, torn rings hung where it
-     * set off and where it arrived, black fire at the start.
+     * Infinity Drive's dash in from A to B: blades of violet speed drawn along the way it went, thinning after it, black fire bursting
+     * where it set off and torn on ahead of it where it arrived.
      */
     public static void dash(FireMesh.Sink sink, double ax, double ay, double az, double bx, double by, double bz, double age, int seed) {
         if (age < 0.0 || age >= DASH_LIFE) {
@@ -1074,14 +1126,14 @@ public final class FangArt {
         double ux = dx / len;
         double uy = dy / len;
         double uz = dz / len;
-        shock(sink, ax, ay, az, -ux, -uy, -uz, 0.4 + 1.5 * ease(u * 1.3), 0.34, 0.7, VIOLET[0], VIOLET[2], 0.95 * (1.0 - u), seed + 50);
-        shock(sink, bx, by, bz, ux, uy, uz, 0.3 + 1.2 * ease(u * 1.3), 0.26, 0.5, VIOLET[1], VIOLET[2], 0.85 * (1.0 - u), seed + 51);
-        blackFire(sink, ax, ay - 0.8, az, 0.4, 5, 0.3, 1.0 - u, age, seed + 52);
+        front(sink, ax, ay, az, -ux, -uy, -uz, 0.5 + 1.4 * ease(u * 1.3), VIOLET[0], VIOLET[2], 1.2 * (1.0 - u), seed + 50);
+        gust(sink, ax, ay - 0.2, az, -ux, -uy, -uz, 1.3, 9, 1.9, 0.55, true, age, DASH_LIFE, seed + 52);
+        gust(sink, bx, by, bz, ux, uy, uz, 0.9, 6, 1.8, 0.4, true, age - 1.0, DASH_LIFE - 1.0, seed + 53);
     }
 
     /**
      * One of Infinity Drive's blows at ({@code x}, ...) along ({@code dx}, ...) (unit), {@code size} its strength: two violet claw marks
-     * crossed, a ring of shock and needles; the blows from every side ({@code size} over 1.5) with black fire.
+     * crossed, black fire torn out behind them and needles; the blows from every side ({@code size} over 1.5) drive a front of air on.
      */
     public static void cross(FireMesh.Sink sink, double x, double y, double z, double dx, double dy, double dz, double size, double age, int seed) {
         if (age < 0.0 || age >= REND_LIFE) {
@@ -1093,50 +1145,42 @@ public final class FangArt {
         claws(sink, x - dx * 0.4, y - dy * 0.4, z - dz * 0.4, dx, dy, dz, 2.35 + turn, 1, 1.15 * size, 0.0, 0.32 * size, age - 0.9, REND_LIFE - 0.9, VIOLET,
             seed + 1);
         pop(sink, x, y, z, 0.38 * size, VIOLET[1], age);
-        shock(sink, x, y, z, dx, dy, dz, (0.3 + 1.0 * ease(age / 6.0)) * size, 0.2 * size, 0.3 * size, VIOLET[0], VIOLET[2], 0.8 * (1.0 - u), seed + 2);
+        gust(sink, x, y, z, dx, dy, dz, 0.8, size > 1.5 ? 6 : 3, 1.7 * size, 0.24 * size, true, age, 10.0, seed + 2);
         needles(sink, x, y, z, dx, dy, dz, 1.3, 8, 2.4 * size, 0.7 * size, 0.05 * size, VIOLET, u * 1.3, seed + 3);
         if (size > 1.5) {
-            blackFire(sink, x, y - 0.4, z, 0.5, 5, 0.24, 1.0 - u, age, seed + 4);
+            double out = 0.3 + 1.2 * ease(u * 1.4);
+            front(sink, x + dx * out, y + dy * out, z + dz * out, dx, dy, dz, 0.5 + 1.2 * ease(u * 1.4), VIOLET[0], VIOLET[2], 1.2 * (1.0 - u), seed + 4);
         }
+    }
+
+    /** {@link #doom} with level ground {@code under} below it (not a number: none, struck in the air). */
+    public static void doom(FireMesh.Sink sink, double x, double y, double z, double dx, double dz, double age, int seed) {
+        doom(sink, x, y, z, dx, dz, age, seed, y - 1.2, null, null);
     }
 
     /**
      * Infinity Drive's slam at ({@code x}, ...) along ({@code dx}, ...) (flat, unit): three giant claw marks torn down through the one
-     * caught, the air burst in a dome with rings running out of it, spikes of violet light thrown up all round, black fire in a ring.
+     * caught in an explosion of black fire, a front of struck air driven out, and, with ground {@code under} it (its height; not a number:
+     * none), the ground broken open below ({@code heights}, {@code ground} as gura/QuakeArt.blow's).
      */
-    public static void doom(FireMesh.Sink sink, double x, double y, double z, double dx, double dz, double age, int seed) {
+    public static void doom(FireMesh.Sink sink, double x, double y, double z, double dx, double dz, double age, int seed, double under,
+                            double[] heights, int[] ground) {
         if (age < 0.0 || age >= DOOM_LIFE) {
             return;
         }
-        double u = age / DOOM_LIFE;
-        double fade = 1.0 - u * u;
-        pop(sink, x, y, z, 1.7, VIOLET[1], age * 0.6);
+        if (!Double.isNaN(under)) {
+            QuakeArt.blow(sink, x, under, z, DOOM_RADIUS, 0.8, age, seed, heights, ground);
+        }
         claws(sink, x - dx * 0.6, y + 0.5, z - dz * 0.6, dx, 0.0, dz, -1.25, 3, 3.1, 1.05, 0.8, age, 19.0, VIOLET, seed);
-        double burst = age / 13.0;
+        boom(sink, x, y, z, 3.1, age, 26.0, VIOLET, true, seed + 3);
+        double burst = age / 12.0;
         if (burst < 1.0) {
-            dome(sink, x, y - 1.0, z, 0, 1, 0, 1.0 + 3.6 * ease(burst), 1.5, VIOLET[2], VIOLET[0], 0.85 * (1.0 - burst), seed + 5);
-            shock(sink, x, y - 0.7, z, 0, 1, 0, 0.8 + 5.0 * ease(burst), 0.65, 0.7, VIOLET[0], VIOLET[2], 1.0 - burst, seed + 6);
-            shock(sink, x, y - 0.5, z, 0, 1, 0, 0.6 + 3.2 * ease(burst), 0.45, 0.9, VIOLET[1], VIOLET[2], 0.8 * (1.0 - burst), seed + 7);
+            front(sink, x, y - 0.6 + 1.2 * ease(burst), z, 0, 1, 0, 1.0 + 4.2 * ease(burst), VIOLET[0], VIOLET[2], 1.3 * (1.0 - burst), seed + 5);
         }
-        int n = many(14);
-        for (int i = 0; i < n; i++) {
-            // spikes of light standing out of the blow, leaning away from it
-            double t = age - 1.0 - 1.5 * r(seed, i + 30);
-            if (t < 0.0 || t >= 12.0) {
-                continue;
-            }
-            double v = t / 12.0;
-            double a = Math.PI * 2.0 * (i + 0.6 * r(seed, i)) / n;
-            double lean = 0.45 + 0.35 * r(seed, i + 10);
-            double l = Math.sqrt(1.0 + lean * lean);
-            double tall = (1.6 + 1.8 * r(seed, i + 20)) * ease((t + 0.4) / 3.0) * (1.0 - 0.7 * v * v);
-            double px = x + Math.cos(a) * (1.1 + 0.6 * v);
-            double py = y - 1.1;
-            double pz = z + Math.sin(a) * (1.1 + 0.6 * v);
-            DemiseArt.line(sink, px, py, pz, px + Math.cos(a) * lean / l * tall, py + tall / l, pz + Math.sin(a) * lean / l * tall, 0, 1, 0, 0.0,
-                0.5 * (1.0 - v), i % 2 == 0 ? VIOLET[0] : VIOLET[1], VIOLET[2], 1.0 - v * v);
-        }
-        needles(sink, x, y, z, 0, 1, 0, 1.7, 24, 5.0, 1.3, 0.08, VIOLET, u * 1.5, seed + 9);
-        blackFire(sink, x, y - 0.9, z, 0.9 + 1.7 * ease(age / 8.0), 13, 0.32, fade, age, seed + 11);
+        gust(sink, x, y - 0.4, z, 0, 1, 0, 1.5, 6, 4.4, 0.7, true, age, 20.0, seed + 7);
+        needles(sink, x, y, z, 0, 1, 0, 1.7, 24, 5.0, 1.3, 0.08, VIOLET, age / 20.0, seed + 9);
     }
+
+    /** How far round the ground breaks under Infinity Drive's slam. */
+    public static final double DOOM_RADIUS = 3.6;
 }

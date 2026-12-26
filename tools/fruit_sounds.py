@@ -361,6 +361,63 @@ FRUITS = {
         "piece.ryu.morph": ({"morph": 1.0}, 0.9, 40),
         "piece.ryu.back": ({"back": 1.0}, 0.8, 32),
     }),
+    "lucci": ({
+        # a finger through a body; the quick jabs of a barrage; a heavy blow of the body
+        "finger1": (MOVE, 0, 0.15, [layer("finger_1", 0.0, 0.4), layer("ito/whip_1", 0.0, 0.3, -7.0, speed=1.25)]),
+        "finger2": (MOVE, 0, 0.15, [layer("finger_1", 0.0, 0.4, speed=1.12), layer("vanish_1", 0.2, 0.42, -9.0, speed=1.3)]),
+        "jab1": (SMALL, 0, 0.12, [layer("finger_1", 0.0, 0.25, speed=1.25, low=-3.0), layer("ito/whip_1", 0.0, 0.2, -5.0, speed=1.5)]),
+        "jab2": (SMALL, 0, 0.12, [layer("finger_1", 0.0, 0.25, speed=1.4, low=-3.0), layer("claw_1", 0.12, 0.3, -9.0, speed=1.5)]),
+        "jab3": (SMALL, 0, 0.12, [layer("finger_1", 0.0, 0.25, speed=1.12, low=-3.0), layer("ito/whip_1", 0.0, 0.2, -6.0, speed=1.7)]),
+        "hit1": (MOVE, 0, 0.25, [layer("jiki/slam_1", 0.0, 0.6, low=-5.0, speed=1.15), layer("finger_1", 0.0, 0.3, -2.0, speed=0.85), layer("king_1", 0.0, 0.4, -8.0, low=-6.0, speed=1.6)]),
+        "hit2": (MOVE, 0, 0.25, [layer("tori/talon_1", 0.0, 0.6, low=-4.0, speed=1.1), layer("finger_1", 0.0, 0.3, -2.0, speed=0.78), layer("ito/whip_1", 0.0, 0.3, -8.0)]),
+        # the claws; an arm or a leg through the air
+        "claw1": (MOVE, 0, 0.15, [layer("claw_1", 0.08, 0.45, above=140.0), layer("finger_1", 0.0, 0.2, -8.0, 0.08, speed=1.2)]),
+        "claw2": (MOVE, 0, 0.15, [layer("claw_1", 0.08, 0.45, speed=0.86, above=120.0), layer("suna/slash_1", 0.2, 0.6, -9.0, speed=1.3)]),
+        "swing1": (SMALL, 0, 0.2, [layer("mochi/whirl_1", 0.14, 0.6, low=-6.0, speed=1.25), layer("vanish_1", 0.1, 0.4, -10.0, speed=0.8)]),
+        "swing2": (SMALL, 0, 0.2, [layer("ryu/tail_1", 0.0, 0.6, low=-9.0, speed=1.9), layer("mochi/whirl_1", 0.14, 0.6, -4.0, low=-6.0, speed=1.45)]),
+        # a blade of air off the leg, through a body, two of them meeting
+        "blade1": (MOVE, 0, 0.35, [layer("suna/slash_1", 0.16, 0.95), layer("blade_1", 0.42, 1.2, -9.0, 0.06, fin=0.03, fout=0.4, below=9000.0), layer("ryu/tail_1", 0.0, 0.7, -4.0, low=-8.0, speed=1.4)]),
+        "blade2": (MOVE, 0, 0.35, [layer("suna/slash_1", 0.16, 0.95, speed=0.9), layer("blade_1", 0.44, 1.2, -10.0, 0.05, fin=0.03, fout=0.4, below=8000.0, speed=0.9), layer("mochi/whirl_1", 0.1, 0.6, -5.0, low=-6.0)]),
+        "cut1": (SMALL, 0, 0.15, [layer("ito/slice_1", 0.08, 0.42, below=9000.0), layer("finger_1", 0.0, 0.25, -3.0)]),
+        "cut2": (SMALL, 0, 0.15, [layer("jiki/slice_1", 0.08, 0.36, 2.0, below=9000.0), layer("claw_1", 0.12, 0.4, -4.0, speed=1.2)]),
+        "meet": (BLAST, 0, 0.8, [layer("king_1", 0.0, 1.5, low=-7.0, speed=1.15), layer("suna/slash_1", 0.2, 0.9, -1.0, speed=0.8), layer("suna/burst_1", 0.4, 1.9, -5.0, 0.02, low=-5.0), layer("jiki/slice_1", 0.06, 0.4, -5.0, below=8000.0, speed=0.8)]),
+        # gone faster than the eye
+        "vanish1": (SMALL, 0, 0.15, [layer("vanish_1", 0.02, 0.5)]),
+        "vanish2": (SMALL, 0, 0.15, [layer("vanish_1", 0.06, 0.5, speed=1.12), layer("ito/whip_1", 0.0, 0.25, -9.0, 0.24)]),
+        # the ground broken under a foot or a body; the Six King Gun; a blow stopped by the guard
+        "stomp1": (BLAST, 0, 0.6, [layer("ryu/stomp_1", 0.0, 0.8, low=-9.0, speed=1.3), layer("gura/shatter_2", 0.0, 0.9, -7.0, 0.03), layer("finger_1", 0.0, 0.3, -4.0, speed=0.7)]),
+        "stomp2": (BLAST, 0, 0.6, [layer("ryu/stomp_1", 0.0, 0.8, low=-9.0, speed=1.16), layer("gura/shatter_3", 0.0, 0.9, -7.0, 0.02), layer("jiki/slam_1", 0.0, 0.5, -5.0)]),
+        "king": (BLAST, 0, 1.0, [layer("king_1", 0.0, 2.2, low=-6.0), layer("pika/kick_1", 0.0, 1.1, -2.0, low=-5.0), layer("ito/blast_1", 0.3, 1.6, -6.0, 0.02, speed=0.9)]),
+        "guard1": (MOVE, 0, 0.2, [layer("jiki/slam_1", 0.0, 0.5, low=-4.0, speed=1.45), layer("finger_1", 0.0, 0.2, -3.0, speed=0.9)]),
+        "guard2": (MOVE, 0, 0.2, [layer("jiki/slam_1", 0.0, 0.5, low=-4.0, speed=1.3), layer("ito/whip_1", 0.0, 0.2, -6.0, speed=0.8)]),
+        # the black fire going off; the drive's slam and the beam's foot
+        "burst": (BLAST, 0, 0.8, [layer("burst_1", 0.0, 1.7, low=-5.0), layer("mera/blast_1", 0.24, 1.7, -4.0, low=-3.0)]),
+        "doom": (BLAST, 0, 1.4, [layer("burst_1", 0.0, 2.2, low=-5.0, speed=0.85), layer("ryu/stomp_1", 0.0, 0.9, -1.0, low=-8.0, speed=1.0), layer("claw_1", 0.08, 0.5, -3.0, speed=0.6), layer("owner:explosion", 0.06, 3.0, -4.0),
+            layer("gura/shatter_1", 0.0, 1.2, -9.0, 0.05)]),
+        # its voice: the growl it changes with and strikes with, the awakening's roar; the change back
+        "growl1": (MOVE, 0, 0.3, [layer("snarl_1", 0.1, 1.5, fout=0.2)]),
+        "growl2": (MOVE, 0, 0.3, [layer("snarl_1", 0.3, 1.6, speed=0.9, fout=0.2), layer("ryu/growl_1", 0.3, 1.2, -11.0, speed=1.1)]),
+        "roar": (BLAST, 0, 0.8, [layer("roar_1", 0.0, 2.7, low=-4.0), layer("snarl_1", 0.2, 1.6, -6.0, 0.1, speed=0.75), layer("mera/blast_1", 0.24, 1.8, -9.0, 0.3)]),
+        "back": (MOVE, 0, 0.3, [layer("vanish_1", 0.02, 0.5, speed=0.7), layer("snarl_1", 1.1, 1.7, -5.0, 0.05, speed=1.15)]),
+    }, {
+        "piece.lucci.finger": ({"finger1": 1.0, "finger2": 1.0}, 0.9, 32),
+        "piece.lucci.jab": ({"jab1": 1.0, "jab2": 1.0, "jab3": 1.0}, 0.7, 24),
+        "piece.lucci.hit": ({"hit1": 1.0, "hit2": 1.0}, 0.9, 32),
+        "piece.lucci.claw": ({"claw1": 1.0, "claw2": 1.0}, 0.8, 24),
+        "piece.lucci.swing": ({"swing1": 1.0, "swing2": 1.0}, 0.8, 24),
+        "piece.lucci.blade": ({"blade1": 1.0, "blade2": 1.0}, 1.0, 40),
+        "piece.lucci.cut": ({"cut1": 1.0, "cut2": 1.0}, 0.9, 32),
+        "piece.lucci.meet": ({"meet": 1.0}, 1.0, 64),
+        "piece.lucci.vanish": ({"vanish1": 1.0, "vanish2": 1.0}, 0.9, 32),
+        "piece.lucci.stomp": ({"stomp1": 1.0, "stomp2": 1.0}, 1.0, 48),
+        "piece.lucci.king": ({"king": 1.0}, 1.0, 80),
+        "piece.lucci.guard": ({"guard1": 1.0, "guard2": 1.0}, 0.9, 32),
+        "piece.lucci.burst": ({"burst": 1.0}, 1.0, 64),
+        "piece.lucci.doom": ({"doom": 1.0}, 1.0, 96),
+        "piece.lucci.growl": ({"growl1": 1.0, "growl2": 1.0}, 0.9, 40),
+        "piece.lucci.roar": ({"roar": 1.0}, 1.0, 96),
+        "piece.lucci.back": ({"back": 1.0}, 0.8, 32),
+    }),
     "tori": ({
         # fire caught; a small shot of it; the vortex let go; a blast along it; a blow's burst
         "catch": (MOVE, 0, 0.3, [layer("mend_1", 0.04, 0.9, speed=1.2), layer("shot_1", 0.0, 0.5, -3.0, 0.02, speed=0.85)]),

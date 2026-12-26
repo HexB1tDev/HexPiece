@@ -68,7 +68,8 @@ public final class LucciShots {
                 move.length > 2 && move[2].equals("1"), age, FangArt.STEEL, 13);
             case "sweep" -> {
                 int k = move.length > 2 ? Integer.parseInt(move[2]) : 0;
-                FangArt.sweep(sink, -ex, 1.3 - ey, -ez, 0, 1, 2.7, k % 2 == 0 ? 0.35 : -0.35, k % 2 == 0 ? 1 : -1, age, FangArt.AMBER, 14 + k);
+                FangArt.sweep(sink, -ex, 1.3 - ey, -ez, 0, 1, LucciRules.WHEEL_REACH, FangArt.fan(k), k % 2 == 0 ? 1 : -1, k == 5, age, FangArt.AMBER,
+                    14 + k);
             }
             case "ward" -> FangArt.ward(sink, -ex, 1.7 - ey, 0.9 - ez, 0, 0, 1, age, FangArt.AMBER, 15);
             case "ring" -> FangArt.ring(sink, -ex, 1.4 - ey, 1.5 - ez, 0, 0, 1, 1.3, age, FangArt.STEEL, 11);
