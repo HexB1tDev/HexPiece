@@ -89,7 +89,7 @@ public final class GunShots {
     }
 
     /**
-     * 6.7.7: the Jiki Jiki no Mi's magnetism. A native shot that reaches a Jiki fruit user turns back at its shooter's middle, at the
+     * The Jiki Jiki no Mi's magnetism. A native shot that reaches a Jiki fruit user turns back at its shooter's middle, at the
      * same speed, as the user's own shot from that point (a new id, so clients draw a fresh flight), once only. The live record is kept,
      * so the iterator in {@link #tick} stays valid. The Nika fruit's rubber body bounces a shot back the same way
      * (server/GomuMoves.rubber).
@@ -118,8 +118,7 @@ public final class GunShots {
         if (rubber) {
             GomuMoves.bounced(target, point, dir);
         } else {
-            JikiMoves.send(target, com.hexhaki.piece.jiki.ForgeClock.SHIELD, 0, point, dir, 1, 10);
-            JikiMoves.sound(target, point, "return");
+            JikiMoves.turned(target, point, dir);
         }
         return true;
     }

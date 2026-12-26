@@ -127,7 +127,8 @@ public final class BoltShots {
     private static final List<String> PARTS = List.of("body", "head", "rightArm", "leftArm", "rightLeg", "leftLeg");
     private static final List<String> CHANNELS = List.of("x", "y", "z", "pitch", "yaw", "roll", "bend");
     private static final java.util.regex.Pattern MOVE = java.util.regex.Pattern.compile(
-        "\\{\\s*\"tick\":\\s*([\\d.]+),\\s*\"easing\":\\s*\"(\\w+)\",\\s*\"(\\w+)\":\\s*\\{\\s*\"(\\w+)\":\\s*(-?[\\d.]+)");
+        "\\{\\s*\"tick\":\\s*([\\d.]+),\\s*\"easing\":\\s*\"(\\w+)\",\\s*\"(\\w+)\":\\s*\\{([^}]*)\\}");
+    private static final java.util.regex.Pattern KEYED = java.util.regex.Pattern.compile("\"(\\w+)\":\\s*(-?[\\d.]+)");
 
     /** The clip's own file ({@code player_animation/<clip>.json}) at {@code tick}, as client/npc/StylePoser lays a pose out. */
     static float[][] pose(String clip, double tick) {
@@ -139,15 +140,23 @@ public final class BoltShots {
         try {
             text = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/hexhaki/player_animation", clip + ".json"));
         } catch (java.io.IOException missing) {
-            return pose;
+            try (java.io.InputStream baked = BoltShots.class.getResourceAsStream("/assets/hexhaki/player_animation/" + clip + ".json")) {
+                if (baked == null) {
+                    return pose;
+                }
+                text = new String(baked.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            } catch (java.io.IOException failed) {
+                return pose;
+            }
         }
         java.util.Map<Integer, List<double[]>> keys = new java.util.HashMap<>();
         java.util.regex.Matcher m = MOVE.matcher(text);
         while (m.find()) {
             int part = PARTS.indexOf(m.group(3));
-            if (part >= 0) {
-                keys.computeIfAbsent(part * 8 + CHANNELS.indexOf(m.group(4)), k -> new ArrayList<>())
-                    .add(new double[] {Double.parseDouble(m.group(1)), Double.parseDouble(m.group(5)), ease(m.group(2))});
+            java.util.regex.Matcher c = KEYED.matcher(m.group(4));
+            while (part >= 0 && c.find()) {
+                keys.computeIfAbsent(part * 8 + CHANNELS.indexOf(c.group(1)), k -> new ArrayList<>())
+                    .add(new double[] {Double.parseDouble(m.group(1)), Double.parseDouble(c.group(2)), ease(m.group(2))});
             }
         }
         keys.forEach((k, list) -> {

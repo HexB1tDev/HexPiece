@@ -14,17 +14,22 @@ import java.util.List;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
- * The Jiki Jiki no Mi, a Legendary Paramecia: Saw Barrage (Z), Scrap Dynamo (X), Rocket Fist (C), Rocket Boots (V), Damned Punk (B,
- * held) and the Magnetism passive. The attack and use buttons stay the game's own: the scrap arm worn in place of the right arm punches,
- * mines and holds items as the arm it replaces does. Every input goes to server/JikiMoves.
+ * The Jiki Jiki no Mi, a Legendary Paramecia: Saw Barrage, Scrap Dynamo, Rocket Fist, Rocket Boots, Damned Punk (held) and the Magnetism
+ * passive. The attack and use buttons stay the game's own: the scrap arm worn in place of the right arm punches, mines and holds items as
+ * the arm it replaces does. Every input goes to server/JikiMoves.
  */
 public final class JikiKit extends FruitKit {
-    public static final List<FruitMove> MOVES=List.of(
-        new FruitMove("Saw Barrage","[Z]",0,"jiki_saw","Split the palm and launch three bleeding saws up to 25 blocks."),
-        new FruitMove("Scrap Dynamo","[X]",0,"jiki_field","Throw scrap at the ground. Orbiting parts arc with electricity for 5 s."),
-        new FruitMove("Rocket Fist","[C]",0,"jiki_fist","Shoot the fist through walls. The parts pull themselves back together."),
-        new FruitMove("Rocket Boots","[V]",0,"jiki_boots","Fly for up to 35 s. Press again to land. Other fruit attacks are locked during flight."),
-        new FruitMove("Damned Punk","[B] hold",0,"jiki_beam","Form a cannon, hold to charge, release to fire. The beam lasts as long as it was charged, 2 to 7 s, burning and dragging enemies, then explodes."),
+    public static final FruitMove SAWS=new FruitMove("Saw Barrage","[Z]",0,"jiki_saw",
+        "Split the palm and launch three saws that bend toward foes, cut them and leave them bleeding. They bite into what stops them, then fly home, cutting again. Press again to call them back at once.");
+    public static final FruitMove DYNAMO=new FruitMove("Scrap Dynamo","[X]",0,"jiki_field",
+        "Throw down a ball of scrap that opens into a magnetic field for 5 s: it drags foes to its middle, those in metal the hardest, and strikes them. Press again to pull it all together and blow it up; at its end it goes off by itself.");
+    public static final FruitMove FIST=new FruitMove("Rocket Fist","[C]",0,"jiki_fist",
+        "Shoot the fist through walls and everyone ahead; it flies home by itself. Press again while it is out to grab whoever is next to it and drag them back.");
+    public static final FruitMove BOOTS=new FruitMove("Rocket Boots","[V]",0,"jiki_boots",
+        "Fly for up to 35 s with every other move at hand. Press again to land.");
+    public static final FruitMove PUNK=new FruitMove("Damned Punk","[B] hold",0,"jiki_beam",
+        "Form a cannon, hold to charge, release to fire. The beam lasts as long as it was charged, 2 to 7 s, burning and dragging enemies, then explodes.");
+    public static final List<FruitMove> MOVES=List.of(SAWS,DYNAMO,FIST,BOOTS,PUNK,
         new FruitMove("Magnetism","passive",0,null,"Send incoming bullets back to their owners. Repel nearby enemies holding metal weapons."));
     @Override public Fruit fruit(){return Fruit.JIKI;}
     @Override public List<FruitMove> moves(){return MOVES;}

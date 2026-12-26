@@ -151,6 +151,12 @@ Horo (1.7.0: horo/HoroArt is what the ghosts are made of (ghost with its face, m
 palettes of matter/Matter; a ghost bends toward whom it is after by HoroArt.turn, the one rule of the server and of every client; the
 little ones go on when whom they hold is gone (HoroMoves.minisTick) and burst in a ripple; the giant is blown up between the hands
 (HoroMoves.toku, bx -2) and swells before it goes off (swell, TOKU_BOOM bx 2); the ghosts stay cute; clips by tools/horo_anims.py; whole
-moves with tools/dev/moves.sh HoroShots).
+moves with tools/dev/moves.sh HoroShots),
+Jiki (1.7.1: jiki/Magnet is what the magnet draws (field, arc, saw, bite, cut, ball, dynamo, zap, jet, fist, slam, turned, charge, beam, blast,
+launch, join) in its palettes FLUX and HOT; the scrap arm, the cannon and the loose parts stay the pack's (jiki/ScrapArt, jiki/Foundry), the
+rest of the pack's clips and its sounds are left out (tools/jiki_bake.py); Z, X and C have a second press (JikiMoves.input: the saws called
+home, the dynamo crushed, the fist taking hold), told to every client by the effect's bx (ForgeClock.OUT, STOPPED, HOME, GONE); in flight
+every move stays in reach (State.flying); clips by tools/jiki_anims.py; the arm in first person with tools/preview/JikiHandPreview, whole
+moves with tools/dev/moves.sh MagnetShots).
 A preview shows what the game draws, through the game's own camera and at its own speed: never a picture the game cannot make.
 Open: the rest.

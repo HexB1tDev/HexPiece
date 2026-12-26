@@ -13,7 +13,6 @@ import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.dragon.FireMesh.Sink;
 import static com.hexhaki.piece.jiki.ForgeClock.*;
 import static java.lang.Math.*;
-import com.hexhaki.piece.radiance.Prism;
 
 /** All points are camera relative. Local X runs toward the wearer's right. Angles in radians. */
 public final class ScrapArt {
@@ -28,7 +27,6 @@ public final class ScrapArt {
     /** The boxes and poses read ahead of the first arm: naming {@link Foundry}'s tables has them read. */
     public static void ahead(){com.hexhaki.piece.Shelf.later(()->{if(Foundry.RIG[0]==null)throw new IllegalStateException("no rig");});}
     static final V UP=new V(0,1,0), X=new V(1,0,0), Z=new V(0,0,1), LIGHT=new V(-.44,.81,.39), LIGHT_DOWN=new V(-.44,-.81,.39);
-    static final int PLUM=0x8e32ff,VIOLET=0xcb69ff,ICE=0xffedff,EMBER=0xff8a2f;
     static final double TAU=2*PI;
     static double rand(int i){int v=(i^8737)*0x45d9f3b;v=(v^(v>>>16))*0x45d9f3b;return ((v^(v>>>16))&65535)/65535.;}
     static int c(int rgb,double a){return (rgb&0xffffff)|((int)(clamp(a)*255)<<24);}
@@ -62,6 +60,8 @@ public final class ScrapArt {
     private boolean flat;
     /** The next beam stops {@code r} blocks out (the first block in its way); {@link ForgeClock#RANGE} in the open. */
     public void reach(double r){reach=max(0,min(RANGE,r));}
+    /** Where everything of it is drawn. */
+    public Sink sink(){return sink;}
     public ScrapArt(Sink sink,double density){this.sink=sink;detail=max(.28,min(1,density));}
     void put(int i,V p){xyz[i]=p.x;xyz[i+1]=p.y;xyz[i+2]=p.z;}
     void quad(V a,V b,V d,V e,int k,int l){
@@ -103,7 +103,7 @@ public final class ScrapArt {
             if(group==2&&!projectile){
                 if(scatter>=1)continue;
                 double u=smooth(scatter*1.35-rand(j+17)*.35);
-                // Assign a whole mechanical piece to one jaw by its height at full extension.
+                // each whole piece belongs to one jaw, by its height with the arm held out
                 if(split>0){
                     float[] frame=rig.poses()[5][10];
                     int k=12*j+4;double height=0;
@@ -127,9 +127,10 @@ public final class ScrapArt {
                     double rx=-(m[0]*x+m[1]*y+m[2]*z+m[3])/16, ry=(m[4]*x+m[5]*y+m[6]*z+m[7])/16,rz=-(m[8]*x+m[9]*y+m[10]*z+m[11])/16;
                     if(projectile){rx-=.41;ry-=1.465;rz-=.625;}
                     else{
+                        // (the arm hangs in the rig: down it is away from the shoulder, ahead of it is up once it is held out)
                         rx=.41+(rx-.41)*scale+sx;
-                        ry=1.465+(ry-1.465)*scale+shift;rz=.625+(rz-.625)*scale+sz;
-                        if(group==2&&split>0)rz+=.13*split;
+                        ry=.84+(ry-.84)*scale-sz;rz=rz*scale+shift;
+                        if(group==2&&split>0)ry-=.13*split;
                         ry-=1.375;
                     }
                     if(!projectile&&rebase!=null){
@@ -150,60 +151,6 @@ public final class ScrapArt {
                 metal(group==3?0xe98aff:box.tint());
             }
         }
-    }
-    void line(V a,V b,double wa,double wb,int ca,int cb){
-        V side=b.add(a,-1).cross(a).unit();
-        quad(a.add(side,-wa),a.add(side,wa),b.add(side,wb),b.add(side,-wb),ca,cb);
-    }
-    void arcLight(V a,V b,double width,double jag,int seed,double alpha){
-        V r=b.add(a,-1);V prev=a;
-        for(int i=1;i<=9;i++){
-            double f=i/9.;V q=i==9?b:a.add(r,f).add(new V(rand(seed+i)-.5,rand(seed+19+i)-.5,rand(seed-21+i)-.5),jag*sin(PI*f));
-            line(prev,q,width*4,width*4,c(PLUM,alpha*.3),c(PLUM,alpha*.28));
-            line(prev,q,width,width,c(VIOLET,alpha),c(ICE,alpha));
-            if(i==4&&seed%3==0)line(q,q.add(UP,jag*.5).add(r,.24),width,0,c(ICE,alpha),c(PLUM,0));
-            prev=q;
-        }
-    }
-    void ring(V o,V x,V y,double r,double w,int hue,double alpha,double start,double turn,int count){
-        V last=circ(x,y,start);
-        for(int i=1;i<=count;i++){
-            V d=circ(x,y,start+turn*i/count);
-            double a=alpha*(turn>6.27?1:sin(PI*(i-.5)/count));
-            quad(o.add(last,r-w),o.add(d,r-w),o.add(d,r),o.add(last,r),c(hue,0),c(hue,a));
-            quad(o.add(last,r),o.add(d,r),o.add(d,r+w*.21),o.add(last,r+w*.21),c(hue,a),c(hue,0));
-            last=d;
-        }
-    }
-    void flare(V o,double r,double a,int hue){
-        V n=o.unit(),x=n.cross(abs(n.y)>.96?X:UP).unit(),y=x.cross(n);
-        V last=x;
-        for(int i=1;i<=22;i++){
-            V v=circ(x,y,i*TAU/22);
-            quad(o,o,o.add(v,r),o.add(last,r),c(hue,a),c(hue,0));
-            quad(o,o,o.add(v,r*.33),o.add(last,r*.33),c(ICE,a),c(ICE,0));
-            last=v;
-        }
-    }
-    private static Prism.V pt(V p){return new Prism.V(p.x,p.y,p.z);}
-    void ball(V o,V x,V y,V z,double r,double time){
-        if(r<.001)return;
-        // A small, solid plasma seed also renders in the first-person hand pass.
-        for(int j=0;j<20;j++){
-            V a=circ(x,y,TAU*j/20),b=circ(x,y,TAU*(j+1)/20);
-            quad(o.add(a,r),o.add(b,r),o.add(b,.23*r),o.add(a,.23*r),c(0xc870ff,.83),c(ICE,1));
-            quad(o.add(b,r),o.add(a,r),o.add(z,r),o.add(z,r),c(0xff9aff,.81),c(ICE,1));
-        }
-        for(int j=0;j<3;j++){
-            V last=o;
-            for(int i=0;i<=29;i++){
-                double q=i/29.,a=j*2.094+time*.19+q*4.2;
-                V here=o.add(circ(x,y,a),r*(.45+q*q*3)).add(z,r*(.5-q));
-                if(i>0)line(last,here,r*.077*(1-q),r*.069*(1-q),c(ICE,1-q),c(0xd482ff,1-q));
-                last=here;
-            }
-        }
-        Prism.gather(pt(o),pt(z),r*1.23,time,424,true);
     }
     /** The rocket boots on the two feet of an upright figure standing at {@code feet}, facing {@code f}. */
     void shoes(V feet,V right,V f,double t){
@@ -227,29 +174,16 @@ public final class ScrapArt {
         block(jet,right,up,f,.188,.132,.209,0x5c5663);
         block(jet.add(up,-.041),right,up,f,.204,.043,.223,0xe68c38);
         jet=jet.add(up,-.058);
-        V along=up.unit(),side=right.unit(),ahead=f.unit();
-        double len=1.22+.16*cos(t*2.3+s)+.1*sin(t*4.6);
-        V end=jet.add(along,-len);
-        Prism.wake(pt(jet),pt(along),.155,len,t,s,false,57);
-        line(jet,end,.152,0,c(0xff7936,.99),c(0xfc4821,.03));
-        line(jet,end.add(along,.32),.085,0,c(0xffffef,1),c(0xffbe40,.45));flare(jet,.36,.78,EMBER);
-        for(int i=0;i<19*detail;i++){
-            double u=(rand(i+s*4)+.107*t)%1;
-            V v=circ(side,ahead,i*3.5+t*.34);
-            V a=jet.add(along,-u*len*1.29).add(v,.043+u*.19);
-            line(a,a.add(along,-.22*rand(i-24)),.016,0,c(i%2==0?EMBER:0xffeb84,1-u),c(EMBER,.04));
-        }
+        V along=up.unit();
+        Magnet.jet(sink,jet,along.mul(-1),.15,1.35,t,s+2,1);
     }
+    /** How far the fist is off its arm (1: gone) at tick {@code t} of the launch, the one that flew home {@code after} ticks after it left. */
+    public static double away(int after,double t){return t<FIST_AT?0:1-smooth((t-FIST_AT-after)/3);}
     /** The pose a gesture holds the arm in at tick {@code t}: {clip, tick, jaws split, fist scattered, barrel tilted toward the aim}. */
     static double[] pose(int kind,int id,double t){
         double clip=0,tick=0,split=0,scatter=0,tilt=0;
-        if(kind==PUNCH){clip=id+1;tick=t;}
-        if(kind==OPEN||kind==THROW||kind==LAUNCH){
-            clip=5;tick=raised(t,kind==OPEN?OPEN_TICKS:kind==THROW?22:10+FIST+REBUILD+10);
-            tilt=smooth(tick/10);
-            if(kind==OPEN)split=smooth((t-7)/4)*smooth((23-t)/4);
-            if(kind==LAUNCH&&t>=10)scatter=1-smooth((t-10-FIST)/REBUILD);
-        }
+        if(kind==OPEN)split=smooth((t-bladeTick(0)+4)/3)*smooth((bladeTick(2)+5-t)/4);
+        if(kind==LAUNCH)scatter=away(id,t);
         if(kind==FORM||kind==FIRE||kind==RETURN){
             clip=5;tick=cannonTick(kind,t);
             tilt=smooth(min(tick,107-tick)/12);
@@ -361,7 +295,7 @@ public final class ScrapArt {
         rebase=null;
         draw(base,right,y,z,feet,slim,kind,id,t,first?.78:1,!first,broken);
     }
-    /** Whether a gesture moves the arm by a clip of the rig's own (the fists, the jaws, the lob, the rocket fist, the cannon). */
+    /** Whether a gesture moves the arm by a clip of the rig's own (the cannon). */
     public static boolean rigged(int kind){return pose(kind,0,0)[0]!=0;}
     /**
      * The scrap arm in the third person on the frame {@code at}, {@code right}, {@code up}, {@code ahead} (the shoulder line and its frame,
@@ -460,23 +394,19 @@ public final class ScrapArt {
             if(legs==null)shoes(feet,right,f,t);
             else for(int i=0;i<2;i++)shoe(legs[i][0],legs[i][1],legs[i][2],legs[i][3],i==0?-1:1,t);
         }
-        if(kind==PUNCH){
-            double u=(t-HIT[id]+3)/6;
-            if(u>0&&u<1)ring(base.add(f,.56).add(UP,-.25),right,f.add(UP,id==3?-1.4:.24).unit(),1.08,.15,0xffb779,.53*sin(PI*u),.62+u*1.6,1.67,22);
-        }
         if(kind==FORM&&t>=CHARGE){
             // the charge forms in the cannon's own mouth once the barrel has run out: a spark there that swells as it builds
             double a=(.035+.34*smooth((t-CHARGE)/36))*fct;
             double[] q=mouth(slim,tick);
             V o=place(base,right,y,z,fct,q[0],q[1],q[2]+.05+a/fct*.85);
             V ax=place(base,right,y,z,fct,q[0],q[1],q[2]+1).add(place(base,right,y,z,fct,q[0],q[1],q[2]),-1).unit();
-            V side=ax.cross(abs(ax.y)>.98?Z:UP).unit(),lift=side.cross(ax);
-            ball(o,side,lift,ax,a,t);
+            Magnet.charge(sink,o,ax,a,t,clamp((t-CHARGE)/(FULL-CHARGE)),7);
         }
         if(kind==OPEN&&split>.01){
-            V port=place(base,right,y,z,fct,.41,.08,.48);
-            V sx=place(base,right,y,z,fct,1.41,.08,.48).add(port,-1),sy=place(base,right,y,z,fct,.41,1.08,.48).add(port,-1),
-                sz=place(base,right,y,z,fct,.41,.08,1.48).add(port,-1);
+            V[] arm=fore==null?new V[]{base,right,y,z}:fore;
+            V port=place(arm[0],arm[1],arm[2],arm[3],fct,.41,-.39,-.01);
+            V sx=place(arm[0],arm[1],arm[2],arm[3],fct,1.41,-.39,-.01).add(port,-1),sy=place(arm[0],arm[1],arm[2],arm[3],fct,.41,-.39,.99).add(port,-1),
+                sz=place(arm[0],arm[1],arm[2],arm[3],fct,.41,-1.39,-.01).add(port,-1);
             double k=sqrt(sx.dot(sx));sx=sx.unit();sy=sy.unit();sz=sz.unit();
             // Both jaws pivot out on connected brass slides.
             for(int side:new int[]{-1,1}){
@@ -488,201 +418,21 @@ public final class ScrapArt {
                     block(hinge.add(sx,side*.039*k),sx,sy,sz,.021*k,.046*k,.067*k,0xe29b45);
                 }
             }
-            flare(port.add(sz,.4*k),.17*split*k,.65,VIOLET);
+            V heart=port.add(sz,.42*k);
+            Magnet.FLUX.flare(sink,heart.x,heart.y,heart.z,.5*split*k,5.4,.9*split);
+            for(int i=0;i<3;i++){
+                V a=heart.add(sy,.2*k*split).add(sx,(i-1)*.1*k),b=heart.add(sy,-.2*k*split).add(sx,(1-i)*.1*k);
+                Magnet.arc(sink,a.x,a.y,a.z,b.x,b.y,b.z,.012*k,.12*k,t,i+3,split);
+            }
         }
         if(kind==LAUNCH&&scatter>0){
-            V o=place(base,right,y,z,fct,.41,.09,.67);
-            flare(o,.179*fct,.78,VIOLET);
-            if(t>10+FIST)ring(o,right,y,.48*scatter*fct,.053*fct,VIOLET,.77,t*.31,4.1,26);
-        }
-    }
-
-    /** A flat disc round {@code o} in the plane of {@code x} and {@code y}: {@code in} at its middle fading to {@code out} at its rim. */
-    void disc(V o,V x,V y,double r,int in,int out,int count){
-        V last=x;
-        for(int i=1;i<=count;i++){
-            V d=circ(x,y,TAU*i/count);
-            quad(o,o,o.add(d,r),o.add(last,r),in,out);
-            last=d;
-        }
-    }
-    /** The floor's colour in eight shades from its shadow to its dust, for the puffs it throws up. */
-    static int[] shades(int colour){
-        int[] out=new int[8];
-        for(int i=0;i<8;i++)out[i]=FireMesh.mix(FireMesh.mix(colour,0x120e0c,.7),FireMesh.mix(colour,0xf4efe8,.35),i/7.);
-        return out;
-    }
-    /**
-     * The floor broken under a blast ({@code foot}: the floor beneath it, camera relative): a crater scorched into it, its rim glowing
-     * violet as it cools; a ring of shock running out over the floor and a wider heave behind it; dust of the floor's own colour rolling up
-     * behind the shock; chunks of the floor thrown up all round, tumbling and falling back. {@code size} is the blast's reach.
-     */
-    public void quake(V foot,int colour,double t,double size,int seed,int life){
-        double end=clamp((life-t)/14);
-        if(end<=0)return;
-        double crater=size*.62;
-        int soot=FireMesh.mix(colour,0x15101a,.75);
-        disc(foot.add(UP,.03),X,Z,crater*(.55+.45*smooth(t/3)),c(soot,.86*end),c(soot,0),36);
-        ring(foot.add(UP,.04),X,Z,crater*.92,.42,VIOLET,.9*clamp(1-t/34)*end,0,TAU,44);
-        ring(foot.add(UP,.05),X,Z,crater*.92,.12,0xffd6a0,.8*clamp(1-t/16)*end,0,TAU,44);
-        for(int k=0;k<2;k++){
-            double u=clamp((t-k*4)/(16+k*9));
-            if(u<=0||u>=1)continue;
-            double r=crater+size*(2.3+k*1.7)*(1-pow(1-u,2.4));
-            FireMesh.ring(sink,foot.x,foot.y+.08,foot.z,0,1,0,r,.55+.12*r,.35+.05*r,k==0?0xf2e6ff:FireMesh.mix(colour,0xffffff,.35),
-                (k==0?.8:.45)*(1-u));
-        }
-        FireMesh.palette(shades(colour));
-        try{
-            // dust billowing low behind the shock, spreading and thinning as it rolls out
-            int n=(int)(44*detail);
-            for(int i=0;i<n;i++){
-                double a=TAU*(i+rand(seed+i))/n,u=clamp((t-1-3*rand(seed+i*7))/30);
-                if(u<=0)continue;
-                // a wall of dust riding just behind the shock front, its billows overlapping into one rolling ring
-                double r=crater*.8+size*(1.1+1.1*rand(seed+i*3))*(1-pow(1-u,2.2));
-                double big=(.5+.08*size)*(.7+.6*rand(seed+i*11))*(.55+1.15*sqrt(u));
-                FireMesh.puff(sink,foot.x+cos(a)*r,foot.y+big*.3+u*1.1,foot.z+sin(a)*r,big,cos(a),.25,sin(a),.35,.1,
-                    .62+.3*rand(seed+i*13),.05,false,.55*pow(1-u,1.4)*end,t,seed+i);
-            }
-        }finally{FireMesh.palette(FireMesh.BAND);}
-        int chunks=(int)(36*detail);
-        for(int i=0;i<chunks;i++){
-            double flight=t-rand(seed*3+i*17)*2.5;
-            if(flight<0)continue;
-            double lift=.3+.36*rand(seed+i*13),h=lift*flight-.045*flight*flight;
-            if(h<-.25)continue;
-            double a=TAU*rand(seed*3+i),d=crater*.4+size*(.25+.55*rand(seed+i*5))*(1-exp(-flight*.1));
-            V at=foot.add(new V(cos(a),0,sin(a)),d).add(UP,max(0,h)+.08);
-            double spin=flight*(.18+.32*rand(i+seed))*(rand(i+2)<.5?-1:1);
-            V x=circ(X,Z,a+spin),w=circ(X,Z,a+spin+PI/2),y=circ(UP,w,spin*1.3);
-            double s=(.28+.44*rand(seed+i*19))*max(.8,size/5);
-            block(at,x,y,x.cross(y),s,s*.72,s*.9,shade(colour,.62+.5*rand(i+seed*7)));
-        }
-    }
-    public void effect(int mode,V o,V axis,double t,double size,int seed,int life){
-        V f=axis.unit(),right=f.cross(abs(f.y)>.98?Z:UP).unit(),up=right.cross(f);
-        double fade=clamp((life-t)/4);
-        switch(mode){
-        case SAW -> {
-            V tip=o.add(f,min(size,t*SAW_SPEED));
-            Prism.wake(pt(tip),pt(f),.43,min(3,t*SAW_SPEED),t,seed,true,67);
-            double a=1.13*t+seed;
-            V x=circ(right,f,a),y=circ(right,f,a+PI*.5);
-            part(0,tip,x,y,up,.46);
-            ring(tip,right,f,.46,.085,0xffc971,.78,a,4.7,30);
-            flare(tip,.21,.9,VIOLET);
-            for(int j=-1;j<2;j++){
-                V a1=tip.add(right,j*.22);
-                line(a1,a1.add(f,-min(3,t*SAW_SPEED)),.04,0,c(j==0?ICE:VIOLET,.9),c(PLUM,0));
-            }
-        }
-        case ORB -> {
-            double q=clamp(t/LOB);V pos=o.add(axis,q).add(UP,arc(q));
-            V x=circ(X,Z,t*.32);V y=circ(UP,circ(X,Z,t*.32+PI/2),t*.37);
-            Prism.gather(pt(pos),pt(f),.57,t,seed,true);
-            part(1,pos,x,y,x.cross(y),.81);
-            for(int i=0;i<6;i++)part(i+2,pos.add(circ(x,y,i*1.05),.86),y,x,x.cross(y),.14);
-            ring(pos,x,y,.94,.13,VIOLET,.93,t*.75,4.4,29);
+            V[] arm=fore==null?new V[]{base,right,y,z}:fore;
+            V o=place(arm[0],arm[1],arm[2],arm[3],fct,.41,-.46,0);
+            Magnet.FLUX.flare(sink,o.x,o.y,o.z,.34*fct*(1+.15*sin(t*1.9)),5,.8*scatter);
             for(int i=0;i<3;i++){
-                double u=max(0,q-.14);
-                V last=o.add(axis,u).add(UP,arc(u)).add(UP,.18*i-.18);
-                line(pos,last,.064,0,c(ICE,.88),c(PLUM,0));
+                V a=place(arm[0],arm[1],arm[2],arm[3],fct,.41+.11*sin(i*2.1),-.44,.11*cos(i*2.1)),b=place(arm[0],arm[1],arm[2],arm[3],fct,.41+.05*sin(i*2.1+t),-.72,.05*cos(i*2.1+t));
+                Magnet.arc(sink,a.x,a.y,a.z,b.x,b.y,b.z,.01*fct,.1*fct,t,i+9,scatter);
             }
-        }
-        case PIT -> {
-            double r=size*(.18+.82*smooth(t/6));V foot=o.add(UP,.078);
-            double fill=smooth((life-t)/13);
-            Prism.field(pt(foot),r,t,fill,seed);
-            ring(foot,X,Z,r,r,PLUM,.29*fill,0,TAU,62);
-            ring(foot,X,Z,r,.23,VIOLET,.96*fill,0,TAU,64);
-            for(int i=0;i<6;i++){
-                double u=(t/12.+i*.33)%1;
-                ring(foot.add(UP,i*.010),X,Z,r*(.24+u*.74),.17,0xe799ff,(1-u)*fill,t*.073+i,2.44,25);
-            }
-            V core=foot.add(UP,.55+.1*sin(t*.4));double a=t*.086;
-            part(1,core,circ(X,Z,a),UP,circ(X,Z,a+PI/2),.82*fill);flare(core,1.52,.62*fill,PLUM);
-            for(int j=0;j<20*detail;j++){
-                double angle=j*2.4+t*(.034+rand(j)*.04);
-                V radial=circ(X,Z,angle);V x=circ(X,Z,angle+PI/2);
-                V loc=foot.add(radial,r*(.38+.56*rand(j+27))).add(UP,(.38+rand(-j)+.33*sin(t*.27+j))*fill);
-                V y=circ(UP,radial,t*.16+j);
-                part(2+j%9,loc,x,y,x.cross(y),(.16+.27*rand(j+117))*fill);
-                if(j%3==0)arcLight(core,loc,.026,.87,j*31+(int)(t*.69),fill);
-                if(j%3!=0)arcLight(loc,loc.add(UP,-(loc.y-foot.y)),.017,.44,j+(int)(t*.7),fill*.81);
-            }
-            for(int j=0;j<6;j++){
-                V rad=circ(X,Z,j*TAU/6+t*.023);
-                arcLight(foot.add(rad,r),foot.add(circ(X,Z,(j+1)*TAU/6+t*.023),r),.019,.56,j*175+(int)t,fill*.85);
-            }
-        }
-        case ROCKET -> {
-            V tip=o.add(f,size*clamp(t/FIST));double a=t*.43;
-            V x=circ(right,up,a),y=circ(right,up,a+PI/2);
-            Prism.wake(pt(tip),pt(f),.59,min(5,t*1.94),t,seed,true,118);
-            arm(tip,x,y,f,false,5,10,0,0,2.22,true);
-            ring(tip.add(f,-.32),right,up,.39,.17,VIOLET,.92,a,TAU,31);
-            for(int i=0;i<12*detail;i++){
-                V p=tip.add(circ(right,up,i*2.4),.15+.2*rand(i));
-                line(p,p.add(f,-min(t*1.94,1.3+3.1*rand(i+27))),.048,.002,c(i%3==0?ICE:VIOLET,.89),c(PLUM,0));
-            }
-            for(int j=1;j<=4;j++)if(t>j*3){
-                double age=t-j*3;
-                ring(o.add(f,size*j*3/FIST),right,up,.42+age*.16,.115,VIOLET,.55*clamp(1-age/6),a,TAU,28);
-            }
-        }
-        case FLASH -> {
-            double len=min(beam(t),reach),w=width(size)*(.47+.53*smooth(t/5));
-            Prism.beam(sink,pt(o),pt(o.add(f,len)),w,t,life,seed,true);
-            if(reach<RANGE-.01&&beam(t)>=reach){
-                // where a block stops it the beam splashes: a white-hot flare and a ring of shock on the struck face
-                V hit=o.add(f,len);
-                flare(hit,1.1*w,.9*fade,VIOLET);flare(hit,.5*w,.95*fade,ICE);
-                ring(hit,right,up,w*(1.1+.25*sin(t*1.7)),.22,0xf2e6ff,.7*fade,t*.37,TAU,26);
-                for(int i=0;i<14*detail;i++){
-                    double k=(rand(i+seed*5)+t*.21)%1;
-                    V spray=circ(right,up,i*2.4+t*.4).add(f,-.6-rand(i+9)*.8).unit();
-                    V a=hit.add(spray,.2+k*w*1.6);
-                    line(a,a.add(spray,.35*(1-k)),.03*(1-k),0,c(i%3==0?ICE:VIOLET,(1-k)*fade),c(PLUM,0));
-                }
-            }
-            for(int i=0;i<38*detail;i++){
-                double k=(rand(i+seed)+t*(.033+.045*rand(414+i)))%1;
-                double a=i*2.4+t*.29+5*k;
-                V radial=circ(right,up,a);
-                V pos=o.add(f,len*k).add(radial,w*(1.15+.93*rand(i+303))*smooth(k*6));
-                V side=circ(radial,f,a);
-                part(2+i%6,pos,side,circ(right,up,a+PI/2),side.cross(circ(right,up,a+PI/2)),.145*sin(PI*k)*fade);
-                Prism.gas(pt(pos),PLUM,.47,.77*fade);
-            }
-        }
-        case BURST -> {
-            Prism.blast(sink,pt(o),size,t,life,seed,true);
-            for(int i=0;i<46*detail;i++){
-                double a=i*2.4,b=rand(i+57),l=clamp(t/life);
-                V radial=circ(right,f,a);
-                V pos=o.add(radial,size*(.71+.97*b)*(1-exp(-t*.16))).add(UP,size*l*(4*rand(i+127)+.43-5*l));
-                V side=circ(radial,UP,a+t*.38);
-                V across=circ(right,f,a+PI/2);
-                part(2+i%6,pos,side,across,side.cross(across),.31*(1-l));
-            }
-        }
-        case CUT,SHIELD,IRON -> {
-            Prism.wake(pt(o),pt(f),.44,1.3,t,seed,mode!=CUT,71);
-            int color=mode==SHIELD?VIOLET:mode==IRON?0xffbe59:0xe74654;
-            double u=clamp(t/life),r=.12+.88*sqrt(u);
-            flare(o,.68*(1-u),.86,color);
-            if(mode==SHIELD){
-                ring(o,right,up,r,.17,color,1-u,t*.2,TAU,32);
-                for(int j=0;j<4;j++)arcLight(o,o.add(circ(right,up,j*1.57),r),.021,.39,(int)t+j,1-u);
-            }
-            for(int i=0;i<19;i++){
-                V v=circ(right,up,i*2.4).add(f,rand(i+306)-.4);
-                V p=o.add(v,r*(rand(i)*.78+.29)).add(UP,-u*u*.62);
-                line(p,p.add(v,-.22*(1-u)),.025*(1-u),0,c(color,1-u),c(ICE,.27));
-            }
-        }
-        default -> {}
         }
     }
 }

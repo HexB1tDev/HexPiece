@@ -87,8 +87,12 @@ public final class PieceSounds {
             String name = event[0];
             BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
         }
-        // 6.7.7: the Jiki Jiki no Mi's (HexB1tDev's Jiki pack, input/jiki_v2: jiki/ForgeClock.SOUNDS)
-        for (String name : com.hexhaki.piece.jiki.ForgeClock.SOUNDS) {
+        // the Jiki Jiki no Mi's: its own, and Damned Punk's recordings (jiki/JikiSounds)
+        for (String[] event : com.hexhaki.piece.jiki.JikiSounds.EVENTS) {
+            String name = event[0];
+            BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
+        }
+        for (String name : com.hexhaki.piece.jiki.JikiSounds.PUNK) {
             BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
         }
         // the Gates of Control's (server/WillGates: Minecraft's own sounds, pitched)

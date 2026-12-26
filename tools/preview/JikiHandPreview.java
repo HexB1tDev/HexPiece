@@ -10,7 +10,6 @@
  */
 import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.jiki.ForgeClock;
-import com.hexhaki.piece.radiance.Prism;
 import com.hexhaki.piece.jiki.ScrapArt;
 import com.hexhaki.piece.style.HandMoves;
 import java.awt.BasicStroke;
@@ -30,8 +29,8 @@ import javax.imageio.ImageIO;
  * scrap arm laid on that frame (ScrapArt.hand), z-buffered and seen from the eye at 70 degrees tall. The game's own arm box is drawn
  * under it once the scrap arm is broken past the point where JikiFx stops hiding the real arm. A thin red line marks the beam as the
  * world draws it (from ScrapArt.muzzle along the look), so the cannon's mouth can be checked against it.
- * Usage: JikiHandPreview out.png [--scale s] [--slim] row ... where a row is kind:id:t0:t1[:broken0:broken1] (kind a ForgeClock
- * gesture or 0 idle), drawn in 6 moments from t0 to t1.
+ * Usage: JikiHandPreview out.png [--scale s] [--slim] row ... where a row is kind[/clip]:id:t0:t1[:broken0:broken1] (kind a
+ * ForgeClock gesture or 0 idle, its own clip or the one named), drawn in 6 moments from t0 to t1.
  */
 public final class JikiHandPreview {
     static final int W = 400;
@@ -41,6 +40,8 @@ public final class JikiHandPreview {
     static boolean slim;
     static boolean game;
     static ScrapArt.V[] mouth;
+    /** A row's own clip in place of its gesture's (kind/clip). */
+    static String other;
 
     public static void main(String[] args) throws Exception {
         List<String> rows = new ArrayList<>();
@@ -59,7 +60,9 @@ public final class JikiHandPreview {
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         for (int r = 0; r < rows.size(); r++) {
             String[] p = rows.get(r).split(":");
-            int kind = Integer.parseInt(p[0]);
+            String[] of = p[0].split("/");
+            int kind = Integer.parseInt(of[0]);
+            other = of.length > 1 ? of[1] : null;
             int id = Integer.parseInt(p[1]);
             double t0 = Double.parseDouble(p[2]);
             double t1 = Double.parseDouble(p[3]);
@@ -83,12 +86,13 @@ public final class JikiHandPreview {
 
     /** The clip the server plays with a gesture (server/JikiMoves.pose). */
     static String clip(int kind, int id) {
-        String[] combo = {"ram", "swipe", "backhand", "crusher"};
+        if (other != null) {
+            return other;
+        }
         return switch (kind) {
-            case ForgeClock.PUNCH -> "scrap_" + combo[id];
-            case ForgeClock.OPEN -> "scrap_open";
-            case ForgeClock.THROW -> "scrap_lob";
-            case ForgeClock.LAUNCH -> "scrap_launch";
+            case ForgeClock.OPEN -> "jiki_open";
+            case ForgeClock.THROW -> "jiki_lob";
+            case ForgeClock.LAUNCH -> "jiki_punch";
             case ForgeClock.FORM -> "scrap_form";
             case ForgeClock.FIRE -> "scrap_fire";
             case ForgeClock.RETURN -> "scrap_fold";
@@ -192,12 +196,7 @@ public final class JikiHandPreview {
             gameArm(sink, m, px, py, c, s);
         }
         ScrapArt art = new ScrapArt(sink, 0.8);
-        Prism.begin(JikiShots.cards(sink), 0.54);
-        try {
-            art.hand(base, right, up, ahead, slim, kind, id, t, 1, ScrapArt.handScale(kind, t, scale, cannon), broken);
-        } finally {
-            Prism.end();
-        }
+        art.hand(base, right, up, ahead, slim, kind, id, t, 1, ScrapArt.handScale(kind, t, scale, cannon), broken);
         if (kind == ForgeClock.FORM || kind == ForgeClock.FIRE) {
             ScrapArt.V[] mo = art.handMouth(base, right, up, ahead, slim, kind, t, ScrapArt.handScale(kind, t, scale, cannon));
             double[] sp = screen(mo[0]);

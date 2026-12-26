@@ -2,8 +2,9 @@
 # moves.sh SHOTS MOVE OUT/ WxH FROM-TO:STEP: a fruit's move whole, frame by frame, after quick.sh. SHOTS: IceShots (partisan, ball, pheasant,
 # age, glove, road), QuakeShots (tap, kaishin, shima, kabutowari, gekishin, split, tsunami, ultimate), LavaShots (tap, funka, meigo, ryusei, hound, erupt, flow), FlameShots (fist,
 # flies, ace, lances, sun, body), SandShots (spada, laspada, air, barjan, sables, loose, pesado, girasole, erupt, death, flight, dodge, own,
-# ownpalm), PhotonShots (tap, beam, spread, mirror, send, field, fold, snap, held, ownbeam, ownspread, ownmirror, ownsnap); the rest by tools/preview/MoveScene.
+# ownpalm), PhotonShots (tap, beam, spread, mirror, send, field, fold, snap, held, ownbeam, ownspread, ownmirror, ownsnap), MagnetShots (saws, lob, field, crush, punch, grab, boots, punk, burst …); the rest by tools/preview/MoveScene.
 . "$(dirname "$0")/env.sh"; cd "$R"; P=$W/awe; mkdir -p $P; C=$1; shift
 J=$G/classes:$G/stubs:$G/base.jar
 [ $P/$C.class -nt $G/classes ] && [ -z "$(find tools/preview -name '*.java' -newer $P/$C.class | head -1)" ] || javac -nowarn -encoding UTF-8 -proc:none -cp $J -sourcepath tools/preview -d $P tools/preview/$C.java 2>&1 | q | head -20
-java -cp src/main/resources:$P:$J $C "$@" 2>&1 | q | head -20
+[ -d $P/pack ] || python3 tools/jiki_bake.py $P/pack > /dev/null # (the Magnet fruit's arm and the pack's clips)
+java -cp src/main/resources:$P:$P/pack:$J $C "$@" 2>&1 | q | head -20

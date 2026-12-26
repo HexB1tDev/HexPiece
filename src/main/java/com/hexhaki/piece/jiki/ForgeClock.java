@@ -13,6 +13,7 @@ package com.hexhaki.piece.jiki;
 /** Simulation ticks. The packet carries an absolute origin and a unit direction, or a displacement for the lob. */
 public final class ForgeClock {
     private ForgeClock(){}
+    /** The kinds (PUNCH, the first of them, is no longer sent: the attack button is the game's own). */
     public static final int IDLE=0, PUNCH=920, OPEN=921, SAW=922, THROW=923, ORB=924, PIT=925, LAUNCH=926,
         ROCKET=927, BOOTS=928, FORM=929, FIRE=930, FLASH=931, BURST=932, SHIELD=933, CUT=934, CLEAR=935, RETURN=936, IRON=937, BORE=938;
     /**
@@ -22,18 +23,31 @@ public final class ForgeClock {
      */
     public static final int BORE_EVERY=4;
     public static final double BORE_SIZE=1.2, BORE_GROWTH=.6, CRATER=2.4, CRATER_GROWTH=2.4;
-    public static final int[] LENGTH={14,17,16,22}, HIT={7,9,8,12}, COOLDOWN={120,240,200,500,2400};
-    public static final int FLIGHT=700, CYCLE=20, OPEN_TICKS=29, LOB=16, ZONE=100, FIST=17, REBUILD=18;
+    public static final int[] COOLDOWN={120,240,200,500,2400};
+    /**
+     * The jaws' whole gesture; the scrap thrown on the lob's THROW_AT, LOB in the air, the dynamo up for ZONE with a pulse every PULSE; told, or
+     * at the end of its time, it is drawn in for CRUSH and goes off. The fist leaves on FIST_AT, is out for FIST, and is JOINED on its arm again
+     * that long after it is home.
+     */
+    public static final int FLIGHT=700, OPEN_TICKS=22, THROW_AT=7, THROW_TICKS=16, LOB=14, ZONE=100, PULSE=10, CRUSH=7, FIST_AT=7, FIST=15, JOINED=7;
+    /** The longest the fist may take home (its user carried far off): then it is back on the arm all the same. */
+    public static final int FIST_LOST=50;
+    /** What a message of the kinds SAW, PIT and ROCKET tells (its bx): let go; stopped (a saw biting, the dynamo drawn in); on its way home; gone (the dynamo's blast). */
+    public static final int OUT=0, STOPPED=1, HOME=2, GONE=3;
+    /** How long a saw bites into what stopped it before it lets go. */
+    public static final int BITE=8;
+    /** How sharply a saw bends toward the foe nearest its line (radians a tick), how fast it is drawn home, how fast the fist is (blocks a tick). */
+    public static final double SAW_TURN=.06, SAW_HOME=1.9, FIST_HOME=2.4;
     /** Damned Punk: the barrel run out, its full strength, the longest it can be held, the recoil's length, the folding away after. */
     public static final int UNFOLD=30, FULL=58, HOLD=600, CHANNEL=32, RECOVER=39;
     /** Its beam fires for as long as the charge was held, within these (ticks), and only then explodes. */
     public static final int BEAM_LEAST=40, BEAM_MOST=140;
     /** When the beam's steady roar takes over from the sound of its letting go (ticks into it; tools/owner_sounds.py). */
     public static final int BEAM_ON=44;
-    public static final double SAW_RANGE=25, SAW_SPEED=1.8, FIELD=5, FIST_RANGE=32, RANGE=52;
+    public static final double SAW_RANGE=25, SAW_SPEED=1.7, FIELD=5, FIST_RANGE=32, RANGE=52;
     public static double clamp(double t){return Math.max(0,Math.min(1,t));}
     public static double smooth(double t){double v=clamp(t);return v*v*(3-2*v);}
-    public static double raised(double t,double last){return t<10?Math.max(0,t):Math.max(0,Math.min(10,last-t));}
+    /** How high over the straight line the thrown scrap is, {@code t} (0 to 1) of its way. */
     public static double arc(double t){return 12*t*(1-t);}
     public static double power(double held){return .36+.64*clamp((held-UNFOLD)/(FULL-UNFOLD));}
     public static double beam(double t){return RANGE*clamp((t+1)/6);}
@@ -42,7 +56,7 @@ public final class ForgeClock {
     /** The charge's pitch, rising for as long as holding on still makes the beam longer. */
     public static double tone(double held){return .94+.34*smooth(held/BEAM_MOST);}
     public static double width(double power){return .78+power*.92;}
-    public static int bladeTick(int index){return 11+index*4;}
+    public static int bladeTick(int index){return 7+index*4;}
     /** How far the beam swings toward the look each tick while it fires (radians): it follows the aim, heavily. */
     public static final double TURN=Math.toRadians(5);
     /**
@@ -62,13 +76,4 @@ public final class ForgeClock {
         double x=from[0]*a+to[0]*b,y=from[1]*a+to[1]*b,z=from[2]*a+to[2]*b,len=Math.sqrt(x*x+y*y+z*z);
         return new double[]{x/len,y/len,z/len};
     }
-    /**
-     * The fruit's sound events, registered by PieceSounds: the pack's eight still played and the rumble of rock under the beam
-     * (assets/hexhaki/sounds/piece/jiki; tools/jiki_sounds.py), then {@link #PUNK}.
-     */
-    public static final String[] SOUNDS={"piece.jiki.ram","piece.jiki.return","piece.jiki.saw","piece.jiki.field",
-        "piece.jiki.pulse","piece.jiki.fist","piece.jiki.rebuild","piece.jiki.boots","piece.jiki.quake",
-        "piece.jiki.charge","piece.jiki.beam","piece.jiki.beam_hold","piece.jiki.burst"};
-    /** Damned Punk's own recordings (tools/owner_sounds.py): the charge, the beam let go and running on (both loops), the explosion. */
-    public static final String[] PUNK={"piece.jiki.charge","piece.jiki.beam","piece.jiki.beam_hold","piece.jiki.burst"};
 }

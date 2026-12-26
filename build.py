@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "1.7.0"
+VERSION = "1.7.1"
 # What a release of this version is called after its number (its GitHub releases' titles; "" for none): "HexPiece 1.0.0 Experimental".
 STAGE = "Experimental"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
@@ -248,7 +248,7 @@ NEW_PREFIXES = (
     # the Suna Suna no Mi (Sir Crocodile's): its item and icon (HexB1tDev's Suna pack, input/suna); four of its clips, its Photon
     # effects and particle textures come out of the same pack (tools/suna_bake.py), the attacks' clips out of tools/suna_anims.py
     "assets/hexhaki/models/item/suna_suna_no_mi.json", "assets/hexhaki/textures/item/suna_suna_no_mi.png",
-    # 6.7.7: the Jiki Jiki no Mi (Eustass Kid's): its item and icon (HexB1tDev's Jiki pack, input/jiki_v2); its clips, sounds, Photon
+    # 6.7.7: the Jiki Jiki no Mi (Eustass Kid's): its item and icon (HexB1tDev's Jiki pack, input/jiki_v2); its cannon's clips, Photon
     # effects, particle textures and scrap rig come out of the same pack (tools/jiki_bake.py)
     "assets/hexhaki/models/item/jiki_jiki_no_mi.json", "assets/hexhaki/textures/item/jiki_jiki_no_mi.png",
     "assets/hexhaki/models/item/neko_neko_no_mi.json", "assets/hexhaki/textures/item/neko_neko_no_mi.png",
@@ -673,7 +673,7 @@ EXPECTED_RYU_SHA256 = "f6b80bf583001cc310f7830a621be9a6f7aa896df0c9b20ed0adf56c4
 # notes stay out of the jar)
 SUNA_PACK = ROOT / "input" / "suna" / "HexPiece-Suna-Suna-no-Mi-Complete.zip"
 EXPECTED_SUNA_SHA256 = "76939d57cfd91f36e5317d754f939a790d7c8d9d3fb3e8552045bffeba7eee6e"
-# HexB1tDev's Jiki pack (input/jiki_v2, kept unaltered) for the Jiki Jiki no Mi: its clips, sounds, Photon effects, particle textures and
+# HexB1tDev's Jiki pack (input/jiki_v2, kept unaltered) for the Jiki Jiki no Mi: its cannon's clips, Photon effects, particle textures and
 # scrap rig packed by tools/jiki_bake.py (jiki_assets()), pinned to the pack inspected
 JIKI_PACK = ROOT / "input" / "jiki_v2" / "HexPiece-Jiki-Jiki-no-Mi.zip"
 EXPECTED_JIKI_SHA256 = "0ee684694767c297866d5944ddbadca055fb87d12c6a037fc3a541e6779d111c"

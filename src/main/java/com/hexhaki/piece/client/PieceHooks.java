@@ -39,7 +39,7 @@ public final class PieceHooks {
         return false;
     }
 
-    private static final String[] FRUIT_CLIPS = {"pika_", "uo_", "gura_", "magu_", "hie_", "ito_", "mochi_", "mera_", "suna_", "scrap_", "horo_"};
+    private static final String[] FRUIT_CLIPS = {"pika_", "uo_", "gura_", "magu_", "hie_", "ito_", "mochi_", "mera_", "suna_", "scrap_", "jiki_", "horo_"};
 
     /**
      * 2.9.0: a player ({@code id}) was told to play the clip {@code name} (HakiAnimations.playRemote, before anything else): the Light

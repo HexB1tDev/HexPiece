@@ -13,11 +13,13 @@ import com.hexhaki.fruit.*;
 import com.hexhaki.piece.client.LoopSound;
 import com.hexhaki.piece.client.fx.Glow;
 import com.hexhaki.piece.client.fx.Shaders;
-import com.hexhaki.piece.client.radiance.PrismPass;
 import com.hexhaki.piece.client.sword.SwordLayer;
 import com.hexhaki.fruit.client.*;
 import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.fleet.Hulls;
+import com.hexhaki.piece.gura.QuakeArt;
+import com.hexhaki.piece.jiki.JikiSounds;
+import com.hexhaki.piece.jiki.Magnet;
 import com.hexhaki.piece.jiki.ScrapArt;
 import com.hexhaki.piece.jiki.ScrapArt.V;
 import com.hexhaki.piece.server.JikiKit;
@@ -34,7 +36,6 @@ import net.minecraft.client.renderer.*;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.HitResult;
@@ -53,21 +54,22 @@ import static com.hexhaki.piece.jiki.ForgeClock.*;
 
 /**
  * The Jiki Jiki no Mi on the client: the scrap arm worn in place of the right arm and sleeve (both model widths), the rocket boots, the
- * cannon, and every effect as 3D scrap geometry (jiki/ScrapArt) with the shared glow pass (client/radiance/PrismPass); client/dragon/UoFx
- * hands it S2CUoFx kinds 920 to 938, and client/jiki/ScrapPhoton adds the Photon effects when Photon is installed.
+ * cannon (jiki/ScrapArt), and every effect of the moves (jiki/Magnet) as 3D geometry; client/dragon/UoFx hands it S2CUoFx kinds 920 to 938, and
+ * client/jiki/ScrapPhoton adds the Photon effects when Photon is installed.
  * <p>
- * The arm belongs to the body: it turns with the body's own yaw, and while a move aims (the jaws, the lob, the rocket fist, the cannon)
- * the body is turned to the aim so the shoulder never leaves it. Out of those moves the arm rides the body's own right arm as the body
- * is drawn ({@link Grip}): the walk's swing, a swing of the hand, the playing clip and the body's lean move it as they move the arm it
- * takes the place of, the forearm bent at the elbow as the clip bends the arm's (so a held sword stays in the scrap fist), and the rocket
- * boots are built on the legs as they are held, their jets out of the soles. The worn armour's right sleeve is left out with the arm it
- * covers (client/armor/ArmourFollowsBody). The beam leaves the barrel's own mouth wherever the body is and swings after the look one step
- * a tick (ForgeClock.turn, the server's own steps); it stops at the first block it meets and eats its way through it a little at a time,
- * and its blast tears the ground out there; the blocks torn out are thrown ({@link FlungBlocks}). In the first person the arm takes the
- * game arm's place through the game's own arm pass (its swing, its sway, held items as ever). The scrap arm is the eater's right arm at
- * all times, at rest, punching, mining and holding items as much as in a move; the attack and use buttons stay the game's own. A body
- * drawn in a screen (the inventory's figure) wears it too. With every power off the arm breaks apart and the real arm shows; switched
- * back on, the scrap flies back together.
+ * The arm belongs to the body: it turns with the body's own yaw, and while a move aims (the jaws, the lob, the rocket fist, the cannon) the
+ * body is turned to the aim. It rides the body's own right arm as the body is drawn ({@link Grip}): the walk's swing, a swing of the hand, the
+ * playing clip and the body's lean move it as they move the arm it takes the place of, the forearm bent at the elbow as the clip bends the
+ * arm's (so a held sword stays in the scrap fist); only the cannon is moved by the rig's own clip. The rocket boots are built on the legs as
+ * they are held, their jets out of the soles, whatever else the arm is doing. The worn armour's right sleeve is left out with the arm it covers
+ * (client/armor/ArmourFollowsBody).
+ * <p>
+ * Saws and the fist fly here by the server's own rules ({@link Saw}, {@link Fist}: ForgeClock's speeds and turns), each to the arm as it is held
+ * now. The beam leaves the barrel's own mouth wherever the body is and swings after the look one step a tick (ForgeClock.turn, the server's
+ * own steps); it stops at the first block it meets and eats its way through it a little at a time, and its blast tears the ground out there; the
+ * blocks torn out are thrown ({@link FlungBlocks}). In the first person the arm takes the game arm's place through the game's own arm pass (its
+ * swing, its sway, held items as ever). With every power off the arm breaks apart and the real arm shows; switched back on, the scrap flies back
+ * together.
  */
 @Mod.EventBusSubscriber(modid="hexhaki",value=Dist.CLIENT)
 public final class JikiFx implements ClientKit {
@@ -75,10 +77,71 @@ public final class JikiFx implements ClientKit {
     @Override public List<FruitMove> moves(){return JikiKit.MOVES;}
     private static final class Fx{
         final S2CUoFx m;final long born;
-        /** A blast's floor (its height, NaN in the open air) and that floor's colour. */
-        double floor=Double.NaN;int colour=0x7a6a58;
-        Fx(S2CUoFx m,long born){this.m=m;this.born=born;}
+        /** When it is over (ticks after it began), and since when the fist it sent off is home (-1: still out). */
+        int ticks;long home=-1;
+        /** A blast's floor (its height, NaN in the open air). */
+        double floor=Double.NaN;
+        Fx(S2CUoFx m,long born){this.m=m;this.born=born;this.ticks=m.ticks();}
         double age(float dt){return max(0,clock-born-1+dt);}
+    }
+    /** A saw in the air: where it is and was, its way, whom it is after (-1 no one), which of the three, what it is doing and since when. */
+    private static final class Saw{
+        final int user,after,index;final long born;
+        int what=OUT;long since;
+        double[] at,was,way;
+        Saw(S2CUoFx m,long now){
+            user=m.user();after=(int)m.by();index=m.ticks();born=now;since=now;
+            at=new double[]{m.x(),m.y(),m.z()};was=at.clone();way=unit(m.ax(),m.ay(),m.az());
+        }
+        void tick(ClientLevel level){
+            was=at.clone();
+            if(what==STOPPED)return;
+            if(what==HOME){
+                if(!(level.m_6815_(user) instanceof AbstractClientPlayer p))return;
+                double[] to=palm(p,1);double x=to[0]-at[0],y=to[1]-at[1],z=to[2]-at[2],far=max(1e-6,sqrt(x*x+y*y+z*z)),k=min(1,SAW_HOME/far);
+                way=new double[]{x/far,y/far,z/far};
+                at=new double[]{at[0]+x*k,at[1]+y*k,at[2]+z*k};
+                return;
+            }
+            if(after>=0&&level.m_6815_(after) instanceof net.minecraft.world.entity.LivingEntity body&&body.m_6084_()){
+                double x=body.m_20185_()-at[0],y=body.m_20186_()+body.m_20206_()*.5-at[1],z=body.m_20189_()-at[2];
+                if(x*way[0]+y*way[1]+z*way[2]>0)way=turn(way,unit(x,y,z),SAW_TURN);
+            }
+            at=new double[]{at[0]+way[0]*SAW_SPEED,at[1]+way[1]*SAW_SPEED,at[2]+way[2]*SAW_SPEED};
+        }
+    }
+    /** The fist off its arm: its way out and how far, then (home) where it is and was. */
+    private static final class Fist{
+        final double[] from,way;final double range;final long born;final int seed;
+        int what=OUT;long since;
+        double[] at,was;
+        Fist(S2CUoFx m,long now){
+            from=new double[]{m.x(),m.y(),m.z()};way=unit(m.ax(),m.ay(),m.az());range=m.size();born=now;since=now;at=from;was=from;seed=(int)now*7;
+        }
+        void tick(ClientLevel level,int user){
+            was=at;
+            if(what==OUT){
+                double k=min(FIST,clock-born)*range/FIST;
+                at=new double[]{from[0]+way[0]*k,from[1]+way[1]*k,from[2]+way[2]*k};
+                return;
+            }
+            if(!(level.m_6815_(user) instanceof AbstractClientPlayer p))return;
+            double[] to=palm(p,1);double x=to[0]-at[0],y=to[1]-at[1],z=to[2]-at[2],far=max(1e-6,sqrt(x*x+y*y+z*z)),k=min(1,FIST_HOME/far);
+            at=new double[]{at[0]+x*k,at[1]+y*k,at[2]+z*k};
+        }
+    }
+    /** The dynamo: where it stands, since when, when it began to be drawn in (-1: not), how high the ground is under each of its splinters. */
+    private static final class Dynamo{
+        final Vec3 foot;final long born;final int ticks,user;long drawn=-1;final double[] floors=new double[Magnet.STAND];
+        Dynamo(S2CUoFx m,long now){
+            foot=new Vec3(m.x(),m.y(),m.z());born=now;ticks=m.ticks();user=m.user();
+            SandFloor.Cells cells=SandFloor.cells(scene);
+            for(int i=0;i<floors.length;i++){
+                double[] at=Magnet.stand(i,FIELD);
+                try{floors[i]=SandFloor.at(cells,foot.f_82479_+at[0],foot.f_82480_+.6,foot.f_82481_+at[1],2,3)-foot.f_82480_;}
+                catch(RuntimeException failure){floors[i]=Double.NaN;}
+            }
+        }
     }
     /** A beam's aim while it fires: a step a tick toward the look, as the server takes it. */
     private static final class Aim{double[] now,before;Aim(double[] d){now=d;before=d;}}
@@ -98,6 +161,11 @@ public final class JikiFx implements ClientKit {
     private static final double[] SIGHT=new double[3];
     private static long sightAt;
     private static final Map<Integer,Fx> gestures=new HashMap<>();
+    /** The boots' flights, by who flies; the saws and dynamos by their own numbers; the fists off their arms by whose they are. */
+    private static final Map<Integer,Fx> boots=new HashMap<>();
+    private static final Map<Integer,Saw> saws=new HashMap<>();
+    private static final Map<Integer,Dynamo> dynamos=new HashMap<>();
+    private static final Map<Integer,Fist> fists=new HashMap<>();
     private static final Map<Integer,Aim> aims=new HashMap<>();
     private static final Map<Integer,Arm> arms=new HashMap<>();
     private static final Map<Integer,LoopSound> voices=new HashMap<>();
@@ -117,7 +185,7 @@ public final class JikiFx implements ClientKit {
     private static boolean ready;
     private static void world(ClientLevel level){
         if(level==scene)return;
-        gestures.clear();effects.clear();visible.clear();aims.clear();arms.clear();clock=0;scene=level;
+        gestures.clear();effects.clear();visible.clear();aims.clear();arms.clear();boots.clear();saws.clear();dynamos.clear();fists.clear();clock=0;scene=level;
         voices.values().forEach(LoopSound::end);voices.clear();
         hidden.values().forEach(m->m.forEach((part,old)->part.f_104207_=old));hidden.clear();
         holds.clear();FlungBlocks.clear();
@@ -126,43 +194,102 @@ public final class JikiFx implements ClientKit {
         world(Minecraft.m_91087_().f_91073_);if(scene==null)return;
         int k=m.kind(),id=m.user();
         ScrapPhoton.event(m,clock);
-        if(k==CLEAR){gestures.remove(id);aims.remove(id);effects.removeIf(f->f.m.user()==id);return;}
-        if(k==PUNCH||k==OPEN||k==THROW||k==LAUNCH||k==BOOTS||k==FORM||k==FIRE||k==RETURN){
+        if(k==CLEAR){
+            gestures.remove(id);aims.remove(id);boots.remove(id);fists.remove(id);
+            saws.values().removeIf(w->w.user==id);dynamos.values().removeIf(d->d.user==id);effects.removeIf(f->f.m.user()==id&&f.m.kind()==ORB);
+            return;
+        }
+        if(k==BOOTS){
+            if(m.ticks()>0){
+                Fx f=new Fx(m,clock);boots.put(id,f);
+                if(scene.m_6815_(id) instanceof AbstractClientPlayer p)LoopSound.play(JikiSounds.JETS,p,.55f,1f,true,true,1.0,()->boots.get(id)==f);
+                effect(m); // the ground blown at as they light
+            }else boots.remove(id);
+            return;
+        }
+        if(k==SAW){saw(m);return;}
+        if(k==ROCKET){fist(m,id);return;}
+        if(k==PIT){dynamo(m);return;}
+        if(k==OPEN||k==THROW||k==LAUNCH||k==FORM||k==FIRE||k==RETURN){
             gestures.remove(id);aims.remove(id);
             if(m.ticks()>0)gestures.put(id,new Fx(m,clock));
             if(k==FIRE)aims.put(id,new Aim(unit(m.ax(),m.ay(),m.az())));
-            if(k==FORM||k==FIRE)voice(id,k==FORM?"piece.jiki.charge":"piece.jiki.beam",k==FORM,false);
+            if(k==FORM||k==FIRE)voice(id,k==FORM?JikiSounds.CHARGE:JikiSounds.BEAM,k==FORM,false);
             return;
         }
         if(k==BORE||k==BURST&&m.bx()>0){
             // the ground the server tears out there (its radius in bx), thrown out of the struck face toward the one who fired
             Vec3 at=new Vec3(m.x(),m.y(),m.z()),back=new Vec3(-m.ax(),-m.ay(),-m.az());
             double torn=m.bx();
-            if(torn>0){
-                // only the blocks well inside the crater's rough edge (server/Craters tears every one within four fifths of it)
-                if(k==BORE)FlungBlocks.toss(scene,at,at.m_82549_(back.m_82490_(1.2)),.8*torn,.34,back,7,m.user()*31+(int)clock,clock);
-                else FlungBlocks.toss(scene,at,at.m_82549_(back.m_82490_(.8)),.8*torn,.62+.05*torn,back,48,m.user()*17+(int)clock,clock);
-            }
+            // only the blocks well inside the crater's rough edge (server/Craters tears every one within four fifths of it)
+            if(k==BORE)FlungBlocks.toss(scene,at,at.m_82549_(back.m_82490_(1.2)),.8*torn,.34,back,7,m.user()*31+(int)clock,clock);
+            else FlungBlocks.toss(scene,at,at.m_82549_(back.m_82490_(.8)),.8*torn,.62+.05*torn,back,48,m.user()*17+(int)clock,clock);
             if(k==BORE)return;
         }
+        if(m.ticks()>0)effect(m);
+    }
+    private static Fx effect(S2CUoFx m){
         if(effects.size()>=96)effects.remove(0);
-        if(m.ticks()<=0)return;
         Fx f=new Fx(m,clock);
-        if(k==BURST)ground(f);
+        if(m.kind()==BURST||m.kind()==BOOTS)ground(f);
         effects.add(f);
+        return f;
+    }
+    private static void saw(S2CUoFx m){
+        int what=(int)m.bx();
+        if(what==OUT){
+            if(saws.size()<64)saws.put(m.id(),new Saw(m,clock));
+            if(m.ticks()==0)effects.add(new Fx(m,clock)); // the palm sprung open, with the first of them
+            return;
+        }
+        Saw w=saws.get(m.id());
+        if(w==null)return;
+        if(what==GONE){saws.remove(m.id());effects.add(new Fx(m,clock));return;}
+        w.what=what;w.since=clock;w.at=new double[]{m.x(),m.y(),m.z()};
+        if(what==STOPPED)w.was=w.at;
+    }
+    private static void fist(S2CUoFx m,int id){
+        int what=(int)m.bx();
+        if(what==OUT){fists.put(id,new Fist(m,clock));effects.add(new Fx(m,clock));return;}
+        Fist f=fists.get(id);
+        if(what==GONE){
+            fists.remove(id);
+            Fx g=gestures.get(id);
+            if(g!=null&&g.m.kind()==LAUNCH){g.home=clock;g.ticks=(int)(clock-g.born)+JOINED;}
+            effects.add(new Fx(m,clock));
+            return;
+        }
+        if(f!=null){f.what=what;f.since=clock;f.at=new double[]{m.x(),m.y(),m.z()};}
+    }
+    private static void dynamo(S2CUoFx m){
+        int what=(int)m.bx();
+        if(what==OUT){effects.removeIf(f->f.m.kind()==ORB&&f.m.id()==m.id());if(dynamos.size()<16)dynamos.put(m.id(),new Dynamo(m,clock));return;}
+        if(what==STOPPED){Dynamo d=dynamos.get(m.id());if(d!=null)d.drawn=clock;return;}
+        dynamos.remove(m.id());effects.add(new Fx(m,clock));
+    }
+    /** How long an effect is drawn: its message's own time, or its art's. */
+    private static int life(Fx f){
+        return switch(f.m.kind()){
+            case SAW->(int)f.m.bx()==GONE?Magnet.JOIN_LIFE:Magnet.LAUNCH_LIFE;
+            case ROCKET->(int)f.m.bx()==GONE?Magnet.JOIN_LIFE:Magnet.LAUNCH_LIFE;
+            case PIT->Magnet.CRUSH_LIFE;
+            case BURST->Magnet.BLAST_LIFE;
+            case BOOTS->Magnet.LAUNCH_LIFE;
+            default->f.m.ticks();
+        };
+    }
+    /** The hand of the scrap arm held out along the look (the world's x, y, z): where the saws and the fist come home to, as server/JikiMoves.mount has it. */
+    private static double[] palm(AbstractClientPlayer p,float partial){
+        Vec3 feet=p.m_20318_(partial);double[] d=look(p,partial);
+        double flat=hypot(d[0],d[2]);double rx=flat<1e-4?-1:-d[2]/flat,rz=flat<1e-4?0:d[0]/flat;
+        return new double[]{feet.f_82479_+.41*rx+.6*d[0],feet.f_82480_+1.375+.6*d[1],feet.f_82481_+.41*rz+.6*d[2]};
     }
     private static double[] unit(double x,double y,double z){double l=sqrt(x*x+y*y+z*z);return l<1e-9?new double[]{0,0,1}:new double[]{x/l,y/l,z/l};}
-    /** The floor under a blast (within its own size below it) and its colour, for the ground it breaks. */
+    /** The floor under a blast (within its own size below it), for the dust it drives out over it. */
     private static void ground(Fx f){
         var m=f.m;
-        try{
-            double top=SandFloor.at(scene,m.x(),m.y()+.5,m.z(),2,(int)ceil(m.size()+2));
-            if(Double.isNaN(top))return;
-            f.floor=top;
-            BlockPos pos=new BlockPos((int)floor(m.x()),(int)floor(top-.2),(int)floor(m.z()));
-            int rgb=scene.m_8055_(pos).m_284242_(scene,pos).f_283871_;
-            if(rgb!=0)f.colour=rgb;
-        }catch(RuntimeException failure){f.floor=Double.NaN;}
+        try{f.floor=SandFloor.at(scene,m.x(),m.y()+.5,m.z(),2,(int)ceil(m.size()+2));}
+        catch(RuntimeException failure){f.floor=Double.NaN;}
     }
     /**
      * Damned Punk's voice on its cannon for as long as its gesture lasts, fading out the moment that ends: the charge going round, its
@@ -185,8 +312,14 @@ public final class JikiFx implements ClientKit {
         if(e.phase!=TickEvent.Phase.END)return;
         if(!ready){ClientKits.KITS.put(Fruit.JIKI,new JikiFx());ready=true;}
         Minecraft mc=Minecraft.m_91087_();world(mc.f_91073_);if(scene==null||mc.m_91104_())return;
-        effects.removeIf(f->clock-f.born>=(f.m.kind()==BURST?BLAST:f.m.ticks()));
-        gestures.values().removeIf(f->clock-f.born>=f.m.ticks());
+        effects.removeIf(f->clock-f.born>=life(f));
+        gestures.values().removeIf(f->clock-f.born>=f.ticks);
+        boots.entrySet().removeIf(b->clock-b.getValue().born>=b.getValue().ticks||!(scene.m_6815_(b.getKey()) instanceof AbstractClientPlayer));
+        saws.values().removeIf(w->clock-w.since>80);
+        fists.values().removeIf(f->clock-f.since>FIST_LOST+20);
+        dynamos.values().removeIf(d->clock-d.born>d.ticks+10);
+        for(Saw w:saws.values())w.tick(scene);
+        for(var f:fists.entrySet())f.getValue().tick(scene,f.getKey());
         FlungBlocks.tick(clock);
         aims.keySet().removeIf(id->{Fx g=gestures.get(id);return g==null||g.m.kind()!=FIRE;});
         voices.keySet().removeIf(id->{Fx g=gestures.get(id);return g==null||g.m.kind()!=FORM&&g.m.kind()!=FIRE;});
@@ -200,8 +333,8 @@ public final class JikiFx implements ClientKit {
             long held=clock-f.born;
             // two cues in the charge: its full strength, and the longest beam it can fire
             if(f.m.kind()==FORM&&(held==FULL||held==BEAM_MOST)&&scene.m_6815_(g.getKey()) instanceof AbstractClientPlayer p)
-                play(p,"piece.jiki.pulse",.9f,held==FULL?1.45f:1.9f);
-            if(f.m.kind()==FIRE&&held==BEAM_ON)voice(g.getKey(),"piece.jiki.beam_hold",false,true);
+                play(p,JikiSounds.PULSE,.9f,held==FULL?1.35f:1.7f);
+            if(f.m.kind()==FIRE&&held==BEAM_ON)voice(g.getKey(),JikiSounds.BEAM_HOLD,false,true);
         }
         for(AbstractClientPlayer p:scene.m_6907_()){
             int id=p.m_19879_();
@@ -211,8 +344,8 @@ public final class JikiFx implements ClientKit {
             if(a==null){a=new Arm();a.on=on;arms.put(id,a);continue;}
             if(a.on==on)continue;
             a.on=on;a.since=clock;
-            if(on)play(p,"piece.jiki.rebuild",.85f,1.05f);
-            else play(p,"piece.jiki.field",.75f,1.35f);
+            if(on)play(p,JikiSounds.JOIN,.85f,.95f);
+            else play(p,JikiSounds.THROW,.7f,1.1f);
         }
         if(clock%200==0)arms.keySet().removeIf(id->!(scene.m_6815_(id) instanceof AbstractClientPlayer));
         clock++;
@@ -221,8 +354,6 @@ public final class JikiFx implements ClientKit {
         var event=com.hexhaki.piece.PieceSounds.event(name);
         if(event!=null)scene.m_7785_(p.m_20185_(),p.m_20186_()+1.2,p.m_20189_(),event,SoundSource.PLAYERS,volume,pitch,false);
     }
-    /** A blast's floor stays broken a while after its fire has gone (ticks). */
-    static final int BLAST=64;
     private static boolean eater(AbstractClientPlayer p){
         return !p.m_20145_()&&p.m_6084_()&&FruitClient.fruit(p.m_19879_())==Fruit.JIKI;
     }
@@ -297,10 +428,12 @@ public final class JikiFx implements ClientKit {
     }
     /**
      * Quads into a buffer: through {@code matrix}, or as they are (points already in the view's own space) when it is null; each corner
-     * with a place on the white texture too when the type takes one ({@link Glow#mesh}).
+     * with a place on the white texture too when the type takes one ({@link Glow#mesh}). {@code sorted}: the moves' effects, drawn far to near among
+     * every other power's.
      */
-    private record Writer(VertexConsumer buffer,Matrix4f matrix,boolean textured) implements FireMesh.Sink {
+    private record Writer(VertexConsumer buffer,Matrix4f matrix,boolean textured,boolean sorted) implements FireMesh.Sink {
         @Override public void quad(double[] p,int[] c){
+            if(sorted&&Glow.take(matrix,p,c))return; // kept for the one sorted effect pass
             for(int j=0;j<4;j++){
                 int k=c[j];
                 VertexConsumer v=matrix==null?buffer.m_5483_(p[j*3],p[j*3+1],p[j*3+2])
@@ -320,20 +453,23 @@ public final class JikiFx implements ClientKit {
         double pitch=k==RETURN?toRadians(p.f_19860_+(p.m_146909_()-p.f_19860_)*partial):0;
         return new V(-sin(yaw)*cos(pitch),-sin(pitch),cos(yaw)*cos(pitch));
     }
+    /** What a gesture's id tells the arm: for the fist off it, how long after it left it is home (long yet, while it is out). */
+    private static int away(Fx f){
+        if(f==null)return 0;
+        return f.m.kind()==LAUNCH?f.home<0?100000:(int)(f.home-f.born)-FIST_AT:f.m.id();
+    }
     private static double gestureTime(Fx f,int k,float partial){
-        return f==null||k==BOOTS?clock%1024+partial:f.age(partial);
+        return f==null?clock%1024+partial:f.age(partial);
     }
     private static void draw(ScrapArt art,AbstractClientPlayer p,V feet,float partial){
         Fx f=gestures.get(p.m_19879_());
         int k=f==null?IDLE:f.m.kind();
         double broken=broken(p,partial);
-        if(broken>=1){
-            // the powers off: the arm is the eater's own, and boots still burning are built on the legs as they are held
-            if(k==BOOTS)art.boots(feet,facing(p,f,partial),gestureTime(f,k,partial),holdLegs(p));
-            return;
-        }
+        // the boots are built on the legs as they are held, whatever the arm is doing
+        if(boots.containsKey(p.m_19879_()))art.boots(feet,facing(p,f,partial),clock%1024+partial,holdLegs(p));
+        if(broken>=1)return;
         boolean slim="slim".equals(p.m_108564_());
-        int id=f==null?0:f.m.id();
+        int id=away(f);
         double t=gestureTime(f,k,partial);
         Hold h=holds.get(p.m_19879_());
         if(h==null){
@@ -394,7 +530,7 @@ public final class JikiFx implements ClientKit {
             if(screen){
                 double apart=broken(p,partial);
                 RenderType type=Glow.mesh();
-                if(apart<1)new ScrapArt(new Writer(buffers.m_6299_(type),null,Glow.textured(type)),.8).lit(light(light))
+                if(apart<1)new ScrapArt(new Writer(buffers.m_6299_(type),null,Glow.textured(type),false),.8).lit(light(light))
                     .figure(at,right,up,ahead,fore,"slim".equals(p.m_108564_()),clock%1024+partial,apart);
                 return;
             }
@@ -454,23 +590,14 @@ public final class JikiFx implements ClientKit {
         V right=into(view,o[0]-c,o[1]-s,o[2]).add(at,-1),up=into(view,o[0]+s,o[1]-c,o[2]).add(at,-1),ahead=into(view,o[0],o[1],o[2]-1).add(at,-1);
         MultiBufferSource buffers=e.getMultiBufferSource();
         RenderType type=Glow.mesh();
-        ScrapArt art=new ScrapArt(new Writer(buffers.m_6299_(type),null,Glow.textured(type)),.8).lit(light(e.getPackedLight()));
-        boolean glow=k==FORM&&buffers instanceof MultiBufferSource.BufferSource;
-        if(glow)PrismPass.begin(.54*com.hexhaki.piece.client.fx.PieceFx.density());
+        ScrapArt art=new ScrapArt(new Writer(buffers.m_6299_(type),null,Glow.textured(type),false),.8).lit(light(e.getPackedLight()));
         double t=gestureTime(f,k,partial),scale=ScrapArt.handScale(k,t,HAND,CANNON);
-        try{
-            art.hand(at,right,up,ahead,slim,k,f==null?0:f.m.id(),t,f==null?1:f.m.size(),scale,broken);
-            if(k==FIRE&&p==Minecraft.m_91087_().f_91074_){
-                // where the own beam leaves: the mouth as it shows on the screen, so the world's beam meets the barrel at any field of view
-                V mouth=art.handMouth(at,right,up,ahead,slim,k,t,scale)[0];
-                Vector3f n=RenderSystem.getProjectionMatrix().transformProject(new Vector3f((float)mouth.x(),(float)mouth.y(),(float)mouth.z()));
-                SIGHT[0]=n.x;SIGHT[1]=n.y;SIGHT[2]=sqrt(mouth.dot(mouth));sightAt=System.nanoTime();
-            }
-        }finally{
-            if(glow){
-                var source=(MultiBufferSource.BufferSource)buffers;
-                source.m_109912_(type);PrismPass.finishRaw(source);
-            }
+        art.hand(at,right,up,ahead,slim,k,away(f),t,f==null?1:f.m.size(),scale,broken);
+        if(k==FIRE&&p==Minecraft.m_91087_().f_91074_){
+            // where the own beam leaves: the mouth as it shows on the screen, so the world's beam meets the barrel at any field of view
+            V mouth=art.handMouth(at,right,up,ahead,slim,k,t,scale)[0];
+            Vector3f n=RenderSystem.getProjectionMatrix().transformProject(new Vector3f((float)mouth.x(),(float)mouth.y(),(float)mouth.z()));
+            SIGHT[0]=n.x;SIGHT[1]=n.y;SIGHT[2]=sqrt(mouth.dot(mouth));sightAt=System.nanoTime();
         }
         if(covered(p,partial))e.setCanceled(true);
     }
@@ -522,37 +649,103 @@ public final class JikiFx implements ClientKit {
             }
             blocks.m_109911_();
         }
-        if(scene==null||effects.isEmpty()&&visible.isEmpty()){holds.clear();return;}
+        if(scene==null||effects.isEmpty()&&visible.isEmpty()&&saws.isEmpty()&&dynamos.isEmpty()&&fists.isEmpty()){holds.clear();return;}
         var buffers=mc.m_91269_().m_110104_();RenderType type=Glow.mesh();
-        PrismPass.begin(com.hexhaki.piece.client.fx.PieceFx.density()/max(1.,effects.size()/12.));
+        FireMesh.quality=max(.35,com.hexhaki.piece.client.fx.PieceFx.density());
         try{
             Vec3 cam=e.getCamera().m_90583_();float dt=e.getPartialTick();
-            ScrapArt art=new ScrapArt(new Writer(buffers.m_6299_(type),e.getPoseStack().m_85850_().m_252922_(),Glow.textured(type)),
-                com.hexhaki.piece.client.fx.PieceFx.density()/max(1.,effects.size()/12.));
+            Matrix4f view=e.getPoseStack().m_85850_().m_252922_();
+            ScrapArt worn=new ScrapArt(new Writer(buffers.m_6299_(type),view,Glow.textured(type),false),1);
             for(var p:visible){
                 if(!eater(p)||p==mc.f_91074_&&mc.f_91066_.m_92176_()==CameraType.FIRST_PERSON)continue;
-                draw(art,p,v(p.m_20318_(dt).m_82546_(cam)),dt);
+                draw(worn,p,v(p.m_20318_(dt).m_82546_(cam)),dt);
             }
-            for(Fx f:effects){
-                var m=f.m;V origin=new V(m.x()-cam.f_82479_,m.y()-cam.f_82480_,m.z()-cam.f_82481_);
-                V dir=axis(m);
-                if(m.kind()==FLASH){
-                    // the beam leaves the barrel's own mouth, along the beam's own aim, wherever the body is now; with no cannon firing it
-                    // (its shooter gone from sight) there is no beam
-                    Fx g=gestures.get(m.user());
-                    if(g==null||g.m.kind()!=FIRE||!(scene.m_6815_(m.user()) instanceof AbstractClientPlayer p))continue;
-                    dir=aim(p,g,dt);
-                    origin=p==mc.f_91074_&&mc.f_91066_.m_92176_()==CameraType.FIRST_PERSON&&System.nanoTime()-sightAt<250_000_000L
-                        ?sight(e.getPoseStack()):ScrapArt.muzzle(v(p.m_20318_(dt).m_82546_(cam)),dir,"slim".equals(p.m_108564_()),FIRE,g.age(dt));
-                    art.reach(reach(p,cam.m_82520_(origin.x(),origin.y(),origin.z()),dir));
+            moves(new ScrapArt(new Writer(buffers.m_6299_(type),view,Glow.textured(type),true),1),mc,e.getPoseStack(),cam,dt);
+        }catch(RuntimeException failure){
+            com.hexhaki.piece.Guard.failed(failure,"JikiFx.stage");
+            effects.clear();saws.clear();dynamos.clear();fists.clear();
+        }finally{visible.clear();holds.clear();buffers.m_109912_(type);}
+    }
+    /** How far off something is still drawn (blocks). */
+    private static final double FAR=144;
+    private static V near(double[] was,double[] at,Vec3 cam,float dt){
+        return new V(was[0]+(at[0]-was[0])*dt-cam.f_82479_,was[1]+(at[1]-was[1])*dt-cam.f_82480_,was[2]+(at[2]-was[2])*dt-cam.f_82481_);
+    }
+    private static boolean far(V at){return at.dot(at)>FAR*FAR;}
+    /** The moves' effects: what flies, the dynamos, then what has just happened. */
+    private static void moves(ScrapArt art,Minecraft mc,PoseStack pose,Vec3 cam,float dt){
+        FireMesh.Sink sink=art.sink();double time=clock%4096+dt;
+        for(var w:saws.entrySet()){
+            Saw saw=w.getValue();V at=near(saw.was,saw.at,cam,dt);
+            if(far(at))continue;
+            V way=new V(saw.way[0],saw.way[1],saw.way[2]);double age=clock-saw.since-1+dt;
+            Magnet.saw(art,at,way,saw.what==STOPPED?.3:saw.what==HOME?SAW_HOME:SAW_SPEED,(saw.index-1)*.42,time,saw.what==STOPPED?.6:max(0,age),1,w.getKey());
+            if(saw.what==STOPPED)Magnet.bite(art,at.add(way,.3),way.mul(-1),time,w.getKey());
+        }
+        for(var d:dynamos.entrySet()){
+            Dynamo field=d.getValue();V foot=v(field.foot.m_82546_(cam));
+            if(far(foot))continue;
+            double age=max(0,clock-field.born-1+dt),drawn=field.drawn<0?0:clamp((clock-field.drawn-1+dt)/CRUSH);
+            Magnet.dynamo(art,foot,FIELD,age,1,drawn,field.floors,d.getKey());
+        }
+        for(var f:fists.entrySet()){
+            Fist fist=f.getValue();V at=near(fist.was,fist.at,cam,dt);
+            if(far(at)||!(scene.m_6815_(f.getKey()) instanceof AbstractClientPlayer p))continue;
+            double[] to=palm(p,dt);V hand=new V(to[0]-cam.f_82479_,to[1]-cam.f_82480_,to[2]-cam.f_82481_);
+            V way=new V(fist.way[0],fist.way[1],fist.way[2]);
+            if(fist.what!=OUT){V back=at.add(hand,-1);if(back.dot(back)>.04)way=back.unit();} // (drawn home by the wrist, its knuckles still away)
+            Magnet.fist(art,at,way,hand,fist.what!=OUT,fist.what==STOPPED,time,max(0,clock-fist.born-1+dt),fist.seed);
+        }
+        for(Fx f:effects){
+            var m=f.m;V at=new V(m.x()-cam.f_82479_,m.y()-cam.f_82480_,m.z()-cam.f_82481_);
+            if(far(at)&&m.kind()!=FLASH)continue;
+            V way=axis(m);double age=f.age(dt);int seed=m.id()+(int)f.born;
+            switch(m.kind()){
+                case FLASH->beam(art,mc,pose,f,cam,dt);
+                case SAW->{
+                    if((int)m.bx()==GONE)Magnet.join(sink,at,way.unit(),.5,age,seed);
+                    else Magnet.launch(sink,at,way.unit(),.42,age,seed);
                 }
-                if(origin.x()*origin.x()+origin.z()*origin.z()>144*144)continue;
-                // the blast's own fire is over at 48 ticks; only the broken floor stays out to BLAST
-                if(m.kind()!=BURST||f.age(dt)<48)art.effect(m.kind(),origin,dir,f.age(dt),m.size(),m.id(),m.kind()==BURST?48:m.ticks());
-                art.reach(RANGE);
-                if(m.kind()==BURST&&!Double.isNaN(f.floor))
-                    art.quake(new V(origin.x(),f.floor-cam.f_82480_,origin.z()),f.colour,f.age(dt),m.size(),m.id(),BLAST);
+                case ORB->{
+                    double q=clamp(age/LOB),was=clamp((age-1)/LOB);
+                    V now=at.add(way,q).add(new V(0,arc(q),0)),before=at.add(way,was).add(new V(0,arc(was),0));
+                    V step=now.add(before,-1);
+                    Magnet.ball(art,now,step.dot(step)<1e-6?way.mul(1./LOB):step,time,age,seed);
+                }
+                case ROCKET->{
+                    if((int)m.bx()==GONE)Magnet.join(sink,at,way.unit(),1,age,seed);
+                    else Magnet.launch(sink,at,way.unit(),1,age,seed);
+                }
+                case PIT->Magnet.blast(art,at,m.size(),age,Magnet.CRUSH_LIFE,seed);
+                case BURST->{
+                    Magnet.blast(art,at,m.size(),age,Magnet.BLAST_LIFE,seed);
+                    if(!Double.isNaN(f.floor)&&age>1.5)QuakeArt.dust(sink,at.x(),f.floor-cam.f_82480_,at.z(),m.size()*2.1,m.size()*.34,.8,age-1.5,Magnet.BLAST_LIFE-4,seed);
+                }
+                case BOOTS->{
+                    if(!Double.isNaN(f.floor)&&abs(f.floor-m.y())<2.5)QuakeArt.dust(sink,at.x(),f.floor-cam.f_82480_,at.z(),2.6,.5,.7,age,Magnet.LAUNCH_LIFE,seed);
+                }
+                case CUT->{
+                    if((int)m.bx()==STOPPED){V to=at.add(way);Magnet.zap(sink,at,to,age,m.ticks(),seed);}
+                    else Magnet.cut(sink,at,way.unit(),age,seed);
+                }
+                case SHIELD->Magnet.turned(sink,at,way.unit(),age,seed);
+                case IRON->Magnet.slam(sink,at,way.unit(),m.size(),age,seed);
+                default->{}
             }
-        }finally{visible.clear();holds.clear();buffers.m_109912_(type);PrismPass.finish(buffers,e.getPoseStack());}
+        }
+    }
+    /**
+     * Damned Punk's beam: out of the barrel's own mouth, along the beam's own aim, wherever the body is now; with no cannon firing it (its shooter
+     * gone from sight) there is no beam.
+     */
+    private static void beam(ScrapArt art,Minecraft mc,PoseStack pose,Fx f,Vec3 cam,float dt){
+        var m=f.m;Fx g=gestures.get(m.user());
+        if(g==null||g.m.kind()!=FIRE||!(scene.m_6815_(m.user()) instanceof AbstractClientPlayer p))return;
+        V way=aim(p,g,dt);double age=f.age(dt);
+        V from=p==mc.f_91074_&&mc.f_91066_.m_92176_()==CameraType.FIRST_PERSON&&System.nanoTime()-sightAt<250_000_000L
+            ?sight(pose):ScrapArt.muzzle(v(p.m_20318_(dt).m_82546_(cam)),way,"slim".equals(p.m_108564_()),FIRE,g.age(dt));
+        if(far(from))return;
+        double reach=reach(p,cam.m_82520_(from.x(),from.y(),from.z()),way),head=com.hexhaki.piece.jiki.ForgeClock.beam(age);
+        Magnet.beam(art,from,way,min(head,reach),width(m.size()),reach<RANGE-.01&&head>=reach,age,clamp((m.ticks()-age)/3),m.user());
     }
 }

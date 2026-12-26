@@ -12,21 +12,20 @@ The pack (input/jiki_v2/HexPiece-Jiki-Jiki-no-Mi.zip, kept unaltered) holds the 
 overlay/src/main/resources/ beside the editor archive, the Photon projects, the integration notes and the pack's offline tests. Only
 the runtime resources go into the jar:
 
-    assets/hexhaki/player_animation/scrap_*.json         the pack's player clips, each head key left out (the player's head always
-                                                         follows the look: no clip of a fruit keys it); none of them keys a leg
+    assets/hexhaki/player_animation/scrap_*.json         the pack's cannon and rest clips, each head key left out (the player's head
+                                                         always follows the look: no clip of a fruit keys it); none of them keys a leg
     assets/hexhaki/player_animation/scrap_fire.json      Damned Punk's: the pack's clip cut where its beam ended (tick 32), then shaking
     assets/hexhaki/player_animation/scrap_fold.json      with the beam for as long as it fires (SHAKE below); the rest of the pack's
                                                          clip, the cannon folded away, is the second one, played as the beam explodes
     assets/hexhaki/player_animation/scrap_boots.json     Rocket Boots' flight pose, made here (BOOTS below): the pack has none; as a
                                                          flight clip it holds the legs and leans the body
-    assets/hexhaki/sounds/piece/jiki/*.ogg               the eight sounds played (sounds.json names them piece.jiki.*)
     assets/hexpiece/fx/jiki_flux/*.fx                    the eight Photon effects (client/jiki/ScrapPhoton plays them when Photon is
                                                          installed; the scrap meshes draw without it)
     assets/hexpiece/textures/particle/jiki_flux/*.png    the effects' particle textures
     assets/hexpiece/textures/particle/radiance/*.png     the shared glow atlas (client/radiance/PrismPass)
     assets/hexpiece/jiki/foundry.bin                     the scrap arm, cannon and loose parts (jiki/Foundry)
 
-The fruit's icon and item model live in src/main/resources as every fruit's do. The editor archive, the Photon projects (.fxproj),
+The other moves' clips are tools/jiki_anims.py's, the sounds tools/fruit_sounds.py's. The fruit's icon and item model live in src/main/resources as every fruit's do. The editor archive, the Photon projects (.fxproj),
 the notes and the pack's offline tests never reach the jar.
 
 Usage: python3 tools/jiki_bake.py OUT_DIR   (writes the files there and prints each)
@@ -40,12 +39,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PACK = os.path.join(ROOT, "input", "jiki_v2", "HexPiece-Jiki-Jiki-no-Mi.zip")
 OVERLAY = "HexPiece-Jiki-Jiki-no-Mi/overlay/src/main/resources/"
 CLIPS = "assets/hexhaki/player_animation/"
-RUNTIME = ((CLIPS + "scrap_", ".json"), ("assets/hexhaki/sounds/piece/jiki/", ".ogg"), ("assets/hexpiece/fx/jiki_flux/", ".fx"),
+RUNTIME = ((CLIPS + "scrap_", ".json"), ("assets/hexpiece/fx/jiki_flux/", ".fx"),
            ("assets/hexpiece/textures/particle/jiki_flux/", ".png"), ("assets/hexpiece/textures/particle/radiance/", ".png"),
            ("assets/hexpiece/jiki/foundry.bin", ".bin"))
-# The pack's entries left out: the punch's iron slam, played by no move since the attack button is the game's own; Damned Punk's charge,
-# beam and blast, replaced by HexB1tDev's own recordings (tools/owner_sounds.py: punk_*).
-LEFT_OUT = {f"assets/hexhaki/sounds/piece/jiki/{name}.ogg" for name in ("strike", "charge", "beam", "burst")}
+# The pack's clips left out: those tools/jiki_anims.py made anew, and those of moves the fruit no longer has. (Its sounds are the fruit's own,
+# tools/fruit_sounds.py, and HexB1tDev's recordings, tools/owner_sounds.py.)
+LEFT_OUT = {f"assets/hexhaki/player_animation/scrap_{name}.json" for name in ("ram", "swipe", "backhand", "crusher", "open", "lob", "launch", "cannon")}
 
 
 def headless(data):

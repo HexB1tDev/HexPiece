@@ -14,8 +14,8 @@ import com.hexhaki.piece.jiki.ScrapArt;
 import com.hexhaki.piece.radiance.Prism;
 
 /**
- * The Jiki Jiki no Mi off-game (jiki/ScrapArt): the scrap arm, boots and cannon on a stand-in body facing +z at the origin, and every
- * effect from the origin along +z. The glow pass (client/radiance/PrismPass) is drawn as soft camera-facing cards.
+ * The Jiki Jiki no Mi off-game (jiki/ScrapArt): the scrap arm, boots and cannon on a stand-in body facing +z at the origin (the moves
+ * whole: MagnetShots).
  * <p>
  * jw:t:kind[:slim[:id[:broken]]] a gesture (ForgeClock's PUNCH, OPEN, THROW, LAUNCH, BOOTS, FORM, FIRE, RETURN; 0 idle) at tick t,
  * the arm {@code broken} of the way apart (0 whole);
@@ -23,64 +23,33 @@ import com.hexhaki.piece.radiance.Prism;
  * transforms: the right arm's frame and each leg's sole), pose "walk" (the game's walk swing at full stride, {@code phase} along it) or
  * "fly" (Rocket Boots' flight clip: the lean, the trailing legs, the arms swept back), {@code lift} blocks off the ground; with "own" after it,
  * the arm is the wearer's own (drawn as the body's) and only the boots are built (client/jiki/JikiFx.draw with no move of the arm playing);
- * jfx:t:kind:size:life[:reach] an effect at tick t (ForgeClock's SAW, ORB, PIT, ROCKET, FLASH, BURST, CUT, SHIELD, IRON), a beam stopped
- * {@code reach} blocks out; a blast (BURST) breaks the floor under it.
  */
 public final class JikiShots {
     private JikiShots() {
     }
 
-    /** PrismPass's cards, kept for FxPreview to draw as the game does: textured, before the sorted quads, writing no depth. */
+    /** PrismPass's cards for the fruits that still use them, kept for FxPreview to draw as the game does: textured, before the sorted quads, writing no depth. */
     static Prism.Sheet cards(FireMesh.Sink sink) {
         return FxPreview::card;
     }
 
+    /** The arm on the body as a clip or its own gesture holds it; the moves' effects are MagnetShots'. */
     static boolean shot(FireMesh.Sink sink, double[] eye, String[] move) {
+        ScrapArt art = new ScrapArt(sink, 1);
         if (move[0].equals("jbody")) {
-            ScrapArt art = new ScrapArt(sink, 1);
-            Prism.begin(cards(sink), 1);
-            try {
-                posed(sink, art, eye, move);
-            } finally {
-                Prism.end();
-            }
+            posed(sink, art, eye, move);
             return true;
         }
-        if (!move[0].startsWith("jw") && !move[0].startsWith("jfx")) {
+        if (!move[0].equals("jw")) {
             return false;
         }
         double t = move.length > 1 ? Double.parseDouble(move[1]) : 0.0;
         int kind = move.length > 2 ? (int) Double.parseDouble(move[2]) : 0;
-        ScrapArt.V origin = new ScrapArt.V(-eye[0], -eye[1], -eye[2]);
-        ScrapArt art = new ScrapArt(sink, 1);
-        Prism.begin(cards(sink), 1);
-        try {
-            if (move[0].equals("jw")) {
-                boolean slim = move.length > 3 && move[3].equals("1");
-                int id = move.length > 4 ? (int) Double.parseDouble(move[4]) : 0;
-                double broken = move.length > 5 ? Double.parseDouble(move[5]) : 0;
-                HieShots.body(sink, -eye[0], -eye[1], -eye[2]);
-                ScrapArt.V dir = new ScrapArt.V(0, 0, 1);
-                art.wearer(origin, dir, slim, kind, id, t, 1, false, broken);
-            } else {
-                double size = move.length > 3 ? Double.parseDouble(move[3]) : 1;
-                int life = move.length > 4 ? (int) Double.parseDouble(move[4]) : 20;
-                ScrapArt.V axis = kind == ForgeClock.ORB ? new ScrapArt.V(0, -1.4, 20) : new ScrapArt.V(0, 0, 1);
-                ScrapArt.V at = kind == ForgeClock.PIT ? origin : origin.add(new ScrapArt.V(0, 1.4, 0));
-                if (move.length > 5) {
-                    art.reach(Double.parseDouble(move[5]));
-                }
-                if (kind == ForgeClock.BURST) {
-                    at = origin.add(new ScrapArt.V(0, 0.6, 0));
-                    art.quake(origin, 0x7A6A58, t, size, 29, 64);
-                }
-                if (kind != ForgeClock.BURST || t < 48) {
-                    art.effect(kind, at, axis, t, size, 29, life);
-                }
-            }
-        } finally {
-            Prism.end();
-        }
+        boolean slim = move.length > 3 && move[3].equals("1");
+        int id = move.length > 4 ? (int) Double.parseDouble(move[4]) : 0;
+        double broken = move.length > 5 ? Double.parseDouble(move[5]) : 0;
+        HieShots.body(sink, -eye[0], -eye[1], -eye[2]);
+        art.wearer(new ScrapArt.V(-eye[0], -eye[1], -eye[2]), new ScrapArt.V(0, 0, 1), slim, kind, id, t, 1, false, broken);
         return true;
     }
 

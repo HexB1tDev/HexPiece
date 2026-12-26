@@ -29,8 +29,12 @@ final class ScrapPhoton {
         switch(m.kind()){
             case SHIELD -> cue("return",at,.6,tick);
             case IRON -> cue("punch",at,.75,tick);
-            case SAW -> cue("saw",at,.54,tick);
-            case PIT -> cue("field",at,2.4,tick);
+            case SAW -> {if((int)m.bx()==OUT)cue("saw",at,.54,tick);}
+            case PIT -> {
+                if((int)m.bx()==OUT)cue("field",at,2.4,tick);
+                else if((int)m.bx()==GONE)cue("blast",at,3.2,tick);
+            }
+            case ROCKET -> {if((int)m.bx()==GONE)cue("return",at,.6,tick);}
             case BOOTS -> {if(m.ticks()>0)cue("thrust",at.m_82520_(0,-.31,0),.7,tick);}
             case RETURN -> cue("reform",at.m_82520_(0,1.38,0),1.2,tick);
             case FLASH -> cue("muzzle",at,1.4,tick);

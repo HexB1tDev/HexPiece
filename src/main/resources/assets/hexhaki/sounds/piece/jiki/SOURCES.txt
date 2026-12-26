@@ -1,0 +1,21 @@
+The takes are kept in input/sounds/jiki; tools/fruit_sounds.py cuts, mixes and levels them.
+saw1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+saw2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+bite.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+cut1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+cut2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+call.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+throw.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+field.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+pulse1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+pulse2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+crush.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+blast.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+fist.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+slam.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+join1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+join2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+return.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+boots.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+jets.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+quake.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev

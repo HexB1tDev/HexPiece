@@ -505,7 +505,7 @@ public final class StyleTests {
         try (var files = Files.list(ANIMATIONS)) {
             files.map(f -> f.getFileName().toString().replace(".json", "")).filter(n -> n.startsWith("gura_") || n.startsWith("magu_") || n.startsWith("hie_")
                 || n.startsWith("ito_") && !n.startsWith("ito_sky_") // 3.4.3: Sky Road's run leaves the first-person hand alone
-                || n.startsWith("mochi_") || n.startsWith("horo_"))
+                || n.startsWith("mochi_") || n.startsWith("horo_") || n.startsWith("jiki_"))
                 .sorted().forEach(clips::add);
         }
         Check.that(clips.size() >= 20, "hands: the Gura and Magma clips are found (" + clips.size() + ")");
@@ -540,7 +540,8 @@ public final class StyleTests {
                     || clip.equals("gura_ult_drop") || clip.equals("hie_partisan_launch") || clip.equals("hie_grab")
                     || clip.equals("hie_ball_throw") || clip.equals("hie_road_punch") || clip.equals("ito_cage_cast")
                     || clip.equals("ito_heat_fire") || clip.equals("ito_fling")
-                    || clip.equals("horo_stream") || clip.equals("horo_lower");
+                    || clip.equals("horo_stream") || clip.equals("horo_lower")
+                    || clip.equals("jiki_grab") || clip.equals("jiki_join");
             }
             Check.that(rest, "hands: " + clip + " starts from the hand's place or from the pose before it");
             boolean seen = true;

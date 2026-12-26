@@ -5922,17 +5922,8 @@
     "sounds": [
       {
         "name": "hexhaki:piece/jiki/quake",
-        "volume": 0.09,
+        "volume": 0.3,
         "attenuation_distance": 64
-      }
-    ]
-  },
-  "piece.jiki.ram": {
-    "subtitle": "subtitles.hexhaki.piece.jiki.ram",
-    "sounds": [
-      {
-        "name": "hexhaki:piece/jiki/ram",
-        "attenuation_distance": 24
       }
     ]
   },
@@ -5949,7 +5940,11 @@
     "subtitle": "subtitles.hexhaki.piece.jiki.saw",
     "sounds": [
       {
-        "name": "hexhaki:piece/jiki/saw",
+        "name": "hexhaki:piece/jiki/saw1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/jiki/saw2",
         "attenuation_distance": 24
       }
     ]
@@ -5959,7 +5954,7 @@
     "sounds": [
       {
         "name": "hexhaki:piece/jiki/field",
-        "attenuation_distance": 24
+        "attenuation_distance": 40
       }
     ]
   },
@@ -5967,7 +5962,11 @@
     "subtitle": "subtitles.hexhaki.piece.jiki.pulse",
     "sounds": [
       {
-        "name": "hexhaki:piece/jiki/pulse",
+        "name": "hexhaki:piece/jiki/pulse1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/jiki/pulse2",
         "attenuation_distance": 24
       }
     ]
@@ -5977,16 +5976,7 @@
     "sounds": [
       {
         "name": "hexhaki:piece/jiki/fist",
-        "attenuation_distance": 24
-      }
-    ]
-  },
-  "piece.jiki.rebuild": {
-    "subtitle": "subtitles.hexhaki.piece.jiki.rebuild",
-    "sounds": [
-      {
-        "name": "hexhaki:piece/jiki/rebuild",
-        "attenuation_distance": 24
+        "attenuation_distance": 32
       }
     ]
   },
@@ -6993,6 +6983,95 @@
     "sounds": [
       {
         "name": "hexhaki:piece/horo/home1",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.jiki.bite": {
+    "subtitle": "subtitles.hexhaki.piece.jiki.bite",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/jiki/bite",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.jiki.cut": {
+    "subtitle": "subtitles.hexhaki.piece.jiki.cut",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/jiki/cut1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/jiki/cut2",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.jiki.call": {
+    "subtitle": "subtitles.hexhaki.piece.jiki.call",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/jiki/call",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.jiki.throw": {
+    "subtitle": "subtitles.hexhaki.piece.jiki.throw",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/jiki/throw",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.jiki.crush": {
+    "subtitle": "subtitles.hexhaki.piece.jiki.crush",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/jiki/crush",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.jiki.blast": {
+    "subtitle": "subtitles.hexhaki.piece.jiki.blast",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/jiki/blast",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.jiki.slam": {
+    "subtitle": "subtitles.hexhaki.piece.jiki.slam",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/jiki/slam",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.jiki.join": {
+    "subtitle": "subtitles.hexhaki.piece.jiki.join",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/jiki/join1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/jiki/join2",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.jiki.jets": {
+    "subtitle": "subtitles.hexhaki.piece.jiki.jets",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/jiki/jets",
         "attenuation_distance": 24
       }
     ]

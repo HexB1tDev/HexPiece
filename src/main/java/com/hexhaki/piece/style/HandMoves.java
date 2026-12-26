@@ -397,28 +397,28 @@ public final class HandMoves {
         {77, -0.16, -0.14, -0.33, -42, 12, 0}, {82, -0.16, -0.09, -0.31, -34, 12, 0}, {98, 0, 0, 0, 0, 0, 0}};
 
     /**
-     * The Jiki Jiki no Mi's scrap arm (server/JikiMoves, jiki/ScrapArt.hand). The four blows of the Scrap Arm peak on their hits
-     * (JikiMoves.HIT: 7, 9, 8, 12): a ram straight out, a swipe across to the left, a backhand back out to the right, a crusher brought down
-     * from overhead. Saw Barrage points the split palm at the crosshair while the saws leave it; Scrap Dynamo winds the scrap back and lobs
-     * it on 10; Rocket Fist thrusts out on 10 and holds while the fist flies and pulls itself back. Damned Punk swings the cannon down onto
-     * the crosshair as it forms ({@link #SCRAP_AIM}: the barrel along the look, its mouth on the beam's own line), trembles while it
-     * charges, kicks back as it fires, shakes a little while the beam runs on, holds while the cannon falls apart, and is let back to its
-     * place as the arm pulls itself together (the clip after the beam's: scrap_fold).
+     * The Jiki Jiki no Mi's scrap arm (server/JikiMoves, jiki/ScrapArt.hand), on tools/jiki_anims.py's beats. Saw Barrage points the split palm at
+     * the crosshair and kicks as each saw leaves it; the arm flung out and pulled back calls them home, and held out it takes them in again.
+     * Scrap Dynamo is thrown overarm on 7; both hands shut on it and fly open as it goes off. Rocket Fist thrusts out on 7, holds while the
+     * fist is away, yanks back with whoever it has caught, and rocks as it is on again. Damned Punk swings the cannon down onto the crosshair
+     * as it forms ({@link #SCRAP_AIM}: the barrel along the look, its mouth on the beam's own line), trembles while it charges, kicks back as
+     * it fires, shakes a little while the beam runs on, holds while the cannon falls apart, and is let back to its place as the arm pulls itself
+     * together (the clip after the beam's: scrap_fold).
      */
     static final double[] SCRAP_AIM = {0.16, 0.10, 0.0, -37, 17, 0};
-    static final double[][] SCRAP_RAM = {{0, 0, 0, 0, 0, 0, 0}, {4, 0.1, 0.02, 0.08, -6, -12, -10}, {7, -0.18, 0.1, -0.42, 8, 14, 0},
-        {9, -0.17, 0.09, -0.4, 7, 12, 0}, {14, 0, 0, 0, 0, 0, 0}};
-    static final double[][] SCRAP_SWIPE = {{0, 0, 0, 0, 0, 0, 0}, {6, 0.3, 0.08, 0.02, 0, -40, -6}, {9, -0.42, 0.02, -0.2, 0, 44, 14},
-        {11, -0.44, 0.0, -0.2, 0, 48, 14}, {17, 0, 0, 0, 0, 0, 0}};
-    static final double[][] SCRAP_BACKHAND = {{0, 0, 0, 0, 0, 0, 0}, {5, -0.36, 0.04, -0.14, 0, 34, 10}, {8, 0.28, 0.0, -0.08, 0, -36, -8},
-        {10, 0.26, 0.0, -0.08, 0, -34, -6}, {16, 0, 0, 0, 0, 0, 0}};
-    static final double[][] SCRAP_CRUSHER = {{0, 0, 0, 0, 0, 0, 0}, {7, 0.04, 0.3, -0.02, 45, 0, 0}, {9, 0.04, 0.34, 0.0, 52, 0, 0},
-        {12, -0.04, -0.22, -0.26, -34, 0, 0}, {15, -0.04, -0.2, -0.24, -30, 0, 0}, {22, 0, 0, 0, 0, 0, 0}};
-    static final double[][] SCRAP_OPEN = {{0, 0, 0, 0, 0, 0, 0}, row(6, SCRAP_AIM), row(24, SCRAP_AIM), {29, 0, 0, 0, 0, 0, 0}};
-    static final double[][] SCRAP_LOB = {{0, 0, 0, 0, 0, 0, 0}, {6, 0.08, 0.16, 0.12, 30, -8, -10}, {10, -0.08, -0.02, -0.3, -22, 10, 0},
-        {14, -0.07, -0.03, -0.28, -20, 9, 0}, {22, 0, 0, 0, 0, 0, 0}};
-    static final double[][] SCRAP_LAUNCH = {{0, 0, 0, 0, 0, 0, 0}, {7, 0.1, 0.02, 0.1, -6, -10, -8}, row(10, SCRAP_AIM), row(45, SCRAP_AIM),
-        {55, 0, 0, 0, 0, 0, 0}};
+    static final double[][] JIKI_OPEN = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.1, 0.03, 0.08, -6, -6, -8}, row(6, SCRAP_AIM), row(7, SCRAP_AIM), {8, 0.17, 0.15, 0.1, -29, 17, -3}, row(10.5, SCRAP_AIM),
+        row(11, SCRAP_AIM), {12, 0.17, 0.15, 0.1, -29, 17, -3}, row(14.5, SCRAP_AIM), row(15, SCRAP_AIM), {16, 0.17, 0.15, 0.1, -29, 17, -3}, row(18.5, SCRAP_AIM), {22, 0, 0, 0, 0, 0, 0}};
+    static final double[][] JIKI_CATCH = {{0, 0, 0, 0, 0, 0, 0}, row(3, SCRAP_AIM), row(5, SCRAP_AIM), {6, 0.15, 0.09, 0.09, -34, 16, -3}, row(8, SCRAP_AIM), row(9, SCRAP_AIM),
+        {10, 0.15, 0.09, 0.09, -34, 16, -3}, row(12, SCRAP_AIM), row(13, SCRAP_AIM), {14, 0.15, 0.09, 0.09, -34, 16, -3}, {20, 0, 0, 0, 0, 0, 0}};
+    static final double[][] JIKI_CALL = {{0, 0, 0, 0, 0, 0, 0}, {2, 0.15, 0.1, -0.12, -37, 17, 0}, {5, 0.07, 0.01, 0.15, -10, 4, -12}, {9, 0.06, 0.01, 0.12, -9, 4, -10}, {14, 0, 0, 0, 0, 0, 0}};
+    static final double[][] JIKI_LOB = {{0, 0, 0, 0, 0, 0, 0}, {4, 0.08, 0.16, 0.12, 30, -8, -10}, {5, 0.08, 0.17, 0.13, 32, -8, -10}, {7, -0.08, -0.02, -0.3, -22, 10, 0},
+        {10, -0.07, -0.05, -0.26, -26, 9, 0}, {16, 0, 0, 0, 0, 0, 0}};
+    static final double[][] JIKI_CRUSH = {{0, 0, 0, 0, 0, 0, 0}, {2, 0.12, 0.05, -0.12, 0, -16, -8}, {4, -0.22, 0.02, -0.16, 0, 24, 8}, {7, -0.22, 0.02, -0.16, 0, 24, 8},
+        {8.5, 0.16, 0.06, -0.16, 4, -22, -12}, {12, 0.12, 0.02, -0.1, 0, -16, -10}, {18, 0, 0, 0, 0, 0, 0}};
+    static final double[][] JIKI_PUNCH = {{0, 0, 0, 0, 0, 0, 0}, {4, 0.1, 0.02, 0.1, -6, -10, -8}, {5, 0.1, 0.02, 0.12, -6, -10, -8}, {7, 0.16, 0.1, -0.12, -37, 17, 0}, {9, 0.17, 0.16, 0.13, -28, 17, -4},
+        row(14, SCRAP_AIM), row(80, SCRAP_AIM)};
+    static final double[][] JIKI_GRAB = {row(0, SCRAP_AIM), {2, 0.16, 0.1, -0.13, -37, 17, 0}, {6, 0.12, 0.13, 0.15, -29, 13, -8}, {60, 0.12, 0.13, 0.15, -29, 13, -8}};
+    static final double[][] JIKI_JOIN = {row(0, SCRAP_AIM), {1, 0.12, 0.03, 0.15, -20, 8, -8}, {5, 0.12, 0.1, 0.02, -14, 10, -4}, {12, 0, 0, 0, 0, 0, 0}};
     static final double[][] SCRAP_FORM = {{0, 0, 0, 0, 0, 0, 0}, row(14, SCRAP_AIM)};
     static final double[][] SCRAP_FIRE = {row(0, SCRAP_AIM), {1, 0.17, 0.14, 0.12, -30, 17, -3}, {4, 0.16, 0.1, 0.03, -36, 17, 0},
         row(32, SCRAP_AIM)};
@@ -743,13 +743,14 @@ public final class HandMoves {
             case "suna_girasole" -> new Move(SUNA_GIRASOLE, 0);
             case "suna_ground_death" -> new Move(SUNA_DEATH, 0);
             case "suna_recover", "suna_reform", "suna_flight" -> new Move(ZERO, 0);
-            case "scrap_ram" -> new Move(SCRAP_RAM, 0);
-            case "scrap_swipe" -> new Move(SCRAP_SWIPE, 0);
-            case "scrap_backhand" -> new Move(SCRAP_BACKHAND, 0);
-            case "scrap_crusher" -> new Move(SCRAP_CRUSHER, 0);
-            case "scrap_open" -> new Move(SCRAP_OPEN, 0);
-            case "scrap_lob" -> new Move(SCRAP_LOB, 0);
-            case "scrap_launch" -> new Move(SCRAP_LAUNCH, 0);
+            case "jiki_open" -> new Move(JIKI_OPEN, 0);
+            case "jiki_catch" -> new Move(JIKI_CATCH, 0);
+            case "jiki_call" -> new Move(JIKI_CALL, 0);
+            case "jiki_lob" -> new Move(JIKI_LOB, 0);
+            case "jiki_crush" -> new Move(JIKI_CRUSH, 0.2);
+            case "jiki_punch" -> new Move(JIKI_PUNCH, 0.15);
+            case "jiki_grab" -> new Move(JIKI_GRAB, 0.35);
+            case "jiki_join" -> new Move(JIKI_JOIN, 0);
             case "scrap_form" -> new Move(SCRAP_FORM, 0.5);
             case "scrap_fire" -> new Move(SCRAP_FIRE, 0.6);
             case "scrap_fold" -> new Move(SCRAP_FOLD, 0);

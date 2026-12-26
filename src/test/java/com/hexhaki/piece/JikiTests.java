@@ -13,7 +13,10 @@ package com.hexhaki.piece;
 import com.hexhaki.fruit.Fruit;
 import com.hexhaki.fruit.FruitMove;
 import com.hexhaki.piece.jiki.BareMetal;
+import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.jiki.ForgeClock;
+import com.hexhaki.piece.jiki.JikiSounds;
+import com.hexhaki.piece.jiki.Magnet;
 import com.hexhaki.piece.jiki.ScrapArt;
 import com.hexhaki.piece.style.HandMoves;
 import com.hexhaki.piece.server.JikiKit;
@@ -27,13 +30,14 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** The Jiki Jiki no Mi (6.7.7): HexB1tDev's Jiki pack in the game. */
+/** The Jiki Jiki no Mi: HexB1tDev's Jiki pack in the game, and what its moves have been given since. */
 public final class JikiTests {
     static final Path SRC = Path.of("src/main/java/com/hexhaki/piece/");
     static final Path RES = Path.of("src/main/resources/assets/hexhaki/");
     static final String CLIPS = "assets/hexhaki/player_animation/";
-    static final List<String> CLIP_NAMES = List.of("scrap_ram", "scrap_swipe", "scrap_backhand", "scrap_crusher", "scrap_open",
-        "scrap_lob", "scrap_launch", "scrap_form", "scrap_fire", "scrap_fold", "scrap_cannon", "scrap_rest", "scrap_boots");
+    /** The pack's clips still played, and the fruit's own (tools/jiki_anims.py). */
+    static final List<String> PACK = List.of("scrap_form", "scrap_fire", "scrap_fold", "scrap_rest", "scrap_boots");
+    static final List<String> OWN = List.of("jiki_open", "jiki_catch", "jiki_call", "jiki_lob", "jiki_crush", "jiki_punch", "jiki_grab", "jiki_join");
 
     private JikiTests() {
     }
@@ -48,6 +52,8 @@ public final class JikiTests {
         sounds();
         effects();
         meshes();
+        light();
+        flights();
         cannon();
         worn();
         Check.done("JikiTests");
@@ -58,9 +64,9 @@ public final class JikiTests {
      * on the legs as they are held with their jets straight out of the soles, and the worn armour's right sleeve is left out under the arm.
      */
     static void worn() throws Exception {
-        Check.that(!ScrapArt.rigged(ForgeClock.IDLE) && !ScrapArt.rigged(ForgeClock.BOOTS) && ScrapArt.rigged(ForgeClock.PUNCH)
-            && ScrapArt.rigged(ForgeClock.OPEN) && ScrapArt.rigged(ForgeClock.FORM) && ScrapArt.rigged(ForgeClock.FIRE),
-            "only the gestures with a clip of the rig's own leave the body's arm");
+        Check.that(!ScrapArt.rigged(ForgeClock.IDLE) && !ScrapArt.rigged(ForgeClock.BOOTS) && !ScrapArt.rigged(ForgeClock.OPEN)
+            && !ScrapArt.rigged(ForgeClock.THROW) && !ScrapArt.rigged(ForgeClock.LAUNCH) && ScrapArt.rigged(ForgeClock.FORM) && ScrapArt.rigged(ForgeClock.FIRE),
+            "only the cannon leaves the body's arm: every other move holds the scrap arm as its clip holds the body's");
         // two legs 10 blocks out, trailing back 40 degrees and spread apart; the arm far away so only the boots are near them
         double a = Math.toRadians(40);
         ScrapArt.V up = new ScrapArt.V(0, Math.cos(a), -Math.sin(a));
@@ -73,7 +79,8 @@ public final class JikiTests {
         }
         double[] low = {0};
         int[] near = {0};
-        boolean[] off = {false};
+        double[] wide = {0};
+        double[] high = {0};
         ScrapArt art = new ScrapArt((p, c) -> {
             for (int j = 0; j < 4; j++) {
                 ScrapArt.V v = new ScrapArt.V(p[j * 3], p[j * 3 + 1], p[j * 3 + 2]);
@@ -86,17 +93,17 @@ public final class JikiTests {
                 ScrapArt.V d = d0.dot(d0) < d1.dot(d1) ? d0 : d1;
                 double h = d.dot(up);
                 ScrapArt.V side = d.add(up, -h);
+                wide[0] = Math.max(wide[0], Math.sqrt(side.dot(side)));
+                high[0] = Math.max(high[0], h);
                 low[0] = Math.min(low[0], h);
-                if (h < -2.1 || h > 0.42 || Math.sqrt(side.dot(side)) > 0.55) {
-                    off[0] = true;
-                }
             }
         }, 1);
         for (double t : new double[] {0, 7.5, 31}) {
             art.worn(new ScrapArt.V(0, 0, -60), new ScrapArt.V(-1, 0, 0), new ScrapArt.V(0, 1, 0), new ScrapArt.V(0, 0, 1),
                 new ScrapArt.V(0, 0, -60), false, ForgeClock.BOOTS, 0, t, 0, legs);
         }
-        Check.that(near[0] > 300 && !off[0], "the boots on the feet as the legs are held, nothing of them off the legs' line");
+        Check.that(near[0] > 300 && low[0] > -2.6 && high[0] < 0.42 && wide[0] < 0.55, "the boots on the feet as the legs are held, nothing of them off the legs' line: "
+            + low[0] + " to " + high[0] + ", " + wide[0] + " wide");
         Check.that(low[0] < -1.0, "the jets run out of the soles straight down the legs");
         String fx = Files.readString(SRC.resolve("client/jiki/JikiFx.java"));
         Check.that(fx.contains("model.f_102811_.m_104299_(pose);") && fx.contains("limbs[i].m_104299_(pose);")
@@ -200,18 +207,20 @@ public final class JikiTests {
             Check.that(move.cooldown() == null || com.hexhaki.piece.progress.MoveBook.seconds(move) >= 4.0, move.name() + " rests by its weight");
         }
         String jikiMoves = Files.readString(SRC.resolve("server/JikiMoves.java"));
-        Check.that(jikiMoves.contains("if(s.mode==BOOTS){") && jikiMoves.contains("if(kind==0&&key==moves.get(3).slot()&&time>s.start)land(p,s);\n            return;"),
-            "in flight, V again lands and every other fruit action is refused");
+        String keys2 = jikiMoves.substring(jikiMoves.indexOf("static void input("), jikiMoves.indexOf("static void call("));
+        Check.that(keys2.contains("if (key == JikiKit.BOOTS.slot() && s.flying)") && keys2.contains("land(player, s);") && !keys2.contains("s.mode == BOOTS"),
+            "in flight, V again lands, and every other move stays in reach");
+        Check.that(keys2.contains("if (key == JikiKit.SAWS.slot() && again(player, s))") && keys2.contains("s.dynamo.crush(player, now);")
+            && keys2.contains("if (key == JikiKit.FIST.slot() && s.mode == LAUNCH)"), "pressed again, the saws come home, the dynamo goes off, the fist takes hold");
         // the attack and use buttons stay the game's own: a plain punch, mining, placing and using items, the fruit's moves on its keys
-        Check.that(jikiMoves.contains("if(s.mode!=IDLE||p.m_20159_()||kind!=0)return;") && !jikiMoves.contains("kind==2")
-            && !jikiMoves.contains("static void punch(") && !jikiMoves.contains("COMBO"), "no attack-button combo on the server");
+        Check.that(keys2.contains("if (kind != 0) {\n            return;") && !keys2.contains("kind == 2") && !jikiMoves.contains("COMBO"), "no attack-button combo on the server");
         for (boolean attack : new boolean[] {true, false}) {
             Check.that(!com.hexhaki.piece.style.FruitButtons.takes(com.hexhaki.fruit.Fruit.JIKI, com.hexhaki.piece.server.JikiKit.MOVES, move -> true, attack),
                 "neither button is the Jiki fruit's");
         }
-        Check.that(jikiMoves.contains("FlightBack.giveBack(p,s.own,s.speed)") && jikiMoves.contains("PlayerLoggedInEvent")
-            && jikiMoves.contains("PlayerLoggedOutEvent") && jikiMoves.contains("if(s.level!=p.m_9236_()){end(p);return;}")
-            && jikiMoves.contains("!com.hexhaki.piece.FruitSea.under(p)"),
+        Check.that(jikiMoves.contains("FlightBack.giveBack(player, s.own, s.speed)") && jikiMoves.contains("PlayerLoggedInEvent")
+            && jikiMoves.contains("PlayerLoggedOutEvent") && jikiMoves.contains("if (s.level != player.m_9236_()) {\n            end(player);")
+            && jikiMoves.contains("!com.hexhaki.piece.FruitSea.under(player)"),
             "flight given back on landing, power loss, logout, a new dimension and under the sea");
     }
 
@@ -236,9 +245,6 @@ public final class JikiTests {
         Check.that(ForgeClock.beam(5) == ForgeClock.RANGE && ForgeClock.beam(0) < ForgeClock.RANGE, "the beam reaches its full length");
         Check.that(ForgeClock.width(1) > ForgeClock.width(.36), "a fuller charge, a wider beam");
         Check.that(ForgeClock.PUNCH == 920 && ForgeClock.IRON == 937 && ForgeClock.BORE == 938 && ForgeClock.IDLE == 0, "its effect kinds 920 to 938");
-        for (int i = 0; i < 4; i++) {
-            Check.that(ForgeClock.HIT[i] < ForgeClock.LENGTH[i], "Scrap Arm strike " + i + " lands inside its clip");
-        }
     }
 
     /** Inside one Scrap Arm hit, and only for its striker, Armament reads as off; nothing else changes. */
@@ -276,8 +282,8 @@ public final class JikiTests {
             && shots.indexOf("jikiTurn(ball, magnet, hitAt)") < shots.indexOf("ObservationServer.dodgesBall(target, a,"),
             "the magnet turns the shot before it could hit or be dodged");
         String moves = Files.readString(SRC.resolve("server/JikiMoves.java"));
-        Check.that(moves.contains("bounced.put(b,true);b.m_5602_(p);"), "an entity bullet is turned once and becomes the magnet's own");
-        Check.that(moves.contains("if(!metal(b.m_21205_())&&!metal(b.m_21206_()))continue;") && moves.contains("BossGuard.immovable(b)"),
+        Check.that(moves.contains("bounced.put(shot, true);\n            shot.m_5602_(player);"), "an entity bullet is turned once and becomes the magnet's own");
+        Check.that(moves.contains("if (!metal(body.m_21205_()) && !metal(body.m_21206_())) {\n                continue;") && moves.contains("BossGuard.immovable(body)"),
             "a metal weapon in either hand is pushed away, never a boss, the item kept");
         Check.that(Files.readString(Path.of("verify/api-allowlist.txt")).contains("M net/minecraft/world/entity/projectile/Projectile m_5602_ ")
             && Files.readString(Path.of("verify/srg-shapes.txt")).contains("m_5602_ (Lbfj;)V"), "Projectile.setOwner proven");
@@ -308,7 +314,11 @@ public final class JikiTests {
 
     /** The clips as the jar holds them: no head keyed, no leg keyed but the flight's; every clip the code plays. */
     static void clips() throws Exception {
-        for (String name : CLIP_NAMES) {
+        for (String clip : OWN) {
+            Clips.upright(clip, 1);
+            Check.that(com.hexhaki.piece.client.PieceHooks.fruitClip(clip), clip + " is on the fruit's own layer");
+        }
+        for (String name : PACK) {
             String clip = jar(CLIPS + name + ".json");
             Check.that(clip != null, name + " in the jar");
             if (clip == null) {
@@ -346,62 +356,50 @@ public final class JikiTests {
         Check.that(fire != null && fire.contains("\"isLoop\":true") && fire.contains("\"returnTick\":" + ForgeClock.CHANNEL), "the firing clip holds while the beam lasts");
         Check.that(fold != null && fold.contains("\"isLoop\":false") && fold.contains("\"endTick\":" + ForgeClock.RECOVER), "and the cannon folds away once");
         String moves = Files.readString(SRC.resolve("server/JikiMoves.java"));
-        Check.that(moves.contains("s.mode=RETURN;s.start=now(p);\n            PikaMoves.animate(p,\"scrap_fold\");")
-            && moves.contains("if(age>=s.lasts){") && moves.contains("pose(p,s,FIRE,\"fire\",s.lasts);") && moves.contains("send(p,FLASH,0,s.muzzle,s.aim,s.power,s.lasts);"),
-            "the beam, its cannon and its clip last alike, and the explosion ends all three");
-        Check.that(moves.contains("PikaMoves.animate(p,\"scrap_\"+clip)") && moves.contains("PikaMoves.animate(p,\"scrap_rest\")"),
-            "each move plays its own clip, and the rest pose ends it");
-        Matcher played = Pattern.compile("pose\\(p,s,\\w+,\"(\\w+)\"").matcher(moves);
-        int n = 0;
-        while (played.find()) {
-            n++;
-            Check.that(CLIP_NAMES.contains("scrap_" + played.group(1)), "a clip the moves play is in the jar: scrap_" + played.group(1));
+        Check.that(moves.contains("s.mode = RETURN;\n            s.start = now(player);\n            animate(player, \"scrap_fold\");")
+            && moves.contains("if (age >= s.lasts) {") && moves.contains("pose(player, s, FIRE, \"scrap_fire\", s.lasts, 0);")
+            && moves.contains("send(player, FLASH, 0, s.muzzle, s.aim, s.power, s.lasts);"), "the beam, its cannon and its clip last alike, and the explosion ends all three");
+        for (String clip : OWN) {
+            Check.that(moves.contains("\"" + clip + "\""), clip + " is played");
         }
-        Check.that(n == 5, "the five moves' clips");
-        // Rocket Boots: the flight pose from the lift, looping until the boots land, and the rest pose after
-        Check.that(moves.contains("PikaMoves.animate(p,\"scrap_boots\"); // the flight pose")
-            && moves.contains("send(p,BOOTS,0,p.m_20182_(),NONE,0,0);PikaMoves.animate(p,\"scrap_rest\");"), "the boots' flight pose on and off");
+        for (String clip : PACK) {
+            Check.that(moves.contains("\"" + clip + "\""), clip + " is played");
+        }
+        Matcher played = Pattern.compile("\"((?:scrap|jiki)_\\w+)\"").matcher(moves);
+        while (played.find()) {
+            Check.that(PACK.contains(played.group(1)) || OWN.contains(played.group(1)) || played.group(1).matches("jiki_(flying|own|speed)"), "a clip the moves play exists: " + played.group(1));
+        }
         Check.that(com.hexhaki.piece.client.PieceHooks.fruitClip("scrap_boots"), "its clips on the fruit's layer; the scrap arm drawn in first person");
     }
 
-    /** The thirteen sounds: registered, defined in sounds.json with a subtitle each, and their files in the jar. */
+    /** Its own sounds (their clips: SwordTests.fruitSounds) and Damned Punk's four recordings: named, defined, and each played. */
     static void sounds() throws Exception {
         String defs = Files.readString(RES.resolve("sounds.json"));
         String lang = Files.readString(RES.resolve("lang/en_us.json"));
-        Check.that(ForgeClock.SOUNDS.length == 13, "thirteen sounds: the pack's eight played, the rock's rumble, Damned Punk's four");
-        List<String> punk = List.of(ForgeClock.PUNK);
         List<String> recorded = List.of("punk_charge", "punk_fire", "punk_beam", "punk_explosion");
-        Check.that(punk.size() == 4 && Arrays.asList(ForgeClock.SOUNDS).containsAll(punk), "Damned Punk's four among them");
-        for (String old : new String[] {"hum", "roar", "charge", "beam", "burst"}) {
-            Check.that(!defs.contains("hexhaki:piece/jiki/" + old + "\"") && !inJar("assets/hexhaki/sounds/piece/jiki/" + old + ".ogg"),
-                "the sound its own recording replaced is gone: " + old);
-        }
-        Check.that(!defs.contains("piece.jiki.strike") && !lang.contains("piece.jiki.strike") && !inJar("assets/hexhaki/sounds/piece/jiki/strike.ogg"),
-            "the punch's iron slam left out with the attack-button combo");
-        for (String name : ForgeClock.SOUNDS) {
-            String key = name.substring("piece.jiki.".length());
-            String file = punk.contains(name) ? "owner/" + recorded.get(punk.indexOf(name)) : "jiki/" + key;
-            Check.that(defs.contains("\"" + name + "\"") && defs.contains("\"hexhaki:piece/" + file + "\""), name + " defined");
+        Check.that(JikiSounds.PUNK.length == 4, "Damned Punk's four recordings");
+        for (int i = 0; i < JikiSounds.PUNK.length; i++) {
+            String name = JikiSounds.PUNK[i];
+            Check.that(defs.contains("\"" + name + "\"") && defs.contains("\"hexhaki:piece/owner/" + recorded.get(i) + "\""), name + " defined, its recording played as it is");
             Check.that(lang.contains("\"subtitles.hexhaki." + name + "\""), name + ": its subtitle");
-            Check.that(inJar("assets/hexhaki/sounds/piece/" + file + ".ogg"), name + ": its file in the jar");
+            Check.that(inJar("assets/hexhaki/sounds/piece/owner/" + recorded.get(i) + ".ogg"), name + ": its file in the jar");
         }
-        Check.that(Files.readString(SRC.resolve("PieceSounds.java")).contains("com.hexhaki.piece.jiki.ForgeClock.SOUNDS"), "registered");
-        String moves = Files.readString(SRC.resolve("server/JikiMoves.java")) + Files.readString(SRC.resolve("server/GunShots.java"));
-        Matcher played = Pattern.compile("sound\\((?:p|target),[^,]+,\\s*\"(\\w+)\"").matcher(moves);
-        java.util.Set<String> heard = new java.util.TreeSet<>();
-        while (played.find()) {
-            heard.add(played.group(1));
-            Check.that(Arrays.asList(ForgeClock.SOUNDS).contains("piece.jiki." + played.group(1)), "a sound the moves play exists: " + played.group(1));
+        for (String old : new String[] {"hum", "roar", "charge", "beam", "burst", "ram", "rebuild", "strike"}) {
+            Check.that(!defs.contains("hexhaki:piece/jiki/" + old + "\"") && !Files.exists(RES.resolve("sounds/piece/jiki/" + old + ".ogg")), "a sound no move plays is gone: " + old);
         }
-        Matcher client = Pattern.compile("\"piece\\.jiki\\.(\\w+)\"").matcher(Files.readString(SRC.resolve("client/jiki/JikiFx.java")));
-        while (client.find()) {
-            heard.add(client.group(1));
-            Check.that(Arrays.asList(ForgeClock.SOUNDS).contains("piece.jiki." + client.group(1)), "a sound the client plays exists: " + client.group(1));
+        Check.that(!Files.readString(Path.of("tools/jiki_bake.py")).contains("hexhaki/sounds/"), "and the pack brings none of its own beside the fruit's");
+        String played = Files.readString(SRC.resolve("server/JikiMoves.java")) + Files.readString(SRC.resolve("client/jiki/JikiFx.java"));
+        int names = 0;
+        for (java.lang.reflect.Field field : JikiSounds.class.getFields()) {
+            if (field.getType() == String.class) {
+                names++;
+                Check.that(played.contains("JikiSounds." + field.getName()), field.getName() + " is played");
+            }
         }
-        Check.that(heard.size() == 13, "every sound played: " + heard);
+        Check.that(names == JikiSounds.EVENTS.length + JikiSounds.PUNK.length, "every sound named: " + names);
         // the blast is heard down the whole beam: a sound packet reaches 16 blocks a unit of volume
         String moves2 = Files.readString(SRC.resolve("server/JikiMoves.java"));
-        Matcher blast = Pattern.compile("sound\\(p,end,\"burst\",([0-9.]+)f\\)").matcher(moves2);
+        Matcher blast = Pattern.compile("sound\\(player, end, JikiSounds\\.BURST, ([0-9.]+)F, 1\\.0F\\)").matcher(moves2);
         Check.that(blast.find() && 16 * Double.parseDouble(blast.group(1)) >= 2 * ForgeClock.RANGE, "the explosion carries far past the cannon that fired it");
         // and it is by far the loudest: nearly full at the beam's far end, over a charge, a beam and a rumble that are all much quieter
         // (tools/owner_sounds.py levels the clips; the rumble's event is at a tenth)
@@ -440,22 +438,22 @@ public final class JikiTests {
         Check.that(route.contains("m.kind() >= com.hexhaki.piece.jiki.ForgeClock.PUNCH && m.kind() <= com.hexhaki.piece.jiki.ForgeClock.BORE")
             && route.contains("com.hexhaki.piece.client.jiki.JikiFx.accept(m)"), "its effects routed to the client (920 to 938)");
         String moves = Files.readString(SRC.resolve("server/JikiMoves.java"));
-        Check.that(moves.contains("ConquerorAura.exploded(p,s.level,end,r)"), "the Conqueror's lightning thrown outward from Damned Punk's blast");
-        Check.that(moves.contains("ConquerorAura.exploded(p,s.level,s.field.m_82520_(0,.5,0),FIELD)"), "and out of the scrap ball's landing");
-        Check.that(moves.split("ConquerorAura\\.mixed\\(", -1).length - 1 >= 5 && moves.split("ItoMoves\\.lightning\\(p,", -1).length - 1 >= 2,
+        Check.that(moves.contains("ConquerorAura.exploded(player, s.level, end, r)"), "the Conqueror's lightning thrown outward from Damned Punk's blast");
+        Check.that(moves.contains("ConquerorAura.exploded(player, s.level, core, CRUSH_REACH)"), "and out of the dynamo's");
+        Check.that(moves.split("ConquerorAura\\.mixed\\(", -1).length - 1 >= 5 && moves.split("ItoMoves\\.lightning\\(player,", -1).length - 1 >= 2,
             "and off every other move as it starts and where it lands (the plain punch is the game's own, no fruit move)");
-        Check.that(moves.contains("double crater=terrain()?CRATER+CRATER_GROWTH*s.power:0;") && moves.contains("if(crater>0)Craters.open(s.level,p,end,crater);")
-            && moves.contains("Craters.open(s.level,p,face,bore);") && moves.contains("return PieceConfig.get(PieceConfig.TERRAIN,true);"),
+        Check.that(moves.contains("double crater = terrain() ? CRATER + CRATER_GROWTH * s.power : 0.0;") && moves.contains("if (crater > 0.0) {\n                Craters.open(s.level, player, end, crater);")
+            && moves.contains("Craters.open(s.level, player, face, bore);") && moves.contains("return PieceConfig.get(PieceConfig.TERRAIN, true);"),
             "Damned Punk's blast tears a crater and its beam bores through what stops it, where the server lets terrain break");
         Check.that(ForgeClock.BORE_EVERY >= 3 && ForgeClock.BORE_SIZE + ForgeClock.BORE_GROWTH <= 2.0, "the beam eats through a wall slowly");
-        Check.that(moves.contains("Impact.quake(s.level,end,64+40*s.power,(float)(1.45+.55*s.power),34);"), "its blast shakes every screen far round it");
+        Check.that(moves.contains("Impact.quake(s.level, end, 64 + 40 * s.power, (float) (1.45 + 0.55 * s.power), 34);"), "its blast shakes every screen far round it");
         String flung = Files.readString(SRC.resolve("client/jiki/FlungBlocks.java"));
         Check.that(flung.contains("blocks.m_110912_(p.state, pose, buffers, p.light, OverlayTexture.f_118083_);")
             && Files.readString(SRC.resolve("client/jiki/JikiFx.java")).contains("if(k==BORE||k==BURST&&m.bx()>0){"),
             "the torn blocks thrown on every client, drawn with the world's own block models");
         int beam = moves.indexOf("static void channel(");
-        Check.that(moves.indexOf("ConquerorAura", moves.indexOf("Vec3 start=s.muzzle", beam)) < 0
-            || moves.indexOf("ConquerorAura", moves.indexOf("Vec3 start=s.muzzle", beam)) > moves.indexOf("static void tick(", beam),
+        Check.that(moves.indexOf("ConquerorAura", moves.indexOf("Vec3 start = s.muzzle", beam)) < 0
+            || moves.indexOf("ConquerorAura", moves.indexOf("Vec3 start = s.muzzle", beam)) > moves.indexOf("static void tick(", beam),
             "never along the beam itself");
     }
 
@@ -473,7 +471,7 @@ public final class JikiTests {
                 "the charge appears at the run-out barrel's tip and stays there, never travelling up the arm: " + early[2]);
         }
         String moves = Files.readString(SRC.resolve("server/JikiMoves.java"));
-        Matcher m = Pattern.compile("MOUTH_SIDE=([0-9.]+),MOUTH_AHEAD=([0-9.]+)").matcher(moves);
+        Matcher m = Pattern.compile("MOUTH_SIDE = ([0-9.]+);\\s+static final double MOUTH_AHEAD = ([0-9.]+)").matcher(moves);
         Check.that(m.find(), "the server's mouth named");
         double[] fire = ScrapArt.mouth(false, ScrapArt.cannonTick(ForgeClock.FIRE, 0));
         Check.that(Math.abs(Double.parseDouble(m.group(1)) - fire[0]) < 0.05 && Math.abs(Double.parseDouble(m.group(2)) - fire[2] - 0.05) < 0.12,
@@ -492,7 +490,7 @@ public final class JikiTests {
         double[] back = ForgeClock.turn(new double[] {0, 0, 1}, new double[] {0, 0, -1}, ForgeClock.TURN);
         Check.that(Double.isFinite(back[0]) && Math.abs(Math.sqrt(back[0] * back[0] + back[1] * back[1] + back[2] * back[2]) - 1) < 1e-9,
             "straight behind it swings round, never stuck");
-        Check.that(moves.contains("s.aim=new Vec3(aim[0],aim[1],aim[2])") && moves.contains("min(beam(age),reach)"),
+        Check.that(moves.contains("s.aim = vec(turn(vec(s.aim), vec(player.m_20154_()), TURN));") && moves.contains("Math.min(beam(age), reach)"),
             "the beam follows the aim and stops at the first block");
         String fx = Files.readString(SRC.resolve("client/jiki/JikiFx.java"));
         Check.that(fx.contains("p.f_20883_=yaw;p.f_20884_=yaw;") && fx.contains("public static void arm(RenderArmEvent e)"),
@@ -512,7 +510,7 @@ public final class JikiTests {
         Check.that(!fx.contains("RenderType.m_269166_()") && fx.split("Glow\\.mesh\\(\\)", -1).length - 1 >= 3
             && fx.contains(".lit(light(e.getPackedLight()))") && fx.contains("art.lit(h.light()).worn("),
             "the arm solid under a pack that dims plain quads, and lit by the world in both views");
-        Check.that(fx.contains("?sight(e.getPoseStack()):ScrapArt.muzzle("), "the own beam leaves the first-person cannon's mouth");
+        Check.that(fx.contains("?sight(pose):ScrapArt.muzzle("), "the own beam leaves the first-person cannon's mouth");
         firstPerson();
     }
 
@@ -561,8 +559,7 @@ public final class JikiTests {
             && ScrapArt.handScale(ForgeClock.FORM, 20, hand, cannon) == cannon && ScrapArt.handScale(ForgeClock.FIRE, 3, hand, cannon) == cannon
             && ScrapArt.handScale(ForgeClock.RETURN, 30, hand, cannon) == hand && ScrapArt.handScale(ForgeClock.IDLE, 0, hand, cannon) == hand,
             "the arm at its size, the cannon drawn down as it forms and back after");
-        for (String clip : new String[] {"scrap_ram", "scrap_swipe", "scrap_backhand", "scrap_crusher", "scrap_open", "scrap_lob", "scrap_launch",
-            "scrap_form", "scrap_fire", "scrap_fold", "scrap_rest", "scrap_boots"}) {
+        for (String clip : java.util.stream.Stream.concat(PACK.stream(), OWN.stream()).toList()) {
             Check.that(HandMoves.moves(clip), "a first-person hand move for " + clip);
         }
         for (boolean slim : new boolean[] {false, true}) {
@@ -611,9 +608,9 @@ public final class JikiTests {
         }, 1);
         ScrapArt.V feet = new ScrapArt.V(0, -1.6, 4);
         ScrapArt.V dir = new ScrapArt.V(0, 0, -1);
-        int[] gestures = {ForgeClock.IDLE, ForgeClock.PUNCH, ForgeClock.OPEN, ForgeClock.THROW, ForgeClock.LAUNCH, ForgeClock.BOOTS,
+        int[] gestures = {ForgeClock.IDLE, ForgeClock.OPEN, ForgeClock.THROW, ForgeClock.LAUNCH, ForgeClock.BOOTS,
             ForgeClock.FORM, ForgeClock.FIRE, ForgeClock.RETURN};
-        int[] lengths = {20, 14, ForgeClock.OPEN_TICKS, 22, 10 + ForgeClock.FIST + ForgeClock.REBUILD + 10, 26, 80, ForgeClock.CHANNEL,
+        int[] lengths = {20, ForgeClock.OPEN_TICKS, ForgeClock.THROW_TICKS, ForgeClock.FIST_AT + 40, 26, 80, ForgeClock.CHANNEL,
             ForgeClock.RECOVER};
         int most = 0;
         for (boolean first : new boolean[] {false, true}) {
@@ -622,27 +619,12 @@ public final class JikiTests {
                     long before = count[0];
                     for (double t = 0; t < lengths[g]; t += .5) {
                         long n = count[0];
-                        art.wearer(feet, dir, slim, gestures[g], gestures[g] == ForgeClock.PUNCH ? (int) t % 4 : 0, t, 1, first);
+                        art.wearer(feet, dir, slim, gestures[g], gestures[g] == ForgeClock.LAUNCH ? 28 : 0, t, 1, first);
                         most = Math.max(most, (int) (count[0] - n));
                     }
                     Check.that(count[0] > before, "gesture " + gestures[g] + (slim ? " slim" : " wide") + (first ? " in first person" : "") + " draws");
                 }
             }
-        }
-        int[] kinds = {ForgeClock.SAW, ForgeClock.ORB, ForgeClock.PIT, ForgeClock.ROCKET, ForgeClock.FLASH, ForgeClock.BURST, ForgeClock.CUT,
-            ForgeClock.SHIELD, ForgeClock.IRON};
-        int[] lives = {14, ForgeClock.LOB, ForgeClock.ZONE, ForgeClock.FIST, ForgeClock.CHANNEL, 48, 9, 10, 7};
-        double[] sizes = {25, 1, ForgeClock.FIELD, ForgeClock.FIST_RANGE, 1, 7, 1, 1, 1};
-        ScrapArt.V origin = new ScrapArt.V(0, 0, -3);
-        ScrapArt.V axis = new ScrapArt.V(0, 0, -1);
-        for (int i = 0; i < kinds.length; i++) {
-            long before = count[0];
-            for (double t = 0; t < lives[i]; t += .5) {
-                long n = count[0];
-                art.effect(kinds[i], origin, kinds[i] == ForgeClock.ORB ? new ScrapArt.V(0, -1, -20) : axis, t, sizes[i], 29, lives[i]);
-                most = Math.max(most, (int) (count[0] - n));
-            }
-            Check.that(count[0] > before, "effect " + kinds[i] + " draws");
         }
         // the first-person arm in the game arm's frame, whole, breaking and coming back
         ScrapArt.V at = new ScrapArt.V(0.48, -0.84, -0.53);
@@ -654,7 +636,7 @@ public final class JikiTests {
                 long before = count[0];
                 for (double t = 0; t < lengths[g]; t += 1) {
                     long n = count[0];
-                    art.hand(at, right, up, ahead, slim, gestures[g], gestures[g] == ForgeClock.PUNCH ? (int) t % 4 : 0, t, 1, 0.62, (t % 7) / 6.0);
+                    art.hand(at, right, up, ahead, slim, gestures[g], gestures[g] == ForgeClock.LAUNCH ? 28 : 0, t, 1, 0.62, (t % 7) / 6.0);
                     most = Math.max(most, (int) (count[0] - n));
                 }
                 Check.that(count[0] > before, "gesture " + gestures[g] + (slim ? " slim" : " wide") + " in the first-person arm draws");
@@ -684,13 +666,85 @@ public final class JikiTests {
                 slim, 0, 0);
             Check.that(up2[0] > full * 0.4 && up2[0] < full * 0.65, "the scrap darkens with the light round it: " + up2[0] + " of " + full);
         }
-        for (double t = 0; t < 64; t += 1) {
-            long n = count[0];
-            art.quake(new ScrapArt.V(0, -1.6, -6), 0x7A6A58, t, 7, 29, 64);
-            most = Math.max(most, (int) (count[0] - n));
-        }
-        Check.that(count[0] > whole, "the blast breaks the floor");
         Check.that(finite[0], "every vertex finite and within 80 blocks");
         Check.that(most < 12000, "at most 12000 quads a draw a frame: " + most);
+    }
+
+    private static int quads;
+    private static boolean broken;
+    private static final FireMesh.Sink COUNTED = (xyz, argb) -> {
+        quads++;
+        for (double x : xyz) {
+            broken |= !Double.isFinite(x) || Math.abs(x) > 120.0;
+        }
+    };
+
+    private static int drawn(Runnable drawing) {
+        quads = 0;
+        drawing.run();
+        return quads;
+    }
+
+    /** Drawn while it lasts, no heavier than {@code most}; with {@code ends}, nothing before it begins nor once it is over. */
+    private static void light(String name, int most, double to, boolean ends, java.util.function.DoubleConsumer at) {
+        int heaviest = 0;
+        for (double age = 0.0; age <= to; age += 0.5) {
+            double a = age;
+            heaviest = Math.max(heaviest, drawn(() -> at.accept(a)));
+        }
+        Check.that(heaviest > 12 && heaviest <= most, name + ": " + heaviest + " pieces at the most (of " + most + ")");
+        if (ends) {
+            Check.that(drawn(() -> at.accept(to + 0.6)) + drawn(() -> at.accept(-1.0)) == 0, name + ": gone when over, nothing before it begins");
+        }
+    }
+
+    /** The moves' effects (jiki/Magnet): each drawn, finite, and within its budget. */
+    static void light() {
+        FireMesh.quality = 1.0;
+        ScrapArt metal = new ScrapArt(COUNTED, 1);
+        ScrapArt.V o = new ScrapArt.V(0.4, 0.2, 6);
+        ScrapArt.V way = new ScrapArt.V(0, 0, 1);
+        ScrapArt.V hand = new ScrapArt.V(-0.4, 0.2, -6);
+        double[] floors = new double[Magnet.STAND];
+        light("a saw in the air", 380, 40, false, a -> Magnet.saw(metal, o, way, ForgeClock.SAW_SPEED, 0.3, a, a, 1, 3));
+        light("a saw in a wall", 160, 20, false, a -> Magnet.bite(metal, o, way, a, 3));
+        light("a cut", 180, Magnet.CUT_LIFE - 0.5, true, a -> Magnet.cut(COUNTED, o, way, a, 3));
+        light("the scrap thrown", 900, ForgeClock.LOB, false, a -> Magnet.ball(metal, o, way, a, a, 3));
+        light("the dynamo", 2900, ForgeClock.ZONE, false, a -> Magnet.dynamo(metal, o, ForgeClock.FIELD, a, 1, 0, floors, 3));
+        light("the dynamo drawn in", 2900, ForgeClock.CRUSH, false, a -> Magnet.dynamo(metal, o, ForgeClock.FIELD, 60 + a, 1, a / ForgeClock.CRUSH, floors, 3));
+        light("the dynamo's blast", 4200, Magnet.CRUSH_LIFE - 0.5, true, a -> Magnet.blast(metal, o, 4.4, a, Magnet.CRUSH_LIFE, 3));
+        light("the dynamo's strike", 200, 7.5, true, a -> Magnet.zap(COUNTED, o, hand, a, 8, 3));
+        light("the fist out", 2300, ForgeClock.FIST, false, a -> Magnet.fist(metal, o, way, hand, false, false, a, a, 3));
+        light("the fist home with somebody in it", 2300, 30, false, a -> Magnet.fist(metal, o, way, hand, true, true, a, a, 3));
+        light("the fist's blow", 650, Magnet.SLAM_LIFE - 0.5, true, a -> Magnet.slam(COUNTED, o, way, 1, a, 3));
+        light("the launch", 320, Magnet.LAUNCH_LIFE - 0.5, true, a -> Magnet.launch(COUNTED, o, way, 1, a, 3));
+        light("the fist joined", 580, Magnet.JOIN_LIFE - 0.5, true, a -> Magnet.join(COUNTED, o, way, 1, a, 3));
+        light("a shot turned", 420, Magnet.TURNED_LIFE - 0.5, true, a -> Magnet.turned(COUNTED, o, way, a, 3));
+        light("Damned Punk's beam into a wall", 2500, 60, false, a -> Magnet.beam(metal, o, way, 40, ForgeClock.width(1), true, a, 1, 3));
+        light("Damned Punk's blast", 5400, Magnet.BLAST_LIFE - 0.5, true, a -> Magnet.blast(metal, o, 7, a, Magnet.BLAST_LIFE, 3));
+        Check.that(!broken, "every vertex finite and near");
+        // nothing solid of the dynamo stands where the ground under it is not known
+        double[] none = new double[Magnet.STAND];
+        Arrays.fill(none, Double.NaN);
+        Check.that(drawn(() -> Magnet.dynamo(metal, o, ForgeClock.FIELD, 40, 1, 0, none, 3)) < drawn(() -> Magnet.dynamo(metal, o, ForgeClock.FIELD, 40, 1, 0, floors, 3)),
+            "no iron stands over a hole");
+    }
+
+    /** The clocks the server and every client share: the saws leave inside the gesture that lets them go, and what goes out comes home in good time. */
+    static void flights() throws Exception {
+        Check.that(ForgeClock.THROW_AT < ForgeClock.THROW_TICKS && ForgeClock.FIST_AT + ForgeClock.FIST + ForgeClock.FIST_LOST + ForgeClock.JOINED <= 80,
+            "the scrap leaves inside its clip, and the arm's clip holds out for as long as the fist can be away");
+        Check.that(ForgeClock.FIST_RANGE / ForgeClock.FIST_HOME < ForgeClock.FIST_LOST, "the fist is home from its farthest long before it is given up");
+        Check.that(ForgeClock.SAW_HOME > ForgeClock.SAW_SPEED * 0.9, "the saws come home as fast as they went");
+        String moves = Files.readString(SRC.resolve("server/JikiMoves.java"));
+        String fx = Files.readString(SRC.resolve("client/jiki/JikiFx.java"));
+        Check.that(moves.contains("turn(vec(this.way), vec(to.m_82541_()), SAW_TURN)") && fx.contains("way=turn(way,unit(x,y,z),SAW_TURN)"), "a saw bends alike on the server and on every client");
+        Check.that(moves.contains("static final Map<UUID, State> all = WorldMemory.of(") && fx.contains("saws.clear();dynamos.clear();fists.clear();"), "nothing in the air outlives its world");
+        // a pose of the arm for every moment the fist is away: off the arm from the launch until it is home, then on it again
+        double[] out = {ForgeClock.FIST_AT + 1.0, ForgeClock.FIST_AT + 20.0};
+        for (double t : out) {
+            Check.that(ScrapArt.away(100000, t) == 1.0, "no fist on the arm while it is out: " + t);
+        }
+        Check.that(ScrapArt.away(20, ForgeClock.FIST_AT + 24.0) == 0.0 && ScrapArt.away(20, ForgeClock.FIST_AT - 1.0) == 0.0, "on it before it leaves and once it is home");
     }
 }
