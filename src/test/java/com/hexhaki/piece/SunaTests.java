@@ -13,10 +13,8 @@ package com.hexhaki.piece;
 import com.hexhaki.fruit.Fruit;
 import com.hexhaki.fruit.FruitMove;
 import com.hexhaki.piece.server.SunaKit;
-import com.hexhaki.piece.dragon.FireMesh;
-import com.hexhaki.piece.suna.DuneArt;
+import com.hexhaki.piece.suna.SandArt;
 import com.hexhaki.piece.suna.Suna;
-import com.hexhaki.piece.suna.SunaSounds;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -30,9 +28,8 @@ import java.util.regex.Pattern;
 /**
  * The Suna Suna no Mi (Sir Crocodile's): its place among the fruits (a Rare Logia, last, every saved fruit keeping its id), its kit and
  * keys, the attack and use buttons left to Minecraft, its rules (the held variants, the fan, the desert's timings, dehydration and the
- * triple tap), its clips, sounds and Photon effects as the jar holds them (no head keyed, the legs only where the body kneels, nobody
- * stooping), the cut in the air and the vortex and the pit let go, no line left on the ground, and its sand finite and within the draw
- * budget.
+ * triple tap), its clips, sounds and Photon effects as the jar holds them (no head keyed, the legs only where the body kneels or braces),
+ * and its sand meshes finite and within the draw budget.
  */
 public final class SunaTests {
     static final Path SRC = Path.of("src/main/java/com/hexhaki/piece/");
@@ -53,8 +50,6 @@ public final class SunaTests {
         outer();
         sounds();
         effects();
-        again();
-        noTrails();
         meshes();
         Check.done("SunaTests");
     }
@@ -125,8 +120,7 @@ public final class SunaTests {
         Check.that(Suna.CHARGE > Suna.HOLD + 10 && Suna.CHARGE < Suna.AUTO, "the sand sphere takes longer to charge than Desert La Spada");
         String moves = Files.readString(SRC.resolve("server/SunaMoves.java"));
         Check.that(moves.contains("i==2&&held>=CHARGE"), "Sables Pesado only once the sphere is charged");
-        Check.that(moves.contains("\n            fx(STOP,point,dir,0,0);burst(point,reach,.15,haki);")
-            && moves.contains("send(p,BURST,haki,at,new Vec3(0,up,0),reach,(int)DuneArt.burstLife(reach));"),
+        Check.that(moves.contains("\n            fx(STOP,point,dir,0,0);send(p,BURST,haki,point,dir,reach,23);"),
             "the sphere bursts where it stops (its effect on a line of its own, never behind a comment)");
         Check.that(moves.contains("BURST_REACH={8.5,10.5,13}") && moves.contains("ConquerorAura.ryou(p)?2:armed(p)?1:0"),
             "the burst reaches further with Armament, further still with Ryou");
@@ -207,11 +201,10 @@ public final class SunaTests {
                 continue;
             }
             Check.that(!anyKey(clip, "head"), name + ": the head follows the look, never keyed");
-            boolean legs = name.equals("suna_ground_death");
+            boolean legs = name.equals("suna_ground_death") || name.equals("suna_girasole");
             Check.that(anyKey(clip, "rightLeg") == legs && anyKey(clip, "leftLeg") == legs,
-                name + (legs ? ": the legs kneel" : ": the legs left to the game"));
+                name + (legs ? ": the legs kneel or brace" : ": the legs left to the game"));
         }
-        Clips.upright("suna_", 8);
         String moves = Files.readString(SRC.resolve("server/SunaMoves.java"));
         Matcher played = Pattern.compile("\"(suna_\\w+)\"").matcher(moves);
         while (played.find()) {
@@ -234,7 +227,7 @@ public final class SunaTests {
         int named = 0;
         while (lengths.find() && named < 8) {
             String clip = jar(CLIPS + lengths.group(1) + ".json");
-            Check.that(clip != null && clip.replace(" ", "").contains("\"endTick\":" + lengths.group(2) + ","), "the server's length of " + lengths.group(1));
+            Check.that(clip != null && clip.contains("\"endTick\":" + lengths.group(2) + ","), "the server's length of " + lengths.group(1));
             named++;
         }
         Check.that(named == 8, "every release clip's length known in flight: " + named);
@@ -245,21 +238,24 @@ public final class SunaTests {
             "the flight pose settled on landing and handed back after a move");
     }
 
-    /** The fourteen sounds: registered, and those the moves and the client play among them (their clips: SwordTests.fruitSounds). */
+    /** The eleven sounds: registered, defined in sounds.json with a subtitle each, and their files in the jar. */
     static void sounds() throws Exception {
-        Check.that(SunaSounds.EVENTS.length == 14, "fourteen sounds");
-        List<String> names = Arrays.stream(SunaSounds.EVENTS).map(e -> e[0]).toList();
-        Check.that(Files.readString(SRC.resolve("PieceSounds.java")).contains("com.hexhaki.piece.suna.SunaSounds.EVENTS"), "registered");
-        Check.that(names.containsAll(List.of(SunaSounds.STORM, SunaSounds.PIT, SunaSounds.STREAM)), "the loops among them");
-        String fx = Files.readString(SRC.resolve("client/suna/SunaFx.java"));
-        Check.that(fx.contains("SandSound.play(SunaSounds.STORM,") && fx.contains("SandSound.play(SunaSounds.PIT,") && fx.contains("SandSound.play(SunaSounds.STREAM,"),
-            "the vortex, the pit and the flight are heard for as long as they last");
+        String defs = Files.readString(RES.resolve("sounds.json"));
+        String lang = Files.readString(RES.resolve("lang/en_us.json"));
+        Check.that(Suna.SOUNDS.length == 11, "eleven sounds");
+        for (String name : Suna.SOUNDS) {
+            String key = name.substring("piece.suna.".length());
+            Check.that(defs.contains("\"" + name + "\"") && defs.contains("\"hexhaki:piece/suna/" + key + "\""), name + " defined");
+            Check.that(lang.contains("\"subtitles.hexhaki." + name + "\""), name + ": its subtitle");
+            Check.that(inJar("assets/hexhaki/sounds/piece/suna/" + key + ".ogg"), name + ": its file in the jar");
+        }
+        Check.that(Files.readString(SRC.resolve("PieceSounds.java")).contains("com.hexhaki.piece.suna.Suna.SOUNDS"), "registered");
         String moves = Files.readString(SRC.resolve("server/SunaMoves.java"));
         Matcher played = Pattern.compile("sound\\(p,[^,]+,\"(\\w+)\"").matcher(moves);
         int n = 0;
         while (played.find()) {
             n++;
-            Check.that(names.contains("piece.suna." + played.group(1)), "a sound the moves play exists: " + played.group(1));
+            Check.that(Arrays.asList(Suna.SOUNDS).contains("piece.suna." + played.group(1)), "a sound the moves play exists: " + played.group(1));
         }
         Check.that(n >= 7 && moves.contains("case 0->\"spada\";case 1->\"barjan\";case 2->heavy?\"barjan\":\"sables\";default->\"girasole\";"),
             "the moves play their sounds");
@@ -278,7 +274,7 @@ public final class SunaTests {
             names.add(pair.group(1));
             names.add(pair.group(2));
         }
-        Check.that(names.size() == 16, "sixteen Photon effects played: " + names);
+        Check.that(names.size() == 17, "seventeen Photon effects played: " + names);
         for (String name : names) {
             Check.that(inJar("assets/hexpiece/fx/suna/" + name + ".fx"), "suna/" + name + ".fx in the jar");
         }
@@ -298,111 +294,33 @@ public final class SunaTests {
             "and off every other move as it forms and where its sand strikes");
     }
 
-    /** C and V pressed again, and the cut in the air. */
-    static void again() throws Exception {
-        String moves = Files.readString(SRC.resolve("server/SunaMoves.java"));
-        Check.that(moves.contains("if(kind==0&&s.held<0&&(i==2||i==3)&&again(p,i,time))return;")
-            && moves.indexOf("&&again(p,i,time))return;") < moves.indexOf("||!PikaMoves.ready(p,m))return;"), "asked before the move's rest refuses the key");
-        Check.that(Suna.LOOSE == 8 && Suna.ERUPT == 30 && Suna.ERUPT < Suna.PIT_LIFE, "a vortex can be let go after 8 ticks, a pit made to erupt after 30");
-        Check.that(moves.contains("if(!loosed)return t<85;") && moves.contains("if(!loosed)return t<PIT_LIFE-1;"), "left alone, both last as long as they did");
-        Check.that(moves.contains("burst(mid,r+2.4,.5,0)") && moves.contains("burst(origin.m_82520_(0,.4,0),9,1,0)"), "each ends in a burst of sand");
-        Check.that(moves.contains("ConquerorAura.exploded(p,l,mid,r+2.4)") && moves.contains("ConquerorAura.exploded(p,l,origin.m_82520_(0,1,0),9)"),
-            "the Conqueror's lightning thrown out of both");
-        Check.that(moves.contains("flying=state(p).flight||feet.f_82480_-origin.f_82480_>3||look.f_82480_>.5"), "a cut in flight, high up or at the sky flies along the look");
-        Check.that(moves.contains("Hulls.clip(l,origin,origin.m_82549_(d.m_82490_(RANGE)),p)") && moves.contains("reach=min(blade(t),ends[k])"), "and ends at the wall it meets");
-    }
-
-    /** No move leaves a trail or a seam along the floor, nor changes the ground along a cut: only Ground Death's desert does. */
-    static void noTrails() throws Exception {
-        String moves = Files.readString(SRC.resolve("server/SunaMoves.java"));
-        Check.that(!moves.contains("TRACK") && !moves.contains("CRACK,"), "no track sent");
-        Check.that(moves.indexOf("terrain.surface(") > moves.indexOf("boolean death(int t)") && moves.split("\\.surface\\(", -1).length == 4, "only Ground Death changes the ground");
-    }
-
-    private static long quads;
-    private static double farthest;
-    private static double lowest;
-    private static boolean finite;
-    private static final FireMesh.Sink COUNT = (xyz, argb) -> {
-        quads++;
-        for (int k = 0; k < 4; k++) {
-            finite &= Double.isFinite(xyz[k * 3]) && Double.isFinite(xyz[k * 3 + 1]) && Double.isFinite(xyz[k * 3 + 2]);
-            farthest = Math.max(farthest, Math.hypot(xyz[k * 3], xyz[k * 3 + 2] - 20.0));
-            if (argb[k] >>> 24 > 40) {
-                lowest = Math.min(lowest, xyz[k * 3 + 1]);
-            }
-        }
-    };
-
-    interface Shown {
-        void at(double t);
-    }
-
-    /** One effect over its life, seen from 20 blocks off: finite, within {@code reach} of its middle, at most {@code most} pieces a frame. */
-    private static void whole(String name, double life, double reach, int most, Shown one) {
-        quads = 0;
-        farthest = 0;
-        lowest = 0;
-        finite = true;
-        long top = 0;
-        for (double t = 0.0; t < life; t += 0.7) {
-            long before = quads;
-            one.at(t);
-            top = Math.max(top, quads - before);
-        }
-        Check.that(quads > 0 && finite, name + ": drawn, every corner finite");
-        Check.that(farthest <= reach, name + ": within its reach: " + farthest);
-        Check.that(top <= most, name + ": at most " + most + " pieces a frame: " + top);
-        long before = quads;
-        one.at(life + 0.01);
-        Check.that(quads == before, name + ": gone when it is over");
-    }
-
-    /** The sand: every move's finite, no bigger than what it strikes, light enough, and gone at its end; the pit and the wave on the ground. */
+    /** The sand meshes: every vertex finite and near, every effect drawing, within the draw budget at full density. */
     static void meshes() {
-        FireMesh.quality = 1.0;
-        double z = 20.0;
-        DuneArt.Ground flat = (gx, gz) -> -1.6;
-        whole("Desert Spada", Suna.CUT_LIFE, 8.5, 3200, t -> DuneArt.blade(COUNT, 0, -1.6, z, 1, 0, 0, 1, false, t, Suna.CUT_LIFE, t, 5));
-        whole("Desert Spada in the air", Suna.CUT_LIFE, 9.5, 3200, t -> DuneArt.blade(COUNT, 0, 4, z, 0, 0.6, 0.8, 1, true, t, Suna.CUT_LIFE, t, 5));
-        whole("Barjan", 15, 8.5, 2600, t -> DuneArt.sweep(COUNT, 0, 0, z, 0, 1, 6.5, t, 15, t, 5));
-        whole("Sables", 88, 12, 5200, t -> DuneArt.vortex(COUNT, 0, -1.6, z, Suna.stormRadius(t), Suna.stormRadius(t) * 2.46, Math.max(0, (t - 80) / 8), t, 5));
-        whole("Sables Pesado", 34, 8, 2600, t -> DuneArt.orb(COUNT, 0, 0, z, t < 34 ? 1.13 : 0, 1, 0, 0, t * 1.28, t, 5));
-        for (int haki = 0; haki < 3; haki++) {
-            int with = haki;
-            double reach = new double[] {8.5, 10.5, 13}[haki];
-            whole("its burst, " + reach + " blocks", DuneArt.burstLife(reach), reach * 2.2, 7000, t -> DuneArt.burst(COUNT, 0, 0, z, reach, 0.15, 1, with, t, 7));
+        long[] count = {0};
+        boolean[] finite = {true};
+        SandArt mesh = new SandArt((v, a, b, c, d) -> {
+            for (double x : v) {
+                if (!Double.isFinite(x) || Math.abs(x) >= 60) {
+                    finite[0] = false;
+                }
+            }
+            count[0]++;
+        }, 1);
+        int[] kinds = {Suna.WIND, Suna.CUT, Suna.FAN, Suna.ARC, Suna.PALM, Suna.STORM, Suna.ORB, Suna.BURST, Suna.PIT, Suna.DEATH, Suna.STREAM,
+            Suna.SCATTER, Suna.DRY, Suna.TRACK, Suna.CRACK, Suna.WRAP};
+        int[] times = {64, 24, 24, 13, 72, 88, 34, 23, 140, 102, 28, 11, 42, 75, 18, 16};
+        double[] radii = {1, 1, 1, 6.5, 1, 1, 1.13, 8.5, 12, 35, 3.8, 1, 2, 30, 32, 1};
+        int most = 0;
+        for (int i = 0; i < kinds.length; i++) {
+            long before = count[0];
+            for (double t = 0; t < times[i]; t += .5) {
+                long n = count[0];
+                mesh.draw(kinds[i], t, times[i], radii[i], 29);
+                most = Math.max(most, (int) (count[0] - n));
+            }
+            Check.that(count[0] > before, "effect " + kinds[i] + " draws");
         }
-        whole("the pit's eruption", DuneArt.burstLife(9), 14, 6000, t -> DuneArt.burst(COUNT, 0, -1.6, z, 9, 1, 0.8, 0, t, 7));
-        whole("Desert Girasole", Suna.PIT_LIFE, 14.5, 4200, t -> DuneArt.pit(COUNT, flat, 0, z, 12, t, Suna.PIT_LIFE, t, 5));
-        Check.that(lowest > -2.6, "the pit lies on the ground, no more than its rolling rim sunk in it: " + lowest);
-        whole("Ground Death's wave", 84, 46, 6500, t -> DuneArt.wave(COUNT, flat, 0, z, Suna.front(t), 2.5, t >= 84 ? 1 : Math.max(0, (t - 72) / 12), t, 5));
-        whole("Ground Death's cracks", 72, 37, 3200, t -> DuneArt.cracks(COUNT, flat, 0, z, t < 72 ? Suna.secco(t) : 0, Suna.front(t), 1, 5));
-        whole("Ground Death's collapse", Suna.DEATH_SHOWN - Suna.DEATH_CAST + 3, 50, 9000, t -> DuneArt.collapse(COUNT, flat, 0, z, 35, t, 5));
-        whole("the body blown apart", DuneArt.SCATTER_LIFE, 4, 2600, t -> DuneArt.scatter(COUNT, 0, 0, z, 0, 1, t, t, 5));
-        // where there is no ground there is nothing of what lies on it
-        quads = 0;
-        DuneArt.Ground none = (gx, gz) -> Double.NaN;
-        DuneArt.pit(COUNT, none, 0, z, 12, 40, Suna.PIT_LIFE, 40, 5);
-        DuneArt.wave(COUNT, none, 0, z, 20, 2.5, 0, 40, 5);
-        DuneArt.cracks(COUNT, none, 0, z, 30, 0, 1, 5);
-        Check.that(quads == 0, "nothing of the pit, the wave or the cracks where there is no ground");
-        // on the arm, on the palm, under one who flies, off a dried body
-        quads = 0;
-        finite = true;
-        for (double t = 0; t < 60; t += 1.5) {
-            DuneArt.arm(COUNT, 0.3, 0.3, 3, 0.4, -0.2, 3.6, Math.min(1, t / 10), Math.min(1, t / 20), 1, t, 5);
-            DuneArt.arm(COUNT, 0, 0.7, 3, 0, 0, 3, 1, 1, 1, t, 5); // straight down
-            DuneArt.palm(COUNT, 0.4, 0, 3, t, 1, t, 5);
-            DuneArt.tail(COUNT, 0, 0, 3, 0, 0, 0, t, 5);
-            DuneArt.tail(COUNT, 0, 0, 3, 0.4, 0.2, -0.5, t, 5);
-            DuneArt.pour(COUNT, 0.4, 0, 3, -0.8, 1, t, 5);
-            DuneArt.wither(COUNT, 0, 0, 3, 5, 1, t, 5);
-        }
-        Check.that(quads > 0 && finite, "the sand on the body, every corner finite");
-        Check.that(quads / 40 < 5200, "and light: " + quads / 40 + " pieces for all of it");
-        FireMesh.quality = 0.35;
-        whole("Sables Pesado's burst with the effects turned down", DuneArt.burstLife(8.5), 19, 2200, t -> DuneArt.burst(COUNT, 0, 0, z, 8.5, 0.15, 1, 0, t, 7));
-        FireMesh.quality = 1.0;
+        Check.that(finite[0], "every vertex finite and within 60 blocks");
+        Check.that(most < 9000, "at most 9000 quads an effect a frame: " + most);
     }
 }

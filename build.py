@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "1.8.2"
+VERSION = "1.8.3"
 # What a release of this version is called after its number (its GitHub releases' titles; "" for none): "HexPiece 1.0.0 Experimental".
 STAGE = "Experimental"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
@@ -245,8 +245,8 @@ NEW_PREFIXES = (
     # allosaurus_no_mi.png; tools/ryu_icon.py drew the first)
     "assets/hexhaki/allo/", "assets/hexhaki/textures/piece/allo/",
     "assets/hexhaki/models/item/ryu_ryu_no_mi.json", "assets/hexhaki/textures/item/ryu_ryu_no_mi.png",
-    # the Suna Suna no Mi (Sir Crocodile's): its item and icon (HexB1tDev's Suna pack, input/suna); four of its clips, its Photon
-    # effects and particle textures come out of the same pack (tools/suna_bake.py), the attacks' clips out of tools/suna_anims.py
+    # the Suna Suna no Mi (Sir Crocodile's): its item and icon (HexB1tDev's Suna pack, input/suna); its clips, sounds,
+    # Photon effects and particle textures come out of the same pack (tools/suna_bake.py)
     "assets/hexhaki/models/item/suna_suna_no_mi.json", "assets/hexhaki/textures/item/suna_suna_no_mi.png",
     # 6.7.7: the Jiki Jiki no Mi (Eustass Kid's): its item and icon (HexB1tDev's Jiki pack, input/jiki_v2); its cannon's clips, Photon
     # effects, particle textures and scrap rig come out of the same pack (tools/jiki_bake.py)
@@ -668,7 +668,7 @@ EXPECTED_NEKO_DEMISE_SHA256 = "7196f07e4f67b595c5c5299526048848134fadf8ea3c99028
 # changes between the forms with Extinction Event, their clips and the one texture they share, baked by tools/allo_bake.py
 RYU_PACK = ROOT / "input" / "ryu" / "HexPiece-Allosaurus-v31.zip"
 EXPECTED_RYU_SHA256 = "f6b80bf583001cc310f7830a621be9a6f7aa896df0c9b20ed0adf56c4947e867"
-# HexB1tDev's Suna pack (input/suna, kept unaltered) for the Suna Suna no Mi: four of its player clips, its Photon effects and their
+# HexB1tDev's Suna pack (input/suna, kept unaltered) for the Suna Suna no Mi: its player clips, sounds, Photon effects and their
 # particle textures, taken out of the pack's runtime resources by tools/suna_bake.py (the editor projects, the preview video and the
 # notes stay out of the jar)
 SUNA_PACK = ROOT / "input" / "suna" / "HexPiece-Suna-Suna-no-Mi-Complete.zip"

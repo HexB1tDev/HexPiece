@@ -12,8 +12,8 @@ package com.hexhaki.piece.allo;
 
 import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.gura.QuakeArt;
+import com.hexhaki.piece.matter.Clouds;
 import com.hexhaki.piece.matter.Matter;
-import com.hexhaki.piece.suna.SandMatter;
 
 /**
  * The Ryu Ryu no Mi's moves drawn as 3D geometry (FireMesh quads, the same as every fruit's), eye-relative, by client/allo/AlloFx and
@@ -268,7 +268,7 @@ public final class AlloArt {
     private static void cloud(FireMesh.Sink sink, Matter of, double x, double y, double z, double big, double u, double time, int seed) {
         double was = FireMesh.quality;
         FireMesh.quality = was * 0.55; // many of them at once, each in motion: a coarser cut is enough
-        SandMatter.cloud(of, sink, x, y, z, big, 0.82, 4.5 + 0.9 * u, Matter.smooth((u - 0.25) / 0.75), 0.95 * Math.min(1.0, 2.6 * (1.0 - u)), time, seed);
+        Clouds.cloud(of, sink, x, y, z, big, 0.82, 4.5 + 0.9 * u, Matter.smooth((u - 0.25) / 0.75), 0.95 * Math.min(1.0, 2.6 * (1.0 - u)), time, seed);
         FireMesh.quality = was;
     }
 

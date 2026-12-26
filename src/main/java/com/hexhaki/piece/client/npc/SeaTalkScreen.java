@@ -49,8 +49,8 @@ public final class SeaTalkScreen extends Screen {
     private static final int VOICE = 5;
 
     final int npc;
+    /** Their skin; the portrait is a still picture (the sheets of shut eyes hold nothing but the lids). */
     private final ResourceLocation face;
-    private final ResourceLocation closed;
     /** How many letters had come at the last frame: the voice is heard as they do. */
     private int spoken;
     private final long openedAt = System.currentTimeMillis();
@@ -63,11 +63,10 @@ public final class SeaTalkScreen extends Screen {
     private long deltaAt;
     private boolean left;
 
-    SeaTalkScreen(int npc, ResourceLocation face, ResourceLocation closed, SeaTalkView.Model model, int[] choices) {
+    SeaTalkScreen(int npc, ResourceLocation face, SeaTalkView.Model model, int[] choices) {
         super(Component.m_237113_("Talk"));
         this.npc = npc;
         this.face = face;
-        this.closed = closed;
         this.model = model;
         this.choices = choices;
         this.regardShown = model.regard();
@@ -113,8 +112,7 @@ public final class SeaTalkScreen extends Screen {
         }
         String side = m.speaker() == 0 ? "pirate" : m.speaker() == 1 ? "marine" : m.speaker() == 3 ? "child" : "civilian";
         String skin = "textures/piece/npc/" + side + "_" + m.look();
-        minecraft.m_91152_(new SeaTalkScreen(m.npc(), ResourceLocation.m_214293_("hexhaki", skin + ".png"), ResourceLocation.m_214293_("hexhaki", skin + "_closed.png"),
-            model, m.choices()));
+        minecraft.m_91152_(new SeaTalkScreen(m.npc(), ResourceLocation.m_214293_("hexhaki", skin + ".png"), model, m.choices()));
     }
 
     /** A talk that waited for another screen to close opens. */
@@ -170,8 +168,7 @@ public final class SeaTalkScreen extends Screen {
     public void m_88315_(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         Minecraft minecraft = Minecraft.m_91087_();
         this.voice(minecraft);
-        boolean shut = com.hexhaki.piece.npc.Blinks.shut(this.npc * 31 + 7, this.seconds(this.openedAt) * 20.0);
-        GuiCanvas canvas = new GuiCanvas(graphics, minecraft.f_91062_, shut ? this.closed : this.face, 128);
+        GuiCanvas canvas = new GuiCanvas(graphics, minecraft.f_91062_, this.face, 128);
         SeaTalkView.draw(canvas, this.f_96543_, this.f_96544_, this.model, mouseX, mouseY, this.seconds(this.openedAt), this.motion());
     }
 

@@ -5762,12 +5762,8 @@
     "subtitle": "subtitles.hexhaki.piece.suna.spada",
     "sounds": [
       {
-        "name": "hexhaki:piece/suna/spada1",
-        "attenuation_distance": 40
-      },
-      {
-        "name": "hexhaki:piece/suna/spada2",
-        "attenuation_distance": 40
+        "name": "hexhaki:piece/suna/spada",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -5775,12 +5771,8 @@
     "subtitle": "subtitles.hexhaki.piece.suna.barjan",
     "sounds": [
       {
-        "name": "hexhaki:piece/suna/barjan1",
-        "attenuation_distance": 32
-      },
-      {
-        "name": "hexhaki:piece/suna/barjan2",
-        "attenuation_distance": 32
+        "name": "hexhaki:piece/suna/barjan",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -5789,7 +5781,7 @@
     "sounds": [
       {
         "name": "hexhaki:piece/suna/sables",
-        "attenuation_distance": 40
+        "attenuation_distance": 24
       }
     ]
   },
@@ -5797,12 +5789,8 @@
     "subtitle": "subtitles.hexhaki.piece.suna.pesado",
     "sounds": [
       {
-        "name": "hexhaki:piece/suna/pesado1",
-        "attenuation_distance": 64
-      },
-      {
-        "name": "hexhaki:piece/suna/pesado2",
-        "attenuation_distance": 64
+        "name": "hexhaki:piece/suna/pesado",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -5811,7 +5799,7 @@
     "sounds": [
       {
         "name": "hexhaki:piece/suna/girasole",
-        "attenuation_distance": 40
+        "attenuation_distance": 24
       }
     ]
   },
@@ -5829,7 +5817,7 @@
     "sounds": [
       {
         "name": "hexhaki:piece/suna/wave",
-        "attenuation_distance": 64
+        "attenuation_distance": 40
       }
     ]
   },
@@ -5838,7 +5826,7 @@
     "sounds": [
       {
         "name": "hexhaki:piece/suna/collapse",
-        "attenuation_distance": 96
+        "attenuation_distance": 40
       }
     ]
   },
@@ -6627,34 +6615,6 @@
       {
         "name": "hexhaki:piece/mera/nova2",
         "attenuation_distance": 96
-      }
-    ]
-  },
-  "piece.suna.storm": {
-    "subtitle": "subtitles.hexhaki.piece.suna.storm",
-    "sounds": [
-      {
-        "name": "hexhaki:piece/suna/storm",
-        "attenuation_distance": 40
-      }
-    ]
-  },
-  "piece.suna.pit": {
-    "subtitle": "subtitles.hexhaki.piece.suna.pit",
-    "sounds": [
-      {
-        "name": "hexhaki:piece/suna/pit",
-        "attenuation_distance": 40
-      }
-    ]
-  },
-  "piece.suna.stream": {
-    "subtitle": "subtitles.hexhaki.piece.suna.stream",
-    "sounds": [
-      {
-        "name": "hexhaki:piece/suna/stream",
-        "volume": 0.5,
-        "attenuation_distance": 24
       }
     ]
   },

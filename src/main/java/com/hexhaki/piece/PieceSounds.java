@@ -81,9 +81,8 @@ public final class PieceSounds {
             String name = event[0];
             BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
         }
-        // the Suna Suna no Mi's (suna/SunaSounds)
-        for (String[] event : com.hexhaki.piece.suna.SunaSounds.EVENTS) {
-            String name = event[0];
+        // the Suna Suna no Mi's (HexB1tDev's Suna pack, input/suna: suna/Suna.SOUNDS)
+        for (String name : com.hexhaki.piece.suna.Suna.SOUNDS) {
             BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
         }
         // the Ryu Ryu no Mi, Model: Allosaurus's own (allo/AlloSounds)

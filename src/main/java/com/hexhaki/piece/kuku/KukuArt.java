@@ -11,9 +11,9 @@
 package com.hexhaki.piece.kuku;
 
 import com.hexhaki.piece.dragon.FireMesh;
+import com.hexhaki.piece.matter.Clouds;
 import com.hexhaki.piece.matter.Matter;
 import com.hexhaki.piece.mera.FlameArt;
-import com.hexhaki.piece.suna.SandMatter;
 
 /**
  * What the Kuku Kuku no Mi's cooking looks like: the flare a cook tosses a pan in ({@link #flambe}: the mod's own chunky fire), the steam off
@@ -112,7 +112,7 @@ public final class KukuArt {
     /** One puff of steam {@code r} round, {@code torn} (0 whole, 1 gone). */
     private static void puff(FireMesh.Sink sink, double x, double y, double z, double r, double torn, double alpha, double time, int seed) {
         if (alpha > 0.01 && r > 0.02 && torn < 1.0) {
-            SandMatter.cloud(STEAM, sink, x, y, z, r, 0.95, 5.0, torn, alpha, time, seed);
+            Clouds.cloud(STEAM, sink, x, y, z, r, 0.95, 5.0, torn, alpha, time, seed);
         }
     }
 

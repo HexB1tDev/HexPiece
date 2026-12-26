@@ -54,6 +54,9 @@ public final class VoiceTests {
                 }
             }
         }
+        // the portrait of a talk is a still picture: a sheet of shut eyes is no face, only the lids drawn over one
+        String talk = src("client/npc/SeaTalkScreen.java");
+        Check.that(!talk.contains("_closed") && !talk.contains("Blinks.") && talk.contains("minecraft.f_91062_, this.face, 128)"), "the portrait never changes for a blink");
         Check.done("VoiceTests");
     }
 }

@@ -22,7 +22,7 @@ import java.util.Map;
 
 /**
  * A conversation (pure: tools/preview/UiPreview renders it), in the mod's dark glass and brass (ui/DeckUi). The one talking stays in sight,
- * left of the middle (client/npc/SeaTalkScreen turns the view); along the foot the box they speak in: their face, which blinks and wears
+ * left of the middle (client/npc/SeaTalkScreen turns the view); along the foot the box they speak in: their portrait, which wears
  * their mood, their name and what they are, how they stand with the player (the family's five hearts, anybody else's bar) and what they
  * believe in once it is known, then their words, typed out as they say them, what they do set softer. What it is about stands over the box.
  * The answers stand in a column on the right, each with its number, its symbol, and, where it takes a side, the name of the ideal it

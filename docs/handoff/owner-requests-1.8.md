@@ -88,6 +88,8 @@ Murakumogiri last ("literally only after everything else is done"), then "the fi
     still clash, but it's going to be really hard for the user. While during the clash, both users their fists are clashed against each other
     [...] look at how Rob Lucci and Gear 5 Luffy clashed with their fists." Order: after 3 (Legend ranks) and 4 (clashes that scale), whose
     numbers decide it; before 19, which stays the last.
+    Added the same day: the punch is chargeable, "a tap version and a hold version. The hold deals way more damage [...] and it goes further,
+    and it's just overall larger." Haki and [Ryou] enlarge both.
 26. (added 2026-12-26, critical, with a picture: a health bar at 20 / 820) "upon reaching the 20 HP, which is the base Minecraft health, your health no
     longer goes up. It does not regenerate. Not to mention that when you're out of combat, your health should regenerate significantly faster.
     So if you're not in combat for over a minute, then it should be way faster [...] I'm not saying instant, but like on 50s, like 50 plus 50
@@ -102,6 +104,8 @@ Murakumogiri last ("literally only after everything else is done"), then "the fi
     think I'm gonna be able to do. Can you do that?" Answered: yes; new hulls beside the present ones, which stay untouched; one garden ship
     first, shown to him before any other; players only; the stairs under the doors, free turning of decorations with a preview; double beds
     (his own Blockbench models are welcome).
+28. (added 2026-12-26) "In the dialog box, when you're talking to an NPC, whenever the NPC blinks, the profile picture [...] it's flashing and it just
+    shows like a bit of their eyes and the rest is just gray. [...] the picture should be still."
 
 Done:
 - 1 (1.8.1): server/PoseGuard ends every repeating pose that nothing keeps (style/ClipLayers.keeper says what keeps which); the tap of the
@@ -115,3 +119,6 @@ Done:
 - 10 (1.8.2): ConquerorGust.meet: two taps against each other burst between their users, no clash.
 - 14 (1.8.2): server/Voice: a player's own people are heard only in sight; a partner aboard or next door calls the name first, to the player alone.
 - 18 (1.8.2): client/npc/CosyLook.worn: carried in what they were picked up in; nobody changes in somebody's arms.
+- 28 (1.8.3): SeaTalkScreen drew the portrait from the sheet of shut eyes (the lids alone) for a blink; the portrait is still now.
+- 8 (1.8.3): the Suna Suna no Mi of 1.6.4 back whole (moves, meshes, clips, sounds, texts), its back bent no further than ten degrees; the dust
+  clouds other effects use are matter/Clouds now.

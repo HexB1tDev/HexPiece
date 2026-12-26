@@ -12,8 +12,8 @@ package com.hexhaki.piece.haki;
 
 import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.lucci.FangArt;
+import com.hexhaki.piece.matter.Clouds;
 import com.hexhaki.piece.matter.Matter;
-import com.hexhaki.piece.suna.SandMatter;
 
 /**
  * The Conqueror's gust, G tapped, drawn in 3D (pure: FireMesh's quads; client/haki/GustFx draws it, tools/preview/WillShots renders it): a
@@ -211,7 +211,7 @@ public final class GustArt {
             double cz = z + (nz * side * lean * 0.75 + (D[2] * Math.cos(a) + D[5] * Math.sin(a)) * across) * d;
             r = Math.min(r, (Math.sqrt(cx * cx + cy * cy + cz * cz) - 0.7) * 0.3); // (never over the eyes of whoever stands in it)
             if (r > 0.05 && left > 0.0) {
-                SandMatter.cloud(side < 0.0 ? one : two, sink, cx, cy, cz, r, 0.95, 5.4 - 1.2 * p, smooth(1.0 - left), 0.8 * Math.min(1.0, 1.6 * left),
+                Clouds.cloud(side < 0.0 ? one : two, sink, cx, cy, cz, r, 0.95, 5.4 - 1.2 * p, smooth(1.0 - left), 0.8 * Math.min(1.0, 1.6 * left),
                     age * 0.6, s);
             }
         }

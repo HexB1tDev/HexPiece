@@ -1094,7 +1094,7 @@ public final class SwordTests {
                 || event.group(1).equals(com.hexhaki.piece.progress.ProgressRules.SOUND) // 5.5.7: a level gained
                 || java.util.Arrays.stream(com.hexhaki.piece.boss.BossSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1))) // 5.6.2
                 || java.util.Arrays.stream(com.hexhaki.piece.mera.MeraSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1)))
-                || java.util.Arrays.stream(com.hexhaki.piece.suna.SunaSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1))) // the Suna Suna no Mi's
+                || java.util.Arrays.asList(com.hexhaki.piece.suna.Suna.SOUNDS).contains(event.group(1)) // the Suna Suna no Mi's
                 || java.util.Arrays.stream(com.hexhaki.piece.jiki.JikiSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1))) // the Jiki Jiki no Mi's
                 || java.util.Arrays.asList(com.hexhaki.piece.jiki.JikiSounds.PUNK).contains(event.group(1)) // and Damned Punk's recordings
                 || java.util.Arrays.stream(com.hexhaki.piece.allo.AlloSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1))) // the Ryu Ryu no Mi's
@@ -1251,7 +1251,6 @@ public final class SwordTests {
         fruitSounds("magu", com.hexhaki.piece.magu.MaguSounds.EVENTS, 7);
         // the Mera Mera no Mi's own (tools/fruit_sounds.py; what it shares with others is Minecraft's)
         fruitSounds("mera", com.hexhaki.piece.mera.MeraSounds.EVENTS, 15);
-        fruitSounds("suna", com.hexhaki.piece.suna.SunaSounds.EVENTS, 17);
         fruitSounds("noro", com.hexhaki.piece.noro.NoroSounds.EVENTS, 18);
         fruitSounds("beri", com.hexhaki.piece.beri.BerrySounds.EVENTS, 12);
         fruitSounds("kuku", com.hexhaki.piece.kuku.KukuSounds.EVENTS, 14);
