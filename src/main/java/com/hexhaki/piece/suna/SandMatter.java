@@ -17,7 +17,7 @@ import com.hexhaki.piece.dragon.FireMesh;
  * tear apart, thin dust, loose grains. Everything is relative to the eye, only what faces it is made, and what is far or small is made
  * coarser.
  */
-final class SandMatter {
+public final class SandMatter {
     private SandMatter() {
     }
 
@@ -52,6 +52,9 @@ final class SandMatter {
 
     /** Sand of {@code tone} (0 the deepest shadow, 8 full sunlight). */
     static int sand(double tone, double alpha) {
+        if (paint != null) {
+            return paint.light(tone, alpha);
+        }
         double t = Math.max(0.0, Math.min(SAND.length - 1.001, tone));
         int i = (int) t;
         return FireMesh.argb(alpha, FireMesh.mix(SAND[i], SAND[i + 1], t - i));
@@ -217,7 +220,18 @@ final class SandMatter {
                 K[at] = sand(tone - 1.9 + 2.1 * (0.9 * dy + 0.35 * dx) + 1.3 * big + 3.0 * lobe, alpha * whole * edge);
             }
         }
-        sheet(sink, around, down, seed, 0.22);
+        sheet(sink, around, down, seed, paint == null ? 0.22 : 0.05);
+    }
+
+    /** What a cloud is painted with while {@link #cloud} draws it; null: sand. */
+    private static com.hexhaki.piece.matter.Matter paint;
+
+    /** {@link #billow} in any other matter's colours (the dust a blow throws up). */
+    public static void cloud(com.hexhaki.piece.matter.Matter of, FireMesh.Sink sink, double x, double y, double z, double radius, double tall, double tone, double torn, double alpha, double time,
+        int seed) {
+        paint = of;
+        billow(sink, x, y, z, radius, tall, tone, torn, alpha, time, seed);
+        paint = null;
     }
 
     /** Dust hanging in the air: thin, soft at its edges, seen through. */

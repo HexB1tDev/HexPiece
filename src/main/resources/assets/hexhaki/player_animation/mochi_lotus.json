@@ -975,7 +975,7 @@
     "tick": 41,
     "easing": "inexpo",
     "body": {
-     "bend": 14.0
+     "bend": 9.0
     }
    },
    {
@@ -1080,7 +1080,7 @@
     "tick": 45,
     "easing": "linear",
     "body": {
-     "bend": 14.0
+     "bend": 9.0
     }
    },
    {

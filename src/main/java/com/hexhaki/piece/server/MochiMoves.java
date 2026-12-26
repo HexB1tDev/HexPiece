@@ -36,13 +36,11 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 3.6.3 (the owner: "I WANT THE OTHER MOVES, all of them, I want yours gone", after sending the Fruit Battlegrounds wiki's Dough and
- * DoughV2 pages; their answers: "Dough base + V2 awakened", keep only the left-click punches): the Mochi Mochi no Mi's moves, rebuilt
- * on the reference's moveset (docs/handoff/next-ai-3.6.0.md M and N) in our own art. The base kit: LMB Mochi Punch, Z Grilled Mochi
- * (held), X Mochi Muddle, C Lotus Mochi Combo, V Chestnut Mochi, B Mochi Anemone (held), N Buzz Cut Mochi; M the Awakening (its own set
- * comes in the next version). The server decides every hit and sends one small message for each thing to draw (S2CUoFx kinds 256 to
- * 319); every client builds the mochi itself (client/mochi/MochiFx, mochi/MochiDraw). With Armament on, every fist and its arm is
- * Haki-black and hits a quarter harder; the Conqueror's lightning (POINT ONE) at every strike and out of every blast.
+ * The Mochi Mochi no Mi's moves, rebuilt on the reference's moveset (docs/handoff/next-ai-3.6.0.md M and N) in our own art. The base kit:
+ * LMB Mochi Punch, Z Grilled Mochi (held), X Mochi Muddle, C Lotus Mochi Combo, V Chestnut Mochi, B Mochi Anemone (held), N Buzz Cut Mochi;
+ * M the Awakening (its own set of moves: MochiKit.AWAKENED). The server decides every hit and sends one small message for each thing to draw
+ * (S2CUoFx kinds 256 to 319); every client builds the mochi itself (client/mochi/MochiFx, mochi/MochiDraw). With Armament on, every fist
+ * and its arm is Haki-black and hits a quarter harder; the Conqueror's lightning (POINT ONE) at every strike and out of every blast.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class MochiMoves {
@@ -91,16 +89,14 @@ public final class MochiMoves {
     static final int M_SLOT = 41;
 
     /** The punches: every so many ticks, how far, how wide, how hard. */
-    /** 4.8.2 (the owner: "a slower M1 that reaches like further"): was every 8 ticks, 6 blocks. */
     static final int PUNCH_EVERY = 14;
     public static final double PUNCH_REACH = 10.0;
     static final double PUNCH_ARC = 20.0;
     static final float PUNCH_DAMAGE = 5.0F;
     /**
-     * Grilled Mochi (the owner, for this move as the old C: "should be held, the longer its held the bigger the explosion, only 1 arm should
-     * be pointed, no other part of the body should be animated"): full at {@link #YAKI_FULL} ticks, let go by itself at {@link #YAKI_MOST};
-     * its explosion from {@link #YAKI_RADIUS_LEAST} (a tap) to {@link #YAKI_RADIUS_MOST} (full); a body it meets carried on it for
-     * {@link #GRILLED_CARRY} ticks before it bursts.
+     * Grilled Mochi: full at {@link #YAKI_FULL} ticks, let go by itself at {@link #YAKI_MOST}; its explosion from {@link
+     * #YAKI_RADIUS_LEAST} (a tap) to {@link #YAKI_RADIUS_MOST} (full); a body it meets carried on it for {@link #GRILLED_CARRY} ticks
+     * before it bursts.
      */
     public static final int YAKI_FULL = 60;
     public static final int YAKI_MOST = 100;
@@ -143,7 +139,7 @@ public final class MochiMoves {
     /** The owner: "should have a wider range. It should be wider" (was 3.4). */
     public static final double ANEMONE_RADIUS = 6.0;
     static final int ANEMONE_EVERY = 3;
-    /** Buzz Cut Mochi: how far and how long the wheel rolls, its size; five minutes' cooldown (the owner's own word for it). */
+    /** Buzz Cut Mochi: how far and how long the wheel rolls, its size; five minutes' cooldown. */
     /**
      * 3.6.3: Buzz Cut Mochi's phases (kind WHEEL, bx): the roll begins (ticks the most it rolls), it ends with no one met (unrolls),
      * caught (x, y, z the user's feet, by the yaw they faced, id the first one caught), the slam's ground (x, y, z), the swing's blow
@@ -155,11 +151,13 @@ public final class MochiMoves {
     public static final int BUZZ_GROUND = 3;
     public static final int BUZZ_BLOW = 4;
     public static final int BUZZ_STUCK = 6;
-    /** The most Buzz Cut Mochi carries on its ball, the swing's blow and the slam's (the slam the far harder: the owner's word). */
+    /** The most Buzz Cut Mochi carries on its ball, the swing's blow and the slam's (the slam the far harder). */
     static final int BUZZ_MOST = 6;
     static final float BUZZ_BLOW_HURT = 8.0F;
     static final float BUZZ_SLAM_HURT = 32.0F;
     public static final int BUZZ_COOLDOWN = 6000;
+    /** Its rest when the wheel met nobody. */
+    public static final int BUZZ_MISS_COOLDOWN = 600;
     /**
      * 3.6.6: Scorching Buzz Cut (awakened N, held; the reference: "rolling the opponent over (If the user holds the move). If the user
      * stops holding the move, they will begin to swing their arm ... before finally slamming them down with a larger AOE"): the burning
@@ -211,6 +209,8 @@ public final class MochiMoves {
     static final float LASSO_CATCH_HURT = 2.5F;
     public static final float LASSO_ARRIVE_HURT = 7.0F;
     static final int LASSO_COOL = 200;
+    /** Ticks between two passes of the whirled loop overhead (a turn: 2 pi / MochiV2.LASSO_SPIN). */
+    static final int LASSO_ROUND = 10;
     /** How far off the look's line (blocks a block along it, past half the body's width and 0.6) the lasso still catches. */
     static final double LASSO_AIM = 0.05;
     /** Held a moment where they land in front of the user (the reference: "allowing itself as a combo extender"). */
@@ -351,8 +351,8 @@ public final class MochiMoves {
     // ------------------------------------------------------------------------------------------------------ 3.6.4: the Awakening
 
     /**
-     * M: the Awakening on or off (the owner: "Dough base + V2 awakened"): while it is on the keys are the reference's DoughV2 kit
-     * (MochiKit.AWAKENED) and the left click is the game's own punch. A burst of dough and magenta Haki round the user as it comes on.
+     * M: the Awakening on or off: while it is on the keys are the reference's DoughV2 kit (MochiKit.AWAKENED) and the left click is the
+     * game's own punch. A burst of dough and magenta Haki round the user as it comes on.
      */
     static void awaken(ServerPlayer player, State s, long now) {
         if (!s.awakened && !ItoMoves.ready(player, MochiKit.AWAKEN)) {
@@ -372,7 +372,7 @@ public final class MochiMoves {
             s.busyUntil = now + 8;
         }
         fx(player, AWAKEN, ++seeds, player.m_20182_(), Vec3.f_82478_, s.awakened ? 1 : 0, 0, 0, 0);
-        sound(player, player.m_20182_(), MochiSounds.SQUISH, 1.3F, s.awakened ? 0.75F : 1.1F);
+        sound(player, player.m_20182_(), s.awakened ? MochiSounds.AWAKEN : MochiSounds.SQUISH, 1.3F, 1.0F);
     }
 
     /** A key (Z to N) while awakened: the DoughV2 move in its place. */
@@ -401,7 +401,7 @@ public final class MochiMoves {
             scorch(player, s, now);
             return;
         }
-        // 3.6.4 (the owner: "Release fixes now"): the left click's swings are in; the six others are being built
+        // a key of the awakened kit without a move of its own does nothing
         for (com.hexhaki.fruit.FruitMove move : MochiKit.AWAKENED) {
             if (move.slot() == slot && move != MochiKit.AWAKEN) {
                 return;
@@ -541,11 +541,8 @@ public final class MochiMoves {
      * front of the user, hurt and held a moment (a combo extender).
      */
     /**
-     * X awakened, held (4.8.2, the owner: "Elastic lasso ... should be a held move ... While swinging while holding the key, the lasso
-     * should be ... on top of the player, like the arm like pointed up, and also swinging a little bit, like in the same direction that
-     * the lasso is going. And the more the player spins, the more range it gets ... up to 100 blocks max, like on the full charge"):
-     * the lasso whirled over the head while X is held (MochiV2.lassoReach: 14 blocks growing to 100 at MochiV2.LASSO_FULL), thrown when
-     * it is let go (or at MochiV2.LASSO_MOST).
+     * X awakened, held: the lasso whirled over the head while X is held (MochiV2.lassoReach: 14 blocks growing to 100 at
+     * MochiV2.LASSO_FULL), thrown when it is let go (or at MochiV2.LASSO_MOST).
      */
     static void lasso(ServerPlayer player, State s, long now) {
         if (s.lassoSince >= 0 || !ItoMoves.ready(player, MochiKit.LASSO)) {
@@ -567,8 +564,7 @@ public final class MochiMoves {
         ItoMoves.cool(player, MochiKit.LASSO, LASSO_COOL);
         animate(player, "mochi_lasso");
         Vec3 look = player.m_20154_();
-        // the owner: "it's auto catching targets without me actually aiming for them": only whom the crosshair is on (LASSO_AIM: about a
-        // block of give 10 blocks off, three 50 off), never anyone in a wide cone round the look
+        // only whom the crosshair is on (LASSO_AIM: about a block of give 10 blocks off, three 50 off), never anyone in a wide cone
         LivingEntity aimed = PikaMoves.aimed(player, reach, LASSO_AIM);
         Vec3 aim = aimed != null ? StyleCombat.middle(aimed) : ItoMoves.chest(player).m_82549_(look.m_82490_(reach));
         fx(player, LASSO, aimed != null ? aimed.m_19879_() : -1, aim, look, LASSO_THROWN, 0, reach, 0);
@@ -582,6 +578,7 @@ public final class MochiMoves {
                 return;
             }
             hit(player, aimed, LASSO_CATCH_HURT, Vec3.f_82478_);
+            sound(player, StyleCombat.middle(aimed), MochiSounds.SQUISH, 1.0F, 1.25F);
             if (com.hexhaki.piece.boss.BossGuard.immovable(aimed)
                 || !CrowdControl.allow(aimed, player, (int) (MochiV2.LASSO_HOLD + MochiV2.LASSO_PULL))) {
                 return; // a boss (or a player pulled in again and again by players: the shared hard-control ladder) is hurt, not pulled
@@ -606,6 +603,14 @@ public final class MochiMoves {
         Vec3 feet = player.m_20182_();
         LivingEntity aimed = PikaMoves.aimed(player, MochiV2.OBL_RANGE, 0.9);
         Vec3 there = aimed != null ? aimed.m_20182_() : grounded(player, ItoMoves.looked(player, MochiV2.OBL_RANGE));
+        // (somebody a little off the ground is taken from the ground under them)
+        Vec3 under = ItoMoves.ground((ServerLevel) player.m_9236_(), there, 1.0, 3.0);
+        there = under != null ? under : there;
+        oblivion(player, feet, there);
+    }
+
+    /** Oblivion's beats, from the user's feet to the place it wells up at. */
+    private static void oblivion(ServerPlayer player, Vec3 feet, Vec3 there) {
         animate(player, "mochi_oblivion");
         fx(player, OBLIVION, ++seeds, feet, there.m_82546_(feet), 0, 0, 0, 0);
         later(player, (int) MochiV2.OBL_STOMP, () -> {
@@ -619,7 +624,7 @@ public final class MochiMoves {
                 hit(player, body, OBL_GRAB_HURT, Vec3.f_82478_);
                 stick(player, body, (int) (MochiV2.OBL_BURST - MochiV2.OBL_GRAB) + 2, false);
             }
-            sound(player, there, MochiSounds.SQUISH, 1.3F, 0.9F);
+            sound(player, there, MochiSounds.FOLD, 1.3F, 0.95F);
         });
         later(player, (int) MochiV2.OBL_BURST, () -> {
             boolean coat = coated(player);
@@ -719,7 +724,7 @@ public final class MochiMoves {
                 hit(this.owner, this.body, LASSO_ARRIVE_HURT, f.m_82490_(0.15));
                 stick(this.owner, this.body, LASSO_STUN);
                 fx(this.owner, LASSO, 0, StyleCombat.middle(this.body), f, LASSO_ARRIVED, 0, 0, 0);
-                sound(this.owner, StyleCombat.middle(this.body), MochiSounds.SLAM, 1.0F, 1.2F);
+                sound(this.owner, StyleCombat.middle(this.body), MochiSounds.PUNCH, 1.4F, 0.8F);
                 return true;
             }
             // pulled along the band, a little lifted off the ground in the middle of the pull (as the band snaps taut)
@@ -739,7 +744,7 @@ public final class MochiMoves {
      */
     static void power(ServerPlayer player, State s, long now) {
         if (now < s.powerUntil) {
-            // the owner: "whenever recasting the move, it should like cancel it ... it goes on cooldown"
+            // cast again while the donuts are out: they are put away and the move rests
             powerEnd(player, s);
             ItoMoves.cool(player, MochiKit.POWER, POWER_COOL);
             sound(player, ItoMoves.chest(player), MochiSounds.SQUISH, 0.9F, 1.2F);
@@ -853,8 +858,7 @@ public final class MochiMoves {
         State s = state(player);
         long now = now(player);
         if (s.awakened) {
-            // the owner: "I don't want the M1s. I just want default Minecraft M1s ... I don't want this trident": awakened, the left
-            // click is the game's own (client/mochi/MochiFx.vanillaPunch); only Power Mochi's donuts still take it while they are out
+            // awakened, the left click is the game's own (client/mochi/MochiFx.vanillaPunch); only Power Mochi's donuts still take it while they are out
             if (now < s.powerUntil) {
                 powerPunch(player, s, now);
             }
@@ -973,8 +977,7 @@ public final class MochiMoves {
                     Vec3 u = this.step.m_82541_();
                     double along = Math.max(0.0, Math.min(this.step.m_82553_(), d.m_82526_(u)));
                     if (d.m_82546_(u.m_82490_(along)).m_82553_() < 1.3) {
-                        // 3.6.3 (the owner's reference: "If it hits or runs into an enemy, it will hit the enemy and then push them along with
-                        // the projectile"): struck, then carried on the fist until it explodes
+                        // struck, then carried on the fist until it explodes
                         this.carried = body;
                         this.carryUntil = now + GRILLED_CARRY;
                         ClashFlights.close(this.clash); // it struck: it clashes with nothing more
@@ -1024,11 +1027,9 @@ public final class MochiMoves {
      * running out ahead from MUDDLE_RUN.
      */
     /**
-     * 4.8.2: X (the owner: "Wherever the player is looking ... Up to like, let's say 25 blocks, and that is not underwater ... or on the sky
-     * ... It has to be on the floor. This like dough puddle starts emerging, and out from under it, like a massive spiky claw ... made of
-     * ... mochi. Like emerges from the ground, and if it has haki on it, it's bigger, and the tips are coated with haki"): where the user
-     * looks within {@link #CLAW_RANGE}, on the ground (nothing when they look at the sky or at water), a puddle of mochi spreads, holding
-     * whoever is on it, and a great spiked claw bursts up out of it on MochiDraw.CLAW_RISE, striking them and throwing them up.
+     * X: where the user looks within {@link #CLAW_RANGE}, on the ground (nothing when they look at the sky or at water), a puddle of
+     * mochi spreads, holding whoever is on it, and a great spiked claw bursts up out of it on MochiDraw.CLAW_RISE, striking them and
+     * throwing them up.
      */
     static void muddle(ServerPlayer player, State s, long now) {
         if (!ItoMoves.ready(player, MochiKit.MUDDLE)) {
@@ -1052,7 +1053,7 @@ public final class MochiMoves {
         });
     }
 
-    /** 4.8.2: C (the owner: "this is a replacement for the Lotus"): the claw. */
+    /** C: the claw. */
     static void claw(ServerPlayer player, State s, long now) {
         if (!ItoMoves.ready(player, MochiKit.LOTUS)) {
             return;
@@ -1130,7 +1131,7 @@ public final class MochiMoves {
                 flat = flat.m_82556_() < 1.0E-6 ? Vec3.f_82478_ : flat.m_82541_();
                 hit(this.owner, body, CLAW_HURT, flat.m_82490_(0.35).m_82520_(0.0, this.coat ? 1.15 : 0.95, 0.0));
             }
-            sound(this.owner, this.at, MochiSounds.SLAM, 1.5F, 0.8F);
+            sound(this.owner, this.at, MochiSounds.ERUPT, 1.5F, 0.95F);
             // POINT ONE: the Conqueror's lightning out of the burst
             ConquerorAura.exploded(this.owner, this.level, this.at.m_82520_(0.0, 1.0, 0.0), 2.5 + radius);
             return true;
@@ -1180,7 +1181,12 @@ public final class MochiMoves {
                 double across = Math.abs(d.m_82526_(side));
                 boolean inPool = d.f_82479_ * d.f_82479_ + d.f_82481_ * d.f_82481_ < pool * pool;
                 boolean inTrail = along >= 0.0 && along <= reach && across <= MochiDraw.muddleWidth(along) * 0.5 + body.m_20205_() * 0.5;
-                if (!inPool && !inTrail || Math.abs(body.m_20186_() - this.from.f_82480_) > 1.2) {
+                if (!inPool && !inTrail) {
+                    continue;
+                }
+                // (it lies on the ground as the ground lies, up steps and down them)
+                double floor = com.hexhaki.piece.suna.SandFloor.at(this.level, body.m_20185_(), this.from.f_82480_ + 0.3, body.m_20189_(), 1, 3);
+                if (Double.isNaN(floor) || body.m_20186_() > floor + 1.2 || body.m_20186_() < floor - 0.6) {
                     continue;
                 }
                 stick(this.owner, body, MUDDLE_STUCK);
@@ -1353,8 +1359,7 @@ public final class MochiMoves {
         ItoMoves.cool(player, MochiKit.CHESTNUT, 260);
         s.busyUntil = now + 6;
         animate(player, "mochi_chestnut");
-        // the owner: "once you put it in the air, it should just remain in the air. It shouldn't follow the player around": its place
-        // fixed where it rose (sent: x, y, z the donut, a the way faced, by the ground under it then)
+        // it stays where it rose, never following its user (sent: x, y, z the donut, a the way faced, by the ground under it then)
         Vec3 fixed = chestnutAt(player.m_20182_(), player.m_146908_(), player.m_20206_());
         fx(player, CHESTNUT, ++seeds, fixed, ItoMoves.flat(player), 1, player.m_20186_(), 0, CHESTNUT_TICKS);
         sound(player, ItoMoves.chest(player), MochiSounds.SQUISH, 1.0F, 1.1F);
@@ -1488,7 +1493,7 @@ public final class MochiMoves {
     // ------------------------------------------------------------------------------------------------------ N: Buzz Cut Mochi
 
     /**
-     * Buzz Cut Mochi (N; the reference's Buzzcut and the owner's own cinematic, next-ai-3.6.3.md L): the user becomes a wheel rolling
+     * Buzz Cut Mochi (N; next-ai-3.6.3.md L): the user becomes a wheel rolling
      * where they look (their own client moves them: MochiFx.roll) for up to MochiDraw.BUZZ_ROLL ticks; the first foe it meets (and anyone
      * near) is caught: {@link Whirl}.
      */
@@ -1540,11 +1545,9 @@ public final class MochiMoves {
         }
 
         /**
-         * Scorching: whoever the wheel meets is rolled over and carried along pinned under its front (hurt and burning every few
-         * ticks), so whoever it rolled over is still there when N is let go; let go, they are caught, with anyone near (or it unrolls if
-         * none). 3.6.8 (the owner: "buzz Cut mochi in the awakening state has a ton of trouble catching people into the full move, a lot
-         * of times it doesnt count the full move"): before, the wheel rolled on past them and the hits knocked them off, more than
-         * SCORCH_NEAR behind it by the time it was let go, so the swing never came.
+         * Scorching: whoever the wheel meets is rolled over and carried along pinned under its front (hurt and burning every few ticks), so
+         * whoever it rolled over is still there when N is let go; let go, they are caught, with anyone near (or it unrolls if none).
+         * (Rolled past and knocked off, they would lie more than SCORCH_NEAR behind it by the time it was let go, and no swing would come.)
          */
         boolean scorchTick(long now, long age, Vec3 at) {
             // met: round the wheel now and half a step back along its way (it rolls fast)
@@ -1591,7 +1594,7 @@ public final class MochiMoves {
             }
 
             if (caught.isEmpty()) {
-                fx(this.owner, WHEEL, 0, this.owner.m_20182_(), Vec3.f_82478_, BUZZ_MISSED, 0, 0, 0);
+                missed(now);
             } else {
                 catchThem(caught);
             }
@@ -1632,7 +1635,7 @@ public final class MochiMoves {
                         caught.remove(caught.size() - 1);
                     }
                     if (caught.isEmpty()) {
-                        fx(this.owner, WHEEL, 0, this.owner.m_20182_(), Vec3.f_82478_, BUZZ_MISSED, 0, 0, 0);
+                        missed(now);
                     } else {
                         catchThem(caught);
                     }
@@ -1640,10 +1643,17 @@ public final class MochiMoves {
                 }
             }
             if (age >= MochiDraw.BUZZ_ROLL) {
-                fx(this.owner, WHEEL, 0, this.owner.m_20182_(), Vec3.f_82478_, BUZZ_MISSED, 0, 0, 0);
+                missed(now);
                 return true;
             }
             return false;
+        }
+
+        /** Nobody met: the wheel unrolls, its user is free again at once and may roll again far sooner. */
+        void missed(long now) {
+            fx(this.owner, WHEEL, 0, this.owner.m_20182_(), Vec3.f_82478_, BUZZ_MISSED, 0, 0, 0);
+            state(this.owner).busyUntil = now + 6;
+            ItoMoves.cool(this.owner, this.scorch != null ? MochiKit.SCORCH : MochiKit.BUZZ_CUT, BUZZ_MISS_COOLDOWN);
         }
 
         void catchThem(List<LivingEntity> caught) {
@@ -1672,7 +1682,7 @@ public final class MochiMoves {
         final ServerLevel level;
         final ServerPlayer owner;
         final List<LivingEntity> caught;
-        /** Where the user stands: the catch's spot, then (the owner: cast while falling the arm was left behind) wherever they are now. */
+        /** Where the user stands: the catch's spot, then wherever they are now (cast while falling, the arm goes with them). */
         Vec3 feet;
         final float yaw0;
         final long born;
@@ -1690,7 +1700,9 @@ public final class MochiMoves {
             this.born = born;
         }
 
-        /** 4.8.2: damage owed to each body for the blocks it was smashed through, paid every few ticks. */
+        /** The turns the ball has gone round so far (each is heard going by). */
+        int round;
+        /** Damage owed to each body for the blocks it was smashed through, paid every few ticks. */
         final Map<Integer, Float> owed = new HashMap<>();
 
         @Override
@@ -1724,9 +1736,8 @@ public final class MochiMoves {
                 Vec3 c = new Vec3(a[0] + a[3] * a[6], a[1] + a[4] * a[6], a[2] + a[5] * a[6]);
                 ballTorn += smashBall(this.level, this.owner, this.feet, c, MochiDraw.buzzBall(ti) * 0.95, shown);
             }
-            // 4.8.7 (the owner: "whenever it's crashing into blocks, like it's breaking blocks while it's spinning, the entity is not taking
-            // damage"): the ones stuck on the ball's leading face are driven through every block it smashes (the ball tore out the
-            // blocks before their own boxes reached them, so those alone hardly ever counted): each block it smashes hurts them all
+            // the ones stuck on the ball's leading face are driven through every block it smashes (the ball tore out the blocks before
+            // their own boxes reached them, so those alone hardly ever counted): each block it smashes hurts them all
             if (ballTorn > 0) {
                 for (LivingEntity body : this.caught) {
                     this.owed.merge(body.m_19879_(), ballTorn * BUZZ_BALL_BLOCK_HURT, Float::sum);
@@ -1788,8 +1799,7 @@ public final class MochiMoves {
                 sound(this.owner, ball, MochiSounds.SLAM, 1.4F, 1.0F);
             }
             if (t >= MochiDraw.BUZZ_HIT && t < MochiDraw.BUZZ_WHIRL && ((long) t) % 2 == 0 && this.caught.size() < BUZZ_MOST) {
-                // anything the whirling ball passes near is stuck to it too (the owner: "Anything caught while the mace is spinning gets
-                // attached to it as well")
+                // anything the whirling ball passes near is stuck to it too
                 for (LivingEntity body : ItoMoves.foes(this.owner, ball, MochiDraw.buzzBall(t) + 1.0)) {
                     if (!this.caught.contains(body) && this.caught.size() < BUZZ_MOST && !com.hexhaki.piece.boss.BossGuard.immovable(body)) {
                         this.caught.add(body);
@@ -1797,9 +1807,15 @@ public final class MochiMoves {
                     }
                 }
             }
+            // the great ball heard going by once a turn, higher as it speeds up, and once more as it is hauled overhead
+            int turned = t < MochiDraw.BUZZ_HIT || this.slammed ? 0 : t >= MochiDraw.BUZZ_DOWN ? (int) turns + 1
+                : (int) Math.floor(MochiDraw.buzzTurn(t, turns) / (2.0 * Math.PI) + 1.0E-6);
+            if (turned > this.round) {
+                this.round = turned;
+                sound(this.owner, ball, MochiSounds.WHIRL, 1.3F, (float) (0.72 + 0.5 * Math.min(1.0, turned / turns)));
+            }
             if (this.scorch && t >= MochiDraw.BUZZ_HIT && !this.slammed && ((long) t) % SCORCH_CRACKLE == 0 && ConquerorAura.conqueror(this.owner)) {
-                // 4.8.7 (the owner: "there's no conquerors [Haki] lightning in the awakening state"): the Conqueror's lightning crackling
-                // off the burning ball as it whirls (with the Conqueror's Haki)
+                // the Conqueror's lightning crackling off the burning ball as it whirls (with the Conqueror's Haki)
                 ConquerorAura.bolts(this.owner, ball, MochiDraw.buzzBall(t) + 1.5, 3, -1.0, 1.0);
             }
             if (t >= MochiDraw.BUZZ_HIT && !this.slammed) {
@@ -1831,39 +1847,32 @@ public final class MochiMoves {
                 }
                 Craters.open(this.level, this.owner, ground.m_82520_(0, -0.8, 0), this.scorch ? SCORCH_CRATER : 4.0);
                 if (this.scorch) {
-                    // the reference's "larger AOE than its predecessor": a burning blast round the slam (its own lightning: UoMoves.explode).
-                    // 4.8.7 (the owner: "the awakening state should make a pretty substantial fucking explosion compared to the normal
-                    // one. And it should be a big, like, another, like, explosion sound when it lands. And the ground should also shake a
-                    // lot, and I mean a lot"): a great blast (SCORCH_BLAST blocks round, drawn by the client as Grilled Mochi's explosion
-                    // at its size), the Conqueror's lightning out of it and up into the sky (with the Conqueror's Haki), two booms, the
-                    // ground shaking hard far round
+                    // wider than Buzz Cut's: a burning blast round the slam (its own lightning:
+                    // UoMoves.explode): a great blast (SCORCH_BLAST blocks round, drawn by the client as Grilled Mochi's explosion at its
+                    // size), the Conqueror's lightning out of it and up into the sky (with the Conqueror's Haki), the ground
+                    // shaking hard far round
                     UoMoves.explode(this.owner, this.level, ground.m_82520_(0, 0.6, 0), new Vec3(0, 1, 0), SCORCH_BLAST, SCORCH_BLAST_HURT, 6, 2.0);
                     if (ConquerorAura.conqueror(this.owner)) {
                         ConquerorAura.bolts(this.owner, ground.m_82520_(0, 1.0, 0), SCORCH_BLAST * 0.8, 14, -0.8, 1.5);
                         ConquerorAura.sky(this.owner, ground, 6, 1.6);
                     }
-                    com.hexhaki.piece.PieceSounds.playAt(this.owner, ground.f_82479_, ground.f_82480_ + 1.0, ground.f_82481_, "piece.uo.explode", 4.0F, 0.7F);
-                    sound(this.owner, ground, MochiSounds.BOOM, 3.0F, 0.6F);
+                    sound(this.owner, ground, MochiSounds.SCORCH, 4.0F, 1.0F);
                     Impact.quake(this.level, ground, SCORCH_QUAKE_FAR, SCORCH_QUAKE, SCORCH_QUAKE_TICKS);
                 } else {
                     // POINT ONE: the slam's explosion throws the Conqueror's lightning out of it
                     ConquerorAura.exploded(this.owner, this.level, ground.m_82520_(0, 0.6, 0), 4.5);
-                    sound(this.owner, ground, MochiSounds.BOOM, 1.8F, 0.8F);
+                    sound(this.owner, ground, MochiSounds.CRASH, 2.0F, 1.0F);
                     Impact.quake(this.level, ground, 28.0, 1.0F, 16);
                 }
-                sound(this.owner, ground, MochiSounds.SLAM, 2.0F, 0.7F);
             }
             return false;
         }
     }
 
     /**
-     * 4.8.2 (the owner: "during this stage, like where it's spinning around, it should like break any blocks that it comes into contact
-     * with, and then repairs after ... while dragging some mobs or whatever blocks they hit while the thing is spinning get destroyed
-     * instantly, and they also take damage from that, from any block that is destroyed in their path"): the blocks the giant ball
-     * sweeps through since the last tick (sampled along its way) and the blocks in the boxes of the bodies stuck to it burst and are torn
-     * out (server/Scars: nothing dropped, grown back after Craters.REPAIR, the world's mobGriefing rule, claims and block entities
-     * obeyed); each body takes {@link #BUZZ_BLOCK_HURT} for every block it is smashed through.
+     * The blocks the giant ball sweeps through since the last tick (sampled along its way) and the blocks in the boxes of the bodies stuck
+     * to it burst and are torn out (server/Scars: nothing dropped, grown back after Craters.REPAIR, the world's mobGriefing rule, claims
+     * and block entities obeyed); each body takes {@link #BUZZ_BLOCK_HURT} for every block it is smashed through.
      */
     static final float BUZZ_BLOCK_HURT = 1.0F;
     static final float BUZZ_BLOCK_HURT_MOST = 5.0F;
@@ -2021,6 +2030,11 @@ public final class MochiMoves {
         }
         if (s.anemoneSince >= 0) {
             anemoneTick(player, s, now);
+        }
+        if (s.lassoSince >= 0 && now > s.lassoSince && (now - s.lassoSince) % LASSO_ROUND == 0) {
+            // the loop heard going round overhead, higher as its reach grows
+            sound(player, ItoMoves.chest(player), MochiSounds.WHIRL, 0.55F,
+                (float) (1.15 + 0.4 * Math.min(1.0, (now - s.lassoSince) / MochiV2.LASSO_FULL)));
         }
         if (s.lassoSince >= 0 && (!s.awakened || now - s.lassoSince >= MochiV2.LASSO_MOST)) {
             lassoThrow(player, s); // whirled its longest: it goes by itself

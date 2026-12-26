@@ -14,7 +14,7 @@ import com.hexhaki.piece.dragon.FireMesh;
 
 /**
  * 3.5.5: the Mochi Mochi no Mi's moves drawn (pure; MochiArt's pieces put together, eye-centred; client/mochi/MochiFx and
- * tools/preview/MochiShots draw the very same quads), after the owner's references: the stretched white arm ending in a big fist (black
+ * tools/preview/MochiShots draw the very same quads): the stretched white arm ending in a big fist (black
  * with Armament), Mochi Tsuki's drill of mochi, Yanagi Mochi's tendrils stamping, Kaku Mochi's square
  * fists, Yaki Mochi's swelling forearm and its fist flying on a jet of fire, Zan Giri Mochi's wheel and spiked club, the Anemone's
  * floating rings, the sticky mochi, and the Awakening's mochi ground, wave, walls, rain, Muso Donuts and dome.
@@ -26,9 +26,8 @@ public final class MochiDraw {
     // ------------------------------------------------------------------------------------------------------ timing (shared with the server)
 
     /**
-     * A punch (4.8.2, the owner: "It should be a slower M1 that reaches like further ... the arms aren't like, actually made of Mochi"):
-     * drawn back over {@link #PUNCH_WIND} ticks (the dough bunching), shot out to land on {@link #PUNCH_OUT}, quivering a beat, then
-     * hauled back in by {@link #PUNCH_LIFE}.
+     * A punch: drawn back over {@link #PUNCH_WIND} ticks (the dough bunching), shot out to land on {@link #PUNCH_OUT}, quivering a beat,
+     * then hauled back in by {@link #PUNCH_LIFE}.
      */
     public static final double PUNCH_WIND = 3.0;
     public static final double PUNCH_OUT = 7.0;
@@ -46,8 +45,8 @@ public final class MochiDraw {
     public static final double OWN_ARM = 0.75;
     public static final double OWN_FIST = 0.6;
     /** A splat of mochi (an impact), a boom of fire. */
-    public static final double SPLAT_LIFE = 12.0;
-    public static final double BOOM_LIFE = 70.0;
+    public static final double SPLAT_LIFE = 14.0;
+    public static final double BOOM_LIFE = 50.0;
     /** The Anemone's punch: out and back. */
     public static final double ANEMONE_PUNCH = 7.0;
 
@@ -68,10 +67,9 @@ public final class MochiDraw {
     // ------------------------------------------------------------------------------------------------------ the arm and fist
 
     /**
-     * A stretched mochi arm from the shoulder (sx, sy, sz) to the fist at (fx, fy, fz): 3.5.5 (the owner: "the arms are like squares.
-     * They're like basically rectangles that with the fist at the very edge"): a straight bar of rounded square section {@code r} half
-     * wide all along (one flat face up), ending in a block of a fist ({@code size} its half width, a little wider than the bar, punching
-     * along it; {@code left} a left fist). It sags a little in the middle as mochi does ({@code sag} blocks).
+     * A stretched mochi arm from the shoulder (sx, sy, sz) to the fist at (fx, fy, fz): a straight bar of rounded square section {@code r}
+     * half wide all along (one flat face up), ending in a block of a fist ({@code size} its half width, a little wider than the bar,
+     * punching along it; {@code left} a left fist). It sags a little in the middle as mochi does ({@code sag} blocks).
      */
     public static void arm(FireMesh.Sink sink, double sx, double sy, double sz, double fx, double fy, double fz, double r, double size,
                            double sag, boolean coat, double time, int seed, boolean left) {
@@ -92,8 +90,7 @@ public final class MochiDraw {
             armAt(sx, sy, sz, fx, fy, fz, r, size, sag, coat, time, seed, k / (double) n, at);
             MochiArt.tubePoint(at[0], at[1], at[2], at[3]);
         }
-        // the owner: "The black fist is only with haki on, without haki on its fully white, and with haki on the entire fist and arm
-        // (thing connecting to the fist) as well are black"
+        // white without Haki; with it on, the fist and the whole arm it ends are black
         MochiArt.bar(sink, coat ? MochiArt.HAKI : MochiArt.MOCHI, 1.0);
         // the fist, its knuckles across the bar (level across the way: the bar's own side)
         double kx = -uz;
@@ -131,9 +128,8 @@ public final class MochiDraw {
         double uz = dz / len;
         // the bar runs into the back of the hand (the fist is its very end)
         double reach = Math.max(0.05, len - size * 0.5);
-        // 3.6.5 (the owner: "feels like mochi is dead, it should be more stretchy, more animated, more squishy ... the arms should have
-        // more elasticity"): drawn out, the bar thins in its middle the further it stretches (dough keeps its volume), a wave of wobble
-        // runs along it side to side and up and down, and it sags a little under its own weight; hardened by Haki it wobbles less
+        // drawn out, the bar thins in its middle the further it stretches (dough keeps its volume), a wave of wobble runs along it side to
+        // side and up and down, and it sags a little under its own weight; hardened by Haki it wobbles less
         double stretch = clamp((len - 1.0) / 5.0);
         double thin = (coat ? 0.18 : 0.34) * stretch * thinning;
         double amp = Math.min(0.32, 0.04 + 0.035 * len) * (coat ? 0.4 : 1.0) * Math.min(1.0, len / 1.2) * wave;
@@ -236,132 +232,26 @@ public final class MochiDraw {
     // ------------------------------------------------------------------------------------------------------ splats and booms
 
     /**
-     * A splat of mochi where something lands at (x, y, z): blobs of mochi flung out (they shrink away, never fade: they stay solid),
-     * {@code size} its scale, {@code age} ticks in; facing (wx, wy, wz) (the way the blow went).
+     * Mochi landing at (x, y, z): the crown it throws up along (wx, wy, wz), drops flying off it on strings, a ring of air ({@link Dough#slap});
+     * {@code size} its scale, {@code age} ticks in.
      */
     public static void splat(FireMesh.Sink sink, double x, double y, double z, double wx, double wy, double wz, double size, double age, int seed) {
         if (age < 0 || age > SPLAT_LIFE) {
             return;
         }
-        double t = age / SPLAT_LIFE;
-        double shrink = 1.0 - t * t;
-        int n = 7;
-        for (int k = 0; k < n; k++) {
-            double a = 2 * Math.PI * (k + FireMesh.rand(seed, k)) / n;
-            double up = 0.3 + 0.7 * FireMesh.rand(seed, k + 20);
-            double ox = Math.cos(a) + wx * 0.6;
-            double oy = up + wy * 0.6;
-            double oz = Math.sin(a) + wz * 0.6;
-            double ol = Math.max(1.0E-6, Math.sqrt(ox * ox + oy * oy + oz * oz));
-            double d = size * (0.4 + 1.4 * ease(t * 1.6)) * (0.7 + 0.5 * FireMesh.rand(seed, k + 40));
-            double fall = 1.8 * size * t * t;
-            double r = size * 0.22 * (0.6 + 0.6 * FireMesh.rand(seed, k + 60)) * shrink;
-            if (r > 0.02) {
-                MochiArt.ball(sink, x + ox / ol * d, y + oy / ol * d - fall, z + oz / ol * d, r, ox, oy, oz, 1.0 + 0.8 * (1.0 - t), 0.1, age, seed + k,
-                    MochiArt.MOCHI);
-            }
+        double wl = Math.sqrt(wx * wx + wy * wy + wz * wz);
+        if (wl < 1.0E-6) {
+            wy = 1.0;
+            wl = 1.0;
         }
-        // the middle: a soft puff of mochi squashing out
-        double c = size * 0.45 * (1.0 - smooth(t * 1.5));
-        if (c > 0.03) {
-            MochiArt.blob(sink, x, y, z, 1, 0, 0, 0, 1, 0, c * 1.4, c * 0.8, c * 1.4, 0.9, 0.15, age, seed, MochiArt.MOCHI, 1.0);
-        }
+        Dough.slap(sink, x, y, z, wx / wl, wy / wl, wz / wl, size, Double.NaN, age, SPLAT_LIFE, MochiArt.MOCHI, seed);
     }
 
-    /**
-     * Grilled Mochi's explosion where the burning fist lands (x, y, z), {@code size} its scale, {@code age} ticks in. 3.6.3, after the
-     * reference's frames 36 to 110 (next-ai-3.6.3.md G): a white-hot flash, a ball of the house's banded fire filling a dome, and round
-     * it CONCENTRIC RINGS turned to the eye (bright orange fire rings with dark scorched rings between them: from any side the dome reads
-     * as the reference's tunnel of rings, the ground hiding its lower half), black smoke puffs thrown off its rim, white dough flung; the
-     * rings fade into a pale grey dome of smoke that lingers while the fire in it dies (about three seconds in all).
-     */
+    /** Grilled Mochi's blast where the burning fist lands (x, y, z), {@code size} its scale, {@code age} ticks in ({@link Dough#blast}). */
     public static void boom(FireMesh.Sink sink, double x, double y, double z, double size, double age, int seed) {
-        if (age < 0 || age > BOOM_LIFE) {
-            return;
-        }
-        double t = age / BOOM_LIFE;
-        // toward the eye (every point here is eye-relative): the rings face the one looking
-        double el = Math.max(1.0E-6, Math.sqrt(x * x + y * y + z * z));
-        double nx = -x / el;
-        double ny = -y / el;
-        double nz = -z / el;
-        if (age < 4.0) {
-            double f = age / 4.0;
-            MochiArt.glow(sink, x, y + size * 0.3, z, size * (1.0 + 0.5 * ease(f)), 0xFFF6DC, 0.95 * (1.0 - f));
-        }
-        // the fire filling the dome: hot and swelling, then dying down inside the smoke
-        double burn = 1.0 - smooth((age - 22.0) / 30.0);
-        if (burn > 0.02) {
-            int n = 9;
-            for (int k = 0; k < n; k++) {
-                double a = 2 * Math.PI * (k + FireMesh.rand(seed, k)) / n;
-                double up = 0.2 + 0.7 * FireMesh.rand(seed, k + 30);
-                double d = size * (0.1 + 0.32 * ease(age / 6.0)) * (0.6 + 0.6 * FireMesh.rand(seed, k + 50));
-                double r = size * (0.34 - 0.1 * t) * (0.7 + 0.5 * FireMesh.rand(seed, k + 70));
-                double heat = Math.max(0.0, 1.0 - age / 30.0);
-                FireMesh.puff(sink, x + Math.cos(a) * d, y + up * d * 0.8 + size * 0.1, z + Math.sin(a) * d, r, Math.cos(a), up, Math.sin(a), 0.4, 0.5,
-                    heat, 0.6, true, 0.95 * burn, age, seed + k);
-            }
-        }
-        // the rings: bright fire and dark scorch by turns, nested, spreading a little as they fade
-        double rings = 1.0 - smooth((age - 16.0) / 24.0);
-        if (rings > 0.02) {
-            for (int k = 0; k < BOOM_RINGS; k++) {
-                double r = size * (0.5 + 0.24 * k) * (0.55 + 0.45 * ease(age / 5.0)) * (1.0 + 0.12 * t);
-                double w = size * (k % 2 == 0 ? 0.3 : 0.14);
-                if (k % 2 == 0) {
-                    // a fire ring: orange, its inner edge yellow-white hot
-                    FireMesh.ring(sink, x, y, z, nx, ny, nz, r, w, 0.0, 0xFF6A12, 0.92 * rings);
-                    FireMesh.ring(sink, x, y, z, nx, ny, nz, r - w * 0.28, w * 0.4, 0.0, 0xFFD25A, 0.95 * rings);
-                    FireMesh.ring(sink, x, y, z, nx, ny, nz, r - w * 0.42, w * 0.14, 0.0, 0xFFF6D6, 0.9 * rings);
-                } else {
-                    // the scorched ring between
-                    FireMesh.ring(sink, x, y, z, nx, ny, nz, r, w, 0.0, 0x2B1408, 0.85 * rings);
-                }
-            }
-            // the outermost: a white-hot edge
-            double ro = size * (0.5 + 0.24 * BOOM_RINGS) * (0.55 + 0.45 * ease(age / 5.0)) * (1.0 + 0.12 * t);
-            FireMesh.ring(sink, x, y, z, nx, ny, nz, ro, size * 0.06, 0.0, 0xFFF4D8, 0.7 * rings);
-        }
-        // black smoke thrown off its rim, rising
-        double smoke = 1.0 - smooth((age - 10.0) / 30.0);
-        if (age > 2.0 && smoke > 0.02) {
-            for (int k = 0; k < 4; k++) {
-                double a = 2 * Math.PI * (k + 0.5 * FireMesh.rand(seed, k + 200)) / 4.0;
-                double d = size * (1.1 + 0.35 * ease((age - 2.0) / 10.0));
-                double up = 0.2 + 0.5 * FireMesh.rand(seed, k + 210);
-                // the house's smoke (the Magma fruit's black-brown puffs: FireMesh.SMOKE, its dark end)
-                FireMesh.palette(FireMesh.SMOKE);
-                FireMesh.puff(sink, x + Math.cos(a) * d, y + up * d + 0.04 * age, z + Math.sin(a) * d, size * 0.12 * (1.0 + 0.03 * age), 0, 1, 0, 0.2,
-                    0.12, 0.08 + 0.16 * FireMesh.rand(seed, k + 230), 0.0, false, 0.85 * smoke, age, seed + 220 + k);
-                FireMesh.palette(FireMesh.BAND);
-            }
-        }
-        // the dome of smoke left: pale grey, see-through, lingering
-        double dome = smooth((age - 12.0) / 10.0) * (1.0 - smooth((age - BOOM_LIFE + 20.0) / 20.0));
-        if (dome > 0.02) {
-            double r = size * (1.25 + 0.15 * t);
-            MochiArt.glow(sink, x, y, z, r, 0xC9C6C2, 0.28 * dome);
-            FireMesh.ring(sink, x, y, z, nx, ny, nz, r * 0.92, r * 0.22, 0.0, 0xDCDAD6, 0.38 * dome);
-            FireMesh.ring(sink, x, y, z, nx, ny, nz, r * 0.7, r * 0.12, 0.0, 0xBDB9B4, 0.22 * dome);
-        }
-        // embers
-        if (age < 20.0) {
-            for (int k = 0; k < 8; k++) {
-                double a = 2 * Math.PI * FireMesh.rand(seed, k + 300);
-                double up = FireMesh.rand(seed, k + 310) * 1.2 - 0.2;
-                double ul = Math.sqrt(1.0 + up * up);
-                double d = size * (0.4 + 1.4 * ease(age / 12.0));
-                FireMesh.ray(sink, x + Math.cos(a) / ul * d, y + up / ul * d - 0.004 * age * age, z + Math.sin(a) / ul * d, Math.cos(a) / ul, up / ul,
-                    Math.sin(a) / ul, 0.25, 0.05, 0, 0.0, 0xFFB347, 0.9 * (1.0 - age / 20.0));
-            }
-        }
-        // white droplets of dough flung out of it
-        splat(sink, x, y + size * 0.3, z, 0, 1, 0, Math.min(1.4, size * 0.45), age * 0.9, seed + 9);
+        Dough.blast(sink, x, y, z, size, age, seed);
     }
 
-    /** 3.6.3: how many nested rings the explosion's dome shows (bright and dark by turns). */
-    static final int BOOM_RINGS = 4;
 
     // ------------------------------------------------------------------------------------------------------ Yaki Mochi
 
@@ -400,9 +290,8 @@ public final class MochiDraw {
      */
     public static void swell(FireMesh.Sink sink, double x, double y, double z, double wx, double wy, double wz, double charge, double age,
                              boolean coat, int seed, double ground, double scale, double upper) {
-        // 4.8.2 (the owner: "I don't understand why the fist gets so big and into the player's face. Like it is horrible. Like it's just
-        // meant to make your arm like slightly bigger, made with mochi, and then fire a fist"): no burst of dough any more: the forearm
-        // turns to mochi, a little thicker than an arm and growing a little as it is held, the fist at its end, trembling once full
+        // the forearm turns to mochi, a little thicker than an arm and growing a little as it is held, the fist
+        // at its end, trembling once full
         double shake = charge > 0.85 ? 0.012 * Math.sin(age * 3.1) : 0.0;
         // its side (across the way, level)
         double sx = -wz;
@@ -479,47 +368,54 @@ public final class MochiDraw {
         yaki(sink, x, y, z, wx, wy, wz, age, coat, seed, 1.0);
     }
 
-    /** 3.6.3: as above, {@code charge} (0 to 1) how long it was held: the fist and its jet of fire the bigger. */
+    /** As above, {@code charge} (0 to 1) how long it was held: the fist and the fire it drags the bigger, its knuckles grilled the browner. */
     public static void yaki(FireMesh.Sink sink, double x, double y, double z, double wx, double wy, double wz, double age, boolean coat, int seed,
                             double charge) {
         double kx = -wz;
         double kz = wx;
         double kl = Math.max(1.0E-6, Math.hypot(kx, kz));
         double s = 0.55 + 0.45 * charge;
-        MochiArt.fist(sink, x, y, z, wx, wy, wz, kx / kl, 0, kz / kl, 0.7 * s, coat, age, seed);
-        for (int k = 0; k < 7; k++) {
-            double d = (0.7 + k * 0.6) * s;
-            double r = (0.55 - k * 0.055) * s;
-            double wob = 0.12 * Math.sin(age * 1.7 + k * 1.3);
-            FireMesh.puff(sink, x - wx * d + kx / kl * wob, y - wy * d + wob * 0.6, z - wz * d + kz / kl * wob, r, -wx, -wy, -wz, 0.8, 0.6,
-                Math.max(0.15, 1.0 - k * 0.14), 0.55, true, 1.0 - k * 0.1, age, seed + k);
+        double size = 0.7 * s;
+        MochiArt.fist(sink, x, y, z, wx, wy, wz, kx / kl, 0, kz / kl, size, coat, age, seed);
+        // the wrist drawn out behind it, still glowing where it was torn off the arm
+        Dough.toast(sink, x - wx * size * 0.95, y - wy * size * 0.95, z - wz * size * 0.95, size * 0.62, wx, wy, wz, 1.25, 0.75, 0.9, age, seed + 5);
+        // the fire it flies on: round the fist it streams back tight, behind it the flames run together into one long tail
+        double drag = 1.5 + 0.5 * smooth(age / 4.0);
+        Dough.wreath(sink, x - wx * size * 0.25, y - wy * size * 0.25, z - wz * size * 0.25, size * 0.95, -wx * drag, -wy * drag, -wz * drag, size * 2.0, 9, 1.0, age, seed);
+        double tail = s * (1.6 + 1.9 * smooth(age / 5.0));
+        for (int k = 0; k < 4; k++) {
+            double a = k * 2.4 + age * 0.35;
+            double off = k == 0 ? 0.0 : size * 0.42;
+            com.hexhaki.piece.mera.FlameArt.lick(sink, x - wx * size * 0.9 + kx / kl * Math.cos(a) * off, y - wy * size * 0.9 + Math.sin(a) * off, z - wz * size * 0.9 + kz / kl * Math.cos(a) * off,
+                -wx, -wy + 0.05, -wz, tail * (k == 0 ? 1.25 : 0.9), size * (k == 0 ? 1.9 : 1.2), 1.0, 0.9 - 0.12 * k, age, seed + 30 + k);
+        }
+        // the air it breaks as it leaves
+        double f = age / 7.0;
+        if (f < 1.0) {
+            Dough.CREAM.front(sink, x - wx * age * 0.6, y - wy * age * 0.6, z - wz * age * 0.6, wx, wy, wz, size * (1.1 + 1.6 * ease(f)), size * 0.3, 1.2, 0.8 * (1.0 - f), age, seed + 8);
         }
     }
 
     /**
-     * 3.6.3 (the reference's Grilled Dough, frames 31 to 36): the swollen arm of dough bursting into a big white puff the moment its fist
-     * is thrown from (x, y, z) along (wx, wy, wz): the puff swelling and blowing apart, dough flung, a spark of fire; {@code age} ticks in.
+     * The fist leaving its arm at (x, y, z) along (wx, wy, wz): the dough snaps back off it in a crown and strings, fire licking out of the
+     * tear; {@code age} ticks in.
      */
     public static void yakiPuff(FireMesh.Sink sink, double x, double y, double z, double wx, double wy, double wz, double age, int seed) {
         if (age < 0 || age > YAKI_PUFF) {
             return;
         }
         double f = age / YAKI_PUFF;
-        double r = 1.1 * Math.sin(Math.PI * Math.min(1.0, f * 1.6)) + 0.05;
-        double cx = x - wx * 0.8;
-        double cy = y - wy * 0.8 + 0.2;
-        double cz = z - wz * 0.8;
-        if (r > 0.06) {
-            MochiArt.blob(sink, cx, cy, cz, 1, 0, 0, 0, 1, 0, r * 1.2, r, r * 1.1, 0.9, 0.3, age, seed, MochiArt.MOCHI, 1.0);
-        }
-        splat(sink, cx, cy, cz, wx, wy + 0.3, wz, 1.3, age * 1.3, seed + 3);
-        if (age < 4.0) {
-            MochiArt.glow(sink, x, y, z, 0.6 + 0.6 * age / 4.0, 0xFFB347, 0.8 * (1.0 - age / 4.0));
+        Dough.slap(sink, x, y, z, wx, wy, wz, 1.0, Double.NaN, age, YAKI_PUFF, MochiArt.MOCHI, seed + 3);
+        double left = 1.0 - smooth((f - 0.35) / 0.65);
+        for (int k = 0; k < 5; k++) {
+            double a = k * 2.4 + seed;
+            com.hexhaki.piece.mera.FlameArt.lick(sink, x, y, z, wx * 1.4 + Math.cos(a) * 0.9, wy * 1.4 + Math.sin(a) * 0.9 + 0.2, wz * 1.4 + Math.sin(a * 1.7) * 0.9,
+                1.5 * ease(f * 2.5) * left, 0.5 * left, 1.0, 1.0 - 0.6 * f, smooth(f * 2.0), age, seed + 20 + k);
         }
     }
 
     /** 3.6.3: how long the throw's puff lasts (ticks). */
-    public static final double YAKI_PUFF = 8.0;
+    public static final double YAKI_PUFF = 13.0;
 
     // ------------------------------------------------------------------------------------------------------ the donut
 
@@ -546,11 +442,10 @@ public final class MochiDraw {
     }
 
     /**
-     * 3.6.3 (the owner: "Mochi anemoni, the fists should fill the entire hole and adapt to the size of the donuts, just like the V move in
-     * the awakening"; the references: puffy lumpy rings of dough with drips, a fist in each hole): one donut of the fruit at (x, y, z)
-     * facing (ax, ay, az) (unit), {@code big} its radius; its fist resting in its hole (filling it, knuckles out) unless {@code punch} is
-     * over 0: then the arm (as wide as the hole) is out of the hole to (fx, fy, fz). Black with Armament ({@code coat}), as every fist and
-     * arm of the fruit; the ring always white. {@code turn}: the ring turned round its axis (a rolling wheel's).
+     * One donut of the fruit at (x, y, z) facing (ax, ay, az) (unit), {@code big} its radius; its fist resting in its hole (filling it,
+     * knuckles out) unless {@code punch} is over 0: then the arm (as wide as the hole) is out of the hole to (fx, fy, fz). Black with
+     * Armament ({@code coat}), as every fist and arm of the fruit; the ring always white. {@code turn}: the ring turned round its axis (a
+     * rolling wheel's).
      */
     public static void donut(FireMesh.Sink sink, double x, double y, double z, double ax, double ay, double az, double big, double turn, int drips,
                              double punch, double fx, double fy, double fz, boolean coat, double age, int seed, boolean left) {
@@ -558,9 +453,8 @@ public final class MochiDraw {
     }
 
     /**
-     * 3.6.3 (the owner: "Mochi appearing and disappearing should have more realism not just vanish"): as above, {@code form} (0 to 1)
-     * how far it has formed: a lump of dough puffing up (overshooting a little, as soft dough does) whose hole opens as it swells into
-     * the ring; going, the same backward: the hole closes, the ring slumps into a lump that shrinks away.
+     * As above, {@code form} (0 to 1) how far it has formed: a lump of dough puffing up (overshooting a little, as soft dough does) whose
+     * hole opens as it swells into the ring; going, the same backward: the hole closes, the ring slumps into a lump that shrinks away.
      */
     public static void donut(FireMesh.Sink sink, double x, double y, double z, double ax, double ay, double az, double big, double form, double turn,
                              int drips, double punch, double fx, double fy, double fz, boolean coat, double age, int seed, boolean left) {
@@ -568,8 +462,8 @@ public final class MochiDraw {
             return;
         }
         double f = Math.min(1.0, form);
-        // 3.6.5 (the owner: "more animated, more squishy"): the dough breathes (the ring and its tube swelling and easing, out of
-        // step), and the tube swells as its arm pushes out of the hole
+        // the dough breathes (the ring and its tube swelling and easing, out of step), and the tube swells as its arm pushes out of the
+        // hole
         double breathe = 1.0 + 0.04 * Math.sin(age * 0.42 + seed * 1.3);
         double puff = 1.0 + 0.06 * Math.sin(age * 0.57 + seed * 0.7) + (punch > 0.0 ? 0.14 * Math.min(1.0, punch) : 0.0);
         double s = springy(f);
@@ -613,10 +507,10 @@ public final class MochiDraw {
     // ------------------------------------------------------------------------------------------------------ 3.6.3: the reference's moves
 
     // ------------------------------------------------------------------------------------------------------ Mochi Muddle
-    // 3.6.3, after the reference's Dough Muddle read frame by frame (next-ai-3.6.3.md G), in ticks from the press: a charge with the
+    // In ticks from the press: a charge with the
     // arms out (to MUDDLE_START - 6), a dive, the user engulfed in a block of dough, a splash bursting up out of it (MUDDLE_START), a
     // thick pool round them (sunk to the legs) that flattens, and from MUDDLE_RUN the puddle running out ahead past the one aimed at,
-    // spreading wider with spiky splashed edges, splats round it and faint swirls of wind over it; it lies, then sinks away.
+    // spreading wider, splats round it; it lies draped over the ground, then sinks away.
 
     /** The splash (ticks from the press), when the puddle starts to run out ahead (from the splash), how long it lies (from the splash). */
     public static final int MUDDLE_START = 28;
@@ -639,11 +533,9 @@ public final class MochiDraw {
         return MUDDLE_NEAR + (MUDDLE_FAR - MUDDLE_NEAR) * clamp(along / MUDDLE_LENGTH);
     }
 
-    // ------------------------------------------------------------------------------------------------------ X: the claw
-    // 4.8.2 (the owner, with a picture: a great grey-white spike of mochi with dark claws bursting out of a white splash on the ground):
-    // "Wherever the player is looking ... Up to like, let's say 25 blocks ... It has to be on the floor. This like dough puddle starts
-    // emerging, and out from under it, like a massive spiky claw ... made of ... mochi. Like emerges from the ground, and if it has haki on
-    // it, it's bigger, and the tips are coated with haki." Ticks from the press: CLAW_*.
+    // ------------------------------------------------------------------------------------------------------ the claw
+    // A puddle of dough spreads on the ground where the user looks and a great claw of mochi bursts up out of it: a tall horn in its middle,
+    // one hooked over it like a talon, smaller ones round its foot. With Armament it is bigger and its points are coated in Haki.
 
     /** The puddle spreads (to CLAW_FORM), the claw bursts up out of it (CLAW_RISE to CLAW_UP), stands, sinks back (CLAW_HOLD on), gone. */
     public static final double CLAW_FORM = 7.0;
@@ -651,226 +543,123 @@ public final class MochiDraw {
     public static final double CLAW_UP = 12.0;
     public static final double CLAW_HOLD = 52.0;
     public static final double CLAW_LIFE = 74.0;
-    /** The puddle's radius, the claw's height (both bigger by CLAW_HAKI with Armament). */
-    /** 4.8.2 (the owner: "this shit is meant to be big. I mean big"): about twice what it first was (2.4 and 4.8), its mass with it. */
+    /** The puddle's radius and the claw's height (both bigger by CLAW_HAKI with Armament). */
     public static final double CLAW_RADIUS = 4.4;
     public static final double CLAW_HIGH = 9.6;
     public static final double CLAW_HAKI = 1.3;
+    /** How much of each horn is coated in Haki, from its point down. */
+    static final double CLAW_BLACK = 0.42;
 
-    /** The claw at (x, y, z) (the ground), {@code age} ticks from the press, {@code coat} Armament (bigger, its tips Haki black). */
+    /** The claw at (x, y, z) (the ground), {@code age} ticks from the press, {@code coat} Armament (bigger, its points black with Haki). */
     public static void claw(FireMesh.Sink sink, double x, double y, double z, double age, boolean coat, int seed) {
-        claw(sink, x, y, z, 0.0, 1.0, age, coat, seed);
+        claw(sink, x, y, z, 0.0, 1.0, age, coat, seed, Dough.Lie.FLAT);
     }
 
-    /** As above, (fx, fz) the way from the user to it (flat, unit): the claw faces back at the user, its hook over the one it caught. */
-    public static void claw(FireMesh.Sink sink, double x, double y, double z, double fx, double fz, double age, boolean coat, int seed) {
+    /**
+     * As above, (fx, fz) the way from the user to it (flat, unit): the claw faces back at the user, its hook over the one it caught;
+     * {@code lie} the ground its puddle lies on.
+     */
+    public static void claw(FireMesh.Sink sink, double x, double y, double z, double fx, double fz, double age, boolean coat, int seed, Dough.Lie lie) {
         if (age < 0 || age > CLAW_LIFE) {
             return;
         }
         double big = coat ? CLAW_HAKI : 1.0;
         double gone = 1.0 - smooth((age - CLAW_LIFE + 14.0) / 14.0);
-        // ---- the puddle: a round sheet of mochi spreading over the ground, thickest in its middle, soft wavy edge
         double form = ease(age / CLAW_FORM) * gone;
-        clawPuddle(sink, x, y, z, CLAW_RADIUS * big * form, 0.24 * big * form + 0.02, age, seed);
-        // ---- the claw: bursting up out of it (past its height a little, settling), sinking back into it at the end
-        double rise = age < CLAW_RISE ? 0.0 : elastic((age - CLAW_RISE) / (CLAW_UP - CLAW_RISE));
-        double sink0 = 1.0 - smooth((age - CLAW_HOLD) / (CLAW_LIFE - 16.0 - CLAW_HOLD));
-        double v = rise * sink0;
+        double broken = age - CLAW_RISE;
+        // the dough heaves up in the middle just before the claw breaks out of it
+        double heave = 1.0 + 1.6 * smooth((age - 3.0) / 4.0) * (1.0 - smooth(broken / 3.0));
+        Dough.puddle(sink, x, y, z, CLAW_RADIUS * big * form, 0.42 * big * form * heave + 0.02, lie, broken, age, seed);
+        double rise = broken < 0.0 ? 0.0 : elastic(broken / (CLAW_UP - CLAW_RISE));
+        double left = 1.0 - smooth((age - CLAW_HOLD) / (CLAW_LIFE - 16.0 - CLAW_HOLD));
+        double v = rise * left;
+        double h = CLAW_HIGH * big;
         if (v > 0.02) {
-            // risen up out of the ground (from under it, never scaled up from nothing)
-            double h = CLAW_HIGH * big;
-            clawShape(sink, x, y - h * (1.0 - v), z, fx, fz, h, coat);
+            // (risen out from under the ground, never grown from nothing)
+            clawShape(sink, x, y - h * (1.0 - v), z, fx, fz, h, coat ? CLAW_BLACK : 0.0, age, seed);
         }
-        // ---- white foam swirling round its foot while it stands (the reference's)
-        double foam = smooth((age - CLAW_RISE) / 4.0) * (1.0 - smooth((age - CLAW_HOLD) / 10.0));
-        for (int k = 0; k < 3 && foam > 0.02; k++) {
-            FireMesh.arc(sink, x, y + 0.12 + 0.1 * k, z, 0, 1, 0, CLAW_RADIUS * big * (0.5 + 0.2 * k), 0.45 * big, age * (0.22 - 0.04 * k) + k * 2.1,
-                3.4, 0.12, 0xFFFFFF, 0.85 * foam);
-        }
-        // ---- the burst as it breaks out: dough flung out round it, a splash ring
-        double burst = age - CLAW_RISE;
-        if (burst >= 0.0 && burst < SPLAT_LIFE) {
-            splat(sink, x, y + 0.3, z, 0, 1, 0, 3.6 * big, burst, seed + 90);
-            for (int k = 0; k < 10; k++) {
-                double a = 2 * Math.PI * (k + 0.5 * FireMesh.rand(seed, k + 100)) / 10.0;
-                double t = burst / SPLAT_LIFE;
-                double d = CLAW_RADIUS * big * (0.8 + 0.6 * ease(t * 1.5));
-                double up = 1.6 * t - 2.4 * t * t;
-                double r = 0.45 * big * (1.0 - t) + 0.05;
-                MochiArt.ball(sink, x + Math.cos(a) * d, y + 0.2 + Math.max(0.0, up), z + Math.sin(a) * d, r, Math.cos(a), 0.6, Math.sin(a), 1.4, 0.15,
-                    age, seed + 110 + k, MochiArt.MOCHI);
+        if (broken >= 0.0 && broken < 22.0) {
+            Dough.crown(sink, x, y + 0.1, z, 0, 1, 0, 3.9 * big, broken * 0.7, MochiArt.MOCHI, seed + 90);
+            Dough.splash(sink, x, y + 0.6, z, 0, 1, 0, 3.0 * big, 12, y, broken, 22.0, MochiArt.MOCHI, seed + 91);
+            double f = broken / 12.0;
+            if (f < 1.0) {
+                Dough.CREAM.front(sink, x, y + 0.9, z, 0, 1, 0, CLAW_RADIUS * big * (0.5 + 1.1 * ease(f)), 0.7 * big, 0.9, 0.85 * (1.0 - f) * (1.0 - f), age, seed + 92);
             }
         }
-    }
-
-    /**
-     * 4.8.2, the owner's drawing (a flame-like claw: a tall middle tongue to the top, a great tongue up its left that hooks over like a
-     * talon, a smaller one out on its right, one out low on its left, a small one curling up at the front of its foot) and the reference
-     * (sharp, flat-shaded grey, its points black): every tongue a flat blade with sharp edges (a rhombus in section, wide across the claw,
-     * thin through it), tapering to a point along a smooth curve; two more round its back so it is a mass from every side. Each: its foot,
-     * its bend, its point (across to the right as the user sees it, up, toward the user; in heights), its half width and half thickness
-     * at its foot.
-     */
-    static final double[][] CLAW_TONGUES = {
-        {0.0, -0.06, 0.0, 0.07, 0.6, 0.0, 0.05, 1.0, 0.0, 0.2, 0.16},
-        {-0.17, 0.3, 0.01, -0.13, 1.02, 0.02, -0.26, 0.72, 0.03, 0.15, 0.1},
-        {0.15, 0.24, 0.0, 0.33, 0.36, 0.0, 0.39, 0.6, 0.0, 0.12, 0.08},
-        {-0.12, 0.1, 0.02, -0.31, 0.27, 0.03, -0.33, 0.52, 0.02, 0.12, 0.08},
-        {0.05, 0.0, 0.12, 0.19, 0.07, 0.15, 0.22, 0.28, 0.15, 0.09, 0.06},
-        {0.1, 0.12, -0.12, 0.25, 0.45, -0.16, 0.19, 0.76, -0.18, 0.12, 0.08},
-        {-0.08, 0.16, -0.12, -0.24, 0.5, -0.16, -0.15, 0.84, -0.18, 0.12, 0.08},
-    };
-
-    /** 4.8.2: the claw at (x, y, z) (its foot), facing back along -(fx, fz), {@code h} high (CLAW_TONGUES). */
-    static void clawShape(FireMesh.Sink sink, double x, double y, double z, double fx, double fz, double h, boolean coat) {
-        // its frame: across (to the right as the user sees it), up, out (toward the user)
-        double ox = -fx;
-        double oz = -fz;
-        double ax = oz;
-        double az = -ox;
-        int n = 12;
-        double[][] ring = new double[n + 1][12];
-        double[] xyz = new double[12];
-        int[] argb = new int[4];
-        for (double[] g : CLAW_TONGUES) {
-            for (int k = 0; k <= n; k++) {
-                double t = k / (double) n;
+        // strings of dough drawn out of the puddle by the horns, thinning until they snap
+        if (broken > 0.5 && broken < 16.0) {
+            double ox = -fx;
+            double oz = -fz;
+            double[] ends = STRINGS;
+            int count = 0;
+            for (int k = 1; k < CLAW_HORNS.length && count < 6; k++) {
+                double[] g = CLAW_HORNS[k];
+                double t = 0.55;
                 double a0 = (1.0 - t) * (1.0 - t);
                 double a1 = 2.0 * t * (1.0 - t);
                 double a2 = t * t;
-                double u = g[0] * a0 + g[3] * a1 + g[6] * a2;
-                double up = g[1] * a0 + g[4] * a1 + g[7] * a2;
-                double w = g[2] * a0 + g[5] * a1 + g[8] * a2;
-                // its way along the curve (the derivative), in the claw's frame
-                double du = 2.0 * ((1.0 - t) * (g[3] - g[0]) + t * (g[6] - g[3]));
-                double dy = 2.0 * ((1.0 - t) * (g[4] - g[1]) + t * (g[7] - g[4]));
-                double dw = 2.0 * ((1.0 - t) * (g[5] - g[2]) + t * (g[8] - g[5]));
-                double cx = x + (ax * u + ox * w) * h;
-                double cy = y + up * h;
-                double cz = z + (az * u + oz * w) * h;
-                double tx = ax * du + ox * dw;
-                double ty = dy;
-                double tz = az * du + oz * dw;
-                double tl = Math.max(1.0E-6, Math.sqrt(tx * tx + ty * ty + tz * tz));
-                tx /= tl;
-                ty /= tl;
-                tz /= tl;
-                // across the blade: square to its way and to the claw's out (in the claw's own plane); through it: square to both
-                double wx = ty * oz;
-                double wy = tz * ox - tx * oz;
-                double wz = -ty * ox;
-                double wl = Math.max(1.0E-6, Math.sqrt(wx * wx + wy * wy + wz * wz));
-                wx /= wl;
-                wy /= wl;
-                wz /= wl;
-                double nx = wy * tz - wz * ty;
-                double ny = wz * tx - wx * tz;
-                double nz = wx * ty - wy * tx;
-                double half = g[9] * h * Math.pow(1.0 - t, 0.75) + 0.02;
-                double thick = g[10] * h * Math.pow(1.0 - t, 0.9) + 0.02;
-                double[] r = ring[k];
-                r[0] = cx + wx * half;
-                r[1] = cy + wy * half;
-                r[2] = cz + wz * half;
-                r[3] = cx + nx * thick;
-                r[4] = cy + ny * thick;
-                r[5] = cz + nz * thick;
-                r[6] = cx - wx * half;
-                r[7] = cy - wy * half;
-                r[8] = cz - wz * half;
-                r[9] = cx - nx * thick;
-                r[10] = cy - ny * thick;
-                r[11] = cz - nz * thick;
-            }
-            int tip = coat ? n - 3 : n + 1;
-            for (int k = 0; k < n; k++) {
-                int[] bands = k >= tip ? MochiArt.HAKI : CLAW_GREY;
-                for (int f = 0; f < 4; f++) {
-                    int q = (f + 1) % 4;
-                    double[] a = ring[k];
-                    double[] b = ring[k + 1];
-                    xyz[0] = a[f * 3];
-                    xyz[1] = a[f * 3 + 1];
-                    xyz[2] = a[f * 3 + 2];
-                    xyz[3] = a[q * 3];
-                    xyz[4] = a[q * 3 + 1];
-                    xyz[5] = a[q * 3 + 2];
-                    xyz[6] = b[q * 3];
-                    xyz[7] = b[q * 3 + 1];
-                    xyz[8] = b[q * 3 + 2];
-                    xyz[9] = b[f * 3];
-                    xyz[10] = b[f * 3 + 1];
-                    xyz[11] = b[f * 3 + 2];
-                    double e1x = xyz[3] - xyz[0];
-                    double e1y = xyz[4] - xyz[1];
-                    double e1z = xyz[5] - xyz[2];
-                    double e2x = xyz[9] - xyz[0];
-                    double e2y = xyz[10] - xyz[1];
-                    double e2z = xyz[11] - xyz[2];
-                    double fnx = e1y * e2z - e1z * e2y;
-                    double fny = e1z * e2x - e1x * e2z;
-                    double fnz = e1x * e2y - e1y * e2x;
-                    double fl = Math.sqrt(fnx * fnx + fny * fny + fnz * fnz);
-                    if (fl < 1.0E-9) {
-                        continue;
-                    }
-                    // one flat shade a face (the reference's cel look)
-                    int c = MochiArt.shade((xyz[0] + xyz[6]) * 0.5, (xyz[1] + xyz[7]) * 0.5, (xyz[2] + xyz[8]) * 0.5, fnx / fl, fny / fl, fnz / fl, bands,
-                        1.0);
-                    argb[0] = c;
-                    argb[1] = c;
-                    argb[2] = c;
-                    argb[3] = c;
-                    sink.quad(xyz, argb);
+                double u = (g[0] * a0 + g[3] * a1 + g[6] * a2) * h;
+                double w = (g[2] * a0 + g[5] * a1 + g[8] * a2) * h;
+                double up = (g[1] * a0 + g[4] * a1 + g[7] * a2) * h - h * (1.0 - v);
+                if (up < 0.4) {
+                    continue;
                 }
+                double away = CLAW_RADIUS * big * 0.72 / Math.max(0.3, Math.hypot(u, w));
+                int o = count++ * 6;
+                ends[o] = oz * u + ox * w;
+                ends[o + 1] = up;
+                ends[o + 2] = -ox * u + oz * w;
+                ends[o + 3] = ends[o] * away;
+                ends[o + 5] = ends[o + 2] * away;
+                ends[o + 4] = lie.at(ends[o + 3], ends[o + 5]) + 0.1;
             }
+            Dough.strings(sink, x, y, z, ends, count, 0.2 * big, smooth((broken - 1.0) / 14.0));
         }
     }
 
-    /** 4.8.2: the claw's grey (the reference's: a pale cool grey mochi, cut in flat bands of shade). */
-    static final int[] CLAW_GREY = {0xEEF0F4, 0xD3D6DE, 0xB8BCC7, 0x9DA2AF, 0x7F8494};
+    private static final double[] STRINGS = new double[36];
 
-    /** 4.8.2: a round puddle of mochi on the ground at (x, y, z), {@code radius} round, {@code thick} high in its middle (a lens). */
-    static void clawPuddle(FireMesh.Sink sink, double x, double y, double z, double radius, double thick, double age, int seed) {
-        if (radius < 0.05) {
-            return;
-        }
-        int rings = 6;
-        int around = 24;
-        double[] xyz = new double[12];
-        int[] argb = new int[4];
-        for (int i = 0; i < rings; i++) {
-            for (int j = 0; j < around; j++) {
-                for (int c = 0; c < 4; c++) {
-                    int ii = i + (c == 1 || c == 2 ? 1 : 0);
-                    int jj = j + (c >= 2 ? 1 : 0);
-                    double a = 2 * Math.PI * jj / around;
-                    double edge = radius * (1.0 + 0.09 * Math.sin(3 * a + seed) + 0.05 * Math.sin(7 * a + seed * 1.3 + age * 0.03));
-                    double f = ii / (double) rings;
-                    double rr = edge * f;
-                    double h = thick * Math.sqrt(Math.max(0.0, 1.0 - f * f));
-                    xyz[c * 3] = x + Math.cos(a) * rr;
-                    xyz[c * 3 + 1] = y + 0.02 + h;
-                    xyz[c * 3 + 2] = z + Math.sin(a) * rr;
-                    // its slope outward: steeper toward the rim
-                    double slope = f < 0.999 ? thick * f / (edge * Math.sqrt(Math.max(1.0E-4, 1.0 - f * f))) : 2.0;
-                    double nx = Math.cos(a) * slope;
-                    double nz = Math.sin(a) * slope;
-                    double nl = Math.sqrt(nx * nx + 1.0 + nz * nz);
-                    argb[c] = MochiArt.shade(xyz[c * 3], xyz[c * 3 + 1], xyz[c * 3 + 2], nx / nl, 1.0 / nl, nz / nl, MochiArt.MOCHI, 1.0);
-                }
-                sink.quad(xyz, argb);
+    /**
+     * The claw's horns: a tall one to the top, a great one up its left that hooks over like a talon, a smaller one out on its right, one out low
+     * on its left, a small one curling up at the front of its foot, two more round its back so it is a mass from every side. Each: its foot,
+     * its bend, its point (across to the right as the user sees it, up, toward the user; in heights), its half width and half thickness at
+     * its foot.
+     */
+    static final double[][] CLAW_HORNS = {
+        {0.0, -0.06, 0.0, 0.07, 0.6, 0.0, 0.05, 1.0, 0.0, 0.2, 0.16},
+        {-0.09, -0.06, 0.03, -0.1, 1.36, 0.03, -0.42, 0.6, 0.05, 0.13, 0.1},
+        {0.1, -0.05, 0.02, 0.36, 0.2, 0.0, 0.39, 0.6, 0.0, 0.12, 0.08},
+        {-0.12, -0.05, 0.02, -0.34, 0.16, 0.03, -0.36, 0.42, 0.02, 0.11, 0.08},
+        {0.05, -0.04, 0.1, 0.2, 0.05, 0.17, 0.23, 0.3, 0.17, 0.09, 0.06},
+        {0.08, -0.05, -0.1, 0.25, 0.42, -0.17, 0.2, 0.76, -0.2, 0.12, 0.08},
+        {-0.07, -0.05, -0.1, -0.24, 0.45, -0.17, -0.15, 0.84, -0.18, 0.12, 0.08},
+    };
+    private static final double[] HORN = new double[9];
+
+    /** The claw at (x, y, z) (its foot), facing back along -(fx, fz), {@code h} high ({@link #CLAW_HORNS}), {@code black} of each horn coated. */
+    static void clawShape(FireMesh.Sink sink, double x, double y, double z, double fx, double fz, double h, double black, double age, int seed) {
+        double ox = -fx;
+        double oz = -fz;
+        for (int k = 0; k < CLAW_HORNS.length; k++) {
+            double[] g = CLAW_HORNS[k];
+            for (int e = 0; e < 3; e++) {
+                double u = g[e * 3];
+                double w = g[e * 3 + 2];
+                HORN[e * 3] = x + (oz * u + ox * w) * h;
+                HORN[e * 3 + 1] = y + g[e * 3 + 1] * h;
+                HORN[e * 3 + 2] = z + (-ox * u + oz * w) * h;
             }
+            Dough.talon(sink, HORN, g[9] * h, g[10] * h, oz, 0.0, -ox, black, age, seed + k);
         }
     }
 
     /**
-     * 4.8.2: Mochi Muddle's sheet of dough on the ground at (x, y, z) (the user's feet), flowing out along (wx, wz) (flat, unit),
-     * {@code age} ticks from the splash: one smooth surface lying on the ground (thickest down its middle, thinning to nothing at its
-     * edges): a pool round the user, a mound at first that flattens; from MUDDLE_RUN a tongue of it flowing out ahead at MUDDLE_SPEED, its
-     * front rounded with a thicker lip rolling ahead of it, its sides softly wavy, widening a little after the front has passed.
+     * Mochi Muddle's sheet of dough over the ground at (x, y, z) (the user's feet), flowing out along (wx, wz) (flat, unit), {@code age} ticks
+     * from the splash: a pool round the user, a mound at first that flattens; from MUDDLE_RUN a tongue of it flowing out ahead at
+     * MUDDLE_SPEED, its front rounded with a thicker lip rolling ahead of it, its sides softly wavy, widening a little after the front has
+     * passed; draped over the ground's own steps ({@code lie}).
      */
-    static void muddleSheet(FireMesh.Sink sink, double x, double y, double z, double wx, double wz, double age, int seed, double fade) {
+    static void muddleSheet(FireMesh.Sink sink, double x, double y, double z, double wx, double wz, double age, int seed, double fade, Dough.Lie lie) {
         double pool = ease(age / 5.0);
         if (pool < 0.02 || fade < 0.02) {
             return;
@@ -880,53 +669,29 @@ public final class MochiDraw {
         double reach = muddleReach(age);
         double back = -MUDDLE_POOL * pool;
         double end = Math.max(reach, MUDDLE_POOL * pool);
-        int nu = Math.min(48, (int) Math.ceil((end - back) / 0.3) + 1);
-        int nv = 12;
-        double[] xyz = new double[12];
-        int[] argb = new int[4];
-        double[] at = new double[4];
-        for (int i = 0; i < nu; i++) {
-            for (int j = 0; j < nv; j++) {
-                for (int c = 0; c < 4; c++) {
-                    int ii = i + (c == 1 || c == 2 ? 1 : 0);
-                    int jj = j + (c >= 2 ? 1 : 0);
-                    double u = back + (end - back) * ii / nu;
-                    double t = -1.0 + 2.0 * jj / nv;
-                    sheetPoint(u, Math.sin(Math.PI * 0.5 * t), age, seed, pool, reach, fade, at);
-                    double v = at[0];
-                    xyz[c * 3] = x + wx * u + px * v;
-                    xyz[c * 3 + 1] = y + 0.02 + at[1];
-                    xyz[c * 3 + 2] = z + wz * u + pz * v;
-                    // its slope across (at[2]) and along (at[3]) make its normal
-                    double nx = -(wx * at[3] + px * at[2]);
-                    double nz = -(wz * at[3] + pz * at[2]);
-                    double nl = Math.sqrt(nx * nx + 1.0 + nz * nz);
-                    argb[c] = MochiArt.shade(xyz[c * 3], xyz[c * 3 + 1], xyz[c * 3 + 2], nx / nl, 1.0 / nl, nz / nl, MochiArt.MOCHI, 1.0);
-                }
-                sink.quad(xyz, argb);
+        int nu = Math.max(8, Math.min(48, (int) Math.ceil((end - back) / 0.28) + 1));
+        int nv = 16;
+        double[] at = new double[2];
+        for (int j = 0; j <= nu; j++) {
+            double u = back + (end - back) * j / nu;
+            for (int i = 0; i <= nv; i++) {
+                sheetPoint(u, Math.sin(Math.PI * 0.5 * (-1.0 + 2.0 * i / nv)), age, seed, pool, reach, fade, at);
+                double dx = wx * u + px * at[0];
+                double dz = wz * u + pz * at[0];
+                Dough.put(nv, j, i, x + dx, y + lie.at(dx, dz) + 0.015 + at[1], z + dz);
             }
         }
+        Dough.skin(sink, nu, nv, false, MochiArt.MOCHI, (row, col, rgb) -> Dough.soft(rgb, (row * (nv + 1) + col) * 3, x, z, seed), 2.6);
     }
 
-    /**
-     * 4.8.2: the Muddle sheet's point {@code u} along and {@code s} across (-1 to 1, edge to edge): into out (its offset across, its
-     * height over the ground, its slope across, its slope along).
-     */
+    /** The Muddle sheet's point {@code u} along and {@code s} across (-1 to 1, edge to edge): into out (its offset across, its height over the ground). */
     static double[] sheetPoint(double u, double s, double age, int seed, double pool, double reach, double fade, double[] out) {
-        double h0 = sheetHalf(u, age, seed, pool, reach);
-        double h = sheetHeight(u, s, age, pool, reach, fade);
-        out[0] = s * h0;
-        out[1] = h;
-        double e = 0.05;
-        double hw = Math.max(0.05, h0);
-        // across: the height's change per block sideways; along: per block forward (the edge moving with it)
-        out[2] = (sheetHeight(u, Math.min(1.0, s + e), age, pool, reach, fade) - sheetHeight(u, Math.max(-1.0, s - e), age, pool, reach, fade))
-            / (2.0 * e * hw);
-        out[3] = (sheetHeight(u + e, s, age, pool, reach, fade) - sheetHeight(u - e, s, age, pool, reach, fade)) / (2.0 * e);
+        out[0] = s * sheetHalf(u, age, seed, pool, reach);
+        out[1] = sheetHeight(u, s, age, pool, reach, fade);
         return out;
     }
 
-    /** 4.8.2: the Muddle sheet's half width {@code u} along: the round pool, the tongue flowing out, its rounded front. */
+    /** The Muddle sheet's half width {@code u} along: the round pool, the tongue flowing out, its rounded front. */
     static double sheetHalf(double u, double age, int seed, double pool, double reach) {
         double r = MUDDLE_POOL * pool;
         double round = u * u < r * r ? Math.sqrt(r * r - u * u) : 0.0;
@@ -946,29 +711,36 @@ public final class MochiDraw {
         return half * (1.0 + 0.08 * Math.sin(u * 1.9 + seed) + 0.05 * Math.sin(u * 4.3 + seed * 1.7));
     }
 
-    /** 4.8.2: the Muddle sheet's height {@code u} along, {@code s} across (thinning to nothing at its edges). */
+    /** The Muddle sheet's height {@code u} along, {@code s} across (thinning to nothing at its edges). */
     static double sheetHeight(double u, double s, double age, double pool, double reach, double fade) {
-        double lens = Math.sqrt(Math.max(0.0, 1.0 - s * s));
+        double lens = Math.sqrt(Math.max(0.0, 1.0 - s * s * s * s));
         // a mound round the user's legs at first, flattening; the lip rolling ahead at the front while it flows; a faint ripple
         double mound = 0.42 * (1.0 - smooth((age - 12.0) / 10.0)) * Math.exp(-u * u / 1.2);
         double flowing = reach > 0.0 && reach < MUDDLE_LENGTH ? 1.0 : 0.45;
         double lip = reach > 0.0 ? 0.12 * flowing * Math.exp(-(reach - 0.45 - u) * (reach - 0.45 - u) / 0.25) : 0.0;
         double ripple = 0.012 * Math.sin(u * 4.0 - age * 0.35);
-        return (0.07 + mound + lip + ripple) * lens * fade * pool;
+        // (a full rounded lip down both its sides, as anything thick has)
+        double sides = 0.05 * Math.exp(-Math.pow((Math.abs(s) - 0.84) / 0.12, 2.0));
+        return (0.1 + mound + lip + ripple + sides) * lens * fade * pool;
+    }
+
+    /** As below, on level ground. */
+    public static void muddle(FireMesh.Sink sink, double x, double y, double z, double wx, double wz, double age, int seed) {
+        muddle(sink, x, y, z, wx, wz, age, seed, Dough.Lie.FLAT);
     }
 
     /**
-     * Mochi Muddle (X): its splash at (x, y, z) (the ground at the user's feet) and the puddle running from it along (wx, wz) (flat,
-     * unit); {@code age} ticks from the splash (from -4: the dough engulfing the user just before it).
+     * Mochi Muddle: its splash at (x, y, z) (the ground at the user's feet) and the puddle running from it along (wx, wz) (flat, unit) over
+     * the ground ({@code lie}); {@code age} ticks from the splash (from -4: the dough engulfing the user just before it).
      */
-    public static void muddle(FireMesh.Sink sink, double x, double y, double z, double wx, double wz, double age, int seed) {
+    public static void muddle(FireMesh.Sink sink, double x, double y, double z, double wx, double wz, double age, int seed, Dough.Lie lie) {
         if (age < -4.0 || age > MUDDLE_LIE) {
             return;
         }
         double px = -wz;
         double pz = wx;
         double fade = 1.0 - smooth((age - MUDDLE_LIE + 14.0) / 14.0);
-        // ---- the user engulfed in a block of dough (frame 48), bursting into the splash
+        // the user engulfed in a block of dough, bursting into the splash
         if (age < 3.0) {
             double g = smooth((age + 4.0) / 3.0) * (1.0 - smooth((age - 0.5) / 2.5));
             if (g > 0.03) {
@@ -979,73 +751,48 @@ public final class MochiDraw {
         if (age < 0) {
             return;
         }
-        // ---- the splash (frames 50 to 58): a column of dough thrown up and falling back, a crown of splashes, droplets flung everywhere
-        if (age < 16.0) {
+        // the splash: a column of dough thrown up out of a crown and falling back, drops flung off it on their strings
+        if (age < 24.0) {
             double up = Math.sin(Math.PI * Math.min(1.0, age / 14.0));
             double top = 3.8 * up;
-            if (top > 0.2) {
+            if (top > 0.2 && age < 14.0) {
                 MochiArt.tubeBegin();
-                for (int k = 0; k <= 8; k++) {
-                    double t = k / 8.0;
+                for (int k = 0; k <= 12; k++) {
+                    double t = k / 12.0;
                     double wob = 0.18 * Math.sin(t * 5.0 + age * 0.6) * t;
-                    MochiArt.tubePoint(x + px * wob - wx * 0.4 * t * t, y + top * t, z + pz * wob - wz * 0.4 * t * t, (0.75 - 0.45 * t) * (0.5 + 0.5 * up));
+                    // (a waist under the drop at its top, as a splash's jet has)
+                    double neck = 1.0 - 0.45 * Math.exp(-Math.pow((t - 0.72) / 0.13, 2.0));
+                    MochiArt.tubePoint(x + px * wob - wx * 0.4 * t * t, y + top * t, z + pz * wob - wz * 0.4 * t * t, (0.8 - 0.42 * t) * neck * (0.5 + 0.5 * up) * (k == 12 ? 0.4 : 1.0));
                 }
-                MochiArt.tube(sink, 12, MochiArt.MOCHI, 0.0, 0.0);
-                MochiArt.ball(sink, x - wx * 0.4, y + top, z - wz * 0.4, 0.45 * up + 0.1, 0, 1, 0, 1.1, 0.25, age, seed + 3, MochiArt.MOCHI);
+                MochiArt.tube(sink, 14, MochiArt.MOCHI, 0.0, 0.0);
             }
-            for (int k = 0; k < 12; k++) {
-                double a = 2 * Math.PI * (k + FireMesh.rand(seed, k + 10)) / 12.0;
-                double t = age / 16.0;
-                double sp = 2.0 + 3.0 * FireMesh.rand(seed, k + 20);
-                double h = (1.5 + 2.5 * FireMesh.rand(seed, k + 30)) * t * 4.0 - 7.0 * t * t * 4.0 * 0.6;
-                if (h < -0.1 && t > 0.3) {
-                    continue;
-                }
-                MochiArt.ball(sink, x + Math.cos(a) * sp * t * 1.6, y + 0.3 + Math.max(0.0, h), z + Math.sin(a) * sp * t * 1.6,
-                    0.18 * (1.0 - 0.5 * t) + 0.05, Math.cos(a), 0.5, Math.sin(a), 1.5, 0.1, age, seed + 40 + k, MochiArt.MOCHI);
-            }
-            // the crown: splashes standing up round the column's foot, leaning out
-            double crown = Math.sin(Math.PI * Math.min(1.0, age / 10.0));
-            for (int k = 0; k < 9 && crown > 0.05; k++) {
-                double a = 2 * Math.PI * (k + 0.4 * FireMesh.rand(seed, k + 60)) / 9.0;
-                double r = 0.9 + 0.5 * crown;
-                double bx = x + Math.cos(a) * r;
-                double bz = z + Math.sin(a) * r;
-                double h = (0.7 + 0.6 * FireMesh.rand(seed, k + 70)) * crown;
-                MochiArt.cone(sink, bx, y + 0.05, bz, bx + Math.cos(a) * h * 0.6, y + h, bz + Math.sin(a) * h * 0.6, 0.16, MochiArt.MOCHI);
+            Dough.crown(sink, x, y + 0.05, z, 0, 1, 0, 2.5, age * 0.8, MochiArt.MOCHI, seed + 40);
+            Dough.splash(sink, x, y + 0.9, z, 0, 1, 0, 2.2, 14, y, age, 24.0, MochiArt.MOCHI, seed + 41);
+            double f = age / 11.0;
+            if (f < 1.0) {
+                Dough.CREAM.front(sink, x, y + 0.7, z, 0, 1, 0, 0.8 + 3.4 * ease(f), 0.5, 0.8, 0.8 * (1.0 - f) * (1.0 - f), age, seed + 42);
             }
         }
-        // ---- 4.8.2 (the owner: "The mat that it leaves on the floor, it's very unrealistic the way it spreads ... The mats should spread
-        // more realistically, like on the floor"): no separate lumps nor spikes any more: one sheet of dough flowing out over the ground
-        // as a thick liquid does (muddleSheet)
+        // the sheet flowing out over the ground, splats of it thrown round
         double spread = smooth((age - 4.0) / 10.0) * fade;
         double reach = muddleReach(age);
-        muddleSheet(sink, x, y, z, wx, wz, age, seed, fade);
-        // ---- splats thrown round it
+        muddleSheet(sink, x, y, z, wx, wz, age, seed, fade, lie);
         for (int k = 0; k < 8 && spread > 0.02; k++) {
             double a = 2 * Math.PI * FireMesh.rand(seed, k + 300);
-            double d = 2.4 + 2.4 * FireMesh.rand(seed, k + 310);
-            double r = (0.18 + 0.22 * FireMesh.rand(seed, k + 320)) * spread;
-            MochiArt.blob(sink, x + Math.cos(a) * d + wx * reach * 0.4, y + 0.04, z + Math.sin(a) * d + wz * reach * 0.4, Math.cos(a), 0, Math.sin(a), 0, 1,
-                0, r * 1.5, 0.04, r, 0.8, 0.3, age, seed + 330 + k, MochiArt.MOCHI, 1.0);
-        }
-        // ---- faint swirls of wind over the pool (frames 60 to 96)
-        if (age > 2.0 && age < 50.0) {
-            double sw = Math.sin(Math.PI * (age - 2.0) / 48.0);
-            for (int k = 0; k < 3; k++) {
-                double r = 2.4 + 0.9 * k + 0.03 * age;
-                FireMesh.ring(sink, x, y + 0.25 + 0.15 * k, z, 0, 1, 0, r, 0.06, 0.04, 0xFFFFFF, 0.22 * sw);
-            }
+            double d = 2.6 + 2.2 * FireMesh.rand(seed, k + 310);
+            double r = (0.22 + 0.26 * FireMesh.rand(seed, k + 320)) * spread;
+            double dx = Math.cos(a) * d + wx * reach * 0.4;
+            double dz = Math.sin(a) * d + wz * reach * 0.4;
+            Dough.puddle(sink, x + dx, y + lie.at(dx, dz), z + dz, r, 0.09 * spread, Dough.Lie.FLAT, -1.0, age, seed + 330 + k);
         }
     }
 
     // ------------------------------------------------------------------------------------------------------ Lotus Mochi Combo
-    // 3.6.3 (the owner: "do not give up until the moves look exactly like the reference GIFs ... to very minute detail"): the
-    // reference's Lotus Dough Combo read frame by frame and timed in ticks (next-ai-3.6.3.md G): a ribbon of dough swoops out of the
-    // user and curls into a swirl beside them (tick 0 to 4), the swirl balls up (to 12) and flashes white in rings (12), a big donut
-    // stands out of the flash (15) ringed in thin shock rings, dough dripping off it, a second flash (31) and its fist punches out into
-    // the one aimed at (34), who is thrown high (39), struck in the air three times (57, 67, 78), driven down by a giant fist out of a
-    // donut above (87, falling from 96) into the ground (106): a white flash, a flat splat of dough, rocks thrown, a ring rising.
+    // the reference's Lotus Dough Combo read frame by frame and timed in ticks (next-ai-3.6.3.md G): a ribbon of dough swoops out of the
+    // user and curls into a swirl beside them (tick 0 to 4), the swirl balls up (to 12) and flashes white in rings (12), a big donut stands
+    // out of the flash (15) ringed in thin shock rings, dough dripping off it, a second flash (31) and its fist punches out into the one
+    // aimed at (34), who is thrown high (39), struck in the air three times (57, 67, 78), driven down by a giant fist out of a donut above
+    // (87, falling from 96) into the ground (106): a white flash, a flat splat of dough, rocks thrown, a ring rising.
 
     /** The ribbon lands and curls; the swirl is a ball and flashes; the donut is out of the flash; the flash before the punch. */
     public static final double LOTUS_CURL = 4.0;
@@ -1057,9 +804,8 @@ public final class MochiDraw {
     public static final int LOTUS_LAUNCH = 39;
     public static final double LOTUS_LIFE = 48.0;
     /**
-     * The blows in the air, the giant fist over the body, the fall, the ground. 3.6.4 (the owner: "pushed in ragdoll from side to side
-     * depending where he was punched from basically from donut to donut carrying basically being glued with each punch to the next,
-     * fast"): a blow every 6 ticks, each carrying the body {@link #LOTUS_CARRY} ticks across to the next donut.
+     * The blows in the air, the giant fist over the body, the fall, the ground: a blow every 6 ticks, each carrying the body {@link
+     * #LOTUS_CARRY} ticks across to the next donut.
      */
     public static final int[] LOTUS_AIR = {50, 56, 62, 68};
     public static final int LOTUS_DROP = 69;
@@ -1068,7 +814,7 @@ public final class MochiDraw {
     /** How long a blow in the air carries the body, glued to its fist, across to the next donut (ticks). */
     public static final double LOTUS_CARRY = 3.0;
     /**
-     * Where the body is after the launch and after each blow in the air (the owner's sketch: knocked from donut to donut, side to side):
+     * Where the body is after the launch and after each blow in the air (knocked from donut to donut, side to side):
      * across to the user's right, up, ahead, from the ground it stood on (blocks).
      */
     public static final double[][] LOTUS_STATIONS = {
@@ -1397,10 +1143,10 @@ public final class MochiDraw {
     }
 
     /**
-     * 3.6.4: a Lotus blow in the air (the owner: "from donut to donut carrying basically being glued with each punch to the next, fast"):
-     * a donut puffing up at (x, y, z) beyond the body, its hole to the way its fist strikes (wx, wy, wz) (unit); its fist punches out
-     * onto the body's middle (bx, by, bz) at the blow ({@code age} 0) and stays glued to it as it carries it on, its arm stretching,
-     * then snaps back; a white burst and shock rings where it strikes; {@code age} ticks from the blow (from -{@link #LOTUS_AIR_EARLY}).
+     * A Lotus blow in the air: a donut puffing up at (x, y, z) beyond the body, its hole to the way its fist strikes (wx, wy, wz)
+     * (unit); its fist punches out onto the body's middle (bx, by, bz) at the blow ({@code age} 0) and stays glued to it as it carries it
+     * on, its arm stretching, then snaps back; a white burst and shock rings where it strikes; {@code age} ticks from the blow (from
+     * -{@link #LOTUS_AIR_EARLY}).
      */
     public static void lotusChain(FireMesh.Sink sink, double x, double y, double z, double wx, double wy, double wz, double bx, double by, double bz,
                                   double age, boolean coat, int seed) {
@@ -1510,11 +1256,10 @@ public final class MochiDraw {
     }
 
     // ------------------------------------------------------------------------------------------------------ Chestnut Mochi
-    // 3.6.3, after the reference's Chestnut read frame by frame (next-ai-3.6.3.md G): a comet of dough flung straight up out of the
-    // hand curls into a swirl high over the user, balls up and flashes (to CHESTNUT_FORM), and a dark spiked disc (Haki black with
-    // Armament, white without) hangs there tilted toward the aim, ringed in thin white light, firing a spike down a white tracer at the
-    // nearest foe every CHESTNUT_EVERY ticks (a white-blue spark star where it strikes) for CHESTNUT_FIRE ticks; then it turns white,
-    // falls flat onto the user and splats into a puddle round their feet (CHESTNUT_FALL).
+    // A comet of dough flung straight up out of the hand curls into a swirl high over the user, balls up and flashes (to CHESTNUT_FORM), and
+    // a spiked disc (Haki black with Armament, white without) hangs there tilted toward the aim, kicking back as it fires a spike at the
+    // nearest foe every CHESTNUT_EVERY ticks for CHESTNUT_FIRE ticks; then it turns white, falls flat onto the user and splats into a
+    // puddle round their feet (CHESTNUT_FALL).
 
     /** The forming, the firing, the fall and splat (ticks). */
     public static final double CHESTNUT_FORM = 15.0;
@@ -1562,14 +1307,15 @@ public final class MochiDraw {
             MochiArt.tube(sink, 10, MochiArt.MOCHI, 0.0, 0.0);
             double ball = smooth((age - 5.0) / 6.0);
             if (ball > 0.02) {
-                MochiArt.blob(sink, x, y, z, ax, 0, az, 0, 1, 0, 0.85 * ball, 0.8 * ball, 0.85 * ball, 0.9, 0.2, age, seed, MochiArt.MOCHI, 1.0);
+                Dough.toast(sink, x, y, z, 0.85 * ball, 0, 1, 0, 0.96, 0.0, 0.0, age, seed);
             }
         }
-        // ---- the flash out of the ball (frame 32)
-        if (age >= CHESTNUT_FORM - 4.0 && age < CHESTNUT_FORM + 5.0) {
-            double f = (age - CHESTNUT_FORM + 4.0) / 9.0;
-            MochiArt.glow(sink, x, y, z, 1.2 + 1.0 * ease(f), 0xFFFFFF, 0.95 * (1.0 - smooth(f)));
-            shockRings(sink, x, y, z, ax, az, 1.0 + 1.6 * ease(f), 0.7 * (1.0 - smooth(f)), seed + 5);
+        // ---- the flash out of the ball as the spikes break out of it, a wave of air off it
+        if (age >= CHESTNUT_FORM - 4.0 && age < CHESTNUT_FORM + 6.0) {
+            double f = (age - CHESTNUT_FORM + 4.0) / 10.0;
+            Dough.CREAM.flare(sink, x, y, z, 1.4 + 1.2 * ease(f), 7.5, 0.95 * (1.0 - smooth(f)));
+            Dough.CREAM.front(sink, x, y, z, ax * 0.7, 0.7, az * 0.7, 0.8 + 2.4 * ease(f), 0.3, 0.8, 0.9 * (1.0 - f) * (1.0 - f), age, seed + 5);
+            Dough.splash(sink, x, y, z, 0, 1, 0, 1.3, 8, Double.NaN, age - CHESTNUT_FORM + 4.0, 10.0, MochiArt.MOCHI, seed + 6);
         }
         // ---- the disc (frames 36 to 186) and its end (190 to 212)
         double form = smooth((age - CHESTNUT_FORM + 3.0) / 3.0);
@@ -1586,18 +1332,10 @@ public final class MochiDraw {
             double sp = ended - 12.0;
             double stay = 1.0 - smooth((sp - CHESTNUT_FALL + 22.0) / 10.0);
             if (stay > 0.02) {
-                MochiArt.blob(sink, x, ground + 0.05, z, 1, 0, 0, 0, 1, 0, 1.6 * ease(sp / 3.0), 0.12 * stay, 1.4 * ease(sp / 3.0), 0.85, 0.35, age,
-                    seed + 7, MochiArt.MOCHI, 1.0);
-                for (int k = 0; k < 10; k++) {
-                    double a = 2 * Math.PI * (k + FireMesh.rand(seed, k + 400)) / 10.0;
-                    double d = (1.6 + 0.9 * FireMesh.rand(seed, k + 410)) * ease(sp / 3.0);
-                    MochiArt.blob(sink, x + Math.cos(a) * d, ground + 0.04, z + Math.sin(a) * d, Math.cos(a), 0, Math.sin(a), 0, 1, 0,
-                        0.45 * stay, 0.035, 0.1, 0.9, 0.1, age, seed + 420 + k, MochiArt.MOCHI, 1.0);
-                }
+                Dough.puddle(sink, x, ground, z, 1.9 * ease(sp / 3.0) * (0.6 + 0.4 * stay), 0.2 * stay, Dough.Lie.FLAT, sp, age, seed + 7);
             }
-            splat(sink, x, ground + 0.3, z, 0, 1, 0, 1.1, sp, seed + 9);
-            if (sp < 10.0) {
-                FireMesh.ring(sink, x, ground + 0.1, z, 0, 1, 0, 1.2 + 1.8 * ease(sp / 10.0), 0.08, 0.05, 0xFFFFFF, 0.5 * (1.0 - sp / 10.0));
+            if (sp < SPLAT_LIFE) {
+                Dough.slap(sink, x, ground + 0.15, z, 0, 1, 0, 1.7, ground, sp, SPLAT_LIFE, MochiArt.MOCHI, seed + 9);
             }
             return;
         }
@@ -1643,12 +1381,12 @@ public final class MochiDraw {
                 }
             }
         }
-        // the thin white ring of light round it (frames 36 to 50), turning, fainter later
-        double glowRing = (0.55 - 0.3 * clamp((age - CHESTNUT_FORM) / 30.0)) * form * (1.0 - white);
-        FireMesh.ring(sink, dx, dy, dz, tx, ty, tz, big * (1.45 + 0.08 * Math.sin(age * 0.3)), 0.05, 0.0, 0xFFFFFF, glowRing);
-        FireMesh.ring(sink, dx, dy, dz, tx * 0.8 + px * 0.6, ty, tz * 0.8 + pz * 0.6, big * 1.7, 0.035, 0.0, 0xFFFFFF, glowRing * 0.6);
-        if (!over && fired < 2.5) {
-            MochiArt.glow(sink, dx + tx * big * 0.2, dy + ty * big * 0.2, dz + tz * big * 0.2, 0.6, 0xFFFFFF, 0.5 * (1.0 - fired / 2.5));
+        // each shot: the air it breaks out of the disc's middle
+        if (!over && fired < 5.0) {
+            double f = fired / 5.0;
+            Dough.CREAM.front(sink, dx + tx * big * (0.3 + f), dy + ty * big * (0.3 + f), dz + tz * big * (0.3 + f), tx, ty, tz, big * (0.35 + 0.9 * ease(f)), 0.16, 1.0, 0.9 * (1.0 - f) * (1.0 - f),
+                age, seed + 12);
+            Dough.CREAM.flare(sink, dx + tx * big * 0.3, dy + ty * big * 0.3, dz + tz * big * 0.3, 0.7, 7.5, 0.8 * (1.0 - f) * (1.0 - f));
         }
     }
 
@@ -1670,12 +1408,12 @@ public final class MochiDraw {
     public static final double CHESTNUT_DONUT = 1.15;
     static final int CHESTNUT_SPIKES = 14;
 
-    /** A Chestnut spike's flight (ticks), then its spark. */
-    public static final double SPIKE_LIFE = 7.0;
+    /** A Chestnut spike's flight (ticks), then its strike. */
+    public static final double SPIKE_LIFE = 8.0;
 
     /**
-     * A spike shot from (fx, fy, fz) onto (tx, ty, tz) (the reference's frames 46 to 62): a thin white tracer drawn the whole way at
-     * once, a small black spike racing down it in two ticks, a white-blue star of sparks where it strikes; {@code age} ticks in.
+     * A spike shot from (fx, fy, fz) onto (tx, ty, tz), {@code age} ticks in: there in two ticks, the air it cut closing behind it; where it
+     * strikes, sparks thrown back the way it came and a splash of dough.
      */
     public static void spike(FireMesh.Sink sink, double fx, double fy, double fz, double tx, double ty, double tz, double age) {
         if (age < 0 || age > SPIKE_LIFE) {
@@ -1688,52 +1426,43 @@ public final class MochiDraw {
         double ux = dx / dl;
         double uy = dy / dl;
         double uz = dz / dl;
-        // the tracer: the whole way, thin, fading
-        if (age < 4.0) {
-            FireMesh.ray(sink, fx, fy, fz, ux, uy, uz, dl, 0.03, 0, 0.0, 0xFFFFFF, 0.7 * (1.0 - age / 4.0));
-        }
-        // the spike racing down it
         double t = Math.min(1.0, age / 2.0);
+        // the cut in the air: from behind the spike back toward the disc, its tail running after it
+        double back = smooth((age - 1.0) / 4.0);
+        if (back < 1.0) {
+            Dough.CREAM.streak(sink, fx + dx * t * back, fy + dy * t * back, fz + dz * t * back, fx + dx * t, fy + dy * t, fz + dz * t, 0.09 * (1.0 - back), 7.0, 0.8 * (1.0 - back));
+        }
         if (age < 2.5) {
             double hx = fx + dx * t;
             double hy = fy + dy * t;
             double hz = fz + dz * t;
-            double len = 0.5;
-            MochiArt.cone(sink, hx - ux * len, hy - uy * len, hz - uz * len, hx, hy, hz, 0.08, MochiArt.HAKI);
+            double len = 0.9;
+            MochiArt.cone(sink, hx - ux * len, hy - uy * len, hz - uz * len, hx, hy, hz, 0.13, MochiArt.HAKI);
         }
-        // the strike: a white-blue star of sparks
         if (age >= 1.8) {
             double f = (age - 1.8) / (SPIKE_LIFE - 1.8);
-            MochiArt.glow(sink, tx, ty, tz, 0.45 + 0.4 * f, 0xDDEBFF, 0.85 * (1.0 - f));
-            for (int k = 0; k < 8; k++) {
-                double a = 2 * Math.PI * k / 8.0 + 0.4;
-                double up = (k % 3 - 1) * 0.6;
-                double ul = Math.sqrt(1.0 + up * up);
-                FireMesh.ray(sink, tx, ty, tz, Math.cos(a) / ul, up / ul, Math.sin(a) / ul, 0.5 + 0.6 * ease(f * 2.0), 0.03, 0, 0.0,
-                    k % 2 == 0 ? 0xFFFFFF : 0x9CC8FF, 0.9 * (1.0 - f));
-            }
+            double since = age - 1.8;
+            Dough.CREAM.flare(sink, tx, ty, tz, 0.9 + 0.5 * f, 7.8, 0.9 * (1.0 - f) * (1.0 - f));
+            Dough.CREAM.front(sink, tx, ty, tz, ux, uy, uz, 0.25 + 0.9 * ease(f), 0.14, 0.6, 0.8 * (1.0 - f) * (1.0 - f), age, 3);
+            Dough.CREAM.sparks(sink, tx, ty, tz, 10, 1.1, 0.8, since, SPIKE_LIFE - 1.8, 0.05, (int) (tx * 31.0 + tz * 17.0) & 0xFF);
+            Dough.crown(sink, tx, ty, tz, -ux, -uy, -uz, 0.7, since * 1.8, MochiArt.MOCHI, 5);
         }
     }
 
     // ------------------------------------------------------------------------------------------------------ Mochi Anemone
-    // 3.6.3, after the reference's Anemone read frame by frame (next-ai-3.6.3.md G): about twenty small donuts pop up scattered over
-    // the area at every height, more stand half sunk in the ground round it like arches; long Haki bars shoot out of them into the area,
-    // several at once, a white burst where each leaves its donut and where it lands; a see-through white dome glows over it, swirls of
-    // white and pale blue wind round it, rocks lie torn up round a dark crater; let go, a last flash and the dome bursts into splashes,
-    // the donuts puff away, and white splats lie over the ground fading (ANEMONE_LINGER).
+    // Small donuts pop up scattered over the area at every height, more stand half sunk in the ground round it like arches; long bars shoot
+    // out of them into the area, several at once, the air breaking where each leaves its donut and dough splashing where it lands, under a
+    // clear dome of air; let go, the dome bursts, the donuts splash away and splats of dough lie over the ground fading (ANEMONE_LINGER).
 
     /** Mochi Anemone: how many donuts hang over its area (and how many stand in the ground round it), the highest, how long it lingers. */
     public static final int ANEMONE_DONUTS = 26;
-    /**
-     * The owner: "should take a little longer for it to start actually throwing the punches. So the enemy has a chance to get away":
-     * the donuts gather one by one over this many ticks before the first fist (MochiMoves.anemone waits for it).
-     */
+    /** The donuts gather one by one over this many ticks before the first fist (MochiMoves.anemone waits for it): time to get away. */
     public static final int ANEMONE_WINDUP = 30;
     static final double ANEMONE_STEP = (ANEMONE_WINDUP - 4.0) / ANEMONE_DONUTS;
     public static final int ANEMONE_ARCHES = 8;
     public static final double ANEMONE_HIGH = 5.5;
     public static final double ANEMONE_LINGER = 50.0;
-    /** 3.6.3: the reference's Anemone donuts are small (their outer radius). */
+    /** Its donuts' outer radius. */
     public static final double ANEMONE_SMALL = 0.6;
 
     /** Where Anemone donut {@code k} hangs from the area's middle on the ground, {@code radius} round: into out (x, y, z). */
@@ -1753,6 +1482,12 @@ public final class MochiDraw {
      */
     public static void anemoneArea(FireMesh.Sink sink, double x, double y, double z, double radius, double form, double[] strikes, int count,
                                    boolean coat, double age, int seed, double ended) {
+        anemoneArea(sink, x, y, z, radius, form, strikes, count, coat, age, seed, ended, Dough.Lie.FLAT);
+    }
+
+    /** As above, over the ground {@code lie}. */
+    public static void anemoneArea(FireMesh.Sink sink, double x, double y, double z, double radius, double form, double[] strikes, int count,
+                                   boolean coat, double age, int seed, double ended, Dough.Lie lie) {
         boolean over = ended >= 0;
         double going = over ? smooth(ended / 6.0) : 0.0;
         double[] d = new double[3];
@@ -1799,14 +1534,15 @@ public final class MochiDraw {
             donut(sink, cx, cy, cz, dx / dl, dy / dl, dz / dl, big, f, 0.0, 1, out > 0.02 ? out : 0.0, cx + dx * out, cy + dy * out, cz + dz * out,
                 coat, age, seed + k, k % 2 == 1);
             if (pa >= 0 && pa < 2.5) {
-                // the white burst as the bar leaves its donut (frame 22)
-                MochiArt.glow(sink, cx, cy, cz, big * 1.6, 0xFFFFFF, 0.7 * (1.0 - pa / 2.5));
-                FireMesh.ring(sink, cx, cy, cz, dx / dl, dy / dl, dz / dl, big * (1.3 + 0.8 * pa / 2.5), 0.05, 0.0, 0xFFFFFF, 0.6 * (1.0 - pa / 2.5));
+                // the air breaking as the bar leaves its donut
+                double g = pa / 2.5;
+                Dough.CREAM.front(sink, cx + dx / dl * g, cy + dy / dl * g, cz + dz / dl * g, dx / dl, dy / dl, dz / dl, big * (0.9 + 0.9 * ease(g)), 0.16, 1.0, 0.8 * (1.0 - g), age, seed + k);
             }
-            if (pa >= 1.5 && pa < 5.0) {
-                // and where it lands
-                double g = (pa - 1.5) / 3.5;
-                MochiArt.glow(sink, tx, ty, tz, 0.6 + 0.8 * g, 0xFFFFFF, 0.75 * (1.0 - g));
+            if (pa >= 1.5 && pa < 6.5) {
+                // and dough splashing back off whatever it lands on
+                double g = (pa - 1.5) / 5.0;
+                Dough.CREAM.flare(sink, tx, ty, tz, 0.9 + 0.7 * g, 7.4, 0.8 * (1.0 - g) * (1.0 - g));
+                Dough.crown(sink, tx, ty, tz, -dx / dl, -dy / dl, -dz / dl, 1.0, (pa - 1.5) * 2.0, MochiArt.MOCHI, seed + k);
             }
         }
         // ---- the donuts standing half sunk in the ground round the area, like arches (frame 14 on)
@@ -1817,87 +1553,66 @@ public final class MochiDraw {
             double az = Math.sin(a);
             double f = smooth((age - 2.0 - k * 0.3) / 3.0) * form * (1.0 - going);
             if (f > 0.02) {
-                donut(sink, x + ax * r, y + 0.05, z + az * r, -az, 0, ax, 0.55, f, 0.0, 0, 0.0, 0, 0, 0, coat, age, seed + 100 + k, false);
+                donut(sink, x + ax * r, y + 0.05 + lie.at(ax * r, az * r), z + az * r, -az, 0, ax, 0.55, f, 0.0, 0, 0.0, 0, 0, 0, coat, age, seed + 100 + k, false);
             }
         }
         MochiArt.low = wasLow;
-        // toward the eye (eye-relative points): the dome's rim faces the one looking
-        double el = Math.max(1.0E-6, Math.sqrt(x * x + (y + 1.0) * (y + 1.0) + z * z));
-        double nx = -x / el;
-        double ny = -(y + 1.0) / el;
-        double nz = -z / el;
-        // ---- the see-through white dome over it (frames 30 to 196), brighter as the bars strike, its last flash at the end
-        double dome = smooth((age - 6.0) / 6.0) * form * (over ? 1.0 - smooth((ended - 2.0) / 5.0) : 1.0);
+        // ---- the dome of air over it, struck brighter by every bar that lands, bursting outward once let go
+        double dome = smooth((age - 6.0) / 6.0) * form;
         int live = 0;
         for (int s = 0; s < count; s++) {
             if (strikes[s * 5 + 4] >= 1.5 && strikes[s * 5 + 4] < 4.0) {
                 live++;
             }
         }
-        double flash = over ? Math.max(0.0, 1.0 - ended / 4.0) : 0.0;
-        if (dome > 0.02) {
-            double r = radius * 1.05;
-            // the reference's dome glows bright white (frames 30 to 196)
-            MochiArt.glow(sink, x, y + 0.4, z, r * (1.1 + 0.15 * flash), 0xFFFFFF, Math.min(0.9, (0.5 + 0.07 * live + 0.4 * flash) * dome));
-            MochiArt.glow(sink, x, y + 0.6, z, r * 0.6, 0xFFFFFF, Math.min(0.9, (0.35 + 0.08 * live) * dome));
-            FireMesh.ring(sink, x, y + 0.2, z, nx, ny, nz, r, 0.12, 0.0, 0xFFFFFF, 0.55 * dome);
-            FireMesh.ring(sink, x, y + 0.2, z, nx, ny, nz, r * 0.82, 0.06, 0.0, 0xFFFFFF, 0.3 * dome);
-            // swirls of wind round it, white low and pale blue high (frames 30 to 196)
-            for (int k = 0; k < 3; k++) {
-                double spin = age * (0.05 + 0.02 * k) + k * 2.1;
-                double tilt = 0.5 + 0.25 * k;
-                double ux = Math.cos(spin) * tilt;
-                double uz = Math.sin(spin) * tilt;
+        double burst = over ? smooth(ended / 6.0) : 0.0;
+        if (dome > 0.02 && burst < 1.0) {
+            double r = radius * (1.1 + 0.35 * burst) * (0.75 + 0.25 * dome);
+            Dough.CREAM.bubble(sink, x, y + 0.1, z, r, 0.04 * dome * (1.0 - burst), Math.min(0.85, 0.42 + 0.06 * live) * dome * (1.0 - burst), y, burst * 0.8, age, seed + 140);
+            // winds bent round it, each on its own lean, turning slowly
+            for (int k = 0; k < 4; k++) {
+                double spin = age * (0.05 + 0.015 * k) + k * 1.9;
+                double tilt = 0.35 + 0.22 * k;
+                double ux = Math.cos(k * 2.4 + age * 0.012) * tilt;
+                double uz = Math.sin(k * 2.4 + age * 0.012) * tilt;
                 double ul = Math.sqrt(ux * ux + 1.0 + uz * uz);
-                FireMesh.ring(sink, x, y + 1.0 + 0.6 * k, z, ux / ul, 1.0 / ul, uz / ul, radius * (1.15 + 0.2 * k), 0.07, 0.0, 0xFFFFFF, 0.28 * dome);
-            }
-            for (int k = 0; k < 2; k++) {
-                double a = 2 * Math.PI * FireMesh.rand(seed, k + 140) + age * 0.04;
-                FireMesh.ring(sink, x + Math.cos(a) * radius * 0.6, y + ANEMONE_HIGH + 1.0, z + Math.sin(a) * radius * 0.6, Math.cos(a) * 0.4, 1.0,
-                    Math.sin(a) * 0.4, radius * 0.9, 0.08, 0.0, 0x9FE9FF, 0.3 * dome);
+                Dough.CREAM.front(sink, x, y + 0.6 + 0.7 * k, z, ux / ul, 1.0 / ul, uz / ul, r * (1.04 - 0.09 * k), 0.34, 0.5, 0.36 * dome * (1.0 - burst), spin, spin + 2.2, age, seed + 150 + k);
             }
         }
-        // ---- the ground torn: a dark crater in the middle, rocks round it (frames 48 on)
-        double torn = smooth((age - 8.0) / 8.0) * (over ? 1.0 - smooth((ended - ANEMONE_LINGER + 10.0) / 10.0) : 1.0);
-        if (torn > 0.02) {
-            MochiArt.blob(sink, x, y + 0.02, z, 1, 0, 0, 0, 1, 0, radius * 0.4 * torn, 0.015, radius * 0.34 * torn, 0.8, 0.3, 0, seed + 160, MochiArt.HAKI,
-                1.0);
-            for (int k = 0; k < 10; k++) {
-                double a = 2 * Math.PI * FireMesh.rand(seed, k + 170);
-                double r = radius * (0.45 + 0.8 * FireMesh.rand(seed, k + 180));
-                com.hexhaki.piece.ironfist.IronArt.chunk(sink, x + Math.cos(a) * r, y + 0.12, z + Math.sin(a) * r, 0.25 + 0.25 * FireMesh.rand(seed, k + 190),
-                    k * 1.7, seed + 200 + k, torn);
-            }
+        // ---- the ground under it covered in dough, heaving with the blows
+        double lies = smooth((age - 5.0) / 9.0) * form * (over ? 1.0 - smooth((ended - ANEMONE_LINGER + 16.0) / 16.0) : 1.0);
+        if (lies > 0.02) {
+            Dough.puddle(sink, x, y, z, radius * 0.8 * lies, 0.16 * lies, lie, over ? ended : age % 13.0, age, seed + 160);
         }
-        // ---- let go: the dome bursts into splashes (frame 204), then white splats lie over the ground fading (to 270)
+        // ---- let go: the dome bursts, a crown of dough leaps out of the middle, then splats of it lie over the ground fading
         if (over) {
-            if (ended < 12.0) {
-                for (int k = 0; k < 5; k++) {
-                    double a = 2 * Math.PI * k / 5.0 + 0.3;
-                    splat(sink, x + Math.cos(a) * radius * 0.5, y + 0.6, z + Math.sin(a) * radius * 0.5, Math.cos(a), 0.6, Math.sin(a), 1.2, ended * 1.2,
-                        seed + 220 + k);
+            if (ended < 22.0) {
+                double f = ended / 14.0;
+                Dough.crown(sink, x, y + 0.1, z, 0, 1, 0, radius * 0.95, ended * 0.75, MochiArt.MOCHI, seed + 220);
+                Dough.splash(sink, x, y + 0.6, z, 0, 1, 0, radius * 0.7, 16, y, ended, 22.0, MochiArt.MOCHI, seed + 221);
+                if (f < 1.0) {
+                    Dough.CREAM.front(sink, x, y + 0.8, z, 0, 1, 0, radius * (0.7 + 1.1 * ease(f)), 0.7, 0.9, 0.85 * (1.0 - f) * (1.0 - f), age, seed + 222);
                 }
             }
-            double lie = smooth(ended / 4.0) * (1.0 - smooth((ended - ANEMONE_LINGER + 18.0) / 18.0));
-            if (lie > 0.02) {
+            double lie0 = smooth(ended / 4.0) * (1.0 - smooth((ended - ANEMONE_LINGER + 18.0) / 18.0));
+            if (lie0 > 0.02) {
                 for (int k = 0; k < 14; k++) {
                     double a = 2 * Math.PI * FireMesh.rand(seed, k + 240);
                     double r = radius * 1.6 * Math.sqrt(FireMesh.rand(seed, k + 250));
-                    double sp = (0.3 + 0.5 * FireMesh.rand(seed, k + 260)) * lie;
-                    MochiArt.blob(sink, x + Math.cos(a) * r, y + 0.03, z + Math.sin(a) * r, Math.cos(a), 0, Math.sin(a), 0, 1, 0, sp * 1.6, 0.03, sp,
-                        0.85, 0.3, 0, seed + 270 + k, MochiArt.MOCHI, 1.0);
+                    double sp = (0.3 + 0.5 * FireMesh.rand(seed, k + 260)) * lie0;
+                    double dx = Math.cos(a) * r;
+                    double dz = Math.sin(a) * r;
+                    Dough.puddle(sink, x + dx, y + lie.at(dx, dz), z + dz, sp * 1.2, 0.1 * lie0, Dough.Lie.FLAT, -1.0, 0.0, seed + 270 + k);
                 }
             }
         }
     }
 
     // ------------------------------------------------------------------------------------------------------ Buzz Cut Mochi
-    // 3.6.3, after the reference's Buzzcut read frame by frame (next-ai-3.6.3.md G) and the owner's own cinematic (next-ai-3.2.2.md 8zzv
-    // 10; the owner chose the GIF's horizontal whirl: next-ai-3.6.3.md F 8): the user becomes an upright wheel of white dough rolling
-    // where they look (a double row of the ground torn up behind it); meeting a foe it unrolls fluidly into the user, whose right forearm
-    // swells into a long spiked mace of glossy Haki black flickering red; a heavy horizontal swing sticks whoever it meets to it (anyone
-    // near too), they are whirled round the user (a white vortex of motion on the ground), lifted overhead, a beat, slammed down under it
-    // into a black star of a crater; the arm shrinks back. Ticks from the catch: BUZZ_*.
+    // The user becomes an upright wheel of white dough rolling where they look; meeting a foe it unrolls fluidly into the user, whose right
+    // forearm swells into a long spiked mace of glossy Haki black flickering red; a heavy horizontal swing sticks whoever it meets to it
+    // (anyone near too), they are whirled round the user, the wind of it bent behind the ball, lifted overhead, a beat, slammed down under
+    // it; the arm shrinks back. Ticks from the catch: BUZZ_*.
 
     /** The wheel's radius, the longest roll (ticks), its top speed (blocks a tick). */
     public static final double BUZZ_WHEEL = 1.3;
@@ -1905,9 +1620,6 @@ public final class MochiDraw {
     public static final double BUZZ_SPEED = 0.95;
     /** From the catch: unrolled, the swing's blow, the whirl's end, overhead, the slam begins, the ground, the arm back, all done. */
     public static final double BUZZ_UNROLL = 4.0;
-    // 4.8.2 (the owner: "it's too fast, and there's not enough swings. Like it should be like starting with a slow spin around, like
-    // dragging anything that it catches, like a slow spin. Okay, like really slow, and then increasing speed in the thing getting wider
-    // ... and then hanging up in like it just hangs up in the air a little bit for like 2 seconds, and then it's slammed down hard"):
     // the whirl over 113 ticks from a crawl to a blur, raised over 10, hung overhead 40 (2 s), slammed in 3
     public static final int BUZZ_HIT = 7;
     public static final double BUZZ_WHIRL = 120.0;
@@ -1916,10 +1628,10 @@ public final class MochiDraw {
     public static final int BUZZ_SLAM = 173;
     public static final double BUZZ_BACK = 183.0;
     public static final double BUZZ_END = 193.0;
-    public static final double BUZZ_CRATER_LIFE = 110.0;
+    public static final double BUZZ_CRATER_LIFE = 100.0;
     /** The whirl's turns (4.8.2: 8, were 5), the mace's reach: unrolled, whirling at its longest. */
     public static final double BUZZ_TURNS = 8.0;
-    /** 3.6.8 (the owner: "the awakened version of Buzz Cut should create a much bigger crater and spin 2 more times"): Scorching's. */
+    /** Scorching Buzz Cut whirls two more times. */
     public static final double SCORCH_TURNS = BUZZ_TURNS + 2.0;
     /** 4.8.2: the whirl's share of its turns that grows as the time does (the rest speeding up: a crawl at first, a blur at its end). */
     static final double WHIRL_EVEN = 0.12;
@@ -1929,16 +1641,11 @@ public final class MochiDraw {
     /** 4.8.7: Scorching Buzz Cut's slam's explosion (Grilled Mochi's, {@link #boom}) this big: about its blast's 13 blocks round. */
     public static final double SCORCH_BOOM_SIZE = 11.0;
     public static final double BUZZ_REACH = 3.4;
-    /** 3.6.8 (the owner: "with the more it spins the wider it should get ... I just want the thing to be wider"): 6.5 before. */
+    /** The more it whirls, the wider: this far by the end. */
     public static final double BUZZ_REACH_MOST = 14.0;
-    /** 3.6.3 (the owner: "the arm increases to insane ammounts and then slams into the ground"): raised overhead, then slammed this far. */
+    /** Raised overhead, then slammed this far. */
     public static final double BUZZ_REACH_UP = 16.0;
     public static final double BUZZ_REACH_SLAM = 13.0;
-    /** How long a slab torn up behind the wheel lies (ticks), and how far apart they are torn along its way (blocks). */
-    public static final double BUZZ_TILES = 100.0;
-    public static final double BUZZ_TILE_GAP = 0.6;
-    /** The most points of the wheel's way kept (its longest roll at its top speed, a slab pair each). */
-    public static final int BUZZ_PATH_MOST = 112;
 
     /** The mace arm's swing round the user, radians from the way they faced when they caught (counter-clockwise seen from above). */
     public static double buzzTurn(double t) {
@@ -2002,8 +1709,7 @@ public final class MochiDraw {
         }
         double r;
         if (t < BUZZ_WHIRL) {
-            // 3.6.8: a spiral: the further round it has whirled, the further out the arm has stretched (the owner's sketch: a spiral
-            // widening from the user outward)
+            // a spiral widening from the user outward: the further round it has whirled, the further out the arm has stretched
             double turned = t < BUZZ_HIT ? 0.0 : buzzTurn(t) / (2 * Math.PI * BUZZ_TURNS);
             r = BUZZ_REACH + (BUZZ_REACH_MOST - BUZZ_REACH) * Math.pow(clamp(turned), 0.9);
         } else if (t < BUZZ_DOWN) {
@@ -2017,8 +1723,8 @@ public final class MochiDraw {
     }
 
     /**
-     * 3.6.3 (the owner's clip from the show: the mace ball ENORMOUS, the one caught a tiny figure stuck among its spikes): the spiked
-     * ball's radius {@code t} ticks after the catch: growing with the arm's reach to {@link #BUZZ_BALL} at the top of the raise.
+     * The spiked ball's radius (enormous: the one caught is a tiny figure among its spikes)
+     * {@code t} ticks after the catch: growing with the arm's reach to {@link #BUZZ_BALL} at the top of the raise.
      */
     public static double buzzBall(double t) {
         return 0.25 + (BUZZ_BALL - 0.25) * buzzSwell(t) * Math.min(1.0, 0.45 + buzzReach(t) * 0.06);
@@ -2026,9 +1732,8 @@ public final class MochiDraw {
 
     /**
      * Where the {@code k}-th one caught by Buzz Cut Mochi has their feet {@code t} ticks after the catch, for a user standing at (fx, fy,
-     * fz) who faced {@code yaw0} (the game's yaw): stuck on the giant ball's surface (on its top as it whirls and is raised, side by
-     * side), crushed under it on the ground from the slam (the owner: "The opponent must be underneath the forearm when it connects with
-     * the ground"); into out (x, y, z).
+     * fz) who faced {@code yaw0} (the game's yaw): stuck on the giant ball's surface (on its top as it whirls and is raised, side by side),
+     * crushed under it on the ground from the slam; into out (x, y, z).
      */
     public static double[] buzzStuck(double t, int k, double fx, double fy, double fz, double yaw0, double[] out) {
         return buzzStuck(t, k, fx, fy, fz, yaw0, out, BUZZ_TURNS);
@@ -2044,19 +1749,16 @@ public final class MochiDraw {
      * caught pressed on its side as close as on the ball's.
      */
     public static double[] buzzStuck(double t, int k, double fx, double fy, double fz, double yaw0, double[] out, double turns, double girth) {
-        // 4.8.2 (the owner: "They're being dragged on top of the massive mace instead of being like along with it ... They should be in
-        // front of the hammer at all times, like as if they're stuck to it ... in the face they got caught on"): pressed onto the ball's
-        // leading face, the side it is driven toward: round the whirl the way it turns, over the raise and the slam the way it comes
-        // down (forward at the top, under it at the ground)
+        // pressed onto the ball's leading face, the side it is driven toward: round the whirl the way it turns, over the raise and the slam
+        // the way it comes down (forward at the top, under it at the ground)
         double tt = Math.min(t, BUZZ_SLAM);
         double[] arm = buzzArm(tt, fx, fy, fz, yaw0, new double[8], turns);
         double ball = buzzBall(tt);
         double cx = arm[0] + arm[3] * arm[6];
         double cy = arm[1] + arm[4] * arm[6];
         double cz = arm[2] + arm[5] * arm[6];
-        // round the whirl: level, square to the arm, the way the turn drives it. 4.8.7 (the owner: "the entity is not being stuck in
-        // front of the mace. It's being stuck behind it"): this had the sign the wrong way round (the whirl turns the yaw down, so the
-        // ball goes the way (arm z, -arm x)): the body sat on the trailing face the whole whirl
+        // round the whirl: level, square to the arm, the way the turn drives it (the whirl turns the yaw down, so the
+        // ball goes the way (arm z, -arm x)): the leading face, never the trailing one
         double hl = Math.max(1.0E-6, Math.hypot(arm[3], arm[5]));
         double wx = arm[5] / hl;
         double wz = -arm[3] / hl;
@@ -2097,10 +1799,9 @@ public final class MochiDraw {
     }
 
     /**
-     * 4.8.2 (the owner: "the arm is not turning into the mochi when it's meant to ... the body is always turning into the mochi. That's
-     * the point of this fruit"): the raised right arm itself is mochi (the real one hidden): from the shoulder up to where the mace's band
-     * goes on out of it (buzzArm's start, (hx, hy, hz)), one with the band (as thick where they meet), a user standing at (fx, fy, fz) who
-     * faced {@code yaw0} at the catch; (dx, dy, dz) the band's way on out of it.
+     * The raised right arm itself is mochi (the real one hidden): from the shoulder up to where the mace's band goes on out of it
+     * (buzzArm's start, (hx, hy, hz)), one with the band (as thick where they meet), a user standing at (fx, fy, fz) who faced {@code yaw0}
+     * at the catch; (dx, dy, dz) the band's way on out of it.
      */
     public static void buzzUpperArm(FireMesh.Sink sink, double fx, double fy, double fz, double yaw0, double hx, double hy, double hz, double dx,
                                     double dy, double dz, double swell) {
@@ -2207,8 +1908,8 @@ public final class MochiDraw {
         double r = Math.toRadians(yaw);
         double fwx = -Math.sin(r);
         double fwz = Math.cos(r);
-        // 3.6.9 (the owner: "the body of the player is not meant to move at all, its only the right arm"): the shoulder stays where it
-        // was at the catch (the user's right: (-cos, -sin) of the yaw they faced), only the arm swings round from it
+        // the shoulder stays where it was at the catch (the user's right: (-cos, -sin) of the yaw they faced), only the arm swings round
+        // from it
         double r0 = Math.toRadians(yaw0);
         double rx = -Math.cos(r0);
         double rz = -Math.sin(r0);
@@ -2216,13 +1917,11 @@ public final class MochiDraw {
         double mx = fwx * Math.cos(lift);
         double my = Math.sin(lift);
         double mz = fwz * Math.cos(lift);
-        // 4.8.2 (the owner: "the buzzcut mochi needed an animation as well while the thing is spinning ... one arm to the side and then one
-        // arm in the air spinning that thing"): the mace comes out of the raised right hand (the arm itself drawn, raised straight up in
-        // the whirl: tools/mochi_anims.buzz), and for the raise and the slam the arm lies along the mace
+        // the mace comes out of the raised right hand (the arm itself drawn, raised straight up in the whirl: tools/mochi_anims.buzz), and
+        // for the raise and the slam the arm lies along the mace
         double hold = smooth(t / 5.0);
         double m = smooth((t - BUZZ_WHIRL) / (BUZZ_RAISED - BUZZ_WHIRL));
-        // the owner (after 4.8.2: "there's no swinging animation. Your arm should be like waving around"): through the whirl the raised
-        // hand leans out after the mace, so the arm circles round with it instead of standing straight up like a stick
+        // through the whirl the raised hand leans out after the mace, so the arm circles round with it instead of standing straight up like a stick
         double lean = BUZZ_ARM_LEAN * (1.0 - m);
         double ax = mx * m + fwx * lean;
         double ay = (1.0 - m) + my * m;
@@ -2240,11 +1939,10 @@ public final class MochiDraw {
     }
 
     /**
-     * How the mace's elastic band bows {@code t} ticks after the catch: into out (the way it bows x, y, z (unit), how far in blocks).
-     * 3.6.4 (the owner: "the end of the arm is heavier so ... the heavy end should always be after the mochi elastic part"): the band
-     * leads the motion and the heavy ball trails after it, so it bows toward where the arm is going (the faster and longer, the more),
-     * and it always sags a little under the ball's weight; never back against its swing (3.6.3 bowed it backward: an arch over the
-     * slam where the owner drew it hanging under).
+     * How the mace's elastic band bows {@code t} ticks after the catch: into out (the way it bows x, y, z (unit), how far in blocks). The
+     * band leads the motion and the heavy ball trails after it, so it bows toward where the arm is going (the faster and longer, the more),
+     * and it always sags a little under the ball's weight; never back against its swing (3.6.3 bowed it backward: an arch over the slam
+     * where it should hang under).
      */
     public static double[] buzzBend(double t, double yaw0, double[] out) {
         return buzzBend(t, yaw0, out, BUZZ_TURNS);
@@ -2294,7 +1992,8 @@ public final class MochiDraw {
 
     /**
      * The wheel the user has become, its middle at (x, y, z) rolling along (wx, wz) (flat, unit), {@code rolled} blocks so far at
-     * {@code speed} (0 to 1 of its top), {@code form} (0 to 1: forming out of the body, or unrolling back into it); {@code age} ticks.
+     * {@code speed} (0 to 1 of its top), {@code form} (0 to 1: forming out of the body, or unrolling back into it); {@code age} ticks. Pressed a
+     * little against the ground, its rim blurred by its turning, the air parting round it, drops of dough flung off it backward.
      */
     public static void buzzWheel(FireMesh.Sink sink, double x, double y, double z, double wx, double wz, double rolled, double speed, double form,
                                  double age, int seed) {
@@ -2304,7 +2003,6 @@ public final class MochiDraw {
         double ax = -wz;
         double az = wx;
         double r = BUZZ_WHEEL;
-        // pressed against the ground as it rolls (the owner: "slightly deform and compress against the ground")
         double press = 0.07 * speed * form;
         donut(sink, x, y - press, z, ax, 0, az, r, form, -rolled / r, 0, 0.0, 0, 0, 0, false, age, seed, false);
         MochiArt.blob(sink, x, y - r * form + 0.12, z, wx, 0, wz, 0, 1, 0, r * 0.5 * form, 0.14 * form, r * 0.32 * form, 0.8, 0.2, age, seed + 1,
@@ -2312,196 +2010,53 @@ public final class MochiDraw {
         if (speed < 0.05) {
             return;
         }
-        // the reference's wheel at speed is a bright white blur: a glow over it and blurred copies of its ring trailing behind
-        MochiArt.glow(sink, x, y, z, r * 1.2, 0xFFFFFF, 0.6 * speed * form);
-        for (int k = 1; k <= 2; k++) {
-            FireMesh.ring(sink, x - wx * 0.35 * k * speed, y, z - wz * 0.35 * k * speed, ax, 0, az, r * (1.0 - DONUT_THICK), r * DONUT_THICK * 1.8, 0.0,
-                0xFFFFFF, (0.45 - 0.15 * k) * speed * form);
+        // its rim blurred: bands of light bent round it, trailing its turning, three across its width
+        for (int k = 0; k < 6; k++) {
+            double side = (k % 3 - 1) * r * DONUT_THICK * 0.8;
+            double from = -rolled / r - k * 1.05 - 0.4;
+            Dough.CREAM.front(sink, x + ax * side, y - press, z + az * side, ax, 0, az, r * (k % 3 == 1 ? 1.06 : 0.98), 0.2, 0.0, 0.75 * speed * form, from, from + 0.8 + 0.5 * speed, age, seed + k);
         }
-        // white arcs of motion round its rim, trailing the turn (the reference's motion blur)
-        for (int k = 0; k < 3; k++) {
-            arc(sink, x, y, z, ax, 0, az, wx, 0, wz, r * (1.02 + 0.08 * k), -rolled / r - 0.6 - k * 0.9, 1.6 + 0.5 * speed, 0.07, 0xFFFFFF,
-                0.55 * speed * form);
+        // the air parting before it
+        for (int k = 0; k < 2; k++) {
+            double ph = (age * 0.16 + 0.5 * k) % 1.0;
+            double d = r * (0.95 - 1.7 * ph);
+            Dough.CREAM.front(sink, x + wx * d, y, z + wz * d, wx, 0, wz, r * (0.85 + 0.75 * ph), 0.4, 1.2, 0.55 * speed * form * Math.sin(Math.PI * Math.min(1.0, ph * 1.15)), age, seed + 20 + k);
         }
-        // black lines of wind streaking past it (frames 20 to 80)
-        for (int k = 0; k < 4; k++) {
-            double h = (FireMesh.rand(seed + (int) age, k) - 0.3) * r * 1.6;
-            double side = (FireMesh.rand(seed + (int) age, k + 9) - 0.5) * r * 1.4;
-            FireMesh.streak(sink, x - wx * r * 0.5 + ax * side, y + h, z - wz * r * 0.5 + az * side, -wx, 0, -wz, 1.2 + 1.8 * speed, 0.025, 0x141414,
-                0.6 * speed);
-        }
-        // white droplets of dough flung off its rim backward and up, again and again (frames 55 to 70: white ovals flying off it), and long
-        // white slashes of wind past it
-        for (int k = 0; k < 5; k++) {
-            double clockK = age + k * 2.3;
-            double ph = (clockK % 6.0) / 6.0;
-            int s = seed + 7 * (int) (clockK / 6.0) + 31 * k;
-            double up = 0.5 + 0.9 * FireMesh.rand(s, 1);
-            double side = (FireMesh.rand(s, 2) - 0.5) * 1.8;
-            double back = 0.8 + 1.8 * FireMesh.rand(s, 3);
+        // drops of dough flung off its rim backward and up, again and again, each on its own arc
+        for (int k = 0; k < 7; k++) {
+            double beat = age + k * 1.3;
+            double t = beat % 9.0;
+            int s = seed + 7 * (int) (beat / 9.0) + 31 * k;
+            double up = 0.16 + 0.2 * FireMesh.rand(s, 1);
+            double side = (FireMesh.rand(s, 2) - 0.5) * 0.26;
+            double back = 0.1 + 0.3 * FireMesh.rand(s, 3);
             double vx = -wx * back + ax * side;
-            double vy = up;
             double vz = -wz * back + az * side;
-            double px = x - wx * r * 0.4 + vx * ph * 2.2;
-            double py = y + r * 0.6 + vy * ph * 2.2 - 2.4 * ph * ph;
-            double pz = z - wz * r * 0.4 + vz * ph * 2.2;
-            MochiArt.ball(sink, px, py, pz, (0.1 + 0.07 * FireMesh.rand(s, 4)) * (1.0 - 0.5 * ph) * speed * form, vx, vy - 4.8 * ph, vz, 1.9, 0.0, age,
-                s, MochiArt.MOCHI);
+            double vy = up - Dough.FALL * t;
+            Dough.drop(sink, x - wx * r * 0.55 + vx * t, y + r * 0.55 + up * t - 0.5 * Dough.FALL * t * t, z - wz * r * 0.55 + vz * t, vx, vy, vz,
+                (0.13 + 0.1 * FireMesh.rand(s, 4)) * (1.0 - smooth((t - 5.0) / 4.0)) * speed * form, 1.3, MochiArt.MOCHI);
         }
+        // the dough torn off the ground under it at each turn, stretched thin behind before it lets go
         for (int k = 0; k < 3; k++) {
-            double h = (FireMesh.rand(seed + (int) age, k + 20) - 0.2) * r * 1.4;
-            double side = (FireMesh.rand(seed + (int) age, k + 29) - 0.5) * r * 2.4;
-            FireMesh.streak(sink, x + wx * r * 0.3 + ax * side, y + h, z + wz * r * 0.3 + az * side, -wx, 0.15, -wz, 2.2 + 1.6 * speed, 0.05, 0xFFFFFF,
-                0.75 * speed * form);
-        }
-        // white smoke puffed behind it
-        for (int k = 0; k < 3; k++) {
-            double d = r * (0.6 + 0.8 * k);
-            FireMesh.shell(sink, x - wx * d, y - r + 0.35 + 0.2 * k, z - wz * d, r * (0.35 + 0.18 * k) * speed, 0xEDEAE4, (0.4 - 0.1 * k) * speed, 0.0);
-        }
-    }
-
-    /**
-     * An arc of light round (cx, cy, cz) in the plane across (nx, ny, nz) (unit), from (ux, uy, uz) (unit, in the plane) at {@code from}
-     * radians on for {@code sweep}, {@code radius} round, {@code width} wide, fading to nothing at its start.
-     */
-    static void arc(FireMesh.Sink sink, double cx, double cy, double cz, double nx, double ny, double nz, double ux, double uy, double uz,
-                    double radius, double from, double sweep, double width, int rgb, double alpha) {
-        if (alpha < 0.01 || sweep <= 0.0) {
-            return;
-        }
-        // v = n x u
-        double vx = ny * uz - nz * uy;
-        double vy = nz * ux - nx * uz;
-        double vz = nx * uy - ny * ux;
-        int n = Math.max(4, (int) (sweep * 6.0));
-        for (int k = 0; k < n; k++) {
-            double[] q = new double[12];
-            for (int e = 0; e < 2; e++) {
-                double a = from + sweep * (k + e) / n;
-                double ca = Math.cos(a);
-                double sa = Math.sin(a);
-                double ox = ux * ca + vx * sa;
-                double oy = uy * ca + vy * sa;
-                double oz = uz * ca + vz * sa;
-                double ri = radius - width * 0.5;
-                double ro = radius + width * 0.5;
-                int i0 = e == 0 ? 0 : 3;
-                int i1 = e == 0 ? 1 : 2;
-                q[i0 * 3] = cx + ox * ri;
-                q[i0 * 3 + 1] = cy + oy * ri;
-                q[i0 * 3 + 2] = cz + oz * ri;
-                q[i1 * 3] = cx + ox * ro;
-                q[i1 * 3 + 1] = cy + oy * ro;
-                q[i1 * 3 + 2] = cz + oz * ro;
-            }
-            int c0 = FireMesh.argb(alpha * k / n, rgb);
-            int c1 = FireMesh.argb(alpha * (k + 1) / n, rgb);
-            sink.quad(q, new int[] {c0, c0, c1, c1});
-        }
-    }
-
-    /** The torn slabs' colours (sampled from the reference's frames 55 to 70: a pale khaki, lit and shaded). */
-    static final int[] SLAB = {0xC9C79F, 0xB9B98C, 0xD3CFA6, 0xAFAE84};
-
-    /**
-     * The ground torn up behind the wheel (frames 20 to 140): at each point of its way (x, y, z triples in {@code path}, {@code count}
-     * of them, {@link #BUZZ_TILE_GAP} apart, the ground there), a square slab of the ground either side flipped up as it passes and
-     * dropped back tipped at its own angle: the reference's long winding DOUBLE ROW of pale khaki tiles lying close together, side by
-     * side, for seconds; {@code ages} ticks since the wheel passed each.
-     */
-    public static void buzzTiles(FireMesh.Sink sink, double[] path, double[] ages, int count, int seed) {
-        for (int i = 0; i < count; i++) {
-            double age = ages[i];
-            if (age < 0 || age > BUZZ_TILES) {
-                continue;
-            }
-            int a = Math.max(0, i - 1);
-            int b = Math.min(count - 1, i + 1);
-            double dx = path[b * 3] - path[a * 3];
-            double dz = path[b * 3 + 2] - path[a * 3 + 2];
-            double dl = Math.max(1.0E-6, Math.hypot(dx, dz));
-            double ux = dx / dl;
-            double uz = dz / dl;
-            double sx = -uz;
-            double sz = ux;
-            // sinking back into the ground at the end rather than fading out
-            double sink0 = smooth((age - BUZZ_TILES + 18.0) / 18.0);
-            for (int side = -1; side <= 1; side += 2) {
-                int key = i * 2 + (side + 1) / 2;
-                double r1 = FireMesh.rand(seed, key + 5);
-                double r2 = FireMesh.rand(seed, key + 40);
-                double r3 = FireMesh.rand(seed, key + 90);
-                double size = 0.22 + 0.08 * r1;
-                // thrown up out of the ground as the wheel passes, falling back by 6 ticks
-                double hop = age < 6.0 ? Math.sin(Math.PI * age / 6.0) * (0.35 + 0.3 * r2) : 0.0;
-                double off = 0.62 + 0.22 * r2;
-                // tipped up on its outer edge (some almost upright), turned a little about the up; tumbling while in the air
-                double tip = age < 6.0 ? (0.4 + 0.9 * r3) * Math.min(1.0, age / 2.0) + 0.6 * Math.sin(age * 1.3) * (1.0 - age / 6.0)
-                    : 0.4 + 0.9 * r3;
-                double turn = (r1 - 0.5) * 1.4;
-                double tx = ux * Math.cos(turn) + sx * Math.sin(turn);
-                double tz = uz * Math.cos(turn) + sz * Math.sin(turn);
-                // across the slab, level: (-tz, tx) toward the outside
-                double ox = -tz * side;
-                double oz = tx * side;
-                double ct = Math.cos(tip);
-                double st = Math.sin(tip);
-                double nx = ox * st;
-                double ny = ct;
-                double nz = oz * st;
-                // resting on its lower edge: its middle as high as half its tipped width, plus the hop, less what has sunk
-                double rest = size * st + 0.06 * ct;
-                double y = path[i * 3 + 1] + rest + hop - sink0 * (rest + 0.2);
-                int rgb = SLAB[(int) (r3 * SLAB.length) % SLAB.length];
-                plank(sink, path[i * 3] + sx * side * off, y, path[i * 3 + 2] + sz * side * off, tx, 0, tz, nx, ny, nz, size, size, 0.06, rgb,
-                    1.0);
+            double ph = (rolled / r + k * 0.33 * Math.PI * 2.0) % (Math.PI * 2.0) / (Math.PI * 2.0);
+            if (ph < 0.3) {
+                double a = ph * Math.PI * 1.6;
+                double off = (k - 1) * r * 0.2;
+                STRINGS[0] = -wx * Math.sin(a) * r + ax * off;
+                STRINGS[1] = -Math.cos(a) * r;
+                STRINGS[2] = -wz * Math.sin(a) * r + az * off;
+                STRINGS[3] = -wx * ph * r * 5.0 + ax * off;
+                STRINGS[4] = -r;
+                STRINGS[5] = -wz * ph * r * 5.0 + az * off;
+                Dough.strings(sink, x, y, z, STRINGS, 1, 0.12 * speed * form, ph / 0.3);
             }
         }
     }
 
-    /**
-     * A flat plank of the ground (a box): its middle (x, y, z), its length along (ux, uy, uz) and its face toward (nx, ny, nz) (both
-     * unit, square to each other), {@code length} and {@code width} half sizes, {@code thick} half thick; its top {@code rgb}, its sides
-     * darker, lit from above.
-     */
-    static void plank(FireMesh.Sink sink, double x, double y, double z, double ux, double uy, double uz, double nx, double ny, double nz,
-                      double length, double width, double thick, int rgb, double alpha) {
-        // w = n x u (across)
-        double wx = ny * uz - nz * uy;
-        double wy = nz * ux - nx * uz;
-        double wz = nx * uy - ny * ux;
-        double[][] axes = {{ux, uy, uz, length}, {wx, wy, wz, width}, {nx, ny, nz, thick}};
-        for (int a = 0; a < 3; a++) {
-            for (int sgn = -1; sgn <= 1; sgn += 2) {
-                double[] f = axes[a];
-                double[] p = axes[(a + 1) % 3];
-                double[] q = axes[(a + 2) % 3];
-                double cx = x + f[0] * f[3] * sgn;
-                double cy = y + f[1] * f[3] * sgn;
-                double cz = z + f[2] * f[3] * sgn;
-                double light = Math.max(0.35, 0.55 + 0.45 * f[1] * sgn);
-                int c = FireMesh.argb(alpha, FireMesh.mix(0x2A2218, rgb, light));
-                double[] v = new double[12];
-                double[][] corner = {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}};
-                for (int k = 0; k < 4; k++) {
-                    double a1 = corner[k][0] * p[3];
-                    double a2 = corner[k][1] * q[3];
-                    v[k * 3] = cx + p[0] * a1 + q[0] * a2;
-                    v[k * 3 + 1] = cy + p[1] * a1 + q[1] * a2;
-                    v[k * 3 + 2] = cz + p[2] * a1 + q[2] * a2;
-                }
-                sink.quad(v, new int[] {c, c, c, c});
-            }
-        }
-    }
 
     /**
-     * The user's right arm become the mace (the owner's anime frame: the arm a long thin WHITE band of stretched mochi, bowed like
-     * elastic, flaring at its end into a splash of dough that holds a dark spiked ball; and "coated in glossy, jet-black Armament Haki,
-     * with deep crimson highlights and violent red Haki energy flickering across its surface"): from the shoulder (sx, sy, sz) along
-     * (dx, dy, dz) (unit) {@code reach} long, bowed {@code bow} blocks toward (bx, by, bz) (unit: the way it lags behind its swing),
-     * {@code swell} 0 (an arm) to 1; {@code age} ticks.
+     * The user's right arm become the mace: from the shoulder (sx, sy, sz) along (dx, dy, dz) (unit) {@code reach} long, bowed {@code bow}
+     * blocks toward (bx, by, bz) (unit: the way it lags behind its swing), {@code swell} 0 (an arm) to 1; {@code age} ticks.
      */
     public static void buzzMace(FireMesh.Sink sink, double sx, double sy, double sz, double dx, double dy, double dz, double reach, double swell,
                                 double bx, double by, double bz, double bow, double age, int seed) {
@@ -2509,9 +2064,8 @@ public final class MochiDraw {
     }
 
     /**
-     * As above; {@code lean}: 4.8.7 (the owner, of the awakened Buzz Cut: "The mace should be leaner and less bulky in the awakening
-     * state. Should be like more, you know, just less spherical, more [conical]"): its head a long spiked cone along the arm (narrow where
-     * the band meets it, widest a third of the way, tapering to a point: {@link #leanHead}) in place of the great round ball.
+     * As above; {@code lean}: its head a long spiked cone along the arm (narrow where the band meets it, widest a third of the way,
+     * tapering to a point: {@link #leanHead}) in place of the great round ball.
      */
     public static void buzzMace(FireMesh.Sink sink, double sx, double sy, double sz, double dx, double dy, double dz, double reach, double swell,
                                 double bx, double by, double bz, double bow, double age, int seed, boolean lean) {
@@ -2522,8 +2076,7 @@ public final class MochiDraw {
         // ball enormous: buzzBall, from the reach and the swell)
         double ball = 0.25 + (BUZZ_BALL - 0.25) * swell * Math.min(1.0, 0.45 + reach * 0.06);
         double end = Math.max(0.2, reach - ball * 0.6);
-        // 3.6.5 (the owner: "more stretchy, more animated ... the arms should have more elasticity"): a wave of wobble runs along the
-        // band across its bow, and it thins in its middle the longer it is drawn out
+        // a wave of wobble runs along the band across its bow, and it thins in its middle the longer it is drawn out
         double[] wb = new double[6];
         FireMesh.basis(dx, dy, dz, wb);
         double wave = Math.min(0.5, 0.05 + 0.03 * reach);
@@ -2542,9 +2095,8 @@ public final class MochiDraw {
         double cx = sx + dx * reach;
         double cy = sy + dy * reach;
         double cz = sz + dz * reach;
-        // 4.8.2 (the owner, of the white tongues that cupped the ball: "Are you not seeing like the branch? ... what the fuck is that?"):
-        // gone; the arm runs straight into the ball
-        // the ball: glossy Haki black lit crimson, spikes all round it (shrinking away into the arm as it contracts back)
+        // the arm runs straight into the ball: glossy Haki black lit crimson, spikes all round it (shrinking away into the arm as it
+        // contracts back)
         if (swell < 0.1) {
             return;
         }
@@ -2638,105 +2190,63 @@ public final class MochiDraw {
     }
 
     /**
-     * The whirl's vortex round the user at (x, y, z) (their feet) (frames 98 to 142): white rings of motion on the ground spiralling out
-     * behind the arm, at {@code turn} radians (its way round from +x toward +z), {@code reach} long; and a thick curved trail behind the
-     * mace's end; {@code alpha} its strength.
+     * The whirl's wind round the user at (x, y, z) (their feet), {@code turn} radians (the arm's way round from +x toward +z), the arm
+     * {@code reach} long, {@code alpha} its strength: a thick bent trail behind the ball at the arm's height, thinner ones behind the arm
+     * along its length, each on its own level, all of it in the air.
      */
     public static void buzzVortex(FireMesh.Sink sink, double x, double y, double z, double turn, double reach, double alpha) {
         if (alpha < 0.02) {
             return;
         }
-        // the reference's frames 125 to 140: a whole disc of soft white swirl streaks on the ground, as wide as the arm reaches and more,
-        // spiralling in toward the user and whirling with the arm (each streak trails behind its bright head), densest in a ring round
-        // the middle, a bright white core round the user's feet
-        double outer = reach + 1.8;
-        for (int k = 0; k < BUZZ_SWIRLS; k++) {
-            double r1 = FireMesh.rand(BUZZ_SWIRLS, k);
-            double r2 = FireMesh.rand(BUZZ_SWIRLS, k + 40);
-            double r3 = FireMesh.rand(BUZZ_SWIRLS, k + 80);
-            double rad = 0.9 + (outer - 0.9) * Math.sqrt((k + r1) / BUZZ_SWIRLS);
-            // the inner ones run faster round (they are whirled by the same arm, closer in)
-            double head = turn * (1.0 + 0.6 * (1.0 - rad / outer)) - 2 * Math.PI * r2;
-            double sweep = 1.3 + 2.2 * r3;
-            double ring = Math.exp(-Math.pow((rad - outer * 0.55) / (outer * 0.4), 2.0));
-            spiral(sink, x, y + 0.06 + 0.004 * k, z, rad * 1.18, rad, head - sweep, sweep, 0.14 + 0.45 * r1 * (rad / outer), 0xFFFFFF,
-                (0.3 + 0.45 * ring) * alpha);
-        }
-        // the bright core: tight fast rings round the feet
-        for (int k = 0; k < 3; k++) {
-            spiral(sink, x, y + 0.2 + 0.03 * k, z, 1.1 + 0.25 * k, 0.6 + 0.25 * k, turn * 1.8 - 2.6 - 2.1 * k, 2.6, 0.32, 0xFFFFFF, 0.75 * alpha);
-        }
-        MochiArt.glow(sink, x, y + 0.3, z, 1.9, 0xFFFFFF, 0.6 * alpha);
-        // the thick curved trail of the mace's end, at its height (the owner: "thick curved motion trails")
-        spiral(sink, x, y + 1.6, z, reach + 0.4, reach + 0.4, turn - 2.4, 2.4, 1.6, 0xFFFFFF, 0.45 * alpha);
-        spiral(sink, x, y + 1.6, z, reach + 0.4, reach + 0.4, turn - 1.2, 1.2, 0.7, 0xFFFFFF, 0.65 * alpha);
-    }
-
-    /** The whirl's swirl streaks on the ground. */
-    static final int BUZZ_SWIRLS = 40;
-
-    /**
-     * A flat streak of light on the level round (cx, cy, cz): from {@code from} radians (x toward z) on for {@code sweep}, its radius
-     * going from {@code r0} at its tail to {@code r1} at its head, {@code width} wide (thinning at both ends), clear at its tail,
-     * brightest just behind its head.
-     */
-    static void spiral(FireMesh.Sink sink, double cx, double cy, double cz, double r0, double r1, double from, double sweep, double width, int rgb,
-                       double alpha) {
-        if (alpha < 0.01 || sweep <= 0.0) {
-            return;
-        }
-        int n = Math.max(4, Math.min(20, (int) (sweep * 6.0)));
-        double[] q = SPIRAL_Q;
-        int[] c = SPIRAL_C;
-        for (int k = 0; k < n; k++) {
-            for (int e = 0; e < 2; e++) {
-                double f = (k + e) / (double) n;
-                double a = from + sweep * f;
-                double r = r0 + (r1 - r0) * f;
-                double w = width * 0.5 * Math.sin(Math.PI * Math.min(1.0, f * 0.85 + 0.08));
-                double ca = Math.cos(a);
-                double sa = Math.sin(a);
-                int i0 = e == 0 ? 0 : 3;
-                int i1 = e == 0 ? 1 : 2;
-                q[i0 * 3] = cx + ca * (r - w);
-                q[i0 * 3 + 1] = cy;
-                q[i0 * 3 + 2] = cz + sa * (r - w);
-                q[i1 * 3] = cx + ca * (r + w);
-                q[i1 * 3 + 1] = cy;
-                q[i1 * 3 + 2] = cz + sa * (r + w);
-                double strength = f < 0.8 ? f / 0.8 : 1.0 - (f - 0.8) / 0.2 * 0.6;
-                int col = FireMesh.argb(alpha * strength, rgb);
-                c[i0] = col;
-                c[i1] = col;
-            }
-            sink.quad(q, c);
+        double high = y + 1.35;
+        Dough.wake(Dough.CREAM, sink, x, high, z, turn, reach, 2.7, 3.4, 6.2, 0.75 * alpha);
+        Dough.wake(Dough.CREAM, sink, x, high, z, turn, reach + 1.5, 2.0, 0.5, 7.4, 0.8 * alpha);
+        Dough.wake(Dough.CREAM, sink, x, high, z, turn, Math.max(0.6, reach - 1.6), 2.2, 0.5, 7.4, 0.8 * alpha);
+        for (int k = 0; k < 6; k++) {
+            double f = (k + 0.5) / 6.0;
+            double r = 1.0 + (reach - 1.4) * f;
+            double level = high + 0.55 * Math.sin(k * 2.4) * (0.5 + 0.5 * f);
+            Dough.wake(Dough.CREAM, sink, x, level, z, turn - 0.12 * k, r, 1.4 + 0.9 * FireMesh.rand(41, k), 0.16 + 0.22 * f, 7.2, 0.7 * alpha);
         }
     }
 
-    static final double[] SPIRAL_Q = new double[12];
-    static final int[] SPIRAL_C = new int[4];
-
     /**
-     * The slam's ground (frames 166 to 195; the owner: "an expanding circular shockwave, violent crimson Haki lightning, massive ground
-     * fractures, flying block debris, dense dust clouds and a large impact crater"): a white flash, a black star of splattered dough
-     * and cracks spreading out of it, red sparks, a ring of shock, dust, rocks thrown; it lies, then fades; {@code age} ticks in.
-     */
-    /**
-     * 3.6.8: the crater {@code scale} times as big (Scorching Buzz Cut's: {@link #SCORCH_CRATER_SCALE}): every piece of it scaled about
-     * its middle (no more quads).
+     * The slam's blow on the ground at (x, y, z), {@code scale} times as big (Scorching Buzz Cut's: {@link #SCORCH_CRATER_SCALE}), {@code age}
+     * ticks in: a flash, a crown of dough thrown up round the ball with drops of it flung out on their strings, two waves of air and one of
+     * crimson Haki with its sparks, then a great cloud of dust. The ground itself is broken by the server (server/Craters) and mends itself:
+     * nothing is drawn on it.
      */
     public static void buzzCrater(FireMesh.Sink sink, double x, double y, double z, double age, int seed, double scale) {
-        if (scale == 1.0) {
-            buzzCrater(sink, x, y, z, age, seed);
+        if (age < 0 || age > BUZZ_CRATER_LIFE) {
             return;
         }
-        SCALED.target = sink;
-        SCALED.cx = x;
-        SCALED.cy = y;
-        SCALED.cz = z;
-        SCALED.scale = scale;
-        buzzCrater(SCALED, x, y, z, age, seed);
-        SCALED.target = null;
+        double s = BUZZ_BALL * scale;
+        if (age < 7.0) {
+            Dough.CREAM.flare(sink, x, y + s * 0.6, z, s * (2.6 + 0.35 * age), 7.8, Math.pow(1.0 - age / 7.0, 1.5));
+        }
+        if (age < 26.0) {
+            Dough.crown(sink, x, y + 0.1, z, 0, 1, 0, s * 2.1, age * 0.6, MochiArt.MOCHI, seed + 1);
+            Dough.splash(sink, x, y + s * 0.5, z, 0, 1, 0, s * 1.3, 18, y, age, 26.0, MochiArt.MOCHI, seed + 2);
+        }
+        for (int k = 0; k < 3; k++) {
+            double f = (age - 1.5 * k) / (15.0 + 3.0 * k);
+            if (f > 0.0 && f < 1.0) {
+                double left = (1.0 - f) * (1.0 - f);
+                if (k == 1) {
+                    Dough.CRIMSON.front(sink, x, y + s * 0.45, z, 0, 1, 0, s * (0.8 + 3.0 * ease(f)), s * 0.34, 0.8, left, age, seed + 3);
+                } else {
+                    Dough.CREAM.front(sink, x, y + s * 0.3, z, 0, 1, 0, s * (0.9 + (3.6 - 0.5 * k) * ease(f)), s * 0.42, 1.0, 0.95 * left, age, seed + 4 + k);
+                }
+            }
+        }
+        if (age < 24.0) {
+            Dough.CRIMSON.sparks(sink, x, y + s * 0.5, z, 40, s * 3.0, 0.45, age, 24.0, 0.16 * scale, seed + 7);
+        }
+        Dough.dust(sink, x, y, z, BUZZ_BALL * (3.0 + 1.2 * scale), age, BUZZ_CRATER_LIFE * 0.9, seed + 9);
+    }
+
+    public static void buzzCrater(FireMesh.Sink sink, double x, double y, double z, double age, int seed) {
+        buzzCrater(sink, x, y, z, age, seed, 1.0);
     }
 
     /** A sink drawing what it is given scaled about a point (the render thread only: reused). */
@@ -2759,91 +2269,21 @@ public final class MochiDraw {
         }
     }
 
-    static final Scaled SCALED = new Scaled();
-
-    public static void buzzCrater(FireMesh.Sink sink, double x, double y, double z, double age, int seed) {
-        if (age < 0 || age > BUZZ_CRATER_LIFE) {
+    /** The swing's blow where the ball meets somebody (x, y, z), {@code age} ticks in: dough splashing off it, two waves of air, crimson sparks. */
+    public static void buzzBlow(FireMesh.Sink sink, double x, double y, double z, double age, int seed) {
+        double f = age / 12.0;
+        if (f < 0.0 || f >= 1.0) {
             return;
         }
-        if (age < 5.0) {
-            MochiArt.glow(sink, x, y + 1.0, z, 3.0 + 2.5 * age / 5.0, 0xFFFFFF, 0.95 * (1.0 - age / 5.0));
-        }
-        // 4.8.2 (the owner: "a big explosion of dust and clouds should like appear ... There shouldn't be any craters or anything in terms
-        // of like draws on the floor. It should actually be just block destruction that then self-repairs" (server/Craters)): nothing
-        // drawn on the ground any more (no black star, cracks, specks nor rubble); the blow's flash, its red streaks, rocks thrown, and
-        // a great cloud of dust bursting out, rolling along the ground and billowing up, lingering
-        dust(sink, x, y, z, age, seed);
-        haki(sink, x, y, z, age, seed);
+        Dough.slap(sink, x, y, z, 0, 1, 0, 2.6, Double.NaN, age, 12.0, MochiArt.MOCHI, seed);
+        Dough.CREAM.flare(sink, x, y, z, 3.0, 7.8, (1.0 - f) * (1.0 - f));
+        Dough.CREAM.front(sink, x, y, z, 0.35, 0.9, 0.25, 1.0 + 4.6 * ease(f), 0.6, 0.8, 0.85 * (1.0 - f) * (1.0 - f), age, seed + 2);
+        Dough.CRIMSON.sparks(sink, x, y, z, 16, 3.6, 0.7, age, 12.0, 0.12, seed + 3);
     }
 
-    /** 4.8.2: the slam's red streaks of Haki and the rocks it throws (all in the air: nothing lies on the ground). */
-    static void haki(FireMesh.Sink sink, double x, double y, double z, double age, int seed) {
-        if (age < 16.0) {
-            double f = age / 16.0;
-            for (int k = 0; k < 32; k++) {
-                double a = 2 * Math.PI * FireMesh.rand(seed, k + 70);
-                double up = 0.6 + 2.6 * FireMesh.rand(seed, k + 80);
-                double ul = Math.sqrt(1.0 + up * up);
-                double len = (2.0 + 4.5 * FireMesh.rand(seed, k + 90)) * ease(Math.min(1.0, f * 3.0));
-                double rim = BUZZ_BALL * (1.0 + 0.15 * FireMesh.rand(seed, k + 99));
-                double h = 0.2 + 1.6 * FireMesh.rand(seed, k + 98);
-                FireMesh.ray(sink, x + Math.cos(a) * rim, y + h, z + Math.sin(a) * rim, Math.cos(a) / ul, up / ul, Math.sin(a) / ul, len,
-                    0.14 + 0.12 * FireMesh.rand(seed, k + 95), 0, 0.0, k % 5 == 0 ? 0xFFFFFF : k % 2 == 0 ? 0xE0101E : 0xB00818, 1.0 - f * f);
-            }
-            FireMesh.ring(sink, x, y + 0.2, z, 0, 1, 0, 1.0 + 8.0 * ease(f), 0.35, 0.15, 0xFFFFFF, 0.75 * (1.0 - f));
-        }
-        double[] t = new double[4];
-        for (int k = 0; k < 24; k++) {
-            com.hexhaki.piece.ironfist.IronArt.thrown(k, seed + 600, 9.0, 0.75, age, t);
-            if (t[1] < -0.3) {
-                continue;
-            }
-            com.hexhaki.piece.ironfist.IronArt.chunk(sink, x + t[0], y + 0.3 + t[1], z + t[2], 0.4 + 0.6 * FireMesh.rand(seed, k + 120), t[3], seed + k,
-                1.0);
-        }
-    }
-
-    /** 4.8.2: the slam's dust: the colours of a cloud of earth (light to shaded). */
-    static final int[] DUST = {0xE6DFD3, 0xD6CDBE, 0xC4BAAA, 0xAEA493};
-
-    /**
-     * 4.8.2: the slam's great cloud of dust at (x, y, z) (the ground), {@code age} ticks in: a burst rolling out along the ground in a
-     * ring far round the blow, a column of cloud billowing up out of its middle and spreading, both swelling and thinning slowly away
-     * over {@link #BUZZ_CRATER_LIFE}.
-     */
+    /** The slam's great cloud of dust on its own at (x, y, z) (the ground), {@code age} ticks in ({@link Dough#dust}). */
     public static void dust(FireMesh.Sink sink, double x, double y, double z, double age, int seed) {
-        if (age < 0 || age > BUZZ_CRATER_LIFE) {
-            return;
-        }
-        double life = age / BUZZ_CRATER_LIFE;
-        double fade = Math.pow(1.0 - life, 1.4);
-        if (fade < 0.08) {
-            return; // too faint to see: never drawn (the budget)
-        }
-        double grown = Math.min(age, 70.0);
-        // the burst along the ground: two rings of rolling clouds, the outer one faster and further
-        for (int ring = 0; ring < 2; ring++) {
-            int n = ring == 0 ? 9 : 11;
-            double far = ring == 0 ? 6.5 : 11.0;
-            double out = ease(Math.min(1.0, age / (ring == 0 ? 14.0 : 22.0)));
-            for (int k = 0; k < n; k++) {
-                double a = 2 * Math.PI * (k + 0.5 * FireMesh.rand(seed, k + 900 + ring * 40)) / n;
-                double d = 1.2 + (far - 1.2) * out * (0.8 + 0.3 * FireMesh.rand(seed, k + 910 + ring * 40));
-                double r = (1.7 + 0.8 * ring + 0.045 * grown) * (0.8 + 0.4 * FireMesh.rand(seed, k + 920 + ring * 40)) * (0.5 + 0.5 * out);
-                double rise = 0.35 * r + 0.012 * age;
-                FireMesh.shell(sink, x + Math.cos(a) * d, y + rise, z + Math.sin(a) * d, r, DUST[(k + ring) % DUST.length],
-                    0.62 * fade * Math.min(1.0, age / 2.0), 0.0);
-            }
-        }
-        // the column billowing up out of the middle, spreading as it climbs
-        for (int k = 0; k < 7; k++) {
-            double a = 2 * Math.PI * FireMesh.rand(seed, k + 960);
-            double h = (1.0 + 7.0 * FireMesh.rand(seed, k + 970)) * ease(Math.min(1.0, age / 30.0));
-            double d = (0.5 + 2.2 * FireMesh.rand(seed, k + 980)) * (0.6 + 0.4 * ease(age / 30.0));
-            double r = (1.8 + 0.05 * grown) * (0.75 + 0.5 * FireMesh.rand(seed, k + 990));
-            FireMesh.shell(sink, x + Math.cos(a) * d, y + 0.6 + h, z + Math.sin(a) * d, r, DUST[k % DUST.length], 0.55 * fade * Math.min(1.0, age / 3.0),
-                0.0);
-        }
+        Dough.dust(sink, x, y, z, BUZZ_BALL * 4.2, age, BUZZ_CRATER_LIFE * 0.9, seed);
     }
 
     // ------------------------------------------------------------------------------------------------------ spikes
@@ -2860,18 +2300,13 @@ public final class MochiDraw {
     // ------------------------------------------------------------------------------------------------------ a body stuck in mochi
 
     /**
-     * A body stuck in mochi: a mass of it round the feet (x, y, z) up to the knees and over the hips ({@code height} the body's), its
-     * surface heaving a little; {@code fade} 0 to 1 how much is there (it shrinks away when it lets go).
+     * A body stuck in mochi at (x, y, z) (its feet), {@code height} the body's: dough climbing its legs ({@link Dough#cling}); {@code fade} 0 to 1
+     * how much is there (it shrinks away when it lets go).
      */
     public static void stuck(FireMesh.Sink sink, double x, double y, double z, double height, double fade, double age, int seed) {
-        if (fade < 0.02) {
-            return;
+        if (fade >= 0.02) {
+            Dough.cling(sink, x, y, z, height, fade, age, seed);
         }
-        double h = height * 0.55 * fade;
-        MochiArt.blob(sink, x, y + h * 0.35, z, 1, 0, 0, 0, 1, 0, 0.75 * fade + 0.1, h * 0.55, 0.75 * fade + 0.1, 0.9, 0.12, age, seed,
-            MochiArt.MOCHI, 1.0);
-        MochiArt.blob(sink, x, y + h * 0.85, z, 1, 0, 0, 0, 1, 0, 0.5 * fade + 0.05, h * 0.35, 0.5 * fade + 0.05, 0.9, 0.15, age, seed + 1,
-            MochiArt.MOCHI, 1.0);
     }
 
     static final double[] B = new double[6];

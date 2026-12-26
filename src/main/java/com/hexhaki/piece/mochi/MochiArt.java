@@ -33,7 +33,7 @@ public final class MochiArt {
     /** Mochi: its heart (lit, square to the eye) to its rim. */
     public static final int[] MOCHI = {0xFFFFFF, 0xFFFAF0, 0xF4EADF, 0xDDCFCC, 0xB7A5B4};
     /** Haki-coated: black, a little lighter where lit, a cold blue rim and a blue-white shine where the light catches it. */
-    /** 3.6.3: Buzz Cut Mochi's mace (the owner: "glossy, jet-black Armament Haki, with deep crimson highlights"): Haki lit in crimson. */
+    /** Buzz Cut Mochi's mace: Haki lit in crimson. */
     public static final int[] HAKI_CRIMSON = {0xFF6070, 0x3A1A22, 0x24141A, 0x150B10, 0x8E1020};
     public static final int[] HAKI = {0x8FA8FF, 0x3A3B4E, 0x24242F, 0x15151C, 0x4D5FCB};
     /** 3.6.3: Buzz Cut Mochi's crater (the reference's frames 185 to 200: a splatter of pure black): black, a dull grey sheen. */
@@ -78,11 +78,10 @@ public final class MochiArt {
     static final double LL = Math.sqrt(LX * LX + LY * LY + LZ * LZ);
 
     /**
-     * 3.6.3 (the owner: "The Mochi material has to look more realistic, have more depth, shade and color to it, more 3d material too, its
-     * too flat"): mochi, Haki and iron lit smoothly instead of in five flat bands, at normal (nx, ny, nz) seen along (vx, vy, vz) (unit,
-     * toward the eye). Mochi: a soft light that wraps round it (it is a little see-through), cream where lit, a cool lilac in its shade
-     * and deeper still where it turns away (its thickness), a warm bounce from the ground under it, a warm glow through its lit edges and
-     * a soft satin shine. Haki: glossy black, a cold blue rim where it turns away and a sharp blue-white shine. Iron: dark grey metal.
+     * Mochi, Haki and iron lit smoothly instead of in five flat bands, at normal (nx, ny, nz) seen along (vx, vy, vz) (unit, toward the
+     * eye). Mochi: a soft light that wraps round it (it is a little see-through), cream where lit, a cool lilac in its shade and deeper
+     * still where it turns away (its thickness), a warm bounce from the ground under it, a warm glow through its lit edges and a soft satin
+     * shine. Haki: glossy black, a cold blue rim where it turns away and a sharp blue-white shine. Iron: dark grey metal.
      */
     static int lit(double nx, double ny, double nz, double vx, double vy, double vz, int[] bands) {
         double lx = LX / LL;
@@ -98,7 +97,7 @@ public final class MochiArt {
         double half = Math.max(0.0, (nx * hx + ny * hy + nz * hz) / hl);
         if (bands == MOCHI) {
             // most of it white (the reference's dough glows white over all but its turned-away side)
-            double wrap = Math.max(0.0, Math.min(1.0, (lam + 0.55) / 1.0));
+            double wrap = Math.max(0.0, Math.min(1.0, (lam + 0.5) / 1.3));
             wrap = wrap * wrap * (3.0 - 2.0 * wrap);
             int c = FireMesh.mix(MOCHI_SHADE, MOCHI_BODY, wrap);
             // its thickness: deeper where it turns away from the eye, most on the shaded side
@@ -107,7 +106,7 @@ public final class MochiArt {
             c = FireMesh.mix(c, MOCHI_BOUNCE, Math.max(0.0, -ny) * 0.3 * (1.0 - wrap));
             // light through its lit edges (soft, a little see-through)
             if (lam > -0.2) {
-                c = FireMesh.mix(c, MOCHI_GLOW, Math.pow(edge, 2.2) * (lam + 0.2) * 0.55);
+                c = FireMesh.mix(c, MOCHI_GLOW, edge * edge * (0.72 + 0.28 * edge) * (lam + 0.2) * 0.55);
             }
             // a soft satin shine
             double h2 = half * half;
@@ -136,8 +135,8 @@ public final class MochiArt {
     }
 
     /** 3.6.3: mochi lit, in its shade, turning away, the ground's bounce, the light through its edges. */
-    // 3.6.3 (the owner: the moves to look "exactly like the reference GIFs ... to very minute detail"): the reference's dough is near
-    // pure white (253 of 255 where lit), its shade only a soft cool grey (about 215, 213, 222), its deepest about 204, 195, 200
+    // the reference's dough is near pure white (253 of 255 where lit), its shade only a soft cool grey (about 215, 213, 222), its deepest
+    // about 204, 195, 200
     static final int MOCHI_BODY = 0xFFFFFF;
     static final int MOCHI_SHADE = 0xDAD6E0;
     static final int MOCHI_DEEP = 0xC6BEC9;
@@ -212,7 +211,7 @@ public final class MochiArt {
                 // on the super-ellipsoid: (cos phi cos th, sin phi, cos phi sin th) each raised to e (keeping its sign)
                 double a = cpe * ROUND[i * 4];
                 double c = cpe * ROUND[i * 4 + 1];
-                // 3.6.5 (the owner: "more animated, more squishy"): the dough's lumps churn twice as fast as they did
+                // the dough's lumps churn twice as fast as they did
                 double bump = lump > 0.0 ? 1.0 + lump * FireMesh.noise(a * 1.7 + seed * 0.37, b * 1.7, c * 1.7 + time * CHURN, seed) : 1.0;
                 double px = cx + (ux * a * ru + vx * b * rv + wx * c * rw) * bump;
                 double py = cy + (uy * a * ru + vy * b * rv + wy * c * rw) * bump;
@@ -228,10 +227,56 @@ public final class MochiArt {
                 GRID[v * 3] = px;
                 GRID[v * 3 + 1] = py;
                 GRID[v * 3 + 2] = pz;
-                GRID_C[v] = shade(px, py, pz, nx / nl, ny / nl, nz / nl, bands, alpha);
+                corner(v, nx / nl, ny / nl, nz / nl);
             }
         }
-        grid(sink, rings, sides);
+        solid(sink, rings, sides, bands, alpha);
+    }
+
+    /** Each corner's unit normal, whether it faces well away from the eye, whether it is lit yet. */
+    private static final double[] GRID_N = new double[GRID.length];
+    private static final boolean[] GRID_AWAY = new boolean[GRID_C.length];
+    private static final boolean[] GRID_LIT = new boolean[GRID_C.length];
+
+    /** The corner {@code v} of {@link #GRID} with its normal (unit, out of the body): away past where its lumps could still show it. */
+    private static void corner(int v, double nx, double ny, double nz) {
+        double x = GRID[v * 3];
+        double y = GRID[v * 3 + 1];
+        double z = GRID[v * 3 + 2];
+        GRID_N[v * 3] = nx;
+        GRID_N[v * 3 + 1] = ny;
+        GRID_N[v * 3 + 2] = nz;
+        double away = nx * x + ny * y + nz * z;
+        GRID_AWAY[v] = away > 0.0 && away * away > 0.09 * (x * x + y * y + z * z);
+        GRID_LIT[v] = false;
+    }
+
+    private static void light(int v, int[] bands, double alpha) {
+        if (!GRID_LIT[v]) {
+            GRID_LIT[v] = true;
+            GRID_C[v] = shade(GRID[v * 3], GRID[v * 3 + 1], GRID[v * 3 + 2], GRID_N[v * 3], GRID_N[v * 3 + 1], GRID_N[v * 3 + 2], bands, alpha);
+        }
+    }
+
+    /** As {@link #grid}, a closed body's (each corner through {@link #corner}): its far side is hidden behind it, and neither lit nor drawn. */
+    private static void solid(FireMesh.Sink sink, int rows, int cols, int[] bands, double alpha) {
+        boolean through = alpha < 1.0;
+        for (int j = 0; j < rows; j++) {
+            for (int i = 0; i < cols; i++) {
+                int a = j * (cols + 1) + i;
+                int c = a + cols + 1;
+                if (!through && GRID_AWAY[a] && GRID_AWAY[a + 1] && GRID_AWAY[c] && GRID_AWAY[c + 1]) {
+                    continue;
+                }
+                light(a, bands, alpha);
+                light(a + 1, bands, alpha);
+                light(c, bands, alpha);
+                light(c + 1, bands, alpha);
+                FireMesh.quad(sink, GRID[a * 3], GRID[a * 3 + 1], GRID[a * 3 + 2], GRID_C[a], GRID[(a + 1) * 3], GRID[(a + 1) * 3 + 1],
+                    GRID[(a + 1) * 3 + 2], GRID_C[a + 1], GRID[(c + 1) * 3], GRID[(c + 1) * 3 + 1], GRID[(c + 1) * 3 + 2], GRID_C[c + 1],
+                    GRID[c * 3], GRID[c * 3 + 1], GRID[c * 3 + 2], GRID_C[c]);
+            }
+        }
     }
 
     /** The grid of points in {@link #GRID} as quads, {@code rows} by {@code cols}. */
@@ -415,10 +460,9 @@ public final class MochiArt {
     static final double BAR_SQUARE = 0.3;
 
     /**
-     * 3.5.5 (the owner: "the arms are like squares. They're like basically rectangles that with the fist at the very edge"): the points
-     * given (tubePoint: {@code r} its half width there) drawn as a bar of rounded square section, one flat face up (its frame starts level
-     * across the way and is carried along it, so a bent arm never twists), {@code tall} its height to its width, both ends closed flat;
-     * banded as every solid of the house.
+     * The points given (tubePoint: {@code r} its half width there) drawn as a bar of rounded square section, one flat face up (its frame
+     * starts level across the way and is carried along it, so a bent arm never twists), {@code tall} its height to its width, both ends
+     * closed flat; banded as every solid of the house.
      */
     public static void bar(FireMesh.Sink sink, int[] bands, double tall) {
         int n = tubeCount;
@@ -598,7 +642,7 @@ public final class MochiArt {
     }
 
     /**
-     * 3.6.3 (the owner's references: the awakened Dough's donuts, puffy lumpy rings of dough with drips hanging off them): a donut round
+     * A donut of puffy, lumpy dough with drips hanging off it, round
      * (ax, ay, az) (unit) at (cx, cy, cz), {@code big} its radius and {@code thick} its tube's, its surface swelling in soft lumps
      * ({@code lump}, a share of its tube) that turn with it ({@code turn} radians round its axis: a rolling wheel's lumps roll with it) and
      * heave with {@code time}; {@code drips} drops of dough hanging off its underside (0 for none), stretching and swinging.
@@ -652,10 +696,10 @@ public final class MochiArt {
                 GRID[k * 3] = x;
                 GRID[k * 3 + 1] = y;
                 GRID[k * 3 + 2] = z;
-                GRID_C[k] = shade(x, y, z, nx, ny, nz, bands, 1.0);
+                corner(k, nx, ny, nz);
             }
         }
-        grid(sink, rows, cols);
+        solid(sink, rows, cols, bands, 1.0);
         // the drips: off its lowest side (the way down laid across the ring's plane), stretching down and swinging a little
         double dx = -ay * ax;
         double dy = -1.0 + ay * ay;
@@ -709,10 +753,9 @@ public final class MochiArt {
 
     /**
      * A mochi fist at (cx, cy, cz) punching along (fx, fy, fz) (unit), its knuckles' row along the side (sx, sy, sz) (unit, square to it,
-     * the user's right), {@code size} its half width; {@code coat} Haki-black. 3.5.5 (the owner: "the arms are like squares. They're like
-     * basically rectangles that with the fist at the very edge"): a block of a fist, as square as the arm it ends: the hand a box a little
-     * wider than the arm, four square knuckles across its front, the thumb folded across under them on the inner side ({@code left}: a
-     * left fist, its thumb on the right).
+     * the user's right), {@code size} its half width; {@code coat} Haki-black. A block of a fist, as square as the arm it ends: the hand a
+     * box a little wider than the arm, four square knuckles across its front, the thumb folded across under them on the inner side ({@code
+     * left}: a left fist, its thumb on the right).
      */
     public static void fist(FireMesh.Sink sink, double cx, double cy, double cz, double fx, double fy, double fz, double sx, double sy,
                             double sz, double size, boolean coat, double time, int seed, boolean left) {

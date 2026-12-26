@@ -800,7 +800,7 @@
     "tick": 173,
     "easing": "inexpo",
     "body": {
-     "bend": 14.0
+     "bend": 9.0
     }
    },
    {
@@ -877,7 +877,7 @@
     "tick": 183,
     "easing": "linear",
     "body": {
-     "bend": 14.0
+     "bend": 9.0
     }
    },
    {

@@ -11,46 +11,48 @@
 package com.hexhaki.piece.mochi;
 
 /**
- * 3.5.5: the Mochi Mochi no Mi's own sound events ({@code hexhaki:piece.mochi.*}, the merged sounds.json). Every clip a CC0 recording
- * from Freesound.org. 3.6.8 (the owner: "literally every sound of dough sounds like shit, get new ones from the web of slime, viscous
- * stuff, dough etc"): every dough sound is real slime, goo and clay now (tools/mochi_sounds.py, sounds/piece/mochi: stretched, slapped,
- * squished, splatted, squeezed); the fire, the blast and the wheel's rumble are the mod's own as before. Broadband, never a pitched
- * line. Pure: names only (PieceSounds registers them).
+ * The Mochi Mochi no Mi's own sound events ({@code hexhaki:piece.mochi.*}, sounds.json): one for each thing the dough does, HexPiece's own
+ * clips (tools/fruit_sounds.py). Pure: names only (PieceSounds registers them).
  */
 public final class MochiSounds {
     private MochiSounds() {
     }
 
-    /** A mochi arm stretching out (the punches, the Anemone's arms, the donuts' fists). */
+    /** A mochi arm shooting out: the punches, the donuts' fists, the lasso thrown. */
     public static final String STRETCH = "piece.mochi.stretch";
     /** A mochi fist landing. */
     public static final String PUNCH = "piece.mochi.punch";
-    /** Mochi forming, sticking, closing over someone (the sticky mochi, the dodge's hole, the Awakening). */
+    /** Dough forming, welling up, sticking to someone. */
     public static final String SQUISH = "piece.mochi.squish";
-    /** A splat of mochi (a glob landing, a tendril striking). */
-    public static final String SPLAT = "piece.mochi.splat";
-    /** Mochi Tsuki's drill twisting and thrust. */
-    public static final String DRILL = "piece.mochi.drill";
-    /** Yanagi Mochi's stamps. */
+    /** Oblivion's stamp, the dough driven into the ground. */
     public static final String STOMP = "piece.mochi.stomp";
-    /** A heavy slam (Kaku Mochi, the club, the walls, the dome crushing). */
+    /** A ton of dough landing: the swing's blow, the storm's last strike. */
     public static final String SLAM = "piece.mochi.slam";
-    /** Yaki Mochi's forearm swelling with pressure. */
+    /** A forearm swelling with pressure. */
     public static final String INFLATE = "piece.mochi.inflate";
-    /** Yaki Mochi's burning fist launched. */
+    /** A burning fist let go. */
     public static final String FIRE = "piece.mochi.fire";
-    /** Yaki Mochi's blast. */
+    /** Grilled dough blowing up. */
     public static final String BOOM = "piece.mochi.boom";
-    /** Zan Giri Mochi's wheel rolling; the Awakening's ground and wave heaving. */
+    /** Buzz Cut's ball driven into the ground. */
+    public static final String CRASH = "piece.mochi.crash";
+    /** Scorching Buzz Cut's slam and its blast. */
+    public static final String SCORCH = "piece.mochi.scorch";
+    /** The great ball, or the lasso's loop, going by: once a turn. */
+    public static final String WHIRL = "piece.mochi.whirl";
+    /** The claw bursting out of the ground. */
+    public static final String ERUPT = "piece.mochi.erupt";
+    /** Oblivion's bun closing over someone, wringing them. */
+    public static final String FOLD = "piece.mochi.fold";
+    /** The Awakening. */
+    public static final String AWAKEN = "piece.mochi.awaken";
+    /** The wheel rolling (a loop, held by the client while it rolls). */
     public static final String ROLL = "piece.mochi.roll";
-    /** Muso Donuts appearing. */
-    public static final String POP = "piece.mochi.pop";
 
-    /** Every event and its clips (assets/hexhaki/sounds/piece/{clip}.ogg: a folder and a name). */
+    /** Every event and its clips (assets/hexhaki/sounds/piece/mochi/{clip}.ogg). */
     public static final String[][] EVENTS = {
-        {STRETCH, "mochi/stretch1", "mochi/stretch2"}, {PUNCH, "mochi/slap1", "mochi/slap2", "mochi/slap3"},
-        {SQUISH, "mochi/squish1", "mochi/squish2"}, {SPLAT, "mochi/splat1", "mochi/splat2"}, {DRILL, "supa/spin"}, {STOMP, "mochi/stamp1"},
-        {SLAM, "mochi/slam1"}, {INFLATE, "mochi/swell1"}, {FIRE, "magu/whoosh1"}, {BOOM, "magu/boom1"}, {ROLL, "gura/rumble"},
-        {POP, "horo/pop1"},
+        {STRETCH, "stretch1", "stretch2"}, {PUNCH, "slap1", "slap2", "slap3"}, {SQUISH, "squish1", "squish2"}, {STOMP, "stomp"},
+        {SLAM, "slam"}, {INFLATE, "swell"}, {FIRE, "fire"}, {BOOM, "boom1", "boom2"}, {CRASH, "crash"}, {SCORCH, "scorch"},
+        {WHIRL, "whirl1", "whirl2"}, {ERUPT, "erupt"}, {FOLD, "fold"}, {AWAKEN, "awaken"}, {ROLL, "roll"},
     };
 }

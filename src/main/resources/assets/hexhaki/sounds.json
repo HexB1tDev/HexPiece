@@ -1669,11 +1669,12 @@
     "subtitle": "subtitles.hexhaki.piece.mochi.stretch",
     "sounds": [
       {
-        "name": "minecraft:block.honey_block.slide",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.8,
-        "attenuation_distance": 24
+        "name": "hexhaki:piece/mochi/stretch1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "hexhaki:piece/mochi/stretch2",
+        "attenuation_distance": 32
       }
     ]
   },
@@ -1681,11 +1682,16 @@
     "subtitle": "subtitles.hexhaki.piece.mochi.punch",
     "sounds": [
       {
-        "name": "minecraft:entity.slime.attack",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.8,
-        "attenuation_distance": 24
+        "name": "hexhaki:piece/mochi/slap1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "hexhaki:piece/mochi/slap2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "hexhaki:piece/mochi/slap3",
+        "attenuation_distance": 32
       }
     ]
   },
@@ -1693,35 +1699,12 @@
     "subtitle": "subtitles.hexhaki.piece.mochi.squish",
     "sounds": [
       {
-        "name": "minecraft:entity.slime.squish",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.8,
-        "attenuation_distance": 24
-      }
-    ]
-  },
-  "piece.mochi.splat": {
-    "subtitle": "subtitles.hexhaki.piece.mochi.splat",
-    "sounds": [
+        "name": "hexhaki:piece/mochi/squish1",
+        "attenuation_distance": 32
+      },
       {
-        "name": "minecraft:block.slime_block.fall",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.7,
-        "attenuation_distance": 24
-      }
-    ]
-  },
-  "piece.mochi.drill": {
-    "subtitle": "subtitles.hexhaki.piece.mochi.drill",
-    "sounds": [
-      {
-        "name": "minecraft:block.honey_block.slide",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 1.2,
-        "attenuation_distance": 24
+        "name": "hexhaki:piece/mochi/squish2",
+        "attenuation_distance": 32
       }
     ]
   },
@@ -1729,11 +1712,8 @@
     "subtitle": "subtitles.hexhaki.piece.mochi.stomp",
     "sounds": [
       {
-        "name": "minecraft:block.slime_block.fall",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.5,
-        "attenuation_distance": 24
+        "name": "hexhaki:piece/mochi/stomp",
+        "attenuation_distance": 32
       }
     ]
   },
@@ -1741,10 +1721,7 @@
     "subtitle": "subtitles.hexhaki.piece.mochi.slam",
     "sounds": [
       {
-        "name": "minecraft:entity.slime.attack",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.5,
+        "name": "hexhaki:piece/mochi/slam",
         "attenuation_distance": 40
       }
     ]
@@ -1753,10 +1730,7 @@
     "subtitle": "subtitles.hexhaki.piece.mochi.inflate",
     "sounds": [
       {
-        "name": "minecraft:block.honey_block.place",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.7,
+        "name": "hexhaki:piece/mochi/swell",
         "attenuation_distance": 24
       }
     ]
@@ -1765,11 +1739,8 @@
     "subtitle": "subtitles.hexhaki.piece.mochi.fire",
     "sounds": [
       {
-        "name": "minecraft:item.firecharge.use",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 1.0,
-        "attenuation_distance": 24
+        "name": "hexhaki:piece/mochi/fire",
+        "attenuation_distance": 40
       }
     ]
   },
@@ -1777,9 +1748,12 @@
     "subtitle": "subtitles.hexhaki.piece.mochi.boom",
     "sounds": [
       {
-        "name": "hexhaki:piece/owner/explosion",
-        "pitch": 1.2,
-        "attenuation_distance": 48
+        "name": "hexhaki:piece/mochi/boom1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "hexhaki:piece/mochi/boom2",
+        "attenuation_distance": 64
       }
     ]
   },
@@ -1787,23 +1761,8 @@
     "subtitle": "subtitles.hexhaki.piece.mochi.roll",
     "sounds": [
       {
-        "name": "minecraft:block.honey_block.slide",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.6,
+        "name": "hexhaki:piece/mochi/roll",
         "attenuation_distance": 40
-      }
-    ]
-  },
-  "piece.mochi.pop": {
-    "subtitle": "subtitles.hexhaki.piece.mochi.pop",
-    "sounds": [
-      {
-        "name": "minecraft:entity.chicken.egg",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.7,
-        "attenuation_distance": 24
       }
     ]
   },
@@ -6880,6 +6839,64 @@
       {
         "name": "hexhaki:piece/beri/bounce2",
         "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.mochi.crash": {
+    "subtitle": "subtitles.hexhaki.piece.mochi.crash",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/mochi/crash",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.mochi.scorch": {
+    "subtitle": "subtitles.hexhaki.piece.mochi.scorch",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/mochi/scorch",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "piece.mochi.whirl": {
+    "subtitle": "subtitles.hexhaki.piece.mochi.whirl",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/mochi/whirl1",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "hexhaki:piece/mochi/whirl2",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "piece.mochi.erupt": {
+    "subtitle": "subtitles.hexhaki.piece.mochi.erupt",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/mochi/erupt",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "piece.mochi.fold": {
+    "subtitle": "subtitles.hexhaki.piece.mochi.fold",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/mochi/fold",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.mochi.awaken": {
+    "subtitle": "subtitles.hexhaki.piece.mochi.awaken",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/mochi/awaken",
+        "attenuation_distance": 48
       }
     ]
   }

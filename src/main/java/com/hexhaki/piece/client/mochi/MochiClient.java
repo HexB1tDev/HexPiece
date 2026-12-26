@@ -20,9 +20,9 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.nbt.CompoundTag;
 
 /**
- * 3.5.5: the Mochi Mochi no Mi on the client (client/mochi/MochiFx puts it in the original's ClientKits): its moves for the panel and
- * the log; while one's own Awakening is on, the awakened set in Z to B's places (the owner: "M toggles a mode"). No stance. 5.7.5: no
- * Mogura in the hand (the owner: "I don't want this trident"; the awakened left click is the game's own punch).
+ * The Mochi Mochi no Mi on the client (client/mochi/MochiFx puts it in the original's ClientKits): its moves for the panel and
+ * the log; while one's own Awakening is on, the awakened set in Z to B's places (M turns it on and off). No stance and nothing
+ * in the hand: the awakened left click is the game's own punch.
  */
 final class MochiClient implements ClientKit {
     @Override

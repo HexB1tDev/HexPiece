@@ -136,6 +136,11 @@ beri/BodyBalls the fifteen balls, each wrapped in its part of the user's skin, a
 client/beri/BeriFx hides the body, or its arms, and draws the balls with the entities; Z again slams them together (BeriKit.again, asked
 before the rest); the arms' six balls fly on the server one by one (BeriKit.fly) and every part of a ball's way is told once (LEG); the way
 a user walks is told from their steps (BeriKit.follow), the server's own motion of a player stays still; clips by tools/beri_anims.py; whole
-moves with tools/dev/moves.sh BerryShots).
+moves with tools/dev/moves.sh BerryShots), Mochi (1.6.8: mochi/Dough is what the dough is made of (puddle, crown, splash, cling, strings,
+bud, talon, toast, blast, will, wake, blaze, dust), in the palettes of matter/Matter; what lies on the ground asks a Dough.Lie, read once
+(client/mochi/MochiFx.lie); a closed body's far side is neither lit nor drawn (Dough.skin's last argument, MochiArt.solid); the torn slabs
+behind Buzz Cut's wheel are gone, and a wheel that met nobody rests half a minute (MochiMoves.BUZZ_MISS_COOLDOWN); its sounds are
+tools/fruit_sounds.py's, one a turn of the whirl; clips by tools/mochi_anims.py; whole moves with tools/dev/moves.sh DoughShots. The first
+Lotus combo (mochi/LotusArm, MochiMoves.lotus) is no longer cast by any key).
 A preview shows what the game draws, through the game's own camera and at its own speed: never a picture the game cannot make.
 Open: the rest.

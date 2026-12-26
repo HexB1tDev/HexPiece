@@ -22,11 +22,11 @@ import os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOUNDS = os.path.join(ROOT, "src", "main", "resources", "assets", "hexhaki", "sounds.json")
 CLIPS = os.path.join(ROOT, "src", "main", "resources", "assets", "hexhaki", "sounds", "piece")
-FRUIT_FOLDERS = ("uo", "pika", "gura", "magu", "hie", "gear", "nika", "noro", "supa", "horo", "ito", "mochi")
+FRUIT_FOLDERS = ("uo", "pika", "gura", "magu", "hie", "gear", "nika", "noro", "supa", "horo", "ito")
 
 # the explosions and the song of Gear 5: their own recordings kept
 KEEP = {"piece.uo.explode", "piece.uo.blast", "piece.uo.form", "piece.pika.explode", "piece.pika.kick_blast", "piece.gura.boom",
-        "piece.gura.quake", "piece.gura.rumble", "piece.magu.boom", "piece.magu.burst", "piece.magu.flow", "piece.horo.boom", "piece.mochi.boom",
+        "piece.gura.quake", "piece.gura.rumble", "piece.magu.boom", "piece.magu.burst", "piece.magu.flow", "piece.horo.boom",
         "gear5_impact", "gear5_bajrang_impact", "piece.gear.song"}
 
 # event -> [(minecraft event, volume, pitch), ...] (more than one: the game picks one each time)
@@ -135,18 +135,6 @@ VANILLA = {
     "piece.ito.cage": [("block.chain.place", 1.0, 0.8)],
     "piece.ito.wave": [("entity.phantom.swoop", 1.0, 1.2)],
     "piece.ito.step": [("block.wool.step", 1.0, 1.0)],
-    # the Mochi Mochi no Mi (mochi: its boom kept)
-    "piece.mochi.stretch": [("block.honey_block.slide", 1.0, 0.8)],
-    "piece.mochi.punch": [("entity.slime.attack", 1.0, 0.8)],
-    "piece.mochi.squish": [("entity.slime.squish", 1.0, 0.8)],
-    "piece.mochi.splat": [("block.slime_block.fall", 1.0, 0.7)],
-    "piece.mochi.drill": [("block.honey_block.slide", 1.0, 1.2)],
-    "piece.mochi.stomp": [("block.slime_block.fall", 1.0, 0.5)],
-    "piece.mochi.slam": [("entity.slime.attack", 1.0, 0.5)],
-    "piece.mochi.inflate": [("block.honey_block.place", 1.0, 0.7)],
-    "piece.mochi.fire": [("item.firecharge.use", 1.0, 1.0)],
-    "piece.mochi.roll": [("block.honey_block.slide", 1.0, 0.6)],
-    "piece.mochi.pop": [("entity.chicken.egg", 1.0, 0.7)],
 }
 
 # 3.9.6: the mace's own sounds (the owner: the mace "has sword sounds"): a heavy iron club's

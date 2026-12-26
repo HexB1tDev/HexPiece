@@ -13,22 +13,14 @@ package com.hexhaki.piece.mochi;
 import com.hexhaki.piece.dragon.FireMesh;
 
 /**
- * 4.8.2: Lotus Mochi Combo, redone (the owner: "this move just has to be redone ... It's super buggy to use. It has barely any range. It
- * should be more. The arm should also be more realistic. And it should engage with, as soon as you press that move, regardless if the
- * entity is stunned or not, they are still locked into that action"; the reference: "User summons an armored dough fist and punches and
- * whoever is hit will be launched up in the air and then thrown back down"). No donuts nor ribbon any more: the user's own right arm is
- * the move. Ticks from the press:
- * <ol>
- *   <li>drawn back ({@link #WIND}), the arm shot out as armored dough at whom was aimed at on the press, up to {@link #REACH} blocks,
- *       the fist landing on {@link #PUNCH} wherever they have got to;</li>
- *   <li>an uppercut carries them {@link #HIGH} up ({@link #LAUNCH});</li>
- *   <li>three blows in the air ({@link #AIR}), each from another side, knocking them across like a rag doll, the fist on them;</li>
- *   <li>the fist rises over them swelling into a giant fist ({@link #OVER} to {@link #DOWN}) and drives them straight down into the
- *       ground ({@link #GROUND});</li>
- *   <li>the arm hauled back into the shoulder by {@link #LIFE}.</li>
- * </ol>
- * The server moves the one caught along {@link #body} from the punch to the ground, whatever else held them; every client draws the arm
- * from the user's shoulder to {@link #fist} the same way. White dough without Armament, Haki black with it.
+ * 4.8.2: Lotus Mochi Combo, redone. No donuts nor ribbon any more: the user's own right arm is the move. Ticks from the press: <ol>
+ * <li>drawn back ({@link #WIND}), the arm shot out as armored dough at whom was aimed at on the press, up to {@link #REACH} blocks, the
+ * fist landing on {@link #PUNCH} wherever they have got to;</li> <li>an uppercut carries them {@link #HIGH} up ({@link #LAUNCH});</li>
+ * <li>three blows in the air ({@link #AIR}), each from another side, knocking them across like a rag doll, the fist on them;</li> <li>the
+ * fist rises over them swelling into a giant fist ({@link #OVER} to {@link #DOWN}) and drives them straight down into the ground ({@link
+ * #GROUND});</li> <li>the arm hauled back into the shoulder by {@link #LIFE}.</li> </ol> The server moves the one caught along {@link
+ * #body} from the punch to the ground, whatever else held them; every client draws the arm from the user's shoulder to {@link #fist} the
+ * same way. White dough without Armament, Haki black with it.
  */
 public final class LotusArm {
     public static final double REACH = 20.0;

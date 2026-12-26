@@ -15,6 +15,7 @@ import com.hexhaki.fruit.client.ClientKits;
 import com.hexhaki.piece.client.ClientMemory;
 import com.hexhaki.piece.client.fx.PieceFx;
 import com.hexhaki.piece.dragon.FireMesh;
+import com.hexhaki.piece.mochi.Dough;
 import com.hexhaki.piece.mochi.MochiDraw;
 import com.hexhaki.piece.network.S2CUoFx;
 import com.hexhaki.piece.server.MochiMoves;
@@ -70,9 +71,13 @@ public final class MochiFx {
     record Fist(Vec3 from, Vec3 step, long born, int flight, boolean coat, int seed, double charge) {
     }
 
+    /** Where Grilled Mochi's fist tore off its arm, and the way it left. */
+    record Tear(Vec3 at, Vec3 way, long born, int seed) {
+    }
+
     /**
-     * 3.6.3: Buzz Cut Mochi (by user): the roll (its way so far, a point about every block, and when it passed each), then the cinematic
-     * from the catch (where the user stood, the yaw they faced, the ones stuck to the ball).
+     * Buzz Cut Mochi (by user): the roll (how far so far), then the swing from the catch (where the user stood, the yaw they faced, the ones
+     * stuck to the ball).
      */
     static final class Buzz {
         final long born;
@@ -83,9 +88,6 @@ public final class MochiFx {
         Vec3 feet;
         float yaw0;
         final java.util.Set<Integer> victims = new java.util.HashSet<>();
-        final double[] path = new double[3 * MochiDraw.BUZZ_PATH_MOST];
-        final double[] passed = new double[MochiDraw.BUZZ_PATH_MOST];
-        int count;
         double rolled;
         Vec3 last;
         /** 3.6.6: Scorching Buzz Cut's (the fire over it: MochiV2.scorch*; 3.6.8: two more turns, a bigger crater). */
@@ -174,8 +176,8 @@ public final class MochiFx {
         }
     }
 
-    /** 3.6.6: Oblivion: the user's feet, the feet of the one it holds. */
-    record Oblivion(Vec3 feet, Vec3 there, long born, int seed) {
+    /** Oblivion: the user's feet, the feet of the one it holds, how the ground lies there. */
+    record Oblivion(Vec3 feet, Vec3 there, Dough.Lie lie, long born, int seed) {
     }
 
     /** 3.6.3: Buzz Cut Mochi's blow (the ball where it struck) and its slam's ground. */
@@ -190,7 +192,7 @@ public final class MochiFx {
     }
 
     /** 3.6.3: the reference's moves. */
-    record Muddle(Vec3 at, Vec3 way, double length, long born, int ticks, int seed) {
+    record Muddle(Vec3 at, Vec3 way, double length, long born, int ticks, int seed, Dough.Lie lie) {
     }
 
     /** 3.6.3: Lotus Mochi Combo's donut (by its user), the one its fist hit once known (-1 until then), and where they stood. */
@@ -217,7 +219,7 @@ public final class MochiFx {
     static final Map<Integer, Combo> COMBOS = new HashMap<>();
 
     /** 4.8.2: X's claw (MochiDraw.claw): where, since, Armament. */
-    record ClawUp(Vec3 at, Vec3 way, long born, boolean coat, int seed) {
+    record ClawUp(Vec3 at, Vec3 way, long born, boolean coat, int seed, Dough.Lie lie) {
     }
 
     private static final List<ClawUp> CLAWS = new ArrayList<>();
@@ -270,9 +272,11 @@ public final class MochiFx {
         final long until;
         final boolean coat;
         final int seed;
+        final Dough.Lie lie;
         long ended = -1;
 
         Area(Vec3 at, double radius, long born, long until, boolean coat, int seed) {
+            this.lie = lie(at, radius * 1.7);
             this.at = at;
             this.radius = radius;
             this.born = born;
@@ -292,6 +296,7 @@ public final class MochiFx {
     private static final List<Boom> BOOMS = new ArrayList<>();
     static final Map<Integer, Swell> SWELLS = new HashMap<>();
     static final Map<Integer, Fist> FISTS = new HashMap<>();
+    private static final List<Tear> TEARS = new ArrayList<>();
     static final Map<Integer, Buzz> WHEELS = new HashMap<>();
     private static final List<BuzzMark> MARKS = new ArrayList<>();
     private static final List<Dust> DUSTS = new ArrayList<>();
@@ -373,6 +378,25 @@ public final class MochiFx {
         return last != null && clock - last <= 2 * MochiMoves.AWAKE_RESEND + 10;
     }
 
+    /** The ground's lie {@code radius} blocks round {@code at}, each block of it read once, as something is laid on it. */
+    private static Dough.Lie lie(Vec3 at, double radius) {
+        ClientLevel level = Minecraft.m_91087_().f_91073_;
+        if (level == null) {
+            return Dough.Lie.FLAT;
+        }
+        com.hexhaki.piece.suna.SandFloor.Cells cells = com.hexhaki.piece.suna.SandFloor.cells(level);
+        Map<Long, Double> read = new HashMap<>();
+        return new Dough.Lie(radius, (dx, dz) -> {
+            if (dx * dx + dz * dz > radius * radius) {
+                return 0.0;
+            }
+            double x = at.f_82479_ + dx;
+            double z = at.f_82481_ + dz;
+            long block = ((long) Math.floor(x) << 32) ^ ((long) Math.floor(z) & 0xFFFFFFFFL);
+            return read.computeIfAbsent(block, k -> com.hexhaki.piece.suna.SandFloor.at(cells, x, at.f_82480_ + 0.3, z, 1, 3) - at.f_82480_);
+        });
+    }
+
     public static void accept(S2CUoFx m) {
         Vec3 at = new Vec3(m.x(), m.y(), m.z());
         Vec3 a = new Vec3(m.ax(), m.ay(), m.az());
@@ -386,6 +410,7 @@ public final class MochiFx {
                 } else if (phase == MochiMoves.YAKI_FLY) {
                     SWELLS.remove(m.user());
                     put(FISTS, m.id(), new Fist(at, a, clock, m.ticks(), coat, m.id(), m.by()));
+                    add(TEARS, new Tear(at, unit(a), clock, m.id() + 11));
                 } else {
                     SWELLS.remove(m.user());
                     FISTS.remove(m.id());
@@ -401,8 +426,8 @@ public final class MochiFx {
             }
             case MochiMoves.SPLAT -> add(SPLATS, new Splat(at, unit(a), m.size(), clock, m.id()));
             case MochiMoves.BOOM -> add(BOOMS, new Boom(at, m.size(), clock, m.id()));
-            case MochiMoves.MUDDLE -> add(MUDDLES, new Muddle(at, flat(a), m.size(), clock, m.ticks(), m.id()));
-            case MochiMoves.CLAW -> add(CLAWS, new ClawUp(at, flat(a), clock, coat, m.id()));
+            case MochiMoves.MUDDLE -> add(MUDDLES, new Muddle(at, flat(a), m.size(), clock, m.ticks(), m.id(), lie(at, MochiDraw.MUDDLE_LENGTH + 1.0)));
+            case MochiMoves.CLAW -> add(CLAWS, new ClawUp(at, flat(a), clock, coat, m.id(), lie(at, MochiDraw.CLAW_RADIUS * 1.5)));
             case MochiMoves.LOTUS -> lotus(m, at, a, phase, coat);
             case MochiMoves.CHESTNUT -> {
                 if (phase == 1) {
@@ -475,7 +500,7 @@ public final class MochiFx {
                     add(PINK_BURSTS, new Burst(at, 1.8, clock, m.user() + (int) clock));
                 }
             }
-            case MochiMoves.OBLIVION -> add(OBLIVIONS, new Oblivion(at, at.m_82549_(a), clock, m.id()));
+            case MochiMoves.OBLIVION -> add(OBLIVIONS, new Oblivion(at, at.m_82549_(a), lie(at.m_82549_(a), com.hexhaki.piece.mochi.MochiV2.OBL_WALL * 1.3), clock, m.id()));
             case MochiMoves.STORM -> {
                 if (phase == MochiMoves.STORM_ON) {
                     put(STORMS, m.user(), new Storm(clock, m.id(), at));
@@ -507,13 +532,12 @@ public final class MochiFx {
     }
 
     static boolean buzzDone(Buzz b) {
-        return b.caught >= 0 ? clock - b.caught > MochiDraw.BUZZ_END + 2 : b.missed >= 0 ? clock - b.missed > MochiDraw.BUZZ_TILES
-            : clock - b.born > b.ticks + MochiDraw.BUZZ_TILES;
+        return b.caught >= 0 ? clock - b.caught > MochiDraw.BUZZ_END + 2 : b.missed >= 0 ? clock - b.missed > 4 : clock - b.born > b.ticks + 20;
     }
 
     /**
-     * 3.6.3: each tick of Buzz Cut Mochi: the wheel's way recorded (the torn ground behind it), one's own body turned with the whirling
-     * arm and kept still through the cinematic, the cutscene's third person on and off.
+     * Each tick of Buzz Cut Mochi: how far the wheel has rolled, one's own body turned with the whirling arm and kept still through the
+     * swing.
      */
     static void buzzTick(ClientLevel level) {
         net.minecraft.client.player.LocalPlayer self = Minecraft.m_91087_().f_91074_;
@@ -529,15 +553,6 @@ public final class MochiFx {
                     b.rolled += Math.hypot(p.f_82479_ - b.last.f_82479_, p.f_82481_ - b.last.f_82481_);
                 }
                 b.last = p;
-                int n = b.count;
-                double gap = n == 0 ? 99.0 : Math.hypot(p.f_82479_ - b.path[(n - 1) * 3], p.f_82481_ - b.path[(n - 1) * 3 + 2]);
-                if (gap >= MochiDraw.BUZZ_TILE_GAP && n < b.passed.length && clock - b.born > 2) {
-                    b.path[n * 3] = p.f_82479_;
-                    b.path[n * 3 + 1] = p.f_82480_;
-                    b.path[n * 3 + 2] = p.f_82481_;
-                    b.passed[n] = clock;
-                    b.count = n + 1;
-                }
             }
             if (b.caught >= 0 && clock - b.caught < MochiDraw.BUZZ_END && user instanceof LivingEntity body) {
                 // 3.6.9: the body held still facing where it caught, only the right arm (the mace) swinging round; 3.6.7: the look
@@ -923,6 +938,7 @@ public final class MochiFx {
         BOOMS.removeIf(b -> clock - b.born > MochiDraw.BOOM_LIFE + 1);
         SWELLS.entrySet().removeIf(e -> clock > e.getValue().until || level.m_6815_(e.getKey()) == null);
         FISTS.values().removeIf(f -> clock - f.born > f.flight + 1);
+        TEARS.removeIf(t -> clock - t.born > MochiDraw.YAKI_PUFF);
         WHEELS.entrySet().removeIf(e -> buzzDone(e.getValue()) || level.m_6815_(e.getKey()) == null);
         MARKS.removeIf(k -> clock - k.born > (k.ground ? MochiDraw.BUZZ_CRATER_LIFE : 12.0) + 1);
         DUSTS.removeIf(d -> clock - d.born > MochiDraw.BUZZ_CRATER_LIFE + 1);
@@ -959,7 +975,7 @@ public final class MochiFx {
 
     static boolean empty() {
         return PUNCHES.isEmpty() && SPLATS.isEmpty() && BOOMS.isEmpty() && SWELLS.isEmpty() && FISTS.isEmpty() && WHEELS.isEmpty()
-            && STUCKS.isEmpty() && MUDDLES.isEmpty() && LOTUSES.isEmpty() && COMBOS.isEmpty() && CLAWS.isEmpty() && SLAMS.isEmpty() && RISES.isEmpty()
+            && TEARS.isEmpty() && STUCKS.isEmpty() && MUDDLES.isEmpty() && LOTUSES.isEmpty() && COMBOS.isEmpty() && CLAWS.isEmpty() && SLAMS.isEmpty() && RISES.isEmpty()
             && GROUNDS.isEmpty() && CHESTNUTS.isEmpty()
             && SPIKES.isEmpty() && AREAS.isEmpty() && STRIKES.isEmpty() && MARKS.isEmpty() && DUSTS.isEmpty() && carry == null && BURSTS.isEmpty()
             && POWERS.isEmpty() && POWER_HITS.isEmpty() && LANCES_HELD.isEmpty() && LANCES.isEmpty()
@@ -1324,7 +1340,7 @@ public final class MochiFx {
         for (Oblivion o : OBLIVIONS) {
             if (!far(o.there, cam) || !far(o.feet, cam)) {
                 com.hexhaki.piece.mochi.MochiV2.oblivion(SINK, o.feet.f_82479_ - cx, o.feet.f_82480_ - cy, o.feet.f_82481_ - cz, o.there.f_82479_ - cx,
-                    o.there.f_82480_ - cy, o.there.f_82481_ - cz, now - o.born, o.seed);
+                    o.there.f_82480_ - cy, o.there.f_82481_ - cz, o.lie, now - o.born, o.seed);
             }
         }
         for (Map.Entry<Integer, Storm> e : STORMS.entrySet()) {
@@ -1372,28 +1388,14 @@ public final class MochiFx {
         return user.m_20318_(partial).m_82520_(POWER_AT[0], POWER_AT[1], POWER_AT[2]);
     }
 
-    /** The torn ground's points made camera-relative (the render thread only: no allocation a frame). */
-    private static final double[] BUZZ_PATH = new double[3 * MochiDraw.BUZZ_PATH_MOST];
-    private static final double[] BUZZ_AGES = new double[MochiDraw.BUZZ_PATH_MOST];
     private static final double[] BUZZ_ARM = new double[8];
     private static final double[] BUZZ_BEND = new double[4];
 
-    /** 3.6.3: Buzz Cut Mochi: the wheel, the torn ground, the mace and the whirl, the blows and the crater (MochiDraw.buzz*). */
+    /** Buzz Cut Mochi: the wheel, the mace and the whirl's wind, the blows and the slam (MochiDraw.buzz*). */
     static void drawBuzz(Minecraft minecraft, ClientLevel level, Vec3 cam, float partial, double now, double cx, double cy, double cz) {
         for (Map.Entry<Integer, Buzz> e : WHEELS.entrySet()) {
             Buzz b = e.getValue();
             Entity user = level.m_6815_(e.getKey());
-            if (b.count > 0) {
-                double[] path = BUZZ_PATH;
-                double[] ages = BUZZ_AGES;
-                for (int k = 0; k < b.count; k++) {
-                    path[k * 3] = b.path[k * 3] - cx;
-                    path[k * 3 + 1] = b.path[k * 3 + 1] - cy;
-                    path[k * 3 + 2] = b.path[k * 3 + 2] - cz;
-                    ages[k] = now - b.passed[k];
-                }
-                MochiDraw.buzzTiles(SINK, path, ages, b.count, b.seed);
-            }
             if (user == null) {
                 continue;
             }
@@ -1467,18 +1469,14 @@ public final class MochiFx {
                 MochiDraw.buzzCrater(SINK, k.at.f_82479_ - cx, k.at.f_82480_ - cy, k.at.f_82481_ - cz, age, k.seed,
                     k.scorch ? MochiDraw.SCORCH_CRATER_SCALE : 1.0);
                 if (k.scorch) {
-                    // 4.8.7: the awakened version makes a far larger explosion than the normal one: Grilled Mochi's explosion, as big as
-                    // Scorching Buzz Cut's blast (server/MochiMoves.SCORCH_BLAST)
+                    // the awakened version's far larger explosion, as big as its blast (server/MochiMoves.SCORCH_BLAST)
                     MochiDraw.boom(SINK, k.at.f_82479_ - cx, k.at.f_82480_ + 0.5 - cy, k.at.f_82481_ - cz, MochiDraw.SCORCH_BOOM_SIZE, age, k.seed + 31);
                 }
                 if (k.scorch) {
                     com.hexhaki.piece.mochi.MochiV2.scorchCrater(SINK, k.at.f_82479_ - cx, k.at.f_82480_ - cy, k.at.f_82481_ - cz, age, k.seed + 15);
                 }
             } else if (age < 12.0) {
-                // the swing's blow: a burst of white and a ring of shock off the ball
-                MochiDraw.splat(SINK, k.at.f_82479_ - cx, k.at.f_82480_ - cy, k.at.f_82481_ - cz, 0, 1, 0, 1.6, age, k.seed);
-                com.hexhaki.piece.dragon.FireMesh.ring(SINK, k.at.f_82479_ - cx, k.at.f_82480_ - cy, k.at.f_82481_ - cz, 0, 1, 0, 1.0 + 5.0 * age / 12.0,
-                    0.25, 0.1, 0xFFFFFF, 0.7 * (1.0 - age / 12.0));
+                MochiDraw.buzzBlow(SINK, k.at.f_82479_ - cx, k.at.f_82480_ - cy, k.at.f_82481_ - cz, age, k.seed);
             }
         }
     }
@@ -1586,7 +1584,7 @@ public final class MochiFx {
         for (ClawUp c : CLAWS) {
             if (!far(c.at(), cam)) {
                 MochiDraw.claw(SINK, c.at().f_82479_ - cx, c.at().f_82480_ - cy, c.at().f_82481_ - cz, c.way().f_82479_, c.way().f_82481_, now - c.born(),
-                    c.coat(), c.seed());
+                    c.coat(), c.seed(), c.lie());
             }
         }
         for (Muddle u : MUDDLES) {
@@ -1594,7 +1592,8 @@ public final class MochiFx {
                 continue;
             }
             // 3.6.3: drawn from just before its splash (the dough engulfing the user), on the reference's beats
-            MochiDraw.muddle(SINK, u.at.f_82479_ - cx, u.at.f_82480_ - cy, u.at.f_82481_ - cz, u.way.f_82479_, u.way.f_82481_, now - u.born, u.seed);
+            MochiDraw.muddle(SINK, u.at.f_82479_ - cx, u.at.f_82480_ - cy, u.at.f_82481_ - cz, u.way.f_82479_, u.way.f_82481_, now - u.born, u.seed,
+                u.lie);
         }
         for (Map.Entry<Integer, Stuck> e : STUCKS.entrySet()) {
             Stuck s = e.getValue();
@@ -1655,13 +1654,14 @@ public final class MochiFx {
                     MochiMoves.yakiCharge(age), age, s.coat, e.getKey(), user.m_20318_(partial).f_82480_ - cy, own ? MochiDraw.OWN_FIST : 1.0, upper);
             }
         }
+        for (Tear t : TEARS) {
+            if (!far(t.at, cam)) {
+                MochiDraw.yakiPuff(SINK, t.at.f_82479_ - cx, t.at.f_82480_ - cy, t.at.f_82481_ - cz, t.way.f_82479_, t.way.f_82480_, t.way.f_82481_,
+                    now - t.born, t.seed);
+            }
+        }
         for (Fist f : FISTS.values()) {
             double age = now - f.born;
-            if (age < MochiDraw.YAKI_PUFF && !far(f.from, cam)) {
-                Vec3 u = unit(f.step);
-                MochiDraw.yakiPuff(SINK, f.from.f_82479_ - cx, f.from.f_82480_ - cy, f.from.f_82481_ - cz, u.f_82479_, u.f_82480_, u.f_82481_, age,
-                    f.seed + 11);
-            }
             Vec3 p = f.from.m_82549_(f.step.m_82490_(age));
             if (!far(p, cam)) {
                 Vec3 u = unit(f.step);
@@ -1720,7 +1720,7 @@ public final class MochiFx {
                 count++;
             }
             MochiDraw.anemoneArea(SINK, n.at.f_82479_ - cx, n.at.f_82480_ - cy, n.at.f_82481_ - cz, n.radius, form, STRIKE, count, n.coat, age, n.seed,
-                ended);
+                ended, n.lie);
         }
         drawBuzz(minecraft, level, cam, partial, now, cx, cy, cz);
         for (Splat s : SPLATS) {
@@ -1742,6 +1742,7 @@ public final class MochiFx {
         BOOMS.clear();
         SWELLS.clear();
         FISTS.clear();
+        TEARS.clear();
         WHEELS.clear();
         STUCKS.clear();
         MUDDLES.clear();

@@ -487,7 +487,7 @@ public final class QuakeArt {
     static final int VEIL = 36;
 
     /** Dust driven out of a blow to {@code reach}, veil after veil, each lower and slower than the one before it, settling over {@code life} ticks. */
-    static void dust(FireMesh.Sink sink, double x, double y, double z, double reach, double tall, double alpha, double age, double life, int seed) {
+    public static void dust(FireMesh.Sink sink, double x, double y, double z, double reach, double tall, double alpha, double age, double life, int seed) {
         for (int k = 0; k < 4; k++) {
             double t = clamp((age - 0.8 * k) / (life - 2.0 * k));
             if (t <= 0.0 || t >= 1.0) {

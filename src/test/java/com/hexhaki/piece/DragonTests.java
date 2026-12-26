@@ -697,20 +697,10 @@ public final class DragonTests {
                 check(count[0], finite[0], "Mochi Anemone" + (c ? " (coated)" : ""), age);
             }
         }
-        // Buzz Cut Mochi at its heaviest: the wheel at speed over its whole torn way, then from the catch the mace, the whirl's vortex,
-        // the slam's crater with its rubble (and the blow's splat), every tick of the cinematic
-        int pathMost = com.hexhaki.piece.mochi.MochiDraw.BUZZ_PATH_MOST;
-        double[] path = new double[pathMost * 3];
-        double[] ages = new double[pathMost];
-        for (int k = 0; k < pathMost; k++) {
-            path[k * 3] = Math.sin(k * 0.05) * 3.0;
-            path[k * 3 + 1] = feet;
-            path[k * 3 + 2] = -k * com.hexhaki.piece.mochi.MochiDraw.BUZZ_TILE_GAP;
-            ages[k] = k * 0.5;
-        }
+        // Buzz Cut Mochi at its heaviest: the wheel at speed, then from the catch the mace, the whirl's vortex, the slam's crater with its
+        // dust (and the blow's splash), every tick of the cinematic
         for (int age = 0; age <= 30; age += 2) {
             count[0] = 0;
-            com.hexhaki.piece.mochi.MochiDraw.buzzTiles(sink, path, ages, pathMost, 5);
             com.hexhaki.piece.mochi.MochiDraw.buzzWheel(sink, 0, feet + com.hexhaki.piece.mochi.MochiDraw.BUZZ_WHEEL, 2.5, 0, 1, age * 0.9, 1.0,
                 1.0, age, 3);
             check(count[0], finite[0], "Buzz Cut Mochi's wheel", age);
@@ -719,7 +709,6 @@ public final class DragonTests {
         double[] bend = new double[4];
         for (int t = 0; t <= (int) com.hexhaki.piece.mochi.MochiDraw.BUZZ_END + 30; t++) {
             count[0] = 0;
-            com.hexhaki.piece.mochi.MochiDraw.buzzTiles(sink, path, ages, pathMost, 5);
             com.hexhaki.piece.mochi.MochiDraw.buzzArm(t, 0, feet, 0, 0.0, arm);
             com.hexhaki.piece.mochi.MochiDraw.buzzBend(t, 0.0, bend);
             com.hexhaki.piece.mochi.MochiDraw.buzzMace(sink, arm[0], arm[1], arm[2] + 4, arm[3], arm[4], arm[5], arm[6],

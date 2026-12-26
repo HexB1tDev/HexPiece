@@ -37,7 +37,7 @@ LEFT_OUT = p(leftArm=mirror(arm(-90, -6, 4, -2)), rightArm=mirror(arm(22, 0, -16
 def punch():
     # the fist chambered by the ribs, then driven straight out from the shoulder (the mochi arm stretches on out of it on tick 3);
     # held a beat while the arm snaps back, then let down
-    # 4.8.2 (the owner: "a slower M1 that reaches like further"): on mochi/MochiDraw's new beats: drawn back over 3 ticks, driven out
+    # on mochi/MochiDraw's beats: drawn back over 3 ticks, driven out
     # (the mochi arm lands on tick 7), held through its quiver, let down as the arm is hauled back in (17)
     chamber_r = p(rightArm=arm(-30, 0, 14, -96), leftArm=arm(-40, 0, -12, -60), body={"yaw": -16, "bend": 3})
     write_parts("mochi_punch_1", 17, [
@@ -85,7 +85,7 @@ def lotus():
     jolt_l = p(upper, body={"yaw": 4, "bend": -4})
     jolt_r = p(upper, body={"yaw": 16, "bend": -5})
     over = p(rightArm=arm(-165, 0, 10, -2), leftArm=arm(10, 0, -24, -30), body={"yaw": 6, "bend": -8})
-    slam = p(rightArm=arm(-60, 0, 8, -2), leftArm=arm(30, 0, -20, -40), body={"yaw": 8, "bend": 14})
+    slam = p(rightArm=arm(-60, 0, 8, -2), leftArm=arm(30, 0, -20, -40), body={"yaw": 8, "bend": 9})
     write_parts("mochi_lotus", 53, [
         (0, "linear", REST),
         (3, "insine", wind),
@@ -112,8 +112,8 @@ def muddle():
     beats += tremble(out, 8, 21, 3, lambda b, s: p(b, rightArm={"roll": 80 + 2.0 * s}, leftArm={"roll": -80 - 2.0 * s}))
     beats += [
         (24, "insine", p(rightArm=arm(-115, 0, 35, -10), leftArm=mirror(arm(-115, 0, 35, -10)), body={"yaw": 0, "bend": -6})),
-        (27, "outexpo", p(rightArm=arm(-55, 0, 14, -4), leftArm=mirror(arm(-55, 0, 14, -4)), body={"yaw": 0, "bend": 24})),
-        (40, "linear", p(rightArm=arm(-50, 0, 16, -6), leftArm=mirror(arm(-50, 0, 16, -6)), body={"yaw": 0, "bend": 20})),
+        (27, "outexpo", p(rightArm=arm(-55, 0, 14, -4), leftArm=mirror(arm(-55, 0, 14, -4)), body={"yaw": 0, "bend": 9})),
+        (40, "linear", p(rightArm=arm(-50, 0, 16, -6), leftArm=mirror(arm(-50, 0, 16, -6)), body={"yaw": 0, "bend": 7})),
         (50, "inoutsine", REST),
     ]
     write_parts("mochi_muddle", 50, beats, "Mochi Mochi: Mochi Muddle: the arms out gathering, then the dive down into the splash of dough.",
@@ -139,14 +139,13 @@ def chestnut():
 # ------------------------------------------------------------------------------------------------------ N: Buzz Cut Mochi
 
 def buzz():
-    # 4.8.2 (the owner: "the buzzcut mochi needed an animation as well while the thing is spinning ... just the hands like in a combat
-    # ready posture, like one arm to the side and then one arm in the air spinning that thing"): from the catch on (mochi/MochiDraw.BUZZ_*;
+    # from the catch on (mochi/MochiDraw.BUZZ_*;
     # the mace comes out of the right hand, MochiDraw.buzzArm): the right arm straight up in the air, the left out to the side, braced,
     # through the whole whirl (to 120); the right arm along the mace as it is raised (130) and hung (to 170), driven down with the slam
     # (173), the body bent into it; let down (193)
     ready = p(rightArm=arm(-174, 0, -10, -2), leftArm=arm(-12, 0, -78, -18), body={"bend": 6})
     raised = p(rightArm=arm(-160, 0, -8, -2), leftArm=arm(-12, 0, -70, -18), body={"bend": 2})
-    slam = p(rightArm=arm(-50, 0, 8, -2), leftArm=arm(28, 0, -36, -24), body={"bend": 14})
+    slam = p(rightArm=arm(-50, 0, 8, -2), leftArm=arm(28, 0, -36, -24), body={"bend": 9})
     beats = [(0, "linear", REST), (5, "outsine", ready)]
     # braced and bobbing a little with the whirl's pull
     for t in range(20, 120, 20):
@@ -164,8 +163,7 @@ def buzz():
 
 # ------------------------------------------------------------------------------------------------------ Z: Grilled Mochi
 
-# 3.6.3 (the owner: "C Move, should be held, the longer its held the bigger the explosion, only 1 arm should be pointed, no other part of
-# the body should be animated"): the right arm alone, pointed straight out at the crosshair while the mochi swells round it
+# held: the right arm alone, pointed straight out at the crosshair while the mochi swells round it
 POINTED = p(rightArm=arm(-90, 0, 4, -2))
 
 
@@ -189,13 +187,13 @@ def yaki():
 
 def awaken():
     # both arms flung out and down, palms to the ground as it turns to mochi round the feet, the chest up
-    spread = p(rightArm=arm(-20, 0, 52, -6), leftArm=mirror(arm(-20, 0, 52, -6)), body={"bend": -10})
-    pressed = p(rightArm=arm(-30, 0, 34, -4), leftArm=mirror(arm(-30, 0, 34, -4)), body={"bend": 14})
+    spread = p(rightArm=arm(-20, 0, 52, -6), leftArm=mirror(arm(-20, 0, 52, -6)), body={"bend": -8})
+    pressed = p(rightArm=arm(-30, 0, 34, -4), leftArm=mirror(arm(-30, 0, 34, -4)), body={"bend": 6})
     write_parts("mochi_awaken", 18, [
         (0, "linear", REST),
         (3, "outback", spread),
         (6, "outexpo", pressed),
-        (12, "outsine", p(pressed, body={"bend": 12})),
+        (12, "outsine", p(pressed, body={"bend": 4})),
         (18, "inoutsine", REST),
     ], "Mochi Mochi: Awakening: the arms flung out and pressed down, the ground round the feet turning to mochi.", ARMS)
 
@@ -264,8 +262,7 @@ def lance():
 # ------------------------------------------------------------------------------------------------------ awakened X: Elastic Lasso
 
 def lasso():
-    # 4.8.2 (the owner: "While swinging while holding the key, the lasso should be like above the player ... on top of the player, like
-    # the arm like pointed up, and also swinging a little bit, like in the same direction that the lasso is going"): held, the right arm
+    # held, the right arm
     # straight up, its hand circling with the loop (mochi/MochiV2.LASSO_SPIN radians a tick: out to the right, round to the front, as
     # MochiV2.lassoWhirl turns it), up to MochiV2.LASSO_MOST (120) ticks
     import math
@@ -296,18 +293,28 @@ def lasso():
 # ------------------------------------------------------------------------------------------------------ awakened C: Oblivion
 
 def oblivion():
-    # 3.6.6 (the reference's Oblivion, frames 14 to 24): a stomp, shown in the body and arms (the house never keys a leg: the legs are
-    # the player's own): the body rising, the arms lifted out, then on tick 3 the weight driven down, the arms flung down and back;
-    # held, then let go
+    # the weight driven down on tick 3 (shown in the body and arms: no clip keys a leg), then the hands do what the dough does where it
+    # wells up (mochi/MochiV2.OBL_*): lifted open as it climbs round them, drawn together as it folds shut (to 31), wringing it, and
+    # flung open as it bursts (43)
     up = p(rightArm=arm(-40, 0, 40, -30), leftArm=mirror(arm(-40, 0, 40, -30)), body={"yaw": 0, "bend": -6})
-    down = p(rightArm=arm(30, 0, 30, -10), leftArm=mirror(arm(30, 0, 30, -10)), body={"yaw": 0, "bend": 14})
-    write_parts("mochi_oblivion", 22, [
+    down = p(rightArm=arm(24, 0, 30, -10), leftArm=mirror(arm(24, 0, 30, -10)), body={"yaw": 0, "bend": 7})
+    lift = p(rightArm=arm(-62, 12, 24, -24), leftArm=mirror(arm(-62, 12, 24, -24)), body={"yaw": 0, "bend": -3})
+    shut = p(rightArm=arm(-84, -26, 0, -22), leftArm=mirror(arm(-84, -26, 0, -22)), body={"yaw": 0, "bend": 3})
+    burst = p(rightArm=arm(-78, 26, 30, -6), leftArm=mirror(arm(-78, 26, 30, -6)), body={"yaw": 0, "bend": -5})
+    write_parts("mochi_oblivion", 56, [
         (0, "linear", REST),
         (2, "outsine", up),
         (3, "inexpo", down),
-        (12, "linear", p(down, body={"bend": 10})),
-        (22, "inoutsine", REST),
-    ], "Mochi Mochi: awakened, Oblivion: the stomp that sends the surge of mochi out.", ("body", "torso", "rightArm", "leftArm"))
+        (8, "outsine", down),
+        (16, "inoutsine", lift),
+        (31, "inoutsine", shut),
+        (35, "inoutsine", p(shut, rightArm={"pitch": -92}, leftArm={"pitch": -76})),
+        (39, "inoutsine", p(shut, rightArm={"pitch": -76}, leftArm={"pitch": -92})),
+        (42, "insine", shut),
+        (44, "outexpo", burst),
+        (56, "inoutsine", REST),
+    ], "Mochi Mochi: awakened, Oblivion: the stomp that wells the dough up, the hands closing it round them, flung open as it bursts.",
+        ("body", "torso", "rightArm", "leftArm"))
 
 
 # ------------------------------------------------------------------------------------------------------ awakened B: Blazing Storm
@@ -317,16 +324,16 @@ def storm():
     # both thrust at the point aimed at, the body leaning into the barrage, a small shake with every volley (to 80); the last strike
     # (84) driven further in, held, let go after the explosion
     sprout = p(rightArm=arm(-20, 0, 70, -10), leftArm=mirror(arm(-20, 0, 70, -10)), body={"yaw": 0, "bend": -8})
-    drive = p(rightArm=arm(-84, 10, 14, -4), leftArm=mirror(arm(-84, 10, 14, -4)), body={"yaw": 0, "bend": 10})
+    drive = p(rightArm=arm(-84, 10, 14, -4), leftArm=mirror(arm(-84, 10, 14, -4)), body={"yaw": 0, "bend": 5})
     beats = [(0, "linear", REST), (3, "outexpo", sprout), (8, "outsine", drive)]
     t = 10
     k = 0
     while t < 80:
         beats.append((t, "linear", p(drive, rightArm={"pitch": -84 + (5 if k % 2 == 0 else -3)}, leftArm={"pitch": -84 + (-3 if k % 2 == 0 else 5)},
-                                      body={"bend": 10 + (2 if k % 2 == 0 else 0)})))
+                                      body={"bend": 5 + (2 if k % 2 == 0 else 0)})))
         t += 4
         k += 1
-    last = p(drive, rightArm={"pitch": -92}, leftArm={"pitch": -92}, body={"bend": 16})
+    last = p(drive, rightArm={"pitch": -92}, leftArm={"pitch": -92}, body={"bend": 9})
     beats += [(84, "outexpo", last), (98, "linear", last), (110, "inoutsine", REST)]
     write_parts("mochi_storm", 110, beats,
                 "Mochi Mochi: awakened, Blazing Storm: the arms thrust at the point aimed at while six burning Haki arms batter it.",

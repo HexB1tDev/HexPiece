@@ -421,6 +421,8 @@ final class People {
         boolean headless;
         /** Their arms are drawn apart from them (cosy/CosyLimb). */
         boolean armless;
+        /** Their right arm is something else now (mochi): not drawn. */
+        boolean rightless;
         /** Their legs are out of sight, under a blanket. */
         boolean legless;
         /** The body lies as the game lays a sleeper: pitched onto the back about the feet. */
@@ -548,7 +550,9 @@ final class People {
                     this.bust(to, skin, tint, over == 1);
                 }
                 if (!this.armless) {
-                    cube(to, this.parts[2], skin, tint, 40, 16 + 16 * over, -2, -2, -2, 3, 12, 4, g);
+                    if (!this.rightless) {
+                        cube(to, this.parts[2], skin, tint, 40, 16 + 16 * over, -2, -2, -2, 3, 12, 4, g);
+                    }
                     cube(to, this.parts[3], skin, tint, 32 + 16 * over, 48, -1, -2, -2, 3, 12, 4, g);
                 }
                 if (!this.legless) {

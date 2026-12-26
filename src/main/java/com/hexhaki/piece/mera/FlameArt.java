@@ -19,7 +19,7 @@ import com.hexhaki.piece.dragon.FireMesh;
  * ember. Everything is drawn eye-relative into {@link FireMesh.Sink}; what is inside another shape is drawn a hair nearer the eye, on the
  * same lines of sight, so the sorted pass lays it on top. Pure.
  */
-final class FlameArt {
+public final class FlameArt {
     private FlameArt() {
     }
 
@@ -61,7 +61,7 @@ final class FlameArt {
     private static final double[] AT = {-0.45, -0.08, 0.1, 0.3, 0.5, 0.7, 0.86, 1.0};
 
     /** The colour of fire at {@code heat}: 1 white-hot, down through yellow, orange and red to soot at 0 and grey smoke under it. */
-    static int burn(double heat) {
+    public static int burn(double heat) {
         if (heat <= AT[0]) {
             return HEATS[0];
         }
@@ -79,12 +79,12 @@ final class FlameArt {
     private static final double[] PA = new double[3];
     private static final double[] PB = new double[3];
 
-    static void lick(FireMesh.Sink sink, double x, double y, double z, double dx, double dy, double dz, double length, double width, double alpha, double heat,
+    public static void lick(FireMesh.Sink sink, double x, double y, double z, double dx, double dy, double dz, double length, double width, double alpha, double heat,
                      double time, int seed) {
         lick(sink, x, y, z, dx, dy, dz, length, width, alpha, heat, 0.0, FIRE, time, seed);
     }
 
-    static void lick(FireMesh.Sink sink, double x, double y, double z, double dx, double dy, double dz, double length, double width, double alpha, double heat,
+    public static void lick(FireMesh.Sink sink, double x, double y, double z, double dx, double dy, double dz, double length, double width, double alpha, double heat,
                      double loose, double time, int seed) {
         lick(sink, x, y, z, dx, dy, dz, length, width, alpha, heat, loose, FIRE, time, seed);
     }
@@ -158,7 +158,7 @@ final class FlameArt {
     }
 
     /** An ember: a sliver of fire {@code length} long and {@code width} to each side, pointing along ({@code dx}, {@code dy}, {@code dz}), turned to the eye. */
-    static void ember(FireMesh.Sink sink, double x, double y, double z, double dx, double dy, double dz, double length, double width, int rgb, double alpha) {
+    public static void ember(FireMesh.Sink sink, double x, double y, double z, double dx, double dy, double dz, double length, double width, int rgb, double alpha) {
         double dl = Math.sqrt(dx * dx + dy * dy + dz * dz);
         if (alpha < 0.02 || width < 0.002 || dl < 1.0E-9) {
             return;
@@ -193,7 +193,7 @@ final class FlameArt {
      * patches round {@code heat} (its rim redder than its face), its outline ragged and thinning out; {@code torn} 0 whole, on to 1 where
      * the last of it has torn away. Under a heat of 0 it is smoke.
      */
-    static void ball(FireMesh.Sink sink, double x, double y, double z, double radius, double tall, double heat, double torn, double alpha, double time, int seed) {
+    public static void ball(FireMesh.Sink sink, double x, double y, double z, double radius, double tall, double heat, double torn, double alpha, double time, int seed) {
         double dist = Math.sqrt(x * x + y * y + z * z);
         if (radius < 0.02 || alpha < 0.02 || torn >= 1.0 || dist < radius * Math.max(1.0, tall) * 1.12) {
             return; // (with the eye in it, it would fill the view with one colour)
@@ -239,7 +239,7 @@ final class FlameArt {
     }
 
     /** A puff of smoke, soft at its edges and thin in places, {@code lit} red from under it by the fire (0 to 1). */
-    static void smoke(FireMesh.Sink sink, double x, double y, double z, double radius, double lit, double alpha, double time, int seed) {
+    public static void smoke(FireMesh.Sink sink, double x, double y, double z, double radius, double lit, double alpha, double time, int seed) {
         double dist = Math.sqrt(x * x + y * y + z * z);
         if (radius < 0.02 || alpha < 0.02 || dist < radius * 1.12) {
             return;

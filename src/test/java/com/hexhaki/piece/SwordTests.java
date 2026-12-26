@@ -1244,6 +1244,7 @@ public final class SwordTests {
         fruitSounds("suna", com.hexhaki.piece.suna.SunaSounds.EVENTS, 17);
         fruitSounds("noro", com.hexhaki.piece.noro.NoroSounds.EVENTS, 18);
         fruitSounds("beri", com.hexhaki.piece.beri.BerrySounds.EVENTS, 12);
+        fruitSounds("mochi", com.hexhaki.piece.mochi.MochiSounds.EVENTS, 21);
         // 3.1.9: the Hie Hie no Mi's (tools/hie_sounds.py)
         webSounds("hie", com.hexhaki.piece.hie.HieSounds.EVENTS, 11);
         // 3.2.3: the Nika fruit's transformation drums (tools/gear_sounds.py)
@@ -1257,8 +1258,6 @@ public final class SwordTests {
         webSounds("horo", com.hexhaki.piece.horo.HoroSounds.EVENTS, 6);
         // 3.3.7: the Ito Ito no Mi's (tools/ito_sounds.py)
         webSounds("ito", com.hexhaki.piece.ito.ItoSounds.EVENTS, 9);
-        // 3.5.5: the Mochi Mochi no Mi's (tools/mochi_sounds.py: two of its own; the rest the mod's own CC0 clips, folder and name)
-        mixedSounds("mochi", com.hexhaki.piece.mochi.MochiSounds.EVENTS, 2);
         // 3.8.8: the guns' (tools/gun_sounds.py: six of their own; a ball striking the mod's own clash impacts)
         mixedSounds("gun", com.hexhaki.piece.gun.GunSounds.EVENTS, 6);
         // 3.5.8: Iron Fist's: every clip one of the mod's own already (folder and name), each event subtitled

@@ -30,8 +30,21 @@ public final class MochiShots {
         return out;
     }
 
+    /** The people of a shot are drawn by whoever draws the scene (DoughShots): only the effects here. */
+    static boolean bare;
+
+    /** Somebody standing at a place, unless {@link #bare}. */
+    static void stand(FireMesh.Sink sink, double x, double y, double z) {
+        if (!bare) {
+            HieShots.body(sink, x, y, z);
+        }
+    }
+
     /** The user, posed in {@code clip} {@code tick} ticks in, standing at the origin facing +z (ItoShots.posed: the game's own skin). */
     static void user(FireMesh.Sink sink, String clip, double tick, double ex, double ey, double ez) {
+        if (bare) {
+            return;
+        }
         ItoShots.posed(sink, clip, (float) Math.max(0.0, tick), 0.0, 0.0, 0.0, 0.0, 0.9, 0.0, ex, ey, ez, 0.0, 0.0);
     }
 
@@ -102,7 +115,7 @@ public final class MochiShots {
                 // facing +z, a body 6 ahead stuck once the puddle reaches it
                 user(sink, "mochi_muddle", Math.min(age, 60), ex, ey, ez);
                 double a = age - com.hexhaki.piece.mochi.MochiDraw.MUDDLE_START;
-                HieShots.body(sink, 0.4 - ex, -ey, 6.0 - ez);
+                stand(sink, 0.4 - ex, -ey, 6.0 - ez);
                 com.hexhaki.piece.mochi.MochiDraw.muddle(sink, -ex, -ey, -ez, 0, 1, a, 3);
                 double reached = com.hexhaki.piece.mochi.MochiDraw.muddleReach(a);
                 if (reached >= 6.0) {
@@ -121,7 +134,7 @@ public final class MochiShots {
                 double bx = o[0];
                 double by = o[1];
                 double bz = 10.0 + o[2];
-                HieShots.body(sink, bx - ex, by - ey, bz - ez);
+                stand(sink, bx - ex, by - ey, bz - ez);
                 double[] f = com.hexhaki.piece.mochi.LotusArm.fist(age, -0.36 - ex, 1.37 - ey, -ez, bx - ex, by + 0.9 - ey, bz - ez, 1.8, 0, 1,
                     new double[7]);
                 com.hexhaki.piece.mochi.LotusArm.draw(sink, -0.36 - ex, 1.37 - ey, -ez, f, age, coat, 5);
@@ -130,7 +143,7 @@ public final class MochiShots {
                 // 4.8.2 |mclaw:age[:c]: X's claw bursting up 8 ahead of the user (facing +z), a body standing on its puddle
                 user(sink, "mochi_claw", age, ex, ey, ez);
                 double lift = age > com.hexhaki.piece.mochi.MochiDraw.CLAW_RISE ? Math.min(3.0, (age - com.hexhaki.piece.mochi.MochiDraw.CLAW_RISE) * 0.6) : 0.0;
-                HieShots.body(sink, 1.2 - ex, lift - ey, 8.6 - ez);
+                stand(sink, 1.2 - ex, lift - ey, 8.6 - ez);
                 com.hexhaki.piece.mochi.MochiDraw.claw(sink, -ex, -ey, 8.0 - ez, age, coat, 6);
             }
             case "mlotus" -> {
@@ -164,7 +177,7 @@ public final class MochiShots {
                 // ahead (1 to the side) struck every 4 ticks while it fires; past the firing its fall and splat
                 user(sink, "mochi_chestnut", Math.min(age, 22), ex, ey, ez);
                 double[] at = com.hexhaki.piece.mochi.MochiDraw.chestnutOffset(0.0, 1.8, new double[3]);
-                HieShots.body(sink, 1.0 - ex, -ey, 8.0 - ez);
+                stand(sink, 1.0 - ex, -ey, 8.0 - ez);
                 double fire = com.hexhaki.piece.mochi.MochiDraw.CHESTNUT_FORM + com.hexhaki.piece.mochi.MochiDraw.CHESTNUT_FIRE;
                 double ended = age > fire ? age - fire : -1.0;
                 double fired = (age - com.hexhaki.piece.mochi.MochiDraw.CHESTNUT_FORM) % 4.0;
@@ -179,7 +192,7 @@ public final class MochiShots {
                 // into it; a 4th field: ticks since let go (the burst and the splats)
                 user(sink, "mochi_donuts", Math.min(age, 10), ex, ey, ez);
                 double ended = move.length > 3 ? Double.parseDouble(move[3]) : -1.0;
-                HieShots.body(sink, 0.6 - ex, -ey, 8.3 - ez);
+                stand(sink, 0.6 - ex, -ey, 8.3 - ez);
                 double[] strikes = new double[12 * 5];
                 int n = 0;
                 for (int k = 0; k < 12 && age >= 5 && ended < 0; k++) {
@@ -197,6 +210,11 @@ public final class MochiShots {
                 com.hexhaki.piece.mochi.MochiDraw.anemoneArea(sink, -ex, -ey, 8.0 - ez, com.hexhaki.piece.server.MochiMoves.ANEMONE_RADIUS, 1.0, strikes, n,
                     coat, ended >= 0 ? 60 + ended : age, 9, ended);
             }
+            case "mawaken" -> {
+                // |mawaken:age: the Awakening coming on
+                user(sink, "mochi_awaken", age, ex, ey, ez);
+                com.hexhaki.piece.mochi.MochiV2.awaken(sink, -ex, -ey, -ez, age, 3);
+            }
             case "mpower" -> {
                 // 3.6.6 |mpower:age[:punch[:side]]: Power Mochi age ticks from the press, the user at the origin facing +z; a punch that many
                 // ticks in from donut side (0 the right) at a body 5.5 ahead
@@ -204,7 +222,7 @@ public final class MochiShots {
                 int side = move.length > 3 ? (int) Double.parseDouble(move[3]) : 0;
                 user(sink, punch >= 0 ? (side == 0 ? "mochi_power_1" : "mochi_power_2") : "mochi_power", punch >= 0 ? punch : Math.min(age, 14), ex, ey,
                     ez);
-                HieShots.body(sink, 0.3 - ex, -ey, 5.5 - ez);
+                stand(sink, 0.3 - ex, -ey, 5.5 - ez);
                 double[] at = new double[3];
                 for (int k = 0; k < 2; k++) {
                     com.hexhaki.piece.mochi.MochiV2.powerAt(k, 0.0, age, at);
@@ -228,7 +246,7 @@ public final class MochiShots {
                 double flight = (to - hz - 0.6) / speed;
                 user(sink, age < full ? "mochi_lance_charge" : "mochi_lance_fire", age < full ? age : age - full, ex, ey, ez, age < full ? 1 : 0);
                 if (age < full + flight + 6) {
-                    HieShots.body(sink, 0.0 - ex, -ey, to - ez);
+                    stand(sink, 0.0 - ex, -ey, to - ez);
                 }
                 if (age < full) {
                     // the whole arm the mochi from the shoulder, the ball at its fist (as client/mochi/MochiFx.drawLance)
@@ -255,7 +273,7 @@ public final class MochiShots {
                 double bz = miss ? 15.0 : age <= pullFrom ? 9.0 : age >= arrive ? 1.6 : 9.0 - 7.4 * (age - pullFrom) / (arrive - pullFrom);
                 double by = miss ? 0.0 : age > pullFrom && age < arrive ? 0.5 * Math.sin(Math.PI * (age - pullFrom) / (arrive - pullFrom)) : 0.0;
                 user(sink, age < thrown ? "mochi_lasso_hold" : "mochi_lasso", age < thrown ? age : age - thrown, ex, ey, ez, 1); // the arm is the lasso
-                HieShots.body(sink, 0.2 - ex, by - ey, bz - ez);
+                stand(sink, 0.2 - ex, by - ey, bz - ez);
                 double hx = -0.36;
                 double hy = 1.37;
                 double hz = 0.0;
@@ -280,14 +298,14 @@ public final class MochiShots {
                 // 3.6.6 |mobliv:age: Oblivion from the press, the user at the origin facing +z, the one it holds 5 ahead
                 user(sink, "mochi_oblivion", age, ex, ey, ez);
                 if (age < com.hexhaki.piece.mochi.MochiV2.OBL_BURST + 3) {
-                    HieShots.body(sink, 0.2 - ex, -ey, 5.0 - ez);
+                    stand(sink, 0.2 - ex, -ey, 5.0 - ez);
                 }
                 com.hexhaki.piece.mochi.MochiV2.oblivion(sink, -ex, -ey, -ez, 0.2 - ex, -ey, 5.0 - ez, age, 7);
             }
             case "mstorm" -> {
                 // 3.6.6 |mstorm:age: Blazing Storm from the press, the user at the origin facing +z, the point aimed at 8 ahead
                 user(sink, "mochi_storm", age, ex, ey, ez);
-                HieShots.body(sink, 0.0 - ex, -ey, 8.0 - ez);
+                stand(sink, 0.0 - ex, -ey, 8.0 - ez);
                 com.hexhaki.piece.mochi.MochiV2.storm(sink, -ex, -ey, -ez, 0, 1, -ex, 1.0 - ey, 8.0 - ez, age, 7);
             }
             case "mpunch" -> {
@@ -309,7 +327,7 @@ public final class MochiShots {
                     com.hexhaki.piece.mochi.MochiDraw.yakiPuff(sink, -0.36 - ex, 1.3 - ey, 1.0 - ez, 0, 0, 1, age, 13);
                     com.hexhaki.piece.mochi.MochiDraw.yaki(sink, -0.36 - ex, 1.3 - ey, 1.0 + age * 2.2 - ez, 0, 0, 1, age, coat, 2, charge);
                 } else {
-                    HieShots.body(sink, -ex, -ey, 14.0 - ez);
+                    stand(sink, -ex, -ey, 14.0 - ez);
                     com.hexhaki.piece.mochi.MochiDraw.boom(sink, -ex, 1.0 - ey, 14.0 - ez, com.hexhaki.piece.server.MochiMoves.yakiRadius(charge) * 0.65,
                         age - 6, 5);
                 }
@@ -323,11 +341,6 @@ public final class MochiShots {
                 double rolled = 0.0;
                 double speed = 0.0;
                 double caught = -1.0;
-                int most = com.hexhaki.piece.mochi.MochiDraw.BUZZ_PATH_MOST;
-                double[] path = new double[3 * most];
-                double[] ages = new double[most];
-                int count = 0;
-                double next = 0.0;
                 for (int t = 0; t <= Math.min(age, 200); t++) {
                     speed = Math.min(1.0, (t + 2) / 12.0);
                     if (caught < 0 && rolled >= 9.0) {
@@ -337,22 +350,7 @@ public final class MochiShots {
                         break;
                     }
                     rolled += com.hexhaki.piece.mochi.MochiDraw.BUZZ_SPEED * speed;
-                    while (next <= rolled && count < most) {
-                        path[count * 3] = 0;
-                        path[count * 3 + 1] = 0;
-                        path[count * 3 + 2] = next;
-                        ages[count] = t;
-                        count++;
-                        next += com.hexhaki.piece.mochi.MochiDraw.BUZZ_TILE_GAP;
-                    }
                 }
-                for (int k = 0; k < count; k++) {
-                    ages[k] = age - ages[k];
-                    path[k * 3] -= ex;
-                    path[k * 3 + 1] -= ey;
-                    path[k * 3 + 2] -= ez;
-                }
-                com.hexhaki.piece.mochi.MochiDraw.buzzTiles(sink, path, ages, count, 5);
                 double r = com.hexhaki.piece.mochi.MochiDraw.BUZZ_WHEEL;
                 if (caught < 0 || age < caught + 3) {
                     double form = Math.min(1.0, age / 4.0) * (caught < 0 ? 1.0 : 1.0 - (age - caught) / 3.0);
@@ -362,7 +360,7 @@ public final class MochiShots {
                     }
                 }
                 if (caught < 0) {
-                    HieShots.body(sink, -ex, -ey, 10.5 - ez);
+                    stand(sink, -ex, -ey, 10.5 - ez);
                     return true;
                 }
                 double t = age - caught;
@@ -372,7 +370,7 @@ public final class MochiShots {
                 if (t >= 2) {
                     // 4.8.2: the right arm is mochi (MochiFx.mochiArms hides the real one; MochiDraw.buzzUpperArm draws it)
                     com.hexhaki.piece.horo.AstralArt.hide = t < com.hexhaki.piece.mochi.MochiDraw.BUZZ_END ? 1 : 0;
-                    ItoShots.posed(sink, "mochi_buzz", (float) t, 0.0, 0.0, rolled, 0.0, 0.9, rolled, ex, ey, ez, 0.0, 0.0);
+                    if (!bare) ItoShots.posed(sink, "mochi_buzz", (float) t, 0.0, 0.0, rolled, 0.0, 0.9, rolled, ex, ey, ez, 0.0, 0.0);
                     com.hexhaki.piece.horo.AstralArt.hide = 0;
                 }
                 double[] bend = com.hexhaki.piece.mochi.MochiDraw.buzzBend(t, 0.0, new double[4], turns);
@@ -402,7 +400,7 @@ public final class MochiShots {
                     by = st[1];
                     bz = st[2];
                 }
-                HieShots.body(sink, bx - ex, by - ey, bz - ez);
+                stand(sink, bx - ex, by - ey, bz - ez);
                 if (t >= com.hexhaki.piece.mochi.MochiDraw.BUZZ_HIT && t < com.hexhaki.piece.mochi.MochiDraw.BUZZ_WHIRL + 4) {
                     double turn = Math.atan2(arm[5], arm[3]);
                     double a = Math.min(1.0, (t - com.hexhaki.piece.mochi.MochiDraw.BUZZ_HIT) / 6.0)
@@ -412,7 +410,14 @@ public final class MochiShots {
                         com.hexhaki.piece.mochi.MochiV2.scorchWhirl(sink, -ex, -ey, rolled - ez, turn, arm[6], a, t, 9);
                     }
                 }
+                if (t >= com.hexhaki.piece.mochi.MochiDraw.BUZZ_HIT) {
+                    com.hexhaki.piece.mochi.MochiDraw.buzzBlow(sink, -ex, 1.2 - ey, 10.5 - ez, t - com.hexhaki.piece.mochi.MochiDraw.BUZZ_HIT, 5);
+                }
                 if (t >= com.hexhaki.piece.mochi.MochiDraw.BUZZ_SLAM) {
+                    if (scorch) {
+                        com.hexhaki.piece.mochi.MochiDraw.boom(sink, bx - ex, 0.5 - ey, bz - ez, com.hexhaki.piece.mochi.MochiDraw.SCORCH_BOOM_SIZE,
+                            t - com.hexhaki.piece.mochi.MochiDraw.BUZZ_SLAM, 42);
+                    }
                     com.hexhaki.piece.mochi.MochiDraw.buzzCrater(sink, bx - ex, -ey, bz - ez, t - com.hexhaki.piece.mochi.MochiDraw.BUZZ_SLAM, 11,
                         scorch ? com.hexhaki.piece.mochi.MochiDraw.SCORCH_CRATER_SCALE : 1.0);
                     if (scorch) {

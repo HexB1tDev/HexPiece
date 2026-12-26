@@ -2074,10 +2074,6 @@ public final class HudTests {
         }
         com.hexhaki.piece.mochi.MochiDraw.buzzBend(com.hexhaki.piece.mochi.MochiDraw.BUZZ_SLAM + 2, 0.0, bend);
         Check.that(bend[1] < -0.5 && bend[3] > 0.3, "Buzz Cut: after the slam the band hangs under the straight way to the ball");
-        Check.that(com.hexhaki.piece.mochi.MochiDraw.BUZZ_TILE_GAP <= 0.7 && com.hexhaki.piece.mochi.MochiDraw.BUZZ_TILES >= 80.0
-            && com.hexhaki.piece.mochi.MochiDraw.BUZZ_PATH_MOST * com.hexhaki.piece.mochi.MochiDraw.BUZZ_TILE_GAP
-            >= com.hexhaki.piece.mochi.MochiDraw.BUZZ_ROLL * com.hexhaki.piece.mochi.MochiDraw.BUZZ_SPEED,
-            "Buzz Cut: the torn ground a close double row lying for seconds, the whole longest roll of it kept");
     }
 
     /**
