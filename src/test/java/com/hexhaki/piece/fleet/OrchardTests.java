@@ -155,7 +155,7 @@ public final class OrchardTests {
         }
         Check.that(Dockyard.name("grove_captains_globe").equals("Captain's Globe") && Dockyard.name("grove_orange_tree").equals("Orange Tree"), "their names");
         // each finds a place on the middle ship, whatever stands about
-        for (String ship : new String[] {"cinderfin_sloop", "pirate_brig", "vermilion_wyrm"}) {
+        for (String ship : new String[] {"cinderfin_sloop", "pirate_brig", "vermilion_wyrm", "clover", "crownwake"}) {
             Dockyard.Rooms rooms = Dockyard.rooms(ship);
             Set<String> none = new HashSet<>();
             for (Dockyard.Piece p : grove) {

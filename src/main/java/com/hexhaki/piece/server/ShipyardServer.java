@@ -32,7 +32,7 @@ import net.minecraft.world.item.ItemStack;
 /**
  * 5.0.4: the shipwright's hammer's actions on the server
  * (network/C2SShipyard; the menu is client/fleet/ShipyardScreen): fitting a slot (a deck cannon, a triple turret, a berth, a cargo
- * chest), taking it off, setting her rig, choosing a fitting (her figurehead, ...) and trading her up to her line's next hull. Every one
+ * chest), taking it off, setting her rig, choosing a fitting (her figurehead, ...), trading her up to her line's next hull and making her into another hull of her size. Every one
  * checked here, whatever the menu showed: her owner (or anyone, for a ship with none; an operator always), within {@link Shipwright#REACH}
  * of her, she afloat and whole enough, the materials in one's inventory (a creative player pays nothing). One answer each, over the
  * hotbar.
@@ -70,6 +70,12 @@ public final class ShipyardServer {
                 return;
             }
             arg = bare.shells.get(a).id();
+        } else if (action == Shipwright.DESIGN) {
+            List<String> designs = com.hexhaki.piece.fleet.Shipyard.designs(bare);
+            if (a < 0 || a >= designs.size()) {
+                return;
+            }
+            arg = designs.get(a);
         } else if (action == Shipwright.RIG) {
             if (a < 0 || a >= bare.rigs.size()) {
                 return;
@@ -118,6 +124,7 @@ public final class ShipyardServer {
             case Shipwright.UPGRADE -> upgrade(player, level, ship);
             case Shipwright.MEND -> mend(player, level, ship);
             case Shipwright.SHELL -> shell(player, level, ship, arg);
+            case Shipwright.DESIGN -> design(player, level, ship, arg);
             case Shipwright.FURNISH -> furnish(player, ship, arg);
             case Shipwright.FIGUREHEAD -> figurehead(player, ship, Figureheads.get(arg), b);
             case Shipwright.LIVERY -> {
@@ -333,16 +340,9 @@ public final class ShipyardServer {
      * Whoever stands where her new planks go is set clear on them (fleet/Refit: FleetShip.refit for mobs, client/fleet/FleetClient for players).
      */
     static String shellBlocked(ServerLevel level, FleetShip ship, String id) {
-        if (Math.abs(ship.motion.speed) > Shipwright.SHELL_STILL) {
-            return "She is under way: stop her first, sails furled";
-        }
-        for (int rider : ship.stationRider) {
-            if (rider >= 0 && level.m_6815_(rider) instanceof net.minecraft.world.entity.player.Player at) {
-                return at.m_7755_().getString() + " is at her helm or guns: they must be clear";
-            }
-        }
-        if (ship.sleeping(null)) {
-            return "Someone is asleep aboard her"; // 5.8.2: her planks never changed round a sleeper
+        String why = stillAndClear(level, ship);
+        if (why != null) {
+            return why;
         }
         ShipType next = com.hexhaki.piece.fleet.ShipTypes.fitted(com.hexhaki.piece.fleet.ShipTypes.shelled(ship.type, id), ship.installed,
             ship.furniture);
@@ -358,6 +358,19 @@ public final class ShipyardServer {
             }
         }
         return null;
+    }
+
+    /** Why the shipwright cannot work on her hull itself now, or null: under way, a player at her helm or guns, someone asleep aboard. */
+    static String stillAndClear(ServerLevel level, FleetShip ship) {
+        if (Math.abs(ship.motion.speed) > Shipwright.SHELL_STILL) {
+            return "She is under way: stop her first, sails furled";
+        }
+        for (int rider : ship.stationRider) {
+            if (rider >= 0 && level.m_6815_(rider) instanceof net.minecraft.world.entity.player.Player at) {
+                return at.m_7755_().getString() + " is at her helm or guns: they must be clear";
+            }
+        }
+        return ship.sleeping(null) ? "Someone is asleep aboard her" : null; // 5.8.2: her planks never changed round a sleeper
     }
 
     static void option(ServerPlayer player, FleetShip ship, String pair) {
@@ -381,11 +394,6 @@ public final class ShipyardServer {
     }
 
     /**
-     * Her trade up to her line's next hull, where she lies: the new hull takes her owner, her fittings where it has the same slots (the
-     * rest given back as their refund, their chests emptied at one's feet), her fitting choices it has, a whole hull; everyone aboard is
-     * set on her new deck at her helm; the old hull is gone. Refused without room for the bigger hull there (paid nothing).
-     */
-    /**
      * 5.4.1 (the sea exploration's item 6): her whole hull mended at once for the planks mending her by hand takes (fleet/Mending.cost);
      * never under fire (then it is a plank at a time by hand), never while she sinks.
      */
@@ -405,6 +413,10 @@ public final class ShipyardServer {
         tell(player, "Her hull is whole again");
     }
 
+    /**
+     * Her trade up to her line's next hull, where she lies: the new hull takes everything of hers ({@link #across}), whole; everyone aboard
+     * is set on her new deck at her helm; the old hull is given back. Refused without room for the bigger hull there (paid nothing).
+     */
     static void upgrade(ServerPlayer player, ServerLevel level, FleetShip ship) {
         String why = ShipwrightServer.tradeUpBlocked(player, ship); // her line, her state
         if (why != null) {
@@ -412,18 +424,10 @@ public final class ShipyardServer {
             return;
         }
         ShipType next = ShipTypes.get(ship.type.bare.upgradeTo);
-        net.minecraftforge.registries.RegistryObject<net.minecraft.world.entity.EntityType<FleetShip>> kind =
-            com.hexhaki.piece.PieceEntities.FLEET.get(next.id);
-        FleetShip grown = kind == null ? null : kind.get().m_20615_(level);
+        FleetShip grown = laid(level, ship, next);
         if (grown == null) {
             return;
         }
-        // 5.5.4: her hull's shape goes with her where the bigger hull is made in it too (the hull collection has the same four for each)
-        if (!ShipType.STANDARD_SHELL.equals(ship.shell) && next.shell(ship.shell) != null) {
-            grown.shell = ship.shell;
-            grown.refit();
-        }
-        grown.place(ship.m_20185_(), ship.m_20186_(), ship.m_20189_(), ship.frame.yaw);
         if (grown.blocked(level, grown.frame) > 0) {
             refuse(player, "Not enough open water here for the " + next.name);
             return;
@@ -431,14 +435,125 @@ public final class ShipyardServer {
         if (!pay(player, com.hexhaki.piece.fleet.Shipyard.tradeUp(ship.type.bare, next))) {
             return;
         }
+        List<Entity> aboard = new ArrayList<>(ship.aboard);
+        across(player, level, ship, grown);
+        // everyone and everything aboard set on her new deck by her helm
+        double[] spot = com.hexhaki.piece.fleet.FleetServer.deckSpot(grown.type);
+        for (Entity e : aboard) {
+            aboard(grown, e, spot);
+        }
+        if (!player.m_150110_().f_35937_) {
+            give(player, List.of(new Shipwright.Part(com.hexhaki.piece.fleet.ShipParts.hull(ship.type.bare.id), 1))); // 7.1.9: her old hull is kept
+        }
+        FleetSounds.launch(grown);
+        tell(player, "She is the " + next.name + " now");
+    }
+
+    /**
+     * 1.8.7: she is made into {@code id}, another hull of her size (fleet/Shipyard.designs), where she lies, paid in materials
+     * (Shipwright.design), when {@link #designBlocked} has nothing against it: everything of hers goes across ({@link #across}), her damage
+     * as a share of the new hull's strength, and everyone aboard keeps their place on her, or the nearest clear one (fleet/Refit.place).
+     */
+    static void design(ServerPlayer player, ServerLevel level, FleetShip ship, String id) {
+        ShipType next = ShipTypes.get(id);
+        FleetShip made = next == null || ShipwrightServer.ready(id) != null ? null : laid(level, ship, next);
+        if (made == null) {
+            return;
+        }
+        String why = designBlocked(level, ship, made);
+        if (why != null) {
+            refuse(player, why);
+            return;
+        }
+        if (!pay(player, Shipwright.design(ship.type.bare))) {
+            return;
+        }
+        List<Entity> aboard = new ArrayList<>(ship.aboard);
+        for (int rider : ship.stationRider) {
+            Entity at = rider < 0 ? null : level.m_6815_(rider);
+            if (at != null) {
+                at.m_8127_(); // whoever sits aboard her, and her own people at her helm and guns, on their feet meanwhile
+                if (!aboard.contains(at)) {
+                    aboard.add(at);
+                }
+            }
+        }
+        float share = ship.maxHealth > 0.0F ? Math.max(0.0F, Math.min(1.0F, ship.health / ship.maxHealth)) : 1.0F;
+        across(player, level, ship, made);
+        made.health = share * made.maxHealth;
+        if (!next.side.equals(ship.type.side) && java.util.Arrays.equals(ship.flag, ShipLook.blankFlag())
+            && ShipLook.validCloth(next, made.livery, ShipLook.PLAIN)) {
+            made.sails = ShipLook.PLAIN; // no flag drawn: she does not sail off under the other side's emblem
+            made.refit();
+        }
+        com.hexhaki.piece.fleet.DeckSolver solver = new com.hexhaki.piece.fleet.DeckSolver();
+        double[] l = new double[3];
+        for (Entity e : aboard) {
+            double[] to = new double[3];
+            ship.frame.toLocal(e.m_20185_(), e.m_20186_(), e.m_20189_(), l);
+            com.hexhaki.piece.fleet.Refit.place(solver, made.type, l[0], l[1], l[2], e.m_20205_() * 0.5, e.m_20206_(), to);
+            aboard(made, e, to);
+        }
+        FleetSounds.repair(made, player);
+        tell(player, "She is a " + next.name + " now");
+    }
+
+    /**
+     * Why she cannot be made into {@code made} (that hull laid where she lies) now, or null: as her hull is refitted ({@link #shellBlocked}),
+     * her way off her, no player at her helm or guns, nobody asleep aboard, room for that hull where she lies. Her own people step off
+     * her helm and guns, and furniture that finds no place aboard comes back into the pack.
+     */
+    static String designBlocked(ServerLevel level, FleetShip ship, FleetShip made) {
+        String why = stillAndClear(level, ship);
+        if (why != null) {
+            return why;
+        }
+        return made.blocked(level, made.frame) > ship.blocked(level, ship.frame) ? "Not enough open water here for a " + made.type.name : null;
+    }
+
+    /** {@code next} laid where {@code ship} lies, in her hull's shape where that hull is made in it too (null: no such ship). */
+    private static FleetShip laid(ServerLevel level, FleetShip ship, ShipType next) {
+        net.minecraftforge.registries.RegistryObject<net.minecraft.world.entity.EntityType<FleetShip>> kind =
+            com.hexhaki.piece.PieceEntities.FLEET.get(next.id);
+        FleetShip made = kind == null ? null : kind.get().m_20615_(level);
+        if (made == null) {
+            return null;
+        }
+        // 5.5.4: her hull's shape goes with her where the other hull is made in it too (the hull collection has the same four for each)
+        if (!ShipType.STANDARD_SHELL.equals(ship.shell) && next.shell(ship.shell) != null) {
+            made.shell = ship.shell;
+            made.refit();
+        }
+        made.place(ship.m_20185_(), ship.m_20186_(), ship.m_20189_(), ship.frame.yaw);
+        return made;
+    }
+
+    /** {@code e} set on {@code ship} at {@code spot} (her frame); a player's client told where on her, as one back aboard is. */
+    private static void aboard(FleetShip ship, Entity e, double[] spot) {
+        double[] w = new double[3];
+        ship.frame.toWorld(spot[0], spot[1], spot[2], w);
+        e.m_6021_(w[0], w[1], w[2]);
+        e.f_19789_ = 0.0F;
+        com.hexhaki.piece.fleet.Decks.state(e).navPath = null;
+        if (e instanceof ServerPlayer p) {
+            com.hexhaki.piece.fleet.Decks.state(p).saidShip = -1;
+            com.hexhaki.piece.network.PieceNetwork.sendTo(p, new com.hexhaki.piece.network.S2CFleetPlace(ship.m_20148_(), spot[0], spot[1],
+                spot[2], 0.0F));
+        }
+    }
+
+    /**
+     * Everything of {@code ship}'s across to {@code grown}, laid where she lies, and {@code grown} in the world in her stead: her owner, her
+     * fittings where it has the same slots with what their chests and guns hold (the rest given back as their kits, what they held too),
+     * her furniture piece by piece with what it holds, her fitting choices it has, her look, name and journey, what she kept for her owner,
+     * who follows her (server/ShipBerths). Whoever is aboard is the caller's to set on her.
+     */
+    private static void across(ServerPlayer player, ServerLevel level, FleetShip ship, FleetShip grown) {
+        ShipType next = grown.type.bare;
         grown.owner = ship.owner != null ? ship.owner : player.m_20148_();
         // One plan, the one FleetTests.upgradeKeepsAll proves keeps everything (fleet/Shipwright.carry)
         grown.furniture.clear();
         Shipwright.Carry plan = Shipwright.carry(ship.type.bare, next, ship.installed, ship.rooms(), ship.furniture, grown.rooms());
-        List<Shipwright.Part> back = new ArrayList<>();
-        if (!player.m_150110_().f_35937_) {
-            back.add(new Shipwright.Part(com.hexhaki.piece.fleet.ShipParts.hull(ship.type.bare.id), 1)); // 7.1.9: her old hull is kept
-        }
         for (String socket : plan.kept()) {
             grown.installed.add(socket);
             grown.takeChest(socket, ship);
@@ -495,30 +610,17 @@ public final class ShipyardServer {
                 }
             }
         }
+        if (next.rig(ship.rig) != null) {
+            grown.rig = ship.rig; // 1.8.7: the rig paid for, where the new hull has it
+        }
         grown.motion.anchored = ship.motion.anchored;
         grown.recovered.addAll(ship.recovered); // 5.4.9: what she still kept for her owner (furniture that found no place) goes too
         ship.recovered.clear();
         grown.refit();
         grown.loadsFrom(ship); // 5.1.8: her guns go across with what is loaded in them
-        List<Entity> aboard = new ArrayList<>(ship.aboard);
         level.m_7967_(grown);
         com.hexhaki.piece.server.ShipBerths.succeed(level, ship, grown); // 5.4.9: a crewmate away comes back aboard the new hull
         ship.m_146870_();
-        // everyone and everything aboard set on her new deck by her helm; a player's client told where on her, as one back aboard is
-        double[] spot = com.hexhaki.piece.fleet.FleetServer.deckSpot(grown.type);
-        double[] w = new double[3];
-        grown.frame.toWorld(spot[0], spot[1], spot[2], w);
-        for (Entity e : aboard) {
-            e.m_6021_(w[0], w[1], w[2]);
-            if (e instanceof ServerPlayer p) {
-                com.hexhaki.piece.fleet.Decks.state(p).saidShip = -1;
-                com.hexhaki.piece.network.PieceNetwork.sendTo(p, new com.hexhaki.piece.network.S2CFleetPlace(grown.m_20148_(), spot[0],
-                    spot[1], spot[2], 0.0F));
-            }
-        }
-        give(player, back);
-        FleetSounds.launch(grown);
-        tell(player, "She is the " + next.name + " now");
     }
 
     /**

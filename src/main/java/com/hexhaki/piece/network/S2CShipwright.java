@@ -23,12 +23,12 @@ import net.minecraftforge.network.NetworkEvent;
  * client/fleet/CounterScreen): the shipwright ({@code npc}, their name), each hull the yard builds and why she cannot be launched here
  * ("" when nothing stands in the way but her parts), the player's own ship at this dock ({@code ship}, -1 none; {@code shipWhy} why not),
  * why she cannot be traded up ("" when she can) and her condition (her health, 0..100). Every string is bounded on the wire
- * ({@link #MOST} characters; at most 8 hulls).
+ * ({@link #MOST} characters; at most {@link #HULLS} hulls).
  */
 public record S2CShipwright(int npc, String keeper, List<String> hulls, List<String> berthWhy, int ship, String shipWhy, String nextWhy,
                             int condition) {
     static final int MOST = 160;
-    static final int HULLS = 8;
+    static final int HULLS = 16;
 
     public static void encode(S2CShipwright m, FriendlyByteBuf buf) {
         buf.writeInt(m.npc);

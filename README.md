@@ -463,12 +463,17 @@ Ships are never sold: they are built. Each part is made at a crafting table, and
 
 - A **sloop** or a **cutter** takes its hull, a mast, a sail, a helm, an anchor and a block of gold; a **brig** one more mast and sail; a
   **flagship** three masts and two sails. A **black banner** makes her a pirate ship, a **white banner** a Marine one.
+- Four more hulls are for players alone: the **Pipit** (a starter; a feather in place of the banner), the **Clover** with a lawn on her deck
+  (a brig; an emerald), the slim **Kestrel** (a brig; a feather) and the **Crownwake** (a flagship; one more block of gold).
 - Put her together at the crafting table and use her looking at open water, or bring the parts to a **shipwright**, who shows every recipe,
   builds her and launches her at the yard.
 - A ship can grow: a shipwright, or the hammer, trades her up to the next hull of her line for that hull and an extra mast (and sail).
   Everything aboard goes with her and her old hull comes back.
+- She can also be made into any other hull of her size where she lies: Style, Hull in the ship's menu. She keeps her name, crew, health,
+  chests, furniture, flag and upgrades.
 - The bigger the ship, the harder she is to sink: a sloop's hull stands 450, a cutter's 520, the Emberwake Brig's 850, the Galeguard's
-  1,000, the Vermilion Wyrm's 1,400 and the Breakwater's 2,000. A cannonball takes 40, and a plank used while sneaking aboard mends 25.
+  1,000, the Vermilion Wyrm's 1,400 and the Breakwater's 2,000. The Pipit's stands 450, the Clover's 1,000, the Kestrel's 850 and the
+  Crownwake's 1,400. A cannonball takes 40, and a plank used while sneaking aboard mends 25.
 - **Hulls are as solid as rock.** Beams, bullets, blades of air and flying fists stop at a ship's side and strike it, and every explosion
   hurts the hulls in its reach. Enemy ships feel the full force of a move; another player's ship takes far less; your own ship and your
   crew's stop your moves too, but are never harmed by them.

@@ -28,7 +28,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 /**
  * 5.2.6: her figurehead carving (fleet/Figureheads) drawn on her bow: a model fitted to her hull (its cubes in her own frame already), at
  * her origin and moved with her hull's bone exactly as her own figurehead is (every hull's {@code figurehead} bone and its parents pivot at
- * her origin, unturned: tools/figureheads.py checks it), on her own texture as painted (client/fleet/ShipTextures: her paint and livery on
+ * her origin, unturned: tools/figureheads.py checks it; 1.8.7: a design wears another hull's, moved to her bow: ShipType.carvings), on her own texture as painted (client/fleet/ShipTextures: her paint and livery on
  * it too) and lit by her lights as her model is. Her own figurehead bone is hidden meanwhile (client/fleet/FleetModel). One stand-in a
  * model (no controllers: a carving does not move of itself).
  */
@@ -58,8 +58,9 @@ final class Carving implements GeoAnimatable {
         if (id == null || id.isEmpty() || Figureheads.get(id) == null) {
             return;
         }
-        String geo = Figureheads.geo(ship.type.bare.id, id);
-        Carving carving = MODELS.computeIfAbsent(geo, g -> new Carving(Furnishing.location(g), ship.type.bare.id));
+        com.hexhaki.piece.fleet.ShipType bare = ship.type.bare;
+        String geo = Figureheads.geo(bare.carvings, id);
+        Carving carving = MODELS.computeIfAbsent(geo, g -> new Carving(Furnishing.location(g), bare.carvings));
         carving.texture = texture;
         if (renderer == null) {
             renderer = new LitGeo<>(new Model());
@@ -67,7 +68,8 @@ final class Carving implements GeoAnimatable {
         renderer.solid(carving.atlas);
         renderer.light(lights, frame, ship.hullShown);
         pose.m_85836_();
-        pose.m_85837_(-0.5, -0.51, -0.5); // GeoObjectRenderer centres a model on a block: undone, as for her own
+        // GeoObjectRenderer centres a model on a block: undone, as for her own; 1.8.7: a design's carving set on her own bow
+        pose.m_85837_(bare.carvingAt[0] - 0.5, bare.carvingAt[1] - 0.51, bare.carvingAt[2] - 0.5);
         try {
             renderer.render(pose, carving, buffers, null, null, light);
         } catch (RuntimeException failure) {

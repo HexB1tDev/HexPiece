@@ -767,7 +767,24 @@ public final class Dockyard {
             }
         }
         String near = crowded(rooms, furniture, at, p, s.box(), ignore);
-        return near == null ? null : "Too near the " + name(near);
+        return near != null ? "Too near the " + name(near) : sat(rooms, furniture, at, p) ? null : "No room to sit there";
+    }
+
+    /**
+     * 1.8.7: whether whoever sits down in {@code p} there has room to. Asked of the designs alone, whose flights are open underneath: what
+     * already stands aboard the other hulls stays where it is.
+     */
+    private static boolean sat(Rooms rooms, Map<String, String> furniture, Place at, Piece p) {
+        ShipType t = at.kind == FLOOR && SEAT.equals(p.behavior()) ? ShipTypes.get(rooms.ship) : null;
+        if (t == null || !t.bare.design) {
+            return true;
+        }
+        for (ShipType.Point seat : Seats.points(rooms.socket(furniture, at.id, p.id()), p)) {
+            if (Seats.blocked(t.bare, new Seats.Seat(seat.name(), at.id, seat.x(), seat.y(), seat.z(), seat.facing()))) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** Whether {@code id} is {@code ignore} or stands on it. */
@@ -978,6 +995,12 @@ public final class Dockyard {
      * floors; null if it fits nowhere aboard her. {@code floorName}: the floor of that name first where she has one.
      */
     public static String nearest(Rooms rooms, Map<String, String> furniture, String piece, double x, double y, double z, int turn, String floorName) {
+        return nearest(rooms, furniture, piece, x, y, z, turn, floorName, id -> true);
+    }
+
+    /** As {@link #nearest(Rooms, Map, String, double, double, double, int, String)}, only a place {@code lets} agrees to. */
+    private static String nearest(Rooms rooms, Map<String, String> furniture, String piece, double x, double y, double z, int turn, String floorName,
+        java.util.function.Predicate<String> lets) {
         Piece p = piece(piece);
         if (rooms == null || p == null) {
             return null;
@@ -1027,7 +1050,7 @@ public final class Dockyard {
                     int[] n = DeckGrid.footprint(p.stands(), t);
                     id = floorSocket(f.index, DeckGrid.snap((gx + 0.5) * DeckGrid.CELL, n[0]), DeckGrid.snap((gz + 0.5) * DeckGrid.CELL, n[1]), t);
                 }
-                if (refused(rooms, furniture, id, piece) == null) {
+                if (refused(rooms, furniture, id, piece) == null && lets.test(id)) {
                     best = id;
                     bestD = c[0];
                     break;
@@ -1094,12 +1117,23 @@ public final class Dockyard {
     /**
      * 5.2.4: the cabin collection's showroom set on her grid (what the shipyard's pictures and the tests furnish her with): each of its
      * pieces at the nearest place of her grid to where it stood in her old rooms. {@code from} (may be null): filled with each new
-     * place's old one.
+     * place's old one. A design (1.8.7) never had such rooms: the hull of her size whose carvings she wears lends hers, moved aboard as
+     * a conversion moves furniture ({@link #moved}).
      */
     public static Map<String, String> showroom(String ship, Map<String, String> from) {
         Map<String, String> into = new LinkedHashMap<>();
         Legacy old = legacy(ship);
         if (old == null) {
+            ShipType t = ShipTypes.get(ship);
+            if (t != null && t.bare.design) {
+                Map<String, String> was = new LinkedHashMap<>();
+                Map<String, String> lent = showroom(t.bare.carvings, was);
+                for (Map.Entry<String, String> e : moved(rooms(t.bare.carvings), lent, rooms(ship), into).entrySet()) {
+                    if (from != null && was.containsKey(e.getKey())) {
+                        from.put(e.getValue(), was.get(e.getKey()));
+                    }
+                }
+            }
             return into;
         }
         Map<String, String> moved = regrid(old, old.showroom(), rooms(ship), into);
@@ -1115,13 +1149,15 @@ public final class Dockyard {
      * 5.1.6 (a trade-up: "the furniture moves by piece into the next hull's free places with its contents"), 5.2.4 on her grid: each
      * piece to the nearest place of the new hull's that fits it, on her floor of the same name (her hold to her hold, her weather deck to
      * hers), else the floor nearest its height; on top of what it stood on where that came too. {@code into}: filled. Returned: old place
-     * to new, for every piece that found one (the rest are given back).
+     * to new, for every piece that found one (the rest are given back). 1.8.7: aboard a design her ways stay open ({@link Passage}).
      */
     public static Map<String, String> moved(Rooms from, Map<String, String> furniture, Rooms to, Map<String, String> into) {
         Map<String, String> out = new LinkedHashMap<>();
         if (to == null || from == null) {
             return out;
         }
+        ShipType hull = ShipTypes.get(to.ship);
+        Passage ways = hull != null && hull.bare.design && from.grid != to.grid && !furniture.isEmpty() ? new Passage(to, hull.bare) : null;
         // bases before what stands on them (a base's socket is shorter)
         List<String> order = new ArrayList<>(furniture.keySet());
         order.sort(java.util.Comparator.comparingInt(String::length).thenComparing(s -> s));
@@ -1148,9 +1184,13 @@ public final class Dockyard {
             }
             if (at == null) {
                 DeckGrid.Floor f = from.floorOf(id);
-                at = nearest(to, into, piece, was.x(), was.y(), was.z(), turn, f == null ? null : f.name);
+                at = nearest(to, into, piece, was.x(), was.y(), was.z(), turn, f == null ? null : f.name,
+                    place -> ways == null || ways.lets(into, place, piece));
             }
             if (at != null) {
+                if (ways != null) {
+                    ways.take(into, at, piece);
+                }
                 into.put(at, piece);
                 out.put(id, at);
             }

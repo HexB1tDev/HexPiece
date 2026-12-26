@@ -75,6 +75,11 @@ public final class Shipwright {
     public static final int SHELL = 10;
     /** 6.6.3: CANCEL a: the {@code a}-th piece of one's workshop queue taken out, its materials given back (server/WorkshopServer). */
     public static final int CANCEL = 11;
+    /**
+     * 1.8.7: DESIGN a: she is made into the {@code a}-th other hull of her size (fleet/Shipyard.designs), paid in materials
+     * ({@link #design}): her name, crew, health, chests, flag and fittings kept (server/ShipyardServer.design).
+     */
+    public static final int DESIGN = 12;
     /** blocks a tick: at most this way on her for her hull to be refitted (she lies still at the dock). */
     public static final double SHELL_STILL = 0.02;
 
@@ -166,6 +171,17 @@ public final class Shipwright {
             out.add(new Part(IRON_BLOCK, 2 * tier));
         }
         return out;
+    }
+
+    /** 1.8.7: a ship made into another hull of her size: planks and iron as for another shape of hull, and wool for her sails cut anew. */
+    public static List<Part> design(ShipType type) {
+        int tier = Math.max(1, Math.min(3, type.tier));
+        return List.of(new Part(PLANKS, 16 + 16 * tier), new Part(IRON, 4 * tier), new Part(WOOL, 4 * tier));
+    }
+
+    /** 1.8.7: a design as the menu's card tells it: her size, her gun mounts and how strong her hull is. */
+    public static String design(ShipType to, Shipyard.Facts f) {
+        return f.length() + "\u00d7" + f.beam() + ", hull " + Math.round(to.bare.hullStrength) + ", " + f.mounts() + (f.mounts() == 1 ? " gun" : " guns");
     }
 
     /** 5.5.4: blocks of iron (the icebreaker's armour). */

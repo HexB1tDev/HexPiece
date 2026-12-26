@@ -446,7 +446,7 @@ public final class DeckTests {
                 s.heave = m[2];
                 // 5.0.4: on every hull: the flagships' four (weather deck fore and aft, berth deck, hold), on the others two spots of her
                 // deck and two below it
-                double[][] spots = type.deckY > 5.0 ? new double[][] {{0, type.deckY, -12}, {3.5, type.deckY, 5}, {-4, 2.28, -9}, {2, -0.95, 12}}
+                double[][] spots = type.deckY > 5.0 && !type.design ? new double[][] {{0, type.deckY, -12}, {3.5, type.deckY, 5}, {-4, 2.28, -9}, {2, -0.95, 12}}
                     : new double[][] {free(type, 0.0, type.deckY, type.minZ * 0.5, 0.3, 1.8), free(type, type.maxX * 0.5, type.deckY, type.maxZ * 0.3, 0.3, 1.8),
                         below(type, -type.maxX * 0.4, type.deckY - 0.3, type.minZ * 0.3, 0.3, 1.8), below(type, -1.0, type.deckY - 0.3, type.maxZ * 0.35, 0.3, 1.8)};
                 for (double[] spot : spots) {
@@ -644,7 +644,8 @@ public final class DeckTests {
                     for (int t = 0; t < 90 && !reached; t++) {
                         run(new Ship[] {s}, new Body[] {b}, new Input[] {down}, 1, shipFirst, what + " down");
                         double[] l = local(b, s);
-                        reached = Math.abs(l[1] - bottom) < 1e-3 && dir * (l[2] - foot) < 0.0;
+                        // (1.8.7: the Crownwake's foremast stands a step from her forecastle stair: onto its foot, off the stair)
+                        reached = (Math.abs(l[1] - bottom) < 1e-3 || type.design && b.onGround && l[1] < bottom + 0.61) && dir * (l[2] - foot) < 0.0;
                     }
                     Check.that(reached, what + ": did not come down to its foot (at " + fmt(local(b, s)) + ")");
                 }
@@ -663,6 +664,45 @@ public final class DeckTests {
         // her local +X is starboard; facing aft (180) a body's left is her starboard: the strafe's sign follows the facing
         double strafe = Math.max(-0.5, Math.min(0.5, off * 4.0)) * (localYaw > 90.0 ? -1.0 : 1.0);
         return new double[] {1, strafe, 0, 0};
+    }
+
+    /**
+     * 1.8.7: through every door frame of a design (input/orchard/Fleet/Planning/door_frames), both ways, while she sails and turns: from a
+     * step before it to a step past it, wherever a body has room on both sides of it. False if she has none, or if any cannot be passed.
+     */
+    @SuppressWarnings("unchecked")
+    static boolean frames(ShipType type) throws Exception {
+        java.util.Map<String, Object> plan = (java.util.Map<String, Object>) com.hexhaki.piece.fleet.MiniJson.parse(java.nio.file.Files.readString(
+            java.nio.file.Path.of("input/orchard/Fleet/Planning/door_frames/" + type.id + ".json")));
+        int passed = 0;
+        for (Object o : (List<Object>) plan.get("frames")) {
+            java.util.Map<String, Object> frame = (java.util.Map<String, Object>) o;
+            List<Object> at = (List<Object>) frame.get("center_sill");
+            double x = ((Number) at.get(0)).doubleValue();
+            double y = ((Number) at.get(1)).doubleValue();
+            double z = ((Number) at.get(2)).doubleValue();
+            for (int way = -1; way <= 1; way += 2) {
+                double from = z - way * 0.9;
+                double floor = SOLVER.floorUnder(type, x, y + 0.05, from, 0.3, 0.3);
+                if (Double.isNaN(floor) || SOLVER.penetration(type, x, floor, from, 0.3, 1.8) > 1e-9) {
+                    continue; // (furniture stands there)
+                }
+                Ship s = new Ship(type, 1, 50.0, 62.9, 50.0, 123.0);
+                s.speed = 0.35;
+                s.turn = 1.5;
+                Body b = player();
+                double yaw = way > 0 ? 180.0 : 0.0;
+                place(b, s, x, floor, from, yaw);
+                boolean through = false;
+                for (int t = 0; t < 40 && !through; t++) {
+                    run(new Ship[] {s}, new Body[] {b}, new Input[] {(q, body) -> steer(body, s, x, yaw)}, 1, true, type.id + " door " + frame.get("id"));
+                    through = way * (local(b, s)[2] - z) > 0.35;
+                }
+                Check.that(through, type.id + ": through the door frame " + frame.get("id") + " (at " + fmt(local(b, s)) + ")");
+                passed++;
+            }
+        }
+        return passed > 0;
     }
 
     /**
@@ -746,11 +786,29 @@ public final class DeckTests {
             Check.near(end[1], type.deckY, 1e-6, type.id + " lands on the deck");
             Input run = (t, body) -> new double[] {1, 0, t == 10 ? 1 : 0, 1};
             // forward along her deck from amidships, clear of her fittings
-            spot = free(type, -1.0, type.deckY, 2.0, b.w, b.h);
+            spot = type.design ? run(type, b.w, b.h) : free(type, -1.0, type.deckY, 2.0, b.w, b.h);
             place(b, s, spot[0], spot[1], spot[2], 0.0);
             run(new Ship[] {s}, new Body[] {b}, new Input[] {run}, 30, shipFirst, type.id + " sprint jump");
             Check.that(local(b, s)[2] < spot[2] - 4.0, type.id + ": a sprint jump forward went forward in her frame");
         }
+    }
+
+    /** 1.8.7: where a run of seven blocks toward her bow begins on a design's weather deck, clear of her hatch, her masts and her stairs. */
+    static double[] run(ShipType type, double w, double h) {
+        DeckSolver solver = new DeckSolver();
+        for (double z = 6.0; z > -6.0; z -= 0.5) {
+            for (double x = 0.5; x < type.maxX - 1.0; x += 0.25) {
+                boolean clear = true;
+                for (double k = 0.0; k <= 7.0 && clear; k += 0.25) {
+                    clear = solver.penetration(type, x, type.deckY + 0.001, z - k, w, h) < 1e-6
+                        && Math.abs(solver.floorUnder(type, x, type.deckY + 0.001, z - k, w, 0.01) - type.deckY) < 1e-6;
+                }
+                if (clear) {
+                    return new double[] {x, type.deckY, z};
+                }
+            }
+        }
+        throw new AssertionError(type.id + ": nowhere to run on her weather deck");
     }
 
     /** Coming aboard through the air (a leap from a dock onto her deck as she passes) and landing; and falling from her rigging. */
@@ -760,7 +818,12 @@ public final class DeckTests {
         s.turn = 0.0;
         Body b = player();
         // over her deck, three blocks up, still in the world (dropped from above): it comes aboard and lands
-        s.now.toWorld(0.0, type.deckY + 3.0, -6.0, A);
+        double[] lands = {0.0, type.deckY, -6.0};
+        if (type.design) { // (the far end of the run: under the open sky)
+            lands = run(type, b.w, b.h);
+            lands[2] -= 6.0;
+        }
+        s.now.toWorld(lands[0], type.deckY + 3.0, lands[2], A);
         b.x = A[0];
         b.y = A[1];
         b.z = A[2];
@@ -768,7 +831,8 @@ public final class DeckTests {
         run(new Ship[] {s}, new Body[] {b}, new Input[] {STILL}, 40, true, type.id + " dropped aboard");
         Check.that(b.onGround && Math.abs(local(b, s)[1] - type.deckY) < 1e-6, type.id + ": landed on her deck from above");
         // from her mainmast's lower yard height: lands on the deck, not in it
-        place(b, s, 1.2, 14.0, 3.0, 0.0);
+        double[] under = type.design ? lands : new double[] {1.2, type.deckY, 3.0};
+        place(b, s, under[0], type.design ? 14.0 + type.deckY : 14.0, under[2], 0.0);
         b.onGround = false;
         run(new Ship[] {s}, new Body[] {b}, new Input[] {STILL}, 60, false, type.id + " fall from the rigging");
         Check.that(b.onGround && Math.abs(local(b, s)[1] - type.deckY) < 1e-6, type.id + ": fell from aloft onto her deck");
@@ -781,7 +845,9 @@ public final class DeckTests {
         int spots = 0;
         int jumped = 0;
         for (double z = type.minZ + 3; z < type.maxZ - 3; z += 0.5) {
-            if (SOLVER.penetration(type, -2.0, type.deckY, z, 0.3, 1.8) > 0.0 || Double.isNaN(SOLVER.floorUnder(type, -2.0, type.deckY, z, 0.3, 0.01))) {
+            // (1.8.7: a design's hatch, stairs and guns stand across her: there from a step inside her rail)
+            double from = type.design ? byRail(type, z) : -2.0;
+            if (SOLVER.penetration(type, from, type.deckY, z, 0.3, 1.8) > 0.0 || Double.isNaN(SOLVER.floorUnder(type, from, type.deckY, z, 0.3, 0.01))) {
                 continue; // not a free spot of her deck
             }
             spots++;
@@ -789,7 +855,7 @@ public final class DeckTests {
                 Ship s = new Ship(type, 1, 0.0, 62.9, 0.0, 0.0);
                 s.speed = 0.3;
                 Body b = player();
-                place(b, s, -2.0, type.deckY, z, 90.0); // local yaw 90: facing her port (-X)
+                place(b, s, from, type.deckY, z, 90.0); // local yaw 90: facing her port (-X)
                 Input port = (t, body) -> new double[] {1, 0, jump ? 1 : 0, 0};
                 boolean out = false;
                 String what = type.id + (jump ? " jumping" : " walking") + " overboard at z " + z;
@@ -808,6 +874,16 @@ public final class DeckTests {
         }
         // her rail is under a jump most of her length (only her cabins' walls and her bow and stern rise higher)
         Check.that(jumped * 2 > spots, type.id + ": a jump took one over her side at " + jumped + " of " + spots + " spots");
+    }
+
+    /** 1.8.7: a step inside her rail on her deck at {@code z}. */
+    static double byRail(ShipType type, double z) {
+        for (double x = type.maxX; x > 0.0; x -= 0.05) {
+            if (SOLVER.penetration(type, x, type.deckY, z, 0.3, 1.8) <= 0.0 && !Double.isNaN(SOLVER.floorUnder(type, x, type.deckY, z, 0.3, 0.01))) {
+                return x - 0.8;
+            }
+        }
+        return 0.0;
     }
 
     /** Two ships side by side (one turning against the other): standing and walking on one near the other, no one in either's walls. */
@@ -965,7 +1041,7 @@ public final class DeckTests {
         s.turn = 1.0;
         Body b = player();
         // 5.0.4: below her weather deck (the flagships' berth deck, the others' hold)
-        double[] spot = type.deckY > 5.0 ? free(type, 3.0, 2.28, 10.0, b.w, b.h) : below(type, 1.0, type.deckY - 0.3, type.maxZ * 0.4, b.w, b.h);
+        double[] spot = type.deckY > 5.0 && !type.design ? free(type, 3.0, 2.28, 10.0, b.w, b.h) : below(type, 1.0, type.deckY - 0.3, type.maxZ * 0.4, b.w, b.h);
         place(b, s, spot[0], spot[1], spot[2], 0.0);
         run(new Ship[] {s}, new Body[] {b}, new Input[] {STILL}, 5, true, "before logout");
         double[] saved = local(b, s);
@@ -1080,11 +1156,11 @@ public final class DeckTests {
             for (ShipType t : new ShipType[] {bare, fitted(bare), furnished(bare, false), furnished(bare, true)}) {
                 standing(t);
                 walking(t);
-                if (t.deckY > 5.0) {
+                if (t.deckY > 5.0 && !t.design) {
                     stairs(t);
                 }
                 flights(t);
-                Check.that(doors(t) || t.bare.tier == 1, t.id + " (tier " + t.bare.tier + ") has a cabin door");
+                Check.that(t.design ? frames(t) : doors(t) || t.bare.tier == 1, t.id + " (tier " + t.bare.tier + ") has a cabin door");
                 jumping(t);
                 landing(t);
                 overboard(t);
@@ -1097,6 +1173,10 @@ public final class DeckTests {
         // climbed, jumped on, landed on, left overboard and relogged on as in her own hull, and mobs keep off her
         for (String id : ShipTypes.IDS) {
             ShipType bare = load(id);
+            if (bare.design) {
+                Check.that(bare.shells.size() <= 1, id + ": a design has her own lines alone");
+                continue;
+            }
             Check.that(bare.shells.size() == 5 && bare.shells.get(0).id().equals(ShipType.STANDARD_SHELL),
                 id + ": her standard hull and the collection's four (" + bare.shells.size() + ")");
             for (ShipType.Shell shell : bare.shells) {

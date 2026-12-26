@@ -123,6 +123,13 @@ Murakumogiri last ("literally only after everything else is done"), then "the fi
     crew, health and chests; the present ships untouched; players only. The door system is written here (quick opening, Minecraft's sounds, collision,
     used by spouses and children). Trees give a fruit item of their own kind. Places for guns and figureheads are added, his hulls have none. Right
     after 1.8.5, before the rest of the list.)
+30. (added 2026-12-26) The guns, on every ship: "the cannons on the other ships, they shouldn't have a fixed spot. I think you should be able to put the
+    cannons honestly where you want. Um, as long as it's on the top surface of the ship. And I guess not inside of a covered area." Then: "See where
+    the cannons are on these new ships. Are they included in there by any chance? I don't think they are." Answered: right, his four hulls have no
+    guns and no gun places (searched all of input/orchard); they get the other ships' guns, copied. Free placing told to him as: any flat, open
+    square of deck under the sky; never under a roof nor in the way of a door, stairs, a hatch or the helm; turned as the captain wants, with a
+    clear shot past her own hull; each size keeps its number of guns; the present places stay as the starting ones (and the NPC ships'). A release
+    of its own for all ten ships right after the four ships (1.8.8), unless he says to leave it for the end.
 
 Done:
 - 1 (1.8.1): server/PoseGuard ends every repeating pose that nothing keeps (style/ClipLayers.keeper says what keeps which); the tap of the
@@ -151,4 +158,10 @@ Done:
   the items, input/orchard_fruits), double beds shared by a couple, the partner picking fruit and giving it to the captain or storing it
   (fleet/Harvest, DeckHome.PICK, duo/Solo PICK, OFFER, STORE), pieces shown as themselves where they will stand and turned both ways by an eighth
   (client/fleet/FurnitureAim). "The growing cycle should be relatively balanced [...] one every 2 days ish"; "your spouse can pick them up and put
-  them in chests or give them to you straight away." Still to do of 27: the four ships as designs of the three sizes; then 20's doors.
+  them in chests or give them to you straight away."
+- 27, the four ships (1.8.7): tools/orchard_fleet.py composes Pipit, Clover, Kestrel and Crownwake from input/orchard/Fleet (whose files stay as
+  they came) with the guns, anchor and carvings of the hull of their size; definitions say `design`, so no NPC ever sails one (fleet/SeaShips.hull).
+  Built at the counter or the crafting table, or made of any ship of the size (Shipwright.DESIGN, ShipyardServer.design), tried on where she
+  lies (client/fleet/DesignTrial). Mended on the way: the stairs below (a head met the deck's edge by five hundredths), her raked timbers'
+  solids, her high rails (no jump cleared them), furniture moved aboard walling her stairs in (fleet/Passage).
+  Still to do: 30, the guns placed anywhere on all ten ships (1.8.8); then 20's doors (input/orchard/Door_kits, Fleet/Planning/door_frames).

@@ -125,6 +125,27 @@ public final class BedProbe {
         Check.that(tried > 0, id + ": no couple's bed tried");
     }
 
+    /** 1.8.7: whether her crew can walk from her helm to every floor her furniture stands on. */
+    private static boolean floors(ShipType bare) {
+        DeckNav nav = DeckNav.build(bare);
+        int walk = nav.walk(ShipHomeProbe.from(bare, nav));
+        for (DeckGrid.Floor f : Dockyard.rooms(bare.id).grid.floors) {
+            int all = 0;
+            int there = 0;
+            for (int i = 0; i < nav.size(); i++) {
+                if (Math.abs(nav.ny[i] - f.y) < 0.01) {
+                    all++;
+                    there += nav.walk(i) == walk ? 1 : 0;
+                }
+            }
+            if (all > 40 && there < all * 0.5) {
+                System.out.println("    " + bare.id + ": " + there + " of " + all + " spots of her " + f.name + " walked to");
+                return false;
+            }
+        }
+        return true;
+    }
+
     /** On every ship's own squares: a second bed set as near beside the first as she takes one makes the two a couple's. */
     public static void placed() throws Exception {
         for (String id : ShipTypes.IDS) {
@@ -163,6 +184,7 @@ public final class BedProbe {
                     }
                 }
             }
+            Check.that(floors(bare), id + ": every floor of hers can be walked to from her helm");
             System.out.printf(java.util.Locale.ROOT, "    %s: %d of %d second beds made a couple's, %.2f apart at the nearest%n", id, paired, tried, best);
             Check.that(paired > 0, id + ": nowhere for a couple's bed");
             walked(id, bare, rooms);

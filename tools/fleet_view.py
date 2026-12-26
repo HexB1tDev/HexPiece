@@ -56,7 +56,7 @@ def jar():
 
 def atlas(ship):
     """The hull whose atlas {ship} is drawn with in the jar (fleet/ShipTypes.atlas)."""
-    return {"marine_patrol_brig": "g8_breakwater", "pirate_brig": "vermilion_wyrm"}.get(ship, ship)
+    return {"marine_patrol_brig": "g8_breakwater", "pirate_brig": "vermilion_wyrm", "kestrel": "pipit", "crownwake": "pipit"}.get(ship, ship)
 
 
 def pack(ship, rig="working"):
@@ -96,9 +96,21 @@ def carved(geo, hidden, ship, carving):
     if not carving:
         return geo, hidden
     with zipfile.ZipFile(jar()) as z:
-        module = json.loads(z.read(f"assets/hexpiece/geo/figureheads/{ship}/{carving}.geo.json"))["minecraft:geometry"][0]
+        # (1.8.7: a design wears another hull's carvings, moved to her own bow: ShipType.carvings)
+        worn = json.loads(z.read(f"data/hexpiece/ships/{ship}.json")).get("carvings", {"hull": ship, "move": [0.0, 0.0, 0.0]})
+        module = json.loads(z.read(f"assets/hexpiece/geo/figureheads/{worn['hull']}/{carving}.geo.json"))["minecraft:geometry"][0]
+    by = [-16.0 * worn["move"][0], 16.0 * worn["move"][1], 16.0 * worn["move"][2]]
+
+    def moved(node):
+        node = dict(node)
+        for key in ("origin", "pivot"):
+            if key in node:
+                node[key] = [a + b for a, b in zip(node[key], by)]
+        if "cubes" in node:
+            node["cubes"] = [moved(c) for c in node["cubes"]]
+        return node
     geo = dict(geo)
-    geo["bones"] = geo["bones"] + [dict(b, name="carving__" + b["name"], parent="visual") for b in module["bones"]]
+    geo["bones"] = geo["bones"] + [dict(moved(b), name="carving__" + b["name"], parent="visual") for b in module["bones"]]
     return geo, set(hidden) | {"figurehead"}
 
 

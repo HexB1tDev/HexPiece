@@ -38,6 +38,8 @@ public final class DeckSolver {
      * block and a quarter) still clears it, and standing on her rail is as before.
      */
     public static final double RAIL_HEAD = 0.5;
+    /** 1.8.7: a design's rail stands a block high: with {@link #RAIL_HEAD} over it no jump cleared it, so nobody could leave her by her side. */
+    public static final double HIGH_RAIL_HEAD = 0.1;
     /** An overlap shallower than this is touching, not inside (blocks). */
     public static final double TOUCH = 1e-4;
     /** Feet sunk into a floor by at most this (blocks) are put back on it ({@link #recover}). */
@@ -124,7 +126,7 @@ public final class DeckSolver {
                 across.clear();
                 // 5.0.1: a rail is never stepped up onto (Prism.rail): in the step it holds as a wall, unless it is a rail it stands on
                 // (5.0.4: and a rail under the feet by less than RAIL_HEAD: a step from a seat beside her low rail goes nowhere over it)
-                this.railAbove = this.onRail(x, z, y0) ? Double.MAX_VALUE : y0 + FLOOR_EPS - RAIL_HEAD;
+                this.railAbove = this.onRail(x, z, y0) ? Double.MAX_VALUE : y0 + FLOOR_EPS - railHead(t);
                 this.slide(x, y0 + up, z, dx, dz, across);
                 this.railAbove = Double.MAX_VALUE;
                 double x3 = x + across.dx;
@@ -186,6 +188,11 @@ public final class DeckSolver {
         return best;
     }
 
+    /** How far over its top a rail of {@code t} still holds whoever walks into it. */
+    private static double railHead(ShipType t) {
+        return t.design ? HIGH_RAIL_HEAD : RAIL_HEAD;
+    }
+
     /** Whether the feet at height y stand on a rail's top (walking along her rail, its next length is a step onto it). */
     boolean onRail(double x, double z, double y) {
         for (int k = 0; k < this.count; k++) {
@@ -240,7 +247,7 @@ public final class DeckSolver {
             for (int k = 0; k < this.count; k++) {
                 Prism p = this.type.solids[this.cand[k]];
                 boolean rail = p.rail && !this.type.open(px, pz);
-                double top = rail ? p.maxY + RAIL_HEAD : p.maxY;
+                double top = rail ? p.maxY + railHead(this.type) : p.maxY;
                 if ((top <= lo && !(rail && p.maxY > this.railAbove)) || p.minY >= hi) {
                     continue;
                 }

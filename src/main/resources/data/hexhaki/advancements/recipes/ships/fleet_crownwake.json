@@ -1,0 +1,99 @@
+{
+ "parent": "minecraft:recipes/root",
+ "criteria": {
+  "has_ship_anchor": {
+   "trigger": "minecraft:inventory_changed",
+   "conditions": {
+    "items": [
+     {
+      "items": [
+       "hexhaki:ship_anchor"
+      ]
+     }
+    ]
+   }
+  },
+  "has_ship_hull_flagship": {
+   "trigger": "minecraft:inventory_changed",
+   "conditions": {
+    "items": [
+     {
+      "items": [
+       "hexhaki:ship_hull_flagship"
+      ]
+     }
+    ]
+   }
+  },
+  "has_ship_mast": {
+   "trigger": "minecraft:inventory_changed",
+   "conditions": {
+    "items": [
+     {
+      "items": [
+       "hexhaki:ship_mast"
+      ]
+     }
+    ]
+   }
+  },
+  "has_ship_sail": {
+   "trigger": "minecraft:inventory_changed",
+   "conditions": {
+    "items": [
+     {
+      "items": [
+       "hexhaki:ship_sail"
+      ]
+     }
+    ]
+   }
+  },
+  "has_ship_wheel": {
+   "trigger": "minecraft:inventory_changed",
+   "conditions": {
+    "items": [
+     {
+      "items": [
+       "hexhaki:ship_wheel"
+      ]
+     }
+    ]
+   }
+  },
+  "has_gold_block": {
+   "trigger": "minecraft:inventory_changed",
+   "conditions": {
+    "items": [
+     {
+      "items": [
+       "minecraft:gold_block"
+      ]
+     }
+    ]
+   }
+  },
+  "has_the_recipe": {
+   "trigger": "minecraft:recipe_unlocked",
+   "conditions": {
+    "recipe": "hexhaki:ships/fleet_crownwake"
+   }
+  }
+ },
+ "requirements": [
+  [
+   "has_gold_block",
+   "has_ship_anchor",
+   "has_ship_hull_flagship",
+   "has_ship_mast",
+   "has_ship_sail",
+   "has_ship_wheel",
+   "has_the_recipe"
+  ]
+ ],
+ "rewards": {
+  "recipes": [
+   "hexhaki:ships/fleet_crownwake"
+  ]
+ }
+}

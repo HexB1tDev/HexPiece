@@ -11,7 +11,8 @@
 (src/main/resources/data/hexhaki/ship_parts.json, which the game reads too: fleet/ShipParts).
 
 A part's recipe is a shaped one at the crafting table; a ship's takes her hull, masts, sails, helm, anchor and a banner of her side (black
-for a pirate hull, white for a Marine one). A recipe is told to the recipe book when one of its ingredients that is not a common material
+for a pirate hull, white for a Marine one), a captains' design her own token in the banner's place (a feather for the Pipit and the Kestrel,
+an emerald for the Clover, a crown's gold for the Crownwake). A recipe is told to the recipe book when one of its ingredients that is not a common material
 is in the inventory (a part of common materials alone: when one of them is).
 
 The icons are 16 x 16 pixel art drawn here by hand in the fittings' colours (tools/kit_icons.py), one row of pixels a string; the dark

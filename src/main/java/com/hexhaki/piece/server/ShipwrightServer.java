@@ -68,9 +68,9 @@ public final class ShipwrightServer {
         String oneShip = ShipBoard.oneShipBlocked(player); // 5.4.9: one ship each
         for (String id : hulls) {
             String reason = oneShip != null ? oneShip : ready(id);
-            // a berth is looked for where it matters: the smallest hulls' (they also say where this yard's dock is), a bigger one's once
-            // her parts are there
-            if (reason == null && (ShipTypes.get(id).tier == 1 || canBuild(player, id)) && berth(level, npc, id) == null) {
+            // a berth is looked for where it matters: the smallest hulls' (they also say where this yard's dock is), a bigger one's or a
+            // design's once her parts are there
+            if (reason == null && (ShipTypes.get(id).tier == 1 && !ShipTypes.get(id).design || canBuild(player, id)) && berth(level, npc, id) == null) {
                 reason = "No open water near this yard where she fits";
             }
             why.add(reason == null ? "" : reason);

@@ -146,6 +146,17 @@ public final class SeaShips {
         return weights.length;
     }
 
+    /** The hull of that size the sea's own ships of a side sail in, or null: never a captains' design ({@link ShipType#design}). */
+    public static String hull(boolean pirate, int tier) {
+        for (String id : ShipTypes.IDS) {
+            ShipType t = ShipTypes.get(id);
+            if (t != null && !t.design && (pirate ? "pirate" : "marine").equals(t.side) && t.tier == tier) {
+                return id;
+            }
+        }
+        return null;
+    }
+
     /** Whether the side is the pirates' (a roll 0 to 1): half and half. */
     /**
      * 5.4.9: a Marine earns ores for sinking pirate ships: what the Navy pays a Marine for a

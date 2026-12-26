@@ -24,7 +24,7 @@ import java.util.List;
  *       chosen shown large with what it is made of (each material with how much one has of what it takes) and how long it takes; made
  *       pieces are worked on in a queue of five, each with its progress bar (fleet/Workshop, server/WorkshopServer).</li>
  *   <li>Style: her look, tried on her where she floats beside the menu (docked to the left): her fitting choices, paint, flag,
- *       figurehead and hull shape.</li>
+ *       figurehead and hull (another hull of her size, or a shape of hers).</li>
  * </ul>
  * Every cost is shown in her owner's materials, what is missing in red; a button one cannot use yet is greyed. The menu only asks: the
  * server checks everything again (server/ShipyardServer).
@@ -63,8 +63,11 @@ public final class ShipyardView {
     public record Furnish(String id, String name, String category, List<Cost> cost, int held, String where) {
     }
 
-    /** 5.5.4: one hull shape she may wear: its name, how it sails ("+10% speed, ..."), whether she wears it, what refitting to it takes. */
-    public record Shape(String name, String traits, boolean worn, List<Cost> cost) {
+    /**
+     * 5.5.4: one hull she may have: a shape of hers (its name, how it sails, "+10% speed, ...", whether she wears it, what refitting to it
+     * takes), or 1.8.7: {@code design}: another hull of her size she can be made into (its name, its size, strength and guns).
+     */
+    public record Shape(String id, String name, String traits, boolean worn, List<Cost> cost, boolean design) {
     }
 
     public record Rig(String name, boolean current, List<Cost> cost) {
@@ -82,7 +85,7 @@ public final class ShipyardView {
     /** Her look, docked to the left so her ship shows beside the menu. */
     public static final int STYLE = 3;
     /** The Style tab's parts. */
-    public static final String[] STYLES = {"Look", "Paint", "Flag", "Figurehead", "Shape"};
+    public static final String[] STYLES = {"Look", "Paint", "Flag", "Figurehead", "Hull"};
     public static final int LOOK = 0;
     public static final int PAINT = 1;
     public static final int FLAG = 2;
@@ -181,9 +184,12 @@ public final class ShipyardView {
         public String fitted = "";
         /** The carving tried on her (null: none). */
         public String trial;
-        /** 5.5.4: her hull shapes, the one tried on her in the Shape tab (-1 none), its scroll. */
+        /** 5.5.4: the hulls of the Hull part ({@link ShipyardView#fillShapes}), the one tried on her (-1 none), its scroll. */
         public final List<Shape> shapes = new ArrayList<>();
         public int shapeTrial = -1;
+        /** 1.8.7: the hull the other hulls of her size were listed for, and they (their facts are read once). */
+        public String shapesOf = "";
+        final List<Shape> designs = new ArrayList<>();
         public int shapeScroll;
         /** The row last pressed and until when it shines (the menu's seconds): the press answered at once, before the server's word. */
         public String pressed;
@@ -797,7 +803,39 @@ public final class ShipyardView {
         return Math.max(0, (shownCarvings(s).size() + cols - 1) / cols - gridRows(g));
     }
 
-    /** The Shape part's cards. */
+    /**
+     * 1.8.7: the Hull part's cards: the other hulls of her size (fleet/Shipyard.designs, in its order: Shipwright.DESIGN's), then the shapes
+     * hers is made in (ShipType.shells, in its order: Shipwright.SHELL's; none where she has her own alone).
+     */
+    public static void fillShapes(State s, com.hexhaki.piece.fleet.ShipType ship, String shell, java.util.function.ToIntFunction<String> have) {
+        com.hexhaki.piece.fleet.ShipType bare = ship.bare;
+        if (!bare.id.equals(s.shapesOf)) {
+            s.shapesOf = bare.id;
+            s.designs.clear();
+            for (String id : com.hexhaki.piece.fleet.Shipyard.designs(bare)) {
+                com.hexhaki.piece.fleet.ShipType to = com.hexhaki.piece.fleet.ShipTypes.get(id);
+                s.designs.add(new Shape(id, to.name, com.hexhaki.piece.fleet.Shipwright.design(to,
+                    com.hexhaki.piece.fleet.Shipyard.facts(to, "working")), false, List.of(), true));
+            }
+            s.shapeTrial = -1;
+        }
+        s.shapes.clear();
+        List<Cost> cost = costs(com.hexhaki.piece.fleet.Shipwright.design(bare), have);
+        for (Shape d : s.designs) {
+            s.shapes.add(new Shape(d.id(), d.name(), d.traits(), false, cost, true));
+        }
+        if (bare.shells.size() > 1) {
+            for (com.hexhaki.piece.fleet.ShipType.Shell one : bare.shells) {
+                s.shapes.add(new Shape(one.id(), one.name(), com.hexhaki.piece.fleet.Shipwright.traits(one), one.id().equals(shell),
+                    costs(com.hexhaki.piece.fleet.Shipwright.shell(bare, one), have), false));
+            }
+        }
+        if (s.shapeTrial >= s.shapes.size()) {
+            s.shapeTrial = -1;
+        }
+    }
+
+    /** The Hull part's cards. */
     static final int SHAPE_ROW = 36;
 
     static int shapeRows(CreationView.Layout l) {
@@ -811,9 +849,9 @@ public final class ShipyardView {
         return new int[] {box[0], top, box[2] - (scrolls ? 8 : 0), top + SHAPE_ROW - 4};
     }
 
+    /** Its button, over the line its cost runs along ({@link #shapes}). */
     static int[] shapeButton(int[] row) {
-        int mid = (row[1] + row[3]) / 2;
-        return new int[] {row[2] - 50, mid - 7, row[2] - 6, mid + 7};
+        return new int[] {row[2] - 60, row[1] + 5, row[2] - 6, row[1] + 20};
     }
 
     /** How far the list under the mouse may scroll. */
@@ -2223,18 +2261,19 @@ public final class ShipyardView {
     }
 
     /**
-     * 5.5.4: her hull's shapes, each a card: its name (worn now, or tried on her), how it sails against her standard hull, what
-     * refitting her to it takes, and Refit. Her ship shows beside the docked menu in the shape tried on her.
+     * 5.5.4: her hull, each choice a card: 1.8.7: the other hulls of her size (its picture, its size, strength and guns, Convert), then the
+     * shapes of hers: its name (worn now, or tried on her), how it sails against her standard hull, what refitting her to it takes, and
+     * Refit. Her ship shows beside the docked menu in the one tried on her.
      */
     static void shapes(UiCanvas c, CreationView.Layout l, State s, String hover) {
         int[] box = styleBox(l);
         int x = box[0];
-        if (s.shapes.size() <= 1) {
+        if (s.shapes.isEmpty()) {
             c.text(c.fit("Her hull comes in one shape.", box[2] - x - 4), x, box[1] + 2, DeckUi.DIM, false);
             return;
         }
-        c.text(c.fit("Refitted wherever she lies still: nobody at her", box[2] - x), x, box[1], DeckUi.DIM, false);
-        c.text(c.fit("helm, nobody asleep, her furniture with room.", box[2] - x), x, box[1] + 10, DeckUi.DIM, false);
+        c.text(c.fit("Worked on where she lies still. She keeps", box[2] - x), x, box[1], DeckUi.DIM, false);
+        c.text(c.fit("her name, crew, health, chests and flag.", box[2] - x), x, box[1] + 10, DeckUi.DIM, false);
         int rows = shapeRows(l);
         boolean scrolls = s.shapes.size() > rows;
         s.shapeScroll = Math.max(0, Math.min(Math.max(0, s.shapes.size() - rows), s.shapeScroll));
@@ -2247,13 +2286,18 @@ public final class ShipyardView {
             DeckUi.card(c, row, tried || sh.worn(), over);
             int[] b = shapeButton(row);
             int end = (sh.worn() ? row[2] : b[0]) - 6;
-            int width = end - row[0] - 8;
-            c.text(c.fit(sh.name() + (sh.worn() ? "  \u00b7  her hull now" : tried ? "  \u00b7  trying on" : ""), width), row[0] + 6, row[1] + 4,
+            int left = row[0] + 6;
+            if (sh.design()) {
+                c.item(com.hexhaki.piece.fleet.ShipParts.item(sh.id()), row[0] + 3, row[1] + 4, 24);
+                left += 26;
+            }
+            int width = end - left - 2;
+            c.text(c.fit(sh.name() + (sh.worn() ? "  \u00b7  her hull now" : tried ? "  \u00b7  trying on" : ""), width), left, row[1] + 4,
                 sh.worn() ? DeckUi.BRASS_LIGHT : DeckUi.TEXT, false);
-            c.text(c.fit(sh.traits(), width), row[0] + 6, row[1] + 14, DeckUi.DIM, false);
+            c.text(c.fit(sh.traits(), width), left, row[1] + 14, DeckUi.DIM, false);
             if (!sh.worn()) {
-                inline(c, sh.cost(), row[0] + 6, row[1] + 23, end);
-                DeckUi.button(c, b, "Refit", true, affordable(s, sh.cost()), ("reshape:" + i).equals(hover));
+                inline(c, sh.cost(), left, row[1] + 23, row[2] - 4);
+                DeckUi.button(c, b, sh.design() ? "Convert" : "Refit", true, affordable(s, sh.cost()), ("reshape:" + i).equals(hover));
             }
         }
         if (scrolls) {

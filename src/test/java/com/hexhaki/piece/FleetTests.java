@@ -594,50 +594,67 @@ public final class FleetTests {
      * server/ShipyardServer.upgrade follows), fitted in every slot she has and furnished as the showroom. Every slot is kept on the new
      * hull (the same kind) or given back, never both nor neither; every piece is moved to a place of its own or given back (two on one
      * place would bury a chest's contents under another's); no piece's place is the name of a kept slot (their chests are kept by name);
-     * the bigger hull takes all her furniture.
+     * the bigger hull takes all her furniture. 1.8.7: the same into every other hull of her size (fleet/Shipyard.designs, what
+     * server/ShipyardServer.design makes her into), whose furniture without room comes back into the pack.
      */
     static void upgradeKeepsAll() throws Exception {
         int lines = 0;
+        int made = 0;
         for (String id : ShipTypes.IDS) {
             ShipType t = load(id);
-            if (t.bare.upgradeTo == null) {
-                continue;
+            if (t.bare.upgradeTo != null) {
+                com.hexhaki.piece.fleet.Shipwright.Carry plan = carried(t, load(t.bare.upgradeTo));
+                Check.that(plan.back().isEmpty(), id + " -> " + t.bare.upgradeTo + ": her bigger hull takes all her furniture; given back: "
+                    + plan.back());
+                lines++;
             }
-            ShipType next = load(t.bare.upgradeTo);
-            String line = id + " -> " + next.id;
-            java.util.List<String> installed = new java.util.ArrayList<>();
-            for (ShipType.Slot slot : t.bare.slots) {
-                installed.add(slot.socket());
+            for (String to : com.hexhaki.piece.fleet.Shipyard.designs(t)) {
+                long at = System.nanoTime();
+                com.hexhaki.piece.fleet.Shipwright.Carry plan = carried(t, load(to));
+                Check.that(plan.back().size() <= plan.moves().size() / 3, id + " made a " + to + ": most of her furniture has a place aboard her ("
+                    + plan.back().size() + " pieces back, " + plan.moves().size() + " kept)");
+                System.out.println("FleetTests.upgradeKeepsAll: " + id + " made a " + to + ": " + plan.kept().size() + " guns kept, "
+                    + plan.returned().size() + " back; " + plan.moves().size() + " pieces of furniture kept, " + plan.back().size() + " back, in "
+                    + (System.nanoTime() - at) / 1000000L + " ms");
+                made++;
             }
-            Map<String, String> show = com.hexhaki.piece.fleet.Dockyard.showroom(id, null);
-            com.hexhaki.piece.fleet.Shipwright.Carry plan = com.hexhaki.piece.fleet.Shipwright.carry(t.bare, next, installed,
-                com.hexhaki.piece.fleet.Dockyard.rooms(id), show, com.hexhaki.piece.fleet.Dockyard.rooms(next.id));
-            java.util.Set<String> slots = new java.util.HashSet<>(plan.kept());
-            java.util.Set<String> all = new java.util.HashSet<>(plan.kept());
-            all.addAll(plan.returned());
-            Check.that(all.size() == installed.size() && plan.kept().size() + plan.returned().size() == installed.size()
-                && all.containsAll(installed), line + ": every slot of hers kept or given back, once: " + plan.kept() + " / " + plan.returned());
-            for (String socket : plan.kept()) {
-                Check.that(next.slot(socket) != null && next.slot(socket).kind().equals(t.bare.slot(socket).kind()),
-                    line + ": " + socket + " kept as the same kind");
-            }
-            java.util.Set<String> pieces = new java.util.HashSet<>(plan.moves().keySet());
-            pieces.addAll(plan.back());
-            Check.that(pieces.equals(show.keySet()) && plan.moves().size() + plan.back().size() == show.size(),
-                line + ": every piece of her furniture moved or given back, once (" + plan.moves().size() + " moved, " + plan.back().size()
-                    + " back of " + show.size() + ")");
-            java.util.Set<String> places = new java.util.HashSet<>(plan.moves().values());
-            Check.that(places.size() == plan.moves().size() && plan.into().size() == plan.moves().size(),
-                line + ": no two pieces on one place");
-            for (Map.Entry<String, String> e : plan.moves().entrySet()) {
-                Check.that(show.get(e.getKey()).equals(plan.into().get(e.getValue())), line + ": the " + show.get(e.getKey()) + " is itself at "
-                    + e.getValue());
-                Check.that(!slots.contains(e.getValue()), line + ": the " + show.get(e.getKey()) + "'s place is no kept slot's name");
-            }
-            Check.that(plan.back().isEmpty(), line + ": her bigger hull takes all her furniture; given back: " + plan.back());
-            lines++;
         }
-        Check.that(lines >= 4, "every line's trade-ups checked: " + lines);
+        Check.that(lines >= 7 && made == 24, "every trade-up and every design checked: " + lines + ", " + made);
+    }
+
+    /** What goes where when {@code t}, fitted in every slot and furnished as the showroom, becomes {@code next}: nothing lost, nothing twice. */
+    static com.hexhaki.piece.fleet.Shipwright.Carry carried(ShipType t, ShipType next) throws Exception {
+        String line = t.id + " -> " + next.id;
+        java.util.List<String> installed = new java.util.ArrayList<>();
+        for (ShipType.Slot slot : t.bare.slots) {
+            installed.add(slot.socket());
+        }
+        Map<String, String> show = com.hexhaki.piece.fleet.Dockyard.showroom(t.id, null);
+        com.hexhaki.piece.fleet.Shipwright.Carry plan = com.hexhaki.piece.fleet.Shipwright.carry(t.bare, next, installed,
+            com.hexhaki.piece.fleet.Dockyard.rooms(t.id), show, com.hexhaki.piece.fleet.Dockyard.rooms(next.id));
+        java.util.Set<String> slots = new java.util.HashSet<>(plan.kept());
+        java.util.Set<String> all = new java.util.HashSet<>(plan.kept());
+        all.addAll(plan.returned());
+        Check.that(all.size() == installed.size() && plan.kept().size() + plan.returned().size() == installed.size()
+            && all.containsAll(installed), line + ": every slot of hers kept or given back, once: " + plan.kept() + " / " + plan.returned());
+        for (String socket : plan.kept()) {
+            Check.that(next.slot(socket) != null && next.slot(socket).kind().equals(t.bare.slot(socket).kind()),
+                line + ": " + socket + " kept as the same kind");
+        }
+        java.util.Set<String> pieces = new java.util.HashSet<>(plan.moves().keySet());
+        pieces.addAll(plan.back());
+        Check.that(pieces.equals(show.keySet()) && plan.moves().size() + plan.back().size() == show.size(),
+            line + ": every piece of her furniture moved or given back, once (" + plan.moves().size() + " moved, " + plan.back().size()
+                + " back of " + show.size() + ")");
+        java.util.Set<String> places = new java.util.HashSet<>(plan.moves().values());
+        Check.that(places.size() == plan.moves().size() && plan.into().size() == plan.moves().size(),
+            line + ": no two pieces on one place");
+        for (Map.Entry<String, String> e : plan.moves().entrySet()) {
+            Check.that(show.get(e.getKey()).equals(plan.into().get(e.getValue())), line + ": the " + show.get(e.getKey()) + " is itself at "
+                + e.getValue());
+            Check.that(!slots.contains(e.getValue()), line + ": the " + show.get(e.getKey()) + "'s place is no kept slot's name");
+        }
+        return plan;
     }
 
     /**
@@ -657,7 +674,6 @@ public final class FleetTests {
             Check.that(java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/hexhaki/lang/en_us.json"))
                 .contains("\"item.hexhaki." + p.id() + "\": \"" + p.name() + "\""), p.id() + " has its name");
         }
-        int gold = 0;
         for (String id : ShipTypes.IDS) {
             files.put("fleet_" + id, com.hexhaki.piece.fleet.ShipParts.item(id));
         }
@@ -699,17 +715,17 @@ public final class FleetTests {
             Check.that(hull.endsWith(t.tier == 1 ? "sloop" : t.tier == 2 ? "brig" : "flagship") && takes.get(hull) == 1, t.name + ": her hull, " + hull);
             Check.that(takes.getOrDefault("hexhaki:ship_mast", 0) == t.tier && takes.get("hexhaki:ship_wheel") == 1 && takes.get("hexhaki:ship_anchor") == 1
                 && takes.get("hexhaki:ship_sail") >= 1, t.name + ": a mast for each she carries, sails, a helm, an anchor: " + takes);
-            Check.that(takes.containsKey("pirate".equals(t.side) ? "minecraft:black_banner" : "minecraft:white_banner"), t.name + ": her side's banner");
+            Check.that(takes.containsKey(t.design ? Map.of("clover", "minecraft:emerald", "crownwake", "minecraft:gold_block").getOrDefault(t.id,
+                "minecraft:feather") : "pirate".equals(t.side) ? "minecraft:black_banner" : "minecraft:white_banner"), t.name
+                + ": her side's banner, a design's own token: " + takes);
             int blocks = 0;
             for (com.hexhaki.piece.fleet.Shipwright.Part p : com.hexhaki.piece.fleet.ShipParts.raw(com.hexhaki.piece.fleet.ShipParts.item(t.id))) {
                 Check.that(!p.material().startsWith("hexhaki:"), t.name + ": from the raw materials up");
                 blocks += "minecraft:gold_block".equals(p.material()) ? p.count() : 0;
             }
-            gold = t.tier == 1 ? 0 : gold;
-            Check.that(blocks > gold, t.name + ": more blocks of gold the bigger she is: " + blocks);
-            gold = blocks;
+            Check.that(blocks == new int[] {1, 3, 6}[t.tier - 1] + (t.id.equals("crownwake") ? 1 : 0), t.name
+                + ": more blocks of gold the bigger she is: " + blocks);
         }
-        Check.that(gold == 6, "a flagship: six blocks of gold (" + gold + ")");
         java.util.List<com.hexhaki.piece.fleet.Shipwright.Part> up = com.hexhaki.piece.fleet.Shipyard.tradeUp(sloop, brig);
         Check.that(up.equals(java.util.List.of(new com.hexhaki.piece.fleet.Shipwright.Part("hexhaki:ship_hull_brig", 1),
             new com.hexhaki.piece.fleet.Shipwright.Part("hexhaki:ship_mast", 1), new com.hexhaki.piece.fleet.Shipwright.Part("hexhaki:ship_sail", 1))),
@@ -727,6 +743,52 @@ public final class FleetTests {
     }
 
     /**
+     * 1.8.7: the captains' designs: made of any other hull of their size and into any; never one of the sea's own ships (fleet/SeaShips.hull
+     * gives each side its own hull in every size, and it stays the one it was); the sockets her guns stand on as the hulls of her side
+     * name them, so a gun fitted goes across; her carvings another hull's, moved to her bow; she can be traded up as any of her size.
+     */
+    static void designs() throws Exception {
+        java.util.Set<String> designs = new java.util.TreeSet<>();
+        for (String id : ShipTypes.IDS) {
+            ShipType t = load(id);
+            java.util.List<String> others = com.hexhaki.piece.fleet.Shipyard.designs(t);
+            Check.that(!others.contains(id) && others.size() == (t.tier == 2 ? 3 : 2), id + ": every other hull of her size: " + others);
+            for (String to : others) {
+                Check.that(com.hexhaki.piece.fleet.Shipyard.designs(load(to)).contains(id), id + ": and back from the " + to);
+            }
+            if (!t.design) {
+                Check.that(t.carvings.equals(id) && t.carvingAt[0] == 0.0 && t.carvingAt[1] == 0.0 && t.carvingAt[2] == 0.0, id
+                    + ": her own carvings, where they are");
+                continue;
+            }
+            designs.add(id);
+            ShipType base = load(t.carvings);
+            Check.that(!base.design && base.tier == t.tier && base.side.equals(t.side) && t.carvingAt[0] == 0.0, id + ": the carvings of the "
+                + base.id);
+            java.util.Set<String> mine = new java.util.TreeSet<>();
+            java.util.Set<String> hers = new java.util.TreeSet<>();
+            t.slots.forEach(s -> mine.add(s.socket() + s.kind()));
+            base.slots.forEach(s -> hers.add(s.socket() + s.kind()));
+            Check.that(hers.containsAll(mine) && mine.size() >= 2, id + ": her guns' places by the same names as the " + base.id + "'s: " + mine);
+            Check.that(java.util.Objects.equals(t.upgradeTo, base.upgradeTo), id + ": traded up as any of her size: " + t.upgradeTo);
+            ShipType fitted = outfits(t);
+            Check.that(fitted.design && fitted.carvings.equals(t.carvings) && fitted.carvingAt == t.carvingAt, id + ": fitted, still herself");
+        }
+        Check.that(designs.equals(java.util.Set.of("pipit", "clover", "kestrel", "crownwake")), "the four designs: " + designs);
+        for (int tier = 1; tier <= com.hexhaki.piece.fleet.Shipyard.SIZES; tier++) {
+            Check.that(SeaShips.hull(true, tier).equals(new String[] {"cinderfin_sloop", "pirate_brig", "vermilion_wyrm"}[tier - 1])
+                && SeaShips.hull(false, tier).equals(new String[] {"tern_patrol_cutter", "marine_patrol_brig", "g8_breakwater"}[tier - 1]),
+                "the sea's own ships of size " + tier + ": never a design");
+        }
+        Check.that(SeaShips.hull(true, 4) == null, "and no hull of a size there is none of");
+        java.util.List<com.hexhaki.piece.fleet.Shipwright.Part> small = com.hexhaki.piece.fleet.Shipwright.design(load("pipit"));
+        java.util.List<com.hexhaki.piece.fleet.Shipwright.Part> big = com.hexhaki.piece.fleet.Shipwright.design(load("crownwake"));
+        for (int i = 0; i < small.size(); i++) {
+            Check.that(big.get(i).count() > small.get(i).count(), "a bigger hull takes more to make into another");
+        }
+    }
+
+    /**
      * The shipwright's yard: every hull of both lines on the counter and what each is built from ({@link #parts}); her facts are the pack's
      * (the sloop: 18 blocks, 4 seats, 2 mounts, one mast; 5.1.9: her 4 thwarts); the berth is looked for nearest first, her bow away from
      * the shipwright; a shipwright asked about ships opens the counter (and only a shipwright offers it); the villages' shipwright look is
@@ -736,9 +798,10 @@ public final class FleetTests {
         for (String id : ShipTypes.IDS) {
             load(id);
         }
-        Check.that(com.hexhaki.piece.fleet.Shipyard.hulls().equals(java.util.List.of("cinderfin_sloop", "pirate_brig", "vermilion_wyrm",
-            "tern_patrol_cutter", "marine_patrol_brig", "g8_breakwater")), "every hull is on the counter, a line a column: "
-            + com.hexhaki.piece.fleet.Shipyard.hulls());
+        Check.that(com.hexhaki.piece.fleet.Shipyard.hulls().equals(java.util.List.of("cinderfin_sloop", "tern_patrol_cutter", "pipit",
+            "pirate_brig", "marine_patrol_brig", "clover", "kestrel", "vermilion_wyrm", "g8_breakwater", "crownwake")),
+            "every hull is on the counter, size by size, the designs of a size after her sides' own: " + com.hexhaki.piece.fleet.Shipyard.hulls());
+        designs();
         ShipType sloop = load("cinderfin_sloop");
         ShipType brig = load("pirate_brig");
         parts(sloop, brig);
@@ -1375,6 +1438,11 @@ public final class FleetTests {
                 seats += "seat".equals(p.kind()) ? 1 : 0;
             }
             com.hexhaki.piece.fleet.Dockyard.Rooms rooms = com.hexhaki.piece.fleet.Dockyard.rooms(id);
+            if (t.design) { // 1.8.7: every floor of hers bare, to furnish as her captain likes
+                Check.that(seats == 0 && rooms.grid.floors.size() == Map.of("pipit", 4, "clover", 5, "kestrel", 4, "crownwake", 6).get(id),
+                    id + ": her floors: " + rooms.grid.floors.size());
+                continue;
+            }
             if (!middle.contains(id)) {
                 Check.that(seats >= 2, id + ": her thwarts kept to sit on: " + seats);
                 Check.that(rooms.grid.floors.size() == 2, id + ": her two floors, no middle floor: " + rooms.grid.floors.size());
@@ -1876,6 +1944,15 @@ public final class FleetTests {
     static void liveries() throws Exception {
         for (String id : ShipTypes.IDS) {
             ShipType t = load(id);
+            if (t.design) { // 1.8.7: one livery of her own, plain cloth for her sails
+                Check.that(t.liveries.equals(java.util.List.of("standard")) && t.sailCloth != null, id + ": her one livery, plain cloth to choose");
+                Check.that(com.hexhaki.piece.fleet.ShipLook.validCloth(t, 0, 1) && !com.hexhaki.piece.fleet.ShipLook.validCloth(t, 1, 0),
+                    id + ": only her own livery and cloth");
+                com.hexhaki.piece.ui.ShipyardView.State st = new com.hexhaki.piece.ui.ShipyardView.State();
+                com.hexhaki.piece.ui.ShipyardView.fill(st, t, "working", java.util.Set.of(), java.util.Map.of(), 1.0F, false, false, false, m -> 0);
+                Check.that(st.liveryRow < 0 && st.sailRow == 0, id + ": the Look tab: her sail cloth, no livery to choose");
+                continue;
+            }
             Check.that(t.liveries.equals(java.util.List.of("standard", "alternate")), id + ": the standard and the alternate livery");
             Check.that(ShipTypes.class.getResource("/assets/hexpiece/textures/entity/ship/" + ShipTypes.atlas(id) + "_alternate.png") != null,
                 id + ": her alternate atlas is in the jar");
@@ -1914,19 +1991,35 @@ public final class FleetTests {
     static void counter() throws Exception {
         com.hexhaki.piece.ui.CounterView.State s = new com.hexhaki.piece.ui.CounterView.State();
         java.util.List<String> hulls = com.hexhaki.piece.fleet.Shipyard.hulls();
-        java.util.List<String> why = java.util.List.of("", "", "", "No open water near this yard where she fits", "", "");
+        java.util.List<String> why = java.util.List.of("", "No open water near this yard where she fits", "", "", "", "", "", "", "", "");
         com.hexhaki.piece.ui.CounterView.fill(s, "Tomas the Shipwright", hulls, why, -1, null, "", 100, "No ship of one's own lies at this dock", "",
             false, m -> 0);
         Check.that(!com.hexhaki.piece.ui.CounterView.enabled(s, "build") && com.hexhaki.piece.ui.CounterView.why(s, "build").equals("Parts still missing"),
             "a ship whose parts are not there: greyed, and why");
-        s.pick = 3;
+        s.pick = 1;
         Check.that(com.hexhaki.piece.ui.CounterView.why(s, "build").startsWith("No open water"), "a ship with no berth: why");
+        // 1.8.7: the hulls by size: a size's tab shows its hulls, every one of them within reach of the mouse
+        for (int[] screen : new int[][] {{640, 360}, {427, 240}, {320, 240}}) {
+            com.hexhaki.piece.ui.CreationView.Layout l = com.hexhaki.piece.ui.CounterView.layout(screen[0], screen[1]);
+            java.util.Set<Integer> seen = new java.util.TreeSet<>();
+            for (int tier = 1; tier <= 3; tier++) {
+                Check.that(com.hexhaki.piece.ui.CounterView.click(s, find(l, s, "size:" + tier)), "the size's tab: " + tier);
+                for (int i = 0; i < hulls.size(); i++) {
+                    if (load(hulls.get(i)).tier == tier) {
+                        Check.that(com.hexhaki.piece.ui.CounterView.click(s, find(l, s, "pick:" + i)) && s.pick == i, "her card: " + hulls.get(i));
+                        Check.that(hulls.get(i).equals(com.hexhaki.piece.ui.CounterView.staged(s)), "and she is on the stage");
+                        seen.add(i);
+                    }
+                }
+            }
+            Check.that(seen.size() == hulls.size(), "every hull can be picked: " + seen);
+        }
         Check.that(!com.hexhaki.piece.ui.CounterView.enabled(s, "refit") && com.hexhaki.piece.ui.CounterView.why(s, "next").startsWith("No ship"),
             "no ship at the dock: refit and the next hull say so");
         com.hexhaki.piece.ui.CounterView.fill(s, "Tomas the Shipwright", hulls, why, -1, null, "", 100, "", "", false,
             m -> m.equals("hexhaki:fleet_pirate_brig") ? 1 : 0);
-        s.pick = 1;
-        Check.that(com.hexhaki.piece.ui.CounterView.enabled(s, "build") && s.hulls.get(1).finished(), "a finished ship in the pack: launched");
+        s.pick = 3;
+        Check.that(com.hexhaki.piece.ui.CounterView.enabled(s, "build") && s.hulls.get(3).finished(), "a finished ship in the pack: launched");
         java.util.Map<String, Integer> bag = new java.util.HashMap<>();
         for (com.hexhaki.piece.fleet.Shipwright.Part p : com.hexhaki.piece.fleet.ShipParts.cost("hexhaki:fleet_cinderfin_sloop")) {
             bag.put(p.material(), p.count());
@@ -1944,7 +2037,7 @@ public final class FleetTests {
         s.tab = com.hexhaki.piece.ui.CounterView.REFIT;
         Check.that("cinderfin_sloop".equals(com.hexhaki.piece.ui.CounterView.staged(s)), "and her on the Refit tab");
         s.tab = com.hexhaki.piece.ui.CounterView.BUILD;
-        s.pick = 2;
+        s.pick = 7;
         for (int[] screen : new int[][] {{640, 360}, {427, 240}, {320, 240}}) {
             com.hexhaki.piece.ui.CreationView.Layout l = com.hexhaki.piece.ui.CounterView.layout(screen[0], screen[1]);
             // the flagship's hull, middle of the bottom row of her grid; then the brig hull, middle of its own grid on the stage
@@ -2035,7 +2128,9 @@ public final class FleetTests {
     static ShipType outfits(ShipType t) throws Exception {
         Map<String, Object> v;
         try (ZipFile zip = new ZipFile(ZIP)) {
-            v = (Map<String, Object>) ((Map<String, Object>) com.hexhaki.piece.fleet.MiniJson.parse(read(zip, "docs/outfit_validation.json"))).get(t.id);
+            // (1.8.7: a design carries the guns of the hull whose carvings she wears)
+            v = (Map<String, Object>) ((Map<String, Object>) com.hexhaki.piece.fleet.MiniJson.parse(read(zip, "docs/outfit_validation.json")))
+                .get(t.carvings);
         }
         Check.that(v != null, t.id + " is in the pack's outfit validation");
         Check.that(t.guns.size() == ((Double) v.get("barrels_at_purchase")).intValue(), t.id + ": bare, " + t.guns.size() + " guns as bought");
@@ -2236,7 +2331,8 @@ public final class FleetTests {
             return;
         }
         // 5.1.8 (every sail of hers in the flag's colours): the brigs' and the flagships' other square sails are her flag too; the starters' jib keeps its cloth
-        boolean starter = t.id.equals("cinderfin_sloop") || t.id.equals("tern_patrol_cutter");
+        // (1.8.7: a design's sails all wear the one tile; the one beside it is her plain cloth, as the flagships' is)
+        boolean starter = t.design || t.id.equals("cinderfin_sloop") || t.id.equals("tern_patrol_cutter");
         Check.that(t.flagTiles.size() == (starter ? 1 : 2) && java.util.Arrays.equals(t.flagTiles.get(0), r),
             t.id + ": her flag fills " + t.flagTiles.size() + " tiles");
         Check.that(starter || java.util.Arrays.equals(t.flagTiles.get(1), new int[] {256, 256, 512, 512}),
@@ -2478,7 +2574,7 @@ public final class FleetTests {
                 int found = 0;
                 for (String id : ShipTypes.IDS) {
                     ShipType t = load(id);
-                    found += side.equals(t.side) && t.tier == tier ? 1 : 0;
+                    found += !t.design && side.equals(t.side) && t.tier == tier ? 1 : 0;
                 }
                 Check.that(found == 1, "sea ships: the " + side + "s' tier " + tier + " hull (" + found + ")");
             }
@@ -2701,6 +2797,12 @@ public final class FleetTests {
     }
 
     static Map<String, ShipClips.Clip> clips(String id) throws Exception {
+        // 1.8.7: a design's clips are put together by the build, so they are read from its jar
+        try (java.io.InputStream in = load(id).design ? ShipTypes.class.getResourceAsStream("/assets/hexpiece/animations/" + id + ".animation.json") : null) {
+            if (in != null) {
+                return ShipClips.parse(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+            }
+        }
         try (ZipFile zip = new ZipFile(ZIP)) {
             return ShipClips.parse(read(zip, "assets/hexpiece/animations/" + id + ".animation.json"));
         }
@@ -2959,7 +3061,7 @@ public final class FleetTests {
         Check.near(down[2], Math.toRadians(19.0), 1e-6, t.id + ": heeled 19 degrees");
         double[] held = pose.compute(9.0, 0.0, 1.0, 0.0, 0.0, yaw, pitch, since, 99.0, 30.0).get("visual");
         Check.near(held[4], -165.0, 1e-6, t.id + ": and held there");
-        Check.that(roll > Math.toRadians(0.4), t.id + ": and she still sways as the pack's clips have her (" + Math.toDegrees(roll) + ")");
+        Check.that(roll > Math.toRadians(t.design ? 0.15 : 0.4), t.id + ": and she still sways as the pack's clips have her (" + Math.toDegrees(roll) + ")");
     }
 
     static void clipsSampled(Map<String, ShipClips.Clip> clips) {
@@ -3532,7 +3634,7 @@ public final class FleetTests {
                 continue;
             }
             main.add(i);
-            hold |= nav.ny[i] < 0.0;
+            hold |= nav.ny[i] < (t.design ? 0.05 : 0.0); // (a design's lowest floor lies at her waterline)
             lower |= nav.ny[i] > 1.5 && nav.ny[i] < 3.0;
             weather |= Math.abs(nav.ny[i] - t.deckY) < 0.05;
         }
@@ -4099,11 +4201,22 @@ public final class FleetTests {
                     own = standard == null ? own : box(standard, own);
                 }
             }
+            if (t.design) {
+                // 1.8.7: a design's stem is bare; the carvings of the hull she names, moved to it (client/fleet/Carving)
+                Check.that(own == null, id + ": her stem bare");
+                own = new double[] {-16, 0, Double.MAX_VALUE, 16, 0, -Double.MAX_VALUE};
+                for (com.hexhaki.piece.fleet.Prism q : t.solids) {
+                    if (q.id.startsWith("cutwater/")) {
+                        own[2] = Math.min(own[2], q.minZ * 16);
+                        own[5] = Math.max(own[5], q.maxZ * 16);
+                    }
+                }
+            }
             Check.that(own != null, id + ": her own figurehead has cubes");
             int width = ((Number) ((Map<String, Object>) geometry("/assets/hexpiece/geo/" + id + ".geo.json").get("description"))
                 .get("texture_width")).intValue();
             for (com.hexhaki.piece.fleet.Figureheads.Carving c : all) {
-                String res = com.hexhaki.piece.fleet.Figureheads.geo(id, c.id());
+                String res = com.hexhaki.piece.fleet.Figureheads.geo(t.carvings, c.id());
                 Map<String, Object> geo = geometry("/assets/" + res.replace(':', '/'));
                 java.util.List<Object> bones = (java.util.List<Object>) geo.get("bones");
                 Map<String, Object> bone = (Map<String, Object>) bones.get(0);
@@ -4112,6 +4225,10 @@ public final class FleetTests {
                 Check.that(((Number) ((Map<String, Object>) geo.get("description")).get("texture_width")).intValue() == width,
                     id + " " + c.id() + ": on her own atlas");
                 double[] b = box(bone, null);
+                for (int k = 0; k < 3; k++) {
+                    b[k] += t.carvingAt[k] * 16;
+                    b[k + 3] += t.carvingAt[k] * 16;
+                }
                 // (its foot at her stem, where her own figurehead stands fore and aft, and on her middle line; the G-8's own is her
                 // icebreaker cheeks low on her stem, so not its height)
                 Check.that(own[2] - 16 <= b[5] && b[5] <= own[5] + 16 && Math.abs(b[0] + b[3]) < 2,
@@ -4545,7 +4662,7 @@ public final class FleetTests {
         Check.that(ShipPose.GONE.contains("sail_jib"), "the jib: gone");
         for (String id : ShipTypes.IDS) {
             ShipType t = load(id);
-            boolean starter = t.tier == 1;
+            boolean starter = t.tier == 1 && !t.design;
             for (String bone : ShipPose.GONE) {
                 Check.that(t.pivots.containsKey(bone) == starter, "the jib: " + id + (starter ? " had it" : " never had it"));
             }
@@ -5067,5 +5184,20 @@ public final class FleetTests {
         int planksSmall = com.hexhaki.piece.fleet.Shipwright.shell(small, clipper).get(0).count();
         int planksBig = com.hexhaki.piece.fleet.Shipwright.shell(big, clipper).get(0).count();
         Check.that(planksBig > planksSmall, "a bigger hull takes more to refit");
+        // 1.8.7: the menu's Hull part: the other hulls of her size first (Shipwright.DESIGN's order), then the shapes of hers (SHELL's)
+        for (String id : ShipTypes.IDS) {
+            ShipType t = ShipTypes.get(id);
+            ShipyardView.State s = new ShipyardView.State();
+            ShipyardView.fillShapes(s, t, ShipType.STANDARD_SHELL, m -> 64);
+            java.util.List<String> designs = com.hexhaki.piece.fleet.Shipyard.designs(t);
+            int shapes = t.shells.size() > 1 ? t.shells.size() : 0;
+            Check.that(s.shapes.size() == designs.size() + shapes, id + ": " + s.shapes.size() + " hulls to choose from");
+            for (int i = 0; i < s.shapes.size(); i++) {
+                boolean design = i < designs.size();
+                Check.that(s.shapes.get(i).design() == design && s.shapes.get(i).id().equals(design ? designs.get(i)
+                    : t.shells.get(i - designs.size()).id()), id + ": the menu's " + i + "th is the one the shipwright's word means");
+                Check.that(design ? !s.shapes.get(i).worn() : s.shapes.get(i).worn() == (i == designs.size()), id + ": the one she wears marked");
+            }
+        }
     }
 }

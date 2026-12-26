@@ -61,6 +61,14 @@ public class FleetRenderer extends EntityRenderer<FleetShip> {
         if (!ship.ready()) {
             return;
         }
+        if (ship.previewDesign != null && DesignTrial.draw(ship, partial, pose, buffers, light)) {
+            return; // 1.8.7: the hull the shipwright's menu tries her as, in her place
+        }
+        this.drawn(ship, partial, pose, buffers, light);
+    }
+
+    /** She as she lies: her sea mask, her model, her furniture, her carving and her gangway. */
+    void drawn(FleetShip ship, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
         ship.renderPartial = partial;
         double turn = ship.frame.yaw - ship.before.yaw;
         float heading = (float) Math.toDegrees(ship.before.yaw + turn * partial);

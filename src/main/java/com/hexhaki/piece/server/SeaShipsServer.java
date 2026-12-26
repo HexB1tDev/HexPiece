@@ -168,16 +168,9 @@ public final class SeaShipsServer {
         return null;
     }
 
-    /** Her side's hull of that tier (the catalog's line), or null. */
+    /** Her side's hull of that tier (fleet/SeaShips.hull: never a captains' design), or null. */
     static String hull(boolean pirate, int tier) {
-        String side = pirate ? "pirate" : "marine";
-        for (String id : ShipTypes.IDS) {
-            ShipType t = ShipTypes.get(id);
-            if (t != null && side.equals(t.side) && t.tier == tier) {
-                return id;
-            }
-        }
-        return null;
+        return SeaShips.hull(pirate, tier);
     }
 
     /**

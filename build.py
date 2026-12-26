@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "1.8.6"
+VERSION = "1.8.7"
 # What a release of this version is called after its number (its GitHub releases' titles; "" for none): "HexPiece 1.0.0 Experimental".
 STAGE = "Experimental"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
@@ -734,11 +734,15 @@ class FleetPack:
         self.fleet = fleet
         self.cabin = cabin
         self.overrides = {n[len("overrides/"):] for n in cabin.namelist() if n.startswith("overrides/") and not n.endswith("/")}
+        # the Orchard designs' entries, composed from their files and the pack's own (tools/orchard_fleet.py)
+        self.designs = {}
 
     def namelist(self):
-        return self.fleet.namelist()
+        return self.fleet.namelist() + list(self.designs)
 
     def read(self, name):
+        if name in self.designs:
+            return self.designs[name]
         if name.startswith("HexPiece_Fleet/") and name[len("HexPiece_Fleet/"):] in self.overrides:
             return self.cabin.read("overrides/" + name[len("HexPiece_Fleet/"):])
         return self.fleet.read(name)
@@ -762,6 +766,9 @@ def open_fleet_pack():
     cabin = zipfile.ZipFile(CABIN_ZIP)
     pack = FleetPack(fleet, cabin)
     pack.close = lambda: (fleet.close(), cabin.close())
+    sys.path.insert(0, str(ROOT / "tools"))
+    import orchard_fleet
+    pack.designs = orchard_fleet.entries(pack.read)
     return pack
 
 # 5.0.6 (the owner's rework file, input/rework/REWORK.zip: "Update all the 2d logos including the existing fruits with my new ones ... I
@@ -828,8 +835,9 @@ def owner_logos():
             raise RuntimeError(f"{path} is not a square PNG icon (run its tool)")
         out[entry] = png
     return out
-# the owner's first two ships first (their deeds' order), then any other ship of the pack by id
-FLEET_FIRST = ("cinderfin_sloop", "tern_patrol_cutter", "pirate_brig", "marine_patrol_brig", "vermilion_wyrm", "g8_breakwater")
+# the fleet's ships by size (their deeds' order), the Orchard designs after them, then any other ship of the pack by id
+FLEET_FIRST = ("cinderfin_sloop", "tern_patrol_cutter", "pirate_brig", "marine_patrol_brig", "vermilion_wyrm", "g8_breakwater",
+               "pipit", "clover", "kestrel", "crownwake")
 FLEET_NAMES = {"vermilion_wyrm": "Vermilion Wyrm", "g8_breakwater": "G-8 Breakwater", "cinderfin_sloop": "Cinderfin Sloop",
                "tern_patrol_cutter": "Tern Patrol Cutter", "pirate_brig": "Emberwake Brig", "marine_patrol_brig": "Galeguard Patrol Brig"}
 # 5.0.4: each hull's strength (her hull points: her size's), by her catalog tier (1 starter, 2 brig, 3 flagship) and side
@@ -1132,6 +1140,50 @@ def shell_model(job):
 RIG_MODEL_CACHE = BUILD / "rig-models"
 
 
+def design_model(job):
+    """An Orchard design's model ({@code job} as {@link ship_model}'s): her guns merged in, her ensigns' and banner sails' faces set, her
+    faces that fight and her loose parts mended as every hull's are. Her rooms and walls are her own: no step of the present hulls'
+    cabins touches her, and her lawn's blades are left as they grow. Kept under build/rig-models as the others' are."""
+    import inspect
+    sys.path.insert(0, str(ROOT / "tools"))
+    import fleet_merge
+    import hull_shells
+    import orchard_fleet
+    import ship_fixes
+    ship, base, outfits, options = job
+    key = hull_shells.key(ship, base, tools_behind("fleet_merge", "ship_fixes"), inspect.getsource(sheet_faces), inspect.getsource(banner_rows),
+                          inspect.getsource(design_model), *[p for o in outfits for p in o], *[p for o in options for p in o])
+    cache = RIG_MODEL_CACHE / (key + ".json")
+    if cache.exists():
+        kept = json.loads(cache.read_text(encoding="utf-8"))
+        for name in ("mended", "painted"):
+            kept[name] = kept[name].encode()
+        return kept
+    merged, ob, pb = fleet_merge.merged(base, outfits, options)
+    painted = sheet_faces(merged)
+    model = json.loads(banner_rows(painted))
+    lawn = [b for b in model["minecraft:geometry"][0]["bones"] if b["name"] == orchard_fleet.LAWN]
+    blades = [b.pop("cubes") for b in lawn]
+    mends, extra = [], []
+    model = json.loads(ship_fixes.mended(ship, json.dumps(model).encode(), mends, extra))
+    for b in model["minecraft:geometry"][0]["bones"]:
+        if b["name"] == orchard_fleet.LAWN:
+            b["cubes"] = blades.pop(0)
+    made = json.dumps(model, separators=(",", ":"))
+    kept = json.loads(json.dumps({"outfit_bones": ob, "option_bones": pb, "walls": [], "extra": extra}))
+    RIG_MODEL_CACHE.mkdir(parents=True, exist_ok=True)
+    tmp = cache.with_suffix(".tmp%d" % os.getpid())
+    tmp.write_text(json.dumps(dict(kept, mended=made, painted=painted.decode(), mends=mends)), encoding="utf-8")
+    tmp.replace(cache)
+    return dict(kept, mended=made.encode(), painted=painted)
+
+
+def hull_model(job):
+    """A hull's model in one of her rigs: a design's (design_model), any other's (rig_model)."""
+    import orchard_fleet
+    return design_model(job) if job[0] in orchard_fleet.DESIGNS else rig_model(job)
+
+
 def rig_model(job):
     """6.9.0: a ship's model in one of her rigs (ship_model), kept under build/rig-models by a hash of all it is made from, as the hull
     shells' models are (shell_model): a rebuild need not mend her again."""
@@ -1248,6 +1300,7 @@ def fleet_assets():
     import fleet_icon
     import middle_deck
     import multiprocessing
+    import orchard_fleet
     out = {}
     geos = {}
     ship_rigs = {}
@@ -1301,7 +1354,7 @@ def fleet_assets():
                 jobs.append((ship, base, outfits, options))
             fitted[ship] = (definition, outfits, options, rigs)
         with multiprocessing.get_context("fork").Pool(min(4, os.cpu_count() or 1)) as pool:
-            models = iter(list(zip(jobs, pool.map(rig_model, jobs, chunksize=1))))
+            models = iter(list(zip(jobs, pool.map(hull_model, jobs, chunksize=1))))
         for ship in ships:
             definition, outfits, options, rigs = fitted[ship]
             outfit_bones = option_bones = None
@@ -1330,7 +1383,8 @@ def fleet_assets():
             if alternate in names:
                 out[f"assets/hexpiece/textures/entity/ship/{ship}_alternate.png"] = pack.read(alternate)
                 liveries.append("alternate")
-            sail_cloth = None
+            design = bool(definition.get("design"))
+            sail_cloth = definition.get("sail_cloth")
             if f"HexPiece_Fleet/customization/{ship}_plain_sail.png" in names:
                 sail_cloth = {"heraldic": [0, 256, 256, 512], "plain": [256, 256, 512, 512]}
             # 5.0.4: a hull whose definition gives no collision to her rails (the pack's four new hulls: their solids stop at the deck,
@@ -1342,17 +1396,19 @@ def fleet_assets():
             # 5.1.9: her fore cabin's wall's solids, and her seat rows' points and solids out (tools/middle_deck.py); 5.2.7: her rooms'
             # walls' new boards' solids, and the sloop's wall at the foot of her stairs out (tools/cabin_walls.py)
             definition["solids"].extend(mended_solids)
-            middle_deck.unseat_definition(ship, definition)
-            cabin_walls.trimmed_definition(ship, definition)
-            place = line.get(ship, {"side": "pirate", "line": ship, "tier": 1, "price": 0, "upgrade_to": None})
+            if not design:
+                middle_deck.unseat_definition(ship, definition)
+                cabin_walls.trimmed_definition(ship, definition)
+            place = line.get(ship, {"side": "pirate", "line": ship, "tier": definition.get("tier", 1) if design else 1,
+                                    "price": definition.get("price", 0), "upgrade_to": definition.get("upgrade_to")})
             name = definition.get("name") or FLEET_NAMES.get(ship) or " ".join(w.capitalize() for w in ship.split("_"))
             definition.update({
                 "name": name, "side": place["side"], "line": place["line"], "tier": place["tier"], "price": place["price"],
-                "hull_strength": FLEET_STRENGTH.get((place["side"], place["tier"]), 1400),
+                "hull_strength": definition["hull_strength"] if design else FLEET_STRENGTH.get((place["side"], place["tier"]), 1400),
                 "rigs": [{k: r[k] for k in ("id", "geo", "animation", "price") if k in r} | {"factors": [r.get("sail_area_factor", 1),
                           r.get("mast_mass_factor", 1), r.get("turn_response_factor", 1), r.get("extra_height_blocks", 0)]} for r in rigs],
                 "outfit_bones": outfit_bones, "option_bones": option_bones,
-                "paint_groups": paint_groups(json.loads(painted)), "liveries": liveries})
+                "paint_groups": paint_groups(json.loads(painted), orchard_fleet.PAINT if design else {}), "liveries": liveries})
             definition.update(look_tiles(json.loads(merged)))
             if sail_cloth:
                 definition["sail_cloth"] = sail_cloth
@@ -1364,7 +1420,7 @@ def fleet_assets():
             out[f"assets/hexhaki/models/item/fleet_{ship}.json"] = json.dumps(
                 {"parent": "minecraft:item/generated", "textures": {"layer0": f"hexhaki:item/fleet/{ship}"}}, indent=2).encode()
             geo, tex = art[ship]
-            out[f"assets/hexhaki/textures/item/fleet/{ship}.png"] = fleet_icon.icon_png(geo, tex)
+            out[f"assets/hexhaki/textures/item/fleet/{ship}.png"] = orchard_fleet.icon(ship) if design else fleet_icon.icon_png(geo, tex)
         # 5.5.4 (the owner's list: "the hull collection"): each hull of the collection built into her models, her definition told
         # (tools/hull_shells.py); her grid of squares for each
         shell_grids = hull_shell_assets(out, definitions, ship_rigs, shell_inputs, geos)
@@ -1399,8 +1455,10 @@ def fleet_assets():
             if actual != want:
                 raise RuntimeError(f"{path.name} differs from the inspected version: {actual}")
         with zipfile.ZipFile(FIGUREHEADS_ZIP) as regular, zipfile.ZipFile(COLOSSAL_ZIP) as colossal:
-            carved, lang, ids = figureheads.assets(regular, colossal, list(definitions), geos,
-                                                   {s: out[f"assets/hexpiece/textures/entity/ship/{s}.png"] for s in definitions})
+            # (a design wears her base hull's fittings, moved to her stem: her definition's "carvings", client/fleet/Carving)
+            fitted_for = [s for s in definitions if "carvings" not in definitions[s]]
+            carved, lang, ids = figureheads.assets(regular, colossal, fitted_for, geos,
+                                                   {s: out[f"assets/hexpiece/textures/entity/ship/{s}.png"] for s in fitted_for})
         for name, data in carved.items():
             if name in out:
                 raise RuntimeError(f"A figurehead asset would overwrite a fleet one: {name}")
@@ -1411,7 +1469,10 @@ def fleet_assets():
         # 5.2.4 (the owner: "distribute the entire layout of the ship into squares ... No more determined spots where everything
         # goes"): every floor of every ship as the game places furniture on it, read off her model and solids (tools/deck_grid.py)
         for ship in definitions:
-            out[f"data/hexpiece/dockyard/grid/{ship}.json"] = deck_grid(ship, geos[ship], out[f"data/hexpiece/ships/{ship}.json"])
+            seen, told = geos[ship], out[f"data/hexpiece/ships/{ship}.json"]
+            if definitions[ship].get("design"):
+                seen, told = orchard_fleet.floor_reading(ship, seen, told)
+            out[f"data/hexpiece/dockyard/grid/{ship}.json"] = deck_grid(ship, seen, told)
         out.update(shell_grids)
     finally:
         pack.close()
@@ -1578,10 +1639,12 @@ PAINT_WHERE = {"hull_bulwarks": "bulwarks", "main_deck": "deck", "lower_decks": 
                "foredeck_windlass": "windlass", "signals_and_rescue": "signals", "cockpit_joinery": "cockpit"}
 
 
-def paint_groups(geo):
+def paint_groups(geo, renamed=None):
     """5.0.5: the parts of a ship one can paint (fleet/ShipLook), from her model: each material swatch her own bones use enough (glass
     and lights left alone), most used first, at most ten, named by the material and where on her it is mostly; then her sails' tiles
-    (the README: rows 4-7 of the atlas, heraldic and plain canvas), if her sails use them."""
+    (the README: rows 4-7 of the atlas, heraldic and plain canvas), if her sails use them. {@code renamed}: swatches of hers that hold
+    another material than the fleet's, (column, row) to its name, None for one not painted (tools/orchard_fleet.py)."""
+    renamed = renamed or {}
     uses, where, sails = {}, {}, False
     for bone in geo["minecraft:geometry"][0]["bones"]:
         name = bone["name"]
@@ -1598,7 +1661,7 @@ def paint_groups(geo):
                 col, row = int(x0 // 64), int(y0 // 64)
                 if y0 >= 256:
                     sails = True
-                elif row < 3 and col < 8 and PAINT_MATERIALS[row][col]:
+                elif row < 3 and col < 8 and renamed.get((col, row), PAINT_MATERIALS[row][col]):
                     key = (col, row)
                     uses[key] = uses.get(key, 0) + 1
                     where.setdefault(key, {})
@@ -1609,7 +1672,7 @@ def paint_groups(geo):
             continue
         top = max(where[(col, row)].items(), key=lambda e: (e[1], e[0]))[0]
         top = PAINT_WHERE.get(top, top.replace("_", " ").rstrip("0123456789 "))
-        material = PAINT_MATERIALS[row][col]
+        material = renamed.get((col, row), PAINT_MATERIALS[row][col])
         groups.append({"id": material.replace(" ", "_"), "name": material.capitalize(), "where": top,
                        "rects": [[col * 64, row * 64, col * 64 + 64, row * 64 + 64]]})
     if sails:
@@ -1839,6 +1902,8 @@ def assemble():
     for ship, other in SHARED_ATLASES.items():
         for livery in ("", "_alternate"):
             one, same = (f"assets/hexpiece/textures/entity/ship/{s}{livery}.png" for s in (ship, other))
+            if livery and one not in entries and same not in entries:
+                continue  # (a design has the one livery)
             if entries.pop(one) != entries[same]:
                 raise RuntimeError(f"The {ship}'s atlas is no longer the {other}'s: take her out of SHARED_ATLASES and ShipTypes.atlas")
     lang = json.loads(entries[LANG].decode("utf-8"))
@@ -1877,7 +1942,7 @@ def assemble():
 
 
 # Hulls whose atlases are another's, byte for byte (fleet/ShipTypes.atlas names the one each is drawn with): one copy in the jar.
-SHARED_ATLASES = {"marine_patrol_brig": "g8_breakwater", "pirate_brig": "vermilion_wyrm"}
+SHARED_ATLASES = {"marine_patrol_brig": "g8_breakwater", "pirate_brig": "vermilion_wyrm", "kestrel": "pipit", "crownwake": "pipit"}
 
 # The original's clips that nothing plays any more (check_archive_scope proves that no class names them), left out of the jar: Gear 5's
 # long transformation (server/NikaAwakening.turn takes hold in one burst) and the Last Stand (PiecePatch.noLastStand).

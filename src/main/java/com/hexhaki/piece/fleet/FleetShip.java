@@ -874,6 +874,9 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     /** 5.5.4: the hull shape the shipwright's menu tries on her (the client's, while its Shape tab is open; null: her own). */
     public String previewShell;
 
+    /** 1.8.7: the hull the shipwright's menu tries her as (the client's, client/fleet/DesignTrial; null: her own). */
+    public String previewDesign;
+
     /** 5.5.4: the bones of the hull shape drawn now: the menu's trial while it is open, else the one she wears. */
     public java.util.List<String> drawnShellBones() {
         ShipType.Shell trial = this.previewShell == null ? null : this.type.bare.shell(this.previewShell);

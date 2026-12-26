@@ -94,6 +94,17 @@ public final class ShipType {
     public String line;
     public int tier = 1;
     public String upgradeTo;
+    /**
+     * 1.8.7: whether she is one of the captains' designs (a hull of her size built at a yard or made of a ship of that size,
+     * fleet/Shipyard.designs): only a player has one, never the sea's own ships (fleet/SeaShips.hull).
+     */
+    public boolean design;
+    /**
+     * 1.8.7: the hull whose figurehead carvings she wears (fleet/Figureheads: each carving is fitted to one bow; her own unless her
+     * definition names another's) and how far they are set from where that hull has them (her frame, blocks).
+     */
+    public String carvings;
+    public double[] carvingAt = new double[3];
     /** 5.0.4: her shipyard price (the catalog's), her base storage slots, her outfit slots, rigs and fitting choices (slot to choice to bones). */
     public int price;
     public int baseStorage;

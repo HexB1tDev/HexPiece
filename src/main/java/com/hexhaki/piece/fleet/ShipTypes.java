@@ -184,6 +184,7 @@ public final class ShipTypes {
         return switch (id) {
             case "marine_patrol_brig" -> "g8_breakwater";
             case "pirate_brig" -> "vermilion_wyrm";
+            case "kestrel", "crownwake" -> "pipit";
             default -> id;
         };
     }
@@ -490,6 +491,14 @@ public final class ShipTypes {
         t.line = root.get("line") instanceof String s && !s.isEmpty() ? s : id;
         t.tier = root.get("tier") instanceof Double tier && tier >= 1 && tier <= 99 ? tier.intValue() : 1;
         t.upgradeTo = root.get("upgrade_to") instanceof String s && !s.isEmpty() ? s : null;
+        // 1.8.7: a captains' design, and whose figurehead carvings she wears, set where
+        t.design = Boolean.TRUE.equals(root.get("design"));
+        t.carvings = id;
+        if (root.get("carvings") instanceof Map<?, ?> carved) {
+            Map<String, Object> c = obj(carved, id + ".carvings");
+            t.carvings = str(c.get("hull"), id + " carvings' hull");
+            t.carvingAt = vec(c.get("move"), id + " carvings' move");
+        }
         t.price = root.get("price") instanceof Double price && price >= 0 ? price.intValue() : 0;
         t.baseStorage = root.get("base_storage_slots") instanceof Double b && b >= 0 ? b.intValue() : 0;
         t.hullLength = root.get("hull_length") instanceof Double l && l > 0 && l < 1000 ? l : 0.0;
@@ -703,6 +712,9 @@ public final class ShipTypes {
         t.line = bare.line;
         t.tier = bare.tier;
         t.upgradeTo = bare.upgradeTo;
+        t.design = bare.design;
+        t.carvings = bare.carvings;
+        t.carvingAt = bare.carvingAt;
         t.price = bare.price;
         t.baseStorage = bare.baseStorage;
         t.hullLength = bare.hullLength;

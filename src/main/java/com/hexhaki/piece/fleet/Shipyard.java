@@ -53,17 +53,31 @@ public final class Shipyard {
     private Shipyard() {
     }
 
-    /** Every hull a yard builds: the pirates' line from its smallest, then the Marines'. */
+    /** The sizes a yard builds in (a hull's tier): 1 to this. */
+    public static final int SIZES = 3;
+
+    /** Every hull a yard builds, size by size from the smallest: the pirates', the Marines', then the captains' designs of that size. */
     public static List<String> hulls() {
         List<String> out = new ArrayList<>();
-        for (String side : new String[] {"pirate", "marine"}) {
-            for (int tier = 1; tier <= 3; tier++) {
+        for (int tier = 1; tier <= SIZES; tier++) {
+            for (int kind = 0; kind < 3; kind++) {
                 for (String id : ShipTypes.IDS) {
                     ShipType t = ShipTypes.get(id);
-                    if (t.side.equals(side) && t.tier == tier) {
+                    if (t.tier == tier && (t.design ? 2 : "pirate".equals(t.side) ? 0 : 1) == kind) {
                         out.add(id);
                     }
                 }
+            }
+        }
+        return out;
+    }
+
+    /** The hulls {@code ship} can be made into (Shipwright.DESIGN, server/ShipyardServer.design): every other of her size, as {@link #hulls} lists them. */
+    public static List<String> designs(ShipType ship) {
+        List<String> out = new ArrayList<>();
+        for (String id : hulls()) {
+            if (!id.equals(ship.bare.id) && ShipTypes.get(id).tier == ship.bare.tier) {
+                out.add(id);
             }
         }
         return out;
