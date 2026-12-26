@@ -630,22 +630,20 @@ public final class FxPreview {
                     if (!MaguShots.shot(sink, eye, move)) { // 3.1.3: the Magma fruit's (tools/preview/MaguShots)
                         if (!WarlordShots.shot(sink, eye, move) && !HieShots.shot(sink, eye, move)) { // 3.1.9: the Ice fruit's (tools/preview/HieShots)
                             if (!NikaShots.shot(sink, eye, move)) { // 3.2.6: the Nika fruit's (tools/preview/NikaShots)
-                                if (!NoroShots.shot(sink, eye, move)) { // 3.3.4: the Noro fruit's (tools/preview/NoroShots)
-                                    if (!SupaShots.shot(sink, eye, move)) { // 3.3.5: the Supa fruit's (tools/preview/SupaShots)
-                                        if (!HoroShots.shot(sink, eye, move)) { // 3.3.6: the Horo fruit's (tools/preview/HoroShots)
-                                            if (!ItoShots.shot(sink, eye, move)) { // 3.3.7: the Ito fruit's (tools/preview/ItoShots)
-                                                if (!MochiShots.shot(sink, eye, move)) { // 3.5.5: the Mochi fruit's (tools/preview/MochiShots)
-                                                    if (!IronShots.shot(sink, eye, move)) { // 3.5.8: Iron Fist's (tools/preview/IronShots)
-                                                        if (!SoruShots.shot(sink, eye, move)) { // 5.2.8: the Soru fruit's (tools/preview/SoruShots)
-                                                            if (!SixShots.shot(sink, eye, move) && !LegShots.shot(sink, eye, move)) { // Six Powers', Black Leg's
-                                                                if (!KrakenShots.shot(sink, eye, move)) { // 5.6.7: the Kraken's (tools/preview/KrakenShots)
-                                                                    if (!ClashShots.shot(sink, eye, move)) { // 6.2.6: the clashes' (tools/preview/ClashShots)
-                                                                        if (!UshiShots.shot(sink, eye, move)) { // 6.2.7: the Ushi fruit's (tools/preview/UshiShots)
-                                                                            if (!MeraShots.shot(sink, eye, move)) { // the Mera fruit's (tools/preview/MeraShots)
-                                                                                if (!PhoenixShots.shot(sink, eye, move)) { // the Phoenix fruit's (tools/preview/PhoenixShots)
-                                                                                    if (!JikiShots.shot(sink, eye, move)) { // the Jiki fruit's (tools/preview/JikiShots)
-                                                                                        PikaShots.shot(sink, eye, move); // the Light fruit's rework (tools/preview/PikaShots)
-                                                                                    }
+                                if (!SupaShots.shot(sink, eye, move)) { // 3.3.5: the Supa fruit's (tools/preview/SupaShots)
+                                    if (!HoroShots.shot(sink, eye, move)) { // 3.3.6: the Horo fruit's (tools/preview/HoroShots)
+                                        if (!ItoShots.shot(sink, eye, move)) { // 3.3.7: the Ito fruit's (tools/preview/ItoShots)
+                                            if (!MochiShots.shot(sink, eye, move)) { // 3.5.5: the Mochi fruit's (tools/preview/MochiShots)
+                                                if (!IronShots.shot(sink, eye, move)) { // 3.5.8: Iron Fist's (tools/preview/IronShots)
+                                                    if (!SoruShots.shot(sink, eye, move)) { // 5.2.8: the Soru fruit's (tools/preview/SoruShots)
+                                                        if (!SixShots.shot(sink, eye, move) && !LegShots.shot(sink, eye, move)) { // Six Powers', Black Leg's
+                                                            if (!KrakenShots.shot(sink, eye, move)) { // 5.6.7: the Kraken's (tools/preview/KrakenShots)
+                                                                if (!ClashShots.shot(sink, eye, move)) { // 6.2.6: the clashes' (tools/preview/ClashShots)
+                                                                    if (!UshiShots.shot(sink, eye, move)) { // 6.2.7: the Ushi fruit's (tools/preview/UshiShots)
+                                                                        if (!MeraShots.shot(sink, eye, move)) { // the Mera fruit's (tools/preview/MeraShots)
+                                                                            if (!PhoenixShots.shot(sink, eye, move)) { // the Phoenix fruit's (tools/preview/PhoenixShots)
+                                                                                if (!JikiShots.shot(sink, eye, move)) { // the Jiki fruit's (tools/preview/JikiShots)
+                                                                                    PikaShots.shot(sink, eye, move); // the Light fruit's rework (tools/preview/PikaShots)
                                                                                 }
                                                                             }
                                                                         }

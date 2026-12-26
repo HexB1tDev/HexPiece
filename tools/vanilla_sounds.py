@@ -111,14 +111,6 @@ VANILLA = {
     "gear5_coil": [("entity.slime.squish", 1.0, 0.7)],
     "gear5_sky_bounce": [("block.slime_block.fall", 1.0, 0.8)],
     "gear5_rubber_world": [("block.slime_block.place", 1.0, 0.7)],
-    # the Noro Noro no Mi (slow beams)
-    "piece.noro.photon": [("block.beacon.power_select", 1.0, 1.2)],
-    "piece.noro.beam": [("block.beacon.ambient", 1.0, 1.2)],
-    "piece.noro.slow": [("block.amethyst_block.resonate", 1.0, 0.6)],
-    "piece.noro.store": [("block.beacon.activate", 1.0, 1.1)],
-    "piece.noro.release": [("block.beacon.deactivate", 1.0, 1.1)],
-    "piece.noro.mirror": [("block.amethyst_block.chime", 1.0, 0.8)],
-    "piece.noro.field": [("block.portal.ambient", 0.6, 1.4)],
     # the Supa Supa no Mi (blades)
     "piece.supa.swish": [("entity.player.attack.sweep", 1.0, 1.1)],
     "piece.supa.draw": [("item.armor.equip_iron", 1.0, 1.1)],

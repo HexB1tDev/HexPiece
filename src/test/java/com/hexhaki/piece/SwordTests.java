@@ -1241,6 +1241,7 @@ public final class SwordTests {
         // the Mera Mera no Mi's own (tools/fruit_sounds.py; what it shares with others is Minecraft's)
         fruitSounds("mera", com.hexhaki.piece.mera.MeraSounds.EVENTS, 15);
         fruitSounds("suna", com.hexhaki.piece.suna.SunaSounds.EVENTS, 17);
+        fruitSounds("noro", com.hexhaki.piece.noro.NoroSounds.EVENTS, 18);
         // 3.1.9: the Hie Hie no Mi's (tools/hie_sounds.py)
         webSounds("hie", com.hexhaki.piece.hie.HieSounds.EVENTS, 11);
         // 3.2.3: the Nika fruit's transformation drums (tools/gear_sounds.py)
@@ -1248,8 +1249,6 @@ public final class SwordTests {
         // 3.4.9 (the owner: "we also need a sound redesign for most of the abilities ... mostly like cartoony sounds, so go get them from
         // the web"): the original's Gear 5 events play CC0 recordings (tools/gear_sounds.py, sounds/piece/nika)
         redone("nika", com.hexhaki.piece.gear.GearSounds.REDONE, 10);
-        // 3.3.4: the Noro Noro no Mi's (tools/noro_sounds.py; the first 3.3.4 push borrowed the mod's own clips: replaced)
-        webSounds("noro", com.hexhaki.piece.noro.NoroSounds.EVENTS, 11);
         // 3.3.5: the Supa Supa no Mi's (tools/supa_sounds.py)
         webSounds("supa", com.hexhaki.piece.supa.SupaSounds.EVENTS, 7);
         // 3.3.6: the Horo Horo no Mi's (tools/horo_sounds.py)

@@ -11,33 +11,42 @@
 package com.hexhaki.piece.noro;
 
 /**
- * 3.3.4: the Noro Noro no Mi's own sound events ({@code hexhaki:piece.noro.*}, the merged sounds.json), every clip a CC0 recording from
- * Freesound.org cut by tools/noro_sounds.py (sounds/piece/noro, credited in its SOURCES.txt), broadband with no pitched line. (The first
- * 3.3.4 push borrowed the mod's own clips while Freesound refused that session: replaced.) Pure: names only (PieceSounds registers
- * them; the beam is a loop the client plays while it shines).
+ * The Noro Noro no Mi's own sound events ({@code hexhaki:piece.noro.*}): their clips in sounds/piece/noro (tools/fruit_sounds.py). Pure:
+ * names only (PieceSounds registers them; the beam and the wave are loops the client plays while they pour).
  */
 public final class NoroSounds {
     private NoroSounds() {
     }
 
-    /** A burst of Noroma photons let go (the tap, each of the spread's). */
+    /** A burst of Noroma photons let go, a push on a mirror, a field shut. */
     public static final String PHOTON = "piece.noro.photon";
     /** The steady beam: a loop while RMB is held. */
     public static final String BEAM = "piece.noro.beam";
+    /** Noroma Spread: a loop while Z is held. */
+    public static final String SPREAD = "piece.noro.spread";
     /** Something caught by the photons, slowing down. */
     public static final String SLOW = "piece.noro.slow";
-    /** A blow held back on a slowed body (a soft muffled thud). */
+    /** A blow held back on a slowed body. */
     public static final String STORE = "piece.noro.store";
-    /** The stored blows landing all at once. */
+    /** The held blows landing all at once. */
     public static final String RELEASE = "piece.noro.release";
-    /** The Noroma Mirror forming, and a shot turned back off it. */
+    /** The Noroma Mirror opening. */
     public static final String MIRROR = "piece.noro.mirror";
-    /** The Slow Field's dome rising. */
+    /** Something thrown back off it. */
+    public static final String STRIKE = "piece.noro.strike";
+    /** Its glass breaking. */
+    public static final String SHATTER = "piece.noro.shatter";
+    /** The Slow Field opening. */
     public static final String FIELD = "piece.noro.field";
+    /** The Slow Field called back. */
+    public static final String FOLD = "piece.noro.fold";
+    /** Time's Up: the fingers. */
+    public static final String SNAP = "piece.noro.snap";
 
     /** Every event and its clips (assets/hexhaki/sounds/piece/noro/{clip}.ogg). */
     public static final String[][] EVENTS = {
-        {PHOTON, "photon1", "photon2"}, {BEAM, "beam"}, {SLOW, "slow1", "slow2"}, {STORE, "store1", "store2"},
-        {RELEASE, "release1"}, {MIRROR, "mirror1", "mirror2"}, {FIELD, "field1"},
+        {PHOTON, "photon1", "photon2"}, {BEAM, "beam"}, {SPREAD, "spread"}, {SLOW, "slow1", "slow2"}, {STORE, "store1", "store2", "store3"},
+        {RELEASE, "release1", "release2"}, {MIRROR, "mirror"}, {STRIKE, "strike1", "strike2"}, {SHATTER, "shatter"}, {FIELD, "field"}, {FOLD, "fold"},
+        {SNAP, "snap"},
     };
 }

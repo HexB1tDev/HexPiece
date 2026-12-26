@@ -34,24 +34,23 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 3.3.4 (the owner: "Targets hit by Noroma photons—including people, objects, or projectiles like cannonballs—move in extreme slow motion
- * for 30 seconds before returning to normal speed"; "While a target is slowed, kinetic energy from strikes accumulates without
- * immediately taking effect, then releases all at once when the 30-second timer ends"): the Noro Noro no Mi's slowdown.
+ * The Noro Noro no Mi's slowdown: whatever Noroma photons hit, people, creatures or shots, moves in extreme slow motion for 30 seconds;
+ * what strikes it in that time adds up without taking effect and lands all at once when the time is over.
  *
  * <ul>
- *   <li>A living body is slowed in time, never stunned (4.8.3, the owner: "it's currently stunning everything when in reality it's
- *       just meant to slow them down, like slow time like of the creature's hit ... it shouldn't stun them completely"): a creature
- *       lives one tick in {@link #TIME} (it walks, turns, attacks, jumps and falls as ever, only {@link #TIME} times slower); a
- *       player, who moves themself, walks at {@link #PLAYER_SLOWNESS}'s pace and floats down.</li>
+ *   <li>A living body is slowed in time, never stunned: a creature lives one tick in {@link #TIME} (it walks, turns, attacks, jumps and
+ *       falls as ever, only {@link #TIME} times slower); a player, who moves themself, walks at {@link #PLAYER_SLOWNESS}'s pace and floats
+ *       down.</li>
  *   <li>A projectile (an arrow, a fireball, a trident...): it hangs in the air, crawling along its way at {@link #CRAWL} of its speed
  *       without falling, until the slowdown ends and it flies on at its full speed again.</li>
  *   <li>Delayed Kinetic Force: every blow a slowed body takes from someone (any attacker's: blades, fists, arrows, moves) does nothing
- *       yet: its damage and its push add up (each shown as a small pink flash), and all land at once when the slowdown ends or the
- *       user calls Time's Up, as a burst of photons (the Conqueror's lightning out of it with the user's Haki: POINT ONE). At most
- *       {@link #MOST_SHARE} of its health and {@link #MOST_DAMAGE} (never a one-hit kill from full health).</li>
+ *       yet: its damage and its push add up, each hanging on the body as a dent of light where it landed, and all land at once when the
+ *       slowdown ends or the user calls Time's Up, as a burst of photons (the Conqueror's lightning out of it with the user's Haki). At
+ *       most {@link #MOST_SHARE} of its health and {@link #MOST_DAMAGE} (never a one-hit kill from full health). A share of a release
+ *       strikes everybody close by ({@link #SHOCK}).</li>
  * </ul>
- * Everyone sees it: one S2CUoFx (SLOW) names the body and how long; the clients draw its photon rings and keep a slowed projectile's
- * crawl in step themselves.
+ * Everyone sees it: one S2CUoFx (SLOW) names the body and how long; the clients draw its dial and its held blows and keep a slowed
+ * projectile's crawl in step themselves.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class NoroSlow {
@@ -203,11 +202,43 @@ public final class NoroSlow {
         if (user != null) {
             NoroMoves.sounds(user, middle, NoroSounds.RELEASE, 0.8F + size * 0.6F, 1.05F - size * 0.15F, 2, 6);
             ConquerorAura.exploded(user, s.level, middle, 2.0 + 3.0 * size);
+            shock(user, body, middle, damage * SHOCK, shockReach(size), size);
         }
     }
 
-    /** Time's Up: every slowdown {@code user} put on ends now, its blows landing at once. Returns how many. */
-    static int timesUp(ServerPlayer user) {
+    /** How far a release throws what is round it, and how hard, of its own damage. */
+    static final float SHOCK = 0.35F;
+
+    public static double shockReach(double size) {
+        return 1.5 + 2.0 * size;
+    }
+
+    /** A release goes off among others: a share of it on everybody close by. Whoever is slowed holds it back with the rest of their blows. */
+    private static void shock(ServerPlayer user, LivingEntity body, Vec3 middle, float damage, double reach, double size) {
+        if (damage < 0.5F) {
+            return;
+        }
+        for (LivingEntity near : PikaMoves.foes(user, middle, reach)) {
+            if (near == body) {
+                continue;
+            }
+            boolean held = slowed(near);
+            near.m_6469_(StyleCombat.of(user), damage);
+            if (!held && !com.hexhaki.piece.boss.BossGuard.immovable(near)) {
+                Vec3 way = near.m_20182_().m_82546_(body.m_20182_());
+                double flat = Math.max(0.2, Math.sqrt(way.f_82479_ * way.f_82479_ + way.f_82481_ * way.f_82481_));
+                double push = 0.4 + 0.7 * size;
+                near.m_20334_(way.f_82479_ / flat * push, 0.25 + 0.25 * size, way.f_82481_ / flat * push);
+                near.f_19864_ = true;
+            }
+        }
+    }
+
+    /**
+     * Time's Up at {@code from}: every slowdown {@code user} put on ends as the shell of light reaches it (noro/PhotonArt.SNAP_SPEED), its
+     * blows landing at once. Returns how many.
+     */
+    static int timesUp(ServerPlayer user, Vec3 from) {
         List<Slow> mine = new ArrayList<>();
         for (Slow s : SLOWED.values()) {
             if (s.user == user) {
@@ -215,9 +246,19 @@ public final class NoroSlow {
             }
         }
         for (Slow s : mine) {
-            end(s, true);
+            int when = when(s.body.m_20182_().m_82554_(from));
+            NoroMoves.later(user, when, () -> {
+                if (SLOWED.get(s.body.m_19879_()) == s) {
+                    end(s, true);
+                }
+            });
         }
         return mine.size();
+    }
+
+    /** How long Time's Up takes to reach somebody {@code away} blocks off (ticks): the shell's own pace, never long. */
+    public static int when(double away) {
+        return 1 + (int) Math.min(15.0, away / com.hexhaki.piece.noro.PhotonArt.SNAP_SPEED);
     }
 
     /**
@@ -243,7 +284,7 @@ public final class NoroSlow {
         }
         LivingEntity body = event.getEntity();
         // the server's alone: a client's own swing posts this event too (LivingEntity.hurt on the client), and in one game the client
-        // shares SLOWED with the built-in server: a client body found there sent packets from the client's world (the owner's crash)
+        // shares SLOWED with the built-in server: a client body found there would send packets from the client's world
         if (!(body.m_9236_() instanceof ServerLevel)) {
             return;
         }
@@ -265,7 +306,7 @@ public final class NoroSlow {
         PieceNetwork.around(body, new S2CUoFx(NoroMoves.STORE, body.m_19879_(), attacker.m_19879_(), at.f_82479_, at.f_82480_, at.f_82481_,
             (float) flat.f_82479_, 0, (float) flat.f_82481_, s.blows, 0, 0, 0, 0));
         s.level.m_6263_(null, at.f_82479_, at.f_82480_, at.f_82481_, com.hexhaki.piece.PieceSounds.event(NoroSounds.STORE),
-            net.minecraft.sounds.SoundSource.PLAYERS, 0.5F, 1.4F + Math.min(0.5F, s.blows * 0.05F));
+            net.minecraft.sounds.SoundSource.PLAYERS, 0.9F, 0.9F + Math.min(0.5F, s.blows * 0.05F)); // each blow held a little higher
     }
 
     /**

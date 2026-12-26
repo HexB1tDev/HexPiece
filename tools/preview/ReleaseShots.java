@@ -170,30 +170,16 @@ public final class ReleaseShots {
         return out;
     }
 
-    /** A quad whose corners differ, in pieces small enough to show it. */
+    /** A quad whose corners differ in colour, blended across it as the game's own shader does. */
     static void soft(People.Canvas to, double[] q, int[] c, double[] eye) {
-        int n = c[0] == c[1] && c[1] == c[2] && c[2] == c[3] ? 1 : 5;
-        for (int a = 0; a < n; a++) {
-            for (int b = 0; b < n; b++) {
-                double[][] p = new double[4][3];
-                double[] sum = new double[4];
-                for (int k = 0; k < 4; k++) {
-                    double u = (a + (k == 1 || k == 2 ? 1 : 0)) / (double) n;
-                    double v = (b + (k > 1 ? 1 : 0)) / (double) n;
-                    double[] share = {(1 - u) * (1 - v), u * (1 - v), u * v, (1 - u) * v};
-                    for (int m = 0; m < 4; m++) {
-                        for (int j = 0; j < 3; j++) {
-                            p[k][j] += share[m] * (q[m * 3 + j] + eye[j]);
-                        }
-                        for (int j = 0; j < 4; j++) {
-                            sum[j] += share[m] * (c[m] >>> 24 - 8 * j & 255) / 4.0;
-                        }
-                    }
-                }
-                to.alpha = sum[0] / 255.0;
-                to.quad(p, null, null, (int) sum[1] << 16 | (int) sum[2] << 8 | (int) sum[3], false);
+        double[][] p = new double[4][3];
+        for (int k = 0; k < 4; k++) {
+            for (int j = 0; j < 3; j++) {
+                p[k][j] = q[k * 3 + j] + eye[j];
             }
         }
+        to.blended(p[0], p[1], p[2], c[0], c[1], c[2]);
+        to.blended(p[0], p[2], p[3], c[0], c[2], c[3]);
     }
 
     private static final List<String> PARTS = List.of("body", "head", "rightArm", "leftArm");

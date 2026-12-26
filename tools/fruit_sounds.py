@@ -231,6 +231,41 @@ FRUITS = {
         "piece.suna.flight": ({"flight": 1.0}, 1.0, 24),
         "piece.suna.stream": ({"stream": 1.0}, 0.5, 24),
     }),
+    # the Noro Noro no Mi: a burst of photons, the beam and the wave held; something slowing down like a tape stopped by hand; a blow held
+    # back, all of them landing at once; the mirror opening, struck, broken; the field spreading and drawn back in; the fingers
+    "noro": ({
+        "photon1": (MOVE, 0, 0.3, [layer("photon_1", 0.0, 0.75), layer("pane_1", 0.0, 0.5, -9.0, speed=1.5, low=-8.0)]),
+        "photon2": (MOVE, 0, 0.3, [layer("photon_1", 0.0, 0.75, speed=0.9), layer("pane_1", 0.0, 0.5, -9.0, speed=1.4, low=-8.0)]),
+        "beam": (LOOP, 0.5, 0, [layer("beam_1", 0.2, 3.9, low=-9.0), layer("beam_1", 0.2, 3.9, speed=1.9, low=-9.0)]),
+        "spread": (LOOP, 0.4, 0, [layer("beam_1", 0.2, 3.9, speed=0.8, low=-9.0), layer("beam_1", 0.2, 3.9, -3.0, speed=1.4, low=-9.0), layer("field_1", 0.5, 1.9, -1.0, speed=0.72, low=-5.0)]),
+        "slow1": (MOVE, 0, 0.5, [layer("slow_1", 0.0, 1.6, low=-6.0)]),
+        "slow2": (MOVE, 0, 0.5, [layer("slow_1", 0.0, 1.6, low=-6.0, speed=1.12)]),
+        "store1": (MOVE, 0, 0.25, [layer("store_1", 0.0, 0.6, low=-4.0), layer("strike_1", 0.0, 0.3, -10.0, speed=0.8, below=6000.0)]),
+        "store2": (MOVE, 0, 0.25, [layer("store_1", 0.0, 0.6, low=-4.0, speed=1.1), layer("strike_1", 0.0, 0.3, -10.0, speed=0.9, below=6000.0)]),
+        "store3": (MOVE, 0, 0.25, [layer("store_1", 0.0, 0.6, low=-4.0, speed=0.9), layer("strike_1", 0.0, 0.3, -10.0, speed=0.72, below=6000.0)]),
+        "release1": (BLAST, 0, 0.8, [layer("release_1", 0.73, 2.9, low=-3.0), layer("pane_1", 0.0, 1.1, -5.0)]),
+        "release2": (BLAST, 0, 0.8, [layer("release_1", 0.73, 2.9, low=-3.0, speed=0.9), layer("pane_1", 0.0, 1.1, -5.0, speed=0.9)]),
+        "mirror": (MOVE, 0, 0.4, [layer("pane_1", 0.0, 1.1, low=-4.0), layer("mirror_1", 0.0, 0.9, -9.0, speed=0.5, below=6000.0)]),
+        "strike1": (MOVE, 0, 0.25, [layer("strike_1", 0.0, 0.6, below=8000.0), layer("store_1", 0.0, 0.4, -5.0, speed=1.3)]),
+        "strike2": (MOVE, 0, 0.25, [layer("strike_1", 0.0, 0.6, below=8000.0, speed=0.88), layer("store_1", 0.0, 0.4, -5.0, speed=1.2)]),
+        "shatter": (BLAST, 0, 0.5, [layer("shatter_1", 0.0, 1.5, below=11000.0), layer("pane_1", 0.0, 0.8, -5.0, speed=0.85)]),
+        "field": (BLAST, 0, 0.7, [layer("pane_1", 0.0, 1.1, speed=0.62, low=-3.0), layer("field_1", 0.6, 1.95, -2.0, 0.05, fin=0.15, fout=0.5, low=-3.0)]),
+        "fold": (MOVE, 0, 0.1, [layer("fold_1", 0.1, 1.08, speed=1.9, low=-3.0, below=9000.0)]),
+        "snap": (MOVE, 0, 0.35, [layer("snap_1", 0.0, 0.5), layer("photon_1", 0.0, 0.75, -9.0, 0.03, speed=0.7)]),
+    }, {
+        "piece.noro.photon": ({"photon1": 1.0, "photon2": 1.0}, 1.0, 32),
+        "piece.noro.beam": ({"beam": 1.0}, 1.0, 40),
+        "piece.noro.spread": ({"spread": 1.0}, 1.0, 40),
+        "piece.noro.slow": ({"slow1": 1.0, "slow2": 1.0}, 0.9, 32),
+        "piece.noro.store": ({"store1": 1.0, "store2": 1.0, "store3": 1.0}, 1.0, 24),
+        "piece.noro.release": ({"release1": 1.0, "release2": 1.0}, 1.0, 64),
+        "piece.noro.mirror": ({"mirror": 1.0}, 1.0, 32),
+        "piece.noro.strike": ({"strike1": 1.0, "strike2": 1.0}, 1.0, 32),
+        "piece.noro.shatter": ({"shatter": 1.0}, 1.0, 48),
+        "piece.noro.field": ({"field": 1.0}, 1.0, 48),
+        "piece.noro.fold": ({"fold": 1.0}, 1.0, 40),
+        "piece.noro.snap": ({"snap": 1.0}, 1.0, 40),
+    }),
     # a held Conqueror's release going off (haki/ConquerorMix): one blast, its low end and the Conqueror's thunder in a single clip, the hit
     # on the tick the drawn-in will goes off (haki/ReleaseRules.DRAWN), and over before the shortest cooldown lets another one out
     "release": ({

@@ -11,7 +11,7 @@
 package com.hexhaki.piece.noro;
 
 /**
- * 3.3.4: the Noroma Mirror's flat square in the air (server/NoroMoves places it, client/noro/NoroFx draws it): pure geometry, the same on
+ * The Noroma Mirror's flat square in the air (server/NoroMoves places it, client/noro/NoroFx draws it): pure geometry, the same on
  * the server and every client, so a photon beam and a turned-back shot bounce off it the same way everywhere.
  */
 public final class NoroMirror {

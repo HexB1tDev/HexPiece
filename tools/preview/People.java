@@ -209,6 +209,86 @@ final class People {
             }
         }
 
+        /** A triangle (world corners) whose colours, their alpha with them, run from corner to corner, perspective-correct. */
+        void blended(double[] a, double[] b, double[] c, int ca, int cb, int cc) {
+            double[][] in = {this.seen(a), this.seen(b), this.seen(c)};
+            int[] of = {ca, cb, cc};
+            java.util.List<double[]> cut = new java.util.ArrayList<>();
+            for (int i = 0; i < 3; i++) {
+                double[] p = in[i];
+                double[] q = in[(i + 1) % 3];
+                if (p[2] >= NEAR) {
+                    cut.add(tinted(p, of[i], q, of[i], 0.0));
+                }
+                if (p[2] >= NEAR != q[2] >= NEAR) {
+                    cut.add(tinted(p, of[i], q, of[(i + 1) % 3], (NEAR - p[2]) / (q[2] - p[2])));
+                }
+            }
+            for (int i = 1; i + 1 < cut.size(); i++) {
+                this.spread(cut.get(0), cut.get(i), cut.get(i + 1));
+            }
+        }
+
+        /** The point {@code k} of the way from {@code p} to {@code q}, and its colour: x, y, z, alpha, red, green, blue. */
+        private static double[] tinted(double[] p, int cp, double[] q, int cq, double k) {
+            double[] out = new double[7];
+            for (int i = 0; i < 3; i++) {
+                out[i] = p[i] + (q[i] - p[i]) * k;
+            }
+            for (int i = 0; i < 4; i++) {
+                int s = 24 - 8 * i;
+                out[3 + i] = (cp >>> s & 255) * (1.0 - k) + (cq >>> s & 255) * k;
+            }
+            return out;
+        }
+
+        private void spread(double[] a, double[] b, double[] c) {
+            double ax = this.w * 0.5 + a[0] / a[2] * this.focal;
+            double ay = this.h * 0.5 - a[1] / a[2] * this.focal;
+            double bx = this.w * 0.5 + b[0] / b[2] * this.focal;
+            double by = this.h * 0.5 - b[1] / b[2] * this.focal;
+            double cx = this.w * 0.5 + c[0] / c[2] * this.focal;
+            double cy = this.h * 0.5 - c[1] / c[2] * this.focal;
+            double area = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay);
+            if (Math.abs(area) < 1e-9) {
+                return;
+            }
+            int x0 = (int) Math.max(0, Math.floor(Math.min(ax, Math.min(bx, cx))));
+            int x1 = (int) Math.min(this.w - 1, Math.ceil(Math.max(ax, Math.max(bx, cx))));
+            int y0 = (int) Math.max(0, Math.floor(Math.min(ay, Math.min(by, cy))));
+            int y1 = (int) Math.min(this.h - 1, Math.ceil(Math.max(ay, Math.max(by, cy))));
+            for (int y = y0; y <= y1; y++) {
+                for (int x = x0; x <= x1; x++) {
+                    double px = x + 0.5;
+                    double py = y + 0.5;
+                    double k1 = ((px - ax) * (cy - ay) - (cx - ax) * (py - ay)) / area;
+                    double k2 = ((bx - ax) * (py - ay) - (px - ax) * (by - ay)) / area;
+                    double k0 = 1.0 - k1 - k2;
+                    if (k0 < 0 || k1 < 0 || k2 < 0) {
+                        continue;
+                    }
+                    double z = 1.0 / (k0 / a[2] + k1 / b[2] + k2 / c[2]);
+                    int at = y * this.w + x;
+                    if (z > this.depth[at] + 1e-7) {
+                        continue;
+                    }
+                    double m0 = k0 / a[2] * z;
+                    double m1 = k1 / b[2] * z;
+                    double m2 = k2 / c[2] * z;
+                    double alpha = (m0 * a[3] + m1 * b[3] + m2 * c[3]) / 255.0;
+                    if (alpha < 0.004) {
+                        continue;
+                    }
+                    if (alpha > 0.5) {
+                        this.depth[at] = z;
+                    }
+                    for (int i = 0; i < 3; i++) {
+                        this.rgb[at * 3 + i] = this.rgb[at * 3 + i] * (1.0 - alpha) + (m0 * a[4 + i] + m1 * b[4 + i] + m2 * c[4 + i]) * alpha * this.warm[i];
+                    }
+                }
+            }
+        }
+
         private void fill(double[] a, double[] b, double[] c, BufferedImage skin, int tint, double shade) {
             double[][] v = {a, b, c};
             double[] sx = new double[3];

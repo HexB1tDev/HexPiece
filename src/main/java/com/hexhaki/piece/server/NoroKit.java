@@ -28,11 +28,13 @@ public final class NoroKit extends FruitKit {
         "Held, a large cone of photons pours out ahead: everything caught in it is slowed.");
     public static final FruitMove MIRROR = new FruitMove("Noroma Mirror", "[X]", 0, "noro_mirror",
         "A mirror stands in the air for a few seconds: shots that hit it are turned back, slowed, and the fruit's own photons"
-            + " bounce off it.");
+            + " bounce off it. [X] again sends it flying ahead: it slows whoever it passes over and breaks on what stops it.");
     public static final FruitMove TIMES_UP = new FruitMove("Time's Up", "[C]", 0, "noro_timesup",
-        "A snap of the fingers: every slowdown ends, and every blow it held back lands at once.");
+        "A snap of the fingers: every slowdown ends, the nearest first, and every blow it held back lands at once, shaking whoever"
+            + " stands close.");
     public static final FruitMove FIELD = new FruitMove("Slow Field", "[V]", 0, "noro_field",
-        "A dome of photons for 8 seconds: whatever comes into it is slowed, and shots stop in the air.");
+        "A dome of photons for 8 seconds: whatever comes into it is slowed, and shots stop in the air. [V] again calls it back: it"
+            + " falls in on its middle and drags everybody in it along.");
     public static final FruitMove KINETIC = new FruitMove("Delayed Kinetic Force", "passive", 0, null,
         "Blows on a slowed body do nothing yet: their damage and their push add up, and all land at once when its slowdown ends.");
     public static final List<FruitMove> MOVES = List.of(PHOTON, SPREAD, MIRROR, TIMES_UP, FIELD, KINETIC);
@@ -52,7 +54,7 @@ public final class NoroKit extends FruitKit {
     public void action(ServerPlayer player, int kind, int ability, int flags) {
         switch (kind) {
             case 0 -> NoroMoves.press(player, ability);
-            case 1 -> NoroMoves.pressUp(player, ability); // 3.4.2: Noroma Spread is held
+            case 1 -> NoroMoves.pressUp(player, ability); // Noroma Spread is held
             case 3 -> NoroMoves.use(player);
             case 4 -> NoroMoves.useUp(player);
             default -> {

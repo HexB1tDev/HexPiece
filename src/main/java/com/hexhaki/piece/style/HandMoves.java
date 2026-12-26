@@ -421,6 +421,24 @@ public final class HandMoves {
     static final double[][] SUPA_WHIRL = {{0, 0, 0, 0, 0, 0, 0}, {4, -0.36, 0.02, 0.06, 4, 42, 14}, {7, 0.30, 0.08, -0.16, 0, -36, -12},
         {31, 0.30, 0.08, -0.16, 0, -36, -12}, {33, 0.40, 0.10, -0.12, 4, -50, -24}, {43, 0, 0, 0, 0, 0, 0}};
 
+    /**
+     * The Noro Noro no Mi (tools/noro_anims.py): drawn back and thrust to the middle of the view for a burst (3); held there for the beam
+     * and the wave, thrown up off it at the end; the mirror drawn from low on the left up to the right (6), pushed away (3); the fingers
+     * snapped high on the right (4); flung out to the side for the field (5), out and closing for its recall.
+     */
+    static final double[][] NORO_PHOTON = {{0, 0, 0, 0, 0, 0, 0}, {2, 0.08, -0.03, 0.12, -6, -8, -8}, {3.4, -0.2, 0.08, -0.32, 6, 14, 0}, {5, -0.18, 0.14, -0.24, 16, 12, 0},
+        {11, 0, 0, 0, 0, 0, 0}};
+    static final double[][] NORO_HOLD = {{0, 0, 0, 0, 0, 0, 0}, {2, 0.08, -0.03, 0.1, -6, -8, -8}, {5, -0.18, 0.02, -0.26, 2, 14, 0}};
+    static final double[][] NORO_END = {{0, -0.18, 0.02, -0.26, 2, 14, 0}, {2, -0.06, 0.16, -0.12, 26, 4, -4}, {11, 0, 0, 0, 0, 0, 0}};
+    static final double[][] NORO_MIRROR = {{0, 0, 0, 0, 0, 0, 0}, {3, -0.34, -0.06, -0.12, -8, 34, 16}, {6, 0.04, 0.22, -0.24, 20, -10, -14}, {9, 0.05, 0.2, -0.22, 18, -12, -14},
+        {17, 0, 0, 0, 0, 0, 0}};
+    static final double[][] NORO_SNAP = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.02, 0.24, -0.08, 34, 0, -6}, {4, 0.0, 0.19, -0.12, 20, 6, 14}, {9, 0.0, 0.18, -0.11, 20, 5, 12},
+        {17, 0, 0, 0, 0, 0, 0}};
+    static final double[][] NORO_FIELD = {{0, 0, 0, 0, 0, 0, 0}, {3, -0.26, 0.02, -0.08, 0, 32, 12}, {5.5, 0.22, 0.1, -0.12, 8, -30, -18}, {12, 0.2, 0.06, -0.1, 4, -28, -16},
+        {21, 0, 0, 0, 0, 0, 0}};
+    static final double[][] NORO_FOLD = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.22, 0.08, -0.12, 6, -30, -18}, {8, -0.24, 0.04, -0.2, 0, 26, 8}, {11, -0.25, 0.03, -0.2, 0, 27, 8},
+        {17, 0, 0, 0, 0, 0, 0}};
+
     record Move(double[][] track, double tremble) {
     }
 
@@ -600,6 +618,14 @@ public final class HandMoves {
             case "lucci_kamie" -> new Move(LUCCI_KAMIE, 0);
             case "lucci_cross_cut" -> new Move(LUCCI_CROSS, 0);
             // 6.7.9: the Suna Suna no Mi's (their tracks above)
+            case "noro_photon" -> new Move(NORO_PHOTON, 0);
+            case "noro_beam", "noro_spread" -> new Move(NORO_HOLD, 0.6);
+            case "noro_end" -> new Move(NORO_END, 0);
+            case "noro_mirror" -> new Move(NORO_MIRROR, 0);
+            case "noro_send" -> new Move(JAB, 0);
+            case "noro_snap" -> new Move(NORO_SNAP, 0);
+            case "noro_field" -> new Move(NORO_FIELD, 0);
+            case "noro_fold" -> new Move(NORO_FOLD, 0);
             case "suna_gather" -> new Move(SUNA_GATHER, 0.5);
             case "suna_spada" -> new Move(SUNA_SPADA, 0);
             case "suna_la_spada" -> new Move(SUNA_LA_SPADA, 0);

@@ -1066,11 +1066,12 @@
     "subtitle": "subtitles.hexhaki.piece.noro.photon",
     "sounds": [
       {
-        "name": "minecraft:block.beacon.power_select",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 1.2,
-        "attenuation_distance": 40
+        "name": "hexhaki:piece/noro/photon1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "hexhaki:piece/noro/photon2",
+        "attenuation_distance": 32
       }
     ]
   },
@@ -1078,10 +1079,7 @@
     "subtitle": "subtitles.hexhaki.piece.noro.beam",
     "sounds": [
       {
-        "name": "minecraft:block.beacon.ambient",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 1.2,
+        "name": "hexhaki:piece/noro/beam",
         "attenuation_distance": 40
       }
     ]
@@ -1090,11 +1088,14 @@
     "subtitle": "subtitles.hexhaki.piece.noro.slow",
     "sounds": [
       {
-        "name": "minecraft:block.amethyst_block.resonate",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.6,
-        "attenuation_distance": 40
+        "name": "hexhaki:piece/noro/slow1",
+        "volume": 0.9,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "hexhaki:piece/noro/slow2",
+        "volume": 0.9,
+        "attenuation_distance": 32
       }
     ]
   },
@@ -1102,11 +1103,16 @@
     "subtitle": "subtitles.hexhaki.piece.noro.store",
     "sounds": [
       {
-        "name": "minecraft:block.beacon.activate",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 1.1,
-        "attenuation_distance": 40
+        "name": "hexhaki:piece/noro/store1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/noro/store2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/noro/store3",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -1114,11 +1120,12 @@
     "subtitle": "subtitles.hexhaki.piece.noro.release",
     "sounds": [
       {
-        "name": "minecraft:block.beacon.deactivate",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 1.1,
-        "attenuation_distance": 40
+        "name": "hexhaki:piece/noro/release1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "hexhaki:piece/noro/release2",
+        "attenuation_distance": 64
       }
     ]
   },
@@ -1126,11 +1133,8 @@
     "subtitle": "subtitles.hexhaki.piece.noro.mirror",
     "sounds": [
       {
-        "name": "minecraft:block.amethyst_block.chime",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.8,
-        "attenuation_distance": 40
+        "name": "hexhaki:piece/noro/mirror",
+        "attenuation_distance": 32
       }
     ]
   },
@@ -1138,11 +1142,8 @@
     "subtitle": "subtitles.hexhaki.piece.noro.field",
     "sounds": [
       {
-        "name": "minecraft:block.portal.ambient",
-        "type": "event",
-        "volume": 0.6,
-        "pitch": 1.4,
-        "attenuation_distance": 40
+        "name": "hexhaki:piece/noro/field",
+        "attenuation_distance": 48
       }
     ]
   },
@@ -6783,6 +6784,55 @@
         "name": "hexhaki:piece/suna/stream",
         "volume": 0.5,
         "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.noro.spread": {
+    "subtitle": "subtitles.hexhaki.piece.noro.spread",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/noro/spread",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "piece.noro.strike": {
+    "subtitle": "subtitles.hexhaki.piece.noro.strike",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/noro/strike1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "hexhaki:piece/noro/strike2",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.noro.shatter": {
+    "subtitle": "subtitles.hexhaki.piece.noro.shatter",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/noro/shatter",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "piece.noro.fold": {
+    "subtitle": "subtitles.hexhaki.piece.noro.fold",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/noro/fold",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "piece.noro.snap": {
+    "subtitle": "subtitles.hexhaki.piece.noro.snap",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/noro/snap",
+        "attenuation_distance": 40
       }
     ]
   }

@@ -125,6 +125,11 @@ suna/SandMatter is what the sand is made of (spray, billow, dust, grain, pressed
 client/suna/SunaFx.floor; no track and no crack line along the floor any more, and only Ground Death changes the ground; a cut is sent with
 bx 1 when it flies (SunaMoves.soar); C again lets the vortex go, V again makes the pit erupt (SunaMoves.again); the vortex, the pit and the
 flight are loops (client/suna/SandSound); the attacks' clips are tools/suna_anims.py's, the pack's others straightened by
-tools/suna_bake.py; whole moves with tools/dev/moves.sh SandShots).
+tools/suna_bake.py; whole moves with tools/dev/moves.sh SandShots), Noro
+(1.6.6: noro/PhotonMatter is what the light is made of (front: a wavefront, bubble, billow, streak, mote, flare), noro/PhotonArt the moves;
+X again sends the mirror off, V again calls the field back (NoroMoves.again, asked before the rests); Time's Up reaches the slowed one after
+another (NoroSlow.when) and a release's share strikes those close by (NoroSlow.shock); held blows are kept per body by client/noro/NoroFx;
+clips by tools/noro_anims.py; whole moves with tools/dev/moves.sh PhotonShots, whose pictures now blend a piece's colours pixel by pixel as
+the game does (People.Canvas.blended): a shine across a grid runs along the cells' diagonals or it zigzags).
 A preview shows what the game draws, through the game's own camera and at its own speed: never a picture the game cannot make.
 Open: the rest.

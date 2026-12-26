@@ -32,7 +32,7 @@ public final class ClipTests {
     /** The longest clip a move plays unheld (ticks): its own pose and its return to rest. */
     static final int LONGEST = 40;
     /** Clips held until a button is let go, whose release plays the clip that ends them. */
-    static final Map<String, Set<String>> RELEASED = Map.of("SupaMoves", Set.of("supa_draw"), "NoroMoves", Set.of("pika_laser_charge"));
+    static final Map<String, Set<String>> RELEASED = Map.of("SupaMoves", Set.of("supa_draw"), "NoroMoves", Set.of("noro_beam", "noro_spread"));
 
     private ClipTests() {
     }
