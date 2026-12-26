@@ -7,8 +7,7 @@
 # material and claims no rights to it.
 # NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
 # See LICENSE, LEGAL.md and CREDITS.md.
-"""2.9.0: what tools/dragon_sounds.py and tools/pika_sounds.py share: every sound from the web, never made by hand (the owner: "don't
-make any sound yourself. They all have to be from the web"; "you cannot fucking create sounds").
+"""What the tools that fetch recordings share (hie_sounds.py, gear_sounds.py, supa_sounds.py, gun_sounds.py and others).
 
 A recording is a CC0 (public domain) sound on Freesound.org: its page is read to check the licence, its high-quality preview fetched
 (kept in $SOUND_CACHE when set, so a second run downloads nothing). A clip is a part of one recording cut out, made mono (Minecraft

@@ -181,5 +181,11 @@ crossHang) until the second makes the X burst (MEET 786); the pounce is steered 
 one caught (AwakenedRules.driveHold) on the fists, about in the air and down; server/Carry is the push along the ground that still falls:
 use it wherever a move still keeps Math.min(v.y, 0). Sounds in lucci/LucciSounds, "lucci" in tools/fruit_sounds.py; whole moves with
 tools/dev/moves.sh CatShots, one pose with tools/preview/LucciPreview).
+Uo (1.7.6: dragon/UoRules holds every number and the plain maths, WyrmArt the art: jade wind in smooth fronts and crescents, fire in
+FireMesh.puff only; UoFire keeps what Soru, the Maser and the Gate draw too and must not change. server/WindForce is the tornado (over the
+ground by SandFloor, led by the look, lit by WindForce.light from any of the dragon's fire, V again: end(true)), server/DragonEmbers the
+embers (hang, follow, B again: send), server/DragonJaws the bite's hold (C again or M1: spit). client/dragon/UoFx draws from the server's
+word: TORNADO_AT every other tick, EMBER_AT, JAWS, WHIRL. Sounds in dragon/UoSounds, "uo" in tools/fruit_sounds.py; charge_build, beam
+and blast are shared with Soru and the Haki: untouched. Clips in tools/uo_anims.py; films with tools/preview/WyrmShots).
 A preview shows what the game draws, through the game's own camera and at its own speed: never a picture the game cannot make.
 Open: the rest.

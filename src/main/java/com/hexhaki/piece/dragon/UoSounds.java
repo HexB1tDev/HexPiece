@@ -11,10 +11,10 @@
 package com.hexhaki.piece.dragon;
 
 /**
- * 2.8.6 (the owner: "giving every move of the dragon custom sounds from the web ... pick something epic for everything. Wind sound
- * effects, fire sound effects, fire like blasts, fire explosions, charging, everything comes from the web"): the Uo Uo no Mi's own sound
- * events ({@code hexhaki:piece.uo.*}, the merged sounds.json; the clips in assets/hexhaki/sounds/piece/uo, every one a CC0 recording from
- * Freesound.org, cut by tools/dragon_sounds.py, credited in its SOURCES.txt). Pure: names only (server/PieceSounds registers them).
+ * The Uo Uo no Mi's own sound events ({@code hexhaki:piece.uo.*}, the merged sounds.json; PieceSounds registers them): HexPiece's own
+ * clips, mixed by tools/fruit_sounds.py from the takes in input/sounds/uo and HexB1tDev's explosion recordings. Pure: names only.
+ * {@link #CHARGE_BUILD}, {@link #BEAM} and {@link #BLAST} are kept as they are for the other powers that play them; the dragon's own
+ * are {@link #GATHER}, {@link #TORRENT} and {@link #BOMB}.
  */
 public final class UoSounds {
     private UoSounds() {
@@ -37,32 +37,35 @@ public final class UoSounds {
     /** The Fire Breath: its ignition, and its roar held while it burns. */
     public static final String FLAME_START = "piece.uo.flame_start";
     public static final String FLAME_LOOP = "piece.uo.flame_loop";
-    /** Blast Breath: the charge gathering, the beam of fire. */
-    public static final String CHARGE = "piece.uo.charge";
     /**
-     * 2.9.0 (the owner: "the sound while it's charging ends all of a sudden"): the charge's whole build-up, and its height held round
-     * and round (a loop) for as long as the key is: both played on the client while the blast gathers (client/dragon/UoFx).
+     * Blast Breath: the charge's whole build-up, and its height held round and round (a loop) for as long as the key is, both played on
+     * the client while the blast gathers (client/dragon/UoFx), so its sound never ends before it does; and the beam of fire.
      */
-    public static final String CHARGE_BUILD = "piece.uo.charge_build";
+    public static final String GATHER = "piece.uo.gather";
     public static final String CHARGE_HOLD = "piece.uo.charge_hold";
+    public static final String TORRENT = "piece.uo.torrent";
+    /** The charge and the beam that other powers of fire play too. */
+    public static final String CHARGE_BUILD = "piece.uo.charge_build";
     public static final String BEAM = "piece.uo.beam";
     /** Dragon Embers: the fireballs thrown up, and each one landing. */
     public static final String FIREBALL = "piece.uo.fireball";
     public static final String EMBER_HIT = "piece.uo.ember_hit";
-    /** Fire blowing up (the beam striking, the blasts), and the last and biggest blast. */
+    /** Fire blowing up (the beam striking, the blasts), and the last and biggest blast; the blast other powers play too. */
     public static final String EXPLODE = "piece.uo.explode";
+    public static final String BOMB = "piece.uo.bomb";
     public static final String BLAST = "piece.uo.blast";
-    /** The Gigantic Bite: the lunge and the jaws. */
+    /** The Gigantic Bite: the lunge, the jaws, and whoever they hold ground between them. */
     public static final String LUNGE = "piece.uo.lunge";
     public static final String BITE = "piece.uo.bite";
+    public static final String GRIND = "piece.uo.grind";
 
     /** Every event and its clips (assets/hexhaki/sounds/piece/uo/{clip}.ogg). */
     public static final String[][] EVENTS = {
-        {ROAR, "roar1", "roar2", "roar3"}, {FORM, "form_boom"}, {WHOOSH, "whoosh1", "whoosh2", "whoosh3"}, {UNFORM, "unform"},
-        {GUST, "gust1", "gust2", "gust3"}, {AIR, "air1", "air2"}, {AIR_HIT, "air_hit"}, {TORNADO, "tornado1", "tornado2"},
-        {FLAME_START, "flame_start"}, {FLAME_LOOP, "flame_loop1", "flame_loop2"}, {CHARGE, "charge"}, {CHARGE_BUILD, "charge_build"},
-        {CHARGE_HOLD, "charge_hold"}, {BEAM, "beam1", "beam2"},
-        {FIREBALL, "fireball1"}, {EMBER_HIT, "ember_hit1", "ember_hit2"}, {EXPLODE, "explode1", "explode2"}, {BLAST, "blast1"},
-        {LUNGE, "lunge"}, {BITE, "bite1"},
+        {ROAR, "roar1", "roar2"}, {FORM, "form"}, {WHOOSH, "whoosh1", "whoosh2"}, {UNFORM, "unform"}, {GUST, "gust"}, {AIR, "air1", "air2"},
+        {AIR_HIT, "air_hit1", "air_hit2"}, {TORNADO, "tornado"}, {FLAME_START, "flame_start"}, {FLAME_LOOP, "flame_loop"}, {GATHER, "gather"},
+        {CHARGE_HOLD, "charge_hold"}, {TORRENT, "torrent1", "torrent2"}, {FIREBALL, "fireball1", "fireball2"}, {EMBER_HIT, "ember1", "ember2"},
+        {EXPLODE, "explode1", "explode2"}, {BOMB, "bomb"}, {LUNGE, "lunge"}, {BITE, "bite1", "bite2"}, {GRIND, "grind1", "grind2"},
     };
+    /** The events other powers share, which play no clip of the dragon's own: Minecraft's, and HexB1tDev's explosion. */
+    public static final String[] SHARED = {CHARGE_BUILD, BEAM, BLAST};
 }

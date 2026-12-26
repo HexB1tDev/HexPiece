@@ -11,7 +11,8 @@
 package com.hexhaki.piece.dragon;
 
 /**
- * 2.7.6: the Uo Uo no Mi's moves as 3D shapes ({@link FireMesh}'s pieces put together), each worked out from where and when it
+ * The dragon's fire as 3D shapes ({@link FireMesh}'s pieces put together) that other powers of fire draw too: the ball held in the jaws,
+ * a fireball in flight, a beam, an explosion, the bomb; the dragon's own moves are {@link WyrmArt}'s. Each is worked out from where and when it
  * started, so the client keeps no particle state for them and every viewer sees the same fire. Positions are eye-centred.
  */
 public final class UoFire {
@@ -32,138 +33,15 @@ public final class UoFire {
     /** How far (blocks) the fire runs out of the mouth along the mouth's own way before it has turned onto the aim. */
     public static final double TURN = 4.0;
 
-    /**
-     * The point {@code d} blocks along a breath leaving the mouth in {@link #AIM}: straight out of the gape, turned onto the aim within
-     * {@link #TURN} blocks (so it leaves the mouth, and strikes where the player aims).
-     */
-    static void along(double d, double[] out) {
-        double s = TURN * (1.0 - Math.exp(-d / TURN));
-        out[0] = AIM[0] + AIM[6] * s + AIM[3] * (d - s);
-        out[1] = AIM[1] + AIM[7] * s + AIM[4] * (d - s);
-        out[2] = AIM[2] + AIM[8] * s + AIM[5] * (d - s);
-    }
-
     // ------------------------------------------------------------------------------------------------------ the breath (M1)
 
-    /** The breath's puffs: born this many a tick, each living this long (ticks) to reach the end of its range. */
-    public static final double BREATH_RATE = 2.0;
+    /** How long a flame of the breath lives (ticks) to reach the end of its range. */
     public static final double BREATH_LIFE = 13.0;
 
     /** How far a puff born {@code age} ticks ago has gone of {@code range}: fast out of the mouth, slowing to a stop at the end. */
     public static double reach(double age, double range) {
         double u = Math.max(0.0, Math.min(1.0, age / BREATH_LIFE));
         return range * (1.0 - Math.pow(1.0 - u, 1.6));
-    }
-
-    /**
-     * The dragon's breath, on for {@code on} ticks (and off for {@code off} ticks, -1 while it is on): a white-hot core out of the
-     * mouth, a stream of fire puffs that grow and burn from white through yellow and orange to red as they go out to {@code range},
-     * and white shock crescents racing out round it.
-     */
-    public static void breath(FireMesh.Sink sink, Aim aim, double on, double off, double range, int seed) {
-        double now = on;
-        // the puffs: index k was born at tick k / RATE after the breath began
-        int last = (int) Math.floor(now * BREATH_RATE);
-        int first = Math.max(0, (int) Math.ceil((now - BREATH_LIFE) * BREATH_RATE));
-        double stopped = off < 0.0 ? Double.MAX_VALUE : now - off; // puffs born after the breath stopped are not there
-        for (int k = last; k >= first; k--) {
-            double born = k / BREATH_RATE;
-            if (born > stopped) {
-                continue;
-            }
-            double age = now - born;
-            if (age < 0.0) {
-                continue;
-            }
-            aim.at(age, AIM);
-            double u = age / BREATH_LIFE;
-            double d = reach(age, range);
-            int s = seed * 31 + k;
-            double r0 = FireMesh.rand(s, 0);
-            double r1 = FireMesh.rand(s, 1) * 2.0 - 1.0;
-            double r2 = FireMesh.rand(s, 2) * 2.0 - 1.0;
-            FireMesh.basis(AIM[3], AIM[4], AIM[5], FireMesh.B);
-            double clear = Math.max(0.0, d - 2.5); // out of the jaws: from here it may bloom
-            double spread = d * 0.03 + clear * 0.1;
-            along(d, AT);
-            double px = AT[0] + (FireMesh.B[0] * r1 + FireMesh.B[3] * r2) * spread;
-            double py = AT[1] + (FireMesh.B[1] * r1 + FireMesh.B[4] * r2) * spread;
-            double pz = AT[2] + (FireMesh.B[2] * r1 + FireMesh.B[5] * r2) * spread;
-            double radius = (0.2 + d * 0.07 + clear * 0.15) * (0.75 + 0.5 * r0); // narrower than the gape in it, a wall of fire at the end
-            double end = Math.max(0.0, (u - 0.78) / 0.22);
-            radius *= 1.0 - end * end;
-            double heat = 1.0 - 0.62 * Math.pow(u, 0.7) + 0.06 * r0; // white-hot to amber: bright, red only in its depths
-            double turn = Math.exp(-d / TURN);
-            double vx = AIM[3] + (AIM[6] - AIM[3]) * turn;
-            double vy = AIM[4] + (AIM[7] - AIM[4]) * turn + 0.08 * u;
-            double vz = AIM[5] + (AIM[8] - AIM[5]) * turn;
-            double stretch = (1.0 - 0.5 * u) * Math.min(1.0, clear / 3.0); // no tail back into the head
-            FireMesh.puff(sink, px, py, pz, radius, vx, vy, vz, stretch, 0.16, heat, 0.75, true, 1.0, now + k * 3.7, s);
-        }
-        // the core: white-hot from the mouth, as long as the breath has had time to throw it (gone a few ticks after it stops)
-        double fade = off < 0.0 ? 1.0 : Math.max(0.0, 1.0 - off / 4.0);
-        if (fade > 0.0) {
-            aim.at(0.0, AIM);
-            double length = Math.min(range * 0.42, now * 4.0) * fade;
-            double grow = Math.min(1.0, now / 3.0);
-            // along the bend: short pieces near the mouth, longer after
-            double[] cut = {0.0, 1.2, 2.6, 4.5, 7.5, length};
-            double ax = AIM[0];
-            double ay = AIM[1];
-            double az = AIM[2];
-            for (int i = 1; i < cut.length && cut[i - 1] < length; i++) {
-                double d = Math.min(cut[i], length);
-                along(d, AT);
-                double r0 = (0.22 + 1.4 * cut[i - 1] / (range * 0.42)) * grow;
-                double r1 = (0.22 + 1.4 * d / (range * 0.42)) * grow;
-                FireMesh.tube(sink, ax, ay, az, AT[0], AT[1], AT[2], r0, r1, FireMesh.mix(0xFFFDF2, 0xFFF29A, cut[i - 1] / length),
-                    FireMesh.mix(0xFFFDF2, 0xFFF29A, d / length), 0xFFD52B, 0.28, 1.0, 0.18, now, seed + i);
-                ax = AT[0];
-                ay = AT[1];
-                az = AT[2];
-            }
-            // the white-hot heart deep in the mouth, and its light filling the gape
-            FireMesh.puff(sink, AIM[0], AIM[1], AIM[2], 0.42 * grow * fade, AIM[6], AIM[7], AIM[8], 0.6, 0.12, 1.0, 0.0, false, 1.0, now, seed + 5);
-            glow(sink, AIM[0] + AIM[6] * 0.5, AIM[1] + AIM[7] * 0.5, AIM[2] + AIM[8] * 0.5, 1.3 * grow * fade, 0xFFE68A, 0.6);
-        }
-        // the glow round the stream (the owner: "bright and glowy"): light, not smoke, so thin and warm
-        double front = reach(Math.min(now, BREATH_LIFE), range);
-        double back = off < 0.0 ? 0.0 : reach(Math.min(off, BREATH_LIFE), range);
-        for (int j = 0; j < 6; j++) {
-            double d = back + (front - back) * (j + 0.5) / 6.0;
-            if (front - back < 0.5) {
-                break;
-            }
-            aim.at(0.0, AIM);
-            double radius = (0.3 + d * 0.07 + Math.max(0.0, d - 2.5) * 0.17) * 1.7;
-            along(d, AT);
-            glow(sink, AT[0], AT[1], AT[2], radius, j < 2 ? 0xFFE27A : 0xFFB84A, 0.32);
-        }
-        // the shock crescents: one every 3 ticks, out along the breath, widening as they go
-        int arcs = (int) Math.floor(now / 3.0);
-        for (int k = arcs; k >= 0 && k > arcs - 5; k--) {
-            double born = k * 3.0 + 1.0;
-            double age = now - born;
-            if (age < 0.0 || born > stopped) {
-                continue;
-            }
-            double life = 9.0;
-            if (age > life) {
-                continue;
-            }
-            aim.at(age, AIM);
-            double t = age / life;
-            double d = reach(age * 1.4, range) * 0.75 + 2.0;
-            int s = seed * 17 + k;
-            along(d, AT);
-            double cx = AT[0];
-            double cy = AT[1];
-            double cz = AT[2];
-            double radius = 2.5 + 9.0 * Math.sqrt(t);
-            double start = FireMesh.rand(s, 0) * Math.PI * 2.0;
-            FireMesh.arc(sink, cx, cy, cz, AIM[3], AIM[4], AIM[5], radius, 0.55 + 0.5 * (1.0 - t), start, 3.6, -2.5 * t - 0.8, 0xFFFFFF,
-                0.92 * (1.0 - t * t));
-        }
     }
 
     static final double[] BB = new double[6];
@@ -196,7 +74,7 @@ public final class UoFire {
     public static void orb(FireMesh.Sink sink, Aim aim, double age, double charge, int seed) {
         aim.at(0.0, AIM);
         double c = clamp(charge);
-        double r = 0.4 + 1.5 * c; // 2.7.8: the gape is far wider now, the ball far bigger
+        double r = 0.4 + 1.5 * c;
         double pulse = 1.0 + 0.07 * Math.sin(age * 1.9);
         double sit = 0.2 + r * 0.6;
         double x = AIM[0] + AIM[6] * sit;
@@ -310,8 +188,7 @@ public final class UoFire {
     public static final double BEAM_SPEED = 30.0;
 
     /**
-     * 2.7.8 (the owner: "both versions of blast breath are BEAMS, not short blasts, it's still too short, and I mean the max charge of
-     * the beam should be ridiculously bigger"): a beam of fire out of the mouth ({@code aim}: the inside of the mouth, the aim, the
+     * A beam of fire out of the mouth ({@code aim}: the inside of the mouth, the aim, the
      * mouth's own way), {@code width} its radius, {@code reach} how far it goes (to the first block), {@code age} ticks into its
      * {@code life}: its front races out at {@link #BEAM_SPEED}, it swells in 4 ticks and thins away over the last 6; a white-hot core
      * the whole way, a sheath of fire flowing out along it (white at the mouth, yellow, orange licks at its skin), shock crescents
@@ -327,7 +204,7 @@ public final class UoFire {
         if (w < 0.03) {
             return;
         }
-        // 2.7.8 (the owner: "dont let the beam bend"): one straight line from the mouth onto the aim
+        // one straight line from the mouth onto the aim
         double mx = AIM[0];
         double my = AIM[1];
         double mz = AIM[2];
@@ -411,48 +288,11 @@ public final class UoFire {
 
     /**
      * How wide a beam of {@code width} is {@code d} blocks out of the mouth, of its full width: thin where it leaves the mouth, full
-     * {@code 6 x width + 4} blocks out (the owner: "thinner close to the mouth").
+     * {@code 6 x width + 4} blocks out.
      */
     public static double taper(double d, double width) {
         double u = Math.min(1.0, Math.max(0.0, d) / (width * 6.0 + 4.0));
         return 0.12 + 0.88 * Math.pow(u, 0.8);
-    }
-
-    // ------------------------------------------------------------------------------------------------------ the line of fire
-
-    /**
-     * 2.7.7 (the owner: "the Blast Breath Move should be a longer line of fire, like wayyyy longer"): the fire a shot leaves all along
-     * its way, from where it left ({@code sx}, {@code sy}, {@code sz}) along ({@code ux}, {@code uy}, {@code uz}) (unit) at
-     * {@code speed} blocks a tick, {@code age} ticks after it left, as far as {@code end} blocks (where it burst; the head's place
-     * while it flies). Each piece flares up as the head passes it and burns down over {@code burn} ticks, so the whole way is a
-     * line of fire at once. A dragon's shot left its mouth: ({@code ox}, {@code oy}, {@code oz}), gone over the first 5 ticks, is
-     * how far the mouth was off the server's line.
-     */
-    public static void line(FireMesh.Sink sink, double sx, double sy, double sz, double ux, double uy, double uz, double speed, double age,
-                            double end, double size, double burn, double ox, double oy, double oz, int seed) {
-        double head = Math.min(end, speed * age);
-        double spacing = size * 1.25;
-        int count = (int) Math.floor(head / spacing);
-        FireMesh.basis(ux, uy, uz, BB);
-        for (int j = 0; j <= count; j++) {
-            double d = j * spacing;
-            double a = age - d / speed;
-            if (a < 0.0 || a > burn) {
-                continue;
-            }
-            int s = seed * 29 + j;
-            double u = a / burn;
-            double fade = Math.max(0.0, 1.0 - d / speed / 5.0);
-            double side = (FireMesh.rand(s, 0) * 2.0 - 1.0) * size * 0.3;
-            double lift = (FireMesh.rand(s, 1) * 2.0 - 1.0) * size * 0.3 + u * u * size * 1.6;
-            double px = sx + ux * d + ox * fade + BB[0] * side + BB[3] * lift * 0.3;
-            double py = sy + uy * d + oy * fade + BB[1] * side + lift;
-            double pz = sz + uz * d + oz * fade + BB[2] * side + BB[5] * lift * 0.3;
-            double flare = Math.min(1.0, a / 1.5);
-            double radius = size * (0.7 + 0.45 * FireMesh.rand(s, 2)) * (0.55 + 0.45 * flare) * (1.0 - u * u);
-            double heat = 1.0 - 0.75 * u + 0.06 * FireMesh.rand(s, 3);
-            FireMesh.puff(sink, px, py, pz, radius, ux, uy + 0.25 * u, uz, 1.1 - 0.5 * u, 0.16, heat, 0.7, u > 0.35, 1.0, age * 1.4 + j, s);
-        }
     }
 
     // ------------------------------------------------------------------------------------------------------ an explosion
@@ -552,13 +392,11 @@ public final class UoFire {
     public static final double BOMB_LIFE = 180.0;
 
     /**
-     * 2.9.0 (the owner: "The explosion at the end of the beam, which is meant to be the main deal of that beam, is fading way too fast.
-     * There's like no residue explosion"; "when it explodes, it should have a big explosion, like a fucking big bomb that just went
-     * off"): Blast Breath's last explosion of {@code radius} (its crater's) on the ground at ({@code x}, {@code y}, {@code z}),
+     * Blast Breath's last explosion of {@code radius} (its crater's) on the ground at ({@code x}, {@code y}, {@code z}),
      * {@code age} ticks old. A blinding flash; a fireball that climbs on a column of fire and rolls out into a mushroom cloud, burning
      * from white to red and going to smoke over seconds; a shock shell and a ring of dust racing far over the ground; rocks and sparks
      * on arcs; then the ground round the crater left burning, embers rising out of it and the smoke drifting up and thinning till it
-     * is gone. Some 25 puffs at most at once (the owner's phone draws it).
+     * is gone. Some 25 puffs at most at once.
      */
     public static void bomb(FireMesh.Sink sink, double x, double y, double z, double radius, double age, int seed) {
         if (age < 0.0 || age > BOMB_LIFE) {
@@ -716,163 +554,7 @@ public final class UoFire {
         }
     }
 
-    // ------------------------------------------------------------------------------------------------------ air (Air Pressure)
-
-    /** A blast of compressed air in flight: a clear white tear, rings of shock left behind it, lines of wind along it. */
-    public static void airShot(FireMesh.Sink sink, double x, double y, double z, double vx, double vy, double vz, double size, double age,
-                               double travelled, int seed) {
-        double vl = Math.max(1.0E-6, Math.sqrt(vx * vx + vy * vy + vz * vz));
-        double ux = vx / vl;
-        double uy = vy / vl;
-        double uz = vz / vl;
-        FireMesh.palette(FireMesh.AIR);
-        FireMesh.puff(sink, x, y, z, size * 0.55, ux, uy, uz, 2.2, 0.08, 0.92, 0.5, false, 0.5, age * 2.0, seed);
-        FireMesh.palette(FireMesh.BAND);
-        FireMesh.shell(sink, x, y, z, size * 0.95, 0xFFFFFF, 0.0, 0.55);
-        for (int j = 1; j <= 4; j++) {
-            double back = j * 1.7 + (age * vl) % 1.7;
-            if (back > travelled) {
-                break;
-            }
-            double t = back / 8.5;
-            FireMesh.ring(sink, x - ux * back, y - uy * back, z - uz * back, ux, uy, uz, size * (0.6 + 1.6 * t), 0.3 + 0.2 * size, -0.4,
-                0xFFFFFF, 0.75 * (1.0 - t));
-        }
-        FireMesh.basis(ux, uy, uz, BB);
-        for (int k = 0; k < 6; k++) {
-            double a = k * Math.PI / 3.0 + FireMesh.rand(seed, k) * 0.6;
-            double out = size * (0.8 + 0.5 * FireMesh.rand(seed, 10 + k));
-            double back = 1.5 + 2.5 * FireMesh.rand(seed, 20 + k);
-            FireMesh.streak(sink, x - ux * back + (BB[0] * Math.cos(a) + BB[3] * Math.sin(a)) * out,
-                y - uy * back + (BB[1] * Math.cos(a) + BB[4] * Math.sin(a)) * out, z - uz * back + (BB[2] * Math.cos(a) + BB[5] * Math.sin(a)) * out,
-                ux, uy, uz, Math.min(travelled, 3.5), 0.03, 0xE8F2FF, 0.8);
-        }
-    }
-
-    /** Where a blast of air struck: a shell and rings of shock thrown out, puffs of air. Lasts 10 ticks. */
-    public static void airBurst(FireMesh.Sink sink, double x, double y, double z, double ux, double uy, double uz, double radius, double age,
-                                int seed) {
-        if (age < 0.0 || age > 10.0) {
-            return;
-        }
-        double t = age / 10.0;
-        double rr = Math.max(0.8, radius);
-        FireMesh.shell(sink, x, y, z, rr * (0.4 + 1.5 * Math.sqrt(t)), 0xFFFFFF, 0.0, 0.85 * (1.0 - t));
-        FireMesh.ring(sink, x, y, z, ux, uy, uz, rr * (0.5 + 2.2 * Math.sqrt(t)), 0.5 * (1.0 - t) + 0.2, 0.3, 0xFFFFFF, 0.8 * (1.0 - t));
-        FireMesh.ring(sink, x, y, z, 0.0, 1.0, 0.0, rr * (0.3 + 1.6 * Math.sqrt(t)), 0.4, 0.15, 0xFFFFFF, 0.6 * (1.0 - t));
-        FireMesh.palette(FireMesh.AIR);
-        for (int i = 0; i < 7; i++) {
-            direction(seed, i, 0.3, DIR);
-            double out = rr * (0.3 + 1.2 * ease(t));
-            FireMesh.puff(sink, x + DIR[0] * out, y + DIR[1] * out, z + DIR[2] * out, rr * 0.35 * (1.0 - t * 0.6), DIR[0], DIR[1], DIR[2], 0.5, 0.1,
-                0.85, 0.4, false, 0.55 * (1.0 - t), age, seed + i);
-        }
-        FireMesh.palette(FireMesh.BAND);
-    }
-
-    // ------------------------------------------------------------------------------------------------------ the tornado (Wind Force)
-
-    /** The tornado's height and its radius at the foot and at the top (blocks). */
-    public static final double TORNADO_TALL = 10.0;
-    public static final double TORNADO_LOW = 1.6;
-    public static final double TORNADO_HIGH = 4.6;
-
-    /**
-     * Wind Force's green tornado with its foot at ({@code x}, {@code y}, {@code z}), {@code age} ticks old, {@code strength} 0 to 1 (it
-     * grows in and dies out): bands of green wind wound up a funnel round a faint green core, white streaks whipping round, puffs of
-     * wind, rocks carried round and up, dust thrown round its foot.
-     */
-    public static void tornado(FireMesh.Sink sink, double x, double y, double z, double age, double strength, int seed) {
-        double st = clamp(strength);
-        if (st <= 0.0) {
-            return;
-        }
-        double tall = TORNADO_TALL * (0.4 + 0.6 * st);
-        FireMesh.tube(sink, x, y, z, x, y + tall, z, TORNADO_LOW * 0.7 * st, TORNADO_HIGH * 0.75 * st, 0xB8EEC4, 0xDDF8E0, 0xF4FFF4, 0.3, 0.22 * st,
-            0.15, age, seed);
-        for (int k = 0; k < 5; k++) {
-            int steps = 22;
-            double prevIx = 0;
-            double prevIy = 0;
-            double prevIz = 0;
-            double prevOx = 0;
-            double prevOy = 0;
-            double prevOz = 0;
-            for (int i = 0; i <= steps; i++) {
-                double h = tall * i / steps;
-                double a = age * 0.6 + h * 0.7 + k * Math.PI * 2.0 / 5.0;
-                double rad = (TORNADO_LOW + (TORNADO_HIGH - TORNADO_LOW) * h / tall) * st * (1.0 + 0.08 * Math.sin(age * 0.3 + k));
-                double band = 0.7 + 0.5 * h / tall;
-                double ix = x + Math.cos(a) * rad;
-                double iy = y + h;
-                double iz = z + Math.sin(a) * rad;
-                double ox = x + Math.cos(a - 0.35) * rad * 1.04;
-                double oy = y + h + band;
-                double oz = z + Math.sin(a - 0.35) * rad * 1.04;
-                if (i > 0) {
-                    double fade = Math.sin(Math.PI * i / steps);
-                    int edge = FireMesh.argb(0.0, 0xDDF8E0);
-                    int mid = FireMesh.argb(0.6 * st * fade, k % 2 == 0 ? 0x95DCA2 : 0xDDF8E0);
-                    FireMesh.quad(sink, prevIx, prevIy, prevIz, mid, prevOx, prevOy, prevOz, edge, ox, oy, oz, edge, ix, iy, iz, mid);
-                }
-                prevIx = ix;
-                prevIy = iy;
-                prevIz = iz;
-                prevOx = ox;
-                prevOy = oy;
-                prevOz = oz;
-            }
-        }
-        for (int k = 0; k < 8; k++) {
-            double h = tall * FireMesh.rand(seed, k);
-            double a = age * 0.75 + k * 0.8 + h * 0.7;
-            double rad = (TORNADO_LOW + (TORNADO_HIGH - TORNADO_LOW) * h / tall) * st * 1.1;
-            FireMesh.streak(sink, x + Math.cos(a) * rad, y + h, z + Math.sin(a) * rad, -Math.sin(a), 0.25, Math.cos(a), 2.6, 0.04, 0xFFFFFF, 0.85 * st);
-        }
-        FireMesh.palette(FireMesh.WIND);
-        for (int k = 0; k < 6; k++) {
-            double h = tall * (0.15 + 0.8 * FireMesh.rand(seed, 20 + k));
-            double a = age * 0.55 + k * 1.05 + h * 0.7;
-            double rad = (TORNADO_LOW + (TORNADO_HIGH - TORNADO_LOW) * h / tall) * st;
-            FireMesh.puff(sink, x + Math.cos(a) * rad, y + h, z + Math.sin(a) * rad, (0.6 + 0.5 * h / tall) * st, -Math.sin(a), 0.2, Math.cos(a), 1.2,
-                0.12, 0.72, 0.4, false, 0.7 * st, age * 1.5, seed + 30 + k);
-        }
-        FireMesh.palette(FireMesh.BAND);
-        for (int k = 0; k < 6; k++) {
-            double h = tall * ((FireMesh.rand(seed, 40 + k) + age * 0.02) % 1.0);
-            double a = age * 0.5 + k * 1.3 + h * 0.7;
-            double rad = (TORNADO_LOW + (TORNADO_HIGH - TORNADO_LOW) * h / tall) * st * 0.9;
-            FireMesh.shard(sink, x + Math.cos(a) * rad, y + h, z + Math.sin(a) * rad, 0.3 + 0.25 * FireMesh.rand(seed, 50 + k), age * 0.5, seed + k,
-                0x5A4A3A, 1.0);
-        }
-        FireMesh.ring(sink, x, y + 0.15, z, 0.0, 1.0, 0.0, TORNADO_LOW * 1.6 * st + 0.3 * Math.sin(age * 0.4), 1.4, 0.5, 0xD8F0D0, 0.5 * st);
-    }
-
-    // ------------------------------------------------------------------------------------------------------ the bite
-
-    /** The bite's snap ({@code t} 0 to 1 of the bite): white crescents slamming shut round the jaws and a ring of shock out of them. */
-    public static void bite(FireMesh.Sink sink, Aim aim, double t, int seed) {
-        if (t < 0.42 || t > 0.8) {
-            return;
-        }
-        aim.at(0.0, AIM);
-        double u = (t - 0.42) / 0.38;
-        double x = AIM[0] + AIM[6] * 1.5;
-        double y = AIM[1] + AIM[7] * 1.5;
-        double z = AIM[2] + AIM[8] * 1.5;
-        FireMesh.arc(sink, x, y, z, AIM[6], AIM[7], AIM[8], 2.2 + 3.0 * u, 0.5 * (1.0 - u) + 0.15, 0.3, 2.6, -1.0 * u, 0xFFFFFF, 0.95 * (1.0 - u));
-        FireMesh.arc(sink, x, y, z, AIM[6], AIM[7], AIM[8], 2.2 + 3.0 * u, 0.5 * (1.0 - u) + 0.15, 0.3 + Math.PI, 2.6, -1.0 * u, 0xFFFFFF,
-            0.95 * (1.0 - u));
-        FireMesh.ring(sink, x + AIM[6] * u * 2.0, y + AIM[7] * u * 2.0, z + AIM[8] * u * 2.0, AIM[6], AIM[7], AIM[8], 1.5 + 4.0 * u, 0.6, 0.6,
-            0xFFFFFF, 0.8 * (1.0 - u));
-        for (int i = 0; i < 10; i++) {
-            direction(seed, i, 0.0, DIR);
-            double out = 1.0 + 5.0 * u;
-            FireMesh.streak(sink, x + DIR[0] * out, y + DIR[1] * out, z + DIR[2] * out, DIR[0], DIR[1], DIR[2], 1.2, 0.04, 0xFFF2C0, 1.0 - u);
-        }
-    }
-
-    /** A ball of light: warm, densest in its middle, gone at its edge (alpha blended: the owner's device). */
+    /** A ball of light: warm, densest in its middle, gone at its edge (alpha blended). */
     public static void glow(FireMesh.Sink sink, double x, double y, double z, double radius, int rgb, double alpha) {
         // never round the eye (a glow the eye is in would tint the whole view): at most just short of it
         double eye = Math.sqrt(x * x + y * y + z * z);

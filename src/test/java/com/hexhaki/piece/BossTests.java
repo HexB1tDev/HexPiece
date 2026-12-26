@@ -540,7 +540,7 @@ public final class BossTests {
         Check.that(net.contains("registerMessage(69, S2CBossIntro.class") && net.contains("registerMessage(70, S2CBossShake.class"), "their packets");
         String build = Files.readString(Path.of("build.py"));
         Check.that(!build.contains("\"red_dragon_flame\": [") && Files.readString(Path.of(src + "client/dragon/UoFx.java")).contains(
-            "UoFire.breath(SINK, BOSS_AIM"), "Pyrrhax breathes the dragon fruit's own fire (the pack's flame a placeholder, left out)");
+            "WyrmArt.breath(SINK, BOSS_AIM"), "Pyrrhax breathes the dragon fruit's own fire (the pack's flame a placeholder, left out)");
         Check.that(build.contains("(BOSSES_REWORK, \"HexPiece-Kraken-v3.zip\")") && build.contains("(BOSSES_REWORK, \"Pyrax-HexPiece-v5.zip\")")
             && !build.contains("HexPiece_-_Kraken_-_GeckoLib_Rotation_Fix.zip")
             && build.contains("EXPECTED_BOSSES_REWORK_SHA256") && !build.contains("\"HexPiece_-_Pyrrhax_Rework.zip\"")
@@ -651,7 +651,7 @@ public final class BossTests {
         Check.that(server.contains("dragon.enter();") && server.contains("clearBehind(level, x + 0.5, y, z + 0.5, a)"),
             "it comes in from the sky, found or called, over clear ground");
         String fx = Files.readString(Path.of(src + "client/dragon/UoFx.java"));
-        Check.that(fx.contains("case S2CUoFx.PYRE -> UoFire.fireball(") && fx.contains("shot.kind != S2CUoFx.PYRE"), "its fireballs drawn, no line behind");
+        Check.that(fx.contains("case S2CUoFx.PYRE -> UoFire.fireball("), "its fireballs drawn");
         String dragon = Files.readString(Path.of(src + "npc/RedDragon.java"));
         for (String step : new String[] {"this.play(\"spawn\")", "this.play(\"takeoff\")", "this.play(\"fly\")", "this.play(\"fly_fast\")",
             "this.play(\"air_fireball\")", "this.play(\"air_fire_breath\")", "this.play(\"fireball\")", "this.play(\"tail_sweep\")",

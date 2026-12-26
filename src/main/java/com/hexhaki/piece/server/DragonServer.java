@@ -15,9 +15,11 @@ import com.hexhaki.fruit.FruitData;
 import com.hexhaki.fruit.FruitServer;
 import com.hexhaki.fruit.Fruits;
 import com.hexhaki.piece.dragon.DragonForm;
+import com.hexhaki.piece.dragon.UoRules;
 import com.hexhaki.piece.dragon.UoSounds;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CDragon;
+import com.hexhaki.piece.network.S2CUoFx;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -36,7 +38,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 2.7.0: the Uo Uo no Mi's dragon form on the server, flown as smoothly as in creative. Z (the kit's one move, {@link UoKit}) turns the human
+ * The Uo Uo no Mi's dragon form on the server, flown as smoothly as in creative. Z (the kit's one move, {@link UoKit}) turns the human
  * into the dragon ({@link DragonForm#FORMING}, then {@link DragonForm#DRAGON}) and back ({@link DragonForm#UNFORMING}); a press during
  * either change is ignored.
  * <p>
@@ -62,11 +64,11 @@ public final class DragonServer {
         long start;
         boolean hadMayfly;
         float oldSpeed = 0.05F;
-        /** 2.8.6: when the flying dragon's next gust of wind may sound (game ticks). */
+        /** When the flying dragon's next gust of wind may sound (game ticks). */
         long nextGust;
     }
 
-    /** 2.8.6: how fast the dragon must fly for its wind to howl (blocks a tick), and how long between gusts (ticks). */
+    /** How fast the dragon must fly for its wind to howl (blocks a tick), and how long between gusts (ticks). */
     static final double GUST_SPEED = 0.42;
     static final int GUST_EVERY = 70;
 
@@ -92,18 +94,42 @@ public final class DragonServer {
             }
             State fresh = new State();
             Abilities abilities = player.m_150110_();
-            fresh.hadMayfly = FlightBack.own(player); // 5.3.3: only a survival flight of their own
+            fresh.hadMayfly = FlightBack.own(player); // only a survival flight of their own
             fresh.oldSpeed = abilities.m_35942_();
             STATES.put(player.m_20148_(), fresh);
             player.getPersistentData().m_128379_(MARK, true);
             enter(player, fresh, DragonForm.FORMING, now);
             fly(player);
             sound(player, UoSounds.FORM, 2.5F, 1.0F);
-            sound(player, UoSounds.WHOOSH, 2.0F, 0.85F);
+            burstOut(player);
         } else if (phase == DragonForm.DRAGON) {
             enter(player, state, DragonForm.UNFORMING, now);
             sound(player, UoSounds.UNFORM, 2.0F, 1.0F);
         }
+    }
+
+    /** The dragon breaking out: the whirlwind it climbs out of, and those round it thrown back by it, unhurt. */
+    static void burstOut(ServerPlayer player) {
+        whirl(player, true, UoRules.FORM_WIND);
+        net.minecraft.world.phys.Vec3 at = player.m_20182_();
+        for (net.minecraft.world.entity.LivingEntity body : ItoMoves.foes(player, at, UoRules.FORM_RADIUS)) {
+            if (CrewServer.mates(player, body)) {
+                continue;
+            }
+            double dx = body.m_20185_() - at.f_82479_;
+            double dz = body.m_20189_() - at.f_82481_;
+            double d = Math.max(0.3, Math.hypot(dx, dz));
+            double hard = UoRules.FORM_PUSH * (1.0 - 0.5 * Math.min(1.0, d / UoRules.FORM_RADIUS));
+            JikiMoves.push(body, new net.minecraft.world.phys.Vec3(dx / d * hard, 0.4, dz / d * hard));
+        }
+        com.hexhaki.fx.Impact.quake((net.minecraft.server.level.ServerLevel) player.m_9236_(), at, 22.0, 0.5F, 14);
+        ItoMoves.lightning(player, at.m_82520_(0.0, 2.0, 0.0));
+    }
+
+    /** The whirlwind round the player, on every client: the one the dragon comes out of, or the one it goes back into. */
+    static void whirl(ServerPlayer player, boolean out, int ticks) {
+        PieceNetwork.around(player, new S2CUoFx(S2CUoFx.WHIRL, 0, player.m_19879_(), player.m_20185_(), player.m_20186_(), player.m_20189_(), out ? 1.0F : 0.0F, 0, 0, 0, 0, 0,
+            0.0F, ticks));
     }
 
     /** The sea (or the fruit taken away while the dragon is out): the dragon goes back as it does on Z. */
@@ -148,7 +174,7 @@ public final class DragonServer {
 
     /** The flight as it was before the dragon (a creative or spectator player keeps it), and no fall counted after it. */
     static void giveBack(ServerPlayer player, State state) {
-        FlightBack.giveBack(player, state.hadMayfly, state.oldSpeed); // 5.3.3: survival drops, whatever it was before
+        FlightBack.giveBack(player, state.hadMayfly, state.oldSpeed); // survival drops, whatever it was before
         player.getPersistentData().m_128473_(MARK);
         if (state.phase != DragonForm.HUMAN) {
             MoveRests.let(player, true); // (not for a flight left over from a crash)
@@ -159,7 +185,7 @@ public final class DragonServer {
     private static final Map<UUID, Long> SOFT = WorldMemory.of(new HashMap<>());
 
     static void sound(ServerPlayer player, String name, float volume, float pitch) {
-        // 2.8.6: the dragon's own sounds (dragon/UoSounds) first, the original's by their plain names otherwise
+        // the dragon's own sounds (dragon/UoSounds) first, the original's by their plain names otherwise
         SoundEvent event = name.startsWith("piece.") ? com.hexhaki.piece.PieceSounds.event(name) : Fruits.sound(name);
         if (event != null) {
             player.m_9236_().m_6263_(null, player.m_20185_(), player.m_20186_() + DragonForm.HEAD_HEIGHT, player.m_20189_(), event,
@@ -192,9 +218,9 @@ public final class DragonServer {
         }
         if (state.phase == DragonForm.FORMING && ticks >= DragonForm.FORM_TICKS) {
             enter(player, state, DragonForm.DRAGON, now);
-            sound(player, UoSounds.ROAR, 3.5F, 1.0F); // 2.8.6: fully formed, it roars
+            sound(player, UoSounds.ROAR, 3.5F, 1.0F); // fully formed, it roars
         } else if (state.phase == DragonForm.DRAGON && now >= state.nextGust) {
-            // 2.8.6: flying fast, the wind howls round the body, gust after gust, louder the faster it goes
+            // flying fast, the wind howls round the body, gust after gust, louder the faster it goes
             double dx = player.m_20185_() - player.f_19790_;
             double dy = player.m_20186_() - player.f_19791_;
             double dz = player.m_20189_() - player.f_19792_;
@@ -207,8 +233,9 @@ public final class DragonServer {
         if (state.phase == DragonForm.DRAGON && FruitServer.inSea(player)) {
             enter(player, state, DragonForm.UNFORMING, now);
         } else if (state.phase == DragonForm.UNFORMING) {
-            if (ticks == DragonForm.UNFORM_TICKS - 8) {
-                sound(player, UoSounds.AIR_HIT, 1.2F, 1.1F);
+            if (ticks == DragonForm.UNFORM_TICKS - UoRules.UNFORM_WIND) {
+                whirl(player, false, UoRules.UNFORM_WIND + 6);
+                sound(player, UoSounds.WHOOSH, 1.4F, 1.0F);
             }
             if (ticks >= DragonForm.UNFORM_TICKS) {
                 STATES.remove(player.m_20148_());

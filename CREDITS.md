@@ -23,27 +23,21 @@ HexPiece includes the openly licensed works below. Their licences are kept insid
 
 ### Sound effects
 
-- **Freesound.org (CC0 1.0, public domain).** About 220 recordings. Each sound file is credited with its author, its link and
-  how it was cut in the `SOURCES.txt` beside it (`assets/hexhaki/sounds/piece/<group>/SOURCES.txt`). With thanks to:
-  13FPanska_Marval_Lukas, AdminMP, ALLANZ10D, AslakHostaker, bassimat, Bertsz, Blankened, bruno.auzet, brunoboselli,
-  bspiller5, choomaque-crispydinner, chungkury, Daleonfire, danielmcadams, davilca, DJT4NN3R, Dreeme,
-  Electroviolence, emptysound, Eneasz, ericnorcross81, Euphrosyyn, FALL-E, fennelliott, Filmscore, Firestorm002,
-  florianreichelt, foxgirl, Funky_Audio, GrayEpic, greenlinker, hello_flowers, Henrythetrain, hnhnh, Hugofski, hz37,
-  ihitokage, InMotionAudio, insanity54, ironcross32, JackMenhorn, Jim-Bretherick, JoelAudio, jriches1, julianmateo_,
-  j_p_higgins, karlis.stigis, Kinoton, kvgarlic, kyles, Logicogonist, LookIMadeAThing, LucasDuff, LukaCafuka, magnuswaker,
-  martian, michael_grinnell, mickdow, misosound, mju90, mlsulli, modusmogulus, Mooe, mywhats, N3pomuk, NeoSpica, newagesoup,
-  northern87, npeng, oMzig, PEDBRA, peridactyloptrix, peterbullmusic, PhilllChabbb, Planman, qubodup, Qvantor, Raclure,
-  ReadeOnly, reg7783, rsellick, rubberduck9999, Sadiquecat, SamsterBirdies, se2001, Sheyvan, ShlockFest, Sojan,
-  SoundBiterSFX, soundmast123, ssierra1202, StavSounds, SukritSen, SypherZent, The_Elementus, tiagusilva37, TRP,
-  unfa, V-ktor, velcronator, Vrymaa, wubitog, wwstudioswastaken, xkeril, Za-Games and zapsplat.com.
+- **Freesound.org (CC0 1.0, public domain).** 57 recordings. Each sound file is credited with its author, its link and how
+  it was cut in the `SOURCES.txt` beside it (`assets/hexhaki/sounds/piece/<group>/SOURCES.txt`). With thanks to:
+  13FPanska_Marval_Lukas, AdminMP, bruno.auzet, choomaque-crispydinner, danielmcadams, davilca, Euphrosyyn, fennelliott,
+  foxgirl, GrayEpic, hello_flowers, ihitokage, InMotionAudio, ironcross32, j_p_higgins, JackMenhorn, jriches1,
+  karlis.stigis, Kinoton, kvgarlic, michael_grinnell, mickdow, mlsulli, modusmogulus, Mooe, mywhats, N3pomuk, northern87,
+  peridactyloptrix, peterbullmusic, PhilllChabbb, Planman, qubodup, Qvantor, reg7783, Sadiquecat, se2001, SypherZent, TRP,
+  unfa, velcronator, wwstudioswastaken, xkeril and zapsplat.com.
 - **Minecraft's own sounds.** Some moves play Minecraft's built-in sound events. They are played by reference from the game
   and are not included in the mod.
 - **HexPiece's own sound effects.** The fighting styles' sounds, the Swordsman's blade sounds, the Gura Gura no Mi's sounds, the
-  Magu Magu no Mi's new sounds, the Mera Mera no Mi's sounds, the Conqueror's release's explosions, the Suna Suna no Mi's sounds, the Noro Noro no Mi's sounds, the Beri Beri no Mi's sounds, the Mochi Mochi no Mi's sounds, the Ito Ito no Mi's sounds, the Horo Horo no Mi's sounds, the Jiki Jiki no Mi's sounds, the Tori Tori no Mi's sounds, the Ryu Ryu no Mi's sounds, the Neko Neko no Mi's sounds, the Pika Pika no Mi's sounds, the Hie Hie
+  Magu Magu no Mi's new sounds, the Mera Mera no Mi's sounds, the Conqueror's release's explosions, the Suna Suna no Mi's sounds, the Noro Noro no Mi's sounds, the Beri Beri no Mi's sounds, the Mochi Mochi no Mi's sounds, the Ito Ito no Mi's sounds, the Horo Horo no Mi's sounds, the Jiki Jiki no Mi's sounds, the Tori Tori no Mi's sounds, the Ryu Ryu no Mi's sounds, the Neko Neko no Mi's sounds, the Uo Uo no Mi's sounds, the Pika Pika no Mi's sounds, the Hie Hie
   no Mi's sounds, the wildlife's voices, and the kisses, the laughs and the babies' voices of love and family (`assets/hexhaki/sounds/piece/fight`,
   `assets/hexhaki/sounds/piece/blade`, `assets/hexhaki/sounds/piece/quake`, `assets/hexhaki/sounds/piece/gura`, `assets/hexhaki/sounds/piece/magu`, `assets/hexhaki/sounds/piece/mera`, `assets/hexhaki/sounds/piece/release`,
   `assets/hexhaki/sounds/piece/suna`, `assets/hexhaki/sounds/piece/noro`, `assets/hexhaki/sounds/piece/beri`, `assets/hexhaki/sounds/piece/mochi`, `assets/hexhaki/sounds/piece/ito`, `assets/hexhaki/sounds/piece/horo`,
-  `assets/hexhaki/sounds/piece/jiki`, `assets/hexhaki/sounds/piece/tori`, `assets/hexhaki/sounds/piece/ryu`, `assets/hexhaki/sounds/piece/lucci`, `assets/hexhaki/sounds/piece/pika`, `assets/hexhaki/sounds/piece/ice`, `assets/hexhaki/sounds/piece/wild` and `assets/hexhaki/sounds/piece/love`) were created for HexPiece by HexB1tDev and are
+  `assets/hexhaki/sounds/piece/jiki`, `assets/hexhaki/sounds/piece/tori`, `assets/hexhaki/sounds/piece/ryu`, `assets/hexhaki/sounds/piece/lucci`, `assets/hexhaki/sounds/piece/uo`, `assets/hexhaki/sounds/piece/pika`, `assets/hexhaki/sounds/piece/ice`, `assets/hexhaki/sounds/piece/wild` and `assets/hexhaki/sounds/piece/love`) were created for HexPiece by HexB1tDev and are
   HexB1tDev's own work, not third-party content.
 - **Gear 5's song and the rubber's stretch.** The music of Gear 5's awakening (`assets/hexhaki/sounds/piece/theme/gear5.ogg`) and the
   stretch of the Gomu Gomu no Mi's moves (`assets/hexhaki/sounds/piece/owner/stretch.ogg` and `stretch_short.ogg`) were created for

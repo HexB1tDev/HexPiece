@@ -118,9 +118,12 @@ public final class PieceSounds {
         for (String name : com.hexhaki.piece.fleet.FleetSounds.ALL) {
             BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
         }
-        // 2.8.6: the Uo Uo no Mi's sounds (CC0 recordings from Freesound.org, dragon/UoSounds)
+        // the Uo Uo no Mi's own, and those other powers play too (dragon/UoSounds)
         for (String[] event : com.hexhaki.piece.dragon.UoSounds.EVENTS) {
             String name = event[0];
+            BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
+        }
+        for (String name : com.hexhaki.piece.dragon.UoSounds.SHARED) {
             BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
         }
         // the Pika Pika no Mi's (HexPiece's own, sounds/piece/pika, pika/PikaSounds)

@@ -1062,6 +1062,7 @@ public final class SwordTests {
                 || event.group(1).equals(com.hexhaki.piece.haki.ConquerorMix.CHARGE_HOLD)
                 || java.util.Arrays.asList(com.hexhaki.piece.cosy.LoveSounds.ALL).contains(event.group(1))
                 || java.util.Arrays.stream(com.hexhaki.piece.dragon.UoSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1)))
+                || java.util.Arrays.asList(com.hexhaki.piece.dragon.UoSounds.SHARED).contains(event.group(1))
                 || java.util.Arrays.stream(com.hexhaki.piece.pika.PikaSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1)))
                 || java.util.Arrays.stream(com.hexhaki.piece.gura.GuraSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1)))
                 || java.util.Arrays.stream(com.hexhaki.piece.magu.MaguSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1)))
@@ -1234,12 +1235,11 @@ public final class SwordTests {
     }
 
     /**
-     * 2.8.6 (the owner: "giving every move of the dragon custom sounds from the web ... don't make any sound yourself"): the Uo Uo no
-     * Mi's sounds: every event defined with its subtitle, every clip there and played, each a mono 44.1 kHz Ogg Vorbis file credited in
-     * SOURCES.txt as a CC0 recording on Freesound.org with its author and page.
+     * The fruits' sounds: every event defined with its subtitle, every clip there and played, each a mono 44.1 kHz Ogg Vorbis file with
+     * its SOURCES.txt.
      */
     static void dragonSounds() throws Exception {
-        webSounds("uo", com.hexhaki.piece.dragon.UoSounds.EVENTS, 25);
+        fruitSounds("uo", com.hexhaki.piece.dragon.UoSounds.EVENTS, 30);
         // the Pika Pika no Mi's: HexPiece's own (tools/fruit_sounds.py)
         fruitSounds("pika", com.hexhaki.piece.pika.PikaSounds.EVENTS, 28);
         fruitSounds("ice", com.hexhaki.piece.hie.HieSounds.OWN, 12);

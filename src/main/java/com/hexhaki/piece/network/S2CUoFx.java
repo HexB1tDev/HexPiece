@@ -18,7 +18,7 @@ import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent;
 
 /**
- * 2.7.2: one moment of a Uo Uo no Mi move for every client that sees it (server/UoMoves -> client/dragon/UoFx): what ({@code kind}),
+ * One moment of a Uo Uo no Mi move for every client that sees it (server/UoMoves -> client/dragon/UoFx): what ({@code kind}),
  * which ({@code id}, the move's own number), whose ({@code user}), where ({@code x, y, z}), and per kind two more points or
  * directions ({@code a}, {@code b}), a size and a count of ticks.
  */
@@ -26,37 +26,51 @@ public record S2CUoFx(int kind, int id, int user, double x, double y, double z, 
                       float size, int ticks) {
     /** A shot of air (Air Pressure): a = its velocity (blocks a tick), size its width, ticks its flight. */
     public static final int AIR = 1;
-    /** A line of fire (Blast Breath, human): as AIR. */
-    public static final int BOLT = 2;
-    /** The dragon's charged fireball (Blast Breath, dragon): as AIR. */
+    /** A BURST's kind (bz): fire blowing up. */
     public static final int BLAST = 3;
     /** A shot bursting: a = the way it was going, bz = the shot's kind, size its radius. */
     public static final int BURST = 4;
-    /** Wind Force's tornado: x, y, z its base, a its step a tick, ticks its life. */
+    /**
+     * Wind Force's tornado rising: x, y, z its foot, a its step a tick, ticks its life; where it is every other tick ({@link #TORNADO_AT}:
+     * id its own, size 1 once it is alight, ticks what is left of it). Its end is a BURST of this kind (ax 1: alight, ay 1: bursting, 0:
+     * only falling apart).
+     */
     public static final int TORNADO = 5;
-    /** One of Dragon Embers' fireballs: x, y, z the mouth, a the top of its flight, b where it lands, ticks delay << 16 | rise << 8 | fall. */
+    public static final int TORNADO_AT = 16;
+    /**
+     * One of Dragon Embers' fireballs: x, y, z the mouth, a the top of its flight, b where it lands, size whom it follows (an entity's id, -1:
+     * nobody), ticks its flight (dragon/UoRules.flight); sent elsewhere ({@link #EMBER_AT}: b and size anew). Its end is a BURST of this kind
+     * (size 0: it only goes out).
+     */
     public static final int EMBER = 6;
+    public static final int EMBER_AT = 17;
     /** The dragon's breath on and off (user). */
     public static final int FLAME_ON = 7;
     public static final int FLAME_OFF = 8;
     /** The charged blast gathering in the dragon's mouth, and let go (user). */
     public static final int CHARGE_ON = 9;
     public static final int CHARGE_OFF = 10;
-    /** The dragon's bite (user). */
+    /** The dragon's bite (user); what its jaws do with whom they caught: id the body, bz what, a the way they are spat, x, y, z the blast. */
     public static final int BITE = 11;
+    public static final int JAWS = 18;
+    public static final int JAWS_DROP = 0;
+    public static final int JAWS_HOLD = 1;
+    public static final int JAWS_SPIT = 2;
+    /** The dragon coming out of the human (ax 1) or going back in (0): the whirlwind it does it in, at x, y, z, for ticks. */
+    public static final int WHIRL = 19;
     /**
-     * 2.7.8: a beam of fire (Blast Breath, both forms) on: user, id 1 the dragon's (0 the human's), size its width (radius), ax its
+     * A beam of fire (Blast Breath, both forms) on: user, id 1 the dragon's (0 the human's), size its width (radius), ax its
      * length, ticks its life; and cut short (user).
      */
     public static final int FIRE_BEAM = 12;
     public static final int FIRE_BEAM_OFF = 13;
     /**
-     * 2.9.0: a BURST's kind (bz) for Blast Breath's last explosion: the bomb (dragon/UoFire.bomb), its mushroom cloud and the burning
+     * A BURST's kind (bz) for Blast Breath's last explosion: the bomb (dragon/WyrmArt.bomb), its mushroom cloud and the burning
      * ground it leaves for {@code UoFire.BOMB_LIFE} ticks; size its radius.
      */
     public static final int BOMB = 14;
     /**
-     * 5.8.7: one of Pyrrhax's fireballs (npc/RedDragon: slow, to be dodged): as AIR (a its velocity, size its size, ticks its life), drawn
+     * One of Pyrrhax's fireballs (npc/RedDragon: slow, to be dodged): as AIR (a its velocity, size its size, ticks its life), drawn
      * as the dragon fruit's fireball with no line of fire behind it; its BURST (bz this kind) the dragon fruit's explosion.
      */
     public static final int PYRE = 15;

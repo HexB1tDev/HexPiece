@@ -425,6 +425,23 @@ public final class HandMoves {
     static final double[][] SCRAP_FIRE = {row(0, SCRAP_AIM), {1, 0.17, 0.14, 0.12, -30, 17, -3}, {4, 0.16, 0.1, 0.03, -36, 17, 0},
         row(32, SCRAP_AIM)};
     static final double[][] SCRAP_FOLD = {row(0, SCRAP_AIM), row(10, SCRAP_AIM), {20, 0, 0, 0, 0, 0, 0}};
+    /**
+     * The Uo Uo no Mi's (tools/uo_anims.py), on its clips' beats: Air Pressure's palm driven out on 4, on 7, and with the other on 11; Blast
+     * Breath's hand thrown back and down as the fire leaves the mouth (7), shaken by it while it burns; Dragon Embers' hands gathered in, then flung
+     * up; the hand held out at the tornado and shut (its burst); raised, then brought down at the place the embers are sent to. Wind Force sweeps
+     * as {@link #SWEEP_LATE}.
+     */
+    static final double[][] UO_PALMS = {{0, 0, 0, 0, 0, 0, 0}, {2.5, 0.1, -0.02, 0.12, -8, -10, -8}, {4, -0.16, 0.12, -0.34, 30, 10, 0}, {4.8, -0.14, 0.11, -0.27, 26, 9, 0},
+        {6, 0.06, 0.0, 0.08, -4, -6, -5}, {7, -0.16, 0.12, -0.34, 30, 10, 0}, {7.8, -0.14, 0.11, -0.27, 26, 9, 0}, {9.8, 0.12, -0.04, 0.16, -10, -12, -10},
+        {11, -0.1, 0.14, -0.42, 34, 6, 0}, {12, -0.09, 0.13, -0.36, 30, 6, 0}, {15, -0.09, 0.12, -0.34, 28, 6, 0}, {20, 0, 0, 0, 0, 0, 0}};
+    static final double[][] UO_BREATH = {{0, 0, 0, 0, 0, 0, 0}, {4, 0.08, -0.04, 0.06, -8, -12, -8}, {6, 0.1, -0.05, 0.08, -10, -14, -10}, {7, 0.13, -0.05, 0.1, -13, -20, -14},
+        {34, 0.11, -0.04, 0.09, -11, -17, -12}, {41, 0, 0, 0, 0, 0, 0}};
+    static final double[][] UO_EMBERS = {{0, 0, 0, 0, 0, 0, 0}, {5, -0.18, 0.02, 0.04, 10, 30, 12}, {7, -0.2, 0.01, 0.06, 8, 34, 14}, {8, 0.12, 0.23, -0.08, 41, -10, -8},
+        {10, 0.14, 0.25, -0.07, 44, -12, -10}, {16, 0.13, 0.23, -0.07, 41, -11, -9}, {24, 0, 0, 0, 0, 0, 0}};
+    static final double[][] UO_BURST = {{0, 0, 0, 0, 0, 0, 0}, {2, -0.14, 0.12, -0.32, 26, 9, 0}, {3.5, -0.1, 0.06, -0.06, 2, 20, 10}, {7, -0.09, 0.05, -0.05, 2, 18, 9},
+        {13, 0, 0, 0, 0, 0, 0}};
+    static final double[][] UO_SEND = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.05, 0.25, -0.02, 43, 0, 0}, {5, -0.13, 0.0, -0.32, -14, 9, 0}, {6.5, -0.13, -0.03, -0.32, -18, 9, 0},
+        {9, -0.12, -0.01, -0.29, -14, 8, 0}, {14, 0, 0, 0, 0, 0, 0}};
     /** Rocket Boots: the scrap fist drops a little and back as the arms sweep behind on the thrust, and holds there (a faint tremble). */
     static final double[][] SCRAP_BOOTS = {{0, 0, 0, 0, 0, 0, 0}, {6, 0.03, -0.08, 0.08, 9, 0, -3}};
 
@@ -703,6 +720,12 @@ public final class HandMoves {
             case "bane_hop" -> new Move(KICK, 0);
             case "bane_cannon", "bomu_propel" -> new Move(THRUST, 0);
             case "shari_drive" -> new Move(COCKED, 0.25);
+            case "uo_air_pressure" -> new Move(UO_PALMS, 0);
+            case "uo_blast_breath" -> new Move(UO_BREATH, 0.6);
+            case "uo_wind_force" -> new Move(SWEEP_LATE, 0);
+            case "uo_burst" -> new Move(UO_BURST, 0);
+            case "uo_embers" -> new Move(UO_EMBERS, 0);
+            case "uo_send" -> new Move(UO_SEND, 0);
             case "horo_negative" -> new Move(HORO_NEGATIVE, 0);
             case "horo_stream" -> new Move(HORO_STREAM, 0);
             case "horo_lower" -> new Move(HORO_LOWER, 0);

@@ -262,7 +262,7 @@ public final class FxPreview {
             case "breath" -> {
                 double on = Double.parseDouble(move[1]);
                 double off = move.length > 2 ? Double.parseDouble(move[2]) : -1.0;
-                UoFire.breath(sink, aim, on, off, 35.0, 7);
+                com.hexhaki.piece.dragon.WyrmArt.breath(sink, aim, on, off, 35.0, false, 7);
                 for (int i = 0; i < 70; i++) {
                     double d = FireMesh.rand(99, i) * 28.0 + 5.0;
                     double s = d * 0.3 + 1.5;
@@ -416,21 +416,6 @@ public final class FxPreview {
             }
             case "gengulf" -> com.hexhaki.piece.haki.GateArt.engulf(sink, 2.0 - eye[0], -eye[1], -eye[2], 1.8, Double.parseDouble(move[1]),
                 new double[] {-eye[0], 0.5 - eye[1], -eye[2]}, 20.0, 7);
-            case "blast", "bolt" -> {
-                // a fireball out of the mouth along the look, {age} ticks after it left (3.6 / 3.2 blocks a tick, as UoMoves throws them)
-                boolean big = move[0].equals("blast");
-                double speed = big ? 3.6 : 3.2;
-                double age = Double.parseDouble(move[1]);
-                double size = big ? 1.6 + 2.6 * (move.length > 2 ? Double.parseDouble(move[2]) : 1.0) : 0.7;
-                double end = move.length > 3 ? Double.parseDouble(move[3]) : Double.MAX_VALUE; // where it burst (blocks), for the line after
-                double d = Math.min(speed * age, end);
-                // 2.7.7: the line of fire along its way (UoFx: size x0.42 for the blast, x1 for Blast Breath; burns 12 / 14 ticks)
-                UoFire.line(sink, mx, my, mz, look[0], look[1], look[2], speed, age, end, big ? size * 0.42 : size * 1.5, big ? 12.0 : 14.0, 0, 0, 0, 11);
-                if (speed * age < end) {
-                    UoFire.fireball(sink, mx + look[0] * d, my + look[1] * d, mz + look[2] * d, look[0] * speed, look[1] * speed, look[2] * speed,
-                        big ? size * 0.55 : size * 1.25, age, d, big, 11);
-                }
-            }
             case "boom" -> {
                 // an explosion {radius} on the ground {at} blocks ahead of the dragon, {age} ticks old
                 double age = Double.parseDouble(move[1]);
@@ -445,12 +430,6 @@ public final class FxPreview {
                 double at = move.length > 3 ? Double.parseDouble(move[3]) : 40.0;
                 UoFire.bomb(sink, -eye[0], -eye[1], at - eye[2], radius, age, 5);
             }
-            case "air" -> {
-                double age = Double.parseDouble(move[1]);
-                double d = 4.2 * age;
-                UoFire.airShot(sink, mx + look[0] * d, my + look[1] * d, mz + look[2] * d, look[0] * 4.2, look[1] * 4.2, look[2] * 4.2, 1.3, age, d, 3);
-            }
-            case "airburst" -> UoFire.airBurst(sink, -eye[0], 1.5 - eye[1], 16.0 - eye[2], 0, 0, -1, 2.0, Double.parseDouble(move[1]), 3);
             // 5.5.3: gust:age:range:strength (the Conqueror's gust, haki/GustArt): the player at the origin facing +z, the wind from under
             // the eyes, the ground at 0, two figures in it for scale
             case "gust" -> {
@@ -517,9 +496,6 @@ public final class FxPreview {
                     }
                 }
             }
-            case "tornado" -> UoFire.tornado(sink, -eye[0], -eye[1], 14.0 - eye[2], Double.parseDouble(move[1]),
-                move.length > 2 ? Double.parseDouble(move[2]) : 1.0, 9);
-            case "bite" -> UoFire.bite(sink, aim, Double.parseDouble(move[1]), 4);
             // 2.7.8: the Light fruit (pika/LightArt), the player at the origin facing +z, the right hand at about (-0.35, 1.4, 0.5)
             case "laser" -> com.hexhaki.piece.pika.LightArt.laser(sink, -0.35 - eye[0], 1.45 - eye[1], 0.6 - eye[2], -eye[0] + 1.0, 1.0 - eye[1],
                 Double.parseDouble(move[2]) - eye[2], 0.25, Double.parseDouble(move[1]), 3);

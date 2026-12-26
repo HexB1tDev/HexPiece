@@ -1294,7 +1294,7 @@ public final class DragonTests {
             }
         };
         // a moment after it starts: all of it is still at the mouth (within the gape and the first blocks out of it)
-        com.hexhaki.piece.dragon.UoFire.breath(sink, aim, 0.4, -1.0, 35.0, 3);
+        com.hexhaki.piece.dragon.WyrmArt.breath(sink, aim, 0.4, -1.0, 35.0, false, 3);
         Check.that(count[0] > 0 && finite[0], "the breath starts at once");
         double far = Math.max(Math.abs(box[3] - mouth[0]), Math.abs(box[0] - mouth[0]));
         Check.that(far < 2.5 && box[1] > mouth[1] - 2.5 && box[5] < mouth[2] + 3.0 && box[2] > mouth[2] - 2.5,
@@ -1303,42 +1303,26 @@ public final class DragonTests {
         java.util.Arrays.fill(box, 0, 3, 1e9);
         java.util.Arrays.fill(box, 3, 6, -1e9);
         count[0] = 0;
-        com.hexhaki.piece.dragon.UoFire.breath(sink, aim, 20.0, -1.0, 35.0, 3);
+        com.hexhaki.piece.dragon.WyrmArt.breath(sink, aim, 20.0, -1.0, 35.0, false, 3);
         Check.that(finite[0] && box[5] > mouth[2] + 30.0, "the breath reaches out along the aim (" + box[5] + ")");
         Check.that(count[0] < 16000, "the breath fits a phone's budget (" + count[0] + " quads)");
         int full = count[0];
         count[0] = 0;
-        com.hexhaki.piece.dragon.UoFire.breath(sink, aim, 20.0, -1.0, 35.0, 3);
+        com.hexhaki.piece.dragon.WyrmArt.breath(sink, aim, 20.0, -1.0, 35.0, false, 3);
         Check.that(count[0] == full, "the same moment draws the same fire");
-        // the rest: finite, within budget
-        String[] moves = {"orb", "blast", "explosion", "air", "airBurst", "tornado", "bite"};
-        for (String move : moves) {
+        // the fire other powers draw too: finite, within budget (the dragon's own moves: UoTests)
+        for (String move : new String[] {"orb", "blast", "explosion"}) {
             for (double age = 0.0; age <= 30.0; age += 2.5) {
                 count[0] = 0;
                 switch (move) {
                     case "orb" -> com.hexhaki.piece.dragon.UoFire.orb(sink, aim, age * 2.0, Math.min(1.0, age / 30.0), 5);
                     case "blast" -> com.hexhaki.piece.dragon.UoFire.fireball(sink, 0, 0, 20 + age, 0, 0, 3.6, 2.4, age, age * 3.6, true, 5);
-                    case "explosion" -> com.hexhaki.piece.dragon.UoFire.explosion(sink, 0, -3, 25, 8.0, age, 5);
-                    case "air" -> com.hexhaki.piece.dragon.UoFire.airShot(sink, 0, 0, 10 + age, 0, 0, 4.2, 1.3, age, age * 4.2, 5);
-                    case "airBurst" -> com.hexhaki.piece.dragon.UoFire.airBurst(sink, 0, 0, 12, 0, 0, 1, 1.6, age / 3.0, 5);
-                    case "tornado" -> com.hexhaki.piece.dragon.UoFire.tornado(sink, 0, -3, 20, age, Math.min(1.0, age / 6.0), 5);
-                    default -> com.hexhaki.piece.dragon.UoFire.bite(sink, aim, age / 30.0, 5);
+                    default -> com.hexhaki.piece.dragon.UoFire.explosion(sink, 0, -3, 25, 8.0, age, 5);
                 }
                 Check.that(finite[0], move + " is finite at " + age);
                 Check.that(count[0] < 16000, move + " fits a phone's budget at " + age + " (" + count[0] + " quads)");
             }
         }
-        // 2.7.7 (Blast Breath a far longer line of fire): as it bursts 35 blocks out, its whole way burns
-        java.util.Arrays.fill(box, 0, 3, 1e9);
-        java.util.Arrays.fill(box, 3, 6, -1e9);
-        count[0] = 0;
-        com.hexhaki.piece.dragon.UoFire.line(sink, 0, 0, 5, 0, 0, 1, 3.2, 35.0 / 3.2, 35.0, 1.05, 14.0, 0, 0, 0, 9);
-        Check.that(finite[0] && box[2] < 5.0 + 3.0 && box[5] > 5.0 + 32.0, "Blast Breath's line of fire runs its whole way (" + box[2] + " to "
-            + box[5] + ")");
-        Check.that(count[0] < 16000, "the line fits a phone's budget (" + count[0] + " quads)");
-        count[0] = 0;
-        com.hexhaki.piece.dragon.UoFire.line(sink, 0, 0, 5, 0, 0, 1, 3.2, 35.0 / 3.2 + 15.0, 35.0, 1.05, 14.0, 0, 0, 0, 9);
-        Check.that(count[0] == 0, "and burns out after");
         int[] bands = com.hexhaki.piece.dragon.FireMesh.BAND;
         for (int i = 1; i < bands.length; i++) {
             int a = bands[i - 1];

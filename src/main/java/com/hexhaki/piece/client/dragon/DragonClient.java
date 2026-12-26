@@ -43,7 +43,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 2.7.0: every dragon the client sees (the server's S2CDragon: a player's form and how far into it), drawn over the player's own
+ * Every dragon the client sees (the server's S2CDragon: a player's form and how far into it), drawn over the player's own
  * movement: the human hidden while the dragon is out (and the first-person hands), the dragon drawn after the entities (never culled
  * with the player's small box: it is 14 blocks tall and 25 long), facing where its player looks, its flight blended in by how fast
  * they move, banked into turns. The local player's camera goes behind it ({@link DragonCamera}) and to third person while it is out
@@ -79,7 +79,7 @@ public final class DragonClient {
         double z;
         boolean placed;
         /**
-         * 2.7.2: where the renderer last drew its mouth (world), and when (UoFx's clock; -1 never). 2.7.6: the inside of the gape, then
+         * Where the renderer last drew its mouth (world), and when (UoFx's clock; -1 never). The inside of the gape, then
          * the mouth's own way out (unit).
          */
         final double[] mouth = new double[6];
@@ -193,7 +193,7 @@ public final class DragonClient {
     }
 
     /** Whether the player's human body is hidden now (the dragon is out). */
-    /** 4.6.7: whether {@code id} is a dragon now (the human hidden: client/FormPainSounds). */
+    /** Whether {@code id} is a dragon now (the human hidden: client/FormPainSounds). */
     public static boolean inForm(int id) {
         return !ENTRIES.isEmpty() && hidden(id, 0.0F);
     }
@@ -261,7 +261,7 @@ public final class DragonClient {
             if (player == minecraft.f_91074_ && entry.phase == DragonForm.FORMING) {
                 lift(minecraft.f_91074_, ticks);
             }
-            // 2.7.0 (the owner: "add some cloud particles in a large area around the player when transforming / de-transforming")
+            // clouds over a wide field round the player as it changes, one way and the other
             if (entry.phase == DragonForm.FORMING && ticks < CLOUD_TICKS) {
                 clouds(level, player, ticks, 1.0F - ticks / (float) CLOUD_TICKS);
             } else if (entry.phase == DragonForm.UNFORMING && ticks >= DragonForm.UNFORM_TICKS - CLOUD_BACK) {
@@ -326,10 +326,10 @@ public final class DragonClient {
         }
     }
 
-    /** 2.7.2: whether the local player's breath is on (as last sent). */
+    /** Whether the local player's breath is on (as last sent). */
     private static boolean flameSent;
 
-    /** 2.7.3: the local player transformed at all (the dragon coming, out or going). */
+    /** The local player transformed at all (the dragon coming, out or going). */
     public static boolean selfOut() {
         Minecraft minecraft = Minecraft.m_91087_();
         return minecraft.f_91074_ != null && ENTRIES.containsKey(minecraft.f_91074_.m_19879_());
@@ -343,7 +343,7 @@ public final class DragonClient {
     }
 
     /**
-     * 2.7.2 (the owner: "M1 (Held): Open your massive jaw and unleash a fire breath as long as M1 is held"): a dragon's M1 is its breath,
+     * A dragon's M1 is its breath,
      * never a punch or a block broken under it: while it is out the game's attack is taken here, and the breath follows the key's state.
      */
     @SubscribeEvent(priority = EventPriority.HIGH)
@@ -413,8 +413,8 @@ public final class DragonClient {
             float hover = (clock - entry.hoverStart + partial) / 20.0F;
             float age = (clock + partial) / 20.0F + (e.getKey() % 13) * 0.37F;
             int light = LevelRenderer.m_109541_(level, BlockPos.m_274561_(x, y + DragonForm.HEAD_HEIGHT, z));
-            int overlay = com.hexhaki.piece.client.FormHurt.of(player); // 4.6.3: red when hurt
-            // 4.6.7: it flinches when hurt: rears back (its nose up) and shakes (FormPain)
+            int overlay = com.hexhaki.piece.client.FormHurt.of(player); // red when hurt
+            // it flinches when hurt: rears back (its nose up) and shakes (FormPain)
             float flinch = com.hexhaki.piece.client.FormHurt.flinch(partial);
             // on the ground half as far (its long tail swings down as it rears: kept out of the ground), in the air all of it
             pitch -= com.hexhaki.piece.FormPain.REAR * flinch * (0.5F + 0.5F * flight);

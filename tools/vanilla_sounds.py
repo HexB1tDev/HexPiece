@@ -25,30 +25,15 @@ CLIPS = os.path.join(ROOT, "src", "main", "resources", "assets", "hexhaki", "sou
 FRUIT_FOLDERS = ("uo", "pika", "gura", "magu", "hie", "gear", "nika", "noro", "supa")
 
 # the explosions and the song of Gear 5: their own recordings kept
-KEEP = {"piece.uo.explode", "piece.uo.blast", "piece.uo.form", "piece.pika.explode", "piece.pika.kick_blast", "piece.gura.boom",
+KEEP = {"piece.uo.blast", "piece.pika.explode", "piece.pika.kick_blast", "piece.gura.boom",
         "piece.gura.quake", "piece.gura.rumble", "piece.magu.boom", "piece.magu.burst", "piece.magu.flow",
         "gear5_impact", "gear5_bajrang_impact", "piece.gear.song"}
 
 # event -> [(minecraft event, volume, pitch), ...] (more than one: the game picks one each time)
 VANILLA = {
     # the Uo Uo no Mi (the dragon)
-    "piece.uo.roar": [("entity.ender_dragon.growl", 1.0, 0.85)],
-    "piece.uo.whoosh": [("entity.ender_dragon.flap", 1.0, 0.9), ("entity.ender_dragon.flap", 1.0, 0.75)],
-    "piece.uo.unform": [("entity.illusioner.mirror_move", 1.0, 0.7)],
-    "piece.uo.gust": [("entity.phantom.swoop", 1.0, 0.8)],
-    "piece.uo.air": [("entity.phantom.flap", 1.0, 0.7)],
-    "piece.uo.air_hit": [("entity.player.attack.knockback", 1.0, 0.8)],
-    "piece.uo.tornado": [("item.trident.riptide_3", 1.0, 0.7)],
-    "piece.uo.flame_start": [("item.firecharge.use", 1.0, 0.8)],
-    "piece.uo.flame_loop": [("block.fire.ambient", 1.0, 0.8)],
-    "piece.uo.charge": [("block.beacon.power_select", 1.0, 0.7)],
     "piece.uo.charge_build": [("block.beacon.activate", 1.0, 0.7)],
-    "piece.uo.charge_hold": [("block.beacon.ambient", 1.0, 0.7)],
     "piece.uo.beam": [("entity.blaze.shoot", 1.0, 0.7)],
-    "piece.uo.fireball": [("entity.ghast.shoot", 1.0, 0.8)],
-    "piece.uo.ember_hit": [("block.fire.extinguish", 1.0, 1.0)],
-    "piece.uo.lunge": [("entity.ravager.roar", 1.0, 1.0)],
-    "piece.uo.bite": [("entity.evoker_fangs.attack", 1.0, 0.7)],
     # the Pika Pika no Mi (light)
     "piece.pika.laser": [("entity.guardian.attack", 1.0, 1.4)],
     "piece.pika.charge": [("block.beacon.activate", 1.0, 1.4)],

@@ -4238,7 +4238,7 @@ public final class FleetTests {
 
     /** 5.4.0: every fruit's, blade's and Haki's move lands on ships as on bodies (the files that strike bodies call server/ShipStrikes). */
     static void seaCombatSites() throws Exception {
-        String[] files = {"UoMoves", "PikaMoves", "GuraMoves", "GuraUltimate", "PhoenixMoves", "MaguMoves", "HieMoves", "HoroMoves",
+        String[] files = {"UoMoves", "WindForce", "DragonJaws", "PikaMoves", "GuraMoves", "GuraUltimate", "PhoenixMoves", "MaguMoves", "HieMoves", "HoroMoves",
             "SupaMoves", "ItoMoves", "MochiMoves", "SoruMoves", "IronFist", "NikaWhip", "BaneKit", "BeriKit", "JikiMoves", "SunaMoves",
             "AlloMoves", "MeraMoves", "NoroMoves", "LucciMoves", "UshiMoves", "AwakenedMoves", "GomuMoves", "StormBolt", "SixPowers",
             "BomuKit", "KiroKit", "ShariKit", "SubeKit", "StyleCombat", "SwordServer", "HakiSlashes", "IkokuServer",
@@ -4296,7 +4296,7 @@ public final class FleetTests {
         // her hull stops every move as rock does: the flights and beams ask fleet/Hulls, never the blocks alone
         java.nio.file.Path root = java.nio.file.Path.of("src/main/java/com/hexhaki/piece");
         for (String f : new String[] {"server/JikiMoves", "server/PikaMoves", "server/MeraMoves", "server/SunaMoves", "server/MaguMoves",
-            "server/HieMoves", "server/MochiMoves", "server/IronFist", "server/NoroMoves", "server/UoMoves", "server/UshiMoves",
+            "server/HieMoves", "server/MochiMoves", "server/IronFist", "server/NoroMoves", "server/UoMoves", "server/DragonEmbers", "server/UshiMoves",
             "server/LucciMoves", "server/MaserServer", "server/StormBolt", "server/ItoMoves", "server/PhoenixMoves", "server/GuraMoves",
             "server/GunShots", "client/jiki/JikiFx", "client/dragon/UoFx", "client/soru/SoruFx", "client/noro/NoroFx", "client/gear/BoltFx"}) {
             Check.that(java.nio.file.Files.readString(root.resolve(f + ".java")).contains("Hulls.clip("), "sea combat: " + f + " stopped by a hull");

@@ -1,36 +1,31 @@
-The Uo Uo no Mi's sounds (tools/dragon_sounds.py). Every recording is CC0 1.0 (public domain) on Freesound.org; the files
-here are cut from its high-quality preview, made mono, peak-normalised and faded (a loop: its end crossfaded into its
-start). Nothing is made by hand. Thanks to every author named.
-
-roar1.ogg: "Dragon Roar.wav" by Dreeme, https://freesound.org/people/Dreeme/sounds/546391/ (CC0 1.0), from 0.0 s, 4.40 s long
-roar2.ogg: "Dragon Roar.wav" by Dreeme, https://freesound.org/people/Dreeme/sounds/546391/ (CC0 1.0), from 5.9 s, 3.60 s long, 1.6 dB quieter
-roar3.ogg: "DRAGON_ROAR.wav" by JoelAudio, https://freesound.org/people/JoelAudio/sounds/85568/ (CC0 1.0), from 0.0 s, 2.47 s long, 3.0 dB quieter
-form_boom.ogg: "Trailer Vortex Boom" by modusmogulus, https://freesound.org/people/modusmogulus/sounds/785947/ (CC0 1.0), from 0.0 s, 3.70 s long, 0.4 dB quieter
-whoosh1.ogg: "Heavy Whoosh" by SoundBiterSFX, https://freesound.org/people/SoundBiterSFX/sounds/730959/ (CC0 1.0), from 11.3 s, 3.18 s long, 1.8 dB quieter
-whoosh2.ogg: "Heavy Whoosh" by SoundBiterSFX, https://freesound.org/people/SoundBiterSFX/sounds/730959/ (CC0 1.0), from 16.9 s, 3.00 s long, 0.2 dB quieter
-whoosh3.ogg: "Heavy Whoosh" by SoundBiterSFX, https://freesound.org/people/SoundBiterSFX/sounds/730959/ (CC0 1.0), from 0.9 s, 2.60 s long, 2.5 dB quieter
-unform.ogg: "Heavy Whoosh, Swoosh, Low, sfx, effect" by FALL-E, https://freesound.org/people/FALL-E/sounds/697432/ (CC0 1.0), from 47.0 s, 4.30 s long, 0.1 dB quieter
-lunge.ogg: "Heavy Whoosh, Swoosh, Low, sfx, effect" by FALL-E, https://freesound.org/people/FALL-E/sounds/697432/ (CC0 1.0), from 25.6 s, 3.20 s long
-gust1.ogg: "Heavy gusts of wind" by SamsterBirdies, https://freesound.org/people/SamsterBirdies/sounds/565140/ (CC0 1.0), from 44.0 s, 4.50 s long, 0.2 dB quieter
-gust2.ogg: "Heavy gusts of wind" by SamsterBirdies, https://freesound.org/people/SamsterBirdies/sounds/565140/ (CC0 1.0), from 11.0 s, 4.00 s long, 1.9 dB quieter
-gust3.ogg: "Wind - Hurricane Typhoon Storm" by Vrymaa, https://freesound.org/people/Vrymaa/sounds/735350/ (CC0 1.0), from 41.0 s, 4.00 s long, 1.5 dB quieter
-air1.ogg: "Instant Wind" by Raclure, https://freesound.org/people/Raclure/sounds/483599/ (CC0 1.0), from 1.0 s, 2.80 s long, 0.1 dB quieter
-air2.ogg: "Whoosh Swirl Spinning" by Qvantor, https://freesound.org/people/Qvantor/sounds/877983/ (CC0 1.0), from 0.4 s, 1.58 s long, 6.0 dB quieter
-air_hit.ogg: "Deep Boom" by Za-Games, https://freesound.org/people/Za-Games/sounds/539968/ (CC0 1.0), from 0.0 s, 2.20 s long, 3.0 dB quieter
-tornado1.ogg: "wooshing vortex.mp3" by ShlockFest, https://freesound.org/people/ShlockFest/sounds/489396/ (CC0 1.0), from 50.0 s, 4.50 s long
-tornado2.ogg: "Wind - Hurricane Typhoon Storm" by Vrymaa, https://freesound.org/people/Vrymaa/sounds/735350/ (CC0 1.0), from 60.0 s, 4.50 s long, 2.5 dB quieter
-flame_start.ogg: "Flamethrower_Weapon_Long_Bursts.wav" by AslakHostaker, https://freesound.org/people/AslakHostaker/sounds/395039/ (CC0 1.0), from 2.0 s, 2.60 s long, 2.9 dB quieter
-flame_loop1.ogg: "Flamethrower_Weapon_Long_Bursts.wav" by AslakHostaker, https://freesound.org/people/AslakHostaker/sounds/395039/ (CC0 1.0), from 5.0 s, 3.00 s long, 3.1 dB quieter
-flame_loop2.ogg: "Flamethrower_Weapon_Long_Bursts.wav" by AslakHostaker, https://freesound.org/people/AslakHostaker/sounds/395039/ (CC0 1.0), from 16.0 s, 3.00 s long, 3.1 dB quieter
-beam1.ogg: "dragon breathe ire" by soundmast123, https://freesound.org/people/soundmast123/sounds/532156/ (CC0 1.0), from 0.0 s, 5.00 s long
-beam2.ogg: "Fire Breath.wav" by bspiller5, https://freesound.org/people/bspiller5/sounds/157616/ (CC0 1.0), from 1.2 s, 4.00 s long, 1.7 dB quieter
-charge.ogg: "Power Charge" by Sojan, https://freesound.org/people/Sojan/sounds/407052/ (CC0 1.0), from 0.3 s, 3.20 s long, 0.6 dB quieter
-charge_build.ogg: "Power Charge" by Sojan, https://freesound.org/people/Sojan/sounds/407052/ (CC0 1.0), from 0.3 s, 8.50 s long, 3.0 dB quieter
-fireball1.ogg: "Fireball, Woosh, Pass, fast" by julianmateo_, https://freesound.org/people/julianmateo_/sounds/522705/ (CC0 1.0), from 0.9 s, 2.10 s long, 3.1 dB quieter
-ember_hit1.ogg: "Fireball Explosion.wav" by Blankened, https://freesound.org/people/Blankened/sounds/431174/ (CC0 1.0), from 0.0 s, 1.08 s long, 0.1 dB quieter
-ember_hit2.ogg: "Flame Burst" by magnuswaker, https://freesound.org/people/magnuswaker/sounds/592572/ (CC0 1.0), from 0.0 s, 1.60 s long, 4.3 dB quieter
-explode1.ogg: "fire_explosion.wav" by ReadeOnly, https://freesound.org/people/ReadeOnly/sounds/186932/ (CC0 1.0), from 1.2 s, 3.07 s long, 0.1 dB quieter
-explode2.ogg: "large explosion 1" by V-ktor, https://freesound.org/people/V-ktor/sounds/482993/ (CC0 1.0), from 0.0 s, 3.87 s long, 2.4 dB quieter
-blast1.ogg: "massive explosion" by Hugofski, https://freesound.org/people/Hugofski/sounds/177556/ (CC0 1.0), from 7.3 s, 6.20 s long, compressed to sound louder
-bite1.ogg: "monster bite" by LucasDuff, https://freesound.org/people/LucasDuff/sounds/467701/ (CC0 1.0), from 0.3 s, 1.73 s long
-charge_hold.ogg: "Power Charge" by Sojan, https://freesound.org/people/Sojan/sounds/407052/ (CC0 1.0), a loop from 14.5 s, 4.00 s long, 3.0 dB quieter
+The takes are kept in input/sounds/uo; tools/fruit_sounds.py cuts, mixes and levels them.
+roar1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+roar2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+whoosh1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+whoosh2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+gust.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+form.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+unform.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+air1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+air2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+air_hit1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+air_hit2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+tornado.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+flame_start.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+flame_loop.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+gather.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+charge_hold.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+torrent1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+torrent2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+fireball1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+fireball2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+ember1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+ember2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+explode1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+explode2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+bomb.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+lunge.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+bite1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+bite2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+grind1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+grind2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev

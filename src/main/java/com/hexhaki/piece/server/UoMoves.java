@@ -18,6 +18,7 @@ import com.hexhaki.gameplay.HakiServerController;
 import com.hexhaki.piece.dragon.DragonForm;
 import com.hexhaki.piece.dragon.UoSounds;
 import com.hexhaki.piece.dragon.UoFire;
+import com.hexhaki.piece.dragon.UoRules;
 import com.hexhaki.piece.fleet.Hulls;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CUoFx;
@@ -26,13 +27,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Predicate;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -42,21 +41,20 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 2.7.2: the Uo Uo no Mi's moves on the server (the owner, verbatim in docs/handoff/next-ai-2.7.0.md). Human form (fruit mode):
- * X Air Pressure, C Blast Breath, V Wind Force, B Dragon Embers; dragon form: M1 held fire breath, X charged Blast Breath, C Gigantic
- * Bite. Every move is simulated here (where it flies, what it strikes, its damage, fire and throw); the clients draw it from
- * {@link S2CUoFx} (client/dragon/UoFx). Cooldowns are the original's fruit cooldowns (FruitData, shown on the abilities panel).
+ * The Uo Uo no Mi's moves on the server. Human form (fruit mode): X Air Pressure, C Blast Breath, V Wind Force ({@link WindForce}), B
+ * Dragon Embers ({@link DragonEmbers}); dragon form: M1 held fire breath, X charged Blast Breath, C Gigantic Bite ({@link DragonJaws}).
+ * V bursts the tornado that is up, B sends the embers still up where the player aims, C (or M1) spits out whoever the jaws hold. Every
+ * move is simulated here (where it flies, what it strikes, its damage, fire and throw; the numbers in dragon/UoRules); the clients draw
+ * it from {@link S2CUoFx} (client/dragon/UoFx). Cooldowns are the original's fruit cooldowns (FruitData, shown on the abilities panel).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class UoMoves {
     // ---- the human form's beats (ticks from the key), kept equal to tools/uo_anims.py's
-    static final int[] AIR_BEATS = {4, 7, 10};
     static final int BREATH_AT = 7;
     static final int SWIPE_AT = 6;
     static final int EMBERS_AT = 8;
-    // ---- ranges (blocks), the owner's
+    // ---- ranges (blocks)
     public static final double AIR_RANGE = 25.0;
-    public static final double WIND_RANGE = 25.0;
     public static final double EMBER_RANGE = 15.0;
     public static final double FLAME_RANGE = 35.0;
     // ---- cooldowns (ticks)
@@ -73,18 +71,17 @@ public final class UoMoves {
     /** The charged blast: full after this long (ticks), the shortest charge that fires. */
     static final int BLAST_FULL = 60;
     static final int BLAST_LEAST = 6;
-    /** The tornado: its speed (blocks a tick), its radius at the ground and at the top, its height. */
-    static final double WIND_SPEED = 0.55;
-    static final double WIND_LOW = 2.2;
-    static final double WIND_HIGH = 4.2;
-    static final double WIND_TALL = 9.0;
-
     /** Something of a move in the world, ticked until it is done. */
     interface Live {
         /** One tick; true when it is over. */
         boolean tick(long now);
 
         ServerLevel level();
+
+        /** Whose it is, where that matters ({@link #up}); null: not said. */
+        default ServerPlayer user() {
+            return null;
+        }
     }
 
     private static final List<Live> LIVE = WorldMemory.of(new ArrayList<>());
@@ -93,6 +90,23 @@ public final class UoMoves {
     static void live(Live live) {
         LIVE.add(live);
     }
+
+    /** Everything of {@code kind} that {@code player} has in the world now, the oldest first (a list of its own). */
+    static <T extends Live> List<T> up(ServerPlayer player, Class<T> kind) {
+        List<T> out = new ArrayList<>();
+        for (Live live : LIVE) {
+            if (kind.isInstance(live) && live.user() == player) {
+                out.add(kind.cast(live));
+            }
+        }
+        return out;
+    }
+
+    /** A number of its own for something the clients follow. */
+    static int number() {
+        return ++next;
+    }
+
     /** Who is breathing fire, since when. */
     record Flame(ServerPlayer player, long start) {
     }
@@ -120,12 +134,12 @@ public final class UoMoves {
             }
         } else if (phase == DragonForm.DRAGON) {
             if (slot == UoKit.CHARGED_BLAST.slot() && ready(player, UoKit.CHARGED_BLAST) && !CHARGING.containsKey(player.m_20148_())
-                && !burning(player)) {
+                && !burning(player) && DragonJaws.of(player) == null) {
                 if (FLAMING.remove(player.m_20148_()) != null) {
                     stopFlame(player); // the breath gives way to the blast gathering
                 }
                 CHARGING.put(player.m_20148_(), now);
-                // 2.9.0: its sound is every client's own now (client/dragon/UoFx: the build-up, then held while the key is)
+                // its sound is every client's own (client/dragon/UoFx: the build-up, then held while the key is)
                 PieceNetwork.around(player, S2CUoFx.of(S2CUoFx.CHARGE_ON, 0, player.m_19879_()));
             } else if (slot == UoKit.GIGANTIC_BITE.slot()) {
                 bite(player, now);
@@ -164,12 +178,11 @@ public final class UoMoves {
         }
         float charge = (float) Math.min(1.0, held / (double) BLAST_FULL);
         cool(player, UoKit.CHARGED_BLAST, BLAST_COOL);
-        // 2.7.8 (the owner: "both versions of blast breath are BEAMS ... the max charge of the beam should be ridiculously bigger"): the
-        // ball let go as a beam of fire, its width, length and life growing with the charge
+        // the ball let go as a beam of fire, its width, length and life growing with the charge
         beam(player, true, 2.5 + 11.5 * charge, 60.0 + 100.0 * charge, 30 + (int) (40 * charge), 1.0F + charge, 1.2 + 2.0 * charge,
             charge);
         DragonServer.sound(player, UoSounds.ROAR, 3.0F, 0.9F);
-        DragonServer.sound(player, UoSounds.BEAM, 3.0F + charge, 0.85F);
+        DragonServer.sound(player, UoSounds.TORRENT, 3.0F + charge, 0.9F);
     }
 
     /** M1 held in dragon form (client/dragon/DragonInput, C2SDragon): the fire breath on and off. */
@@ -177,8 +190,12 @@ public final class UoMoves {
         UUID id = player.m_20148_();
         long now = player.m_9236_().m_46467_();
         if (on) {
-            // 2.9.0 (the owner: "For some reason, you can use M1s while you're charging the blast breath"): not while the blast
-            // gathers in the jaws, nor while its beam burns
+            // whoever the jaws hold is spat out by it; never while the blast gathers in the jaws, nor while its beam burns
+            DragonJaws bite = DragonJaws.of(player);
+            if (bite != null) {
+                bite.spit();
+                return;
+            }
             if (DragonServer.phase(player) != DragonForm.DRAGON || FLAMING.containsKey(id) || CHARGING.containsKey(id) || burning(player)
                 || !ready(player, UoKit.FIRE_BREATH)) {
                 return;
@@ -215,17 +232,43 @@ public final class UoMoves {
         cool(player, UoKit.AIR_PRESSURE, AIR_COOL);
         HakiServerController.animate(player, "uo_air_pressure", 2);
         ServerLevel level = (ServerLevel) player.m_9236_();
-        for (int beat : AIR_BEATS) {
-            LIVE.add(new Later(level, now + beat, () -> {
+        for (int k = 0; k < UoRules.AIR_BEATS.length; k++) {
+            int beat = k;
+            LIVE.add(new Later(level, now + UoRules.AIR_BEATS[k], () -> {
                 if (!player.m_6084_()) {
                     return;
                 }
                 Vec3 look = player.m_20154_();
                 Vec3 hand = player.m_146892_().m_82549_(look.m_82490_(0.9)).m_82549_(right(player).m_82490_(0.35)).m_82520_(0.0, -0.35, 0.0);
-                launch(player, hand, look.m_82490_(4.2), AIR_RANGE, 0.9, 2.0, 8.0F, 0, 1.8, S2CUoFx.AIR);
-                DragonServer.sound(player, UoSounds.AIR, 1.8F, 1.0F);
+                launch(player, hand, thrownAt(player, hand).m_82490_(UoRules.AIR_SPEED), AIR_RANGE, UoRules.AIR_SIZE[beat], UoRules.AIR_RADIUS[beat],
+                    UoRules.AIR_DAMAGE[beat], 0, UoRules.AIR_KNOCK[beat], S2CUoFx.AIR);
+                DragonServer.sound(player, UoSounds.AIR, beat == 2 ? 2.1F : 1.7F, beat == 2 ? 0.85F : 1.0F + 0.06F * beat);
             }));
         }
+    }
+
+    /**
+     * The way (unit) a blast thrown from {@code hand} goes: at the foe nearest the player's look (ahead of them by as far as they move
+     * while it flies), or onto the crosshair when nobody stands near it.
+     */
+    static Vec3 thrownAt(ServerPlayer player, Vec3 hand) {
+        ServerLevel level = (ServerLevel) player.m_9236_();
+        Vec3 eye = player.m_146892_();
+        Vec3 look = player.m_20154_();
+        Vec3 best = null;
+        double near = UoRules.AIR_SEEN;
+        for (LivingEntity body : ItoMoves.foes(player, eye.m_82549_(look.m_82490_(AIR_RANGE * 0.5)), AIR_RANGE * 0.5 + 2.0)) {
+            Vec3 to = StyleCombat.middle(body).m_82546_(eye);
+            double far = to.m_82553_();
+            double seen = far < 1.0E-3 ? 0.0 : to.m_82526_(look) / far;
+            if (seen > near && far <= AIR_RANGE && NoroMoves.seen(level, player, eye, StyleCombat.middle(body))) {
+                near = seen;
+                best = StyleCombat.middle(body).m_82549_(body.m_20184_().m_82490_(far / UoRules.AIR_SPEED));
+            }
+        }
+        Vec3 way = (best == null ? aimed(player, AIR_RANGE) : best).m_82546_(hand);
+        double length = way.m_82553_();
+        return length < 1.5 || way.m_82526_(look) < 0.5 * length ? look : way.m_82490_(1.0 / length);
     }
 
     static void blastBreath(ServerPlayer player, long now) {
@@ -239,13 +282,21 @@ public final class UoMoves {
             if (!player.m_6084_()) {
                 return;
             }
-            // 2.7.8 (the owner: "both versions of blast breath are BEAMS, not short blasts"): a beam of fire out of the mouth
+            // a beam of fire out of the mouth
             beam(player, false, HUMAN_BEAM_WIDTH, HUMAN_BEAM_LENGTH, HUMAN_BEAM_LIFE, 1.0F, 1.0, 0.0F);
-            DragonServer.sound(player, UoSounds.BEAM, 2.2F, 1.15F);
+            DragonServer.sound(player, UoSounds.TORRENT, 2.2F, 1.15F);
         }));
     }
 
     static void windForce(ServerPlayer player, long now) {
+        WindForce up = WindForce.of(player);
+        if (up != null) {
+            if (up.age >= UoRules.WIND_READY) {
+                HakiServerController.animate(player, "uo_burst", 2);
+                up.end(true); // the key again: it bursts where it is
+            }
+            return;
+        }
         if (!ready(player, UoKit.WIND_FORCE)) {
             return;
         }
@@ -260,15 +311,20 @@ public final class UoMoves {
             Vec3 flat = new Vec3(look.f_82479_, 0.0, look.f_82481_);
             flat = flat.m_82556_() < 1.0E-6 ? new Vec3(0, 0, 1) : flat.m_82541_();
             Vec3 base = player.m_20182_().m_82549_(flat.m_82490_(2.5));
-            Tornado tornado = new Tornado(player, level, ++next, base, flat.m_82490_(WIND_SPEED), (int) Math.round(WIND_RANGE / WIND_SPEED));
-            LIVE.add(tornado);
-            PieceNetwork.around(player, new S2CUoFx(S2CUoFx.TORNADO, tornado.id, player.m_19879_(), base.f_82479_, base.f_82480_, base.f_82481_,
-                (float) tornado.step.f_82479_, (float) tornado.step.f_82480_, (float) tornado.step.f_82481_, 0, 0, 0, 1.0F, tornado.life));
-            DragonServer.sound(player, UoSounds.TORNADO, 2.2F, 1.0F);
+            WindForce storm = new WindForce(player, number(), DragonEmbers.floor(level, base), flat);
+            LIVE.add(storm);
+            PieceNetwork.around(player, new S2CUoFx(S2CUoFx.TORNADO, storm.id, player.m_19879_(), storm.foot.f_82479_, storm.foot.f_82480_, storm.foot.f_82481_,
+                (float) (flat.f_82479_ * UoRules.WIND_SPEED), 0.0F, (float) (flat.f_82481_ * UoRules.WIND_SPEED), 0, 0, 0, 0.0F, storm.life));
+            ItoMoves.sound(player, storm.foot.m_82520_(0.0, 2.0, 0.0), UoSounds.TORNADO, 2.2F, 1.0F);
         }));
     }
 
     static void embers(ServerPlayer player, long now) {
+        if (DragonEmbers.waiting(player)) {
+            HakiServerController.animate(player, "uo_send", 2);
+            DragonEmbers.send(player); // the key again: every ember still up onto the place aimed at
+            return;
+        }
         if (!ready(player, UoKit.DRAGON_EMBERS)) {
             return;
         }
@@ -279,42 +335,9 @@ public final class UoMoves {
             if (!player.m_6084_()) {
                 return;
             }
-            Predicate<LivingEntity> foe = other -> FruitUtil.foe(player, other);
-            List<LivingEntity> near = level.m_6443_(LivingEntity.class, player.m_20191_().m_82400_(EMBER_RANGE),
-                e -> e != player && e.m_6084_() && !e.m_5833_() && foe.test(e) && e.m_20280_(player) <= EMBER_RANGE * EMBER_RANGE);
-            ThreadLocalRandom random = ThreadLocalRandom.current();
-            int count = Math.max(8, Math.min(14, near.size() * 2 + 4));
-            Vec3 mouth = player.m_146892_().m_82520_(0.0, 0.1, 0.0);
-            for (int i = 0; i < count; i++) {
-                Vec3 land;
-                if (!near.isEmpty() && i < near.size() * 2) {
-                    LivingEntity target = near.get(i % near.size());
-                    land = target.m_20182_().m_82520_(random.nextDouble(-0.6, 0.6), 0.0, random.nextDouble(-0.6, 0.6));
-                } else {
-                    double a = random.nextDouble() * Math.PI * 2.0;
-                    double r = 3.0 + random.nextDouble() * (EMBER_RANGE - 4.0);
-                    land = ground(level, player.m_20182_().m_82520_(Math.cos(a) * r, 0.0, Math.sin(a) * r));
-                }
-                double a = random.nextDouble() * Math.PI * 2.0;
-                Vec3 apex = mouth.m_82520_(Math.cos(a) * random.nextDouble(1.0, 4.5), random.nextDouble(9.0, 13.0), Math.sin(a) * random.nextDouble(1.0, 4.5));
-                int delay = i / 2;
-                int rise = 12 + random.nextInt(5);
-                int fall = 9 + random.nextInt(4);
-                Ember ember = new Ember(player, level, ++next, land, now + delay + rise + fall);
-                LIVE.add(ember);
-                PieceNetwork.around(player, new S2CUoFx(S2CUoFx.EMBER, ember.id, player.m_19879_(), mouth.f_82479_, mouth.f_82480_, mouth.f_82481_,
-                    (float) apex.f_82479_, (float) apex.f_82480_, (float) apex.f_82481_, (float) land.f_82479_, (float) land.f_82480_,
-                    (float) land.f_82481_, 0.55F, delay << 16 | rise << 8 | fall));
-            }
+            DragonEmbers.rain(player, level.m_46467_());
             DragonServer.sound(player, UoSounds.FIREBALL, 2.0F, 0.95F);
         }));
-    }
-
-    /** The ground under a point (or the point, when there is none near). */
-    static Vec3 ground(ServerLevel level, Vec3 at) {
-        BlockHitResult hit = level.m_45547_(new ClipContext(at.m_82520_(0.0, 6.0, 0.0), at.m_82520_(0.0, -12.0, 0.0), ClipContext.Block.COLLIDER,
-            ClipContext.Fluid.NONE, null));
-        return hit.m_6662_() == HitResult.Type.BLOCK ? hit.m_82450_() : at;
     }
 
     // ------------------------------------------------------------------------------------------------------ the dragon form
@@ -326,8 +349,7 @@ public final class UoMoves {
     }
 
     /**
-     * 2.7.7 (the owner, in first person: "the fire and projectiles are coming from above"): what the player aims at, the first foe or
-     * block on the eye's line (the crosshair), or that line's end {@code range} out. The dragon's mouth is well over the eye, so its
+     * What the player aims at: the first foe or block on the eye's line (the crosshair), or that line's end {@code range} out. The dragon's mouth is well over the eye, so its
      * fire is aimed from the mouth onto this point ({@link #toward}), never along a line parallel to the look and over the crosshair.
      */
     static Vec3 aimed(ServerPlayer player, double range) {
@@ -362,37 +384,24 @@ public final class UoMoves {
     }
 
     static void bite(ServerPlayer player, long now) {
+        DragonJaws held = DragonJaws.of(player);
+        if (held != null) {
+            held.spit(); // the key again: whoever the jaws hold is spat out in a blast of fire
+            return;
+        }
         if (!ready(player, UoKit.GIGANTIC_BITE) || CHARGING.containsKey(player.m_20148_()) || burning(player)) {
             return;
         }
+        if (FLAMING.remove(player.m_20148_()) != null) {
+            stopFlame(player); // the breath stops for the bite
+        }
         cool(player, UoKit.GIGANTIC_BITE, BITE_COOL);
         Vec3 look = player.m_20154_();
-        player.m_20334_(look.f_82479_ * 2.2, look.f_82480_ * 2.2 + 0.1, look.f_82481_ * 2.2);
+        player.m_20334_(look.f_82479_ * UoRules.LUNGE, look.f_82480_ * UoRules.LUNGE + 0.1, look.f_82481_ * UoRules.LUNGE);
         player.f_19864_ = true;
         PieceNetwork.around(player, S2CUoFx.of(S2CUoFx.BITE, 0, player.m_19879_()));
-        DragonServer.sound(player, UoSounds.LUNGE, 2.2F, 0.9F);
-        DragonServer.sound(player, UoSounds.ROAR, 2.4F, 1.15F);
-        ServerLevel level = (ServerLevel) player.m_9236_();
-        LIVE.add(new Later(level, now + 7, () -> {
-            if (!player.m_6084_() || DragonServer.phase(player) != DragonForm.DRAGON) {
-                return;
-            }
-            Vec3 jaws = mouth(player).m_82549_(toward(player, mouth(player), 12.0).m_82490_(3.0));
-            ShipStrikes.sphere(player, jaws, 5.5, 20.0F); // 5.4.0: the bite into a hull
-            Predicate<LivingEntity> foe = other -> FruitUtil.foe(player, other);
-            DamageSource source = StyleCombat.of(player);
-            for (LivingEntity body : level.m_6443_(LivingEntity.class, box(jaws, jaws).m_82400_(5.0),
-                e -> e != player && e.m_6084_() && !e.m_5833_() && foe.test(e))) {
-                if (body.m_20191_().m_82400_(1.0).m_82390_(nearest(body.m_20191_(), jaws)) && body.m_20182_().m_82554_(jaws) < 5.5) {
-                    body.f_19802_ = 0;
-                    if (body.m_6469_(source, 20.0F)) {
-                        Vec3 throwAway = player.m_20154_().m_82490_(1.4).m_82520_(0.0, 0.5, 0.0);
-                        Impact.hit(player, body, StyleCombat.spec(com.hexhaki.piece.style.Hit.Weight.HEAVY, throwAway));
-                    }
-                }
-            }
-            DragonServer.sound(player, UoSounds.BITE, 2.6F, 0.75F);
-        }));
+        DragonServer.sound(player, UoSounds.LUNGE, 2.2F, 0.95F);
+        LIVE.add(new DragonJaws(player));
     }
 
     /** The box between two points. */
@@ -417,7 +426,8 @@ public final class UoMoves {
         Vec3 to = from.m_82549_(look.m_82490_(FLAME_RANGE));
         BlockHitResult wall = Hulls.clip(level, from, to, player);
         double reach = wall.m_6662_() == HitResult.Type.BLOCK ? wall.m_82450_().m_82554_(from) : FLAME_RANGE;
-        ShipStrikes.cone(player, from, look, reach, FLAME_CONE, 4.0F); // 5.4.0: the flames on a hull
+        ShipStrikes.cone(player, from, look, reach, FLAME_CONE, 4.0F); // the flames on a hull
+        WindForce.light(player, from, from.m_82549_(look.m_82490_(reach)), 1.5);
         Predicate<LivingEntity> foe = other -> FruitUtil.foe(player, other);
         DamageSource source = StyleCombat.of(player);
         double tan = Math.tan(Math.toRadians(FLAME_CONE));
@@ -512,7 +522,7 @@ public final class UoMoves {
             }
             BlockHitResult wall = Hulls.clip(this.level, from, to, this.user);
             double wallAt = wall.m_6662_() == HitResult.Type.BLOCK ? wall.m_82450_().m_82554_(from) / Math.max(1.0E-6, step) : Double.MAX_VALUE;
-            Vec3 hull = ShipStrikes.hull(this.user, from, to, this.size); // 5.4.0: it bursts on a hull as on a wall
+            Vec3 hull = ShipStrikes.hull(this.user, from, to, this.size); // it bursts on a hull as on a wall
             if (hull != null) {
                 wallAt = Math.min(wallAt, hull.m_82554_(from) / Math.max(1.0E-6, step));
             }
@@ -538,7 +548,7 @@ public final class UoMoves {
                 Impact.quake(this.level, at, this.radius * 5.0, (float) Math.min(1.0, this.radius / 6.0), 14);
             }
             com.hexhaki.piece.PieceSounds.playAt(this.user, at.f_82479_, at.f_82480_, at.f_82481_,
-                this.kind == S2CUoFx.AIR ? UoSounds.AIR_HIT : this.kind == S2CUoFx.BLAST ? UoSounds.BLAST : UoSounds.EXPLODE,
+                this.kind == S2CUoFx.AIR ? UoSounds.AIR_HIT : UoSounds.EXPLODE,
                 this.kind == S2CUoFx.BLAST ? 3.0F : 1.8F, this.kind == S2CUoFx.BLAST ? 0.9F : 1.0F);
         }
     }
@@ -546,7 +556,7 @@ public final class UoMoves {
     /** {@code radius} around {@code at}: damage falling off to the edge, fire, a throw away from the middle (and on along {@code dir}). */
     static void explode(ServerPlayer user, ServerLevel level, Vec3 at, Vec3 dir, double radius, float damage, int fire, double knock) {
         ConquerorAura.exploded(user, level, at, radius);
-        ShipStrikes.sphere(user, at, radius, damage); // 5.4.0: the ships it meets
+        ShipStrikes.sphere(user, at, radius, damage); // the ships it meets
         Predicate<LivingEntity> foe = other -> FruitUtil.foe(user, other);
         DamageSource source = StyleCombat.of(user);
         for (LivingEntity body : level.m_6443_(LivingEntity.class, box(at, at).m_82400_(radius + 1.0),
@@ -571,122 +581,6 @@ public final class UoMoves {
         }
     }
 
-    /** Wind Force: a funnel of wind going forward, dragging everything it catches round and up along with it, flinging it at the end. */
-    static final class Tornado implements Live {
-        final ServerPlayer user;
-        final ServerLevel level;
-        final int id;
-        final Vec3 step;
-        final int life;
-        final List<LivingEntity> caught = new ArrayList<>();
-        Vec3 base;
-        int age;
-
-        Tornado(ServerPlayer user, ServerLevel level, int id, Vec3 base, Vec3 step, int life) {
-            this.user = user;
-            this.level = level;
-            this.id = id;
-            this.base = base;
-            this.step = step;
-            this.life = life;
-        }
-
-        @Override
-        public ServerLevel level() {
-            return this.level;
-        }
-
-        @Override
-        public boolean tick(long now) {
-            this.age++;
-            this.base = this.base.m_82549_(this.step);
-            if (this.age % 80 == 0 && this.age + 20 < this.life) {
-                // 2.8.6: a long-travelling tornado howls again where it is (each clip 4.5 s)
-                com.hexhaki.piece.PieceSounds.playAt(this.user, this.base.f_82479_, this.base.f_82480_ + 2.0, this.base.f_82481_, UoSounds.TORNADO,
-                    2.0F, 1.0F);
-            }
-            Predicate<LivingEntity> foe = other -> FruitUtil.foe(this.user, other);
-            AABB funnel = box(this.base.m_82520_(-WIND_HIGH, -1.0, -WIND_HIGH), this.base.m_82520_(WIND_HIGH, WIND_TALL, WIND_HIGH));
-            DamageSource source = StyleCombat.of(this.user);
-            // 5.4.0: the funnel grinding a hull (its wind's hurt every 10 ticks, half again with the GAP: fleet/ShipBlows)
-            ShipStrikes.line(this.user, this.base, this.base.m_82520_(0.0, WIND_TALL, 0.0), WIND_HIGH, 3.0F);
-            for (LivingEntity body : this.level.m_6443_(LivingEntity.class, funnel, e -> e != this.user && e.m_6084_() && !e.m_5833_() && foe.test(e))) {
-                double h = Math.max(0.0, Math.min(WIND_TALL, body.m_20186_() - this.base.f_82480_));
-                double radius = WIND_LOW + (WIND_HIGH - WIND_LOW) * h / WIND_TALL;
-                double dx = body.m_20185_() - this.base.f_82479_;
-                double dz = body.m_20189_() - this.base.f_82481_;
-                double r = Math.sqrt(dx * dx + dz * dz);
-                if (r > radius + 0.6) {
-                    continue;
-                }
-                if (!this.caught.contains(body)) {
-                    this.caught.add(body);
-                }
-                // round the axis (counter-clockwise from above), pulled to a ring inside it, rising, carried forward with the funnel
-                double ring = Math.max(0.8, radius * 0.55);
-                double ux = r < 1.0E-3 ? 1.0 : dx / r;
-                double uz = r < 1.0E-3 ? 0.0 : dz / r;
-                double spin = 0.55;
-                double pull = (ring - r) * 0.35;
-                double vx = -uz * spin + ux * pull + this.step.f_82479_;
-                double vz = ux * spin + uz * pull + this.step.f_82481_;
-                double vy = h < WIND_TALL - 1.5 ? 0.22 : 0.02;
-                body.m_20334_(vx, vy, vz);
-                body.f_19864_ = true;
-                body.f_19789_ = 0.0F;
-                if (this.age % 10 == 0) {
-                    body.f_19802_ = 0;
-                    body.m_6469_(source, 2.0F);
-                }
-            }
-            if (this.age >= this.life) {
-                Vec3 forward = this.step.m_82541_();
-                for (LivingEntity body : this.caught) {
-                    if (body.m_6084_()) {
-                        body.m_20334_(forward.f_82479_ * 1.3, 0.7, forward.f_82481_ * 1.3);
-                        body.f_19864_ = true;
-                    }
-                }
-                return true;
-            }
-            return false;
-        }
-    }
-
-    /** One of Dragon Embers' fireballs: up into the sky and down where it was aimed, bursting there. */
-    static final class Ember implements Live {
-        final ServerPlayer user;
-        final ServerLevel level;
-        final int id;
-        final Vec3 land;
-        final long when;
-
-        Ember(ServerPlayer user, ServerLevel level, int id, Vec3 land, long when) {
-            this.user = user;
-            this.level = level;
-            this.id = id;
-            this.land = land;
-            this.when = when;
-        }
-
-        @Override
-        public ServerLevel level() {
-            return this.level;
-        }
-
-        @Override
-        public boolean tick(long now) {
-            if (now < this.when) {
-                return false;
-            }
-            explode(this.user, this.level, this.land.m_82520_(0.0, 0.5, 0.0), new Vec3(0, -1, 0), 3.2, 7.0F, 5, 1.0);
-            Impact.quake(this.level, this.land, 12.0, 0.35F, 8);
-            com.hexhaki.piece.PieceSounds.playAt(this.user, this.land.f_82479_, this.land.f_82480_ + 0.5, this.land.f_82481_, UoSounds.EMBER_HIT,
-                1.8F, 0.9F + 0.2F * (this.id % 3) / 2.0F);
-            return true;
-        }
-    }
-
     /** The human form's beam of fire (Blast Breath): its radius, length (blocks), life (ticks). */
     static final double HUMAN_BEAM_WIDTH = 1.4;
     static final double HUMAN_BEAM_LENGTH = 50.0;
@@ -701,22 +595,19 @@ public final class UoMoves {
     static void beam(ServerPlayer player, boolean dragon, double width, double length, int life, float damage, double knock, float charge) {
         ServerLevel level = (ServerLevel) player.m_9236_();
         LIVE.add(new Beam(player, level, dragon, width, length, life, damage, knock, charge));
-        // 2.8.7 (the owner: the dragon held still while it burns, "it should yes"): stopped where it is (its client holds it there)
+        // stopped where it is while it burns (its client holds it there)
         player.m_20334_(0.0, 0.0, 0.0);
         player.f_19864_ = true;
-        // 2.8.5: the aim the beam keeps (the look at release), sent with it: the user's own view is held on it until the beam ends
+        // the aim the beam keeps (the look at release), sent with it: the user's own view is held on it until the beam ends
         PieceNetwork.around(player, new S2CUoFx(S2CUoFx.FIRE_BEAM, dragon ? 1 : 0, player.m_19879_(), player.m_146908_(), player.m_146909_(), 0,
             (float) length, 0, 0, 0, 0, 0, (float) width, life));
     }
 
     /**
-     * A beam of fire held for {@code life} ticks, straight from the mouth onto what the player aimed at when they let go (2.8.5, the
-     * owner: "whenever the blast breath is being charged, you can freely aim it, but when you let go, your aim is instantly locked into
-     * that position without being able to move until it's over. It's the drawback of that move": the beam keeps that aim, and the
-     * user's view is held on it, client/dragon/AimLock), as far
-     * as the first block within {@code length}: every 4 ticks it burns everything within its width of that line (thin at the mouth,
-     * UoFire.taper); the moment it strikes a block it blows up there and tears a crater out (2.7.8, the owner: "as soon as it hits a
-     * block, it explodes", "it should also destroy blocks and self repair after 30 seconds": Craters), and goes on blowing up and
+     * A beam of fire held for {@code life} ticks, straight from the mouth onto what the player aimed at when they let go: the beam keeps
+     * that aim, and its user's view is held on it until it ends (client/dragon/AimLock), the move's drawback. It goes as far as the first
+     * block within {@code length}: every 4 ticks it burns everything within its width of that line (thin at the mouth, UoFire.taper); the
+     * moment it strikes a block it blows up there and tears a crater out (Craters, which mend themselves), and goes on blowing up and
      * tearing every 6 ticks while it burns there; when it ends, a last explosion and crater as big as the charge.
      */
     static final class Beam implements Live {
@@ -767,9 +658,8 @@ public final class UoMoves {
             double radius = this.dragon ? 6.0 + 18.0 * this.charge : 4.0;
             explode(this.user, this.level, this.last, new Vec3(0, 1, 0), radius, this.damage * 4.0F, 8, this.knock * 1.5);
             blowAway(this.user, this.level, this.last, radius * 1.15, this.dragon ? 3.0 + 4.0 * this.charge : 2.2);
-            // 2.9.0 (the owner: "when it explodes, it should have a big explosion, like a fucking big bomb that just went off", "the main
-            // block destruction should come from the explosion and residue"): the dragon's ends in the bomb (its cloud and burning
-            // ground last 9 s, UoFire.bomb), the crater the beam's own is torn out here, and the ground round it goes on blowing up
+            // the dragon's ends in the bomb (its cloud and burning ground last 9 s, WyrmArt.bomb), the crater most of its damage to the ground
+            // is torn out here, and the ground round it goes on blowing up
             double crater = this.dragon ? BOMB_CRATER + BOMB_CRATER_CHARGE * this.charge : 2.0;
             PieceNetwork.around(this.user, new S2CUoFx(S2CUoFx.BURST, 0, this.user.m_19879_(), this.last.f_82479_, this.last.f_82480_,
                 this.last.f_82481_, 0, 1, 0, 0, 0, this.dragon ? S2CUoFx.BOMB : S2CUoFx.BLAST, (float) (this.dragon ? crater : radius), 0));
@@ -777,7 +667,7 @@ public final class UoMoves {
             if (this.struck) {
                 Craters.open(this.level, this.user, this.last, crater);
             }
-            com.hexhaki.piece.PieceSounds.playAt(this.user, this.last.f_82479_, this.last.f_82480_, this.last.f_82481_, UoSounds.BLAST,
+            com.hexhaki.piece.PieceSounds.playAt(this.user, this.last.f_82479_, this.last.f_82480_, this.last.f_82481_, this.dragon ? UoSounds.BOMB : UoSounds.EXPLODE,
                 3.0F + 3.0F * this.charge, 0.95F - 0.15F * this.charge);
             if (this.dragon) {
                 aftershocks(this.user, this.level, this.last, crater, this.damage, this.charge);
@@ -806,7 +696,7 @@ public final class UoMoves {
             BlockHitResult wall = Hulls.clip(this.level, from, end, this.user);
             boolean hit = wall.m_6662_() == HitResult.Type.BLOCK;
             double reach = hit ? wall.m_82450_().m_82554_(from) : out;
-            // 5.4.0: it strikes a hull as it strikes a block (and burns along the way to it)
+            // it strikes a hull as it strikes a block (and burns along the way to it)
             Vec3 hull = ShipStrikes.hull(this.user, from, from.m_82549_(way.m_82490_(reach)), Math.max(0.5, this.width * 0.5));
             if (hull != null) {
                 hit = true;
@@ -814,6 +704,9 @@ public final class UoMoves {
             }
             Vec3 to = from.m_82549_(way.m_82490_(reach));
             this.last = to;
+            if (this.age % 3 == 0) {
+                WindForce.light(this.user, from, to, this.width);
+            }
             if (hit && !this.struck) {
                 // the moment it strikes a block: it blows up there
                 this.struck = true;
@@ -834,7 +727,7 @@ public final class UoMoves {
             if (this.age % 4 == 0) {
                 Predicate<LivingEntity> foe = other -> FruitUtil.foe(this.user, other);
                 DamageSource source = StyleCombat.of(this.user);
-                ShipStrikes.line(this.user, from, to, this.width * 0.9, this.damage); // 5.4.0: the beam on a hull
+                ShipStrikes.line(this.user, from, to, this.width * 0.9, this.damage); // the beam on a hull
                 for (LivingEntity body : this.level.m_6443_(LivingEntity.class, box(from, to).m_82400_(this.width + 1.0),
                     e -> e != this.user && e.m_6084_() && !e.m_5833_() && foe.test(e))) {
                     Vec3 rel = StyleCombat.middle(body).m_82546_(from);
@@ -853,8 +746,7 @@ public final class UoMoves {
             }
             if (this.age % 6 == 0 && hit) {
                 explode(this.user, this.level, to, way, this.width * 1.3 + 1.5, this.damage * 0.5F, 6, this.knock);
-                // 2.9.0 (the owner: "the fucking blast breath beam is destroying blocks like way too much"): while it burns it only
-                // scorches a little deeper (a 12-block ball every 6 ticks before); the crater is the bomb's at its end
+                // while it burns it only scorches a little deeper; the crater is the bomb's at its end
                 if (this.age % 18 == 0) {
                     Craters.open(this.level, this.user, to, BURN_CRATER);
                 }
@@ -866,7 +758,7 @@ public final class UoMoves {
         }
     }
 
-    /** 2.9.0: the craters: where the beam first strikes, what it burns deeper while it holds, the bomb's at its end (and per charge). */
+    /** The craters: where the beam first strikes, what it burns deeper while it holds, the bomb's at its end (and per charge). */
     static final double STRIKE_CRATER = 1.6;
     static final double BURN_CRATER = 1.4;
     static final double BOMB_CRATER = 5.0;
@@ -876,8 +768,8 @@ public final class UoMoves {
     static final int AFTERSHOCK_SPAN = 70;
 
     /**
-     * 2.9.0 (the owner: "There's like no residue explosion"): after the bomb, the ground round its crater goes on blowing up, one blast
-     * after another for some 3.5 s: each a smaller explosion of fire (dragon/UoFire.explosion), a burn and a throw, its own boom.
+     * After the bomb, the ground round its crater goes on blowing up, one blast after another for some 3.5 s: each a smaller explosion of
+     * fire, a burn and a throw, its own boom.
      */
     static void aftershocks(ServerPlayer user, ServerLevel level, Vec3 at, double crater, float damage, float charge) {
         long now = level.m_46467_();
@@ -898,11 +790,11 @@ public final class UoMoves {
         }
     }
 
-    /** 2.7.8: how long a beam's explosion stuns (ticks): the owner's "stun for 10 seconds (ragdoll)". */
+    /** How long a beam's explosion stuns (ticks). */
     static final int BLOWN_STUN = 200;
 
     /**
-     * 2.7.8 (the owner: "the explosion should also cause massive knockback, and stun for 10 seconds (ragdoll)"): every foe within
+     * Every foe within
      * {@code radius} of {@code at} is thrown hard away from it (a rag doll through the air: Impact's heavy throw), and as it comes
      * down knocked over and kept down, stunned, for the rest of {@link #BLOWN_STUN} ticks (HakiFalls: it falls over, lies there, gets
      * up).
@@ -1021,7 +913,7 @@ public final class UoMoves {
                 }
                 breathe(player, held);
                 if (held >= 40 && (held - 40) % 50 == 0) {
-                    DragonServer.sound(player, UoSounds.FLAME_LOOP, 2.0F, 0.9F); // 2.8.6: its roar held while it burns
+                    DragonServer.sound(player, UoSounds.FLAME_LOOP, 2.0F, 0.9F); // its roar held while it burns
                 }
             }
         }

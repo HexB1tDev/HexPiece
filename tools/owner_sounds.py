@@ -217,7 +217,6 @@ EVENTS = {
     "piece.magu.whoosh": ([owner("magma")], 32, None, False),
     "piece.magu.roar": ([owner("magma_flowing")], 40, None, False),
     "piece.magu.boom": ([owner("explosion")], 80, None, False),
-    "piece.uo.explode": ([owner("explosion"), owner("explosion", 1.0, 0.9)], 80, None, False),
     # 6.1.7: the Gura Gura no Mi's deep layer, played under its new quakes (gura/GuraSounds.deep)
     "piece.gura.deep": ([owner("quake_unleash", 1.0, 0.72)], 96, "Quake roars", False),
     "piece.gura.deep_crack": ([owner("quake_crack", 1.0, 0.9)], 48, "Air shatters", False),
@@ -235,7 +234,6 @@ EVENTS = {
     "piece.magu.sizzle": ([owner("magma_sizzle", 1.0, 1.35)], 16, None, False),
     # every other fruit's explosion on the recorded one (the Phoenix's and the dragon's blasts, the mochi's boom)
     "piece.uo.blast": ([owner("explosion", 1.0, 1.1)], 128, None, False),
-    "piece.uo.form": ([owner("explosion", 1.0, 0.85)], 64, None, False),
     "piece.mochi.boom": ([owner("explosion", 1.0, 1.2)], 48, None, False),
     # the mace's own beats on its (the blades' swings and slash: tools/fight_sounds.py), Armament put away on its
     "piece.mace.slam": ([owner("mace_hit", 1.0, 0.85)], 32, None, False),

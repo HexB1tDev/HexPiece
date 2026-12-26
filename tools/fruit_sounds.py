@@ -418,6 +418,71 @@ FRUITS = {
         "piece.lucci.roar": ({"roar": 1.0}, 1.0, 96),
         "piece.lucci.back": ({"back": 1.0}, 0.8, 32),
     }),
+    "uo": ({
+        # the azure dragon's voice: the roar, the snarl it lunges with; its body through the air
+        "roar1": (BLAST, 0, 1.0, [layer("roar_1", 0.05, 2.7, low=-3.0), layer("ryu/bellow_1", 0.1, 2.6, -11.0, 0.1, low=-8.0, speed=0.8)]),
+        "roar2": (BLAST, 0, 1.0, [layer("roar_1", 0.05, 2.7, low=-3.0, speed=0.9), layer("snarl_1", 0.0, 0.9, -8.0, 0.2, speed=0.7)]),
+        "whoosh1": (MOVE, 0, 0.4, [layer("tori/wing_1", 0.02, 0.9, low=-2.0, speed=0.75), layer("tori/rush_1", 0.0, 0.95, -4.0, speed=0.6, below=5000.0)]),
+        "whoosh2": (MOVE, 0, 0.4, [layer("tori/wing_1", 0.02, 0.9, low=-2.0, speed=0.66), layer("tori/rush_1", 0.0, 0.95, -5.0, 0.05, speed=0.7, below=5000.0)]),
+        "gust": (MOVE, 0, 0.9, [layer("tori/tornado_1", 0.2, 2.6, low=-4.0, speed=0.85, below=4000.0, fin=0.4, fout=1.0), layer("tori/wing_1", 0.02, 0.9, -7.0, 0.2, speed=0.6)]),
+        # the change: the whirlwind it breaks out of, over the explosion; the wind it goes back into
+        "form": (BLAST, 0, 1.4, [layer("owner:explosion", 0.0, 3.6, 0.0, speed=0.85), layer("tori/tornado_1", 0.0, 2.8, -5.0, low=-4.0, fin=0.1, fout=1.2), layer("snarl_1", 0.0, 0.9, -7.0, 0.25, speed=0.6)]),
+        "unform": (MOVE, 0, 0.6, [layer("tori/vortex_1", 0.0, 2.0, low=-3.0, speed=0.9, below=5000.0), layer("roar_1", 1.2, 2.2, -9.0, speed=0.8, fin=0.2)]),
+        # Air Pressure off the palm, and where it bursts
+        "air1": (MOVE, 0, 0.25, [layer("air_1", 0.0, 0.5, low=-7.0), layer("tori/rush_1", 0.0, 0.6, -7.0, speed=1.3, below=6000.0)]),
+        "air2": (MOVE, 0, 0.25, [layer("air_1", 0.0, 0.5, low=-7.0, speed=1.1), layer("mochi/whirl_1", 0.1, 0.6, -6.0, low=-6.0, speed=1.2)]),
+        "air_hit1": (BLAST, 0, 0.45, [layer("air_1", 0.0, 0.5, low=-5.0, speed=0.8), layer("burst_1", 0.0, 0.8, -5.0, below=3600.0), layer("suna/burst_1", 0.4, 1.5, -10.0, 0.02, below=5000.0)]),
+        "air_hit2": (BLAST, 0, 0.45, [layer("air_1", 0.0, 0.5, low=-5.0, speed=0.9), layer("burst_1", 0.0, 0.8, -5.0, below=3200.0, speed=0.88), layer("tori/wing_1", 0.02, 0.8, -8.0)]),
+        # Wind Force: the tornado's howl
+        "tornado": (BLAST, 0, 0.9, [layer("tori/tornado_1", 0.0, 2.9, low=-3.0, fin=0.25, fout=0.7), layer("tori/tornado_1", 0.3, 2.9, 0.0, 2.0, low=-3.0, speed=0.9, fin=0.6, fout=0.9), layer("tori/vortex_1", 0.0, 2.0, -8.0, speed=0.7, below=4000.0)]),
+        # the breath: caught, and held
+        "flame_start": (BLAST, 0, 0.4, [layer("flame_1", 0.0, 1.9, fout=0.5), layer("mera/blast_1", 0.24, 1.2, -5.0, low=-3.0)]),
+        "flame_loop": (BLAST, 0, 0.4, [layer("flame_1", 0.25, 3.05, fin=0.2, fout=0.4)]),
+        # Blast Breath: the ball gathering in the jaws, held there; the beam of fire
+        "gather": (MOVE, 0, 0.6, [layer("hold_1", 0.0, 3.0, -7.0, 0.0, low=-5.0, speed=0.7, fin=1.4, fout=1.0), layer("hold_1", 0.0, 3.0, -4.0, 3.2, low=-5.0, speed=0.84, fin=1.0, fout=1.0),
+            layer("hold_1", 0.0, 3.0, -2.0, 5.6, low=-5.0, speed=1.0, fin=0.9, fout=0.6), layer("flame_1", 0.2, 3.0, -9.0, 0.3, speed=0.6, fin=1.5, fout=1.0, below=3000.0),
+            layer("flame_1", 0.2, 3.0, -7.0, 4.2, speed=0.68, fin=1.0, fout=0.6, below=4000.0), layer("tori/gather_1", 0.0, 2.0, -8.0, 0.2, speed=0.6)]),
+        "charge_hold": (MOVE, 0.4, 0, [layer("hold_1", low=-5.0)]),
+        "torrent1": (BLAST, 0, 0.9, [layer("mera/blast_1", 0.24, 1.8, -1.0, low=-3.0, speed=0.85), layer("flame_1", 0.0, 3.2, 0.0, 0.05, speed=0.88, fout=0.8), layer("roar_1", 0.3, 2.2, -9.0, 0.1, speed=0.8)]),
+        "torrent2": (BLAST, 0, 0.9, [layer("mera/blast_2", 0.0, 1.6, -1.0, low=-3.0, speed=0.85), layer("flame_1", 0.0, 3.2, 0.0, 0.05, speed=0.95, fout=0.8), layer("hold_1", 0.0, 2.8, -8.0, 0.0, low=-4.0, fout=0.8)]),
+        # Dragon Embers: thrown up out of the mouth; one of them landing
+        "fireball1": (MOVE, 0, 0.4, [layer("mera/scatter_1", 0.0, 1.2, low=-3.0), layer("snarl_1", 0.0, 0.7, -6.0, speed=0.85)]),
+        "fireball2": (MOVE, 0, 0.4, [layer("flame_1", 0.0, 0.9, low=-3.0, speed=1.15, fout=0.3), layer("mera/scatter_1", 0.0, 1.0, -3.0, speed=0.9)]),
+        "ember1": (BLAST, 0, 0.6, [layer("mera/blast_1", 0.24, 1.6, low=-3.0), layer("owner:explosion", 0.0, 1.6, -5.0, speed=1.2)]),
+        "ember2": (BLAST, 0, 0.6, [layer("mera/blast_2", 0.0, 1.5, low=-3.0), layer("owner:explosion", 0.0, 1.6, -5.0, speed=1.3)]),
+        # fire blowing up; the bomb
+        "explode1": (BLAST, 0, 1.2, [layer("owner:explosion", 0.0, 3.4), layer("mera/blast_1", 0.24, 2.0, -5.0, speed=0.85)]),
+        "explode2": (BLAST, 0, 1.2, [layer("owner:explosion", 0.0, 3.4, speed=0.9), layer("mera/blast_2", 0.0, 1.8, -5.0, speed=0.9)]),
+        "bomb": (BLAST, 0, 2.2, [layer("owner:explosion", 0.0, 4.6, speed=0.72), layer("mera/nova_1", 0.0, 3.6, -3.0, 0.02, low=-3.0, speed=0.8), layer("owner:quake_tail", 0.0, 3.2, -6.0, 0.5, fin=0.2, fout=1.0),
+            layer("flame_1", 0.2, 3.2, -12.0, 0.6, speed=0.6, fin=0.4, fout=1.6, below=3000.0)]),
+        # the Gigantic Bite: the lunge, the jaws shut, somebody ground between them
+        "lunge": (MOVE, 0, 0.4, [layer("snarl_1", 0.0, 1.0, speed=0.82), layer("tori/rush_1", 0.0, 0.95, -4.0, speed=0.8, below=5000.0)]),
+        "bite1": (BLAST, 0, 0.4, [layer("ryu/snap_1", 0.0, 0.5, speed=0.55), layer("ryu/crunch_1", 0.0, 0.8, -1.0, low=-3.0, speed=0.72), layer("air_1", 0.0, 0.5, -5.0, 0.02, low=-6.0)]),
+        "bite2": (BLAST, 0, 0.4, [layer("ryu/snap_1", 0.0, 0.5, speed=0.5), layer("ryu/crunch_1", 0.0, 0.8, -1.0, low=-3.0, speed=0.66), layer("snarl_1", 0.3, 0.8, -9.0, 0.1, speed=0.7)]),
+        "grind1": (SMALL, 0, 0.2, [layer("ryu/crunch_1", 0.0, 0.6, low=-3.0, speed=0.85), layer("ryu/growl_1", 0.3, 0.9, -7.0, speed=0.75)]),
+        "grind2": (SMALL, 0, 0.2, [layer("ryu/crunch_1", 0.1, 0.7, low=-3.0, speed=0.75), layer("ryu/growl_1", 0.7, 1.3, -7.0, speed=0.7)]),
+    }, {
+        "piece.uo.roar": ({"roar1": 1.0, "roar2": 1.0}, 1.0, 48),
+        "piece.uo.form": ({"form": 1.0}, 1.0, 48),
+        "piece.uo.whoosh": ({"whoosh1": 1.0, "whoosh2": 1.0}, 0.9, 32),
+        "piece.uo.unform": ({"unform": 1.0}, 0.9, 32),
+        "piece.uo.gust": ({"gust": 1.0}, 0.7, 24),
+        "piece.uo.air": ({"air1": 1.0, "air2": 1.0}, 0.9, 32),
+        "piece.uo.air_hit": ({"air_hit1": 1.0, "air_hit2": 1.0}, 1.0, 32),
+        "piece.uo.tornado": ({"tornado": 1.0}, 0.9, 32),
+        "piece.uo.flame_start": ({"flame_start": 1.0}, 1.0, 40),
+        "piece.uo.flame_loop": ({"flame_loop": 1.0}, 0.9, 40),
+        "piece.uo.gather": ({"gather": 1.0}, 0.9, 40),
+        "piece.uo.charge_hold": ({"charge_hold": 1.0}, 0.9, 40),
+        "piece.uo.torrent": ({"torrent1": 1.0, "torrent2": 1.0}, 1.0, 48),
+        "piece.uo.fireball": ({"fireball1": 1.0, "fireball2": 1.0}, 1.0, 32),
+        "piece.uo.ember_hit": ({"ember1": 1.0, "ember2": 1.0}, 0.9, 40),
+        "piece.uo.explode": ({"explode1": 1.0, "explode2": 1.0}, 1.0, 64),
+        "piece.uo.bomb": ({"bomb": 1.0}, 1.0, 80),
+        "piece.uo.lunge": ({"lunge": 1.0}, 0.9, 40),
+        "piece.uo.bite": ({"bite1": 1.0, "bite2": 1.0}, 1.0, 40),
+        "piece.uo.grind": ({"grind1": 1.0, "grind2": 1.0}, 0.9, 32),
+    }),
     "tori": ({
         # fire caught; a small shot of it; the vortex let go; a blast along it; a blow's burst
         "catch": (MOVE, 0, 0.3, [layer("mend_1", 0.04, 0.9, speed=1.2), layer("shot_1", 0.0, 0.5, -3.0, 0.02, speed=0.85)]),
