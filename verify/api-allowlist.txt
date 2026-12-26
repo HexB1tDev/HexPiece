@@ -1162,3 +1162,10 @@ C net/minecraft/nbt/NbtIo   # [srg] joined.tsrg "rb net/minecraft/src/C_4939_", 
 M net/minecraft/nbt/NbtIo m_128928_ (Ljava/io/DataInput;)Lnet/minecraft/nbt/CompoundTag;   # [srg] read: joined.tsrg rb "a (Ljava/io/DataInput;)Lqr; m_128928_" (yarn NbtIo.read): a chunk of saved people read back
 M net/minecraft/nbt/ListTag m_128772_ (I)D   # [srg] getDouble: joined.tsrg qx "h (I)D m_128772_" (yarn NbtList.getDouble): a saved body's Pos
 F net/minecraft/world/entity/Entity$RemovalReason UNLOADED_TO_CHUNK Lnet/minecraft/world/entity/Entity$RemovalReason;   # [srg] joined.tsrg bfj$c "c UNLOADED_TO_CHUNK 146953" (an enum's constant keeps its name)
+C net/minecraftforge/client/event/ViewportEvent$ComputeFogColor   # [forge] 1.20.1 client/event/ViewportEvent.java:201 "public static class ComputeFogColor extends ViewportEvent" (raw GitHub MinecraftForge 1.20.1), fired from FogRenderer.setupColor through ForgeHooksClient.getFogColor (patches/minecraft/net/minecraft/client/renderer/FogRenderer.java.patch)
+M net/minecraftforge/client/event/ViewportEvent$ComputeFogColor getRed ()F   # [forge] 1.20.1 client/event/ViewportEvent.java ComputeFogColor.getRed()
+M net/minecraftforge/client/event/ViewportEvent$ComputeFogColor setRed (F)V   # [forge] 1.20.1 client/event/ViewportEvent.java ComputeFogColor.setRed(float)
+M net/minecraftforge/client/event/ViewportEvent$ComputeFogColor getGreen ()F   # [forge] 1.20.1 client/event/ViewportEvent.java ComputeFogColor.getGreen()
+M net/minecraftforge/client/event/ViewportEvent$ComputeFogColor setGreen (F)V   # [forge] 1.20.1 client/event/ViewportEvent.java ComputeFogColor.setGreen(float)
+M net/minecraftforge/client/event/ViewportEvent$ComputeFogColor getBlue ()F   # [forge] 1.20.1 client/event/ViewportEvent.java ComputeFogColor.getBlue()
+M net/minecraftforge/client/event/ViewportEvent$ComputeFogColor setBlue (F)V   # [forge] 1.20.1 client/event/ViewportEvent.java ComputeFogColor.setBlue(float)

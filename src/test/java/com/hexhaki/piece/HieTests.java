@@ -38,7 +38,7 @@ public final class HieTests {
         ice();
         field();
         blows();
-        upright();
+        Clips.upright("hie_", 12);
         drawn();
         Check.done("HieTests");
     }
@@ -151,29 +151,6 @@ public final class HieTests {
         String freeze = Files.readString(Path.of(SRC + "server/HieFreeze.java"));
         Check.that(freeze.contains("if (hold.smashed && hold.owner.m_6084_()) {") && freeze.contains("HieMoves.shards(hold.owner, middle, HieMoves.SHARDS, body);"),
             "only a smashing blow throws them");
-    }
-
-    /** No clip of the fruit bends its body forward more than a few degrees, nor keys its legs or head. */
-    static void upright() throws Exception {
-        int clips = 0;
-        try (java.util.stream.Stream<Path> list = Files.list(Path.of("src/main/resources/assets/hexhaki/player_animation"))) {
-            for (Path file : (Iterable<Path>) list::iterator) {
-                if (!file.getFileName().toString().startsWith("hie_")) {
-                    continue;
-                }
-                clips++;
-                String json = Files.readString(file);
-                Check.that(!json.contains("\"leftLeg\"") && !json.contains("\"rightLeg\"") && !json.contains("\"head\""), file.getFileName() + ": no leg, no head");
-                Matcher body = Pattern.compile("\"(?:torso|body)\"\\s*:\\s*\\{[^}]*\"bend\"\\s*:\\s*(-?[0-9.]+)").matcher(json);
-                int bends = 0;
-                while (body.find()) {
-                    bends++;
-                    Check.that(Math.abs(Double.parseDouble(body.group(1))) <= 11.0, file.getFileName() + " stands upright: " + body.group(1));
-                }
-                Check.that(bends > 0 || !json.contains("\"bend\"") || !json.contains("\"body\""), file.getFileName() + ": its back was read");
-            }
-        }
-        Check.that(clips >= 12, "every clip looked at: " + clips);
     }
 
     /** What strikes is drawn: finite, inside its life, gone after it, and never too much. */

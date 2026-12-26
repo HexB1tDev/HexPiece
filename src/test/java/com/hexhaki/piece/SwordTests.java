@@ -1102,7 +1102,7 @@ public final class SwordTests {
             "the old sword clips are gone, none played");
         ownSounds("blade", json, 20);
         ownSounds("fight", json, 50);
-        ownSounds("quake", json, 15); // 6.1.7: the Gura Gura no Mi's
+        ownSounds("quake", json, 12); // the Gura Gura no Mi's booms, its water and its hum
         ownSounds("wild", json, 40); // 6.1.9: the wildlife's (tools/wild_data.py)
         List<String[]> own = new ArrayList<>(Arrays.asList(com.hexhaki.piece.style.FightSounds.EVENTS));
         own.addAll(Arrays.asList(com.hexhaki.piece.ironfist.IronSounds.EVENTS));
@@ -1233,8 +1233,9 @@ public final class SwordTests {
         // the Pika Pika no Mi's: HexPiece's own (tools/fruit_sounds.py)
         fruitSounds("pika", com.hexhaki.piece.pika.PikaSounds.EVENTS, 28);
         fruitSounds("ice", com.hexhaki.piece.hie.HieSounds.OWN, 12);
-        // 3.1.1: the Gura Gura no Mi's (tools/gura_sounds.py)
-        webSounds("gura", com.hexhaki.piece.gura.GuraSounds.EVENTS, 11);
+        // the Gura Gura no Mi's own (tools/fruit_sounds.py; its booms, its water and its hum: ownSounds("quake"))
+        fruitSounds("gura", java.util.Arrays.stream(com.hexhaki.piece.gura.GuraSounds.EVENTS).filter(e -> java.util.Set.of("piece.gura.strike", "piece.gura.crack",
+            "piece.gura.fall", "piece.gura.quake", "piece.gura.tilt").contains(e[0])).toArray(String[][]::new), 8);
         // 3.1.3: the Magu Magu no Mi's (tools/magu_sounds.py)
         webSounds("magu", com.hexhaki.piece.magu.MaguSounds.EVENTS, 9);
         // 3.1.9: the Hie Hie no Mi's (tools/hie_sounds.py)
@@ -1330,7 +1331,7 @@ public final class SwordTests {
         }
         int end = json.indexOf("\n  }", at);
         String entry = json.substring(at, end < 0 ? json.length() : end);
-        return entry.contains("\"hexhaki:piece/owner/") || entry.contains("\"hexhaki:piece/quake/");
+        return entry.contains("\"hexhaki:piece/owner/") || entry.contains("\"hexhaki:piece/quake/") || entry.contains("\"hexhaki:piece/gura/");
     }
 
     static boolean vanilla(String json, String event) {

@@ -157,22 +157,22 @@
     "subtitle": "subtitles.hexhaki.piece.conqueror.explosion",
     "sounds": [
       {
-        "name": "hexhaki:piece/owner/conqueror_1",
+        "name": "hexhaki:piece/release/boom1",
         "volume": 0.25,
         "attenuation_distance": 64
       },
       {
-        "name": "hexhaki:piece/owner/conqueror_2",
+        "name": "hexhaki:piece/release/boom2",
         "volume": 0.25,
         "attenuation_distance": 64
       },
       {
-        "name": "hexhaki:piece/owner/conqueror_3",
+        "name": "hexhaki:piece/release/boom3",
         "volume": 0.25,
         "attenuation_distance": 64
       },
       {
-        "name": "hexhaki:piece/owner/conqueror_4",
+        "name": "hexhaki:piece/release/boom4",
         "volume": 0.25,
         "attenuation_distance": 64
       }
@@ -765,11 +765,11 @@
     "subtitle": "subtitles.hexhaki.piece.gura.crack",
     "sounds": [
       {
-        "name": "hexhaki:piece/quake/crack1",
+        "name": "hexhaki:piece/gura/crack1",
         "attenuation_distance": 48
       },
       {
-        "name": "hexhaki:piece/quake/crack2",
+        "name": "hexhaki:piece/gura/crack2",
         "attenuation_distance": 48
       }
     ]
@@ -796,11 +796,11 @@
     "subtitle": "subtitles.hexhaki.piece.gura.quake",
     "sounds": [
       {
-        "name": "hexhaki:piece/quake/quake1",
+        "name": "hexhaki:piece/gura/heave1",
         "attenuation_distance": 96
       },
       {
-        "name": "hexhaki:piece/quake/quake2",
+        "name": "hexhaki:piece/gura/heave2",
         "attenuation_distance": 96
       }
     ]
@@ -6632,6 +6632,38 @@
         "name": "hexhaki:piece/ice/skate",
         "volume": 0.8,
         "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.gura.fall": {
+    "subtitle": "subtitles.hexhaki.piece.gura.fall",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/gura/fall",
+        "volume": 0.7,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.gura.tilt": {
+    "subtitle": "subtitles.hexhaki.piece.gura.tilt",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/gura/tilt",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "piece.gura.strike": {
+    "subtitle": "subtitles.hexhaki.piece.gura.strike",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/gura/strike1",
+        "attenuation_distance": 80
+      },
+      {
+        "name": "hexhaki:piece/gura/strike2",
+        "attenuation_distance": 80
       }
     ]
   }

@@ -86,6 +86,9 @@ Done: 1 to 5, 7, 8 (1.5.3); 9 and the titles of 6 (1.5.4); the sweep for bugs an
     Like bending forward? I've seen that in the shooting, like teaching animation. [...] Because it just looks fucking weird. I don't
     know why they're bending forward like that."
 
+15. (of 1.5.9's release) "the conqueror release does not reflect the gif", "the gif was perfect", "plus on release it should have an
+    explosion sound".
+
 Plan: one release each, in this order: Light (1.5.7), 13 (1.5.8: a spouse who cannot be found comes before any polish), the Conqueror's
 release with 12's two others (1.5.9), Ice (1.6.0), then Gura, Magu,
 Mera, Suna, Noro, Beri, Mochi, Ito, Horo, Jiki, Tori, Ryu, Neko, Uo, Ushi, Supa, Kuku, Shari, Kiro, Sube, Bane, Bomu, Fuku. A fruit's own
@@ -95,5 +98,14 @@ bodies have no waist, so a lean tips all of them over: whoever stands, stands up
 lifts the ground (haki/ReleaseArt), the release is a front that throws as it arrives (haki/ReleaseRules, server/Hurls) and walls stop who it
 throws; the loser of a clash alone still goes through them; a carried woman's chest moves with the steps of whoever carries her), Ice
 (1.6.0: hie/GlacierArt is everything that strikes, erupts or flies, hie/HieArt the crystal that holds; Ice Age's great spires stand round
-cores of real ice that server/HieMoves lays at the same places; whole moves with tools/dev/ice.sh; sounds in sounds/piece/ice).
+cores of real ice that server/HieMoves lays at the same places; whole moves with tools/dev/moves.sh IceShots; sounds in sounds/piece/ice), Gura
+(1.6.1: gura/QuakeArt is what breaks: the air's glass, the ground's slabs, the Splitter's blade; client/gura/GuraFx.lie looks up the
+ground under each slab once, its height and colours; a quake sent with GuraMoves.PLAIN_QUAKE is the locked Nika's and is still
+gura/GuraArt.quake, its numbers kept by GuraTests.kept; one sound a blow: "strike" has the crack, the glass and the weight in it;
+whole moves with tools/dev/moves.sh QuakeShots, the scene shared by every fruit in tools/preview/MoveScene), 15 (1.6.1: the original's
+blast, flash, shake, zoom, aftershocks and hit signs played over the new release and the preview showed none of them. All of that is gone
+from a held release (client/haki/HakiStorm and HakiTint, server/ConquerorRelease), the preview's camera and dark sky are the game's now
+(haki/ReleaseView, client/haki/ReleaseCamera, ReleaseSky), tools/dev/release.sh draws only through those rules, and the explosion is in
+sounds/piece/release. The charge's own lightning is kept, since it stuns whom it touches).
+A preview shows what the game draws, through the game's own camera and at its own speed: never a picture the game cannot make.
 Open: the rest.

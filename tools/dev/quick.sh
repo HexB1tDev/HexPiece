@@ -1,9 +1,10 @@
 #!/bin/bash
 # quick.sh: the working tree patched, compiled, guarded and linked by the JVM's verifier, without its assets (about 25 seconds)
 . "$(dirname "$0")/env.sh"; cd "$R"
-rm -rf $G/tools $G/classes $G/stubs; mkdir -p $G/tools $G/classes $G/stubs
+rm -rf $G/tools $G/classes $G/stubs $G/base.jar; mkdir -p $G/tools $G/classes $G/stubs
 (javac $E -nowarn -d $G/tools patch/*.java 2>&1 | q; java $E -cp $G/tools PiecePatch input/hexhaki-2.1.0.jar $G/base.jar 6.9.0 2>&1 | q) &
 (javac --release 17 -nowarn -encoding UTF-8 -proc:none -d $G/stubs $(find stubs -name '*.java') 2>&1 | q) & wait
+[ -f $G/base.jar ] || { echo "PATCH FAILED"; exit 1; }
 javac -encoding UTF-8 -proc:none -Xlint:all -Xlint:-options -Xlint:-classfile -Xlint:-serial -Xlint:-processing -Werror --release 17 -cp $G/base.jar:$G/stubs -d $G/classes $(find src/main/java -name '*.java') > $G/javac.log 2>&1 || { q < $G/javac.log | head -40; echo "COMPILE FAILED"; exit 1; }
 java $E -cp $G/tools Guarded $G/classes $G/guarded.txt 2>&1 | q
 python3 - <<PY

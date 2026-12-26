@@ -369,31 +369,33 @@ public final class PiecePatch implements Opcodes {
         // drawn by HexPiece on the one 3D Haki lightning, never the original's flat beams (its wifiHakiArc)
         {VFX, "acceptWifiHaki", VFX, "acceptWifiHaki0", "(Lcom/hexhaki/network/msg/S2CWifiHaki;)V", "com/hexhaki/piece/client/haki/WifiBolts",
             "accept", 1},
-        // 2.4.5 (the owner: "Conqueror Haki full release lags a ton when releasing the full charge"): the release's range lightning goes
-        // through HexPiece, which leaves out the supreme release's second pass (the same bolts again from a second seed, 7 ticks
-        // later: half the release's 3D lightning, 80,000 quads a frame at its height)
+        // the release's range lightning goes through HexPiece: a partial one's first pass alone, none for a full one, which has the storm
+        // (client/haki/HakiStorm)
         {VFX, "conquerorRelease", VFX, "addConquerorRangeLightning", "(Lcom/lowdragmc/photon/client/fx/FX;FIJZI)V", STORM, "range", 2},
-        // 2.9.5 (the owner: "after you let go, the all lightning sounds all at once, it's ridiculously loud"): the charge's lightning
-        // (its range-lightning call, every few ticks while G is held) goes through HexPiece too, which makes it land silently: its
-        // long crackles piled up through the charge and past its end (the charge is heard as its own held sound now)
+        // the charge's lightning (its range-lightning call, the last thing it adds) goes through HexPiece too: it lands silently, and
+        // nothing else of the original's charge is kept
         {VFX, "conquerorCharge", VFX, "addConquerorRangeLightning", "(Lcom/lowdragmc/photon/client/fx/FX;FIJZI)V", STORM, "charge", 1},
-        // 2.4.7 (the owner: "the crackle lightning sound at the end is to be removed along with all the old sounds of the letting go of G
-        // button max charge, keep the explosion sound and the new one we just added"): the release's sounds go through HexPiece, which
-        // drops the full release's snap and leaves out its rumble (the blast, the explosion, stays; a partial release keeps its own), and
-        // the full release's aftershocks are made silent (their lightning crackled after the blast)
+        // the release's sounds go through HexPiece, which leaves out the full release's snap and rumble (a release is heard as its one
+        // explosion), and an aftershock's lightning lands silently
         {CONTROLLER, "releaseConqueror", CONTROLLER, "sound", "(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/sounds/SoundEvent;FF)V",
             CONQUEROR, "sound", 3},
         {CONTROLLER, "releaseConqueror", CONTROLLER, "scheduleSupremeAudio", "(Lnet/minecraft/server/level/ServerPlayer;)V", CONQUEROR,
             "rumble", 1},
         {VFX, "accept0", VFX, "aftershock", "(FJ)Lcom/lowdragmc/photon/client/fx/FX;", STORM, "aftershock", 1},
-        // 2.4.9 (the owner: "every mob hit with the lightning from the Conqueror's release is to be fucking felled ... the longer you hold
-        // the G button, at max charge, I think the stun should go up to 10 seconds"): the radial release's effects on
+        // the screen shakes of the Haki visuals through HexPiece: a held release moves the view in its own way alone (client/haki/ReleaseFx)
+        {VFX, "accept0", "com/hexhaki/client/render/HakiImpactScreen", "impact", "(Lnet/minecraft/world/entity/Entity;F)V",
+            "com/hexhaki/piece/client/haki/HakiTint", "impact", 17},
+        {VFX, "accept0", "com/hexhaki/client/render/HakiImpactScreen", "supreme", "(Lnet/minecraft/world/entity/Entity;)V",
+            "com/hexhaki/piece/client/haki/HakiTint", "supreme", 2},
+        // the original's sign on each body a Conqueror's Haki hits: none for a held release (server/ConquerorRelease.hit)
+        {CONTROLLER, "applyConqueror", "com/hexhaki/network/HakiNetwork", "tracking",
+            "(Lnet/minecraft/server/level/ServerPlayer;Ljava/lang/Object;)V", CONQUEROR, "hit", 2},
+        // the radial release's effects on
         // what is in its radius, its full charge's stun, and whom both take go through HexPiece (ConquerorRelease, haki/ConquerorStun)
         {CONTROLLER, "releaseConqueror", CONTROLLER, "applyConqueror", APPLY_CONQUEROR, CONQUEROR, "apply", 1},
         {CONTROLLER, "releaseConqueror", CONTROLLER, "forceMaxConquerorStun", "(Lnet/minecraft/server/level/ServerPlayer;DI)V", CONQUEROR,
             "forceMax", 1},
-        // 3.8.2 (the owner's Conqueror's Haki clash: server/ConquerorClash): a release swallowed by a clash plays neither the full
-        // charge's camera cinematic nor its aftershocks (the clash is shown instead)
+        // the full charge's camera cinematic and its aftershocks: neither is let out (server/ConquerorRelease)
         {CONTROLLER, "releaseConqueror", "com/hexhaki/network/HakiNetwork", "to", "(Lnet/minecraft/server/level/ServerPlayer;Ljava/lang/Object;)V",
             CONQUEROR, "cinematic", 1},
         {CONTROLLER, "releaseConqueror", CONTROLLER, "scheduleAftershocks", "(Lnet/minecraft/server/level/ServerPlayer;)V", CONQUEROR,

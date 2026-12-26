@@ -15,9 +15,8 @@ import java.util.List;
 import java.util.SplittableRandom;
 
 /**
- * 3.1.6: the Gura ultimate's ground (server/GuraUltimate; the owner: "The entire floor in front like bends and breaks into like squares
- * ... causing the floor to like shift and like go up and like break into many fissures and just up and down"). Pure: which squares of
- * the ground in the cone break loose and how each one moves. The ground is cut into plates on the world's own block grid (2 by 2 blocks,
+ * The Gura ultimate's ground (server/GuraUltimate): the floor ahead bends, breaks into squares that shift and are thrown up, and splits in
+ * fissures. Pure: which squares of the ground in the cone break loose and how each one moves. The ground is cut into plates on the world's own block grid (2 by 2 blocks,
  * now and then a 4 by 4 slab); as the wave reaches a plate it is thrown up, tips over on its own axis, falls back, bounces up again
  * smaller and settles, all within {@link #LIFE} ticks (client/gura/HeaveDraw draws its blocks with the world's own block models where
  * this puts them). Fewer plates break the wider the cone reaches, so as many blocks move at once whatever its reach (the phone's budget).
@@ -115,9 +114,7 @@ public final class Heave {
     public static final int LIFT_MOST = 4;
 
     /**
-     * 3.1.8 (the owner: "the ground should like subside ... parts of it should lift, other parts should like go down. Like, it should
-     * fucking bend the terrain where it passed"; their reference, Blackbeard's "Tremor Crush!"). 3.2.2 (the owner: "But in a cone, like a
-     * cone forming this, like slowly forming, going forward, like pushing forward ... you made a sphere, like a circle"): how many blocks
+     * The ground the wave passes subsides in places and lifts in others, in a cone pushed forward from the feet: how many blocks
      * the column at ({@code along}, {@code side}) from the feet (in the cone's own frame; {@code x}, {@code z} its world block) moves, up
      * (+) or down (-), for a bend {@code length} long (at most {@link #BEND_MOST}) and {@code cone} degrees each side. The cone is pressed
      * down into a trench that deepens and widens with the distance (5 to 8 blocks at its deepest, shallowing again at the front), arcs

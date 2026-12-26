@@ -22,9 +22,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 3.4.5 (the owner: "whenever the Gura Gura No Mi hits the ultimate move N, this gif I sent fills the screen (in a way that looks good)
- * and plays till the end only once"; asked: on the screen of the player who is hit, "X-ray overlay"): the owner's GIF (art/broken-bones.gif,
- * laid out by tools/bones_texture.py as textures/gui/broken_bones.png, its black made see-through) played once over one's own screen
+ * What the one struck by the Gura ultimate sees of it: HexPiece's broken bones (art/broken-bones.gif, laid out by tools/bones_texture.py as textures/gui/broken_bones.png, its black made see-through) played once over one's own screen
  * when the Gura ultimate strikes (server/BrokenBones.XRAY, sent to the one struck only): the view dimmed behind it as an X-ray, the
  * skeleton big in the middle, each of its {@link #FRAMES} frames {@link #FRAME_MS} ms as the GIF has them, a quick fade in, a fade out
  * after its last frame. Drawn above every other overlay (the game's own GUI: a flat blit, no framebuffer copy).

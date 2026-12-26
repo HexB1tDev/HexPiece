@@ -16,6 +16,9 @@ package com.hexhaki.piece.haki;
  * will is drawn in for {@link #DRAWN} ticks and goes off: its front races out to the release's radius in {@link #SWEEP} ticks, and
  * everybody in it is thrown and felled as the front reaches them, the near ones first, not all in one instant.
  *
+ * <p>Every time here is the scene's own. In the game the scene runs {@link #PACE} times as slow once it goes off, so that the domes are
+ * seen going out: {@link #scene} tells where it is so many game ticks after G was let go, {@link #ticks} the other way.
+ *
  * <p>Whoever it takes is thrown hard and falls as a body falls ({@link #speed}, {@link #lift}): against a wall they stop
  * (nothing is broken and nobody goes through anything; only the loser of a clash does, ConquerorClash.throwThrough).
  */
@@ -27,6 +30,8 @@ public final class ReleaseRules {
     /** Drawn for so long (ticks): a weak one, a full one. */
     public static final int LIFE = 46;
     public static final int LIFE_FULL = 74;
+    /** The game's ticks to one of the scene's, from the moment it goes off. */
+    public static final double PACE = 1.35;
     /** The stones begin to stir once G is held past a tap. */
     public static final int STIRS = ConquerorStun.TAP_TICKS + 1;
 
@@ -49,6 +54,16 @@ public final class ReleaseRules {
 
     private static double clamp(double v) {
         return Math.max(0.0, Math.min(1.0, v));
+    }
+
+    /** Where the scene is {@code age} game ticks after G was let go. */
+    public static double scene(double age) {
+        return age <= DRAWN ? age : DRAWN + (age - DRAWN) / PACE;
+    }
+
+    /** The game ticks after G was let go that the scene is at {@code at}. */
+    public static int ticks(double at) {
+        return at <= DRAWN ? (int) Math.ceil(at - 1.0E-9) : DRAWN + (int) Math.ceil((at - DRAWN) * PACE - 1.0E-9);
     }
 
     public static int life(double power) {
@@ -136,5 +151,20 @@ public final class ReleaseRules {
             return narrows(fill) * (1.0 + 0.35 * clamp(age / DRAWN));
         }
         return (0.08 + 0.14 * clamp(power)) * Math.min(1.0, since + 0.3) * Math.exp(-since / 6.0);
+    }
+
+    /** How far the sky and the world darken round a charge that has filled to {@code fill} (0 to 1): the will gathers, the light goes. */
+    public static double gloom(double fill) {
+        return 0.35 * clamp(fill);
+    }
+
+    /** The same {@code age} ticks after a release of {@code power} was let go: darkest as it goes off, then day again. */
+    public static double dusk(double age, double power) {
+        return Math.max(0.0, 0.5 * (0.4 + 0.6 * clamp(power)) - Math.max(0.0, age) / 90.0);
+    }
+
+    /** How much of that is seen from {@code distance} blocks off something reaching {@code radius}: all of it within, none at twice as far. */
+    public static double dims(double distance, double radius) {
+        return clamp(2.0 - distance / Math.max(1.0, radius));
     }
 }

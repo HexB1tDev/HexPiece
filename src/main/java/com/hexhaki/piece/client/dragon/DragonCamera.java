@@ -84,6 +84,11 @@ public final class DragonCamera {
             if (waking != null) {
                 return waking;
             }
+            // one's own full Conqueror's release, filmed (client/haki/ReleaseCamera)
+            Vec3 release = com.hexhaki.piece.client.haki.ReleaseCamera.position(entity, partial);
+            if (release != null) {
+                return release;
+            }
             if (!DragonClient.ENTRIES.isEmpty()) {
                 Vec3 dragon = dragon(entity, partial);
                 if (dragon != null) {
@@ -230,7 +235,7 @@ public final class DragonCamera {
         if (com.hexhaki.piece.client.phoenix.PhoenixFx.filming(self, partial) || com.hexhaki.piece.client.lucci.AwakenedFx.filming(self)
             || com.hexhaki.piece.client.allo.AlloFx.filming(self) || com.hexhaki.piece.client.bajrang.BajrangFx.filming()
             || com.hexhaki.piece.client.haki.RageFx.holds() || com.hexhaki.piece.client.gear.NikaWakeFx.filming()
-            || com.hexhaki.piece.client.gear.BoltFx.filming()) {
+            || com.hexhaki.piece.client.gear.BoltFx.filming() || com.hexhaki.piece.client.haki.ReleaseCamera.filming()) {
             return;
         }
         boolean dragon = !DragonClient.ENTRIES.isEmpty() && DragonClient.entry(self) != null;

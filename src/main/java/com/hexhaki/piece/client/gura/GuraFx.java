@@ -16,6 +16,7 @@ import com.hexhaki.piece.client.fx.PieceFx;
 import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.gura.GuraArt;
 import com.hexhaki.piece.gura.GuraSounds;
+import com.hexhaki.piece.gura.QuakeArt;
 import com.hexhaki.piece.network.S2CUoFx;
 import com.hexhaki.piece.server.GuraMoves;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -44,8 +45,8 @@ import net.minecraftforge.fml.common.Mod;
 import org.joml.Matrix4f;
 
 /**
- * 3.1.1: the Gura Gura no Mi's moves as every client sees them (server/GuraMoves sends S2CUoFx kinds 60 to 79; client/dragon/UoFx hands
- * them here): the quakes in 3D (gura/GuraArt), drawn once a frame after the particles through the game's own debugQuads type (alpha
+ * The Gura Gura no Mi's moves as every client sees them (server/GuraMoves sends S2CUoFx kinds 60 to 79; client/dragon/UoFx hands
+ * them here): the quakes in 3D (gura/GuraArt; what breaks, gura/QuakeArt), drawn once a frame after the particles through the game's own debugQuads type (alpha
  * blended, depth tested, no culling; never additive, which some devices draw opaque), eye-centred. Here too: the quake bubble on the fist
  * (where the clip's pose has it), the view shaken and tilted by Shima Yurashi, one's own leap and dash flown by the game's own movement,
  * the rumble held while a quake is held (client/LoopSound: it fades out the moment the move ends), the attack button given back to the
@@ -54,10 +55,55 @@ import org.joml.Matrix4f;
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class GuraFx {
     private static long clock;
+    /** When the broken air was last heard coming apart. */
+    private static long fell = -100;
     private static boolean kitAdded;
 
-    /** One effect in the world: what, where, which way, its numbers, when. */
-    record Spot(int kind, int id, int user, Vec3 at, Vec3 dir, double size, double bx, double by, long born, int seed) {
+    /** One effect in the world: what, where, which way, its numbers, when, and the ground it heaves up (null: none). */
+    record Spot(int kind, int id, int user, Vec3 at, Vec3 dir, double size, double bx, double by, long born, int seed, Lie lie) {
+        Spot(int kind, int id, int user, Vec3 at, Vec3 dir, double size, double bx, double by, long born, int seed) {
+            this(kind, id, user, at, dir, size, bx, by, born, seed, null);
+        }
+    }
+
+    /** The ground under each slab a quake heaves up: its height off the quake's own point (not a number: none there), two colours a slab. */
+    record Lie(double[] heights, int[] colours) {
+    }
+
+    /** How a kind of quake lays out its slabs (gura/QuakeArt). */
+    interface Slabs {
+        double[] at(int seed, int k, double radius);
+    }
+
+    /** The lie of the ground under {@code count} slabs round {@code at}: looked up once, as the quake begins. */
+    static Lie lie(Vec3 at, Slabs slabs, int count, double radius, int seed) {
+        double[] heights = new double[count];
+        int[] colours = new int[count * 2];
+        ClientLevel level = Minecraft.m_91087_().f_91073_;
+        for (int k = 0; k < count; k++) {
+            double[] p = slabs.at(seed, k, radius);
+            Vec3 on = at.m_82520_(Math.cos(p[0]) * p[1], 0.0, Math.sin(p[0]) * p[1]);
+            BlockHitResult hit = level == null ? null : level.m_45547_(new ClipContext(on.m_82520_(0, 3.0, 0), on.m_82520_(0, -4.0, 0), ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.ANY, null));
+            heights[k] = Double.NaN;
+            if (hit == null || hit.m_6662_() != HitResult.Type.BLOCK || !level.m_6425_(hit.m_82425_()).m_76178_()) {
+                continue; // nothing there, or water: no slab of it
+            }
+            net.minecraft.core.BlockPos pos = hit.m_82425_();
+            int top = colour(level, pos);
+            int under = colour(level, pos.m_7495_());
+            if (top != 0) {
+                heights[k] = hit.m_82450_().f_82480_ - at.f_82480_;
+                colours[k * 2] = top;
+                colours[k * 2 + 1] = under != 0 ? under : top;
+            }
+        }
+        return new Lie(heights, colours);
+    }
+
+    private static int colour(ClientLevel level, net.minecraft.core.BlockPos pos) {
+        net.minecraft.world.level.block.state.BlockState state = level.m_8055_(pos);
+        return state.m_60795_() ? 0 : state.m_284242_(level, pos).f_283871_;
     }
 
     /** A quake bubble on {@code user}'s fist: since, which (0 Kaishin, 1 Gekishin, 2 Kabutowari), until (-1: until let go). */
@@ -65,7 +111,7 @@ public final class GuraFx {
     }
 
     /** Shima Yurashi held by its user: since, its middle (where it began), radius. */
-    record Shake(long since, Vec3 at, double radius) {
+    record Shake(long since, Vec3 at, double radius, int seed, Lie lie) {
     }
 
     /** The rift: its start, way, length, how far it opens a tick, the ground's height under each block (relative to the start). */
@@ -103,7 +149,7 @@ public final class GuraFx {
     private static final List<Wave> WAVES = new ArrayList<>();
     static final Map<Integer, Bubble> BUBBLES = new HashMap<>();
     static final Map<Integer, Shake> SHAKES = new HashMap<>();
-    /** 3.1.6: the ultimate's ground heaving: its blocks (HeaveDraw) and its wave's dust and rocks (GuraArt.heave). */
+    /** The ultimate's ground heaving: its blocks (HeaveDraw) and its wave's dust and rocks (GuraArt.heave). */
     record Heaving(HeaveDraw blocks, Vec3 at, Vec3 dir, double cone, double reach, double speed, long born, int seed) {
     }
 
@@ -136,7 +182,7 @@ public final class GuraFx {
     }
 
     /**
-     * 3.2.2: a move used in midair leaves no cracks, puddles or other ground art in the air: the ground under {@code at} (from {@code up}
+     * A move used in midair leaves no cracks, puddles or other ground art in the air: the ground under {@code at} (from {@code up}
      * over it to {@code down} under it; water's face counts), or null where there is none: ground art (cracks, rings pressed into the
      * ground, dust, rocks) is drawn only there.
      */
@@ -173,15 +219,17 @@ public final class GuraFx {
                 // on the ground under it, or not at all
                 Vec3 g = ground(at, 0.6, GROUND_DOWN);
                 if (g != null) {
-                    add(new Spot(m.kind(), m.id(), m.user(), g, a, m.size(), m.bx(), m.by(), clock, m.ticks()));
+                    // (id 2: another fruit's blow on the ground, drawn as it always was)
+                    Lie lie = m.kind() == GuraMoves.QUAKE && m.id() == GuraMoves.PLAIN_QUAKE ? null
+                        : lie(g, QuakeArt::blowSlab, m.kind() == GuraMoves.TREMOR ? QuakeArt.LAND_SLABS : QuakeArt.BLOW_SLABS, m.size(), m.ticks());
+                    add(new Spot(m.kind(), m.id(), m.user(), g, a, m.size(), m.bx(), m.by(), clock, m.ticks(), lie));
                 }
             }
             case GuraMoves.BUBBLE_ON -> {
                 Bubble bubble = new Bubble(clock, m.id(), -1L);
                 BUBBLES.put(m.user(), bubble);
-                // the quake gathering, held while the bubble is (faded out the moment it is let go); 3.1.4: a deep steady hum (the
-                // owner: the rumble pitched up "sounds like a car trepidating")
-                // 3.1.6: the ultimate's deeper (its bubble 3)
+                // the quake gathering, held while the bubble is (faded out the moment it is let go): a deep steady hum, the
+                // ultimate's deeper (its bubble 3)
                 com.hexhaki.piece.client.LoopSound.play(GuraSounds.CHARGE, entity(m.user()), m.id() == 3 ? 1.0F : 0.8F,
                     m.id() == 3 ? 0.72F : m.id() == 1 ? 0.9F : 1.0F, true, true, 1.2,
                     () -> BUBBLES.get(m.user()) == bubble);
@@ -197,7 +245,9 @@ public final class GuraFx {
             }
             case GuraMoves.SHAKE_ON -> {
                 // its cracks on the ground under the feet (none in the air: the rumble is still heard)
-                Shake shake = new Shake(clock, ground(at.m_82520_(0, -0.9, 0), 0.6, GROUND_DOWN), m.size());
+                Vec3 under = ground(at.m_82520_(0, -0.9, 0), 0.6, GROUND_DOWN);
+                int seed = m.user() * 13 + (int) clock;
+                Shake shake = new Shake(clock, under, m.size(), seed, under == null ? null : lie(under, QuakeArt::heldSlab, QuakeArt.HELD_SLABS, m.size(), seed));
                 SHAKES.put(m.user(), shake);
                 com.hexhaki.piece.client.LoopSound.play(GuraSounds.RUMBLE, entity(m.user()), 1.6F, 0.85F, true, true, 0.5,
                     () -> SHAKES.get(m.user()) == shake);
@@ -216,7 +266,8 @@ public final class GuraFx {
                 if (m.size() > 0.0F) {
                     Vec3 g = ground(at.m_82520_(0, -0.9, 0), 0.6, GROUND_DOWN);
                     if (g != null) {
-                        add(new Spot(GuraMoves.SHAKE_OFF, 0, m.user(), g, a, m.size(), m.bx(), 0, clock, m.ticks()));
+                        add(new Spot(GuraMoves.SHAKE_OFF, 0, m.user(), g, a, m.size(), m.bx(), 0, clock, m.ticks(),
+                            lie(g, QuakeArt::waveSlab, QuakeArt.WAVE_SLABS, m.size(), m.ticks())));
                     }
                     TILTS.put(m.user(), new double[] {clock, m.bx(), at.f_82479_, at.f_82481_, m.size()});
                 }
@@ -242,7 +293,9 @@ public final class GuraFx {
                 // a puff of dust where the feet leave the ground (only off the ground), the quake fist alight for the slam
                 Vec3 g = ground(a, 0.6, GROUND_DOWN);
                 if (g != null) {
-                    add(new Spot(GuraMoves.TREMOR, 0, m.user(), g, Vec3.f_82478_, 2.2, 0, 0, clock, m.user() * 7 + (int) clock));
+                    int seed = m.user() * 7 + (int) clock;
+                    add(new Spot(GuraMoves.TREMOR, 0, m.user(), g, Vec3.f_82478_, 2.6, 0, 0, clock, seed,
+                        lie(g, QuakeArt::blowSlab, QuakeArt.LAND_SLABS, 2.6, seed)));
                 }
                 BUBBLES.put(m.user(), new Bubble(clock, 2, clock + m.ticks() + 4));
                 if (self(m.user())) {
@@ -302,6 +355,16 @@ public final class GuraFx {
         if (level == null || minecraft.m_91104_()) {
             return;
         }
+        for (Spot s : SPOTS) {
+            // the air a heavy blow broke comes apart: heard once, softly, however many panes go at once
+            if (s.kind == GuraMoves.CRACK && s.id != 2 && s.size >= 1.6 && clock - s.born == (long) GuraArt.CRACK_HOLD && clock - fell > 10) {
+                net.minecraft.sounds.SoundEvent fall = com.hexhaki.piece.PieceSounds.event(GuraSounds.FALL);
+                if (fall != null) {
+                    fell = clock;
+                    level.m_7785_(s.at.f_82479_, s.at.f_82480_, s.at.f_82481_, fall, net.minecraft.sounds.SoundSource.PLAYERS, 0.7F, 0.95F, false);
+                }
+            }
+        }
         SPOTS.removeIf(s -> clock - s.born > life(s) + 1);
         RIFTS.removeIf(r -> clock - r.born > r.length / GuraMoves.RIFT_STEP + GuraArt.RIFT_AFTER + 1);
         WAVES.removeIf(w -> clock - w.born > GuraArt.tsunamiLife(w.life) + 1);
@@ -313,7 +376,7 @@ public final class GuraFx {
             // the wave's foot follows the ground under its middle
             double age = clock - w.born;
             Vec3 front = w.at.m_82549_(w.step.m_82490_(Math.max(0.0, Math.min(age, w.life + 6.0) - w.hold)));
-            // 3.1.2: on the water's face where there is water (Fluid.ANY), the ground where there is none
+            // on the water's face where there is water (Fluid.ANY), the ground where there is none
             BlockHitResult hit = level.m_45547_(new ClipContext(new Vec3(front.f_82479_, w.baseY + 6.0, front.f_82481_),
                 new Vec3(front.f_82479_, w.baseY - 10.0, front.f_82481_), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, null));
             if (hit.m_6662_() == HitResult.Type.BLOCK) {
@@ -329,10 +392,10 @@ public final class GuraFx {
         return switch (s.kind) {
             case GuraMoves.CRACK -> s.id == 2 ? GuraMoves.SHAKE_MAX + GuraArt.CRACK_LIFE + 40.0 : GuraArt.CRACK_LIFE;
             case GuraMoves.SHOCK -> GuraArt.shockLife(s.size, GuraMoves.SHOCK_SPEED);
-            case GuraMoves.SPLIT -> s.size / GuraMoves.SPLIT_SPEED + GuraArt.SPLIT_FADE + 1.0;
-            case GuraMoves.QUAKE -> GuraArt.QUAKE_LIFE;
-            case GuraMoves.TREMOR -> GuraArt.TREMOR_LIFE;
-            case GuraMoves.SHAKE_OFF -> GuraArt.tiltLife(s.size, GuraMoves.SHOCK_SPEED);
+            case GuraMoves.SPLIT -> s.size / GuraMoves.SPLIT_SPEED + QuakeArt.BLADE_ENDS + 1.0;
+            case GuraMoves.QUAKE -> s.lie == null ? GuraArt.QUAKE_LIFE : QuakeArt.BLOW_LIFE;
+            case GuraMoves.TREMOR -> QuakeArt.LAND_LIFE;
+            case GuraMoves.SHAKE_OFF -> QuakeArt.tiltLife(s.size, GuraMoves.SHOCK_SPEED);
             default -> 20.0;
         };
     }
@@ -575,7 +638,7 @@ public final class GuraFx {
         Vec3 cam = event.getCamera().m_90583_();
         float partial = event.getPartialTick();
         if (!HEAVES.isEmpty()) {
-            // 3.1.6: the ultimate's heaving ground first: solid blocks (the world's own models), under every see-through effect
+            // the ultimate's heaving ground first: solid blocks (the world's own models), under every see-through effect
             try {
                 net.minecraft.client.renderer.block.BlockRenderDispatcher blocks = minecraft.m_91289_();
                 int budget = com.hexhaki.piece.gura.Heave.MOST_DRAWN;
@@ -636,8 +699,8 @@ public final class GuraFx {
             if (s.at == null || far(s.at, cam)) {
                 continue;
             }
-            GuraArt.shake(SINK, s.at.f_82479_ - cx, s.at.f_82480_ - cy, s.at.f_82481_ - cz, s.radius, clock - s.since + partial, 10,
-                e.getKey() * 13 + (int) s.since);
+            QuakeArt.held(SINK, s.at.f_82479_ - cx, s.at.f_82480_ - cy, s.at.f_82481_ - cz, s.radius, clock - s.since + partial, 10, s.seed,
+                s.lie.heights, s.lie.colours);
         }
         for (Spot s : SPOTS) {
             if (far(s.at, cam)) {
@@ -648,9 +711,15 @@ public final class GuraFx {
             double y = s.at.f_82480_ - cy;
             double z = s.at.f_82481_ - cz;
             switch (s.kind) {
-                case GuraMoves.QUAKE -> GuraArt.quake(SINK, x, y, z, s.size, s.bx, age, s.seed);
-                case GuraMoves.TREMOR -> GuraArt.tremor(SINK, x, y, z, s.size, age, s.seed);
-                case GuraMoves.SHAKE_OFF -> GuraArt.tilt(SINK, x, y, z, s.size, s.bx, GuraMoves.SHOCK_SPEED, age, s.seed);
+                case GuraMoves.QUAKE -> {
+                    if (s.lie == null) {
+                        GuraArt.quake(SINK, x, y, z, s.size, s.bx, age, s.seed);
+                    } else {
+                        QuakeArt.blow(SINK, x, y, z, s.size, s.bx, age, s.seed, s.lie.heights, s.lie.colours);
+                    }
+                }
+                case GuraMoves.TREMOR -> QuakeArt.land(SINK, x, y, z, s.size, age, s.seed, s.lie.heights, s.lie.colours);
+                case GuraMoves.SHAKE_OFF -> QuakeArt.tilted(SINK, x, y, z, s.size, s.bx, GuraMoves.SHOCK_SPEED, age, s.seed, s.lie.heights, s.lie.colours);
                 default -> {
                 }
             }
@@ -686,11 +755,11 @@ public final class GuraFx {
                             z += s.dir.f_82481_ * (want - d);
                         }
                     }
-                    GuraArt.crack(SINK, x, y, z, s.dir.f_82479_, s.dir.f_82480_, s.dir.f_82481_, s.size, age, s.seed);
+                    QuakeArt.glass(SINK, x, y, z, s.dir.f_82479_, s.dir.f_82480_, s.dir.f_82481_, s.size, age, s.seed);
                 }
                 case GuraMoves.SHOCK -> GuraArt.shock(SINK, x, y, z, s.dir.f_82479_, s.dir.f_82480_, s.dir.f_82481_, s.size, s.bx, s.by,
                     GuraMoves.SHOCK_SPEED, age, s.seed);
-                case GuraMoves.SPLIT -> GuraArt.splitter(SINK, x, y, z, s.dir.f_82479_, s.dir.f_82480_, s.dir.f_82481_, s.size, s.bx,
+                case GuraMoves.SPLIT -> QuakeArt.blade(SINK, x, y, z, s.dir.f_82479_, s.dir.f_82480_, s.dir.f_82481_, s.size, s.bx,
                     GuraMoves.SPLIT_SPEED, age, s.seed);
                 default -> {
                 }
@@ -701,7 +770,7 @@ public final class GuraFx {
                 continue;
             }
             if (ownView(e.getKey())) {
-                continue; // 3.1.8: one's own, in first person, is drawn on the fist in the hand's pass (client/HandPass)
+                continue; // one's own, in first person, is drawn on the fist in the hand's pass (client/HandPass)
             }
             Bubble b = e.getValue();
             double age = clock - b.since + partial;
@@ -716,19 +785,19 @@ public final class GuraFx {
     /** A bubble's radius {@code age} ticks in; {@code own}: one's own in first person (kept small, it sits close to the eye). */
     static double radius(Bubble b, double age, boolean own) {
         double grow = Math.min(1.0, age / (b.which == 3 ? 80.0 : b.which == 1 ? 30.0 : 40.0));
-        // 3.1.6: the ultimate's (3) swelling "bigger and bigger" round the cocked fist
+        // the ultimate's (3) goes on swelling round the cocked fist
         double radius = b.which == 3 ? 0.3 + 0.75 * grow * (2.0 - grow) : b.which == 2 ? 0.42 : b.which == 1 ? 0.26 + 0.34 * grow
             : 0.2 + 0.26 * grow;
         return own ? Math.min(radius, b.which == 3 ? 0.42 : 0.22) : radius;
     }
 
-    /** 3.1.8 (client/HandPass): whether {@code id} has a bubble to draw on the first-person fist. */
+    /** For client/HandPass: whether {@code id} has a bubble to draw on the first-person fist. */
     public static boolean handWanted(int id) {
         return BUBBLES.containsKey(id);
     }
 
     /**
-     * 3.1.8 (client/HandPass): one's own bubble on the first-person fist, in the hand's pass (the hand's view space and projection:
+     * For client/HandPass: one's own bubble on the first-person fist, in the hand's pass (the hand's view space and projection:
      * LightArt.firstPersonFingertip, the hand's move already on the pose).
      */
     public static void handPass(FireMesh.Sink sink, int id, float partial) {

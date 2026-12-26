@@ -22,43 +22,29 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 
 /**
- * 2.6.0 (the owner: "Conqueror sounds reduced by 35% ... after the key is let go, add a proper explosion sound (FROM THE WEB)"), the
- * Conqueror's sounds on the server ({@link ConquerorMix}):
+ * The Conqueror's sounds on the server ({@link ConquerorMix}):
  * <ul>
+ *   <li>{@link #explode}: a held release's explosion, the moment G is let go ({@link ConquerorRelease#visual}). It is all that is heard of
+ *       the release.</li>
  *   <li>{@link #pos}: where the original's {@code delayedSound} plays a Haki sound a second after it was asked
- *       ({@code SoundBalance.pos} in its {@code lambda$delayedSound$26}, redirected by {@code patch/PiecePatch.java}): a Conqueror sound
- *       at {@link ConquerorMix#QUIETER} of the loudness the original's balance gives it (its ceilings first, the 35 % after, so it is
- *       35 % quieter whatever was asked), every other sound as it was.</li>
- *   <li>{@link #explode}: the release's explosion, the moment G is let go ({@link ConquerorRelease#visual}).</li>
- *   <li>2.9.5: the original's charge sound (its press and its 38, 58, 78 and 100 % marks) is not played at all: the charge is one sound
- *       held on each client from the press to the release ({@link com.hexhaki.piece.haki.ConquerorMix#CHARGE}).</li>
+ *       ({@code SoundBalance.pos} in its {@code lambda$delayedSound$26}, redirected by {@code patch/PiecePatch.java}): none of its
+ *       Conqueror sounds (its release strike, its full release's blast, rumble and snap; and its charge, which is one sound held on
+ *       each client from the press to the release, {@link ConquerorMix#CHARGE}), every other sound as it was.</li>
  * </ul>
  */
 public final class ConquerorSounds {
     private ConquerorSounds() {
     }
 
-    /** The original's {@code SoundBalance.pos}, a Conqueror sound 35 % quieter. */
+    /** The original's {@code SoundBalance.pos}, for every sound but its Conqueror's and its Armament's on and off. */
     public static void pos(Level level, Player except, BlockPos at, SoundEvent sound, SoundSource source, float volume, float pitch) {
         if (sound != null && (sound == ModSounds.ARMAMENT_ON.get() || sound == ModSounds.ARMAMENT_OFF.get())) {
-            return; // 5.0.3: Armament Haki's on and off are ours, heard the moment it turns (server/SwordServer.playerTick)
+            return; // Armament Haki's on and off are heard the moment it turns (server/SwordServer.playerTick)
         }
         if (conqueror(sound)) {
-            // 2.9.5: the charge never replayed from here; 5.0.3 (the owner, of G: "I don't want this fucking sound. I just want the thunder
-            // sounding"): none of the original's Conqueror sounds either (its release strike a second late, its full release's blast,
-            // rumble and snap): the release is heard as the owner's own Conqueror's recording alone, the moment G is let go (explode)
             return;
         }
-        float played = volume;
-        try {
-            if (conqueror(sound)) {
-                played = SoundBalance.volume(sound, volume) * ConquerorMix.QUIETER;
-            }
-        } catch (RuntimeException failure) {
-            com.hexhaki.piece.Guard.failed(failure, "ConquerorSounds.pos");
-            played = volume; // as the original's
-        }
-        SoundBalance.pos(level, except, at, sound, source, played, pitch);
+        SoundBalance.pos(level, except, at, sound, source, volume, pitch);
     }
 
     /** True for the original's Conqueror sounds (its {@code conqueror_*} events). */

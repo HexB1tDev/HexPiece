@@ -86,10 +86,10 @@ public final class HakiBolts {
         final java.util.Set<Bolt> ground = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
         /** 2.1.7: the full-power shockwave's reach (0: none). */
         double wave;
-        /** 2.2.5: the full-power flash at the centre. */
-        boolean burst;
-        /** 2.4.7: the full release's and its aftershocks': no zap, no thunder (the blast and the evil roar are its only sounds). */
+        /** The held release's and the charge's: no zap and no thunder of their own (the release is heard as its one explosion). */
         boolean silent;
+        /** Whether its lightning is all there is to it: nothing of the composition is left for Photon ({@link #bare}). */
+        boolean bare;
     }
 
     /** Bolts set going: at a fixed point, or following {@code entity} (feet, turned with it); where their free ends strike the ground. */
@@ -145,6 +145,12 @@ public final class HakiBolts {
         }
     }
 
+    /** Everything but the lightning taken out of {@code fx}: what goes with it is drawn elsewhere (client/haki/ReleaseFx). */
+    static void bare(FX fx) {
+        fx.getMainFX().objects().clear();
+        pending(fx).bare = true;
+    }
+
     /** {@code HakiVfx.play(entity, fx)}: true if nothing of the composition is left for Photon to play. */
     public static boolean played(FX fx, Entity entity) {
         return entity != null && launch(fx, entity, entity, entity.m_9236_(), 0, 0, 0);
@@ -181,7 +187,7 @@ public final class HakiBolts {
         try {
             Pending pending = PENDING.remove(fx);
             if (pending == null || pending.bolts.isEmpty() || level == null || alive + pending.bolts.size() > MOST) {
-                return false;
+                return pending != null && pending.bare;
             }
             List<IFXObject> objects = fx.getMainFX().objects();
             // 2.4.5: by identity through a set (the release's thousands of beams against its thousands of objects, compared pair by
@@ -225,11 +231,7 @@ public final class HakiBolts {
             if (storm) {
                 end = Math.max(end, (float) BoltMesh.WAVE);
             }
-            if (pending.burst) {
-                end = Math.max(end, (float) BoltMesh.BURST);
-            }
-            LIVE.add(new Live(pending.bolts, entity, x, y, z, level.m_46467_(), end, landings, color | 0xFF000000,
-                pending.burst ? 10.0 + pending.wave * 0.1 : 0.0));
+            LIVE.add(new Live(pending.bolts, entity, x, y, z, level.m_46467_(), end, landings, color | 0xFF000000, 0.0));
             alive += pending.bolts.size();
             if (!pending.silent && (!landings.isEmpty() || pending.bolts.size() >= 12)) {
                 // the composition's own crackle, at its anchor (the original plays the heavy charge and release sounds itself)

@@ -195,7 +195,6 @@ EVENTS = {
     "piece.haki.armament_on": ([owner("armament_on")], 16, "Armament Haki coats the body", False),
     "piece.haki.armament_off": ([owner("armament_on", 0.7, 0.8)], 16, "Armament Haki fades", False),
     "haki_punch": ([owner("haki_punch")], 24, None, False),
-    "piece.conqueror.explosion": ([owner(f"conqueror_{i}", 0.25) for i in range(1, 5)], 64, None, False),
     "piece.conqueror.clash_wind": ([owner("haki_clash")], 48, None, True),
     # 5.0.3 (the owner: "remove the fucking old ones"; of G: "I just want the thunder sounding"): the clash's old layers silent, its
     # first collision the owner's own; the Conqueror's old charge silent, the original's release strike and full release blast the

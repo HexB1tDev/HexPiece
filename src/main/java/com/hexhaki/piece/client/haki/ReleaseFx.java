@@ -47,8 +47,9 @@ import net.minecraftforge.fml.common.Mod;
  * ground's own stones break loose and hang trembling round whoever holds it ({@link ConquerorAura#CHARGE} to
  * {@link ConquerorAura#CHARGE_END}); let go ({@link ConquerorAura#BURST}), all of it is drawn in and goes off, the dust rolling after
  * it. A charge given up lets the stones sink back. The view trembles with it: narrowed as the charge fills and thrown open as it goes off
- * (one's own), shaken as the front passes (everybody's), all within the player's own camera settings. Its lightning and its sounds are
- * the release's own (HakiBolts, ConquerorChargeSound).
+ * (one's own), shaken as the front passes (everybody's), all within the player's own camera settings; one's own full release is
+ * filmed instead (ReleaseCamera). The day goes dark with it (ReleaseSky). Its lightning and its sounds are the release's own (HakiStorm,
+ * ConquerorChargeSound), and nothing else is drawn of it.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class ReleaseFx {
@@ -58,6 +59,8 @@ public final class ReleaseFx {
     static final int SINKS = 14;
     /** A charge nobody ended (its word lost) is let go after so long (ticks). */
     static final int MOST = 1200;
+    /** A charge being held darkens the day this far round it (blocks). */
+    static final double GATHERS = 20.0;
     /** The colour of stones where the ground has none of its own. */
     static final int STONE = 0x707070;
     private static final Map<Integer, Charge> CHARGES = ClientMemory.of(new HashMap<>());
@@ -89,9 +92,37 @@ public final class ReleaseFx {
     /** One going off: where (the feet, the ground under them), its radius and charge, how the stones hung as it was let go. */
     private record Burst(int user, Vec3 at, double floor, boolean grounded, double radius, double power, double fill, double hung, int rgb, int core,
                          int[] ground, int seed, int life, long born) {
+        /** Where its scene is at {@code now}. */
+        double scene(double now) {
+            return ReleaseRules.scene(now - this.born);
+        }
     }
 
     private ReleaseFx() {
+    }
+
+    static long clock() {
+        return clock;
+    }
+
+    /** How far the day has gone dark for somebody looking from {@code eye}: the most any charge or release near makes it (0: not at all). */
+    static double dark(Vec3 eye, double partial) {
+        if (CHARGES.isEmpty() && BURSTS.isEmpty()) {
+            return 0.0;
+        }
+        double now = clock + partial;
+        double dark = 0.0;
+        Minecraft minecraft = Minecraft.m_91087_();
+        for (Map.Entry<Integer, Charge> e : CHARGES.entrySet()) {
+            Entity user = minecraft.f_91073_ == null ? null : minecraft.f_91073_.m_6815_(e.getKey());
+            if (user != null) {
+                dark = Math.max(dark, ReleaseRules.gloom(e.getValue().fill(now)) * ReleaseRules.dims(user.m_20182_().m_82554_(eye), GATHERS));
+            }
+        }
+        for (Burst b : BURSTS) {
+            dark = Math.max(dark, ReleaseRules.dusk(b.scene(now), b.power()) * ReleaseRules.dims(b.at().m_82554_(eye), b.radius() + 12.0));
+        }
+        return dark;
     }
 
     private static int seed(int user) {
@@ -118,6 +149,9 @@ public final class ReleaseFx {
         double fill = c == null ? 0.25 + 0.75 * power : Math.max(0.25, c.fill(clock));
         double hung = c == null ? 0.0 : clock - c.since;
         int rgb = HakiBolts.colorOf(user);
+        if (user != null && user == Minecraft.m_91087_().f_91074_) {
+            ReleaseCamera.begin(user, at, m.bx(), power, clock);
+        }
         BURSTS.add(new Burst(m.user(), at, m.ax(), m.ay() > 0.0F, m.bx(), power, fill, hung, rgb, HakiColour.bodyFor(rgb),
             ground(level, at.m_82520_(0.0, m.ax(), 0.0)), seed(m.user()), Math.max(1, m.ticks()), clock));
     }
@@ -222,7 +256,7 @@ public final class ReleaseFx {
                 if (at.m_82556_() > FAR * FAR) {
                     continue;
                 }
-                double age = now - b.born();
+                double age = b.scene(now);
                 double floor = at.f_82480_ + b.floor();
                 ReleaseArt.burst(GustFx.SINK, at.f_82479_, floor, at.f_82481_, 1.15 - b.floor(), age, b.radius(), b.power(), b.fill(), b.hung(), b.rgb(),
                     b.core(), b.ground(), b.grounded(), b.seed());
@@ -243,16 +277,22 @@ public final class ReleaseFx {
     @SubscribeEvent
     public static void shake(ViewportEvent.ComputeCameraAngles event) {
         Minecraft minecraft = Minecraft.m_91087_();
-        if (CHARGES.isEmpty() && BURSTS.isEmpty() || minecraft.f_91074_ == null) {
+        if (CHARGES.isEmpty() && BURSTS.isEmpty() || minecraft.f_91074_ == null || ReleaseCamera.filming()) {
             return;
         }
+        sway(event, 1.0);
+    }
+
+    /** The view swayed by every charge and front felt where one stands, {@code share} of it. */
+    static void sway(ViewportEvent.ComputeCameraAngles event, double share) {
+        Minecraft minecraft = Minecraft.m_91087_();
         double now = clock + event.getPartialTick();
         Charge own = CHARGES.get(minecraft.f_91074_.m_19879_());
         double amp = own == null ? 0.0 : ReleaseRules.tremor(own.fill(now));
         for (Burst b : BURSTS) {
-            amp += ReleaseRules.shake(now - b.born(), minecraft.f_91074_.m_20182_().m_82554_(b.at()), b.radius(), b.power());
+            amp += ReleaseRules.shake(b.scene(now), minecraft.f_91074_.m_20182_().m_82554_(b.at()), b.radius(), b.power());
         }
-        amp *= ClashCamera.intensity();
+        amp *= share * ClashCamera.intensity();
         if (amp > 0.004) {
             event.setPitch((float) (event.getPitch() + amp * 0.55 * Math.sin(now * 2.7)));
             event.setYaw((float) (event.getYaw() + amp * 0.4 * Math.sin(now * 2.1 + 1.3)));
@@ -264,7 +304,7 @@ public final class ReleaseFx {
     @SubscribeEvent
     public static void fov(ViewportEvent.ComputeFov event) {
         Minecraft minecraft = Minecraft.m_91087_();
-        if (CHARGES.isEmpty() && BURSTS.isEmpty() || minecraft.f_91074_ == null || !event.usedConfiguredFov()) {
+        if (CHARGES.isEmpty() && BURSTS.isEmpty() || minecraft.f_91074_ == null || !event.usedConfiguredFov() || ReleaseCamera.filming()) {
             return;
         }
         int self = minecraft.f_91074_.m_19879_();
@@ -273,7 +313,7 @@ public final class ReleaseFx {
         double wider = own == null ? 0.0 : ReleaseRules.narrows(own.fill(now));
         for (Burst b : BURSTS) {
             if (b.user() == self) {
-                wider += ReleaseRules.opens(now - b.born(), b.fill(), b.power());
+                wider += ReleaseRules.opens(b.scene(now), b.fill(), b.power());
             }
         }
         if (Math.abs(wider) > 5.0E-4) {

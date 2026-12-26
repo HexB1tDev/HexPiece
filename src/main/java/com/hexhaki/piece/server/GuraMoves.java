@@ -56,8 +56,10 @@ public final class GuraMoves {
     public static final int BUBBLE_OFF = 62;
     /** A punch's shockwave: x, y, z the fist, a its way (unit), size its reach, bx its half-angle (radians), by its strength (0 to 1). */
     public static final int SHOCK = 63;
-    /** The ground struck: x, y, z on the ground, size its radius, bx its strength (0 to 1), ticks its seed. */
+    /** The ground struck: x, y, z on the ground, size its radius, bx its strength (0 to 1), ticks its seed, id {@link #PLAIN_QUAKE} or not. */
     public static final int QUAKE = 64;
+    /** A quake's id when another fruit's blow strikes the ground with it (gura/GuraArt.quake; the fruit's own heave up slabs of it). */
+    public static final int PLAIN_QUAKE = 2;
     /** Shima Yurashi held (user; x, y, z the middle, size its radius, ticks the most it lasts), and let go (bx its power). */
     public static final int SHAKE_ON = 65;
     public static final int SHAKE_OFF = 66;
@@ -421,11 +423,11 @@ public final class GuraMoves {
     }
 
     /**
-     * Kaishin tapped (refs 01, 07, 15): a punch into the air, the bubble flashing on the fist, the air cracking like glass where it
+     * Kaishin tapped: a punch into the air, the bubble flashing on the fist, the air cracking like glass where it
      * strikes and a shock racing out {@link #TAP_REACH} blocks ahead, throwing whoever it meets.
      */
     static void punch(ServerPlayer player, State s) {
-        cool(player, GuraKit.KAISHIN, 16);
+        cool(player, GuraKit.KAISHIN, 13);
         s.busyUntil = now(player) + 6;
         animate(player, "gura_punch");
         later(player, 2, () -> {
@@ -437,12 +439,12 @@ public final class GuraMoves {
             fx(player, SHOCK, 0, fist, look, 0.45, 0.35 * b, 0, TAP_REACH * b, ++seeds);
             shock(player, fist, look, TAP_REACH * b, 26.0, 5.0F, 1.6, false, null);
             Impact.quake((ServerLevel) player.m_9236_(), fist, 18.0, 0.35F, 8);
-            sound(player, fist, GuraSounds.BOOM, 1.3F, 1.2F);
+            sound(player, fist, GuraSounds.STRIKE, 1.2F, 1.2F);
         });
     }
 
     /**
-     * Kaishin held (refs 00, 02, 52): the quake gathered on the drawn-back fist ({@code charge} 0 to 1), let go: the air shatters, the
+     * Kaishin held: the quake gathered on the drawn-back fist ({@code charge} 0 to 1), let go: the air shatters, the
      * shock goes {@link #KAISHIN_REACH} to 40 blocks, everyone in it thrown far (knocked down from half a charge), the ground or wall it
      * meets along the look torn into a crater (from a third of a charge), an impact frame at a full charge.
      */
@@ -469,6 +471,17 @@ public final class GuraMoves {
                     ++frames, at.f_82479_, at.f_82480_, at.f_82481_, (float) flat.f_82479_, (float) flat.f_82481_, 2.4F, 0, 0,
                     player.m_19879_(), first.m_19879_(), 0)));
             }
+            // the air goes on breaking along the blow's way as the shock passes, farther the longer it was gathered
+            for (int k = 1; k <= Math.round(3.0F * charge); k++) {
+                double d = reach * (0.12 + 0.19 * k);
+                Vec3 on = fist.m_82549_(look.m_82490_(d));
+                double wide = (1.3 + 0.45 * k) * (0.7 + 0.5 * charge);
+                later(player, (int) (d / SHOCK_SPEED), () -> {
+                    if (level.m_8055_(new net.minecraft.core.BlockPos((int) Math.floor(on.f_82479_), (int) Math.floor(on.f_82480_), (int) Math.floor(on.f_82481_))).m_60795_()) {
+                        fx(player, CRACK, 0, on, look, 0, 0, 0, wide, ++seeds);
+                    }
+                });
+            }
             if (charge >= 0.3F) {
                 // where the shock meets the ground or a wall along the look: torn into a crater there (self-repairing), never a row of
                 // craters along the floor under its way
@@ -489,14 +502,14 @@ public final class GuraMoves {
                 }
             }
             Impact.quake(level, fist, (30.0 + 20.0 * charge) * b, 0.6F + 0.4F * charge, 14);
-            sound(player, fist, charge >= 0.6F ? GuraSounds.QUAKE : GuraSounds.BOOM, 2.0F, 0.95F - 0.15F * charge);
+            sound(player, fist, GuraSounds.STRIKE, 1.6F + 0.4F * charge, 1.05F - 0.2F * charge);
         });
     }
 
     // ------------------------------------------------------------------------------------------------------ Z: Shima Yurashi
 
     /**
-     * Shima Yurashi (refs 47, 48): both arms thrown out to the sides, the air cracking at both fists, and he takes hold of the air;
+     * Shima Yurashi: both arms thrown out to the sides, the air cracking at both fists, and he takes hold of the air;
      * while held (up to {@link #SHAKE_MAX} ticks) the ground quakes {@link #SHAKE_RADIUS} blocks round: every view shakes and tilts
      * (client/gura/GuraFx), foes stagger every {@link #SHAKE_EVERY} ticks; the player is held still, feet planted, while it is held.
      */
@@ -585,18 +598,16 @@ public final class GuraMoves {
         }
         Impact.quake(level, c, radius * 2.0, 1.0F, 24);
         ConquerorAura.mixed(player, c.m_82520_(0, 0.9, 0), 7.0, 14, -0.9);
-        sound(player, c, GuraSounds.QUAKE, 2.2F, 0.9F);
+        sound(player, c, GuraSounds.TILT, 2.2F, 0.95F);
     }
 
     // ------------------------------------------------------------------------------------------------------ X: Kabutowari
 
     /**
-     * Kabutowari (refs 04, 06, 32, 52): a leap at the one looked at (the player's own client flies the arc, client/gura/GuraFx) and
+     * Kabutowari: a leap at the one looked at (the player's own client flies the arc, client/gura/GuraFx) and
      * the quake fist brought down on their head as he lands: the air cracked over them, slammed into the ground, a crater with its rings,
-     * everyone near thrown up. No one aimed at: he dives fist first into the ground where he looks (Blackbeard onto Law). 3.1.2 (the
-     * owner: "should make you jump way higher. It's barely anything, and it should only do the cracks around like touches a solid surface.
-     * Currently, if you look up ... you're gonna do the crack animation on the sky, and you can just keep flying with this move"): the arc
-     * goes {@link #LEAP_HIGH} blocks and more over the way, it always ends on solid ground (looking up: straight up and down where he
+     * everyone near thrown up. No one aimed at: he dives fist first into the ground where he looks (Blackbeard onto Law). The
+     * arc goes {@link #LEAP_HIGH} blocks and more over the way, it always ends on solid ground (looking up: straight up and down where he
      * stands; no ground under the way within {@link #LEAP_DROP} blocks: no leap at all), and the ground is only struck once he is down on it.
      */
     static void kabutowari(ServerPlayer player, State s, long now) {
@@ -716,7 +727,7 @@ public final class GuraMoves {
             PikaMoves.hit(player, body, 5.0F, out.m_82490_(0.7).m_82520_(0, 1.1, 0), false);
         }
         Impact.quake(level, spot, 36.0 * big, 1.0F, 18);
-        sound(player, spot, GuraSounds.BOOM, 2.2F, 0.85F);
+        sound(player, spot, GuraSounds.QUAKE, 2.2F, 0.95F);
     }
 
     // ------------------------------------------------------------------------------------------------------ C: the tsunami
@@ -936,7 +947,7 @@ public final class GuraMoves {
     }
 
     /**
-     * Gekishin (refs 00, 11, 14, 53): the bubble gathered on the drawn-back fist, let go: a dash to just in front of the one looked at
+     * Gekishin: the bubble gathered on the drawn-back fist, let go: a dash to just in front of the one looked at
      * (up to {@link #GEKISHIN_RANGE} blocks; the player's own client carries the body) and the bubble driven point-blank into them: an
      * impact frame, the shock bursting out of their back (the air cracked behind them, whoever stands there struck too), and they are
      * sent flying through every block up to iron (the Light fruit's PikaMoves.Launch). No one there: the punch cracks the air ahead.
@@ -962,7 +973,7 @@ public final class GuraMoves {
                 fx(player, SHOCK, 1, fist, look, 0.3, 0.6 + 0.4 * charge, 0, reach, ++seeds);
                 shock(player, fist, look, reach, 18.0, 7.0F + 8.0F * charge, 2.2 + 2.0 * charge, charge >= 0.5F, null);
                 Impact.quake((ServerLevel) player.m_9236_(), fist, 24.0, 0.6F, 12);
-                sound(player, fist, GuraSounds.BOOM, 1.8F, 0.95F);
+                sound(player, fist, GuraSounds.STRIKE, 1.8F, 0.95F);
             });
             return;
         }
@@ -1006,10 +1017,10 @@ public final class GuraMoves {
         skip.add(target.m_19879_());
         shock(player, struck, way, (10.0 + 8.0 * charge) * b, 16.0, 4.0F + 5.0F * charge, 1.8 + 1.4 * charge, false, skip);
         Impact.quake(level, struck, 26.0 + 16.0 * charge, 0.7F + 0.3F * charge, 14);
-        sound(player, struck, GuraSounds.BOOM, 2.0F, 0.9F);
+        sound(player, struck, GuraSounds.STRIKE, 2.0F, 0.9F);
         PikaMoves.Launch launch = new PikaMoves.Launch(level, player, target, way, speed);
         launch.stopped = (owner, at) -> {
-            fx(owner, QUAKE, 2, at, way, 0.35, 0, 0, 2.4, ++seeds);
+            fx(owner, QUAKE, 0, at, way, 0.35, 0, 0, 2.8, ++seeds);
             sound(owner, at, GuraSounds.HIT, 1.4F, 0.75F);
         };
         LIVE.add(launch);
@@ -1043,7 +1054,7 @@ public final class GuraMoves {
             fx(player, CRACK, 0, start, look, 0, 0, 0, 2.2, ++seeds);
             ConquerorAura.mixed(player, start, 3.5, 8, -1.0);
             Impact.quake(level, start, 24.0, 0.6F, 10);
-            sound(player, start, GuraSounds.QUAKE, 2.0F, 1.05F);
+            sound(player, start, GuraSounds.STRIKE, 2.0F, 1.1F);
             LIVE.add(new Split(level, player, start, look, length, half, b > 1.0, seed));
         });
     }

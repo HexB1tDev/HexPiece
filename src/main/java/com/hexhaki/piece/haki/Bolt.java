@@ -83,6 +83,12 @@ public final class Bolt {
         return this.delay + this.duration;
     }
 
+    /** The same stroke at {@code pace} times its time: it strikes later, races out slower and burns longer. */
+    public Bolt paced(double pace) {
+        return new Bolt(this.points, this.widths, this.color, this.kind, (float) (this.delay * pace), (int) Math.round(this.duration * pace),
+            (float) (this.crawl * pace), this.seed, this.dance);
+    }
+
     /** The kind the original meant by a colour: faint is an aura, near-black is the body, pale is a hot heart, the rest is a core. */
     public static int kindOf(int argb) {
         int a = (argb >>> 24) & 255;

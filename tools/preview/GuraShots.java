@@ -10,6 +10,7 @@
  */
 import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.gura.GuraArt;
+import com.hexhaki.piece.gura.QuakeArt;
 
 /**
  * 3.1.1: the Gura Gura no Mi's effects (gura/GuraArt) for FxPreview, placed round the scene's middle (the player-sized figure stands at
@@ -19,6 +20,8 @@ import com.hexhaki.piece.gura.GuraArt;
  * (the whole charged punch: crack, shock, craters), {@code |gslam:age} (Kabutowari's landing: crack over the head, the quake).
  */
 public final class GuraShots {
+    static final int[] GROUND = {0x7FA05A, 0x8A6245, 0x789954, 0x8A6245, 0x7FA05A, 0x7A5A40};
+
     private GuraShots() {
     }
 
@@ -61,9 +64,9 @@ public final class GuraShots {
         }
         for (int k = 0; k < 4; k++) {
             double d = 8.0 + reach / 4.0 * k;
-            GuraArt.quake(sink, -ex, -ey, d - ez, 2.4 * (boost > 1.0 ? 1.3 : 1.0) * 1.4, 0.9, age - d / speed, 40 + k);
+            QuakeArt.blow(sink, -ex, -ey, d - ez, 2.4 * (boost > 1.0 ? 1.3 : 1.0) * 1.4, 0.9, age - d / speed, 40 + k, null, GROUND);
         }
-        GuraArt.crack(sink, 0.3 - ex, 1.4 - ey, 1.8 - ez, 0, 0, 1, 3.2, age + 3.0, 7);
+        QuakeArt.glass(sink, 0.3 - ex, 1.4 - ey, 1.8 - ez, 0, 0, 1, 3.2, age + 3.0, 7);
         GuraArt.shock(sink, 0.3 - ex, 1.4 - ey, 1.0 - ez, 0, 0, 1, reach, 0.7, 1.0, com.hexhaki.piece.server.GuraMoves.SHOCK_SPEED, age + 3.0, 5);
     }
 
@@ -173,16 +176,16 @@ public final class GuraShots {
         switch (move[0]) {
             case "gcrack" -> {
                 double r = move.length > 2 ? Double.parseDouble(move[2]) : 1.6;
-                GuraArt.crack(sink, 0.3 - ex, 1.4 - ey, 1.6 - ez, 0, 0, 1, r, a, 7);
+                QuakeArt.glass(sink, 0.3 - ex, 1.4 - ey, 1.6 - ez, 0, 0, 1, r, a, 7);
             }
             case "gbubble" -> GuraArt.bubble(sink, 0.35 - ex, 1.35 - ey, 0.7 - ez, Double.parseDouble(move[2]), a, 3);
             case "gshock" -> GuraArt.shock(sink, 0.3 - ex, 1.4 - ey, 1.0 - ez, 0, 0, 1, Double.parseDouble(move[2]), 0.42,
                 Double.parseDouble(move[3]), com.hexhaki.piece.server.GuraMoves.SHOCK_SPEED, a, 5);
-            case "gquake" -> GuraArt.quake(sink, -ex, -ey, 6.0 - ez, Double.parseDouble(move[2]), 1.0, a, 9);
-            case "gtremor" -> GuraArt.tremor(sink, -ex, -ey, -ez, 4.0, a, 4);
-            case "gshake" -> GuraArt.shake(sink, -ex, -ey, -ez, com.hexhaki.piece.server.GuraMoves.SHAKE_RADIUS, a, 10, 6);
-            case "gtilt" -> GuraArt.tilt(sink, -ex, -ey, -ez, com.hexhaki.piece.server.GuraMoves.SHAKE_RADIUS, 1.0,
-                com.hexhaki.piece.server.GuraMoves.SHOCK_SPEED, a, 6);
+            case "gquake" -> QuakeArt.blow(sink, -ex, -ey, 6.0 - ez, Double.parseDouble(move[2]), 1.0, a, 9, null, GROUND);
+            case "gtremor" -> QuakeArt.land(sink, -ex, -ey, -ez, 4.0, a, 4, null, GROUND);
+            case "gshake" -> QuakeArt.held(sink, -ex, -ey, -ez, com.hexhaki.piece.server.GuraMoves.SHAKE_RADIUS, a, 10, 6, null, GROUND);
+            case "gtilt" -> QuakeArt.tilted(sink, -ex, -ey, -ez, com.hexhaki.piece.server.GuraMoves.SHAKE_RADIUS, 1.0,
+                com.hexhaki.piece.server.GuraMoves.SHOCK_SPEED, a, 6, null, GROUND);
             case "grift" -> {
                 double[] heights = new double[40];
                 GuraArt.rift(sink, 0.0 - ex, -ey, 1.4 - ez, 0, 1, 36.0, com.hexhaki.piece.server.GuraMoves.RIFT_STEP, heights, a, 8);
@@ -190,7 +193,7 @@ public final class GuraShots {
             case "gsplit" -> {
                 // the Splitter's blade fired level along +z from the chest (cut short at move[2] blocks when given)
                 double length = move.length > 2 ? Double.parseDouble(move[2]) : com.hexhaki.piece.server.GuraMoves.SPLIT_LENGTH;
-                GuraArt.splitter(sink, 0.3 - ex, 1.07 - ey, 1.3 - ez, 0, 0, 1, length, com.hexhaki.piece.server.GuraMoves.SPLIT_HALF,
+                QuakeArt.blade(sink, 0.3 - ex, 1.07 - ey, 1.3 - ez, 0, 0, 1, length, com.hexhaki.piece.server.GuraMoves.SPLIT_HALF,
                     com.hexhaki.piece.server.GuraMoves.SPLIT_SPEED, a, 8);
             }
             case "gwave" -> {
@@ -207,14 +210,14 @@ public final class GuraShots {
                 double charge = Double.parseDouble(move[2]);
                 double reach = 18.0 + 22.0 * charge;
                 double speed = com.hexhaki.piece.server.GuraMoves.SHOCK_SPEED;
-                GuraArt.crack(sink, 0.3 - ex, 1.45 - ey, 1.7 - ez, 0, 0, 1, 2.0 + 3.0 * charge, a, 7);
+                QuakeArt.glass(sink, 0.3 - ex, 1.45 - ey, 1.7 - ez, 0, 0, 1, 2.0 + 3.0 * charge, a, 7);
                 GuraArt.shock(sink, 0.3 - ex, 1.45 - ey, 1.0 - ez, 0, 0, 1, reach, 0.36 + 0.12 * charge, 0.5 + 0.5 * charge, speed, a, 5);
             }
             case "gult" -> ultimate(sink, ex, ey, ez, a, move.length > 2 ? Double.parseDouble(move[2]) : 1.0);
             case "gbend" -> bent(sink, ex, ey, ez, a, move.length > 2 ? Double.parseDouble(move[2]) : 1.0);
             case "gslam" -> {
-                GuraArt.crack(sink, -ex, 2.3 - ey, 4.0 - ez, 0, 0, -1, 2.4, a, 12);
-                GuraArt.quake(sink, -ex, -ey, 4.0 - ez, 7.0, 1.0, a, 13);
+                QuakeArt.glass(sink, -ex, 2.3 - ey, 4.0 - ez, 0, 0, -1, 2.4, a, 12);
+                QuakeArt.blow(sink, -ex, -ey, 4.0 - ez, 7.0, 1.0, a, 13, null, GROUND);
             }
             case "gfp" -> {
                 // first person (FxPreview's fp:pitch camera, looking along +z): the bubble on the game's own right hand
@@ -232,7 +235,7 @@ public final class GuraShots {
                     GuraArt.bubble(sink, fx, fy, fz, 0.22, a, 3);
                 } else {
                     // as client/gura/GuraFx pushes one's own crack out in first person (1.7 times its radius from the eye)
-                    GuraArt.crack(sink, fw[0] * 5.1, fw[1] * 5.1, fw[2] * 5.1, fw[0], fw[1], fw[2], 3.0, a, 7);
+                    QuakeArt.glass(sink, fw[0] * 5.1, fw[1] * 5.1, fw[2] * 5.1, fw[0], fw[1], fw[2], 3.0, a, 7);
                     GuraArt.shock(sink, fx, fy, fz, fw[0], fw[1], fw[2], 30, 0.42, 1.0, com.hexhaki.piece.server.GuraMoves.SHOCK_SPEED, a, 5);
                 }
             }

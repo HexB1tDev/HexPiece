@@ -28,6 +28,11 @@ public final class ReleaseHold {
     private ReleaseHold() {
     }
 
+    /** Ticks it still holds. */
+    static int left() {
+        return left;
+    }
+
     public static void hold(int ticks) {
         left = Math.max(left, Math.max(0, ticks));
     }

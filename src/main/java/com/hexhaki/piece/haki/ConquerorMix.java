@@ -11,40 +11,31 @@
 package com.hexhaki.piece.haki;
 
 /**
- * 2.6.0: how loud the Conqueror's Haki sounds (pure, tested in {@code LightningTests}). The owner, testing 2.5.9: "Conqueror sounds
- * reduced by 35% but the line evil voice line increased by a ton, its barely audible, after the key is let go, add a proper explosion
- * sound (FROM THE WEB)".
+ * How loud the Conqueror's Haki sounds (pure, tested in {@code LightningTests}).
  * <ul>
- *   <li>The original's Conqueror sounds (its {@code conqueror_*} events: the charge, the release, the full release's blast, the
- *       awakening's snap and rumble), played through its {@code delayedSound}, at {@link #QUIETER} of their loudness
- *       ({@code server/ConquerorSounds.pos}).</li>
- *   <li>The explosion ({@link #EXPLOSION}: since 5.0.2 the owner's own recordings, tools/owner_sounds.py) the moment G is let go: a full
- *       charge's at full loudness, a partial one's by its charge, a tap's small ({@link #loudness}, {@link #pitch}).</li>
+ *   <li>A held release is heard as one explosion ({@link #EXPLOSION}) the moment G is let go: a blast with its low end, and the Conqueror's
+ *       thunder rolling out of it, in one clip (tools/fruit_sounds.py, "release"). A full charge's is at full loudness, a partial one's
+ *       by its charge ({@link #loudness}, {@link #pitch}).</li>
+ *   <li>The original's own Conqueror sounds (its {@code conqueror_*} events), played a second late through its {@code delayedSound}, are
+ *       not heard at all ({@code server/ConquerorSounds.pos}).</li>
  * </ul>
  */
 public final class ConquerorMix {
-    /** The original's Conqueror sounds: 35 % quieter. */
-    public static final float QUIETER = 0.65F;
-    /** The release's boom: the four Conqueror's recordings (sounds/piece/owner/conqueror_1 to 4, tools/owner_sounds.py). */
+    /** The release's explosion: four of them (sounds/piece/release/boom1 to 4). */
     public static final String EXPLOSION = "piece.conqueror.explosion";
     /**
-     * 2.9.5 (the owner: "There's one sound ... that is way too long, and it keeps playing like way long after you let go of the key ...
-     * I think it's a charge sound"): the charge, held. The original plays its charge sound when G is pressed and again at 38, 58, 78 and
-     * 100 % (each a second late, as all its Haki sounds), made for its own 1.85 s clip: with 2.9.4's 9 s recording, five of them stacked
-     * and the last started a second after a full charge, so it played on for up to 10 s after G was let go. Now its event is silent
-     * (sounds.json) and each client holds one sound of its own instead (client/haki/ConquerorChargeSound): the build-up from the press,
-     * a loop of its crackling tail once that is spent, both fading out the moment G is let go.
+     * The charge, held. The original plays its charge sound five times a charge, each a second late, which rang on long after G was let
+     * go: its event is silent (sounds.json) and each client holds one sound of its own instead (client/haki/ConquerorChargeSound): the
+     * build-up from the press, a loop of its crackling tail once that is spent, both fading out the moment G is let go.
      */
     public static final String CHARGE = "piece.conqueror.charge";
     public static final String CHARGE_HOLD = "piece.conqueror.charge_hold";
-    /** 4.4.6: the clash's own (tools/clash_sounds.py, CC0 from the web): the wills' impact (and the bubble's explosion), a lightning bang
+    /** The clash's own: the wills' impact (and the bubble's explosion), a lightning bang
      * through the struggle, and the struggle's two loops (the raging wind, the arcs crackling under it). */
     public static final String CLASH_IMPACT = "piece.conqueror.clash_impact";
     /**
-     * 5.1.8 (the owner: "The sound is to be played exactly at the same time as the clash between wheels happens, aka the clash between
-     * hotkeys. This sound, as soon as the fucking thing starts, is to play. And if it goes on for long enough, then the current one that
-     * is already in place is the one that plays after. If not, then this is the final one"): the owner's clash recording, played by each
-     * client the moment the wills collide (client/haki/ConquerorClashFx), at the meeting point; after it, if the clash goes on,
+     * The clash's opening, played by each client the moment the wills collide (client/haki/ConquerorClashFx), at the meeting point; after
+     * it, if the clash goes on,
      * {@link #CLASH_IMPACT} then {@link #CLASH_WIND} as before (haki/LightningGate.OPENING ranks it above every Haki sound).
      */
     public static final String CLASH_OPEN = "piece.conqueror.clash_open";

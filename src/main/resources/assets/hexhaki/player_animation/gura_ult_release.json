@@ -2,7 +2,7 @@
  "version": 3,
  "name": "gura_ult_release",
  "author": "HexPiece 3.1.2",
- "description": "Gura Gura: the ultimate let go: the fist driven out and down, the ground ahead breaking.",
+ "description": "Gura Gura: the ultimate let go: the fist driven out, the ground ahead breaking.",
  "emote": {
   "beginTick": 0,
   "endTick": 24,
@@ -121,7 +121,7 @@
     "tick": 2,
     "easing": "outexpo",
     "body": {
-     "yaw": 32.0
+     "yaw": 36.0
     }
    },
    {
@@ -135,7 +135,7 @@
     "tick": 2,
     "easing": "outexpo",
     "body": {
-     "bend": 16.0
+     "bend": 7.0
     }
    },
    {
@@ -226,7 +226,7 @@
     "tick": 6,
     "easing": "outback",
     "body": {
-     "yaw": 34.0
+     "yaw": 40.0
     }
    },
    {
@@ -240,7 +240,7 @@
     "tick": 6,
     "easing": "outback",
     "body": {
-     "bend": 20.0
+     "bend": 8.0
     }
    },
    {
@@ -275,7 +275,7 @@
     "tick": 6,
     "easing": "outback",
     "rightArm": {
-     "pitch": -80.0
+     "pitch": -84.0
     }
    },
    {
@@ -331,7 +331,7 @@
     "tick": 14,
     "easing": "outsine",
     "body": {
-     "yaw": 30.0
+     "yaw": 36.0
     }
    },
    {
@@ -345,7 +345,7 @@
     "tick": 14,
     "easing": "outsine",
     "body": {
-     "bend": 18.0
+     "bend": 7.0
     }
    },
    {
@@ -380,7 +380,7 @@
     "tick": 14,
     "easing": "outsine",
     "rightArm": {
-     "pitch": -78.0
+     "pitch": -82.0
     }
    },
    {

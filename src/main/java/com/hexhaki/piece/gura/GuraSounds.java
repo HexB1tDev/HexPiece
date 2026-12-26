@@ -11,28 +11,31 @@
 package com.hexhaki.piece.gura;
 
 /**
- * 3.1.1 (the owner: "Now do Gura Gura, get reference gifs from white beard and black beard both"): the Gura Gura no Mi's own sound
- * events ({@code hexhaki:piece.gura.*}, the merged sounds.json; the clips in assets/hexhaki/sounds/piece/gura, every one a CC0
- * recording from Freesound.org, cut by tools/gura_sounds.py, credited in its SOURCES.txt). Pure: names only (PieceSounds registers
- * them; the rumble is a loop the client plays while a quake is held).
+ * The Gura Gura no Mi's own sound events ({@code hexhaki:piece.gura.*}, the merged sounds.json): the air's thick glass giving way and coming
+ * apart, the ground torn up and the island pulled over (assets/hexhaki/sounds/piece/gura, tools/fruit_sounds.py), its booms, its hum and its
+ * water (sounds/piece/quake, tools/fight_sounds.py). Pure: names only (PieceSounds registers them; the rumble is a loop the client plays
+ * while a quake is held).
  */
 public final class GuraSounds {
     private GuraSounds() {
     }
 
-    /** The quake let out of the fist: a deep boom with its rumble (Kaishin, Gekishin, Kabutowari). */
+    /** A quake let out: a deep boom with its rumble. */
     public static final String BOOM = "piece.gura.boom";
-    /** The air cracking like glass where the fist strikes. */
+    /** A punch that breaks the air: its crack, the glass and the weight of the blow in one sound (Kaishin, Gekishin, the Splitter). */
+    public static final String STRIKE = "piece.gura.strike";
+    /** The air cracking like glass under the hands. */
     public static final String CRACK = "piece.gura.crack";
     /** The ground quaking: a loop, held while Shima Yurashi is held. */
     public static final String RUMBLE = "piece.gura.rumble";
-    /**
-     * 3.1.4 (the owner: "That charge sound is horrible. Like it sounds like a car trepidating. Get another one."): the bubble gathering
-     * on the fist, a deep steady hum: a loop, held while it gathers.
-     */
+    /** The bubble gathering on the fist, a deep steady hum: a loop, held while it gathers. */
     public static final String CHARGE = "piece.gura.charge";
-    /** The island tilted, a slam into the ground: an earthquake's crack and roar. */
+    /** The air's glass coming apart, a while after the blow that broke it. */
+    public static final String FALL = "piece.gura.fall";
+    /** A slam into the ground: slabs of it torn up, the blow itself first. */
     public static final String QUAKE = "piece.gura.quake";
+    /** The island pulled over. */
+    public static final String TILT = "piece.gura.tilt";
     /** Rock torn apart and falling (the rift, a crater). */
     public static final String CRUMBLE = "piece.gura.crumble";
     /** The tsunami breaking. */
@@ -51,9 +54,10 @@ public final class GuraSounds {
     public static final String DEEP_TAIL = "piece.gura.deep_tail";
     public static final String DEEP_CHARGE = "piece.gura.deep_charge";
 
-    /** Every event and its clips (assets/hexhaki/sounds/piece/quake/{clip}.ogg; the deep layer: piece/owner, tools/owner_sounds.py). */
+    /** Every event and its clips (sounds/piece/gura and sounds/piece/quake; the deep layer: piece/owner, tools/owner_sounds.py). */
     public static final String[][] EVENTS = {
-        {BOOM, "boom1", "boom2"}, {CRACK, "crack1", "crack2"}, {RUMBLE, "rumble1"}, {CHARGE, "charge1"}, {QUAKE, "quake1", "quake2"},
+        {BOOM, "boom1", "boom2"}, {STRIKE, "strike1", "strike2"}, {CRACK, "crack1", "crack2"}, {RUMBLE, "rumble1"}, {CHARGE, "charge1"}, {QUAKE, "heave1", "heave2"},
+        {FALL, "fall"}, {TILT, "tilt"},
         {CRUMBLE, "crumble1", "crumble2"}, {WAVE, "wave1", "wave2"}, {WHOOSH, "whoosh1", "whoosh2"}, {HIT, "hit1", "hit2"},
         {DEEP, "quake_unleash"}, {DEEP_CRACK, "quake_crack"}, {DEEP_TAIL, "quake_tail"}, {DEEP_CHARGE, "quake_charge"},
     };
@@ -61,7 +65,7 @@ public final class GuraSounds {
     /** The deep layer under {@code event} (null: none). */
     public static String deep(String event) {
         return switch (event) {
-            case BOOM, QUAKE -> DEEP;
+            case BOOM, STRIKE, QUAKE, TILT -> DEEP;
             case CRACK -> DEEP_CRACK;
             case CRUMBLE -> DEEP_TAIL;
             default -> null;

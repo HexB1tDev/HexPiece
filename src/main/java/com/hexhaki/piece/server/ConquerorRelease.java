@@ -43,41 +43,27 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 2.2.5: where the original's Conqueror's release asks HexPiece (calls redirected by {@code patch/PiecePatch.java} in
- * {@code HakiServerController.releaseConqueror}).
+ * Where the original's Conqueror's release asks HexPiece (calls redirected by {@code patch/PiecePatch.java} in
+ * {@code HakiServerController.releaseConqueror} and {@code applyConqueror}).
  * <ul>
- *   <li>The owner: "the hexpiece joyboy on/off, is not a thing anymore, anyone by default at max charge shall be able to do that. (keep
- *       and override the default max conqueror with the joyboy one since it's better.)": the release's JoyBoy switch reads true
- *       ({@link #joyBoy}; its mastery 1000 is 0 by the patch), so every full-charge radial release is the supreme one, for everyone;
- *       {@code /hp joyboy} says so ({@link #joyBoyCommand}).</li>
- *   <li>The owner: "At full charge, it should cause severe tears on the floor like fissures where the lightnings hit, then repair
- *       themselves automaticly (same as HexGhoul)": the release's visual goes out with a seed chosen here ({@link #visual}, as the
- *       original chose it: the player's random), kept for the moment; the supreme release's permanent destruction (the original's
- *       {@code SupremeHakiDestruction}) is the self-repairing fissures under the storm that seed draws ({@link #fissures},
- *       {@link Fissures}).</li>
- *   <li>2.4.7, the owner: "the crackle lightning sound at the end is to be removed along with all the old sounds of the letting go of G
- *       button max charge, keep the explosion sound and the new one we just added": the full release keeps only the original's blast
- *       (the explosion); its snap ({@link #sound}) and its rumble ({@link #rumble}) are
- *       gone, and its lightning lands silently (client/haki/HakiStorm, HakiBolts). A partial release keeps its own sound.</li>
- *   <li>2.4.9, the owner: "every mob hit with the lightning from the Conqueror's release is to be fucking felled ... the longer you hold
- *       the G button, at max charge, I think the stun should go up to 10 seconds" ({@link ConquerorStun}): the
- *       radial release's targets ({@link #target}), its damage ({@link #hurt}) and its full charge's stun ({@link #forceMax}) are
- *       HexPiece's, and what its lightning strikes is found here ({@link #struck}: the bolts the clients draw, rebuilt from the
- *       release's seed: its range lightning, and a full charge's storm). Each release is {@link #current} from its visual to its
+ *   <li>Every full-charge radial release is the supreme one, for everyone ({@link #joyBoy}; {@code /hp joyboy} says so,
+ *       {@link #joyBoyCommand}).</li>
+ *   <li>What is seen of a held release is HexPiece's own alone: the burst every client draws ({@link #burst}: client/haki/ReleaseFx, the
+ *       releaser's own view filmed by client/haki/ReleaseCamera) and its lightning (the visual, {@link #visual}: client/haki/HakiStorm).
+ *       The original's cinematic, its aftershocks and its puff on every body hit would play over that: none of them is let out
+ *       ({@link #cinematic}, {@link #aftershocks}, {@link #hit}).</li>
+ *   <li>What is heard of it is one explosion, the moment G is let go ({@link ConquerorSounds#explode}): the original's snap
+ *       ({@link #sound}) and rumble ({@link #rumble}) are left out and its lightning lands silently.</li>
+ *   <li>The visual goes out with a seed chosen here, as the original chose it (the player's random), kept for the moment: the fissures
+ *       that open under the full release's storm and heal again ({@link #fissures}, {@link Fissures}) stand in for the original's
+ *       permanent destruction, and what the lightning strikes is found from the same seed ({@link #struck}).</li>
+ *   <li>Its targets ({@link #target}), its damage ({@link #hurt}: none) and its full charge's stun ({@link #forceMax}) are HexPiece's.
+ *       How long it fells ({@link ConquerorStun#held}) is the same for every player: a held release fells what it takes in its radius
+ *       and what its lightning strikes for its hold's stun (10 to 20 seconds). Each release is {@link #current} from its visual to its
  *       sounds, all within the original's {@code releaseConqueror}, in one server tick.</li>
- *   <li>How long it fells ({@link ConquerorStun#held}, the same for every player): a tap fells every body it hits for 5 seconds
- *       (the original's 1.5: {@link #apply}, the bodies found by its damage, {@link #hurt}); a held release fells what it takes in its
- *       radius and what its lightning strikes for its hold's stun (10 to 20 seconds), a full charge everything
- *       in its radius ({@link #forceMax}). Every release explodes the
- *       moment it is let out ({@link ConquerorSounds#explode}).</li>
  * </ul>
  */
 public final class ConquerorRelease {
-    /**
-     * 3.6.0: how loud the full release's strike is asked (the most a partial release asks, 1.45 + 0.65: past 1 it only carries further;
-     * ConquerorSounds plays it 35 % quieter and the strike's own sounds.json volume sets how loud it is heard).
-     */
-    public static final float FULL_STRIKE = 2.1F;
     /** The seed of each player's release just sent, by entity id (taken by the fissures in the same tick). */
     private static final Map<Integer, Long> SEEDS = WorldMemory.of(new HashMap<>());
     /** 2.4.9: the game tick each charging player's charge filled (a full charge's stun grows with how long G is held after). */
@@ -93,7 +79,7 @@ public final class ConquerorRelease {
         final float power;
         final int mastery;
         boolean full; // (5.5.9: not final: no full storm before Advanced Conqueror's Haki)
-        /** 2.5.2: a tap (the cone): it fells every mob in its cone (the owner: "tap G isnt stunning entities (tested on wild horse)"). */
+        /** A tap (the cone): it fells every mob in its cone. */
         final boolean tap;
         final int stun;
         /** The bodies its lightning strikes (found before the original's push: 5.5.3, felled, never hurt). */
@@ -148,8 +134,8 @@ public final class ConquerorRelease {
             return; // 3.8.2: in a clash: nothing else is let out
         }
         if (visual == S2CHakiVisual.Visual.CONQUEROR_RELEASE) {
-            // 3.8.2 (the owner's Conqueror's Haki clash): a release held 2 seconds or more meeting another's charge near collides with it
-            // (server/ConquerorClash): it goes off as neither release, the clash plays instead
+            // a release held 2 seconds or more meeting another's charge near collides with it (server/ConquerorClash): it goes off as
+            // neither release, the clash plays instead
             try {
                 if (ConquerorClash.begin(player, power, ConquerorClash.held(player))) {
                     return;
@@ -165,8 +151,7 @@ public final class ConquerorRelease {
         }
         if (visual == S2CHakiVisual.Visual.CONQUEROR_TAP_CONE) {
             // The original's tap is never let out: not its look (the ring, the flash, the smoke, the cone's bolts), not its sound, not
-            // its cone's damage (apply). 4.2.3 made it a stare; 5.5.3 (the owner: "G tap- from now on theres no lightning nothing it's a strong gust of wind (3d wind) that blows in a cone
-            // infront of the player"): the gust (server/ConquerorGust), in place of the stare
+            // its cone's damage (apply): a strong gust of wind blows in a cone ahead of the player instead (server/ConquerorGust)
             try {
                 current = new Release(player, seed, power, true);
             } catch (RuntimeException failure) {
@@ -178,7 +163,7 @@ public final class ConquerorRelease {
         }
         if (visual == S2CHakiVisual.Visual.CONQUEROR_RELEASE) {
             hold(player, power);
-            ConquerorSounds.explode(player, power, false); // 2.6.0: the moment G is let go
+            ConquerorSounds.explode(player, power, false); // the moment G is let go
             try {
                 current = new Release(player, seed, power, false);
             } catch (RuntimeException failure) {
@@ -191,9 +176,8 @@ public final class ConquerorRelease {
 
     /**
      * 4.2.3: the original's {@code conquerorReleaseCooldownTicks(charge)} (200 ticks plus up to 1000 by the charge), asked at the end
-     * of the release. 5.5.3 (the owner: "reduced cooldowns, this applies for all of it"): a tap's (the gust's) is
-     * {@link ConquerorGust#COOLDOWN}; a held release's {@link #HELD_LEAST} plus up to {@link #HELD_MORE} by its charge (was 200 plus up
-     * to 1000).
+     * of the release: a tap's (the gust's) is {@link ConquerorGust#COOLDOWN}, a held release's {@link #HELD_LEAST} plus up to
+     * {@link #HELD_MORE} by its charge.
      */
     public static long cooldown(int charge) {
         if (tapping) {
@@ -230,26 +214,29 @@ public final class ConquerorRelease {
             return; // 3.8.2: swallowed by a clash, which is heard instead
         }
         if (sound == ModSounds.CONQUEROR_SUPREME_SNAP.get()) {
-            // 3.6.0 (the owner: "Full COnqueror on releasing should not play all the lightning sounds at once, just one"): the full
-            // release's one lightning sound is the release's strike (a bass-heavy web thunder, client/haki/LightningSounds lets no other
-            // lightning sound play under it), where its old snap was
-            HakiServerController.delayedSound(player, ModSounds.CONQUEROR_RELEASE.get(), FULL_STRIKE, pitch);
-            return;
+            return; // a second late: the release has been heard as its explosion (ConquerorSounds.explode)
         }
         HakiServerController.delayedSound(player, sound, volume, pitch);
     }
 
-    /** 3.8.2: the full release's camera cinematic ({@code HakiNetwork.to} in releaseConqueror), not for a release a clash swallowed. */
+    /**
+     * The full release's camera cinematic ({@code HakiNetwork.to} in releaseConqueror): left out. It drew the view in just as the domes
+     * went past it; the release is filmed by the releaser's own client instead (client/haki/ReleaseCamera).
+     */
     public static void cinematic(ServerPlayer player, Object message) {
-        if (!ConquerorClash.busy(player)) {
-            com.hexhaki.network.HakiNetwork.to(player, message);
-        }
     }
 
-    /** 3.8.2: the full release's aftershocks ({@code scheduleAftershocks}), not for a release a clash swallowed. */
+    /** The full release's aftershocks ({@code scheduleAftershocks}: three more blasts seen, nothing done by them): left out. */
     public static void aftershocks(ServerPlayer player) {
-        if (!ConquerorClash.busy(player)) {
-            HakiServerController.scheduleAftershocks(player);
+    }
+
+    /**
+     * The sign of a hit on a body ({@code HakiNetwork.tracking} in applyConqueror: a circle and sparks of the original's on each of the
+     * first few): not for a held release, whose front throws them where everybody sees it.
+     */
+    public static void hit(ServerPlayer player, Object message) {
+        if (active(player) == null) {
+            HakiNetwork.tracking(player, message);
         }
     }
 
@@ -264,8 +251,7 @@ public final class ConquerorRelease {
     }
 
     /**
-     * 4.5.0 (the owner: "dont let the player be able to move while doing this move"): a radial release holds its releaser still while
-     * it plays: a full one for its raging storm (haki/ConquerorStorm.HOLD_FULL ticks), a partial one shorter by its charge. Their client takes no
+     * A radial release holds its releaser still while it plays: a full one for its raging storm (haki/ConquerorStorm.HOLD_FULL ticks), a partial one shorter by its charge. Their client takes no
      * movement keys that long (network/S2CHold, client/haki/ReleaseHold) and the server keeps them on their spot ({@link #held}): they
      * may still fall, never walk, jump or be pushed off it.
      */
@@ -332,11 +318,11 @@ public final class ConquerorRelease {
         if (ConquerorClash.busy(player)) {
             return; // 3.8.2: swallowed by a clash
         }
-        radius *= range(player); // the owner's Progression list: Conqueror's points widen it
+        radius *= range(player); // Conqueror's points widen it
         boolean fullShut = !tapped && !HakiGates.open(player, com.hexhaki.piece.quest.QuestBook.ADVANCED_CONQUEROR);
         if (fullShut) {
-            // 5.5.9 (the owner: "Level 350 — Advanced Conqueror's Haki"): the full-power release (its storm, its forced stun) opens with
-            // its quest; until then a full charge lets out an ordinary release
+            // the full-power release (its storm, its forced stun) opens with Advanced Conqueror's Haki's quest; until then a full charge
+            // lets out an ordinary release
             joy = false;
             maxHold = false;
             power = Math.min(power, 0.95F);
@@ -420,7 +406,7 @@ public final class ConquerorRelease {
             return 0;
         }
         Vec3 at = r.player.m_20182_().m_82520_(0.0, r.player.m_20206_() * 0.5, 0.0);
-        return ReleaseRules.arrives(reach(body.m_20191_(), at), r.radius);
+        return ReleaseRules.ticks(ReleaseRules.arrives(reach(body.m_20191_(), at), r.radius));
     }
 
     /**
@@ -436,7 +422,7 @@ public final class ConquerorRelease {
         boolean ground = down.m_6662_() != net.minecraft.world.phys.HitResult.Type.MISS;
         PieceNetwork.around(user, new S2CUoFx(ConquerorAura.BURST, (int) (seed & 0x7FFFFFFF), user.m_19879_(), feet.f_82479_, feet.f_82480_, feet.f_82481_,
             ground ? (float) (down.m_82450_().f_82480_ - feet.f_82480_) : 0.0F, ground ? 1.0F : 0.0F, 0.0F, (float) radius,
-            Math.max(0.0F, Math.min(1.0F, power)), 0.0F, 1.0F, ReleaseRules.life(power)));
+            Math.max(0.0F, Math.min(1.0F, power)), 0.0F, 1.0F, ReleaseRules.ticks(ReleaseRules.life(power))));
     }
 
     /**
@@ -471,8 +457,7 @@ public final class ConquerorRelease {
     }
 
     /**
-     * 5.5.3 (the owner: "better hit registering"): how far {@code box} is from {@code at} (0 inside it): a body is in a release's radius
-     * as soon as any part of it is, not only its feet (a tall mob's, a jumping player's, one on a step).
+     * How far {@code box} is from {@code at} (0 inside it): a body is in a release's radius as soon as any part of it is, not only its feet (a tall mob's, a jumping player's, one on a step).
      */
     static double reach(net.minecraft.world.phys.AABB box, Vec3 at) {
         double dx = Math.max(0.0, Math.max(box.f_82288_ - at.f_82479_, at.f_82479_ - box.f_82291_));
@@ -550,9 +535,9 @@ public final class ConquerorRelease {
     }
 
     /**
-     * 2.4.9: the bodies (mobs and players, not the releaser) the release's lightning strikes, as the clients draw it from its seed: its
-     * range lightning (the bolts {@code ConquerorLightningPath.generate} lays out from the releaser's feet; struck as the original's
-     * charge lightning strikes, through the body's box grown by a little), and a full charge's storm ({@link ConquerorStorm}, laid on
+     * The bodies (mobs and players, not the releaser) the release's lightning strikes, as the clients draw it from its seed: a partial
+     * charge's range lightning (the bolts {@code ConquerorLightningPath.generate} lays out from the releaser's feet; struck as the
+     * original's charge lightning strikes, through the body's box grown by a little), or a full charge's storm ({@link ConquerorStorm}, laid on
      * the ground: struck where a strand runs by the body at its height).
      */
     static List<LivingEntity> struck(Release r, double radius) {
@@ -561,7 +546,7 @@ public final class ConquerorRelease {
             return List.of();
         }
         Vec3 at = player.m_20182_();
-        List<ConquerorLightningPath.Bolt> bolts = ConquerorLightningPath.generate(r.power, r.mastery, r.seed, true);
+        List<ConquerorLightningPath.Bolt> bolts = r.full ? List.of() : ConquerorLightningPath.generate(r.power, r.mastery, r.seed, true);
         List<ConquerorStorm.Strand> storm = r.full ? ConquerorStorm.release(r.mastery, r.seed, true) : List.of();
         double reach = (r.full ? Math.max(radius, ConquerorStorm.reach(r.mastery)) : radius) + 3.0;
         double grow = 0.52 + 0.24 * r.power;

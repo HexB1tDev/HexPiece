@@ -1,0 +1,5 @@
+The takes are kept in input/sounds/release; tools/fruit_sounds.py cuts, mixes and levels them.
+boom1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+boom2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+boom3.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+boom4.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev

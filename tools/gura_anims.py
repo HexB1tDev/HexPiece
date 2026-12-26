@@ -10,14 +10,14 @@
 """3.1.1: the Gura Gura no Mi's animations (the owner: "Now do Gura Gura, get reference gifs from white beard and black beard both").
 
 Writes src/main/resources/assets/hexhaki/player_animation/gura_<move>.json in tools/style_anims.py's conventions, and their keyframes
-for client/npc/GuraPoses (StylePoser samples them: the bubble on the fist sits where the pose puts the fist). Whitebeard's way, as the
-references in docs/handoff/gura-ref show it: heavy, wide, every blow thrown from the whole body; the fist drawn back with the bubble on
+for client/npc/GuraPoses (StylePoser samples them: the bubble on the fist sits where the pose puts the fist). Whitebeard's way: heavy, wide,
+upright, every blow thrown from the shoulder; the fist drawn back with the bubble on
 it and driven out into the air (Kaishin), both arms thrown out to the sides and the air gripped (Shima Yurashi), the leap with the fist
 cocked over the head and brought down (Kabutowari, Blackbeard onto Law), both fists driven out (the tsunami), both fists into the ground
 (the Splitter). Every strike lands on the tick server/GuraMoves lands it (the tap's punch on 2, the charged punch on 1, the
 shake's cracks on 4, the slam on 3, the tsunami on 4, Gekishin on 1, the split on 4). PlayerAnimator freezes every part a clip keys, so
-each keys only the parts its move uses, never the head (the look is always the player's own); no stance (the owner removed the Light
-fruit's: between moves the body is the game's own).
+each keys only the parts its move uses, never the head (the look is always the player's own); no stance (between moves the body is the
+game's own). These bodies have no waist, so nothing leans or stoops: the back bends a few degrees at the most, the arms carry the weight.
 
 Usage: python3 tools/gura_anims.py
 """
@@ -30,10 +30,9 @@ import json  # noqa: E402
 from anim_hand import spine  # noqa: E402
 from style_anims import OUT as ANIM_DIR, PARTS, WRITTEN, arm, java_poses, leg, mirror, p  # noqa: E402
 
-# 3.1.2 (the owner: "the entire body is being animated, including the legs, which I tell you not to do"; "when you're on the floor
-# sneaking and you right click, the entire body just breaks ... Your torso moves forward"): no clip keys a leg, and the body only by its
-# turn, its side tilt and its bend at the waist (bendy-lib: the upper body only), never its place or its pitch (those move the whole
-# model, legs and all). The arms and the upper body do the work; the legs are always the game's own (walking, standing, sneaking).
+# No clip keys a leg, and the body only by its turn, its side tilt and its bend at the waist (bendy-lib: the upper body only), never its
+# place or its pitch (those move the whole model, legs and all). The arms and the upper body do the work; the legs are always the game's
+# own (walking, standing, sneaking).
 BODY = ("yaw", "roll", "bend")
 
 
@@ -62,7 +61,7 @@ REST = p(rightArm=arm(0, 0, 4, -4), leftArm=arm(0, 0, -4, -4), rightLeg=leg(0, 0
          body={"yaw": 0, "bend": 0, "pitch": 0, "roll": 0, "x": 0, "y": 0, "z": 0})
 RIGHT = ("body", "torso", "rightArm")
 ARMS = ("body", "torso", "rightArm", "leftArm")
-ALL = ARMS  # 3.1.2: never the legs
+ALL = ARMS  # never the legs
 
 
 def tremble(base, start, end, every, wobble):
@@ -77,28 +76,28 @@ def tremble(base, start, end, every, wobble):
 
 # ------------------------------------------------------------------------------------------------------ RMB: Kaishin
 
-DRAWN = p(rightArm=arm(32, -10, 22, -92), leftArm=arm(-68, -12, -10, -12), body={"yaw": -24, "bend": 6})
+DRAWN = p(rightArm=arm(32, -10, 22, -92), leftArm=arm(-68, -12, -10, -12), body={"yaw": -28, "bend": -2})
 
 
 def kaishin():
-    wind = p(rightArm=arm(20, 0, 12, -74), body={"yaw": -18, "bend": 4})
-    strike = p(rightArm=arm(-92, 6, 4, -4), body={"yaw": 22, "bend": 6, "z": -0.06})
+    wind = p(rightArm=arm(30, -6, 18, -92), leftArm=arm(-46, -10, -10, -18), body={"yaw": -22, "bend": 0})
+    strike = p(rightArm=arm(-92, 6, 4, -4), leftArm=arm(18, 0, -14, -46), body={"yaw": 26, "bend": 4})
     write_parts("gura_punch", 8, [
         (0, "linear", REST),
         (1, "insine", wind),
         (2, "outexpo", strike),
-        (4, "outback", p(strike, rightArm={"pitch": -97, "bend": -2}, body={"yaw": 25})),
+        (4, "outback", p(strike, rightArm={"pitch": -97, "bend": -2}, body={"yaw": 29})),
         (8, "inoutsine", REST),
-    ], "Gura Gura: Kaishin tapped: a punch into the air, the bubble on the fist, the air cracking where it strikes.", RIGHT)
+    ], "Gura Gura: Kaishin tapped: a punch into the air, the bubble on the fist, the air cracking where it strikes.", ARMS)
     beats = [(0, "linear", REST), (5, "outexpo", DRAWN)]
     beats += tremble(DRAWN, 7, 120, 2, lambda b, s: p(b, rightArm={"roll": 22 + 3 * s, "bend": -92 - 2 * s}, body={"roll": 1.2 * s}))
     write_parts("gura_charge", 120, beats,
                 "Gura Gura: the quake gathered on the drawn-back fist, the other arm out ahead, trembling with it.", ARMS)
-    punch = p(rightArm=arm(-95, 4, 2, 0), leftArm=arm(12, 0, -14, -42), body={"yaw": 28, "bend": 8, "z": -0.1})
+    punch = p(rightArm=arm(-95, 4, 2, 0), leftArm=arm(12, 0, -14, -42), body={"yaw": 32, "bend": 5})
     write_parts("gura_release", 12, [
         (0, "constant", DRAWN),
         (1, "outexpo", punch),
-        (4, "outback", p(punch, rightArm={"pitch": -100}, body={"yaw": 31})),
+        (4, "outback", p(punch, rightArm={"pitch": -99}, body={"yaw": 36})),
         (12, "inoutsine", REST),
     ], "Gura Gura: Kaishin let go: the fist driven out into the air, the air shattering.", ARMS)
 
@@ -106,21 +105,22 @@ def kaishin():
 # ------------------------------------------------------------------------------------------------------ Z: Shima Yurashi
 
 OUT_R = arm(-20, 0, 78, -8)
-OUT = p(rightArm=OUT_R, leftArm=mirror(OUT_R), body={"pitch": 4, "bend": 2})
+OUT = p(rightArm=OUT_R, leftArm=mirror(OUT_R), body={"bend": -3})
 
 
 def shima():
-    gather = p(rightArm=arm(-80, -40, 0, -60), leftArm=mirror(arm(-80, -40, 0, -60)), body={"bend": 8})
+    gather = p(rightArm=arm(-80, -40, 0, -60), leftArm=mirror(arm(-80, -40, 0, -60)), body={"bend": 3})
     beats = [(0, "linear", REST), (2, "insine", gather), (4, "outexpo", OUT)]
     beats += tremble(OUT, 6, 100, 3, lambda b, s: p(b, rightArm={"roll": 78 + 4 * s, "bend": -8 - 6 * s},
                                                     leftArm={"roll": -78 - 4 * s, "bend": -8 + 6 * s}, body={"roll": 1.5 * s}))
     write_parts("gura_shake", 100, beats,
                 "Gura Gura: Shima Yurashi: both arms thrown out to the sides, the air cracking at both fists, the air gripped and shaken.", ARMS)
-    yank = p(rightArm=arm(-40, 20, 30, -50), leftArm=mirror(arm(-40, 20, 30, -50)), body={"bend": 18, "pitch": 0})
+    # the island pulled over: both hands, still gripping the air, wrenched the same way across the body, the shoulders turning with them
+    yank = p(rightArm=arm(-74, -46, 8, -18), leftArm=arm(-18, 26, -56, -30), body={"yaw": -34, "roll": 3, "bend": 3})
     write_parts("gura_tilt", 14, [
         (0, "constant", OUT),
         (2, "outexpo", yank),
-        (6, "outsine", p(yank, rightArm={"pitch": -32}, leftArm={"pitch": -32}, body={"bend": 14})),
+        (6, "outsine", p(yank, rightArm={"pitch": -66}, leftArm={"pitch": -14}, body={"yaw": -39, "roll": 3})),
         (14, "inoutsine", REST),
     ], "Gura Gura: the air pulled down, the island tilted.", ARMS)
 
@@ -129,34 +129,33 @@ def shima():
 
 def kabutowari():
     launch = p(rightLeg=leg(-12, 2, 44), leftLeg=leg(-8, -2, 40), rightArm=arm(-150, 0, 16, -10), leftArm=arm(-60, 0, -20, -10),
-               body={"y": -0.15, "bend": 10})
+               body={"bend": 2})
     air = p(rightLeg=leg(-60, 4, 90), leftLeg=leg(-30, -4, 70), rightArm=arm(-168, 0, 16, -10), leftArm=arm(-70, 0, -30, -20),
-            body={"y": 0.0, "bend": -6, "pitch": 6})
+            body={"bend": -7})
     beats = [(0, "linear", REST), (2, "outexpo", launch), (5, "outexpo", air)]
     for t in range(8, 21, 4):
         beats.append((t, "inoutsine", p(air, rightArm={"pitch": -168 + (3 if t % 8 else -3)})))
     write_parts("gura_leap", 20, beats, "Gura Gura: Kabutowari's leap, the quake fist cocked over the head.", ALL)
     over = p(air, rightArm=arm(-170, 0, 16, -10), body={"bend": -8})
-    wind = p(over, rightArm=arm(-175, 0, 16, -10), body={"bend": -12})
-    smash = p(rightArm=arm(-38, 0, 6, 0), leftArm=arm(-50, 0, -40, -20), rightLeg=leg(-72, 6, 104), leftLeg=leg(18, -4, 110),
-              body={"bend": 34, "y": -0.28, "pitch": 0})
+    wind = p(over, rightArm=arm(-175, 0, 16, -10), body={"bend": -10})
+    smash = p(rightArm=arm(-30, -8, 4, 0), leftArm=arm(26, 0, -48, -30), rightLeg=leg(-72, 6, 104), leftLeg=leg(18, -4, 110),
+              body={"yaw": 26, "bend": 9})
     write_parts("gura_slam", 12, [
         (0, "outsine", over),
         (2, "insine", wind),
         (3, "outexpo", smash),
-        (6, "outsine", p(smash, rightArm={"pitch": -34}, body={"bend": 31})),
+        (6, "outsine", p(smash, rightArm={"pitch": -26}, body={"yaw": 29, "bend": 8})),
         (12, "inoutsine", REST),
-    ], "Gura Gura: Kabutowari: the quake fist brought down on their head, landing kneeling.", ALL)
+    ], "Gura Gura: Kabutowari: the quake fist brought down on their head, the other arm flung back.", ALL)
 
 
 # ------------------------------------------------------------------------------------------------------ C: the tsunami
 
 def tsunami():
-    # 3.1.2 (the owner: "He smashes both his arms to the side, each one to the left, one to the right, and then two waves come from
-    # both left and right"): the arms gathered crossed before the chest, then smashed out to either side (on tick 4: the air cracks at
-    # both fists and the two walls of water start rising), held a moment, back
-    gather = p(rightArm=arm(-100, -40, 0, -50), leftArm=mirror(arm(-100, -40, 0, -50)), body={"bend": 6})
-    out = p(rightArm=arm(-12, 0, 72, -4), leftArm=mirror(arm(-12, 0, 72, -4)), body={"bend": 10})
+    # the arms gathered crossed before the chest, then smashed out to either side (on tick 4: the air cracks at both fists and the two
+    # walls of water start rising), held a moment, back
+    gather = p(rightArm=arm(-100, -40, 0, -50), leftArm=mirror(arm(-100, -40, 0, -50)), body={"bend": 4})
+    out = p(rightArm=arm(-12, 0, 72, -4), leftArm=mirror(arm(-12, 0, 72, -4)), body={"bend": -6})
     write_parts("gura_tsunami", 16, [
         (0, "linear", REST),
         (2, "insine", gather),
@@ -168,20 +167,20 @@ def tsunami():
 
 # ------------------------------------------------------------------------------------------------------ V: Gekishin
 
-DEEP = p(rightArm=arm(40, -12, 24, -100), leftArm=arm(-60, -14, -14, -20), body={"yaw": -32, "bend": 10, "y": -0.06})
+DEEP = p(rightArm=arm(40, -12, 24, -100), leftArm=arm(-60, -14, -14, -20), body={"yaw": -38, "bend": 0})
 
 
 def gekishin():
     beats = [(0, "linear", REST), (6, "outexpo", DEEP)]
-    beats += tremble(DEEP, 8, 100, 2, lambda b, s: p(b, rightArm={"roll": 24 + 3 * s}, body={"roll": 1.5 * s, "y": -0.06 - 0.01 * s}))
+    beats += tremble(DEEP, 8, 100, 2, lambda b, s: p(b, rightArm={"roll": 24 + 3 * s}, body={"roll": 1.5 * s}))
     write_parts("gura_fist_charge", 100, beats, "Gura Gura: Gekishin's bubble gathered on the fist drawn far back, the body coiled.", ARMS)
     coiled = p(DEEP, rightLeg=leg(18, 0, 14), leftLeg=leg(-26, 0, 34))
     hit = p(rightArm=arm(-94, 4, 2, 0), leftArm=arm(16, 0, -16, -50), rightLeg=leg(22, 0, 10), leftLeg=leg(-38, 0, 40),
-            body={"yaw": 30, "bend": 10, "z": -0.15, "y": -0.04})
+            body={"yaw": 34, "bend": 5})
     write_parts("gura_gekishin", 10, [
         (0, "constant", coiled),
         (1, "outexpo", hit),
-        (4, "outback", p(hit, rightArm={"pitch": -99}, body={"yaw": 33})),
+        (4, "outback", p(hit, rightArm={"pitch": -99}, body={"yaw": 38})),
         (10, "inoutsine", REST),
     ], "Gura Gura: Gekishin: the quake driven point-blank into them, lunging.", ALL)
 
@@ -190,24 +189,22 @@ def gekishin():
 
 def split():
     # both fists raised together over the head, then chopped straight down in front (on tick 4, server/GuraMoves.SPLIT_AT, the blade
-    # of shattered air is let go along the look), the upper body leaning into the chop; arms and body only, so it reads the same in
-    # the air
-    up = p(rightArm=arm(-168, 4, 14, -34), leftArm=mirror(arm(-168, 4, 14, -34)), body={"bend": -12})
-    chop = p(rightArm=arm(-62, -10, 8, -4), leftArm=mirror(arm(-62, -10, 8, -4)), body={"bend": 26})
+    # of shattered air is let go along the look), the body upright behind them; arms and body only, so it reads the same in the air
+    up = p(rightArm=arm(-168, 4, 14, -34), leftArm=mirror(arm(-168, 4, 14, -34)), body={"bend": -9})
+    chop = p(rightArm=arm(-42, -12, 6, 0), leftArm=mirror(arm(-42, -12, 6, 0)), body={"bend": 8})
     write_parts("gura_split", 14, [
         (0, "linear", REST),
         (2, "insine", up),
         (4, "outexpo", chop),
-        (7, "outsine", p(chop, rightArm={"pitch": -56}, leftArm={"pitch": -56}, body={"bend": 22})),
+        (7, "outsine", p(chop, rightArm={"pitch": -36}, leftArm={"pitch": -36}, body={"bend": 7})),
         (14, "inoutsine", REST),
     ], "Gura Gura: the Splitter: both fists raised and chopped down, a blade of shattered air sent ahead.", ARMS)
 
 
-# ------------------------------------------------------------------------------------------------------ End: the ultimate (3.1.6)
+# ------------------------------------------------------------------------------------------------------ End: the ultimate
 
-# the owner: "the user pulls the fist, like the right fist, like back ... like a little further away from the face, but like around that
-# area" (docs/handoff/gura-ref/ultimate-whitebeard-punch.gif: the fist cocked high beside his head, the other arm out ahead): the upper
-# arm out to the side and back, the forearm up, the fist beside the head; the body wound up away from the punch, leaning back a little
+# the fist cocked high beside the head, the other arm out ahead: the upper arm out to the side and back, the forearm up; the body wound up
+# away from the punch, leaning back a little
 COCKED = p(rightArm=arm(-88, 64, 10, -100), leftArm=arm(-60, -14, -18, -20), body={"yaw": -24, "bend": -4})
 
 
@@ -223,14 +220,14 @@ def ultimate():
         sign = -sign
     write_parts("gura_ult_charge", 220, beats,
                 "Gura Gura: the ultimate: the right fist cocked back beside the head, the quake bubble swelling on it, trembling harder.", ARMS)
-    punch = p(rightArm=arm(-92, 6, 4, -2), leftArm=arm(16, 0, -16, -40), body={"yaw": 32, "bend": 16})
+    punch = p(rightArm=arm(-92, 6, 4, -2), leftArm=arm(16, 0, -16, -40), body={"yaw": 36, "bend": 7})
     write_parts("gura_ult_release", 24, [
         (0, "constant", COCKED),
         (2, "outexpo", punch),
-        (6, "outback", p(punch, rightArm={"pitch": -80}, body={"yaw": 34, "bend": 20})),
-        (14, "outsine", p(punch, rightArm={"pitch": -78}, body={"yaw": 30, "bend": 18})),
+        (6, "outback", p(punch, rightArm={"pitch": -84}, body={"yaw": 40, "bend": 8})),
+        (14, "outsine", p(punch, rightArm={"pitch": -82}, body={"yaw": 36, "bend": 7})),
         (24, "inoutsine", REST),
-    ], "Gura Gura: the ultimate let go: the fist driven out and down, the ground ahead breaking.", ARMS)
+    ], "Gura Gura: the ultimate let go: the fist driven out, the ground ahead breaking.", ARMS)
     write_parts("gura_ult_drop", 8, [(0, "constant", COCKED), (8, "inoutsine", REST)],
                 "Gura Gura: the ultimate given up before it was full: the fist lowered.", ARMS)
 

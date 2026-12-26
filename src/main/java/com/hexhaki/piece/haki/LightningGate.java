@@ -11,18 +11,15 @@
 package com.hexhaki.piece.haki;
 
 /**
- * 3.6.0 (the owner: "Full COnqueror on releasing should not play all the lightning sounds at once, just one"), 5.1.5 (the owner: "don't
- * you dare do the same shit as you did with the Conqueror's Haki that is still bugged, mind you, that, like, there's multiple sounds
- * playing at once. Every time there's a thunder, there's one fucking sound ... So, if a sound is playing, none other will play until this
- * one finishes. So to avoid interruptions and like super low volumes"): ONE Haki sound at a time, whoever plays it (the server's release
- * and clash, the original's Armament zaps and Last Stand thunder, the expansion's storms, landings, crackles and Thunder Bagua).
+ * One Haki sound at a time, whoever plays it: the server's release and clash, the original's Armament zaps and Last Stand thunder, the
+ * expansion's storms, landings, crackles and Thunder Bagua. Several thunders laid over one another are only noise.
  *
  * <p>Pure: client/haki/LightningSounds asks it for every sound about to start, with the rank of the one still playing (the sound engine
- * says whether it still plays: no lengths kept here). While one plays, every Haki sound of its rank or below is not played at all, never
- * laid over it; a greater one (the owner's Conqueror's over a thunder or a zap) takes its place: the one playing is stopped and the new
- * one plays, so the release's boom is never lost under a crackle and two never sound together. The clash's struggle (its loop) waits
- * for the clash's opening to finish before it starts (client/haki/ClashStormSound). 5.1.8: the clash's opening is the owner's own
- * recording ({@link #OPENING}, above all); its first collision and its struggle wait for it.
+ * says whether it still plays: no lengths are kept here). While one plays, a Haki sound of its rank or below is not played at all; a
+ * greater one takes its place: the one playing is stopped and the new one plays, so a boom is never lost under a crackle and two never
+ * sound together. A release's explosion is always heard: it takes the place of another release's too, whose last rumble may still be
+ * rolling. The clash's struggle (its loop) waits for the clash's opening to finish before it starts (client/haki/ClashStormSound); the
+ * opening is above all, and the first collision and the struggle wait for it.
  */
 public final class LightningGate {
     public static final int NONE = 0;
@@ -30,15 +27,17 @@ public final class LightningGate {
     public static final int ZAP = 1;
     /** The storm's thunder: the original's {@code last_stand_lightning} (piece/lightning/web/thunder). */
     public static final int THUNDER = 2;
-    /** The clash's struggle, round and round while the wills clash (the owner's two clash recordings). */
+    /** The clash's struggle, round and round while the wills clash. */
     public static final int BED = 3;
-    /** The owner's Conqueror's (the release, the full release, every path's explosion), the clash's opening, Thunder Bagua. */
+    /** The Conqueror's own: the original's strike and blast wherever they are still played, the clash's collision, Thunder Bagua. */
     public static final int CONQUEROR = 4;
+    /** A held release's explosion (haki/ConquerorMix.EXPLOSION), and the clash's bubble bursting on it: every one of them is heard. */
+    public static final int RELEASE = 5;
     /**
-     * 5.1.8: the clash's opening, the owner's own recording the moment the wills collide: above all (what plays is stopped for it, and
-     * nothing starts until it has finished: if the clash ends first, it is the last sound of it).
+     * The clash's opening, the moment the wills collide: above all (what plays is stopped for it, and nothing starts until it has
+     * finished: if the clash ends first, it is the last sound of it).
      */
-    public static final int OPENING = 5;
+    public static final int OPENING = 6;
 
     /** What becomes of a Haki sound about to start. */
     public enum Verdict {
@@ -63,8 +62,8 @@ public final class LightningGate {
             case "last_stand_lightning" -> THUNDER;
             case "piece.conqueror.clash_wind" -> BED;
             case "piece.conqueror.clash_open" -> OPENING;
-            case "conqueror_release", "conqueror_supreme_blast", "piece.conqueror.explosion", "piece.conqueror.clash_impact",
-                 "piece.mace.thunder_bagua" -> CONQUEROR;
+            case "conqueror_release", "conqueror_supreme_blast", "piece.conqueror.clash_impact", "piece.mace.thunder_bagua" -> CONQUEROR;
+            case "piece.conqueror.explosion" -> RELEASE;
             default -> NONE;
         };
     }
@@ -74,6 +73,6 @@ public final class LightningGate {
         if (rank <= NONE || playing <= NONE) {
             return Verdict.PLAY;
         }
-        return rank > playing ? Verdict.REPLACE : Verdict.SKIP;
+        return rank > playing || rank == RELEASE && playing == RELEASE ? Verdict.REPLACE : Verdict.SKIP;
     }
 }

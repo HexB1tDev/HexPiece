@@ -2,14 +2,10 @@ HexPiece's own sound effects, created for HexPiece by HexB1tDev (tools/fight_sou
 boom1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
 boom2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
 charge1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
-crack1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
-crack2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
 crumble1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
 crumble2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
 hit1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
 hit2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
-quake1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
-quake2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
 rumble1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
 wave1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
 wave2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev

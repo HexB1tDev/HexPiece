@@ -304,7 +304,7 @@ public final class ClashMesh {
             case MAGMA -> magma(sink, px, py, pz, u, way, radius, age, seed);
             case ICE -> com.hexhaki.piece.hie.GlacierArt.blow(sink, px, py, pz, u[0] * way, u[1] * way, u[2] * way, radius * 1.3, 0.6,
                 age, seed);
-            case QUAKE -> com.hexhaki.piece.gura.GuraArt.crack(sink, px, py, pz, u[0] * way, u[1] * way, u[2] * way, radius * 1.4, age, seed);
+            case QUAKE -> com.hexhaki.piece.gura.QuakeArt.glass(sink, px, py, pz, u[0] * way, u[1] * way, u[2] * way, radius * 1.4, age, seed);
             case LIGHT -> com.hexhaki.piece.pika.LightArt.impact(sink, px, py, pz, radius * 0.9, age, seed);
             case FIRE -> fire(sink, px, py, pz, radius, age, seed);
             case AIR -> air(sink, px, py, pz, u, way, radius, age);

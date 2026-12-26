@@ -33,6 +33,9 @@ ASSETS = os.path.join(ROOT, "src", "main", "resources", "assets", "hexhaki")
 SOUNDS = os.path.join(ASSETS, "sounds.json")
 
 
+OWNER = "owner:"
+
+
 def layer(take, start=0.0, end=None, gain=0.0, at=0.0, speed=1.0, fin=0.002, fout=0.05, **tone):
     return dict(take=take, start=start, end=end, gain=gain, at=at, speed=speed, fin=fin, fout=fout, tone=tone)
 
@@ -125,6 +128,35 @@ FRUITS = {
         "piece.ice.throw": ({"throw1": 1.0, "throw2": 1.0, "throw3": 1.0}, 1.0, 32),
         "piece.ice.skate": ({"skate": 1.0}, 0.8, 32),
     }),
+    "gura": ({
+        # the air struck: thick glass giving at once, its cracks running on; then all of it coming away
+        "crack1": (MOVE, 0, 0.4, [layer("shatter_3", 0.0, 1.3), layer("shatter_2", 0.0, 1.5, -5.0)]),
+        "crack2": (MOVE, 0, 0.4, [layer("shatter_3", 0.0, 0.32, speed=0.86), layer("shatter_1", 0.06, 1.5, -3.0, 0.03), layer("shatter_2", 0.0, 1.4, -7.0)]),
+        "fall": (SMALL, 0, 0.5, [layer("fall_1", 0.0, 1.3, speed=0.88)]),
+        # a punch that breaks the air: the crack, the glass and the weight of the blow in one
+        "strike1": (BLAST, 0, 0.7, [layer("shatter_2", 0.0, 1.9), layer("shatter_3", 0.0, 1.2, -4.0), layer("heave_2", 0.0, 0.8, -6.0)]),
+        "strike2": (BLAST, 0, 0.7, [layer("shatter_2", 0.0, 1.9, speed=0.9), layer("shatter_3", 0.0, 1.2, -3.0, speed=1.08), layer("shatter_1", 0.06, 1.4, -10.0, 0.06)]),
+        # slabs of the ground torn up by a blow (the blow at once, never behind it); the whole island pulled over
+        "heave1": (BLAST, 0, 0.9, [layer("heave_2", 0.0, 2.4), layer("heave_1", 0.0, 2.2, -8.0)]),
+        "heave2": (BLAST, 0, 0.9, [layer("heave_1", 0.0, 2.4), layer("heave_2", 0.0, 0.7, -3.0, speed=0.92)]),
+        "tilt": (BLAST, 0, 1.1, [layer("heave_2", 0.0, 0.9, -1.0, speed=0.85), layer("tilt_1", 0.0, 3.4)]),
+    }, {
+        "piece.gura.crack": ({"crack1": 1.0, "crack2": 1.0}, 1.0, 48),
+        "piece.gura.strike": ({"strike1": 1.0, "strike2": 1.0}, 1.0, 80),
+        "piece.gura.fall": ({"fall": 1.0}, 0.7, 32),
+        "piece.gura.quake": ({"heave1": 1.0, "heave2": 1.0}, 1.0, 96),
+        "piece.gura.tilt": ({"tilt": 1.0}, 1.0, 96),
+    }),
+    # a held Conqueror's release going off (haki/ConquerorMix): one blast, its low end and the Conqueror's thunder in a single clip, the hit
+    # on the tick the drawn-in will goes off (haki/ReleaseRules.DRAWN), and over before the shortest cooldown lets another one out
+    "release": ({
+        "boom1": (BLAST, 0, 1.6, [layer("boom_2", 0.04, 4.3, 0.0, 0.08), layer("boom_1", 0.0, 4.2, -5.0, 0.08, low=-5.0), layer("owner:conqueror_1", 0.0, 4.3, -5.0)]),
+        "boom2": (BLAST, 0, 1.6, [layer("boom_3", 0.0, 4.2, 0.0, 0.08), layer("boom_2", 0.04, 3.4, -2.0, 0.08, speed=0.9), layer("owner:conqueror_2", 0.0, 4.3, -5.0)]),
+        "boom3": (BLAST, 0, 1.6, [layer("boom_2", 0.04, 3.8, 0.0, 0.08, speed=0.88), layer("boom_1", 0.0, 4.2, -4.0, 0.08, speed=1.12, low=-5.0), layer("owner:conqueror_3", 0.0, 4.3, -5.0)]),
+        "boom4": (BLAST, 0, 1.6, [layer("boom_3", 0.0, 3.9, -1.0, 0.08, speed=0.93), layer("boom_2", 0.04, 4.2, 0.0, 0.08, speed=1.1), layer("owner:conqueror_4", 0.0, 4.3, -5.0)]),
+    }, {
+        "piece.conqueror.explosion": ({"boom1": 1.0, "boom2": 1.0, "boom3": 1.0, "boom4": 1.0}, 0.25, 64),
+    }),
 }
 
 
@@ -149,10 +181,17 @@ def run(a, speed):
     return np.interp(np.arange(0.0, len(a) - 1.0, speed), np.arange(len(a)), a)
 
 
+def take(fruit, name):
+    """A take's file; {owner:} one of the finished recordings (tools/owner_sounds.py)."""
+    if name.startswith(OWNER):
+        return os.path.join(ASSETS, "sounds", "piece", "owner", name[len(OWNER):] + ".ogg")
+    return os.path.join(TAKES, fruit, name + ".mp3")
+
+
 def mixed(fruit, layers, loop):
     parts = []
     for one in layers:
-        a = pcm(os.path.join(TAKES, fruit, one["take"] + ".mp3"), one["start"], one["end"])
+        a = pcm(take(fruit, one["take"]), one["start"], one["end"])
         a = run(shaped(a, **one["tone"]), one["speed"])
         a = a / max(1.0E-9, np.sqrt(np.convolve(a ** 2, np.ones(RATE // 10) / (RATE // 10), mode="valid").max()))  # each as loud as the first
         parts.append((int(one["at"] * RATE), (a if loop else fades(a, one["fin"], one["fout"])) * 10.0 ** (one["gain"] / 20.0)))
@@ -170,7 +209,7 @@ def make(fruit):
     for f in os.listdir(into):
         if f.endswith(".ogg") and f[:-4] not in clips:
             os.remove(os.path.join(into, f))
-    takes = sorted({one["take"] for _, _, _, layers in clips.values() for one in layers})
+    takes = sorted({one["take"] for _, _, _, layers in clips.values() for one in layers if not one["take"].startswith(OWNER)})
     kept = {f[:-4] for f in os.listdir(os.path.join(TAKES, fruit)) if f.endswith(".mp3")}
     if kept != set(takes):
         raise SystemExit(f"input/sounds/{fruit}: missing {sorted(set(takes) - kept)}, used by nothing {sorted(kept - set(takes))}")

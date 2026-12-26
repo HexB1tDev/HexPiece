@@ -107,30 +107,19 @@ public final class ConquerorStorm {
     static final double[] WAVE_SIZE = {1.0, 0.85, 0.75};
 
     /**
-     * 4.5.0 (the owner: "dont let the player be able to move while doing this move"): how long a radial release holds its releaser
-     * still (ticks): a full one until its last wave has burnt out ({@link #HOLD_FULL}), a partial one {@link #HOLD_LEAST} and more by
-     * its charge (server/ConquerorRelease.hold).
+     * How long a radial release holds its releaser still (ticks): a full one until its last wave has burnt out at the scene's own pace
+     * ({@link #HOLD_FULL}, {@link ReleaseRules#PACE}), a partial one {@link #HOLD_LEAST} to {@link #HOLD_PART} by its charge
+     * (server/ConquerorRelease.hold).
      */
-    public static final int HOLD_FULL = 42;
+    public static final int HOLD_FULL = 57;
     public static final int HOLD_LEAST = 12;
+    public static final int HOLD_PART = 34;
 
     public static int holdTicks(float power) {
-        return power >= 0.999F ? HOLD_FULL : HOLD_LEAST + Math.round((HOLD_FULL - 10 - HOLD_LEAST) * Math.max(0.0F, Math.min(1.0F, power)));
+        return power >= 0.999F ? HOLD_FULL : HOLD_LEAST + Math.round((HOLD_PART - HOLD_LEAST) * Math.max(0.0F, Math.min(1.0F, power)));
     }
 
     private ConquerorStorm() {
-    }
-
-    /**
-     * 3.8.1: of each burst of the original's soft particles in a full release ({@code client/haki/HakiStorm.thin}) only {@link #THIN}
-     * are kept; a burst of {@link #THIN_FROM} or fewer is left whole, so every part of it still shows, only sparser.
-     */
-    public static final float THIN = 0.2F; // 5.5.3 (the owner: "less lag"): was 0.35
-    public static final int THIN_FROM = 24;
-
-    /** How many particles of a burst of {@code count} a full release keeps. */
-    public static int thinned(int count) {
-        return count <= THIN_FROM ? count : Math.max(THIN_FROM, Math.round(count * THIN));
     }
 
     /** How far the storm reaches at this Conqueror mastery (0..1000). */

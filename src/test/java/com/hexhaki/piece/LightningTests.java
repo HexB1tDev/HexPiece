@@ -446,9 +446,11 @@ public final class LightningTests {
                     "4.5.0: and they strike again, twice, fewer each time (" + restrikes + " after " + roots + ")");
                 float last = 0F;
                 for (ConquerorStorm.Strand strand : strands) {
-                    last = Math.max(last, strand.delay() + strand.duration());
+                    for (Bolt bolt : ConquerorStorm.bolts(strand)) {
+                        last = Math.max(last, bolt.paced(com.hexhaki.piece.haki.ReleaseRules.PACE).end());
+                    }
                 }
-                Check.that(last > 30F && last <= ConquerorStorm.HOLD_FULL, "4.5.0: the storm rages past a second and a half, and the releaser "
+                Check.that(last > 40F && last <= ConquerorStorm.HOLD_FULL, "the storm rages for more than two seconds, and the releaser "
                     + "is held still until its last bolt is gone (" + last + " of " + ConquerorStorm.HOLD_FULL + ")");
             }
         }
@@ -504,11 +506,6 @@ public final class LightningTests {
         Check.that(spread.size() > 40, "sections close at their own moments, spread over the span (" + spread.size() + " of 64)");
         // 5.5.3 (the owner: "less lag"): at most 18 enormous bolts (was 25), seven at the least
         Check.that(ConquerorStorm.count(0) == 7 && ConquerorStorm.count(1000) == 18, "7 to 18 bolts by mastery");
-        // 3.8.1: the full release's Photon bursts thinned to about a third; small ones whole
-        Check.that(ConquerorStorm.thinned(12) == 12 && ConquerorStorm.thinned(24) == 24,
-            "a small burst is left whole");
-        Check.that(ConquerorStorm.thinned(420) == 84 && ConquerorStorm.thinned(40) == 24,
-            "5.5.3: a big burst keeps a fifth (was a third: less lag), never under the small ones' size");
         Check.that(BoltMesh.heavy(false, 12000) && BoltMesh.heavy(true, 7000) && !BoltMesh.heavy(true, 3000) && !BoltMesh.heavy(false, 7000),
             "a frame over the budget makes the next heavy, light again only well under it (no flicker between)");
         heavyStorm();
@@ -847,12 +844,9 @@ public final class LightningTests {
     }
 
     /**
-     * 2.6.0 (the owner: "Conqueror sounds reduced by 35% but the line evil voice line increased by a ton ... after the key is let go, add a
-     * proper explosion sound (FROM THE WEB)" and "cut the voice line (evil) so that as soon as the voice ends, the sound ends"): the
-     * mix's numbers, the explosion's and the roar's sounds.json entries, the voice lines' length.
+     * The Conqueror's sounds: the mix's numbers, the release's explosion and the roar in sounds.json, and their clips.
      */
     static void conquerorMix() {
-        Check.near(com.hexhaki.piece.haki.ConquerorMix.QUIETER, 0.65, 1e-6, "the original's Conqueror sounds 35 % quieter");
         Check.near(com.hexhaki.piece.haki.ConquerorMix.loudness(1F, false), 1.0, 1e-6, "a full release explodes at full loudness");
         Check.near(com.hexhaki.piece.haki.ConquerorMix.volume(1F, false), 4.0, 1e-6, "sent at 4: heard 64 blocks away");
         float last = 0F;
@@ -869,10 +863,14 @@ public final class LightningTests {
             "the bigger the release, the deeper its explosion");
         String sounds = read("src/main/resources/assets/hexhaki/sounds.json");
         String explosion = entry(sounds, "\"" + com.hexhaki.piece.haki.ConquerorMix.EXPLOSION + "\"");
-        // 5.0.2 (the owner's own recordings, tools/owner_sounds.py): the release's four booms, each a little louder than a move
+        // a held release goes off with an explosion, its thunder in the same clip: four of them, over before a shortest charge can follow
+        java.io.File booms = new java.io.File("src/main/resources/assets/hexhaki/sounds/piece/release");
         for (int i = 1; i <= 4; i++) {
-            Check.that(explosion.contains("\"hexhaki:piece/owner/conqueror_" + i + "\""), "the explosion plays the owner's boom " + i);
+            Check.that(explosion.contains("\"hexhaki:piece/release/boom" + i + "\""), "the explosion plays boom " + i);
+            double boom = oggSeconds(new java.io.File(booms, "boom" + i + ".ogg"));
+            Check.that(boom > 3.0 && boom < 4.6, "boom " + i + " rolls away for a few seconds (" + boom + " s)");
         }
+        Check.that(explosion.split("\"name\"", -1).length == 5, "and nothing else");
         Check.that(explosion.contains("\"volume\": " + (1.0 / com.hexhaki.piece.haki.ConquerorMix.SCALE)),
             "its sounds.json volume is 1 / SCALE (sent at SCALE x its loudness: reach, never louder)");
         for (String gender : new String[] {"male", "female"}) {
@@ -880,7 +878,7 @@ public final class LightningTests {
             Check.that(roar.contains("\"volume\": 0.40625"), "the Rage's roar plays at 0.65 (" + gender + ")");
             Check.that(roar.contains("\"attenuation_distance\": 77"), "and fades over the same 77 blocks as before (" + gender + ")");
         }
-        // 5.0.2: the booms are the owner's own now (sounds/piece/owner/conqueror_1..4)
+        // the thunder of the original's strike and blast, wherever those are still played
         java.io.File owner = new java.io.File("src/main/resources/assets/hexhaki/sounds/piece/owner");
         for (int i = 1; i <= 4; i++) {
             Check.that(new java.io.File(owner, "conqueror_" + i + ".ogg").length() > 10_000, "the owner's boom " + i + " is there");
@@ -889,14 +887,11 @@ public final class LightningTests {
             double boom = oggSeconds(new java.io.File(owner, "conqueror_" + i + ".ogg"));
             Check.that(boom > 2.5 && boom < 7.0, "the boom rolls away for a few seconds (" + boom + " s)");
         }
-        // 2.9.5 (the owner: "it keeps playing like way long after you let go of the key"): the original's charge sound (played five
-        // times a charge, each a second late) is silent; the charge is one held sound of ours, a build-up and then a loop
+        // the original's charge sound (played five times a charge, each a second late) is silent; the charge is one held sound, a
+        // build-up and then a loop
         Check.that(entry(sounds, "\"conqueror_charge\"").contains("\"sounds\": []"), "the original's charge event plays nothing");
-        // 5.0.3 (the owner, of G: "I don't want this fucking sound. I just want the thunder sounding"): the held charge silent too (its
-        // web build-up and loop gone); the release heard as the owner's own Conqueror's recording alone, the original's release strike,
-        // full blast, rumble and snap never replayed for it (server/ConquerorSounds.pos)
-        // 5.1.8 (the owner: "this here is the charging conquers hockey new sound while you're holding G"): the held charge the owner's
-        // own new recording (its web build-up and loop stay gone; checked with the clash's opening below)
+        // the release is heard as its explosion alone: the original's release strike, full blast, rumble and snap are never replayed for
+        // it (server/ConquerorSounds.pos); the held charge is one recording and its loop
         Check.that(!entry(sounds, "\"" + com.hexhaki.piece.haki.ConquerorMix.CHARGE + "\"").contains("piece/conqueror/web")
             && !entry(sounds, "\"" + com.hexhaki.piece.haki.ConquerorMix.CHARGE_HOLD + "\"").contains("piece/conqueror/web"),
             "the held charge's old web build-up and loop stay gone");
@@ -951,8 +946,11 @@ public final class LightningTests {
         Check.that(com.hexhaki.piece.haki.LightningGate.rank("hexhaki", "armament_ambient_zap") == zap
             && com.hexhaki.piece.haki.LightningGate.rank("hexhaki", "last_stand_lightning") == thunder
             && com.hexhaki.piece.haki.LightningGate.rank("hexhaki", "piece.conqueror.clash_wind") == bed, "the zap, the thunder, the clash ranked");
-        for (String event : new String[] {"conqueror_release", "conqueror_supreme_blast", com.hexhaki.piece.haki.ConquerorMix.EXPLOSION,
-            com.hexhaki.piece.haki.ConquerorMix.CLASH_IMPACT, "piece.mace.thunder_bagua"}) {
+        int release = com.hexhaki.piece.haki.LightningGate.RELEASE;
+        Check.that(com.hexhaki.piece.haki.LightningGate.rank("hexhaki", com.hexhaki.piece.haki.ConquerorMix.EXPLOSION) == release,
+            "a release's explosion has a rank of its own");
+        for (String event : new String[] {"conqueror_release", "conqueror_supreme_blast", com.hexhaki.piece.haki.ConquerorMix.CLASH_IMPACT,
+            "piece.mace.thunder_bagua"}) {
             Check.that(com.hexhaki.piece.haki.LightningGate.rank("hexhaki", event) == conqueror, event + " is one of the Conqueror's");
         }
         // every Haki sound that sounds at all is ranked (none may play over another unseen)
@@ -985,7 +983,7 @@ public final class LightningTests {
         Check.that(com.hexhaki.piece.haki.LightningGate.decide(opening, conqueror) == com.hexhaki.piece.haki.LightningGate.Verdict.REPLACE
             && com.hexhaki.piece.haki.LightningGate.decide(opening, bed) == com.hexhaki.piece.haki.LightningGate.Verdict.REPLACE,
             "the clash's opening is never held back");
-        for (int r : new int[] {zap, thunder, bed, conqueror}) {
+        for (int r : new int[] {zap, thunder, bed, conqueror, release}) {
             Check.that(com.hexhaki.piece.haki.LightningGate.decide(r, opening) == com.hexhaki.piece.haki.LightningGate.Verdict.SKIP,
                 "nothing is laid over the clash's opening (" + r + ")");
         }
@@ -1007,7 +1005,14 @@ public final class LightningTests {
                 Check.that(v == (r > under ? replace : skip), "a greater one takes its place, any other waits it out (" + r + " / " + under + ")");
             }
         }
-        // a storm: a thunder for every landing, a zap for every spark, while the owner's Conqueror's plays: not one more sound
+        // every release is heard: over whatever plays of the rest, and in the place of another release still rolling away
+        for (int under : new int[] {zap, thunder, bed, conqueror, release}) {
+            Check.that(d.apply(release, under) == replace, "a release's explosion is never swallowed (over " + under + ")");
+        }
+        for (int r : ranks) {
+            Check.that(d.apply(r, release) == skip, "and nothing less is laid over it (" + r + ")");
+        }
+        // a storm: a thunder for every landing, a zap for every spark, while the Conqueror's plays: not one more sound
         int playing = none;
         int heard = 0;
         int stopped = 0;
@@ -1024,8 +1029,6 @@ public final class LightningTests {
         Check.that(d.apply(conqueror, thunder) == replace && d.apply(conqueror, zap) == replace,
             "the release's boom is never lost under a thunder or a zap: it takes its place");
         Check.that(d.apply(bed, conqueror) == skip, "the clash's struggle waits for its opening to finish");
-        Check.that(com.hexhaki.piece.server.ConquerorRelease.FULL_STRIKE > 1F,
-            "the full release's one strike is asked at least as loud as a partial release's");
     }
 
     static String read(String path) {

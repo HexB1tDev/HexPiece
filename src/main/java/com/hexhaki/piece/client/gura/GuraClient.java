@@ -19,9 +19,8 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.nbt.CompoundTag;
 
 /**
- * 3.1.1: the Gura Gura no Mi on the client (client/gura/GuraFx puts it in the original's ClientKits): its moves for the panel and the
- * log. No stance at all (the owner took the Light fruit's away in 3.1.0: "this pose presists, its not needed, and it bugs like shit"):
- * between moves the body is the game's own.
+ * The Gura Gura no Mi on the client (client/gura/GuraFx puts it in the original's ClientKits): its moves for the panel and the log. It has no
+ * stance: between moves the body is the game's own.
  */
 final class GuraClient implements ClientKit {
     @Override

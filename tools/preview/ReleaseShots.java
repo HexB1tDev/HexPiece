@@ -17,6 +17,7 @@ import com.hexhaki.piece.haki.ConquerorWill;
 import com.hexhaki.piece.haki.GustArt;
 import com.hexhaki.piece.haki.ReleaseArt;
 import com.hexhaki.piece.haki.ReleaseRules;
+import com.hexhaki.piece.haki.ReleaseView;
 import com.hexhaki.piece.haki.StunFall;
 import java.awt.image.BufferedImage;
 import java.io.File;
@@ -30,14 +31,19 @@ import javax.imageio.ImageIO;
 /**
  * A held Conqueror's release from its first stone to its last dust (haki/ReleaseArt, the holder in their own clips, those about thrown as
  * server/Hurls throws them, one of them against a wall): {@code ReleaseShots WILL OUT/ WxH FROM-TO:STEP}; tick 0 is G let go, before it the
- * hold (its 160 ticks run in {@value #HOLD}).
+ * hold (its 160 ticks run in {@value #HOLD}). Seen as the game shows it to whoever lets it out: the hold from the third person behind them
+ * at the game's own 70 degrees, the release through its film (haki/ReleaseView, for the {@value #FILMED} ticks it lasts), the day going dark
+ * as client/haki/ReleaseSky makes it, the storm of its lightning, and nothing the game does not draw.
  */
 public final class ReleaseShots {
     static final int HOLD = 70;
+    static final int FILMED = ConquerorStorm.HOLD_FULL;
+    /** Which way whoever lets it out looks (degrees). */
+    static final double YAW = 25.0;
     private static final int[] GROUND = {0x7FA05A, 0x976D4D, 0x789954, 0x8A6245};
     /** Who stands about: x, z, look. */
     private static final Object[][] WHO = {{-4.4, -2.6, "marine_1"}, {5.0, 1.2, "pirate_1"}, {-0.2, -6.4, "marine_3"}, {3.6, -6.8, "civilian_12"},
-        {-7.4, -0.6, "marine_2"}, {7.0, -2.6, "pirate_3"}};
+        {-7.4, -0.6, "marine_2"}, {7.0, -2.6, "pirate_3"}, {-8.2, 6.0, "civilian_3"}, {3.4, 9.5, "marine_4"}};
     private static final double WALL = 13.0;
 
     private ReleaseShots() {
@@ -64,13 +70,24 @@ public final class ReleaseShots {
         People.Canvas to = new People.Canvas(w, h, 2);
         double held = Math.min(160.0, (t + HOLD) * 160.0 / HOLD);
         double fill = ReleaseRules.fill(held, 160.0);
-        double dark = t < 0 ? 0.35 * fill : Math.max(0.0, 0.5 - t / 90.0);
+        double scene = ReleaseRules.scene(t);
+        double dark = t < 0 ? ReleaseRules.gloom(fill) : ReleaseRules.dusk(scene, 1.0);
         to.sky(mix(0x7FB8E6, 0x2C3350, dark), mix(0xD6ECF5, 0x8C93A8, dark));
         to.bright = 1.0 - 0.35 * dark;
-        double shake = t < 0 ? 0.03 * fill : 0.0;
-        double out = t < 0 ? 0.0 : Math.min(1.0, t / 8.0);
-        double[] eye = {-3.4 - 7.6 * out + shake * Math.sin(t * 2.1), 2.3 + 9.1 * out + shake * Math.cos(t * 1.7), 7.6 + 18.4 * out};
-        to.aim(eye, new double[] {2.2 * out, 1.35 - 0.6 * out, 0.0}, 42.0 + 6.0 * out);
+        double radius = 30.0;
+        double[] eye;
+        if (t >= 0 && t < FILMED) {
+            double[] s = ReleaseView.shot(scene, radius, YAW, 0.0);
+            eye = new double[] {s[0], s[1], s[2]};
+            to.aim(eye, new double[] {s[3], s[4], s[5]}, s[6]);
+        } else {
+            double shake = t < 0 ? ReleaseRules.tremor(fill) : 0.0;
+            double pitch = Math.toRadians(10.0);
+            double yaw = Math.toRadians(YAW);
+            eye = new double[] {4.0 * Math.sin(yaw) * Math.cos(pitch), 1.62 + 4.0 * Math.sin(pitch), -4.0 * Math.cos(yaw) * Math.cos(pitch)};
+            to.look(eye, YAW + shake * 0.4 * Math.sin(t * 2.1 + 1.3), 10.0 + shake * 0.55 * Math.sin(t * 2.7), shake * Math.sin(t * 1.9 + 0.6),
+                70.0 * (1.0 + (t < 0 ? ReleaseRules.narrows(fill) : 0.0)));
+        }
         for (int x = -40; x < 34; x++) {
             for (int z = -44; z < 26; z++) {
                 to.quad(new double[][] {{x, 0, z}, {x + 1, 0, z}, {x + 1, 0, z + 1}, {x, 0, z + 1}}, null, null, (x + z & 1) == 0 ? 0x7FA05A : 0x789954, false);
@@ -81,11 +98,10 @@ public final class ReleaseShots {
                 to.box(new People.Frame(), WALL, y, z, WALL + 1, y + 1, z + 1, null, (y + z & 1) == 0 ? 0x8E8E8E : 0x828282);
             }
         }
-        double radius = 30.0;
         People.Body me = PeopleShots.body("pirate_2");
         me.file = "art/user_skin.png";
         me.woman = false;
-        me.yaw = 25.0;
+        me.yaw = YAW;
         me.pose = t < 0 ? pose("conqueror_gear5_charge", held) : t <= 56 ? pose("supreme_conqueror_release", t) : null;
         me.draw(to);
         for (Object[] one : WHO) {
@@ -104,12 +120,13 @@ public final class ReleaseShots {
             if (t < 0) {
                 ReleaseArt.gather(sink, -eye[0], -eye[1], -eye[2], 1.2, fill, held, rgb, GROUND, true, 5);
             } else {
-                ReleaseArt.burst(sink, -eye[0], -eye[1], -eye[2], 1.2, t, radius, 1.0, 1.0, 160.0, rgb, core, GROUND, true, 5);
-                GustArt.releaseDust(sink, -eye[0], -eye[1], -eye[2], radius, 1.0, t - ReleaseRules.DRAWN, 5);
+                ReleaseArt.burst(sink, -eye[0], -eye[1], -eye[2], 1.2, scene, radius, 1.0, 1.0, 160.0, rgb, core, GROUND, true, 5);
+                GustArt.releaseDust(sink, -eye[0], -eye[1], -eye[2], radius, 1.0, scene - ReleaseRules.DRAWN, 5);
                 BoltMesh.light(0.4, 0.8, 0.3);
                 BoltMesh.Frame frame = BoltMesh.Frame.at(-eye[0], -eye[1], -eye[2]);
                 for (ConquerorStorm.Strand strand : ConquerorStorm.release(500, 17L, true)) {
-                    for (Bolt bolt : ConquerorStorm.bolts(strand)) {
+                    for (Bolt quick : ConquerorStorm.bolts(strand)) {
+                        Bolt bolt = quick.paced(ReleaseRules.PACE);
                         BoltMesh.build(bolt.tinted(rgb), frame, t - bolt.delay, 0.002, 1.0, (glow, xyz, argb) -> sink.quad(xyz, glow ? light(argb) : argb));
                     }
                 }
@@ -227,7 +244,7 @@ public final class ReleaseShots {
     private static People.Body fallen(double x, double z, String look, int t, double radius) {
         People.Body b = PeopleShots.body(look);
         double d = Math.hypot(x, z);
-        double wait = ReleaseRules.arrives(d, radius);
+        double wait = ReleaseRules.ticks(ReleaseRules.arrives(d, radius));
         double force = ReleaseRules.force(1.0, d, radius);
         double along = ReleaseRules.speed(force);
         double up = ReleaseRules.lift(force);

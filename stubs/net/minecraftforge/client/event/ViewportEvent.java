@@ -21,6 +21,16 @@ public abstract class ViewportEvent extends net.minecraftforge.eventbus.api.Even
         /** 3.4.3: Sky Road's view a little wider at speed (proven in verify/hexghoul-allowlist.txt) */ public void setFOV(double fov) { throw new UnsupportedOperationException(); }
     }
 
+    /** The fog's and the horizon's colour this frame. */
+    public static class ComputeFogColor extends ViewportEvent {
+        public float getRed() { throw new UnsupportedOperationException(); }
+        public void setRed(float red) { throw new UnsupportedOperationException(); }
+        public float getGreen() { throw new UnsupportedOperationException(); }
+        public void setGreen(float green) { throw new UnsupportedOperationException(); }
+        public float getBlue() { throw new UnsupportedOperationException(); }
+        public void setBlue(float blue) { throw new UnsupportedOperationException(); }
+    }
+
     /** 1.3.40: Clear Sight pushes the fog back (cancelled for the change to take). */
     public static class RenderFog extends ViewportEvent {
         public net.minecraft.world.level.material.FogType getType() { throw new UnsupportedOperationException(); }

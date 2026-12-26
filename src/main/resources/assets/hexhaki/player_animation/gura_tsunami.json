@@ -135,7 +135,7 @@
     "tick": 2,
     "easing": "insine",
     "body": {
-     "bend": 6.0
+     "bend": 4.0
     }
    },
    {
@@ -240,7 +240,7 @@
     "tick": 4,
     "easing": "outexpo",
     "body": {
-     "bend": 10.0
+     "bend": -6.0
     }
    },
    {
@@ -345,7 +345,7 @@
     "tick": 8,
     "easing": "outback",
     "body": {
-     "bend": 10.0
+     "bend": -6.0
     }
    },
    {

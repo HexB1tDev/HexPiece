@@ -84,12 +84,10 @@ EVENTS = {
     "piece.sword.cane_click": (clips("blade", "cane_click", 2), 12, "Cane clicks"),
     "piece.sword.cane_draw": (clips("blade", "cane_draw", 1), 16, "Blade slides out of a cane"),
     "piece.sword.cane_sheathe": (clips("blade", "cane_sheathe", 2), 12, "Blade slides into a cane"),
-    # 6.1.7: the Gura Gura no Mi (gura/GuraSounds): the air shattering, the ground quaking, deep and reverberant
+    # the Gura Gura no Mi (gura/GuraSounds), deep and reverberant; the air's glass and the ground heaving up: tools/fruit_sounds.py
     "piece.gura.boom": (clips("quake", "boom", 2), 80, None),
-    "piece.gura.crack": (clips("quake", "crack", 2), 48, None),
     "piece.gura.rumble": (clips("quake", "rumble", 1), 48, None),
     "piece.gura.charge": (clips("quake", "charge", 1), 32, None),
-    "piece.gura.quake": (clips("quake", "quake", 2), 96, None),
     "piece.gura.crumble": (clips("quake", "crumble", 2), 48, None),
     "piece.gura.wave": (clips("quake", "wave", 2), 64, None),
     "piece.gura.whoosh": (clips("quake", "whoosh", 2), 24, None),
