@@ -493,7 +493,7 @@ def furniture_uv_faces(pieces):
             g = json.loads(z.read("assets/hexpiece/" + geo.split(":", 1)[1]))["minecraft:geometry"][0]
             # (5.2.4: a hung piece leans as her wall leans: client/fleet/Furnishing's rotateX(pitch))
             m = fv.tr(*pos) @ fv.ry(np.radians(yaw)) @ fv.rx(np.radians(pitch))
-            faces = uv_faces(g, place=m, tag=f"furniture:{socket}:{piece}:")
+            faces = uv_faces(g, getattr(fv.dump, "doors", {}).get(socket), place=m, tag=f"furniture:{socket}:{piece}:")
             ptex = fv.piece_texture(z, piece, "RGBA")
             if ptex.shape != tex.shape or not np.array_equal(ptex, tex):
                 if piece not in own:
@@ -546,14 +546,14 @@ def main():
     # 5.2.0: --night[=SKYDARKEN] (her lights at night: Minecraft's lightmap, 0.2 at midnight, 1 at noon; --dark= lamps put out, --lit= stoves
     # burning, sockets by commas)
     night = None
-    extra = []
+    extra = [f"-Ddoors={opts['doors']}"] if "doors" in opts else []  # (her doors: --doors=d0:90,d1:-40 as far open)
     if "night" in opts or "--night" in sys.argv:
         light_file = os.path.join(os.path.dirname(os.path.abspath(out)), ".light-" + os.path.basename(out) + ".bin")
-        extra = [f"-Dlight={light_file}", f"-Ddark={opts.get('dark', '')}", f"-Dlit={opts.get('lit', '')}"]
+        extra += [f"-Dlight={light_file}", f"-Ddark={opts.get('dark', '')}", f"-Dlit={opts.get('lit', '')}"]
     bones_pose, _, _, hidden = fv.dump(ship, state, opts.get("fit", ""), opts.get("rig", "working"), opts.get("options", ""),
                                        opts.get("furniture", ""), extra)
     field = None
-    if extra:
+    if "night" in opts or "--night" in sys.argv:
         field = LightField(light_file)
         os.remove(light_file)
         night = (lightmap(float(opts.get("night", "0.2") or 0.2)), 15.0)

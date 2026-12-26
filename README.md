@@ -476,6 +476,9 @@ Ships are never sold: they are built. Each part is made at a crafting table, and
 - **Guns go where the captain wants them**, on every ship: with a gun's kit in hand it shows where it would stand, green where it fits, red with
   the reason where it does not. Any open deck will do, never under a roof or a stair. **Shift and the wheel** turn it, a right-click sets it.
   Sneak at a gun with empty hands: a right-click takes it up as its kit again, Shift and the wheel turn it where it stands.
+- **Every door frame takes a door**, on every ship: oak, navy with a porthole, shoji or rosewood, from the shipwright's Furniture page or the
+  crafting table. It fits its frame, one leaf or two. A right-click opens it, away from you, and shuts it; spouses, children and crew open
+  the doors on their way and shut them behind them. Sneak and right-click with an empty hand to take one down.
 - The bigger the ship, the harder she is to sink: a sloop's hull stands 450, a cutter's 520, the Emberwake Brig's 850, the Galeguard's
   1,000, the Vermilion Wyrm's 1,400 and the Breakwater's 2,000. The Pipit's stands 450, the Clover's 1,000, the Kestrel's 850, the
   Crownwake's and the Grand Clover's 1,400. A cannonball takes 40, and a plank used while sneaking aboard mends 25.

@@ -1484,6 +1484,7 @@ public class UiPreview {
             // name, hull, kind chip, scroll, hover, width, height, pressed
             {"shipyard-furniture", "cinderfin_sloop", 0, 0, "craft:1", 640, 360, null},
             {"shipyard-furniture-kind", "pirate_brig", 2, 0, "craft:0", 640, 360, "craft:0"},
+            {"shipyard-furniture-doors", "pirate_brig", 2, 0, "craft:14", 640, 360, "craft:14"},
             {"shipyard-furniture-carried", "pirate_brig", 10, 0, "craft:*", 640, 360, "craft:*"},
             {"shipyard-furniture-scrolled", "vermilion_wyrm", 0, 6, "kind:3", 640, 360, null},
             {"shipyard-furniture-full", "cinderfin_sloop", 0, 0, "craft:2", 640, 360, null},

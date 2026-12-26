@@ -48,6 +48,8 @@ public final class Dockyard {
     public static final String FOOD = "food_storage";
     /** 5.2.0: a lamp (alight unless put out: fleet/ShipLight; a right-click lights it or puts it out). */
     public static final String LAMP = "lamp";
+    /** A door (fleet/Doors). */
+    public static final String DOORS = "door";
     /** 5.1.9: the stores crates (tools/stores_crates.py): 27 to 54 slots, each climbing in place to the next. */
     public static final String STORES = "stores_storage";
     /** 5.2.5: the cabin collection's atlas, every piece's texture but those the catalogue gives one of their own. */
@@ -103,7 +105,7 @@ public final class Dockyard {
         /** A right-click does something with it (its menu, its bed, its fresh water, her reckoning): not a lamp, a seat or decoration. */
         public boolean used() {
             return switch (this.behavior) {
-                case CRAFTING, FURNACE, SMOKER, BLAST, BREWING, ANVIL, GRINDSTONE, LOOM, CARTOGRAPHY, NAVIGATION, WASHSTAND, BED, SEAT, LAMP -> true;
+                case CRAFTING, FURNACE, SMOKER, BLAST, BREWING, ANVIL, GRINDSTONE, LOOM, CARTOGRAPHY, NAVIGATION, WASHSTAND, BED, SEAT, LAMP, DOORS -> true;
                 default -> this.rows() > 0 || Decor.of(this.id) != null;
             };
         }
@@ -160,12 +162,27 @@ public final class Dockyard {
                 DeckGrid.Spot s = this.topSpot(base, under, at.turn, p);
                 return new Socket(id, base.room(), base.floorY(), s.x(), s.y(), s.z(), s.yaw(), List.of(), s.box(), at.base, under.id(), 0.0, 0.0);
             }
+            if (at.kind == DOOR) {
+                Doors.Frame d = Doors.is(p) ? Doors.frame(this, id) : null;
+                return d == null ? null : new Socket(id, d.room(), d.y(), d.x(), d.y(), d.z(), 0.0, List.of(), d.box(), null, null, 0.0, 0.0);
+            }
             DeckGrid.Floor f = this.grid.floor(at.floor);
             if (f == null) {
                 return null;
             }
             DeckGrid.Spot s = this.spot(at, p);
             return new Socket(id, f.name, f.y, s.x(), s.y(), s.z(), s.yaw(), List.of(), s.box(), null, null, 0.0, s.pitch());
+        }
+
+        private final Map<Integer, boolean[]> swings = new java.util.concurrent.ConcurrentHashMap<>();
+
+        /** Whether her own hull leaves the door in frame {@code index} room to open toward her bow, and toward her stern. */
+        boolean[] swings(int index) {
+            return this.swings.computeIfAbsent(index, i -> {
+                ShipType t = ShipTypes.get(this.ship);
+                Doors.Frame f = this.grid.doors.get(i);
+                return t == null ? new boolean[] {true, true} : new boolean[] {Doors.free(t.bare, f, Doors.FORE), Doors.free(t.bare, f, Doors.AFT)};
+            });
         }
 
         /** Where a floor's or a wall's piece stands at {@code at} (kept: her grid is as built). */
@@ -206,15 +223,20 @@ public final class Dockyard {
         }
     }
 
-    /** A socket read: its kind ({@link #FLOOR}, {@link #WALL}, {@link #TOP}), floor, squares' middle (quarters), turn or side, base. */
+    /**
+     * A socket read: its kind ({@link #FLOOR}, {@link #WALL}, {@link #TOP}, {@link #DOOR}), floor, squares' middle (quarters; a door's: its
+     * frame's number), turn or side, base.
+     */
     record Place(String id, char kind, int floor, int x, int z, int turn, String base) {
     }
 
     public static final char FLOOR = 'f';
     public static final char WALL = 'w';
     public static final char TOP = 't';
+    /** One of her door frames (fleet/Doors): {@code d<frame>}. */
+    public static final char DOOR = 'd';
 
-    /** A socket's kind ({@link #FLOOR}, {@link #WALL}, {@link #TOP}), or 0 if it is none of hers. */
+    /** A socket's kind ({@link #FLOOR}, {@link #WALL}, {@link #TOP}, {@link #DOOR}), or 0 if it is none of hers. */
     public static char kind(String id) {
         Place p = place(id);
         return p == null ? 0 : p.kind;
@@ -233,6 +255,10 @@ public final class Dockyard {
             return turn < 0 || turn >= DeckGrid.TURNS ? null : new Place(id, TOP, -1, 0, 0, turn, id.substring(0, hat));
         }
         char k = id.charAt(0);
+        if (k == DOOR) {
+            boolean number = id.length() <= 3 && id.chars().skip(1).allMatch(c -> c >= '0' && c <= '9') && (id.length() == 2 || id.charAt(1) != '0');
+            return number ? new Place(id, DOOR, -1, Integer.parseInt(id.substring(1)), 0, 0, null) : null;
+        }
         if (k != FLOOR && k != WALL) {
             return null;
         }
@@ -260,7 +286,7 @@ public final class Dockyard {
      */
     public static int[] squares(String id, Socket at) {
         Place p = place(id);
-        if (p == null || at == null || p.kind == TOP) {
+        if (p == null || at == null || p.kind == TOP || p.kind == DOOR) {
             return null;
         }
         int[] sq = DeckGrid.squaresUnder(at.envelope());
@@ -689,7 +715,11 @@ public final class Dockyard {
             return "Nothing can stand there";
         }
         if (furniture.containsKey(id) && !id.equals(ignore)) {
-            return "Taken: a " + name(furniture.get(id)) + " stands there";
+            return "Taken: a " + name(furniture.get(id)) + (at.kind == DOOR ? " hangs there" : " stands there");
+        }
+        if (at.kind == DOOR || Doors.is(p)) {
+            Doors.Frame d = Doors.is(p) ? Doors.frame(rooms, id) : null;
+            return d == null ? Doors.is(p) ? "The " + name(piece) + " hangs in a door frame" : "Only a door hangs there" : Doors.refused(rooms, furniture, d);
         }
         if (at.kind == TOP) {
             String under = furniture.get(at.base);
@@ -767,6 +797,9 @@ public final class Dockyard {
             }
         }
         String near = crowded(rooms, furniture, at, p, s.box(), ignore);
+        if (near == null && Doors.inWay(rooms, furniture, rooms.socket(furniture, id, piece), p)) {
+            return "It would stand in the way of a door";
+        }
         return near != null ? "Too near the " + name(near) : sat(rooms, furniture, at, p) ? null : "No room to sit there";
     }
 
@@ -881,6 +914,18 @@ public final class Dockyard {
         return false;
     }
 
+    /** Whether a piece at its place reaches into {@code box} (across and along about {@code x}, {@code z}, its heights in her frame). */
+    static boolean meets(Socket at, Piece p, double x, double z, double[] box) {
+        DeckGrid.Spot s = new DeckGrid.Spot(at.x(), at.y(), at.z(), at.yaw(), 0.0, at.envelope(), DeckGrid.OK);
+        DeckGrid.Spot t = new DeckGrid.Spot(x, 0.0, z, 0.0, 0.0, null, DeckGrid.OK);
+        for (double[] a : boxes(p)) {
+            if (s.y() + a[1] + 0.01 < box[4] && box[1] + 0.01 < s.y() + a[4] && touch(s, a, t, box, DeckGrid.OVER)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Whether two boxes' sides meet, each turned as its piece stands: no line along a side of either keeps them apart. */
     private static boolean touch(DeckGrid.Spot s, double[] p, DeckGrid.Spot t, double[] q, double g) {
         double a = Math.toRadians(s.yaw());
@@ -918,7 +963,8 @@ public final class Dockyard {
             if (at == null || p == null) {
                 continue;
             }
-            if (at.kind == TOP ? bears(out.get(at.base), e.getValue()) : rooms.grid.floor(at.floor) != null) {
+            if (at.kind == DOOR || Doors.is(p) ? Doors.is(p) && Doors.frame(rooms, e.getKey()) != null
+                : at.kind == TOP ? bears(out.get(at.base), e.getValue()) : rooms.grid.floor(at.floor) != null) {
                 out.put(e.getKey(), e.getValue());
             }
         }
@@ -948,7 +994,7 @@ public final class Dockyard {
     public static String turned(Rooms rooms, Map<String, String> furniture, String id, String piece, int way) {
         Place at = place(id);
         Piece p = piece(piece);
-        if (rooms == null || at == null || p == null) {
+        if (rooms == null || at == null || p == null || at.kind == DOOR) {
             return null;
         }
         int by = at.kind == WALL ? 2 : step(p);
@@ -1189,13 +1235,15 @@ public final class Dockyard {
                     }
                 }
             }
-            if (at == null) {
+            if (at == null && old.kind == DOOR) {
+                at = Doors.match(from, id, to, into, piece); // (a door to the frame nearest where it hung, or given back)
+            } else if (at == null) {
                 DeckGrid.Floor f = from.floorOf(id);
                 at = nearest(to, into, piece, was.x(), was.y(), was.z(), turn, f == null ? null : f.name,
                     place -> (ways == null || ways.lets(into, place, piece)) && (armed == null || !GunPlaces.inWay(armed, to, into, place, piece)));
             }
             if (at != null) {
-                if (ways != null) {
+                if (ways != null && old.kind != DOOR) {
                     ways.take(into, at, piece);
                 }
                 into.put(at, piece);
@@ -1249,7 +1297,7 @@ public final class Dockyard {
 
     /**
      * The piece's solid at its place (her frame), or null if it is walked over (a rug), hangs on a wall or stands on another piece (a
-     * lamp on a side table; 5.1.9: a crate on a crate is solid). Beds and seats: to their tops.
+     * lamp on a side table; 5.1.9: a crate on a crate is solid). Beds and seats: to their tops. A door's come and go (ShipType.doored).
      */
     public static Prism solid(Socket socket, Piece piece) {
         List<Prism> all = solids(socket, piece);
@@ -1262,7 +1310,7 @@ public final class Dockyard {
         double top = BED.equals(piece.behavior()) ? piece.sleepY() : SEAT.equals(piece.behavior()) ? piece.seatY() : b[4];
         boolean stacked = socket.onSocket() != null && piece.rows() > 0 && piece.behavior().equals(STORES);
         char kind = kind(socket.socket());
-        if (top - b[1] < FLAT || kind == WALL || kind == TOP && !stacked || kind == 0 && socket.y() > socket.floorY() + 0.25 && !stacked) {
+        if (top - b[1] < FLAT || kind == WALL || kind == DOOR || kind == TOP && !stacked || kind == 0 && socket.y() > socket.floorY() + 0.25 && !stacked) {
             return List.of();
         }
         List<Prism> out = new ArrayList<>();
@@ -1410,9 +1458,37 @@ public final class Dockyard {
             if (s == null || p == null) {
                 continue;
             }
-            double d = hitPiece(s, p, eye, look);
+            double d = Doors.is(p) ? hitDoor(type, rooms, s, eye, look) : hitPiece(s, p, eye, look);
             if (d >= 0.0 && d <= REACH && (best == null || d < best.distance()) && clear(type, eye, look, d, s.socket())) {
                 best = new Aim(s, d);
+            }
+        }
+        return best;
+    }
+
+    /** Where the look meets a hung door as it stands in {@code type} ({@link ShipType#doorSide}), -1 if it misses. */
+    private static double hitDoor(ShipType type, Rooms rooms, Socket socket, double[] eye, double[] look) {
+        Doors.Frame f = Doors.frame(rooms, socket.socket());
+        double best = -1.0;
+        for (Prism p : f == null ? List.<Prism>of() : Doors.solids(f, socket.socket(), type.doorSide(socket.socket()))) {
+            double u = p.met(eye[0], eye[1], eye[2], look[0] * REACH, look[1] * REACH, look[2] * REACH, 0.02);
+            if (u >= 0.0 && (best < 0.0 || u * REACH < best)) {
+                best = u * REACH;
+            }
+        }
+        return best;
+    }
+
+    /** The empty door frame the look goes through within reach and in sight, or null. */
+    private static String aimFrame(ShipType type, Rooms rooms, Map<String, String> furniture, double[] eye, double[] look) {
+        String best = null;
+        double least = REACH;
+        for (Doors.Frame f : rooms.grid.doors) {
+            double u = furniture.containsKey(f.socket()) ? -1.0
+                : Doors.solids(f, f.socket(), Doors.SHUT).get(0).met(eye[0], eye[1], eye[2], look[0] * REACH, look[1] * REACH, look[2] * REACH, 0.0);
+            if (u >= 0.0 && u * REACH < least && clear(type, eye, look, u * REACH, "")) {
+                best = f.socket();
+                least = u * REACH;
             }
         }
         return best;
@@ -1464,6 +1540,9 @@ public final class Dockyard {
         Piece p = piece(piece);
         if (rooms == null || p == null) {
             return null;
+        }
+        if (Doors.is(p)) {
+            return aimFrame(type, rooms, furniture, eye, look);
         }
         int q = step(p) == 2 ? Math.floorMod(turn, 4) : Math.floorMod(turn, DeckGrid.TURNS);
         Aim on = aimPiece(type, rooms, furniture, eye, look);
@@ -1575,6 +1654,9 @@ public final class Dockyard {
         if (p == null) {
             return "";
         }
+        if (Doors.is(p)) {
+            return "hangs in a door frame";
+        }
         if (hangs(p)) {
             int n = DeckGrid.squares(p.width());
             return "hangs on a wall of hers, " + n + (n == 1 ? " square" : " squares") + " along it";
@@ -1627,6 +1709,7 @@ public final class Dockyard {
         String name = name(p.id());
         return switch (p.behavior()) {
             case LAMP -> (dark ? "Light the " : "Put out the ") + name; // 5.2.0
+            case DOORS -> Doors.verb(p, false);
             case BED -> "Lie down in the " + name;
             case SEAT -> "Sit on the " + name; // 5.1.9
             case WASHSTAND -> "Fill a bottle or a bucket at the " + name;
@@ -1638,6 +1721,7 @@ public final class Dockyard {
     /** What a piece does, in a few words (its item's tooltip and the hint over the hotbar). */
     public static String does(Piece p) {
         return switch (p.behavior()) {
+            case DOORS -> "A door: hang it in one of her door frames and it fits it, one leaf or two; whoever lives aboard opens it and shuts it behind them";
             case BED -> twin(p) ? "A double bed: room for two to sleep in it at night and rest in it by day"
                 : "A bed: sleep in it at night, rest in it by day; two side by side are a couple's";
             case CRAFTING -> "A crafting bench";

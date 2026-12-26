@@ -120,7 +120,25 @@ public final class FleetDump {
             for (Map.Entry<String, String> e : placed.entrySet()) {
                 com.hexhaki.piece.fleet.Dockyard.Piece piece = com.hexhaki.piece.fleet.Dockyard.piece(e.getValue());
                 com.hexhaki.piece.fleet.Dockyard.Socket s = rooms.socket(placed, e.getKey());
-                out.append("F ").append(s.socket()).append(' ').append(piece.id()).append(' ').append(piece.geo()).append(' ').append(s.x()).append(' ')
+                // (a door: as far open as -Ddoors=place:degrees,... has it, below 0 toward her bow: "D place bone" and its pose)
+                com.hexhaki.piece.fleet.Doors.Frame frame = com.hexhaki.piece.fleet.Doors.frame(rooms, s.socket());
+                if (frame != null) {
+                    double angle = 0.0;
+                    for (String one : System.getProperty("doors", "").split(",")) {
+                        angle = one.startsWith(s.socket() + ":") ? Double.parseDouble(one.substring(one.indexOf(':') + 1)) : angle;
+                    }
+                    com.hexhaki.piece.fleet.Decor.Pose leaves = new com.hexhaki.piece.fleet.Decor.Pose();
+                    com.hexhaki.piece.fleet.Doors.pose(frame, angle, leaves);
+                    for (Map.Entry<String, double[]> leaf : leaves.bones.entrySet()) {
+                        out.append("D ").append(s.socket()).append(' ').append(leaf.getKey());
+                        for (double v : leaf.getValue()) {
+                            out.append(' ').append(v);
+                        }
+                        out.append('\n');
+                    }
+                }
+                out.append("F ").append(s.socket()).append(' ').append(piece.id()).append(' ')
+                    .append(frame == null ? piece.geo() : com.hexhaki.piece.fleet.Doors.geo(piece, frame)).append(' ').append(s.x()).append(' ')
                     .append(s.y()).append(' ').append(s.z()).append(' ').append(s.yaw()).append(' ').append(s.pitch()).append('\n');
             }
         }

@@ -399,6 +399,94 @@ public final class ShipType {
         }
     }
 
+    /**
+     * {@code of} with {@code more} solids that come and go (her doors), all else hers: nothing about her is measured again, so that a door
+     * opened costs next to nothing.
+     */
+    private ShipType(ShipType of, List<Prism> more) {
+        this.id = of.id;
+        this.key = of.key;
+        this.name = of.name;
+        this.design = of.design;
+        this.decksOf = of.decksOf;
+        this.bare = of.bare;
+        this.installed = of.installed;
+        this.furniture = of.furniture;
+        this.gunPlaces = of.gunPlaces;
+        this.hung = of.hung;
+        this.solids = java.util.Arrays.copyOf(of.solids, of.solids.length + more.size());
+        this.points = of.points;
+        this.guns = of.guns;
+        this.allGuns = of.allGuns;
+        this.minX = of.minX;
+        this.maxX = of.maxX;
+        this.minY = of.minY;
+        this.maxY = of.maxY;
+        this.minZ = of.minZ;
+        this.maxZ = of.maxZ;
+        this.deckY = of.deckY;
+        this.gridX = of.gridX;
+        this.gridZ = of.gridZ;
+        this.grid = of.grid.clone();
+        this.outline = of.outline;
+        this.outlineZ = of.outlineZ;
+        this.outlineY = of.outlineY;
+        this.band = of.band;
+        for (int i = 0; i < more.size(); i++) {
+            Prism p = more.get(i);
+            int at = of.solids.length + i;
+            this.solids[at] = p;
+            for (int gx = this.cellX(p.minX); gx <= this.cellX(p.maxX); gx++) {
+                for (int gz = this.cellZ(p.minZ); gz <= this.cellZ(p.maxZ); gz++) {
+                    int[] was = this.grid[gx * this.gridZ + gz];
+                    int[] now = java.util.Arrays.copyOf(was, was.length + 1);
+                    now[was.length] = at;
+                    this.grid[gx * this.gridZ + gz] = now;
+                }
+            }
+        }
+    }
+
+    /** Her hung doors (fleet/Doors): their places and the frames they stand in. */
+    public Map<String, Doors.Frame> hung = Map.of();
+    /** How each of them stands in this type ({@link #doored}); in her own type none stands at all. */
+    private Map<String, Integer> sides = Map.of();
+
+    /** How the door at {@code socket} stands: {@link Doors#SHUT}, {@link Doors#AFT} or {@link Doors#FORE}. */
+    public int doorSide(String socket) {
+        return this.sides.getOrDefault(socket, Doors.SHUT);
+    }
+
+    /** Her type with her doors as they stand ({@code open}: place to the side its leaves point; any other shut): herself if none is hung. */
+    public ShipType doored(Map<String, Integer> open) {
+        if (this.hung.isEmpty()) {
+            return this;
+        }
+        List<Prism> leaves = new ArrayList<>();
+        for (Map.Entry<String, Doors.Frame> e : this.hung.entrySet()) {
+            leaves.addAll(Doors.solids(e.getValue(), e.getKey(), open.getOrDefault(e.getKey(), Doors.SHUT)));
+        }
+        ShipType out = new ShipType(this, leaves);
+        out.sides = Map.copyOf(open);
+        return out;
+    }
+
+    /**
+     * Her type as whoever walks her decks plans their way (fleet/DeckNav): through every doorway, its door opened on the way, and round the
+     * leaves of an open door, on whichever side they can stand.
+     */
+    ShipType ajar() {
+        List<Prism> leaves = new ArrayList<>();
+        for (Map.Entry<String, Doors.Frame> e : this.hung.entrySet()) {
+            for (int side : new int[] {Doors.AFT, Doors.FORE}) {
+                if (Doors.free(this, e.getValue(), side)) {
+                    leaves.addAll(Doors.solids(e.getValue(), e.getKey(), side));
+                }
+            }
+        }
+        return leaves.isEmpty() ? this : new ShipType(this, leaves);
+    }
+
     /** Where her rail stands open for a gangway (x0, z0, x1, z1 in her frame), or null: there no rail of hers holds anybody back. */
     private double[] open;
 
@@ -414,6 +502,8 @@ public final class ShipType {
             solids.add(Prism.box("gangway/" + n++, b[0], b[1], b[2], b[3], b[4], b[5]));
         }
         ShipType out = new ShipType(t.id, solids, t.points, t.guns);
+        out.design = t.design; // (her high rails are jumped as ever while it is down)
+        out.sides = t.sides;
         double in = gangway.hingeX() - gangway.side * gangway.inboard();
         double half = com.hexhaki.piece.landing.Gangway.WIDTH * 0.5;
         out.open = new double[] {Math.min(in, gangway.footX), gangway.headZ - half, Math.max(in, gangway.footX), gangway.headZ + half};

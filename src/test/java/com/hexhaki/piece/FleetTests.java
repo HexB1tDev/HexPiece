@@ -1549,7 +1549,7 @@ public final class FleetTests {
         }
         for (String[] p : pieces) {
             String where = com.hexhaki.piece.fleet.Dockyard.where(p[0]);
-            Check.that(where.contains("square"), p[0] + " says where it goes: " + where);
+            Check.that(where.contains(p[2].equals("doors") ? "door frame" : "square"), p[0] + " says where it goes: " + where);
         }
         ShipType t = load(ShipTypes.IDS[0]);
         for (int[] size : new int[][] {{640, 360}, {427, 240}, {960, 400}}) {

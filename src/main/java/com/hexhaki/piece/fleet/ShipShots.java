@@ -169,7 +169,7 @@ public final class ShipShots {
             // (as she lay when it set out and as she lies now: a hull under way neither runs past a shot nor is run through)
             (flown ? ship.before : ship.frame).toLocal(a.f_82479_, a.f_82480_, a.f_82481_, s);
             ship.frame.toLocal(b.f_82479_, b.f_82480_, b.f_82481_, e);
-            double u = ship.type.shotMet(s[0], s[1], s[2], e[0], e[1], e[2]);
+            double u = ship.met().shotMet(s[0], s[1], s[2], e[0], e[1], e[2]);
             if (u >= 0.0 && (best < 0.0 || u < best)) {
                 best = u;
                 who[0] = ship;

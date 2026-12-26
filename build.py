@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "1.8.9"
+VERSION = "1.9.0"
 # What a release of this version is called after its number (its GitHub releases' titles; "" for none): "HexPiece 1.0.0 Experimental".
 STAGE = "Experimental"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
@@ -1441,10 +1441,17 @@ def fleet_assets():
         if clash:
             raise RuntimeError(f"Orchard pieces would overwrite others: {sorted(clash)[:5]}")
         out.update(more)
+        # and HexB1tDev's doors, one piece for each wood (tools/doors.py)
+        import doors
+        hung, door_rows, door_names, door_ids = doors.assets()
+        clash = (set(hung) & set(out)) | (set(door_ids) & (set(ids) | set(new)))
+        if clash:
+            raise RuntimeError(f"Doors would overwrite other pieces: {sorted(clash)[:5]}")
+        out.update(hung)
         catalogue = "data/hexpiece/dockyard/items.json"
-        out[catalogue] = json.dumps(json.loads(out[catalogue]) + rows, indent=1).encode()
-        lang.update(names_)
-        ids.extend(new)
+        out[catalogue] = json.dumps(json.loads(out[catalogue]) + rows + door_rows, indent=1).encode()
+        lang.update({**names_, **door_names})
+        ids.extend(new + door_ids)
         DOCKYARD_LANG.clear()
         DOCKYARD_LANG.update(lang)
         FURNITURE_IDS[:] = ids
@@ -1474,7 +1481,12 @@ def fleet_assets():
             if design:
                 seen = orchard_fleet.floor_reading(seen)
             read = deck_grid(ship, seen, told)
-            out[f"data/hexpiece/dockyard/grid/{ship}.json"] = orchard_fleet.doorways(ship, read) if design else read
+            read = orchard_fleet.doorways(ship, read) if design else read
+            # with her door frames, the same in every shell she wears (tools/doors.py)
+            frames = doors.frames(read, definitions[ship], orchard_fleet.source(ship) if design else None)
+            out[f"data/hexpiece/dockyard/grid/{ship}.json"] = doors.framed(read, frames)
+            for name in [n for n in shell_grids if n.startswith(f"data/hexpiece/dockyard/grid/{ship}__")]:
+                shell_grids[name] = doors.framed(shell_grids[name], frames)
         out.update(shell_grids)
     finally:
         pack.close()

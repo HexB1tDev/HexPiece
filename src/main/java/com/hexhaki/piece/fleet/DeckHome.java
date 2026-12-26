@@ -563,7 +563,7 @@ final class DeckHome {
                 if (node < 0 || nav.walk(node) != nav.walk(from) || what.leisure() && !fits(m, nav, node) || taken(ship, mob, nav, node)) {
                     continue;
                 }
-                double met = ship.type.wallMet(nav.nx[node], nav.ny[node] + 1.35, nav.nz[node], m[0], Math.max(m[1], nav.ny[node] + 0.5) + 0.12, m[2], 0.02);
+                double met = ship.met().wallMet(nav.nx[node], nav.ny[node] + 1.35, nav.nz[node], m[0], Math.max(m[1], nav.ny[node] + 0.5) + 0.12, m[2], 0.02);
                 if (met >= 0.0 && met < (what == Solo.STORE ? 0.45 : 0.7)) {
                     continue; // a wall of hers between
                 }
@@ -598,7 +598,7 @@ final class DeckHome {
                 continue;
             }
             Dockyard.toShip(s, f[0], f[2], at);
-            double met = ship.type.wallMet(nav.nx[node], nav.ny[node] + 1.35, nav.nz[node], at[0], s.y() + 1.35, at[2], 0.02);
+            double met = ship.met().wallMet(nav.nx[node], nav.ny[node] + 1.35, nav.nz[node], at[0], s.y() + 1.35, at[2], 0.02);
             if (met >= 0.0) {
                 continue; // a wall of hers between
             }

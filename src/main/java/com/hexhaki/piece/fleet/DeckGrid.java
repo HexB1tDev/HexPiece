@@ -140,8 +140,10 @@ public final class DeckGrid {
     public final double[] across;
     public final double unit;
     public final List<Floor> floors;
+    /** Her door frames (fleet/Doors), whether a door hangs in them or not. */
+    public final List<Doors.Frame> doors;
 
-    DeckGrid(String ship, int res, double hang, double[] heights, double[] across, double unit, List<Floor> floors) {
+    DeckGrid(String ship, int res, double hang, double[] heights, double[] across, double unit, List<Floor> floors, List<Doors.Frame> doors) {
         this.ship = ship;
         this.res = res;
         this.hang = hang;
@@ -149,6 +151,7 @@ public final class DeckGrid {
         this.across = across;
         this.unit = unit;
         this.floors = floors;
+        this.doors = doors;
     }
 
     public Floor floor(int index) {
@@ -200,7 +203,14 @@ public final class DeckGrid {
             floors.add(new Floor(floors.size(), name, ShipTypes.num(f.get("y"), name + " y"), ShipTypes.num(f.get("x0"), name + " x0"),
                 ShipTypes.num(f.get("z0"), name + " z0"), w, h, top, clear, Collections.unmodifiableMap(walls), res));
         }
-        return new DeckGrid(ship, res, hang, heights, across, unit, Collections.unmodifiableList(floors));
+        List<Doors.Frame> doors = new ArrayList<>();
+        for (Object o : root.get("doors") == null ? List.of() : ShipTypes.list(root.get("doors"), ship + " doors")) {
+            Map<String, Object> d = ShipTypes.obj(o, ship + " door");
+            double[] at = ShipTypes.vec(d.get("at"), ship + " door sill");
+            doors.add(new Doors.Frame(doors.size(), ShipTypes.str(d.get("room"), ship + " door room"), at[0], at[1], at[2],
+                ShipTypes.num(d.get("width"), ship + " door width"), ShipTypes.num(d.get("height"), ship + " door height")));
+        }
+        return new DeckGrid(ship, res, hang, heights, across, unit, Collections.unmodifiableList(floors), Collections.unmodifiableList(doors));
     }
 
     static double[] nums(Object value, String what) {

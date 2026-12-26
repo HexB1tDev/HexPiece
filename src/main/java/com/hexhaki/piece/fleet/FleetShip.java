@@ -195,6 +195,10 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     /** Her gangway (landing/Gangway), as every client draws it: its numbers, whether it is out, and since when (game ticks); empty: none. */
     static final net.minecraft.network.syncher.EntityDataAccessor<CompoundTag> GANGWAY =
         net.minecraft.network.syncher.SynchedEntityData.m_135353_(FleetShip.class, net.minecraft.network.syncher.EntityDataSerializers.f_135042_);
+    /** How her doors stand (fleet/DoorKeeper), in one word. */
+    static final net.minecraft.network.syncher.EntityDataAccessor<String> DOORS =
+        net.minecraft.network.syncher.SynchedEntityData.m_135353_(FleetShip.class, net.minecraft.network.syncher.EntityDataSerializers.f_135030_);
+    final DoorKeeper doors = new DoorKeeper(this);
     private CompoundTag gangwaySeen;
     private com.hexhaki.piece.landing.Gangway gangway;
     /** 5.3.8: the sea's own ship: her crew still to come aboard (once her walking graph is ready), and her crew aboard (their UUIDs). */
@@ -530,6 +534,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         }
         this.lit.remove(socket);
         this.dark.remove(socket);
+        this.doors.gone(socket);
         this.marks.remove(socket);
         for (net.minecraft.world.SimpleContainer b : boxes) {
             if (b instanceof Locker l) {
@@ -792,6 +797,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         tag.m_128405_("furniture_v", FURNITURE_VERSION);
         tag.m_128359_("lit", String.join(",", this.lit));
         tag.m_128359_("dark", String.join(",", this.dark)); // 5.2.0
+        tag.m_128359_("doors", this.doors.word());
         StringBuilder used = new StringBuilder();
         for (java.util.Map.Entry<String, Integer> e : this.marks.entrySet()) {
             used.append(used.length() == 0 ? "" : ";").append(e.getKey()).append('=').append(e.getValue());
@@ -1001,6 +1007,10 @@ public final class FleetShip extends Entity implements GeoAnimatable {
                 this.dark.add(socket);
             }
         }
+        if (!this.m_9236_().f_46443_) {
+            this.doors.read(tag.m_128461_("doors")); // (a client hears of them by themselves: DOORS)
+            this.tellDoors(this.doors.word());
+        }
         this.refit();
     }
 
@@ -1208,18 +1218,60 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     private ShipType plankedOf;
     private com.hexhaki.piece.landing.Gangway plankedBy;
 
-    /** Her hull as whoever walks meets it: her gangway with it while it is down (ShipType.planked). */
+    /** Her hull as whoever walks meets it: her doors as they stand, and her gangway with it while it is down (ShipType.planked). */
     public DeckMover.Hull walked() {
-        if (this.gangwayDown(0.0) < 1.0) {
+        com.hexhaki.piece.landing.Gangway g = this.gangwayDown(0.0) < 1.0 ? null : this.gangway();
+        ShipType met = this.met();
+        if (g == null && met == this.type) {
             return this.hull;
         }
-        com.hexhaki.piece.landing.Gangway g = this.gangway();
-        if (this.planked == null || this.plankedOf != this.type || this.plankedBy != g) {
-            this.plankedOf = this.type;
+        if (this.planked == null || this.plankedOf != met || this.plankedBy != g) {
+            this.plankedOf = met;
             this.plankedBy = g;
-            this.planked = new DeckMover.Hull(ShipType.planked(this.type, g), this.frame, this.m_19879_());
+            this.planked = new DeckMover.Hull(g == null ? met : ShipType.planked(met, g), this.frame, this.m_19879_());
         }
         return this.planked;
+    }
+
+    /** Her type with her doors as they stand (fleet/DoorKeeper): a shut one is a wall to feet, hands, eyes and shots. */
+    public ShipType met() {
+        if (this.m_9236_().f_46443_) {
+            this.doors.hear(this.f_19804_.m_135370_(DOORS), this.m_9236_().m_46467_());
+        }
+        return this.doors.type();
+    }
+
+    /** How her door at {@code socket} stands: {@link Doors#SHUT}, {@link Doors#AFT} or {@link Doors#FORE}. */
+    public int doorSide(String socket) {
+        return this.doors.side(socket);
+    }
+
+    /** How far it is open as it is drawn at game time {@code now} (degrees; below 0 toward her bow). */
+    public double doorAngle(String socket, double now) {
+        this.met(); // (heard of first)
+        return this.doors.angle(socket, now);
+    }
+
+    /** Her door at {@code socket} opened or shut for {@code who} (the server): null, or why not. */
+    public String useDoor(ServerLevel level, String socket, LivingEntity who) {
+        return this.doors.use(level, socket, who);
+    }
+
+    /** Whether anybody stands in her door frame at {@code socket} (no frame of hers: nobody does). */
+    public boolean inDoorway(String socket) {
+        Doors.Frame f = Doors.frame(this.rooms(), socket);
+        return f != null && this.doors.blocked(f);
+    }
+
+    /** What stood in her door frame at {@code socket} forgotten. */
+    public void unhung(String socket) {
+        if (Dockyard.kind(socket) == Dockyard.DOOR) {
+            this.doors.gone(socket);
+        }
+    }
+
+    void tellDoors(String word) {
+        this.f_19804_.m_135381_(DOORS, word);
     }
 
     /** How much further than her own reach something of hers may be met: her gangway's foot. */
@@ -1654,6 +1706,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             this.motion.anchored = true;
         }
         this.helm(level);
+        this.doors.tick(level);
         this.furnitureTick(level); // 5.1.5: her stoves and brewing tables at work, what is kept for her owner given to them
         this.motion.drag = this.age < this.slowedUntil ? ShipMotion.SLOWED : 1.0;
         this.motion.step(this.steer(level));
@@ -2552,7 +2605,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         double[] b = new double[3];
         this.frame.toLocal(ax, ay, az, a);
         this.frame.toLocal(bx, by, bz, b);
-        return this.type.upperMet(a[0], a[1], a[2], b[0], b[1], b[2], radius);
+        return this.met().upperMet(a[0], a[1], a[2], b[0], b[1], b[2], radius);
     }
 
     /** 5.3.9: one of the sea's own ships struck by a ball of {@code by}'s: with no foe yet, {@code by} is hers (she fights back). */
@@ -3005,6 +3058,15 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             st.navMovedAt = now;
             st.navLastX = l[0];
             st.navLastZ = l[2];
+        }
+        if (this.doors.comes(level, mob, nav, path, st.navIndex, l)) {
+            // a shut door it has no hands for: it waits there, and one that keeps by somebody is set down beside them as from anywhere it cannot walk
+            st.navPath = null;
+            st.navFailed = true;
+            if (owner != null && DeckLead.fetched(true, false, false, Math.sqrt(mob.m_20280_(owner)))) {
+                this.besideOwner(mob, owner, nav, level);
+            }
+            return;
         }
         int aim = nav.aim(path, st.navIndex, l[0], l[1], l[2]);
         double[] w = new double[3];
@@ -3576,6 +3638,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         this.f_19804_.m_135372_(OUTFIT, new CompoundTag()); // 5.0.4: her outfit (outfitTag), set on the server
         this.f_19804_.m_135372_(CHART, new CompoundTag()); // 5.2.1: her chart's inks (chartTick), set on the server
         this.f_19804_.m_135372_(GANGWAY, new CompoundTag());
+        this.f_19804_.m_135372_(DOORS, "");
     }
 
     @Override

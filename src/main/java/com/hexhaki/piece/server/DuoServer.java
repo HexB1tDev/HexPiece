@@ -295,7 +295,7 @@ public final class DuoServer {
         double[] b = new double[3];
         ship.frame.toLocal(x, y, z, a);
         ship.frame.toLocal(w[0], w[1] + 0.12, w[2], b);
-        double met = ship.type.wallMet(a[0], a[1], a[2], b[0], b[1], b[2], 0.02);
+        double met = ship.met().wallMet(a[0], a[1], a[2], b[0], b[1], b[2], 0.02);
         return met < 0.0 || met > 0.7;
     }
 

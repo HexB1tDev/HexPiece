@@ -14,6 +14,7 @@ import com.hexhaki.piece.duo.Duo;
 import com.hexhaki.piece.fleet.DeckGrid;
 import com.hexhaki.piece.fleet.Decks;
 import com.hexhaki.piece.fleet.Dockyard;
+import com.hexhaki.piece.fleet.Doors;
 import com.hexhaki.piece.fleet.FleetShip;
 import com.hexhaki.piece.fleet.Frame;
 import com.hexhaki.piece.fleet.FurnitureItem;
@@ -159,7 +160,7 @@ public final class FurnitureAim {
             look[1] = end[1] - eye[1];
             look[2] = end[2] - eye[2];
             int turn = turned < 0 ? Dockyard.facing(look) : turned;
-            String at = item == null ? null : Dockyard.aimTurned(s.type, rooms, s.furniture, item.piece, turn, eye, look);
+            String at = item == null ? null : Dockyard.aimTurned(s.met(), rooms, s.furniture, item.piece, turn, eye, look);
             if (at != null) {
                 ship = s.m_19879_();
                 socket = at;
@@ -173,7 +174,7 @@ public final class FurnitureAim {
                 state = why == null ? FITS : WRONG;
                 continue;
             }
-            Dockyard.Aim aim = Dockyard.aimPiece(s.type, rooms, s.furniture, eye, look);
+            Dockyard.Aim aim = Dockyard.aimPiece(s.met(), rooms, s.furniture, eye, look);
             if (aim != null) {
                 ship = s.m_19879_();
                 socket = aim.socket().socket();
@@ -199,6 +200,11 @@ public final class FurnitureAim {
     /** The words for what is aimed at: a piece in hand and its place, or, sneaking, what that does to a placed piece. */
     private static Words told(Minecraft mc, ClientLevel level, LocalPlayer p) {
         FleetShip s = target(level);
+        Dockyard.Piece hand = s == null && held(p) != null ? Dockyard.piece(held(p).piece) : null;
+        if (Doors.is(hand)) {
+            FleetShip on = Decks.aboard(p);
+            return on == null || on.natural || on.rooms() == null ? null : new Words("", "Aim at one of her door frames", false, "");
+        }
         if (s == null || s.natural) {
             return null;
         }
@@ -208,7 +214,7 @@ public final class FurnitureAim {
             return null;
         }
         if (mode == PLACE) {
-            return new Words(key, state == FITS ? "Set the " + Dockyard.name(piece) : why, state == FITS, Dockyard.hangs(one) ? "" : TURNS);
+            return new Words(key, state == FITS ? (Doors.is(one) ? "Hang the " : "Set the ") + Dockyard.name(piece) : why, state == FITS, Dockyard.hangs(one) || Doors.is(one) ? "" : TURNS);
         }
         if (!p.m_6144_()) {
             return null;
@@ -217,7 +223,7 @@ public final class FurnitureAim {
         if (one.upgradeTo() != null && (pays(p, one.id()) || !p.m_21205_().m_41619_())) {
             return pays(p, one.id()) ? new Words(key, "Make it a " + Dockyard.name(one.upgradeTo()) + ": " + costs(one.id()), true, "") : null;
         }
-        return p.m_21205_().m_41619_() ? new Words(key, "Take up the " + Dockyard.name(piece), true, TURNS) : null;
+        return p.m_21205_().m_41619_() ? new Words(key, (Doors.is(one) ? "Take down the " : "Take up the ") + Dockyard.name(piece), true, Doors.is(one) ? "" : TURNS) : null;
     }
 
     /** How a piece is turned, in words. */
@@ -226,7 +232,7 @@ public final class FurnitureAim {
     /** The piece in hand turned {@code way} (1 or -1) from how it stands now. */
     private static void turn(FurnitureItem item, int way) {
         Dockyard.Piece p = Dockyard.piece(item.piece);
-        if (p == null || Dockyard.hangs(p)) {
+        if (p == null || Dockyard.hangs(p) || Doors.is(p)) {
             return;
         }
         int by = Dockyard.STORES.equals(p.behavior()) && ship >= 0 && Dockyard.kind(socket) == Dockyard.TOP ? 4 : Dockyard.step(p);
@@ -238,7 +244,7 @@ public final class FurnitureAim {
 
     /** The placed piece looked at turned {@code way}; not faster than the server answers. */
     private static void turnPlaced(FleetShip s, int way) {
-        if (clock - turnedAt < 3L) {
+        if (clock - turnedAt < 3L || Doors.is(Dockyard.piece(piece))) {
             return;
         }
         turnedAt = clock;

@@ -391,7 +391,7 @@ public final class DuoFx {
             double[] b = new double[3];
             run.frame.toLocal(aim.f_82479_, aim.f_82480_, aim.f_82481_, a);
             run.frame.toLocal(aim.f_82479_ + arm.f_82479_, aim.f_82480_ + arm.f_82480_, aim.f_82481_ + arm.f_82481_, b);
-            double met = ship.type.wallMet(a[0], a[1], a[2], b[0], b[1], b[2], 0.16);
+            double met = ship.met().wallMet(a[0], a[1], a[2], b[0], b[1], b[2], 0.16);
             if (met > 0.0) {
                 free = Math.max(0.0, met * all - 0.08);
             }

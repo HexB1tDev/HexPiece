@@ -101,9 +101,10 @@ final class Furnishing implements GeoAnimatable {
                 chart(pose, buffers, piece.chart(), chart, chartLight(piece.chart(), at, light, lights));
             }
             pose.m_85837_(-0.5, -0.51, -0.5); // GeoObjectRenderer centres a model on a block: undone
-            com.hexhaki.piece.fleet.Decor.Pose stands = DecorFx.pose(ship, e.getKey(), piece.id(), at.yaw());
+            com.hexhaki.piece.fleet.Doors.Frame doorway = ship.type.hung.get(e.getKey());
+            com.hexhaki.piece.fleet.Decor.Pose stands = doorway == null ? DecorFx.pose(ship, e.getKey(), piece.id(), at.yaw()) : leaves(ship, e.getKey(), doorway);
             try {
-                Furnishing shown = of(lit ? piece.litGeo() : piece.geo(), piece.texture());
+                Furnishing shown = of(doorway != null ? com.hexhaki.piece.fleet.Doors.geo(piece, doorway) : lit ? piece.litGeo() : piece.geo(), piece.texture());
                 renderer.solid(shown.texture);
                 if (stands != null) {
                     stand(shown, stands, false);
@@ -124,6 +125,16 @@ final class Furnishing implements GeoAnimatable {
         renderer.light(null, null, null);
     }
 
+    private static final com.hexhaki.piece.fleet.Decor.Pose LEAVES = new com.hexhaki.piece.fleet.Decor.Pose();
+
+    /** The leaves of her door at {@code socket} as far open as they are now; {@code ship} null: a door not hung yet, shut. */
+    private static com.hexhaki.piece.fleet.Decor.Pose leaves(FleetShip ship, String socket, com.hexhaki.piece.fleet.Doors.Frame frame) {
+        LEAVES.bones.clear();
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.m_91087_();
+        com.hexhaki.piece.fleet.Doors.pose(frame, ship == null ? 0.0 : ship.doorAngle(socket, ship.m_9236_().m_46467_() + mc.m_91296_()), LEAVES);
+        return LEAVES;
+    }
+
     /** The piece in the player's hand as it would stand where they aim it, seen through: pale green where it fits, red where it does not. */
     private static void likeness(FleetShip ship, Dockyard.Rooms rooms, Dockyard.Piece piece, PoseStack pose, MultiBufferSource buffers, int light) {
         Dockyard.Socket at = piece == null ? null : Dockyard.hung(rooms.socket(ship.furniture, FurnitureAim.place(), piece.id()), piece);
@@ -138,8 +149,9 @@ final class Furnishing implements GeoAnimatable {
         }
         pose.m_85837_(-0.5, -0.51, -0.5);
         try {
-            Furnishing shown = of(piece.geo(), piece.texture());
-            com.hexhaki.piece.fleet.Decor.Pose stands = DecorFx.fresh(piece.id());
+            com.hexhaki.piece.fleet.Doors.Frame frame = com.hexhaki.piece.fleet.Doors.frame(rooms, at.socket());
+            Furnishing shown = of(frame == null ? piece.geo() : com.hexhaki.piece.fleet.Doors.geo(piece, frame), piece.texture());
+            com.hexhaki.piece.fleet.Decor.Pose stands = frame == null ? DecorFx.fresh(piece.id()) : leaves(null, at.socket(), frame);
             renderer.solid(shown.texture);
             if (FurnitureAim.fits()) {
                 renderer.tint(0.80F, 1.0F, 0.84F, 0.72F);

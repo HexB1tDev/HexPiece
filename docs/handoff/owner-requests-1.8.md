@@ -197,4 +197,12 @@ Done:
 - 38 (1.8.9): tools/orchard_fleet.py TURF: the turf's underside is her deck's planks.
 - 31 (1.8.9): the Grand Clover (tools/orchard_fleet.py: "of": clover), her own decks (ShipType.decksOf), 1,400, twelve guns; the Clover is
   traded up to her with everyone and everything in its place (Shipwright.carry with the guns' places, ShipyardServer.places).
-  Still to do next: 20's doors (input/orchard/Door_kits, Fleet/Planning/door_frames).
+- 20, the doors (1.9.0): tools/doors.py reads input/orchard/Door_kits and every hull's door frames (a design's from its plans, any other's from
+  its lintels and the brigs' jambs) into her grid ("doors"); fleet/Doors (the rules, pure; fleet/DoorsTests hangs, opens and walks every one
+  of them on all eleven hulls), fleet/DoorKeeper (a ship's doors as they stand: opened by a click or by whoever walks through, shut behind
+  them), ShipType.doored (her solids with them). A door is furniture whose place is a frame (`d0`). It opens away from whoever opens it, and
+  only to a side where one can walk on past its leaves (the binnacle before the captain's door, the Breakwater's narrow bridge). The two
+  3.1 wide bulkhead openings of the flagships stay passages.
+- 27, the stairs right under doors (looked at in 1.9.0): the six old hulls' hold doors stand under the companionway's top, and the Tern's fore
+  door half a block from its foot. One walks through all of them (DoorsTests.people); their doors open away from the stairs. The hulls
+  themselves were not changed.

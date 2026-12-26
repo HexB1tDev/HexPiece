@@ -147,6 +147,7 @@ def dump(ship, state, fit="", rig="working", options="", furniture="", extra=())
     bones, muzzles, points = {}, [], {}
     hidden = set()
     pieces = []
+    doors = {}
     seats = []
     lights = []
     aim = []
@@ -156,6 +157,9 @@ def dump(ship, state, fit="", rig="working", options="", furniture="", extra=())
             lights.append((p[1], np.array([float(x) for x in p[2:5]]), int(p[5])))
         elif p[0] == "S":  # 5.1.9: a seat: name x y z facing, where one stands up from it x y z
             seats.append((p[1], np.array([float(x) for x in p[2:5]]), float(p[5]), np.array([float(x) for x in p[6:9]])))
+        elif p[0] == "D":  # a door's leaf: place bone rx ry rz (degrees) x y z (pixels; GeckoLib's shift along x runs the other way) sx sy sz
+            v = [float(x) for x in p[3:]]
+            doors.setdefault(p[1], {})[p[2]] = [np.radians(v[0]), np.radians(v[1]), np.radians(v[2]), -v[3], v[4], v[5], v[6], v[7], v[8]]
         elif p[0] == "F":  # 5.1.6: socket piece geo x y z yaw (5.2.4: pitch)
             pieces.append((p[1], p[2], p[3], np.array([float(x) for x in p[4:7]]), float(p[7]), float(p[8]) if len(p) > 8 else 0.0))
         elif p[0] == "H":
@@ -172,6 +176,7 @@ def dump(ship, state, fit="", rig="working", options="", furniture="", extra=())
             aim.append(("ghost", p[1], [float(x) for x in p[2:10]], p[10] if len(p) > 10 else "", p[11].replace("_", " ") if len(p) > 11 else ""))
     dump.aim = aim
     dump.pieces = pieces
+    dump.doors = doors
     dump.seats = seats
     dump.lights = lights
     return bones, muzzles, points, hidden
@@ -194,7 +199,7 @@ def furniture_faces(pieces, hull=None):
             tex = piece_texture(z, piece, "RGB")
             g = json.loads(z.read("assets/hexpiece/" + geo.split(":", 1)[1]))["minecraft:geometry"][0]
             m = (np.eye(4) if hull is None else hull) @ tr(*pos) @ ry(np.radians(yaw)) @ rx(np.radians(pitch))
-            for quad, colour, normal in triangles(g, tex, {}):
+            for quad, colour, normal in triangles(g, tex, getattr(dump, "doors", {}).get(socket, {})):
                 q = (m @ np.c_[quad, np.ones(len(quad))].T).T[:, :3]
                 out.append((q, colour, m[:3, :3] @ normal))
     return out

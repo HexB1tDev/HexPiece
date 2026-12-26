@@ -102,7 +102,7 @@ public final class FurnitureServer {
             return true;
         }
         // in sight short of the piece's own box (about a block before its middle; a piece set on a wall, its wall)
-        return Dockyard.clear(ship.type, eye, new double[] {dx / d, dy / d, dz / d}, Math.max(0.0, d - 1.0), socket.socket());
+        return Dockyard.clear(ship.met(), eye, new double[] {dx / d, dy / d, dz / d}, Math.max(0.0, d - 1.0), socket.socket());
     }
 
     /** Whether {@code p} may go on using the piece {@code piece} at {@code socket} of hers (its menu stays open while true). */
@@ -142,13 +142,14 @@ public final class FurnitureServer {
         if (why == null && com.hexhaki.piece.fleet.GunPlaces.inWay(ship.type, rooms, socket.socket(), piece)) {
             why = "Too near one of her guns";
         }
-        if (why == null && standing(ship, socket, piece)) {
+        if (why == null && (standing(ship, socket, piece) || ship.inDoorway(socket.socket()))) {
             why = "Someone is standing there";
         }
         if (why != null) {
             ShipyardServer.tell(p, why);
             return;
         }
+        ship.unhung(socket.socket()); // (a door is hung shut)
         ship.furniture.put(socket.socket(), piece);
         ship.refit();
         Quests.post(p, com.hexhaki.piece.quest.Deed.FURNISH, piece, 1); // the owner's Progression list: a living space aboard
@@ -169,6 +170,9 @@ public final class FurnitureServer {
         String piece = ship.furniture.get(id);
         if (piece == null) {
             return;
+        }
+        if (Dockyard.kind(id) == Dockyard.DOOR) {
+            return; // (a door hangs as its frame does)
         }
         String why = ShipyardServer.refused(p, ship);
         if (why == null && (ship.sleepingIn(id) || ship.seated(id))) {
@@ -374,6 +378,12 @@ public final class FurnitureServer {
                 // 5.2.0: lit, or put out (her lights laid again on every client: client/fleet/ShipLights)
                 boolean alight = ship.toggleLamp(socket.socket());
                 FleetSounds.at(level, w[0], w[1] + 0.4, w[2], alight ? FleetSounds.LAMP_ON : FleetSounds.LAMP_OUT, 0.8F, 1.0F);
+            }
+            case Dockyard.DOORS -> {
+                String why = ship.useDoor(level, socket.socket(), p);
+                if (why != null) {
+                    ShipyardServer.tell(p, why);
+                }
             }
             case Dockyard.WASHSTAND -> wash(p, level, w);
             case Dockyard.NAVIGATION -> DecorServer.say(p, reckoning(ship));

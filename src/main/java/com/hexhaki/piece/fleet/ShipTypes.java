@@ -767,6 +767,7 @@ public final class ShipTypes {
         }
         t.installed = java.util.Set.copyOf(sockets);
         t.furniture = java.util.Collections.unmodifiableMap(new java.util.TreeMap<>(pieces));
+        t.hung = java.util.Collections.unmodifiableMap(Doors.hung(rooms, t.furniture));
         t.key = key;
         t.bare = bare;
         FITTED.put(key, t);

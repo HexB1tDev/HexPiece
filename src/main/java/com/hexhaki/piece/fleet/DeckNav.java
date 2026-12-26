@@ -203,8 +203,9 @@ public final class DeckNav {
         return ((long) ix << 32) ^ (iz & 0xffffffffL);
     }
 
-    /** Builds a type's graph (a second or so; pure). */
-    public static DeckNav build(ShipType t) {
+    /** Builds a type's graph (a second or so; pure): through her doors, which whoever walks there opens (ShipType.ajar). */
+    public static DeckNav build(ShipType type) {
+        ShipType t = type.ajar();
         DeckSolver solver = new DeckSolver();
         int[] cand = new int[1024];
         boolean[] seen = new boolean[Math.max(4096, t.solids.length)];

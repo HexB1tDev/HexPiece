@@ -88,6 +88,11 @@ public final class FleetSounds {
         }
     }
 
+    /** One of Minecraft's own sounds, by its name. */
+    static void own(Level level, double x, double y, double z, String name, float volume, float pitch) {
+        level.m_6263_(null, x, y, z, SoundEvent.m_262824_(new net.minecraft.resources.ResourceLocation("minecraft", name)), SoundSource.BLOCKS, volume, pitch);
+    }
+
     /** A gun's boom (heard far over the sea). */
     static void cannon(ServerLevel level, double x, double y, double z) {
         at(level, x, y, z, CANNON, 6.0F, 0.92F + level.m_213780_().m_188501_() * 0.16F);

@@ -139,7 +139,7 @@ public final class OrchardTests {
     }
 
     static List<Dockyard.Piece> grove() {
-        return Dockyard.pieces().stream().filter(p -> p.id().startsWith("grove_")).toList();
+        return Dockyard.pieces().stream().filter(p -> p.id().startsWith("grove_") && !Doors.is(p)).toList(); // (her doors: DoorsTests)
     }
 
     static void pieces() {
