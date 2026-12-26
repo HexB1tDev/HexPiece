@@ -192,6 +192,8 @@ public final class HandMoves {
     static final double[][] PHOENIX_FLAMES = {{0, 0, 0, 0, 0, 0, 0}, {2, 0.24, 0.05, -0.04, 0, -34, -20}, {4, 0.04, 0.28, -0.04, 40, 0, 0},
         {6, -0.2, 0.12, -0.12, 10, 28, 10}, {8, -0.04, -0.2, -0.24, -30, 0, 0}, {10, -0.15, 0.05, -0.4, 8, 10, 0},
         {20, -0.14, 0.05, -0.38, 7, 9, 0}, {30, 0, 0, 0, 0, 0, 0}};
+    static final double[][] PHOENIX_BURST = {{0, 0, 0, 0, 0, 0, 0}, {2, -0.04, 0.05, 0.1, -10, 10, 10}, {4, -0.14, 0.09, -0.28, 10, 8, 0}, {8, -0.13, 0.08, -0.26, 9, 8, 0},
+        {16, 0, 0, 0, 0, 0, 0}};
     static final double[][] PHOENIX_KICK = {{0, 0, 0, 0, 0, 0, 0}, {4, 0.1, 0.02, 0.08, -6, -12, -10}, {12, 0.12, 0.03, 0.09, -7, -13, -11},
         {22, 0.26, 0.06, -0.04, 0, -38, -24}, {30, 0.25, 0.05, -0.04, 0, -36, -22}, {38, 0, 0, 0, 0, 0, 0}};
     static final double[][] PUSH_END = {{0, -0.1, -0.04, -0.28, -22, 8, 0}, {3, 0.2, 0.16, -0.1, 20, -20, -20}, {12, 0, 0, 0, 0, 0, 0}};
@@ -680,6 +682,7 @@ public final class HandMoves {
             // circle and thrust, Majestic Kick's balance and fling
             case "phoenix_bullets" -> new Move(PHOENIX_BULLETS, 0.4);
             case "phoenix_blue_flames" -> new Move(PHOENIX_FLAMES, 0);
+            case "phoenix_burst" -> new Move(PHOENIX_BURST, 0.1);
             case "phoenix_majestic" -> new Move(PHOENIX_KICK, 0);
             // the Gates of Control (server/WillGates): the hand thrust down, palm to the ground, held while the seal forms
             case "will_gate" -> new Move(PALM_DOWN, 0.5);

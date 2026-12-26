@@ -259,10 +259,19 @@ public final class PhoenixRules {
     public static final int BULLETS_AT = 4;
     public static final int BULLETS = 16;
     public static final int BULLETS_LENGTH = 28;
-    /** Their cone (degrees off the look, at most), speed (blocks a tick: slow) and life (ticks). */
+    /** Their cone (degrees off the look, at most), speed (blocks a tick) and life (ticks). */
     public static final double BULLET_CONE = 26.0;
-    public static final double BULLET_SPEED = 0.55;
+    public static final double BULLET_SPEED = 0.6;
     public static final int BULLET_LIFE = 36;
+    /**
+     * Each is given a mark as it leaves: a foe, or a hurt crewmate, within {@link #BULLET_SEEK} blocks and {@link #BULLET_SIGHT} degrees of
+     * the look, one after another when there are several. It scatters for {@link #BULLET_FREE} ticks, then bends toward its mark, at most
+     * {@link #BULLET_TURN} radians a tick.
+     */
+    public static final double BULLET_SEEK = 20.0;
+    public static final double BULLET_SIGHT = 32.0;
+    public static final int BULLET_FREE = 4;
+    public static final double BULLET_TURN = 0.14;
     /** How near a body a bullet bursts on it (blocks, beyond its own half width). */
     public static final double BULLET_HIT = 0.35;
     /** Each bullet's hurt, and the most one body takes of a volley (a quick ability's budget), and its burn (seconds). */
@@ -281,6 +290,37 @@ public final class PhoenixRules {
         out[0] = r * Math.cos(a);
         out[1] = r * Math.sin(a) * 0.75;
         out[2] = 0.8 + 0.4 * rand(seed, k * 3 + 2);
+    }
+
+    /**
+     * The velocity {@code v} (3, turned in place) bent toward the point ({@code x}, {@code y}, {@code z}) off it, at most {@code most}
+     * radians, its speed kept.
+     */
+    public static void bend(double[] v, double x, double y, double z, double most) {
+        double speed = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+        double far = Math.sqrt(x * x + y * y + z * z);
+        if (speed < 1.0E-6 || far < 1.0E-6) {
+            return;
+        }
+        double dot = (v[0] * x + v[1] * y + v[2] * z) / (speed * far);
+        double angle = Math.acos(Math.max(-1.0, Math.min(1.0, dot)));
+        if (angle < 1.0E-4) {
+            return;
+        }
+        double u = Math.min(1.0, most / angle);
+        double a = Math.sin(angle);
+        double from = a < 1.0E-3 ? 1.0 - u : Math.sin((1.0 - u) * angle) / a;
+        double to = a < 1.0E-3 ? u : Math.sin(u * angle) / a;
+        double nx = v[0] / speed * from + x / far * to;
+        double ny = v[1] / speed * from + y / far * to;
+        double nz = v[2] / speed * from + z / far * to;
+        double n = Math.sqrt(nx * nx + ny * ny + nz * nz);
+        if (n < 1.0E-6) {
+            return;
+        }
+        v[0] = nx / n * speed;
+        v[1] = ny / n * speed;
+        v[2] = nz / n * speed;
     }
 
     /** A number 0..1 for {@code i} under {@code seed}, the same on every side. */
@@ -312,14 +352,33 @@ public final class PhoenixRules {
     public static final double FLAMES_PITCH = 35.0;
     public static final float FLAMES_HURT = 1.4F;
     public static final int FLAMES_EVERY = 5;
-    /** The most one body takes of it (a signature move's budget). */
+    /** The most one body takes of it, its bursting too (a signature move's budget). */
     public static final float FLAMES_CAP = 12.5F;
+    /**
+     * C again while it burns ({@link #FLAMES_READY} ticks after it left the hand): it bursts from its mouth to its end, one blast every
+     * {@link #FLAMES_STEP} blocks and {@link #FLAMES_NEXT} ticks, each {@link #FLAMES_BLAST} blocks round.
+     */
+    public static final int FLAMES_READY = 6;
+    public static final double FLAMES_STEP = 3.6;
+    public static final int FLAMES_NEXT = 2;
+    public static final double FLAMES_BLAST = 2.6;
+    public static final float FLAMES_BURST = 5.0F;
     public static final int FLAMES_FIRE = 4;
     public static final int FLAMES_COOL = 240;
 
-    /** How far the vortex reaches {@code age} ticks after its launch (blocks). */
-    public static double flamesLength(double age) {
-        return FLAMES_REACH * smooth(age / FLAMES_GROW);
+    /** How far the vortex reaches {@code age} ticks after its launch (blocks), {@code room} the way it has before a wall. */
+    public static double flamesLength(double age, double room) {
+        return Math.min(room, FLAMES_REACH * smooth(age / FLAMES_GROW));
+    }
+
+    /** How many blasts a vortex {@code length} blocks long bursts in. */
+    public static int flamesBlasts(double length) {
+        return Math.max(1, (int) Math.round(length / FLAMES_STEP));
+    }
+
+    /** How far along it the {@code k}th of them goes off. */
+    public static double flamesBlast(double length, int k) {
+        return length * (k + 0.6) / flamesBlasts(length);
     }
 
     /** Its radius {@code along} blocks from its mouth. */
@@ -372,7 +431,7 @@ public final class PhoenixRules {
     }
 
     /** The tornado: wings beaten while X is held ({@link #TWISTER_CHARGE} to charge, it takes a while), then it rises round the bird. */
-    public static final int TWISTER_CHARGE = 30;
+    public static final int TWISTER_CHARGE = 24;
     /** Held after it is charged, at most (ticks), then it ends by itself. */
     public static final int TWISTER_MOST = 100;
     public static final double TWISTER_RADIUS = 5.0;
@@ -386,14 +445,25 @@ public final class PhoenixRules {
     /** The most one body takes of it (a heavy move's budget). */
     public static final float TWISTER_CAP = 20.0F;
     public static final int TWISTER_FIRE = 3;
-    /** The stun those in it are under, renewed while they are in it (ticks). */
-    public static final int TWISTER_STUN = 12;
+    /** It walks with the phoenix in its heart, the way it looks (blocks a tick). */
+    public static final double TWISTER_DRIFT = 0.17;
+    /** The wind it draws in, charging and risen: how far out it reaches (blocks) and how hard it pulls (blocks a tick, each tick). */
+    public static final double TWISTER_WIND = 9.0;
+    public static final double TWISTER_PULL = 0.07;
+    /** Let go (or run out) it bursts: how far out (blocks), what the blast does, within the move's own most. */
+    public static final double TWISTER_BLAST = 7.0;
+    public static final float TWISTER_BURST = 6.0F;
     public static final int TWISTER_COOL = 400;
     /** Let go before it is charged: a short rest. */
     public static final int TWISTER_COOL_EARLY = 40;
     /** It grows to its size over this many ticks once charged, and falls apart over this many when it ends. */
     public static final int TWISTER_RISE_TICKS = 10;
     public static final int TWISTER_FALL_TICKS = 14;
+
+    /** How strong its wind is {@code flat} blocks out from its heart (0 to 1): full near it, nothing at its edge or in its heart. */
+    public static double twisterWind(double flat) {
+        return flat < 1.2 || flat >= TWISTER_WIND ? 0.0 : 1.0 - 0.7 * (flat - 1.2) / (TWISTER_WIND - 1.2);
+    }
 
     /** How tall the tornado stands {@code t} ticks after it formed, {@code over} ticks after it ended (-1: not yet). */
     public static double twisterShare(double t, double over) {
@@ -414,6 +484,8 @@ public final class PhoenixRules {
     /** Its flight when let go: blocks a tick, and the farthest it goes. */
     public static final double SUN_SPEED = 1.6;
     public static final double SUN_RANGE = 40.0;
+    /** C again bursts it where it flies, once it has flown this long (ticks). */
+    public static final int SUN_READY = 3;
     public static final float SUN_LEAST_DAMAGE = 10.0F;
     /** An ultimate's budget at its full size, a Mythical fruit's top. */
     public static final float SUN_DAMAGE = 38.0F;

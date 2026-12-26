@@ -41,11 +41,11 @@ public final class PhoenixKit extends FruitKit {
             + " heal).");
     // ------------------------------------------------------------------------------------------------------ the human
     public static final FruitMove BULLETS = new FruitMove("Phoenix Bullets", "[X]", 0, "phoenix_bullets",
-        "One arm pointed forward: small blue and yellow fire bullets scatter at random through a cone ahead, travelling slowly and"
-            + " setting alight whatever they strike.");
+        "One arm pointed forward: small comets of blue and yellow fire scatter through a cone ahead, then bend toward the foes in sight and"
+            + " set them alight. A hurt crewmate in sight is sought out too, and mended.");
     public static final FruitMove FLAMES = new FruitMove("Blue Flames", "[C]", 0, "phoenix_flames",
-        "The arm swung round in a circle forms a hollow vortex of blue and yellow flame lying on its side, about 15 blocks long: it drags"
-            + " everything it catches along with it to its end.");
+        "The arm swung round in a circle forms a hollow vortex of blue and yellow flame about 15 blocks long: it drags what it catches"
+            + " to its end, or to the first wall. C again sets it off, one blast after another down its whole length.");
     // ------------------------------------------------------------------------------------------------------ the half form
     public static final FruitMove KICK = new FruitMove("Majestic Kick", "[X]", 0, "phoenix_kick",
         "Half form, on the foe in sight: it is held in place while the leg becomes a talon of blue flame and falls on it foot"
@@ -54,11 +54,11 @@ public final class PhoenixKit extends FruitKit {
     public static final FruitMove RUSH = new FruitMove("Phoenix: Flame Rush", "[LMB]", 0, "phoenix_rush",
         "Full phoenix: it burns brighter and dashes about 14 blocks where it is pointed, burning everything in its way.");
     public static final FruitMove TWISTER = new FruitMove("Phoenix: Blue Tornado", "[X] hold", 0, "phoenix_twister",
-        "Full phoenix, held: the wings beat up a great tornado of blue and yellow flame that stuns everything it takes and"
-            + " spirals it up its walls.");
+        "Full phoenix, held: the wings beat up a great tornado of blue and yellow flame that draws foes in, spirals them up its walls"
+            + " and walks where the phoenix looks. Let go, it bursts and flings them out.");
     public static final FruitMove SUN = new FruitMove("Phoenix: Morning Sun", "[C] hold", 0, "phoenix_sun",
-        "Full phoenix, held: a ball of blue and yellow flame grows in the beak. Let go, it bursts in a great explosion and"
-            + " leaves the ground burning.");
+        "Full phoenix, held: a sun of blue and yellow flame grows in the beak. Let go, it flies and bursts in a great explosion, a phoenix"
+            + " of flame rising out of a large one, and leaves the ground burning. C again sets it off in the air.");
     public static final FruitMove KICK_FULL = new FruitMove("Phoenix: Majestic Kick", "[V]", 0, "phoenix_kick_full",
         "Full phoenix: as the half form's, from higher up, reared back in the air with its burning talon ahead of it: a harder kick that sends"
             + " the foe flying through blocks.");

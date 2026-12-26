@@ -16,7 +16,6 @@ import com.hexhaki.fruit.FruitServer;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CUoFx;
 import com.hexhaki.piece.phoenix.PhoenixRules;
-import com.hexhaki.piece.style.FightSounds;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -178,7 +177,7 @@ public final class PhoenixServer {
             ItoMoves.sound(player, feet, going ? com.hexhaki.piece.OwnerSounds.TORI_TRANSFORM : com.hexhaki.piece.OwnerSounds.TORI_DETRANSFORM,
                 1.0F, phase == PhoenixRules.SEMI_IN ? 1.15F : 1.0F);
             if (going) {
-                ItoMoves.sound(player, feet, FightSounds.FLAME_IGNITE, 0.9F, phase == PhoenixRules.FULL_IN ? 0.7F : 0.95F);
+                ItoMoves.sound(player, feet, com.hexhaki.piece.phoenix.ToriSounds.CATCH, 0.9F, phase == PhoenixRules.FULL_IN ? 0.8F : 1.0F);
                 ItoMoves.lightning(player, feet.m_82520_(0.0, 1.2, 0.0)); // the Conqueror's lightning off the change (Haki, Ryou)
             }
         }
@@ -352,8 +351,8 @@ public final class PhoenixServer {
         Vec3 feet = player.m_20182_();
         PieceNetwork.around(player, new S2CUoFx(REGEN, 0, player.m_19879_(), feet.f_82479_, feet.f_82480_, feet.f_82481_, 0, 0, 0, 0, 0, 0,
             0, PhoenixRules.REGEN_BURN));
-        ItoMoves.sound(player, feet, FightSounds.FLAME_IGNITE, 0.8F, 1.25F);
-        ItoMoves.sound(player, feet, FightSounds.FLAME_WHOOSH, 0.6F, 1.1F);
+        ItoMoves.sound(player, feet, com.hexhaki.piece.phoenix.ToriSounds.CATCH, 0.9F, 1.1F);
+        ItoMoves.sound(player, feet, com.hexhaki.piece.phoenix.ToriSounds.MEND, 1.2F, 0.85F);
     }
 
     // ------------------------------------------------------------------------------------------------------ the game's events

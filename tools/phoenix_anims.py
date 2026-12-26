@@ -15,6 +15,7 @@ Writes src/main/resources/assets/hexhaki/player_animation/phoenix_<name>.json, e
   (to 20), then let down;
 - phoenix_blue_flames (C, the human): the arm swung round a circle out in front (right, up, left, down) and thrust forward on 9 as the
   vortex leaves it, held while it runs, let down;
+- phoenix_burst (C again, the human): the fist shut and drawn in, then flung open as the vortex goes off;
 - phoenix_majestic (X, the half form): the right knee drawn up and the arms flung back as the leg turns to flame (to 12), the leg driven
   down and forward as a talon through the dash, straight out at the kick (22), then drawn back into the flight;
 - phoenix_semi_hover, phoenix_semi_fly, phoenix_semi_quick, phoenix_semi_fast: the half form's flight (client/phoenix/PhoenixFlight
@@ -40,6 +41,7 @@ BULLETS_END = 20
 BULLETS_LENGTH = 28
 FLAMES_AT = 9
 FLAMES_LENGTH = 30
+BURST_LENGTH = 16
 # Majestic Kick's beats (phoenix/KickScene)
 KICK_LIGHT = 10
 KICK_RISE = 34
@@ -88,8 +90,8 @@ def emote(name, duration, moves, description, stop_extra=4, whole=False):
 
 
 def bullets():
-    point = p(rightArm=arm(-90, 4, 2, -2), leftArm=arm(14, 0, -18, -24), body={"yaw": 14, "bend": 2})
-    kick = p(point, rightArm={"pitch": -96, "bend": -8}, body={"yaw": 15, "bend": 3})
+    point = p(rightArm=arm(-90, 4, 2, -2), leftArm=arm(12, 0, -14, -30), body={"yaw": 16})
+    kick = p(point, rightArm={"pitch": -99, "bend": -16}, leftArm={"pitch": 16}, body={"yaw": 19, "bend": -1})
     beats = [(0, "linear", REST), (2, "insine", p(rightArm=arm(-30, 0, 18, -40), body={"yaw": 6})), (BULLETS_AT, "outexpo", point)]
     sign = 1
     for t in range(BULLETS_AT + 2, BULLETS_END + 1, 2):
@@ -103,11 +105,11 @@ def bullets():
 
 def blue_flames():
     out_right = p(rightArm=arm(-92, 0, 30, -6), leftArm=arm(10, 0, -16, -20), body={"yaw": 10})
-    up = p(rightArm=arm(-128, 0, 6, -6), body={"yaw": 6, "bend": -4})
+    up = p(rightArm=arm(-128, 0, 6, -6), body={"yaw": 6, "bend": -2})
     in_left = p(rightArm=arm(-96, -10, -24, -8), body={"yaw": -6})
-    down = p(rightArm=arm(-62, 0, 4, -8), body={"yaw": 2, "bend": 6})
-    thrust = p(rightArm=arm(-90, 6, 4, -2), leftArm=arm(18, 0, -22, -24), body={"yaw": 18, "bend": 4})
-    held = p(thrust, rightArm={"pitch": -92}, body={"yaw": 17, "bend": 5})
+    down = p(rightArm=arm(-62, 0, 4, -8), body={"yaw": 2, "bend": 2})
+    thrust = p(rightArm=arm(-91, 6, 4, -2), leftArm=arm(20, 0, -20, -34), body={"yaw": 22, "bend": 2})
+    held = p(thrust, rightArm={"pitch": -88, "bend": -6}, body={"yaw": 19, "bend": 1})
     write_parts("phoenix_blue_flames", FLAMES_LENGTH, [
         (0, "linear", REST),
         (2, "outsine", out_right),
@@ -121,6 +123,20 @@ def blue_flames():
     ], "Tori Tori, Model: Phoenix: Blue Flames, the arm swung round a circle out in front and thrust forward as a vortex of blue flame"
        " leaves it.", ARMS)
     save("phoenix_blue_flames", source("phoenix_blue_flames"), WRITTEN["phoenix_blue_flames"]["description"])
+
+
+def burst():
+    """C again: the hand still out toward the vortex, its fist shut and drawn in, then flung open as the vortex goes off along itself."""
+    shut = p(rightArm=arm(-72, -8, 8, -78), leftArm=arm(8, 0, -12, -22), body={"yaw": -8})
+    flung = p(rightArm=arm(-94, 6, 14, -2), leftArm=arm(18, 0, -20, -30), body={"yaw": 16, "bend": -1})
+    write_parts("phoenix_burst", BURST_LENGTH, [
+        (0, "linear", REST),
+        (2, "outsine", shut),
+        (4, "outexpo", flung),
+        (8, "linear", p(flung, rightArm={"pitch": -91})),
+        (BURST_LENGTH, "inoutsine", REST),
+    ], "Tori Tori, Model: Phoenix: Blue Flames set off, the fist shut and drawn in, then flung open.", ARMS)
+    save("phoenix_burst", source("phoenix_burst"), WRITTEN["phoenix_burst"]["description"])
 
 
 # the half form in the air: the legs hanging together, the arms riding back with the wings
@@ -224,6 +240,7 @@ def flight():
 def main():
     bullets()
     blue_flames()
+    burst()
     majestic()
     flight()
     names = sorted(n for n in WRITTEN if n.startswith("phoenix_"))

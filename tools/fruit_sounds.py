@@ -315,6 +315,47 @@ FRUITS = {
         "piece.horo.network": ({"network1": 1.0}, 1.0, 32),
     }),
     # iron: saws, scrap snapping to a magnet, sparks, a rocket's fire (Damned Punk's own recordings are played as they are: tools/owner_sounds.py)
+    "tori": ({
+        # fire caught; a small shot of it; the vortex let go; a blast along it; a blow's burst
+        "catch": (MOVE, 0, 0.3, [layer("mend_1", 0.04, 0.9, speed=1.2), layer("shot_1", 0.0, 0.5, -3.0, 0.02, speed=0.85)]),
+        "shot1": (SMALL, 0, 0.15, [layer("shot_1", 0.0, 0.45, speed=1.1)]),
+        "shot2": (SMALL, 0, 0.15, [layer("shot_1", 0.0, 0.45, speed=1.28), layer("rush_1", 0.1, 0.5, -8.0, speed=1.4)]),
+        "vortex": (BLAST, 0, 0.7, [layer("vortex_1", 0.0, 2.3), layer("rush_1", 0.0, 0.9, -5.0, speed=0.75)]),
+        "burst1": (BLAST, 0, 0.5, [layer("mera/blast_2", 0.0, 1.4, low=-3.0), layer("shot_1", 0.0, 0.5, -2.0, speed=0.8)]),
+        "burst2": (BLAST, 0, 0.5, [layer("mera/blast_1", 0.24, 1.6), layer("shot_1", 0.0, 0.5, -2.0, speed=0.72)]),
+        "hit1": (SMALL, 0, 0.2, [layer("talon_1", 0.0, 0.6, low=-4.0, speed=1.2)]),
+        "hit2": (SMALL, 0, 0.2, [layer("talon_1", 0.0, 0.6, low=-4.0, speed=1.35), layer("shot_1", 0.0, 0.4, -5.0)]),
+        # the wings: one beat of them; the dash; the tornado's roar
+        "wing1": (MOVE, 0, 0.3, [layer("wing_1", 0.02, 0.9, low=-2.0), layer("rush_1", 0.0, 0.7, -8.0, speed=0.8)]),
+        "wing2": (MOVE, 0, 0.3, [layer("wing_1", 0.02, 0.9, low=-2.0, speed=0.9), layer("rush_1", 0.0, 0.7, -9.0, speed=0.7)]),
+        "rush1": (MOVE, 0, 0.3, [layer("rush_1", 0.0, 0.95), layer("wing_1", 0.02, 0.7, -4.0)]),
+        "rush2": (MOVE, 0, 0.3, [layer("rush_1", 0.0, 0.95, speed=0.9), layer("vortex_1", 0.2, 1.0, -8.0, speed=1.3)]),
+        "tornado": (LOOP, 0.5, 0, [layer("tornado_1", low=-3.0)]),
+        # the talon's blow: its thud, the flames bursting off it, the blast behind it
+        "talon": (BLAST, 0, 0.8, [layer("talon_1", 0.0, 1.1), layer("owner:explosion", 0.1, 2.0, -5.0, 0.02), layer("mera/blast_2", 0.0, 1.6, -5.0, 0.02)]),
+        # Morning Sun: burning in the beak, let go, bursting; the phoenix's own cry as it rises out of it; flames that mend
+        "ball": (LOOP, 0.5, 0, [layer("mera/sun_1", low=-4.0), layer("tornado_1", 0.0, None, -11.0, speed=0.8)]),
+        "sun": (BLAST, 0, 0.5, [layer("rush_1", 0.0, 0.95, speed=0.7), layer("gather_1", 0.8, 2.0, -3.0), layer("shot_1", 0.0, 0.5, -3.0, speed=0.6)]),
+        "boom1": (BLAST, 0, 1.6, [layer("owner:explosion", 0.06, 4.2, -1.0), layer("mera/nova_1", 0.0, 3.6, -2.0, low=-4.0), layer("vortex_1", 0.0, 2.2, -8.0, 0.25, speed=0.8)]),
+        "boom2": (BLAST, 0, 1.6, [layer("owner:explosion", 0.06, 4.2, -1.0, speed=1.06), layer("mera/blast_1", 0.24, 2.2, -2.0, speed=0.8), layer("vortex_1", 0.0, 2.2, -8.0, 0.3, speed=0.72)]),
+        "cry": (MOVE, 0, 0.4, [layer("cry_1", 0.0, 1.4, below=5200.0, fin=0.03, speed=0.86)]),
+        "mend": (SMALL, 0, 0.3, [layer("mend_1", 0.0, 0.95)]),
+    }, {
+        "piece.tori.catch": ({"catch": 1.0}, 1.0, 32),
+        "piece.tori.shot": ({"shot1": 1.0, "shot2": 1.0}, 0.9, 24),
+        "piece.tori.vortex": ({"vortex": 1.0}, 1.0, 40),
+        "piece.tori.burst": ({"burst1": 1.0, "burst2": 1.0}, 1.0, 48),
+        "piece.tori.hit": ({"hit1": 1.0, "hit2": 1.0}, 0.9, 24),
+        "piece.tori.wing": ({"wing1": 1.0, "wing2": 1.0}, 1.0, 40),
+        "piece.tori.rush": ({"rush1": 1.0, "rush2": 1.0}, 1.0, 40),
+        "piece.tori.tornado": ({"tornado": 1.0}, 0.9, 48),
+        "piece.tori.talon": ({"talon": 1.0}, 1.0, 64),
+        "piece.tori.ball": ({"ball": 1.0}, 0.8, 40),
+        "piece.tori.sun": ({"sun": 1.0}, 1.0, 56),
+        "piece.tori.boom": ({"boom1": 1.0, "boom2": 1.0}, 1.0, 96),
+        "piece.tori.cry": ({"cry": 1.0}, 0.8, 72),
+        "piece.tori.mend": ({"mend": 1.0}, 0.7, 24),
+    }),
     "jiki": ({
         "saw1": (MOVE, 0, 0.25, [layer("saw_1", 0.0, 0.8, low=-4.0), layer("clank_1", 0.0, 0.25, -7.0, speed=1.3)]),
         "saw2": (MOVE, 0, 0.25, [layer("saw_1", 0.05, 0.85, low=-4.0, speed=0.9), layer("scrap_1", 0.1, 0.35, -8.0)]),
@@ -480,10 +521,10 @@ def run(a, speed):
 
 
 def take(fruit, name):
-    """A take's file; {owner:} one of the finished recordings (tools/owner_sounds.py)."""
+    """A take's file; {owner:} one of the finished recordings (tools/owner_sounds.py), {fruit/take} another fruit's take."""
     if name.startswith(OWNER):
         return os.path.join(ASSETS, "sounds", "piece", "owner", name[len(OWNER):] + ".ogg")
-    return os.path.join(TAKES, fruit, name + ".mp3")
+    return os.path.join(TAKES, *([] if "/" in name else [fruit]), name + ".mp3")
 
 
 def mixed(fruit, layers, loop):
@@ -507,7 +548,7 @@ def make(fruit):
     for f in os.listdir(into):
         if f.endswith(".ogg") and f[:-4] not in clips:
             os.remove(os.path.join(into, f))
-    takes = sorted({one["take"] for _, _, _, layers in clips.values() for one in layers if not one["take"].startswith(OWNER)})
+    takes = sorted({one["take"] for _, _, _, layers in clips.values() for one in layers if not one["take"].startswith(OWNER) and "/" not in one["take"]})
     kept = {f[:-4] for f in os.listdir(os.path.join(TAKES, fruit)) if f.endswith(".mp3")}
     if kept != set(takes):
         raise SystemExit(f"input/sounds/{fruit}: missing {sorted(set(takes) - kept)}, used by nothing {sorted(kept - set(takes))}")

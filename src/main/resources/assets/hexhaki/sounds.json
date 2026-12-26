@@ -7075,5 +7075,163 @@
         "attenuation_distance": 24
       }
     ]
+  },
+  "piece.tori.catch": {
+    "subtitle": "subtitles.hexhaki.piece.tori.catch",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/tori/catch",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.tori.shot": {
+    "subtitle": "subtitles.hexhaki.piece.tori.shot",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/tori/shot1",
+        "volume": 0.9,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/tori/shot2",
+        "volume": 0.9,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.tori.vortex": {
+    "subtitle": "subtitles.hexhaki.piece.tori.vortex",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/tori/vortex",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "piece.tori.burst": {
+    "subtitle": "subtitles.hexhaki.piece.tori.burst",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/tori/burst1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "hexhaki:piece/tori/burst2",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "piece.tori.hit": {
+    "subtitle": "subtitles.hexhaki.piece.tori.hit",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/tori/hit1",
+        "volume": 0.9,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/tori/hit2",
+        "volume": 0.9,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.tori.wing": {
+    "subtitle": "subtitles.hexhaki.piece.tori.wing",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/tori/wing1",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "hexhaki:piece/tori/wing2",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "piece.tori.rush": {
+    "subtitle": "subtitles.hexhaki.piece.tori.rush",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/tori/rush1",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "hexhaki:piece/tori/rush2",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "piece.tori.tornado": {
+    "subtitle": "subtitles.hexhaki.piece.tori.tornado",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/tori/tornado",
+        "volume": 0.9,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "piece.tori.talon": {
+    "subtitle": "subtitles.hexhaki.piece.tori.talon",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/tori/talon",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.tori.ball": {
+    "subtitle": "subtitles.hexhaki.piece.tori.ball",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/tori/ball",
+        "volume": 0.8,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "piece.tori.sun": {
+    "subtitle": "subtitles.hexhaki.piece.tori.sun",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/tori/sun",
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "piece.tori.boom": {
+    "subtitle": "subtitles.hexhaki.piece.tori.boom",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/tori/boom1",
+        "attenuation_distance": 96
+      },
+      {
+        "name": "hexhaki:piece/tori/boom2",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "piece.tori.cry": {
+    "subtitle": "subtitles.hexhaki.piece.tori.cry",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/tori/cry",
+        "volume": 0.8,
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "piece.tori.mend": {
+    "subtitle": "subtitles.hexhaki.piece.tori.mend",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/tori/mend",
+        "volume": 0.7,
+        "attenuation_distance": 24
+      }
+    ]
   }
 }

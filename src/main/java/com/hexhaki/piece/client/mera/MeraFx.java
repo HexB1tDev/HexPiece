@@ -72,22 +72,24 @@ public final class MeraFx {
     /** Where the ground is at each of the places a fire left burning stands at: nothing burns in water, in a wall or over an edge. */
     static double[] ground(Vec3 at, double radius, int seed) {
         double[] heights = new double[MeraArt.fieldPlaces(radius)];
-        ClientLevel level = Minecraft.m_91087_().f_91073_;
         for (int k = 0; k < heights.length; k++) {
-            heights[k] = Double.NaN;
             double[] p = MeraArt.fieldPlace(seed, k, radius);
-            Vec3 on = at.m_82520_(Math.cos(p[0]) * p[1], 0.0, Math.sin(p[0]) * p[1]);
-            BlockHitResult hit = level == null ? null : level.m_45547_(new ClipContext(on.m_82520_(0, FIELD_UP, 0), on.m_82520_(0, -FIELD_DOWN, 0),
-                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, null));
-            if (hit != null && hit.m_6662_() == HitResult.Type.BLOCK) {
-                Vec3 g = hit.m_82450_();
-                double h = g.f_82480_ - at.f_82480_;
-                if (h < FIELD_UP - 0.05 && level.m_6425_(BlockPos.m_274561_(g.f_82479_, g.f_82480_ + 0.3, g.f_82481_)).m_76178_()) {
-                    heights[k] = h;
-                }
-            }
+            heights[k] = floor(at.m_82520_(Math.cos(p[0]) * p[1], 0.0, Math.sin(p[0]) * p[1]));
         }
         return heights;
+    }
+
+    /** How high over {@code on} the ground fire can stand on there is; no number in water, in a wall or over an edge. */
+    public static double floor(Vec3 on) {
+        ClientLevel level = Minecraft.m_91087_().f_91073_;
+        BlockHitResult hit = level == null ? null : level.m_45547_(new ClipContext(on.m_82520_(0, FIELD_UP, 0), on.m_82520_(0, -FIELD_DOWN, 0),
+            ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, null));
+        if (hit == null || hit.m_6662_() != HitResult.Type.BLOCK) {
+            return Double.NaN;
+        }
+        Vec3 g = hit.m_82450_();
+        double h = g.f_82480_ - on.f_82480_;
+        return h < FIELD_UP - 0.05 && level.m_6425_(BlockPos.m_274561_(g.f_82479_, g.f_82480_ + 0.3, g.f_82481_)).m_76178_() ? h : Double.NaN;
     }
 
     /** A firefly's first step, shortened so that it hangs short of the block it would be scattered into. */

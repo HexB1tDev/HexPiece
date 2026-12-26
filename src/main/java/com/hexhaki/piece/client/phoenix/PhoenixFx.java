@@ -19,6 +19,7 @@ import com.hexhaki.piece.phoenix.KickScene;
 import com.hexhaki.piece.phoenix.PhoenixArt;
 import com.hexhaki.piece.phoenix.PhoenixRig;
 import com.hexhaki.piece.phoenix.PhoenixRules;
+import com.hexhaki.piece.phoenix.ToriSounds;
 import com.hexhaki.piece.server.PhoenixMoves;
 import com.hexhaki.piece.server.PhoenixServer;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -109,6 +110,7 @@ public final class PhoenixFx {
         long twisterUp = -1;
         long twisterOver = -1;
         Vec3 twisterFoot = Vec3.f_82478_;
+        Vec3 twisterFootO = Vec3.f_82478_;
         long sunStart = -1;
 
         Entry() {
@@ -227,13 +229,54 @@ public final class PhoenixFx {
     record Shot(Vec3 from, Vec3 v, long born, int life, double charge, int seed) {
     }
 
+    /** One fire bullet, flown here as the server flies it: straight on, then bent to its mark (PhoenixRules.bend). */
+    static final class Bullet {
+        final long born;
+        final int life;
+        final int mark;
+        final int seed;
+        Vec3 at;
+        Vec3 atO;
+        Vec3 v;
+
+        Bullet(Vec3 at, Vec3 v, long born, int life, int mark, int seed) {
+            this.at = at;
+            this.atO = at;
+            this.v = v;
+            this.born = born;
+            this.life = life;
+            this.mark = mark;
+            this.seed = seed;
+        }
+
+        void tick(ClientLevel level) {
+            Entity body = this.mark < 0 || clock - this.born < PhoenixRules.BULLET_FREE ? null : level.m_6815_(this.mark);
+            if (body != null && body.m_6084_()) {
+                double[] to = {this.v.f_82479_, this.v.f_82480_, this.v.f_82481_};
+                Vec3 off = body.m_20182_().m_82520_(0.0, body.m_20206_() * 0.5, 0.0).m_82546_(this.at);
+                PhoenixRules.bend(to, off.f_82479_, off.f_82480_, off.f_82481_, PhoenixRules.BULLET_TURN);
+                this.v = new Vec3(to[0], to[1], to[2]);
+            }
+            this.atO = this.at;
+            this.at = this.at.m_82549_(this.v);
+        }
+    }
+
     record Burst(Vec3 at, Vec3 way, double size, long born, int seed) {
     }
 
-    record Vortex(Vec3 at, Vec3 way, Vec3 u, Vec3 v, long born, int seed) {
+    record Vortex(Vec3 at, Vec3 way, Vec3 u, Vec3 v, double room, long born, int seed) {
+    }
+
+    /** A vortex set off: its blasts one after another along it. */
+    record Chain(Vec3 at, Vec3 way, double length, long born, int seed) {
     }
 
     record Boom(Vec3 at, double radius, long born, int seed) {
+    }
+
+    /** The flames left on the floor, and the floor's height at each of their places. */
+    record Pool(Vec3 at, double radius, long born, int seed, double[] heights) {
     }
 
     record Mend(Vec3 at, double height, long born, int seed) {
@@ -247,13 +290,15 @@ public final class PhoenixFx {
 
     static final Map<Integer, Entry> ENTRIES = new HashMap<>();
     static final Map<Integer, Kick> KICKS = new HashMap<>();
-    static final Map<Integer, Shot> BULLETS = new HashMap<>();
+    static final Map<Integer, Bullet> BULLETS = new HashMap<>();
     static final Map<Integer, Shot> SUNS = new HashMap<>();
     static final List<Burst> BURSTS = new ArrayList<>();
     static final List<Burst> KICK_HITS = new ArrayList<>();
     static final List<Vortex> VORTICES = new ArrayList<>();
     static final List<Boom> BOOMS = new ArrayList<>();
-    static final List<Boom> POOLS = new ArrayList<>();
+    static final List<Pool> POOLS = new ArrayList<>();
+    static final List<Chain> CHAINS = new ArrayList<>();
+    static final List<Boom> SCATTERS = new ArrayList<>();
     static final List<Mend> MENDS = new ArrayList<>();
     static final List<Regen> REGENS = new ArrayList<>();
     static final List<Change> CHANGES = new ArrayList<>();
@@ -331,7 +376,7 @@ public final class PhoenixFx {
             }
             case PhoenixMoves.BULLET -> {
                 if (BULLETS.size() < MOST * 2) {
-                    BULLETS.put(m.id(), new Shot(at, a, clock, m.ticks(), 0.0, m.id()));
+                    BULLETS.put(m.id(), new Bullet(at, a, clock, m.ticks(), Math.round(m.bx()), m.id()));
                 }
             }
             case PhoenixMoves.BULLET_END -> {
@@ -342,7 +387,11 @@ public final class PhoenixFx {
             case PhoenixMoves.FLAMES -> {
                 Vec3 way = unit(a);
                 Vec3 u = Math.abs(way.f_82480_) > 0.95 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0).m_82537_(way).m_82541_();
-                add(VORTICES, new Vortex(at, way, u, way.m_82537_(u).m_82541_(), clock, m.id()));
+                add(VORTICES, new Vortex(at, way, u, way.m_82537_(u).m_82541_(), m.bx(), clock, m.id()));
+            }
+            case PhoenixMoves.FLAMES_BURST -> {
+                VORTICES.removeIf(v -> v.seed() == m.id());
+                add(CHAINS, new Chain(at, unit(a), m.bx(), clock, m.id()));
             }
             case PhoenixMoves.KICK -> {
                 if (m.id() < 0) {
@@ -375,10 +424,17 @@ public final class PhoenixFx {
                         e.twisterUp = clock;
                         e.twisterOver = -1;
                         e.twisterFoot = at;
+                        e.twisterFootO = at;
+                        long up = clock;
+                        com.hexhaki.piece.client.LoopSound.play(ToriSounds.TORNADO, body(m.user()), 2.2F, 0.9F, true, true, 3.0,
+                            () -> e.twisterUp == up && e.twisterOver < 0);
                     } else {
                         e.gatherStart = -1;
-                        if (e.twisterUp >= 0) {
+                        if (e.twisterUp >= 0 && e.twisterOver < 0) {
                             e.twisterOver = clock;
+                            if (m.size() > 0.05F) {
+                                add(SCATTERS, new Boom(e.twisterFoot, m.size(), clock, ++seeds));
+                            }
                         }
                     }
                 }
@@ -386,6 +442,11 @@ public final class PhoenixFx {
             case PhoenixMoves.SUN -> {
                 if (e != null) {
                     e.sunStart = m.id() == 1 ? clock : -1;
+                    if (m.id() == 1) {
+                        long from = clock;
+                        com.hexhaki.piece.client.LoopSound.rising(ToriSounds.BALL, body(m.user()), 1.6F,
+                            () -> 0.75 + 0.45 * PhoenixRules.sunCharge(clock - from), 2.0, () -> e.sunStart == from);
+                    }
                 }
             }
             case PhoenixMoves.SUN_SHOT -> {
@@ -397,13 +458,24 @@ public final class PhoenixFx {
                 SUNS.remove(m.id());
                 add(BOOMS, new Boom(at, m.size(), clock, m.id()));
                 if (m.bx() > 0.0F) {
-                    add(POOLS, new Boom(at.m_82520_(0.0, -m.by(), 0.0), m.bx(), clock, m.id() + 1));
+                    Vec3 floor = at.m_82520_(0.0, -m.by(), 0.0);
+                    double[] heights = new double[PhoenixArt.places(m.bx())];
+                    for (int k = 0; k < heights.length; k++) {
+                        double[] p = PhoenixArt.place(m.id() + 1, k, m.bx());
+                        heights[k] = com.hexhaki.piece.client.mera.MeraFx.floor(floor.m_82520_(p[0], 0.0, p[1]));
+                    }
+                    add(POOLS, new Pool(floor, m.bx(), clock, m.id() + 1, heights));
                 }
             }
             case PhoenixMoves.MEND -> add(MENDS, new Mend(at, m.size(), clock, ++seeds));
             default -> {
             }
         }
+    }
+
+    private static Entity body(int id) {
+        ClientLevel level = Minecraft.m_91087_().f_91073_;
+        return level == null ? null : level.m_6815_(id);
     }
 
     /** A form's phase begun (or told again): the form seen, its change's fire, one's own flight kept. */
@@ -462,6 +534,10 @@ public final class PhoenixFx {
             Kick k = KICKS.get(en.getKey());
             boolean aimed = e.sunStart >= 0 || k != null && k.full && k.time(0.0F) < KickScene.OVER;
             e.level += ((aimed ? 1.0 : 0.0) - e.level) * 0.35;
+            e.twisterFootO = e.twisterFoot;
+            if (e.twisterUp >= 0 && e.twisterOver < 0) {
+                e.twisterFoot = player.m_20182_(); // the tornado goes where the phoenix in its heart goes, and falls where it ended
+            }
         }
         keepAloft(minecraft);
         for (Kick k : KICKS.values()) {
@@ -470,7 +546,12 @@ public final class PhoenixFx {
         }
         KICKS.values().removeIf(k -> k.time(0.0F) > KickScene.OVER + 10);
         cinema(minecraft);
-        BULLETS.values().removeIf(b -> clock - b.born() > b.life());
+        for (Bullet b : BULLETS.values()) {
+            b.tick(level);
+        }
+        BULLETS.values().removeIf(b -> clock - b.born > b.life);
+        CHAINS.removeIf(c -> clock - c.born() > PhoenixArt.chainLife(c.length()));
+        SCATTERS.removeIf(b -> clock - b.born() > PhoenixArt.SCATTER_LIFE);
         SUNS.values().removeIf(b -> clock - b.born() > b.life() + 2);
         BURSTS.removeIf(b -> clock - b.born() > PhoenixArt.BURST_LIFE);
         KICK_HITS.removeIf(b -> clock - b.born() > PhoenixArt.KICK_LIFE);
@@ -1209,6 +1290,8 @@ public final class PhoenixFx {
         VORTICES.clear();
         BOOMS.clear();
         POOLS.clear();
+        CHAINS.clear();
+        SCATTERS.clear();
         MENDS.clear();
         REGENS.clear();
         CHANGES.clear();
@@ -1218,7 +1301,7 @@ public final class PhoenixFx {
 
     static boolean empty() {
         if (!(KICKS.isEmpty() && BULLETS.isEmpty() && SUNS.isEmpty() && BURSTS.isEmpty() && KICK_HITS.isEmpty() && VORTICES.isEmpty()
-            && BOOMS.isEmpty() && POOLS.isEmpty() && MENDS.isEmpty() && REGENS.isEmpty() && CHANGES.isEmpty())) {
+            && BOOMS.isEmpty() && POOLS.isEmpty() && CHAINS.isEmpty() && SCATTERS.isEmpty() && MENDS.isEmpty() && REGENS.isEmpty() && CHANGES.isEmpty())) {
             return false;
         }
         for (Entry e : ENTRIES.values()) {
@@ -1268,12 +1351,10 @@ public final class PhoenixFx {
         double cy = cam.f_82480_;
         double cz = cam.f_82481_;
         double now = clock + partial;
-        for (Shot b : BULLETS.values()) {
-            double age = now - b.born();
-            Vec3 at = b.from().m_82549_(b.v().m_82490_(age));
+        for (Bullet b : BULLETS.values()) {
+            Vec3 at = lerp(b.atO, b.at, partial);
             if (!far(at, cam)) {
-                PhoenixArt.bullet(SINK, at.f_82479_ - cx, at.f_82480_ - cy, at.f_82481_ - cz, b.v().f_82479_, b.v().f_82480_, b.v().f_82481_, age,
-                    b.seed());
+                PhoenixArt.bullet(SINK, at.f_82479_ - cx, at.f_82480_ - cy, at.f_82481_ - cz, b.v.f_82479_, b.v.f_82480_, b.v.f_82481_, now - b.born, b.seed);
             }
         }
         for (Burst b : BURSTS) {
@@ -1286,7 +1367,18 @@ public final class PhoenixFx {
             if (!far(v.at(), cam)) {
                 PhoenixArt.vortex(SINK, v.at().f_82479_ - cx, v.at().f_82480_ - cy, v.at().f_82481_ - cz, v.way().f_82479_, v.way().f_82480_,
                     v.way().f_82481_, v.u().f_82479_, v.u().f_82480_, v.u().f_82481_, v.v().f_82479_, v.v().f_82480_, v.v().f_82481_,
-                    now - v.born(), v.seed());
+                    PhoenixRules.flamesLength(now - v.born(), v.room()), now - v.born(), v.seed());
+            }
+        }
+        for (Chain c : CHAINS) {
+            if (!far(c.at(), cam)) {
+                PhoenixArt.chain(SINK, c.at().f_82479_ - cx, c.at().f_82480_ - cy, c.at().f_82481_ - cz, c.way().f_82479_, c.way().f_82480_, c.way().f_82481_,
+                    c.length(), now - c.born(), c.seed());
+            }
+        }
+        for (Boom b : SCATTERS) {
+            if (!far(b.at(), cam)) {
+                PhoenixArt.scatter(SINK, b.at().f_82479_ - cx, b.at().f_82480_ - cy, b.at().f_82481_ - cz, b.radius(), now - b.born(), b.seed());
             }
         }
         for (Kick k : KICKS.values()) {
@@ -1311,9 +1403,9 @@ public final class PhoenixFx {
                 PhoenixArt.boom(SINK, b.at().f_82479_ - cx, b.at().f_82480_ - cy, b.at().f_82481_ - cz, b.radius(), now - b.born(), b.seed());
             }
         }
-        for (Boom p : POOLS) {
+        for (Pool p : POOLS) {
             if (!far(p.at(), cam)) {
-                PhoenixArt.pool(SINK, p.at().f_82479_ - cx, p.at().f_82480_ - cy, p.at().f_82481_ - cz, p.radius(), now - p.born(), p.seed());
+                PhoenixArt.pool(SINK, p.at().f_82479_ - cx, p.at().f_82480_ - cy, p.at().f_82481_ - cz, p.radius(), now - p.born(), p.seed(), p.heights());
             }
         }
         for (Mend m : MENDS) {
@@ -1382,7 +1474,7 @@ public final class PhoenixFx {
             if (over > PhoenixRules.TWISTER_FALL_TICKS || up > PhoenixRules.TWISTER_MOST + PhoenixRules.TWISTER_FALL_TICKS + 20) {
                 e.twisterUp = -1;
             } else {
-                Vec3 foot = e.twisterFoot.m_82549_(feet.m_82546_(e.twisterFoot).m_82490_(0.5)).m_82520_(0.0, -1.5, 0.0);
+                Vec3 foot = lerp(e.twisterFootO, e.twisterFoot, partial).m_82520_(0.0, -0.4, 0.0);
                 PhoenixArt.twister(SINK, foot.f_82479_ - cx, foot.f_82480_ - cy, foot.f_82481_ - cz, up, over, id * 7);
             }
         }

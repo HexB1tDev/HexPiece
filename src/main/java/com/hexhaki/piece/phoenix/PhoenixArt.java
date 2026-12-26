@@ -84,15 +84,15 @@ public final class PhoenixArt {
     public static void bullet(FireMesh.Sink sink, double x, double y, double z, double vx, double vy, double vz, double age, int seed) {
         double in = smooth(age / 2.0);
         double flick = 0.85 + 0.15 * Math.sin(age * 1.7 + seed);
-        flame(sink, x, y, z, 0.15 * in * flick, -vx, -vy, -vz, 1.6, 0.35, 0.8, 0.95, age, seed);
-        flame(sink, x, y, z, 0.075 * in, -vx, -vy, -vz, 0.8, 0.2, 0.95, 1.0, age, seed + 3);
+        flame(sink, x, y, z, 0.25 * in * flick, vx, vy, vz, 2.2, 0.45, 0.66, 0.95, age, seed); // blue, its tail drawn out behind it
+        flame(sink, x + vx * 0.2, y + vy * 0.2, z + vz * 0.2, 0.15 * in, vx, vy, vz, 1.0, 0.2, 0.95, 1.0, age, seed + 3); // its gold heart
         for (int k = 0; k < 2; k++) {
-            double back = 0.22 + 0.18 * k + 0.06 * Math.sin(age * 2.1 + k + seed);
-            double wob = 0.05 * Math.sin(age * 1.3 + k * 2.0 + seed);
-            flame(sink, x - vx * back * 1.6 + wob, y - vy * back * 1.6 + 0.04 * k, z - vz * back * 1.6 - wob, (0.1 - 0.03 * k) * in, -vx, -vy,
-                -vz, 1.2, 0.5, 0.5 - 0.12 * k, 0.8 - 0.2 * k, age, seed + 11 + k);
+            double back = 0.7 + 0.55 * k + 0.12 * Math.sin(age * 2.1 + k + seed);
+            double wob = 0.08 * Math.sin(age * 1.3 + k * 2.0 + seed);
+            flame(sink, x - vx * back * 1.6 + wob, y - vy * back * 1.6 + 0.05 * k, z - vz * back * 1.6 - wob, (0.16 - 0.05 * k) * in, vx, vy,
+                vz, 1.6, 0.5, 0.5 - 0.12 * k, 0.8 - 0.2 * k, age, seed + 11 + k);
         }
-        glow(sink, x, y, z, 0.55, GLOW, 0.22 * in);
+        glow(sink, x, y, z, 0.8, GLOW, 0.2 * in);
     }
 
     /** How long a burst of flame where a blow lands lasts (ticks). */
@@ -148,105 +148,179 @@ public final class PhoenixArt {
 
     // ------------------------------------------------------------------------------------------------------ Blue Flames
 
-    /** Strands of flame wound round the vortex, the flames along each (blocks apart) and the ribbon's points. */
-    static final int STRANDS = 3;
-    static final double STEP = 0.9;
-    static final double RIBBON_STEP = 0.3;
-    static final double[] RIB = new double[2 * 3 * 64];
+    /** The vortex's rings of flame: how far apart (blocks) and how many flames each. */
+    static final double RING = 1.2;
+    static final int ROUND = 4;
 
     /**
      * Blue Flames' vortex, its mouth at (x, y, z) running along (wx, wy, wz) (unit), (ux, uy, uz) and (vx, vy, vz) square to it,
-     * {@code age} ticks after its launch: a hollow tornado lying on its side, three strands of blue and yellow flame wound round an empty
-     * heart and spinning on along it (each a ribbon of fire with flames licking off it), thin rings of light circling it, embers whirled
-     * off it; it runs out from the hand, and at its end unwinds and goes out.
+     * {@code length} blocks out now, {@code age} ticks after its launch: a hollow tornado lying on its side, its walls great torn flames
+     * wound round it and rolling on along it, one strand of gold through the blue, a crest of them at its head; embers whirled off it. At its end it
+     * widens and goes out.
      */
     public static void vortex(FireMesh.Sink sink, double x, double y, double z, double wx, double wy, double wz, double ux, double uy, double uz,
-                              double vx, double vy, double vz, double age, int seed) {
-        if (!PhoenixRules.flamesLive(age)) {
+                              double vx, double vy, double vz, double length, double age, int seed) {
+        if (!PhoenixRules.flamesLive(age) || length < 0.05) {
             return;
         }
-        double length = PhoenixRules.flamesLength(age);
         double fade = 1.0 - smooth((age - (PhoenixRules.FLAMES_LIFE - PhoenixRules.FLAMES_FADE)) / PhoenixRules.FLAMES_FADE);
-        double unwind = 1.0 + 0.6 * (1.0 - fade);
-        double spin = age * 0.55;
-        for (int strand = 0; strand < STRANDS; strand++) {
-            // the strand's ribbon of fire: a band wound round the vortex, widest in its middle, thinning to its ends
-            int pts = Math.min(63, (int) Math.ceil(length / RIBBON_STEP));
-            for (int i = 0; i <= pts; i++) {
-                double a = length * i / Math.max(1, pts);
-                double r = PhoenixRules.flamesRadius(a) * unwind;
-                double turn = spin + strand * Math.PI * 2.0 / STRANDS - a * 0.75;
-                double c = Math.cos(turn);
-                double sn = Math.sin(turn);
-                double half = 0.22 * Math.sin(Math.PI * Math.min(1.0, a / Math.max(0.5, length))) + 0.05;
-                double ox = (ux * c + vx * sn) * r;
-                double oy = (uy * c + vy * sn) * r;
-                double oz = (uz * c + vz * sn) * r;
-                RIB[i * 6] = x + wx * (a - half) + ox;
-                RIB[i * 6 + 1] = y + wy * (a - half) + oy;
-                RIB[i * 6 + 2] = z + wz * (a - half) + oz;
-                RIB[i * 6 + 3] = x + wx * (a + half) + ox * 1.04;
-                RIB[i * 6 + 4] = y + wy * (a + half) + oy * 1.04;
-                RIB[i * 6 + 5] = z + wz * (a + half) + oz * 1.04;
-            }
-            for (int i = 0; i < pts; i++) {
-                double u = (i + 0.5) / pts;
-                int ca = FireMesh.argb(0.75 * fade * (0.5 + 0.5 * u), strand == 0 ? GOLD : GLOW);
-                int cb = FireMesh.argb(0.35 * fade, 0xFFFFFF);
-                int k = i * 6;
-                int j = (i + 1) * 6;
-                FireMesh.quad(sink, RIB[k], RIB[k + 1], RIB[k + 2], ca, RIB[k + 3], RIB[k + 4], RIB[k + 5], cb, RIB[j + 3], RIB[j + 4], RIB[j + 5], cb,
-                    RIB[j], RIB[j + 1], RIB[j + 2], ca);
-            }
-            // the flames licking off it, streaming round the way it turns
-            int per = (int) Math.ceil(length / STEP);
-            for (int i = 0; i <= per; i++) {
-                double a = Math.min(length, i * STEP + (age * 0.35) % STEP);
-                double r = PhoenixRules.flamesRadius(a) * unwind;
-                double turn = spin + strand * Math.PI * 2.0 / STRANDS - a * 0.75 + 0.15;
-                double c = Math.cos(turn);
-                double sn = Math.sin(turn);
-                double px = x + wx * a + (ux * c + vx * sn) * r;
-                double py = y + wy * a + (uy * c + vy * sn) * r;
-                double pz = z + wz * a + (uz * c + vz * sn) * r;
-                double tx = -(ux * -sn + vx * c) + wx * 0.3;
-                double ty = -(uy * -sn + vy * c) + wy * 0.3;
-                double tz = -(uz * -sn + vz * c) + wz * 0.3;
-                double head = 1.0 - smooth((a - (length - 1.2)) / 1.2) * (length < PhoenixRules.FLAMES_REACH - 0.1 ? 0.6 : 0.0);
-                double cycle = frac(age / 7.0 + rnd(seed, strand * 40 + i));
-                double size = (0.3 + 0.08 * Math.sin(a * 1.7 + age * 0.9 + strand)) * (0.8 + 0.35 * a / PhoenixRules.FLAMES_REACH) * head
-                    * (1.0 - 0.35 * cycle);
-                double heat = 0.86 - 0.42 * cycle - 0.1 * a / PhoenixRules.FLAMES_REACH;
-                flame(sink, px, py, pz, size * fade, tx, ty, tz, 2.2, 0.55, heat, fade * (0.7 + 0.3 * smooth(cycle / 0.15)), age,
-                    seed + strand * 97 + i);
-            }
-        }
-        // ribbons of light round it, spinning on along it
-        int rings = (int) (length / 2.2);
-        for (int k = 0; k < rings; k++) {
-            double a = (k + 0.5) * 2.2 + (age * 0.6) % 2.2;
-            if (a > length) {
+        double wide = 1.0 + 0.5 * (1.0 - fade);
+        double spin = age * 0.5;
+        double run = (age * 0.3) % RING;
+        for (int i = -1; i * RING + run <= length; i++) {
+            double a = i * RING + run;
+            if (a < 0.1) {
                 continue;
             }
-            double r = PhoenixRules.flamesRadius(a) * unwind * 1.08;
-            FireMesh.arc(sink, x + wx * a, y + wy * a, z + wz * a, wx, wy, wz, r, 0.16 * fade, spin * 1.3 + k * 2.1, 3.4, 0.4,
-                k % 2 == 0 ? GLOW : GOLD, 0.6 * fade);
+            double r = PhoenixRules.flamesRadius(a) * wide;
+            // a ring keeps its flames as it runs on along the vortex: numbered by where it set out
+            int ring = (int) Math.round((a - age * 0.3) / RING);
+            double born = smooth(a / 0.9);
+            for (int k = 0; k < ROUND; k++) {
+                int s = seed + ring * 31 + k * 7;
+                double turn = spin + k * TURN / ROUND - a * 0.62 + 0.3 * (rnd(s, 1) - 0.5);
+                double c = Math.cos(turn);
+                double sn = Math.sin(turn);
+                double out = r * (0.86 + 0.16 * rnd(s, 2));
+                double size = r * (0.33 + 0.13 * rnd(s, 3)) * (0.55 + 0.45 * born) * (0.85 + 0.15 * Math.sin(age * 0.9 + s)) * (0.35 + 0.65 * fade);
+                // one strand of the four burns gold the whole way, the one after it cooling out of it, the others blue
+                double heat = k == 0 ? 0.93 : k == 1 ? 0.7 : 0.54 - 0.1 * rnd(s, 4);
+                light(sink, x + wx * a + (ux * c + vx * sn) * out, y + wy * a + (uy * c + vy * sn) * out, z + wz * a + (uz * c + vz * sn) * out, size,
+                    ux * sn - vx * c + wx * 0.6, uy * sn - vy * c + wy * 0.6, uz * sn - vz * c + wz * 0.6, 1.5, heat,
+                    smooth(fade / 0.4) * born * near(x + wx * a, y + wy * a, z + wz * a), age, s);
+            }
+        }
+        // the crest at its head as it runs out
+        double head = 1.0 - smooth((age - PhoenixRules.FLAMES_GROW - 3.0) / 5.0);
+        if (head > 0.02) {
+            double r = PhoenixRules.flamesRadius(length);
+            for (int k = 0; k < 3; k++) {
+                double turn = spin * 1.3 + k * TURN / 3.0;
+                double c = Math.cos(turn) * r * 0.45;
+                double s = Math.sin(turn) * r * 0.45;
+                flame(sink, x + wx * length + ux * c + vx * s, y + wy * length + uy * c + vy * s, z + wz * length + uz * c + vz * s, r * 0.6 * head, wx, wy, wz,
+                    1.1, 0.95 - 0.1 * k, head, age, seed + 900 + k);
+            }
         }
         // embers whirled off it
         for (int e = 0; e < 10; e++) {
             double a = rnd(seed, 300 + e) * length;
             double cyc = frac(age / 9.0 + rnd(seed, 320 + e));
             double r = PhoenixRules.flamesRadius(a) * (1.0 + 0.7 * cyc);
-            double turn = spin * 1.2 + rnd(seed, 340 + e) * 6.28 + cyc * 2.0;
+            double turn = spin * 1.2 + rnd(seed, 340 + e) * TURN + cyc * 2.0;
             double c = Math.cos(turn);
             double s = Math.sin(turn);
             FireMesh.streak(sink, x + wx * a + (ux * c + vx * s) * r, y + wy * a + (uy * c + vy * s) * r + cyc * 0.4, z + wz * a + (uz * c + vz * s) * r,
-                -(ux * -s + vx * c), -(uy * -s + vy * c) + 0.3, -(uz * -s + vz * c), 0.35, 0.03, e % 3 == 0 ? GOLD : SPARK,
-                fade * 0.9 * (1.0 - cyc));
+                -(ux * -s + vx * c), -(uy * -s + vy * c) + 0.3, -(uz * -s + vz * c), 0.3, 0.035, e % 3 == 0 ? GOLD : SPARK, fade * 0.9 * (1.0 - cyc));
         }
         // the flash at the hand as it is flung out
-        if (age < 6.0) {
-            flame(sink, x, y, z, 0.45 * (1.0 - age / 6.0) + 0.1, wx, wy, wz, 0.6, 0.95, 1.0 - age / 6.0, age, seed + 7);
+        if (age < 5.0) {
+            flame(sink, x, y, z, 0.5 * (1.0 - age / 5.0) + 0.1, wx, wy, wz, 0.6, 0.95, 1.0 - age / 5.0, age, seed + 7);
+        }
+    }
+
+    static final double TURN = Math.PI * 2.0;
+
+    /** How much of what burns right before the eye is drawn (0 to 1): nothing closes over the view. */
+    static double near(double x, double y, double z) {
+        return 0.12 + 0.88 * smooth((Math.sqrt(x * x + y * y + z * z) - 0.7) / 2.2);
+    }
+
+    /** A flame of a move made of many, drawn on the lighter mesh. */
+    static void light(FireMesh.Sink sink, double x, double y, double z, double radius, double vx, double vy, double vz, double stretch, double heat,
+                      double alpha, double time, int seed) {
+        double q = FireMesh.quality;
+        FireMesh.quality = q * 0.55;
+        try {
+            flame(sink, x, y, z, radius, vx, vy, vz, stretch, heat, alpha, time, seed);
+        } finally {
+            FireMesh.quality = q;
+        }
+    }
+
+    /** How long a blast of {@code radius} lasts (ticks). */
+    public static double blastLife(double radius) {
+        return 18.0 + 1.6 * radius;
+    }
+
+    /**
+     * Blue fire blowing up at (x, y, z), {@code radius} blocks, {@code age} ticks ago: a white flash, a ball of gold that swells, tears into
+     * great blue flames thrown out all round and climbs as it cools, a ring of shock in the air, sparks on arcs.
+     */
+    public static void blast(FireMesh.Sink sink, double x, double y, double z, double radius, double age, int seed) {
+        double life = blastLife(radius);
+        if (age < 0.0 || age >= life) {
+            return;
+        }
+        double u = age / life;
+        double fade = 1.0 - smooth((u - 0.75) / 0.25);
+        double left = 1.0 - 0.75 * smooth((u - 0.2) / 0.8);
+        if (age < 5.0) {
+            glow(sink, x, y, z, radius * (0.7 + 0.9 * smooth(age / 5.0)), 0xF2FBFF, 0.75 * (1.0 - age / 5.0));
+        }
+        glow(sink, x, y, z, radius * 1.7, GLOW, 0.3 * fade);
+        double heart = radius * (0.3 + 0.32 * smooth(age / 4.0)) * left;
+        light(sink, x, y + radius * 0.35 * u, z, heart, 0.0, 1.0, 0.0, 0.4, 1.0 - 0.6 * u, fade, age, seed);
+        int n = radius > 3.5 ? 9 : 7;
+        for (int k = 0; k < n; k++) {
+            int s = seed * 7 + k * 13;
+            // spread evenly over the ball, a little more up than down
+            double h = 1.0 - 1.7 * (k + 0.5) / n;
+            double c = Math.sqrt(Math.max(0.0, 1.0 - h * h));
+            double turn = k * GOLDEN + rnd(seed, 3) * TURN;
+            double dx = Math.cos(turn) * c;
+            double dz = Math.sin(turn) * c;
+            double out = radius * (0.18 + (0.5 + 0.2 * rnd(s, 1)) * hang(age / 9.0));
+            double size = radius * (0.32 + 0.14 * rnd(s, 2)) * smooth((age + 1.5) / 4.0) * left;
+            boolean gold = k % 3 == 0;
+            light(sink, x + dx * out, y + h * out * 0.9 + radius * 0.5 * u, z + dz * out, size, dx, h * 0.7 + 0.5, dz, 1.0,
+                (gold ? 0.95 : 0.78) - 0.5 * u, fade, age, s);
+        }
+        if (age < 9.0) {
+            double t = age / 9.0;
+            FireMesh.ring(sink, x, y, z, 0.0, 1.0, 0.0, radius * (0.5 + 1.1 * hang(t)), radius * 0.2 * (1.0 - t), radius * 0.12, GLOW, 0.7 * (1.0 - t));
+        }
+        sparks(sink, x, y, z, radius, age, radius > 3.5 ? 14 : 8, seed + 400);
+    }
+
+    /** How long a vortex {@code length} blocks long takes to burst along itself (ticks). */
+    public static double chainLife(double length) {
+        return (PhoenixRules.flamesBlasts(length) - 1) * PhoenixRules.FLAMES_NEXT + blastLife(PhoenixRules.FLAMES_BLAST * 1.25);
+    }
+
+    /** Blue Flames bursting along itself, {@code age} ticks after it was set off: a blast after a blast from its mouth to its end, the last the biggest. */
+    public static void chain(FireMesh.Sink sink, double x, double y, double z, double wx, double wy, double wz, double length, double age, int seed) {
+        int many = PhoenixRules.flamesBlasts(length);
+        for (int k = 0; k < many; k++) {
+            double a = PhoenixRules.flamesBlast(length, k);
+            blast(sink, x + wx * a, y + wy * a, z + wz * a, PhoenixRules.FLAMES_BLAST * (k == many - 1 ? 1.25 : 0.9), age - k * PhoenixRules.FLAMES_NEXT,
+                seed + k * 77);
+        }
+    }
+
+    static final double GOLDEN = Math.PI * (3.0 - Math.sqrt(5.0));
+
+    /** Quick at first, then hanging: 0 to 1. */
+    static double hang(double t) {
+        double u = 1.0 - clamp(t);
+        return 1.0 - u * u * u;
+    }
+
+    /** Sparks of blue and gold flung out of a blast on arcs. */
+    static void sparks(FireMesh.Sink sink, double x, double y, double z, double radius, double age, int many, int seed) {
+        for (int i = 0; i < many; i++) {
+            double life = 11.0 + 8.0 * rnd(seed, i);
+            if (age > life) {
+                continue;
+            }
+            double turn = rnd(seed, i + 40) * TURN;
+            double up = 0.1 + 0.75 * rnd(seed, i + 80);
+            double speed = radius * (0.1 + 0.1 * rnd(seed, i + 120));
+            double dx = Math.cos(turn) * (1.0 - 0.6 * up) * speed;
+            double dz = Math.sin(turn) * (1.0 - 0.6 * up) * speed;
+            double dy = up * speed;
+            FireMesh.streak(sink, x + dx * age, y + dy * age - 0.022 * age * age, z + dz * age, dx, dy - 0.044 * age, dz, 0.4 + 0.1 * radius,
+                0.04 + 0.012 * radius, i % 3 == 0 ? GOLD : SPARK, 0.95 * (1.0 - age / life));
         }
     }
 
@@ -421,26 +495,36 @@ public final class PhoenixArt {
             return;
         }
         double on = smooth(age / 1.5) * (1.0 - smooth((age - PhoenixRules.RUSH_TICKS) / (RUSH_LIFE - PhoenixRules.RUSH_TICKS)));
-        glow(sink, x, y, z, 2.6 * size, GLOW, 0.5 * on);
-        for (int k = 0; k < 9; k++) {
-            double back = (k / 9.0) * 2.6 * size;
-            double turn = rnd(seed, k) * Math.PI * 2.0 + age * 0.8;
-            double off = 0.35 * size * (0.5 + 0.5 * k / 9.0);
-            FireMesh.basis(wx, wy, wz, B);
-            double ox = (B[0] * Math.cos(turn) + B[3] * Math.sin(turn)) * off;
-            double oy = (B[1] * Math.cos(turn) + B[4] * Math.sin(turn)) * off;
-            double oz = (B[2] * Math.cos(turn) + B[5] * Math.sin(turn)) * off;
-            double r = (0.55 - 0.035 * k) * size * (0.8 + 0.2 * Math.sin(age * 1.3 + k));
-            flame(sink, x - wx * back + ox, y - wy * back + oy, z - wz * back + oz, r, -wx, -wy, -wz, 1.6, 0.92 - 0.05 * k, on, age, seed + k * 5);
+        glow(sink, x, y, z, 1.9 * size, GLOW, 0.35 * on);
+        FireMesh.basis(wx, wy, wz, B);
+        double[] b = B.clone();
+        // the crest it drives before it, and the flames torn back off it all round, the body seen between them
+        light(sink, x + wx * 1.15 * size, y + wy * 1.15 * size, z + wz * 1.15 * size, 0.42 * size, -wx, -wy, -wz, 1.2, 0.95, on, age, seed);
+        for (int k = 0; k < 12; k++) {
+            int s = seed + k * 5;
+            double flow = frac(age / 5.0 + rnd(s, 1));
+            double turn = k * GOLDEN + age * 0.12;
+            double off = size * (0.3 + 0.75 * Math.sqrt(flow)) * (0.85 + 0.3 * rnd(s, 2));
+            double back = size * (-0.9 + 2.9 * flow);
+            double ox = b[0] * Math.cos(turn) + b[3] * Math.sin(turn);
+            double oy = b[1] * Math.cos(turn) + b[4] * Math.sin(turn);
+            double oz = b[2] * Math.cos(turn) + b[5] * Math.sin(turn);
+            double r = size * (0.34 - 0.16 * flow) * (0.8 + 0.4 * rnd(s, 3));
+            light(sink, x - wx * back + ox * off, y - wy * back + oy * off, z - wz * back + oz * off, r, ox * 0.35 - wx, oy * 0.35 - wy, oz * 0.35 - wz, 1.7,
+                (k % 4 == 0 ? 0.95 : 0.78) - 0.4 * flow, on * (1.0 - smooth((flow - 0.6) / 0.4)), age, s);
         }
     }
 
     // ------------------------------------------------------------------------------------------------------ the tornado
 
+    /** The tornado's strands of flame wound up round it, and the flames to each, one overlapping the next. */
+    static final int STRANDS = 4;
+    static final int FLOORS = 10;
+
     /**
      * The phoenix's tornado, its foot at (x, y, z), {@code up} ticks after it rose, {@code over} ticks after it ended (-1 not yet): a
-     * funnel of blue and yellow fire widening as it climbs, five bands of flame wound up its walls and racing round, rings of light
-     * circling it at every height, embers spiralling up and out of its mouth; empty at its heart, where the phoenix hangs.
+     * funnel widening as it climbs, its walls great torn flames racing round it, gold at its foot and blue above, a crown of them thrown
+     * out of its mouth, embers spiralling up; empty at its heart, where the phoenix hangs, and thinner on the side it is seen from.
      */
     public static void twister(FireMesh.Sink sink, double x, double y, double z, double up, double over, int seed) {
         double share = PhoenixRules.twisterShare(up, over);
@@ -448,65 +532,76 @@ public final class PhoenixArt {
             return;
         }
         double tall = PhoenixRules.TWISTER_HEIGHT * share;
-        double spin = up * 0.42;
-        int bands = 6;
-        // the wind's bands: ribbons of light and fire wound up its walls
-        for (int b = 0; b < bands; b++) {
-            int pts = 26;
-            for (int i = 0; i <= pts; i++) {
-                double v = i / (double) pts;
-                double h = v * tall;
-                double r = PhoenixRules.twisterRadius(h / Math.max(0.3, share)) * (0.75 + 0.25 * share);
-                double turn = spin + b * Math.PI * 2.0 / bands + v * 4.2;
+        double eye = Math.max(1.0E-6, Math.sqrt(x * x + z * z));
+        for (int f = 0; f < FLOORS; f++) {
+            double v = (f + 0.35) / FLOORS;
+            double r = PhoenixRules.twisterRadius(v * PhoenixRules.TWISTER_HEIGHT) * (0.7 + 0.3 * share);
+            double spin = up * 0.4 + v * 5.2;
+            for (int k = 0; k < STRANDS; k++) {
+                int s = seed + f * 41 + k * 11;
+                double turn = spin + k * TURN / STRANDS + 0.16 * (rnd(s, 1) - 0.5);
                 double c = Math.cos(turn);
                 double sn = Math.sin(turn);
-                double half = (0.35 + 0.6 * v) * Math.sin(Math.PI * Math.min(1.0, v * 1.1 + 0.05));
-                RIB[i * 6] = x + c * r;
-                RIB[i * 6 + 1] = y + h - half;
-                RIB[i * 6 + 2] = z + sn * r;
-                RIB[i * 6 + 3] = x + c * r * 1.03;
-                RIB[i * 6 + 4] = y + h + half;
-                RIB[i * 6 + 5] = z + sn * r * 1.03;
-            }
-            for (int i = 0; i < pts; i++) {
-                double v = (i + 0.5) / pts;
-                int ca = FireMesh.argb(0.85 * share * (0.45 + 0.55 * v), b % 3 == 0 ? GOLD : GLOW);
-                int cb = FireMesh.argb(0.45 * share, b % 3 == 0 ? 0xFFF6C8 : 0xDDF6FF);
-                int k = i * 6;
-                int j = (i + 1) * 6;
-                FireMesh.quad(sink, RIB[k], RIB[k + 1], RIB[k + 2], ca, RIB[k + 3], RIB[k + 4], RIB[k + 5], cb, RIB[j + 3], RIB[j + 4], RIB[j + 5], cb,
-                    RIB[j], RIB[j + 1], RIB[j + 2], ca);
-            }
-            // the flames licking off each band, streaming round the way it turns and up
-            int per = 7;
-            for (int i = 0; i < per; i++) {
-                double v = (i + frac(up * 0.04 + b * 0.13)) / per;
-                double h = v * tall;
-                double r = PhoenixRules.twisterRadius(h / Math.max(0.3, share)) * (0.75 + 0.25 * share);
-                double turn = spin + b * Math.PI * 2.0 / bands + v * 4.2 + 0.12;
-                double c = Math.cos(turn);
-                double sn = Math.sin(turn);
-                double cycle = frac(up / 8.0 + rnd(seed, b * 31 + i));
-                double size = (0.28 + 0.24 * v) * (1.0 - 0.3 * cycle) * (0.6 + 0.4 * share);
-                double heat = 0.86 - 0.22 * v - 0.2 * cycle;
-                flame(sink, x + c * r, y + h, z + sn * r, size, sn, 0.5, -c, 2.0, 0.6, heat, share * (0.65 + 0.35 * smooth(cycle / 0.2)), up,
-                    seed + b * 101 + i);
+                double bob = 0.2 * Math.sin(up * 0.35 + s);
+                double facing = -(c * x + sn * z) / eye; // 1 between the eye and its heart: smaller there, gaps to see it through
+                double size = (0.56 + 0.54 * v) * (0.85 + 0.3 * rnd(s, 2)) * (0.4 + 0.6 * share) * (1.0 - 0.4 * smooth((facing - 0.1) / 0.6));
+                // one strand gold, cooling to blue toward the mouth, the one across from it paler; the two between them blue
+                double heat = k == 0 ? 0.97 - 0.2 * v : k == 2 ? 0.76 - 0.16 * v : 0.58 - 0.16 * v - 0.06 * rnd(s, 3);
+                light(sink, x + c * r, y + v * tall + bob * share, z + sn * r, size, sn, 0.35, -c, 1.7, heat, smooth(share / 0.4), up, s);
             }
         }
+        // the crown thrown out of its mouth
         for (int k = 0; k < 5; k++) {
-            double h = (k + 0.5) / 5.0 * tall;
-            double r = PhoenixRules.twisterRadius(h / Math.max(0.3, share)) * 1.08;
-            FireMesh.arc(sink, x, y + h, z, 0.0, 1.0, 0.0, r, 0.2, spin * 1.6 + k * 1.7, 3.6, 0.5, k % 2 == 0 ? GLOW : GOLD, 0.5 * share);
+            int s = seed + 700 + k * 3;
+            double cyc = frac(up / 11.0 + rnd(s, 1));
+            double turn = up * 0.26 + k * TURN / 5.0;
+            double r = PhoenixRules.twisterRadius(PhoenixRules.TWISTER_HEIGHT) * (0.9 + 0.5 * cyc);
+            light(sink, x + Math.cos(turn) * r, y + tall * (1.0 + 0.12 * cyc), z + Math.sin(turn) * r, (0.85 - 0.5 * cyc) * share, Math.cos(turn) + Math.sin(turn),
+                0.7, Math.sin(turn) - Math.cos(turn), 1.8, 0.6 - 0.25 * cyc, share * smooth(cyc / 0.2) * (1.0 - smooth((cyc - 0.5) / 0.5)), up, s);
         }
-        for (int e = 0; e < 18; e++) {
+        for (int e = 0; e < 16; e++) {
             double cyc = frac(up / 14.0 + rnd(seed, 400 + e));
             double h = cyc * tall * 1.1;
             double r = PhoenixRules.twisterRadius(h) * (0.9 + 0.5 * cyc);
-            double turn = spin * 1.3 + rnd(seed, 420 + e) * 6.28 + cyc * 5.0;
-            FireMesh.streak(sink, x + Math.cos(turn) * r, y + h, z + Math.sin(turn) * r, -Math.sin(turn), 0.6, Math.cos(turn), 0.5, 0.04,
+            double turn = up * 0.55 + rnd(seed, 420 + e) * TURN + cyc * 5.0;
+            FireMesh.streak(sink, x + Math.cos(turn) * r, y + h, z + Math.sin(turn) * r, -Math.sin(turn), 0.6, Math.cos(turn), 0.45, 0.05,
                 e % 3 == 0 ? GOLD : SPARK, share * (1.0 - cyc));
         }
-        glow(sink, x, y + tall * 0.5, z, PhoenixRules.TWISTER_RADIUS * 1.4, GLOW, 0.15 * share);
+        glow(sink, x, y + tall * 0.5, z, PhoenixRules.TWISTER_RADIUS * 1.3, GLOW, 0.12 * share);
+    }
+
+    /** How long the tornado's burst lasts (ticks). */
+    public static final double SCATTER_LIFE = 26.0;
+
+    /**
+     * The tornado bursting out of itself, its foot at (x, y, z), {@code grown} of its size, {@code age} ticks ago: its walls flung out all
+     * round in great flames that turn on as they go, a ball of fire at its foot, a ring of shock through the air, sparks.
+     */
+    public static void scatter(FireMesh.Sink sink, double x, double y, double z, double grown, double age, int seed) {
+        if (age < 0.0 || age >= SCATTER_LIFE || grown <= 0.05) {
+            return;
+        }
+        double u = age / SCATTER_LIFE;
+        double fade = 1.0 - smooth((u - 0.75) / 0.25);
+        double left = 1.0 - 0.8 * smooth((u - 0.25) / 0.75);
+        double reach = PhoenixRules.TWISTER_BLAST * grown;
+        blast(sink, x, y + 1.4, z, reach * 0.5, age, seed);
+        for (int k = 0; k < 16; k++) {
+            int s = seed + 50 + k * 9;
+            int floor = k % 2;
+            double turn = k * TURN / 16.0 + 0.5 * hang(age / 14.0) + 0.3 * rnd(s, 1);
+            double out = reach * (0.35 + (0.6 + 0.15 * rnd(s, 2)) * hang(age / 12.0));
+            double high = (floor == 0 ? 0.9 : 3.4) * grown + 1.4 * u;
+            double size = reach * (0.2 + 0.06 * rnd(s, 3)) * left;
+            double c = Math.cos(turn);
+            double sn = Math.sin(turn);
+            light(sink, x + c * out, y + high, z + sn * out, size, c - 0.5 * sn, 0.35, sn + 0.5 * c, 1.3, (k % 4 == 0 ? 0.95 : 0.75) - 0.45 * u, fade, age, s);
+        }
+        if (age < 12.0) {
+            double t = age / 12.0;
+            FireMesh.ring(sink, x, y + 1.4, z, 0.0, 1.0, 0.0, reach * (0.4 + 1.1 * hang(t)), 0.9 * (1.0 - t), 0.5, 0xE8F8FF, 0.75 * (1.0 - t));
+        }
+        sparks(sink, x, y + 1.4, z, reach * 0.9, age, 16, seed + 300);
     }
 
     /** The wings' wind gathering fire round the phoenix while the tornado charges ({@code t} ticks of {@link PhoenixRules#TWISTER_CHARGE}). */
@@ -536,11 +631,11 @@ public final class PhoenixArt {
      */
     public static void sunBall(FireMesh.Sink sink, double x, double y, double z, double radius, double age, int seed) {
         double r = Math.max(0.15, radius);
-        glow(sink, x, y, z, r * 3.4, GLOW, 0.35);
-        glow(sink, x, y, z, r * 1.8, 0xFFE9A0, 0.3);
-        flame(sink, x, y, z, r * (0.88 + 0.05 * Math.sin(age * 0.7)), 0.0, 1.0, 0.0, 0.25, 0.5, 0.8, 0.98, age, seed);
+        glow(sink, x, y, z, r * 3.4, GLOW, 0.24);
+        glow(sink, x, y, z, r * 1.9, 0xFFE9A0, 0.14);
+        flame(sink, x, y, z, r * (0.88 + 0.05 * Math.sin(age * 0.7)), 0.0, -1.0, 0.0, 0.25, 0.5, 0.93, 1.0, age, seed);
         flame(sink, x, y, z, r * 0.62, 0.0, 1.0, 0.0, 0.2, 0.3, 0.95, 1.0, age, seed + 1);
-        int tongues = 10;
+        int tongues = 14;
         for (int k = 0; k < tongues; k++) {
             double phase = frac(age / 7.0 + rnd(seed, k));
             double turn = rnd(seed, k + 40) * Math.PI * 2.0 + age * 0.12;
@@ -550,9 +645,9 @@ public final class PhoenixArt {
             double cz = Math.sin(turn) * Math.cos(lat);
             double out = r * (0.85 + 0.6 * phase);
             double rise = phase * r * 0.6;
-            double size = r * (0.42 + 0.2 * rnd(seed, k + 80)) * (1.0 - 0.55 * phase);
+            double size = r * (0.46 + 0.2 * rnd(seed, k + 80)) * (1.0 - 0.55 * phase);
             double alpha = smooth(phase / 0.15) * (1.0 - smooth((phase - 0.55) / 0.45));
-            flame(sink, x + cx * out, y + cy * out + rise, z + cz * out, size, cx * 0.5, cy * 0.5 + 1.0, cz * 0.5, 1.1, 0.8 - 0.42 * phase, alpha,
+            light(sink, x + cx * out, y + cy * out + rise, z + cz * out, size, -cx, -cy - 0.8, -cz, 1.4, 0.72 - 0.34 * phase, alpha,
                 age, seed + k * 13);
         }
         for (int e = 0; e < 10; e++) {
@@ -573,10 +668,16 @@ public final class PhoenixArt {
                                  int seed) {
         sunBall(sink, x, y, z, radius, age + 20.0, seed);
         double l = Math.max(1.0E-6, Math.sqrt(vx * vx + vy * vy + vz * vz));
-        for (int k = 1; k <= 3; k++) {
-            double back = k * radius * 0.9;
-            flame(sink, x - vx / l * back, y - vy / l * back, z - vz / l * back, radius * (0.8 - 0.16 * k), -vx, -vy, -vz, 2.2, 0.85 - 0.1 * k,
-                1.0 - 0.2 * k, age, seed + 50 + k);
+        for (int k = 0; k < 7; k++) {
+            double flow = frac(age / 6.0 + rnd(seed, k + 60));
+            double turn = k * GOLDEN;
+            double back = radius * (0.5 + 3.2 * flow);
+            double off = radius * 0.55 * (1.0 - 0.6 * flow);
+            FireMesh.basis(vx / l, vy / l, vz / l, B);
+            double c = Math.cos(turn) * off;
+            double s = Math.sin(turn) * off;
+            light(sink, x - vx / l * back + B[0] * c + B[3] * s, y - vy / l * back + B[1] * c + B[4] * s, z - vz / l * back + B[2] * c + B[5] * s,
+                radius * (0.62 - 0.4 * flow), -vx, -vy, -vz, 1.9, 0.9 - 0.45 * flow, 1.0 - smooth((flow - 0.55) / 0.45), age, seed + 50 + k);
         }
     }
 
@@ -584,113 +685,168 @@ public final class PhoenixArt {
     public static final double BOOM_LIFE = 70.0;
 
     /**
-     * Morning Sun bursting at (x, y, z), {@code radius} its blast's, {@code age} ticks ago: the dragon's great explosion in the phoenix's
-     * colours and Diable Jambe's fire. A blinding white-blue flash, a fireball that climbs and rolls out into a crown, burning from white
-     * through gold to deep blue and going out (no smoke: the phoenix's fire leaves embers), a shock shell, rings of shock and shock
-     * crescents, sparks on arcs, its light.
+     * Morning Sun bursting at (x, y, z), {@code radius} its blast's, {@code age} ticks ago: a blinding white-blue flash, a ball of gold
+     * swelling to the blast's edge and tearing into great blue flames, a column climbing out of it, rings and a shell of shock, sparks on
+     * arcs, its light. Out of a blast of {@link #RISER} blocks and more a phoenix of flame rises, spreads its wings and goes out.
      */
     public static void boom(FireMesh.Sink sink, double x, double y, double z, double radius, double age, int seed) {
         if (age < 0.0 || age > BOOM_LIFE) {
             return;
         }
         double rr = Math.max(2.0, radius);
-        double fb = rr * 0.6;
-        double k = Math.sqrt(rr);
-        if (age < 7.0) {
-            double t = age / 7.0;
-            glow(sink, x, y, z, rr * (3.0 + 2.0 * t), 0xEAF8FF, 0.9 * (1.0 - t));
-            flame(sink, x, y, z, fb * (0.55 + 0.45 * smooth(age / 2.5)), 0.0, 1.0, 0.0, 0.2, 1.05, 1.0 - 0.5 * t, age, seed + 1);
+        // the flames burn down before they thin out: smaller and bluer, never a fading ghost of themselves
+        double left = 1.0 - 0.8 * smooth((age - 12.0) / 34.0);
+        double fade = 1.0 - smooth((age - 36.0) / 10.0);
+        if (age < 8.0) {
+            double t = age / 8.0;
+            glow(sink, x, y, z, rr * (1.2 + 1.8 * hang(t)), 0xEAF8FF, 0.85 * (1.0 - t));
         }
-        glow(sink, x, y + fb * 0.6, z, rr * 2.4, GLOW, 0.5 * clamp(1.0 - age / 50.0));
-        double top = fb * (0.3 + 1.3 * smooth(age / 40.0));
-        int n = 12;
-        for (int i = 0; i < n; i++) {
-            int s = seed * 13 + i;
-            double around = (i + rnd(s, 1) * 0.6) / n * Math.PI * 2.0;
-            double spread = smooth((age - 4.0) / 30.0);
-            double ball = fb * (0.2 + 0.5 * rnd(s, 2)) * smooth(age / 4.0);
-            double ringR = fb * (0.6 + 0.9 * spread);
-            double roll = around + age * 0.01;
-            double out = ball + (ringR - ball) * spread;
-            double dy = (rnd(s, 3) - 0.4) * ball;
-            double px = x + Math.cos(roll) * out;
-            double py = y + top * spread + dy * (1.0 - 0.5 * spread);
-            double pz = z + Math.sin(roll) * out;
-            double size = fb * (0.42 + 0.2 * rnd(s, 5)) * (0.55 + 0.45 * smooth(age / 4.0)) * (1.0 - 0.55 * clamp((age - 25.0) / 40.0));
-            double burn = 26.0 + 22.0 * rnd(s, 6);
-            // white through gold to blue as it burns, then thinning away (the phoenix's fire never goes to smoke or to a dark blue)
-            double heat = Math.max(0.4, 1.1 - 0.7 * age / burn);
-            double fade = 1.0 - smooth((age - burn * 0.8) / (BOOM_LIFE - burn * 0.8));
-            flame(sink, px, py, pz, size, Math.cos(roll), 0.6, Math.sin(roll), 0.5, heat, fade, age * 1.3, s);
-        }
-        // tongues of Diable Jambe's fire licking up off the burst
-        for (int i = 0; i < 10; i++) {
-            double phase = frac(age / 9.0 + rnd(seed, 600 + i));
-            double turn = rnd(seed, 620 + i) * Math.PI * 2.0;
-            double out = fb * (0.5 + 0.6 * rnd(seed, 640 + i)) * smooth(age / 6.0);
-            double life = clamp((BOOM_LIFE * 0.7 - age) / 15.0);
-            flame(sink, x + Math.cos(turn) * out, y + phase * fb * 1.6 + top * 0.3, z + Math.sin(turn) * out, fb * 0.35 * (1.0 - 0.6 * phase),
-                0.0, 1.0, 0.0, 1.2, 0.85 - 0.45 * phase, life * smooth(phase / 0.15) * (1.0 - smooth((phase - 0.5) / 0.5)), age, seed + 700 + i);
+        glow(sink, x, y + rr * 0.3, z, rr * 2.0, GLOW, 0.4 * clamp(1.0 - age / 45.0));
+        if (fade > 0.01) {
+            // its heart, gold, then the ball torn into flames all round it
+            light(sink, x, y + rr * 0.25 * hang(age / 16.0), z, rr * (0.34 + 0.24 * smooth(age / 4.0)) * left, 0.0, 1.0, 0.0, 0.3,
+                1.0 - 0.014 * age, fade, age, seed + 1);
+            int n = 12;
+            for (int i = 0; i < n; i++) {
+                int s = seed * 13 + i;
+                double h = 1.0 - 1.6 * (i + 0.5) / n;
+                double c = Math.sqrt(Math.max(0.0, 1.0 - h * h));
+                double turn = i * GOLDEN + rnd(seed, 2) * TURN + age * 0.008;
+                double dx = Math.cos(turn) * c;
+                double dz = Math.sin(turn) * c;
+                double out = rr * (0.15 + (0.55 + 0.2 * rnd(s, 1)) * hang(age / 14.0));
+                double size = rr * (0.27 + 0.1 * rnd(s, 2)) * smooth((age + 2.0) / 5.0) * left;
+                double cool = age / (30.0 + 14.0 * rnd(s, 3));
+                light(sink, x + dx * out, y + h * out * 0.85 + rr * 0.35 * smooth(age / 30.0), z + dz * out, size, dx, h * 0.6 + 0.6, dz, 0.9,
+                    Math.max(0.3, (i % 3 == 0 ? 1.0 : 0.84) - 0.55 * cool), fade, age, s);
+            }
+            // the column climbing out of it
+            double climb = rr * (0.4 + 0.95 * hang(age / 22.0));
+            for (int k = 0; k < 3; k++) {
+                light(sink, x + Math.sin(age * 0.2 + k * 2.0) * rr * 0.07, y + climb * (0.4 + 0.3 * k), z + Math.cos(age * 0.17 + k) * rr * 0.07,
+                    rr * (0.3 - 0.04 * k) * smooth(age / 6.0) * left, 0.0, 1.0, 0.0, 1.3, 0.9 - 0.14 * k - 0.012 * age, fade, age * 1.2, seed + 60 + k);
+            }
         }
         if (age < 12.0) {
             double t = age / 12.0;
-            FireMesh.shell(sink, x, y, z, rr * (0.6 + 2.8 * Math.sqrt(t)), 0xFFFFFF, 0.0, 0.85 * (1.0 - t));
-            for (int i = 0; i < 4; i++) {
-                double a = rnd(seed, 50 + i) * Math.PI * 2.0;
-                double lift = 0.3 + 0.5 * rnd(seed, 60 + i);
-                FireMesh.arc(sink, x, y, z, Math.cos(a) * (1.0 - lift), lift, Math.sin(a) * (1.0 - lift), rr * (0.9 + 2.4 * Math.sqrt(t)),
-                    0.3 + 0.3 * rr * (1.0 - t), rnd(seed, 70 + i) * 6.28, 3.8, 0.0, i % 2 == 0 ? 0xFFFFFF : GOLD, 0.85 * (1.0 - t));
+            FireMesh.shell(sink, x, y, z, rr * (0.5 + 1.6 * Math.sqrt(t)), 0xEAF8FF, 0.0, 0.7 * (1.0 - t));
+        }
+        for (int k = 0; k < 2; k++) {
+            double t = (age - 4.0 * k) / 15.0;
+            if (t > 0.0 && t < 1.0) {
+                FireMesh.ring(sink, x, y, z, 0.0, 1.0, 0.0, rr * (0.6 + (1.5 + 0.6 * k) * hang(t)), rr * 0.3 * (1.0 - t) + 0.2, rr * 0.16, k == 0 ? 0xDDF6FF : GOLD,
+                    0.75 * (1.0 - t));
             }
         }
-        if (age < 22.0) {
-            double t = age / 22.0;
-            FireMesh.ring(sink, x, y, z, 0.0, 1.0, 0.0, rr * (0.8 + 3.0 * Math.sqrt(t)), rr * 0.5 * (1.0 - t) + 0.4, rr * 0.2, GLOW,
-                0.8 * (1.0 - t));
-        }
-        for (int i = 0; i < 24; i++) {
-            double l = 12.0 + 8.0 * rnd(seed + 60, i);
-            if (age > l) {
-                continue;
-            }
-            double a = rnd(seed + 61, i) * Math.PI * 2.0;
-            double up = 0.1 + 0.8 * rnd(seed + 62, i);
-            double dx = Math.cos(a) * (1.0 - up * 0.6);
-            double dz = Math.sin(a) * (1.0 - up * 0.6);
-            double speed = (0.6 + 1.0 * rnd(seed + 63, i)) * k * 0.6;
-            FireMesh.streak(sink, x + dx * speed * age, y + up * speed * age - 0.025 * age * age, z + dz * speed * age, dx * speed,
-                up * speed - 0.05 * age, dz * speed, 1.4 + rr * 0.25, 0.1 + 0.04 * k, i % 2 == 0 ? GOLD : SPARK, 1.0 - age / l);
+        sparks(sink, x, y, z, rr, age, 24, seed + 60);
+        if (rr >= RISER) {
+            riser(sink, x, y, z, rr, age, rnd(seed, 9) * TURN, seed + 5000);
         }
     }
 
+    /** The least blast a phoenix rises out of (blocks). */
+    public static final double RISER = 5.4;
+    /** When it leaves the fire and when it is gone (ticks after the blast). */
+    static final double RISE_AT = 7.0;
+    static final double RISE_OVER = 66.0;
+    /** Its feathers of flame: {along the wing or the tail (0 to 1), how far back, how big}. */
+    static final double[][] WING = {{0.14, 0.02, 0.2}, {0.32, -0.04, 0.2}, {0.5, -0.02, 0.19}, {0.68, 0.06, 0.17}, {0.86, 0.18, 0.14}, {1.0, 0.32, 0.1},
+        {0.3, 0.2, 0.16}, {0.52, 0.28, 0.15}, {0.72, 0.38, 0.12}};
+
     /**
-     * The flames Morning Sun leaves where it burst, on the floor at (x, y, z), {@code radius} round, {@code age} ticks old, out at
-     * {@link PhoenixRules#POOL_LIFE}: a pool of blue and yellow fire, tongues licking up all over it and dying back, embers rising.
+     * The phoenix of flame that rises out of Morning Sun's blast at (x, y, z) ({@code radius} blocks), turned {@code yaw} (radians): great
+     * flames in a bird's shape, its wings folded up as it leaves the fire, beaten down and spread, its neck stretched up and its tails trailing
+     * under it; at the top of its climb it goes out.
      */
-    public static void pool(FireMesh.Sink sink, double x, double y, double z, double radius, double age, int seed) {
+    static void riser(FireMesh.Sink sink, double x, double y, double z, double radius, double age, double yaw, int seed) {
+        double t = (age - RISE_AT) / (RISE_OVER - RISE_AT);
+        if (t <= 0.0 || t >= 1.0) {
+            return;
+        }
+        double k = radius * 0.62 * (0.7 + 0.3 * smooth(t / 0.3));
+        double alpha = smooth(t / 0.08) * (1.0 - smooth((t - 0.72) / 0.28));
+        double by = y + radius * (0.3 + 1.55 * smooth(t / 0.85));
+        double fx = -Math.sin(yaw);
+        double fz = Math.cos(yaw);
+        double rx = Math.cos(yaw);
+        double rz = Math.sin(yaw);
+        double cool = 0.16 * t;
+        // body, neck and head, its beak ahead
+        puffAt(sink, x, by, z, rx, rz, fx, fz, 0.0, 0.0, 0.0, 0.3 * k, 0.0, 1.0, 0.0, 0.7, 0.92 - cool, alpha, age, seed);
+        puffAt(sink, x, by, z, rx, rz, fx, fz, 0.0, 0.34 * k, 0.08 * k, 0.2 * k, 0.0, 1.0, 0.1, 0.9, 0.86 - cool, alpha, age, seed + 1);
+        puffAt(sink, x, by, z, rx, rz, fx, fz, 0.0, 0.6 * k, 0.16 * k, 0.15 * k, 0.0, 0.9, 0.5, 1.0, 0.95 - cool, alpha, age, seed + 2);
+        puffAt(sink, x, by, z, rx, rz, fx, fz, 0.0, 0.66 * k, 0.36 * k, 0.075 * k, 0.0, -0.1, 1.0, 1.8, 0.97 - cool, alpha, age, seed + 3);
+        puffAt(sink, x, by, z, rx, rz, fx, fz, 0.0, 0.82 * k, 0.0, 0.1 * k, 0.0, 0.8, -0.8, 1.8, 0.7 - cool, alpha, age, seed + 4);
+        // the wings: up together out of the fire, then beaten down and out
+        double lift = 1.25 - 1.0 * smooth((t - 0.08) / 0.3) + 0.55 * smooth((t - 0.45) / 0.3);
+        for (int side = -1; side <= 1; side += 2) {
+            for (int i = 0; i < WING.length; i++) {
+                double a = lift * (0.75 + 0.35 * WING[i][0]); // the tip a little behind the beat
+                double along = WING[i][0] * 1.65 * k;
+                double wx = side * (0.14 * k + along * Math.cos(a));
+                double wy = 0.16 * k + along * Math.sin(a) - WING[i][1] * 0.75 * k;
+                double wz = -WING[i][1] * 0.35 * k;
+                puffAt(sink, x, by, z, rx, rz, fx, fz, wx, wy, wz, WING[i][2] * k * 1.05, side * Math.cos(a) * 0.8, Math.sin(a) * 0.5 - 0.7, -0.4, 1.4,
+                    (i < 3 ? 0.8 : 0.62) - 0.12 * WING[i][0] - cool, alpha, age, seed + 20 + i * 3 + side);
+            }
+        }
+        // the three tails trailing under it
+        for (int tail = -1; tail <= 1; tail++) {
+            for (int i = 0; i < 4; i++) {
+                double down = (0.34 + 0.27 * i) * k;
+                double sway = 0.1 * k * Math.sin(age * 0.22 - i * 0.8 + tail) + tail * (0.1 + 0.11 * i) * k;
+                puffAt(sink, x, by, z, rx, rz, fx, fz, sway, -down, -0.1 * k * i, (0.17 - 0.025 * i) * k, tail * 0.3, -1.0, -0.2, 1.5,
+                    (i == 3 ? 0.88 : 0.66 - 0.07 * i) - cool, alpha, age, seed + 60 + tail * 7 + i);
+            }
+        }
+    }
+
+    /** A flame at ({@code right}, {@code up}, {@code ahead}) of (x, y, z), streaming the way given in the same frame. */
+    static void puffAt(FireMesh.Sink sink, double x, double y, double z, double rx, double rz, double fx, double fz, double right, double up, double ahead,
+                       double radius, double vr, double vu, double va, double stretch, double heat, double alpha, double time, int seed) {
+        light(sink, x + rx * right + fx * ahead, y + up, z + rz * right + fz * ahead, radius, rx * vr + fx * va, vu, rz * vr + fz * va, stretch, heat, alpha, time,
+            seed);
+    }
+
+    /** How many places the flames left on the floor stand at, {@code radius} blocks round. */
+    public static int places(double radius) {
+        return Math.max(7, Math.min(16, (int) (4 + radius * 2.4)));
+    }
+
+    /** Where the {@code k}th of them is: {across, along} off the middle (blocks). */
+    public static double[] place(int seed, int k, double radius) {
+        double out = radius * Math.sqrt((k + 0.4) / places(radius)) * (0.9 + 0.1 * rnd(seed, k + 30));
+        double turn = k * GOLDEN + rnd(seed, 1) * TURN;
+        return new double[] {Math.cos(turn) * out, Math.sin(turn) * out};
+    }
+
+    /**
+     * The flames Morning Sun leaves where it burst, on the floor round (x, y, z), {@code radius} blocks, {@code age} ticks old, out at
+     * {@link PhoenixRules#POOL_LIFE}: blue and gold fire standing on the ground there ({@code heights} off y at each of its places, none
+     * where that is no number; null: level), licking up and dying back, embers rising.
+     */
+    public static void pool(FireMesh.Sink sink, double x, double y, double z, double radius, double age, int seed, double[] heights) {
         double life = PhoenixRules.POOL_LIFE;
         if (age < 0.0 || age > life || radius <= 0.0) {
             return;
         }
         double grow = smooth(age / 8.0) * (1.0 - smooth((age - (life - 25.0)) / 25.0));
-        int n = Math.max(8, Math.min(22, (int) (radius * radius * 1.4)));
-        for (int i = 0; i < n; i++) {
-            double a = (i + rnd(seed, i) * 0.8) / n * Math.PI * 2.0 * 2.0;
-            double d = radius * Math.sqrt((i + 0.5) / n) * (0.9 + 0.1 * rnd(seed, i + 30));
-            double fx = x + Math.cos(a) * d;
-            double fz = z + Math.sin(a) * d;
-            double phase = frac(age / (8.0 + 4.0 * rnd(seed, i + 60)) + rnd(seed, i + 90));
-            double size = (0.3 + 0.22 * rnd(seed, i + 120)) * (1.0 - 0.45 * phase) * grow;
-            double alpha = grow * smooth(phase / 0.12) * (1.0 - smooth((phase - 0.6) / 0.4));
-            flame(sink, fx, y + size * 0.8 + phase * 1.1, fz, size, 0.0, -1.0, 0.0, 2.4, 0.8, 0.84 - 0.4 * phase, alpha, age * 1.5, seed + i * 7);
+        for (int i = 0; i < places(radius); i++) {
+            double high = heights == null ? 0.0 : heights[i];
+            if (Double.isNaN(high)) {
+                continue;
+            }
+            double[] at = place(seed, i, radius);
+            double big = (0.2 + 0.03 * radius) * (0.75 + 0.5 * rnd(seed, i + 300)) * (0.35 + 0.65 * grow);
+            // a flame standing on the ground, its point up (a puff is drawn out behind the way it is told it moves), and a tip torn off it
+            // that climbs away and burns out
+            light(sink, x + at[0], y + high + big * 0.75, z + at[1], big * (1.0 + 0.12 * Math.sin(age * 0.6 + i)), 0.18 * Math.sin(age * 0.21 + i), -1.0,
+                0.18 * Math.cos(age * 0.17 + i), 1.7, i % 4 == 0 ? 0.84 : 0.66, smooth(grow / 0.4), age, seed + i * 31);
+            double cyc = frac(age / 13.0 + rnd(seed, i + 340));
+            light(sink, x + at[0] + 0.2 * Math.sin(age * 0.2 + i * 2.0), y + high + big * (1.7 + 2.6 * cyc), z + at[1] + 0.2 * Math.cos(age * 0.23 + i), big * 0.55 * (1.0 - 0.6 * cyc),
+                0.0, -1.0, 0.0, 1.3, 0.6 - 0.3 * cyc, grow * smooth(cyc / 0.2) * (1.0 - smooth((cyc - 0.6) / 0.4)), age, seed + i * 31 + 13);
         }
-        for (int e = 0; e < 8; e++) {
-            double cyc = frac(age / 16.0 + rnd(seed, e + 300));
-            double a = rnd(seed, e + 320) * Math.PI * 2.0;
-            double d = radius * rnd(seed, e + 340);
-            FireMesh.streak(sink, x + Math.cos(a) * d, y + 0.2 + cyc * 2.2, z + Math.sin(a) * d, 0.0, 1.0, 0.0, 0.25, 0.025,
-                e % 2 == 0 ? GOLD : SPARK, grow * (1.0 - cyc));
-        }
-        glow(sink, x, y + 0.4, z, radius * 1.3, GLOW, 0.2 * grow);
+        glow(sink, x, y + 0.4, z, radius * 1.3, GLOW, 0.16 * grow);
     }
 
     // ------------------------------------------------------------------------------------------------------ the body's own flames

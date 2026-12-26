@@ -20,7 +20,7 @@ import com.hexhaki.piece.phoenix.PhoenixRules;
  * {@code |pkick:age[:full]} Majestic Kick landing 3 blocks ahead, {@code |pburst:age[:size]} a blow's burst, {@code |prush:age} Flame Rush's
  * blaze, {@code |ptwister:up[:over]} the tornado, {@code |pgather:t} its charge, {@code |psun:age[:charge]} Morning Sun in the beak,
  * {@code |psunfly:age[:charge]} in flight, {@code |pboom:age[:charge]} its burst 8 blocks ahead with the flames on the floor,
- * {@code |ppool:age[:radius]} the flames alone, {@code |pregen:age} the regeneration's flames on the body, {@code |pchange:t[:full]} a change
+ * {@code |ppool:age[:radius]} the flames alone, {@code |pchain:age[:length]} the vortex set off, {@code |pscatter:age[:grown]} the tornado's burst, {@code |pregen:age} the regeneration's flames on the body, {@code |pchange:t[:full]} a change
  * of form, {@code |pmend:age} a crewmate mended.
  */
 public final class PhoenixShots {
@@ -61,7 +61,7 @@ public final class PhoenixShots {
             }
             case "pflames" -> {
                 figure(sink, eye);
-                PhoenixArt.vortex(sink, -ex, 1.27 - ey, 1.1 - ez, 0, 0, 1, 1, 0, 0, 0, 1, 0, age, 7);
+                PhoenixArt.vortex(sink, -ex, 1.27 - ey, 1.1 - ez, 0, 0, 1, 1, 0, 0, 0, 1, 0, PhoenixRules.flamesLength(age, PhoenixRules.FLAMES_REACH), age, 7);
             }
             case "ptalon" -> {
                 double power = num(move, 2, 1.0);
@@ -93,9 +93,11 @@ public final class PhoenixShots {
                 double charge = num(move, 2, 1.0);
                 double radius = PhoenixRules.sunBlast(charge);
                 PhoenixArt.boom(sink, -ex, 1.0 - ey, 8.0 - ez, radius, age, 18);
-                PhoenixArt.pool(sink, -ex, -ey, 8.0 - ez, PhoenixRules.poolRadius(radius), age, 19);
+                PhoenixArt.pool(sink, -ex, -ey, 8.0 - ez, PhoenixRules.poolRadius(radius), age, 19, null);
             }
-            case "ppool" -> PhoenixArt.pool(sink, -ex, -ey, 4.0 - ez, num(move, 2, 3.0), age, 20);
+            case "ppool" -> PhoenixArt.pool(sink, -ex, -ey, 4.0 - ez, num(move, 2, 3.0), age, 20, null);
+            case "pchain" -> PhoenixArt.chain(sink, -ex, 1.27 - ey, 1.1 - ez, 0, 0, 1, num(move, 2, PhoenixRules.FLAMES_REACH), age, 21);
+            case "pscatter" -> PhoenixArt.scatter(sink, -ex, -ey, -ez, num(move, 2, 1.0), age, 22);
             case "pregen" -> {
                 figure(sink, eye);
                 PhoenixArt.regen(sink, -ex, -ey, -ez, 1.8, age, PhoenixRules.REGEN_BURN, 21);

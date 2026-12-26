@@ -87,6 +87,10 @@ public final class PhoenixTests {
         Check.that(PhoenixRules.FLAMES_END < com.hexhaki.piece.soru.ConquestRules.radius(0.0) && PhoenixRules.FLAMES_REACH
             < com.hexhaki.piece.soru.ConquestRules.REACH, "Blue Flames: less thick and less wide than Napoleon's Conquest of the Sea");
         Check.that(PhoenixRules.TWISTER_CHARGE >= 20, "the tornado takes a while to charge");
+        Check.that(PhoenixRules.twisterWind(PhoenixRules.TWISTER_WIND) == 0.0 && PhoenixRules.twisterWind(0.5) == 0.0
+            && PhoenixRules.twisterWind(2.0) > PhoenixRules.twisterWind(8.0) && PhoenixRules.twisterWind(8.0) > 0.2, "its wind draws harder the nearer, none past its reach");
+        Check.that(PhoenixRules.TWISTER_BURST < PhoenixRules.TWISTER_CAP && PhoenixRules.TWISTER_BLAST > PhoenixRules.TWISTER_RADIUS,
+            "its burst within the move's own most, wider than its mouth");
         Check.that(PhoenixRules.sunBall(1.0) > PhoenixRules.sunBall(0.3) && PhoenixRules.sunBlast(1.0) > PhoenixRules.sunBlast(0.0)
             && PhoenixRules.sunCharge(PhoenixRules.SUN_FULL) == 1.0 && PhoenixRules.sunCharge(0) == 0.0,
             "Morning Sun: the longer it is charged, the bigger the ball and the blast");
@@ -222,13 +226,52 @@ public final class PhoenixTests {
         }
         Check.that(widest > PhoenixRules.BULLET_CONE * 0.6 && left >= 3 && right >= 3, "scattered across the cone, both sides");
         Check.that(PhoenixRules.BULLETS_AT + PhoenixRules.BULLETS <= PhoenixRules.BULLETS_LENGTH, "the volley within its clip");
+        // bent to a mark: never faster or slower, never sharper than its turn, and it arrives from anywhere in the cone
+        for (int side = -1; side <= 1; side += 2) {
+            double yaw = Math.toRadians(PhoenixRules.BULLET_CONE) * side;
+            double[] v = {Math.sin(yaw) * PhoenixRules.BULLET_SPEED, 0, Math.cos(yaw) * PhoenixRules.BULLET_SPEED};
+            double[] at = {0, 0, 0};
+            double near = 99.0;
+            for (int i = 0; i < PhoenixRules.BULLET_LIFE; i++) {
+                if (i >= PhoenixRules.BULLET_FREE) {
+                    double[] was = v.clone();
+                    PhoenixRules.bend(v, -at[0], -at[1], 12.0 - at[2], PhoenixRules.BULLET_TURN);
+                    double speed = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+                    Check.near(speed, PhoenixRules.BULLET_SPEED, 1.0E-9, "bent, never faster");
+                    double cos = (v[0] * was[0] + v[1] * was[1] + v[2] * was[2]) / speed / speed;
+                    Check.that(Math.acos(Math.min(1.0, cos)) <= PhoenixRules.BULLET_TURN + 1.0E-6, "never sharper than its turn");
+                }
+                for (int c = 0; c < 3; c++) {
+                    at[c] += v[c];
+                }
+                near = Math.min(near, Math.sqrt(at[0] * at[0] + at[1] * at[1] + (at[2] - 12.0) * (at[2] - 12.0)));
+            }
+            Check.that(near < 0.6, "from the edge of the cone it still comes to its mark (" + near + ")");
+        }
+        double[] still = {0, 0, 0.5};
+        PhoenixRules.bend(still, 0, 0, 0, PhoenixRules.BULLET_TURN);
+        Check.that(still[2] == 0.5, "on its mark: it flies on");
     }
 
     /** Blue Flames runs out from the hand, reaches its 15 blocks, lasts and goes; a lane catches only what is in it. */
     static void flames() {
-        Check.that(PhoenixRules.flamesLength(0) == 0.0 && Math.abs(PhoenixRules.flamesLength(PhoenixRules.FLAMES_GROW) - 15.0) < 1.0E-9
+        Check.that(PhoenixRules.flamesLength(0, PhoenixRules.FLAMES_REACH) == 0.0
+            && Math.abs(PhoenixRules.flamesLength(PhoenixRules.FLAMES_GROW, PhoenixRules.FLAMES_REACH) - 15.0) < 1.0E-9
+            && PhoenixRules.flamesLength(PhoenixRules.FLAMES_GROW, 6.0) == 6.0
             && PhoenixRules.flamesLive(PhoenixRules.FLAMES_LIFE - 1) && !PhoenixRules.flamesLive(PhoenixRules.FLAMES_LIFE),
-            "the vortex grows to 15 blocks and is gone at its life");
+            "the vortex grows to 15 blocks, no further than a wall, and is gone at its life");
+        // set off: a chain of blasts down its whole length, each reaching the next, none past its end; the lot within the move's own most
+        for (double length : new double[] {1.0, 4.0, 9.0, 15.0}) {
+            int n = PhoenixRules.flamesBlasts(length);
+            double last = -PhoenixRules.FLAMES_BLAST;
+            for (int k = 0; k < n; k++) {
+                double at = PhoenixRules.flamesBlast(length, k);
+                Check.that(at > last && at <= length && at - last <= PhoenixRules.FLAMES_BLAST * 2.0, "blast " + k + " of " + n + " meets the one before");
+                last = at;
+            }
+            Check.that(last + PhoenixRules.FLAMES_BLAST >= length, "the last blast reaches the vortex's end (" + length + " blocks)");
+        }
+        Check.that(PhoenixRules.FLAMES_BURST < PhoenixRules.FLAMES_CAP, "the blast within the move's own most");
         Check.that(PhoenixRules.FLAMES_DRAG * (PhoenixRules.FLAMES_LIFE - PhoenixRules.FLAMES_FADE) >= PhoenixRules.FLAMES_REACH,
             "whatever it catches at its mouth is carried all the way to its end");
         double[] o = {0, 1, 0};
@@ -602,7 +645,7 @@ public final class PhoenixTests {
             Check.that(keyed(kick, beat, "rightLeg") && keyed(kick, beat, "head"), "Majestic Kick's body on the scene's own beats (" + beat + ")");
         }
         Check.that(((Number) kick.get("endTick")).intValue() == KickScene.OVER, "Majestic Kick's clip as long as the scene");
-        for (String name : new String[] {"phoenix_bullets", "phoenix_blue_flames", "phoenix_majestic", "phoenix_semi_hover", "phoenix_semi_fly",
+        for (String name : new String[] {"phoenix_bullets", "phoenix_blue_flames", "phoenix_burst", "phoenix_majestic", "phoenix_semi_hover", "phoenix_semi_fly",
             "phoenix_semi_quick", "phoenix_semi_fast"}) {
             Map<String, Object> e = emote(name);
             Check.that(!anyKey(e, "head") || name.equals("phoenix_majestic"), name + ": no clip of the fruit but its cutscene keys the head");
@@ -639,7 +682,7 @@ public final class PhoenixTests {
         double[] m = new double[6];
         double[] at = new double[3];
         double[] was = new double[3];
-        for (String clip : new String[] {"phoenix_bullets", "phoenix_blue_flames", "phoenix_majestic"}) {
+        for (String clip : new String[] {"phoenix_bullets", "phoenix_blue_flames", "phoenix_burst", "phoenix_majestic"}) {
             Check.that(HandMoves.moves(clip), "hands: " + clip + " moves the first-person hand");
             boolean seen = true;
             boolean smooth = true;
@@ -676,11 +719,12 @@ public final class PhoenixTests {
             }
         };
         String[] names = {"bullet", "burst", "vortex", "talon leg", "kick", "rush", "tornado", "gathering", "sun", "sun in flight", "boom", "pool",
-            "regeneration", "change", "mend"};
-        int[] most = {900, 3000, 9000, 6000, 6000, 4000, 9000, 3000, 6000, 7000, 9000, 6000, 4000, 7000, 2500};
+            "regeneration", "change", "mend", "blast", "chain", "tornado's burst"};
+        int[] most = {900, 3000, 9000, 6000, 6000, 4000, 9000, 3000, 6000, 7000, 9000, 6000, 4000, 7000, 2500, 5000, 9000, 8000};
         double[] lives = {PhoenixRules.BULLET_LIFE, PhoenixArt.BURST_LIFE, PhoenixRules.FLAMES_LIFE, 40, PhoenixArt.KICK_LIFE, PhoenixArt.RUSH_LIFE,
             PhoenixRules.TWISTER_MOST, PhoenixRules.TWISTER_CHARGE, 60, 25, PhoenixArt.BOOM_LIFE, PhoenixRules.POOL_LIFE, PhoenixRules.REGEN_BURN,
-            PhoenixRules.FULL_IN_TICKS + 6, PhoenixArt.MEND_LIFE};
+            PhoenixRules.FULL_IN_TICKS + 6, PhoenixArt.MEND_LIFE, PhoenixArt.blastLife(3.0),
+            PhoenixArt.chainLife(PhoenixRules.FLAMES_REACH), PhoenixArt.SCATTER_LIFE};
         for (int which = 0; which < names.length; which++) {
             int busiest = 0;
             for (double age = 0.0; age <= lives[which]; age += 1.0) {
@@ -695,9 +739,11 @@ public final class PhoenixTests {
         count[0] = 0;
         PhoenixArt.burst(sink, 0, 1, 5, 0, 0, 1, 1.0, PhoenixArt.BURST_LIFE + 1, 3);
         PhoenixArt.kickBurst(sink, 0, 1, 5, 0, 0, 1, true, PhoenixArt.KICK_LIFE + 1, 3);
-        PhoenixArt.vortex(sink, 0, 1, 2, 0, 0, 1, 1, 0, 0, 0, 1, 0, PhoenixRules.FLAMES_LIFE + 1, 3);
+        PhoenixArt.vortex(sink, 0, 1, 2, 0, 0, 1, 1, 0, 0, 0, 1, 0, 15, PhoenixRules.FLAMES_LIFE + 1, 3);
+        PhoenixArt.chain(sink, 0, 1, 2, 0, 0, 1, 15, PhoenixArt.chainLife(15) + 1, 3);
+        PhoenixArt.scatter(sink, 0, -2, 6, 1.0, PhoenixArt.SCATTER_LIFE + 1, 3);
         PhoenixArt.boom(sink, 0, 1, 8, 6, PhoenixArt.BOOM_LIFE + 1, 3);
-        PhoenixArt.pool(sink, 0, 0, 8, 3, PhoenixRules.POOL_LIFE + 1, 3);
+        PhoenixArt.pool(sink, 0, 0, 8, 3, PhoenixRules.POOL_LIFE + 1, 3, null);
         PhoenixArt.twister(sink, 0, -2, 6, 50, PhoenixRules.TWISTER_FALL_TICKS + 1, 3);
         Check.that(count[0] == 0, "every effect gone at its end (" + count[0] + " quads left)");
         Check.that(darkest[0] >= 0x30, "no black lines or ink round any blow: the darkest colour drawn is " + Integer.toHexString(darkest[0]));
@@ -709,7 +755,8 @@ public final class PhoenixTests {
         switch (which) {
             case 0 -> PhoenixArt.bullet(sink, 0, 1.3, 3, 0, 0, 0.55, age, 5);
             case 1 -> PhoenixArt.burst(sink, 0, 1.2, 3, 0, 0, 1, 1.0, age, 5);
-            case 2 -> PhoenixArt.vortex(sink, 0, 1.2, 2, 0, 0, 1, 1, 0, 0, 0, 1, 0, age, 5);
+            case 2 -> PhoenixArt.vortex(sink, 0, 1.2, 2, 0, 0, 1, 1, 0, 0, 0, 1, 0,
+                PhoenixRules.flamesLength(age, PhoenixRules.FLAMES_REACH), age, 5);
             case 3 -> PhoenixArt.talonLeg(sink, 0.1, 0.9, 2.5, 0.1, 0.5, 2.9, 0, -0.2, 1, 0, 0, 0.3, 1.0, age, 5);
             case 4 -> PhoenixArt.kickBurst(sink, 0, 1.2, 5, 0, 0, 1, true, age, 5);
             case 5 -> PhoenixArt.rush(sink, 0, 1.0, 4, 0, 0, 1, 1.0, age, 5);
@@ -718,11 +765,14 @@ public final class PhoenixTests {
             case 8 -> PhoenixArt.sunBall(sink, 0, 1.5, 4, PhoenixRules.sunBall(PhoenixRules.sunCharge(age)), age, 5);
             case 9 -> PhoenixArt.sunFlight(sink, 0, 1.5, 4 + age * PhoenixRules.SUN_SPEED, 0, 0, PhoenixRules.SUN_SPEED, PhoenixRules.sunBall(1.0), age, 5);
             case 10 -> PhoenixArt.boom(sink, 0, 1.0, 14, PhoenixRules.sunBlast(1.0), age, 5);
-            case 11 -> PhoenixArt.pool(sink, 0, -1.5, 8, PhoenixRules.poolRadius(PhoenixRules.sunBlast(1.0)), age, 5);
+            case 11 -> PhoenixArt.pool(sink, 0, -1.5, 8, PhoenixRules.poolRadius(PhoenixRules.sunBlast(1.0)), age, 5, null);
             case 12 -> PhoenixArt.regen(sink, 0, -1.6, 3, 1.8, age, PhoenixRules.REGEN_BURN, 5);
             case 13 -> com.hexhaki.piece.blackleg.LegFire.flames(sink, PhoenixArt.humanShape(0, -1.6, 4, 0.0F, 1.8), 14, 0.22,
                 PhoenixRules.firePower(PhoenixRules.FULL_IN, age), age, PhoenixArt.BANDS, 0.8, PhoenixArt.GOLD, 5);
-            default -> PhoenixArt.mend(sink, 0, -0.6, 3, 1.8, age, 5);
+            case 14 -> PhoenixArt.mend(sink, 0, -0.6, 3, 1.8, age, 5);
+            case 15 -> PhoenixArt.blast(sink, 0, 1.0, 9, 3.0, age, 5);
+            case 16 -> PhoenixArt.chain(sink, 0, 1.2, 2, 0, 0, 1, PhoenixRules.FLAMES_REACH, age, 5);
+            default -> PhoenixArt.scatter(sink, 0, -1.5, 9, 1.0, age, 5);
         }
     }
 
@@ -766,6 +816,18 @@ public final class PhoenixTests {
             Check.that(k >= 400 && k < 420 && seen.add(k), "message kind " + k + " its own, within 400 to 419");
         }
         String moves = Files.readString(SRC.resolve("server/PhoenixMoves.java"));
+        // every flame is a torn puff: never a ribbon or a line of fire wound along a path
+        String art = Files.readString(SRC.resolve("phoenix/PhoenixArt.java"));
+        Check.that(!art.contains("ribbon(") && !art.contains("lick(")
+            && art.split("tube\\(", -1).length == 2 /* (the burning leg's own skin, as Black Leg's) */, "the phoenix's fire is never drawn as ribbons or tubes");
+        // C again: a sun in flight or the vortex is set off before anything else is asked; the tornado and its wind never take crew or a boss
+        Check.that(moves.contains("\"phoenix_burst\"") && moves.contains("PhoenixRules.flamesBlast("), "the vortex set off with C again");
+        int gust = moves.indexOf("static void gust(");
+        Check.that(gust >= 0 && moves.substring(gust, gust + 1100).contains("JikiMoves.drag(") && moves.substring(gust, gust + 1100).contains("!CrewServer.mates"),
+            "its wind never drags crew or a boss");
+        Check.that(moves.contains("SandFloor.at("), "Morning Sun's fire lies on the ground's own height");
+        String drive = Files.readString(SRC.resolve("client/phoenix/PhoenixFlight.java"));
+        Check.that(drive.contains("PhoenixRules.TWISTER_DRIFT"), "the phoenix drifts with its tornado, never out of it");
         for (String door : new String[] {"static boolean carry(", "static boolean spin(", "static boolean lock(", "static void place(LivingEntity body"}) {
             int at = moves.indexOf(door);
             Check.that(at >= 0 && moves.substring(at, Math.min(moves.length(), at + 400)).contains("BossGuard.immovable"),

@@ -121,7 +121,7 @@ public final class PhoenixFlight {
      * The moves that carry one's own body, flown here: the client moves its own player, so what a server pushes is lost to the wings'
      * steering a tick later. Majestic Kick has the body from the moment it is cast: stopped dead where it was, then along the scene's own
      * path (phoenix/KickScene.path) up over the target, down on it and back off it, turned to it throughout; Flame Rush flings it along
-     * its line and lets it glide on. Whether one of them has the body now.
+     * its line and lets it glide on; the tornado holds it in its heart and is carried the way it looks. Whether one of them has the body now.
      */
     static boolean drive(net.minecraft.client.player.LocalPlayer self, PhoenixFx.Entry e, net.minecraft.client.player.Input in) {
         PhoenixFx.Kick k = PhoenixFx.KICKS.get(self.m_19879_());
@@ -144,6 +144,16 @@ public final class PhoenixFlight {
             }
             net.minecraft.world.phys.Vec3 to = k.feet(t + 1.0);
             self.m_20256_(to == null ? net.minecraft.world.phys.Vec3.f_82478_ : to.m_82546_(at));
+            last = null;
+            return true;
+        }
+        // (never longer than the tornado can last, should the word of its end be lost)
+        boolean turning = e.twisterUp >= 0 && e.twisterOver < 0 && PhoenixFx.clock - e.twisterUp <= PhoenixRules.TWISTER_MOST + 10;
+        boolean gathering = e.gatherStart >= 0 && PhoenixFx.clock - e.gatherStart <= PhoenixRules.TWISTER_CHARGE + 10;
+        if ((turning || gathering) && PhoenixRules.full(e.phase)) {
+            // the tornado: hanging where it is while the wings gather it, then walking with it the way it looks
+            free(in);
+            self.m_20256_(turning ? self.m_20154_().m_82490_(PhoenixRules.TWISTER_DRIFT) : net.minecraft.world.phys.Vec3.f_82478_);
             last = null;
             return true;
         }

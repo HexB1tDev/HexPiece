@@ -161,5 +161,10 @@ moves with tools/dev/moves.sh MagnetShots).
 Fire (1.7.2): the ribbon flames of 1.6.4 to 1.7.1 are gone. mera/MeraArt is the art from before 1.6.4 again (the moves, clips and sounds of
 1.6.4 stay), mera/FlameArt lends the same puffs to other fruits (Overheat, Rocket Fist, Grilled Mochi, Grilled Lance), and every other move
 of the Mochi Mochi no Mi is without fire: its blasts are mochi/Dough.bang. The next fruits keep that fire, the phoenix its own blue one.
+Tori (1.7.3: phoenix/PhoenixArt's vortex, chain, twister, scatter, boom with its riser, pool and sun are torn puffs in the phoenix's bands,
+never ribbons; a puff is drawn out BEHIND the way it is told it moves, so a flame that points up is given (0, -1, 0); C has a second press
+in every form (PhoenixMoves.again: the vortex set off, a Morning Sun in flight set off); the bullets bend to marks (PhoenixRules.bend, the
+mark in the BULLET effect's bx); the tornado draws in (gust), walks with the phoenix (the client's PhoenixFlight.drive) and bursts; sounds
+in phoenix/ToriSounds, "tori" in tools/fruit_sounds.py; whole moves with tools/dev/moves.sh ToriShots).
 A preview shows what the game draws, through the game's own camera and at its own speed: never a picture the game cannot make.
 Open: the rest.

@@ -1,0 +1,21 @@
+The takes are kept in input/sounds/tori; tools/fruit_sounds.py cuts, mixes and levels them.
+catch.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+shot1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+shot2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+vortex.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+burst1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+burst2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+hit1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+hit2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+wing1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+wing2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+rush1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+rush2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+tornado.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+talon.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+ball.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+sun.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+boom1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+boom2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+cry.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+mend.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev

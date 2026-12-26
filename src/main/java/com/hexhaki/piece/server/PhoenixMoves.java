@@ -13,12 +13,11 @@ package com.hexhaki.piece.server;
 import com.hexhaki.fruit.FruitData;
 import com.hexhaki.fruit.FruitMove;
 import com.hexhaki.fruit.FruitUtil;
-import com.hexhaki.piece.dragon.UoSounds;
 import com.hexhaki.piece.fleet.Hulls;
 import com.hexhaki.piece.phoenix.PhoenixRig;
 import com.hexhaki.piece.phoenix.KickScene;
 import com.hexhaki.piece.phoenix.PhoenixRules;
-import com.hexhaki.piece.style.FightSounds;
+import com.hexhaki.piece.phoenix.ToriSounds;
 import com.hexhaki.piece.style.Hit;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -50,11 +49,11 @@ public final class PhoenixMoves {
      * go; 1 looping between them; 2 held at its end until the next.
      */
     public static final int CLIP = 402;
-    /** A fire bullet: id its number, x, y, z where it leaves, a its velocity (blocks a tick), ticks its life. */
+    /** A fire bullet: id its number, x, y, z where it leaves, a its velocity (blocks a tick), bx its mark's entity id (-1 none), ticks its life. */
     public static final int BULLET = 403;
     /** A bullet spent on a body or a wall: id its number, x, y, z where it burst. */
     public static final int BULLET_END = 404;
-    /** Blue Flames' vortex: id its seed, x, y, z its mouth, a its way (unit), ticks its life. */
+    /** Blue Flames' vortex: id its seed, x, y, z its mouth, a its way (unit), bx how far it can reach (a wall stops it), ticks its life. */
     public static final int FLAMES = 405;
     /** Majestic Kick locked: user the kicker, id the target's entity id, bx 1 the full phoenix's. */
     public static final int KICK = 406;
@@ -62,7 +61,7 @@ public final class PhoenixMoves {
     public static final int KICK_HIT = 407;
     /** Flame Rush: user, x, y, z where it began, a its way. */
     public static final int RUSH = 408;
-    /** The tornado: user, id 0 charging, 1 risen, 2 ended; x, y, z its foot. */
+    /** The tornado: user, id 0 charging, 1 risen, 2 ended; x, y, z its foot; ended, size the share of its height it bursts with (0: it only falls). */
     public static final int TWISTER = 409;
     /** Morning Sun at the beak: user, id 1 gathering, 0 let go or dropped. */
     public static final int SUN = 410;
@@ -75,21 +74,26 @@ public final class PhoenixMoves {
     public static final int MEND = 413;
     /** A small burst of flame where a blow lands: x, y, z where, a its way, size how big. */
     public static final int BURN = 414;
+    /** Blue Flames bursting along itself: id the vortex's seed, bx how long it was. */
+    public static final int FLAMES_BURST = 415;
 
     /** One fire bullet in flight. */
     static final class Bullet {
         final int id;
         Vec3 at;
-        final Vec3 velocity;
+        Vec3 velocity;
         final long born;
         final Map<Integer, Float> dealt;
+        /** Whom it bends to (null: straight on). */
+        final LivingEntity mark;
 
-        Bullet(int id, Vec3 at, Vec3 velocity, long born, Map<Integer, Float> dealt) {
+        Bullet(int id, Vec3 at, Vec3 velocity, long born, Map<Integer, Float> dealt, LivingEntity mark) {
             this.id = id;
             this.at = at;
             this.velocity = velocity;
             this.born = born;
             this.dealt = dealt;
+            this.mark = mark;
         }
     }
 
@@ -112,12 +116,19 @@ public final class PhoenixMoves {
         final Vec3 u;
         final Vec3 v;
         final long born;
+        /** The way it has before a wall (blocks). */
+        final double room;
+        /** When it was set off (-1: it was not), how long it was then and how many of its blasts have gone off. */
+        long lit = -1;
+        double length;
+        int blasts;
         final Map<Integer, Carry> carried = new HashMap<>();
         final Map<Integer, LivingEntity> bodies = new HashMap<>();
         final Set<Integer> done = new HashSet<>();
         final Map<Integer, Float> dealt = new HashMap<>();
 
-        Vortex(int seed, Vec3 mouth, Vec3 way, long born) {
+        Vortex(int seed, Vec3 mouth, Vec3 way, long born, double room) {
+            this.room = room;
             this.seed = seed;
             this.mouth = mouth;
             this.way = way;
@@ -203,6 +214,7 @@ public final class PhoenixMoves {
         long volleyFrom = -1;
         int volleySent;
         Map<Integer, Float> volleyDealt = new HashMap<>();
+        List<LivingEntity> volleyMarks = List.of();
         final List<Bullet> bullets = new ArrayList<>();
         final List<Vortex> vortices = new ArrayList<>();
         Kick kick;
@@ -300,6 +312,9 @@ public final class PhoenixMoves {
         }
         State s = state(player);
         long now = now(player);
+        if (key == 1 && again(player, s, now)) {
+            return;
+        }
         if (now < s.busyUntil) {
             return;
         }
@@ -328,6 +343,37 @@ public final class PhoenixMoves {
             default -> {
             }
         }
+    }
+
+    /** C again: Morning Sun set off where it flies, or the vortex under way, whichever form threw it. Whether there was one to set off. */
+    static boolean again(ServerPlayer player, State s, long now) {
+        if (!(player.m_9236_() instanceof ServerLevel level) || Powers.off(player)) {
+            return false;
+        }
+        if (s.sunFrom < 0) {
+            List<Sun> ripe = new ArrayList<>(s.suns);
+            ripe.removeIf(sun -> now - sun.born < PhoenixRules.SUN_READY);
+            if (!ripe.isEmpty()) {
+                s.suns.removeAll(ripe);
+                for (Sun sun : ripe) {
+                    boom(player, s, level, sun, sun.at, now);
+                }
+                return true;
+            }
+        }
+        for (Vortex v : s.vortices) {
+            long age = now - v.born;
+            if (v.lit < 0 && age >= PhoenixRules.FLAMES_READY && age < PhoenixRules.FLAMES_LIFE - PhoenixRules.FLAMES_FADE) {
+                v.lit = now;
+                v.length = PhoenixRules.flamesLength(age, v.room);
+                ItoMoves.fx(player, FLAMES_BURST, v.seed, v.mouth, v.way, v.length, 0, 0, 0);
+                if (phase(player) == PhoenixRules.HUMAN) {
+                    ItoMoves.animate(player, "phoenix_burst");
+                }
+                return true;
+            }
+        }
+        return false;
     }
 
     /** A key let go: the tornado ends, Morning Sun is thrown. */
@@ -396,6 +442,7 @@ public final class PhoenixMoves {
             MENDED.put(key, now);
             body.m_21153_(Math.min(body.m_21233_(), body.m_21223_() + body.m_21233_() * PhoenixRules.CREW_SHARE));
             ItoMoves.fx(player, MEND, 0, StyleCombat.middle(body), Vec3.f_82478_, 0, 0, body.m_20206_(), 0);
+            ItoMoves.sounds(player, StyleCombat.middle(body), ToriSounds.MEND, 0.8F, 1.0F, 2, 3);
         }
         return true;
     }
@@ -445,7 +492,7 @@ public final class PhoenixMoves {
     /** A small burst of flame where a blow lands, its sound and the Conqueror's lightning there. */
     static void burn(ServerPlayer player, Vec3 at, Vec3 way, double size) {
         ItoMoves.fx(player, BURN, ++seeds, at, way, 0, 0, size, 0);
-        ItoMoves.sounds(player, at, FightSounds.FLAME_KICK, 0.7F, 1.1F + (seeds % 5) * 0.04F, 2, 3);
+        ItoMoves.sounds(player, at, ToriSounds.HIT, 0.8F, 0.94F + (seeds % 5) * 0.04F, 2, 3);
         ItoMoves.lightning(player, at);
     }
 
@@ -531,7 +578,7 @@ public final class PhoenixMoves {
         s.volleySent = 0;
         s.volleyDealt = new HashMap<>();
         ItoMoves.animate(player, "phoenix_bullets");
-        ItoMoves.sound(player, player.m_20182_(), FightSounds.FLAME_IGNITE, 0.8F, 1.3F);
+        ItoMoves.sound(player, player.m_20182_(), ToriSounds.CATCH, 0.8F, 1.1F);
     }
 
     /** Where the pointing hand is (the right arm straight out along the look). */
@@ -556,11 +603,15 @@ public final class PhoenixMoves {
             Vec3 dir = new Vec3(-Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
             Vec3 v = dir.m_82490_(PhoenixRules.BULLET_SPEED * off[2]);
             Vec3 at = hand(player);
-            Bullet b = new Bullet(++seeds, at, v, now, s.volleyDealt);
+            if (k == 0) {
+                s.volleyMarks = marks(player);
+            }
+            LivingEntity mark = s.volleyMarks.isEmpty() ? null : s.volleyMarks.get(k % s.volleyMarks.size());
+            Bullet b = new Bullet(++seeds, at, v, now, s.volleyDealt, mark);
             s.bullets.add(b);
-            ItoMoves.fx(player, BULLET, b.id, at, v, 0, 0, 0, PhoenixRules.BULLET_LIFE);
-            if (k % 3 == 0) {
-                ItoMoves.sound(player, at, FightSounds.FLAME_WHOOSH, 0.5F, 1.4F + 0.1F * (k % 4));
+            ItoMoves.fx(player, BULLET, b.id, at, v, mark == null ? -1 : mark.m_19879_(), 0, 0, PhoenixRules.BULLET_LIFE);
+            if (k % 2 == 0) {
+                ItoMoves.sound(player, at, ToriSounds.SHOT, 0.8F, 0.94F + 0.04F * (k % 5));
             }
             if (k == 0) {
                 ItoMoves.lightning(player, at); // the Conqueror's lightning off the hand (Haki, Ryou)
@@ -568,7 +619,29 @@ public final class PhoenixMoves {
         }
         if (s.volleySent >= PhoenixRules.BULLETS) {
             s.volleyFrom = -1;
+            s.volleyMarks = List.of();
         }
+    }
+
+    /** Whom a volley bends to: the foes, and the crewmates who are hurt, before the user and in sight, the nearest to the look first. */
+    static List<LivingEntity> marks(ServerPlayer player) {
+        Vec3 eye = player.m_146892_();
+        Vec3 look = player.m_20154_().m_82541_();
+        double least = Math.cos(Math.toRadians(PhoenixRules.BULLET_SIGHT));
+        Map<LivingEntity, Double> seen = new HashMap<>();
+        for (LivingEntity body : ItoMoves.foes(player, eye, PhoenixRules.BULLET_SEEK)) {
+            Vec3 to = StyleCombat.middle(body).m_82546_(eye);
+            double far = to.m_82553_();
+            double on = far < 1.0E-6 ? 1.0 : to.m_82526_(look) / far;
+            if (far > PhoenixRules.BULLET_SEEK || on < least || !player.m_142582_(body)
+                || CrewServer.mates(player, body) && body.m_21223_() >= body.m_21233_() - 0.01F) {
+                continue;
+            }
+            seen.put(body, on);
+        }
+        List<LivingEntity> out = new ArrayList<>(seen.keySet());
+        out.sort((a, b) -> Double.compare(seen.get(b), seen.get(a)));
+        return out.size() > 4 ? new ArrayList<>(out.subList(0, 4)) : out;
     }
 
     static void bulletsFly(ServerPlayer player, State s, ServerLevel level, long now) {
@@ -579,6 +652,12 @@ public final class PhoenixMoves {
                 continue;
             }
             Vec3 from = b.at;
+            if (b.mark != null && now - b.born >= PhoenixRules.BULLET_FREE && b.mark.m_6084_() && b.mark.m_9236_() == level) {
+                double[] v = {b.velocity.f_82479_, b.velocity.f_82480_, b.velocity.f_82481_};
+                Vec3 off = StyleCombat.middle(b.mark).m_82546_(from);
+                PhoenixRules.bend(v, off.f_82479_, off.f_82480_, off.f_82481_, PhoenixRules.BULLET_TURN);
+                b.velocity = new Vec3(v[0], v[1], v[2]);
+            }
             Vec3 to = from.m_82549_(b.velocity);
             Vec3 end = null;
             for (LivingEntity body : along(player, from, to, PhoenixRules.BULLET_HIT)) {
@@ -618,17 +697,18 @@ public final class PhoenixMoves {
         cool(player, PhoenixKit.FLAMES, PhoenixRules.FLAMES_COOL);
         s.busyUntil = now + PhoenixRules.FLAMES_LENGTH;
         ItoMoves.animate(player, "phoenix_blue_flames");
-        ItoMoves.sound(player, player.m_20182_(), FightSounds.FLAME_IGNITE, 0.9F, 0.9F);
+        ItoMoves.sound(player, player.m_20182_(), ToriSounds.CATCH, 1.0F, 0.9F);
         later(player, PhoenixRules.FLAMES_AT, () -> {
             double[] d = PhoenixRules.level(player.m_146908_(), player.m_146909_(), PhoenixRules.FLAMES_PITCH);
             Vec3 way = new Vec3(d[0], d[1], d[2]);
             Vec3 mouth = player.m_146892_().m_82520_(0.0, -0.35, 0.0).m_82549_(way.m_82490_(1.1));
-            Vortex v = new Vortex(++seeds, mouth, way, now(player));
+            Vec3 stop = wall((ServerLevel) player.m_9236_(), player, mouth, mouth.m_82549_(way.m_82490_(PhoenixRules.FLAMES_REACH)));
+            double room = stop == null ? PhoenixRules.FLAMES_REACH : Math.max(1.0, stop.m_82554_(mouth) - 0.3);
+            Vortex v = new Vortex(++seeds, mouth, way, now(player), room);
             state(player).vortices.add(v);
-            ItoMoves.fx(player, FLAMES, v.seed, mouth, way, 0, 0, 0, PhoenixRules.FLAMES_LIFE);
-            ItoMoves.sound(player, mouth, UoSounds.TORNADO, 1.0F, 1.15F);
-            ItoMoves.sound(player, mouth, FightSounds.FLAME_WHOOSH, 1.0F, 0.8F);
-            ItoMoves.lightning(player, mouth.m_82549_(way.m_82490_(PhoenixRules.FLAMES_REACH * 0.5)));
+            ItoMoves.fx(player, FLAMES, v.seed, mouth, way, room, 0, 0, PhoenixRules.FLAMES_LIFE);
+            ItoMoves.sound(player, mouth, ToriSounds.VORTEX, 1.3F, 1.0F);
+            ItoMoves.lightning(player, mouth.m_82549_(way.m_82490_(room * 0.5)));
         });
     }
 
@@ -650,6 +730,12 @@ public final class PhoenixMoves {
         for (Iterator<Vortex> it = s.vortices.iterator(); it.hasNext(); ) {
             Vortex v = it.next();
             long age = now - v.born;
+            if (v.lit >= 0) {
+                if (blasts(player, level, v, now)) {
+                    it.remove();
+                }
+                continue;
+            }
             if (!PhoenixRules.flamesLive(age)) {
                 for (Integer id : v.carried.keySet()) {
                     letGo(v, v.bodies.get(id));
@@ -657,9 +743,9 @@ public final class PhoenixMoves {
                 it.remove();
                 continue;
             }
-            double length = PhoenixRules.flamesLength(age);
+            double length = PhoenixRules.flamesLength(age, v.room);
             if (age == PhoenixRules.FLAMES_GROW) {
-                ShipStrikes.line(player, v.mouth, v.mouth.m_82549_(v.way.m_82490_(PhoenixRules.FLAMES_REACH)), 1.5, PhoenixRules.FLAMES_CAP * 0.5F);
+                ShipStrikes.line(player, v.mouth, v.mouth.m_82549_(v.way.m_82490_(v.room)), 1.5, PhoenixRules.FLAMES_CAP * 0.5F);
             }
             boolean fading = age >= PhoenixRules.FLAMES_LIFE - PhoenixRules.FLAMES_FADE;
             // those it meets: taken in (a crewmate mended, a boss burnt where it stands)
@@ -697,7 +783,7 @@ public final class PhoenixMoves {
                     ci.remove();
                     continue;
                 }
-                c.along = Math.min(PhoenixRules.FLAMES_REACH, c.along + PhoenixRules.FLAMES_DRAG);
+                c.along = Math.min(v.room, c.along + PhoenixRules.FLAMES_DRAG);
                 c.angle += PhoenixRules.FLAMES_SPIN;
                 double r = PhoenixRules.flamesRadius(c.along) * 0.5;
                 Vec3 at = v.mouth.m_82549_(v.way.m_82490_(c.along)).m_82549_(v.u.m_82490_(Math.cos(c.angle) * r))
@@ -706,13 +792,51 @@ public final class PhoenixMoves {
                 if ((now - v.born) % PhoenixRules.FLAMES_EVERY == 0) {
                     capped(player, body, PhoenixRules.FLAMES_HURT, PhoenixRules.FLAMES_CAP, v.dealt, Vec3.f_82478_, null, PhoenixRules.FLAMES_FIRE);
                 }
-                if (c.along >= PhoenixRules.FLAMES_REACH || fading) {
+                if (c.along >= v.room || fading) {
                     letGo(v, body);
                     v.done.add(e.getKey());
                     ci.remove();
                 }
             }
         }
+    }
+
+    /**
+     * A vortex set off: its blasts one after another from its mouth to its end, each throwing whoever it reaches out of it, the last and
+     * hardest at its end. Whether it is over.
+     */
+    static boolean blasts(ServerPlayer player, ServerLevel level, Vortex v, long now) {
+        int many = PhoenixRules.flamesBlasts(v.length);
+        while (v.blasts < many && now - v.lit >= (long) v.blasts * PhoenixRules.FLAMES_NEXT) {
+            int k = v.blasts++;
+            boolean last = k == many - 1;
+            Vec3 at = v.mouth.m_82549_(v.way.m_82490_(PhoenixRules.flamesBlast(v.length, k)));
+            double reach = PhoenixRules.FLAMES_BLAST * (last ? 1.25 : 1.0);
+            ItoMoves.sound(player, at, ToriSounds.BURST, last ? 1.6F : 1.0F, last ? 0.85F : 1.0F + 0.06F * k);
+            if (last) {
+                ConquerorAura.exploded(player, level, at, reach); // the lightning out of its last blast
+                com.hexhaki.fx.Impact.quake(level, at, 10.0, 0.4F, 6);
+            }
+            ShipStrikes.sphere(player, at, reach, PhoenixRules.FLAMES_BURST);
+            for (LivingEntity body : ItoMoves.foes(player, at, reach + 1.0)) {
+                Vec3 off = StyleCombat.middle(body).m_82546_(at);
+                if (off.m_82553_() > reach + body.m_20205_() * 0.5) {
+                    continue;
+                }
+                v.carried.remove(body.m_19879_());
+                Vec3 side = off.m_82546_(v.way.m_82490_(off.m_82526_(v.way)));
+                Vec3 out = (side.m_82556_() < 1.0E-4 ? Vec3.f_82478_ : side.m_82541_().m_82490_(0.5)).m_82549_(v.way.m_82490_(last ? 1.0 : 0.5));
+                capped(player, body, PhoenixRules.FLAMES_BURST, PhoenixRules.FLAMES_CAP, v.dealt, out.m_82520_(0.0, 0.35, 0.0),
+                    last ? Hit.Weight.HEAVY : Hit.Weight.MEDIUM, PhoenixRules.FLAMES_FIRE);
+            }
+        }
+        if (v.blasts < many) {
+            return false;
+        }
+        for (Integer id : v.carried.keySet()) {
+            letGo(v, v.bodies.get(id));
+        }
+        return true;
     }
 
     /** A body carried by a hold set down at {@code at} (its feet) moving at {@code motion}, if there is room for it there. */
@@ -781,14 +905,13 @@ public final class PhoenixMoves {
         }
         float deep = full ? 0.8F : 1.0F;
         // the wings beat to a stop, the leg catches and roars, the climb, the turn at its top, the fall, the foot on the body
-        ItoMoves.sound(player, player.m_20182_(), UoSounds.GUST, 0.9F, deep);
-        beat(player, k, KickScene.LIGHT, FightSounds.FLAME_IGNITE, 1.1F, 0.9F * deep);
-        beat(player, k, KickScene.LIGHT + 13, FightSounds.FLAME_IGNITE, 0.7F, 0.7F * deep);
-        beat(player, k, KickScene.RISE, UoSounds.GUST, 1.2F, 0.85F * deep);
-        beat(player, k, KickScene.RISE + 1, UoSounds.WHOOSH, 1.0F, 0.8F * deep);
-        beat(player, k, KickScene.APEX + 4, FightSounds.WHOOSH_HEAVY, 0.7F, 0.8F * deep);
-        beat(player, k, KickScene.DIVE, FightSounds.FLAME_WHOOSH, 1.3F, 0.8F * deep);
-        beat(player, k, KickScene.CONTACT, FightSounds.KICK_HEAVY, 1.0F, 0.75F * deep);
+        ItoMoves.sound(player, player.m_20182_(), ToriSounds.WING, 1.0F, deep);
+        beat(player, k, KickScene.LIGHT, ToriSounds.CATCH, 1.1F, 0.95F * deep);
+        beat(player, k, KickScene.LIGHT + 13, ToriSounds.CATCH, 0.8F, 0.75F * deep);
+        beat(player, k, KickScene.RISE, ToriSounds.WING, 1.3F, 0.85F * deep);
+        beat(player, k, KickScene.APEX + 4, ToriSounds.WING, 0.7F, 1.1F * deep);
+        beat(player, k, KickScene.DIVE, ToriSounds.RUSH, 1.4F, 0.85F * deep);
+        beat(player, k, KickScene.CONTACT, ToriSounds.HIT, 1.2F, 0.75F * deep);
     }
 
     /** One of the kick's sounds on its beat, heard from where the kicker is then; none once the kick is over. */
@@ -870,9 +993,7 @@ public final class PhoenixMoves {
         }
         ShipStrikes.sphere(player, at, 1.6, damage);
         ItoMoves.fx(player, KICK_HIT, ++seeds, at, way, k.full ? 1 : 0, 0, k.full ? 1.4 : 1.0, 0);
-        ItoMoves.sound(player, at, FightSounds.FLAME_KICK, 1.4F, k.full ? 0.7F : 0.85F);
-        ItoMoves.sound(player, at, com.hexhaki.piece.ironfist.IronSounds.SMASH, 1.2F, k.full ? 0.8F : 1.0F);
-        ItoMoves.sound(player, at, UoSounds.EXPLODE, 0.8F, 1.2F);
+        ItoMoves.sound(player, at, ToriSounds.TALON, k.full ? 2.2F : 1.6F, k.full ? 0.85F : 1.0F);
         ConquerorAura.exploded(player, level, at, k.full ? 4.5 : 3.5); // the lightning out of the blow's burst
         com.hexhaki.fx.Impact.quake(level, at, k.full ? 14.0 : 10.0, k.full ? 0.6F : 0.45F, 6);
         body.f_19802_ = 0;
@@ -900,8 +1021,7 @@ public final class PhoenixMoves {
         s.rushStruck.clear();
         ItoMoves.fx(player, RUSH, 0, player.m_20182_(), s.rushWay, 0, 0, 0, PhoenixRules.RUSH_TICKS);
         clip(player, PhoenixRig.BEAT, 0.5, 0.95, ONCE);
-        ItoMoves.sound(player, player.m_20182_(), FightSounds.FLAME_WHOOSH, 0.9F, 1.1F);
-        ItoMoves.sound(player, player.m_20182_(), UoSounds.WHOOSH, 0.7F, 1.3F);
+        ItoMoves.sound(player, player.m_20182_(), ToriSounds.RUSH, 0.9F, 1.0F);
         ItoMoves.lightning(player, player.m_20182_().m_82520_(0.0, 1.0, 0.0));
     }
 
@@ -947,7 +1067,7 @@ public final class PhoenixMoves {
         s.busyUntil = Long.MAX_VALUE;
         ItoMoves.fx(player, TWISTER, 0, player.m_20182_(), Vec3.f_82478_, 0, 0, 0, 0);
         clip(player, PhoenixRig.BEAT, 0.0, 1.4, LOOP);
-        ItoMoves.sound(player, player.m_20182_(), UoSounds.GUST, 1.0F, 0.8F);
+        ItoMoves.sound(player, player.m_20182_(), ToriSounds.WING, 1.1F, 0.95F);
     }
 
     /** {@code body} taken up into the tornado to spiral round it: never a boss, a player only through the shared crowd control. */
@@ -970,14 +1090,12 @@ public final class PhoenixMoves {
             return;
         }
         Vec3 foot = player.m_20182_();
+        gust(player, s, foot);
         if (s.twisterUp < 0) {
-            player.m_20256_(player.m_20184_().m_82490_(0.4));
-            player.f_19864_ = true;
             if (now - s.twisterFrom >= PhoenixRules.TWISTER_CHARGE) {
                 s.twisterUp = now;
                 ItoMoves.fx(player, TWISTER, 1, foot, Vec3.f_82478_, 0, 0, 0, PhoenixRules.TWISTER_MOST);
-                ItoMoves.sound(player, foot, UoSounds.TORNADO, 1.4F, 0.85F);
-                ItoMoves.sound(player, foot, FightSounds.FLAME_WHOOSH, 1.0F, 0.7F);
+                ItoMoves.sound(player, foot, ToriSounds.VORTEX, 1.6F, 0.8F); // (its roar goes on on every client: client/phoenix/PhoenixFx)
                 ItoMoves.lightning(player, foot.m_82520_(0.0, PhoenixRules.TWISTER_HEIGHT * 0.5, 0.0));
                 ShipStrikes.ring(player, PhoenixRules.TWISTER_RADIUS, PhoenixRules.TWISTER_CAP * 0.5F);
             }
@@ -988,8 +1106,9 @@ public final class PhoenixMoves {
             endTwister(player, s, true);
             return;
         }
-        player.m_20256_(new Vec3(0.0, 0.0, 0.0)); // the phoenix hangs in the heart of its tornado, beating its wings
-        player.f_19864_ = true;
+        // the phoenix hangs in the heart of its tornado, beating its wings, and carries it the way it looks: its own client moves it
+        // (client/phoenix/PhoenixFlight.drive), a push from here would only fight that
+        player.f_19789_ = 0.0F;
         int left = (int) (PhoenixRules.TWISTER_MOST - up);
         double grown = PhoenixRules.twisterShare(up, -1.0);
         for (LivingEntity body : ItoMoves.foes(player, foot.m_82520_(0.0, PhoenixRules.TWISTER_HEIGHT * 0.5, 0.0),
@@ -1034,28 +1153,49 @@ public final class PhoenixMoves {
             }
         }
         if (up % 20 == 0) {
-            ItoMoves.sound(player, foot, UoSounds.GUST, 0.9F, 0.75F + 0.05F * (up / 20 % 3));
+            ItoMoves.sound(player, foot, ToriSounds.WING, 0.9F, 0.9F + 0.05F * (up / 20 % 3));
             ItoMoves.lightning(player, foot.m_82520_(0.0, PhoenixRules.TWISTER_HEIGHT * 0.6, 0.0));
         }
     }
 
-    /** The tornado ended (let go, run out, or dropped): those it held flung out of it, its cooldown begun if it had risen. */
+    /** The wind the wings draw in, from the first beat: whoever stands near drawn to the tornado's heart (never a crewmate or a boss). */
+    static void gust(ServerPlayer player, State s, Vec3 foot) {
+        Vec3 core = foot.m_82520_(0.0, 1.0, 0.0);
+        for (LivingEntity body : ItoMoves.foes(player, core, PhoenixRules.TWISTER_WIND)) {
+            double pull = PhoenixRules.twisterWind(Math.hypot(body.m_20185_() - foot.f_82479_, body.m_20189_() - foot.f_82481_));
+            if (pull > 0.0 && !s.spun.containsKey(body.m_19879_()) && !CrewServer.mates(player, body)) {
+                JikiMoves.drag(body, core, PhoenixRules.TWISTER_PULL * pull, 0.28);
+            }
+        }
+    }
+
+    /**
+     * The tornado ended: let go or run out it bursts (its cooldown begun), those it held flung out of it and everybody near struck; only
+     * dropped (the form lost), it falls apart.
+     */
     static void endTwister(ServerPlayer player, State s, boolean cool) {
         boolean risen = s.twisterUp >= 0;
+        double grown = risen ? PhoenixRules.twisterShare(now(player) - s.twisterUp, -1.0) : 0.0;
         Vec3 foot = player.m_20182_();
-        for (Spin sp : s.spun.values()) {
+        List<Spin> held = List.copyOf(s.spun.values());
+        Map<Integer, Float> dealt = new HashMap<>(s.twisterDealt);
+        // over before its last blow: a blow answered can kill the phoenix, which ends it again
+        s.spun.clear();
+        s.twisterFrom = -1;
+        s.twisterUp = -1;
+        s.busyUntil = now(player) + 6;
+        ItoMoves.fx(player, TWISTER, 2, foot, Vec3.f_82478_, 0, 0, cool ? grown : 0.0, 0);
+        clip(player, null, 0, 0, ONCE);
+        for (Spin sp : held) {
             if (sp.body.m_6084_() && !com.hexhaki.piece.boss.BossGuard.immovable(sp.body)) {
                 Vec3 out = new Vec3(Math.cos(sp.angle), 0.0, Math.sin(sp.angle));
                 sp.body.m_20256_(out.m_82490_(1.1).m_82520_(0.0, 0.45, 0.0));
                 sp.body.f_19864_ = true;
             }
         }
-        s.spun.clear();
-        s.twisterFrom = -1;
-        s.twisterUp = -1;
-        s.busyUntil = now(player) + 6;
-        ItoMoves.fx(player, TWISTER, 2, foot, Vec3.f_82478_, 0, 0, 0, 0);
-        clip(player, null, 0, 0, ONCE);
+        if (cool && grown > 0.2 && player.m_9236_() instanceof ServerLevel level) {
+            burst(player, level, foot, grown, dealt);
+        }
         if (cool) {
             if (risen) {
                 cool(player, PhoenixKit.TWISTER, PhoenixRules.TWISTER_COOL);
@@ -1063,6 +1203,26 @@ public final class PhoenixMoves {
                 MoveRests.brief(player, PhoenixKit.TWISTER, PhoenixRules.TWISTER_COOL_EARLY);
                 com.hexhaki.fruit.FruitServer.sync(player);
             }
+        }
+    }
+
+    /** The tornado bursting, {@code grown} of its size: a ring of fire thrown out round its foot, whoever it reaches struck and flung out. */
+    static void burst(ServerPlayer player, ServerLevel level, Vec3 foot, double grown, Map<Integer, Float> dealt) {
+        Vec3 heart = foot.m_82520_(0.0, 1.5, 0.0);
+        double reach = PhoenixRules.TWISTER_BLAST * grown;
+        ItoMoves.sound(player, heart, ToriSounds.BOOM, 2.0F, 1.1F);
+        ConquerorAura.exploded(player, level, heart, reach * 0.7); // the lightning out of the burst
+        com.hexhaki.fx.Impact.quake(level, heart, reach * 2.0, 0.5F, 7);
+        ShipStrikes.sphere(player, heart, reach, PhoenixRules.TWISTER_BURST);
+        for (LivingEntity body : ItoMoves.foes(player, heart, reach + PhoenixRules.TWISTER_HEIGHT)) {
+            Vec3 off = body.m_20182_().m_82546_(foot);
+            double flat = Math.hypot(off.f_82479_, off.f_82481_);
+            if (flat > reach + body.m_20205_() * 0.5 || off.f_82480_ < -2.5 || off.f_82480_ > PhoenixRules.TWISTER_HEIGHT * grown) {
+                continue;
+            }
+            Vec3 out = flat < 0.05 ? StyleCombat.facing(player) : new Vec3(off.f_82479_ / flat, 0.0, off.f_82481_ / flat);
+            capped(player, body, PhoenixRules.TWISTER_BURST, PhoenixRules.TWISTER_CAP, dealt, out.m_82490_(1.1).m_82520_(0.0, 0.4, 0.0),
+                Hit.Weight.HEAVY, PhoenixRules.TWISTER_FIRE);
         }
     }
 
@@ -1077,7 +1237,7 @@ public final class PhoenixMoves {
         s.busyUntil = Long.MAX_VALUE;
         ItoMoves.fx(player, SUN, 1, player.m_20182_(), Vec3.f_82478_, 0, 0, 0, 0);
         clip(player, PhoenixRig.BEAK, 0.0, 0.7, HOLD);
-        ItoMoves.sound(player, player.m_20182_(), UoSounds.CHARGE_BUILD, 1.0F, 1.1F);
+        ItoMoves.sound(player, player.m_20182_(), ToriSounds.CATCH, 1.1F, 0.8F); // (the ball's own burning: client/phoenix/PhoenixFx)
     }
 
     /** Morning Sun let go: thrown from the beak along the look, as big as it was charged. */
@@ -1105,7 +1265,7 @@ public final class PhoenixMoves {
         ItoMoves.fx(player, SUN, 0, player.m_20182_(), Vec3.f_82478_, 0, 0, 0, 0);
         ItoMoves.fx(player, SUN_SHOT, sun.seed, mouth, v, 0, 0, charge, flight);
         clip(player, PhoenixRig.BEAK, 0.7, 1.4, ONCE);
-        ItoMoves.sound(player, mouth, UoSounds.FIREBALL, 1.2F, 0.9F - 0.2F * (float) charge);
+        ItoMoves.sound(player, mouth, ToriSounds.SUN, 1.4F, 1.1F - 0.25F * (float) charge);
     }
 
     static void sunTick(ServerPlayer player, State s, ServerLevel level, long now) {
@@ -1113,8 +1273,6 @@ public final class PhoenixMoves {
             long held = now - s.sunFrom;
             if (held >= PhoenixRules.SUN_MOST || s.sunLet && held >= PhoenixRules.SUN_LEAST) {
                 throwSun(player, s, now);
-            } else if (held % 20 == 10) {
-                ItoMoves.sound(player, player.m_20182_(), UoSounds.CHARGE_HOLD, 0.7F, 1.0F + 0.1F * (float) PhoenixRules.sunCharge(held));
             }
         }
         for (Iterator<Sun> it = s.suns.iterator(); it.hasNext(); ) {
@@ -1171,8 +1329,10 @@ public final class PhoenixMoves {
         }
         ItoMoves.fx(player, SUN_BOOM, sun.seed, at, sun.velocity.m_82541_(), pool, floor == null ? 0.0 : at.f_82480_ - floor.f_82480_, radius,
             0);
-        ItoMoves.sound(player, at, UoSounds.EXPLODE, 3.0F + 1.5F * (float) sun.charge, 0.8F);
-        ItoMoves.sound(player, at, UoSounds.BLAST, 2.0F, 0.9F);
+        ItoMoves.sound(player, at, ToriSounds.BOOM, 2.5F + 1.5F * (float) sun.charge, 1.12F - 0.2F * (float) sun.charge);
+        if (sun.charge > 0.5) {
+            ItoMoves.later(player, 6, () -> ItoMoves.sound(player, at, ToriSounds.CRY, 2.0F, 1.0F)); // the phoenix that rises out of it
+        }
     }
 
     static void pools(ServerPlayer player, State s, long now) {
@@ -1187,10 +1347,10 @@ public final class PhoenixMoves {
                 continue;
             }
             for (LivingEntity body : ItoMoves.foes(player, p.at, p.radius + 1.0)) {
-                double dy = body.m_20186_() - p.at.f_82480_;
                 double dx = body.m_20185_() - p.at.f_82479_;
                 double dz = body.m_20189_() - p.at.f_82481_;
-                if (dy < -0.6 || dy > 1.5 || dx * dx + dz * dz > (p.radius + body.m_20205_() * 0.5) * (p.radius + body.m_20205_() * 0.5)) {
+                double floor = com.hexhaki.piece.suna.SandFloor.at(player.m_9236_(), body.m_20185_(), p.at.f_82480_ + 0.1, body.m_20189_(), 2, 4);
+                if (Double.isNaN(floor) || Math.abs(body.m_20186_() - floor) > 1.2 || dx * dx + dz * dz > (p.radius + body.m_20205_() * 0.5) * (p.radius + body.m_20205_() * 0.5)) {
                     continue;
                 }
                 capped(player, body, PhoenixRules.POOL_HURT, PhoenixRules.POOL_CAP, p.dealt, Vec3.f_82478_, null, 2);
