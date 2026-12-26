@@ -288,6 +288,32 @@ FRUITS = {
         "piece.beri.hit": ({"hit1": 1.0, "hit2": 1.0, "hit3": 1.0}, 1.0, 32),
         "piece.beri.bounce": ({"bounce1": 1.0, "bounce2": 1.0}, 1.0, 24),
     }),
+    # ghosts: breath and air, hushed and hollow; the giant's blast lies on the mod's own explosion
+    "horo": ({
+        "ghost1": (MOVE, 0, 0.3, [layer("ghost_1", 0.0, 0.8), layer("glide_1", 0.0, 0.7, -5.0, low=-8.0)]),
+        "ghost2": (MOVE, 0, 0.3, [layer("glide_1", 0.0, 0.75, speed=1.1, low=-7.0), layer("ghost_1", 0.0, 0.8, -3.0, speed=0.88)]),
+        "despair1": (MOVE, 0, 0.5, [layer("despair_1", 0.0, 1.45), layer("ghost_1", 0.0, 0.8, -7.0, speed=0.66)]),
+        "mini1": (MOVE, 0, 0.35, [layer("ghost_1", 0.0, 0.5, speed=1.5), layer("ghost_1", 0.0, 0.5, -3.0, 0.12, speed=1.75), layer("glide_1", 0.0, 0.5, -4.0, 0.22, speed=1.6, low=-8.0), layer("mini_1", 0.0, 1.15, -8.0, 0.05, below=5000.0)]),
+        "pop1": (MOVE, 0, 0.3, [layer("pop_1", 0.0, 0.6, low=-3.0), layer("puff_1", 0.0, 0.35, -8.0, speed=1.2, low=-6.0), layer("glide_1", 0.0, 0.55, -6.0, 0.02, speed=1.3, low=-9.0)]),
+        "pop2": (MOVE, 0, 0.3, [layer("pop_1", 0.0, 0.6, low=-3.0, speed=1.14), layer("puff_1", 0.0, 0.35, -8.0, speed=1.35, low=-6.0), layer("ghost_1", 0.0, 0.6, -5.0, 0.02, speed=1.4)]),
+        "toku1": (MOVE, 0, 0.45, [layer("toku_1", 0.0, 1.5, speed=1.35, low=-4.0), layer("glide_1", 0.0, 0.75, -4.0, 0.5, speed=0.7, low=-6.0)]),
+        "swell1": (MOVE, 0, 0.08, [layer("swell_1", 0.0, 0.42, speed=1.05, low=-5.0)]),
+        "boom1": (BLAST, 0, 0.8, [layer("boom_1", 0.0, 2.3, low=-2.0), layer("owner:explosion", 0.0, 2.0, -3.0, speed=1.15), layer("puff_1", 0.0, 0.5, -7.0, speed=0.7), layer("network_1", 0.0, 1.5, -9.0, 0.25, speed=0.8)]),
+        "spirit1": (MOVE, 0, 0.5, [layer("spirit_1", 0.0, 1.55, low=-8.0), layer("ghost_1", 0.0, 0.8, -5.0, 0.3, speed=0.62)]),
+        "home1": (MOVE, 0, 0.3, [layer("home_1", 0.0, 0.5, below=7000.0, fout=0.2), layer("puff_1", 0.0, 0.5, -7.0, 0.16, speed=0.8, low=-4.0), layer("glide_1", 0.0, 0.7, -5.0, 0.14, speed=0.8, low=-6.0)]),
+        "network1": (MOVE, 0, 0.5, [layer("network_1", 0.0, 1.5), layer("ghost_1", 0.0, 0.7, -5.0, 0.1, speed=0.8), layer("ghost_1", 0.0, 0.7, -7.0, 0.3, speed=0.95)]),
+    }, {
+        "piece.horo.ghost": ({"ghost1": 1.0, "ghost2": 1.0}, 1.0, 24),
+        "piece.horo.despair": ({"despair1": 1.0}, 1.0, 24),
+        "piece.horo.mini": ({"mini1": 1.0}, 1.0, 32),
+        "piece.horo.pop": ({"pop1": 1.0, "pop2": 1.0}, 1.0, 40),
+        "piece.horo.toku": ({"toku1": 1.0}, 1.0, 40),
+        "piece.horo.swell": ({"swell1": 1.0}, 1.0, 40),
+        "piece.horo.boom": ({"boom1": 1.0}, 1.0, 64),
+        "piece.horo.spirit": ({"spirit1": 1.0}, 1.0, 24),
+        "piece.horo.home": ({"home1": 1.0}, 1.0, 24),
+        "piece.horo.network": ({"network1": 1.0}, 1.0, 32),
+    }),
     # dough: slapped, squeezed, drawn out, swollen, thrown down by the ton, and set on fire
     "mochi": ({
         "stretch1": (MOVE, 0, 0.2, [layer("stretch_1", 0.0, 0.5), layer("whirl_1", 0.16, 0.6, -5.0, speed=1.5), layer("squish_1", 0.3, 0.6, -9.0, 0.04)]),

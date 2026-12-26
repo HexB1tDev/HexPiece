@@ -39,10 +39,10 @@ HexPiece includes the openly licensed works below. Their licences are kept insid
 - **Minecraft's own sounds.** Some moves play Minecraft's built-in sound events. They are played by reference from the game
   and are not included in the mod.
 - **HexPiece's own sound effects.** The fighting styles' sounds, the Swordsman's blade sounds, the Gura Gura no Mi's sounds, the
-  Magu Magu no Mi's new sounds, the Mera Mera no Mi's sounds, the Conqueror's release's explosions, the Suna Suna no Mi's sounds, the Noro Noro no Mi's sounds, the Beri Beri no Mi's sounds, the Mochi Mochi no Mi's sounds, the Ito Ito no Mi's sounds, the Jiki Jiki no Mi's sounds, the Pika Pika no Mi's sounds, the Hie Hie
+  Magu Magu no Mi's new sounds, the Mera Mera no Mi's sounds, the Conqueror's release's explosions, the Suna Suna no Mi's sounds, the Noro Noro no Mi's sounds, the Beri Beri no Mi's sounds, the Mochi Mochi no Mi's sounds, the Ito Ito no Mi's sounds, the Horo Horo no Mi's sounds, the Jiki Jiki no Mi's sounds, the Pika Pika no Mi's sounds, the Hie Hie
   no Mi's sounds, the wildlife's voices, and the kisses, the laughs and the babies' voices of love and family (`assets/hexhaki/sounds/piece/fight`,
   `assets/hexhaki/sounds/piece/blade`, `assets/hexhaki/sounds/piece/quake`, `assets/hexhaki/sounds/piece/gura`, `assets/hexhaki/sounds/piece/magu`, `assets/hexhaki/sounds/piece/mera`, `assets/hexhaki/sounds/piece/release`,
-  `assets/hexhaki/sounds/piece/suna`, `assets/hexhaki/sounds/piece/noro`, `assets/hexhaki/sounds/piece/beri`, `assets/hexhaki/sounds/piece/mochi`, `assets/hexhaki/sounds/piece/ito`,
+  `assets/hexhaki/sounds/piece/suna`, `assets/hexhaki/sounds/piece/noro`, `assets/hexhaki/sounds/piece/beri`, `assets/hexhaki/sounds/piece/mochi`, `assets/hexhaki/sounds/piece/ito`, `assets/hexhaki/sounds/piece/horo`,
   `assets/hexhaki/sounds/piece/jiki`, `assets/hexhaki/sounds/piece/pika`, `assets/hexhaki/sounds/piece/ice`, `assets/hexhaki/sounds/piece/wild` and `assets/hexhaki/sounds/piece/love`) were created for HexPiece by HexB1tDev and are
   HexB1tDev's own work, not third-party content.
 - **Gear 5's song and the rubber's stretch.** The music of Gear 5's awakening (`assets/hexhaki/sounds/piece/theme/gear5.ogg`) and the

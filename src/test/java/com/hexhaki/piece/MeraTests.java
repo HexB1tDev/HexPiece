@@ -403,7 +403,7 @@ public final class MeraTests {
         String hand = Files.readString(SRC.resolve("client/HandPass.java"));
         Check.that(hand.contains("MeraFx.handWanted(id)") && hand.contains("MeraFx.handPass(SINK, id, partial)"),
             "the arm of fire on the game's own first-person arm");
-        Check.that(Files.readString(SRC.resolve("client/PieceHooks.java")).contains("name.startsWith(\"mera_\")"), "its clips on the fruit's layer");
+        Check.that(com.hexhaki.piece.client.PieceHooks.fruitClip("mera_fist"), "its clips on the fruit's layer");
         String fx = Files.readString(SRC.resolve("client/mera/MeraFx.java"));
         Check.that(fx.contains("ClientKits.KITS.put(Fruit.MERA"), "its client kit");
         Check.that(fx.contains("scattered(at, a)") && fx.contains("ground(at, m.size(), m.id())"), "the fireflies hang short of a wall, the fire lies on the ground");

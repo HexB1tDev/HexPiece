@@ -24,18 +24,22 @@ public final class PieceHooks {
      * the two (the owner: "tapping R switches from Combat style and fruit (if any is eaten)"); the kit's bound abilities keep their keys.
      */
     /**
-     * 2.8.8 (the owner: "Light animations arent playing"): the rebuilt Light fruit's clips and the Uo Uo no Mi's play on the fruit's own
-     * layer (the original's FruitAnimations), above its stance and standing it down while they play, as the original's "light_" did
-     * (PiecePatch.fruitClips).
+     * Whether {@code name} is one of the fruits' own clips that play on the fruit's own layer (the original's FruitAnimations), above its
+     * stance and standing it down while they play, as the original's "light_" did (PiecePatch.fruitClips).
      */
     public static boolean fruitClip(String name) {
-        return name != null && (name.startsWith("pika_") || name.startsWith("uo_") || name.startsWith("gura_") || name.startsWith("magu_") || name.startsWith("hie_") || name.startsWith("ito_") && !name.startsWith("ito_sky_")
-            || name.startsWith("ito_") // 3.4.2: the String fruit's own clips
-            || name.startsWith("mochi_") // 3.5.5: the Mochi fruit's
-            || name.startsWith("mera_") // 6.5.7: the Mera fruit's
-            || name.startsWith("suna_") // 6.7.6: the Suna fruit's
-            || name.startsWith("scrap_")); // 6.7.7: the Jiki fruit's
+        if (name == null) {
+            return false;
+        }
+        for (String fruit : FRUIT_CLIPS) {
+            if (name.startsWith(fruit)) {
+                return true;
+            }
+        }
+        return false;
     }
+
+    private static final String[] FRUIT_CLIPS = {"pika_", "uo_", "gura_", "magu_", "hie_", "ito_", "mochi_", "mera_", "suna_", "scrap_", "horo_"};
 
     /**
      * 2.9.0: a player ({@code id}) was told to play the clip {@code name} (HakiAnimations.playRemote, before anything else): the Light

@@ -225,8 +225,7 @@ public final class SunaTests {
         for (String clip : new String[] {"spada", "la_spada", "barjan", "throw", "pesado", "girasole", "ground_death"}) {
             Check.that(moves.contains("\"" + clip + "\"") && CLIP_NAMES.contains("suna_" + clip), "the release's clip suna_" + clip + " is in the jar");
         }
-        String hooks = Files.readString(SRC.resolve("client/PieceHooks.java"));
-        Check.that(hooks.split("name.startsWith\\(\"suna_\"\\)", -1).length == 2, "its clips on the fruit's layer (first person: the game's own hand)");
+        Check.that(com.hexhaki.piece.client.PieceHooks.fruitClip("suna_spada"), "its clips on the fruit's layer (first person: the game's own hand)");
         for (String clip : CLIP_NAMES) {
             Check.that(com.hexhaki.piece.style.HandMoves.moves(clip), "the first-person hand moves with " + clip);
         }

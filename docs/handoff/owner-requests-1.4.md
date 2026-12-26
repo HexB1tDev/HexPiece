@@ -146,6 +146,11 @@ Ito (1.6.9: ito/Silk is what the strings are made of (claw, strike, five, wind, 
 spike) over ito/ItoArt's plain strand, cage, tentacles and Sky Road, which look as before; Goshikito is raked through the air along the view
 (ItoMoves.rake/raked, no ground tracer), Parasite again flings (Flung), the web again is thrown (ThrownWeb, Bound), Overheat's kick adds to
 State.going; its recordings stay under the new clips (tools/fruit_sounds.py, "owner:" layers); see the moves with tools/dev/moves.sh
-SilkShots).
+SilkShots),
+Horo (1.7.0: horo/HoroArt is what the ghosts are made of (ghost with its face, mist, pass, pop, boom, gloom, leave, home, cord, sense) in the
+palettes of matter/Matter; a ghost bends toward whom it is after by HoroArt.turn, the one rule of the server and of every client; the
+little ones go on when whom they hold is gone (HoroMoves.minisTick) and burst in a ripple; the giant is blown up between the hands
+(HoroMoves.toku, bx -2) and swells before it goes off (swell, TOKU_BOOM bx 2); the ghosts stay cute; clips by tools/horo_anims.py; whole
+moves with tools/dev/moves.sh HoroShots).
 A preview shows what the game draws, through the game's own camera and at its own speed: never a picture the game cannot make.
 Open: the rest.

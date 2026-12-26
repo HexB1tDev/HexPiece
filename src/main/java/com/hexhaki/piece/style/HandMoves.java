@@ -497,6 +497,36 @@ public final class HandMoves {
     static final double[][] BERI_SPLIT = {{0, 0, 0, 0, 0, 0, 0}, {2, -0.3, -0.02, 0.06, -4, 30, 14}, {3.4, 0.2, 0.08, -0.14, 6, -30, -20}, {7, 0.16, 0.05, -0.1, 4, -24, -14}, {12, 0, 0, 0, 0, 0, 0}};
     static final double[][] BERI_CLAP = {{0, -0.28, -0.04, 0.02, -4, 28, 12}, {2.4, 0.18, 0.09, -0.14, 8, -28, -18}, {7, 0.12, 0.05, -0.08, 4, -18, -10}, {14, 0, 0, 0, 0, 0, 0}};
     static final double[][] BERI_STRIKE = {{0, 0, 0, 0, 0, 0, 0}, {1.2, 0.07, -0.03, 0.1, -6, -8, -6}, {2.6, -0.16, 0.06, -0.3, 4, 12, 0}, {14, -0.12, 0.02, -0.22, 2, 8, 0}, {20, 0, 0, 0, 0, 0, 0}};
+    /**
+     * The Horo Horo no Mi (tools/horo_anims.py): the palm drawn to the chest and opened out as a ghost leaves it, nudging one after another
+     * off while held, lowered; folded in and thrown up as the little ones fly out; the fingers snapped; the hands drawn apart round the
+     * giant, pulled in and pushed; the arms let fall open as the spirit leaves and drawn in as it comes back; opened wide for the watchers.
+     */
+    static final double[][] HORO_NEGATIVE = {{0, 0, 0, 0, 0, 0, 0}, {1.2, -0.12, -0.04, 0.08, -6, 18, 10}, {3, -0.12, 0.08, -0.3, 8, 8, 0}, {7, -0.08, 0.17, -0.2, 22, 6, -4},
+        {14, 0, 0, 0, 0, 0, 0}};
+    static final double[][] HORO_STREAM = horoStream();
+    static final double[][] HORO_LOWER = {{0, -0.12, 0.09, -0.24, 12, 8, 0}, {2.4, -0.07, 0.17, -0.14, 26, 4, -6}, {10, 0, 0, 0, 0, 0, 0}};
+    static final double[][] HORO_MINI = {{0, 0, 0, 0, 0, 0, 0}, {2, -0.28, -0.03, 0.02, -4, 30, 14}, {4.4, 0.12, 0.2, -0.18, 24, -20, -14}, {9, 0.13, 0.12, -0.14, 12, -20, -14},
+        {16, 0, 0, 0, 0, 0, 0}};
+    static final double[][] HORO_SNAP = {{0, 0, 0, 0, 0, 0, 0}, {1.4, 0.02, 0.19, -0.08, 30, 0, -6}, {2.4, 0.0, 0.15, -0.12, 18, 6, 12}, {6, 0.0, 0.14, -0.11, 18, 5, 10},
+        {12, 0, 0, 0, 0, 0, 0}};
+    static final double[][] HORO_TOKU = {{0, 0, 0, 0, 0, 0, 0}, {2, -0.2, 0.0, -0.1, 0, 22, 8}, {8, 0.12, 0.06, -0.12, 6, -18, -10}, {10, 0.08, 0.02, 0.06, -4, -8, -6}, {12, -0.18, 0.08, -0.32, 6, 12, 0},
+        {17, -0.14, 0.05, -0.24, 4, 8, 0}, {23, 0, 0, 0, 0, 0, 0}};
+    static final double[][] HORO_LEAVE = {{0, 0, 0, 0, 0, 0, 0}, {2, -0.26, -0.03, 0.02, -4, 28, 12}, {5, 0.14, 0.0, -0.1, -6, -24, -16}, {11, 0.08, -0.05, -0.05, -8, -14, -10}, {18, 0, 0, 0, 0, 0, 0}};
+    static final double[][] HORO_HOME = {{0, 0, 0, 0, 0, 0, 0}, {3, -0.24, -0.02, 0.0, -4, 26, 12}, {6, -0.08, -0.02, 0.0, -4, 10, 6}, {13, 0, 0, 0, 0, 0, 0}};
+    static final double[][] HORO_NETWORK = {{0, 0, 0, 0, 0, 0, 0}, {3, -0.28, -0.02, 0.02, -4, 30, 14}, {6.4, 0.2, 0.08, -0.12, 6, -30, -18}, {15, 0.18, 0.06, -0.1, 4, -28, -16}, {22, 0, 0, 0, 0, 0, 0}};
+
+    /** One ghost after another nudged off the palm, every six ticks. */
+    private static double[][] horoStream() {
+        double[][] rows = new double[10][];
+        rows[0] = new double[] {0, -0.12, 0.09, -0.24, 12, 8, 0};
+        for (int k = 0; k < 4; k++) {
+            rows[1 + 2 * k] = new double[] {6 * k + 1.4, -0.13, 0.08, -0.32, 7, 9, 0};
+            rows[2 + 2 * k] = new double[] {6 * k + 4.4, -0.1, 0.13, -0.2, 18, 7, -3};
+        }
+        rows[9] = new double[] {30, -0.12, 0.09, -0.24, 12, 8, 0};
+        return rows;
+    }
 
     record Move(double[][] track, double tremble) {
     }
@@ -670,6 +700,15 @@ public final class HandMoves {
             case "bane_hop" -> new Move(KICK, 0);
             case "bane_cannon", "bomu_propel" -> new Move(THRUST, 0);
             case "shari_drive" -> new Move(COCKED, 0.25);
+            case "horo_negative" -> new Move(HORO_NEGATIVE, 0);
+            case "horo_stream" -> new Move(HORO_STREAM, 0);
+            case "horo_lower" -> new Move(HORO_LOWER, 0);
+            case "horo_mini" -> new Move(HORO_MINI, 0);
+            case "horo_snap" -> new Move(HORO_SNAP, 0);
+            case "horo_toku" -> new Move(HORO_TOKU, 0.3);
+            case "horo_leave" -> new Move(HORO_LEAVE, 0);
+            case "horo_home" -> new Move(HORO_HOME, 0);
+            case "horo_network" -> new Move(HORO_NETWORK, 0);
             case "beri_split" -> new Move(BERI_SPLIT, 0);
             case "beri_clap", "beri_scatter" -> new Move(BERI_CLAP, 0);
             case "beri_strike" -> new Move(BERI_STRIKE, 0);

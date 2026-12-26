@@ -101,7 +101,7 @@ public final class AstralPreview {
             AstralArt.spirit(null, glow, pose, spirit, Math.min(1.0, age / 6.0 + (age == 0 ? 1 : 0)));
         }
         // a Negative Hollow beside, for scale and style
-        HoroArt.ghost(glow, -1.6 - eye[0], 1.7 - eye[1], 0.8 - eye[2], 0, 0, 1, 0.75, HoroArt.NEGATIVE, age, 1.0, 1);
+        HoroArt.ghost(glow, -1.6 - eye[0], 1.7 - eye[1], 0.8 - eye[2], 0, 0, 1, 0.75, HoroArt.NEGATIVE, 0.0, 0.0, age, 1.0, 1);
         list.sort(Comparator.comparingDouble(Quad::far).reversed());
         for (Quad q : list) {
             FxPreview.tri(r, eye, q.xyz(), q.argb(), 0, 1, 2);

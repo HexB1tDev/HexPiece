@@ -45,27 +45,28 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 3.3.6: the Horo Horo no Mi's moves (server/HoroKit). What everyone sees is one small
- * {@link S2CUoFx} (kinds {@link #GHOST} to {@link #NETWORK}, 220 to 239) and every client draws the ghosts from it (client/horo/HoroFx,
- * horo/HoroArt): a Negative Hollow's flight from where and which way, a Mini Hollow's target (each client flies it there and keeps it
- * on), the Toku Hollow's drift, the astral spirit's body, the network. The animations are ones the mod already has: hie_partisan_throw, pika_laser_charge/end, hie_pheasant, hie_ball_gather/throw, hie_partisan_raise,
- * magu_rise.
+ * The Horo Horo no Mi's moves (server/HoroKit). What everyone sees is one small {@link S2CUoFx} (kinds {@link #GHOST} to {@link #NETWORK},
+ * 220 to 239) and every client draws the ghosts from it (client/horo/HoroFx, horo/HoroArt): a Negative Hollow's flight and whom it is after
+ * (it bends its way toward them, on the server and on every client by the same rule: HoroArt.turn), a Mini Hollow's target (each client
+ * flies it there and keeps it on), the Toku Hollow's drift, the astral spirit's body, the network. The animations are its own
+ * (tools/horo_anims.py), each beat on the tick it lands here.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class HoroMoves {
     // ---- what the clients draw (S2CUoFx kinds 220 to 239 are the Horo fruit's)
-    /** A Negative Hollow flying: id its seed, x, y, z from, a its step a tick, size its head, ticks its flight. */
+    /** A Negative Hollow flying: id its seed, x, y, z from, a its step a tick, bx whom it is after (-1 no one), size its head, ticks its flight. */
     public static final int GHOST = 220;
-    /** Despair: id the body, x, y, z the top of its head, size its width, ticks how long. */
+    /** Despair: id the body, x, y, z the top of its head, a the way the ghost went through, bx its height, size its width, ticks how long. */
     public static final int DESPAIR = 222;
     /** A Mini Hollow: id its seed, user, x, y, z from, a where it waits with no one to cling to, bx the body it clings to (-1 none),
-     *  ticks its life. */
+     *  ticks its life. Sent again when it goes on to somebody else. */
     public static final int MINI = 223;
-    /** A Mini Hollow bursting: id its seed, x, y, z where. */
+    /** A Mini Hollow bursting: id its seed, x, y, z where, bx 1: it only goes away. */
     public static final int MINI_POP = 224;
-    /** The Toku Hollow: id its seed, x, y, z from, a its drift a tick, size its head, ticks its longest life. */
+    /** The Toku Hollow: id its seed, x, y, z from, a its drift a tick, bx whom it is after (-1 no one, -2 it is only being blown up between its
+     *  user's hands), size its head, ticks its longest life. */
     public static final int TOKU = 225;
-    /** The Toku Hollow exploding: id its seed, x, y, z where, size how big. */
+    /** The Toku Hollow exploding: id its seed, x, y, z where, size how big; bx 1: it only goes away, 2: it stops there and swells for ticks. */
     public static final int TOKU_BOOM = 226;
     /** Astral Projection: user, x, y, z the body's feet, a.x its facing (degrees), ticks how long (0: back in the body). */
     public static final int ASTRAL = 227;
@@ -81,6 +82,14 @@ public final class HoroMoves {
     public static final int GHOST_FLIGHT = 45;
     public static final double GHOST_SIZE = 0.75;
     static final double GHOST_REACH = 1.1;
+    /** How far ahead a Negative Hollow looks for whom to go after, how far off its way (cosine), how sharply it turns to them (radians a tick). */
+    static final double GHOST_SEEK = 18.0;
+    static final double GHOST_CONE = 0.9;
+    public static final double GHOST_TURN = 0.055;
+    /** When a Negative Hollow leaves the palm, when the Mini Hollows leave the arms, when the fingers snap (ticks into their clips). */
+    static final int GHOST_AT = 2;
+    static final int MINI_AT = 3;
+    static final int SNAP_AT = 2;
     /** Despair: how long the body is down (a short fall, then Gloom: server/Gloom), and the Gloom's length. */
     public static final int DOWN_TICKS = 40;
     public static final int DESPAIR_TICKS = Gloom.TICKS;
@@ -89,22 +98,34 @@ public final class HoroMoves {
     static final double MINI_RANGE = 16.0;
     public static final int MINI_LIFE = 120;
     static final double MINI_RADIUS = 2.5;
+    public static final double MINI_SIZE = 0.36;
+    /** How far a Mini Hollow left with no one goes on to somebody else, and how long after one the next one bursts. */
+    static final double MINI_ON = 12.0;
+    static final int MINI_EVERY = 2;
     /** The Toku Hollow: its size, drift, life, how close it must come, its blast. */
     public static final double TOKU_SIZE = 2.6;
-    static final double TOKU_SPEED = 0.25;
+    static final double TOKU_SPEED = 0.3;
+    static final double TOKU_SEEK = 24.0;
+    static final double TOKU_CONE = 0.76;
+    public static final double TOKU_TURN = 0.03;
+    /** How long it is blown up between the hands before they nudge it off, how long it swells before it goes off (touched; told to). */
+    public static final int TOKU_BLOWN = 11;
+    static final int TOKU_FUSE = 6;
+    static final int TOKU_TOLD = 3;
     public static final int TOKU_LIFE = 200;
     static final double TOKU_TOUCH = 2.0;
     public static final double TOKU_RADIUS = 6.0;
-    /** Astral Projection: how long. */
+    /** Astral Projection: how long, and its rest once the spirit is back. */
     public static final int ASTRAL_TICKS = 400;
+    static final int ASTRAL_REST = 200;
     /** Ghost Network: how long, how far it sees. */
     public static final int NETWORK_TICKS = 600;
     static final double NETWORK_RANGE = 48.0;
 
     static final class Mini {
         final int seed;
-        final LivingEntity target;
-        final Vec3 point;
+        LivingEntity target;
+        Vec3 point;
 
         Mini(int seed, LivingEntity target, Vec3 point) {
             this.seed = seed;
@@ -115,14 +136,20 @@ public final class HoroMoves {
 
     static final class Toku {
         final int seed;
-        Vec3 at;
-        final Vec3 step;
+        final ServerLevel level;
+        final LivingEntity after;
         final long until;
+        Vec3 at;
+        Vec3 step;
+        /** When it goes off, once it swells (-1 before). */
+        long off = -1;
 
-        Toku(int seed, Vec3 at, Vec3 step, long until) {
+        Toku(int seed, ServerLevel level, Vec3 at, Vec3 step, LivingEntity after, long until) {
             this.seed = seed;
+            this.level = level;
             this.at = at;
             this.step = step;
+            this.after = after;
             this.until = until;
         }
     }
@@ -134,11 +161,14 @@ public final class HoroMoves {
         long nextGhost;
         final List<Mini> minis = new ArrayList<>();
         long minisUntil;
+        ServerLevel minisIn;
         Toku toku;
+        /** The Toku Hollow being blown up between the hands (its seed; -1 none). */
+        int blown = -1;
         long astralUntil = -1;
         ServerPlayer spirit;
         Vec3 astralFrom;
-        /** 3.4.2: the body left behind, a real body (horo/AstralBody): struck, its owner is. */
+        /** The body left behind, a real body (horo/AstralBody): struck, its owner is. */
         com.hexhaki.piece.horo.AstralBody body;
         float astralYaw;
         float astralPitch;
@@ -246,11 +276,13 @@ public final class HoroMoves {
             return;
         }
         if (slot == HoroKit.MINI.slot() && !s.minis.isEmpty()) {
+            animate(player, "horo_snap");
             burstMinis(player, s); // the second press: they burst
             return;
         }
         if (slot == HoroKit.TOKU.slot() && s.toku != null) {
-            boom(player, s); // the second press: it explodes
+            animate(player, "horo_snap");
+            swell(player, s.toku, now, TOKU_TOLD); // the second press: it goes off
             return;
         }
         // the spirit uses the fruit as the body does
@@ -279,8 +311,9 @@ public final class HoroMoves {
         s.useSince = now;
         s.sent = 0;
         s.nextGhost = now + STREAM_EVERY;
-        animate(player, "hie_partisan_throw");
-        send(player, s);
+        s.sent = 1;
+        animate(player, "horo_negative");
+        later(player, GHOST_AT, () -> send(player));
     }
 
     static void useUp(ServerPlayer player) {
@@ -293,36 +326,65 @@ public final class HoroMoves {
         s.useSince = -1;
         s.busyUntil = now(player) + 6;
         if (stream) {
-            animate(player, "pika_laser_end");
+            animate(player, "horo_lower");
         }
     }
 
-    /** One Negative Hollow off the hand, along the look. */
-    static void send(ServerPlayer player, State s) {
-        s.sent++;
+    /** Whom something sent from {@code from} along {@code way} goes after: the foe nearest its line ahead, no further off it than {@code cone}. */
+    static LivingEntity after(ServerPlayer player, Vec3 from, Vec3 way, double range, double cone) {
+        LivingEntity best = null;
+        double least = cone;
+        for (LivingEntity body : PikaMoves.foes(player, from, range)) {
+            Vec3 to = StyleCombat.middle(body).m_82546_(from);
+            double far = to.m_82553_();
+            double on = far < 1.0E-6 ? 1.0 : to.m_82526_(way) / far;
+            if (on > least) {
+                least = on;
+                best = body;
+            }
+        }
+        return best;
+    }
+
+    /** {@code step} bent toward the middle of {@code after} from {@code at} (HoroArt.turn: the clients bend theirs by the same rule). */
+    static Vec3 bent(Vec3 at, Vec3 step, LivingEntity after, double most) {
+        if (after == null || !after.m_6084_()) {
+            return step;
+        }
+        Vec3 to = StyleCombat.middle(after).m_82546_(at);
+        double[] way = {step.f_82479_, step.f_82480_, step.f_82481_};
+        com.hexhaki.piece.horo.HoroArt.turn(way, to.f_82479_, to.f_82480_, to.f_82481_, most);
+        return new Vec3(way[0], way[1], way[2]);
+    }
+
+    /** One Negative Hollow off the palm, along the look. */
+    static void send(ServerPlayer player) {
         Vec3 look = player.m_20154_();
         Vec3 from = chest(player).m_82549_(look.m_82490_(0.8));
         Vec3 step = look.m_82490_(GHOST_SPEED);
         int seed = ++seeds;
-        fx(player, GHOST, seed, from, step, 0, GHOST_SIZE, GHOST_FLIGHT);
-        sounds(player, from, HoroSounds.GHOST, 0.8F, 0.9F + (seed % 4) * 0.06F, 2, 6);
-        LIVE.add(new Ghost(player, (ServerLevel) player.m_9236_(), from, step, GHOST_FLIGHT));
+        LivingEntity after = after(player, from, look, GHOST_SEEK, GHOST_CONE);
+        fx(player, GHOST, seed, from, step, after != null ? after.m_19879_() : -1, GHOST_SIZE, GHOST_FLIGHT);
+        sounds(player, from, HoroSounds.GHOST, 0.8F, 0.94F + (seed % 4) * 0.04F, 1, 5);
+        LIVE.add(new Ghost(player, (ServerLevel) player.m_9236_(), from, step, after, GHOST_FLIGHT));
     }
 
     /** A Negative Hollow flying: through walls and bodies, everyone it passes sinking into despair. */
     static final class Ghost implements UoMoves.Live {
         final ServerPlayer user;
         final ServerLevel level;
+        final LivingEntity after;
         Vec3 at;
-        final Vec3 step;
+        Vec3 step;
         int left;
         final Set<Integer> passed = new HashSet<>();
 
-        Ghost(ServerPlayer user, ServerLevel level, Vec3 at, Vec3 step, int left) {
+        Ghost(ServerPlayer user, ServerLevel level, Vec3 at, Vec3 step, LivingEntity after, int left) {
             this.user = user;
             this.level = level;
             this.at = at;
             this.step = step;
+            this.after = after;
             this.left = left;
         }
 
@@ -336,10 +398,11 @@ public final class HoroMoves {
             if (left-- <= 0 || !user.m_6084_()) {
                 return true;
             }
+            step = bent(at, step, after, GHOST_TURN);
             Vec3 to = at.m_82549_(step);
             for (LivingEntity body : PikaMoves.crossed(user, at, to, GHOST_REACH)) {
                 if (passed.add(body.m_19879_())) {
-                    despair(user, body);
+                    despair(user, body, step);
                 }
             }
             at = to;
@@ -351,7 +414,7 @@ public final class HoroMoves {
      * {@code body} passed through by a Negative Hollow: down in despair for a moment ({@link #DOWN_TICKS}), then in Gloom (server/Gloom:
      * blind, slow, its attacks missing 8 times in 10) for {@link #DESPAIR_TICKS}.
      */
-    static void despair(ServerPlayer user, LivingEntity body) {
+    static void despair(ServerPlayer user, LivingEntity body, Vec3 way) {
         if (com.hexhaki.piece.boss.BossGuard.immovable(body)) {
             return; // a boss never falls into despair (boss/BossGuard)
         }
@@ -362,9 +425,9 @@ public final class HoroMoves {
             mob.m_6710_(null);
         }
         Vec3 top = body.m_20182_().m_82520_(0.0, body.m_20206_(), 0.0);
-        PieceNetwork.around(body, new S2CUoFx(DESPAIR, body.m_19879_(), user.m_19879_(), top.f_82479_, top.f_82480_, top.f_82481_, 0, 0, 0, 0,
-            body.m_20206_(), 0, body.m_20205_(), DESPAIR_TICKS));
-        sounds(user, top, HoroSounds.DESPAIR, 0.9F, 1.0F, 2, 6);
+        PieceNetwork.around(body, new S2CUoFx(DESPAIR, body.m_19879_(), user.m_19879_(), top.f_82479_, top.f_82480_, top.f_82481_, (float) way.f_82479_, (float) way.f_82480_, (float) way.f_82481_,
+            body.m_20206_(), 0, 0, body.m_20205_(), DESPAIR_TICKS));
+        sounds(user, top, HoroSounds.DESPAIR, 0.9F, 1.0F, 1, 6);
         lightning(user, StyleCombat.middle(body));
     }
 
@@ -376,75 +439,163 @@ public final class HoroMoves {
             return;
         }
         cool(player, HoroKit.MINI, 200);
-        long now = now(player);
-        s.busyUntil = now + 10;
-        s.minisUntil = now + MINI_LIFE;
-        animate(player, "hie_pheasant");
-        Vec3 eye = player.m_146892_();
-        List<LivingEntity> near = PikaMoves.foes(player, eye, MINI_RANGE);
-        near.sort((a, b) -> Double.compare(a.m_20280_(player), b.m_20280_(player)));
-        Vec3 look = player.m_20154_();
-        Vec3 right = new Vec3(-look.f_82481_, 0, look.f_82479_);
-        right = right.m_82556_() < 1.0E-6 ? new Vec3(1, 0, 0) : right.m_82541_();
-        for (int k = 0; k < MINIS; k++) {
-            LivingEntity target = near.isEmpty() ? null : near.get(k % near.size());
-            Vec3 point = eye.m_82549_(look.m_82490_(3.5)).m_82549_(right.m_82490_((k - 1.5) * 1.1)).m_82520_(0, 0.4 * (k % 2), 0);
-            int seed = ++seeds;
-            s.minis.add(new Mini(seed, target, point));
-            fx(player, MINI, seed, chest(player), point, target != null ? target.m_19879_() : -1, 0.32, MINI_LIFE);
-        }
-        sound(player, chest(player), HoroSounds.GHOST, 1.0F, 1.3F);
+        s.busyUntil = now(player) + 8;
+        animate(player, "horo_mini");
+        later(player, MINI_AT, () -> {
+            s.minisUntil = now(player) + MINI_LIFE;
+            s.minisIn = (ServerLevel) player.m_9236_();
+            Vec3 eye = player.m_146892_();
+            List<LivingEntity> near = PikaMoves.foes(player, eye, MINI_RANGE);
+            near.sort((a, b) -> Double.compare(a.m_20280_(player), b.m_20280_(player)));
+            Vec3 look = player.m_20154_();
+            Vec3 right = new Vec3(-look.f_82481_, 0, look.f_82479_);
+            right = right.m_82556_() < 1.0E-6 ? new Vec3(1, 0, 0) : right.m_82541_();
+            for (int k = 0; k < MINIS; k++) {
+                LivingEntity target = near.isEmpty() ? null : near.get(k % near.size());
+                Vec3 point = eye.m_82549_(look.m_82490_(3.5)).m_82549_(right.m_82490_((k - 1.5) * 1.1)).m_82520_(0, 0.4 * (k % 2), 0);
+                Mini mini = new Mini(++seeds, target, point);
+                s.minis.add(mini);
+                clings(player, mini, chest(player).m_82549_(right.m_82490_(k % 2 == 0 ? -0.4 : 0.4)), MINI_LIFE);
+            }
+            sound(player, chest(player), HoroSounds.MINI, 1.0F, 1.0F);
+        });
     }
 
-    /** Every Mini Hollow bursts: a small blast each where it clings (or waits), the Conqueror's lightning out of each (POINT ONE). */
+    /** The clients told whom {@code mini} flies to from {@code from}, for {@code ticks} at the most. */
+    static void clings(ServerPlayer player, Mini mini, Vec3 from, int ticks) {
+        fx(player, MINI, mini.seed, from, mini.point, mini.target != null ? mini.target.m_19879_() : -1, MINI_SIZE, ticks);
+    }
+
+    /** Whether {@code mini} still has somebody to cling to in {@code level}. */
+    static boolean holds(Mini mini, ServerLevel level) {
+        return mini.target != null && mini.target.m_6084_() && !mini.target.m_213877_() && mini.target.m_9236_() == level;
+    }
+
+    /** The Mini Hollows' time: whoever they held gone, they go on to the next one near, or wait where they were left. */
+    static void minisTick(ServerPlayer player, State s, long now) {
+        ServerLevel level = (ServerLevel) player.m_9236_();
+        if (level != s.minisIn) {
+            s.minis.clear(); // (left behind in another world)
+            return;
+        }
+        if (now >= s.minisUntil) {
+            burstMinis(player, s);
+            return;
+        }
+        for (Mini m : s.minis) {
+            if (holds(m, level)) {
+                m.point = StyleCombat.middle(m.target);
+            } else if (m.target != null) {
+                Vec3 left = m.point;
+                m.target = null;
+                double least = Double.MAX_VALUE;
+                for (LivingEntity body : PikaMoves.foes(player, left, MINI_ON)) {
+                    double far = StyleCombat.middle(body).m_82557_(left);
+                    if (far < least) {
+                        least = far;
+                        m.target = body;
+                    }
+                }
+                clings(player, m, left, (int) Math.max(1, s.minisUntil - now));
+            }
+        }
+    }
+
+    /**
+     * Every Mini Hollow bursts, the nearest first and the others right after it: a small blast each where it clings (or waits), the
+     * Conqueror's lightning out of each (POINT ONE).
+     */
     static void burstMinis(ServerPlayer player, State s) {
         ServerLevel level = (ServerLevel) player.m_9236_();
-        for (Mini m : s.minis) {
-            Vec3 at = m.target != null && m.target.m_6084_() && m.target.m_9236_() == level ? StyleCombat.middle(m.target) : m.point;
-            UoMoves.explode(player, level, at, player.m_20154_(), MINI_RADIUS, 6.0F, 0, 0.6);
-            fx(player, MINI_POP, m.seed, at, Vec3.f_82478_, 0, 1.0, 0);
-            sounds(player, at, HoroSounds.POP, 1.0F, 1.0F + (m.seed % 3) * 0.08F, 2, 2);
-        }
+        Vec3 me = player.m_20182_();
+        List<Mini> all = new ArrayList<>(s.minis);
         s.minis.clear();
+        all.sort((a, b) -> Double.compare(a.point.m_82557_(me), b.point.m_82557_(me)));
+        long now = now(player);
+        for (int k = 0; k < all.size(); k++) {
+            Mini m = all.get(k);
+            LIVE.add(new UoMoves.Later(level, now + SNAP_AT + (long) MINI_EVERY * k, () -> {
+                Vec3 at = holds(m, level) ? StyleCombat.middle(m.target) : m.point;
+                boolean here = player.m_6084_() && player.m_9236_() == level;
+                fx(player, MINI_POP, m.seed, at, Vec3.f_82478_, here ? 0 : 1, 1.0, 0);
+                if (here) {
+                    UoMoves.explode(player, level, at, player.m_20154_(), MINI_RADIUS, 6.0F, 0, 0.6);
+                    sound(player, at, HoroSounds.POP, 1.0F, 0.96F + (m.seed % 4) * 0.05F);
+                }
+            }));
+        }
     }
 
     // ------------------------------------------------------------------------------------------------------ X: Toku Hollow
 
-    /** The giant ghost floating out ahead, until it touches someone or a wall, the key again, or its time is up. */
+    /**
+     * The giant ghost, blown up between the hands and nudged off: it drifts out ahead, bending a little toward a foe, until it touches
+     * someone or a wall, the key again, or its time is up; then it swells, and goes off.
+     */
     static void toku(ServerPlayer player, State s) {
         if (!ready(player, HoroKit.TOKU)) {
             return;
         }
         cool(player, HoroKit.TOKU, 300);
-        long now = now(player);
-        s.busyUntil = now + 14;
-        animate(player, "hie_ball_gather");
-        later(player, 8, () -> {
-            animate(player, "hie_ball_throw");
+        s.busyUntil = now(player) + TOKU_BLOWN + 4;
+        animate(player, "horo_toku");
+        int seed = ++seeds;
+        s.blown = seed;
+        fx(player, TOKU, seed, chest(player), player.m_20154_(), -2, TOKU_SIZE, TOKU_BLOWN);
+        sound(player, chest(player), HoroSounds.TOKU, 1.0F, 1.0F);
+        later(player, TOKU_BLOWN, () -> {
+            if (s.blown != seed) {
+                return;
+            }
+            s.blown = -1;
             Vec3 look = player.m_20154_();
-            Vec3 flat = new Vec3(look.f_82479_, Math.max(-0.3, Math.min(0.3, look.f_82480_)), look.f_82481_);
-            flat = flat.m_82556_() < 1.0E-6 ? new Vec3(0, 0, 1) : flat.m_82541_();
-            Vec3 at = player.m_146892_().m_82549_(flat.m_82490_(3.0)).m_82520_(0, 0.3, 0);
-            int seed = ++seeds;
-            s.toku = new Toku(seed, at, flat.m_82490_(TOKU_SPEED), now(player) + TOKU_LIFE);
-            fx(player, TOKU, seed, at, s.toku.step, 0, TOKU_SIZE, TOKU_LIFE);
-            sound(player, at, HoroSounds.GHOST, 1.2F, 0.6F);
+            Vec3 eye = player.m_146892_();
+            // (never set down inside a wall)
+            BlockHitResult block = Hulls.clip((ServerLevel) player.m_9236_(), eye, eye.m_82549_(look.m_82490_(2.6 + TOKU_SIZE * 0.5)), player);
+            double out = block.m_6662_() == HitResult.Type.BLOCK ? Math.max(0.6, block.m_82450_().m_82554_(eye) - TOKU_SIZE * 0.5) : 2.6;
+            Vec3 at = eye.m_82549_(look.m_82490_(out));
+            LivingEntity after = after(player, at, look, TOKU_SEEK, TOKU_CONE);
+            s.toku = new Toku(seed, (ServerLevel) player.m_9236_(), at, look.m_82490_(TOKU_SPEED), after, now(player) + TOKU_LIFE);
+            fx(player, TOKU, seed, at, s.toku.step, after != null ? after.m_19879_() : -1, TOKU_SIZE, TOKU_LIFE);
         });
     }
 
     static void tokuTick(ServerPlayer player, State s, long now) {
         Toku t = s.toku;
         ServerLevel level = (ServerLevel) player.m_9236_();
+        if (level != t.level) {
+            s.toku = null; // (left behind in another world)
+            return;
+        }
+        if (t.off >= 0) {
+            if (now >= t.off) {
+                boom(player, s);
+            }
+            return;
+        }
+        t.step = bent(t.at, t.step, t.after, TOKU_TURN);
         Vec3 to = t.at.m_82549_(t.step);
         BlockHitResult block = Hulls.clip(level, t.at, to.m_82549_(t.step.m_82541_().m_82490_(TOKU_SIZE * 0.5)), player);
         boolean wall = block.m_6662_() == HitResult.Type.BLOCK;
-        // 5.4.0: it bursts on a hull as on a body
+        // (it bursts on a hull as on a body)
         boolean touch = !PikaMoves.foes(player, t.at, TOKU_TOUCH).isEmpty() || ShipStrikes.hull(player, t.at, to, TOKU_TOUCH) != null;
         if (wall || touch || now >= t.until) {
-            boom(player, s);
+            swell(player, t, now, TOKU_FUSE);
             return;
         }
         t.at = to;
+    }
+
+    /** The Toku Hollow stops where it is and fills up: it goes off in {@code ticks}. */
+    static void swell(ServerPlayer player, Toku t, long now, int ticks) {
+        if (t.off >= 0 && t.off <= now + ticks) {
+            return;
+        }
+        if (t.off < 0) {
+            sound(player, t.at, HoroSounds.SWELL, 1.4F, 1.0F);
+        }
+        t.off = now + ticks;
+        fx(player, TOKU_BOOM, t.seed, t.at, Vec3.f_82478_, 2, 0, ticks);
     }
 
     /** The Toku Hollow explodes: a huge blast (the Conqueror's lightning out of it, POINT ONE), a shake. */
@@ -457,7 +608,7 @@ public final class HoroMoves {
         ServerLevel level = (ServerLevel) player.m_9236_();
         UoMoves.explode(player, level, t.at, t.step.m_82541_(), TOKU_RADIUS, 14.0F, 0, 1.4);
         fx(player, TOKU_BOOM, t.seed, t.at, Vec3.f_82478_, 0, TOKU_RADIUS, 0);
-        sound(player, t.at, HoroSounds.BOOM, 2.0F, 0.9F);
+        sound(player, t.at, HoroSounds.BOOM, 2.0F, 1.0F);
         Impact.quake(level, t.at, 24.0, 0.5F, 10);
     }
 
@@ -482,9 +633,9 @@ public final class HoroMoves {
         abilities.f_35935_ = true;
         player.m_6885_();
         player.m_7292_(new MobEffectInstance(MobEffects.f_19609_, ASTRAL_TICKS + 20, 0, false, false, false));
-        animate(player, "hie_partisan_raise");
+        animate(player, "horo_leave");
         fx(player, ASTRAL, 0, s.astralFrom, new Vec3(s.astralYaw, 0, 0), 0, 0, ASTRAL_TICKS);
-        // 3.4.2: the body left behind is a real body: it can be struck, and every blow on it is the user's (bodyHurt)
+        // the body left behind is a real body: it can be struck, and every blow on it is the user's (bodyHurt)
         com.hexhaki.piece.horo.AstralBody body = com.hexhaki.piece.PieceEntities.ASTRAL_BODY.get().m_20615_(player.m_9236_());
         if (body != null) {
             body.m_7678_(s.astralFrom.f_82479_, s.astralFrom.f_82480_, s.astralFrom.f_82481_, s.astralYaw, 0.0F);
@@ -519,8 +670,14 @@ public final class HoroMoves {
         player.m_20256_(Vec3.f_82478_);
         player.f_19789_ = 0.0F;
         fx(player, ASTRAL, 0, player.m_20182_(), Vec3.f_82478_, 0, 0, 0);
-        sound(player, chest(player), HoroSounds.SPIRIT, 1.0F, 0.8F);
-        s.busyUntil = now(player) + 10;
+        sound(player, chest(player), HoroSounds.HOME, 1.0F, 1.0F);
+        if (player.m_6084_()) {
+            animate(player, "horo_home");
+        }
+        // its rest is counted from the return, so that coming back early costs nothing
+        MoveRests.brief(player, HoroKit.ASTRAL, (int) Math.round(ASTRAL_REST * com.hexhaki.piece.progress.ProgressConfig.get().cooldowns));
+        FruitServer.sync(player);
+        s.busyUntil = now(player) + 6;
     }
 
     /**
@@ -575,7 +732,7 @@ public final class HoroMoves {
         long now = now(player);
         s.networkUntil = now + NETWORK_TICKS;
         s.busyUntil = now + 12;
-        animate(player, "magu_rise");
+        animate(player, "horo_network");
         fx(player, NETWORK, 0, player.m_20182_(), Vec3.f_82478_, 0, 0, NETWORK_TICKS);
         sound(player, chest(player), HoroSounds.NETWORK, 1.0F, 1.0F);
     }
@@ -604,13 +761,14 @@ public final class HoroMoves {
         long now = now(player);
         if (s.useSince >= 0 && now - s.useSince >= TAP && s.sent < STREAM_MOST && now >= s.nextGhost) {
             if (s.sent == 1) {
-                animate(player, "pika_laser_charge");
+                animate(player, "horo_stream");
             }
             s.nextGhost = now + STREAM_EVERY;
-            send(player, s);
+            s.sent++;
+            send(player);
         }
-        if (!s.minis.isEmpty() && now >= s.minisUntil) {
-            burstMinis(player, s);
+        if (!s.minis.isEmpty()) {
+            minisTick(player, s, now);
         }
         if (s.toku != null) {
             tokuTick(player, s, now);
@@ -621,7 +779,7 @@ public final class HoroMoves {
             } else if (player.m_20186_() < ((ServerLevel) player.m_9236_()).m_141937_() - 8) {
                 astralEnd(player, s); // fallen out of the world: back in the body (the spirit cannot die)
             } else if (now % 10 == 0) {
-                // mobs lose sight of the spirit; 3.4.2: they go for the body left behind
+                // mobs lose sight of the spirit and go for the body left behind
                 Vec3 at = player.m_20182_();
                 for (Mob mob : player.m_9236_().m_6443_(Mob.class, UoMoves.box(at, at).m_82400_(32.0), e -> e.m_5448_() == player)) {
                     mob.m_6710_(s.body != null && s.body.m_6084_() ? s.body : null);
@@ -649,8 +807,9 @@ public final class HoroMoves {
         for (Mini m : s.minis) {
             fx(player, MINI_POP, m.seed, m.point, Vec3.f_82478_, 1, 0, 0);
         }
-        if (s.toku != null) {
-            fx(player, TOKU_BOOM, s.toku.seed, s.toku.at, Vec3.f_82478_, 1, 0, 0);
+        int seed = s.toku != null ? s.toku.seed : s.blown;
+        if (seed >= 0) {
+            fx(player, TOKU_BOOM, seed, player.m_20182_(), Vec3.f_82478_, 1, 0, 0);
         }
         STATES.remove(player.m_20148_());
     }

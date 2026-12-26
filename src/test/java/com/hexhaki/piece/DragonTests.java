@@ -334,7 +334,7 @@ public final class DragonTests {
      * finite.
      */
     /**
-     * 3.3.6: the Horo fruit's ghosts at their busiest stay within a phone's budget: everything one user can have on screen at once (a
+     * The Horo fruit's ghosts at their busiest stay within a phone's budget: everything one user can have on screen at once (a
      * stream of five Negative Hollows, gloom over eight bodies, Ghost Network's watchers, an astral spirit's light, and either the four
      * Mini Hollows clinging and the Toku Hollow drifting, or their bursts: a burst takes its ghost's place); every vertex finite; the
      * Minis cling round a body and the watchers spread out from their user.
@@ -354,21 +354,21 @@ public final class DragonTests {
             count[0] = 0;
             for (int k = 0; k < com.hexhaki.piece.server.HoroMoves.STREAM_MOST; k++) {
                 com.hexhaki.piece.horo.HoroArt.ghost(sink, -2 + k, 0, 3 + k, 0, 0, 1, com.hexhaki.piece.server.HoroMoves.GHOST_SIZE,
-                    com.hexhaki.piece.horo.HoroArt.NEGATIVE, age, 1.0, k);
+                    com.hexhaki.piece.horo.HoroArt.NEGATIVE, 0.0, 0.0, age, 1.0, k);
             }
             int ghosts = count[0];
             for (int k = 0; k < 4; k++) {
                 com.hexhaki.piece.horo.HoroArt.cling(k, age, 0.6, 1.8, out);
-                com.hexhaki.piece.horo.HoroArt.ghost(sink, out[0], out[1] - 1.6, 6 + out[2], out[3], out[4], out[5], 0.32,
-                    com.hexhaki.piece.horo.HoroArt.MINI, age, 1.0, k);
+                com.hexhaki.piece.horo.HoroArt.ghost(sink, out[0], out[1] - 1.6, 6 + out[2], out[3], out[4], out[5],
+                    com.hexhaki.piece.server.HoroMoves.MINI_SIZE, com.hexhaki.piece.horo.HoroArt.MINI, 1.0, 0.0, age, 1.0, k);
             }
             com.hexhaki.piece.horo.HoroArt.ghost(sink, 0, 0.6, 5, 0, 0, 1, com.hexhaki.piece.server.HoroMoves.TOKU_SIZE,
-                com.hexhaki.piece.horo.HoroArt.TOKU, age, 1.0, 9);
+                com.hexhaki.piece.horo.HoroArt.TOKU, 0.35, 0.0, age, 1.0, 9);
             int whole = count[0] - ghosts;
             count[0] = ghosts;
-            com.hexhaki.piece.horo.HoroArt.burst(sink, 0, 0, 12, com.hexhaki.piece.server.HoroMoves.TOKU_RADIUS, age % 30, 3);
+            com.hexhaki.piece.horo.HoroArt.boom(sink, 0, 0, 12, com.hexhaki.piece.server.HoroMoves.TOKU_RADIUS * 0.72, age, 3);
             for (int k = 0; k < 4; k++) {
-                com.hexhaki.piece.horo.HoroArt.burst(sink, -3 + 2 * k, 0, 8, 1.0, (age + 3 * k) % 16, k);
+                com.hexhaki.piece.horo.HoroArt.pop(sink, -3 + 2 * k, 0, 8, 1.0, age - 2 * k, k);
             }
             count[0] = Math.max(count[0], ghosts + whole);
             for (int b = 0; b < 8; b++) {
@@ -377,7 +377,7 @@ public final class DragonTests {
             for (int k = 0; k < com.hexhaki.piece.horo.HoroArt.WATCHERS; k++) {
                 com.hexhaki.piece.horo.HoroArt.watch(k, age, out);
                 com.hexhaki.piece.horo.HoroArt.ghost(sink, out[0], out[1] - 1.6, out[2], out[3], out[4], out[5],
-                    com.hexhaki.piece.horo.HoroArt.WATCHER_SIZE, com.hexhaki.piece.horo.HoroArt.MINI, age, 0.9, k);
+                    com.hexhaki.piece.horo.HoroArt.WATCHER_SIZE, com.hexhaki.piece.horo.HoroArt.MINI, 1.0, 0.0, age, 0.9, k);
             }
             com.hexhaki.piece.horo.AstralArt.floating(age, 10, 20, pose);
             com.hexhaki.piece.horo.AstralArt.spirit(null, sink, pose, new com.hexhaki.piece.style.StyleShow.Place(2, -1.2, 4, 0.3), 1.0);

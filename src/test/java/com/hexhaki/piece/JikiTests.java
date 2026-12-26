@@ -361,8 +361,7 @@ public final class JikiTests {
         // Rocket Boots: the flight pose from the lift, looping until the boots land, and the rest pose after
         Check.that(moves.contains("PikaMoves.animate(p,\"scrap_boots\"); // the flight pose")
             && moves.contains("send(p,BOOTS,0,p.m_20182_(),NONE,0,0);PikaMoves.animate(p,\"scrap_rest\");"), "the boots' flight pose on and off");
-        String hooks = Files.readString(SRC.resolve("client/PieceHooks.java"));
-        Check.that(hooks.split("name.startsWith\\(\"scrap_\"\\)", -1).length == 2, "its clips on the fruit's layer; the scrap arm drawn in first person");
+        Check.that(com.hexhaki.piece.client.PieceHooks.fruitClip("scrap_boots"), "its clips on the fruit's layer; the scrap arm drawn in first person");
     }
 
     /** The thirteen sounds: registered, defined in sounds.json with a subtitle each, and their files in the jar. */

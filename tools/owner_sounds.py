@@ -233,10 +233,9 @@ EVENTS = {
     "piece.magu.bubble": ([owner("magma_bubble", 1.0, 0.75)], 24, None, True),
     "piece.magu.burst": ([owner("magma_burst", 1.0, 1.1), owner("magma_burst", 1.0, 1.0)], 64, None, False),
     "piece.magu.sizzle": ([owner("magma_sizzle", 1.0, 1.35)], 16, None, False),
-    # every other fruit's explosion on the owner's (the Phoenix's and the dragon's blasts, the ghost's and the mochi's booms)
+    # every other fruit's explosion on the recorded one (the Phoenix's and the dragon's blasts, the mochi's boom)
     "piece.uo.blast": ([owner("explosion", 1.0, 1.1)], 128, None, False),
     "piece.uo.form": ([owner("explosion", 1.0, 0.85)], 64, None, False),
-    "piece.horo.boom": ([owner("explosion", 1.0, 1.15)], 64, None, False),
     "piece.mochi.boom": ([owner("explosion", 1.0, 1.2)], 48, None, False),
     # the mace's own beats on its (the blades' swings and slash: tools/fight_sounds.py), Armament put away on its
     "piece.mace.slam": ([owner("mace_hit", 1.0, 0.85)], 32, None, False),

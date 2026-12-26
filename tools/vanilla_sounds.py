@@ -22,11 +22,11 @@ import os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOUNDS = os.path.join(ROOT, "src", "main", "resources", "assets", "hexhaki", "sounds.json")
 CLIPS = os.path.join(ROOT, "src", "main", "resources", "assets", "hexhaki", "sounds", "piece")
-FRUIT_FOLDERS = ("uo", "pika", "gura", "magu", "hie", "gear", "nika", "noro", "supa", "horo")
+FRUIT_FOLDERS = ("uo", "pika", "gura", "magu", "hie", "gear", "nika", "noro", "supa")
 
 # the explosions and the song of Gear 5: their own recordings kept
 KEEP = {"piece.uo.explode", "piece.uo.blast", "piece.uo.form", "piece.pika.explode", "piece.pika.kick_blast", "piece.gura.boom",
-        "piece.gura.quake", "piece.gura.rumble", "piece.magu.boom", "piece.magu.burst", "piece.magu.flow", "piece.horo.boom",
+        "piece.gura.quake", "piece.gura.rumble", "piece.magu.boom", "piece.magu.burst", "piece.magu.flow",
         "gear5_impact", "gear5_bajrang_impact", "piece.gear.song"}
 
 # event -> [(minecraft event, volume, pitch), ...] (more than one: the game picks one each time)
@@ -120,11 +120,6 @@ VANILLA = {
     "piece.supa.skate": [("block.grindstone.use", 1.0, 1.2)],
     "piece.supa.spin": [("item.trident.riptide_1", 1.0, 1.3)],
     # the Horo Horo no Mi (ghosts: its boom kept)
-    "piece.horo.ghost": [("entity.vex.ambient", 1.0, 0.9)],
-    "piece.horo.despair": [("entity.ghast.ambient", 1.0, 0.8)],
-    "piece.horo.pop": [("block.bubble_column.bubble_pop", 1.0, 0.8)],
-    "piece.horo.spirit": [("entity.allay.ambient_without_item", 1.0, 0.7)],
-    "piece.horo.network": [("entity.vex.charge", 1.0, 0.8)],
 }
 
 # 3.9.6: the mace's own sounds (the owner: the mace "has sword sounds"): a heavy iron club's
