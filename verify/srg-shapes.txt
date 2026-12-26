@@ -154,6 +154,8 @@ f_35977_
 f_36095_
 f_36096_
 f_36110_
+f_36696_
+f_36703_
 f_36813_
 f_36814_
 f_36815_
@@ -663,6 +665,7 @@ m_36326_ ()Z
 m_36335_ ()Lcfv;
 m_36384_ (Z)V
 m_36391_ (Z)Z
+m_36797_ ()Z
 m_37446_ (Lcfz;)V
 m_38707_ (IF)V
 m_38744_ ()I
@@ -979,6 +982,7 @@ m_6494_ (Leij;Lfjx;ILbxs;FFFFFF)V
 m_6494_ (Leij;Lfjx;ILbyo;FFFFFF)V
 m_6494_ (Leij;Lfjx;ILfiv;FFFFFF)V
 m_6499_ ()I
+m_6532_ (Leeg;)V
 m_6541_ (FI)V
 m_6542_ (Lbyo;)Z
 m_6584_ (II)Z

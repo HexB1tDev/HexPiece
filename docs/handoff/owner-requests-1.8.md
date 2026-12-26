@@ -1,0 +1,81 @@
+# HexB1tDev's list of 2026-12-26 (after 1.8.0)
+
+In his own words, cut only where he repeats himself. The other fruits' reworks stop here ("I think the fruits are good for now. Just fix
+whatever I said"): Shari, Kiro, Sube, Bane, Bomu and Fuku stay as they are. Order: what is broken first, one version per release, the
+Murakumogiri last ("literally only after everything else is done"), then "the final step of the mod".
+
+1. (picture: the player standing upright, both arms held out and bent, stuck) "my character is stuck in it. It is something to do with hockey, I
+   think. [...] the player would get stuck in positions like this. This cannot happen no matter [what]. I know that it fixes by disabling the
+   like holding R and disabling your powers, but still, this cannot happen at this stage of the game."
+2. "what [...] is the control hockey release? What is that animation? I said disturbing, right? I meant more like edgy [...] Just make like the
+   head tilt or something, like with little like layback animation."
+3. "Conquer's hockey should be infinitely upgradable. [...] hockey in general, all of it reached their maximum range and power [...] at max level,
+   which is 100. But then you can get the legend points [...] when you reach 100, you get the reset and get a legend status on that, like legend
+   one [...] like mastery in Warframe [...] infinitely increase potency, range [...] just for armament and conqueror. Visual 100 is the max [...]
+   in the P menu, [a warning that] it will keep leveling, but does not add anything. It's just to show off [...] Armament, I want to say increase
+   damage, but that's a little broken at a certain point [...] try to think of the most balanced way we can do this legend system as well."
+4. "I also want the clashes between players. Like if they punch at the same time when the clash happens, the stronger the players are, the bigger
+   the explosion it's gonna create, and send them back further, both of them, just a little bit. But I want the floor to shake more, and more
+   debris flying. If two really powerful users clash in any way, even Conqueror's clash, I want it to be bigger, stronger, just overall cooler
+   looking for the clashes."
+5. "Magma Z looks [bad] and it's not approved."
+6. "Both stages of the awakening of the spider fruit have to be redone and like balanced. [...] I don't like the circle following the player around,
+   and I don't like the tentacle that comes out and the animation associated with it."
+7. "the bird cage, it looks amazing, and that is not to change the look, but it deals ridiculous amounts of damage. [...] when it fully closes and
+   explodes, is when it should deal the most damage. When you touch it while it's closing, it should just push you back. And maybe cause a little
+   bit of bleed if you touch it at the end. When it's at the very smallest size, entities keep taking damage".
+8. (picture: Desert Spada's charge) "I want the [Suna fruit] back, from the previous versions. I want it fully back. [...] I guess you can keep the
+   ultimate. Honestly, no, I just want the previous fruit back. Like entirely, I want the old Suna no Mi back."
+9. (picture: two panes of broken air, a trail of cracks, glowing green slabs at night) "I don't want a trail in the [Gura] fruit. I don't want a trail
+   of glass every time, it's just only one break whenever you punch something, not multiple. And also these green effects of the ground
+   shattering are fine, but they're way too bright [...] You can see them at night, you can see them everywhere."
+10. "when you tap G at the same time as another person, or like the waves collide, it just shakes the floor and makes a little explosion. No
+    clash like the hold."
+11. "The animation is also really bad on the NPCs whenever they're on their knees [...] they look like shrimps on the floor."
+12. "we're gonna need to get more female skins and more male skins, proper ones, like the ones we got. The ones we got for girls are perfect, but
+    we need more, and we also need more for guys [...] So we don't see two of the same in the same village. [...] You can also grab the ones we
+    already got, change their colors and just mix them together, one head on another, the hairs on another person, the dresses are all
+    different. [...] especially for the guys [...] their skins are horrible. So we need to get a pack from the web or just manually [...] on par
+    with the women. You can also be free to add muscles to them, but just to the NPCs."
+13. "[the men] should get more manly poses. The girls got their own. So men should also walk more confidently and behave more manly as well. Try to
+    protect the women and the children."
+14. "Your wife or spouse, they should never talk with you [from another island]. They should only talk to you if you're in their line of sight, or
+    if you're on the ship and they know you're there, they should call out for you first. Just say your name, but only to the player."
+15. "while carrying someone, the power should be allowed to be turned on, but: no items can be held [...] never going to show in your hand. The
+    only thing that is allowed is Conqueror's release and projection, a tap and hold G, to defend your partner [...] no fruit abilities, no
+    transformations, no items, no punching, no right click. (Right click kisses your partner, so it is what it is.) [...] your partner is going to
+    react to it [and] talk about it."
+16. (picture: a woman walking with both arms held away from her body) "a lot of the walks for women are good, but there's a few that are just weird.
+    They're walking with their arms separate from their body [...] it strikes me more as a man pose [...] add even more walk animations to make
+    them even more girly."
+17. (picture: a Marine galleon with some twenty five men on deck) "the event of the Marines coming to the shore, it lags quite a bit. [...] They
+    start freaking out on the ship. They start spinning around. The ship plus all of these people lags. There's too many of them in one ship.
+    [...] It's just this ship. The other ones are kind of fine, but we gotta better the NPC ships overall traveling so that lag is 100%
+    avoidable."
+18. "if your spouse is grabbed while wearing a bikini or the swimsuit for men, they shouldn't change as soon as you hold them. They change whenever
+    they want [...] when you pick them up, it's the state they were picked up."
+19. (picture: the Murakumogiri on the back) LAST: "you're gonna redo the Murakumogiri animation [...] the M1s feel extremely bad to use, it's too
+    fast. This is a slow weapon that deals massive damage, and it causes bleed when you slash at people. The right click stays as it is, but
+    holding the weapon feels a little weird. Just better this weapon in every way. [...] the way it's sitting on the back [...] The position is
+    right, it just feels too big on the top, in comparison to the bottom."
+20. (pictures: a single and a double door frame below deck) "doors for the door frames that are already existing in the ship. Double doors as well.
+    [...] make sure that the NPCs in the ship, like spouses and children, are able to interact with them. Regular Minecraft noises. The opening
+    can be just like Minecraft as well [...] And also we want trees. People have been complaining that they want to place trees down on the ship."
+21. (picture: the ship menu, Style, Shape) "there's a bug where you can't really fit the new shape. I'm pressing refit, with all the items in my
+    inventory, but it doesn't let me."
+22. (picture: a black-sailed ship) "we should have the choice to customize each of the sails that the ship has, separately, and use any color we see
+    fit, instead of just a selection."
+23. "after quite a while of being married to your spouse, I want a one-time conversation [...] whenever you're not busy [...] on the ship or in your
+    house [...] if it's a woman, she's gonna be like, I always wanted to be a mother, and I wanted you to be the father [...] She will try to
+    persuade you [...] if you say no, she's gonna be pissed, and still try to convince you once more. If you say no again, she's gonna just be mad
+    [...] If it's a man, he's also gonna say "Hey, I always wanted to be a father. Would you be open to that?" And he's gonna be more easygoing
+    [...] if you say yes and you don't do anything after 3 Minecraft days, they're gonna be really, really mad, and confront you once more. If you
+    said no, they're gonna ask again after a few days. [...] if you do have a kid with them and you accept, they're not gonna ask ever again, and
+    you can just choose to have more kids on your own."
+24. "tridents from the drowned [...] they're going through the ship [...] they're hitting us from the bottom of the sea somehow."
+
+Done:
+- 1 (1.8.1): server/PoseGuard ends every repeating pose that nothing keeps (style/ClipLayers.keeper says what keeps which); the tap of the
+  Conqueror's Haki clears a hold's stance beneath it; a release pressed while stunned or held is not lost.
+- 21 (1.8.1): every press in the shipwright's menus is answered there (network/S2CYardWord, ui/YardWord); the refit no longer asks for a dock.
+- 24 (1.8.1): fleet/ShipShots: her planks stop arrows, tridents, thrown things and fireballs; monsters off her do not see through her hull.

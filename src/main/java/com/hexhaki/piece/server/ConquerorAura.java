@@ -126,6 +126,7 @@ public final class ConquerorAura {
     public static void moved(ServerPlayer player, String name) {
         try {
             ClipHold.played(player, name); // every clip passes here: another clip ends a held one
+            PoseGuard.played(player, name); // and one that goes round is watched until its move is over
             if (!SparkRules.strikes(name) || !awakened(player)) {
                 return;
             }

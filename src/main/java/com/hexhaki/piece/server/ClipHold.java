@@ -44,9 +44,6 @@ public final class ClipHold {
     private static final Map<String, Integer> LENGTHS = new java.util.concurrent.ConcurrentHashMap<>();
     /** The longest a clip that goes round is taken for a move being wound up (ticks). */
     static final int WIND_UP = 160;
-    /** Clips that go round while a player merely stands, walks or flies: no move. */
-    private static final java.util.regex.Pattern AT_EASE = java.util.regex.Pattern.compile(
-        ".*(idle|walk|run|sprint|stance|float|fly|hover|hang|ready|fast|quick|speed|climb|drop|swinging|jump|lips|lips_her|ride|dizzy)$");
 
     private ClipHold() {
     }
@@ -87,7 +84,7 @@ public final class ClipHold {
         }
         int length = length(last.clip());
         long age = player.m_9236_().m_46467_() - last.at();
-        boolean on = age >= 0 && (length >= 0 ? age < length : age < WIND_UP && !AT_EASE.matcher(last.clip()).matches());
+        boolean on = age >= 0 && (length >= 0 ? age < length : age < WIND_UP && !com.hexhaki.piece.style.ClipLayers.atEase(last.clip()));
         return on ? last.clip() : null;
     }
 

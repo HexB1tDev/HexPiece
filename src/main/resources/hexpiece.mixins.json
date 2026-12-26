@@ -4,12 +4,14 @@
   "package": "com.hexhaki.piece.mixin",
   "compatibilityLevel": "JAVA_17",
   "mixins": [
+    "ArrowAccessor",
     "EntityMixin",
     "ExplosionAccessor",
     "LivingEntityMixin",
     "PathNavigationMixin",
     "PlayerAccessor",
     "PlayerMixin",
+    "ProjectileMixin",
     "ServerPacketMixin",
     "StructureMixin"
   ],

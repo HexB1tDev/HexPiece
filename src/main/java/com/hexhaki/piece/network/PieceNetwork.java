@@ -96,8 +96,9 @@ public final class PieceNetwork {
      * 106 (1.5.0): the heat in place of the wanted stars (S2CWanted: heat, away, cooled, ship); a warship's gangway.
      * 107 (1.5.1): the blockade and the shelling on the same gauge (S2CWanted.ship: landing/LandingRules.RINGED, SHELLED).
      * 108 (1.5.3): the head effects (S2CProfile.head; S2CLegend: crests, head).
-     * 109 (1.5.8): the family's page (C2SFamily 117, S2CFamily 118), three more answers in a talk. */
-    private static final String PROTOCOL = "111";
+     * 109 (1.5.8): the family's page (C2SFamily 117, S2CFamily 118), three more answers in a talk.
+     * 112 (1.8.1): the shipwright's word on a press (S2CYardWord 119). */
+    private static final String PROTOCOL = "112";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;
@@ -268,6 +269,7 @@ public final class PieceNetwork {
         CHANNEL.registerMessage(116, C2SAim.class, C2SAim::encode, C2SAim::decode, C2SAim::handle);
         CHANNEL.registerMessage(117, C2SFamily.class, C2SFamily::encode, C2SFamily::decode, C2SFamily::handle);
         CHANNEL.registerMessage(118, S2CFamily.class, S2CFamily::encode, S2CFamily::decode, S2CFamily::handle);
+        CHANNEL.registerMessage(119, S2CYardWord.class, S2CYardWord::encode, S2CYardWord::decode, S2CYardWord::handle);
     }
 
     /**

@@ -15,6 +15,7 @@ import com.hexhaki.piece.haki.ConquerorWill;
 import com.hexhaki.piece.haki.GustArt;
 import com.hexhaki.piece.haki.GustRules;
 import com.hexhaki.piece.haki.WillClips;
+import com.hexhaki.piece.style.ClipLayers;
 import com.hexhaki.piece.style.HandMoves;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -180,10 +181,9 @@ public final class WillPoseTests {
      * a hand's move that is played on the other layer would show no hand at all.
      */
     static void layer() throws Exception {
-        String hooks = Files.readString(SRC.resolve("client/PieceHooks.java"));
-        int from = hooks.indexOf("FRUIT_CLIPS = {");
-        String fruits = hooks.substring(from, hooks.indexOf("};", from));
-        Check.that(hooks.contains("return com.hexhaki.piece.haki.WillClips.own(name);"), "the wills' clips are on the fruits' layer");
+        Check.that(Files.readString(SRC.resolve("client/PieceHooks.java")).contains("return com.hexhaki.piece.style.ClipLayers.fruit(name);"),
+            "the client asks ClipLayers which layer a clip is on");
+        Check.that(ClipLayers.fruit("will_king_tap") && ClipLayers.fruit(WillClips.TAP), "the wills' clips are on the fruits' layer");
         Matcher clip = Pattern.compile("\"([a-z0-9]+_)[a-z0-9_]+\"").matcher(Files.readString(SRC.resolve("style/HandMoves.java")));
         int found = 0;
         while (clip.find()) {
@@ -192,7 +192,7 @@ public final class WillPoseTests {
                 continue; // (the styles show both of the body's own arms; the Soru Soru no Mi's are its own matter)
             }
             found++;
-            Check.that(fruits.contains("\"" + fruit + "\""), "a hand's move with no hand to be seen: " + clip.group());
+            Check.that(ClipLayers.fruit(clip.group().replace("\"", "")), "a hand's move with no hand to be seen: " + clip.group());
         }
         Check.that(found > 150, "every fruit's hands looked at: " + found);
     }

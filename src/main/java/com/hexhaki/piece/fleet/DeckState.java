@@ -36,6 +36,17 @@ public final class DeckState {
     /** What her solids made of the move (Minecraft's blocks come after): the world's blocks held the x or z part if theirs differs. */
     public double deckMx;
     public double deckMz;
+    /** A shot in flight (fleet/ShipShots): where its last tick began, once it has had one. */
+    public boolean shotSeen;
+    public double shotX;
+    public double shotY;
+    public double shotZ;
+    /** An arrow standing in a ship's planks: her (entity id; -1 none), where in her frame, and which way it points there (radians). */
+    public int stuckTo = -1;
+    public double stuckX;
+    public double stuckY;
+    public double stuckZ;
+    public double stuckYaw;
     /** Walked on her decks since its last step's sound (Minecraft's own measure: 0.6 a block). */
     public double stepDist;
 

@@ -35,6 +35,10 @@ public final class ConquerorSparksClient {
         if (level == null) {
             return;
         }
+        if (m.kind() == com.hexhaki.piece.server.PoseGuard.POSE_OVER) {
+            com.hexhaki.piece.client.PieceHooks.poseOver(level.m_6815_(m.user()));
+            return;
+        }
         if (m.kind() == ConquerorAura.CHARGE || m.kind() == ConquerorAura.CHARGE_END) {
             if (m.kind() == ConquerorAura.CHARGE_END) {
                 com.hexhaki.piece.client.PieceHooks.chargeOver(level.m_6815_(m.user()));

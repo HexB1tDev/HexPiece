@@ -197,7 +197,7 @@ public final class KukuTests {
         for (String name : new String[] {"COOK_FX", "SWEEP_FX", "DISH_FX", "MEAL_FX", "FEAST_FX", "POP_FX"}) {
             Check.that(route.contains("KukuKit." + name) && fx.contains("KukuKit." + name + " ->"), name + " known to the client");
         }
-        Check.that(read("client/npc/StylePoser.java").contains("n.startsWith(\"kuku_\") ? KukuPoses.of(n)") && read("client/PieceHooks.java").contains("\"kuku_\""),
+        Check.that(read("client/npc/StylePoser.java").contains("n.startsWith(\"kuku_\") ? KukuPoses.of(n)") && com.hexhaki.piece.style.ClipLayers.fruit("kuku_cook"),
             "its clips on the fruits' layer, the hand found in them");
     }
 

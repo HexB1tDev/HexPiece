@@ -50,6 +50,9 @@ public final class CounterView {
     /** What the counter shows. */
     public static final class State {
         public String keeper = "The Shipwright";
+        /** The shipwright's last word (what a press did, or why not), and the clock it is read by (seconds). */
+        public final YardWord word = new YardWord();
+        public double clock;
         public int tab;
         public int pick;
         public boolean creative;
@@ -451,6 +454,7 @@ public final class CounterView {
         PirateUi.ropeButton(c, close[0], close[1], close[2], close[3], "Done", "close".equals(hover), true);
         String foot = s.creative ? "Creative: nothing costs anything" : "";
         c.text(c.fit(foot, close[0] - l.x0() - 22), l.x0() + 16, l.y1() - 20, PirateUi.INK_SOFT, false);
+        s.word.draw(c, l.x0(), close[0] - 6, l.y1(), s.clock);
     }
 
     /** The stage: a window on the sea at dusk, framed in wood; a sketch of a ship where the game has not drawn her. */

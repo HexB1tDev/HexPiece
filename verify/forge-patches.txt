@@ -323,6 +323,7 @@ added net/minecraft/world/entity/player/Player getSuffixes Collection getSuffixe
 added net/minecraft/world/entity/player/Player refreshDisplayName void refreshDisplayName()
 added net/minecraft/world/entity/player/Player setForcedPose void setForcedPose(Pose)
 scanned net/minecraft/world/entity/player/PlayerModelPart none
+scanned net/minecraft/world/entity/projectile/AbstractArrow 5c781f9a7e7ad39a1af1a07ebb0452072de4555bab60292eacf8b14b7b2da32b
 scanned net/minecraft/world/entity/projectile/AbstractHurtingProjectile 01a691537eee321c93435eb1e393d2b9c37f8cc3f44012ac0e70a15aa2d8a317
 scanned net/minecraft/world/entity/projectile/Projectile 27bf0ed45922f4a0979012ef20b19cf49fbef40c049ba3b3dc65ee064cbab85b
 scanned net/minecraft/world/entity/projectile/Snowball none

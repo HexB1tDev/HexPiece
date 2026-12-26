@@ -112,6 +112,9 @@ public final class ShipyardView {
         public boolean creative;
         public int tab;
         public int scroll;
+        /** The shipwright's last word (what a press did, or why not), and the clock it is read by (seconds). */
+        public final YardWord word = new YardWord();
+        public double clock;
         /**
          * 5.1.3: the Look tab's own scroll; her livery and sail cloth (set by the screen before {@link #fill}) and the rows they have at
          * the top of the Look tab (-1: none for her).
@@ -1558,6 +1561,7 @@ public final class ShipyardView {
         }
         DeckUi.closeButton(c, close(l), "close".equals(hover));
         foot(c, l, s, hover);
+        s.word.draw(c, l.x0(), l.x1(), l.y1(), s.clock);
     }
 
     /** The header: her name large, what she is under it, her hull's bar on the right. */
@@ -2229,8 +2233,8 @@ public final class ShipyardView {
             c.text(c.fit("Her hull comes in one shape.", box[2] - x - 4), x, box[1] + 2, DeckUi.DIM, false);
             return;
         }
-        c.text(c.fit("Refit only at a shipwright's dock, stopped,", box[2] - x), x, box[1], DeckUi.DIM, false);
-        c.text(c.fit("helm and guns clear, furniture with room.", box[2] - x), x, box[1] + 10, DeckUi.DIM, false);
+        c.text(c.fit("Refitted wherever she lies still: nobody at her", box[2] - x), x, box[1], DeckUi.DIM, false);
+        c.text(c.fit("helm, nobody asleep, her furniture with room.", box[2] - x), x, box[1] + 10, DeckUi.DIM, false);
         int rows = shapeRows(l);
         boolean scrolls = s.shapes.size() > rows;
         s.shapeScroll = Math.max(0, Math.min(Math.max(0, s.shapes.size() - rows), s.shapeScroll));

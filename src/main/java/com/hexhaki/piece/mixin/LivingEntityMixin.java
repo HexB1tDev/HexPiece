@@ -11,12 +11,14 @@
 package com.hexhaki.piece.mixin;
 
 import com.hexhaki.piece.fleet.Decks;
+import com.hexhaki.piece.fleet.ShipShots;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * 4.9.5: a creature or another player a ship places on the client (client/fleet/FleetClient) takes no position update of Minecraft's own
@@ -29,6 +31,14 @@ public abstract class LivingEntityMixin {
     private void hexpiece$lerpTo(double x, double y, double z, float yaw, float pitch, int steps, boolean teleport, CallbackInfo ci) {
         if (Decks.placed((Entity) (Object) this)) {
             ci.cancel();
+        }
+    }
+
+    /** Nobody is seen through a ship's hull by a monster off her (fleet/ShipShots.hidden). */
+    @Inject(method = "m_142582_(Lnet/minecraft/world/entity/Entity;)Z", at = @At("RETURN"), cancellable = true, remap = false)
+    private void hexpiece$sees(Entity whom, CallbackInfoReturnable<Boolean> cir) {
+        if (cir.getReturnValue() && ShipShots.hidden((LivingEntity) (Object) this, whom)) {
+            cir.setReturnValue(false);
         }
     }
 

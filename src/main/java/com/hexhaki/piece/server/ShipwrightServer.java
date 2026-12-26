@@ -102,7 +102,7 @@ public final class ShipwrightServer {
         }
         Civilian npc = shipwright(player, npcId);
         if (npc == null) {
-            ShipyardServer.tell(player, "Stand by the shipwright to deal with them");
+            ShipyardServer.refuse(player, "Stand by the shipwright to deal with them");
             return;
         }
         npc.talking(player, level.m_46467_() + HOLD);
@@ -215,11 +215,11 @@ public final class ShipwrightServer {
         ShipType t = ShipTypes.get(id);
         String oneShip = ShipBoard.oneShipBlocked(player); // one ship a player: judged before anything is paid
         if (oneShip != null) {
-            ShipyardServer.tell(player, oneShip);
+            ShipyardServer.refuse(player, oneShip);
             return;
         }
         if (ready(id) != null) {
-            ShipyardServer.tell(player, ready(id));
+            ShipyardServer.refuse(player, ready(id));
             return;
         }
         if (!canBuild(player, id)) {
@@ -231,7 +231,7 @@ public final class ShipwrightServer {
         }
         double[] at = berth(level, npc, id);
         if (at == null) {
-            ShipyardServer.tell(player, "No open water near this yard where she fits");
+            ShipyardServer.refuse(player, "No open water near this yard where she fits");
             return;
         }
         if (!ShipyardServer.pay(player, Shipyard.build(id, m -> ShipyardServer.count(player.m_150109_(), m)))) {
@@ -257,7 +257,7 @@ public final class ShipwrightServer {
 
     static void hammer(ServerPlayer player) {
         if (!room(player)) {
-            ShipyardServer.tell(player, "The pack is full: make room for the hammer first");
+            ShipyardServer.refuse(player, "The pack is full: make room for the hammer first");
             return; // declined before anything is paid
         }
         if (!ShipyardServer.pay(player, Shipyard.hammerCost())) {

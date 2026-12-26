@@ -73,6 +73,10 @@ public final class CounterScreen extends Screen {
         mc.m_91152_(new CounterScreen(message));
     }
 
+    void said(com.hexhaki.piece.network.S2CYardWord message, double clock) {
+        this.state.word.say(message.text(), message.refused(), clock);
+    }
+
     private CreationView.Layout layout() {
         return CounterView.layout(this.f_96543_, this.f_96544_);
     }
@@ -99,6 +103,7 @@ public final class CounterScreen extends Screen {
         GuiCanvas canvas = new GuiCanvas(graphics, minecraft.f_91062_, player == null ? null : player.m_108560_());
         CreationView.Layout layout = this.layout();
         long now = System.currentTimeMillis();
+        this.state.clock = now / 1000.0;
         if (now - this.turnedAt > HELD_MS) {
             this.yaw += TURN * Math.min(0.1F, (now - this.lastFrame) / 1000.0F);
         }

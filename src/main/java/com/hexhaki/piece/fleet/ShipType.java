@@ -563,13 +563,18 @@ public final class ShipType {
      * masts but never her rails; -1: none. What it already is in as it sets out does not count.
      */
     public double wallMet(double ax, double ay, double az, double bx, double by, double bz, double margin) {
+        return this.solidMet(ax, ay, az, bx, by, bz, margin, false);
+    }
+
+    /** As {@link #wallMet}; {@code rails}: her rails too. */
+    private double solidMet(double ax, double ay, double az, double bx, double by, double bz, double margin, boolean rails) {
         int[] found = new int[this.solids.length];
         int n = this.near(Math.min(ax, bx) - margin, Math.min(az, bz) - margin, Math.max(ax, bx) + margin, Math.max(az, bz) + margin, found,
             new boolean[this.solids.length]);
         double best = -1.0;
         for (int k = 0; k < n; k++) {
             Prism p = this.solids[found[k]];
-            if (p.rail) {
+            if (p.rail && !rails) {
                 continue;
             }
             double u = p.met(ax, ay, az, bx - ax, by - ay, bz - az, margin);
@@ -578,6 +583,45 @@ public final class ShipType {
             }
         }
         return best;
+    }
+
+    /** How finely a shot's way is looked over for her shell (blocks). */
+    static final double SHOT_STEP = 0.1;
+
+    /**
+     * How far along (0 to 1) the way from a to b (her frame) a shot meets her planks, or -1: her shell, from outside from inside, up to
+     * her deck, or a deck, a wall, a mast, and for a shot from off her a rail (whoever shoots on her shoots past her own).
+     */
+    public double shotMet(double ax, double ay, double az, double bx, double by, double bz) {
+        double dx = bx - ax;
+        double dy = by - ay;
+        double dz = bz - az;
+        int n = Math.max(1, (int) Math.ceil(Math.sqrt(dx * dx + dy * dy + dz * dz) / SHOT_STEP));
+        boolean was = this.inside(ax, ay, az, 0.0);
+        double wall = this.solidMet(ax, ay, az, bx, by, bz, 0.0, !was);
+        for (int i = 1; i <= n; i++) {
+            double u = (double) i / n;
+            if (wall >= 0.0 && wall <= u) {
+                return wall;
+            }
+            boolean now = this.inside(ax + dx * u, ay + dy * u, az + dz * u, 0.0);
+            if (now != was) {
+                double clear = (double) (i - 1) / n;
+                for (int k = 0; k < 5; k++) {
+                    double mid = (clear + u) * 0.5;
+                    if (this.inside(ax + dx * mid, ay + dy * mid, az + dz * mid, 0.0) == was) {
+                        clear = mid;
+                    } else {
+                        u = mid;
+                    }
+                }
+                if (ay + dy * u <= this.deckY) {
+                    return clear;
+                }
+                was = now;
+            }
+        }
+        return wall;
     }
 
     public boolean inside(double x, double y, double z, double margin) {

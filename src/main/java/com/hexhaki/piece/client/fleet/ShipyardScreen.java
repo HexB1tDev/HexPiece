@@ -76,6 +76,19 @@ public final class ShipyardScreen extends Screen {
         Minecraft.m_91087_().m_91152_(new ShipyardScreen(shipId));
     }
 
+    /** The server's word on a press: in the shipwright's menu that is open, or over the hotbar when none is and it was refused. */
+    public static void said(com.hexhaki.piece.network.S2CYardWord message) {
+        Minecraft mc = Minecraft.m_91087_();
+        double clock = System.currentTimeMillis() / 1000.0;
+        if (mc.f_91080_ instanceof ShipyardScreen open) {
+            open.state.word.say(message.text(), message.refused(), clock);
+        } else if (mc.f_91080_ instanceof CounterScreen open) {
+            open.said(message, clock);
+        } else if (message.refused() && mc.f_91074_ != null) {
+            mc.f_91074_.m_5661_(net.minecraft.network.chat.Component.m_237113_(message.text()), true);
+        }
+    }
+
     private CreationView.Layout layout() {
         return CreationView.Layout.of(this.f_96543_, this.f_96544_);
     }
@@ -167,6 +180,7 @@ public final class ShipyardScreen extends Screen {
             return;
         }
         this.fill(ship);
+        this.state.clock = System.currentTimeMillis() / 1000.0;
         Minecraft minecraft = Minecraft.m_91087_();
         LocalPlayer player = minecraft.f_91074_;
         GuiCanvas canvas = new GuiCanvas(graphics, minecraft.f_91062_, player == null ? null : player.m_108560_());

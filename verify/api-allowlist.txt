@@ -1156,6 +1156,9 @@ C net/minecraft/world/entity/projectile/Snowball   # [srg] net.minecraft.world.e
 M net/minecraft/world/entity/projectile/Snowball <init> (Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;)V   # [srg] <init>: joined.tsrg bzk "<init> (Lcmm;Lbfz;)V <init>"
 M net/minecraft/world/entity/projectile/ThrowableItemProjectile m_37446_ (Lnet/minecraft/world/item/ItemStack;)V   # [srg] setItem: joined.tsrg bzm "a (Lcfz;)V m_37446_"
 M net/minecraft/world/entity/projectile/Projectile m_6686_ (DDDFF)V   # [srg] shoot: joined.tsrg bzg "c (DDDFF)V m_6686_"
+M net/minecraft/world/entity/projectile/AbstractArrow m_36797_ ()Z   # [srg] isNoPhysics: joined.tsrg byu (AbstractArrow) "y ()Z m_36797_"; intermediary METHOD byu ()Z method_7441 (yarn PersistentProjectileEntity.isNoClip): a trident returning to its owner passes a ship's planks (fleet/ShipShots)
+C net/minecraft/world/entity/projectile/ThrowableProjectile   # [srg] joined.tsrg bzn C_1174_, intermediary class_1682 (yarn ThrownEntity): what is thrown (snowballs, eggs, pearls, potions), a Projectile; its Forge patch is scanned in verify/forge-patches.txt (fleet/ShipShots)
+F net/minecraft/world/phys/HitResult$Type ENTITY Lnet/minecraft/world/phys/HitResult$Type;   # [srg] enum constants keep their names: joined.tsrg eeg$a (HitResult.Type) "c ENTITY 82453", beside BLOCK and MISS (fleet/ShipShots)
 M net/minecraft/world/damagesource/DamageSources m_269390_ (Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/Entity;)Lnet/minecraft/world/damagesource/DamageSource;   # [srg] thrown: joined.tsrg beo "b (Lbfj;Lbfj;)Lben; m_269390_"
 F net/minecraft/sounds/SoundEvents f_12473_ Lnet/minecraft/sounds/SoundEvent;   # [srg] SNOWBALL_THROW: joined.tsrg amh "wN f_12473_"
 M net/minecraft/client/renderer/RenderType m_285907_ ()Lnet/minecraft/client/renderer/RenderType;   # [srg] gui: joined.tsrg fkf "C ()Lfkf; m_285907_", intermediary method_51784 (yarn RenderLayer.getGui)

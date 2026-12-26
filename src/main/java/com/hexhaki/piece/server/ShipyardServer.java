@@ -106,7 +106,7 @@ public final class ShipyardServer {
         }
         String why = refused(player, ship);
         if (why != null) {
-            tell(player, why);
+            refuse(player, why);
             return;
         }
         switch (action) {
@@ -149,7 +149,7 @@ public final class ShipyardServer {
         }
         String why = refused(player, ship);
         if (why != null) {
-            tell(player, why);
+            refuse(player, why);
             return;
         }
         ship.paint = paint.clone();
@@ -227,11 +227,11 @@ public final class ShipyardServer {
         ItemStack held = kit == null ? null : player.m_21205_().m_41720_() == kit ? player.m_21205_()
             : player.m_21206_().m_41720_() == kit ? player.m_21206_() : null;
         if (held == null) {
-            tell(player, "Hold a " + Shipwright.kindName(slot.kind()).toLowerCase(java.util.Locale.ROOT) + " kit to fit that slot");
+            refuse(player, "Hold a " + Shipwright.kindName(slot.kind()).toLowerCase(java.util.Locale.ROOT) + " kit to fit that slot");
             return;
         }
         if (slot.kind().startsWith("berth") && ship.sleeping(socket)) {
-            tell(player, "Someone is asleep aboard her");
+            refuse(player, "Someone is asleep aboard her");
             return;
         }
         // 5.8.2: never set where someone stands (inside it they would sink through her or walk out through her side), as furniture
@@ -239,7 +239,7 @@ public final class ShipyardServer {
         with.add(socket);
         if (ship.inTheWay(com.hexhaki.piece.fleet.ShipTypes.fitted(com.hexhaki.piece.fleet.ShipTypes.shelled(ship.type, ship.shell), with,
             ship.furniture)) != null) {
-            tell(player, "Someone is standing there");
+            refuse(player, "Someone is standing there");
             return;
         }
         if (!player.m_150110_().f_35937_) {
@@ -271,7 +271,7 @@ public final class ShipyardServer {
             return;
         }
         if (slot.kind().startsWith("berth") && ship.sleeping(socket)) {
-            tell(player, "Someone is asleep in that berth");
+            refuse(player, "Someone is asleep in that berth");
             return;
         }
         ship.dropChest(socket, player);
@@ -307,13 +307,18 @@ public final class ShipyardServer {
         if (shell == null || id.equals(ship.shell)) {
             return;
         }
-        String why = shellBlocked(player, level, ship, id);
+        String why = shellBlocked(level, ship, id);
         if (why != null) {
-            tell(player, why);
+            refuse(player, why);
             return;
         }
         if (!pay(player, Shipwright.shell(ship.type.bare, shell))) {
             return;
+        }
+        for (int rider : ship.stationRider) {
+            if (rider >= 0 && level.m_6815_(rider) instanceof net.minecraft.world.entity.Mob hand) {
+                hand.m_8127_(); // her own people step off her helm and guns meanwhile, and man them again after
+            }
         }
         ship.shell = id;
         ship.refit();
@@ -322,21 +327,18 @@ public final class ShipyardServer {
     }
 
     /**
-     * 5.5.4: why her hull cannot be refitted to {@code id} now, or null: only at a shipwright's dock (stood by its shipwright), her way
-     * off her ({@link Shipwright#SHELL_STILL}), nobody at her helm or guns (5.8.2: nor asleep aboard her), room for that hull where she
-     * lies, and every piece of her furniture with room on that hull's own squares (fleet/Dockyard.rooms(ship, shell)). Whoever stands
-     * where her new planks go is set clear on them (fleet/Refit: FleetShip.refit for mobs, client/fleet/FleetClient for players).
+     * Why her hull cannot be refitted to {@code id} now, or null. The hammer works on her wherever she lies: her way off her
+     * ({@link Shipwright#SHELL_STILL}), no player at her helm or guns (her own people step off them, {@link #shell}), nobody asleep aboard, room
+     * for that hull where she lies, and every piece of her furniture with room on that hull's own squares (fleet/Dockyard.rooms(ship, shell)).
+     * Whoever stands where her new planks go is set clear on them (fleet/Refit: FleetShip.refit for mobs, client/fleet/FleetClient for players).
      */
-    static String shellBlocked(ServerPlayer player, ServerLevel level, FleetShip ship, String id) {
-        if (!ShipwrightServer.atDock(player, ship)) {
-            return "Bring her to a shipwright's dock: a hull is refitted only there";
-        }
+    static String shellBlocked(ServerLevel level, FleetShip ship, String id) {
         if (Math.abs(ship.motion.speed) > Shipwright.SHELL_STILL) {
-            return "Take her way off her first";
+            return "She is under way: stop her first, sails furled";
         }
         for (int rider : ship.stationRider) {
-            if (rider >= 0) {
-                return "Clear her helm and her guns first";
+            if (rider >= 0 && level.m_6815_(rider) instanceof net.minecraft.world.entity.player.Player at) {
+                return at.m_7755_().getString() + " is at her helm or guns: they must be clear";
             }
         }
         if (ship.sleeping(null)) {
@@ -391,7 +393,7 @@ public final class ShipyardServer {
         boolean fire = com.hexhaki.piece.fleet.Mending.underFire(ship.hitAt, level.m_46467_());
         String why = com.hexhaki.piece.fleet.Mending.blocked(ship.natural, ship.sinkTicks > 0 || ship.wreck, ship.health >= ship.maxHealth, fire);
         if (why != null) {
-            tell(player, why);
+            refuse(player, why);
             return;
         }
         if (!pay(player, com.hexhaki.piece.fleet.Mending.cost(ship.health, ship.maxHealth))) {
@@ -406,7 +408,7 @@ public final class ShipyardServer {
     static void upgrade(ServerPlayer player, ServerLevel level, FleetShip ship) {
         String why = ShipwrightServer.tradeUpBlocked(player, ship); // her line, her state
         if (why != null) {
-            tell(player, why);
+            refuse(player, why);
             return;
         }
         ShipType next = ShipTypes.get(ship.type.bare.upgradeTo);
@@ -423,7 +425,7 @@ public final class ShipyardServer {
         }
         grown.place(ship.m_20185_(), ship.m_20186_(), ship.m_20189_(), ship.frame.yaw);
         if (grown.blocked(level, grown.frame) > 0) {
-            tell(player, "Not enough open water here for the " + next.name);
+            refuse(player, "Not enough open water here for the " + next.name);
             return;
         }
         if (!pay(player, com.hexhaki.piece.fleet.Shipyard.tradeUp(ship.type.bare, next))) {
@@ -568,7 +570,7 @@ public final class ShipyardServer {
                     }
                 }
                 if (held == null && !player.m_150110_().f_35937_) {
-                    tell(player, "Carve the " + title + " first");
+                    refuse(player, "Carve the " + title + " first");
                     return;
                 }
                 if (held != null && !player.m_150110_().f_35937_) {
@@ -593,7 +595,7 @@ public final class ShipyardServer {
             }
             case Figureheads.UPGRADE -> {
                 if (c.from() == null || !c.from().equals(ship.figurehead)) {
-                    tell(player, "She must wear the " + Figureheads.title(Figureheads.get(c.from()) == null ? c : Figureheads.get(c.from()))
+                    refuse(player, "She must wear the " + Figureheads.title(Figureheads.get(c.from()) == null ? c : Figureheads.get(c.from()))
                         + " to carve it up");
                     return;
                 }
@@ -633,7 +635,7 @@ public final class ShipyardServer {
         for (Shipwright.Part part : cost) {
             int have = count(inv, part.material());
             if (have < part.count()) {
-                tell(player, "Missing " + Shipwright.materialName(part.material(), part.count() - have));
+                refuse(player, "Missing " + Shipwright.materialName(part.material(), part.count() - have));
                 return false;
             }
         }
@@ -709,5 +711,11 @@ public final class ShipyardServer {
     }
 
     static void tell(ServerPlayer player, String text) {
+        com.hexhaki.piece.network.PieceNetwork.sendTo(player, new com.hexhaki.piece.network.S2CYardWord(text, false));
+    }
+
+    /** Why {@code player}'s press did nothing: said in the menu, as {@link #tell}. */
+    static void refuse(ServerPlayer player, String why) {
+        com.hexhaki.piece.network.PieceNetwork.sendTo(player, new com.hexhaki.piece.network.S2CYardWord(why, true));
     }
 }

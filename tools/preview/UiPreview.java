@@ -1882,6 +1882,10 @@ public class UiPreview {
             int w = (Integer) shot[5];
             int h = (Integer) shot[6];
             CreationView.Layout layout = CreationView.Layout.of(w, h);
+            // (the shipwright's word on the last press: refused aboard the sloop and the brig, done aboard the wyrm)
+            boolean done = shot[0].equals("shipyard-shape-wyrm");
+            state.word.say(done ? "Her hull refitted: Twin-keel coaster" : "Her cedar sea chest has no room in that hull: take it up first", !done, 0.0);
+            state.clock = 1.0;
             save(dir, (String) shot[0], w, h, c -> {
                 world(c, w, h); // (the world, her ship in the shape tried, shows beside the docked menu)
                 com.hexhaki.piece.ui.ShipyardView.draw(c, layout, state, (String) shot[4], 6.5);

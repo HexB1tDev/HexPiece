@@ -30,19 +30,8 @@ public final class PieceHooks {
      * wills' clips of the Conqueror's Haki (haki/WillClips) play there too, whoever's they are.
      */
     public static boolean fruitClip(String name) {
-        if (name == null) {
-            return false;
-        }
-        for (String fruit : FRUIT_CLIPS) {
-            if (name.startsWith(fruit)) {
-                return true;
-            }
-        }
-        return com.hexhaki.piece.haki.WillClips.own(name);
+        return com.hexhaki.piece.style.ClipLayers.fruit(name);
     }
-
-    private static final String[] FRUIT_CLIPS = {"pika_", "uo_", "gura_", "magu_", "hie_", "ito_", "mochi_", "mera_", "suna_", "scrap_", "jiki_", "horo_",
-        "noro_", "beri_", "supa_", "phoenix_", "bane_", "bomu_", "shari_", "lucci_", "ushi_", "kuku_"};
 
     /**
      * 2.9.0: a player ({@code id}) was told to play the clip {@code name} (HakiAnimations.playRemote, before anything else): the Light
@@ -68,24 +57,68 @@ public final class PieceHooks {
         }
     }
 
+    /** The clip each player's Haki layer was last set playing (entity id -> its name), as {@link #played} heard it. */
+    private static final java.util.Map<Integer, String> BENEATH = ClientMemory.of(new java.util.HashMap<>());
+
     /**
-     * A will's clip (the Conqueror's Haki held, let go or tapped) gives way to whatever the player is set playing next, on whichever layer that
-     * is, and to being told to stop: the fruit's layer lies over every other, and without a fruit nothing else ever clears it.
+     * A body does one thing at a time, on whichever of the two layers that is seen (style/ClipLayers). A will's clip (the Conqueror's Haki held,
+     * let go or tapped) gives way to whatever the player is set playing next, and to being told to stop: the fruit's layer lies over every
+     * other, and without a fruit nothing else ever clears it. And a clip of the fruit's layer takes the place of the move beneath it, which
+     * would show again, going round for ever, once the upper one is over.
      */
     private static void overWill(int id, String name) {
         net.minecraft.client.multiplayer.ClientLevel level = net.minecraft.client.Minecraft.m_91087_().f_91073_;
         net.minecraft.world.entity.Entity player = level == null ? null : level.m_6815_(id);
-        if (player != null && !com.hexhaki.fruit.client.FruitAnimations.handles(name) // (a clip of the same layer takes its place by itself)
-            && com.hexhaki.piece.haki.WillClips.own(com.hexhaki.fruit.client.FruitAnimations.clip(player))) {
+        if (player == null) {
+            BENEATH.remove(id);
+            return;
+        }
+        if (com.hexhaki.fruit.client.FruitAnimations.handles(name)) {
+            if (com.hexhaki.piece.style.ClipLayers.replaced(BENEATH.get(id))) {
+                clearBeneath(player, 4);
+            }
+            return; // (a clip of the same layer takes its place by itself)
+        }
+        if ("__clear__".equals(name)) {
+            BENEATH.remove(id);
+        } else {
+            BENEATH.put(id, name);
+        }
+        if (com.hexhaki.piece.haki.WillClips.own(com.hexhaki.fruit.client.FruitAnimations.clip(player))) {
             com.hexhaki.fruit.client.FruitAnimations.play(id, "__clear__", 5);
         }
     }
 
-    /** {@code id}'s charge is over (ConquerorAura.CHARGE_END): cut short with no release, its pose is let go too. */
+    /** {@code player}'s Haki layer, faded out over {@code fade} ticks; the fruit's layer above it is left alone. */
+    private static void clearBeneath(net.minecraft.world.entity.Entity player, int fade) {
+        BENEATH.remove(player.m_19879_());
+        if (player instanceof net.minecraft.client.player.AbstractClientPlayer body
+            && dev.kosmx.playerAnim.minecraftApi.PlayerAnimationAccess.getPlayerAssociatedData(body).get(com.hexhaki.HexHaki.id("haki_layer"))
+                instanceof dev.kosmx.playerAnim.api.layered.ModifierLayer<?> layer) {
+            layer.replaceAnimationWithFade(dev.kosmx.playerAnim.api.layered.modifier.AbstractFadeModifier.standardFadeIn(fade,
+                dev.kosmx.playerAnim.core.util.Ease.INOUTQUAD), null);
+        }
+    }
+
+    /** {@code player}'s charge is over (ConquerorAura.CHARGE_END): cut short with no release, its pose is let go too, on whichever layer. */
     public static void chargeOver(net.minecraft.world.entity.Entity player) {
-        String clip = player == null ? null : com.hexhaki.fruit.client.FruitAnimations.clip(player);
+        if (player == null) {
+            return;
+        }
+        String clip = com.hexhaki.fruit.client.FruitAnimations.clip(player);
         if (com.hexhaki.piece.haki.WillClips.own(clip) && clip.endsWith("_charge")) {
             com.hexhaki.fruit.client.FruitAnimations.play(player.m_19879_(), "__clear__", 6);
+        }
+        if (com.hexhaki.piece.haki.WillClips.CHARGE.equals(BENEATH.get(player.m_19879_()))) {
+            clearBeneath(player, 6);
+        }
+    }
+
+    /** {@code player}'s held pose has outlived its move (server/PoseGuard): it is let go of. */
+    public static void poseOver(net.minecraft.world.entity.Entity player) {
+        if (player != null) {
+            chargeOver(player);
+            clearBeneath(player, 5);
         }
     }
 
