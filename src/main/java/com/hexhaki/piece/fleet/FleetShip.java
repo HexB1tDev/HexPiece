@@ -197,6 +197,8 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     private com.hexhaki.piece.landing.Gangway gangway;
     /** 5.3.8: the sea's own ship: her crew still to come aboard (once her walking graph is ready), and her crew aboard (their UUIDs). */
     public int crewWanted;
+    /** How many of them she sails with in all. */
+    public int crewAll;
     public final List<java.util.UUID> crew = new ArrayList<>();
     /** 5.3.8: ticks with no player within SeaShips.GONE of her; her course (Minecraft's yaw, radians; NaN: none yet) and until when. */
     private int alone;
@@ -2578,7 +2580,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         Frame ahead = new Frame();
         for (double d : new double[] {SeaShips.LOOK * 0.5, SeaShips.LOOK}) {
             ahead.set(this.frame.x - Math.sin(heading) * d, this.frame.y, this.frame.z + Math.cos(heading) * d, heading);
-            if (this.blocked(level, ahead) > 0) {
+            if (this.blocked(level, ahead, this.type, LOOKS) > 0) {
                 return false;
             }
         }
@@ -2647,11 +2649,18 @@ public final class FleetShip extends Entity implements GeoAnimatable {
 
     /** 5.5.4: how many of {@code type}'s hull probes (her in another hull shape) are in the world's solid blocks at a frame. */
     public int blocked(Level level, Frame f, ShipType type) {
+        return this.blocked(level, f, type, 1);
+    }
+
+    /** Of her probes, every how many she looks ahead with: she looks far along seven courses at once, and again a second later. */
+    private static final int LOOKS = 4;
+
+    private int blocked(Level level, Frame f, ShipType type, int every) {
         double[] probes = type.probes();
         double[] w = new double[3];
         int hits = 0;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        for (int i = 0; i < probes.length; i += 3) {
+        for (int i = 0; i < probes.length; i += 3 * every) {
             f.toWorld(probes[i], probes[i + 1], probes[i + 2], w);
             pos.m_122169_(w[0], w[1], w[2]);
             if (!level.m_46749_(pos)) {
@@ -2741,14 +2750,18 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         }
     }
 
+    /** The places at her side against a foe off her decks, and the walking graph they were chosen on. */
+    private final Rail rail = new Rail();
+    private DeckNav railOf;
+
     /** 5.8.3: the bodies near her not aboard her nor carried by her, this tick: pushed out of her solids once she has moved. */
     private final List<Entity> shoved = new ArrayList<>();
 
     /**
      * A mob aboard her (the server, after her move): Minecraft's own pathfinder sees only the sea under her decks and is kept off it
      * (mixin/PathNavigationMixin), so she walks it herself over her own walking graph (fleet/DeckNav): after its target when that is
-     * aboard her too (within reach its own attack goal strikes); 5.9.2: to her side nearest its foe when that stands off her decks (on the
-     * next ship's, on a quay, in the sea: a gun or a blade reaches across from there); a pet with its owner aboard her, after them about
+     * aboard her too (within reach its own attack goal strikes); 5.9.2: to a place of its own at her side against a foe off her decks (on
+     * the next ship's, on a quay, in the sea: a gun or a blade reaches across from there; a few at a time, fleet/Rail); a pet with its owner aboard her, after them about
      * her decks, set down beside them where no walk of hers leads there (fleet/DeckLead); else now and then a short stroll about her
      * decks (not a pet told to sit). While her graph is still being built, straight at its target.
      */
@@ -2828,11 +2841,19 @@ public final class FleetShip extends Entity implements GeoAnimatable {
                 }
             } else if ((st.navLead != DeckLead.SIDE || now - st.navPlanned >= DeckLead.SIDE_PLAN + (mob.m_19879_() & 7))
                 && com.hexhaki.piece.server.Minds.chase(0, now)) {
-                // (a crew that sighted their foe together look again a tick or few apart; whoever is on the way to the same spot walks on)
+                // (a crew that sighted their foe together look again a tick or few apart; each to a place of his own, fleet/Rail)
+                if (this.railOf != nav) {
+                    this.railOf = nav;
+                    this.rail.clear();
+                }
                 int from = nav.nearest(l[0], l[1], l[2], 1.0);
-                int goal = nav.toward(from, g[0], g[1], g[2]);
-                if (st.navLead == DeckLead.SIDE && st.navPath != null && goal == st.navGoal) {
+                int goal = this.rail.place(nav, mob.m_19879_(), from, g[0], g[1], g[2], now);
+                if (goal < 0 || Rail.there(nav, goal, l[0], l[1], l[2])) {
+                    st.navPath = null; // at his place, or her side is manned: he stands and watches them
+                    st.navLead = DeckLead.SIDE;
                     st.navPlanned = now;
+                } else if (st.navLead == DeckLead.SIDE && st.navPath != null && goal == st.navGoal) {
+                    st.navPlanned = now; // on the way there: he walks on
                 } else {
                     this.plan(nav, st, mob, l, goal, DeckLead.SIDE, now);
                 }

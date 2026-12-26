@@ -407,6 +407,13 @@ public final class DeckNav {
      * from it too. -1 if {@code from} is none or nothing firm is found.
      */
     public int toward(int from, double x, double y, double z) {
+        return this.toward(from, x, y, z, FREE);
+    }
+
+    private static final java.util.function.IntPredicate FREE = i -> true;
+
+    /** {@link #toward(int, double, double, double)}, of the nodes {@code free} leaves (those nobody else stands by: fleet/Rail). */
+    public int toward(int from, double x, double y, double z, java.util.function.IntPredicate free) {
         if (from < 0) {
             return -1;
         }
@@ -418,7 +425,7 @@ public final class DeckNav {
             for (int i = 0; i < n; i++) {
                 if (this.walk[i] == own && this.firm[i]) {
                     double d = sq(this.nx[i] - x) + sq(this.nz[i] - z) + 4.0 * sq(this.ny[i] - y);
-                    if (d < bestD) {
+                    if (d < bestD && free.test(i)) {
                         bestD = d;
                         best = i;
                     }
@@ -436,7 +443,7 @@ public final class DeckNav {
             int i = queue[head++];
             if (this.firm[i]) {
                 double d = sq(this.nx[i] - x) + sq(this.nz[i] - z) + 4.0 * sq(this.ny[i] - y);
-                if (d < bestD) {
+                if (d < bestD && free.test(i)) {
                     bestD = d;
                     best = i;
                 }
@@ -543,6 +550,43 @@ public final class DeckNav {
             }
         }
         return at;
+    }
+
+    /**
+     * The shortest walk from {@code from} down into her hold and up again, as it is walked up: its first node lies at {@code y} or lower,
+     * {@code in} blocks and more from where the walk first came down to that height; null where no such walk leads below.
+     */
+    public int[] below(int from, double y, double in) {
+        if (from < 0) {
+            return null;
+        }
+        double[] walked = new double[this.nx.length];
+        Arrays.fill(walked, Double.MAX_VALUE);
+        java.util.PriorityQueue<double[]> open = new java.util.PriorityQueue<>((a, b) -> Double.compare(a[0], b[0]));
+        walked[from] = 0.0;
+        open.add(new double[] {0.0, from});
+        int foot = -1;
+        while (!open.isEmpty()) {
+            double[] next = open.poll();
+            int i = (int) next[1];
+            if (next[0] > walked[i]) {
+                continue;
+            }
+            if (this.firm[i] && this.ny[i] <= y) {
+                foot = foot < 0 ? i : foot;
+                if (sq(this.nx[i] - this.nx[foot]) + sq(this.nz[i] - this.nz[foot]) >= in * in && this.walk[i] >= this.walk[from]) {
+                    return this.path(i, from);
+                }
+            }
+            for (int j : this.links[i]) {
+                double way = next[0] + this.h(i, j) * (this.firm[j] ? 1.0 : EDGE_COST);
+                if (way < walked[j]) {
+                    walked[j] = way;
+                    open.add(new double[] {way, j});
+                }
+            }
+        }
+        return null;
     }
 
     /** The nodes of the shortest walk from one node to another (both included), or null if there is none. */

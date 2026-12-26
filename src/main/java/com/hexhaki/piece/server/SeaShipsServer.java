@@ -309,6 +309,7 @@ public final class SeaShipsServer {
             return null;
         }
         s.crewWanted = kind == SeaShips.CIVILIAN ? SeaShips.passengers(bare.tier) : SeaShips.crew(bare.tier) + SeaShips.officers(bare.tier);
+        s.crewAll = s.crewWanted;
         level.m_7967_(s);
         return s; // her crew comes aboard once her walking graph is ready (FleetShip.naturalTick: crew)
     }
@@ -380,7 +381,7 @@ public final class SeaShipsServer {
         boolean pirate = "pirate".equals(s.type.side);
         int officers = SeaShips.officers(s.type.tier);
         FightingStyle[] styles = SeaRules.styles(pirate ? Faction.PIRATE : Faction.MARINE);
-        int role = CrewPosts.role(Math.max(0, SeaShips.crew(s.type.tier) + officers - s.crewWanted), officers);
+        int role = CrewPosts.role(Math.max(0, s.crewAll - s.crewWanted), officers);
         ShipType.Point helm = s.stationPoint(0);
         if (role == CrewPosts.HELMSMAN && helm != null) {
             s.frame.toWorld(helm.x(), helm.y() + 0.01, helm.z(), w);

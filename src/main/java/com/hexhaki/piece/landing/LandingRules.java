@@ -34,7 +34,7 @@ public final class LandingRules {
     public static final int STAYS = 9600;
     public static final int SEARCHES = 700;
     /** A squad: this many, its leader with them. */
-    public static final int SQUAD = 5;
+    public static final int SQUAD = 4;
 
     /** Where a landing stands. */
     public enum Phase { LOOKING, COMING, LOWERING, FILING, ASHORE, RETURNING, LEAVING, OVER }
@@ -72,11 +72,20 @@ public final class LandingRules {
 
     /** How many march ashore at {@code level}, besides the crew who stay aboard. */
     public static int party(int level) {
-        return new int[] {0, 4, 5, 10, 10, 15}[Math.max(0, Math.min(5, level))];
+        return new int[] {0, 3, 4, 4, 6, 8}[Math.max(0, Math.min(5, level))];
     }
 
-    /** Every how many ticks one of them stands to on her deck, until all do: never the whole party in one tick. */
-    public static final int MUSTER_EVERY = 2;
+    /**
+     * Who sails her there, by her hull's tier: her helmsman, an officer and a hand or two. She is no man-of-war on this errand, and those
+     * she sets ashore stay in her hold until her gangway is down: at sea there is hardly anybody to be moved with her deck.
+     */
+    public static int hands(int tier) {
+        return tier <= 1 ? 2 : 4;
+    }
+
+    /** How far under her deck one stands out of sight in her hold (blocks), and how far in from the foot of her stairs they wait. */
+    public static final double BELOW = 1.9;
+    public static final double WAITS_IN = 2.5;
 
     /** The rank of the {@code i}th of the party: each squad's leader an officer, the first a captain from the fourth level on. */
     public static int rank(int level, int i) {

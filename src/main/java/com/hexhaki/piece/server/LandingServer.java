@@ -57,15 +57,16 @@ import net.minecraftforge.fml.common.Mod;
 
 /**
  * The Navy comes ashore, the server's half (landing/LandingRules). The heat on an island (server/WantedServer) brings a Marine warship: a
- * berth is looked for along the shore, a bearing a tick (landing/Berth); she comes up along the coast under her own sails with her Marines
- * standing on her deck, lies to, and puts her gangway down (landing/Gangway); they file down it one behind the other, fall in on the beach
+ * berth is looked for along the shore, a bearing a tick (landing/Berth); she comes up along the coast under her own sails with a few hands on
+ * deck, lies to, and puts her gangway down (landing/Gangway); her Marines come up out of her hold and over it one behind the other, fall in
  * and march on the village in two files behind their leader (landing/Column). There they search, house by house, where the player was last
  * seen first. Whoever sees them breaks ranks and fights as any Marine does, and falls in again when the fight is lost sight of. When the
  * island has cooled, or they have stayed long enough, they march back, go aboard, and she sails.
  *
  * <p>Where no shore lies near enough for a ship, a squad marches in from a spot no player sees (server/Arrivals).
  *
- * <p>What it costs: one ship and at most fifteen Marines a landing, two landings at once in a world, one search for a way a squad at a time,
+ * <p>What it costs: one ship, the few who sail her (LandingRules.hands) and at most eight Marines a landing, who are there from her hold to
+ * the shore and back and at no other time (nobody stands about her deck under way), all of them on one walk found once for her; two landings at once in a world, one search for a way a squad at a time,
  * every search asked of the budget all thinking shares ({@link MindBudget}). Nothing of a landing is saved: a world closed in the middle of
  * one opens without her, and whoever was ashore is a Marine like any other.
  */
@@ -74,17 +75,15 @@ public final class LandingServer {
     /** The landing a Marine belongs to (its saved data). */
     public static final String MARK = "HexPieceLanding";
 
-    /** Where one of the party is: on her deck, on his way over the gangway (down or up), ashore, back aboard. */
-    private enum Where { DECK, DOWN, ASHORE, UP, BACK }
+    /** Where one of the party is: on his way from her hold to the shore, ashore, on his way back below. */
+    private enum Where { DOWN, ASHORE, UP }
 
     /** One of the party. */
     private static final class Man {
         final Landing landing;
         final SeaFighter body;
         final int squad;
-        Where where = Where.DECK;
-        /** His place on her deck (her frame) and the node of her walks nearest it. */
-        final double[] slot;
+        Where where = Where.ASHORE;
         /** His way over the gangway (the world), how far along it he is, and its length. */
         List<double[]> way;
         double along;
@@ -97,11 +96,10 @@ public final class LandingServer {
         long nearer;
         final PathPace pace = new PathPace();
 
-        Man(Landing landing, SeaFighter body, int squad, double[] slot) {
+        Man(Landing landing, SeaFighter body, int squad) {
             this.landing = landing;
             this.body = body;
             this.squad = squad;
-            this.slot = slot;
         }
 
         boolean lives() {
@@ -164,9 +162,9 @@ public final class LandingServer {
         Gangway gangway;
         final List<Man> men = new ArrayList<>();
         final List<Squad> squads = new ArrayList<>();
-        /** How many of the party have been called to her deck, and the spots taken there. */
+        /** How many of the party have been called up, and their walk from her hold over the gangway to the shore (her frame). */
         int called;
-        final List<Integer> taken = new ArrayList<>();
+        List<double[]> way;
         /** Where they came ashore. */
         double[] foot;
         long next;
@@ -181,6 +179,11 @@ public final class LandingServer {
             this.since = now;
             this.began = now;
             this.tier = LandingRules.tier(heat);
+        }
+
+        /** How many of its party squad {@code number} has when all of them are ashore. */
+        int strength(int number) {
+            return Math.min(LandingRules.SQUAD, LandingRules.party(this.heat) - number * LandingRules.SQUAD);
         }
 
         void phase(Phase phase, long now) {
@@ -392,6 +395,8 @@ public final class LandingServer {
                 return null;
             }
         }
+        ship.crewWanted = LandingRules.hands(l.tier);
+        ship.crewAll = ship.crewWanted;
         ship.pilot(p.yaw());
         return ship;
     }
@@ -411,19 +416,18 @@ public final class LandingServer {
             SeaFighter made = Arrivals.unseen(level, x, z, WantedRules.NEAR) ? SeaSpawner.place(level, Faction.MARINE, x, z,
                 SeaRules.look(LandingRules.rank(l.heat, i), random.m_188503_(16)), styles[random.m_188503_(styles.length)], false) : null;
             if (made != null) {
-                Man m = enlist(l, made, i / LandingRules.SQUAD, null);
-                m.where = Where.ASHORE;
+                enlist(l, made, i / LandingRules.SQUAD);
             }
         }
         l.foot = new double[] {spot[0], player.m_20186_(), spot[1]};
         l.phase(l.men.isEmpty() ? Phase.OVER : Phase.ASHORE, now);
     }
 
-    private static Man enlist(Landing l, SeaFighter body, int squad, double[] slot) {
+    private static Man enlist(Landing l, SeaFighter body, int squad) {
         while (l.squads.size() <= squad) {
             l.squads.add(new Squad(l.squads.size()));
         }
-        Man m = new Man(l, body, squad, slot);
+        Man m = new Man(l, body, squad);
         l.men.add(m);
         l.squads.get(squad).men.add(m);
         MEN.put(body.m_19879_(), m);
@@ -441,10 +445,6 @@ public final class LandingServer {
         if (!s.mustered) {
             l.nearer = now; // her crew is still going to its posts
         }
-        boolean all = l.called >= LandingRules.party(l.heat);
-        if (!all && s.mustered && now % LandingRules.MUSTER_EVERY == 0L) {
-            musters(level, l);
-        }
         double dx = l.place.x() - s.frame.x;
         double dz = l.place.z() - s.frame.z;
         double left = -Math.sin(l.place.yaw()) * dx + Math.cos(l.place.yaw()) * dz;
@@ -457,9 +457,11 @@ public final class LandingServer {
             s.motion.sails = 0;
             s.motion.anchored = true;
             s.adrift = true;
-            if (s.motion.still() && all) {
+            if (s.motion.still() && Minds.take(MindBudget.Cost.PATH, now)) {
                 l.gangway = gangway(level, s, l.place.side());
-                if (l.gangway == null) {
+                l.way = l.gangway == null ? null : way(DeckNav.of(s.type), l.gangway);
+                if (l.way == null) {
+                    l.gangway = null;
                     castOff(l);
                     l.phase(Phase.LEAVING, now);
                     return;
@@ -488,57 +490,79 @@ public final class LandingServer {
     }
 
     /**
-     * The next of her Marines stands to on the landward side of her deck, two rows of them along her rail, the first squad's leader by the
-     * gangway. One at a time (LandingRules.MUSTER_EVERY): a party made in a single tick held up the world, and every game near it had to
-     * dress all of them in one frame.
+     * The walk of all of them (her frame): from a spot out of sight in her hold up her stairs and over her deck to {@code g}, over it and
+     * ashore; null where none of her walks leads from below to it.
      */
-    private static void musters(ServerLevel level, Landing l) {
-        FleetShip s = l.ship;
-        DeckNav nav = DeckNav.of(s.type);
+    static List<double[]> way(DeckNav nav, Gangway g) {
         if (nav == null) {
+            return null;
+        }
+        double[] head = g.way().get(0);
+        int[] up = nav.below(nav.nearest(head[0], head[1], head[2], 1.0), g.deckY - LandingRules.BELOW, LandingRules.WAITS_IN);
+        if (up == null) {
+            return null;
+        }
+        List<double[]> way = new ArrayList<>();
+        for (int k = 0; k < up.length - 1; k += 2) {
+            way.add(new double[] {nav.nx[up[k]], nav.ny[up[k]], nav.nz[up[k]]});
+        }
+        way.addAll(g.way());
+        return way;
+    }
+
+    /**
+     * The next of her Marines sets out from her hold, the first squad's leader before them all. One at a time (Gangway.APART): a party made
+     * in a single tick held up the world, and every game near it had to dress all of them in one frame.
+     */
+    private static void rises(ServerLevel level, Landing l) {
+        FleetShip s = l.ship;
+        int i = l.called++;
+        SeaFighter body = com.hexhaki.piece.PieceEntities.MARINE.get().m_20615_(level);
+        if (body == null) {
             return;
         }
         RandomSource random = level.m_213780_();
         FightingStyle[] styles = SeaRules.styles(Faction.MARINE);
-        int side = l.place.side();
-        int i = l.called++;
-        int node = -1;
-        for (int k = 0; k < 40 && node < 0; k++) {
-            int row = (i + k) % 2;
-            double z = ((i + k) / 2 + 1) / 2 * 1.25 * (((i + k) / 2) % 2 == 0 ? 1 : -1);
-            double x = side * (s.type.halfWidth(z, s.type.deckY) - 1.7 - row * 1.15);
-            int at = nav.nearest(x, s.type.deckY, z, 0.5);
-            node = at < 0 || !nav.firm[at] || Math.abs(nav.ny[at] - s.type.deckY) > 0.6 || crowded(nav, l.taken, at) ? -1 : at;
-        }
-        SeaFighter body = node < 0 ? null : com.hexhaki.piece.PieceEntities.MARINE.get().m_20615_(level);
-        if (body == null) {
-            return; // no room left on her deck for one more
-        }
-        double[] w = new double[3];
-        s.frame.toWorld(nav.nx[node], nav.ny[node] + 0.01, nav.nz[node], w);
-        double[] out = new double[3];
-        s.frame.vecToWorld(side, 0.0, 0.0, out);
-        float yaw = (float) Math.toDegrees(Math.atan2(-out[0], out[2]));
-        body.m_7678_(w[0], w[1], w[2], yaw, 0.0F);
+        List<double[]> way = inWorld(s, l.way);
+        double[] at = new double[5];
+        Gangway.at(way, 0.0, at);
+        float yaw = (float) Math.toDegrees(Math.atan2(-at[3], at[4]));
+        body.m_7678_(at[0], at[1] + 0.01, at[2], yaw, 0.0F);
         body.m_5616_(yaw);
         body.setup(SeaRules.look(LandingRules.rank(l.heat, i), random.m_188503_(16)), styles[random.m_188503_(styles.length)]);
-        body.getPersistentData().m_128359_(SeaShipsServer.CREW, s.m_20148_().toString());
-        Man m = enlist(l, body, i / LandingRules.SQUAD, new double[] {nav.nx[node], nav.ny[node], nav.nz[node], yaw});
+        Man m = enlist(l, body, i / LandingRules.SQUAD);
+        aboard(s, body);
         level.m_7967_(body);
         MEN.put(body.m_19879_(), m);
-        s.crew.add(body.m_20148_());
-        s.officers.add(body.m_20148_()); // (none of them mans a gun: her own crew does)
-        body.drill(SeaFighter.STANDS);
-        l.taken.add(node);
+        walks(m, way, Where.DOWN);
     }
 
-    private static boolean crowded(DeckNav nav, List<Integer> taken, int at) {
-        for (int t : taken) {
-            if (Math.hypot(nav.nx[t] - nav.nx[at], nav.nz[t] - nav.nz[at]) < 0.95) {
-                return true;
-            }
+    /** {@code body} is of her crew while he is aboard her (none of the party mans a gun: her own hands do). */
+    private static void aboard(FleetShip s, SeaFighter body) {
+        body.getPersistentData().m_128359_(SeaShipsServer.CREW, s.m_20148_().toString());
+        s.crew.add(body.m_20148_());
+        s.officers.add(body.m_20148_());
+    }
+
+    /** One of them sets out along {@code way} (the world), ashore or back below. */
+    private static void walks(Man m, List<double[]> way, Where where) {
+        m.way = way;
+        m.length = Gangway.length(way);
+        m.along = 0.0;
+        m.where = where;
+        m.body.m_21573_().m_26573_();
+        m.body.m_20242_(true);
+        m.body.drill(SeaFighter.MARCHES);
+    }
+
+    private static List<double[]> inWorld(FleetShip s, List<double[]> way) {
+        List<double[]> out = new ArrayList<>(way.size());
+        for (double[] p : way) {
+            double[] w = new double[3];
+            s.frame.toWorld(p[0], p[1], p[2], w);
+            out.add(w);
         }
-        return false;
+        return out;
     }
 
     /**
@@ -622,7 +646,7 @@ public final class LandingServer {
                 l.phase(Phase.ASHORE, now);
             }
         }
-        if (l.men.isEmpty() && l.phase != Phase.LEAVING) {
+        if (l.men.isEmpty() && (l.phase == Phase.ASHORE || l.phase == Phase.RETURNING)) {
             castOff(l);
             l.phase(Phase.LEAVING, now); // nobody is left of them
         }
@@ -670,71 +694,25 @@ public final class LandingServer {
         }
     }
 
-    /** They file off her, one every Gangway.APART ticks; all ashore, she lies there with her gangway down until they are back. */
+    /** They come up and file off her, one every Gangway.APART ticks; all ashore, she lies there with her gangway down until they are back. */
     private static void files(ServerLevel level, Landing l, long now, boolean done) {
         for (Squad q : l.squads) {
             squad(level, l, q, wanted(level, l), now);
         }
-        boolean over = now - l.since > LandingRules.FILES_OFF;
-        Man next = null;
+        boolean more = !done && l.called < LandingRules.party(l.heat);
         boolean busy = false;
         for (Man m : l.men) {
-            if (m.where == Where.DECK && next == null && m.body.foeNow() == null) {
-                next = m;
-            }
-            busy |= m.where == Where.DOWN || m.where == Where.DECK;
+            busy |= m.where == Where.DOWN;
         }
-        if (!busy || over || done && next != null) {
+        if (!more && !busy || now - l.since > LandingRules.FILES_OFF) {
             l.phase(Phase.ASHORE, now);
-            return;
+        } else if (more && now >= l.next) {
+            l.next = now + Gangway.APART;
+            rises(level, l);
         }
-        if (next == null || now < l.next || !Minds.take(MindBudget.Cost.PATH, now)) {
-            return;
-        }
-        DeckNav nav = DeckNav.of(l.ship.type);
-        if (nav == null) {
-            return;
-        }
-        l.next = now + Gangway.APART;
-        next.way = over(l, nav, next, false);
-        next.length = Gangway.length(next.way);
-        next.along = 0.0;
-        next.where = Where.DOWN;
-        next.body.m_20242_(true);
-        next.body.drill(SeaFighter.MARCHES);
     }
 
-    /** One's way from where he is on her deck over the gangway to the shore, in the world ({@code up}: back to his place there). */
-    private static List<double[]> over(Landing l, DeckNav nav, Man m, boolean up) {
-        List<double[]> way = new ArrayList<>();
-        double[] head = l.gangway.way().get(0);
-        double[] at = {m.slot[0], m.slot[1], m.slot[2]};
-        if (!up) {
-            l.ship.frame.toLocal(m.body.m_20185_(), m.body.m_20186_(), m.body.m_20189_(), at);
-        }
-        int from = nav.nearest(at[0], at[1], at[2], 1.0);
-        int to = nav.nearest(head[0], head[1], head[2], 1.0);
-        int[] path = nav.path(from, to);
-        way.add(at);
-        if (path != null) {
-            for (int k = 2; k < path.length - 1; k += 3) {
-                way.add(new double[] {nav.nx[path[k]], nav.ny[path[k]], nav.nz[path[k]]});
-            }
-        }
-        way.addAll(l.gangway.way());
-        if (up) {
-            java.util.Collections.reverse(way);
-        }
-        double[] w = new double[3];
-        for (int i = 0; i < way.size(); i++) {
-            double[] p = way.get(i);
-            l.ship.frame.toWorld(p[0], p[1], p[2], w);
-            way.set(i, new double[] {w[0], w[1], w[2]});
-        }
-        return way;
-    }
-
-    /** Back at the gangway they go aboard one behind the other; all aboard, it goes up and she sails. */
+    /** Back at the gangway they go aboard and below one behind the other; all below, it goes up and she sails. */
     private static void returns(ServerLevel level, Landing l, long now) {
         boolean out = now - l.since > LandingRules.GOES_BACK;
         boolean lies = l.ship != null;
@@ -755,7 +733,7 @@ public final class LandingServer {
                     next = m;
                 }
                 left++;
-            } else if (m.where == Where.UP || m.where == Where.DOWN) {
+            } else {
                 left++;
             }
         }
@@ -764,19 +742,13 @@ public final class LandingServer {
             l.phase(Phase.LEAVING, now);
             return;
         }
-        if (next != null && now >= l.next && Minds.take(MindBudget.Cost.PATH, now)) {
-            DeckNav nav = DeckNav.of(l.ship.type);
-            if (nav != null) {
-                l.next = now + Gangway.APART;
-                next.way = over(l, nav, next, true);
-                next.way.add(0, new double[] {next.body.m_20185_(), next.body.m_20186_(), next.body.m_20189_()});
-                next.length = Gangway.length(next.way);
-                next.along = 0.0;
-                next.where = Where.UP;
-                next.body.m_21573_().m_26573_();
-                next.body.m_20242_(true);
-                next.body.drill(SeaFighter.MARCHES);
-            }
+        if (next != null && now >= l.next) {
+            l.next = now + Gangway.APART;
+            List<double[]> back = inWorld(l.ship, l.way);
+            back.add(new double[] {next.body.m_20185_(), next.body.m_20186_(), next.body.m_20189_()});
+            java.util.Collections.reverse(back);
+            aboard(l.ship, next.body);
+            walks(next, back, Where.UP);
         }
         for (Squad q : l.squads) {
             squad(level, l, q, null, now);
@@ -822,7 +794,7 @@ public final class LandingServer {
                 q.musters = musterAt(level, l, q);
                 q.since = now;
             }
-            boolean all = true;
+            boolean all = l.phase != Phase.FILING || q.men.size() >= l.strength(q.number);
             boolean near = true;
             for (Man m : q.men) {
                 all &= m.where == Where.ASHORE;
@@ -988,29 +960,17 @@ public final class LandingServer {
             ship.signOff(body);
             body.getPersistentData().m_128473_(SeaShipsServer.CREW);
         } else {
-            m.where = Where.BACK;
-            ship.crew.add(body.m_20148_());
-            ship.officers.add(body.m_20148_());
-            body.getPersistentData().m_128359_(SeaShipsServer.CREW, ship.m_20148_().toString());
-            body.drill(SeaFighter.STANDS);
+            ship.signOff(body);
+            body.m_146870_(); // below, out of sight: he is gone until she sets him ashore again
         }
         return true;
     }
 
-    /** With no foe: at attention on her deck, in his place in the column, or searching where it has marched to. True: he does nothing else. */
+    /** With no foe: in his place in the column, or searching where it has marched to. True: he does nothing else. */
     public static boolean marches(SeaFighter body, ServerLevel level, long now) {
         Man m = MEN.isEmpty() ? null : MEN.get(body.m_19879_());
         if (m == null || m.body != body) {
             return false;
-        }
-        if (m.where == Where.DECK || m.where == Where.BACK) {
-            body.drill(SeaFighter.STANDS);
-            if (m.slot != null && m.landing.ship != null) {
-                double[] out = new double[3];
-                m.landing.ship.frame.vecToWorld(m.landing.place.side(), 0.0, 0.0, out);
-                turn(body, Math.toDegrees(Math.atan2(-out[0], out[2])), 10.0F);
-            }
-            return true;
         }
         if (m.where != Where.ASHORE) {
             return true;

@@ -11,6 +11,8 @@
 package com.hexhaki.piece;
 
 import com.hexhaki.piece.fleet.DeckMover;
+import com.hexhaki.piece.fleet.Rail;
+import com.hexhaki.piece.fleet.DeckNav;
 import com.hexhaki.piece.fleet.FleetShip;
 import com.hexhaki.piece.fleet.Frame;
 import com.hexhaki.piece.fleet.SeaShips;
@@ -45,6 +47,8 @@ public final class LandingTests {
         berths();
         gangways();
         walked();
+        below();
+        railed();
         column();
         wired();
         Check.done("LandingTests");
@@ -63,7 +67,7 @@ public final class LandingTests {
         for (int level = 1; level <= WantedRules.LEVELS; level++) {
             int party = LandingRules.party(level);
             Check.that(party >= LandingRules.party(level - 1) && LandingRules.tier(level) >= LandingRules.tier(level - 1 < 1 ? 1 : level - 1)
-                && party <= 15, "more of them, on a bigger ship: " + level);
+                && party <= 8 && party + LandingRules.hands(LandingRules.tier(level)) <= 12, "more of them, on a bigger ship, never a crowd: " + level);
             for (int i = 0; i < party; i++) {
                 Check.that(i % LandingRules.SQUAD == 0 || LandingRules.rank(level, i) == 0, "one officer a squad, in front");
             }
@@ -337,6 +341,104 @@ public final class LandingTests {
         Check.near(Column.stride(20) - Column.stride(19), Column.PACE * 4.0, 1e-3, "as the game counts a walk");
     }
 
+    /** Every hull's Marines come up out of her hold: the walk begins out of sight, goes over her own floors and stairs, and ends ashore. */
+    static void below() throws Exception {
+        java.lang.reflect.Method made = LandingServer.class.getDeclaredMethod("way", DeckNav.class, Gangway.class);
+        made.setAccessible(true);
+        for (String id : HULLS) {
+            ShipType t = fitted(id);
+            DeckNav nav = DeckNav.build(t);
+            for (int side = -1; side <= 1; side += 2) {
+                for (double z = -7.0; z <= 7.0; z += 0.5) {
+                    Gangway g = lay(t, side, z, 9.0, 0.5);
+                    if (g == null) {
+                        continue;
+                    }
+                    @SuppressWarnings("unchecked")
+                    List<double[]> way = (List<double[]>) made.invoke(null, nav, g);
+                    Check.that(way != null, id + ": a way up out of her hold to her gangway at " + side + ", " + z);
+                    double[] from = way.get(0);
+                    Check.that(from[1] <= t.deckY - LandingRules.BELOW, id + ": he is out of sight at first: " + from[1] + " under " + t.deckY);
+                    double onDeck = Gangway.length(way) - Gangway.length(g.way());
+                    Check.that(onDeck < 40.0, id + ": no tour of the ship: " + onDeck);
+                    double[] a = new double[5];
+                    double[] was = null;
+                    for (double s = 0.0; s <= onDeck; s += 0.15) {
+                        Gangway.at(way, s, a);
+                        double off = Double.MAX_VALUE;
+                        for (int n = 0; n < nav.size(); n++) {
+                            if (Math.abs(nav.ny[n] - a[1]) < 0.75) {
+                                off = Math.min(off, Math.hypot(nav.nx[n] - a[0], nav.nz[n] - a[2]));
+                            }
+                        }
+                        Check.that(off < 0.5, id + ": over her own floors and stairs all the way: " + off + " at " + a[0] + ", " + a[1] + ", " + a[2]);
+                        Check.that(was == null || Math.hypot(Math.hypot(a[0] - was[0], a[2] - was[2]), a[1] - was[1]) < 0.16, id + ": no leap in it");
+                        was = a.clone();
+                    }
+                }
+            }
+        }
+    }
+
+    /** A crew with a foe ashore: a few go to her side, each to a place of his own, and stay there while the foe stands about. */
+    static void railed() {
+        for (String id : HULLS) {
+            ShipType t = fitted(id);
+            DeckNav nav = DeckNav.build(t);
+            java.util.Random random = new java.util.Random(7);
+            int[] from = new int[10];
+            for (int i = 0; i < from.length; i++) {
+                do {
+                    from[i] = random.nextInt(nav.size());
+                } while (!nav.firm[from[i]] || Math.abs(nav.ny[from[i]] - t.deckY) > 0.5);
+            }
+            Rail rail = new Rail();
+            int[] at = new int[from.length];
+            int went = 0;
+            for (int i = 0; i < from.length; i++) {
+                at[i] = rail.place(nav, i, from[i], 30.0, 0.0, 2.0, 100);
+                went += at[i] >= 0 ? 1 : 0;
+            }
+            Check.that(went == Rail.MOST, id + ": " + went + " go to her side, the others stay where they are");
+            for (int i = 0; i < at.length; i++) {
+                for (int j = 0; j < i; j++) {
+                    Check.that(at[i] < 0 || at[j] < 0 || Math.hypot(nav.nx[at[i]] - nav.nx[at[j]], nav.nz[at[i]] - nav.nz[at[j]]) >= Rail.APART
+                        || Math.abs(nav.ny[at[i]] - nav.ny[at[j]]) >= 1.5, id + ": no two at one spot");
+                }
+                Check.that(at[i] < 0 || nav.path(from[i], at[i]) != null, id + ": a place he can walk to");
+                Check.that(at[i] < 0 || nav.nx[at[i]] > 0.0, id + ": on the foe's side of her");
+            }
+            // the foe about where they were: everybody keeps his place, however often he asks and wherever he has been pushed
+            for (int k = 1; k < 40; k++) {
+                for (int i = 0; i < at.length; i++) {
+                    int now = rail.place(nav, i, from[(i + k) % from.length], 30.0 + Math.sin(k) * 1.5, 0.0, 2.0 + Math.cos(k) * 1.5, 100 + k * 20);
+                    Check.that(now == at[i], id + ": he keeps his place");
+                }
+            }
+            // one of them gone: another takes his place; the foe on her other side: they cross
+            int first = 0;
+            while (at[first] < 0) {
+                first++;
+            }
+            int taken = 0;
+            for (int i = 0; i < at.length; i++) {
+                taken += i != first && at[i] >= 0 && rail.place(nav, i, from[i], 30.0, 0.0, 2.0, 900) >= 0 ? 1 : 0;
+            }
+            Check.that(taken == Rail.MOST - 1, id + ": the others hold theirs");
+            int spare = 0;
+            while (at[spare] >= 0) {
+                spare++;
+            }
+            Check.that(rail.place(nav, spare, from[spare], 30.0, 0.0, 2.0, 900 + Rail.KEPT - 1) >= 0, id + ": a fallen man's place is taken");
+            int other = -1;
+            for (int i = 0; i < at.length && other < 0; i++) {
+                other = i != first && at[i] >= 0 ? i : -1;
+            }
+            int across = rail.place(nav, other, at[other], -30.0, 0.0, 2.0, 910);
+            Check.that(across >= 0 && nav.nx[across] < 0.0, id + ": to her other side after a foe who has gone round her");
+        }
+    }
+
     static void wired() throws Exception {
         String server = Files.readString(SRC.resolve("server/LandingServer.java"));
         String wanted = Files.readString(SRC.resolve("server/WantedServer.java"));
@@ -344,15 +446,17 @@ public final class LandingTests {
         Check.that(wanted.contains("LandingServer.consider(level, player, island, here, now)") && !wanted.contains("SeaSpawner.place"),
             "more Marines come by ship: none is put down anywhere");
         Check.that(server.contains("Arrivals.hidden(level, player") && server.contains("Arrivals.unseen(level, x, z, WantedRules.NEAR)"), "on foot only out of everybody's sight");
-        Check.that(server.split("Minds.take\\(MindBudget.Cost.PATH, now\\)", -1).length >= 5
+        Check.that(server.split("Minds.take\\(MindBudget.Cost.PATH, now\\)", -1).length >= 4
             && Files.readString(SRC.resolve("npc/PathPace.java")).contains("Minds.chase(this.waited(now), now)"), "every search for a way asks the budget");
-        // a party and a crew come one at a time, all of them before her gangway goes down
-        Check.that(server.contains("!all && s.mustered && now % LandingRules.MUSTER_EVERY == 0L") && server.contains("s.motion.still() && all")
-            && server.contains("int i = l.called++;"), "a landing party is never made in one tick");
+        // a party and a crew come one at a time, the party only once her gangway is down, and nobody of it is there at sea
+        Check.that(server.contains("int i = l.called++;") && server.split("rises\\(level, l\\);", -1).length == 2
+            && server.indexOf("rises(level, l);") > server.indexOf("private static void files(") && !server.contains("musters(level, l)"),
+            "a landing party is never made in one tick, nor before it goes ashore");
+        Check.that(server.contains("body.m_146870_();") && server.contains("ship.crewWanted = LandingRules.hands(l.tier);"), "back below they are gone; few sail her");
         String sea = Files.readString(SRC.resolve("server/SeaShipsServer.java"));
-        Check.that(sea.contains("s.crewWanted--;") && !sea.contains("i < s.crewWanted"), "nor a ship's crew");
-        Check.that(LandingRules.party(5) * LandingRules.MUSTER_EVERY + (SeaShips.crew(3) + SeaShips.officers(3)) * SeaShips.BOARD_EVERY <= 60,
-            "all of them aboard within three seconds");
+        Check.that(sea.contains("s.crewWanted--;") && !sea.contains("i < s.crewWanted") && sea.contains("s.crewAll - s.crewWanted"), "nor a ship's crew");
+        String ship = Files.readString(SRC.resolve("fleet/FleetShip.java"));
+        Check.that(ship.contains("this.rail.place(nav, mob.m_19879_(), from, g[0], g[1], g[2], now)") && !ship.contains("nav.toward("), "each to a place of his own");
         Check.that(!server.contains("m_5624_("), "nobody is told where the player is");
         Check.that(fighter.indexOf("LandingServer.drives(this, level, now)") < fighter.indexOf("if (this.foe != null && (!this.foe.m_6084_()"), "over the gangway first, whatever else");
         Check.that(fighter.contains("!com.hexhaki.piece.server.LandingServer.marked(this)"), "nobody else calls them away");

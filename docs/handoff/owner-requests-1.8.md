@@ -106,6 +106,15 @@ Murakumogiri last ("literally only after everything else is done"), then "the fi
     (his own Blockbench models are welcome).
 28. (added 2026-12-26) "In the dialog box, when you're talking to an NPC, whenever the NPC blinks, the profile picture [...] it's flashing and it just
     shows like a bit of their eyes and the rest is just gray. [...] the picture should be still."
+    (27, changed 2026-12-26: "you don't have to make the ships or the decoration. I'm gonna make the ship models. I just need your help to figure out
+    what we do with them [...] the ones I made are like 4 [...] I don't want to create new ships [...] I guess we can change like styles, of the 3
+    different sizes we got [...] I already made the models and more decorations [...] make sure that the banners on them are equal to the other
+    ones. You can draw on them." Answered: his models become designs of the three sizes, chosen at the shipwright's as a refit; the ship keeps her
+    name, crew, health and upgrades; players only; furniture that no longer fits goes back to the chest; decks, stairs, helm, guns, beds, sails,
+    anchor, banners and sail colours are fitted to them here. Asked for the .bbmodel files with their textures, in the chat. Never model ships or
+    decorations of one's own for this point.)
+29. (added 2026-12-26) "when [an island] is spotted, I want the partner to try to help out, just like yell, make a sound basically, and try to call the
+    player to say like land, there's land over there, and pointing to where it is, like on the top deck of the ship."
 
 Done:
 - 1 (1.8.1): server/PoseGuard ends every repeating pose that nothing keeps (style/ClipLayers.keeper says what keeps which); the tap of the
@@ -122,3 +131,6 @@ Done:
 - 28 (1.8.3): SeaTalkScreen drew the portrait from the sheet of shut eyes (the lids alone) for a blink; the portrait is still now.
 - 8 (1.8.3): the Suna Suna no Mi of 1.6.4 back whole (moves, meshes, clips, sounds, texts), its back bent no further than ten degrees; the dust
   clouds other effects use are matter/Clouds now.
+- 17 (1.8.4): LandingServer: two to four hands sail her, the party (3 to 8) comes up out of her hold one at a time once the gangway is down
+  (DeckNav.below, one walk for all) and goes below again; fleet/Rail: a crew's places at the side, four at most, instead of one spot for all (the
+  spinning); her look ahead with a quarter of the probes.
