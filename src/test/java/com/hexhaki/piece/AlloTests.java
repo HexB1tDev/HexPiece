@@ -17,9 +17,11 @@ import com.hexhaki.piece.allo.AlloBodies;
 import com.hexhaki.piece.allo.AlloForm;
 import com.hexhaki.piece.allo.AlloRules;
 import com.hexhaki.piece.allo.AlloScene;
+import com.hexhaki.piece.allo.AlloSounds;
 import com.hexhaki.piece.dragon.DragonModel;
 import com.hexhaki.piece.dragon.DragonPose;
 import com.hexhaki.piece.dragon.FireMesh;
+import com.hexhaki.piece.gura.QuakeArt;
 import com.hexhaki.piece.server.AlloKit;
 import com.hexhaki.piece.server.AlloMoves;
 import com.hexhaki.piece.server.AlloServer;
@@ -50,6 +52,8 @@ public final class AlloTests {
         beats();
         paths();
         effects();
+        ways();
+        sounds();
         wiring();
         Check.done("AlloTests");
     }
@@ -275,49 +279,173 @@ public final class AlloTests {
         Check.that(foe != null && foe[1] > 2.0, "the foe tossed into the air after the scoop: " + (foe == null ? "none" : foe[1]));
     }
 
-    /** Every effect's geometry finite, within the draw budget, and nothing drawn past its life. */
+    /** One of each effect at {@code age}, the ground under them {@code h} (null: level with the feet) in the colours {@code g}. */
+    static void every(FireMesh.Sink sink, double age, double[] h, int[] g) {
+        AlloArt.claw(sink, 0, 2.2, 2, 0, 0, 1, 90, AlloRules.CALIBUR_CLAW, 1.0, age, 1);
+        AlloArt.bite(sink, 0, 3, 2, 0, 1, AlloRules.BEAST_JAWS, age, 2);
+        AlloArt.sweep(sink, 0, 0, 0, 0, 1, AlloRules.BEAST_SWEEP_RADIUS, AlloRules.TWIN_HEIGHT[0], false, false, 0x7FB238, age, 3);
+        AlloArt.sweep(sink, 0, 0, 0, 0, 1, AlloRules.RETURN_REACH, 1.0, true, false, 0x7FB238, age, 4);
+        AlloArt.quake(sink, 0, 0, 0, AlloRules.beastRoarRadius(1.0), 1.0, AlloRules.ROAR_SUSTAIN_CHARGED, age, 5, h, g);
+        AlloArt.scar(sink, 0, 0, 2, 1.0, AlloRules.CALIBUR_SCAR, 1.0, age, 6, h, h, g);
+        AlloArt.crater(sink, 0, 0, 6, AlloRules.CRATER, age, 200, 7, h, g, h, g);
+        AlloArt.roar(sink, 0, 3, 2, 0, 0, 1, AlloRules.roarReach(1.0), AlloRules.ROAR_HALF, 1.0, AlloRules.ROAR_SUSTAIN_CHARGED, age, 8);
+        AlloArt.howl(sink, 0, 6, 4, 0, 0, 1, 9.0, age, 9);
+        AlloArt.slam(sink, 0, 0, 3, AlloRules.BEAST_SLAM_RADIUS, 0.9, age, 10, h, g);
+        AlloArt.kick(sink, 0, 0, 0, 6.0, 0x7FB238, age, 12);
+        AlloArt.stomp(sink, 0, 0, 0, AlloRules.STOMP, age, 13, h, g);
+        AlloArt.impact(sink, 0, 1, 2, 0, 0, 1, 1.4, age, 11);
+    }
+
+    /** Every effect's geometry finite, within the draw budget, on the ground where the ground is, and nothing drawn past its life. */
     static void effects() {
         long[] count = {0};
         boolean[] finite = {true};
+        double[] low = {0.0};
         FireMesh.Sink sink = (xyz, argb) -> {
             count[0]++;
+            for (int k = 0; k < 4; k++) {
+                low[0] = Math.min(low[0], xyz[k * 3 + 1]);
+            }
             for (double v : xyz) {
                 finite[0] &= Double.isFinite(v);
             }
         };
         FireMesh.quality = 1.0;
+        int most = Math.max(Math.max(QuakeArt.WAVE_SLABS, QuakeArt.BLOW_SLABS), Math.max(AlloArt.PIT_POINTS, AlloArt.SCAR_POINTS));
+        double[] level = new double[most];
+        int[] field = new int[most * 2];
+        for (int i = 0; i < most; i++) {
+            field[i * 2] = 0x7FB238;
+            field[i * 2 + 1] = 0x976D4D;
+        }
         long peak = 0;
+        double at = 0.0;
         for (double age = 0.0; age <= 200.0; age += 0.5) {
             count[0] = 0;
-            AlloArt.claw(sink, 0, 2.2, 2, 0, 0, 1, 90, AlloRules.CALIBUR_CLAW, 1.0, age, 1);
-            AlloArt.bite(sink, 0, 3, 2, 0, 1, 2.5, age, 2);
-            AlloArt.sweep(sink, 0, 0, 0, 0, 1, AlloRules.BEAST_SWEEP_RADIUS, 3.0, 1, false, age, 3);
-            AlloArt.sweep(sink, 0, 0, 0, 0, 1, AlloRules.RETURN_REACH, 1.0, 1, true, age, 4);
-            AlloArt.quake(sink, 0, 0, 0, AlloRules.beastRoarRadius(1.0), 1.0, AlloRules.ROAR_SUSTAIN_CHARGED, age, 5);
-            AlloArt.scar(sink, 0, 0, 2, 0, 1, AlloRules.CALIBUR_SCAR, 1.0, age, 6);
-            AlloArt.crater(sink, 0, 0, 6, AlloRules.CRATER, age, 200, 7);
-            AlloArt.roar(sink, 0, 3, 2, 0, 0, 1, AlloRules.roarReach(1.0), AlloRules.ROAR_HALF, 1.0, AlloRules.ROAR_SUSTAIN_CHARGED, age, 8);
-            AlloArt.howl(sink, 0, 6, 4, 0, 0, 1, 9.0, age, 9);
-            AlloArt.slam(sink, 0, 0, 3, AlloRules.CRATER, 0x8A7054, age, 10);
-            AlloArt.impact(sink, 0, 1, 2, 0, 0, 1, 1.4, age, 11);
-            peak = Math.max(peak, count[0]);
+            every(sink, age, level, field);
+            AlloArt.bow(sink, 0, 6, 8, 0, 1, AlloRules.BOW, 1.0, age, 14);
+            if (count[0] > peak) {
+                peak = count[0];
+                at = age;
+            }
         }
         Check.that(finite[0], "every effect's geometry finite");
-        // all eleven at their fullest at once beside the eye: more than any fight draws, the one sorted effect pass holds 200,000
-        Check.that(peak > 100 && peak < 30000, "the allosaurus's effects at once within the budget: " + peak + " quads");
+        // all of them at their fullest at once beside the eye: more than any fight draws, the one sorted effect pass holds 200,000
+        Check.that(peak > 100 && peak < 40000, "the allosaurus's effects at once within the budget: " + peak + " quads at " + at);
+        // each blow alone, whatever its age: no single one is dear
+        for (int k = 0; k < 6; k++) {
+            long worst = 0;
+            for (double age = 0.0; age <= 60.0; age += 0.5) {
+                count[0] = 0;
+                switch (k) {
+                    case 0 -> AlloArt.slam(sink, 0, 0, 3, AlloRules.BEAST_SLAM_RADIUS, 0.9, age, 10, level, field);
+                    case 1 -> AlloArt.crater(sink, 0, 0, 6, AlloRules.CRATER, age, 200, 7, level, field, level, field);
+                    case 2 -> AlloArt.quake(sink, 0, 0, 0, AlloRules.beastRoarRadius(1.0), 1.0, AlloRules.ROAR_SUSTAIN_CHARGED, age, 5, level, field);
+                    case 3 -> AlloArt.scar(sink, 0, 0, 2, 1.0, AlloRules.CALIBUR_SCAR, 1.0, age, 6, level, level, field);
+                    case 4 -> AlloArt.roar(sink, 0, 3, 2, 0, 0, 1, 15.0, AlloRules.ROAR_HALF, 1.0, AlloRules.ROAR_SUSTAIN_CHARGED, age, 8);
+                    default -> {
+                        // the charge: a foot down every few ticks, the wall of air ahead
+                        for (int s = 0; s < 4; s++) {
+                            AlloArt.stomp(sink, 0, 0, s * 6.0, AlloRules.STOMP, age % AlloRules.STOMP_EVERY + s * AlloRules.STOMP_EVERY, s, level, field);
+                        }
+                        AlloArt.bow(sink, 0, 6, 8, 0, 1, AlloRules.BOW, 1.0, age, 14);
+                    }
+                }
+                worst = Math.max(worst, count[0]);
+            }
+            Check.that(worst > 20 && worst < 9000, "blow " + k + " alone within 9,000 quads: " + worst);
+        }
         count[0] = 0;
+        for (double age : new double[] {-1.0, 400.0}) {
+            every(sink, age, level, field);
+        }
         AlloArt.claw(sink, 0, 0, 0, 0, 0, 1, 40, 3, 1, AlloArt.CLAW_LIFE + 1, 1);
         AlloArt.bite(sink, 0, 0, 0, 0, 1, 1, AlloArt.BITE_LIFE + 1, 1);
-        AlloArt.sweep(sink, 0, 0, 0, 0, 1, 4, 1, 1, false, AlloArt.SWEEP_LIFE + 1, 1);
-        AlloArt.quake(sink, 0, 0, 0, 10, 1, 20, 20 + AlloArt.PULSE_LIFE + 1, 1);
-        AlloArt.scar(sink, 0, 0, 0, 0, 1, 3, 1, AlloArt.SCAR_LIFE + 1, 1);
-        AlloArt.crater(sink, 0, 0, 0, 6, 201, 200, 1);
+        AlloArt.sweep(sink, 0, 0, 0, 0, 1, 4, 1, false, true, 0x7FB238, AlloArt.SWEEP_LIFE + 1, 1);
+        AlloArt.quake(sink, 0, 0, 0, 10, 1, 20, AlloArt.quakeLife(10, 20) + 1, 1, level, field);
+        AlloArt.scar(sink, 0, 0, 0, 1, 3, 1, AlloArt.SCAR_LIFE + 1, 1, level, level, field);
+        AlloArt.crater(sink, 0, 0, 0, 6, 201, 200, 1, level, field, level, field);
         AlloArt.roar(sink, 0, 0, 0, 0, 0, 1, 12, 35, 1, 20, 20 + AlloArt.WAVE_LIFE + 1, 1);
         AlloArt.howl(sink, 0, 0, 0, 0, 0, 1, 9, AlloArt.HOWL_LIFE + 1, 1);
-        AlloArt.slam(sink, 0, 0, 0, 3, 0x8A7054, AlloArt.SLAM_LIFE + 1, 1);
+        AlloArt.slam(sink, 0, 0, 0, 3, 1.0, AlloArt.SLAM_LIFE + 1, 1, level, field);
+        AlloArt.kick(sink, 0, 0, 0, 3, 0x7FB238, AlloArt.KICK_LIFE + 1, 1);
+        AlloArt.stomp(sink, 0, 0, 0, 3, AlloArt.STOMP_LIFE + 1, 1, level, field);
         AlloArt.impact(sink, 0, 0, 0, 0, 0, 1, 1, AlloArt.IMPACT_LIFE + 1, 1);
-        Check.that(count[0] == 0, "nothing drawn past an effect's life");
+        AlloArt.bow(sink, 0, 0, 0, 0, 1, 6, 0.0, 10, 1);
+        Check.that(count[0] == 0, "nothing drawn before an effect begins or past its life, nor ahead of a beast that stands: " + count[0]);
+        // in the air there is no ground to break: a roar let out there throws up nothing, a sweep raises no dust
+        FireMesh.quality = 1.0;
+        long[] with = {0};
+        for (boolean ground : new boolean[] {true, false}) {
+            count[0] = 0;
+            AlloArt.quake(sink, 0, 0, 0, 18.0, 1.0, 20, 9.0, 5, ground ? level : new double[0], ground ? field : new int[0]);
+            AlloArt.sweep(sink, 0, 0, 0, 0, 1, 9.0, 4.0, false, false, ground ? 0x7FB238 : 0, 5.0, 3);
+            Check.that(count[0] > 0 && (ground || count[0] < with[0]), "in the air no ground is thrown up: " + count[0]);
+            with[0] = count[0];
+        }
         FireMesh.palette(FireMesh.BAND);
+    }
+
+    /** The feet of the charge, the fall, the step in and the leap: numbers the moves go by. */
+    static void ways() throws Exception {
+        for (boolean right : new boolean[] {true, false}) {
+            double t = right ? 0.0 : AlloRules.STOMP_EVERY;
+            double lowest = 100.0;
+            for (int k = 0; k < 2 * AlloRules.STOMP_EVERY; k++) {
+                lowest = Math.min(lowest, AlloScene.foot(AlloForm.STAMPEDE, k, right)[1]);
+            }
+            double[] foot = AlloScene.foot(AlloForm.STAMPEDE, t, right);
+            Check.that(foot[1] <= lowest + 0.45, "the charge's " + (right ? "one" : "other") + " foot is down as the ground jumps under it: " + foot[1] + " / " + lowest);
+            Check.that(Math.abs(foot[2]) > 0.8 && Math.abs(foot[2]) < 3.0, "each foot beside the body: " + foot[2]);
+        }
+        Check.that(AlloScene.foot(AlloForm.STAMPEDE, 0, true)[2] * AlloScene.foot(AlloForm.STAMPEDE, 0, false)[2] < 0.0, "one on either side");
+        Check.that(AlloRules.falling(-1.0, true) == 0.0 && AlloRules.falling(0.4, false) < 0.0, "a body on the ground does not fall; one in the air does");
+        double v = 0.0;
+        double fell = 0.0;
+        for (int k = 0; k < 20; k++) {
+            v = AlloRules.falling(v, false);
+            fell -= v;
+        }
+        Check.near(fell, 14.0, 2.0, "a second off a ledge falls about as far as any body does");
+        for (double reach : new double[] {AlloRules.HYBRID_BITE_REACH, AlloRules.BEAST_BITE_REACH}) {
+            Check.that(AlloRules.stepIn(reach * 0.5, reach) == 0.0 && AlloRules.stepIn(reach + AlloRules.BITE_STEP + 0.1, reach) == 0.0,
+                "a bite steps in on nobody in reach already, nor on one too far");
+            double by = AlloRules.stepIn(reach + 1.0, reach);
+            Check.that(by > 1.0 && by <= AlloRules.BITE_STEP && reach + 1.0 - by <= reach, "just out of reach is stepped up to: " + by);
+        }
+        Check.that(AlloRules.aloft(2.0, 2.0, 3.0) && AlloRules.aloft(0.0, 1.0, 3.0), "a foe launched ahead, or overhead, is leapt at");
+        Check.that(!AlloRules.aloft(2.0, 2.0, 0.5) && !AlloRules.aloft(-3.0, 3.0, 3.0), "one just hopping, or in the air behind, is not");
+        // the launch of the whiplash's return goes high enough, long enough, for the grasp to take it
+        double y = 0.0;
+        double up = AlloRules.LAUNCH_UP;
+        int aloft = 0;
+        for (int k = 0; k < 60; k++) {
+            y = Math.max(0.0, y + up);
+            up = (up - 0.08) * 0.98;
+            aloft += y > 1.2 ? 1 : 0;
+        }
+        Check.that(aloft > AlloForm.GRAB_AT + 8, "launched, it is in the air long enough to be taken out of it: " + aloft + " ticks");
+    }
+
+    /** Its own sounds, one a blow, and the ground broken only where there is ground. */
+    static void sounds() throws Exception {
+        for (String file : new String[] {"server/AlloMoves.java", "server/AlloServer.java"}) {
+            String code = Files.readString(SRC.resolve(file));
+            Check.that(code.contains("AlloSounds.") && !code.contains("\"piece.") && !code.contains("FightSounds"), "nothing borrowed from another fruit: " + file);
+        }
+        String moves = Files.readString(SRC.resolve("server/AlloMoves.java"));
+        for (String[] event : AlloSounds.EVENTS) {
+            String name = event[0];
+            String constant = name.substring(name.lastIndexOf('.') + 1).toUpperCase(java.util.Locale.ROOT);
+            Check.that(moves.contains("AlloSounds." + constant) || Files.readString(SRC.resolve("server/AlloServer.java")).contains("AlloSounds." + constant),
+                "every sound of it is played: " + name);
+        }
+        Check.that(moves.contains("Vec3 floor = close(player, at);") && moves.contains("return floor == at || at.f_82480_ - floor.f_82480_ > 2.0 ? null : floor;"),
+            "a blow in the air breaks no ground");
+        Check.that(moves.contains("if (!IronFist.griefing(level)) {") && moves.contains("AlloRules.TRAMPLE"), "trees fall to the charge only where the world lets them");
+        Check.that(!moves.contains("Math.min(v.f_82480_, 0.05)") && moves.contains("AlloRules.falling("), "no move holds its user up in the air");
+        String art = Files.readString(SRC.resolve("allo/AlloArt.java"));
+        Check.that(!art.contains("static void rocks(") && !art.contains("static void cracks("), "no loose rock flying, no lines drawn over the ground");
     }
 
     /** Where it plugs in: its messages, the bosses' guard, the crowd control, the Conqueror's lightning, server safety, the client. */
@@ -332,7 +460,7 @@ public final class AlloTests {
         String server = Files.readString(SRC.resolve("server/AlloServer.java"));
         Check.that(!server.contains("piece.client.") && !moves.contains("piece.client."), "the server names no client class");
         Check.that(Files.readString(SRC.resolve("server/Transformed.java")).contains("AlloServer.out(player)"), "the forms keep fruit mode");
-        Check.that(AlloServer.FORM == 830 && AlloServer.FEROCITY == 831 && AlloMoves.CLIP == 832 && AlloMoves.SCENE < 850,
+        Check.that(AlloServer.FORM == 830 && AlloServer.FEROCITY == 831 && AlloMoves.CLIP == 832 && AlloMoves.STOMP < 850,
             "its messages within 830 to 849");
         String uo = Files.readString(SRC.resolve("client/dragon/UoFx.java"));
         Check.that(uo.contains("m.kind() >= 830 && m.kind() < 850") && uo.indexOf("AlloFx.accept") < uo.indexOf("ConquerorSparksClient.accept"),

@@ -16,9 +16,9 @@ import com.hexhaki.fruit.FruitServer;
 import com.hexhaki.piece.allo.AlloBodies;
 import com.hexhaki.piece.allo.AlloForm;
 import com.hexhaki.piece.allo.AlloRules;
+import com.hexhaki.piece.allo.AlloSounds;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CUoFx;
-import com.hexhaki.piece.style.FightSounds;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -225,26 +225,36 @@ public final class AlloServer {
         boolean beast = AlloForm.big(phase);
         switch (phase) {
             case AlloForm.SHIFT -> {
-                ItoMoves.sound(player, feet, "piece.soru.napoleon_growl", 1.0F, 0.6F);
+                ItoMoves.sound(player, feet, AlloSounds.MORPH, 1.2F, 1.1F);
+                AlloMoves.later(player, AlloForm.SHIFT_BURST, () -> ItoMoves.fx(player, AlloMoves.DUST, 1, player.m_20182_(), Vec3.f_82478_, 0, 0, 2.6, 0));
                 AlloMoves.later(player, AlloForm.SHIFT_ROAR, () -> roar(player, false));
             }
             case AlloForm.GROW -> {
-                ItoMoves.sound(player, feet, "piece.gura.rumble", 1.2F, 0.6F);
-                ItoMoves.sound(player, feet, FightSounds.WHOOSH_HEAVY, 1.0F, 0.5F);
+                ItoMoves.sound(player, feet, AlloSounds.MORPH, 2.0F, 0.85F);
+                ItoMoves.sound(player, feet, AlloSounds.GROWL_BEAST, 1.4F, 0.9F);
+                AlloMoves.later(player, AlloForm.GROW_BURST, () -> burst(player));
                 AlloMoves.later(player, AlloForm.GROW_ROAR, () -> roar(player, true));
             }
             default -> {
-                ItoMoves.sound(player, feet, FightSounds.WHOOSH_HEAVY, 0.8F, beast ? 0.55F : 0.8F);
-                ItoMoves.sound(player, feet, "piece.soru.napoleon_growl", 0.8F, beast ? 0.5F : 0.75F);
+                ItoMoves.sound(player, feet, AlloSounds.BACK, beast ? 1.6F : 1.0F, beast ? 0.8F : 1.0F);
+                ItoMoves.fx(player, AlloMoves.DUST, 3, feet, Vec3.f_82478_, 0, 0, beast ? 4.0 : 1.6, 0);
             }
         }
         ItoMoves.lightning(player, feet.m_82520_(0.0, beast ? 4.0 : 1.8, 0.0)); // the Conqueror's lightning off the change (Haki, Ryou)
     }
 
+    /** The beast out of the hybrid: the ground breaks under its weight as it comes. */
+    static void burst(ServerPlayer player) {
+        Vec3 feet = player.m_20182_();
+        ItoMoves.fx(player, AlloMoves.DUST, 2, feet, Vec3.f_82478_, 0, 0, 6.0, 0);
+        AlloMoves.broken(player, feet, StyleCombat.facing(player), AlloRules.BURST, 0.8, AlloSounds.SLAM, 1.6F);
+        AlloMoves.quake(player, feet, 22.0, 0.4F, 10);
+    }
+
     /** The roar a change ends on: the hybrid's sharp, the beast's deep and long. */
     static void roar(ServerPlayer player, boolean beast) {
         Vec3 at = player.m_20182_().m_82520_(0.0, beast ? 8.0 : 3.2, 0.0);
-        ItoMoves.sound(player, at, beast ? "piece.lord.roar" : "piece.dragon.roar", beast ? 3.0F : 2.0F, beast ? 0.7F : 1.25F);
+        ItoMoves.sound(player, at, beast ? AlloSounds.BELLOW : AlloSounds.ROAR, beast ? 3.0F : 2.0F, 1.0F);
         ItoMoves.fx(player, AlloMoves.ROAR_RING, 0, at, StyleCombat.facing(player), beast ? 1 : 0, 0, beast ? 6.0 : 2.5, 0);
         ItoMoves.lightning(player, at);
     }

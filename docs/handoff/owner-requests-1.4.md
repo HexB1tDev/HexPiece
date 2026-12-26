@@ -166,5 +166,12 @@ never ribbons; a puff is drawn out BEHIND the way it is told it moves, so a flam
 in every form (PhoenixMoves.again: the vortex set off, a Morning Sun in flight set off); the bullets bend to marks (PhoenixRules.bend, the
 mark in the BULLET effect's bx); the tornado draws in (gust), walks with the phoenix (the client's PhoenixFlight.drive) and bursts; sounds
 in phoenix/ToriSounds, "tori" in tools/fruit_sounds.py; whole moves with tools/dev/moves.sh ToriShots).
+Ryu (1.7.4: allo/AlloArt draws the jaws of light (bite), the tail's torn air (sweep; its second turn goes back the other way, higher), smooth
+fronts of pressure (front, dome) and the ground broken by gura/QuakeArt's slabs, laid once at the ground's own heights and colours as an
+effect arrives (AlloFx, GuraFx.lie); no loose rocks, no clouds of breath; every blow asks for the ground close under it (AlloMoves.close,
+broken) and breaks nothing in the air. X leaps at a foe that is off its feet (aloft, leap: the whiplash's launch into the grasp), the one
+thrown crashes (Thrown), bites step in (stepIn), the charge stamps where the clip's feet land (AlloScene.foot), tears trees down (trample,
+only where mobs may grief) and crushes what it carries against a wall; carry is the one push along the ground that still falls; sounds in
+allo/AlloSounds, "ryu" in tools/fruit_sounds.py; whole moves with tools/dev/moves.sh DinoShots, one pose with tools/preview/AlloPreview).
 A preview shows what the game draws, through the game's own camera and at its own speed: never a picture the game cannot make.
 Open: the rest.

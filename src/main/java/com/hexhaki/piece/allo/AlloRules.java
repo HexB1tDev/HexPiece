@@ -168,6 +168,18 @@ public final class AlloRules {
     public static final double HYBRID_BITE_THROW = 2.5;
     public static final double BEAST_BITE_THROW = 5.0;
 
+    /** A foe ahead no more than this far out of a bite's reach is stepped up to as the jaws come round (blocks). */
+    public static final double BITE_STEP = 2.0;
+
+    /** How far a bite steps in on a foe whose near side is {@code away}: enough to have it well within {@code reach}, {@link #BITE_STEP} at most. */
+    public static double stepIn(double away, double reach) {
+        return away > reach + BITE_STEP ? 0.0 : Math.max(0.0, Math.min(BITE_STEP, away - reach * 0.8));
+    }
+
+    /** How long the spectral jaws of a bite are (blocks), the hybrid's and the beast's. */
+    public static final double HYBRID_JAWS = 2.1;
+    public static final double BEAST_JAWS = 6.6;
+
     // ------------------------------------------------------------------------------------------------------ X Predator's Grasp
 
     /** The lunge's lane (from the chest, the hybrid's and the beast's reach and half-width) the first foe is seized in. */
@@ -178,6 +190,26 @@ public final class AlloRules {
     /** The lunge forward as the jaws open (blocks over the grab's first ticks). */
     public static final double HYBRID_LUNGE = 2.5;
     public static final double BEAST_LUNGE = 3.5;
+    /** A foe in the air ahead within this much is leapt at instead: how fast at most, and how near the jaws must come to close on it. */
+    public static final double LEAP = 10.0;
+    public static final double LEAP_SPEED = 1.7;
+    public static final double LEAP_CATCH = 2.6;
+
+    /** Whether a foe off its feet is one to leap at: {@code up} over the ground of the user, {@code flat} away of which {@code ahead} is forward. */
+    public static boolean aloft(double ahead, double flat, double up) {
+        return up >= 1.2 && (flat < 1.5 || ahead >= flat * 0.5);
+    }
+
+    /** A body thrown out of the jaws: how long it may still crash into somebody (ticks), what the crash does, how far it breaks the ground. */
+    public static final int THROWN_TICKS = 40;
+    public static final float CRASH_DAMAGE = 5.0F;
+    public static final double CRASH_RADIUS = 1.8;
+
+    /** How fast a body falls a tick later (blocks a tick, never up): not at all while it stands. */
+    public static double falling(double was, boolean stands) {
+        return stands ? 0.0 : (Math.min(was, 0.0) - 0.08) * 0.98;
+    }
+
     /** X held: the one seized is carried for up to this long, the user slowed to this share of its speed. */
     public static final int CARRY_MOST = 60;
     public static final double CARRY_SPEED = 0.7;
@@ -283,6 +315,16 @@ public final class AlloRules {
     public static final float STAMPEDE_DAMAGE = 3.0F;
     public static final int STAMPEDE_EVERY = 10;
     public static final float TOSS_DAMAGE = 10.0F;
+    /** A foot of the charge comes down this often (ticks), breaking the ground this far round it; the wall of air ahead of the snout. */
+    public static final int STOMP_EVERY = 6;
+    public static final double STOMP = 4.0;
+    public static final double BOW = 6.5;
+    /** How high over the feet the tail goes round in each of the beast's two turns; how far round it the ground breaks as it bursts out. */
+    public static final double[] TWIN_HEIGHT = {4.6, 6.2};
+    public static final double BURST = 5.0;
+    /** Run into a wall with somebody on the snout; how many blocks of a tree the charge tears out a tick. */
+    public static final float WALL_DAMAGE = 6.0F;
+    public static final int TRAMPLE = 48;
     /** The toss throws them airborne: this far up, this far on. */
     public static final double TOSS_UP = 1.6;
     public static final double TOSS_ON = 1.2;

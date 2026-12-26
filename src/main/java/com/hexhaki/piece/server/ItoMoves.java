@@ -327,6 +327,11 @@ public final class ItoMoves {
             (float) a.f_82480_, (float) a.f_82481_, (float) bx, (float) by, coated(player) ? 1 : 0, (float) size, ticks));
     }
 
+    /** Something of a move's that goes on by itself, ticked until it says it is over. */
+    static void live(UoMoves.Live live) {
+        LIVE.add(live);
+    }
+
     static void sound(ServerPlayer player, Vec3 at, String name, float volume, float pitch) {
         SoundEvent event = com.hexhaki.piece.PieceSounds.event(name);
         if (event != null) {

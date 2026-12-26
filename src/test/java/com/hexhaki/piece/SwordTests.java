@@ -1096,6 +1096,7 @@ public final class SwordTests {
                 || java.util.Arrays.stream(com.hexhaki.piece.suna.SunaSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1))) // the Suna Suna no Mi's
                 || java.util.Arrays.stream(com.hexhaki.piece.jiki.JikiSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1))) // the Jiki Jiki no Mi's
                 || java.util.Arrays.asList(com.hexhaki.piece.jiki.JikiSounds.PUNK).contains(event.group(1)) // and Damned Punk's recordings
+                || java.util.Arrays.stream(com.hexhaki.piece.allo.AlloSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1))) // the Ryu Ryu no Mi's
                 || java.util.Arrays.stream(com.hexhaki.piece.phoenix.ToriSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1))) // the Tori Tori no Mi, Model: Phoenix's
                 || com.hexhaki.piece.wild.WildSounds.events().contains(event.group(1)), // 6.1.9: the wildlife's
                 event.group(1) + ": registered");
@@ -1255,6 +1256,7 @@ public final class SwordTests {
         fruitSounds("ito", com.hexhaki.piece.ito.ItoSounds.EVENTS, 27);
         fruitSounds("horo", com.hexhaki.piece.horo.HoroSounds.EVENTS, 12);
         fruitSounds("jiki", com.hexhaki.piece.jiki.JikiSounds.EVENTS, 19);
+        fruitSounds("ryu", com.hexhaki.piece.allo.AlloSounds.EVENTS, 22);
         fruitSounds("tori", com.hexhaki.piece.phoenix.ToriSounds.EVENTS, 20);
         // 3.1.9: the Hie Hie no Mi's (tools/hie_sounds.py)
         webSounds("hie", com.hexhaki.piece.hie.HieSounds.EVENTS, 11);

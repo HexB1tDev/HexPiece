@@ -199,13 +199,20 @@ public final class AlloScene {
      * {@code loop}): {forward, up, right} from the feet, along the body's facing. Where a bite lands and where one caught is held.
      */
     public static double[] bite(boolean beast, int clip, double ticks, boolean loop) {
-        double[][] k = biteTrack(beast, clip);
-        double t = loop && k.length > 1 ? ticks % (k.length - 1) : ticks;
-        return sample(k, t);
+        return at(track(beast, clip, "bite_socket"), ticks, loop);
     }
 
-    private static synchronized double[][] biteTrack(boolean beast, int clip) {
-        String key = (beast ? "b" : "h") + clip;
+    /** One of the beast's feet ({@code right} or left) {@code ticks} into one of its looped clips, as {@link #bite}. */
+    public static double[] foot(int clip, double ticks, boolean right) {
+        return at(track(true, clip, right ? "foot_r" : "foot_l"), ticks, true);
+    }
+
+    private static double[] at(double[][] k, double ticks, boolean loop) {
+        return sample(k, loop && k.length > 1 ? ticks % (k.length - 1) : ticks);
+    }
+
+    private static synchronized double[][] track(boolean beast, int clip, String bone) {
+        String key = (beast ? "b" : "h") + clip + bone;
         double[][] k = BITES.get(key);
         if (k != null) {
             return k;
@@ -213,8 +220,9 @@ public final class AlloScene {
         DragonModel m = model(beast ? BEAST : HYBRID);
         String name = clip >= 0 && clip < AlloForm.CLIPS.length ? AlloForm.CLIPS[clip] : null;
         DragonModel.Clip c = m == null || name == null ? null : m.clips.get(name);
-        int b = m == null ? -1 : m.bone("bite_socket");
-        double[] rest = beast ? new double[] {10.0, 7.9, 0.0} : new double[] {1.6, 3.1, 0.0};
+        int b = m == null ? -1 : m.bone(bone);
+        double[] rest = bone.startsWith("foot") ? new double[] {0.0, 0.0, bone.endsWith("r") ? 1.2 : -1.2}
+            : beast ? new double[] {10.0, 7.9, 0.0} : new double[] {1.6, 3.1, 0.0};
         if (c == null || b < 0) {
             k = new double[][] {rest};
         } else {

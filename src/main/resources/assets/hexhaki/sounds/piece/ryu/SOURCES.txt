@@ -1,0 +1,23 @@
+The takes are kept in input/sounds/ryu; tools/fruit_sounds.py cuts, mixes and levels them.
+bite1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+bite2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+crunch1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+crunch2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+tail1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+tail2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+hit1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+hit2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+claw1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+claw2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+growl1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+growl2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+roar1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+roar2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+bellow1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+bellow2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+step1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+step2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+slam.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+fall.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+morph.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+back.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev

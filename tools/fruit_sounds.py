@@ -315,6 +315,52 @@ FRUITS = {
         "piece.horo.network": ({"network1": 1.0}, 1.0, 32),
     }),
     # iron: saws, scrap snapping to a magnet, sparks, a rocket's fire (Damned Punk's own recordings are played as they are: tools/owner_sounds.py)
+    "ryu": ({
+        # the jaws: the hybrid's snap, the beast's crunch; a foe shaken in them
+        "bite1": (SMALL, 0, 0.2, [layer("snap_1", 0.0, 0.5), layer("crunch_1", 0.0, 0.3, -8.0)]),
+        "bite2": (SMALL, 0, 0.2, [layer("snap_1", 0.0, 0.5, speed=0.9), layer("growl_1", 0.55, 0.9, -7.0, speed=1.3)]),
+        "crunch1": (MOVE, 0, 0.3, [layer("crunch_1", 0.0, 0.8, low=-3.0), layer("snap_1", 0.0, 0.5, -3.0, speed=0.62), layer("stomp_1", 0.12, 0.7, -9.0, speed=1.7)]),
+        "crunch2": (MOVE, 0, 0.3, [layer("crunch_1", 0.0, 0.8, low=-3.0, speed=0.88), layer("snap_1", 0.0, 0.5, -3.0, speed=0.7), layer("growl_1", 0.5, 1.0, -9.0, speed=0.8)]),
+        # the tail through the air, and what it does to whoever stands in it
+        "tail1": (MOVE, 0, 0.3, [layer("tail_1", 0.0, 0.8, low=-8.0, speed=1.5)]),
+        "tail2": (MOVE, 0, 0.35, [layer("tail_1", 0.0, 0.8, low=-7.0, speed=1.15), layer("tail_1", 0.0, 0.8, -7.0, 0.05, low=-8.0, speed=1.9)]),
+        "hit1": (MOVE, 0, 0.25, [layer("stomp_1", 0.0, 0.7, low=-9.0, speed=1.9), layer("crunch_1", 0.0, 0.5, -5.0, speed=0.8)]),
+        "hit2": (MOVE, 0, 0.25, [layer("stomp_1", 0.0, 0.7, low=-9.0, speed=2.2), layer("snap_1", 0.1, 0.4, -5.0, speed=0.7)]),
+        # the claws
+        "claw1": (MOVE, 0, 0.2, [layer("claw_1", 0.02, 0.5, above=300.0), layer("tail_1", 0.0, 0.6, -6.0, low=-8.0, speed=2.0)]),
+        "claw2": (MOVE, 0, 0.2, [layer("claw_1", 0.02, 0.5, speed=0.84, above=260.0), layer("tail_1", 0.0, 0.6, -6.0, low=-8.0, speed=1.8)]),
+        # the voices: a breath drawn, the hybrid's roar, the beast's
+        "growl1": (MOVE, 0, 0.3, [layer("growl_1", 0.0, 1.5, speed=0.95, fout=0.2)]),
+        "growl2": (MOVE, 0, 0.4, [layer("growl_1", 0.0, 1.5, speed=0.7, fout=0.2), layer("bellow_1", 0.1, 0.9, -12.0, low=-6.0, speed=0.9)]),
+        "roar1": (BLAST, 0, 0.6, [layer("roar_1", 0.0, 2.1)]),
+        "roar2": (BLAST, 0, 0.6, [layer("roar_1", 0.05, 2.1, speed=0.93), layer("growl_1", 0.2, 1.3, -9.0, 0.1)]),
+        "bellow1": (BLAST, 0, 1.0, [layer("bellow_1", 0.1, 2.7, low=-9.0), layer("roar_1", 0.0, 2.1, -2.0, 0.12, speed=0.66)]),
+        "bellow2": (BLAST, 0, 1.0, [layer("bellow_1", 0.1, 2.7, low=-9.0, speed=0.92), layer("roar_1", 0.0, 2.1, -2.0, 0.08, speed=0.6), layer("growl_1", 0.1, 1.3, -8.0, 0.3, speed=0.6)]),
+        # its weight: a step of the charge, a body or a head driven into the ground, the plummet's end
+        "step1": (MOVE, 0, 0.25, [layer("stomp_1", 0.0, 0.7, low=-10.0, speed=1.5), layer("gura/heave_1", 0.0, 0.7, -9.0, 0.03)]),
+        "step2": (MOVE, 0, 0.25, [layer("stomp_1", 0.0, 0.7, low=-10.0, speed=1.3), layer("crunch_1", 0.3, 0.8, -12.0, speed=0.6)]),
+        "slam": (BLAST, 0, 0.8, [layer("stomp_1", 0.0, 0.9, low=-8.0, speed=1.1), layer("crunch_1", 0.0, 0.8, -4.0, 0.02, speed=0.6), layer("owner:quake_tail", 0.0, 1.6, -7.0, 0.05)]),
+        "fall": (BLAST, 0, 1.6, [layer("owner:explosion", 0.06, 4.0, -1.0), layer("stomp_1", 0.0, 0.9, -1.0, low=-8.0, speed=0.95), layer("crunch_1", 0.0, 0.8, -5.0, 0.03, speed=0.5),
+            layer("owner:quake_tail", 0.0, 2.4, -6.0, 0.2)]),
+        # the body growing into the beast, and out of it
+        "morph": (MOVE, 0, 0.4, [layer("morph_1", 0.25, 1.6, speed=0.85), layer("growl_1", 0.3, 1.4, -7.0, 0.2, speed=0.8)]),
+        "back": (MOVE, 0, 0.3, [layer("morph_1", 0.25, 1.3, speed=1.25), layer("tail_1", 0.0, 0.7, -9.0, low=-8.0, speed=1.8)]),
+    }, {
+        "piece.ryu.bite": ({"bite1": 1.0, "bite2": 1.0}, 1.0, 24),
+        "piece.ryu.crunch": ({"crunch1": 1.0, "crunch2": 1.0}, 1.0, 40),
+        "piece.ryu.tail": ({"tail1": 1.0, "tail2": 1.0}, 1.0, 32),
+        "piece.ryu.hit": ({"hit1": 1.0, "hit2": 1.0}, 0.9, 32),
+        "piece.ryu.claw": ({"claw1": 1.0, "claw2": 1.0}, 0.9, 32),
+        "piece.ryu.growl": ({"growl1": 1.0}, 0.9, 32),
+        "piece.ryu.growl_beast": ({"growl2": 1.0}, 1.0, 48),
+        "piece.ryu.roar": ({"roar1": 1.0, "roar2": 1.0}, 1.0, 64),
+        "piece.ryu.bellow": ({"bellow1": 1.0, "bellow2": 1.0}, 1.0, 96),
+        "piece.ryu.step": ({"step1": 1.0, "step2": 1.0}, 1.0, 48),
+        "piece.ryu.slam": ({"slam": 1.0}, 1.0, 64),
+        "piece.ryu.fall": ({"fall": 1.0}, 1.0, 112),
+        "piece.ryu.morph": ({"morph": 1.0}, 0.9, 40),
+        "piece.ryu.back": ({"back": 1.0}, 0.8, 32),
+    }),
     "tori": ({
         # fire caught; a small shot of it; the vortex let go; a blast along it; a blow's burst
         "catch": (MOVE, 0, 0.3, [layer("mend_1", 0.04, 0.9, speed=1.2), layer("shot_1", 0.0, 0.5, -3.0, 0.02, speed=0.85)]),

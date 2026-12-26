@@ -67,16 +67,16 @@ public final class GuraFx {
     }
 
     /** The ground under each slab a quake heaves up: its height off the quake's own point (not a number: none there), two colours a slab. */
-    record Lie(double[] heights, int[] colours) {
+    public record Lie(double[] heights, int[] colours) {
     }
 
     /** How a kind of quake lays out its slabs (gura/QuakeArt). */
-    interface Slabs {
+    public interface Slabs {
         double[] at(int seed, int k, double radius);
     }
 
     /** The lie of the ground under {@code count} slabs round {@code at}: looked up once, as the quake begins. */
-    static Lie lie(Vec3 at, Slabs slabs, int count, double radius, int seed) {
+    public static Lie lie(Vec3 at, Slabs slabs, int count, double radius, int seed) {
         double[] heights = new double[count];
         int[] colours = new int[count * 2];
         ClientLevel level = Minecraft.m_91087_().f_91073_;

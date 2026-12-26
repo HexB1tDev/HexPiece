@@ -78,7 +78,7 @@ public final class TownGrowth {
     private static final TagKey<Block> NATURAL = tag("natural");
     private static final TagKey<Block> GROWN = tag("grown");
     static final TagKey<Block> UNDER = tag("under");
-    private static final TagKey<Block> TREES = tag("trees");
+    static final TagKey<Block> TREES = tag("trees");
     /** Ground that is earth under its top block. */
     private static final java.util.Set<String> EARTH = java.util.Set.of("grass_block", "podzol", "mycelium", "snow_block", "moss_block", "dirt_path");
     /** Set without a word to the blocks beside it. */

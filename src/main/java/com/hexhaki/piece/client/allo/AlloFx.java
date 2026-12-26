@@ -19,9 +19,12 @@ import com.hexhaki.piece.allo.AlloForm;
 import com.hexhaki.piece.allo.AlloRules;
 import com.hexhaki.piece.allo.AlloScene;
 import com.hexhaki.piece.client.fx.PieceFx;
+import com.hexhaki.piece.client.gura.GuraFx;
+import com.hexhaki.piece.client.gura.GuraFx.Lie;
 import com.hexhaki.piece.dragon.DragonModel;
 import com.hexhaki.piece.dragon.DragonPose;
 import com.hexhaki.piece.dragon.FireMesh;
+import com.hexhaki.piece.gura.QuakeArt;
 import com.hexhaki.piece.network.S2CUoFx;
 import com.hexhaki.piece.server.AlloMoves;
 import com.hexhaki.piece.server.AlloServer;
@@ -92,6 +95,8 @@ public final class AlloFx {
         int action = -1;
         long actionStart;
         int hold = -1;
+        /** The clip last held (it fades out once let go). */
+        int lastHold = -1;
         float holdWeight;
         float holdWeightO;
         long holdStart;
@@ -114,22 +119,34 @@ public final class AlloFx {
     record Ring(Vec3 at, Vec3 d, double size, long born, int seed) {
     }
 
-    record Sweep(Vec3 at, Vec3 d, double radius, double height, boolean upward, long born, int seed) {
+    /** The tail's sweep, {@code rgb} the ground's colour under it (0: none, it is swung in the air). */
+    record Sweep(Vec3 at, Vec3 d, double radius, double height, boolean upward, boolean left, int rgb, long born, int seed) {
     }
 
-    record Roar(Vec3 at, Vec3 d, double reach, double half, double charge, int sustain, long born, int seed) {
+    /** A roar; the beast's all round, {@code lie} the ground it throws up (null: the hybrid's; no heights in it: nothing under the feet). */
+    record Roar(Vec3 at, Vec3 d, double reach, double half, double charge, int sustain, Lie lie, long born, int seed) {
     }
 
-    record Pit(Vec3 at, double radius, double life, long born, int seed) {
+    /** The ground broken by a blow driven into it, and how it lies there. */
+    record Broken(Vec3 at, double radius, double strength, Lie lie, long born, int seed) {
     }
 
-    record Scar(Vec3 at, Vec3 d, double arm, double charge, long born, int seed) {
+    /** Extinction Event's crater: how the ground lies over it and round its rim. */
+    record Pit(Vec3 at, double radius, double life, Lie floor, Lie rim, long born, int seed) {
+    }
+
+    record Scar(Vec3 at, double facing, double arm, double charge, Lie lie, Lie rim, long born, int seed) {
     }
 
     record Claw(Vec3 at, Vec3 d, double tilt, double reach, double charge, long born, int seed) {
     }
 
-    record Slam(Vec3 at, double radius, int rgb, long born, int seed) {
+    /** Dust kicked up off the ground {@code rgb}. */
+    record Kick(Vec3 at, double radius, int rgb, long born, int seed) {
+    }
+
+    /** A foot of the charge come down. */
+    record Stomp(Vec3 at, double radius, Lie lie, long born, int seed) {
     }
 
     /** Extinction Event filmed: where and which way it began, the one hunted (-1 none), when. */
@@ -146,7 +163,9 @@ public final class AlloFx {
     static final List<Pit> PITS = new ArrayList<>();
     static final List<Scar> SCARS = new ArrayList<>();
     static final List<Claw> CLAWS = new ArrayList<>();
-    static final List<Slam> DUSTS = new ArrayList<>();
+    static final List<Kick> KICKS = new ArrayList<>();
+    static final List<Broken> BROKEN = new ArrayList<>();
+    static final List<Stomp> STOMPS = new ArrayList<>();
     static long clock;
     /** One's own ferocity (0 to 100) as the server last told it, shown on the meter eased toward it. */
     static int ferocity;
@@ -195,7 +214,8 @@ public final class AlloFx {
                 }
                 if (m.bx() > 0.5F) {
                     e.hold = m.id();
-                    e.holdStart = clock;
+                    e.lastHold = m.id() >= 0 ? m.id() : e.lastHold;
+                    e.holdStart = m.id() >= 0 ? clock : e.holdStart;
                 } else {
                     e.action = m.id();
                     e.actionStart = clock;
@@ -211,38 +231,63 @@ public final class AlloFx {
                 }
             }
             case AlloMoves.RING -> add(RINGS, new Ring(at, unit(a), m.size(), clock, m.id()));
-            case AlloMoves.SWEEP -> add(SWEEPS, new Sweep(at, unit(a), m.size(), m.bx(), m.by() > 0.5F, clock, m.id()));
-            case AlloMoves.ROAR -> add(ROARS, new Roar(at, unit(a), m.size(), m.bx(), m.by(), Math.max(0, m.ticks()), clock, m.id()));
+            case AlloMoves.SWEEP -> add(SWEEPS, new Sweep(at, unit(a), m.size(), m.bx(), m.by() > 0.5F, m.by() < -0.5F, under(at), clock, m.id()));
+            case AlloMoves.ROAR -> {
+                Lie lie = m.bx() > 0.0F ? null : under(at.m_82520_(0.0, -1.0, 0.0)) == 0 ? NONE
+                    : GuraFx.lie(at.m_82520_(0.0, -1.0, 0.0), QuakeArt::waveSlab, QuakeArt.WAVE_SLABS, m.size(), m.id());
+                add(ROARS, new Roar(at, unit(a), m.size(), m.bx(), m.by(), Math.max(0, m.ticks()), lie, clock, m.id()));
+            }
             case AlloMoves.ROAR_RING -> add(BREATHS, new Ring(at, unit(a), m.size(), clock, m.id()));
-            case AlloMoves.CRACK -> add(PITS, new Pit(at, m.size(), CRACK_LIFE, clock, m.id()));
-            case AlloMoves.CRATER -> add(PITS, new Pit(at, m.size(), m.ticks() > 0 ? m.ticks() : 200, clock, m.id()));
-            case AlloMoves.SCAR -> add(SCARS, new Scar(at, unit(a), m.size(), m.by(), clock, m.id()));
+            case AlloMoves.CRACK -> add(BROKEN, new Broken(at, m.size(), m.bx(), rim(at, m.size(), m.id()), clock, m.id()));
+            case AlloMoves.CRATER -> add(PITS, new Pit(at, m.size(), m.ticks() > 0 ? m.ticks() : 200,
+                GuraFx.lie(at, AlloArt::pitPoint, AlloArt.PIT_POINTS, m.size(), m.id()), rim(at, m.size(), m.id()), clock, m.id()));
+            case AlloMoves.SCAR -> {
+                double facing = Math.atan2(a.f_82481_, a.f_82479_);
+                add(SCARS, new Scar(at, facing, m.size(), m.by(), GuraFx.lie(at, (seed, k, arm) -> AlloArt.scarPoint(facing, k, arm),
+                    AlloArt.SCAR_POINTS, m.size(), m.id()), rim(at, m.size() * 0.95, m.id()), clock, m.id()));
+            }
             case AlloMoves.CLAW -> add(CLAWS, new Claw(at, unit(a), m.bx(), m.size(), m.by(), clock, m.id()));
             case AlloMoves.BITE -> add(BITES, new Ring(at, unit(a), m.size(), clock, m.id()));
-            case AlloMoves.DUST -> add(DUSTS, new Slam(at, m.size(), ground(at), clock, m.id()));
+            case AlloMoves.DUST -> {
+                int rgb = under(at);
+                if (rgb != 0) {
+                    add(KICKS, new Kick(at, m.size(), rgb, clock, m.id()));
+                }
+            }
+            case AlloMoves.STOMP -> add(STOMPS, new Stomp(at, m.size(), GuraFx.lie(at, QuakeArt::blowSlab, QuakeArt.LAND_SLABS, m.size(), m.id()), clock, m.id()));
             case AlloMoves.SCENE -> SCENES.put(m.user(), new Scene(at, m.bx(), m.id(), clock - Math.max(0, m.ticks())));
             default -> {
             }
         }
     }
 
-    /** How long the ground stays broken where a body was driven into it (ticks). */
-    static final double CRACK_LIFE = 60.0;
+    /** No ground at all. */
+    private static final Lie NONE = new Lie(new double[0], new int[0]);
 
-    /** The colour of the ground under {@code at} (its map colour), for the dust. */
-    static int ground(Vec3 at) {
+    /** How the ground lies under the slabs a blow {@code radius} round throws open. */
+    private static Lie rim(Vec3 at, double radius, int seed) {
+        return GuraFx.lie(at, QuakeArt::blowSlab, QuakeArt.BLOW_SLABS, radius, seed);
+    }
+
+    /** The colour (its map colour) of the ground at or just under {@code at}, for its dust; 0: none there, or water. */
+    static int under(Vec3 at) {
         ClientLevel level = Minecraft.m_91087_().f_91073_;
         if (level == null) {
-            return 0x8A7054;
+            return 0;
         }
-        try {
-            BlockPos pos = new BlockPos((int) Math.floor(at.f_82479_), (int) Math.floor(at.f_82480_ - 0.2), (int) Math.floor(at.f_82481_));
-            int rgb = level.m_8055_(pos).m_284242_(level, pos).f_283871_;
-            return rgb == 0 ? 0x8A7054 : rgb;
-        } catch (RuntimeException failure) {
-            com.hexhaki.piece.Guard.failed(failure, "AlloFx.ground");
-            return 0x8A7054;
+        BlockPos pos = new BlockPos((int) Math.floor(at.f_82479_), (int) Math.floor(at.f_82480_ - 0.05), (int) Math.floor(at.f_82481_));
+        for (int k = 0; k < 3; k++) {
+            net.minecraft.world.level.block.state.BlockState state = level.m_8055_(pos);
+            if (!level.m_6425_(pos).m_76178_()) {
+                return 0;
+            }
+            int rgb = state.m_60795_() || state.m_60812_(level, pos).m_83281_() ? 0 : state.m_284242_(level, pos).f_283871_;
+            if (rgb != 0) {
+                return rgb;
+            }
+            pos = pos.m_7495_();
         }
+        return 0;
     }
 
     /** A phase begun: the form seen (or let go), the body resized, one's own view kept in the third person while it is out. */
@@ -353,11 +398,13 @@ public final class AlloFx {
         BREATHS.removeIf(p -> clock - p.born() > AlloArt.HOWL_LIFE);
         BITES.removeIf(p -> clock - p.born() > AlloArt.BITE_LIFE);
         SWEEPS.removeIf(p -> clock - p.born() > AlloArt.SWEEP_LIFE);
-        ROARS.removeIf(p -> clock - p.born() > p.sustain() + Math.max(AlloArt.WAVE_LIFE, AlloArt.PULSE_LIFE) + 1);
+        ROARS.removeIf(p -> clock - p.born() > (p.half() > 0.0 ? p.sustain() + AlloArt.WAVE_LIFE + 1.0 : AlloArt.quakeLife(p.reach(), p.sustain())));
         PITS.removeIf(p -> clock - p.born() > p.life());
         SCARS.removeIf(p -> clock - p.born() > AlloArt.SCAR_LIFE);
         CLAWS.removeIf(p -> clock - p.born() > AlloArt.CLAW_LIFE);
-        DUSTS.removeIf(p -> clock - p.born() > AlloArt.SLAM_LIFE);
+        KICKS.removeIf(p -> clock - p.born() > AlloArt.KICK_LIFE);
+        BROKEN.removeIf(p -> clock - p.born() > AlloArt.SLAM_LIFE);
+        STOMPS.removeIf(p -> clock - p.born() > AlloArt.STOMP_LIFE);
     }
 
     /** Ticks at rest before a form's first idle one-shot, and the shortest and longest rest between two. */
@@ -843,7 +890,9 @@ public final class AlloFx {
         PITS.clear();
         SCARS.clear();
         CLAWS.clear();
-        DUSTS.clear();
+        KICKS.clear();
+        BROKEN.clear();
+        STOMPS.clear();
         ferocity = 0;
         shown = 0.0F;
         shownO = 0.0F;
@@ -918,7 +967,17 @@ public final class AlloFx {
 
     static boolean empty() {
         return RINGS.isEmpty() && BREATHS.isEmpty() && BITES.isEmpty() && SWEEPS.isEmpty() && ROARS.isEmpty() && PITS.isEmpty() && SCARS.isEmpty()
-            && CLAWS.isEmpty() && DUSTS.isEmpty();
+            && CLAWS.isEmpty() && KICKS.isEmpty() && BROKEN.isEmpty() && STOMPS.isEmpty() && !charging();
+    }
+
+    /** Whether anybody seen is a beast at the charge. */
+    private static boolean charging() {
+        for (Entry e : ENTRIES.values()) {
+            if (e.hold == AlloForm.STAMPEDE || e.lastHold == AlloForm.STAMPEDE && e.holdWeight > 0.0F) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @SubscribeEvent
@@ -960,25 +1019,37 @@ public final class AlloFx {
         for (Pit p : PITS) {
             if (!far(p.at(), cam)) {
                 AlloArt.crater(SINK, p.at().f_82479_ - cx, p.at().f_82480_ - cy, p.at().f_82481_ - cz, p.radius(), clock - p.born() + partial,
-                    p.life(), p.seed());
+                    p.life(), p.seed(), p.floor().heights(), p.floor().colours(), p.rim().heights(), p.rim().colours());
             }
         }
         for (Scar s : SCARS) {
             if (!far(s.at(), cam)) {
-                AlloArt.scar(SINK, s.at().f_82479_ - cx, s.at().f_82480_ - cy, s.at().f_82481_ - cz, s.d().f_82479_, s.d().f_82481_, s.arm(),
-                    s.charge(), clock - s.born() + partial, s.seed());
+                AlloArt.scar(SINK, s.at().f_82479_ - cx, s.at().f_82480_ - cy, s.at().f_82481_ - cz, s.facing(), s.arm(), s.charge(),
+                    clock - s.born() + partial, s.seed(), s.lie().heights(), s.rim().heights(), s.rim().colours());
             }
         }
-        for (Slam s : DUSTS) {
+        for (Broken s : BROKEN) {
             if (!far(s.at(), cam)) {
-                AlloArt.slam(SINK, s.at().f_82479_ - cx, s.at().f_82480_ - cy, s.at().f_82481_ - cz, s.radius(), s.rgb(), clock - s.born() + partial,
+                AlloArt.slam(SINK, s.at().f_82479_ - cx, s.at().f_82480_ - cy, s.at().f_82481_ - cz, s.radius(), s.strength(), clock - s.born() + partial,
+                    s.seed(), s.lie().heights(), s.lie().colours());
+            }
+        }
+        for (Stomp s : STOMPS) {
+            if (!far(s.at(), cam)) {
+                AlloArt.stomp(SINK, s.at().f_82479_ - cx, s.at().f_82480_ - cy, s.at().f_82481_ - cz, s.radius(), clock - s.born() + partial, s.seed(),
+                    s.lie().heights(), s.lie().colours());
+            }
+        }
+        for (Kick s : KICKS) {
+            if (!far(s.at(), cam)) {
+                AlloArt.kick(SINK, s.at().f_82479_ - cx, s.at().f_82480_ - cy, s.at().f_82481_ - cz, s.radius(), s.rgb(), clock - s.born() + partial,
                     s.seed());
             }
         }
         for (Sweep s : SWEEPS) {
             if (!far(s.at(), cam)) {
                 AlloArt.sweep(SINK, s.at().f_82479_ - cx, s.at().f_82480_ - cy, s.at().f_82481_ - cz, s.d().f_82479_, s.d().f_82481_, s.radius(),
-                    s.height(), 1, s.upward(), clock - s.born() + partial, s.seed());
+                    s.height(), s.upward(), s.left(), s.rgb(), clock - s.born() + partial, s.seed());
             }
         }
         for (Roar r : ROARS) {
@@ -986,16 +1057,17 @@ public final class AlloFx {
                 continue;
             }
             double age = clock - r.born() + partial;
-            if (r.half() <= 0.0) {
+            if (r.lie() != null) {
                 // all round: the earthquake out of the beast's feet
                 AlloArt.quake(SINK, r.at().f_82479_ - cx, r.at().f_82480_ - 1.0 - cy, r.at().f_82481_ - cz, r.reach(), r.charge(), r.sustain(),
-                    age, r.seed());
+                    age, r.seed(), r.lie().heights(), r.lie().colours());
             } else {
-                // the hybrid's roar: waves of shock and breath rolling out of the jaws for as long as it sounds
+                // the hybrid's roar: fronts of pressure and breath rolling out of the jaws for as long as it sounds
                 AlloArt.roar(SINK, r.at().f_82479_ - cx, r.at().f_82480_ - cy, r.at().f_82481_ - cz, r.d().f_82479_, r.d().f_82480_, r.d().f_82481_,
                     r.reach(), r.half(), r.charge(), r.sustain(), age, r.seed());
             }
         }
+        bows(cx, cy, cz, partial);
         for (Ring r : BREATHS) {
             if (!far(r.at(), cam)) {
                 AlloArt.howl(SINK, r.at().f_82479_ - cx, r.at().f_82480_ - cy, r.at().f_82481_ - cz, r.d().f_82479_, r.d().f_82480_, r.d().f_82481_,
@@ -1019,6 +1091,25 @@ public final class AlloFx {
                 AlloArt.impact(SINK, r.at().f_82479_ - cx, r.at().f_82480_ - cy, r.at().f_82481_ - cz, r.d().f_82479_, r.d().f_82480_, r.d().f_82481_,
                     r.size(), clock - r.born() + partial, r.seed());
             }
+        }
+    }
+
+    /** The wall of air ahead of every beast at the charge, as strong as it is fast. */
+    private static void bows(double cx, double cy, double cz, float partial) {
+        ClientLevel level = Minecraft.m_91087_().f_91073_;
+        for (Map.Entry<Integer, Entry> en : ENTRIES.entrySet()) {
+            Entry e = en.getValue();
+            if (e.lastHold != AlloForm.STAMPEDE || e.holdWeight <= 0.0F && e.holdWeightO <= 0.0F || !(level.m_6815_(en.getKey()) instanceof Player player)) {
+                continue;
+            }
+            Vec3 feet = player.m_20318_(partial);
+            double power = (e.holdWeightO + (e.holdWeight - e.holdWeightO) * partial) * Math.min(1.0, e.speed / (0.6 * AlloRules.STAMPEDE_SPEED));
+            double r = Math.toRadians(yaw(e, player, partial));
+            double[] jaws = AlloScene.bite(true, AlloForm.STAMPEDE, clock - e.holdStart + partial, true);
+            double fx = -Math.sin(r);
+            double fz = Math.cos(r);
+            AlloArt.bow(SINK, feet.f_82479_ + fx * (jaws[0] + 1.0) - cx, feet.f_82480_ + jaws[1] - 0.8 - cy, feet.f_82481_ + fz * (jaws[0] + 1.0) - cz, fx, fz,
+                AlloRules.BOW, power, clock - e.holdStart + partial, en.getKey());
         }
     }
 }

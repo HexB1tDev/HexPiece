@@ -16,8 +16,8 @@ import com.hexhaki.fruit.FruitUtil;
 import com.hexhaki.piece.allo.AlloForm;
 import com.hexhaki.piece.allo.AlloRules;
 import com.hexhaki.piece.allo.AlloScene;
+import com.hexhaki.piece.allo.AlloSounds;
 import com.hexhaki.piece.boss.BossGuard;
-import com.hexhaki.piece.style.FightSounds;
 import com.hexhaki.piece.style.Hit;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -46,13 +46,13 @@ public final class AlloMoves {
     public static final int FACE = 833;
     /** A ring of shock where a blow lands: a its way, bx 1 heavy, size its radius. */
     public static final int RING = 834;
-    /** The tail's sweep round the body: x, y, z the feet, size its radius, bx its height, by 1 the upward return (a its way). */
+    /** The tail's sweep round the body: x, y, z the feet, size its radius, bx its height, by 1 the upward return, -1 round from the left (a its way). */
     public static final int SWEEP = 835;
-    /** A roar: x, y, z the mouth, a its way, size its reach, bx its half-angle (0: all round), ticks how long it sounds. */
+    /** A roar: x, y, z the mouth, a its way, size its reach, bx its half-angle (0: all round, from a block under it), ticks how long it sounds. */
     public static final int ROAR = 836;
     /** A change's roar: a ring of breath out of the mouth, size its radius, bx 1 the beast's. */
     public static final int ROAR_RING = 837;
-    /** The ground broken where something is driven into it: x, y, z the ground, size the radius. */
+    /** The ground broken where something is driven into it: x, y, z the ground, size the radius, bx how hard (0 to 1). */
     public static final int CRACK = 838;
     /** X Calibur's X torn into the ground where its last blow lands: a its way, size its arms' length. */
     public static final int SCAR = 839;
@@ -62,10 +62,12 @@ public final class AlloMoves {
     public static final int CLAW = 841;
     /** The jaws snapping shut: a their way, bx 1 the beast's. */
     public static final int BITE = 842;
-    /** A burst of dust and debris: size its radius. */
+    /** Dust kicked up off the ground (none where there is no ground): size its radius. */
     public static final int DUST = 843;
     /** To the user and those near: Extinction Event under way, id the one hunted (-1 none), ticks into it. */
     public static final int SCENE = 844;
+    /** A foot of the charge come down at x, y, z: size how far round it the ground jumps. */
+    public static final int STOMP = 845;
 
     /** Extinction Event under way. */
     static final class Scene {
@@ -119,6 +121,9 @@ public final class AlloMoves {
         boolean bDown;
         final List<LivingEntity> carried = new ArrayList<>();
         int blocked;
+        /** How fast the user falls while a move carries it (blocks a tick), and when that was last reckoned. */
+        double fall;
+        long fallAt = -1;
         Scene scene;
     }
 
@@ -354,13 +359,16 @@ public final class AlloMoves {
         return new Vec3(j.f_82479_, Math.max(player.m_20186_(), j.f_82480_ - AlloScene.HELD_BELOW), j.f_82481_);
     }
 
-    /** A blow with its ring of shock, its sound and the Conqueror's lightning where it lands. */
+    /** A blow with its ring of shock, its sound (null: the move's own is enough) and the Conqueror's lightning where it lands. */
     static boolean strike(ServerPlayer player, LivingEntity body, float damage, Vec3 push, Hit.Weight weight, Vec3 d, boolean heavy, String sound) {
         Vec3 at = StyleCombat.middle(body).m_82549_(d.m_82490_(-body.m_20205_() * 0.5));
         boolean landed = LucciMoves.hit(player, body, damage, push, weight);
         if (landed) {
-            ItoMoves.fx(player, RING, ++seeds, at, d, heavy ? 1 : 0, 0, heavy ? 1.4 : 0.8, 0);
-            ItoMoves.sound(player, at, sound, 1.0F, 0.85F + player.m_217043_().m_188501_() * 0.15F);
+            double size = (heavy ? 1.4 : 0.8) * (beast(player) || AlloForm.big(phase(player)) ? 1.8 : 1.0);
+            ItoMoves.fx(player, RING, ++seeds, at, d, heavy ? 1 : 0, 0, size, 0);
+            if (sound != null) {
+                ItoMoves.sound(player, at, sound, 1.0F, 0.94F + player.m_217043_().m_188501_() * 0.12F);
+            }
             ItoMoves.lightning(player, at);
         }
         return landed;
@@ -437,16 +445,25 @@ public final class AlloMoves {
         player.f_19789_ = 0.0F;
     }
 
-    /** The user driven toward {@code to} this tick (its own collisions kept), at most {@code most} blocks. */
+    /**
+     * The user carried along the flat ({@code vx}, {@code vz}) this tick by a move of its own. Off a ledge it falls as any body does: the
+     * fall is reckoned here from tick to tick, so no push ever holds it up in the air.
+     */
+    static void carry(ServerPlayer player, double vx, double vz) {
+        State s = state(player);
+        long now = now(player);
+        double was = now - s.fallAt > 2 ? Math.min(player.m_20184_().f_82480_, 0.0) : s.fall;
+        s.fallAt = now;
+        s.fall = AlloRules.falling(was, player.m_20096_());
+        drive(player, new Vec3(vx, Math.min(Math.min(player.m_20184_().f_82480_, 0.0), s.fall), vz));
+    }
+
+    /** The user driven toward {@code to} this tick over the ground (its own collisions kept), at most {@code most} blocks. */
     static void toward(ServerPlayer player, Vec3 to, double most) {
         Vec3 d = to.m_82546_(player.m_20182_());
-        Vec3 flat = new Vec3(d.f_82479_, 0.0, d.f_82481_);
-        double len = Math.sqrt(flat.m_82556_());
-        if (len > most) {
-            flat = flat.m_82490_(most / len);
-        }
-        Vec3 v = player.m_20184_();
-        drive(player, new Vec3(flat.f_82479_, Math.min(v.f_82480_, 0.0), flat.f_82481_));
+        double len = Math.sqrt(d.f_82479_ * d.f_82479_ + d.f_82481_ * d.f_82481_);
+        double k = len > most ? most / len : 1.0;
+        carry(player, d.f_82479_ * k, d.f_82481_ * k);
     }
 
     /**
@@ -500,6 +517,26 @@ public final class AlloMoves {
         return hit.m_6662_() == net.minecraft.world.phys.HitResult.Type.MISS ? at : hit.m_82450_();
     }
 
+    /** The ground close under {@code at} (within 2 blocks), or null: a blow struck in the air breaks nothing. */
+    static Vec3 close(ServerPlayer player, Vec3 at) {
+        Vec3 floor = ground(player, at);
+        return floor == at || at.f_82480_ - floor.f_82480_ > 2.0 ? null : floor;
+    }
+
+    /**
+     * The ground at {@code at} broken {@code radius} round by a blow of {@code power} (0 to 1), or, with no ground there, the blow's burst in the air
+     * alone.
+     */
+    static void broken(ServerPlayer player, Vec3 at, Vec3 d, double radius, double power, String sound, float volume) {
+        Vec3 floor = close(player, at);
+        ItoMoves.sound(player, at, sound, volume, 0.94F + player.m_217043_().m_188501_() * 0.12F);
+        if (floor != null) {
+            ItoMoves.fx(player, CRACK, ++seeds, floor, d, (float) power, 0, radius, 0);
+        } else {
+            ItoMoves.fx(player, RING, ++seeds, at, new Vec3(0.0, -1.0, 0.0), 1, 0, radius * 0.6, 0);
+        }
+    }
+
     /** The screen of everyone near shaken. */
     static void quake(ServerPlayer player, Vec3 at, double radius, float strength, int ticks) {
         com.hexhaki.fx.Impact.quake((ServerLevel) player.m_9236_(), at, radius, strength, ticks);
@@ -513,8 +550,41 @@ public final class AlloMoves {
         s.biteEnds = now + length(player, clip);
         s.busyUntil = s.biteEnds;
         clip(player, clip);
-        ItoMoves.sound(player, jaws(player, clip, 0, false), FightSounds.WHOOSH, 0.7F, beast(player) ? 0.6F : 1.0F + 0.06F * step);
+        stepIn(player, step, beast(player));
         later(player, AlloForm.BITES[step], () -> biteLand(player, step));
+    }
+
+    /** A bite's own step in: with a foe ahead just out of the jaws' reach, the body goes with the head and closes on it. */
+    static void stepIn(ServerPlayer player, int step, boolean beast) {
+        if (!player.m_20096_()) {
+            return;
+        }
+        double reach = beast ? AlloRules.BEAST_BITE_REACH : AlloRules.HYBRID_BITE_REACH;
+        LivingEntity foe = null;
+        double near = AlloRules.BITE_STEP + reach;
+        for (LivingEntity body : LucciMoves.arc(player, near, AlloRules.BITE_ARC)) {
+            double d = flat(player, body);
+            if (d < near) {
+                near = d;
+                foe = body;
+            }
+        }
+        double by = foe == null ? 0.0 : AlloRules.stepIn(near, reach);
+        if (by <= 0.0) {
+            return;
+        }
+        int ticks = AlloForm.BITES[step];
+        Vec3 d = facing(player);
+        for (int k = 0; k < ticks; k++) {
+            later(player, k, () -> carry(player, d.f_82479_ * by / ticks, d.f_82481_ * by / ticks));
+        }
+    }
+
+    /** How far {@code body}'s near side is over the flat. */
+    private static double flat(ServerPlayer player, LivingEntity body) {
+        double x = body.m_20185_() - player.m_20185_();
+        double z = body.m_20189_() - player.m_20189_();
+        return Math.sqrt(x * x + z * z) - body.m_20205_() * 0.5;
     }
 
     static void biteLand(ServerPlayer player, int step) {
@@ -527,16 +597,20 @@ public final class AlloMoves {
         boolean any = false;
         for (LivingEntity body : LucciMoves.arc(player, beast ? AlloRules.BEAST_BITE_REACH : AlloRules.HYBRID_BITE_REACH, AlloRules.BITE_ARC)) {
             Vec3 push = last ? thrown(d, beast ? AlloRules.BEAST_BITE_THROW : AlloRules.HYBRID_BITE_THROW) : d.m_82490_(0.2);
-            any |= strike(player, body, damage, push, last ? Hit.Weight.HEAVY : Hit.Weight.MEDIUM, d, last,
-                beast ? "piece.lord.bite" : "piece.dragon.bite");
+            any |= strike(player, body, damage, push, last ? Hit.Weight.HEAVY : Hit.Weight.MEDIUM, d, last, last ? AlloSounds.HIT : null);
         }
         ShipStrikes.sphere(player, mouth, beast ? 2.8 : 1.4, damage); // the bite into a hull
-        ItoMoves.fx(player, BITE, ++seeds, mouth, d, beast ? 1 : 0, 0, beast ? 2.5 : 0.9, 0);
+        snap(player, mouth, d, beast, 1.0);
         if (!any) {
             AlloServer.missed(player);
-            ItoMoves.sound(player, mouth, beast ? "piece.lord.bite" : "piece.dragon.bite", beast ? 1.2F : 0.8F, beast ? 0.7F : 1.3F);
             ItoMoves.lightning(player, mouth); // the Conqueror's lightning off a bite into the air too
         }
+    }
+
+    /** The jaws shutting at {@code mouth}: seen as the great jaws of light, and heard once, whatever they close on. */
+    static void snap(ServerPlayer player, Vec3 mouth, Vec3 d, boolean beast, double size) {
+        ItoMoves.fx(player, BITE, ++seeds, mouth, d, beast ? 1 : 0, 0, (beast ? AlloRules.BEAST_JAWS : AlloRules.HYBRID_JAWS) * size, 0);
+        ItoMoves.sound(player, mouth, beast ? AlloSounds.CRUNCH : AlloSounds.BITE, beast ? 1.6F : 1.0F, 0.94F + player.m_217043_().m_188501_() * 0.12F);
     }
 
     // ------------------------------------------------------------------------------------------------------ Predator's Grasp (X)
@@ -548,10 +622,51 @@ public final class AlloMoves {
         ItoMoves.cool(player, AlloKit.GRASP, AlloRules.GRASP_COOL);
         s.busyUntil = now + AlloForm.ticks(AlloForm.X_GRAB, false) + 2;
         clip(player, AlloForm.X_GRAB);
-        ItoMoves.sound(player, player.m_20182_(), FightSounds.WHOOSH_HEAVY, 0.8F, 1.0F);
-        lunge(player, AlloRules.HYBRID_LUNGE, 2, AlloForm.GRAB_AT);
+        ItoMoves.sound(player, player.m_20182_(), AlloSounds.GROWL, 0.7F, 1.35F);
+        LivingEntity prey = aloft(player);
+        if (prey == null) {
+            lunge(player, AlloRules.HYBRID_LUNGE, 2, AlloForm.GRAB_AT);
+        } else {
+            leap(player, prey, 1, AlloForm.GRAB_AT);
+        }
         long from = now;
-        later(player, AlloForm.GRAB_AT, () -> graspBite(player, from));
+        later(player, AlloForm.GRAB_AT, () -> graspBite(player, from, prey));
+    }
+
+    /** The nearest foe in the air ahead (launched, thrown up, in flight) that a leap reaches, in the open; null: none. */
+    static LivingEntity aloft(ServerPlayer player) {
+        Vec3 feet = player.m_20182_();
+        Vec3 d = facing(player);
+        LivingEntity best = null;
+        double near = AlloRules.LEAP;
+        for (LivingEntity body : ItoMoves.foes(player, feet, AlloRules.LEAP + 2.0)) {
+            Vec3 to = body.m_20182_().m_82546_(feet);
+            double far = Math.sqrt(to.m_82556_());
+            if (body.m_20096_() || far >= near || !AlloRules.aloft(to.f_82479_ * d.f_82479_ + to.f_82481_ * d.f_82481_,
+                Math.sqrt(to.f_82479_ * to.f_82479_ + to.f_82481_ * to.f_82481_), to.f_82480_) || !player.m_142582_(body)) {
+                continue;
+            }
+            near = far;
+            best = body;
+        }
+        return best;
+    }
+
+    /** The body thrown up at {@code prey}, its jaws where the prey is by the tick {@code to}. */
+    static void leap(ServerPlayer player, LivingEntity prey, int from, int to) {
+        ItoMoves.fx(player, DUST, ++seeds, player.m_20182_(), Vec3.f_82478_, 0, 0, 2.0, 0);
+        for (int k = from; k < to; k++) {
+            int left = to - k;
+            later(player, k, () -> {
+                if (!prey.m_6084_() || prey.m_9236_() != player.m_9236_()) {
+                    return;
+                }
+                Vec3 mouth = jaws(player, AlloForm.X_GRAB, AlloForm.GRAB_AT, false).m_82546_(player.m_20182_());
+                Vec3 way = StyleCombat.middle(prey).m_82549_(prey.m_20184_().m_82490_(0.5 * left)).m_82546_(mouth).m_82546_(player.m_20182_()).m_82490_(1.0 / left);
+                double len = Math.sqrt(way.m_82556_());
+                drive(player, len > AlloRules.LEAP_SPEED ? way.m_82490_(AlloRules.LEAP_SPEED / len) : way);
+            });
+        }
     }
 
     /** The body thrown forward {@code blocks} over the ticks from {@code from} to {@code to}. */
@@ -559,10 +674,7 @@ public final class AlloMoves {
         Vec3 d = facing(player);
         double each = blocks / Math.max(1, to - from);
         for (int k = from; k < to; k++) {
-            later(player, k, () -> {
-                Vec3 v = player.m_20184_();
-                drive(player, new Vec3(d.f_82479_ * each, Math.min(v.f_82480_, 0.05), d.f_82481_ * each));
-            });
+            later(player, k, () -> carry(player, d.f_82479_ * each, d.f_82481_ * each));
         }
     }
 
@@ -584,23 +696,24 @@ public final class AlloMoves {
         return best;
     }
 
-    static void graspBite(ServerPlayer player, long from) {
+    static void graspBite(ServerPlayer player, long from, LivingEntity prey) {
         State s = state(player);
         long now = now(player);
         Vec3 d = facing(player);
         Vec3 mouth = jaws(player, AlloForm.X_GRAB, AlloForm.GRAB_AT, false);
         ShipStrikes.sphere(player, mouth, 1.4, AlloRules.SLAM_DAMAGE); // the grab into a hull
-        ItoMoves.fx(player, BITE, ++seeds, mouth, d, 0, 0, 1.0, 0);
-        LivingEntity body = caught(player, mouth, AlloRules.HYBRID_GRASP_REACH, AlloRules.HYBRID_GRASP_HALF);
+        snap(player, mouth, d, false, 1.15);
+        boolean leapt = prey != null && prey.m_6084_() && prey.m_9236_() == player.m_9236_()
+            && StyleCombat.middle(prey).m_82554_(mouth) - prey.m_20205_() * 0.5 <= AlloRules.LEAP_CATCH;
+        LivingEntity body = leapt ? prey : caught(player, mouth, AlloRules.HYBRID_GRASP_REACH, AlloRules.HYBRID_GRASP_HALF);
         if (body == null) {
             AlloServer.missed(player);
             clip(player, AlloForm.X_MISS);
             s.busyUntil = now + AlloForm.ticks(AlloForm.X_MISS, false);
-            ItoMoves.sound(player, mouth, "piece.dragon.bite", 0.8F, 1.35F);
             ItoMoves.lightning(player, mouth);
             return;
         }
-        strike(player, body, AlloRules.GRASP_BITE, d.m_82490_(0.1), Hit.Weight.MEDIUM, d, false, "piece.dragon.bite");
+        strike(player, body, AlloRules.GRASP_BITE, d.m_82490_(0.1), Hit.Weight.MEDIUM, d, false, null);
         int most = AlloRules.CARRY_MOST + AlloForm.ticks(AlloForm.X_SHAKE, false) + AlloForm.ticks(AlloForm.X_SLAM, false) + 10;
         if (!body.m_6084_() || !seize(player, s, body, AlloForm.X_GRAB, from, false, most)) {
             s.busyUntil = now + 6; // a boss, or one that cannot be held: the bite alone
@@ -634,7 +747,7 @@ public final class AlloMoves {
                 State t = state(player);
                 if (t.held != null) {
                     Vec3 d = facing(player);
-                    strike(player, t.held, AlloRules.SHAKE_DAMAGE, Vec3.f_82478_, null, d, false, "piece.dragon.bite");
+                    strike(player, t.held, AlloRules.SHAKE_DAMAGE, Vec3.f_82478_, null, d, false, AlloSounds.BITE);
                 }
             });
         }
@@ -664,9 +777,64 @@ public final class AlloMoves {
         Vec3 look = player.m_20154_();
         double[] t = AlloRules.throwing(AlloRules.THROW_BLOCKS);
         Vec3 v = new Vec3(look.f_82479_ * t[0], Math.max(t[1], look.f_82480_ * t[0] + t[1]), look.f_82481_ * t[0]);
-        strike(player, body, AlloRules.THROW_DAMAGE, v, Hit.Weight.HEAVY, look, true, FightSounds.PUNCH_HEAVY);
+        strike(player, body, AlloRules.THROW_DAMAGE, v, Hit.Weight.HEAVY, look, true, AlloSounds.TAIL);
         Knockdowns.knocked(body, v);
-        ItoMoves.sound(player, StyleCombat.middle(body), FightSounds.WHOOSH_HEAVY, 1.0F, 0.7F);
+        if (body.m_6084_() && !BossGuard.immovable(body)) {
+            ItoMoves.live(new Thrown(player, body, now(player)));
+        }
+    }
+
+    /** A body thrown out of the jaws: whoever it flies into goes down with it, and where it comes down or a wall stops it the blow is as hard. */
+    static final class Thrown implements UoMoves.Live {
+        final ServerPlayer user;
+        final ServerLevel level;
+        final LivingEntity body;
+        final long born;
+        final java.util.Set<Integer> met = new java.util.HashSet<>();
+        Vec3 at;
+
+        Thrown(ServerPlayer user, LivingEntity body, long born) {
+            this.user = user;
+            this.level = (ServerLevel) body.m_9236_();
+            this.body = body;
+            this.born = born;
+            this.at = StyleCombat.middle(body);
+            this.met.add(body.m_19879_());
+        }
+
+        @Override
+        public ServerLevel level() {
+            return this.level;
+        }
+
+        @Override
+        public boolean tick(long now) {
+            long age = now - this.born;
+            if (age > AlloRules.THROWN_TICKS || !this.body.m_6084_() || !this.user.m_6084_() || this.body.m_9236_() != this.level
+                || this.user.m_9236_() != this.level) {
+                return true;
+            }
+            Vec3 to = StyleCombat.middle(this.body);
+            Vec3 way = to.m_82546_(this.at);
+            this.at = to;
+            Vec3 on = way.m_82556_() < 1.0E-4 ? this.user.m_20154_() : way.m_82541_();
+            for (LivingEntity other : ItoMoves.foes(this.user, to, 3.0)) {
+                if (other.m_20191_().m_82381_(this.body.m_20191_().m_82400_(0.4)) && this.met.add(other.m_19879_())) {
+                    Vec3 push = new Vec3(on.f_82479_ * 0.8, 0.35, on.f_82481_ * 0.8);
+                    if (strike(this.user, other, AlloRules.CRASH_DAMAGE, push, Hit.Weight.HEAVY, on, true, AlloSounds.HIT)) {
+                        Knockdowns.knocked(other, push);
+                    }
+                }
+            }
+            boolean down = age > 3 && this.body.m_20096_();
+            if (!down && !(age > 1 && this.body.f_19862_)) {
+                return false;
+            }
+            strike(this.user, this.body, AlloRules.CRASH_DAMAGE, new Vec3(0.0, 0.1, 0.0), Hit.Weight.MEDIUM, on, false, null);
+            broken(this.user, down ? this.body.m_20182_() : to, on, AlloRules.CRASH_RADIUS, 0.35, AlloSounds.SLAM, 0.9F);
+            quake(this.user, to, 12.0, 0.25F, 6);
+            return true;
+        }
     }
 
     static void slam(ServerPlayer player, State s) {
@@ -678,12 +846,9 @@ public final class AlloMoves {
         Vec3 floor = ground(player, body.m_20182_());
         place(player, body, floor);
         Vec3 down = new Vec3(0.0, -1.0, 0.0);
-        strike(player, body, AlloRules.SLAM_DAMAGE, new Vec3(0.0, 0.15, 0.0), Hit.Weight.HEAVY, down, true, FightSounds.PUNCH_HEAVY);
+        strike(player, body, AlloRules.SLAM_DAMAGE, new Vec3(0.0, 0.15, 0.0), Hit.Weight.HEAVY, down, true, null);
         stagger(player, body, 20);
-        ItoMoves.fx(player, CRACK, ++seeds, floor, facing(player), 0, 0, 2.2, 0);
-        ItoMoves.fx(player, DUST, ++seeds, floor, Vec3.f_82478_, 0, 0, 2.0, 0);
-        ItoMoves.sound(player, floor, "piece.gura.crack", 1.4F, 1.0F);
-        ItoMoves.sound(player, floor, "piece.iron.slam", 1.2F, 0.8F);
+        broken(player, floor, facing(player), 2.6, 0.55, AlloSounds.SLAM, 1.3F);
         quake(player, floor, 14.0, 0.4F, 8);
     }
 
@@ -696,7 +861,7 @@ public final class AlloMoves {
         int bite = AlloForm.ticks(AlloForm.X_BITE, true);
         s.busyUntil = now + bite + AlloForm.ticks(AlloForm.X_SLAM, true);
         clip(player, AlloForm.X_BITE);
-        ItoMoves.sound(player, player.m_20182_(), "piece.lord.roar", 1.5F, 1.1F);
+        ItoMoves.sound(player, player.m_20182_(), AlloSounds.GROWL_BEAST, 1.5F, 1.2F);
         lunge(player, AlloRules.BEAST_LUNGE, 2, AlloForm.BITE_AT);
         long from = now;
         later(player, AlloForm.BITE_AT, () -> {
@@ -704,14 +869,13 @@ public final class AlloMoves {
             Vec3 d = facing(player);
             Vec3 mouth = jaws(player, AlloForm.X_BITE, AlloForm.BITE_AT, false);
             ShipStrikes.sphere(player, mouth, 3.0, AlloRules.BEAST_GRASP_BITE); // the bite into a hull
-            ItoMoves.fx(player, BITE, ++seeds, mouth, d, 1, 0, 2.8, 0);
+            snap(player, mouth, d, true, 1.15);
             LivingEntity body = caught(player, mouth, AlloRules.BEAST_GRASP_REACH, AlloRules.BEAST_GRASP_HALF);
             if (body == null) {
                 AlloServer.missed(player);
-                ItoMoves.sound(player, mouth, "piece.lord.bite", 1.5F, 0.8F);
                 ItoMoves.lightning(player, mouth);
             } else {
-                strike(player, body, AlloRules.BEAST_GRASP_BITE, d.m_82490_(0.1), Hit.Weight.HEAVY, d, true, "piece.lord.bite");
+                strike(player, body, AlloRules.BEAST_GRASP_BITE, d.m_82490_(0.1), Hit.Weight.HEAVY, d, true, null);
                 if (body.m_6084_()) {
                     seize(player, t, body, AlloForm.X_BITE, from, false, bite + AlloForm.SLAM_AT + 4);
                 }
@@ -735,8 +899,7 @@ public final class AlloMoves {
         Vec3 floor = ground(player, new Vec3(head.f_82479_, player.m_20186_() + 1.0, head.f_82481_));
         if (body != null && body.m_6084_()) {
             place(player, body, floor);
-            strike(player, body, AlloRules.BEAST_SLAM_DAMAGE, new Vec3(0.0, 0.2, 0.0), Hit.Weight.HEAVY, new Vec3(0.0, -1.0, 0.0), true,
-                FightSounds.PUNCH_HEAVY);
+            strike(player, body, AlloRules.BEAST_SLAM_DAMAGE, new Vec3(0.0, 0.2, 0.0), Hit.Weight.HEAVY, new Vec3(0.0, -1.0, 0.0), true, null);
             stagger(player, body, 24);
         }
         ShipStrikes.sphere(player, floor.m_82520_(0.0, 1.0, 0.0), AlloRules.BEAST_SLAM_RADIUS, AlloRules.BEAST_SLAM_DAMAGE); // the hulls it reaches
@@ -746,14 +909,11 @@ public final class AlloMoves {
             }
             Vec3 way = LucciMoves.way(player, floor, StyleCombat.middle(other));
             Vec3 push = thrown(way, 4.0).m_82520_(0.0, 0.25, 0.0);
-            if (strike(player, other, AlloRules.BEAST_SLAM_AROUND, push, Hit.Weight.HEAVY, way, true, FightSounds.PUNCH_HEAVY)) {
+            if (strike(player, other, AlloRules.BEAST_SLAM_AROUND, push, Hit.Weight.HEAVY, way, true, null)) {
                 Knockdowns.knocked(other, push);
             }
         }
-        ItoMoves.fx(player, CRACK, ++seeds, floor, d, 0, 0, AlloRules.BEAST_SLAM_RADIUS, 0);
-        ItoMoves.fx(player, DUST, ++seeds, floor, Vec3.f_82478_, 0, 0, AlloRules.BEAST_SLAM_RADIUS, 0);
-        ItoMoves.sound(player, floor, "piece.gura.deep_crack", 2.0F, 0.9F);
-        ItoMoves.sound(player, floor, "piece.kraken.slam", 1.8F, 0.8F);
+        broken(player, floor, d, AlloRules.BEAST_SLAM_RADIUS, 0.9, AlloSounds.SLAM, 2.2F);
         // the Conqueror's lightning out of the slam's burst, as wide as it
         ConquerorAura.exploded(player, (ServerLevel) player.m_9236_(), floor.m_82520_(0.0, 1.0, 0.0), AlloRules.BEAST_SLAM_RADIUS);
         quake(player, floor, 28.0, 0.7F, 14);
@@ -769,9 +929,11 @@ public final class AlloMoves {
         if (beast) {
             s.busyUntil = now + AlloForm.ticks(AlloForm.C_DOUBLE, true);
             clip(player, AlloForm.C_DOUBLE);
-            for (int at : AlloForm.DOUBLE_AT) {
-                later(player, at - 3, () -> ItoMoves.sound(player, player.m_20182_(), FightSounds.WHOOSH_HEAVY, 1.6F, 0.45F));
-                later(player, at, () -> sweep(player, true));
+            for (int i = 0; i < AlloForm.DOUBLE_AT.length; i++) {
+                int turn = i;
+                int at = AlloForm.DOUBLE_AT[i];
+                later(player, at - 3, () -> ItoMoves.sound(player, player.m_20182_(), AlloSounds.TAIL, 1.8F, turn == 0 ? 0.8F : 0.86F));
+                later(player, at, () -> sweep(player, true, turn));
             }
             return;
         }
@@ -779,12 +941,12 @@ public final class AlloMoves {
         s.busyUntil = now + length;
         s.returnUntil = now + length + AlloRules.RETURN_WINDOW;
         clip(player, AlloForm.C_SWEEP);
-        later(player, AlloForm.SWEEP_AT - 3, () -> ItoMoves.sound(player, player.m_20182_(), FightSounds.WHOOSH_HEAVY, 1.0F, 0.75F));
-        later(player, AlloForm.SWEEP_AT, () -> sweep(player, false));
+        later(player, AlloForm.SWEEP_AT - 3, () -> ItoMoves.sound(player, player.m_20182_(), AlloSounds.TAIL, 1.1F, 1.0F));
+        later(player, AlloForm.SWEEP_AT, () -> sweep(player, false, 0));
     }
 
     /** The tail round the body: every foe within its reach swept off its feet (the beast's thrown out). */
-    static void sweep(ServerPlayer player, boolean beast) {
+    static void sweep(ServerPlayer player, boolean beast, int turn) {
         Vec3 feet = player.m_20182_();
         double radius = beast ? AlloRules.BEAST_SWEEP_RADIUS : AlloRules.HYBRID_SWEEP_RADIUS;
         boolean any = false;
@@ -794,16 +956,16 @@ public final class AlloMoves {
             Vec3 push = beast ? thrown(way, 7.0).m_82520_(0.0, 0.3, 0.0)
                 : new Vec3(way.f_82479_ * AlloRules.SWEEP_PUSH * 0.4, 0.35, way.f_82481_ * AlloRules.SWEEP_PUSH * 0.4);
             if (strike(player, body, beast ? AlloRules.BEAST_SWEEP_DAMAGE : AlloRules.SWEEP_DAMAGE, push, Hit.Weight.HEAVY, way, beast,
-                FightSounds.PUNCH_HEAVY)) {
+                any ? null : AlloSounds.HIT)) {
                 any = true;
                 Knockdowns.knocked(body, push); // swept off its feet
                 if (!beast) {
                     stagger(player, body, AlloRules.SWEPT);
                 }
-                ItoMoves.fx(player, DUST, ++seeds, body.m_20182_(), Vec3.f_82478_, 0, 0, beast ? 1.6 : 0.9, 0);
             }
         }
-        ItoMoves.fx(player, SWEEP, ++seeds, feet, facing(player), beast ? 3.0 : 0.7, 0, radius, 0);
+        // the beast's second turn goes back the other way, higher
+        ItoMoves.fx(player, SWEEP, ++seeds, feet, facing(player), beast ? AlloRules.TWIN_HEIGHT[turn] : 0.7, turn == 1 ? -1 : 0, radius, 0);
         if (!any) {
             AlloServer.missed(player);
             ItoMoves.lightning(player, feet.m_82549_(facing(player).m_82490_(-radius * 0.7)).m_82520_(0.0, 1.0, 0.0));
@@ -818,7 +980,7 @@ public final class AlloMoves {
         s.returnUntil = -1;
         s.busyUntil = now + AlloForm.ticks(AlloForm.C_RETURN, false);
         clip(player, AlloForm.C_RETURN);
-        ItoMoves.sound(player, player.m_20182_(), FightSounds.WHOOSH_HEAVY, 1.0F, 0.95F);
+        ItoMoves.sound(player, player.m_20182_(), AlloSounds.TAIL, 1.1F, 1.15F);
         later(player, AlloForm.RETURN_AT, () -> {
             Vec3 d = facing(player);
             boolean any = false;
@@ -826,11 +988,12 @@ public final class AlloMoves {
             for (LivingEntity body : LucciMoves.arc(player, AlloRules.RETURN_REACH, AlloRules.RETURN_ARC)) {
                 Vec3 up = new Vec3(d.f_82479_ * 0.3, AlloRules.LAUNCH_UP, d.f_82481_ * 0.3);
                 any |= strike(player, body, AlloRules.RETURN_DAMAGE, up, Hit.Weight.HEAVY, new Vec3(0.0, 1.0, 0.0), true,
-                    FightSounds.PUNCH_HEAVY);
+                    any ? null : AlloSounds.HIT);
             }
             ItoMoves.fx(player, SWEEP, ++seeds, player.m_20182_(), d, 1.0, 1, AlloRules.RETURN_REACH, 0);
             if (!any) {
                 AlloServer.missed(player);
+                ItoMoves.lightning(player, player.m_20182_().m_82549_(d.m_82490_(2.0)).m_82520_(0.0, 2.5, 0.0));
             }
         });
     }
@@ -844,8 +1007,8 @@ public final class AlloMoves {
         s.roarFrom = now;
         s.busyUntil = Long.MAX_VALUE / 4;
         clip(player, AlloForm.V_INHALE);
-        ItoMoves.sound(player, jaws(player, AlloForm.V_INHALE, 0, false), "piece.soru.napoleon_growl", beast ? 1.4F : 0.9F,
-            beast ? 0.45F : 0.7F);
+        ItoMoves.sound(player, jaws(player, AlloForm.V_INHALE, 0, false), beast ? AlloSounds.GROWL_BEAST : AlloSounds.GROWL, beast ? 1.6F : 1.0F,
+            1.0F);
         later(player, AlloForm.ticks(AlloForm.V_INHALE, beast), () -> {
             if (state(player).roarFrom >= 0) {
                 hold(player, AlloForm.V_CHARGE);
@@ -903,7 +1066,7 @@ public final class AlloMoves {
                 p.m_36384_(true); // the raised guard broken
             }
             Vec3 push = thrown(way, AlloRules.ROAR_PUSH * fall).m_82520_(0.0, 0.1, 0.0);
-            if (strike(player, body, (float) (damage * fall), push, Hit.Weight.HEAVY, way, fall > 0.7, FightSounds.PUNCH_HEAVY)) {
+            if (strike(player, body, (float) (damage * fall), push, Hit.Weight.HEAVY, way, fall > 0.7, null)) {
                 stagger(player, body, AlloRules.ROAR_STAGGER);
             }
         }
@@ -912,11 +1075,9 @@ public final class AlloMoves {
         }
         ItoMoves.fx(player, ROAR, ++seeds, beast ? feet.m_82520_(0.0, 1.0, 0.0) : mouth, d, beast ? 0.0 : AlloRules.ROAR_HALF, charge,
             reach, sustain);
-        ItoMoves.sound(player, mouth, beast ? "piece.lord.roar" : "piece.dragon.roar", beast ? 4.0F : 3.0F,
-            (float) ((beast ? 0.62 : 1.05) - 0.12 * charge));
+        ItoMoves.sound(player, mouth, beast ? AlloSounds.BELLOW : AlloSounds.ROAR, beast ? 4.0F : 3.0F, (float) (1.04 - 0.1 * charge));
         if (beast) {
-            ItoMoves.sound(player, feet, "piece.gura.rumble", 2.5F, 0.6F);
-            ItoMoves.sound(player, feet, "piece.gura.quake", 2.0F, 0.7F);
+            ItoMoves.sound(player, feet, AlloSounds.SLAM, 2.0F, 0.75F);
             quake(player, feet, reach * 2.0 + 10.0, (float) (0.5 + 0.3 * charge), sustain + 10);
         } else {
             quake(player, mouth, reach + 8.0, (float) (0.2 + 0.25 * charge), sustain);
@@ -980,7 +1141,7 @@ public final class AlloMoves {
         s.caliburFrom = now;
         s.busyUntil = Long.MAX_VALUE / 4;
         clip(player, AlloForm.B_READY);
-        ItoMoves.sound(player, player.m_20182_(), FightSounds.SHAVE, 0.8F, 0.7F);
+        ItoMoves.sound(player, player.m_20182_(), AlloSounds.GROWL, 0.9F, 1.15F);
         later(player, AlloForm.ticks(AlloForm.B_READY, false), () -> {
             if (state(player).caliburFrom >= 0) {
                 hold(player, AlloForm.B_CHARGE);
@@ -1013,12 +1174,12 @@ public final class AlloMoves {
         player.m_146922_(r.yaw);
         clip(player, AlloForm.B_X_CALIBUR);
         face(player, r.yaw, length, true);
-        ItoMoves.sound(player, r.start, FightSounds.SHAVE, 1.0F, 0.8F);
+        ItoMoves.sound(player, r.start, AlloSounds.TAIL, 1.0F, 1.3F);
         ItoMoves.fx(player, DUST, ++seeds, r.start, Vec3.f_82478_, 0, 0, 1.2, 0);
         for (int i = 0; i < AlloForm.CALIBUR_AT.length; i++) {
             int blow = i;
-            later(player, AlloForm.CALIBUR_AT[i] - 3, () -> ItoMoves.sound(player, player.m_20182_(), FightSounds.WHOOSH_HEAVY, 0.9F,
-                blow == 2 ? 0.65F : 1.05F));
+            later(player, AlloForm.CALIBUR_AT[i] - 2, () -> ItoMoves.sound(player, player.m_20182_(), AlloSounds.CLAW, blow == 2 ? 1.3F : 1.0F,
+                blow == 2 ? 0.8F : 1.0F));
             later(player, AlloForm.CALIBUR_AT[i], () -> claw(player, blow));
         }
     }
@@ -1058,7 +1219,7 @@ public final class AlloMoves {
                 continue;
             }
             Vec3 push = last ? new Vec3(d.f_82479_ * 0.3, -0.6, d.f_82481_ * 0.3) : d.m_82490_(0.2);
-            if (strike(player, body, damage, push, last ? Hit.Weight.HEAVY : Hit.Weight.MEDIUM, d, last, FightSounds.PUNCH_HEAVY)) {
+            if (strike(player, body, damage, push, last ? Hit.Weight.HEAVY : Hit.Weight.MEDIUM, d, last, last || any ? null : AlloSounds.HIT)) {
                 any = true;
                 struckAt = body.m_20182_();
                 stagger(player, body, last ? 20 : 12);
@@ -1066,11 +1227,15 @@ public final class AlloMoves {
         }
         ItoMoves.fx(player, CLAW, ++seeds, point, d, blow == 0 ? 40 : blow == 1 ? 140 : 90, charge, AlloRules.CALIBUR_CLAW, 0);
         if (last) {
-            Vec3 floor = ground(player, struckAt != null ? struckAt : at(feet, yaw, 2.4, 0.5, 0.0));
-            ItoMoves.fx(player, SCAR, ++seeds, floor, d, 0, charge, AlloRules.CALIBUR_SCAR, 0);
-            ItoMoves.fx(player, DUST, ++seeds, floor, Vec3.f_82478_, 0, 0, 1.8, 0);
-            ItoMoves.sound(player, floor, "piece.gura.crack", 1.6F, 0.9F);
-            ItoMoves.sound(player, floor, "piece.iron.slam", 1.3F, 0.75F);
+            Vec3 there = struckAt != null ? struckAt : at(feet, yaw, 2.4, 0.5, 0.0);
+            Vec3 floor = close(player, there);
+            if (floor != null) {
+                ItoMoves.fx(player, SCAR, ++seeds, floor, d, 0, charge, AlloRules.CALIBUR_SCAR, 0);
+            } else {
+                floor = there; // struck in the air: the burst alone, no ground torn
+                ItoMoves.fx(player, RING, ++seeds, there, new Vec3(0.0, -1.0, 0.0), 1, 0, 2.4, 0);
+            }
+            ItoMoves.sound(player, floor, AlloSounds.SLAM, 1.6F, 1.05F);
             ConquerorAura.exploded(player, (ServerLevel) player.m_9236_(), floor.m_82520_(0.0, 0.8, 0.0), AlloRules.CALIBUR_SCAR);
             quake(player, floor, 16.0, 0.45F, 10);
         }
@@ -1096,8 +1261,35 @@ public final class AlloMoves {
         s.blocked = 0;
         s.busyUntil = Long.MAX_VALUE / 4;
         clip(player, AlloForm.B_WINDUP);
-        ItoMoves.sound(player, player.m_20182_(), "piece.lord.roar", 3.0F, 0.75F);
-        ItoMoves.fx(player, DUST, ++seeds, player.m_20182_(), Vec3.f_82478_, 0, 0, 3.0, 0);
+        ItoMoves.sound(player, player.m_20182_(), AlloSounds.BELLOW, 3.0F, 1.12F);
+        ItoMoves.fx(player, DUST, ++seeds, player.m_20182_(), Vec3.f_82478_, 0, 0, 4.0, 0);
+    }
+
+    /**
+     * The charge goes through trees: their trunks and leaves in front of the chest are torn out as it comes to them, where the world lets
+     * mobs grief, and grow back after a while (server/Scars). Anything built or dug of other stuff stops it.
+     */
+    static void trample(ServerPlayer player, Vec3 d) {
+        ServerLevel level = (ServerLevel) player.m_9236_();
+        if (!IronFist.griefing(level)) {
+            return;
+        }
+        List<int[]> cells = new ArrayList<>();
+        Vec3 feet = player.m_20182_();
+        double half = AlloRules.BEAST_WIDTH * 0.5 + 0.4;
+        for (double ahead = half; ahead <= half + 2.0; ahead += 1.0) {
+            for (double side = -half; side <= half; side += 1.0) {
+                int x = (int) Math.floor(feet.f_82479_ + d.f_82479_ * ahead - d.f_82481_ * side);
+                int z = (int) Math.floor(feet.f_82481_ + d.f_82481_ * ahead + d.f_82479_ * side);
+                for (int up = 0; up <= (int) AlloRules.BEAST_HEIGHT && cells.size() < AlloRules.TRAMPLE; up++) {
+                    int y = (int) Math.floor(feet.f_82480_ + 0.5) + up;
+                    if (level.m_8055_(new net.minecraft.core.BlockPos(x, y, z)).m_204336_(TownGrowth.TREES)) {
+                        cells.add(new int[] {x, y, z, 0});
+                    }
+                }
+            }
+        }
+        IronFist.dig(level, player, cells, 0.0, Craters.REPAIR, 4);
     }
 
     static void stampedeTick(ServerPlayer player, State s, long now) {
@@ -1107,19 +1299,25 @@ public final class AlloMoves {
         long t = now - s.stampedeFrom;
         if (t == 0) {
             hold(player, AlloForm.STAMPEDE);
-            ItoMoves.sound(player, player.m_20182_(), "piece.gura.rumble", 2.0F, 0.7F);
         }
         if (now >= s.stampedeUntil || s.blocked >= 4) {
             endStampede(player, s, now);
             return;
         }
         Vec3 d = facing(player);
-        Vec3 v = player.m_20184_();
-        drive(player, new Vec3(d.f_82479_ * AlloRules.STAMPEDE_SPEED, Math.min(v.f_82480_, 0.0), d.f_82481_ * AlloRules.STAMPEDE_SPEED));
+        carry(player, d.f_82479_ * AlloRules.STAMPEDE_SPEED, d.f_82481_ * AlloRules.STAMPEDE_SPEED);
+        trample(player, d);
         s.blocked = player.f_19862_ && t > 4 ? s.blocked + 1 : 0;
-        if (t % 6 == 0) {
-            ItoMoves.sound(player, player.m_20182_(), "piece.mochi.stomp", 1.6F, 0.55F);
-            quake(player, player.m_20182_(), 18.0, 0.25F, 6);
+        if (t % AlloRules.STOMP_EVERY == 0 && player.m_20096_()) {
+            // the clip's own feet, each as it comes down: one as the loop begins, the other half-way through it
+            boolean first = t / AlloRules.STOMP_EVERY % 2 == 0;
+            double[] foot = AlloScene.foot(AlloForm.STAMPEDE, first ? 0.0 : AlloRules.STOMP_EVERY, first);
+            Vec3 step = close(player, at(player.m_20182_(), player.m_146908_(), foot[0] + 0.5, 0.5, foot[2]));
+            if (step != null) {
+                ItoMoves.fx(player, STOMP, ++seeds, step, d, 0, 0, AlloRules.STOMP, 0);
+                ItoMoves.sound(player, step, AlloSounds.STEP, 1.8F, 0.94F + player.m_217043_().m_188501_() * 0.12F);
+                quake(player, step, 18.0, 0.25F, 6);
+            }
         }
         Vec3 snout = jaws(player, AlloForm.STAMPEDE, t, true);
         Vec3 front = new Vec3(snout.f_82479_, player.m_20186_() + 1.2, snout.f_82481_);
@@ -1133,12 +1331,12 @@ public final class AlloMoves {
             }
             if (BossGuard.immovable(body) || !CrowdControl.allow(body, player, AlloRules.STAMPEDE_MOST + 20)) {
                 if (every) {
-                    strike(player, body, AlloRules.STAMPEDE_DAMAGE, Vec3.f_82478_, null, d, false, FightSounds.PUNCH_HEAVY);
+                    strike(player, body, AlloRules.STAMPEDE_DAMAGE, Vec3.f_82478_, null, d, false, AlloSounds.HIT);
                 }
                 continue;
             }
             s.carried.add(body);
-            strike(player, body, AlloRules.STAMPEDE_DAMAGE, Vec3.f_82478_, Hit.Weight.MEDIUM, d, true, FightSounds.PUNCH_HEAVY);
+            strike(player, body, AlloRules.STAMPEDE_DAMAGE, Vec3.f_82478_, Hit.Weight.MEDIUM, d, true, AlloSounds.HIT);
         }
         float yaw = player.m_146908_();
         double[] o = AlloScene.bite(true, AlloForm.STAMPEDE, t, true);
@@ -1150,13 +1348,31 @@ public final class AlloMoves {
             double side = (i % 2 == 0 ? 1 : -1) * ((i + 1) / 2) * 1.2;
             place(player, body, at(player.m_20182_(), yaw, o[0] + 0.6, Math.max(0.0, o[1] - 3.2), side));
             if (every) {
-                strike(player, body, AlloRules.STAMPEDE_DAMAGE, Vec3.f_82478_, null, d, false, FightSounds.PUNCH_HEAVY);
+                strike(player, body, AlloRules.STAMPEDE_DAMAGE, Vec3.f_82478_, null, d, false, i == 0 ? AlloSounds.HIT : null);
             }
         }
     }
 
-    /** The charge's end: whoever it carries tossed high, or, carrying no one, the beast skids to a stop. */
+    /**
+     * The charge's end: whoever it carries tossed high, or, carrying no one, the beast skids to a stop. Stopped by a wall, it goes into it
+     * head first, and whoever is on the snout is crushed against it.
+     */
     static void endStampede(ServerPlayer player, State s, long now) {
+        if (s.blocked >= 4) {
+            Vec3 d = facing(player);
+            Vec3 at = player.m_20182_().m_82549_(d.m_82490_(AlloRules.BEAST_WIDTH * 0.5 + 1.0)).m_82520_(0.0, 3.0, 0.0);
+            for (LivingEntity body : new ArrayList<>(s.carried)) {
+                if (body.m_6084_() && body.m_9236_() == player.m_9236_()) {
+                    strike(player, body, AlloRules.WALL_DAMAGE, Vec3.f_82478_, null, d, true, null);
+                }
+            }
+            ItoMoves.fx(player, RING, ++seeds, at, d.m_82490_(-1.0), 1, 0, 3.6, 0);
+            ItoMoves.fx(player, DUST, ++seeds, player.m_20182_().m_82549_(d.m_82490_(2.5)), Vec3.f_82478_, 0, 0, 4.0, 0);
+            ItoMoves.sound(player, at, AlloSounds.SLAM, 2.4F, 0.85F);
+            ItoMoves.lightning(player, at);
+            quake(player, at, 26.0, 0.6F, 12);
+        }
+        s.blocked = 0;
         s.stampedeUntil = -1;
         s.stampedeFrom = -1;
         hold(player, -1);
@@ -1165,8 +1381,8 @@ public final class AlloMoves {
         if (carried.isEmpty()) {
             clip(player, AlloForm.B_BRAKE);
             s.busyUntil = now + AlloForm.ticks(AlloForm.B_BRAKE, true);
-            ItoMoves.fx(player, DUST, ++seeds, player.m_20182_().m_82549_(facing(player).m_82490_(6.0)), Vec3.f_82478_, 0, 0, 3.0, 0);
-            ItoMoves.sound(player, player.m_20182_(), FightSounds.SHAVE, 1.5F, 0.5F);
+            ItoMoves.fx(player, DUST, ++seeds, player.m_20182_().m_82549_(facing(player).m_82490_(6.0)), Vec3.f_82478_, 0, 0, 4.0, 0);
+            ItoMoves.sound(player, player.m_20182_(), AlloSounds.STEP, 1.6F, 0.8F);
             AlloServer.missed(player);
             return;
         }
@@ -1183,12 +1399,12 @@ public final class AlloMoves {
                     continue;
                 }
                 Vec3 up = new Vec3(d.f_82479_ * AlloRules.TOSS_ON, AlloRules.TOSS_UP, d.f_82481_ * AlloRules.TOSS_ON);
-                if (strike(player, body, AlloRules.TOSS_DAMAGE, up, Hit.Weight.HEAVY, new Vec3(0.0, 1.0, 0.0), true, FightSounds.PUNCH_HEAVY)) {
+                if (strike(player, body, AlloRules.TOSS_DAMAGE, up, Hit.Weight.HEAVY, new Vec3(0.0, 1.0, 0.0), true, AlloSounds.HIT)) {
                     Knockdowns.knocked(body, up);
                 }
             }
             t.carried.clear();
-            ItoMoves.sound(player, player.m_20182_(), "piece.lord.roar", 2.5F, 0.9F);
+            ItoMoves.sound(player, player.m_20182_(), AlloSounds.TAIL, 2.0F, 0.75F);
         });
         // held on the snout while the head swings up into the toss
         for (int k = 0; k < AlloForm.TOSS_AT; k++) {
@@ -1239,7 +1455,7 @@ public final class AlloMoves {
         t.scene = sc;
         t.busyUntil = now + AlloForm.length(phase);
         ItoMoves.fx(player, SCENE, foe.m_19879_(), start, Vec3.f_82478_, yaw, 0, 0, 0);
-        ItoMoves.sound(player, start, "piece.soru.napoleon_growl", 2.0F, beast ? 0.45F : 0.6F);
+        ItoMoves.sound(player, start, beast ? AlloSounds.GROWL_BEAST : AlloSounds.GROWL, 2.0F, 0.9F);
     }
 
     /** The scene's frame: its start and facing. */
@@ -1347,8 +1563,8 @@ public final class AlloMoves {
             com.hexhaki.fruit.FruitServer.sync(player);
             AlloServer.missed(player);
             Say.hint(player, Say.Look.FRUIT, "The prey slipped away");
-            ItoMoves.sound(player, player.m_20182_(), FightSounds.SHAVE, 1.4F, 0.6F);
-            ItoMoves.fx(player, DUST, ++seeds, player.m_20182_(), Vec3.f_82478_, 0, 0, 2.0, 0);
+            ItoMoves.sound(player, player.m_20182_(), AlloSounds.STEP, 1.2F, 1.1F);
+            ItoMoves.fx(player, DUST, ++seeds, player.m_20182_(), Vec3.f_82478_, 0, 0, 2.5, 0);
             s.scene = null;
             AlloServer.enter(player, sc.phase == AlloForm.EXTINCTION_BEAST ? AlloForm.BEAST : AlloForm.HYBRID, false);
             return;
@@ -1371,51 +1587,49 @@ public final class AlloMoves {
         Vec3 there = alive ? StyleCombat.middle(foe) : player.m_20182_();
         boolean beast = AlloScene.beastJaws(sc.phase, t);
         if (t == AlloForm.EX_RISING && sc.caught) {
-            blow(player, sc, AlloRules.EX_CHECK_DAMAGE, d, FightSounds.PUNCH_HEAVY);
-            ItoMoves.fx(player, DUST, ++seeds, foe.m_20182_(), Vec3.f_82478_, 0, 0, 1.4, 0);
+            blow(player, sc, AlloRules.EX_CHECK_DAMAGE, d, AlloSounds.HIT);
+            ItoMoves.fx(player, DUST, ++seeds, foe.m_20182_(), Vec3.f_82478_, 0, 0, 2.0, 0);
         } else if (t == AlloForm.EX_CATCH && sc.caught) {
-            blow(player, sc, AlloRules.EX_CATCH_DAMAGE, d, beast ? "piece.lord.bite" : "piece.dragon.bite");
-            ItoMoves.fx(player, BITE, ++seeds, there, d, beast ? 1 : 0, 0, beast ? 2.5 : 1.0, 0);
+            blow(player, sc, AlloRules.EX_CATCH_DAMAGE, d, null);
+            snap(player, there, d, beast, 1.0);
         } else if (t == AlloForm.EX_LANDING && sc.caught) {
             Vec3 floor = sc.landing != null ? sc.landing : ground(player, there);
-            blow(player, sc, AlloRules.EX_LANDING_DAMAGE, new Vec3(0.0, -1.0, 0.0), FightSounds.PUNCH_HEAVY);
-            ItoMoves.fx(player, CRACK, ++seeds, floor, d, 0, 0, 3.0, 0);
-            ItoMoves.fx(player, DUST, ++seeds, floor, Vec3.f_82478_, 0, 0, 2.5, 0);
-            ItoMoves.sound(player, floor, "piece.gura.crack", 1.8F, 0.85F);
-            ItoMoves.sound(player, floor, "piece.mochi.stomp", 2.0F, 0.6F);
+            blow(player, sc, AlloRules.EX_LANDING_DAMAGE, new Vec3(0.0, -1.0, 0.0), null);
+            broken(player, floor, d, 3.6, 0.7, AlloSounds.SLAM, 2.0F);
             quake(player, floor, 20.0, 0.5F, 10);
         } else if (t == AlloForm.EX_BEAST && sc.phase == AlloForm.EXTINCTION) {
             // the hybrid drops forward into the beast mid-hunt
-            ItoMoves.sound(player, player.m_20182_(), "piece.gura.rumble", 2.0F, 0.6F);
-            ItoMoves.sound(player, player.m_20182_(), "piece.lord.roar", 3.0F, 0.8F);
+            ItoMoves.sound(player, player.m_20182_(), AlloSounds.MORPH, 2.0F, 0.85F);
+            ItoMoves.sound(player, player.m_20182_(), AlloSounds.BELLOW, 3.0F, 1.05F);
+            ItoMoves.fx(player, DUST, ++seeds, player.m_20182_(), Vec3.f_82478_, 0, 0, 5.0, 0);
             ItoMoves.lightning(player, player.m_20182_().m_82520_(0.0, 5.0, 0.0));
         } else if (t == AlloForm.EX_SCOOP && sc.caught) {
-            blow(player, sc, AlloRules.EX_SCOOP_DAMAGE, new Vec3(0.0, 1.0, 0.0), "piece.lord.bite");
+            blow(player, sc, AlloRules.EX_SCOOP_DAMAGE, new Vec3(0.0, 1.0, 0.0), null);
+            snap(player, there, new Vec3(d.f_82479_, 0.0, d.f_82481_), true, 0.8);
         } else if (t == AlloForm.EX_TOSS) {
-            ItoMoves.sound(player, player.m_20182_(), FightSounds.WHOOSH_HEAVY, 2.0F, 0.5F);
+            ItoMoves.sound(player, player.m_20182_(), AlloSounds.TAIL, 2.2F, 0.75F);
         } else if (t == AlloForm.EX_LEAP) {
-            ItoMoves.fx(player, DUST, ++seeds, player.m_20182_(), Vec3.f_82478_, 0, 0, 5.0, 0);
-            ItoMoves.sound(player, player.m_20182_(), "piece.gura.quake", 2.0F, 0.7F);
+            ItoMoves.fx(player, DUST, ++seeds, player.m_20182_(), Vec3.f_82478_, 0, 0, 6.0, 0);
+            ItoMoves.sound(player, player.m_20182_(), AlloSounds.STEP, 2.4F, 0.75F);
             quake(player, player.m_20182_(), 24.0, 0.45F, 8);
         } else if (t == AlloForm.EX_AERIAL && sc.caught) {
-            blow(player, sc, AlloRules.EX_AERIAL_DAMAGE, d, "piece.lord.bite");
-            ItoMoves.fx(player, BITE, ++seeds, there, d, 1, 0, 2.5, 0);
+            blow(player, sc, AlloRules.EX_AERIAL_DAMAGE, d, null);
+            snap(player, there, d, true, 1.15);
         } else if (t == AlloForm.EX_IMPACT) {
             impact(player, sc, alive);
         } else if (t == AlloForm.EX_ROAR) {
             Vec3 head = player.m_20182_().m_82520_(0.0, 9.0, 0.0);
-            ItoMoves.sound(player, head, "piece.lord.roar", 4.0F, 0.6F);
-            ItoMoves.sound(player, player.m_20182_(), "piece.gura.rumble", 2.5F, 0.55F);
+            ItoMoves.sound(player, head, AlloSounds.BELLOW, 4.0F, 0.94F);
             ItoMoves.fx(player, ROAR_RING, ++seeds, head, d, 1, 0, 9.0, 0);
             ItoMoves.lightning(player, head);
             quake(player, player.m_20182_(), 40.0, 0.6F, 30);
         }
         for (int rush : AlloForm.EX_RUSHES) {
             if (t == rush - 6) {
-                ItoMoves.sound(player, player.m_20182_(), "piece.lord.roar", 2.5F, 0.9F);
+                ItoMoves.sound(player, player.m_20182_(), AlloSounds.STEP, 2.2F, 0.9F);
             } else if (t == rush && sc.caught) {
-                blow(player, sc, AlloRules.EX_RUSH_DAMAGE, d, FightSounds.PUNCH_HEAVY);
-                ItoMoves.fx(player, DUST, ++seeds, alive ? foe.m_20182_() : player.m_20182_(), Vec3.f_82478_, 0, 0, 2.2, 0);
+                blow(player, sc, AlloRules.EX_RUSH_DAMAGE, d, AlloSounds.HIT);
+                ItoMoves.fx(player, DUST, ++seeds, alive ? foe.m_20182_() : player.m_20182_(), Vec3.f_82478_, 0, 0, 3.0, 0);
                 quake(player, there, 20.0, 0.4F, 6);
             }
         }
@@ -1442,7 +1656,7 @@ public final class AlloMoves {
             place(player, foe, floor);
         }
         if (sc.caught) {
-            blow(player, sc, AlloRules.EX_IMPACT_DAMAGE, new Vec3(0.0, -1.0, 0.0), FightSounds.PUNCH_HEAVY);
+            blow(player, sc, AlloRules.EX_IMPACT_DAMAGE, new Vec3(0.0, -1.0, 0.0), null);
         }
         ShipStrikes.sphere(player, floor.m_82520_(0.0, 1.0, 0.0), AlloRules.CRATER, com.hexhaki.piece.fleet.ShipBlows.ULTIMATE_BLOW); // Extinction
         for (LivingEntity other : around(player, floor, AlloRules.CRATER, -2.0, 4.0)) {
@@ -1451,14 +1665,16 @@ public final class AlloMoves {
             }
             Vec3 way = LucciMoves.way(player, floor, StyleCombat.middle(other));
             Vec3 push = thrown(way, 6.0).m_82520_(0.0, 0.35, 0.0);
-            if (strike(player, other, AlloRules.CRATER_DAMAGE, push, Hit.Weight.HEAVY, way, true, FightSounds.PUNCH_HEAVY)) {
+            if (strike(player, other, AlloRules.CRATER_DAMAGE, push, Hit.Weight.HEAVY, way, true, null)) {
                 Knockdowns.knocked(other, push);
             }
         }
-        ItoMoves.fx(player, CRATER, ++seeds, floor, Vec3.f_82478_, 0, 0, AlloRules.CRATER, 200);
-        ItoMoves.fx(player, DUST, ++seeds, floor, Vec3.f_82478_, 0, 0, AlloRules.CRATER, 0);
-        ItoMoves.sound(player, floor, "piece.gura.deep_crack", 3.0F, 0.75F);
-        ItoMoves.sound(player, floor, "piece.kraken.slam", 3.0F, 0.6F);
+        if (close(player, floor) != null) {
+            ItoMoves.fx(player, CRATER, ++seeds, floor, Vec3.f_82478_, 0, 0, AlloRules.CRATER, 200);
+        } else {
+            ItoMoves.fx(player, RING, ++seeds, floor, new Vec3(0.0, -1.0, 0.0), 1, 0, AlloRules.CRATER * 0.7, 0); // brought down on nothing: the burst alone
+        }
+        ItoMoves.sound(player, floor, AlloSounds.FALL, 4.0F, 1.0F);
         ConquerorAura.exploded(player, (ServerLevel) player.m_9236_(), floor.m_82520_(0.0, 1.5, 0.0), AlloRules.CRATER);
         quake(player, floor, 48.0, 0.9F, 24);
     }

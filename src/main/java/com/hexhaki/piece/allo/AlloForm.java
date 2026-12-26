@@ -220,6 +220,9 @@ public final class AlloForm {
     /** The changes' roars: the jaws opening into the hybrid's (z_transform) and the beast's (n_transform) roar, measured off the jaw. */
     public static final int SHIFT_ROAR = 19;
     public static final int GROW_ROAR = 22;
+    /** And the ticks the new body bursts out of the old one: the ground feels its weight. */
+    public static final int SHIFT_BURST = 11;
+    public static final int GROW_BURST = 15;
 
     /** Extinction Event's moments (ticks from its start; the cue sheet's seconds times 20, rounded). */
     public static final int EX_RISING = 29;

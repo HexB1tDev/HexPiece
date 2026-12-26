@@ -32,14 +32,15 @@ public final class AlloKit extends FruitKit {
         "In either form, every blow that lands raises the ferocity, up to a quarter faster, far steadier on its feet and nearly a third"
             + " harder hitting at its height; an attack that meets nothing, or a few seconds out of the fight, wears it down.");
     public static final FruitMove BITES = new FruitMove("Predator's Bite", "[LMB]", 0, null,
-        "In either form, the attack button snaps the jaws: four bites in a row, the last one throwing the foe back.");
+        "In either form, the attack button snaps the jaws: four bites in a row, each stepping in on a foe just out of reach, the last one"
+            + " throwing it back.");
     // ------------------------------------------------------------------------------------------------------ the hybrid
     public static final FruitMove GRASP = new FruitMove("Predator's Grasp", "[X]", 0, "allo_grasp",
-        "A lunge that catches the first foe within 4.5 blocks in the jaws, shakes it and throws it. Held, it is carried up to 3"
-            + " seconds first; looking down smashes it into the ground.");
+        "A lunge, or a leap at a foe in the air, that seizes it in the jaws, shakes it and throws it into whoever stands beyond. Held, it"
+            + " is carried up to 3 seconds first; looking down smashes it into the ground.");
     public static final FruitMove WHIP = new FruitMove("Cretaceous Whiplash", "[C]", 0, "allo_whip",
         "One full turn of the body swings the tail round 4 blocks, sweeping every foe off its feet; C again within 0.7 seconds answers"
-            + " with an upward strike that launches whoever stands in front.");
+            + " with an upward strike that launches whoever stands in front, high enough for the Grasp to take it out of the air.");
     public static final FruitMove ROAR = new FruitMove("Tyrant's Roar", "[V]", 0, "allo_roar",
         "A roar in a cone of up to 15 blocks that staggers foes, drives them back and turns shots away. Held longer, it reaches"
             + " further; fully charged, it breaks a guard.");
@@ -64,8 +65,8 @@ public final class AlloKit extends FruitKit {
         "As the beast: V held draws breath; let go, a roar in every direction out to 22 blocks shakes the ground, staggering and"
             + " driving back everyone round it.");
     public static final FruitMove STAMPEDE = new FruitMove("Ancient Beast: Stampede", "[B]", 0, "allo_rush",
-        "As the beast: B held charges ahead for up to 3 seconds, carrying every foe caught on the snout; let go, or at its end, they"
-            + " are tossed high into the air.");
+        "As the beast: B held charges ahead for up to 3 seconds, through trees, carrying every foe caught on the snout; let go, or at its"
+            + " end, they are tossed high. Run into a wall, it crushes them against it.");
 
     public static final List<FruitMove> HUMAN = List.of(FORM, APEX, BEAST, EXTINCTION);
     public static final List<FruitMove> HYBRID = List.of(FORM, APEX, BITES, GRASP, WHIP, ROAR, CALIBUR, BEAST, EXTINCTION);

@@ -7233,5 +7233,170 @@
         "attenuation_distance": 24
       }
     ]
+  },
+  "piece.ryu.bite": {
+    "subtitle": "subtitles.hexhaki.piece.ryu.bite",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/ryu/bite1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/ryu/bite2",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.ryu.crunch": {
+    "subtitle": "subtitles.hexhaki.piece.ryu.crunch",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/ryu/crunch1",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "hexhaki:piece/ryu/crunch2",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "piece.ryu.tail": {
+    "subtitle": "subtitles.hexhaki.piece.ryu.tail",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/ryu/tail1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "hexhaki:piece/ryu/tail2",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.ryu.hit": {
+    "subtitle": "subtitles.hexhaki.piece.ryu.hit",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/ryu/hit1",
+        "volume": 0.9,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "hexhaki:piece/ryu/hit2",
+        "volume": 0.9,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.ryu.claw": {
+    "subtitle": "subtitles.hexhaki.piece.ryu.claw",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/ryu/claw1",
+        "volume": 0.9,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "hexhaki:piece/ryu/claw2",
+        "volume": 0.9,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.ryu.growl": {
+    "subtitle": "subtitles.hexhaki.piece.ryu.growl",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/ryu/growl1",
+        "volume": 0.9,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.ryu.growl_beast": {
+    "subtitle": "subtitles.hexhaki.piece.ryu.growl_beast",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/ryu/growl2",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "piece.ryu.roar": {
+    "subtitle": "subtitles.hexhaki.piece.ryu.roar",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/ryu/roar1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "hexhaki:piece/ryu/roar2",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.ryu.bellow": {
+    "subtitle": "subtitles.hexhaki.piece.ryu.bellow",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/ryu/bellow1",
+        "attenuation_distance": 96
+      },
+      {
+        "name": "hexhaki:piece/ryu/bellow2",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "piece.ryu.step": {
+    "subtitle": "subtitles.hexhaki.piece.ryu.step",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/ryu/step1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "hexhaki:piece/ryu/step2",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "piece.ryu.slam": {
+    "subtitle": "subtitles.hexhaki.piece.ryu.slam",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/ryu/slam",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.ryu.fall": {
+    "subtitle": "subtitles.hexhaki.piece.ryu.fall",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/ryu/fall",
+        "attenuation_distance": 112
+      }
+    ]
+  },
+  "piece.ryu.morph": {
+    "subtitle": "subtitles.hexhaki.piece.ryu.morph",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/ryu/morph",
+        "volume": 0.9,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "piece.ryu.back": {
+    "subtitle": "subtitles.hexhaki.piece.ryu.back",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/ryu/back",
+        "volume": 0.8,
+        "attenuation_distance": 32
+      }
+    ]
   }
 }

@@ -381,7 +381,7 @@ public final class QuakeArt {
      * radians so its outer edge stands off the ground ({@code y}), sunk {@code sunk} into it, {@code thick} deep: {@code top} its face's
      * colour, {@code side} what it is made of underneath.
      */
-    static void slab(FireMesh.Sink sink, double x, double y, double z, double a, double d, double half, double len, double tilt, double sunk, double thick,
+    public static void slab(FireMesh.Sink sink, double x, double y, double z, double a, double d, double half, double len, double tilt, double sunk, double thick,
                      int top, int side, int seed) {
         double rx = Math.cos(a);
         double rz = Math.sin(a);
