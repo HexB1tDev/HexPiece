@@ -115,6 +115,14 @@ Murakumogiri last ("literally only after everything else is done"), then "the fi
     decorations of one's own for this point.)
 29. (added 2026-12-26) "when [an island] is spotted, I want the partner to try to help out, just like yell, make a sound basically, and try to call the
     player to say like land, there's land over there, and pointing to where it is, like on the top deck of the ship."
+    (27 and 20, 2026-12-26: his pack arrived, HexPiece-Orchard-Fleet.zip, kept in input/orchard: Fleet (Pipit 20 x 8.5, Clover 30 x 14 with a lawn,
+    Kestrel 36 x 10, Crownwake 42 x 16), Models (116 furnishings, twelve fruit trees and double beds among them), Door_kits (oak, navy, shoji,
+    rosewood, single and double, with their clips), items.json, lang.json, resources. "This should include everything from doors to decorations, plants,
+    trees, benches. [...] I'll let you decide what to do with the new ships that are in there. I trust your judgment. So do what you think is best."
+    Decided, and told him: Pipit a small ship, Clover and Kestrel medium, Crownwake a flagship, chosen at the shipwright's, the ship keeping her name,
+    crew, health and chests; the present ships untouched; players only. The door system is written here (quick opening, Minecraft's sounds, collision,
+    used by spouses and children). Trees give a fruit item of their own kind. Places for guns and figureheads are added, his hulls have none. Right
+    after 1.8.5, before the rest of the list.)
 
 Done:
 - 1 (1.8.1): server/PoseGuard ends every repeating pose that nothing keeps (style/ClipLayers.keeper says what keeps which); the tap of the
@@ -134,3 +142,7 @@ Done:
 - 17 (1.8.4): LandingServer: two to four hands sail her, the party (3 to 8) comes up out of her hold one at a time once the gangway is down
   (DeckNav.below, one walk for all) and goes below again; fleet/Rail: a crew's places at the side, four at most, instead of one spot for all (the
   spinning); her look ahead with a quarter of the probes.
+- 2 (1.8.5): tools/will_anims.py Control: laid back, the head tipped over a shoulder, still; WillPoseTests holds it to that.
+- 11 (1.8.5): cosy/KneelScene and client/cosy/KneelFx: HOMAGE, COWER and HUDDLE drawn with the jointed body of the scenes; children sit.
+- 16 (1.8.5): npc/Walk: SWAGGER is men's alone, ARM_OUT of every woman's walk at most 2.5; six new walks of hers.
+- 13, the first half (1.8.5): men's walks and stances. Still to do: men stepping between danger and the women and children.

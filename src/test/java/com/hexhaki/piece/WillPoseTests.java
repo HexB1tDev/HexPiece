@@ -28,7 +28,7 @@ import java.util.regex.Pattern;
 
 /**
  * How each will holds the Conqueror's Haki, lets it go and taps it: every clip there, no leg in it, upright, no arm jumping, the hold's loop
- * closed, no two wills alike, Control's head lolling right over while the rest of it hangs still; the first-person hand with each, shown at
+ * closed, no two wills alike, Control laid back with its head tipped over one shoulder and hardly a stir; the first-person hand with each, shown at
  * all (the hand is moved only for the clips the fruits' layer plays); and the tap's gust: whom it reaches when, and its drawing's budget.
  */
 public final class WillPoseTests {
@@ -115,7 +115,7 @@ public final class WillPoseTests {
         }
     }
 
-    /** No will holds it as another does; Control's is a puppet's. */
+    /** No will holds it as another does; Control's is laid back, the head over one shoulder, still. */
     static void apart() throws Exception {
         for (String part : new String[] {"charge", "release", "tap"}) {
             int at = part.equals("charge") ? 160 : 12;
@@ -141,7 +141,12 @@ public final class WillPoseTests {
             least = Math.min(least, held.get(t).get("head.roll"));
             most = Math.max(most, held.get(t).get("head.roll"));
         }
-        Check.that(least < -25.0 && most > 25.0, "Control: held full, its head lolls from one shoulder right over to the other (" + least + " to " + most + ")");
+        Check.that(least > 18.0 && most < 36.0, "Control: held full, its head stays tipped over the one shoulder (" + least + " to " + most + ")");
+        for (int t = 161; t <= 200; t++) {
+            for (String channel : held.get(t).keySet()) {
+                Check.that(Math.abs(held.get(t).get(channel) - held.get(t - 1).getOrDefault(channel, 0.0)) < 1.0, "Control: hardly a stir (" + channel + " at " + t + ")");
+            }
+        }
         List<Map<String, Double>> king = beats(WillClips.clip(ConquerorWill.KING, "charge"));
         for (int t = 21; t <= 200; t++) {
             Check.that(Math.abs(king.get(t).get("rightArm.pitch") - king.get(t - 1).get("rightArm.pitch")) < 1.0, "King: never a tremor (" + t + ")");

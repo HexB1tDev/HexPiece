@@ -10,6 +10,8 @@
  */
 package com.hexhaki.piece.client.npc;
 
+import com.hexhaki.piece.client.cosy.KneelFx;
+import com.hexhaki.piece.cosy.KneelScene;
 import com.hexhaki.piece.npc.Gesture;
 import com.hexhaki.piece.npc.GesturePose;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -37,7 +39,16 @@ class GestureModel<T extends LivingEntity> extends PlayerModel<T> {
         }
         float age = (float) ((body.m_9236_().m_46467_() - start) & 0x3FFFFFFF) + partial;
         float at = gesture.shown(Math.max(0.0F, age));
-        float[][] now = at < 0.0F ? null : GesturePose.pose(gesture, at, body instanceof com.hexhaki.piece.npc.Civilian who && who.female());
+        boolean grown = body instanceof com.hexhaki.piece.npc.Civilian;
+        // (a grown-up goes down to the ground from their feet, as client/cosy/KneelFx draws them)
+        float[][] now = at < 0.0F ? null : grown && KneelScene.is(gesture) ? GesturePose.pose(Gesture.NONE, 0.0F)
+            : GesturePose.pose(gesture, at, grown && ((com.hexhaki.piece.npc.Civilian) body).female());
+        float free = grown && now != null ? KneelFx.free(body, partial) : 1.0F;
+        if (free < 1.0F) {
+            for (float[] part : now) {
+                part[StylePoser.WEIGHT] *= free;
+            }
+        }
         return GestureFade.of(body, gesture, start, now, partial);
     }
 

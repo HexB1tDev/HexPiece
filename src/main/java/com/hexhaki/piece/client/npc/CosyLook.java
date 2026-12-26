@@ -78,6 +78,11 @@ public final class CosyLook {
         return fighter.faction() == Faction.MARINE ? 1 : 0;
     }
 
+    /** Whether they are a woman, by the look they were born with. */
+    public static boolean woman(LivingEntity body) {
+        return OwnBody.of(body).woman();
+    }
+
     public static Build build(LivingEntity body) {
         return OwnBody.of(body).build();
     }

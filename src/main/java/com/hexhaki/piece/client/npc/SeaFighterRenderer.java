@@ -164,7 +164,9 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
     @Override
     public void m_7392_(SeaFighter fighter, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
         SwimWear.towel(fighter, partial, pose, buffers, light);
-        if (!com.hexhaki.piece.client.cosy.SoloFx.draws(fighter, partial, pose, buffers, light)) {
+        if (!com.hexhaki.piece.client.cosy.SoloFx.draws(fighter, partial, pose, buffers, light)
+            && !(fighter.shownMove() == null && !fighter.shownClash() && fighter.shownSword() == SwordAnims.NONE
+            && com.hexhaki.piece.client.cosy.KneelFx.draws(fighter, partial, pose, buffers, light))) {
             this.drawn(fighter, yaw, partial, pose, buffers, light);
         } else if (this.m_6512_(fighter)) {
             this.m_7649_(fighter, fighter.m_5446_(), pose, buffers, light);
@@ -179,11 +181,12 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
             super.m_7392_(fighter, yaw, partial, pose, buffers, light);
             return;
         }
-        float[][] p = shown.anim() == GESTURE ? GesturePose.pose(fighter.gesture(), shown.tick(), fighter.female()) : StylePoser.sample(shown.animation(), shown.tick());
+        float[][] p = shown.anim() == GESTURE ? GesturePose.pose(com.hexhaki.piece.cosy.KneelScene.is(fighter.gesture())
+            ? Gesture.NONE : fighter.gesture(), shown.tick(), fighter.female()) : StylePoser.sample(shown.animation(), shown.tick());
         if (shown.anim() == GESTURE) {
             p = GestureFade.of(fighter, fighter.gesture(), fighter.gestureStart(), p, partial);
         }
-        float out = held(shown);
+        float out = held(shown) * (shown.anim() == GESTURE ? com.hexhaki.piece.client.cosy.KneelFx.free(fighter, partial) : 1.0F);
         for (float[] part : p) {
             part[StylePoser.WEIGHT] *= out;
         }

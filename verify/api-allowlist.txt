@@ -1184,3 +1184,4 @@ M net/minecraft/world/entity/item/ItemEntity <init> (Lnet/minecraft/world/level/
 M net/minecraft/world/item/ItemStack m_41782_ ()Z   # [srg] hasTag: joined.tsrg cfz "u ()Z m_41782_" (yarn hasNbt): a stack with data of its own is not cooked
 M net/minecraft/world/item/Item m_41393_ (Lnet/minecraft/world/item/Item;)I   # [srg] getId (static): joined.tsrg cfu "a (Lcfu;)I m_41393_" (yarn getRawId): which dish flies
 M net/minecraft/world/item/Item m_41445_ (I)Lnet/minecraft/world/item/Item;   # [srg] byId (static): joined.tsrg cfu "b (I)Lcfu; m_41445_" (yarn byRawId): the same dish on the client
+M net/minecraft/client/renderer/entity/LivingEntityRenderer m_115338_ (Lnet/minecraft/world/entity/LivingEntity;F)I   # [srg] getOverlayCoords: joined.tsrg fpz "c (Lbfz;F)I m_115338_" static; yarn LivingEntityRenderer.getOverlay(LivingEntity entity, float whiteOverlayProgress): the flush over a body that was hit (client/cosy/KneelFx)

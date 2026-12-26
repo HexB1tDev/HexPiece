@@ -113,6 +113,7 @@ final class OwnBody {
         if (free) {
             gait(body, own).pose(swing, Math.min(1.0F, amount), POSE);
             if (POSE[Walk.WEIGHT] > 0.0F) {
+                POSE[Walk.HAND] *= (own.id.hashCode() & 1) == 0 ? 1.0F : -1.0F; // whichever hand is theirs
                 walk(model, POSE);
                 sway = POSE[Walk.HIPS];
             }
@@ -151,6 +152,8 @@ final class OwnBody {
         eased.f_104203_ -= now.stance().ease * 2.4F * RAD * into;
         eased.f_104205_ += out * now.stance().ease * 1.1F * RAD * into;
         eased.f_104204_ += out * now.stance().ease * 3.0F * RAD * into;
+        model.f_102813_.f_104205_ += now.stance().feet * RAD * into;
+        model.f_102814_.f_104205_ -= now.stance().feet * RAD * into;
         model.f_102808_.f_104205_ += now.stance().tilt * side * RAD * into;
         model.f_102808_.f_104203_ += now.stance().down * RAD * into;
         return hips + (float) Math.sin(age * 0.045F) * 0.18F * into;
@@ -181,6 +184,7 @@ final class OwnBody {
         model.f_103376_.m_104315_(model.f_102814_);
     }
 
+    /** {@code p} (npc/Walk) onto the parts; a hand with something of its own to do is the left one when {@link Walk#HAND} is less than 0. */
     private static void walk(PlayerModel<?> model, float[] p) {
         ModelPart torso = model.f_102810_;
         ModelPart right = model.f_102811_;
@@ -200,6 +204,14 @@ final class OwnBody {
             arm.f_104205_ += side * p[Walk.ARM_OUT] * RAD;
             arm.f_104204_ += twist - side * (set < 0.0F ? 34.0F : 0.0F) * gather * RAD;
             arm.f_104205_ -= side * (set > 0.0F ? 24.0F : 0.0F) * gather * RAD;
+            arm.f_104205_ -= side * p[Walk.ARM_IN] * Math.min(1.0F, Math.max(0.0F, -arm.f_104203_ / 0.42F)) * RAD; // ahead, and in across them
+            float busy = Math.max(0.0F, side * p[Walk.HAND]);
+            if (busy > 0.0F) {
+                float[] turn = {p[Walk.HAND_TURN], side * p[Walk.HAND_TURN + 1], side * p[Walk.HAND_TURN + 2]};
+                arm.f_104203_ += (turn[0] * RAD + arm.f_104203_ * 0.12F - arm.f_104203_) * busy;
+                arm.f_104204_ += (turn[1] * RAD + twist - arm.f_104204_) * busy;
+                arm.f_104205_ += (turn[2] * RAD - arm.f_104205_) * busy;
+            }
         }
         model.f_102813_.f_104203_ *= p[Walk.LEGS];
         model.f_102814_.f_104203_ *= p[Walk.LEGS];

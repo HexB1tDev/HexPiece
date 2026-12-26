@@ -47,7 +47,7 @@ public final class StandShots {
         List<Future<BufferedImage>> drawn = new ArrayList<>();
         for (int i = 4; i < args.length; i++) {
             String[] shot = args[i].split(":");
-            drawn.add(pool.submit((Callable<BufferedImage>) () -> shot[0].equals("play") ? play(args[3], shot, w, h) : shot[0].equals("solo") ? solo(args[3], shot, w, h) : shot[0].equals("duo") ? duo(args[3], shot, w, h) : shot[0].equals("film") ? film(args[3], shot, w, h) : shot[0].equals("dance") ? dance(args[3], shot, w, h) : shot[0].equals("cradle") ? cradle(shot, w, h) : carry(args[3], shot, w, h)));
+            drawn.add(pool.submit((Callable<BufferedImage>) () -> shot[0].equals("play") ? play(args[3], shot, w, h) : shot[0].equals("solo") ? solo(args[3], shot, w, h) : shot[0].equals("kneel") ? kneel(args[3], shot, w, h) : shot[0].equals("duo") ? duo(args[3], shot, w, h) : shot[0].equals("film") ? film(args[3], shot, w, h) : shot[0].equals("dance") ? dance(args[3], shot, w, h) : shot[0].equals("cradle") ? cradle(shot, w, h) : carry(args[3], shot, w, h)));
         }
         pool.shutdown();
         if (out.endsWith("/")) {
@@ -292,6 +292,30 @@ public final class StandShots {
         }
         one(to, who, her, c, legs, t);
         com.hexhaki.piece.cosy.DuoProps.draw(what, t, her.seed, far, high, c, paint);
+        return to.image();
+    }
+
+    /** One down on the ground (cosy/KneelScene): {@code kneel:GESTURE:tick:YAW/PITCH/OFF:LOOK}. */
+    static BufferedImage kneel(String look, String[] a, int w, int h) throws Exception {
+        People.Canvas to = new People.Canvas(w, h, 2);
+        to.sky(0x8FBCE6, 0xDDEBF3);
+        String who = a.length > 4 ? a[4] : look;
+        People.Body her = PeopleShots.body(who);
+        double[] c = new double[CosyScene.CHANNELS];
+        double[] legs = new double[CosyStand.LEGS];
+        com.hexhaki.piece.npc.Gesture what = com.hexhaki.piece.npc.Gesture.valueOf(a[1]);
+        com.hexhaki.piece.cosy.KneelScene.at(what, her.woman, Double.parseDouble(a[2]), 1.0, her.seed, her.wide(), her.tall(), c, legs);
+        String[] view = a[3].split("/");
+        double y = Math.toRadians(Double.parseDouble(view[0]));
+        double p = Math.toRadians(Double.parseDouble(view[1]));
+        double off = view.length > 2 ? Double.parseDouble(view[2]) : 3.0;
+        to.aim(new double[] {Math.sin(y) * Math.cos(p) * off, 0.7 + Math.sin(p) * off, -Math.cos(y) * Math.cos(p) * off}, new double[] {0.0, 0.7, 0.0}, 42.0);
+        for (int x = -6; x < 6; x++) {
+            for (int z = -6; z < 6; z++) {
+                to.quad(new double[][] {{x, 0, z}, {x + 1, 0, z}, {x + 1, 0, z + 1}, {x, 0, z + 1}}, null, null, (x + z & 1) == 0 ? 0xA98A5E : 0x9F8055, false);
+            }
+        }
+        one(to, who, her, c, legs, Double.parseDouble(a[2]));
         return to.image();
     }
 

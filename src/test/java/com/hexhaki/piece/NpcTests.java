@@ -185,6 +185,31 @@ public final class NpcTests {
             Check.near(still, 0.0, 1e-4, walk + ": standing still, nothing of it");
             Check.near(com.hexhaki.piece.npc.Walk.weight(1.0F), 0.0, 1e-4, "at a run nothing of it");
         }
+        // a woman's arms are close by her, whatever her temper; a man never creeps
+        java.util.Set<com.hexhaki.piece.npc.Walk> hers = new java.util.HashSet<>();
+        java.util.Set<com.hexhaki.piece.npc.Walk> his = new java.util.HashSet<>();
+        for (com.hexhaki.piece.npc.SeaTalk.Temper temper : com.hexhaki.piece.npc.SeaTalk.Temper.values()) {
+            for (int seed = 0; seed < 400 && temper.speaker != com.hexhaki.piece.npc.SeaTalk.Speaker.CHILD; seed++) {
+                hers.add(com.hexhaki.piece.npc.Walk.of(temper, seed, true));
+                his.add(com.hexhaki.piece.npc.Walk.of(temper, seed, false));
+            }
+        }
+        for (com.hexhaki.piece.npc.Walk walk : hers) {
+            for (float swing = 0.0F; swing < 80.0F; swing += 0.25F) {
+                walk.pose(swing, 0.42F, out);
+                Check.that(out[com.hexhaki.piece.npc.Walk.ARM_OUT] <= 2.5F, walk + ": her arms are close by her");
+                Check.that(out[com.hexhaki.piece.npc.Walk.LEAN] <= 2.5F, walk + ": she does not stoop");
+                Check.that(out[com.hexhaki.piece.npc.Walk.HAND] >= 0.0F && out[com.hexhaki.piece.npc.Walk.HAND] <= 1.0F, walk + ": how far the hand is there");
+            }
+        }
+        for (com.hexhaki.piece.npc.Walk walk : his) {
+            walk.pose(3.0F, 0.42F, out);
+            Check.that(out[com.hexhaki.piece.npc.Walk.HEAD_DOWN] <= 0.0F && out[com.hexhaki.piece.npc.Walk.LEAN] <= 2.0F, walk + ": his back is straight and his chin up");
+        }
+        Check.that(hers.size() >= 10 && his.size() >= 7, "many walks (" + hers.size() + " hers, " + his.size() + " his)");
+        java.util.Set<com.hexhaki.piece.npc.Walk> both = new java.util.HashSet<>(hers);
+        both.retainAll(his);
+        Check.that(both.size() <= 2, "hers are not his (" + both + ")");
         for (com.hexhaki.piece.npc.SeaTalk.Temper temper : com.hexhaki.piece.npc.SeaTalk.Temper.values()) {
             java.util.Set<com.hexhaki.piece.npc.Walk> seen = new java.util.HashSet<>();
             for (int seed = 0; seed < 40; seed++) {
@@ -443,7 +468,11 @@ public final class NpcTests {
                 }
             }
         }
-        Check.that(hers.size() == com.hexhaki.piece.npc.Stance.values().length && his.size() == 2, "hers and his: " + hers + his);
+        Check.that(hers.size() >= 5 && his.size() >= 4, "hers and his: " + hers + his);
+        for (com.hexhaki.piece.npc.Stance stance : com.hexhaki.piece.npc.Stance.values()) {
+            Check.that(hers.contains(stance) || his.contains(stance), "somebody stands so: " + stance);
+            Check.that(!his.contains(stance) || Math.abs(stance.hips) <= 0.75F && stance.down < 0.0F, "a man stands square, his chin up: " + stance);
+        }
         Check.that(standing[0] > standing[1] && standing[1] > 0 && standing[0] < 60 * 4000 * 0.85, "not all the time: " + standing[0] + ", " + standing[1]);
         for (com.hexhaki.piece.npc.Stance stance : com.hexhaki.piece.npc.Stance.values()) {
             float[] arm = stance.arm(true, false);

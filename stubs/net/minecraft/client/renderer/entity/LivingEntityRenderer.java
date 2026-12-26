@@ -9,5 +9,6 @@ public abstract class LivingEntityRenderer<T extends net.minecraft.world.entity.
         net.minecraft.client.renderer.MultiBufferSource buffers, int light) { throw new UnsupportedOperationException(); }
     /** getFlipDegrees (4.1.75: the White Reaper dies on his face, not tipped on his side) */ protected float m_6441_(T entity) { throw new UnsupportedOperationException(); }
     /** scale: how big it is drawn, about its feet */ protected void m_7546_(T entity, com.mojang.blaze3d.vertex.PoseStack pose, float partialTicks) { throw new UnsupportedOperationException(); }
+    /** getOverlayCoords (1.8.5: the flush of a hit over a body drawn by cosy/KneelFx) */ public static int m_115338_(net.minecraft.world.entity.LivingEntity entity, float white) { throw new UnsupportedOperationException(); }
     /** addLayer */ public final boolean m_115326_(net.minecraft.client.renderer.entity.layers.RenderLayer<T, M> layer) { throw new UnsupportedOperationException(); }
 }

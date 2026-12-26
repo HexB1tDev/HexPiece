@@ -90,7 +90,8 @@ public final class CivilianRenderer extends HumanoidMobRenderer<Civilian, Player
     public void m_7392_(Civilian civilian, float yaw, float partial, com.mojang.blaze3d.vertex.PoseStack pose,
                         net.minecraft.client.renderer.MultiBufferSource buffers, int light) {
         SwimWear.towel(civilian, partial, pose, buffers, light);
-        if (!com.hexhaki.piece.client.cosy.SoloFx.draws(civilian, partial, pose, buffers, light)) {
+        if (!com.hexhaki.piece.client.cosy.SoloFx.draws(civilian, partial, pose, buffers, light)
+            && !com.hexhaki.piece.client.cosy.KneelFx.draws(civilian, partial, pose, buffers, light)) {
             this.posed(civilian, yaw, partial, pose, buffers, light);
         } else if (this.m_6512_(civilian)) {
             this.m_7649_(civilian, civilian.m_5446_(), pose, buffers, light);

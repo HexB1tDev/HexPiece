@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":[" P ","MBM","PPP"],"key":{"B":{"item":"minecraft:item_frame"},"M":{"item":"minecraft:tripwire_hook"},"P":{"item":"minecraft:oak_planks"}},"result":{"item":"hexhaki:grove_key_rail","count":1}}

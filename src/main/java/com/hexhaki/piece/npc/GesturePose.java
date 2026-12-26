@@ -792,17 +792,17 @@ public final class GesturePose {
                 legs = true;
             }
             case COWER -> {
-                // on the knees, bent low, both arms over the head, shaking all over
-                p[BODY][Y] = KNEEL;
-                p[BODY][PITCH] = -31.0F + 0.8F * shake;
+                // a child: sat down where it stands, both arms over the head, shaking all over (a grown-up is on the knees: cosy/KneelScene)
+                p[BODY][Y] = SIT;
+                p[BODY][PITCH] = -7.0F + 0.8F * shake;
                 p[BODY][ROLL] = 0.8F * shake;
                 arm(p, RIGHT_ARM, -159.0F + 2.0F * shake, -27.0F, 0.0F);
                 arm(p, LEFT_ARM, -159.0F - 2.0F * shake, 27.0F, 0.0F);
-                p[HEAD][PITCH] = 27.0F + 1.2F * shake;
-                p[RIGHT_LEG][PITCH] = 55.0F;
-                p[LEFT_LEG][PITCH] = 55.0F;
-                p[RIGHT_LEG][ROLL] = 3.0F;
-                p[LEFT_LEG][ROLL] = -3.0F;
+                p[HEAD][PITCH] = 22.0F + 1.2F * shake;
+                p[RIGHT_LEG][PITCH] = -82.0F;
+                p[LEFT_LEG][PITCH] = -82.0F;
+                p[RIGHT_LEG][YAW] = 9.0F;
+                p[LEFT_LEG][YAW] = -9.0F;
                 legs = true;
             }
             case MOURN -> {

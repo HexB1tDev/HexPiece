@@ -29,6 +29,7 @@ final class Kid {
     double yaw;
     float swing;
     float amount;
+    com.hexhaki.piece.npc.Gesture gesture;
 
     Kid(int look, double days) {
         this.look = look;
@@ -73,6 +74,16 @@ final class Kid {
         parts[5].f_104203_ = (float) Math.cos(s + Math.PI) * 1.4F * this.amount;
         parts[2].f_104205_ = 0.05F;
         parts[3].f_104205_ = -0.05F;
+        float[][] g = this.gesture == null ? null : com.hexhaki.piece.npc.GesturePose.pose(this.gesture, (float) t);
+        if (g != null) {
+            for (int i = 0; i < 5; i++) {
+                ModelPart part = parts[i == 0 ? 0 : i + 1];
+                float w = g[i + 1][7];
+                part.f_104203_ += (float) ((Math.toRadians(g[i + 1][3]) - part.f_104203_) * w);
+                part.f_104204_ += (float) ((Math.toRadians(g[i + 1][4]) - part.f_104204_) * w);
+                part.f_104205_ += (float) ((Math.toRadians(g[i + 1][5]) - part.f_104205_) * w);
+            }
+        }
         float[] p = new float[ChildPose.PARTS * ChildPose.CHANNELS];
         int seed = this.look * 37 + 5;
         double roll = 0.0;
@@ -100,6 +111,11 @@ final class Kid {
             f.move(0.0, -ChildPose.seat(this.limbs) * this.size, 0.0);
         }
         f.size(this.size, this.size, this.size);
+        if (g != null) {
+            float w = g[0][7];
+            f.turnDeg(1, -this.yaw).move(0.0, g[0][1] * w * (g[0][1] < 0.0F ? this.limbs : 1.0F), 0.0).move(0.0, 0.7, 0.0).turnDeg(2, -g[0][5] * w)
+                .turnDeg(0, -g[0][3] * w).move(0.0, -0.7, 0.0).turnDeg(1, this.yaw);
+        }
         if (does == Does.LIES) {
             f.move(-head[0] * (eyes - 0.1), 0.0, -head[1] * (eyes - 0.1));
             double turn = head[0] < -0.5 ? 0.0 : head[0] > 0.5 ? 180.0 : head[1] > 0.5 ? 90.0 : 270.0;
@@ -149,7 +165,9 @@ final class Kid {
         to.sky(0x7FB8E6, 0xD6ECF5);
         Kid kid = new Kid(Integer.parseInt(shot[3]), PeopleShots.arg(shot, 5, 0.0));
         double view = Math.toRadians(PeopleShots.arg(shot, 4, 35.0));
-        Does does = Does.valueOf(shot[1]);
+        boolean stands = java.util.Arrays.stream(Does.values()).anyMatch(d -> d.name().equals(shot[1]));
+        Does does = stands ? Does.valueOf(shot[1]) : Does.STANDS;
+        kid.gesture = stands ? null : com.hexhaki.piece.npc.Gesture.valueOf(shot[1]);
         double t = PeopleShots.arg(shot, 2, 0.0);
         kid.swing = (float) PeopleShots.arg(shot, 7, 0.0);
         kid.amount = (float) PeopleShots.arg(shot, 8, 0.0);

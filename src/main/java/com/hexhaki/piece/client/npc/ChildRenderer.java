@@ -105,6 +105,9 @@ public final class ChildRenderer extends HumanoidMobRenderer<Child, PlayerModel<
         GestureModel.pose = GestureModel.of(child, child.gesture(), child.gestureStart(), partial);
         try {
             if (GestureModel.pose != null) {
+                if (GestureModel.pose[0][1] < 0.0F) {
+                    GestureModel.pose[0][1] *= model.limbs; // let down no further than its own legs are long
+                }
                 GestureModel.turn(pose, GestureModel.pose, child, partial); // what it makes of a power it sees (server/PowerTalk)
             }
             super.m_7392_(child, yaw, partial, pose, buffers, light);

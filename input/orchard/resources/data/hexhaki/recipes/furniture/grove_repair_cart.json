@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":[" P ","MBM","PPP"],"key":{"B":{"item":"minecraft:crafting_table"},"M":{"item":"minecraft:minecart"},"P":{"item":"minecraft:oak_planks"}},"result":{"item":"hexhaki:grove_repair_cart","count":1}}

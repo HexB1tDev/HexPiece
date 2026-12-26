@@ -19,8 +19,8 @@ The wills:
 - good, the protector: one arm barring the way to whoever stands behind, a fist on the heart; both palms thrown out before them all;
 - strength: the fists pressed knuckle to knuckle, shaking with the force of it; torn apart, both arms flexed;
 - king: the arms folded, the chin high, never a tremor; one arm swept out over everybody;
-- control: a puppet on its own strings, the forearms hanging dead from raised elbows, the head lolling, tugged up jerk by jerk; then the hands
-  are the ones that hold the strings;
+- control: laid back, the arms hanging loose, the head rolled over one shoulder and tipped to the other, dead still; let go, both hands turn
+  outward at the hips, no more than that;
 - freedom: the hands behind the head, swaying in the wind; both arms flung to the sky, laughing;
 - fury: the head held in both hands, shaking to burst; the arms torn down and back, roaring;
 - ambition: the arms opening slowly to take in the world, laughing; one hand reaching up for it, closing, drawn in to the chest.
@@ -396,46 +396,34 @@ class King(Will):
 
 
 class Control(Will):
-    TUGS = (34, 66, 98, 130)
-    slack = pose(arm((0.62, -0.72, 0.3), (0.05, -0.99, 0.12)), arm((0.45, -0.86, 0.25), (0.02, -0.99, 0.12)), head=(27, 0, 20), bend=4, side=4)
-    hung = pose(arm((0.86, 0.46, 0.22), (0.05, -0.99, 0.1)), arm((0.98, 0.1, 0.16), (0.02, -0.99, 0.1)), head=(3, 0, -31), bend=-2, side=-6)
-    drawn = pose(arm((0.7, 0.68, 0.2), (0.3, 0.1, 0.94)), arm((0.78, 0.6, 0.2), (0.3, 0.1, 0.94)), head=(18, 0, -8), bend=-5)
-    burst = pose(arm((0.72, -0.05, 0.7), (-0.05, 0.22, 0.97)), head=(12, 0, 24), bend=0)
-    over = pose(arm((0.78, 0.06, 0.62), (-0.12, 0.3, 0.95)), head=(14, 0, 33), bend=0)
-    pulled = pose(arm((0.46, -0.72, 0.52), (-0.16, 0.12, 0.98)), head=(17, 0, 36), bend=0)
-    easy = pose(arm((0.2, -0.95, 0.2), (0.05, -0.99, 0.1)), head=(24, 0, 12), bend=3)
+    # one who need not lift a finger: laid back, the head tipped over to a shoulder, the eyes down on everybody; hardly anything moves
+    brow = pose(arm((0.14, -0.98, 0.04), (0.08, -0.98, 0.16)), head=(17, 0, 0), bend=2)
+    full = pose(arm((0.3, -0.94, -0.14), (0.36, -0.78, 0.5)), arm((0.24, -0.96, -0.12), (0.16, -0.97, 0.14)), head=(-9, 0, 27), bend=-9, side=-2)
+    drawn = pose(arm((0.2, -0.97, 0.06), (0.1, -0.86, 0.5)), arm((0.18, -0.98, 0.04), (0.1, -0.93, 0.35)), head=(10, 0, 8), bend=1)
+    burst = pose(arm((0.62, -0.76, -0.16), (0.72, -0.5, 0.48)), arm((0.56, -0.8, -0.16), (0.64, -0.62, 0.44)), head=(-12, 0, -20), bend=-9)
+    over = pose(arm((0.68, -0.7, -0.2), (0.8, -0.4, 0.44)), arm((0.62, -0.76, -0.2), (0.72, -0.52, 0.44)), head=(-14, 0, -27), bend=-10)
+    easy = pose(arm((0.2, -0.97, 0.0), (0.12, -0.96, 0.22)), head=(-4, 0, -12), bend=-3)
     tremble = 0.0
     stop = 30
-    lift = pose(arm((0.7, -0.62, 0.36), (0.12, -0.96, 0.25)), arm((0.1, -0.99, 0.0), (0.05, -0.99, 0.12)), head=(6, 0, 14), bend=0)
-    ready = pose(arm((0.92, 0.16, 0.36), (0.02, -0.98, 0.18)), arm((0.1, -0.99, 0.0), (0.05, -0.99, 0.12)), head=(10, 0, 30), bend=0)
-    tapped = pose(arm((0.62, -0.02, 0.78), (0.0, 0.42, 0.9)), arm((0.1, -0.99, 0.0), (0.05, -0.99, 0.12)), head=(6, 0, 36), bend=-2)
-    settled = pose(arm((0.7, 0.05, 0.7), (-0.05, 0.16, 0.98)), arm((0.1, -0.99, 0.0), (0.05, -0.99, 0.12)), head=(8, 0, 40), bend=-2)
+    ready = pose(arm((0.16, -0.98, -0.06), (0.1, -0.5, 0.86)), arm((0.16, -0.98, 0.0), (0.08, -0.98, 0.16)), head=(4, 0, 9), bend=1)
+    tapped = pose(arm((0.3, -0.84, 0.44), (0.34, 0.14, 0.93)), arm((0.24, -0.96, -0.08), (0.14, -0.98, 0.12)), head=(-6, 0, 24), bend=-7)
+    settled = pose(arm((0.32, -0.88, 0.32), (0.4, 0.02, 0.91)), arm((0.24, -0.96, -0.08), (0.14, -0.98, 0.12)), head=(-8, 0, 28), bend=-8)
 
     def charge(self, t):
-        # tugged up by its strings, one jerk after another, dead still between them; the forearms swing from the elbows after each
-        up = 0.0
-        swing = 0.0
-        loll = 0.0
-        for i, at in enumerate(self.TUGS):
-            d = t - at
-            if d > 0:
-                up += 0.25 * out(d / 3.0)
-                k = math.exp(-d / 11.0) * (1 - smooth((t - FULL + 12) / 12.0))
-                swing += (1 if i % 2 == 0 else -1) * math.sin(d * 0.55) * k
-                loll += (1 if i % 2 == 0 else -1) * 16.0 * out(d / 2.0) * (1 - smooth((d - 6) / 18.0))
-        q = mix(REST, mix(self.slack, self.hung, up), smooth(t / 9.0))
-        q = nudge(q, rf=(0.35 * swing, 0, 0.3 * swing), lf=(-0.3 * swing, 0, 0.35 * swing), head=(0, 0, loll))
-        if t > FULL:  # hung: only the head still turns over, and the hands sway
-            k = 0.5 - 0.5 * math.cos(2 * math.pi * (t - FULL) / LOOP)
-            sway = math.sin(2 * math.pi * (t - FULL) / LOOP)
-            q = nudge(q, rf=(0.1 * sway, 0, 0.12 * sway), lf=(-0.08 * sway, 0, 0.1 * sway), head=(9 * k, 0, 62 * k), side=5 * k)
+        # the brow low; then slowly laid back, the head rolled up over one shoulder and tipped to the other, and there it stays
+        s = smooth((min(t, FULL) - 14) / 96.0)
+        q = mix(self.brow, self.full, s)
+        q = mix(REST, q, smooth(t / 8.0))
+        over = math.sin(math.pi * max(0.0, min(1.0, (t - 22) / 62.0)))  # to the far shoulder first
+        q = nudge(q, head=(-4.0 * over, 0, -24.0 * over))
+        if t > FULL:
+            breath = 0.5 - 0.5 * math.cos(2 * math.pi * (t - FULL) / LOOP)
+            q = nudge(q, rf=(0.02 * breath, 0.05 * breath, 0), bend=-1.0 * breath, head=(-1.0 * breath, 0, 5.0 * breath))
         return q
 
     def after(self, t):
-        # the hands hold the strings now: played once, one after the other, then drawn down, never a tremble
-        play = math.sin(min(t, 14) * 0.9) * (1 - smooth((t - 9) / 5.0))
-        q = nudge(self.over, rf=(0, 0.24 * play, 0), lf=(0, -0.24 * play, 0))
-        return mix(q, self.pulled, smooth((t - 10) / 7.0))
+        # dead still, only the head sinks a little further over
+        return nudge(self.over, head=(0, 0, -5.0 * smooth(t / 16.0)))
 
 
 class Freedom(Will):
@@ -617,7 +605,7 @@ TELL = {
     "good": "the protector: an arm barring the way to whoever stands behind, a fist on the heart; both palms thrown out before them",
     "strength": "the fists pressed knuckle to knuckle, shaking; torn apart, both arms flexed",
     "king": "the arms folded, the chin high, never a tremor; one arm swept out over everybody",
-    "control": "a puppet on its own strings, tugged up jerk by jerk, the head lolling; then its hands hold the strings",
+    "control": "laid back, the arms loose, the head tipped over to a shoulder, dead still; the hands turned out at the hips",
     "freedom": "the hands behind the head, swaying in the wind; both arms flung to the sky, laughing",
     "fury": "the head held in both hands, shaking to burst; the arms torn down and back in a roar",
     "ambition": "the arms opening to take in the world, laughing; a hand reaching up for it, closing, drawn to the chest",

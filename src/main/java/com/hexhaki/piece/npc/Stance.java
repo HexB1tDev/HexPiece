@@ -23,7 +23,15 @@ public enum Stance {
     /** The hands together behind the back, the chin up. */
     BEHIND(new float[] {30.0F, 0.0F, -21.0F}, new float[] {33.0F, 0.0F, 21.0F}, 0.7F, 2.0F, -5.0F, -5.0F),
     /** The arms folded. */
-    FOLDED(new float[] {-52.0F, -40.0F, 0.0F}, new float[] {-60.0F, 40.0F, 0.0F}, -0.8F, 1.6F, 2.0F, -4.0F);
+    FOLDED(new float[] {-52.0F, -40.0F, 0.0F}, new float[] {-60.0F, 40.0F, 0.0F}, -0.8F, 1.6F, 2.0F, -4.0F),
+    /** Her hands together before her, the head to a side. */
+    CLASPED(new float[] {-26.0F, -36.0F, 0.0F}, new float[] {-30.0F, 34.0F, 0.0F}, 0.8F, 2.2F, 7.0F, 1.0F),
+    /** Planted: the feet apart, a fist at either hip, the chin up. */
+    PLANTED(new float[] {17.0F, -12.0F, 7.0F}, new float[] {17.0F, 12.0F, -7.0F}, 0.0F, 0.0F, 0.0F, -6.0F, 5.0F),
+    /** On watch: the feet apart, the arms folded high, nobody gets past. */
+    WATCH(new float[] {-58.0F, -42.0F, 0.0F}, new float[] {-66.0F, 42.0F, 0.0F}, 0.0F, 0.0F, 0.0F, -3.0F, 5.5F),
+    /** A hand at the belt, the weight on that side, the other arm loose. */
+    AT_BELT(new float[] {-15.0F, 0.0F, -9.0F}, null, -0.5F, 1.4F, 2.0F, -4.0F, 2.5F);
 
     /** The right arm's turn and the left one's (degrees: x, y, z; null: it hangs). */
     public final float[] right;
@@ -33,14 +41,21 @@ public enum Stance {
     public final float ease;
     public final float tilt;
     public final float down;
+    /** How far either foot is set out to its own side (degrees). */
+    public final float feet;
 
-    static final Stance[] WOMAN = {HIP, HAIR, HIP, BEHIND, HIP, FOLDED};
-    static final Stance[] MAN = {FOLDED, BEHIND};
+    static final Stance[] WOMAN = {HIP, HAIR, HIP, BEHIND, CLASPED, HIP, FOLDED};
+    static final Stance[] MAN = {WATCH, PLANTED, AT_BELT, BEHIND, PLANTED};
     /** A stance is held about this long, and eased into in so many ticks. */
     static final int HELD = 190;
     static final int EASE = 13;
 
     Stance(float[] right, float[] left, float hips, float ease, float tilt, float down) {
+        this(right, left, hips, ease, tilt, down, 0.0F);
+    }
+
+    Stance(float[] right, float[] left, float hips, float ease, float tilt, float down, float feet) {
+        this.feet = feet;
         this.right = right;
         this.left = left;
         this.hips = hips;
@@ -62,7 +77,7 @@ public enum Stance {
         x = (x ^ x >>> 30) * 0xBF58476D1CE4E5B9L;
         x = (x ^ x >>> 27) * 0x94D049BB133111EBL;
         x = (x ^ x >>> 31) & Long.MAX_VALUE;
-        if (x % 100 >= (woman ? 78 : 45)) {
+        if (x % 100 >= (woman ? 78 : 66)) {
             return null;
         }
         Stance[] some = woman ? WOMAN : MAN;

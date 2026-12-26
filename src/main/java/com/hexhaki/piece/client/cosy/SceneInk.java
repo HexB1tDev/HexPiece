@@ -37,6 +37,8 @@ final class SceneInk implements CosyLimb.Sink, FireMesh.Sink {
     double z;
     final double[] eye = new double[3];
     int light;
+    /** The game's own flush over a body that was hit. */
+    int overlay = OverlayTexture.f_118083_;
     int tint = 0xFFFFFF;
     double alpha = 1.0;
     boolean hem;
@@ -87,7 +89,7 @@ final class SceneInk implements CosyLimb.Sink, FireMesh.Sink {
             double h = at[i * 3 + 2];
             this.buffer.m_252986_(this.matrix, (float) (this.x + r * a[0] + u * a[3] + h * a[6]), (float) (this.y + r * a[1] + u * a[4] + h * a[7]),
                 (float) (this.z + r * a[2] + u * a[5] + h * a[8])).m_85950_(red, green, blue, (float) this.alpha).m_7421_((float) uv[i * 2], (float) uv[i * 2 + 1])
-                .m_86008_(OverlayTexture.f_118083_).m_85969_(this.light).m_252939_(this.normal, mx, my, mz).m_5752_();
+                .m_86008_(this.overlay).m_85969_(this.light).m_252939_(this.normal, mx, my, mz).m_5752_();
         }
     }
 

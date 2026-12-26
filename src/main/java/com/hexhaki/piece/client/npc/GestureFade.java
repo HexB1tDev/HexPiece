@@ -11,6 +11,7 @@
 package com.hexhaki.piece.client.npc;
 
 import com.hexhaki.piece.client.ClientMemory;
+import com.hexhaki.piece.cosy.KneelScene;
 import com.hexhaki.piece.npc.Gesture;
 import com.hexhaki.piece.npc.GesturePose;
 import java.util.HashMap;
@@ -29,6 +30,8 @@ final class GestureFade {
         float[][] from;
         double since;
         double seen;
+        /** It has been at one of the things two do hand in hand since. */
+        boolean two;
     }
 
     /** Not drawn for so long (ticks), it is another time. */
@@ -43,13 +46,18 @@ final class GestureFade {
     /** Whether {@code body} is hand in hand with somebody, {@code gesture} one of the things they do. */
     static boolean goesOn(LivingEntity body, Gesture gesture) {
         Shown shown = SHOWN.get(body.m_19879_());
-        return shown != null && gesture != Gesture.NONE && Math.abs(body.m_9236_().m_46467_() - shown.seen) < LONG;
+        return shown != null && shown.two && gesture != Gesture.NONE && Math.abs(body.m_9236_().m_46467_() - shown.seen) < LONG;
+    }
+
+    /** One that is left as slowly as it is gone into, whatever comes next. */
+    private static boolean flows(Gesture gesture) {
+        return gesture.flows() || KneelScene.is(gesture);
     }
 
     /** {@code pose} (null: none) of {@code gesture}, begun at {@code start}, as {@code body} is drawn in it now. */
     static float[][] of(LivingEntity body, Gesture gesture, int start, float[][] pose, float partial) {
         Shown shown = SHOWN.get(body.m_19879_());
-        if (shown == null && !gesture.near() && !gesture.flows() && gesture != Gesture.LIPS) {
+        if (shown == null && !gesture.near() && !flows(gesture) && gesture != Gesture.LIPS) {
             return pose;
         }
         if (shown == null) {
@@ -63,11 +71,13 @@ final class GestureFade {
         if (Math.abs(now - shown.seen) > LONG) {
             shown.last = null;
             shown.gesture = Gesture.NONE;
+            shown.two = false;
         }
         shown.seen = now;
+        shown.two |= gesture.near() || gesture == Gesture.LIPS;
         if (shown.gesture != gesture || shown.start != start) {
             // (a kiss on the lips is let go wherever it has got to, and may have got far)
-            shown.from = shown.gesture.near() || shown.gesture.flows() || (gesture.near() || gesture == Gesture.PARTED) && shown.last != null
+            shown.from = shown.gesture.near() || flows(shown.gesture) || (gesture.near() || gesture == Gesture.PARTED) && shown.last != null
                 ? shown.last : null;
             shown.since = now;
             shown.gesture = gesture;
