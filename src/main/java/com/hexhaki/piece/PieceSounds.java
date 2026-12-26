@@ -77,8 +77,9 @@ public final class PieceSounds {
         for (String name : FormPain.SOUNDS) {
             BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
         }
-        // 6.5.7: the Mera Mera no Mi's (Minecraft's sounds, tools/vanilla_sounds.py MERA; mera/MeraSounds)
-        for (String name : com.hexhaki.piece.mera.MeraSounds.ALL) {
+        // the Mera Mera no Mi's (mera/MeraSounds)
+        for (String[] event : com.hexhaki.piece.mera.MeraSounds.EVENTS) {
+            String name = event[0];
             BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
         }
         // 6.7.6: the Suna Suna no Mi's (HexB1tDev's Suna pack, input/suna: suna/Suna.SOUNDS)

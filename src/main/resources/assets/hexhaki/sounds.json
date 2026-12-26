@@ -5781,17 +5781,7 @@
     "subtitle": "subtitles.hexhaki.piece.mera.ignite",
     "sounds": [
       {
-        "name": "minecraft:item.firecharge.use",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 1.0,
-        "attenuation_distance": 32
-      },
-      {
-        "name": "minecraft:item.flintandsteel.use",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.8,
+        "name": "hexhaki:piece/mera/catch",
         "attenuation_distance": 32
       }
     ]
@@ -5800,18 +5790,9 @@
     "subtitle": "subtitles.hexhaki.piece.mera.roar",
     "sounds": [
       {
-        "name": "minecraft:entity.blaze.burn",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.8,
-        "attenuation_distance": 32
-      },
-      {
-        "name": "minecraft:block.fire.ambient",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.7,
-        "attenuation_distance": 32
+        "name": "hexhaki:piece/mera/burn",
+        "volume": 0.6,
+        "attenuation_distance": 24
       }
     ]
   },
@@ -5838,18 +5819,9 @@
     "subtitle": "subtitles.hexhaki.piece.mera.scatter",
     "sounds": [
       {
-        "name": "minecraft:entity.blaze.shoot",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 1.5,
-        "attenuation_distance": 32
-      },
-      {
-        "name": "minecraft:item.firecharge.use",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 1.4,
-        "attenuation_distance": 32
+        "name": "hexhaki:piece/mera/scatter",
+        "volume": 0.9,
+        "attenuation_distance": 24
       }
     ]
   },
@@ -5857,17 +5829,7 @@
     "subtitle": "subtitles.hexhaki.piece.mera.vanish",
     "sounds": [
       {
-        "name": "minecraft:item.firecharge.use",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.6,
-        "attenuation_distance": 32
-      },
-      {
-        "name": "minecraft:entity.blaze.shoot",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.6,
+        "name": "hexhaki:piece/mera/ace",
         "attenuation_distance": 32
       }
     ]
@@ -5876,10 +5838,7 @@
     "subtitle": "subtitles.hexhaki.piece.mera.impale",
     "sounds": [
       {
-        "name": "minecraft:item.trident.hit",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.8,
+        "name": "hexhaki:piece/mera/stab",
         "attenuation_distance": 32
       }
     ]
@@ -6712,6 +6671,78 @@
       {
         "name": "hexhaki:piece/magu/blast2",
         "attenuation_distance": 80
+      }
+    ]
+  },
+  "piece.mera.sun": {
+    "subtitle": "subtitles.hexhaki.piece.mera.sun",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/mera/sun",
+        "volume": 0.8,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "piece.mera.fist": {
+    "subtitle": "subtitles.hexhaki.piece.mera.fist",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/mera/fist1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "hexhaki:piece/mera/fist2",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "piece.mera.lance": {
+    "subtitle": "subtitles.hexhaki.piece.mera.lance",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/mera/lance1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "hexhaki:piece/mera/lance2",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.mera.lit": {
+    "subtitle": "subtitles.hexhaki.piece.mera.lit",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/mera/lit",
+        "volume": 0.9,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.mera.blast": {
+    "subtitle": "subtitles.hexhaki.piece.mera.blast",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/mera/blast1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "hexhaki:piece/mera/blast2",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.mera.nova": {
+    "subtitle": "subtitles.hexhaki.piece.mera.nova",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/mera/nova1",
+        "attenuation_distance": 96
+      },
+      {
+        "name": "hexhaki:piece/mera/nova2",
+        "attenuation_distance": 96
       }
     ]
   }

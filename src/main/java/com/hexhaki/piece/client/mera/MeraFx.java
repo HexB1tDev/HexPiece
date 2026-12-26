@@ -30,9 +30,13 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
@@ -44,7 +48,7 @@ import org.joml.Matrix4f;
 
 /**
  * The Mera Mera no Mi's moves as every client sees them (server/MeraMoves sends S2CUoFx kinds 800 to 829; client/dragon/UoFx hands them
- * here): Black Leg's fire in 3D (mera/MeraArt), drawn once a frame after the particles through the game's own debugQuads type, eye-centred,
+ * here): the fruit's fire in 3D (mera/MeraArt), drawn once a frame after the particles through the game's own debugQuads type, eye-centred,
  * as every fruit's. The arm of fire follows the clip's pose (client/FirstPersonLight.arm) and, in one's own first person, the game's own
  * hand (client/HandPass); the fireflies fly the server's own formula (MeraMoves.flyAt) and chase the body they were sent after; a lance in
  * a body turns with it.
@@ -54,8 +58,49 @@ public final class MeraFx {
     private static long clock;
     private static boolean kitAdded;
 
-    /** One effect in the world. */
-    record Spot(int kind, int id, int user, Vec3 at, Vec3 dir, double size, int ticks, long born) {
+    /** One effect in the world ({@code ground}: the heights of the ground at burning ground's places, off its middle). */
+    record Spot(int kind, int id, int user, Vec3 at, Vec3 dir, double size, int ticks, long born, double[] ground) {
+        Spot(int kind, int id, int user, Vec3 at, Vec3 dir, double size, int ticks, long born) {
+            this(kind, id, user, at, dir, size, ticks, born, null);
+        }
+    }
+
+    /** How far over and under its middle burning ground is looked for. */
+    private static final double FIELD_UP = 2.5;
+    private static final double FIELD_DOWN = 4.0;
+
+    /** Where the ground is at each of the places a fire left burning stands at: nothing burns in water, in a wall or over an edge. */
+    static double[] ground(Vec3 at, double radius, int seed) {
+        double[] heights = new double[MeraArt.fieldPlaces(radius)];
+        ClientLevel level = Minecraft.m_91087_().f_91073_;
+        for (int k = 0; k < heights.length; k++) {
+            heights[k] = Double.NaN;
+            double[] p = MeraArt.fieldPlace(seed, k, radius);
+            Vec3 on = at.m_82520_(Math.cos(p[0]) * p[1], 0.0, Math.sin(p[0]) * p[1]);
+            BlockHitResult hit = level == null ? null : level.m_45547_(new ClipContext(on.m_82520_(0, FIELD_UP, 0), on.m_82520_(0, -FIELD_DOWN, 0),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, null));
+            if (hit != null && hit.m_6662_() == HitResult.Type.BLOCK) {
+                Vec3 g = hit.m_82450_();
+                double h = g.f_82480_ - at.f_82480_;
+                if (h < FIELD_UP - 0.05 && level.m_6425_(BlockPos.m_274561_(g.f_82479_, g.f_82480_ + 0.3, g.f_82481_)).m_76178_()) {
+                    heights[k] = h;
+                }
+            }
+        }
+        return heights;
+    }
+
+    /** A firefly's first step, shortened so that it hangs short of the block it would be scattered into. */
+    static Vec3 scattered(Vec3 from, Vec3 v) {
+        ClientLevel level = Minecraft.m_91087_().f_91073_;
+        double[] p = MeraMoves.flyAt(from.f_82479_, from.f_82480_, from.f_82481_, v.f_82479_, v.f_82480_, v.f_82481_, MeraMoves.FLY_SCATTER);
+        Vec3 rest = new Vec3(p[0], p[1], p[2]);
+        BlockHitResult hit = level == null ? null : level.m_45547_(new ClipContext(from, rest, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, null));
+        if (hit == null || hit.m_6662_() != HitResult.Type.BLOCK) {
+            return v;
+        }
+        double whole = Math.max(1.0E-6, rest.m_82554_(from));
+        return v.m_82490_(Math.max(0.0, hit.m_82450_().m_82554_(from) - 0.3) / whole);
     }
 
     /** One firefly: its scatter (from, first step), when it lights, and once sent after a body, which and from where. */
@@ -64,7 +109,7 @@ public final class MeraFx {
         final Vec3 from;
         final Vec3 v;
         final long born;
-        final long lit;
+        long lit;
         int target = -1;
         Vec3 homeFrom;
         long homeAt;
@@ -133,8 +178,11 @@ public final class MeraFx {
         double[] back = com.hexhaki.piece.pika.LightArt.firstPersonFingertip(-0.95);
         double power = Math.min(1.0, 0.25 + age / 10.0) * (since != null ? 1.0 : 0.6);
         double ready = since != null ? ready(age) : 0.0;
-        MeraArt.arm(sink, back[0], back[1], back[2], fist[0], fist[1], fist[2], power, ready, clock + partial, id);
+        MeraArt.arm(sink, back[0], back[1], back[2], fist[0], fist[1], fist[2], power, ready, OWN_SLIM, clock + partial, id);
     }
+
+    /** How big one's own flames are in the first person, right before the eye. */
+    static final double OWN_SLIM = 0.42;
 
     /** How ready the fist is {@code age} ticks into its charge (0 to 1 over the charge's last third). */
     static double ready(double age) {
@@ -163,7 +211,7 @@ public final class MeraFx {
             case MeraMoves.SUN_ON -> {
                 Long since = clock;
                 SUNS.put(m.user(), since);
-                com.hexhaki.piece.client.LoopSound.play(MeraSounds.ROAR, entity(m.user()), 1.6F, 0.6F, true, true, 1.5,
+                com.hexhaki.piece.client.LoopSound.play(MeraSounds.SUN, entity(m.user()), 1.8F, 1.0F, true, true, 1.5,
                     () -> since.equals(SUNS.get(m.user())));
             }
             case MeraMoves.SUN_OFF -> SUNS.remove(m.user());
@@ -174,17 +222,27 @@ public final class MeraFx {
                 }
                 add(new Spot(m.kind(), m.id(), m.user(), at, a, m.size(), 0, clock));
             }
-            case MeraMoves.FIST, MeraMoves.LANCE, MeraMoves.SUN, MeraMoves.FIELD, MeraMoves.VANISH ->
+            case MeraMoves.FIELD ->
+                add(new Spot(m.kind(), m.id(), m.user(), at, a, m.size(), m.ticks(), clock, ground(at, m.size(), m.id())));
+            case MeraMoves.FIST, MeraMoves.LANCE, MeraMoves.SUN, MeraMoves.VANISH ->
                 add(new Spot(m.kind(), m.id(), m.user(), at, a, m.size(), m.ticks(), clock));
             case MeraMoves.FLY -> {
                 if (FLIES.size() < MOST_FLIES) {
-                    FLIES.put(m.id(), new Fly(m.user(), at, a, clock, clock + m.ticks()));
+                    FLIES.put(m.id(), new Fly(m.user(), at, scattered(at, a), clock, clock + m.ticks()));
+                }
+            }
+            case MeraMoves.LIT -> {
+                for (Fly f : FLIES.values()) {
+                    if (f.user == m.user()) {
+                        f.lit = Math.min(f.lit, clock);
+                    }
                 }
             }
             case MeraMoves.HOME -> {
                 Fly f = FLIES.get(m.id());
                 if (f != null) {
                     f.target = m.ticks();
+                    f.lit = Math.min(f.lit, clock);
                     f.homeFrom = at;
                     f.homeAt = clock;
                     f.at = at;
@@ -339,7 +397,7 @@ public final class MeraFx {
         for (Spot s : SPOTS) {
             if (s.kind == MeraMoves.FIELD && !far(s.at, cam)) {
                 MeraArt.field(SINK, s.at.f_82479_ - cx, s.at.f_82480_ - cy, s.at.f_82481_ - cz, s.size, clock - s.born + partial, s.ticks, time,
-                    s.id);
+                    s.id, s.ground);
             }
         }
         for (Spot s : SPOTS) {
@@ -360,10 +418,11 @@ public final class MeraFx {
                     double nx = now.f_82479_ - cx;
                     double ny = now.f_82480_ - cy;
                     double nz = now.f_82481_ - cz;
+                    double gone = vl * Math.min(age, s.ticks);
                     if (s.kind == MeraMoves.FIST) {
-                        MeraArt.fist(SINK, nx, ny, nz, ux, uy, uz, s.size, time, s.id);
+                        MeraArt.fist(SINK, nx, ny, nz, ux, uy, uz, s.size, gone, time, s.id);
                     } else if (s.kind == MeraMoves.LANCE) {
-                        MeraArt.lance(SINK, nx, ny, nz, ux, uy, uz, MeraMoves.LANCE_LENGTH, true, 0.0, time, s.id);
+                        MeraArt.lance(SINK, nx, ny, nz, ux, uy, uz, Math.min(MeraMoves.LANCE_LENGTH, 0.7 + gone), true, 0.0, time, s.id);
                     } else {
                         MeraArt.sun(SINK, nx, ny, nz, s.size, time, s.id);
                     }
@@ -446,6 +505,9 @@ public final class MeraFx {
             Vec3 c = MeraMoves.sunAt(feet, yaw, radius);
             if (!far(c, cam)) {
                 MeraArt.sun(SINK, c.f_82479_ - cx, c.f_82480_ - cy, c.f_82481_ - cz, radius, time, e.getKey());
+                // (the hand is right under it: MeraMoves.SUN_HIGH)
+                MeraArt.gather(SINK, c.f_82479_ - cx, c.f_82480_ - cy, c.f_82481_ - cz, radius, c.f_82479_ - cx, c.f_82480_ - MeraMoves.SUN_HIGH - cy, c.f_82481_ - cz, time,
+                    e.getKey());
             }
             if (!firstPerson(e.getKey())) {
                 arm(player, cam, partial, 0.6 * Math.min(1.0, 0.25 + age / 10.0), 0.0, time);

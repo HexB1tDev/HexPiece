@@ -163,6 +163,38 @@ FRUITS = {
         "piece.magu.fling": ({"fling": 1.0}, 1.0, 48),
         "piece.magu.blast": ({"blast1": 1.0, "blast2": 1.0}, 1.0, 80),
     }),
+    # the Mera Mera no Mi's fire: catching, burning round a fist, the fist let go, the fireflies thrown and lit, a lance hurled and driven in,
+    # the body gone up in flame, fire bursting, the Sun burning and its explosion
+    "mera": ({
+        "catch": (MOVE, 0, 0.3, [layer("catch_1", 0.0, 1.3)]),
+        "burn": (LOOP, 0.4, 0, [layer("burn_1")]),
+        "fist1": (BLAST, 0, 0.5, [layer("fist_1", 0.0, 1.6), layer("catch_1", 0.5, 1.3, -7.0, 0.05)]),
+        "fist2": (BLAST, 0, 0.5, [layer("fist_1", 0.0, 1.6, speed=0.93), layer("lance_1", 0.0, 0.88, -6.0, 0.04)]),
+        "scatter": (MOVE, 0, 0.3, [layer("scatter_1", 0.2, 1.0), layer("lance_2", 0.0, 0.88, -3.0, 0.0, speed=1.45, low=-8.0), layer("lance_1", 0.0, 0.88, -5.0, 0.12, speed=1.7, low=-8.0)]),
+        "lit": (MOVE, 0, 0.3, [layer("lit_1", 0.4, 0.9, -12.0), layer("catch_1", 0.7, 1.3, 0.0, 0.03, speed=1.35), layer("lance_1", 0.0, 0.88, -3.0, 0.16, speed=1.5, low=-6.0),
+                               layer("lance_2", 0.0, 0.88, -4.0, 0.27, speed=1.65, low=-6.0), layer("lance_1", 0.0, 0.88, -5.0, 0.4, speed=1.8, low=-6.0)]),
+        "lance1": (MOVE, 0, 0.3, [layer("lance_1", 0.0, 0.88)]),
+        "lance2": (MOVE, 0, 0.3, [layer("lance_2", 0.0, 0.88)]),
+        "stab": (MOVE, 0, 0.3, [layer("stab_1", 0.0, 0.88)]),
+        "ace": (MOVE, 0, 0.35, [layer("ace_1", 0.0, 1.2)]),
+        "blast1": (BLAST, 0, 0.9, [layer("blast_1", 0.24, 2.2), layer("blast_2", 0.0, 1.8, -5.0)]),
+        "blast2": (BLAST, 0, 0.9, [layer("blast_2", 0.0, 2.2, low=-3.0), layer("blast_1", 0.24, 1.9, -4.0, speed=0.92)]),
+        "sun": (LOOP, 0.4, 0, [layer("sun_1", low=-4.0)]),
+        "nova1": (BLAST, 0, 1.6, [layer("nova_1", 0.0, 4.0, low=-4.0), layer("blast_1", 0.24, 2.2, -2.0, speed=0.85), layer("owner:explosion", 0.06, 3.8, -5.0)]),
+        "nova2": (BLAST, 0, 1.6, [layer("nova_1", 0.0, 4.0, low=-4.0, speed=0.92), layer("blast_2", 0.0, 2.2, -3.0, speed=0.88), layer("owner:explosion", 0.06, 3.8, -4.0, speed=0.95)]),
+    }, {
+        "piece.mera.ignite": ({"catch": 1.0}, 1.0, 32),
+        "piece.mera.roar": ({"burn": 1.0}, 0.6, 24),
+        "piece.mera.sun": ({"sun": 1.0}, 0.8, 48),
+        "piece.mera.fist": ({"fist1": 1.0, "fist2": 1.0}, 1.0, 48),
+        "piece.mera.lance": ({"lance1": 1.0, "lance2": 1.0}, 1.0, 32),
+        "piece.mera.scatter": ({"scatter": 1.0}, 0.9, 24),
+        "piece.mera.lit": ({"lit": 1.0}, 0.9, 32),
+        "piece.mera.vanish": ({"ace": 1.0}, 1.0, 32),
+        "piece.mera.impale": ({"stab": 1.0}, 1.0, 32),
+        "piece.mera.blast": ({"blast1": 1.0, "blast2": 1.0}, 1.0, 64),
+        "piece.mera.nova": ({"nova1": 1.0, "nova2": 1.0}, 1.0, 96),
+    }),
     # a held Conqueror's release going off (haki/ConquerorMix): one blast, its low end and the Conqueror's thunder in a single clip, the hit
     # on the tick the drawn-in will goes off (haki/ReleaseRules.DRAWN), and over before the shortest cooldown lets another one out
     "release": ({

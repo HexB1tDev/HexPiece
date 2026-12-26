@@ -34,6 +34,8 @@ abstract class MoveScene {
     double tick;
     double[] me = {0.0, 0.0, 0.0};
     double myYaw;
+    /** The user as drawn (their parts' frames), once the effects are asked for. */
+    People.Body user;
     /** Everybody else, drawn as they stand. */
     final List<People.Body> others = new ArrayList<>();
     /** A wall this far ahead, or none. */
@@ -132,7 +134,7 @@ abstract class MoveScene {
                 }
             }
         }
-        People.Body user = PeopleShots.body("pirate_2");
+        People.Body user = this.user = PeopleShots.body("pirate_2");
         user.file = "art/user_skin.png";
         user.woman = false;
         user.x = this.me[0];

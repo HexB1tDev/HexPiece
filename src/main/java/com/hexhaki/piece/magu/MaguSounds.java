@@ -33,7 +33,7 @@ public final class MaguSounds {
     public static final String ERUPT = "piece.magu.erupt";
     /** The giant fist exploding, the hound's flood, magma raining down after. */
     public static final String BLAST = "piece.magu.blast";
-    /** An explosion other moves share (the Mera Mera no Mi's, the warlords', the red dragon's). */
+    /** An explosion other moves share (the warlords', the red dragon's). */
     public static final String BOOM = "piece.magu.boom";
     /** Magma meeting flesh or the ground: a hiss. */
     public static final String SIZZLE = "piece.magu.sizzle";

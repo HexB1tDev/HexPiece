@@ -1091,7 +1091,7 @@ public final class SwordTests {
                 || event.group(1).equals(com.hexhaki.piece.haki.GustRules.SOUND_BODY)
                 || event.group(1).equals(com.hexhaki.piece.progress.ProgressRules.SOUND) // 5.5.7: a level gained
                 || java.util.Arrays.stream(com.hexhaki.piece.boss.BossSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1))) // 5.6.2
-                || java.util.Arrays.asList(com.hexhaki.piece.mera.MeraSounds.ALL).contains(event.group(1)) // 6.5.7: the Mera Mera no Mi's
+                || java.util.Arrays.stream(com.hexhaki.piece.mera.MeraSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1)))
                 || java.util.Arrays.asList(com.hexhaki.piece.suna.Suna.SOUNDS).contains(event.group(1)) // 6.7.6: the Suna Suna no Mi's
                 || java.util.Arrays.asList(com.hexhaki.piece.jiki.ForgeClock.SOUNDS).contains(event.group(1)) // 6.7.7: the Jiki Jiki no Mi's
                 || com.hexhaki.piece.wild.WildSounds.events().contains(event.group(1)), // 6.1.9: the wildlife's
@@ -1238,6 +1238,8 @@ public final class SwordTests {
             "piece.gura.fall", "piece.gura.quake", "piece.gura.tilt").contains(e[0])).toArray(String[][]::new), 8);
         // the Magu Magu no Mi's own, over its recordings in sounds/piece/owner (tools/fruit_sounds.py)
         fruitSounds("magu", com.hexhaki.piece.magu.MaguSounds.EVENTS, 7);
+        // the Mera Mera no Mi's own (tools/fruit_sounds.py; what it shares with others is Minecraft's)
+        fruitSounds("mera", com.hexhaki.piece.mera.MeraSounds.EVENTS, 15);
         // 3.1.9: the Hie Hie no Mi's (tools/hie_sounds.py)
         webSounds("hie", com.hexhaki.piece.hie.HieSounds.EVENTS, 11);
         // 3.2.3: the Nika fruit's transformation drums (tools/gear_sounds.py)
@@ -1359,7 +1361,7 @@ public final class SwordTests {
             for (int i = 1; i < event.length; i++) {
                 Check.that(entry.contains("\"hexhaki:piece/" + folder + "/" + event[i] + "\""), event[0] + ": plays " + event[i]);
             }
-            Check.that(event.length > 1 || entry.contains("\"hexhaki:piece/owner/"), event[0] + ": plays its own clips or a shared one");
+            Check.that(event.length > 1 || entry.contains("\"hexhaki:piece/owner/") || vanilla(json, event[0]), event[0] + ": plays its own clips, a shared one or Minecraft's");
         }
         ownSounds(folder, json, least);
     }

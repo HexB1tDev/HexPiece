@@ -1,0 +1,16 @@
+The takes are kept in input/sounds/mera; tools/fruit_sounds.py cuts, mixes and levels them.
+catch.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+burn.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+fist1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+fist2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+scatter.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+lit.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+lance1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+lance2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+stab.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+ace.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+blast1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+blast2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+sun.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+nova1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+nova2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev

@@ -26,7 +26,7 @@ FRUIT_FOLDERS = ("uo", "pika", "gura", "magu", "hie", "gear", "nika", "noro", "s
 
 # the explosions and the song of Gear 5: their own recordings kept
 KEEP = {"piece.uo.explode", "piece.uo.blast", "piece.uo.form", "piece.pika.explode", "piece.pika.kick_blast", "piece.gura.boom",
-        "piece.gura.quake", "piece.gura.rumble", "piece.magu.boom", "piece.magu.burst", "piece.horo.boom", "piece.mochi.boom",
+        "piece.gura.quake", "piece.gura.rumble", "piece.magu.boom", "piece.magu.burst", "piece.magu.flow", "piece.horo.boom", "piece.mochi.boom",
         "gear5_impact", "gear5_bajrang_impact", "piece.gear.song"}
 
 # event -> [(minecraft event, volume, pitch), ...] (more than one: the game picks one each time)
@@ -246,14 +246,10 @@ FORMS = {
     "piece.form.pain_phoenix": [("entity.phantom.hurt", 1.0, 1.1), ("entity.parrot.hurt", 1.0, 0.55)],
 }
 
-# 6.5.7: the Mera Mera no Mi's (mera/MeraSounds): fire catching, roaring and flying, Minecraft's own; its explosions the shared one
+# what the Mera Mera no Mi shares with others (mera/MeraSounds): a fireball let fly, fire put out, flesh burned; the rest is its own
+# (tools/fruit_sounds.py)
 MERA = {
-    "piece.mera.ignite": [("item.firecharge.use", 1.0, 1.0), ("item.flintandsteel.use", 1.0, 0.8)],
-    "piece.mera.roar": [("entity.blaze.burn", 1.0, 0.8), ("block.fire.ambient", 1.0, 0.7)],
     "piece.mera.shoot": [("entity.blaze.shoot", 1.0, 0.8), ("entity.ghast.shoot", 1.0, 0.9)],
-    "piece.mera.scatter": [("entity.blaze.shoot", 1.0, 1.5), ("item.firecharge.use", 1.0, 1.4)],
-    "piece.mera.vanish": [("item.firecharge.use", 1.0, 0.6), ("entity.blaze.shoot", 1.0, 0.6)],
-    "piece.mera.impale": [("item.trident.hit", 1.0, 0.8)],
     "piece.mera.hiss": [("block.fire.extinguish", 1.0, 1.0)],
     "piece.mera.scorch": [("entity.generic.burn", 1.0, 1.0)],
 }
@@ -299,6 +295,8 @@ def main():
         if name in mine:
             continue  # 5.0.2: the owner's own recording now
         old = data.get(name)
+        if old and any(str(s.get("name") if isinstance(s, dict) else s).startswith("hexhaki:") for s in old.get("sounds", [])):
+            continue  # it plays a recording of HexPiece's own, whichever tool made it
         if old is None and name not in MACE and name not in GATES and name not in LORD and name not in KIBBLE \
                 and name not in FORMS and name not in MERA:
             raise SystemExit("not an event of ours: " + name)

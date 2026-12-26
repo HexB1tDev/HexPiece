@@ -32,8 +32,8 @@ public final class MeraShots {
                 HieShots.body(sink, -ex, -ey, -ez);
                 MeraArt.arm(sink, -0.38 - ex, 1.38 - ey, -ez, -0.38 - ex, 1.3 - ey, 0.7 - ez, 1.0, size, a, 3);
             }
-            case "mefist" -> MeraArt.fist(sink, -ex, 1.6 - ey, 5.0 + a * 2.2 - ez, 0, 0, 1, size, a, 7);
-            case "mefistside" -> MeraArt.fist(sink, -3.0 + a * 2.2 - ex, 1.6 - ey, 8.0 - ez, 1, 0, 0, size, a, 7);
+            case "mefist" -> MeraArt.fist(sink, -ex, 1.6 - ey, 5.0 + a * 2.2 - ez, 0, 0, 1, size, 20.0, a, 7);
+            case "mefistside" -> MeraArt.fist(sink, -3.0 + a * 2.2 - ex, 1.6 - ey, 8.0 - ez, 1, 0, 0, size, 20.0, a, 7);
             case "meburst" -> MeraArt.burst(sink, -ex, 0.5 - ey, 8.0 - ez, size, a, 9);
             case "mefly" -> {
                 // ten fireflies spread out in the air; size: how lit (0 lime, 1 orange)

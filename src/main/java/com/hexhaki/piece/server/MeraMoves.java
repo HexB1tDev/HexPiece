@@ -15,7 +15,6 @@ import com.hexhaki.fruit.FruitServer;
 import com.hexhaki.fx.Impact;
 import com.hexhaki.gameplay.HakiServerController;
 import com.hexhaki.piece.fleet.Hulls;
-import com.hexhaki.piece.magu.MaguSounds;
 import com.hexhaki.piece.mera.MeraSounds;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CUoFx;
@@ -43,7 +42,7 @@ import net.minecraftforge.fml.common.Mod;
 /**
  * The Mera Mera no Mi's moves (server/MeraKit). Every hit, burn and throw is worked out here on the server's ticks, in step with its
  * animation (tools/mera_anims.py keeps the same beats); what everyone sees is one small {@link S2CUoFx} (kinds {@link #ARM_ON} to
- * {@link #HOLE}, 800 to 829) and every client builds the fire from it (client/mera/MeraFx, mera/MeraArt). The fireflies' scatter and
+ * {@link #LIT}, 800 to 829) and every client builds the fire from it (client/mera/MeraFx, mera/MeraArt). The fireflies' scatter and
  * hover are one formula both sides share ({@link #flyAt}), so a firefly is told once and only again when it sets off after a foe. Nothing
  * becomes a real fire block: the burning ground is drawn and its burns are worked out here; the Sun's crater repairs itself (Craters).
  */
@@ -86,9 +85,15 @@ public final class MeraMoves {
     public static final int FIELD = 815;
     /** A blow through the Logia body: id the body's entity id, x, y, z the hole, a its face (toward the blow), size its radius. */
     public static final int HOLE = 816;
+    /** All of the user's fireflies catching alight at once, now (user). */
+    public static final int LIT = 817;
 
     // ---- numbers
-    /** Flaming Fist: the charge (ticks), the fist's speed (blocks a tick), reach, size, its burst, its damage, the burn, its cooldown. */
+    /**
+     * Flaming Fist: the least it burns before it goes and its full charge (ticks), then at its full: the fist's speed (blocks a tick),
+     * reach, size, its burst, its damage, the burn, its cooldown. Let go sooner it goes sooner, smaller and is back sooner ({@link #fistPower}).
+     */
+    public static final int FIST_LEAST = 8;
     public static final int FIST_CHARGE = 40;
     public static final double FIST_SPEED = 2.0;
     public static final double FIST_RANGE = 35.0;
@@ -143,6 +148,7 @@ public final class MeraMoves {
     static final class State {
         long busyUntil;
         long fistSince = -1;
+        boolean fistLet;
         long sunSince = -1;
         long holeNext;
     }
@@ -273,8 +279,8 @@ public final class MeraMoves {
     static void field(ServerPlayer player, Vec3 at, double radius, int life) {
         ServerLevel level = (ServerLevel) player.m_9236_();
         Vec3 g = ground(level, at, 1.0, 5.0);
-        if (g == null) {
-            return;
+        if (g == null || !level.m_6425_(net.minecraft.core.BlockPos.m_274561_(g.f_82479_, g.f_82480_ + 0.3, g.f_82481_)).m_76178_()) {
+            return; // nothing burns under water
         }
         if (FIELDS.size() >= MOST_FIELDS) {
             FIELDS.remove(0);
@@ -308,20 +314,45 @@ public final class MeraMoves {
         State s = state(player);
         if (slot == MeraKit.THE_SUN.slot() && s.sunSince >= 0) {
             throwSun(player, s);
+        } else if (slot == MeraKit.FLAMING_FIST.slot() && s.fistSince >= 0) {
+            s.fistLet = true; // it goes on the clock, once the arm is alight
         }
     }
 
     // ------------------------------------------------------------------------------------------------------ Z: Flaming Fist
 
-    /** The arm points ahead and catches fire; the fist goes on its own once it is ready ({@link #FIST_CHARGE} ticks, the clock). */
+    /**
+     * The arm points ahead and catches fire; the fist goes when Z is let go (never before {@link #FIST_LEAST} ticks), or on its own at its
+     * full ({@link #FIST_CHARGE}, the clock).
+     */
     static void charge(ServerPlayer player, State s, long now) {
         if (!ready(player, MeraKit.FLAMING_FIST)) {
             return;
         }
         s.fistSince = now;
+        s.fistLet = false;
         animate(player, "mera_fist_charge");
         fx(player, ARM_ON, 0, player.m_20182_(), Vec3.f_82478_, 0, 0, 0, 0, FIST_CHARGE);
         sound(player, fist(player), MeraSounds.IGNITE, 1.0F, 0.9F);
+    }
+
+    /** How much of the full fist one let go {@code held} ticks into its charge is, from 0 (a tap) to 1. */
+    public static double fistPower(double held) {
+        return Math.max(0.0, Math.min(1.0, (held - FIST_LEAST) / (FIST_CHARGE - FIST_LEAST)));
+    }
+
+    /** {@code full} of a full fist's, {@code tap} of it for a tap. */
+    static double of(double power, double tap, double full) {
+        return full * (tap + (1.0 - tap) * power);
+    }
+
+    /** Its size, and its burst's radius, at {@code power}. */
+    public static double fistSize(double power) {
+        return of(power, 0.6, FIST_SIZE);
+    }
+
+    public static double fistBlast(double power) {
+        return of(power, 0.62, FIST_BLAST);
     }
 
     /**
@@ -330,8 +361,9 @@ public final class MeraMoves {
      * thrown, the Conqueror's lightning out of the burst, a little fire left burning where it landed.
      */
     static void shoot(ServerPlayer player, State s) {
+        double power = fistPower(now(player) - s.fistSince);
         s.fistSince = -1;
-        cool(player, MeraKit.FLAMING_FIST, FIST_COOL);
+        cool(player, MeraKit.FLAMING_FIST, (int) Math.round(of(power, 0.45, FIST_COOL)));
         s.busyUntil = now(player) + 8;
         animate(player, "mera_fist");
         fx(player, ARM_OFF, 0);
@@ -341,13 +373,17 @@ public final class MeraMoves {
         Vec3 step = look.m_82490_(FIST_SPEED);
         int flight = (int) Math.ceil(FIST_RANGE / FIST_SPEED);
         int seed = ++seeds;
-        fx(player, FIST, seed, from, step, 0, 0, 0, FIST_SIZE, flight);
-        sound(player, from, MeraSounds.SHOOT, 1.6F, 0.7F);
+        double size = fistSize(power);
+        double blast = fistBlast(power);
+        float damage = (float) of(power, 0.55, FIST_DAMAGE);
+        float splash = (float) of(power, 0.55, FIST_SPLASH);
+        fx(player, FIST, seed, from, step, 0, 0, 0, size, flight);
+        sound(player, from, MeraSounds.FIST, (float) (1.0 + 0.6 * power), (float) (1.25 - 0.25 * power));
         ConquerorAura.mixed(player, from, 1.6, 5, -1.0, true);
         ClashFlights.Flight clash = ClashFlights.open(player, com.hexhaki.piece.clash.Attack.flight(false,
             com.hexhaki.piece.clash.Attack.Weight.HEAVY, com.hexhaki.piece.clash.ClashRules.Kind.FIST, com.hexhaki.piece.clash.Attack.Look.FIRE,
-            level.m_46467_(), FIST_RANGE, FIST_SIZE, look.f_82479_, look.f_82480_, look.f_82481_, 1.0, ClashFlights.fruitMastery(player),
-            ClashFlights.strength(player), com.hexhaki.piece.clash.Attack.Haki.NONE, 0, FIST_DAMAGE, true),
+            level.m_46467_(), FIST_RANGE, size, look.f_82479_, look.f_82480_, look.f_82481_, 1.0, ClashFlights.fruitMastery(player),
+            ClashFlights.strength(player), com.hexhaki.piece.clash.Attack.Haki.NONE, 0, damage, true),
             other -> com.hexhaki.fruit.FruitUtil.foe(player, other), from, step, 0.0);
         LIVE.add(new UoMoves.Live() {
             int age;
@@ -365,6 +401,7 @@ public final class MeraMoves {
                 ClashFlights.Met met = ClashFlights.sweep(clash, this.at, to);
                 if (met != null && met.stopped()) {
                     fx(player, BURST, ++seeds, met.at(), look, 0, seed, 0, 2.0, 0);
+                    sound(player, met.at(), MeraSounds.BLAST, 1.4F, 1.2F);
                     ConquerorAura.exploded(player, level, met.at(), 2.5);
                     return true;
                 }
@@ -373,13 +410,13 @@ public final class MeraMoves {
                 }
                 BlockHitResult wall = Hulls.clip(level, this.at, to, player);
                 Vec3 end = wall.m_6662_() == HitResult.Type.BLOCK ? wall.m_82450_() : to;
-                Vec3 hull = ShipStrikes.hull(player, this.at, end, FIST_SIZE * 0.5);
+                Vec3 hull = ShipStrikes.hull(player, this.at, end, size * 0.5);
                 if (hull != null) {
                     end = hull;
                 }
                 LivingEntity first = null;
                 double nearest = Double.MAX_VALUE;
-                for (LivingEntity body : PikaMoves.crossed(player, this.at, end, FIST_SIZE + 0.4)) {
+                for (LivingEntity body : PikaMoves.crossed(player, this.at, end, size + 0.4)) {
                     double d = body.m_20182_().m_82557_(this.at);
                     if (d < nearest) {
                         nearest = d;
@@ -393,16 +430,16 @@ public final class MeraMoves {
                 }
                 ClashFlights.close(clash);
                 if (first != null) {
-                    burn(player, first, (float) (FIST_DAMAGE * this.left), look.m_82490_(1.6).m_82520_(0, 0.5, 0), true, FIST_FIRE);
+                    burn(player, first, (float) (damage * this.left), look.m_82490_(1.0 + 0.6 * power).m_82520_(0, 0.5, 0), true, FIST_FIRE);
                     Vec3 flat = new Vec3(look.f_82479_, 0, look.f_82481_);
                     flat = flat.m_82556_() < 1.0E-6 ? new Vec3(0, 0, 1) : flat.m_82541_();
                     PieceNetwork.around(player, new com.hexhaki.piece.network.S2CClash(++frames, this.at.f_82479_, this.at.f_82480_,
                         this.at.f_82481_, (float) flat.f_82479_, (float) flat.f_82481_, 1.8F, 0, 0, player.m_19879_(), first.m_19879_(), 0));
                 }
-                burst(player, this.at, look, FIST_BLAST, (float) (FIST_SPLASH * this.left), FIST_FIRE, 1.6, seed);
-                field(player, this.at, 2.2, 80);
-                Impact.quake(level, this.at, 24.0, 0.6F, 12);
-                sound(player, this.at, MaguSounds.BOOM, 2.0F, 1.05F);
+                burst(player, this.at, look, blast, (float) (splash * this.left), FIST_FIRE, 1.0 + 0.6 * power, seed);
+                field(player, this.at, blast * 0.55, (int) (50 + 40 * power));
+                Impact.quake(level, this.at, 24.0, (float) (0.3 + 0.35 * power), 12);
+                sound(player, this.at, MeraSounds.BLAST, (float) (1.5 + 0.7 * power), (float) (1.18 - 0.2 * power));
                 return true;
             }
 
@@ -438,16 +475,19 @@ public final class MeraMoves {
     /**
      * The user points ahead and {@link #FLIES} small flames of lime-green fire scatter far and wide; one that touches a body burns it and
      * goes out, the rest hang in the air; {@link #FLY_LIT} ticks later they catch alight orange and each flies at a foe near (shared out
-     * among them), bursting on it. One with no foe burns out.
+     * among them), bursting on it, and X again lights them at once. One with no foe burns out.
      */
     static void fireflies(ServerPlayer player, State s, long now) {
+        if (light(player, now)) {
+            return; // they hang there already: X again sets them alight now
+        }
         if (!ready(player, MeraKit.FIREFLIES)) {
             return;
         }
         cool(player, MeraKit.FIREFLIES, FLY_COOL);
         s.busyUntil = now + 10;
         animate(player, "mera_fireflies");
-        sound(player, fist(player), MeraSounds.SCATTER, 1.2F, 1.2F);
+        sound(player, fist(player), MeraSounds.SCATTER, 1.2F, 1.0F);
         ServerLevel level = (ServerLevel) player.m_9236_();
         Vec3 look = player.m_20154_();
         Vec3 side = side(look);
@@ -469,6 +509,24 @@ public final class MeraMoves {
         });
     }
 
+    /** The user's fireflies that hang unlit all catch alight now, with a sweep of the hand; false when there are none. */
+    static boolean light(ServerPlayer player, long now) {
+        Fly one = null;
+        for (UoMoves.Live live : LIVE) {
+            if (live instanceof Fly fly && fly.owner == player && now - fly.born > FLY_SCATTER && now < fly.lit) {
+                fly.lit = now;
+                one = fly;
+            }
+        }
+        if (one == null) {
+            return false;
+        }
+        animate(player, "mera_fireflies");
+        fx(player, LIT, 0);
+        state(player).busyUntil = now + 6;
+        return true;
+    }
+
     /** Which foe each lit firefly of a user flies at: shared out, the nearest first. */
     static final Map<UUID, Map<Integer, Integer>> CHOSEN = WorldMemory.of(new HashMap<>());
 
@@ -480,6 +538,8 @@ public final class MeraMoves {
         final Vec3 from;
         final Vec3 v;
         final long born;
+        long lit;
+        boolean heard;
         Vec3 at;
         LivingEntity target;
         long homeFrom = -1;
@@ -492,6 +552,7 @@ public final class MeraMoves {
             this.from = from;
             this.v = v;
             this.born = born;
+            this.lit = born + FLY_LIT;
             this.at = from;
         }
 
@@ -529,8 +590,20 @@ public final class MeraMoves {
                 this.at = to;
                 return false;
             }
-            if (age < FLY_LIT) {
+            if (now < this.lit) {
+                // it hangs there, burning whoever walks into it
+                if ((now + this.seed) % 4 == 0) {
+                    for (LivingEntity body : PikaMoves.foes(this.owner, this.at, 0.8)) {
+                        this.at = middle(body);
+                        burn(this.owner, body, 3.0F, null, false, 4);
+                        return out(true);
+                    }
+                }
                 return false;
+            }
+            if (!this.heard) {
+                this.heard = true;
+                lit(this);
             }
             if (this.target == null || !this.target.m_6084_()) {
                 if (now < this.seekNext) {
@@ -544,9 +617,6 @@ public final class MeraMoves {
                 this.homeFrom = now;
                 PieceNetwork.around(this.owner, new S2CUoFx(HOME, this.seed, this.owner.m_19879_(), this.at.f_82479_, this.at.f_82480_,
                     this.at.f_82481_, 0, 0, 0, 0, 0, 0, 0, this.target.m_19879_()));
-                if (age == FLY_LIT) {
-                    sound(this.owner, this.at, MeraSounds.IGNITE, 0.5F, 1.5F);
-                }
             }
             Vec3 aim = middle(this.target).m_82546_(this.at);
             double d = aim.m_82553_();
@@ -565,6 +635,16 @@ public final class MeraMoves {
             }
             this.at = to;
             return false;
+        }
+
+        /** The first of its owner's to catch alight is heard, once for all of them. */
+        static void lit(Fly first) {
+            for (UoMoves.Live live : LIVE) {
+                if (live instanceof Fly fly && fly.owner == first.owner && fly.lit == first.lit) {
+                    fly.heard = true;
+                }
+            }
+            sound(first.owner, first.at, MeraSounds.LIT, 1.1F, 1.0F);
         }
 
         /** The nearest foe of the owner's not yet taken by as many of its fireflies as the others. */
@@ -622,13 +702,12 @@ public final class MeraMoves {
         s.busyUntil = now + 4;
         animate(player, "mera_ace");
         fx(player, VANISH, ++seeds, from, to, 0, 0, 0, 0, 0);
-        sound(player, from, MeraSounds.VANISH, 1.2F, 0.9F);
         player.m_6021_(to.f_82479_, to.f_82480_, to.f_82481_);
         player.f_19789_ = 0.0F;
-        sound(player, to, MeraSounds.VANISH, 1.0F, 1.2F);
+        sound(player, to, MeraSounds.VANISH, 1.2F, 1.0F);
         Vec3 left = from.m_82520_(0.0, 1.0, 0.0);
         burst(player, left, look, ACE_BLAST, 6.0F, 4, 0.8, 0);
-        sound(player, left, MaguSounds.BOOM, 1.0F, 1.4F);
+        sound(player, left, MeraSounds.BLAST, 1.0F, 1.3F);
         ConquerorAura.mixed(player, to.m_82520_(0.0, 1.0, 0.0), 1.6, 5, -1.0);
     }
 
@@ -652,9 +731,15 @@ public final class MeraMoves {
 
     /**
      * Both arms swipe forward and hurl two lances of fire where the user looks; each goes through up to {@link #LANCE_PIERCE} bodies and
-     * stays in every one it pierces: {@link #LANCE_STAY} ticks later, unless that body has been in water, they burst, burning it.
+     * stays in every one it pierces: {@link #LANCE_STAY} ticks later, unless that body has been in water, they burst, burning it; V again
+     * sets them off at once.
      */
     static void lances(ServerPlayer player, State s, long now) {
+        if (blow(player, now)) {
+            animate(player, "mera_lances");
+            s.busyUntil = now + 8;
+            return; // there are lances in bodies: V again sets them off now
+        }
         if (!ready(player, MeraKit.FLAMING_LANCES)) {
             return;
         }
@@ -663,6 +748,19 @@ public final class MeraMoves {
         animate(player, "mera_lances");
         later(player, 3, () -> lance(player, false));
         later(player, 5, () -> lance(player, true));
+    }
+
+    /** Every lance of the user's that has been in a body for a moment bursts now; false when there are none. */
+    static boolean blow(ServerPlayer player, long now) {
+        boolean any = false;
+        for (int i = 0; i < LODGED.size(); i++) {
+            Stuck stuck = LODGED.get(i);
+            if (stuck.owner() == player && stuck.body().m_6084_() && stuck.until() - now < LANCE_STAY - 5) {
+                LODGED.set(i, new Stuck(player, stuck.body(), stuck.seed(), now));
+                any = true;
+            }
+        }
+        return any;
     }
 
     static void lance(ServerPlayer player, boolean left) {
@@ -675,7 +773,7 @@ public final class MeraMoves {
         int flight = (int) Math.ceil(LANCE_RANGE / LANCE_SPEED);
         int seed = ++seeds;
         fx(player, LANCE, seed, from, step, 0, 0, 0, 0, flight);
-        sound(player, from, MeraSounds.SHOOT, 1.0F, left ? 1.25F : 1.15F);
+        sound(player, from, MeraSounds.LANCE, 1.0F, left ? 1.08F : 1.0F);
         ConquerorAura.mixed(player, from, 1.2, 4, -1.0, true);
         Vec3 look = way;
         LIVE.add(new UoMoves.Live() {
@@ -722,7 +820,7 @@ public final class MeraMoves {
         Vec3 tip = middle(body).m_82549_(way.m_82490_(body.m_20205_() * 0.5 + 0.3)).m_82546_(body.m_20182_());
         PieceNetwork.around(player, new S2CUoFx(STUCK, seed, player.m_19879_(), tip.f_82479_, tip.f_82480_, tip.f_82481_, (float) way.f_82479_,
             (float) way.f_82480_, (float) way.f_82481_, LANCE_STAY, 0, body.m_146908_(), 0, body.m_19879_()));
-        sound(player, middle(body), MeraSounds.IMPALE, 1.0F, 0.9F);
+        sound(player, middle(body), MeraSounds.IMPALE, 1.0F, 1.0F);
     }
 
     // ------------------------------------------------------------------------------------------------------ B: The Sun
@@ -780,7 +878,7 @@ public final class MeraMoves {
         int flight = (int) Math.ceil(SUN_RANGE / SUN_SPEED);
         int seed = ++seeds;
         fx(player, SUN, seed, from, step, 0, 0, 0, radius, flight);
-        sound(player, from, MeraSounds.SHOOT, 2.4F, 0.5F);
+        sound(player, from, MeraSounds.FIST, 2.4F, 0.72F);
         double blast = 5.0 + 11.0 * c;
         float damage = (float) (14.0 + 22.0 * c);
         Vec3 look = way;
@@ -814,7 +912,7 @@ public final class MeraMoves {
                     field(player, g.m_82520_(0.0, 0.5, 0.0), blast * 0.7, 160 + (int) (80 * c));
                 }
                 Impact.quake(level, at, 40.0 + 40.0 * c, 0.7F + 0.6F * (float) c, 20);
-                sound(player, at, MaguSounds.BOOM, 3.0F, 0.7F - 0.15F * (float) c);
+                sound(player, at, MeraSounds.NOVA, 3.0F, 1.15F - 0.2F * (float) c);
                 return true;
             }
 
@@ -872,7 +970,7 @@ public final class MeraMoves {
             return;
         }
         long now = now(player);
-        if (s.fistSince >= 0 && now - s.fistSince >= FIST_CHARGE) {
+        if (s.fistSince >= 0 && now - s.fistSince >= (s.fistLet ? FIST_LEAST : FIST_CHARGE)) {
             shoot(player, s);
         }
         if (s.sunSince >= 0) {
@@ -1001,7 +1099,7 @@ public final class MeraMoves {
             Vec3 at = middle(body);
             burn(owner, body, LANCE_BURST * (1.0F + 0.5F * Math.min(2, count - 1)), new Vec3(0.0, 0.4, 0.0), true, 6);
             burst(owner, at, new Vec3(0, 1, 0), 2.5, 5.0F, 4, 0.6, 0);
-            sound(owner, at, MaguSounds.BOOM, 1.4F, 1.3F);
+            sound(owner, at, MeraSounds.BLAST, 1.5F, 1.15F);
         }
     }
 

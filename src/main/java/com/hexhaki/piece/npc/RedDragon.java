@@ -902,12 +902,12 @@ public final class RedDragon extends LegendBoss {
                 this.fireball.lay(this.chargeCentre(t), BossRules.chargeRadius(t - BossMotion.CHARGE_OPEN));
             }
             int age = (int) Math.round((t - BossMotion.CHARGE_OPEN) * 20.0);
-            if (age % 30 == 0) {
+            if (age % 72 == 0) { // (the clip's own length: one after the other it never stops)
                 // its roar of gathering fire, louder and deeper as it grows
                 float grown = (float) Math.min(1.0, (t - BossMotion.CHARGE_OPEN) / BossMotion.CHARGE_SECONDS);
                 Vec3 at = this.fireball != null ? this.fireball.m_20182_() : this.m_20182_();
-                com.hexhaki.piece.PieceSounds.playAt(this, at.f_82479_, at.f_82480_, at.f_82481_, MeraSounds.ROAR, 2.5F + 3.0F * grown,
-                    0.9F - 0.35F * grown);
+                com.hexhaki.piece.PieceSounds.playAt(this, at.f_82479_, at.f_82480_, at.f_82481_, MeraSounds.SUN, 2.5F + 3.0F * grown,
+                    1.0F);
             }
         }
         if (!this.thrown && t >= release) {

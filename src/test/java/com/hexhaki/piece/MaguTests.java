@@ -172,7 +172,7 @@ public final class MaguTests {
         }
         String moves = Files.readString(Path.of(SRC + "server/MaguMoves.java"));
         Check.that(!moves.contains("MaguSounds.BOOM"), "no shared explosion among the fruit's own");
-        for (String file : new String[] {"server/MeraMoves.java", "server/Dreadfall.java", "server/WarlordMoves.java", "npc/RedDragon.java"}) {
+        for (String file : new String[] {"server/Dreadfall.java", "server/WarlordMoves.java", "npc/RedDragon.java"}) {
             Check.that(Files.readString(Path.of(SRC + file)).contains("MaguSounds.BOOM"), file + " keeps it");
         }
     }

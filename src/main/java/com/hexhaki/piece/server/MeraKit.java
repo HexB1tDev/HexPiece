@@ -18,22 +18,22 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 
 /**
- * The Mera Mera no Mi, a Rare Logia (PiecePatch.uoFruit adds it to the original's fruits as MERA): the Flame-Flame Fruit. Its fire is
- * Black Leg's Diable Jambe fire throughout (mera/MeraArt). Keys as for every fruit (Z X C V B); the attack button is the game's own
+ * The Mera Mera no Mi, a Rare Logia (PiecePatch.uoFruit adds it to the original's fruits as MERA): the Flame-Flame Fruit. Its fire is drawn
+ * by mera/MeraArt. Keys as for every fruit (Z X C V B); the attack button is the game's own
  * punch. The moves are server/MeraMoves.
  */
 public final class MeraKit extends FruitKit {
-    public static final FruitMove FLAMING_FIST = new FruitMove("Flaming Fist", "[Z]", 0, "mera_fist",
-        "The arm catches fire, and two seconds later a giant fist of fire flies up to 35 blocks and bursts on whatever it"
-            + " meets.");
+    public static final FruitMove FLAMING_FIST = new FruitMove("Flaming Fist", "[Z] hold", 0, "mera_fist",
+        "The arm catches fire. Let go, a fist of fire flies up to 35 blocks and bursts on whatever it meets; held for two seconds"
+            + " it goes on its own, a giant one.");
     public static final FruitMove FIREFLIES = new FruitMove("Fireflies", "[X]", 0, "mera_fireflies",
-        "Ten small green flames scatter and hang in the air, burning whoever they touch. Three seconds later they catch alight"
-            + " and fly at every foe near.");
+        "Ten small green flames scatter and hang in the air, burning whoever they touch. Three seconds later, or as soon"
+            + " as X is pressed again, they catch alight and fly at every foe near.");
     public static final FruitMove ACE = new FruitMove("Ace", "[C]", 0, "mera_ace",
         "Up in flame and back again up to 64 blocks away; the place left behind bursts into fire.");
     public static final FruitMove FLAMING_LANCES = new FruitMove("Flaming Lances", "[V]", 0, "mera_lances",
-        "Two lances of fire that stay in whoever they pierce: ten seconds later they explode, unless the one impaled has found"
-            + " water.");
+        "Two lances of fire that stay in whoever they pierce: ten seconds later, or as soon as V is pressed again, they explode,"
+            + " unless the one impaled has found water.");
     public static final FruitMove THE_SUN = new FruitMove("The Sun", "[B] hold", 0, "mera_sun",
         "Held, a ball of fire gathers overhead and grows until it is massive. Let go, it is thrown: a gigantic explosion that"
             + " leaves the ground burning.");

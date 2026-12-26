@@ -25,7 +25,7 @@ import java.util.Map;
 
 /**
  * The Mera Mera no Mi (Portgas D. Ace's): its place among the fruits (a Rare Logia), its kit and keys, the spec's numbers, the fireflies'
- * shared flight, the Sun touching the raised hand, its clips (no leg, no head) and first-person hands, its sounds (Minecraft's own), its
+ * shared flight, the Sun touching the raised hand, its clips (no leg, no head) and first-person hands, one sound of its own a blow, its
  * item and icon, its effects finite and within the draw budget, and its wiring (the Conqueror's lightning out of every blast).
  */
 public final class MeraTests {
@@ -45,10 +45,13 @@ public final class MeraTests {
         fireflies();
         sun();
         clips();
+        Clips.upright("mera_", 7);
         hands();
         sounds();
         item();
         effects();
+        whole();
+        reach();
         wiring();
         Check.done("MeraTests");
     }
@@ -82,18 +85,22 @@ public final class MeraTests {
                 "move " + i + ": " + names[i] + " on " + keys[i]);
             Check.that(com.hexhaki.piece.progress.MoveBook.seconds(m) > 0, names[i] + " rests after it");
         }
-        Check.that(moves.get(4).key().contains("hold"), "The Sun is held");
+        Check.that(moves.get(4).key().contains("hold") && moves.get(0).key().contains("hold"), "The Sun and the Flaming Fist are held");
         Check.that(moves.get(5).cooldown() == null, "the body of fire is a passive");
     }
 
     /** The spec's numbers. */
     static void spec() {
         Check.that(MeraMoves.FIST_CHARGE == 40 && MeraMoves.FIST_RANGE == 35.0, "Flaming Fist: a two-second charge, 35 blocks");
+        Check.that(MeraMoves.fistPower(0) == 0.0 && MeraMoves.fistPower(MeraMoves.FIST_LEAST) == 0.0 && MeraMoves.fistPower(MeraMoves.FIST_CHARGE) == 1.0
+            && MeraMoves.fistPower(24) > 0.4 && MeraMoves.fistPower(24) < 0.6, "let go sooner it is a smaller one, from a tap's to the full one's");
+        Check.that(Math.abs(MeraMoves.fistSize(1.0) - MeraMoves.FIST_SIZE) < 1.0E-9 && Math.abs(MeraMoves.fistBlast(1.0) - MeraMoves.FIST_BLAST) < 1.0E-9
+            && MeraMoves.fistSize(0.0) > 0.5 && MeraMoves.fistBlast(0.0) > 2.0, "at its full the giant fist, tapped still a fist");
         Check.that(MeraMoves.FLIES == 10 && MeraMoves.FLY_LIT == 60, "Fireflies: ten, lit after three seconds");
         Check.that(MeraMoves.ACE_RANGE == 64.0, "Ace: 64 blocks");
         Check.that(MeraMoves.LANCE_STAY == 200, "Flaming Lances: they burst ten seconds after they went in");
         Check.that(MeraMoves.SUN_HIGH == 6.0, "The Sun: six blocks above the hand");
-        Check.that(MeraMoves.ARM_ON == 800 && MeraMoves.HOLE < 830, "its messages within 800 to 829");
+        Check.that(MeraMoves.ARM_ON == 800 && MeraMoves.LIT < 830, "its messages within 800 to 829");
     }
 
     /** The scatter: from the hand, slowing, then hanging still; both sides draw it from the same formula. */
@@ -204,22 +211,21 @@ public final class MeraTests {
         }
     }
 
-    /** Every sound Minecraft's own (a fruit's rule), with a subtitle; its explosions the shared one. */
+    /** One sound of its own a blow, each with a subtitle; what others share is Minecraft's own; the shared explosion nowhere among its moves. */
     static void sounds() throws Exception {
         String json = Files.readString(RES.resolve("sounds.json"));
         String lang = Files.readString(RES.resolve("lang/en_us.json"));
-        for (String name : MeraSounds.ALL) {
+        for (String[] event : MeraSounds.EVENTS) {
+            String name = event[0];
             int at = json.indexOf("\"" + name + "\": {");
             Check.that(at >= 0, name + " in sounds.json");
-            int end = json.indexOf("\n  }", at);
-            String entry = json.substring(at, end);
-            Check.that(entry.contains("\"name\": \"minecraft:") && entry.contains("\"type\": \"event\"") && !entry.contains("hexhaki:piece/"),
-                name + " plays Minecraft's own sound");
+            String entry = json.substring(at, json.indexOf("\n  }", at));
             Check.that(lang.contains("\"subtitles.hexhaki." + name + "\""), name + "'s subtitle");
+            Check.that(event.length > 1 == entry.contains("\"hexhaki:piece/mera/") && event.length > 1 != entry.contains("\"minecraft:"), name + " plays its own, or Minecraft's");
         }
-        Check.that(Files.readString(SRC.resolve("PieceSounds.java")).contains("com.hexhaki.piece.mera.MeraSounds.ALL"), "its sounds registered");
+        Check.that(Files.readString(SRC.resolve("PieceSounds.java")).contains("com.hexhaki.piece.mera.MeraSounds.EVENTS"), "its sounds registered");
         String moves = Files.readString(SRC.resolve("server/MeraMoves.java"));
-        Check.that(moves.contains("MaguSounds.BOOM"), "its explosions the shared explosion");
+        Check.that(!moves.contains("MaguSounds") && moves.contains("MeraSounds.BLAST") && moves.contains("MeraSounds.NOVA"), "its explosions its own");
     }
 
     /** Its item, its name in its colour, its icon HexB1tDev's logo (64 by 64). */
@@ -257,7 +263,7 @@ public final class MeraTests {
             MeraArt.arm(sink, 0.4, 1.4, 0, 0.4, 1.3, 0.7, 1.0, Math.min(1.0, age / 40.0), age, 1);
             each[0] = count[0];
             count[0] = 0;
-            MeraArt.fist(sink, 0, 1.6, 4 + age, 0, 0, 1, MeraMoves.FIST_SIZE, age, 2);
+            MeraArt.fist(sink, 0, 1.6, 4 + age, 0, 0, 1, MeraMoves.FIST_SIZE, 2.0 * age, age, 2);
             each[1] = count[0];
             count[0] = 0;
             MeraArt.burst(sink, 0, 1, 8, MeraMoves.FIST_BLAST, age, 3);
@@ -284,6 +290,7 @@ public final class MeraTests {
             }
             count[0] = 0;
             MeraArt.sun(sink, 0, 8.3, 0, MeraMoves.sunRadius(age * 2.5), age, 25);
+            MeraArt.gather(sink, 0, 8.3, 0, MeraMoves.sunRadius(age * 2.5), 0, 2.3, 0, age, 25);
             sun = Math.max(sun, count[0]);
             count[0] = 0;
             MeraArt.nova(sink, 0, 0, 20, 16.0, age, 26);
@@ -291,9 +298,9 @@ public final class MeraTests {
             blast = Math.max(blast, count[0]);
         }
         Check.that(finite[0], "every effect's geometry finite");
-        Check.that(most > 300 && most < 9000, "each move's effects within the budget: " + most + " quads at most");
-        Check.that(sun < 14000, "the full Sun within the ultimate's budget: " + sun + " quads");
-        Check.that(blast < 14000, "the Sun's blast at its busiest, over the fire it leaves, within the ultimate's budget: " + blast + " quads");
+        Check.that(most > 300 && most < 4500, "each move's effects within the budget: " + most + " quads at most");
+        Check.that(sun < 3500, "the full Sun within the ultimate's budget: " + sun + " quads");
+        Check.that(blast < 8000, "the Sun's blast at its busiest, over the fire it leaves, within the ultimate's budget: " + blast + " quads");
         count[0] = 0;
         MeraArt.burst(sink, 0, 0, 0, 4.0, MeraArt.burstLife(4.0) + 1, 1);
         MeraArt.nova(sink, 0, 0, 0, 16.0, MeraArt.novaLife(16.0) + 1, 1);
@@ -302,6 +309,75 @@ public final class MeraTests {
         MeraArt.hole(sink, 0, 0, 0, 0, 0, 1, 0.3, MeraArt.HOLE_LIFE + 1, 0, 1);
         MeraArt.field(sink, 0, 0, 0, 3.0, 201, 200, 0, 1);
         Check.that(count[0] == 0, "nothing drawn past an effect's life");
+    }
+
+    /** What is drawn: how many pieces, how low, how high, how near and how far ahead; every point somewhere, every colour with a sound alpha. */
+    private static double[] drawn(java.util.function.Consumer<FireMesh.Sink> draw) {
+        double[] out = {0, Double.MAX_VALUE, -Double.MAX_VALUE, Double.MAX_VALUE, -Double.MAX_VALUE};
+        draw.accept((xyz, argb) -> {
+            out[0]++;
+            for (int k = 0; k < 4; k++) {
+                Check.that(Double.isFinite(xyz[k * 3] + xyz[k * 3 + 1] + xyz[k * 3 + 2]), "every point is somewhere");
+                if ((argb[k] >>> 24) > 24) {
+                    out[1] = Math.min(out[1], xyz[k * 3 + 1]);
+                    out[2] = Math.max(out[2], xyz[k * 3 + 1]);
+                    out[3] = Math.min(out[3], xyz[k * 3 + 2]);
+                    out[4] = Math.max(out[4], xyz[k * 3 + 2]);
+                }
+            }
+        });
+        return out;
+    }
+
+    /** Every effect whole at every age, from every side, big and small, near and far: before it begins, as it goes, and past its end. */
+    static void whole() {
+        for (int seed = 0; seed < 20; seed++) {
+            int s = seed;
+            double part = seed / 19.0;
+            double pitch = Math.toRadians(seed * 9.0 - 86.0);
+            double uy = Math.sin(pitch);
+            double uz = Math.cos(pitch);
+            for (double at = -1.0; at <= 76.0; at += 0.5) {
+                double age = at;
+                drawn(sink -> MeraArt.arm(sink, 0.4, -0.2, 0.3 + 3.0 * part, 0.4, -0.2 + 0.6 * uy, 0.3 + 3.0 * part + 0.6 * uz, part, part, 0.4 + 0.6 * part, age, s));
+                drawn(sink -> MeraArt.arm(sink, 0.4, -0.2, 1.0, 0.4, -0.2, 1.0, 1.0, 1.0, age, s));
+                drawn(sink -> MeraArt.fist(sink, 0.3, -0.2, 1.0 + 2.0 * age, 0, uy, uz, MeraMoves.fistSize(part), 2.0 * age, age, s));
+                drawn(sink -> MeraArt.burst(sink, 0, -1.0, 1.0 + 20.0 * part, 0.6 + 7.0 * part, age, s));
+                drawn(sink -> MeraArt.firefly(sink, 0.2, 0.1, 0.4 + 6.0 * part, uy * part, part, uz * part, age / 40.0, age, s));
+                drawn(sink -> MeraArt.lance(sink, 0.2, 0, 1.0 + 9.0 * part, 0, uy, uz, 0.7 + 2.0 * part, s % 2 == 0, part, age, s));
+                drawn(sink -> MeraArt.vanish(sink, 0, -1.6, 1.0 + 9.0 * part, age, s));
+                drawn(sink -> MeraArt.streak(sink, 0, -0.5, 2.0, 60.0 * part * uz, 60.0 * part * uy, 2.0 + 9.0 * part, age, s));
+                drawn(sink -> MeraArt.appear(sink, 0, -1.6, 9.0 * part, age, age, s));
+                drawn(sink -> MeraArt.sun(sink, 0, 8.0 * uy, 8.0 * uz, MeraMoves.sunRadius(100.0 * part), age, s));
+                drawn(sink -> MeraArt.gather(sink, 0, 8.0 * uy, 8.0 * uz, MeraMoves.sunRadius(100.0 * part), 0, -1.0, 0, age, s));
+                drawn(sink -> MeraArt.nova(sink, 0, -1.0, 40.0 * part, 5.0 + 11.0 * part, age, s));
+                drawn(sink -> MeraArt.hole(sink, 0, 0, 1.0 + 4.0 * part, 0, uy, -uz, 0.32, age, age, s));
+            }
+        }
+    }
+
+    /**
+     * The fist drags no fire past the one who threw it, however little it has flown; fire left burning stands on the ground of each of its
+     * places, and nowhere that has none.
+     */
+    static void reach() {
+        for (double gone = 0.0; gone <= 12.0; gone += 0.5) {
+            double g = gone;
+            for (double size : new double[] {MeraMoves.fistSize(0.0), MeraMoves.fistSize(1.0)}) {
+                double back = drawn(sink -> MeraArt.fist(sink, 0, 0, 5.0 + g, 0, 0, 1, size, g, 7.0, 4))[3];
+                Check.that(back > 5.0 - 1.95 * size, "the fire off the fist ends short of who threw it: " + back + " after " + gone);
+            }
+        }
+        double radius = 6.0;
+        double[] heights = new double[MeraArt.fieldPlaces(radius)];
+        java.util.Arrays.fill(heights, 2.0);
+        double[] high = drawn(sink -> MeraArt.field(sink, 0, 0, 20, radius, 60, 200, 60, 5, heights));
+        Check.that(high[0] > 0 && high[1] > 1.2, "it stands on the ground of its places: " + high[1]);
+        java.util.Arrays.fill(heights, Double.NaN);
+        Check.that(drawn(sink -> MeraArt.field(sink, 0, 0, 20, radius, 60, 200, 60, 5, heights))[0] == 0, "and nowhere that has none");
+        for (int k = 0; k < heights.length; k++) {
+            Check.that(MeraArt.fieldPlace(5, k, radius)[1] <= radius, "every place within it");
+        }
     }
 
     /** The Conqueror's lightning out of every blast; the body of fire; no fire blocks; the client's wiring. */
@@ -314,6 +390,13 @@ public final class MeraTests {
         Check.that(moves.contains("m_20069_()"), "water puts the lances in a body out");
         Check.that(!moves.contains("Blocks.f_50083_") && !moves.contains("m_7731_("), "no fire block is ever set: the fire is drawn");
         Check.that(moves.contains("ClashFlights.open("), "the fist of fire clashes as every flying blow");
+        Check.that(moves.contains("now - s.fistSince >= (s.fistLet ? FIST_LEAST : FIST_CHARGE)") && moves.contains("s.fistLet = true;"),
+            "the fist goes when Z is let go, or on its own at its full");
+        Check.that(moves.indexOf("if (light(player, now))") < moves.indexOf("ready(player, MeraKit.FIREFLIES)") && moves.contains("if (light(player, now))"),
+            "X again lights the fireflies, whether or not the next ones are ready");
+        Check.that(moves.indexOf("if (blow(player, now))") < moves.indexOf("ready(player, MeraKit.FLAMING_LANCES)") && moves.contains("if (blow(player, now))"),
+            "V again sets the lances off");
+        Check.that(moves.contains("return; // nothing burns under water"), "no fire left burning under water");
         String uo = Files.readString(SRC.resolve("client/dragon/UoFx.java"));
         Check.that(uo.contains("m.kind() >= 800 && m.kind() < 830") && uo.indexOf("MeraFx.accept") < uo.indexOf("ConquerorSparksClient.accept"),
             "the fruit's messages reach its client before the Conqueror's catch-all");
@@ -323,6 +406,7 @@ public final class MeraTests {
         Check.that(Files.readString(SRC.resolve("client/PieceHooks.java")).contains("name.startsWith(\"mera_\")"), "its clips on the fruit's layer");
         String fx = Files.readString(SRC.resolve("client/mera/MeraFx.java"));
         Check.that(fx.contains("ClientKits.KITS.put(Fruit.MERA"), "its client kit");
+        Check.that(fx.contains("scattered(at, a)") && fx.contains("ground(at, m.size(), m.id())"), "the fireflies hang short of a wall, the fire lies on the ground");
         Check.that(!fx.contains("impactLines") && !moves.contains("impactLines"), "no black impact lines");
     }
 }
