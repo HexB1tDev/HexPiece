@@ -188,7 +188,7 @@ public final class ReleaseShots {
     private static final java.util.regex.Pattern PART = java.util.regex.Pattern.compile("\"(\\w+)\":\\{([^}]*)\\}");
 
     /** The Conqueror's own clips (tools/conqueror_anims.py: a beat a line, every part in it) at {@code tick}, in npc/GesturePose's order. */
-    private static float[][] pose(String clip, double tick) throws java.io.IOException {
+    static float[][] pose(String clip, double tick) throws java.io.IOException {
         float[][] pose = new float[8][8];
         for (float[] part : pose) {
             part[7] = 1.0F;
@@ -217,6 +217,9 @@ public final class ReleaseShots {
                 for (String one : who < 0 ? new String[0] : part.group(2).split(",")) {
                     String[] pair = one.replace("\"", "").split(":");
                     int c = CHANNELS.indexOf(pair[0].trim());
+                    if (c < 0) {
+                        continue; // (which way a body's bend leans: a few degrees to a side, not drawn here)
+                    }
                     pose[who][c] += (Float.parseFloat(pair[1]) - pose[who][c]) * (float) k;
                 }
             }

@@ -22,11 +22,10 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 3.1.2 (the owner: "whenever you sneak on the floor while right clicking, your body completely breaks. Your torso moves forward. Like,
- * it should just cancel the sneak animation"): while a player plays one of the fruits' moves (the Gura fruit's and the Light fruit's
- * clips on the original's fruit layer, client FruitAnimations), the game's sneaking pose is not drawn: the model stands (its crouch flag
- * cleared after the renderer set it, and the eighth of a block the renderer drops a sneaking body put back), so the move's own pose is
- * not bent over again by the crouch. Only the look: the player still sneaks (slow, at the edge of blocks).
+ * While a player plays one of the fruits' moves or lets the Conqueror's Haki out (the clips on the original's fruit layer, client
+ * FruitAnimations: PieceHooks.fruitClip), the game's sneaking pose is not drawn: the model stands (its crouch flag cleared after the renderer
+ * set it, and the eighth of a block the renderer drops a sneaking body put back), so the move's own pose is not bent over again by the
+ * crouch. Only the look: the player still sneaks (slow, at the edge of blocks).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class StandUp {
@@ -40,8 +39,7 @@ public final class StandUp {
     /** Whether {@code player} is in one of the fruits' moves now. */
     static boolean moving(Player player) {
         String clip = com.hexhaki.fruit.client.FruitAnimations.clip(player);
-        return clip != null && (clip.startsWith("gura_") || clip.startsWith("pika_") || clip.startsWith("magu_") || clip.startsWith("hie_")
-            || clip.startsWith("ito_") || clip.startsWith("mochi_") || clip.startsWith("mera_"));
+        return com.hexhaki.piece.client.PieceHooks.fruitClip(clip);
     }
 
     /** Last (after anything that cancels the drawing): the crouch taken off a player in a move. */

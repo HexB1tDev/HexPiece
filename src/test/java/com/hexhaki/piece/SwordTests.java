@@ -1089,8 +1089,7 @@ public final class SwordTests {
                 || java.util.Arrays.asList(com.hexhaki.piece.OwnerSounds.ALL).contains(event.group(1))
                 || event.group(1).equals(com.hexhaki.piece.PieceSounds.DODGE)
                 || event.group(1).equals(com.hexhaki.piece.gear.GearSounds.SONG) // Gear 5's song
-                || event.group(1).equals(com.hexhaki.piece.haki.GustRules.SOUND) // 5.5.3: the Conqueror's gust
-                || event.group(1).equals(com.hexhaki.piece.haki.GustRules.SOUND_BODY)
+                || event.group(1).equals(com.hexhaki.piece.haki.GustRules.SOUND) // the Conqueror's gust
                 || event.group(1).equals(com.hexhaki.piece.progress.ProgressRules.SOUND) // 5.5.7: a level gained
                 || java.util.Arrays.stream(com.hexhaki.piece.boss.BossSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1))) // 5.6.2
                 || java.util.Arrays.stream(com.hexhaki.piece.mera.MeraSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1)))

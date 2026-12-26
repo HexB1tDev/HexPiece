@@ -11,49 +11,38 @@
 package com.hexhaki.piece.haki;
 
 import com.hexhaki.piece.dragon.FireMesh;
+import com.hexhaki.piece.lucci.FangArt;
 
 /**
- * 5.5.3 (the owner: "G tap- from now on theres no lightning nothing it's a strong gust of wind (3d wind) that blows in a cone infront of
- * the player"): the Conqueror's gust drawn in 3D (pure: FireMesh's quads, made as the fruits' effects are; client/haki/GustFx draws it,
- * tools/preview renders it). From the releaser's face along the look, {@link GustRules#LIFE} ticks long:
+ * The Conqueror's gust, G tapped, drawn in 3D (pure: FireMesh's quads; client/haki/GustFx draws it, tools/preview/WillShots renders it): a
+ * held release's own look driven one way, along the look, in the colours of the will that lets it out:
  * <ul>
- *   <li>three shock fronts, wide shallow dishes of air rolling out to the gust's reach, filling the cone, fading as they go;</li>
- *   <li>wind ribbons, soft at both edges and both ends, each on its own line in the cone, curling and twisting as they fly;</li>
- *   <li>fast white streaks among them;</li>
- *   <li>dust rolled up off the ground under the cone as the wind passes over it (with no ground under it, none), and a little debris
- *       tossed out of it.</li>
+ *   <li>a dark heart in a white flash before the face;</li>
+ *   <li>three great smooth fronts of pressure, one behind another, filling the cone as they go: a pale one, the will's colour, its dark one;</li>
+ *   <li>rings of struck air torn to pieces racing out along the cone, smeared back behind their lips by their own speed, and needles of it
+ *   between;</li>
+ *   <li>sparks of the will left hanging along the cone, sinking, going out one by one.</li>
  * </ul>
- * No lightning in any of it.
+ * {@link #struck} is what it does to whoever it takes: the air bursting past the body. No lightning, and nothing along the ground.
+ * {@link #releaseDust} is a held release's dust.
  */
 public final class GustArt {
     /** The air's colours: its bright heart and its pale blue-grey edge (seen against the sky). */
     static final int AIR = 0xEEF5FB;
     static final int AIR_EDGE = 0xB4C9DA;
-    /** The dust's bands, dark to light (sand and dry earth: FireMesh.palette). */
-    static final int[] DUST = {0x6F604C, 0x837359, 0x978767, 0xAB9B7B, 0xBFAF90, 0xD0C2A6, 0xDDD2BB, 0xE9E0CF};
-    /** The debris' colour (earth, bits of grass). */
-    static final int DEBRIS = 0x5D4E3C;
-    static final int RIBBONS = 18;
-    static final int STREAKS = 10;
-    /** Wind slashes on each shock front (crescents round the cone's axis). */
-    static final int SLASHES = 6;
-    static final int DUSTS = 14;
-    static final int BITS = 8;
-    static final int SEGMENTS = 10;
+    static final int FRONTS = 3;
+    static final int RINGS = 4;
+    /** The pieces each is torn into. */
+    static final int TEARS = 3;
+    static final int NEEDLES = 16;
+    static final int SPARKS = 22;
+    /** How hard the wind is out of the mouth and how it slows ({@link #front}). */
+    static final double SLOWS = 2.2;
+    private static final double TURN = Math.PI * 2.0;
     private static final double[] B = new double[6];
     private static final double[] D = new double[6];
-    /** A ribbon's own basis and its three lines' points, reused (the game draws on one thread): no garbage a frame. */
-    private static final double[] E = new double[6];
-    private static final double[] LX = new double[SEGMENTS + 1];
-    private static final double[] LY = new double[SEGMENTS + 1];
-    private static final double[] LZ = new double[SEGMENTS + 1];
-    private static final double[] MX = new double[SEGMENTS + 1];
-    private static final double[] MY = new double[SEGMENTS + 1];
-    private static final double[] MZ = new double[SEGMENTS + 1];
-    private static final double[] RX = new double[SEGMENTS + 1];
-    private static final double[] RY = new double[SEGMENTS + 1];
-    private static final double[] RZ = new double[SEGMENTS + 1];
-    private static final int[] MID = new int[SEGMENTS + 1];
+    /** The torn air's bands, hottest to last, in the will's colours. */
+    private static final int[] LIT = new int[4];
 
     private GustArt() {
     }
@@ -62,71 +51,156 @@ public final class GustArt {
         return Math.max(0.0, Math.min(1.0, v));
     }
 
-    /** How far the wind's front has come (0 to 1) at {@code p} (0 to 1) of its life: fast out, slowing. */
+    private static double smooth(double v) {
+        double t = clamp(v);
+        return t * t * (3.0 - 2.0 * t);
+    }
+
+    /** How far the wind's front has come (0 to 1) at {@code p} (0 to 1) of its flight: fast out, slowing. */
     public static double front(double p) {
-        return 1.0 - Math.pow(1.0 - clamp(p), 2.6);
+        return 1.0 - Math.pow(1.0 - clamp(p), SLOWS);
+    }
+
+    /** The bands of a will's air: {@code rgb} its colour, {@code core} its dark one. */
+    private static int[] lit(int rgb, int core) {
+        LIT[0] = 0xFFFFFF;
+        LIT[1] = FireMesh.mix(rgb, AIR, 0.62);
+        LIT[2] = rgb;
+        LIT[3] = FireMesh.mix(rgb, core, 0.55);
+        return LIT;
     }
 
     /**
      * The gust from ({@code x}, {@code y}, {@code z}) (the camera at the origin) along ({@code ux}, {@code uy}, {@code uz}) (unit):
-     * {@code range} blocks, {@code half} degrees either side, the ground {@code ground} blocks under its start (0 or more: none near),
-     * {@code age} ticks old, {@code strength} 0 to 1 (the releaser's mastery: a stronger will's wind is denser), {@code seed} its own.
+     * {@code range} blocks, {@code half} degrees either side, {@code age} ticks old, {@code strength} 0 to 1 (the releaser's mastery: a stronger
+     * will's is denser), in the will's colour {@code rgb} and its dark one {@code core}, {@code seed} its own.
      */
     public static void gust(FireMesh.Sink sink, double x, double y, double z, double ux, double uy, double uz, double range, double half,
-                            double ground, double age, double strength, int seed) {
-        double p = age / GustRules.LIFE;
-        if (p < 0.0 || p > 1.0) {
+                            double age, double strength, int rgb, int core, int seed) {
+        if (age < 0.0 || age > GustRules.LIFE) {
             return;
         }
-        double st = 0.7 + 0.3 * clamp(strength);
+        double st = 0.75 + 0.25 * clamp(strength);
         double tan = Math.tan(Math.toRadians(half));
-        FireMesh.basis(ux, uy, uz, B);
-        // the shock fronts: each a faint dish of air bowed back toward the releaser and the wind's slashes round it (crescents, not
-        // whole rings: a whole one reads as a bubble), each front a little after the one before
-        for (int k = 0; k < 3; k++) {
-            double pk = clamp((p - 0.07 * k) / (1.0 - 0.07 * k));
-            if (pk <= 0.0) {
+        // the flash, never wider than its share of the view: whoever lets it out sees past it
+        double near = Math.sqrt(x * x + y * y + z * z);
+        double flash = clamp(1.0 - age / 5.0);
+        if (flash > 0.0) {
+            double r = Math.min(0.34 * near, 0.35 + 0.62 * Math.sqrt(age));
+            FireMesh.shell(sink, x, y, z, r, FireMesh.mix(rgb, AIR, 0.85), 0.85 * flash * flash, 0.0);
+            FireMesh.shell(sink, x, y, z, r * 1.7, rgb, 0.45 * flash * flash, 0.0);
+            FireMesh.shell(sink, x, y, z, 0.24 + 0.06 * age, core, 0.85 * flash * smooth((near - 1.2) / 1.5), 0.0); // (never over their own eyes)
+        }
+        // the fronts
+        for (int k = 0; k < FRONTS; k++) {
+            double t = (age - 1.7 * k) / (GustRules.BLOWN - 1.0 * k);
+            if (t <= 0.0 || t >= 1.0) {
                 continue;
             }
-            double d = range * front(pk) * (1.0 - 0.06 * k);
-            double r = Math.max(0.4, d * tan * 0.95);
-            double fade = Math.pow(1.0 - pk, 1.25) * st;
-            double cx = x + ux * d;
-            double cy = y + uy * d;
-            double cz = z + uz * d;
-            FireMesh.ring(sink, cx, cy, cz, ux, uy, uz, r, 0.4 + 0.15 * r, -0.3 * r, AIR, 0.1 * fade);
-            for (int i = 0; i < SLASHES; i++) {
-                int sd = seed * 41 + k * 7 + i;
-                double start = (i + 0.35 * FireMesh.rand(sd, 1)) * Math.PI * 2.0 / SLASHES;
-                double out = r * (0.75 + 0.3 * FireMesh.rand(sd, 2));
-                FireMesh.arc(sink, cx, cy, cz, ux, uy, uz, out, 0.25 + 0.09 * out, start, 0.55 + 0.45 * FireMesh.rand(sd, 3), -0.28 * out,
-                    i % 2 == 0 ? AIR : AIR_EDGE, 0.75 * fade);
+            double d = range * (1.0 - 0.09 * k) * front(t);
+            double fade = Math.pow(1.0 - t, 0.75) * Math.min(1.0, t * 9.0) * st;
+            double r = 0.3 + d * tan * (0.98 - 0.13 * k);
+            int crest = k == 0 ? AIR : rgb;
+            int body = k == 0 ? FireMesh.mix(rgb, AIR, 0.35) : k == 1 ? rgb : core;
+            FangArt.front(sink, x + ux * d, y + uy * d, z + uz * d, ux, uy, uz, r, crest, body, (k == 2 ? 0.95 : 1.15) * fade, seed + k * 5);
+        }
+        // the rings of air torn along with them
+        int[] lit = lit(rgb, core);
+        for (int k = 0; k < RINGS; k++) {
+            double t = (age - 1.35 * k) / GustRules.BLOWN;
+            if (t <= 0.0 || t >= 1.0) {
+                continue;
+            }
+            double d = range * (0.96 - 0.1 * k) * front(t);
+            double speed = SLOWS * Math.pow(1.0 - t, SLOWS - 1.0); // 2.2 at first, then less and less
+            double r = 0.3 + d * tan * (0.97 - 0.2 * (k % 2) - 0.05 * k);
+            double fade = Math.pow(1.0 - t, 0.7) * Math.min(1.0, t * 9.0) * st * smooth((near + d - 1.4) / 1.6);
+            for (int i = 0; i < TEARS; i++) {
+                int s = seed * 41 + k * 17 + i * 5;
+                double turn = TURN * (i + 0.5 * FireMesh.rand(s, 1)) / TEARS + k * 1.1 + 0.25 * t;
+                double sweep = TURN / TEARS * (0.45 + 0.4 * FireMesh.rand(s, 2));
+                double off = r * (1.0 + 0.1 * (FireMesh.rand(s, 3) - 0.5));
+                double lag = d - 0.05 * range * FireMesh.rand(s, 4) * t;
+                torn(sink, x + ux * lag, y + uy * lag, z + uz * lag, ux, uy, uz, off, turn, sweep, 0.5 + d * tan * 0.55, 0.5 + 0.13 * range * speed * 0.6,
+                    lit, fade, s);
             }
         }
-        // the ribbons
-        for (int i = 0; i < RIBBONS; i++) {
-            ribbon(sink, x, y, z, ux, uy, uz, range, half, p, age, st, seed * 31 + i);
-        }
-        // the streaks
-        for (int i = 0; i < STREAKS; i++) {
-            int s = seed * 17 + 1000 + i;
-            direction(ux, uy, uz, half * 0.95, FireMesh.rand(s, 1), FireMesh.rand(s, 2), D);
-            double reach = range * front(p) * (0.55 + 0.5 * FireMesh.rand(s, 3));
-            double along = reach * (0.6 + 0.4 * FireMesh.rand(s, 4));
-            double speed = 1.5 + FireMesh.rand(s, 5);
-            FireMesh.streak(sink, x + D[0] * along, y + D[1] * along, z + D[2] * along, D[0] * speed, D[1] * speed, D[2] * speed,
-                2.5 + 1.8 * FireMesh.rand(s, 6), 0.03, AIR_EDGE, 0.4 * (1.0 - p) * st);
-        }
-        if (ground <= 0.0 && ground > -GustRules.GROUND_DEPTH) {
-            dust(sink, x, y + ground, z, ux, uz, range, half, p, age, st, seed);
-        }
-        FireMesh.palette(FireMesh.BAND);
+        double ahead = near < 2.0 ? 2.6 : 0.6; // clear of the eyes of whoever lets it out
+        FangArt.needles(sink, x + ux * ahead, y + uy * ahead, z + uz * ahead, ux, uy, uz, Math.toRadians(half * 0.92), NEEDLES, range * 0.9, 1.5, 0.05,
+            lit, age / GustRules.BLOWN, seed + 3);
+        sparks(sink, x, y, z, ux, uy, uz, range, half, age, rgb, seed);
     }
 
-    /** A direction within {@code half} degrees of ({@code ux}, {@code uy}, {@code uz}): round it by {@code a}, out by {@code b} (0 to 1). */
-    static void direction(double ux, double uy, double uz, double half, double a, double b, double[] out) {
-        double phi = a * Math.PI * 2.0;
-        double theta = Math.sqrt(b) * Math.toRadians(half);
+    /** A torn piece's rows, lip to tail: how far in and back each lies (shares of its depth and its smear), and how strong it is. */
+    private static final double[] IN = {0.0, 0.26, 0.62, 1.0};
+    private static final double[] BACK = {0.0, 0.06, 0.32, 1.0};
+    private static final double[] GLOW = {0.0, 0.95, 0.55, 0.0};
+    private static final int STEPS = 26;
+    private static final double[] ROWS = new double[4 * (STEPS + 1) * 3];
+    private static final double[] SHINE = new double[4 * (STEPS + 1)];
+    private static final double[] XYZ = new double[12];
+    private static final int[] ARGB = new int[4];
+
+    /**
+     * A piece of a ring of struck air flying along ({@code ux}, ...) (unit), the ring's middle at ({@code x}, ...), {@code radius} round: from the
+     * angle {@code start} through {@code sweep} radians, drawn to nothing at both its ends, its lip hard and bright, {@code deep} in toward
+     * the middle and smeared {@code back} behind it in ragged streaks.
+     */
+    static void torn(FireMesh.Sink sink, double x, double y, double z, double ux, double uy, double uz, double radius, double start, double sweep,
+                     double deep, double back, int[] lit, double alpha, int seed) {
+        if (alpha < 0.006) {
+            return;
+        }
+        FireMesh.basis(ux, uy, uz, B);
+        int n = Math.max(8, Math.min(STEPS, (int) Math.round(STEPS * (0.35 + 0.65 * FireMesh.quality))));
+        for (int i = 0; i <= n; i++) {
+            double s = i / (double) n;
+            double a = start + sweep * s;
+            double c = Math.cos(a);
+            double q = Math.sin(a);
+            double ox = B[0] * c + B[3] * q;
+            double oy = B[1] * c + B[4] * q;
+            double oz = B[2] * c + B[5] * q;
+            double full = Math.pow(Math.max(0.0, Math.sin(Math.PI * s)), 0.7);
+            double streak = 0.5 + 0.5 * FireMesh.noise(a * 4.0, radius * 0.3, seed * 0.37, seed);
+            double fine = 0.5 + 0.5 * FireMesh.noise(a * 11.0, 3.0, seed * 0.61, seed + 9);
+            double inward = Math.min(radius * 0.8, deep * full * 0.72);
+            double behind = back * full * (0.35 + 0.65 * streak);
+            for (int k = 0; k < 4; k++) {
+                int at = (k * (STEPS + 1) + i) * 3;
+                double r = radius - inward * IN[k] * (k < 2 ? 1.0 : 0.6 + 0.7 * streak); // (its lip stays one clean sweep)
+                double b = behind * BACK[k];
+                ROWS[at] = x + ox * r - ux * b;
+                ROWS[at + 1] = y + oy * r - uy * b;
+                ROWS[at + 2] = z + oz * r - uz * b;
+                SHINE[k * (STEPS + 1) + i] = clamp(alpha * GLOW[k] * full * (k == 1 ? 0.3 + 0.7 * smooth(streak * 1.5) : 0.25 + 0.75 * fine));
+            }
+        }
+        for (int k = 0; k < 3; k++) {
+            int near = k == 0 ? lit[1] : k == 1 ? lit[0] : lit[2];
+            int far = k == 0 ? lit[0] : k == 1 ? lit[2] : lit[3];
+            for (int i = 0; i < n; i++) {
+                corner(0, k, i, near);
+                corner(1, k, i + 1, near);
+                corner(2, k + 1, i + 1, far);
+                corner(3, k + 1, i, far);
+                if ((ARGB[0] >>> 24 | ARGB[1] >>> 24 | ARGB[2] >>> 24 | ARGB[3] >>> 24) != 0) {
+                    sink.quad(XYZ, ARGB);
+                }
+            }
+        }
+    }
+
+    private static void corner(int c, int row, int i, int rgb) {
+        int at = row * (STEPS + 1) + i;
+        System.arraycopy(ROWS, at * 3, XYZ, c * 3, 3);
+        ARGB[c] = FireMesh.argb(SHINE[at], rgb);
+    }
+
+    /** A direction within {@code half} degrees of ({@code ux}, {@code uy}, {@code uz}): round it by {@code phi} (radians), out by {@code out} (0 to 1). */
+    private static void direction(double ux, double uy, double uz, double half, double phi, double share, double[] out) {
+        FireMesh.basis(ux, uy, uz, B);
+        double theta = Math.sqrt(share) * Math.toRadians(half);
         double s = Math.sin(theta);
         double c = Math.cos(theta);
         out[0] = ux * c + (B[0] * Math.cos(phi) + B[3] * Math.sin(phi)) * s;
@@ -134,117 +208,57 @@ public final class GustArt {
         out[2] = uz * c + (B[2] * Math.cos(phi) + B[5] * Math.sin(phi)) * s;
     }
 
-    /** One wind ribbon: its line in the cone, its head flying out with the front, its tail behind, curling and twisting. */
-    static void ribbon(FireMesh.Sink sink, double x, double y, double z, double ux, double uy, double uz, double range, double half, double p,
-                       double age, double st, int s) {
-        direction(ux, uy, uz, half * 0.92, FireMesh.rand(s, 1), FireMesh.rand(s, 2), D);
-        double dx = D[0];
-        double dy = D[1];
-        double dz = D[2];
-        double[] e = E;
-        FireMesh.basis(dx, dy, dz, e);
-        double head = Math.min(range * 1.05, range * front(p) * (0.8 + 0.3 * FireMesh.rand(s, 3)));
-        double length = (2.5 + 3.0 * FireMesh.rand(s, 4)) * (0.5 + 0.5 * clamp(p * 4.0));
-        double tail = Math.max(0.0, head - length);
-        if (head - tail < 0.2) {
-            return;
-        }
-        double phase = FireMesh.rand(s, 5) * Math.PI * 2.0;
-        double curl = 0.5 + 0.6 * FireMesh.rand(s, 6);
-        double fade = Math.pow(1.0 - p, 0.8) * st;
-        double[] lx = LX;
-        double[] ly = LY;
-        double[] lz = LZ;
-        double[] mx = MX;
-        double[] my = MY;
-        double[] mz = MZ;
-        double[] rx = RX;
-        double[] ry = RY;
-        double[] rz = RZ;
-        int[] mid = MID;
-        for (int k = 0; k <= SEGMENTS; k++) {
-            double t = k / (double) SEGMENTS;
-            double along = tail + (head - tail) * t;
-            double out = along / Math.max(1.0, range);
-            // the curl: round the ribbon's own line, wider the further out
-            double ca = along * 0.55 + phase + age * 0.35;
-            double off = curl * out * 1.8;
-            double cx = x + dx * along + (e[0] * Math.cos(ca) + e[3] * Math.sin(ca)) * off;
-            double cy = y + dy * along + (e[1] * Math.cos(ca) + e[4] * Math.sin(ca)) * off;
-            double cz = z + dz * along + (e[2] * Math.cos(ca) + e[5] * Math.sin(ca)) * off;
-            // the width, turning round the line as it goes (a twisted ribbon: never seen edge-on for long)
-            double tw = along * 0.9 + phase * 2.0;
-            double w = (0.14 + 0.36 * Math.sin(Math.PI * t)) * (0.7 + 0.9 * out);
-            double wx = (e[0] * Math.cos(tw) + e[3] * Math.sin(tw)) * w;
-            double wy = (e[1] * Math.cos(tw) + e[4] * Math.sin(tw)) * w;
-            double wz = (e[2] * Math.cos(tw) + e[5] * Math.sin(tw)) * w;
-            lx[k] = cx - wx;
-            ly[k] = cy - wy;
-            lz[k] = cz - wz;
-            mx[k] = cx;
-            my[k] = cy;
-            mz[k] = cz;
-            rx[k] = cx + wx;
-            ry[k] = cy + wy;
-            rz[k] = cz + wz;
-            mid[k] = FireMesh.argb(0.8 * Math.sin(Math.PI * t) * fade, k * 2 > SEGMENTS ? AIR : AIR_EDGE);
-        }
-        int clear = FireMesh.argb(0.0, AIR_EDGE);
-        for (int k = 0; k < SEGMENTS; k++) {
-            int j = k + 1;
-            FireMesh.quad(sink, lx[k], ly[k], lz[k], clear, mx[k], my[k], mz[k], mid[k], mx[j], my[j], mz[j], mid[j], lx[j], ly[j], lz[j], clear);
-            FireMesh.quad(sink, mx[k], my[k], mz[k], mid[k], rx[k], ry[k], rz[k], clear, rx[j], ry[j], rz[j], clear, mx[j], my[j], mz[j], mid[j]);
+    /** What is left of the will in the air of the cone: small sparks carried out with the wind, hanging, sinking, going out one by one. */
+    private static void sparks(FireMesh.Sink sink, double x, double y, double z, double ux, double uy, double uz, double range, double half,
+                               double age, int rgb, int seed) {
+        int n = FangArt.many(SPARKS);
+        double quality = FireMesh.quality;
+        FireMesh.quality = quality * 0.5; // specks: round enough with the fewest faces
+        try {
+            for (int i = 0; i < n; i++) {
+                int s = seed * 13 + 900 + i;
+                double ends = GustRules.LIFE * (0.5 + 0.5 * FireMesh.rand(s, 1));
+                double left = clamp((ends - age) / (ends * 0.55)) * Math.min(1.0, age / 2.0);
+                if (left <= 0.0) {
+                    continue;
+                }
+                direction(ux, uy, uz, half * 0.95, i * 2.399963, FireMesh.rand(s, 3), D);
+                double d = 0.9 + range * (0.12 + 0.75 * FireMesh.rand(s, 4)) * (1.0 - Math.exp(-age * 0.2));
+                double px = x + D[0] * d + 0.1 * Math.sin(age * 0.16 + i);
+                double py = y + D[1] * d - 0.0014 * age * age;
+                double pz = z + D[2] * d + 0.1 * Math.cos(age * 0.13 + i);
+                double flicker = 0.75 + 0.25 * Math.sin(age * 1.1 + i * 2.0);
+                FireMesh.shell(sink, px, py, pz, 0.13 * flicker, rgb, 0.75 * left, 0.0);
+                FireMesh.shell(sink, px, py, pz, 0.05, AIR, 0.9 * left, 0.2 * left);
+            }
+        } finally {
+            FireMesh.quality = quality;
         }
     }
 
     /**
-     * The dust under the cone ({@code gy} the ground's height): each puff rises where the front has passed over the ground, rolls on
-     * outward, grows and fades; a little debris tossed out of it.
+     * Whoever the wind takes, {@code age} ticks after it reached them: at the middle of the body ({@code x}, ...), {@code tall} blocks high, the air
+     * bursting past them along ({@code ux}, ...) (unit) in the will's colours.
      */
-    static void dust(FireMesh.Sink sink, double x, double gy, double z, double ux, double uz, double range, double half, double p, double age,
-                     double st, int seed) {
-        double flat = Math.sqrt(ux * ux + uz * uz);
-        double fx = flat > 1.0E-6 ? ux / flat : 0.0;
-        double fz = flat > 1.0E-6 ? uz / flat : 1.0;
-        double frontAt = range * front(p);
-        FireMesh.palette(DUST);
-        for (int i = 0; i < DUSTS; i++) {
-            int s = seed * 13 + 2000 + i;
-            double a = Math.toRadians((FireMesh.rand(s, 1) * 2.0 - 1.0) * half * 0.9);
-            double dirX = fx * Math.cos(a) - fz * Math.sin(a);
-            double dirZ = fz * Math.cos(a) + fx * Math.sin(a);
-            double at = 0.8 + (range * 0.9) * FireMesh.rand(s, 2);
-            double since = (frontAt - at) / Math.max(1.0, range); // how long ago the front passed it, in reaches
-            if (since <= 0.0) {
-                continue;
-            }
-            double grow = clamp(since * 2.2 + 0.15);
-            double radius = (0.35 + 1.0 * grow) * (0.85 + 0.3 * FireMesh.rand(s, 3));
-            double roll = 1.6 * grow;
-            double px = x + dirX * (at + roll);
-            double pz = z + dirZ * (at + roll);
-            double alpha = 0.42 * Math.pow(1.0 - grow, 1.2) * st * (1.0 - p * 0.6);
-            FireMesh.puff(sink, px, gy + radius * 0.4, pz, radius, dirX, 0.05, dirZ, 0.75, 0.12, 0.8, 0.3, false, alpha, age, s);
+    public static void struck(FireMesh.Sink sink, double x, double y, double z, double ux, double uy, double uz, double tall, double age, int rgb,
+                              int core, int seed) {
+        double t = age / GustRules.STRUCK;
+        if (t < 0.0 || t >= 1.0) {
+            return;
         }
-        for (int i = 0; i < BITS; i++) {
-            int s = seed * 7 + 3000 + i;
-            double a = Math.toRadians((FireMesh.rand(s, 1) * 2.0 - 1.0) * half * 0.8);
-            double dirX = fx * Math.cos(a) - fz * Math.sin(a);
-            double dirZ = fz * Math.cos(a) + fx * Math.sin(a);
-            double at = 1.5 + range * 0.6 * FireMesh.rand(s, 2);
-            double since = (frontAt - at) / Math.max(1.0, range);
-            if (since <= 0.0) {
-                continue;
-            }
-            double flight = since * GustRules.LIFE;
-            double out = at + flight * 0.35;
-            double up = flight * (0.28 - 0.018 * flight);
-            if (up < -0.2) {
-                continue;
-            }
-            FireMesh.shard(sink, x + dirX * out, gy + 0.1 + Math.max(0.0, up), z + dirZ * out, 0.1 + 0.08 * FireMesh.rand(s, 3), flight * 0.5,
-                s, DEBRIS, 0.9 * (1.0 - p));
+        double size = Math.max(0.6, Math.min(3.0, tall * 0.5));
+        double fade = Math.pow(1.0 - t, 0.9);
+        double go = smooth(Math.min(1.0, t * 1.6));
+        FireMesh.shell(sink, x, y, z, size * (0.35 + 0.5 * go), FireMesh.mix(rgb, AIR, 0.7), 0.6 * fade * fade, 0.0);
+        FangArt.front(sink, x + ux * size * go, y + uy * size * go, z + uz * size * go, ux, uy, uz, size * (0.5 + 1.1 * go), AIR, rgb, 1.1 * fade, seed);
+        int[] lit = lit(rgb, core);
+        double out = size * (0.45 + 0.8 * go);
+        double on = size * 1.5 * go;
+        for (int i = 0; i < 3; i++) {
+            torn(sink, x + ux * on, y + uy * on, z + uz * on, ux, uy, uz, out * (0.9 + 0.2 * FireMesh.rand(seed, i)), TURN * (i + 0.5 * FireMesh.rand(seed, i + 5)) / 3.0,
+                TURN * 0.28, size * 0.8, size * (1.6 - t), lit, fade, seed + i);
         }
+        FangArt.needles(sink, x, y, z, ux, uy, uz, 1.0, 7, size * 3.2, 0.7, 0.04, lit, t, seed + 11);
     }
 
     /** How long a held release's dust is drawn (ticks). */

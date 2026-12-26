@@ -1,0 +1,4 @@
+The takes are kept in input/sounds/gust; tools/fruit_sounds.py cuts, mixes and levels them.
+gust1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+gust2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+gust3.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev

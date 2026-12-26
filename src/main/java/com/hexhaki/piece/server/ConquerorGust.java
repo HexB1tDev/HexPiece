@@ -36,8 +36,8 @@ import net.minecraftforge.fml.common.Mod;
 
 /**
  * The tap of G: no lightning, a strong gust of wind in a cone before the player that pushes back and stuns for 2 seconds everyone whose
- * Conqueror's Haki is weaker. The
- * releaser leans into it (the stare's clip, conqueror_tap_stare: no legs); {@link GustRules#AT} ticks later the will blows out as wind:
+ * Conqueror's Haki is weaker. The releaser's own clip for it (each will's: haki/WillClips; no legs) gathers itself; {@link GustRules#AT} ticks
+ * later the will blows out as wind:
  * a cone {@link GustRules#HALF} degrees either side of the look, as far as the releaser's Conqueror's mastery reaches
  * ({@link GustRules#range}). Every mob, NPC and player in it, in clear sight, whose Conqueror's Haki is weaker (or who has none:
  * {@link #strength}) is pushed straight back ({@link GustRules#push}) and, as the push ends, felled for 2 seconds
@@ -61,7 +61,7 @@ public final class ConquerorGust {
     private ConquerorGust() {
     }
 
-    /** G tapped (server/ConquerorRelease.visual): the lean begins; the wind blows {@link GustRules#AT} ticks on. */
+    /** G tapped (server/ConquerorRelease.visual): the pose begins; the wind blows {@link GustRules#AT} ticks on. */
     public static void begin(ServerPlayer player, long seed) {
         if (HakiGates.refuse(player, com.hexhaki.piece.quest.QuestBook.CONQUEROR)) {
             return; // 5.5.9: the Conqueror's Haki opens with its quest
@@ -146,20 +146,17 @@ public final class ConquerorGust {
         Vec3 eye = player.m_146892_();
         Vec3 look = player.m_20154_();
         Vec3 from = eye.m_82520_(0.0, -GustRules.DROP, 0.0).m_82549_(look.m_82490_(GustRules.AHEAD));
-        // where the ground is under the wind's start (the dust rolls along it): up to GROUND_DEPTH blocks down, else none
-        BlockHitResult down = level.m_45547_(new ClipContext(from, from.m_82520_(0.0, -GustRules.GROUND_DEPTH, 0.0), ClipContext.Block.COLLIDER,
-            ClipContext.Fluid.ANY, player));
-        float ground = down.m_6662_() == HitResult.Type.MISS ? 1.0F : (float) (down.m_82450_().f_82480_ - from.f_82480_);
         float strength = (float) GustRules.share(mastery);
         PieceNetwork.around(player, new S2CUoFx(ConquerorAura.GUST, (int) (seed & 0x7FFFFFFF), player.m_19879_(), from.f_82479_, from.f_82480_,
-            from.f_82481_, (float) look.f_82479_, (float) look.f_82480_, (float) look.f_82481_, (float) range, (float) GustRules.HALF, ground,
+            from.f_82481_, (float) look.f_82479_, (float) look.f_82480_, (float) look.f_82481_, (float) range, (float) GustRules.HALF, 0.0F,
             strength, GustRules.LIFE));
         PieceSounds.playAt(player, from.f_82479_, from.f_82480_, from.f_82481_, GustRules.SOUND, GustRules.LOUD, GustRules.PITCH);
-        PieceSounds.playAt(player, from.f_82479_, from.f_82480_, from.f_82481_, GustRules.SOUND_BODY, GustRules.LOUD * 0.8F,
-            GustRules.PITCH * 0.85F);
         int mine = strength(player);
         double reach = range + 2.0;
-        for (LivingEntity body : level.m_6443_(LivingEntity.class, player.m_20191_().m_82400_(reach), e -> e != player && takes(player, e))) {
+        List<LivingEntity> near = new ArrayList<>(level.m_6443_(LivingEntity.class, player.m_20191_().m_82400_(reach), e -> e != player && takes(player, e)));
+        near.sort(java.util.Comparator.comparingDouble(e -> e.m_20280_(player)));
+        int seen = 0;
+        for (LivingEntity body : near) {
             if (!inCone(level, player, from, look, range, body)) {
                 continue;
             }
@@ -170,8 +167,21 @@ public final class ConquerorGust {
             if (strength(body) >= mine) {
                 continue; // a will as strong or stronger stands in the wind
             }
+            if (seen++ < GustRules.STRUCK_MOST) {
+                burstsPast(player, from, look, range, body, (int) (seed & 0xFFFFFF) + seen);
+            }
             push(player, level, body, mastery);
         }
+    }
+
+    /** The air bursting past {@code body} as the wind reaches it: drawn by every client near. */
+    private static void burstsPast(ServerPlayer player, Vec3 from, Vec3 look, double range, LivingEntity body, int seed) {
+        Vec3 middle = body.m_20182_().m_82520_(0.0, body.m_20206_() * 0.55, 0.0);
+        Vec3 way = middle.m_82546_(from);
+        way = way.m_82556_() < 1.0E-4 ? look : way.m_82541_();
+        PieceNetwork.around(player, new S2CUoFx(ConquerorAura.GUST_STRUCK, seed, player.m_19879_(), middle.f_82479_, middle.f_82480_, middle.f_82481_,
+            (float) way.f_82479_, (float) way.f_82480_, (float) way.f_82481_, (float) GustRules.arrives(middle.m_82554_(from), range), 0.0F, 0.0F,
+            body.m_20206_(), GustRules.STRUCK));
     }
 
     /**

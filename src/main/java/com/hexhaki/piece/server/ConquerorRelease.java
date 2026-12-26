@@ -577,8 +577,8 @@ public final class ConquerorRelease {
     }
 
     /**
-     * The original's {@code animate} in the Conqueror's charge and release: a tap plays the stare ({@link ConquerorStun#animation}), and
-     * a clash or the Nika fruit's Gear 5 keeps its own pose.
+     * The original's {@code animate} in the Conqueror's charge, release and tap: each will has its own clips for them
+     * ({@link com.hexhaki.piece.haki.WillClips}); a clash and the Nika fruit's Gear 5 keep their own pose.
      */
     public static void animate(ServerPlayer player, String name, int fade) {
         if (ConquerorClash.busy(player)) {
@@ -592,7 +592,7 @@ public final class ConquerorRelease {
             // the original's
         }
         if (!NikaJump.willed(player, chosen, fade)) {
-            HakiServerController.animate(player, chosen, fade);
+            HakiServerController.animate(player, com.hexhaki.piece.haki.WillClips.of(WillServer.will(player), chosen), fade);
         }
     }
 

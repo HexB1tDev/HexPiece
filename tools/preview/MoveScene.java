@@ -65,6 +65,11 @@ abstract class MoveScene {
         return (x + z & 1) == 0 ? 0x7FA05A : 0x789954;
     }
 
+    /** The clip {@code clip} at {@code tick}, as the body is drawn in it. */
+    float[][] pose(String clip, double tick) throws java.io.IOException {
+        return BoltShots.pose(clip, tick);
+    }
+
     /** Somebody at ({@code x}, {@code z}) turned {@code yaw}, looking {@code look}. */
     People.Body somebody(double x, double z, String look, double yaw) {
         People.Body b = PeopleShots.body(look);
@@ -142,11 +147,12 @@ abstract class MoveScene {
         People.Body user = this.user = PeopleShots.body("pirate_2");
         user.file = "art/user_skin.png";
         user.woman = false;
+        user.elbows = true;
         user.x = this.me[0];
         user.y = this.me[1];
         user.z = this.me[2];
         user.yaw = this.myYaw;
-        user.pose = this.clip == null ? null : BoltShots.pose(this.clip, this.tick);
+        user.pose = this.clip == null ? null : this.pose(this.clip, this.tick);
         user.armless = this.armless;
         user.rightless = this.rightless;
         if (!this.gone) {

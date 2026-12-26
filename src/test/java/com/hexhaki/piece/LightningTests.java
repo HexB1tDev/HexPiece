@@ -1125,8 +1125,7 @@ public final class LightningTests {
             }
         }
         Check.that(com.hexhaki.piece.haki.ConquerorStun.animation("conqueror_tap_point").equals("conqueror_tap_stare"), "the tap is the stare");
-        // 4.2.3 (the owner: "lean forward. So don't animate the legs ... look like straight at the target, like a stare"): the tap's stare
-        // keys no leg and of the head only its pitch (the gaze held level against the lean; the head's turn is the look's)
+        // the tap of whoever has no will yet keys no leg and of the head only its pitch: its turn is the look's (each will's own: WillPoseTests)
         try {
             String stare = new String(java.nio.file.Files.readAllBytes(new java.io.File(
                 "src/main/resources/assets/hexhaki/player_animation/conqueror_tap_stare.json").toPath()), java.nio.charset.StandardCharsets.UTF_8);
@@ -1135,18 +1134,15 @@ public final class LightningTests {
             int heads = 0;
             while (head.find()) {
                 heads++;
-                Check.that(head.group(1).contains("pitch") && !head.group(1).contains("yaw") && !head.group(1).contains("roll"),
-                    "the stare keys the head's pitch alone");
+                Check.that(head.group(1).contains("pitch") && !head.group(1).contains("yaw"), "the tap leaves the head's turn to the look");
             }
             Check.that(heads > 10, "the stare holds the gaze every beat");
             Check.that(stare.contains("\"endTick\": 36") || stare.contains("\"endTick\":36"), "the stare lasts 36 ticks");
         } catch (java.io.IOException failure) {
             Check.that(false, "conqueror_tap_stare unreadable");
         }
-        // 5.5.3 (the owner: "G tap- ... a strong gust of wind (3d wind) that blows in a cone infront of the player, mobs/npcs/players with
-        // weaker conqueror than the player are stunned for 2 seconds and pushed back"; "reduced cooldowns"; "bigger mastery = bigger
-        // range"; no damage): the gust's numbers, the shorter cooldowns, and nothing hurt anywhere
-        Check.that(com.hexhaki.piece.haki.GustRules.AT == 8, "the wind at the lean's jolt (tools/conqueror_anims.py TAP_AT)");
+        // the gust: whoever's Conqueror's Haki is weaker is pushed back and stunned for 2 seconds, never hurt; its reach grows with mastery
+        Check.that(com.hexhaki.piece.haki.GustRules.AT == 8, "the wind as the pose lets it out (tools/will_anims.py TAP_AT)");
         Check.that(com.hexhaki.piece.haki.GustRules.STUN == 40, "the weaker felled for 2 seconds");
         Check.that(com.hexhaki.piece.haki.GustRules.range(0) == com.hexhaki.piece.haki.GustRules.RANGE_LEAST
             && com.hexhaki.piece.haki.GustRules.range(1000) == com.hexhaki.piece.haki.GustRules.RANGE_MOST

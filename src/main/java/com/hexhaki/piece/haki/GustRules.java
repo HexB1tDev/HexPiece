@@ -11,13 +11,11 @@
 package com.hexhaki.piece.haki;
 
 /**
- * 5.5.3 (the owner: "G tap- ... a strong gust of wind (3d wind) that blows in a cone infront of the player, mobs/npcs/players with weaker
- * conqueror than the player are stunned for 2 seconds and pushed back"; "reduced cooldowns"; "bigger mastery = bigger range"): the
- * Conqueror's gust in numbers (pure, tested): its timing, its cone, its reach and push by mastery, its stun, its cooldown; the server
- * (server/ConquerorGust) and the drawing (haki/GustArt) both read them.
+ * The Conqueror's gust, G tapped, in numbers (pure, tested): its timing, its cone, its reach and push by mastery, its stun, its cooldown; the
+ * server (server/ConquerorGust) and the drawing (haki/GustArt) both read them.
  */
 public final class GustRules {
-    /** Ticks from G let go to the wind (the lean's jolt: tools/conqueror_anims.py TAP_AT). */
+    /** Ticks from G let go to the wind (the will let out: tools/will_anims.py TAP_AT). */
     public static final int AT = 8;
     /** The cone: this many degrees either side of the look. */
     public static final double HALF = 30.0;
@@ -33,18 +31,22 @@ public final class GustRules {
     public static final int STUN_AFTER = 8;
     /** The cooldown (ticks): 8 seconds (the stare's was 30). */
     public static final long COOLDOWN = 160L;
-    /** How long the wind is drawn (ticks). */
-    public static final int LIFE = 24;
+    /** How long the gust is drawn (ticks): the wind has reached its end in {@link #BLOWN}, the will's sparks hang on after it. */
+    public static final int LIFE = 34;
+    public static final int BLOWN = 17;
+    /** How long whoever it takes has the air bursting past them (ticks), and for how many of them (the nearest) it is drawn. */
+    public static final int STRUCK = 10;
+    public static final int STRUCK_MOST = 8;
     /** Where the wind starts: under the eyes and ahead of the face (blocks). */
     public static final double DROP = 0.25;
     public static final double AHEAD = 0.8;
-    /** How far down the dust looks for the ground (blocks). */
+    /** How far down a held release looks for the ground its dust and stones come off (blocks). */
     public static final double GROUND_DEPTH = 6.0;
-    /** Its sounds (Minecraft's: the phantom's swoop and the dragon's wingbeat, low; sounds.json) and their volume and pitch. */
+    /** Its sound (sounds/piece/gust, three of them), its clips' names, its volume and its pitch. */
     public static final String SOUND = "piece.conqueror.gust";
-    public static final String SOUND_BODY = "piece.conqueror.gust_body";
-    public static final float LOUD = 1.8F;
-    public static final float PITCH = 0.9F;
+    public static final String[] SOUNDS = {"gust1", "gust2", "gust3"};
+    public static final float LOUD = 1.6F;
+    public static final float PITCH = 1.0F;
 
     private GustRules() {
     }
@@ -62,6 +64,12 @@ public final class GustRules {
     /** The push's speed (blocks a tick) at {@code mastery}. */
     public static double push(int mastery) {
         return PUSH_LEAST + (PUSH_MOST - PUSH_LEAST) * share(mastery);
+    }
+
+    /** Ticks after the wind is let out until its front has come {@code far} blocks of its {@code range}. */
+    public static double arrives(double far, double range) {
+        double share = Math.max(0.0, Math.min(0.98, far / Math.max(1.0, range)));
+        return BLOWN * (1.0 - Math.pow(1.0 - share, 1.0 / GustArt.SLOWS));
     }
 
     /**

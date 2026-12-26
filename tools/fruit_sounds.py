@@ -712,6 +712,14 @@ FRUITS = {
     }, {
         "piece.conqueror.explosion": ({"boom1": 1.0, "boom2": 1.0, "boom3": 1.0, "boom4": 1.0}, 0.25, 64),
     }),
+    # a tapped one (server/ConquerorGust): the will punched out as wind, the tearing rush of it over a low push of pressure
+    "gust": ({
+        "gust1": (MOVE, 0, 0.7, [layer("blast_2", 0.05, 1.7, 0.0, fin=0.004, fout=0.6), layer("blast_3", 0.0, 1.7, -8.0, low=-7.0, fout=0.6), layer("tori/tornado_1", 0.3, 1.9, -17.0, 0.12, above=300.0, fin=0.25, fout=1.0)]),
+        "gust2": (MOVE, 0, 0.7, [layer("blast_2", 0.05, 1.7, 0.0, speed=0.88, fin=0.004, fout=0.6), layer("blast_1", 0.0, 1.8, -8.0, low=-7.0, fout=0.6), layer("tori/tornado_1", 0.9, 2.4, -17.0, 0.12, above=300.0, fin=0.25, fout=1.0)]),
+        "gust3": (MOVE, 0, 0.7, [layer("blast_2", 0.05, 1.7, 0.0, speed=1.1, fin=0.004, fout=0.5), layer("blast_3", 0.0, 1.7, -7.0, speed=1.1, low=-7.0, fout=0.6), layer("tori/tornado_1", 0.6, 2.1, -17.0, 0.12, speed=1.1, above=300.0, fin=0.25, fout=1.0)]),
+    }, {
+        "piece.conqueror.gust": ({"gust1": 1.0, "gust2": 1.0, "gust3": 1.0}, 0.9, 40),
+    }),
 }
 
 

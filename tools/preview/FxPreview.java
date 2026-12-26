@@ -430,21 +430,6 @@ public final class FxPreview {
                 double at = move.length > 3 ? Double.parseDouble(move[3]) : 40.0;
                 UoFire.bomb(sink, -eye[0], -eye[1], at - eye[2], radius, age, 5);
             }
-            // 5.5.3: gust:age:range:strength (the Conqueror's gust, haki/GustArt): the player at the origin facing +z, the wind from under
-            // the eyes, the ground at 0, two figures in it for scale
-            case "gust" -> {
-                double age = Double.parseDouble(move[1]);
-                double range = move.length > 2 ? Double.parseDouble(move[2]) : 14.0;
-                double st = move.length > 3 ? Double.parseDouble(move[3]) : 0.5;
-                double fromY = 1.62 - com.hexhaki.piece.haki.GustRules.DROP;
-                double fromZ = com.hexhaki.piece.haki.GustRules.AHEAD;
-                r.ground(0); // the dragon scene's own ground is lower: the gust's at the figures' feet
-                r.figure(0, 0, 0);
-                r.figure(-1.8, 0, 7.0);
-                r.figure(2.4, 0, 11.0);
-                com.hexhaki.piece.haki.GustArt.gust(sink, -eye[0], fromY - eye[1], fromZ - eye[2], 0, 0, 1, range,
-                    com.hexhaki.piece.haki.GustRules.HALF, -fromY, age, st, 11);
-            }
             // 5.5.3: rdust:age:radius:power (a held Conqueror's release's dust, haki/GustArt.releaseDust): the releaser at the origin
             case "rdust" -> {
                 r.ground(0);

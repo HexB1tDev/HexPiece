@@ -419,6 +419,9 @@ final class People {
         double own = 1.0;
         /** Parts left out (a first person's head). */
         boolean headless;
+        /** Their arms bend at the elbow, as a player's do (the bend of their pose), and how far each does now (degrees: right, left). */
+        boolean elbows;
+        private final double[] bent = new double[2];
         /** Their arms are drawn apart from them (cosy/CosyLimb). */
         boolean armless;
         /** Their right arm is something else now (mochi): not drawn. */
@@ -512,7 +515,11 @@ final class People {
                     ModelPart part = parts[i == 1 ? 0 : i];
                     float w = p[i][7];
                     float rad = (float) (Math.PI / 180.0);
-                    part.f_104203_ += ((p[i][3] + p[i][6] * 0.45F) * rad - part.f_104203_) * w;
+                    boolean elbow = this.elbows && (i == 2 || i == 3);
+                    if (elbow) {
+                        this.bent[i - 2] = p[i][6] * w;
+                    }
+                    part.f_104203_ += ((p[i][3] + (elbow ? 0.0F : p[i][6] * 0.45F)) * rad - part.f_104203_) * w;
                     part.f_104204_ += (p[i][4] * rad - part.f_104204_) * w;
                     part.f_104205_ += (p[i][5] * rad - part.f_104205_) * w;
                 }
@@ -551,15 +558,48 @@ final class People {
                 }
                 if (!this.armless) {
                     if (!this.rightless) {
-                        cube(to, this.parts[2], skin, tint, 40, 16 + 16 * over, -2, -2, -2, 3, 12, 4, g);
+                        this.arm(to, skin, tint, 0, 40, 16 + 16 * over, -2, g);
                     }
-                    cube(to, this.parts[3], skin, tint, 32 + 16 * over, 48, -1, -2, -2, 3, 12, 4, g);
+                    this.arm(to, skin, tint, 1, 32 + 16 * over, 48, -1, g);
                 }
                 if (!this.legless) {
                     this.curved(to, 4, skin, tint, 0, 16 + 16 * over, -2, 0, -2, 4, 12, 4, g);
                     this.curved(to, 5, skin, tint, 16 - 16 * over, 48, -2, 0, -2, 4, 12, 4, g);
                 }
             }
+        }
+
+        /** An arm ({@code k} 0 the right, 1 the left), bent at the elbow if theirs bend: its two halves meet in the bend's own mitre. */
+        private void arm(Canvas to, BufferedImage skin, int tint, int k, int u, int v, double x, double g) {
+            Frame f = this.parts[2 + k];
+            double bend = this.bent[k];
+            if (Math.abs(bend) < 1.0) {
+                cube(to, f, skin, tint, u, v, x, -2, -2, 3, 12, 4, g);
+                return;
+            }
+            Frame fore = f.copy().move(0, 4 / 16.0, 0).turnDeg(0, bend).move(0, -4 / 16.0, 0);
+            double[][] top = new double[4][];
+            double[][] mid = new double[4][];
+            double[][] end = new double[4][];
+            double mitre = -Math.tan(Math.toRadians(bend) * 0.5);
+            for (int i = 0; i < 4; i++) {
+                double cx = (i == 0 || i == 3 ? x - g : x + 3 + g) / 16;
+                double cz = (i < 2 ? -2 - g : 2 + g) / 16;
+                top[i] = f.at(cx, (-2 - g) / 16, cz);
+                mid[i] = f.at(cx, 4 / 16.0 + mitre * cz, cz);
+                end[i] = fore.at(cx, (10 + g) / 16, cz);
+            }
+            for (int half = 0; half < 2; half++) {
+                double[][] a = half == 0 ? top : mid;
+                double[][] b = half == 0 ? mid : end;
+                int from = v + 4 + 6 * half;
+                face(to, skin, tint, a[0], a[1], b[1], b[0], u + 4, from, u + 7, from + 6);
+                face(to, skin, tint, a[2], a[3], b[3], b[2], u + 11, from, u + 14, from + 6);
+                face(to, skin, tint, a[3], a[0], b[0], b[3], u, from, u + 4, from + 6);
+                face(to, skin, tint, a[1], a[2], b[2], b[1], u + 7, from, u + 11, from + 6);
+            }
+            face(to, skin, tint, top[3], top[2], top[1], top[0], u + 4, v, u + 7, v + 4);
+            face(to, skin, tint, end[0], end[1], end[2], end[3], u + 7, v, u + 10, v + 4);
         }
 
         /** A cube of a woman's torso or legs in her curves (piece/Curves), of anybody else's as it is. */

@@ -36,6 +36,9 @@ public final class ConquerorSparksClient {
             return;
         }
         if (m.kind() == ConquerorAura.CHARGE || m.kind() == ConquerorAura.CHARGE_END) {
+            if (m.kind() == ConquerorAura.CHARGE_END) {
+                com.hexhaki.piece.client.PieceHooks.chargeOver(level.m_6815_(m.user()));
+            }
             ReleaseFx.charge(m); // the ground answering it
             ConquerorChargeSound.accept(m.kind(), m.user()); // 2.9.5: the charge's sound, held while G is
             return;
@@ -104,7 +107,8 @@ public final class ConquerorSparksClient {
                     }
                     HakiBolts.sparks(level, user, m.x(), m.y(), m.z(), bolts, 0.0, 0.0F);
                 }
-                case ConquerorAura.GUST -> GustFx.add(m); // 5.5.3: the Conqueror's gust (G tapped): wind, no lightning
+                case ConquerorAura.GUST -> GustFx.add(level, m); // G tapped: wind, no lightning
+                case ConquerorAura.GUST_STRUCK -> GustFx.struck(level, m); // and whoever it takes
                 case ConquerorAura.BURST -> ReleaseFx.burst(level, user, m); // a held release goes off
                 default -> {
                 }

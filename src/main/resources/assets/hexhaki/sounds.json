@@ -3686,22 +3686,18 @@
     "subtitle": "subtitles.hexhaki.piece.conqueror.gust",
     "sounds": [
       {
-        "name": "minecraft:entity.phantom.swoop",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.6,
+        "name": "hexhaki:piece/gust/gust1",
+        "volume": 0.9,
         "attenuation_distance": 40
-      }
-    ]
-  },
-  "piece.conqueror.gust_body": {
-    "subtitle": "subtitles.hexhaki.piece.conqueror.gust",
-    "sounds": [
+      },
       {
-        "name": "minecraft:entity.ender_dragon.flap",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.55,
+        "name": "hexhaki:piece/gust/gust2",
+        "volume": 0.9,
+        "attenuation_distance": 40
+      },
+      {
+        "name": "hexhaki:piece/gust/gust3",
+        "volume": 0.9,
         "attenuation_distance": 40
       }
     ]

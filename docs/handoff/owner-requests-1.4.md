@@ -192,9 +192,13 @@ ushi/KakuRig poses the model: mirrored, drawn (the neck pulled in), blend (one p
 server/UshiMoves: a press just before the body is free is kept (keep), a key pressed again goes on (fingers, the other leg, a second dash,
 the swing back, the opened blade), X held is the Giraffe Cannon (draw, shoot), B high in the air the dive (dive, heel). Messages 760 to 772.
 Sounds in ushi/UshiSounds, "ushi" in tools/fruit_sounds.py; whole moves with tools/dev/moves.sh GiraffeShots).
-NEXT, before the other fruits (1.7.8; HexB1tDev, 2026-12-26: "I want different conquers and like release the hold and tap. I want the tap
+The Conqueror's Haki on G (1.7.8; HexB1tDev, 2026-12-26: "I want different conquers and like release the hold and tap. I want the tap
 version to be better looking ... In the hold, each type of will that you got should have a different animation. Control should be
-disturbing. Good like something else ... make up good poses for each one of the wills"): the Conqueror's Haki on G. The tap looks new; the
-hold's charge and its release have a pose of their own for each of the seven wills (ConquerorWill.CHOSEN), Control's disturbing.
+disturbing. Good like something else ... make up good poses for each one of the wills"): done. tools/will_anims.py writes each will's four
+clips (will_<will>_charge/release/burst/tap; Control is a puppet on strings) and the tap of whoever has none; haki/WillClips picks them,
+style/WillHands moves the first-person hand; Gear 5 keeps its own. The tap's art is haki/GustArt (torn rings of air, in the will's colours) with
+a burst on whoever it takes (ConquerorAura.GUST_STRUCK). The film and the explosion of the full release (1.6.1) are approved: unchanged.
+A clip whose first-person hand moves (style/HandMoves) must be on the fruits' layer (client/PieceHooks.FRUIT_CLIPS): nine fruits' were not,
+so no hand was ever seen (WillPoseTests.layer looks for it now). The Soru Soru no Mi's six are the same, but it is locked: ask first.
 A preview shows what the game draws, through the game's own camera and at its own speed: never a picture the game cannot make.
 Open: the rest.

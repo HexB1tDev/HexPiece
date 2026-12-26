@@ -48,11 +48,15 @@ public final class ConquerorAura {
     /** 3.1.2: the Conqueror's lightning mixed into a Gura quake (x, y, z the point, size its radius, bx the ground under it, ticks the seed). */
     public static final int MIXED = 84;
     /**
-     * 5.5.3: the Conqueror's gust (G tapped, server/ConquerorGust; 4.2.3's stare before it): from (x, y, z) along (a) (unit), b.x its
-     * reach, b.y its half angle (degrees), b.z the ground's height under its start (0 or more: none near), size its strength (the
-     * releaser's mastery, 0 to 1), ticks how long it is drawn, id its seed (client/haki/GustFx, haki/GustArt).
+     * The Conqueror's gust (G tapped, server/ConquerorGust): from (x, y, z) along (a) (unit), b.x its reach, b.y its half angle (degrees), size
+     * its strength (the releaser's mastery, 0 to 1), ticks how long it is drawn, id its seed (client/haki/GustFx, haki/GustArt).
      */
     public static final int GUST = 85;
+    /**
+     * Somebody the gust takes: the middle of their body (x, y, z), the way it blows past them (a) (unit), b.x how many ticks after this it
+     * reaches them, size how tall they are, ticks how long it is drawn, id its seed; the user is who let it out (client/haki/GustFx).
+     */
+    public static final int GUST_STRUCK = 88;
     /**
      * A held release goes off: (x, y, z) the releaser's feet, a.x how far the ground is under them (blocks, 0 or less), a.y 1 where there
      * is any near, b.x the release's radius, b.y its charge (0 to 1), ticks how long it is drawn, id its seed (client/haki/ReleaseFx).

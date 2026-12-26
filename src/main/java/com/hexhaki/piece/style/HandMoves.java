@@ -706,6 +706,7 @@ public final class HandMoves {
             case "phoenix_majestic" -> new Move(PHOENIX_KICK, 0);
             // the Gates of Control (server/WillGates): the hand thrust down, palm to the ground, held while the seal forms
             case "will_gate" -> new Move(PALM_DOWN, 0.5);
+            case "conqueror_tap_stare" -> new Move(WillHands.NOBODY_TAP, 0); // the Conqueror's Haki tapped before a will is found
             // 5.2.8: the Soru fruit's (tools/soru_anims.py): Prometheus's fire (the hand swept across, then pointing where he burns,
             // trembling), Soul Pocus (thrust out onto the face, then the elbow giving as the soul comes, tugging); Zeus is held in the
             // left hand (the game draws no left hand in first person: he is drawn held out there)
@@ -787,7 +788,7 @@ public final class HandMoves {
             case "scrap_fold" -> new Move(SCRAP_FOLD, 0);
             case "scrap_boots" -> new Move(SCRAP_BOOTS, 0.2);
             case "scrap_rest" -> new Move(ZERO, 0);
-            default -> null;
+            default -> WillHands.move(clip); // the Conqueror's Haki of each will
         };
     }
 

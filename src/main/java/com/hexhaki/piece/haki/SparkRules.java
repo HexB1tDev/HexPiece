@@ -20,13 +20,13 @@ import java.util.regex.Pattern;
 public final class SparkRules {
     /** Whole families of clips that are no move: Haki coming on, dodges, two people together, a warlord's own, grief. */
     private static final Pattern KINDS = Pattern.compile(
-        "(armament|acoc|observation|kiss|carry|cradle|warlord|visual|rage|haki_knockdown|haki_pain|thragg_victim|gear5_dodge)_.*");
+        "(armament|acoc|will|observation|kiss|carry|cradle|warlord|visual|rage|haki_knockdown|haki_pain|thragg_victim|gear5_dodge)_.*");
     /** A weapon in hand but not used (a blade drawn has its own burst: ConquerorAura.drew). */
     private static final Pattern IN_HAND = Pattern.compile(
         "(gun|rifle)_(draw|idle|reload|run|spin|walk)|sword_(quick_draw|(draw|idle|guard|sheathe)(_(yoru|naginata|mace|napoleon|saber))?|iai_drawn(_saber)?)|light_sword_(draw|guard)");
     /** A body changing, hopping, landing or worn out. */
     private static final Pattern BODY = Pattern.compile(
-        "gear5_(bounce|jump|land|gigante_laugh|goof_dizzy|dawn_pop)|nika_(turn|wake|fallen|bolt_land)|will_gate");
+        "gear5_(bounce|jump|land|gigante_laugh|goof_dizzy|dawn_pop)|nika_(turn|wake|fallen|bolt_land)|conqueror_(gear5_charge|tap_stare)");
     /** On the way somewhere, one clip giving way to the next as they go: Ito's strings after the leap, the Phoenix's wings. */
     private static final Pattern TRAVEL = Pattern.compile("ito_sky_(?!leap$).*|phoenix_semi_.*");
     /** What goes on while nothing is done, and the way back from a move. */

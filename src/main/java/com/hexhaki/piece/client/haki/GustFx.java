@@ -10,9 +10,12 @@
  */
 package com.hexhaki.piece.client.haki;
 
+import com.hexhaki.piece.client.ClientMemory;
 import com.hexhaki.piece.client.fx.PieceFx;
 import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.haki.GustArt;
+import com.hexhaki.piece.haki.GustRules;
+import com.hexhaki.piece.haki.HakiColour;
 import com.hexhaki.piece.network.S2CUoFx;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -32,30 +35,42 @@ import net.minecraftforge.fml.common.Mod;
 import org.joml.Matrix4f;
 
 /**
- * 5.5.3: a tap of G blows a strong 3D gust of wind in a cone ahead of the player. Every client near draws the
- * Conqueror's gust (server/ConquerorGust sends it: ConquerorAura.GUST) as haki/GustArt makes it, after the particles, for its
- * {@code GustRules.LIFE} ticks. Nothing is drawn far off ({@link #FAR}).
+ * A tap of G: the Conqueror's gust (server/ConquerorGust sends it: ConquerorAura.GUST) as haki/GustArt makes it, in the colours of the will
+ * that lets it out, drawn after the particles for its {@code GustRules.LIFE} ticks; and the air bursting past everybody it takes
+ * (ConquerorAura.GUST_STRUCK) the moment it reaches them. Nothing is drawn far off ({@link #FAR}).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class GustFx {
     /** Gusts further than this (blocks) are not drawn. */
     static final double FAR = 96.0;
-    private static final List<Gust> GUSTS = new ArrayList<>();
+    private static final List<Gust> GUSTS = ClientMemory.of(new ArrayList<>());
     private static long clock;
 
-    private record Gust(Vec3 at, Vec3 dir, double range, double half, double ground, double strength, int life, int seed, long born) {
+    private static final List<Struck> STRUCK = ClientMemory.of(new ArrayList<>());
+
+    private record Gust(Vec3 at, Vec3 dir, double range, double half, double strength, int life, int rgb, int seed, long born) {
+    }
+
+    private record Struck(Vec3 at, Vec3 dir, double tall, double after, int rgb, int seed, long born) {
     }
 
     private GustFx() {
     }
 
     /** A gust from the server (ConquerorAura.GUST). */
-    public static void add(S2CUoFx m) {
+    static void add(ClientLevel level, S2CUoFx m) {
         Vec3 dir = new Vec3(m.ax(), m.ay(), m.az());
         if (dir.m_82556_() < 1.0E-6) {
             return;
         }
-        GUSTS.add(new Gust(new Vec3(m.x(), m.y(), m.z()), dir.m_82541_(), m.bx(), m.by(), m.bz(), m.size(), Math.max(1, m.ticks()), m.id(), clock));
+        GUSTS.add(new Gust(new Vec3(m.x(), m.y(), m.z()), dir.m_82541_(), m.bx(), m.by(), m.size(), Math.max(1, m.ticks()),
+            HakiBolts.colorOf(level.m_6815_(m.user())), m.id(), clock));
+    }
+
+    /** Somebody it takes (ConquerorAura.GUST_STRUCK). */
+    static void struck(ClientLevel level, S2CUoFx m) {
+        STRUCK.add(new Struck(new Vec3(m.x(), m.y(), m.z()), new Vec3(m.ax(), m.ay(), m.az()), m.size(), m.bx(),
+            HakiBolts.colorOf(level.m_6815_(m.user())), m.id(), clock));
     }
 
     @SubscribeEvent
@@ -65,6 +80,7 @@ public final class GustFx {
         }
         clock++;
         GUSTS.removeIf(g -> clock - g.born() > g.life());
+        STRUCK.removeIf(s -> clock - s.born() > s.after() + GustRules.STRUCK);
     }
 
     /** Writes FireMesh's quads straight into the game's buffer, through the view. */
@@ -89,7 +105,7 @@ public final class GustFx {
 
     @SubscribeEvent
     public static void stage(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || GUSTS.isEmpty()) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || GUSTS.isEmpty() && STRUCK.isEmpty()) {
             return;
         }
         Minecraft minecraft = Minecraft.m_91087_();
@@ -112,18 +128,35 @@ public final class GustFx {
                 }
                 double age = clock - g.born() + partial;
                 GustArt.gust(SINK, g.at().f_82479_ - cam.f_82479_, g.at().f_82480_ - cam.f_82480_, g.at().f_82481_ - cam.f_82481_,
-                    g.dir().f_82479_, g.dir().f_82480_, g.dir().f_82481_, g.range(), g.half(), g.ground(), age, g.strength(), g.seed());
+                    g.dir().f_82479_, g.dir().f_82480_, g.dir().f_82481_, g.range(), g.half(), age, g.strength(), g.rgb(), core(g.rgb()), g.seed());
+            }
+            for (Struck s : STRUCK) {
+                double age = clock - s.born() + partial - s.after();
+                if (age >= 0.0 && s.at().m_82557_(cam) <= FAR * FAR) {
+                    GustArt.struck(SINK, s.at().f_82479_ - cam.f_82479_, s.at().f_82480_ - cam.f_82480_, s.at().f_82481_ - cam.f_82481_, s.dir().f_82479_,
+                        s.dir().f_82480_, s.dir().f_82481_, s.tall(), age, s.rgb(), core(s.rgb()), s.seed());
+                }
             }
         } catch (RuntimeException failure) {
             com.hexhaki.piece.Guard.failed(failure, "GustFx.stage");
             GUSTS.clear(); // a look never stops the game
+            STRUCK.clear();
         }
         buffers.m_109912_(type);
         SINK.buffer = null;
     }
 
+    /** The dark one of a will's colours, by its bright one: a black core is drawn as the release draws it. */
+    private static int core(int rgb) {
+        int core = HakiColour.bodyFor(rgb);
+        return core == 0 ? BLACK : core;
+    }
+
+    private static final int BLACK = 0x0A0306;
+
     @SubscribeEvent
     public static void loggedOut(ClientPlayerNetworkEvent.LoggingOut event) {
         GUSTS.clear();
+        STRUCK.clear();
     }
 }

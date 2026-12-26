@@ -25,7 +25,9 @@ public final class PieceHooks {
      */
     /**
      * Whether {@code name} is one of the fruits' own clips that play on the fruit's own layer (the original's FruitAnimations), above its
-     * stance and standing it down while they play, as the original's "light_" did (PiecePatch.fruitClips).
+     * stance and standing it down while they play, as the original's "light_" did (PiecePatch.fruitClips). In the first person the game's
+     * own hand is drawn with them, moved by style/HandMoves (client/FirstPersonHand); with any other clip the original hides both arms. The
+     * wills' clips of the Conqueror's Haki (haki/WillClips) play there too, whoever's they are.
      */
     public static boolean fruitClip(String name) {
         if (name == null) {
@@ -36,10 +38,11 @@ public final class PieceHooks {
                 return true;
             }
         }
-        return false;
+        return com.hexhaki.piece.haki.WillClips.own(name);
     }
 
-    private static final String[] FRUIT_CLIPS = {"pika_", "uo_", "gura_", "magu_", "hie_", "ito_", "mochi_", "mera_", "suna_", "scrap_", "jiki_", "horo_"};
+    private static final String[] FRUIT_CLIPS = {"pika_", "uo_", "gura_", "magu_", "hie_", "ito_", "mochi_", "mera_", "suna_", "scrap_", "jiki_", "horo_",
+        "noro_", "beri_", "supa_", "phoenix_", "bane_", "bomu_", "shari_", "lucci_", "ushi_"};
 
     /**
      * 2.9.0: a player ({@code id}) was told to play the clip {@code name} (HakiAnimations.playRemote, before anything else): the Light
@@ -47,6 +50,11 @@ public final class PieceHooks {
      * (client/sixpowers/SixFx).
      */
     public static void played(int id, String name) {
+        try {
+            overWill(id, name);
+        } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "PieceHooks.played");
+        }
         try {
             FirstPersonLight.played(id, name);
         } catch (RuntimeException failure) {
@@ -57,6 +65,27 @@ public final class PieceHooks {
             com.hexhaki.piece.client.ironfist.IronFx.played(id, name); // the breath on the Fist of Love
         } catch (RuntimeException failure) {
             com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: a clip could not be followed", failure);
+        }
+    }
+
+    /**
+     * A will's clip (the Conqueror's Haki held, let go or tapped) gives way to whatever the player is set playing next, on whichever layer that
+     * is, and to being told to stop: the fruit's layer lies over every other, and without a fruit nothing else ever clears it.
+     */
+    private static void overWill(int id, String name) {
+        net.minecraft.client.multiplayer.ClientLevel level = net.minecraft.client.Minecraft.m_91087_().f_91073_;
+        net.minecraft.world.entity.Entity player = level == null ? null : level.m_6815_(id);
+        if (player != null && !com.hexhaki.fruit.client.FruitAnimations.handles(name) // (a clip of the same layer takes its place by itself)
+            && com.hexhaki.piece.haki.WillClips.own(com.hexhaki.fruit.client.FruitAnimations.clip(player))) {
+            com.hexhaki.fruit.client.FruitAnimations.play(id, "__clear__", 5);
+        }
+    }
+
+    /** {@code id}'s charge is over (ConquerorAura.CHARGE_END): cut short with no release, its pose is let go too. */
+    public static void chargeOver(net.minecraft.world.entity.Entity player) {
+        String clip = player == null ? null : com.hexhaki.fruit.client.FruitAnimations.clip(player);
+        if (com.hexhaki.piece.haki.WillClips.own(clip) && clip.endsWith("_charge")) {
+            com.hexhaki.fruit.client.FruitAnimations.play(player.m_19879_(), "__clear__", 6);
         }
     }
 
