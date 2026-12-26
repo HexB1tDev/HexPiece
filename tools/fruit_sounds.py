@@ -288,6 +288,32 @@ FRUITS = {
         "piece.beri.hit": ({"hit1": 1.0, "hit2": 1.0, "hit3": 1.0}, 1.0, 32),
         "piece.beri.bounce": ({"bounce1": 1.0, "bounce2": 1.0}, 1.0, 24),
     }),
+    # a kitchen: fat flaring in a pan, crisp bites, a great lid clattering on its steam until that throws it off
+    "kuku": ({
+        "toss1": (MOVE, 0, 0.35, [layer("toss_1", 0.1, 1.0, low=-12.0), layer("pop_1", 0.26, 0.62, -5.0, 0.32, below=9000.0), layer("clank_1", 0.05, 0.2, -13.0, 0.3)]),
+        "toss2": (MOVE, 0, 0.35, [layer("toss_1", 0.1, 1.0, low=-12.0, speed=1.14), layer("pop_1", 0.26, 0.62, -5.0, 0.3, speed=0.9, below=9000.0), layer("clank_1", 0.05, 0.2, -13.0, 0.28, speed=1.1)]),
+        "flare1": (MOVE, 0, 0.4, [layer("toss_1", 0.1, 1.0, low=-10.0, speed=0.9), layer("mera/scatter_1", 0.0, 0.9, -4.0, 0.1, low=-6.0)]),
+        "flare2": (MOVE, 0, 0.4, [layer("toss_1", 0.1, 1.0, low=-10.0, speed=1.04), layer("mera/scatter_1", 0.0, 0.9, -4.0, 0.08, speed=1.12, low=-6.0)]),
+        "pop1": (SMALL, 0, 0.15, [layer("pop_1", 0.24, 0.62, below=10000.0)]),
+        "pop2": (SMALL, 0, 0.15, [layer("pop_1", 0.24, 0.62, speed=1.16, below=10000.0)]),
+        "pop3": (SMALL, 0, 0.15, [layer("pop_1", 0.24, 0.62, speed=0.88, below=10000.0)]),
+        "bite1": (SMALL, 0, 0.1, [layer("bite_1", 0.1, 0.55, below=10000.0)]),
+        "bite2": (SMALL, 0, 0.1, [layer("bite_1", 0.24, 0.6, speed=1.12, below=10000.0), layer("bite_1", 0.6, 0.95, -4.0, 0.2, below=10000.0)]),
+        "bite3": (SMALL, 0, 0.1, [layer("bite_1", 0.1, 0.55, speed=0.88, below=10000.0)]),
+        "gulp": (SMALL, 0, 0.1, [layer("bite_1", 1.22, 1.6, -3.0), layer("gulp_1", 0.0, 0.36, 0.0, 0.3)]),
+        "drop": (SMALL, 0, 0.12, [layer("supa/whirl_1", 0.0, 0.42, low=-7.0, fin=0.2, fout=0.1)]),
+        "dome": (BLAST, 0, 0.12, [layer("clank_1", 0.05, 0.5), layer("rattle_1", 0.0, 0.62, -8.0, 0.1, speed=1.05, low=-8.0), layer("steam_1", 0.0, 0.6, -10.0, 0.08, fin=0.35, fout=0.06)]),
+        "feast": (BLAST, 0, 0.8, [layer("steam_1", 0.0, 1.8, -2.0, low=-3.0), layer("toss_1", 0.1, 0.9, -2.0, speed=0.8, fout=0.4), layer("gust/blast_1", 0.0, 1.2, -3.0, fout=0.4), layer("clank_1", 0.05, 0.4, -8.0, speed=0.85)]),
+    }, {
+        "piece.kuku.toss": ({"toss1": 1.0, "toss2": 1.0}, 0.9, 32),
+        "piece.kuku.flare": ({"flare1": 1.0, "flare2": 1.0}, 1.0, 32),
+        "piece.kuku.pop": ({"pop1": 1.0, "pop2": 1.0, "pop3": 1.0}, 0.9, 24),
+        "piece.kuku.bite": ({"bite1": 1.0, "bite2": 1.0, "bite3": 1.0}, 0.9, 16),
+        "piece.kuku.gulp": ({"gulp": 1.0}, 0.9, 16),
+        "piece.kuku.drop": ({"drop": 1.0}, 0.8, 32),
+        "piece.kuku.dome": ({"dome": 1.0}, 0.9, 48),
+        "piece.kuku.feast": ({"feast": 1.0}, 1.0, 64),
+    }),
     # ghosts: breath and air, hushed and hollow; the giant's blast lies on the mod's own explosion
     "horo": ({
         "ghost1": (MOVE, 0, 0.3, [layer("ghost_1", 0.0, 0.8), layer("glide_1", 0.0, 0.7, -5.0, low=-8.0)]),

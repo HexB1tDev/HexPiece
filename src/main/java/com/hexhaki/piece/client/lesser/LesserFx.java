@@ -16,6 +16,7 @@ import com.hexhaki.piece.lesser.LesserBursts;
 import com.hexhaki.piece.network.S2CUoFx;
 import com.hexhaki.piece.server.BaneKit;
 import com.hexhaki.piece.server.BeriKit;
+import com.hexhaki.piece.server.KukuKit;
 import com.hexhaki.piece.server.ShariKit;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -36,7 +37,7 @@ import org.joml.Matrix4f;
 
 /**
  * What the lesser fruits draw on every client (S2CUoFx kinds 480 to 499, handed here by client/dragon/UoFx): the Beri Beri no Mi's messages go
- * on to client/beri/BeriFx, the Shari Shari's wheels and the Bane Bane's springs to client/lesser/LesserLimbs; every lesser fruit's bursts
+ * on to client/beri/BeriFx, the Kuku Kuku's to client/kuku/KukuFx, the Shari Shari's wheels and the Bane Bane's springs to client/lesser/LesserLimbs; every lesser fruit's bursts
  * (lesser/LesserBursts: one kind, its style in the message's id) are kept here for their life and drawn once a frame after the particles, the
  * user's own in first person thinned away toward the eye (LesserBursts.EyeClip).
  */
@@ -64,6 +65,7 @@ public final class LesserFx {
         switch (m.kind()) {
             case BeriKit.SPLIT_FX, BeriKit.JOIN, BeriKit.SCATTER_FX, BeriKit.VOLLEY, BeriKit.LEG, BeriKit.KNOCK, BeriKit.BOUNCED ->
                 com.hexhaki.piece.client.beri.BeriFx.accept(m);
+            case KukuKit.COOK_FX, KukuKit.SWEEP_FX, KukuKit.DISH_FX, KukuKit.MEAL_FX, KukuKit.FEAST_FX, KukuKit.POP_FX -> com.hexhaki.piece.client.kuku.KukuFx.accept(m);
             case ShariKit.WHEELS, BaneKit.SPRINGS, BaneKit.SPRING_ARM -> LesserLimbs.accept(m);
             case LesserBursts.KIND -> burst(m.id(), m.user(), at, a, m.size(), (int) m.bx(), m.ticks());
             default -> {

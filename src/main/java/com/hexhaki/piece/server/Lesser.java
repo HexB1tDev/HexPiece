@@ -59,6 +59,8 @@ public final class Lesser {
     /** What one user has under way. */
     static final class State {
         long busyUntil;
+        /** A key pressed just before the body was free, kept until it is ({@link #keep}). */
+        int kept = -1;
         // Kiro Kiro
         long lightUntil = -1;
         long heavyUntil = -1;
@@ -80,6 +82,8 @@ public final class Lesser {
         Vec3 cannonWay = Vec3.f_82478_;
         // Bomu Bomu
         final List<Bomb> bombs = new ArrayList<>();
+        // Kuku Kuku
+        final KukuKit.Cooking cooking = new KukuKit.Cooking();
         // Shari Shari
         long driveUntil = -1;
         long chargeAt = -1;
@@ -137,6 +141,17 @@ public final class Lesser {
 
     static boolean busy(ServerPlayer player) {
         return now(player) < state(player).busyUntil || player.m_20159_();
+    }
+
+    /** A key pressed this long (ticks) before a move is over is kept for its end, not lost. */
+    public static final int EARLY = 6;
+
+    /** {@code ability}'s key pressed while the body is not free: kept if it is about to be (the last one pressed counts). */
+    static void keep(ServerPlayer player, int ability) {
+        State s = state(player);
+        if (s.busyUntil - now(player) <= EARLY) {
+            s.kept = ability;
+        }
     }
 
     static boolean ready(ServerPlayer player, FruitMove move) {
@@ -246,6 +261,17 @@ public final class Lesser {
 
     // ------------------------------------------------------------------------------------------------------------ every tick
 
+    /** As {@link #tick(ServerPlayer)}, and a key kept for now pressed on {@code kit}. */
+    static void tick(ServerPlayer player, com.hexhaki.fruit.FruitKit kit) {
+        tick(player);
+        State s = STATES.get(player.m_20148_());
+        if (s != null && s.kept >= 0 && now(player) >= s.busyUntil) {
+            int ability = s.kept;
+            s.kept = -1;
+            kit.action(player, 0, ability, 0);
+        }
+    }
+
     /** Each user's moves under way, every tick (their kit's tick). */
     static void tick(ServerPlayer player) {
         State s = STATES.get(player.m_20148_());
@@ -259,6 +285,7 @@ public final class Lesser {
         BomuKit.tick(player, s, now);
         ShariKit.tick(player, s, now);
         BeriKit.tick(player, s, now);
+        KukuKit.tick(player, s, now);
         FukuKit.tick(player, s, now);
     }
 

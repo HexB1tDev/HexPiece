@@ -2844,30 +2844,6 @@
       }
     ]
   },
-  "piece.kuku.cook": {
-    "subtitle": "subtitles.hexhaki.piece.kuku.cook",
-    "sounds": [
-      {
-        "name": "minecraft:block.smoker.smoke",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 1.2,
-        "attenuation_distance": 32
-      }
-    ]
-  },
-  "piece.kuku.eat": {
-    "subtitle": "subtitles.hexhaki.piece.kuku.eat",
-    "sounds": [
-      {
-        "name": "minecraft:entity.generic.eat",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 1.0,
-        "attenuation_distance": 32
-      }
-    ]
-  },
   "piece.fuku.sew": {
     "subtitle": "subtitles.hexhaki.piece.fuku.sew",
     "sounds": [
@@ -7949,6 +7925,113 @@
     "sounds": [
       {
         "name": "hexhaki:piece/supa/bloom1",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.kuku.toss": {
+    "subtitle": "subtitles.hexhaki.piece.kuku.toss",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/kuku/toss1",
+        "volume": 0.9,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "hexhaki:piece/kuku/toss2",
+        "volume": 0.9,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.kuku.flare": {
+    "subtitle": "subtitles.hexhaki.piece.kuku.flare",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/kuku/flare1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "hexhaki:piece/kuku/flare2",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.kuku.pop": {
+    "subtitle": "subtitles.hexhaki.piece.kuku.pop",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/kuku/pop1",
+        "volume": 0.9,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/kuku/pop2",
+        "volume": 0.9,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/kuku/pop3",
+        "volume": 0.9,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.kuku.bite": {
+    "subtitle": "subtitles.hexhaki.piece.kuku.bite",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/kuku/bite1",
+        "volume": 0.9,
+        "attenuation_distance": 16
+      },
+      {
+        "name": "hexhaki:piece/kuku/bite2",
+        "volume": 0.9,
+        "attenuation_distance": 16
+      },
+      {
+        "name": "hexhaki:piece/kuku/bite3",
+        "volume": 0.9,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.kuku.gulp": {
+    "subtitle": "subtitles.hexhaki.piece.kuku.gulp",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/kuku/gulp",
+        "volume": 0.9,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.kuku.drop": {
+    "subtitle": "subtitles.hexhaki.piece.kuku.drop",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/kuku/drop",
+        "volume": 0.8,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.kuku.dome": {
+    "subtitle": "subtitles.hexhaki.piece.kuku.dome",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/kuku/dome",
+        "volume": 0.9,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "piece.kuku.feast": {
+    "subtitle": "subtitles.hexhaki.piece.kuku.feast",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/kuku/feast",
         "attenuation_distance": 64
       }
     ]

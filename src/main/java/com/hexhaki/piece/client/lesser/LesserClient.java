@@ -24,8 +24,8 @@ import net.minecraftforge.fml.common.Mod;
 
 /**
  * 5.0.7: the lesser fruits on the client (the Kiro Kiro, Sube Sube, Bane Bane and Bomu Bomu no Mi: server/KiroKit and the rest): their
- * moves for the panel and the log, put in the original's ClientKits once (it has no client kit for them). No stance and no effects of
- * their own to draw: every particle and sound is Minecraft's own, sent by the server; their clips are the existing ones.
+ * moves for the panel and the log, put in the original's ClientKits once (it has no client kit for them). No stance of their own; what they
+ * draw comes by message (client/lesser/LesserFx, and the Beri Beri's and the Kuku Kuku's own).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class LesserClient implements ClientKit {

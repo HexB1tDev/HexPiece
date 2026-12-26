@@ -8,6 +8,9 @@ public class Item implements net.minecraft.world.level.ItemLike {
     public Item(Properties properties) {
     }
 
+    /** getId(item) (1.8.0: a dish named in a message) */ public static int m_41393_(Item item) { throw new UnsupportedOperationException(); }
+    /** byId(id) (1.8.0) */ public static Item m_41445_(int id) { throw new UnsupportedOperationException(); }
+
     /** 4.1.20: Forge's (Item.java.patch: called from the constructor on a client only), its own name. */
     public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer) { }
     /** 2.3.1: getArmorTexture (Forge's IForgeItem, its own name): an armor item's texture, or null for the material's */

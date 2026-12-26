@@ -46,27 +46,23 @@ public final class LesserBursts {
     public static final int SUBE_GLANCE = 9;
     /** A blow landing (tinted): a flash, rings of shock along the blow, short rays. */
     public static final int IMPACT = 10;
-    /** Food Conversion and Emergency Meal: curls of steam, a warm glow, golden sparkles. */
-    public static final int KUKU_STEAM = 11;
-    /** Quick Feast: a golden ring laid on the ground, steam rising off the food, sparkles. */
-    public static final int KUKU_FEAST = 12;
     /** A spring's launch: a shock ring off the ground, a coil of wind along the launch, rays of air, dust. */
-    public static final int BANE_LAUNCH = 13;
+    public static final int BANE_LAUNCH = 11;
     /** A wheel grinding: a fan of sparks, a hot glow at the contact, grit. */
-    public static final int SHARI_SPARKS = 14;
+    public static final int SHARI_SPARKS = 12;
     /** Wheel Drive and Wheel Charge under way (nothing drawn of its own: the client leaves {@link #SHARI_DUST} behind the wheels). */
-    public static final int SHARI_TRAIL = 15;
+    public static final int SHARI_TRAIL = 13;
     /** Dust kicked up behind the wheels. */
-    public static final int SHARI_DUST = 16;
+    public static final int SHARI_DUST = 14;
     /** Protective Clothing and Disguise: ribbons of cloth spiralling in round the body and sewn on. */
-    public static final int FUKU_CLOTH = 17;
+    public static final int FUKU_CLOTH = 15;
     /** A Fuku change: a poof of smoke with scraps of cloth tumbling out of it. */
-    public static final int FUKU_POOF = 18;
+    public static final int FUKU_POOF = 16;
     /**
      * The Magical Root eaten (treasure/MagicalRootItem): roots climb the body, draw the fruit's power (its colour the tint) out of the
      * chest, out before the eyes along its way, and tear it free there: it flies away into the sky.
      */
-    public static final int UPROOT = 19;
+    public static final int UPROOT = 17;
 
     /** The air's whites. */
     public static final int AIR_WHITE = 0xF4F8FC;
@@ -80,9 +76,6 @@ public final class LesserBursts {
     public static final int WEIGHT = 0x9A9AA8;
     /** The Sube gloss: pearl and white. */
     public static final int PEARL = 0xFFE4F0;
-    /** The kitchen's gold and warmth. */
-    public static final int GOLD = 0xFFD36A;
-    public static final int WARM = 0xFFB347;
     /** A spark's orange and yellow. */
     public static final int SPARK = 0xFF8A1A;
     public static final int SPARK_HOT = 0xFFE070;
@@ -128,8 +121,6 @@ public final class LesserBursts {
             case SUBE_SHEEN -> 26;
             case SUBE_GLANCE -> 10;
             case IMPACT -> 10;
-            case KUKU_STEAM -> 30;
-            case KUKU_FEAST -> 40;
             case BANE_LAUNCH -> 16;
             case SHARI_SPARKS -> 12;
             case SHARI_DUST -> 18;
@@ -218,8 +209,6 @@ public final class LesserBursts {
             case SUBE_SLIDE -> subeSlide(sink, x, y, z, wx, wz, age, life, ux, uy, uz, seed);
             case SUBE_GLANCE -> subeGlance(sink, x, y, z, wx, wy, wz, age, life, seed);
             case IMPACT -> impact(sink, x, y, z, wx, wy, wz, size, rgb, age, life, seed);
-            case KUKU_STEAM -> kukuSteam(sink, x, y, z, size, age, life, seed);
-            case KUKU_FEAST -> kukuFeast(sink, x, y, z, age, life, seed);
             case BANE_LAUNCH -> baneLaunch(sink, x, y, z, wx, wy, wz, size, age, life, seed);
             case SHARI_SPARKS -> shariSparks(sink, x, y, z, wx, wy, wz, size, age, life, seed);
             case SHARI_DUST -> shariDust(sink, x, y, z, wx, wz, size, age, life, seed);
@@ -905,78 +894,6 @@ public final class LesserBursts {
             double from = s * (0.2 + 0.5 * ease(u));
             FireMesh.ray(sink, x + dx / dl * from, y + dy / dl * from, z + dz / dl * from, dx / dl, dy / dl, dz / dl,
                 s * (0.45 + 0.5 * r(seed, 10 + k)) * (1.0 - u), 0.05 * s, 0, 0.0, k % 2 == 0 ? rgb : light, 0.85 * (1.0 - u));
-        }
-    }
-
-    // ------------------------------------------------------------------------------------------------------------ Kuku Kuku no Mi
-
-    static void kukuSteam(FireMesh.Sink sink, double x, double y, double z, double size, double age, double life, int seed) {
-        double s = Math.max(0.4, size);
-        double u = age / life;
-        double fade = clamp((life - age) / 10.0);
-        if (age < 8.0) {
-            FireMesh.shell(sink, x, y, z, 0.28 * s, WARM, 0.4 * (1.0 - age / 8.0), 0.1 * (1.0 - age / 8.0));
-        }
-        // curls of steam rising
-        for (int k = 0; k < 6; k++) {
-            int sd = seed * 19 + k;
-            double t = age - k * 2.5;
-            if (t < 0.0) {
-                continue;
-            }
-            double h = t * 0.045 * s;
-            double sway = Math.sin(t * 0.25 + k * 1.9) * 0.12 * s * (0.5 + h);
-            double a = r(sd, 1) * 6.283;
-            double px = x + Math.cos(a) * 0.12 * s + sway;
-            double pz = z + Math.sin(a) * 0.12 * s;
-            double rr = (0.08 + 0.09 * h / s + 0.03 * r(sd, 2)) * s;
-            smoke(sink, px, y + h, pz, rr, 0.75 + 0.2 * r(sd, 3), true, 0.5 * fade * clamp(t / 3.0) * (1.0 - clamp(h / (1.3 * s))), age, sd);
-        }
-        coil(sink, x, y, z, 0, 1, 0, 0.9 * s, 0.1 * s, 0.26 * s, 1.5, age * 0.25, 0.05 * s, clamp(age / 10.0 - 0.6), clamp(age / 10.0),
-            0xFFFFFF, 0.45 * fade);
-        // warm sparkles twinkling round it
-        for (int k = 0; k < 6; k++) {
-            int sd = seed * 23 + k;
-            double flash = Math.pow(Math.max(0.0, Math.sin(age * 0.4 + r(sd, 1) * 6.283)), 4);
-            double a = r(sd, 2) * 6.283 + age * 0.05;
-            double rad = (0.2 + 0.3 * r(sd, 3)) * s;
-            glint(sink, x + Math.cos(a) * rad, y + (r(sd, 4) - 0.2) * 0.6 * s + u * 0.3, z + Math.sin(a) * rad, 0.13 * s * flash, GOLD,
-                fade * flash);
-        }
-    }
-
-    static void kukuFeast(FireMesh.Sink sink, double x, double y, double z, double age, double life, int seed) {
-        double fade = clamp((life - age) / 12.0);
-        double open = ease(age / 7.0);
-        // the golden ring the feast is laid out in, and its warm glow
-        FireMesh.ring(sink, x, y + 0.05, z, 0, 1, 0, 0.35 + 0.9 * open, 0.16, 0.06, GOLD, 0.7 * fade);
-        if (age < 9.0) {
-            FireMesh.ring(sink, x, y + 0.05, z, 0, 1, 0, 0.5 + 2.0 * ease(age / 9.0), 0.3, 0.1, 0xFFFFFF, 0.5 * (1.0 - age / 9.0));
-        }
-        disc(sink, x, y + 0.03, z, 1.3 * open, WARM, 0.22 * fade, 0.0);
-        // steam rising off the food in three columns
-        for (int c = 0; c < 3; c++) {
-            double a = c * 2.094 + 0.4;
-            double cx = x + Math.cos(a) * 0.5;
-            double cz = z + Math.sin(a) * 0.5;
-            for (int k = 0; k < 4; k++) {
-                int sd = seed * 37 + c * 5 + k;
-                double t = age - 3.0 - k * 3.0;
-                if (t < 0.0) {
-                    continue;
-                }
-                double h = 0.3 + t * 0.05;
-                double sway = Math.sin(t * 0.22 + c * 2.0 + k) * 0.1 * h;
-                smoke(sink, cx + sway, y + h, cz, 0.12 + 0.07 * h, 0.8, true, 0.5 * fade * clamp(t / 3.0) * (1.0 - clamp(h / 2.0)), age, sd);
-            }
-        }
-        // sparkles popping over it
-        for (int k = 0; k < 10; k++) {
-            int sd = seed * 43 + k;
-            double flash = Math.pow(Math.max(0.0, Math.sin(age * 0.33 + r(sd, 1) * 6.283)), 4);
-            double a = r(sd, 2) * 6.283;
-            double rad = 0.3 + 1.0 * r(sd, 3);
-            glint(sink, x + Math.cos(a) * rad, y + 0.3 + 1.2 * r(sd, 4) + age * 0.01, z + Math.sin(a) * rad, 0.15 * flash, GOLD, fade * flash);
         }
     }
 

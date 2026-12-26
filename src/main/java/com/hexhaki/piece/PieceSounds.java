@@ -195,6 +195,11 @@ public final class PieceSounds {
             String name = event[0];
             BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
         }
+        // the Kuku Kuku no Mi's (kuku/KukuSounds)
+        for (String[] event : com.hexhaki.piece.kuku.KukuSounds.EVENTS) {
+            String name = event[0];
+            BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
+        }
         // the Beri Beri no Mi's (beri/BerrySounds)
         for (String[] event : com.hexhaki.piece.beri.BerrySounds.EVENTS) {
             String name = event[0];

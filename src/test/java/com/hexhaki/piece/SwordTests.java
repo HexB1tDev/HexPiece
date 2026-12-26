@@ -1071,6 +1071,7 @@ public final class SwordTests {
                 || java.util.Arrays.stream(com.hexhaki.piece.gear.GearSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1)))
                 || java.util.Arrays.stream(com.hexhaki.piece.noro.NoroSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1)))
                 || java.util.Arrays.stream(com.hexhaki.piece.beri.BerrySounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1)))
+                || java.util.Arrays.stream(com.hexhaki.piece.kuku.KukuSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1)))
                 || java.util.Arrays.stream(com.hexhaki.piece.LesserSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1))) // 5.0.7
                 || java.util.Arrays.stream(com.hexhaki.piece.soru.SoruSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1))) // 5.2.8
                 || java.util.Arrays.stream(com.hexhaki.piece.supa.SupaSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1)))
@@ -1253,6 +1254,7 @@ public final class SwordTests {
         fruitSounds("suna", com.hexhaki.piece.suna.SunaSounds.EVENTS, 17);
         fruitSounds("noro", com.hexhaki.piece.noro.NoroSounds.EVENTS, 18);
         fruitSounds("beri", com.hexhaki.piece.beri.BerrySounds.EVENTS, 12);
+        fruitSounds("kuku", com.hexhaki.piece.kuku.KukuSounds.EVENTS, 14);
         fruitSounds("mochi", com.hexhaki.piece.mochi.MochiSounds.EVENTS, 21);
         fruitSounds("ito", com.hexhaki.piece.ito.ItoSounds.EVENTS, 27);
         fruitSounds("horo", com.hexhaki.piece.horo.HoroSounds.EVENTS, 12);

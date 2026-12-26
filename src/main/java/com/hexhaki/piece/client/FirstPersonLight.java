@@ -220,7 +220,7 @@ public final class FirstPersonLight {
         Clip clip = CLIPS.get(player.m_19879_());
         if (clip == null || !clip.name.startsWith("gura_") && !clip.name.startsWith("magu_") && !clip.name.startsWith("hie_")
             && !clip.name.startsWith("ito_") && !clip.name.startsWith("mochi_") && !clip.name.startsWith("style_brawler_")
-            && !clip.name.startsWith("mera_")) {
+            && !clip.name.startsWith("mera_") && !clip.name.startsWith("kuku_")) {
             return null;
         }
         Minecraft minecraft = Minecraft.m_91087_();

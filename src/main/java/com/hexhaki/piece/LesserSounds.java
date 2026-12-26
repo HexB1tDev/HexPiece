@@ -12,8 +12,8 @@ package com.hexhaki.piece;
 
 /**
  * The lesser fruits' sound events, each one of Minecraft's own (sounds.json: {"name": "minecraft:...", "type": "event"}; HudTests checks each
- * is there and points at Minecraft's). Their blasts are Minecraft's own explosion, which plays its own sound. The Beri Beri no Mi has its own
- * (beri/BerrySounds). Pure.
+ * is there and points at Minecraft's). Their blasts are Minecraft's own explosion, which plays its own sound. The Beri Beri and the Kuku Kuku
+ * no Mi have their own (beri/BerrySounds, kuku/KukuSounds). Pure.
  */
 public final class LesserSounds {
     public static final String KIRO_LIGHT = "piece.kiro.light";
@@ -31,8 +31,6 @@ public final class LesserSounds {
     public static final String BOMU_THROW = "piece.bomu.throw";
     public static final String SHARI_WHEEL = "piece.shari.wheel";
     public static final String SHARI_GRIND = "piece.shari.grind";
-    public static final String KUKU_COOK = "piece.kuku.cook";
-    public static final String KUKU_EAT = "piece.kuku.eat";
     public static final String FUKU_SEW = "piece.fuku.sew";
     public static final String FUKU_CHANGE = "piece.fuku.change";
 
@@ -53,8 +51,6 @@ public final class LesserSounds {
         {BOMU_THROW, "entity.snowball.throw", "1.0", "0.7", "Bomb thrown"},
         {SHARI_WHEEL, "entity.minecart.riding", "0.6", "1.6", "Wheels spin up"},
         {SHARI_GRIND, "block.grindstone.use", "1.0", "1.2", "A wheel grinds"},
-        {KUKU_COOK, "block.smoker.smoke", "1.0", "1.2", "Food cooked up"},
-        {KUKU_EAT, "entity.generic.eat", "1.0", "1.0", "Eats a quick meal"},
         {FUKU_SEW, "item.armor.equip_leather", "1.0", "1.1", "Clothes made"},
         {FUKU_CHANGE, "entity.illusioner.mirror_move", "0.8", "1.2", "A quick change"},
     };

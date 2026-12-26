@@ -31,6 +31,7 @@ public final class StylePoser {
                 : n.startsWith("pika_") ? PikaPoses.of(n) : n.startsWith("gura_") ? GuraPoses.of(n) : n.startsWith("magu_") ? MaguPoses.of(n)
                 : n.startsWith("hie_") ? HiePoses.of(n) : n.startsWith("ito_") ? ItoPoses.of(n)
                 : n.startsWith("supa_") ? SupaPoses.of(n) : n.startsWith("mochi_") ? MochiPoses.of(n) : n.startsWith("mera_") ? MeraPoses.of(n)
+                : n.startsWith("kuku_") ? KukuPoses.of(n)
                 : StylePoses.of(n);
             return data == null ? new float[0] : data;
         });

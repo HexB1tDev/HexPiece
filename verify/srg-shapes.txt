@@ -617,6 +617,7 @@ m_267711_ (F)F
 m_267771_ (F)V
 m_269058_ ()Lfkf;
 m_269075_ (Lbyo;)Lben;
+m_269128_ (Lcfz;Lcfw;IILeij;Lfjx;Lcmm;I)V
 m_269166_ ()Lfkf;
 m_269291_ ()Lbeo;
 m_269333_ (Lbfz;)Lben;
@@ -675,6 +676,8 @@ m_38767_ ()Lcbc;
 m_38946_ ()V
 m_39237_ (ILbyn;Lbdq;)Lcbm;
 m_39289_ (Lcmm;Lgu;)Lcbq;
+m_41393_ (Lcfu;)I
+m_41445_ (I)Lcfu;
 m_41487_ (I)Lcfu$a;
 m_41489_ (Lcbc;)Lcfu$a;
 m_41497_ (Lcgq;)Lcfu$a;
@@ -698,6 +701,7 @@ m_41773_ ()I
 m_41774_ (I)V
 m_41776_ ()I
 m_41777_ ()Lcfz;
+m_41782_ ()Z
 m_41783_ ()Lqr;
 m_41786_ ()Lsw;
 m_43750_ ()F
@@ -1300,6 +1304,7 @@ m_91269_ ()Lfkd;
 m_91288_ ()Lbfj;
 m_91289_ ()Lfko;
 m_91290_ ()Lfow;
+m_91291_ ()Lfpw;
 m_91296_ ()F
 m_91298_ ()Leoo;
 m_91302_ ()Z

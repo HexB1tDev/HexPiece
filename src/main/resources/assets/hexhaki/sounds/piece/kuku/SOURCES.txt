@@ -1,0 +1,15 @@
+The takes are kept in input/sounds/kuku; tools/fruit_sounds.py cuts, mixes and levels them.
+toss1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+toss2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+flare1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+flare2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+pop1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+pop2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+pop3.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+bite1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+bite2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+bite3.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+gulp.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+drop.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+dome.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+feast.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev

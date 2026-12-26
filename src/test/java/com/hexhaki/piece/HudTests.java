@@ -1100,7 +1100,7 @@ public final class HudTests {
             Check.that(quads[0] == 0, "bursts: style " + style + " gone after its life");
             styles++;
         }
-        Check.that(styles == 18, "bursts: every style looked at (" + styles + ")");
+        Check.that(styles == 16, "bursts: every style looked at (" + styles + ")");
         // the bomb flies as server/BomuKit throws it
         double[] p = {0, 0, 0};
         double[] v = {0.3, 0.4, 1.2};
@@ -1115,7 +1115,7 @@ public final class HudTests {
         }
         Check.near(com.hexhaki.piece.lesser.LesserBursts.BOMB_FALL, com.hexhaki.piece.server.BomuKit.SHOT_FALL, 1e-12,
             "bursts: the bomb falls as the server's");
-        for (String kit : new String[] {"BaneKit", "BomuKit", "FukuKit", "KiroKit", "KukuKit", "ShariKit", "SubeKit"}) {
+        for (String kit : new String[] {"BaneKit", "BomuKit", "FukuKit", "KiroKit", "ShariKit", "SubeKit"}) {
             String source = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/" + kit + ".java"));
             Check.that(source.contains("LesserBursts.") && (source.contains("Lesser.burst(") || source.contains("Lesser.blast(")),
                 "bursts: " + kit + "'s moves send their bursts");

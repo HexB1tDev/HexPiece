@@ -197,6 +197,11 @@ everything metal is shaded by SupaSteel.shade on the eye's axes, a trail is neve
 hoops; the skates' sparks die at the heel (no ground tracers). server/SupaMoves: again() answers a second press (the X's saw, the thrust, the
 way back, the whirl let go), skaterSpin the skater's; keep() keeps a press made too early; Dash runs where the body really is and is held to
 its line only in the air. Sounds in supa/SupaSounds, "supa" in tools/fruit_sounds.py; whole moves with tools/dev/moves.sh SteelShots).
+Kuku (1.8.0: kuku/KukuArt is the kitchen: flambe and sweep in FireMesh.puff, the dome, its tray and its steam (suna/SandMatter.cloud drawn
+tall and white: the way to draw steam and dust), dish the way a dish flies out and home; client/kuku/KukuFx draws the real items along it.
+server/KukuKit: tossed at TOSS (the hand is read then, so nothing is lost), the flare of an empty hand cooks shots in the air, three bites,
+the dome lands and opens. Lesser.keep and Lesser.tick(player, kit) keep a press made too early: for every lesser fruit that asks. Messages
+493 to 498. Sounds in kuku/KukuSounds, "kuku" in tools/fruit_sounds.py; whole moves with tools/dev/moves.sh CookShots).
 The Conqueror's Haki on G (1.7.8; HexB1tDev, 2026-12-26: "I want different conquers and like release the hold and tap. I want the tap
 version to be better looking ... In the hold, each type of will that you got should have a different animation. Control should be
 disturbing. Good like something else ... make up good poses for each one of the wills"): done. tools/will_anims.py writes each will's four

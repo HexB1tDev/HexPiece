@@ -520,6 +520,15 @@ public final class HandMoves {
     static final double[][] NORO_FOLD = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.22, 0.08, -0.12, 6, -30, -18}, {8, -0.24, 0.04, -0.2, 0, 26, 8}, {11, -0.25, 0.03, -0.2, 0, 27, 8},
         {17, 0, 0, 0, 0, 0, 0}};
     /**
+     * The Kuku Kuku no Mi (tools/kuku_anims.py): a pan dipped and tossed; the flare swept from the left hip out to the right; the hand let down
+     * while the other one eats; raised for the dome, brought down with it, and opened to the side as it blows off.
+     */
+    static final double[][] KUKU_TOSS = {{0, 0, 0, 0, 0, 0, 0}, {2, -0.08, 0.02, -0.04, 4, 8, 0}, {4, -0.08, -0.1, -0.02, -12, 8, 0}, {7, -0.06, 0.2, -0.1, 28, 6, 0}, {12, -0.05, 0.14, -0.07, 17, 5, 0}, {20, 0, 0, 0, 0, 0, 0}};
+    static final double[][] KUKU_SWEEP = {{0, 0, 0, 0, 0, 0, 0}, {3, -0.42, 0.02, -0.06, 2, 38, 18}, {7, 0.2, 0.08, -0.18, 6, -24, -10}, {12, 0.18, 0.06, -0.12, 4, -20, -8}, {18, 0, 0, 0, 0, 0, 0}};
+    static final double[][] KUKU_MEAL = {{0, 0, 0, 0, 0, 0, 0}, {4, 0.06, -0.14, 0.04, -8, -8, 0}, {22, 0.06, -0.13, 0.04, -7, -8, 0}, {30, 0, 0, 0, 0, 0, 0}};
+    static final double[][] KUKU_FEAST = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.0, 0.22, -0.05, 32, 0, 0}, {7, -0.1, -0.12, -0.16, -20, 8, 0}, {16, -0.12, -0.08, -0.13, -16, 10, 2}, {20, 0.24, 0.08, -0.12, 5, -30, -14},
+        {28, 0.2, 0.06, -0.09, 4, -25, -12}, {36, 0, 0, 0, 0, 0, 0}};
+    /**
      * The Beri Beri no Mi (tools/beri_anims.py): drawn in close and thrown open as the body bursts; thrown open out of the clap; thrust out
      * for the arms' balls. While the body is balls the hand is one of them and out of the view (client/beri/BeriFx.handAway).
      */
@@ -749,6 +758,10 @@ public final class HandMoves {
             case "horo_leave" -> new Move(HORO_LEAVE, 0);
             case "horo_home" -> new Move(HORO_HOME, 0);
             case "horo_network" -> new Move(HORO_NETWORK, 0);
+            case "kuku_convert" -> new Move(KUKU_TOSS, 0);
+            case "kuku_sweep" -> new Move(KUKU_SWEEP, 0);
+            case "kuku_meal" -> new Move(KUKU_MEAL, 0);
+            case "kuku_feast" -> new Move(KUKU_FEAST, 0);
             case "beri_split" -> new Move(BERI_SPLIT, 0);
             case "beri_clap", "beri_scatter" -> new Move(BERI_CLAP, 0);
             case "beri_strike" -> new Move(BERI_STRIKE, 0);

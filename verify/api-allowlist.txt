@@ -1170,3 +1170,8 @@ M net/minecraftforge/client/event/ViewportEvent$ComputeFogColor getGreen ()F   #
 M net/minecraftforge/client/event/ViewportEvent$ComputeFogColor setGreen (F)V   # [forge] 1.20.1 client/event/ViewportEvent.java ComputeFogColor.setGreen(float)
 M net/minecraftforge/client/event/ViewportEvent$ComputeFogColor getBlue ()F   # [forge] 1.20.1 client/event/ViewportEvent.java ComputeFogColor.getBlue()
 M net/minecraftforge/client/event/ViewportEvent$ComputeFogColor setBlue (F)V   # [forge] 1.20.1 client/event/ViewportEvent.java ComputeFogColor.setBlue(float)
+# --- the Kuku Kuku no Mi (server/KukuKit, client/kuku/KukuFx) ------------------------------------------------------------------------
+M net/minecraft/world/entity/item/ItemEntity <init> (Lnet/minecraft/world/level/Level;DDDLnet/minecraft/world/item/ItemStack;)V   # [srg] joined.tsrg bvh "<init> (Lcmm;DDDLcfz;)V" (cmm = Level, cfz = ItemStack): a dish laid in the world
+M net/minecraft/world/item/ItemStack m_41782_ ()Z   # [srg] hasTag: joined.tsrg cfz "u ()Z m_41782_" (yarn hasNbt): a stack with data of its own is not cooked
+M net/minecraft/world/item/Item m_41393_ (Lnet/minecraft/world/item/Item;)I   # [srg] getId (static): joined.tsrg cfu "a (Lcfu;)I m_41393_" (yarn getRawId): which dish flies
+M net/minecraft/world/item/Item m_41445_ (I)Lnet/minecraft/world/item/Item;   # [srg] byId (static): joined.tsrg cfu "b (I)Lcfu; m_41445_" (yarn byRawId): the same dish on the client
