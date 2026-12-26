@@ -14,6 +14,7 @@ import com.hexhaki.fruit.*;
 import com.hexhaki.piece.boss.BossGuard;
 import com.hexhaki.piece.fleet.Hulls;
 import com.hexhaki.piece.network.*;
+import com.hexhaki.piece.suna.DuneArt;
 import com.hexhaki.piece.suna.Suna;
 import com.hexhaki.piece.suna.SandFloor;
 import java.util.*;
@@ -36,7 +37,8 @@ import static com.hexhaki.piece.suna.Suna.*;
  * released on its own at {@link Suna#AUTO}; each cast steps every tick (Cast) until it ends. Sand Body scatters and reforms under the
  * Logia dodge, unless soaked ({@link #soaked}: water or rain, and three seconds after). Dehydration stacks up to five on what the sand
  * strikes, slowing it and cutting its healing and fruit energy refill until water washes it off. Sand underfoot or Ground Death's desert
- * strengthens the moves and cuts their energy. Every move throws the Conqueror's lightning with Ryou on (out of Pesado's burst and Ground
+ * strengthens the moves and cuts their energy. A cut cast in the air, or up at the sky, flies along the look instead of running along the
+ * floor; C and V pressed again let the vortex go and make the pit erupt. Every move throws the Conqueror's lightning with Ryou on (out of Pesado's burst and Ground
  * Death's collapse).
  */
 @Mod.EventBusSubscriber(modid="hexhaki")
@@ -98,14 +100,17 @@ public final class SunaMoves {
     /** How fast a dehydrated body's Energy comes back (server/EnergyServer). */
     static double recovery(ServerPlayer p){return regen(stacks(p));}
     static void send(LivingEntity subject,int kind,int id,Vec3 at,Vec3 way,double size,int life){
+        send(subject,kind,id,at,way,size,life,false);
+    }
+    static void send(LivingEntity subject,int kind,int id,Vec3 at,Vec3 way,double size,int life,boolean flying){
         PieceNetwork.around(subject,new S2CUoFx(kind,id,subject.m_19879_(),at.f_82479_,at.f_82480_,at.f_82481_,
-            (float)way.f_82479_,(float)way.f_82480_,(float)way.f_82481_,0,0,0,(float)size,life));
+            (float)way.f_82479_,(float)way.f_82480_,(float)way.f_82481_,flying?1:0,0,0,(float)size,life));
     }
     static void dry(LivingEntity b,int amount){
         if(wet(b)||amount<=0)return;
         int n=min(5,stacks(b)+amount);
         dry.put(b,new Dry(n,now(b)+120));
-        send(b,DRY,n,b.m_20182_(),ZERO,n,42);
+        send(b,DRY,n,b.m_20182_(),ZERO,n,120);
     }
     @SubscribeEvent public static void heal(LivingHealEvent e){
         if(!(e.getEntity().m_9236_() instanceof ServerLevel))return;
@@ -191,6 +196,7 @@ public final class SunaMoves {
                 }
                 return;
             }
+            if(kind==0&&s.held<0&&(i==2||i==3)&&again(p,i,time))return;
             if(kind!=0||s.held>=0||time<s.busy||!FruitData.unlocked(p,m)||!PikaMoves.ready(p,m))return;
             if(i==4&&(!p.m_20096_()||s.flight))return;
             s.since=time;
@@ -200,6 +206,13 @@ public final class SunaMoves {
             }else release(p,s,i);
             return;
         }
+    }
+    /** The key of a vortex or a pit still going pressed again: the vortex is let go, the pit erupts. */
+    static boolean again(ServerPlayer p,int key,long time){
+        for(Cast c:active)if(c.p==p&&c.key==key&&!c.heavy&&!c.loosed&&time-c.start>=(key==2?LOOSE:ERUPT)){
+            c.loosed=true;return true;
+        }
+        return false;
     }
     static void release(ServerPlayer p,State s,int i){
         long time=now(p);int held=(int)(time-s.since);
@@ -223,19 +236,12 @@ public final class SunaMoves {
         s.busy=time+(i==4?80:i==3?17:delay+5);
         if(i==0||i==2)send(p,i==0?WIND:PALM,(strong?2:1),p.m_20182_(),MaguMoves.flat(p),strong?2:1,delay+7);
         if(i==1)send(p,WRAP,0,p.m_20182_(),MaguMoves.flat(p),1,16);
-        if(i==3){
-            // The crack runs from the ground under the caster to the pit, along the floor; its sound starts where it starts.
-            Vec3 from=footing(l,p.m_20182_());
-            Vec3 delta=aim.m_82546_(from);
-            send(p,CRACK,++sequence,from,delta,hypot(delta.f_82479_,delta.f_82481_),18);
-            sound(p,from,"secco",.85f);
-        }
         Cast c=new Cast(p,l,i,strong,aim,time+delay);active.add(c);
-        if(i==4)send(p,DEATH,c.id,c.origin,c.dir,35,102);
+        if(i==4)send(p,DEATH,c.id,c.origin,c.dir,35,DEATH_SHOWN);
     }
     static final class Cast {
         final ServerPlayer p;final ServerLevel l; final int key,id;final boolean heavy;final long start;
-        Vec3 origin,dir,point;double boost;int a,b,collapse;boolean launched;
+        Vec3 origin,dir,point;double boost;int a,b,collapse;boolean launched,flying,loosed;
         SandFloor.Path route;final SandFloor.Path[] blades=new SandFloor.Path[FAN_ANGLES.length];
         final Set<Integer> struck=new HashSet<>();
         final Map<LivingEntity,Integer> grabbed=new HashMap<>();
@@ -263,7 +269,12 @@ public final class SunaMoves {
                 if(key<4)sound(p,origin,switch(key){case 0->"spada";case 1->"barjan";case 2->heavy?"barjan":"sables";default->"girasole";},
                     key==3?2.2f:heavy?1.32f:1f);
                 if(key==0||key==2)fx(CANCEL,origin,dir,0,0);
-                if(key==0)origin=footing(l,p.m_20182_());
+                if(key==0){
+                    Vec3 feet=p.m_20182_(),look=p.m_20154_();
+                    origin=footing(l,feet);
+                    flying=state(p).flight||feet.f_82480_-origin.f_82480_>3||look.f_82480_>.5||!p.m_20096_()&&origin==feet;
+                    if(flying){origin=p.m_146892_().m_82549_(look.m_82490_(.8)).m_82520_(0,-.5,0);dir=look;}
+                }
                 if(key==1)origin=p.m_20182_();
                 if(key==2){
                     origin=PikaMoves.fingertip(p);
@@ -272,7 +283,7 @@ public final class SunaMoves {
                     point=origin;
                     fx(heavy?ORB:STORM,origin,dir,heavy?1.13:1,heavy?34:88);
                 }
-                if(key==1)fx(ARC,origin,dir,6.5,13);
+                if(key==1)fx(ARC,origin,dir,6.5,15);
                 if(key==3)fx(PIT,origin,dir,12,PIT_LIFE);
                 // the Conqueror's lightning as each move forms (visual only): off the cut, the sweep's crescent, the thrown sand
                 if(key==0)ConquerorAura.mixed(p,origin.m_82549_(dir.m_82490_(2)).m_82520_(0,1.2,0),heavy?2.4:1.6,heavy?6:5,-1.2);
@@ -286,14 +297,15 @@ public final class SunaMoves {
             double[] angles=heavy?FAN_ANGLES:new double[]{0};
             for(int k=0;k<angles.length;k++){
                 double angle=angles[k];
-                Vec3 d=new Vec3(dir.f_82479_*cos(angle)-dir.f_82481_*sin(angle),0,dir.f_82481_*cos(angle)+dir.f_82479_*sin(angle));
-                if(t==0){fx(heavy?FAN:CUT,origin,d,1,24);fx(TRACK,origin,d,30,75);}
+                Vec3 d=new Vec3(dir.f_82479_*cos(angle)-dir.f_82481_*sin(angle),flying?dir.f_82480_:0,dir.f_82481_*cos(angle)+dir.f_82479_*sin(angle));
+                if(flying){soar(t,k,d);continue;}
+                if(t==0)fx(heavy?FAN:CUT,origin,d,1,CUT_SHOWN);
                 // The cut runs along the floor: up steps, down slopes, over water; it ends where the floor cannot be followed.
                 if(blades[k]==null)blades[k]=path(l,origin,d);
                 SandFloor.Path floor=blades[k];
                 double reach=min(blade(t),floor.end(blade(t)));
                 Vec3 c=origin.m_82549_(d.m_82490_(reach));c=new Vec3(c.f_82479_,floor.height(reach),c.f_82481_);
-                ShipStrikes.sphere(p,c.m_82520_(0,1.2,0),1.6,(float)((heavy?15:11)*boost)); // the cut into a hull
+                if(reach>=blade(t))ShipStrikes.sphere(p,c.m_82520_(0,1.2,0),1.6,(float)((heavy?15:11)*boost)); // the cut into a hull
                 for(LivingEntity e:PikaMoves.foes(p,c,7.8)){
                     Vec3 diff=e.m_20182_().m_82546_(origin);
                     double along=diff.m_82526_(d),side=diff.f_82479_*d.f_82481_-diff.f_82481_*d.f_82479_;
@@ -301,11 +313,30 @@ public final class SunaMoves {
                     if(along>=max(0,blade(t)-1.9)&&along<=reach+.5&&along<=30&&abs(side)<(heavy?1.24:.9)+e.m_20205_()*.5
                       &&rise>=-2.5&&rise<=6&&struck.add(e.m_19879_()))hit(e,heavy?15:11,1);
                 }
-                if(t>0&&reach>=blade(t)&&SunaTerrain.edits(l))for(int j=0;j<3;j++){
-                    double back=max(0,reach-.5*j);
-                    SunaTerrain.of(l).surface(l,new Vec3(origin.f_82479_+d.f_82479_*back,floor.height(back),origin.f_82481_+d.f_82481_*back),0,0,1,start+75);
-                }
             }return t<20;
+        }
+        /** How far each blade in the air flies before the wall it bursts on. */
+        final double[] ends=new double[FAN_ANGLES.length];
+        /** One blade of a cut cast in the air: straight along {@code d}, standing on its edge, until a wall or {@link Suna#RANGE}. */
+        void soar(int t,int k,Vec3 d){
+            if(t==0){
+                BlockHitResult wall=Hulls.clip(l,origin,origin.m_82549_(d.m_82490_(RANGE)),p);
+                ends[k]=wall.m_6662_()==HitResult.Type.BLOCK?wall.m_82450_().m_82554_(origin):RANGE;
+                send(p,heavy?FAN:CUT,id,origin,d,ends[k],CUT_SHOWN,true);
+            }
+            double from=blade(t)-1.9,reach=min(blade(t),ends[k]);
+            if(from>ends[k])return;
+            Vec3 c=origin.m_82549_(d.m_82490_(reach));
+            ShipStrikes.sphere(p,c,1.6,(float)((heavy?15:11)*boost));
+            double flat=max(1e-4,hypot(d.f_82479_,d.f_82481_));
+            Vec3 up=new Vec3(-d.f_82479_*d.f_82480_/flat,flat,-d.f_82481_*d.f_82480_/flat);
+            for(LivingEntity e:PikaMoves.foes(p,c,7.8)){
+                Vec3 diff=e.m_20182_().m_82520_(0,e.m_20206_()*.5,0).m_82546_(origin);
+                double along=diff.m_82526_(d),high=diff.m_82526_(up);
+                double side=sqrt(max(0,diff.m_82556_()-along*along-high*high));
+                if(along>=max(0,from)&&along<=reach+1&&abs(high)<4+e.m_20206_()*.5&&side<(heavy?1.24:.9)+e.m_20205_()*.5&&struck.add(e.m_19879_()))
+                    hit(e,heavy?15:11,1);
+            }
         }
         boolean barjan(int t){
             if(t==2)ShipStrikes.sphere(p,origin.m_82549_(dir.m_82490_(3.4)).m_82520_(0,1,0),3.2,(float)(9*boost)); // the sweep on a hull
@@ -315,6 +346,10 @@ public final class SunaMoves {
                 if(abs(r.f_82480_)>2||!arc(ahead,right,6.5)||atan2(ahead,right)>PI*ease((t+1)/6.)||!struck.add(e.m_19879_()))continue;
                 Vec3 v=e.m_20184_();hit(e,9,3);move(e,v.m_82549_(dir.m_82490_(.06)));
             }return t<6;
+        }
+        /** Sand bursting at {@code at}: {@code up} from 0 (to every side) to 1 (a column straight up). */
+        void burst(Vec3 at,double reach,double up,int haki){
+            send(p,BURST,haki,at,new Vec3(0,up,0),reach,(int)DuneArt.burstLife(reach));
         }
         boolean orb(int t){
             Vec3 to=point.m_82549_(dir);
@@ -327,7 +362,7 @@ public final class SunaMoves {
             int haki=ConquerorAura.ryou(p)?2:armed(p)?1:0;
             double reach=BURST_REACH[haki];
             sound(p,point,"pesado",2.5f); // heard as far as the sphere flies (16 blocks a unit of volume)
-            fx(STOP,point,dir,0,0);send(p,BURST,haki,point,dir,reach,23);
+            fx(STOP,point,dir,0,0);burst(point,reach,.15,haki);
             ConquerorAura.exploded(p,l,point,reach); // the Conqueror's lightning thrown out of the burst
             ShipStrikes.sphere(p,point,reach,(float)(19*boost)); // the hulls in the burst
             for(LivingEntity e:PikaMoves.foes(p,point,reach)){
@@ -354,8 +389,15 @@ public final class SunaMoves {
                 Vec3 aim=point.m_82520_(cos(a)*d,.48+u*r*1.46,sin(a)*d);
                 Vec3 v=aim.m_82546_(e.m_20182_()).m_82490_(.53).m_82549_(dir);
                 if(v.m_82553_()>1.24)v=v.m_82541_().m_82490_(1.24);
-                move(e,t>=85?new Vec3(cos(a)*.56,1.06,sin(a)*.56):v);
-            }return t<85;
+                move(e,loosed||t>=85?new Vec3(cos(a)*.56,1.06,sin(a)*.56):v);
+                if(loosed)hit(e,6,1);
+            }
+            if(!loosed)return t<85;
+            // let go: everything it holds is thrown up and out of it as it bursts
+            Vec3 mid=point.m_82520_(0,r*.8,0);
+            fx(STOP,point,dir,0,0);burst(mid,r+2.4,.5,0);sound(p,mid,"pesado",1.3f);
+            ConquerorAura.exploded(p,l,mid,r+2.4);
+            return false;
         }
         boolean pit(int t){
             double radius=12*ease((t+1)/11.);
@@ -376,7 +418,17 @@ public final class SunaMoves {
                 else if(dist<1.6&&t%20==0)hit(e,3,1);
             }
             grabbed.keySet().retainAll(seen);
-            return t<PIT_LIFE-1;
+            if(!loosed)return t<PIT_LIFE-1;
+            // made to erupt: a column of sand out of its throat, everyone still in it thrown up with it
+            for(LivingEntity e:seen){
+                Vec3 way=e.m_20182_().m_82546_(origin);
+                hit(e,11,1);move(e,new Vec3(way.f_82479_,0,way.f_82481_).m_82541_().m_82490_(.3).m_82520_(0,1.25,0));
+                sinking.remove(e);send(e,SINK,id,e.m_20182_(),ZERO,0,0);
+            }
+            fx(STOP,origin,dir,0,0);burst(origin.m_82520_(0,.4,0),9,1,0);sound(p,origin,"collapse",2.2f);
+            ConquerorAura.exploded(p,l,origin.m_82520_(0,1,0),9);
+            ShipStrikes.sphere(p,origin.m_82520_(0,1,0),9,(float)(11*boost)); // the hulls over it
+            return false;
         }
         boolean death(int t){
             if(t==13)sound(p,origin,"secco",1.5f);

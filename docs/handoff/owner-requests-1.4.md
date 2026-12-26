@@ -120,6 +120,11 @@ picture is the fresh one)), Mera (1.6.4: mera/FlameArt is what the fire is made 
 coil round a body), mera/MeraArt the moves; the fist's tail is never longer than the way it has flown; Z let go early throws a smaller
 fist, X again lights the fireflies, V again sets the lances off; fire left burning looks its ground up once per flame
 (client/mera/MeraFx.ground) and never burns under water; one's own arm burns at OWN_SLIM in the first person; whole moves with
-tools/dev/moves.sh FlameShots; tools/vanilla_sounds.py leaves every event alone that plays a recording of the mod's own).
+tools/dev/moves.sh FlameShots; tools/vanilla_sounds.py leaves every event alone that plays a recording of the mod's own), Suna (1.6.5:
+suna/SandMatter is what the sand is made of (spray, billow, dust, grain, pressed), suna/DuneArt the moves; what lies on the ground asks
+client/suna/SunaFx.floor; no track and no crack line along the floor any more, and only Ground Death changes the ground; a cut is sent with
+bx 1 when it flies (SunaMoves.soar); C again lets the vortex go, V again makes the pit erupt (SunaMoves.again); the vortex, the pit and the
+flight are loops (client/suna/SandSound); the attacks' clips are tools/suna_anims.py's, the pack's others straightened by
+tools/suna_bake.py; whole moves with tools/dev/moves.sh SandShots).
 A preview shows what the game draws, through the game's own camera and at its own speed: never a picture the game cannot make.
 Open: the rest.

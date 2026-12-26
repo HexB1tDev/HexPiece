@@ -1092,7 +1092,7 @@ public final class SwordTests {
                 || event.group(1).equals(com.hexhaki.piece.progress.ProgressRules.SOUND) // 5.5.7: a level gained
                 || java.util.Arrays.stream(com.hexhaki.piece.boss.BossSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1))) // 5.6.2
                 || java.util.Arrays.stream(com.hexhaki.piece.mera.MeraSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1)))
-                || java.util.Arrays.asList(com.hexhaki.piece.suna.Suna.SOUNDS).contains(event.group(1)) // 6.7.6: the Suna Suna no Mi's
+                || java.util.Arrays.stream(com.hexhaki.piece.suna.SunaSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1))) // the Suna Suna no Mi's
                 || java.util.Arrays.asList(com.hexhaki.piece.jiki.ForgeClock.SOUNDS).contains(event.group(1)) // 6.7.7: the Jiki Jiki no Mi's
                 || com.hexhaki.piece.wild.WildSounds.events().contains(event.group(1)), // 6.1.9: the wildlife's
                 event.group(1) + ": registered");
@@ -1240,6 +1240,7 @@ public final class SwordTests {
         fruitSounds("magu", com.hexhaki.piece.magu.MaguSounds.EVENTS, 7);
         // the Mera Mera no Mi's own (tools/fruit_sounds.py; what it shares with others is Minecraft's)
         fruitSounds("mera", com.hexhaki.piece.mera.MeraSounds.EVENTS, 15);
+        fruitSounds("suna", com.hexhaki.piece.suna.SunaSounds.EVENTS, 17);
         // 3.1.9: the Hie Hie no Mi's (tools/hie_sounds.py)
         webSounds("hie", com.hexhaki.piece.hie.HieSounds.EVENTS, 11);
         // 3.2.3: the Nika fruit's transformation drums (tools/gear_sounds.py)

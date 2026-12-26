@@ -82,8 +82,9 @@ public final class PieceSounds {
             String name = event[0];
             BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
         }
-        // 6.7.6: the Suna Suna no Mi's (HexB1tDev's Suna pack, input/suna: suna/Suna.SOUNDS)
-        for (String name : com.hexhaki.piece.suna.Suna.SOUNDS) {
+        // the Suna Suna no Mi's (suna/SunaSounds)
+        for (String[] event : com.hexhaki.piece.suna.SunaSounds.EVENTS) {
+            String name = event[0];
             BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
         }
         // 6.7.7: the Jiki Jiki no Mi's (HexB1tDev's Jiki pack, input/jiki_v2: jiki/ForgeClock.SOUNDS)

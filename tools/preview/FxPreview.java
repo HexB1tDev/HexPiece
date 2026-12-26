@@ -643,10 +643,8 @@ public final class FxPreview {
                                                                         if (!UshiShots.shot(sink, eye, move)) { // 6.2.7: the Ushi fruit's (tools/preview/UshiShots)
                                                                             if (!MeraShots.shot(sink, eye, move)) { // the Mera fruit's (tools/preview/MeraShots)
                                                                                 if (!PhoenixShots.shot(sink, eye, move)) { // the Phoenix fruit's (tools/preview/PhoenixShots)
-                                                                                    if (!SunaShots.shot(sink, eye, move)) { // the Suna fruit's (tools/preview/SunaShots)
-                                                                                        if (!JikiShots.shot(sink, eye, move)) { // the Jiki fruit's (tools/preview/JikiShots)
-                                                                                            PikaShots.shot(sink, eye, move); // the Light fruit's rework (tools/preview/PikaShots)
-                                                                                        }
+                                                                                    if (!JikiShots.shot(sink, eye, move)) { // the Jiki fruit's (tools/preview/JikiShots)
+                                                                                        PikaShots.shot(sink, eye, move); // the Light fruit's rework (tools/preview/PikaShots)
                                                                                     }
                                                                                 }
                                                                             }

@@ -15,9 +15,11 @@ import com.hexhaki.fruit.client.*;
 import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.network.S2CUoFx;
 import com.hexhaki.piece.server.SunaKit;
-import com.hexhaki.piece.suna.SandArt;
+import com.hexhaki.piece.client.FirstPersonLight;
+import com.hexhaki.piece.style.StyleRig;
+import com.hexhaki.piece.suna.DuneArt;
 import com.hexhaki.piece.suna.SandFloor;
-import com.hexhaki.piece.suna.SandFrame;
+import com.hexhaki.piece.suna.SunaSounds;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.systems.RenderSystem;
 import java.util.*;
@@ -28,7 +30,7 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.*;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.*;
@@ -40,16 +42,14 @@ import static java.lang.Math.*;
 import static com.hexhaki.piece.suna.Suna.*;
 
 /**
- * The Suna Suna no Mi on the client: its kit's move list, the sand meshes (suna/SandArt) drawn in the world for every effect the server
+ * The Suna Suna no Mi on the client: its kit's move list, its moves in sand (suna/DuneArt) drawn in the world for every effect the server
  * sends (S2CUoFx 860 to 878, routed by client/dragon/UoFx), the Photon bursts layered over them when Photon is installed
- * (client/suna/SandPhoton), the sand following the right forearm (client/suna/SandHand), the body sunk in the pit, dusty while dehydrated
- * and hidden while it flies or scatters.
+ * (client/suna/SandPhoton), the body sunk in the pit, dusty while dehydrated and gone to sand while it flies or scatters.
  * <p>
- * The ground moves lie on the floor (suna/SandFloor, suna/SandFrame): the cut and the vortex ride it, the fissure, the cracks, the
- * sweep and the pit follow every step, slope and stretch of water under them. The sand on the arm follows the body's turn, never the
- * head's, so it stays on the forearm whichever way the player looks. In first person the caster's arm sand is drawn on the game's own
- * hand (client/HandPass) as it moves (style/HandMoves), and the caster's own sand clears near the camera: they see through it while
- * everyone else sees all of it.
+ * The ground moves lie on the floor (suna/SandFloor): the cut and the vortex ride it, the cracks, the wave and the pit follow every step,
+ * slope and stretch of water under them; a cut cast in the air flies along the look. The sand on the arm follows the clip's pose
+ * (client/FirstPersonLight.arm). In first person the caster's arm sand is drawn on the game's own hand (client/HandPass) as it moves
+ * (style/HandMoves), and what the caster throws clears near the camera: they see through it while everyone else sees all of it.
  */
 @Mod.EventBusSubscriber(modid="hexhaki",value=Dist.CLIENT)
 public final class SunaFx implements ClientKit {
@@ -57,8 +57,10 @@ public final class SunaFx implements ClientKit {
     @Override public List<FruitMove> moves(){return SunaKit.MOVES;}
     private static final class Fx {
         final S2CUoFx m;final long born;final int winding;
+        /** The tick it is gone by: the end of its life, sooner once the server ends it. */
+        long ends;
         SandFloor.Path path;
-        Fx(S2CUoFx m,long born,int winding){this.m=m;this.born=born;this.winding=winding;}
+        Fx(S2CUoFx m,long born,int winding){this.m=m;this.born=born;this.winding=winding;ends=born+m.ticks();}
     }
     private static final List<Fx> active=new ArrayList<>();
     private static ClientLevel scene;
@@ -66,16 +68,19 @@ public final class SunaFx implements ClientKit {
     private static long clock;
     private static int budget;
     /** How near the camera (blocks) the caster's own sand starts to clear, and the Photon bursts they do not see. */
-    static final double CLEAR=8, UNSEEN=14;
+    static final double CLEAR=5.5, UNSEEN=14;
+    /** How long a vortex or a pit takes to fall apart once the server ends it. */
+    static final int SETTLE=8;
     private static void world(ClientLevel l){
-        if(l!=scene){scene=l;active.clear();clock=0;hidden.clear();tinted.clear();offset.clear();cells++;}
+        if(l!=scene){scene=l;active.clear();streaming.clear();clock=0;hidden.clear();tinted.clear();offset.clear();cells++;}
     }
     public static void accept(S2CUoFx m){
         world(Minecraft.m_91087_().f_91073_);if(scene==null)return;
         int k=m.kind();
         if(k==CANCEL||k==STOP){
+            if(k==STOP)for(Fx f:active)if(f.m.user()==m.user()&&f.m.id()==m.id()&&settles(f.m.kind()))f.ends=min(f.ends,clock+SETTLE);
             active.removeIf(e->e.m.user()==m.user()&&(k==CANCEL?(e.m.kind()==WIND||e.m.kind()==PALM):
-                e.m.id()==m.id()&&e.m.kind()!=DRY&&e.m.kind()!=SINK&&e.m.kind()!=STREAM));
+                e.m.id()==m.id()&&e.m.kind()!=DRY&&e.m.kind()!=SINK&&e.m.kind()!=STREAM&&!settles(e.m.kind())));
             return;
         }
         // Releasing Z changes the pose track. Keep the existing sand at full width and in phase.
@@ -91,14 +96,29 @@ public final class SunaFx implements ClientKit {
             active.removeIf(e->e.m.user()==m.user()&&e.m.kind()==k);
         if(m.ticks()<=0)return;
         if(active.size()>=144)active.remove(0);
-        active.add(new Fx(m,clock,winding));
+        Fx fx=new Fx(m,clock,winding);active.add(fx);
+        switch(k){
+            case STORM->SandSound.play(SunaSounds.STORM,()->center(fx,clock-fx.born,1).m_82520_(0,2,0),1,()->lasts(fx));
+            case PIT->SandSound.play(SunaSounds.PIT,()->center(fx,0,1),1,()->lasts(fx));
+            case STREAM->{if(!streaming.contains(m.user())){
+                int user=m.user();streaming.add(user);
+                SandSound.play(SunaSounds.STREAM,()->{Entity e=scene==null?null:scene.m_6815_(user);return e==null?null:e.m_20182_();},1,()->{
+                    for(Fx f:active)if(f.m.kind()==STREAM&&f.m.user()==user)return true;
+                    streaming.remove(user);return false;
+                });
+            }}
+            default->{}
+        }
     }
+    /** Who is heard flying on sand: one loop each, however often the server tells of it. */
+    private static final Set<Integer> streaming=new HashSet<>();
+    private static boolean lasts(Fx f){return active.contains(f)&&clock<f.ends-SETTLE;}
     @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e){
         if(e.phase!=TickEvent.Phase.END)return;
         if(!registered){ClientKits.KITS.put(Fruit.SUNA,new SunaFx());registered=true;}
         Minecraft mc=Minecraft.m_91087_();world(mc.f_91073_);if(scene==null||mc.m_91104_())return;
-        budget=16;cells++; // the floor is read afresh each tick (the ground the moves dry out changes under them)
-        active.removeIf(f->clock-f.born>=f.m.ticks());
+        budget=16;if(clock%4==0)cells++; // the floor is read afresh five times a second (what stands on it changes under the moves)
+        active.removeIf(f->clock>=f.ends);
         for(Fx f:active)emit(f,(int)(clock-f.born));
         clock++;
     }
@@ -123,11 +143,11 @@ public final class SunaFx implements ClientKit {
         }
         return SandFloor.at(scene,x,y,z,12,16);
     }
-    /** A move's line along the floor: the cut, the fissure, the vortex and the crack, as the server follows it (SunaMoves.path). */
+    /** A move's line along the floor: the cut's and the vortex's, as the server follows it (SunaMoves.path). */
     private static SandFloor.Path path(Fx f){
         if(f.path==null){
-            S2CUoFx m=f.m;boolean crack=m.kind()==CRACK;
-            f.path=new SandFloor.Path(SandFloor.cells(scene),m.x(),m.y(),m.z(),m.ax(),m.az(),crack?6:3,crack?16:12);
+            S2CUoFx m=f.m;
+            f.path=new SandFloor.Path(SandFloor.cells(scene),m.x(),m.y(),m.z(),m.ax(),m.az(),3,12);
         }
         return f.path;
     }
@@ -136,31 +156,22 @@ public final class SunaFx implements ClientKit {
         double y=floor(at.f_82479_+x,at.f_82480_+.25,at.f_82481_+z);
         return new Vec3(at.f_82479_+x,(Double.isNaN(y)?at.f_82480_:y)+h,at.f_82481_+z);
     }
-    /** Whether a cut has run off the floor it follows (a wall too high, a drop too deep): it is gone past that point. */
-    private static boolean spent(Fx f,double t){
-        return blade(t)>path(f).end(blade(t))+.5;
-    }
+    /** Whether the cut {@code m} flies through the air instead of running along the floor (SunaMoves.spada). */
+    static boolean flying(S2CUoFx m){return m.bx()>.5f;}
+    /** How far a cut goes: to where its floor cannot be followed, or to the wall it flies into. */
+    private static double reach(Fx f){return flying(f.m)?f.m.size():min(RANGE,path(f).end(RANGE));}
+    /** What comes apart over {@link #SETTLE} ticks once the server ends it. */
+    static boolean settles(int kind){return kind==STORM||kind==PIT;}
 
     // ------------------------------------------------------------------------------------------------------ the arm
 
-    /** The body's turn this frame: the arm sand follows the body as the clip moves it, never the head. */
-    static double body(Entity user,float partial){
-        if(user instanceof LivingEntity b){
-            float from=b.f_20884_,to=b.f_20883_;
-            float d=to-from;d-=360f*(float)Math.floor((d+180f)/360f);
-            return from+d*partial;
-        }
-        return user.m_146908_();
-    }
-    static Vec3 joint(S2CUoFx m,Entity user,double t,float partial,int column){
-        float[] track=switch(m.kind()){
-            case WRAP -> SandHand.BARJAN;
-            case WIND -> m.id()==0?SandHand.GATHER:m.id()==1?SandHand.SPADA:SandHand.LA_SPADA;
-            default -> m.id()==0?SandHand.SABLES:m.id()==1?SandHand.THROW:SandHand.PESADO;
-        };
-        double yaw=toRadians(body(user,partial)),s=sin(yaw),c=cos(yaw);
-        double x=SandHand.value(track,t,column),y=SandHand.value(track,t,column+1),z=SandHand.value(track,t,column+2);
-        return user.m_20318_(partial).m_82520_(-c*x-s*z,y,-s*x+c*z);
+    /** A place on {@code user}'s right arm, {@code along} from the shoulder (0) to the fist (1), as its clip poses it. */
+    static Vec3 arm(Entity user,double along,float partial){
+        Vec3 at=user instanceof Player p?FirstPersonLight.arm(p,StyleRig.RIGHT_ARM,along,"suna_",partial):null;
+        if(at!=null)return at;
+        Vec3 look=user.m_20252_(partial),right=look.m_82537_(new Vec3(0,1,0));
+        right=right.m_82556_()<1e-6?new Vec3(1,0,0):right.m_82541_();
+        return user.m_20318_(partial).m_82520_(0,1.38,0).m_82549_(right.m_82490_(.36)).m_82549_(look.m_82490_(.7*along));
     }
     private static boolean hand(int kind){return kind==WIND||kind==WRAP||kind==PALM;}
     /** Whether {@code id} is the local player seen from their own eyes: their arm sand is drawn on the game's hand, not the body's. */
@@ -176,8 +187,8 @@ public final class SunaFx implements ClientKit {
         S2CUoFx m=f.m;
         int kind=m.kind();Vec3 o=new Vec3(m.x(),m.y(),m.z()),a=new Vec3(m.ax(),m.ay(),m.az());
         if(kind==CUT||kind==FAN){
-            double r=min(blade(t),path(f).end(blade(t)));Vec3 c=o.m_82549_(a.m_82490_(r));
-            return new Vec3(c.f_82479_,path(f).height(r),c.f_82481_);
+            double r=min(blade(t),reach(f));Vec3 c=o.m_82549_(a.m_82490_(r));
+            return flying(m)?c:new Vec3(c.f_82479_,path(f).height(r),c.f_82481_);
         }
         if(kind==STORM){
             Vec3 c=o.m_82549_(a.m_82490_(t));
@@ -188,7 +199,7 @@ public final class SunaFx implements ClientKit {
             Entity user=scene.m_6815_(m.user());
             if(user!=null){
                 o=user.m_20318_(partial);
-                if(hand(kind))o=joint(m,user,t,partial,3);
+                if(hand(kind))o=arm(user,1,partial);
             }
         }
         return o;
@@ -204,10 +215,10 @@ public final class SunaFx implements ClientKit {
     static void emit(Fx f,int t){
         S2CUoFx m=f.m;int kind=m.kind();boolean own=own(m.user());
         if(own&&hand(kind)&&firstPerson(m.user()))return; // on the game's own hand: no burst left where the body's hand would be
-        if((kind==CUT||kind==FAN)&&spent(f,t))return;
+        if((kind==CUT||kind==FAN)&&blade(t)>reach(f)+.5)return;
         Vec3 p=center(f,t,1);double a=t*2.39996+m.id()*.91;
         switch(kind){
-            case CUT,FAN->{if(t<21&&t%2==0){puff("fissure",p,0,.12,0,own);puff("edge",p,-m.ax()*1.6,2.4,-m.az()*1.6,own);}}
+            case CUT,FAN->{if(t<21&&t%2==0)puff("edge",p,-m.ax()*1.6,flying(m)?0:2.4,-m.az()*1.6,own);}
             case ARC->{if(t<7)for(int j=0;j<2;j++){
                 double r=PI*(t+j*.5)/7,x=cos(r)*6,z=sin(r)*6;
                 puff("barjan",p,-m.az()*x+m.ax()*z,1.15,m.ax()*x+m.az()*z,own); // Barjan's crescent cuts level from where it is thrown
@@ -237,82 +248,112 @@ public final class SunaFx implements ClientKit {
 
     // ------------------------------------------------------------------------------------------------------ drawing
 
-    /** The kinds that lie on the ground, and how (suna/SandFrame). */
-    static int ground(int kind){
-        return switch(kind){
-            case CUT,FAN->SandFrame.ALONG;
-            case TRACK,CRACK,PIT,DEATH->SandFrame.EXACT;
-            default->SandFrame.NONE;
-        };
-    }
-    /** The caster's own sand that clears near their camera: every cloud and form that can stand round them, not the arm, the body or the ground's cracks. */
+    /** The caster's own sand that clears near their camera: every cloud and form that can stand round them, not the arm, the body or the pit. */
     static boolean clears(int kind){
-        return kind==CUT||kind==FAN||kind==ARC||kind==STORM||kind==ORB||kind==BURST||kind==PIT||kind==DEATH;
+        return kind==CUT||kind==FAN||kind==ARC||kind==STORM||kind==ORB||kind==BURST||kind==DEATH;
     }
-    private static final class Writer implements SandFrame.Out{
-        VertexConsumer buf;Matrix4f matrix;boolean textured;
+    /** Writes the sand into the frame: what the caster threw thins out near their own camera ({@link #clear}). */
+    private static final class Writer implements FireMesh.Sink{
+        VertexConsumer buf;Matrix4f matrix;boolean clear;
         @Override public void quad(double[] xyz,int[] argb){
+            if(clear){
+                int left=0;
+                for(int k=0;k<4;k++){
+                    double x=xyz[k*3],y=xyz[k*3+1],z=xyz[k*3+2];
+                    double q=ease((sqrt(x*x+y*y+z*z)-CLEAR/3)/(CLEAR*2/3));
+                    int a=(int)((argb[k]>>>24)*q);
+                    argb[k]=a<<24|argb[k]&0xFFFFFF;left|=a;
+                }
+                if(left==0)return;
+            }
+            if(com.hexhaki.piece.client.fx.Glow.take(matrix,xyz,argb))return; // kept for the one sorted effect pass
             for(int k=0;k<4;k++){
                 int c=argb[k];
-                VertexConsumer v=buf.m_252986_(matrix,(float)xyz[k*3],(float)xyz[k*3+1],(float)xyz[k*3+2]);
-                if(textured)v=v.m_7421_(.5f,.5f);
-                v.m_85950_((c>>16&255)/255f,(c>>8&255)/255f,(c&255)/255f,(c>>>24)/255f).m_5752_();
+                buf.m_252986_(matrix,(float)xyz[k*3],(float)xyz[k*3+1],(float)xyz[k*3+2])
+                    .m_85950_((c>>16&255)/255f,(c>>8&255)/255f,(c&255)/255f,(c>>>24)/255f).m_5752_();
             }
         }
     }
+    private static final Writer OUT=new Writer();
     @SubscribeEvent public static void render(RenderLevelStageEvent e){
         if(e.getStage()!=RenderLevelStageEvent.Stage.AFTER_PARTICLES||active.isEmpty()||scene==null)return;
         Minecraft mc=Minecraft.m_91087_();if(scene!=mc.f_91073_)return;
-        var buffers=mc.m_91269_().m_110104_();RenderType type=com.hexhaki.piece.client.fx.Glow.mesh();
+        var buffers=mc.m_91269_().m_110104_();RenderType type=RenderType.m_269166_();
         Vec3 cam=e.getCamera().m_90583_();float dt=e.getPartialTick();
-        Writer out=new Writer();out.matrix=e.getPoseStack().m_85850_().m_252922_();
-        out.textured=com.hexhaki.piece.client.fx.Glow.textured(type);
-        SandFrame frame=new SandFrame(out);frame.floor=SunaFx::floor;
-        frame.camX=cam.f_82479_;frame.camY=cam.f_82480_;frame.camZ=cam.f_82481_;
-        SandArt mesh=new SandArt(frame,com.hexhaki.piece.client.fx.PieceFx.density()/max(1.,active.size()/14.));
+        OUT.matrix=e.getPoseStack().m_85850_().m_252922_();
+        FireMesh.quality=max(.35,com.hexhaki.piece.client.fx.PieceFx.density()/max(1.,active.size()/14.));
         try{
-            out.buf=buffers.m_6299_(type);
-            for(Fx f:active){
-                S2CUoFx m=f.m;double t=max(0,clock-f.born-1+dt);int kind=m.kind();
-                if(kind==SINK)continue;
-                if(hand(kind)&&firstPerson(m.user()))continue; // drawn on the game's own hand (handPass)
-                if((kind==CUT||kind==FAN)&&spent(f,t))continue;
-                Vec3 o=center(f,t,dt).m_82546_(cam);
-                if(o.m_82556_()>144*144)continue;
-                frame.x=o.f_82479_;frame.y=o.f_82480_;frame.z=o.f_82481_;
-                double dx=m.ax(),dz=m.az(),size=m.size();
-                frame.dy=0;frame.flat=1;
-                frame.ground=ground(kind);frame.path=null;frame.base=m.y();
-                if(kind==CUT||kind==FAN||kind==TRACK||kind==CRACK)frame.path=path(f);
-                if(kind==TRACK||kind==CRACK)size=min(size,path(f).end(size));
-                frame.clear=clears(kind)&&own(m.user())?CLEAR:0;
-                if(kind==WRAP||kind==WIND){
-                    Entity body=scene.m_6815_(m.user());
-                    if(body!=null){
-                        Vec3 pivot=joint(m,body,t,dt,0).m_82546_(cam);
-                        Vec3 axis=o.m_82546_(pivot).m_82541_();
-                        double reach=kind==WIND?.40:.26;
-                        frame.x=pivot.f_82479_+reach*axis.f_82479_;
-                        frame.y=pivot.f_82480_+reach*axis.f_82480_;
-                        frame.z=pivot.f_82481_+reach*axis.f_82481_;
-                        dx=axis.f_82479_;dz=axis.f_82481_;frame.dy=axis.f_82480_;frame.flat=hypot(dx,dz);
-                    }
-                }
-                if(kind==PALM&&m.id()!=0)t=m.id()==1?9:CHARGE;
-                if(kind==STREAM){
-                    Entity body=scene.m_6815_(m.user());
-                    if(body!=null){Vec3 v=body.m_20184_();if(hypot(v.f_82479_,v.f_82481_)>.04){dx=v.f_82479_;dz=v.f_82481_;}
-                        size=.14+min(3.9,hypot(v.f_82479_,v.f_82481_)*6);}
-                    t=clock%1000+dt;
-                }
-                double len=hypot(dx,dz);frame.dx=len<.0001?0:dx/len;frame.dz=len<.0001?1:dz/len;
-                if(kind==WIND){
-                    if(f.winding==0&&t<1)continue;
-                    mesh.draw(WIND,t+f.winding,m.ticks()+f.winding,size,m.id());
-                }else mesh.draw(kind,t,kind==STREAM?1010:kind==PALM?73:m.ticks(),size,m.id());
-            }
-        }finally{buffers.m_109912_(type);}
+            OUT.buf=buffers.m_6299_(type);
+            for(Fx f:active)draw(f,cam,dt);
+        }catch(RuntimeException failure){
+            com.hexhaki.piece.Guard.failed(failure,"SunaFx.render");active.clear();
+        }finally{OUT.clear=false;OUT.buf=null;buffers.m_109912_(type);}
     }
+    /** One effect this frame, everything relative to the camera. */
+    private static void draw(Fx f,Vec3 cam,float dt){
+        S2CUoFx m=f.m;int kind=m.kind(),seed=m.id();
+        double t=max(0,clock-f.born-1+dt),time=clock%24000+dt;
+        if(kind==SINK||hand(kind)&&firstPerson(m.user()))return; // (the arm's sand is on the game's own hand: handPass)
+        Vec3 o=center(f,t,dt).m_82546_(cam);
+        double x=o.f_82479_,y=o.f_82480_,z=o.f_82481_;
+        if(x*x+y*y+z*z>160*160)return;
+        OUT.clear=clears(kind)&&own(m.user());
+        double torn=settles(kind)?sat(1-(f.ends-clock+1-dt)/SETTLE):0;
+        DuneArt.Ground ground=(px,pz)->floor(px+cam.f_82479_,m.y()+.25,pz+cam.f_82481_)-cam.f_82480_;
+        switch(kind){
+            case CUT,FAN->{
+                double to=reach(f),stops=to/1.5;
+                double lead=DuneArt.lead(t);
+                if(blade(t)<to+.5||to>=RANGE)
+                    DuneArt.blade(OUT,x+m.ax()*lead,y+m.ay()*lead,z+m.az()*lead,m.ax(),m.ay(),m.az(),1,flying(m),t,CUT_LIFE,time,seed);
+                if(t>=stops)DuneArt.burst(OUT,x,y+.3,z,3.4,flying(m)?0:.45,.4,0,t-stops,seed+3);
+            }
+            case ARC->DuneArt.sweep(OUT,x,y+1.1,z,m.ax(),m.az(),m.size(),t,m.ticks(),time,seed);
+            case STORM->{double r=stormRadius(t);DuneArt.vortex(OUT,x,y,z,r,r*2.46,torn,time,seed);}
+            case ORB->{
+                double v=max(1e-6,sqrt(m.ax()*m.ax()+m.ay()*m.ay()+m.az()*m.az()));
+                DuneArt.orb(OUT,x,y,z,m.size(),m.ax()/v,m.ay()/v,m.az()/v,v*t,time,seed);
+            }
+            case BURST->DuneArt.burst(OUT,x,y,z,m.size(),m.ay(),m.ay()>.9?.8:1,seed,t,(int)(m.x()*31+m.z()*17));
+            case PIT->DuneArt.pit(OUT,ground,x,z,m.size(),t,f.ends-f.born,time,seed);
+            case DEATH->{
+                double front=front(t);
+                Entity user=scene.m_6815_(m.user());
+                if(user!=null&&t>=4&&t<DEATH_CAST&&!firstPerson(m.user())){
+                    Vec3 hand=arm(user,1,dt).m_82546_(cam);
+                    DuneArt.pour(OUT,hand.f_82479_,hand.f_82480_,hand.f_82481_,y,sat((t-4)/6)*sat((DEATH_CAST-t)/6),time,seed);
+                }
+                if(t>=13&&t<DEATH_CAST+4)DuneArt.cracks(OUT,ground,x,z,secco(t),front,1,seed);
+                if(t>=20&&t<DEATH_CAST+4)DuneArt.wave(OUT,ground,x,z,front,2.5,sat((t-72)/12),time,seed);
+                if(t>=DEATH_CAST-3)DuneArt.collapse(OUT,ground,x,z,35,t-(DEATH_CAST-3),seed);
+            }
+            case WIND,WRAP->{
+                Entity user=scene.m_6815_(m.user());
+                if(user==null)return;
+                Vec3 s=arm(user,.08,dt).m_82546_(cam);
+                DuneArt.arm(OUT,s.f_82479_,s.f_82480_,s.f_82481_,x,y,z,power(f,t),ready(f,t),1,time,m.user());
+            }
+            case PALM->DuneArt.palm(OUT,x,y+.05,z,held(m,t),1,time,m.user());
+            case STREAM->{
+                Entity user=scene.m_6815_(m.user());
+                Vec3 v=user==null?Vec3.f_82478_:user.m_20184_();
+                DuneArt.tail(OUT,x,y+.75,z,v.f_82479_,v.f_82480_,v.f_82481_,time,m.user());
+            }
+            case SCATTER->{if(!firstPerson(m.user()))DuneArt.scatter(OUT,x,y+1.12,z,-m.ax(),-m.az(),t,time,seed);}
+            case DRY->{if(!firstPerson(m.user()))DuneArt.wither(OUT,x,y,z,seed,sat((m.ticks()-t)/15),time,m.user());}
+            default->{}
+        }
+    }
+    /** How much sand has gathered on the arm {@code t} ticks into it. */
+    private static double power(Fx f,double t){
+        return f.m.kind()==WRAP?sat(.35+t/5)*sat((f.m.ticks()-t)/6):sat(.25+(t+f.winding)/8);
+    }
+    /** How far the sand on the forearm has honed itself into a blade: whole when a held Desert Spada is Desert La Spada. */
+    private static double ready(Fx f,double t){
+        return f.m.kind()!=WIND||f.m.id()==1?0:f.m.id()==2?1:sat((t-HOLD*.4)/(HOLD*.6));
+    }
+    /** How long Sables has gathered on the palm: as long as it is held, what was reached once thrown. */
+    private static double held(S2CUoFx m,double t){return m.id()==0?t:m.id()==1?9:CHARGE;}
 
     // ------------------------------------------------------------------------------------------------------ first person
 
@@ -322,40 +363,22 @@ public final class SunaFx implements ClientKit {
         for(Fx f:active)if(f.m.user()==id&&hand(f.m.kind()))return true;
         return false;
     }
+    /** How big the sand on one's own arm is in the first person, right before the eye. */
+    static final double OWN_SLIM=.45;
     /**
      * client/HandPass: the caster's arm sand on the game's own first-person hand, in the hand's pass (its pose, with the move style/
-     * HandMoves gives it): the sand round the forearm from the shoulder down past the fist (Desert Spada and Barjan), the little vortex
-     * and the sphere over the palm (Sables), as SandArt draws them round the body's arm, the palm's a little smaller so close to the eye.
+     * HandMoves gives it): the sand running down the forearm and off the fist (Desert Spada and Barjan), the little vortex and the ball
+     * over the palm (Sables).
      */
     public static void handPass(FireMesh.Sink sink,int id,float partial){
-        SandFrame frame=new SandFrame(sink::quad);
-        double[] shoulder=com.hexhaki.piece.pika.LightArt.firstPersonFingertip(-0.6);
-        double[] fist=com.hexhaki.piece.pika.LightArt.firstPersonFingertip(0.0);
-        double ax=fist[0]-shoulder[0],ay=fist[1]-shoulder[1],az=fist[2]-shoulder[2],l=sqrt(ax*ax+ay*ay+az*az);
-        ax/=l;ay/=l;az/=l;
+        double[] back=com.hexhaki.piece.pika.LightArt.firstPersonFingertip(-.95);
+        double[] fist=com.hexhaki.piece.pika.LightArt.firstPersonFingertip(-.05);
         for(Fx f:active){
             S2CUoFx m=f.m;int kind=m.kind();
             if(m.user()!=id||!hand(kind))continue;
-            double t=max(0,clock-f.born-1+partial);
-            if(kind==PALM){
-                double small=.6;
-                SandArt.Sink scaled=(v,a,b,c,d)->{
-                    double[] w=v.clone();for(int i=0;i<12;i++)w[i]*=small;
-                    frame.quad(w,a,b,c,d);
-                };
-                frame.x=fist[0];frame.y=fist[1]+.04;frame.z=fist[2];frame.dx=0;frame.dz=-1;frame.dy=0;frame.flat=1;
-                if(m.id()!=0)t=m.id()==1?9:CHARGE;
-                new SandArt(scaled,com.hexhaki.piece.client.fx.PieceFx.density()).draw(PALM,t,73,m.size(),m.id());
-                continue;
-            }
-            double reach=kind==WIND?.40:.26,flat=hypot(ax,az);
-            frame.x=shoulder[0]+reach*ax;frame.y=shoulder[1]+reach*ay;frame.z=shoulder[2]+reach*az;
-            frame.dx=flat<.0001?0:ax/flat;frame.dz=flat<.0001?1:az/flat;frame.dy=ay;frame.flat=flat;
-            SandArt mesh=new SandArt(frame,com.hexhaki.piece.client.fx.PieceFx.density());
-            if(kind==WIND){
-                if(f.winding==0&&t<1)continue;
-                mesh.draw(WIND,t+f.winding,m.ticks()+f.winding,m.size(),m.id());
-            }else mesh.draw(kind,t,m.ticks(),m.size(),m.id());
+            double t=max(0,clock-f.born-1+partial),time=clock%24000+partial;
+            if(kind==PALM)DuneArt.palm(sink,fist[0],fist[1]+.05,fist[2],held(m,t),OWN_SLIM,time,id);
+            else DuneArt.arm(sink,back[0],back[1],back[2],fist[0],fist[1],fist[2],power(f,t),ready(f,t),OWN_SLIM,time,id);
         }
     }
 
@@ -380,10 +403,7 @@ public final class SunaFx implements ClientKit {
             }
             if(event.getRenderer().m_7200_() instanceof PlayerModel<?> model){
                 if(k==STREAM)hide(id,model.f_102813_,model.f_102814_,model.f_103376_,model.f_103377_);
-                if(k==SCATTER&&clock-f.born>=2&&clock-f.born<=7)
-                    hide(id,model.f_102810_,model.f_103378_,model.f_102811_,model.f_103375_);
-                // Spada forms around the forearm. Keep the sleeve visible at the shoulder.
-                if(k==WRAP)hide(id,model.f_102811_,model.f_103375_);
+                if(k==SCATTER&&clock-f.born>=2&&clock-f.born<=8)hide(id,model.f_102810_,model.f_103378_);
             }
         }
     }
