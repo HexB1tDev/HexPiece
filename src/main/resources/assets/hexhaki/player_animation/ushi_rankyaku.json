@@ -1,7 +1,7 @@
 {
  "version": 3,
  "name": "ushi_rankyaku",
- "author": "HexPiece 6.2.7",
+ "author": "HexPiece 1.7.7",
  "description": "Ushi Ushi: Rankyaku, a standing kick swept up across the front that throws a crescent of air.",
  "emote": {
   "beginTick": 0,

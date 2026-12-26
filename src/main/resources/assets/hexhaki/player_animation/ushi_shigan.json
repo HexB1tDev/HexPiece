@@ -1,7 +1,7 @@
 {
  "version": 3,
  "name": "ushi_shigan",
- "author": "HexPiece 6.2.7",
+ "author": "HexPiece 1.7.7",
  "description": "Ushi Ushi: Shigan, a finger driven in like a bullet, the other hand behind the back.",
  "emote": {
   "beginTick": 0,

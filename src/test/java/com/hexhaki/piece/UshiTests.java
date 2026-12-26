@@ -13,6 +13,7 @@ package com.hexhaki.piece;
 import com.hexhaki.fruit.FruitMove;
 import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.server.UshiKit;
+import com.hexhaki.piece.lucci.FangArt;
 import com.hexhaki.piece.sixpowers.Rankyaku;
 import com.hexhaki.piece.sixpowers.SixArt;
 import com.hexhaki.piece.style.HandMoves;
@@ -25,7 +26,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The Ushi Ushi no Mi, Model: Giraffe (Kaku's): the spec's numbers, its kit and its names, the hybrid's model and the moments of its
+ * The Ushi Ushi no Mi, Model: Giraffe: the spec's numbers, its kit and its names, the hybrid's model and the moments of its
  * clips (read from the jar just built, as the game reads them), the human's player clips and first-person hands, the M1 chain, the
  * hitboxes, and its effects finite and within the draw budget.
  */
@@ -45,6 +46,8 @@ public final class UshiTests {
         hands();
         chain();
         hitboxes();
+        again();
+        drawnNeck();
         effects();
         gait();
         wiring();
@@ -251,8 +254,12 @@ public final class UshiTests {
         Check.that(keyed(kick, UshiRules.RANKYAKU_AT, "rightLeg"), "Rankyaku's leg extended as the crescent leaves");
         Check.that(keyed(oneTwo, UshiRules.JAB_AT, "leftArm") && keyed(oneTwo, UshiRules.JAB_AT + UshiRules.CROSS_GAP, "rightArm"),
             "the jab and the cross on their ticks");
-        Check.that(keyed(soru, UshiRules.SORU_FROM, "body"), "Soru bent into the dash as it starts");
-        for (Map<String, Object> e : List.of(shigan, kick, soru, oneTwo)) {
+        Check.that(keyed(soru, UshiRules.SORU_FROM, "body"), "Soru's arms thrown back as the dash starts");
+        Map<String, Object> other = emote("ushi_shigan_l");
+        Map<String, Object> leg = emote("ushi_rankyaku_l");
+        Check.that(keyed(other, UshiRules.SHIGAN_AT, "leftArm"), "the next finger, the other hand's, in on its tick");
+        Check.that(keyed(leg, UshiRules.RANKYAKU_AT, "leftLeg"), "the second kick's leg, the other, extended as its crescent leaves");
+        for (Map<String, Object> e : List.of(shigan, kick, soru, oneTwo, other, leg)) {
             Check.that(!anyKey(e, "head"), "no clip of the fruit keys the head");
         }
         Check.that(!anyKey(shigan, "rightLeg") && !anyKey(soru, "rightLeg") && !anyKey(oneTwo, "leftLeg") && anyKey(kick, "leftLeg"),
@@ -265,7 +272,7 @@ public final class UshiTests {
         double[] m = new double[6];
         double[] at = new double[3];
         double[] was = new double[3];
-        for (String clip : new String[] {"ushi_shigan", "ushi_rankyaku", "ushi_soru", "ushi_one_two"}) {
+        for (String clip : new String[] {"ushi_shigan", "ushi_shigan_l", "ushi_rankyaku", "ushi_rankyaku_l", "ushi_soru", "ushi_one_two"}) {
             Check.that(HandMoves.moves(clip), "hands: " + clip + " moves the first-person hand");
             boolean seen = true;
             boolean smooth = true;
@@ -323,32 +330,94 @@ public final class UshiTests {
         };
         FireMesh.quality = 1.0;
         long peak = 0;
-        for (double age = 0.0; age <= 32.0; age += 0.5) {
+        double[] level = new double[com.hexhaki.piece.gura.QuakeArt.BLOW_SLABS];
+        int[] grass = new int[com.hexhaki.piece.gura.QuakeArt.BLOW_SLABS * 2];
+        java.util.Arrays.fill(grass, 0x6E8F3A);
+        double[] f = Rankyaku.frame(0, 0, 1);
+        for (double age = 0.0; age <= 48.0; age += 0.5) {
             count[0] = 0;
-            UshiArt.puff(sink, 3, 0, 4, 1.7, age, 3);
-            UshiArt.ring(sink, 4, 2, 5, 0, 0, 1, 1.3, age, 4);
-            UshiArt.dash(sink, 2, 0, 3, 0, 1, age, 5);
-            UshiArt.pressure(sink, 5, 3, 6, 0.0, -0.3, 0.95, age, 6);
-            UshiArt.slam(sink, 3, 0, 7, UshiRules.AXE_RADIUS, 0x6E8F3A, age, 7);
-            double[] f = Rankyaku.frame(0, 0, 1);
-            SixArt.yoru(sink, 0, 2, 6 + age, 0, 0, 1, f[0], f[1], f[2], UshiRules.SKY_WIDTH, age, 0.0, false, 8);
+            UshiArt.shift(sink, 3, 0, 4, UshiRules.HEIGHT, true, age, 3);
+            UshiArt.blow(sink, 4, 2, 5, 0, 0, 1, 1.25, true, age, 4);
+            FangArt.burst(sink, 2, 0, 3, 0, 1, age, UshiArt.AIR, 5);
+            UshiArt.bullet(sink, 5, 3, 6, 0.0, -0.3, 0.95, UshiRules.CANNON_RANGE, UshiRules.CANNON_HALF, age, 6);
+            UshiArt.burst(sink, 5, 1, 20, 0.0, -0.3, 0.95, UshiRules.CANNON_BURST, age, 6);
+            UshiArt.charge(sink, 1, 4, 3, 0.0, -0.1, 0.99, Math.min(1.0, age / 26.0), age, 6);
+            UshiArt.gale(sink, 0, 3.4, 0, 0, 1, 1, UshiRules.SWEEP_REACH, age, 8);
+            UshiArt.heel(sink, 3, 0, 7, UshiRules.DIVE_WIDEST, age, 7, level, grass);
+            UshiArt.slicer(sink, 0, 2, 6 + age, 0, 0, 1, f[0], f[1], f[2], UshiRules.skyWidth(age), age, 0.0, false, 8);
             SixArt.yoru(sink, 1, 1, 6 + age, 0, 0, 1, f[0], f[1], f[2], UshiRules.RANKYAKU_WIDTH, age, 0.0, false, 9);
-            double[] pts = new double[24];
-            for (int i = 0; i < 8; i++) {
-                pts[i * 3] = 3.0 * Math.cos(i * 0.2);
-                pts[i * 3 + 1] = 3.5;
-                pts[i * 3 + 2] = 4.0 + 3.0 * Math.sin(i * 0.2);
+            double[][] wake = rig().wake(UshiRules.SWEEP_FROM + age / 20.0, 30.0, false);
+            if (wake != null) {
+                UshiArt.swing(sink, wake[0], wake[1], KakuRig.WAKE, wake[2][0]);
             }
-            UshiArt.trail(sink, pts, 8, 0.9, 0.85);
             peak = Math.max(peak, count[0]);
         }
         Check.that(finite[0], "every effect's geometry finite");
-        Check.that(peak > 50 && peak < 8000, "every Ushi effect at once within the budget: " + peak + " quads");
+        Check.that(peak > 50 && peak < 16000, "every Ushi effect at once within the budget: " + peak + " quads");
         count[0] = 0;
-        UshiArt.trail(sink, new double[6], 1, 0.9, 1.0);
+        UshiArt.shift(sink, 0, 0, 0, UshiRules.HEIGHT, false, UshiArt.SHIFT_LIFE + 1, 1);
+        UshiArt.blow(sink, 0, 0, 0, 0, 0, 1, 1.0, true, UshiArt.BLOW_LIFE + 1, 1);
+        UshiArt.bullet(sink, 0, 0, 0, 0, 0, 1, UshiRules.CANNON_RANGE, UshiRules.CANNON_HALF, UshiArt.BULLET_LIFE + 1, 1);
+        UshiArt.burst(sink, 0, 0, 0, 0, 0, 1, 3.0, UshiArt.EXPLOSION_LIFE + 1, 1);
+        UshiArt.gale(sink, 0, 0, 0, 0, 1, 1, 6.0, UshiArt.GALE_LIFE + 1, 1);
+        UshiArt.heel(sink, 0, 0, 0, 3.0, UshiArt.HEEL_LIFE + 1, 1, level, grass);
         UshiArt.puff(sink, 0, 0, 0, 1.0, UshiArt.PUFF_LIFE + 1, 1);
-        Check.that(count[0] == 0, "nothing drawn past an effect's life");
-        Check.that(UshiArt.tint(0x6E8F3A).length == 8, "the axe kick's dust in eight bands of the ground's colour");
+        Check.that(count[0] == 0, "nothing drawn past an effect's life: " + count[0]);
+        UshiArt.heel(sink, 0, 0, 0, 3.0, 3.0, 1, null, null);
+        Check.that(count[0] > 0 && finite[0], "a heel in the air strikes the air and no ground");
+    }
+
+    /** What the second presses, the hold and the fall give: the cannon, the opened blade, the dive, the soft aim. */
+    static void again() {
+        Check.that(UshiRules.cannon(0) == 0.0 && UshiRules.cannon(UshiRules.CANNON_FULL) == 1.0 && UshiRules.cannon(500) == 1.0,
+            "a tap is the plain nose pistol, a full draw the whole cannon and no more");
+        double was = -1.0;
+        for (int held = UshiRules.CANNON_LEAST; held <= UshiRules.CANNON_FULL; held++) {
+            Check.that(UshiRules.cannon(held) >= was, "the longer drawn the greater");
+            was = UshiRules.cannon(held);
+        }
+        Check.that(UshiRules.CANNON_HOLD < UshiRules.CANNON_FROM && UshiRules.CANNON_FROM < UshiRules.BIGAN_AT, "held in the draw, shot from just before the shot");
+        Check.that(UshiRules.skyWidth(0) == UshiRules.SKY_WIDTH && UshiRules.skyWidth(UshiRules.SKY_OPENS) == UshiRules.SKY_OPEN && UshiRules.skyWidth(90)
+            == UshiRules.SKY_OPEN, "the Sky Slicer opens from 3 to 9 blocks");
+        Check.that(UshiRules.diveRadius(0) == UshiRules.AXE_RADIUS && UshiRules.diveDamage(0) == UshiRules.AXE_DAMAGE, "no fall: the axe kick as it is");
+        Check.that(UshiRules.diveRadius(200) == UshiRules.DIVE_WIDEST && UshiRules.diveDamage(200) == (float) (UshiRules.AXE_DAMAGE + UshiRules.DIVE_HARDEST)
+            && UshiRules.diveRadius(6) > UshiRules.AXE_RADIUS, "the further the fall the greater, up to a limit");
+        Check.that(UshiRules.diveRadius(-3) == UshiRules.AXE_RADIUS && UshiRules.diveDamage(-3) == UshiRules.AXE_DAMAGE, "landing higher than it began: no less");
+        double[] o = {0, 0, 0};
+        double[] d = {0, 0, 1};
+        Check.that(UshiRules.aimed(o, d, new double[] {0.5, 0, 5}, 0.3, 7.0) >= 0.0 && UshiRules.aimed(o, d, new double[] {4, 0, 5}, 0.3, 7.0) < 0.0
+            && UshiRules.aimed(o, d, new double[] {0, 0, -3}, 0.3, 7.0) < 0.0 && UshiRules.aimed(o, d, new double[] {0, 0, 12}, 0.3, 7.0) < 0.0,
+            "the soft aim takes whom the look nearly meets, within reach, never behind");
+        Check.that(UshiRules.SHIGAN_WINDOW + UshiRules.SHIGAN_AT > UshiRules.SHIGAN_BUSY && UshiRules.RANKYAKU_AT + UshiRules.RANKYAKU_WINDOW
+            > UshiRules.RANKYAKU_BUSY && UshiRules.BACK_WINDOW > UshiRules.RECOVER, "each second press has time after the body is free");
+    }
+
+    /** The neck drawn into the body and the clip played as in a mirror: the head comes in, no bone breaks, the poses run into each other. */
+    static void drawnNeck() {
+        KakuRig rig = rig();
+        KakuRig.State s = new KakuRig.State();
+        s.action = UshiRules.BIGAN;
+        s.actionTime = UshiRules.CANNON_HOLD;
+        s.actionWeight = 1.0;
+        double[] out = rig.point(rig.matrices(rig.pose(s)), "head", KakuRig.NOSE);
+        s.drawn = 1.0;
+        double[] in = rig.point(rig.matrices(rig.pose(s)), "head", KakuRig.NOSE);
+        double[] chest = rig.point(rig.matrices(rig.pose(s)), "neck_1", new double[] {0.0, 56.0, 0.0});
+        double was = Math.sqrt(Math.pow(out[0] - chest[0], 2) + Math.pow(out[1] - chest[1], 2) + Math.pow(out[2] - chest[2], 2));
+        double now = Math.sqrt(Math.pow(in[0] - chest[0], 2) + Math.pow(in[1] - chest[1], 2) + Math.pow(in[2] - chest[2], 2));
+        Check.that(now < was - 1.0 && now > 0.6, "the neck drawn into the body: the nose from " + was + " to " + now + " blocks off its root");
+        for (double t = UshiRules.SWEEP_FROM; t <= UshiRules.SWEEP_TO; t += 0.05) {
+            double[] a = rig.point(UshiRules.SWEEP, t, "head", KakuRig.NOSE);
+            double[] b = rig.mirrored(UshiRules.SWEEP, t, "head", KakuRig.NOSE);
+            Check.that(Math.abs(a[0] + b[0]) < 1.0E-6 && Math.abs(a[1] - b[1]) < 1.0E-6 && Math.abs(a[2] - b[2]) < 1.0E-6, "the swing back mirrors the swing");
+        }
+        Map<String, double[]> idle = rig.pose(new KakuRig.State());
+        s.drawn = 0.0;
+        Map<String, double[]> held = rig.pose(s);
+        double[] whole = rig.point(rig.matrices(held), "head", KakuRig.NOSE);
+        KakuRig.blend(idle, held, 0.0);
+        double[] same = rig.point(rig.matrices(held), "head", KakuRig.NOSE);
+        Check.that(Math.abs(whole[0] - same[0]) + Math.abs(whole[1] - same[1]) + Math.abs(whole[2] - same[2]) < 1.0E-6, "blended by nothing a pose is itself");
     }
 
     /**
@@ -387,6 +456,8 @@ public final class UshiTests {
     /** Where it plugs in: the moves' messages, the bosses' guard, the crowd control, server safety, the form's lock. */
     static void wiring() throws Exception {
         String moves = Files.readString(SRC.resolve("server/UshiMoves.java"));
+        Check.that(!moves.contains("FightSounds") && moves.contains("Carry.along(") && !moves.contains("Math.min(v."), "its own sounds, and dashes that fall"
+            + " where the ground ends");
         Check.that(moves.contains("CrowdControl.hard(") && moves.contains("Clashes.stagger("), "the axe kick's stagger through the shared crowd"
             + " control and the guarded stagger (a boss is never staggered)");
         Check.that(!moves.contains("MobEffects."), "no effect laid on a body but through the guarded helpers");
@@ -404,7 +475,7 @@ public final class UshiTests {
         String uo = Files.readString(SRC.resolve("client/dragon/UoFx.java"));
         Check.that(uo.contains("m.kind() >= 760 && m.kind() < 780") && uo.indexOf("UshiFx.accept") < uo.indexOf("ConquerorSparksClient.accept"),
             "the fruit's messages reach its client before the Conqueror's catch-all");
-        Check.that(com.hexhaki.piece.server.UshiServer.FORM == 760 && com.hexhaki.piece.server.UshiMoves.CUT < 780,
+        Check.that(com.hexhaki.piece.server.UshiServer.FORM == 760 && com.hexhaki.piece.server.UshiMoves.OPEN < 780,
             "its messages within 760 to 779");
     }
 }

@@ -354,10 +354,13 @@ public final class HandMoves {
      */
     static final double[][] USHI_KICK = {{0, 0, 0, 0, 0, 0, 0}, {5, 0.06, -0.04, 0.06, -6, -6, -6}, {7, 0.16, 0.04, 0.02, 0, -22, -16},
         {9, 0.2, 0.06, 0.02, 0, -26, -20}, {19, 0, 0, 0, 0, 0, 0}};
+    /** The same kick with the other leg: the hand carried the other way for balance. */
+    static final double[][] USHI_KICK_L = {{0, 0, 0, 0, 0, 0, 0}, {5, -0.04, -0.03, 0.05, -5, 6, 5}, {7, -0.16, 0.03, 0.04, 0, 20, 12},
+        {9, -0.19, 0.04, 0.04, 0, 24, 15}, {19, 0, 0, 0, 0, 0, 0}};
     static final double[][] USHI_SORU = {{0, 0, 0, 0, 0, 0, 0}, {1, 0.06, -0.03, 0.12, -10, -6, -6}, {5, 0.06, -0.03, 0.12, -10, -6, -6},
         {10, 0, 0, 0, 0, 0, 0}};
     static final double[][] USHI_ONE_TWO = {{0, 0, 0, 0, 0, 0, 0}, {1, -0.04, 0.06, -0.04, 6, 4, 0}, {4.5, -0.04, 0.06, -0.04, 6, 4, 0},
-        {5.5, 0.06, 0.01, 0.06, -6, -10, -8}, {7, -0.2, 0.1, -0.42, 8, 14, 0}, {9, -0.18, 0.09, -0.4, 7, 12, 0}, {14, 0, 0, 0, 0, 0, 0}};
+        {5.5, 0.06, 0.01, 0.06, -6, -10, -8}, {7, -0.2, 0.1, -0.42, 8, 14, 0}, {10, -0.18, 0.09, -0.4, 7, 12, 0}, {16, 0, 0, 0, 0, 0, 0}};
 
     /**
      * 6.2.8, the Neko Neko no Mi's human moves (tools/lucci_anims.py): Tekkai Breaker, the hand tucked in to the chest and jolted down
@@ -740,7 +743,9 @@ public final class HandMoves {
             case "beri_strike" -> new Move(BERI_STRIKE, 0);
             // 6.2.7: the Ushi Ushi no Mi's human moves (tools/ushi_anims.py)
             case "ushi_shigan" -> new Move(SHIGAN, 0);
+            case "ushi_shigan_l" -> new Move(BEHIND, 0);
             case "ushi_rankyaku" -> new Move(USHI_KICK, 0);
+            case "ushi_rankyaku_l" -> new Move(USHI_KICK_L, 0);
             case "ushi_soru" -> new Move(USHI_SORU, 0);
             case "ushi_one_two" -> new Move(USHI_ONE_TWO, 0);
             // 6.2.8: the Neko Neko no Mi's human moves (tools/lucci_anims.py)

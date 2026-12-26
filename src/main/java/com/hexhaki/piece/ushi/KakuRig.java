@@ -34,6 +34,8 @@ public final class KakuRig {
 
     /** Points of the model (pixels, Blockbench's own frame) the moves start from, and the bones that carry them. */
     public static final double[] NOSE = {0.0, 97.3, -28.5};
+    /** The middle of the neck, where its second bone turns. */
+    public static final double[] NECK_MIDDLE = {0.0, 72.0, -2.0};
     public static final double[] FIST_R = {-20.8, 30.5, -5.7};
     public static final double[] FIST_L = {20.8, 30.5, -5.7};
     public static final double[] HOOF_R = {-8.75, 1.5, -7.5};
@@ -131,6 +133,34 @@ public final class KakuRig {
         public String action;
         public double actionTime;
         public double actionWeight;
+        /** The move's clip played as in a mirror: its left the right (the neck swung back, the other leg). */
+        public boolean mirrored;
+        /** How far the neck is drawn into the body (0 to 1; a little below 0: shot out past its rest). */
+        public double drawn;
+    }
+
+    /** How far the whole of the neck comes in (pixels along each of its bones) with it fully drawn, its first bone and those after it. */
+    static final double[] DRAWN = {5.0, 10.4, 10.4, 9.4};
+    static final String[] NECK = {"neck_1", "neck_2", "neck_3", "head"};
+
+    /** The bone on the other side of {@code name} (itself, if it is of neither). */
+    static String other(String name) {
+        return name.endsWith("_l") ? name.substring(0, name.length() - 1) + "r" : name.endsWith("_r") ? name.substring(0, name.length() - 1) + "l" : name;
+    }
+
+    /** {@code to} with {@code from} still in it by {@code weight} (0 to 1): one pose running into the next, never jumping. */
+    public static Map<String, double[]> blend(Map<String, double[]> from, Map<String, double[]> to, double weight) {
+        if (from == null || weight <= 1.0E-4) {
+            return to;
+        }
+        for (Map.Entry<String, double[]> e : to.entrySet()) {
+            double[] was = from.get(e.getKey());
+            double[] p = e.getValue();
+            for (int k = 0; was != null && k < 6; k++) {
+                p[k] += (was[k] - p[k]) * weight;
+            }
+        }
+        return to;
     }
 
     /** The speeds (blocks a tick) at which the walk and the run are the pose: a player's walk and sprint. */
@@ -158,14 +188,25 @@ public final class KakuRig {
         add(out, UshiRules.WALK, s.walkTime >= 0.0 ? s.walkTime : s.seconds, walk);
         add(out, UshiRules.RUN, s.runTime >= 0.0 ? s.runTime : s.seconds, run);
         if (s.action != null && s.actionWeight > 1.0E-4) {
-            replace(out, s.action, s.actionTime, s.actionWeight);
+            replace(out, s.action, s.actionTime, s.actionWeight, s.mirrored);
+        }
+        if (s.drawn != 0.0) {
+            for (int k = 0; k < NECK.length; k++) {
+                out.get(NECK[k])[4] -= DRAWN[k] * s.drawn;
+            }
         }
         return out;
     }
 
     /** The pose of one clip alone at its own {@code time} (the server's: a move's moment, the body standing). */
     public Map<String, double[]> at(String clip, double time) {
+        return at(clip, time, false);
+    }
+
+    /** As above, {@code mirrored}: as in a mirror. */
+    public Map<String, double[]> at(String clip, double time, boolean mirrored) {
         State s = new State();
+        s.mirrored = mirrored;
         s.action = clip;
         s.actionTime = time;
         s.actionWeight = 1.0;
@@ -199,27 +240,28 @@ public final class KakuRig {
         }
     }
 
-    void replace(Map<String, double[]> out, String name, double time, double w) {
+    void replace(Map<String, double[]> out, String name, double time, double w, boolean mirrored) {
         ShipClips.Clip c = this.clips.get(name);
         if (c == null) {
             return;
         }
         double t = Math.max(0.0, Math.min(c.length(), time));
+        double side = mirrored ? -1.0 : 1.0;
         double[] v = new double[3]; // (its own: the server asks the same rig while a frame is drawn)
         for (ShipClips.Track track : c.tracks()) {
-            double[] p = out.get(track.bone());
+            double[] p = out.get(mirrored ? other(track.bone()) : track.bone());
             if (p == null) {
                 continue;
             }
             if (track.rotation() != null) {
                 track.rotation().sample(t, v);
                 p[0] += (Math.toRadians(-v[0]) - p[0]) * w;
-                p[1] += (Math.toRadians(-v[1]) - p[1]) * w;
-                p[2] += (Math.toRadians(v[2]) - p[2]) * w;
+                p[1] += (Math.toRadians(-v[1]) * side - p[1]) * w;
+                p[2] += (Math.toRadians(v[2]) * side - p[2]) * w;
             }
             if (track.position() != null) {
                 track.position().sample(t, v);
-                p[3] += (v[0] - p[3]) * w;
+                p[3] += (v[0] * side - p[3]) * w;
                 p[4] += (v[1] - p[4]) * w;
                 p[5] += (v[2] - p[5]) * w;
             }
@@ -266,6 +308,12 @@ public final class KakuRig {
         return point(matrices(at(clip, time)), bone, px);
     }
 
+    /** As above, the clip played as in a mirror: {@code bone} and {@code px} those of the unmirrored clip. */
+    public double[] mirrored(String clip, double time, String bone, double[] px) {
+        double[] p = point(clip, time, bone, px);
+        return new double[] {-p[0], p[1], p[2]};
+    }
+
     /**
      * A model-space point placed in the world for a body at its feet facing {@code yaw} (Minecraft's degrees), drawn at {@code scale}:
      * turned by 180 - yaw about up, as the renderer turns the model. Returns world offsets from the feet.
@@ -277,6 +325,33 @@ public final class KakuRig {
         double x = model[0] * scale;
         double z = model[2] * scale;
         return new double[] {x * c + z * s, model[1] * scale, -x * s + z * c};
+    }
+
+    /** How many places back the wind behind a sweeping neck is drawn through, and how far apart (seconds of its clip). */
+    public static final int WAKE = 12;
+    static final double WAKE_STEP = 0.02;
+
+    /**
+     * The wind behind a neck {@code t} seconds into its sweep (from the feet): {the muzzle's places, the middle of the neck's, {how strong}}; null
+     * while it has none.
+     */
+    public double[][] wake(double t, double yaw, boolean mirrored) {
+        double end = UshiRules.SWEEP_TO + 0.2;
+        if (t < UshiRules.SWEEP_FROM - 0.06 || t > end) {
+            return null;
+        }
+        double[] outer = new double[WAKE * 3];
+        double[] inner = new double[WAKE * 3];
+        double now = Math.min(UshiRules.SWEEP_TO + 0.04, t);
+        for (int i = 0; i < WAKE; i++) {
+            double[][] m = matrices(at(UshiRules.SWEEP, Math.max(UshiRules.SWEEP_FROM - 0.1, now - i * WAKE_STEP), mirrored));
+            double[] a = place(point(m, "head", NOSE), yaw, 1.0);
+            double[] b = place(point(m, "neck_2", NECK_MIDDLE), yaw, 1.0);
+            System.arraycopy(a, 0, outer, i * 3, 3);
+            System.arraycopy(b, 0, inner, i * 3, 3);
+        }
+        double alpha = t > UshiRules.SWEEP_TO ? (end - t) / 0.2 : Math.min(1.0, (t - UshiRules.SWEEP_FROM + 0.06) / 0.08);
+        return new double[][] {outer, inner, {alpha}};
     }
 
     static double[] identity() {

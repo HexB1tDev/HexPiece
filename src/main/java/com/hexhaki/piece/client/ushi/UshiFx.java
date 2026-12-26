@@ -14,10 +14,10 @@ import com.hexhaki.fruit.Fruit;
 import com.hexhaki.fruit.client.ClientKits;
 import com.hexhaki.piece.client.fx.PieceFx;
 import com.hexhaki.piece.dragon.FireMesh;
+import com.hexhaki.piece.lucci.FangArt;
 import com.hexhaki.piece.network.S2CUoFx;
 import com.hexhaki.piece.server.UshiMoves;
 import com.hexhaki.piece.server.UshiServer;
-import com.hexhaki.piece.sixpowers.Rankyaku;
 import com.hexhaki.piece.sixpowers.SixArt;
 import com.hexhaki.piece.ushi.KakuRig;
 import com.hexhaki.piece.ushi.UshiArt;
@@ -55,9 +55,9 @@ import org.joml.Matrix4f;
  * The Ushi Ushi no Mi on every client: the Kaku hybrid drawn in place of each player who is it (its GeckoLib model, client/ushi/
  * KakuRenderer, posed by ushi/KakuRig: its idle, walk and run by how fast the body goes, the move's own clip over them, turned the way
  * the player looks), grown out of the body as it comes and shrunk back into it as it goes; one's own camera pulled back to see the
- * whole hybrid ({@link #camera}, from client/dragon/DragonCamera) and the hands hidden in first person. The moves' effects
- * (server/UshiMoves, S2CUoFx 760 to 769) are drawn as 3D geometry (ushi/UshiArt, sixpowers/SixArt's Yoru blades), the neck sweep's amber
- * trail following the model's own muzzle.
+ * whole hybrid ({@link #camera}, from client/dragon/DragonCamera) and the hands hidden in first person. One pose always runs into the next
+ * ({@link Entry#was}). The moves' effects (server/UshiMoves, S2CUoFx 760 to 772) are drawn as 3D geometry (ushi/UshiArt, sixpowers/SixArt's Yoru
+ * blades), the wind of the neck's sweep and the air drawn in for the cannon following the model's own neck.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class UshiFx {
@@ -74,26 +74,31 @@ public final class UshiFx {
         double from;
         double to;
         long start;
-        double inFrom;
-        double lastWeight;
+        /** The clip played as in a mirror; the moment of it the body waits in (negative: it plays on) and since when, the neck drawn in as it does. */
+        boolean mirrored;
+        double hold = -1.0;
+        long heldSince;
+        boolean draws;
+        /** When a drawn neck was let go, and how far it was drawn then. */
+        long letGo = -100;
+        double letFrom;
+        /** The pose last drawn, and the one the clip under way began from: the one runs into the other. */
+        Map<String, double[]> shown;
+        Map<String, double[]> was;
         final KakuRenderer.Body body = new KakuRenderer.Body();
         /** Its walking and running cycles, carried on tick by tick (a change of pace never jumps them). */
         final com.hexhaki.piece.anim.Gait gait = new com.hexhaki.piece.anim.Gait();
     }
 
-    record Puff(Vec3 at, double radius, long born, int seed) {
+    record Shift(Vec3 at, boolean out, long born, int seed) {
     }
 
-    record Ring(Vec3 at, Vec3 d, double size, long born, int seed) {
+    /** Something struck, shot, dashed or swept at {@code at} along {@code d}: its size, and what else it is told ({@code more}). */
+    record Ring(Vec3 at, Vec3 d, double size, double more, long born, int seed) {
     }
 
-    record Dash(Vec3 at, Vec3 d, long born, int seed) {
-    }
-
-    record Slam(Vec3 at, double radius, int rgb, long born, int seed) {
-    }
-
-    record Cut(Vec3 at, Vec3 d, long born, int seed) {
+    /** The heel's landing: the ground it broke as it lay (null: struck in the air). */
+    record Slam(Vec3 at, double radius, com.hexhaki.piece.client.gura.GuraFx.Lie lie, long born, int seed) {
     }
 
     static final class Blade {
@@ -102,33 +107,38 @@ public final class UshiFx {
         final Vec3 d;
         final double width;
         final double reach;
-        final boolean hybrid;
+        final double tilt;
         /** Armament Haki on as it was thrown: the blade's air steel-blue (Six Powers' own). */
         final boolean haki;
         final long born;
         final double[] frame;
         long ended = -1;
+        /** When it was opened (the Sky Slicer; -1: not). */
+        long opened = -1;
 
-        Blade(int seed, Vec3 from, Vec3 d, double width, double reach, boolean hybrid, boolean haki, long born) {
+        Blade(int seed, Vec3 from, Vec3 d, double width, double reach, double tilt, boolean haki, long born) {
             this.seed = seed;
             this.haki = haki;
             this.from = from;
             this.d = d;
             this.width = width;
             this.reach = reach;
-            this.hybrid = hybrid;
+            this.tilt = tilt;
             this.born = born;
-            this.frame = Rankyaku.frame(d.f_82479_, d.f_82480_, d.f_82481_);
+            this.frame = com.hexhaki.piece.client.lucci.LucciFx.tilted(d, tilt);
         }
     }
 
     static final Map<Integer, Entry> ENTRIES = new HashMap<>();
-    static final List<Puff> PUFFS = new ArrayList<>();
+    static final List<Shift> SHIFTS = new ArrayList<>();
     static final List<Ring> RINGS = new ArrayList<>();
-    static final List<Ring> PRESSURES = new ArrayList<>();
-    static final List<Dash> DASHES = new ArrayList<>();
+    static final List<Ring> BULLETS = new ArrayList<>();
+    static final List<Ring> DASHES = new ArrayList<>();
+    static final List<Ring> GALES = new ArrayList<>();
+    static final List<Ring> BURSTS = new ArrayList<>();
+    static final List<Ring> LAUNCHES = new ArrayList<>();
+    static final List<Ring> CUTS = new ArrayList<>();
     static final List<Slam> SLAMS = new ArrayList<>();
-    static final List<Cut> CUTS = new ArrayList<>();
     static final Map<Integer, Blade> BLADES = new HashMap<>();
     static final int MOST = 48;
     static long clock;
@@ -162,27 +172,53 @@ public final class UshiFx {
             case UshiMoves.CLIP -> {
                 Entry e = ENTRIES.get(m.user());
                 if (e != null) {
-                    e.inFrom = e.clip >= 0 ? e.lastWeight : 0.0;
+                    if (e.hold >= 0.0 && e.draws) {
+                        e.letFrom = drawn(e, 0.0F);
+                        e.letGo = clock;
+                    }
+                    e.was = e.shown;
                     e.clip = m.id();
                     e.from = m.bx();
                     e.to = m.by();
                     e.start = clock;
+                    e.mirrored = m.ax() > 0.5F;
+                    e.hold = -1.0;
+                    e.draws = false;
                 }
             }
-            case UshiMoves.RING -> add(RINGS, new Ring(at, unit(a), m.size(), clock, m.id()));
-            case UshiMoves.PRESSURE -> add(PRESSURES, new Ring(at, unit(a), m.size(), clock, m.id()));
-            case UshiMoves.DASH -> add(DASHES, new Dash(at, unit(a), clock, m.id()));
-            case UshiMoves.SLAM -> add(SLAMS, new Slam(at, m.size(), ground(at), clock, m.id()));
-            case UshiMoves.CUT -> add(CUTS, new Cut(at, unit(a), clock, m.id()));
+            case UshiMoves.HOLD -> {
+                Entry e = ENTRIES.get(m.user());
+                if (e != null && e.clip == m.id()) {
+                    e.hold = m.bx();
+                    e.heldSince = clock;
+                    e.draws = m.by() > 0.5F;
+                }
+            }
+            case UshiMoves.RING -> add(RINGS, new Ring(at, unit(a), m.size(), m.bx(), clock, m.id()));
+            case UshiMoves.PRESSURE -> add(BULLETS, new Ring(at, unit(a), m.size(), m.bx(), clock, m.id()));
+            case UshiMoves.DASH -> add(DASHES, new Ring(at, unit(a), 1.0, 0.0, clock, m.id()));
+            case UshiMoves.GALE -> add(GALES, new Ring(at, unit(a), m.size(), m.bx(), clock, m.id()));
+            case UshiMoves.BURST -> add(BURSTS, new Ring(at, unit(a), m.size(), 0.0, clock, m.id()));
+            case UshiMoves.SLAM -> add(SLAMS, new Slam(at, m.size(), m.bx() < 0.5F ? null : com.hexhaki.piece.client.gura.GuraFx.lie(at,
+                com.hexhaki.piece.gura.QuakeArt::blowSlab, com.hexhaki.piece.gura.QuakeArt.BLOW_SLABS, m.size(), m.id()), clock, m.id()));
+            case UshiMoves.CUT -> add(CUTS, new Ring(at, unit(a), 1.0, m.bx(), clock, m.id()));
             case UshiMoves.BLADE -> {
                 if (BLADES.size() < MOST) {
-                    BLADES.put(m.id(), new Blade(m.id(), at, unit(a), m.bx(), m.size(), m.by() > 0.5F, m.bz() > 0.5F, clock));
+                    BLADES.put(m.id(), new Blade(m.id(), at, unit(a), m.bx(), m.size(), m.by(), m.bz() > 0.5F, clock));
+                    add(LAUNCHES, new Ring(at, unit(a), m.bx(), 0.0, clock, m.id()));
+                }
+            }
+            case UshiMoves.OPEN -> {
+                Blade b = BLADES.get(m.id());
+                if (b != null && b.ended < 0) {
+                    b.opened = clock;
                 }
             }
             case UshiMoves.BLADE_END -> {
                 Blade b = BLADES.get(m.id());
                 if (b != null && b.ended < 0) {
                     b.ended = clock;
+                    add(RINGS, new Ring(at, b.d, 0.5 + 0.12 * b.width, 0.0, clock, m.id())); // what is left of it going off
                 }
             }
             default -> {
@@ -194,23 +230,7 @@ public final class UshiFx {
         return v.m_82556_() < 1.0E-6 ? new Vec3(0.0, 0.0, 1.0) : v.m_82541_();
     }
 
-    /** The colour of the ground under {@code at} (its map colour), for the axe kick's dust. */
-    static int ground(Vec3 at) {
-        ClientLevel level = Minecraft.m_91087_().f_91073_;
-        if (level == null) {
-            return 0x8A7054;
-        }
-        try {
-            BlockPos pos = new BlockPos((int) Math.floor(at.f_82479_), (int) Math.floor(at.f_82480_ - 0.2), (int) Math.floor(at.f_82481_));
-            int rgb = level.m_8055_(pos).m_284242_(level, pos).f_283871_;
-            return rgb == 0 ? 0x8A7054 : rgb;
-        } catch (RuntimeException failure) {
-            com.hexhaki.piece.Guard.failed(failure, "UshiFx.ground");
-            return 0x8A7054;
-        }
-    }
-
-    /** The form changed: the hybrid seen (or let go), the body resized, the dust puffed, one's own camera put where it belongs. */
+    /** The form changed: the hybrid seen (or let go), the body resized, the air thrown off it, one's own camera put where it belongs. */
     static void form(S2CUoFx m, Vec3 at) {
         Minecraft minecraft = Minecraft.m_91087_();
         ClientLevel level = minecraft.f_91073_;
@@ -232,7 +252,7 @@ public final class UshiFx {
             entity.m_6210_();
         }
         if (m.by() > 0.5F) {
-            add(PUFFS, new Puff(at, hybrid ? 1.7 : 1.1, clock, ++seeds));
+            add(SHIFTS, new Shift(at, hybrid, clock, ++seeds));
         }
         if (self) {
             if (hybrid && m.ticks() == 0 && minecraft.f_91066_.m_92176_() == CameraType.FIRST_PERSON) {
@@ -272,11 +292,14 @@ public final class UshiFx {
                 it.remove();
             }
         }
-        PUFFS.removeIf(p -> clock - p.born() > UshiArt.PUFF_LIFE);
-        RINGS.removeIf(p -> clock - p.born() > UshiArt.RING_LIFE);
-        PRESSURES.removeIf(p -> clock - p.born() > UshiArt.PRESSURE_LIFE);
-        DASHES.removeIf(p -> clock - p.born() > UshiArt.DASH_LIFE);
-        SLAMS.removeIf(p -> clock - p.born() > UshiArt.SLAM_LIFE);
+        SHIFTS.removeIf(p -> clock - p.born() > UshiArt.SHIFT_LIFE);
+        RINGS.removeIf(p -> clock - p.born() > UshiArt.BLOW_LIFE);
+        BULLETS.removeIf(p -> clock - p.born() > UshiArt.BULLET_LIFE);
+        DASHES.removeIf(p -> clock - p.born() > FangArt.BURST_LIFE);
+        GALES.removeIf(p -> clock - p.born() > UshiArt.GALE_LIFE);
+        BURSTS.removeIf(p -> clock - p.born() > UshiArt.EXPLOSION_LIFE);
+        LAUNCHES.removeIf(p -> clock - p.born() > FangArt.LAUNCH_LIFE);
+        SLAMS.removeIf(p -> clock - p.born() > UshiArt.HEEL_LIFE);
         CUTS.removeIf(p -> clock - p.born() > 8);
         BLADES.values().removeIf(b -> b.ended >= 0 && clock - b.ended > 4 || clock - b.born > 60);
     }
@@ -291,24 +314,37 @@ public final class UshiFx {
         return UshiRules.scale(clock - e.since + partial, true);
     }
 
-    /** The weight and time of {@code e}'s move now (the jab's end held and blended back to idle). */
-    static double[] action(Entry e, KakuRig rig, float partial) {
+    /** The weight and time of {@code e}'s move now (what it holds held, its end blended back to idle); null: none. */
+    static double[] action(Entry e, float partial) {
         if (e.clip < 0 || e.clip >= UshiRules.CLIPS.length) {
             return null;
         }
-        double elapsed = (clock - e.start + partial) / 20.0;
-        double t = e.from + elapsed;
+        double t = e.from + (clock - e.start + partial) / 20.0;
+        if (e.hold >= 0.0) {
+            return new double[] {Math.min(t, e.hold), 1.0};
+        }
         double over = t - e.to;
-        double in = e.from <= 1.0E-6 && e.inFrom <= 0.0 ? smooth(elapsed / 0.1) : e.inFrom + (1.0 - e.inFrom) * smooth(elapsed / 0.08);
-        double out = over <= 0.0 ? 1.0 : 1.0 - smooth(over / UshiRules.BLEND_OUT);
-        double w = Math.min(in, out);
+        double w = over <= 0.0 ? 1.0 : 1.0 - smooth(over / UshiRules.BLEND_OUT);
         if (w <= 0.0) {
             e.clip = -1;
-            e.lastWeight = 0.0;
             return null;
         }
-        e.lastWeight = w;
         return new double[] {Math.min(t, e.to), w};
+    }
+
+    /** How far {@code e}'s neck is drawn into the body now: in as it is held for the cannon, shot out past its rest as it is let go, then at rest. */
+    static double drawn(Entry e, float partial) {
+        if (e.hold >= 0.0 && e.draws) {
+            double t = (clock - e.heldSince + partial) / UshiRules.CANNON_FULL;
+            double in = smooth(t);
+            return in + (t > 1.0 ? 0.012 * Math.sin((clock + partial) * 1.9) : 0.0); // straining at its fullest
+        }
+        double t = clock - e.letGo + partial;
+        if (t >= 14.0) {
+            return 0.0;
+        }
+        double out = -0.16 * Math.min(1.0, e.letFrom * 1.5);
+        return t < 3.0 ? e.letFrom + (out - e.letFrom) * smooth(t / 3.0) : out * (1.0 - smooth((t - 3.0) / 11.0));
     }
 
     static double smooth(double x) {
@@ -336,13 +372,22 @@ public final class UshiFx {
         s.speed = e.gait.speed(partial);
         s.walkTime = e.gait.walk(partial);
         s.runTime = e.gait.run(partial);
-        double[] act = action(e, rig, partial);
+        double[] act = action(e, partial);
         if (act != null) {
             s.action = UshiRules.CLIPS[e.clip];
             s.actionTime = act[0];
             s.actionWeight = act[1];
+            s.mirrored = e.mirrored;
         }
-        return rig.pose(s);
+        s.drawn = drawn(e, partial);
+        double since = clock - e.start + partial;
+        Map<String, double[]> pose = rig.pose(s);
+        if (e.was != null && since < UshiRules.BLEND_IN) {
+            KakuRig.blend(e.was, pose, 1.0 - smooth(since / UshiRules.BLEND_IN)); // the pose it was in runs into the move's
+        } else {
+            e.was = null;
+        }
+        return pose;
     }
 
     /** A hybrid player: drawn as the hybrid, never as the human (in the world, and small in the inventory's portrait). */
@@ -368,6 +413,7 @@ public final class UshiFx {
             .m_82546_(com.hexhaki.fx.client.FxDraw.camera().m_90583_())) < 8.0;
         try {
             e.body.pose = pose(e, rig, player, partial);
+            e.shown = e.body.pose;
             e.body.overlay = com.hexhaki.piece.client.FormHurt.of(player);
             e.body.tick = player.f_19797_ + partial;
             pose.m_85836_();
@@ -417,10 +463,13 @@ public final class UshiFx {
     public static void loggedOut(ClientPlayerNetworkEvent.LoggingOut event) {
         ENTRIES.clear();
         UshiBodies.clear();
-        PUFFS.clear();
+        SHIFTS.clear();
         RINGS.clear();
-        PRESSURES.clear();
+        BULLETS.clear();
         DASHES.clear();
+        GALES.clear();
+        BURSTS.clear();
+        LAUNCHES.clear();
         SLAMS.clear();
         CUTS.clear();
         BLADES.clear();
@@ -449,13 +498,14 @@ public final class UshiFx {
     static final Writer SINK = new Writer();
 
     static boolean empty() {
-        return PUFFS.isEmpty() && RINGS.isEmpty() && PRESSURES.isEmpty() && DASHES.isEmpty() && SLAMS.isEmpty() && CUTS.isEmpty()
-            && BLADES.isEmpty() && !sweeping();
+        return SHIFTS.isEmpty() && RINGS.isEmpty() && BULLETS.isEmpty() && DASHES.isEmpty() && GALES.isEmpty() && BURSTS.isEmpty() && LAUNCHES.isEmpty()
+            && SLAMS.isEmpty() && CUTS.isEmpty() && BLADES.isEmpty() && !moving();
     }
 
-    static boolean sweeping() {
+    /** Whether any hybrid drags the wind or draws the air in with its neck now. */
+    static boolean moving() {
         for (Entry e : ENTRIES.values()) {
-            if (e.clip == UshiRules.CLIP_SWEEP) {
+            if (e.clip == UshiRules.CLIP_SWEEP || e.hold >= 0.0 && e.draws) {
                 return true;
             }
         }
@@ -500,42 +550,32 @@ public final class UshiFx {
         double cx = cam.f_82479_;
         double cy = cam.f_82480_;
         double cz = cam.f_82481_;
-        for (Puff p : PUFFS) {
-            if (!far(p.at(), cam)) {
-                UshiArt.puff(SINK, p.at().f_82479_ - cx, p.at().f_82480_ - cy, p.at().f_82481_ - cz, p.radius(), clock - p.born() + partial, p.seed());
-            }
-        }
-        for (Ring r : RINGS) {
-            if (!far(r.at(), cam)) {
-                UshiArt.ring(SINK, r.at().f_82479_ - cx, r.at().f_82480_ - cy, r.at().f_82481_ - cz, r.d().f_82479_, r.d().f_82480_, r.d().f_82481_,
-                    r.size(), clock - r.born() + partial, r.seed());
-            }
-        }
-        for (Ring r : PRESSURES) {
-            if (!far(r.at(), cam)) {
-                UshiArt.pressure(SINK, r.at().f_82479_ - cx, r.at().f_82480_ - cy, r.at().f_82481_ - cz, r.d().f_82479_, r.d().f_82480_,
-                    r.d().f_82481_, clock - r.born() + partial, r.seed());
-            }
-        }
-        for (Dash d : DASHES) {
-            if (!far(d.at(), cam)) {
-                UshiArt.dash(SINK, d.at().f_82479_ - cx, d.at().f_82480_ - cy, d.at().f_82481_ - cz, d.d().f_82479_, d.d().f_82481_,
-                    clock - d.born() + partial, d.seed());
+        for (Shift s : SHIFTS) {
+            if (!far(s.at(), cam)) {
+                UshiArt.shift(SINK, s.at().f_82479_ - cx, s.at().f_82480_ - cy, s.at().f_82481_ - cz, UshiRules.HEIGHT, s.out(), clock - s.born() + partial,
+                    s.seed());
             }
         }
         for (Slam s : SLAMS) {
             if (!far(s.at(), cam)) {
-                UshiArt.slam(SINK, s.at().f_82479_ - cx, s.at().f_82480_ - cy, s.at().f_82481_ - cz, s.radius(), s.rgb(), clock - s.born() + partial,
-                    s.seed());
+                UshiArt.heel(SINK, s.at().f_82479_ - cx, s.at().f_82480_ - cy, s.at().f_82481_ - cz, s.radius(), clock - s.born() + partial, s.seed(),
+                    s.lie() == null ? null : s.lie().heights(), s.lie() == null ? null : s.lie().colours());
             }
         }
-        for (Cut c : CUTS) {
-            if (!far(c.at(), cam)) {
-                double[] f = Rankyaku.frame(c.d().f_82479_, c.d().f_82480_, c.d().f_82481_);
-                SixArt.cut(SINK, c.at().f_82479_ - cx, c.at().f_82480_ - cy, c.at().f_82481_ - cz, c.d().f_82479_, c.d().f_82480_, c.d().f_82481_,
-                    f[0], f[1], f[2], clock - c.born() + partial, false, c.seed());
-            }
-        }
+        each(RINGS, cam, partial, (r, x, y, z, age) -> UshiArt.blow(SINK, x, y, z, r.d().f_82479_, r.d().f_82480_, r.d().f_82481_, r.size(), r.more() > 0.5,
+            age, r.seed()));
+        each(BULLETS, cam, partial, (r, x, y, z, age) -> UshiArt.bullet(SINK, x, y, z, r.d().f_82479_, r.d().f_82480_, r.d().f_82481_, r.size(), r.more(),
+            age, r.seed()));
+        each(DASHES, cam, partial, (r, x, y, z, age) -> FangArt.burst(SINK, x, y, z, r.d().f_82479_, r.d().f_82481_, age, UshiArt.AIR, r.seed()));
+        each(GALES, cam, partial, (r, x, y, z, age) -> UshiArt.gale(SINK, x, y, z, r.d().f_82479_, r.d().f_82481_, r.more() > 0.0 ? 1 : -1, r.size(), age,
+            r.seed()));
+        each(BURSTS, cam, partial, (r, x, y, z, age) -> UshiArt.burst(SINK, x, y, z, r.d().f_82479_, r.d().f_82480_, r.d().f_82481_, r.size(), age, r.seed()));
+        each(LAUNCHES, cam, partial, (r, x, y, z, age) -> FangArt.launch(SINK, x, y, z, r.d().f_82479_, r.d().f_82480_, r.d().f_82481_, r.size(), age,
+            UshiArt.AIR, r.seed()));
+        each(CUTS, cam, partial, (r, x, y, z, age) -> {
+            double[] f = com.hexhaki.piece.client.lucci.LucciFx.tilted(r.d(), r.more());
+            SixArt.cut(SINK, x, y, z, r.d().f_82479_, r.d().f_82480_, r.d().f_82481_, f[0], f[1], f[2], age, false, r.seed());
+        });
         for (Blade b : BLADES.values()) {
             double age = clock - b.born + partial;
             double run = Math.min(b.reach, UshiRules.BLADE_SPEED * age);
@@ -544,42 +584,76 @@ public final class UshiFx {
                 continue;
             }
             double fade = b.ended >= 0 ? (clock - b.ended + partial) / 4.0 : run >= b.reach ? (age - b.reach / UshiRules.BLADE_SPEED) / 4.0 : 0.0;
-            // the Six Powers' own blade since 6.2.2: Yoru's outline laid flat and made of pale-blue air (steel-blue with Armament)
-            SixArt.yoru(SINK, at.f_82479_ - cx, at.f_82480_ - cy, at.f_82481_ - cz, b.d.f_82479_, b.d.f_82480_, b.d.f_82481_, b.frame[0], b.frame[1],
-                b.frame[2], b.width, age, Math.max(0.0, Math.min(1.0, fade)), b.haki, b.seed);
+            double width = b.opened >= 0 ? UshiRules.skyWidth(clock - b.opened + partial) : b.width;
+            double x = at.f_82479_ - cx;
+            double y = at.f_82480_ - cy;
+            double z = at.f_82481_ - cz;
+            fade = Math.max(0.0, Math.min(1.0, fade));
+            if (b.width >= UshiRules.SKY_WIDTH) {
+                UshiArt.slicer(SINK, x, y, z, b.d.f_82479_, b.d.f_82480_, b.d.f_82481_, b.frame[0], b.frame[1], b.frame[2], width, age, fade, b.haki, b.seed);
+            } else { // the Six Powers' own blade: Yoru's outline laid flat and made of pale-blue air (steel-blue with Armament)
+                SixArt.yoru(SINK, x, y, z, b.d.f_82479_, b.d.f_82480_, b.d.f_82481_, b.frame[0], b.frame[1], b.frame[2], width, age, fade, b.haki, b.seed);
+            }
+            if (b.opened >= 0) {
+                Vec3 on = b.from.m_82549_(b.d.m_82490_(Math.min(b.reach, UshiRules.BLADE_SPEED * (b.opened - b.born))));
+                FangArt.launch(SINK, on.f_82479_ - cx, on.f_82480_ - cy, on.f_82481_ - cz, b.d.f_82479_, b.d.f_82480_, b.d.f_82481_, UshiRules.SKY_OPEN,
+                    clock - b.opened + partial, UshiArt.AIR, b.seed + 3);
+            }
         }
-        trails(level, cx, cy, cz, partial);
+        necks(level, cx, cy, cz, partial);
     }
 
-    /** The neck sweep's amber trail behind each sweeping hybrid's muzzle, through the muzzle's places over the last moments of its clip. */
-    static void trails(ClientLevel level, double cx, double cy, double cz, float partial) {
+    /** How one kind of effect is drawn: the thing itself, where it is from the camera, its age. */
+    interface Painter {
+        void paint(Ring r, double x, double y, double z, double age);
+    }
+
+    private static void each(List<Ring> list, Vec3 cam, float partial, Painter painter) {
+        for (Ring r : list) {
+            if (!far(r.at(), cam)) {
+                painter.paint(r, r.at().f_82479_ - cam.f_82479_, r.at().f_82480_ - cam.f_82480_, r.at().f_82481_ - cam.f_82481_, clock - r.born() + partial);
+            }
+        }
+    }
+
+    /**
+     * What the hybrids' necks do to the air: the sheet of wind behind one sweeping, through the muzzle's and the middle of the neck's own places over
+     * the last moments of its clip, and the air drawn in to one held for the cannon.
+     */
+    static void necks(ClientLevel level, double cx, double cy, double cz, float partial) {
         KakuRig rig = KakuRig.get();
         if (rig == null) {
             return;
         }
-        int n = 8;
-        double[] pts = new double[n * 3];
         for (Map.Entry<Integer, Entry> en : ENTRIES.entrySet()) {
             Entry e = en.getValue();
-            if (e.clip != UshiRules.CLIP_SWEEP || !(level.m_6815_(en.getKey()) instanceof Player player)) {
+            boolean draws = e.hold >= 0.0 && e.draws;
+            if (e.clip != UshiRules.CLIP_SWEEP && !draws || !(level.m_6815_(en.getKey()) instanceof Player player)) {
+                continue;
+            }
+            Vec3 feet = player.m_20318_(partial);
+            float yaw = yaw(player, partial);
+            if (draws) {
+                double[] nose = e.shown == null ? rig.point(UshiRules.BIGAN, e.hold, "head", KakuRig.NOSE)
+                    : rig.point(rig.matrices(e.shown), "head", KakuRig.NOSE);
+                double[] p = KakuRig.place(nose, yaw, 1.0);
+                Vec3 look = player.m_20252_(partial);
+                UshiArt.charge(SINK, feet.f_82479_ + p[0] - cx, feet.f_82480_ + p[1] - cy, feet.f_82481_ + p[2] - cz, look.f_82479_, look.f_82480_,
+                    look.f_82481_, UshiRules.cannon(clock - e.heldSince + partial), clock % 24000 + partial, en.getKey());
                 continue;
             }
             double t = e.from + (clock - e.start + partial) / 20.0;
-            if (t < UshiRules.SWEEP_FROM || t > UshiRules.SWEEP_TO + 0.15) {
-                continue;
+            double[][] wake = rig.wake(t, yaw, e.mirrored);
+            if (wake != null) {
+                for (int k = 0; k < 2; k++) {
+                    for (int i = 0; i < KakuRig.WAKE; i++) {
+                        wake[k][i * 3] += feet.f_82479_ - cx;
+                        wake[k][i * 3 + 1] += feet.f_82480_ - cy;
+                        wake[k][i * 3 + 2] += feet.f_82481_ - cz;
+                    }
+                }
+                UshiArt.swing(SINK, wake[0], wake[1], KakuRig.WAKE, wake[2][0]);
             }
-            double alpha = t > UshiRules.SWEEP_TO ? 1.0 - (t - UshiRules.SWEEP_TO) / 0.15 : Math.min(1.0, (t - UshiRules.SWEEP_FROM) / 0.05);
-            Vec3 feet = player.m_20318_(partial);
-            float yaw = yaw(player, partial);
-            int k = 0;
-            for (int i = 0; i < n; i++) {
-                double ti = Math.max(UshiRules.SWEEP_FROM - 0.02, Math.min(UshiRules.SWEEP_TO, t) - i * 0.025);
-                double[] p = KakuRig.place(rig.point(UshiRules.SWEEP, ti, "head", KakuRig.NOSE), yaw, 1.0);
-                pts[k++] = feet.f_82479_ + p[0] - cx;
-                pts[k++] = feet.f_82480_ + p[1] - cy;
-                pts[k++] = feet.f_82481_ + p[2] - cz;
-            }
-            UshiArt.trail(SINK, pts, n, 0.9, 0.85 * alpha);
         }
     }
 }

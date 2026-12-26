@@ -19,7 +19,8 @@ package com.hexhaki.piece.ushi;
  * V Soru (a dash of 8 blocks along the way the body moves), B Heavy One-Two (a jab, then 5 ticks later a cross that throws the target 2
  * blocks). The hybrid: M1 the long-reach jab and cross of its one_two_punch clip, X Bigan (the nose fired 7 blocks), C the neck swept
  * through a 150 degree arc, V Sky Slicer (a 3-block blade flown 16 blocks from the kicking hoof), B the axe kick (a 3-block blast 2 blocks
- * ahead).
+ * ahead). What a second press, a longer hold or a leap makes of them: Shigan's next fingers, Rankyaku's other leg, a second Soru, the Giraffe
+ * Cannon (Bigan held), the neck swung back, the Sky Slicer opened as it flies, the axe kick brought down out of the air.
  */
 public final class UshiRules {
     private UshiRules() {
@@ -65,6 +66,87 @@ public final class UshiRules {
     public static final double JAB_PUSH = 0.08;
     public static final double CROSS_THROW = 2.0;
 
+    // ------------------------------------------------------------------------------------------------------ pressed again, held, leapt
+
+    /** A key pressed this shortly before the body is free (ticks) is kept and carried out the moment it is. */
+    public static final int BUFFER = 9;
+    /** Shigan pressed again: how many more fingers, how long after the last one lands a press still counts, each one's damage. */
+    public static final int SHIGAN_MORE = 2;
+    public static final int SHIGAN_WINDOW = 14;
+    public static final int SHIGAN_BUSY = 7;
+    public static final float SHIGAN_MORE_DAMAGE = 2.5F;
+    /** Rankyaku pressed again: the other leg's crescent, stood nearly upright (degrees from level), within this long of the first. */
+    public static final int RANKYAKU_WINDOW = 20;
+    public static final int RANKYAKU_BUSY = 12;
+    public static final double RANKYAKU_TILT = 62.0;
+    public static final float RANKYAKU_MORE_DAMAGE = 5.0F;
+    /** Soru pressed again: one more dash, within this long of the first one's end. */
+    public static final int SORU_WINDOW = 14;
+    /** The first foe this near the look (degrees) is struck by a blow that would only just miss. */
+    public static final double SOFT = 14.0;
+
+    /** Bigan held: the pose it waits in (seconds of its clip), where it goes on from when let go, and how it grows from then on (ticks held). */
+    public static final double CANNON_HOLD = 0.36;
+    public static final double CANNON_FROM = 0.56;
+    public static final int CANNON_LEAST = 6;
+    public static final int CANNON_FULL = 26;
+    public static final int CANNON_MOST = 70;
+    public static final int CANNON_COOL = 200;
+    public static final double CANNON_RANGE = 16.0;
+    public static final double CANNON_HALF = 1.1;
+    public static final double CANNON_THROW = 5.0;
+    public static final double CANNON_BURST = 3.0;
+    public static final float CANNON_DAMAGE = 19.0F;
+    public static final float CANNON_BURST_DAMAGE = 8.0F;
+
+    /** How much of a cannon Bigan is, held {@code ticks} past the pose it waits in (0: the plain nose pistol). */
+    public static double cannon(double ticks) {
+        return Math.max(0.0, Math.min(1.0, (ticks - CANNON_LEAST) / (CANNON_FULL - CANNON_LEAST)));
+    }
+
+    /** From {@code a} to {@code b} by {@code u}. */
+    public static double lerp(double a, double b, double u) {
+        return a + (b - a) * u;
+    }
+
+    /** The neck swung back: where its (mirrored) clip begins, how long after the first swing a press still counts, its damage. */
+    public static final double BACK_FROM = 0.46;
+    public static final int BACK_WINDOW = 14;
+    public static final float BACK_DAMAGE = 7.0F;
+
+    /** The Sky Slicer opened as it flies: its width then, and the ticks it takes to open. */
+    public static final double SKY_OPEN = 9.0;
+    public static final int SKY_OPENS = 3;
+
+    /** The blade's width {@code since} ticks after it was opened (negative: not opened). */
+    public static double skyWidth(double since) {
+        double u = Math.max(0.0, Math.min(1.0, since / SKY_OPENS));
+        return since < 0.0 ? SKY_WIDTH : lerp(SKY_WIDTH, SKY_OPEN, 1.0 - (1.0 - u) * (1.0 - u));
+    }
+
+    /** The axe kick out of the air: this far above the ground at least, held in the raised pose, coming down this fast, at most this long. */
+    public static final double DIVE_LEAST = 2.2;
+    public static final double DIVE_HOLD = 0.80;
+    public static final double DIVE_SPEED = 1.6;
+    public static final int DIVE_MOST = 60;
+    /** What each block fallen adds to its blast's reach and its damage, and at most. */
+    public static final double DIVE_WIDER = 0.22;
+    public static final double DIVE_WIDEST = 6.0;
+    public static final double DIVE_HARDER = 0.45;
+    public static final double DIVE_HARDEST = 7.0;
+
+    /** The axe kick's blast after a fall of {@code fallen} blocks. */
+    public static double diveRadius(double fallen) {
+        return Math.min(DIVE_WIDEST, AXE_RADIUS + DIVE_WIDER * Math.max(0.0, fallen));
+    }
+
+    public static float diveDamage(double fallen) {
+        return AXE_DAMAGE + (float) Math.min(DIVE_HARDEST, DIVE_HARDER * Math.max(0.0, fallen));
+    }
+
+    /** The ticks after a blow before the hybrid may begin its next move (the pose runs on into it). */
+    public static final int RECOVER = 6;
+
     // ------------------------------------------------------------------------------------------------------ the hybrid
 
     /** The hybrid's clips (assets/hexhaki/animations/ushi/kaku.animation.json, animation.kaku.&lt;name&gt;). */
@@ -96,6 +178,8 @@ public final class UshiRules {
     public static final int FOLLOW_WINDOW = 8;
     /** Into the cross (ticks from its start) a click may begin the next jab: once its blow has landed and it is recovering. */
     public static final int CROSS_RECOVERED = 12;
+    /** The ticks a pose takes to run into the next move's. */
+    public static final double BLEND_IN = 3.0;
     /** How long the pose blends back to idle after a move's last frame (seconds). */
     public static final double BLEND_OUT = 0.2;
 
@@ -149,6 +233,8 @@ public final class UshiRules {
     public static final float EYE = 6.25F;
     /** The extra step a stride of these legs takes (Forge's step height addition: a whole block climbed). */
     public static final double STEP = 0.5;
+    /** How near a foe is pushed back as the hybrid shoots up (blocks). */
+    public static final double OUT_REACH = 3.5;
     /** The ticks the model takes to grow out of the body, or back into it. */
     public static final int GROW = 6;
     /** How big the model is drawn as it grows from the human (its height over the hybrid's). */
@@ -271,6 +357,23 @@ public final class UshiRules {
         return bearing >= lo && bearing <= hi;
     }
 
+    /**
+     * How well a body whose middle is {@code c} from the eye {@code o} looking along {@code d} (unit) is aimed at, within {@code reach} (its
+     * half-width {@code r} counted in) and {@link #SOFT} degrees: the less the better; negative: not at all.
+     */
+    public static double aimed(double[] o, double[] d, double[] c, double r, double reach) {
+        double x = c[0] - o[0];
+        double y = c[1] - o[1];
+        double z = c[2] - o[2];
+        double l = Math.sqrt(x * x + y * y + z * z);
+        if (l - r > reach) {
+            return -1.0;
+        }
+        double a = (x * d[0] + y * d[1] + z * d[2]) / Math.max(1.0E-6, l);
+        double off = Math.toDegrees(Math.acos(Math.max(-1.0, Math.min(1.0, a)))) - Math.toDegrees(Math.atan2(r, Math.max(0.3, l)));
+        return off <= SOFT ? Math.max(0.0, off) + 0.6 * l : -1.0;
+    }
+
     /** The bearing (degrees, + to the left of the facing) of a flat offset (x, z) from a body facing (fx, fz) (unit). */
     public static double bearing(double x, double z, double fx, double fz) {
         double ahead = x * fx + z * fz;
@@ -280,10 +383,15 @@ public final class UshiRules {
 
     /** Whether a body's middle {@code c} (half-width {@code r}) is caught by the axe kick landing at {@code at}. */
     public static boolean blasted(double[] at, double[] c, double r) {
+        return blasted(at, c, r, AXE_RADIUS);
+    }
+
+    /** As above, its blast {@code radius} round. */
+    public static boolean blasted(double[] at, double[] c, double r, double radius) {
         double dx = c[0] - at[0];
         double dz = c[2] - at[2];
         double dy = c[1] - at[1];
-        return Math.sqrt(dx * dx + dz * dz) <= AXE_RADIUS + r && dy > -1.5 && dy < AXE_RADIUS + 1.0;
+        return Math.sqrt(dx * dx + dz * dz) <= radius + r && dy > -1.5 && dy < radius + 1.0;
     }
 
     /** The ticks a blade takes to fly {@code range}. */

@@ -97,6 +97,11 @@ public final class PieceSounds {
             String name = event[0];
             BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
         }
+        // the Ushi Ushi no Mi, Model: Giraffe's own (ushi/UshiSounds)
+        for (String[] event : com.hexhaki.piece.ushi.UshiSounds.EVENTS) {
+            String name = event[0];
+            BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
+        }
         // the Tori Tori no Mi, Model: Phoenix's own (phoenix/ToriSounds)
         for (String[] event : com.hexhaki.piece.phoenix.ToriSounds.EVENTS) {
             String name = event[0];

@@ -70,16 +70,16 @@ public final class FangArt {
         return FireMesh.rand(seed, i);
     }
 
-    static double clamp(double v) {
+    public static double clamp(double v) {
         return v < 0.0 ? 0.0 : v > 1.0 ? 1.0 : v;
     }
 
-    static double ease(double u) {
+    public static double ease(double u) {
         double t = clamp(u);
         return 1.0 - (1.0 - t) * (1.0 - t) * (1.0 - t);
     }
 
-    static int many(double n) {
+    public static int many(double n) {
         return Math.max(1, (int) Math.round(n * FireMesh.quality));
     }
 
@@ -237,7 +237,7 @@ public final class FangArt {
      * A crescent in flight at ({@code x}, ...) along ({@code dx}, ...), its span along ({@code ax}, ...) (unit, square to the flight),
      * {@code width} across from horn to horn, the horns swept back to needles.
      */
-    static void crescent(FireMesh.Sink sink, double x, double y, double z, double dx, double dy, double dz, double ax, double ay, double az,
+    public static void crescent(FireMesh.Sink sink, double x, double y, double z, double dx, double dy, double dz, double ax, double ay, double az,
                          double width, double deep, double thick, double tail, int[] lit, double alpha, double time, int seed) {
         crescent(sink, 34, x, y, z, dx, dy, dz, ax, ay, az, width, deep, thick, tail, lit, alpha, time, seed);
     }
@@ -333,7 +333,7 @@ public final class FangArt {
      * {@code reach}, each {@code size} big, over {@code life} ticks: slashes of air, small crescents of it flying turned every way; of the awakened
      * form ({@code dark}) puffs of its black fire, drawn out behind as they fly.
      */
-    static void gust(FireMesh.Sink sink, double x, double y, double z, double dx, double dy, double dz, double open, int count, double reach,
+    public static void gust(FireMesh.Sink sink, double x, double y, double z, double dx, double dy, double dz, double open, int count, double reach,
                      double size, boolean dark, double age, double life, int seed) {
         if (age < 0.0 || age >= life) {
             return;
@@ -378,7 +378,7 @@ public final class FangArt {
             1.6, STEEL, 0.9 * (1.0 - smooth((u - 0.25) / 0.6)), age, seed);
     }
 
-    static double smooth(double v) {
+    public static double smooth(double v) {
         double t = clamp(v);
         return t * t * (3.0 - 2.0 * t);
     }
@@ -492,7 +492,7 @@ public final class FangArt {
      * Needles flung out of ({@code x}, ...): {@code count} of them, within {@code open} radians of ({@code dx}, ...) (unit; a half turn or
      * more: all round), out to {@code reach}, {@code length} long at first, thinning as {@code u} (0 to 1) runs out.
      */
-    static void needles(FireMesh.Sink sink, double x, double y, double z, double dx, double dy, double dz, double open, int count, double reach,
+    public static void needles(FireMesh.Sink sink, double x, double y, double z, double dx, double dy, double dz, double open, int count, double reach,
                         double length, double width, int[] lit, double u, int seed) {
         if (u < 0.0 || u >= 1.0) {
             return;
@@ -537,7 +537,7 @@ public final class FangArt {
     }
 
     /** The pop of light a blow lands with: gone in three ticks. */
-    static void pop(FireMesh.Sink sink, double x, double y, double z, double size, int rgb, double age) {
+    public static void pop(FireMesh.Sink sink, double x, double y, double z, double size, int rgb, double age) {
         if (age >= 0.0 && age < 3.0) {
             double f = 1.0 - age / 3.0;
             FireMesh.shell(sink, x, y, z, size * (0.6 + 0.4 * ease(age / 2.0)), FireMesh.mix(rgb, 0xFFFFFF, 0.6 * f), 0.75 * f, 0.1 * f);

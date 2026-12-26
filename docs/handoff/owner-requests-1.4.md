@@ -187,5 +187,14 @@ ground by SandFloor, led by the look, lit by WindForce.light from any of the dra
 embers (hang, follow, B again: send), server/DragonJaws the bite's hold (C again or M1: spit). client/dragon/UoFx draws from the server's
 word: TORNADO_AT every other tick, EMBER_AT, JAWS, WHIRL. Sounds in dragon/UoSounds, "uo" in tools/fruit_sounds.py; charge_build, beam
 and blast are shared with Soru and the Haki: untouched. Clips in tools/uo_anims.py; films with tools/preview/WyrmShots).
+Ushi (1.7.7: ushi/UshiRules holds the spec's numbers and what the second presses give; ushi/UshiArt the art: square bullets, wind, slabs;
+ushi/KakuRig poses the model: mirrored, drawn (the neck pulled in), blend (one pose into the next), wake (the wind behind the neck).
+server/UshiMoves: a press just before the body is free is kept (keep), a key pressed again goes on (fingers, the other leg, a second dash,
+the swing back, the opened blade), X held is the Giraffe Cannon (draw, shoot), B high in the air the dive (dive, heel). Messages 760 to 772.
+Sounds in ushi/UshiSounds, "ushi" in tools/fruit_sounds.py; whole moves with tools/dev/moves.sh GiraffeShots).
+NEXT, before the other fruits (1.7.8; HexB1tDev, 2026-12-26: "I want different conquers and like release the hold and tap. I want the tap
+version to be better looking ... In the hold, each type of will that you got should have a different animation. Control should be
+disturbing. Good like something else ... make up good poses for each one of the wills"): the Conqueror's Haki on G. The tap looks new; the
+hold's charge and its release have a pose of their own for each of the seven wills (ConquerorWill.CHOSEN), Control's disturbing.
 A preview shows what the game draws, through the game's own camera and at its own speed: never a picture the game cannot make.
 Open: the rest.

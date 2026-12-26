@@ -181,7 +181,7 @@ public final class LucciFx {
     }
 
     /** The span of a blade flying along {@code d}: level, turned about the flight by {@code tilt} degrees (Cross Cut's X). */
-    static double[] tilted(Vec3 d, double tilt) {
+    public static double[] tilted(Vec3 d, double tilt) {
         double[] f = Rankyaku.frame(d.f_82479_, d.f_82480_, d.f_82481_);
         double t = Math.toRadians(tilt);
         double ux = f[1] * d.f_82481_ - f[2] * d.f_82480_;

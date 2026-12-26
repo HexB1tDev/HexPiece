@@ -15,15 +15,16 @@ import com.hexhaki.fruit.FruitData;
 import com.hexhaki.fruit.FruitServer;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CUoFx;
-import com.hexhaki.piece.style.FightSounds;
 import com.hexhaki.piece.ushi.UshiBodies;
 import com.hexhaki.piece.ushi.UshiRules;
+import com.hexhaki.piece.ushi.UshiSounds;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -36,8 +37,8 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * The Ushi Ushi no Mi's giraffe hybrid on the server. Z turns the human into Kaku's hybrid and back at once, a puff of dust at the feet
- * each way; every client is told (S2CUoFx {@link #FORM}) and draws the hybrid's own model over the player (client/ushi/UshiFx), its idle,
+ * The Ushi Ushi no Mi's giraffe hybrid on the server. Z turns the human into the hybrid and back at once, the air thrown off the body as it
+ * shoots up ({@link #burstOut}); every client is told (S2CUoFx {@link #FORM}) and draws the hybrid's own model over the player (client/ushi/UshiFx), its idle,
  * walk or run by how the body moves. While the hybrid is out the body is the model's size: its hitbox {@link UshiRules#WIDTH} across and
  * {@link UshiRules#HEIGHT} tall, its eyes at the model's ({@link #size}, on both sides: ushi/UshiBodies holds the clients' own list), and
  * its stride climbs a whole block. It only comes out where there is room for that body. The sea, death, leaving, sleeping, a change of
@@ -105,7 +106,7 @@ public final class UshiServer {
         return player.m_9236_().m_45756_(player, body.m_82400_(-1.0E-3));
     }
 
-    /** Back to the human (the fruit gone, death, leaving: at once); {@code puff}: with the dust and the sound. */
+    /** Back to the human (the fruit gone, death, leaving: at once); {@code puff}: with the air and the sound. */
     public static void restore(ServerPlayer player, boolean puff) {
         if (HYBRID.remove(player.m_20148_()) == null) {
             return;
@@ -121,15 +122,26 @@ public final class UshiServer {
         }
     }
 
-    /** The form changed: the body resized, every client told, the dust puffed at the feet and heard. */
+    /** The form changed: the body resized, every client told, the air it moves seen, heard and felt. */
     static void changed(ServerPlayer player, boolean hybrid) {
         refresh(player, hybrid);
         Vec3 feet = player.m_20182_();
         PieceNetwork.around(player, new S2CUoFx(FORM, 0, player.m_19879_(), feet.f_82479_, feet.f_82480_, feet.f_82481_, 0, 0, 0, hybrid ? 1 : 0,
             1, 0, 0, 0));
-        ItoMoves.sound(player, feet, FightSounds.SHAVE, 0.8F, hybrid ? 0.8F : 1.1F);
-        ItoMoves.sound(player, feet, FightSounds.WHOOSH_HEAVY, 0.7F, hybrid ? 0.7F : 1.0F);
+        ItoMoves.sound(player, feet, hybrid ? UshiSounds.GROW : UshiSounds.SHRINK, 1.0F, 1.0F);
+        if (hybrid) {
+            burstOut(player, feet);
+        }
         ItoMoves.lightning(player, feet.m_82520_(0.0, hybrid ? 2.0 : 1.0, 0.0)); // the Conqueror's lightning off the change (Haki, Ryou)
+    }
+
+    /** The hybrid shooting up out of the body: the air thrown off it pushes everybody hostile close by a step back, hurting no one. */
+    static void burstOut(ServerPlayer player, Vec3 feet) {
+        for (LivingEntity body : ItoMoves.foes(player, feet.m_82520_(0.0, 1.0, 0.0), UshiRules.OUT_REACH)) {
+            Vec3 out = new Vec3(body.m_20185_() - feet.f_82479_, 0.0, body.m_20189_() - feet.f_82481_);
+            out = out.m_82556_() < 1.0E-6 ? StyleCombat.facing(player) : out.m_82541_();
+            JikiMoves.push(body, new Vec3(out.f_82479_ * 0.55, 0.25, out.f_82481_ * 0.55));
+        }
     }
 
     /** The body's size and stride made the form's (the server's own list first: the size event reads it). */
