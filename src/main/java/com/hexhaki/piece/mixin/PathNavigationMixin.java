@@ -27,6 +27,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * 5.0.0: a walking mob aboard a ship gets no path of Minecraft's own (PathNavigation.createPath m_148222_, where every createPath and
  * moveTo comes to): Minecraft's pathfinder sees only the sea's blocks under her decks and would walk it into her walls. Her own walking
  * graph walks it instead (fleet/FleetShip.steer, fleet/DeckNav); its goals still choose its target and strike when it is in reach.
+ *
+ * <p>Every search that is made is timed (server/Minds.searches): the searches of the mod's own people may take only so long a tick.
  */
 @Mixin(value = PathNavigation.class, remap = false)
 public abstract class PathNavigationMixin {
@@ -39,6 +41,13 @@ public abstract class PathNavigationMixin {
     private void hexpiece$deckWalker(Set<?> targets, int region, boolean upward, int accuracy, float range, CallbackInfoReturnable<Path> cir) {
         if ((Object) this instanceof GroundPathNavigation && Decks.walksDeck(this.f_26494_)) {
             cir.setReturnValue(null);
+            return;
         }
+        com.hexhaki.piece.server.Minds.searches(true);
+    }
+
+    @Inject(method = "m_148222_(Ljava/util/Set;IZIF)Lnet/minecraft/world/level/pathfinder/Path;", at = @At("RETURN"), remap = false)
+    private void hexpiece$searched(Set<?> targets, int region, boolean upward, int accuracy, float range, CallbackInfoReturnable<Path> cir) {
+        com.hexhaki.piece.server.Minds.searches(false);
     }
 }

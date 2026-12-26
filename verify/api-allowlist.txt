@@ -1136,6 +1136,7 @@ C net/minecraft/world/level/pathfinder/Path   # [srg] Path: joined.tsrg dxt
 M net/minecraft/world/phys/AABB m_82377_ (DDD)Lnet/minecraft/world/phys/AABB;   # [srg] inflate: joined.tsrg eed "c (DDD)Leed; m_82377_"
 M net/minecraft/util/RandomSource m_188499_ ()Z   # [srg] nextBoolean: joined.tsrg apf "h ()Z m_188499_"
 M net/minecraft/world/entity/ai/navigation/PathNavigation m_7864_ (Lnet/minecraft/core/BlockPos;I)Lnet/minecraft/world/level/pathfinder/Path;   # [srg] createPath: joined.tsrg bpj "a (Lgu;I)Ldxt; m_7864_"
+M net/minecraft/world/entity/ai/navigation/PathNavigation m_26570_ ()Lnet/minecraft/world/level/pathfinder/Path;   # [srg] getPath: joined.tsrg bpj "j ()Ldxt; m_26570_"
 M net/minecraft/world/entity/ai/navigation/PathNavigation m_26536_ (Lnet/minecraft/world/level/pathfinder/Path;D)Z   # [srg] moveTo: joined.tsrg bpj "a (Ldxt;D)Z m_26536_"
 M net/minecraft/world/level/pathfinder/Path m_77403_ ()Z   # [srg] canReach: joined.tsrg dxt "j ()Z m_77403_"
 M net/minecraft/world/level/pathfinder/Path m_77398_ ()I   # [srg] getNodeCount: joined.tsrg dxt "e ()I m_77398_"

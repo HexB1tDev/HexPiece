@@ -46,6 +46,13 @@ import net.minecraft.world.entity.LivingEntity;
  */
 public final class GrandFleetModel extends HumanoidModel<LivingEntity> {
     private static final Map<Integer, MantleDrive.State> MANTLES = ClientMemory.of(new HashMap<>());
+    /** Past this many wearers remembered, those not drawn for {@link #KEPT_FOR} ticks are let go; past {@link #MOST_KEPT}, all. */
+    private static final int MANY_KEPT = 24;
+    private static final int MOST_KEPT = 128;
+    private static final long KEPT_FOR = 100L;
+    /** Each wearer's own shape in this piece as last drawn, and the one all have who have none of their own (ClothDrape: only what changed is worked out again). */
+    private final Map<Integer, ClothDrape.Kept> kept = ClientMemory.of(new HashMap<>());
+    private final ClothDrape.Kept plain = new ClothDrape.Kept();
     private final GrandFleet.Piece piece;
     private final GrandFleet.Fit fit;
     private final ClothDrape.Pose pose = new ClothDrape.Pose();
@@ -166,6 +173,28 @@ public final class GrandFleetModel extends HumanoidModel<LivingEntity> {
         }
     }
 
+    /** What is remembered of this wearer: a man's cloth has no shape but the piece's, unless a limb folds it or a mantle hangs from it. */
+    private ClothDrape.Kept kept(ClothGeo geo) {
+        if (this.wearer == null || !this.pose.female && !(this.pose.swell > 0.0F) && !geo.hasMantle()
+            && !(this.wearer instanceof AbstractClientPlayer)) {
+            return this.plain;
+        }
+        long now = this.wearer.m_9236_().m_46467_();
+        ClothDrape.Kept theirs = this.kept.get(this.wearer.m_19879_());
+        if (theirs == null) {
+            if (this.kept.size() >= MANY_KEPT) {
+                this.kept.values().removeIf(old -> Math.abs(now - old.drawn) > KEPT_FOR);
+            }
+            if (this.kept.size() >= MOST_KEPT) {
+                this.kept.clear();
+            }
+            theirs = new ClothDrape.Kept();
+            this.kept.put(this.wearer.m_19879_(), theirs);
+        }
+        theirs.drawn = now;
+        return theirs;
+    }
+
     @Override
     public void m_7695_(PoseStack stack, VertexConsumer buffer, int light, int overlay, float red, float green, float blue, float alpha) {
         if (this.failed) {
@@ -179,7 +208,7 @@ public final class GrandFleetModel extends HumanoidModel<LivingEntity> {
                 return;
             }
             this.pose(geo);
-            ClothDrape.build(geo, this.pose, this.out);
+            ClothDrape.build(geo, this.pose, this.out, this.kept(geo));
             Bulk.read(stack.m_85850_(), this.m, this.n);
             float[] d = this.out.data;
             float px = 1.0F / 16.0F;

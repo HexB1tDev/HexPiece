@@ -139,6 +139,8 @@ public final class ClothDrape {
     public static final class Out {
         public float[] data = new float[STRIDE * 4 * 256];
         public int corners;
+        /** Corners between two steps. */
+        private float[] scratch = new float[0];
 
         void ensure(int more) {
             int need = (this.corners + more) * STRIDE;
@@ -157,37 +159,63 @@ public final class ClothDrape {
     record Box(float cx, float cy, float cz, int dir, float yMin, float yMax) {
         /** The fold of {@code p} (x, y, z in the part's frame) by {@code angle} about the axis turned {@code axis} from x. */
         void fold(float[] p, float axis, float angle) {
-            if (Math.abs(angle) < 1.0E-4F) {
-                return;
+            if (Math.abs(angle) >= FLAT) {
+                new Fold(this, axis, angle).put(p, 0);
             }
-            float dy = this.dir;
+        }
+    }
+
+    /** A bend smaller than this (radians) is none. */
+    static final float FLAT = 1.0E-4F;
+
+    /** One fold of a box, worked out once for all the corners it carries. */
+    private static final class Fold {
+        private final Box box;
+        private final float ax;
+        private final float az;
+        private final float nx;
+        private final float nz;
+        private final float half;
+        private final float tan;
+        private final float cos;
+        private final float sin;
+
+        Fold(Box box, float axis, float angle) {
+            this.box = box;
             // the axis: (cos a, 0, sin a), turned by the direction's rotation (Direction.DOWN: half a turn about x)
-            float ax = (float) Math.cos(axis);
-            float az = (float) Math.sin(axis) * (this.dir > 0 ? 1.0F : -1.0F);
+            this.ax = (float) Math.cos(axis);
+            this.az = (float) Math.sin(axis) * (box.dir > 0 ? 1.0F : -1.0F);
             // the bend plane: normal (direction x axis) through the middle
-            float nx = dy * az;
-            float nz = -dy * ax;
-            float nl = (float) Math.sqrt(nx * nx + nz * nz);
-            nx /= nl;
-            nz /= nl;
-            boolean inverted = this.dir > 0;
-            float bendDist = nx * (p[0] - this.cx) + nz * (p[2] - this.cz);
+            float x = box.dir * this.az;
+            float z = -box.dir * this.ax;
+            float l = (float) Math.sqrt(x * x + z * z);
+            this.nx = x / l;
+            this.nz = z / l;
+            // the end planes: normal the direction; the base is the end that folds
+            this.half = (box.dir > 0 ? box.yMax - box.yMin : box.yMin - box.yMax) / 2.0F;
+            this.tan = (float) Math.tan(angle / 2.0);
+            this.cos = (float) Math.cos(angle);
+            this.sin = (float) Math.sin(angle);
+        }
+
+        /** The corner at {@code i} of {@code p} folded. */
+        void put(float[] p, int i) {
+            float dy = this.box.dir;
+            boolean inverted = this.box.dir > 0;
+            float bendDist = this.nx * (p[i] - this.box.cx) + this.nz * (p[i + 2] - this.box.cz);
             if (inverted) {
                 bendDist = -bendDist;
             }
-            // the end planes: normal the direction; the base is the end that folds
-            float fullSize = this.dir > 0 ? this.yMax - this.yMin : this.yMin - this.yMax;
-            float half = fullSize / 2.0F;
-            float aPlane = dy * (p[1] - this.yMax);
-            float bPlane = dy * (p[1] - this.yMin);
+            float aPlane = dy * (p[i + 1] - this.box.yMax);
+            float bPlane = dy * (p[i + 1] - this.box.yMin);
             float base = inverted ? aPlane : bPlane;
             float other = inverted ? bPlane : aPlane;
-            float s = (float) Math.tan(angle / 2.0) * bendDist;
+            float s = this.tan * bendDist;
             if (Math.abs(base) < Math.abs(other)) {
-                p[1] += dy * (-base / half * s);
-                rotate(p, this.cx, this.cy, this.cz, ax, 0.0F, az, angle);
+                p[i + 1] += dy * (-base / this.half * s);
+                turn(p, i, this.box.cx, this.box.cy, this.box.cz, this.ax, 0.0F, this.az, this.cos, this.sin);
             } else {
-                p[1] += dy * (-other / half * s);
+                p[i + 1] += dy * (-other / this.half * s);
             }
         }
     }
@@ -204,19 +232,19 @@ public final class ClothDrape {
 
     /** Rodrigues: {@code p} turned by {@code angle} about the unit axis (ax, ay, az) through (cx, cy, cz). */
     static void rotate(float[] p, float cx, float cy, float cz, float ax, float ay, float az, float angle) {
-        float x = p[0] - cx;
-        float y = p[1] - cy;
-        float z = p[2] - cz;
-        float c = (float) Math.cos(angle);
-        float s = (float) Math.sin(angle);
+        turn(p, 0, cx, cy, cz, ax, ay, az, (float) Math.cos(angle), (float) Math.sin(angle));
+    }
+
+    /** ... the corner at {@code i} of {@code p}, by the angle whose cosine is {@code c} and sine {@code s}. */
+    private static void turn(float[] p, int i, float cx, float cy, float cz, float ax, float ay, float az, float c, float s) {
+        float x = p[i] - cx;
+        float y = p[i + 1] - cy;
+        float z = p[i + 2] - cz;
         float t = 1.0F - c;
         float dot = ax * x + ay * y + az * z;
-        float rx = x * c + (ay * z - az * y) * s + ax * dot * t;
-        float ry = y * c + (az * x - ax * z) * s + ay * dot * t;
-        float rz = z * c + (ax * y - ay * x) * s + az * dot * t;
-        p[0] = rx + cx;
-        p[1] = ry + cy;
-        p[2] = rz + cz;
+        p[i] = x * c + (ay * z - az * y) * s + ax * dot * t + cx;
+        p[i + 1] = y * c + (az * x - ax * z) * s + ay * dot * t + cy;
+        p[i + 2] = z * c + (ax * y - ay * x) * s + az * dot * t + cz;
     }
 
     /** ModelPart.translateAndRotate on a point: scaled, turned X, Y, Z (rotationZYX), moved to the part's place. */
@@ -344,70 +372,511 @@ public final class ClothDrape {
 
     // ------------------------------------------------------------------------------------------------ the whole piece
 
-    /** The piece laid on the pose into {@code out} (cleared first). */
-    public static void build(ClothGeo geo, Pose pose, Out out) {
-        out.corners = 0;
-        float pitch = Float.isNaN(pose.mantlePitch) ? geo.mantleRest : pose.mantlePitch;
+    /*
+     * A crowd in uniform is drawn every frame, so nothing is worked out twice. A piece goes through three steps, each kept for as long as
+     * what it depends on stays the same:
+     *   Cut    its faces cut where the wearer's shape can fold them, and all that is known of a corner beforehand; for every wearer alike
+     *          (ClothGeo.cuts), the front of a woman's top once for each thirty-second of a pixel the tip of her bust can stand at;
+     *   Layer  the cut faces in one wearer's shape: carried over the bust or the belly, drawn in at the waist, folded at elbow, knee and
+     *          torso. The front of a top is a layer of its own: a walk moves only that;
+     *   lay    each part's faces set where the part is this frame, by one matrix a part.
+     */
+
+    /** What a corner of a {@link Cut} is known by: its place, its paint, how much of the bust, of its shift aside and of the belly it takes, and what the curves do there. */
+    private static final int KNOWN = 10;
+    /** The steps (model pixels) of a bust's rise a top's front is cut for. */
+    static final float RISE_STEP = 0.03125F;
+    /** How many cuts of one piece are kept. */
+    static final int MOST_CUTS = 96;
+
+    /** A piece's faces (convex, three corners or more), cut where a shape folds them. */
+    static final class Cut {
+        int faces;
+        /** Where each face's corners begin; one more, the end. */
+        int[] start = new int[65];
+        /** Per face: its part, its winding, whether its pieces are drawn as a fan (cut) or as the one quad it was, and what is done to it. */
+        byte[] part = new byte[64];
+        byte[] winding = new byte[64];
+        boolean[] fan = new boolean[64];
+        boolean[] swells = new boolean[64];
+        boolean[] curves = new boolean[64];
+        boolean[] mantle = new boolean[64];
+        float[] corner = new float[KNOWN * 256];
+
+        void add(float[][] poly, int n, int part, int winding, boolean fan, boolean swells, boolean curves, boolean mantle) {
+            int f = this.faces;
+            if (f == this.part.length) {
+                int more = f * 2;
+                this.start = java.util.Arrays.copyOf(this.start, more + 1);
+                this.part = java.util.Arrays.copyOf(this.part, more);
+                this.winding = java.util.Arrays.copyOf(this.winding, more);
+                this.fan = java.util.Arrays.copyOf(this.fan, more);
+                this.swells = java.util.Arrays.copyOf(this.swells, more);
+                this.curves = java.util.Arrays.copyOf(this.curves, more);
+                this.mantle = java.util.Arrays.copyOf(this.mantle, more);
+            }
+            int at = this.start[f] * KNOWN;
+            if (at + n * KNOWN > this.corner.length) {
+                this.corner = java.util.Arrays.copyOf(this.corner, Math.max(at + n * KNOWN, this.corner.length * 2));
+            }
+            float[] one = new float[3];
+            for (int k = 0; k < n; k++, at += KNOWN) {
+                float[] c = this.corner;
+                float x = poly[k][0];
+                float y = poly[k][1];
+                float z = poly[k][2];
+                System.arraycopy(poly[k], 0, c, at, 5);
+                if (swells && z < FRONT_START) {
+                    float front = Math.min(1.0F, (FRONT_START - z) / (FRONT_START - FRONT_FULL));
+                    float side = ramp(x, SIDE_FULL, SIDE_END);
+                    c[at + 5] = FemaleBody.bustAcross(x) * side * front;
+                    c[at + 6] = side * front;
+                    c[at + 7] = belly(y, 1.0F) * ramp(x, BELLY_SIDE_FULL, BELLY_SIDE_END) * front;
+                }
+                if (curves) {
+                    one[0] = part != ClothGeo.BODY && x < 0.0F ? -1.0F : 1.0F;
+                    one[1] = y;
+                    one[2] = 1.0F;
+                    if (part == ClothGeo.BODY) {
+                        Curves.torso(one, 1.0);
+                    } else {
+                        Curves.leg(one, part == ClothGeo.RIGHT_LEG, 1.0);
+                    }
+                    c[at + 8] = Math.abs(one[0]) - 1.0F;
+                    c[at + 9] = one[2] - 1.0F;
+                }
+            }
+            this.part[f] = (byte) part;
+            this.winding[f] = (byte) winding;
+            this.fan[f] = fan;
+            this.swells[f] = swells;
+            this.curves[f] = curves;
+            this.mantle[f] = mantle;
+            this.start[++this.faces] = at / KNOWN;
+        }
+    }
+
+    /** Whether limb {@code limb} (0 to 3) is folded this frame. */
+    private static boolean bent(Pose pose, int limb) {
+        return Math.abs(pose.limb[limb][1]) > FLAT;
+    }
+
+    /** The cut of {@code geo} for this pose: the front of a shaped top ({@code front}), or all else of it. */
+    private static Cut cut(ClothGeo geo, Pose pose, boolean front) {
         boolean shaped = pose.female || pose.swell > 0.0F;
-        float[] waist = pose.curves > 0.0F ? Curves.heights(true) : null;
-        float[] thigh = pose.curves > 0.0F ? Curves.heights(false) : null;
-        float[] cuts = shaped ? cuts(pose) : null;
-        float[][] poly = new float[16][5];
-        float[] p = new float[3];
+        int key = (front ? 1 : 0) | (pose.female ? 2 : 0) | (pose.swell > 0.0F ? 4 : 0) | (pose.curves > 0.0F ? 8 : 0);
+        int step = 0;
+        if (front) {
+            step = pose.female ? Math.round(pose.bounce / RISE_STEP) : 0;
+            key |= step + 1024 << 8;
+        } else {
+            for (int limb = 0; limb < 4; limb++) {
+                key |= bent(pose, limb) ? 16 << limb : 0;
+            }
+        }
+        Cut kept = geo.cuts.get(key);
+        if (kept != null) {
+            return kept;
+        }
+        Cut out = new Cut();
+        float[] cuts = shaped ? cuts(pose, step * RISE_STEP) : null;
+        float[] waist = pose.curves > 0.0F ? Curves.heights(true) : NONE;
+        float[] thigh = pose.curves > 0.0F ? Curves.heights(false) : NONE;
+        float[][] poly = new float[4][5];
         for (int q = 0; q < geo.quads(); q++) {
             if (geo.winding[q] == 0) {
                 continue; // a face with no area draws nothing
             }
             int part = geo.part[q];
-            if (part >= 0 && pose.hidden[part]) {
+            for (int k = 0; k < 4; k++) {
+                System.arraycopy(geo.pos, q * 12 + k * 3, poly[k], 0, 3);
+                System.arraycopy(geo.uv, q * 8 + k * 2, poly[k], 3, 2);
+            }
+            // what hangs free of the body keeps its own cut, and hangs behind the bust's reach
+            boolean mantle = geo.mantle[q] && geo.mantlePivot != null;
+            boolean curves = pose.curves > 0.0F && !geo.mantle[q] && part != ClothGeo.RIGHT_ARM && part != ClothGeo.LEFT_ARM;
+            boolean swells = shaped && part == ClothGeo.BODY && !mantle && reaches(poly, 4, cuts);
+            if (swells != front) {
                 continue;
             }
-            int n = 4;
-            for (int k = 0; k < 4; k++) {
-                poly[k][0] = geo.pos[q * 12 + k * 3];
-                poly[k][1] = geo.pos[q * 12 + k * 3 + 1];
-                poly[k][2] = geo.pos[q * 12 + k * 3 + 2];
-                poly[k][3] = geo.uv[q * 8 + k * 2];
-                poly[k][4] = geo.uv[q * 8 + k * 2 + 1];
-            }
-            if (geo.mantle[q] && geo.mantlePivot != null) {
-                float[] mp = geo.mantlePivot;
-                float angle = (float) Math.toRadians(pitch);
-                for (int k = 0; k < 4; k++) {
-                    p[0] = poly[k][0];
-                    p[1] = poly[k][1];
-                    p[2] = poly[k][2];
-                    rotate(p, mp[0], mp[1], mp[2], 1.0F, 0.0F, 0.0F, angle);
-                    poly[k][0] = p[0];
-                    poly[k][1] = p[1];
-                    poly[k][2] = p[2];
+            java.util.List<float[][]> pieces = new java.util.ArrayList<>();
+            pieces.add(new float[][] {poly[0].clone(), poly[1].clone(), poly[2].clone(), poly[3].clone()});
+            if (swells) {
+                int ny = (int) cuts[0];
+                for (int i = 1; i < cuts.length; i++) {
+                    pieces = cut(pieces, poly, i <= ny ? 1 : 0, cuts[i]);
                 }
             }
-            // what hangs free of the body keeps its own cut
-            float much = geo.mantle[q] || part == ClothGeo.RIGHT_ARM || part == ClothGeo.LEFT_ARM ? 0.0F : pose.curves;
-            boolean bent = part != ClothGeo.BODY && Math.abs(pose.limb[part - 1][1]) > 1.0E-4F && spans(poly, n, kneeLine(part, pose));
-            if (part == ClothGeo.BODY && shaped && reaches(poly, n, cuts)) {
-                emitShaped(poly, geo.winding[q], pose, cuts, much > 0.0F ? waist : NONE, much, out);
-            } else if (much > 0.0F && spansAny(poly, n, part == ClothGeo.BODY ? waist : thigh)) {
-                float[] lines = part == ClothGeo.BODY ? waist : thigh;
-                if (bent) {
-                    lines = java.util.Arrays.copyOf(lines, lines.length + 1);
-                    lines[lines.length - 1] = kneeLine(part, pose);
+            if (curves) {
+                for (float y : part == ClothGeo.BODY ? waist : thigh) {
+                    pieces = cut(pieces, poly, 1, y);
                 }
-                emitFolded(poly, n, part, geo.winding[q], pose, lines, much, out);
-            } else if (bent) {
-                emitFolded(poly, n, part, geo.winding[q], pose, new float[] {kneeLine(part, pose)}, much, out);
+            }
+            if (part != ClothGeo.BODY && bent(pose, part - 1)) {
+                // a face from the hip to the ankle folded at its corners alone would stay a straight slab while the skin under it bends
+                // at the knee: cut there, each half follows its own half of the limb, as the skin's box does
+                pieces = cut(pieces, poly, 1, kneeLine(part, pose));
+            }
+            boolean fan = swells || pieces.size() > 1;
+            for (float[][] piece : pieces) {
+                out.add(piece, piece.length, part, geo.winding[q], fan, swells, curves, mantle);
+            }
+        }
+        if (geo.cuts.size() >= MOST_CUTS) {
+            geo.cuts.clear();
+        }
+        geo.cuts.put(key, out);
+        return out;
+    }
+
+    /** {@code pieces} of the face {@code of} cut at {@code axis} = {@code at}, if it reaches across there. */
+    private static java.util.List<float[][]> cut(java.util.List<float[][]> pieces, float[][] of, int axis, float at) {
+        return spans(of, 4, axis, at) ? cut(pieces, axis, at) : pieces;
+    }
+
+    /** Cut faces in one wearer's shape, in the frame of the part each is on: four corners a face, the last one twice for a triangle. */
+    private static final class Layer {
+        private Cut cut;
+        /** The shape they are in. */
+        private float[] shape = new float[0];
+        private float[] asked = new float[0];
+        private int faces;
+        private byte[] part = new byte[0];
+        private float[] at = new float[0];
+        private float[] uv = new float[0];
+        private float[] normal = new float[0];
+        /** The cut's corners as shaped, while they are being made into faces (Out's scratch). */
+        private float[] shaped;
+
+        /** The faces of {@code cut} brought into the pose's shape, unless they are in it already. */
+        void fit(ClothGeo geo, Cut cut, Pose pose, boolean front, Out out) {
+            float[] now = this.asked.length == 0 ? this.asked = new float[front ? 8 : 12] : this.asked;
+            int i = 0;
+            now[i++] = pose.curves;
+            now[i++] = pose.torsoAxis + pose.bodyAxis;
+            now[i++] = pose.torsoBend + pose.bodyBend;
+            if (front) {
+                now[i++] = pose.female ? pose.bounce : 0.0F;
+                now[i++] = pose.female ? pose.aside : 0.0F;
+                now[i++] = pose.female ? pose.full : 0.0F;
+                now[i++] = pose.swell;
             } else {
-                emit(poly, n, part, geo.winding[q], pose, much, out, false);
+                now[i++] = geo.mantlePivot == null ? 0.0F : Float.isNaN(pose.mantlePitch) ? geo.mantleRest : pose.mantlePitch;
+                for (float[] limb : pose.limb) {
+                    now[i++] = limb[0];
+                    now[i++] = limb[1];
+                }
+            }
+            if (cut == this.cut && java.util.Arrays.equals(now, this.shape)) {
+                return;
+            }
+            this.cut = cut;
+            this.asked = this.shape.length == now.length ? this.shape : new float[now.length];
+            this.shape = now;
+            int corners = cut.start[cut.faces];
+            if (out.scratch.length < corners * 3) {
+                out.scratch = new float[corners * 3];
+            }
+            this.shaped = out.scratch;
+            this.shape(geo, pose, now[3]);
+            this.faces();
+            this.shaped = null;
+        }
+
+        private void shape(ClothGeo geo, Pose pose, float pitch) {
+            Cut c = this.cut;
+            float[] to = this.shaped;
+            Fold[] folds = new Fold[5];
+            if (Math.abs(pose.torsoBend + pose.bodyBend) >= FLAT) {
+                folds[ClothGeo.BODY] = new Fold(TORSO, pose.torsoAxis + pose.bodyAxis, pose.torsoBend + pose.bodyBend);
+            }
+            for (int limb = 0; limb < 4; limb++) {
+                if (Math.abs(pose.limb[limb][1]) >= FLAT) {
+                    folds[limb + 1] = new Fold(limb < 2 ? arm(limb == 0, pose.slim) : LEG, pose.limb[limb][0], pose.limb[limb][1]);
+                }
+            }
+            float[][] down = pose.female ? FemaleBody.bustProfile(pose.bounce) : null;
+            float deep = FemaleBody.BUST_FRONT - FemaleBody.BUST_OUT;
+            float much = pose.curves;
+            float cos = (float) Math.cos(Math.toRadians(pitch));
+            float sin = (float) Math.sin(Math.toRadians(pitch));
+            for (int f = 0; f < c.faces; f++) {
+                Fold fold = folds[c.part[f]];
+                boolean swells = c.swells[f];
+                boolean curves = c.curves[f];
+                for (int k = c.start[f]; k < c.start[f + 1]; k++) {
+                    int from = k * KNOWN;
+                    int at = k * 3;
+                    float x = c.corner[from];
+                    float y = c.corner[from + 1];
+                    float z = c.corner[from + 2];
+                    if (swells) {
+                        float out = down == null ? 0.0F : outAt(down, y);
+                        x += pose.aside * out * c.corner[from + 6];
+                        z -= Math.max(deep * out * pose.full * c.corner[from + 5], pose.swell * c.corner[from + 7]);
+                    }
+                    if (curves) {
+                        x *= 1.0F + much * c.corner[from + 8];
+                        z *= 1.0F + much * c.corner[from + 9];
+                    }
+                    to[at] = x;
+                    to[at + 1] = y;
+                    to[at + 2] = z;
+                    if (c.mantle[f]) {
+                        turn(to, at, geo.mantlePivot[0], geo.mantlePivot[1], geo.mantlePivot[2], 1.0F, 0.0F, 0.0F, cos, sin);
+                    }
+                    if (fold != null) {
+                        fold.put(to, at);
+                    }
+                }
+            }
+        }
+
+        /** The faces as they are drawn: a flat piece of four corners as one, any other as a fan of triangles, each with its own normal. */
+        private void faces() {
+            Cut c = this.cut;
+            int most = 0;
+            for (int f = 0; f < c.faces; f++) {
+                most += c.fan[f] ? c.start[f + 1] - c.start[f] - 2 : 1;
+            }
+            if (this.part.length < most) {
+                this.part = new byte[most];
+                this.at = new float[most * 12];
+                this.uv = new float[most * 8];
+                this.normal = new float[most * 3];
+            }
+            this.faces = 0;
+            for (int f = 0; f < c.faces; f++) {
+                int a = c.start[f];
+                int n = c.start[f + 1] - a;
+                if (!c.fan[f]) {
+                    this.face(f, a, a + 1, a + 2, a + 3, false);
+                    continue;
+                }
+                for (int k = 1; k + 1 < n; k++) {
+                    boolean whole = n == 4 && k == 2 && this.flat();
+                    if (whole) {
+                        // both halves lie in one plane: the second's last corner makes the first one the whole piece
+                        this.corner(this.faces - 1, 3, a + 3);
+                    } else {
+                        this.face(f, a, a + k, a + k + 1, a + k + 1, true);
+                    }
+                }
+            }
+        }
+
+        /** Whether the fourth corner of the piece last begun lies in the plane of its first three, and its own half of it faces as theirs. */
+        private boolean flat() {
+            return this.last >= 0 && this.last == this.faces - 1 && this.nearly;
+        }
+
+        /** The face last written, and whether what is left of its piece lies in its plane. */
+        private int last = -1;
+        private boolean nearly;
+
+        private void corner(int face, int k, int from) {
+            System.arraycopy(this.shaped, from * 3, this.at, face * 12 + k * 3, 3);
+            System.arraycopy(this.cut.corner, from * KNOWN + 3, this.uv, face * 8 + k * 2, 2);
+        }
+
+        private void face(int f, int a, int b, int c, int d, boolean triangle) {
+            float[] p = this.shaped;
+            int i = a * 3;
+            int j = b * 3;
+            int k = c * 3;
+            int l = d * 3;
+            float ux = triangle ? p[j] - p[i] : p[k] - p[i];
+            float uy = triangle ? p[j + 1] - p[i + 1] : p[k + 1] - p[i + 1];
+            float uz = triangle ? p[j + 2] - p[i + 2] : p[k + 2] - p[i + 2];
+            float vx = triangle ? p[k] - p[i] : p[l] - p[j];
+            float vy = triangle ? p[k + 1] - p[i + 1] : p[l + 1] - p[j + 1];
+            float vz = triangle ? p[k + 2] - p[i + 2] : p[l + 2] - p[j + 2];
+            float nx = uy * vz - uz * vy;
+            float ny = uz * vx - ux * vz;
+            float nz = ux * vy - uy * vx;
+            float len = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
+            this.last = -1;
+            if (len < 1.0E-7F) {
+                return; // folded to nothing: drawn as nothing
+            }
+            float scale = this.cut.winding[f] / len;
+            int at = this.faces++;
+            this.part[at] = this.cut.part[f];
+            this.normal[at * 3] = nx * scale;
+            this.normal[at * 3 + 1] = ny * scale;
+            this.normal[at * 3 + 2] = nz * scale;
+            this.corner(at, 0, a);
+            this.corner(at, 1, b);
+            this.corner(at, 2, c);
+            this.corner(at, 3, d);
+            if (triangle && this.cut.start[f + 1] - this.cut.start[f] == 4 && b == a + 1) {
+                int m = (a + 3) * 3;
+                float wx = p[m] - p[i];
+                float wy = p[m + 1] - p[i + 1];
+                float wz = p[m + 2] - p[i + 2];
+                // the second half: (c - a) x (d - a), as this one is (b - a) x (c - a)
+                float ox = vy * wz - vz * wy;
+                float oy = vz * wx - vx * wz;
+                float oz = vx * wy - vy * wx;
+                float other = (float) Math.sqrt(ox * ox + oy * oy + oz * oz);
+                this.last = at;
+                this.nearly = other >= 1.0E-7F && nx * ox + ny * oy + nz * oz > len * other * 0.99999F;
+            }
+        }
+
+        private int bytes() {
+            return this.part.length + 4 * (this.at.length + this.uv.length + this.normal.length);
+        }
+
+        /** Every face set where its part is this frame, after what {@code out} has. */
+        void lay(float[][] parts, Pose pose, Out out) {
+            out.ensure(this.faces * 4);
+            float[] d = out.data;
+            int to = out.corners * STRIDE;
+            int begun = to;
+            for (int f = 0; f < this.faces; f++) {
+                int part = this.part[f];
+                if (pose.hidden[part]) {
+                    continue;
+                }
+                float[] m = parts[part];
+                float nx = this.normal[f * 3] * m[12];
+                float ny = this.normal[f * 3 + 1] * m[13];
+                float nz = this.normal[f * 3 + 2] * m[14];
+                float x = m[0] * nx + m[1] * ny + m[2] * nz;
+                float y = m[4] * nx + m[5] * ny + m[6] * nz;
+                float z = m[8] * nx + m[9] * ny + m[10] * nz;
+                if (m[15] != 0.0F) {
+                    float len = (float) Math.sqrt(x * x + y * y + z * z);
+                    x /= len;
+                    y /= len;
+                    z /= len;
+                }
+                for (int k = 0; k < 4; k++, to += STRIDE) {
+                    int at = f * 12 + k * 3;
+                    float px = this.at[at];
+                    float py = this.at[at + 1];
+                    float pz = this.at[at + 2];
+                    d[to] = m[0] * px + m[1] * py + m[2] * pz + m[3];
+                    d[to + 1] = m[4] * px + m[5] * py + m[6] * pz + m[7];
+                    d[to + 2] = m[8] * px + m[9] * py + m[10] * pz + m[11];
+                    d[to + 3] = this.uv[f * 8 + k * 2];
+                    d[to + 4] = this.uv[f * 8 + k * 2 + 1];
+                    d[to + 5] = x;
+                    d[to + 6] = y;
+                    d[to + 7] = z;
+                }
+            }
+            out.corners += (to - begun) / STRIDE;
+        }
+    }
+
+    /** How far out of its depth a bust is at height {@code y}, down its profile this frame ({@link FemaleBody#bustProfile}). */
+    private static float outAt(float[][] down, float y) {
+        if (y <= down[0][0] || y >= down[down.length - 1][0]) {
+            return 0.0F;
+        }
+        int i = 1;
+        while (y > down[i][0]) {
+            i++;
+        }
+        float[] a = down[i - 1];
+        float[] b = down[i];
+        return b[0] - a[0] < 1.0E-6F ? b[1] : a[1] + (b[1] - a[1]) * (y - a[0]) / (b[0] - a[0]);
+    }
+
+    /** One wearer's piece as last drawn: what of it is still so is not worked out again. */
+    public static final class Kept {
+        private final Layer rest = new Layer();
+        private final Layer front = new Layer();
+        private final float[][] parts = new float[5][16];
+        /** When it was last drawn (its keeper's clock): one not drawn for long is let go. */
+        public long drawn;
+
+        /** What it holds (bytes). */
+        public int bytes() {
+            return this.rest.bytes() + this.front.bytes();
+        }
+    }
+
+    /** The piece laid on the pose into {@code out} (cleared first). */
+    public static void build(ClothGeo geo, Pose pose, Out out) {
+        build(geo, pose, out, new Kept());
+    }
+
+    /** ... for a wearer whose piece was drawn before ({@code kept}: theirs alone, of this piece alone). */
+    public static void build(ClothGeo geo, Pose pose, Out out, Kept kept) {
+        out.corners = 0;
+        for (int part = 0; part < 5; part++) {
+            part(pose, part, kept.parts[part]);
+        }
+        kept.rest.fit(geo, cut(geo, pose, false), pose, false, out);
+        kept.rest.lay(kept.parts, pose, out);
+        if (pose.female || pose.swell > 0.0F) {
+            Cut front = cut(geo, pose, true);
+            if (front.faces > 0) {
+                kept.front.fit(geo, front, pose, true, out);
+                kept.front.lay(kept.parts, pose, out);
             }
         }
     }
 
+    /**
+     * Where a part is this frame: {@link #place} as a matrix (three rows of four), the body's bend on an arm in it ({@link #bodyCarry}), then
+     * what a normal is divided by (the part's own scale, turned over) and whether that takes its length off it.
+     */
+    private static void part(Pose pose, int part, float[] m) {
+        float[] at = pose.part[part];
+        float cx = (float) Math.cos(at[3]);
+        float sx = (float) Math.sin(at[3]);
+        float cy = (float) Math.cos(at[4]);
+        float sy = (float) Math.sin(at[4]);
+        float cz = (float) Math.cos(at[5]);
+        float sz = (float) Math.sin(at[5]);
+        m[0] = cy * cz;
+        m[1] = sx * sy * cz - cx * sz;
+        m[2] = cx * sy * cz + sx * sz;
+        m[3] = at[0];
+        m[4] = cy * sz;
+        m[5] = sx * sy * sz + cx * cz;
+        m[6] = cx * sy * sz - sx * cz;
+        m[7] = at[1];
+        m[8] = -sy;
+        m[9] = sx * cy;
+        m[10] = cx * cy;
+        m[11] = at[2];
+        if ((part == ClothGeo.RIGHT_ARM || part == ClothGeo.LEFT_ARM) && Math.abs(pose.bodyBend) >= FLAT) {
+            float ax = (float) Math.cos(-pose.bodyAxis);
+            float az = (float) Math.sin(-pose.bodyAxis);
+            float[] p = new float[3];
+            for (int column = 0; column < 4; column++) {
+                p[0] = m[column];
+                p[1] = m[4 + column];
+                p[2] = m[8 + column];
+                rotate(p, 0.0F, column == 3 ? 6.0F : 0.0F, 0.0F, ax, 0.0F, az, pose.bodyBend);
+                m[column] = p[0];
+                m[4 + column] = p[1];
+                m[8 + column] = p[2];
+            }
+        }
+        boolean scaled = at[6] != 1.0F || at[7] != 1.0F || at[8] != 1.0F;
+        // (a normal is turned over by the scale, twice: once because the matrix has it in, once because a surface leans the other way)
+        for (int row = 0; row < 12; row += 4) {
+            m[row] *= at[6];
+            m[row + 1] *= at[7];
+            m[row + 2] *= at[8];
+        }
+        m[12] = 1.0F / (at[6] * at[6]);
+        m[13] = 1.0F / (at[7] * at[7]);
+        m[14] = 1.0F / (at[8] * at[8]);
+        m[15] = scaled ? 1.0F : 0.0F;
+    }
+
     /** The heights and widths the torso's front folds at (the bust's profile; the belly's; the sides' fades). */
-    static float[] cuts(Pose pose) {
+    static float[] cuts(Pose pose, float rise) {
         float[] ys = new float[pose.female ? FemaleBody.BUST_POINTS : 0];
         if (pose.female) {
-            float[][] profile = FemaleBody.bustProfile(pose.bounce);
+            float[][] profile = FemaleBody.bustProfile(rise);
             for (int i = 0; i < ys.length; i++) {
                 ys[i] = profile[i][0];
             }
@@ -472,22 +941,7 @@ public final class ClothDrape {
 
     private static final float[] NONE = {};
 
-    /** Whether a face reaches across any of the heights {@code ys}. */
-    static boolean spansAny(float[][] poly, int n, float[] ys) {
-        for (float y : ys) {
-            if (spans(poly, n, y)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /** Whether a face reaches across height {@code y} (some corner above it, some below). */
-    static boolean spans(float[][] poly, int n, float y) {
-        return spans(poly, n, 1, y);
-    }
-
-    /** ... across the plane {@code axis} = {@code y}. */
+    /** Whether a face reaches across the plane {@code axis} = {@code y} (some corner before it, some past it). */
     static boolean spans(float[][] poly, int n, int axis, float y) {
         boolean above = false;
         boolean below = false;
@@ -498,32 +952,6 @@ public final class ClothDrape {
         return above && below;
     }
 
-    /**
-     * A sleeve's or a trouser leg's face that reaches across the elbow or the knee, cut there into the piece above and the piece below
-     * before it is folded: folded at its corners alone, a face from the hip to the ankle would stay a straight slab while the skin under
-     * it bends at the knee (the leg showing through); cut, each half follows its own half of the limb, as the skin's box does. So is any
-     * face across the heights a woman's waist, hips or legs change at ({@code lines}: all of them it is cut at).
-     */
-    static void emitFolded(float[][] quad, int n, int part, int winding, Pose pose, float[] lines, float much, Out out) {
-        float[][] face = new float[n][];
-        for (int k = 0; k < n; k++) {
-            face[k] = quad[k].clone();
-        }
-        java.util.List<float[][]> pieces = new java.util.ArrayList<>();
-        pieces.add(face);
-        for (float line : lines) {
-            if (spans(quad, n, line)) {
-                pieces = cut(pieces, 1, line);
-            }
-        }
-        for (float[][] piece : pieces) {
-            for (int k = 1; k + 1 < piece.length; k++) {
-                float[][] tri = {piece[0], piece[k], piece[k + 1], piece[k + 1]};
-                emit(tri, 4, part, winding, pose, much, out, true);
-            }
-        }
-    }
-
     /** Every one of {@code pieces} cut by the plane {@code axis} = {@code at}. */
     private static java.util.List<float[][]> cut(java.util.List<float[][]> pieces, int axis, float at) {
         java.util.List<float[][]> next = new java.util.ArrayList<>();
@@ -531,43 +959,6 @@ public final class ClothDrape {
             split(piece, axis, at, next);
         }
         return next;
-    }
-
-    /** A torso face cut at every fold of the swell and where the waist changes ({@code waist}), each piece carried forward, then laid on the pose. */
-    static void emitShaped(float[][] quad, int winding, Pose pose, float[] cuts, float[] waist, float much, Out out) {
-        java.util.List<float[][]> pieces = new java.util.ArrayList<>();
-        float[][] first = new float[4][];
-        for (int k = 0; k < 4; k++) {
-            first[k] = quad[k].clone();
-        }
-        pieces.add(first);
-        int ny = (int) cuts[0];
-        for (int i = 1; i < cuts.length; i++) {
-            int axis = i <= ny ? 1 : 0;
-            if (!spans(quad, 4, axis, cuts[i])) {
-                continue; // all of the face on one side of it
-            }
-            pieces = cut(pieces, axis, cuts[i]);
-        }
-        for (float y : waist) {
-            if (spans(quad, 4, y)) {
-                pieces = cut(pieces, 1, y);
-            }
-        }
-        for (float[][] cut : pieces) {
-            // the pieces share corners: each carried forward once, into a piece of its own
-            float[][] piece = new float[cut.length][];
-            for (int k = 0; k < cut.length; k++) {
-                piece[k] = cut[k].clone();
-                piece[k][0] += asideAt(cut[k][0], cut[k][1], cut[k][2], pose);
-                piece[k][2] -= swellAt(cut[k][0], cut[k][1], cut[k][2], pose);
-            }
-            // a convex piece as a fan of triangles, each a face of its own
-            for (int k = 1; k + 1 < piece.length; k++) {
-                float[][] tri = {piece[0], piece[k], piece[k + 1], piece[k + 1]};
-                emit(tri, 4, ClothGeo.BODY, winding, pose, much, out, true);
-            }
-        }
     }
 
     /** {@code poly} (corners x, y, z, u, v) cut by the plane {@code axis} = {@code at}: the pieces (each with 3 corners or more) into {@code out}. */
@@ -624,69 +1015,5 @@ public final class ClothDrape {
             sz += ux * vy - uy * vx;
         }
         return (float) Math.sqrt(sx * sx + sy * sy + sz * sz);
-    }
-
-    /** One face (4 corners, the last repeated for a triangle) carried by its part and written out, its normal from where it lands. */
-    static void emit(float[][] face, int n, int part, int winding, Pose pose, float much, Out out, boolean triangle) {
-        out.ensure(4);
-        float[] p = new float[3];
-        int at = out.corners * STRIDE;
-        for (int k = 0; k < 4; k++) {
-            p[0] = face[k][0];
-            p[1] = face[k][1];
-            p[2] = face[k][2];
-            if (much > 0.0F && part == ClothGeo.BODY) {
-                Curves.torso(p, much);
-            } else if (much > 0.0F) {
-                Curves.leg(p, part == ClothGeo.RIGHT_LEG, much);
-            }
-            carry(p, part, pose);
-            out.data[at + k * STRIDE] = p[0];
-            out.data[at + k * STRIDE + 1] = p[1];
-            out.data[at + k * STRIDE + 2] = p[2];
-            out.data[at + k * STRIDE + 3] = face[k][3];
-            out.data[at + k * STRIDE + 4] = face[k][4];
-        }
-        // the normal: (c2 - c0) x (c3 - c1) for a quad, (c1 - c0) x (c2 - c0) for a triangle, by the face's own winding
-        float[] d = out.data;
-        int c0 = at;
-        int c1 = at + STRIDE;
-        int c2 = at + 2 * STRIDE;
-        int c3 = at + 3 * STRIDE;
-        float ax;
-        float ay;
-        float az;
-        float bx;
-        float by;
-        float bz;
-        if (triangle) {
-            ax = d[c1] - d[c0];
-            ay = d[c1 + 1] - d[c0 + 1];
-            az = d[c1 + 2] - d[c0 + 2];
-            bx = d[c2] - d[c0];
-            by = d[c2 + 1] - d[c0 + 1];
-            bz = d[c2 + 2] - d[c0 + 2];
-        } else {
-            ax = d[c2] - d[c0];
-            ay = d[c2 + 1] - d[c0 + 1];
-            az = d[c2 + 2] - d[c0 + 2];
-            bx = d[c3] - d[c1];
-            by = d[c3 + 1] - d[c1 + 1];
-            bz = d[c3 + 2] - d[c1 + 2];
-        }
-        float nx = ay * bz - az * by;
-        float ny = az * bx - ax * bz;
-        float nz = ax * by - ay * bx;
-        float len = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
-        if (len < 1.0E-7F) {
-            return; // folded to nothing: drawn as nothing
-        }
-        float scale = winding / len;
-        for (int k = 0; k < 4; k++) {
-            d[at + k * STRIDE + 5] = nx * scale;
-            d[at + k * STRIDE + 6] = ny * scale;
-            d[at + k * STRIDE + 7] = nz * scale;
-        }
-        out.corners += 4;
     }
 }

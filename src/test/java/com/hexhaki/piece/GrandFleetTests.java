@@ -43,6 +43,7 @@ public final class GrandFleetTests {
         fits();
         geometry();
         drape();
+        kept();
         bust();
         curves();
         sway();
@@ -284,6 +285,86 @@ public final class GrandFleetTests {
         float c = (float) Math.cos(pose.bodyBend);
         float s = (float) Math.sin(pose.bodyBend);
         Check.near(a[1], y * c - z * s + 6.0F, 1.0E-4, "the arm turned about the mid-torso as rotateMatrixStack turns it");
+    }
+
+    /**
+     * What is kept of a wearer from frame to frame changes nothing drawn: a woman's top through a walk (her limbs, her bust, her mantle),
+     * and through a bend, is as it is worked out anew; a man's every corner is where his part carries it; a hidden part is left out.
+     */
+    static void kept() {
+        int bytes = 0;
+        for (GrandFleet.Slot slot : GrandFleet.Slot.values()) {
+            ClothGeo geo = geo(GrandFleet.Outfit.MARINE_RECRUIT, slot, GrandFleet.Fit.ALEX);
+            ClothDrape.Kept kept = new ClothDrape.Kept();
+            ClothDrape.Pose pose = new ClothDrape.Pose().rest(true);
+            pose.female = true;
+            pose.curves = 1.0F;
+            pose.bounce = 0.3F;
+            ClothDrape.build(geo, pose, new ClothDrape.Out(), kept);
+            bytes += kept.bytes();
+        }
+        Check.that(bytes < 150_000, "what is kept of one wearer's whole uniform stays small: " + bytes);
+        java.util.Random random = new java.util.Random(11);
+        for (GrandFleet.Outfit outfit : GrandFleet.Outfit.values()) {
+            for (GrandFleet.Slot slot : GrandFleet.Slot.values()) {
+                ClothGeo geo = geo(outfit, slot, GrandFleet.Fit.ALEX);
+                ClothDrape.Kept kept = new ClothDrape.Kept();
+                ClothDrape.Out a = new ClothDrape.Out();
+                ClothDrape.Out b = new ClothDrape.Out();
+                ClothDrape.Pose pose = new ClothDrape.Pose().rest(true);
+                pose.female = true;
+                pose.curves = 1.0F;
+                pose.full = 1.4F;
+                for (int frame = 0; frame < 24; frame++) {
+                    for (float[] part : pose.part) {
+                        part[3] = (random.nextFloat() - 0.5F) * 1.5F;
+                        part[6] = frame % 5 == 4 ? 1.1F : 1.0F;
+                    }
+                    if (frame % 3 != 0) { // (else she stands still, or is turned as she was)
+                        pose.bounce = (random.nextFloat() - 0.5F) * 1.6F;
+                        pose.aside = (random.nextFloat() - 0.5F) * 0.8F;
+                        pose.mantlePitch = 11.0F + 30.0F * random.nextFloat();
+                    }
+                    pose.limb[frame % 4][1] = frame > 12 && frame % 2 == 0 ? random.nextFloat() : 0.0F;
+                    pose.bodyBend = frame > 18 ? 0.4F * random.nextFloat() : 0.0F;
+                    pose.swell = frame > 20 ? 0.5F : 0.0F;
+                    pose.hidden[ClothGeo.LEFT_ARM] = frame % 7 == 6;
+                    ClothDrape.build(geo, pose, a, kept);
+                    ClothDrape.build(geo, pose, b);
+                    boolean same = a.corners == b.corners;
+                    for (int i = 0; same && i < a.corners * ClothDrape.STRIDE; i++) {
+                        same = a.data[i] == b.data[i] && Float.isFinite(a.data[i]);
+                    }
+                    Check.that(same, outfit + " " + slot + ": as worked out anew at frame " + frame + " (" + a.corners + " of " + b.corners + ")");
+                }
+                pose.rest(true);
+                for (float[] part : pose.part) {
+                    for (int k = 3; k < 6; k++) {
+                        part[k] = (random.nextFloat() - 0.5F) * 2.0F;
+                    }
+                }
+                pose.bodyBend = 0.3F;
+                pose.bodyAxis = 0.5F;
+                ClothDrape.build(geo, pose, a, kept);
+                int at = 0;
+                double off = 0.0;
+                float[] p = new float[3];
+                for (int q = 0; q < geo.quads(); q++) {
+                    if (geo.winding[q] == 0 || geo.mantle[q]) {
+                        at += geo.winding[q] == 0 ? 0 : 4;
+                        continue;
+                    }
+                    for (int k = 0; k < 4; k++, at++) {
+                        System.arraycopy(geo.pos, q * 12 + k * 3, p, 0, 3);
+                        ClothDrape.carry(p, geo.part[q], pose);
+                        for (int i = 0; i < 3; i++) {
+                            off = Math.max(off, Math.abs(p[i] - a.data[at * ClothDrape.STRIDE + i]));
+                        }
+                    }
+                }
+                Check.that(at == a.corners && off < 1.0E-4, outfit + " " + slot + ": every corner where its part carries it (" + off + ")");
+            }
+        }
     }
 
     static double dist(float[] a, float[] b) {
@@ -669,7 +750,7 @@ public final class GrandFleetTests {
         int tab = items.indexOf("ARMOR_TAB");
         Check.that(tab > 0 && items.indexOf("GRAND_FLEET.values()", tab) > tab, "in the clothing's creative tab (HexPiece Armor)");
         String model = Files.readString(SRC.resolve("client/armor/GrandFleetModel.java"));
-        Check.that(model.contains("ClothDrape.build(geo, this.pose, this.out)") && model.contains("MantleDrive.pitch("),
+        Check.that(model.contains("ClothDrape.build(geo, this.pose, this.out, this.kept(geo))") && model.contains("MantleDrive.pitch("),
             "the game draws what the previews and these tests check");
         Check.that(model.contains("SwordLayer.bend(player, \"body\")") && model.contains("SwordLayer.bend(player, \"torso\")"),
             "PlayerAnimator's bends read every frame");

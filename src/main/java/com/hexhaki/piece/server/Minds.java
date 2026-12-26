@@ -110,6 +110,27 @@ public final class Minds {
         return BUDGET.take(cost, now);
     }
 
+    /** Whether one after somebody, who has waited {@code waited} ticks for it, may search for their way this tick (npc/PathPace). */
+    public static boolean chase(int waited, long now) {
+        BUDGET.waited(waited, now);
+        return BUDGET.take(MindBudget.Cost.CHASE, now);
+    }
+
+    /** How long after their turn they leave the others theirs ({@link MindBudget#delay}). */
+    public static int delay(long now) {
+        return BUDGET.delay(now);
+    }
+
+    /** A search for a way of the game's own pathfinder begins, or has ended (mixin/PathNavigationMixin), or one over a ship's
+     * decks (fleet/FleetShip.plan): timed for {@link MindBudget}. */
+    public static void searches(boolean begins) {
+        if (begins) {
+            BUDGET.begins(System.nanoTime());
+        } else {
+            BUDGET.ends(System.nanoTime());
+        }
+    }
+
     /** Whether {@code body} sees {@code other} (nothing solid between their eyes); {@code was} where there is no looking this tick. */
     public static boolean sees(LivingEntity body, LivingEntity other, boolean was, long now) {
         return take(MindBudget.Cost.LOOK, now) ? body.m_142582_(other) : was;

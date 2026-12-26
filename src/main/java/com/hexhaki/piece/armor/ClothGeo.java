@@ -60,6 +60,8 @@ public final class ClothGeo {
     public final float[] mantlePivot;
     /** The mantle's authored rest turn about x (degrees, + leans it back), 0 if none. */
     public final float mantleRest;
+    /** Its faces as a wearer's shape cuts them, each cut made once ({@link ClothDrape}; whoever draws it is alone in doing so). */
+    final Map<Integer, ClothDrape.Cut> cuts = new HashMap<>();
 
     private ClothGeo(int textureWidth, int textureHeight, List<float[]> quads, float[] mantlePivot, float mantleRest) {
         this.textureWidth = textureWidth;

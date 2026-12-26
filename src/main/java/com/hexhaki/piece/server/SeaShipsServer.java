@@ -314,80 +314,94 @@ public final class SeaShipsServer {
     }
 
     /**
-     * Her crew, her side's ({@link FleetShip#crewWanted} of them), about her main deck: true once they are aboard (false: her walking
-     * graph is not ready yet, try again). 5.4.2 (fleet/CrewPosts): the first is her helmsman, put at her helm (she sails only while he is
-     * there); her officers next; the rest her deckhands, who man her guns when she has a foe.
+     * The next of her crew, her side's, about her main deck, {@link FleetShip#crewWanted} of them still to come (FleetShip.naturalTick calls
+     * it every SeaShips.BOARD_EVERY ticks: a whole crew made in one tick held the world up); nobody yet while her walking graph is not
+     * ready. Their posts (fleet/CrewPosts): the first is her helmsman, put at her helm (she sails only while he is there); her officers
+     * next; the rest her deckhands, who man her guns when she has a foe. She is mustered once all are aboard.
      */
-    public static boolean crew(ServerLevel level, FleetShip s) {
+    public static void crew(ServerLevel level, FleetShip s) {
         DeckNav nav = DeckNav.of(s.type);
         if (nav == null) {
-            return false;
+            return;
         }
+        RandomSource random = level.m_213780_();
+        int node = deckNode(nav, s.type, random);
+        if (node < 0) {
+            s.crewWanted = 0;
+        } else {
+            double[] w = new double[3];
+            s.frame.toWorld(nav.nx[node], nav.ny[node], nav.nz[node], w);
+            if (s.seaKind == SeaShips.CIVILIAN) {
+                passenger(level, s, w, random);
+            } else {
+                sailor(level, s, w, random);
+            }
+            s.crewWanted--;
+        }
+        if (s.crewWanted <= 0) {
+            s.mustered = !s.crew.isEmpty();
+        }
+    }
+
+    /** A firm spot of her main deck at random, -1 where she has none. */
+    private static int deckNode(DeckNav nav, ShipType type, RandomSource random) {
+        int n = nav.nx.length;
+        int first = n == 0 ? 0 : random.m_188503_(n);
+        for (int k = 0; k < 32 && n > 0; k++) {
+            int i = random.m_188503_(n);
+            if (nav.firm[i] && Math.abs(nav.ny[i] - type.deckY) < 0.6) {
+                return i;
+            }
+        }
+        for (int k = 0; k < n; k++) {
+            int i = (first + k) % n;
+            if (nav.firm[i] && Math.abs(nav.ny[i] - type.deckY) < 0.6) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /** One of her passengers, townsfolk of every trade about her deck (no posts: she sails on); they go with her (her crew list). */
+    private static void passenger(ServerLevel level, FleetShip s, double[] w, RandomSource random) {
+        com.hexhaki.piece.npc.Civilian passenger = PieceEntities.CIVILIAN.get().m_20615_(level);
+        if (passenger == null) {
+            return;
+        }
+        passenger.m_7678_(w[0], w[1], w[2], (float) (random.m_188500_() * 360.0), 0.0F);
+        passenger.setup(PASSENGER_LOOKS[random.m_188503_(PASSENGER_LOOKS.length)]);
+        passenger.getPersistentData().m_128359_(CREW, s.m_20148_().toString());
+        level.m_7967_(passenger);
+        s.crew.add(passenger.m_20148_());
+    }
+
+    /** One of her sailors, in his order: her helmsman, her officers, her deckhands. */
+    private static void sailor(ServerLevel level, FleetShip s, double[] w, RandomSource random) {
         boolean pirate = "pirate".equals(s.type.side);
         int officers = SeaShips.officers(s.type.tier);
-        RandomSource random = level.m_213780_();
-        List<Integer> deck = new ArrayList<>();
-        for (int i = 0; i < nav.nx.length; i++) {
-            if (Math.abs(nav.ny[i] - s.type.deckY) < 0.6 && nav.firm[i]) {
-                deck.add(i);
-            }
-        }
-        if (deck.isEmpty()) {
-            s.crewWanted = 0;
-            return true;
-        }
-        Faction side = pirate ? Faction.PIRATE : Faction.MARINE;
-        FightingStyle[] styles = SeaRules.styles(side);
-        double[] w = new double[3];
-        if (s.seaKind == SeaShips.CIVILIAN) {
-            // 5.5.1: her passengers, townsfolk of every trade about her deck (no posts: she sails on); they go with her (her crew list)
-            for (int i = 0; i < s.crewWanted; i++) {
-                int node = deck.get(random.m_188503_(deck.size()));
-                s.frame.toWorld(nav.nx[node], nav.ny[node], nav.nz[node], w);
-                com.hexhaki.piece.npc.Civilian passenger = PieceEntities.CIVILIAN.get().m_20615_(level);
-                if (passenger == null) {
-                    continue;
-                }
-                passenger.m_7678_(w[0], w[1], w[2], (float) (random.m_188500_() * 360.0), 0.0F);
-                passenger.setup(PASSENGER_LOOKS[random.m_188503_(PASSENGER_LOOKS.length)]);
-                passenger.getPersistentData().m_128359_(CREW, s.m_20148_().toString());
-                level.m_7967_(passenger);
-                s.crew.add(passenger.m_20148_());
-            }
-            s.crewWanted = 0;
-            s.mustered = !s.crew.isEmpty();
-            return true;
-        }
+        FightingStyle[] styles = SeaRules.styles(pirate ? Faction.PIRATE : Faction.MARINE);
+        int role = CrewPosts.role(Math.max(0, SeaShips.crew(s.type.tier) + officers - s.crewWanted), officers);
         ShipType.Point helm = s.stationPoint(0);
-        for (int i = 0; i < s.crewWanted; i++) {
-            int role = CrewPosts.role(i, officers);
-            int node = deck.get(random.m_188503_(deck.size()));
-            if (role == CrewPosts.HELMSMAN && helm != null) {
-                s.frame.toWorld(helm.x(), helm.y() + 0.01, helm.z(), w);
-            } else {
-                s.frame.toWorld(nav.nx[node], nav.ny[node], nav.nz[node], w);
-            }
-            SeaFighter fighter = (pirate ? PieceEntities.PIRATE : PieceEntities.MARINE).get().m_20615_(level);
-            if (fighter == null) {
-                continue;
-            }
-            fighter.m_7678_(w[0], w[1], w[2], (float) (random.m_188500_() * 360.0), 0.0F);
-            int rank = role == CrewPosts.OFFICER ? (s.type.tier >= 3 ? 2 : 1) : 0;
-            fighter.setup(SeaRules.look(rank, random.m_188503_(16)), styles[random.m_188503_(styles.length)]);
-            fighter.getPersistentData().m_128359_(CREW, s.m_20148_().toString());
-            level.m_7967_(fighter);
-            s.crew.add(fighter.m_20148_());
-            if (role == CrewPosts.HELMSMAN) {
-                s.helmsman = fighter.m_20148_();
-                s.posts.put(fighter.m_20148_(), 0);
-                s.takePost(fighter, 0);
-            } else if (role == CrewPosts.OFFICER) {
-                s.officers.add(fighter.m_20148_());
-            }
+        if (role == CrewPosts.HELMSMAN && helm != null) {
+            s.frame.toWorld(helm.x(), helm.y() + 0.01, helm.z(), w);
         }
-        s.crewWanted = 0;
-        s.mustered = !s.crew.isEmpty();
-        return true;
+        SeaFighter fighter = (pirate ? PieceEntities.PIRATE : PieceEntities.MARINE).get().m_20615_(level);
+        if (fighter == null) {
+            return;
+        }
+        fighter.m_7678_(w[0], w[1], w[2], (float) (random.m_188500_() * 360.0), 0.0F);
+        int rank = role == CrewPosts.OFFICER ? (s.type.tier >= 3 ? 2 : 1) : 0;
+        fighter.setup(SeaRules.look(rank, random.m_188503_(16)), styles[random.m_188503_(styles.length)]);
+        fighter.getPersistentData().m_128359_(CREW, s.m_20148_().toString());
+        level.m_7967_(fighter);
+        s.crew.add(fighter.m_20148_());
+        if (role == CrewPosts.HELMSMAN) {
+            s.helmsman = fighter.m_20148_();
+            s.posts.put(fighter.m_20148_(), 0);
+            s.takePost(fighter, 0);
+        } else if (role == CrewPosts.OFFICER) {
+            s.officers.add(fighter.m_20148_());
+        }
     }
 
     /** A passenger's looks (npc/CivilianRules.LOOKS: every trade's but the shipwright's and the cooks', and those with none). */

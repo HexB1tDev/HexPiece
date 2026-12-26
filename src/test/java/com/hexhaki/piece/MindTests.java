@@ -55,6 +55,7 @@ public final class MindTests {
         sides();
         dread();
         budget();
+        clock();
         cost();
         lines();
         wired();
@@ -392,6 +393,28 @@ public final class MindTests {
             Check.that(paid <= MindBudget.Cost.PATH.perTick(), "no more than its share");
         }
         Check.that(waiting.isEmpty() && now <= 70, "a crowd of 200 is on its way within three and a half seconds: " + now);
+    }
+
+    /** The searches of a tick are timed: a slow one or a slow machine makes fewer of them, and only what was paid for counts. */
+    private static void clock() {
+        MindBudget budget = new MindBudget();
+        long half = MindBudget.MOST_NANOS / 2;
+        Check.that(budget.take(MindBudget.Cost.CHASE, 1), "the first is made");
+        budget.begins(1000L);
+        budget.ends(1000L + half + 1);
+        budget.begins(5000L);
+        budget.ends(5000L + 100 * half);
+        Check.that(budget.take(MindBudget.Cost.CHASE, 1), "what nobody paid for costs nobody anything");
+        budget.begins(0L);
+        budget.ends(half);
+        Check.that(!budget.take(MindBudget.Cost.CHASE, 1), "their time is up before their number is");
+        Check.that(budget.take(MindBudget.Cost.PATH, 1), "the others have their own share");
+        budget.ends(1L << 50);
+        Check.that(budget.take(MindBudget.Cost.PATH, 1), "an end without a beginning counts for nothing");
+        Check.that(budget.take(MindBudget.Cost.CHASE, 2), "the next tick begins anew");
+        budget.waited(12, 50);
+        budget.waited(3, 52);
+        Check.that(budget.delay(52) == 10 && budget.delay(62) == 0 && budget.delay(40) == 0, "the longest wait, less the ticks since");
     }
 
     /** What a step itself costs: next to nothing. */

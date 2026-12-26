@@ -88,6 +88,9 @@ Done: 1 to 5, 7, 8 (1.5.3); 9 and the titles of 6 (1.5.4); the sweep for bugs an
 
 15. (of 1.5.9's release) "the conqueror release does not reflect the gif", "the gif was perfect", "plus on release it should have an
     explosion sound".
+16. "when the Marines are all getting off the ship, you can feel that the server, it lags a bit because of the amount of entities that are
+coming out of the boat and the boat itself. [...] I don't think the body parts exploding is necessary for the lava fruit." (no loose chunks
+in any fruit: 1.6.2; the landing: 1.6.3)
 
 Plan: one release each, in this order: Light (1.5.7), 13 (1.5.8: a spouse who cannot be found comes before any polish), the Conqueror's
 release with 12's two others (1.5.9), Ice (1.6.0), then Gura, Magu,
@@ -109,6 +112,10 @@ from a held release (client/haki/HakiStorm and HakiTint, server/ConquerorRelease
 sounds/piece/release. The charge's own lightning is kept, since it stuns whom it touches), Magu (1.6.2: magu/MaguArt draws magma as a
 liquid (gush), a crust (block, plates; never loose chunks flying: in this world boxes in the air read as parts of bodies), fire and smoke (tongue, roll); a pool looks its ground up once at MaguArt.poolPlace's
 places (client/magu/MaguFx.ground), a burst its floor, none in midair; MaguArt.lump is the clash's and stays as it is (MaguTests.shared),
-MaguSounds.BOOM is what Mera, the warlords, the red dragon and Dreadfall play; whole moves with tools/dev/moves.sh LavaShots).
+MaguSounds.BOOM is what Mera, the warlords, the red dragon and Dreadfall play; whole moves with tools/dev/moves.sh LavaShots), 16 (1.6.3:
+the lag of a Marine landing. A crew and a party come one body at a time (SeaShips.BOARD_EVERY, LandingRules.MUSTER_EVERY); npc/PathPace pays
+for every chase out of mind/MindBudget's CHASE, limited in number and in time (mixin/PathNavigationMixin times the searches), and a crowd
+takes turns (PathPaceTests.crowd); armor/ClothDrape lays a uniform in three kept steps, Cut, Layer and lay (GrandFleetTests.kept: the kept
+picture is the fresh one)).
 A preview shows what the game draws, through the game's own camera and at its own speed: never a picture the game cannot make.
 Open: the rest.

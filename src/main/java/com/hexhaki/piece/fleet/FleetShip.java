@@ -1621,8 +1621,8 @@ public final class FleetShip extends Entity implements GeoAnimatable {
      * pixel of it (at most every 2 seconds).
      */
     void chartTick(ServerLevel level) {
-        if (++this.chartAge % 20 != 0) {
-            return;
+        if (++this.chartAge % 20 != 0 || this.natural && !this.watched()) {
+            return; // (a chart is drawn for whoever is aboard to read: the sea's own ships keep none for nobody)
         }
         double x = this.frame.x;
         double z = this.frame.z;
@@ -1644,6 +1644,16 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             this.chartDrawnX = x;
             this.chartDrawnZ = z;
         }
+    }
+
+    /** Whether a player is aboard her. */
+    private boolean watched() {
+        for (Entity e : this.aboard) {
+            if (e instanceof ServerPlayer) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** The land within Chart.SEE of (x, z) looked at, where the world is loaded: true when her chart changed. */
@@ -1863,7 +1873,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
      * True when she is gone.
      */
     private boolean naturalTick(ServerLevel level) {
-        if (this.crewWanted > 0 && this.age % 20 == 7 && this.solid()) {
+        if (this.crewWanted > 0 && this.age % (this.crew.isEmpty() ? 20 : SeaShips.BOARD_EVERY) == (this.crew.isEmpty() ? 7 : 1) && this.solid()) {
             com.hexhaki.piece.server.SeaShipsServer.crew(level, this);
         }
         if (this.age % 20 != 0) {
@@ -2812,13 +2822,20 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             this.frame.toLocal(target.m_20185_(), target.m_20186_(), target.m_20189_(), g);
             if (chasing) {
                 int goal = nav.nearest(g[0], g[1], g[2], 1.5);
-                if (DeckLead.replan(st.navLead == DeckLead.ABOARD, st.navPath != null, st.navFailed, goal == st.navGoal, now - st.navPlanned)) {
+                if (DeckLead.replan(st.navLead == DeckLead.ABOARD, st.navPath != null, st.navFailed, goal == st.navGoal, now - st.navPlanned)
+                    && com.hexhaki.piece.server.Minds.chase(0, now)) {
                     this.plan(nav, st, mob, l, goal, DeckLead.ABOARD, now);
                 }
-            } else if (st.navLead != DeckLead.SIDE || now - st.navPlanned >= DeckLead.SIDE_PLAN + (mob.m_19879_() & 7)) {
-                // (a crew that sighted their foe together look again a tick or few apart)
+            } else if ((st.navLead != DeckLead.SIDE || now - st.navPlanned >= DeckLead.SIDE_PLAN + (mob.m_19879_() & 7))
+                && com.hexhaki.piece.server.Minds.chase(0, now)) {
+                // (a crew that sighted their foe together look again a tick or few apart; whoever is on the way to the same spot walks on)
                 int from = nav.nearest(l[0], l[1], l[2], 1.0);
-                this.plan(nav, st, mob, l, nav.toward(from, g[0], g[1], g[2]), DeckLead.SIDE, now);
+                int goal = nav.toward(from, g[0], g[1], g[2]);
+                if (st.navLead == DeckLead.SIDE && st.navPath != null && goal == st.navGoal) {
+                    st.navPlanned = now;
+                } else {
+                    this.plan(nav, st, mob, l, goal, DeckLead.SIDE, now);
+                }
             }
             st.navSpeed = CHASE_SPEED;
         } else if (owner != null) {
@@ -3004,7 +3021,8 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         if (goal < 0) {
             return false;
         }
-        if (st.navPath == null || st.navGoal != goal || now - st.navPlanned >= 60) {
+        boolean hopeless = st.navPath == null && st.navFailed && st.navGoal == goal && now - st.navPlanned < DeckLead.REPLAN_LEAST;
+        if (!hopeless && (st.navPath == null || st.navGoal != goal || now - st.navPlanned >= DeckLead.REPLAN_MOST)) {
             this.plan(nav, st, mob, l, goal, DeckLead.NONE, now);
             st.navSpeed = POST_SPEED;
         }
@@ -3014,7 +3032,9 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     /** A path over her graph for a mob from where it stands (her frame) to a node, or none. */
     void plan(DeckNav nav, DeckState st, Mob mob, double[] l, int goal, int lead, long now) {
         int from = nav.nearest(l[0], l[1], l[2], 1.0);
+        com.hexhaki.piece.server.Minds.searches(true);
         st.navPath = from < 0 || goal < 0 ? null : nav.path(from, goal);
+        com.hexhaki.piece.server.Minds.searches(false);
         st.navFailed = st.navPath == null;
         st.navOf = nav;
         st.navIndex = 0;

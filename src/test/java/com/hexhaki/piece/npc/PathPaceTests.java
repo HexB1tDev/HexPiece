@@ -49,7 +49,72 @@ public final class PathPaceTests {
         PathPace slow = new PathPace();
         Check.that(slow.due(100, 1, 2, 1.0, 10) && !slow.due(109, 3, 4, 1.0, 10) && slow.due(110, 3, 4, 1.0, 10), "the least gap holds");
         Check.that(slow.due(5, 3, 4, 1.0, 10), "a clock set back is followed");
+        // no way there: once in LOST ticks although the foe moves about, and at its own pace again once there is one
+        PathPace roof = new PathPace();
+        int tries = 0;
+        for (long t = 0; t < 240; t++) {
+            if (roof.due(t, 1, t, 4.0, PathPace.NEAR)) {
+                roof.found(true);
+                tries++;
+            }
+        }
+        Check.that(tries == 240 / PathPace.LOST, "a foe out of reach is looked for less often: " + tries);
+        roof.found(false);
+        Check.that(roof.due(240 + PathPace.NEAR, 1, 999, 4.0, PathPace.NEAR), "and as ever once there is a way");
+
+        // one that waited, then went about something else, comes back as one that has only just asked: nobody is held up for it
+        PathPace back = new PathPace();
+        Check.that(!back.served(10, false, 0) && back.waited(14) == 4 && !back.served(30, false, 0) && back.waited(31) == 21, "its wait is counted");
+        Check.that(back.waited(2000) == 0 && !back.served(2000, false, 0) && back.waited(2003) == 3, "and forgotten once it asks no more");
+        Check.that(back.served(2003, true, 0) && back.waited(2010) == 0, "and over once it is served");
+
+        // alone, nothing is ever waited for; a landing party keeps close to its own pace; a crowd takes turns, none left out
+        Check.that(crowd(1, 1) == PathPace.NEAR, "one alone at its own pace");
+        int party = crowd(26, 1);
+        Check.that(party <= 16, "26 after one foe: none waits long for its turn: " + party);
+        int many = crowd(200, 1);
+        Check.that(many <= 130, "200 of them take turns: " + many);
+        int beats = crowd(200, 5);
+        Check.that(beats <= 140, "also where each asks only on its own beat: " + beats);
         Check.done("PathPaceTests");
+    }
+
+    /** {@code n} creatures after a running foe on one budget, each asking every {@code every} ticks: the longest any goes without a search, once settled. */
+    static int crowd(int n, int every) {
+        com.hexhaki.piece.mind.MindBudget budget = new com.hexhaki.piece.mind.MindBudget();
+        PathPace[] paces = new PathPace[n];
+        long[] last = new long[n];
+        for (int i = 0; i < n; i++) {
+            paces[i] = new PathPace();
+        }
+        int worst = 0;
+        int forced = 0;
+        for (long now = 0; now < 1200; now++) {
+            int searches = 0;
+            for (int i = 0; i < n; i++) {
+                if (now % every != i % every || !paces[i].ripe(now, i, now, 4.0, PathPace.NEAR)) {
+                    continue;
+                }
+                int waited = paces[i].waited(now);
+                budget.waited(waited, now);
+                boolean left = budget.take(com.hexhaki.piece.mind.MindBudget.Cost.CHASE, now);
+                if (paces[i].served(now, left, budget.delay(now))) {
+                    paces[i].made(now, i, now);
+                    searches++;
+                    forced += left ? 0 : 1;
+                    if (now > 300) {
+                        worst = Math.max(worst, (int) (now - last[i]));
+                    }
+                    last[i] = now;
+                }
+            }
+            Check.that(searches <= com.hexhaki.piece.mind.MindBudget.Cost.CHASE.perTick(), "no tick pays for a crowd: " + searches);
+        }
+        for (int i = 0; i < n; i++) {
+            Check.that(1200 - last[i] <= 200, "none is forgotten");
+        }
+        System.out.println(n + " after one foe, asking every " + every + ": the longest without a search " + worst + " ticks, " + forced + " past the budget");
+        return worst;
     }
 
     static int searches(int ticks, double distance, boolean moving) {

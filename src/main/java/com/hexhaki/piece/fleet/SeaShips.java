@@ -179,6 +179,9 @@ public final class SeaShips {
         return tier <= 1 ? 3 : tier == 2 ? 5 : 10;
     }
 
+    /** Every how many ticks one of her crew comes aboard, until all are: never a whole crew in one tick. */
+    public static final int BOARD_EVERY = 2;
+
     /** Her crew's captain: one in the biggest, an officer in the middling, none in the smallest. */
     public static int officers(int tier) {
         return tier <= 1 ? 0 : 1;

@@ -164,6 +164,9 @@ public final class LandingServer {
         Gangway gangway;
         final List<Man> men = new ArrayList<>();
         final List<Squad> squads = new ArrayList<>();
+        /** How many of the party have been called to her deck, and the spots taken there. */
+        int called;
+        final List<Integer> taken = new ArrayList<>();
         /** Where they came ashore. */
         double[] foot;
         long next;
@@ -438,7 +441,8 @@ public final class LandingServer {
         if (!s.mustered) {
             l.nearer = now; // her crew is still going to its posts
         }
-        if (l.men.isEmpty() && s.mustered) {
+        boolean all = l.called >= LandingRules.party(l.heat);
+        if (!all && s.mustered && now % LandingRules.MUSTER_EVERY == 0L) {
             musters(level, l);
         }
         double dx = l.place.x() - s.frame.x;
@@ -453,7 +457,7 @@ public final class LandingServer {
             s.motion.sails = 0;
             s.motion.anchored = true;
             s.adrift = true;
-            if (s.motion.still()) {
+            if (s.motion.still() && all) {
                 l.gangway = gangway(level, s, l.place.side());
                 if (l.gangway == null) {
                     castOff(l);
@@ -483,7 +487,11 @@ public final class LandingServer {
         }
     }
 
-    /** Her Marines stand to on the landward side of her deck, two rows of them along her rail, the first squad's leader by the gangway. */
+    /**
+     * The next of her Marines stands to on the landward side of her deck, two rows of them along her rail, the first squad's leader by the
+     * gangway. One at a time (LandingRules.MUSTER_EVERY): a party made in a single tick held up the world, and every game near it had to
+     * dress all of them in one frame.
+     */
     private static void musters(ServerLevel level, Landing l) {
         FleetShip s = l.ship;
         DeckNav nav = DeckNav.of(s.type);
@@ -493,40 +501,35 @@ public final class LandingServer {
         RandomSource random = level.m_213780_();
         FightingStyle[] styles = SeaRules.styles(Faction.MARINE);
         int side = l.place.side();
-        List<Integer> taken = new ArrayList<>();
-        double[] w = new double[3];
-        for (int i = 0; i < LandingRules.party(l.heat); i++) {
-            int node = -1;
-            for (int k = 0; k < 40 && node < 0; k++) {
-                int row = (i + k) % 2;
-                double z = ((i + k) / 2 + 1) / 2 * 1.25 * (((i + k) / 2) % 2 == 0 ? 1 : -1);
-                double x = side * (s.type.halfWidth(z, s.type.deckY) - 1.7 - row * 1.15);
-                int at = nav.nearest(x, s.type.deckY, z, 0.5);
-                node = at < 0 || !nav.firm[at] || Math.abs(nav.ny[at] - s.type.deckY) > 0.6 || crowded(nav, taken, at) ? -1 : at;
-            }
-            if (node < 0) {
-                continue;
-            }
-            s.frame.toWorld(nav.nx[node], nav.ny[node] + 0.01, nav.nz[node], w);
-            SeaFighter body = com.hexhaki.piece.PieceEntities.MARINE.get().m_20615_(level);
-            if (body == null) {
-                return;
-            }
-            double[] out = new double[3];
-            s.frame.vecToWorld(side, 0.0, 0.0, out);
-            float yaw = (float) Math.toDegrees(Math.atan2(-out[0], out[2]));
-            body.m_7678_(w[0], w[1], w[2], yaw, 0.0F);
-            body.m_5616_(yaw);
-            body.setup(SeaRules.look(LandingRules.rank(l.heat, i), random.m_188503_(16)), styles[random.m_188503_(styles.length)]);
-            body.getPersistentData().m_128359_(SeaShipsServer.CREW, s.m_20148_().toString());
-            Man m = enlist(l, body, i / LandingRules.SQUAD, new double[] {nav.nx[node], nav.ny[node], nav.nz[node], yaw});
-            level.m_7967_(body);
-            MEN.put(body.m_19879_(), m);
-            s.crew.add(body.m_20148_());
-            s.officers.add(body.m_20148_()); // (none of them mans a gun: her own crew does)
-            body.drill(SeaFighter.STANDS);
-            taken.add(node);
+        int i = l.called++;
+        int node = -1;
+        for (int k = 0; k < 40 && node < 0; k++) {
+            int row = (i + k) % 2;
+            double z = ((i + k) / 2 + 1) / 2 * 1.25 * (((i + k) / 2) % 2 == 0 ? 1 : -1);
+            double x = side * (s.type.halfWidth(z, s.type.deckY) - 1.7 - row * 1.15);
+            int at = nav.nearest(x, s.type.deckY, z, 0.5);
+            node = at < 0 || !nav.firm[at] || Math.abs(nav.ny[at] - s.type.deckY) > 0.6 || crowded(nav, l.taken, at) ? -1 : at;
         }
+        SeaFighter body = node < 0 ? null : com.hexhaki.piece.PieceEntities.MARINE.get().m_20615_(level);
+        if (body == null) {
+            return; // no room left on her deck for one more
+        }
+        double[] w = new double[3];
+        s.frame.toWorld(nav.nx[node], nav.ny[node] + 0.01, nav.nz[node], w);
+        double[] out = new double[3];
+        s.frame.vecToWorld(side, 0.0, 0.0, out);
+        float yaw = (float) Math.toDegrees(Math.atan2(-out[0], out[2]));
+        body.m_7678_(w[0], w[1], w[2], yaw, 0.0F);
+        body.m_5616_(yaw);
+        body.setup(SeaRules.look(LandingRules.rank(l.heat, i), random.m_188503_(16)), styles[random.m_188503_(styles.length)]);
+        body.getPersistentData().m_128359_(SeaShipsServer.CREW, s.m_20148_().toString());
+        Man m = enlist(l, body, i / LandingRules.SQUAD, new double[] {nav.nx[node], nav.ny[node], nav.nz[node], yaw});
+        level.m_7967_(body);
+        MEN.put(body.m_19879_(), m);
+        s.crew.add(body.m_20148_());
+        s.officers.add(body.m_20148_()); // (none of them mans a gun: her own crew does)
+        body.drill(SeaFighter.STANDS);
+        l.taken.add(node);
     }
 
     private static boolean crowded(DeckNav nav, List<Integer> taken, int at) {
@@ -1095,7 +1098,7 @@ public final class LandingServer {
         }
         if (off > 5.0 || off > 1.4 && now - m.nearer > 40L) {
             body.drill(SeaFighter.MARCHES);
-            if (now % 5L == Math.floorMod(body.m_19879_(), 5) && Minds.take(MindBudget.Cost.PATH, now)) {
+            if (now % 5L == Math.floorMod(body.m_19879_(), 5)) {
                 m.pace.go(body, at[0], at[1], at[2], speed(body, Column.PACE * 1.7), now, 20);
                 m.off = off;
             }

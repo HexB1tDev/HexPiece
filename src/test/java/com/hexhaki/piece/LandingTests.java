@@ -13,6 +13,7 @@ package com.hexhaki.piece;
 import com.hexhaki.piece.fleet.DeckMover;
 import com.hexhaki.piece.fleet.FleetShip;
 import com.hexhaki.piece.fleet.Frame;
+import com.hexhaki.piece.fleet.SeaShips;
 import com.hexhaki.piece.fleet.ShipType;
 import com.hexhaki.piece.fleet.ShipTypes;
 import com.hexhaki.piece.landing.Berth;
@@ -343,7 +344,15 @@ public final class LandingTests {
         Check.that(wanted.contains("LandingServer.consider(level, player, island, here, now)") && !wanted.contains("SeaSpawner.place"),
             "more Marines come by ship: none is put down anywhere");
         Check.that(server.contains("Arrivals.hidden(level, player") && server.contains("Arrivals.unseen(level, x, z, WantedRules.NEAR)"), "on foot only out of everybody's sight");
-        Check.that(server.split("Minds.take\\(MindBudget.Cost.PATH, now\\)", -1).length >= 6, "every search for a way asks the budget");
+        Check.that(server.split("Minds.take\\(MindBudget.Cost.PATH, now\\)", -1).length >= 5
+            && Files.readString(SRC.resolve("npc/PathPace.java")).contains("Minds.chase(this.waited(now), now)"), "every search for a way asks the budget");
+        // a party and a crew come one at a time, all of them before her gangway goes down
+        Check.that(server.contains("!all && s.mustered && now % LandingRules.MUSTER_EVERY == 0L") && server.contains("s.motion.still() && all")
+            && server.contains("int i = l.called++;"), "a landing party is never made in one tick");
+        String sea = Files.readString(SRC.resolve("server/SeaShipsServer.java"));
+        Check.that(sea.contains("s.crewWanted--;") && !sea.contains("i < s.crewWanted"), "nor a ship's crew");
+        Check.that(LandingRules.party(5) * LandingRules.MUSTER_EVERY + (SeaShips.crew(3) + SeaShips.officers(3)) * SeaShips.BOARD_EVERY <= 60,
+            "all of them aboard within three seconds");
         Check.that(!server.contains("m_5624_("), "nobody is told where the player is");
         Check.that(fighter.indexOf("LandingServer.drives(this, level, now)") < fighter.indexOf("if (this.foe != null && (!this.foe.m_6084_()"), "over the gangway first, whatever else");
         Check.that(fighter.contains("!com.hexhaki.piece.server.LandingServer.marked(this)"), "nobody else calls them away");

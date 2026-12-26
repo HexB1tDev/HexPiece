@@ -75,6 +75,9 @@ public final class LandingRules {
         return new int[] {0, 4, 5, 10, 10, 15}[Math.max(0, Math.min(5, level))];
     }
 
+    /** Every how many ticks one of them stands to on her deck, until all do: never the whole party in one tick. */
+    public static final int MUSTER_EVERY = 2;
+
     /** The rank of the {@code i}th of the party: each squad's leader an officer, the first a captain from the fourth level on. */
     public static int rank(int level, int i) {
         if (i % SQUAD != 0) {
