@@ -240,6 +240,11 @@ public final class Homefront {
         mob.getPersistentData().m_128365_(WAITS, at);
     }
 
+    /** {@code mob} waits about where it stands. */
+    static void waitsHere(Mob mob) {
+        anchor(mob, mob.m_20185_(), mob.m_20186_(), mob.m_20189_());
+    }
+
     /** One of the family's own beat, every five seconds: written down where they are, and kept about where they were left. */
     public static void beat(PathfinderMob body, ServerLevel level, long now) {
         if (FamilyRoll.owner(body) == null) {
@@ -474,13 +479,26 @@ public final class Homefront {
     /** {@code mob} set on its feet at (x, y, z), or beside it where there is room ({@code turn}: a side of its own to begin at). */
     static void put(Mob mob, ServerLevel level, double x, double y, double z, int turn) {
         double[] at = room(mob, level, x, y, z, turn);
+        set(mob, at == null ? new double[] {x, y, z} : at);
+    }
+
+    /** The same, only where there is room for it; false: there is none, and it stays where it is. */
+    static boolean fits(Mob mob, ServerLevel level, double x, double y, double z, int turn) {
+        double[] at = room(mob, level, x, y, z, turn);
+        if (at != null) {
+            set(mob, at);
+        }
+        return at != null;
+    }
+
+    private static void set(Mob mob, double[] at) {
         mob.m_6021_(at[0], at[1], at[2]);
         mob.m_20334_(0.0, 0.0, 0.0);
         mob.f_19789_ = 0.0F;
         mob.m_21573_().m_26573_();
     }
 
-    /** Where there is room for {@code mob} at (x, y, z) or a step beside it, with a floor under it; the very spot if there is none. */
+    /** Where there is room for {@code mob} at (x, y, z) or a step beside it, with a floor under it; null if there is none. */
     private static double[] room(Mob mob, ServerLevel level, double x, double y, double z, int turn) {
         double w = mob.m_20205_() / 2.0;
         for (int i = 0; i < 12; i++) {
@@ -496,7 +514,7 @@ public final class Homefront {
                 }
             }
         }
-        return new double[] {x, y, z};
+        return null;
     }
 
     // ------------------------------------------------------------------------------------------------------ frightened
@@ -804,7 +822,7 @@ public final class Homefront {
         boolean here = !hot && !warm && !FamilyServer.partnerOf(mob).isEmpty() && player.m_20096_() && Decks.aboard(player) == null
             && !house(player, Homeward.AT_HOME / 2.0);
         return (goes ? SeaTalk.Context.GOES : 0) | (hot && !home ? SeaTalk.Context.HOT : 0) | (warm ? SeaTalk.Context.WARM : 0)
-            | (here ? SeaTalk.Context.HERE : 0);
+            | (here ? SeaTalk.Context.HERE : 0) | Ashore.offered(player, npc);
     }
 
     /** Whether {@code npc} keeps by the player because the island is hot for them: that is what it speaks of first. */

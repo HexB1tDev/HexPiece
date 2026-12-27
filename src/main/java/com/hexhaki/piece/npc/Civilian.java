@@ -403,7 +403,9 @@ public class Civilian extends PathfinderMob implements Wed, Bathes {
         if (!(level.m_46003_(java.util.UUID.fromString(player)) instanceof ServerPlayer leads) || !leads.m_6084_() || leads.m_5833_()) {
             return false;
         }
-        Heels.step(this, this.pace, leads, now);
+        if (!com.hexhaki.piece.server.Ashore.walks(this, leads, level, now)) {
+            Heels.step(this, this.pace, leads, now);
+        }
         return true;
     }
 
@@ -554,6 +556,11 @@ public class Civilian extends PathfinderMob implements Wed, Bathes {
         }
         if (com.hexhaki.piece.server.HakiAwe.drives(this, level, now)) {
             this.marvels = null; // a Conqueror's Haki has gone through it
+            return;
+        }
+        if (com.hexhaki.piece.server.Ashore.shelters(this, level, now)) {
+            this.talkWith = null; // out of a guardian's hall, by the stair
+            this.marvels = null;
             return;
         }
         if (com.hexhaki.piece.server.Bonds.drives(this, level, now)) {

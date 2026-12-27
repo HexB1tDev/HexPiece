@@ -45,6 +45,16 @@ public final class Scene {
         return new double[] {a[0], VaultPlan.LEVEL[i] + y, a[1] + VaultPlan.CZ};
     }
 
+    /** Where those who came along stand in a chamber while its trial is on ({x, z}), and at the foot of the stair while the guardian fights. */
+    private static final double[][] DOOR = {{-2, -2}, {2, -2}, {-4, -2}, {4, -2}, {-6, -2}, {6, -2}};
+    private static final double[][] STAIR = {{-1, -3}, {1, -3}, {0, -5}, {-1, -7}, {1, -7}, {0, -9}};
+
+    /** Where the {@code k}-th of them stands, by the vault's own place: in chamber {@code part} (0 to 2), or out of the guardian's hall (3). */
+    public static double[] waits(int part, int k) {
+        double[] at = part < 3 ? DOOR[Math.floorMod(k, DOOR.length)] : STAIR[Math.floorMod(k, STAIR.length)];
+        return part < 3 ? room(part, at[0], 0.0, at[1]) : new double[] {at[0], VaultPlan.HALL, VaultPlan.CZ - VaultPlan.HALF + at[1]};
+    }
+
     /** Where (x, y, z) of the vault lies in chamber {@code i}'s own place. */
     public static double[] inRoom(int i, double x, double y, double z) {
         double[] a = turn(4 - VaultPlan.quarter(i) & 3, x, z - VaultPlan.CZ);

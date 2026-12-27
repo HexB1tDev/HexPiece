@@ -54,7 +54,7 @@ public class Child extends PathfinderMob implements Acts {
     /** How many looks: the first half daughters'. */
     public static final int LOOKS = 12;
     static final double HEALTH = 20.0;
-    static final double SPEED = 0.3;
+    public static final double SPEED = 0.3;
     /** How far it goes for one who struck its parent, how close it strikes, how often (ticks). */
     static final double DEFEND = 20.0;
     static final double REACH = 2.4;
@@ -526,6 +526,11 @@ public class Child extends PathfinderMob implements Acts {
             this.marvels = null; // a Conqueror's Haki: its parent's, or a stranger's
             return;
         }
+        if (age.walks() && com.hexhaki.piece.server.Ashore.shelters(this, level, now)) {
+            this.talkWith = null; // out of a guardian's hall, by the stair
+            this.marvels = null;
+            return;
+        }
         LivingEntity foe = this.foe(parent);
         if (foe != null) {
             this.fear().calm(now);
@@ -565,7 +570,9 @@ public class Child extends PathfinderMob implements Acts {
         }
         this.talkWith = null;
         if (parent != null && this.following()) {
-            Heels.step(this, this.pace, parent, now);
+            if (!com.hexhaki.piece.server.Ashore.walks(this, parent, level, now)) {
+                Heels.step(this, this.pace, parent, now);
+            }
             return;
         }
         if (now >= this.nextWander && this.m_21573_().m_26571_()) {

@@ -642,7 +642,12 @@ Ships are never sold: they are built. Each part is made at a crafting table, and
   right clicking sets it down, and right clicking a bed tucks it in.
 - **A bed for every child.** Put down a single bed, with no other bed beside it, and a child takes it for its own the moment it is born. At
   night they go to it by themselves.
-- **"Follow me."** and **"Stop following me."** are always in the talk with your partner and your children.
+- **"Follow me."** and **"Stop following me."** are always in the talk with your partner and your children. **"Everyone, come with me!"** and
+  **"Everyone, wait here."** ask all of them who are near at once.
+- **Ashore together.** They walk beside you, not behind you: your partner at your shoulder, the children close by, and now and then one of
+  them runs ahead and waits for you. Where you stop, they look about. Each of the 46 ancient places has them talking, and in a vault they wait by the
+  door of a trial, out of your way: when you get no further for a while, one of them points at what to do next. Nothing a vault's guardian
+  does can hurt them. Back on the deck of the ship they live on, they go about their day again.
 
 **Your powers never hurt them.** Your partner, your children and everyone living aboard your ship are safe from everything you do: your
 moves, your blades and your Conqueror's Haki pass them by. They are proud of it: your partner presses both hands to the heart, your

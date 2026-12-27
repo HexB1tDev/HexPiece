@@ -1278,6 +1278,9 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
         if (leader == null || !this.following) {
             return false;
         }
+        if (com.hexhaki.piece.server.FamilyServer.partnerOf(this).equals(this.leader) && com.hexhaki.piece.server.Ashore.walks(this, leader, level, now)) {
+            return true; // the player's own partner walks with them
+        }
         double distance = Math.sqrt(leader.m_20280_(this));
         if (distance > FOLLOW_CATCH_UP) {
             this.m_6021_(leader.m_20185_() + (this.m_217043_().m_188500_() - 0.5) * 3.0, leader.m_20186_(),

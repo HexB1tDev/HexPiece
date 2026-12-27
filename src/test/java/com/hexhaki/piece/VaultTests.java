@@ -187,6 +187,7 @@ public final class VaultTests {
             Check.that(deepest(seen) == i, of + "eye " + i + " shuts off what lies under it, and nothing over it: " + where);
             int[] in = VaultPlan.of(i, 0, 0, -2);
             Check.that(reached(seen, in[0], in[1], in[2]), of + "the chamber of eye " + i + " is walked into");
+            waits(w, seen, i, of);
             pieces(w, seen, plan, i, of);
             // back up again from the lowest floor of what is open
             VaultPlan.opening(i).forEach(w::open);
@@ -197,6 +198,7 @@ public final class VaultTests {
         Set<Long> seen = w.walk();
         Check.that(deepest(seen) == 3, of + "the gate leads to the guardian, and no farther: " + where);
         Check.that(reached(seen, 0, VaultPlan.HALL, VaultPlan.CZ + 8), of + "his hall is walked into");
+        waits(w, seen, 3, of);
         VaultPlan.hoard().forEach(w::open);
         seen = w.walk();
         Check.that(deepest(seen) == 4 && reached(seen, 0, VaultPlan.HALL, VaultPlan.CZ + VaultPlan.HALF + 8), of + "what he guards is walked into");
@@ -269,6 +271,25 @@ public final class VaultTests {
         }
         int[] far = VaultPlan.of(i, 0, 0, -VaultPlan.DEEP + 1);
         Check.that(reached(seen, far[0], far[1], far[2]), of + "the far wall of chamber " + i + " is reached");
+    }
+
+    /** Where those who came along wait: on firm ground that is walked to, by the door of a chamber, out of the guardian's hall, nobody in another's place. */
+    private static void waits(Walk w, Set<Long> seen, int part, String of) {
+        List<double[]> all = new ArrayList<>();
+        for (int k = 0; k < 6; k++) {
+            double[] p = Scene.waits(part, k);
+            int x = (int) Math.round(p[0]);
+            int y = (int) Math.round(p[1]);
+            int z = (int) Math.round(p[2]);
+            Check.that(reached(seen, x, y, z) && w.fills(x, y, z) < 2 && w.fills(x, y + 1, z) == 0 && w.fills(x, y - 1, z) == 2, of + "one waits on firm ground in part " + part + ", place " + k + ": "
+                + w.at(x, y, z) + " on " + w.at(x, y - 1, z));
+            Check.that(VaultPlan.part(p[0], p[1] + 0.2, p[2]) == part, of + "and in the part they are in: " + part + ", place " + k);
+            Check.that(part < 3 || p[2] < VaultPlan.CZ - VaultPlan.HALF - 1, of + "out of the hall itself");
+            for (double[] o : all) {
+                Check.that(Math.hypot(o[0] - p[0], o[2] - p[2]) > 1.5, of + "nobody waits in another's place");
+            }
+            all.add(p);
+        }
     }
 
     private static void light(Carving c, String of) {

@@ -65,6 +65,12 @@ Done:
   is left, the find with it. Pictures: tools/dev/lie.sh (-Dwhat=ONCE is how 2.0.8 left it). The vaults' seal: mixin/LevelMixin with server/Seals. Kingbreaker's wind-up and the
   portraits: client/npc/KingPoses, fist_gather, fist_hold, fist_throw. Tests: RuinTests, VaultTests, FistTests, TalkTests.
 
+- 6 (2.1.0). The family ashore: family/Stroll (pure) has every place of a walk (at the shoulders, behind the grown, a child running ahead and waiting, a sector each where the
+  player stands), server/Ashore carries it out for npc/Civilian, npc/Child and a partner who is a SeaFighter; aboard and in the saddle npc/Heels as before. Nobody is sent where there
+  is nothing to stand on. "Everyone, come with me!" and "Everyone, wait here." are SeaTalk's ALL_COME and ALL_WAIT. What they say: talk/ashore.txt, read by npc/ShipLines (every find
+  of ruin/Find, a relic, a trial, the guardian, a rest). In a vault they wait at vault/Scene.waits and give hints (vault/Hints, pure, always true) after 60 seconds without
+  progress, then every 45. Tests: AshoreTests, VaultTests. Pictures: tools/dev/stroll.sh.
+
 Came in on 2026-12-27 while playing 2.0.8 (all of it done in 2.0.9):
 8. The Bajrang Gun: "never destroys blocks in the sea, no matter what [...] a major lag problem [...] It interacts with ships and deals a ridiculous amount of damage if anything is caught
    underneath, but no destruction in the sea. [...] Not on the bottom of the sea and not the [...] sea itself." Picture: bajrang-sea-hole.jpg.

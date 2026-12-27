@@ -360,6 +360,11 @@ public final class ShipFamily {
                 "tell one of them to change ships, or press Move in on this one's Ship page");
         }
         List<Mob> hers = hers(ship, level);
+        if (ownerAboard) {
+            Ashore.aboard(ship, owner, hers, now);
+        } else if (owner != null && Decks.aboard(owner) == null) {
+            Ashore.ashore(owner);
+        }
         for (Mob mob : hers) {
             if (mob.getPersistentData().m_128471_(LEAVING) && owner != null && !ownerAboard && owner.m_9236_() == level && owner.m_20096_()
                 && owner.m_20202_() == null && Decks.aboard(owner) == null && owner.m_20280_(mob) <= ShipLife.ASHORE * ShipLife.ASHORE) {

@@ -1064,8 +1064,11 @@ public final class RuinServer {
         long island = Islands.of((long) is[6], (long) is[7]);
         Saved saved = saved(level);
         for (OldWorld.Site s : saved.islands.getOrDefault(island, List.of())) {
-            if (s.state != OldWorld.STANDS || s.away(player.m_20185_(), player.m_20189_()) > (s.find.great() ? FOUND_GREAT : FOUND_SMALL)
-                || !saved.found.computeIfAbsent(player.m_20148_(), id -> new LinkedHashSet<>()).add(key(island, s.find))) {
+            if (s.state != OldWorld.STANDS || s.away(player.m_20185_(), player.m_20189_()) > (s.find.great() ? FOUND_GREAT : FOUND_SMALL)) {
+                continue;
+            }
+            Ashore.found(player, s.find.key(), key(island, s.find)); // whoever walks with them has something to say of it
+            if (!saved.found.computeIfAbsent(player.m_20148_(), id -> new LinkedHashSet<>()).add(key(island, s.find))) {
                 continue;
             }
             saved.m_77762_();

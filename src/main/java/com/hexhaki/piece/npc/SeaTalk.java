@@ -158,7 +158,10 @@ public final class SeaTalk {
         /** Out of danger (server/Homefront): they run home; the whole family does; and which place that is. */
         GO_HOME("Go home, quick!"),
         ALL_HOME("Everyone, go home!"),
-        SET_HOME("This is our home now.");
+        SET_HOME("This is our home now."),
+        /** The partner and the children all at once (server/Ashore): along with the player, or to wait where they are. */
+        ALL_COME("Everyone, come with me!"),
+        ALL_WAIT("Everyone, wait here.");
 
         /** How many subjects a page has room for, and how many answers. */
         public static final int ASKS = 6;
@@ -267,7 +270,9 @@ public final class SeaTalk {
         /** A conversation: its pages are the server's (server/DialogueServer). */
         TALK,
         /** They go home, or everybody of the player's does; this is home from now on (server/Homefront). */
-        GO_HOME, ALL_HOME, SET_HOME
+        GO_HOME, ALL_HOME, SET_HOME,
+        /** All of the player's own come along, or wait (server/Ashore). */
+        ALL_COME, ALL_WAIT
     }
 
     /**
@@ -285,6 +290,9 @@ public final class SeaTalk {
         public static final int HOT = 8;
         public static final int HERE = 16;
         public static final int WARM = 32;
+        /** Added to it as well: there are others of the family near to ask along with them; two and more walk with the player. */
+        public static final int COME = 64;
+        public static final int WAIT = 128;
 
         /** Of living aboard: 0 nothing, 1 to come and live aboard, 2 to live ashore again, 3 that or to move to the player's other ship. */
         public int berth() {
@@ -551,6 +559,7 @@ public final class SeaTalk {
             if (walks) {
                 out.add(Choice.TEACH);
                 out.add(c.following() ? Choice.STAY : Choice.FOLLOW);
+                together(c, out);
             }
             home(c, out);
             out.add(Choice.LEAVE);
@@ -563,6 +572,7 @@ public final class SeaTalk {
             out.add(Choice.NEWS);
             out.add(Choice.KIND_WORD);
             out.add(c.following() ? Choice.STAY : Choice.FOLLOW);
+            together(c, out);
             home(c, out);
             out.add(Choice.LEAVE);
             return out;
@@ -597,6 +607,7 @@ public final class SeaTalk {
         }
         if (c.family().partner() && !c.ally()) {
             out.add(c.following() ? Choice.STAY : Choice.FOLLOW);
+            together(c, out);
         }
         if (c.speaker() != Speaker.CIVILIAN && c.sameSide()) {
             if (c.ally()) {
@@ -635,6 +646,15 @@ public final class SeaTalk {
         }
         out.add(Choice.LEAVE);
         return out;
+    }
+
+    /** All of the family at once: along with the player, or to wait. */
+    private static void together(Context c, List<Choice> out) {
+        if ((c.home() & Context.COME) != 0) {
+            out.add(Choice.ALL_COME);
+        } else if ((c.home() & Context.WAIT) != 0) {
+            out.add(Choice.ALL_WAIT);
+        }
     }
 
     /** To live aboard the player's ship, or ashore again (what {@code home} allows: server/ShipFamily.offered). */
@@ -715,6 +735,10 @@ public final class SeaTalk {
         }
         if (choice == Choice.GO_HOME || choice == Choice.ALL_HOME) {
             return new Reply("", 0, !c.goes() ? Effect.NONE : choice == Choice.GO_HOME ? Effect.GO_HOME : Effect.ALL_HOME); // (their words: Homefront)
+        }
+        if (choice == Choice.ALL_COME || choice == Choice.ALL_WAIT) {
+            boolean may = (c.home() & (choice == Choice.ALL_COME ? Context.COME : Context.WAIT)) != 0;
+            return new Reply("", 0, !may ? Effect.NONE : choice == Choice.ALL_COME ? Effect.ALL_COME : Effect.ALL_WAIT); // (their words: Ashore)
         }
         if (choice == Choice.SET_HOME) {
             return new Reply("", 0, (c.home() & Context.HERE) != 0 ? Effect.SET_HOME : Effect.NONE);

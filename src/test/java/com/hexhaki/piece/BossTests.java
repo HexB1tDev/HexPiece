@@ -954,6 +954,7 @@ public final class BossTests {
         Map.entry("npc/Wits.java", "a fighter of the sea, by its own judgement"),
         Map.entry("server/ChildBeds.java", "a player's children in their own beds"),
         Map.entry("npc/Heels.java", "a child or a partner told to follow, brought back to the side of the player they keep by"),
+        Map.entry("server/Ashore.java", "a partner or a child walking with their player, each asking for itself (AshoreTests: nobody else does)"),
         Map.entry("server/CarryServer.java", "a partner in the player's own arms"),
         Map.entry("server/DialogueServer.java", "a partner, child, shipmate or friend who stands still to talk"),
         Map.entry("server/DanceServer.java", "the player's own partner, in a dance with them"),

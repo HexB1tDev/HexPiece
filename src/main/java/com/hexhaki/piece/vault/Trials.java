@@ -94,6 +94,11 @@ public final class Trials {
         private Kings() {
         }
 
+        /** What lies the way {@code to}, as the words have it. */
+        static String sun(int to) {
+            return SUN[to];
+        }
+
         static int[] solution(long seed) {
             Random r = new Random(seed * 31L + 5L);
             int[] at = new int[4];

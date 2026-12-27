@@ -136,7 +136,7 @@ public final class SeaTalkView {
         return switch (choice) {
             case NEWS, TOPIC_1, TOPIC_2, TOPIC_3, TOPIC_4, TOPIC_5, TOPIC_6, ADVICE -> Kind.ASK;
             case INVITE -> Kind.CREW;
-            case FOLLOW, STAY, PART, PICK_UP -> Kind.GO;
+            case FOLLOW, STAY, PART, PICK_UP, ALL_COME, ALL_WAIT -> Kind.GO;
             case LEAVE -> Kind.LEAVE;
             case BACK -> Kind.BACK;
             case INSULT -> Kind.CRUEL;

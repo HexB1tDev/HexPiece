@@ -275,6 +275,12 @@ public final class AweShots {
         to.alpha = 1.0;
         more.accept(to);
         BufferedImage out = to.image();
+        words(out, to, words, w, h);
+        return out;
+    }
+
+    /** What is said, in the release's bubbles over the heads: {x, y, z, words} each. */
+    static void words(BufferedImage out, People.Canvas to, List<Object[]> words, int w, int h) {
         Graphics2D g = out.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g.setFont(new Font("SansSerif", Font.BOLD, 11));
@@ -308,6 +314,5 @@ public final class AweShots {
             }
         }
         g.dispose();
-        return out;
     }
 }

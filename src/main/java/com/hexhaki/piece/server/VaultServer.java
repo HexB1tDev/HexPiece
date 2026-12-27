@@ -31,6 +31,7 @@ import com.hexhaki.piece.vault.Colossus;
 import com.hexhaki.piece.vault.Nook;
 import com.hexhaki.piece.vault.Relic;
 import com.hexhaki.piece.vault.RelicItem;
+import com.hexhaki.piece.vault.Hints;
 import com.hexhaki.piece.vault.Scene;
 import com.hexhaki.piece.vault.Show;
 import com.hexhaki.piece.vault.Trials;
@@ -119,6 +120,11 @@ public final class VaultServer {
         /** Until when the drum plays, the plates are shown or a king turns. */
         long busy;
         boolean attended;
+        /** How near the trial that is on has been to its end, since when nobody has got any nearer, and how often somebody has had a hint to give. */
+        int nearest = Integer.MAX_VALUE;
+        long stuck;
+        int hints;
+        int hinted = -1;
 
         Vault(RuinServer.Standing of, VaultState state) {
             this.island = of.island();
@@ -233,6 +239,78 @@ public final class VaultServer {
     private static boolean in(Vault v, int i, Entity who) {
         double[] p = inRoom(v, i, who);
         return Math.abs(p[0]) < VaultPlan.ROOM + 0.6 && p[2] < 0.6 && p[2] > -VaultPlan.DEEP - 0.6 && p[1] > -Trials.Stones.PIT - 2.0 && p[1] < VaultPlan.HIGH;
+    }
+
+    // ------------------------------------------------------------------------------------------------------------------ whoever came along
+    /** The vault awake round {@code p}, or null. */
+    private static Vault about(ServerPlayer p) {
+        for (Vault v : AWAKE) {
+            if (p.m_9236_().m_46472_() == Level.f_46428_ && v.site.away(p.m_20185_(), p.m_20189_()) < 24.0) {
+                return v;
+            }
+        }
+        return null;
+    }
+
+    /** Whether {@code p} is inside a vault. */
+    static boolean in(ServerPlayer p) {
+        Vault v = AWAKE.isEmpty() ? null : about(p);
+        double[] at = v == null ? null : own(v, p);
+        return at != null && VaultPlan.part(at[0], at[1] + 0.2, at[2]) != VaultPlan.OUTSIDE;
+    }
+
+    /** Whether any vault's guardian is awake or to be woken. */
+    static boolean fought() {
+        for (Vault v : AWAKE) {
+            if (v.state.stage == VaultState.GUARDIAN) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether {@code p} is down where a vault's guardian is, and it has not fallen yet. */
+    static boolean fights(ServerPlayer p) {
+        Vault v = AWAKE.isEmpty() ? null : about(p);
+        if (v == null || v.state.stage != VaultState.GUARDIAN) {
+            return false;
+        }
+        double[] at = own(v, p);
+        return VaultPlan.part(at[0], at[1] + 0.2, at[2]) == 3;
+    }
+
+    /** Where the {@code k}-th of those with {@code p} waits: inside the door of a chamber whose trial is on, out of a guardian's hall; null: nowhere. */
+    static Vec3 holds(ServerPlayer p, int k) {
+        Vault v = AWAKE.isEmpty() ? null : about(p);
+        if (v == null) {
+            return null;
+        }
+        int i = v.state.trial();
+        double[] at = i >= 0 && in(v, i, p) ? Scene.waits(i, k) : fights(p) ? Scene.waits(3, k) : null;
+        return at == null ? null : spot(v.site, at[0], at[1], at[2]);
+    }
+
+    /** Nobody has got any further in the trial that is on for a while: somebody who came along has something to say of it. */
+    private static void hint(ServerLevel level, Vault v, int i, ServerPlayer p, long now) {
+        int left = Hints.left(v.state.of(i), v.state.seed, v.state.done[i]);
+        if (v.hinted != i || left < v.nearest) {
+            v.hints = v.hinted != i ? 0 : v.hints;
+            v.hinted = i;
+            v.nearest = left;
+            v.stuck = now;
+            return;
+        }
+        if (now - v.stuck < (v.hints == 0 ? Hints.FIRST : Hints.NEXT) || now < v.busy) {
+            return;
+        }
+        v.stuck = now;
+        Hints.Hint hint = Hints.of(v.state.of(i), v.state.seed, v.state.done[i], v.hints > 0);
+        if (hint != null) {
+            double[] at = hint.at() == null ? null : Scene.room(i, hint.at()[0], 1.0, hint.at()[1]);
+            if (Ashore.hints(p, hint.words(), at == null ? null : spot(v.site, at[0], at[1], at[2]))) {
+                v.hints++;
+            }
+        }
     }
 
     private static float yaw(OldWorld.Site s, double x, double z) {
@@ -464,10 +542,14 @@ public final class VaultServer {
             if (!in(v, i, p)) {
                 continue;
             }
+            if (!anyone) {
+                hint(level, v, i, p, now);
+            }
             anyone = true;
             if (v.told.add(i + " " + p.m_20148_())) {
                 Trial t = v.state.of(i);
                 PieceNetwork.sendTo(p, S2CAlert.of(AlertView.Kind.ISLAND, VaultRules.TRIAL[i], t.label, t.task, ""));
+                Ashore.event(p, "trial", 90);
             }
         }
         if (anyone && !v.attended && now >= v.busy) {
@@ -983,6 +1065,10 @@ public final class VaultServer {
 
     public static void guardianWakes(Guardian g, ServerLevel level) {
         BossServer.intro(level, g, Guardian.NAME[g.kind()], Guardian.TITLE[g.kind()], Colossus.Move.WAKES.ticks);
+        Vault v = of(g);
+        if (v != null) {
+            visitors(level, v).forEach(p -> Ashore.event(p, "guardian", 30));
+        }
     }
 
     public static void guardianRoars(Guardian g, ServerLevel level) {
@@ -1029,6 +1115,7 @@ public final class VaultServer {
             }
         }
         for (ServerPlayer p : visitors(level, v)) {
+            Ashore.event(p, "felled", Colossus.Move.FALLS.ticks + 40);
             Say.to(p, Say.Look.BOSS, Guardian.NAME[g.kind()], "is rubble. What it guarded lies open behind it");
         }
     }
@@ -1155,5 +1242,6 @@ public final class VaultServer {
         PieceSounds.at(level, s.piece.m_20185_(), s.piece.m_20186_() + 1.5, s.piece.m_20189_(), VaultSounds.RELIC, 1.2F, 1.0F);
         PieceNetwork.sendTo(p, S2CAlert.of(AlertView.Kind.ISLAND, "A RELIC", s.relic.label, "A sealed door on another island asks for it.", ""));
         Quests.post(p, Deed.RELIC, s.relic.id, 1);
+        Ashore.event(p, "relic", 40);
     }
 }

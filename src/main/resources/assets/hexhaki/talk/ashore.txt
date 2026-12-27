@@ -1,0 +1,301 @@
+# What a player's partner and children say on a walk ashore (npc/ShipLines reads it as it reads aboard.txt; server/Ashore).
+# who word tempers | line
+#   who: partner, child, grown (a child grown up)
+#   word: a kind of place of the old world as it is found (ruin/Find's key), or along wait everyone home rest relic door trial kings bells
+#         stones fires mirrors guardian felled
+#   tempers: as in aboard.txt, or *
+#   {player} what they call the player
+
+# ------------------------------------------------------------------ asked along, asked to wait, home again
+partner along * | A walk, with you? Let me get my boots.
+partner along * | Somewhere nobody's been for a hundred years? You do know how to spoil me.
+partner along timid | You'll stay close, won't you? ...Then yes. I'm coming.
+partner along gruff | About time. My legs have forgotten what ground is.
+partner along chatty | Yes! I'll bring bread, and a blanket, and that rope, and... are you laughing at me?
+partner along shrewd | Halves on whatever we find. You carry it.
+partner wait * | All right. I'll be right here when you come back. And you ARE coming back.
+partner wait * | Go on, then. Shout if you need me, and I'll come running.
+partner everyone * | You heard the captain, everyone! Boots on!
+partner everyone * | All of us? Oh, I love it when it's all of us.
+partner home * | That was a good day. Let's have another one like it soon.
+partner home * | There's sand in my boots, and I've never been happier.
+partner home * | Home again. I'll put the kettle on, you put your feet up.
+partner rest * | Listen. Nothing but wind and us.
+partner rest * | Let's stand here a little longer. I want to remember this one.
+partner rest * | You always stop at the best places. Do you do that on purpose?
+partner rest * | If we ever grow old, let's do it somewhere like this.
+child along * | An ADVENTURE! I'm ready! I was BORN ready!
+child along * | Can I go first? I want to go first! I'll find the treasure!
+child along shy | Can I hold your sleeve? Just until I know the way.
+child along cheeky | Fine, I'll protect you. Stay behind me, {player}.
+child wait * | Aww. Okay. But I'm counting! One... two... a hundred...
+child wait * | I'll guard this spot. Nobody gets past me. NOBODY.
+child everyone * | Everybody? EVERYBODY'S coming? YES!
+child everyone * | Last one there is a rotten sea slug!
+child home * | Can we do it again tomorrow? Can we? Can we?
+child home * | I brought a rock. It's a really good rock. Look at my rock.
+child home shy | My feet hurt, but in a happy way.
+child rest * | Shh! There's a lizard. He's thinking.
+child rest * | What if we're standing on treasure RIGHT NOW?
+child rest * | I'm going to come back here when I'm big, and I'll say I was here first.
+grown along * | Like old times. Only this time I can carry my own bag.
+grown along * | Lead on, {player}. I'll watch our backs.
+grown wait * | I'll hold here. Whistle if it gets interesting.
+grown everyone * | The whole family on one path? This island won't know what hit it.
+grown home * | Good walk, {player}. We should do that more, while we can.
+grown rest * | You used to carry me past places like this. I remember more than you think.
+grown rest * | Quiet spot. You taught me to like those.
+
+# ------------------------------------------------------------------ the great places
+partner temple * | Look at that face up there. A whole roof fell on it, and it's still laughing.
+partner temple * | People danced in here once. Can't you hear it? Give me your hand. Just one turn.
+child temple * | Why's the sun laughing, {player}? What's the joke? I wanna know the joke!
+child temple * | HELLO! ...It said hello back! The temple said hello back!
+grown temple * | They built all this for someone who made them laugh. Not a bad reason to build.
+partner steps * | All those steps, and two snakes to say no thank you. We're going up, aren't we?
+partner steps * | Whoever carried stone up there loved something very much.
+child steps * | I'm counting the steps! One, two, five, eleven, a MILLION!
+child steps * | The snakes are only stone. I checked. I checked TWICE.
+grown steps * | Race you to the top. Loser cooks tonight.
+partner tower * | They watched the wrong side. Somebody should always watch the wrong side.
+partner tower * | Mind the top floor, love. It's leaning on nothing but habit.
+child tower * | I'm the lookout now! I see... trees! And more trees! And YOU!
+child tower * | Did somebody push it over? Was it a giant?
+grown tower * | One good blow, low on the left. Whoever did that knew walls.
+partner gate * | A gate that big, and no road behind it. Who were they expecting?
+partner gate * | Walk through it with me. Slowly. I want to feel important.
+child gate * | A dragon! A dragon ON the gate! Can we have one on OUR gate?
+child gate * | If I walk through it, do I turn into a dragon? ...I'm gonna try.
+grown gate * | You could march an army through there. I think somebody did.
+partner lighthouse * | A cold lamp makes me sad. Someone out there could have needed it.
+partner lighthouse * | He left his cup on the table. He thought he'd be back.
+child lighthouse * | Can we light it again? Then ALL the ships will find us!
+child lighthouse * | It's all round! Where do they put the beds?
+grown lighthouse * | Good height, good view. I'd live here a year and write a book.
+partner avenue * | Two rows of lions, all bowing to nobody. Well. Tonight they bow to us.
+partner avenue * | Go on, walk down the middle. I want to see my king.
+child avenue * | That lion looked at me! No, THAT one! No, ALL of them!
+child avenue * | I'm the queen of the lions! Or the king! I'm BOTH!
+grown avenue * | Every one of them faces the road. They were waiting for someone who never came.
+partner words * | I don't like how quiet it is around that stone. Hold my hand.
+partner words * | People were hunted for reading things like this. Let's not tell anyone we saw it.
+child words * | That's the messiest writing EVER. Mine's better.
+child words * | What does it say? ...You don't know? You ALWAYS know.
+grown words * | No chisel cut that. Look at the edges, {player}. Not one of them is chipped.
+partner wreck * | Oh, the poor thing. Look at her, so far from the water.
+partner wreck * | Promise me ours never ends like this. Promise me out loud.
+child wreck * | A SHIP! On the GROUND! Who parked it there?!
+child wreck * | Dibs on the captain's cabin!
+grown wreck * | Good lines on her. She'd still float, with a year of work and somebody mad enough.
+partner sun * | It's dancing. All this time, and it never once stopped dancing.
+partner sun * | He looks like he'd steal your dinner and you'd thank him for it.
+child sun * | I can do that dance! Look! LOOK! Are you looking?!
+child sun * | He's got the biggest smile in the whole world!
+grown sun * | You feel lighter just standing here. Don't tell me you don't.
+partner fallen_sun * | Flat on its face in the grass, and laughing about it. I want to be like that.
+partner fallen_sun * | Whoever pulled it down didn't get what they wanted, did they?
+child fallen_sun * | Did he trip? I trip too! It's okay, mister sun!
+child fallen_sun * | His nose is bigger than ME!
+grown fallen_sun * | They needed ropes and a hundred people to bring that down. And it still won.
+partner sunken_sun * | Up to the chin in earth, and grinning. That's a mood I know.
+partner sunken_sun * | Think how much more of it there is, down there under our feet.
+child sunken_sun * | He's hiding! I can still see you, silly!
+child sunken_sun * | If we dig, can we get him out? I've got a spoon.
+grown sunken_sun * | Give it another hundred years and they'll be picnicking on its hat.
+partner dragon * | A thousand years of climbing, and it hasn't reached the top. I feel better about my laundry.
+partner dragon * | Every scale of it is cut on its own. Every single one.
+child dragon * | It's gonna wake up. It's TOTALLY gonna wake up.
+child dragon * | Boop. I touched it. I touched a DRAGON.
+grown dragon * | I'd follow somebody with that on their flag. Just saying.
+partner dragon_head * | Only the head? Then where's the... no. Don't tell me. I don't want to know.
+partner dragon_head * | Even like this it looks proud of itself.
+child dragon_head * | Is the rest of him underneath? Is he just SITTING there?
+child dragon_head * | I'm putting my hand in his mouth! ...Okay, I'm taking it out again.
+grown dragon_head * | Nobody found the rest of it. Nobody found the ones who looked, either.
+partner tortoise * | It carries the whole temple and never complained once. You could learn from it, love.
+partner tortoise * | Imagine sitting up there under that roof, going nowhere, together.
+child tortoise * | It's soooo big! What does it EAT?
+child tortoise * | Giddy up! ...He's a bit slow.
+grown tortoise * | They say the first islands were just tortoises that fell asleep.
+partner phoenix * | Put your hand on the stone. Go on. It's warm, isn't it? It really is warm.
+partner phoenix * | Wings like that, and it chose to stay. I like it here.
+child phoenix * | Can it fly? Did it USED to fly? When does it fly AGAIN?
+child phoenix * | I found a feather! ...It's a leaf. I'm keeping it anyway.
+grown phoenix * | Whatever happens to it, it gets up again. Someone thought that was worth carving.
+partner skull * | A mountain with teeth. And you want to go INSIDE. Of course you do.
+partner skull * | I'm not scared of it. I'm just going to walk very close behind you.
+child skull * | THAT'S A SKULL! {player}! THE MOUNTAIN'S A SKULL!
+child skull * | If we go in the mouth, does that mean it ate us?
+grown skull * | Either nature has a sense of humour, or a pirate had a lot of time.
+partner king * | Shh. He's sleeping. Look how peaceful he is.
+partner king * | A whole mountain, and somebody looked at it and saw a face.
+child king * | He's got TREES in his beard! Real trees!
+child king * | WAKE UP, MISTER KING! ...He's really tired.
+grown king * | No crown lasts as long as that one. Even the birds respect it.
+partner laugh * | Listen to the wind in its mouth. It does sound like laughing.
+partner laugh * | You first. I'm not stepping on a mountain's tongue before you do.
+child laugh * | Ha! HA HA HA! ...I'm laughing with it!
+child laugh * | His TONGUE is a CARPET!
+grown laugh * | You can't be in a bad mood in front of that. I tried. It's impossible.
+partner lion * | It hasn't blinked in all this time. Try staring it down, love, you've had practice.
+partner lion * | I feel safer with it there. Isn't that silly?
+child lion * | RAWR! ...It didn't rawr back. Rude.
+child lion * | I want to sit on its paw! Lift me up! Pleeease!
+grown lion * | Whoever landed here had to walk past that. I'd have turned round.
+partner serpent * | It goes in there... and comes out THERE. How long is that thing?
+partner serpent * | It looks happier in the hills than I've ever seen one at sea.
+child serpent * | It's swimming in the GROUND!
+child serpent * | I'm gonna walk on ALL its humps! Watch me!
+grown serpent * | I've seen a live one. The mason had too, believe me.
+partner giant * | He looks so tired. I want to tell him he can put it down now.
+partner giant * | Whoever he fought for, I hope they were worth it.
+child giant * | Is he sad? Should we give him a flower?
+child giant * | His SWORD is bigger than our HOUSE!
+grown giant * | On one knee, but he never let go of the sword. I'll remember that.
+partner bones * | Something that size swam over this hill once. Right where we're standing.
+partner bones * | Walk through the ribs with me. It's like a church, isn't it?
+child bones * | What did it DIE of? Did it eat too many ships?
+child bones * | I'm inside it! {player}! I'm INSIDE it!
+grown bones * | If the sea was up here, where's all that water now?
+partner hand * | It's reaching for something. Or for someone. Don't stand on the palm.
+partner hand * | I keep thinking it's going to close.
+child hand * | High five! ...It's too high. HIGHER five!
+child hand * | Where's his other hand? Is he still holding on down there?
+grown hand * | Somebody carved that and thought: yes, now people will sleep well.
+partner kirin * | They say it only shows itself where there's kindness. So it must be your fault.
+partner kirin * | It's holding one foot up, see? So it doesn't crush the grass.
+child kirin * | It's a horse! With SCALES! It's a FISH HORSE!
+child kirin * | Can I pet it? I'll be gentle. I'm the gentlest.
+grown kirin * | Nothing's ever been harmed where it steps. Let's keep it that way today.
+partner feet * | All that's left of him is his feet. So much for forever.
+partner feet * | He told the whole world to kneel, and the first storm knocked him off his boots.
+child feet * | Giant FEET! Where'd the rest go? Did he forget them?
+child feet * | They don't even smell! I checked!
+grown feet * | Remember him, when somebody tells you their orders will last a thousand years.
+partner anchor * | If that's the anchor, I don't want to meet the ship. Well. A little.
+partner anchor * | Somebody dropped that and said: here. We stay here. I understand them.
+child anchor * | I can lift it. Hnnng! ...Tomorrow I can lift it.
+child anchor * | Is there a giant boat? Is it UNDER us?
+grown anchor * | One link of that chain would buy us a ship.
+partner windmill * | It creaks like it's talking in its sleep. I could live with that.
+partner windmill * | Bread from your own mill and the sea at the door. Imagine.
+child windmill * | Can I hang on to it and go round? Just ONCE?
+child windmill * | It's waving at us! Hi, windmill!
+grown windmill * | A new shaft, a bit of canvas, and she'd grind again.
+partner chapel * | They came here to wait for the ones at sea. I know exactly how that feels.
+partner chapel * | Give me a moment. I want to say thank you that you always came back.
+child chapel * | Why's it so quiet? Do I have to be quiet too? ...This is hard.
+child chapel * | The window makes the floor all red and yellow!
+grown chapel * | There are names scratched under the benches. Somebody waited here a long time.
+partner treehouse * | Oh, I want one. {player}. I WANT one.
+partner treehouse * | The kettle's still up there. You make the fire, I'll find the cups.
+child treehouse * | A HOUSE! In a TREE! This is the best day of my LIFE!
+child treehouse * | I live here now. You can visit. You have to knock.
+grown treehouse * | You never built me one of these, {player}. I'm only saying.
+partner circle * | Come and stand in the middle with me. Feel that? All my hair's standing up.
+partner circle * | Twelve stones, and one gap that isn't a mistake.
+child circle * | Hide and seek! You count! No peeking!
+child circle * | Who put them up? How? Did they say please?
+grown circle * | Every one of them points somewhere. I'd like to be here at midsummer.
+partner watchers * | They're all looking at the same bit of sea. Now I'm looking at it too.
+partner watchers * | They look like they're waiting for a ship. I know that face. I make it.
+child watchers * | What are you looking at? What are they LOOKING at?
+child watchers * | I'm a statue too. See? I'm not moving. ...Did I win?
+grown watchers * | All of them face out, not one of them in. Whatever they feared came by water.
+partner blade * | Don't you dare. I saw your hands. Leave it in the ground. ...Fine. ONE try.
+partner blade * | Think of the hand that held it. Now think of who it was for.
+child blade * | PULL IT OUT! PULL IT OUT! PULL IT OUT!
+child blade * | I bet I could do it. When I'm nine.
+grown blade * | Everyone who passes gives it a tug. Look, the grip's worn smooth.
+partner graves * | No names. But look, the flowers are fresh. Somebody still comes.
+partner graves * | Let's stand here a moment. Someone should.
+child graves * | Are they sleeping? ...Oh. Can I leave them my flower?
+child graves * | I'll walk around. You're not supposed to step there.
+grown graves * | No names and no flag. Just people who sailed out one day.
+partner stone * | One word. I keep trying to say it, and it keeps slipping away.
+partner stone * | If you had one word to leave, what would it be? ...I know mine.
+child stone * | It's my name! It says MY name! ...Maybe.
+child stone * | I'm gonna write a word too. On a smaller stone.
+grown stone * | Nobody left to say it. That's the saddest thing I've read all week.
+partner camp * | The pot's still on the hook. Nobody leaves a good pot. Let's not stay the night.
+partner camp * | They left in a hurry. From what, though?
+child camp * | Are we camping? Are we CAMPING? With a FIRE?
+child camp * | Somebody forgot their blanket. They must be so cold.
+grown camp * | No blood and no drag marks. They ran, all of them at once.
+partner sunstone * | All right, all right, I'm smiling. Is he happy now?
+partner sunstone * | I was tired a minute ago. Funny, that.
+child sunstone * | He's sticking out his tongue! Mlehhh! Me too!
+child sunstone * | Hi, sun! It's us! We came ALL the way here!
+grown sunstone * | Somebody put him by the road so nobody would sit here sulking. It works.
+partner lionstone * | You have to pat the paw. It's for a fair wind. Go on, for me.
+partner lionstone * | See how shiny that paw is? Everyone wants to get home.
+child lionstone * | I patted it! Now it's gonna be windy!
+child lionstone * | Good kitty. GOOD big stone kitty.
+grown lionstone * | I pat it every time. I don't believe in it. I still pat it.
+partner tablet * | A letter on a tortoise. That's how long I'd wait for one from you.
+partner tablet * | Whoever sent it wasn't in a rush. I envy them.
+child tablet * | He's been carrying that the WHOLE time? Poor turtle!
+child tablet * | What's in the letter? Is it for me?
+grown tablet * | Slow, but it arrived. We're reading it, aren't we?
+partner shrine * | Leave a little something. It doesn't have to be much, it has to be yours.
+partner shrine * | I asked for something. No, I'm not telling you what.
+child shrine * | I left my second best shell. The best one's still mine.
+child shrine * | Who lives in there? They must be REALLY small.
+grown shrine * | You taught me to always leave something. So I did.
+partner obelisk * | It's a clock. A very, very expensive clock. And we're late for supper.
+partner obelisk * | All that gold on top, and nobody ever got up there to steal it.
+child obelisk * | It pokes the SKY! Does the sky mind?
+child obelisk * | I'm standing in the shadow! What time am I?
+grown obelisk * | You could set a course by that thing. I bet they did.
+partner well * | Drop a coin with me. Together. On three.
+partner well * | It's deeper than it looks. Hold on to me when you lean over.
+child well * | ECHO! ...Echo! ...echo! HE'S COPYING ME!
+child well * | Is somebody down there? Do they need a snack?
+grown well * | Rope's newer than the stones. Somebody's been down there.
+partner cage * | Let's not look at that one too long. Come on. Hold my hand.
+partner cage * | Whatever he did, nobody deserves to swing in the wind like that.
+child cage * | Is that for a really big bird?
+child cage * | I don't like it, {player}. Can we go?
+grown cage * | The Navy likes to leave those where pirates can read. We've read it. Let's go.
+partner cave * | Barrels, a lamp, two bunks. Somebody had a good business going.
+partner cave * | It's dark and damp, and smells of rum. You look right at home.
+child cave * | A SECRET cave! We're secret people now!
+child cave * | If I was treasure, I'd hide... THERE! No... THERE!
+grown cave * | Two ways out, and you can't see either from the sea. Clever, whoever they were.
+
+# ------------------------------------------------------------------ the vaults
+partner vault_sun * | Two kings at the door, and one has lost his head over it. Is that a warning?
+partner vault_sun * | There's no handle. There's never a handle. Come, read it to me.
+child vault_sun * | The door has WRITING on it! It wants to play!
+child vault_sun * | Knock knock! ...They're not home.
+grown vault_sun * | Three hollows in that door. Three things to bring it. This will be a long week.
+partner vault_dragon * | The way in is over its tongue. Naturally. Why would it be anywhere else?
+partner vault_dragon * | If it closes its mouth, I'm going to be very cross with you.
+child vault_dragon * | It's got a door in its MOUTH!
+child vault_dragon * | I'm not scared. YOU'RE scared. Hold my hand so you're not scared.
+grown vault_dragon * | Whatever's in there, they put a dragon in front of it. I want to see it.
+partner vault_deep * | Something sat down on that door, and never got up again.
+partner vault_deep * | Do you smell the sea? Up here? That's coming from underneath.
+child vault_deep * | It's sitting on the door! EXCUSE ME! You're sitting on the DOOR!
+child vault_deep * | Is it a squid? Is it a BIG squid?
+grown vault_deep * | People build like that to keep something out. Or in.
+partner relic * | It was just lying there, waiting for you. Keep it close, I think it wants to go somewhere.
+partner relic * | That's one of them, isn't it? One of the three. Look how it catches the light.
+child relic * | SHINY! Can I hold it? I'll be SO careful!
+child relic * | We found it! WE found it! I helped!
+grown relic * | That fits a hollow in some door out there. I'd bet my bunk on it.
+partner trial * | Take your time, love. It has waited this long, it can wait while you think.
+partner trial * | I'll stay out of your way and look clever. Tell me if you want a second pair of eyes.
+child trial * | It's a PUZZLE! I'm good at puzzles! ...Not this one.
+child trial * | Can I press something? Can I press EVERYTHING?
+grown trial * | Think like the ones who built it, {player}. They wanted it to be done one day.
+partner guardian * | {player}, it MOVED. We're getting behind something. You be careful!
+partner guardian * | That's not a statue! Everyone, back to the wall!
+child guardian * | IT'S ALIVE! THE STATUE'S ALIVE!
+child guardian * | You can do it, {player}! Hit it in the KNEE!
+grown guardian * | I've got the little ones, {player}! You take the big one!
+partner felled * | You're bleeding, you're grinning, and you're mine. Come here.
+partner felled * | You broke a mountain. I watched you do it. I'm never winning an argument again.
+child felled * | You BEAT it! You beat the BIGGEST one! I'm telling EVERYONE!
+child felled * | Is it sleeping now? Properly this time?
+grown felled * | When I tell that story, nobody's going to believe me. I'll tell it anyway.

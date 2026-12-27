@@ -306,6 +306,15 @@ public final class SeaTalkServer {
                 }
                 return;
             }
+            case ALL_COME, ALL_WAIT -> {
+                String said = Ashore.everyone(player, npc, reply.effect() == SeaTalk.Effect.ALL_COME);
+                if (npc instanceof Child child && !child.age().talks()) {
+                    said = com.hexhaki.piece.family.ChildLines.own(child.age(), said, said.hashCode(), child.parentFemale() ? "Mom" : "Dad");
+                }
+                send(player, npc, context(player, npc), new SeaTalk.Page(said, List.of(SeaTalk.Choice.LEAVE), List.of("")), Mode.MAIN);
+                TALKING.put(player.m_20148_(), new Talking(npcId, List.of(), Mode.MAIN));
+                return;
+            }
             case SET_HOME -> {
                 boolean set = Homefront.settles(player) != null;
                 send(player, npc, after, new SeaTalk.Page(Homefront.line(npc, player, set ? "sethome" : "nohome"), List.of(SeaTalk.Choice.LEAVE), List.of("")),

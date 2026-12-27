@@ -442,7 +442,7 @@ public final class Guardian extends PathfinderMob {
     /** Whoever it can hurt within {@code r} of {@code at} across the floor. */
     private java.util.List<LivingEntity> about(ServerLevel level, Vec3 at, double r, double high) {
         return level.m_6443_(LivingEntity.class, new net.minecraft.world.phys.AABB(at.f_82479_ - r - 1.0, this.home.f_82480_ - 2.0, at.f_82481_ - r - 1.0, at.f_82479_ + r + 1.0, this.home.f_82480_ + high, at.f_82481_ + r + 1.0),
-            e -> e != this && this.fair(e) && Math.hypot(e.m_20185_() - at.f_82479_, e.m_20189_() - at.f_82481_) < r + e.m_20205_() * 0.5);
+            e -> e != this && this.fair(e) && !com.hexhaki.piece.server.Ashore.with(e) && Math.hypot(e.m_20185_() - at.f_82479_, e.m_20189_() - at.f_82481_) < r + e.m_20205_() * 0.5);
     }
 
     private boolean once(LivingEntity e, long now, int rest) {
