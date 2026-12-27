@@ -271,3 +271,8 @@ Done:
   Impact.quake, chips, sounds), ConquerorClash.fling, launch and blow; hurl (Thunder Bagua, the Phoenix's talon kick) still ploughs through blocks.
   haki/CrashArt and client/haki/CrashFx (S2CUoFx kind 1070): the dust in the wall's colour and light. haki/StunFall.slammed: flat against the wall,
   then down out of it; a release's bodies too (Hurls), nobody lies inside a wall. Tests: CrashTests. Film: tools/dev/moves.sh CrashShots side_320.
+- 40 (2.0.4): the Soul fruit's clips play on the original's Haki layer, which hides both arms in the first person; PieceHooks.ownFirstPerson now
+  leaves it out for them (client/FirstPersonHand.haki) and the hand tracks play. The third person, the clips, sounds, art and numbers of the fruit
+  are untouched; tools/dev/locked.sh stays "ok". sword/HatGrip: Napoleon's moves are keyed by where he is seen and the hand is solved from it, the
+  forearm comes from the shoulder, its end never in the view. client/sword/HolsterHand.napoleon draws him in the X, the X again, Ikoku Sovereignty
+  and the Maser Cannon. Every fruit's hand eases back to rest after a move that held it out. Tests: SoruTests.hands. Film: OwnHandShots CLIP.

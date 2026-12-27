@@ -11,12 +11,17 @@
 package com.hexhaki.piece.client.sword;
 
 import com.hexhaki.piece.client.StanceLayer;
+import com.hexhaki.piece.soru.IkokuRules;
+import com.hexhaki.piece.soru.MaserRules;
+import com.hexhaki.piece.soru.NapoleonRules;
 import com.hexhaki.piece.sword.BladePaths;
 import com.hexhaki.piece.sword.DrawView;
+import com.hexhaki.piece.sword.HatGrip;
 import com.hexhaki.piece.sword.HolsterView;
 import com.hexhaki.piece.sword.Katana;
 import com.hexhaki.piece.sword.KatanaItem;
 import com.hexhaki.piece.sword.Koiguchi;
+import com.hexhaki.piece.sword.NapoleonItem;
 import com.hexhaki.piece.sword.WifiDraw;
 import com.hexhaki.piece.sword.SwordAnims;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -86,6 +91,17 @@ public final class HolsterHand {
         LocalPlayer player = minecraft.f_91074_;
         ItemStack stack0 = event.getItemStack();
         boolean empty = stack0 == null || stack0.m_41619_();
+        try {
+            if (player != null && napoleon(event, player, stack0)) {
+                failures = 0;
+                return;
+            }
+        } catch (RuntimeException | LinkageError failure) {
+            failures++;
+            restUntil = System.nanoTime() + 10_000_000_000L;
+        } finally {
+            NapoleonDraw.reset();
+        }
         Katana held = KatanaItem.of(stack0);
         if (player == null || held == null && !empty) {
             return; // something else in the hand: the game's own
@@ -218,6 +234,83 @@ public final class HolsterHand {
         } finally {
             NapoleonDraw.reset();
         }
+    }
+
+    /** The game's own bare arm at rest (ItemInHandRenderer), as {@link #apply}'s steps. */
+    private static final float[][] BARE = {{HolsterView.MOVE, 0.64000005F, -0.6F, -0.71999997F}, {HolsterView.TURN_Y, 45.0F}, {HolsterView.MOVE, -1.0F, 3.6F, 3.5F},
+        {HolsterView.TURN_Z, 120.0F}, {HolsterView.TURN_X, 200.0F}, {HolsterView.TURN_Y, -135.0F}, {HolsterView.MOVE, 5.6F, 0.0F, 0.0F}};
+    private static final double[] FOREARM = new double[8];
+
+    /**
+     * Napoleon in one's own hand while a move of his plays: the X and the X again (held by his brim, then by his handle), Ikoku Sovereignty and
+     * the Maser Cannon, wherever he was called from. The arm holds him all the way through (sword/HatGrip); while he is still on the head the
+     * empty hand goes up for him. False when the hand is not his (the game's own, or the blade at rest, follow).
+     */
+    private static boolean napoleon(RenderHandEvent event, LocalPlayer player, ItemStack held) {
+        float partial = event.getPartialTick();
+        int id = player.m_19879_();
+        double age = com.hexhaki.piece.client.soru.IkokuFx.ghost(id, partial);
+        boolean there = true;
+        float equip = 0.0F;
+        if (age >= 0.0) {
+            int from = com.hexhaki.piece.client.soru.IkokuFx.from(id);
+            boolean maser = com.hexhaki.piece.client.soru.IkokuFx.maser(id);
+            double clip = com.hexhaki.piece.client.FirstPersonHand.ticks(player, maser ? "soru_maser" : "soru_ikoku", partial);
+            age = clip >= 0.0 ? clip : age;
+            if (!HatGrip.inHand(from, age, maser)) {
+                return false;
+            }
+            NapoleonDraw.form = maser ? MaserRules.turn(from, age) : IkokuRules.turn(from, age);
+            NapoleonDraw.age = maser ? MaserRules.turnAge(from, age) : IkokuRules.turnAge(from, age);
+            NapoleonDraw.dye = com.hexhaki.piece.client.soru.IkokuFx.dye(id);
+        } else {
+            if (held == null || !NapoleonItem.is(held)) {
+                return false;
+            }
+            int form = NapoleonItem.form(held);
+            if (form != NapoleonRules.DEPLOY && form != NapoleonRules.RETRACT) {
+                return false;
+            }
+            NapoleonDraw.use(held, partial);
+            double clip = com.hexhaki.piece.client.FirstPersonHand.ticks(player, form == NapoleonRules.DEPLOY ? "soru_napoleon" : "soru_napoleon_back", partial);
+            NapoleonDraw.age = clip >= 0.0 ? clip : NapoleonDraw.age;
+            there = HatGrip.inHand(form, NapoleonDraw.age);
+            equip = there ? 0.0F : event.getEquipProgress();
+        }
+        event.setCanceled(true);
+        PoseStack stack = event.getPoseStack();
+        MultiBufferSource buffers = event.getMultiBufferSource();
+        int light = event.getPackedLight();
+        DrawView.Pose pose = DrawView.held(Katana.NAPOLEON, "slim".equals(player.m_108564_()), equip, player.f_19797_ + partial);
+        if (there) {
+            stack.m_85836_();
+            apply(stack, pose.blade());
+            KatanaRenderer.draw(stack, buffers, Katana.NAPOLEON, true, false, light, pose.shine(), BladeCoatClient.progress(player));
+            stack.m_85849_();
+        }
+        if (Minecraft.m_91087_().m_91290_().m_114382_(player) instanceof PlayerRenderer renderer) {
+            stack.m_85836_();
+            if (there) {
+                double[] turn = FOREARM;
+                double[] fist = HatGrip.FIST;
+                HatGrip.forearm(pose.right(), com.hexhaki.piece.client.FirstPersonHand.moved(), turn);
+                stack.m_85837_(turn[0], turn[1], turn[2]);
+                stack.m_252781_(new Quaternionf().rotateAxis((float) turn[3], (float) turn[4], (float) turn[5], (float) turn[6]));
+                stack.m_85837_(-turn[0], -turn[1], -turn[2]);
+                apply(stack, pose.right());
+                stack.m_85837_(fist[0], fist[1], fist[2]);
+                stack.m_252781_(new Quaternionf().rotateAxis((float) HatGrip.LEAN, 0.0F, 0.0F, 1.0F));
+                stack.m_85841_(1.0F, (float) turn[7], 1.0F);
+                stack.m_252781_(new Quaternionf().rotateAxis((float) -HatGrip.LEAN, 0.0F, 0.0F, 1.0F));
+                stack.m_85837_(-fist[0], -fist[1], -fist[2]);
+            } else {
+                stack.m_252880_(0.0F, -0.6F * equip, 0.0F);
+                apply(stack, BARE);
+            }
+            arm(renderer, stack, buffers, light, player, true);
+            stack.m_85849_();
+        }
+        return true;
     }
 
     /**

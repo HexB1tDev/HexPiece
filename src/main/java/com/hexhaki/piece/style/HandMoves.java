@@ -25,6 +25,9 @@ public final class HandMoves {
     /** Where the hand turns about (its middle, in the view: right, down, ahead of the eye). */
     public static final double[] PIVOT = {0.45, -0.55, -0.7};
 
+    /** How long the hand takes back to its place once a clip that held it out is over (ticks). */
+    public static final double BACK = 4.0;
+
     // each track: rows of {tick, dx, dy, dz, pitch, yaw, roll}; eased between rows (smoothstep); held at its last row
     // pitch + tips the forearm up (toward the sky), - down; yaw + swings the fist left (toward the crosshair), - right; kept in view
     static final double[][] ZERO = {{0, 0, 0, 0, 0, 0, 0}};
@@ -194,13 +197,36 @@ public final class HandMoves {
         {11, -0.12, 0.06, -0.24, 6, 8, 0}};
     /** 5.2.9: Heavenly Fire: the hand raised to the sky as Prometheus swells (5), held, wound back over the shoulder (22), thrown out
      * pointing where he flies (25), held till he lands. */
-    static final double[][] SORU_HEAVEN = {{0, 0, 0, 0, 0, 0, 0}, {5, 0.04, 0.3, -0.02, 45, 0, 0}, {21, 0.04, 0.31, -0.02, 46, 0, 0},
-        {22, 0.08, 0.36, 0.06, 56, -6, 0}, {25, -0.14, 0.08, -0.3, 8, 10, 0}, {29, -0.12, 0.06, -0.24, 6, 8, 0}};
+    static final double[][] SORU_HEAVEN = {{0, 0, 0, 0, 0, 0, 0}, {5, -0.1, 0.37, 0.14, 24, -2, 18}, {21, -0.1, 0.38, 0.14, 25, -2, 18},
+        {22, -0.04, 0.42, 0.24, 32, -8, 18}, {25, -0.14, 0.08, -0.3, 8, 10, 0}, {29, -0.12, 0.06, -0.24, 6, 8, 0}};
     /** 5.3.1: Heavenly Feuer Blitz: the hand drawn back (4), then thrust out at the storm (8) and held there, straining. */
     static final double[][] SORU_BLITZ = {{0, 0, 0, 0, 0, 0, 0}, {4, 0.02, 0.04, 0.08, 10, 0, 0}, {8, -0.12, 0.06, -0.32, 4, 6, 0}};
     /** 5.3.0: Thundercloud Rider: the hand eased down and out a little, balancing on Zeus, held as long as the ride lasts. */
     static final double[][] SORU_RIDE = {{0, 0, 0, 0, 0, 0, 0}, {8, 0.07, -0.07, 0.03, -5, 0, -9}};
     static final double[][] SORU_PULL = {{0, -0.15, 0.05, -0.4, 8, 10, 0}, {4, -0.08, 0.02, -0.26, -6, 8, 0}};
+    /** Zeus's storm, held out in the left hand: the right one drawn in to the side against it (4), jolted by every bolt that leaves him. */
+    static final double[][] SORU_BRACE = brace();
+
+    static double[][] brace() {
+        double[] braced = {0.07, -0.05, 0.1, -10, -8, -10};
+        double[] jolted = {0.09, 0.01, 0.17, -1, -11, -14};
+        java.util.List<double[]> rows = new java.util.ArrayList<>(java.util.List.of(new double[7], row(4, braced)));
+        for (int bolt : com.hexhaki.piece.soru.SoruRules.BOLT_TICKS) {
+            rows.add(row(bolt, braced));
+            rows.add(row(bolt + 1, jolted));
+        }
+        rows.add(row(com.hexhaki.piece.soru.SoruRules.BOLT_TICKS[com.hexhaki.piece.soru.SoruRules.BOLT_TICKS.length - 1] + 4, braced));
+        rows.add(new double[] {com.hexhaki.piece.soru.SoruRules.BARRAGE_LENGTH + 3, 0, 0, 0, 0, 0, 0});
+        return rows.toArray(new double[0][]);
+    }
+
+    /** Napoleon's moves, solved from where he is seen (sword/HatGrip); _hat: called off the head, not already the blade in the hand. */
+    static final double[][] NAPOLEON_OUT = com.hexhaki.piece.sword.HatGrip.out();
+    static final double[][] NAPOLEON_BACK = com.hexhaki.piece.sword.HatGrip.back();
+    static final double[][] IKOKU = com.hexhaki.piece.sword.HatGrip.ikoku(false);
+    static final double[][] IKOKU_HAT = com.hexhaki.piece.sword.HatGrip.ikoku(true);
+    static final double[][] MASER = com.hexhaki.piece.sword.HatGrip.maser(false);
+    static final double[][] MASER_HAT = com.hexhaki.piece.sword.HatGrip.maser(true);
     /**
      * The Tori Tori no Mi's moves (tools/phoenix_anims.py): Phoenix Bullets, the hand pointed out on 4 and held while the bullets
      * scatter (to 20), let down; Blue Flames, the hand swung round a circle (right, up, left, down by 8) and thrust out as the vortex
@@ -759,6 +785,13 @@ public final class HandMoves {
             case "soru_heaven" -> new Move(SORU_HEAVEN, 0); // 5.2.9: Heavenly Fire
             case "soru_blitz" -> new Move(SORU_BLITZ, 0.5); // 5.3.1: Heavenly Feuer Blitz (straining against the storm)
             case "soru_ride" -> new Move(SORU_RIDE, 0); // 5.3.0: Thundercloud Rider (steady: the tremble is a shake, not a sway)
+            case "soru_point" -> new Move(SORU_BRACE, 0);
+            case "soru_napoleon" -> new Move(NAPOLEON_OUT, 0);
+            case "soru_napoleon_back" -> new Move(NAPOLEON_BACK, 0);
+            case "soru_ikoku" -> new Move(IKOKU, 0);
+            case "soru_ikoku_hat" -> new Move(IKOKU_HAT, 0);
+            case "soru_maser" -> new Move(MASER, 0);
+            case "soru_maser_hat" -> new Move(MASER_HAT, 0);
             // 5.8.6: the common and uncommon fruits' own clips (tools/lesser_anims.py): the springs' punch and wind-up and launch, the
             // hops, the cannon's dive; the wheels' ride and strike; the bomb's push
             case "bane_punch", "shari_strike" -> new Move(JAB, 0);
@@ -842,6 +875,12 @@ public final class HandMoves {
     /** Whether {@code clip} moves the first-person hand. */
     public static boolean moves(String clip) {
         return move(clip) != null;
+    }
+
+    /** The tick {@code clip}'s track ends at (its last row; 0: no track). */
+    public static double length(String clip) {
+        Move m = move(clip);
+        return m == null ? 0.0 : m.track[m.track.length - 1][0];
     }
 
     static double smooth(double t) {
