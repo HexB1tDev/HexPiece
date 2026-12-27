@@ -36,6 +36,8 @@ public final class Sculpture {
     /** How far rain has eaten into its skin (blocks, 0 to about 1), and how damp the place is (0 to 1). */
     private double wear = 0.25;
     private double damp = 0.35;
+    /** Nothing under this level is damp, and nothing grows there: rooms shut off from the rain. */
+    private int dry = Integer.MIN_VALUE;
     private double[] box;
 
     public Sculpture(long seed) {
@@ -104,6 +106,16 @@ public final class Sculpture {
             }
         }
         return false;
+    }
+
+    /** All under the level {@code y} kept from the damp. */
+    public Sculpture dry(int y) {
+        this.dry = y;
+        return this;
+    }
+
+    boolean dries(int y) {
+        return y < this.dry;
     }
 
     /** How damp its place is (0 to 1), and its seed: what grows on it asks. */
@@ -362,6 +374,6 @@ public final class Sculpture {
             return Stone.TURF;
         }
         double patch = 0.65 * (Grain.soft(this.seed + 4, x / 3.0, y / 3.0, z / 3.0) * 0.8 + 0.5) + 0.35 * Grain.at(this.seed + 5, x, y, z);
-        return stone.block(kind, patch, wet + (open ? 0.12 : 0.0) > 1.12 - 0.62 * this.damp);
+        return stone.block(kind, patch, !this.dries(y) && wet + (open ? 0.12 : 0.0) > 1.12 - 0.62 * this.damp);
     }
 }

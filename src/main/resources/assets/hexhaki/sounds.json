@@ -8052,5 +8052,269 @@
         "attenuation_distance": 64
       }
     ]
+  },
+  "piece.vault.relic": {
+    "subtitle": "subtitles.hexhaki.piece.vault.relic",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/vault/relic",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.vault.set": {
+    "subtitle": "subtitles.hexhaki.piece.vault.set",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/vault/set",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.vault.rings": {
+    "subtitle": "subtitles.hexhaki.piece.vault.rings",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/vault/rings",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.vault.sinks": {
+    "subtitle": "subtitles.hexhaki.piece.vault.sinks",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/vault/sinks",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.vault.king": {
+    "subtitle": "subtitles.hexhaki.piece.vault.king",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/vault/king1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/vault/king2",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.vault.mirror": {
+    "subtitle": "subtitles.hexhaki.piece.vault.mirror",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/vault/mirror1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/vault/mirror2",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.vault.bell": {
+    "subtitle": "subtitles.hexhaki.piece.vault.bell",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/vault/bell",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "piece.vault.fire": {
+    "subtitle": "subtitles.hexhaki.piece.vault.fire",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/vault/fire1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/vault/fire2",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.vault.plate": {
+    "subtitle": "subtitles.hexhaki.piece.vault.plate",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/vault/plate",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.vault.falls": {
+    "subtitle": "subtitles.hexhaki.piece.vault.falls",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/vault/falls",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.vault.wrong": {
+    "subtitle": "subtitles.hexhaki.piece.vault.wrong",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/vault/wrong",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.vault.done": {
+    "subtitle": "subtitles.hexhaki.piece.vault.done",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/vault/done",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "piece.vault.eye": {
+    "subtitle": "subtitles.hexhaki.piece.vault.eye",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/vault/eye",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.vault.gate": {
+    "subtitle": "subtitles.hexhaki.piece.vault.gate",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/vault/gate",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "piece.vault.wakes": {
+    "subtitle": "subtitles.hexhaki.piece.vault.wakes",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/vault/wakes",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.vault.roar": {
+    "subtitle": "subtitles.hexhaki.piece.vault.roar",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/vault/roar",
+        "attenuation_distance": 80
+      }
+    ]
+  },
+  "piece.vault.step": {
+    "subtitle": "subtitles.hexhaki.piece.vault.step",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/vault/step1",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "hexhaki:piece/vault/step2",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "piece.vault.sweep": {
+    "subtitle": "subtitles.hexhaki.piece.vault.sweep",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/quake/whoosh1",
+        "pitch": 0.8,
+        "attenuation_distance": 40
+      },
+      {
+        "name": "hexhaki:piece/quake/whoosh2",
+        "pitch": 0.8,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "piece.vault.slam": {
+    "subtitle": "subtitles.hexhaki.piece.vault.slam",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/quake/boom1",
+        "pitch": 0.9,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "hexhaki:piece/quake/boom2",
+        "pitch": 0.9,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.vault.gaze": {
+    "subtitle": "subtitles.hexhaki.piece.vault.gaze",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/pika/beam1",
+        "pitch": 0.7,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.vault.hurl": {
+    "subtitle": "subtitles.hexhaki.piece.vault.hurl",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/gura/heave1",
+        "pitch": 0.8,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "piece.vault.lands": {
+    "subtitle": "subtitles.hexhaki.piece.vault.lands",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/gura/strike1",
+        "pitch": 0.8,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "hexhaki:piece/gura/strike2",
+        "pitch": 0.8,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.vault.kneels": {
+    "subtitle": "subtitles.hexhaki.piece.vault.kneels",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/gura/crack1",
+        "pitch": 0.75,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.vault.ends": {
+    "subtitle": "subtitles.hexhaki.piece.vault.ends",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/gura/fall",
+        "pitch": 0.75,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.vault.crown": {
+    "subtitle": "subtitles.hexhaki.piece.vault.crown",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/pika/sparkle1",
+        "pitch": 0.8,
+        "attenuation_distance": 24
+      }
+    ]
   }
 }

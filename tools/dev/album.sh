@@ -4,7 +4,7 @@
 # Run it again after a find is added or changed. Needs a JDK and Pillow.
 set -e
 root=$(cd "$(dirname "$0")/../.." && pwd); work=$(mktemp -d); mkdir "$work/classes" "$work/a"
-javac -nowarn -d "$work/classes" "$root"/tools/preview/ruin/*.java $(ls "$root"/src/main/java/com/hexhaki/piece/ruin/*.java | grep -v "/OldWorld\|/RuinLoot")
+javac -nowarn -d "$work/classes" -sourcepath "$root/tools/preview/ruin:$root/src/main/java:$root/stubs" "$root/tools/preview/ruin/Album.java"
 java -cp "$work/classes" Album "$work/a" | grep -v Picked > "$work/keys"
 python3 - "$work" "$root/src/main/resources/assets/hexhaki/textures/gui" <<'P'
 import sys

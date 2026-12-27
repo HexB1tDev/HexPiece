@@ -72,6 +72,19 @@ public enum Stone {
     CANVAS(new String[][] {b("white_wool", ""), b("light_gray_wool", "")}, new int[] {66, 34}, new String[][] {b("light_gray_wool", "")}, new int[] {1}),
     /** Dug earth. */
     EARTH(new String[][] {b("coarse_dirt", ""), b("rooted_dirt", ""), b("podzol", "")}, new int[] {60, 20, 20}, new String[][] {b("coarse_dirt", ""), b("moss_block", "")}, new int[] {70, 30}),
+    /** Stone polished to a shine: what stands out from a dark wall. */
+    ASH(new String[][] {b("polished_andesite", "polished_andesite"), b("andesite", "andesite")}, new int[] {78, 22}, new String[][] {b("andesite", "andesite")}, new int[] {1}),
+    /** Silvered glass. */
+    GLASS(new String[][] {b("packed_ice", "")}, new int[] {1}, new String[][] {b("packed_ice", "")}, new int[] {1}),
+    VIOLET(new String[][] {b("amethyst_block", "")}, new int[] {1}, new String[][] {b("amethyst_block", "")}, new int[] {1}),
+    /** What the sea lights its deep places with. */
+    TIDE(new String[][] {b("sea_lantern", "")}, new int[] {1}, new String[][] {b("sea_lantern", "")}, new int[] {1}),
+    /** Blue fire gone hard. */
+    AZURE(new String[][] {b("light_blue_concrete", ""), b("diamond_block", "")}, new int[] {70, 30}, new String[][] {b("diamond_block", "")}, new int[] {1}),
+    /** What a shell keeps. */
+    PEARL(new String[][] {b("pearlescent_froglight", "")}, new int[] {1}, new String[][] {b("pearlescent_froglight", "")}, new int[] {1}),
+    /** Old coral, dry and hard. */
+    CORAL(new String[][] {b("pink_terracotta", ""), b("magenta_terracotta", "")}, new int[] {72, 28}, new String[][] {b("pink_terracotta", "")}, new int[] {1}),
     /** Red clay, fired hard: for a tongue, a banner, a lacquered beam. */
     RED(new String[][] {b("red_terracotta", ""), b("terracotta", "")}, new int[] {84, 16}, new String[][] {b("red_terracotta", "")}, new int[] {1}),
     /** Deep shadow: the inside of a mouth, a socket. */
@@ -136,7 +149,7 @@ public enum Stone {
     /** Whether moss, ferns and vines take it. */
     public boolean grows() {
         return switch (this) {
-            case BRONZE, GOLD, BONE, EMBER, GLYPH, WORDS, CANVAS, NIGHT, RED, LEAVES -> false;
+            case BRONZE, GOLD, BONE, EMBER, GLYPH, WORDS, CANVAS, NIGHT, RED, LEAVES, PEARL, CORAL, GLASS, VIOLET, AZURE, TIDE -> false;
             default -> true;
         };
     }

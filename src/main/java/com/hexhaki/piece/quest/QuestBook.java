@@ -159,6 +159,14 @@ public final class QuestBook {
         lt("lt_ruins_all", "Everything They Left", "Find every kind of place the old world left on the islands.", Category.EXPLORATION,
             List.of(Objective.distinct(Deed.RUIN, "", com.hexhaki.piece.ruin.Find.values().length, "Kinds of places found")),
             Reward.of(100000, 1600).titled("Heir of the Old World"));
+        lt("lt_relic_1", "Left on a Stone", "Take a relic of the old world from its stone.", Category.EXPLORATION,
+            List.of(Objective.of(Deed.RELIC, "", 1, "Relic taken")), Reward.of(3000, 200).titled("Light Fingers"));
+        lt("lt_trials_5", "Kings, Bells, Steps, Fires, Mirrors", "Do each of the five trials the vaults of the old world hold.", Category.EXPLORATION,
+            List.of(Objective.distinct(Deed.TRIAL, "", 5, "Kinds of trials done")), Reward.of(30000, 1200).titled("Riddle Reader"));
+        lt("lt_vault_1", "What Sleeps Below", "Open a vault of the old world and beat its guardian.", Category.EXPLORATION,
+            List.of(Objective.of(Deed.VAULT, "", 1, "Vault opened")), Reward.of(40000, 1600).titled("Vaultbreaker"));
+        lt("lt_vaults_3", "Sun, Dragon, Deep", "Open each of the three vaults of the old world.", Category.EXPLORATION,
+            List.of(Objective.distinct(Deed.VAULT, "", 3, "Kinds of vaults opened")), Reward.of(120000, 1600).titled("Bearer of Three Lights"));
         lt("lt_treasure_25", "X Marks the Spot", "Dig up twenty-five buried treasures.", Category.EXPLORATION,
             List.of(Objective.of(Deed.TREASURE, 25, "Treasures dug up")), Reward.of(24000, 1400).titled("Treasure Hunter"));
         lt("lt_fish_1000", "The One That Did Not Get Away", "Reel in a thousand catches.", Category.PROFESSIONS,

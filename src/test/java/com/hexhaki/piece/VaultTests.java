@@ -1,0 +1,750 @@
+/*
+ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+ *
+ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+ * material and claims no rights to it.
+ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+ * See LICENSE, LEGAL.md and CREDITS.md.
+ */
+package com.hexhaki.piece;
+
+import com.hexhaki.piece.ruin.Carving;
+import com.hexhaki.piece.ruin.Find;
+import com.hexhaki.piece.ruin.Joints;
+import com.hexhaki.piece.ruin.OldWorld;
+import com.hexhaki.piece.ruin.VaultPlan;
+import com.hexhaki.piece.ruin.VaultPlan.Trial;
+import com.hexhaki.piece.vault.Colossus;
+import com.hexhaki.piece.vault.Nook;
+import com.hexhaki.piece.vault.Relic;
+import com.hexhaki.piece.vault.Scene;
+import com.hexhaki.piece.vault.Trials;
+import com.hexhaki.piece.vault.VaultSounds;
+import com.hexhaki.piece.vault.VaultState;
+import com.hexhaki.piece.world.IslandField;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.BitSet;
+import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/** The vaults of the old world: their halls can be walked from the door to the hoard, door by door and no sooner; their trials can always be done; their relics come over the sea. */
+public final class VaultTests {
+    private static final Find[] VAULTS = {Find.VAULT_SUN, Find.VAULT_DRAGON, Find.VAULT_DEEP};
+
+    private VaultTests() {
+    }
+
+    public static void main(String[] args) {
+        Thread[] all = new Thread[3];
+        Throwable[] failed = new Throwable[3];
+        for (int i = 0; i < 3; i++) {
+            int k = i;
+            all[i] = new Thread(() -> halls(VAULTS[k], 11L + k * 7L));
+            all[i].setUncaughtExceptionHandler((t, e) -> failed[k] = e);
+            all[i].start();
+        }
+        trials();
+        relics();
+        state();
+        placed();
+        scene();
+        moves();
+        nooks();
+        assets();
+        for (int i = 0; i < 3; i++) {
+            try {
+                all[i].join();
+            } catch (InterruptedException stop) {
+                throw new IllegalStateException(stop);
+            }
+            if (failed[i] != null) {
+                throw new AssertionError(VAULTS[i] + ": " + failed[i], failed[i]);
+            }
+        }
+        Check.done("VaultTests");
+    }
+
+    // ------------------------------------------------------------------------------------------------- walked
+    /** The vault as blocks one can stand on, stand in, or neither. */
+    private static final class Walk {
+        final Carving c;
+        final Set<Long> gone = new HashSet<>();
+
+        Walk(Carving c) {
+            this.c = c;
+        }
+
+        static long key(int x, int y, int z) {
+            return (long) (x + 512) << 40 | (long) (y + 512) << 20 | z + 512;
+        }
+
+        String at(int x, int y, int z) {
+            String s = this.gone.contains(key(x, y, z)) ? "" : this.c.block(x, y, z);
+            return s.equals("#air") ? "" : s;
+        }
+
+        void open(List<int[]> blocks) {
+            blocks.forEach(b -> this.gone.add(key(b[0], b[1], b[2])));
+        }
+
+        /** 0 nothing in the way, 1 half a block, 2 a whole one, 3 a ladder. */
+        int fills(int x, int y, int z) {
+            String s = this.at(x, y, z);
+            if (s.isEmpty() && y < 0 && x > this.c.x0 && x < this.c.x0 + this.c.nx - 1 && z > this.c.z0 && z < this.c.z0 + this.c.nz - 1) {
+                return this.gone.contains(key(x, y, z)) || !this.c.block(x, y, z).isEmpty() ? 0 : 2; // earth
+            }
+            if (s.isEmpty()) {
+                return y < 0 ? 2 : 0;
+            }
+            if (s.contains("ladder")) {
+                return 3;
+            }
+            for (String thin : new String[] {"carpet", "candle", "vine", "fern", "grass[", "azure", "poppy", "cobweb", "chain", "skull"}) {
+                if (s.contains(thin)) {
+                    return 0;
+                }
+            }
+            return s.contains("slab") && s.contains("bottom") || s.contains("stairs") && s.contains("half=bottom") || s.contains("campfire") || s.contains("lantern") && !s.contains("sea") ? 1 : 2;
+        }
+
+        /** Everywhere one gets to on foot from the front, a step of a block up and any fall down. */
+        Set<Long> walk() {
+            Set<Long> seen = new HashSet<>();
+            ArrayDeque<int[]> next = new ArrayDeque<>();
+            int[] from = {0, 0, 7};
+            while (this.fills(from[0], from[1], from[2]) > 1) {
+                from[1]++;
+            }
+            next.add(from);
+            seen.add(key(from[0], from[1], from[2]));
+            while (!next.isEmpty()) {
+                int[] a = next.poll();
+                for (int k = 0; k < 4; k++) {
+                    int x = a[0] + (k == 0 ? 1 : k == 1 ? -1 : 0);
+                    int z = a[2] + (k == 2 ? 1 : k == 3 ? -1 : 0);
+                    if (Math.abs(x) > 40 || z > 26 || z < -70) {
+                        continue;
+                    }
+                    for (int up = 1; up >= 0; up--) {
+                        int y = a[1] + up;
+                        if (this.fills(x, y, z) == 2 || this.fills(x, y + 1, z) != 0 && this.fills(x, y + 1, z) != 3 || up == 1 && this.fills(a[0], a[1] + 2, a[2]) == 2) {
+                            continue;
+                        }
+                        while (y > this.c.y0 && this.fills(x, y, z) == 0 && this.fills(x, y - 1, z) == 0) {
+                            y--;
+                        }
+                        if (seen.add(key(x, y, z))) {
+                            next.add(new int[] {x, y, z});
+                        }
+                    }
+                }
+                if (this.fills(a[0], a[1], a[2]) == 3 && this.fills(a[0], a[1] + 1, a[2]) != 2 && seen.add(key(a[0], a[1] + 1, a[2]))) {
+                    next.add(new int[] {a[0], a[1] + 1, a[2]});
+                }
+            }
+            return seen;
+        }
+    }
+
+    private static boolean reached(Set<Long> seen, int x, int y, int z) {
+        return seen.contains(Walk.key(x, y, z)) || seen.contains(Walk.key(x, y + 1, z));
+    }
+
+    private static String where = "";
+
+    private static int deepest(Set<Long> seen) {
+        int part = VaultPlan.OUTSIDE;
+        for (long k : seen) {
+            int[] at = {(int) (k >> 40) - 512, (int) (k >> 20 & 0xFFFFF) - 512, (int) (k & 0xFFFFF) - 512};
+            int p = VaultPlan.part(at[0], at[1], at[2]);
+            if (p > part) {
+                part = p;
+                where = p + " at " + Arrays.toString(at);
+            }
+        }
+        return part;
+    }
+
+    private static void halls(Find f, long seed) {
+        VaultPlan plan = new VaultPlan(seed);
+        Carving c = f.carve(seed);
+        Walk w = new Walk(c);
+        String of = f + " " + Arrays.toString(plan.trials) + ": ";
+        Check.that(deepest(w.walk()) == VaultPlan.OUTSIDE, of + "the seal lets nobody in: " + where);
+        w.open(VaultPlan.seal());
+        for (int i = 0; i < 3; i++) {
+            Set<Long> seen = w.walk();
+            Check.that(deepest(seen) == i, of + "eye " + i + " shuts off what lies under it, and nothing over it: " + where);
+            int[] in = VaultPlan.of(i, 0, 0, -2);
+            Check.that(reached(seen, in[0], in[1], in[2]), of + "the chamber of eye " + i + " is walked into");
+            pieces(w, seen, plan, i, of);
+            // back up again from the lowest floor of what is open
+            VaultPlan.opening(i).forEach(w::open);
+            if (i == 2) {
+                VaultPlan.gate().forEach(w::open);
+            }
+        }
+        Set<Long> seen = w.walk();
+        Check.that(deepest(seen) == 3, of + "the gate leads to the guardian, and no farther: " + where);
+        Check.that(reached(seen, 0, VaultPlan.HALL, VaultPlan.CZ + 8), of + "his hall is walked into");
+        VaultPlan.hoard().forEach(w::open);
+        seen = w.walk();
+        Check.that(deepest(seen) == 4 && reached(seen, 0, VaultPlan.HALL, VaultPlan.CZ + VaultPlan.HALF + 8), of + "what he guards is walked into");
+        int chests = 0;
+        for (int x = c.x0; x < c.x0 + c.nx; x++) {
+            for (int z = c.z0; z < c.z0 + c.nz; z++) {
+                for (int y = c.y0; y < c.y0 + c.ny; y++) {
+                    if (c.block(x, y, z).startsWith("minecraft:chest")) {
+                        chests++;
+                        boolean near = false;
+                        for (int dx = -2; dx <= 2; dx++) {
+                            for (int dz = -2; dz <= 2; dz++) {
+                                near |= reached(seen, x + dx, y, z + dz) || reached(seen, x + dx, y - 1, z + dz);
+                            }
+                        }
+                        Check.that(near, of + "one gets to the chest at " + x + " " + y + " " + z);
+                    }
+                }
+            }
+        }
+        Check.that(chests >= 6, of + "chests worth the way: " + chests);
+        for (int stage = 0; stage <= VaultState.OPEN; stage++) {
+            double[] b = VaultPlan.back(stage);
+            int x = (int) Math.floor(b[0]);
+            int y = (int) b[1];
+            int z = (int) Math.floor(b[2]);
+            Check.that(w.fills(x, y + 1, z) == 0 && w.fills(x, y, z) < 2 && w.fills(x, y - 1, z) == 2, of + "one is set back on firm ground at stage " + stage + ": " + w.at(x, y, z) + " on " + w.at(x, y - 1, z));
+            Check.that(VaultPlan.part(b[0], b[1], b[2]) <= VaultPlan.open(stage), of + "one is set back where one may be at stage " + stage);
+        }
+        // every hollow of it is some part's, and light reaches all of them: nothing hatches in the dark
+        light(c, of);
+    }
+
+    /** What a trial is done with stands free, where one can come up to it. */
+    private static void pieces(Walk w, Set<Long> seen, VaultPlan plan, int i, String of) {
+        List<int[]> at = new ArrayList<>();
+        switch (plan.trials[i]) {
+            case KINGS -> at.addAll(Arrays.asList(Trials.Kings.AT));
+            case BELLS -> {
+                at.addAll(Arrays.asList(Trials.Bells.AT));
+                at.add(Trials.Bells.DRUM);
+            }
+            case STONES -> {
+                for (int p = 0; p < Trials.Stones.COLUMNS * Trials.Stones.ROWS; p++) {
+                    int[] c = Trials.Stones.corner(p);
+                    at.add(new int[] {c[0] + 1, c[1] - 1});
+                }
+            }
+            case FIRES -> {
+                for (int k = 0; k < 9; k++) {
+                    at.add(Trials.Fires.at(k));
+                }
+            }
+            case MIRRORS -> {
+                Trials.Mirrors m = Trials.Mirrors.of(plan.seed);
+                for (int node : m.mirrors) {
+                    at.add(Trials.Mirrors.at(node % Trials.Mirrors.N, node / Trials.Mirrors.N));
+                }
+            }
+        }
+        for (int[] a : at) {
+            boolean near = false;
+            for (int dx = -2; dx <= 2; dx++) {
+                for (int dz = -2; dz <= 2; dz++) {
+                    int[] p = VaultPlan.of(i, a[0] + dx, 0, a[1] + dz);
+                    near |= reached(seen, p[0], p[1], p[2]);
+                }
+            }
+            Check.that(near, of + plan.trials[i] + " at " + Arrays.toString(a) + " can be come up to");
+        }
+        int[] far = VaultPlan.of(i, 0, 0, -VaultPlan.DEEP + 1);
+        Check.that(reached(seen, far[0], far[1], far[2]), of + "the far wall of chamber " + i + " is reached");
+    }
+
+    private static void light(Carving c, String of) {
+        int nx = c.nx;
+        int ny = Math.min(c.ny, 26 - c.y0);
+        int nz = c.nz;
+        byte[] lit = new byte[nx * ny * nz];
+        BitSet open = new BitSet(nx * ny * nz);
+        List<ArrayDeque<Integer>> at = new ArrayList<>();
+        for (int i = 0; i <= 15; i++) {
+            at.add(new ArrayDeque<>());
+        }
+        int hollow = 0;
+        for (int y = 0; y < ny; y++) {
+            for (int z = 0; z < nz; z++) {
+                for (int x = 0; x < nx; x++) {
+                    int i = x + nx * (z + nz * y);
+                    String s = c.block(x + c.x0, y + c.y0, z + c.z0);
+                    boolean solid = !s.equals("#air") && (s.isEmpty() ? y + c.y0 < 0 : s.indexOf('[') < 0 && Joints.whole(s) && !s.endsWith("glass"));
+                    if (!solid) {
+                        open.set(i);
+                    }
+                    int gives = gives(s);
+                    if (gives > 0) {
+                        lit[i] = (byte) gives;
+                        at.get(gives).add(i);
+                    }
+                }
+            }
+        }
+        int[] step = {1, -1, nx, -nx, nx * nz, -nx * nz};
+        for (int l = 15; l > 1; l--) {
+            for (int i : at.get(l)) {
+                if (lit[i] != l) {
+                    continue;
+                }
+                int x = i % nx;
+                int z = i / nx % nz;
+                int y = i / (nx * nz);
+                for (int k = 0; k < 6; k++) {
+                    if (k == 0 && x == nx - 1 || k == 1 && x == 0 || k == 2 && z == nz - 1 || k == 3 && z == 0 || k == 4 && y == ny - 1 || k == 5 && y == 0) {
+                        continue;
+                    }
+                    int to = i + step[k];
+                    if (open.get(to) && lit[to] < l - 1) {
+                        lit[to] = (byte) (l - 1);
+                        at.get(l - 1).add(to);
+                    }
+                }
+            }
+        }
+        String dark = "";
+        int n = 0;
+        for (int y = 1; y < -c.y0; y++) {
+            for (int z = 0; z < nz; z++) {
+                for (int x = 0; x < nx; x++) {
+                    if (!c.block(x + c.x0, y + c.y0, z + c.z0).equals("#air")) {
+                        continue;
+                    }
+                    hollow++;
+                    if (VaultPlan.part(x + c.x0, y + c.y0, z + c.z0) == VaultPlan.OUTSIDE) {
+                        Check.that(false, of + "a hollow that is no part's at " + (x + c.x0) + " " + (y + c.y0) + " " + (z + c.z0));
+                    }
+                    // where something could stand
+                    if (!open.get(x + nx * (z + nz * (y - 1))) && c.block(x + c.x0, y + 1 + c.y0, z + c.z0).equals("#air") && lit[x + nx * (z + nz * y)] < 1) {
+                        n++;
+                        if (Boolean.getBoolean("dark")) {
+                            System.out.println("dark " + (x + c.x0) + " " + (y + c.y0) + " " + (z + c.z0));
+                        }
+                        dark = (x + c.x0) + " " + (y + c.y0) + " " + (z + c.z0);
+                    }
+                }
+            }
+        }
+        Check.that(hollow > 20_000, of + "it is a hall, not a hole: " + hollow);
+        Check.that(n == 0, of + n + " places in the dark, one at " + dark);
+    }
+
+    private static int gives(String s) {
+        return s.contains("shroomlight") || s.contains("sea_lantern") || s.contains("froglight") ? 15 : s.contains("campfire") && s.contains("lit=true") ? 15 : s.contains("soul_lantern") ? 10 : s.contains("lantern") ? 15 : s.contains("candle") && s.contains("lit=true") ? 9 : 0;
+    }
+
+    // ------------------------------------------------------------------------------------------------- the trials
+    private static void trials() {
+        Set<Trial> all = EnumSet.noneOf(Trial.class);
+        for (long seed = 0; seed < 400; seed++) {
+            for (Trial t : Trial.values()) {
+                int[] s = Trials.start(t, seed);
+                Check.that(Arrays.equals(s, Trials.start(t, seed)), t + " begins the same for a seed");
+            }
+            VaultState v = new VaultState(seed);
+            Check.that(new HashSet<>(Arrays.asList(v.plan.trials)).size() == 3, "three trials, no two alike");
+            all.addAll(Arrays.asList(v.plan.trials));
+            Check.that(v.touch(0, 0) == Trials.Did.NOTHING, "a sealed vault's trials are not on");
+            for (Relic r : Relic.asked(seed)) {
+                Check.that(v.hollow(r) >= 0, "a relic it asks for has its hollow");
+                v.set(r);
+                Check.that(v.hollow(r) < 0, "and has it once");
+            }
+            for (int i = 0; i < 3; i++) {
+                Check.that(v.trial() == i && !v.over(i), "trial " + i + " is on");
+                solve(v, i);
+                Check.that(v.over(i), v.of(i) + " is done, seed " + seed);
+            }
+            Check.that(v.stage == VaultState.GUARDIAN && v.trial() == -1, "the guardian is awake");
+            VaultState again = VaultState.read(seed, v.text());
+            Check.that(again.text().equals(v.text()), "a vault is read as it was kept");
+        }
+        Check.that(all.size() == Trial.values().length, "every trial comes");
+        kings();
+    }
+
+    /** A trial done as somebody would who had understood it. */
+    private static void solve(VaultState v, int i) {
+        Trials.Did last = Trials.Did.NOTHING;
+        switch (v.of(i)) {
+            case KINGS -> {
+                int[] to = read(Trials.Kings.words(v.seed, VaultPlan.quarter(i)), VaultPlan.quarter(i));
+                for (int k = 0; k < 4 && last != Trials.Did.DONE; k++) {
+                    for (int q = 0; q < 4 && v.done[i][k] != to[k]; q++) {
+                        last = v.touch(i, k);
+                    }
+                }
+            }
+            case BELLS -> {
+                Check.that(v.touch(i, (Trials.Bells.melody(v.seed, 0)[0] + 1) % 4) == Trials.Did.WRONG, "a wrong note is heard");
+                for (int round = 0; round < Trials.Bells.ROUND.length; round++) {
+                    int[] m = Trials.Bells.melody(v.seed, round);
+                    Check.that(m.length == Trials.Bells.ROUND[round], "a melody as long as its round asks");
+                    for (int n : m) {
+                        last = v.touch(i, n);
+                    }
+                    Check.that(last == (round == Trials.Bells.ROUND.length - 1 ? Trials.Did.DONE : Trials.Did.MORE), "round after round");
+                }
+            }
+            case STONES -> {
+                int[] way = Trials.Stones.path(v.seed);
+                Check.that(way.length >= 8 && way.length <= 13 && way[0] < Trials.Stones.COLUMNS && way[way.length - 1] / Trials.Stones.COLUMNS == Trials.Stones.ROWS - 1, "the way leads over");
+                for (int k = 1; k < way.length; k++) {
+                    int a = way[k - 1];
+                    int b = way[k];
+                    Check.that(Math.abs(a % 5 - b % 5) + Math.abs(a / 5 - b / 5) == 1, "plate beside plate");
+                }
+                v.touch(i, way[0]);
+                Check.that(v.touch(i, way[2]) == Trials.Did.WRONG && v.done[i][0] == 0, "a plate too far falls, and all go dark");
+                for (int p : way) {
+                    last = v.touch(i, p);
+                }
+            }
+            case FIRES -> {
+                // every set of touches tried: some of them lights all nine
+                int begun = v.done[i][0];
+                Check.that(Integer.bitCount(begun) <= 4, "most of the fires are out");
+                int found = -1;
+                for (int set = 0; set < 512 && found < 0; set++) {
+                    int bits = begun;
+                    for (int k = 0; k < 9; k++) {
+                        bits ^= (set >> k & 1) != 0 ? Trials.Fires.cross(k) : 0;
+                    }
+                    found = bits == Trials.Fires.ALL ? set : -1;
+                }
+                Check.that(Integer.bitCount(found) >= 3, "the fires can be lit, and not by luck");
+                for (int k = 0; k < 9; k++) {
+                    if ((found >> k & 1) != 0) {
+                        last = v.touch(i, k);
+                    }
+                }
+            }
+            case MIRRORS -> {
+                Trials.Mirrors m = Trials.Mirrors.of(v.seed);
+                Check.that(!m.ray(v.done[i][0]).out() && m.mirrors.length >= 7, "the ray does not get out by itself");
+                int found = -1;
+                for (int bits = 0; bits < 1 << m.mirrors.length && found < 0; bits++) {
+                    found = m.ray(bits).out() ? bits : -1;
+                }
+                Check.that(found >= 0, "the ray can be led out");
+                List<int[]> points = m.ray(found).points();
+                Check.that(points.size() >= 7, "and not straight");
+                for (int k = 0; k < m.mirrors.length && last != Trials.Did.DONE; k++) {
+                    if (((found ^ v.done[i][0]) >> k & 1) != 0) {
+                        last = v.touch(i, k);
+                    }
+                }
+            }
+        }
+        Check.that(last == Trials.Did.DONE, v.of(i) + " ends, seed " + v.seed);
+    }
+
+    // ------------------------------------------------------------------------------------------------- the kings' words read as a player reads them
+    private static final String[] KING = {"crowned king", "blind king", "drowned king", "young king"};
+
+    private static int king(String text, int from) {
+        int best = -1;
+        int at = Integer.MAX_VALUE;
+        for (int i = 0; i < 4; i++) {
+            int k = text.indexOf(KING[i], from);
+            if (k >= 0 && k < at) {
+                at = k;
+                best = i;
+            }
+        }
+        return best;
+    }
+
+    /** How the kings are to stand, from the words alone. */
+    private static int[] read(List<String> words, int quarters) {
+        int[] found = null;
+        for (int k = 0; k < 256; k++) {
+            int[] at = {k & 3, k >> 2 & 3, k >> 4 & 3, k >> 6 & 3};
+            boolean so = true;
+            for (String w : words) {
+                String s = w.toLowerCase(java.util.Locale.ROOT);
+                int a = king(s, 0);
+                int b = king(s, s.indexOf(KING[a]) + 5);
+                int door = 2 + quarters & 3;
+                if (s.contains("cold wind")) {
+                    so &= at[a] == 0;
+                } else if (s.contains("sun rises")) {
+                    so &= at[a] == 1;
+                } else if (s.contains("noon")) {
+                    so &= at[a] == 2;
+                } else if (s.contains("goes down")) {
+                    so &= at[a] == 3;
+                } else if (s.contains("neither")) {
+                    so &= at[a] != door && at[a] != (door ^ 2);
+                } else if (s.contains("watches the door")) {
+                    so &= at[a] == door;
+                } else if (s.contains("his back on the door")) {
+                    so &= at[a] == (door ^ 2);
+                } else if (s.contains("same way")) {
+                    so &= at[a] == at[b];
+                } else if (s.contains("very other")) {
+                    so &= at[a] == (at[b] ^ 2);
+                } else {
+                    int[] pa = turn(Trials.Kings.AT[a], quarters);
+                    int[] pb = turn(Trials.Kings.AT[b], quarters);
+                    int dx = Integer.signum(pb[0] - pa[0]);
+                    int dz = Integer.signum(pb[1] - pa[1]);
+                    int way = dz < 0 ? 0 : dx > 0 ? 1 : dz > 0 ? 2 : 3;
+                    so &= at[a] == (s.contains("will not") ? way ^ 2 : way);
+                }
+            }
+            if (so) {
+                Check.that(found == null, "the words mean one thing: " + words);
+                found = at;
+            }
+        }
+        Check.that(found != null, "the words can all be so: " + words);
+        return found;
+    }
+
+    private static int[] turn(int[] at, int quarters) {
+        return new int[] {OldWorld.turnX(quarters, at[0], at[1]), OldWorld.turnZ(quarters, at[0], at[1])};
+    }
+
+    private static void kings() {
+        for (long seed = 0; seed < 300; seed++) {
+            for (int q = 0; q < 4; q++) {
+                List<String> words = Trials.Kings.words(seed, q);
+                Check.that(words.size() >= 3 && words.size() <= 5, "a few lines, not a page");
+                VaultState v = new VaultState(seed);
+                int[] to = read(words, q);
+                int[] at = Trials.start(Trial.KINGS, seed);
+                Trials.Did did = Trials.Did.GOOD;
+                for (int k = 0; k < 4; k++) {
+                    while (at[k] != to[k]) {
+                        did = Trials.Kings.turn(at, seed, k);
+                    }
+                }
+                Check.that(did == Trials.Did.DONE, "the words tell the truth, seed " + v.seed);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------- the relics
+    private static void relics() {
+        Set<Find> homes = EnumSet.noneOf(Find.class);
+        for (Relic r : Relic.values()) {
+            Check.that(Relic.of(r.id) == r && r.homes().size() >= 5, r + " has places it lies at");
+            for (Find f : r.homes()) {
+                Check.that(homes.add(f) && Relic.of(f) == r && !f.vault(), f + " is one relic's place");
+            }
+        }
+        Map<Relic, Integer> asked = new EnumMap<>(Relic.class);
+        for (long seed = 0; seed < 600; seed++) {
+            Relic[] a = Relic.asked(seed);
+            Check.that(a.length == Relic.ASKED && EnumSet.copyOf(Arrays.asList(a)).size() == Relic.ASKED, "three relics, no two alike");
+            for (Relic r : a) {
+                asked.merge(r, 1, Integer::sum);
+            }
+        }
+        for (Relic r : Relic.values()) {
+            Check.that(asked.getOrDefault(r, 0) > 200, r + " is asked for as often as any");
+        }
+    }
+
+    private static void state() {
+        VaultState v = new VaultState(5L);
+        Relic wrong = Arrays.stream(Relic.values()).filter(r -> v.hollow(r) < 0).findFirst().orElseThrow();
+        Check.that(!v.set(wrong) && v.relics == 0, "the door takes only what it asks for");
+        Relic[] a = Relic.asked(5L);
+        Check.that(!v.set(a[0]) && !v.set(a[0]) && !v.set(a[1]) && v.stage == VaultState.SEALED && v.set(a[2]) && v.stage == 1, "it opens with the third");
+        UUID one = new UUID(3L, 9L);
+        v.helped.add(one);
+        v.fell = 77L;
+        VaultState r = VaultState.read(5L, v.text());
+        Check.that(r.stage == 1 && r.relics == 7 && r.helped.contains(one) && r.paid.isEmpty() && r.fell == 77L, "kept whole");
+        for (String broken : new String[] {"", "7 1", "x y z a b c - -", "7 1 0 1,2,3 0 0 - -", v.text() + " more"}) {
+            Check.that(VaultState.read(5L, broken).stage == VaultState.SEALED, "what makes no sense is a sealed vault: " + broken);
+        }
+        r.anew();
+        Check.that(r.text().equals(new VaultState(5L).text()), "sealed again, it is as it was");
+    }
+
+    /** Vaults come on some of the large islands, old ones too, and what opens them never lies on their own. */
+    private static void placed() {
+        int islands = 0;
+        int vaults = 0;
+        int relics = 0;
+        Set<Find> kinds = EnumSet.noneOf(Find.class);
+        long seed = 21L;
+        for (int i = -4; i < 4; i++) {
+            for (int j = -4; j < 4; j++) {
+                double[] h = IslandField.held(i, j, seed);
+                if (h == null) {
+                    continue;
+                }
+                double[] is = {h[0], h[1], h[2], h[3], h[4], h[5], i, j};
+                OldWorld.Land land = (x, z) -> 72;
+                List<OldWorld.Site> all = OldWorld.plan(is, seed, land);
+                islands++;
+                Map<OldWorld.Site, Relic> on = Relic.on(all);
+                relics += on.size();
+                Check.that(on.size() <= Relic.HELD && EnumSet.copyOf(on.isEmpty() ? EnumSet.allOf(Relic.class) : on.values()).size() == (on.isEmpty() ? 6 : on.size()), "an island holds two at most, not alike");
+                for (OldWorld.Site s : all) {
+                    if (!s.find.vault()) {
+                        continue;
+                    }
+                    vaults++;
+                    kinds.add(s.find);
+                    for (Relic r : Relic.asked(s.seed)) {
+                        Check.that(!on.containsValue(r), "a vault's relics come over the sea");
+                    }
+                    List<OldWorld.Site> old = new ArrayList<>(all);
+                    old.remove(s);
+                    OldWorld.Site later = OldWorld.vault(is, seed, land, old);
+                    Check.that(later == null || later.find == s.find, "an island explored long ago gets the same vault");
+                    Check.that(OldWorld.vault(is, seed, land, all) == null, "and never a second");
+                }
+            }
+        }
+        Check.that(islands > 40 && vaults * 100 >= islands * 12 && vaults * 100 <= islands * 45 && kinds.size() == 3, "some islands have a vault, most have none: " + vaults + " of " + islands);
+        Check.that(relics > islands, "relics enough for all of them: " + relics);
+    }
+
+    /** What is to be seen of a vault, at every stage of it and whichever way it is turned, lies where it was built to. */
+    private static void scene() {
+        for (int turn = 0; turn < 4; turn++) {
+            OldWorld.Site s = new OldWorld.Site(Find.VAULT_SUN, 5L, 100, 70, -40, turn, new int[4], OldWorld.STANDS);
+            for (int[] at : new int[][] {{0, 0, 0}, {3, -14, -27}, {-9, 4, 6}}) {
+                double[] is = Scene.back(s, 100 + 0.5 + OldWorld.turnX(turn, at[0], at[2]), 70 + at[1], -40 + 0.5 + OldWorld.turnZ(turn, at[0], at[2]));
+                Check.that(Math.abs(is[0] - at[0]) < 1.0E-9 && is[1] == at[1] && Math.abs(is[2] - at[2]) < 1.0E-9, "a place of the world is found in the vault's own, turned " + turn);
+            }
+        }
+        for (int i = 0; i < 3; i++) {
+            for (int x = -VaultPlan.ROOM; x <= VaultPlan.ROOM; x += 4) {
+                int[] at = VaultPlan.of(i, x, 2, -5);
+                double[] r = Scene.room(i, x, 2, -5);
+                double[] b = Scene.inRoom(i, r[0], r[1], r[2]);
+                Check.that(r[0] == at[0] && r[1] == at[1] && r[2] == at[2] && b[0] == x && b[1] == 2 && b[2] == -5, "a chamber's places agree");
+            }
+            // a pit of plates is its chamber's to its very floor: whoever falls is not thrown out of the vault for it
+            for (int p = 0; p < Trials.Stones.COLUMNS * Trials.Stones.ROWS; p++) {
+                int[] c = Trials.Stones.corner(p);
+                for (int dx = 0; dx < 3; dx++) {
+                    for (int dz = 0; dz < 3; dz++) {
+                        for (int y = 0; y >= -Trials.Stones.PIT; y--) {
+                            int[] at = VaultPlan.of(i, c[0] + dx, y, c[1] - dz);
+                            Check.that(VaultPlan.part(at[0], at[1], at[2]) == i, "the pit of chamber " + i + " is its own at " + Arrays.toString(at));
+                        }
+                    }
+                }
+            }
+        }
+        for (long seed = 0; seed < 24; seed++) {
+            VaultState v = new VaultState(seed);
+            Check.that(Scene.blocks(v, 0).isEmpty() && Scene.things(v, 0, new int[4]).size() == 1, "sealed there is the round door and nothing else");
+            for (int stage = 1; stage <= VaultState.OPEN; stage++) {
+                v.stage = stage;
+                Set<String> gone = new HashSet<>();
+                for (Scene.Block b : Scene.blocks(v, (int) (seed % 3))) {
+                    Check.that(VaultPlan.holds(b.x(), b.y(), b.z()), "what changes in it is in it: " + b);
+                    if (b.state().isEmpty()) {
+                        gone.add(b.x() + " " + b.y() + " " + b.z());
+                    }
+                }
+                int must = VaultPlan.seal().size();
+                for (int i = 0; i < stage - 1 && i < 3; i++) {
+                    must += VaultPlan.opening(i).stream().mapToInt(List::size).sum();
+                }
+                must += stage >= VaultState.GUARDIAN ? VaultPlan.gate().stream().mapToInt(List::size).sum() : 0;
+                must += stage == VaultState.OPEN ? VaultPlan.hoard().stream().mapToInt(List::size).sum() : 0;
+                Check.that(gone.size() == must, "at stage " + stage + " just what was opened is open: " + gone.size() + " of " + must);
+                Set<String> names = new HashSet<>();
+                for (Scene.Thing t : Scene.things(v, 1, new int[4])) {
+                    Check.that(names.add(t.name()), "one name to each thing: " + t.name());
+                    Check.that(t.kind() == com.hexhaki.piece.vault.Show.Kind.RAY || VaultPlan.part(t.at()[0], t.at()[1], t.at()[2]) != VaultPlan.OUTSIDE, "it stands in the vault: " + t.name());
+                }
+                Check.that(names.contains("crown") == (stage == VaultState.OPEN) && names.contains("crystal 0") == stage > 1, "what the stage shows");
+            }
+        }
+    }
+
+    /** The guardian's moves: every part of it whole at every moment, and nothing jumps from one to the next. */
+    private static void moves() {
+        for (Colossus.Move m : Colossus.Move.values()) {
+            int end = m.ticks > 0 ? m.ticks : 120;
+            Check.that(m.strikes < end, m + " strikes before it is over");
+            double[][] was = null;
+            for (int t = 0; t <= end; t++) {
+                double[][] now = Colossus.places(new Colossus.Now(m, t, t, m == Colossus.Move.STANDS ? 1.0 : 0.0, t * 0.02));
+                for (int k = 0; k < now.length; k++) {
+                    for (double v : now[k]) {
+                        Check.that(Double.isFinite(v), m + " at " + t + ": part " + k + " has a place");
+                    }
+                    if (was != null && now[k].length == 12) {
+                        double far = Math.sqrt(sq(now[k][3] - was[k][3]) + sq(now[k][7] - was[k][7]) + sq(now[k][11] - was[k][11]));
+                        Check.that(far < (k == Colossus.Part.WEAPON.ordinal() ? 6.5 : 4.5), m + " at " + t + ": part " + k + " goes there, it does not jump: " + far);
+                    }
+                }
+                was = now;
+            }
+        }
+    }
+
+    private static double sq(double v) {
+        return v * v;
+    }
+
+    /** Every kind of place a relic may lie at has room for its stone. */
+    private static void nooks() {
+        List<Find> homes = new ArrayList<>();
+        for (Relic r : Relic.values()) {
+            homes.addAll(r.homes());
+        }
+        List<Find> bare = java.util.Collections.synchronizedList(new ArrayList<>());
+        homes.parallelStream().forEach(f -> {
+            for (long seed = 3; seed < 5; seed++) {
+                if (Nook.of(f.carve(seed)).isEmpty()) {
+                    bare.add(f);
+                }
+            }
+        });
+        Check.that(bare.isEmpty(), "a relic's stone finds room at each: none at " + bare);
+    }
+
+    /** What the vaults are heard and seen with is in the jar. */
+    private static void assets() {
+        try {
+            java.nio.file.Path at = java.nio.file.Path.of("src/main/resources/assets/hexhaki");
+            String lang = java.nio.file.Files.readString(at.resolve("lang/en_us.json"));
+            String sounds = java.nio.file.Files.readString(at.resolve("sounds.json"));
+            String server = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/VaultServer.java"));
+            for (Relic r : Relic.values()) {
+                Check.that(lang.contains("\"item.hexhaki.relic_" + r.id + "\"") && java.nio.file.Files.exists(at.resolve("models/item/relic_" + r.id + ".json"))
+                    && java.nio.file.Files.exists(at.resolve("textures/item/relic_" + r.id + ".png")), r + " is an item with a name and a picture");
+            }
+            for (String[] e : VaultSounds.EVENTS) {
+                Check.that(lang.contains("\"subtitles.hexhaki." + e[0] + "\"") && sounds.contains("\"" + e[0] + "\": {"), e[0] + " is there and has its words");
+                for (int i = 1; i < e.length; i++) {
+                    String clip = e[i].contains("/") ? e[i] : "vault/" + e[i];
+                    Check.that(sounds.contains("\"hexhaki:piece/" + clip + "\"") && java.nio.file.Files.exists(at.resolve("sounds/piece/" + clip + ".ogg")), e[0] + " plays " + clip);
+                }
+                Check.that(server.contains("VaultSounds." + e[0].substring("piece.vault.".length()).toUpperCase(java.util.Locale.ROOT)), e[0] + " is heard somewhere");
+            }
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+}

@@ -122,6 +122,15 @@ public final class PieceItems {
     /** 6.9.0: the Magical Root (treasure/MagicalRootItem): eaten, it tears the Devil Fruit out of its eater. */
     public static final RegistryObject<Item> MAGICAL_ROOT = ITEMS.register(com.hexhaki.piece.treasure.MagicalRootItem.ID,
         com.hexhaki.piece.treasure.MagicalRootItem::new);
+    /** The relics that open the vaults of the old world (vault/Relic). */
+    public static final Map<com.hexhaki.piece.vault.Relic, RegistryObject<Item>> RELICS = new EnumMap<>(com.hexhaki.piece.vault.Relic.class);
+
+    static {
+        for (com.hexhaki.piece.vault.Relic relic : com.hexhaki.piece.vault.Relic.values()) {
+            RELICS.put(relic, ITEMS.register("relic_" + relic.id, () -> new com.hexhaki.piece.vault.RelicItem(relic)));
+        }
+    }
+
     /** 5.1.1: the fittings as kits one carries aboard and fits (fleet/FittingKitItem; hexhaki:&lt;kind&gt;). */
     public static final Map<String, RegistryObject<Item>> KIT_ITEMS = new java.util.LinkedHashMap<>();
 
@@ -288,6 +297,9 @@ public final class PieceItems {
         .m_257501_((parameters, output) -> {
             output.m_246342_(new ItemStack(COOKBOOK.get(), 1));
             output.m_246342_(new ItemStack(MAGICAL_ROOT.get(), 1));
+            for (RegistryObject<Item> relic : RELICS.values()) {
+                output.m_246342_(new ItemStack(relic.get(), 1));
+            }
             for (RegistryObject<Item> food : SEAFOOD.values()) {
                 output.m_246342_(new ItemStack(food.get(), 1));
             }

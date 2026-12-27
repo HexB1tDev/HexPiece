@@ -1,0 +1,1159 @@
+/*
+ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+ *
+ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+ * material and claims no rights to it.
+ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+ * See LICENSE, LEGAL.md and CREDITS.md.
+ */
+package com.hexhaki.piece.server;
+
+import com.hexhaki.fx.Impact;
+import com.hexhaki.piece.PieceEntities;
+import com.hexhaki.piece.PieceItems;
+import com.hexhaki.piece.PieceSounds;
+import com.hexhaki.piece.network.PieceNetwork;
+import com.hexhaki.piece.network.S2CAlert;
+import com.hexhaki.piece.network.S2CVault;
+import com.hexhaki.piece.npc.Guardian;
+import com.hexhaki.piece.progress.ProgressConfig;
+import com.hexhaki.piece.quest.Deed;
+import com.hexhaki.piece.ruin.OldWorld;
+import com.hexhaki.piece.ruin.VaultPlan;
+import com.hexhaki.piece.ruin.VaultPlan.Trial;
+import com.hexhaki.piece.style.Hit;
+import com.hexhaki.piece.sword.Katana;
+import com.hexhaki.piece.treasure.TreasureBlades;
+import com.hexhaki.piece.ui.AlertView;
+import com.hexhaki.piece.vault.Colossus;
+import com.hexhaki.piece.vault.Nook;
+import com.hexhaki.piece.vault.Relic;
+import com.hexhaki.piece.vault.RelicItem;
+import com.hexhaki.piece.vault.Scene;
+import com.hexhaki.piece.vault.Show;
+import com.hexhaki.piece.vault.Trials;
+import com.hexhaki.piece.vault.VaultPiece;
+import com.hexhaki.piece.vault.VaultRules;
+import com.hexhaki.piece.vault.VaultSounds;
+import com.hexhaki.piece.vault.VaultState;
+import com.hexhaki.piece.world.Seas;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/**
+ * The vaults of the old world at work (vault/VaultState: how far each has been opened; vault/Scene: what is to be seen of it), and the
+ * relics on their stones in the other finds. A vault wakes as a player comes near and sleeps once they have gone; the world is set to what
+ * it was left at a few blocks a tick. Its walls hold, and nobody is ever deeper in it than it has been opened.
+ */
+@Mod.EventBusSubscriber(modid = "hexhaki")
+public final class VaultServer {
+    static final String DATA = "hexhaki_vaults";
+    /** How near a player wakes a vault or a relic's stone, and how far off everyone must be before it sleeps (blocks). */
+    static final double NEAR = 104.0;
+    static final double LEFT = 136.0;
+    /** The blocks of a vault set right in a tick, at most. */
+    static final int SETTLES = 160;
+    /** The ticks between two rings of an eye. */
+    static final int RING = 6;
+    private static final int QUIET = 2 | 16;
+    private static final long TOLD = 600L;
+
+    /** Something to be done in a vault at a time. */
+    private record Due(long at, Runnable what) {
+    }
+
+    /** A vault that is awake. */
+    private static final class Vault {
+        final long island;
+        final OldWorld.Site site;
+        final VaultState state;
+        final int look;
+        final Map<String, VaultPiece> pieces = new HashMap<>();
+        /** What is not to be seen before a time, and what is to be seen until one though it is over. */
+        final Map<String, Long> from = new HashMap<>();
+        final Map<String, Long> until = new HashMap<>();
+        final List<Due> due = new ArrayList<>();
+        final ArrayDeque<Scene.Block> blocks = new ArrayDeque<>();
+        final int[] struck = new int[4];
+        /** Each player's plate, and how long they have knelt in the light. */
+        final Map<UUID, Integer> plate = new HashMap<>();
+        final Map<UUID, Integer> knelt = new HashMap<>();
+        /** Who has been told what a chamber asks. */
+        final Set<String> told = new HashSet<>();
+        Guardian guardian;
+        /** Until when the drum plays, the plates are shown or a king turns. */
+        long busy;
+        boolean attended;
+
+        Vault(RuinServer.Standing of, VaultState state) {
+            this.island = of.island();
+            this.site = of.site();
+            this.state = state;
+            this.look = of.site().find.look();
+        }
+
+        void later(long at, Runnable what) {
+            this.due.add(new Due(at, what));
+        }
+    }
+
+    /** A relic's stone in a find that stands near a player. */
+    private static final class Stone {
+        final OldWorld.Site site;
+        final Relic relic;
+        CompletableFuture<List<int[]>> places;
+        VaultPiece piece;
+
+        Stone(RuinServer.Standing of) {
+            this.site = of.site();
+            this.relic = of.relic();
+        }
+    }
+
+    static final class Saved extends SavedData {
+        final Map<Long, VaultState> vaults = new HashMap<>();
+        /** When each find's relic was taken, and where its stone stands. */
+        final Map<Long, Long> taken = new HashMap<>();
+        final Map<Long, BlockPos> stones = new HashMap<>();
+
+        static Saved load(CompoundTag tag) {
+            Saved saved = new Saved();
+            int n = tag.m_128451_("Vaults");
+            for (int i = 0; i < n; i++) {
+                long seed = tag.m_128454_("Seed" + i);
+                saved.vaults.put(seed, VaultState.read(seed, tag.m_128461_("State" + i)));
+            }
+            int m = tag.m_128451_("Taken");
+            for (int i = 0; i < m; i++) {
+                saved.taken.put(tag.m_128454_("Of" + i), tag.m_128454_("At" + i));
+            }
+            int k = tag.m_128451_("Stones");
+            for (int i = 0; i < k; i++) {
+                saved.stones.put(tag.m_128454_("Stone" + i), new BlockPos(tag.m_128451_("X" + i), tag.m_128451_("Y" + i), tag.m_128451_("Z" + i)));
+            }
+            return saved;
+        }
+
+        @Override
+        public CompoundTag m_7176_(CompoundTag tag) {
+            int i = 0;
+            for (Map.Entry<Long, VaultState> one : this.vaults.entrySet()) {
+                tag.m_128356_("Seed" + i, one.getKey());
+                tag.m_128359_("State" + i, one.getValue().text());
+                i++;
+            }
+            tag.m_128405_("Vaults", i);
+            int m = 0;
+            for (Map.Entry<Long, Long> one : this.taken.entrySet()) {
+                tag.m_128356_("Of" + m, one.getKey());
+                tag.m_128356_("At" + m, one.getValue());
+                m++;
+            }
+            tag.m_128405_("Taken", m);
+            int k = 0;
+            for (Map.Entry<Long, BlockPos> one : this.stones.entrySet()) {
+                tag.m_128356_("Stone" + k, one.getKey());
+                tag.m_128405_("X" + k, one.getValue().m_123341_());
+                tag.m_128405_("Y" + k, one.getValue().m_123342_());
+                tag.m_128405_("Z" + k, one.getValue().m_123343_());
+                k++;
+            }
+            tag.m_128405_("Stones", k);
+            return tag;
+        }
+    }
+
+    private static final List<Vault> AWAKE = WorldMemory.of(new ArrayList<>());
+    private static final Map<Long, Stone> STONES = WorldMemory.of(new HashMap<>());
+    private static final Map<UUID, Long> WARNED = WorldMemory.of(new HashMap<>());
+
+    private VaultServer() {
+    }
+
+    private static Saved saved(ServerLevel any) {
+        return any.m_7654_().m_129783_().m_8895_().m_164861_(Saved::load, Saved::new, DATA);
+    }
+
+    // ------------------------------------------------------------------------------------------------------------------ places
+    /** Where (x, y, z) of the vault's own place lies in the world; whole numbers are the middles of blocks. */
+    private static Vec3 spot(OldWorld.Site s, double x, double y, double z) {
+        double[] a = Scene.turn(s.turn, x, z);
+        return new Vec3(s.x + 0.5 + a[0], s.y + y, s.z + 0.5 + a[1]);
+    }
+
+    private static BlockPos block(OldWorld.Site s, int x, int y, int z) {
+        return new BlockPos(s.x + OldWorld.turnX(s.turn, x, z), s.y + y, s.z + OldWorld.turnZ(s.turn, x, z));
+    }
+
+    private static double[] own(Vault v, Entity who) {
+        return Scene.back(v.site, who.m_20185_(), who.m_20186_(), who.m_20189_());
+    }
+
+    private static double[] inRoom(Vault v, int i, Entity who) {
+        double[] p = own(v, who);
+        return Scene.inRoom(i, p[0], p[1], p[2]);
+    }
+
+    /** Whether {@code who} is in chamber {@code i}. */
+    private static boolean in(Vault v, int i, Entity who) {
+        double[] p = inRoom(v, i, who);
+        return Math.abs(p[0]) < VaultPlan.ROOM + 0.6 && p[2] < 0.6 && p[2] > -VaultPlan.DEEP - 0.6 && p[1] > -Trials.Stones.PIT - 2.0 && p[1] < VaultPlan.HIGH;
+    }
+
+    private static float yaw(OldWorld.Site s, double x, double z) {
+        double[] a = Scene.turn(s.turn, x, z);
+        return (float) Math.toDegrees(Math.atan2(-a[0], a[1]));
+    }
+
+    /** Whether all of its ground is loaded. */
+    private static boolean loaded(ServerLevel level, OldWorld.Site s) {
+        for (int cx = s.x0 >> 4; cx <= s.x1 >> 4; cx++) {
+            for (int cz = s.z0 >> 4; cz <= s.z1 >> 4; cz++) {
+                if (!RuinServer.ready(level, cx, cz)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    private static List<ServerPlayer> visitors(ServerLevel level, Vault v) {
+        List<ServerPlayer> out = new ArrayList<>();
+        for (ServerPlayer p : level.m_6907_()) {
+            if (!p.m_5833_() && p.m_6084_() && v.site.away(p.m_20185_(), p.m_20189_()) < 24.0) {
+                out.add(p);
+            }
+        }
+        return out;
+    }
+
+    // ------------------------------------------------------------------------------------------------------------------ awake and asleep
+    @SubscribeEvent
+    public static void tick(TickEvent.LevelTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level) || level.m_46472_() != Level.f_46428_) {
+            return;
+        }
+        long now = level.m_46467_();
+        if (now % 20L == 9L) {
+            look(level, now);
+        }
+        for (Vault v : List.copyOf(AWAKE)) {
+            run(level, v, now);
+        }
+    }
+
+    private static double nearest(ServerLevel level, OldWorld.Site s) {
+        double least = Double.MAX_VALUE;
+        for (ServerPlayer p : level.m_6907_()) {
+            least = Math.min(least, s.away(p.m_20185_(), p.m_20189_()));
+        }
+        return least;
+    }
+
+    private static void look(ServerLevel level, long now) {
+        AWAKE.removeIf(v -> {
+            if (v.site.state == OldWorld.STANDS && nearest(level, v.site) < LEFT && loaded(level, v.site)) {
+                return false;
+            }
+            sleep(v);
+            return true;
+        });
+        STONES.values().removeIf(s -> {
+            if (s.site.state == OldWorld.STANDS && nearest(level, s.site) < LEFT) {
+                return false;
+            }
+            if (s.piece != null) {
+                s.piece.m_146870_();
+            }
+            return true;
+        });
+        for (ServerPlayer p : level.m_6907_()) {
+            for (RuinServer.Standing one : RuinServer.standing(level, p.m_20185_(), p.m_20189_(), NEAR)) {
+                if (one.site().find.vault()) {
+                    if (AWAKE.stream().noneMatch(v -> v.site == one.site()) && loaded(level, one.site())) {
+                        wake(level, one, now);
+                    }
+                } else if (one.relic() != null) {
+                    STONES.computeIfAbsent(one.site().seed, k -> new Stone(one));
+                }
+            }
+        }
+        for (Stone s : STONES.values()) {
+            stone(level, s, now);
+        }
+    }
+
+    private static void wake(ServerLevel level, RuinServer.Standing one, long now) {
+        Saved saved = saved(level);
+        VaultState state = saved.vaults.computeIfAbsent(one.site().seed, VaultState::new);
+        if (state.stage == VaultState.OPEN && (now - state.fell > VaultState.SHUTS || now < state.fell)) {
+            if (nearest(level, one.site()) > 40.0) {
+                // it has sealed itself: put up again as it was made
+                state.anew();
+                saved.m_77762_();
+                RuinServer.again(level, one.site());
+            }
+            return;
+        }
+        Vault v = new Vault(one, state);
+        v.blocks.addAll(Scene.blocks(state, v.look));
+        AWAKE.add(v);
+    }
+
+    private static void sleep(Vault v) {
+        v.pieces.values().forEach(Entity::m_146870_);
+        v.pieces.clear();
+        if (v.guardian != null) {
+            v.guardian.m_146870_();
+            v.guardian = null;
+        }
+    }
+
+    private static void run(ServerLevel level, Vault v, long now) {
+        for (Due d : List.copyOf(v.due)) {
+            if (now >= d.at) {
+                v.due.remove(d);
+                d.what.run();
+            }
+        }
+        for (int k = 0; k < SETTLES && !v.blocks.isEmpty(); k++) {
+            lay(level, v, v.blocks.poll());
+        }
+        if (now % 5L == 0L) {
+            show(level, v, now);
+            List<ServerPlayer> here = visitors(level, v);
+            for (ServerPlayer p : here) {
+                keep(level, v, p);
+            }
+            attend(level, v, here, now);
+            guardian(level, v);
+        }
+        int i = v.state.trial();
+        if (i >= 0 && v.state.of(i) == Trial.STONES && now % 2L == 0L && v.blocks.isEmpty()) {
+            plates(level, v, i, now);
+        }
+    }
+
+    private static void lay(ServerLevel level, Vault v, Scene.Block b) {
+        BlockPos at = block(v.site, b.x(), b.y(), b.z());
+        BlockState to = b.state().isEmpty() ? Blocks.f_50016_.m_49966_() : RuinServer.state(b.state()).m_60717_(RuinServer.turned(v.site.turn + b.turn() & 3));
+        if (level.m_8055_(at) != to) {
+            level.m_7731_(at, to, QUIET);
+        }
+    }
+
+    private static void clear(ServerLevel level, Vault v, List<int[]> all) {
+        for (int[] at : all) {
+            lay(level, v, new Scene.Block(at[0], at[1], at[2], "", 0));
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------------------------ its things
+    /** Every thing there is to be seen of it in its place, and no other. */
+    private static void show(ServerLevel level, Vault v, long now) {
+        List<Scene.Thing> all = new ArrayList<>(Scene.things(v.state, v.site.turn, v.struck));
+        v.until.values().removeIf(t -> now >= t);
+        v.from.values().removeIf(t -> now >= t);
+        all.removeIf(t -> v.from.containsKey(t.name()));
+        Set<String> names = new HashSet<>();
+        for (Scene.Thing t : all) {
+            names.add(t.name());
+            VaultPiece p = v.pieces.get(t.name());
+            if (p == null || p.m_213877_()) {
+                Vec3 at = spot(v.site, t.at()[0], t.at()[1], t.at()[2]);
+                p = VaultPiece.of(level, t.kind(), t.which(), v.look, t.quarters(), t.state(), at.f_82479_, at.f_82480_, at.f_82481_);
+                if (p == null) {
+                    continue;
+                }
+                p.points(t.points());
+                level.m_7967_(p);
+                v.pieces.put(t.name(), p);
+            } else {
+                p.state(t.state());
+                p.points(t.points());
+            }
+        }
+        v.pieces.entrySet().removeIf(e -> {
+            if (names.contains(e.getKey()) || v.until.containsKey(e.getKey())) {
+                return false;
+            }
+            e.getValue().m_146870_();
+            return true;
+        });
+    }
+
+    /** Whoever is deeper in it than it is open is set back; whoever falls through an open eye falls softly; whoever kneels in the light of an emptied vault is carried out. */
+    private static void keep(ServerLevel level, Vault v, ServerPlayer p) {
+        double[] at = own(v, p);
+        int part = VaultPlan.part(at[0], at[1] + 0.2, at[2]);
+        if (part == VaultPlan.OUTSIDE) {
+            return;
+        }
+        int open = VaultPlan.open(v.state.stage);
+        if (part > open && !p.m_7500_()) {
+            double[] to = VaultPlan.back(v.state.stage);
+            Vec3 back = spot(v.site, to[0] - 0.5, to[1], to[2] - 0.5);
+            p.m_6021_(back.f_82479_, back.f_82480_, back.f_82481_);
+            p.f_19789_ = 0.0F;
+            Say.hint(p, Say.Look.NOTE, "The vault is not open that far.");
+            return;
+        }
+        double off = VaultPlan.away(at[0], at[2]);
+        if (off < VaultPlan.EYE + 0.4 && at[1] < 4.0 && at[1] > VaultPlan.HALL + 3.0 && !p.m_20096_() && !p.m_7500_()) {
+            p.m_7292_(new MobEffectInstance(MobEffects.f_19591_, 14, 0, false, false, false));
+        }
+        if (v.state.stage == VaultState.OPEN && off < 2.6 && p.m_6144_() && p.m_20096_()) {
+            int n = v.knelt.merge(p.m_20148_(), 1, Integer::sum);
+            if (n == 1) {
+                Say.hint(p, Say.Look.TREASURE, "The light takes hold of you.");
+            }
+            if (n >= 6) {
+                v.knelt.remove(p.m_20148_());
+                Vec3 out = spot(v.site, 0.0, 0.0, 6.0);
+                p.m_8999_(level, out.f_82479_, out.f_82480_, out.f_82481_, yaw(v.site, 0.0, 1.0), 0.0F);
+                PieceSounds.at(level, out.f_82479_, out.f_82480_ + 1.0, out.f_82481_, VaultSounds.DONE, 0.9F, 1.3F);
+            }
+        } else {
+            v.knelt.remove(p.m_20148_());
+        }
+    }
+
+    /** What the chamber that is on asks, told to whoever comes into it; the drum and the plates begin by themselves. */
+    private static void attend(ServerLevel level, Vault v, List<ServerPlayer> here, long now) {
+        int i = v.state.trial();
+        if (i < 0) {
+            return;
+        }
+        boolean anyone = false;
+        for (ServerPlayer p : here) {
+            if (!in(v, i, p)) {
+                continue;
+            }
+            anyone = true;
+            if (v.told.add(i + " " + p.m_20148_())) {
+                Trial t = v.state.of(i);
+                PieceNetwork.sendTo(p, S2CAlert.of(AlertView.Kind.ISLAND, VaultRules.TRIAL[i], t.label, t.task, ""));
+            }
+        }
+        if (anyone && !v.attended && now >= v.busy) {
+            if (v.state.of(i) == Trial.BELLS) {
+                play(level, v, i, now + 30L);
+            } else if (v.state.of(i) == Trial.STONES) {
+                path(level, v, i, now + 30L);
+            }
+        }
+        v.attended = anyone;
+    }
+
+    private static void sound(ServerLevel level, Vault v, double[] at, String name, double volume, double pitch) {
+        Vec3 p = spot(v.site, at[0], at[1], at[2]);
+        PieceSounds.at(level, p.f_82479_, p.f_82480_ + 0.5, p.f_82481_, name, (float) volume, (float) pitch);
+    }
+
+    private static void dust(ServerLevel level, Vault v, double[] at, String of, int many, double wide, double high) {
+        Vec3 p = spot(v.site, at[0], at[1], at[2]);
+        level.m_8767_(new BlockParticleOption(ParticleTypes.f_123794_, RuinServer.state(of)), p.f_82479_, p.f_82480_, p.f_82481_, many, wide, high, wide, 0.06);
+    }
+
+    // ------------------------------------------------------------------------------------------------------------------ touched
+    /** {@code p} has laid a hand on {@code piece}, or struck it. */
+    public static void touched(ServerPlayer p, VaultPiece piece) {
+        if (!(p.m_9236_() instanceof ServerLevel level) || p.m_5833_()) {
+            return;
+        }
+        long now = level.m_46467_();
+        for (Stone s : STONES.values()) {
+            if (s.piece == piece) {
+                take(level, s, p, now);
+                return;
+            }
+        }
+        for (Vault v : AWAKE) {
+            if (!v.blocks.isEmpty()) {
+                continue; // it is still being set right
+            }
+            for (Map.Entry<String, VaultPiece> one : List.copyOf(v.pieces.entrySet())) {
+                if (one.getValue() == piece) {
+                    touch(level, v, one.getKey(), piece, p, now);
+                    return;
+                }
+            }
+        }
+    }
+
+    private static void touch(ServerLevel level, Vault v, String name, VaultPiece piece, ServerPlayer p, long now) {
+        if (name.equals("seal")) {
+            seal(level, v, p, now);
+        } else if (name.equals("crown")) {
+            share(level, v, p);
+        } else if (name.startsWith("room ") && now >= v.busy) {
+            int i = name.charAt(5) - '0';
+            if (i == v.state.trial() && !name.endsWith("ray")) {
+                trial(level, v, i, piece.which(), p, now);
+            }
+        }
+    }
+
+    /** A hand on the round door: a relic it asks for goes into it; without one, what is written there. */
+    private static void seal(ServerLevel level, Vault v, ServerPlayer p, long now) {
+        if (v.state.stage != VaultState.SEALED || now < v.busy) {
+            return;
+        }
+        for (int k = 0; k < p.m_150109_().m_6643_(); k++) {
+            ItemStack stack = p.m_150109_().m_8020_(k);
+            if (stack.m_41720_() instanceof RelicItem relic && v.state.hollow(relic.relic) >= 0) {
+                boolean last = v.state.set(relic.relic);
+                if (!p.m_7500_()) {
+                    stack.m_41774_(1);
+                }
+                v.state.helped.add(p.m_20148_());
+                saved(level).m_77762_();
+                double[] at = {0, VaultPlan.SEAL_Y, 0};
+                sound(level, v, at, VaultSounds.SET, 1.2, 1.0);
+                dust(level, v, at, "minecraft:stone", 14, 0.7, 0.7);
+                v.busy = now + 12L;
+                if (last) {
+                    opens(level, v, now + 14L);
+                } else {
+                    Say.to(p, Say.Look.TREASURE, relic.relic.label, "is in its place, " + VaultRules.left(Relic.ASKED - Integer.bitCount(v.state.relics)));
+                    show(level, v, now);
+                }
+                return;
+            }
+        }
+        List<S2CVault.Home> homes = new ArrayList<>();
+        Relic[] asked = Relic.asked(v.state.seed);
+        Saved saved = saved(level);
+        for (Relic r : asked) {
+            List<RuinServer.Standing> known = RuinServer.homes(p, r);
+            known.sort(java.util.Comparator.comparing((RuinServer.Standing s) -> gone(saved, s.site().seed, now)).thenComparingDouble(s -> s.site().away(p.m_20185_(), p.m_20189_())));
+            for (RuinServer.Standing s : known.subList(0, Math.min(VaultRules.HOMES, known.size()))) {
+                homes.add(new S2CVault.Home(r.ordinal(), s.site().find.ordinal(), (int) Math.floor(s.site().midX()), (int) Math.floor(s.site().midZ()), s.island(), !gone(saved, s.site().seed, now)));
+            }
+        }
+        PieceNetwork.sendTo(p, new S2CVault(S2CVault.SEAL, v.look, v.state.relics, Show.asks(v.state.seed), List.of(), homes));
+    }
+
+    /** The last relic is in: the rings turn against each other, the stone goes down, the blocks behind it with it. */
+    private static void opens(ServerLevel level, Vault v, long at) {
+        VaultPiece stone = v.pieces.get("seal");
+        v.until.put("seal", at + Show.TURNS + Show.SINKS + 4L);
+        if (stone != null) {
+            stone.state((1 << Relic.ASKED) - 1);
+        }
+        v.from.put("day 0", at + Show.TURNS + 20L);
+        double[] mid = {0, VaultPlan.SEAL_Y, 0};
+        v.later(at, () -> {
+            if (stone != null) {
+                stone.state((1 << Relic.ASKED) - 1 | Show.OPENS);
+            }
+            sound(level, v, mid, VaultSounds.RINGS, 2.0, 1.0);
+        });
+        v.later(at + Show.TURNS, () -> {
+            sound(level, v, mid, VaultSounds.SINKS, 2.2, 1.0);
+            shake(level, v, mid, 1.1, Show.SINKS, 26.0);
+        });
+        List<List<int[]>> rows = Scene.rows();
+        for (int k = 0; k < rows.size(); k++) {
+            List<int[]> row = rows.get(k);
+            v.later(at + Show.TURNS + 10L + (Show.SINKS - 14L) * k / rows.size(), () -> {
+                clear(level, v, row);
+                dust(level, v, new double[] {0, 0.1, 0.6}, "minecraft:stone", 26, 1.9, 0.1);
+            });
+        }
+        v.later(at + Show.TURNS + Show.SINKS, () -> {
+            shake(level, v, mid, 2.0, 12, 26.0);
+            for (ServerPlayer p : visitors(level, v)) {
+                PieceNetwork.sendTo(p, S2CAlert.of(AlertView.Kind.ISLAND, "THE DOOR IS OPEN", v.site.find.label, "Three trials lie between you and what sleeps below.", ""));
+            }
+        });
+    }
+
+    private static void shake(ServerLevel level, Vault v, double[] at, double strength, int ticks, double reach) {
+        Vec3 p = spot(v.site, at[0], at[1], at[2]);
+        BossServer.shake(level, p.f_82479_, p.f_82480_, p.f_82481_, strength, ticks, reach);
+    }
+
+    // ------------------------------------------------------------------------------------------------------------------ the trials
+    private static void trial(ServerLevel level, Vault v, int i, int what, ServerPlayer p, long now) {
+        Trial of = v.state.of(i);
+        Trials.Did did = v.state.touch(i, what);
+        if (did == Trials.Did.NOTHING) {
+            return;
+        }
+        v.state.helped.add(p.m_20148_());
+        saved(level).m_77762_();
+        switch (of) {
+            case KINGS -> {
+                v.busy = now + 10L;
+                sound(level, v, Scene.room(i, Trials.Kings.AT[what][0], 1, Trials.Kings.AT[what][1]), VaultSounds.KING, 1.0, 1.0);
+            }
+            case BELLS -> {
+                v.struck[what]++;
+                sound(level, v, Scene.room(i, Trials.Bells.AT[what][0], 3, Trials.Bells.AT[what][1]), VaultSounds.BELL, 1.4, Trials.Bells.PITCH[what]);
+            }
+            case FIRES -> {
+                Scene.fires(i, v.state.done[i][0]).forEach(b -> lay(level, v, b));
+                double[] at = Scene.room(i, Trials.Fires.at(what)[0], 1, Trials.Fires.at(what)[1]);
+                sound(level, v, at, VaultSounds.FIRE, 0.9, 1.0);
+            }
+            case MIRRORS -> {
+                v.busy = now + 5L;
+                int[] node = Trials.Mirrors.of(v.state.seed).mirrors;
+                int[] at = Trials.Mirrors.at(node[what] % Trials.Mirrors.N, node[what] / Trials.Mirrors.N);
+                sound(level, v, Scene.room(i, at[0], 1, at[1]), VaultSounds.MIRROR, 0.9, 1.0);
+            }
+            default -> {
+                // the plates are walked on, not touched (plates)
+            }
+        }
+        if (did == Trials.Did.DONE) {
+            done(level, v, i, now + (of == Trial.KINGS ? 24L : 14L));
+        }
+        show(level, v, now);
+        if (did == Trials.Did.WRONG) {
+            sound(level, v, Scene.room(i, 0, 2, -9), VaultSounds.WRONG, 1.2, 1.0);
+            play(level, v, i, now + 40L);
+        } else if (did == Trials.Did.MORE) {
+            sound(level, v, Scene.room(i, 0, 2, -9), VaultSounds.PLATE, 1.2, 1.2);
+            play(level, v, i, now + 44L);
+        }
+    }
+
+    /** The drum plays the round's melody, a bell to each beat. */
+    private static void play(ServerLevel level, Vault v, int i, long at) {
+        int[] notes = Trials.Bells.melody(v.state.seed, v.state.done[i][0]);
+        v.busy = at + notes.length * (long) Trials.Bells.BEAT + 4L;
+        for (int k = 0; k < notes.length; k++) {
+            int bell = notes[k];
+            long when = at + k * (long) Trials.Bells.BEAT;
+            v.later(when, () -> {
+                v.struck[bell]++;
+                sound(level, v, Scene.room(i, Trials.Bells.AT[bell][0], 3, Trials.Bells.AT[bell][1]), VaultSounds.BELL, 1.1, Trials.Bells.PITCH[bell]);
+                show(level, v, when);
+            });
+        }
+    }
+
+    /** The way over the plates, each of them alight for a moment, one after another. */
+    private static void path(ServerLevel level, Vault v, int i, long at) {
+        int[] way = Trials.Stones.path(v.state.seed);
+        v.busy = at + way.length * (long) VaultRules.STEP + 14L;
+        for (int k = 0; k < way.length; k++) {
+            int plate = way[k];
+            v.later(at + k * (long) VaultRules.STEP, () -> {
+                lay(level, v, Scene.plate(i, v.look, plate, true).get(0));
+                sound(level, v, middle(i, plate), VaultSounds.PLATE, 0.8, 1.15);
+            });
+            v.later(at + k * (long) VaultRules.STEP + 12L, () -> lay(level, v, Scene.plate(i, v.look, plate, Scene.bears(way, v.state.done[i][0], plate)).get(0)));
+        }
+    }
+
+    private static double[] middle(int i, int plate) {
+        double[] m = Scene.middle(plate);
+        return Scene.room(i, m[0], m[1], m[2]);
+    }
+
+    /** Whoever sets foot on a plate: one of the way bears and glows; any other lets go, and the way is dark again. */
+    private static void plates(ServerLevel level, Vault v, int i, long now) {
+        for (ServerPlayer p : visitors(level, v)) {
+            double[] at = inRoom(v, i, p);
+            int plate = p.m_20096_() && at[1] > -0.4 && at[1] < 0.4 && !p.m_7500_() ? Trials.Stones.plate((int) Math.floor(at[0] + 0.5), (int) Math.floor(at[2] + 0.5)) : -1;
+            Integer was = v.plate.put(p.m_20148_(), plate);
+            if (plate < 0 || was != null && was == plate || i != v.state.trial()) {
+                continue;
+            }
+            int lit = v.state.done[i][0];
+            Trials.Did did = v.state.touch(i, plate);
+            if (did == Trials.Did.NOTHING) {
+                continue;
+            }
+            saved(level).m_77762_();
+            v.state.helped.add(p.m_20148_());
+            int[] way = Trials.Stones.path(v.state.seed);
+            if (did == Trials.Did.WRONG) {
+                for (int k = 0; k < lit; k++) {
+                    lay(level, v, Scene.plate(i, v.look, way[k], false).get(0));
+                }
+                lets(level, v, i, plate, now);
+                path(level, v, i, now + 90L);
+            } else {
+                lay(level, v, Scene.plate(i, v.look, plate, true).get(0));
+                sound(level, v, middle(i, plate), VaultSounds.PLATE, 1.1, 0.9 + 0.05 * lit);
+                if (did == Trials.Did.DONE) {
+                    done(level, v, i, now + 12L);
+                }
+            }
+        }
+    }
+
+    /** A plate lets go, whoever stands on it with it; after a while another lies in its place. */
+    private static void lets(ServerLevel level, Vault v, int i, int plate, long now) {
+        double[] m = middle(i, plate);
+        List<Scene.Block> laid = Scene.plate(i, v.look, plate, false);
+        for (Scene.Block b : laid) {
+            lay(level, v, new Scene.Block(b.x(), b.y(), b.z(), "", 0));
+        }
+        Vec3 at = spot(v.site, m[0], m[1], m[2]);
+        VaultPiece falls = VaultPiece.of(level, Show.Kind.PLATE, (plate % Trials.Stones.COLUMNS + plate / Trials.Stones.COLUMNS) & 1, v.look, v.site.turn + VaultPlan.quarter(i) & 3, 0, at.f_82479_, at.f_82480_, at.f_82481_);
+        if (falls != null) {
+            level.m_7967_(falls);
+        }
+        sound(level, v, m, VaultSounds.FALLS, 1.3, 1.0);
+        dust(level, v, m, laid.get(1).state(), 30, 1.2, 0.2);
+        back(level, v, i, laid, now + 70L);
+    }
+
+    private static void back(ServerLevel level, Vault v, int i, List<Scene.Block> laid, long at) {
+        v.later(at, () -> {
+            // not into anybody
+            for (ServerPlayer p : visitors(level, v)) {
+                double[] is = inRoom(v, i, p);
+                double[] m = Scene.inRoom(i, laid.get(0).x(), laid.get(0).y(), laid.get(0).z());
+                if (Math.abs(is[0] - m[0]) < 2.0 && Math.abs(is[2] - m[2]) < 2.0 && is[1] > -3.2 && is[1] < 0.0) {
+                    back(level, v, i, laid, at + 20L);
+                    return;
+                }
+            }
+            laid.forEach(b -> lay(level, v, b));
+        });
+    }
+
+    /** Trial {@code i} is over: its crystal wakes, its light goes out to the eye, and the eye opens ring after ring. */
+    private static void done(ServerLevel level, Vault v, int i, long at) {
+        saved(level).m_77762_();
+        long light = at + 14L;
+        long eye = light + 34L;
+        List<List<int[]>> rings = VaultPlan.opening(i);
+        long end = eye + rings.size() * (long) RING;
+        v.from.put("crystal " + i, light);
+        v.from.put("day " + (i + 1), eye + 22L);
+        double[] window = Scene.room(i, 0, 4, -VaultPlan.DEEP);
+        double[] mid = {0, VaultPlan.LEVEL[i], VaultPlan.CZ};
+        for (ServerPlayer p : visitors(level, v)) {
+            Quests.post(p, Deed.TRIAL, v.state.of(i).name().toLowerCase(java.util.Locale.ROOT), 1);
+        }
+        v.later(at, () -> {
+            Scene.window(i, v.look).forEach(b -> lay(level, v, b));
+            sound(level, v, window, VaultSounds.DONE, 2.0, 1.0);
+        });
+        v.later(eye, () -> {
+            sound(level, v, mid, VaultSounds.EYE, 2.6, 1.0);
+            shake(level, v, mid, 1.2, (int) (end - eye), 34.0);
+            for (ServerPlayer p : visitors(level, v)) {
+                PieceNetwork.sendTo(p, S2CAlert.of(AlertView.Kind.ISLAND, VaultRules.EYE[i], i < 2 ? "The way goes on down" : "The way to the guardian is open",
+                    "Take the stair, or step into the light: it carries you.", ""));
+            }
+        });
+        for (int k = 0; k < rings.size(); k++) {
+            List<int[]> ring = rings.get(k);
+            v.later(eye + k * (long) RING, () -> {
+                clear(level, v, ring);
+                int[] one = ring.get(ring.size() / 2);
+                dust(level, v, new double[] {one[0], one[1], one[2]}, "minecraft:stone", 12, 0.8, 0.3);
+            });
+        }
+        if (i == 2) {
+            rows(level, v, VaultPlan.gate(), end, new double[] {0, VaultPlan.LEVEL[2] + 1, VaultPlan.CZ - 13});
+        }
+    }
+
+    /** A door of rows goes up into the wall, the highest row first. */
+    private static void rows(ServerLevel level, Vault v, List<List<int[]>> rows, long at, double[] where) {
+        v.later(at, () -> sound(level, v, where, VaultSounds.GATE, 1.6, 1.0));
+        for (int k = 0; k < rows.size(); k++) {
+            List<int[]> row = rows.get(k);
+            v.later(at + 8L + 10L * k, () -> clear(level, v, row));
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------------------------ the blocks one touches
+    /** The drum, the fires, the table with the words. */
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void uses(PlayerInteractEvent.RightClickBlock event) {
+        if (!(event.getEntity() instanceof ServerPlayer p) || !(p.m_9236_() instanceof ServerLevel level) || AWAKE.isEmpty()) {
+            return;
+        }
+        Vault v = at(level, event.getPos());
+        if (v == null || !v.blocks.isEmpty()) {
+            return;
+        }
+        double[] own = Scene.back(v.site, event.getPos().m_123341_() + 0.5, event.getPos().m_123342_(), event.getPos().m_123343_() + 0.5);
+        for (int i = 0; i < 3; i++) {
+            double[] in = Scene.inRoom(i, own[0], own[1], own[2]);
+            int x = (int) Math.round(in[0]);
+            int y = (int) Math.round(in[1]);
+            int z = (int) Math.round(in[2]);
+            if (Math.abs(x) > VaultPlan.ROOM || z > 0 || z < -VaultPlan.DEEP || y < 0 || y > VaultPlan.HIGH) {
+                continue;
+            }
+            boolean mine = switch (v.state.of(i)) {
+                case KINGS -> x == 0 && y <= 1 && z == -9;
+                case BELLS -> x == Trials.Bells.DRUM[0] && y <= 1 && z == Trials.Bells.DRUM[1];
+                case FIRES -> fire(x, z) >= 0 && y <= 1;
+                default -> false;
+            };
+            if (!mine) {
+                return;
+            }
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.SUCCESS);
+            if (event.getHand() != InteractionHand.MAIN_HAND) {
+                return;
+            }
+            long now = level.m_46467_();
+            if (v.state.of(i) == Trial.KINGS) {
+                PieceNetwork.sendTo(p, new S2CVault(S2CVault.WORDS, v.look, 0, 0, Trials.Kings.words(v.state.seed, v.site.turn + VaultPlan.quarter(i) & 3), List.of()));
+            } else if (i == v.state.trial() && now >= v.busy) {
+                if (v.state.of(i) == Trial.BELLS) {
+                    v.state.done[i][1] = 0; // heard again, it is played from its beginning
+                    play(level, v, i, now + 6L);
+                } else {
+                    trial(level, v, i, fire(x, z), p, now);
+                }
+            }
+            return;
+        }
+    }
+
+    private static int fire(int x, int z) {
+        for (int k = 0; k < 9; k++) {
+            int[] at = Trials.Fires.at(k);
+            if (at[0] == x && at[1] == z) {
+                return k;
+            }
+        }
+        return -1;
+    }
+
+    // ------------------------------------------------------------------------------------------------------------------ its walls
+    /** The vault whose stone (pos) is, if one that is awake holds it. */
+    private static Vault at(ServerLevel level, BlockPos pos) {
+        if (level.m_46472_() != Level.f_46428_) {
+            return null;
+        }
+        for (Vault v : AWAKE) {
+            if (v.site.away(pos.m_123341_() + 0.5, pos.m_123343_() + 0.5) < 2.0) {
+                double[] own = Scene.back(v.site, pos.m_123341_() + 0.5, pos.m_123342_(), pos.m_123343_() + 0.5);
+                if (VaultPlan.holds((int) Math.round(own[0]), (int) Math.round(own[1]), (int) Math.round(own[2]))) {
+                    return v;
+                }
+            }
+        }
+        return null;
+    }
+
+    @SubscribeEvent
+    public static void broken(BlockEvent.BreakEvent event) {
+        if (!AWAKE.isEmpty() && event.getLevel() instanceof ServerLevel level && !event.getPlayer().m_7500_() && at(level, event.getPos()) != null) {
+            event.setCanceled(true);
+            told(event.getPlayer(), level.m_46467_());
+        }
+    }
+
+    @SubscribeEvent
+    public static void placed(BlockEvent.EntityPlaceEvent event) {
+        Entity by = event.getEntity();
+        if (!AWAKE.isEmpty() && event.getLevel() instanceof ServerLevel level && !(by instanceof Player p && p.m_7500_()) && at(level, event.getPos()) != null) {
+            event.setCanceled(true);
+            if (by instanceof Player p) {
+                told(p, level.m_46467_());
+            }
+        }
+    }
+
+    private static boolean pours(String item) {
+        return item.endsWith("_bucket") && !item.endsWith("milk_bucket");
+    }
+
+    /** Nothing is poured out in a vault either. */
+    @SubscribeEvent
+    public static void poured(PlayerInteractEvent.RightClickItem event) {
+        if (!AWAKE.isEmpty() && event.getEntity() instanceof ServerPlayer p && !p.m_7500_() && p.m_9236_() instanceof ServerLevel level
+            && pours(p.m_21120_(event.getHand()).m_41720_().m_5524_()) && at(level, p.m_20183_()) != null) {
+            event.setCanceled(true);
+            told(p, level.m_46467_());
+        }
+    }
+
+    @SubscribeEvent
+    public static void blown(net.minecraftforge.event.level.ExplosionEvent.Detonate event) {
+        if (!AWAKE.isEmpty() && event.getLevel() instanceof ServerLevel level) {
+            event.getAffectedBlocks().removeIf(pos -> at(level, pos) != null);
+        }
+    }
+
+    private static void told(Player by, long now) {
+        if (by instanceof ServerPlayer p) {
+            Long last = WARNED.get(p.m_20148_());
+            if (last == null || now - last > TOLD || now < last) {
+                WARNED.put(p.m_20148_(), now);
+                Say.to(p, Say.Look.NOTE, "", "The stone of a vault holds: nothing is broken or built here.");
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------------------------ the guardian
+    /** On its knee in its hall from when the last trial is on, until it has fallen. */
+    private static void guardian(ServerLevel level, Vault v) {
+        if (v.guardian != null && v.guardian.m_213877_()) {
+            v.guardian = null;
+        }
+        if (v.guardian != null || v.state.stage < 3 || v.state.stage == VaultState.OPEN || !v.blocks.isEmpty()) {
+            return;
+        }
+        Guardian g = PieceEntities.VAULT_GUARDIAN.get().m_20615_(level);
+        if (g == null) {
+            return;
+        }
+        g.setup(v.look, spot(v.site, 0, VaultPlan.HALL, VaultPlan.CZ), yaw(v.site, 0, -1), Seas.worth(Math.hypot(v.site.x, v.site.z)));
+        level.m_7967_(g);
+        v.guardian = g;
+    }
+
+    private static Vault of(Guardian g) {
+        for (Vault v : AWAKE) {
+            if (v.guardian == g) {
+                return v;
+            }
+        }
+        return null;
+    }
+
+    /** What is heard of a move as it begins. */
+    public static void guardianBegins(Guardian g, Colossus.Move move) {
+        String name = switch (move) {
+            case WAKES -> VaultSounds.WAKES;
+            case SWEEP -> VaultSounds.SWEEP;
+            case GAZE -> VaultSounds.GAZE;
+            case HURL -> VaultSounds.HURL;
+            case BROKEN -> VaultSounds.KNEELS;
+            case FALLS -> VaultSounds.ENDS;
+            default -> null;
+        };
+        if (name != null) {
+            PieceSounds.at(g.m_9236_(), g.m_20185_(), g.m_20186_() + 4.0, g.m_20189_(), name, 3.0F, 1.0F);
+        }
+        if (move == Colossus.Move.BROKEN && g.m_9236_() instanceof ServerLevel level) {
+            BossServer.shake(level, g.m_20185_(), g.m_20186_(), g.m_20189_(), 1.8, 16, 32.0);
+        }
+    }
+
+    public static void guardianSteps(Guardian g) {
+        PieceSounds.at(g.m_9236_(), g.m_20185_(), g.m_20186_(), g.m_20189_(), VaultSounds.STEP, 1.8F, 0.95F + 0.1F * g.m_217043_().m_188501_());
+        if (g.m_9236_() instanceof ServerLevel level) {
+            BossServer.shake(level, g.m_20185_(), g.m_20186_(), g.m_20189_(), 0.45, 5, 18.0);
+        }
+    }
+
+    public static void guardianWakes(Guardian g, ServerLevel level) {
+        BossServer.intro(level, g, Guardian.NAME[g.kind()], Guardian.TITLE[g.kind()], Colossus.Move.WAKES.ticks);
+    }
+
+    public static void guardianRoars(Guardian g, ServerLevel level) {
+        PieceSounds.at(level, g.m_20185_(), g.m_20186_() + 8.0, g.m_20189_(), VaultSounds.ROAR, 4.0F, 1.0F);
+        BossServer.shake(level, g.m_20185_(), g.m_20186_(), g.m_20189_(), 2.2, 26, 36.0);
+    }
+
+    /** {@code e} struck by it: thrown {@code launch}; {@code weight} 0 to 2, how hard. */
+    public static void guardianHits(Guardian g, LivingEntity e, float damage, int weight, Vec3 launch) {
+        e.f_19802_ = 0;
+        if (e.m_6469_(g.m_269291_().m_269333_(g), damage)) {
+            Impact.hit(g, e, StyleCombat.spec(weight == 0 ? Hit.Weight.MEDIUM : Hit.Weight.HEAVY, launch));
+        }
+    }
+
+    /** A blow of its into the floor at {@code at}. */
+    public static void guardianStrikes(Guardian g, ServerLevel level, Vec3 at, double strength) {
+        PieceSounds.at(level, at.f_82479_, at.f_82480_, at.f_82481_, g.move() == Colossus.Move.HURL ? VaultSounds.LANDS : VaultSounds.SLAM, 3.2F, g.move() == Colossus.Move.STOMP ? 1.12F : 1.0F);
+        BossServer.shake(level, at.f_82479_, at.f_82480_, at.f_82481_, strength, 14, 32.0);
+        BlockState floor = level.m_8055_(BlockPos.m_274561_(at.f_82479_, at.f_82480_ - 0.6, at.f_82481_));
+        if (!floor.m_60795_()) {
+            level.m_8767_(new BlockParticleOption(ParticleTypes.f_123794_, floor), at.f_82479_, at.f_82480_ + 0.2, at.f_82481_, 90, 1.8, 0.4, 1.8, 0.2);
+        }
+    }
+
+    /** It has fallen: everything is open, and everyone who had a hand in it has a share of what it guarded. */
+    public static void guardianFalls(ServerLevel level, Guardian g) {
+        Vault v = of(g);
+        if (v == null) {
+            return;
+        }
+        long now = level.m_46467_();
+        v.state.stage = VaultState.OPEN;
+        v.state.fell = now;
+        v.state.helped.addAll(g.hurtBy());
+        saved(level).m_77762_();
+        v.from.put("crown", now + 30L);
+        rows(level, v, VaultPlan.hoard(), now + Colossus.Move.FALLS.ticks - 10L, new double[] {0, VaultPlan.HALL + 1, VaultPlan.CZ + VaultPlan.HALF});
+        for (UUID id : v.state.helped) {
+            ServerPlayer p = level.m_7654_().m_6846_().m_11259_(id);
+            if (p != null) {
+                Quests.post(p, Deed.VAULT, v.site.find.key(), 1);
+                ProgressServer.award(p, ProgressConfig.get().xp("legend") * VaultRules.WORTH * Seas.worth(Math.hypot(v.site.x, v.site.z)), "a guardian beaten");
+            }
+        }
+        for (ServerPlayer p : visitors(level, v)) {
+            Say.to(p, Say.Look.BOSS, Guardian.NAME[g.kind()], "is rubble. What it guarded lies open behind it");
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------------------------ what it kept
+    /** A hand on the crown: a share for everyone who had a hand in the vault, once. */
+    private static void share(ServerLevel level, Vault v, ServerPlayer p) {
+        UUID id = p.m_20148_();
+        if (!v.state.helped.contains(id)) {
+            Say.hint(p, Say.Look.TREASURE, "It is for those who opened the vault.");
+            return;
+        }
+        if (!v.state.paid.add(id)) {
+            Say.hint(p, Say.Look.TREASURE, "You have had your share of this vault.");
+            return;
+        }
+        saved(level).m_77762_();
+        double worth = Seas.worth(Math.hypot(v.site.x, v.site.z));
+        long hexes = Math.round(VaultRules.HEXES * worth);
+        HexServer.earn(p, hexes, "A vault of the old world");
+        Katana blade = TreasureBlades.beast(level.m_213780_()::m_188503_);
+        if (blade != null) {
+            give(p, new ItemStack(PieceItems.KATANAS.get(blade).get(), 1));
+        }
+        give(p, new ItemStack(PieceItems.MAGICAL_ROOT.get(), 1));
+        double[] at = {0, VaultPlan.HALL + 2, VaultPlan.CZ + VaultPlan.HALF + 12};
+        sound(level, v, at, VaultSounds.CROWN, 1.6, 1.0);
+        PieceNetwork.sendTo(p, S2CAlert.of(AlertView.Kind.LEGEND, "THE VAULT IS YOURS", v.site.find.label, String.format(java.util.Locale.ROOT, "%,d Hexes", hexes) + (blade == null ? "" : ", " + new ItemStack(PieceItems.KATANAS.get(blade).get(), 1).m_41786_().getString()) + ", a Magical Root",
+            "Kneel in the light of the hall and it carries you out"));
+    }
+
+    private static void give(ServerPlayer p, ItemStack stack) {
+        if (!p.m_150109_().m_36054_(stack)) {
+            p.m_36176_(stack, false);
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------------------------ the relics
+    /** Whether the relic of the find of {@code seed} has been taken, and no other lies there yet. */
+    private static boolean gone(Saved saved, long seed, long now) {
+        Long at = saved.taken.get(seed);
+        return at != null && now >= at && now - at < Relic.BACK;
+    }
+
+    /** A relic's stone set in its place once it is known where, and what lies on it. */
+    private static void stone(ServerLevel level, Stone s, long now) {
+        Saved saved = saved(level);
+        int state = gone(saved, s.site.seed, now) ? 1 : 0;
+        if (s.piece != null && !s.piece.m_213877_()) {
+            s.piece.state(state);
+            return;
+        }
+        BlockPos at = saved.stones.get(s.site.seed);
+        if (at == null) {
+            if (s.places == null) {
+                OldWorld.Site site = s.site;
+                s.places = RuinServer.aside(() -> Nook.of(site.find.carve(site.seed)), "a relic's place looked for");
+            }
+            if (!s.places.isDone() || !loaded(level, s.site)) {
+                return;
+            }
+            at = place(level, s.site, s.places.join());
+            if (at == null) {
+                return;
+            }
+            saved.stones.put(s.site.seed, at);
+            saved.m_77762_();
+        }
+        if (!RuinServer.ready(level, at.m_123341_() >> 4, at.m_123343_() >> 4)) {
+            return;
+        }
+        s.piece = VaultPiece.of(level, Show.Kind.RELIC, s.relic.ordinal(), 0, s.site.turn, state, at.m_123341_() + 0.5, at.m_123342_(), at.m_123343_() + 0.5);
+        if (s.piece != null) {
+            level.m_7967_(s.piece);
+        }
+    }
+
+    /** The first of {@code places} that is free in the world as it is; else open ground before the find. */
+    private static BlockPos place(ServerLevel level, OldWorld.Site s, List<int[]> places) {
+        if (places != null) {
+            for (int[] p : places) {
+                BlockPos at = block(s, p[0], p[1], p[2]);
+                for (int dy : new int[] {0, 1, -1}) {
+                    if (free(level, at.m_7918_(0, dy, 0))) {
+                        return at.m_7918_(0, dy, 0);
+                    }
+                }
+            }
+        }
+        for (double before = -2.0; before < 12.0; before += 1.0) {
+            double[] f = s.front(before);
+            int x = (int) Math.floor(f[0]);
+            int z = (int) Math.floor(f[1]);
+            if (RuinServer.ready(level, x >> 4, z >> 4)) {
+                BlockPos at = new BlockPos(x, level.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
+                if (free(level, at)) {
+                    return at;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static boolean free(ServerLevel level, BlockPos at) {
+        for (int k = 0; k < 3; k++) {
+            BlockState b = level.m_8055_(at.m_7918_(0, k, 0));
+            if (!b.m_60812_(level, at.m_7918_(0, k, 0)).m_83281_() || !b.m_60819_().m_76178_()) {
+                return false;
+            }
+        }
+        return level.m_8055_(at.m_7495_()).m_60783_(level, at.m_7495_(), net.minecraft.core.Direction.UP);
+    }
+
+    private static void take(ServerLevel level, Stone s, ServerPlayer p, long now) {
+        if (gone(saved(level), s.site.seed, now) || s.piece == null) {
+            Say.hint(p, Say.Look.TREASURE, "Somebody has been here. The stone is bare.");
+            return;
+        }
+        Saved saved = saved(level);
+        saved.taken.put(s.site.seed, now);
+        saved.m_77762_();
+        s.piece.state(1);
+        give(p, new ItemStack(PieceItems.RELICS.get(s.relic).get(), 1));
+        PieceSounds.at(level, s.piece.m_20185_(), s.piece.m_20186_() + 1.5, s.piece.m_20189_(), VaultSounds.RELIC, 1.2F, 1.0F);
+        PieceNetwork.sendTo(p, S2CAlert.of(AlertView.Kind.ISLAND, "A RELIC", s.relic.label, "A sealed door on another island asks for it.", ""));
+        Quests.post(p, Deed.RELIC, s.relic.id, 1);
+    }
+}

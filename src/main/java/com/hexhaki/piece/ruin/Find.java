@@ -56,11 +56,17 @@ public enum Find {
     OBELISK(Size.SMALL, "The Gilded Needle", "Its shadow told the hours", 4, 48, Finds::obelisk),
     WELL(Size.SMALL, "The Old Well", "Listen, before you climb down", 3, 22, Finds::well),
     CAGE(Size.SMALL, "The Hanging Cage", "The board beside it says why", 3, 10, Finds::cage),
-    CAVE(Size.SMALL, "The Smugglers' Den", "Nobody was ever to find it", 6, 40, Finds::cave);
+    CAVE(Size.SMALL, "The Smugglers' Den", "Nobody was ever to find it", 6, 40, Finds::cave),
+    VAULT_SUN(Size.VAULT, "The Vault of the Sun", "Two kings sit before it. One has lost his head", 10, 99, Vaults::sun),
+    VAULT_DRAGON(Size.VAULT, "The Vault of the Dragon", "The way in is over its tongue", 10, 99, Vaults::dragon),
+    VAULT_DEEP(Size.VAULT, "The Vault of the Deep", "It sat down on the door, and it has not moved since", 10, 99, Vaults::deep);
 
-    /** GREAT and SHORE (the same, but looked for close to the sea) are seen from a ship and face it; SMALL ones lie between them. */
+    /**
+     * GREAT and SHORE (the same, but looked for close to the sea) are seen from a ship and face it; SMALL ones lie between them. A VAULT is a
+     * great one with halls under it (ruin/VaultPlan), sealed, and only some islands have one.
+     */
     public enum Size {
-        GREAT, SHORE, SMALL
+        GREAT, SHORE, SMALL, VAULT
     }
 
     public final Size size;
@@ -102,8 +108,21 @@ public enum Find {
     /** How deep under its ground anything of it lies (blocks, the least level). */
     public static final int DEEP = -16;
 
+    public int deep() {
+        return this.vault() ? VaultPlan.BOTTOM : DEEP;
+    }
+
     public Carving carve(long seed) {
-        return Carving.of(this.make(seed), DEEP);
+        return Carving.of(this.make(seed), this.deep());
+    }
+
+    /** Whether it is one of the vaults, and which look it has (0 the sun's, 1 the dragon's, 2 the deep's; -1 none). */
+    public boolean vault() {
+        return this.size == Size.VAULT;
+    }
+
+    public int look() {
+        return this.vault() ? this.ordinal() - VAULT_SUN.ordinal() : -1;
     }
 
     public boolean great() {

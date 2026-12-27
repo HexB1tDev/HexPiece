@@ -47,7 +47,8 @@ public final class Bed {
         this.ground = ground;
         this.away = of.away(x, z);
         int slope = Math.max(0, this.away - 1);
-        this.want = this.away > Carving.YARD ? ground : Math.max(LEVEL - slope, Math.min(LEVEL + slope, ground));
+        int lies = this.away > Carving.YARD ? ground : Math.max(LEVEL - slope, Math.min(LEVEL + slope, ground));
+        this.want = this.away == 0 ? lies : Math.max(lies, Math.min(LEVEL, of.cover(x, z)));
         int lowest = Integer.MAX_VALUE;
         String under = ROUGH;
         for (int y = of.y0; y <= 0 && this.away == 0; y++) {
@@ -64,7 +65,7 @@ public final class Bed {
 
     /** Whether anything at all changes here. */
     public boolean touched() {
-        return this.away <= Carving.YARD || this.x >= this.of.x0 && this.x < this.of.x0 + this.of.nx && this.z >= this.of.z0 && this.z < this.of.z0 + this.of.nz;
+        return this.away <= Carving.YARD || this.want > this.ground || this.x >= this.of.x0 && this.x < this.of.x0 + this.of.nx && this.z >= this.of.z0 && this.z < this.of.z0 + this.of.nz;
     }
 
     /** The level its ground's top block comes to. */
@@ -87,7 +88,7 @@ public final class Bed {
         if (!s.isEmpty()) {
             return s;
         }
-        if (this.away > Carving.YARD) {
+        if (this.away > Carving.YARD && this.want == this.ground) {
             return KEEP;
         }
         if (y > this.want) {

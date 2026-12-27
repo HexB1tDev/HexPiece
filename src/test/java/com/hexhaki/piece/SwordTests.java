@@ -1113,6 +1113,7 @@ public final class SwordTests {
                 || java.util.Arrays.stream(com.hexhaki.piece.hie.HieSounds.OWN).anyMatch(e -> e[0].equals(event.group(1)))
                 || java.util.Arrays.stream(com.hexhaki.piece.gear.GearSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1)))
                 || java.util.Arrays.stream(com.hexhaki.piece.noro.NoroSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1)))
+                || java.util.Arrays.stream(com.hexhaki.piece.vault.VaultSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1)))
                 || java.util.Arrays.stream(com.hexhaki.piece.beri.BerrySounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1)))
                 || java.util.Arrays.stream(com.hexhaki.piece.kuku.KukuSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1)))
                 || java.util.Arrays.stream(com.hexhaki.piece.LesserSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1))) // 5.0.7
@@ -1295,6 +1296,8 @@ public final class SwordTests {
         // the Mera Mera no Mi's own (tools/fruit_sounds.py; what it shares with others is Minecraft's)
         fruitSounds("mera", com.hexhaki.piece.mera.MeraSounds.EVENTS, 15);
         fruitSounds("noro", com.hexhaki.piece.noro.NoroSounds.EVENTS, 18);
+        // the vaults' own (tools/fruit_sounds.py; those shared with others of the mod: VaultTests)
+        fruitSounds("vault", java.util.Arrays.stream(com.hexhaki.piece.vault.VaultSounds.EVENTS).filter(e -> !e[1].contains("/")).toArray(String[][]::new), 21);
         fruitSounds("beri", com.hexhaki.piece.beri.BerrySounds.EVENTS, 12);
         fruitSounds("kuku", com.hexhaki.piece.kuku.KukuSounds.EVENTS, 14);
         fruitSounds("mochi", com.hexhaki.piece.mochi.MochiSounds.EVENTS, 21);

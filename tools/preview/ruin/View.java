@@ -111,6 +111,7 @@ public class View {
         Random r = new Random(seed); if (trees) for (int i = 0; i < 26; i++) { int x = v[0] + 3 + r.nextInt(v[3] - v[0] - 6), z = v[2] + 3 + r.nextInt(v[5] - v[2] - 6); if (z > -8 && Math.abs(x) < 12) continue; int g = ground(seed, x, z); boolean free = true; for (int y = g + 1; y < g + 8; y++) free &= w.at((x - w.ox) * 2, (y - w.oy) * 2, (z - w.oz) * 2) == 0; if (!free) continue; int h = 4 + r.nextInt(3); for (int y = 1; y <= h; y++) w.set(x, g + y, z, "oak_log"); for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) for (int dy = h - 2; dy <= h + 1; dy++) { if (Math.abs(dx) + Math.abs(dz) > (dy >= h ? 1 : 3) || dx == 0 && dz == 0 && dy < h) continue; int X = (x + dx - w.ox) * 2, Y = (g + dy - w.oy) * 2, Z = (z + dz - w.oz) * 2; if (w.at(X, Y, Z) == 0) w.set(x + dx, g + dy, z + dz, "oak_leaves"); } }
         return w;
     }
-    static int ground(long seed, int x, int z) { return (int) Math.floor(Grain.soft(seed + 9, x / 14.0, 0, z / 14.0) * 1.2 - 0.2); }
+    static final int RISE = Integer.getInteger("rise", 0);
+    static int ground(long seed, int x, int z) { return (int) Math.floor(Grain.soft(seed + 9, x / 14.0, 0, z / 14.0) * 1.2 - 0.2 + RISE * (0.5 * Math.sin(x * 0.051 + seed) * Math.cos(z * 0.043 - seed) + 0.2 * Math.sin(x * 0.17 + z * 0.13 + seed))); }
     void man(int x, int z, long seed) { int g = ground(seed, x, z); int X = (x - ox) * 2, Y = (g + 1 - oy) * 2, Z = (z - oz) * 2; for (int y = 0; y < 4; y++) if (X >= 0 && Z >= 0 && X < nx && Z < nz) rgb[X + nx * (Y + y + ny * Z)] = y == 3 ? 0xFFE0B090 : y == 2 ? 0xFFC03030 : y == 1 ? 0xFFC03030 : 0xFF3040A0; }
 }

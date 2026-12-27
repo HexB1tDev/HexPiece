@@ -203,7 +203,7 @@ public final class Relics {
         "............"};
 
     /** A king's head, its neck's root at the origin, its face to the south, 14 wide, 19 high with the crown. */
-    private static Sculpture kingHead(long seed) {
+    static Sculpture kingHead(long seed) {
         Sculpture h = new Sculpture(seed).worn(0.08, 0.5);
         h.add(Stone.PALE, Shape.join(0.6, Shape.block(0, 6.5, 0, 6.5, 7.0, 6.5, 2.6), Shape.egg(-6.8, 7.0, -0.4, 1.4, 2.4, 1.8), Shape.egg(6.8, 7.0, -0.4, 1.4, 2.4, 1.8), Shape.limb(p(-5.0, 11.4, 5.8), 1.1, p(5.0, 11.4, 5.8), 1.1)).cut(0.0,
             Idols.stamp(STERN, 'b', 1.0, 0, 12.0, 6.0, 12), Idols.stamp(STERN, 'd', 1.0, 0, 12.0, 6.0, 12)), Shape.join(0.4, Shape.limb(p(0, 10.4, 6.4), 0.9, p(0, 6.8, 7.4), 1.4), Shape.limb(p(0, -4, 0), 3.6, p(0, 1, 0), 3.8)));

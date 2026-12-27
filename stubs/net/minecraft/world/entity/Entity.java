@@ -149,6 +149,7 @@ public abstract class Entity {
     /** isNoGravity */ public boolean m_20068_() { throw new UnsupportedOperationException(); }
     /** removePassenger */ protected void m_20351_(Entity passenger) { throw new UnsupportedOperationException(); }
     /** hasExactlyOnePlayerPassenger */ public boolean m_146898_() { throw new UnsupportedOperationException(); }
+    /** makeBoundingBox */ protected net.minecraft.world.phys.AABB m_142242_() { throw new UnsupportedOperationException(); }
     /** canBeCollidedWith */ public boolean m_5829_() { throw new UnsupportedOperationException(); }
     /** getBoundingBoxForCulling */ public net.minecraft.world.phys.AABB m_6921_() { throw new UnsupportedOperationException(); }
     /** lerpHeadTo */ public void m_6541_(float yaw, int steps) { throw new UnsupportedOperationException(); }

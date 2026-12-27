@@ -137,6 +137,10 @@ public final class BossFx {
             String depth = w.dread() > 0 ? com.hexhaki.piece.legend.Dread.label(w.dread()).toUpperCase(java.util.Locale.ROOT) + "  " : "";
             out.add(new BossBarView.Bar(depth + w.who().label.toUpperCase(java.util.Locale.ROOT) + ", " + w.who().title, w.healthShown(), w.healthMost(), -1));
         }
+        for (com.hexhaki.piece.npc.Guardian g : mc.f_91073_.m_6443_(com.hexhaki.piece.npc.Guardian.class, mc.f_91074_.m_20191_().m_82400_(BARS_REACH),
+            e -> e.m_6084_() && e.fighting())) {
+            out.add(new BossBarView.Bar(com.hexhaki.piece.npc.Guardian.NAME[g.kind()], g.healthShown(), g.healthMost(), -1));
+        }
         return out;
     }
 

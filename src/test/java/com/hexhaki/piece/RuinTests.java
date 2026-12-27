@@ -272,7 +272,9 @@ public final class RuinTests {
         for (int rise : new int[] {0, f.rise}) {
             Yard yard = new Yard(of, seed, rise);
             floats(yard, who + "rise " + rise + ": ", wrong);
-            walk(yard, who + "rise " + rise + ": ", wrong);
+            if (!f.vault()) {
+                walk(yard, who + "rise " + rise + ": ", wrong); // a vault is shut: VaultTests goes through it door by door
+            }
         }
     }
 

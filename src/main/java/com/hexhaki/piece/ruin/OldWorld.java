@@ -55,7 +55,7 @@ public final class OldWorld {
         public final int z1;
         public int state;
 
-        Site(Find find, long seed, int x, int y, int z, int turn, int[] land, int state) {
+        public Site(Find find, long seed, int x, int y, int z, int turn, int[] land, int state) {
             this.find = find;
             this.seed = seed;
             this.x = x;
@@ -116,6 +116,9 @@ public final class OldWorld {
     /** The places tried for one find, and those of them whose ground is measured. */
     private static final int TRIES = 90;
     private static final int MEASURED = 16;
+    /** A vault, of which an island has one and most have none, is looked for longer. */
+    private static final int VAULT_TRIES = 700;
+    private static final int VAULT_MEASURED = 90;
     /** The ground is measured every so many blocks. */
     private static final int STEP = 8;
     private static final long SALT = 0x01D_3012_1DL;
@@ -168,12 +171,18 @@ public final class OldWorld {
         int great = (int) Math.max(GREAT[0], Math.min(GREAT[1], Math.round(area / GREAT_LAND)));
         int small = (int) Math.max(SMALL[0], Math.min(SMALL[1], Math.round(area / SMALL_LAND)));
         List<Find> deck = new ArrayList<>(Arrays.asList(Find.values()));
+        deck.removeIf(Find::vault);
         Collections.shuffle(deck, r);
         int[] village = VillageGround.chosen(is[0], is[1], seed);
         Strongholds.Site hold = Strongholds.on(is[0], is[1], seed);
         Heights heights = new Heights(land);
         List<Site> out = new ArrayList<>();
         Set<String> kin = new HashSet<>();
+        // the vault first: it asks for the most room of all
+        Site vault = vault(is, seed, land, out);
+        if (vault != null) {
+            out.add(vault);
+        }
         for (int pass = 0; pass < 2; pass++) {
             int left = pass == 0 ? great : small;
             List<Find> drawn = new ArrayList<>();
@@ -203,6 +212,31 @@ public final class OldWorld {
         return out;
     }
 
+    /** One island in how many has a vault, of those {@link #VAULT_ISLE} across from the middle and more. */
+    static final int VAULTS = 3;
+    static final double VAULT_ISLE = 200.0;
+
+    /** The vault the island {@code is} is to have, or null: most have none. */
+    static Find vaulted(double[] is, long seed) {
+        long k = seed * 0x9E3779B97F4A7C15L ^ (long) is[6] * 0xD6E8FEB86659FD93L ^ (long) is[7] * 0xA0761D6478BD642FL;
+        k ^= k >>> 32;
+        k *= 0xE7037ED1A0B428DBL;
+        k ^= k >>> 29;
+        return is[2] < VAULT_ISLE || Math.floorMod(k, VAULTS) != 0 || Strongholds.on(is[0], is[1], seed) != null ? null : Find.values()[Find.VAULT_SUN.ordinal() + (int) Math.floorMod(k >>> 20, 3L)];
+    }
+
+    /** The island's vault in its place among {@code others}; null when it is to have none, has one, or has no ground for it. */
+    public static Site vault(double[] is, long seed, Land land, List<Site> others) {
+        Find f = vaulted(is, seed);
+        if (f == null || others.stream().anyMatch(s -> s.find.vault())) {
+            return null;
+        }
+        Random r = new Random(seed ^ SALT + (long) is[6] * 0x9E3779B97F4A7C15L + (long) is[7] * 0xC2B2AE3D27D4EB4FL + 0x7A17L);
+        Heights heights = new Heights(land);
+        int[] village = VillageGround.chosen(is[0], is[1], seed);
+        return place(f, is, seed, r, village, null, others, heights);
+    }
+
     /** How often one find looks for other ground on its island. */
     static final int MOVES = 4;
 
@@ -224,9 +258,11 @@ public final class OldWorld {
         int measured = 0;
         double most = f.size == Find.Size.SMALL ? 0.95 : 0.98;
         double least = f.size == Find.Size.SHORE ? 0.68 : f.size == Find.Size.GREAT ? 0.45 : 0.1;
-        for (int k = 0; k < TRIES && measured < MEASURED; k++) {
+        int tries = f.vault() ? VAULT_TRIES : TRIES;
+        int measures = f.vault() ? VAULT_MEASURED : MEASURED;
+        for (int k = 0; k < tries && measured < measures; k++) {
             double a = r.nextDouble() * Math.PI * 2.0;
-            double slack = (double) k / TRIES;
+            double slack = (double) k / tries;
             double from = least * (1.0 - 0.7 * slack);
             // its front, not its middle, is brought towards the shore
             double d = IslandField.coast(is, a) * Math.sqrt(from * from + (most * most - from * from) * r.nextDouble()) - 0.4 * Math.min(hx, hz);
@@ -243,7 +279,7 @@ public final class OldWorld {
                 continue;
             }
             measured++;
-            int y = heights.level(land, f.rise + (measured > MEASURED / 2 ? 3 : 0));
+            int y = heights.level(land, f.rise + (measured > measures / 2 ? 3 : 0));
             if (y != Integer.MIN_VALUE) {
                 return new Site(f, own, x, y, z, turn, land, WAITS);
             }
@@ -264,7 +300,7 @@ public final class OldWorld {
             return false;
         }
         for (Site o : others) {
-            if (gap(land[0], land[1], land[2], land[3], o.x0, o.z0, o.x1, o.z1) < (f.great() && o.find.great() ? GREAT_APART : APART)) {
+            if (gap(land[0], land[1], land[2], land[3], o.x0, o.z0, o.x1, o.z1) < (f.great() && o.find.great() && !f.vault() ? GREAT_APART : APART)) {
                 return false;
             }
         }

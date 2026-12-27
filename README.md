@@ -48,8 +48,10 @@ HexPiece is built on HexB1tDev's own HexHaki mod (mod id `hexhaki`) and grows it
   and **Kingbreaker**, one punch that blows open everything before it, earned through its own quest chain.
 - **Ships**: build your own ship, choose her parts and colours, sail her with your crew, and fight other ships at sea.
 - **A world of islands**: European towns, Greek seaside villages, rivers and coasts spread across the sea.
-- **The old world**: 43 ancient places to find on the islands, from mountains carved into faces and the fallen statues of a laughing sun god
+- **The old world**: 46 ancient places to find on the islands, from mountains carved into faces and the fallen statues of a laughing sun god
   to stranded galleons, dark lighthouses and nameless graves, each named on the screen when it is found, with chests inside.
+- **Vaults**: three great sealed vaults, opened with relics from other islands, each with three trials on the way down and a stone colossus at
+  the bottom.
 - **A pirate's life**: a career of eight ranks, crews, bounties, wanted posters, Marines who hunt whoever breaks the law on an
   island, and islands to take and hold.
 - **Sea living**: 41 wild animals, fishing, more than 580 foods and 800 recipes, and the Sea Living book that explains them all.
@@ -423,6 +425,22 @@ people live there, how far it is, and which goods are made or wanted there. Hear
 Right click leaves a mark of your own, with a name and a sign, for your eyes only; **Lead me** on a mark, an island or an ancient place shows
 the way to it, on the chart and in the world. **Finds** opens the album of the old world: a picture of every ancient place you have found, and
 the shape in the mist of every one you have not.
+
+**Vaults.** On some of the larger islands stands a door without a handle: the Vault of the Sun, of the Dragon or of the Deep. It asks for three
+of the six relics of the old world, and none of them ever lies on its own island.
+
+- **Reading the door.** Touch it to read its three riddles, each about the kind of place where its relic was left. Once you have found such a
+  place with the relic on its stone, the door names it, and **Lead me** shows the way there. Touch the door with a relic on you to set it in.
+- **Relics.** Ancient places may hold one on a stone of its own: the Sun's Eye, the Dragon's Fang, the Lion's Heart, the King's Signet, the Tide
+  Pearl and the Phoenix Feather. Another lies there again six days after it was taken.
+- **Three trials.** Behind the door a round shaft goes down past three great eyes of stone. Beside each is a chamber with one of five trials:
+  kings to be turned as the words on a table say, a melody to be played back on bells, a floor of which only some stones bear, nine fires that
+  wake and quench one another, and mirrors that lead a ray of light. A trial done opens its eye. Take the stair, or step into the light.
+- **The guardian.** A colossus of stone sleeps in the hall at the bottom. Jump over its sweep and its shocks, stand behind a column when its
+  eyes burn, and strike with all you have when it breaks to its knee with its heart bare.
+- **The hoard.** Everyone who had a hand in it gets a share of their own: Hexes, a named blade and a Magical Root, more in the farther seas.
+  Kneel in the light of the hall to be carried out. Seven days later the vault seals itself, its chests full again and its door waiting.
+- Nothing can be broken, built or poured out in a vault, and nobody gets deeper than it has been opened.
 
 **The seas.** The world is three seas, rings round its middle, each a different colour on the Map. The East Blue is by far the biggest to
 sail across, with more than 250 islands:

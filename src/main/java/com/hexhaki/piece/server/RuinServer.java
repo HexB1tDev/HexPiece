@@ -24,6 +24,7 @@ import com.hexhaki.piece.ruin.RuinLoot;
 import com.hexhaki.piece.treasure.BuriedChest;
 import com.hexhaki.piece.treasure.FruitLedger;
 import com.hexhaki.piece.ui.AlertView;
+import com.hexhaki.piece.vault.Relic;
 import com.hexhaki.piece.world.IslandField;
 import com.hexhaki.piece.world.Islands;
 import com.hexhaki.piece.world.Shores;
@@ -124,6 +125,8 @@ public final class RuinServer {
 
     static final class Saved extends SavedData {
         final Map<Long, List<OldWorld.Site>> islands = new HashMap<>();
+        /** The islands that have been asked for a vault; those worked out before there were any are asked once more. */
+        final Set<Long> vaulted = new HashSet<>();
         /** What each player has found: "island find". */
         final Map<UUID, Set<String>> found = new HashMap<>();
 
@@ -132,6 +135,11 @@ public final class RuinServer {
             int n = tag.m_128451_("Count");
             for (int i = 0; i < n; i++) {
                 saved.islands.put(tag.m_128454_("Island" + i), OldWorld.read(tag.m_128461_("Finds" + i)));
+            }
+            for (String one : tag.m_128461_("Vaulted").split(" ")) {
+                if (!one.isEmpty()) {
+                    saved.vaulted.add(Long.parseLong(one));
+                }
             }
             int m = tag.m_128451_("Finders");
             for (int i = 0; i < m; i++) {
@@ -155,6 +163,9 @@ public final class RuinServer {
                 i++;
             }
             tag.m_128405_("Count", i);
+            StringBuilder asked = new StringBuilder();
+            this.vaulted.forEach(one -> asked.append(one).append(' '));
+            tag.m_128359_("Vaulted", asked.toString());
             int k = 0;
             for (Map.Entry<UUID, Set<String>> one : this.found.entrySet()) {
                 tag.m_128362_("Finder" + k, one.getKey());
@@ -229,7 +240,7 @@ public final class RuinServer {
     }
 
     /** {@code work} done on the finds' own thread; null if it failed. */
-    private static <T> CompletableFuture<T> aside(Supplier<T> work, String what) {
+    static <T> CompletableFuture<T> aside(Supplier<T> work, String what) {
         return CompletableFuture.supplyAsync(() -> {
             try {
                 return work.get();
@@ -287,6 +298,7 @@ public final class RuinServer {
             List<OldWorld.Site> sites = one.getValue().join();
             if (sites != null) {
                 saved.islands.put(one.getKey(), sites);
+                saved.vaulted.add(one.getKey());
                 saved.m_77762_();
             }
             return sites != null;
@@ -296,7 +308,11 @@ public final class RuinServer {
     /** The island of cell (i, j) worked out if it is not yet. */
     private static void ask(ServerLevel level, Saved saved, int i, int j) {
         long island = Islands.of(i, j);
-        if (saved.islands.containsKey(island) || PLANS.containsKey(island)) {
+        if (saved.islands.containsKey(island)) {
+            later(level, saved, island);
+            return;
+        }
+        if (PLANS.containsKey(island)) {
             return;
         }
         long seed = level.m_7328_();
@@ -306,6 +322,21 @@ public final class RuinServer {
         }
         OldWorld.Land land = land(level);
         PLANS.put(island, aside(() -> OldWorld.plan(is, seed, land), "an island worked out"));
+    }
+
+    /** An island worked out before there were vaults looks for ground for one, once. */
+    private static void later(ServerLevel level, Saved saved, long island) {
+        if (!saved.vaulted.add(island)) {
+            return;
+        }
+        saved.m_77762_();
+        long seed = level.m_7328_();
+        double[] is = island((int) (island >> 32), (int) island, seed);
+        if (is != null) {
+            OldWorld.Land land = land(level);
+            List<OldWorld.Site> all = List.copyOf(saved.islands.get(island));
+            MOVED.add(new Moved(island, aside(() -> OldWorld.vault(is, seed, land, all), "a vault placed")));
+        }
     }
 
     /** The island of cell (i, j) as world/VillageGround.island gives it, or null. */
@@ -500,7 +531,7 @@ public final class RuinServer {
     private static boolean taken(ServerLevel level, OldWorld.Site s, boolean young) {
         return TownGrowth.means(level, s.x0 - 4, s.z0 - 4, s.x1 + 4, s.z1 + 4) || !young && !chunks(level, s, chunk -> {
             for (BlockPos at : chunk.m_62954_().keySet()) {
-                if (at.m_123342_() > s.y - 12 && at.m_123341_() >= s.x0 - MARGIN && at.m_123341_() <= s.x1 + MARGIN && at.m_123343_() >= s.z0 - MARGIN && at.m_123343_() <= s.z1 + MARGIN && !level.m_8055_(at).m_204336_(GROWN)) {
+                if (at.m_123342_() > s.y + Math.min(-12, s.find.vault() ? s.find.deep() : 0) && at.m_123341_() >= s.x0 - MARGIN && at.m_123341_() <= s.x1 + MARGIN && at.m_123343_() >= s.z0 - MARGIN && at.m_123343_() <= s.z1 + MARGIN && !level.m_8055_(at).m_204336_(GROWN)) {
                     return false;
                 }
             }
@@ -719,12 +750,12 @@ public final class RuinServer {
         return !own.isEmpty() && !own.startsWith("#") && level.m_8055_(new BlockPos(x, y, z)).m_60734_() == state(own).m_60734_();
     }
 
-    private static Rotation turned(int turn) {
+    static Rotation turned(int turn) {
         return turn == 1 ? Rotation.CLOCKWISE_90 : turn == 2 ? Rotation.CLOCKWISE_180 : turn == 3 ? Rotation.COUNTERCLOCKWISE_90 : Rotation.NONE;
     }
 
     /** A state from its text, "minecraft:oak_stairs[facing=east,half=top]"; what the game does not know is air. */
-    static BlockState state(String text) {
+    public static BlockState state(String text) {
         return STATES.computeIfAbsent(text, RuinServer::read);
     }
 
@@ -762,6 +793,53 @@ public final class RuinServer {
         }
         work.site.state = OldWorld.STANDS;
         SENT.remove(key(work.island, work.site.find));
+        saved(level).m_77762_();
+    }
+
+    /** A find that stands, its island, and the relic that lies there (null: none). */
+    record Standing(long island, OldWorld.Site site, Relic relic) {
+    }
+
+    /** The finds that stand within {@code reach} of (x, z). */
+    static List<Standing> standing(ServerLevel level, double x, double z, double reach) {
+        List<Standing> out = new ArrayList<>();
+        Saved saved = saved(level);
+        for (Shores.Shore shore : Shores.about(x, z, level.m_7328_(), reach)) {
+            List<OldWorld.Site> all = saved.islands.getOrDefault(shore.island(), List.of());
+            Map<OldWorld.Site, Relic> relics = null;
+            for (OldWorld.Site s : all) {
+                if (s.state == OldWorld.STANDS && s.away(x, z) < reach) {
+                    relics = relics == null ? Relic.on(all) : relics;
+                    out.add(new Standing(shore.island(), s, relics.get(s)));
+                }
+            }
+        }
+        return out;
+    }
+
+    /** The places {@code player} has found where {@code relic} lies. */
+    static List<Standing> homes(ServerPlayer player, Relic relic) {
+        Saved saved = saved(player.m_284548_());
+        List<Standing> out = new ArrayList<>();
+        for (String one : saved.found.getOrDefault(player.m_20148_(), Set.of())) {
+            int cut = one.indexOf(' ');
+            Find find = Find.of(one.substring(cut + 1));
+            if (find == null || !relic.at(find)) {
+                continue;
+            }
+            long island = number(one.substring(0, Math.max(0, cut)));
+            Relic.on(saved.islands.getOrDefault(island, List.of())).forEach((s, r) -> {
+                if (r == relic && s.find == find && s.state == OldWorld.STANDS) {
+                    out.add(new Standing(island, s, r));
+                }
+            });
+        }
+        return out;
+    }
+
+    /** {@code site} is put up once more as it was made, its chests filled anew. */
+    static void again(ServerLevel level, OldWorld.Site site) {
+        site.state = OldWorld.RISES;
         saved(level).m_77762_();
     }
 

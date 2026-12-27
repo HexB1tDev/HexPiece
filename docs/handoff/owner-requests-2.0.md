@@ -49,3 +49,11 @@ Done:
   are drawn by tools/dev/album.sh from the code that builds the finds: run it again whenever ruin/Find changes). A find is on the chart as soon as it is found (S2CFinds);
   stones with words cut in them (Find.inscribed) have their own sign, and a vault's sealed door is to be marked the same way. Quests lt_ruins_5, _20, _all (Deed.RUIN).
   Tests: ui/ChartMarkTests.
+- 5, the second half (2.0.8): the vaults. Three finds more (Find.VAULT_SUN, _DRAGON, _DEEP; ruin/Vaults, VaultHalls, VaultPlan: how one lies, in its own place, the door at
+  the origin). Pure: vault/VaultState (stages SEALED, 1 to 3, GUARDIAN, OPEN; kept as text), vault/Trials (kings, bells, steps, fires, mirrors, each always to be done), vault/Relic
+  (six; a door asks for three, never one of its own island), vault/Scene (what is to be seen of a vault at every stage), vault/Show and vault/Colossus (every moving thing and the
+  guardian, moment by moment: the game and the pictures draw the same), vault/Nook (where a relic's stone stands in a find). Server: server/VaultServer (awake within 104 blocks,
+  the world set to its state at 160 blocks a tick at most), vault/VaultPiece (never saved), npc/Guardian. Seen: client/vault, ui/VaultView. Seven days after its guardian fell a vault
+  is put up anew. Quests lt_relic_1, lt_trials_5, lt_vault_1, lt_vaults_3 (Deed.RELIC, TRIAL, VAULT). Tests: VaultTests. Pictures: tools/preview/ruin/VaultScene (stills and reels),
+  Guard (the guardians), RelicIcon (the relics' icons). Sounds: tools/fruit_sounds.py vault; sweep, slam, gaze, hurl, lands, kneels, ends and crown play clips shared with
+  others of the mod until they have their own (new takes in input/sounds/vault).

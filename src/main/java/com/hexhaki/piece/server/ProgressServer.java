@@ -506,7 +506,7 @@ public final class ProgressServer {
         if (victim instanceof com.hexhaki.piece.npc.LegendBoss boss) {
             return "boss:" + boss.bossId(); // the legendary bosses (their one-time quests)
         }
-        if (victim instanceof com.hexhaki.piece.npc.Warlord) {
+        if (victim instanceof com.hexhaki.piece.npc.Warlord || victim instanceof com.hexhaki.piece.npc.Guardian) {
             return "warlord"; // everyone who fought him is paid by server/WarlordServer, never "warlord:..." twice
         }
         if (victim instanceof com.hexhaki.piece.npc.SeaFighter fighter) {

@@ -77,7 +77,7 @@ final class Mason {
         int wz = this.oz + this.wz(x, z);
         double wet = Grain.soft(this.seed + 5, wx / 4.0, wy / 3.0, wz / 4.0) * 0.5 + 0.5 + 0.18 * Grain.at(this.seed + 6, wx, wy, wz) - 0.02 * Math.max(0, wy);
         double patch = 0.5 + 0.42 * Grain.soft(this.seed + 7, wx / 3.0, wy / 2.4, wz / 3.0) + 0.5 * (Grain.at(this.seed + 8, wx, wy, wz) - 0.5);
-        return this.stone.block(kind, patch, wet > 0.74 - 0.2 * this.into.damp());
+        return this.stone.block(kind, patch, !this.into.dries(wy) && wet > 0.74 - 0.2 * this.into.damp());
     }
 
     /** A whole block of the stone. */

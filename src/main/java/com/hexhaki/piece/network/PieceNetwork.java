@@ -110,8 +110,9 @@ public final class PieceNetwork {
      * 123 (1.9.6): how mighty the two of a clash are (S2CClash).
      * 124 (1.9.7): Kingbreaker (C2SStyleAction 48 and 49, S2CUoFx kinds 1060 to 1062) and two fists meeting (S2CFistClash 121).
      * 126 (2.0.5): setting sail names no side (C2SCreate: only who one is).
-     * 127 (2.0.7): the old world's finds on the chart (S2CFinds 122), the player's own marks (S2CMarks 123, C2SMark 124). */
-    private static final String PROTOCOL = "127";
+     * 127 (2.0.7): the old world's finds on the chart (S2CFinds 122), the player's own marks (S2CMarks 123, C2SMark 124).
+     * 128 (2.0.8): what is written in the vaults (S2CVault 125). */
+    private static final String PROTOCOL = "128";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;
@@ -289,6 +290,7 @@ public final class PieceNetwork {
         CHANNEL.registerMessage(122, S2CFinds.class, S2CFinds::encode, S2CFinds::decode, S2CFinds::handle);
         CHANNEL.registerMessage(123, S2CMarks.class, S2CMarks::encode, S2CMarks::decode, S2CMarks::handle);
         CHANNEL.registerMessage(124, C2SMark.class, C2SMark::encode, C2SMark::decode, C2SMark::handle);
+        CHANNEL.registerMessage(125, S2CVault.class, S2CVault::encode, S2CVault::decode, S2CVault::handle);
     }
 
     /**

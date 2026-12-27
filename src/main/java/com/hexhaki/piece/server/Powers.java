@@ -67,7 +67,7 @@ public final class Powers {
     /** Whether {@code who} is a boss or a boss's own body part or shot (null: no). */
     static boolean boss(net.minecraft.world.entity.Entity who) {
         return who != null && (com.hexhaki.piece.boss.BossGuard.immovable(who) || who instanceof com.hexhaki.piece.npc.ChargedFireball
-            || who instanceof com.hexhaki.piece.npc.KrakenBubble || who instanceof com.hexhaki.piece.npc.Warlord);
+            || who instanceof com.hexhaki.piece.npc.KrakenBubble || who instanceof com.hexhaki.piece.npc.Warlord || who instanceof com.hexhaki.piece.npc.Guardian);
     }
 
     /**

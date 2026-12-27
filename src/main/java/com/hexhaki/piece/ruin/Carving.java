@@ -37,6 +37,12 @@ public final class Carving {
     /** How far from its foot the ground is trodden and planted. */
     private static final int TRODDEN = 7;
     private byte[] yard;
+    /** How high the ground must lie over its rooms, column by column of the yard ({@link #OPEN}: anywhere); null when it has none so deep. */
+    private short[] cover;
+    /** A sculpture that reaches lower than this has rooms under the ground, with this much earth over them. */
+    private static final int ROOMS = -20;
+    private static final int EARTH = 3;
+    public static final int OPEN = -1000;
 
     private Carving(Sculpture of, int[] b) {
         this.of = of;
@@ -99,6 +105,7 @@ public final class Carving {
         Joints.join(c.set, new int[] {-row, 1, row, -1, row * c.nz}, i -> i < 0 || i >= c.cells.length ? "" : c.named(i));
         c.grow();
         c.ground();
+        c.covered();
         return c;
     }
 
@@ -244,7 +251,7 @@ public final class Carving {
                     int wx = x + this.x0;
                     int wy = y + this.y0;
                     int wz = z + this.z0;
-                    if (this.of.bare(wx, wy, wz)) {
+                    if (this.of.dries(wy) || this.of.bare(wx, wy, wz)) {
                         continue;
                     }
                     // on a ledge
@@ -319,6 +326,45 @@ public final class Carving {
                 next.add(to);
             }
         }
+    }
+
+    /** The earth over its rooms: where the land falls off it is banked up over them, a block lower with every block away. */
+    private void covered() {
+        if (this.y0 >= ROOMS) {
+            return;
+        }
+        int wx = this.nx + YARD * 2;
+        int wz = this.nz + YARD * 2;
+        this.cover = new short[wx * wz];
+        java.util.Arrays.fill(this.cover, (short) OPEN);
+        for (int z = 0; z < this.nz; z++) {
+            for (int x = 0; x < this.nx; x++) {
+                int k = x + YARD + wx * (z + YARD);
+                for (int y = -3 - this.y0; y >= 0 && this.yard[k] != 0; y--) {
+                    if (!this.free(this.index(x, y, z))) {
+                        this.cover[k] = (short) (y + this.y0 + EARTH);
+                        break;
+                    }
+                }
+            }
+        }
+        for (int way = 0; way < 2; way++) {
+            for (int i = 0; i < this.cover.length; i++) {
+                int k = way == 0 ? i : this.cover.length - 1 - i;
+                int x = k % wx;
+                int z = k / wx;
+                int a = way == 0 ? x > 0 ? this.cover[k - 1] : OPEN : x < wx - 1 ? this.cover[k + 1] : OPEN;
+                int b = way == 0 ? z > 0 ? this.cover[k - wx] : OPEN : z < wz - 1 ? this.cover[k + wx] : OPEN;
+                this.cover[k] = (short) Math.max(OPEN, Math.max(this.cover[k], Math.max(a, b) - 1));
+            }
+        }
+    }
+
+    /** The least level the ground's top block at (x, z) must have, its rooms lying under it ({@link #OPEN}: none). */
+    public int cover(int x, int z) {
+        int a = x - this.x0 + YARD;
+        int b = z - this.z0 + YARD;
+        return this.cover == null || a < 0 || b < 0 || a >= this.nx + YARD * 2 || b >= this.nz + YARD * 2 ? OPEN : this.cover[a + (this.nx + YARD * 2) * b];
     }
 
     /** How far the column (x, z) lies from its foot (0: under it; 100: away from it). */

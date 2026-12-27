@@ -74,6 +74,12 @@ public enum Deed {
     ISLAND,
     /** A place of the old world found (detail its kind, ruin/Find's key). */
     RUIN,
+    /** A relic of the old world taken from its stone (detail its id, vault/Relic). */
+    RELIC,
+    /** A trial of a vault done (detail its kind, ruin/VaultPlan.Trial). */
+    TRIAL,
+    /** A vault of the old world opened to its end (detail its kind, ruin/Find's key). */
+    VAULT,
     /** A sea sailed into (detail its name, world/Seas.Sea). */
     SEA,
     /** Phase 5: blocks sailed aboard a ship under way (count: the blocks). */

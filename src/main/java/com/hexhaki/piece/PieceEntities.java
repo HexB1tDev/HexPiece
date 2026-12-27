@@ -142,6 +142,14 @@ public final class PieceEntities {
         () -> EntityType.Builder.<com.hexhaki.piece.siege.IslandFlag>m_20704_(com.hexhaki.piece.siege.IslandFlag::new, MobCategory.MISC)
             .m_20699_(0.9F, 7.4F).m_20702_(12).m_20717_(10).m_20719_().m_20712_(HexHaki.id("island_flag").toString()));
 
+    /** What moves in the vaults of the old world (vault/VaultPiece), and what waits at the bottom of them (npc/Guardian). */
+    public static final RegistryObject<EntityType<com.hexhaki.piece.vault.VaultPiece>> VAULT_PIECE = ENTITIES.register("vault_piece",
+        () -> EntityType.Builder.<com.hexhaki.piece.vault.VaultPiece>m_20704_(com.hexhaki.piece.vault.VaultPiece::new, MobCategory.MISC)
+            .m_20699_(1.0F, 1.0F).m_20702_(6).m_20717_(20).m_20719_().m_20712_(HexHaki.id("vault_piece").toString()));
+    public static final RegistryObject<EntityType<com.hexhaki.piece.npc.Guardian>> VAULT_GUARDIAN = ENTITIES.register("vault_guardian",
+        () -> EntityType.Builder.<com.hexhaki.piece.npc.Guardian>m_20704_(com.hexhaki.piece.npc.Guardian::new, MobCategory.MISC)
+            .m_20699_(4.2F, 9.4F).m_20702_(8).m_20717_(1).m_20719_().m_20712_(HexHaki.id("vault_guardian").toString()));
+
     private PieceEntities() {
     }
 
@@ -183,6 +191,7 @@ public final class PieceEntities {
             event.put(PIRATE.get(), SeaFighter.attributes().m_22265_());
             event.put(MARINE.get(), SeaFighter.attributes().m_22265_());
             event.put(WARLORD.get(), com.hexhaki.piece.npc.Warlord.attributes().m_22265_());
+            event.put(VAULT_GUARDIAN.get(), com.hexhaki.piece.npc.Guardian.attributes().m_22265_());
             event.put(CIVILIAN.get(), com.hexhaki.piece.npc.Civilian.attributes().m_22265_());
             event.put(CHILD.get(), com.hexhaki.piece.npc.Child.attributes().m_22265_());
             event.put(KNIGHT.get(), StringKnight.attributes().m_22265_());

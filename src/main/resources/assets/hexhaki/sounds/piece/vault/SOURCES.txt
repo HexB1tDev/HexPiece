@@ -1,0 +1,22 @@
+The takes are kept in input/sounds/vault; tools/fruit_sounds.py cuts, mixes and levels them.
+relic.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+set.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+rings.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+sinks.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+king1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+king2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+mirror1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+mirror2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+bell.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+fire1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+fire2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+plate.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+falls.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+wrong.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+done.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+eye.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+gate.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+wakes.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+roar.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+step1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+step2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev

@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "2.0.7"
+VERSION = "2.0.8"
 # What a release of this version is called after its number (its GitHub releases' titles; "" for none): "HexPiece 1.0.0 Experimental".
 STAGE = "Experimental"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
@@ -304,6 +304,8 @@ NEW_PREFIXES = (
     # 6.9.0: the Magical Root (tools/root_icon.py)
     "assets/hexhaki/models/item/magical_root.json",
     "assets/hexhaki/textures/item/magical_root.png",
+    # the relics that open the vaults of the old world (tools/preview/ruin/RelicIcon)
+    "assets/hexhaki/models/item/relic_", "assets/hexhaki/textures/item/relic_",
     # the fruit of the ships' trees, HexB1tDev's twelve icons (tools/orchard.py, input/orchard_fruits)
     "assets/hexhaki/models/item/orchard_", "assets/hexhaki/textures/item/orchard_",
     # 4.2.6: the Love Kibble (tools/kibble_icon.py)

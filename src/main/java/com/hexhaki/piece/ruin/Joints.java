@@ -17,7 +17,7 @@ import java.util.function.IntFunction;
  * How the blocks set one by one join (pure), as the game itself would join them: stairs round a corner, the arms of walls, fences and bars.
  * The game sets the states as they are given, so they must be right already.
  */
-final class Joints {
+public final class Joints {
     private static final String[] WAY = {"north", "east", "south", "west"};
 
     private Joints() {
@@ -125,7 +125,7 @@ final class Joints {
     }
 
     /** Whether a block fills its place with flat sides, so that an arm holds to it. */
-    static boolean whole(String name) {
+    public static boolean whole(String name) {
         for (String no : new String[] {"_stairs", "_slab", "_wall", "_fence", "_bars", "_pane", "trapdoor", "lantern", "carpet", "candle", "skull", "vine", "chain", "torch", "fern", "grass", "pot", "_door", "ladder",
             "campfire", "chest", "bed", "rod", "azalea_leaves", "poppy", "tulip", "bluet", "bell", "cobweb", "button", "sign", "banner", "lectern", "anvil", "cauldron", "roots", "lichen", "water", "#air", "potted", "_leaves", "stonecutter", "grindstone",
             "candle", "scaffolding", "brewing_stand", "dripstone", "decorated"}) {

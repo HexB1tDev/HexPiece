@@ -172,6 +172,11 @@ public final class Idols {
 
     /** A dragon's head and throat, its jaws open, looking south from the origin (the back of its skull there), about 16 long. */
     public static Sculpture dragonHead(long seed, Stone stone) {
+        return dragonHead(seed, stone, Stone.PALE);
+    }
+
+    /** The same, its mane and its beard of {@code hair}. */
+    static Sculpture dragonHead(long seed, Stone stone, Stone hair) {
         Sculpture s = new Sculpture(seed).worn(0.06, 0.3);
         // the mane: a ruff of locks swept back from the jaw and the brow
         List<Shape> mane = new ArrayList<>();
@@ -181,7 +186,7 @@ public final class Idols {
             double y = Math.cos(a);
             mane.add(Shape.rope(new double[][] {{x * 2.4, y * 2.2, 0.6, 1.5}, {x * 4.4, y * 4.0, -2.4, 1.2}, {x * (5.8 + i % 2 * 1.2), y * (5.2 + i % 2), -6.8 - i % 2 * 1.8, 0.35}}, 3));
         }
-        s.add(Stone.PALE, Shape.join(0.3, mane.toArray(new Shape[0])));
+        s.add(hair, Shape.join(0.3, mane.toArray(new Shape[0])));
         // the skull, the muzzle that widens again at the nostrils, brows, cheeks
         Shape skull = Shape.join(0.9, Shape.egg(0, 0.4, 1.8, 3.4, 3.0, 3.6), Shape.block(0, 0.5, 7.4, 2.2, 1.5, 4.2, 0.9), Shape.block(0, 0.7, 11.0, 2.6, 1.6, 1.6, 0.9), Shape.egg(-1.5, 2.1, 11.2, 0.95, 0.9, 1.1), Shape.egg(1.5, 2.1, 11.2, 0.95, 0.9, 1.1),
             Shape.limb(p(-2.6, 2.9, 1.4), 1.0, p(-2.0, 2.9, 6.0), 0.8), Shape.limb(p(2.6, 2.9, 1.4), 1.0, p(2.0, 2.9, 6.0), 0.8));
@@ -205,7 +210,7 @@ public final class Idols {
         s.add(Stone.BONE, horn.both());
         // whiskers that stream from the nostrils, a beard under the jaw
         s.add(Stone.GOLD, Shape.rope(new double[][] {{2.4, 0.8, 11.8, 0.6}, {5.4, 2.0, 12.6, 0.5}, {8.4, 0.4, 9.6, 0.5}, {10.6, 2.8, 5.6, 0.4}}, 5).both());
-        s.add(Stone.PALE, Shape.join(0.3, spike(p(0, -5.4, 8.4), 1.2, p(0, -9.6, 7.0)), spike(p(-1.2, -4.8, 7.0), 0.9, p(-1.8, -8.0, 5.0)), spike(p(1.2, -4.8, 7.0), 0.9, p(1.8, -8.0, 5.0))));
+        s.add(hair, Shape.join(0.3, spike(p(0, -5.4, 8.4), 1.2, p(0, -9.6, 7.0)), spike(p(-1.2, -4.8, 7.0), 0.9, p(-1.8, -8.0, 5.0)), spike(p(1.2, -4.8, 7.0), 0.9, p(1.8, -8.0, 5.0))));
         return s;
     }
 

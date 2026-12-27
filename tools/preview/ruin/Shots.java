@@ -23,6 +23,7 @@ public class Shots {
         }
     }
     static Object make(String n, long seed) throws Exception {
+        if (n.startsWith("vault_")) return n.equals("vault_sun") ? Vaults.sun(seed) : n.equals("vault_dragon") ? Vaults.dragon(seed) : Vaults.deep(seed);
         if (Find.of(n) != null) return Find.of(n).make(seed);
         throw new RuntimeException(n);
     }

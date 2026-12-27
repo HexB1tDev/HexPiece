@@ -230,6 +230,57 @@ FRUITS = {
         "piece.noro.fold": ({"fold": 1.0}, 1.0, 40),
         "piece.noro.snap": ({"snap": 1.0}, 1.0, 40),
     }),
+    # the vaults of the old world (vault/VaultSounds)
+    "vault": ({
+        "relic": (MOVE, 0, 0.6, [layer("relic_1")]),
+        "set": (MOVE, 0, 0.5, [layer("set_1", 0.0, 1.9)]),
+        "rings": (BLAST, 0, 0.8, [layer("rings_1", 0.0, 3.2)]),
+        "sinks": (BLAST, 0, 1.0, [layer("sinks_1")]),
+        "king1": (MOVE, 0, 0.25, [layer("king_1", 0.0, 1.0)]),
+        "king2": (MOVE, 0, 0.25, [layer("king_2", 0.0, 1.0, low=-4.0)]),
+        "mirror1": (SMALL, 0, 0.2, [layer("mirror_1", 0.0, 0.7)]),
+        "mirror2": (SMALL, 0, 0.2, [layer("mirror_2", 0.36, 0.9)]),
+        "bell": (MOVE, 0, 0.8, [layer("bell_1", 0.0, 2.6)]),
+        "fire1": (MOVE, 0, 0.3, [layer("fire_1", 0.0, 1.0)]),
+        "fire2": (MOVE, 0, 0.3, [layer("fire_2", 0.0, 0.9, low=-4.0)]),
+        "plate": (MOVE, 0, 0.5, [layer("plate_1", 0.0, 1.4), layer("done_1", 0.6, 1.5, -9.0, 0.04, fin=0.1, fout=0.6)]),
+        "falls": (MOVE, 0, 0.5, [layer("falls_1")]),
+        "wrong": (MOVE, 0, 0.9, [layer("wrong_1", 0.0, 1.9)]),
+        "done": (BLAST, 0, 1.0, [layer("done_1", 0.1)]),
+        "eye": (BLAST, 0, 1.0, [layer("eye_1", 1.2, 5.6), layer("sinks_1", 0.0, 3.2, -9.0, 0.6, fout=1.2)]),
+        "gate": (MOVE, 0, 0.6, [layer("gate_1")]),
+        "wakes": (BLAST, 0, 0.8, [layer("wakes_1", 0.1), layer("sinks_1", 0.0, 4.0, -7.0, 0.3, fin=0.4, fout=1.5)]),
+        "roar": (BLAST, 0, 0.6, [layer("roar_1", 0.0, 2.4)]),
+        "step1": (MOVE, 0, 0.3, [layer("step_1", 0.0, 1.0)]),
+        "step2": (MOVE, 0, 0.3, [layer("step_1", 0.0, 1.0, speed=0.88)]),
+    }, {
+        "piece.vault.relic": ({"relic": 1.0}, 1.0, 24),
+        "piece.vault.set": ({"set": 1.0}, 1.0, 32),
+        "piece.vault.rings": ({"rings": 1.0}, 1.0, 64),
+        "piece.vault.sinks": ({"sinks": 1.0}, 1.0, 64),
+        "piece.vault.king": ({"king1": 1.0, "king2": 1.0}, 1.0, 24),
+        "piece.vault.mirror": ({"mirror1": 1.0, "mirror2": 1.0}, 1.0, 24),
+        "piece.vault.bell": ({"bell": 1.0}, 1.0, 40),
+        "piece.vault.fire": ({"fire1": 1.0, "fire2": 1.0}, 1.0, 24),
+        "piece.vault.plate": ({"plate": 1.0}, 1.0, 24),
+        "piece.vault.falls": ({"falls": 1.0}, 1.0, 32),
+        "piece.vault.wrong": ({"wrong": 1.0}, 1.0, 32),
+        "piece.vault.done": ({"done": 1.0}, 1.0, 48),
+        "piece.vault.eye": ({"eye": 1.0}, 1.0, 64),
+        "piece.vault.gate": ({"gate": 1.0}, 1.0, 40),
+        "piece.vault.wakes": ({"wakes": 1.0}, 1.0, 64),
+        "piece.vault.roar": ({"roar": 1.0}, 1.0, 80),
+        "piece.vault.step": ({"step1": 1.0, "step2": 1.0}, 1.0, 40),
+        # clips it shares with others of the mod
+        "piece.vault.sweep": ({"quake/whoosh1": 0.8, "quake/whoosh2": 0.8}, 1.0, 40),
+        "piece.vault.slam": ({"quake/boom1": 0.9, "quake/boom2": 0.9}, 1.0, 64),
+        "piece.vault.gaze": ({"pika/beam1": 0.7}, 1.0, 64),
+        "piece.vault.hurl": ({"gura/heave1": 0.8}, 1.0, 48),
+        "piece.vault.lands": ({"gura/strike1": 0.8, "gura/strike2": 0.8}, 1.0, 64),
+        "piece.vault.kneels": ({"gura/crack1": 0.75}, 1.0, 64),
+        "piece.vault.ends": ({"gura/fall": 0.75}, 1.0, 64),
+        "piece.vault.crown": ({"pika/sparkle1": 0.8}, 1.0, 24),
+    }),
     "beri": ({
         "split1": (MOVE, 0, 0.4, [layer("split_1", 0.0, 1.2), layer("shoot_1", 0.0, 0.4, -8.0, low=-6.0)]),
         "split2": (MOVE, 0, 0.4, [layer("split_1", 0.0, 1.2, speed=0.88), layer("shoot_1", 0.0, 0.4, -8.0, low=-6.0, speed=0.9)]),
@@ -835,7 +886,7 @@ def main():
         for event, (clips, volume, far) in make(fruit).items():
             sounds = []
             for clip, pitch in clips.items():
-                one = {"name": f"hexhaki:piece/{fruit}/{clip}"}
+                one = {"name": f"hexhaki:piece/{clip}" if "/" in clip else f"hexhaki:piece/{fruit}/{clip}"}
                 if volume != 1.0:
                     one["volume"] = volume
                 if pitch != 1.0:

@@ -850,12 +850,12 @@ public final class ChartView {
     }
 
     /** "2,450". */
-    static String count(long n) {
+    public static String count(long n) {
         return String.format(java.util.Locale.ROOT, "%,d", n);
     }
 
     /** The way (dx, dz) lies: "N", "NE" (north is -z). */
-    static String bearing(double dx, double dz) {
+    public static String bearing(double dx, double dz) {
         String[] names = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
         return names[Math.floorMod((int) Math.round(Math.toDegrees(Math.atan2(dx, -dz)) / 45.0), 8)];
     }

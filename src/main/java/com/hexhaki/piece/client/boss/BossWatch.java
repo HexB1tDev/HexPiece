@@ -45,7 +45,8 @@ public final class BossWatch {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void joined(EntityJoinLevelEvent event) {
         Entity entity = event.getEntity();
-        if (event.getLevel() instanceof ClientLevel && (entity instanceof LegendBoss || entity instanceof KrakenBubble || entity instanceof Warlord)) {
+        if (event.getLevel() instanceof ClientLevel && (entity instanceof LegendBoss || entity instanceof KrakenBubble || entity instanceof Warlord
+            || entity instanceof com.hexhaki.piece.npc.Guardian)) {
             LOADED.add(entity);
         }
     }

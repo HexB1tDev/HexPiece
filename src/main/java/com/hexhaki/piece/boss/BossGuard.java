@@ -39,10 +39,10 @@ public final class BossGuard {
      *  that class and the classes nested in it. */
     public static final List<String> OWN = List.of(
         "com.hexhaki.piece.npc.LegendBoss", "com.hexhaki.piece.npc.Kraken", "com.hexhaki.piece.npc.KrakenTentacle",
-        "com.hexhaki.piece.npc.RedDragon", "com.hexhaki.piece.npc.Warlord", "com.hexhaki.piece.npc.SeaBeast", "com.hexhaki.piece.npc.SeaBeastPart",
+        "com.hexhaki.piece.npc.RedDragon", "com.hexhaki.piece.npc.Warlord", "com.hexhaki.piece.npc.Guardian", "com.hexhaki.piece.npc.SeaBeast", "com.hexhaki.piece.npc.SeaBeastPart",
         "com.hexhaki.piece.boss.", "com.hexhaki.piece.beast.", "com.hexhaki.piece.server.BossServer",
         "com.hexhaki.piece.server.WarlordServer", "com.hexhaki.piece.server.WarlordMoves", "com.hexhaki.piece.server.WarlordHaki", "com.hexhaki.piece.server.FistClash",
-        "com.hexhaki.piece.server.SiegeServer", "com.hexhaki.piece.server.SeaBeastServer", "com.hexhaki.piece.fleet.Decks", "com.hexhaki.piece.fleet.FleetShip");
+        "com.hexhaki.piece.server.SiegeServer", "com.hexhaki.piece.server.VaultServer", "com.hexhaki.piece.server.SeaBeastServer", "com.hexhaki.piece.fleet.Decks", "com.hexhaki.piece.fleet.FleetShip");
     /** What a frame says: nothing (not the mod's code, or the guard itself), the boss's own code, anyone else's. */
     static final int PASS = 0;
     static final int SELF = 1;
@@ -57,7 +57,7 @@ public final class BossGuard {
     public static boolean immovable(Entity body) {
         return com.hexhaki.piece.server.NikaAwakening.on(body) // the Nika fruit's eater as it awakens
             || com.hexhaki.piece.server.Rage.grieving(body) // a player held by the death of one of their own
-            || body instanceof com.hexhaki.piece.npc.LegendBoss || body instanceof com.hexhaki.piece.npc.Warlord
+            || body instanceof com.hexhaki.piece.npc.LegendBoss || body instanceof com.hexhaki.piece.npc.Warlord || body instanceof com.hexhaki.piece.npc.Guardian
             || body instanceof com.hexhaki.piece.npc.SeaBeast
             || body instanceof com.hexhaki.piece.npc.SeaBeastPart;
     }

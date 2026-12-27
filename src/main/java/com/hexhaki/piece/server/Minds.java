@@ -256,7 +256,7 @@ public final class Minds {
         if (who instanceof LegendBoss) {
             return Danger.LEGEND;
         }
-        if (who instanceof Warlord) {
+        if (who instanceof Warlord || who instanceof com.hexhaki.piece.npc.Guardian) {
             return Danger.WARLORD;
         }
         if (who instanceof SeaFighter fighter) {

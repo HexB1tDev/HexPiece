@@ -154,6 +154,10 @@ public final class PieceSounds {
             String name = event[0];
             BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
         }
+        // the vaults of the old world (vault/VaultSounds)
+        for (String[] event : com.hexhaki.piece.vault.VaultSounds.EVENTS) {
+            BY_NAME.put(event[0], SOUNDS.register(event[0], () -> SoundEvent.m_262824_(HexHaki.id(event[0]))));
+        }
         // 3.3.4: the Noro Noro no Mi's (CC0 recordings from Freesound.org, noro/NoroSounds)
         for (String[] event : com.hexhaki.piece.noro.NoroSounds.EVENTS) {
             String name = event[0];
@@ -259,6 +263,14 @@ public final class PieceSounds {
         }
         float vary = 0.95F + near.m_217043_().m_188501_() * 0.1F;
         near.m_9236_().m_6263_(null, x, y, z, sound.get(), SoundSource.PLAYERS, volume, pitch * vary);
+    }
+
+    /** {@code name} heard at a place of {@code level}, no one's: by everyone near, at just that pitch. */
+    public static void at(net.minecraft.world.level.Level level, double x, double y, double z, String name, float volume, float pitch) {
+        RegistryObject<SoundEvent> sound = BY_NAME.get(name);
+        if (sound != null) {
+            level.m_6263_(null, x, y, z, sound.get(), SoundSource.BLOCKS, volume, pitch);
+        }
     }
 
     /**

@@ -410,6 +410,14 @@ public class UiPreview {
             closed.worlds = some.worlds;
             closed.cooldown = 860;
             String tag = z == 0 ? "" : "-small";
+            com.hexhaki.piece.ui.VaultView.Door door = new com.hexhaki.piece.ui.VaultView.Door();
+            door.look = tag.isEmpty() ? 0 : 2;
+            door.bits = 1;
+            door.asked = new com.hexhaki.piece.vault.Relic[] {com.hexhaki.piece.vault.Relic.SUN, com.hexhaki.piece.vault.Relic.TIDE, com.hexhaki.piece.vault.Relic.PHOENIX};
+            door.homes = java.util.List.of(new com.hexhaki.piece.ui.VaultView.Home(1, com.hexhaki.piece.ruin.Find.SERPENT, 0, 0, 1L, "3,240 NE", true),
+                new com.hexhaki.piece.ui.VaultView.Home(1, com.hexhaki.piece.ruin.Find.WRECK, 0, 0, 2L, "8,010 S", false));
+            save(dir, "vault-door" + tag, w, h, c -> com.hexhaki.piece.ui.VaultView.door(c, w, h, door, com.hexhaki.piece.ruin.Find.VAULT_SUN, "go:0", 1.0));
+            save(dir, "vault-words" + tag, w, h, c -> com.hexhaki.piece.ui.VaultView.words(c, w, h, 1, com.hexhaki.piece.vault.Trials.Kings.words(77L, 1), false));
             save(dir, "gates-none" + tag, w, h, c -> GateView.draw(c, l, none, plain, "bind:1", 3.0));
             save(dir, "gates-some" + tag, w, h, c -> GateView.draw(c, l, some, plain, "open:0", 5.2));
             save(dir, "gates-rename" + tag, w, h, c -> GateView.draw(c, l, some, renaming, "rename:0", 7.0));
