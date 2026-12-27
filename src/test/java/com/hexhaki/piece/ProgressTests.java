@@ -42,6 +42,7 @@ public final class ProgressTests {
         config();
         energy();
         shop();
+        legends();
         ranks();
         alert();
         page();
@@ -81,7 +82,7 @@ public final class ProgressTests {
                 1.0 - ProgressRules.armamentDrain(p), 1.0 - ProgressRules.visualDrain(p)};
             for (int i = 0; i < now.length; i++) {
                 Check.that(now[i] >= last[i] - 1e-12, "effect " + i + " never falls as points grow (" + p + ")");
-                Check.that(p <= 100 || now[i] == last[i], "effect " + i + " stops at a hundred points");
+                Check.that(p <= 100 || i == 7 || now[i] == last[i], "effect " + i + " stops at a hundred points"); // (7: the Conqueror's Legend ranks go on)
                 last[i] = now[i];
             }
         }
@@ -303,6 +304,87 @@ public final class ProgressTests {
         public void pop() {
             this.depth--;
         }
+    }
+
+    /**
+     * The Legend ranks: a Haki's bar starts over at its cap with nothing lost, every point past it adds to Armament and the Conqueror's, each rank
+     * less than the one before, without end and without breaking a fight; Visual's add nothing.
+     */
+    static void legends() {
+        for (Attribute a : Attribute.values()) {
+            int cap = ProgressRules.cap(a);
+            Check.that(ProgressRules.legend(a, cap - 1) == 0 && ProgressRules.legend(a, cap) == (a.haki() ? 1 : 0), a + ": a Haki alone is a Legend");
+            Check.that(ProgressRules.room(a, 40) == cap - 40 && ProgressRules.room(a, cap) == (a.haki() ? cap : 0), a + ": room at its cap");
+            Check.that(ProgressRules.takes(a, cap) == (ProgressRules.grows(a) ? Integer.MAX_VALUE : 0), a + ": nothing goes on its own where it adds nothing");
+            if (!a.haki()) {
+                Check.that(ProgressRules.effect(a, cap).equals(ProgressRules.effect(a, cap + 500)), a + ": nothing past its cap");
+                continue;
+            }
+            Check.that(ProgressRules.shown(a, 99) == 99 && ProgressRules.shown(a, 100) == 0 && ProgressRules.shown(a, 240) == 40 && ProgressRules.legend(a, 240) == 2,
+                a + ": the bar starts over");
+            Check.that(ProgressRules.standing(a, 240).equals("Legend II, 40 / 100") && ProgressRules.standing(a, 40).equals("40 / 100"), "in words");
+            double[] last = null;
+            for (int p = 0; p <= 9_998; p++) {
+                double[] now = {ProgressRules.armamentPower(p), ProgressRules.armamentGuard(p), ProgressRules.conquerorRange(p), ProgressRules.conquerorHold(p),
+                    -ProgressRules.armamentDrain(p), -ProgressRules.visualDrain(p), ProgressRules.dodge(p), ProgressRules.will(1000, p)};
+                for (int k = 0; last != null && k < now.length; k++) {
+                    Check.that(now[k] >= last[k], a + ": a point never takes anything away, " + p + ", " + k);
+                }
+                if (last != null && p > 100) {
+                    Check.that(now[0] > last[0] && now[1] > last[1] && now[2] > last[2] && now[3] > last[3], "every point past the cap adds something: " + p);
+                    Check.that(now[6] == last[6] && now[5] == last[5], "and nothing to Visual: " + p);
+                }
+                last = now;
+            }
+        }
+        double before = 0.0;
+        double step = Double.MAX_VALUE;
+        for (int legend = 1; legend <= 99; legend++) {
+            double power = ProgressRules.armamentPower(100 * legend);
+            double more = power - (legend == 1 ? 1.0 : before);
+            Check.that(more > 0.0 && more < step, "each rank adds less than the last: " + legend);
+            step = more;
+            before = power;
+        }
+        Check.near(ProgressRules.armamentPower(100), 1.25, 1e-9, "Legend I: a quarter more of what the Haki adds");
+        Check.near(ProgressRules.armamentPower(300), 1.5, 1e-9, "Legend III: half as much again");
+        Check.near(ProgressRules.conquerorRange(100), 3.3, 1e-9, "the Conqueror's reaches a tenth further at once");
+        // a fight stays one: the hits of a Legend on somebody with none, and on their equal
+        double infused = 1.5;
+        for (int legend : new int[] {1, 3, 10, 50, 99}) {
+            double hits = com.hexhaki.piece.pvp.PvpRules.legend(infused, ProgressRules.armamentPower(100 * legend)) / infused;
+            double even = hits / ProgressRules.armamentGuard(100 * legend);
+            Check.that(hits > 1.05 && hits < 1.6, "Legend " + legend + " on a newcomer: x" + hits);
+            Check.that(even > 0.97 && even < 1.15, "Legend " + legend + " on their equal: x" + even);
+        }
+        Check.near(com.hexhaki.piece.pvp.PvpRules.legend(1.0, 5.0), 1.0, 1e-9, "no Haki on, no Legend in the hit");
+        double strong = com.hexhaki.piece.haki.ConquerorClashRules.weight(ProgressRules.will(1000, 300), 1000);
+        Check.that(strong > 1.1 && strong < 1.4 && com.hexhaki.piece.haki.ConquerorClashRules.weight(ProgressRules.will(1000, 9_900), 1000) < 1.75,
+            "a Legend's will weighs more, and faster hands can still turn it: " + strong);
+        String[] numerals = {"", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"};
+        for (int n = 0; n < numerals.length; n++) {
+            Check.that(ProgressRules.numeral(n).equals(numerals[n]), "numeral " + n);
+        }
+        Check.that(ProgressRules.numeral(49).equals("XLIX") && ProgressRules.numeral(94).equals("XCIV"), "and the long ones");
+        Check.that(ProgressRules.two(1.0).equals("1") && ProgressRules.two(1.25).equals("1.25") && ProgressRules.two(1.4).equals("1.4") && ProgressRules.two(1.06).equals("1.06"),
+            "to the hundredth");
+        int[] spread = ProgressRules.spread(new int[] {0, 0, 0, 0, 90, 90, 90}, Attribute.HAKI, new boolean[] {true, true, true, true, true, true, true}, 130);
+        Check.that(spread[5] == 100 && spread[4] + spread[6] == 300 && Math.abs(spread[4] - spread[6]) <= 1, "spread evenly, none lost on Visual: "
+            + java.util.Arrays.toString(spread));
+        com.hexhaki.piece.progress.ProgressConfig own = com.hexhaki.piece.progress.ProgressConfig.read(com.hexhaki.piece.fleet.MiniJson.parse(
+            "{\"version\": 5, \"attributes\": {\"legend_armament_power\": 0.5}}"));
+        Check.that(own.legendArmament == 0.5 && own.legendRange == 0.1, "a server sets its own");
+        java.util.Set<String> given = new java.util.HashSet<>();
+        for (com.hexhaki.piece.legend.Titles.Rise r : com.hexhaki.piece.legend.Titles.RISES) {
+            Check.that(given.add(r.name()) && r.haki().haki() && com.hexhaki.piece.legend.Titles.rise(r.haki(), r.rank()) == r
+                && com.hexhaki.piece.legend.Titles.of(r.name()) == r.metal(), "a title for " + r.haki() + " at Legend " + r.rank());
+        }
+        Check.that(com.hexhaki.piece.legend.Titles.rise(Attribute.VISUAL, 0) == null && com.hexhaki.piece.legend.Titles.rise(Attribute.VISUAL, 7).rank() == 5, "the greatest won");
+        // the page: a Legend's buttons are there still, Visual warns before a point is lost to it
+        LogbookView.Layout l = LogbookView.Layout.of(640, 360);
+        int[] spent = {100, 0, 0, 0, 240, 100, 1034};
+        MasteriesView.Progress p = new MasteriesView.Progress(1900, 0, 100, spent, 50, new boolean[7], -1);
+        Check.that(p.room(Attribute.STRENGTH) == 0 && p.room(Attribute.ARMAMENT) == 50 && p.room(Attribute.CONQUEROR) == 50, "Legends take on");
     }
 
     /** Ranks, the table of what an attribute does, points spread evenly, and a held + putting in more and more. */

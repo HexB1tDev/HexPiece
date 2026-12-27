@@ -105,8 +105,9 @@ public final class PieceNetwork {
      * 118 (1.9.1): more people (looks past the first eighty-five townspeople's and the first twelve fighters'), a gesture more (Gesture.SHIELD).
      * 119 (1.9.2): Meigo's arm and its fist's burst (S2CUoFx kinds 114 and 115).
      * 120 (1.9.3): the Ito fruit's Awakening made again (S2CUoFx kinds 249, 250 and 253, a scatter more).
-     * 121 (1.9.4): the Conqueror's Haki with somebody in the arms (S2CCarry: what it does, since when, whether it answers). */
-    private static final String PROTOCOL = "121";
+     * 121 (1.9.4): the Conqueror's Haki with somebody in the arms (S2CCarry: what it does, since when, whether it answers).
+     * 122 (1.9.5): a Haki's points go on past its cap (S2CProgress: more than a hundred in one; nine titles more). */
+    private static final String PROTOCOL = "122";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;

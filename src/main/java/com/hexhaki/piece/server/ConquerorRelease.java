@@ -98,8 +98,8 @@ public final class ConquerorRelease {
             Long since = FULL_SINCE.get(player.m_20148_());
             long heldAtFull = since == null ? 0L : Math.max(0L, this.tick - since);
             int stun = tap ? ConquerorStun.TAP : ConquerorStun.held(power, heldAtFull);
-            // Advanced Conqueror's Haki holds them longer (its points widen its reach alone)
-            this.stun = (int) Math.round(stun * Rage.times(player) * advanced(player));
+            // Advanced Conqueror's Haki holds them longer, and its Legend ranks do
+            this.stun = (int) Math.round(stun * Rage.times(player) * advanced(player) * holds(player));
         }
     }
 
@@ -110,6 +110,14 @@ public final class ConquerorRelease {
     static double advanced(ServerPlayer player) {
         return HakiGates.open(player, com.hexhaki.piece.quest.QuestBook.ADVANCED_CONQUEROR) ? com.hexhaki.piece.progress.ProgressRules.CONQUEROR_ADVANCED : 1.0;
     }
+
+    /** How many times as long {@code player}'s Conqueror's Haki holds whom it fells (its Legend ranks; a player held by a player still climbs CrowdControl's ladder). */
+    static double holds(ServerPlayer player) {
+        return com.hexhaki.piece.progress.ProgressRules.conquerorHold(ProgressServer.points(player, com.hexhaki.piece.progress.Attribute.CONQUEROR));
+    }
+
+    /** The furthest a release reaches, whatever widens it (blocks): no world is loaded further off. */
+    static final double FURTHEST = 240.0;
 
     /** How many times as wide {@code player}'s Conqueror's Haki reaches (their Conqueror points). */
     public static double range(ServerPlayer player) {
@@ -318,7 +326,7 @@ public final class ConquerorRelease {
         if (ConquerorClash.busy(player)) {
             return; // 3.8.2: swallowed by a clash
         }
-        radius *= range(player); // Conqueror's points widen it
+        radius = Math.min(FURTHEST, radius * range(player)); // Conqueror's points widen it
         boolean fullShut = !tapped && !HakiGates.open(player, com.hexhaki.piece.quest.QuestBook.ADVANCED_CONQUEROR);
         if (fullShut) {
             // the full-power release (its storm, its forced stun) opens with Advanced Conqueror's Haki's quest; until then a full charge

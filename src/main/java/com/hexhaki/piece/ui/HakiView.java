@@ -23,7 +23,8 @@ import java.util.List;
  * card with its emblem alive over it (the fist in Ryou's flames, the eye that blinks while ripples run from it, the Conqueror's lightning
  * in the colour of the player's own will), the points in it, what they do now and with more, its own spend buttons, and the two stages
  * its quests open, each a door to that quest. A Haki whose quests are not done is bound in chains and takes no points. Over the cards the
- * points to spend, and the Energy every Haki burns with how long a full bar holds.
+ * points to spend, and the Energy every Haki burns with how long a full bar holds. A Haki filled to its cap starts its bar over as a Legend, its
+ * rank on a gold plate in the emblem's corner, gold sparks round the emblem; Visual's card says that its own ranks are for show.
  */
 public final class HakiView {
     /** The spend buttons, in order ({@code put:N:count}; the last spends all that fit: {@link MasteriesView#MAX}). */
@@ -224,26 +225,32 @@ public final class HakiView {
         emblem(c, band, a, data.haki(), locked, over, since, time);
         // its name and its points
         int rank = ProgressRules.rank(a, n);
-        String at = locked ? "in chains" : n + " / " + cap + (rank > 0 ? "  \u00b7  Rank " + rank : "");
+        int legend = locked ? 0 : ProgressRules.legend(a, n);
+        int on = ProgressRules.shown(a, n);
+        String at = locked ? "in chains" : legend > 0 ? "Legend " + ProgressRules.numeral(legend) + "  \u00b7  " + on + " / " + cap
+            : n + " / " + cap + (rank > 0 ? "  \u00b7  Rank " + rank : "");
+        if (legend > 0) {
+            legend(c, b, band, legend, since, time);
+        }
         if (tall) {
             int cx = (b[0] + b[2]) / 2;
             c.bigCentered(a.display, cx, band[3] + 3, locked ? DeckUi.DIM : DeckUi.TEXT, false, 1.5F);
             c.centered(at, cx, band[3] + 17, locked ? 0xFFC08C6A : DeckUi.BRASS_LIGHT, false);
         } else {
             c.text(c.fit(a.display, b[2] - band[2] - 6), band[2] + 4, b[1] + 8, locked ? DeckUi.DIM : DeckUi.TEXT, false);
-            c.text(c.fit(locked ? at : n + " / " + cap, b[2] - band[2] - 6), band[2] + 4, b[1] + 20, locked ? 0xFFC08C6A : DeckUi.BRASS_LIGHT, false);
+            c.text(c.fit(locked ? at : (legend > 0 ? ProgressRules.numeral(legend) + " \u00b7 " : "") + on + " / " + cap, b[2] - band[2] - 6), band[2] + 4, b[1] + 20, locked ? 0xFFC08C6A : DeckUi.BRASS_LIGHT, false);
         }
         int[] bar = bar(l, i);
         int more = mine ? Math.min(put[1], room) : 0;
         if (more > 0) {
             // the points the button under the pointer would add, ghosted in ahead of the bar
-            DeckUi.bar(c, bar[0], bar[1], bar[2], bar[3], (n + more) / (double) cap, 0x90FFFFFF & (0xFF000000 | MasteriesView.light(a)), 0x60FFFFFF & a.colour);
-            int to = bar[0] + 1 + (int) Math.round((bar[2] - bar[0] - 2) * n / (double) cap);
+            DeckUi.bar(c, bar[0], bar[1], bar[2], bar[3], (on + more) / (double) cap, 0x90FFFFFF & (0xFF000000 | MasteriesView.light(a)), 0x60FFFFFF & a.colour);
+            int to = bar[0] + 1 + (int) Math.round((bar[2] - bar[0] - 2) * on / (double) cap);
             if (to > bar[0] + 1) {
                 c.gradient(bar[0] + 1, bar[1] + 1, to, bar[3] - 1, MasteriesView.light(a), a.colour);
             }
         } else {
-            DeckUi.bar(c, bar[0], bar[1], bar[2], bar[3], n / (double) cap, MasteriesView.light(a), a.colour);
+            DeckUi.bar(c, bar[0], bar[1], bar[2], bar[3], on / (double) cap, MasteriesView.light(a), a.colour);
         }
         for (int mark : new int[] {25, 50, 75}) {
             int x = bar[0] + (bar[2] - bar[0]) * mark / 100;
@@ -257,12 +264,17 @@ public final class HakiView {
                 ? " to break its chains. They begin at level " + first.level() + "." : ", from level " + first.level() + ".");
             c.wrap(how, b[0] + 7, y, b[2] - b[0] - 14, DeckUi.DIM, 10, Math.max(1, (stage(l, i, 0)[1] - 3 - y) / 10));
         } else {
-            stats(c, a, n, Math.min(cap, n + more), b[0] + 7, y, b[2] - 7, end, tall ? 12 : 10);
+            int foot = stats(c, a, n, n + more, b[0] + 7, y, b[2] - 7, end, tall ? 12 : 10);
+            if (legend > 0 && !ProgressRules.grows(a) && foot + 9 <= end) {
+                // said before a point is lost to it, and as long as it is so
+                c.wrap(end - foot >= 20 ? "Full at " + cap + ". Points past it only raise its Legend rank, for show." : "Full. Past " + cap + ": for show.", b[0] + 7, foot,
+                    b[2] - b[0] - 14, 0xFFE8A04A, 10, Math.max(1, (end - foot) / 10));
+            }
             for (int k = 0; k <= STEPS.length; k++) {
                 int step = k < STEPS.length ? STEPS[k] : MasteriesView.MAX;
-                boolean on = room > 0 && (k == STEPS.length || step <= room);
-                DeckUi.button(c, button(l, i, k), k < STEPS.length ? "+" + step : "Max", k == 0, on,
-                    on && ("put:" + a.ordinal() + ":" + step).equals(hover));
+                boolean on2 = room > 0 && (k == STEPS.length || step <= room);
+                DeckUi.button(c, button(l, i, k), k < STEPS.length ? "+" + step : "Max", k == 0, on2,
+                    on2 && ("put:" + a.ordinal() + ":" + step).equals(hover));
             }
             int[] q = auto(l, i);
             boolean auto = p.focus() == a.ordinal();
@@ -276,14 +288,17 @@ public final class HakiView {
         }
     }
 
-    /** What the points do now, and with {@code then} of them. */
-    static void stats(UiCanvas c, Attribute a, int n, int then, int x0, int y, int x1, int end, int step) {
+    /** What the points do now, and with {@code then} of them; where it ends is returned. */
+    static int stats(UiCanvas c, Attribute a, int n, int then, int x0, int y, int x1, int end, int step) {
         List<ProgressRules.Stat> now = ProgressRules.stats(a, n);
         List<ProgressRules.Stat> after = ProgressRules.stats(a, then);
         for (int k = 0; k < now.size() && y + 8 <= end; k++) {
             String value = now.get(k).value();
             boolean grows = !after.get(k).value().equals(value);
             String more = grows ? " > " + after.get(k).value() : "";
+            if (grows && c.width(value + more) > x1 - x0 - 40) {
+                value = ""; // a narrow card: where it goes to alone
+            }
             int w = c.width(value + more);
             c.text(sign(a, k).toString(), x0, y, 0xFFFFFFFF, false);
             c.text(c.fit(now.get(k).label(), x1 - x0 - 14 - w), x0 + 12, y, DeckUi.DIM, false);
@@ -293,14 +308,43 @@ public final class HakiView {
             }
             y += step;
         }
+        return y;
+    }
+
+    /** A Legend's card: its rank on a gold plate in the emblem's corner, a gold edge that glints, sparks of gold going round the emblem. */
+    static void legend(UiCanvas c, int[] b, int[] r, int legend, double since, double time) {
+        float pulse = (float) (0.5 + 0.5 * Math.sin(time * 1.6));
+        DeckUi.outline(c, b[0], b[1], b[2], b[3], 2, (int) (0x90 + 0x60 * pulse) << 24 | 0xE8BE62);
+        boolean roomy = r[2] - r[0] > 60;
+        float cx = (r[0] + r[2]) / 2.0F;
+        float cy = (r[1] + r[3]) / 2.0F;
+        float wide = (r[2] - r[0]) * (roomy ? 0.36F : 0.42F);
+        float high = (r[3] - r[1]) * 0.4F;
+        int sparks = Math.min(12, 4 + legend);
+        for (int k = 0; k < sparks; k++) {
+            double a = time * 0.7 + Math.PI * 2.0 * k / sparks;
+            int x = Math.round(cx + (float) Math.cos(a) * wide);
+            int y = Math.round(cy + (float) Math.sin(a) * high);
+            int alpha = (int) (0x70 + 0x8F * (0.5 + 0.5 * Math.sin(time * 5.0 + k * 2.1)));
+            c.fill(x, y - 1, x + 1, y + 2, alpha << 24 | 0xFFD257);
+            c.fill(x - 1, y, x + 2, y + 1, alpha << 24 | 0xFFE9A8);
+        }
+        if (roomy) {
+            String plate = com.hexhaki.piece.chat.Glyph.CROWN + " " + ProgressRules.numeral(legend);
+            int w = c.width(plate) + 8;
+            int lift = since < 0.4 ? (int) Math.round(3 * Math.sin(Math.PI * since / 0.4)) : 0;
+            DeckUi.round(c, r[0] + 3, r[1] + 3 - lift, r[0] + 3 + w, r[1] + 16 - lift, 2, 0xE6231A08);
+            DeckUi.outline(c, r[0] + 3, r[1] + 3 - lift, r[0] + 3 + w, r[1] + 16 - lift, 2, 0xFFE8BE62);
+            c.text(plate, r[0] + 7, r[1] + 5 - lift, 0xFFFFE08A, false);
+        }
     }
 
     /** The symbol of each thing a Haki's points do. */
     static Glyph sign(Attribute a, int k) {
         return switch (a) {
             case VISUAL -> k == 0 ? Glyph.WIND : Glyph.BOLT;
-            case CONQUEROR -> Glyph.RINGS;
-            default -> Glyph.BOLT;
+            case CONQUEROR -> k == 0 ? Glyph.RINGS : k == 1 ? Glyph.CLOCK : Glyph.HAKI;
+            default -> k == 0 ? Glyph.BOLT : k == 1 ? Glyph.GAUNTLET : Glyph.SHIELD;
         };
     }
 
@@ -462,6 +506,14 @@ public final class HakiView {
         }
         if (hover != null && hover.startsWith("auto:")) {
             return hover.equals("auto:-1") ? "New points stop coming here" : "Every new point comes here";
+        }
+        int[] put = put(hover);
+        Attribute a = put == null ? null : Attribute.byOrdinal(put[0]);
+        if (a != null && data.progress().room(a) > 0) {
+            if (ProgressRules.grows(a)) {
+                return "Every " + ProgressRules.cap(a) + " points a Legend rank, without end";
+            }
+            return ProgressRules.legend(a, data.progress().points(a)) > 0 ? "It adds nothing more: its Legend rank is for show" : "Full at " + ProgressRules.cap(a);
         }
         return "";
     }

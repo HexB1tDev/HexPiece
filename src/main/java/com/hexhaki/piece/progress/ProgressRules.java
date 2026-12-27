@@ -13,7 +13,8 @@ package com.hexhaki.piece.progress;
 /**
  * The levels and what each attribute's points do (pure; the numbers ProgressConfig's). A level gives one skill point: a player at level L
  * has L - 1 points, to spend on the four masteries, the three Haki and their fruit's moves ({@link MoveBook}). Each attribute takes points
- * up to its own cap and its effect grows in a straight line to its top there. A Haki opens with its quests, and takes no points before.
+ * up to its own cap and its effect grows in a straight line to its top there. A Haki opens with its quests, and takes no points before;
+ * past its cap it goes on without end, a Legend rank for every cap filled ({@link #legend}).
  */
 public final class ProgressRules {
     /** A level gained: Minecraft's own level-up chime (sounds.json), heard by the player. */
@@ -152,9 +153,89 @@ public final class ProgressRules {
         return Math.max(0.0, Math.min(1.0, c.visualDodgeBase + line(c.visualDodge - c.visualDodgeBase, points, Attribute.VISUAL)));
     }
 
-    /** Conqueror's: the release's and the gust's range multiplied by this. */
+    /** Conqueror's: the release's and the gust's range multiplied by this (further yet with its Legend ranks). */
     public static double conquerorRange(int points) {
-        return 1.0 + line(ProgressConfig.get().conquerorRange, points, Attribute.CONQUEROR);
+        return (1.0 + line(ProgressConfig.get().conquerorRange, points, Attribute.CONQUEROR))
+            * (1.0 + ProgressConfig.get().legendRange * legendary(Attribute.CONQUEROR, points));
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------- the Legend ranks
+
+    /** Whether {@code a} takes points past its cap: every Haki does. */
+    public static boolean endless(Attribute a) {
+        return a.haki();
+    }
+
+    /** Whether its Legend ranks add to it. Visual's are for show: a blow slipped more often than its top would be no fight at all. */
+    public static boolean grows(Attribute a) {
+        return a == Attribute.ARMAMENT || a == Attribute.CONQUEROR;
+    }
+
+    /** {@code a}'s Legend rank with {@code points} in it: one for each time its cap was filled (0 none yet). */
+    public static int legend(Attribute a, int points) {
+        return endless(a) ? Math.max(0, points) / cap(a) : 0;
+    }
+
+    /** The points on {@code a}'s bar: all of them before its first Legend rank, those since the last one after it. */
+    public static int shown(Attribute a, int points) {
+        return legend(a, points) > 0 ? points % cap(a) : Math.max(0, points);
+    }
+
+    /** The points {@code a} takes at once: up to its cap, or to its next Legend rank. */
+    public static int room(Attribute a, int points) {
+        return endless(a) ? cap(a) - Math.max(0, points) % cap(a) : Math.max(0, cap(a) - points);
+    }
+
+    /** The points that go into {@code a} on their own (Auto, Spread): never past the point where they stop adding to it. */
+    public static int takes(Attribute a, int points) {
+        return grows(a) ? Integer.MAX_VALUE : Math.max(0, cap(a) - points);
+    }
+
+    /**
+     * How far past its cap {@code points} have brought {@code a}: 0 before Legend I, 1 at it, 2 at III, 3 at VII, 4 at XV. It has no end and
+     * every point adds to it, but each rank adds less than the one before, so a Legend outweighs a newcomer and never flattens another Legend.
+     */
+    public static double legendary(Attribute a, int points) {
+        return !grows(a) || legend(a, points) <= 0 ? 0.0 : Math.log(1.0 + points / (double) cap(a)) / Math.log(2.0);
+    }
+
+    /** Armament's Legend ranks: what its Haki adds to a hit is multiplied by this (pvp/PvpRules.haki). */
+    public static double armamentPower(int points) {
+        return 1.0 + ProgressConfig.get().legendArmament * legendary(Attribute.ARMAMENT, points);
+    }
+
+    /** ... and what strikes its coat is divided by this. */
+    public static double armamentGuard(int points) {
+        return 1.0 + ProgressConfig.get().legendGuard * legendary(Attribute.ARMAMENT, points);
+    }
+
+    /** The Conqueror's Legend ranks: whom its release and its gust fell stay down this many times as long. */
+    public static double conquerorHold(int points) {
+        return 1.0 + ProgressConfig.get().legendHold * legendary(Attribute.CONQUEROR, points);
+    }
+
+    /** What a will of {@code mastery} (0 to 1000) weighs against another's (a clash of wills, a gust stood in) with its Legend ranks. */
+    public static int will(int mastery, int points) {
+        return mastery + (int) Math.round(ProgressConfig.get().legendWill * legendary(Attribute.CONQUEROR, points));
+    }
+
+    /** {@code n} in Roman numerals ("" for none). */
+    public static String numeral(int n) {
+        int[] worth = {1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1};
+        String[] sign = {"M", "CM", "D", "CD", "C", "XC", "L", "XL", "X", "IX", "V", "IV", "I"};
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < worth.length; i++) {
+            for (; n >= worth[i]; n -= worth[i]) {
+                out.append(sign[i]);
+            }
+        }
+        return out.toString();
+    }
+
+    /** "40 / 100", or "Legend II, 40 / 100". */
+    public static String standing(Attribute a, int points) {
+        int legend = legend(a, points);
+        return (legend > 0 ? "Legend " + numeral(legend) + ", " : "") + shown(a, points) + " / " + cap(a);
     }
 
     // ---------------------------------------------------------------------------------------------------------------- the attributes
@@ -213,9 +294,10 @@ public final class ProgressRules {
             case VITALITY -> "+" + fmt(health(points)) + " health" + (toughness(points) > 1.0 ? ", " + fmt(toughness(points)) + "x as tough" : "");
             case EXPERTISE -> "+" + pct(workSpeed(points) - 1) + " cooking and repair speed, +" + pct(repairYield(points) - 1)
                 + " repair, +" + fmt(luck(points)) + " fishing luck";
-            case ARMAMENT -> "-" + pct(1 - armamentDrain(points)) + " Energy burnt by the coat";
+            case ARMAMENT -> "-" + pct(1 - armamentDrain(points)) + " Energy burnt by the coat"
+                + (legend(a, points) > 0 ? ", its power x" + two(armamentPower(points)) + ", its guard x" + two(armamentGuard(points)) : "");
             case VISUAL -> pct(dodge(points)) + " of blows slipped, -" + pct(1 - visualDrain(points)) + " Energy burnt";
-            case CONQUEROR -> "+" + pct(conquerorRange(points) - 1) + " range";
+            case CONQUEROR -> "+" + pct(conquerorRange(points) - 1) + " range" + (legend(a, points) > 0 ? ", its hold x" + two(conquerorHold(points)) : "");
         };
     }
 
@@ -235,11 +317,12 @@ public final class ProgressRules {
             case EXPERTISE -> java.util.List.of(new Stat("Cooking, repair speed", "+" + pct(workSpeed(points) - 1)),
                 new Stat("Hull mended a plank", "+" + pct(repairYield(points) - 1)), new Stat("Fishing luck", "+" + fmt(luck(points))));
             case ARMAMENT -> java.util.List.of(new Stat("Energy a sec", fmt(com.hexhaki.piece.haki.HakiEnergy.coat(false, points))),
-                new Stat("With Ryou", fmt(com.hexhaki.piece.haki.HakiEnergy.coat(true, points))));
+                new Stat("Its power", "x" + two(armamentPower(points))), new Stat("Its guard", "x" + two(armamentGuard(points))));
             case VISUAL -> java.util.List.of(new Stat("Blows slipped", pct(dodge(points))),
                 new Stat("Energy a sec", fmt(com.hexhaki.piece.haki.HakiEnergy.visual(points))),
                 new Stat("Energy a dodge", fmt(com.hexhaki.piece.haki.HakiEnergy.dodge(points))));
-            case CONQUEROR -> java.util.List.of(new Stat("Range", "x" + fmt(conquerorRange(points))));
+            case CONQUEROR -> java.util.List.of(new Stat("Range", "x" + two(conquerorRange(points))), new Stat("Hold", "x" + two(conquerorHold(points))),
+                new Stat("Weight in a clash", String.valueOf(will(haki(a, true, true, points), points))));
         };
     }
 
@@ -304,7 +387,7 @@ public final class ProgressRules {
             int low = -1;
             for (Attribute a : among) {
                 int i = a.ordinal();
-                if (i < out.length && open[i] && out[i] < cap(a) && (low < 0 || out[i] < out[low])) {
+                if (i < out.length && open[i] && takes(a, out[i]) > 0 && (low < 0 || out[i] < out[low])) {
                     low = i;
                 }
             }
@@ -320,6 +403,12 @@ public final class ProgressRules {
     public static String pct(double share) {
         double p = share * 100.0;
         return p > 0.0 && p < 9.95 ? fmt(Math.max(0.1, p)) + "%" : Math.round(p) + "%";
+    }
+
+    /** To the hundredth, no zeros after it ("1.25", "1.4", "1"). */
+    public static String two(double v) {
+        long h = Math.round(v * 100.0);
+        return h % 100 == 0 ? String.valueOf(h / 100) : h % 10 == 0 ? h / 100 + "." + h / 10 % 10 : h / 100 + "." + (h % 100 < 10 ? "0" : "") + h % 100;
     }
 
     public static String fmt(double v) {

@@ -69,6 +69,15 @@ public final class ProgressConfig {
     public double visualDodgeBase = 0.25;
     public double visualDodge = 0.8;
     public double conquerorRange = 2.0;
+    /**
+     * What the first Legend rank of a Haki adds (ProgressRules.legendary says how much each later one does): to what Armament adds to a hit,
+     * to what its coat keeps off, to the Conqueror's range, to how long it holds whom it fells, and to its weight in a clash of wills.
+     */
+    public double legendArmament = 0.25;
+    public double legendGuard = 0.06;
+    public double legendRange = 0.1;
+    public double legendHold = 0.1;
+    public double legendWill = 200.0;
 
     /** The most points {@code a} takes. */
     public int cap(Attribute a) {
@@ -196,6 +205,11 @@ public final class ProgressConfig {
             c.visualDodgeBase = num(a.get("visual_dodge_at_start"), c.visualDodgeBase, 0, 1);
             c.visualDodge = num(a.get("visual_dodge_at_top"), c.visualDodge, 0, 1);
             c.conquerorRange = num(a.get("conqueror_range_at_top"), c.conquerorRange, 0, 100);
+            c.legendArmament = num(a.get("legend_armament_power"), c.legendArmament, 0, 100);
+            c.legendGuard = num(a.get("legend_armament_guard"), c.legendGuard, 0, 100);
+            c.legendRange = num(a.get("legend_conqueror_range"), c.legendRange, 0, 100);
+            c.legendHold = num(a.get("legend_conqueror_hold"), c.legendHold, 0, 100);
+            c.legendWill = num(a.get("legend_conqueror_will"), c.legendWill, 0, 100_000);
         }
         if (m.get("fruits") instanceof Map<?, ?> u) {
             if (u.get("prices") instanceof Map<?, ?> prices) {
@@ -261,7 +275,7 @@ public final class ProgressConfig {
     public String write() {
         StringBuilder s = new StringBuilder();
         s.append("{\n");
-        s.append("  \"_note\": \"HexPiece progression. Edit and restart the server. XP from one level to the next: xp_base + xp_linear * level + xp_square * level^2. Each attribute takes at most its max_points; its effect grows in a straight line to its at_top value there. fruits: what a move of each weight costs in the Fruit tab, how many times as long every fruit cooldown is, and a price of its own for a move by its fruit and name.\",\n");
+        s.append("  \"_note\": \"HexPiece progression. Edit and restart the server. XP from one level to the next: xp_base + xp_linear * level + xp_square * level^2. Each attribute takes at most its max_points; its effect grows in a straight line to its at_top value there. A Haki goes on past them, a Legend rank for each time they are filled: legend_ is what the first adds (each later one less, without end). fruits: what a move of each weight costs in the Fruit tab, how many times as long every fruit cooldown is, and a price of its own for a move by its fruit and name.\",\n");
         s.append("  \"version\": ").append(VERSION).append(",\n");
         s.append("  \"levels\": {\"xp_base\": ").append(n(this.xpBase)).append(", \"xp_linear\": ").append(n(this.xpLinear))
             .append(", \"xp_square\": ").append(n(this.xpSquare)).append(", \"max_level\": ").append(this.maxLevel).append("},\n");
@@ -277,7 +291,9 @@ public final class ProgressConfig {
             {"expertise_speed_at_top", this.expertiseSpeed}, {"expertise_repair_at_top", this.expertiseRepair},
             {"expertise_luck_at_top", this.expertiseLuck}, {"armament_energy_saved_at_top", this.armamentSaving},
             {"visual_energy_saved_at_top", this.visualSaving}, {"visual_dodge_at_start", this.visualDodgeBase},
-            {"visual_dodge_at_top", this.visualDodge}, {"conqueror_range_at_top", this.conquerorRange}};
+            {"visual_dodge_at_top", this.visualDodge}, {"conqueror_range_at_top", this.conquerorRange},
+            {"legend_armament_power", this.legendArmament}, {"legend_armament_guard", this.legendGuard},
+            {"legend_conqueror_range", this.legendRange}, {"legend_conqueror_hold", this.legendHold}, {"legend_conqueror_will", this.legendWill}};
         rows.addAll(java.util.Arrays.asList(more));
         Object[][] a = rows.toArray(new Object[0][]);
         for (int i = 0; i < a.length; i++) {

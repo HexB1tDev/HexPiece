@@ -297,6 +297,9 @@ fly.
     Energy you have), **Vitality** (health) and **Expertise** (cooking, fishing and repairs).
   - **Haki**: **Armament** (its coat burns less Energy), **Visual** (more blows dodged, less Energy burnt) and **Conqueror** (its release
     reaches further). Each takes points once its quests are done.
+  - **Legend ranks**: a Haki filled to 100 becomes a **Legend** and its bar starts over, as often as you like. Nothing is lost, and Armament
+    (its power and its guard) and the Conqueror's (its range, its hold and its weight in a clash of wills) grow with every point, without
+    end; each rank adds less than the one before. Visual is full at 100: its ranks are for show. Legends I, V and X of each give a title.
   - **Fruit**: your Devil Fruit's moves, bought one by one. The stronger the move, the more it costs, and transformations cost the most.
 - Press a `+` to spend a point, hold it to spend many. **Auto** sends every new point to one attribute, **Spread evenly** shares them out.
 - If you lose your fruit, the points spent on its moves come back to you.
@@ -358,7 +361,7 @@ the end of a line runs it for them.
 | Command | What it does |
 | --- | --- |
 | `/hp op` | Everything unlocked at once, with no cooldowns and no Energy spent. Again, or `/hp op off`, puts everything back as it was |
-| `/hp stats` | All a player has: level, masteries, Haki, fruit, blade, bounty, titles, Hexes. `stats all 50` or `stats strength 80` set the points |
+| `/hp stats` | All a player has: level, masteries, Haki, fruit, blade, bounty, titles, Hexes. `stats all 50` or `stats strength 80` set the points, `stats armament 240` a Haki's with its Legend ranks |
 | `/hp level 50`, `/hp unlock` | A level; every Haki power, or one by its name |
 | `/hp fruit give` | A Devil Fruit the world has free; also `remove`, `list` and `free` |
 | `/hp bounty 500`, `/hp hexes 5000` | A bounty or a Marine's honor, in millions; the purse |

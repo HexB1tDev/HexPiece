@@ -12,7 +12,8 @@ package com.hexhaki.piece.progress;
 
 /**
  * What a player's skill points go into besides their fruit's moves, one point a level, each up to its cap (ProgressConfig.caps, 100): the
- * four masteries (the log's Masteries tab) and the three Haki (its Haki tab; each in chains until its quests are done). Saved and sent by
+ * four masteries (the log's Masteries tab) and the three Haki (its Haki tab; each in chains until its quests are done; a Haki goes on past
+ * its cap, a Legend rank for each time it is filled: ProgressRules.legend). Saved and sent by
  * ordinal: never reorder. What a point does is ProgressRules'; the words here are what the tabs say.
  */
 public enum Attribute {
@@ -20,9 +21,9 @@ public enum Attribute {
     STAMINA("Stamina", 0xFFF2C230, "The Energy that Armament, Conqueror's and Visual Haki burn."),
     VITALITY("Vitality", 0xFFD8443C, "Maximum health."),
     EXPERTISE("Expertise", 0xFF3FA7A0, "Cooking, fishing, ship repair speed and efficiency."),
-    ARMAMENT("Armament", 0xFF8A6AE0, "The black coat burns less Energy, Ryou with it."),
-    VISUAL("Visual", 0xFF2C8BC8, "More blows slipped, and less Energy burnt while it is on."),
-    CONQUEROR("Conqueror", 0xFFB01E2E, "The release and the gust reach further.");
+    ARMAMENT("Armament", 0xFF8A6AE0, "The black coat burns less Energy, Ryou with it. Its Legend ranks make it hit harder and hold more."),
+    VISUAL("Visual", 0xFF2C8BC8, "More blows slipped, and less Energy burnt while it is on. Its Legend ranks are for show."),
+    CONQUEROR("Conqueror", 0xFFB01E2E, "The release and the gust reach further. Its Legend ranks go on, hold longer and weigh more in a clash of wills.");
 
     /** The Masteries tab's, and the Haki tab's. */
     public static final java.util.List<Attribute> MASTERIES = java.util.List.of(STRENGTH, STAMINA, VITALITY, EXPERTISE);

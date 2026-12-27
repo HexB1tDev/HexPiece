@@ -259,7 +259,7 @@ public final class PvpDamage {
             base /= mark.mastery(); // the style's mastery factor is Strength again: it counts once, below
         }
         if (k == PvpRules.Kind.PLAIN && mark == null && source.m_7640_() == attacker && attacker.m_21205_().m_41619_()) {
-            base += (float) PvpRules.plainAdd(tier); // a bare fist, coated
+            base += (float) (PvpRules.plainAdd(tier) * ProgressRules.armamentPower(ProgressServer.points(attacker, Attribute.ARMAMENT))); // a bare fist, coated
         }
         int strength = k.strong(tier != PvpRules.Haki.NONE) ? ProgressServer.points(attacker, Attribute.STRENGTH) : 0;
         double rage = k == PvpRules.Kind.STYLE || k == PvpRules.Kind.PLAIN ? Rage.times(attacker) : 1.0;
@@ -303,7 +303,14 @@ public final class PvpDamage {
      * already carries it.
      */
     public static double haki(ServerPlayer player) {
-        return PvpRules.haki(curves(), tier(player), stage(player, Attribute.ARMAMENT), stage(player, Attribute.CONQUEROR));
+        return PvpRules.legend(PvpRules.haki(curves(), tier(player), stage(player, Attribute.ARMAMENT), stage(player, Attribute.CONQUEROR)),
+            ProgressRules.armamentPower(ProgressServer.points(player, Attribute.ARMAMENT)));
+    }
+
+    /** What {@code target}'s Armament coat divides a hit by for its Legend ranks (1 without the coat): progress/ProgressRules.armamentGuard. */
+    static double hardness(ServerPlayer target) {
+        return HakiData.enabled(target) && HakiData.flag(target, "armamentOn")
+            ? ProgressRules.armamentGuard(ProgressServer.points(target, Attribute.ARMAMENT)) : 1.0;
     }
 
     /** How far {@code a}'s quests have brought it (progress/ProgressRules.stage): 0, half, or all of it. */

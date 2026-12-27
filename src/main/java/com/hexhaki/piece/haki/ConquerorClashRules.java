@@ -49,10 +49,13 @@ public final class ConquerorClashRules {
         return now - last >= TAP_GAP;
     }
 
-    /** A side's weight in the tug (about 0.3 to 1.7; both 1 at even masteries, 0..1000). */
+    /** The most a will weighs (a mastery of 1000 and its Legend ranks: progress/ProgressRules.will). */
+    public static final int MOST = 4000;
+
+    /** A side's weight in the tug (about 0.3 to 1.7; both 1 at even wills, 0 to {@link #MOST}). */
     public static double weight(int mine, int theirs) {
-        double m = Math.max(0, Math.min(1000, mine)) + FLOOR;
-        double t = Math.max(0, Math.min(1000, theirs)) + FLOOR;
+        double m = Math.max(0, Math.min(MOST, mine)) + FLOOR;
+        double t = Math.max(0, Math.min(MOST, theirs)) + FLOOR;
         return 2.0 * m / (m + t);
     }
 

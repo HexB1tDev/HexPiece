@@ -2580,6 +2580,7 @@ public class UiPreview {
             // name, page, the fruit (0 a kit's, 1 the Nika fruit, 2 none), hover, the move picked, the card burst, rows down
             {"haki", LogbookView.HAKI, 0, "put:4:10", "", "", 0}, {"haki-goto", LogbookView.HAKI, 0, "goto:conqueror", "", "", 0},
             {"haki-pulse", LogbookView.HAKI, 0, "haki:5", "", "", 0}, {"haki-open", LogbookView.HAKI, 3, "haki:6", "", "", 0},
+            {"haki-legend", LogbookView.HAKI, 4, "put:4:10", "", "", 0}, {"haki-legend-show", LogbookView.HAKI, 4, "put:5:1", "", "", 0},
             {"fruit", LogbookView.FRUIT, 0, "", "", "", 0}, {"fruit-locked", LogbookView.FRUIT, 0, "unlock", "uo_locked", "", 0},
             {"fruit-burst", LogbookView.FRUIT, 0, "", "first", "first", 0}, {"fruit-down", LogbookView.FRUIT, 0, "", "last", "", 99},
             {"fruit-nika", LogbookView.FRUIT, 1, "", "nika_star", "", 0}, {"fruit-nika-up", LogbookView.FRUIT, 1, "buy", "up:0", "", 99},
@@ -2594,6 +2595,13 @@ public class UiPreview {
                     int[] spent = p.spent().clone();
                     spent[6] = 74;
                     p = new com.hexhaki.piece.ui.MasteriesView.Progress(p.level(), p.xp(), p.toNext(), spent, 140, new boolean[p.locked().length], 6);
+                }
+                if (fruit == 4) { // Legends: Armament's second rank, Visual full and for show, the Conqueror's twelfth
+                    int[] spent = p.spent().clone();
+                    spent[4] = 240;
+                    spent[5] = 130;
+                    spent[6] = 1274;
+                    p = new com.hexhaki.piece.ui.MasteriesView.Progress(1830, p.xp(), p.toNext(), spent, 140, new boolean[p.locked().length], 6);
                 }
                 com.hexhaki.piece.ui.FruitView.Data shop = fruit == 2 ? com.hexhaki.piece.ui.FruitView.Data.NONE : base.shop();
                 LogbookView.Data data = new LogbookView.Data(base.name(), base.profile(), shop.name(), base.powers(), base.slotKeys(),

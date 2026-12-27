@@ -90,7 +90,7 @@ public final class ConquerorGust {
 
     /**
      * A body's Conqueror's Haki for the gust: 0 none (every mob, every NPC, a player whose Conqueror's has not awakened),
-     * else 1 more than its mastery. The gust fells whoever is under the releaser's.
+     * else 1 more than its mastery with its Legend ranks. The gust fells whoever is under the releaser's.
      */
     static int strength(LivingEntity body) {
         if (body instanceof ServerPlayer player) {
@@ -101,7 +101,7 @@ public final class ConquerorGust {
                 com.hexhaki.piece.Guard.failed(failure, "ConquerorGust.strength");
                 awakened = false;
             }
-            return awakened ? 1 + HakiData.mastery(player, HakiType.CONQUEROR) : 0;
+            return awakened ? 1 + ConquerorClash.mastery(player) : 0;
         }
         return 0;
     }
@@ -305,7 +305,7 @@ public final class ConquerorGust {
         body.m_20256_(new Vec3(away.f_82479_ * speed, GustRules.LIFT, away.f_82481_ * speed));
         body.f_19864_ = true;
         ConquerorClash.spare(body, ConquerorClash.SPARE_AFTER);
-        int stun = (int) Math.round(GustRules.STUN * Rage.times(player) * advanced);
+        int stun = (int) Math.round(GustRules.STUN * Rage.times(player) * advanced * ConquerorRelease.holds(player));
         PUSHED.add(new Pushed(level, body, level.m_46467_() + GustRules.STUN_AFTER, stun));
     }
 

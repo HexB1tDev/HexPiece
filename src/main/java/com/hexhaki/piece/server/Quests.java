@@ -324,6 +324,11 @@ public final class Quests {
     /** The titles {@code player} may wear: those they earned (in op mode: every one there is). */
     static Set<String> titles(ServerPlayer player) {
         Set<String> out = list(tag(player), "Titles");
+        for (com.hexhaki.piece.legend.Titles.Rise r : com.hexhaki.piece.legend.Titles.RISES) {
+            if (com.hexhaki.piece.progress.ProgressRules.legend(r.haki(), ProgressServer.points(player, r.haki())) >= r.rank()) {
+                out.add(r.name());
+            }
+        }
         if (OpMode.on(player)) {
             com.hexhaki.piece.legend.Titles.all().forEach(t -> out.add(t.name()));
         }

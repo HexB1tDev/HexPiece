@@ -10,13 +10,16 @@
  */
 package com.hexhaki.piece.legend;
 
+import com.hexhaki.piece.progress.Attribute;
+import com.hexhaki.piece.progress.ProgressRules;
 import com.hexhaki.piece.quest.QuestBook;
 import com.hexhaki.piece.quest.QuestDef;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Every title there is, from the quests that give them (quest/QuestBook), each in the metal its quest is worth: the log's Legend page lists
+ * Every title there is, from the quests that give them (quest/QuestBook), each in the metal its quest is worth, and from the Legend ranks of a
+ * Haki ({@link #RISES}): the log's Legend page lists
  * them all, won or not, and the one worn stands over its owner's name in that metal (client/NameTitlesClient). Pure.
  */
 public final class Titles {
@@ -38,6 +41,30 @@ public final class Titles {
     public record Title(String name, String how, String quest, Metal metal) {
     }
 
+    /** A title won with a Haki's Legend rank. */
+    public record Rise(Attribute haki, int rank, String name, Metal metal) {
+        String how() {
+            return this.haki.display + " Haki brought to Legend " + ProgressRules.numeral(this.rank) + ".";
+        }
+    }
+
+    public static final List<Rise> RISES = List.of(
+        new Rise(Attribute.ARMAMENT, 1, "Black Iron", Metal.GOLD), new Rise(Attribute.ARMAMENT, 5, "The Unbroken Arm", Metal.CRIMSON),
+        new Rise(Attribute.ARMAMENT, 10, "Fist of an Age", Metal.LEGEND),
+        new Rise(Attribute.VISUAL, 1, "Eye of the Storm", Metal.GOLD), new Rise(Attribute.VISUAL, 5, "Seer of Tomorrow", Metal.CRIMSON),
+        new Rise(Attribute.VISUAL, 10, "The Unblinking", Metal.LEGEND),
+        new Rise(Attribute.CONQUEROR, 1, "Born to the Crown", Metal.GOLD), new Rise(Attribute.CONQUEROR, 5, "A Will Above Kings", Metal.CRIMSON),
+        new Rise(Attribute.CONQUEROR, 10, "The Sky's Own Will", Metal.LEGEND));
+
+    /** The title {@code haki}'s Legend rank {@code legend} has won, the greatest (null none). */
+    public static Rise rise(Attribute haki, int legend) {
+        Rise best = null;
+        for (Rise r : RISES) {
+            best = r.haki() == haki && legend >= r.rank() ? r : best;
+        }
+        return best;
+    }
+
     private Titles() {
     }
 
@@ -48,6 +75,9 @@ public final class Titles {
             if (!q.reward().title().isEmpty()) {
                 out.add(new Title(q.reward().title().replace(",", ""), q.about(), q.id(), metal(q)));
             }
+        }
+        for (Rise r : RISES) {
+            out.add(new Title(r.name(), r.how(), "", r.metal()));
         }
         out.sort(java.util.Comparator.comparing((Title t) -> -t.metal().ordinal()).thenComparing(Title::name));
         return out;
@@ -67,6 +97,11 @@ public final class Titles {
             for (QuestDef q : QuestBook.all()) {
                 if (name.equals(q.reward().title().replace(",", ""))) {
                     return metal(q);
+                }
+            }
+            for (Rise r : RISES) {
+                if (name.equals(r.name())) {
+                    return r.metal();
                 }
             }
             return Metal.BRONZE;

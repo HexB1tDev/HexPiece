@@ -181,10 +181,11 @@ public final class ConquerorClash {
         return since == null ? 0L : Math.max(0L, player.m_9236_().m_46467_() - since);
     }
 
-    /** A party's Conqueror's mastery (a player's own; a warlord's: npc/WarlordWill.mastery). */
+    /** What a party's will weighs: its Conqueror's mastery (a player's own, more with its Legend ranks; a warlord's: npc/WarlordWill.mastery). */
     static int mastery(LivingEntity party) {
         if (party instanceof ServerPlayer player) {
-            return HakiData.mastery(player, HakiType.CONQUEROR);
+            return com.hexhaki.piece.progress.ProgressRules.will(HakiData.mastery(player, HakiType.CONQUEROR),
+                ProgressServer.points(player, com.hexhaki.piece.progress.Attribute.CONQUEROR));
         }
         return party instanceof Warlord w ? WarlordWill.mastery(w.who()) : 0;
     }

@@ -47,9 +47,9 @@ public final class MasteriesView {
             return a.ordinal() < this.locked.length && this.locked[a.ordinal()];
         }
 
-        /** Points {@code a} can still take now: none while locked, else what is free up to its cap. */
+        /** Points {@code a} can still take now: none while locked, else what is free up to its cap (a Haki's: its next Legend rank). */
         public int room(Attribute a) {
-            return this.locked(a) ? 0 : Math.max(0, Math.min(this.free, ProgressRules.cap(a) - this.points(a)));
+            return this.locked(a) ? 0 : Math.max(0, Math.min(this.free, ProgressRules.room(a, this.points(a))));
         }
     }
 

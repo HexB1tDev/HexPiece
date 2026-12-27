@@ -175,7 +175,7 @@ public final class ProgressServer {
     /** The attribute every new point goes into on its own (null none, or one that takes no more). */
     public static Attribute focus(ServerPlayer player) {
         Attribute a = Attribute.byOrdinal(tag(player).m_128451_("Focus") - 1);
-        return a != null && OnePower.open(player, a) && points(player, a) < ProgressRules.cap(a) ? a : null;
+        return a != null && OnePower.open(player, a) && ProgressRules.takes(a, points(player, a)) > 0 ? a : null;
     }
 
     /**
@@ -197,10 +197,10 @@ public final class ProgressServer {
             String text = "+" + got + (got == 1 ? " point to spend" : " points to spend");
             String note = "";
             Attribute auto = focus(player);
+            int had = auto == null ? 0 : points(player, auto);
             if (auto != null) {
                 int[] s = spent(player);
-                int had = s[auto.ordinal()];
-                int n = Math.min(got, Math.min(free(player), ProgressRules.cap(auto) - had));
+                int n = Math.min(got, Math.min(free(player), ProgressRules.takes(auto, had)));
                 s[auto.ordinal()] = had + n;
                 t.m_128385_("Spent", s);
                 apply(player);
@@ -217,6 +217,9 @@ public final class ProgressServer {
             PieceNetwork.sendTo(player, com.hexhaki.piece.network.S2CAlert.of(com.hexhaki.piece.ui.AlertView.Kind.LEVEL, "", "LEVEL " + after[0],
                 text, note));
             com.hexhaki.piece.PieceSounds.play(player, ProgressRules.SOUND, 0.9F, 1.0F);
+            if (auto != null) {
+                rises(player, auto, had, points(player, auto));
+            }
         }
         sync(player);
         for (int l = before + 1; l <= after[0]; l++) {
@@ -244,9 +247,12 @@ public final class ProgressServer {
                 for (Attribute a : Attribute.values()) {
                     open[a.ordinal()] = OnePower.open(player, a);
                 }
-                tag(player).m_128385_("Spent", ProgressRules.spread(spent(player), attribute == 1 ? Attribute.HAKI : Attribute.MASTERIES, open,
-                    free(player)));
+                int[] had = spent(player);
+                tag(player).m_128385_("Spent", ProgressRules.spread(had, attribute == 1 ? Attribute.HAKI : Attribute.MASTERIES, open, free(player)));
                 apply(player);
+                for (Attribute a : Attribute.HAKI) {
+                    rises(player, a, had[a.ordinal()], points(player, a));
+                }
                 sync(player);
             }
             case com.hexhaki.piece.network.C2SProgress.SPEND -> spend(player, attribute, count);
@@ -262,13 +268,32 @@ public final class ProgressServer {
         }
     }
 
+    /** {@code a}'s points from {@code had} to {@code now}: a new Legend rank stands on its player's screen, and its title is theirs to wear. */
+    private static void rises(ServerPlayer player, Attribute a, int had, int now) {
+        int legend = ProgressRules.legend(a, now);
+        if (legend <= ProgressRules.legend(a, had)) {
+            return;
+        }
+        String text = switch (a) {
+            case ARMAMENT -> "Its power x" + ProgressRules.two(ProgressRules.armamentPower(now)) + ", its guard x" + ProgressRules.two(ProgressRules.armamentGuard(now));
+            case CONQUEROR -> "Its range x" + ProgressRules.two(ProgressRules.conquerorRange(now)) + ", its hold x" + ProgressRules.two(ProgressRules.conquerorHold(now));
+            default -> "Nothing more to learn, everything to show";
+        };
+        com.hexhaki.piece.legend.Titles.Rise title = com.hexhaki.piece.legend.Titles.rise(a, legend);
+        PieceNetwork.sendTo(player, com.hexhaki.piece.network.S2CAlert.of(com.hexhaki.piece.ui.AlertView.Kind.OWNED,
+            a.display.toUpperCase(java.util.Locale.ROOT) + " HAKI", "LEGEND " + ProgressRules.numeral(legend), text,
+            title == null || title.rank() != legend ? "" : "The title " + title.name() + " is yours"));
+        com.hexhaki.piece.PieceSounds.play(player, ProgressRules.SOUND, 0.9F, 0.8F);
+        Quests.sync(player);
+    }
+
     /**
-     * {@code count} points into {@code attribute}, as many as are free and as its cap takes; none into a Haki its quests have not opened.
-     * A rank reached chimes.
+     * {@code count} points into {@code attribute}, as many as are free and as its cap takes (a Haki's: up to its next Legend rank); none into a
+     * Haki its quests have not opened. A rank reached chimes.
      */
     public static void spend(ServerPlayer player, int attribute, int count) {
         Attribute a = Attribute.byOrdinal(attribute);
-        int n = a == null ? 0 : Math.min(Math.min(Math.max(0, count), free(player)), ProgressRules.cap(a) - points(player, a));
+        int n = a == null ? 0 : Math.min(Math.min(Math.max(0, count), free(player)), ProgressRules.room(a, points(player, a)));
         if (a == null || n <= 0 || !OnePower.open(player, a)) {
             sync(player);
             return;
@@ -282,6 +307,7 @@ public final class ProgressServer {
         }
         apply(player);
         sync(player);
+        rises(player, a, s[a.ordinal()] - n, s[a.ordinal()]);
     }
 
     /** Set by /hp (the operators' commands): a level, its XP into it at 0, the points kept where they fit. */
@@ -318,7 +344,8 @@ public final class ProgressServer {
     }
 
     /**
-     * /hp stats: {@code a}'s points set to {@code value} (or every attribute's, {@code a} null), each within its own cap, whatever the level; returns how many
+     * /hp stats: {@code a}'s points set to {@code value} (or every attribute's, {@code a} null), each within its own cap (a Haki alone: into its
+     * Legend ranks, up to {@link #MOST}), whatever the level; returns how many
      * attributes changed.
      */
     public static int setStats(ServerPlayer player, Attribute a, int value) {
@@ -326,7 +353,7 @@ public final class ProgressServer {
         int changed = 0;
         for (Attribute at : Attribute.values()) {
             if (a == null || a == at) {
-                int v = Math.max(0, Math.min(ProgressRules.cap(at), value));
+                int v = Math.max(0, Math.min(a == at && ProgressRules.endless(at) ? MOST : ProgressRules.cap(at), value));
                 changed += s[at.ordinal()] != v ? 1 : 0;
                 s[at.ordinal()] = v;
             }
@@ -336,6 +363,9 @@ public final class ProgressServer {
         sync(player);
         return changed;
     }
+
+    /** The most points /hp stats puts into a Haki. */
+    static final int MOST = 9_999;
 
     /** Every point given back to spend again (/hp). */
     public static void respec(ServerPlayer player) {
@@ -399,8 +429,8 @@ public final class ProgressServer {
         if (amount <= 0.0F || !(event.getEntity() instanceof ServerPlayer target)) {
             return;
         }
-        event.setAmount(PvpDamage.resolved(event) ? PvpDamage.defend(event, target, amount)
-            : (float) (amount / ProgressRules.toughness(points(target, Attribute.VITALITY)) / Rage.times(target)));
+        event.setAmount((float) ((PvpDamage.resolved(event) ? PvpDamage.defend(event, target, amount)
+            : amount / ProgressRules.toughness(points(target, Attribute.VITALITY)) / Rage.times(target)) / PvpDamage.hardness(target)));
     }
 
     /**

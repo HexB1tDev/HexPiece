@@ -55,6 +55,11 @@ public final class PvpRules {
         }
     }
 
+    /** The one Haki multiplier with Armament's Legend ranks on it: what the Haki adds to the hit, {@code power} times (progress/ProgressRules.armamentPower). */
+    public static double legend(double haki, double power) {
+        return haki <= 1.0 ? haki : 1.0 + (haki - 1.0) * Math.max(1.0, power);
+    }
+
     /** What a bare fist coated in each Haki adds to a punch (a fist's own damage is next to nothing). */
     public static double plainAdd(Haki tier) {
         return switch (tier) {

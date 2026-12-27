@@ -229,3 +229,8 @@ Done:
   them close and lets them look (wantsClose, wantsLook, eased), CradleScene a child. Words: talk/carry.txt gather, gust, burst, felled and
   ChildLines.MIGHTY. ConquerorClash.begin sets whoever is carried down behind (CarryServer.shelters); Powers.back keeps a charge under way.
   RELEASE_OPTS="-Dcarried=civilian_3 -Dfront=true" tools/dev/release.sh KING OUT/ WxH -160-118:2 draws it.
+- 3 (1.9.5): progress/ProgressRules "the Legend ranks": a Haki's points go on past 100 (Spent keeps the whole sum, so nothing that reads it ever
+  drops), legend() and shown() split it into rank and bar. legendary() is log2(1 + points/100): no end, each rank less. Armament: PvpRules.legend
+  (what the Haki adds, times armamentPower) and PvpDamage.hardness (the coat); Conqueror's: range, ConquerorRelease.holds, ConquerorClash.mastery
+  (the weight in a clash and in a gust). Visual: nothing, and Auto and Spread stop at 100 (takes). legend/Titles.RISES are the titles,
+  server/ProgressServer.rises tells of a new rank. The balance: ProgressTests.legends. Items 4 and 25 take their numbers from here.

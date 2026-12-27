@@ -87,10 +87,15 @@ final class StatsSheet {
         for (Attribute a : among) {
             String advanced = ProgressRules.advanced(a);
             out.append(out.isEmpty() ? "" : ", ").append(a.display).append(' ').append(!OnePower.open(player, a) ? "\u00a77shut\u00a7f"
-                : ProgressServer.points(player, a) + "\u00a77/" + ProgressRules.cap(a) + "\u00a7f"
+                : legend(a, ProgressServer.points(player, a)) + ProgressRules.shown(a, ProgressServer.points(player, a)) + "\u00a77/" + ProgressRules.cap(a) + "\u00a7f"
                     + (advanced != null && HakiGates.open(player, advanced) ? "+" : ""));
         }
         return out.toString();
+    }
+
+    private static String legend(Attribute a, int points) {
+        int rank = ProgressRules.legend(a, points);
+        return rank > 0 ? "\u00a76Legend " + ProgressRules.numeral(rank) + "\u00a7f " : "";
     }
 
     private static String fruit(ServerPlayer player) {

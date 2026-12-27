@@ -123,7 +123,7 @@ public final class PieceCommands {
                 return 1;
             })));
         // the points in the masteries and the Haki, 0 to 100: /hp stats all <n> sets every one at once, /hp stats
-        // <attribute> <n> one; /hp stats <n> stays as the short form of "all"; /hp stats alone lists them
+        // <attribute> <n> one (a Haki past 100: its Legend ranks); /hp stats <n> stays as the short form of "all"; /hp stats alone lists them
         com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> stats = Commands.m_82127_("stats").requires(OPERATOR);
         stats.then(Commands.m_82127_("all").then(anyone(Commands.m_82129_("value", IntegerArgumentType.integer(0, 100)),
             context -> stats(context, null, IntegerArgumentType.getInteger(context, "value")))));
@@ -131,7 +131,7 @@ public final class PieceCommands {
             context -> stats(context, null, IntegerArgumentType.getInteger(context, "value"))));
         for (com.hexhaki.piece.progress.Attribute a : com.hexhaki.piece.progress.Attribute.values()) {
             stats.then(Commands.m_82127_(a.name().toLowerCase(java.util.Locale.ROOT))
-                .then(anyone(Commands.m_82129_("value", IntegerArgumentType.integer(0, 100)),
+                .then(anyone(Commands.m_82129_("value", IntegerArgumentType.integer(0, a.haki() ? ProgressServer.MOST : 100)),
                     context -> stats(context, a, IntegerArgumentType.getInteger(context, "value")))));
         }
         // the held blade's own mastery set to a level (server/BladeServer), every point given back

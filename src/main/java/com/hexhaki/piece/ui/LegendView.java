@@ -284,7 +284,7 @@ public final class LegendView {
         QuestDef q = QuestBook.get(t.quest());
         DeckUi.label(c, won ? "Won" : "How it is won", x0, y, x1);
         y += 12;
-        c.text(c.fit(Glyph.SCROLL + " " + (q == null ? "" : q.title()), x1 - x0), x0, y, DeckUi.TEXT, false);
+        c.text(c.fit(Glyph.SCROLL + " " + (q == null ? "The Haki page" : q.title()), x1 - x0), x0, y, DeckUi.TEXT, false);
         y = c.wrap(t.how(), x0, y + 12, x1 - x0, DeckUi.DIM, 10, 3) + 5;
         // how it stands over the name
         int tall = Math.min(92, foot - y);
