@@ -144,6 +144,10 @@ Murakumogiri last ("literally only after everything else is done"), then "the fi
     height, nothing shown); later a third picture: a stores crate red at the Crownwake's rail, "It would stand in her wall or off her floor"
 37. "the back of the sails isnt leather." (a picture of the Clover's sails from behind, the skull through them)
 38. "The roof of the 2nd floor of the ship with the garden is grass." (a picture from her lower deck: the turf seen from below)
+39. (2026-12-27, asked whether walls should stop the loser of a clash) "Walls stop them but it creates a dust cloud on crash. and screen shake for those
+    nearby"
+40. (2026-12-27, asked whether the Soul fruit's first-person hands, which never show, may be mended though the fruit is locked) "Yes." That alone:
+    nothing else of the Soul fruit changes; tools/dev/locked.sh names the exception.
 
 Done:
 - 1 (1.8.1): server/PoseGuard ends every repeating pose that nothing keeps (style/ClipLayers.keeper says what keeps which); the tap of the
@@ -261,3 +265,5 @@ Done:
   tools/naginata_cuts.py (the twelve cuts), tools/supreme_blades.py (guard over the shoulder, draw, sheathing, charge; WORN, the back),
   SwordRules.NAGINATA_* (slow, heft, chain, bleed), SwordAnims.heavy and pace (a slowed cut's path is read on the move's clock: WarlordMoves too),
   DrawView's POLE_* (the first person). Tests: SwordTests.naginataSwings, WarlordTests.crossing.
+- 29, its voices (2.0.2): tools/hail_sounds.py cuts input/sounds/hail (three men's, two women's, two children's shouts of "Land ho!") into
+  sounds/piece/hail; the bell is gone from piece.fleet.land_man, land_woman and land_child.

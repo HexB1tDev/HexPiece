@@ -57,7 +57,7 @@ public final class FleetSounds {
     public static final String WHIRLPOOL = "piece.fleet.whirlpool";
     /** The deck scrubbed with a long brush (Minecraft's own brush). */
     public static final String SCRUB = "piece.fleet.scrub";
-    /** Land called out from the deck by a woman, a man, a child: her bell (Minecraft's own), rung with it (server/HailSounds). */
+    /** Land called out from the deck by a woman, a man, a child, each in voices of their own (tools/hail_sounds.py, server/HailSounds). */
     public static final String LAND_WOMAN = "piece.fleet.land_woman";
     public static final String LAND_MAN = "piece.fleet.land_man";
     public static final String LAND_CHILD = "piece.fleet.land_child";
