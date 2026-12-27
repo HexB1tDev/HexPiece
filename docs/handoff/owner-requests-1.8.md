@@ -234,3 +234,7 @@ Done:
   (what the Haki adds, times armamentPower) and PvpDamage.hardness (the coat); Conqueror's: range, ConquerorRelease.holds, ConquerorClash.mastery
   (the weight in a clash and in a gust). Visual: nothing, and Auto and Spread stop at 100 (takes). legend/Titles.RISES are the titles,
   server/ProgressServer.rises tells of a new rank. The balance: ProgressTests.legends. Items 4 and 25 take their numbers from here.
+- 4 (1.9.6): clash/ClashMight: a fighter's greatness (mastery, Strength, Haki, Legend ranks; 0 a beginner, 1 a master, at most 1.6), a clash's might
+  the geometric mean of both times how heavy their blows are. Never who wins, only how big: ClashMesh (rings, dome, beams, torn air, stones),
+  ClashFx (the ground heaved up by gura/QuakeArt.blow), Clashes.apply (further back), Clashes.quake, Clashes.heard. Conqueror's: ClashMight.wills,
+  the bubble, the throw, clash/WillStones round it. No crater: a duel of M1s would dig a pit under itself. Previews: tools/preview/MeetShots.

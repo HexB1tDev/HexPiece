@@ -65,6 +65,10 @@ public final class ConquerorClashFx {
         int seq;
         /** The contest ended even. */
         boolean draw;
+        /** The ground under the bubble (null: none near), how it lies where its stones come from, and how mighty the two wills are. */
+        Vec3 floor;
+        com.hexhaki.piece.client.gura.GuraFx.Lie lie;
+        double might;
     }
 
     static final Map<Integer, Entry> ENTRIES = new HashMap<>();
@@ -93,6 +97,8 @@ public final class ConquerorClashFx {
             entry = new Entry();
             entry.started = now - m.age();
             entry.shownV = m.v();
+            entry.might = com.hexhaki.piece.clash.ClashMight.wills(m.masteryA(), m.masteryB());
+            ground(entry, m);
             ENTRIES.put(m.id(), entry);
             if (m.phase() == S2CConquerorClash.START) {
                 collide(level, m, now);
@@ -141,8 +147,9 @@ public final class ConquerorClashFx {
         if (m.phase() == S2CConquerorClash.END && entry.endAt < 0 && entry.draw) {
             entry.endAt = now;
             Vec3 heart = middle(m);
-            HakiBolts.clash(level, heart.f_82479_, heart.f_82480_, heart.f_82481_, 2.0, 3.0F, m.colorA() & 0xFFFFFF, m.colorB() & 0xFFFFFF,
+            HakiBolts.clash(level, heart.f_82479_, heart.f_82480_, heart.f_82481_, 2.0, struck(entry, 3.0F), m.colorA() & 0xFFFFFF, m.colorB() & 0xFFFFFF,
                 m.id() * 29L + now);
+            burst(entry, m);
         }
         if (m.phase() == S2CConquerorClash.END && entry.endAt < 0) {
             entry.endAt = now;
@@ -152,10 +159,47 @@ public final class ConquerorClashFx {
             Entity loser = level.m_6815_(entry.won > 0 ? m.b() : m.a());
             Vec3 at = loser != null ? loser.m_20182_().m_82520_(0.0, 1.2, 0.0) : meeting(m, entry.won);
             int winnerColor = (entry.won > 0 ? m.colorA() : m.colorB()) & 0xFFFFFF;
-            HakiBolts.clash(level, at.f_82479_, at.f_82480_, at.f_82481_, 1.2, 3.0F, winnerColor, winnerColor, m.id() * 17L + now);
+            HakiBolts.clash(level, at.f_82479_, at.f_82480_, at.f_82481_, 1.2, struck(entry, 3.0F), winnerColor, winnerColor, m.id() * 17L + now);
             // 4.4.6: the bubble explodes: the winner's lightning thrown out of its heart (the rest out of its skin over the next ticks)
             Vec3 heart = middle(m);
-            HakiBolts.clash(level, heart.f_82479_, heart.f_82480_, heart.f_82481_, 2.0, 3.0F, winnerColor, winnerColor, m.id() * 29L + now);
+            HakiBolts.clash(level, heart.f_82479_, heart.f_82480_, heart.f_82481_, 2.0, struck(entry, 3.0F), winnerColor, winnerColor, m.id() * 29L + now);
+            burst(entry, m);
+        }
+    }
+
+    /** The lightning's strength at {@code power}, more of it and longer the mightier the two wills. */
+    static float struck(Entry e, float power) {
+        return (float) (power * (1.0 + 0.4 * e.might));
+    }
+
+    /** Where the ground lies under the bubble, and what of it the wills will tear loose (clash/WillStones): looked up once. */
+    static void ground(Entry e, S2CConquerorClash m) {
+        int stones = com.hexhaki.piece.clash.WillStones.count(e.might);
+        if (stones == 0) {
+            return;
+        }
+        e.floor = com.hexhaki.piece.client.gura.GuraFx.ground(middle(m), 0.2, 6.0);
+        if (e.floor != null) {
+            e.lie = com.hexhaki.piece.client.gura.GuraFx.lie(e.floor, com.hexhaki.piece.clash.WillStones::place, stones, m.radius(), m.id());
+        }
+    }
+
+    /** The bubble bursting over the ground heaves it up round its foot, the harder the mightier the two (clash/ClashMight.burst). */
+    static void burst(Entry e, S2CConquerorClash m) {
+        double heaved = com.hexhaki.piece.clash.ClashMight.burst(e.might) * m.radius();
+        if (heaved > 0.0 && e.floor != null) {
+            com.hexhaki.piece.client.fx.ClashFx.heave(e.floor, heaved, Math.min(1.0, 0.45 + 0.5 * e.might), m.id() * 29);
+        }
+    }
+
+    /** The stones of every clash of mighty wills, eye-centred (client/fx/ClashFx draws them with the other clashes' ground). */
+    public static void stones(com.hexhaki.piece.dragon.FireMesh.Sink sink, Vec3 cam, long now, float partial) {
+        for (Entry e : ENTRIES.values()) {
+            if (e.floor != null && e.lie != null) {
+                com.hexhaki.piece.clash.WillStones.draw(sink, e.floor.f_82479_ - cam.f_82479_, e.floor.f_82480_ - cam.f_82480_,
+                    e.floor.f_82481_ - cam.f_82481_, e.last.radius(), e.might, now - e.started + partial, e.endAt < 0 ? -1.0 : now - e.endAt + partial,
+                    e.last.id(), e.lie.heights(), e.lie.colours());
+            }
         }
     }
 
@@ -168,7 +212,8 @@ public final class ConquerorClashFx {
         try {
             com.hexhaki.piece.client.fx.ClashFx.accept(new S2CClash(0x4343_0000 | (m.id() & 0xFFFF), meet.f_82479_, meet.f_82480_, meet.f_82481_,
                 dx / l, dz / l, 3.0F, m.colorA() | 0xFF000000, m.colorB() | 0xFF000000, m.a(), m.b(),
-                S2CClash.CLASH | S2CClash.OVERWHELMED | S2CClash.CONQUEROR));
+                S2CClash.CLASH | S2CClash.OVERWHELMED | S2CClash.CONQUEROR, 0.0F, 0, 0, 0,
+                (float) com.hexhaki.piece.clash.ClashMight.wills(m.masteryA(), m.masteryB())));
         } catch (RuntimeException failure) {
             com.hexhaki.piece.Guard.failed(failure, "ConquerorClashFx.collide");
             // the frame never stops the clash
@@ -230,7 +275,7 @@ public final class ConquerorClashFx {
             Entry e = it.next();
             S2CConquerorClash m = e.last;
             e.shownV += (e.v - e.shownV) * 0.35;
-            if (e.endAt >= 0 && now - e.endAt > 30 || now - e.started > ConquerorClashRules.INTRO + ConquerorClashRules.GAME_MOST + 200) {
+            if (e.endAt >= 0 && now - e.endAt > com.hexhaki.piece.clash.WillStones.FLUNG || now - e.started > ConquerorClashRules.INTRO + ConquerorClashRules.GAME_MOST + 200) {
                 it.remove();
                 continue;
             }
@@ -242,7 +287,7 @@ public final class ConquerorClashFx {
                 Vec3 meet = meeting(m, e.shownV);
                 int ca = e.won == 0 ? m.colorA() & 0xFFFFFF : winnerColor(e);
                 int cb = e.won == 0 ? m.colorB() & 0xFFFFFF : winnerColor(e);
-                HakiBolts.clash(level, meet.f_82479_, meet.f_82480_, meet.f_82481_, 1.3, 2.0F, ca, cb, m.id() * 131L + now);
+                HakiBolts.clash(level, meet.f_82479_, meet.f_82480_, meet.f_82481_, 1.3, struck(e, 2.0F), ca, cb, m.id() * 131L + now);
             }
             // 5.0.3: no lightning bangs through the struggle (the clash's own recordings alone); 4.7.1: no bursts out of the bubble's
             // skin after its heart's: the centre's explosion and the one on the loser only
@@ -338,7 +383,7 @@ public final class ConquerorClashFx {
                 a = SHAKE_NEAR * (1.0 - 0.75 * d / SHAKE_REACH);
             }
             double swell = e.won != 0 && e.wonAt >= 0 ? ClashFinale.swell(t - e.wonAt) : 0.0;
-            a *= 1.0 + 0.6 * swell;
+            a *= (1.0 + 0.6 * swell) * (1.0 + 0.35 * e.might);
             if (after >= 0.0) {
                 a *= 2.2 * (1.0 - after / 14.0); // the explosion's jolt, dying away
             }

@@ -11,6 +11,7 @@
 package com.hexhaki.piece;
 
 import com.hexhaki.piece.clash.ClashBlows;
+import com.hexhaki.piece.clash.ClashMight;
 import com.hexhaki.piece.clash.ClashRules;
 import com.hexhaki.piece.clash.ClashRules.Blow;
 import com.hexhaki.piece.clash.ClashRules.Kind;
@@ -33,6 +34,8 @@ public final class ClashTests {
         burst();
         recoils();
         power();
+        might();
+        stones();
         outcomes();
         strength();
         sweeps();
@@ -80,6 +83,78 @@ public final class ClashTests {
                                                  com.hexhaki.piece.clash.Attack.Haki haki, double charge) {
         return com.hexhaki.piece.clash.Attack.melee(new Blow(Kind.FIST, 0, 5, 3.3, hit, haki.armed(), 0), weight, charge, mastery, points, haki,
             null, 0, 0, 1);
+    }
+
+    static com.hexhaki.piece.clash.Attack blow(com.hexhaki.piece.clash.Attack.Weight weight, double mastery, int strength, com.hexhaki.piece.clash.Attack.Haki haki) {
+        return com.hexhaki.piece.clash.Attack.melee(new ClashRules.Blow(ClashRules.Kind.FIST, 0, 4, 3.0, 5.0, haki.armed(), 0), weight, 0.0, mastery, strength,
+            haki, com.hexhaki.piece.clash.Attack.Look.PLAIN, 0, 0, 1);
+    }
+
+    /** How mighty a clash is: both must be great, the heavier their blows the more of it shows; all it does to the clash grows and is bounded. */
+    static void might() {
+        var light = com.hexhaki.piece.clash.Attack.Weight.LIGHT;
+        var ultimate = com.hexhaki.piece.clash.Attack.Weight.ULTIMATE;
+        var none = com.hexhaki.piece.clash.Attack.Haki.NONE;
+        var conqueror = com.hexhaki.piece.clash.Attack.Haki.CONQUEROR;
+        var beginner = blow(light, 0.0, 0, none);
+        var master = blow(light, 1.0, 100, conqueror);
+        var strongest = blow(ultimate, 1.0, 100, conqueror);
+        Check.that(Math.abs(ClashMight.greatness(beginner, 0.0)) < 1.0E-9 && Math.abs(ClashMight.greatness(master, 0.0) - 1.0) < 1.0E-9,
+            "a beginner is 0, a master 1");
+        Check.that(ClashMight.greatness(master, 2.0) > ClashMight.greatness(master, 1.0) && ClashMight.greatness(master, 1.0) > 1.0
+            && ClashMight.greatness(master, 1.0E9) <= ClashMight.MOST, "Legend ranks raise it, bounded");
+        Check.that(ClashMight.greatness(beginner, 5.0) == 0.0, "a Legend's ranks show only with the Haki on");
+        Check.that(ClashMight.of(beginner, 0, beginner, 0) == 0.0F && ClashMight.of(master, 3, beginner, 0) == 0.0F, "a Legend that swats a beginner makes no spectacle");
+        double jabs = ClashMight.of(master, 0, master, 0);
+        double full = ClashMight.of(strongest, 0, strongest, 0);
+        Check.that(jabs > ClashMight.HEAVES && jabs < full && Math.abs(full - 1.0) < 1.0E-6, "two masters' M1s heave the ground, their ultimates more (" + jabs + ", " + full + ")");
+        double half = ClashMight.of(blow(light, 0.3, 20, com.hexhaki.piece.clash.Attack.Haki.ARMAMENT), 0, blow(light, 0.3, 20,
+            com.hexhaki.piece.clash.Attack.Haki.ARMAMENT), 0);
+        Check.that(half > ClashMight.SHAKES && half < ClashMight.HEAVES + 0.2 && half < jabs, "two on their way up lie between (" + half + ")");
+        for (double m = 0.0; m < 3.0; m += 0.1) {
+            double n = m + 0.1;
+            Check.that(ClashMight.size(n) >= ClashMight.size(m) && ClashMight.further(n) >= ClashMight.further(m) && ClashMight.debris(n) >= ClashMight.debris(m)
+                && ClashMight.shakeReach(1.2F, n) >= ClashMight.shakeReach(1.2F, m) && ClashMight.shakeStrength(1.2F, n) >= ClashMight.shakeStrength(1.2F, m)
+                && ClashMight.shakeTicks(n) >= ClashMight.shakeTicks(m) && ClashMight.heaved(n) >= ClashMight.heaved(m)
+                && ClashMight.bubble(n) >= ClashMight.bubble(m) && ClashMight.burst(n) >= ClashMight.burst(m), "a mightier clash is never smaller (" + m + ")");
+        }
+        Check.that(ClashMight.further(9.0) < 1.6 && ClashMight.heaved(9.0) < 5.0 && ClashMight.shakeStrength(3.0F, 9.0) <= 1.5F && ClashMight.size(9.0) <= 3.01
+            && ClashMight.hurled(9.0) < 1.35 && ClashMight.bubble(9.0) < 1.5, "and never out of hand");
+        Check.that(ClashMight.further(0.0) == 1.0 && ClashMight.size(0.0) == 1.0 && ClashMight.bubble(0.0) == 1.0 && ClashMight.heaved(0.0) == 0.0,
+            "two beginners' clash is as it was");
+        Check.that(ClashMight.wills(1000, 1000) == 1.0 && ClashMight.wills(0, 4000) == 0.0 && ClashMight.wills(4000, 4000) == ClashMight.MOST, "wills by their weight");
+        double reach = com.hexhaki.piece.haki.ConquerorClashRules.bubble(30.0) * ClashMight.bubble(9.0);
+        Check.that(reach < 32.0, "the widest bubble stays a bubble (" + reach + ")");
+    }
+
+    /** The stones two mighty wills lift: none for the weak, none before the first is loose, off the ground, all gone at the end. */
+    static void stones() {
+        Check.that(com.hexhaki.piece.clash.WillStones.count(0.1) == 0 && com.hexhaki.piece.clash.WillStones.count(1.0) > com.hexhaki.piece.clash.WillStones.count(0.4)
+            && com.hexhaki.piece.clash.WillStones.count(9.0) == com.hexhaki.piece.clash.WillStones.MOST, "as many as the wills are mighty");
+        double[][] when = {{0, -1, 0}, {5, -1, 0}, {60, -1, 1}, {300, -1, 1}, {200, 5, 1}, {200, 35, 0}};
+        for (double[] w : when) {
+            int[] n = {0};
+            boolean[] ok = {true};
+            com.hexhaki.piece.clash.WillStones.draw((xyz, argb) -> {
+                n[0]++;
+                for (int i = 0; i < 12; i += 3) {
+                    ok[0] &= Double.isFinite(xyz[i]) && xyz[i + 1] > -1.2 && xyz[i + 1] < 16.0 && Math.hypot(xyz[i], xyz[i + 2]) < 50.0;
+                }
+            }, 0, 0, 0, 14.0, 1.6, w[0], w[1], 7, null, null);
+            Check.that(ok[0] && n[0] > 0 == (w[2] > 0) && n[0] <= 6 * com.hexhaki.piece.clash.WillStones.MOST, "stones at " + w[0] + ", " + w[1] + " (" + n[0] + ")");
+        }
+        double[] a = new double[5];
+        double[] b = new double[5];
+        for (int k = 0; k < 40; k++) {
+            for (double age = 20.0; age < 200.0; age += 1.0) {
+                if (com.hexhaki.piece.clash.WillStones.stone(k, 7, 14.0, 1.0, age, -1.0, a) && com.hexhaki.piece.clash.WillStones.stone(k, 7, 14.0, 1.0, age + 0.5, -1.0, b)) {
+                    Check.that(Math.hypot(Math.hypot(a[0] - b[0], a[1] - b[1]), a[2] - b[2]) < 0.35, "a stone never leaps (" + k + " at " + age + ")");
+                }
+            }
+            if (com.hexhaki.piece.clash.WillStones.stone(k, 7, 14.0, 1.0, 180.0, -1.0, a) && com.hexhaki.piece.clash.WillStones.stone(k, 7, 14.0, 1.0, 180.0, 0.0, b)) {
+                Check.that(Math.hypot(Math.hypot(a[0] - b[0], a[1] - b[1]), a[2] - b[2]) < 1.0E-6, "it is flung from where it hung");
+            }
+        }
     }
 
     /** The three outcomes, by the ratio of the two strengths; recoil, recovery and residual damage as the outcome says. */
@@ -301,13 +376,24 @@ public final class ClashTests {
 
     /** The clash's 3D look: finite, in budget, over in its life, both Ryou colours kept, each power's own. */
     static void mesh() {
+        for (double might : new double[] {0.0, 0.3, 1.0, ClashMight.MOST}) {
+            mesh(might);
+        }
+        Check.that(com.hexhaki.piece.clash.ClashMesh.ringReach(3.0F, com.hexhaki.piece.clash.ClashOutcome.Kind.OVERWHELMING)
+            > com.hexhaki.piece.clash.ClashMesh.ringReach(1.2F, com.hexhaki.piece.clash.ClashOutcome.Kind.EQUAL), "the shockwave grows with the clash");
+        Check.that(com.hexhaki.piece.client.fx.ClashCamera.parse("0.5") == 0.5 && com.hexhaki.piece.client.fx.ClashCamera.parse("9") == 1.5
+            && com.hexhaki.piece.client.fx.ClashCamera.parse("-1") == 0.0 && com.hexhaki.piece.client.fx.ClashCamera.parse("x") == 1.0,
+            "the camera intensity setting, bounded, its default when unreadable");
+    }
+
+    static void mesh(double might) {
         int[][] looks = {{0, 0}, {1, 1}, {3, 4}, {5, 6}, {7, 2}};
         for (com.hexhaki.piece.clash.ClashOutcome.Kind kind : com.hexhaki.piece.clash.ClashOutcome.Kind.values()) {
             for (int[] look : looks) {
                 for (boolean ryou : new boolean[] {false, true}) {
                     com.hexhaki.piece.clash.ClashMesh.Clash c = new com.hexhaki.piece.clash.ClashMesh.Clash(0, 1.2, 6, 0.6, 0.2, 0.77, 2.2F, kind, 1,
                         true, true, look[0] == 1, ryou ? 0xFFE0242C : 0, ryou ? 0xFF2A7BFF : 0, com.hexhaki.piece.clash.Attack.Look.byCode(look[0]),
-                        com.hexhaki.piece.clash.Attack.Look.byCode(look[1]), 1.2, 17);
+                        com.hexhaki.piece.clash.Attack.Look.byCode(look[1]), 1.2, 17, might, null);
                     int most = 0;
                     boolean red = false;
                     boolean blue = false;
@@ -341,11 +427,6 @@ public final class ClashTests {
                 }
             }
         }
-        Check.that(com.hexhaki.piece.clash.ClashMesh.ringReach(3.0F, com.hexhaki.piece.clash.ClashOutcome.Kind.OVERWHELMING)
-            > com.hexhaki.piece.clash.ClashMesh.ringReach(1.2F, com.hexhaki.piece.clash.ClashOutcome.Kind.EQUAL), "the shockwave grows with the clash");
-        Check.that(com.hexhaki.piece.client.fx.ClashCamera.parse("0.5") == 0.5 && com.hexhaki.piece.client.fx.ClashCamera.parse("9") == 1.5
-            && com.hexhaki.piece.client.fx.ClashCamera.parse("-1") == 0.0 && com.hexhaki.piece.client.fx.ClashCamera.parse("x") == 1.0,
-            "the camera intensity setting, bounded, its default when unreadable");
     }
 
     static Blow fist(boolean armed, int ryou) {

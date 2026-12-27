@@ -187,7 +187,7 @@ public final class ReleaseShots {
     }
 
     /** A glow's colour is its light: its hue, as opaque as it is bright (client/haki/HakiBolts). */
-    private static int[] light(int[] argb) {
+    static int[] light(int[] argb) {
         int[] out = new int[4];
         int top = 1;
         int hue = 0xFFFFFF;
@@ -197,6 +197,9 @@ public final class ReleaseShots {
                 top = bright;
                 hue = c;
             }
+        }
+        if (top == 1) {
+            return out; // no light at all
         }
         for (int k = 0; k < 4; k++) {
             int c = argb[k];

@@ -67,6 +67,8 @@ public final class ConquerorClash {
         final Vec3 middle;
         final double radius;
         final long start;
+        /** How mighty the two wills are (clash/ClashMight.wills): how big all of it is. */
+        final double might;
         final int masteryA;
         final int masteryB;
         final int colorA;
@@ -98,10 +100,11 @@ public final class ConquerorClash {
             // 4.7.1: the bubble's heart the middle of the line between their eyes (as the clients draw it)
             this.middle = this.atA.m_82549_(this.atB).m_82490_(0.5).m_82520_(0.0,
                 ((a.m_146892_().f_82480_ - a.m_20186_()) + (b.m_146892_().f_82480_ - b.m_20186_())) / 2.0, 0.0);
-            this.radius = ConquerorClashRules.bubble(this.atA.m_82554_(this.atB));
-            this.start = level.m_46467_();
             this.masteryA = mastery(a);
             this.masteryB = mastery(b);
+            this.might = com.hexhaki.piece.clash.ClashMight.wills(this.masteryA, this.masteryB);
+            this.radius = ConquerorClashRules.bubble(this.atA.m_82554_(this.atB)) * com.hexhaki.piece.clash.ClashMight.bubble(this.might);
+            this.start = level.m_46467_();
             this.colorA = color(a);
             this.colorB = color(b);
             this.willA = will(a);
@@ -294,12 +297,17 @@ public final class ConquerorClash {
         // first collision and the struggle if it goes on long enough), not from here
         send(clash, S2CConquerorClash.START);
         try {
-            com.hexhaki.fx.Impact.quake(level, meet, clash.radius * 2.5, 1.0F, 30);
+            com.hexhaki.fx.Impact.quake(level, meet, clash.radius * 2.5, shaken(clash, 1.0F), 30);
         } catch (RuntimeException failure) {
             com.hexhaki.piece.Guard.failed(failure, "ConquerorClash.begin");
             // the shake is the original's
         }
         return true;
+    }
+
+    /** The ground's shake at {@code strength}, up to half as hard again the mightier the two wills (clash/ClashMight). */
+    static float shaken(Clash clash, float strength) {
+        return (float) (strength * (1.0 + 0.3 * clash.might));
     }
 
     /** Turns {@code party} at {@code at} to face {@code toward} (4.6.5: an NPC set there, body and head turned). */
@@ -497,7 +505,7 @@ public final class ConquerorClash {
         // impact were five at once); sent at the explosion's SCALE: heard as far, at its own loudness
         com.hexhaki.piece.PieceSounds.playAt(winner, mid.f_82479_, mid.f_82480_, mid.f_82481_, ConquerorMix.EXPLOSION, ConquerorMix.SCALE, 0.9F);
         try {
-            com.hexhaki.fx.Impact.quake(clash.level, mid, clash.radius * 3.0, 1.4F, 36);
+            com.hexhaki.fx.Impact.quake(clash.level, mid, clash.radius * 3.0, shaken(clash, 1.4F), 36 + (int) (14 * clash.might));
         } catch (RuntimeException failure) {
             com.hexhaki.piece.Guard.failed(failure, "ConquerorClash.step");
             // the shake is the original's
@@ -513,8 +521,8 @@ public final class ConquerorClash {
         BY_PLAYER.remove(loser.m_20148_(), clash);
         // 4.8.1: ploughing through the blocks in its way until its momentum is spent, down in its crater (torn out through server/Scars:
         // nothing dropped, protected and claimed blocks left, the mobGriefing rule obeyed, everything grown back later: no lasting damage)
-        throwThrough(clash.level, loser, winner, dx / l * ConquerorClashRules.THROW_SPEED, dz / l * ConquerorClashRules.THROW_SPEED,
-            Math.max(1, stun));
+        double thrown = ConquerorClashRules.THROW_SPEED * com.hexhaki.piece.clash.ClashMight.hurled(clash.might);
+        throwThrough(clash.level, loser, winner, dx / l * thrown, dz / l * thrown, Math.max(1, stun));
         if (stun > 0) {
             ConquerorRelease.hold(clash.level, loser, stun);
         }
@@ -546,7 +554,7 @@ public final class ConquerorClash {
         Vec3 mid = clash.middle;
         com.hexhaki.piece.PieceSounds.playAt(clash.a, mid.f_82479_, mid.f_82480_, mid.f_82481_, ConquerorMix.EXPLOSION, ConquerorMix.SCALE, 1.0F);
         try {
-            com.hexhaki.fx.Impact.quake(clash.level, mid, clash.radius * 2.5, 1.1F, 28);
+            com.hexhaki.fx.Impact.quake(clash.level, mid, clash.radius * 2.5, shaken(clash, 1.1F), 28 + (int) (14 * clash.might));
         } catch (RuntimeException failure) {
             com.hexhaki.piece.Guard.failed(failure, "ConquerorClash.drawn");
             // the shake is the original's
@@ -558,10 +566,9 @@ public final class ConquerorClash {
         BY_PLAYER.remove(clash.b.m_20148_(), clash);
         int downA = com.hexhaki.piece.clash.ClashHooks.control(clash.b, clash.a, ConquerorClashRules.DRAW_DOWN);
         int downB = com.hexhaki.piece.clash.ClashHooks.control(clash.a, clash.b, ConquerorClashRules.DRAW_DOWN);
-        launch(clash.level, clash.a, -dx / l * ConquerorClashRules.DRAW_SPEED, -dz / l * ConquerorClashRules.DRAW_SPEED,
-            ConquerorClashRules.DRAW_TICKS, Math.max(1, downA));
-        launch(clash.level, clash.b, dx / l * ConquerorClashRules.DRAW_SPEED, dz / l * ConquerorClashRules.DRAW_SPEED,
-            ConquerorClashRules.DRAW_TICKS, Math.max(1, downB));
+        double thrown = ConquerorClashRules.DRAW_SPEED * com.hexhaki.piece.clash.ClashMight.hurled(clash.might);
+        launch(clash.level, clash.a, -dx / l * thrown, -dz / l * thrown, ConquerorClashRules.DRAW_TICKS, Math.max(1, downA));
+        launch(clash.level, clash.b, dx / l * thrown, dz / l * thrown, ConquerorClashRules.DRAW_TICKS, Math.max(1, downB));
         spare(clash.a, SPARE_AFTER);
         spare(clash.b, SPARE_AFTER);
         send(clash, S2CConquerorClash.END);

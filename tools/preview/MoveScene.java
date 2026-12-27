@@ -110,7 +110,7 @@ abstract class MoveScene {
 
     static void run(String[] args, Maker maker) throws Exception {
         String[] size = args[2].split("x");
-        String[] span = args[3].split("[-:]");
+        String[] span = args[3].split("(?<=\\d)[-:]");
         new File(args[1]).mkdirs();
         ExecutorService pool = Executors.newFixedThreadPool(2);
         List<Future<BufferedImage>> frames = new ArrayList<>();

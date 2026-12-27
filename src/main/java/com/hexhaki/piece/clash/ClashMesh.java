@@ -29,7 +29,11 @@ import com.hexhaki.piece.dragon.FireMesh;
  *   <li>a fruit's attack: its own power's burst on its side of the point (magma's molten lumps, ice's shards, the quake's shattered air,
  *       light's flare, fire, air's crescents), so a magma attack meeting an ice one shows both.</li>
  * </ul>
- * No black lines anywhere: a hit reads through light, rings of shock, sparks and debris.
+ * <p>The mightier the two ({@link ClashMight}), the bigger it all is: wider rings, a dome of pressure even between equals, an explosion
+ * of light and torn air, more and bigger stones in the ground's own colours, and, from {@link ClashMight#HEAVES} on, the
+ * ground itself heaved up round the point ({@code client/fx/ClashFx} draws gura/QuakeArt.blow there).
+ *
+ * <p>No black lines anywhere: a hit reads through light, rings of shock, sparks and debris.
  */
 public final class ClashMesh {
     /** How long a clash is drawn (ticks): its rings and sparks, and a fruit's burst. */
@@ -48,10 +52,26 @@ public final class ClashMesh {
     static final int DUST = 0xB4A894;
     static final int STONE = 0x7A7064;
 
-    /** One clash to draw: where (eye-centred), the line A to B (unit), how big, its outcome and who won, each side's Haki, look. */
+    /**
+     * One clash to draw: where (eye-centred), the line A to B (unit), how big, its outcome and who won, each side's Haki, look, how high it
+     * is over the ground, how mighty the two are and the colours of the ground under it (null: plain stone and dust).
+     */
     public record Clash(double x, double y, double z, double lx, double ly, double lz, float power, ClashOutcome.Kind outcome, int winner,
                         boolean armedA, boolean armedB, boolean steel, int ryouA, int ryouB, Attack.Look lookA, Attack.Look lookB,
-                        double floor, int seed) {
+                        double floor, int seed, double might, int[] ground) {
+        /** A clash of two of no account, over plain stone. */
+        public Clash(double x, double y, double z, double lx, double ly, double lz, float power, ClashOutcome.Kind outcome, int winner,
+                     boolean armedA, boolean armedB, boolean steel, int ryouA, int ryouB, Attack.Look lookA, Attack.Look lookB,
+                     double floor, int seed) {
+            this(x, y, z, lx, ly, lz, power, outcome, winner, armedA, armedB, steel, ryouA, ryouB, lookA, lookB, floor, seed, 0.0, null);
+        }
+
+        /** The same clash seen from elsewhere. */
+        public Clash at(double x, double y, double z) {
+            return new Clash(x, y, z, this.lx, this.ly, this.lz, this.power, this.outcome, this.winner, this.armedA, this.armedB, this.steel,
+                this.ryouA, this.ryouB, this.lookA, this.lookB, this.floor, this.seed, this.might, this.ground);
+        }
+
         public boolean ryou() {
             return this.ryouA != 0 && this.ryouB != 0;
         }
@@ -75,8 +95,11 @@ public final class ClashMesh {
 
     /** How long {@code c} is drawn (ticks). */
     public static double life(Clash c) {
-        return c.fruit() ? FRUIT_LIFE : LIFE;
+        return Math.max(c.fruit() ? FRUIT_LIFE : LIFE, c.might() < BURSTS ? 0.0 : LIFE + 10.0 * Math.min(1.0, c.might()));
     }
+
+    /** From this might on a clash explodes: a dome of pressure whatever its outcome, the air torn open round it. */
+    static final double BURSTS = 0.25;
 
     /** The ring's span (ticks) by outcome. */
     static double ringTicks(ClashOutcome.Kind kind) {
@@ -99,7 +122,11 @@ public final class ClashMesh {
         flash(sink, c, age);
         rings(sink, c, u, side, age);
         sparks(sink, c, u, side, age);
-        if (c.floor() < DUSTY && (ClashRules.quakes(c.power()) || c.outcome() != ClashOutcome.Kind.EQUAL)) {
+        if (c.might() >= BURSTS) {
+            burst(sink, c, u, age);
+        }
+        if (c.floor() < DUSTY * ClashMight.size(c.might()) && (ClashRules.quakes(c.power()) || c.outcome() != ClashOutcome.Kind.EQUAL
+            || ClashMight.shakes(c.might()))) {
             debris(sink, c, age);
         }
         power(sink, c, c.lookA(), -1.0, u, age, c.seed());
@@ -108,13 +135,13 @@ public final class ClashMesh {
 
     /** The flash where they met: white-hot, for a few ticks; Armament's smaller and denser, sheathed in a dark steel sheen. */
     static void flash(FireMesh.Sink sink, Clash c, double age) {
-        double span = 4.0 + 0.6 * c.power();
+        double span = 4.0 + 0.6 * c.power() + 2.0 * c.might();
         if (age > span) {
             return;
         }
         double k = 1.0 - age / span;
         double grow = Math.min(1.0, (age + 0.6) / 1.6);
-        double r = (0.42 + 0.2 * c.power()) * (c.armament() ? 0.72 : 1.0) * (0.6 + 0.4 * grow);
+        double r = (0.42 + 0.2 * c.power()) * (c.armament() ? 0.72 : 1.0) * (0.6 + 0.4 * grow) * (1.0 + 0.7 * c.might());
         FireMesh.shell(sink, c.x(), c.y(), c.z(), r * 1.9, WHITE, 0.55 * k * k, 0.0);
         FireMesh.shell(sink, c.x(), c.y(), c.z(), r, WHITE, 0.95 * k, 0.35 * k);
         if (c.armament() && age < span * 0.8) {
@@ -135,14 +162,14 @@ public final class ClashMesh {
      * shell of distortion bursting with it.
      */
     static void rings(FireMesh.Sink sink, Clash c, double[] u, double side, double age) {
-        double span = ringTicks(c.outcome());
-        double full = ringReach(c.power(), c.outcome());
+        double span = ringTicks(c.outcome()) + 3.0 * c.might();
+        double full = ringReach(c.power(), c.outcome()) * ClashMight.size(c.might());
         // an upright ring near the ground stays out of it (its foot at most a hand under the surface); the rest of a hard clash's shock
         // is the pressure dome below
         double level = Math.sqrt(Math.max(0.0, 1.0 - u[1] * u[1]));
         double reach = c.floor() < DUSTY + 2.0 ? Math.min(full, Math.max(0.9, (c.floor() + 0.15) / Math.max(0.35, level))) : full;
-        int count = c.outcome() == ClashOutcome.Kind.EQUAL ? 1 : 2;
-        if (c.outcome() != ClashOutcome.Kind.EQUAL) {
+        int count = (c.outcome() == ClashOutcome.Kind.EQUAL ? 1 : 2) + (c.might() >= BURSTS ? 1 : 0);
+        if (c.outcome() != ClashOutcome.Kind.EQUAL || c.might() >= BURSTS) {
             // the pressure dome: a clear shell, bright at its outline, swelling to the full reach (the ground cuts it to a dome)
             double t = age / (span + 3.0);
             if (t <= 1.0) {
@@ -156,9 +183,9 @@ public final class ClashMesh {
             if (t < 0.0 || t > 1.0) {
                 continue;
             }
-            double r = reach * (n == 0 ? 1.0 : 1.45) * (1.0 - Math.pow(1.0 - t, 3.0));
+            double r = reach * (1.0 + 0.45 * n) * (1.0 - Math.pow(1.0 - t, 3.0));
             double fade = Math.pow(1.0 - t, 1.2);
-            double width = (0.4 + 0.1 * c.power()) * (n == 0 ? 1.0 : 0.7) * (c.armament() ? 0.8 : 1.0);
+            double width = (0.4 + 0.1 * c.power()) * (n == 0 ? 1.0 : 0.7) * (c.armament() ? 0.8 : 1.0) * (1.0 + 0.5 * c.might());
             double shove = side * 0.55 * t;
             double cx = c.x() + u[0] * shove;
             double cy = c.y() + u[1] * shove;
@@ -193,10 +220,10 @@ public final class ClashMesh {
         double[] b = new double[6];
         FireMesh.basis(u[0], u[1], u[2], b);
         int n = (int) Math.round((10 + 7 * c.power()) * (c.armament() ? 1.3 : 1.0) * (c.outcome() == ClashOutcome.Kind.OVERWHELMING ? 1.4 : 1.0)
-            * Math.max(0.35, FireMesh.quality));
+            * ClashMight.debris(c.might()) * Math.max(0.35, FireMesh.quality));
         for (int i = 0; i < n; i++) {
             int seed = c.seed() * 31 + i;
-            double life = 6.0 + 7.0 * FireMesh.rand(seed, 1);
+            double life = (6.0 + 7.0 * FireMesh.rand(seed, 1)) * (1.0 + 0.4 * c.might());
             if (age > life) {
                 continue;
             }
@@ -206,7 +233,7 @@ public final class ClashMesh {
             double oy = b[1] * Math.cos(a) + b[4] * Math.sin(a) + u[1] * along + 0.25;
             double oz = b[2] * Math.cos(a) + b[5] * Math.sin(a) + u[2] * along;
             double ol = Math.max(1.0E-6, Math.sqrt(ox * ox + oy * oy + oz * oz));
-            double speed = (0.35 + 0.45 * FireMesh.rand(seed, 4)) * (0.8 + 0.25 * c.power()) * (c.armament() ? 1.25 : 1.0);
+            double speed = (0.35 + 0.45 * FireMesh.rand(seed, 4)) * (0.8 + 0.25 * c.power()) * (c.armament() ? 1.25 : 1.0) * (1.0 + 0.6 * c.might());
             double drag = 0.84;
             double went = speed * (1.0 - Math.pow(drag, age)) / (1.0 - drag);
             double now = speed * Math.pow(drag, age);
@@ -218,7 +245,7 @@ public final class ClashMesh {
             int rgb = sparkColour(c, aSide);
             double fade = 1.0 - age / life;
             FireMesh.streak(sink, px, py, pz, ox / ol * now, oy / ol * now - (c.steel() ? 0.03 * age : 0.0), oz / ol * now,
-                Math.max(0.15, now * 2.6), c.steel() ? 0.022 : 0.03, rgb, fade);
+                Math.max(0.15, now * 2.6), (c.steel() ? 0.022 : 0.03) * (1.0 + 0.8 * c.might()), rgb, fade);
         }
     }
 
@@ -257,7 +284,7 @@ public final class ClashMesh {
         double gx = c.x();
         double gy = c.y() - c.floor();
         double gz = c.z();
-        int puffs = c.outcome() == ClashOutcome.Kind.OVERWHELMING ? 9 : 6;
+        int puffs = c.might() >= ClashMight.HEAVES ? 0 : c.outcome() == ClashOutcome.Kind.OVERWHELMING ? 9 : 6; // (the heaved ground has its own dust)
         double dustLife = 20.0;
         if (age < dustLife) {
             double t = age / dustLife;
@@ -269,22 +296,87 @@ public final class ClashMesh {
                     0.0);
             }
         }
-        int stones = c.outcome() == ClashOutcome.Kind.OVERWHELMING ? 7 : 4;
+        double grow = 1.0 + 0.9 * c.might();
+        int stones = (int) Math.round((c.outcome() == ClashOutcome.Kind.OVERWHELMING ? 7 : 4) * ClashMight.debris(c.might()) * (1.0 + 0.5 * c.might()));
         for (int i = 0; i < stones; i++) {
-            double life = 12.0 + 6.0 * FireMesh.rand(c.seed(), 60 + i);
+            double life = Math.min(life(c), (12.0 + 6.0 * FireMesh.rand(c.seed(), 60 + i)) * (1.0 + 0.6 * c.might()));
             if (age > life) {
                 continue;
             }
             double a = Math.PI * 2.0 * FireMesh.rand(c.seed(), 70 + i);
-            double v = 0.18 + 0.14 * FireMesh.rand(c.seed(), 80 + i);
-            double up = 0.32 + 0.18 * FireMesh.rand(c.seed(), 90 + i);
+            double v = (0.18 + 0.14 * FireMesh.rand(c.seed(), 80 + i)) * (1.0 + 0.5 * c.might());
+            double up = (0.32 + 0.18 * FireMesh.rand(c.seed(), 90 + i)) * (1.0 + 0.45 * c.might());
             double y = gy + 0.2 + up * age - 0.04 * age * age;
             if (y < gy) {
                 continue;
             }
-            FireMesh.shard(sink, gx + Math.cos(a) * v * age, y, gz + Math.sin(a) * v * age, 0.12 + 0.1 * FireMesh.rand(c.seed(), 100 + i),
-                age * 0.4, c.seed() + i, STONE, 1.0 - Math.max(0.0, (age - life * 0.7) / (life * 0.3)));
+            FireMesh.shard(sink, gx + Math.cos(a) * v * age, y, gz + Math.sin(a) * v * age, (0.12 + 0.1 * FireMesh.rand(c.seed(), 100 + i)) * grow,
+                age * 0.4, c.seed() + i, stone(c.ground(), i), 1.0 - Math.max(0.0, (age - life * 0.7) / (life * 0.3)));
         }
+    }
+
+    /** The colour of the ground's {@code i}th stone. */
+    static int stone(int[] ground, int i) {
+        return ground == null || ground.length == 0 ? STONE : ground[i % ground.length] & 0xFFFFFF;
+    }
+
+    /**
+     * The explosion of two great fighters' clash: beams of its light bursting from the point for its first ticks, and the air torn open
+     * round it, crescents of pressure racing out through each other (each Ryou's in its own colour).
+     */
+    static void burst(FireMesh.Sink sink, Clash c, double[] u, double age) {
+        double k = Math.min(1.0, (c.might() - BURSTS) / 0.75 + 0.2);
+        double size = (0.55 + 0.22 * c.power()) * ClashMight.size(c.might());
+        double[] b = new double[6];
+        FireMesh.basis(u[0], u[1], u[2], b);
+        double beams = 8.0 + 4.0 * k;
+        if (age < beams) {
+            double f = 1.0 - age / beams;
+            int n = 6 + (int) Math.round(8.0 * k);
+            for (int i = 0; i < n; i++) {
+                double a = Math.PI * 2.0 * (i + 0.6 * FireMesh.rand(c.seed(), 200 + i)) / n;
+                double lean = (FireMesh.rand(c.seed(), 220 + i) - 0.5) * 0.9;
+                double dx = b[0] * Math.cos(a) + b[3] * Math.sin(a) + u[0] * lean;
+                double dy = b[1] * Math.cos(a) + b[4] * Math.sin(a) + u[1] * lean;
+                double dz = b[2] * Math.cos(a) + b[5] * Math.sin(a) + u[2] * lean;
+                double l = Math.max(1.0E-6, Math.sqrt(dx * dx + dy * dy + dz * dz));
+                double reach = size * (2.0 + 2.2 * FireMesh.rand(c.seed(), 240 + i)) * Math.min(1.0, (age + 1.0) / 3.0);
+                if (dy / l * reach < -0.6 * c.floor()) {
+                    continue; // none along the ground nor into it
+                }
+                int rgb = c.ryou() ? (i % 2 == 0 ? c.ryouA() : c.ryouB()) & 0xFFFFFF : c.steel() ? STEEL_RING : AIR_RING;
+                FireMesh.ray(sink, c.x(), c.y(), c.z(), dx / l, dy / l, dz / l, reach, 0.17 * size * f, 0, 0.0, FireMesh.mix(rgb, WHITE, 0.45), 0.85 * f);
+            }
+        }
+        // the air torn open: crescents of pressure racing out through each other, each round its own axis near the line's
+        double life = 9.0 + 5.0 * k;
+        int crescents = 5 + (int) Math.round(5.0 * k);
+        for (int i = 0; i < crescents; i++) {
+            double t = (age - 2.2 * FireMesh.rand(c.seed(), 300 + i)) / life;
+            if (t <= 0.0 || t >= 1.0) {
+                continue;
+            }
+            double a = Math.PI * 2.0 * FireMesh.rand(c.seed(), 320 + i);
+            double lean = 0.25 + 0.55 * FireMesh.rand(c.seed(), 340 + i);
+            double ax = u[0] + (b[0] * Math.cos(a) + b[3] * Math.sin(a)) * lean;
+            double ay = u[1] + (b[1] * Math.cos(a) + b[4] * Math.sin(a)) * lean;
+            double az = u[2] + (b[2] * Math.cos(a) + b[5] * Math.sin(a)) * lean;
+            double l = Math.sqrt(ax * ax + ay * ay + az * az);
+            double out = 1.0 - Math.pow(1.0 - t, 2.6);
+            double r = size * (0.8 + 2.1 * out) * (0.8 + 0.4 * FireMesh.rand(c.seed(), 360 + i));
+            // over the ground only: a crescent is centred up and away from it
+            double sweep = 1.1 + 1.1 * FireMesh.rand(c.seed(), 380 + i);
+            int rgb = c.ryou() && i % 3 != 0 ? FireMesh.mix((i % 2 == 0 ? c.ryouA() : c.ryouB()) & 0xFFFFFF, WHITE, 0.35) : c.steel() ? STEEL_RING : AIR_RING;
+            FireMesh.arc(sink, c.x(), c.y(), c.z(), ax / l, ay / l, az / l, r, size * (0.34 - 0.2 * t), up(ax / l, ay / l, az / l) - sweep / 2.0
+                + (FireMesh.rand(c.seed(), 400 + i) - 0.5) * 3.0, sweep, 0.12 * r, rgb, 0.95 * Math.pow(1.0 - t, 1.3));
+        }
+    }
+
+    /** The angle at which {@link FireMesh#arc} round the unit axis ({@code ux}, {@code uy}, {@code uz}) stands highest. */
+    static double up(double ux, double uy, double uz) {
+        double[] b = new double[6];
+        FireMesh.basis(ux, uy, uz, b);
+        return Math.atan2(b[4], b[1]);
     }
 
     /**
@@ -299,7 +391,7 @@ public final class ClashMesh {
         double px = c.x() + u[0] * off * way;
         double py = c.y() + u[1] * off * way;
         double pz = c.z() + u[2] * off * way;
-        double radius = 0.8 + 0.25 * c.power();
+        double radius = (0.8 + 0.25 * c.power()) * (1.0 + 0.6 * c.might());
         switch (look) {
             case MAGMA -> magma(sink, px, py, pz, u, way, radius, age, seed);
             case ICE -> com.hexhaki.piece.hie.GlacierArt.blow(sink, px, py, pz, u[0] * way, u[1] * way, u[2] * way, radius * 1.3, 0.6,

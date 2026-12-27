@@ -28,18 +28,20 @@ public final class ClashBurst {
     /** How fast a strike races out (blocks a tick). */
     public static final double SPEED = 14.0;
     static final double STEP = 1.7;
+    /** The hardest a clash counts as here: ClashRules.MOST, and half again for two great fighters' (clash/ClashMight). */
+    public static final double MOST = 4.8;
 
     private ClashBurst() {
     }
 
     /** How far the bolts reach for a clash of {@code power} (ClashRules.power: 0.7 to 3). */
     public static double reach(float power) {
-        return 6.0 + 3.0 * Math.max(0.0, Math.min(3.0, power));
+        return 6.0 + 3.0 * Math.max(0.0, Math.min(MOST, power));
     }
 
     /** How many bolts. */
     public static int count(float power) {
-        return 8 + (int) Math.round(3.0 * Math.max(0.0, Math.min(3.0, power)));
+        return 8 + (int) Math.round(3.0 * Math.max(0.0, Math.min(MOST, power)));
     }
 
     /**
@@ -50,7 +52,7 @@ public final class ClashBurst {
         SplittableRandom random = new SplittableRandom(seed ^ 0x434C_4153_4842L);
         int count = count(power);
         double reach = reach(power);
-        double size = 0.6 + 0.25 * Math.max(0.0, Math.min(3.0, power));
+        double size = 0.6 + 0.25 * Math.max(0.0, Math.min(3.0, power)); // (no thicker than the hardest ordinary clash's: more and longer)
         double ground = -Math.max(0.2, floor) + 0.08;
         double[] directions = Sphere.directions(count, random);
         List<Bolt> out = new ArrayList<>(count * 2);

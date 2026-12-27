@@ -13,6 +13,7 @@ package com.hexhaki.piece.server;
 import com.hexhaki.piece.clash.Attack;
 import com.hexhaki.piece.clash.ClashHooks;
 import com.hexhaki.piece.clash.ClashLedger;
+import com.hexhaki.piece.clash.ClashMight;
 import com.hexhaki.piece.clash.ClashOutcome;
 import com.hexhaki.piece.clash.ClashRules;
 import com.hexhaki.piece.clash.ClashStrength;
@@ -476,18 +477,20 @@ public final class ClashFlights {
         Vec3 at = new Vec3(c.x(), c.y(), c.z());
         double[] way = Clashes.unit(f.step[0], f.step[1], f.step[2], Clashes.look(f.owner));
         float power = ClashOutcome.power(af.hit(), am.hit(), kind);
-        Clashes.apply(f.level, f.owner, body, am, kind, winner <= 0, power, way[0], way[1], way[2], now);
+        float might = ClashMight.of(af, Clashes.legendary(f.owner, af), am, Clashes.legendary(body, am));
+        Clashes.apply(f.level, f.owner, body, am, kind, winner <= 0, power, might, way[0], way[1], way[2], now);
         if (winner > 0 && left <= 0.0) {
             ClashHooks.residual(f.owner, body, (float) ClashOutcome.residualDamage(af, ratio));
         }
-        Clashes.heard(body, at, power, af.blade() || blow.blade(), af.armed() && am.armed(), kind);
+        Clashes.quake(f.level, new Vec3(at.f_82479_, body.m_20186_(), at.f_82481_), power, might, kind);
+        Clashes.heard(body, at, power, might, af.blade() || blow.blade(), af.armed() && am.armed(), kind);
         int flags = S2CClash.CLASH | (af.blade() ? S2CClash.BLADE_A : 0) | (blow.blade() ? S2CClash.BLADE_B : 0)
             | (af.armed() ? S2CClash.ARMED_A : 0) | (am.armed() ? S2CClash.ARMED_B : 0)
             | (kind == ClashOutcome.Kind.OVERWHELMING ? S2CClash.OVERWHELMED : 0)
             | (winner > 0 ? S2CClash.A_WINS : winner < 0 ? S2CClash.B_WINS : 0);
         send(f.owner, body, new S2CClash(Clashes.nextId(), at.f_82479_, at.f_82480_, at.f_82481_, (float) way[0], (float) way[2], power,
             af.ryou(), am.ryou(), f.owner.m_19879_(), body.m_19879_(), flags, (float) way[1], kind.ordinal(), af.look().ordinal(),
-            am.look().ordinal()));
+            am.look().ordinal(), might));
         Met met = new Met(c.t(), at, left <= 0.0, f.left, kind, false);
         if (met.stopped()) {
             f.gone = true;
@@ -498,7 +501,11 @@ public final class ClashFlights {
     /** Two flights' clash heard and seen at {@code at}. */
     static void show(Flight f, Flight g, Attack af, Attack ag, Vec3 at, ClashOutcome.Kind kind, int winner, boolean held) {
         float power = ClashOutcome.power(af.hit(), ag.hit(), kind);
-        Clashes.heard(f.owner, at, power, af.blade() || ag.blade(), af.armed() && ag.armed(), kind);
+        float might = ClashMight.of(af, Clashes.legendary(f.owner, af), ag, Clashes.legendary(g.owner, ag));
+        if (!held && ClashMight.shakes(might)) {
+            Clashes.quake(f.level, at, power, might, kind);
+        }
+        Clashes.heard(f.owner, at, power, might, af.blade() || ag.blade(), af.armed() && ag.armed(), kind);
         double[] way = Clashes.unit(f.step[0], f.step[1], f.step[2], f.attack.dx() == 0.0 && f.attack.dz() == 0.0 ? new double[] {0, 0, 1}
             : new double[] {f.attack.dx(), f.attack.dy(), f.attack.dz()});
         int flags = S2CClash.CLASH | (af.blade() ? S2CClash.BLADE_A : 0) | (ag.blade() ? S2CClash.BLADE_B : 0)
@@ -507,7 +514,7 @@ public final class ClashFlights {
             | (winner > 0 ? S2CClash.A_WINS : winner < 0 ? S2CClash.B_WINS : 0);
         send(f.owner, g.owner, new S2CClash(Clashes.nextId(), at.f_82479_, at.f_82480_, at.f_82481_, (float) way[0], (float) way[2], power,
             af.ryou(), ag.ryou(), f.owner.m_19879_(), g.owner.m_19879_(), flags, (float) way[1], held ? 0 : kind.ordinal(),
-            af.look().ordinal(), ag.look().ordinal()));
+            af.look().ordinal(), ag.look().ordinal(), held ? 0.0F : might));
     }
 
     static void send(LivingEntity a, LivingEntity b, S2CClash message) {

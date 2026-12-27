@@ -22,10 +22,10 @@ import net.minecraftforge.network.NetworkEvent;
  * they met on (across the ground, from the first toward the second), how hard ({@code ClashRules.power}), each side's Ryou colour (0:
  * none), the two bodies, and what struck ({@link #BLADE_A}, {@link #BLADE_B}) and whether one was overwhelmed. 6.2.6: the line's
  * rise ({@link #dy}: the clash in 3D), the outcome ({@code ClashOutcome.Kind}), each side's Armament and look ({@code Attack.Look}: each
- * power keeps its own in the burst) and who won.
+ * power keeps its own in the burst) and who won. 1.9.6: how mighty the two are ({@code ClashMight}: how big it is).
  */
 public record S2CClash(int id, double x, double y, double z, float dx, float dz, float power, int ryouA, int ryouB, int a, int b,
-                       int flags, float dy, int outcome, int lookA, int lookB) {
+                       int flags, float dy, int outcome, int lookA, int lookB, float might) {
     public static final int BLADE_A = 1;
     public static final int BLADE_B = 2;
     public static final int OVERWHELMED = 4;
@@ -50,7 +50,8 @@ public record S2CClash(int id, double x, double y, double z, float dx, float dz,
 
     /** As before 6.2.6 (a hit's burst, a fruit's own impact frame): level, an equal outcome, each side's look by its blade. */
     public S2CClash(int id, double x, double y, double z, float dx, float dz, float power, int ryouA, int ryouB, int a, int b, int flags) {
-        this(id, x, y, z, dx, dz, power, ryouA, ryouB, a, b, flags, 0.0F, 0, (flags & BLADE_A) != 0 ? 1 : 0, (flags & BLADE_B) != 0 ? 1 : 0);
+        this(id, x, y, z, dx, dz, power, ryouA, ryouB, a, b, flags, 0.0F, 0, (flags & BLADE_A) != 0 ? 1 : 0, (flags & BLADE_B) != 0 ? 1 : 0,
+            0.0F);
     }
 
     public boolean armedA() {
@@ -111,12 +112,13 @@ public record S2CClash(int id, double x, double y, double z, float dx, float dz,
         buffer.writeByte(message.outcome);
         buffer.writeByte(message.lookA);
         buffer.writeByte(message.lookB);
+        buffer.writeFloat(message.might);
     }
 
     public static S2CClash decode(FriendlyByteBuf buffer) {
         return new S2CClash(buffer.readInt(), buffer.readDouble(), buffer.readDouble(), buffer.readDouble(), buffer.readFloat(),
             buffer.readFloat(), buffer.readFloat(), buffer.readInt(), buffer.readInt(), buffer.readInt(), buffer.readInt(), buffer.readShort(), buffer.readFloat(), buffer.readByte(), buffer.readByte(),
-            buffer.readByte());
+            buffer.readByte(), buffer.readFloat());
     }
 
     public static void handle(S2CClash message, Supplier<NetworkEvent.Context> supplier) {
