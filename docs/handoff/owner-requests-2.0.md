@@ -32,6 +32,9 @@ Plan, one version a step, each played by him before the next leans on it:
 - The vaults (5): sealed places that open to what is found on other islands, each with its puzzles.
 - The family ashore (6): asked along, asked to wait, sent back aboard; they have something to say of what is found, and a hand to lend in a vault.
 - The towns made anew (2): a plan first (harbour, main street, square, landmark, wall and gate, gardens and fields), the houses after it, one palette a town.
+  Decided on 2026-12-27: "Rebuild untouched towns". A town on an island already explored is made new as well, unless a single block of it was placed or broken by a player: then all of
+  it stays. Its people keep their trades, partners stay partners. A town lies 140 to 540 blocks (212 in the middle) from the sea: the harbour is a quarter of its own on the
+  shore, joined to the square by a road through the gate.
 - Smaller finds everywhere between them (3).
 
 Done:

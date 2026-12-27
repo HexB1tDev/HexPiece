@@ -35,6 +35,15 @@ public final class House {
         COPPER(Stone.PALE, new String[] {"white_terracotta", "smooth_sandstone"}, new int[] {86, 14}, "oak", "spruce", new String[] {"waxed_weathered_cut_copper", "waxed_oxidized_cut_copper"},
             new int[] {60, 40}, "waxed_weathered_cut_copper", "dark_oak", "yellow", "dandelion");
 
+        /** One of its roof's tiles and of its plaster, by {@code roll} (0 to 1). */
+        String tile(double roll) {
+            return share(this.roof, this.roofShares, roll);
+        }
+
+        String plaster(double roll) {
+            return share(this.fill, this.shares, roll);
+        }
+
         /** The awnings' other stripe. */
         String awning() {
             return switch (this) {
@@ -71,16 +80,49 @@ public final class House {
         }
     }
 
+    /** Whose house it is: how large, how high, which way its roof runs, its front (0, null: its seed's). */
+    public enum Kind {
+        HOME(0, 0, 0, null, null),
+        INN(15, 11, 3, false, Front.BALCONY),
+        SMITHY(9, 9, 2, true, Front.PLAIN),
+        STORE(11, 9, 2, false, Front.SHOP),
+        DOCTOR(9, 9, 2, true, Front.ORIEL),
+        BAKERY(9, 9, 2, true, Front.SHOP),
+        SHIPWRIGHT(13, 11, 2, true, Front.SHOP),
+        WAREHOUSE(11, 15, 2, true, Front.PLAIN),
+        FARM(13, 9, 1, false, Front.PLAIN),
+        MAYOR(17, 11, 2, false, Front.BALCONY),
+        NOBLE(15, 11, 3, false, Front.TURRET);
+
+        final int w;
+        final int d;
+        final int storeys;
+        final Boolean gable;
+        final Front front;
+
+        Kind(int w, int d, int storeys, Boolean gable, Front front) {
+            this.w = w;
+            this.d = d;
+            this.storeys = storeys;
+            this.gable = gable;
+            this.front = front;
+        }
+    }
+
     /** What a bay between two posts holds. */
     private enum Bay {
         BLANK, WINDOW, DOOR, SHOP, BRACED
     }
 
     /** What sets one front apart from the next. */
-    private enum Front {
+    enum Front {
         PLAIN, SHOP, BALCONY, ORIEL, TURRET
     }
 
+    /** From one floor to the next. */
+    static final int HIGH = 5;
+
+    private final Kind kind;
     private final Look look;
     private final long seed;
     private final Mason m;
@@ -91,22 +133,28 @@ public final class House {
     private final int jetty;
     private final Front front;
 
-    private House(Look look, long seed, Sculpture into) {
+    private House(Kind kind, Look look, long seed, Sculpture into) {
+        this.kind = kind;
         this.look = look;
         this.seed = seed;
-        this.w = new int[] {7, 9, 9, 11}[this.pick(1, 4)];
-        this.d = new int[] {9, 9, 11}[this.pick(2, 3)];
-        this.storeys = this.pick(3, 5) < 3 ? 2 : 3;
-        this.gable = this.w <= 9 && this.pick(4, 5) < 3;
-        this.front = Front.values()[this.pick(8, 5)];
-        this.jetty = this.front == Front.BALCONY || this.front == Front.TURRET ? 0 : this.front == Front.SHOP || this.pick(5, 4) < 2 ? 1 : 0;
+        boolean own = kind.w == 0;
+        this.w = own ? new int[] {7, 9, 9, 11}[this.pick(1, 4)] : kind.w;
+        this.d = own ? new int[] {9, 9, 11}[this.pick(2, 3)] : kind.d;
+        this.storeys = own ? this.pick(3, 5) < 3 ? 2 : 3 : kind.storeys;
+        this.gable = own ? this.w <= 9 && this.pick(4, 5) < 3 : kind.gable;
+        this.front = own ? Front.values()[this.pick(8, 5)] : kind.front;
+        this.jetty = this.front == Front.BALCONY || this.front == Front.TURRET || this.storeys < 2 || kind == Kind.WAREHOUSE ? 0 : this.front == Front.SHOP || this.pick(5, 4) < 2 ? 1 : 0;
         this.m = Mason.on(into, seed, look.foot).at(this.w / 2, 0, this.d / 2, 2);
     }
 
-    /** A house of {@code look}, no two alike. */
+    /** Someone's home of {@code look}, no two alike. */
     public static Sculpture of(Look look, long seed) {
+        return of(Kind.HOME, look, seed);
+    }
+
+    public static Sculpture of(Kind kind, Look look, long seed) {
         Sculpture s = new Sculpture(seed).worn(0.0, 0.0);
-        new House(look, seed, s).build();
+        new House(kind, look, seed, s).build();
         return s;
     }
 
@@ -173,7 +221,7 @@ public final class House {
         int y = 0;
         int front = 0;
         for (int storey = 0; storey < this.storeys; storey++) {
-            int h = storey == 0 ? 5 : 4;
+            int h = HIGH;
             if (storey == 1) {
                 front -= this.jetty;
             }
@@ -192,9 +240,13 @@ public final class House {
             this.turret(y);
         }
         this.inside(front);
+        this.trade(y);
     }
 
     private int doorBay(int bays) {
+        if (this.kind == Kind.INN || this.kind == Kind.MAYOR || this.kind == Kind.SHIPWRIGHT || this.kind == Kind.NOBLE) {
+            return (bays - 1) / 2;
+        }
         return this.pick(6, bays);
     }
 
@@ -255,14 +307,19 @@ public final class House {
             }
             f.raw(p, h - 1, 0, this.log('z'));
         }
-        boolean deep = storey == 0;
+        boolean deep = storey == 0 && this.look != Look.ROSE;
         for (int i = 0; i < bays; i++) {
             int a = posts[i];
             int b = posts[i + 1];
             for (int x = a + 1; x < b; x++) {
                 for (int y = 0; y < h - 1; y++) {
-                    if (deep && y == 0) {
-                        f.b(x, y, 1).st(x, y, 0, Mason.SOUTH, false);
+                    if (storey == 0 && y == 0) {
+                        f.b(x, y, 1);
+                        if (deep) {
+                            f.st(x, y, 0, Mason.SOUTH, false);
+                        } else {
+                            f.b(x, y, 0);
+                        }
                     } else {
                         f.raw(x, y, 1, this.plaster(f, x, y));
                         if (!deep) {
@@ -299,7 +356,7 @@ public final class House {
             int to = wide >= 3 ? b - 2 : b - 1;
             for (int x = from; x <= to; x++) {
                 f.raw(x, 1, 1, "glass_pane").raw(x, 2, 1, "glass_pane");
-                if (storey > 0) { // set into the wall, a box of flowers before it
+                if (storey > 0 || this.look == Look.ROSE) { // set into the wall, a box of flowers before it
                     f.clear(x, 1, 0, x, 2, 0).raw(x, 0, -1, this.trap("north", true, false));
                     if (f.luck(x, 1, 0, 31) < 0.6) {
                         f.raw(x, 1, -1, "potted_" + this.look.flower);
@@ -307,9 +364,10 @@ public final class House {
                 }
             }
             for (int y = 1; y <= 2; y++) {
-                f.raw(from - 1, y, storey > 0 ? -1 : 0, wide >= 3 ? this.shutter() : "").raw(to + 1, y, storey > 0 ? -1 : 0, wide >= 3 ? this.shutter() : "");
+                int out = storey > 0 || this.look == Look.ROSE ? -1 : 0;
+                f.raw(from - 1, y, out, wide >= 3 ? this.shutter() : "").raw(to + 1, y, out, wide >= 3 ? this.shutter() : "");
             }
-            if (h > 4) { // a hood over it
+            if (storey == 0 && this.look != Look.ROSE) { // a hood over it
                 for (int x = a + 1; x < b; x++) {
                     f.raw(x, 3, 0, x == a + 1 ? this.stairs(t, "west", true) : x == b - 1 ? this.stairs(t, "east", true) : t + "_slab[type=top]");
                 }
@@ -411,8 +469,8 @@ public final class House {
         }
         for (int side = 0; side < 4; side++) {
             Mason g = f.at(0, 0, 0, side);
-            for (int y = 1; y + 1 < top; y += 4) { // tall narrow windows, a sill under each, a stone hood over it
-                g.raw(0, y + (y > 4 ? 1 : 0), -2, "glass_pane").raw(0, y + 1 + (y > 4 ? 1 : 0), -2, "glass_pane").raw(0, y - 1 + (y > 4 ? 1 : 0), -3, this.trap("north", true, false));
+            for (int y = 1; y + 1 < top; y += HIGH) { // tall narrow windows, a sill under each
+                g.raw(0, y, -2, "glass_pane").raw(0, y + 1, -2, "glass_pane").raw(0, y - 1, -3, this.trap("north", true, false));
             }
             for (int x = -1; x <= 1; x++) {
                 g.st(x, top, -3, Mason.SOUTH, true).st(x, 4, -3, Mason.SOUTH, true).st(x, -1, -3, Mason.SOUTH, false);
@@ -489,7 +547,11 @@ public final class House {
 
     /** Windows in the slope to the street, each under a small roof of its own. */
     private void dormers(int y, int front) {
-        int[] at = this.w >= 11 ? new int[] {3, this.w - 4} : new int[] {this.w / 2};
+        int n = Math.max(1, (this.w - 1) / 5);
+        int[] at = new int[n];
+        for (int i = 0; i < n; i++) {
+            at[i] = (int) Math.round((i + 0.5) * (this.w - 1) / n);
+        }
         String t = this.look.timber;
         for (int c : at) {
             Mason f = this.m.at(c, y - 1, front - 1, 0); // flush with the wall under it, its ridge no higher than the roof's
@@ -547,6 +609,167 @@ public final class House {
         this.m.raw(free, 0, -1, "barrel[facing=up]").raw(free + (bay == 0 ? -1 : 1), 0, -1, "composter").raw(free, 1, -1, "potted_" + this.look.flower);
     }
 
+    // ------------------------------------------------------------------------------------------------------- what tells a trade from outside
+    private void trade(int eaves) {
+        switch (this.kind) {
+            case SMITHY -> this.forge();
+            case WAREHOUSE -> this.hoist(eaves);
+            case MAYOR -> this.clock(eaves);
+            default -> {
+            }
+        }
+    }
+
+    /** The smith's open forge along the wall of the hearth: a roof on posts, the fire under a hood, the anvil, the trough, iron on its hooks. */
+    private void forge() {
+        boolean left = this.hearthLeft();
+        // x 0 the house's wall, counted outward; z from the front
+        Mason f = left ? this.m.at(-1, 0, 0, 0) : this.m.at(this.w, 0, 0, 0);
+        int k = left ? -1 : 1;
+        String t = this.look.timber;
+        String out = left ? "west" : "east";
+        String in = left ? "east" : "west";
+        for (int z = 0; z < this.d; z++) {
+            for (int x = 0; x < 5; x++) {
+                f.box(k * x, -4, z, k * x, -2, z).raw(k * x, -1, z, f.luck(x, 0, z, 5) < 0.6 ? "cobblestone" : f.luck(x, 0, z, 6) < 0.6 ? "stone_bricks" : "andesite");
+            }
+            for (int x = 0; x < 6; x++) { // the roof, one down for every two out
+                String of = z == 0 || z == this.d - 1 ? t : share(this.look.roof, this.look.roofShares, f.luck(x, 4, z, 23));
+                f.raw(k * x, 4 - (x + 1) / 2, z, of + "_slab[type=" + (x % 2 == 0 ? "bottom" : "top") + "]");
+            }
+        }
+        for (int z = 0; z < this.d; z += (this.d - 1) / 2) {
+            for (int y = 0; y < 2; y++) {
+                f.raw(k * 4, y, z, this.log('y'));
+            }
+            f.raw(k * 3, 1, z, this.stairs(t, out, true)).b(k * 4, -1, z);
+        }
+        int c = this.d / 2;
+        f.raw(k * 2, 0, c, "campfire[facing=" + out + ",lit=true,signal_fire=false,waterlogged=false]").b(k * 2, 0, c - 1).b(k * 2, 0, c + 1);
+        f.raw(k * 3, 0, 1, "anvil[facing=north]").raw(k * 1, 0, 1, "cauldron").raw(0, 0, 1, "barrel[facing=up,open=false]").raw(0, 0, this.d - 2, "blast_furnace[facing=" + out + ",lit=true]")
+            .raw(k, 0, this.d - 2, "smithing_table").raw(k * 3, 0, this.d - 2, "grindstone[face=floor,facing=" + in + "]");
+        for (int z = 2; z < this.d - 1; z += 3) {
+            f.raw(k * 2, 2, z, "chain[axis=y,waterlogged=false]");
+        }
+        f.raw(k * 4, 0, 1, "stripped_" + t + "_log[axis=z]").raw(k * 4, 0, 2, "stripped_" + t + "_log[axis=z]");
+    }
+
+    /** The warehouse's front: a gate a cart goes through, a loading door over it, the beam and the hook that lift a crate to it. */
+    private void hoist(int eaves) {
+        int c = this.w / 2;
+        String t = this.look.timber;
+        for (int y = 0; y < 4; y++) {
+            for (int x = c - 1; x <= c + 1; x++) {
+                this.m.clear(x, y, 0, x, y, 1);
+            }
+            for (int s = -1; s <= 1; s += 2) {
+                this.m.raw(c + 2 * s, y, 0, this.log('y')).raw(c + 2 * s, y, 1, this.log('y')).raw(c + 2 * s, y, -1, y < 3 ? this.trap("north", false, true) : "");
+            }
+        }
+        this.m.raw(c - 1, 3, 0, this.stairs(t, "west", true)).raw(c + 1, 3, 0, this.stairs(t, "east", true)).raw(c - 1, 3, 1, this.stairs(t, "west", true)).raw(c + 1, 3, 1, this.stairs(t, "east", true));
+        for (int y = 5; y <= 7; y++) { // the loading door over it
+            for (int x = c - 1; x <= c + 1; x++) {
+                this.m.clear(x, y, -1, x, y, 1);
+            }
+            this.m.raw(c - 2, y, 0, this.log('y')).raw(c + 2, y, 0, this.log('y')).raw(c - 2, y, 1, this.log('y')).raw(c + 2, y, 1, this.log('y'));
+        }
+        for (int x = c - 1; x <= c + 1; x++) {
+            this.m.raw(x, 5, 0, t + "_fence").raw(x, 8, 0, this.log('x'));
+        }
+        this.m.raw(c, eaves + 1, 0, this.log('z')).raw(c, eaves + 1, -1, this.log('z')).raw(c, eaves + 1, -2, this.log('z')).raw(c, eaves + 1, -3, this.log('z'));
+        for (int y = eaves; y > 3; y--) {
+            this.m.raw(c, y, -3, "chain[axis=y,waterlogged=false]");
+        }
+        this.m.raw(c, 3, -3, "barrel[facing=up,open=false]").raw(1, 0, -1, "barrel[facing=up,open=false]").raw(this.w - 2, 0, -1, "hay_block[axis=x]").raw(this.w - 3, 0, -1, "").raw(this.w - 2, 1, -1, "barrel[facing=north,open=false]");
+    }
+
+    /** The town's own tower, over the mayor's door: a clock to every side, the bell over it in an open lantern, a tall cap one sees from the sea. */
+    private void clock(int eaves) {
+        int c = this.w / 2;
+        String t = this.look.timber;
+        Mason f = this.m.at(c, 0, 3, 0);
+        int base = eaves - 1;
+        int top = eaves + 13;
+        for (int y = base; y <= top; y++) {
+            for (int x = -3; x <= 3; x++) {
+                for (int z = -3; z <= 3; z++) {
+                    int far = Math.max(Math.abs(x), Math.abs(z));
+                    boolean corner = Math.abs(x) == 3 && Math.abs(z) == 3;
+                    if (far < 3) {
+                        if (y > base) {
+                            f.clear(x, y, z, x, y, z);
+                        }
+                    } else if (corner) {
+                        f.b(x, y, z);
+                    } else {
+                        f.raw(x, y, z, this.plaster(f, x + z, y));
+                    }
+                }
+            }
+        }
+        for (int side = 0; side < 4; side++) {
+            Mason g = f.at(0, 0, 0, side);
+            for (int x = -3; x <= 3; x++) { // a course under the clock, a cornice over it
+                g.b(x, eaves + 5, -3).st(x, eaves + 5, -4, Mason.SOUTH, true).b(x, top, -3).st(x, top, -4, Mason.SOUTH, true);
+            }
+            g.st(4, eaves + 5, -4, Mason.SOUTH, true).st(4, top, -4, Mason.SOUTH, true);
+            for (int y = eaves + 1; y <= eaves + 3; y++) {
+                g.raw(0, y, -3, "glass_pane");
+            }
+            g.raw(-1, eaves + 2, -4, this.shutter()).raw(1, eaves + 2, -4, this.shutter()).raw(-1, eaves + 1, -4, this.shutter()).raw(1, eaves + 1, -4, this.shutter())
+                .raw(0, eaves, -4, this.trap("north", true, false));
+            // the dial: five across, its rim dark, its hands at the hour
+            int dy = eaves + 9;
+            for (int x = -2; x <= 2; x++) {
+                for (int y = -2; y <= 2; y++) {
+                    if (Math.abs(x) == 2 && Math.abs(y) == 2) {
+                        g.raw(x, dy + y, -3, t + "_planks");
+                        continue;
+                    }
+                    boolean rim = Math.max(Math.abs(x), Math.abs(y)) == 2;
+                    boolean hand = x == 0 && y >= 0 && y < 2 || y == 0 && x == -1;
+                    g.raw(x, dy + y, -3, rim ? this.look.ridge : hand ? "black_concrete" : "smooth_quartz");
+                }
+            }
+        }
+        // the bell's lantern: four posts, a rail, the cap over it
+        for (int x = -2; x <= 2; x++) {
+            for (int z = -2; z <= 2; z++) {
+                f.b(x, top, z);
+                boolean post = Math.abs(x) == 2 && Math.abs(z) == 2;
+                boolean rail = Math.max(Math.abs(x), Math.abs(z)) == 2;
+                for (int y = 1; y <= 3; y++) {
+                    if (post) {
+                        f.raw(x, top + y, z, this.log('y'));
+                    }
+                }
+                if (rail && !post) {
+                    f.raw(x, top + 1, z, t + "_fence");
+                }
+                f.raw(x, top + 4, z, rail ? this.log(Math.abs(x) == 2 ? 'z' : 'x') : t + "_planks");
+            }
+        }
+        f.raw(0, top + 3, 0, "bell[attachment=ceiling,facing=north,powered=false]");
+        int y = top + 4;
+        for (int r = 3; r >= 1; r--) {
+            for (int k = 0; k < (r == 3 ? 1 : 2); k++, y++) {
+                for (int x = -r; x <= r; x++) {
+                    for (int z = -r; z <= r; z++) {
+                        boolean edge = Math.max(Math.abs(x), Math.abs(z)) == r;
+                        if (edge) {
+                            String of = share(this.look.roof, this.look.roofShares, f.luck(x, y, z, 23));
+                            String to = Math.abs(x) >= Math.abs(z) ? x < 0 ? "east" : "west" : z < 0 ? "south" : "north";
+                            f.raw(x, y, z, k == 0 && r < 3 ? this.look.ridge : this.stairs(of, to, false));
+                        } else if (r < 3 || y > top + 4) {
+                            f.raw(x, y, z, this.look.ridge);
+                        }
+                    }
+                }
+            }
+        }
+        f.raw(0, y, 0, this.look.ridge).raw(0, y + 1, 0, this.look.ridge).raw(0, y + 2, 0, t + "_fence").raw(0, y + 3, 0, "gold_block").raw(0, y + 4, 0, "lightning_rod[facing=up,powered=false,waterlogged=false]");
+    }
+
     // ------------------------------------------------------------------------------------------------------------------- inside
     /**
      * Its rooms, every one lit and lived in: below the hearth, a table laid, stores; over it the beds; under the roof what is kept there. Worked from
@@ -556,12 +779,12 @@ public final class House {
         boolean left = this.hearthLeft();
         int y = 0;
         for (int storey = 0; storey <= this.storeys; storey++) {
-            int h = storey == 0 ? 5 : 4;
+            int h = HIGH;
             Room r = new Room(left, y, 2, storey == 0 ? 2 : front + 2, this.w - 3, this.d - 3);
             if (storey == 0) {
                 this.hearth();
                 this.stair(r, h);
-                this.kitchen(r);
+                this.ground(r);
             } else if (storey < this.storeys) {
                 this.ladder(r, h, storey);
                 this.bedroom(r, storey);
@@ -648,10 +871,112 @@ public final class House {
         r.put(0, h, r.deep() - 1, Sculpture.AIR);
     }
 
+    /** What the ground floor is for. */
+    private void ground(Room r) {
+        String t = this.look.trim;
+        int back = r.deep() - 1;
+        int far = r.wide() - 1; // the stair's column
+        for (int x = 2; x < far; x += 4) {
+            r.put(x, 3, r.deep() / 2, "lantern[hanging=true,waterlogged=false]");
+        }
+        switch (this.kind) {
+            case INN -> {
+                for (int x = 3; x <= far - 3; x++) { // the bar, its kegs behind it, stools before it
+                    r.put(x, 0, back - 2, t + "_planks");
+                    r.put(x, 1, back - 2, x == 4 ? "brewing_stand[has_bottle_0=true,has_bottle_1=false,has_bottle_2=true]" : x == far - 4 ? "candle[candles=2,lit=true,waterlogged=false]" : "");
+                    r.put(x, 0, back, "barrel[facing=north,open=false]");
+                    r.put(x, 1, back, x % 2 == 0 ? "barrel[facing=north,open=false]" : "bookshelf");
+                    if (x % 2 == 1) {
+                        r.put(x, 0, back - 3, t + "_slab[type=bottom,waterlogged=false]");
+                    }
+                }
+                for (int x = 2; x <= far - 3; x += 5) {
+                    this.table(r, x, 1);
+                }
+            }
+            case SMITHY -> {
+                r.put(0, 0, back, "blast_furnace[facing=north,lit=true]");
+                r.put(1, 0, back, "smithing_table");
+                r.put(2, 0, back, "grindstone[face=floor,facing=north]");
+                r.put(2, 0, 2, "anvil[facing=north]");
+                r.put(3, 0, back, "barrel[facing=up,open=false]");
+            }
+            case STORE, BAKERY, SHIPWRIGHT -> {
+                boolean bread = this.kind == Kind.BAKERY;
+                boolean ships = this.kind == Kind.SHIPWRIGHT;
+                r.put(0, 0, back, bread ? "smoker[facing=north,lit=true]" : ships ? "cartography_table" : "barrel[facing=up,open=false]");
+                r.put(1, 0, back, bread ? "furnace[facing=north,lit=true]" : ships ? "fletching_table" : "bookshelf");
+                r.put(1, 1, back, bread ? "" : ships ? "lantern[hanging=false,waterlogged=false]" : "decorated_pot[facing=north,cracked=false,waterlogged=false]");
+                r.put(0, 1, back, bread ? "" : ships ? "" : "barrel[facing=north,open=false]");
+                r.put(2, 0, back, bread ? "hay_block[axis=y]" : ships ? "white_wool" : "hay_block[axis=x]");
+                for (int x = 1; x < far - 1; x++) { // the counter one is served at
+                    r.put(x, 0, 2, x == 1 || !ships ? t + "_planks" : "stripped_spruce_log[axis=x]");
+                }
+                r.put(2, 1, 2, bread ? "cake[bites=0]" : ships ? "" : "potted_" + this.look.flower);
+                for (int x = 3; x < far - 1; x++) {
+                    r.put(x, 0, back, ships ? "stripped_spruce_log[axis=x]" : "barrel[facing=up,open=false]");
+                    r.put(x, 1, back, ships ? "stripped_spruce_log[axis=x]" : bread ? "cake[bites=0]" : "bookshelf");
+                }
+            }
+            case DOCTOR -> {
+                r.put(1, 0, back, "white_bed[facing=hearth,occupied=false,part=foot]");
+                r.put(0, 0, back, "white_bed[facing=hearth,occupied=false,part=head]");
+                r.put(2, 0, back, "cauldron");
+                r.put(3, 0, back, "bookshelf");
+                r.put(3, 1, back, "potted_azalea_bush");
+                r.put(1, 0, 2, t + "_planks");
+                r.put(2, 0, 2, t + "_planks");
+                r.put(1, 1, 2, "brewing_stand[has_bottle_0=true,has_bottle_1=true,has_bottle_2=false]");
+                r.put(2, 1, 2, "candle[candles=1,lit=true,waterlogged=false]");
+            }
+            case WAREHOUSE -> {
+                for (int z = 1; z <= back; z++) { // crates and bales, higher at the walls, a lane between them
+                    for (int x = 0; x < far; x++) {
+                        double luck = this.m.luck(x, 1, z, 61);
+                        if (x == far / 2 || x == far / 2 - 1 && z > 1 || z >= this.d / 2 - 3 && z <= this.d / 2 + 1 && x < 2 || x == far - 1) {
+                            continue;
+                        }
+                        int up = luck < 0.3 ? 0 : luck < 0.65 ? 1 : 2;
+                        for (int y = 0; y < up; y++) {
+                            r.put(x, y, z, this.m.luck(x, y, z, 62) < 0.6 ? "barrel[facing=up,open=false]" : this.m.luck(x, y, z, 63) < 0.5 ? "hay_block[axis=x]" : "stripped_spruce_log[axis=z]");
+                        }
+                    }
+                }
+            }
+            case MAYOR, NOBLE -> {
+                boolean mayor = this.kind == Kind.MAYOR;
+                for (int x = 2; x <= far - 3; x++) { // a long table, or the desk with the town's books behind it
+                    for (int z = 1; z <= 4; z++) {
+                        r.put(x, 0, z, this.look.cloth + "_carpet");
+                    }
+                    if (x > 2 && x < far - 3) {
+                        r.put(x, 0, 2, this.look.timber + "_planks");
+                        r.put(x, 1, 2, x % 3 == 0 ? "candle[candles=3,lit=true,waterlogged=false]" : "");
+                        r.put(x, 0, 3, x % 2 == 0 ? t + "_stairs[facing=south,half=bottom]" : this.look.cloth + "_carpet");
+                        r.put(x, 0, 1, x % 2 == 0 && !mayor ? t + "_stairs[facing=north,half=bottom]" : this.look.cloth + "_carpet");
+                    }
+                    r.put(x, 0, back, mayor || x % 3 == 0 ? "bookshelf" : "decorated_pot[facing=north,cracked=false,waterlogged=false]");
+                    r.put(x, 1, back, mayor ? "bookshelf" : x % 3 == 0 ? "candle[candles=2,lit=true,waterlogged=false]" : "");
+                }
+                r.put(1, 0, back, "lectern[facing=north,has_book=false,powered=false]");
+            }
+            default -> this.kitchen(r);
+        }
+    }
+
+    /** A table laid, a chair each side of it. */
+    private void table(Room r, int x, int z) {
+        r.put(x, 0, z, this.look.timber + "_fence");
+        r.put(x, 1, z, this.look.cloth + "_carpet");
+        r.put(x - 1, 0, z, this.look.trim + "_stairs[facing=hearth,half=bottom]");
+        r.put(x + 1, 0, z, this.look.trim + "_stairs[facing=stair,half=bottom]");
+    }
+
     private void kitchen(Room r) {
         int back = r.deep() - 1;
-        int mid = r.wide() >= 5 ? 2 : 1;
-        r.put(mid, 3, r.deep() / 2, "lantern[hanging=true,waterlogged=false]");
+        if (r.wide() < 5) {
+            r.put(1, 3, r.deep() / 2, "lantern[hanging=true,waterlogged=false]");
+        }
         r.put(0, 0, back, "smoker[facing=north,lit=false]");
         r.put(1, 0, back, "crafting_table");
         r.put(0, 2, back, this.look.trim + "_slab[type=top,waterlogged=false]");
