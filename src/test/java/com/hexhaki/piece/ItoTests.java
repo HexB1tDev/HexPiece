@@ -14,6 +14,7 @@ import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.ito.ItoArt;
 import com.hexhaki.piece.ito.ItoAwaken;
 import com.hexhaki.piece.ito.ItoSounds;
+import com.hexhaki.piece.ito.Loom;
 import com.hexhaki.piece.ito.Silk;
 import com.hexhaki.piece.server.ItoKit;
 import com.hexhaki.piece.server.ItoMoves;
@@ -45,13 +46,14 @@ public final class ItoTests {
 
     public static void main(String[] args) throws Exception {
         Clips.upright("ito_slash", 2);
-        for (String clip : new String[] {"shot", "burst", "goshiki", "heat", "parasite", "fling", "web", "cage", "knight", "awaken"}) {
+        for (String clip : new String[] {"shot", "burst", "goshiki", "heat", "parasite", "fling", "web", "cage", "knight", "breaker", "sixteen"}) {
             Clips.upright("ito_" + clip, 1);
         }
         sounds();
         light();
         five();
-        ground();
+        breaker();
+        sixteen();
         left();
         moves();
         Check.done("ItoTests");
@@ -130,8 +132,9 @@ public final class ItoTests {
         light("a knight's threads", 400, 40, false, (a, c) -> Silk.threads(COUNTED, 1.4, -1.6, 2, 1.8, a, c, 3));
         light("a burst of strings", 2500, Silk.BURST_LIFE, true, (a, c) -> Silk.burst(COUNTED, 0, 0, 6, 7.0, a, c, 3));
         light("the Birdcage's stream", 1700, 96, false, (a, c) -> Silk.pour(COUNTED, -0.4, 0.7, 0.1, 0, ItoMoves.cageSize(a) - 1.6, 0, ItoMoves.cageSize(a), a, c, 3));
-        light("the woven ground", 3500, ItoAwaken.FIELD_TICKS, true, (a, c) -> Silk.ground(COUNTED, 0, -1.6, 0, ItoAwaken.FIELD_RADIUS, null, a, ItoAwaken.FIELD_TICKS, c, 3));
-        light("a spike", 750, ItoAwaken.SPIKE_LIFE, true, (a, c) -> Silk.spike(COUNTED, 0, -1.6, 5, ItoAwaken.SPIKE_HEIGHT, a, c, 3));
+        light("the breaker", 9500, ItoAwaken.BREAKER_LIFE, true, (a, c) -> Loom.breaker(COUNTED, 0, -1.6, 0, 0, 0, 12, ItoAwaken.BREAKER_RADIUS, a, c, 3));
+        light("a lance waiting", 260, ItoAwaken.WOVEN, false, (a, c) -> Loom.lance(COUNTED, 2, 1, 3, 0, 0, 1, ItoAwaken.LENGTH, ItoAwaken.wound(3, a), a, 1.0, 1.0, 3));
+        light("a lance thrown", 700, 12, false, (a, c) -> Loom.thrown(COUNTED, 2, 1, 1, 0, 0, 12, ItoAwaken.LENGTH, a, 3, 1.0, 3));
         // held longer, more of it, full in a second and a half
         Check.that(ItoMoves.heatCharge(0) < ItoMoves.heatCharge(12) && ItoMoves.heatCharge(12) < ItoMoves.heatCharge(25) && ItoMoves.heatCharge(ItoMoves.HEAT_FULL) == 1.0
             && ItoMoves.HEAT_FULL <= 30, "Overheat grows with its hold, full in a second and a half");
@@ -166,45 +169,60 @@ public final class ItoTests {
         }
     }
 
-    /** The woven ground lies where the ground lies: each corner as high as it was read. */
-    static void ground() throws Exception {
-        double[] stairs = new double[Silk.GROUND_ROUND * (Silk.GROUND_OUT + 1)];
-        for (int i = 0; i < Silk.GROUND_ROUND; i++) {
-            for (int j = 0; j <= Silk.GROUND_OUT; j++) {
-                stairs[i * (Silk.GROUND_OUT + 1) + j] = Math.floor(4.0 * Math.cos(Silk.groundWay(i, j)) * Silk.groundRing(j));
+    /** The Awakening's breaker: rooted at both sides, clear of its user, closing over them, down on its tick, and gone. */
+    static void breaker() throws Exception {
+        double[] p = new double[3];
+        double[] q = new double[3];
+        for (double far : new double[] {ItoAwaken.BREAKER_LEAST, 11.0, ItoAwaken.BREAKER_REACH}) {
+            for (int k = 0; k < ItoAwaken.CORDS; k++) {
+                ItoAwaken.breaker(k, 0.0, 0, 1, far, 0.0, ItoAwaken.BREAKER_RADIUS, p);
+                Check.that(Math.abs(p[0]) >= 2.4 && p[1] < 0.0, "it tears out of the ground beside its user: " + p[0]);
+                ItoAwaken.breaker(k, 1.0, 0, 1, far, 0.0, ItoAwaken.BREAKER_RADIUS, q);
+                Check.that(Math.abs(q[2] - far) < 1.0E-9 && Math.abs(q[1]) < 1.0E-9 && Math.abs(q[0]) < ItoAwaken.BREAKER_RADIUS * 0.5, "and comes down on the spot: " + q[2]);
+                for (double s = 0.0; s <= 1.0; s += 0.05) {
+                    ItoAwaken.breaker(k, s, 0, 1, far, 0.0, ItoAwaken.BREAKER_RADIUS, p);
+                    Check.that(Math.hypot(p[0], p[2]) > 1.6 || p[1] > 3.2, "never through its user or their view: " + p[0] + " " + p[1] + " " + p[2]);
+                }
             }
         }
-        double[] box = {9.0, -9.0};
-        FireMesh.Sink tall = (xyz, argb) -> {
-            for (int v = 0; v < 4; v++) {
-                box[0] = Math.min(box[0], xyz[v * 3 + 1]);
-                box[1] = Math.max(box[1], xyz[v * 3 + 1]);
-            }
-        };
-        Silk.ground(tall, 0, -1.6, 0, ItoAwaken.FIELD_RADIUS, stairs, 60, ItoAwaken.FIELD_TICKS, false, 3);
-        Check.that(box[0] < -5.0 && box[1] > 1.0, "up the slope and down it: " + box[0] + " to " + box[1]);
-        Check.that(Silk.groundRing(0) == 0.0 && Silk.groundRing(Silk.GROUND_OUT) == 1.0, "from its middle to its rim");
-        Check.that(read("client/ito/ItoFx.java").contains("follow ? null : heights(at, m.size())"), "the ground is read once, when it begins");
+        Check.that(ItoAwaken.head(0) == 0.0 && ItoAwaken.head(ItoAwaken.REARS) < 0.6 && ItoAwaken.head(ItoAwaken.CRASH) == 1.0, "it hangs over them, then falls");
+        Check.that(ItoAwaken.tail(ItoAwaken.CRASH) == 0.0 && ItoAwaken.tail(ItoAwaken.POURED) == 1.0, "and is poured after its head");
+        Check.that(ItoAwaken.breakerDamage(0) == ItoAwaken.BREAKER_DAMAGE && ItoAwaken.breakerDamage(ItoAwaken.BREAKER_RADIUS) == ItoAwaken.BREAKER_EDGE, "hardest at its heart");
     }
 
-    /** Whatever ends the Awakening (the fruit taken out, the powers off, a death, its user out of sight), none of its string stays behind. */
-    static void left() throws Exception {
-        int life = ItoAwaken.KEPT;
-        for (long age = 0; age <= 1200; age++) {
-            if (age % ItoAwaken.AGAIN == 0) {
-                life = ItoAwaken.lasts(life, age, ItoAwaken.KEPT);
+    /** The sixteen: eight to a side, apart from each other and clear of their user, each thrown once, all standing before they let go. */
+    static void sixteen() throws Exception {
+        double[][] seats = new double[ItoAwaken.LANCES][3];
+        int[] at = new int[ItoAwaken.BREAKS + 1];
+        for (int k = 0; k < ItoAwaken.LANCES; k++) {
+            ItoAwaken.seat(k, 0, 1, seats[k]);
+            Check.that(Math.abs(seats[k][0]) > 0.7 && seats[k][1] > 0.6 && (seats[k][0] < 0.0) == (k % 2 == 0), "beside its user, off the ground: " + seats[k][0] + " " + seats[k][1]);
+            for (int j = 0; j < k; j++) {
+                Check.that(Math.hypot(seats[k][0] - seats[j][0], seats[k][1] - seats[j][1]) > 0.4, "no lance in another: " + k + " " + j);
             }
-            Check.that(life - age > ItoAwaken.SINKS + ItoAwaken.AGAIN, "it stands still while it is told again, even a second late: " + (life - age));
+            Check.that(ItoAwaken.wound(k, ItoAwaken.leaves(k)) > 0.99 && ItoAwaken.wound(k, 0) == 0.0, "whole before it is thrown");
+            at[ItoAwaken.leaves(k)]++;
+            Check.that(ItoAwaken.leaves(k) + ItoAwaken.flight(ItoAwaken.RANGE) <= ItoAwaken.BREAKS + 1, "it has landed when they let go: " + ItoAwaken.leaves(k));
         }
-        Check.that(life <= 1200 + ItoAwaken.KEPT && ItoAwaken.KEPT <= 100, "no more word of it: gone in seconds");
-        Check.that(ItoAwaken.lasts(life, 1200, 0) == 1200 + ItoAwaken.SINKS && ItoAwaken.lasts(300, 295, 0) == 300, "its end: it sinks away, and never later than it would have");
+        Check.that(Arrays.stream(at).allMatch(n -> n == 0 || n == 2) && Arrays.stream(at).sum() == ItoAwaken.LANCES, "two at a time");
+        float most = ItoAwaken.THROWS * ItoAwaken.PAIR_DAMAGE + ItoAwaken.LANCES * ItoAwaken.BREAK_DAMAGE;
+        Check.that(most > ItoAwaken.BREAKER_DAMAGE && most <= 30.0F && ItoAwaken.SIXTEEN_COOL > ItoAwaken.BREAKER_COOL, "worth its longer rest, no more: " + most);
+        com.hexhaki.piece.progress.MoveBook.Line line = com.hexhaki.piece.progress.MoveBook.line("ito_awaken");
+        Check.that(line.most() == ItoAwaken.SIXTEEN_COOL && line.seconds() * 20.0 == ItoAwaken.SIXTEEN_COOL, "the book has its rest");
+    }
+
+    /** Whatever ends the Awakening (the fruit taken out, the powers off, a death, another world), none of its string stays behind. */
+    static void left() throws Exception {
         String server = read("server/ItoMoves.java");
         String forget = method(server, "static void forget(");
-        for (String end : new String[] {"release(player, s);", "webEnd(player, s);", "skyEnd(player, s);", "cageEnd(player, s);", "fieldEnd(player, s);", "awakenOff(player, s);"}) {
+        for (String end : new String[] {"release(player, s);", "webEnd(player, s);", "skyEnd(player, s);", "cageEnd(player, s);", "s.sixteen.off();"}) {
             Check.that(forget.contains(end) && forget.indexOf(end) < forget.indexOf("STATES.remove("), "a fruit gone ends what it holds: " + end);
         }
-        Check.that(!server.contains("FEET, ItoAwaken.TOGGLE_MOST") && method(server, "static void awakenTick(").contains("now % ItoAwaken.AGAIN == 0"), "it lives on the server's word");
-        Check.that(read("client/ito/ItoFx.java").contains("ItoAwaken.lasts(had.life, age, m.ticks())"), "and every client goes by it");
+        Check.that(method(server, "static void breaker(").contains("if (STATES.get(player.m_20148_()) == s) {"), "a breaker without its fruit strikes nobody");
+        Check.that(server.contains("if (!user.m_6084_() || user.m_9236_() != level || STATES.get(user.m_20148_()) != state) {"), "nor do the lances");
+        String client = read("client/ito/ItoFx.java");
+        Check.that(client.contains("clock - l.born > com.hexhaki.piece.ito.ItoAwaken.BREAKS + LET_GO + 1") && client.contains("clock - b.born > com.hexhaki.piece.ito.ItoAwaken.BREAKER_LIFE + 1"),
+            "every client drops them by its own clock, told of their end or not");
     }
 
     static void moves() throws Exception {
@@ -223,7 +241,7 @@ public final class ItoTests {
         for (String clip : new String[] {"hie_", "pika_", "magu_"}) {
             Check.that(!moves.contains("animate(player, \"" + clip), "no clip of another fruit's: " + clip);
         }
-        for (String file : new String[] {"ito/ItoArt.java", "ito/Silk.java", "ito/ItoAwaken.java", "ito/ItoSounds.java", "ito/StringKnight.java", "server/ItoMoves.java",
+        for (String file : new String[] {"ito/ItoArt.java", "ito/Silk.java", "ito/ItoAwaken.java", "ito/Loom.java", "ito/ItoSounds.java", "ito/StringKnight.java", "server/ItoMoves.java",
             "server/ItoKit.java", "client/ito/ItoFx.java", "client/ito/KnightRenderer.java"}) {
             Check.that(!read(file).contains("the owner"), file + ": design notes only");
         }

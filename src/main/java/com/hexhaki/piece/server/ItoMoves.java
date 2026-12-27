@@ -93,6 +93,8 @@ public final class ItoMoves {
     public static final int SCATTER_WHITE = 0;
     public static final int SCATTER_HEAT = 1;
     public static final int SCATTER_WOVEN = 2;
+    /** The sixteen lances letting go together: a black star of spikes. */
+    public static final int SCATTER_STAR = 3;
     /**
      * The Birdcage: user; bx {@link #CAGE_CHARGING} (the stream of strings poured up out of the hand, growing the cage; ticks
      * the longest hold), {@link #CAGE_STANDING} (x, y, z its middle on the ground, size its radius, ticks how long it stands) or
@@ -103,12 +105,12 @@ public final class ItoMoves {
     public static final int CAGE_CLOSING = 1;
     public static final int CAGE_CHARGING = 2;
     /**
-     * The Awakening's string ground (ito/ItoAwaken): id its seed, user, x, y, z its middle, size its radius, ticks how long (0:
-     * gone); bx 1: the Haki Awakening's, round the user's feet wherever they go, while it is on.
+     * The Awakening without Haki (ito/ItoAwaken), its breaker of string: id its seed, user, x, y, z its user's feet, a from there to where it
+     * comes down, size what it strikes.
      */
-    public static final int FIELD = 249;
-    /** A tentacle of string (the Haki Awakening): id the body it takes, user, x, y, z its root, bx 1 out of a tree, ticks its life. */
-    public static final int TENTACLE = 250;
+    public static final int BREAKER = 249;
+    /** The Awakening with Haki, its sixteen lances: id its seed, user, ticks {@link ItoAwaken#BREAKS} (0: called off, they come apart). */
+    public static final int SIXTEEN = 250;
     /**
      * Sky Road: user; bx 1 on (ticks how long at the most, x, y, z the feet), 0 off. The runner's own client moves it (client/ito/SkyRoad),
      * every client draws its strings and poses it.
@@ -116,8 +118,8 @@ public final class ItoMoves {
     public static final int SKY = 251;
     /** Self-Surgery: user, ticks how long the stitching shows. */
     public static final int STITCH = 252;
-    /** A spike of string shooting up out of the string ground: id its seed, x, y, z its foot, size its height, ticks its life. */
-    public static final int SPIKE = 253;
+    /** One of the sixteen thrown: id which, user, x, y, z where its point ends, bx the body it stands in (its id; -1 none), ticks its flight. */
+    public static final int LANCE = 253;
     /**
      * Sky Road's string or step (the runner's own client throws it: network/C2SItoSky): user; id ROPE_SWING or ROPE_HANG (x, y, z the
      * anchor, by the string's length), SKY_FLY (no string held: bx the trick, SKY_LET_GO, SKY_LEAP, SKY_DROP) or SKY_STEP (x, y, z the
@@ -265,17 +267,8 @@ public final class ItoMoves {
         Vec3 stood;
         Vec3 going = Vec3.f_82478_;
         com.hexhaki.piece.ito.StringKnight knight;
-        /** The Awakening: the string ground's end and middle (no Haki), the bodies it spiked lately; the Haki toggle, the next
-         *  tentacle's earliest tick, the bodies taken lately. */
-        long fieldUntil = -1;
-        Vec3 fieldAt;
-        int fieldSeed;
-        final Map<Integer, Long> spiked = new HashMap<>();
-        boolean awakened;
-        long awakenedUntil;
-        long nextTentacle;
-        final Map<Integer, Long> taken = new HashMap<>();
-        int tentacles;
+        /** The sixteen lances wound or thrown now (the Awakening with Haki), or null. */
+        Sixteen sixteen;
         long cageSince = -1;
         long cageUntil = -1;
         long cageFrom;
@@ -1503,147 +1496,76 @@ public final class ItoMoves {
 
     // ------------------------------------------------------------------------------------------------------ M: Awakening
 
-    /**
-     * The Awakening (ito/ItoAwaken): without Haki the ground round the user turns to string for a while, spiking whoever stands
-     * on it; with Armament a toggle: tentacles of string out of the ground and the trees at hostile bodies near, while it is on. M again
-     * (or Armament off) ends the toggle.
-     */
+    /** The Awakening (ito/ItoAwaken): with Armament on the sixteen lances, without it the breaker of string. */
     static void awaken(ServerPlayer player, State s) {
-        if (s.awakened) {
-            awakenOff(player, s);
+        if (s.sixteen != null || !ready(player, ItoKit.AWAKEN)) {
             return;
         }
-        if (!ready(player, ItoKit.AWAKEN)) {
-            return;
-        }
-        ServerLevel level = (ServerLevel) player.m_9236_();
-        long now = now(player);
-        s.busyUntil = now + 14;
-        animate(player, "ito_awaken");
         if (coated(player)) {
-            cool(player, ItoKit.AWAKEN, 20);
-            s.awakened = true;
-            s.awakenedUntil = now + ItoAwaken.TOGGLE_MOST;
-            s.nextTentacle = now + 6;
-            fx(player, FIELD, ++seeds, player.m_20182_(), Vec3.f_82478_, 1, 0, FEET, ItoAwaken.KEPT);
-            sound(player, player.m_20182_(), ItoSounds.GROUND, 1.8F, 0.85F);
-            return;
+            s.sixteen = new Sixteen(player, s, now(player));
+            LIVE.add(s.sixteen);
+        } else {
+            breaker(player, s);
         }
-        cool(player, ItoKit.AWAKEN, 600);
-        Vec3 g = ground(level, player.m_20182_(), 0.5, 6.0);
-        s.fieldAt = g != null ? g : player.m_20182_();
-        s.fieldUntil = now + ItoAwaken.FIELD_TICKS;
-        s.fieldSeed = ++seeds;
-        s.spiked.clear();
-        fx(player, FIELD, s.fieldSeed, s.fieldAt, Vec3.f_82478_, 0, 0, ItoAwaken.FIELD_RADIUS, ItoAwaken.FIELD_TICKS);
-        sound(player, s.fieldAt, ItoSounds.GROUND, 2.0F, 1.0F);
     }
 
-    /** How far the string round the user's feet reaches while the Haki Awakening is on. */
-    static final double FEET = 6.0;
-
-    static void awakenOff(ServerPlayer player, State s) {
-        if (!s.awakened) {
-            return;
-        }
-        s.awakened = false;
-        s.taken.clear();
-        fx(player, FIELD, ++seeds, player.m_20182_(), Vec3.f_82478_, 1, 0, 0, 0);
-        cool(player, ItoKit.AWAKEN, 300);
-    }
-
-    /** The string ground without Haki, before its time is up: it sinks away. */
-    static void fieldEnd(ServerPlayer player, State s) {
-        if (s.fieldUntil < 0) {
-            return;
-        }
-        s.fieldUntil = -1;
-        s.spiked.clear();
-        fx(player, FIELD, s.fieldSeed, s.fieldAt, Vec3.f_82478_, 0, 0, 0, 0);
-    }
-
-    static void awakenTick(ServerPlayer player, State s, long now) {
+    /**
+     * The breaker: the ground rears up as string on both sides of its user and comes down on whoever they look at, or on the spot they look
+     * at, {@link ItoAwaken#CRASH} ticks later (where it was aimed: whoever walks out of it in time is missed).
+     */
+    static void breaker(ServerPlayer player, State s) {
         ServerLevel level = (ServerLevel) player.m_9236_();
-        if (s.fieldUntil >= 0) {
-            if (now >= s.fieldUntil) {
-                s.fieldUntil = -1;
-                s.spiked.clear();
-            } else if (!player.m_6084_()) {
-                fieldEnd(player, s);
-            } else if (now % ItoAwaken.SPIKE_EVERY == 0) {
-                Vec3 c = s.fieldAt;
-                for (LivingEntity body : PikaMoves.foes(player, c, ItoAwaken.FIELD_RADIUS + 1.0)) {
-                    Vec3 d = body.m_20182_().m_82546_(c);
-                    if (!body.m_20096_() || Math.hypot(d.f_82479_, d.f_82481_) > ItoAwaken.FIELD_RADIUS || Math.abs(d.f_82480_) > 4.0) {
-                        continue;
-                    }
-                    Long last = s.spiked.get(body.m_19879_());
-                    if (last != null && now - last < ItoAwaken.SPIKE_REST) {
-                        continue;
-                    }
-                    s.spiked.put(body.m_19879_(), now);
-                    // a sharp spike of string out of the ground under it: cut, bleeding, thrown up
-                    fx(player, SPIKE, ++seeds, body.m_20182_(), Vec3.f_82478_, 0, 0, ItoAwaken.SPIKE_HEIGHT, ItoAwaken.SPIKE_LIFE);
-                    cut(player, body, ItoAwaken.SPIKE_DAMAGE, new Vec3(0, 0.9, 0), HIT_STRING, false);
-                    sounds(player, body.m_20182_(), ItoSounds.SPIKE, 1.2F, 0.95F + (seeds % 4) * 0.04F, 2, 3);
-                    com.hexhaki.gore.Gore.bleed(player, body, 3, 120);
-                }
+        cool(player, ItoKit.AWAKEN, ItoAwaken.BREAKER_COOL);
+        s.busyUntil = now(player) + ItoAwaken.CRASH + 3;
+        animate(player, "ito_breaker");
+        Vec3 feet = player.m_20182_();
+        LivingEntity aimed = target(player, ItoAwaken.BREAKER_REACH + 2.0, 0.12);
+        Vec3 spot = aimed != null ? aimed.m_20182_() : looked(player, ItoAwaken.BREAKER_REACH);
+        Vec3 way = flat(player);
+        if (Math.hypot(spot.f_82479_ - feet.f_82479_, spot.f_82481_ - feet.f_82481_) < ItoAwaken.BREAKER_LEAST) {
+            // never down on its own user: as far ahead as there is room for
+            Vec3 from = chest(player);
+            BlockHitResult wall = Hulls.clip(level, from, from.m_82549_(way.m_82490_(ItoAwaken.BREAKER_LEAST)), player);
+            Vec3 end = wall.m_82450_();
+            spot = new Vec3(end.f_82479_, aimed != null ? spot.f_82480_ : feet.f_82480_, end.f_82481_);
+        }
+        Vec3 under = ground(level, spot, 1.0, 3.0);
+        Vec3 at = under != null ? under : spot;
+        int seed = ++seeds;
+        fx(player, BREAKER, seed, feet, at.m_82546_(feet), 0, 0, ItoAwaken.BREAKER_RADIUS, ItoAwaken.CRASH);
+        sound(player, feet, ItoSounds.GROUND, 2.0F, 0.9F);
+        later(player, ItoAwaken.CRASH, () -> {
+            if (STATES.get(player.m_20148_()) == s) {
+                breaks(player, level, at, way);
             }
-        }
-        if (!s.awakened) {
-            return;
-        }
-        if (now >= s.awakenedUntil || !player.m_6084_() || !coated(player)) {
-            awakenOff(player, s);
-            return;
-        }
-        if (now % ItoAwaken.AGAIN == 0) {
-            fx(player, FIELD, 0, player.m_20182_(), Vec3.f_82478_, 1, 0, FEET, ItoAwaken.KEPT);
-        }
-        if (now < s.nextTentacle || s.tentacles >= ItoAwaken.TENTACLES) {
-            return;
-        }
-        s.taken.values().removeIf(t -> now - t > ItoAwaken.TENTACLE_REST);
-        LivingEntity best = null;
-        double bestDistance = Double.MAX_VALUE;
-        for (LivingEntity body : PikaMoves.foes(player, player.m_20182_(), ItoAwaken.TENTACLE_RANGE)) {
-            if (s.taken.containsKey(body.m_19879_()) || !hostile(player, body)) {
+        });
+    }
+
+    /** The breaker down at {@code at}: everyone it reaches struck and thrown outward, hardest at its heart, nobody through a wall. */
+    static void breaks(ServerPlayer player, ServerLevel level, Vec3 at, Vec3 way) {
+        Vec3 heart = at.m_82520_(0.0, 0.9, 0.0).m_82546_(way.m_82490_(0.4));
+        for (LivingEntity body : foes(player, heart, ItoAwaken.BREAKER_RADIUS)) {
+            Vec3 d = StyleCombat.middle(body).m_82546_(heart);
+            double off = Math.max(0.0, d.m_82553_() - body.m_20205_() * 0.5);
+            if (off > ItoAwaken.BREAKER_RADIUS || Hulls.clip(level, heart, StyleCombat.middle(body), player).m_6662_() == HitResult.Type.BLOCK) {
                 continue;
             }
-            double d = body.m_20280_(player);
-            if (d < bestDistance) {
-                bestDistance = d;
-                best = body;
-            }
+            cut(player, body, ItoAwaken.breakerDamage(off), outward(d, way).m_82490_(1.1).m_82520_(0.0, 0.6, 0.0), HIT_STRING, false);
+            com.hexhaki.gore.Gore.bleed(player, body, 2, 80);
         }
-        if (best == null) {
-            s.nextTentacle = now + 4;
-            return;
-        }
-        s.nextTentacle = now + ItoAwaken.TENTACLE_GAP;
-        s.taken.put(best.m_19879_(), now);
-        Vec3 tree = tree(level, best);
-        Vec3 root;
-        if (tree != null) {
-            root = tree;
-        } else {
-            Vec3 toward = player.m_20182_().m_82546_(best.m_20182_());
-            Vec3 flat = new Vec3(toward.f_82479_, 0, toward.f_82481_);
-            double far = Math.sqrt(flat.m_82556_());
-            flat = flat.m_82556_() < 1.0E-6 ? new Vec3(1, 0, 0) : flat.m_82541_();
-            // a near body's tentacle bursts out beside it, never under the user (it is massive)
-            double[] off = ItoAwaken.root(flat.f_82479_, flat.f_82481_, far, (best.m_19879_() & 1) == 0 ? 1 : -1);
-            Vec3 at = best.m_20182_().m_82520_(off[0], 0.0, off[1]);
-            Vec3 g = ground(level, at, 3.0, 8.0);
-            root = g != null ? g : at;
-        }
-        s.tentacles++;
-        fx(player, TENTACLE, best.m_19879_(), root, Vec3.f_82478_, tree != null ? 1 : 0, 0, ItoAwaken.LIFT_HEIGHT, ItoAwaken.tentacleLife());
-        sound(player, root, ItoSounds.GROUND, 1.2F, 1.3F);
-        LIVE.add(new Tentacle(player, s, level, best, root, now));
+        sound(player, heart, ItoSounds.BURST, 2.4F, 0.75F);
+        sound(player, heart, ItoSounds.SPIKE, 1.8F, 0.7F);
+        ConquerorAura.exploded(player, level, heart, ItoAwaken.BREAKER_RADIUS);
+        Impact.quake(level, heart, 30.0, 0.6F, 12);
     }
 
-    /** A body the Haki Awakening goes for: a monster, a mob after the user, or whoever last hurt the user. */
+    /** The flat unit way out from a burst's middle ({@code d} from there to a body), or the user's own way right at its middle. */
+    private static Vec3 outward(Vec3 d, Vec3 way) {
+        Vec3 out = new Vec3(d.f_82479_, 0.0, d.f_82481_);
+        return out.m_82556_() < 0.04 ? way : out.m_82541_();
+    }
+
+    /** A body the Soul fruit's homies go for (server/SoruMoves, server/BlockHomieServer): a monster, a mob after the user, or whoever last hurt the user. */
     static boolean hostile(ServerPlayer player, LivingEntity body) {
         if (body.m_6095_().m_20674_() == net.minecraft.world.entity.MobCategory.MONSTER) {
             return true;
@@ -1654,63 +1576,37 @@ public final class ItoMoves {
         return player.m_21188_() == body;
     }
 
+    /** As {@link PikaMoves#aimed}, never the user's own Black Knight. */
+    static LivingEntity target(ServerPlayer player, double range, double slack) {
+        LivingEntity body = PikaMoves.aimed(player, range, slack);
+        return body instanceof com.hexhaki.piece.ito.StringKnight knight && knight.weaver() == player ? null : body;
+    }
+
     /**
-     * The top of a tree trunk within {@link ItoAwaken#TREE_REACH} blocks round {@code body} (a log, wood, stem or hyphae: its name), the
-     * nearest; null: none (the tentacle comes out of the ground).
+     * The sixteen lances at work: wound behind their user, thrown two at a time where the user looks as each pair leaves, standing where they
+     * struck, letting go all at once. A lost fruit, a death or another world calls them off.
      */
-    static Vec3 tree(ServerLevel level, LivingEntity body) {
-        int fx = (int) Math.floor(body.m_20185_());
-        int fy = (int) Math.floor(body.m_20186_());
-        int fz = (int) Math.floor(body.m_20189_());
-        int reach = ItoAwaken.TREE_REACH;
-        double best = Double.MAX_VALUE;
-        int[] found = null;
-        for (int dx = -reach; dx <= reach; dx++) {
-            for (int dz = -reach; dz <= reach; dz++) {
-                int d2 = dx * dx + dz * dz;
-                if (d2 > reach * reach || d2 >= best) {
-                    continue;
-                }
-                for (int dy = -2; dy <= 6; dy++) {
-                    if (trunk(level, new net.minecraft.core.BlockPos(fx + dx, fy + dy, fz + dz))) {
-                        // up the trunk to its top
-                        int top = fy + dy;
-                        for (int k = 0; k < 12 && trunk(level, new net.minecraft.core.BlockPos(fx + dx, top + 1, fz + dz)); k++) {
-                            top++;
-                        }
-                        best = d2;
-                        found = new int[] {fx + dx, top, fz + dz};
-                        break;
-                    }
-                }
-            }
+    static final class Sixteen implements UoMoves.Live {
+        /** Where a lance ended, and the body it stands in (null: none). */
+        private record Stood(LivingEntity body, Vec3 at) {
         }
-        return found == null ? null : new Vec3(found[0] + 0.5, found[1] + 0.5, found[2] + 0.5);
-    }
 
-    static boolean trunk(ServerLevel level, net.minecraft.core.BlockPos pos) {
-        net.minecraft.resources.ResourceLocation name = net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKey(level.m_8055_(pos).m_60734_());
-        return name != null && ItoAwaken.trunk(name.m_135815_());
-    }
-
-    /** A tentacle at work: it grows to the body, impales it, lifts it into the sky, throws it away from the user and sinks back. */
-    static final class Tentacle implements UoMoves.Live {
         final ServerPlayer user;
         final State state;
         final ServerLevel level;
-        final LivingEntity body;
-        final Vec3 root;
         final long born;
-        Vec3 caught;
-        boolean thrown;
+        private final List<Stood> stood = new ArrayList<>();
 
-        Tentacle(ServerPlayer user, State state, ServerLevel level, LivingEntity body, Vec3 root, long born) {
+        Sixteen(ServerPlayer user, State state, long now) {
             this.user = user;
             this.state = state;
-            this.level = level;
-            this.body = body;
-            this.root = root;
-            this.born = born;
+            this.level = (ServerLevel) user.m_9236_();
+            this.born = now;
+            cool(user, ItoKit.AWAKEN, ItoAwaken.SIXTEEN_COOL);
+            state.busyUntil = now + ItoAwaken.WOVEN + ItoAwaken.THROWS * ItoAwaken.GAP + 2;
+            animate(user, "ito_sixteen");
+            fx(user, SIXTEEN, ++seeds, user.m_20182_(), Vec3.f_82478_, 0, 0, 0, ItoAwaken.BREAKS);
+            sound(user, chest(user), ItoSounds.WEAVE, 1.8F, 0.75F);
         }
 
         @Override
@@ -1718,45 +1614,120 @@ public final class ItoMoves {
             return level;
         }
 
+        void off() {
+            if (state.sixteen == this) {
+                state.sixteen = null;
+                fx(user, SIXTEEN, 0, user.m_20182_(), Vec3.f_82478_, 0, 0, 0, 0);
+            }
+        }
+
         @Override
         public boolean tick(long now) {
-            long age = now - born;
-            boolean done = age >= ItoAwaken.tentacleLife() || !user.m_6084_();
-            if (done) {
-                state.tentacles = Math.max(0, state.tentacles - 1);
+            if (state.sixteen != this) {
+                return true; // called off
+            }
+            if (!user.m_6084_() || user.m_9236_() != level || STATES.get(user.m_20148_()) != state) {
+                off();
                 return true;
             }
-            if (!body.m_6084_() || body.m_213877_()) {
-                return false; // the tentacle finishes (sinks back) on its own
+            int age = (int) (now - born);
+            for (int k = 0; k < ItoAwaken.LANCES; k += 2) {
+                if (age == ItoAwaken.leaves(k)) {
+                    pair(k);
+                }
             }
-            if (age == ItoAwaken.RISE) {
-                // the Haki-black tip impales it
-                // a boss (or a player lifted again and again by players: the shared hard-control ladder) is impaled, never lifted
-                caught = com.hexhaki.piece.boss.BossGuard.immovable(body) || !CrowdControl.allow(body, user, ItoAwaken.LIFT) ? null
-                    : body.m_20182_();
-                cut(user, body, ItoAwaken.TENTACLE_DAMAGE, Vec3.f_82478_, HIT_STRING, false);
-                com.hexhaki.gore.Gore.bleed(user, body, 4, 160);
-                sound(user, StyleCombat.middle(body), ItoSounds.SPIKE, 1.6F, 0.8F);
+            if (age < ItoAwaken.BREAKS) {
+                return false;
             }
-            if (caught != null && age > ItoAwaken.RISE && age <= ItoAwaken.RISE + ItoAwaken.LIFT) {
-                // lifted into the sky on the tentacle's tip
-                double up = ItoAwaken.LIFT_HEIGHT * ItoAwaken.lift(age);
-                body.m_6021_(caught.f_82479_, caught.f_82480_ + up, caught.f_82481_);
-                body.m_20256_(Vec3.f_82478_);
-                body.f_19789_ = 0.0F;
-                body.f_19864_ = true;
+            state.sixteen = null;
+            letGo();
+            return true;
+        }
+
+        /** Lances {@code k} and {@code k + 1} thrown at whoever the user looks at now, or where they look. */
+        private void pair(int k) {
+            LivingEntity body = target(user, ItoAwaken.RANGE, 0.06);
+            Vec3 eye = user.m_146892_();
+            Vec3 to = body != null ? StyleCombat.middle(body) : looked(user, ItoAwaken.RANGE);
+            Vec3 way = to.m_82546_(eye);
+            way = way.m_82556_() < 1.0E-6 ? user.m_20154_() : way.m_82541_();
+            Vec3 hull = body != null ? null : ShipStrikes.hull(user, eye, to, 0.6);
+            if (hull != null) {
+                to = hull;
+                ShipStrikes.sphere(user, hull, 1.0, 2.0F * ItoAwaken.PAIR_DAMAGE);
             }
-            if (caught != null && !thrown && age >= ItoAwaken.RISE + ItoAwaken.LIFT) {
-                // and thrown away from the user
-                thrown = true;
-                Vec3 away = body.m_20182_().m_82546_(user.m_20182_());
-                Vec3 flat = new Vec3(away.f_82479_, 0, away.f_82481_);
-                flat = flat.m_82556_() < 1.0E-6 ? new Vec3(1, 0, 0) : flat.m_82541_();
-                body.m_20256_(flat.m_82490_(2.2).m_82520_(0, 0.7, 0));
-                body.f_19864_ = true;
-                sound(user, StyleCombat.middle(body), ItoSounds.FLING, 1.4F, 0.9F);
+            Vec3 end = to;
+            int flight = ItoAwaken.flight(end.m_82554_(eye));
+            double[] seat = new double[3];
+            Vec3 face = flat(user);
+            for (int i = 0; i < 2; i++) {
+                ItoAwaken.seat(k + i, face.f_82479_, face.f_82481_, seat);
+                Vec3 from = user.m_20182_().m_82520_(seat[0], seat[1], seat[2]);
+                // each stands a little apart from the others, its point through what it struck
+                double side = (user.m_217043_().m_188500_() - 0.5) * (body != null ? body.m_20205_() * 0.7 : 1.3);
+                double high = (user.m_217043_().m_188500_() - 0.5) * (body != null ? body.m_20206_() * 0.6 : 0.7);
+                Vec3 on = end.m_82520_(-face.f_82481_ * side, high, face.f_82479_ * side);
+                Vec3 along = on.m_82546_(from);
+                along = along.m_82556_() < 1.0E-6 ? way : along.m_82541_();
+                Vec3 point = on.m_82549_(along.m_82490_(body != null ? 1.2 : 0.7));
+                stood.add(new Stood(body, point));
+                fx(user, LANCE, k + i, point, Vec3.f_82478_, body != null ? body.m_19879_() : -1, 0, 0, flight);
             }
-            return false;
+            sounds(user, eye, ItoSounds.SHOT, 1.1F, 0.7F + 0.03F * k, 1, 2);
+            lightning(user, eye.m_82549_(way.m_82490_(1.5)));
+            Vec3 last = way;
+            later(user, flight, () -> {
+                if (STATES.get(user.m_20148_()) != state) {
+                    return;
+                }
+                for (LivingEntity struck : PikaMoves.crossed(user, eye, end.m_82549_(last.m_82490_(0.6)), ItoAwaken.WIDE)) {
+                    if (struck instanceof com.hexhaki.piece.ito.StringKnight knight && knight.weaver() == user) {
+                        continue;
+                    }
+                    cut(user, struck, ItoAwaken.PAIR_DAMAGE, last.m_82490_(0.12), HIT_STRING, false);
+                    struck.m_7292_(new MobEffectInstance(MobEffects.f_19597_, 14, 1, false, false, false));
+                }
+                sounds(user, end, ItoSounds.SPIKE, 1.2F, 1.1F, 1, 3);
+            });
+        }
+
+        /** All of them letting go: each knot of lances standing together is one burst, the harder the more of them there are. */
+        private void letGo() {
+            List<Vec3> middles = new ArrayList<>();
+            List<Integer> many = new ArrayList<>();
+            for (Stood one : stood) {
+                Vec3 at = one.body != null && one.body.m_6084_() && one.body.m_9236_() == level ? StyleCombat.middle(one.body) : one.at;
+                int into = -1;
+                for (int i = 0; i < middles.size() && into < 0; i++) {
+                    into = middles.get(i).m_82554_(at) <= ItoAwaken.TOGETHER ? i : -1;
+                }
+                if (into < 0) {
+                    middles.add(at);
+                    many.add(1);
+                } else {
+                    int n = many.get(into);
+                    middles.set(into, middles.get(into).m_82490_(n).m_82549_(at).m_82490_(1.0 / (n + 1)));
+                    many.set(into, n + 1);
+                }
+            }
+            for (int i = 0; i < middles.size(); i++) {
+                Vec3 at = middles.get(i);
+                int n = many.get(i);
+                double radius = ItoAwaken.breakRadius(n);
+                for (LivingEntity body : foes(user, at, radius)) {
+                    Vec3 d = StyleCombat.middle(body).m_82546_(at);
+                    if (d.m_82553_() - body.m_20205_() * 0.5 <= radius) {
+                        cut(user, body, ItoAwaken.BREAK_DAMAGE * n, outward(d, flat(user)).m_82490_(0.3 + 0.05 * n).m_82520_(0.0, 0.2 + 0.025 * n, 0.0), HIT_STRING, false);
+                        com.hexhaki.gore.Gore.bleed(user, body, 2, 80);
+                    }
+                }
+                fx(user, SCATTER, ++seeds, at, Vec3.f_82478_, SCATTER_STAR, 0, radius, 0);
+                sounds(user, at, ItoSounds.BURST, 2.0F, 0.85F, 2, 3);
+                ConquerorAura.exploded(user, level, at, radius);
+                if (i == 0) {
+                    Impact.quake(level, at, 26.0, 0.3F + 0.02F * n, 10);
+                }
+            }
         }
     }
 
@@ -1899,9 +1870,6 @@ public final class ItoMoves {
         if (s.cageUntil >= 0) {
             cageTick(player, s, now);
         }
-        if (s.fieldUntil >= 0 || s.awakened) {
-            awakenTick(player, s, now);
-        }
         if (s.skyUntil >= 0) {
             skyTick(player, s, now);
         } else if (s.skyFall) {
@@ -1931,8 +1899,9 @@ public final class ItoMoves {
             knightBurst(player, s.knight);
         }
         cageEnd(player, s);
-        fieldEnd(player, s);
-        awakenOff(player, s);
+        if (s.sixteen != null) {
+            s.sixteen.off();
+        }
         STATES.remove(player.m_20148_());
     }
 

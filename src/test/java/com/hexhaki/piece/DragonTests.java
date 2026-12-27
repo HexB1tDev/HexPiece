@@ -414,7 +414,7 @@ public final class DragonTests {
     /**
      * 3.3.7: the Ito fruit's strings at their busiest stay within a phone's budget: everything one user can have on screen at once (the
      * Birdcage round them, a burst of bullets, a lash, Overheat, Parasite, the web, hits, a sky step, stitches, the knight's light, and
-     * the Awakening: 3.5.0 the string ground and spikes bare or the tentacles coated, one key), coated and not; every vertex finite; the cage closes from 40 to 10 over 45 seconds; a
+     * the Awakening: the breaker bare or the sixteen lances coated, one key), coated and not; every vertex finite; the cage closes from 40 to 10 over 45 seconds; a
      * string ends in a sharp point, never a square end.
      */
     static void itoStrings() {
@@ -443,14 +443,6 @@ public final class DragonTests {
                         Math.min(1.0, age / 20.0), Math.min(1.0, close / 100.0), 1.0, c);
                     com.hexhaki.piece.ito.Silk.whip(sink, -0.36, -0.25, 1.0, 0, 0, 1, 40, 1.0, age % 20, 8, c, 3, false);
                 }
-                if (!c) {
-                    // the Awakening is one key: the woven ground and its spikes bare, the tentacles with Armament (below)
-                    com.hexhaki.piece.ito.Silk.ground(sink, 0, -1.6, 0, com.hexhaki.piece.ito.ItoAwaken.FIELD_RADIUS, null, age + 20,
-                        com.hexhaki.piece.ito.ItoAwaken.FIELD_TICKS, c, 3);
-                    for (int k = 0; k < 6; k++) {
-                        com.hexhaki.piece.ito.Silk.spike(sink, -5 + 2 * k, -1.6, 6, com.hexhaki.piece.ito.ItoAwaken.SPIKE_HEIGHT, (age + k * 3) % 16, c, k);
-                    }
-                }
                 // (held, one leaves the finger every eight ticks)
                 for (int k = 0; k < 3; k++) {
                     com.hexhaki.piece.ito.Silk.bullet(sink, -0.3, -0.3, 1 + 2.4 * ((age + k * 8) % 24), 0, 0, 1, age, c, k);
@@ -468,11 +460,20 @@ public final class DragonTests {
                     com.hexhaki.piece.ito.Silk.five(sink, -0.36, 0.8, 0.5, 0, 0, 1, new double[] {22, 21, 22, 18, 22}, age, c, 5);
                 }
                 com.hexhaki.piece.ito.Silk.threads(sink, 1.5, -1.6, 3, 1.8, age, c, 2);
-                if (c) {
-                    // the Haki Awakening: its string round the feet and three tentacles at once, one out of a tree
-                    com.hexhaki.piece.ito.Silk.ground(sink, 0, -1.6, 0, 6.0, null, age + 20, 6000, c, 3);
-                    for (int k = 0; k < com.hexhaki.piece.ito.ItoAwaken.TENTACLES; k++) {
-                        com.hexhaki.piece.ito.ItoArt.tentacle(sink, -6 + 6 * k, -1.6 + (k == 2 ? 5 : 0), 10, -6 + 6 * k, 6, 14, age, k == 2, k);
+                // the Awakening is one key: the breaker bare, the sixteen lances with Armament
+                if (!c) {
+                    com.hexhaki.piece.ito.Loom.breaker(sink, 0, -1.6, 0, 0, 0, 12, com.hexhaki.piece.ito.ItoAwaken.BREAKER_RADIUS, age, false, 3);
+                } else {
+                    double[] seat = new double[3];
+                    for (int k = 0; k < com.hexhaki.piece.ito.ItoAwaken.LANCES; k++) {
+                        com.hexhaki.piece.ito.ItoAwaken.seat(k, 0, 1, seat);
+                        double since = age - com.hexhaki.piece.ito.ItoAwaken.leaves(k);
+                        if (since < 0) {
+                            com.hexhaki.piece.ito.Loom.lance(sink, seat[0], seat[1] - 1.6, seat[2], 0, 0, 1, com.hexhaki.piece.ito.ItoAwaken.LENGTH,
+                                com.hexhaki.piece.ito.ItoAwaken.wound(k, age), age, 1.0, 0.5, k);
+                        } else {
+                            com.hexhaki.piece.ito.Loom.thrown(sink, seat[0], seat[1] - 1.6, seat[2], 0.1 * k, 0, 12, com.hexhaki.piece.ito.ItoAwaken.LENGTH, since, 3, 1.0, k);
+                        }
                     }
                 }
                 for (int k = 0; k < 4; k++) {
@@ -510,26 +511,6 @@ public final class DragonTests {
         com.hexhaki.piece.ito.ItoArt.line(tip, 0, 0, 5, 0, 0, 9, 0.05, false, 1.0, 1.0, 1.0, 6);
         Check.that(Math.abs(last[3] - last[6]) < 1.0E-9 && Math.abs(last[4] - last[7]) < 1.0E-9 && Math.abs(last[5] - last[8]) < 1.0E-9,
             "a string ends in a point, not a square end");
-        // 3.5.1: the tentacle is massive (a giant rope, not a lattice): its widest point well over a block across; and it never bursts
-        // out under the user: toward them only while they are far, beside a near body otherwise
-        double[] box = {Double.MAX_VALUE, -Double.MAX_VALUE};
-        com.hexhaki.piece.dragon.FireMesh.Sink foot = (xyz, argb) -> {
-            for (int v = 0; v < 4; v++) {
-                if (xyz[v * 3 + 1] > -1.6 && xyz[v * 3 + 1] < 0.0) {
-                    box[0] = Math.min(box[0], xyz[v * 3]);
-                    box[1] = Math.max(box[1], xyz[v * 3]);
-                }
-            }
-        };
-        com.hexhaki.piece.ito.ItoArt.tentacle(foot, 0, -1.6, 10, 0, 6, 14, 20, false, 0);
-        Check.that(box[1] - box[0] > 1.5, "the tentacle is massive at its foot: " + (box[1] - box[0]));
-        double[] far = com.hexhaki.piece.ito.ItoAwaken.root(1, 0, 12, 1);
-        double[] near = com.hexhaki.piece.ito.ItoAwaken.root(1, 0, 4, 1);
-        Check.that(Math.abs(far[0] - com.hexhaki.piece.ito.ItoAwaken.GROUND_ROOT) < 1.0E-9 && Math.abs(far[1]) < 1.0E-9,
-            "a far user's tentacle bursts out between them and the body");
-        Check.that(Math.hypot(near[0] - 4, near[1]) >= com.hexhaki.piece.ito.ItoAwaken.GROUND_ROOT
-            && Math.abs(Math.hypot(near[0], near[1]) - com.hexhaki.piece.ito.ItoAwaken.GROUND_ROOT) < 1.0E-9,
-            "a near body's tentacle bursts out beside it, never under the user");
     }
 
     static void hieIce() {

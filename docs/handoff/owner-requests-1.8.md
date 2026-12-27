@@ -218,3 +218,8 @@ Done:
   clock for the server, the clips of tools/magu_anims.py and the hand's track HandMoves.MEIGO): the arm in slabs of crust round its elbow, the
   fist through them, the burst. server/MaguMoves.meigo, lunge, through, bursts; client/magu/MaguFx.Arm. tools/dev/moves.sh LavaShots meigo and
   ownmeigo draw it.
+- 6 (1.9.3): the Ito Awakening made again, both stages. The string ground, its spikes, the circle round the feet and the tentacles are removed with
+  their code, clip and hand. ito/ItoAwaken (numbers and pure curves: head, tail, breaker, seat, leaves, wound), ito/Loom (breaker, lance, thrown,
+  leash, star), server/ItoMoves (breaker, breaks, Sixteen), client/ito/ItoFx (Breaker, Sixteen), clips ito_breaker and ito_sixteen
+  (tools/ito_anims.py). tools/dev/moves.sh SilkShots breaker and sixteenC draw them ("own" and "game" before the name: first person, the game's
+  third person). ItoMoves.hostile stays: the Soul fruit's homies use it.

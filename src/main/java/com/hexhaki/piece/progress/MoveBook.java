@@ -138,7 +138,7 @@ public final class MoveBook {
         move("ito_web", Weight.UTILITY, 15);
         move("ito_knight", Weight.HEAVY, 45);
         move("ito_cage", Weight.ULTIMATE, 120);
-        charged("ito_awaken", Weight.AWAKENING, 75, 600, false);
+        charged("ito_awaken", Weight.AWAKENING, 45, 900, false);
         // Mochi
         charged("mochi_yaki", Weight.SIGNATURE, 10, 160, true);
         move("mochi_muddle", Weight.SIGNATURE, 13);

@@ -365,7 +365,6 @@ public final class BattleTests {
             {"server/PhoenixMoves.java", "!CrowdControl.allow(body, player, ticks)", "dragged by Blue Flames, spiralled up by the tornado"},
             {"server/PhoenixMoves.java", "return CrowdControl.allow(target, player, ticks);", "locked into Majestic Kick"},
             {"server/ItoMoves.java", "!CrowdControl.allow(target, player, PARASITE_TICKS)", "puppeted by Parasite"},
-            {"server/ItoMoves.java", "!CrowdControl.allow(body, user, ItoAwaken.LIFT)", "lifted by the awakening's tentacles"},
             {"server/ItoMoves.java", "CrowdControl.hard(body, player, WEB_BIND)", "wrapped in the thrown web"},
             {"server/NikaPistol.java", "!CrowdControl.allow(target, player,", "pinned by Dawn Pistol"},
         };

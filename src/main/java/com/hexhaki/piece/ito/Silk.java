@@ -25,8 +25,7 @@ import com.hexhaki.piece.mera.FlameArt;
 
 /**
  * What the String fruit's moves are made of, over the plain strings of {@link ItoArt}: cuts in the air with a keen edge, cord laid of
- * twisted plies, balls of wound thread, coils that close round a body, cut ends that spring back and curl, lances of thread, and ground
- * turned to woven string. Everything is relative to the eye, only what faces it is made, and what is far is made coarser.
+ * twisted plies, balls of wound thread, coils that close round a body, and cut ends that spring back and curl. Everything is relative to the eye, only what faces it is made, and what is far is made coarser.
  */
 public final class Silk {
     private Silk() {
@@ -108,7 +107,7 @@ public final class Silk {
     private static final Across BX = new Across();
 
     /** A string in {@code c}'s colours through the points given since ItoArt.begin. */
-    private static void strand(FireMesh.Sink sink, double width, int[] c, double alpha, boolean thin) {
+    static void strand(FireMesh.Sink sink, double width, int[] c, double alpha, boolean thin) {
         ItoArt.tint = c == WHITE || c == COAT ? null : c;
         ItoArt.within = Math.max(ItoArt.NEAR, width * 40.0);
         if (thin) {
@@ -271,7 +270,7 @@ public final class Silk {
     private static final double[] FACE = new double[(STATIONS + 1) * (SIDES + 1)];
     private static final double[] TONE = new double[(STATIONS + 1) * (SIDES + 1)];
 
-    private static void at(int j, double x, double y, double z, double r) {
+    static void at(int j, double x, double y, double z, double r) {
         P[j * 3] = x;
         P[j * 3 + 1] = y;
         P[j * 3 + 2] = z;
@@ -328,7 +327,7 @@ public final class Silk {
      * turning with {@code spin}: each ply is round, bright where it faces the eye and dark in the groove beside its neighbour. {@code low}
      * and {@code high} are the tones of {@code of} it runs between.
      */
-    private static void cord(FireMesh.Sink sink, int n, int plies, double turns, double spin, Matter of, double low, double high, double alpha) {
+    static void cord(FireMesh.Sink sink, int n, int plies, double turns, double spin, Matter of, double low, double high, double alpha) {
         if (alpha < 0.02) {
             return;
         }
@@ -1220,129 +1219,4 @@ public final class Silk {
 
     /** How many strings fan out from the crown of the cage to be. */
     private static final int CROWN = 16;
-
-    // ------------------------------------------------------------------------------------------------------ M: the ground of string
-
-    /** The woven ground: how many corners round it and out from its middle its height is asked at. */
-    public static final int GROUND_ROUND = 72;
-    public static final int GROUND_OUT = 10;
-    private static final double[] G = new double[(GROUND_ROUND + 1) * (GROUND_OUT + 1) * 3];
-    private static final int[] GC = new int[(GROUND_ROUND + 1) * (GROUND_OUT + 1)];
-
-    /** How far out ring {@code j} of the woven ground lies (a share of its radius). */
-    public static double groundRing(int j) {
-        return j == GROUND_OUT ? 1.0 : 0.965 * Math.pow(j / (GROUND_OUT - 1.0), 0.85);
-    }
-
-    /** The way (radians) of corner {@code i} on ring {@code j}: the threads run out from the middle in a slow curl. */
-    public static double groundWay(int i, int j) {
-        return TURN * i / GROUND_ROUND + 0.75 * groundRing(j);
-    }
-
-    /**
-     * The ground round (x, y, z) turned to string, {@code radius} across: laid threads running out from the middle in a slow curl, whole
-     * strands of them light and dark, over the ground's own steps ({@code heights}: corner by corner, ring by ring, over y; null: flat);
-     * swells roll out through it, its edge frays into loose ends that stir.
-     */
-    public static void ground(FireMesh.Sink sink, double x, double y, double z, double radius, double[] heights, double age, double life, boolean coat, int seed) {
-        if (age < 0.0 || age > life) {
-            return;
-        }
-        double grown = ease(age / 14.0);
-        double sunk = smooth((age - life + 20.0) / 20.0);
-        double shown = radius * grown;
-        Matter of = thread(coat);
-        double el = Math.sqrt(x * x + y * y + z * z);
-        int by = el > radius * 5.0 ? 2 : 1;
-        double alpha = 1.0 - sunk;
-        for (int j = 0; j <= GROUND_OUT; j++) {
-            double r = shown * groundRing(j);
-            for (int i = 0; i <= GROUND_ROUND; i++) {
-                double a = groundWay(i, j);
-                int at = j * (GROUND_ROUND + 1) + i;
-                double swell = Math.sin(r * 0.95 - age * 0.32 + 1.6 * Math.sin(a * 2.0 + seed)) * 0.5 + 0.5;
-                double edge = j == GROUND_OUT ? 0.0 : 1.0;
-                double lift = 0.05 + (0.22 * swell * swell + 0.35 * Math.exp(-Math.pow(r - shown * 0.92, 2.0) * 0.5) * (1.0 - grown)) * edge - 0.3 * sunk;
-                double h = heights == null ? 0.0 : heights[(i % GROUND_ROUND) * (GROUND_OUT + 1) + j];
-                G[at * 3] = x + Math.cos(a) * r;
-                G[at * 3 + 1] = y + h + lift;
-                G[at * 3 + 2] = z + Math.sin(a) * r;
-                // whole strands lie light and dark by turns, and the swells catch the light
-                double strand = (i & 1) == 0 ? 1.4 : -1.5;
-                double tone = 4.7 + strand * (0.55 + 0.45 * Math.min(1.0, r / 3.0)) + 1.6 * (swell - 0.4) + 0.7 * (rnd(seed, i % GROUND_ROUND) - 0.5);
-                GC[at] = of.light(tone, alpha * (j == GROUND_OUT ? 0.0 : 1.0));
-            }
-        }
-        for (int j = 0; j < GROUND_OUT; j += 1) {
-            for (int i = 0; i < GROUND_ROUND; i += by) {
-                int a = j * (GROUND_ROUND + 1) + i;
-                int b = a + by;
-                int c = a + GROUND_ROUND + 1;
-                int d = b + GROUND_ROUND + 1;
-                FireMesh.quad(sink, G[a * 3], G[a * 3 + 1], G[a * 3 + 2], GC[a], G[b * 3], G[b * 3 + 1], G[b * 3 + 2], GC[b], G[d * 3], G[d * 3 + 1], G[d * 3 + 2], GC[d], G[c * 3], G[c * 3 + 1],
-                    G[c * 3 + 2], GC[c]);
-            }
-        }
-        // single threads standing off it, following its curl, and running on past its edge as loose ends
-        int[] col = colours(coat);
-        int loose = count(GROUND_ROUND / 2, 12);
-        for (int k = 0; k < loose; k++) {
-            int i = (int) ((k + 0.5) * GROUND_ROUND / loose) % GROUND_ROUND;
-            double end = 0.35 + 0.65 * rnd(seed, 200 + k);
-            ItoArt.begin();
-            for (int j = 2; j < GROUND_OUT; j++) {
-                int at = j * (GROUND_ROUND + 1) + i;
-                ItoArt.point(G[at * 3], G[at * 3 + 1] + 0.07, G[at * 3 + 2], 0.95);
-            }
-            int at = GROUND_OUT * (GROUND_ROUND + 1) + i;
-            double a = groundWay(i, GROUND_OUT);
-            double stir = Math.sin(age * 0.19 + k * 2.1);
-            for (int q = 1; q <= 3; q++) {
-                double r = shown + end * 1.6 * q / 3.0 * grown;
-                double b = a + 0.05 * stir * q;
-                ItoArt.point(x + Math.cos(b) * r, G[at * 3 + 1] + 0.1 + 0.16 * q * q * (0.4 + 0.3 * stir) * end, z + Math.sin(b) * r, 0.95 - 0.2 * q);
-            }
-            strand(sink, 0.1, col, alpha, true);
-        }
-        if (age < 16.0) {
-            light(coat).front(sink, x, y + 0.5, z, 0.0, 1.0, 0.0, radius * (0.1 + 1.0 * ease(age / 15.0)), radius * 0.12, 0.5, 0.85 * (1.0 - smooth(age / 16.0)), age, seed);
-        }
-    }
-
-    /**
-     * A thicket of string shooting up out of the ground at (x, y, z): one tall lance of twisted plies and smaller ones leaning out round
-     * it, {@code height} high at the most ({@link ItoAwaken#spike}); torn thread flies as it breaks through.
-     */
-    public static void spike(FireMesh.Sink sink, double x, double y, double z, double height, double age, boolean coat, int seed) {
-        double up = ItoAwaken.spike(age);
-        if (up < 0.01) {
-            return;
-        }
-        double fade = 1.0 - smooth((age - ItoAwaken.SPIKE_LIFE + 3.0) / 3.0);
-        double el = Math.sqrt(x * x + y * y + z * z);
-        int around = el > 14.0 ? 3 : 4;
-        for (int k = 0; k <= around; k++) {
-            boolean main = k == 0;
-            double late = main ? up : ItoAwaken.spike(Math.max(0.0, age - 0.3 * k));
-            double a = seed + TURN * k / around + 0.5 * rnd(seed, k);
-            double off = main ? 0.0 : 0.42 + 0.3 * rnd(seed, 10 + k);
-            double lean = main ? 0.06 : 0.28 + 0.24 * rnd(seed, 20 + k);
-            double tall = height * (main ? 1.0 : 0.38 + 0.28 * rnd(seed, 30 + k)) * late;
-            if (tall < 0.05) {
-                continue;
-            }
-            int n = main ? 8 : 5;
-            for (int j = 0; j <= n; j++) {
-                double f = j / (double) n;
-                double out = off + lean * tall * f;
-                at(j, x + Math.cos(a) * out, y - 0.25 + (tall + 0.25) * f, z + Math.sin(a) * out, (main ? 0.36 : 0.23) * Math.pow(1.0 - f, 0.8) + 0.004);
-            }
-            cord(sink, n, main && el < 14.0 ? 3 : 2, main ? 1.6 : 1.1, seed + k, thread(coat), coat ? 0.4 : 1.4, 8.0, fade);
-        }
-        light(coat).flare(sink, x, y + height * up, z, 0.8, 6.4, 0.8 * (1.0 - smooth((age - 2.0) / 4.0)));
-        if (el < 18.0) {
-            light(coat).front(sink, x, y + 0.2, z, 0.0, 1.0, 0.0, 0.4 + 1.7 * ease(age / 8.0), 0.45, -0.6, 0.8 * (1.0 - smooth(age / 8.0)), age, seed);
-        }
-        fray(sink, x, y + 0.4, z, 0.0, 1.0, 0.0, 0.5, 2.0, age, 14.0, el > 14.0 ? 4 : 7, colours(coat), 0.07, seed + 8);
-    }
 }

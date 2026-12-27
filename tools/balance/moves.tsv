@@ -60,7 +60,7 @@ Ito	Parasite	C	HEAVY	0	0	22	puppet	puppeted 5 s (ladder)	-	control only
 Ito	Spider's Web	V	UTIL	0	0	15	web	held (ladder)	-	-
 Ito	Black Knight	B	HEAVY	40	8	45	summon	-	-	a knight that fights for 30 s; summon hits carry no Haki
 Ito	Birdcage	N hold	ULT	34	5	120	cage	caged	-	the cage closes over 45 s
-Ito	Awakening	M	ULT	40	8	75	field	-	-	spikes and tentacles over the field's life
+Ito	Awakening	M	ULT	28	9	45	40 aimed	thrown	-	the sixteen lances with Armament; without it a wave of 16 at its heart, 24 s
 Mochi	Grilled Mochi	Z hold	SIG	10	1	10	projectile	-	flight	-
 Mochi	Mochi Muddle	X	SIG	7	1	13	round	stuck	-	-
 Mochi	Lotus Mochi Combo	C	HEAVY	21	3	18	grab	grabbed (ladder)	-	-

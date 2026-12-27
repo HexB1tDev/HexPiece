@@ -913,7 +913,6 @@ public final class BossTests {
         {"server/PhoenixMoves.java", "static boolean lock(", "locked into Majestic Kick"},
         {"server/PhoenixMoves.java", "static void place(LivingEntity body", "carried by a phoenix's hold"},
         {"server/ItoMoves.java", "static void parasite(", "puppeted by Parasite"},
-        {"server/ItoMoves.java", "caught = com.hexhaki.piece.boss.BossGuard", "lifted by the awakening's tentacles"},
         {"server/ItoMoves.java", "static void bind(", "wrapped in the thrown web"},
         {"server/WillGates.java", "void swallow()", "taken through a gate"},
         {"server/IronFist.java", "static void uppercut(", "flown up by Blue Hole"},

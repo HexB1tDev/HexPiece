@@ -44,8 +44,8 @@ public final class ItoKit extends FruitKit {
         "Held, strings pour into the sky, the cage growing up to 40 blocks across. Let go, the Birdcage stands: no one gets"
             + " out, and its strings cut. Again: it slowly closes on everyone inside.");
     public static final FruitMove AWAKEN = new FruitMove("Awakening", "[M]", 0, "ito_awaken",
-        "The ground round its user turns to string: spikes impale whoever stands on it. With Armament on, a toggle: Haki-tipped"
-            + " tentacles of string rise and hunt every hostile near.");
+        "The ground rears up as a great wave of string and crashes down on the spot in sight. With Armament on: sixteen Haki-black"
+            + " lances fan out like wings and are thrown in pairs, wherever their user looks, then all burst at once.");
     public static final FruitMove SKY = new FruitMove("Sky Road", "passive", 0, null,
         "A double jump in the air throws a string into the clouds. The movement keys swing from string to string, sprint swings"
             + " faster, and letting go carries the speed on.");

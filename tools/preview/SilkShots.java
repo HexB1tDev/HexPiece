@@ -10,13 +10,14 @@
  */
 import com.hexhaki.piece.ito.ItoArt;
 import com.hexhaki.piece.ito.ItoAwaken;
+import com.hexhaki.piece.ito.Loom;
 import com.hexhaki.piece.ito.Silk;
 import com.hexhaki.piece.server.ItoMoves;
 
 /**
  * The String fruit's moves whole ({@link MoveScene}): {@code SilkShots MOVE OUT/ WxH FROM-TO:STEP}, MOVE one of slash, back, bullet, five,
- * heat, whip, puppet, fling, web, thrown, knight, burst, pour, cage, shut, ground, tentacle; a c at the end coats it, "own" before it is
- * one's own first person.
+ * heat, whip, puppet, fling, web, thrown, knight, burst, pour, cage, shut, breaker, sixteen; a c at the end coats it, "own" before it is
+ * one's own first person, "game" the game's third person.
  */
 public final class SilkShots extends MoveScene {
     public static void main(String[] args) throws Exception {
@@ -34,7 +35,7 @@ public final class SilkShots extends MoveScene {
     }
 
     private static String plain(String move) {
-        String m = move.startsWith("own") ? move.substring(3) : move;
+        String m = move.startsWith("own") ? move.substring(3) : move.startsWith("game") ? move.substring(4) : move;
         return m.endsWith("C") ? m.substring(0, m.length() - 1) : m;
     }
 
@@ -113,19 +114,35 @@ public final class SilkShots extends MoveScene {
                 this.clip = "ito_cage_cast";
                 this.somebody(5.0, 8.0, "marine_1", 180.0);
             }
-            case "ground" -> {
-                this.view(-11.0, 7.0, -9.5, 0.6, 0.6, 1.5, 60);
-                this.clip = "ito_awaken";
-                double[][] at = {{4.0, 5.0}, {-4.6, 3.6}, {1.0, 9.0}};
+            case "breaker" -> {
+                // the game's own camera, behind their shoulder
+                this.view(-7.5, 3.6, -8.5, 0.4, 3.0, 5.5, 70);
+                this.clip = "ito_breaker";
+                double[][] at = {{0.3, 12.0}, {-2.6, 13.6}, {3.2, 10.6}};
                 for (int k = 0; k < 3; k++) {
-                    People.Body b = this.somebody(at[k][0], at[k][1], "marine_" + (k + 1), 180.0);
-                    thrown(b, at[k][0] * 0.1, at[k][1] * 0.1, t - 16 - k * 4, 0.12, 0.9);
+                    double dx = at[k][0];
+                    double dz = at[k][1] - 11.6;
+                    double l = Math.max(0.3, Math.hypot(dx, dz));
+                    thrown(this.somebody(at[k][0], at[k][1], "marine_" + (k + 1), 180.0), dx / l, dz / l, t - ItoAwaken.CRASH, 0.8, 0.55);
                 }
+            }
+            case "sixteen" -> {
+                this.view(-5.4, 3.0, -6.2, 0.5, 1.9, 6.5, 66);
+                this.clip = "ito_sixteen";
+                People.Body b = this.somebody(FOE[0], FOE[1], "marine_1", 180.0);
+                b.z += 0.16 * Math.max(0, Math.min(8, (t - ItoAwaken.WOVEN - 3) / 2));
+                thrown(b, 0.05, 1, t - ItoAwaken.BREAKS, 0.95, 0.55);
             }
             default -> {
                 this.view(-9.0, 4.0, -6.0, 0.0, 3.0, 5.0, 64);
-                this.clip = "ito_awaken";
+                this.clip = "ito_breaker";
             }
+        }
+        if (move.startsWith("game")) {
+            // the third person as the game has it: four blocks behind the eye, looking a little down
+            this.eye = new double[] {0.0, 2.45, -3.9};
+            this.at = new double[] {0.0, 0.8, 4.0};
+            this.wide = 70.0;
         }
         if (move.startsWith("own")) {
             this.gone = true;
@@ -218,15 +235,49 @@ public final class SilkShots extends MoveScene {
                 Silk.pour(this.sink, h[0], h[1], h[2], ex, r + ey, ez, r, t, coat, 7);
             }
             case "cage" -> ItoArt.cage(this.sink, ex, ey, ez, 22.0, Math.min(1.0, t / ItoArt.CAGE_SPREAD), 0.0, 1.0, coat);
-            case "ground" -> {
-                Silk.ground(this.sink, ex, ey, ez, ItoAwaken.FIELD_RADIUS, null, t - 6, 100, coat, 7);
-                double[][] at = {{4.0, 5.0}, {-4.6, 3.6}, {1.0, 9.0}};
-                for (int k = 0; k < 3; k++) {
-                    Silk.spike(this.sink, at[k][0] + ex, ey, at[k][1] + ez, ItoAwaken.SPIKE_HEIGHT, t - 16 - k * 4, coat, 7 + k);
-                }
-            }
+            case "breaker" -> Loom.breaker(this.sink, ex, ey, ez + (own ? 2.4 : 0.0), 0.2, 0.0, own ? 9.6 : 12.0, ItoAwaken.BREAKER_RADIUS, t, coat, 7);
+            case "sixteen" -> this.sixteen(t, own);
             default -> {
             }
         }
+    }
+
+    /** Whom the sixteen are thrown at. */
+    private static final double[] FOE = {0.2, 11.0};
+
+    /** The sixteen lances {@code t} ticks in, as client/ito/ItoFx draws them, at one foe. */
+    private void sixteen(int t, boolean own) {
+        double[] seat = new double[3];
+        java.util.Random random = new java.util.Random(4);
+        double left = 1.0 - Math.max(0.0, Math.min(1.0, (t - ItoAwaken.BREAKS) / 4.0));
+        double on = own ? 2.8 : 0.0;
+        for (int k = 0; k < ItoAwaken.LANCES; k++) {
+            ItoAwaken.seat(k, 0, 1, seat);
+            double x = seat[0] - this.eye[0];
+            double y = seat[1] - this.eye[1];
+            double z = seat[2] + on - this.eye[2];
+            double tx = FOE[0] + (random.nextDouble() - 0.5) * 0.45;
+            double ty = 1.0 + (random.nextDouble() - 0.5) * 1.0;
+            double since = t - ItoAwaken.leaves(k);
+            if (since < 0) {
+                double grown = ItoAwaken.wound(k, t);
+                double wx = -seat[0];
+                double wy = 1.62 - seat[1];
+                double wz = ItoAwaken.MEET - seat[2] - on;
+                double wl = Math.sqrt(wx * wx + wy * wy + wz * wz);
+                wx /= wl;
+                wy /= wl;
+                wz /= wl;
+                Loom.lance(this.sink, x, y, z, wx, wy, wz, ItoAwaken.LENGTH, grown, t * 0.5, left, Math.max(0.0, 1.0 - Math.abs(since + 1.0) / 2.0), 7 + k);
+                if (!own && grown > 0.03) {
+                    double[] h = this.user.parts[k % 2 == 0 ? 2 : 3].at((k % 2 == 0 ? -0.5 : 0.5) / 16, 9.6 / 16, 0.0);
+                    Loom.leash(this.sink, h[0] - this.eye[0], h[1] - this.eye[1], h[2] - this.eye[2], x - wx * ItoAwaken.LENGTH, y - wy * ItoAwaken.LENGTH, z - wz * ItoAwaken.LENGTH, 0.8 * grown * left, t, k);
+                }
+            } else if (left > 0.0) {
+                double drift = this.others.get(0).z - FOE[1];
+                Loom.thrown(this.sink, x, y, z, tx - this.eye[0], ty - this.eye[1], FOE[1] + 1.2 + (t < ItoAwaken.BREAKS ? drift : 1.28) - this.eye[2], ItoAwaken.LENGTH, since, ItoAwaken.flight(11.0), left, 7 + k);
+            }
+        }
+        Loom.star(this.sink, FOE[0] - this.eye[0], 1.0 - this.eye[1], FOE[1] + 1.28 - this.eye[2], ItoAwaken.breakRadius(16), t - ItoAwaken.BREAKS, 9);
     }
 }

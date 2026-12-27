@@ -161,9 +161,26 @@ public final class HandMoves {
     /** Black Knight: the hand held out low (2), drawn up as if lifting somebody by their strings (9 to 11), let down. */
     static final double[][] LIFTED = {{0, 0, 0, 0, 0, 0, 0}, {2, 0.06, -0.1, -0.14, -20, -4, 0}, {9, 0.04, 0.2, -0.1, 30, 0, 0}, {11, 0.04, 0.23, -0.09, 34, 0, 0},
         {16, 0, 0, 0, 0, 0, 0}};
-    /** The Awakening: the hand spread low (3), dragged up out to the side (9), held, let down. */
-    static final double[][] DRAGGED = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.04, -0.14, -0.18, -30, -4, 0}, {5, 0.04, -0.13, -0.18, -28, -4, 0}, {9, 0.18, 0.2, -0.08, 30, -18, -12},
-        {17, 0.18, 0.21, -0.08, 32, -18, -12}, {24, 0, 0, 0, 0, 0, 0}};
+    /** The Awakening's breaker: the hand hauled up from low (2) to over the head (7), hung there, thrown down with the wave (11), held, let down. */
+    static final double[][] BREAKER = {{0, 0, 0, 0, 0, 0, 0}, {2, 0.05, -0.1, -0.1, -24, -4, 0}, {7, 0.03, 0.3, -0.04, 46, 0, 0}, {8, 0.03, 0.32, -0.03, 49, 0, 0},
+        {11, -0.05, -0.06, -0.36, -16, 6, 0}, {15, -0.05, -0.07, -0.32, -14, 6, 0}, {24, 0, 0, 0, 0, 0, 0}};
+    /** Its sixteen lances: the hand crossed over the chest (3), flung open (7), held out, driven ahead (13), jolted by each pair, closed on them (38). */
+    static final double[][] SIXTEEN = sixteen();
+
+    static double[][] sixteen() {
+        java.util.List<double[]> rows = new java.util.ArrayList<>(java.util.List.of(new double[] {0, 0, 0, 0, 0, 0, 0}, new double[] {3, -0.18, 0.03, -0.12, 6, 26, 10},
+            new double[] {7, 0.24, 0.1, -0.08, 10, -28, -16}, new double[] {10, 0.25, 0.12, -0.06, 12, -30, -17}));
+        for (int k = 0; k < com.hexhaki.piece.ito.ItoAwaken.THROWS; k++) {
+            int t = com.hexhaki.piece.ito.ItoAwaken.WOVEN + com.hexhaki.piece.ito.ItoAwaken.GAP * k;
+            rows.add(new double[] {t, -0.1, 0.05, -0.4, 2, 9, 0});
+            rows.add(new double[] {t + 1, -0.09, 0.08, -0.32, 7, 9, 0});
+        }
+        rows.add(new double[] {com.hexhaki.piece.ito.ItoAwaken.BREAKS - 3, -0.1, 0.06, -0.36, 4, 9, 0});
+        rows.add(new double[] {com.hexhaki.piece.ito.ItoAwaken.BREAKS, -0.03, -0.12, -0.12, -12, 6, 24});
+        rows.add(new double[] {com.hexhaki.piece.ito.ItoAwaken.BREAKS + 8, 0, 0, 0, 0, 0, 0});
+        return rows.toArray(new double[0][]);
+    }
+
     static final double[][] POINT_END = {{0, -0.12, 0.06, -0.24, 6, 8, 0}, {6, 0, 0, 0, 0, 0, 0}};
     /** The hand raised to the sky (3), held (to 26), let down. */
     static final double[][] RAISED = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.04, 0.3, -0.02, 45, 0, 0}, {26, 0.04, 0.31, -0.02, 46, 0, 0},
@@ -702,7 +719,8 @@ public final class HandMoves {
             case "ito_fling" -> new Move(FLUNG, 0);
             case "ito_web" -> new Move(SPREAD, 0);
             case "ito_web_throw" -> new Move(SHOVED, 0);
-            case "ito_awaken" -> new Move(DRAGGED, 0);
+            case "ito_breaker" -> new Move(BREAKER, 0);
+            case "ito_sixteen" -> new Move(SIXTEEN, 0);
             // 3.5.5: the Mochi fruit's own clips (tools/mochi_anims.py)
             case "mochi_punch_1", "mochi_punch_2", "mochi_yaki_fire", "mochi_lance_fire" -> new Move(JAB, 0);
             case "mochi_lotus" -> new Move(LOTUS, 0);

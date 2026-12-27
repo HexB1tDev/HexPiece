@@ -42,9 +42,8 @@ import org.joml.Matrix4f;
 /**
  * The Ito Ito no Mi as every client sees it (server/ItoMoves sends S2CUoFx kinds 240 to 254; client/dragon/UoFx hands them here), drawn
  * once a frame after the particles through the game's own debugQuads type (alpha blended, depth tested, no culling; never additive,
- * which some devices draw opaque), camera-relative: ito/Silk draws the moves, ito/ItoArt the Birdcage, the tentacles, Sky Road and the
- * stitches. What leaves a hand leaves it as it is posed this frame; what lies on the ground has the ground's heights read once; the
- * Birdcage's radius is worked out by each client from its age. One's own Overheat is drawn in the hand's own pass (client/HandPass). The
+ * which some devices draw opaque), camera-relative: ito/Silk draws the moves, ito/Loom the Awakening, ito/ItoArt the Birdcage, Sky Road
+ * and the stitches. What leaves a hand leaves it as it is posed this frame; the Birdcage's radius is worked out by each client from its age. One's own Overheat is drawn in the hand's own pass (client/HandPass). The
  * Black Knight is a real body (client/ito/KnightRenderer draws it in its weaver's skin); the threads it is woven of go over it here.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
@@ -74,7 +73,7 @@ public final class ItoFx {
     record Beam(int user, Vec3 from, Vec3 way, double length, double charge, long born, int flight, boolean coat, int seed) {
     }
 
-    record Scatter(Vec3 at, double size, boolean heat, long born, boolean coat, int seed) {
+    record Scatter(Vec3 at, double size, int what, long born, boolean coat, int seed) {
     }
 
     /** Somebody wrapped in the thrown web. */
@@ -97,29 +96,25 @@ public final class ItoFx {
     record Stream(long born, boolean coat, long until) {
     }
 
-    /** The Awakening's string ground (its heights worked out once), or the Haki Awakening's round its user's feet (follow). */
-    record Field(Vec3 at, double radius, long born, int life, boolean coat, boolean follow, double[] heights) {
+    /** The Awakening's breaker of string: its user's feet, from there to where it comes down. */
+    record Breaker(int user, Vec3 at, Vec3 to, double radius, long born, boolean coat, int seed) {
     }
 
-    /** A spike of string out of the string ground. */
-    record Spike(Vec3 at, double height, long born, int seed, boolean coat) {
-    }
+    /** The Awakening's sixteen lances: which have been thrown (since when, from where, to where, in whom), and how many ticks they last. */
+    static final class Sixteen {
+        final long born = clock;
+        final int seed;
+        /** Called off since (-1: not): they come apart where they are. */
+        long off = -1;
+        final long[] since = new long[com.hexhaki.piece.ito.ItoAwaken.LANCES];
+        final int[] flight = new int[since.length];
+        final int[] body = new int[since.length];
+        final Vec3[] from = new Vec3[since.length];
+        final Vec3[] to = new Vec3[since.length];
 
-    /** A tentacle of string at the body it takes (its tip where it last was, for the sinking back). */
-    static final class Tentacle {
-        final int body;
-        final Vec3 root;
-        final boolean tree;
-        final long born;
-        final int life;
-        Vec3 tip;
-
-        Tentacle(int body, Vec3 root, boolean tree, long born, int life) {
-            this.body = body;
-            this.root = root;
-            this.tree = tree;
-            this.born = born;
-            this.life = life;
+        Sixteen(int seed) {
+            this.seed = seed;
+            java.util.Arrays.fill(this.since, -1);
         }
     }
 
@@ -143,9 +138,8 @@ public final class ItoFx {
     static final Map<Integer, Held> HELD = new HashMap<>();
     static final Map<Integer, Web> WEBS = new HashMap<>();
     static final Map<Integer, Cage> CAGES = new HashMap<>();
-    static final Map<Integer, Field> FIELDS = new HashMap<>();
-    private static final List<Spike> SPIKES = new ArrayList<>();
-    private static final List<Tentacle> TENTACLES = new ArrayList<>();
+    private static final List<Breaker> BREAKERS = new ArrayList<>();
+    static final Map<Integer, Sixteen> SIXTEENS = new HashMap<>();
     static final Map<Integer, long[]> STITCHES = new HashMap<>();
     static final double FAR = 160.0;
     static final int CAGE_FADE = 12;
@@ -198,9 +192,9 @@ public final class ItoFx {
             case ItoMoves.SCATTER -> {
                 int what = Math.round(m.bx());
                 if (what == ItoMoves.SCATTER_WOVEN) {
-                    put(WEAVING, m.id(), new Scatter(at, m.size(), false, clock, coat, m.id()));
+                    put(WEAVING, m.id(), new Scatter(at, m.size(), what, clock, coat, m.id()));
                 } else {
-                    add(SCATTERS, new Scatter(at, m.size(), what == ItoMoves.SCATTER_HEAT, clock, coat, m.id()));
+                    add(SCATTERS, new Scatter(at, m.size(), what, clock, coat, m.id()));
                 }
             }
             case ItoMoves.PARASITE -> {
@@ -223,19 +217,16 @@ public final class ItoFx {
                 }
             }
             case ItoMoves.CAGE -> cage(m, at, coat);
-            case ItoMoves.FIELD -> {
-                boolean follow = m.bx() > 0.5F;
-                Field had = FIELDS.get(m.user());
-                if (had != null && (m.ticks() <= 0 || follow && had.follow)) {
-                    // word of one that is there: it goes on, or sinks away
-                    long age = clock - had.born;
-                    FIELDS.put(m.user(), new Field(had.at, had.radius, had.born, com.hexhaki.piece.ito.ItoAwaken.lasts(had.life, age, m.ticks()), had.coat, had.follow, had.heights));
-                } else if (m.ticks() > 0) {
-                    put(FIELDS, m.user(), new Field(at, m.size(), clock, m.ticks(), coat, follow, follow ? null : heights(at, m.size())));
+            case ItoMoves.BREAKER -> add(BREAKERS, new Breaker(m.user(), at, a, m.size(), clock, coat, m.id()));
+            case ItoMoves.SIXTEEN -> {
+                Sixteen all = SIXTEENS.get(m.user());
+                if (m.ticks() > 0) {
+                    put(SIXTEENS, m.user(), new Sixteen(m.id()));
+                } else if (all != null && all.off < 0) {
+                    all.off = clock;
                 }
             }
-            case ItoMoves.SPIKE -> add(SPIKES, new Spike(at, m.size(), clock, m.id(), coat));
-            case ItoMoves.TENTACLE -> add(TENTACLES, new Tentacle(m.id(), at, m.bx() > 0.5F, clock, m.ticks()));
+            case ItoMoves.LANCE -> lance(m, at);
             case ItoMoves.SKY -> SkyRoad.accept(m);
             case ItoMoves.SKY_STRING -> SkyRoad.string(m);
             case ItoMoves.STITCH -> put(STITCHES, m.user(), new long[] {clock, m.ticks()});
@@ -264,41 +255,91 @@ public final class ItoFx {
         return out;
     }
 
-    /**
-     * The ground's height over {@code at} under each corner of the woven ground (Silk.ground), read once when it begins and each column once:
-     * its top solid block within 5 blocks up or 7 down of the middle (none: the middle's height).
-     */
-    static double[] heights(Vec3 at, double radius) {
-        ClientLevel level = Minecraft.m_91087_().f_91073_;
-        double[] out = new double[Silk.GROUND_ROUND * (Silk.GROUND_OUT + 1)];
-        if (level == null) {
-            return out;
+    /** One of the sixteen thrown: from where it waits on this client to where the server has it end, on the body it stands in. */
+    static void lance(S2CUoFx m, Vec3 at) {
+        Sixteen all = SIXTEENS.get(m.user());
+        Entity user = user(m.user());
+        int k = m.id();
+        if (all == null || user == null || k < 0 || k >= all.since.length) {
+            return;
         }
-        int foot = (int) Math.floor(at.f_82480_ - 0.01);
-        Map<Long, Double> read = new HashMap<>();
-        for (int i = 0; i < Silk.GROUND_ROUND; i++) {
-            for (int j = 0; j <= Silk.GROUND_OUT; j++) {
-                double a = Silk.groundWay(i, j);
-                double r = radius * Silk.groundRing(j);
-                int x = (int) Math.floor(at.f_82479_ + Math.cos(a) * r);
-                int z = (int) Math.floor(at.f_82481_ + Math.sin(a) * r);
-                out[i * (Silk.GROUND_OUT + 1) + j] = read.computeIfAbsent((long) x << 32 ^ z & 0xFFFFFFFFL, k -> height(level, x, foot, z)) - at.f_82480_;
-            }
-        }
-        return out;
+        all.since[k] = clock;
+        all.flight[k] = Math.max(1, m.ticks());
+        all.from[k] = seat(user, k, 0.0F);
+        Entity body = user(Math.round(m.bx()));
+        all.body[k] = body == null ? -1 : body.m_19879_();
+        all.to[k] = body == null ? at : at.m_82546_(body.m_20182_());
     }
 
-    /** The top of the highest solid block of a column within reach of {@code foot} (none: the ground {@code foot} is on). */
-    private static double height(ClientLevel level, int x, int foot, int z) {
-        for (int y = foot + 5; y >= foot - 7; y--) {
-            net.minecraft.core.BlockPos pos = new net.minecraft.core.BlockPos(x, y, z);
-            net.minecraft.world.level.block.state.BlockState state = level.m_8055_(pos);
-            if (!state.m_60795_() && !state.m_60812_(level, pos).m_83281_()) {
-                return y + 1;
-            }
-        }
-        return foot + 1;
+    /** How much further ahead one's own lances wait in first person, to be seen on both sides of the view. */
+    static final double OWN_LANCES = 2.8;
+
+    /** Where lance {@code k}'s point waits: behind and beside its user, turned as they look. */
+    static Vec3 seat(Entity user, int k, float partial) {
+        Vec3 look = user.m_20252_(partial);
+        double l = Math.hypot(look.f_82479_, look.f_82481_);
+        double fx = l < 1.0E-5 ? 0.0 : look.f_82479_ / l;
+        double fz = l < 1.0E-5 ? 1.0 : look.f_82481_ / l;
+        com.hexhaki.piece.ito.ItoAwaken.seat(k, fx, fz, SEAT);
+        double on = ownView(Minecraft.m_91087_(), user) ? OWN_LANCES : 0.0;
+        return (partial > 0.0F ? user.m_20318_(partial) : user.m_20182_()).m_82520_(SEAT[0] + fx * on, SEAT[1], SEAT[2] + fz * on);
     }
+
+    private static final double[] SEAT = new double[3];
+
+    /** The sixteen of {@code user}: wound and waiting, leashed to the hands; flying; standing where they struck; letting go. */
+    static void sixteen(ClientLevel level, Entity user, Sixteen all, double now, Vec3 cam, float partial) {
+        double age = now - all.born;
+        double gone = Math.max(age - com.hexhaki.piece.ito.ItoAwaken.BREAKS, all.off < 0 ? -1.0 : now - all.off);
+        double left = 1.0 - Math.max(0.0, Math.min(1.0, gone / LET_GO));
+        if (left <= 0.0) {
+            return;
+        }
+        Vec3 look = user == null ? null : user.m_20252_(partial);
+        Vec3[] hands = {null, null};
+        if (user instanceof net.minecraft.world.entity.player.Player player && !ownView(Minecraft.m_91087_(), user)) {
+            hands[0] = com.hexhaki.piece.client.FirstPersonLight.arm(player, com.hexhaki.piece.style.StyleRig.RIGHT_ARM, 1.0, "ito_sixteen", partial);
+            hands[1] = com.hexhaki.piece.client.FirstPersonLight.arm(player, com.hexhaki.piece.style.StyleRig.LEFT_ARM, 1.0, "ito_sixteen", partial);
+        }
+        for (int k = 0; k < all.since.length; k++) {
+            if (all.since[k] < 0) {
+                double grown = com.hexhaki.piece.ito.ItoAwaken.wound(k, age);
+                if (user == null || grown < 0.03 || age > com.hexhaki.piece.ito.ItoAwaken.BREAKS) {
+                    continue;
+                }
+                Vec3 waits = seat(user, k, partial);
+                Vec3 at = waits.m_82546_(cam);
+                // every one of them already lies along the way it will fly
+                Vec3 aim = user.m_20299_(partial).m_82549_(look.m_82490_(com.hexhaki.piece.ito.ItoAwaken.MEET)).m_82546_(waits).m_82541_();
+                double long1 = com.hexhaki.piece.ito.ItoAwaken.LENGTH;
+                com.hexhaki.piece.ito.Loom.lance(SINK, at.f_82479_, at.f_82480_, at.f_82481_, aim.f_82479_, aim.f_82480_, aim.f_82481_, long1, grown, age * 0.5, left,
+                    Math.max(0.0, 1.0 - Math.abs(age - com.hexhaki.piece.ito.ItoAwaken.leaves(k) + 1.0) / 2.0), all.seed + k);
+                Vec3 hand = hands[k % 2];
+                if (hand != null) {
+                    com.hexhaki.piece.ito.Loom.leash(SINK, hand.f_82479_ - cam.f_82479_, hand.f_82480_ - cam.f_82480_, hand.f_82481_ - cam.f_82481_, at.f_82479_ - aim.f_82479_ * long1,
+                        at.f_82480_ - aim.f_82480_ * long1, at.f_82481_ - aim.f_82481_ * long1, 0.8 * grown * left, age, k);
+                }
+                continue;
+            }
+            Vec3 to = all.to[k];
+            if (all.body[k] >= 0) {
+                Entity body = level.m_6815_(all.body[k]);
+                if (body == null) {
+                    continue;
+                }
+                to = body.m_20318_(partial).m_82549_(to);
+            }
+            Vec3 from = all.from[k].m_82546_(cam);
+            com.hexhaki.piece.ito.Loom.thrown(SINK, from.f_82479_, from.f_82480_, from.f_82481_, to.f_82479_ - cam.f_82479_, to.f_82480_ - cam.f_82480_, to.f_82481_ - cam.f_82481_,
+                com.hexhaki.piece.ito.ItoAwaken.LENGTH, now - all.since[k], all.flight[k], left, all.seed + k);
+        }
+    }
+
+    /** How far ahead of oneself one's own breaker rears up in first person (never past half the way it falls: ItoAwaken.BREAKER_LEAST). */
+    static final double OWN_BREAKER = 2.4;
+
+    /** How long the lances take to come apart. */
+    static final double LET_GO = 4.0;
 
     static void heat(S2CUoFx m, Vec3 at, Vec3 a, boolean coat) {
         int phase = Math.round(m.bx());
@@ -393,22 +434,21 @@ public final class ItoFx {
         WEAVING.values().removeIf(w -> clock - w.born > Silk.WEAVING + 1);
         KNOTS.entrySet().removeIf(e -> clock > e.getValue().until || level.m_6815_(e.getKey()) == null);
         BEAMS.removeIf(b -> clock - b.born > b.flight + Silk.WHIP_LEFT + 1);
-        SCATTERS.removeIf(c -> clock - c.born > (c.heat ? Silk.BLAZE_LIFE : Silk.BURST_LIFE) + 1);
+        SCATTERS.removeIf(c -> clock - c.born > (c.what == ItoMoves.SCATTER_HEAT ? Silk.BLAZE_LIFE : Silk.BURST_LIFE) + 1);
         STREAMS.entrySet().removeIf(e -> clock > e.getValue().until || level.m_6815_(e.getKey()) == null);
         HELD.entrySet().removeIf(e -> clock > e.getValue().until + 2 || level.m_6815_(e.getKey()) == null);
         WEBS.values().removeIf(w -> w.thrown >= 0 ? clock - w.thrown > THROWN : clock - w.born > w.life + 1);
         CAGES.entrySet().removeIf(e -> clock - (e.getValue().closing >= 0 ? e.getValue().closing : e.getValue().born) > e.getValue().life + 2
             || e.getValue().ended >= 0 && clock - e.getValue().ended > CAGE_FADE);
-        FIELDS.values().removeIf(f -> clock - f.born > f.life + 1);
-        SPIKES.removeIf(k -> clock - k.born > com.hexhaki.piece.ito.ItoAwaken.SPIKE_LIFE + 1);
-        TENTACLES.removeIf(t -> clock - t.born > t.life + 1);
+        BREAKERS.removeIf(b -> clock - b.born > com.hexhaki.piece.ito.ItoAwaken.BREAKER_LIFE + 1);
+        SIXTEENS.values().removeIf(l -> clock - l.born > com.hexhaki.piece.ito.ItoAwaken.BREAKS + LET_GO + 1 || l.off >= 0 && clock - l.off > LET_GO + 1);
         STITCHES.entrySet().removeIf(e -> clock - e.getValue()[0] > e.getValue()[1] + 1);
     }
 
     static boolean empty() {
         return LASHES.isEmpty() && BULLETS.isEmpty() && HITS.isEmpty() && FIVES.isEmpty() && WRAPPED.isEmpty() && WEAVING.isEmpty() && KNOTS.isEmpty() && BEAMS.isEmpty()
             && SCATTERS.isEmpty() && STREAMS.isEmpty() && SEEN.isEmpty() && HELD.isEmpty() && WEBS.isEmpty() && CAGES.isEmpty()
-            && FIELDS.isEmpty() && SPIKES.isEmpty() && TENTACLES.isEmpty() && SkyRoad.empty() && STITCHES.isEmpty();
+            && BREAKERS.isEmpty() && SIXTEENS.isEmpty() && SkyRoad.empty() && STITCHES.isEmpty();
     }
 
     // ------------------------------------------------------------------------------------------------------ the drawing
@@ -554,49 +594,17 @@ public final class ItoFx {
                     feet.f_82481_ - cz, radius, age, st.coat, e.getKey());
             }
         }
-        for (Map.Entry<Integer, Field> e : FIELDS.entrySet()) {
-            Field f = e.getValue();
-            Vec3 at = f.at;
-            if (f.follow) {
-                Entity user = level.m_6815_(e.getKey());
-                if (user == null || !user.m_20096_()) {
-                    continue; // round the feet only while they stand on the ground
-                }
-                at = user.m_20318_(partial);
-            }
-            if (!far(at, cam)) {
-                Silk.ground(SINK, at.f_82479_ - cx, at.f_82480_ - cy, at.f_82481_ - cz, f.radius, f.heights, now - f.born, f.life, f.coat, e.getKey());
+        for (Breaker b : BREAKERS) {
+            if (!far(b.at, cam)) {
+                // one's own rears up a little ahead in first person, where it is seen; it comes down on the same spot
+                double far = Math.max(1.0E-4, Math.hypot(b.to.f_82479_, b.to.f_82481_));
+                double on = ownView(minecraft, level.m_6815_(b.user)) ? OWN_BREAKER / far : 0.0;
+                com.hexhaki.piece.ito.Loom.breaker(SINK, b.at.f_82479_ + b.to.f_82479_ * on - cx, b.at.f_82480_ - cy, b.at.f_82481_ + b.to.f_82481_ * on - cz, b.to.f_82479_ * (1.0 - on),
+                    b.to.f_82480_, b.to.f_82481_ * (1.0 - on), b.radius, now - b.born, b.coat, b.seed);
             }
         }
-        for (Spike k : SPIKES) {
-            if (!far(k.at, cam)) {
-                Silk.spike(SINK, k.at.f_82479_ - cx, k.at.f_82480_ - cy, k.at.f_82481_ - cz, k.height, now - k.born, k.coat, k.seed);
-            }
-        }
-        for (Tentacle t : TENTACLES) {
-            if (far(t.root, cam)) {
-                continue;
-            }
-            double age = now - t.born;
-            Entity body = level.m_6815_(t.body);
-            Vec3 mid = body == null ? t.tip : body.m_20318_(partial).m_82520_(0.0, body.m_20206_() * 0.55, 0.0);
-            Vec3 tip;
-            if (age < com.hexhaki.piece.ito.ItoAwaken.RISE + com.hexhaki.piece.ito.ItoAwaken.LIFT) {
-                if (mid == null) {
-                    continue;
-                }
-                double g = com.hexhaki.piece.ito.ItoAwaken.grow(age);
-                tip = t.root.m_82549_(mid.m_82546_(t.root).m_82490_(g));
-                t.tip = tip;
-            } else {
-                if (t.tip == null) {
-                    continue;
-                }
-                double w = com.hexhaki.piece.ito.ItoAwaken.withdraw(age);
-                tip = t.root.m_82549_(t.tip.m_82546_(t.root).m_82490_(w));
-            }
-            ItoArt.tentacle(SINK, t.root.f_82479_ - cx, t.root.f_82480_ - cy, t.root.f_82481_ - cz, tip.f_82479_ - cx, tip.f_82480_ - cy,
-                tip.f_82481_ - cz, age, t.tree, t.body);
+        for (Map.Entry<Integer, Sixteen> e : SIXTEENS.entrySet()) {
+            sixteen(level, level.m_6815_(e.getKey()), e.getValue(), now, cam, partial);
         }
         for (Five f : FIVES) {
             if (!far(f.at, cam)) {
@@ -672,7 +680,9 @@ public final class ItoFx {
         }
         for (Scatter c : SCATTERS) {
             if (!far(c.at, cam)) {
-                if (c.heat) {
+                if (c.what == ItoMoves.SCATTER_STAR) {
+                    com.hexhaki.piece.ito.Loom.star(SINK, c.at.f_82479_ - cx, c.at.f_82480_ - cy, c.at.f_82481_ - cz, c.size, now - c.born, c.seed);
+                } else if (c.what == ItoMoves.SCATTER_HEAT) {
                     Silk.blaze(SINK, c.at.f_82479_ - cx, c.at.f_82480_ - cy, c.at.f_82481_ - cz, c.size, now - c.born, c.coat, c.seed);
                 } else {
                     Silk.burst(SINK, c.at.f_82479_ - cx, c.at.f_82480_ - cy, c.at.f_82481_ - cz, c.size, now - c.born, c.coat, c.seed);
@@ -792,9 +802,8 @@ public final class ItoFx {
         HELD.clear();
         WEBS.clear();
         CAGES.clear();
-        FIELDS.clear();
-        SPIKES.clear();
-        TENTACLES.clear();
+        BREAKERS.clear();
+        SIXTEENS.clear();
         STITCHES.clear();
     }
 

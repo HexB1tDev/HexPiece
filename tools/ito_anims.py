@@ -11,8 +11,8 @@
 hand flicked out straight (the elbow snapping open), forehand then backhand; a finger levelled for the string bullets; the hand raised high
 and raked down for Goshikito's five strings; one arm pointed straight ahead while Overheat winds itself in front of the fist; a
 puppeteer's two hands for Parasite, hauled back and thrown to fling who hangs from them; the web drawn out between the hands and shoved
-away; the arm straight up at the sky while the Birdcage's strings pour up, then the hand yanked down to close it; both hands dragging the
-ground up as string for the Awakening.
+away; the arm straight up at the sky while the Birdcage's strings pour up, then the hand yanked down to close it; both hands hauling a
+wave of string over the head and throwing it down, or flung open and driven ahead with sixteen lances, for the Awakening.
 
 Writes src/main/resources/assets/hexhaki/player_animation/ito_<move>.json and client/npc/ItoPoses (StylePoser samples them: the
 gathering rope sits on the posed fist). Every strike lands on the tick server/ItoMoves lands it (a lash on 2, Goshikito's rake on 5).
@@ -218,18 +218,42 @@ def knight():
 
 # ------------------------------------------------------------------------------------------------------ M: Awakening
 
-def awaken():
-    # both hands spread low over the ground, then dragged up out to the sides: the ground comes up as string with them
-    low = p(rightArm=arm(-22, 12, 22, -6), leftArm=mirror(arm(-22, 12, 22, -6)), body={"bend": 6})
-    up = p(rightArm=arm(-64, 38, 44, -30), leftArm=mirror(arm(-64, 38, 44, -30)), body={"bend": -8})
-    write_parts("ito_awaken", 24, [
+def breaker():
+    # both hands hauled up from low at the sides to over the head, the wave rearing up with them; hung there a moment; thrown down ahead,
+    # the wave coming down with them on tick 11 (ito/ItoAwaken.CRASH)
+    low = p(rightArm=arm(26, 8, 24, -16), leftArm=mirror(arm(26, 8, 24, -16)), body={"bend": 3})
+    over = p(rightArm=arm(-160, 16, -10, -20), leftArm=mirror(arm(-160, 16, -10, -20)), body={"bend": -7})
+    down = p(rightArm=arm(-68, -10, 8, -3), leftArm=mirror(arm(-68, -10, 8, -3)), body={"bend": 5})
+    write_parts("ito_breaker", 24, [
         (0, "linear", REST),
-        (3, "outsine", low),
-        (5, "linear", p(low, rightArm={"pitch": -18}, leftArm={"pitch": -18})),
-        (9, "outback", up),
-        (17, "outsine", p(up, rightArm={"pitch": -70}, leftArm={"pitch": -70})),
+        (2, "outsine", low),
+        (7, "outcubic", over),
+        (8, "linear", p(over, rightArm={"pitch": -166}, leftArm={"pitch": -166})),
+        (11, "incubic", down),
+        (15, "outsine", p(down, rightArm={"pitch": -62}, leftArm={"pitch": -62})),
         (24, "inoutsine", REST),
-    ], "Ito Ito: Awakening: both hands spread low, then dragged up, the ground coming up as string with them.", ARMS)
+    ], "Ito Ito: Awakening: both hands hauled up over the head and thrown down ahead, a wave of string rearing and falling with them.", ARMS)
+
+
+def sixteen():
+    # the arms crossed before the chest, then flung wide open, the lances winding themselves behind (ito/ItoAwaken.seat); held; the right
+    # arm driven at the crosshair on 13 and jolted by each pair that leaves, one every other tick; the hand closed and pulled in on 38 as
+    # all sixteen let go
+    crossed = p(rightArm=arm(-66, -34, 2, -56), leftArm=mirror(arm(-60, -30, 2, -62)), body={"bend": 3})
+    wide = p(rightArm=arm(-70, 58, 34, -10), leftArm=mirror(arm(-70, 58, 34, -10)), body={"bend": -6})
+    aim = p(rightArm=arm(-91, -8, 4, 0), leftArm=mirror(arm(-52, 46, 30, -24)), body={"yaw": 12, "bend": 2})
+    beats = [(0, "linear", REST), (3, "outsine", crossed), (7, "outback", wide), (10, "linear", p(wide, rightArm={"pitch": -73}, leftArm={"pitch": -73})), (12, "linear", wide)]
+    for k in range(8):
+        beats.append((13 + 2 * k, "outexpo", aim))
+        beats.append((14 + 2 * k, "outsine", p(aim, rightArm=arm(-97, -7, 4, -9), body={"yaw": 9, "bend": -1})))
+    beats += [
+        (35, "outsine", aim),
+        (38, "outexpo", p(rightArm=arm(-46, -18, 10, -74), leftArm=mirror(arm(-14, 6, 18, -30)), body={"yaw": 4, "bend": -2})),
+        (41, "linear", p(rightArm=arm(-44, -18, 10, -74), leftArm=mirror(arm(-12, 6, 18, -28)), body={"yaw": 4, "bend": -2})),
+        (48, "inoutsine", REST),
+    ]
+    write_parts("ito_sixteen", 48, beats,
+                "Ito Ito: Awakening with Haki: the arms flung open as sixteen black lances wind themselves behind, driven ahead as they are thrown, closed as they burst.", ARMS)
 
 
 # ------------------------------------------------------------------------------------------------------ Sky Road (the air jump)
@@ -428,7 +452,8 @@ def main():
     web()
     birdcage()
     knight()
-    awaken()
+    breaker()
+    sixteen()
     sky()
     tricks()
     swing_climb_drop()

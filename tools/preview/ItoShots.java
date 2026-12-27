@@ -13,8 +13,8 @@ import com.hexhaki.piece.ito.ItoArt;
 import com.hexhaki.piece.server.ItoMoves;
 
 /**
- * The Ito Ito no Mi's Birdcage, tentacles, Sky Road and stitches (ito/ItoArt) for FxPreview, round the scene's middle (the user standing
- * there facing +z). Shots after the camera, an age, and "c" for Armament on: {@code |icage:age:radius}, {@code |itentacle:age[:tree]},
+ * The Ito Ito no Mi's Birdcage, Sky Road and stitches (ito/ItoArt) for FxPreview, round the scene's middle (the user standing
+ * there facing +z). Shots after the camera, an age, and "c" for Armament on: {@code |icage:age:radius},
  * {@code |isky:age}, {@code |iswing}, {@code |ihang}, {@code |iclimb}, {@code |ileap}, {@code |iflip}, {@code |iskyrun:frame},
  * {@code |iarc}, {@code |istitch:age}. The other moves whole: SilkShots.
  */
@@ -55,38 +55,6 @@ public final class ItoShots {
                 // go on down to the ground: the owner's gaps)
                 double hill = move.length > 5 ? Double.parseDouble(move[5]) : 0.0;
                 ItoArt.cage(sink, -ex, hill - ey, -ez, r, spread, tension, 1.0, coat);
-            }
-            case "itentacle" -> {
-                // 3.5.0: |itentacle:age[:tree] a tentacle from the ground 3.5 off (or a tree's top, 5 up, 6 off) taking a body at (0, 0, 8):
-                // grown to it, lifting it 12 up, throwing it on along +z, sinking back (|itentaclefp: the user's own body not drawn, for
-                // a first-person camera fp:pitch)
-                boolean tree = move.length > 2 && move[2].equals("tree");
-                double rx = tree ? 5.0 : 3.5;
-                double ry = tree ? 5.5 : 0.0;
-                double rz = tree ? 8.0 : 6.0;
-                double up = com.hexhaki.piece.ito.ItoAwaken.LIFT_HEIGHT * com.hexhaki.piece.ito.ItoAwaken.lift(age);
-                double flung = Math.max(0, age - com.hexhaki.piece.ito.ItoAwaken.RISE - com.hexhaki.piece.ito.ItoAwaken.LIFT);
-                double by = up + (flung > 0 ? 0.7 * flung - 0.04 * flung * flung : 0);
-                double bz = 8 + 2.2 * flung;
-                if (!fp) {
-                    HieShots.body(sink, -ex, -ey, -ez);
-                }
-                if (tree) {
-                    for (int k = 0; k < 6; k++) {
-                        FireMesh.tube(sink, rx - ex, k - ey, rz - ez, rx - ex, k + 1 - ey, rz - ez, 0.5, 0.5, 0x6B4A2B, 0x6B4A2B, 0x6B4A2B, 0, 1, 0, 0, 1);
-                    }
-                }
-                HieShots.body(sink, -ex, by - ey, bz - ez);
-                double mx = 0;
-                double my = by + 0.95;
-                double mz = bz;
-                double rise = com.hexhaki.piece.ito.ItoAwaken.RISE + com.hexhaki.piece.ito.ItoAwaken.LIFT;
-                double g = age < rise ? com.hexhaki.piece.ito.ItoAwaken.grow(age) : com.hexhaki.piece.ito.ItoAwaken.withdraw(age);
-                double tx0 = age < rise ? mx : 0;
-                double ty0 = age < rise ? my : up + 0.95;
-                double tz0 = age < rise ? mz : 8;
-                ItoArt.tentacle(sink, rx - ex, ry - ey, rz - ez, rx + (tx0 - rx) * g - ex, ry + (ty0 - ry) * g - ey, rz + (tz0 - rz) * g - ez, age,
-                    tree, 5);
             }
             case "isky" -> {
                 // 3.4.3: a Sky Road runner 4 up, running along +z: a string from each hand to its anchor high ahead (the right one
