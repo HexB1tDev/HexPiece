@@ -71,8 +71,7 @@ debris, never black rays or ink lines round it (IronArt.impactLines was removed 
 No ground tracers (the owner, 5.9.7: "I don't want any ground tracers. Anything that like goes along the floor like a trail ... the
 moves are usually sometimes going to be fired in midair"): no move draws a trail, seam or row of effects along the floor. A beam or a
 blow lives in the air on its own line, and what it hits reacts where it is hit (Galaxy Divide is a beam punched forward that splits
-what it hits, not a wave along the ground). Moves are filmed in the third person: no cutscene switches to the first person (the
-Galaxy Impact opening was moved to a third-person close-up for it).
+what it hits, not a wave along the ground). Moves are filmed in the third person: no cutscene switches to the first person.
 
 RULE: fire is Black Leg's fire, and only what burns burns (HexB1tDev, 1.7.2). Every flame of every fruit is drawn with FireMesh.puff in its
 bands (or LegFire.flames): the Mera Mera no Mi's chunky torn puffs are the look. Never ribbons, strings, tubes or licks drawn along a path.
@@ -108,6 +107,11 @@ RULE: Shanks is gone for good (HexB1tDev, 1.0.4: "Shanks is removed permanently"
 characters , no mihawk or anything"). His body, skin, clips, will, lines and what people said of him were all removed in 1.0.4;
 `build.py` (`check_red_hair`) fails if his name comes back into the jar. Gryphon, the sword, stays. The bosses are HexPiece's own: the five
 warlords (npc/WarlordRules), each in a stronghold, each with a Conqueror's Haki of the pool that a player can clash with.
+
+RULE: Galaxy Impact is gone for good (HexB1tDev, 1.9.7: "fully and utterly, completely deleted from the game"). Its move, art, clips,
+scene and texts were all removed, and its quest chain became Kingbreaker's (fist/, server/Kingbreaker, server/FistClash, client/fist/);
+`build.py` (`check_galaxy_impact`) fails if it comes back. The arrow keys it shared (ironfist/GalaxyKeys, ui/GalaxyKeysView) are the
+locked Bajrang Gun's and stay.
 
 RULE: judge your own renders (the owner's rule from HexGhoul: "the animations always have to be top tier, no excuses whatsoever"). Every
 animation, pose, menu or texture you change, render it (`tools/anim_preview.py`, `tools/ui_preview.py`, `tools/lightning_preview.py`),

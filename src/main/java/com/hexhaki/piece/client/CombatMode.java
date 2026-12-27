@@ -34,7 +34,7 @@ import net.minecraftforge.fml.common.Mod;
 /**
  * R and the Style preset. Since 6.7.1 players fight with no fighting style (server/ProfileServer reads every saved style as none), so
  * combat mode, the Style preset a style once held, never comes on for a player: {@link #styled} is false, and the keys Z to M are the
- * fruit's, with the Abilities' second page (the powers that are not the fruit's: a held blade's, Galaxy Impact) on the secondary-preset
+ * fruit's, with the Abilities' second page (the powers that are not the fruit's: a held blade's, Kingbreaker) on the secondary-preset
  * key (client/SecondaryPreset, Left Alt by default), or on the keys themselves with no kit fruit. The style code below stays for a
  * styled profile and is never reached by a player.
  * <p>

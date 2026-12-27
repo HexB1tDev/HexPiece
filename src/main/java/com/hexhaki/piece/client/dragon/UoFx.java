@@ -179,6 +179,10 @@ public final class UoFx {
             com.hexhaki.piece.client.npc.KissFx.accept(m); // a kiss or a hug, for the two in it (1020 to 1022)
             return;
         }
+        if (m.kind() >= com.hexhaki.piece.server.Kingbreaker.HOLD && m.kind() <= com.hexhaki.piece.server.Kingbreaker.STRUCK) {
+            com.hexhaki.piece.client.fist.KingFx.accept(m); // Kingbreaker held and thrown (1060 to 1062)
+            return;
+        }
         if (m.kind() >= com.hexhaki.piece.server.WarlordMoves.FX && m.kind() <= com.hexhaki.piece.server.WarlordMoves.LAST) {
             com.hexhaki.piece.client.npc.WarlordFx.accept(m); // the warlords' blows (1040 to 1049)
             return;

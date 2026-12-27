@@ -68,6 +68,9 @@ public class Warlord extends PathfinderMob {
     public static final int BROKEN = -7;
     /** On his way down from the sky to the island he was sent to (npc/WarlordRules.Who.commanders). */
     public static final int FALLING = -8;
+    /** Two fists meeting (server/FistClash): his drawn back, through the run; his against the other's. */
+    public static final int FISTED = -9;
+    public static final int PRESSING = -10;
     /** How far a commander falls, and how fast (blocks a tick). */
     public static final double DROP = 44.0;
     public static final double DROPS = 1.9;
@@ -75,6 +78,8 @@ public class Warlord extends PathfinderMob {
     public long hakiUntil;
     public long hakiNext;
     public long gathersNext;
+    /** Until when he does not answer a punch with his own (game tick). */
+    public long fistNext;
     static final int CLOCK = 0x3FFFFFFF;
     /** How fast he turns on his foe (degrees a tick), at his ease and in an act. */
     static final float TURNS = 22.0F;

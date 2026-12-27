@@ -1,0 +1,197 @@
+{
+ "version": 3,
+ "name": "warlord_press",
+ "author": "HexPiece",
+ "description": "A warlord's fist against a player's.",
+ "emote": {
+  "beginTick": 0,
+  "endTick": 26,
+  "stopTick": 26,
+  "isLoop": true,
+  "returnTick": 10,
+  "degrees": true,
+  "easeBeforeKeyframe": true,
+  "moves": [
+   {
+    "tick": 0,
+    "easing": "constant",
+    "body": {
+     "y": 0.0,
+     "z": 0.0,
+     "yaw": 33.0,
+     "bend": 6.0
+    },
+    "rightArm": {
+     "pitch": -81.84,
+     "yaw": 2.05,
+     "roll": 13.79
+    },
+    "leftArm": {
+     "pitch": 25.0,
+     "yaw": 0.0,
+     "roll": -30.0
+    },
+    "rightItem": {
+     "y": 0.0,
+     "pitch": 0.0,
+     "yaw": 0.0,
+     "roll": 0.0
+    },
+    "rightLeg": {
+     "pitch": 16.0,
+     "yaw": 0.0,
+     "roll": 4.0
+    },
+    "leftLeg": {
+     "pitch": -14.0,
+     "yaw": 0.0,
+     "roll": -4.0
+    }
+   },
+   {
+    "tick": 4,
+    "easing": "outquad",
+    "body": {
+     "y": 0.0,
+     "z": 0.0,
+     "yaw": 25.0,
+     "bend": 6.0
+    },
+    "rightArm": {
+     "pitch": -84.51,
+     "yaw": -5.44,
+     "roll": 5.43
+    },
+    "leftArm": {
+     "pitch": 17.0,
+     "yaw": 0.0,
+     "roll": -30.0
+    },
+    "rightItem": {
+     "y": 0.0,
+     "pitch": 0.0,
+     "yaw": 0.0,
+     "roll": 0.0
+    },
+    "rightLeg": {
+     "pitch": 16.0,
+     "yaw": 0.0,
+     "roll": 4.0
+    },
+    "leftLeg": {
+     "pitch": -14.0,
+     "yaw": 0.0,
+     "roll": -4.0
+    }
+   },
+   {
+    "tick": 10,
+    "easing": "inoutsine",
+    "body": {
+     "y": 0.0,
+     "z": 0.0,
+     "yaw": 28.0,
+     "bend": 6.0
+    },
+    "rightArm": {
+     "pitch": -83.82,
+     "yaw": -2.62,
+     "roll": 8.5
+    },
+    "leftArm": {
+     "pitch": 20.0,
+     "yaw": 0.0,
+     "roll": -30.0
+    },
+    "rightItem": {
+     "y": 0.0,
+     "pitch": 0.0,
+     "yaw": 0.0,
+     "roll": 0.0
+    },
+    "rightLeg": {
+     "pitch": 16.0,
+     "yaw": 0.0,
+     "roll": 4.0
+    },
+    "leftLeg": {
+     "pitch": -14.0,
+     "yaw": 0.0,
+     "roll": -4.0
+    }
+   },
+   {
+    "tick": 18,
+    "easing": "inoutsine",
+    "body": {
+     "y": 0.0,
+     "z": 0.0,
+     "yaw": 30.5,
+     "bend": 6.0
+    },
+    "rightArm": {
+     "pitch": -82.96,
+     "yaw": -0.27,
+     "roll": 11.11
+    },
+    "leftArm": {
+     "pitch": 22.5,
+     "yaw": 0.0,
+     "roll": -30.0
+    },
+    "rightItem": {
+     "y": 0.0,
+     "pitch": 0.0,
+     "yaw": 0.0,
+     "roll": 0.0
+    },
+    "rightLeg": {
+     "pitch": 16.0,
+     "yaw": 0.0,
+     "roll": 4.0
+    },
+    "leftLeg": {
+     "pitch": -14.0,
+     "yaw": 0.0,
+     "roll": -4.0
+    }
+   },
+   {
+    "tick": 26,
+    "easing": "inoutsine",
+    "body": {
+     "y": 0.0,
+     "z": 0.0,
+     "yaw": 28.0,
+     "bend": 6.0
+    },
+    "rightArm": {
+     "pitch": -83.82,
+     "yaw": -2.62,
+     "roll": 8.5
+    },
+    "leftArm": {
+     "pitch": 20.0,
+     "yaw": 0.0,
+     "roll": -30.0
+    },
+    "rightItem": {
+     "y": 0.0,
+     "pitch": 0.0,
+     "yaw": 0.0,
+     "roll": 0.0
+    },
+    "rightLeg": {
+     "pitch": 16.0,
+     "yaw": 0.0,
+     "roll": 4.0
+    },
+    "leftLeg": {
+     "pitch": -14.0,
+     "yaw": 0.0,
+     "roll": -4.0
+    }
+   }
+  ]
+ }
+}

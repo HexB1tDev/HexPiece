@@ -262,7 +262,7 @@ public final class ConquerorAura {
         }
     }
 
-    /** Whether {@code player} has the Conqueror's Haki awakened (Galaxy Impact asks for it). */
+    /** Whether {@code player} has the Conqueror's Haki awakened. */
     public static boolean conqueror(ServerPlayer player) {
         try {
             return HakiProgression.conquerorAwakened(player);

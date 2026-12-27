@@ -19,7 +19,8 @@ import net.minecraftforge.network.NetworkEvent;
 
 /**
  * A fighting-style input: M1 (any string slot: the server picks the blow), the right click, or a special key ({@link Slot} ordinal).
- * 3.5.8: Iron Fist's also a key let go (its ordinal + server/IronFist.RELEASE: Meteor Fist's hold) and N (IronFist.N_KEY: Galaxy Impact).
+ * 3.5.8: Iron Fist's also a key let go (its ordinal + server/IronFist.RELEASE: Meteor Fist's hold) and N (IronFist.N_KEY: Black Leg's
+ * leg lit), and Kingbreaker's key pressed and let go (server/Kingbreaker.DOWN, UP).
  */
 public record C2SStyleAction(int slot) {
     public static void encode(C2SStyleAction message, FriendlyByteBuf buffer) {

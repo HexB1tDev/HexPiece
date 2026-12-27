@@ -220,9 +220,12 @@ public final class ConquerorClash {
         }
     }
 
-    /** True while {@code player} is in a clash: their release is swallowed by it, they are held where they stand. */
+    /**
+     * True while {@code player} is in a clash of wills or of fists (server/FistClash): their release is swallowed by it, they are held where
+     * it has them, nothing else takes them.
+     */
     public static boolean busy(Entity player) {
-        return player != null && BY_PLAYER.containsKey(player.m_20148_());
+        return player != null && (BY_PLAYER.containsKey(player.m_20148_()) || FistClash.busy(player));
     }
 
     /**
@@ -349,7 +352,11 @@ public final class ConquerorClash {
      */
     public static void tap(ServerPlayer player, int seq) {
         Clash clash = BY_PLAYER.get(player.m_20148_());
-        if (clash == null || clash.won != 0 || clash.draw || clash.age() < ConquerorClashRules.INTRO) {
+        if (clash == null) {
+            FistClash.tap(player);
+            return;
+        }
+        if (clash.won != 0 || clash.draw || clash.age() < ConquerorClashRules.INTRO) {
             return;
         }
         long now = clash.level.m_46467_();
@@ -837,7 +844,8 @@ public final class ConquerorClash {
     static void send(Clash clash, int phase) {
         S2CConquerorClash message = clash.message(phase);
         PieceNetwork.around(clash.a, message);
-        if (clash.b.m_9236_() == clash.level && clash.a.m_20280_(clash.b) > 64.0 * 64.0) {
+        // (cut short, A may be out of this world: nobody follows them any more, and whoever is left hears it from B's side)
+        if (phase == S2CConquerorClash.GONE || clash.b.m_9236_() == clash.level && clash.a.m_20280_(clash.b) > 64.0 * 64.0) {
             PieceNetwork.around(clash.b, message);
         }
     }

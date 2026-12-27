@@ -64,7 +64,7 @@ public final class GustArt {
     }
 
     /** The bands of a will's air: {@code rgb} its colour, {@code core} its dark one. */
-    private static int[] lit(int rgb, int core) {
+    public static int[] lit(int rgb, int core) {
         LIT[0] = 0xFFFFFF;
         LIT[1] = FireMesh.mix(rgb, AIR, 0.62);
         LIT[2] = rgb;
@@ -240,7 +240,7 @@ public final class GustArt {
      * angle {@code start} through {@code sweep} radians, drawn to nothing at both its ends, its lip hard and bright, {@code deep} in toward
      * the middle and smeared {@code back} behind it in ragged streaks.
      */
-    static void torn(FireMesh.Sink sink, double x, double y, double z, double ux, double uy, double uz, double radius, double start, double sweep,
+    public static void torn(FireMesh.Sink sink, double x, double y, double z, double ux, double uy, double uz, double radius, double start, double sweep,
                      double deep, double back, int[] lit, double alpha, int seed) {
         if (alpha < 0.006) {
             return;

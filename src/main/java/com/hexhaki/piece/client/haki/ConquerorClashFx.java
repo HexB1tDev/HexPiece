@@ -573,7 +573,7 @@ public final class ConquerorClashFx {
     }
 
     /** A party's name on the bar and the cut-in: a player's own; a warlord's. */
-    static String name(Entity party) {
+    public static String name(Entity party) {
         if (party instanceof net.minecraft.world.entity.player.Player p) {
             return p.m_36316_().getName();
         }

@@ -25,7 +25,7 @@ import net.minecraftforge.fml.common.Mod;
 
 /**
  * The Abilities' two pages on the move keys Z to M. The first page is the kit fruit's moves; the second (the "style" side of the shared
- * state style/PresetKeys) holds the powers that are not the fruit's: a held blade's (WiFi Haki on N) and Galaxy Impact (M). While the
+ * state style/PresetKeys) holds the powers that are not the fruit's: a held blade's (WiFi Haki on N) and Kingbreaker (M). While the
  * secondary-preset key is held (client/PieceKeys.SECONDARY: Left Alt by default, any key or mouse button in Controls) the keys reach
  * the second page; letting it go hands them back to the fruit. With no kit fruit the second page is the only one and is reached without
  * the key ({@link #stylePrimary}). Pure input routing: the server checks every move as before (server/StyleServer, server/SwordServer,
@@ -110,13 +110,13 @@ public final class SecondaryPreset {
 
     /**
      * 6.7.1: whether the Abilities' second page (the powers that are not the fruit's, on the "style" side of style/PresetKeys) has
-     * anything to reach now: a blade in the main hand (WiFi Haki on N) or Galaxy Impact (M) once the Conqueror's Haki and Ryou open it.
+     * anything to reach now: a blade in the main hand (WiFi Haki on N) or Kingbreaker (M) once its quest is done.
      */
     public static boolean secondPage(Minecraft minecraft) {
         if (minecraft.f_91074_ == null) {
             return false;
         }
-        return StyleInput.bladeInHand(minecraft) || com.hexhaki.piece.client.ironfist.GalaxyFx.open();
+        return StyleInput.bladeInHand(minecraft) || com.hexhaki.piece.client.fist.KingFx.open();
     }
 
     /**

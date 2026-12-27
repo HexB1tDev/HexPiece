@@ -18,7 +18,7 @@ import java.util.Map;
  * What the one Abilities board on the left shows (pure, tested): every ability in one place, above the chat, after HexGhoul's
  * {@code AbilityGuide}, with no mastery bars. 6.7.2: one board, the fruit's moves first, then every other ability gained. With a Devil
  * Fruit the board is the fruit's ({@link Theme#FRUIT}: green and pink with its plants), its moves on top and, under a red ABILITIES
- * heading ({@link Panel#split}), a carried blade's lines, WiFi Haki and Galaxy Impact, the keys that reach them named as they are pressed
+ * heading ({@link Panel#split}), a carried blade's lines, WiFi Haki and Kingbreaker, the keys that reach them named as they are pressed
  * (the modifier held with a fruit: "Alt+M"); without a fruit the board is the Abilities' own, in red ({@link Theme#STYLE}). The
  * lines the keys do not reach now are dim: the fruit's while the modifier turns the keys over, the second page's in Gear 5, which
  * fights with the fruit alone, a blade's while it is not in the hand. Under the moves one strip of the Haki keys ({@link Chip}: G the
@@ -201,7 +201,7 @@ public final class AbilityPanel {
 
     /**
      * The Abilities' lines, the powers that are not the fruit's: a carried blade's (dim while it is not in the hand), WiFi Haki with a
-     * katana once the Conqueror's Haki is open, Galaxy Impact once its quest is done; a key of the second page named with the modifier when a
+     * katana once the Conqueror's Haki is open, Kingbreaker once its quest is done; a key of the second page named with the modifier when a
      * fruit holds the keys, dim while Gear 5 fights with the fruit alone.
      */
     static List<Row> abilities(Input in) {
@@ -221,8 +221,8 @@ public final class AbilityPanel {
             }
         }
         if (in.styleMoves().size() > 8 && !in.styleMoves().get(8).isEmpty()) {
-            Row galaxy = Row.of(page + key(in, "extra_m"), in.styleMoves().get(8), HAKI);
-            rows.add(reached ? galaxy : dim(galaxy));
+            Row king = Row.of(page + key(in, "extra_m") + " hold", in.styleMoves().get(8), HAKI);
+            rows.add(reached ? king : dim(king));
         }
         return rows;
     }
@@ -231,7 +231,7 @@ public final class AbilityPanel {
         return new Row(row.keys(), row.name(), DIM, row.needs(), row.left(), row.of());
     }
 
-    /** Whether the Abilities' second page has a line: a carried blade or Galaxy Impact ({@link Input#styleMoves}' ninth). */
+    /** Whether the Abilities' second page has a line: a carried blade or Kingbreaker ({@link Input#styleMoves}' ninth). */
     static boolean second(Input in) {
         return !abilities(in).isEmpty();
     }

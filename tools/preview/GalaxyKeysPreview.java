@@ -11,7 +11,7 @@
 import com.hexhaki.piece.ui.GalaxyKeysView;
 
 /**
- * Galaxy Impact's keys (ui/GalaxyKeysView) rendered as the game draws them, over a dusk sky, at a phone's GUI size (427 x 240) scaled
+ * The Bajrang Gun's keys (ui/GalaxyKeysView) rendered as the game draws them, over a dusk sky, at a phone's GUI size (427 x 240) scaled
  * up 3x and a desktop's (640 x 360) scaled up 2x, at six moments: rising in, the first key, a key just hit midway, the time nearly out,
  * a perfect run and a broken one.
  * Usage: java -cp build/preview:build/classes GalaxyKeysPreview out-dir

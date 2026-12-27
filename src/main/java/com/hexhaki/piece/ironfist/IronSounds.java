@@ -24,7 +24,7 @@ public final class IronSounds {
     public static final String SWING = "piece.iron.swing";
     /** A fist landing hard. */
     public static final String PUNCH = "piece.iron.punch";
-    /** A fist landing with everything behind it: the string's last, Meteor Fist's, Galaxy Impact's. */
+    /** A fist landing with everything behind it: the string's last, Meteor Fist's, Kingbreaker's. */
     public static final String HEAVY = "piece.iron.heavy";
     /** A fist coated with Armament Haki landing. */
     public static final String HAKI = "piece.iron.haki";
@@ -32,7 +32,7 @@ public final class IronSounds {
     public static final String IRON = "piece.iron.iron";
     /** The cannonball hurled. */
     public static final String THROW = "piece.iron.throw";
-    /** An explosion (the cannonball's, the barrage's last punch, Galaxy Impact's). */
+    /** An explosion (the cannonball's, the barrage's last punch). */
     public static final String BOOM = "piece.iron.boom";
     /** Haki gathered into a fist. */
     public static final String CHARGE = "piece.iron.charge";

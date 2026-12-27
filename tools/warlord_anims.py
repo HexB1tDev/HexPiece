@@ -16,7 +16,10 @@ keyed here and what is keyed is what is drawn):
   warlord_proud    the clash won: the weapon thrust at the sky, then let down as he stands tall
   warlord_broken   the clash lost: flung back, then down on one knee, held up by his weapon
 
-Each has a "_naginata" form, the hand higher on the long shaft. Writes src/main/resources/assets/hexhaki/player_animation/warlord_*.json and
+  warlord_fist     his fist drawn back, through the run at a player's (loops); warlord_press: held against it, straining (loops); "_tall"
+                   for those who tower over a player
+
+Each of the first four has a "_naginata" form, the hand higher on the long shaft. Writes src/main/resources/assets/hexhaki/player_animation/warlord_*.json and
 src/main/java/com/hexhaki/piece/client/npc/WarlordPoses.java: those, and every sword and fist clip of npc/WarlordRules made straight.
 
 A sword clip is made for arms with elbows. Made straight (straight()), each tick of it points the whole arm from the shoulder at
@@ -134,8 +137,51 @@ def commander_clips():
     return out
 
 
+# two fists meeting (server/FistClash): how high they meet, and how far out from a body of a player's size (fist/MeetRules, tools/fist_anims.py)
+MEET_UP, MEET_OUT, KNUCKLES = 1.27, 0.78, 0.07
+
+
+def met(b, size):
+    """The right arm that holds its fist where the two meet, the body as in {b}, of somebody {size} times a player's size."""
+    into = np.linalg.inv(body_frame({"body": b}))
+    at = (into @ np.array([0.0, MEET_UP / size, -(MEET_OUT - KNUCKLES / size), 1.0]))[:3] - np.array(rig.ARM_PIVOT["rightArm"], float)
+    # (the middle of the arm's end, a pixel off its pivot)
+    pitch, yaw, roll = angles(least_turn(np.array([-1.0, 10.0, 0.0]), at), (-90.0, 0.0, 0.0))
+    return turn(round(pitch, 2), round(yaw, 2), round(roll, 2)), float(np.linalg.norm(at)) - math.hypot(1.0, 10.0)
+
+
+def fist_clips():
+    """
+    A warlord's fist against a player's: drawn back low through the run (no leg keyed: he runs), then locked against the other one, straining.
+    The tall ones sink into a long step and punch down at it.
+    """
+    out = {}
+    for suffix, size, lock, legs in (("", 1.06, (6.0, 28.0, 0.0), (turn(16, 0, 4), turn(-14, 0, -4))),
+                                     ("_tall", 1.5, (14.0, 33.0, -0.2), (turn(42, 0, 5), turn(-44, 0, -5)))):
+        drawn = [body(3, -26), turn(48, -6, 22), turn(-54, -8, -12)]
+        heavy = [body(3, -28), turn(51, -6, 24), turn(-51, -8, -13)]
+        out["warlord_fist" + suffix] = (30, 14, [
+            beat(0, "linear", body(0, 0), turn(0, 0, 6), turn(0, 0, -6), item()), beat(6, "outquad", *drawn, item()),
+            beat(14, "inoutsine", *drawn, item()), beat(22, "inoutsine", *heavy, item()), beat(30, "inoutsine", *drawn, item())])
+        beats = []
+        for tick, easing, more in ((0, "constant", 5.0), (4, "outquad", -3.0), (10, "inoutsine", 0.0), (18, "inoutsine", 2.5), (26, "inoutsine", 0.0)):
+            b = body(lock[0], lock[1] + more, lock[2])
+            arm, miss = met(b, size)
+            if tick >= 10 and abs(miss) > 0.9:
+                raise SystemExit(f"warlord_press{suffix} at {tick}: the fist {miss:.1f} px off")
+            beats.append(beat(tick, easing, b, arm, turn(20 + more, 0, -30), item(), legs))
+        out["warlord_press" + suffix] = (26, 10, beats)
+    return out
+
+
 def write():
     names = []
+    for name, (end, back, beats) in fist_clips().items():
+        emote = {"beginTick": 0, "endTick": end, "stopTick": end, "isLoop": True, "returnTick": back, "degrees": True, "easeBeforeKeyframe": True, "moves": beats}
+        with open(os.path.join(OUT, name + ".json"), "w", encoding="utf-8") as handle:
+            json.dump({"version": 3, "name": name, "author": "HexPiece", "description": "A warlord's fist against a player's.", "emote": emote}, handle, indent=1)
+            handle.write("\n")
+        names.append(name)
     for name, (end, back, beats) in commander_clips().items():
         emote = {"beginTick": 0, "endTick": end, "stopTick": end, "isLoop": back is not None, "returnTick": back or 0, "degrees": True,
                  "easeBeforeKeyframe": True, "moves": beats}

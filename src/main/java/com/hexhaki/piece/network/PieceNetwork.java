@@ -107,8 +107,9 @@ public final class PieceNetwork {
      * 120 (1.9.3): the Ito fruit's Awakening made again (S2CUoFx kinds 249, 250 and 253, a scatter more).
      * 121 (1.9.4): the Conqueror's Haki with somebody in the arms (S2CCarry: what it does, since when, whether it answers).
      * 122 (1.9.5): a Haki's points go on past its cap (S2CProgress: more than a hundred in one; nine titles more).
-     * 123 (1.9.6): how mighty the two of a clash are (S2CClash). */
-    private static final String PROTOCOL = "123";
+     * 123 (1.9.6): how mighty the two of a clash are (S2CClash).
+     * 124 (1.9.7): Kingbreaker (C2SStyleAction 48 and 49, S2CUoFx kinds 1060 to 1062) and two fists meeting (S2CFistClash 121). */
+    private static final String PROTOCOL = "124";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;
@@ -281,6 +282,7 @@ public final class PieceNetwork {
         CHANNEL.registerMessage(118, S2CFamily.class, S2CFamily::encode, S2CFamily::decode, S2CFamily::handle);
         CHANNEL.registerMessage(119, S2CYardWord.class, S2CYardWord::encode, S2CYardWord::decode, S2CYardWord::handle);
         CHANNEL.registerMessage(120, C2SShipGun.class, C2SShipGun::encode, C2SShipGun::decode, C2SShipGun::handle);
+        CHANNEL.registerMessage(121, S2CFistClash.class, S2CFistClash::encode, S2CFistClash::decode, S2CFistClash::handle);
     }
 
     /**

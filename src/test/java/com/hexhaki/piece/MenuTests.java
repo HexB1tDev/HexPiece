@@ -73,21 +73,21 @@ public final class MenuTests {
 
     /**
      * 6.7.2: the log's Abilities page, its second part (ui/AbilitiesPage): every power that is not the fruit's, each with the key as it
-     * is pressed (behind the modifier when a fruit holds the keys), WiFi Haki with the Conqueror's Haki, Galaxy Impact with its quest.
+     * is pressed (behind the modifier when a fruit holds the keys), WiFi Haki with the Conqueror's Haki, Kingbreaker with its quest.
      */
     static void abilities() {
         com.hexhaki.piece.ui.AbilitiesPage.Keys kit = new com.hexhaki.piece.ui.AbilitiesPage.Keys("LMB", "RMB", "N", "M", "Alt");
         LogbookView.Section none = com.hexhaki.piece.ui.AbilitiesPage.section(kit, false, false);
         Check.that(none.title().equals("Abilities") && none.entries().size() == 5 && none.status().equals("3 of 5 open"),
-            "the blade's three lines open to anyone, WiFi Haki and Galaxy Impact locked: " + none.status());
-        LogbookView.Entry galaxy = none.entries().get(4);
-        Check.that(galaxy.name().equals("Galaxy Impact") && galaxy.key().equals("Alt+M") && !galaxy.open()
-            && galaxy.lock().contains("level 200") && galaxy.lock().contains("Ryou"), "Galaxy Impact behind Alt with a fruit, its quest the lock");
+            "the blade's three lines open to anyone, WiFi Haki and Kingbreaker locked: " + none.status());
+        LogbookView.Entry king = none.entries().get(4);
+        Check.that(king.name().equals("Kingbreaker") && king.key().equals("Alt+M, or hold") && !king.open()
+            && king.lock().contains("level 200") && king.lock().contains("Ryou"), "Kingbreaker behind Alt with a fruit, its quest the lock");
         Check.that(none.entries().get(3).key().equals("Alt+N hold") && none.entries().get(0).key().equals("LMB")
             && none.entries().get(2).key().equals("Ctrl+LMB"), "behind Alt only N and M: the mouse stays the blade's");
         LogbookView.Section all = com.hexhaki.piece.ui.AbilitiesPage.section(
             new com.hexhaki.piece.ui.AbilitiesPage.Keys("LMB", "RMB", "N", "M", ""), true, true);
-        Check.that(all.status().equals("5 of 5 open") && all.entries().get(4).key().equals("M") && all.entries().get(3).key().equals("N hold"),
+        Check.that(all.status().equals("5 of 5 open") && all.entries().get(4).key().equals("M, or hold") && all.entries().get(3).key().equals("N hold"),
             "no fruit: the second page on the keys themselves, everything open");
         Check.that(all.about().get(0).startsWith("On the move keys") && none.about().get(0).contains("Hold Alt"),
             "the heading says how the keys reach it, with a fruit or without");

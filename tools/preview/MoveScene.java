@@ -41,6 +41,9 @@ abstract class MoveScene {
     boolean rightless;
     /** The user as drawn (their parts' frames), once the effects are asked for. */
     People.Body user;
+    /** How far along the game's own walk the user's legs are, and how much of it. */
+    float swing;
+    float amount;
     /** Everybody else, drawn as they stand. */
     final List<People.Body> others = new ArrayList<>();
     /** A wall this far ahead, or none. */
@@ -153,6 +156,8 @@ abstract class MoveScene {
         user.z = this.me[2];
         user.yaw = this.myYaw;
         user.pose = this.clip == null ? null : this.pose(this.clip, this.tick);
+        user.swing = this.swing;
+        user.amount = this.amount;
         user.armless = this.armless;
         user.rightless = this.rightless;
         if (!this.gone) {

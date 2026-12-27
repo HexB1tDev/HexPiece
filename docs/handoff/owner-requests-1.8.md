@@ -238,3 +238,9 @@ Done:
   the geometric mean of both times how heavy their blows are. Never who wins, only how big: ClashMesh (rings, dome, beams, torn air, stones),
   ClashFx (the ground heaved up by gura/QuakeArt.blow), Clashes.apply (further back), Clashes.quake, Clashes.heard. Conqueror's: ClashMight.wills,
   the bubble, the throw, clash/WillStones round it. No crater: a duel of M1s would dig a pit under itself. Previews: tools/preview/MeetShots.
+- 25 (1.9.7): Galaxy Impact is deleted (build.py check_galaxy_impact keeps it out) and its chain is Kingbreaker's (QuestBook.now reads the old ids). The
+  name is provisional. fist/KingRules (numbers, cone, floor), fist/KingArt, server/Kingbreaker (codes DOWN and UP), client/fist/KingFx; two of them
+  meeting: fist/MeetRules (clock, strengths, tug), MeetPath (where both stand, laid by the server and sent), MeetCamera, MeetArt, server/FistClash,
+  client/fist/MeetFx, S2CFistClash. Clips fist_* (tools/fist_anims.py) and the warlords' warlord_fist, warlord_press. A clash cut short is told to
+  both sides (FistClash.send, ConquerorClash.send). Previews: tools/dev/moves.sh KingShots tap_C, hold_C, own_C, owntap_C, meet_A_B, watch_A_B;
+  tools/preview/FistBar lays the tug's bar over a filmed meeting. ironfist/GalaxyKeys and ui/GalaxyKeysView stay: the locked Bajrang Gun's keys.

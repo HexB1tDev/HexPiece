@@ -45,7 +45,7 @@ HexPiece is built on HexB1tDev's own HexHaki mod (mod id `hexhaki`) and grows it
 - **Haki**: Armament, Visual and Conqueror's Haki, plus Ryou and Future Sight, all paid for from one yellow **Energy** bar.
 - **Swords for everyone**: 26 katanas, sabers, Yoru, the maces and the naginata Murakumogiri, each fighting with its own cuts, draw
   and iai in whoever's hand holds it, each learnt on its own through its own **mastery** and each with a **character** of its own,
-  and **Galaxy Impact**, earned through its own quest chain.
+  and **Kingbreaker**, one punch that blows open everything before it, earned through its own quest chain.
 - **Ships**: build your own ship, choose her parts and colours, sail her with your crew, and fight other ships at sea.
 - **A world of islands**: European towns, Greek seaside villages, rivers and coasts spread across the sea.
 - **Pirates and Marines**: two careers of eight ranks each, crews, bounties, wanted posters, islands that turn hot for
@@ -307,8 +307,10 @@ fly.
 - Each Haki power opens with its own **quest chain**, which starts at a set level: Armament at 25, Visual Haki at 50, Conqueror's
   Haki at 100, Ryou at 175, Advanced Visual at 250 and Advanced Conqueror's Haki at 350. Reaching the level starts the quest; the
   power opens when the quest is done.
-- **Galaxy Impact** has a quest chain of its own, from level 200 once Ryou's is done: Armament and Conqueror's Haki trained, a
-  hundred enemies beaten with Armament on, then a legendary boss.
+- **Kingbreaker** has a quest chain of its own, from level 200 once Ryou's is done: Armament Haki trained, a hundred enemies beaten
+  with Armament on, then a warlord. Tapped it is quick and short; held it hits far harder, goes further and opens wider. Armament
+  Haki and Ryou make both stronger and larger. When two of them are thrown at each other the fists meet, and whoever's Armament
+  Haki, mastery and Legend ranks weigh more has the easier time winning the clash with the left mouse button.
 
 ### 3. Default keys
 
@@ -317,7 +319,7 @@ Every key can be changed in **Options → Controls**.
 | Key | What it does |
 | --- | --- |
 | `Z` `X` `C` `V` `B` `N` `M` | Your Devil Fruit's moves |
-| Hold `Left Alt` + a move key | The Abilities' second page: a held katana's WiFi Haki (`N`) and Galaxy Impact (`M`) |
+| Hold `Left Alt` + a move key | The Abilities' second page: a held katana's WiFi Haki (`N`) and Kingbreaker (`M`, tapped or held) |
 | `Left mouse` / `Right mouse` | With a sword in hand: its cuts / its charge or iai (`Ctrl` + `Left mouse`: the quick draw) |
 | `J` | Armament Haki (tap); hold for Ryou once unlocked |
 | `H` | Visual (Observation) Haki, on and off |
@@ -335,7 +337,7 @@ own that everyone around hears. No key brings it. Once it ends, the fruit rests 
 again. A death in Gear 5, during the rest or in water is a real one, and the one after it awakens the fruit.
 
 The **Abilities board** on the left of the screen lists everything at once: the Devil Fruit's moves first, then, under a red
-heading, every other ability gained (a held blade's moves, a katana's WiFi Haki, Galaxy Impact), each with the key that throws it. The
+heading, every other ability gained (a held blade's moves, a katana's WiFi Haki, Kingbreaker), each with the key that throws it. The
 **Abilities** page of the Captain's Log lists the same with what each one does and what a locked one still needs.
 
 - The **Legend** tab holds what there is to win after that. None of it changes a player's strength: it is there to be seen.
@@ -377,7 +379,7 @@ level and finish the stage before it, and from then on everything you do counts 
 - **Daily quests**: new ones every Minecraft day, picked for your level, your side and your friends. Unfinished ones are replaced
   at the next day. Sleeping does not skip them.
 - **Long quests**: big goals in combat, sailing, exploring, jobs, friendships and family. Each one pays out only once.
-- **Haki quests**: the chains that unlock each Haki power, and Galaxy Impact's.
+- **Haki quests**: the chains that unlock each Haki power, and Kingbreaker's.
 - **World events**: timed events everyone nearby can join, one every couple of hours. Crewmates take part together.
 
 Pin up to three quests (the pin on a quest's card) to see them on your screen while you play.

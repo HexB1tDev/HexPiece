@@ -2,7 +2,7 @@
  "version": 3,
  "name": "galaxy_ready",
  "author": "HexHaki, reworked for HexPiece 2.1.1",
- "description": "Full Galaxy Impact ground hold: upper-body-only Garp-style laugh. Head tips back, chest opens and shoulders bounce with the laugh while vanilla locomotion owns both legs. Reaching full charge transitions directly into the existing leap.",
+ "description": "Full Galaxy Fist ground hold: upper-body-only Garp-style laugh. Head tips back, chest opens and shoulders bounce with the laugh while vanilla locomotion owns both legs. Reaching full charge transitions directly into the existing leap.",
  "emote": {
   "beginTick": 0,
   "endTick": 24,

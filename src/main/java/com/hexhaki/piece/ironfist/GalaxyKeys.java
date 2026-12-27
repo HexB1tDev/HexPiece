@@ -13,11 +13,10 @@ package com.hexhaki.piece.ironfist;
 import com.hexhaki.piece.dragon.FireMesh;
 
 /**
- * Galaxy Impact's keys: {@link #COUNT} arrows drawn at random from the move's seed (never three alike in a row), pressed in order while
- * the galaxy hangs over the user, each within {@link #WINDOW} ticks of the one before. A wrong key, or a key left too long, breaks the
- * run there; all of them in time is a perfect run. Pure: client/ironfist/IronFx plays it and draws it (ui/GalaxyKeysView), and the
- * server hears how it ended (server/IronFist.GALAXY plus the keys hit) and throws the punch at that power (IronMove.impactPower). The
- * arrow keys count, and W, A, S and D with them.
+ * The Bajrang Gun's keys: {@link #COUNT} arrows drawn at random from the move's seed (never three alike in a row), pressed in order while
+ * the fist swells overhead, each within {@link #WINDOW} ticks of the one before. A wrong key, or a key left too long, breaks the run
+ * there; all of them in time is a perfect run. Pure: client/bajrang/BajrangFx plays it and draws it (ui/GalaxyKeysView). The arrow keys
+ * count, and W, A, S and D with them.
  */
 public final class GalaxyKeys {
     public static final int UP = 0;

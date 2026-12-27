@@ -247,11 +247,16 @@ public final class QuestBook {
     public static final String FUTURE_SIGHT = "future_sight";
     public static final String ADVANCED_CONQUEROR = "advanced_conqueror";
     /**
-     * Galaxy Impact (6.7.2): no fighting style's, learned through its own chain, a Combat one, which opens once Ryou's trial is done; its
-     * first stage asks for points in the Conqueror's Haki, which take points only once that Haki is open, so both Hakis the punch needs
-     * are there before it is earned (server/IronFist still asks for Ryou and the Conqueror's Haki raised as it is thrown).
+     * Kingbreaker (fist/KingRules): no fighting style's, learned through its own chain, a Combat one, which opens once Ryou's trial is done.
      */
-    public static final String GALAXY_IMPACT = "galaxy_impact";
+    public static final String KINGBREAKER = "kingbreaker";
+    /** What its chain was called in a player's log before (the move it took the place of); what was done of it stays done. */
+    static final String OLD_CHAIN = "pq_galaxy_impact_";
+
+    /** A quest's id as a log may still have it, as it is now. */
+    public static String now(String id) {
+        return id.startsWith(OLD_CHAIN) ? "pq_" + KINGBREAKER + "_" + id.substring(OLD_CHAIN.length()) : id;
+    }
 
     static {
         // phase 4: a level opens a power's progression quests but never grants the power itself. Each power is earned through
@@ -302,15 +307,14 @@ public final class QuestBook {
                 List.of(Objective.of(Deed.KILL, "beast:", 5, "Sea beasts beaten")), Reward.of(80000, 1600)},
             {"Trial: A Clash of Wills", "Charge a Conqueror's release before a warlord, meet his and win the clash. The Haki that coats is the winner's.",
                 List.of(Objective.of(Deed.CLASH, "warlord:", 1, "Clashes won against warlords")), Reward.of(120000, 1600).titled("Supreme King")}});
-        chain(GALAXY_IMPACT, 200, "Galaxy Impact", Category.COMBAT, "pq_" + RYOU + "_3", new Object[][] {
-            {"Iron and Will", "Put 60 points into Armament and 25 into Conqueror (your log, P: Haki).",
-                List.of(Objective.reach(Deed.MASTERY, "attr:ARMAMENT", 60, "Armament points"),
-                    Objective.reach(Deed.MASTERY, "attr:CONQUEROR", 25, "Conqueror points")), Reward.of(30000, 800)},
+        chain(KINGBREAKER, 200, "Kingbreaker", Category.COMBAT, "pq_" + RYOU + "_3", new Object[][] {
+            {"Iron Knuckles", "Put 60 points into Armament (your log, P: Haki).",
+                List.of(Objective.reach(Deed.MASTERY, "attr:ARMAMENT", 60, "Armament points")), Reward.of(30000, 800)},
             {"A Hundred Fists", "Beat a hundred enemy fighters with Armament on.",
                 List.of(Objective.of(Deed.KILL_COATED, "npc:", 100, "Beaten with Armament on")), Reward.of(40000, 1000)},
-            {"Trial: Through the Sky", "Beat a legendary boss with Armament on. Your fist splits the sky.",
-                List.of(Objective.of(Deed.KILL_COATED, "boss:", 1, "Legendary bosses beaten coated")),
-                Reward.of(60000, 1600).titled("Galaxy Fist")}});
+            {"Trial: Break a King", "Beat a warlord with Armament on. Your fist goes on where your arm ends.",
+                List.of(Objective.of(Deed.KILL_COATED, "warlord:", 1, "Warlords beaten coated")),
+                Reward.of(60000, 1600).titled("Kingbreaker")}});
     }
 
     /**

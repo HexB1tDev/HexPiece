@@ -64,7 +64,20 @@ public final class BodyLock {
 
     /** Whether one's own body is locked now (knocked down, in a clash, or in a scene that has it: {@link #scene}). */
     public static boolean locked() {
-        return stunLeft > 0 || ConquerorClashFx.inClash() || scene();
+        return stunLeft > 0 || clash() || scene();
+    }
+
+    /** Whether one is in a clash that is won by tapping M1: of two wills, or of two fists. */
+    private static boolean clash() {
+        return ConquerorClashFx.inClash() || com.hexhaki.piece.client.fist.MeetFx.inIt();
+    }
+
+    private static void tap() {
+        if (com.hexhaki.piece.client.fist.MeetFx.inIt()) {
+            com.hexhaki.piece.client.fist.MeetFx.tap();
+        } else {
+            ConquerorClashFx.tap();
+        }
     }
 
     /** Whether a scene has one's own body: the Nika fruit's awakening, a kiss, Rage, the Phoenix's Majestic Kick, a bed they rest in, a dance, or something for two at a decoration. */
@@ -88,7 +101,7 @@ public final class BodyLock {
             }
             return;
         }
-        boolean clash = ConquerorClashFx.inClash();
+        boolean clash = clash();
         boolean held = scene();
         if (com.hexhaki.piece.client.cosy.CarryFx.holds()) {
             // somebody in the arms: they walk and look about as ever, but the hands are full
@@ -111,7 +124,7 @@ public final class BodyLock {
             // M1: a tap of the tug in a clash, nothing knocked down
             while (minecraft.f_91066_.f_92096_.m_90859_()) {
                 if (clash) {
-                    ConquerorClashFx.tap();
+                    tap();
                 }
             }
             minecraft.f_91066_.f_92096_.m_7249_(false);
@@ -179,8 +192,8 @@ public final class BodyLock {
         if (!locked()) {
             return;
         }
-        if (event.isAttack() && ConquerorClashFx.inClash()) {
-            ConquerorClashFx.tap();
+        if (event.isAttack() && clash()) {
+            tap();
         }
         event.setCanceled(true);
         event.setSwingHand(false);

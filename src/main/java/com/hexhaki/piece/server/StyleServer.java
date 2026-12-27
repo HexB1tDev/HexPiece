@@ -182,23 +182,18 @@ public final class StyleServer {
         // 4.2.2: no word here (combat mode now comes on by itself at every login and respawn: client/CombatMode says it on R's swap)
     }
 
-    /** 3.5.8: an Iron Fist key let go (Meteor Fist's hold) or N (Galaxy Impact): {@code code} as C2SStyleAction carries it. */
+    /** 3.5.8: an Iron Fist key let go (Meteor Fist's hold), Black Leg's N or Kingbreaker's key: {@code code} as C2SStyleAction carries it. */
     public static void ironInput(ServerPlayer player, int code) {
         PieceProfile profile = ProfileServer.of(player);
         if (!profile.chosen() || !player.m_6084_() || player.m_5833_()) {
             return;
         }
-        // Galaxy Impact's codes run from GALAXY up to GALAXY_HIT and its ten keys; the air steps' (SixPowers.GEPPO_KEY and up) go on below
-        if (code == IronFist.N_KEY || code >= IronFist.GALAXY && code < SixPowers.GEPPO_KEY) {
-            // 6.7.1: Galaxy Impact belongs to no style: whoever has it unlocked (IronFist.needs) throws it from the Abilities' second
-            // page; its arrow keys and its end come in as GALAXY codes. 6.7.2: only once its quest chain is done (quest/QuestBook)
-            if (HakiGates.refuse(player, com.hexhaki.piece.quest.QuestBook.GALAXY_IMPACT)) {
-                return;
+        if (code == Kingbreaker.DOWN || code == Kingbreaker.UP) {
+            // Kingbreaker belongs to no style: whoever has done its quest chain (quest/QuestBook) throws it, from the Abilities' second page.
+            // Its key let go always passes
+            if (code == Kingbreaker.UP || !HakiGates.refuse(player, com.hexhaki.piece.quest.QuestBook.KINGBREAKER) && CombatActions.styleMay(player)) {
+                Kingbreaker.press(player, code);
             }
-            if (code == IronFist.N_KEY && !CombatActions.styleMay(player)) {
-                return;
-            }
-            IronFist.press(player, code);
             return;
         }
         if (profile.style() == FightingStyle.SIX_POWERS) {
@@ -225,7 +220,7 @@ public final class StyleServer {
         if (!state.combat && !state.secondary && code < IronFist.RELEASE) {
             return;
         }
-        if ((code < IronFist.RELEASE || code == IronFist.N_KEY) && !CombatActions.styleMay(player)) {
+        if (code < IronFist.RELEASE && !CombatActions.styleMay(player)) {
             return; // the fruit's move has not handed over (style/ActionGate); a key let go always passes
         }
         IronFist.press(player, code);

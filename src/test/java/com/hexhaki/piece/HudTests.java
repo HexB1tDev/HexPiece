@@ -10,7 +10,6 @@
  */
 package com.hexhaki.piece;
 
-import com.hexhaki.piece.ironfist.GalaxyClock;
 import com.hexhaki.piece.ironfist.GalaxyKeys;
 import com.hexhaki.piece.ironfist.IronMove;
 import com.hexhaki.piece.ui.AbilityHudView;
@@ -93,7 +92,7 @@ public final class HudTests {
         return false;
     }
 
-    /** The keys the panel names, the Abilities' second page's included (6.7.1: Left Alt to it, M Galaxy Impact). */
+    /** The keys the panel names, the Abilities' second page's included (6.7.1: Left Alt to it, M Kingbreaker). */
     static final Map<String, String> PAGES;
 
     static {
@@ -105,20 +104,20 @@ public final class HudTests {
 
     /**
      * A player's input as client/AbilityHud builds it with no fighting style (6.7.1): "Bare Hands", eight empty style lines and the
-     * ninth Galaxy Impact once its quest is done; {@code modifier} (6.7.2): a kit fruit holds Z to M, the second page is behind Alt.
+     * ninth Kingbreaker once its quest is done; {@code modifier} (6.7.2): a kit fruit holds Z to M, the second page is behind Alt.
      */
-    static AbilityPanel.Input board(boolean combat, String sword, String fruit, boolean fruitMode, boolean armament, boolean galaxy,
+    static AbilityPanel.Input board(boolean combat, String sword, String fruit, boolean fruitMode, boolean armament, boolean king,
                                     boolean modifier) {
         List<String> moves = new java.util.ArrayList<>(java.util.Collections.nCopies(8, ""));
-        moves.add(galaxy ? "Galaxy Impact" : "");
+        moves.add(king ? "Kingbreaker" : "");
         return new AbilityPanel.Input(PAGES, "Bare Hands", 0xFFB0B0B0, combat, moves, sword, fruit, 0xFFFFE070, fruitMode,
             List.of(new AbilityPanel.Move("G", "Light Beam", "", 30, 60), new AbilityPanel.Move("K", "Yata Mirror", "400", 0, 0)), true,
             armament, false, false, List.of(new AbilityPanel.Move("G", "King's Awakening (tap / hold)", "", 0, 0)), 60, 100, false, false,
             modifier);
     }
 
-    static AbilityPanel.Input bare(boolean combat, String sword, String fruit, boolean fruitMode, boolean armament, boolean galaxy) {
-        return board(combat, sword, fruit, fruitMode, armament, galaxy, false);
+    static AbilityPanel.Input bare(boolean combat, String sword, String fruit, boolean fruitMode, boolean armament, boolean king) {
+        return board(combat, sword, fruit, fruitMode, armament, king, false);
     }
 
     static AbilityPanel.Row row(AbilityPanel.Panel panel, String name) {
@@ -146,15 +145,15 @@ public final class HudTests {
         AbilityPanel.Panel drawn = AbilityPanel.of(bare(true, "drawn", null, false, true, true));
         Check.that(has(drawn, "LMB", "Cut string") && has(drawn, "RMB hold", "Haki slash"), "drawn with Armament on: the string and the Haki slash");
         Check.that(chip(drawn, "J", "Armament", true), "5.5.2: Armament on J, lit");
-        Check.that(has(drawn, "N hold", "WiFi Haki") && has(drawn, "M", "Galaxy Impact"),
-            "no fruit: WiFi Haki on N and Galaxy Impact on M, no modifier needed");
+        Check.that(has(drawn, "N hold", "WiFi Haki") && has(drawn, "M hold", "Kingbreaker"),
+            "no fruit: WiFi Haki on N and Kingbreaker on M, no modifier needed");
         Check.that(drawn.theme() == AbilityPanel.Theme.STYLE && drawn.accent() == AbilityPanel.STYLE_RED, "the Abilities' red board");
         Check.near(drawn.energy(), 0.6, 1e-9, "the Haki energy under the title");
         AbilityPanel.Panel away = AbilityPanel.of(bare(true, "not selected", null, false, false, true));
         for (AbilityPanel.Row row : away.rows()) {
-            boolean galaxy = row.name().equals("Galaxy Impact");
-            Check.that(galaxy ? row.colour() != AbilityPanel.DIM : row.colour() == AbilityPanel.DIM,
-                "a blade carried but not in the hand: its lines dim, Galaxy Impact not (" + row.name() + ")");
+            boolean king = row.name().equals("Kingbreaker");
+            Check.that(king ? row.colour() != AbilityPanel.DIM : row.colour() == AbilityPanel.DIM,
+                "a blade carried but not in the hand: its lines dim, Kingbreaker not (" + row.name() + ")");
         }
     }
 
@@ -166,18 +165,18 @@ public final class HudTests {
         Check.that(chip(empty, "G", "Conqueror", false) && chip(empty, "H", "Visual", false) && chip(empty, "J", "Armament", false),
             "5.5.2: the Haki strip: G the Conqueror's Haki, H Visual, J Armament");
         Check.that(empty.footer().equals("hold R powers"), "R held for the powers: " + empty.footer());
-        AbilityPanel.Panel galaxy = AbilityPanel.of(bare(true, null, null, false, false, true));
-        Check.that(has(galaxy, "M", "Galaxy Impact") && galaxy.rows().size() == 1 && galaxy.subtitle().isEmpty(),
-            "Galaxy Impact alone on M once its quest is done");
-        Check.that(!has(galaxy, "LMB", "Combo") && !has(galaxy, "RMB", "Heavy Kick"), "no style string or heavy on the fists");
-        Check.that(!has(galaxy, "P", "Captain's Log"), "no rows for the page keys: the grey line has them");
+        AbilityPanel.Panel king = AbilityPanel.of(bare(true, null, null, false, false, true));
+        Check.that(has(king, "M hold", "Kingbreaker") && king.rows().size() == 1 && king.subtitle().isEmpty(),
+            "Kingbreaker alone on M once its quest is done");
+        Check.that(!has(king, "LMB", "Combo") && !has(king, "RMB", "Heavy Kick"), "no style string or heavy on the fists");
+        Check.that(!has(king, "P", "Captain's Log"), "no rows for the page keys: the grey line has them");
         // a fruit with every power off: the one key that brings them back
         AbilityPanel.Panel gomu = AbilityPanel.of(bare(true, null, "Gomu Gomu", false, false, true));
         Check.that(gomu.theme() == AbilityPanel.Theme.FRUIT && has(gomu, "R hold", "Powers on") && gomu.split() == 1
             && !has(gomu, "R", "Devil Fruit mode"), "the powers off: R held brings them back; no fruit has a mode to switch");
         AbilityPanel.Panel gear = AbilityPanel.of(bare(false, null, "Gear 5", true, false, true));
-        Check.that(has(gear, "G", "Light Beam") && row(gear, "Galaxy Impact").colour() == AbilityPanel.DIM && !has(gear, "Alt+M", "Galaxy Impact"),
-            "Gear 5 fights with the fruit alone: Galaxy Impact listed, dim, never behind Alt");
+        Check.that(has(gear, "G", "Light Beam") && row(gear, "Kingbreaker").colour() == AbilityPanel.DIM && !has(gear, "Alt+M hold", "Kingbreaker"),
+            "Gear 5 fights with the fruit alone: Kingbreaker listed, dim, never behind Alt");
         Check.that(gomu.footer().equals("hold R powers") && gear.footer().equals(gomu.footer()),
             "6.7.2: one board, so the grey line never names another card: " + gomu.footer());
     }
@@ -197,12 +196,12 @@ public final class HudTests {
         AbilityPanel.Panel both = AbilityPanel.of(board(false, "drawn", "Pika Pika", true, false, true, true));
         Check.that(both.split() == 2 && both.note().equals("katana drawn") && both.rows().get(0).name().equals("Light Beam")
             && both.rows().get(2).name().equals("Cut string"), "the fruit's moves first, then the ABILITIES heading at the blade's lines");
-        Check.that(has(both, "Alt+N hold", "WiFi Haki") && has(both, "Alt+M", "Galaxy Impact") && has(both, "LMB", "Cut string"),
-            "behind Alt only the keys the fruit holds: WiFi Haki and Galaxy Impact; the mouse stays the blade's");
-        Check.that(row(both, "Galaxy Impact").colour() != AbilityPanel.DIM && row(both, "Light Beam").colour() != AbilityPanel.DIM,
+        Check.that(has(both, "Alt+N hold", "WiFi Haki") && has(both, "Alt+M hold", "Kingbreaker") && has(both, "LMB", "Cut string"),
+            "behind Alt only the keys the fruit holds: WiFi Haki and Kingbreaker; the mouse stays the blade's");
+        Check.that(row(both, "Kingbreaker").colour() != AbilityPanel.DIM && row(both, "Light Beam").colour() != AbilityPanel.DIM,
             "Alt not held: both parts lit (the second page one key away)");
         AbilityPanel.Panel over = AbilityPanel.of(board(true, "drawn", "Pika Pika", true, false, true, true));
-        Check.that(row(over, "Light Beam").colour() == AbilityPanel.DIM && row(over, "Galaxy Impact").colour() != AbilityPanel.DIM,
+        Check.that(row(over, "Light Beam").colour() == AbilityPanel.DIM && row(over, "Kingbreaker").colour() != AbilityPanel.DIM,
             "Alt held: the fruit's lines dim, the Abilities lit");
         AbilityPanel.Input in = board(false, null, "Pika Pika", true, false, false, true);
         AbilityPanel.Panel sight = AbilityPanel.of(new AbilityPanel.Input(in.keys(), in.style(), in.styleColour(), in.combat(), in.styleMoves(),
@@ -1553,8 +1552,8 @@ public final class HudTests {
 
     static void ironFist() {
         com.hexhaki.piece.ironfist.IronMove[] panel = com.hexhaki.piece.ironfist.IronMove.PANEL;
-        String[] keys = {"LMB", "RMB", "Z hold", "X", "C", "V", "B", "N"};
-        Check.that(panel.length == keys.length, "Iron Fist: the punches and the seven moves");
+        String[] keys = {"LMB", "RMB", "Z hold", "X", "C", "V", "B"};
+        Check.that(panel.length == keys.length, "Iron Fist: the punches and the six moves");
         for (int i = 0; i < keys.length; i++) {
             Check.that(panel[i].key().equals(keys[i]), "Iron Fist: " + panel[i].display() + " on " + keys[i]);
         }
@@ -1566,10 +1565,6 @@ public final class HudTests {
             "Mountain Crusher needs Armament (or Ryou)");
         Check.that(com.hexhaki.piece.ironfist.IronMove.BLUE_HOLE.need() == ryou && com.hexhaki.piece.ironfist.IronMove.DIVIDE.need() == ryou
             && com.hexhaki.piece.ironfist.IronMove.INFINITUM.need() == ryou, "Blue Hole, Galaxy Divide and Infinitum Explosion need Ryou");
-        Check.that(com.hexhaki.piece.ironfist.IronMove.IMPACT.need() == com.hexhaki.piece.ironfist.IronMove.Need.CONQUEROR_RYOU
-            && com.hexhaki.piece.ironfist.IronMove.IMPACT.cooldown() == 3600, "Galaxy Impact: Conqueror's and Ryou, three minutes' cooldown");
-        Check.that(com.hexhaki.piece.haki.HakiEnergy.GALAXY > 0.0 && com.hexhaki.piece.haki.HakiEnergy.GALAXY
-            <= com.hexhaki.piece.progress.ProgressRules.energy(0), "Galaxy Impact burns Energy, never more than the first pool holds");
         Check.that(com.hexhaki.piece.ironfist.IronMove.DIVIDE_LENGTH == 40.0 && com.hexhaki.piece.ironfist.IronMove.DIVIDE_HEIGHT == 20.0
             && com.hexhaki.piece.ironfist.IronMove.DIVIDE_WIDTH == 5.0, "Galaxy Divide: 40 forward, 20 up, 5 across");
         punchChain();
@@ -1612,61 +1607,11 @@ public final class HudTests {
         }
         Check.that(com.hexhaki.piece.ironfist.IronMove.INF_END < com.hexhaki.piece.ironfist.IronMove.INF_FINISH
             && com.hexhaki.piece.ironfist.IronMove.INF_FINISH < com.hexhaki.piece.ironfist.IronMove.INF_TICKS, "the barrage, then the last punch");
-        galaxyImpact();
-        galaxyClock();
+        arrowKeys();
     }
 
-    /**
-     * Galaxy Impact: up seventy blocks and eased out, never faster in a tick than the server lets a body move; held in the sky while the
-     * keys run; down after the punch, the force landing before the body comes down. The keys: ten arrows at random, a perfect run, a
-     * wrong key, a slow one; the power, the dome and the windup of a perfect run and a broken one; the codes the client sends fit a byte.
-     */
-    static void galaxyImpact() {
-        double top = IronMove.IMPACT_HEIGHT;
-        Check.that(top >= 60.0, "Galaxy Impact leaps high into the sky (" + top + " blocks)");
-        Check.that(IronMove.impactRise(0) == 0.0 && IronMove.impactRise(IronMove.IMPACT_JUMP) == 0.0
-            && IronMove.impactRise(IronMove.IMPACT_TOP) == top && IronMove.impactRise(IronMove.IMPACT_KEYS_MOST) == top,
-            "Galaxy Impact: still through the look and the crouch, up at the top, held there while the keys run");
-        double last = 0.0;
-        for (int t = 0; t <= IronMove.IMPACT_KEYS_MOST; t++) {
-            double h = IronMove.impactRise(t);
-            Check.that(h >= 0.0 && h <= top && Math.abs(h - last) < 9.0, "Galaxy Impact's leap is smooth and within a tick's reach at " + t);
-            last = h;
-        }
-        for (int hits = 0; hits <= IronMove.IMPACT_KEYS; hits++) {
-            double power = IronMove.impactPower(hits);
-            int hang = IronMove.impactHang(power);
-            Check.that(IronMove.impactDescent(0, power) == top && IronMove.impactDescent(hang + IronMove.IMPACT_DOWN, power) == 0.0,
-                "Galaxy Impact: held up after the punch, then all the way down (" + hits + " keys)");
-            last = top;
-            for (int a = 0; a <= hang + IronMove.IMPACT_DOWN; a++) {
-                double h = IronMove.impactDescent(a, power);
-                Check.that(h <= last && last - h < 9.0, "Galaxy Impact's way down is smooth at " + a + " (" + hits + " keys)");
-                last = h;
-            }
-            Check.that(IronMove.impactLanding(top) + 4 < hang, "Galaxy Impact's force lands before the body comes down (" + hits + " keys)");
-            Check.that(IronMove.impactAfter(power) == IronMove.impactWindup(power) + hang + IronMove.IMPACT_DOWN,
-                "Galaxy Impact: the windup, the hang and the way down make the rest of the move");
-            if (hits < IronMove.IMPACT_KEYS) {
-                Check.that(power >= 0.3 && power < 0.6 && power > IronMove.impactPower(hits - 1) - 1.0E-9,
-                    "a broken run's punch is far weaker, a little stronger for more keys (" + hits + ": " + power + ")");
-                Check.that(IronMove.impactDome(power) < IronMove.IMPACT_DOME * 0.5 && IronMove.impactDomeTicks(power) < IronMove.IMPACT_DOME_TICKS
-                    && IronMove.impactWindup(power) < IronMove.impactWindup(1.0), "a broken run's dome is smaller and its punch comes at once");
-            }
-        }
-        Check.that(IronMove.impactPower(IronMove.IMPACT_KEYS) == 1.0 && IronMove.impactDome(1.0) == IronMove.IMPACT_DOME
-            && IronMove.impactDomeTicks(1.0) == IronMove.IMPACT_DOME_TICKS, "a perfect run's punch is the whole one");
-        Check.that(IronMove.impactDamage(1.0) > 50.0 && IronMove.impactDamage(0.0) >= 10.0, "a perfect punch is among the strongest blows");
-        Check.that(IronMove.impactCharge(IronMove.IMPACT_TOP, 0) == 0.0 && IronMove.impactCharge(IronMove.IMPACT_KEYS_FROM, IronMove.IMPACT_KEYS) == 1.0,
-            "the fist is full when every key is hit");
-        for (int hits = 1; hits <= IronMove.IMPACT_KEYS; hits++) {
-            Check.that(IronMove.impactCharge(IronMove.IMPACT_KEYS_FROM, hits) > IronMove.impactCharge(IronMove.IMPACT_KEYS_FROM, hits - 1),
-                "every key hit fills the fist more (" + hits + ")");
-        }
-        Check.that(IronMove.IMPACT_KEYS == 10 && IronMove.IMPACT_KEYS_FROM > IronMove.IMPACT_TOP
-            && IronMove.IMPACT_KEYS_MOST >= IronMove.IMPACT_KEYS_FROM + IronMove.IMPACT_KEYS * IronMove.IMPACT_KEY_WINDOW,
-            "ten keys, up once the body is at the top, with time for every one before the server throws the punch by itself");
-        // the keys
+    /** The Bajrang Gun's keys: ten arrows at random, a perfect run, a wrong key, a slow one. */
+    static void arrowKeys() {
         int[] seq = GalaxyKeys.sequence(7);
         Check.that(seq.length == IronMove.IMPACT_KEYS && java.util.Arrays.equals(seq, GalaxyKeys.sequence(7)), "ten keys, the same for a seed");
         java.util.Set<String> seen = new java.util.HashSet<>();
@@ -1699,81 +1644,6 @@ public final class HudTests {
         for (int[] a : arrows) {
             Check.that(GalaxyKeys.arrow(a[0]) == a[1], "key " + a[0] + " is arrow " + a[1]);
         }
-        Check.that(com.hexhaki.piece.server.IronFist.GALAXY > com.hexhaki.piece.server.IronFist.N_KEY
-            && com.hexhaki.piece.server.IronFist.GALAXY + IronMove.IMPACT_KEYS < com.hexhaki.piece.server.IronFist.GALAXY_HIT
-            && com.hexhaki.piece.server.IronFist.GALAXY_HIT + IronMove.IMPACT_KEYS < 128, "the keys' codes apart, each in a byte");
-    }
-
-    /** 6.7.0: Galaxy Impact's clip and effects follow the live move's phases and never lead them. */
-    static void galaxyClock() {
-        double nan = Double.NaN;
-        double prev = -1.0;
-        for (double t = 0.0; t <= IronMove.IMPACT_KEYS_MOST; t += 0.25) {
-            double at = GalaxyClock.track(t, nan, nan, 0.0, 0.0);
-            Check.that(at >= prev, "the track only runs forward while the keys run (" + t + ")");
-            Check.that(at < GalaxyClock.GATHER, "the stars are not poured into the fist before the run ends (" + t + ")");
-            prev = at;
-        }
-        Check.near(GalaxyClock.track(IronMove.IMPACT_JUMP, nan, nan, 0, 0), GalaxyClock.LOOK, 1e-9, "the leap starts with the jump");
-        Check.near(GalaxyClock.track(IronMove.IMPACT_TOP, nan, nan, 0, 0), GalaxyClock.LEAP, 1e-9, "the leap ends at the top");
-        Check.near(GalaxyClock.track(IronMove.IMPACT_KEYS_FROM, nan, nan, 0, 0), GalaxyClock.OPEN, 1e-9,
-            "the galaxy has opened when the keys come up");
-        double[][] runs = {{1.0, 10, 120.0, 70.0}, {0.4, 3, 90.0, 70.0}, {0.15, 0, IronMove.IMPACT_KEYS_MOST, 4.0}, {1.0, 10, 70.0, 0.0}};
-        for (double[] run : runs) {
-            double power = run[0];
-            int hits = (int) run[1];
-            double release = run[2];
-            double drop = run[3];
-            double punch = release + IronMove.impactWindup(power);
-            String name = " (power " + power + ", run ending at " + release + ")";
-            prev = -1.0;
-            for (double t = 0.0; t < punch + 200.0; t += 0.25) {
-                double at = GalaxyClock.track(t, release, t < punch ? nan : punch, power, drop);
-                Check.that(at >= prev - 1e-9 && at <= GalaxyClock.END, "the track only runs forward" + name + " at " + t);
-                if (t < punch) {
-                    Check.that(at < GalaxyClock.FIRE, "nothing past the wind-up before the punch" + name);
-                }
-                prev = at;
-            }
-            double late = punch + 400.0;
-            Check.that(GalaxyClock.track(punch + 60.0, release, nan, power, drop) < GalaxyClock.FIRE
-                && GalaxyClock.track(late, release, nan, power, drop) == GalaxyClock.FIRE - GalaxyClock.HOLD,
-                "a punch not yet confirmed holds the wind-up just short of it" + name);
-            Check.near(GalaxyClock.track(punch, release, punch, power, drop), GalaxyClock.FIRE, 1e-9, "the punch is thrown with the server's" + name);
-            double land = IronMove.impactLanding(drop);
-            Check.near(GalaxyClock.track(punch + land, release, punch, power, drop), GalaxyClock.HIT, 1e-9,
-                "the beam reaches the ground with the force" + name);
-            double hang = Math.max(IronMove.impactHang(power), land + 4.0);
-            Check.near(GalaxyClock.track(punch + hang, release, punch, power, drop), GalaxyClock.FALL, 1e-9,
-                "the way down starts with the move's" + name);
-            Check.near(GalaxyClock.track(punch + hang + IronMove.IMPACT_DOWN, release, punch, power, drop), GalaxyClock.LAND, 1e-9,
-                "the body lands with the move" + name);
-            Check.that(GalaxyClock.track(punch + hang + IronMove.IMPACT_DOWN + GalaxyClock.SETTLE - 0.5, release, punch, power, drop) < GalaxyClock.END
-                && GalaxyClock.track(punch + hang + IronMove.IMPACT_DOWN + GalaxyClock.SETTLE, release, punch, power, drop) == GalaxyClock.END,
-                "the recovery ends after the move" + name);
-            Check.that(punch + hang + IronMove.IMPACT_DOWN <= release + IronMove.impactAfter(power) + land + 4.0,
-                "the shown landing is no later than the move's own, past a slow beam" + name);
-            double held = GalaxyClock.charge(release, release, hits);
-            Check.that(held == GalaxyClock.charge(release + 50.0, release, hits) && held == GalaxyClock.charge(late, release, hits),
-                "the earned charge is kept through the gathering, the punch and the burst" + name);
-            Check.near(held, IronMove.impactCharge(release, hits), 1e-12, "the galaxy is the size the move earned" + name);
-        }
-        Check.near(GalaxyClock.charge(IronMove.IMPACT_KEYS_MOST, IronMove.IMPACT_KEYS_MOST, IronMove.IMPACT_KEYS), 1.0, 1e-12,
-            "a full run draws the galaxy at full size");
-        Check.that(GalaxyClock.charge(IronMove.IMPACT_KEYS_FROM + 10, nan, 3) < GalaxyClock.charge(IronMove.IMPACT_KEYS_FROM + 10, nan, 4),
-            "each accepted key feeds the galaxy");
-        Check.that(GalaxyClock.ease(0.2, 0.6, 0.0) == 0.2 && GalaxyClock.ease(0.2, 0.6, 1.0) > 0.2 && GalaxyClock.ease(0.2, 0.6, 1.0) < 0.6
-            && Math.abs(GalaxyClock.ease(0.2, 0.6, 30.0) - 0.6) < 1e-3 && GalaxyClock.ease(0.6, 0.6, 5.0) == 0.6
-            && GalaxyClock.ease(0.2, 0.6, -4.0) == 0.2, "a gain is shown smoothly and settles on the charge");
-        double shown = 0.0;
-        for (int i = 0; i < 60; i++) {
-            double next = GalaxyClock.ease(shown, 0.85, 1.0 / 3.0);
-            Check.that(next >= shown && next <= 0.85, "the shown charge never overshoots");
-            shown = next;
-        }
-        Check.that(GalaxyClock.pulse(0.0) == 1.0 && GalaxyClock.pulse(GalaxyClock.PULSE / 2) == 0.5 && GalaxyClock.pulse(GalaxyClock.PULSE) == 0.0
-            && GalaxyClock.pulse(100.0) == 0.0 && GalaxyClock.pulse(Double.NaN) == 0.0 && GalaxyClock.pulse(-1.0) == 0.0,
-            "a key's pulse is short, and none without a key");
     }
 
     /** 3.5.8: HexPiece's impact frame: plays once, its veil falls with the white flash and lifts, it fits the screen. */

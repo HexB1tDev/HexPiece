@@ -383,7 +383,7 @@ public final class BattleTests {
     }
 
     /**
-     * 6.7.1: no fighting style for a player. The fruit has Z to M; the Abilities' second page (a held blade's powers, Galaxy Impact)
+     * 6.7.1: no fighting style for a player. The fruit has Z to M; the Abilities' second page (a held blade's powers, Kingbreaker)
      * is reached by holding the secondary-preset key and let go back to the fruit, or is the only page with no fruit. A tap of R does
      * nothing for anyone, the Nika fruit's eater included; holding R turns the powers off and on.
      */
@@ -409,8 +409,8 @@ public final class BattleTests {
             && preset.contains("return CombatMode.on() || !fruit();"),
             "the secondary-preset key held reaches the second page; let go, the fruit again; with no fruit the second page is the keys'");
         Check.that(preset.contains("(CombatMode.styled() || secondPage(minecraft))")
-            && preset.contains("return StyleInput.bladeInHand(minecraft) || com.hexhaki.piece.client.ironfist.GalaxyFx.open();"),
-            "the second page is there to reach with a blade in hand or Galaxy Impact open");
+            && preset.contains("return StyleInput.bladeInHand(minecraft) || com.hexhaki.piece.client.fist.KingFx.open();"),
+            "the second page is there to reach with a blade in hand or Kingbreaker open");
         Check.that(mode.contains("new C2SPowers(off)"), "holding R still turns the powers off and on");
         String lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/hexhaki/lang/en_us.json"));
         Check.that(!lang.contains("Change preset: Fruit / Style") && lang.contains("\"key.hexpiece.secondary\""),

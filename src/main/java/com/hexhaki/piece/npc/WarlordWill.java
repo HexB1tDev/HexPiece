@@ -143,6 +143,11 @@ public final class WarlordWill {
         };
     }
 
+    /** Whether he answers a punch with his own: his hands are free, or his weapon has a place to go and he is not twice a player's size. */
+    public static boolean fists(Who who) {
+        return who.blade == null || !WarlordShow.carried(who.blade);
+    }
+
     /** The clip of one of the states of his Haki (tools/warlord_anims.py), or null; a polearm is held in its own way. */
     public static String clip(Who who, int state) {
         String name = switch (state) {
@@ -150,8 +155,13 @@ public final class WarlordWill {
             case Warlord.CLASHING -> "warlord_clash";
             case Warlord.PROUD -> "warlord_proud";
             case Warlord.BROKEN -> "warlord_broken";
+            case Warlord.FISTED -> "warlord_fist";
+            case Warlord.PRESSING -> "warlord_press";
             default -> null;
         };
+        if (state == Warlord.FISTED || state == Warlord.PRESSING) {
+            return who.size > 1.3 ? name + "_tall" : name; // (a commander punches down at a player's fist)
+        }
         return name != null && who.blade != null && who.blade.category() == com.hexhaki.piece.sword.Katana.Category.NAGINATA ? name + "_naginata" : name;
     }
 }

@@ -49,7 +49,31 @@ public final class Quests {
         if (!root.m_128441_(KEY)) {
             root.m_128365_(KEY, new CompoundTag());
         }
-        return root.m_128469_(KEY);
+        CompoundTag t = root.m_128469_(KEY);
+        if (t.m_128451_("Renamed") < RENAMED) {
+            renamed(t);
+        }
+        return t;
+    }
+
+    /** How often the book's ids have changed; a log from before is put right the first time it is read. */
+    private static final int RENAMED = 1;
+
+    /** The quests that go by another id now (quest/QuestBook.now): done, tracked and counted under the new one. */
+    private static void renamed(CompoundTag t) {
+        for (String key : new String[] {"Done", "Track"}) {
+            Set<String> ids = new LinkedHashSet<>();
+            list(t, key).forEach(id -> ids.add(QuestBook.now(id)));
+            list(t, key, ids);
+        }
+        for (String key : List.copyOf(t.m_128431_())) {
+            String id = key.startsWith("P_") ? key.substring(2) : "";
+            if (!id.isEmpty() && !QuestBook.now(id).equals(id)) {
+                t.m_128385_("P_" + QuestBook.now(id), t.m_128465_(key));
+                t.m_128473_(key);
+            }
+        }
+        t.m_128405_("Renamed", RENAMED);
     }
 
     static Set<String> list(CompoundTag t, String key) {

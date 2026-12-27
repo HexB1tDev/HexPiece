@@ -60,7 +60,7 @@ final class LogbookData {
         powers.add(com.hexhaki.piece.ui.AbilitiesPage.section(new com.hexhaki.piece.ui.AbilitiesPage.Keys(
             AbilityHud.name(minecraft.f_91066_.f_92096_), AbilityHud.name(minecraft.f_91066_.f_92095_), AbilityHud.name(PieceKeys.FRUIT_N),
             AbilityHud.name(PieceKeys.FRUIT_M), SecondaryPreset.fruit() ? AbilityHud.name(PieceKeys.SECONDARY) : ""),
-            com.hexhaki.client.HakiClientState.conqueror > 0, com.hexhaki.piece.client.ironfist.GalaxyFx.open(), held,
+            com.hexhaki.client.HakiClientState.conqueror > 0, com.hexhaki.piece.client.fist.KingFx.open(), held,
             held == null ? -1 : held == com.hexhaki.piece.sword.Katana.NAPOLEON ? com.hexhaki.piece.sword.BladeMastery.MAX
                 : com.hexhaki.piece.sword.BladeMastery.level(held, com.hexhaki.piece.sword.BladeMastery.xp(held))));
         List<com.hexhaki.piece.ui.AbilitiesPage.Blade> learnt = new java.util.ArrayList<>();

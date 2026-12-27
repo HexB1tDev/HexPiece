@@ -70,7 +70,8 @@ public final class WarlordHaki {
         if (charge != null) {
             return charging(w, level, now, charge);
         }
-        if (w.act() == Warlord.PROUD || w.act() == Warlord.BROKEN || w.act() == Warlord.CLASHING || w.act() == Warlord.CHARGING) {
+        if (w.act() == Warlord.PROUD || w.act() == Warlord.BROKEN || w.act() == Warlord.CLASHING || w.act() == Warlord.CHARGING
+            || w.act() == Warlord.FISTED || w.act() == Warlord.PRESSING) {
             stand(w);
             if (now < w.hakiUntil) {
                 return true;
@@ -219,6 +220,49 @@ public final class WarlordHaki {
         long now = w.m_9236_().m_46467_();
         w.hakiNext = now + WarlordWill.REST_SHORT;
         w.hakiUntil = now + 20L;
+    }
+
+    // ------------------------------------------------------------------------------------------------------ fist against fist (server/FistClash)
+
+    /** A punch held this full (0 to 1) is answered with his own; how long he then waits before he answers another (ticks). */
+    static final double FIST_ANSWERS = 0.5;
+    private static final long FIST_REST = 700L;
+
+    /** The nearest warlord within {@code reach} before {@code player} who answers their punch with his own, or null. */
+    static Warlord fist(ServerLevel level, ServerPlayer player, double reach, long now) {
+        Warlord best = null;
+        double nearest = reach;
+        for (Warlord w : level.m_6443_(Warlord.class, player.m_20191_().m_82400_(reach), w -> w.m_6084_() && w.free() && w.fair(player))) {
+            double far = w.m_20182_().m_82554_(player.m_20182_());
+            if (far <= nearest && now >= w.fistNext && WarlordWill.fists(w.who()) && !ConquerorClash.busy(w) && Kingbreaker.meets(level, player, w, false)) {
+                best = w;
+                nearest = far;
+            }
+        }
+        if (best != null) {
+            best.fistNext = now + FIST_REST;
+            end(best);
+            best.turnTo(player, 180.0F);
+        }
+        return best;
+    }
+
+    /** His fist went through: he waits on the one he beat. */
+    static void fistWon(Warlord w) {
+        w.will(Warlord.PROUD);
+        w.hakiUntil = w.m_9236_().m_46467_() + WarlordWill.PROUD;
+    }
+
+    /** His fist gave way: down on a knee, open to every blow. */
+    static void fistLost(Warlord w) {
+        w.will(Warlord.BROKEN);
+        w.hakiUntil = w.m_9236_().m_46467_() + WarlordWill.BROKEN;
+        Bubbles.say(w, WarlordWill.broken(w.who()));
+    }
+
+    static void fistDrawn(Warlord w) {
+        w.hakiUntil = w.m_9236_().m_46467_() + 20L;
+        w.stand(w.m_9236_().m_46467_(), 20);
     }
 
     /** The clients near told his colours as a player's are (client/haki/RyouColors): his lightning and his clash in them. */

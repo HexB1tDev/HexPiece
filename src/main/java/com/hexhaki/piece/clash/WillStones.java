@@ -91,6 +91,15 @@ public final class WillStones {
      */
     public static void draw(FireMesh.Sink sink, double x, double y, double z, double radius, double might, double age, double burst, int seed,
                             double[] heights, int[] ground) {
+        draw(sink, x, y, z, radius, might, age, burst, seed, heights, ground, Double.NaN);
+    }
+
+    /**
+     * The same for a scene filmed at the bubble's middle, {@code middle} blocks over its foot (the camera at the origin): no stone passes
+     * between the camera and the two of them, nor close by the camera; one that would is small until it is out of the way again.
+     */
+    public static void draw(FireMesh.Sink sink, double x, double y, double z, double radius, double might, double age, double burst, int seed,
+                            double[] heights, int[] ground, double middle) {
         if (burst > FLUNG) {
             return;
         }
@@ -101,8 +110,28 @@ public final class WillStones {
             if (Double.isNaN(h) || !stone(k, seed, radius, might, age, burst, at)) {
                 continue;
             }
+            double size = at[3] * (Double.isNaN(middle) ? 1.0 : clear(x + at[0], y + h + at[1], z + at[2], x, y + middle, z));
+            if (size < 0.02) {
+                continue;
+            }
             int rgb = ground == null || ground.length == 0 ? 0x7A7064 : ground[(k * 2 + (k & 1)) % ground.length] & 0xFFFFFF;
-            FireMesh.shard(sink, x + at[0], y + h + at[1], z + at[2], at[3] * 1.5, at[4], seed + k * 3, rgb, 1.0);
+            FireMesh.shard(sink, x + at[0], y + h + at[1], z + at[2], size * 1.5, at[4], seed + k * 3, rgb, 1.0);
         }
+    }
+
+    /** How much of a stone at ({@code sx}, ...) shows (0 to 1) to a camera at the origin looking at ({@code x}, ...): none in its way. */
+    static double clear(double sx, double sy, double sz, double x, double y, double z) {
+        double far = Math.sqrt(x * x + y * y + z * z);
+        if (far < 1.0E-6) {
+            return 1.0;
+        }
+        double along = (sx * x + sy * y + sz * z) / far;
+        if (along > far) {
+            return 1.0; // behind them
+        }
+        double off = Math.sqrt(Math.max(0.0, sx * sx + sy * sy + sz * sz - along * along));
+        double wide = 0.7 + 0.42 * Math.max(0.0, along);
+        double t = Math.max(0.0, Math.min(1.0, (off - wide) / 0.9));
+        return t * t * (3.0 - 2.0 * t);
     }
 }

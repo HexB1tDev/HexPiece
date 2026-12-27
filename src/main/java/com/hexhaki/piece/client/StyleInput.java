@@ -31,7 +31,7 @@ import net.minecraftforge.fml.common.Mod;
 /**
  * The inputs that are not the fruit's. A blade in the main hand ({@link #bladeInHand}: a katana, a saber, Yoru or a mace) gives its
  * cuts on M1, its charge and iai on the right button and, Ctrl + M1, its quick draw, to whoever holds it. The Abilities' second page
- * (client/SecondaryPreset) holds the powers that are not the fruit's: WiFi Haki on N with a blade in hand, Galaxy Impact on M once it is
+ * (client/SecondaryPreset) holds the powers that are not the fruit's: WiFi Haki on N with a blade in hand, Kingbreaker on M once it is
  * open. Since 6.7.1 players fight with no fighting style, so the style's own inputs below (its M1 string, signature and specials, read
  * only with a chosen style that has moves) never come on for a player: an empty hand is the game's own punch and use. The server decides
  * what each press does.
@@ -155,7 +155,7 @@ public final class StyleInput {
     }
 
     private static boolean ironZ;
-    private static boolean galaxyM;
+    private static boolean kingM;
     private static boolean ironN;
 
     @SubscribeEvent
@@ -180,7 +180,7 @@ public final class StyleInput {
                 PieceNetwork.toServer(new C2SSword(C2SSword.RELEASE));
             }
         }
-        // 3.5.8: Iron Fist's Z is held (Meteor Fist) and N is its ultimate (Galaxy Impact): pressed and let go are sent
+        // Iron Fist's Z is held (Meteor Fist): pressed and let go are sent
         boolean iron = ready && PieceClient.self().style() == com.hexhaki.piece.style.FightingStyle.BRAWLER;
         // the Six Powers' Z (Storm Leg) is held as well: charged while held, thrown when let go
         boolean six = ready && PieceClient.self().style() == com.hexhaki.piece.style.FightingStyle.SIX_POWERS;
@@ -195,7 +195,7 @@ public final class StyleInput {
         }
         // Black Leg's N lights the leg (Diable Jambe) and puts it out again
         boolean leg = ready && PieceClient.self().style() == com.hexhaki.piece.style.FightingStyle.BLACK_LEG;
-        boolean nHeld = (iron || leg) && readyN && PieceKeys.FRUIT_N.m_90857_();
+        boolean nHeld = leg && readyN && PieceKeys.FRUIT_N.m_90857_();
         if (nHeld && !ironN) {
             PieceNetwork.toServer(new C2SStyleAction(com.hexhaki.piece.server.IronFist.N_KEY));
         }
@@ -214,15 +214,16 @@ public final class StyleInput {
             }
             wifiN = wifiHeld;
         }
-        // 6.7.1: Galaxy Impact is no style's: M on the Abilities' second page for whoever has it open (client/ironfist/GalaxyFx.open; the
-        // server asks the rest, server/IronFist.needs); its arrow keys are GalaxyFx's own
-        boolean galaxyDown = minecraft.f_91074_ != null && minecraft.f_91080_ == null && com.hexhaki.piece.client.ironfist.GalaxyFx.open()
-            && SecondaryPreset.style(SecondaryPreset.M) && !CombatMode.zoan()
-            && PieceKeys.FRUIT_M.m_90857_();
-        if (galaxyDown && !galaxyM) {
-            PieceNetwork.toServer(new C2SStyleAction(com.hexhaki.piece.server.IronFist.N_KEY));
+        // Kingbreaker is no style's: M on the Abilities' second page for whoever has it (client/fist/KingFx.open), tapped or held; the key
+        // let go is always sent, whatever is on the screen by then
+        boolean kingDown = minecraft.f_91074_ != null && PieceKeys.FRUIT_M.m_90857_() && (kingM || minecraft.f_91080_ == null
+            && com.hexhaki.piece.client.fist.KingFx.open() && SecondaryPreset.style(SecondaryPreset.M) && !CombatMode.zoan());
+        if (kingDown != kingM) {
+            if (minecraft.f_91074_ != null) {
+                PieceNetwork.toServer(new C2SStyleAction(kingDown ? com.hexhaki.piece.server.Kingbreaker.DOWN : com.hexhaki.piece.server.Kingbreaker.UP));
+            }
+            kingM = kingDown;
         }
-        galaxyM = galaxyDown;
         while (PieceKeys.SPECIAL_A.m_90859_()) {
             if (readyZ && !iron && !six) {
                 PieceNetwork.toServer(new C2SStyleAction(Slot.SPECIAL_A.ordinal()));

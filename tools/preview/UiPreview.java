@@ -1763,10 +1763,10 @@ public class UiPreview {
         }
     }
 
-    /** 6.7.1: a player's second-page lines as client/AbilityHud builds them with no style: eight empty, the ninth Galaxy Impact. */
-    static java.util.List<String> bare(boolean galaxy) {
+    /** 6.7.1: a player's second-page lines as client/AbilityHud builds them with no style: eight empty, the ninth Kingbreaker. */
+    static java.util.List<String> bare(boolean king) {
         java.util.List<String> moves = new java.util.ArrayList<>(java.util.Collections.nCopies(8, ""));
-        moves.add(galaxy ? "Galaxy Impact" : "");
+        moves.add(king ? "Kingbreaker" : "");
         return moves;
     }
 
@@ -1792,7 +1792,7 @@ public class UiPreview {
             // 6.7.2: one board, the fruit's moves first, then every other ability gained; without a fruit the Abilities' own
             {"No fruit, nothing gained yet", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Bare Hands", FightingStyle.NONE.colour(), true,
                 bare(false), null, null, 0, false, java.util.List.of(), true, false, false, false, haki, 82, 100)},
-            {"No fruit, katana sheathed, Galaxy Impact", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Bare Hands", FightingStyle.NONE.colour(), true,
+            {"No fruit, katana sheathed, Kingbreaker", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Bare Hands", FightingStyle.NONE.colour(), true,
                 bare(true), "sheathed", null, 0, false, java.util.List.of(), true, false, false, false, haki, 82, 100, true, false, false,
                 "Silver Crane", 2)},
             // a blade fights only in the main hand: otherwise its lines are dim
@@ -1837,7 +1837,7 @@ public class UiPreview {
                     new com.hexhaki.piece.ui.AbilityPanel.Move("N hold", "Gum-Gum Coil Spring", "", 0, 0),
                     new com.hexhaki.piece.ui.AbilityPanel.Move("M hold", "Gum-Gum Rubber World", "Gear 5", 0, 0)), true, false, false, false,
                 java.util.List.of(), 64, 100)},
-            {"Gear 5, Armament on, Galaxy Impact", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Bare Hands", FightingStyle.NONE.colour(), false,
+            {"Gear 5, Armament on, Kingbreaker", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Bare Hands", FightingStyle.NONE.colour(), false,
                 bare(true), null, "Gear 5", 0xFFF2F0E6, true, java.util.List.of(
                     new com.hexhaki.piece.ui.AbilityPanel.Move("Z", "Gear 5 (end)", "", 0, 0),
                     new com.hexhaki.piece.ui.AbilityPanel.Move("LMB", "Dawn Pistol", "", 0, 0),

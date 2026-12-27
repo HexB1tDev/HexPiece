@@ -107,9 +107,9 @@ public final class GustFx {
     }
 
     /** Writes FireMesh's quads straight into the game's buffer, through the view. */
-    static final class Writer implements FireMesh.Sink {
-        VertexConsumer buffer;
-        Matrix4f matrix;
+    public static final class Writer implements FireMesh.Sink {
+        public VertexConsumer buffer;
+        public Matrix4f matrix;
 
         @Override
         public void quad(double[] xyz, int[] argb) {

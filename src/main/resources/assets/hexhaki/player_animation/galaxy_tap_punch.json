@@ -2,7 +2,7 @@
  "version": 3,
  "name": "galaxy_tap_punch",
  "author": "HexHaki, reworked for HexPiece 2.1.1",
- "description": "V2 single-tap Galaxy Impact: compact Garp-style coil, whole-body downward-forward right punch, hard contact snap, short recoil.",
+ "description": "V2 single-tap Galaxy Fist: compact Garp-style coil, whole-body downward-forward right punch, hard contact snap, short recoil.",
  "emote": {
   "beginTick": 0,
   "endTick": 22,

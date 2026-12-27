@@ -256,7 +256,7 @@ public final class BossServer {
             if (p != null) {
                 Quests.post(p, com.hexhaki.piece.quest.Deed.KILL, "boss:" + kind, 1);
                 if (com.hexhaki.data.HakiData.flag(p, "armamentOn")) {
-                    // 6.7.2: each fighter with Armament on as it falls, not only the last blow's (Galaxy Impact's trial)
+                    // 6.7.2: each fighter with Armament on as it falls, not only the last blow's
                     Quests.post(p, com.hexhaki.piece.quest.Deed.KILL_COATED, "boss:" + kind, 1);
                 }
                 ProgressServer.award(p, com.hexhaki.piece.progress.ProgressConfig.get().xp("legend") * boss.worth()

@@ -37,19 +37,13 @@ public enum IronMove {
             + " blocks at most. Where it lands, everything is divided down the middle, twenty blocks tall, and thrown apart."),
     INFINITUM("Infinitum Explosion", "B", Need.RYOU, 500,
         "A barrage of punches faster and faster until the arms blur, advancing and tearing the ground ahead, ended by one devastating"
-            + " punch that blows everything away."),
-    IMPACT("Galaxy Impact", "N", Need.CONQUEROR_RYOU, 3600,
-        "The ultimate: a leap seventy blocks into the sky, the fist raised into a galaxy opened overhead. Ten arrows come one after"
-            + " another, each to be pressed quickly: each one pours the galaxy into the fist. All ten and the punch is perfect, a dome of"
-            + " golden light fifty blocks wide and a crater torn out of the ground; a wrong key or a slow one throws it at once, far"
-            + " weaker. Uses most of the user's Haki.");
+            + " punch that blows everything away.");
 
     /** What a move needs on to be thrown. */
     public enum Need {
         NONE(""),
         ARMAMENT("Armament"),
-        RYOU("Ryou"),
-        CONQUEROR_RYOU("Conqueror's Haki and Ryou");
+        RYOU("Ryou");
 
         public final String text;
 
@@ -92,8 +86,8 @@ public enum IronMove {
         return this.description;
     }
 
-    /** The panel's rows, in the keys' order (LMB, RMB, Z, X, C, V, B, N). */
-    public static final IronMove[] PANEL = {PUNCH, LOVE, METEOR, CRUSHER, BLUE_HOLE, DIVIDE, INFINITUM, IMPACT};
+    /** The panel's rows, in the keys' order (LMB, RMB, Z, X, C, V, B). */
+    public static final IronMove[] PANEL = {PUNCH, LOVE, METEOR, CRUSHER, BLUE_HOLE, DIVIDE, INFINITUM};
 
     // --- the beats ------------------------------------------------------------------------------------------------------
 
@@ -256,116 +250,8 @@ public enum IronMove {
     }
 
     /**
-     * Galaxy Impact, a cutscene with a mini-game. The user looks at the fist (first person, to {@link #IMPACT_LOOK}), crouches, leaps
-     * at {@link #IMPACT_JUMP} and reaches the top {@link #IMPACT_HEIGHT} blocks up at {@link #IMPACT_TOP}; the galaxy opens over them
-     * and at {@link #IMPACT_KEYS_FROM} the keys come up: {@link #IMPACT_KEYS} arrows, each to be pressed within
-     * {@link #IMPACT_KEY_WINDOW} ticks (ironfist/GalaxyKeys). The moment the run ends the punch is on its way: a perfect run gathers the
-     * galaxy into the fist for {@link #IMPACT_GATHER} ticks, a broken one throws it after {@link #IMPACT_SNAP}. The force goes down at
-     * {@link #IMPACT_FALL} blocks a tick; the user hangs {@link #IMPACT_HANG} ticks after the punch (after a broken run's,
-     * {@link #IMPACT_HANG_BROKEN}) and comes down over {@link #IMPACT_DOWN}. The server throws the punch by itself at {@link
-     * #IMPACT_KEYS_MOST} if no run has ended by then.
+     * A run of arrow keys (ironfist/GalaxyKeys), the Bajrang Gun's: so many of them, each to be pressed within so many ticks.
      */
-    public static final int IMPACT_LOOK = 22;
-    public static final int IMPACT_JUMP = 30;
-    public static final int IMPACT_TOP = 50;
-    public static final double IMPACT_HEIGHT = 70.0;
-    /** How the rise eases out: its first tick's climb is this times the height over the rise's ticks (kept under 9 blocks a tick). */
-    public static final double IMPACT_EASE = 2.2;
-    public static final int IMPACT_KEYS_FROM = 66;
     public static final int IMPACT_KEYS = 10;
     public static final int IMPACT_KEY_WINDOW = 30;
-    public static final int IMPACT_KEYS_MOST = IMPACT_KEYS_FROM + IMPACT_KEYS * IMPACT_KEY_WINDOW + 20;
-    public static final int IMPACT_GATHER = 12;
-    public static final int IMPACT_SNAP = 3;
-    public static final double IMPACT_FALL = 6.0;
-    public static final int IMPACT_HANG = 46;
-    /** A broken run's hang after its punch: there is less to watch. */
-    public static final int IMPACT_HANG_BROKEN = 24;
-    public static final int IMPACT_DOWN = 26;
-    public static final double IMPACT_DOME = 50.0;
-    public static final int IMPACT_DOME_TICKS = 30;
-
-    /** The punch's power after a run that hit {@code hits} keys: 1 for all of them, otherwise far weaker (0.3, up to 0.57 at nine). */
-    public static double impactPower(int hits) {
-        return hits >= IMPACT_KEYS ? 1.0 : 0.3 + 0.3 * Math.max(0, hits) / IMPACT_KEYS;
-    }
-
-    /** How wide its dome is at {@code power}: fifty blocks for a perfect run, a third to two fifths of that otherwise. */
-    public static double impactDome(double power) {
-        return power >= 1.0 ? IMPACT_DOME : IMPACT_DOME * (0.2 + 0.4 * power);
-    }
-
-    /** Ticks from the end of the run to the punch: the galaxy gathered into the fist when perfect, thrown at once when not. */
-    public static int impactWindup(double power) {
-        return power >= 1.0 ? IMPACT_GATHER : IMPACT_SNAP;
-    }
-
-    /** How long the user hangs in the sky after the punch at {@code power}. */
-    public static int impactHang(double power) {
-        return power >= 1.0 ? IMPACT_HANG : IMPACT_HANG_BROKEN;
-    }
-
-    /** Ticks from the end of the run to the move's end (the punch, the hang, the way down). */
-    public static int impactAfter(double power) {
-        return impactWindup(power) + impactHang(power) + IMPACT_DOWN;
-    }
-
-    /** How long its dome takes to grow (ticks): thirty for a perfect run's, less for a smaller one. */
-    public static int impactDomeTicks(double power) {
-        return (int) Math.round(IMPACT_DOME_TICKS * Math.max(0.45, impactDome(power) / IMPACT_DOME));
-    }
-
-    /** A perfect punch's damage on a body {@code fall} of the way in from the dome's edge (1 at its middle). */
-    public static double impactDamage(double fall) {
-        return 10.0 + 50.0 * fall * fall;
-    }
-
-    /**
-     * Kept light on a server: the crater 13 across its middle and 5 to 8 deep at full power, the ground beyond broken in 600 places;
-     * the lightning every 10 ticks in the crouch and every 8 in the sky, a few bolts at a time; the blast's foes looked for every 4
-     * ticks, its lightning and rocks every 12.
-     */
-    public static final double IMPACT_CRATER = 13.0;
-    public static final double IMPACT_DEPTH = 6.5;
-    public static final int IMPACT_SCATTER = 600;
-    public static final int IMPACT_CROUCH_EVERY = 10;
-    public static final int IMPACT_CHARGE_EVERY = 8;
-
-    /** How many bolts the fist throws as it charges (0 to 1): two, up to five at the full charge. */
-    public static int impactBolts(double power) {
-        return 2 + (int) Math.round(3 * Math.max(0.0, Math.min(1.0, power)));
-    }
-
-    /** How high over its start the body is {@code t} ticks into Galaxy Impact before the punch (blocks): it shoots up, slows, hangs. */
-    public static double impactRise(double t) {
-        if (t <= IMPACT_JUMP) {
-            return 0.0;
-        }
-        if (t < IMPACT_TOP) {
-            double u = (t - IMPACT_JUMP) / (IMPACT_TOP - IMPACT_JUMP);
-            return IMPACT_HEIGHT * (1.0 - Math.pow(1.0 - u, IMPACT_EASE));
-        }
-        return IMPACT_HEIGHT;
-    }
-
-    /** How high it is {@code a} ticks after a punch at {@code power}: held up there, then down, slow at both ends. */
-    public static double impactDescent(double a, double power) {
-        int hang = impactHang(power);
-        if (a < hang) {
-            return IMPACT_HEIGHT;
-        }
-        double u = Math.min(1.0, (a - hang) / IMPACT_DOWN);
-        return IMPACT_HEIGHT * (1.0 - u * u * (3.0 - 2.0 * u));
-    }
-
-    /** How full the fist is as it hangs, {@code t} ticks into the move with {@code hits} keys hit (0 to 1). */
-    public static double impactCharge(double t, int hits) {
-        double up = Math.max(0.0, Math.min(1.0, (t - IMPACT_TOP) / (IMPACT_KEYS_FROM - IMPACT_TOP)));
-        return Math.min(1.0, 0.15 * up + 0.85 * Math.max(0, hits) / IMPACT_KEYS);
-    }
-
-    /** Ticks after the punch the force reaches the ground {@code drop} blocks under the fist. */
-    public static double impactLanding(double drop) {
-        return Math.max(1.0, drop / IMPACT_FALL);
-    }
 }

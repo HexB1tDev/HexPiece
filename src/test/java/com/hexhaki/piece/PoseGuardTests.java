@@ -87,7 +87,7 @@ public final class PoseGuardTests {
     static void beneath() {
         Check.that(!ClipLayers.fruit(WillClips.CHARGE) && ClipLayers.fruit(WillClips.TAP), "without a will the hold and the tap are on two layers");
         Check.that(ClipLayers.replaced(WillClips.CHARGE), "so the hold is let go of as the tap begins");
-        for (String move : new String[] {"haki_leap_charge", "conqueror_clash", "galaxy_beam_charge", "wifi_haki", "gomu_gatling", "style_brawler_impact"}) {
+        for (String move : new String[] {"haki_leap_charge", "conqueror_clash", "galaxy_beam_charge", "wifi_haki", "gomu_gatling", "style_brawler_divide"}) {
             Check.that(ClipLayers.replaced(move), move + " gives way to a fruit's clip");
         }
         for (String stance : new String[] {"gear5_stance", "gear5_run", "soru_ride"}) {

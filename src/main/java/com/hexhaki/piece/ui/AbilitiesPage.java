@@ -10,7 +10,6 @@
  */
 package com.hexhaki.piece.ui;
 
-import com.hexhaki.piece.ironfist.IronMove;
 import com.hexhaki.piece.sword.BladeMastery;
 import com.hexhaki.piece.sword.BladeTrait;
 import com.hexhaki.piece.sword.Katana;
@@ -22,7 +21,7 @@ import java.util.List;
 /**
  * The Captain's Log's Abilities page, its second part (pure, tested): every power that is not the fruit's, under the fruit's own
  * sections (6.7.2). A blade's draw and cuts, its charged cut or iai and its quick draw, open to whoever holds one; WiFi Haki with a blade
- * once the Conqueror's Haki is open; Galaxy Impact once its quest chain is done (quest/QuestBook GALAXY_IMPACT). Each line names the key
+ * once the Conqueror's Haki is open; Kingbreaker once its quest chain is done (quest/QuestBook KINGBREAKER). Each line names the key
  * as it is pressed: with a fruit holding Z to M, the second page's keys with the modifier held ("Alt+M"). 6.7.4: the Blades section
  * after it ({@link #blades}): each blade's own mastery and character (sword/BladeMastery, sword/BladeTrait).
  */
@@ -47,16 +46,16 @@ public final class AbilitiesPage {
     /** The blades' section's colour, the steel's. */
     public static final int STEEL = 0xFF7FB4DC;
 
-    /** The section for a player with a Devil Fruit (a modifier among the {@code keys}) or without, the Conqueror's Haki open or not, Galaxy Impact earned or not. */
-    public static Section section(Keys keys, boolean conqueror, boolean galaxy) {
-        return section(keys, conqueror, galaxy, null, -1);
+    /** The section for a player with a Devil Fruit (a modifier among the {@code keys}) or without, the Conqueror's Haki open or not, Kingbreaker earned or not. */
+    public static Section section(Keys keys, boolean conqueror, boolean king) {
+        return section(keys, conqueror, king, null, -1);
     }
 
     /**
      * The same, with the blade in the main hand ({@code held}, null for none) at its own mastery {@code level} (6.7.4: the flying slash and
      * WiFi Haki open with it; -1 unknown, read as open).
      */
-    public static Section section(Keys keys, boolean conqueror, boolean galaxy, Katana held, int level) {
+    public static Section section(Keys keys, boolean conqueror, boolean king, Katana held, int level) {
         boolean katana = held == null || BladeMastery.wifi(held);
         boolean wifiBlade = katana && (held == null || level < 0 || BladeMastery.open(held, level, BladeMastery.WIFI));
         List<Entry> entries = new ArrayList<>();
@@ -73,8 +72,10 @@ public final class AbilitiesPage {
                 + " let go, it slides home. A katana's power alone, each opening it at its own mastery " + BladeMastery.WIFI + ".", conqueror && wifiBlade,
             !conqueror || held == null ? "Needs the Conqueror's Haki (P, Quests)"
                 : !katana ? "Needs a katana in the main hand" : "Needs " + held.display() + " at mastery " + BladeMastery.WIFI));
-        entries.add(Entry.of("Galaxy Impact", keys.page(keys.m()), "then its ten keys, one after another",
-            IronMove.IMPACT.description() + " Ryou and the Conqueror's Haki must both be raised as it is thrown.", galaxy,
+        entries.add(Entry.of("Kingbreaker", keys.page(keys.m()) + ", or hold", "an empty hand, let go to strike",
+            "One punch whose force goes on through the air ahead of the fist and breaks the floor under it. Tapped it is quick; held it hits far"
+                + " harder, reaches further and opens wider. Armament on the fist makes either stronger and larger, Ryou more still. Thrown at"
+                + " somebody who throws theirs back, the two fists meet and one of them gives.", king,
             "Its quest: level 200, after Ryou (P, Quests)"));
         int open = 0;
         for (Entry e : entries) {

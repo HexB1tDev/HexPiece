@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "1.9.6"
+VERSION = "1.9.7"
 # What a release of this version is called after its number (its GitHub releases' titles; "" for none): "HexPiece 1.0.0 Experimental".
 STAGE = "Experimental"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
@@ -2245,6 +2245,25 @@ def check_red_hair():
         raise RuntimeError(f"Shanks is still in the jar ({len(found)}): {found[:20]}")
 
 
+# Galaxy Impact (its leap into the sky, its galaxy, its ten keys, its cutscene) is gone for good: Kingbreaker (fist/KingRules) took its place on
+# the keys and in the quests. Its classes, clips and name may not come back; a player's log that still has its quests is read once, by their
+# old ids (quest/QuestBook.now). The keys' own run (ironfist/GalaxyKeys) is the Bajrang Gun's.
+GALAXY_IMPACT = re.compile(rb"Galaxy Impact|Galaxy(Fx|Stage|Art|Clock|Visuals|Particle)(?![A-Za-z])|style_brawler_impact|galaxy_impact_v2|piece[./]client[./]galaxy")
+
+
+def check_galaxy_impact():
+    found = []
+    with zipfile.ZipFile(OUTPUT) as jar:
+        for name in jar.namelist():
+            if name.endswith((".png", ".ogg", ".hkm", ".sry")) or name.startswith("com/hexhaki/") and not name.startswith("com/hexhaki/piece/"):
+                continue  # binary, or the original's own classes
+            hit = GALAXY_IMPACT.search(name.encode("utf-8")) or GALAXY_IMPACT.search(jar.read(name))
+            if hit:
+                found.append(f"{name}: {hit.group(0).decode('utf-8', 'replace')}")
+    if found:
+        raise RuntimeError(f"Galaxy Impact is still in the jar ({len(found)}): {found[:20]}")
+
+
 # The old Tori Tori no Mi (its Blender-baked phoenix, its half form of arms turned to wings, its moves, clips and art) is gone for good:
 # the fruit is HexB1tDev's GeckoLib phoenix (input/marco_v3) and its own new moves. None of the old one's classes, tools, assets, clips
 # or move names may come back.
@@ -2639,6 +2658,7 @@ def main():
     check_imu()
     check_leopard()
     check_red_hair()
+    check_galaxy_impact()
     check_old_phoenix()
     check_yokai()
     check_old_ships()

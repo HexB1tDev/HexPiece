@@ -44,8 +44,8 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * Iron Fist, Garp's fighting style, on the server: seven moves on their keys (LMB punches, RMB Fist of Love, Z Meteor Fist held, X
- * Mountain Crusher, C Blue Hole, V Galaxy Divide, B Infinitum Explosion, N Galaxy Impact). The server decides every blow and every block
+ * Iron Fist, Garp's fighting style, on the server: its moves on their keys (LMB punches, RMB Fist of Love, Z Meteor Fist held, X
+ * Mountain Crusher, C Blue Hole, V Galaxy Divide, B Infinitum Explosion). The server decides every blow and every block
  * torn out, and sends one small message for each thing to draw (S2CUoFx kinds 320 to 339: client/ironfist/IronFx draws them on the beats of
  * ironfist/IronMove). Terrain torn out grows back by itself (server/Scars: nothing dropped, nothing protected or unbreakable touched, the
  * world's mobGriefing rule obeyed). The Ryou moves throw the Conqueror's release's own bolts (ConquerorAura.bolts). No impact frame on a
@@ -74,12 +74,10 @@ public final class IronFist {
     public static final int DIVIDE = 327;
     /** Infinitum Explosion: bx 1 begun (ticks), 2 a blast (x, y, z, a the way, by the punch's number), 3 the finish (x, y, z, a), 0 cut short. */
     public static final int INF = 328;
-    /** Galaxy Impact: bx 1 begun (x, y, z the feet, ticks), 2 the punch (x, y, z the ground struck, by how far below the fist), 0 cut short. */
-    public static final int IMPACT = 329;
     /** Chunks of the ground thrown: id the seed, x, y, z, size how far, by how high, ticks how many. */
     public static final int DEBRIS = 330;
 
-    /** C2SStyleAction's N key (Galaxy Impact) and a key let go (its slot + RELEASE). */
+    /** C2SStyleAction's N key (Black Leg's leg lit) and a key let go (its slot + RELEASE). */
     public static final int N_KEY = 32;
     public static final int RELEASE = 16;
 
@@ -96,11 +94,6 @@ public final class IronFist {
         boolean mayfly;
         boolean lifting;
         long fallSafeUntil;
-        /** Galaxy Impact: when it began (-1 when not on), whether its punch is thrown, the keys hit, its seed. */
-        long impactBegun = -1;
-        boolean impactThrown;
-        int impactHits;
-        int impactSeed;
     }
 
     private static final Map<UUID, State> STATES = WorldMemory.of(new HashMap<>());
@@ -110,10 +103,10 @@ public final class IronFist {
     private IronFist() {
     }
 
-    /** Whether {@code player} is in an Iron Fist move, holds Meteor Fist's charge or is in Galaxy Impact (the fruit waits). */
+    /** Whether {@code player} is in an Iron Fist move or holds Meteor Fist's charge (the fruit waits). */
     static boolean committed(ServerPlayer player, long now) {
         State s = STATES.get(player.m_20148_());
-        return s != null && (now < s.busyUntil || s.meteorSince >= 0 || s.impactBegun >= 0);
+        return s != null && (now < s.busyUntil || s.meteorSince >= 0);
     }
 
     static State state(ServerPlayer player) {
@@ -228,7 +221,6 @@ public final class IronFist {
             case NONE -> true;
             case ARMAMENT -> armament(player);
             case RYOU -> ConquerorAura.ryou(player);
-            case CONQUEROR_RYOU -> ConquerorAura.ryou(player) && ConquerorAura.conqueror(player);
         };
         if (!ok) {
         }
@@ -241,25 +233,17 @@ public final class IronFist {
 
     // ------------------------------------------------------------------------------------------------------ the keys
 
-    /** server/StyleServer: an Iron Fist fighter in combat mode pressed {@code code} (a Slot's number, N_KEY, or + RELEASE: let go). */
+    /** server/StyleServer: an Iron Fist fighter in combat mode pressed {@code code} (a Slot's number, or + RELEASE: let go). */
     public static void press(ServerPlayer player, int code) {
         State s = state(player);
         long now = now(player);
-        if (code >= GALAXY) {
-            galaxy(player, s, now, code);
-            return;
-        }
-        if (code >= RELEASE && code < N_KEY) {
+        if (code >= RELEASE) {
             if (code - RELEASE == com.hexhaki.piece.style.Slot.SPECIAL_A.ordinal() && s.meteorSince >= 0) {
                 meteorThrow(player, s, now);
             }
             return;
         }
         if (now < s.busyUntil || player.m_20159_()) {
-            return;
-        }
-        if (code == N_KEY) {
-            impact(player, s, now);
             return;
         }
         com.hexhaki.piece.style.Slot slot = com.hexhaki.piece.style.Slot.byOrdinal(code);
@@ -1018,252 +1002,6 @@ public final class IronFist {
         });
     }
 
-    // ------------------------------------------------------------------------------------------------------ N: Galaxy Impact
-
-    /**
-     * Galaxy Impact's keys, sent by the user's client (client/ironfist/GalaxyFx) as C2SStyleAction codes: {@code GALAXY_HIT + hits} at
-     * every key hit (the fist flares for all to see), {@code GALAXY + hits} when the run ends (all ten hit, a wrong key, or too slow).
-     */
-    public static final int GALAXY = 48;
-    public static final int GALAXY_HIT = 64;
-
-    /**
-     * Galaxy Impact begun: the user looks at the fist, crouches, leaps {@link IronMove#IMPACT_HEIGHT} blocks into the sky and hangs there
-     * over the galaxy while the keys run on their screen; the run's end throws the punch ({@link #impactThrow}), or the server does by
-     * itself at {@link IronMove#IMPACT_KEYS_MOST}. FX phases: 1 begun (ticks: its longest), 4 a key hit (by: the hits), 3 the run's end
-     * (by: the power, size: the dome, ticks: the rest of the move), 2 the punch (by: the drop, size: the dome, ticks: the power in
-     * hundredths), 0 cut short.
-     */
-    static void impact(ServerPlayer player, State s, long now) {
-        if (!cooled(player, s, IronMove.IMPACT, now) || !needs(player, IronMove.IMPACT)) {
-            return;
-        }
-        if (!player.m_20096_()) {
-            return;
-        }
-        if (!EnergyServer.pay(player, com.hexhaki.piece.haki.HakiEnergy.GALAXY)) {
-            return;
-        }
-        cool(s, IronMove.IMPACT, now, IronMove.IMPACT.cooldown());
-        int longest = IronMove.IMPACT_KEYS_MOST + IronMove.impactAfter(1.0) + 4;
-        s.busyUntil = now + longest;
-        s.doing = IronMove.IMPACT;
-        s.since = now;
-        s.impactBegun = now;
-        s.impactThrown = false;
-        s.impactHits = 0;
-        s.impactSeed = ++seeds;
-        long begun = now;
-        Vec3 feet = player.m_20182_();
-        // no clip is sent: every client plays the move's body from its phases (client/ironfist/GalaxyStage)
-        fx(player, IMPACT, s.impactSeed, feet, flat(player), 1, 0, 0, longest);
-        safeFall(player, s, now + longest + 60);
-        fly(player, s, true);
-        sound(player, feet, IronSounds.RUMBLE, 1.2F, 0.6F);
-        ServerLevel level = (ServerLevel) player.m_9236_();
-        // kept light on a server: a few bolts and a small tremor at a time
-        for (int t = IronMove.IMPACT_LOOK; t < IronMove.IMPACT_JUMP; t += IronMove.IMPACT_CROUCH_EVERY / 2) {
-            int tt = t;
-            later(player, t, () -> {
-                if (s.impactBegun != begun) {
-                    return;
-                }
-                ConquerorAura.bolts(player, chest(player), 2.2 + tt * 0.05, 2, -1.4, 1.0);
-                Impact.quake(level, feet, 10.0, 0.2F + tt * 0.01F, 6);
-            });
-        }
-        later(player, IronMove.IMPACT_JUMP, () -> {
-            if (s.impactBegun != begun) {
-                return;
-            }
-            Craters.open(level, player, feet, 3.5);
-            debris(player, feet, 9.0, 0.9, 18);
-            Impact.quake(level, feet, 40.0, 0.7F, 12);
-            sound(player, feet, IronSounds.SMASH, 1.6F, 0.6F);
-            sound(player, feet, IronSounds.DASH, 1.4F, 0.6F);
-        });
-        for (int t = IronMove.IMPACT_TOP; t < IronMove.IMPACT_KEYS_MOST; t += IronMove.IMPACT_CHARGE_EVERY) {
-            int tt = t;
-            later(player, t, () -> {
-                if (s.impactBegun != begun || s.impactThrown) {
-                    return;
-                }
-                double power = IronMove.impactCharge(tt, s.impactHits);
-                Vec3 fist = fist(player, 0.2).m_82520_(0, 0.5, 0);
-                ConquerorAura.bolts(player, fist, 15.0 + 10.0 * power, IronMove.impactBolts(power), -IronMove.IMPACT_HEIGHT - 1.0, 1.4 + 1.2 * power);
-                Vec3 below = ground(level, player.m_20182_(), 0.0, IronMove.IMPACT_HEIGHT + 20.0);
-                for (LivingEntity body : ItoMoves.foes(player, below, 40.0)) {
-                    body.m_7292_(new MobEffectInstance(MobEffects.f_19597_, IronMove.IMPACT_CHARGE_EVERY + 4, 1 + (int) (2 * power), false, false, false));
-                }
-                if ((tt - IronMove.IMPACT_TOP) % (2 * IronMove.IMPACT_CHARGE_EVERY) == 0) {
-                    Impact.quake(level, below, 45.0, 0.2F + 0.4F * (float) power, 8);
-                }
-            });
-        }
-        later(player, IronMove.IMPACT_KEYS_MOST, () -> {
-            if (s.impactBegun == begun && !s.impactThrown) {
-                impactThrow(player, s, level, s.impactHits);
-            }
-        });
-    }
-
-    /** A Galaxy Impact key code from the user's client: one more key hit, or the run's end. */
-    static void galaxy(ServerPlayer player, State s, long now, int code) {
-        if (s.doing != IronMove.IMPACT || s.impactThrown || s.impactBegun < 0 || now - s.impactBegun < IronMove.IMPACT_TOP) {
-            return;
-        }
-        ServerLevel level = (ServerLevel) player.m_9236_();
-        if (code >= GALAXY_HIT) {
-            int hits = Math.min(IronMove.IMPACT_KEYS, code - GALAXY_HIT);
-            if (hits <= s.impactHits) {
-                return;
-            }
-            s.impactHits = hits;
-            double power = IronMove.impactCharge(now - s.impactBegun, hits);
-            Vec3 fist = fist(player, 0.2).m_82520_(0, 0.5, 0);
-            fx(player, IMPACT, s.impactSeed, fist, Vec3.f_82478_, 4, hits, 0, 0);
-            ConquerorAura.bolts(player, fist, 8.0 + 8.0 * power, 2, -4.0, 1.2 + power);
-            sound(player, fist, IronSounds.CHARGE, 0.8F + 0.04F * hits, 0.7F + 0.07F * hits);
-            return;
-        }
-        impactThrow(player, s, level, Math.min(IronMove.IMPACT_KEYS, Math.max(0, code - GALAXY)));
-    }
-
-    /**
-     * The keys' run over with {@code hits} hit: a perfect run gathers the galaxy into the fist and punches after
-     * {@link IronMove#IMPACT_GATHER} ticks, a broken one throws a far weaker punch at once.
-     */
-    static void impactThrow(ServerPlayer player, State s, ServerLevel level, int hits) {
-        s.impactThrown = true;
-        s.impactHits = hits;
-        long now = now(player);
-        long begun = s.impactBegun;
-        double power = IronMove.impactPower(hits);
-        int windup = IronMove.impactWindup(power);
-        int after = IronMove.impactAfter(power);
-        s.busyUntil = now + after + 4;
-        safeFall(player, s, now + after + 60);
-        boolean perfect = power >= 1.0;
-        Vec3 fist = fist(player, 0.2).m_82520_(0, 0.5, 0);
-        fx(player, IMPACT, s.impactSeed, fist, Vec3.f_82478_, 3, power, IronMove.impactDome(power), after);
-        sound(player, fist, perfect ? IronSounds.CHARGE : IronSounds.IRON, perfect ? 2.0F : 1.2F, perfect ? 0.5F : 0.9F);
-        if (perfect) {
-            ConquerorAura.bolts(player, fist, 24.0, 6, -IronMove.IMPACT_HEIGHT - 1.0, 2.4);
-        }
-        later(player, windup, () -> {
-            if (s.impactBegun == begun) {
-                impactPunch(player, s, level, power);
-            }
-        });
-        later(player, after, () -> {
-            if (s.impactBegun == begun) {
-                fly(player, s, false);
-                s.doing = null;
-                s.impactBegun = -1;
-            }
-        });
-    }
-
-    /** The punch: straight down from the fist to the ground under it. */
-    static void impactPunch(ServerPlayer player, State s, ServerLevel level, double power) {
-        Vec3 fist = fist(player, 0.6);
-        Vec3 down = new Vec3(0, -1, 0);
-        BlockHitResult block = Hulls.clip(level, fist, fist.m_82520_(0, -(IronMove.IMPACT_HEIGHT + 50.0), 0), player);
-        Vec3 struck = block.m_6662_() == HitResult.Type.BLOCK ? block.m_82450_() : ground(level, fist.m_82520_(0, -IronMove.IMPACT_HEIGHT, 0), 10.0,
-            60.0);
-        double drop = fist.m_82554_(struck);
-        double dome = IronMove.impactDome(power);
-        fx(player, IMPACT, s.impactSeed, struck, down, 2, drop, dome, (int) Math.round(power * 100.0));
-        sound(player, fist, IronSounds.HEAVY, 2.0F, power >= 1.0 ? 0.6F : 0.8F);
-        int landing = (int) Math.round(IronMove.impactLanding(drop));
-        later(player, landing, () -> {
-            sound(player, struck, IronSounds.SMASH, (float) (1.0 + power), 0.5F);
-            ConquerorAura.bolts(player, struck.m_82520_(0, 2.0, 0), 12.0 * power, power >= 1.0 ? 6 : 3, -1.0, 2.0 * power);
-        });
-        later(player, landing + 4, () -> impactBlast(player, level, struck, power));
-    }
-
-    /** Where the force lands: the dome of golden light, the crater, the ground broken round it; all of it smaller and weaker when broken. */
-    static void impactBlast(ServerPlayer player, ServerLevel level, Vec3 at, double power) {
-        boolean perfect = power >= 1.0;
-        double dome = IronMove.impactDome(power);
-        int domeTicks = IronMove.impactDomeTicks(power);
-        double crater = IronMove.IMPACT_CRATER * (perfect ? 1.0 : 0.45);
-        double deep = IronMove.IMPACT_DEPTH * (perfect ? 1.0 : 0.45);
-        sound(player, at, IronSounds.BOOM, (float) (1.4 + 1.6 * power), perfect ? 0.5F : 0.75F);
-        sound(player, at, IronSounds.RUMBLE, (float) (1.0 + 2.0 * power), 0.45F);
-        Impact.quake(level, at, 150.0 * (0.35 + 0.65 * power), (float) (0.4 + 0.6 * power), perfect ? 40 : 16);
-        // the crater: torn out as the dome passes, deepest in its middle, ragged
-        double speed = dome / domeTicks;
-        int cx = (int) Math.floor(at.f_82479_);
-        int cy = (int) Math.floor(at.f_82480_ - 0.01);
-        int cz = (int) Math.floor(at.f_82481_);
-        List<int[]> cells = new ArrayList<>();
-        int r = (int) crater + 2;
-        for (int x = -r; x <= r; x++) {
-            for (int z = -r; z <= r; z++) {
-                double d = Math.sqrt(x * x + z * z);
-                double edge = crater * (0.85 + 0.3 * Craters.noise(cx + x, 0, cz + z));
-                if (d > edge) {
-                    continue;
-                }
-                double depth = deep * (0.75 + 0.5 * Craters.noise(cx + x, 3, cz + z)) * Math.sqrt(Math.max(0.0, 1.0 - (d / edge) * (d / edge)));
-                int order = (int) (d / speed);
-                for (int y = -(int) Math.round(depth); y <= (perfect ? 6 : 3); y++) {
-                    cells.add(new int[] {cx + x, cy + y, cz + z, order});
-                }
-            }
-        }
-        // the middle ring: whatever stands on the ground torn apart, the ground broken here and there; the edge: scattered
-        int scatter = perfect ? IronMove.IMPACT_SCATTER : IronMove.IMPACT_SCATTER / 8;
-        double near = Math.min(35.0, dome * 0.7);
-        for (int k = 0; k < scatter; k++) {
-            double a = 2 * Math.PI * FireMesh.rand(cx + k, 1);
-            double d = crater + (dome - crater) * Math.sqrt(FireMesh.rand(cz + k, 2));
-            int x = cx + (int) Math.round(Math.cos(a) * d);
-            int z = cz + (int) Math.round(Math.sin(a) * d);
-            double keep = d < near ? 1.0 : 0.35;
-            if (FireMesh.rand(k, 9) > keep) {
-                continue;
-            }
-            int order = (int) (d / speed);
-            int top = d < near ? (perfect ? 6 : 3) : 3;
-            for (int y = -1; y <= top; y++) {
-                cells.add(new int[] {x, cy + y, z, order});
-            }
-        }
-        dig(level, player, cells, 1.0, Craters.REPAIR + 600);
-        Set<Integer> struck = new HashSet<>();
-        float blow = (float) (com.hexhaki.piece.fleet.ShipBlows.ULTIMATE_BLOW * (perfect ? 1.0 : power));
-        for (int t = 0; t <= domeTicks; t += 4) {
-            int tt = t;
-            later(player, t, () -> {
-                double radius = dome * Math.min(1.0, (tt + 4) / (double) domeTicks);
-                // Galaxy Impact's dome through every hull it reaches (an ultimate's blow on a ship: fleet/ShipBlows)
-                ShipStrikes.sphere(player, at, radius, blow);
-                for (LivingEntity body : ItoMoves.foes(player, at, radius + 2.0)) {
-                    if (body == player || !struck.add(body.m_19879_())) {
-                        continue;
-                    }
-                    Vec3 away = body.m_20182_().m_82546_(at);
-                    double d = away.m_82553_();
-                    double fall = Math.max(0.0, 1.0 - d / dome);
-                    Vec3 out = (d < 1.0E-3 ? new Vec3(0, 1, 0) : away.m_82490_(1.0 / d)).m_82490_((1.5 + 2.5 * fall) * (0.5 + 0.5 * power))
-                        .m_82520_(0, (0.8 + 0.8 * fall) * (0.5 + 0.5 * power), 0);
-                    hit(player, body, (float) (IronMove.impactDamage(fall) * (perfect ? 1.0 : power)), out, perfect ? 60 : 20,
-                        com.hexhaki.piece.style.Hit.Weight.HEAVY);
-                    HakiFalls.knockDown(level, body, (int) ((40 + 60 * fall) * (perfect ? 1.0 : 0.5)), false);
-                }
-                if (tt % 12 == 0) {
-                    double a = tt * 0.9;
-                    Vec3 bolt = at.m_82520_(Math.cos(a) * radius * 0.6, 3.0 + radius * 0.3, Math.sin(a) * radius * 0.6);
-                    ConquerorAura.bolts(player, bolt, 18.0 + radius * 0.2, perfect ? 6 : 3, -(3.0 + radius * 0.3), 2.0);
-                    debris(player, at, radius * 1.1, 1.0 + radius * 0.012, perfect ? 10 : 5);
-                }
-            });
-        }
-    }
-
     // ------------------------------------------------------------------------------------------------------ the body in the air
 
     /** Lets the player hang in the air while a move carries them (so no server kicks a floating fighter), or gives it back. */
@@ -1409,15 +1147,6 @@ public final class IronFist {
         if (s.meteorSince >= 0) {
             s.meteorSince = -1;
             fx(player, METEOR, 0, player.m_20182_(), Vec3.f_82478_, 0, 0, 0, 0);
-        }
-        if (s.impactBegun >= 0) {
-            // Galaxy Impact cut short: its scene ended on every screen, the user let down gently from the sky
-            s.impactBegun = -1;
-            s.impactThrown = true;
-            fx(player, IMPACT, s.impactSeed, player.m_20182_(), Vec3.f_82478_, 0, 0, 0, 0);
-            if (player.m_6084_() && !player.m_20096_()) {
-                player.m_7292_(new MobEffectInstance(MobEffects.f_19591_, 200, 0, false, false, true));
-            }
         }
         fly(player, s, false);
         STATES.remove(player.m_20148_());

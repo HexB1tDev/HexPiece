@@ -575,6 +575,13 @@ final class People {
             }
         }
 
+        /** Where the middle of their right fist is, once drawn. */
+        double[] rightFist() {
+            Frame f = this.parts[2];
+            Frame fore = Math.abs(this.bent[0]) < 1.0 ? f : f.copy().move(0, 4 / 16.0, 0).turnDeg(0, this.bent[0]).move(0, -4 / 16.0, 0);
+            return fore.at(-0.5 / 16, 9.5 / 16, 0);
+        }
+
         /** An arm ({@code k} 0 the right, 1 the left), bent at the elbow if theirs bend: its two halves meet in the bend's own mitre. */
         private void arm(Canvas to, BufferedImage skin, int tint, int k, int u, int v, double x, double g) {
             Frame f = this.parts[2 + k];

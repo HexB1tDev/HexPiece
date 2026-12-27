@@ -11,7 +11,7 @@
 package com.hexhaki.piece.ui;
 
 /**
- * Galaxy Impact's keys on the screen (ironfist/GalaxyKeys; client/ironfist/IronFx fills the state, tools/preview/GalaxyKeysPreview
+ * The Bajrang Gun's keys on the screen (ironfist/GalaxyKeys; client/bajrang/BajrangFx fills the state, tools/preview/GalaxyKeysPreview
  * renders it): a row of gems under the crosshair over a soft dark band, each with its arrow, the move's name over them. The key to press
  * next stands larger, ringed in pulsing gold over a glow, its time running out in a thin bar under it; a key hit turns gold with a
  * white flash and a small bump, and the track behind the row fills with gold up to it; the key a run broke on turns red and shakes. A

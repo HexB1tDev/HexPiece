@@ -233,12 +233,14 @@ public final class HandMoves {
     static final double[][] RISE = {{0, 0.04, -0.01, 0.01, -8, 0, 0}, {3, 0.1, 0.22, -0.08, 36, 0, -16}, {14, 0, 0, 0, 0, 0, 0}};
 
     /**
-     * Iron Fist's Galaxy Impact, its opening: the fist raised before the eyes and turned to them, clenched tighter three times as it
-     * starts to glow, then pulled down to the hip for the crouch (the cutscene goes to the third person there).
+     * Kingbreaker (tools/fist_anims.py): the fist drawn back by the ear and shaking harder as it fills; tapped, a short wind-up and a straight
+     * right on tick 5; let go of out of the hold, on tick 3, driven right through and held there.
      */
-    static final double[][] GALAXY_LOOK = {{0, 0, 0, 0, 0, 0, 0}, {6, -0.24, 0.2, 0.12, 36, 16, -4}, {9, -0.25, 0.21, 0.13, 39, 17, -6},
-        {12, -0.24, 0.2, 0.12, 36, 16, -4}, {15, -0.255, 0.215, 0.135, 40, 18, -7}, {18, -0.24, 0.2, 0.12, 37, 16, -4},
-        {21, -0.26, 0.22, 0.14, 41, 18, -8}, {26, 0.06, -0.1, 0.1, -14, -6, -8}};
+    static final double[][] KING_HOLD = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.08, 0.02, 0.06, -4, -8, -6}, {7, 0.15, 0.07, 0.12, 8, -18, -14}, {30, 0.17, 0.08, 0.14, 11, -20, -16}};
+    static final double[][] KING_TAP = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.13, 0.05, 0.11, 4, -14, -12}, {5, -0.22, 0.1, -0.44, 8, 14, 0}, {8, -0.2, 0.09, -0.42, 7, 13, 0},
+        {16, 0, 0, 0, 0, 0, 0}};
+    static final double[][] KING_THROW = {{0, 0.17, 0.08, 0.14, 11, -20, -16}, {1, 0.19, 0.08, 0.16, 11, -22, -17}, {3, -0.25, 0.12, -0.5, 9, 16, 0},
+        {6, -0.23, 0.11, -0.47, 8, 15, 2}, {12, -0.22, 0.1, -0.45, 7, 14, 0}, {21, 0, 0, 0, 0, 0, 0}};
 
     /**
      * Iron Fist's punches, on ironfist/IronMove's beats. The left straight: the right hand pulled in to guard the chin while the left
@@ -594,14 +596,15 @@ public final class HandMoves {
             return null;
         }
         return switch (clip) {
-            // Iron Fist: the punches' chain (a left jab, a right cross, a left hook, an overhand right); Galaxy Impact's look at
-            // the fist; its punch driven down
+            // Iron Fist: the punches' chain (a left jab, a right cross, a left hook, an overhand right)
             case "style_brawler_m1_jab", "style_brawler_m1_hook" -> new Move(GUARD, 0); // the left's blows: the right kept up
             case "style_brawler_m1_straight" -> new Move(JAB, 0); // the right cross
             case "style_brawler_love" -> new Move(LOVE, 0);
             case "style_brawler_m1_hammer" -> new Move(HAMMER, 0);
-            case "style_brawler_impact" -> new Move(GALAXY_LOOK, 0);
-            case "style_brawler_impact_punch", "style_brawler_impact_snap" -> new Move(DOWN, 0);
+            // Kingbreaker, and two fists meeting (filmed in the third person)
+            case "fist_hold", "fist_gather" -> new Move(KING_HOLD, 1.1);
+            case "fist_tap" -> new Move(KING_TAP, 0);
+            case "fist_throw", "fist_press", "fist_win" -> new Move(KING_THROW, 0);
             // the Six Powers
             case "style_six_powers_finger_r" -> new Move(SHIGAN, 0);
             case "style_six_powers_finger_l" -> new Move(BEHIND, 0);

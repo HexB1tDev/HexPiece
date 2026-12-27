@@ -21,7 +21,7 @@ import java.util.regex.Pattern;
  */
 public final class ClipLayers {
     private static final String[] FRUIT_CLIPS = {"pika_", "uo_", "gura_", "magu_", "hie_", "ito_", "mochi_", "mera_", "suna_", "scrap_", "jiki_", "horo_",
-        "noro_", "beri_", "supa_", "phoenix_", "bane_", "bomu_", "shari_", "lucci_", "ushi_", "kuku_"};
+        "noro_", "beri_", "supa_", "phoenix_", "bane_", "bomu_", "shari_", "lucci_", "ushi_", "kuku_", "fist_"};
     /** The clips that go round while a player merely stands, walks or flies: no move, and what the body goes back to under any other clip. */
     private static final Pattern AT_EASE = Pattern.compile(
         ".*(idle|walk|run|sprint|stance|float|fly|hover|hang|ready|fast|quick|speed|climb|drop|swinging|jump|lips|lips_her|ride|dizzy)$");

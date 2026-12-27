@@ -45,7 +45,7 @@ import net.minecraftforge.fml.common.Mod;
 /**
  * Every ability on one board, as HexGhoul's abilities panel (no mastery bars at the bottom), on the left above the chat
  * ({@link AbilityPanel}, drawn by {@link AbilityHudView}): 6.7.2, the fruit's moves first (a kit fruit's, or Gear 5's in Devil Fruit
- * mode), then every other ability gained (a carried blade's draw, string, charge and quick draw, WiFi Haki, Galaxy Impact), the Haki
+ * mode), then every other ability gained (a carried blade's draw, string, charge and quick draw, WiFi Haki, Kingbreaker), the Haki
  * powers with the quick slots the player bound, R held for the powers and the Captain's Log, with the keys bound in Controls. It
  * replaces the original's three HUDs (Haki with its mastery bars, the fruit's, Gear 5's: {@link #replaces}, which the patch asks first).
  * Cheap: the keys are read twice a second, the board is rebuilt only when what it shows changes, and a frame is a few fills and lines
@@ -120,13 +120,13 @@ public final class AbilityHud {
         // 6.7.2: whether the keys reach the Abilities' second page now: with a kit fruit while the modifier is held
         // (client/SecondaryPreset), without one always
         boolean combat = SecondaryPreset.styleNow();
-        // no fighting style for a player (6.7.1): the second page's ninth line is Galaxy Impact, once its quest is done
-        // (client/ironfist/GalaxyFx.open)
+        // no fighting style for a player (6.7.1): the second page's ninth line is Kingbreaker, once its quest is done
+        // (client/fist/KingFx.open)
         List<String> moves = new ArrayList<>();
         while (moves.size() < 8) {
             moves.add("");
         }
-        moves.add(com.hexhaki.piece.client.ironfist.GalaxyFx.open() ? "Galaxy Impact" : "");
+        moves.add(com.hexhaki.piece.client.fist.KingFx.open() ? "Kingbreaker" : "");
         String sword = null;
         com.hexhaki.piece.sword.Katana blade = SwordClient.katana(player.m_19879_());
         boolean iai = blade != null && (blade.category() == com.hexhaki.piece.sword.Katana.Category.KATANA

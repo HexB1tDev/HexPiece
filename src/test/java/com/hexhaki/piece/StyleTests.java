@@ -234,8 +234,7 @@ public final class StyleTests {
                 || n.equals("style_brawler_punch_l.json") || n.equals("style_brawler_punch_r.json")),
                 "no Fishman Karate clip left, nor the old Iron Fist's (the plain punches gone with the chain)");
         }
-        for (String clip : new String[] {"m1_jab", "m1_straight", "m1_hook", "m1_hammer", "love", "meteor_hold", "meteor_throw", "crusher", "blue_hole", "divide", "infinitum",
-            "impact"}) {
+        for (String clip : new String[] {"m1_jab", "m1_straight", "m1_hook", "m1_hammer", "love", "meteor_hold", "meteor_throw", "crusher", "blue_hole", "divide", "infinitum"}) {
             Check.that(Files.exists(ANIMATIONS.resolve("style_brawler_" + clip + ".json")), "Iron Fist's " + clip + " clip");
         }
         // 2.1.2: combat mode's stances: one per style, a loop, the arms only (walking, the body and the head stay the game's)
@@ -695,11 +694,9 @@ public final class StyleTests {
     }
 
     static void sixPowers() throws Exception {
-        // the air steps reach the server: their codes (from GEPPO_KEY) are past every Galaxy Impact code, and the Galaxy branch stops short
-        Check.that(com.hexhaki.piece.server.IronFist.GALAXY_HIT + com.hexhaki.piece.ironfist.IronMove.IMPACT_KEYS
-            < com.hexhaki.piece.server.SixPowers.GEPPO_KEY, "Galaxy Impact's codes end below the air steps'");
-        Check.that(Files.readString(Path.of("src/main/java/com/hexhaki/piece/server/StyleServer.java"))
-            .contains("code >= IronFist.GALAXY && code < SixPowers.GEPPO_KEY"), "an air step is never taken for a Galaxy Impact key");
+        // the air steps reach the server: their codes (from GEPPO_KEY) are past Kingbreaker's key, and that past Iron Fist's
+        Check.that(com.hexhaki.piece.server.Kingbreaker.UP < com.hexhaki.piece.server.SixPowers.GEPPO_KEY
+            && com.hexhaki.piece.server.Kingbreaker.DOWN > com.hexhaki.piece.server.IronFist.N_KEY, "Kingbreaker's key is nobody else's");
         Check.that(com.hexhaki.piece.sixpowers.Geppo.STEPS >= 4 && com.hexhaki.piece.sixpowers.Geppo.STEPS <= 8, "Moon Walk: a few kicks");
         for (int k = 1; k < com.hexhaki.piece.sixpowers.Geppo.STEPS; k++) {
             Check.that(com.hexhaki.piece.sixpowers.Geppo.up(k) < com.hexhaki.piece.sixpowers.Geppo.up(k - 1)
@@ -862,8 +859,8 @@ public final class StyleTests {
 
     /**
      * 6.7.1, the fighting styles out for players: a saved style is read as none (its save code kept for good), the start menu sets sail
-     * with none, the fists are the game's own on both sides, any blade is used by whoever holds it, WiFi Haki is the blade's and Galaxy
-     * Impact any chosen player's once unlocked. Sea fighters keep their movesets (NpcTests).
+     * with none, the fists are the game's own on both sides, any blade is used by whoever holds it, WiFi Haki is the blade's and
+     * Kingbreaker any chosen player's once unlocked. Sea fighters keep their movesets (NpcTests).
      */
     static void stylesOut() throws Exception {
         Check.that(FightingStyle.byCode(1) == FightingStyle.BLACK_LEG && FightingStyle.byCode(2) == FightingStyle.SIX_POWERS
@@ -888,9 +885,9 @@ public final class StyleTests {
         Check.that(combat.contains("if (on && (!profile.chosen() || !profile.style().choice() || !profile.style().armed())) {"),
             "no combat mode without a style");
         String iron = server.substring(server.indexOf("public static void ironInput("), server.indexOf("public static void press("));
-        int galaxy = iron.indexOf("if (code == IronFist.N_KEY || code >= IronFist.GALAXY && code < SixPowers.GEPPO_KEY) {");
-        Check.that(galaxy > 0 && galaxy < iron.indexOf("FightingStyle.SIX_POWERS") && iron.contains("!CombatActions.styleMay(player)"),
-            "Galaxy Impact before any style check: whoever has it unlocked throws it, the fruit's move let go first");
+        int king = iron.indexOf("if (code == Kingbreaker.DOWN || code == Kingbreaker.UP) {");
+        Check.that(king > 0 && king < iron.indexOf("FightingStyle.SIX_POWERS") && iron.contains("CombatActions.styleMay(player)"),
+            "Kingbreaker before any style check: whoever has it unlocked throws it, the fruit's move let go first");
         String input = source("client/StyleInput.java");
         String ready = input.substring(input.indexOf("static boolean ready(Minecraft minecraft) {"), input.indexOf("static boolean swordsman()"));
         Check.that(ready.contains("self.style().choice() && self.style().armed()"), "the client's style inputs need a style: an empty hand is the game's");
@@ -901,8 +898,8 @@ public final class StyleTests {
             "the blade's cuts and Ctrl + M1's quick draw for anyone holding one");
         Check.that(input.contains("&& bladeInHand(minecraft)\n            && SecondaryPreset.style(SecondaryPreset.N)"),
             "WiFi Haki on the second page's N with a blade in hand");
-        Check.that(input.contains("com.hexhaki.piece.client.ironfist.GalaxyFx.open()\n            && SecondaryPreset.style(SecondaryPreset.M)"),
-            "Galaxy Impact on the second page's M once it is open");
+        Check.that(input.contains("com.hexhaki.piece.client.fist.KingFx.open() && SecondaryPreset.style(SecondaryPreset.M)"),
+            "Kingbreaker on the second page's M once it is open");
         String sword = source("server/SwordServer.java");
         Check.that(sword.contains("static boolean swordsman(ServerPlayer player) {\n        return ProfileServer.of(player).chosen();"),
             "the server lets anyone who has set sail fight with the blade in the hand");

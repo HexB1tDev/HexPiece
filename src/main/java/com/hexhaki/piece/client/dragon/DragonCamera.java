@@ -130,10 +130,10 @@ public final class DragonCamera {
             if (bolt != null) {
                 return bolt;
             }
-            // Galaxy Impact's cutscene (client/ironfist/GalaxyFx, through IronFx)
-            Vec3 iron = com.hexhaki.piece.client.ironfist.IronFx.camera(entity, partial);
-            if (iron != null) {
-                return iron;
+            // two fists meeting (client/fist/MeetFx)
+            Vec3 meet = com.hexhaki.piece.client.fist.MeetFx.camera(entity, partial);
+            if (meet != null) {
+                return meet;
             }
             // 3.8.5: a swordsman's blade out: over the right shoulder (client/sword/SwordCamera)
             Vec3 sword = com.hexhaki.piece.client.sword.SwordCamera.position(entity, partial);

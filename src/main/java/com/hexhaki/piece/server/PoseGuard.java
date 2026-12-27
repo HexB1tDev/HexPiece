@@ -147,7 +147,7 @@ public final class PoseGuard {
         }
         return switch (keeper) {
             case WILL -> HakiData.flag(player, "conquerorCharging");
-            case CLASH -> ConquerorClash.busy(player);
+            case CLASH -> ConquerorClash.busy(player) && !FistClash.busy(player);
             case LEAP -> HakiData.flag(player, "hakiLeapCharging") || clip.equals(ClipHold.held(player));
             case REACH -> HakiData.flag(player, "wifiHakiChanneling");
             case PROJECTION -> HakiData.flag(player, "convergenceCharging") || HakiData.flag(player, "galaxyPunching");

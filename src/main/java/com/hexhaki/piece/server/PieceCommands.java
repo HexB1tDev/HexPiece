@@ -418,10 +418,10 @@ public final class PieceCommands {
         return 1;
     }
 
-    /** The powers whose quest chains /hp unlock completes (quest/QuestBook: phase 4's Haki and, 6.7.2, Galaxy Impact). */
+    /** The powers whose quest chains /hp unlock completes (quest/QuestBook: phase 4's Haki and Kingbreaker). */
     static final String[] HAKI_POWERS = {com.hexhaki.piece.quest.QuestBook.ARMAMENT, com.hexhaki.piece.quest.QuestBook.OBSERVATION,
         com.hexhaki.piece.quest.QuestBook.CONQUEROR, com.hexhaki.piece.quest.QuestBook.RYOU, com.hexhaki.piece.quest.QuestBook.FUTURE_SIGHT,
-        com.hexhaki.piece.quest.QuestBook.ADVANCED_CONQUEROR, com.hexhaki.piece.quest.QuestBook.GALAXY_IMPACT};
+        com.hexhaki.piece.quest.QuestBook.ADVANCED_CONQUEROR, com.hexhaki.piece.quest.QuestBook.KINGBREAKER};
 
     /** {@code /hp unlock [power]}: that power's quest chain done (each one's without a name), unpaid: the power is open. */
     static int hakiUnlock(CommandContext<CommandSourceStack> context, String power) throws CommandSyntaxException {

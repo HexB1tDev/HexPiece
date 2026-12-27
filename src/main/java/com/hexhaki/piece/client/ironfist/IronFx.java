@@ -32,7 +32,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
-import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -43,7 +42,7 @@ import org.joml.Matrix4f;
  * Garp's Iron Fist as every client sees it (server/IronFist sends S2CUoFx kinds 320 to 339; client/dragon/UoFx hands them here), drawn
  * once a frame after the particles through the game's own debugQuads type (alpha blended, depth tested), eye-centred (ironfist/IronArt,
  * gura/GuraArt), on the beats of ironfist/IronMove. One's own body is carried here (Blue Hole's dash and Galaxy Divide's leap: the
- * server lets the player hang in the air meanwhile). Galaxy Impact, its cutscene, its keys and its camera are {@link GalaxyFx}'s, its body and effects {@link GalaxyStage}'s.
+ * server lets the player hang in the air meanwhile).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class IronFx {
@@ -96,7 +95,7 @@ public final class IronFx {
     record Doing(int kind, long born, int ticks, int seed, Vec3 at) {
     }
 
-    /** One's own body carried: from, to, over so many ticks (an arc's height). Galaxy Impact carries its own (GalaxyFx.ride). */
+    /** One's own body carried: from, to, over so many ticks (an arc's height). */
     static final class Carry {
         final Vec3 from;
         final Vec3 to;
@@ -217,7 +216,6 @@ public final class IronFx {
                     DOING.remove(m.user());
                 }
             }
-            case IronFist.IMPACT -> GalaxyFx.accept(m, phase, at, a);
             case IronFist.DEBRIS -> add(DEBRIS, new Debris(at, m.size(), m.by(), Math.min(24, m.ticks()), clock, m.id()));
             default -> {
             }
@@ -284,8 +282,6 @@ public final class IronFx {
         if (carry != null) {
             ride(minecraft.f_91074_);
         }
-        GalaxyFx.ride(minecraft.f_91074_);
-        GalaxyFx.tick(minecraft, level);
         POPS.removeIf(p -> clock - p.born > (p.step < 0 ? 8 : IronArt.BLOW_LIFE[p.step] + 1));
         LOVES.removeIf(l -> clock - l.born > 14);
         BREATHS.values().removeIf(born -> clock - born > IronArt.BREATH_END + 1);
@@ -331,7 +327,7 @@ public final class IronFx {
     @SubscribeEvent
     public static void steady(net.minecraftforge.client.event.MovementInputUpdateEvent event) {
         Minecraft minecraft = Minecraft.m_91087_();
-        if (carry == null && !GalaxyFx.riding() || event.getEntity() != minecraft.f_91074_) {
+        if (carry == null || event.getEntity() != minecraft.f_91074_) {
             return;
         }
         net.minecraft.client.player.Input input = event.getInput();
@@ -339,30 +335,6 @@ public final class IronFx {
         input.f_108567_ = 0.0F;
         input.f_108572_ = false;
         input.f_108573_ = false;
-    }
-
-    // ------------------------------------------------------------------------------------------------------ Galaxy Impact's camera and
-    // screen
-
-    /** client/dragon/DragonCamera: one's own camera through Galaxy Impact's cutscene (GalaxyFx), or null. */
-    public static Vec3 camera(Entity entity, float partial) {
-        return GalaxyFx.camera(entity, partial);
-    }
-
-    static void overlay(net.minecraft.client.gui.GuiGraphics graphics, int width, int height, float partial) {
-        GalaxyFx.overlay(graphics, width, height, partial);
-    }
-
-    @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
-    public static final class Overlay {
-        private Overlay() {
-        }
-
-        /** Under the HUD: the world dims and flashes, the hotbar stays readable. */
-        @SubscribeEvent
-        public static void registerIronOverlay(RegisterGuiOverlaysEvent event) {
-            event.registerBelowAll("hexpiece_iron", (gui, graphics, partialTick, width, height) -> overlay(graphics, width, height, partialTick));
-        }
     }
 
     // ------------------------------------------------------------------------------------------------------ the drawing
@@ -388,7 +360,7 @@ public final class IronFx {
 
     static boolean empty() {
         return POPS.isEmpty() && LOVES.isEmpty() && BALLS.isEmpty() && BOOMS.isEmpty() && CRUSHES.isEmpty() && RINGS.isEmpty() && HOLES.isEmpty() && THROWS.isEmpty()
-            && BEAMS.isEmpty() && SPLITS.isEmpty() && BLASTS.isEmpty() && FINISHES.isEmpty() && DEBRIS.isEmpty() && DOING.isEmpty() && GalaxyFx.empty();
+            && BEAMS.isEmpty() && SPLITS.isEmpty() && BLASTS.isEmpty() && FINISHES.isEmpty() && DEBRIS.isEmpty() && DOING.isEmpty();
     }
 
     @SubscribeEvent
@@ -633,8 +605,14 @@ public final class IronFx {
                 if (T[1] < -3.0) {
                     continue;
                 }
-                IronArt.chunk(SINK, d.at.f_82479_ + T[0] - cx, d.at.f_82480_ + T[1] - cy, d.at.f_82481_ + T[2] - cz,
-                    0.3 + 0.55 * FireMesh.rand(d.seed, k + 240), T[3], d.seed + k, alpha);
+                double x = d.at.f_82479_ + T[0] - cx;
+                double y = d.at.f_82480_ + T[1] - cy;
+                double z = d.at.f_82481_ + T[2] - cz;
+                // one that flies at the eye thins out before it fills the view
+                double clear = Math.min(1.0, (Math.sqrt(x * x + y * y + z * z) - 1.4) / 2.2);
+                if (clear > 0.0) {
+                    IronArt.chunk(SINK, x, y, z, 0.3 + 0.55 * FireMesh.rand(d.seed, k + 240), T[3], d.seed + k, alpha * clear);
+                }
             }
         }
     }
@@ -658,7 +636,7 @@ public final class IronFx {
             Math.min(3.0, speed * 0.45), 0.6, age, t.seed);
     }
 
-    /** A user in the middle of a held or long move: the cannonball in hand, the coil, the grab, the barrage, Galaxy Impact. */
+    /** A user in the middle of a held or long move: the cannonball in hand, the coil, the grab, the barrage. */
     static void doing(Minecraft minecraft, Entity user, Doing d, double now, float partial, double cx, double cy, double cz) {
         double age = now - d.born;
         Vec3 fist = fist(minecraft, user, partial);
@@ -714,7 +692,6 @@ public final class IronFx {
         DEBRIS.clear();
         DOING.clear();
         carry = null;
-        GalaxyFx.clear();
     }
 
     @SubscribeEvent

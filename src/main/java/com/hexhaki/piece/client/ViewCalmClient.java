@@ -21,7 +21,7 @@ import net.minecraftforge.fml.common.Mod;
 
 /**
  * The view kept steady through the moves (ViewCalm): the slowness and speed the moves give no longer zoom the view in or out. Runs
- * first, so the moves' own deliberate widening of the view (Sky Road, Galaxy Impact, a clash) still applies on top.
+ * first, so the moves' own deliberate widening of the view (Sky Road, a clash) still applies on top.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class ViewCalmClient {

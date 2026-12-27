@@ -100,7 +100,7 @@ public final class CombatActions {
             return false; // a rubber arm is still out (server/GomuMoves)
         }
         long handover = StyleServer.handover(player);
-        boolean charging = IronFist.committed(player, now) || SixPowers.busy(player) || SwordServer.committed(player);
+        boolean charging = IronFist.committed(player, now) || Kingbreaker.committed(player, now) || SixPowers.busy(player) || SwordServer.committed(player);
         return ActionGate.fruitMay(now, handover < 0 ? -1 : handover, 0, charging);
     }
 

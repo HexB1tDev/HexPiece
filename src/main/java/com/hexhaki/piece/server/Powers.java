@@ -122,6 +122,7 @@ public final class Powers {
             StyleServer.combat(player, false);
             SwordServer.stop(player);
             IronFist.forget(player);
+            Kingbreaker.forget(player);
             SixPowers.forget(player);
             BlackLeg.forget(player);
             FruitUtil.animate(player, "__clear__", 4);

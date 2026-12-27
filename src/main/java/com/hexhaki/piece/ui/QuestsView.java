@@ -92,7 +92,7 @@ public final class QuestsView {
 
     /**
      * 6.7.2: whether the quest opening {@code power} is done, as the server last said, and false before its first word: for a power that
-     * puts a move on a key (Galaxy Impact), which shows nowhere until it is earned.
+     * puts a move on a key (Kingbreaker), which shows nowhere until it is earned.
      */
     public static boolean earned(String power) {
         for (Line l : latest) {
@@ -330,7 +330,7 @@ public final class QuestsView {
             case QuestBook.RYOU -> "Ryou";
             case QuestBook.FUTURE_SIGHT -> "Future Sight";
             case QuestBook.ADVANCED_CONQUEROR -> "Advanced Conqueror's Haki";
-            case QuestBook.GALAXY_IMPACT -> "Galaxy Impact";
+            case QuestBook.KINGBREAKER -> "Kingbreaker";
             default -> id;
         };
     }

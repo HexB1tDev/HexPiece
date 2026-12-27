@@ -132,7 +132,7 @@ public final class ProgressTests {
         Check.that(HakiEnergy.coat(true, 0) > HakiEnergy.coat(false, 0) && HakiEnergy.coat(true, 100) < HakiEnergy.coat(true, 0)
             && HakiEnergy.visual(100) < HakiEnergy.visual(0) && HakiEnergy.dodge(100) < HakiEnergy.dodge(0), "points burn less");
         Check.that(HakiEnergy.dodge(0) * 10 < first, "the first pool pays for more than ten dodges");
-        Check.that(HakiEnergy.GALAXY <= first, "Galaxy Impact can be paid for from the first pool");
+        Check.that(com.hexhaki.piece.fist.KingRules.HELD_ENERGY * 3 <= first, "the first pool pays for a coated Kingbreaker held in full, three times over");
         double refill = top / HakiEnergy.refill(top);
         Check.that(refill >= 20 && refill <= 60 && Math.abs(first / HakiEnergy.refill(first) - refill) < 1e-6,
             "a pool of any depth fills in the same half minute or so (" + refill + " s)");
