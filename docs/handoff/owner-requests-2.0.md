@@ -57,3 +57,13 @@ Done:
   is put up anew. Quests lt_relic_1, lt_trials_5, lt_vault_1, lt_vaults_3 (Deed.RELIC, TRIAL, VAULT). Tests: VaultTests. Pictures: tools/preview/ruin/VaultScene (stills and reels),
   Guard (the guardians), RelicIcon (the relics' icons). Sounds: tools/fruit_sounds.py vault; sweep, slam, gaze, hurl, lands, kneels, ends and crown play clips shared with
   others of the mod until they have their own (new takes in input/sounds/vault).
+
+Came in on 2026-12-27 while playing 2.0.8 (all of it 2.0.9, in this order; where each stands: next-ai-2.0.8.md):
+8. The Bajrang Gun: "never destroys blocks in the sea, no matter what [...] a major lag problem [...] It interacts with ships and deals a ridiculous amount of damage if anything is caught
+   underneath, but no destruction in the sea. [...] Not on the bottom of the sea and not the [...] sea itself." Picture: bajrang-sea-hole.jpg.
+9. "One major structure per island with like an additional one mini one max. This is the maximum per island. [...] they don't blend very well with their terrain right now. [...] there can be
+   island like ruins of villages and actual villages, like more than one ruin of village [...] Those are the exceptions."
+10. "do not let the player mine or break by any means necessary. TNT cannons, TNT abilities, none of that should damage places that you need a key to get into. [...] No digging, none of that.
+   You need the tools that you need. You need to find this or that. That's a requirement."
+11. Kingbreaker: "the position of charge, it looks horrible [...] the effect is not even stuck on the hand."
+12. "Look at the profile picture of the entity": a pink square in a talk.
