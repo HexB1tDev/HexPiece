@@ -17,6 +17,7 @@ import com.hexhaki.piece.bajrang.BajrangHand;
 import com.hexhaki.piece.bajrang.BajrangImprint;
 import com.hexhaki.piece.bajrang.BajrangPath;
 import com.hexhaki.piece.bajrang.BajrangScene;
+import com.hexhaki.piece.bajrang.BajrangWater;
 import com.hexhaki.piece.dragon.FireMesh;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -43,6 +44,8 @@ public final class BajrangTests {
         drawn();
         camera();
         ground();
+        sea();
+        crushed();
         clips();
         wiring();
         Check.done("BajrangTests");
@@ -427,6 +430,203 @@ public final class BajrangTests {
         Check.that(uv[0] > 44.0F && uv[0] < 48.0F && uv[1] > 29.9F && uv[1] < 32.0F, "the back of the hand the arm's front, its hand's rows");
     }
 
+    static final int SEA = 62;
+
+    /** A made-up land: hills and hollows round a sea at {@link #SEA}, {@code lift} blocks higher or lower, with what a test adds to it. */
+    static class Shore implements BajrangWater.Land {
+        final int seed;
+        final double lift;
+        final java.util.Map<Long, Integer> set = new java.util.HashMap<>();
+
+        Shore(int seed, double lift) {
+            this.seed = seed;
+            this.lift = lift;
+        }
+
+        int height(int x, int z) {
+            double h = 0.0;
+            for (int k = 0; k < 4; k++) {
+                double wide = 70.0 / (1 << k);
+                double a = FireMesh.rand(this.seed, k) * 6.28;
+                double u = (x * Math.cos(a) + z * Math.sin(a)) / wide + this.seed * 1.7;
+                double v = (z * Math.cos(a) - x * Math.sin(a)) / wide + this.seed * 0.9;
+                h += (Math.sin(u) + Math.cos(v * 1.3)) * 9.0 / (1 << k);
+            }
+            return (int) Math.round(SEA + this.lift + h);
+        }
+
+        static long key(int x, int y, int z) {
+            return (x + 5000L) * 100_000_000L + (z + 5000L) * 1000L + y + 100L;
+        }
+
+        void put(int x, int y, int z, int what) {
+            this.set.put(key(x, y, z), what);
+        }
+
+        @Override
+        public int at(int x, int y, int z) {
+            Integer what = this.set.get(key(x, y, z));
+            return what != null ? what : y <= this.height(x, z) ? BajrangWater.SOLID : y <= SEA ? BajrangWater.FLUID : BajrangWater.OPEN;
+        }
+
+        @Override
+        public int surface(int x, int z) {
+            int y = Math.max(this.height(x, z), SEA) + 20;
+            while (this.at(x, y, z) == BajrangWater.OPEN && y > this.lowest()) {
+                y--;
+            }
+            return y + 1;
+        }
+
+        @Override
+        public int lowest() {
+            return -64;
+        }
+    }
+
+    /** The ground a landing starts from, as bajrang/BajrangGround finds it: the middle height of the columns, down through water. */
+    static double dry(Shore land, BajrangPath p, double r) {
+        List<Double> tops = new java.util.ArrayList<>();
+        for (int i = -5; i <= 5; i++) {
+            for (int j = -5; j <= 5; j++) {
+                double b = i * 0.13 - 0.05;
+                double c = j * 0.19;
+                if (BajrangImprint.low(b, c) > BajrangImprint.NONE) {
+                    int x = (int) Math.floor(p.landX() + (p.fx * b + p.fz * c) * r);
+                    int z = (int) Math.floor(p.landZ() + (p.fz * b - p.fx * c) * r);
+                    int y = land.surface(x, z);
+                    while (land.at(x, y, z) == BajrangWater.OPEN || land.at(x, y, z) == BajrangWater.FLUID) {
+                        y--;
+                    }
+                    tops.add(y + 1.0);
+                }
+            }
+        }
+        java.util.Collections.sort(tops);
+        return tops.get(tops.size() / 2);
+    }
+
+    /** One throw over {@code land}: the landing found, and every block its hole would take ({@code null}: no hole is made). */
+    static List<int[]> thrown(Shore land, BajrangPath p, int hits, BajrangWater.Landing[] found) {
+        BajrangWater water = new BajrangWater(land);
+        double r = BajrangClock.size(hits, BajrangClock.power(hits));
+        BajrangWater.Landing lands = water.lands(p, hits, dry(land, p, r), BajrangClock.deep(r));
+        found[0] = lands;
+        p.sea = lands.sea();
+        p.thrown(BajrangClock.KEYS_FROM + 40, hits, lands.ground(), lands.deep(), lands.ground());
+        Check.that(lands.whole() == water.near(p), "no hole told of exactly where none is made");
+        if (water.near(p)) {
+            return null;
+        }
+        List<int[]> torn = new java.util.ArrayList<>();
+        int reach = (int) Math.ceil(r * 1.25) + 1;
+        for (int x = (int) p.landX() - reach; x <= p.landX() + reach; x++) {
+            for (int z = (int) p.landZ() - reach; z <= p.landZ() + reach; z++) {
+                double low = BajrangImprint.low(p.across(x + 0.5, z + 0.5), p.aside(x + 0.5, z + 0.5));
+                for (int y = land.surface(x, z); low > BajrangImprint.NONE && y >= Math.floor(p.bottom(low)) && !water.held(x, y, z); y--) {
+                    if (land.at(x, y, z) != BajrangWater.OPEN) {
+                        torn.add(new int[] {x, y, z});
+                    }
+                }
+            }
+        }
+        return torn;
+    }
+
+    /** No water of a sea, a lake or a river is ever taken, nothing of its bed and nothing that holds it back: at sea, on coasts, ashore. */
+    static void sea() {
+        int seas = 0;
+        int coasts = 0;
+        int lands = 0;
+        BajrangWater.Landing[] found = new BajrangWater.Landing[1];
+        for (int seed = 0; seed < 300; seed++) {
+            Shore land = new Shore(seed, (seed % 12 - 6) * 5.0);
+            int hits = seed % 3 == 0 ? 10 : seed % 11;
+            double turn = seed * 0.7;
+            BajrangPath p = new BajrangPath(seed * 13 % 90 + 0.5, SEA + 2, seed * 29 % 90 + 0.5, Math.sin(turn), Math.cos(turn));
+            List<int[]> torn = thrown(land, p, hits, found);
+            BajrangWater.Landing at = found[0];
+            double r = p.size();
+            // what lies under the fist and round it, looked at block by block
+            int wet = 0;
+            int under = 0;
+            int reach = (int) Math.ceil(r * 1.25);
+            for (int x = (int) p.landX() - reach; x <= p.landX() + reach; x++) {
+                for (int z = (int) p.landZ() - reach; z <= p.landZ() + reach; z++) {
+                    if (BajrangImprint.low(p.across(x + 0.5, z + 0.5), p.aside(x + 0.5, z + 0.5)) > BajrangImprint.NONE) {
+                        under++;
+                        wet += land.height(x, z) < SEA ? 1 : 0;
+                    }
+                }
+            }
+            if (torn != null) {
+                lands++;
+                Check.that(!at.sea() && at.deep() == BajrangClock.deep(r) && !torn.isEmpty(), "dry land: the hole as deep as ever (" + seed + ")");
+                for (int[] b : torn) {
+                    for (int[] side : new int[][] {{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+                        Check.that(land.at(b[0] + side[0], b[1], b[2] + side[1]) != BajrangWater.FLUID,
+                            "no water taken nor laid bare (" + seed + ": " + java.util.Arrays.toString(b) + ")");
+                    }
+                    Check.that(land.height(b[0], b[2]) >= SEA, "nothing of the sea's bed (" + seed + ")");
+                }
+                continue;
+            }
+            Check.that(at.deep() <= 0.3 * r + 1e-9, "no hole: the fist sinks a little at most (" + seed + ")");
+            if (wet > under * 0.6) {
+                seas++;
+                Check.that(at.sea() && at.ground() == SEA + 1, "at sea the fist lands on the water (" + seed + ": " + at + ")");
+            } else {
+                coasts++;
+                Check.that(at.sea() || at.ground() >= SEA + 1, "on a coast it lands on the land or on the water, never on the sea's bed (" + seed + ": " + at + ")");
+            }
+        }
+        Check.that(seas > 40 && coasts > 25 && lands > 40, "seas " + seas + ", coasts " + coasts + ", dry land " + lands);
+        // ice over a sea and a pier over it are the sea's; a well, a field's channel and a flooded cave are not
+        Shore ice = new Shore(1, 0) {
+            @Override
+            int height(int x, int z) {
+                return SEA - 20;
+            }
+        };
+        Shore flat = new Shore(1, 0) {
+            @Override
+            int height(int x, int z) {
+                return SEA + 4;
+            }
+        };
+        for (int x = -60; x <= 60; x++) {
+            for (int z = -60; z <= 60; z++) {
+                ice.put(x, SEA, z, BajrangWater.ICE);
+                if (Math.abs(x) < 6) {
+                    ice.put(x, SEA + 1, z, BajrangWater.SOLID);
+                }
+                if (Math.hypot(x, z) < 30 && Math.abs(z % 9) > 2) {
+                    flat.put(x, SEA - 9, z, BajrangWater.FLUID);
+                }
+            }
+        }
+        BajrangPath over = new BajrangPath(0.5, SEA + 1, 0.5, 0, 1);
+        Check.that(thrown(ice, over, 10, found) == null && found[0].sea() && found[0].ground() >= SEA + 1, "a frozen sea and a pier stay whole");
+        for (int k = 0; k < 9; k++) {
+            flat.put(5 + k, SEA + 4, 3, BajrangWater.FLUID);
+            flat.put(-8 + k % 3, SEA + 4, -8 + k / 3, BajrangWater.FLUID);
+        }
+        over = new BajrangPath(0.5, SEA + 5, 0.5, 0, 1);
+        List<int[]> torn = thrown(flat, over, 10, found);
+        Check.that(torn != null && torn.size() > 20000 && found[0].deep() == 35.0, "a well and a field's channel are no sea: the hole as on dry land");
+        for (int[] b : torn) {
+            Check.that(b[1] > SEA - 9 || flat.at(b[0], SEA - 9, b[2]) != BajrangWater.FLUID, "a flooded cave under the hole keeps its water");
+        }
+    }
+
+    /** The ships it comes down on: a small one never lives through a perfect one, not even one of a player's; the sea's own never do. */
+    static void crushed() {
+        Check.that(com.hexhaki.piece.fleet.ShipBlows.crush(1.0, false) > 1000.0F && com.hexhaki.piece.fleet.ShipBlows.crush(1.0, true) > 2000.0F,
+            "a perfect one crushes the ship under it");
+        Check.that(com.hexhaki.piece.fleet.ShipBlows.crush(1.0, false) > 6.0F * com.hexhaki.piece.fleet.ShipBlows.MOST_ULTIMATE, "far past any ultimate");
+        Check.that(com.hexhaki.piece.fleet.ShipBlows.crush(BajrangClock.power(4), false) < 450.0F, "a broken run's leaves a sloop afloat");
+    }
+
     /** The hole opens with the fist: each tick a slice of it, never the whole at once, and none before the skin is near. */
     static void progressive() {
         for (int hits : new int[] {10, 5}) {
@@ -514,8 +714,12 @@ public final class BajrangTests {
             "the hole obeys the world's rules and protection, and grows back");
         Check.that(pit.contains("Math.floor(c[1] - this.low[column] * r)") && pit.contains("% TURNS != 0L") && pit.contains("done >= MOST")
             && pit.contains("/ SLAB) * STEP + turn(x, z)"), "torn no deeper than the fist has come, a share of the chunks a tick, and closed the same way");
+        Check.that(pit.contains("if (water.near(path)) {\n            return null;") && pit.split("this.water.held\\(", -1).length == 3
+            && pit.split("scars.hollow\\(", -1).length == 3, "no hole by water, and every block of one asked for on its own");
+        Check.that(gun.contains("|| !run.water.dry(x, z)") && gun.contains("!run.whole && t >=") && gun.contains("ShipStrikes.crush("),
+            "nothing broken under water or at its edge, the ships under it crushed");
         progressive();
-        Check.that(gun.contains("BajrangGround.under(level, p, r)") && gun.contains("run.pit.deepest("), "the ground found, survivors taken to the bottom");
+        Check.that(gun.contains("BajrangGround.landing(level, p, hits)") && gun.contains("run.pit.deepest("), "the ground found, survivors taken to the bottom");
         Check.that(gun.contains("ShipStrikes.sphere("), "ships in the blast struck");
         Check.that(Files.readString(SRC.resolve("server/NikaRules.java")).contains("!BajrangGun.active(player)"), "no other Nika move meanwhile");
         Check.that(Files.readString(SRC.resolve("server/NikaJump.java")).contains("BajrangGun.active(player)"), "no rubber jump meanwhile");

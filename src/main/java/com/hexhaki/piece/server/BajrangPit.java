@@ -11,8 +11,10 @@
 package com.hexhaki.piece.server;
 
 import com.hexhaki.piece.bajrang.BajrangClock;
+import com.hexhaki.piece.bajrang.BajrangGround;
 import com.hexhaki.piece.bajrang.BajrangImprint;
 import com.hexhaki.piece.bajrang.BajrangPath;
+import com.hexhaki.piece.bajrang.BajrangWater;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -28,7 +30,8 @@ import net.minecraft.world.phys.Vec3;
  * The hole the Bajrang Gun's fist drives into the ground: its own shape (bajrang/BajrangImprint), the knuckles, the creases between the
  * fingers and the thumb across them pressed into the bottom. It deepens with the fist: every column is torn out only as the hand's own
  * skin comes down through it (trees and roofs above the ground first), through {@link Scars} (what may not be broken stays, nothing
- * drops, all of it put back).
+ * drops, all of it put back). A sea, a lake or a river is never touched, nor its bed: with one under the fist or beside it there is no
+ * hole at all ({@link #open}), and a column that comes upon the water of one deep in the ground ends there ({@link BajrangWater#held}).
  * <p>A hole of the fist's fullest size is tens of thousands of blocks, so the work is kept small wherever it lands. The server gives it
  * {@link #SHARE} of a tick and {@link #MOST} blocks at most (a slow one only finishes it a little later, hidden inside the fist). And
  * the chunks under the fist take turns, every {@link #TURNS} ticks as it opens and every {@link #STEP} as it closes, so each screen
@@ -64,13 +67,15 @@ final class BajrangPit implements UoMoves.Live {
     final float[] low;
     final boolean[] sea;
     final int[] columns;
+    final BajrangWater water;
     final List<double[]> supports = new ArrayList<>();
     int lowest = Integer.MAX_VALUE;
     int highest = Integer.MIN_VALUE;
     private int at;
     private boolean torn;
 
-    private BajrangPit(ServerLevel level, ServerPlayer owner, BajrangPath path, long begun) {
+    private BajrangPit(ServerLevel level, ServerPlayer owner, BajrangPath path, long begun, BajrangWater water) {
+        this.water = water;
         this.level = level;
         this.owner = owner;
         this.path = path;
@@ -118,7 +123,11 @@ final class BajrangPit implements UoMoves.Live {
         if (!IronFist.griefing(level)) {
             return null;
         }
-        BajrangPit pit = new BajrangPit(level, owner, path, begun);
+        BajrangWater water = BajrangGround.water(level, path);
+        if (water.near(path)) {
+            return null; // never a hole in a sea, a lake or a river, nor with one for its wall
+        }
+        BajrangPit pit = new BajrangPit(level, owner, path, begun, water);
         if (pit.columns.length == 0) {
             return null;
         }
@@ -179,6 +188,10 @@ final class BajrangPit implements UoMoves.Live {
             }
             int to = Math.max(this.floor[column], (int) Math.floor(c[1] - this.low[column] * r));
             for (int y = this.next[column]; y >= to; y--) {
+                if (this.water.held(x, y, z)) {
+                    this.next[column] = this.floor[column] - 1; // this column ends here
+                    break;
+                }
                 if (scars.hollow(this.owner, pos.m_122178_(x, y, z), this.supports, this.sea[column] && y < this.path.ground, this.back(x, y, z))
                     == Scars.TORN) {
                     done++;
@@ -234,6 +247,9 @@ final class BajrangPit implements UoMoves.Live {
                     continue;
                 }
                 for (int h = (int) Math.floor(y + tall); h >= Math.max(this.floor[k], (int) Math.floor(to)); h--) {
+                    if (this.water.held(i, h, j)) {
+                        break;
+                    }
                     scars.hollow(this.owner, pos.m_122178_(i, h, j), this.supports, this.sea[k] && h < this.path.ground, this.back(i, h, j));
                 }
             }

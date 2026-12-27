@@ -35,6 +35,12 @@ public final class ShipBlows {
      * a scratch on a hull): 900 off one of the sea's own, 120 off a player's (160 with Haki).
      */
     public static final float ULTIMATE_BLOW = 60.0F;
+    /**
+     * The Bajrang Gun's fist coming down on a ship herself (server/ShipStrikes.crush), a perfect one's: off a player's ship as it is, past
+     * {@link #MOST_OF_HULL} (a small or a middling hull is gone, a flagship barely floats), and off one of the sea's own, whatever she is.
+     */
+    public static final float CRUSH = 1200.0F;
+    public static final float CRUSH_ON_SEA = 3000.0F;
     /** The most one blow takes of a player's ship's whole hull: even the sloop stands eight of the hardest. */
     public static final float MOST_OF_HULL = 0.12F;
     /** One user's blows count on one ship at most once this often (ticks): a lingering move or a beam hurts her twice a second. */
@@ -77,6 +83,12 @@ public final class ShipBlows {
     /** A blow's share ({@link #share}) on a hull of {@code hull} (her whole): never more than {@link #MOST_OF_HULL} of it. */
     public static float onHull(float share, float hull) {
         return hull > 0.0F ? Math.min(share, hull * MOST_OF_HULL) : share;
+    }
+
+    /** What a fist of {@code power} (1: a perfect one's) coming down on a ship takes off her hull; {@code own}: one of the sea's own. */
+    public static float crush(double power, boolean own) {
+        double p = Math.max(0.0, Math.min(1.0, power));
+        return (float) ((own ? CRUSH_ON_SEA : CRUSH) * p * p);
     }
 
     /** The blow an explosion of {@code radius} blocks lands on every hull it reaches, whatever else its move does to her. */

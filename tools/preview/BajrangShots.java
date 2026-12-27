@@ -27,6 +27,7 @@ import com.hexhaki.piece.dragon.FireMesh;
  *       and the blast once it has landed.</li>
  *   <li>{@code bcut:t:hits:release:rim}: the same, filmed by the cutscene's own camera (bajrang/BajrangCamera; the camera part of the
  *       shot is ignored).</li>
+ *   <li>{@code bsea:…} and {@code bseacut:…}: the same two over a sea twenty blocks deep (bajrang/BajrangWater).</li>
  * </ul>
  */
 public final class BajrangShots {
@@ -55,19 +56,49 @@ public final class BajrangShots {
             FireMesh.shell(sink, -eye[0], 2.0 - eye[1], 1.5 - eye[2], 0.3, 0x0000FF, 1.0, 1.0);
             return true;
         }
-        if (move[0].equals("bscene") || move[0].equals("bcut")) {
+        if (move[0].equals("bscene") || move[0].equals("bcut") || move[0].startsWith("bsea")) {
             double t = arg(move, 1, 60.0);
             int hits = (int) arg(move, 2, 0.0);
             double release = arg(move, 3, -1.0);
             int rim = move.length > 4 ? Integer.parseInt(move[4], 16) : 0;
             BajrangPath path = new BajrangPath(0, 0, 0, 0, 1);
             if (release >= 0.0) {
-                path.thrown(release, hits, 0.0);
+                thrown(path, move[0].startsWith("bsea"), release, hits);
             }
             scene(sink, eye, path, t, hits, rim);
             return true;
         }
         return false;
+    }
+
+    static final int BED = -20;
+
+    /** The run's end over flat land or over a sea with its bed at {@link #BED}. */
+    static void thrown(BajrangPath path, boolean sea, double release, int hits) {
+        if (!sea) {
+            path.thrown(release, hits, 0.0);
+            return;
+        }
+        com.hexhaki.piece.bajrang.BajrangWater water = new com.hexhaki.piece.bajrang.BajrangWater(new com.hexhaki.piece.bajrang.BajrangWater.Land() {
+            @Override
+            public int at(int x, int y, int z) {
+                return y >= 0 ? com.hexhaki.piece.bajrang.BajrangWater.OPEN : y >= BED ? com.hexhaki.piece.bajrang.BajrangWater.FLUID
+                    : com.hexhaki.piece.bajrang.BajrangWater.SOLID;
+            }
+
+            @Override
+            public int surface(int x, int z) {
+                return 0;
+            }
+
+            @Override
+            public int lowest() {
+                return BED - 40;
+            }
+        });
+        com.hexhaki.piece.bajrang.BajrangWater.Landing lands = water.lands(path, hits, BED, BajrangClock.deep(BajrangClock.size(hits, BajrangClock.power(hits))));
+        path.sea = lands.sea();
+        path.thrown(release, hits, lands.ground(), lands.deep(), 0.0);
     }
 
     /** {@code bcut:t:hits:release:rim}: the camera the cutscene films {@code t} ticks in with, as an {@code e:} shot. */
@@ -77,7 +108,7 @@ public final class BajrangShots {
         double release = arg(move, 3, -1.0);
         BajrangPath path = new BajrangPath(0, 0, 0, 0, 1);
         if (release >= 0.0) {
-            path.thrown(release, hits, 0.0);
+            thrown(path, move[0].startsWith("bsea"), release, hits);
         }
         double[] cam = new double[3];
         double[] aim = new double[3];
@@ -115,8 +146,15 @@ public final class BajrangShots {
     static void scene(FireMesh.Sink sink, double[] eye, BajrangPath path, double t, int hits, int rim) {
         HieShots.body(sink, path.bodyX(t) - eye[0], path.feetY(t) - eye[1], path.bodyZ(t) - eye[2]);
         solid = true;
-        land(sink, eye, path, t);
+        if (path.sea) {
+            sea(sink, eye, BED, 0xFF6E6A4E, 0xFF000000);
+        } else {
+            land(sink, eye, path, t);
+        }
         solid = false;
+        if (path.sea) {
+            sea(sink, eye, 0.0, 0xFF2F55B8, 0xB0000000);
+        }
         BajrangScene.draw(out(sink), path, t, shown(path, t, hits), rim, 7, eye[0], eye[1], eye[2]);
     }
 
@@ -167,6 +205,18 @@ public final class BajrangShots {
                 wall(sink, eye, y, i < half * 2 ? floor[i + 1][j] : 0, x + 1, z, x + 1, z + 1, 0.62);
                 wall(sink, eye, y, j > 0 ? floor[i][j - 1] : 0, x, z, x + 1, z, 0.8);
                 wall(sink, eye, y, j < half * 2 ? floor[i][j + 1] : 0, x, z + 1, x + 1, z + 1, 0.8);
+            }
+        }
+    }
+
+    /** A flat sheet of sea or of its bed at {@code y}, in tiles a little apart in shade. */
+    static void sea(FireMesh.Sink sink, double[] eye, double y, int colour, int alpha) {
+        for (int i = -40; i < 40; i++) {
+            for (int j = -40; j < 40; j++) {
+                int k = alpha | FireMesh.mix(0x000000, colour & 0xFFFFFF, 0.9 + 0.1 * FireMesh.rand(i * 31 + 7, j * 17 + 3)) & 0xFFFFFF;
+                double x = i * 12.0 - eye[0];
+                double z = j * 12.0 - eye[2];
+                sink.quad(new double[] {x, y - eye[1], z, x + 12.0, y - eye[1], z, x + 12.0, y - eye[1], z + 12.0, x, y - eye[1], z + 12.0}, new int[] {k, k, k, k});
             }
         }
     }

@@ -170,8 +170,8 @@ public final class FxPreview {
         String[] halves = shot.split("\\|");
         String[] move = halves.length > 1 ? halves[1].split(":") : new String[] {"none"};
         // the Bajrang Gun's cutscene filmed by its own camera (tools/preview/BajrangShots.camera)
-        String[] p = (move[0].equals("bcut") ? BajrangShots.camera(move) : move[0].equals("pcut") ? KickShots.camera(move) : move[0].equals("rage") ? RageShots.camera(move) : move[0].equals("kiss") ? KissShots.camera(move) : move[0].equals("boltcut") || move[0].equals("boltnear") ? BoltShots.camera(move) : halves[0]).split(":");
-        DragonPreview.dug = move[0].equals("bcut") || move[0].equals("bscene");
+        String[] p = (move[0].equals("bcut") || move[0].equals("bseacut") ? BajrangShots.camera(move) : move[0].equals("pcut") ? KickShots.camera(move) : move[0].equals("rage") ? RageShots.camera(move) : move[0].equals("kiss") ? KissShots.camera(move) : move[0].equals("boltcut") || move[0].equals("boltnear") ? BoltShots.camera(move) : halves[0]).split(":");
+        DragonPreview.dug = move[0].equals("bcut") || move[0].equals("bscene") || move[0].startsWith("bsea");
         DragonPreview.mouth = move[0].equals("breath") || move[0].equals("orb") || move[0].equals("roar") || move[0].equals("fbeam") ? 1.0F : 0.0F;
         DragonPreview.bite = move[0].equals("bite") ? Float.parseFloat(move[1]) : -1.0F;
         if (p[0].equals("m")) {

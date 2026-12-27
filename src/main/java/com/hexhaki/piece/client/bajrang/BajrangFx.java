@@ -191,6 +191,7 @@ public final class BajrangFx {
                 }
                 run.hits = hits;
                 run.hitAt = -1.0;
+                run.path.sea = m.bz() > 0.5F;
                 run.path.thrown(release, hits, m.y(), m.ax(), m.y() + m.ay());
             }
             default -> {
@@ -253,9 +254,9 @@ public final class BajrangFx {
         own.hits = hits;
         own.hitAt = -1.0;
         double r = BajrangClock.size(hits, BajrangClock.power(hits));
-        double ground = BajrangGround.under(minecraft.f_91073_, own.path, r);
-        own.path.thrown(clock - own.born, hits, Double.isNaN(ground) ? own.path.y : ground, Double.isNaN(ground) ? 0.0 : BajrangClock.deep(r),
-            BajrangGround.beside(minecraft.f_91073_, own.path, r, own.path.y));
+        com.hexhaki.piece.bajrang.BajrangWater.Landing lands = BajrangGround.landing(minecraft.f_91073_, own.path, hits);
+        own.path.sea = lands.sea();
+        own.path.thrown(clock - own.born, hits, lands.ground(), lands.deep(), BajrangGround.beside(minecraft.f_91073_, own.path, r, own.path.y));
     }
 
     /** One of the cutscene's own sounds, on one's own screen (the server plays them to everyone else where they happen). */

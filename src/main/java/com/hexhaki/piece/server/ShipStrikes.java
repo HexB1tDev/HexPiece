@@ -106,6 +106,27 @@ public final class ShipStrikes {
         return ready(user, 1.0F) ? Hulls.first(user.m_9236_(), user, a, b, radius) : null;
     }
 
+    /**
+     * Something vast coming down on the ships themselves (the Bajrang Gun's fist on the sea): every one that its {@code radius} round
+     * {@code at} meets is crushed at {@code power} (fleet/ShipBlows.crush), past what a blow may take of a hull otherwise. The user's own
+     * ships and a crewmate's are spared as by every blow.
+     */
+    public static void crush(ServerPlayer user, Vec3 at, double radius, double power) {
+        if (!ready(user, 1.0F)) {
+            return;
+        }
+        AABB box = new AABB(at.f_82479_, at.f_82480_, at.f_82481_, at.f_82479_, at.f_82480_, at.f_82481_).m_82400_(radius);
+        Blow blow = new Blow(user, 1.0F);
+        for (FleetShip ship : new ArrayList<>(Decks.ships(user.m_9236_()))) {
+            if (blow.may(ship, box) && ship.metBy(at.f_82479_, at.f_82480_, at.f_82481_, at.f_82479_, at.f_82480_, at.f_82481_, radius)) {
+                float counted = ship.struck(user.m_20148_(), ShipBlows.crush(power, ship.owner == null));
+                if (counted > 0.0F) {
+                    ship.damage(counted, user, true);
+                }
+            }
+        }
+    }
+
     /** A move's explosion round {@code at} (server/ConquerorAura.exploded: every fruit's, blade's and fist's goes through it). */
     public static void blast(LivingEntity user, Vec3 at, double radius) {
         blow(user, at, at, radius, ShipBlows.blast(radius));

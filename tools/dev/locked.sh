@@ -10,8 +10,20 @@ BASE=${BASE:-dcd4f9a}
 OURS='/(gear|nika|gomu|bajrang|soru)/|/(Nika|Gomu|Bajrang|Soru|Homie|BlockHomie|HomieTalk|StarGun|GiantThrow|Rubber|Napoleon|Ikoku|Maser|Conquest)[A-Za-z]*\.java$'
 OURS="$OURS"'|/C2S(Bajrang|Gomu|Nika)[A-Za-z]*\.java$|player_animation/(gear5?|nika|gomu|bajrang|soru)_|sounds/piece/(gear|nika|theme)/|soul_?bar|SoulBar'
 SHARED='/radiance/Prism\.java$|/dragon/FireMesh\.java$|/client/fx/Glow\.java$|/client/radiance/PrismPass\.java$|/client/LoopSound\.java$'
+# The one change made since (2.0.9): the Bajrang Gun never touches a sea, a lake or a river, neither its water nor its bed
+# (bajrang/BajrangWater), and crushes the ships it lands on. Its files as they were left then, by their contents: any further change
+# to them is reported like every other.
+SEA='33e3a9578ce5 src/main/java/com/hexhaki/piece/bajrang/BajrangBlast.java
+2861f8b3b1d0 src/main/java/com/hexhaki/piece/bajrang/BajrangGround.java
+8b1bd3b044b0 src/main/java/com/hexhaki/piece/bajrang/BajrangPath.java
+45f47d266211 src/main/java/com/hexhaki/piece/bajrang/BajrangScene.java
+28fed9137555 src/main/java/com/hexhaki/piece/bajrang/BajrangWater.java
+a41714edadec src/main/java/com/hexhaki/piece/client/bajrang/BajrangFx.java
+683484e542be src/main/java/com/hexhaki/piece/server/BajrangGun.java
+46c699a0613d src/main/java/com/hexhaki/piece/server/BajrangPit.java'
 bad=0
 changed=$( (git diff --name-only "$BASE" -- src patch input; git ls-files --others --exclude-standard src patch) | grep -E "$OURS|$SHARED" | grep -v '^src/test/')
+changed=$(for f in $changed; do [ -f "$f" ] && grep -qxF "$(git hash-object "$f" | cut -c1-12) $f" <<< "$SEA" || echo "$f"; done)
 if [ -n "$changed" ]; then
   echo "changed since $BASE:"; echo "$changed"; bad=1
 fi

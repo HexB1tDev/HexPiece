@@ -40,6 +40,8 @@ public final class BajrangPath {
     /** How deep the fist drives into the ground, and the ground's height behind the hole, where the body comes down. */
     public double deep;
     public double rest;
+    /** It lands on a sea, a lake or a river (bajrang/BajrangWater): on the water's surface, no hole made. */
+    public boolean sea;
 
     public BajrangPath(double x, double y, double z, double fx, double fz) {
         double l = Math.sqrt(fx * fx + fz * fz);

@@ -96,7 +96,7 @@ public final class BajrangScene {
         if (age >= 0.0) {
             if (age < BajrangBlast.LIFE) {
                 double radius = BajrangClock.blast(path.size(), path.power);
-                BajrangBlast.draw(sink, path.landX() - ex, path.ground - ey, path.landZ() - ez, radius, age, path.power, rim, seed);
+                BajrangBlast.draw(sink, path.landX() - ex, path.ground - ey, path.landZ() - ez, radius, age, path.power, rim, seed, path.sea);
             }
         } else if (t > path.release + BajrangClock.windup(path.power) + BajrangClock.TURN * 0.7) {
             BajrangBlast.dive(sink, dx, dy, dz, r, t, seed);

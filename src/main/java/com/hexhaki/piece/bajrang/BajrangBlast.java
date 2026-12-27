@@ -18,7 +18,8 @@ import com.hexhaki.piece.dragon.FireMesh;
  * <ul>
  *   <li>The dive: the air torn past the falling fist (streaks rushing up round it) and the shock cone of air at its leading face.</li>
  *   <li>The blast: a white flash where the fist lands, a dome of shock racing out to the blast's edge (its rim in the Ryou's colour when
- *       it is on), three rings of shock out over the ground, a low skirt of dust rolling out at the dome's foot, rocks thrown out.</li>
+ *       it is on), three rings of shock out over the ground, a low skirt of dust rolling out at the dome's foot, rocks thrown out (on a
+ *       sea, where no ground is broken, white spray and lumps of water).</li>
  * </ul>
  */
 public final class BajrangBlast {
@@ -27,6 +28,7 @@ public final class BajrangBlast {
     public static final int FLASH = 0xFFFFFF;
     public static final int SHOCK = 0xFFF2DC;
     public static final int[] ROCKS = {0x6E6258, 0x5B5048, 0x7A6A55, 0x4E463F, 0x6B4F33};
+    static final int[] SPRAY = {0xE8F6FF, 0xBFE2F5, 0x8CC4E8, 0xD6EEFA, 0x6FAEDB};
     static final int DUST = 30;
     static final int THROWN = 34;
 
@@ -43,6 +45,12 @@ public final class BajrangBlast {
      * its reach, {@code age} ticks after the landing, at {@code power} (1 a perfect run's), the Ryou's colour {@code rim} (0: none).
      */
     public static void draw(FireMesh.Sink sink, double x, double y, double z, double radius, double age, double power, int rim, int seed) {
+        draw(sink, x, y, z, radius, age, power, rim, seed, false);
+    }
+
+    /** As above; {@code sea}: it landed on water. */
+    public static void draw(FireMesh.Sink sink, double x, double y, double z, double radius, double age, double power, int rim, int seed,
+                            boolean sea) {
         if (age < 0.0 || age > LIFE || radius < 0.5) {
             return;
         }
@@ -77,7 +85,7 @@ public final class BajrangBlast {
                 0.85 * Math.pow(1.0 - u, 1.5));
         }
         // a low skirt of dust rolling out at the foot of the dome, thinning away (never a wall: the fist and the user stay in sight)
-        FireMesh.palette(FireMesh.SMOKE);
+        FireMesh.palette(sea ? FireMesh.AIR : FireMesh.SMOKE);
         try {
             double out = outCubic(age / (spread + 12.0));
             double thin = age < 14.0 ? 1.0 : Math.max(0.0, 1.0 - (age - 14.0) / (LIFE - 14.0));
@@ -104,7 +112,7 @@ public final class BajrangBlast {
                     continue;
                 }
                 double size = 0.5 + radius * 0.04 * FireMesh.rand(seed, k + 650);
-                FireMesh.shard(sink, px, py, pz, size, age * 0.3 + k, seed + k, ROCKS[k % ROCKS.length], Math.min(1.0, (40.0 - age) / 8.0));
+                FireMesh.shard(sink, px, py, pz, size, age * 0.3 + k, seed + k, (sea ? SPRAY : ROCKS)[k % ROCKS.length], Math.min(1.0, (40.0 - age) / 8.0));
             }
         }
     }
