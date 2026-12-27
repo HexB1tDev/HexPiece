@@ -273,6 +273,8 @@ Done:
   then down out of it; a release's bodies too (Hurls), nobody lies inside a wall. Tests: CrashTests. Film: tools/dev/moves.sh CrashShots side_320.
 - 40 (2.0.4): the Soul fruit's clips play on the original's Haki layer, which hides both arms in the first person; PieceHooks.ownFirstPerson now
   leaves it out for them (client/FirstPersonHand.haki) and the hand tracks play. The third person, the clips, sounds, art and numbers of the fruit
-  are untouched; tools/dev/locked.sh stays "ok". sword/HatGrip: Napoleon's moves are keyed by where he is seen and the hand is solved from it, the
-  forearm comes from the shoulder, its end never in the view. client/sword/HolsterHand.napoleon draws him in the X, the X again, Ikoku Sovereignty
-  and the Maser Cannon. Every fruit's hand eases back to rest after a move that held it out. Tests: SoruTests.hands. Film: OwnHandShots CLIP.
+  are untouched; tools/dev/locked.sh stays "ok". sword/HatView: Napoleon in one's own hand, a sword low at the right of the view at half his size
+  (DrawView's frames; a move is a few keys: fist, blade, face), drawn by client/sword/HolsterHand.napoleon in the X, the X again, Ikoku Sovereignty
+  and the Maser Cannon, and at rest. A first version (sword/HatGrip: the hat brought up before the eyes) was refused by HexB1tDev on its film, "ass
+  ... All of it", and never released: first person stays simple and quick, low at the side, the middle of the view free. Every fruit's hand eases
+  back to rest after a move that held it out. Tests: SoruTests.hands. Film: OwnHandShots CLIP.

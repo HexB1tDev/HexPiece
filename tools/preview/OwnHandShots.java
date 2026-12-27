@@ -19,7 +19,7 @@ import com.hexhaki.piece.soru.SoruArt;
 import com.hexhaki.piece.soru.SoruRules;
 import com.hexhaki.piece.style.HandMoves;
 import com.hexhaki.piece.sword.DrawView;
-import com.hexhaki.piece.sword.HatGrip;
+import com.hexhaki.piece.sword.HatView;
 import com.hexhaki.piece.sword.Katana;
 import java.awt.image.BufferedImage;
 import java.io.File;
@@ -64,25 +64,19 @@ public final class OwnHandShots {
         double[] none = new double[6];
         if (t > length) {
             double[] last = new double[6];
-            HandMoves.at(track(clip), length, last);
-            HandMoves.blend(last, none, (t - length) / HandMoves.BACK, m);
+            HandMoves.at(clip, length, last);
+            HandMoves.blend(last, none, (t - length) / 4.0, m);
             return m;
         }
         double[] to = new double[6];
-        HandMoves.at(track(clip), t, to);
+        HandMoves.at(clip, t, to);
         HandMoves.blend(none, to, t / 2.0, m);
         return m;
     }
 
-    private static String track(String clip) {
-        return (clip.equals("soru_ikoku") || clip.equals("soru_maser")) && FROM != IkokuRules.FROM_BLADE ? clip + "_hat" : clip;
-    }
-
     private static final int FROM = Integer.getInteger("from", IkokuRules.FROM_BLADE);
-    private static double[] move;
 
     private static People.Frame hand(double[] m) {
-        move = m;
         double[] p = HandMoves.PIVOT;
         return new People.Frame().move(p[0] + m[0], p[1] + m[1], p[2] + m[2]).turnDeg(1, m[4]).turnDeg(0, m[3]).turnDeg(2, m[5]).move(-p[0], -p[1], -p[2]);
     }
@@ -98,25 +92,38 @@ public final class OwnHandShots {
         }
         around(to, clip, t);
         java.util.Arrays.fill(to.depth, Double.MAX_VALUE); // the game clears it before the hand
-        double[] m = moved(clip, t, length);
-        People.Frame f = hand(m);
-        boolean over = t > length;
+        People.Frame f = hand(moved(clip, t, length));
         switch (clip) {
             case "soru_ikoku", "soru_maser" -> {
                 boolean maser = clip.equals("soru_maser");
-                if (over && FROM != IkokuRules.FROM_BLADE || !HatGrip.inHand(FROM, t, maser)) {
-                    arm(to, f, skin);
+                if (t >= (maser ? MaserRules.end(FROM) : IkokuRules.end(FROM))) {
+                    if (FROM == IkokuRules.FROM_BLADE) {
+                        holding(to, skin, HatView.held(false, 0.0F, (float) t), NapoleonRules.BLADE, 1000.0);
+                    } else {
+                        arm(to, f, skin);
+                    }
+                } else if (HatView.inHand(FROM, t, maser)) {
+                    holding(to, skin, maser ? HatView.maser(FROM, t, false, (float) t) : HatView.ikoku(FROM, t, false, (float) t),
+                        maser ? MaserRules.turn(FROM, t) : IkokuRules.turn(FROM, t), maser ? MaserRules.turnAge(FROM, t) : IkokuRules.turnAge(FROM, t));
                 } else {
-                    holding(to, f, skin, maser ? MaserRules.turn(FROM, t) : IkokuRules.turn(FROM, t), maser ? MaserRules.turnAge(FROM, t) : IkokuRules.turnAge(FROM, t), true);
+                    arm(to, new People.Frame().move(0, -HatView.down(t, maser), 0), skin);
                 }
             }
-            case "soru_napoleon", "soru_napoleon_back" -> {
-                boolean back = clip.endsWith("back");
-                int form = back ? t >= NapoleonRules.SET ? NapoleonRules.HAT : NapoleonRules.RETRACT : t >= NapoleonRules.DEPLOY_TICKS ? NapoleonRules.BLADE : NapoleonRules.DEPLOY;
-                if (form != NapoleonRules.BLADE && !HatGrip.inHand(form, t)) {
-                    arm(to, f, skin);
-                } else {
-                    holding(to, f, skin, form, t, true);
+            case "soru_napoleon" -> {
+                // the empty hand goes down as the game changes what it holds (2.5 ticks), then he comes up in it
+                if (t < 2.5) {
+                    arm(to, new People.Frame().move(0, -0.6 * t / 2.5, 0), skin);
+                } else if (t >= NapoleonRules.DEPLOY_TICKS) {
+                    holding(to, skin, HatView.held(false, 0.0F, (float) t), NapoleonRules.BLADE, 1000.0);
+                } else if (HatView.inHand(NapoleonRules.DEPLOY, t)) {
+                    holding(to, skin, HatView.turn(NapoleonRules.DEPLOY, t, false, (float) t), NapoleonRules.DEPLOY, t);
+                }
+            }
+            case "soru_napoleon_back" -> {
+                if (HatView.inHand(NapoleonRules.RETRACT, t)) {
+                    holding(to, skin, HatView.turn(NapoleonRules.RETRACT, t, false, (float) t), NapoleonRules.RETRACT, t);
+                } else if (t > NapoleonRules.SET + 2.5) {
+                    arm(to, new People.Frame().move(0, -0.6 * Math.max(0.0, 1.0 - (t - NapoleonRules.SET - 2.5) / 2.5), 0), skin);
                 }
             }
             default -> arm(to, f, skin);
@@ -188,20 +195,10 @@ public final class OwnHandShots {
     }
 
     /** The arm and the blade as client/sword/HolsterHand draws them held. */
-    private static void holding(People.Canvas to, People.Frame f, BufferedImage skin, int form, double age, boolean there) {
-        DrawView.Pose pose = DrawView.held(Katana.NAPOLEON, false, 0.0F, 0.0F);
-        if (there) {
-            double px = Katana.NAPOLEON.size() / 16.0;
-            napoleon(to, steps(f, pose.blade()).size(px, px, px), form, age);
-        }
-        double[] turn = new double[8];
-        HatGrip.forearm(pose.right(), move, turn);
-        People.Frame g = f.copy().move(turn[0], turn[1], turn[2]);
-        axis(g, turn[3], turn[4], turn[5], turn[6]);
-        double[] fist = HatGrip.FIST;
-        g = steps(g.move(-turn[0], -turn[1], -turn[2]), pose.right());
-        g.move(fist[0], fist[1], fist[2]).turn(2, HatGrip.LEAN).size(1.0, turn[7], 1.0).turn(2, -HatGrip.LEAN).move(-fist[0], -fist[1], -fist[2]);
-        part(to, g, skin);
+    private static void holding(People.Canvas to, BufferedImage skin, DrawView.Pose pose, int form, double age) {
+        double px = Katana.NAPOLEON.size() * HatView.SIZE / 16.0;
+        napoleon(to, steps(new People.Frame(), pose.blade()).size(px, px, px), form, age);
+        part(to, steps(new People.Frame(), pose.right()), skin);
     }
 
     private static People.Frame steps(People.Frame f, float[][] steps) {
@@ -266,7 +263,7 @@ public final class OwnHandShots {
     /** Napoleon in the katanas' frame (client/sword/NapoleonDraw.inKatanaFrame). */
     private static void napoleon(People.Canvas to, People.Frame f, int form, double age) {
         double[] held = new double[8];
-        NapoleonRules.held(NapoleonRules.hold(form, age), NapoleonRules.size(form, age), held);
+        NapoleonRules.held(0.0, NapoleonRules.HAT_SCALE, held);
         People.Frame g = f.copy().move(held[0], held[1], held[2]);
         axis(g, held[3], held[4], held[5], held[6]);
         g.size(held[7], held[7], held[7]);

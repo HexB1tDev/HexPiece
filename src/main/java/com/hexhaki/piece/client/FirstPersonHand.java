@@ -40,10 +40,10 @@ public final class FirstPersonHand {
     private static boolean applied;
     private static String clip;
     private static long start;
-    /** Whether Napoleon was called into the hand for the move playing. */
-    private static boolean called;
     /** When the last move left the hand to go back to its place (the game's clock). */
     private static double left = Double.NEGATIVE_INFINITY;
+    /** How long the hand takes back to its place once a move that held it out is over (ticks). */
+    static final double BACK = 4.0;
     /** How long a move eases in from the hand's last pose (ticks). */
     static final double BLEND = 2.0;
 
@@ -55,7 +55,7 @@ public final class FirstPersonHand {
      * fruit's. The layer would hide both arms in the first person (PieceHooks.ownFirstPerson leaves it out of it).
      */
     static boolean haki(String name) {
-        return name.startsWith("soru_") && HandMoves.moves(name);
+        return name.startsWith("soru_") && (HandMoves.moves(name) || com.hexhaki.piece.sword.HatView.plays(name));
     }
 
     /** Whether the clip {@code player} was last told to play still plays: on the Haki layer the Soul fruit's, on the fruits' layer the rest. */
@@ -69,30 +69,24 @@ public final class FirstPersonHand {
 
     /**
      * The hand's move this frame for the local player (into {@link #NOW}); false when none (not first person, or no fruit move playing). Once a
-     * move is over the hand goes back to its place over {@link HandMoves#BACK} ticks from wherever the move left it.
+     * move is over the hand goes back to its place over {@link #BACK} ticks from wherever the move left it.
      */
     static boolean current(float partial) {
         Minecraft minecraft = Minecraft.m_91087_();
         LocalPlayer player = minecraft.f_91074_;
         if (player == null || minecraft.f_91066_.m_92176_() != CameraType.FIRST_PERSON) {
-            java.util.Arrays.fill(NOW, 0.0);
-            clip = null;
             left = Double.NEGATIVE_INFINITY;
             return false;
         }
         String name = FirstPersonLight.current(player.m_19879_());
-        double clock = FirstPersonLight.now() + (double) partial;
-        boolean hops = hops(name, clock);
-        if (hops) {
-            name = clip;
-        }
-        if (!hops && (name == null || !HandMoves.moves(name) || !plays(player, name))) {
+        if (name == null || !HandMoves.moves(name) || !plays(player, name)) {
+            double clock = FirstPersonLight.now() + (double) partial;
             if (clip != null) {
-                leaves();
+                System.arraycopy(NOW, 0, FROM, 0, 6);
                 clip = null;
                 left = clock;
             }
-            double back = (clock - left) / HandMoves.BACK;
+            double back = (clock - left) / BACK;
             if (!(back >= 0.0 && back < 1.0)) {
                 java.util.Arrays.fill(NOW, 0.0);
                 return false;
@@ -100,52 +94,17 @@ public final class FirstPersonHand {
             HandMoves.blend(FROM, REST, back, NOW);
             return true;
         }
-        long began = hops ? start : FirstPersonLight.started(player.m_19879_());
+        long began = FirstPersonLight.started(player.m_19879_());
         if (!name.equals(clip) || began != start) {
             // a new move: ease in from where the hand was
-            leaves();
+            System.arraycopy(NOW, 0, FROM, 0, 6);
             clip = name;
             start = began;
-            called = false;
         }
         double ticks = FirstPersonLight.now() - began + partial - ClipPace.lag(player, partial); // 6.0.6: held with the clip on contact
-        // Napoleon called off the head (or out of the pack) for his move comes into the hand another way than already the blade in it
-        called |= com.hexhaki.piece.client.soru.IkokuFx.from(player.m_19879_()) != com.hexhaki.piece.soru.IkokuRules.FROM_BLADE;
-        HandMoves.at(called && HandMoves.moves(name + "_hat") ? name + "_hat" : name, ticks, TARGET);
+        HandMoves.at(name, ticks, TARGET);
         HandMoves.blend(FROM, TARGET, ticks / BLEND, NOW);
         return true;
-    }
-
-    /**
-     * Whether Napoleon is on his way back to the head at the end of his move: the body's clip is let go as he starts (server/IkokuServer), the
-     * hand's track goes on to its end with him in it.
-     */
-    private static boolean hops(String name, double clock) {
-        if (!called || clip == null || !"__clear__".equals(name)) {
-            return false;
-        }
-        boolean maser = clip.equals("soru_maser");
-        double ticks = clock - start;
-        return (maser || clip.equals("soru_ikoku")) && ticks >= (maser ? com.hexhaki.piece.soru.MaserRules.BACK : com.hexhaki.piece.soru.IkokuRules.BACK) - 1.5
-            && ticks < HandMoves.length(clip + "_hat");
-    }
-
-    /** The hand leaves the pose it is in for another: each of its angles written the short way round, so it never spins on its way. */
-    private static void leaves() {
-        System.arraycopy(NOW, 0, FROM, 0, 6);
-        com.hexhaki.piece.sword.HatGrip.near(FROM, new double[7]);
-    }
-
-    /** How many ticks into {@code name} the local player's clip is, or -1 (another clip, or none). */
-    public static double ticks(LocalPlayer player, String name, float partial) {
-        int id = player.m_19879_();
-        return name.equals(FirstPersonLight.current(id)) && plays(player, name)
-            ? FirstPersonLight.now() - FirstPersonLight.started(id) + partial - ClipPace.lag(player, partial) : -1.0;
-    }
-
-    /** The move the hand is drawn with this frame (style/HandMoves' six), nothing if it has none. */
-    public static double[] moved() {
-        return applied ? APPLIED : REST;
     }
 
     /** A point of the hand's view space moved as the hand is this frame (the fist's effects follow the hand): into {@code out}. */

@@ -24,7 +24,8 @@ import com.hexhaki.piece.soru.SoruArt;
 import com.hexhaki.piece.soru.SoruRules;
 import com.hexhaki.piece.soru.SoruSounds;
 import com.hexhaki.piece.style.HandMoves;
-import com.hexhaki.piece.sword.HatGrip;
+import com.hexhaki.piece.sword.DrawView;
+import com.hexhaki.piece.sword.HatView;
 import java.io.FileInputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -51,163 +52,10 @@ public final class SoruTests {
         conquest();
         ikoku();
         maser();
-        homies();
         hands();
+        homies();
         files();
         Check.done("SoruTests");
-    }
-
-    /**
-     * The first person: every clip of the fruit moves the game's own hand, which the Haki layer leaves alone; each move starts and ends with the
-     * hand at rest and never jumps in view; Napoleon stands still while the hand goes from his brim to his handle; the sleeve's end is never seen.
-     */
-    static void hands() throws Exception {
-        int clips = 0;
-        try (java.util.stream.Stream<Path> files = Files.list(Path.of("src/main/resources/assets/hexhaki/player_animation"))) {
-            for (Path file : files.toList()) {
-                String name = file.getFileName().toString().replace(".json", "");
-                if (name.startsWith("soru_")) {
-                    clips++;
-                    Check.that(HandMoves.moves(name), "the first-person hand moves with " + name);
-                }
-            }
-        }
-        Check.that(clips == 11, "the fruit's eleven clips (" + clips + ")");
-        String hooks = Files.readString(Path.of("src/main/java/com/hexhaki/piece/client/PieceHooks.java"));
-        String hand = Files.readString(Path.of("src/main/java/com/hexhaki/piece/client/FirstPersonHand.java"));
-        Check.that(hooks.contains("|| FirstPersonHand.haki(clip)") && hand.contains("return name.startsWith(\"soru_\") && HandMoves.moves(name);"),
-            "their first person is the game's own hand");
-        // each track: its length, then the ticks where the empty hand and the hand with him in it change places, out of the view
-        track("soru_point", SoruRules.BARRAGE_LENGTH + 3);
-        track("soru_napoleon", NapoleonRules.DEPLOY_TICKS, 11);
-        track("soru_napoleon_back", NapoleonRules.RETRACT_TICKS, 19);
-        track("soru_ikoku", IkokuRules.SWING);
-        track("soru_ikoku_hat", IkokuRules.BACK + HatGrip.GONE + 4.5, HatGrip.TAKEN, IkokuRules.BACK + HatGrip.GONE);
-        track("soru_maser", MaserRules.STANCE_END);
-        track("soru_maser_hat", MaserRules.BACK + HatGrip.GONE + 3.5, HatGrip.TAKEN, MaserRules.BACK + HatGrip.GONE);
-        double[] was = null;
-        for (double t = NapoleonRules.GRIP; t <= NapoleonRules.GRIP + NapoleonRules.REGRIP; t += 0.1) {
-            double[] at = seen("soru_napoleon", t, HatGrip.him(NapoleonRules.hold(NapoleonRules.DEPLOY, t)), 0.0, 0.0, 0.0);
-            Check.that(was == null || far(at, was) < 0.004, "he stands still while the hand takes his handle (" + t + ")");
-            was = at;
-        }
-        // he looks at whoever holds him before his blade shoots out, and is the right way up
-        double[] him = HatGrip.him(NapoleonRules.hold(NapoleonRules.DEPLOY, 24));
-        double[] foot = seen("soru_napoleon", 24, him, 0, 0, 0);
-        Check.that(seen("soru_napoleon", 24, him, 0, 0, 1)[2] > foot[2] + 0.05 && seen("soru_napoleon", 24, him, 0, 1, 0)[1] > foot[1] + 0.05, "he is held up face to face");
-        // Ikoku Sovereignty passes before the view as the wave leaves, from the right to the left; the Maser Cannon points where the look goes
-        him = HatGrip.him(0.0);
-        double before = way("soru_ikoku", 6.5, him)[0];
-        double[] on = way("soru_ikoku", IkokuRules.LAUNCH, him);
-        Check.that(before > 0.8 && on[2] < -0.75 && way("soru_ikoku", 12.5, him)[0] < -0.8, "the swing: right, ahead at the wave, left");
-        for (String maser : new String[] {"soru_maser", "soru_maser_hat"}) {
-            Check.that(way(maser, 20, him)[2] < -0.95 && way(maser, 60, him)[2] < -0.95, "levelled ahead: " + maser);
-        }
-        for (String[] of : new String[][] {{"soru_napoleon", "11", "54"}, {"soru_napoleon_back", "0", "19"}, {"soru_ikoku", "0", "26"}, {"soru_ikoku_hat", "3", "22.5"},
-            {"soru_maser", "0", "76"}, {"soru_maser_hat", "3", "77.5"}}) {
-            for (double t = Double.parseDouble(of[1]); t < Double.parseDouble(of[2]); t += 0.1) {
-                sleeve(of[0], t);
-            }
-        }
-    }
-
-    /** {@code clip}'s track from rest to rest over {@code length} ticks, its hand never jumping but at {@code swaps}. */
-    static void track(String clip, double length, double... swaps) {
-        double[] m = new double[6];
-        for (double t : new double[] {0.0, length}) {
-            HandMoves.at(clip, t, m);
-            Check.that(Math.abs(m[0]) + Math.abs(m[1]) + Math.abs(m[2]) < 1.0E-3 && turned(m) < 0.1, clip + " has the hand at rest at " + t);
-        }
-        double[][] was = null;
-        double[] out = new double[3];
-        for (double t = 0.0; t < length; t += 0.05) {
-            HandMoves.at(clip, t, m);
-            double[][] now = new double[3][];
-            for (int k = 0; k < 3; k++) {
-                double[] p = HandMoves.PIVOT.clone();
-                p[k] += 0.3;
-                HandMoves.apply(m, p, out);
-                now[k] = out.clone();
-            }
-            boolean swap = false;
-            for (double at : swaps) {
-                swap |= Math.abs(t - at) < 0.06;
-            }
-            for (int k = 0; k < 3 && was != null && !swap; k++) {
-                Check.that(far(now[k], was[k]) < 0.075, clip + " never jumps (" + t + ": " + far(now[k], was[k]) + ")");
-            }
-            was = now;
-        }
-    }
-
-    static double turned(double[] m) {
-        double[] a = new double[3];
-        double[] p = HandMoves.PIVOT.clone();
-        p[0] += 1.0;
-        HandMoves.apply(new double[] {0, 0, 0, m[3], m[4], m[5]}, p, a);
-        double[] b = new double[3];
-        double[] q = HandMoves.PIVOT.clone();
-        q[1] += 1.0;
-        HandMoves.apply(new double[] {0, 0, 0, m[3], m[4], m[5]}, q, b);
-        return far(a, p) + far(b, q);
-    }
-
-    static double far(double[] a, double[] b) {
-        return Math.sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2]));
-    }
-
-    /** Where a point of him is in the view {@code t} ticks into {@code clip}, held as {@code him} says. */
-    static double[] seen(String clip, double t, double[] him, double x, double y, double z) {
-        double[] m = new double[6];
-        double[] out = new double[3];
-        HandMoves.at(clip, t, m);
-        HandMoves.apply(m, HatGrip.point(him, x, y, z), out);
-        return out;
-    }
-
-    /** Which way his blade points in the view. */
-    static double[] way(String clip, double t, double[] him) {
-        double[] a = seen(clip, t, him, 0, 0, 0);
-        double[] b = seen(clip, t, him, 0, 1, 0);
-        double l = far(a, b);
-        return new double[] {(b[0] - a[0]) / l, (b[1] - a[1]) / l, (b[2] - a[2]) / l};
-    }
-
-    /** The arm holding him {@code t} ticks into {@code clip}: its top corners outside a 16 by 9 view 70 degrees tall, or behind the eye. */
-    static void sleeve(String clip, double t) {
-        double[] m = new double[6];
-        HandMoves.at(clip, t, m);
-        float[][] right = com.hexhaki.piece.sword.DrawView.held(com.hexhaki.piece.sword.Katana.NAPOLEON, false, 0.0F, 0.0F).right();
-        double[] turn = new double[8];
-        HatGrip.forearm(right, m, turn);
-        double[] arm = HatGrip.steps(right, 1.0);
-        double c = Math.cos(HatGrip.LEAN);
-        double s = Math.sin(HatGrip.LEAN);
-        double[] out = new double[3];
-        for (int k = 0; k < 4; k++) {
-            // the part's corner over the shoulder, along the arm's lean, drawn out to its reach
-            double x = ((k & 1) == 0 ? -3.25 : 1.25) / 16.0;
-            double y = -2.25 / 16.0;
-            double z = ((k & 2) == 0 ? -2.25 : 2.25) / 16.0;
-            double px = -5.0 / 16.0 + x * c - y * s - HatGrip.FIST[0];
-            double py = 2.0 / 16.0 + x * s + y * c - HatGrip.FIST[1];
-            double ax = px * c + py * s;
-            double ay = (-px * s + py * c) * turn[7];
-            double[] p = HatGrip.point(arm, ax * c - ay * s + HatGrip.FIST[0], ax * s + ay * c + HatGrip.FIST[1], z);
-            // turned about the fist (Rodrigues)
-            double[] v = {p[0] - turn[0], p[1] - turn[1], p[2] - turn[2]};
-            double cos = Math.cos(turn[3]);
-            double sin = Math.sin(turn[3]);
-            double dot = v[0] * turn[4] + v[1] * turn[5] + v[2] * turn[6];
-            double[] w = {v[0] * cos + (turn[5] * v[2] - turn[6] * v[1]) * sin + turn[4] * dot * (1.0 - cos) + turn[0],
-                v[1] * cos + (turn[6] * v[0] - turn[4] * v[2]) * sin + turn[5] * dot * (1.0 - cos) + turn[1],
-                v[2] * cos + (turn[4] * v[1] - turn[5] * v[0]) * sin + turn[6] * dot * (1.0 - cos) + turn[2]};
-            HandMoves.apply(m, w, out);
-            double ahead = -out[2];
-            double tall = Math.tan(Math.toRadians(35.0));
-            Check.that(ahead < 0.05 || Math.abs(out[1]) / ahead > tall || Math.abs(out[0]) / ahead > tall * 16.0 / 9.0,
-                clip + ": the sleeve's end is out of the view (" + Math.round(t * 10.0) / 10.0 + ": " + out[0] / ahead + ", " + out[1] / ahead + ")");
-        }
     }
 
     /** The owner: "Maximum capacity: 7 souls ... Prevent soul duplication, overflow and consumption below zero." */
@@ -1006,6 +854,86 @@ public final class SoruTests {
             Check.that(limbs[1] == 0, "homies: its limbs cut inside its block's texture (walk " + walk + ")");
             Check.that(low[0] > -0.02 && low[0] < 0.08, "homies: its feet on the ground as it walks (walk " + walk + ": " + low[0] + ")");
         }
+    }
+
+    /** The first person: a hand for every move, Napoleon a sword low at the right of the view, no jump in any of his moves. */
+    static void hands() {
+        for (String clip : new String[] {"soru_beam", "soru_point", "soru_grab", "soru_pull", "soru_heaven", "soru_ride", "soru_blitz"}) {
+            Check.that(HandMoves.moves(clip), "first person: " + clip + " moves the hand");
+        }
+        for (String clip : new String[] {"soru_napoleon", "soru_napoleon_back", "soru_ikoku", "soru_maser"}) {
+            Check.that(HatView.plays(clip) && !HandMoves.moves(clip), "first person: " + clip + " is drawn with Napoleon in the hand");
+        }
+        double[] rest = seen(HatView.held(false, 0.0F, 0.0F));
+        Check.that(rest[0] > 0.5 && rest[1] < -0.45 && rest[4] > 0.85, "first person: he rests low at the right, his blade up");
+        int blade = IkokuRules.FROM_BLADE;
+        int hat = IkokuRules.FROM_HEAD;
+        smooth("the X", t -> HatView.turn(NapoleonRules.DEPLOY, t, false, 0.0F), 12.0, NapoleonRules.DEPLOY_TICKS);
+        smooth("the X again", t -> HatView.turn(NapoleonRules.RETRACT, t, false, 0.0F), 0.0, NapoleonRules.SET - 4);
+        smooth("Ikoku Sovereignty", t -> HatView.ikoku(blade, t, false, 0.0F), 0.0, IkokuRules.SWING);
+        smooth("Ikoku Sovereignty off the head", t -> HatView.ikoku(hat, t, false, 0.0F), 3.0, IkokuRules.BACK + IkokuRules.SHEATHE);
+        smooth("the Maser Cannon", t -> HatView.maser(blade, t, false, 0.0F), 0.0, MaserRules.STANCE_END);
+        smooth("the Maser Cannon off the head", t -> HatView.maser(hat, t, false, 0.0F), 3.0, MaserRules.BACK + IkokuRules.SHEATHE);
+        for (DrawView.Pose pose : new DrawView.Pose[] {HatView.turn(NapoleonRules.DEPLOY, NapoleonRules.DEPLOY_TICKS, false, 0.0F),
+            HatView.turn(NapoleonRules.RETRACT, 0.0, false, 0.0F), HatView.ikoku(blade, 0.0, false, 0.0F), HatView.ikoku(blade, IkokuRules.SWING, false, 0.0F),
+            HatView.maser(blade, 0.0, false, 0.0F), HatView.maser(blade, MaserRules.STANCE_END, false, 0.0F)}) {
+            double[] at = seen(pose);
+            Check.that(away(rest, at, 0) < 1.0E-3 && away(rest, at, 3) < 1.0E-3, "first person: every move starts or ends where he rests");
+        }
+        // off the head: he comes into the view from outside it and leaves it again, the empty hand down meanwhile
+        for (boolean maser : new boolean[] {false, true}) {
+            double end = (maser ? MaserRules.BACK : IkokuRules.BACK) + IkokuRules.SHEATHE;
+            for (double t : new double[] {3.0, end}) {
+                double[] at = seen(maser ? HatView.maser(hat, t, false, 0.0F) : HatView.ikoku(hat, t, false, 0.0F));
+                Check.that(at[0] > 1.25 || at[1] < -1.15, "first person: called off the head he comes and goes outside the view, " + t);
+            }
+            Check.that(!HatView.inHand(hat, 2.9, maser) && HatView.inHand(hat, 3.0, maser) && !HatView.inHand(hat, end, maser) && HatView.inHand(blade, 0.0, maser),
+                "first person: in the hand while he is in the view");
+            Check.that(HatView.down(0.0, maser) < 1.0E-6 && HatView.down(2.99, maser) > 0.6 && HatView.down(end, maser) > 0.6
+                && HatView.down(maser ? MaserRules.end(hat) : IkokuRules.end(hat), maser) < 1.0E-6, "first person: the empty hand goes down for him and is back at the end");
+        }
+        // the cannon: his point on the line from the eye to where the beam leaves
+        double[] at = seen(HatView.maser(blade, MaserRules.CHARGE - 1, false, 0.0F));
+        double far = 2.3 / MaserRules.TIP_AHEAD;
+        double[] tip = {MaserRules.TIP_RIGHT * far - at[0], -MaserRules.TIP_DOWN * far - at[1], -MaserRules.TIP_AHEAD * far - at[2]};
+        double l = Math.sqrt(tip[0] * tip[0] + tip[1] * tip[1] + tip[2] * tip[2]);
+        Check.that((tip[0] * at[3] + tip[1] * at[4] + tip[2] * at[5]) / l > 0.999, "first person: the cannon's blade points at the beam");
+    }
+
+    /** {@code move} from {@code from} to {@code to}: low at the right all along, no jump, no snap. */
+    static void smooth(String name, java.util.function.DoubleFunction<DrawView.Pose> move, double from, double to) {
+        double[] last = null;
+        double jump = 0.0;
+        double turn = 0.0;
+        boolean low = true;
+        for (double t = from; t <= to; t += 0.25) {
+            double[] at = seen(move.apply(t));
+            low &= at[0] > 0.3 && at[1] < -0.4;
+            if (last != null) {
+                jump = Math.max(jump, away(last, at, 0));
+                double dot = last[3] * at[3] + last[4] * at[4] + last[5] * at[5];
+                turn = Math.max(turn, Math.toDegrees(Math.acos(Math.max(-1.0, Math.min(1.0, dot)))));
+            }
+            last = at;
+        }
+        Check.that(low, "first person: " + name + " leaves the middle of the view free");
+        Check.that(jump < 0.15 && turn < 32.0, "first person: " + name + " never jumps (" + jump + " blocks, " + turn + " degrees a quarter tick)");
+    }
+
+    /** Where he is seen: the fist (three), his blade's way (three). */
+    static double[] seen(DrawView.Pose pose) {
+        float[] m = pose.blade()[0];
+        float[] r = pose.blade()[1];
+        double a = Math.toRadians(r[1]);
+        double c = Math.cos(a);
+        double s = Math.sin(a);
+        double[] up = {r[2] * r[3] * (1 - c) - r[4] * s, r[3] * r[3] * (1 - c) + c, r[3] * r[4] * (1 - c) + r[2] * s};
+        double grip = NapoleonRules.GRIP_PX * com.hexhaki.piece.sword.Katana.NAPOLEON.size() * HatView.SIZE / 16.0;
+        return new double[] {m[1] + up[0] * grip, m[2] + up[1] * grip, m[3] + up[2] * grip, up[0], up[1], up[2]};
+    }
+
+    static double away(double[] a, double[] b, int from) {
+        return Math.sqrt(Math.pow(a[from] - b[from], 2) + Math.pow(a[from + 1] - b[from + 1], 2) + Math.pow(a[from + 2] - b[from + 2], 2));
     }
 
     static void files() throws Exception {
