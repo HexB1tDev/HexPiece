@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.vault;
 
+import com.hexhaki.piece.ruin.Door;
 import com.hexhaki.piece.ruin.Mesh;
 import com.hexhaki.piece.ruin.Pieces;
 import com.hexhaki.piece.ruin.VaultPlan;
@@ -98,7 +99,8 @@ public final class Show {
             case "mirror" -> Mesh.of(Pieces.mirror(look));
             case "bell" -> Mesh.of(Pieces.bell(i, look));
             case "clapper" -> Mesh.of(Pieces.clapper(i));
-            case "ring" -> Mesh.of(Pieces.ring(i, look));
+            case "ring" -> Door.ring(i, look);
+            case "sign" -> Door.sign(i, look);
             case "relic" -> Mesh.of(Pieces.relic(i));
             case "plinth" -> Mesh.of(Pieces.plinth(3));
             case "crown" -> Mesh.of(Pieces.crown(look));
@@ -181,6 +183,28 @@ public final class Show {
 
     public static final int[] LIGHT = {0xFFE9B0, 0xFFC48A, 0xA8F4F0};
     static final int DAY = 0xFFF3D2;
+
+    /**
+     * Where the light that falls on a thing of {@code kind} is looked for, from its place, along the world's axes: in the open air its face looks
+     * into. The brightest of them is its light. (An entity's own is read at its eyes, 0.85 of its height up: for the round door that is in the
+     * arch over it, for a bell in the ceiling, and it is always night in stone.)
+     */
+    public static double[][] lamps(Kind kind, int quarters) {
+        double[][] own = switch (kind) {
+            case SEAL -> new double[][] {{0, 0, 0.7}, {-2.2, 0, 0.7}, {2.2, 0, 0.7}, {0, -2.2, 0.7}, {0, 2.2, 0.7}, {0, 0, 1.7}};
+            case BELL -> new double[][] {{0, -0.8, 0}, {0, -1.8, 0}};
+            case MIRROR -> new double[][] {{0, 0.3, 0}, {0, 1.0, 0}};
+            case KING -> new double[][] {{0, 0.6, 0}, {0, 1.6, 0}, {0, 2.6, 0}};
+            case RELIC -> new double[][] {{0, 0.6, 0}, {0, 1.6, 0}};
+            case PLATE -> new double[][] {{0, 0.6, 0}, {0, 1.6, 0}};
+            default -> new double[][] {{0, 0.6, 0}};
+        };
+        double[] turned = yaw(-90.0 * quarters);
+        for (int i = 0; i < own.length; i++) {
+            own[i] = put(turned, own[i][0], own[i][1], own[i][2]);
+        }
+        return own;
+    }
 
     /** Everything of a thing of {@code kind}, {@code which} of its kind, in a vault of {@code look}, whose own north is turned {@code quarters} in the world; {@code points}: a ray's. */
     public static void draw(Kind kind, int which, int look, int quarters, Now now, List<double[]> points, Out out) {
@@ -266,16 +290,23 @@ public final class Show {
         double[] turns = {360.0 * q, third - 720.0 * q, 360.0 * q};
         double[] place = all(yaw(turned), at(0, y, 0));
         for (int i = 0; i < 3; i++) {
-            out.mesh("ring " + i + " " + look, all(of(Pieces.SEAL), roll(-turns[i]), at(shake, 0, 0), place), false);
+            out.mesh("ring " + i + " " + look, all(roll(-turns[i]), at(shake, 0, 0), place), false);
+        }
+        for (int k = 0; k < Door.SIGNS + 3; k++) {
+            boolean own = k >= Door.SIGNS;
+            int sign = own ? Door.SIGNS + look : k;
+            double[] size = Door.size(sign);
+            double a = own ? 60.0 + 120.0 * (k - Door.SIGNS) + turns[1] : 30.0 * k + turns[2];
+            out.mesh("sign " + sign + " " + look, all(at(-size[0] / 2, (own ? Door.OWN : Door.SIGNED) - size[1] / 2, Door.RAISED), roll(-a), at(shake, 0, 0), place), false);
         }
         for (int k = 0; k < 3; k++) {
             if ((bits >> k & 1) == 0) {
                 continue;
             }
-            double[] h = Pieces.hollow(k);
+            double[] h = Door.hollow(k);
             boolean fresh = (now.was >> k & 1) == 0;
             double in = fresh ? ease(now.since / 6.0) : 1.0;
-            double[] m = all(of(0.066), roll(turns[1]), at(h[0] * Pieces.SEAL, h[1] * Pieces.SEAL, 0.14 + 0.7 * (1.0 - in)), roll(-turns[1]), at(shake, 0, 0), place);
+            double[] m = all(of(0.066), roll(turns[1]), at(h[0], h[1], Door.LIES + 0.7 * (1.0 - in)), roll(-turns[1]), at(shake, 0, 0), place);
             out.mesh("relic " + asks / (k == 0 ? 1 : k == 1 ? 6 : 36) % 6 + " 0", m, true);
         }
         if (opens && run < TURNS + 24.0) {
@@ -283,8 +314,8 @@ public final class Show {
             double s = Math.min(1.0, run / 24.0) * Math.min(1.0, (TURNS + 24.0 - run) / 24.0);
             for (int i = 0; i < 40; i++) {
                 double a = Math.PI * 2.0 * i / 40 + run * 0.03 * ((i & 1) == 0 ? 1 : -1);
-                double r = (i & 1) == 0 ? 1.21 : 2.53;
-                double[] at = put(all(place), Math.sin(a) * r, Math.cos(a) * r, 0.34);
+                double r = (i & 1) == 0 ? Door.INNER : Door.OUTER;
+                double[] at = put(all(place), Math.sin(a) * r, Math.cos(a) * r, Door.FRONT);
                 Glow.mote(out, at[0], at[1], at[2], 0.07 + 0.05 * Math.sin(run * 0.4 + i), LIGHT[look], s);
             }
         }

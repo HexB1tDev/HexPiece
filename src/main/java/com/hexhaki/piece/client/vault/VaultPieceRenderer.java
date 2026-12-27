@@ -14,10 +14,13 @@ import com.hexhaki.piece.PieceEntities;
 import com.hexhaki.piece.vault.Show;
 import com.hexhaki.piece.vault.VaultPiece;
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraftforge.api.distmarker.Dist;
@@ -35,9 +38,24 @@ public final class VaultPieceRenderer extends EntityRenderer<VaultPiece> {
 
     @Override
     public void m_7392_(VaultPiece piece, float yaw, float partial, PoseStack stack, MultiBufferSource buffers, int light) {
-        this.art.begin(stack, buffers, light, OverlayTexture.f_118083_);
+        this.art.begin(stack, buffers, light(piece, light), OverlayTexture.f_118083_);
         Show.draw(piece.kind(), piece.which(), piece.look(), piece.quarters(), piece.now(partial), piece.points(), this.art);
         this.art.end(stack, buffers);
+    }
+
+    /** The light in the open air before it (vault/Show.lamps), the brightest there is of the lamps' and of the sky's; {@code own}: what its eyes see. */
+    private static int light(VaultPiece piece, int own) {
+        int block = own & 0xFFFF;
+        int sky = own >>> 16;
+        if (!(piece.m_9236_() instanceof ClientLevel level)) {
+            return own;
+        }
+        for (double[] at : Show.lamps(piece.kind(), piece.quarters())) {
+            int there = LevelRenderer.m_109541_(level, BlockPos.m_274561_(piece.m_20185_() + at[0], piece.m_20186_() + at[1], piece.m_20189_() + at[2]));
+            block = Math.max(block, there & 0xFFFF);
+            sky = Math.max(sky, there >>> 16);
+        }
+        return sky << 16 | block;
     }
 
     @Override

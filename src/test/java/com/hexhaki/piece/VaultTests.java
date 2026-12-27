@@ -11,15 +11,20 @@
 package com.hexhaki.piece;
 
 import com.hexhaki.piece.ruin.Carving;
+import com.hexhaki.piece.ruin.Door;
 import com.hexhaki.piece.ruin.Find;
 import com.hexhaki.piece.ruin.Joints;
+import com.hexhaki.piece.ruin.Mesh;
 import com.hexhaki.piece.ruin.OldWorld;
 import com.hexhaki.piece.ruin.VaultPlan;
 import com.hexhaki.piece.ruin.VaultPlan.Trial;
 import com.hexhaki.piece.vault.Colossus;
+import com.hexhaki.piece.vault.Held;
+import com.hexhaki.piece.vault.Hints;
 import com.hexhaki.piece.vault.Nook;
 import com.hexhaki.piece.vault.Relic;
 import com.hexhaki.piece.vault.Scene;
+import com.hexhaki.piece.vault.Show;
 import com.hexhaki.piece.vault.Trials;
 import com.hexhaki.piece.vault.VaultSounds;
 import com.hexhaki.piece.vault.VaultState;
@@ -53,6 +58,9 @@ public final class VaultTests {
             all[i].start();
         }
         trials();
+        held();
+        solved();
+        door();
         relics();
         state();
         placed();
@@ -175,10 +183,117 @@ public final class VaultTests {
         return part;
     }
 
+    /** Whatever moves in it is lit by the open air before it: the light in stone is none, and what is drawn with it is black. */
+    private static void lamps(Walk w, int stage, long seed, Find f) {
+        VaultState v = new VaultState(seed);
+        v.stage = stage;
+        for (Scene.Thing t : Scene.things(v, 0, new int[4])) {
+            if (t.kind() == Show.Kind.RAY) {
+                continue; // light itself
+            }
+            int open = 0;
+            double[][] lamps = Show.lamps(t.kind(), t.quarters());
+            for (double[] at : lamps) {
+                open += w.fills((int) Math.floor(t.at()[0] + 0.5 + at[0]), (int) Math.floor(t.at()[1] + at[1]), (int) Math.floor(t.at()[2] + 0.5 + at[2])) == 2 ? 0 : 1;
+            }
+            Check.that(open > 0 && open * 2 >= lamps.length, f + ": light falls on " + t.name() + ", " + open + " of its " + lamps.length + " places lie open");
+        }
+    }
+
+    /** A click held down is one touch: the game sends it again every four ticks, and a fire touched twice is as it was. */
+    private static void held() throws java.io.IOException {
+        UUID who = new UUID(1L, 2L);
+        for (long seed = 0; seed < 200; seed++) {
+            for (int every = 4; every <= Held.GAP; every++) {
+                Held held = new Held();
+                int[] fires = Trials.start(Trial.FIRES, seed);
+                int was = fires[0];
+                int touched = 0;
+                long now = 100L + seed;
+                // each fire in turn, held for a while, the hand going from one to the next at once
+                for (int k = 0; k < 9; k++) {
+                    for (int t = 0; t < 4 + seed % 30; t += every) {
+                        if (!held.still(who, "fire " + k, now + t)) {
+                            Trials.Fires.touch(fires, k);
+                            touched++;
+                        }
+                    }
+                    now += 4 + seed % 30;
+                    was ^= Trials.Fires.cross(k);
+                }
+                Check.that(touched == 9 && fires[0] == was, "a held click touches once, every " + every + " ticks: " + touched);
+            }
+            Held held = new Held();
+            Check.that(!held.still(who, "a", 10) && !held.still(who, "a", 11 + Held.GAP) && !held.still(new UUID(3L, 4L), "a", 12 + Held.GAP) && !held.still(who, "b", 12 + Held.GAP) && !held.still(who, "a", 13 + Held.GAP),
+                "a second tap, another's hand and another thing are touches of their own");
+        }
+        String server = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/VaultServer.java"));
+        Check.that(server.split("v\\.held\\.still\\(p\\.m_20148_\\(\\)", -1).length == 3 && server.split("trial\\(level, v, i, ", -1).length == 3, "each of the two ways to touch a trial's things counts a held click once");
+    }
+
+    /** An operator's word does every puzzle of a vault, from the sealed door to the guardian's gate and no further, whatever has been done to them before. */
+    private static void solved() {
+        for (long seed = 0; seed < 150; seed++) {
+            VaultState v = new VaultState(seed);
+            java.util.Random r = new java.util.Random(seed);
+            Check.that(v.puzzles() == 4, "a door and three trials");
+            for (int left = 4; left > 0; left--) {
+                int i = v.trial();
+                for (int k = 0; i >= 0 && k < seed % 9 && v.trial() == i; k++) {
+                    v.touch(i, r.nextInt(4));
+                }
+                if (i >= 0 && v.trial() != i) {
+                    continue; // done by chance
+                }
+                Check.that(v.puzzles() == left && v.solve() && v.puzzles() == left - 1, "seed " + seed + ": one more is done, " + (left - 1) + " left");
+                Check.that(i < 0 || Hints.left(v.of(i), seed, v.done[i]) == 0 || v.of(i) == Trial.BELLS, "and it lies there done");
+            }
+            Check.that(v.stage == VaultState.GUARDIAN && !v.solve() && v.stage == VaultState.GUARDIAN, "the guardian is nobody's puzzle");
+        }
+    }
+
+    /** The round door: all of it in front of the stone behind it, no part level with another that shows through, its signs whole and in their panels. */
+    private static void door() throws java.io.IOException {
+        for (int look = 0; look < 3; look++) {
+            int faces = 0;
+            for (int i = 0; i < 3; i++) {
+                Mesh m = Door.ring(i, look);
+                faces += m.faces;
+                for (int k = 0; k < m.faces; k++) {
+                    Check.that(m.way[k] != 2 && (m.way[k] != 3 || m.box[k * 6 + 5] > 0.05), "nothing of the door lies level with the stone behind it, or in it");
+                    for (int a = 0; a < 3; a++) {
+                        Check.that(Math.floor(m.box[k * 6 + a]) + 1.0 >= m.box[k * 6 + 3 + a], "a face of the door keeps to one stone's texture");
+                    }
+                }
+            }
+            for (int k = 0; k <= Door.SIGNS; k++) {
+                int sign = k == Door.SIGNS ? k + look : k;
+                Mesh m = Door.sign(sign, look);
+                faces += m.faces * (k == Door.SIGNS ? 3 : 1);
+                double[] size = Door.size(sign);
+                Check.that(m.faces > 0 && size[1] <= 0.75 && size[0] <= (k == Door.SIGNS ? 1.6 : 0.95), "sign " + sign + " fits its panel");
+            }
+            Check.that(faces < 11_000, "the door is drawn in few enough faces: " + faces);
+        }
+        for (Show.Kind kind : Show.Kind.values()) {
+            for (int turn = 0; turn < 4; turn++) {
+                double[][] straight = Show.lamps(kind, 0);
+                double[][] turned = Show.lamps(kind, turn);
+                for (int k = 0; k < straight.length; k++) {
+                    double[] to = Scene.turn(turn, straight[k][0], straight[k][2]);
+                    Check.that(Math.hypot(to[0] - turned[k][0], to[1] - turned[k][2]) < 1.0E-9 && turned[k][1] == straight[k][1], "the light is looked for where a turned " + kind + " looks");
+                }
+            }
+        }
+        String drawn = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/client/vault/VaultPieceRenderer.java"));
+        Check.that(drawn.contains("this.art.begin(stack, buffers, light(piece, light),") && drawn.contains("Show.lamps(piece.kind(), piece.quarters())"), "what moves is drawn with the light before it, not with what its eyes see");
+    }
+
     private static void halls(Find f, long seed) {
         VaultPlan plan = new VaultPlan(seed);
         Carving c = f.carve(seed);
         Walk w = new Walk(c);
+        lamps(w, VaultState.SEALED, seed, f);
         String of = f + " " + Arrays.toString(plan.trials) + ": ";
         Check.that(deepest(w.walk()) == VaultPlan.OUTSIDE, of + "the seal lets nobody in: " + where);
         w.open(VaultPlan.seal());
@@ -195,6 +310,7 @@ public final class VaultTests {
                 VaultPlan.gate().forEach(w::open);
             }
         }
+        lamps(w, VaultState.OPEN, seed, f);
         Set<Long> seen = w.walk();
         Check.that(deepest(seen) == 3, of + "the gate leads to the guardian, and no farther: " + where);
         Check.that(reached(seen, 0, VaultPlan.HALL, VaultPlan.CZ + 8), of + "his hall is walked into");

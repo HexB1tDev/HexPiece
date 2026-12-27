@@ -100,6 +100,77 @@ public final class Mesh {
         return new Mesh(stones.keySet().toArray(new String[0]), out);
     }
 
+    /**
+     * The skin of whole stones cut {@code small} of a block each, measured in blocks: a stone's texture runs on over them as over a wall, and
+     * faces that lie on in one plane of one block, and are as light, are one. It is set before a wall: what of it would look into that (to the
+     * north, at its back) is left out. A sculpture in relief, its face to the south.
+     */
+    public static Mesh carved(String[] at, int x0, int y0, int z0, int nx, int ny, int nz, float small) {
+        Mesh cut = of(at, x0, y0, z0, nx, ny, nz);
+        int per = Math.round(1.0F / small);
+        Map<Long, float[]> left = new LinkedHashMap<>();
+        for (int i = 0; i < cut.faces; i++) {
+            if (cut.way[i] == 2 && cut.box[i * 6 + 2] == z0) {
+                continue;
+            }
+            float[] f = new float[12];
+            f[0] = cut.stone[i];
+            f[1] = cut.way[i];
+            System.arraycopy(cut.box, i * 6, f, 2, 6);
+            // the thin sides of what is raised are as light from foot to edge
+            for (int k = 0; k < 4; k++) {
+                f[8 + k] = cut.way[i] == 3 ? cut.open[i * 4 + k] : 0.92F;
+            }
+            left.put(place(f, 0, 0, 0), f);
+        }
+        // along the face's width first, then up: only what is as light at both ends may be drawn out
+        for (int up = 0; up < 2; up++) {
+            for (float[] f : List.copyOf(left.values())) {
+                int way = (int) f[1];
+                int axis = up == 0 ? (way >= 4 ? 2 : 0) : way < 2 ? 2 : 1;
+                long own = place(f, 0, 0, 0);
+                if (left.get(own) != f || !even(f, up)) {
+                    continue;
+                }
+                while (Math.floorMod(Math.round(f[5 + axis]), per) != 0) {
+                    float step = f[5 + axis] - f[2 + axis];
+                    float[] next = left.get(place(f, axis == 0 ? step : 0, axis == 1 ? step : 0, axis == 2 ? step : 0));
+                    if (next == null || next[0] != f[0] || !same(f, next, axis)) {
+                        break;
+                    }
+                    left.remove(place(next, 0, 0, 0));
+                    f[5 + axis] = next[5 + axis];
+                }
+            }
+        }
+        List<float[]> out = new ArrayList<>(left.values());
+        for (float[] f : out) {
+            for (int k = 2; k < 8; k++) {
+                f[k] *= small;
+            }
+        }
+        return new Mesh(cut.stones, out);
+    }
+
+    /** Whether a face is as light at one end as at the other, across (0) or upward (1), as {@link #ROUND} goes round it. */
+    private static boolean even(float[] f, int up) {
+        return up == 0 ? f[8] == f[9] && f[11] == f[10] : f[8] == f[11] && f[9] == f[10];
+    }
+
+    /** Whether {@code b} goes on where {@code a} ends: as wide, as light. */
+    private static boolean same(float[] a, float[] b, int axis) {
+        for (int k = 0; k < 3; k++) {
+            if (k != axis && (a[2 + k] != b[2 + k] || a[5 + k] != b[5 + k])) {
+                return false;
+            }
+        }
+        return a[8] == b[8] && a[9] == b[9] && a[10] == b[10] && a[11] == b[11];
+    }
+
+    private static long place(float[] f, float dx, float dy, float dz) {
+        return (long) f[1] << 60 | (long) (Math.round(f[2] + dx) + 4096) << 40 | (long) (Math.round(f[3] + dy) + 4096) << 20 | Math.round(f[4] + dz) + 4096;
+    }
+
     /** The corners of a face, as {@link #corners} goes round them: which side of the face each lies on, along x, y, z. */
     private static final int[][][] ROUND = {{{-1, 0, -1}, {1, 0, -1}, {1, 0, 1}, {-1, 0, 1}}, {{-1, 0, 1}, {1, 0, 1}, {1, 0, -1}, {-1, 0, -1}}, {{1, -1, 0}, {-1, -1, 0}, {-1, 1, 0}, {1, 1, 0}},
         {{-1, -1, 0}, {1, -1, 0}, {1, 1, 0}, {-1, 1, 0}}, {{0, -1, -1}, {0, -1, 1}, {0, 1, 1}, {0, 1, -1}}, {{0, -1, 1}, {0, -1, -1}, {0, 1, -1}, {0, 1, 1}}};

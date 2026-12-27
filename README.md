@@ -371,7 +371,8 @@ the end of a line runs it for them.
 
 | Command | What it does |
 | --- | --- |
-| `/hp op` | Everything unlocked at once, with no cooldowns and no Energy spent. Again, or `/hp op off`, puts everything back as it was |
+| `/hp op` | Everything unlocked at once, with no cooldowns and no Energy spent. Again, or `/hp op off`, puts everything back as it was. Turned on by a vault, it solves the vault's puzzles too |
+| `/hp op solve` | Every puzzle near the player solves itself, one after another: a vault's sealed door and its trials |
 | `/hp stats` | All a player has: level, masteries, Haki, fruit, blade, bounty, titles, Hexes. `stats all 50` or `stats strength 80` set the points, `stats armament 240` a Haki's with its Legend ranks |
 | `/hp level 50`, `/hp unlock` | A level; every Haki power, or one by its name |
 | `/hp fruit give` | A Devil Fruit the world has free; also `remove`, `list` and `free` |

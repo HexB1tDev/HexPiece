@@ -28,10 +28,11 @@ import com.hexhaki.piece.sword.Katana;
 import com.hexhaki.piece.treasure.TreasureBlades;
 import com.hexhaki.piece.ui.AlertView;
 import com.hexhaki.piece.vault.Colossus;
+import com.hexhaki.piece.vault.Held;
+import com.hexhaki.piece.vault.Hints;
 import com.hexhaki.piece.vault.Nook;
 import com.hexhaki.piece.vault.Relic;
 import com.hexhaki.piece.vault.RelicItem;
-import com.hexhaki.piece.vault.Hints;
 import com.hexhaki.piece.vault.Scene;
 import com.hexhaki.piece.vault.Show;
 import com.hexhaki.piece.vault.Trials;
@@ -125,6 +126,9 @@ public final class VaultServer {
         long stuck;
         int hints;
         int hinted = -1;
+        final Held held = new Held();
+        /** Its puzzles are being done by an operator's word (/hp op solve), one after another. */
+        boolean solving;
 
         Vault(RuinServer.Standing of, VaultState state) {
             this.island = of.island();
@@ -441,6 +445,9 @@ public final class VaultServer {
             attend(level, v, here, now);
             guardian(level, v);
         }
+        if (v.solving) {
+            solves(level, v, now);
+        }
         int i = v.state.trial();
         if (i >= 0 && v.state.of(i) == Trial.STONES && now % 2L == 0L && v.blocks.isEmpty()) {
             plates(level, v, i, now);
@@ -603,7 +610,7 @@ public final class VaultServer {
             seal(level, v, p, now);
         } else if (name.equals("crown")) {
             share(level, v, p);
-        } else if (name.startsWith("room ") && now >= v.busy) {
+        } else if (name.startsWith("room ") && !v.held.still(p.m_20148_(), name, now) && now >= v.busy) {
             int i = name.charAt(5) - '0';
             if (i == v.state.trial() && !name.endsWith("ray")) {
                 trial(level, v, i, piece.which(), p, now);
@@ -689,6 +696,52 @@ public final class VaultServer {
     private static void shake(ServerLevel level, Vault v, double[] at, double strength, int ticks, double reach) {
         Vec3 p = spot(v.site, at[0], at[1], at[2]);
         BossServer.shake(level, p.f_82479_, p.f_82480_, p.f_82481_, strength, ticks, reach);
+    }
+
+    // ------------------------------------------------------------------------------------------------------------------ /hp op solve
+    /** How near a vault is one of those whose puzzles an operator has done (blocks from its walls). */
+    private static final double SOLVED = 48.0;
+
+    /** Every puzzle of the vaults near {@code p} does itself, one after another as each way opens: the sealed door, the trials. How many there are. */
+    static int solve(ServerPlayer p) {
+        int n = 0;
+        for (Vault v : AWAKE) {
+            if (p.m_9236_().m_46472_() == Level.f_46428_ && v.site.away(p.m_20185_(), p.m_20189_()) < SOLVED && v.state.puzzles() > 0) {
+                v.solving = true;
+                v.state.helped.add(p.m_20148_());
+                n += v.state.puzzles();
+            }
+        }
+        return n;
+    }
+
+    /** The next one, once all that is under way in the vault has come to its end. */
+    private static void solves(ServerLevel level, Vault v, long now) {
+        if (now < v.busy || !v.blocks.isEmpty() || !v.due.isEmpty()) {
+            return;
+        }
+        int i = v.state.trial();
+        boolean door = v.state.stage == VaultState.SEALED;
+        if (!v.state.solve()) {
+            v.solving = false;
+            return;
+        }
+        saved(level).m_77762_();
+        if (door) {
+            v.busy = now + 12L;
+            sound(level, v, new double[] {0, VaultPlan.SEAL_Y, 0}, VaultSounds.SET, 1.2, 1.0);
+            opens(level, v, now + 14L);
+            return;
+        }
+        if (v.state.of(i) == Trial.FIRES) {
+            Scene.fires(i, v.state.done[i][0]).forEach(b -> lay(level, v, b));
+        } else if (v.state.of(i) == Trial.STONES) {
+            for (int plate : Trials.Stones.path(v.state.seed)) {
+                lay(level, v, Scene.plate(i, v.look, plate, true).get(0));
+            }
+        }
+        done(level, v, i, now + 24L);
+        show(level, v, now);
     }
 
     // ------------------------------------------------------------------------------------------------------------------ the trials
@@ -847,7 +900,7 @@ public final class VaultServer {
         v.from.put("day " + (i + 1), eye + 22L);
         double[] window = Scene.room(i, 0, 4, -VaultPlan.DEEP);
         double[] mid = {0, VaultPlan.LEVEL[i], VaultPlan.CZ};
-        for (ServerPlayer p : visitors(level, v)) {
+        for (ServerPlayer p : v.solving ? List.<ServerPlayer>of() : visitors(level, v)) {
             Quests.post(p, Deed.TRIAL, v.state.of(i).name().toLowerCase(java.util.Locale.ROOT), 1);
         }
         v.later(at, () -> {
@@ -921,7 +974,7 @@ public final class VaultServer {
             long now = level.m_46467_();
             if (v.state.of(i) == Trial.KINGS) {
                 PieceNetwork.sendTo(p, new S2CVault(S2CVault.WORDS, v.look, 0, 0, Trials.Kings.words(v.state.seed, v.site.turn + VaultPlan.quarter(i) & 3), List.of()));
-            } else if (i == v.state.trial() && now >= v.busy) {
+            } else if (i == v.state.trial() && !v.held.still(p.m_20148_(), "room " + i + " " + x + " " + z, now) && now >= v.busy) {
                 if (v.state.of(i) == Trial.BELLS) {
                     v.state.done[i][1] = 0; // heard again, it is played from its beginning
                     play(level, v, i, now + 6L);

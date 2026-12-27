@@ -33,10 +33,14 @@ public class VaultScene {
     BufferedImage frame() {
         if (stale) { deep = new float[W * H]; Arrays.fill(deep, Float.MAX_VALUE); v.deep = deep; back = v.draw(W, H, yaw, pitch, 0.0, eye, fov).getRGB(0, 0, W, H, null, 0, W); stale = false; }
         Small d = new Small(W, H, 0).look(eye, 0.0, yaw, pitch, fov); d.light = Double.parseDouble(System.getProperty("light", "0.85")); System.arraycopy(back, 0, d.rgb, 0, back.length); System.arraycopy(deep, 0, d.deep, 0, deep.length);
-        for (Scene.Thing t : things()) { long[] at = since.computeIfAbsent(t.name(), k -> new long[] {t.state(), t.state(), -1_000_000}); if (at[0] != t.state()) { at[1] = at[0]; at[0] = t.state(); at[2] = now; }
+        double all = d.light; for (Scene.Thing t : things()) { d.light = open(t) ? all : 0.03; long[] at = since.computeIfAbsent(t.name(), k -> new long[] {t.state(), t.state(), -1_000_000}); if (at[0] != t.state()) { at[1] = at[0]; at[0] = t.state(); at[2] = now; }
             Show.draw(t.kind(), t.which(), look, t.quarters(), new Show.Now((int) at[0], (int) at[1], now - at[2], now), t.points(), d.out(new double[] {1, 0, 0, t.at()[0] + 0.5, 0, 1, 0, t.at()[1], 0, 0, 1, t.at()[2] + 0.5})); }
         d.glow(); return d.image();
     }
+    /** Whether the light it is drawn with is read in the open, as client/vault/VaultPieceRenderer reads it (-Dlamp=eyes: at its eyes). */
+    boolean open(Scene.Thing t) { if (System.getProperty("lamp", "").equals("eyes")) return air(t.at()[0] + 0.5, t.at()[1] + 0.85 * t.kind().high, t.at()[2] + 0.5);
+        for (double[] o : Show.lamps(t.kind(), t.quarters())) if (air(t.at()[0] + 0.5 + o[0], t.at()[1] + o[1], t.at()[2] + 0.5 + o[2])) return true; return false; }
+    boolean air(double x, double y, double z) { return !v.solid((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z)); }
     List<Scene.Thing> extra = null; List<Scene.Thing> things() { return extra != null ? extra : Scene.things(s, 0, struck); }
     static void save(BufferedImage im, String out) throws Exception { ImageIO.write(im, "png", new File(out)); }
     public static void main(String[] a) throws Exception {

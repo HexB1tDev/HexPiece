@@ -51,6 +51,17 @@ public final class Hints {
         };
     }
 
+    /** The thing to touch next of a trial that is not done: a king, a bell, a plate, a fire, a mirror (vault/Trials). */
+    public static int next(Trial trial, long seed, int[] state) {
+        return switch (trial) {
+            case KINGS -> wrong(seed, state).get(0);
+            case BELLS -> Trials.Bells.melody(seed, state[0])[state[1]];
+            case STONES -> Trials.Stones.path(seed)[state[0]];
+            case FIRES -> touches(state[0]).get(0);
+            default -> turns(seed, state[0]).get(0);
+        };
+    }
+
     /** What there is to say of it: {@code more} false what is left, true the next thing to do; null when it is done. */
     public static Hint of(Trial trial, long seed, int[] state, boolean more) {
         int left = left(trial, seed, state);

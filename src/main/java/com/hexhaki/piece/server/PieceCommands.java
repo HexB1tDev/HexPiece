@@ -77,6 +77,7 @@ public final class PieceCommands {
         hp.then(Commands.m_82127_("op").requires(OPERATOR).executes(context -> op(context, null))
             .then(anyone(Commands.m_82127_("on"), context -> op(context, true)))
             .then(anyone(Commands.m_82127_("off"), context -> op(context, false)))
+            .then(anyone(Commands.m_82127_("solve"), PieceCommands::solve))
             .then(ofPlayer(context -> op(context, null))));
         hp.then(Commands.m_82127_("level").requires(OPERATOR)
             .then(anyone(Commands.m_82129_("value", IntegerArgumentType.integer(1, 10_000)), context -> {
@@ -289,7 +290,8 @@ public final class PieceCommands {
 
     /** The lines /hp alone shows an operator: the command, then what it does. */
     static final String[][] HELP = {
-        {"/hp op", "everything unlocked, no cooldowns, no Energy spent; again to have it as it was"},
+        {"/hp op", "everything unlocked, no cooldowns, no Energy spent, the puzzles near you solved; again to have it as it was"},
+        {"/hp op solve", "every puzzle near you solves itself: a vault's door and its trials"},
         {"/hp stats", "all you have \u00a77(set it: stats all 50, stats strength 80, stats blade 10, stats reset)"},
         {"/hp level 50", "a level \u00a77(or xp 5000)"},
         {"/hp unlock", "every Haki power \u00a77(or one by its name)"},
@@ -396,8 +398,21 @@ public final class PieceCommands {
         ServerPlayer player = who(context);
         boolean want = on == null ? !OpMode.on(player) : on;
         OpMode.set(player, want);
-        say(context, player, want ? "Op on \u00a77(/hp op off: everything as it was)" : "Op off: everything as it was.");
+        int puzzles = want ? VaultServer.solve(player) : 0;
+        say(context, player, want ? "Op on \u00a77(/hp op off: everything as it was)" + (puzzles > 0 ? "\u00a7r. " + solving(puzzles) : "") : "Op off: everything as it was.");
         return 1;
+    }
+
+    /** {@code /hp op solve}: every puzzle near the player does itself (server/VaultServer). */
+    static int solve(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        ServerPlayer player = who(context);
+        int puzzles = VaultServer.solve(player);
+        say(context, player, puzzles > 0 ? solving(puzzles) : "No puzzle near: stand by a vault or in it.");
+        return puzzles;
+    }
+
+    private static String solving(int puzzles) {
+        return puzzles == 1 ? "The puzzle near you solves itself." : "The " + puzzles + " puzzles near you solve themselves, one after another.";
     }
 
     /** Whether op mode has everything at its top, so that nothing can be set under it (said to whoever tried). */

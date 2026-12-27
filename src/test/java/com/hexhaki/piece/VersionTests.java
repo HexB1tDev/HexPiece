@@ -34,6 +34,13 @@ public final class VersionTests {
         String workflow = Files.readString(Path.of(".github/workflows/build.yml"));
         Check.that(workflow.contains("s/^STAGE = ") && workflow.contains("--title \"HexPiece $called\""), "a release's title carries the stage");
         Check.that(!workflow.contains("sort -V"), "the latest release is the newest commit's, not the highest number's");
+        // the numbers of the first numbering have release notes and tags of their own
+        String version = matcher.group(1) + "." + minor + "." + patch;
+        Path notes = Path.of(".github/release-notes-" + version + ".md");
+        Check.that(!Files.exists(notes) || Files.readString(notes).startsWith("# HexPiece " + version + " " + stage.group(1) + ": "),
+            "the release notes of " + version + " are this version's, not those of the one that bore its number first");
+        Check.that(workflow.contains("gh release create \"$tag\"") && workflow.contains("git/ref/tags/$tag") && !workflow.contains("gh release create \"v$version\""),
+            "a number used before gets a tag of its own, never the old one's");
         Check.done("VersionTests");
     }
 

@@ -74,6 +74,14 @@ Done:
   of ruin/Find, a relic, a trial, the guardian, a rest). In a vault they wait at vault/Scene.waits and give hints (vault/Hints, pure, always true) after 60 seconds without
   progress, then every 45. Tests: AshoreTests, VaultTests. Pictures: tools/dev/stroll.sh.
 
+- 13 (2.1.1). The vaults' round door was black: an entity's light is read at its eyes, 0.85 of its height up, for the door in the arch over it, for a bell in the ceiling (all bells
+  were black too). vault/Show.lamps says where the light before each thing is looked for, client/vault/VaultPieceRenderer takes the brightest. The door carved anew: ruin/Door
+  (three rings and fifteen signs, a sixteenth of a block a cell, textures running on over it: ruin/Mesh.carved), all of it in front of the stone behind it, so nothing flickers.
+  Tests: VaultTests (lamps, door). Pictures: tools/preview/ruin/DoorShot, and VaultScene, which now draws black what the game would. A held click counted several times (the game
+  sends a use again every four ticks): vault/Held makes one touch of it, for fires, bells, kings and mirrors. /hp op solve (and /hp op as it is
+  turned on): VaultServer.solve and solves do every puzzle of the vaults within 48 blocks, one after another (VaultState.solve, Hints.next); no quest counts them. No light may
+  show the way in a trial: "I dont want that".
+
 Came in on 2026-12-27 while playing 2.0.8 (all of it done in 2.0.9):
 8. The Bajrang Gun: "never destroys blocks in the sea, no matter what [...] a major lag problem [...] It interacts with ships and deals a ridiculous amount of damage if anything is caught
    underneath, but no destruction in the sea. [...] Not on the bottom of the sea and not the [...] sea itself." Picture: bajrang-sea-hole.jpg.
@@ -83,3 +91,8 @@ Came in on 2026-12-27 while playing 2.0.8 (all of it done in 2.0.9):
    You need the tools that you need. You need to find this or that. That's a requirement."
 11. Kingbreaker: "the position of charge, it looks horrible [...] the effect is not even stuck on the hand."
 12. "Look at the profile picture of the entity": a pink square in a talk.
+
+Came in on 2026-12-27 while playing 2.1.0 (done in 2.1.1):
+13. "wheel is kinda bugged": the round door of the sun's vault, black, its hollows flickering.
+14. The fires' trial could not be solved: a click held too long counted twice.
+15. "I wanted a command that makes every puzzle near the op player (infact it should be in the /hp op command".

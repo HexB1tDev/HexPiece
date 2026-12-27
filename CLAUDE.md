@@ -25,7 +25,9 @@ another branch on GitHub.
 RULE: releases. Every push to `main` publishes the jar as the development build `dev-main` (a push to a `claude/**` branch would publish
 `dev-<branch without its first part>`; see the rule above) (titled "HexPiece <version> (development build)"). Adding or changing
 `.github/release-notes-<version>.md` publishes `v<version>` as the latest release; after it, only the 5 newest releases and the 5 newest
-workflow runs are kept (the owner: keep 5 versions, delete the older ones).
+workflow runs are kept (the owner: keep 5 versions, delete the older ones). The numbers 2.1.1 to 7.2.3 were used before the numbering started
+anew: their old tags stay, a release that bears one again is tagged `v<version>-experimental` (build.yml), and its old release notes are
+overwritten in the commit that sets the VERSION (`VersionTests` fails otherwise).
 
 RULE: a push is done only when GitHub says so. After every push, check that `main`'s "Build HexPiece" run ends green, and, with new release
 notes, that its "Publish the release" step published `v<version>`. A local `python3 build.py` EXIT 0 is not enough on its own. That one run

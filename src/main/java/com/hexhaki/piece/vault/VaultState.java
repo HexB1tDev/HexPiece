@@ -107,6 +107,29 @@ public final class VaultState {
         return did;
     }
 
+    /** The next of its puzzles done as if by hand: a sealed door has its relics, the trial that is on every touch it asks for. Whether there was one. */
+    public boolean solve() {
+        if (this.stage == SEALED) {
+            for (Relic r : Relic.asked(this.seed)) {
+                this.set(r);
+            }
+            return this.stage != SEALED;
+        }
+        int i = this.trial();
+        if (i < 0) {
+            return false;
+        }
+        for (int k = 0; k < 200 && this.trial() == i; k++) {
+            this.touch(i, Hints.next(this.of(i), this.seed, this.done[i]));
+        }
+        return this.trial() != i;
+    }
+
+    /** How many puzzles lie between here and the guardian: the door, the trials. */
+    public int puzzles() {
+        return Math.max(0, GUARDIAN - this.stage);
+    }
+
     /** Whether trial {@code i} is over. */
     public boolean over(int i) {
         return this.stage > i + 1;
