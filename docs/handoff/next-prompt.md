@@ -62,7 +62,7 @@ Do, in order (all of 1 to 6 is version 2.0.9, one release):
 3. One major structure an island, one mini at most, never next to each other; ruined villages and villages are the exception. The islands I have already explored get thinned out too:
    what's too much is taken down and the land put back, never anything I built. The planning is done, the server half is not (handoff, section 3).
 4. They blend into the land: the ground runs over into the hills, my island's own trees and grass come back right up to the walls, a worn path to the door, sand and snow on them where it
-   is sand and snow. The pure half is done and drawn (5-blended-wip.jpg), the server half is not. Send me before and after.
+   is sand and snow. The pure half is done and drawn (5-blended.jpg), the server half is not. Send me before and after.
 5. Nothing that needs a key can be broken: no mining, no TNT, no cannon, no ability, no piston, not in creative. Written, finish and prove it.
 6. Kingbreaker's charge and the pink portrait are fixed in the first patch: send me the GIF of the new charge and throw. Then release 2.0.9.
 7. Then one release each: my partner and kids coming ashore with me; the towns made completely new, ruined villages with them; buried treasures and tiny things between, nothing big.

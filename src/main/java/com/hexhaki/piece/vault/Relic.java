@@ -102,7 +102,7 @@ public enum Relic {
         Set<Relic> not = EnumSet.noneOf(Relic.class);
         List<OldWorld.Site> places = new ArrayList<>();
         for (OldWorld.Site s : island) {
-            if (s.state == OldWorld.NEVER) {
+            if (s.state == OldWorld.NEVER || s.state == OldWorld.GOES) {
                 continue;
             }
             if (s.find.vault()) {

@@ -7,6 +7,7 @@
     "ArrowAccessor",
     "EntityMixin",
     "ExplosionAccessor",
+    "LevelMixin",
     "LivingEntityMixin",
     "PathNavigationMixin",
     "PlayerAccessor",

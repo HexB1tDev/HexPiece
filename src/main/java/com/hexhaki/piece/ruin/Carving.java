@@ -32,11 +32,11 @@ public final class Carving {
     private int[][] near;
     /** The blocks set one by one and what has grown on it since, by their place in the cells. */
     private final java.util.Map<Integer, String> set = new java.util.HashMap<>();
-    /** The ground round it: how far (blocks, 0 under it) each column within {@link #YARD} lies from its foot. */
-    public static final int YARD = 12;
-    /** How far from its foot the ground is trodden and planted. */
-    private static final int TRODDEN = 7;
+    /** The ground round it: how far (blocks, 0 under it) each column within {@link #YARD} lies from its foot, in quarters of a block. */
+    public static final int YARD = 24;
+    private static final int QUARTERS = 4;
     private byte[] yard;
+    private boolean way;
     /** How high the ground must lie over its rooms, column by column of the yard ({@link #OPEN}: anywhere); null when it has none so deep. */
     private short[] cover;
     /** A sculpture that reaches lower than this has rooms under the ground, with this much earth over them. */
@@ -59,6 +59,11 @@ public final class Carving {
 
     /** {@code of}, from {@code floor} up: what lies lower is never dug for. */
     public static Carving of(Sculpture of, int floor) {
+        return of(of, floor, false);
+    }
+
+    /** The same, a path leading to its front if {@code way}. */
+    public static Carving of(Sculpture of, int floor, boolean way) {
         int[] b = of.reach();
         b[1] = Math.min(b[4], Math.max(b[1], floor));
         Carving c = new Carving(of, b);
@@ -105,6 +110,7 @@ public final class Carving {
         Joints.join(c.set, new int[] {-row, 1, row, -1, row * c.nz}, i -> i < 0 || i >= c.cells.length ? "" : c.named(i));
         c.grow();
         c.ground();
+        c.way = way;
         c.covered();
         return c;
     }
@@ -296,34 +302,31 @@ public final class Carving {
         int wx = this.nx + YARD * 2;
         int wz = this.nz + YARD * 2;
         this.yard = new byte[wx * wz];
-        java.util.Arrays.fill(this.yard, (byte) 100);
-        ArrayDeque<Integer> next = new ArrayDeque<>();
+        java.util.Arrays.fill(this.yard, (byte) 127);
         for (int z = 0; z < this.nz; z++) {
             for (int x = 0; x < this.nx; x++) {
                 for (int y = Math.max(0, -1 - this.y0); y <= 1 - this.y0 && y < this.ny; y++) {
                     if (!this.free(this.index(x, y, z))) {
-                        int k = x + YARD + wx * (z + YARD);
-                        this.yard[k] = 0;
-                        next.add(k);
+                        this.yard[x + YARD + wx * (z + YARD)] = 0;
                         break;
                     }
                 }
             }
         }
-        int[] step = {1, -1, wx, -wx};
-        while (!next.isEmpty()) {
-            int at = next.poll();
-            int x = at % wx;
-            if (this.yard[at] >= YARD) {
-                continue;
-            }
-            for (int k = 0; k < 4; k++) {
-                int to = at + step[k];
-                if (to < 0 || to >= this.yard.length || k == 0 && x == wx - 1 || k == 1 && x == 0 || this.yard[to] <= this.yard[at] + 1) {
-                    continue;
-                }
-                this.yard[to] = (byte) (this.yard[at] + 1);
-                next.add(to);
+        // outward from its foot, first down and to the right, then back: as the crow flies, near enough
+        for (int way = 1; way >= -1; way -= 2) {
+            for (int i = 0; i < this.yard.length; i++) {
+                int k = way > 0 ? i : this.yard.length - 1 - i;
+                int x = k % wx;
+                int least = this.yard[k];
+                boolean side = way > 0 ? x > 0 : x < wx - 1;
+                boolean over = k - way * wx >= 0 && k - way * wx < this.yard.length;
+                boolean other = way > 0 ? x < wx - 1 : x > 0;
+                least = side ? Math.min(least, this.yard[k - way] + 4) : least;
+                least = over ? Math.min(least, this.yard[k - way * wx] + 4) : least;
+                least = over && side ? Math.min(least, this.yard[k - way * wx - way] + 6) : least;
+                least = over && other ? Math.min(least, this.yard[k - way * wx + way] + 6) : least;
+                this.yard[k] = (byte) Math.min(127, least);
             }
         }
     }
@@ -367,42 +370,73 @@ public final class Carving {
         return this.cover == null || a < 0 || b < 0 || a >= this.nx + YARD * 2 || b >= this.nz + YARD * 2 ? OPEN : this.cover[a + (this.nx + YARD * 2) * b];
     }
 
-    /** How far the column (x, z) lies from its foot (0: under it; 100: away from it). */
-    public int away(int x, int z) {
+    /** How far the column (x, z) lies from its foot (blocks; 0: under it; 100: away from it). */
+    public double away(int x, int z) {
         int a = x - this.x0 + YARD;
         int b = z - this.z0 + YARD;
-        return a < 0 || b < 0 || a >= this.nx + YARD * 2 || b >= this.nz + YARD * 2 ? 100 : this.yard[a + (this.nx + YARD * 2) * b];
+        int d = a < 0 || b < 0 || a >= this.nx + YARD * 2 || b >= this.nz + YARD * 2 ? 127 : this.yard[a + (this.nx + YARD * 2) * b];
+        return d > YARD * QUARTERS ? 100.0 : (double) d / QUARTERS;
     }
 
-    /** What the ground's top block at (x, z) has become, trodden and strewn as it is round a ruin ("": left as it is). */
-    public String floor(int x, int z) {
-        int d = this.away(x, z);
-        if (d < 1 || d > TRODDEN) {
+    /** How far from its foot, step by step, its first works strewed the ground. */
+    private static final int STREWN = 7;
+
+    /** What the first works of a find (versions 2.0.6 to 2.0.8) strewed on the ground at (x, z) round it, by its own seed ("": nothing). */
+    public String strewn(int x, int z) {
+        double off = this.away(x, z);
+        if (off == 0.0 || off > STREWN) {
             return Sculpture.NOTHING;
+        }
+        int d = STREWN + 1;
+        for (int i = -STREWN; i <= STREWN; i++) {
+            for (int k = Math.abs(i) - STREWN; k <= STREWN - Math.abs(i); k++) {
+                if (Math.abs(i) + Math.abs(k) < d && this.away(x + i, z + k) == 0.0) {
+                    d = Math.abs(i) + Math.abs(k);
+                }
+            }
         }
         long seed = this.of.seed() + 90;
         double worn = Grain.soft(seed, x / 4.0, 0, z / 4.0) * 0.5 + 0.5;
-        if (worn < 0.28 + 0.095 * d || Grain.at(seed + 1, x, 0, z) < 0.12) {
+        if (d > STREWN || worn < 0.28 + 0.095 * d || Grain.at(seed + 1, x, 0, z) < 0.12) {
             return Sculpture.NOTHING;
         }
         double k = Grain.at(seed + 2, x, 0, z);
         return k < 0.34 ? "minecraft:coarse_dirt" : k < 0.58 ? "minecraft:gravel" : k < 0.78 ? "minecraft:mossy_cobblestone" : k < 0.9 ? "minecraft:cobblestone" : "minecraft:rooted_dirt";
     }
 
-    /** What grows on the ground at (x, z) round it ("": nothing of its own). */
-    public String plant(int x, int z) {
-        int d = this.away(x, z);
-        if (d < 1 || d > TRODDEN) {
-            return Sculpture.NOTHING;
+    /** How high a wall rises straight from the ground beside the column (x, z), itself no part of its foot (blocks, 4 at most; 0 where there is a way in). */
+    public int wall(int x, int z) {
+        if (this.away(x, z) == 0.0 || this.away(x, z) > 1.5) {
+            return 0;
         }
-        long seed = this.of.seed() + 95;
-        double k = Grain.at(seed, x, 1, z);
-        double thick = 0.16 + 0.5 * Math.max(0.0, Grain.soft(seed + 1, x / 3.5, 1, z / 3.5)) * (1.2 - 0.1 * d);
-        if (k > thick) {
-            return Sculpture.NOTHING;
+        int least = 5;
+        for (int k = 0; k < 9; k++) {
+            int ax = x + k % 3 - 1;
+            int az = z + k / 3 - 1;
+            if (this.away(ax, az) == 0.0) {
+                int h = 0;
+                while (h < 4 && this.whole(ax, h, az)) {
+                    h++;
+                }
+                least = Math.min(least, h);
+            }
         }
-        double w = Grain.at(seed + 2, x, 1, z);
-        return w < 0.5 ? "minecraft:grass" : w < 0.8 ? "minecraft:fern" : w < 0.88 ? "minecraft:azalea_leaves[persistent=true]" : w < 0.94 ? "minecraft:azure_bluet" : "minecraft:poppy";
+        return least == 5 ? 0 : least;
+    }
+
+    private boolean whole(int x, int y, int z) {
+        String s = this.block(x, y, z);
+        return !s.isEmpty() && !s.startsWith("#") && s.indexOf('[') < 0 && Joints.whole(s);
+    }
+
+    /** Whether a path leads to it: people went there, once. */
+    boolean way() {
+        return this.way;
+    }
+
+    /** The seed its ground is strewn and planted by. */
+    long seed() {
+        return this.of.seed();
     }
 
     /** The block at (x, y, z) of the sculpture's own place ({@link Sculpture#NOTHING}: none). */

@@ -58,7 +58,14 @@ Done:
   Guard (the guardians), RelicIcon (the relics' icons). Sounds: tools/fruit_sounds.py vault; sweep, slam, gaze, hurl, lands, kneels, ends and crown play clips shared with
   others of the mod until they have their own (new takes in input/sounds/vault).
 
-Came in on 2026-12-27 while playing 2.0.8 (all of it 2.0.9, in this order; where each stands: next-ai-2.0.8.md):
+- 8 to 12 (2.0.9). The Bajrang Gun at sea: bajrang/BajrangWater (pure) says where the sea is, nothing of it is torn out, ShipStrikes.crush hits the ships; BajrangTests. The old
+  world thinned out and blended: ruin/OldWorld plans one great find and one small one an island at most (thinned() for explored islands); ruin/Plot is a piece of land (the
+  world's: server/LandPlot; made up for tests and pictures: MadeLand), ruin/Groundwork works a find into it column by column (RAISED, OWN, ROUND, CLEARED), ruin/Surroundings
+  and ruin/Woods read the land's own ground, plants and trees. server/RuinServer does it 3 ms a tick at most, once an island, kept across a restart; ground somebody built on
+  is left, the find with it. Pictures: tools/dev/lie.sh (-Dwhat=ONCE is how 2.0.8 left it). The vaults' seal: mixin/LevelMixin with server/Seals. Kingbreaker's wind-up and the
+  portraits: client/npc/KingPoses, fist_gather, fist_hold, fist_throw. Tests: RuinTests, VaultTests, FistTests, TalkTests.
+
+Came in on 2026-12-27 while playing 2.0.8 (all of it done in 2.0.9):
 8. The Bajrang Gun: "never destroys blocks in the sea, no matter what [...] a major lag problem [...] It interacts with ships and deals a ridiculous amount of damage if anything is caught
    underneath, but no destruction in the sea. [...] Not on the bottom of the sea and not the [...] sea itself." Picture: bajrang-sea-hole.jpg.
 9. "One major structure per island with like an additional one mini one max. This is the maximum per island. [...] they don't blend very well with their terrain right now. [...] there can be

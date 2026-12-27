@@ -17,10 +17,8 @@ import com.hexhaki.piece.world.VillageGround;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
-import java.util.Set;
 
 /**
  * Which of the old world's finds an island has and where each stands (pure: from the world's seed and the lie of its land). The great ones face
@@ -39,6 +37,8 @@ public final class OldWorld {
     public static final int RISES = 1;
     public static final int STANDS = 2;
     public static final int NEVER = 3;
+    /** Of an island that was given more than it now is: to be taken down, its ground to be as it was. */
+    public static final int GOES = 4;
 
     /** One find in its place: its own origin on (x, y, z), its first level over the ground {@code y}, turned by quarters from the south. */
     public static final class Site {
@@ -97,14 +97,14 @@ public final class OldWorld {
         }
     }
 
-    /** How many finds an island is given for its size: one great one to so many square blocks, one small one to so many; the least and the most. */
-    static final double GREAT_LAND = 62_000.0;
-    static final double SMALL_LAND = 24_000.0;
-    static final int[] GREAT = {2, 9};
-    static final int[] SMALL = {4, 13};
-    /** The room between two great finds' land and between any other two (blocks). */
-    public static final double GREAT_APART = 64.0;
-    public static final double APART = 26.0;
+    /** The room there is between an island's great find and its small one: wanted, and the least that will do (blocks). */
+    public static final double APART = 170.0;
+    public static final double LEAST_APART = 84.0;
+    /** Of so many islands, so many have a small find beside their great one. */
+    private static final int[] SMALLS = {5, 3};
+    /** The kinds are dealt over so many islands a side, none twice among them, the great ones and the small ones each from a deck of their own. */
+    private static final int[] DEALT = {6, 5};
+    private static final int[] DEALT_SMALL = {3, 3};
     /** How far from the middle of a village a great find's and a small one's land begins; how far from a stronghold's any. */
     public static final double VILLAGE_GREAT = 168.0;
     public static final double VILLAGE_SMALL = 128.0;
@@ -163,50 +163,122 @@ public final class OldWorld {
     }
 
     // ------------------------------------------------------------------------------------------------------------- an island worked out
-    /** The finds of the island {@code is} (world/VillageGround.island: its middle, its radius, its lobes, its cell) in the world of {@code seed}. */
+    /**
+     * The finds of the island {@code is} (world/VillageGround.island: its middle, its radius, its lobes, its cell) in the world of
+     * {@code seed}: one great one, its vault where it is to have one (none where a warlord's stronghold stands: that is the island's own),
+     * and beside it one small one or none, well out of its way.
+     */
     public static List<Site> plan(double[] is, long seed, Land land) {
         long own = seed ^ SALT + (long) is[6] * 0x9E3779B97F4A7C15L + (long) is[7] * 0xC2B2AE3D27D4EB4FL;
         Random r = new Random(own ^ own >>> 29);
-        double area = Math.PI * is[2] * is[2];
-        int great = (int) Math.max(GREAT[0], Math.min(GREAT[1], Math.round(area / GREAT_LAND)));
-        int small = (int) Math.max(SMALL[0], Math.min(SMALL[1], Math.round(area / SMALL_LAND)));
-        List<Find> deck = new ArrayList<>(Arrays.asList(Find.values()));
-        deck.removeIf(Find::vault);
-        Collections.shuffle(deck, r);
         int[] village = VillageGround.chosen(is[0], is[1], seed);
         Strongholds.Site hold = Strongholds.on(is[0], is[1], seed);
         Heights heights = new Heights(land);
         List<Site> out = new ArrayList<>();
-        Set<String> kin = new HashSet<>();
-        // the vault first: it asks for the most room of all
         Site vault = vault(is, seed, land, out);
         if (vault != null) {
             out.add(vault);
         }
-        for (int pass = 0; pass < 2; pass++) {
-            int left = pass == 0 ? great : small;
-            List<Find> drawn = new ArrayList<>();
-            for (Find f : deck) {
-                if (f.great() == (pass == 0)) {
-                    drawn.add(f);
-                }
+        for (int pass = vault != null || hold != null ? 1 : 0; pass < 2; pass++) {
+            boolean great = pass == 0;
+            if (!great && !smalls(is, seed)) {
+                continue;
             }
-            // as many as are wanted, the widest of them first, while there is room for it; then whichever else fits
-            List<Find> first = drawn.subList(0, Math.min(left, drawn.size()));
-            first.sort(java.util.Comparator.comparingInt(f -> -f.wide));
-            for (Find f : drawn) {
-                if (left == 0) {
-                    break;
+            for (Find f : dealt((int) is[6], (int) is[7], seed, great)) {
+                Site site = null;
+                for (double apart = great ? 0.0 : APART; site == null && apart >= (great ? 0.0 : LEAST_APART); apart -= great ? 1.0 : 28.0) {
+                    site = place(f, is, seed, r, village, hold, out, heights, apart);
                 }
-                if (!f.kin.isEmpty() && kin.contains(f.kin)) {
-                    continue;
-                }
-                Site site = place(f, is, seed, r, village, hold, out, heights);
                 if (site != null) {
                     out.add(site);
-                    kin.add(f.kin);
-                    left--;
+                    break;
                 }
+            }
+        }
+        return out;
+    }
+
+    /** Whether the island is one of those with a small find too. */
+    private static boolean smalls(double[] is, long seed) {
+        return Math.floorMod(Grain.mix(seed ^ 0x5311L, (long) is[6], 3, (long) is[7]), SMALLS[0]) < SMALLS[1];
+    }
+
+    /**
+     * The kinds for the island of cell (i, j), the one it is to have first, then those it may have if there is no ground for that: every
+     * {@link #DEALT} of islands is dealt from one deck, so that what one island shows the next ones do not.
+     */
+    public static List<Find> dealt(int i, int j, long seed, boolean great) {
+        int[] by = great ? DEALT : DEALT_SMALL;
+        List<Find> deck = new ArrayList<>(Arrays.asList(Find.values()));
+        deck.removeIf(f -> f.vault() || f.great() != great);
+        Collections.shuffle(deck, new Random(Grain.mix(seed ^ (great ? 0x6EA7L : 0x5A11L), Math.floorDiv(i, by[0]), 1, Math.floorDiv(j, by[1]))));
+        int own = Math.floorMod(i, by[0]) + by[0] * Math.floorMod(j, by[1]);
+        // first its own, then those nobody was dealt, then the others' in an order of its own
+        List<Find> others = new ArrayList<>(deck);
+        List<Find> left = new ArrayList<>(deck.subList(Math.min(deck.size(), by[0] * by[1]), deck.size()));
+        Find first = deck.get(own % deck.size());
+        others.removeAll(left);
+        Random r = new Random(Grain.mix(seed, i, great ? 5 : 6, j));
+        Collections.shuffle(left, r);
+        Collections.shuffle(others, r);
+        List<Find> out = new ArrayList<>(List.of(first));
+        out.addAll(left);
+        out.addAll(others);
+        return new ArrayList<>(new java.util.LinkedHashSet<>(out));
+    }
+
+    /**
+     * What an island keeps of the finds it was given when it was given many ({@code all}, as they were saved): its vault, or one great find
+     * that stands, none where a stronghold is; and of the small ones the one farthest from that. What stands of the others goes; what was
+     * only meant to is forgotten. The same list when there is nothing to take away.
+     */
+    public static List<Site> thinned(double[] is, long seed, List<Site> all) {
+        int great = 0;
+        int small = 0;
+        for (Site s : all) {
+            if (s.state != NEVER && s.state != GOES) {
+                great += s.find.great() ? 1 : 0;
+                small += s.find.great() ? 0 : 1;
+            }
+        }
+        boolean hold = Strongholds.on(is[0], is[1], seed) != null;
+        if (great <= (hold ? 0 : 1) && small <= 1) {
+            return all;
+        }
+        Site keep = null;
+        for (int state : new int[] {STANDS, RISES, WAITS}) {
+            for (Site s : all) {
+                if (s.state != state || !s.find.great() || hold) {
+                    continue;
+                }
+                // the vault before anything, then what stands before what does not; among those alike by the lot
+                if (keep == null || s.find.vault() && !keep.find.vault() || s.find.vault() == keep.find.vault() && s.state == keep.state && Grain.at(seed, s.x, 9, s.z) > Grain.at(seed, keep.x, 9, keep.z)) {
+                    keep = s;
+                }
+            }
+        }
+        Site beside = null;
+        double far = keep == null ? -1.0 : LEAST_APART;
+        for (int state : new int[] {STANDS, RISES, WAITS}) {
+            for (Site s : all) {
+                if (s.state != state || s.find.great() || beside != null && beside.state != state) {
+                    continue;
+                }
+                double away = keep == null ? Grain.at(seed, s.x, 9, s.z) : gap(s.x0, s.z0, s.x1, s.z1, keep.x0, keep.z0, keep.x1, keep.z1);
+                if (away > far) {
+                    beside = s;
+                    far = away;
+                }
+            }
+        }
+        List<Site> out = new ArrayList<>();
+        for (Site s : all) {
+            if (s == keep || s == beside) {
+                out.add(s);
+            } else if (s.state == STANDS || s.state == RISES || s.state == GOES) {
+                Site goes = s.at(s.y);
+                goes.state = GOES;
+                out.add(goes);
             }
         }
         return out;
@@ -215,6 +287,19 @@ public final class OldWorld {
     /** One island in how many has a vault, of those {@link #VAULT_ISLE} across from the middle and more. */
     static final int VAULTS = 3;
     static final double VAULT_ISLE = 200.0;
+
+    /** Whether {@code f} is the one the island {@code is} is to have, if there is ground for it: its vault, its great find, its small one. */
+    public static boolean meant(double[] is, long seed, Find f) {
+        if (f.vault()) {
+            return vaulted(is, seed) == f;
+        }
+        return (f.great() ? vaulted(is, seed) == null && Strongholds.on(is[0], is[1], seed) == null : smalls(is, seed)) && dealt((int) is[6], (int) is[7], seed, f.great()).get(0) == f;
+    }
+
+    /** Whether one of {@code all} is great and stands there or is to. */
+    public static boolean greatOne(List<Site> all) {
+        return all.stream().anyMatch(s -> s.find.great() && s.state != NEVER && s.state != GOES);
+    }
 
     /** The vault the island {@code is} is to have, or null: most have none. */
     static Find vaulted(double[] is, long seed) {
@@ -225,16 +310,16 @@ public final class OldWorld {
         return is[2] < VAULT_ISLE || Math.floorMod(k, VAULTS) != 0 || Strongholds.on(is[0], is[1], seed) != null ? null : Find.values()[Find.VAULT_SUN.ordinal() + (int) Math.floorMod(k >>> 20, 3L)];
     }
 
-    /** The island's vault in its place among {@code others}; null when it is to have none, has one, or has no ground for it. */
+    /** The island's vault in its place among {@code others}; null when it is to have none, has another great find already, or no ground for it. */
     public static Site vault(double[] is, long seed, Land land, List<Site> others) {
         Find f = vaulted(is, seed);
-        if (f == null || others.stream().anyMatch(s -> s.find.vault())) {
+        if (f == null || greatOne(others) || others.stream().anyMatch(s -> s.find.vault())) {
             return null;
         }
         Random r = new Random(seed ^ SALT + (long) is[6] * 0x9E3779B97F4A7C15L + (long) is[7] * 0xC2B2AE3D27D4EB4FL + 0x7A17L);
         Heights heights = new Heights(land);
         int[] village = VillageGround.chosen(is[0], is[1], seed);
-        return place(f, is, seed, r, village, null, others, heights);
+        return place(f, is, seed, r, village, null, others, heights, LEAST_APART);
     }
 
     /** How often one find looks for other ground on its island. */
@@ -247,10 +332,10 @@ public final class OldWorld {
             return null;
         }
         Random r = new Random(seed ^ SALT + (long) is[6] * 0x9E3779B97F4A7C15L + (long) is[7] * 0xC2B2AE3D27D4EB4FL + f.ordinal() * 7919L + refused);
-        return place(f, is, seed, r, VillageGround.chosen(is[0], is[1], seed), Strongholds.on(is[0], is[1], seed), all, new Heights(land));
+        return place(f, is, seed, r, VillageGround.chosen(is[0], is[1], seed), Strongholds.on(is[0], is[1], seed), all, new Heights(land), LEAST_APART);
     }
 
-    private static Site place(Find f, double[] is, long seed, Random r, int[] village, Strongholds.Site hold, List<Site> others, Heights heights) {
+    private static Site place(Find f, double[] is, long seed, Random r, int[] village, Strongholds.Site hold, List<Site> others, Heights heights, double apart) {
         long own = r.nextLong();
         int[] reach = f.make(own).reach();
         double hx = (reach[3] - reach[0]) * 0.5;
@@ -275,7 +360,7 @@ public final class OldWorld {
             int x = (int) Math.round(mx - (turn == 0 ? cx : turn == 1 ? -cz : turn == 2 ? -cx : cz));
             int z = (int) Math.round(mz - (turn == 0 ? cz : turn == 1 ? cx : turn == 2 ? -cz : -cx));
             int[] land = land(reach, turn, x, z);
-            if (!free(f, land, is, seed, village, hold, others)) {
+            if (!free(f, land, is, seed, village, hold, others, apart)) {
                 continue;
             }
             measured++;
@@ -288,7 +373,7 @@ public final class OldWorld {
     }
 
     /** Whether {@code land} is dry, this island's own, and nobody else's. */
-    static boolean free(Find f, int[] land, double[] is, long seed, int[] village, Strongholds.Site hold, List<Site> others) {
+    static boolean free(Find f, int[] land, double[] is, long seed, int[] village, Strongholds.Site hold, List<Site> others, double apart) {
         if (village != null) {
             double vx = village[0] * 16.0 + 8.0;
             double vz = village[1] * 16.0 + 8.0;
@@ -300,7 +385,7 @@ public final class OldWorld {
             return false;
         }
         for (Site o : others) {
-            if (gap(land[0], land[1], land[2], land[3], o.x0, o.z0, o.x1, o.z1) < (f.great() && o.find.great() && !f.vault() ? GREAT_APART : APART)) {
+            if (gap(land[0], land[1], land[2], land[3], o.x0, o.z0, o.x1, o.z1) < apart) {
                 return false;
             }
         }

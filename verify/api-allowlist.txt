@@ -1205,3 +1205,11 @@ M net/minecraft/world/level/chunk/LevelChunk m_62954_ ()Ljava/util/Map;   # [srg
 M net/minecraft/world/level/block/state/StateDefinition m_61081_ (Ljava/lang/String;)Lnet/minecraft/world/level/block/state/properties/Property;   # [srg] getProperty(name): joined.tsrg dcc "a (Ljava/lang/String;)Ldde; m_61081_ 61081" (dcc = StateDefinition, dde = Property)
 M net/minecraft/world/level/block/state/properties/Property m_6215_ (Ljava/lang/String;)Ljava/util/Optional;   # [srg] getValue(name): joined.tsrg dde "b (Ljava/lang/String;)Ljava/util/Optional; m_6215_ 6215"
 M net/minecraft/server/level/ServerPlayer m_5830_ ()Z   # [srg] isInWall: joined.tsrg bfj "bt ()Z m_5830_ 5830" (bfj = Entity; bfz = LivingEntity overrides it), called through ServerPlayer
+M net/minecraft/world/entity/LivingEntity m_5830_ ()Z   # [srg] the same, called through LivingEntity
+
+# --- 2.0.9: the vaults' seal (server/Seals, mixin/LevelMixin) ------------------------------------------------------------------------
+M net/minecraft/server/MinecraftServer m_18695_ ()Z   # [srg] isSameThread: joined.tsrg "bl ()Z m_18695_ 18695" (BlockableEventLoop, which MinecraftServer extends through ReentrantBlockableEventLoop)
+C net/minecraftforge/event/level/PistonEvent$Pre   # [forge] 1.20.1 event/level/PistonEvent.java line 88 (@Cancelable public static class Pre extends PistonEvent, itself a BlockEvent); posted by PistonBaseBlock before it moves anything (ForgeEventFactory.onPistonMovePre)
+M net/minecraftforge/event/level/PistonEvent$Pre getLevel ()Lnet/minecraft/world/level/LevelAccessor;   # [forge] BlockEvent.java: public LevelAccessor getLevel(), inherited
+M net/minecraftforge/event/level/PistonEvent$Pre getPos ()Lnet/minecraft/core/BlockPos;   # [forge] BlockEvent.java: public BlockPos getPos(), inherited
+M net/minecraftforge/event/level/PistonEvent$Pre setCanceled (Z)V   # [forge] eventbus Event.setCanceled, inherited (PistonEvent.Pre is @Cancelable)

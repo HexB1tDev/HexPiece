@@ -43,9 +43,9 @@ public enum Find {
     WINDMILL(Size.SHORE, "The Old Windmill", "It turns for whoever lies awake", 4, 24, Finds::windmill),
     CHAPEL(Size.SHORE, "The Chapel by the Sea", "They prayed for those who had not come home", 4, 38, Finds::chapel),
     TREEHOUSE(Size.GREAT, "The House in the Tree", "The kettle is where they left it", 6, 38, Finds::treehouse),
-    CIRCLE(Size.SMALL, "The Standing Stones", "Twelve of them, and one gate", 5, 48, Relics::circle),
+    CIRCLE(Size.GREAT, "The Standing Stones", "Twelve of them, and one gate", 5, 48, Relics::circle),
     WATCHERS(Size.SHORE, "The Watchers", "They all look out to sea", 5, 44, Relics::watchers),
-    BLADE(Size.SMALL, "The Giant's Blade", "Nobody has pulled it out. Many have tried", 6, 34, Relics::blade),
+    BLADE(Size.GREAT, "The Giant's Blade", "Nobody has pulled it out. Many have tried", 6, 34, Relics::blade),
     GRAVES(Size.SMALL, "The Nameless Graves", "Somebody still brings flowers", 4, 30, Relics::graves),
     STONE(Size.SMALL, "The Inscribed Stone", "One word, and nobody left who can say it", 4, 12, Relics::stone),
     CAMP(Size.SMALL, "The Cold Camp", "They left in a hurry", 3, 14, Relics::camp),
@@ -53,17 +53,17 @@ public enum Find {
     LIONSTONE(Size.SMALL, "The Stone Lion", "Pat its paw for a fair wind", 3, 12, Finds::lionstone),
     TABLET(Size.SMALL, "The Tortoise Tablet", "A slow way to carry a message", 4, 26, Finds::tablet),
     SHRINE(Size.SMALL, "The Wayside Shrine", "Leave something, take something", 3, 20, Finds::shrine),
-    OBELISK(Size.SMALL, "The Gilded Needle", "Its shadow told the hours", 4, 48, Finds::obelisk),
+    OBELISK(Size.GREAT, "The Gilded Needle", "Its shadow told the hours", 4, 48, Finds::obelisk),
     WELL(Size.SMALL, "The Old Well", "Listen, before you climb down", 3, 22, Finds::well),
     CAGE(Size.SMALL, "The Hanging Cage", "The board beside it says why", 3, 10, Finds::cage),
-    CAVE(Size.SMALL, "The Smugglers' Den", "Nobody was ever to find it", 6, 40, Finds::cave),
+    CAVE(Size.GREAT, "The Smugglers' Den", "Nobody was ever to find it", 6, 40, Finds::cave),
     VAULT_SUN(Size.VAULT, "The Vault of the Sun", "Two kings sit before it. One has lost his head", 10, 99, Vaults::sun),
     VAULT_DRAGON(Size.VAULT, "The Vault of the Dragon", "The way in is over its tongue", 10, 99, Vaults::dragon),
     VAULT_DEEP(Size.VAULT, "The Vault of the Deep", "It sat down on the door, and it has not moved since", 10, 99, Vaults::deep);
 
     /**
-     * GREAT and SHORE (the same, but looked for close to the sea) are seen from a ship and face it; SMALL ones lie between them. A VAULT is a
-     * great one with halls under it (ruin/VaultPlan), sealed, and only some islands have one.
+     * GREAT and SHORE (the same, but looked for close to the sea) are seen from a ship and face it, one to an island; a SMALL one lies
+     * somewhere else on it, on some islands. A VAULT is a great one with halls under it (ruin/VaultPlan), sealed, and only some islands have one.
      */
     public enum Size {
         GREAT, SHORE, SMALL, VAULT
@@ -113,7 +113,15 @@ public enum Find {
     }
 
     public Carving carve(long seed) {
-        return Carving.of(this.make(seed), this.deep());
+        return Carving.of(this.make(seed), this.deep(), this.visited());
+    }
+
+    /** Whether people went there often enough to leave a path. */
+    public boolean visited() {
+        return switch (this) {
+            case TEMPLE, STEPS, TOWER, GATE, LIGHTHOUSE, AVENUE, WORDS, SUN, DRAGON, SKULL, LAUGH, LION, KIRIN, WINDMILL, CHAPEL, TREEHOUSE, CIRCLE, GRAVES, SHRINE, WELL -> true;
+            default -> this.vault();
+        };
     }
 
     /** Whether it is one of the vaults, and which look it has (0 the sun's, 1 the dragon's, 2 the deep's; -1 none). */

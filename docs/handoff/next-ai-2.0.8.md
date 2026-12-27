@@ -156,7 +156,7 @@ Not done:
   chests emptied first (a chest's drops). It stays when somebody's block entity is on its land, when a chest of its holds what `RuinLoot` never gives, or when more than a few blocks
   are neither its own kinds nor nature's. Then the site is taken from the list and `S2CFinds(true, ...)` sent anew to whoever had found it (the kinds they found stay theirs).
 
-**Blended into the land** ("they don't blend very well with their terrain"): the pure half is done and looks right (`docs/handoff/old-world/5-blended-wip.jpg`, drawn by
+**Blended into the land** ("they don't blend very well with their terrain"): the pure half is done and looks right (`docs/handoff/old-world/5-blended.jpg`, drawn by
 `tools/dev/lie.sh OUT.png "chapel skull" "12" -Drise=7 -Dwoods=0.004`): `Carving.YARD` 24 and round, `Bed` leads the ground over as a hillside lies, banks earth against blind walls, wears a
 winding path to the front of places people visited (`Find.visited`), leaves the ring of rubble out; `Grove` says where trees come back; `Weather` what moss, ferns and earth become in sand and snow.
 Not done, all in `RuinServer.raise` and round it:

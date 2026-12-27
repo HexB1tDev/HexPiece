@@ -14,7 +14,10 @@ import com.hexhaki.piece.ruin.Bed;
 import com.hexhaki.piece.ruin.Carving;
 import com.hexhaki.piece.ruin.Find;
 import com.hexhaki.piece.ruin.OldWorld;
+import com.hexhaki.piece.ruin.Groundwork;
+import com.hexhaki.piece.ruin.Plot;
 import com.hexhaki.piece.ruin.RuinLoot;
+import com.hexhaki.piece.ruin.Weather;
 import com.hexhaki.piece.world.IslandField;
 import com.hexhaki.piece.world.Strongholds;
 import com.hexhaki.piece.world.VillageGround;
@@ -22,6 +25,8 @@ import java.io.File;
 import java.nio.file.Files;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.BitSet;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -62,7 +67,9 @@ public final class RuinTests {
         }
         Check.that(wrong.isEmpty(), wrong.size() + " things wrong with the finds");
         turning();
+        lands();
         islands();
+        thinned();
         saved();
         loot();
         wiring();
@@ -246,9 +253,17 @@ public final class RuinTests {
                         wrong.add(who + s + ": " + wrong(s));
                     }
                 }
-                for (String s : new String[] {of.floor(x, z), of.plant(x, z)}) {
-                    if (!s.isEmpty() && !s.startsWith("#") && seen.add(s) && wrong(s) != null) {
-                        wrong.add(who + s + ": " + wrong(s));
+            }
+        }
+        for (int x = of.x0 - Carving.YARD; x < of.x0 + of.nx + Carving.YARD; x++) {
+            for (int z = of.z0 - Carving.YARD; z < of.z0 + of.nz + Carving.YARD; z++) {
+                Bed bed = new Bed(of, x, z, -1);
+                for (String green : new String[] {bed.floor(), bed.plant()}) {
+                    for (Weather sky : green.isEmpty() ? new Weather[0] : Weather.values()) {
+                        String s = sky.of(green);
+                        if (!s.isEmpty() && seen.add(s) && wrong(s) != null) {
+                            wrong.add(who + s + ": " + wrong(s));
+                        }
                     }
                 }
             }
@@ -470,74 +485,441 @@ public final class RuinTests {
         }
     }
 
-    static void islands() {
-        int islands = 0;
-        int bare = 0;
-        int great = 0;
-        int out = 0;
-        Map<Find, Integer> by = new EnumMap<>(Find.class);
-        for (long world = 1; world <= 3; world++) {
-            long seed = world * 104729L;
-            for (int i = -2; i <= 2; i++) {
-                for (int j = -2; j <= 2; j++) {
-                    double[] held = IslandField.held(i, j, seed);
-                    if (held == null) {
-                        continue;
-                    }
-                    double[] is = {held[0], held[1], held[2], held[3], held[4], held[5], i, j};
-                    double a = world * 1.7;
-                    OldWorld.Land land = (x, z) -> 70 + (int) Math.round(7.0 * Math.sin(x * 0.021 + a) * Math.cos(z * 0.017 - a) + 2.0 * Math.sin(x * 0.09 + z * 0.07));
-                    List<OldWorld.Site> sites = OldWorld.plan(is, seed, land);
-                    islands++;
-                    bare += sites.size() < 4 ? 1 : 0;
-                    Set<Find> once = new HashSet<>();
-                    Set<String> kin = new HashSet<>();
-                    int[] village = VillageGround.chosen(is[0], is[1], seed);
-                    Strongholds.Site hold = Strongholds.on(is[0], is[1], seed);
-                    for (OldWorld.Site s : sites) {
-                        String who = "world " + world + ", island " + i + " " + j + ", " + s.find + ": ";
-                        by.merge(s.find, 1, Integer::sum);
-                        Check.that(once.add(s.find) && (s.find.kin.isEmpty() || kin.add(s.find.kin)), who + "only once on its island");
-                        Check.that(village == null || s.away(village[0] * 16.0 + 8.0, village[1] * 16.0 + 8.0) >= (s.find.great() ? 160.0 : 120.0), who + "off the village");
-                        Check.that(hold == null || s.away(hold.x(), hold.z()) >= 70.0, who + "off the stronghold");
-                        int low = Integer.MAX_VALUE;
-                        int high = Integer.MIN_VALUE;
-                        for (int x = s.x0; x <= s.x1; x += 5) {
-                            for (int z = s.z0; z <= s.z1; z += 5) {
-                                Check.that(IslandField.field(x, z, seed) > IslandField.COAST, who + "on dry land");
-                                low = Math.min(low, land.height(x, z));
-                                high = Math.max(high, land.height(x, z));
-                            }
-                        }
-                        Check.that(high - low <= s.find.rise + 6 && s.y >= low - 2 && s.y <= high + 2, who + "on level ground");
-                        for (OldWorld.Site o : sites) {
-                            Check.that(o == s || o.x0 > s.x1 + 20 || o.x1 < s.x0 - 20 || o.z0 > s.z1 + 20 || o.z1 < s.z0 - 20 || Math.hypot(Math.max(0, Math.max(o.x0 - s.x1, s.x0 - o.x1)), Math.max(0, Math.max(o.z0 - s.z1, s.z0 - o.z1))) >= 24.0, who + "clear of " + o.find);
-                        }
-                        if (s.find.great()) {
-                            great++;
-                            double[] front = s.front(10.0);
-                            out += Math.hypot(front[0] - is[0], front[1] - is[1]) > Math.hypot(s.midX() - is[0], s.midZ() - is[1]) ? 1 : 0;
-                        }
-                    }
-                    Check.that(OldWorld.text(sites).equals(OldWorld.text(OldWorld.plan(is, seed, land))), "the same island twice");
-                    if (!sites.isEmpty()) {
-                        OldWorld.Site gone = sites.get(0);
-                        gone.state = OldWorld.NEVER;
-                        OldWorld.Site other = OldWorld.anew(is, seed, land, sites, gone.find);
-                        Check.that(other == null || other.find == gone.find && other.away(gone.midX(), gone.midZ()) > 5.0, "somebody's ground given up for other ground");
-                        gone.state = OldWorld.STANDS;
-                        Check.that(OldWorld.anew(is, seed, land, sites, gone.find) == null, "what stands does not move");
+    // ------------------------------------------------------------------------------------------------------------------ in the land, and out of it again
+    /** Every find set into hills, woods, sand and snow by the works the game does it with, and what the first releases left of one taken away again. */
+    static void lands() {
+        Find[] all = Find.values();
+        List<String> wrong = java.util.Collections.synchronizedList(new ArrayList<>());
+        IntStream.range(0, all.length).parallel().forEach(k -> {
+            Find f = all[k];
+            if (!System.getProperty("ruins.only", "").isEmpty() && !System.getProperty("ruins.only").contains(f.name())) {
+                return;
+            }
+            try {
+                Carving of = f.carve(23L + k);
+                blended(f, of, 23L + k, Weather.values()[k % 3], wrong);
+                if (!f.vault()) {
+                    cleared(f, of, 23L + k, Weather.values()[(k + k / 3) % 3], wrong);
+                }
+            } catch (RuntimeException failure) {
+                java.io.StringWriter trace = new java.io.StringWriter();
+                failure.printStackTrace(new java.io.PrintWriter(trace));
+                wrong.add(f + ": " + trace);
+            }
+        });
+        java.util.Collections.sort(wrong);
+        for (String one : wrong) {
+            System.out.println("  " + one);
+        }
+        Check.that(wrong.isEmpty(), wrong.size() + " things wrong with the land about the finds");
+    }
+
+    private static int[] levels(MadeLand land, OldWorld.Site s, com.hexhaki.piece.ruin.Woods.Mine not) {
+        int w = s.x1 - s.x0 + 1 + 2 * Carving.YARD + 4;
+        int[] out = new int[w * (s.z1 - s.z0 + 1 + 2 * Carving.YARD + 4)];
+        for (int i = 0; i < out.length; i++) {
+            int x = s.x0 - Carving.YARD - 2 + i % w;
+            int z = s.z0 - Carving.YARD - 2 + i / w;
+            out[i] = land.ground(x, z, (y, b) -> not.test(x, y, z));
+        }
+        return out;
+    }
+
+    private static void blended(Find f, Carving of, long seed, Weather sky, List<String> wrong) {
+        String who = f + " in the land, " + sky + ": ";
+        double rise = Math.min(7.0, f.rise);
+        double woods = sky == Weather.SAND ? 0.0 : 0.012;
+        MadeLand land = MadeLand.under(of, seed, rise, sky, woods, Carving.YARD + 16);
+        OldWorld.Site s = land.site(f, of);
+        land.work(Groundwork.What.RAISED, of, s);
+        com.hexhaki.piece.ruin.Woods.Mine mine = Groundwork.mine(land, of, s);
+        // all of it stands, but for what does not grow in such weather
+        int lost = 0;
+        for (int x = of.x0; x < of.x0 + of.nx; x++) {
+            for (int z = of.z0; z < of.z0 + of.nz; z++) {
+                for (int y = of.y0; y < of.y0 + of.ny; y++) {
+                    String own = of.block(x, y, z);
+                    if (!own.isEmpty() && !own.startsWith("#") && !sky.of(own).isEmpty() && !mine.test(x, s.y + y, z)) {
+                        lost++;
                     }
                 }
             }
         }
-        System.out.println("  " + islands + " islands, " + by.values().stream().mapToInt(n -> n).sum() + " finds, " + great + " great, " + bare + " islands with less than four");
+        if (lost > 0) {
+            wrong.add(who + lost + " of its blocks are missing");
+        }
+        int[] ground = levels(land, s, mine);
+        int w = s.x1 - s.x0 + 1 + 2 * Carving.YARD + 4;
+        int steep = 0;
+        int most = 0;
+        int seen = 0;
+        int white = 0;
+        int green = 0;
+        int near = 0;
+        int way = 0;
+        for (int i = w + 1; i < ground.length - w - 1; i++) {
+            int x = s.x0 - Carving.YARD - 2 + i % w;
+            int z = s.z0 - Carving.YARD - 2 + i / w;
+            double away = of.away(x, z);
+            if (away < 2.0) {
+                continue;
+            }
+            int step = Math.max(Math.abs(ground[i] - ground[i + 1]), Math.abs(ground[i] - ground[i + w]));
+            if (i % w < w - 2 && of.away(x + 1, z) >= 2.0 && of.away(x, z + 1) >= 2.0) {
+                steep += step > 1 ? 1 : 0;
+                if (Boolean.getBoolean("ruins.why") && step > 2) {
+                    System.out.println(who + "a step of " + step + " at " + x + " " + z + ", away " + away + ", " + land.at(x, ground[i], z) + ", " + land.at(x, Math.max(ground[i + 1], ground[i + w]), z));
+                }
+                most = Math.max(most, step);
+            }
+            int top = land.top(x, z);
+            seen++;
+            white += land.kind(land.at(x, top, z)) == Plot.SNOW ? 1 : 0;
+            String over = land.name(land.at(x, ground[i] + 1, z));
+            green += over.endsWith(":grass") || over.endsWith("fern") || over.endsWith("vine") ? 1 : 0;
+            if (land.kind(over) == Plot.TRUNK && !mine.test(x, ground[i] + 1, z)) {
+                near += away <= 10.0 ? 1 : 0;
+                way += new Bed(of, x, z, -1).way() ? 1 : 0;
+                if (away <= Bed.BARE) {
+                    wrong.add(who + "a tree in its walls at " + x + " " + z);
+                }
+            }
+        }
+        if (most > 2 && !f.vault() || steep > seen / 40) {
+            wrong.add(who + steep + " steps in the ground round it, the highest of " + most);
+        }
+        if (sky == Weather.SNOW && white < seen * 0.93 || sky == Weather.SAND && green > 0) {
+            wrong.add(who + "white " + white + " and green " + green + " of " + seen);
+        }
+        if (woods > 0.0 && f.great() && (near < 3 || way > 1)) {
+            wrong.add(who + near + " trees by its walls, " + way + " on its way");
+        }
+        hang(land, mine, who, wrong);
+        // once done it stays as it is, and what was broken off goes on where it was
+        String[] done = land.at.clone();
+        MadeLand twice = MadeLand.under(of, seed, rise, sky, woods, Carving.YARD + 16);
+        com.hexhaki.piece.ruin.Surroundings<String> about = twice.looked(Groundwork.What.RAISED, of, s);
+        BitSet[] so = {new BitSet(), new BitSet()};
+        for (int part = 0; part < 2; part++) {
+            Groundwork<String> work = new Groundwork<>(Groundwork.What.RAISED, twice, of, s, about, null, part > 0, so[0], so[1]);
+            for (int x = s.x0 - Carving.YARD; x <= (part == 0 ? 3 : s.x1 + Carving.YARD); x++) {
+                for (int z = s.z0 - Carving.YARD; z <= s.z1 + Carving.YARD; z++) {
+                    work.column(x, z);
+                }
+            }
+            while (part > 0 && work.grow()) {
+                continue;
+            }
+        }
+        int other = 0;
+        for (int i = 0; i < done.length; i++) {
+            other += done[i].equals(twice.at[i]) ? 0 : 1;
+        }
+        if (other > 0) {
+            wrong.add(who + other + " blocks are others when it was broken off and gone on with");
+        }
+        // put up once more, or its land worked when it stands: nothing of the land moves any farther
+        land.work(Groundwork.What.OWN, of, s);
+        if (!Arrays.equals(ground, levels(land, s, mine))) {
+            wrong.add(who + "its land moves when it is put up once more");
+        }
+        int foreign = 0;
+        for (int x = s.x0 - 13; x <= s.x1 + 13; x++) {
+            for (int z = s.z0 - 13; z <= s.z1 + 13; z++) {
+                int n = Groundwork.foreign(land, of, s, x, z);
+                foreign += n;
+                for (int y = land.top(x, z); n > 0 && Boolean.getBoolean("ruins.why") && y >= s.y + of.y0; y--) {
+                    if (land.kind(land.at(x, y, z)) == Plot.MADE && !mine.test(x, y, z)) {
+                        System.out.println(who + "somebody's at " + x + " " + y + " " + z + " of " + s.y + ", away " + of.away(x, z) + ": " + land.at(x, y, z) + ", own " + of.block(x, y - s.y, z));
+                    }
+                }
+            }
+        }
+        if (foreign > 0) {
+            wrong.add(who + foreign + " blocks of its own count as somebody's");
+        }
+    }
+
+    /** No trunk, no leaf and nothing on them that has nothing to hold on to. */
+    private static void hang(MadeLand land, com.hexhaki.piece.ruin.Woods.Mine mine, String who, List<String> wrong) {
+        Map<Integer, Integer> held = new HashMap<>();
+        ArrayDeque<int[]> next = new ArrayDeque<>();
+        int trunks = 0;
+        int leaves = 0;
+        for (int x = land.x0; x < land.x0 + land.nx; x++) {
+            for (int z = land.z0; z < land.z0 + land.nz; z++) {
+                for (int y = land.y0 + 1; y < land.y0 + land.ny; y++) {
+                    int kind = land.kind(land.at(x, y, z));
+                    if (kind == Plot.TRUNK && !mine.test(x, y, z)) {
+                        trunks++;
+                        if (land.kind(land.at(x, y - 1, z)) == Plot.GROUND) {
+                            next.add(new int[] {x, y, z, 0});
+                            held.put(key(land, x, y, z), 0);
+                        }
+                    }
+                    leaves += kind == Plot.LEAVES && !land.at(x, y, z).contains("persistent") && !mine.test(x, y, z) ? 1 : 0;
+                }
+            }
+        }
+        while (!next.isEmpty()) {
+            int[] c = next.poll();
+            boolean trunk = land.kind(land.at(c[0], c[1], c[2])) == Plot.TRUNK;
+            trunks -= trunk ? 1 : 0;
+            leaves -= trunk ? 0 : 1;
+            for (int i = 0; i < 27; i++) {
+                int x = c[0] + i % 3 - 1;
+                int y = c[1] + i / 9 - 1;
+                int z = c[2] + i / 3 % 3 - 1;
+                if (!land.in(x, y, z) || held.containsKey(key(land, x, y, z)) || mine.test(x, y, z)) {
+                    continue;
+                }
+                int kind = land.kind(land.at(x, y, z));
+                boolean leaf = kind == Plot.LEAVES && !land.at(x, y, z).contains("persistent");
+                if (trunk && kind == Plot.TRUNK || leaf && c[3] < 7) {
+                    held.put(key(land, x, y, z), 0);
+                    next.add(new int[] {x, y, z, leaf ? c[3] + 1 : 0});
+                }
+            }
+        }
+        for (int x = land.x0; trunks > 0 && Boolean.getBoolean("ruins.why") && x < land.x0 + land.nx; x++) {
+            for (int z = land.z0; z < land.z0 + land.nz; z++) {
+                for (int y = land.y0 + 1; y < land.y0 + land.ny; y++) {
+                    if (land.kind(land.at(x, y, z)) == Plot.TRUNK && !mine.test(x, y, z) && !held.containsKey(key(land, x, y, z))) {
+                        System.out.println(who + "a loose log at " + x + " " + y + " " + z + " over " + land.at(x, y - 1, z));
+                    }
+                }
+            }
+        }
+        if (trunks > 0 || leaves > 30) {
+            wrong.add(who + trunks + " logs and " + leaves + " leaves hang in the air");
+        }
+    }
+
+    private static int key(MadeLand land, int x, int y, int z) {
+        return y - land.y0 + land.ny * (z - land.z0 + land.nz * (x - land.x0));
+    }
+
+    private static void cleared(Find f, Carving of, long seed, Weather sky, List<String> wrong) {
+        String who = f + " taken away, " + sky + ": ";
+        double rise = Math.min(6.0, f.rise);
+        double woods = sky == Weather.SAND ? 0.0 : 0.012;
+        MadeLand land = MadeLand.under(of, seed, rise, sky, woods, Carving.YARD + 16);
+        OldWorld.Site s = land.site(f, of);
+        int[] before = levels(land, s, (x, y, z) -> false);
+        land.once(of, s);
+        land.withered();
+        int foreign = 0;
+        for (int x = s.x0 - 13; x <= s.x1 + 13; x++) {
+            for (int z = s.z0 - 13; z <= s.z1 + 13; z++) {
+                foreign += Groundwork.foreign(land, of, s, x, z);
+            }
+        }
+        if (foreign > 0) {
+            wrong.add(who + foreign + " blocks of its own count as somebody's");
+        }
+        if (land.looked(Groundwork.What.ROUND, of, s).made() > 0) {
+            wrong.add(who + "the ground it was left on counts as somebody's");
+        }
+        // a road of plain cobblestone laid past it, as its own ground was strewn with: somebody's all the same
+        Map<int[], String> road = new HashMap<>();
+        for (int k = 0; k < 24; k++) {
+            int x = s.x0 + 2 + k / 8;
+            int z = s.z1 + 2 + k % 8;
+            int y = land.ground(x, z);
+            road.put(new int[] {x, y, z}, land.at(x, y, z));
+            land.set(x, y, z, "minecraft:cobblestone");
+        }
+        int laid = 0;
+        for (int[] c : road.keySet()) {
+            laid += Groundwork.foreign(land, of, s, c[0], c[2]);
+        }
+        if (laid < 18 || land.looked(Groundwork.What.ROUND, of, s).made() < 12) {
+            wrong.add(who + "a road somebody laid is not seen: " + laid);
+        }
+        road.forEach((c, was) -> land.set(c[0], c[1], c[2], was));
+        // a torch is no building, and its ground is known
+        int tx = s.x0 + 2;
+        int tz = s.z1 + 9;
+        int ty = land.ground(tx, tz) + 1;
+        String over = land.at(tx, ty, tz);
+        land.set(tx, ty, tz, "minecraft:torch");
+        com.hexhaki.piece.ruin.Surroundings<String> lit = land.looked(Groundwork.What.ROUND, of, s);
+        if (Groundwork.foreign(land, of, s, tx, tz) > 0 || lit.made() > 0 || lit.torches().size() != 1) {
+            wrong.add(who + "a torch counts as a building");
+        }
+        land.set(tx, ty, tz, over);
+        for (int k = 0; k < 9; k++) {
+            land.set(s.x0 + 2, s.y + 6 + k, s.z0 + 2, "minecraft:cherry_planks");
+        }
+        if (Groundwork.foreign(land, of, s, s.x0 + 2, s.z0 + 2) != 9) {
+            wrong.add(who + "what somebody built there is not seen");
+        }
+        for (int k = 0; k < 9; k++) {
+            land.set(s.x0 + 2, s.y + 6 + k, s.z0 + 2, of.block(s.x0 + 2, 6 + k, s.z0 + 2).isEmpty() ? "minecraft:air" : land.of(of.block(s.x0 + 2, 6 + k, s.z0 + 2), 0));
+        }
+        s.state = OldWorld.GOES;
+        land.work(Groundwork.What.CLEARED, of, s);
+        int[] after = levels(land, s, (x, y, z) -> false);
+        int off = 0;
+        int most = 0;
+        int seen = 0;
+        int left = 0;
+        int hollow = 0;
+        for (int i = 0; i < after.length; i++) {
+            int w = s.x1 - s.x0 + 1 + 2 * Carving.YARD + 4;
+            int x = s.x0 - Carving.YARD - 2 + i % w;
+            int z = s.z0 - Carving.YARD - 2 + i / w;
+            if (of.away(x, z) > 13.0 && after[i] != before[i]) {
+                wrong.add(who + "the ground far from it moved at " + x + " " + z);
+                break;
+            }
+            if (of.away(x, z) <= 13.0) {
+                seen++;
+                off += Math.abs(after[i] - before[i]) > 1 ? 1 : 0;
+                if (Boolean.getBoolean("ruins.why") && Math.abs(after[i] - before[i]) > 3) {
+                    System.out.println(who + x + " " + z + ", away " + of.away(x, z) + ": " + after[i] + " for " + before[i] + ", " + land.at(x, after[i], z));
+                }
+                most = Math.max(most, Math.abs(after[i] - before[i]));
+            }
+            for (int y = s.y + of.y0; y < land.y0 + land.ny; y++) {
+                int kind = land.kind(land.at(x, y, z));
+                left += kind == Plot.MADE ? 1 : 0;
+                if (Boolean.getBoolean("ruins.why") && kind == Plot.MADE) {
+                    System.out.println(who + x + " " + y + " " + z + ", away " + of.away(x, z) + ", ground " + before[i] + ": " + land.at(x, y, z));
+                }
+                hollow += y < after[i] && kind == Plot.AIR ? 1 : 0;
+                if (Boolean.getBoolean("ruins.why") && y < after[i] && kind == Plot.AIR) {
+                    System.out.println(who + "hollow at " + x + " " + y + " " + z + ", away " + of.away(x, z) + ", ground " + before[i] + ", now " + after[i] + " " + land.at(x, after[i], z) + " " + land.at(x, y + 1, z));
+                }
+            }
+        }
+        if (off > seen / 50 || most > 3) {
+            wrong.add(who + off + " of " + seen + " columns lie otherwise than before, by up to " + most);
+        }
+        if (left > 0 || hollow > 0) {
+            wrong.add(who + left + " blocks of it are left, " + hollow + " hollows under the ground");
+        }
+        hang(land, (x, y, z) -> false, who, wrong);
+    }
+
+    /** The lie of a made-up world's islands. */
+    private static OldWorld.Land land(long world) {
+        double a = world * 1.7;
+        return (x, z) -> 70 + (int) Math.round(7.0 * Math.sin(x * 0.021 + a) * Math.cos(z * 0.017 - a) + 2.0 * Math.sin(x * 0.09 + z * 0.07));
+    }
+
+    static void islands() {
+        int[] n = new int[5];
+        Map<Find, Integer> by = new EnumMap<>(Find.class);
+        IntStream.range(0, 5 * 81).parallel().forEach(cell -> {
+            long world = 1 + cell / 81;
+            long seed = world * 104729L;
+            int i = cell % 81 / 9 - 4;
+            int j = cell % 9 - 4;
+            double[] held = IslandField.held(i, j, seed);
+            if (held == null) {
+                return;
+            }
+            double[] is = {held[0], held[1], held[2], held[3], held[4], held[5], i, j};
+            OldWorld.Land land = land(world);
+            List<OldWorld.Site> sites = OldWorld.plan(is, seed, land);
+            int[] village = VillageGround.chosen(is[0], is[1], seed);
+            Strongholds.Site hold = Strongholds.on(is[0], is[1], seed);
+            synchronized (n) {
+                n[0]++;
+                int great = 0;
+                for (OldWorld.Site s : sites) {
+                    String who = "world " + world + ", island " + i + " " + j + ", " + s.find + ": ";
+                    by.merge(s.find, 1, Integer::sum);
+                    Check.that(village == null || s.away(village[0] * 16.0 + 8.0, village[1] * 16.0 + 8.0) >= (s.find.great() ? 160.0 : 120.0), who + "off the village");
+                    Check.that(hold == null || !s.find.great() && s.away(hold.x(), hold.z()) >= 70.0, who + "off the stronghold, that is its island's great one");
+                    int low = Integer.MAX_VALUE;
+                    int high = Integer.MIN_VALUE;
+                    for (int x = s.x0; x <= s.x1; x += 5) {
+                        for (int z = s.z0; z <= s.z1; z += 5) {
+                            Check.that(IslandField.field(x, z, seed) > IslandField.COAST, who + "on dry land");
+                            low = Math.min(low, land.height(x, z));
+                            high = Math.max(high, land.height(x, z));
+                        }
+                    }
+                    Check.that(high - low <= s.find.rise + 6 && s.y >= low - 2 && s.y <= high + 2, who + "on level ground");
+                    for (OldWorld.Site o : sites) {
+                        Check.that(o == s || gap(o, s) >= OldWorld.LEAST_APART, who + "well away from " + o.find);
+                    }
+                    if (s.find.great()) {
+                        great++;
+                        double[] front = s.front(10.0);
+                        Check.that(Math.hypot(front[0] - is[0], front[1] - is[1]) > Math.hypot(s.midX() - is[0], s.midZ() - is[1]), who + "looks out to sea");
+                    } else {
+                        n[2]++;
+                    }
+                }
+                n[1] += great;
+                n[3] += great == 0 && hold == null ? 1 : 0;
+                Check.that(great <= 1 && sites.size() <= 2, "one great find on an island and one small one, no more");
+                Check.that(OldWorld.text(sites).equals(OldWorld.text(OldWorld.plan(is, seed, land))), "the same island twice");
+                n[4] += sites.stream().anyMatch(s -> OldWorld.meant(is, seed, s.find)) ? 1 : 0;
+                if (!sites.isEmpty()) {
+                    OldWorld.Site gone = sites.get(0);
+                    gone.state = OldWorld.NEVER;
+                    OldWorld.Site other = OldWorld.anew(is, seed, land, sites, gone.find);
+                    Check.that(other == null || other.find == gone.find && other.away(gone.midX(), gone.midZ()) > 5.0, "somebody's ground given up for other ground");
+                    gone.state = OldWorld.STANDS;
+                    Check.that(OldWorld.anew(is, seed, land, sites, gone.find) == null, "what stands does not move");
+                }
+            }
+        });
+        System.out.println("  " + n[0] + " islands: " + n[1] + " great finds, " + n[2] + " small ones, " + n[3] + " islands without a great one, " + n[4] + " with what they were meant to have, " + by.size() + " kinds");
         if (Boolean.getBoolean("ruins.why")) {
             System.out.println("  " + by);
         }
-        Check.that(islands >= 12 && bare <= islands / 12, "hardly an island without its finds");
-        Check.that(out == great, "every great find looks out to sea (" + out + " of " + great + ")");
+        Check.that(n[0] >= 60 && n[3] <= n[0] / 12, "hardly an island without its great find");
+        Check.that(n[2] > n[0] / 4 && n[2] < n[0] * 3 / 4, "a small find on some islands only");
         Check.that(by.size() == Find.values().length, "every find is somewhere (" + by.size() + ")");
+    }
+
+    private static double gap(OldWorld.Site a, OldWorld.Site b) {
+        return Math.hypot(Math.max(0, Math.max(a.x0 - b.x1, b.x0 - a.x1)), Math.max(0, Math.max(a.z0 - b.z1, b.z0 - a.z1)));
+    }
+
+    /** An island saved when it was given a dozen finds: what it keeps, what goes, what is forgotten. */
+    static void thinned() {
+        Random r = new Random(77);
+        int taken = 0;
+        Find[] kinds = Find.values();
+        for (int k = 0; k < 4000; k++) {
+            List<OldWorld.Site> all = new ArrayList<>();
+            int many = 1 + r.nextInt(12);
+            for (int i = 0; i < many; i++) {
+                int x = r.nextInt(700) - 350;
+                int z = r.nextInt(700) - 350;
+                all.add(new OldWorld.Site(kinds[r.nextInt(kinds.length)], r.nextLong(), x, 70, z, 0, new int[] {x, z, x + 30, z + 30}, r.nextInt(4)));
+            }
+            double[] is = {0.0, 0.0, 400.0, 1.0, 1.0, 1.0, k % 60, k / 60};
+            boolean hold = Strongholds.on(0.0, 0.0, 5L + k) != null;
+            List<OldWorld.Site> left = OldWorld.thinned(is, 5L + k, all);
+            int great = 0;
+            int small = 0;
+            for (OldWorld.Site s : left) {
+                if (s.state == OldWorld.GOES) {
+                    taken++;
+                    Check.that(all.stream().anyMatch(o -> o.seed == s.seed && (o.state == OldWorld.STANDS || o.state == OldWorld.RISES)), "only what stands is taken away");
+                } else if (s.state != OldWorld.NEVER) {
+                    great += s.find.great() ? 1 : 0;
+                    small += s.find.great() ? 0 : 1;
+                }
+            }
+            Check.that(great <= (hold ? 0 : 1) && small <= 1, "one great one and one small one are left");
+            for (OldWorld.Site s : all) {
+                Check.that(s.state != OldWorld.STANDS || left.stream().anyMatch(o -> o.seed == s.seed), "what stands is never forgotten: kept or taken away");
+            }
+            boolean vault = all.stream().anyMatch(s -> s.find.vault() && s.state == OldWorld.STANDS);
+            Check.that(!vault || hold || left.stream().anyMatch(s -> s.find.vault() && s.state == OldWorld.STANDS), "a vault that stands comes before anything");
+            Check.that(OldWorld.read(OldWorld.text(left)).size() == left.size(), "saved as it is");
+            List<OldWorld.Site> twice = OldWorld.thinned(is, 5L + k, left);
+            Check.that(OldWorld.text(twice).equals(OldWorld.text(left)), "gone through once, nothing more goes");
+        }
+        Check.that(taken > 4000, "much is taken away (" + taken + ")");
     }
 
     static void saved() {
@@ -573,6 +955,14 @@ public final class RuinTests {
         String server = Files.readString(new File("src/main/java/com/hexhaki/piece/server/RuinServer.java").toPath());
         Check.that(server.contains("System.nanoTime() + A_TICK") && server.contains("Thread.MIN_PRIORITY"), "a share of a tick and no more, the rest on a thread of its own");
         Check.that(!server.contains("m_46749_"), "no chunk is waited for");
+        // its ways through: an island gone through once, what goes, what lay in its chests, what somebody built
+        for (String must : new String[] {"OldWorld.thinned(", "saved.thin.add(one.getKey())", "Groundwork.What.CLEARED", "Groundwork.foreign(", "work.theirs > 0", "stays(level, work)", "emptied(level, work, of)", "HangingEntity.class", "OldWorld.greatOne("}) {
+            Check.that(server.contains(must), "the server does it: " + must);
+        }
+        String empties = server.substring(server.indexOf("private static boolean emptied("), server.indexOf("private static List<BlockPos> spots("));
+        Check.that(empties.indexOf("chest.m_6836_(i, in.get(") > 0 && empties.indexOf("chest.m_6836_(i, in.get(") < empties.indexOf("ItemStack.f_41583_"), "nothing is taken out before it lies elsewhere");
+        String plot = Files.readString(new File("src/main/java/com/hexhaki/piece/server/LandPlot.java").toPath());
+        Check.that(plot.split("m_8055_\\(", -1).length == 3 && plot.split("this.known\\(x, z\\)", -1).length >= 4, "no block is asked for in a chunk that is not there");
         Check.that(Files.readString(new File("src/main/java/com/hexhaki/piece/server/TreasureServer.java").toPath()).contains("RuinServer.covers"), "no treasure under a find");
         Check.that(Files.readString(new File("src/main/java/com/hexhaki/piece/server/PieceCommands.java").toPath()).contains("RuinServer.go("), "a command goes to one");
         for (String tag : new String[] {"wild", "trunks", "grown", "under"}) {

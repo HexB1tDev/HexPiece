@@ -416,6 +416,7 @@ m_178520_ (I)Lts;
 m_179683_ ()Z
 m_179684_ ()Z
 m_186069_ ()Z
+m_18695_ ()Z
 m_188499_ ()Z
 m_188500_ ()D
 m_188501_ ()F
@@ -1039,6 +1040,7 @@ m_6907_ ()Ljava/util/List;
 m_6915_ ()V
 m_6921_ ()Leed;
 m_6924_ (Ldhk$a;II)I
+m_6933_ (Lgu;Ldcb;II)Z
 m_6972_ (Lbgl;)Lbfk;
 m_6973_ (Lbfj;FFFFF)V
 m_6973_ (Lbfz;FFFFF)V
@@ -1215,6 +1217,7 @@ m_7731_ (Lgu;Ldcb;I)Z
 m_77375_ (I)Ldxr;
 m_77398_ ()I
 m_77403_ ()Z
+m_7740_ (Lgu;ZLbfj;I)Z
 m_7745_ (Lacq;)Ljava/lang/Object;
 m_7755_ ()Lsw;
 m_77762_ ()V

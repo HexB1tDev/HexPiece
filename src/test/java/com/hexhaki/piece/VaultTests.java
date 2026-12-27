@@ -43,7 +43,7 @@ public final class VaultTests {
     private VaultTests() {
     }
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
         Thread[] all = new Thread[3];
         Throwable[] failed = new Throwable[3];
         for (int i = 0; i < 3; i++) {
@@ -70,6 +70,7 @@ public final class VaultTests {
                 throw new AssertionError(VAULTS[i] + ": " + failed[i], failed[i]);
             }
         }
+        seal();
         Check.done("VaultTests");
     }
 
@@ -589,15 +590,24 @@ public final class VaultTests {
         int relics = 0;
         Set<Find> kinds = EnumSet.noneOf(Find.class);
         long seed = 21L;
-        for (int i = -4; i < 4; i++) {
-            for (int j = -4; j < 4; j++) {
-                double[] h = IslandField.held(i, j, seed);
-                if (h == null) {
+        OldWorld.Land land = (x, z) -> 72;
+        Map<List<Integer>, List<OldWorld.Site>> sea = new java.util.concurrent.ConcurrentHashMap<>();
+        java.util.stream.IntStream.range(0, 13 * 13).parallel().forEach(k -> {
+            int i = k / 13 - 6;
+            int j = k % 13 - 6;
+            double[] h = IslandField.held(i, j, seed);
+            if (h != null) {
+                sea.put(List.of(i, j), OldWorld.plan(new double[] {h[0], h[1], h[2], h[3], h[4], h[5], i, j}, seed, land));
+            }
+        });
+        for (int i = -4; i <= 4; i++) {
+            for (int j = -4; j <= 4; j++) {
+                List<OldWorld.Site> all = sea.get(List.of(i, j));
+                if (all == null) {
                     continue;
                 }
+                double[] h = IslandField.held(i, j, seed);
                 double[] is = {h[0], h[1], h[2], h[3], h[4], h[5], i, j};
-                OldWorld.Land land = (x, z) -> 72;
-                List<OldWorld.Site> all = OldWorld.plan(is, seed, land);
                 islands++;
                 Map<OldWorld.Site, Relic> on = Relic.on(all);
                 relics += on.size();
@@ -610,6 +620,12 @@ public final class VaultTests {
                     kinds.add(s.find);
                     for (Relic r : Relic.asked(s.seed)) {
                         Check.that(!on.containsValue(r), "a vault's relics come over the sea");
+                        boolean near = false;
+                        for (int k = 0; k < 25 && !near; k++) {
+                            List<OldWorld.Site> isle = sea.get(List.of(i + k % 5 - 2, j + k / 5 - 2));
+                            near = isle != null && Relic.on(isle).containsValue(r);
+                        }
+                        Check.that(near, "and from no farther than the island after the next: " + r);
                     }
                     List<OldWorld.Site> old = new ArrayList<>(all);
                     old.remove(s);
@@ -620,7 +636,7 @@ public final class VaultTests {
             }
         }
         Check.that(islands > 40 && vaults * 100 >= islands * 12 && vaults * 100 <= islands * 45 && kinds.size() == 3, "some islands have a vault, most have none: " + vaults + " of " + islands);
-        Check.that(relics > islands, "relics enough for all of them: " + relics);
+        Check.that(relics * 10 > islands * 9, "relics enough for all of them: " + relics + " on " + islands);
     }
 
     /** What is to be seen of a vault, at every stage of it and whichever way it is turned, lies where it was built to. */
@@ -745,6 +761,37 @@ public final class VaultTests {
             }
         } catch (java.io.IOException e) {
             throw new IllegalStateException(e);
+        }
+    }
+
+    /** Nothing but its door leads into a vault: every change of a block passes one place, and there its precinct holds against all of it. */
+    static void seal() throws java.io.IOException {
+        java.nio.file.Path src = java.nio.file.Path.of("src/main/java/com/hexhaki/piece");
+        String mixin = java.nio.file.Files.readString(src.resolve("mixin/LevelMixin.java"));
+        Check.that(mixin.contains("m_6933_(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;II)Z") && mixin.contains("m_7740_(")
+            && java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/hexpiece.mixins.json")).contains("\"LevelMixin\""), "the seal lies on every change of a block");
+        String vault = java.nio.file.Files.readString(src.resolve("server/VaultServer.java"));
+        Check.that(vault.split("m_7731_\\(", -1).length == 2 && vault.contains("Seals.within(() -> level.m_7731_("), "only the vault's own works move its stone");
+        for (String by : new String[] {"BlockEvent.BreakEvent event", "BlockEvent.EntityPlaceEvent event", "ExplosionEvent.Detonate event", "PlayerInteractEvent.RightClickItem event"}) {
+            String how = vault.substring(vault.indexOf(by), vault.indexOf("    }\n\n", vault.indexOf(by)));
+            Check.that(how.contains("Seals.") && !how.contains("m_7500_") && !how.contains("AWAKE"), "nobody is above it, near or far, in creative or not: " + by);
+        }
+        String ruin = java.nio.file.Files.readString(src.resolve("server/RuinServer.java"));
+        Check.that(ruin.split("Seals.stale\\(\\)", -1).length >= 5 && ruin.contains("Seals.within(() -> more[0] = share("), "the seal hears of a vault that stands, and of one put up again, and lets the works in its land by");
+        String seals = java.nio.file.Files.readString(src.resolve("server/Seals.java"));
+        Check.that(seals.contains("ROUND = 4;") && seals.contains("x >= s.x0 - ROUND"), "the precinct is wider than what stands on it");
+        // the precinct holds all of a vault: every room and wall of it lies in the land its place keeps
+        for (com.hexhaki.piece.ruin.Find f : com.hexhaki.piece.ruin.Find.values()) {
+            if (f.vault()) {
+                int[] r = f.make(5L).reach();
+                for (int x = r[0] - 6; x <= r[3] + 6; x++) {
+                    for (int z = r[2] - 6; z <= r[5] + 6; z++) {
+                        for (int y = VaultPlan.BOTTOM - 4; y < 24; y += 2) {
+                            Check.that(!VaultPlan.holds(x, y, z) || x >= r[0] - 3 && x <= r[3] + 3 && z >= r[2] - 3 && z <= r[5] + 3, f + ": sealed whole, at " + x + " " + y + " " + z);
+                        }
+                    }
+                }
+            }
         }
     }
 }

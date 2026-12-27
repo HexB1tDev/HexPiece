@@ -154,10 +154,10 @@ public final class QuestBook {
             List.of(Objective.distinct(Deed.ISLAND, "", 60, "Islands explored")), Reward.of(50000, 1600).titled("Worldwalker"));
         lt("lt_ruins_5", "Old Stones", "Find five kinds of places the old world left on the islands.", Category.EXPLORATION,
             List.of(Objective.distinct(Deed.RUIN, "", 5, "Kinds of places found")), Reward.of(3000, 200).titled("Ruin Hunter"));
-        lt("lt_ruins_20", "The World Before", "Find twenty kinds of places the old world left on the islands.", Category.EXPLORATION,
-            List.of(Objective.distinct(Deed.RUIN, "", 20, "Kinds of places found")), Reward.of(24000, 1200).titled("Keeper of Old Stones"));
-        lt("lt_ruins_all", "Everything They Left", "Find every kind of place the old world left on the islands.", Category.EXPLORATION,
-            List.of(Objective.distinct(Deed.RUIN, "", com.hexhaki.piece.ruin.Find.values().length, "Kinds of places found")),
+        lt("lt_ruins_20", "The World Before", "Find fifteen kinds of places the old world left on the islands.", Category.EXPLORATION,
+            List.of(Objective.distinct(Deed.RUIN, "", 15, "Kinds of places found")), Reward.of(24000, 1200).titled("Keeper of Old Stones"));
+        lt("lt_ruins_all", "Everything They Left", "Find thirty kinds of places the old world left on the islands.", Category.EXPLORATION,
+            List.of(Objective.distinct(Deed.RUIN, "", 30, "Kinds of places found")),
             Reward.of(100000, 1600).titled("Heir of the Old World"));
         lt("lt_relic_1", "Left on a Stone", "Take a relic of the old world from its stone.", Category.EXPLORATION,
             List.of(Objective.of(Deed.RELIC, "", 1, "Relic taken")), Reward.of(3000, 200).titled("Light Fingers"));

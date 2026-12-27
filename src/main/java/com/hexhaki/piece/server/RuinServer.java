@@ -16,11 +16,14 @@ import com.hexhaki.piece.island.Chart;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CAlert;
 import com.hexhaki.piece.network.S2CFinds;
-import com.hexhaki.piece.ruin.Bed;
 import com.hexhaki.piece.ruin.Carving;
 import com.hexhaki.piece.ruin.Find;
+import com.hexhaki.piece.ruin.Groundwork;
 import com.hexhaki.piece.ruin.OldWorld;
+import com.hexhaki.piece.ruin.Plot;
 import com.hexhaki.piece.ruin.RuinLoot;
+import com.hexhaki.piece.ruin.Surroundings;
+import com.hexhaki.piece.ruin.Woods;
 import com.hexhaki.piece.treasure.BuriedChest;
 import com.hexhaki.piece.treasure.FruitLedger;
 import com.hexhaki.piece.ui.AlertView;
@@ -30,6 +33,8 @@ import com.hexhaki.piece.world.Islands;
 import com.hexhaki.piece.world.Shores;
 import com.hexhaki.piece.world.VillageGround;
 import java.util.ArrayList;
+import java.util.Base64;
+import java.util.BitSet;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -44,14 +49,14 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.TagKey;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.decoration.HangingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -73,8 +78,10 @@ import net.minecraftforge.registries.ForgeRegistries;
 /**
  * The old world set into the land. As a player comes near an island, new or explored long ago, its finds are worked out (ruin/OldWorld) and
  * carved (ruin/Carving) on a thread of their own, and put up one after another as soon as all of their ground is loaded: on ground nobody has
- * been near yet at once, elsewhere only where nobody has touched it, far off or out of everyone's sight. The server's own thread gives them
- * {@link #A_TICK} a tick and no more. What stands, and who has found it, is kept with the world.
+ * been near yet at once, elsewhere only where nobody has touched it, far off or out of everyone's sight. The land runs over into them
+ * (ruin/Groundwork); round those that have stood for long it is made to once. An island that was given more of them than it now is keeps one
+ * great one and one small one, and where the others stood the land is put back, unless somebody has built there. The server's own thread gives
+ * all this {@link #A_TICK} a tick and no more. What stands, and who has found it, is kept with the world.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class RuinServer {
@@ -91,23 +98,19 @@ public final class RuinServer {
     static final double CLEAR_YOUNG = 14.0;
     static final double CLEAR_SEEN = 96.0;
     static final double CLEAR_UNSEEN = 22.0;
-    /** How far round a find's land it must be untouched. */
-    static final int MARGIN = 16;
+    /** The same for what is done to the land round one that stands, or where one stood. */
+    static final double CLEAR_YARD = 34.0;
+    /** How far round a find's land it must be untouched, and is worked. */
+    static final int MARGIN = Carving.YARD;
+    /** The ground this near a buried treasure, or somebody's torch, stays as it is. */
+    private static final double TREASURE = 3.5;
     /** Of nobody's ground, the share of columns that may be other than plain ground (a boulder, a mod's own oddity). */
     static final double ODD = 0.03;
     /** How near a great find and a small one is found. */
     static final double FOUND_GREAT = 30.0;
     static final double FOUND_SMALL = 9.0;
     /** How many cells of islands about a player are gone through for one find. */
-    static final int SEARCH = 4;
-    /** Set without a word to the blocks beside it. */
-    private static final int QUIET = 2 | 16;
-    private static final TagKey<Block> GROUND = tag("under");
-    private static final TagKey<Block> GROWN = tag("grown");
-    /** What a land may have of itself that is neither ground nor plant: a boulder, ice, a mod's own stones. */
-    private static final TagKey<Block> WILD = tag("wild");
-    private static final TagKey<Block> LOGS = tag("trunks");
-
+    static final int SEARCH = 6;
     private static final Map<Long, CompletableFuture<List<OldWorld.Site>>> PLANS = WorldMemory.of(new HashMap<>());
     private static final List<Work> WORK = WorldMemory.of(new ArrayList<>());
     private static final List<Moved> MOVED = WorldMemory.of(new ArrayList<>());
@@ -127,6 +130,12 @@ public final class RuinServer {
         final Map<Long, List<OldWorld.Site>> islands = new HashMap<>();
         /** The islands that have been asked for a vault; those worked out before there were any are asked once more. */
         final Set<Long> vaulted = new HashSet<>();
+        /** The islands that have no more finds than an island is to have: those worked out when there were more are gone through once. */
+        final Set<Long> thin = new HashSet<>();
+        /** The finds whose land has been worked, "island find": it is left as it is from then on. */
+        final Set<String> round = new HashSet<>();
+        /** Of what has been begun, the columns that are done, and those of them where nothing grows any more. */
+        final Map<String, BitSet[]> progress = new HashMap<>();
         /** What each player has found: "island find". */
         final Map<UUID, Set<String>> found = new HashMap<>();
 
@@ -139,6 +148,21 @@ public final class RuinServer {
             for (String one : tag.m_128461_("Vaulted").split(" ")) {
                 if (!one.isEmpty()) {
                     saved.vaulted.add(Long.parseLong(one));
+                }
+            }
+            for (String one : tag.m_128461_("Thin").split(" ")) {
+                if (!one.isEmpty()) {
+                    saved.thin.add(Long.parseLong(one));
+                }
+            }
+            for (String one : tag.m_128461_("Round").split(";")) {
+                if (!one.isEmpty()) {
+                    saved.round.add(one);
+                }
+            }
+            for (String one : tag.m_128461_("Begun").split(";")) {
+                if (!one.isEmpty()) {
+                    saved.progress.put(one, new BitSet[] {bits(tag.m_128461_("Done " + one)), bits(tag.m_128461_("Bared " + one))});
                 }
             }
             int m = tag.m_128451_("Finders");
@@ -166,6 +190,15 @@ public final class RuinServer {
             StringBuilder asked = new StringBuilder();
             this.vaulted.forEach(one -> asked.append(one).append(' '));
             tag.m_128359_("Vaulted", asked.toString());
+            StringBuilder few = new StringBuilder();
+            this.thin.forEach(one -> few.append(one).append(' '));
+            tag.m_128359_("Thin", few.toString());
+            tag.m_128359_("Round", String.join(";", this.round));
+            tag.m_128359_("Begun", String.join(";", this.progress.keySet()));
+            this.progress.forEach((one, of) -> {
+                tag.m_128359_("Done " + one, text(of[0]));
+                tag.m_128359_("Bared " + one, text(of[1]));
+            });
             int k = 0;
             for (Map.Entry<UUID, Set<String>> one : this.found.entrySet()) {
                 tag.m_128362_("Finder" + k, one.getKey());
@@ -177,33 +210,57 @@ public final class RuinServer {
         }
     }
 
-    /** A find being put up. */
+    private static String text(BitSet of) {
+        return Base64.getEncoder().encodeToString(of.toByteArray());
+    }
+
+    private static BitSet bits(String text) {
+        try {
+            return BitSet.valueOf(Base64.getDecoder().decode(text));
+        } catch (IllegalArgumentException other) {
+            return new BitSet(); // cut short: begun anew
+        }
+    }
+
+    /** A find being put up, blended into its land, or taken down. */
     private static final class Work {
+        final Groundwork.What what;
         final long island;
         OldWorld.Site site;
         final boolean young;
         final CompletableFuture<Carving> carving;
-        /** The columns gone through: of its ground and its margin as it is looked over, then of what is changed. */
+        final CompletableFuture<Groundwork.Lie> lie;
+        final LandPlot plot;
+        /** Some of it stands already, or all of it. */
+        final boolean stands;
+        /** First its land is looked over, then the find itself for what is somebody's (only one that goes), then each column is done, then the trees are planted. */
+        int phase = LOOKS;
         int[][] columns;
         int at;
-        boolean looked;
-        /** Begun before the world was last closed: some of it stands already. */
-        boolean again;
-        int odd;
-        /** Something no land has of itself: somebody's. */
-        boolean made;
+        Surroundings<BlockState> land;
+        Groundwork<BlockState> ground;
         final List<Integer> levels = new ArrayList<>();
-        BlockState turf;
-        BlockState soil;
-        final List<BlockPos> stores = new ArrayList<>();
+        int theirs;
+        /** Where treasure lies in the ground round it, and torches stand on it. */
+        final List<double[]> treasure = new ArrayList<>();
 
-        Work(long island, OldWorld.Site site, boolean young) {
+        Work(ServerLevel level, Groundwork.What what, long island, OldWorld.Site site, boolean young) {
+            this.what = what;
             this.island = island;
             this.site = site;
             this.young = young;
+            this.stands = site.state != OldWorld.WAITS;
+            this.plot = new LandPlot(level);
             this.carving = aside(() -> site.find.carve(site.seed), "a find carved");
+            OldWorld.Land made = land(level);
+            this.lie = what == Groundwork.What.CLEARED ? aside(() -> Groundwork.Lie.of(made, site), "the lie of the land") : CompletableFuture.completedFuture(null);
         }
     }
+
+    private static final int LOOKS = 0;
+    private static final int ASKS = 1;
+    private static final int WORKS = 2;
+    private static final int PLANTS = 3;
 
     /** A find whose ground was somebody's, looking for another. */
     private static final class Moved {
@@ -229,10 +286,6 @@ public final class RuinServer {
     }
 
     private RuinServer() {
-    }
-
-    private static TagKey<Block> tag(String name) {
-        return TagKey.m_203882_(Registries.f_256747_, new ResourceLocation("hexhaki", "growth/" + name));
     }
 
     private static Saved saved(ServerLevel any) {
@@ -299,6 +352,7 @@ public final class RuinServer {
             if (sites != null) {
                 saved.islands.put(one.getKey(), sites);
                 saved.vaulted.add(one.getKey());
+                saved.thin.add(one.getKey());
                 saved.m_77762_();
             }
             return sites != null;
@@ -308,6 +362,9 @@ public final class RuinServer {
     /** The island of cell (i, j) worked out if it is not yet. */
     private static void ask(ServerLevel level, Saved saved, int i, int j) {
         long island = Islands.of(i, j);
+        if (saved.islands.containsKey(island)) {
+            thin(level, saved, island);
+        }
         if (saved.islands.containsKey(island)) {
             later(level, saved, island);
             return;
@@ -324,12 +381,35 @@ public final class RuinServer {
         PLANS.put(island, aside(() -> OldWorld.plan(is, seed, land), "an island worked out"));
     }
 
-    /** An island worked out before there were vaults looks for ground for one, once. */
+    /** An island that was given more finds than an island now is keeps one great one and one small one; one where nothing stands yet is worked out anew. */
+    private static void thin(ServerLevel level, Saved saved, long island) {
+        if (saved.thin.contains(island) || WORK.stream().anyMatch(w -> w.island == island) || MOVED.stream().anyMatch(m -> m.island == island)) {
+            return;
+        }
+        saved.thin.add(island);
+        saved.m_77762_();
+        List<OldWorld.Site> all = saved.islands.get(island);
+        if (all.stream().noneMatch(s -> s.state == OldWorld.STANDS || s.state == OldWorld.RISES || s.state == OldWorld.GOES)) {
+            saved.islands.remove(island);
+            saved.vaulted.remove(island);
+            return;
+        }
+        double[] is = island((int) (island >> 32), (int) island, level.m_7328_());
+        if (is != null) {
+            saved.islands.put(island, OldWorld.thinned(is, level.m_7328_(), all));
+            Seals.stale();
+        }
+    }
+
+    /** An island worked out before there were vaults looks for ground for one, once, if nothing else great stands on it. */
     private static void later(ServerLevel level, Saved saved, long island) {
         if (!saved.vaulted.add(island)) {
             return;
         }
         saved.m_77762_();
+        if (OldWorld.greatOne(saved.islands.get(island))) {
+            return;
+        }
         long seed = level.m_7328_();
         double[] is = island((int) (island >> 32), (int) island, seed);
         if (is != null) {
@@ -364,30 +444,47 @@ public final class RuinServer {
         }
         long island = 0L;
         OldWorld.Site best = null;
-        double least = NEAR;
+        Groundwork.What what = null;
+        double least = Double.MAX_VALUE;
         boolean fresh = false;
         for (long one : about) {
             for (OldWorld.Site s : saved.islands.getOrDefault(one, List.of())) {
-                if (s.state != OldWorld.WAITS && s.state != OldWorld.RISES) {
+                Groundwork.What next = next(saved, one, s);
+                double near = next == null ? NEAR : nearest(level, s);
+                // what is to stand comes before what is done to the land of the others
+                double rank = near + (next == Groundwork.What.RAISED || next == Groundwork.What.OWN ? 0.0 : NEAR);
+                if (near >= NEAR || rank >= least || !loaded(level, s)) {
                     continue;
                 }
-                double near = nearest(level, s);
-                if (near >= least || !loaded(level, s)) {
-                    continue;
-                }
-                boolean young = young(level, s);
-                boolean clear = s.state == OldWorld.RISES || near >= (young || SENT.contains(key(one, s.find)) ? CLEAR_YOUNG : CLEAR_SEEN) || near >= CLEAR_UNSEEN && unseen(level, s);
-                if (clear && !held(level, s)) {
+                boolean raised = next == Groundwork.What.RAISED;
+                boolean young = raised && young(level, s);
+                boolean begun = next == Groundwork.What.CLEARED && saved.progress.containsKey(key(one, s.find));
+                boolean clear = s.state == OldWorld.RISES || begun && near >= CLEAR_UNSEEN || near >= (raised && (young || SENT.contains(key(one, s.find))) ? CLEAR_YOUNG : CLEAR_SEEN)
+                    || near >= (raised ? CLEAR_UNSEEN : CLEAR_YARD) && unseen(level, s);
+                if (clear && (next == Groundwork.What.ROUND || !held(level, s))) {
                     best = s;
                     island = one;
-                    least = near;
+                    what = next;
+                    least = rank;
                     fresh = young;
                 }
             }
         }
         if (best != null) {
-            WORK.add(new Work(island, best, fresh));
+            WORK.add(new Work(level, what, island, best, fresh));
         }
+    }
+
+    /** What is to be done about the find {@code s} next; null: nothing. */
+    private static Groundwork.What next(Saved saved, long island, OldWorld.Site s) {
+        boolean worked = saved.round.contains(key(island, s.find));
+        return switch (s.state) {
+            case OldWorld.WAITS -> Groundwork.What.RAISED;
+            case OldWorld.RISES -> worked ? Groundwork.What.OWN : Groundwork.What.RAISED;
+            case OldWorld.STANDS -> worked ? null : Groundwork.What.ROUND;
+            case OldWorld.GOES -> Groundwork.What.CLEARED;
+            default -> null;
+        };
     }
 
     private static String key(long island, Find find) {
@@ -458,50 +555,99 @@ public final class RuinServer {
         return true;
     }
 
-    // ------------------------------------------------------------------------------------------------------------------ putting it up
+    // ------------------------------------------------------------------------------------------------------------------ the work itself
     /** One tick's share of {@code work}; false once there is no more to do. */
     private static boolean step(ServerLevel level, Work work, long until) {
-        if (!work.carving.isDone()) {
+        if (!work.carving.isDone() || !work.lie.isDone()) {
             return true;
         }
         Carving of = work.carving.join();
-        if (of == null) {
-            work.site.state = OldWorld.NEVER; // reported already: not tried again and again
+        if (of == null || work.what == Groundwork.What.CLEARED && work.lie.join() == null) {
+            // reported already: not tried again and again
+            if (work.what == Groundwork.What.RAISED || work.what == Groundwork.What.OWN) {
+                work.site.state = OldWorld.NEVER;
+                Seals.stale();
+            } else {
+                stays(level, work);
+            }
             saved(level).m_77762_();
             return false;
         }
         if (!loaded(level, work.site)) {
-            return false; // its ground has gone again: begun anew another time
+            return false; // its ground has gone again: gone on with another time
         }
+        work.plot.fresh();
         if (work.columns == null) {
-            boolean begun = work.site.state == OldWorld.RISES;
-            work.looked = begun;
-            work.columns = begun ? order(level, work.site, Carving.YARD, 1) : order(level, work.site, MARGIN, 2);
-            work.again = begun;
-            if (!begun && taken(level, work.site, work.young)) {
+            if (work.what == Groundwork.What.RAISED && !work.stands && taken(level, work, of)) {
                 return refuse(level, work);
             }
+            if ((work.what == Groundwork.What.ROUND || work.what == Groundwork.What.CLEARED) && taken(level, work, of)) {
+                stays(level, work);
+                return false;
+            }
+            Woods.Mine mine = work.stands ? Groundwork.mine(work.plot, of, work.site) : (x, y, z) -> false;
+            // of work begun before, what is done is the find's own; else what its first works strewed is
+            BitSet done = saved(level).progress.getOrDefault(key(work.island, work.site.find), new BitSet[] {new BitSet()})[0];
+            Surroundings.Strewn strewn = (x, z, name) -> work.stands && (done.get(Groundwork.index(work.site, x, z)) || Groundwork.strewn(of, work.site, x, z, name));
+            work.land = new Surroundings<>(work.plot, mine, strewn, work.site.seed);
+            // where somebody may have built every column is looked at
+            work.columns = order(level, work.site, MARGIN, work.young ? 2 : 1);
         }
-        if (work.looked) {
-            spare(level, work.site);
+        boolean[] more = {true};
+        if (work.phase >= WORKS && work.site.find.vault()) {
+            Seals.within(() -> more[0] = share(level, work, of, until));
+        } else {
+            more[0] = share(level, work, of, until);
         }
-        while (work.at < work.columns.length) {
-            int[] c = work.columns[work.at++];
-            if (work.looked) {
-                raise(level, work, of, c[0], c[1]);
-            } else {
-                look(level, work, c[0], c[1]);
+        return more[0];
+    }
+
+    /** Column after column until the tick's share is used up; false once there is no more to do. */
+    private static boolean share(ServerLevel level, Work work, Carving of, long until) {
+        if (work.phase >= WORKS) {
+            spare(level, work);
+            saved(level).m_77762_();
+        }
+        while (work.phase == PLANTS) {
+            if (!work.ground.grow()) {
+                finish(level, work);
+                return false;
             }
             if (System.nanoTime() >= until) {
                 return true;
             }
         }
-        if (!work.looked) {
-            return begin(level, work);
+        while (work.at < work.columns.length) {
+            int[] c = work.columns[work.at++];
+            if (work.phase == LOOKS) {
+                look(work, of, c[0], c[1]);
+            } else if (work.phase == ASKS) {
+                work.theirs += Groundwork.foreign(work.plot, of, work.site, c[0], c[1]);
+            } else if (work.treasure.stream().noneMatch(t -> Math.hypot(t[0] - c[0] - 0.5, t[1] - c[1] - 0.5) < TREASURE)) {
+                work.ground.column(c[0], c[1]);
+                for (int[] store : work.ground.stores()) {
+                    fill(level, work.site, new BlockPos(store[0], store[1], store[2]));
+                }
+            }
+            if (System.nanoTime() >= until) {
+                return true;
+            }
         }
-        finish(level, work);
-        return false;
+        work.at = 0;
+        if (work.phase == LOOKS && work.what == Groundwork.What.CLEARED) {
+            work.phase = ASKS;
+            work.columns = order(level, work.site, CLEARED, 1);
+            return true;
+        }
+        if (work.phase == WORKS) {
+            work.phase = PLANTS;
+            return true;
+        }
+        return begin(level, work, of);
     }
+
+    /** How far round a find that goes its ground was worked, and is put back. */
+    private static final int CLEARED = 13;
 
     /** The columns of its land and {@code more} round it, every {@code step}th, chunk after chunk from the players' side. */
     private static int[][] order(ServerLevel level, OldWorld.Site s, int more, int step) {
@@ -527,16 +673,44 @@ public final class RuinServer {
         return out.toArray(new int[0][]);
     }
 
-    /** Whether somebody's chest, furnace or bed stands on its land or near it, or the town means to build there. */
-    private static boolean taken(ServerLevel level, OldWorld.Site s, boolean young) {
-        return TownGrowth.means(level, s.x0 - 4, s.z0 - 4, s.x1 + 4, s.z1 + 4) || !young && !chunks(level, s, chunk -> {
+    /** Whether somebody's chest, furnace or bed stands on its land or near it, or something hangs there, or the town means to build there. */
+    private static boolean taken(ServerLevel level, Work work, Carving of) {
+        OldWorld.Site s = work.site;
+        if (!work.stands && TownGrowth.means(level, s.x0 - 4, s.z0 - 4, s.x1 + 4, s.z1 + 4)) {
+            return true;
+        }
+        if (work.young) {
+            return false;
+        }
+        int more = work.what == Groundwork.What.CLEARED ? CLEARED : MARGIN;
+        AABB all = new AABB(s.x0 - more, s.y - 20.0, s.z0 - more, s.x1 + 1.0 + more, s.y + 80.0, s.z1 + 1.0 + more);
+        if (work.stands && (!level.m_45976_(HangingEntity.class, all).isEmpty() || !level.m_45976_(ArmorStand.class, all).isEmpty())) {
+            return true;
+        }
+        Woods.Mine mine = Groundwork.mine(work.plot, of, s);
+        int low = s.y + Math.min(-12, s.find.vault() ? s.find.deep() : 0);
+        return !chunks(level, s, chunk -> {
             for (BlockPos at : chunk.m_62954_().keySet()) {
-                if (at.m_123342_() > s.y + Math.min(-12, s.find.vault() ? s.find.deep() : 0) && at.m_123341_() >= s.x0 - MARGIN && at.m_123341_() <= s.x1 + MARGIN && at.m_123343_() >= s.z0 - MARGIN && at.m_123343_() <= s.z1 + MARGIN && !level.m_8055_(at).m_204336_(GROWN)) {
+                int x = at.m_123341_();
+                int y = at.m_123342_();
+                int z = at.m_123343_();
+                if (y > low && x >= s.x0 - more && x <= s.x1 + more && z >= s.z0 - more && z <= s.z1 + more && !level.m_8055_(at).m_204336_(LandPlot.GROWN)
+                    && !(work.stands && (mine.test(x, y, z) || work.what == Groundwork.What.ROUND && !Groundwork.tells(work.what, true, of, s, x, z)))) {
                     return false;
                 }
             }
             return true;
         });
+    }
+
+    /** What stands is left as it is, its land too, from now on: somebody has built there. */
+    private static void stays(ServerLevel level, Work work) {
+        Saved saved = saved(level);
+        work.site.state = OldWorld.STANDS;
+        saved.round.add(key(work.island, work.site.find));
+        saved.progress.remove(key(work.island, work.site.find));
+        saved.m_77762_();
+        Seals.stale();
     }
 
     /** Its land is somebody's: it leaves that alone, and looks for other ground on the island. */
@@ -569,7 +743,7 @@ public final class RuinServer {
                 return false;
             }
             OldWorld.Site site = one.to.join();
-            if (site != null) {
+            if (site != null && saved.islands.getOrDefault(one.island, List.of()).stream().noneMatch(s -> s.find.great() == site.find.great() && s.state != OldWorld.NEVER && s.state != OldWorld.GOES)) {
                 saved.islands.computeIfPresent(one.island, (island, all) -> {
                     List<OldWorld.Site> next = new ArrayList<>(all);
                     next.add(site);
@@ -581,84 +755,70 @@ public final class RuinServer {
         });
     }
 
-    /** The level of the top block of the ground at (x, z), under whatever grows there and whatever water stands on it. */
-    private static int ground(ServerLevel level, int x, int z) {
-        return ground(level, x, z, y -> false);
-    }
-
-    /** The same, the levels {@code not} the ground's passed over too. */
-    private static int ground(ServerLevel level, int x, int z, java.util.function.IntPredicate not) {
-        int y = level.m_6924_(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
-        for (int k = 0; k < 110; k++, y--) {
-            BlockState s = level.m_8055_(new BlockPos(x, y, z));
-            if (!s.m_60795_() && !s.m_204336_(GROWN) && s.m_60819_().m_76178_() && !not.test(y)) {
-                break;
+    /** A column of the land looked over: how high it lies, what covers it and grows there, whether it is as nature made it. */
+    private static void look(Work work, Carving of, int x, int z) {
+        OldWorld.Site s = work.site;
+        if (Groundwork.tells(work.what, work.stands, of, s, x, z)) {
+            int y = work.land.look(x, z);
+            if (x >= s.x0 && x <= s.x1 && z >= s.z0 && z <= s.z1) {
+                work.levels.add(y);
             }
         }
-        return y;
     }
 
-    /** A column of its land looked over: how high it lies, and whether it is as nature made it. */
-    private static void look(ServerLevel level, Work work, int x, int z) {
-        int y = ground(level, x, z);
-        BlockState on = level.m_8055_(new BlockPos(x, y, z));
-        if (!on.m_204336_(GROUND)) {
-            work.odd++;
-            work.made |= !on.m_204336_(WILD);
-        }
-        work.made |= wall(level, x, y + 1, z, 1, 0) || wall(level, x, y + 1, z, 0, 1);
+    /** Its land looked over: given up, or begun on the level the land really has. False when there is no more to do. */
+    private static boolean begin(ServerLevel level, Work work, Carving of) {
         OldWorld.Site s = work.site;
-        if (x >= s.x0 && x <= s.x1 && z >= s.z0 && z <= s.z1) {
-            work.levels.add(y);
+        Saved saved = saved(level);
+        if (work.what == Groundwork.What.ROUND && work.land.made() > 0 || work.theirs > 0) {
+            stays(level, work);
+            return false;
         }
-    }
-
-    /** Whether logs stand three in a row and two high, one thick: no trunk does, a cabin's wall does. */
-    private static boolean wall(ServerLevel level, int x, int y, int z, int dx, int dz) {
-        for (int k = 0; k < 3; k++) {
-            if (!log(level, x + k * dx, y, z + k * dz) || !log(level, x + k * dx, y + 1, z + k * dz)) {
+        if (!work.stands) {
+            work.levels.sort(null);
+            int n = work.levels.size();
+            if (work.land.odd() > work.land.columns() * ODD || (work.land.made() > 0 || !work.land.torches().isEmpty()) && !work.young || n == 0 || work.levels.get(n - 1 - n / 50) - work.levels.get(n / 50) > s.find.rise + 9) {
+                return refuse(level, work);
+            }
+            if (nearest(level, s) < CLEAR_YOUNG * 0.5) {
+                return false; // somebody has walked in meanwhile: another time
+            }
+            OldWorld.Site now = s.at(work.levels.get(n / 2) + 1);
+            now.state = OldWorld.RISES;
+            saved.islands.computeIfPresent(work.island, (island, all) -> {
+                List<OldWorld.Site> next = new ArrayList<>(all);
+                next.replaceAll(o -> o == s ? now : o);
+                return next;
+            });
+            work.site = now;
+            out(level, work);
+        }
+        if (work.what == Groundwork.What.CLEARED) {
+            out(level, work);
+            if (!emptied(level, work, of)) {
+                stays(level, work);
                 return false;
             }
         }
-        return !log(level, x + dx + dz, y, z + dz + dx) && !log(level, x + dx - dz, y, z + dz - dx);
-    }
-
-    private static boolean log(ServerLevel level, int x, int y, int z) {
-        return level.m_8055_(new BlockPos(x, y, z)).m_204336_(LOGS);
-    }
-
-    /** Its land looked over: given up, or begun on the level the land really has. */
-    private static boolean begin(ServerLevel level, Work work) {
-        OldWorld.Site s = work.site;
-        work.levels.sort(null);
-        int n = work.levels.size();
-        if (work.odd > work.columns.length * ODD || work.made && !work.young || n == 0 || work.levels.get(n - 1 - n / 50) - work.levels.get(n / 50) > s.find.rise + 9) {
-            return refuse(level, work);
+        for (BuriedChest chest : level.m_45976_(BuriedChest.class, new AABB(s.x0 - MARGIN, s.y - 30.0, s.z0 - MARGIN, s.x1 + 1.0 + MARGIN, s.y + 60.0, s.z1 + 1.0 + MARGIN))) {
+            work.treasure.add(new double[] {chest.m_20185_(), chest.m_20189_()});
         }
-        if (nearest(level, s) < CLEAR_YOUNG * 0.5) {
-            return false; // somebody has walked in meanwhile: another time
+        if (work.what == Groundwork.What.ROUND) {
+            work.land.torches().forEach(t -> work.treasure.add(new double[] {t[0] + 0.5, t[1] + 0.5}));
         }
-        OldWorld.Site now = s.at(work.levels.get(n / 2) + 1);
-        now.state = OldWorld.RISES;
-        Saved saved = saved(level);
-        saved.islands.computeIfPresent(work.island, (island, all) -> {
-            List<OldWorld.Site> next = new ArrayList<>(all);
-            next.replaceAll(o -> o == s ? now : o);
-            return next;
-        });
+        BitSet[] so = saved.progress.computeIfAbsent(key(work.island, s.find), k -> new BitSet[] {new BitSet(), new BitSet()});
+        work.ground = new Groundwork<>(work.what, work.plot, of, work.site, work.land, work.lie.join(), work.stands, so[0], so[1]);
+        work.columns = order(level, work.site, MARGIN, 1);
+        work.phase = WORKS;
         saved.m_77762_();
-        work.site = now;
-        work.looked = true;
-        work.at = 0;
-        work.columns = order(level, now, Carving.YARD, 1);
-        out(level, now);
         return true;
     }
 
     /** Whoever stands on its land steps out before its front. */
-    private static void out(ServerLevel level, OldWorld.Site s) {
-        double[] out = s.front(4.0);
-        int y = ground(level, (int) Math.floor(out[0]), (int) Math.floor(out[1])) + 1;
+    private static void out(ServerLevel level, Work work) {
+        OldWorld.Site s = work.site;
+        double[] out = s.front(work.what == Groundwork.What.CLEARED ? CLEARED + 2.0 : 4.0);
+        int y = work.plot.ground((int) Math.floor(out[0]), (int) Math.floor(out[1])) + 1;
         AABB all = new AABB(s.x0, s.y - 20.0, s.z0, s.x1 + 1.0, s.y + 80.0, s.z1 + 1.0);
         for (LivingEntity one : level.m_45976_(LivingEntity.class, all)) {
             if (!(one instanceof ServerPlayer) && !BossGuard.immovable(one)) {
@@ -667,87 +827,90 @@ public final class RuinServer {
         }
     }
 
-    /** Whoever walks onto its land as it goes up neither falls hard nor is walled in. */
-    private static void spare(ServerLevel level, OldWorld.Site s) {
+    /** Whoever walks onto its land while it is worked neither falls hard nor is walled in nor buried. */
+    private static void spare(ServerLevel level, Work work) {
+        OldWorld.Site s = work.site;
         for (ServerPlayer p : level.m_6907_()) {
-            if (s.away(p.m_20185_(), p.m_20189_()) < 2.0) {
+            if (s.away(p.m_20185_(), p.m_20189_()) < MARGIN + 2.0) {
                 p.f_19789_ = 0.0F;
-                if (p.m_5830_() && !p.m_5833_()) {
-                    double[] out = s.front(4.0);
-                    p.m_6021_(out[0], ground(level, (int) Math.floor(out[0]), (int) Math.floor(out[1])) + 1, out[1]);
-                }
+            }
+        }
+        AABB all = new AABB(s.x0 - MARGIN, s.y - 30.0, s.z0 - MARGIN, s.x1 + 1.0 + MARGIN, s.y + 80.0, s.z1 + 1.0 + MARGIN);
+        for (LivingEntity one : level.m_45976_(LivingEntity.class, all)) {
+            if (one.m_5830_() && !one.m_5833_() && !BossGuard.immovable(one)) {
+                double[] to = s.away(one.m_20185_(), one.m_20189_()) < 2.0 && work.what != Groundwork.What.CLEARED ? s.front(4.0) : new double[] {one.m_20185_(), one.m_20189_()};
+                one.m_6021_(to[0], work.plot.ground((int) Math.floor(to[0]), (int) Math.floor(to[1])) + 1, to[1]);
             }
         }
     }
 
-    /** What covers the land and what lies under that, from the middle of it. */
-    private static void cover(ServerLevel level, Work work) {
-        if (work.turf != null) {
-            return;
-        }
+    /**
+     * What lies in the chests of a find that goes: gone with it where nobody has ever been; else put together in chests on the untouched ground
+     * beside it, and nothing is lost. False when there is no room for those: then it stays.
+     */
+    private static boolean emptied(ServerLevel level, Work work, Carving of) {
         OldWorld.Site s = work.site;
-        double[] at = s.front(6.0);
-        BlockState top = level.m_8055_(new BlockPos((int) Math.floor(at[0]), ground(level, (int) Math.floor(at[0]), (int) Math.floor(at[1])), (int) Math.floor(at[1])));
-        ResourceLocation id = ForgeRegistries.BLOCKS.getKey(top.m_60734_());
-        String name = id == null || !id.m_135827_().equals("minecraft") ? "" : id.m_135815_();
-        boolean sand = name.equals("sand") || name.equals("red_sand") || name.equals("gravel");
-        boolean earth = name.equals("grass_block") || name.equals("podzol") || name.equals("mycelium") || name.equals("snow_block");
-        work.turf = sand || earth ? top : state("minecraft:grass_block");
-        work.soil = state(name.equals("red_sand") ? "minecraft:red_sandstone" : sand ? "minecraft:sandstone" : "minecraft:dirt");
-    }
-
-    /** The column (x, z) as it is to be. */
-    private static void raise(ServerLevel level, Work work, Carving of, int x, int z) {
-        cover(level, work);
-        OldWorld.Site s = work.site;
-        int lx = OldWorld.backX(s.turn, x - s.x, z - s.z);
-        int lz = OldWorld.backZ(s.turn, x - s.x, z - s.z);
-        int ground = ground(level, x, z, y -> work.again && y >= s.y && own(level, of, s, lx, y, lz, x, z));
-        Bed bed = new Bed(of, lx, lz, ground - s.y);
-        if (!bed.touched()) {
-            return;
-        }
-        int over = level.m_6924_(Heightmap.Types.WORLD_SURFACE, x, z) - 1 - s.y;
-        BlockState air = net.minecraft.world.level.block.Blocks.f_50016_.m_49966_();
-        for (int y = bed.least(); y <= bed.most(over); y++) {
-            BlockPos at = new BlockPos(x, s.y + y, z);
-            String what = bed.at(y);
-            BlockState is = level.m_8055_(at);
-            BlockState to;
-            if (what.isEmpty()) {
-                if (!bed.firm(y) || !is.m_60795_() && is.m_60819_().m_76178_()) {
-                    continue;
+        String key = key(work.island, s.find);
+        boolean been = saved(level).found.values().stream().anyMatch(f -> f.contains(key));
+        List<Container> stores = new ArrayList<>();
+        List<ItemStack> in = new ArrayList<>();
+        chunks(level, s, chunk -> {
+            chunk.m_62954_().forEach((at, entity) -> {
+                if (entity instanceof Container store && s.away(at.m_123341_() + 0.5, at.m_123343_() + 0.5) < CLEARED && at.m_123342_() >= s.y + of.y0) {
+                    stores.add(store);
                 }
-                to = work.soil;
-            } else if (what.startsWith("#")) {
-                to = what.equals(Bed.AIR) ? air : what.equals(Bed.TURF) ? work.turf : work.soil;
-            } else {
-                to = state(what).m_60717_(turned(s.turn));
-                if (what.startsWith("minecraft:chest") || what.startsWith("minecraft:barrel")) {
-                    work.stores.add(at);
+            });
+            return true;
+        });
+        for (Container store : stores) {
+            for (int k = 0; k < store.m_6643_(); k++) {
+                if (!store.m_8020_(k).m_41619_()) {
+                    in.add(store.m_8020_(k).m_41777_());
                 }
             }
-            if (is != to) {
-                // a tree cut in half: its other leaves hear of it, and fall
-                level.m_7731_(at, to, is.m_204336_(TownGrowth.TREES) ? 2 : QUIET);
+        }
+        if (been && !in.isEmpty()) {
+            List<BlockPos> spots = spots(work, (in.size() + 26) / 27);
+            if (spots.isEmpty()) {
+                return false;
+            }
+            for (int k = 0; k < spots.size(); k++) {
+                level.m_7731_(spots.get(k), state("minecraft:chest").m_60717_(turned(s.turn + 2 & 3)), 3);
+                if (level.m_7702_(spots.get(k)) instanceof Container chest) {
+                    for (int i = 0; i < 27 && k * 27 + i < in.size(); i++) {
+                        chest.m_6836_(i, in.get(k * 27 + i));
+                    }
+                } else {
+                    return false;
+                }
             }
         }
-        String floor = bed.floor();
-        BlockPos top = new BlockPos(x, s.y + bed.want(), z);
-        if (!floor.isEmpty() && level.m_8055_(top).m_204336_(GROUND)) {
-            level.m_7731_(top, state(floor), QUIET);
+        for (Container store : stores) {
+            for (int k = 0; k < store.m_6643_(); k++) {
+                store.m_6836_(k, ItemStack.f_41583_);
+            }
         }
-        String plant = bed.plant();
-        BlockPos on = new BlockPos(x, s.y + bed.want() + 1, z);
-        if (!plant.isEmpty() && level.m_8055_(on).m_60795_() && (floor.isEmpty() || floor.endsWith("dirt")) && level.m_8055_(top).m_204336_(GROUND)) {
-            level.m_7731_(on, state(plant), QUIET);
-        }
+        return true;
     }
 
-    /** Whether (x, y, z) is the find's own already: not its ground. */
-    private static boolean own(ServerLevel level, Carving of, OldWorld.Site s, int lx, int y, int lz, int x, int z) {
-        String own = of.block(lx, y - s.y, lz);
-        return !own.isEmpty() && !own.startsWith("#") && level.m_8055_(new BlockPos(x, y, z)).m_60734_() == state(own).m_60734_();
+    /** {@code n} places for a chest beside its land, on ground that is not worked, no two of them touching; none if there are not so many. */
+    private static List<BlockPos> spots(Work work, int n) {
+        List<BlockPos> out = new ArrayList<>();
+        for (int side = 0; side < 4 && out.size() < n; side++) {
+            OldWorld.Site s = work.site;
+            double[] from = new OldWorld.Site(s.find, s.seed, s.x, s.y, s.z, s.turn + side & 3, new int[] {s.x0, s.z0, s.x1, s.z1}, s.state).front(CLEARED + 3.0);
+            for (int k = 0; k < 24 && out.size() < n; k++) {
+                int x = (int) Math.floor(from[0]) + (k % 6 - 3) * 2;
+                int z = (int) Math.floor(from[1]) + (k / 6 - 2) * 2;
+                int y = work.plot.ground(x, z);
+                int over = work.plot.kind(work.plot.at(x, y + 1, z));
+                if ((x < s.x0 - CLEARED - 1 || x > s.x1 + CLEARED + 1 || z < s.z0 - CLEARED - 1 || z > s.z1 + CLEARED + 1) && work.plot.known(x, z) && work.plot.kind(work.plot.at(x, y, z)) == Plot.GROUND && work.plot.kind(work.plot.at(x, y + 2, z)) == Plot.AIR
+                    && (over == Plot.AIR || over == Plot.PLANT || over == Plot.SNOW)) {
+                    out.add(new BlockPos(x, y + 1, z));
+                }
+            }
+        }
+        return out.size() < n ? List.of() : out;
     }
 
     static Rotation turned(int turn) {
@@ -777,23 +940,43 @@ public final class RuinServer {
         return to.isEmpty() ? state : state.m_61124_(property, to.get());
     }
 
-    /** It stands: its chests and barrels are filled. */
-    private static void finish(ServerLevel level, Work work) {
-        spare(level, work.site);
+    /** A chest or barrel of the find's has been set: it is filled. */
+    private static void fill(ServerLevel level, OldWorld.Site site, BlockPos at) {
         net.minecraft.util.RandomSource random = level.m_213780_();
-        for (BlockPos at : work.stores) {
-            if (level.m_7702_(at) instanceof Container store) {
-                boolean chest = ForgeRegistries.BLOCKS.getKey(level.m_8055_(at).m_60734_()).m_135815_().equals("chest");
-                List<ItemStack> in = com.hexhaki.piece.fleet.FloatingCrate.stacks(chest ? RuinLoot.chest(work.site.find, random::m_188503_) : RuinLoot.barrel(random::m_188503_));
-                List<Integer> slots = RuinLoot.slots(in.size(), store.m_6643_(), random::m_188503_);
-                for (int k = 0; k < slots.size(); k++) {
-                    store.m_6836_(slots.get(k), in.get(k));
-                }
+        if (level.m_7702_(at) instanceof Container store) {
+            boolean chest = ForgeRegistries.BLOCKS.getKey(level.m_8055_(at).m_60734_()).m_135815_().equals("chest");
+            List<ItemStack> in = com.hexhaki.piece.fleet.FloatingCrate.stacks(chest ? RuinLoot.chest(site.find, random::m_188503_) : RuinLoot.barrel(random::m_188503_));
+            List<Integer> slots = RuinLoot.slots(in.size(), store.m_6643_(), random::m_188503_);
+            for (int k = 0; k < slots.size(); k++) {
+                store.m_6836_(slots.get(k), in.get(k));
             }
         }
-        work.site.state = OldWorld.STANDS;
-        SENT.remove(key(work.island, work.site.find));
-        saved(level).m_77762_();
+    }
+
+    /** It stands, or the land lies again as it did before it. */
+    private static void finish(ServerLevel level, Work work) {
+        spare(level, work);
+        Saved saved = saved(level);
+        String key = key(work.island, work.site.find);
+        saved.progress.remove(key);
+        if (work.what == Groundwork.What.CLEARED) {
+            saved.islands.computeIfPresent(work.island, (island, all) -> {
+                List<OldWorld.Site> next = new ArrayList<>(all);
+                next.remove(work.site);
+                return next;
+            });
+            for (ServerPlayer p : level.m_7654_().m_6846_().m_11314_()) {
+                if (saved.found.getOrDefault(p.m_20148_(), Set.of()).contains(key)) {
+                    chart(saved, p); // no mark on a chart where nothing stands
+                }
+            }
+        } else {
+            work.site.state = OldWorld.STANDS;
+            saved.round.add(key);
+            SENT.remove(key);
+        }
+        Seals.stale();
+        saved.m_77762_();
     }
 
     /** A find that stands, its island, and the relic that lies there (null: none). */
@@ -811,6 +994,19 @@ public final class RuinServer {
                 if (s.state == OldWorld.STANDS && s.away(x, z) < reach) {
                     relics = relics == null ? Relic.on(all) : relics;
                     out.add(new Standing(shore.island(), s, relics.get(s)));
+                }
+            }
+        }
+        return out;
+    }
+
+    /** Every vault that stands, wherever. */
+    static List<OldWorld.Site> vaults(ServerLevel level) {
+        List<OldWorld.Site> out = new ArrayList<>();
+        for (List<OldWorld.Site> all : saved(level).islands.values()) {
+            for (OldWorld.Site s : all) {
+                if (s.find.vault() && s.state == OldWorld.STANDS) {
+                    out.add(s);
                 }
             }
         }
@@ -840,6 +1036,7 @@ public final class RuinServer {
     /** {@code site} is put up once more as it was made, its chests filled anew. */
     static void again(ServerLevel level, OldWorld.Site site) {
         site.state = OldWorld.RISES;
+        Seals.stale();
         saved(level).m_77762_();
     }
 
@@ -901,6 +1098,14 @@ public final class RuinServer {
             return;
         }
         Saved saved = saved(player.m_284548_());
+        chart(saved, player);
+        for (String kind : kinds(saved, player)) {
+            Quests.post(player, com.hexhaki.piece.quest.Deed.RUIN, kind, 1);
+        }
+    }
+
+    /** Every find the player has made that stands, for their chart. */
+    private static void chart(Saved saved, ServerPlayer player) {
         List<Chart.Place> all = new ArrayList<>();
         for (String one : saved.found.getOrDefault(player.m_20148_(), Set.of())) {
             int cut = one.indexOf(' ');
@@ -913,9 +1118,6 @@ public final class RuinServer {
             }
         }
         PieceNetwork.sendTo(player, new S2CFinds(true, all));
-        for (String kind : kinds(saved, player)) {
-            Quests.post(player, com.hexhaki.piece.quest.Deed.RUIN, kind, 1);
-        }
     }
 
     private static long number(String text) {
@@ -936,7 +1138,7 @@ public final class RuinServer {
                 near.addAll(saved(level).islands.getOrDefault(shore.island(), List.of()));
             }
         }
-        near.removeIf(s -> s.state == OldWorld.NEVER);
+        near.removeIf(s -> s.state == OldWorld.NEVER || s.state == OldWorld.GOES);
         near.sort(Comparator.comparingDouble(s -> s.away(player.m_20185_(), player.m_20189_())));
         List<String[]> out = new ArrayList<>();
         for (OldWorld.Site s : near.subList(0, Math.min(8, near.size()))) {
@@ -958,7 +1160,8 @@ public final class RuinServer {
             for (int j = cj - SEARCH; j <= cj + SEARCH; j++) {
                 double[] is = IslandField.held(i, j, seed);
                 if (is != null) {
-                    islands.add(new double[] {i, j, Math.hypot(is[0] - player.m_20185_(), is[1] - player.m_20189_())});
+                    // first those that are meant to have it, the nearest first
+                    islands.add(new double[] {i, j, Math.hypot(is[0] - player.m_20185_(), is[1] - player.m_20189_()) + (OldWorld.meant(island(i, j, seed), seed, find) ? 0.0 : 1.0E6)});
                 }
             }
         }
@@ -990,7 +1193,7 @@ public final class RuinServer {
                 return true;
             }
             for (OldWorld.Site s : sites) {
-                if (s.find == search.find && s.state != OldWorld.NEVER) {
+                if (s.find == search.find && s.state != OldWorld.NEVER && s.state != OldWorld.GOES) {
                     SENT.add(key(island, s.find));
                     send(level, player, s);
                     return false;
@@ -1007,7 +1210,7 @@ public final class RuinServer {
         for (double d = s.find.great() ? 34.0 : 18.0; d >= CLEAR_YOUNG + 2.0; d -= 4.0) {
             to = s.front(d);
             level.m_6325_((int) Math.floor(to[0]) >> 4, (int) Math.floor(to[1]) >> 4);
-            if (ground(level, (int) Math.floor(to[0]), (int) Math.floor(to[1])) >= level.m_5736_() - 1) {
+            if (new LandPlot(level).ground((int) Math.floor(to[0]), (int) Math.floor(to[1])) >= level.m_5736_() - 1) {
                 break;
             }
         }

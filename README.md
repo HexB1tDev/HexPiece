@@ -49,7 +49,8 @@ HexPiece is built on HexB1tDev's own HexHaki mod (mod id `hexhaki`) and grows it
 - **Ships**: build your own ship, choose her parts and colours, sail her with your crew, and fight other ships at sea.
 - **A world of islands**: European towns, Greek seaside villages, rivers and coasts spread across the sea.
 - **The old world**: 46 ancient places to find on the islands, from mountains carved into faces and the fallen statues of a laughing sun god
-  to stranded galleons, dark lighthouses and nameless graves, each named on the screen when it is found, with chests inside.
+  to stranded galleons, dark lighthouses and nameless graves, one great place and one small one an island at most, each grown into the land
+  it stands on, named on the screen when it is found, with chests inside.
 - **Vaults**: three great sealed vaults, opened with relics from other islands, each with three trials on the way down and a stone colossus at
   the bottom.
 - **A pirate's life**: a career of eight ranks, crews, bounties, wanted posters, Marines who hunt whoever breaks the law on an
@@ -440,7 +441,8 @@ of the six relics of the old world, and none of them ever lies on its own island
   eyes burn, and strike with all you have when it breaks to its knee with its heart bare.
 - **The hoard.** Everyone who had a hand in it gets a share of their own: Hexes, a named blade and a Magical Root, more in the farther seas.
   Kneel in the light of the hall to be carried out. Seven days later the vault seals itself, its chests full again and its door waiting.
-- Nothing can be broken, built or poured out in a vault, and nobody gets deeper than it has been opened.
+- Nothing can be broken, built or poured out in a vault, by any tool, explosion, cannon, ability or machine, and nobody gets deeper than it has
+  been opened.
 
 **The seas.** The world is three seas, rings round its middle, each a different colour on the Map. The East Blue is by far the biggest to
 sail across, with more than 250 islands:

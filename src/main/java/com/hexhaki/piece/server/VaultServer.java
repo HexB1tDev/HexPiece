@@ -91,7 +91,7 @@ public final class VaultServer {
     /** The ticks between two rings of an eye. */
     static final int RING = 6;
     private static final int QUIET = 2 | 16;
-    private static final long TOLD = 600L;
+    private static final long TOLD = 6000L;
 
     /** Something to be done in a vault at a time. */
     private record Due(long at, Runnable what) {
@@ -373,7 +373,7 @@ public final class VaultServer {
         BlockPos at = block(v.site, b.x(), b.y(), b.z());
         BlockState to = b.state().isEmpty() ? Blocks.f_50016_.m_49966_() : RuinServer.state(b.state()).m_60717_(RuinServer.turned(v.site.turn + b.turn() & 3));
         if (level.m_8055_(at) != to) {
-            level.m_7731_(at, to, QUIET);
+            Seals.within(() -> level.m_7731_(at, to, QUIET));
         }
     }
 
@@ -880,7 +880,7 @@ public final class VaultServer {
 
     @SubscribeEvent
     public static void broken(BlockEvent.BreakEvent event) {
-        if (!AWAKE.isEmpty() && event.getLevel() instanceof ServerLevel level && !event.getPlayer().m_7500_() && at(level, event.getPos()) != null) {
+        if (event.getLevel() instanceof ServerLevel level && Seals.refuses(level, event.getPos())) {
             event.setCanceled(true);
             told(event.getPlayer(), level.m_46467_());
         }
@@ -889,7 +889,7 @@ public final class VaultServer {
     @SubscribeEvent
     public static void placed(BlockEvent.EntityPlaceEvent event) {
         Entity by = event.getEntity();
-        if (!AWAKE.isEmpty() && event.getLevel() instanceof ServerLevel level && !(by instanceof Player p && p.m_7500_()) && at(level, event.getPos()) != null) {
+        if (event.getLevel() instanceof ServerLevel level && Seals.holds(level, event.getPos())) {
             event.setCanceled(true);
             if (by instanceof Player p) {
                 told(p, level.m_46467_());
@@ -904,8 +904,8 @@ public final class VaultServer {
     /** Nothing is poured out in a vault either. */
     @SubscribeEvent
     public static void poured(PlayerInteractEvent.RightClickItem event) {
-        if (!AWAKE.isEmpty() && event.getEntity() instanceof ServerPlayer p && !p.m_7500_() && p.m_9236_() instanceof ServerLevel level
-            && pours(p.m_21120_(event.getHand()).m_41720_().m_5524_()) && at(level, p.m_20183_()) != null) {
+        if (event.getEntity() instanceof ServerPlayer p && p.m_9236_() instanceof ServerLevel level
+            && pours(p.m_21120_(event.getHand()).m_41720_().m_5524_()) && Seals.holds(level, p.m_20183_())) {
             event.setCanceled(true);
             told(p, level.m_46467_());
         }
@@ -913,8 +913,8 @@ public final class VaultServer {
 
     @SubscribeEvent
     public static void blown(net.minecraftforge.event.level.ExplosionEvent.Detonate event) {
-        if (!AWAKE.isEmpty() && event.getLevel() instanceof ServerLevel level) {
-            event.getAffectedBlocks().removeIf(pos -> at(level, pos) != null);
+        if (event.getLevel() instanceof ServerLevel level) {
+            event.getAffectedBlocks().removeIf(pos -> Seals.holds(level, pos));
         }
     }
 
