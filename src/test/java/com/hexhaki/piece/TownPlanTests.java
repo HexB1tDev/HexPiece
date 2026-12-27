@@ -16,6 +16,8 @@ import com.hexhaki.piece.ruin.Plot;
 import com.hexhaki.piece.ruin.Surroundings;
 import com.hexhaki.piece.ruin.Weather;
 import com.hexhaki.piece.town.House;
+import com.hexhaki.piece.npc.SeaTalk;
+import com.hexhaki.piece.town.Folk;
 import com.hexhaki.piece.town.TownPlan;
 import com.hexhaki.piece.town.TownWork;
 import com.hexhaki.piece.town.Works;
@@ -320,6 +322,43 @@ public final class TownPlanTests {
         }
         if (chests < 30) {
             wrong.add(who + "only " + chests + " chests");
+        }
+        folk(w, p, who, been, wrong);
+    }
+
+    /** Everybody the town needs lives in it, stands on something with room for a head, and is walked up to. */
+    private static void folk(MadeLand w, TownPlan p, String who, BitSet been, List<String> wrong) {
+        List<Folk.One> all = Folk.of(p, TownWork.Keep.NONE);
+        java.util.Map<SeaTalk.Trade, Integer> many = new java.util.EnumMap<>(SeaTalk.Trade.class);
+        for (Folk.One o : all) {
+            many.merge(o.trade(), 1, Integer::sum);
+            boolean room = w.kind(w.at(o.x(), o.y(), o.z())) != Plot.MADE && w.kind(w.at(o.x(), o.y() + 1, o.z())) != Plot.MADE || w.at(o.x(), o.y(), o.z()).endsWith("_carpet");
+            int under = w.kind(w.at(o.x(), o.y() - 1, o.z()));
+            if (!room || under != Plot.MADE && under != Plot.GROUND && under != Plot.WILD) {
+                wrong.add(who + "no room for the " + o.trade() + " of the " + o.at() + " at " + o.x() + " " + o.y() + " " + o.z() + ": " + w.at(o.x(), o.y(), o.z()) + " on " + w.at(o.x(), o.y() - 1, o.z()));
+            }
+            boolean near = false;
+            for (int k = 0; k < 9; k++) {
+                int cell = o.y() - w.y0 + w.ny * (o.z() + k % 3 - 1 - w.z0 + w.nz * (o.x() + k / 3 - 1 - w.x0));
+                near |= been.get(cell) || w.kind(w.at(o.x(), o.y(), o.z())) == Plot.SNOW && been.get(cell + 1); // a layer of snow is walked on
+            }
+            if (!near) {
+                wrong.add(who + "nobody gets to the " + o.trade() + " of the " + o.at() + " at " + o.x() + " " + o.y() + " " + o.z());
+            }
+        }
+        for (SeaTalk.Trade t : new SeaTalk.Trade[] {SeaTalk.Trade.MAYOR, SeaTalk.Trade.NOBLE, SeaTalk.Trade.INNKEEPER, SeaTalk.Trade.COOK, SeaTalk.Trade.DOCTOR, SeaTalk.Trade.DEALER}) {
+            if (many.getOrDefault(t, 0) != 1) {
+                wrong.add(who + many.getOrDefault(t, 0) + " of the trade " + t);
+            }
+        }
+        if (many.getOrDefault(SeaTalk.Trade.MERCHANT, 0) != 2 || all.size() < 14 || all.size() > 30) {
+            wrong.add(who + many.getOrDefault(SeaTalk.Trade.MERCHANT, 0) + " merchants, " + all.size() + " people");
+        }
+        if (p.harbour != null && (many.getOrDefault(SeaTalk.Trade.SHIPWRIGHT, 0) != 1 || many.getOrDefault(SeaTalk.Trade.DOCKHAND, 0) == 0)) {
+            wrong.add(who + "nobody at the harbour's work: " + many);
+        }
+        if (all.stream().filter(Folk.One::within).count() < 6) {
+            wrong.add(who + "only " + all.stream().filter(Folk.One::within).count() + " of them within their houses: " + all.stream().filter(o -> !o.within()).map(o -> o.trade() + " " + o.at()).toList());
         }
     }
 }

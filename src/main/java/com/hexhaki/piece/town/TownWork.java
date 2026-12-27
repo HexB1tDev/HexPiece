@@ -55,6 +55,13 @@ public final class TownWork<S> {
         };
     }
 
+    /** What is left as it lies whatever the plan has there: somebody's own works, a find of the old world. */
+    public interface Keep {
+        Keep NONE = (x, z) -> false;
+
+        boolean test(int x, int z);
+    }
+
     /** How near a street or a wall no tree of the land's own is left standing. */
     private static final int TREE_OFF = 3;
     private static final int WATER = 62;
@@ -63,6 +70,7 @@ public final class TownWork<S> {
     private final TownPlan plan;
     private final Old old;
     private final Surroundings<S> land;
+    private final Keep keep;
     private final Weather sky;
     private final Woods<S> woods;
     private final Map<String, S> states = new HashMap<>();
@@ -72,13 +80,22 @@ public final class TownWork<S> {
 
     /** {@code land}: the land round it, looked over. */
     public TownWork(Plot<S> plot, TownPlan plan, Old old, Surroundings<S> land) {
+        this(plot, plan, old, land, land.weather(), Keep.NONE);
+    }
+
+    /** The same under {@code sky}, one for the whole town however little of the land has been looked over, and but for what it is to keep. */
+    public TownWork(Plot<S> plot, TownPlan plan, Old old, Surroundings<S> land, Weather sky, Keep keep) {
         this.plot = plot;
         this.plan = plan;
         this.old = old;
         this.land = land;
-        this.sky = land.weather();
+        this.sky = sky;
+        this.keep = keep;
         this.woods = new Woods<>(plot, this::mine);
         for (TownPlan.Lot l : plan.lots) {
+            if (kept(l, keep)) {
+                continue;
+            }
             for (int cx = l.x0 >> 4; cx <= l.x1 >> 4; cx++) {
                 for (int cz = l.z0 >> 4; cz <= l.z1 >> 4; cz++) {
                     this.lots.computeIfAbsent(Plot.key(cx, cz), k -> new ArrayList<>()).add(l);
@@ -86,6 +103,49 @@ public final class TownWork<S> {
             }
         }
         this.air = plot.of(Sculpture.AIR, 0);
+    }
+
+    /** Whether {@code l} would stand on any of what is to be kept: it is left out whole then. */
+    public static boolean kept(TownPlan.Lot l, Keep keep) {
+        if (keep == Keep.NONE) {
+            return false;
+        }
+        for (int x = l.x0; x <= l.x1; x++) {
+            for (int z = l.z0; z <= l.z1; z++) {
+                if (keep.test(x, z)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** Whether what the plan has in the chunk (cx, cz) stands there already: 1, 0 if it does not, -1 if the plan has nothing to tell it by there. */
+    public int stands(int cx, int cz) {
+        int all = 0;
+        int same = 0;
+        for (int x = cx * 16; x < cx * 16 + 16; x++) {
+            for (int z = cz * 16; z < cz * 16 + 16; z++) {
+                boolean over = false;
+                for (TownPlan.Lot l : this.lots.getOrDefault(Plot.key(cx, cz), List.of())) {
+                    for (int y = l.y + l.of.y0; l.over(x, z) && y < l.y + l.of.y0 + l.of.ny; y++) {
+                        String s = l.block(x, y, z);
+                        if (!s.isEmpty() && !s.equals(Sculpture.AIR) && !s.startsWith("#")) {
+                            over = true;
+                            all++;
+                            same += this.plot.name(this.plot.at(x, y, z)).equals(this.plot.name(this.state(s, l.turn))) ? 1 : 0;
+                        }
+                    }
+                }
+                byte what = this.plan.what(x, z);
+                String of = over || what == TownPlan.WILD || what == TownPlan.BRIDGE || this.keep.test(x, z) ? "" : this.plan.paving(x, z);
+                if (!of.isEmpty()) {
+                    all++;
+                    same += this.plot.name(this.plot.at(x, this.plan.level(x, z), z)).equals(this.plot.name(this.state(of, 0))) ? 1 : 0;
+                }
+            }
+        }
+        return all < 8 ? -1 : same * 2 > all ? 1 : 0;
     }
 
     /** What of the timber at a place is the town's. */
@@ -125,6 +185,9 @@ public final class TownWork<S> {
 
     /** The column (x, z) as it is to be; true if anything of it changed. */
     public boolean column(int x, int z) {
+        if (this.keep.test(x, z)) {
+            return false;
+        }
         byte what = this.plan.what(x, z);
         boolean was = this.old.within(x, z);
         List<TownPlan.Lot> over = new ArrayList<>(2);
@@ -244,6 +307,10 @@ public final class TownWork<S> {
         }
     }
 
+    private boolean rail(int x, int z, int y) {
+        return this.plan.what(x, z) == TownPlan.BRIDGE && this.plan.edge(x, z) && this.plan.level(x, z) == y;
+    }
+
     /** The road's own bridge: planks on posts, a rail at both sides. */
     private void bridge(int x, int z, int lies) {
         int y = this.plan.level(x, z);
@@ -252,7 +319,8 @@ public final class TownWork<S> {
         this.set(x, y, z, this.state(edge ? "minecraft:stripped_" + this.plan.look.timber + "_wood[axis=y]" : "minecraft:" + this.plan.look.trim + "_planks", 0));
         String step = this.plan.step(x, z);
         if (edge) {
-            this.set(x, y + 1, z, this.state(t + "_fence", 0));
+            this.set(x, y + 1, z, this.state(t + "_fence[east=" + this.rail(x + 1, z, y) + ",north=" + this.rail(x, z - 1, y) + ",south=" + this.rail(x, z + 1, y)
+                + ",west=" + this.rail(x - 1, z, y) + "]", 0));
             if (Math.floorMod(x + z, 6) == 0) {
                 for (int d = y - 1; d > lies; d--) {
                     this.set(x, d, z, this.state(t + "_log[axis=y]", 0));
