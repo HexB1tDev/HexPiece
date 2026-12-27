@@ -23,6 +23,18 @@ public final class SwordRules {
      * this many times longer by tools/sword_anims.py MACE_SLOW; server/SwordServer reads its cuts on a clock this many times slower).
      */
     public static final int MACE_SLOW = 2;
+    /**
+     * A naginata's cuts: swung with both hands, this many times slower than a katana's (tools/naginata_cuts.py writes them that long;
+     * always, with Armament Haki too), each landing {@link #NAGINATA_HEFT} times as hard and leaving a bleeding wound
+     * ({@link #NAGINATA_BLEED} deep, for {@link #NAGINATA_BLEED_TICKS} ticks; a finisher's {@link #NAGINATA_BLEED_DEEP}), the next one
+     * {@link #NAGINATA_CHAIN} ticks later than a katana's would follow, once the shaft is back up at the shoulder.
+     */
+    public static final int NAGINATA_SLOW = 2;
+    public static final float NAGINATA_HEFT = 2.5F;
+    public static final int NAGINATA_CHAIN = 5;
+    public static final int NAGINATA_BLEED = 3;
+    public static final int NAGINATA_BLEED_DEEP = 5;
+    public static final int NAGINATA_BLEED_TICKS = 120;
     public static final int CHARGE_MAX = 40;
     public static final int CHARGE_MIN = 4;
     /** The physical (no Haki) charged cut: damage and how far past the blade's tip it reaches, at the least and the full charge. */

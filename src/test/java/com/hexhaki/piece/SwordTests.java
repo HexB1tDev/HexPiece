@@ -417,12 +417,52 @@ public final class SwordTests {
     }
 
     /**
+     * Murakumogiri's cuts: heavy and slow, and hard for it: each clip twice its move's length, no clip keying a leg or the head (no head
+     * spun with a swing), no swing turning the body more than a heavy blow does but the full turn of the pivot cut, one always in the
+     * shoulder's rest at its start and its end, the blade far ahead inside its window, and a cut worth more than two of a katana's.
+     */
+    static void naginataSwings() throws Exception {
+        Katana pole = Katana.MURAKUMOGIRI;
+        Check.that(com.hexhaki.piece.sword.SwordRules.NAGINATA_SLOW == 2 && com.hexhaki.piece.sword.SwordRules.NAGINATA_HEFT >= 2.0F
+            && com.hexhaki.piece.sword.SwordRules.NAGINATA_BLEED_DEEP > com.hexhaki.piece.sword.SwordRules.NAGINATA_BLEED
+            && com.hexhaki.piece.sword.SwordRules.NAGINATA_BLEED > com.hexhaki.piece.sword.BladeTrait.BLEED_AMOUNT, "slow, heavy, its cuts bleed");
+        for (String rest : new String[] {"sword_guard_naginata", "sword_idle_naginata", "sword_charge_naginata", "sword_release_naginata",
+            "sword_draw_naginata", "sword_sheathe_naginata", "sword_charge_draw_naginata", "sword_kesa", null}) {
+            Check.that(!com.hexhaki.piece.sword.SwordAnims.heavy(rest), rest + ": on its own clock");
+        }
+        for (com.hexhaki.piece.sword.SwordMove move : com.hexhaki.piece.sword.SwordMove.values()) {
+            if (move.draw()) {
+                continue;
+            }
+            String name = com.hexhaki.piece.sword.SwordAnims.name(com.hexhaki.piece.sword.SwordAnims.of(move), pole);
+            String clip = Files.readString(Path.of("src/main/resources/assets/hexhaki/player_animation/" + name + ".json"));
+            Check.that(clip.contains("\"endTick\": " + move.duration() * com.hexhaki.piece.sword.SwordRules.NAGINATA_SLOW + ","), name + ": written twice as long");
+            Check.that(!clip.contains("\"rightLeg\"") && !clip.contains("\"leftLeg\"") && !clip.contains("\"head\"") && !clip.contains("\"torso\""),
+                name + ": the walk and the look stay the player's");
+            float[] path = com.hexhaki.piece.sword.BladePaths.of(name);
+            double far = 0.0;
+            for (com.hexhaki.piece.sword.SwordMove.Cut cut : move.cuts()) {
+                for (int k = (cut.from() - 1) * 2; k <= cut.to() * 2; k++) {
+                    far = Math.max(far, path[k * 6 + 5]);
+                }
+            }
+            Check.that(far > 1.6 || move == com.hexhaki.piece.sword.SwordMove.PLUNGE, name + ": its blade goes far out ahead as it lands (" + far + ")");
+            for (int k = 0; k < 6; k++) {
+                // (a cut fades in over two ticks from wherever the arms are, so its first tick may already be on its way back)
+                float rest = com.hexhaki.piece.sword.BladePaths.of("sword_guard_naginata")[k];
+                Check.near(path[k], rest, 0.45, name + ": from the shoulder's rest");
+                Check.near(path[path.length - 6 + k], rest, 0.03, name + ": and back onto it");
+            }
+        }
+    }
+
+    /**
      * 6.8.5: the Supreme Blades (input/supreme_blades): as rare as Yoru (never a patrol's, the legendary gold line, the top grade), after
      * every older blade; Murakumogiri a naginata worn on the back with no rope, its own clips, the Kanabo's slam as its right click and
      * a short, wide Haki slash that never cuts anyone in half; Yakuza Kasen a katana in everything, its cane its saya at the hip. Yoru
      * stays uncontested.
      */
-    static void supreme() {
+    static void supreme() throws Exception {
         Katana pole = Katana.MURAKUMOGIRI;
         Katana cane = Katana.YAKUZA_KASEN;
         Check.that(pole.ordinal() == 29 && cane.ordinal() == 30, "the Supreme Blades after every older blade (sent by ordinal)");
@@ -453,8 +493,11 @@ public final class SwordTests {
             float[] katanas = name.endsWith("_naginata")
                 ? com.hexhaki.piece.sword.BladePaths.of(name.substring(0, name.length() - "_naginata".length())) : null;
             Check.that(path != null && katanas != null && path.length == katanas.length,
-                name + ": the naginata's cut has its own path, every half tick, on the katanas' timing");
+                name + ": the naginata's cut has its own path, every half tick of the move");
+            Check.that(com.hexhaki.piece.sword.SwordAnims.heavy(name) && com.hexhaki.piece.sword.SwordAnims.slowed(name),
+                name + ": swung on the slow clock");
         }
+        naginataSwings();
         Check.that(com.hexhaki.piece.sword.SupremePaths.backGlide("sword_draw_yoru") != null
             && com.hexhaki.piece.sword.SupremePaths.backGlide("sword_sheathe_yoru") != null
             && com.hexhaki.piece.sword.SupremePaths.SLAM_AHEAD > 2.3 && com.hexhaki.piece.sword.SupremePaths.SLAM_AHEAD < 5.0,
@@ -472,7 +515,7 @@ public final class SwordTests {
         }
     }
 
-    static void katanas() {
+    static void katanas() throws Exception {
         Check.that(Katana.values().length == 31,
             "the 25 katanas, 2.2.7's two legendary blades, 3.8.7's mace, 5.3.2's Napoleon and 6.8.5's two Supreme Blades");
         supreme();
@@ -1693,6 +1736,13 @@ public final class SwordTests {
         for (Katana katana : Katana.values()) {
             boolean back = katana.carry() == Katana.Carry.BACK;
             int free = Math.max(0, com.hexhaki.piece.sword.BladePaths.drawTick(com.hexhaki.piece.sword.SwordAnims.name(com.hexhaki.piece.sword.SwordAnims.CHARGE_DRAW, katana)));
+            if (back) {
+                // off the back into the very hold it is kept in, and from that hold back onto it
+                Check.that(same(com.hexhaki.piece.sword.DrawView.backDraw(katana, false, 40.0F, 12.0F, 0.0F, 0.0F).blade(),
+                    com.hexhaki.piece.sword.DrawView.held(katana, false, 0.0F, 0.0F).blade())
+                    && same(com.hexhaki.piece.sword.DrawView.backSheathe(katana, false, 0.0F, 22.0F, 0.0F, 0.0F).blade(),
+                    com.hexhaki.piece.sword.DrawView.held(katana, false, 0.0F, 0.0F).blade()), "drawn into its hold, and put away from it (" + katana + ")");
+            }
             Check.that(same(com.hexhaki.piece.sword.DrawView.charge(katana, false, 0.0F, 0.0F, 0.0F).blade(),
                 com.hexhaki.piece.sword.DrawView.held(katana, false, 0.0F, 0.0F).blade()), "the charge starts where the blade is held (" + katana + ")");
             if (!back) {

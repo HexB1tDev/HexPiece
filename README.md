@@ -183,7 +183,7 @@ kept for good. Every level cuts a little harder; mastery 3 opens the blade's fly
 **character**, 8 opens a katana's WiFi Haki (a katana's alone: no saber, Kanabo, naginata or Yoru has it) and 10 brings its character to full strength. A finer blade asks more of its wielder. The characters
 follow each blade's temper and story: Crimson Dawn and Blood Moon leave bleeding wounds, Frostglass chills, Sunfire and Imperial Phoenix
 set alight, Cobalt Storm and Starfall stun with a crack of lightning, Venom Orchid poisons, Obsidian Eclipse drinks from every cut,
-Yoru cuts through armour, and every other blade has its own. The log's Abilities page lists every blade learnt, its mastery and its
+Yoru cuts through armour, and every other blade has its own. Murakumogiri, the great naginata, is slow and lands two and a half times as hard as a katana, and all its cuts make their target bleed. The log's Abilities page lists every blade learnt, its mastery and its
 character.
 Two Conqueror's Haki users can **clash** head to head. Out at sea, ships trade cannon fire and board each other with hooks. And
 when you are ready, the bosses wait:

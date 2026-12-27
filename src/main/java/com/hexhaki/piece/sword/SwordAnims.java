@@ -179,9 +179,24 @@ public final class SwordAnims {
     }
 
     public static boolean slowed(String name) {
-        return name != null && name.endsWith("_mace") && !name.startsWith("sword_guard") && !name.startsWith("sword_idle")
+        return heavy(name) || name != null && name.endsWith("_mace") && !name.startsWith("sword_guard") && !name.startsWith("sword_idle")
             && !name.startsWith("sword_charge") && !name.startsWith("sword_release") && !name.startsWith("sword_clash")
             && !name.startsWith("sword_quick");
+    }
+
+    /**
+     * How many of clip {@code name}'s ticks one of its move's is: a slowed cut's path ({@link BladePaths}, a point every half tick of the
+     * move) is read at the clip's tick over this.
+     */
+    public static int pace(String name) {
+        return heavy(name) ? SwordRules.NAGINATA_SLOW : slowed(name) ? SwordRules.MACE_SLOW : 1;
+    }
+
+    /** Whether clip {@code name} is one of the naginata's own cuts, written {@link SwordRules#NAGINATA_SLOW} times longer than the katanas'. */
+    public static boolean heavy(String name) {
+        return name != null && name.endsWith("_naginata") && !name.startsWith("sword_guard") && !name.startsWith("sword_idle")
+            && !name.startsWith("sword_charge") && !name.startsWith("sword_release") && !name.startsWith("sword_draw")
+            && !name.startsWith("sword_sheathe");
     }
 
     /** 2.3.2: how long {@code anim} lasts with {@code katana} (Yoru's draw and sheathing off its back are its own, slower). */

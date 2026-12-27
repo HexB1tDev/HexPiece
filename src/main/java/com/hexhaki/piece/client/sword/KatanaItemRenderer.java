@@ -132,6 +132,10 @@ public final class KatanaItemRenderer extends BlockEntityWithoutLevelRenderer {
      * in the fist at the item's lower corner, as a sword is held there. 5.3.2: Napoleon's X is drawn in it too (NapoleonItemRenderer).
      */
     static void frame(PoseStack pose, Katana katana, boolean left) {
+        if (katana.category() == Katana.Category.NAGINATA) {
+            pole(pose, katana, left);
+            return;
+        }
         pose.m_252880_(0.5F, 0.5F, 0.5F);
         pose.m_252781_(Axis.f_252436_.m_252977_(left ? 90.0F : -90.0F));
         pose.m_252781_(Axis.f_252403_.m_252977_(25.0F));
@@ -141,6 +145,28 @@ public final class KatanaItemRenderer extends BlockEntityWithoutLevelRenderer {
         pose.m_252781_(Axis.f_252403_.m_252977_(-45.0F));
         pose.m_252880_(0.0F, -0.36F, 0.0F);
         pose.m_252880_(0.0F, -KatanaRenderer.GRIP * KatanaRenderer.px(katana), 0.0F);
+    }
+
+    /** The naginata's in the first-person hand: sloped forward, held under its head, so the blade stands in view beside the crosshair. */
+    private static final float[] POLE_AT = {0.05F, -0.02F, 0.0F};
+    private static final float POLE_FORWARD = -26.0F;
+    private static final float POLE_ASIDE = 20.0F;
+    private static final float POLE_EDGE = 90.0F;
+    private static final float POLE_GRIP = 6.0F;
+    private static final float POLE_SIZE = 0.68F;
+
+    /**
+     * The first-person hand's frame of the naginata. Held upright as a sword is, only its shaft would show, its blade over the top of the
+     * view: it is sloped away from the eye instead, its edge ahead, the same in the left hand mirrored.
+     */
+    private static void pole(PoseStack pose, Katana katana, boolean left) {
+        float side = left ? -1.0F : 1.0F;
+        pose.m_252880_(0.5F + POLE_AT[0] * side, 0.5F + POLE_AT[1], 0.5F + POLE_AT[2]);
+        pose.m_252781_(Axis.f_252529_.m_252977_(POLE_FORWARD));
+        pose.m_252781_(Axis.f_252403_.m_252977_(POLE_ASIDE * side));
+        pose.m_252781_(Axis.f_252436_.m_252977_(left ? 180.0F - POLE_EDGE : POLE_EDGE));
+        pose.m_85841_(POLE_SIZE, POLE_SIZE, POLE_SIZE);
+        pose.m_252880_(0.0F, -POLE_GRIP * KatanaRenderer.px(katana), 0.0F);
     }
 
     /**

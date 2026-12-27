@@ -169,6 +169,9 @@ public final class WarlordTests {
                         if (b.hit() == Hit.BLADE || b.hit() == Hit.SLAM) {
                             Check.that(BladePaths.of(s.clip()) != null || who.keep == Keep.HALL || who.commander(), name + ": where the blade of " + s.clip() + " goes is known");
                         }
+                        if (b.hit() == Hit.BLADE && BladePaths.of(s.clip()) != null) {
+                            crossing(name, s.clip(), b);
+                        }
                         double seen = before + s.when(b.at());
                         if (b.power() >= 1.6 && b.hit() != Hit.METEORS && !act.answer()) { // (a meteor falls long after it is called)
                             Check.that(seen >= 6.0, name + ": a heavy blow is seen coming (" + seen + " ticks)");
@@ -192,6 +195,28 @@ public final class WarlordTests {
             Check.that(who.health > weaker.health && who.hexes > weaker.hexes && who.worth > weaker.worth && WarlordWill.mastery(who) > WarlordWill.mastery(weaker),
                 who + " is more than " + weaker);
         }
+    }
+
+    /**
+     * A cut strikes while its blade crosses before him: of the clip's whole swing, the stretch in which the tip goes fastest with the
+     * blade ahead of him lies in the blow's ticks, read on the clip's own clock (a slowed cut's path is the move's, not the clip's).
+     */
+    static void crossing(String name, String clip, Blow b) {
+        float[] path = BladePaths.of(clip);
+        int pace = com.hexhaki.piece.sword.SwordAnims.pace(clip);
+        double most = 0.0;
+        double at = -1.0;
+        for (int k = 1; k < path.length / 6; k++) {
+            if (path[k * 6 + 5] > 1.0F || path[k * 6 - 1] > 1.0F) {
+                double gone = Math.hypot(path[k * 6 + 3] - path[k * 6 - 3], Math.hypot(path[k * 6 + 4] - path[k * 6 - 2], path[k * 6 + 5] - path[k * 6 - 1]));
+                if (gone > most) {
+                    most = gone;
+                    at = (k - 0.5) / 2.0 * pace;
+                }
+            }
+        }
+        Check.that(at >= b.at() - 0.5 * pace && at <= b.to() + 0.5 * pace,
+            name + ": " + clip + " strikes as its blade crosses (at " + at + ", struck from " + b.at() + " to " + b.to() + ")");
     }
 
     /** Whatever his foe's distance, there is something to do, never an answer unasked, never the same twice when there is another. */

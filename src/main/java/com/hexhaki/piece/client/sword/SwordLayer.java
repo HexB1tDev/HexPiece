@@ -257,6 +257,7 @@ public final class SwordLayer extends PlayerItemInHandLayer<AbstractClientPlayer
                     pose.m_252880_(0.0F, -lift * KatanaRenderer.px(katana), 0.0F);
                 }
                 if (pole) {
+                    pose.m_85841_(BackCarry.NAGINATA_WORN, BackCarry.NAGINATA_WORN, BackCarry.NAGINATA_WORN);
                     pose.m_252880_(0.0F, (float) -BackCarry.NAGINATA_AT * KatanaRenderer.px(katana), 0.0F);
                 }
                 // 6.8.5: worn on the back it is not in the hand, so no Armament runs into it (the coat is the hand's, once it holds it)
@@ -274,6 +275,10 @@ public final class SwordLayer extends PlayerItemInHandLayer<AbstractClientPlayer
                 pose.m_252781_(Axis.f_252403_.m_252977_(glide[3]));
                 pose.m_252781_(Axis.f_252436_.m_252977_(glide[4]));
                 pose.m_252781_(Axis.f_252529_.m_252977_(glide[5]));
+                if (pole) {
+                    float full = BackCarry.NAGINATA_WORN + (1.0F - BackCarry.NAGINATA_WORN) * (ticks - glides[0]) / (glides[1] - glides[0]);
+                    pose.m_85841_(full, full, full);
+                }
             }
             // its black steel only glints (white glints running along a black blade); 6.8.5: still
             // gliding off the back it is not yet held, so it takes the coat only once the hand has it

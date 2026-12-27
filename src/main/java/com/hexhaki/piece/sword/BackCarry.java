@@ -41,12 +41,15 @@ public final class BackCarry {
      * 6.8.5: Murakumogiri, the naginata, worn on the back with no rope (client/sword/SwordLayer.back; tools/supreme_blades.py has the
      * same frame for its draw and sheathing): slung across the back the other way from Yoru, its head up to the sky over the left
      * shoulder and its butt down by the right foot, just off the floor, standing off the back. Its point {@link #NAGINATA_AT} (model px
-     * along it) sits at {@link #NAGINATA_GUARD}, the middle of the back; the right hand takes it from behind the right hip.
+     * along it) sits at {@link #NAGINATA_GUARD}, the middle of the back; the right hand takes it from behind the right hip. Worn, it is
+     * {@link #NAGINATA_WORN} times its size in the hand, so its head over the shoulder and its butt by the foot stand in balance; it
+     * grows to its full size as it glides into the hand.
      */
     public static final double[] NAGINATA_GUARD = {0.0, 6.0, 4.4};
     public static final double NAGINATA_TILT = 140.0;
     public static final double NAGINATA_LEAN = 0.0;
-    public static final double NAGINATA_AT = -12.0;
+    public static final double NAGINATA_AT = -4.3;
+    public static final float NAGINATA_WORN = 0.75F;
     /** The rope's radius and its colours (weathered hemp, the shadowed strand). */
     public static final double ROPE = 0.42;
     static final int HEMP = 0xC9A774;

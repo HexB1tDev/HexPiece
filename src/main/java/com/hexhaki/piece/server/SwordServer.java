@@ -544,9 +544,13 @@ public final class SwordServer {
      * 3.9.3: a mace swings far slower than a blade: its own cuts (its "_mace" clips) run {@link SwordRules#MACE_SLOW}
      * times slower than a blade's: their clips are written that much longer (tools/sword_anims.py), and the server reads the move's own
      * tick (its cut windows, its blade's path, its sounds, its clash window) on a clock that runs that much slower. 1 for everything else
-     * (a cut the mace plays as the katanas do keeps their pace: its clip is theirs).
+     * (a cut the mace plays as the katanas do keeps their pace: its clip is theirs). The naginata's cuts run
+     * {@link SwordRules#NAGINATA_SLOW} times slower, with Haki or without.
      */
     static int slow(State state) {
+        if (naginata(state)) {
+            return state.move != null && SwordAnims.heavy(SwordAnims.name(SwordAnims.of(state.move), state.katana)) ? SwordRules.NAGINATA_SLOW : 1;
+        }
         // after 4.8.2: with Armament Haki the mace's cuts keep a blade's pace (its clips played as fast: the client's "_mace_haki")
         return mace(state) && !fastMace(state) && state.move != null && SwordAnims.slowed(SwordAnims.name(SwordAnims.of(state.move), state.katana))
             ? SwordRules.MACE_SLOW : 1;
@@ -584,6 +588,9 @@ public final class SwordServer {
                 long at = SwordCombo.buffered(state.move, state.moveStart, now, slow(state));
                 if (mace(state) && at >= now && !fastMace(state)) {
                     at += MACE_CHAIN; // 3.8.7: the next blow of a mace cocked slowly (not with Armament Haki)
+                }
+                if (naginata(state) && at >= now) {
+                    at += SwordRules.NAGINATA_CHAIN; // the shaft comes back up to the shoulder first
                 }
                 if (at > now) {
                     state.bufferedAt = at; // one kept, thrown at the cancel tick
@@ -1138,7 +1145,7 @@ public final class SwordServer {
         for (int i = 0; i < cuts.length; i++) {
             SwordMove.Cut cut = cuts[i];
             if (tick >= cut.from() && tick <= cut.to()) {
-                float damage = cut.damage() * edge(state) * PieceRules.masteryDamage(mastery(player));
+                float damage = cut.damage() * heft(state) * edge(state) * PieceRules.masteryDamage(mastery(player));
                 int landed = sweep(player, SwordAnims.name(SwordAnims.of(move), state.katana), tick, SwordRules.EXTEND + reach(state), state.struck.get(i), damage, cut.weight(), cut.back(),
                     cut.up(), cut.stun(), other -> FruitUtil.foe(player, other), StyleCombat.plain(player));
             }
@@ -1274,7 +1281,7 @@ public final class SwordServer {
             if (window != null && k > 1) {
                 window = new ClashBlows.Window(window.began() * k, window.lands() * k, window.reach(), window.hit(), window.kind(), window.shot());
             }
-            return window == null ? null : window.at(state.moveStart, window.hit() * scale, armed, ryou);
+            return window == null ? null : window.at(state.moveStart, window.hit() * scale * heft(state), armed, ryou);
         }
         if (state.releaseStart >= 0 && !state.releaseHaki) {
             double cut = SwordRules.lerp(PieceConfig.get(PieceConfig.CUT_REACH_MIN, SwordRules.CUT_REACH_MIN),
@@ -1317,6 +1324,11 @@ public final class SwordServer {
         state.idleSince = now;
         state.clashStart = recoil ? now : -1;
         sync(player, state);
+    }
+
+    /** How much harder than a katana's this weapon's cuts land for its weight: a naginata's {@link SwordRules#NAGINATA_HEFT} times. */
+    static float heft(State state) {
+        return naginata(state) ? SwordRules.NAGINATA_HEFT : 1.0F;
     }
 
     static float edge(State state) {
@@ -1716,6 +1728,11 @@ public final class SwordServer {
             return false;
         }
         int tint = wielder == null ? 0 : BladeServer.follow(wielder, maceState.katana, target, damage);
+        if (wielder != null && naginata(maceState) && maceState.move != null) {
+            // the great blade's cuts always open a wound (its right click is a blow of the whole weapon on the ground, not a cut)
+            com.hexhaki.gore.Gore.bleed(wielder, target, weight == Hit.Weight.FINISHER ? SwordRules.NAGINATA_BLEED_DEEP
+                : SwordRules.NAGINATA_BLEED, SwordRules.NAGINATA_BLEED_TICKS);
+        }
         if (user instanceof ServerPlayer player && mace(maceState) && maceState.hakiMace && target.m_9236_() instanceof ServerLevel) {
             // after 4.8.2 (with Haki, a mace's M1s never stun and throw far): thrown far and flat along
             // the swing, never knocked down nor slowed

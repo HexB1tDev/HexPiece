@@ -257,3 +257,7 @@ Done:
   words), ShipFamily.landfall (every five seconds; in sight = its chunk is loaded and land stands there), fleet/Lookout (the spot: open deck, sky
   over it, nothing of hers before it, not at the wheel), DeckHome's Doing.HAIL, Gesture.HAIL, aboard.txt's hail, known and ours, HailSounds. Tests:
   fleet.LandfallTests. Film: tools/preview/HailShots (with landing_mesh.py's mesh).
+- 19 (2.0.1): The Weight of Murakumogiri. tools/pole_rig.py (two hands on a long shaft, solved; needs scipy, only when the clips are made again) and
+  tools/naginata_cuts.py (the twelve cuts), tools/supreme_blades.py (guard over the shoulder, draw, sheathing, charge; WORN, the back),
+  SwordRules.NAGINATA_* (slow, heft, chain, bleed), SwordAnims.heavy and pace (a slowed cut's path is read on the move's clock: WarlordMoves too),
+  DrawView's POLE_* (the first person). Tests: SwordTests.naginataSwings, WarlordTests.crossing.

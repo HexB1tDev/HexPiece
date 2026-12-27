@@ -30,6 +30,7 @@ import com.hexhaki.piece.style.FightSounds;
 import com.hexhaki.piece.style.Hit.Weight;
 import com.hexhaki.piece.sword.BladePaths;
 import com.hexhaki.piece.sword.Katana;
+import com.hexhaki.piece.sword.SwordAnims;
 import com.hexhaki.piece.sword.SwordRules;
 import com.hexhaki.piece.sword.SwordSounds;
 import java.util.ArrayList;
@@ -325,7 +326,7 @@ public final class WarlordMoves {
     /** Where the point of his blade is at {@code clip}'s tick {@code at}, in the world. */
     static Vec3 tip(Warlord w, String clip, double at) {
         float[] path = BladePaths.of(clip);
-        return path == null ? w.m_20182_().m_82549_(StyleCombat.facing(w).m_82490_(2.5 * w.who().size)) : world(w, SwordServer.blade(path, at, 1.0, 0.0));
+        return path == null ? w.m_20182_().m_82549_(StyleCombat.facing(w).m_82490_(2.5 * w.who().size)) : world(w, SwordServer.blade(path, at / SwordAnims.pace(clip), 1.0, 0.0));
     }
 
     /** {@code p} (right, up, forward of a player's feet, the blade's paths) about him, at his size. */
@@ -350,10 +351,11 @@ public final class WarlordMoves {
         double extend = w.who().blade == null ? 0.0 : w.who().blade.reach();
         double k = w.who().size;
         double wide = SwordRules.RADIUS * k + 0.15;
+        int pace = SwordAnims.pace(clip);
         List<Vec3> points = new ArrayList<>();
         for (int step = 0; step <= 4; step++) {
             for (int j = 1; j <= 7; j++) {
-                points.add(world(w, SwordServer.blade(path, c0 + (c1 - c0) * step / 4.0, j / 7.0, extend)));
+                points.add(world(w, SwordServer.blade(path, (c0 + (c1 - c0) * step / 4.0) / pace, j / 7.0, extend)));
             }
         }
         for (LivingEntity e : near(w, w.m_20182_(), (3.2 + extend) * k + 1.0, 3.2 * k)) {

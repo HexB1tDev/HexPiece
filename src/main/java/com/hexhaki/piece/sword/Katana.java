@@ -278,7 +278,7 @@ public enum Katana {
             case YORU -> "Yoru  ·  Kokuto (black blade)  ·  the strongest blade";
             case IRON_MACE -> "Kanabo  ·  spiked black iron  ·  throws what it hits";
             case NAPOLEON -> "Kanabo  ·  the sentient bicorne's own blade";
-            case MURAKUMOGIRI -> "Naginata  ·  a supreme blade  ·  swung two-handed";
+            case MURAKUMOGIRI -> "Naginata  ·  a supreme blade  ·  slow, heavy, its cuts bleed";
             case YAKUZA_KASEN -> "Katana  ·  Shikomizue (cane sword)  ·  a supreme blade";
             default -> "Katana  ·  Hamon: " + this.hamon;
         };
