@@ -34,7 +34,7 @@ import net.minecraftforge.fml.common.Mod;
  * <0-10>} the held blade's mastery, {@code stats reset} every point given back; {@code level}, {@code xp}, {@code unlock [power]};</li>
  * <li>{@code fruit}: {@code give} (only one the world has free: one of each a world), {@code remove}, {@code list}, {@code free},
  * {@code awaken} and {@code rest} (the Nika fruit's); {@code will} (the questions, one given, none);</li>
- * <li>{@code bounty <millions>|max} (a Marine's honor the same way), {@code heat <0-100>}, {@code warship}, {@code shell}, {@code hexes <amount>}, {@code reset} (the start
+ * <li>{@code bounty <millions>|max} {@code heat <0-100>}, {@code warship}, {@code shell}, {@code hexes <amount>}, {@code reset} (the start
  * menu);</li>
  * <li>the world: {@code boss <name>}, {@code event [name|stop]}, {@code island claim|free}, {@code kibble}, {@code ship forget}.</li>
  * </ul>
@@ -191,7 +191,7 @@ public final class PieceCommands {
                 .then(anyone(Commands.m_82127_("ambition"), context -> willSet(context, com.hexhaki.piece.haki.ConquerorWill.AMBITION))))
             .then(anyone(Commands.m_82127_("reset"), PieceCommands::willReset))
             .then(ofPlayer(PieceCommands::willAsk)));
-        // a pirate's bounty or a Marine's honor (in millions, or the top of the side), the heat, a warship, the start menu again
+        // the bounty (in millions, or the most there is), the heat, a warship, the start menu again
         hp.then(Commands.m_82127_("bounty").requires(OPERATOR)
             .then(anyone(Commands.m_82129_("millions", IntegerArgumentType.integer(0, 1_000_000)),
                 context -> renown(context, IntegerArgumentType.getInteger(context, "millions") * 1_000_000L)))
@@ -491,12 +491,12 @@ public final class PieceCommands {
         return 1;
     }
 
-    /** {@code /hp bounty <millions>|max}: a pirate's bounty or a Marine's honor ({@code value} under 0: the top of their side). */
+    /** {@code /hp bounty <millions>|max}: the bounty ({@code value} under 0: the most there is). */
     static int renown(CommandContext<CommandSourceStack> context, long value) throws CommandSyntaxException {
         ServerPlayer player = who(context);
         Faction side = ProfileServer.of(player).faction();
         if (!side.choice()) {
-            say(context, player, "No flag chosen yet: choose pirate or marine first (/hp reset).");
+            say(context, player, "Not at sea yet: the start menu comes first (/hp reset opens it).");
             return 0;
         }
         ProfileServer.setRenown(player, value < 0 ? com.hexhaki.piece.PieceRules.top(side) : value);

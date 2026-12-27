@@ -131,7 +131,7 @@ public final class SiegeServer {
     /** Who comes for {@code island} if {@code player} raises a flag over it. */
     static Faction foes(ServerPlayer player, ServerLevel level, long island) {
         Deeds.Deed deed = Realm.deed(level, island);
-        return SiegeRules.foes(ProfileServer.of(player).faction(), deed == null ? null : side(level, deed.owner()));
+        return SiegeRules.foes(deed == null ? null : side(level, deed.owner()));
     }
 
     /** The side of {@code who}, by their crew's or their own word while they are on; a pirate if nothing is known. */

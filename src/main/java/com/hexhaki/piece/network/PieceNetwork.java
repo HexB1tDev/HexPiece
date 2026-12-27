@@ -108,8 +108,9 @@ public final class PieceNetwork {
      * 121 (1.9.4): the Conqueror's Haki with somebody in the arms (S2CCarry: what it does, since when, whether it answers).
      * 122 (1.9.5): a Haki's points go on past its cap (S2CProgress: more than a hundred in one; nine titles more).
      * 123 (1.9.6): how mighty the two of a clash are (S2CClash).
-     * 124 (1.9.7): Kingbreaker (C2SStyleAction 48 and 49, S2CUoFx kinds 1060 to 1062) and two fists meeting (S2CFistClash 121). */
-    private static final String PROTOCOL = "125";
+     * 124 (1.9.7): Kingbreaker (C2SStyleAction 48 and 49, S2CUoFx kinds 1060 to 1062) and two fists meeting (S2CFistClash 121).
+     * 126 (2.0.5): setting sail names no side (C2SCreate: only who one is). */
+    private static final String PROTOCOL = "126";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;

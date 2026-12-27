@@ -97,7 +97,7 @@ public final class HoldupTests {
     /** From the first moment to the last. */
     private static void held() {
         Held held = one(React.HANDS, SeaTalk.Temper.KIND, false);
-        Check.that(held.step(1, true) == Stage.START && held.words(true).isEmpty(), "it has to sink in first");
+        Check.that(held.step(1, true) == Stage.START && held.words().isEmpty(), "it has to sink in first");
         long up = until(held, 2, 100, true, Stage.UP);
         Check.that(up < 30, "hands up within a second and a half");
         int spoke = 0;
@@ -108,7 +108,7 @@ public final class HoldupTests {
         Check.that(spoke >= 5 && spoke <= 8, "a word of their own now and then, not without end: " + spoke);
         Check.that(held.step(1210, false) == Stage.UP, "the gun wavers: nothing yet");
         long down = until(held, 1211, 1300, false, Stage.DOWN);
-        Check.that(held.words(true).isEmpty(), "nothing to say to them with the gun down");
+        Check.that(held.words().isEmpty(), "nothing to say to them with the gun down");
         Check.that(held.step(down + 5, true) == Stage.UP, "and up again");
         down = until(held, down + 6, down + 60, false, Stage.DOWN);
         Check.that(until(held, down, down + 100, false, Stage.RUN) - down > 30, "a moment before they believe it");
@@ -132,10 +132,9 @@ public final class HoldupTests {
     private static void said() {
         for (SeaTalk.Temper temper : TOWN) {
             Held held = asked(React.HANDS, temper, false);
-            Check.that(held.words(true).equals(List.of(Word.VALUABLES, Word.KNEEL, Word.RICH, Word.GO, Word.JOKE)), "five things to say: " + held.words(true));
-            Check.that(!held.words(false).contains(Word.VALUABLES), "a Marine takes nobody's purse");
+            Check.that(held.words().equals(List.of(Word.VALUABLES, Word.KNEEL, Word.RICH, Word.GO, Word.JOKE)), "five things to say: " + held.words());
             Check.that(held.say(Word.VALUABLES, 60) == Answer.GIVES && held.gave(), "they give what they have");
-            Check.that(held.words(true).contains(Word.MORE) && !held.words(true).contains(Word.JOKE), "it is no joke any more");
+            Check.that(held.words().contains(Word.MORE) && !held.words().contains(Word.JOKE), "it is no joke any more");
             int got = 0;
             for (int i = 0; i < 4; i++) {
                 Answer more = held.say(Word.MORE, 80 + i);
@@ -143,9 +142,9 @@ public final class HoldupTests {
                 got += more == Answer.GIVES_MORE ? 1 : 0;
             }
             Check.that(got <= 1, "what was kept back is given once");
-            Check.that(held.say(Word.KNEEL, 100) == Answer.KNEELS && held.step(101, true) == Stage.KNEES && !held.words(true).contains(Word.KNEEL), "down");
+            Check.that(held.say(Word.KNEEL, 100) == Answer.KNEELS && held.step(101, true) == Stage.KNEES && !held.words().contains(Word.KNEEL), "down");
             Check.that(held.say(Word.RICH, 110) == Answer.TELLS, "they tell");
-            Check.that(held.say(Word.GO, 120) == Answer.GOES && held.stage() == Stage.RUN && held.words(true).isEmpty(), "and off");
+            Check.that(held.say(Word.GO, 120) == Answer.GOES && held.stage() == Stage.RUN && held.words().isEmpty(), "and off");
             Held joke = asked(React.HANDS, temper, false);
             Check.that(joke.say(Word.JOKE, 60) == Answer.ANGRY && joke.stage() == Stage.OVER, "not funny");
             Held robbed = asked(React.HANDS, temper, true);

@@ -237,15 +237,13 @@ public final class Holdup {
             return this.asked;
         }
 
-        /** What can be said to them now ({@code robs}: whether this player is one to take what is not theirs), in the order of the keys. */
-        public List<Word> words(boolean robs) {
+        /** What can be said to them now, in the order of the keys. */
+        public List<Word> words() {
             List<Word> out = new ArrayList<>();
             if (!this.asked || this.angry || this.stage != Stage.UP && this.stage != Stage.KNEES && this.stage != Stage.STANDS) {
                 return out;
             }
-            if (robs) {
-                out.add(this.asks > 0 ? Word.MORE : Word.VALUABLES);
-            }
+            out.add(this.asks > 0 ? Word.MORE : Word.VALUABLES);
             if (!this.knees) {
                 out.add(Word.KNEEL);
             }

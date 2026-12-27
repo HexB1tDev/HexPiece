@@ -1400,10 +1400,10 @@ public final class WorldEvents {
 
     /** The end's words: what happened, then the top hands. */
     static String outcome(WorldEvent e, State s, Map<UUID, Double> shares) {
-        String what = switch (e.goal) {
-            case PIRATE -> s.met ? "The pirates broke through!" : "The blockade held.";
-            case NOT_PIRATE -> s.met ? "The raiders were driven off!" : "The raid ran its course.";
-            case SIDES -> s.winner.isEmpty() ? "Neither fleet won the day." : ("PIRATE".equals(s.winner) ? "The pirate" : "The Marine") + " fleet won!";
+        String what = switch (e) {
+            case BLOCKADE -> s.met ? "The blockade is broken!" : "The blockade held.";
+            case RAID -> s.met ? "The raiders were driven off!" : "The raid ran its course.";
+            case NAVAL_BATTLE -> s.winner.isEmpty() ? "Neither fleet won the day." : ("PIRATE".equals(s.winner) ? "The pirate" : "The Marine") + " fleet won!";
             default -> s.met ? "Done!" : "Time ran out.";
         };
         List<Map.Entry<UUID, Double>> best = new ArrayList<>(shares.entrySet());

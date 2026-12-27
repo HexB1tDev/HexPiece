@@ -20,7 +20,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 
-/** 2.1.1: the start menu ({@link CreationView}): male or female, pirate or marine (6.7.1: no fighting style); Set Sail sends the picks. */
+/** The start menu ({@link CreationView}): male or female; Set Sail sends it. */
 public final class CreationScreen extends Screen {
     private final long openedAt = System.currentTimeMillis();
     private final CreationView.State state;
@@ -31,7 +31,7 @@ public final class CreationScreen extends Screen {
     }
 
     void send() {
-        PieceNetwork.toServer(new C2SCreate(this.state.gender.ordinal(), this.state.faction.ordinal(), this.state.style.ordinal()));
+        PieceNetwork.toServer(new C2SCreate(this.state.gender.ordinal()));
     }
 
     private CreationView.Layout layout() {
@@ -72,10 +72,6 @@ public final class CreationScreen extends Screen {
                     this.send();
                     Minecraft.m_91087_().m_91152_(null);
                 }
-                return true;
-            }
-            case 259 -> {
-                CreationView.click(this.state, "back");
                 return true;
             }
             case 256 -> {

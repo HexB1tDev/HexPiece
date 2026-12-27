@@ -83,8 +83,8 @@ public final class EventTests {
         for (int i = 0; i < titles.length; i++) {
             WorldEvent e = WorldEvent.values()[i];
             Check.that(e.title.equals(titles[i]), "named as the owner did: " + titles[i]);
-            Check.that(!e.about.isEmpty() && !e.objective(5).isEmpty() && !e.how("").isEmpty() && !e.how("PIRATE").isEmpty()
-                && !e.how("MARINE").isEmpty(), e + ": its words");
+            Check.that(!e.about.isEmpty() && !e.objective(5).isEmpty() && !e.how().isEmpty()
+                && !(e.about + e.how()).contains("Marines:"), e + ": its words, a pirate's");
             Check.that(e.minutes >= 5 && e.minutes <= 30 && e.xp > 0 && e.hexes > 0 && e.level >= 1 && e.prizeCount >= 1
                 && e.prize.contains(":"), e + ": its defaults");
             Check.that(WorldEvent.of(e.ordinal()) == e, e + ": by its number");
@@ -142,12 +142,10 @@ public final class EventTests {
             }
         }
         // the goals' bonus
-        Check.that(EventRules.bonus(WorldEvent.BLOCKADE, "PIRATE", true, "") && !EventRules.bonus(WorldEvent.BLOCKADE, "MARINE", true, "")
-            && EventRules.bonus(WorldEvent.BLOCKADE, "MARINE", false, "") && !EventRules.bonus(WorldEvent.BLOCKADE, "PIRATE", false, ""),
-            "the blockade: broken, the pirates'; held, the Marines'");
-        Check.that(EventRules.bonus(WorldEvent.RAID, "MARINE", true, "") && !EventRules.bonus(WorldEvent.RAID, "PIRATE", true, "")
-            && EventRules.bonus(WorldEvent.RAID, "PIRATE", false, ""), "the raid: driven off, the defenders'; not, the raiders'");
-        Check.that(EventRules.bonus(WorldEvent.NAVAL_BATTLE, "PIRATE", true, "PIRATE") && !EventRules.bonus(WorldEvent.NAVAL_BATTLE, "MARINE", true, "PIRATE")
+        for (WorldEvent e : new WorldEvent[] {WorldEvent.BLOCKADE, WorldEvent.RAID}) {
+            Check.that(EventRules.bonus(e, "PIRATE", true, "") && !EventRules.bonus(e, "PIRATE", false, ""), e + ": the bonus for its objective met, and only then");
+        }
+        Check.that(EventRules.bonus(WorldEvent.NAVAL_BATTLE, "PIRATE", true, "PIRATE") && !EventRules.bonus(WorldEvent.NAVAL_BATTLE, "PIRATE", true, "MARINE")
             && !EventRules.bonus(WorldEvent.NAVAL_BATTLE, "PIRATE", false, ""), "the battle: the winning fleet's side");
         Check.that(EventRules.bonus(WorldEvent.SEA_BEASTS, "", true, "") && !EventRules.bonus(WorldEvent.SEA_BEASTS, "PIRATE", false, ""), "everyone's");
         Check.near(EventRules.hurt(50, 200, 100), 25.0, 1e-9, "a quarter of a foe hurt: a quarter of its worth");
@@ -165,9 +163,8 @@ public final class EventTests {
             && EventRules.deed(WorldEvent.FESTIVAL, Deed.TRADE, "x", 1, "", false, dishes) == 0.0, "the festival: on its island only");
         Check.that(EventRules.deed(WorldEvent.FESTIVAL, Deed.ROB, "x", 1, "PIRATE", true, dishes) < 0.0, "robbing at the festival costs");
         Check.that(EventRules.deed(WorldEvent.RAID, Deed.ROB, "x", 1, "PIRATE", true, dishes) == 60.0
-            && EventRules.deed(WorldEvent.RAID, Deed.ROB, "x", 1, "MARINE", true, dishes) == 0.0, "the raid's plunder: a pirate's");
-        Check.that(EventRules.deed(WorldEvent.BLOCKADE, Deed.KILL, "npc:pirate:captain", 1, "MARINE", true, dishes) == 80.0
-            && EventRules.deed(WorldEvent.BLOCKADE, Deed.KILL, "npc:pirate:grunt", 1, "PIRATE", true, dishes) == 0.0, "holding the line: a Marine's");
+            && EventRules.deed(WorldEvent.RAID, Deed.ROB, "x", 1, "", true, dishes) == 0.0, "the raid's plunder: a pirate's");
+        Check.that(EventRules.deed(WorldEvent.BLOCKADE, Deed.KILL, "npc:pirate:grunt", 1, "PIRATE", true, dishes) == 0.0, "no one holds the line for the Marines");
         Check.that(EventRules.deed(WorldEvent.TREASURE_FLEET, Deed.CRATE, "", 1, "", true, dishes) == 25.0
             && EventRules.deed(WorldEvent.TREASURE_FLEET, Deed.CRATE, "", 1, "", false, dishes) == 0.0, "her crates, reeled in there");
         Check.that(EventRules.deed(WorldEvent.SEA_BEASTS, Deed.KILL, "beast:LORD", 1, "", true, dishes) == 0.0,

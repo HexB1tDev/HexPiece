@@ -127,9 +127,10 @@ public final class OpModeTests {
             Check.that(!code.contains("Commands.m_82127_(\"" + gone + "\")"), "/hp " + gone + " gone");
         }
         String sheet = read("StatsSheet");
-        for (String line : new String[] {"Level ", "Masteries", "Haki", "Energy", "Fruit", "Blade", "Honor", "Bounty", "Legend", "Hexes", "Home"}) {
+        for (String line : new String[] {"Level ", "Masteries", "Haki", "Energy", "Fruit", "Blade", "Bounty", "Legend", "Hexes", "Home"}) {
             Check.that(sheet.contains("\"" + line), "/hp stats: " + line.trim());
         }
+        Check.that(!sheet.contains("\"Honor"), "/hp stats: no player has a Marine's honor");
     }
 
     private static void before(String code, String method, String first, String then) {

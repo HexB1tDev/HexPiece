@@ -581,7 +581,7 @@ public final class HoldupServer {
     }
 
     private static void send(Scene scene) {
-        List<Word> words = scene.held.words(robs(scene.player));
+        List<Word> words = scene.held.words();
         byte[] all = new byte[words.size()];
         for (int i = 0; i < all.length; i++) {
             all[i] = (byte) words.get(i).ordinal();
@@ -592,10 +592,6 @@ public final class HoldupServer {
         }
         scene.sent = now;
         PieceNetwork.sendTo(scene.player, new S2CHoldup(scene.body.m_19879_(), FamilyServer.name(scene.body), scene.said, all));
-    }
-
-    private static boolean robs(ServerPlayer player) {
-        return ProfileServer.of(player).faction() != Faction.MARINE;
     }
 
     /** Whoever {@code body} is held up by, or what it is angry at, moves it this tick. */
@@ -635,7 +631,7 @@ public final class HoldupServer {
     public static void word(ServerPlayer player, int ordinal) {
         Scene scene = SCENES.get(player.m_20148_());
         Word word = Word.byOrdinal(ordinal);
-        if (scene == null || scene.held == null || word == null || !scene.held.words(robs(player)).contains(word)) {
+        if (scene == null || scene.held == null || word == null || !scene.held.words().contains(word)) {
             return;
         }
         long now = now(player);
@@ -930,8 +926,8 @@ public final class HoldupServer {
                 orders(watch, "take", now);
                 over(watch);
                 TRUCES.remove(id);
-                if (ProfileServer.of(player).faction() == Faction.MARINE || player.m_7500_()) {
-                    DONE.put(id, now + BY_HAND); // one of their own: that is for a court to settle
+                if (player.m_7500_()) {
+                    DONE.put(id, now + BY_HAND);
                     return;
                 }
                 HANDS.put(id, now + BY_HAND);
@@ -997,7 +993,7 @@ public final class HoldupServer {
         if (watch != null) {
             over(watch);
             DONE.put(id, now + BY_HAND);
-            if (ProfileServer.of(player).faction() != Faction.MARINE && !player.m_7500_()) {
+            if (!player.m_7500_()) {
                 for (SeaFighter marine : watch.who) {
                     marine.feud(player, now + BY_HAND);
                 }

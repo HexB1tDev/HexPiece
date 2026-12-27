@@ -2589,13 +2589,11 @@ public class UiPreview {
         int w = 480;
         int h = 300;
         CreationView.Layout layout = CreationView.Layout.of(w, h);
-        for (int step = 0; step < CreationView.STEPS.length; step++) {
+        for (int k = 0; k < 2; k++) {
             CreationView.State state = new CreationView.State();
-            state.step = step;
-            state.gender = step >= 0 ? Gender.FEMALE : Gender.UNSET;
-            state.faction = step >= 1 ? Faction.PIRATE : Faction.UNSET;
-            int s = step;
-            save(dir, "creation-" + step, w, h, c -> CreationView.draw(c, layout, state, s == 1 ? "pick:0" : "next", 12.0 + s));
+            state.gender = k == 0 ? Gender.UNSET : Gender.FEMALE;
+            int on = k;
+            save(dir, "creation-" + k, w, h, c -> CreationView.draw(c, layout, state, on == 0 ? "pick:0" : "next", 12.0 + on));
         }
         // 2.2.4: the silhouettes as the game draws them at GUI scale 3 (a 1080p screen): quarter-pixel rows on real pixels
         CreationView.State genders = new CreationView.State();
@@ -2605,6 +2603,9 @@ public class UiPreview {
             c.scale(3.0F);
             CreationView.draw(c, small, genders, "pick:1", 12.0);
         });
+        if (args.length > 1 && args[1].equals("creation")) {
+            return;
+        }
         // the Captain's Log at GUI scale 2 and on a small screen (427 x 240, GUI scale 3 at 720p); its Haki and Fruit pages: log()
         int[][] sizes = {{640, 360}, {427, 240}};
         String[] tags = {"", "-small"};

@@ -58,7 +58,7 @@ public final class Dailies {
             Reward.of(280, 75), w -> w.level() >= 5);
         add("beast", "Sea Beast Hunt", "Beat a sea beast.", Category.COMBAT, Objective.of(Deed.KILL, "beast:", 1, "Sea beasts beaten"),
             Reward.of(900, 150).with("minecraft:gold_ingot", 3), w -> w.level() >= 30);
-        add("foes_ten", "Ten Foes", "Beat ten pirates or Marines of the other side.", Category.COMBAT,
+        add("foes_ten", "Ten Foes", "Beat ten of the sea's fighters.", Category.COMBAT,
             Objective.of(Deed.KILL, "npc:", 10, "Enemy fighters beaten"), Reward.of(400, 75), w -> w.level() >= 8);
         add("trade_five", "Market Day", "Trade with five different civilians or cooks.", Category.PROFESSIONS,
             Objective.distinct(Deed.TRADE, "", 5, "Different traders"), Reward.of(260, 75), w -> true);
@@ -66,7 +66,7 @@ public final class Dailies {
             Reward.of(300, 50), w -> "PIRATE".equals(w.side()));
         add("kind_words", "A Kind Word", "Talk warmly with three different civilians.", Category.RELATIONSHIPS,
             Objective.distinct(Deed.CHAT, "", 3, "Civilians warmed to you"), Reward.of(200, 50), w -> true);
-        add("renown", "Make a Name", "Earn 100,000 in bounty or honor.", Category.COMBAT, Objective.of(Deed.RENOWN, 100, "Thousands earned"),
+        add("renown", "Make a Name", "Earn 100,000 in bounty.", Category.COMBAT, Objective.of(Deed.RENOWN, 100, "Thousands earned"),
             Reward.of(350, 75), w -> !w.side().isEmpty() && w.level() >= 5);
         add("dodges", "Feel It Coming", "Dodge ten blows with Observation.", Category.HAKI, Objective.of(Deed.DODGE, 10, "Blows dodged"),
             Reward.of(350, 75), Who::observation);

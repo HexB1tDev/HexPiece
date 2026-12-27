@@ -641,7 +641,7 @@ public final class CrewView {
             c.text(c.fit(problem != null ? problem : CrewRules.NAME_MIN + " to " + CrewRules.NAME_MAX + " letters, then Enter", list[1] - list[0]),
                 list[0], top + 33, problem != null ? WARN : SOFT, false);
         } else {
-            c.wrap("Choose your side first: a crew sails for the pirates or the Marines.", list[0], top + 14, list[1] - list[0], WARN, 10, 2);
+            c.wrap("Set sail first: a crew takes pirates only.", list[0], top + 14, list[1] - list[0], WARN, 10, 2);
         }
         heading(c, "INVITATIONS", list[0], list[1], top + 46);
         List<Invite> invites = standing(d, age);

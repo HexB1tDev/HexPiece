@@ -11,7 +11,6 @@
 package com.hexhaki.piece.server;
 
 import com.hexhaki.data.HakiData;
-import com.hexhaki.piece.Faction;
 import com.hexhaki.piece.PieceProfile;
 import com.hexhaki.piece.PieceRules;
 import com.hexhaki.piece.career.CareerRules;
@@ -53,8 +52,7 @@ final class StatsSheet {
         out.add(Say.line(Say.Look.FRUIT, "Fruit", fruit(player)));
         out.add(Say.line(Say.BLADE, "Blade", blade(player)));
         PieceProfile profile = ProfileServer.of(player);
-        boolean marine = profile.faction() == Faction.MARINE;
-        out.add(Say.line(marine ? Say.Look.HONOR : Say.Look.BOUNTY, marine ? "Honor" : "Bounty", profile.faction().choice()
+        out.add(Say.line(Say.Look.BOUNTY, "Bounty", profile.faction().choice()
             ? PieceRules.berries(profile.renown()) + ", " + profile.title() : "no flag chosen yet"));
         java.util.List<CareerRules.Step> steps = CareerRules.steps(profile.faction(), profile.rank(), profile.renown(), profile.deeds());
         if (!steps.isEmpty()) {

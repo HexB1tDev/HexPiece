@@ -10,29 +10,25 @@
  */
 package com.hexhaki.piece.ui;
 
-import com.hexhaki.piece.Faction;
 import com.hexhaki.piece.Gender;
-import com.hexhaki.piece.style.FightingStyle;
 
 /**
- * The start menu, drawn (pure, previewed by tools/preview/UiPreview): two pages on a parchment scroll over a dusk sea where a ship
- * sails, who the player is (male or female) and which flag they sail under (pirate or marine). Back and Next under it; the last page's
- * Next is "Set Sail". 6.7.1: no fighting style is picked (the fists are the game's own, a sword is anyone's).
+ * The start menu, drawn (pure, previewed by tools/preview/UiPreview): a parchment scroll over a dusk sea where a pirate ship sails, and on
+ * it who the player is, male or female; then "Set Sail". Every player is a pirate: the Marines are the sea's own people, never a player's
+ * side. No fighting style is picked (the fists are the game's own, a sword is anyone's).
  */
 public final class CreationView {
-    /** The pages (the Ryou colour is the Conqueror's will's, chosen by its questions when the Conqueror's Haki awakens). */
-    public static final String[] STEPS = {"Who are you?", "Which flag do you sail under?"};
+    public static final String ASKED = "Who are you?";
+    /** Under it: what everyone sets out as. */
+    public static final String WORDS = "A pirate, whoever you are. The flag and the crew are yours to make.";
 
-    /** What is picked so far and which page is open. */
+    /** What is picked so far. */
     public static final class State {
-        public int step;
         public Gender gender = Gender.UNSET;
-        public Faction faction = Faction.UNSET;
-        /** Always none (6.7.1): kept for the message the menu sends. */
-        public FightingStyle style = FightingStyle.NONE;
 
-        public boolean pageDone() {
-            return this.step == 0 ? this.gender.choice() : this.faction.choice();
+        /** Whether everything is picked that has to be. */
+        public boolean done() {
+            return this.gender.choice();
         }
     }
 
@@ -84,12 +80,15 @@ public final class CreationView {
         return x >= box[0] && x < box[2] && y >= box[1] && y < box[3];
     }
 
-    /** What is under the mouse: "back", "next", "pick:N" (a card of the open page), or null. */
+    /** "Set Sail!", under the cards. */
+    static int[] sail(Layout l) {
+        int mid = (l.x0 + l.x1) / 2;
+        return new int[] {mid - 52, l.y1 - 25, mid + 52, l.y1 - 8};
+    }
+
+    /** What is under the mouse: "next" (Set Sail), "pick:N" (a card), or null. */
     public static String at(Layout layout, State state, double x, double y) {
-        if (inside(layout.back(), x, y)) {
-            return "back";
-        }
-        if (inside(layout.next(), x, y)) {
+        if (inside(sail(layout), x, y)) {
             return "next";
         }
         int[][] cards = layout.cards(2);
@@ -101,28 +100,16 @@ public final class CreationView {
         return null;
     }
 
-    /** Applies a click on {@code what}; returns true when the last page's "Set Sail" was pressed with every pick made. */
+    /** Applies a click on {@code what}; returns true when "Set Sail" was pressed with everything picked. */
     public static boolean click(State state, String what) {
         if (what == null) {
             return false;
         }
-        if (what.equals("back")) {
-            state.step = Math.max(0, state.step - 1);
-        } else if (what.equals("next")) {
-            if (!state.pageDone()) {
-                return false;
-            }
-            if (state.step == STEPS.length - 1) {
-                return true;
-            }
-            state.step++;
-        } else if (what.startsWith("pick:")) {
-            int index = Integer.parseInt(what.substring(5));
-            if (state.step == 0) {
-                state.gender = index == 0 ? Gender.MALE : Gender.FEMALE;
-            } else {
-                state.faction = index == 0 ? Faction.PIRATE : Faction.MARINE;
-            }
+        if (what.equals("next")) {
+            return state.done();
+        }
+        if (what.startsWith("pick:")) {
+            state.gender = Integer.parseInt(what.substring(5)) == 0 ? Gender.MALE : Gender.FEMALE;
         }
         return false;
     }
@@ -132,39 +119,17 @@ public final class CreationView {
         PirateUi.sky(c, 0, 0, l.width, horizon, time);
         PirateUi.sea(c, 0, horizon, l.width, l.height, time, PirateUi.SEA_TOP, PirateUi.SEA_LOW, PirateUi.CREST);
         float shipX = (float) ((l.width + 260) * ((time * 0.012) % 1.0)) - 130;
-        PirateUi.ship(c, shipX, horizon + 18, 90, time, 0xFF3B2414, 0xFFEDE3CC,
-            state.faction == Faction.MARINE ? PirateUi.SAIL : 0xFF151515, state.faction == Faction.MARINE);
+        PirateUi.ship(c, shipX, horizon + 18, 90, time, 0xFF3B2414, 0xFFEDE3CC, 0xFF151515, false);
         // the title over the scroll
         c.bigCentered("SET SAIL", l.width / 2, Math.max(4, l.y0 - 24), PirateUi.GOLD, true, 2.0F);
         PirateUi.parchment(c, l.x0, l.y0, l.x1, l.y1);
-        // the page header: the steps along a rope
-        int stepsY = l.y0 + 8;
-        int span = (l.x1 - l.x0 - 60) / STEPS.length;
-        for (int i = 0; i < STEPS.length; i++) {
-            int cx = l.x0 + 30 + span * i + span / 2;
-            boolean done = i < state.step || (i == state.step && state.pageDone());
-            int colour = i == state.step ? PirateUi.RED : done ? 0xFF3C8A3C : PirateUi.INK_SOFT;
-            if (i < STEPS.length - 1) {
-                c.fill(cx + 8, stepsY + 4, cx + span - 8, stepsY + 5, PirateUi.PARCHMENT_DARK);
-            }
-            PirateUi.circle(c, cx, stepsY + 4, 6, colour);
-            c.centered(String.valueOf(i + 1), cx, stepsY + 1, 0xFFFFFFFF, false);
-        }
-        c.centered(STEPS[state.step], (l.x0 + l.x1) / 2, l.y0 + 24, PirateUi.INK, false);
-        c.fill(l.x0 + 40, l.y0 + 36, l.x1 - 40, l.y0 + 37, PirateUi.PARCHMENT_DARK);
-        if (state.step == 0) {
-            genders(c, l, state, hover);
-        } else {
-            flags(c, l, state, hover, time);
-        }
-        int[] back = l.back();
-        int[] next = l.next();
-        PirateUi.ropeButton(c, back[0], back[1], back[2], back[3], "Back", "back".equals(hover), state.step > 0);
-        PirateUi.ropeButton(c, next[0], next[1], next[2], next[3], state.step == STEPS.length - 1 ? "Set Sail!" : "Next", "next".equals(hover),
-            state.pageDone());
-        String summary = (state.gender.choice() ? state.gender.display() : "?") + "  /  " + (state.faction.choice() ? state.faction.display()
-            : "?");
-        c.centered(c.fit(summary, next[0] - back[2] - 10), (back[2] + next[0]) / 2, l.y1 - 20, PirateUi.INK_SOFT, false);
+        int mid = (l.x0 + l.x1) / 2;
+        c.bigCentered(ASKED, mid, l.y0 + 9, PirateUi.INK, false, 1.4F);
+        c.centered(c.fit(WORDS, l.x1 - l.x0 - 40), mid, l.y0 + 25, PirateUi.INK_SOFT, false);
+        c.fill(l.x0 + 40, l.y0 + 38, l.x1 - 40, l.y0 + 39, PirateUi.PARCHMENT_DARK);
+        genders(c, l, state, hover);
+        int[] sail = sail(l);
+        PirateUi.ropeButton(c, sail[0], sail[1], sail[2], sail[3], "Set Sail!", "next".equals(hover), state.done());
     }
 
     static void genders(UiCanvas c, Layout l, State state, String hover) {
@@ -181,41 +146,6 @@ public final class CreationView {
             Silhouette.draw(c, cx, figureTop, figureHeight, i == 1);
             c.centered(options[i].display(), cx, b[3] - 40, PirateUi.INK, false);
             c.centered(c.fit(lines[i], b[2] - b[0] - 10), cx, b[3] - 26, PirateUi.INK_SOFT, false);
-        }
-    }
-
-    static void flags(UiCanvas c, Layout l, State state, String hover, double time) {
-        int[][] cards = l.cards(2);
-        Faction[] options = {Faction.PIRATE, Faction.MARINE};
-        for (int i = 0; i < 2; i++) {
-            int[] b = cards[i];
-            boolean picked = state.faction == options[i];
-            PirateUi.card(c, b[0], b[1], b[2], b[3], picked, ("pick:" + i).equals(hover), i == 0 ? 0xFF1A1A1A : PirateUi.BLUE);
-            int cx = (b[0] + b[2]) / 2;
-            int fw = Math.min(84, b[2] - b[0] - 40);
-            int fh = fw * 3 / 5;
-            int fy = b[1] + 12;
-            PirateUi.line(c, cx - fw / 2F - 3, fy - 4, cx - fw / 2F - 3, fy + fh + 18, 2, 0xFF5A3A20);
-            if (i == 0) {
-                PirateUi.jollyRoger(c, cx - fw / 2, fy, fw, fh, time);
-            } else {
-                PirateUi.marineFlag(c, cx - fw / 2, fy, fw, fh, time);
-            }
-            int y = fy + fh + 10;
-            c.bigCentered(options[i].display(), cx, y, i == 0 ? PirateUi.INK : PirateUi.BLUE_INK, false, 1.4F);
-            y += 16;
-            y = c.wrap(options[i].blurb(), b[0] + 8, y, b[2] - b[0] - 16, PirateUi.INK_SOFT, 10, 4) + 6;
-            String[] perks = i == 0
-                ? new String[] {"Bounty: from Grunt to King Of The Pirates", "Marines attack you on sight", "Your log is a wanted poster"}
-                : new String[] {"Rank: from Recruit to Fleet Admiral", "Pirates attack you on sight", "Your log is a service record"};
-            for (String perk : perks) {
-                if (y + 10 > b[3] - 4) {
-                    break;
-                }
-                PirateUi.circle(c, b[0] + 11, y + 3, 2, i == 0 ? PirateUi.RED : PirateUi.BLUE);
-                c.text(c.fit(perk, b[2] - b[0] - 24), b[0] + 17, y, PirateUi.INK, false);
-                y += 11;
-            }
         }
     }
 

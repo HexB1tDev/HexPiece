@@ -19,8 +19,8 @@ import java.util.UUID;
 
 /**
  * 5.5.5: the rules of a crew, pure. A crew is run from the Crew page of the log (P), never by a command. A crew has one captain, officers and deckhands, at
- * most {@link #MEMBERS_MAX}; its name is {@link #NAME_MIN} to {@link #NAME_MAX} letters, no two alike; it sails for one side (its
- * founder's: a pirate crew, a Marine crew), and only players of that side join it. Who may do what: {@link #may}.
+ * most {@link #MEMBERS_MAX}; its name is {@link #NAME_MIN} to {@link #NAME_MAX} letters, no two alike; it sails as pirates, as every player
+ * does once the start menu is done. Who may do what: {@link #may}.
  */
 public final class CrewRules {
     public static final int NAME_MIN = 3;
@@ -231,23 +231,23 @@ public final class CrewRules {
 
     /** Why a player of {@code side} may not found a crew, or null. */
     public static String sideProblem(Faction side) {
-        return side == null || !side.choice() ? "Choose your side first: a crew sails for the pirates or the Marines" : null;
+        return side == null || !side.choice() ? "Set sail first" : null;
     }
 
     /** Why a player of {@code side} may not join a crew of {@code crewSide}, or null. */
     public static String joinProblem(Faction crewSide, Faction side) {
         if (side == null || !side.choice()) {
-            return "Choose your side first";
+            return "Set sail first";
         }
         if (side != crewSide) {
-            return crewSide == Faction.MARINE ? "A Marine crew takes Marines only" : "A pirate crew takes pirates only";
+            return "A pirate crew takes pirates only";
         }
         return null;
     }
 
-    /** What a crew of {@code side} is called on the page ("pirate crew", "Marine crew"). */
+    /** What a crew of {@code side} is called on the page . */
     public static String kind(Faction side) {
-        return side == Faction.MARINE ? "Marine crew" : "pirate crew";
+        return "pirate crew";
     }
 
     /** Who takes over a crew whose captain is gone: its first officer, else its first deckhand (null: no one left). */

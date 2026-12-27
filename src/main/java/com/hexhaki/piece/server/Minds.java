@@ -390,8 +390,7 @@ public final class Minds {
 
     /** One of those who saw it runs for the nearest Marine, by nature; the Marine goes after {@code killer}. */
     static void fetch(ServerLevel level, List<PathfinderMob> saw, LivingEntity killer, long now) {
-        if (killer instanceof SeaFighter marine && marine.faction() == Faction.MARINE
-            || killer instanceof ServerPlayer player && ProfileServer.of(player).faction() == Faction.MARINE) {
+        if (killer instanceof SeaFighter marine && marine.faction() == Faction.MARINE) {
             return;
         }
         for (PathfinderMob body : saw) {

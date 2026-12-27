@@ -45,7 +45,7 @@ public enum Deed {
     FAMILY_GIFT,
     /** A talk with one of the player's children (detail the child's UUID). */
     FAMILY_TALK,
-    /** Bounty or honor gained (count: the amount, in thousands of berries). */
+    /** Bounty gained (count: the amount, in thousands of berries). */
     RENOWN,
     /** A blow dodged with Observation. */
     DODGE,

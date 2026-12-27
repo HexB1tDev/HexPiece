@@ -386,8 +386,7 @@ public final class QuestsView {
             return full ? "Finish \"" + before.title() + "\" first: each stage opens the next." : "After \"" + before.title() + "\"";
         }
         if (!q.side().isEmpty() && !q.side().equals(side)) {
-            String who = q.side().equals("MARINE") ? "Marines" : "pirates";
-            return full ? "Only for " + who + "." : "For " + who + " only";
+            return full ? "Only for pirates." : "For pirates only";
         }
         if (q.kind() == QuestDef.Kind.FACTION) {
             return full ? "Closed while you are wanted on this island." : "Closed while wanted here";
@@ -449,7 +448,7 @@ public final class QuestsView {
             }
             y2 += 19;
         }
-        y2 = c.wrap(ev.how(side), d[0], y2, w, DeckUi.DIM, 10, 2) + 2;
+        y2 = c.wrap(ev.how(), d[0], y2, w, DeckUi.DIM, 10, 2) + 2;
         c.text(c.fit(e.mine(), w), d[0], y2, e.blocked().isEmpty() ? DeckUi.TEXT : DeckUi.RED, false);
         y2 += 12;
         if (!e.top().isEmpty() && y2 + 10 <= l.bottom() - 30) {
@@ -458,7 +457,7 @@ public final class QuestsView {
         }
     }
 
-    /** The side the player sails under ("PIRATE", "MARINE" or ""), for the events' words (client/LogbookScreen keeps it). */
+    /** The side the player sails under ("PIRATE", or "" before they set sail; client/LogbookScreen keeps it). */
     public static volatile String side = "";
 
     /** The quest open on the right: the one picked, else the first of the list. */
@@ -784,9 +783,6 @@ public final class QuestsView {
         for (QuestDef q : QuestBook.all()) {
             if (q.kind() == QuestDef.Kind.DAILY && dailies++ >= com.hexhaki.piece.quest.Dailies.PICKED) {
                 continue; // a player sees the rotation's few
-            }
-            if (q.side().equals("MARINE")) {
-                continue; // a pirate's sample: the Marines' faction quests are not shown to them
             }
             int[] c = new int[q.objectives().size()];
             boolean done = q.id().equals("lt_first_ship") || q.id().equals("rf_first_friend");

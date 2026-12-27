@@ -10,36 +10,28 @@
  */
 package com.hexhaki.piece.network;
 
-import com.hexhaki.piece.Faction;
 import com.hexhaki.piece.Gender;
 import com.hexhaki.piece.server.ProfileServer;
-import com.hexhaki.piece.style.FightingStyle;
 import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
 
-/**
- * The start menu's picks: gender, side and fighting style (ordinals; 4.4.8: no Ryou colour any more, the start menu's page for it
- * removed). The server checks each is a real choice.
- */
-public record C2SCreate(int gender, int faction, int style) {
+/** The start menu's pick: who the player is (Gender's ordinal). The server checks it is a real choice. */
+public record C2SCreate(int gender) {
     public static void encode(C2SCreate message, FriendlyByteBuf buffer) {
         buffer.writeByte(message.gender);
-        buffer.writeByte(message.faction);
-        buffer.writeByte(message.style);
     }
 
     public static C2SCreate decode(FriendlyByteBuf buffer) {
-        return new C2SCreate(buffer.readByte(), buffer.readByte(), buffer.readByte());
+        return new C2SCreate(buffer.readByte());
     }
 
     public static void handle(C2SCreate message, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
         ServerPlayer sender = context.getSender();
         if (sender != null) {
-            PieceNetwork.work(context, () -> ProfileServer.create(sender, Gender.byOrdinal(message.gender), Faction.byOrdinal(message.faction),
-                FightingStyle.byOrdinal(message.style)));
+            PieceNetwork.work(context, () -> ProfileServer.create(sender, Gender.byOrdinal(message.gender)));
         }
         context.setPacketHandled(true);
     }

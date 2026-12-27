@@ -80,12 +80,8 @@ public final class CrewTests {
         }
         Check.that(CrewRules.may(Role.OFFICER, Act.KICK, Role.HAND) && !CrewRules.may(Role.OFFICER, Act.KICK, Role.OFFICER)
             && !CrewRules.may(Role.OFFICER, Act.KICK, Role.CAPTAIN), "an officer puts out deckhands only");
-        Check.that(CrewRules.sideProblem(Faction.UNSET) != null && CrewRules.sideProblem(Faction.PIRATE) == null
-            && CrewRules.sideProblem(Faction.MARINE) == null, "a pirate or a Marine founds a crew; no side, none");
-        Check.that(CrewRules.joinProblem(Faction.PIRATE, Faction.PIRATE) == null && CrewRules.joinProblem(Faction.MARINE, Faction.MARINE) == null,
-            "one side joins its own side's crew");
-        Check.that(CrewRules.joinProblem(Faction.PIRATE, Faction.MARINE) != null && CrewRules.joinProblem(Faction.MARINE, Faction.PIRATE) != null
-            && CrewRules.joinProblem(Faction.PIRATE, Faction.UNSET) != null, "never across the sides, never with no side");
+        Check.that(CrewRules.sideProblem(Faction.UNSET) != null && CrewRules.sideProblem(Faction.PIRATE) == null, "a pirate founds a crew; nobody before setting sail");
+        Check.that(CrewRules.joinProblem(Faction.PIRATE, Faction.PIRATE) == null && CrewRules.joinProblem(Faction.PIRATE, Faction.UNSET) != null, "and pirates join it");
         LinkedHashMap<UUID, Role> members = new LinkedHashMap<>();
         UUID hand = UUID.randomUUID();
         UUID officer = UUID.randomUUID();
@@ -186,7 +182,7 @@ public final class CrewTests {
         Check.that(s.of(b) == null && c.captain() != null && !c.captain().equals(b), "the captain left: the first officer takes over");
         Check.that(c.captain().equals(cap), "the earliest officer succeeds");
         Check.that(s.names(null).contains("Red Tide") && !s.names(c).contains("Red Tide"), "names: every crew's, or but one's");
-        CrewStore.Crew other = s.found("Gulls", Faction.MARINE, stranger, "Wren");
+        CrewStore.Crew other = s.found("Gulls", Faction.PIRATE, stranger, "Wren");
         Check.that(s.byId(other.id) == other && s.of(stranger) == other, "a second crew");
         s.leave(other, stranger);
         Check.that(s.byId(other.id) == null && s.of(stranger) == null, "the last one out: the crew is gone");

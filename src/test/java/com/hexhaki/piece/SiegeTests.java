@@ -93,23 +93,22 @@ public final class SiegeTests {
     }
 
     static void sides() {
-        Check.that(SiegeRules.foes(Faction.PIRATE, null) == Faction.MARINE && SiegeRules.foes(Faction.MARINE, null) == Faction.PIRATE, "the other side comes");
-        Check.that(SiegeRules.foes(Faction.PIRATE, Faction.PIRATE) == Faction.PIRATE && SiegeRules.foes(Faction.MARINE, Faction.PIRATE) == Faction.PIRATE,
-            "an owner's own side fights for them");
+        Check.that(SiegeRules.foes(null) == Faction.MARINE && SiegeRules.foes(Faction.UNSET) == Faction.MARINE, "the Marines come for a free island");
+        Check.that(SiegeRules.foes(Faction.PIRATE) == Faction.PIRATE, "an owner's own side fights for them");
         for (int roll = 0; roll < 8; roll++) {
             Check.that(SiegeRules.commander(Faction.MARINE, roll).side == Faction.MARINE && SiegeRules.commander(Faction.PIRATE, roll) == Who.BLACKMAW
                 && SiegeRules.commander(Faction.MARINE, roll).commander(), "each side sends its own");
         }
         Check.that(SiegeRules.commander(Faction.MARINE, 0) != SiegeRules.commander(Faction.MARINE, 1), "the Marines have two admirals to send");
-        Check.that(SiegeRules.refused(Faction.PIRATE, null, false, true, false, 0).isEmpty() && SiegeRules.refused(Faction.MARINE, Faction.PIRATE, false, true, false, 0).isEmpty(),
+        Check.that(SiegeRules.refused(Faction.PIRATE, null, false, true, false, 0).isEmpty() && SiegeRules.refused(Faction.PIRATE, Faction.PIRATE, false, true, false, 0).isEmpty(),
             "a free island, or a pirate's, can be taken");
         String[] no = {SiegeRules.refused(Faction.UNSET, null, false, true, false, 0), SiegeRules.refused(Faction.PIRATE, Faction.PIRATE, true, true, false, 0),
-            SiegeRules.refused(Faction.PIRATE, null, false, true, true, 0), SiegeRules.refused(Faction.MARINE, Faction.MARINE, false, true, false, 0),
+            SiegeRules.refused(Faction.PIRATE, null, false, true, true, 0), 
             SiegeRules.refused(Faction.PIRATE, Faction.PIRATE, false, false, false, 0), SiegeRules.refused(Faction.PIRATE, null, false, true, false, 1_300)};
         for (String word : no) {
             Check.that(!word.isEmpty() && word.length() <= 64, "why not is said: " + word);
         }
-        Check.that(no[5].contains("2 more minutes") && SiegeRules.refused(Faction.PIRATE, null, false, true, false, 40).contains("1 more minute"), "and for how long");
+        Check.that(no[4].contains("2 more minutes") && SiegeRules.refused(Faction.PIRATE, null, false, true, false, 40).contains("1 more minute"), "and for how long");
     }
 
     static void flag() {

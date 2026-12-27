@@ -22,7 +22,7 @@ import java.util.List;
 /**
  * The Captain's Log, the P menu (pure: drawn on a {@link UiCanvas}, previewed by tools/preview/UiPreview), in the deck theme
  * ({@link DeckUi}) the shipyard shares: one navy glass panel over the dimmed world. Its header carries the player's flag, name, level,
- * side and title, and their bounty (a Marine's honor); under it the text tabs, each with its count,
+ * side and title, and their bounty; under it the text tabs, each with its count,
  * open; along the foot what a click does now and the page's buttons.
  * <ul>
  *   <li>Masteries ({@link MasteriesView}): the level, the skill points and the four masteries; nothing picked, the player at a
@@ -532,24 +532,21 @@ public final class LogbookView {
         }
     }
 
-    /** The header: the player's flag, their name large, their level, side and title under it, their bounty (or honor) on the right. */
+    /** The header: the player's flag, their name large, their level, side and title under it, their bounty on the right. */
     static void header(UiCanvas c, Layout l, Data data, double time) {
         PieceProfile p = data.profile();
-        boolean marine = p.faction() == Faction.MARINE;
         DeckUi.header(c, l.x0, l.y0, l.x1, l.y0 + HEAD);
         int fx = l.x0 + 10;
         int fy = l.y0 + 7;
         c.fill(fx - 1, fy - 1, fx + 27, fy + 18, DeckUi.WELL);
-        if (marine) {
-            PirateUi.marineFlag(c, fx, fy, 26, 17, 0.0);
-        } else if (p.faction().choice()) {
+        if (p.faction().choice()) {
             PirateUi.jollyRoger(c, fx, fy, 26, 17, 0.0);
         } else {
             c.fill(fx, fy, fx + 26, fy + 17, 0xFF1A2330);
             c.centered("?", fx + 13, fy + 5, DeckUi.FAINT, false);
         }
         String worth = PieceRules.berries(p.renown());
-        String worthLabel = marine ? "HONOR" : "BOUNTY";
+        String worthLabel = "BOUNTY";
         int worthW = Math.max(c.width(worth), c.width(worthLabel));
         int right = l.x1 - 24;
         int nx = fx + 34;
@@ -810,11 +807,11 @@ public final class LogbookView {
 
     // --- previews ---
 
-    /** Data for the previews: a pirate (or marine) with a dragon's fruit, or the Nika fruit. */
+    /** Data for the previews: a pirate with a dragon's fruit, or the Nika fruit. */
     public static Data sample(int tab, boolean nika) {
         int[] mastery = new int[FightingStyle.values().length];
         java.util.Arrays.fill(mastery, 240);
-        PieceProfile profile = new PieceProfile(Gender.FEMALE, tab % 2 == 0 ? Faction.PIRATE : Faction.MARINE, FightingStyle.NONE, true,
+        PieceProfile profile = new PieceProfile(Gender.FEMALE, Faction.PIRATE, FightingStyle.NONE, true,
             mastery, tab % 2 == 0 ? 152_000_000L : 260_000_000L);
         List<Section> powers = new ArrayList<>();
         powers.add(AbilitiesPage.section(new AbilitiesPage.Keys("LMB", "RMB", "N", "M", "Alt"), true, false));

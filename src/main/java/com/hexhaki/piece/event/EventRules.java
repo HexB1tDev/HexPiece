@@ -171,8 +171,8 @@ public final class EventRules {
     }
 
     /**
-     * What {@code count} of {@code deed} ({@code detail}) is worth to event {@code e} for a player of {@code side} ("PIRATE", "MARINE",
-     * ""), where it counts ({@code there}: they are in its place), {@code dishes} the cooking festival's. 0: nothing.
+     * What {@code count} of {@code deed} ({@code detail}) is worth to event {@code e} for a player of {@code side} ("PIRATE", or ""
+     * before they set sail), where it counts ({@code there}: they are in its place), {@code dishes} the cooking festival's. 0: nothing.
      */
     public static double deed(WorldEvent e, Deed deed, String detail, int count, String side, boolean there, List<String> dishes) {
         String d = detail == null ? "" : detail;
@@ -207,25 +207,16 @@ public final class EventRules {
             case RAID -> {
                 return deed == Deed.ROB && there && pirate ? 60.0 : 0.0;
             }
-            case BLOCKADE -> {
-                if (!there || pirate || deed != Deed.KILL) {
-                    return 0.0;
-                }
-                return d.startsWith("npc:pirate:") ? fighterKill(d.endsWith("captain") ? 2 : d.endsWith("officer") ? 1 : 0) : d.equals("player") ? 60.0 : 0.0;
-            }
             default -> {
                 return 0.0;
             }
         }
     }
 
-    /** Whether {@code side} ("PIRATE", "MARINE", "") gets the success bonus of event {@code e} that {@code met} its objective ({@code winner}: the naval battle's winning side). */
+    /** Whether {@code side} ("PIRATE" or "") gets the success bonus of event {@code e} that {@code met} its objective ({@code winner}: the naval battle's winning side). */
     public static boolean bonus(WorldEvent e, String side, boolean met, String winner) {
-        boolean pirate = "PIRATE".equals(side);
         return switch (e.goal) {
             case ALL -> met;
-            case PIRATE -> pirate == met;
-            case NOT_PIRATE -> pirate != met;
             case SIDES -> winner != null && !winner.isEmpty() && (side.isEmpty() ? met : winner.equals(side));
         };
     }

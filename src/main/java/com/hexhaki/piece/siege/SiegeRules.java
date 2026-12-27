@@ -50,12 +50,9 @@ public final class SiegeRules {
     private SiegeRules() {
     }
 
-    /** Who fights for an island someone of {@code by} wants: its owner's side ({@code owner}, null: no one's), else the one {@code by} is not. */
-    public static Faction foes(Faction by, Faction owner) {
-        if (owner != null && owner.choice()) {
-            return owner;
-        }
-        return by == Faction.MARINE ? Faction.PIRATE : Faction.MARINE;
+    /** Who fights for an island a pirate wants: its owner's own kind ({@code owner}, null: no one's), else the Marines. */
+    public static Faction foes(Faction owner) {
+        return owner != null && owner.choice() ? owner : Faction.MARINE;
     }
 
     /** The ranks of wave {@code n} (0 to 2) against {@code attackers} of a side, the one who raised the flag holding {@code held} islands. */
@@ -106,16 +103,13 @@ public final class SiegeRules {
     /** What stands in the way of raising a flag, or "" for nothing. */
     public static String refused(Faction by, Faction owner, boolean mates, boolean home, boolean atWar, int guardTicks) {
         if (!by.choice()) {
-            return "Choose a side first: only pirates and Marines take islands";
+            return "Set sail first: only a pirate takes an island";
         }
         if (mates) {
             return "It belongs to one of your crew";
         }
         if (atWar) {
             return "A fight for an island is already on";
-        }
-        if (owner == Faction.MARINE && by == Faction.MARINE) {
-            return "Marines do not take what the Marines hold";
         }
         if (owner != null && !home) {
             return "Its owner is away: no one is there to fight for it";

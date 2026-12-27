@@ -48,8 +48,8 @@ HexPiece is built on HexB1tDev's own HexHaki mod (mod id `hexhaki`) and grows it
   and **Kingbreaker**, one punch that blows open everything before it, earned through its own quest chain.
 - **Ships**: build your own ship, choose her parts and colours, sail her with your crew, and fight other ships at sea.
 - **A world of islands**: European towns, Greek seaside villages, rivers and coasts spread across the sea.
-- **Pirates and Marines**: two careers of eight ranks each, crews, bounties, wanted posters, islands that turn hot for
-  whoever breaks the law on them, and islands to take and hold.
+- **A pirate's life**: a career of eight ranks, crews, bounties, wanted posters, Marines who hunt whoever breaks the law on an
+  island, and islands to take and hold.
 - **Sea living**: 41 wild animals, fishing, more than 580 foods and 800 recipes, and the Sea Living book that explains them all.
 - **Bosses and sea beasts**: a fire-breathing dragon, the Kraken, Sea Kings, five warlords and the admirals who fight for an island.
 - **Quests and levels**: levels without end, skill points, daily quests, long quests and world events.
@@ -107,8 +107,8 @@ required.
 
 ### Adventure
 
-Every new player starts by choosing who they are: **male or female**, and **Pirate or Marine**. Then you set sail. The world is a wide sea full of islands, each with its own coast, towns and secrets. Treasure maps lead to buried chests, world
-events call everyone together, and your deeds raise your **bounty** (as a Pirate) or your **honor** (as a Marine).
+Every new player starts by choosing who they are, **male or female**, and sets sail as a pirate. The world is a wide sea full of islands, each with its own coast, towns and secrets. Treasure maps lead to buried chests, world
+events call everyone together, and your deeds raise your **bounty**.
 
 ### Sea living
 
@@ -233,21 +233,22 @@ each harder than the last. The great foes a player wakes come at the depth that 
 
 Three different foes beaten at one depth open the next, and from the third depth on every chest holds a Magical Root.
 
-#### Two careers
+#### A pirate's career
 
-A name is worth what it has done. The lower ranks take only a **bounty** (a pirate's) or **honor** (a Marine's); from the fifth on they ask
-for deeds as well, and a rank that rests on islands is lost with them. The log's **Stats** tab shows what the next rank still takes.
+A name is worth what it has done. The lower ranks take only a **bounty**; from the fifth on they ask for deeds as well, and a rank that
+rests on islands is lost with them. The log's **Stats** tab shows what the next rank still takes. Nobody plays as a Marine: they are the
+sea's own people, and they come for you.
 
-| Pirate | Marine | Bounty or honor | And | Paid once |
-| --- | --- | --- | --- | --- |
-| Grunt | Recruit | 0 | | |
-| Novice | Seaman | 1 million | | 250 Hexes |
-| Rookie | Petty Officer | 10 million | | 1,000 Hexes |
-| Dangerous | Lieutenant | 20 million | | 2,500 Hexes |
-| Super-Nova | Captain | 100 million | 3 captains of the other side beaten | 8,000 Hexes |
-| Warlord | Vice Admiral | 750 million | a warlord beaten | 20,000 Hexes |
-| **Yonko** | **Admiral** | 2.5 billion | 2 islands held | 60,000 Hexes |
-| **King Of The Pirates** | **Fleet Admiral** | 5 billion | 3 islands held and every warlord beaten (for a Marine, the four who are no Marine) | 150,000 Hexes |
+| Rank | Bounty | And | Paid once |
+| --- | --- | --- | --- |
+| Grunt | 0 | | |
+| Novice | 1 million | | 250 Hexes |
+| Rookie | 10 million | | 1,000 Hexes |
+| Dangerous | 20 million | | 2,500 Hexes |
+| Super-Nova | 100 million | 3 Marine captains beaten | 8,000 Hexes |
+| Warlord | 750 million | a warlord beaten | 20,000 Hexes |
+| **Yonko** | 2.5 billion | 2 islands held | 60,000 Hexes |
+| **King Of The Pirates** | 5 billion | 3 islands held and every warlord beaten | 150,000 Hexes |
 
 A warlord beaten is worth 30 million and more, a siege's commander 400 million.
 
@@ -284,8 +285,8 @@ A warlord beaten is worth 30 million and more, a siege's commander 400 million.
 
 ### 1. Getting started
 
-The first time you join a world, the start menu opens. Pick male or female and Pirate or Marine, then press **Set Sail**. Your choice of side matters: Pirates and Marines are enemies, and the people of the world treat you by the flag you
-fly.
+The first time you join a world, the start menu opens. Pick male or female, then press **Set Sail**. You are a pirate from then on: the
+Marines are your enemies, and the people of the world treat you by the flag you fly.
 
 ### 2. Growing stronger
 
@@ -366,7 +367,7 @@ the end of a line runs it for them.
 | `/hp stats` | All a player has: level, masteries, Haki, fruit, blade, bounty, titles, Hexes. `stats all 50` or `stats strength 80` set the points, `stats armament 240` a Haki's with its Legend ranks |
 | `/hp level 50`, `/hp unlock` | A level; every Haki power, or one by its name |
 | `/hp fruit give` | A Devil Fruit the world has free; also `remove`, `list` and `free` |
-| `/hp bounty 500`, `/hp hexes 5000` | A bounty or a Marine's honor, in millions; the purse |
+| `/hp bounty 500`, `/hp hexes 5000` | A bounty, in millions; the purse |
 | `/hp boss kraken`, `/hp event` | A boss or a world event now |
 | `/hp heat 60`, `/hp warship`, `/hp shell` | How hot the island is for a player, in percent (0 cools every island); a Marine warship sent for them now; the blockade's guns fire now |
 
@@ -376,7 +377,7 @@ Open the **Quests** tab in the Captain's Log (`P`). Quests are never handed out:
 level and finish the stage before it, and from then on everything you do counts toward it. The tab lists them as **Active**,
 **Locked** (bound in chains, each saying what opens it) and **Done**, with a filter by kind. There you find:
 
-- **Daily quests**: new ones every Minecraft day, picked for your level, your side and your friends. Unfinished ones are replaced
+- **Daily quests**: new ones every Minecraft day, picked for your level and your friends. Unfinished ones are replaced
   at the next day. Sleeping does not skip them.
 - **Long quests**: big goals in combat, sailing, exploring, jobs, friendships and family. Each one pays out only once.
 - **Haki quests**: the chains that unlock each Haki power, and Kingbreaker's.
@@ -433,7 +434,7 @@ and **Raise your flag**. The flag of your crew is planted by the mayor and climb
 blocks of it, three minutes in all, and far longer while a foe stands at its foot.
 
 - **Three waves** land to take it down, each stronger than the last, larger against a crew and against someone who holds islands already.
-  The Marines come for a pirate, and pirates come for a Marine. Fighting them is no crime: it brings no heat.
+  The Marines come for a free island, and pirates for another pirate's. Fighting them is no crime: it brings no heat.
 - **Their commander** comes down from the sky once the flag is up: one of the Marines' admirals, or the captain the pirates send. Beat them
   and the island is yours. Each island you hold makes the next commander stronger.
 - **Left alone** for a minute, the flag is struck, and the island is on its guard for five.
@@ -541,7 +542,7 @@ Ships are never sold: they are built. Each part is made at a crafting table, and
 
 ### 8. Starting a family
 
-- Become close friends with a townsperson, or a fighter of your side, by talking with them often and treating them well.
+- Become close friends with a townsperson, or a fellow pirate, by talking with them often and treating them well.
 - Once they trust you enough, you can **flirt** with them, then **date** them: hug, kiss, hold hands and talk about the future.
 - There are **six kisses** to choose from: on the lips, the cheek, the forehead or the hand, a kiss in a dip, and one lifted off the ground.
   Ask, and your partner comes over. For a kiss on the lips they lean in and wait: **hold the sneak key** to kiss them, for as long as you like. The longer

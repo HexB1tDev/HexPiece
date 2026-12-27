@@ -1,0 +1,36 @@
+# HexB1tDev's list of 2026-12-27 (after 2.0.4): the living world
+
+In his own words, cut only where he repeats himself. "This is the most important thing I've wanted to say."
+
+1. "I don't think that people should be allowed to be Marines. I think Marines are just pointless and should be only for NPCs. Just no one really wants
+   to be a Marine."
+2. "we need to better the villages. [...] They don't feel like they're like real villages. They just feel like a bunch of buildings that were thrown
+   together."
+3. "there should be more like random like buildings, not just villages, but more like dungeons and stuff to explore, more interactivity with the world,
+   like statues and pedestals like from our own mod, beautiful things that you can find, buried treasures, like a billion things [...] I wanted to
+   make the biggest possible pirate simulator in the entire Minecraft industry."
+4. "in islands, there should be ancient ruins of, like, like, Nika, like the sun god Nika, like statues of dragons and mythical creatures, like that are
+   broken down and sideways, like mountains with like faces on them. Like there should be tons of that shit. I don't know if you can generate
+   buildings."
+5. "the dungeons should be insanely complex where you can actually like unlock things by adding items that you find like from other things, and you got to
+   go grab this and that and remember that the island is there and add a marker"
+6. "your partner should be able to travel with you, your kids too, there should be options for that. Like, I wanted this to be insanely immersive"
+
+What the towns look like today, drawn whole (tools/village3_layout.py): rows of the same terraced house on a flat slab; no harbour, no wall, no gate, no
+landmark, no gardens or fields, streets that lead nowhere, a roof colour drawn at random for each house.
+
+Plan, one version a step, each played by him before the next leans on it:
+- 2.0.5: item 1.
+- The old world (4): sculptures made by code, not files, so that no two are alike: every island of any size has something ancient on it, whole, broken,
+  toppled or half buried. In the islands already explored too, as the towns' growth is.
+- The chart's markers and a page of finds (5): a sealed door or an inscription met is marked by itself; the player's own markers beside them.
+- The vaults (5): sealed places that open to what is found on other islands, each with its puzzles.
+- The family ashore (6): asked along, asked to wait, sent back aboard; they have something to say of what is found, and a hand to lend in a vault.
+- The towns made anew (2): a plan first (harbour, main street, square, landmark, wall and gate, gardens and fields), the houses after it, one palette a town.
+- Smaller finds everywhere between them (3).
+
+Done:
+- 1 (2.0.5): no player is a Marine. ui/CreationView asks who one is and nothing else; server/ProfileServer.discharge turns a saved Marine into a pirate (honor
+  to bounty, rank and purses kept, CareerServer.discharge), read before anything else of theirs; crews load as pirates; the Marines' quests, purse and
+  career are removed. A Marine who loves a player or sails with one talks as one of their own (SeaTalkServer.context). Faction.MARINE stays: it is the
+  NPCs'. Tests: CareerTests.discharged.

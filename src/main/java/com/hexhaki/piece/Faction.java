@@ -11,14 +11,14 @@
 package com.hexhaki.piece;
 
 /**
- * 2.1.1 (the owner: "decide between being a pirate or a marine"): which side of the sea a player sails for, picked on the start menu.
- * Pirates earn a bounty (berries) for every marine they beat; marines earn honor (4.5.1; merit before) and rank for every pirate. NPCs of the other side
- * attack on sight. By ordinal.
+ * The two sides of the sea. Every player is a pirate, with a bounty (berries) for every Marine they beat, and unset until the start menu is
+ * done; the Marines are the sea's own people, and a player who sailed as one before is let go (server/ProfileServer.discharge). NPCs of
+ * the other side attack on sight. By ordinal.
  */
 public enum Faction {
     UNSET("Unset", 0xFFB0B0B0, "", ""),
     PIRATE("Pirate", 0xFFE0B040, "Bounty", "Sail under your own flag. Every marine you beat raises the price on your head."),
-    MARINE("Marine", 0xFF5AA0E6, "Honor", "Uphold justice. Every pirate you bring down earns honor and a higher rank.");
+    MARINE("Marine", 0xFF5AA0E6, "Honor", "");
 
     private final String display;
     private final int colour;

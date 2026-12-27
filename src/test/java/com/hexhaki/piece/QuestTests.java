@@ -139,13 +139,13 @@ public final class QuestTests {
             && com.hexhaki.piece.quest.Dailies.rotation(24_000) == 1, "a rotation a Minecraft day");
         Check.that(com.hexhaki.piece.quest.Dailies.left(0) == 24_000 && com.hexhaki.piece.quest.Dailies.left(23_999) == 1,
             "the countdown to the next");
-        com.hexhaki.piece.quest.Dailies.Who marine = new com.hexhaki.piece.quest.Dailies.Who(5, "MARINE", false, false, false, false, false);
+        com.hexhaki.piece.quest.Dailies.Who fresh = new com.hexhaki.piece.quest.Dailies.Who(5, "", false, false, false, false, false);
         com.hexhaki.piece.quest.Dailies.Who pirate = new com.hexhaki.piece.quest.Dailies.Who(40, "PIRATE", true, true, false, true, true);
-        Set<String> seenMarine = new HashSet<>();
+        Set<String> seenNew = new HashSet<>();
         for (long day = 0; day < 300; day++) {
             for (long seed : new long[] {1, -77, 123_456_789}) {
-                List<String> a = com.hexhaki.piece.quest.Dailies.pick(seed, day, marine);
-                Check.that(a.equals(com.hexhaki.piece.quest.Dailies.pick(seed, day, marine)), "the same draw for the same player and day");
+                List<String> a = com.hexhaki.piece.quest.Dailies.pick(seed, day, fresh);
+                Check.that(a.equals(com.hexhaki.piece.quest.Dailies.pick(seed, day, fresh)), "the same draw for the same player and day");
                 Check.that(a.size() == com.hexhaki.piece.quest.Dailies.PICKED && new HashSet<>(a).size() == a.size(), "three different ones");
                 for (String id : a) {
                     Check.that(QuestBook.get(id) != null && QuestBook.get(id).kind() == QuestDef.Kind.DAILY, id + ": a daily in the book");
@@ -153,10 +153,10 @@ public final class QuestTests {
                         && !id.equals("daily_beast") && !id.equals("daily_dodges") && !id.equals("daily_sink_one"),
                         id + ": suits a level 5 Marine with no ship and no Observation");
                 }
-                seenMarine.addAll(a);
+                seenNew.addAll(a);
             }
         }
-        Check.that(seenMarine.size() >= 6, "the days vary (" + seenMarine.size() + " kinds seen)");
+        Check.that(seenNew.size() >= 6, "the days vary (" + seenNew.size() + " kinds seen)");
         Set<String> seenPirate = new HashSet<>();
         for (long day = 0; day < 400; day++) {
             seenPirate.addAll(com.hexhaki.piece.quest.Dailies.pick(9, day, pirate));
@@ -277,7 +277,7 @@ public final class QuestTests {
 
     /**
      * Phase 5: the rest of the owner's long-term list (islands, sailing, wanted and cleared, wealth, rare fish, romantic dinner, true
-     * love, a home, a provider, bonds, a safe haven), each side's faction quests and the neutral ones, titles worn in turn, and the
+     * love, a home, a provider, bonds, a safe haven), the pirates' faction quests and the neutral ones, titles worn in turn, and the
      * hooks (the gift, the child's talk, the wanted townsfolk, the rare catch, the islands, the sailing).
      */
     static void phase5() throws Exception {
@@ -297,7 +297,7 @@ public final class QuestTests {
                 neutral += q.side().isEmpty() ? 1 : 0;
             }
         }
-        Check.that(pirate == 6 && marine == 6 && neutral == 7, "the owner's pirate, Marine and neutral quests: " + pirate + " " + marine + " " + neutral);
+        Check.that(pirate == 6 && marine == 0 && neutral == 9, "the pirates' and the neutral quests, none for a Marine: " + pirate + " " + marine + " " + neutral);
         QuestDef wealth = QuestBook.get("lt_wealth");
         int[] c = new int[1];
         List<Set<String>> s = seen(wealth);

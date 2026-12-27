@@ -14,9 +14,8 @@ import com.hexhaki.piece.career.CareerRules;
 import com.hexhaki.piece.style.FightingStyle;
 
 /**
- * 2.1.1: what HexPiece keeps about a player (pure value): gender, side, fighting style, whether the start menu was completed, the
- * mastery of every style (by ordinal), their renown (a pirate's bounty in berries, a marine's honor), the rank they stand at and the deeds
- * it was earned with (career/CareerRules).
+ * What HexPiece keeps about a player (pure value): gender, side, fighting style, whether the start menu was completed, the mastery of every
+ * style (by ordinal), their renown (the bounty in berries), the rank they stand at and the deeds it was earned with (career/CareerRules).
  */
 public record PieceProfile(Gender gender, Faction faction, FightingStyle style, boolean chosen, int[] mastery, long renown, int rank,
                            CareerRules.Deeds deeds) {

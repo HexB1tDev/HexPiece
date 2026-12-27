@@ -39,8 +39,8 @@ public final class CareerTests {
     }
 
     static void ladder() {
-        for (Faction side : new Faction[] {Faction.PIRATE, Faction.MARINE}) {
-            int lords = (int) Who.lords().stream().filter(w -> side != Faction.MARINE || w.side != Faction.MARINE).count();
+        for (Faction side : new Faction[] {Faction.PIRATE}) {
+            int lords = Who.lords().size();
             Check.that(CareerRules.rank(side, RICH, Deeds.NONE) == CareerRules.CAPTAIN_RANK - 1, side + ": a sum alone goes no further than the third rank");
             Check.that(CareerRules.rank(side, RICH, Deeds.ALL) == CareerRules.KING, side + ": everything done is the top");
             Check.that(CareerRules.rank(side, 0L, Deeds.ALL) == 0, side + ": deeds without a name are nothing yet");
@@ -64,7 +64,7 @@ public final class CareerTests {
                 for (Need need : CareerRules.needs(side, rank)) {
                     Check.that(need.count() > 0 && (need.kind() != Kind.WARLORDS || need.count() <= lords), side + " " + rank + ": it can be done");
                 }
-                Check.that(CareerRules.needs(side, rank).size() == CareerRules.needs(Faction.MARINE, rank).size(), "both ladders ask alike");
+                Check.that(CareerRules.needs(Faction.MARINE, rank).isEmpty(), "no Marine has a career of their own");
             }
             Check.that(CareerRules.needs(side, 99).isEmpty() && CareerRules.needs(side, -1).isEmpty(), "nothing beyond them");
         }
@@ -79,7 +79,7 @@ public final class CareerTests {
     }
 
     static void steps() {
-        for (Faction side : new Faction[] {Faction.PIRATE, Faction.MARINE}) {
+        for (Faction side : new Faction[] {Faction.PIRATE}) {
             for (int rank = 0; rank < PieceRules.RANKS; rank++) {
                 List<Step> steps = CareerRules.steps(side, rank, 1_234_567L, new Deeds(1, 1, 1));
                 Check.that(steps.size() == (rank == PieceRules.RANKS - 1 ? 0 : 1 + CareerRules.needs(side, rank + 1).size()), side + " " + rank + ": each step a line");
@@ -98,18 +98,38 @@ public final class CareerTests {
     static void words() {
         Check.that(CareerRules.brief(2_500_000_000L).equals("2.5B") && CareerRules.brief(152_000_000L).equals("152M") && CareerRules.brief(999L).equals("999")
             && CareerRules.brief(1_990_000_000L).equals("1.9B"), "sums in short, never rounded up");
-        for (Faction side : new Faction[] {Faction.PIRATE, Faction.MARINE}) {
+        for (Faction side : new Faction[] {Faction.PIRATE}) {
             for (int rank = 1; rank < PieceRules.RANKS; rank++) {
-                Check.that(!CareerRules.word(side, rank).isEmpty() && CareerRules.word(side, rank).length() <= 48, side + " " + rank + " is spoken of");
+                Check.that(!CareerRules.word(rank).isEmpty() && CareerRules.word(rank).length() <= 48, side + " " + rank + " is spoken of");
                 String called = CareerRules.called(side, rank);
                 Check.that(called.endsWith(PieceRules.rankName(side, rank)) && (rank < CareerRules.KING || called.startsWith("the ")), called);
             }
         }
-        Check.that(CareerRules.called(Faction.PIRATE, CareerRules.YONKO).equals("a Yonko") && CareerRules.called(Faction.MARINE, CareerRules.YONKO).startsWith("an A"),
+        Check.that(CareerRules.called(Faction.PIRATE, CareerRules.YONKO).equals("a Yonko") && CareerRules.called(Faction.PIRATE, CareerRules.KING).startsWith("the "),
             "said as it is spoken");
     }
 
+    /** No player is a Marine: not from the start menu, not from a save, not by any word they can read. */
+    static void discharged() throws Exception {
+        java.nio.file.Path src = java.nio.file.Path.of("src/main/java/com/hexhaki/piece");
+        String profile = java.nio.file.Files.readString(src.resolve("server/ProfileServer.java"));
+        int of = profile.indexOf("public static PieceProfile of(ServerPlayer player)");
+        Check.that(profile.indexOf("discharge(root);", of) > of && profile.indexOf("discharge(root);", of) < profile.indexOf("m_128451_(\"Faction\")", of),
+            "a save's Marine is let go before anything reads their side");
+        Check.that(profile.contains("root.m_128356_(BountyPosters.POSTED, root.m_128454_(\"Renown\"));"), "their honor is their bounty, published");
+        Check.that(profile.contains("root.m_128405_(\"Faction\", Faction.PIRATE.ordinal());") && !profile.contains("faction.ordinal());\n        root"),
+            "whoever sets sail is a pirate, whatever their client says");
+        try (java.util.stream.Stream<java.nio.file.Path> all = java.nio.file.Files.walk(src)) {
+            for (java.nio.file.Path file : all.filter(f -> f.toString().endsWith(".java")).toList()) {
+                String text = java.nio.file.Files.readString(file);
+                Check.that(!text.matches("(?s).*ProfileServer\\.of\\([a-z]+\\)\\.faction\\(\\) (==|!=) (com\\.hexhaki\\.piece\\.)?Faction\\.MARINE.*"),
+                    file + ": no player looked at as a Marine");
+            }
+        }
+    }
+
     static void wiring() throws Exception {
+        discharged();
         Path code = Path.of("src/main/java/com/hexhaki/piece");
         String realm = Files.readString(code.resolve("server/Realm.java"));
         Check.that(realm.contains("CareerServer.check(player);") && realm.split("CareerServer\\.check\\(lost\\)").length == 3, "an island won or lost is looked at");

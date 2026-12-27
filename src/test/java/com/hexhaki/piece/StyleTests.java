@@ -873,9 +873,9 @@ public final class StyleTests {
         Check.that(read.contains("faction, FightingStyle.NONE,") && !read.contains("FightingStyle.byCode"),
             "a player's saved style is read as none");
         String create = profile.substring(profile.indexOf("public static void create("), profile.indexOf("public static void reset("));
-        Check.that(create.contains("if (!gender.choice() || !faction.choice()) {") && create.contains("root.m_128405_(\"Style\", FightingStyle.NONE.code());")
+        Check.that(create.contains("if (!gender.choice()) {") && create.contains("root.m_128405_(\"Style\", FightingStyle.NONE.code());")
             && create.contains("\"Set sail\"") && !create.contains("style.display()"),
-            "setting sail needs a gender and a side, stores no style and names none");
+            "setting sail needs a gender, stores no style and names none");
         String server = source("server/StyleServer.java");
         String press = server.substring(server.indexOf("public static void press("));
         Check.that(press.indexOf("if (!profile.chosen() || !style.choice()) {\n            return;") > 0

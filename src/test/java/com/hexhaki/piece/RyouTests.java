@@ -75,26 +75,16 @@ public final class RyouTests {
         Check.that(!ryou.contains("Fruit") && !ryou.contains("fruit("), "no fruit decides a player's Haki colours");
     }
 
-    /**
-     * The start menu's pages: who the player is and which flag they sail under, no colour page (neither the Haki colour's nor the Ryou
-     * colour's: the Conqueror's will gives one) and, since 6.7.1, no fighting style: Set Sail once the side is picked, the style none.
-     */
+    /** The start menu: who the player is and nothing else (no side: every player is a pirate; no fighting style), then Set Sail; and the Ryou colours a will gives. */
     static void creation() {
         com.hexhaki.piece.ui.CreationView.State state = new com.hexhaki.piece.ui.CreationView.State();
-        Check.that(com.hexhaki.piece.ui.CreationView.STEPS.length == 2, "two pages");
-        for (String step : com.hexhaki.piece.ui.CreationView.STEPS) {
-            Check.that(!step.contains("Haki") && !step.contains("Ryou") && !step.toLowerCase().contains("colour"), "no colour page: " + step);
-            Check.that(!step.toLowerCase().contains("fight"), "no style page: " + step);
-        }
-        Check.that(!com.hexhaki.piece.ui.CreationView.click(state, "next"), "no gender picked: the first page holds");
+        String asked = com.hexhaki.piece.ui.CreationView.ASKED + com.hexhaki.piece.ui.CreationView.WORDS;
+        Check.that(!asked.contains("Ryou") && !asked.contains("Marine"), "neither a Ryou colour nor a side is asked for");
+        Check.that(!com.hexhaki.piece.ui.CreationView.click(state, "next"), "nothing picked: no setting sail");
         com.hexhaki.piece.ui.CreationView.click(state, "pick:1");
-        Check.that(state.gender == com.hexhaki.piece.Gender.FEMALE && !com.hexhaki.piece.ui.CreationView.click(state, "next")
-            && state.step == 1, "the gender picked: on to the flag");
-        Check.that(!com.hexhaki.piece.ui.CreationView.click(state, "next"), "no side picked: no setting sail");
+        Check.that(state.gender == com.hexhaki.piece.Gender.FEMALE && com.hexhaki.piece.ui.CreationView.click(state, "next"), "a woman, and out to sea");
         com.hexhaki.piece.ui.CreationView.click(state, "pick:0");
-        Check.that(state.faction == com.hexhaki.piece.Faction.PIRATE && com.hexhaki.piece.ui.CreationView.click(state, "next"),
-            "the side picked: Set Sail on the second page");
-        Check.that(state.style == com.hexhaki.piece.style.FightingStyle.NONE, "no style is ever picked");
+        Check.that(state.gender == com.hexhaki.piece.Gender.MALE, "changed one's mind");
         com.hexhaki.piece.haki.RyouColour[] ryous = com.hexhaki.piece.haki.RyouColour.values();
         String[] names = {"Red & Orange", "Purple & Black", "Green", "Pink", "Red & Yellow", "Blue", "Gold & Yellow", "Pink & Purple",
             "Teal & Blue", "White & Silver"};

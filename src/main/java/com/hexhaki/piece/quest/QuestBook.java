@@ -36,15 +36,15 @@ public final class QuestBook {
         // ------------------------------------------------------------------------------------------------- Combat & Reputation
         lt("lt_beasts_all", "Scourge of the Deep", "Beat every kind of sea beast there is.", Category.COMBAT,
             List.of(Objective.distinct(Deed.KILL, "beast:", 4, "Sea beast kinds beaten")), Reward.of(6000, 750).titled("Scourge of the Deep"));
-        lt("lt_foes_100", "A Hundred Foes", "Beat a hundred pirates or Marines of the other side.", Category.COMBAT,
+        lt("lt_foes_100", "A Hundred Foes", "Beat a hundred of the sea's fighters.", Category.COMBAT,
             List.of(Objective.of(Deed.KILL, "npc:", 100, "Enemy fighters beaten")), Reward.of(2500, 250).titled("Brawler"));
         lt("lt_foes_1000", "A Thousand Foes", "Beat a thousand of them.", Category.COMBAT,
             List.of(Objective.of(Deed.KILL, "npc:", 1000, "Enemy fighters beaten")), Reward.of(25000, 1600).titled("Thousand Foes"));
-        lt("lt_renown_10m", "A Name on the Sea", "Earn 10,000,000 in bounty or honor.", Category.COMBAT,
+        lt("lt_renown_10m", "A Name on the Sea", "Earn 10,000,000 in bounty.", Category.COMBAT,
             List.of(Objective.of(Deed.RENOWN, 10_000, "Thousands earned")), Reward.of(4000, 300).titled("Rising Name"));
-        lt("lt_renown_100m", "Feared and Famous", "Earn 100,000,000 in bounty or honor.", Category.COMBAT,
+        lt("lt_renown_100m", "Feared and Famous", "Earn 100,000,000 in bounty.", Category.COMBAT,
             List.of(Objective.of(Deed.RENOWN, 100_000, "Thousands earned")), Reward.of(15000, 800).titled("Feared and Famous"));
-        lt("lt_renown_1b", "One Billion", "Earn 1,000,000,000 in bounty or honor.", Category.COMBAT,
+        lt("lt_renown_1b", "One Billion", "Earn 1,000,000,000 in bounty.", Category.COMBAT,
             List.of(Objective.of(Deed.RENOWN, 1_000_000, "Thousands earned")), Reward.of(60000, 1600).titled("Billion"));
         // (its id kept for saved progress)
         lt("lt_style_master", "Strength Without Equal", "Bring Strength to its full 100 points.", Category.COMBAT,
@@ -134,7 +134,7 @@ public final class QuestBook {
         // the long way: what a life at sea adds up to, each with its title
         lt("lt_beasts_100", "Open Season", "Beat a hundred sea beasts.", Category.COMBAT,
             List.of(Objective.of(Deed.KILL, "beast:", 100, "Sea beasts beaten")), Reward.of(22000, 1400).titled("Monster Hunter"));
-        lt("lt_foes_5000", "One Against the World", "Beat five thousand pirates or Marines of the other side.", Category.COMBAT,
+        lt("lt_foes_5000", "One Against the World", "Beat five thousand of the sea's fighters.", Category.COMBAT,
             List.of(Objective.of(Deed.KILL, "npc:", 5000, "Enemy fighters beaten")), Reward.of(80000, 1600).titled("Army of One"));
         lt("lt_coated_500", "Black Knuckles", "Beat five hundred foes with Armament on.", Category.HAKI,
             List.of(Objective.of(Deed.KILL_COATED, "", 500, "Beaten with Armament on")), Reward.of(24000, 1400).titled("Black Knuckles"));
@@ -144,7 +144,7 @@ public final class QuestBook {
             List.of(Objective.distinct(Deed.MASTERED, "haki:", 3, "Kinds of Haki mastered")), Reward.of(60000, 1600).titled("Haki Sage"));
         lt("lt_clash_5", "King of Kings", "Win a clash of Conqueror's Haki against each of the five warlords.", Category.HAKI,
             List.of(Objective.distinct(Deed.CLASH, "warlord:", 5, "Warlords outwilled")), Reward.of(150000, 1600).titled("King of Kings"));
-        lt("lt_renown_5b", "The Sea Knows", "Earn 5,000,000,000 in bounty or honor.", Category.COMBAT,
+        lt("lt_renown_5b", "The Sea Knows", "Earn 5,000,000,000 in bounty.", Category.COMBAT,
             List.of(Objective.of(Deed.RENOWN, 5_000_000, "Thousands earned")), Reward.of(200000, 1600).titled("Priceless"));
         lt("lt_sink_500", "Ship Graveyard", "Sink five hundred enemy ships.", Category.NAVAL,
             List.of(Objective.of(Deed.SINK, 500, "Ships sunk")), Reward.of(70000, 1600).titled("Davy Jones"));
@@ -190,7 +190,7 @@ public final class QuestBook {
             Kind.LONG_TERM, Category.FAMILY, List.of(Objective.of(Deed.HOME_SAFE, 1, "Your family's island cleared")), 1, "", Reward.of(3000, 200),
             "rf_marry", ""));
         // ------------------------------------------------------------------------------------------------- phase 5: faction quests
-        // (each side's, and the neutral ones for anyone; done again every week, Quests' weekly turn)
+        // (a pirate's, and the neutral ones for anyone; done again every week, Quests' weekly turn)
         faction("fq_raid", "PIRATE", "Raid the Marines", "Sink three Marine ships.", Category.NAVAL,
             Objective.of(Deed.SINK, "sea:marine", 3, "Marine ships sunk"), Reward.of(1800, 250));
         faction("fq_escape", "PIRATE", "Slip the Net", "Let the heat on an island die down.", Category.COMBAT,
@@ -203,17 +203,9 @@ public final class QuestBook {
             Objective.of(Deed.KILL, "npc:marine:officer", 5, "Marine officers beaten"), Reward.of(1500, 200));
         faction("fq_cargo", "PIRATE", "Sunken Cargo", "Reel in ten crates from wrecks.", Category.NAVAL,
             Objective.of(Deed.CRATE, 10, "Crates"), Reward.of(1200, 200));
-        faction("fq_hunt", "MARINE", "Wanted Men", "Beat three pirate captains.", Category.COMBAT,
-            Objective.of(Deed.KILL, "npc:pirate:captain", 3, "Pirate captains beaten"), Reward.of(1800, 250));
-        faction("fq_defend", "MARINE", "Keep the Peace", "Beat fifteen pirates.", Category.COMBAT,
-            Objective.of(Deed.KILL, "npc:pirate", 15, "Pirates beaten"), Reward.of(1200, 200));
-        faction("fq_sink", "MARINE", "Scuttle Them", "Sink three pirate ships.", Category.NAVAL,
-            Objective.of(Deed.SINK, "sea:pirate", 3, "Pirate ships sunk"), Reward.of(1800, 250));
-        faction("fq_honor", "MARINE", "For Justice", "Earn 500,000 honor.", Category.COMBAT,
-            Objective.of(Deed.RENOWN, "marine", 500, "Thousands earned"), Reward.of(1200, 200));
-        faction("fq_beasts", "MARINE", "Guard the Coast", "Beat a sea beast threatening the islands.", Category.COMBAT,
+        faction("fq_beasts", "", "Guard the Coast", "Beat a sea beast threatening the islands.", Category.COMBAT,
             Objective.of(Deed.KILL, "beast:", 1, "Sea beasts beaten"), Reward.of(2000, 300));
-        faction("fq_escort", "MARINE", "Escort Duty", "Sail 2,000 blocks within 64 of a passenger ship, guarding her.", Category.NAVAL,
+        faction("fq_escort", "", "Escort Duty", "Sail 2,000 blocks within 64 of a passenger ship, guarding her.", Category.NAVAL,
             Objective.of(Deed.SAIL, "escort", 2000, "Blocks sailed as escort"), Reward.of(1000, 150));
         faction("fq_explore", "", "Charting", "Set foot on three different islands.", Category.EXPLORATION,
             Objective.distinct(Deed.ISLAND, "", 3, "Islands"), Reward.of(800, 100));
@@ -280,7 +272,7 @@ public final class QuestBook {
             {"Trial: Ten Eyes", "Beat five officers of the other side. Their every move speaks to you now.",
                 List.of(Objective.of(Deed.KILL, "*:officer", 5, "Officers beaten")), Reward.of(10000, 500).titled("Far-Sighted")}});
         chain(CONQUEROR, 100, "Conqueror's Haki", new Object[][] {
-            {"A Name to Fear", "Earn 1,000,000 in bounty or honor.",
+            {"A Name to Fear", "Earn 1,000,000 in bounty.",
                 List.of(Objective.of(Deed.RENOWN, 1000, "Thousands earned")), Reward.of(12000, 400)},
             {"Command the Field", "Beat five captains of the other side.",
                 List.of(Objective.of(Deed.KILL, "*:captain", 5, "Captains beaten")), Reward.of(16000, 600)},

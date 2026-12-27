@@ -10,7 +10,6 @@
  */
 package com.hexhaki.piece.ui;
 
-import com.hexhaki.piece.Faction;
 import com.hexhaki.piece.PieceProfile;
 import com.hexhaki.piece.PieceRules;
 import com.hexhaki.piece.career.CareerRules;
@@ -377,8 +376,7 @@ public final class MasteriesView {
         y += 14;
         String worn = QuestsView.title;
         String earned = QuestsView.titles.isEmpty() ? "None earned yet" : worn.isEmpty() ? "None worn (" + QuestsView.titles.size() + " earned)" : worn;
-        boolean marine = p.faction() == Faction.MARINE;
-        Object[][] facts = {{marine ? Glyph.ANCHOR : Glyph.SKULL, p.faction().choice() ? p.faction().display() + ", " + p.title() : "No flag yet"},
+        Object[][] facts = {{Glyph.SKULL, p.faction().choice() ? p.faction().display() + ", " + p.title() : "No flag yet"},
             {Glyph.FRUIT, data.fruit() == null || data.fruit().isEmpty() ? "No Devil Fruit" : data.fruit()}, null, {Glyph.CROWN, earned}};
         for (int i = 0; i < facts.length; i++) {
             Object[] fact = facts[i];

@@ -16,12 +16,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * How a pirate and a Marine rise (pure). A rank takes its bounty or honor (PieceRules' tables) and, from the fifth on, deeds: captains of
- * the other side beaten, warlords beaten, islands held. A name is worth what it has done and what it holds: a bounty alone makes no Yonko,
- * and one whose islands are lost is a Warlord again until others are taken. The two ladders ask the same of both sides, each of the other.
+ * How a pirate rises (pure). A rank takes its bounty (PieceRules' table) and, from the fifth on, deeds: captains of the Marines beaten,
+ * warlords beaten, islands held. A name is worth what it has done and what it holds: a bounty alone makes no Yonko, and one whose islands
+ * are lost is a Warlord again until others are taken.
  */
 public final class CareerRules {
-    /** What a rank can ask for beside its bounty or honor. */
+    /** What a rank can ask for beside its bounty. */
     public enum Kind {
         CAPTAINS, WARLORDS, ISLANDS
     }
@@ -64,18 +64,14 @@ public final class CareerRules {
         {new Need(Kind.WARLORDS, 1)},
         {new Need(Kind.ISLANDS, 2)},
         {new Need(Kind.ISLANDS, 3), new Need(Kind.WARLORDS, 5)}};
-    /** The Marines' own warlord is no foe of theirs: four are left to bring down. */
-    private static final Need[][] MARINE = {
-        {}, {}, {}, {},
-        {new Need(Kind.CAPTAINS, CAPTAINS)},
-        {new Need(Kind.WARLORDS, 1)},
-        {new Need(Kind.ISLANDS, 2)},
-        {new Need(Kind.ISLANDS, 3), new Need(Kind.WARLORDS, 4)}};
+    private static final String[] WORDS = {"", "The first poster", "Somebody has noticed", "The Marines keep a file on you",
+        "The new age has your face on it", "Whole fleets give you room", "One of the great powers of the sea",
+        "There is no one above you on any sea"};
 
     /** Hexes paid once for each rank, the first time it is reached. */
     private static final long[] PURSE = {0L, 250L, 1_000L, 2_500L, 8_000L, 20_000L, 60_000L, 150_000L};
 
-    /** What a warlord is worth in bounty or honor to each who fought them, for each of their own worth (npc/WarlordRules.Who.worth). */
+    /** What a warlord is worth in bounty to each who fought them, for each of their own worth (npc/WarlordRules.Who.worth). */
     public static final long WARLORD_WORTH = 30_000_000L;
     /** What an admiral, or the commander the pirates send, is worth to each who fought them. */
     public static final long ADMIRAL_WORTH = 400_000_000L;
@@ -83,13 +79,12 @@ public final class CareerRules {
     private CareerRules() {
     }
 
-    /** What {@code rank} asks for beside its bounty or honor. */
+    /** What {@code rank} asks for beside its bounty (nothing of anyone but a pirate). */
     public static List<Need> needs(Faction side, int rank) {
-        Need[][] table = side == Faction.MARINE ? MARINE : side == Faction.PIRATE ? PIRATE : null;
-        return table == null || rank < 0 || rank >= table.length ? List.of() : List.of(table[rank]);
+        return side != Faction.PIRATE || rank < 0 || rank >= PIRATE.length ? List.of() : List.of(PIRATE[rank]);
     }
 
-    /** The bounty or honor {@code rank} takes. */
+    /** The bounty {@code rank} takes. */
     public static long from(Faction side, int rank) {
         return PieceRules.from(side, rank);
     }
@@ -123,40 +118,34 @@ public final class CareerRules {
     public record Step(String text, String count, double share, boolean done) {
     }
 
-    /** The steps to the rank after {@code rank}: its bounty or honor, then its deeds (none at the top or for a drifter). */
+    /** The steps to the rank after {@code rank}: its bounty, then its deeds (none at the top or for a drifter). */
     public static List<Step> steps(Faction side, int rank, long renown, Deeds deeds) {
         List<Step> out = new ArrayList<>();
         if (!side.choice() || rank + 1 >= PieceRules.RANKS) {
             return out;
         }
         long from = from(side, rank + 1);
-        out.add(new Step(side == Faction.MARINE ? "Honor" : "Bounty", brief(Math.min(renown, from)) + " / " + brief(from),
+        out.add(new Step("Bounty", brief(Math.min(renown, from)) + " / " + brief(from),
             Math.min(1.0, renown / (double) from), renown >= from));
         for (Need need : needs(side, rank + 1)) {
             int have = need.have(deeds);
-            out.add(new Step(words(side, need), have + " / " + need.count, have / (double) need.count, have >= need.count));
+            out.add(new Step(words(need), have + " / " + need.count, have / (double) need.count, have >= need.count));
         }
         return out;
     }
 
     /** A deed in words. */
-    static String words(Faction side, Need need) {
-        boolean marine = side == Faction.MARINE;
+    static String words(Need need) {
         return switch (need.kind) {
-            case CAPTAINS -> marine ? "Pirate captains brought down" : "Marine captains beaten";
-            case WARLORDS -> marine ? "Pirate warlords brought down" : "Warlords beaten";
-            case ISLANDS -> marine ? "Islands under your guard" : "Islands under your flag";
+            case CAPTAINS -> "Marine captains beaten";
+            case WARLORDS -> "Warlords beaten";
+            case ISLANDS -> "Islands under your flag";
         };
     }
 
     /** What is said of a new rank, under its name. */
-    public static String word(Faction side, int rank) {
-        String[] words = side == Faction.MARINE
-            ? new String[] {"", "The first stripe", "Men look to you now", "A ship's officer", "A ship and a crew to command", "The fleet knows your name",
-                "One of the Marines' great powers", "All the seas' justice answers to you"}
-            : new String[] {"", "The first poster", "Somebody has noticed", "The Marines keep a file on you", "The new age has your face on it",
-                "Whole fleets give you room", "One of the great powers of the sea", "There is no one above you on any sea"};
-        return words[Math.max(0, Math.min(words.length - 1, rank))];
+    public static String word(int rank) {
+        return WORDS[Math.max(0, Math.min(WORDS.length - 1, rank))];
     }
 
     /** "a Yonko", "the King Of The Pirates": the one of a kind goes by "the". */

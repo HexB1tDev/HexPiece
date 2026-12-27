@@ -35,10 +35,13 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class CareerServer {
     static final String KEY = "Career";
-    /** Captains of the other side beaten; the rank last told; the highest rank paid for, by side. */
+    /** Captains of the other side beaten; the rank last told and the highest rank paid for, each with its career's letter ({@link #P}). */
     private static final String CAPTAINS = "Captains";
     private static final String TOLD = "Told";
     private static final String PAID = "Paid";
+    /** The pirates' career, the players' only one, and the Marines', which some had before. */
+    private static final String P = "P";
+    private static final String M = "M";
 
     private CareerServer() {
     }
@@ -54,16 +57,29 @@ public final class CareerServer {
         return root.m_128469_(KEY);
     }
 
+    /** A Marine's career made a pirate's (ProfileServer.discharge): what was told and paid of it counts as told and paid. */
+    static void discharge(CompoundTag root) {
+        if (!root.m_128441_(KEY)) {
+            return;
+        }
+        CompoundTag tag = root.m_128469_(KEY);
+        for (String key : new String[] {TOLD, PAID}) {
+            if (tag.m_128441_(key + M)) {
+                tag.m_128405_(key + P, Math.max(tag.m_128451_(key + P), tag.m_128451_(key + M)));
+                tag.m_128473_(key + M);
+            }
+        }
+    }
+
     /** What {@code player} has done and holds. */
     public static CareerRules.Deeds deeds(ServerPlayer player) {
         if (OpMode.on(player)) {
             return CareerRules.Deeds.ALL;
         }
-        Faction side = Faction.byOrdinal(ProfileServer.root(player).m_128451_("Faction"));
         Set<String> done = Quests.done(player);
         int warlords = 0;
         for (Who who : Who.lords()) {
-            warlords += (side != Faction.MARINE || who.side != Faction.MARINE) && done.contains("lt_warlord_" + who.key) ? 1 : 0;
+            warlords += done.contains("lt_warlord_" + who.key) ? 1 : 0;
         }
         return new CareerRules.Deeds(tag(player).m_128451_(CAPTAINS), warlords, Realm.count(player));
     }
@@ -88,49 +104,47 @@ public final class CareerServer {
         if (!profile.faction().choice() || OpMode.on(player)) {
             return;
         }
-        String side = profile.faction() == Faction.MARINE ? "M" : "P";
         int rank = profile.rank();
-        if (!tag.m_128441_(TOLD + side)) {
+        if (!tag.m_128441_(TOLD + P)) {
             // the first look at this career: where it stands is where it starts, its purses with it
-            tag.m_128405_(TOLD + side, rank);
-            tag.m_128405_(PAID + side, rank);
+            tag.m_128405_(TOLD + P, rank);
+            tag.m_128405_(PAID + P, rank);
             ProfileServer.sync(player);
             return;
         }
-        int told = tag.m_128451_(TOLD + side);
+        int told = tag.m_128451_(TOLD + P);
         if (rank == told) {
             return;
         }
-        tag.m_128405_(TOLD + side, rank);
+        tag.m_128405_(TOLD + P, rank);
         if (rank > told) {
-            risen(player, profile, tag, side);
+            risen(player, profile, tag);
         } else {
-            Say.to(player, profile.faction() == Faction.MARINE ? Say.Look.HONOR : Say.Look.BOUNTY, "", "Only a " + profile.title()
+            Say.to(player, Say.Look.BOUNTY, "", "Only a " + profile.title()
                 + " again, until " + (CareerRules.needs(profile.faction(), rank + 1).stream().anyMatch(n -> n.kind() == CareerRules.Kind.ISLANDS)
                     ? "another island is yours" : "the name is earned back"));
         }
         ProfileServer.sync(player);
     }
 
-    private static void risen(ServerPlayer player, PieceProfile profile, CompoundTag tag, String side) {
+    private static void risen(ServerPlayer player, PieceProfile profile, CompoundTag tag) {
         int rank = profile.rank();
         DialogueServer.count(player, "ranks", 1);
         long purse = 0L;
-        for (int r = tag.m_128451_(PAID + side) + 1; r <= rank; r++) {
+        for (int r = tag.m_128451_(PAID + P) + 1; r <= rank; r++) {
             purse += CareerRules.purse(r);
         }
         if (purse > 0L) {
-            tag.m_128405_(PAID + side, rank);
+            tag.m_128405_(PAID + P, rank);
             HexServer.credit(player.m_284548_().m_7654_().m_129783_(), player.m_20148_(), purse, profile.title());
         }
-        boolean marine = profile.faction() == Faction.MARINE;
-        PieceNetwork.sendTo(player, S2CAlert.of(AlertView.Kind.RANK, marine ? "PROMOTED" : "A NAME ON THE SEA", profile.title(),
-            CareerRules.word(profile.faction(), rank), purse > 0L ? HexRules.say(purse) + " in the bank" : ""));
+        PieceNetwork.sendTo(player, S2CAlert.of(AlertView.Kind.RANK, "A NAME ON THE SEA", profile.title(),
+            CareerRules.word(rank), purse > 0L ? HexRules.say(purse) + " in the bank" : ""));
         if (rank >= CareerRules.YONKO) {
             String name = player.m_36316_().getName();
             for (ServerPlayer p : player.m_284548_().m_7654_().m_6846_().m_11314_()) {
                 if (p != player) {
-                    Say.to(p, marine ? Say.Look.HONOR : Say.Look.BOUNTY, name, "is " + CareerRules.called(profile.faction(), rank) + " now");
+                    Say.to(p, Say.Look.BOUNTY, name, "is " + CareerRules.called(profile.faction(), rank) + " now");
                 }
             }
         }

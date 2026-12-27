@@ -581,8 +581,9 @@ public final class SeaTalkServer {
         }
         int seed = npc.m_20148_().hashCode();
         CompoundTag bond = bond(npc, player, speaker, flag);
-        // 4.2.6: fed the Love Kibble by them: theirs whatever flag they fly (it talks with them as with its own side)
-        if (bond.m_128471_(com.hexhaki.piece.family.KibbleRules.DEVOTED) && (speaker == SeaTalk.Speaker.PIRATE || speaker == SeaTalk.Speaker.MARINE)) {
+        // a fighter who loves them, sails with them or was fed the Love Kibble by them talks with them as with its own side, whatever flag they fly
+        if ((speaker == SeaTalk.Speaker.PIRATE || speaker == SeaTalk.Speaker.MARINE)
+            && (ally || bond.m_128471_(com.hexhaki.piece.family.KibbleRules.DEVOTED) || FamilyServer.stage(player, npc) > 0)) {
             flag = speaker == SeaTalk.Speaker.MARINE ? Faction.MARINE : Faction.PIRATE;
         }
         long day = day(player);

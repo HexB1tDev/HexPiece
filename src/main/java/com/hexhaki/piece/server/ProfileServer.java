@@ -51,8 +51,26 @@ public final class ProfileServer {
         return persisted.m_128469_(ROOT);
     }
 
+    /** Set on a player the Marines have let go, until they have been told ({@link #loggedIn}). */
+    static final String DISCHARGED = "Discharged";
+
+    /**
+     * No player is a Marine: one who sailed as one before is a pirate from now on, their honor the bounty on their head (as high as it stood,
+     * published already) and their rank the pirates' beside it, its purses paid as far as the Marines had paid theirs.
+     */
+    static void discharge(CompoundTag root) {
+        if (root.m_128451_("Faction") != Faction.MARINE.ordinal()) {
+            return;
+        }
+        root.m_128405_("Faction", Faction.PIRATE.ordinal());
+        root.m_128356_(BountyPosters.POSTED, root.m_128454_("Renown"));
+        CareerServer.discharge(root);
+        root.m_128379_(DISCHARGED, true);
+    }
+
     public static PieceProfile of(ServerPlayer player) {
         CompoundTag root = root(player);
+        discharge(root);
         // every plain ability's mastery is the player's Strength (100 points: the full 1000), never trained
         int combat = 10 * ProgressServer.points(player, com.hexhaki.piece.progress.Attribute.STRENGTH);
         int[] mastery = new int[FightingStyle.values().length];
@@ -67,28 +85,27 @@ public final class ProfileServer {
     }
 
     /**
-     * The start menu's picks (gender and side; 6.7.1: no fighting style, {@code style} is ignored): kept, the player told, everyone who
-     * sees them told. Refused once set sail (an operator can reset).
+     * The start menu's pick: kept, the player a pirate from then on and told so, everyone who sees them told. Refused once set sail (an
+     * operator can reset).
      */
-    public static void create(ServerPlayer player, Gender gender, Faction faction, FightingStyle style) {
+    public static void create(ServerPlayer player, Gender gender) {
         CompoundTag root = root(player);
         if (root.m_128471_("Chosen")) {
             Say.to(player, Say.Look.NOTE, "", "Already at sea. \u00a77An operator can open the choice again with /hp reset.");
             return;
         }
-        if (!gender.choice() || !faction.choice()) {
+        if (!gender.choice()) {
             PieceNetwork.sendTo(player, new S2COpenCreation(true));
             return;
         }
         root.m_128405_("Gender", gender.ordinal());
-        root.m_128405_("Faction", faction.ordinal());
+        root.m_128405_("Faction", Faction.PIRATE.ordinal());
         root.m_128405_("Style", FightingStyle.NONE.code());
         root.m_128379_("Chosen", true);
         RyouServer.ensure(player);
         hakiOn(player); // 5.5.2: Haki is on the moment the start menu is finished (no /hp haki on)
         sync(player);
-        Say.to(player, faction == Faction.PIRATE ? Say.Look.BOUNTY : Say.Look.HONOR, "Set sail",
-            faction == Faction.PIRATE ? "a pirate, with the whole sea ahead" : "a marine, sworn to the seas' peace");
+        Say.to(player, Say.Look.BOUNTY, "Set sail", "a pirate, with the whole sea ahead");
     }
 
     /**
@@ -110,7 +127,10 @@ public final class ProfileServer {
         PieceNetwork.sendTo(player, new S2COpenCreation(true));
     }
 
-    /** Renown for beating someone of the other side; a new title or rank is announced. */
+    /**
+     * Bounty for beating someone of the other side. It is published with the next poster (server/BountyPosters): what is earned waits for
+     * it, and a new title is announced then.
+     */
     public static void addRenown(ServerPlayer player, long amount) {
         PieceProfile profile = of(player);
         if (!profile.faction().choice() || amount <= 0) {
@@ -119,21 +139,11 @@ public final class ProfileServer {
         // the progression design: bounty or honor earned, in thousands (A Name on the Sea ... One Billion)
         Quests.post(player, com.hexhaki.piece.quest.Deed.RENOWN, profile.faction().name().toLowerCase(java.util.Locale.ROOT),
             (int) Math.min(Integer.MAX_VALUE, Math.max(1L, amount / 1000L)));
-        if (profile.faction() == Faction.PIRATE) {
-            // 4.5.2: a pirate's bounty is published with their next poster (server/BountyPosters): what they earn waits for it
-            CompoundTag root = root(player);
-            root.m_128356_("Renown", root.m_128454_("Renown") + amount);
-            return;
-        }
-        root(player).m_128356_("Renown", profile.renown() + amount);
-        sync(player);
-        CareerServer.check(player);
+        CompoundTag root = root(player);
+        root.m_128356_("Renown", root.m_128454_("Renown") + amount);
     }
 
-    /**
-     * 4.2.6: {@code player}'s renown set to {@code value} (a pirate's bounty in berries, a marine's honor), the title or rank it gives
-     * announced; returns it (0 for a drifter, who has none).
-     */
+    /** {@code player}'s bounty set to {@code value} berries, published at once with its poster; returns it (0 for a drifter, who has none). */
     public static long setRenown(ServerPlayer player, long value) {
         PieceProfile profile = of(player);
         if (!profile.faction().choice()) {
@@ -141,13 +151,7 @@ public final class ProfileServer {
         }
         long after = Math.max(0L, value);
         root(player).m_128356_("Renown", after);
-        if (profile.faction() == Faction.PIRATE) {
-            BountyPosters.post(player); // 4.5.2: published at once, the seagull with it (a test)
-            return after;
-        }
-        Say.to(player, Say.Look.HONOR, "Honor " + PieceRules.berries(after), of(player).title());
-        sync(player);
-        CareerServer.check(player);
+        BountyPosters.post(player);
         return after;
     }
 
@@ -178,6 +182,12 @@ public final class ProfileServer {
             sync(player);
             if (!of(player).chosen()) {
                 PieceNetwork.sendTo(player, new S2COpenCreation(false));
+            }
+            CompoundTag root = root(player);
+            if (root.m_128471_(DISCHARGED)) {
+                root.m_128473_(DISCHARGED);
+                Say.to(player, Say.Look.BOUNTY, "Struck from the rolls", "the Marines take back the coat and put a price on the head that wore it: "
+                    + PieceRules.berries(of(player).renown()) + " \u00a77(a pirate now, every deed kept)");
             }
         }
     }

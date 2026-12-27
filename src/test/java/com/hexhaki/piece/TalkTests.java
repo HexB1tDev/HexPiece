@@ -137,11 +137,6 @@ public final class TalkTests {
                 Check.that(m > n, trade + ": shaking, more of it (" + m + " > " + n + ")");
             }
         }
-        java.util.Random r = new java.util.Random(3);
-        int[] small = com.hexhaki.piece.fleet.SeaShips.navyPay(1, x -> 0);
-        int[] big = com.hexhaki.piece.fleet.SeaShips.navyPay(3, x -> 0);
-        Check.that(big[0] > small[0] && big[1] > small[1] && big[2] > small[2], "the Navy pays more for a bigger pirate");
-        Check.that(com.hexhaki.piece.fleet.SeaShips.navyPay(2, r::nextInt)[0] > 0, "a brig pays iron");
     }
 
     /** Every speaker, temper, flag and trust says something on every page and to every answer it offers, and no ghoul is left in it. */

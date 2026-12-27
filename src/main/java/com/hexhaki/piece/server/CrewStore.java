@@ -236,12 +236,7 @@ public class CrewStore extends SavedData {
                 continue;
             }
             CompoundTag t = tag.m_128469_("Crew_" + id);
-            Faction side;
-            try {
-                side = Faction.valueOf(t.m_128461_("Side"));
-            } catch (IllegalArgumentException bad) {
-                side = Faction.PIRATE;
-            }
+            Faction side = Faction.PIRATE; // every crew sails as pirates, the ones founded as Marines before too
             Crew c = new Crew(id, CrewRules.cleanName(t.m_128461_("Name")), side);
             for (String m : t.m_128461_("Members").split(",")) {
                 String[] p = m.split(":", 3);

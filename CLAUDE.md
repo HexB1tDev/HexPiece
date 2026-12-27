@@ -105,6 +105,9 @@ tools). Never plan or add the old Leopard's other moves. The NEW Neko Neko no Mi
 HexB1tDev's explicit new fruit from input/neko_v2 (Moves.txt is its spec): it lives in lucci/, client/lucci/, the Lucci* classes and
 assets/hexhaki/lucci/, it is not the old Leopard, and it stays.
 
+RULE: players are pirates (HexB1tDev, 2.0.5: "I don't think that people should be allowed to be Marines. I think Marines are just pointless and
+should be only for NPCs"). No menu, quest, crew, career or text offers a player the Marines' side; the Marines are NPCs, warlords and admirals.
+
 RULE: Shanks is gone for good (HexB1tDev, 1.0.4: "Shanks is removed permanently"), and no boss is a character from the show ("I dont want any show
 characters , no mihawk or anything"). His body, skin, clips, will, lines and what people said of him were all removed in 1.0.4;
 `build.py` (`check_red_hair`) fails if his name comes back into the jar. Gryphon, the sword, stays. The bosses are HexPiece's own: the five

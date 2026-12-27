@@ -206,15 +206,6 @@ public final class PirateUi {
         line(c, cx + size * 0.45F, cy - size * 0.45F, cx + size, cy - size * 0.15F, t, argb);
     }
 
-    /** The marines' flag: white, a blue gull, "MARINE" under it. */
-    public static void marineFlag(UiCanvas c, int x, int y, int w, int h, double time) {
-        float wave = (float) Math.sin(time * 3) * 2;
-        quad(c, x, y, x + w, y + wave, x + w, y + h + wave, x, y + h, SAIL);
-        c.fill(x, y + 2, x + w, y + 4, BLUE);
-        gull(c, x + w / 2F, y + h * 0.42F + wave / 2, Math.min(w, h) * 0.3F, BLUE);
-        c.centered("MARINE", x + w / 2, (int) (y + h * 0.66F + wave / 2), BLUE, false);
-    }
-
     /** 5.6.7: a hemp rope along a straight run (horizontal or vertical), {@code thick} px, its strands twisting along it. */
     public static void rope(UiCanvas c, int x0, int y0, int x1, int y1, int thick) {
         boolean across = Math.abs(x1 - x0) >= Math.abs(y1 - y0);
