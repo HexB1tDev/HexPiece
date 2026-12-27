@@ -136,7 +136,14 @@ public final class RuinTests {
 
     // ------------------------------------------------------------------------------------------------------------------ one of them, on uneven ground
     /** A piece of land with a find set into it as the game sets it (ruin/Bed). */
-    private static final class Yard {
+    /** Whatever one walks through, by its blocks' names. */
+    interface Cells {
+        String get(int x, int y, int z);
+
+        boolean in(int x, int y, int z);
+    }
+
+    private static final class Yard implements Cells {
         final Carving of;
         final int x0;
         final int z0;
@@ -182,11 +189,13 @@ public final class RuinTests {
             return ((x - this.x0) * this.nz + z - this.z0) * this.ny + y - this.low;
         }
 
-        boolean in(int x, int y, int z) {
+        @Override
+        public boolean in(int x, int y, int z) {
             return x >= this.x0 && x < this.x0 + this.nx && z >= this.z0 && z < this.z0 + this.nz && y >= this.low && y < this.low + this.ny;
         }
 
-        String get(int x, int y, int z) {
+        @Override
+        public String get(int x, int y, int z) {
             return this.in(x, y, z) ? this.at[this.index(x, y, z)] : "#air";
         }
     }
@@ -445,7 +454,7 @@ public final class RuinTests {
     }
 
     /** Whether one stands with one's feet in (x, y, z). */
-    private static boolean stand(Yard yard, int x, int y, int z) {
+    private static boolean stand(Cells yard, int x, int y, int z) {
         if (!yard.in(x, y, z) || !yard.in(x, y + 1, z) || !yard.in(x, y - 1, z)) {
             return false;
         }
@@ -458,7 +467,7 @@ public final class RuinTests {
         return top(at) == 1 || under == 2 || under == 1 || under == 3 || climbs(at);
     }
 
-    private static List<int[]> steps(Yard yard, int[] c) {
+    static List<int[]> steps(Cells yard, int[] c) {
         List<int[]> out = new ArrayList<>();
         for (int[] w : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
             int x = c[0] + w[0];

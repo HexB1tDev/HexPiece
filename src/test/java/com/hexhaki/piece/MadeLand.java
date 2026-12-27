@@ -44,9 +44,16 @@ public final class MadeLand implements Plot<String> {
     public final Weather sky;
     private final double rise;
     private final long seed;
+    private final OldWorld.Land shape;
 
     /** The land from (x0, z0), {@code nx} by {@code nz} and {@code ny} high, rising and falling by {@code rise} about the level 70. */
     public MadeLand(long seed, int x0, int y0, int z0, int nx, int ny, int nz, double rise, Weather sky, double woods) {
+        this(seed, x0, y0, z0, nx, ny, nz, rise, sky, woods, null);
+    }
+
+    /** The same as high as {@code shape} says, the sea over whatever lies lower than it. */
+    public MadeLand(long seed, int x0, int y0, int z0, int nx, int ny, int nz, double rise, Weather sky, double woods, OldWorld.Land shape) {
+        this.shape = shape;
         this.seed = seed;
         this.x0 = x0;
         this.y0 = y0;
@@ -64,7 +71,10 @@ public final class MadeLand implements Plot<String> {
             for (int z = z0; z < z0 + nz; z++) {
                 int g = this.height(x, z) - 1;
                 for (int y = y0; y <= g; y++) {
-                    this.set(x, y, z, y == g ? turf : y > g - 4 ? soil : y > g - 7 && sky == Weather.SAND ? "minecraft:sandstone" : "minecraft:stone");
+                    this.set(x, y, z, y > g - 4 && shape != null && g < 64 ? "minecraft:sand" : y == g ? turf : y > g - 4 ? soil : y > g - 7 && sky == Weather.SAND ? "minecraft:sandstone" : "minecraft:stone");
+                }
+                for (int y = g + 1; shape != null && y <= 62; y++) {
+                    this.set(x, y, z, "minecraft:water");
                 }
             }
         }
@@ -73,7 +83,7 @@ public final class MadeLand implements Plot<String> {
             for (int k = (int) Math.floor(z0 / step); k <= (z0 + nz) / step; k++) {
                 int x = (int) Math.floor((i + 0.1 + 0.8 * Grain.at(seed + 5, i, 1, k)) * step);
                 int z = (int) Math.floor((k + 0.1 + 0.8 * Grain.at(seed + 5, i, 2, k)) * step);
-                if (x > x0 + 6 && x < x0 + nx - 7 && z > z0 + 6 && z < z0 + nz - 7) {
+                if ((shape == null || this.height(x, z) > 65) && x > x0 + 6 && x < x0 + nx - 7 && z > z0 + 6 && z < z0 + nz - 7) {
                     this.tree(x, this.height(x, z) - 1, z, Grain.at(seed + 5, i, 3, k), Grain.at(seed + 5, i, 4, k));
                 }
             }
@@ -82,7 +92,7 @@ public final class MadeLand implements Plot<String> {
             for (int z = z0; z < z0 + nz; z++) {
                 int g = this.height(x, z) - 1;
                 double k = Grain.at(seed + 77, x, 0, z);
-                if (this.at(x, g + 1, z).equals(AIR) && k < (sky == Weather.SAND ? 0.012 : sky == Weather.SNOW ? 0.0 : 0.12 + 0.1 * Grain.soft(seed + 78, x / 9.0, 0, z / 9.0))) {
+                if ((shape == null || g >= 64) && this.at(x, g + 1, z).equals(AIR) && k < (sky == Weather.SAND ? 0.012 : sky == Weather.SNOW ? 0.0 : 0.12 + 0.1 * Grain.soft(seed + 78, x / 9.0, 0, z / 9.0))) {
                     this.set(x, g + 1, z, sky == Weather.SAND ? "minecraft:dead_bush" : k < 0.004 ? "minecraft:poppy" : k < 0.008 ? "minecraft:dandelion" : k < 0.03 ? "minecraft:fern" : "minecraft:grass");
                 }
                 if (sky == Weather.SNOW && this.bears(x, this.top(x, z), z)) {
@@ -94,6 +104,9 @@ public final class MadeLand implements Plot<String> {
 
     /** The first free level over (x, z) as this land was made. */
     public int height(int x, int z) {
+        if (this.shape != null) {
+            return this.shape.height(x, z);
+        }
         double a = (this.seed % 97) * 0.21;
         return 70 + (int) Math.floor(this.rise * (0.5 * Math.sin(x * 0.041 + a) * Math.cos(z * 0.035 - a) + 0.22 * Math.sin(x * 0.11 + z * 0.09 + a)) + 0.9 * Grain.soft(this.seed + 9, x / 11.0, 0, z / 11.0));
     }
@@ -203,12 +216,33 @@ public final class MadeLand implements Plot<String> {
 
     @Override
     public String of(String text, int turn) {
-        return text.equals("#air") ? AIR : text;
+        return text.equals("#air") ? AIR : this.turned(text, turn);
     }
 
+    /** As the game turns a state: its sides, its axis, a banner's sixteenths. */
     @Override
     public String turned(String state, int turn) {
-        return state;
+        int cut = state.indexOf('[');
+        if (cut < 0 || (turn & 3) == 0) {
+            return state;
+        }
+        List<String> sides = List.of("south", "west", "north", "east");
+        List<String> out = new ArrayList<>();
+        for (String one : state.substring(cut + 1, state.length() - 1).split(",")) {
+            String[] w = one.split("=");
+            if (sides.contains(w[0])) {
+                w[0] = sides.get(sides.indexOf(w[0]) + turn & 3);
+            } else if (w[0].equals("facing") && sides.contains(w[1])) {
+                w[1] = sides.get(sides.indexOf(w[1]) + turn & 3);
+            } else if (w[0].equals("axis") && (turn & 1) == 1 && !w[1].equals("y")) {
+                w[1] = w[1].equals("x") ? "z" : "x";
+            } else if (w[0].equals("rotation")) {
+                w[1] = String.valueOf(Integer.parseInt(w[1]) + turn * 4 & 15);
+            }
+            out.add(w[0] + "=" + w[1]);
+        }
+        java.util.Collections.sort(out);
+        return state.substring(0, cut) + "[" + String.join(",", out) + "]";
     }
 
     @Override

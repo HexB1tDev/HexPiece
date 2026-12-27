@@ -44,6 +44,20 @@ public final class House {
             return share(this.fill, this.shares, roll);
         }
 
+        /** What its streets are paved with: their edges, then three to mix. */
+        String[] paving() {
+            return switch (this) {
+                case ROSE -> new String[] {"minecraft:stone_bricks", "minecraft:cobblestone", "minecraft:andesite", "minecraft:stone_bricks"};
+                case SLATE -> new String[] {"minecraft:polished_andesite", "minecraft:cobblestone", "minecraft:andesite", "minecraft:cobbled_deepslate"};
+                case COPPER -> new String[] {"minecraft:cut_sandstone", "minecraft:smooth_sandstone", "minecraft:sandstone", "minecraft:end_stone_bricks"};
+            };
+        }
+
+        /** The steps in them. */
+        String step() {
+            return this == COPPER ? "minecraft:sandstone_stairs" : "minecraft:cobblestone_stairs";
+        }
+
         /** The awnings' other stripe. */
         String awning() {
             return switch (this) {

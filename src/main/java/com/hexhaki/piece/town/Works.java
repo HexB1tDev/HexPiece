@@ -20,7 +20,7 @@ import com.hexhaki.piece.ruin.Stone;
  * first level over the ground is 0.
  */
 public enum Works {
-    GATE, WALL, FOUNTAIN, WELL, STALL, LAMP, WINDMILL, FIELD, PIER, CRANE, LIGHTHOUSE;
+    GATE, WALL, TOWER, TREE, GARDEN, FOUNTAIN, WELL, STALL, LAMP, WINDMILL, FIELD, PIER, CRANE, LIGHTHOUSE;
 
     public static Sculpture of(Works what, House.Look look, long seed) {
         Sculpture s = new Sculpture(seed).worn(0.0, 0.0);
@@ -28,6 +28,9 @@ public enum Works {
         switch (what) {
             case GATE -> gate(m, look);
             case WALL -> wall(m, look, 8);
+            case TOWER -> tower(m, look);
+            case TREE -> tree(m, look);
+            case GARDEN -> garden(m, look);
             case FOUNTAIN -> fountain(m, look);
             case WELL -> well(m, look);
             case STALL -> stall(m, look, seed);
@@ -176,6 +179,128 @@ public enum Works {
         }
     }
 
+    /** A corner of the wall: a round tower a little higher than it, open to the walk on both sides, a fire basket under its cap. */
+    private static void tower(Mason m, House.Look look) {
+        for (int y = -6; y <= 9; y++) {
+            for (int x = -3; x <= 3; x++) {
+                for (int z = -3; z <= 3; z++) {
+                    int far = eight(x, z);
+                    if (far == 3 || far < 3 && (y < 0 || y == 4)) {
+                        m.b(x, y, z);
+                    } else if (far < 3) {
+                        m.clear(x, y, z, x, y, z);
+                    }
+                }
+            }
+        }
+        collar(m, 4, 0, false);
+        collar(m, 4, 4, true);
+        collar(m, 4, 9, true);
+        for (int side = 0; side < 4; side++) {
+            Mason g = m.at(0, 0, 0, side);
+            g.raw(0, 6, -3, "iron_bars").raw(0, 7, -3, "iron_bars").sl(0, 8, -4, true).raw(0, 2, -3, "iron_bars");
+        }
+        m.raw(0, 9, 0, look.timber + "_planks").raw(0, 8, 0, "lantern[hanging=true,waterlogged=false]").raw(0, 3, 0, "lantern[hanging=true,waterlogged=false]");
+        m.raw(1, 0, 1, "barrel[facing=up,open=false]").raw(1, 5, 1, "barrel[facing=up,open=false]").raw(-1, 5, 1, "hay_block[axis=y]");
+        for (int x = -2; x <= 2; x++) {
+            for (int z = -2; z <= 2; z++) {
+                if (eight(x, z) < 3) {
+                    m.raw(x, 9, z, look.timber + "_planks");
+                }
+            }
+        }
+        int top = cap(m, look, 3, 10);
+        m.raw(0, top + 1, 0, look.cloth + "_banner[rotation=0]");
+    }
+
+    // ------------------------------------------------------------------------------------------------------------------- green
+    /** A tree somebody planted: a ring of stone round it, a seat on each side, a round crown with blossom in it. */
+    private static void tree(Mason m, House.Look look) {
+        String leaves = look == House.Look.ROSE ? "cherry" : look == House.Look.SLATE ? "azalea" : "oak";
+        String wood = look == House.Look.ROSE ? "cherry" : "oak";
+        String end = "_leaves[distance=1,persistent=true,waterlogged=false]";
+        for (int x = -1; x <= 1; x++) {
+            for (int z = -1; z <= 1; z++) {
+                m.b(x, -1, z);
+                if (x != 0 || z != 0) {
+                    if (x != 0 && z != 0) {
+                        m.b(x, 0, z).raw(x, 1, z, "potted_" + look.flower);
+                    } else {
+                        m.raw(x, 0, z, stairs(look.trim, inward(x, z), false));
+                    }
+                }
+            }
+        }
+        int tall = 4 + (int) (m.luck(0, 0, 0, 81) * 2.0);
+        for (int y = 0; y <= tall; y++) {
+            m.raw(0, y, 0, wood + "_log[axis=y]");
+        }
+        for (int y = tall - 1; y <= tall + 3; y++) {
+            for (int x = -3; x <= 3; x++) {
+                for (int z = -3; z <= 3; z++) {
+                    double dy = (y - tall - 0.6) / 0.85;
+                    double r = Math.sqrt(x * x + z * z + dy * dy) + 0.7 * m.luck(x, y, z, 82);
+                    if (r < 3.35 && (x != 0 || z != 0 || y > tall)) {
+                        m.raw(x, y, z, (leaves.equals("azalea") && m.luck(x, y, z, 83) < 0.3 ? "flowering_azalea" : leaves) + end);
+                    }
+                }
+            }
+        }
+        m.raw(1, tall - 2, 0, "").raw(-2, tall - 2, 0, "");
+    }
+
+    /** What lies behind a house: a hedge, a gate in it, and inside beds of flowers, a patch of vegetables, or the washing and the hens' corner. */
+    private static void garden(Mason m, House.Look look) {
+        String t = look.trim;
+        String hedge = "oak_leaves[distance=1,persistent=true,waterlogged=false]";
+        int kind = (int) (m.luck(0, 0, 0, 84) * 3.0);
+        for (int x = -4; x <= 4; x++) {
+            for (int z = -3; z <= 3; z++) {
+                m.raw(x, -1, z, "grass_block[snowy=false]");
+                boolean edge = Math.abs(x) == 4 || z == -3;
+                if (edge) {
+                    m.raw(x, 0, z, (x == 4 || x == -4) && Math.abs(z) == 3 || m.luck(x, 0, z, 85) < 0.08 ? t + "_fence" : hedge);
+                } else if (kind == 0) {
+                    if (Math.abs(x) >= 2 && Math.abs(x) <= 3 && z < 3) {
+                        String[] of = {"poppy", "cornflower", "oxeye_daisy", "allium", "azure_bluet", "dandelion"};
+                        m.raw(x, 0, z, of[(int) (m.luck(x, 0, z / 2, 86) * of.length)]);
+                    } else if (x == 0) {
+                        m.raw(x, -1, z, "dirt_path");
+                    }
+                } else if (kind == 1) {
+                    if (z <= 1 && Math.abs(x) <= 3) {
+                        if (x == 0) {
+                            m.raw(x, -1, z, z == -1 ? "water[level=0]" : "dirt_path");
+                        } else {
+                            m.raw(x, -1, z, "farmland[moisture=7]").raw(x, 0, z, x < 0 ? "carrots[age=7]" : m.luck(x, 0, z, 87) < 0.2 ? "beetroots[age=2]" : "potatoes[age=7]");
+                        }
+                    }
+                } else {
+                    m.raw(x, -1, z, m.luck(x, 0, z, 88) < 0.35 ? "coarse_dirt" : "grass_block[snowy=false]");
+                }
+            }
+        }
+        if (kind == 0) {
+            m.raw(0, 0, -2, stairs(t, "north", false)).raw(-1, 0, -2, "lantern[hanging=false,waterlogged=false]").raw(1, 0, -2, "potted_azalea_bush");
+        } else if (kind == 1) {
+            m.raw(3, 0, 2, "composter[level=5]").raw(-3, 0, 2, "barrel[facing=up,open=false]").raw(0, -1, -1, t + "_slab[type=top,waterlogged=true]");
+        } else {
+            for (int k = -1; k <= 1; k += 2) {
+                m.raw(3 * k, 0, 0, t + "_fence").raw(3 * k, 1, 0, t + "_fence").raw(3 * k, 2, 0, t + "_fence");
+            }
+            for (int x = -2; x <= 2; x++) {
+                m.raw(x, 2, 0, t + "_trapdoor[facing=south,half=top,open=false,powered=false,waterlogged=false]");
+                if (x % 2 == 0) {
+                    m.raw(x, 1, 0, (x == 0 ? look.cloth : "white") + "_wall_banner[facing=south]");
+                }
+            }
+            m.raw(-3, 0, -2, "hay_block[axis=y]").raw(-2, 0, -2, "hay_block[axis=x]").raw(3, 0, -2, "cauldron").raw(2, 0, -2, "barrel[facing=up,open=false]");
+            for (int x = -1; x <= 1; x += 2) {
+                m.raw(x, 1, 0, "");
+            }
+        }
+    }
+
     // ------------------------------------------------------------------------------------------------------------------- the square
     /** The fountain in the middle of the square: an eight-sided basin on two steps, a column in it and on that the town's great bronze anchor. */
     private static void fountain(Mason m, House.Look look) {
@@ -189,8 +314,11 @@ public enum Works {
                     m.st(x, 0, z, inwards(x, z), false);
                 } else if (far <= 4) {
                     m.b(x, 0, z);
-                    if (far == 4) {
-                        m.b(x, 1, z).sl(x, 2, z, false);
+                    if (far == 4) { // low enough for the water to be seen, a post at each corner
+                        m.b(x, 1, z);
+                        if (Math.abs(x) == Math.abs(z)) {
+                            m.sl(x, 2, z, false);
+                        }
                     } else {
                         m.raw(x, 1, z, "water[level=0]");
                     }

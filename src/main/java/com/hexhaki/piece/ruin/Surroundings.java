@@ -173,7 +173,7 @@ public final class Surroundings<S> {
     }
 
     /** What lies under a block of ground: sandstone of its colour under sand, that it holds; else what lies there now, or dirt. */
-    S under(String name, S below) {
+    public S under(String name, S below) {
         if (sand(name)) {
             return this.stone(name, "");
         }
@@ -234,7 +234,7 @@ public final class Surroundings<S> {
     }
 
     /** A plant of its own for ground of that name, as seldom as they grow there; null: none this time. {@code luck}, {@code which}: 0 to 1. */
-    S plant(String on, double luck, double which) {
+    public S plant(String on, double luck, double which) {
         Growth<S> here = this.growth.get(on);
         return here == null || here.some.isEmpty() || luck * here.columns >= here.planted ? null : here.some.get((int) (which * here.some.size()));
     }
