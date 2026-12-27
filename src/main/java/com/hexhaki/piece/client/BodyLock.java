@@ -62,6 +62,16 @@ public final class BodyLock {
         return stunLeft > 0;
     }
 
+    /** Whether the view is the ragdoll's first person now, until the one chosen before it is given back. */
+    public static boolean fallen() {
+        return stunLeft > 0 || before != null;
+    }
+
+    /** Whether the view is somebody else's now: the ragdoll's, or a scene's. */
+    public static boolean elsewhere() {
+        return fallen() || scene();
+    }
+
     /** Whether one's own body is locked now (knocked down, in a clash, or in a scene that has it: {@link #scene}). */
     public static boolean locked() {
         return stunLeft > 0 || clash() || scene();

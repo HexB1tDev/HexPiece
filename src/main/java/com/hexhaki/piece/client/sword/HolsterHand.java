@@ -11,22 +11,14 @@
 package com.hexhaki.piece.client.sword;
 
 import com.hexhaki.piece.client.StanceLayer;
-import com.hexhaki.piece.client.soru.IkokuFx;
-import com.hexhaki.piece.client.soru.SoruFx;
-import com.hexhaki.piece.soru.HomieModel;
-import com.hexhaki.piece.soru.IkokuRules;
-import com.hexhaki.piece.soru.MaserRules;
-import com.hexhaki.piece.soru.NapoleonRules;
 import com.hexhaki.piece.sword.BladePaths;
 import com.hexhaki.piece.sword.DrawView;
-import com.hexhaki.piece.sword.HatView;
 import com.hexhaki.piece.sword.HolsterView;
 import com.hexhaki.piece.sword.Katana;
 import com.hexhaki.piece.sword.KatanaItem;
 import com.hexhaki.piece.sword.Koiguchi;
-import com.hexhaki.piece.sword.NapoleonItem;
-import com.hexhaki.piece.sword.SwordAnims;
 import com.hexhaki.piece.sword.WifiDraw;
+import com.hexhaki.piece.sword.SwordAnims;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
@@ -37,8 +29,8 @@ import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.ForgeHooksClient;
+import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderHandEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -94,17 +86,6 @@ public final class HolsterHand {
         LocalPlayer player = minecraft.f_91074_;
         ItemStack stack0 = event.getItemStack();
         boolean empty = stack0 == null || stack0.m_41619_();
-        try {
-            if (player != null && napoleon(event, player, stack0)) {
-                failures = 0;
-                return;
-            }
-        } catch (RuntimeException | LinkageError failure) {
-            failures++;
-            restUntil = System.nanoTime() + 10_000_000_000L;
-        } finally {
-            NapoleonDraw.reset();
-        }
         Katana held = KatanaItem.of(stack0);
         if (player == null || held == null && !empty) {
             return; // something else in the hand: the game's own
@@ -146,7 +127,7 @@ public final class HolsterHand {
                 // always out, so its charge is the drawn one
                 boolean fromSaya = anim == SwordAnims.CHARGE_DRAW && (!katana.legend() || back);
                 if (!fromSaya) {
-                    pose = katana == Katana.NAPOLEON ? HatView.charge(slim, ticks, equip, age) : DrawView.charge(katana, slim, ticks, equip, age);
+                    pose = DrawView.charge(katana, slim, ticks, equip, age);
                 } else if (back) {
                     pose = DrawView.backCharge(katana, slim, ticks, Math.max(0, BladePaths.drawTick(name)), equip, age);
                 } else {
@@ -164,7 +145,7 @@ public final class HolsterHand {
                 pose = DrawView.draw(katana, slim, iaiFrame(ticks), SwordAnims.duration(SwordAnims.DRAW, katana),
                     BladePaths.drawTick(SwordAnims.name(SwordAnims.DRAW, katana)), equip, age);
             } else if (SwordAnims.drawn(anim, ticks, katana)) {
-                pose = katana == Katana.NAPOLEON ? HatView.held(slim, equip, age) : DrawView.held(katana, slim, equip, age);
+                pose = DrawView.held(katana, slim, equip, age);
             } else if (back) {
                 pose = new DrawView.Pose(null, null, null, null, 0.0F); // Yoru on the back: the hands are free
                 rest = true;
@@ -199,9 +180,6 @@ public final class HolsterHand {
                 apply(stack, pose.blade());
                 if (push > 0.0F) {
                     SwordLayer.slide(stack, katana, push);
-                }
-                if (katana == Katana.NAPOLEON) {
-                    stack.m_85841_((float) HatView.SIZE, (float) HatView.SIZE, (float) HatView.SIZE);
                 }
                 // 2.6.1: the coat on the steel only, running up it as the hands blacken (BladeCoatClient)
                 KatanaRenderer.draw(stack, buffers, katana, true, false, light, pose.shine(), BladeCoatClient.progress(player));
@@ -239,86 +217,6 @@ public final class HolsterHand {
             restUntil = System.nanoTime() + 10_000_000_000L; // 2.6.5: never strobing between this and the game's hand
         } finally {
             NapoleonDraw.reset();
-        }
-    }
-
-    /** The game's own bare arm at rest (ItemInHandRenderer), as {@link #apply}'s steps. */
-    private static final float[][] BARE = {{HolsterView.MOVE, 0.64000005F, -0.6F, -0.71999997F}, {HolsterView.TURN_Y, 45.0F}, {HolsterView.MOVE, -1.0F, 3.6F, 3.5F},
-        {HolsterView.TURN_Z, 120.0F}, {HolsterView.TURN_X, 200.0F}, {HolsterView.TURN_Y, -135.0F}, {HolsterView.MOVE, 5.6F, 0.0F, 0.0F}};
-
-    /**
-     * Napoleon in one's own hand while a move of his plays (sword/HatView): the X and the X again, Ikoku Sovereignty and the Maser Cannon. While
-     * he is on his way from the head or back to it the hand is down out of the view. False when none plays.
-     */
-    private static boolean napoleon(RenderHandEvent event, LocalPlayer player, ItemStack held) {
-        float partial = event.getPartialTick();
-        int id = player.m_19879_();
-        boolean slim = "slim".equals(player.m_108564_());
-        float bob = player.f_19797_ + partial;
-        double age = IkokuFx.ghost(id, partial);
-        DrawView.Pose pose = null;
-        double down = -1.0;
-        if (age >= 0.0) {
-            int from = IkokuFx.from(id);
-            boolean maser = IkokuFx.maser(id);
-            if (HatView.inHand(from, age, maser)) {
-                pose = maser ? HatView.maser(from, age, slim, bob) : HatView.ikoku(from, age, slim, bob);
-                NapoleonDraw.form = maser ? MaserRules.turn(from, age) : IkokuRules.turn(from, age);
-                NapoleonDraw.age = maser ? MaserRules.turnAge(from, age) : IkokuRules.turnAge(from, age);
-                NapoleonDraw.dye = IkokuFx.dye(id);
-            } else {
-                down = HatView.down(age, maser);
-            }
-        } else {
-            int form = held == null || !NapoleonItem.is(held) ? NapoleonRules.HAT : NapoleonItem.form(held);
-            // (his blade out, and the sword system not told of him yet: held as it will hold him, never the game's own item for a frame)
-            boolean early = form == NapoleonRules.BLADE && SwordClient.katana(id) != Katana.NAPOLEON;
-            if (form != NapoleonRules.DEPLOY && form != NapoleonRules.RETRACT && !early) {
-                return false;
-            }
-            NapoleonDraw.use(held, partial);
-            if (early) {
-                pose = HatView.held(slim, event.getEquipProgress(), bob);
-            } else if (HatView.inHand(form, NapoleonDraw.age)) {
-                pose = HatView.turn(form, NapoleonDraw.age, slim, bob);
-            }
-        }
-        event.setCanceled(true);
-        PoseStack stack = event.getPoseStack();
-        MultiBufferSource buffers = event.getMultiBufferSource();
-        int light = event.getPackedLight();
-        if (pose != null) {
-            stack.m_85836_();
-            apply(stack, pose.blade());
-            float px = (float) (Katana.NAPOLEON.size() * HatView.SIZE / 16.0);
-            stack.m_85841_(px, px, px);
-            byHandle(stack, buffers, light, BladeCoatClient.progress(player));
-            stack.m_85849_();
-        }
-        if ((pose != null || down >= 0.0) && Minecraft.m_91087_().m_91290_().m_114382_(player) instanceof PlayerRenderer renderer) {
-            stack.m_85836_();
-            if (pose == null) {
-                stack.m_85837_(0.0, -down, 0.0);
-            }
-            apply(stack, pose == null ? BARE : pose.right());
-            arm(renderer, stack, buffers, light, player, true);
-            stack.m_85849_();
-        }
-        return true;
-    }
-
-    /** Napoleon as NapoleonDraw is set, the fist on his handle whatever he turns into (the third person's hand goes from his brim to it). */
-    private static void byHandle(PoseStack stack, MultiBufferSource buffers, int light, float coat) {
-        HomieModel homies = SoruFx.model();
-        if (homies == null) {
-            return;
-        }
-        NapoleonDraw.held(stack, 0.0, NapoleonRules.HAT_SCALE);
-        if (NapoleonRules.angry(NapoleonDraw.form, NapoleonDraw.age)) {
-            NapoleonDraw.draw(stack, buffers, homies.form(HomieModel.NAPOLEON_SWORD), light, NapoleonRules.blade(NapoleonDraw.form, NapoleonDraw.age), coat, 0.0);
-        } else {
-            NapoleonDraw.hatAtGuard(stack);
-            NapoleonDraw.draw(stack, buffers, homies.form(HomieModel.NAPOLEON_HAT), light, 0.0, 0.0, 0.0);
         }
     }
 

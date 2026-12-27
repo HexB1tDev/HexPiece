@@ -348,39 +348,66 @@ public final class UoMoves {
         return player.m_20182_().m_82520_(0.0, DragonForm.HEAD_HEIGHT - 0.6, 0.0).m_82549_(look.m_82490_(2.6));
     }
 
+    /** What a player aims at: where, and the foe there (null: a block, or the look's end in the air). */
+    record Aim(Vec3 at, LivingEntity foe) {
+    }
+
     /**
-     * What the player aims at: the first foe or block on the eye's line (the crosshair), or that line's end {@code range} out. The dragon's mouth is well over the eye, so its
-     * fire is aimed from the mouth onto this point ({@link #toward}), never along a line parallel to the look and over the crosshair.
+     * What the player aims at: the first foe or block on their look's line, or that line's end {@code range} out. The line is the eye's, and
+     * the dragon's own over its crown (dragon/DragonSight: its camera's). The mouth is well off that line, so its fire is aimed from the
+     * mouth onto this point ({@link #toward}), never along a line beside the crosshair's.
      */
-    static Vec3 aimed(ServerPlayer player, double range) {
+    static Aim aim(ServerPlayer player, double range) {
         ServerLevel level = (ServerLevel) player.m_9236_();
         Vec3 eye = player.m_20299_(1.0F);
-        Vec3 end = eye.m_82549_(player.m_20154_().m_82490_(range));
+        Vec3 look = player.m_20154_();
+        double least = 0.0;
+        if (dragon(player)) {
+            com.hexhaki.piece.dragon.DragonSight.Line sight = com.hexhaki.piece.dragon.DragonSight.line(player, eye, look);
+            eye = sight.from();
+            least = sight.head();
+        }
+        Vec3 end = eye.m_82549_(look.m_82490_(least + range));
         BlockHitResult wall = Hulls.clip(level, eye, end, player);
         Vec3 to = wall.m_6662_() == HitResult.Type.BLOCK ? wall.m_82450_() : end;
         Predicate<LivingEntity> foe = other -> FruitUtil.foe(player, other);
         double best = 1.0;
+        LivingEntity on = null;
+        double length = Math.max(1.0E-6, to.m_82554_(eye));
         for (LivingEntity body : level.m_6443_(LivingEntity.class, box(eye, to).m_82400_(1.0),
             e -> e != player && e.m_6084_() && !e.m_5833_() && foe.test(e))) {
             double along = WaterServer.closest(eye, to, StyleCombat.middle(body));
             Vec3 point = eye.m_82549_(to.m_82546_(eye).m_82490_(along));
-            if (along < best && body.m_20191_().m_82400_(0.6).m_82390_(point)) {
+            if (along < best && along * length >= least && body.m_20191_().m_82400_(0.6).m_82390_(point)) {
                 best = along;
+                on = body;
             }
         }
-        return eye.m_82549_(to.m_82546_(eye).m_82490_(best));
+        return new Aim(eye.m_82549_(to.m_82546_(eye).m_82490_(best)), on);
     }
 
-    /** The way (unit) from {@code from} (the mouth) onto what the player aims at; the look when that is too near or behind to turn to. */
+    static Vec3 aimed(ServerPlayer player, double range) {
+        return aim(player, range).at();
+    }
+
+    static boolean dragon(ServerPlayer player) {
+        return DragonServer.phase(player) == DragonForm.DRAGON;
+    }
+
+    /**
+     * The way (unit) from {@code from} (the mouth) onto what the player aims at; the look when that is too near or too far round to turn to.
+     * The dragon looks down on what is near it from over its head, so its fire turns further from the look (UoFx.aimed draws the same).
+     */
     static Vec3 toward(ServerPlayer player, Vec3 from, double range) {
         Vec3 look = player.m_20154_();
         Vec3 way = aimed(player, range).m_82546_(from);
         double length = way.m_82553_();
-        if (length < 6.0) {
+        boolean dragon = dragon(player);
+        if (length < (dragon ? UoRules.NEAREST_DRAGON : UoRules.NEAREST)) {
             return look;
         }
         Vec3 unit = way.m_82490_(1.0 / length);
-        return unit.m_82526_(look) < 0.5 ? look : unit;
+        return unit.m_82526_(look) < (dragon ? UoRules.ROUND_DRAGON : UoRules.ROUND) ? look : unit;
     }
 
     static void bite(ServerPlayer player, long now) {
@@ -396,7 +423,8 @@ public final class UoMoves {
             stopFlame(player); // the breath stops for the bite
         }
         cool(player, UoKit.GIGANTIC_BITE, BITE_COOL);
-        Vec3 look = player.m_20154_();
+        // at the foe under the crosshair, from the mouth; along the look when there is none
+        Vec3 look = aim(player, UoRules.BITE_SEEN).foe() == null ? player.m_20154_() : toward(player, mouth(player), UoRules.BITE_SEEN);
         player.m_20334_(look.f_82479_ * UoRules.LUNGE, look.f_82480_ * UoRules.LUNGE + 0.1, look.f_82481_ * UoRules.LUNGE);
         player.f_19864_ = true;
         PieceNetwork.around(player, S2CUoFx.of(S2CUoFx.BITE, 0, player.m_19879_()));
@@ -594,13 +622,14 @@ public final class UoMoves {
     /** A beam of fire out of the mouth ({@code dragon}'s or the human's): sent to every client, burning on the server ({@link Beam}). */
     static void beam(ServerPlayer player, boolean dragon, double width, double length, int life, float damage, double knock, float charge) {
         ServerLevel level = (ServerLevel) player.m_9236_();
-        LIVE.add(new Beam(player, level, dragon, width, length, life, damage, knock, charge));
+        Beam beam = new Beam(player, level, dragon, width, length, life, damage, knock, charge);
+        LIVE.add(beam);
         // stopped where it is while it burns (its client holds it there)
         player.m_20334_(0.0, 0.0, 0.0);
         player.f_19864_ = true;
-        // the aim the beam keeps (the look at release), sent with it: the user's own view is held on it until the beam ends
+        // the look at release, sent with it (the user's own view is held on it until the beam ends), and the way the beam burns
         PieceNetwork.around(player, new S2CUoFx(S2CUoFx.FIRE_BEAM, dragon ? 1 : 0, player.m_19879_(), player.m_146908_(), player.m_146909_(), 0,
-            (float) length, 0, 0, 0, 0, 0, (float) width, life));
+            (float) length, 0, 0, (float) beam.aim.f_82479_, (float) beam.aim.f_82480_, (float) beam.aim.f_82481_, (float) width, life));
     }
 
     /**

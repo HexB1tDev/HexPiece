@@ -49,6 +49,9 @@ abstract class MoveScene {
     /** A wall this far ahead, or none. */
     double wall = 1000.0;
     final int seed = 7;
+    /** Where the user's aim falls, for a scene in their own view: the forms' reticle is drawn there (client/FormAim), closer in on a body. */
+    double[] aim;
+    boolean met;
     /** The drawn effects, relative to the eye. */
     private final List<double[]> quads = new ArrayList<>();
     private final List<int[]> colours = new ArrayList<>();
@@ -183,6 +186,34 @@ abstract class MoveScene {
             ReleaseShots.soft(to, this.quads.get(i), this.colours.get(i), this.eye);
         }
         to.alpha = 1.0;
-        return to.image();
+        BufferedImage picture = to.image();
+        if (this.aim != null) {
+            reticle(picture, to, this.aim, this.met);
+        }
+        return picture;
+    }
+
+    private static void reticle(BufferedImage picture, People.Canvas to, double[] at, boolean met) {
+        double[] d = People.sub(at, to.eye);
+        double z = People.dot(d, to.ahead);
+        if (z < 0.05) {
+            return;
+        }
+        double half = Math.tan(Math.toRadians(to.high) * 0.5);
+        int h = picture.getHeight();
+        double u = Math.max(1.0, h / 360.0); // a GUI pixel
+        double cx = picture.getWidth() * 0.5 + People.dot(d, to.right) / z / half * h * 0.5;
+        double cy = h * 0.5 - People.dot(d, to.up) / z / half * h * 0.5;
+        int near = met ? 2 : 3;
+        int far = met ? 6 : 8;
+        int[][] marks = {{0, -far, 1, -near + 1}, {0, near, 1, far + 1}, {-far, 0, -near + 1, 1}, {near, 0, far + 1, 1}, {0, 0, 1, 1}};
+        java.awt.Graphics2D g = picture.createGraphics();
+        for (int over = 1; over >= 0; over--) {
+            g.setColor(over == 1 ? new java.awt.Color(0x90101010, true) : new java.awt.Color(met ? 0xFFFF5A4A : 0xFFF4F0E6, true));
+            for (int[] m : marks) {
+                g.fill(new java.awt.geom.Rectangle2D.Double(cx + (m[0] - over) * u, cy + (m[1] - over) * u, (m[2] - m[0] + 2 * over) * u, (m[3] - m[1] + 2 * over) * u));
+            }
+        }
+        g.dispose();
     }
 }

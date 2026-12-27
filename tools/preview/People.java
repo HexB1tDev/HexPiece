@@ -128,6 +128,8 @@ final class People {
 
         /** The way two on their feet face (degrees, the game's yaw), or not a number: as StandShots has them, along -z. */
         double couple = Double.NaN;
+        /** How high the view is (degrees). */
+        double high = 70.0;
 
         void sky(int top, int low) {
             for (int y = 0; y < this.h; y++) {
@@ -153,6 +155,7 @@ final class People {
             double s = Math.sin(Math.toRadians(roll));
             this.right = new double[] {r[0] * c + u[0] * s, r[1] * c + u[1] * s, r[2] * c + u[2] * s};
             this.up = new double[] {u[0] * c - r[0] * s, u[1] * c - r[1] * s, u[2] * c - r[2] * s};
+            this.high = fov;
             this.focal = this.h * 0.5 / Math.tan(Math.toRadians(fov) * 0.5);
         }
 

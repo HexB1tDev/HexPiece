@@ -11,6 +11,7 @@
 import com.hexhaki.piece.dragon.DragonForm;
 import com.hexhaki.piece.dragon.DragonModel;
 import com.hexhaki.piece.dragon.DragonPose;
+import com.hexhaki.piece.dragon.DragonSight;
 import com.hexhaki.piece.dragon.UoFire;
 import com.hexhaki.piece.dragon.UoRules;
 import com.hexhaki.piece.dragon.WyrmArt;
@@ -22,7 +23,8 @@ import javax.imageio.ImageIO;
 /**
  * The Uo Uo no Mi's moves whole ({@link MoveScene}), the dragon drawn from its baked model in the game's own pose ({@link DragonForm}):
  * {@code WyrmShots MOVE OUT/ WxH FROM-TO:STEP}; the human's: air, breath, wind, windfire, embers; the change: form, unform; the dragon's:
- * flame, wallflame, blast, bite.
+ * flame, wallflame, blast, bite; its player's own view (dragon/DragonSight, the crosshair the middle of the picture): sight (its fire from
+ * foe to foe, near and far), sightblast (the charge and the beam), and stills to judge by: still_FLIGHT_PITCH_HEIGHT.
  */
 public final class WyrmShots extends MoveScene {
     public static void main(String[] args) throws Exception {
@@ -36,6 +38,11 @@ public final class WyrmShots extends MoveScene {
     private float mouth;
     private float bite = -1.0F;
     private float look;
+    /** Which way it faces, and whether this is its own player's view: the camera's own place then. */
+    private float turn;
+    private boolean own;
+    /** What its player aims at. */
+    private double[] target;
     /** The inside of its mouth and the mouth's way, as last drawn. */
     private double[] jaws;
 
@@ -157,7 +164,49 @@ public final class WyrmShots extends MoveScene {
                     thrown(b, 0.0, 1.0, t - SPIT, UoRules.SPIT_SPEED, 0.4);
                 }
             }
-            default -> throw new IllegalArgumentException(move);
+            case "sight", "oldsight" -> {
+                this.dragon(t);
+                this.me = new double[] {0.0, 9.0 + Math.sin(t * 0.12) * 0.5, 0.0};
+                // from one foe to the next, each held a while
+                double[][] foes = {{-9.0, 1.0, 34.0}, {8.0, 1.0, 22.0}, {-3.0, 1.0, 13.0}, {3.0, 11.0, 48.0}};
+                String[] who = {"marine_1", "marine_2", "pirate_3", "marine_1"};
+                for (int i = 0; i < foes.length; i++) {
+                    People.Body b = this.somebody(foes[i][0], foes[i][2], who[i], 180.0);
+                    b.y = foes[i][1] - 1.0;
+                }
+                int each = 30;
+                int i = Math.min(foes.length - 1, t / each);
+                double k = i == 0 ? 1.0 : DragonForm.smooth((t - i * each) / 9.0F);
+                double[] a = foes[Math.max(0, i - 1)];
+                this.target = new double[] {a[0] + (foes[i][0] - a[0]) * k, a[1] + (foes[i][1] - a[1]) * k, a[2] + (foes[i][2] - a[2]) * k};
+                this.mouth = (float) clamp((t - 6) / 4.0);
+                this.watch(move.startsWith("old"));
+            }
+            case "sightblast", "oldsightblast" -> {
+                this.dragon(t);
+                this.me = new double[] {0.0, 12.0, 0.0};
+                this.somebody(6.0, 44.0, "marine_1", 180.0);
+                this.somebody(8.0, 46.0, "marine_2", 180.0);
+                double k = DragonForm.smooth(t / 50.0F);
+                this.target = new double[] {-14.0 + 21.0 * k, 0.4, 36.0 + 9.0 * k};
+                this.mouth = t < 60 ? 0.6F + 0.4F * DragonForm.smooth(t / 30.0F) : 1.0F - DragonForm.smooth((t - 130 + 4) / 6.0F);
+                this.watch(move.startsWith("old"));
+            }
+            default -> {
+                if (!move.contains("still_")) {
+                    throw new IllegalArgumentException(move);
+                }
+                String[] by = move.split("_");
+                this.dragon(t);
+                this.flight = Float.parseFloat(by[1]);
+                this.me = new double[] {0.0, Double.parseDouble(by[3]), 0.0};
+                for (int i = 0; i < 6; i++) {
+                    this.somebody(-10.0 + 4.0 * i, 16.0 + 7.0 * i, i % 2 == 0 ? "marine_1" : "marine_2", 180.0);
+                }
+                this.target = null;
+                this.look = Float.parseFloat(by[2]);
+                this.watch(move.startsWith("old"));
+            }
         }
         if (this.phase != DragonForm.HUMAN) {
             this.pose();
@@ -167,6 +216,53 @@ public final class WyrmShots extends MoveScene {
                 this.held.z = this.jaws[2] + this.jaws[5];
             }
         }
+    }
+
+    /** Its player's own view: the look that puts the crosshair on what they aim at, and the camera there ({@code old}: over the right shoulder). */
+    private void watch(boolean old) {
+        this.own = !old;
+        this.wide = 70.0;
+        double pitch = Math.toRadians(this.look);
+        double[] dir = {0.0, -Math.sin(pitch), Math.cos(pitch)};
+        double[] from = this.stand(dir, old);
+        for (int i = 0; this.target != null && i < 200; i++) {
+            double l = 0.0;
+            double[] to = new double[3];
+            for (int k = 0; k < 3; k++) {
+                to[k] = this.target[k] - (old ? this.me[k] + (k == 1 ? 1.62 : 0.0) : from[k]);
+                l += to[k] * to[k];
+            }
+            double n = 0.0;
+            for (int k = 0; k < 3; k++) {
+                dir[k] += (to[k] / Math.sqrt(l) - dir[k]) * 0.3;
+                n += dir[k] * dir[k];
+            }
+            for (int k = 0; k < 3; k++) {
+                dir[k] /= Math.sqrt(n);
+            }
+            from = this.stand(dir, old);
+        }
+        this.look = (float) Math.toDegrees(Math.asin(-dir[1]));
+        this.turn = (float) Math.toDegrees(Math.atan2(-dir[0], dir[2]));
+        this.eye = from;
+        this.at = this.target != null ? this.target : new double[] {from[0] + dir[0], from[1] + dir[1], from[2] + dir[2]};
+        if (old && this.target == null) {
+            for (int k = 0; k < 3; k++) {
+                this.at[k] = this.me[k] + (k == 1 ? 1.62 : 0.0) + dir[k] * 40.0;
+            }
+        }
+    }
+
+    /** Where the camera stands for the look {@code dir}, kept over the ground. */
+    private double[] stand(double[] dir, boolean old) {
+        if (old) {
+            double flat = Math.max(1.0E-6, Math.hypot(dir[0], dir[2]));
+            return new double[] {this.me[0] - dir[2] / flat * 6.0 - dir[0] * 15.0, Math.max(0.4, this.me[1] + 6.62 - dir[1] * 15.0),
+                this.me[2] + dir[0] / flat * 6.0 - dir[2] * 15.0};
+        }
+        double[] p = new double[6];
+        DragonSight.place(dir[0], dir[1], dir[2], Math.toDegrees(Math.atan2(-dir[0], dir[2])), p);
+        return new double[] {this.me[0] + p[0] + p[3], this.me[1] + p[1] + p[4], this.me[2] + p[2] + p[5]};
     }
 
     /** The one in the jaws. */
@@ -286,6 +382,19 @@ public final class WyrmShots extends MoveScene {
                 boolean walled = move.equals("wallflame");
                 WyrmArt.breath(this.sink, this.aim(0, -0.22, 1), t, t > 44 ? t - 44 : -1.0, walled ? (this.wall - this.jaws[2]) * 1.02 : 27.0, walled, 3);
             }
+            case "sight", "oldsight" -> {
+                double[] w = this.onto();
+                WyrmArt.breath(this.sink, this.aim(w[0], w[1], w[2]), t - 6, -1.0, w[3], false, 3);
+            }
+            case "sightblast", "oldsightblast" -> {
+                double[] w = this.onto();
+                if (t < 60) {
+                    UoFire.orb(this.sink, this.aim(w[0], w[1], w[2]), t, Math.min(1.0, t / 60.0), 3);
+                } else {
+                    WyrmArt.beam(this.sink, this.aim(w[0], w[1], w[2]), t - 60, 70, 14.0, w[3], 3);
+                    WyrmArt.blast(this.sink, this.target[0] - ex, 0.4 - ey, this.target[2] - ez, 23.0 * 0.6, t - 62, false, 4);
+                }
+            }
             case "blast" -> {
                 if (t < 60) {
                     UoFire.orb(this.sink, this.aim(0, -0.1, 1), t, Math.min(1.0, t / 60.0), 3);
@@ -312,6 +421,20 @@ public final class WyrmShots extends MoveScene {
             default -> {
             }
         }
+    }
+
+    /** The way (unit) from the mouth onto what is aimed at, and how far off it is. */
+    private double[] onto() {
+        double[] w = new double[4];
+        for (int k = 0; k < 3; k++) {
+            w[k] = this.target[k] - this.jaws[k];
+            w[3] += w[k] * w[k];
+        }
+        w[3] = Math.sqrt(w[3]);
+        for (int k = 0; k < 3; k++) {
+            w[k] /= w[3];
+        }
+        return w;
     }
 
     /** Fire bursting, the ground broken under it when it is {@code low}. */
@@ -346,8 +469,8 @@ public final class WyrmShots extends MoveScene {
             this.bite, anchor);
         float[] shift = new float[3];
         DragonForm.shift(shape, this.phase, this.seconds, shift);
-        DragonForm.placement(anchor, shift, DragonForm.grow(this.phase, this.seconds), 0.0F, this.look * this.flight, 0.0F, this.place);
-        this.place[7] += DragonForm.lift(pose, this.place, DragonForm.grow(this.phase, this.seconds), (gx, gz) -> 0.0F);
+        DragonForm.placement(anchor, shift, DragonForm.grow(this.phase, this.seconds), this.turn, this.look * 0.85F * this.flight, 0.0F, this.place);
+        this.place[7] += DragonForm.lift(pose, this.place, DragonForm.grow(this.phase, this.seconds), (gx, gz) -> (float) -this.me[1]);
         for (int k = 0; k < 3; k++) {
             this.place[k * 4 + 3] += (float) this.me[k];
         }
@@ -373,7 +496,19 @@ public final class WyrmShots extends MoveScene {
         if (!DragonForm.shown(this.phase, this.seconds)) {
             return;
         }
-        for (DragonModel.Part part : model.parts) {
+        float[] view = this.view(to);
+        float[] shown = new float[model.parts.length];
+        Integer[] order = new Integer[shown.length];
+        for (int i = 0; i < shown.length; i++) {
+            order[i] = i;
+            float[] pos = new float[model.parts[i].vertices() * 3];
+            pose.skin(model.parts[i], pos, new float[pos.length]);
+            shown[i] = this.own ? DragonSight.shown(pos, model.parts[i].quads, view) : 1.0F;
+        }
+        java.util.Arrays.sort(order, (a, b) -> Boolean.compare(shown[a] < 1.0F, shown[b] < 1.0F));
+        for (int at : order) {
+            DragonModel.Part part = model.parts[at];
+            to.alpha = shown[at];
             float[] pos = new float[part.vertices() * 3];
             float[] nrm = new float[part.vertices() * 3];
             pose.skin(part, pos, nrm);
@@ -391,5 +526,26 @@ public final class WyrmShots extends MoveScene {
                 to.quad(p, uv, atlas, 0xFFFFFF, part.kind != DragonModel.GLOW);
             }
         }
+        to.alpha = 1.0;
+    }
+
+    /** The dragon's place into the view's space (the eye at the origin looking along -z), as the renderer has it. */
+    private float[] view(People.Canvas to) {
+        double[] a = to.ahead;
+        double fl = Math.max(1.0E-6, Math.hypot(a[0], a[2]));
+        double[] r = {-a[2] / fl, 0.0, a[0] / fl};
+        double[] u = {r[1] * a[2] - r[2] * a[1], r[2] * a[0] - r[0] * a[2], r[0] * a[1] - r[1] * a[0]};
+        double[][] rows = {r, u, {-a[0], -a[1], -a[2]}};
+        float[] m = new float[12];
+        for (int i = 0; i < 3; i++) {
+            for (int c = 0; c < 4; c++) {
+                double v = 0.0;
+                for (int k = 0; k < 3; k++) {
+                    v += rows[i][k] * (this.place[k * 4 + c] - (c == 3 ? this.eye[k] : 0.0));
+                }
+                m[i * 4 + c] = (float) v;
+            }
+        }
+        return m;
     }
 }

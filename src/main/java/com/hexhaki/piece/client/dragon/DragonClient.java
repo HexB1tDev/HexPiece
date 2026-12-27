@@ -336,7 +336,7 @@ public final class DragonClient {
     }
 
     /** The local player a dragon now (out, not coming or going). */
-    static boolean selfDragon() {
+    public static boolean selfDragon() {
         Minecraft minecraft = Minecraft.m_91087_();
         Entry entry = minecraft.f_91074_ == null ? null : ENTRIES.get(minecraft.f_91074_.m_19879_());
         return entry != null && entry.phase == DragonForm.DRAGON;
@@ -419,7 +419,8 @@ public final class DragonClient {
             // on the ground half as far (its long tail swings down as it rears: kept out of the ground), in the air all of it
             pitch -= com.hexhaki.piece.FormPain.REAR * flinch * (0.5F + 0.5F * flight);
             bank += com.hexhaki.piece.FormPain.SHAKE * flinch * com.hexhaki.piece.client.FormHurt.shake(partial);
-            DragonRenderer.draw(e.getKey(), DragonRenderer.TEXTURE, stack, buffers, x - camera.f_82479_, y - camera.f_82480_,
+            boolean own = player == minecraft.f_91074_ && minecraft.f_91066_.m_92176_() == CameraType.THIRD_PERSON_BACK;
+            DragonRenderer.draw(e.getKey(), own, DragonRenderer.TEXTURE, stack, buffers, x - camera.f_82479_, y - camera.f_82480_,
                 z - camera.f_82481_, entry.phase, s, hover, flight, age, yaw, pitch, bank, light, overlay, UoFx.mouth(e.getKey(), partial),
                 UoFx.bite(e.getKey(), partial), entry.mouthOut, ground(level, x, y, z));
             entry.mouth[0] = x + entry.mouthOut[0];

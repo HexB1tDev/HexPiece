@@ -36,14 +36,9 @@ public final class FirstPersonHand {
     private static final double[] TARGET = new double[6];
     private static final double[] FROM = new double[6];
     private static final double[] APPLIED = new double[6];
-    private static final double[] REST = new double[6];
     private static boolean applied;
     private static String clip;
     private static long start;
-    /** When the last move left the hand to go back to its place (the game's clock). */
-    private static double left = Double.NEGATIVE_INFINITY;
-    /** How long the hand takes back to its place once a move that held it out is over (ticks). */
-    static final double BACK = 4.0;
     /** How long a move eases in from the hand's last pose (ticks). */
     static final double BLEND = 2.0;
 
@@ -51,48 +46,20 @@ public final class FirstPersonHand {
     }
 
     /**
-     * Whether {@code name} is a move whose clip plays on the original's Haki layer and whose first person is the game's own hand: the Soul
-     * fruit's. The layer would hide both arms in the first person (PieceHooks.ownFirstPerson leaves it out of it).
-     */
-    static boolean haki(String name) {
-        return name.startsWith("soru_") && (HandMoves.moves(name) || com.hexhaki.piece.sword.HatView.plays(name));
-    }
-
-    /** Whether the clip {@code player} was last told to play still plays: on the Haki layer the Soul fruit's, on the fruits' layer the rest. */
-    private static boolean plays(LocalPlayer player, String name) {
-        if (!haki(name)) {
-            return name.equals(com.hexhaki.fruit.client.FruitAnimations.clip(player));
-        }
-        return dev.kosmx.playerAnim.minecraftApi.PlayerAnimationAccess.getPlayerAssociatedData(player).get(ClipPace.LAYER)
-            instanceof dev.kosmx.playerAnim.api.layered.ModifierLayer<?> layer && layer.getAnimation() != null && layer.getAnimation().isActive();
-    }
-
-    /**
-     * The hand's move this frame for the local player (into {@link #NOW}); false when none (not first person, or no fruit move playing). Once a
-     * move is over the hand goes back to its place over {@link #BACK} ticks from wherever the move left it.
+     * The hand's move this frame for the local player (into {@link #NOW}); false when none (not first person, or no fruit move playing).
      */
     static boolean current(float partial) {
         Minecraft minecraft = Minecraft.m_91087_();
         LocalPlayer player = minecraft.f_91074_;
         if (player == null || minecraft.f_91066_.m_92176_() != CameraType.FIRST_PERSON) {
-            left = Double.NEGATIVE_INFINITY;
             return false;
         }
         String name = FirstPersonLight.current(player.m_19879_());
-        if (name == null || !HandMoves.moves(name) || !plays(player, name)) {
-            double clock = FirstPersonLight.now() + (double) partial;
-            if (clip != null) {
-                System.arraycopy(NOW, 0, FROM, 0, 6);
-                clip = null;
-                left = clock;
-            }
-            double back = (clock - left) / BACK;
-            if (!(back >= 0.0 && back < 1.0)) {
-                java.util.Arrays.fill(NOW, 0.0);
-                return false;
-            }
-            HandMoves.blend(FROM, REST, back, NOW);
-            return true;
+        String playing = com.hexhaki.fruit.client.FruitAnimations.clip(player);
+        if (name == null || !name.equals(playing) || !HandMoves.moves(name)) {
+            java.util.Arrays.fill(NOW, 0.0);
+            clip = null;
+            return false;
         }
         long began = FirstPersonLight.started(player.m_19879_());
         if (!name.equals(clip) || began != start) {

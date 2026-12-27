@@ -23,23 +23,18 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 3.8.5 (the owner: "Swords in first person are being weilded in a very strange way and unrealistic, I dont Like any of it, from now on,
- * when grabbing a blade as a swords man you'll go into third person, forcefully, the camera adjusts to better aid your swings and aim"):
- * while one's own blade is out of its saya the view is third person (first person is switched away from at once, and again if picked
- * while it is out), and goes back to first person when the blade is sheathed if that is where it was. The third-person camera glides
- * to {@link #SHOULDER} over the right shoulder, {@link #UP} higher and {@link #BACK} behind (the game's own is 4 straight back): the
- * blade's arc and what the crosshair is on both in view, never the back of the head over the target. Its place goes through the
- * original's camera hook (client/dragon/DragonCamera.position), stopped short of any block. 3.8.8: a gun in the hand too (the owner's
- * category Gun: aimed from over the shoulder, the crosshair where the ball goes: client/gun/GunInput). 4.2.1: but while a gun is
- * aimed (right click held: client/gun/GunAim) the view is first person. 4.8.9 (the owner: "its kinda hard to aim with swords and
- * maces, can we adapt the camera to the M2 moves?"): over the shoulder the crosshair sits a block to the right of the line an M2 runs
- * along (straight ahead of the body), so while one's M2 is held or under way ({@link SwordAnims#aims}: the iai, a charge, the release,
- * the dash) the camera glides to the middle, {@link #AIM_UP} over the eye and {@link #AIM_BACK} behind: the move's line runs straight
- * up the middle of the view to the crosshair, what it will reach seen over the head; it glides back to the shoulder after. Third
- * person for it even with the blade still in its saya (the iai's stance), back to first person after if that is where it was. 5.3.7
- * (the owner: "the camera should also adapt to make you aim better with it, because I can't see shit every time I charge that"): the
- * Soru fruit's Maser Cannon takes the same aim while it charges and fires (client/soru/MaserFx.aiming), its beam straight up the middle
- * of the view to the crosshair, the view locked on that line once it fires (client/dragon/AimLock).
+ * The view while one's own blade is out of its saya, a gun is in the hand, or the Soru fruit's homies work: the third person, from behind
+ * (the first person is switched away from at once, and again if picked meanwhile), given back after if that is where the view was. The
+ * camera goes through the original's hook (client/dragon/DragonCamera.position), stopped short of any block, and glides between:
+ * <ul>
+ *   <li>a blade or a gun: {@link #SHOULDER} over the right shoulder, {@link #UP} higher and {@link #BACK} behind (the game's own is 4
+ *       straight back), the blade's arc and the crosshair both in view; a gun aimed (client/gun/GunAim) is seen in the first person;</li>
+ *   <li>an M2 held or under way ({@link SwordAnims#aims}): the middle, {@link #AIM_UP} over the eye and {@link #AIM_BACK} behind, so the
+ *       move's line runs straight up the middle of the view to the crosshair;</li>
+ *   <li>the homies: whatever frame their move asks for (style/SoulView, client/SoulCamera), the view turned to meet the player's own look
+ *       ({@link #turn}).</li>
+ * </ul>
+ * Knocked down, the view is the ragdoll's first person (client/BodyLock).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class SwordCamera {
@@ -57,6 +52,14 @@ public final class SwordCamera {
     static float lastOut;
     static float aimed;
     static float lastAimed;
+    /** The Soru fruit's own view (client/SoulCamera): how far into it the camera is, and its frame (right, up, back), gliding to the move's. */
+    static float soul;
+    static float lastSoul;
+    static final double[] FRAME = new double[3];
+    static final double[] LAST = new double[3];
+    /** How far the camera placed this frame turns onto the look's own line (degrees, right and down), until the view's angles are asked for. */
+    private static double turnRight;
+    private static double turnDown;
 
     private SwordCamera() {
     }
@@ -76,6 +79,11 @@ public final class SwordCamera {
         return lastAimed + (aimed - lastAimed) * partial;
     }
 
+    /** Whether one's own view is the Soru fruit's now. */
+    public static boolean soul() {
+        return soul > 0.5F;
+    }
+
     /** 4.8.9: is one's own M2 held or under way with a sword or a mace now ({@link SwordAnims#aims})? */
     static boolean aiming(LocalPlayer player) {
         int id = player.m_19879_();
@@ -91,7 +99,10 @@ public final class SwordCamera {
         LocalPlayer player = minecraft.f_91074_;
         lastOut = out;
         lastAimed = aimed;
+        lastSoul = soul;
+        System.arraycopy(FRAME, 0, LAST, 0, 3);
         if (player == null) {
+            soul = 0.0F;
             out = 0.0F;
             aimed = 0.0F;
             fromFirstPerson = false;
@@ -99,14 +110,35 @@ public final class SwordCamera {
         }
         boolean drawn;
         boolean aiming;
+        boolean mine; // the Soru fruit's own wish alone, no blade's
+        com.hexhaki.piece.style.SoulView.Frame frame;
         try {
             aiming = aiming(player) || com.hexhaki.piece.client.soru.MaserFx.aiming(player.m_19879_());
+            frame = com.hexhaki.piece.client.SoulCamera.frame(player);
             drawn = drawn(player) || aiming;
+            mine = com.hexhaki.piece.client.SoulCamera.wanted(player) && !drawn;
+            drawn |= mine;
         } catch (RuntimeException failure) {
             com.hexhaki.piece.Guard.failed(failure, "SwordCamera.tick");
             aiming = false;
             drawn = false;
+            mine = false;
+            frame = null;
         }
+        if (minecraft.f_91066_.m_92176_() == CameraType.FIRST_PERSON) {
+            soul = 0.0F; // out of one's own eyes the camera glides back from the game's own place
+            lastSoul = 0.0F;
+        }
+        if (frame != null) {
+            double glide = soul <= 0.0F ? 1.0 : com.hexhaki.piece.style.SoulView.GLIDE; // from the start of the view it is the move's frame the camera glides out to
+            FRAME[0] += (frame.side() - FRAME[0]) * glide;
+            FRAME[1] += (frame.up() - FRAME[1]) * glide;
+            FRAME[2] += (frame.back() - FRAME[2]) * glide;
+            if (glide >= 1.0) {
+                System.arraycopy(FRAME, 0, LAST, 0, 3);
+            }
+        }
+        soul = frame != null ? Math.min(1.0F, soul + GLIDE) : Math.max(0.0F, soul - GLIDE);
         // 4.2.1: right click held with a gun: the aim's first person (client/gun/GunAim), until the gun is down again
         boolean aim;
         try {
@@ -117,6 +149,8 @@ public final class SwordCamera {
         }
         if (aim) {
             // the shoulder's glide is kept as it is: back in third person the camera is where it was
+        } else if (com.hexhaki.piece.client.BodyLock.fallen() || mine && com.hexhaki.piece.client.BodyLock.elsewhere()) {
+            // knocked down the view is the ragdoll's own first person, and a scene films itself: the view chosen before is theirs to give back
         } else if (drawn && minecraft.f_91066_.m_92176_() == CameraType.FIRST_PERSON) {
             minecraft.f_91066_.m_92157_(CameraType.THIRD_PERSON_BACK);
             fromFirstPerson = true;
@@ -138,7 +172,8 @@ public final class SwordCamera {
         }
         float o = lastOut + (out - lastOut) * partial;
         float a = lastAimed + (aimed - lastAimed) * partial;
-        if (o <= 0.0F && a <= 0.0F) {
+        float s = lastSoul + (soul - lastSoul) * partial;
+        if (o <= 0.0F && a <= 0.0F && s <= 0.0F) {
             return null;
         }
         double e = o * o * (3.0 - 2.0 * o);
@@ -150,10 +185,49 @@ public final class SwordCamera {
         // 4.8.9: the M2's aim (f) takes the shoulder's place: to the middle, higher, further back
         double side = SHOULDER * e * (1.0 - f);
         double up = UP * e + (AIM_UP - UP * e) * f;
-        Vec3 shoulder = com.hexhaki.piece.client.dragon.DragonCamera.clip(entity, eye,
-            eye.m_82549_(right.m_82490_(side)).m_82520_(0.0, up, 0.0));
         double back = 4.0 + (BACK - 4.0) * e;
         back += (AIM_BACK - back) * f;
-        return com.hexhaki.piece.client.dragon.DragonCamera.clip(entity, shoulder, shoulder.m_82546_(look.m_82490_(back)));
+        double w = s * s * (3.0 - 2.0 * s);
+        if (w > 0.0) {
+            // the homies out: their frame takes the place of the blade's and of its aim's
+            double[] frame = new double[3];
+            for (int k = 0; k < 3; k++) {
+                frame[k] = LAST[k] + (FRAME[k] - LAST[k]) * partial;
+            }
+            side += (frame[0] - side) * w;
+            up += (frame[1] - up) * w;
+            back += (frame[2] - back) * w;
+        }
+        turnRight = 0.0;
+        turnDown = 0.0;
+        double[] over = {0.0, 1.0, 0.0};
+        if (w > 0.0) {
+            com.hexhaki.piece.style.SoulView.over(look.f_82479_, look.f_82480_, look.f_82481_, entity.m_146908_(), over);
+        }
+        Vec3 shoulder = com.hexhaki.piece.client.dragon.DragonCamera.clip(entity, eye, eye.m_82549_(right.m_82490_(side))
+            .m_82520_(over[0] * up * w, up * (1.0 + (over[1] - 1.0) * w), over[2] * up * w));
+        Vec3 at = com.hexhaki.piece.client.dragon.DragonCamera.clip(entity, shoulder, shoulder.m_82546_(look.m_82490_(back)));
+        if (w > 0.0) {
+            // turned from where it truly stands (a wall or a ceiling may keep it nearer) to meet the look
+            Vec3 off = at.m_82546_(eye);
+            com.hexhaki.piece.style.SoulView.turn(look.f_82479_, look.f_82480_, look.f_82481_, entity.m_146908_(), off.f_82479_, off.f_82480_,
+                off.f_82481_, over);
+            turnRight = over[0] * w;
+            turnDown = over[1] * w;
+        }
+        return at;
+    }
+
+    /** The camera over and beside the look's own line turned to meet it {@code SoulView.FOCUS} blocks off (before any scene's own angles). */
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGHEST)
+    public static void turn(net.minecraftforge.client.event.ViewportEvent.ComputeCameraAngles event) {
+        double right = turnRight;
+        double down = turnDown;
+        turnRight = 0.0;
+        turnDown = 0.0;
+        if (right != 0.0 || down != 0.0) {
+            event.setYaw((float) (event.getYaw() + right));
+            event.setPitch((float) Math.max(-89.9, Math.min(89.9, event.getPitch() + down)));
+        }
     }
 }

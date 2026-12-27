@@ -20,24 +20,23 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 2.7.0: the third-person camera of a player in dragon form. The original's camera hook (its CameraMixin, at the end of Camera.setup)
- * asks {@code CinematicController.kingsGripCameraPosition} for a fixed place; PiecePatch sends that call here, which hands back the
- * original's own place when it has one (King's Grip) and otherwise, while the dragon is out and the view is third person, a place
- * {@link #BACK} blocks behind the look and {@link #UP} over the eye, so the whole dragon is seen ahead of the camera (the vanilla 4
- * blocks would be inside its coils). It glides out as the dragon forms and in as it goes, follows the view smoothly (the player's own
- * eye and look, interpolated), and stops short of any block between the eye and it. First person is the game's own.
+ * Where the camera stands whenever something of HexPiece's has a place for it. The original's camera hook (its CameraMixin, at the end of
+ * Camera.setup) asks {@code CinematicController.kingsGripCameraPosition} for a fixed place; PiecePatch sends that call to {@link #position},
+ * which hands back the original's own place when it has one (King's Grip) and otherwise asks each scene, form and weapon in turn; null leaves
+ * the game's own camera.
+ * <p>
+ * The dragon's own ({@link #dragon}) is over its crown, on the very line it aims along (dragon/DragonSight), so nothing of its body stands
+ * between its player and the crosshair; it glides out from the game's own place as the dragon forms and back as it goes. The other forms'
+ * stand over the right shoulder ({@link #shoulder}), the view turned onto what the look falls on ({@link #aimView}). Every place stops short
+ * of any block.
  */
 @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = "hexhaki", value = net.minecraftforge.api.distmarker.Dist.CLIENT)
 public final class DragonCamera {
-    static final double BACK = 26.0;
-    static final double UP = 11.0;
-    /** While the dragon breathes fire or charges its blast: closer, lower and over its right shoulder, the head and the target in view. */
-    static final double AIM_BACK = 15.0;
-    static final double AIM_UP = 5.0;
-    static final double AIM_SIDE = 6.0;
-    /** How far along the dragon's look its aim is found (blocks), and the nearest it is taken to be. */
+    /** The dragon seen from before it (the front view): this far off and this far up. */
+    static final double FRONT_BACK = 15.0;
+    static final double FRONT_UP = 5.0;
+    /** How far along a form's look its aim is found (blocks). */
     static final double AIM_REACH = 96.0;
-    static final double AIM_NEAREST = 14.0;
     /** Kept off a wall it would go into (blocks). */
     static final double MARGIN = 0.4;
 
@@ -161,13 +160,15 @@ public final class DragonCamera {
         Vec3 eye = entity.m_20299_(partial);
         Vec3 look = entity.m_20252_(partial);
         if (type == CameraType.THIRD_PERSON_FRONT) {
-            look = look.m_82490_(-1.0);
+            return over(entity, eye, look.m_82490_(-1.0), 4.0 + (FRONT_BACK - 4.0) * out, FRONT_UP * out, 0.0);
         }
-        // always over its right shoulder, the place its breath and charge are aimed from (the shoulder camera of every Zoan form)
-        double back = 4.0 + (AIM_BACK - 4.0) * out;
-        double up = AIM_UP * out;
-        double side = type == CameraType.THIRD_PERSON_FRONT ? 0.0 : AIM_SIDE * out;
-        return over(entity, eye, look, back, up, side);
+        // over its crown, on the line it aims along; from the game's own place as the dragon forms and back to it as it goes
+        Vec3 crown = com.hexhaki.piece.dragon.DragonSight.line(entity, eye, look).from();
+        if (out >= 1.0F) {
+            return crown;
+        }
+        Vec3 near = clip(entity, eye, eye.m_82546_(look.m_82490_(4.0)));
+        return clip(entity, eye, near.m_82549_(crown.m_82546_(near).m_82490_(out)));
     }
 
     /** Every Zoan form's own camera over its right shoulder: this share of how far behind it is, to the side, and this share up. */
@@ -189,14 +190,6 @@ public final class DragonCamera {
         Vec3 right = new Vec3(-fz / fl, 0.0, fx / fl);
         Vec3 raised = clip(entity, eye, eye.m_82520_(right.f_82479_ * side, up, right.f_82481_ * side));
         return clip(entity, raised, raised.m_82520_(-look.f_82479_ * back, -look.f_82480_ * back, -look.f_82481_ * back));
-    }
-
-    /**
-     * Where the dragon aims: the first block along its own look from its eye (its breath and its blast go there), or {@link #AIM_REACH}
-     * blocks out; never nearer than {@link #AIM_NEAREST}.
-     */
-    static Vec3 aim(Entity entity, float partial) {
-        return aim(entity, partial, AIM_NEAREST);
     }
 
     /** Where a form aims: the first block along its own look from its eye, or {@link #AIM_REACH} blocks out; never nearer than {@code nearest}. */
@@ -238,9 +231,11 @@ public final class DragonCamera {
             || com.hexhaki.piece.client.gear.BoltFx.filming() || com.hexhaki.piece.client.haki.ReleaseCamera.filming()) {
             return;
         }
-        boolean dragon = !DragonClient.ENTRIES.isEmpty() && DragonClient.entry(self) != null;
+        if (!giant && !DragonClient.ENTRIES.isEmpty() && DragonClient.entry(self) != null) {
+            return; // the dragon's camera stands on its aim's own line already (dragon/DragonSight)
+        }
         Vec3 cam = event.getCamera().m_90583_();
-        Vec3 to = (giant ? com.hexhaki.piece.client.gear.GiantCamera.aim(self, partial) : aim(self, partial, dragon ? AIM_NEAREST : FORM_NEAREST))
+        Vec3 to = (giant ? com.hexhaki.piece.client.gear.GiantCamera.aim(self, partial) : aim(self, partial, FORM_NEAREST))
             .m_82546_(cam);
         double flat = Math.sqrt(to.f_82479_ * to.f_82479_ + to.f_82481_ * to.f_82481_);
         if (flat < 1.0E-4) {

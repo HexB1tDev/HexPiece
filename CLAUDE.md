@@ -63,6 +63,8 @@ on one piece and that I do not own the source material"). HexPiece is HexB1tDev'
 RULE: one style for every fruit, and Haki lightning out of explosions (the owner: "always tell the other AIs like that they are to
 follow this same exact idea"). Every fruit's models, effects and animations are made exactly like the Light, Gura and Magma fruits'
 (3D meshes as FireMesh/GuraArt/MaguArt build them, clips with no leg or head keyed, a first-person hand move per move, CC0 sounds).
+The Soru Soru no Mi alone has no first person (HexB1tDev, 2.0.4: "I don't want a first person on this fruit"): its moves are always seen from
+behind, in frames made to aim by (style/SoulView, client/SoulCamera).
 With the Conqueror's Haki and Ryou on, every move of every fruit throws the Conqueror's lightning (visual only, no stun): a move that
 ends in an explosion throws it outward from that explosion, not from its beam ("not optional"). The handoff keeps both as POINT ONE.
 No black manga impact lines on any move, ever (the owner, 5.9.7: "I hate, and I've never been a fan of these lines you keep putting

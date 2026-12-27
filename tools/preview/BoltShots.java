@@ -124,7 +124,7 @@ public final class BoltShots {
         }
     }
 
-    private static final List<String> PARTS = List.of("body", "head", "rightArm", "leftArm", "rightLeg", "leftLeg");
+    private static final List<String> PARTS = List.of("body", "head", "rightArm", "leftArm", "rightLeg", "leftLeg", "rightItem");
     private static final List<String> CHANNELS = List.of("x", "y", "z", "pitch", "yaw", "roll", "bend");
     private static final java.util.regex.Pattern MOVE = java.util.regex.Pattern.compile(
         "\\{\\s*\"tick\":\\s*([\\d.]+),\\s*\"easing\":\\s*\"(\\w+)\",\\s*\"(\\w+)\":\\s*\\{([^}]*)\\}");

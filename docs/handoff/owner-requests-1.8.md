@@ -148,6 +148,10 @@ Murakumogiri last ("literally only after everything else is done"), then "the fi
     nearby"
 40. (2026-12-27, asked whether the Soul fruit's first-person hands, which never show, may be mended though the fruit is locked) "Yes." That alone:
     nothing else of the Soul fruit changes; tools/dev/locked.sh names the exception.
+41. (2026-12-27, on seeing its first-person films) "I don't want a first person on this fruit ... the entire fruit relies on the third person because all
+    the abilities are just that. They're abilities ... the camera should just adapt as best as possible to aid the player. The dragon, for example, the
+    camera is really hard to aim considering the size of the dragon. If you're trying to go for precision aiming, it's really fucking hard because like
+    the body parts are always getting in the way. So like the camera should also be adapted on that one."
 
 Done:
 - 1 (1.8.1): server/PoseGuard ends every repeating pose that nothing keeps (style/ClipLayers.keeper says what keeps which); the tap of the
@@ -271,10 +275,13 @@ Done:
   Impact.quake, chips, sounds), ConquerorClash.fling, launch and blow; hurl (Thunder Bagua, the Phoenix's talon kick) still ploughs through blocks.
   haki/CrashArt and client/haki/CrashFx (S2CUoFx kind 1070): the dust in the wall's colour and light. haki/StunFall.slammed: flat against the wall,
   then down out of it; a release's bodies too (Hurls), nobody lies inside a wall. Tests: CrashTests. Film: tools/dev/moves.sh CrashShots side_320.
-- 40 (2.0.4): the Soul fruit's clips play on the original's Haki layer, which hides both arms in the first person; PieceHooks.ownFirstPerson now
-  leaves it out for them (client/FirstPersonHand.haki) and the hand tracks play. The third person, the clips, sounds, art and numbers of the fruit
-  are untouched; tools/dev/locked.sh stays "ok". sword/HatView: Napoleon in one's own hand, a sword low at the right of the view at half his size
-  (DrawView's frames; a move is a few keys: fist, blade, face), drawn by client/sword/HolsterHand.napoleon in the X, the X again, Ikoku Sovereignty
-  and the Maser Cannon, and at rest. A first version (sword/HatGrip: the hat brought up before the eyes) was refused by HexB1tDev on its film, "ass
-  ... All of it", and never released: first person stays simple and quick, low at the side, the middle of the view free. Every fruit's hand eases
-  back to rest after a move that held it out. Tests: SoruTests.hands. Film: OwnHandShots CLIP.
+- 40 and 41 (2.0.4): the Soru Soru no Mi has no first person: every move of it (and Zeus's ride) is seen from behind, and one's own eyes come back 5
+  seconds after the last one if that is where the view was. style/SoulView (pure: each move's frame, how "over" leans as the look goes down, how the
+  view turns to meet the look 20 blocks off), client/SoulCamera (when it is wanted), client/sword/SwordCamera (glides between the frames),
+  client/FormAim (the forms' reticle where the look truly falls). The fruit's own code, clips, sounds and art are untouched (locked.sh "ok"). Two
+  first-person versions were made for its hidden hands and refused, neither released: never make one again. Film: tools/dev/moves.sh SoulShots MOVE.
+  The dragon: dragon/DragonSight is one line over its crown for the camera, the reticle, the drawn fire, what the fire strikes and the bite. Causes
+  of the bad aim: the camera stood inside the coiled body (a part of it within 3 degrees of the crosshair in every pose, up to 85% of the view
+  covered); the view swung up to 8 degrees whenever the aim crossed from near to far; the drawn fire passed through bodies the server's stopped at.
+  Now nothing of it is within 6 degrees; what crosses it in a cave is see-through to its own player. Film: WyrmShots sight, sightblast (oldsight,
+  oldsightblast: before). Tests: ViewTests. The other Zoan forms' view still swings with the distance (DragonCamera.aimView).

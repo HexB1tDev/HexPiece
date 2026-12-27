@@ -54,7 +54,8 @@ public final class GunSight {
         if (GunClient.gun(player.m_19879_()) == null) {
             // 4.8.9: an M2 aimed with a sword or a mace (client/sword/SwordCamera: behind and over the head) gets the same sight in
             // the middle of the view (the game draws no crosshair in third person): the move's line runs straight to it
-            if (minecraft.f_91066_.m_92176_() != CameraType.FIRST_PERSON && com.hexhaki.piece.client.sword.SwordCamera.sight(partial) > 0.5F) {
+            if (minecraft.f_91066_.m_92176_() != CameraType.FIRST_PERSON && com.hexhaki.piece.client.sword.SwordCamera.sight(partial) > 0.5F
+                && !com.hexhaki.piece.client.sword.SwordCamera.soul()) { // (the homies' view has the reticle: client/FormAim)
                 int cx = middle(width);
                 int cy = middle(height);
                 for (int[] r : sight(cx, cy, GAP, LENGTH, 1)) {

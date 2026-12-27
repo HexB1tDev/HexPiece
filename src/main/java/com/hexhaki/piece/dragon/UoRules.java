@@ -192,6 +192,16 @@ public final class UoRules {
 
     /** The lunge's speed (blocks a tick), the ticks the jaws are open to whom they pass over, and the tick they shut. */
     public static final double LUNGE = 2.2;
+    /** How far off the bite goes for the foe under the crosshair (blocks). */
+    public static final double BITE_SEEN = 32.0;
+    /**
+     * The nearest a mouth turns its fire to (blocks), and how far round from the look it may turn (the cosine): the human's, and the
+     * dragon's, which aims from over its own crown.
+     */
+    public static final double NEAREST = 6.0;
+    public static final double ROUND = 0.5;
+    public static final double NEAREST_DRAGON = 2.0;
+    public static final double ROUND_DRAGON = 0.0;
     public static final int BITE_OPEN = 3;
     public static final int BITE_SHUT = 7;
     public static final double BITE_REACH = 5.5;

@@ -64,27 +64,27 @@ public final class FormAim {
         Minecraft minecraft = Minecraft.m_91087_();
         LocalPlayer player = minecraft.f_91074_;
         if (player == null || minecraft.f_91073_ == null || minecraft.f_91066_.m_92176_() != CameraType.THIRD_PERSON_BACK
-            || !FormView.transformed()) {
+            || !wanted(player)) {
             return;
         }
         try {
             float partial = event.getPartialTick();
             Vec3 eye = player.m_20299_(partial);
             Vec3 look = player.m_20252_(partial);
-            Vec3 end = eye.m_82549_(look.m_82490_(RANGE));
+            double least = 0.0;
+            if (com.hexhaki.piece.client.dragon.DragonClient.selfDragon()) {
+                // the dragon aims along its camera's own line (dragon/DragonSight): the reticle stands still in the middle of the view
+                com.hexhaki.piece.dragon.DragonSight.Line sight = com.hexhaki.piece.dragon.DragonSight.line(player, eye, look);
+                eye = sight.from();
+                least = sight.head();
+            }
+            Vec3 end = eye.m_82549_(look.m_82490_(least + RANGE));
             BlockHitResult block = Hulls.clip(minecraft.f_91073_, eye, end, player);
             Vec3 at = block.m_6662_() == HitResult.Type.BLOCK ? block.m_82450_() : end;
-            double nearest = at.m_82554_(eye);
-            boolean body = false;
-            AABB around = new AABB(eye.f_82479_, eye.f_82480_, eye.f_82481_, at.f_82479_, at.f_82480_, at.f_82481_).m_82400_(1.0);
-            for (LivingEntity e : minecraft.f_91073_.m_6443_(LivingEntity.class, around, e -> e != player && e.m_6084_() && !e.m_5833_()
-                && !e.m_20145_())) {
-                java.util.Optional<Vec3> hit = e.m_20191_().m_82400_(0.3).m_82371_(eye, at);
-                if (hit.isPresent() && hit.get().m_82554_(eye) < nearest) {
-                    nearest = hit.get().m_82554_(eye);
-                    at = hit.get();
-                    body = true;
-                }
+            Found on = body(minecraft.f_91073_, player, eye, at, least);
+            boolean body = on != null;
+            if (body) {
+                at = on.at();
             }
             // on the screen through the frame's own projection (RenderSystem's, as the level is drawn with it) and the camera's turn
             // (the event's pose); not if it is behind the camera
@@ -108,6 +108,34 @@ public final class FormAim {
         }
     }
 
+    /** Whether the reticle is one's own to see: a form out, or the Soru fruit's homies (a gun in the hand has a sight of its own). */
+    private static boolean wanted(LocalPlayer player) {
+        return FormView.transformed() || com.hexhaki.piece.client.sword.SwordCamera.soul()
+            && com.hexhaki.piece.client.gun.GunClient.gun(player.m_19879_()) == null;
+    }
+
+    /** A body on a line, and where the line meets it. */
+    public record Found(LivingEntity body, Vec3 at) {
+    }
+
+    /** The first body on the line {@code from} to {@code to}, no nearer along it than {@code least}, or null. */
+    public static Found body(net.minecraft.world.level.Level level, net.minecraft.world.entity.player.Player player, Vec3 from, Vec3 to, double least) {
+        double nearest = to.m_82554_(from);
+        Found found = null;
+        AABB around = new AABB(from.f_82479_, from.f_82480_, from.f_82481_, to.f_82479_, to.f_82480_, to.f_82481_).m_82400_(1.0);
+        for (LivingEntity e : level.m_6443_(LivingEntity.class, around, e -> e != player && e.m_6084_() && !e.m_5833_() && !e.m_20145_())) {
+            java.util.Optional<Vec3> hit = e.m_20191_().m_82400_(0.3).m_82371_(from, to);
+            if (hit.isPresent()) {
+                double far = hit.get().m_82554_(from);
+                if (far < nearest && far >= least) {
+                    nearest = far;
+                    found = new Found(e, hit.get());
+                }
+            }
+        }
+        return found;
+    }
+
     /**
      * The reticle: four short ticks pointing in at a dot, each with a thin dark edge so it reads on snow and on night alike; red and
      * drawn in closer over a foe's body.
@@ -117,7 +145,7 @@ public final class FormAim {
             return;
         }
         Minecraft minecraft = Minecraft.m_91087_();
-        if (minecraft.f_91074_ == null || minecraft.f_91066_.m_92176_() != CameraType.THIRD_PERSON_BACK || !FormView.transformed()) {
+        if (minecraft.f_91074_ == null || minecraft.f_91066_.m_92176_() != CameraType.THIRD_PERSON_BACK || !wanted(minecraft.f_91074_)) {
             return;
         }
         int cx = Math.round((screenX + 1.0F) * 0.5F * width);

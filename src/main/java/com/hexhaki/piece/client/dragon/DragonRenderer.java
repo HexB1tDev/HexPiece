@@ -47,11 +47,16 @@ final class DragonRenderer {
         /** 2.7.6: the inside of the mouth and its way out (model units), DragonForm.mouth's. */
         final float[] mouth = new float[6];
         final float[] place = new float[12];
+        /** How much of each part is drawn to its own player (dragon/DragonSight.shown), eased, and when that was last worked out. */
+        final float[] shown;
+        long shownAt;
 
         Skin(DragonModel model) {
             this.pose = new DragonPose(model);
             this.pos = new float[model.parts.length][];
             this.nrm = new float[model.parts.length][];
+            this.shown = new float[model.parts.length];
+            java.util.Arrays.fill(this.shown, 1.0F);
             for (int i = 0; i < model.parts.length; i++) {
                 this.pos[i] = new float[model.parts[i].vertices() * 3];
                 this.nrm[i] = new float[model.parts[i].vertices() * 3];
@@ -90,9 +95,10 @@ final class DragonRenderer {
 
     /**
      * One dragon: {@code dx, dy, dz} the player's feet from the camera, the form {@code seconds} into {@code phase}, the hover's clock,
-     * the flight (0 to 1), the clock for its wave, its facing, pitch and bank, its light and overlay.
+     * the flight (0 to 1), the clock for its wave, its facing, pitch and bank, its light and overlay. {@code own}: seen from behind by the
+     * player whose dragon it is, whatever part of it crosses their crosshair is drawn see-through.
      */
-    static void draw(int id, ResourceLocation texture, PoseStack stack, MultiBufferSource.BufferSource buffers, double dx, double dy, double dz,
+    static void draw(int id, boolean own, ResourceLocation texture, PoseStack stack, MultiBufferSource.BufferSource buffers, double dx, double dy, double dz,
                      int phase, float seconds,
                      float hover, float flight, float age, float yaw, float pitch, float bank, int light, int overlay, float mouth, float bite,
                      float[] mouthOut, DragonForm.Ground ground) {
@@ -161,25 +167,51 @@ final class DragonRenderer {
                 nm[r * 3 + c] = (n[r * 3] * p[c] + n[r * 3 + 1] * p[4 + c] + n[r * 3 + 2] * p[8 + c]) / g;
             }
         }
+        for (int i = 0; i < m.parts.length; i++) {
+            skin.pose.skin(m.parts[i], skin.pos[i], skin.nrm[i]);
+        }
+        long now = System.nanoTime();
+        float ease = 1.0F - (float) Math.exp(-Math.min(1.0E9, now - skin.shownAt) / FADE);
+        skin.shownAt = now;
+        boolean faded = false;
+        for (int i = 0; i < m.parts.length; i++) {
+            float to = own ? com.hexhaki.piece.dragon.DragonSight.shown(skin.pos[i], m.parts[i].quads, mat) : 1.0F;
+            skin.shown[i] += (to - skin.shown[i]) * ease;
+            if (skin.shown[i] > 0.99F) {
+                skin.shown[i] = 1.0F;
+            }
+            faded |= skin.shown[i] < 1.0F;
+        }
         RenderType body = RenderType.m_110458_(texture);
         VertexConsumer out = buffers.m_6299_(body);
         for (int i = 0; i < m.parts.length; i++) {
-            DragonModel.Part part = m.parts[i];
-            skin.pose.skin(part, skin.pos[i], skin.nrm[i]);
-            if (part.kind != DragonModel.GLOW) {
-                emit(out, part, skin.pos[i], skin.nrm[i], mat, nm, light, overlay);
+            if (m.parts[i].kind != DragonModel.GLOW && skin.shown[i] >= 1.0F) {
+                emit(out, m.parts[i], skin.pos[i], skin.nrm[i], mat, nm, light, overlay, 1.0F);
             }
         }
         buffers.m_109912_(body);
         RenderType fire = RenderType.m_110488_(texture);
         VertexConsumer glow = buffers.m_6299_(fire);
         for (int i = 0; i < m.parts.length; i++) {
-            if (m.parts[i].kind == DragonModel.GLOW) {
-                emit(glow, m.parts[i], skin.pos[i], skin.nrm[i], mat, nm, 0xF000F0, overlay);
+            if (m.parts[i].kind == DragonModel.GLOW && skin.shown[i] >= 1.0F) {
+                emit(glow, m.parts[i], skin.pos[i], skin.nrm[i], mat, nm, 0xF000F0, overlay, 1.0F);
             }
         }
         buffers.m_109912_(fire);
+        if (faded) {
+            RenderType clear = RenderType.m_110473_(texture);
+            VertexConsumer through = buffers.m_6299_(clear);
+            for (int i = 0; i < m.parts.length; i++) {
+                if (skin.shown[i] < 1.0F) {
+                    emit(through, m.parts[i], skin.pos[i], skin.nrm[i], mat, nm, m.parts[i].kind == DragonModel.GLOW ? 0xF000F0 : light, overlay, skin.shown[i]);
+                }
+            }
+            buffers.m_109912_(clear);
+        }
     }
+
+    /** How long a part takes to turn see-through and back (nanoseconds, to within a third of it). */
+    private static final float FADE = 1.1E8F;
 
     private static float extent = -1.0F;
 
@@ -211,7 +243,8 @@ final class DragonRenderer {
         return o;
     }
 
-    static void emit(VertexConsumer out, DragonModel.Part part, float[] pos, float[] nrm, float[] m, float[] n, int light, int overlay) {
+    static void emit(VertexConsumer out, DragonModel.Part part, float[] pos, float[] nrm, float[] m, float[] n, int light, int overlay,
+                     float alpha) {
         int[] q = part.quads;
         float[] uv = part.uv;
         for (int i = 0; i < q.length; i++) {
@@ -226,7 +259,7 @@ final class DragonRenderer {
             float wy = n[3] * nx + n[4] * ny + n[5] * nz;
             float wz = n[6] * nx + n[7] * ny + n[8] * nz;
             out.m_5954_(m[0] * x + m[1] * y + m[2] * z + m[3], m[4] * x + m[5] * y + m[6] * z + m[7], m[8] * x + m[9] * y + m[10] * z + m[11],
-                1.0F, 1.0F, 1.0F, 1.0F, uv[k * 2], uv[k * 2 + 1], overlay, light, wx, wy, wz);
+                1.0F, 1.0F, 1.0F, alpha, uv[k * 2], uv[k * 2 + 1], overlay, light, wx, wy, wz);
         }
     }
 }

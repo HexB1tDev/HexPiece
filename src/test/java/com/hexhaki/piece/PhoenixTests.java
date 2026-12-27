@@ -793,8 +793,8 @@ public final class PhoenixTests {
             "the leopard's, the allosaurus's and the giraffe's forms third person too; Gear 5 never forced out of the first person");
         String cam = Files.readString(SRC.resolve("client/dragon/DragonCamera.java"));
         Check.that(cam.contains("public static Vec3 shoulder(Entity entity, Vec3 eye, Vec3 look, double back, boolean front)")
-            && cam.contains("double side = type == CameraType.THIRD_PERSON_FRONT ? 0.0 : AIM_SIDE * out;") && !cam.contains("static double aiming("),
-            "the dragon always over its shoulder, as it was aiming");
+            && cam.contains("DragonSight.line(entity, eye, look).from()") && !cam.contains("static double aiming("),
+            "the dragon always over its crown, on the line it aims along");
         Check.that(cam.contains("boolean form = com.hexhaki.piece.client.FormView.transformed();") && cam.contains("if (!form && !giant) {")
             && cam.contains("PhoenixFx.filming(self, partial)")
             && cam.contains("AwakenedFx.filming(self)") && cam.contains("AlloFx.filming(self)"),

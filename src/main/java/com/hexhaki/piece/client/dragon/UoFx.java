@@ -72,7 +72,8 @@ public final class UoFx {
     static final int CHARGE_HOLD_AT = 156;
     static final Map<Integer, Long> BITES = new HashMap<>();
     /** Per player, their beam of fire (Blast Breath): when it began, its life, width, length, whether the dragon's. */
-    record FireBeam(long born, int life, double width, double length, boolean dragon) {
+    /** A beam of fire: since when, how long, how wide, how far, whose mouth, and the way it burns (the server's, null: the user's aim). */
+    record FireBeam(long born, int life, double width, double length, boolean dragon, Vec3 way) {
     }
 
     static final Map<Integer, FireBeam> BEAMS = new HashMap<>();
@@ -401,7 +402,8 @@ public final class UoFx {
             case S2CUoFx.CHARGE_OFF -> CHARGES.remove(m.user());
             case S2CUoFx.BITE -> BITES.put(m.user(), clock);
             case S2CUoFx.FIRE_BEAM -> {
-                BEAMS.put(m.user(), new FireBeam(clock, m.ticks(), m.size(), m.ax(), m.id() == 1));
+                BEAMS.put(m.user(), new FireBeam(clock, m.ticks(), m.size(), m.ax(), m.id() == 1,
+                    m.bx() == 0.0F && m.by() == 0.0F && m.bz() == 0.0F ? null : new Vec3(m.bx(), m.by(), m.bz()).m_82541_()));
                 AimLock.beam(m.user(), (float) m.x(), (float) m.y(), m.ticks()); // one's own aim held until it ends
             }
             case S2CUoFx.FIRE_BEAM_OFF -> {
@@ -410,7 +412,7 @@ public final class UoFx {
                 if (beam != null) {
                     // cut short: it thins away over its last 6 ticks from now
                     BEAMS.put(m.user(), new FireBeam(beam.born, (int) Math.min(beam.life, clock - beam.born + 6), beam.width, beam.length,
-                        beam.dragon));
+                        beam.dragon, beam.way));
                 }
             }
             default -> {
@@ -592,6 +594,9 @@ public final class UoFx {
                 // embers off the beam all along it
                 double[] m = beam.dragon ? mouthWay(player, 1.0F) : humanMouth(player, 1.0F);
                 double[] aim = aimed(player, m, 1.0F, beam.length);
+                if (beam.way != null) {
+                    aim = new double[] {beam.way.f_82479_, beam.way.f_82480_, beam.way.f_82481_, beam.length, 0.0, 0.0};
+                }
                 Vec3 from = new Vec3(m[0], m[1], m[2]);
                 Vec3 way = new Vec3(aim[0], aim[1], aim[2]);
                 for (int i = 0; i < PieceFx.count(beam.dragon ? 8 : 4); i++) {
@@ -780,26 +785,76 @@ public final class UoFx {
         return entry != null && entry.mouthAge >= 0 && clock - entry.mouthAge < 4 ? entry.mouth.clone() : null;
     }
 
+    /** What a dragon's player last aimed at, kept for the frame: it is asked for several times in one. */
+    private static int seenBy;
+    private static long seenAt = -1;
+    private static float seenPartial;
+    private static double seenRange;
+    private static Vec3 seen;
+    private static double seenOn;
+
     /**
-     * Where a dragon's fire goes, as the server aims it (UoMoves.toward): from the mouth onto the first block on the eye's line
-     * (the crosshair) within {@code range}, or that line's end; the look when that point is too near or behind to turn to. Returns the
-     * way (unit), how far that point is from the mouth, and 1 if a block stops the line (else 0).
+     * What a dragon's player aims at (UoMoves.aim): the first body or block on its line over the crown (dragon/DragonSight), or the line's
+     * end; into {@link #seen}, and {@link #seenOn}: 0 nothing, 1 a block, 2 a body.
+     */
+    private static void see(Player player, float partial, double range) {
+        if (seenAt == clock && seenBy == player.m_19879_() && seenPartial == partial && seenRange == range) {
+            return;
+        }
+        seenAt = clock;
+        seenBy = player.m_19879_();
+        seenPartial = partial;
+        seenRange = range;
+        Vec3 look = player.m_20252_(partial);
+        com.hexhaki.piece.dragon.DragonSight.Line sight = com.hexhaki.piece.dragon.DragonSight.line(player, player.m_20299_(partial), look);
+        Vec3 from = sight.from();
+        Vec3 end = from.m_82549_(look.m_82490_(sight.head() + range));
+        BlockHitResult wall = Hulls.clip(player.m_9236_(), from, end, player);
+        boolean hit = wall.m_6662_() == HitResult.Type.BLOCK;
+        seen = hit ? wall.m_82450_() : end;
+        seenOn = hit ? 1.0 : 0.0;
+        com.hexhaki.piece.client.FormAim.Found on = com.hexhaki.piece.client.FormAim.body(player.m_9236_(), player, from, seen, sight.head());
+        if (on != null) {
+            seen = on.at();
+            seenOn = 2.0;
+        }
+    }
+
+    /**
+     * Where a dragon's fire goes, as the server aims it (UoMoves.toward): from the mouth onto the first body or block on its player's line
+     * (the crosshair) within {@code range}, or that line's end; the look when that point is too near or too far round to turn to. Returns
+     * the way (unit), how far that point is from the mouth, 1 if a block stops the line (else 0), and 1 if a body does. A human's is the
+     * eye's own line.
      */
     static double[] aimed(Player player, double[] mouth, float partial, double range) {
-        Vec3 eye = player.m_20299_(partial);
         Vec3 look = player.m_20252_(partial);
-        Vec3 end = eye.m_82549_(look.m_82490_(range));
-        BlockHitResult wall = Hulls.clip(player.m_9236_(), eye, end, player);
-        boolean hit = wall.m_6662_() == HitResult.Type.BLOCK;
-        Vec3 to = hit ? wall.m_82450_() : end;
+        DragonClient.Entry entry = DragonClient.entry(player);
+        boolean dragon = entry != null && entry.phase == DragonForm.DRAGON;
+        Vec3 to;
+        double on;
+        if (dragon) {
+            see(player, partial, range);
+            to = seen;
+            on = seenOn;
+        } else {
+            Vec3 eye = player.m_20299_(partial);
+            Vec3 end = eye.m_82549_(look.m_82490_(range));
+            BlockHitResult wall = Hulls.clip(player.m_9236_(), eye, end, player);
+            boolean hit = wall.m_6662_() == HitResult.Type.BLOCK;
+            to = hit ? wall.m_82450_() : end;
+            on = hit ? 1.0 : 0.0;
+        }
         double wx = to.f_82479_ - mouth[0];
         double wy = to.f_82480_ - mouth[1];
         double wz = to.f_82481_ - mouth[2];
         double length = Math.sqrt(wx * wx + wy * wy + wz * wz);
-        if (length < 6.0 || (wx * look.f_82479_ + wy * look.f_82480_ + wz * look.f_82481_) / length < 0.5) {
-            return new double[] {look.f_82479_, look.f_82480_, look.f_82481_, length, hit ? 1.0 : 0.0};
+        double block = on == 1.0 ? 1.0 : 0.0;
+        double body = on == 2.0 ? 1.0 : 0.0;
+        if (length < (dragon ? UoRules.NEAREST_DRAGON : UoRules.NEAREST) || (wx * look.f_82479_ + wy * look.f_82480_ + wz * look.f_82481_) / length
+            < (dragon ? UoRules.ROUND_DRAGON : UoRules.ROUND)) {
+            return new double[] {look.f_82479_, look.f_82480_, look.f_82481_, length, block, body};
         }
-        return new double[] {wx / length, wy / length, wz / length, length, hit ? 1.0 : 0.0};
+        return new double[] {wx / length, wy / length, wz / length, length, block, body};
     }
 
     /** The human form's mouth (UoMoves.humanMouth), in first person a little under the middle of the view. */
@@ -976,6 +1031,9 @@ public final class UoFx {
             } else {
                 AIM.human(player, cam, partial, beam.length);
             }
+            if (beam.way != null) {
+                AIM.fixed(beam.way);
+            }
             // as far as the first block on its way (as the server burns it)
             double reach = beam.length;
             Vec3 from = new Vec3(AIM.now[0], AIM.now[1], AIM.now[2]);
@@ -991,6 +1049,9 @@ public final class UoFx {
                 continue;
             }
             AIM.set(player, cam, partial);
+            if (aimed(player, mouthWay(player, partial), partial, UoRules.BITE_SEEN)[5] <= 0.0) {
+                AIM.fixed(player.m_20252_(partial)); // nobody under the crosshair: it lunges along the look (UoMoves.bite)
+            }
             double t = clock - e.getValue() + partial;
             double x = AIM.now[0] - cx;
             double y = AIM.now[1] - cy;
@@ -1082,6 +1143,14 @@ public final class UoFx {
             out[2] -= this.cz;
             normal(out, 3);
             normal(out, 6);
+        }
+
+        /** Along {@code way}, whatever the mouth and the look do: a beam let go keeps its aim. */
+        void fixed(Vec3 way) {
+            this.now[3] = way.f_82479_;
+            this.now[4] = way.f_82480_;
+            this.now[5] = way.f_82481_;
+            this.track = null;
         }
 
         /** The human form's beam: from its mouth (first person: under the middle of the view), onto the crosshair, straight. */
