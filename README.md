@@ -48,9 +48,9 @@ HexPiece is built on HexB1tDev's own HexHaki mod (mod id `hexhaki`) and grows it
   and **Kingbreaker**, one punch that blows open everything before it, earned through its own quest chain.
 - **Ships**: build your own ship, choose her parts and colours, sail her with your crew, and fight other ships at sea.
 - **A world of islands**: walled towns with harbours of their own, rivers and coasts spread across the sea.
-- **The old world**: 46 ancient places to find on the islands, from mountains carved into faces and the fallen statues of a laughing sun god
-  to stranded galleons, dark lighthouses and nameless graves, one great place and one small one an island at most, each grown into the land
-  it stands on, named on the screen when it is found, with chests inside.
+- **The old world**: 50 ancient places to find on the islands, from mountains carved into faces and the fallen statues of a laughing sun god
+  to stranded galleons, dark lighthouses and nameless graves, one great place and one small one an island at most, with a ruined village or two
+  on some, each grown into the land it stands on, named on the screen when it is found, with chests inside.
 - **Vaults**: three great sealed vaults, opened with relics from other islands, each with three trials on the way down and a stone colossus at
   the bottom.
 - **A pirate's life**: a career of eight ranks, crews, bounties, wanted posters, Marines who hunt whoever breaks the law on an
@@ -428,6 +428,12 @@ in them, and a townsperson saved from a fight says thank you with a few.
 
 ![A harbour, two towns and a street up to the square](docs/images/towns-2.1.2.png)
 
+**Ruined villages.** Some islands also hold a village that did not last: burnt down from house to house, shelled from the sea, taken by the forest, or
+left overnight with the tables still laid. Each has six houses round a green with a well, all of which can be entered, and something worth finding in
+one or two of them. They stand well away from the town and from the island's other ancient places, and never on ground a player has built on.
+
+![The burnt, the shelled, the overgrown and the empty village](docs/images/ruined-villages-2.1.3.png)
+
 **Islands.** Every island has a name, shown on the screen as you reach it. The first to set foot on one puts it on the chart for everyone.
 The **Map** tab of the Captain's Log (`P`) is that chart: drag to move, scroll to zoom, and click an island to read who holds it, how many
 people live there, how far it is, and which goods are made or wanted there. Hearts on it show where your family is.
@@ -653,7 +659,7 @@ Ships are never sold: they are built. Each part is made at a crafting table, and
 - **"Follow me."** and **"Stop following me."** are always in the talk with your partner and your children. **"Everyone, come with me!"** and
   **"Everyone, wait here."** ask all of them who are near at once.
 - **Ashore together.** They walk beside you, not behind you: your partner at your shoulder, the children close by, and now and then one of
-  them runs ahead and waits for you. Where you stop, they look about. Each of the 46 ancient places has them talking, and in a vault they wait by the
+  them runs ahead and waits for you. Where you stop, they look about. Each of the 50 ancient places has them talking, and in a vault they wait by the
   door of a trial, out of your way: when you get no further for a while, one of them points at what to do next. Nothing a vault's guardian
   does can hurt them. Back on the deck of the ship they live on, they go about their day again.
 

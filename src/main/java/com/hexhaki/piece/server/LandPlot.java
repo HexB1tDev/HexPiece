@@ -54,6 +54,7 @@ final class LandPlot implements Plot<BlockState> {
     private final boolean made;
     private final Map<BlockState, Integer> kinds = new IdentityHashMap<>();
     private final Map<Block, String> names = new IdentityHashMap<>();
+    private final Map<BlockState, Boolean> set = new IdentityHashMap<>();
     private long chunk = Long.MIN_VALUE;
     private boolean there;
 
@@ -116,6 +117,11 @@ final class LandPlot implements Plot<BlockState> {
     @Override
     public int kind(BlockState state) {
         return this.kinds.computeIfAbsent(state, this::told);
+    }
+
+    @Override
+    public boolean placed(BlockState state) {
+        return this.set.computeIfAbsent(state, s -> s.toString().contains("persistent=true"));
     }
 
     private int told(BlockState s) {

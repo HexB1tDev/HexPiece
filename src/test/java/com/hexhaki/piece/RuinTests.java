@@ -836,7 +836,7 @@ public final class RuinTests {
     }
 
     static void islands() {
-        int[] n = new int[5];
+        int[] n = new int[9];
         Map<Find, Integer> by = new EnumMap<>(Find.class);
         IntStream.range(0, 5 * 81).parallel().forEach(cell -> {
             long world = 1 + cell / 81;
@@ -855,10 +855,11 @@ public final class RuinTests {
             synchronized (n) {
                 n[0]++;
                 int great = 0;
+                int villages = 0;
                 for (OldWorld.Site s : sites) {
                     String who = "world " + world + ", island " + i + " " + j + ", " + s.find + ": ";
                     by.merge(s.find, 1, Integer::sum);
-                    Check.that(village == null || s.away(village[0] * 16.0 + 8.0, village[1] * 16.0 + 8.0) >= (s.find.great() ? 160.0 : 120.0), who + "off the village");
+                    Check.that(village == null || s.away(village[0] * 16.0 + 8.0, village[1] * 16.0 + 8.0) >= (s.find.large() ? 160.0 : 120.0), who + "off the village");
                     Check.that(hold == null || !s.find.great() && s.away(hold.x(), hold.z()) >= 70.0, who + "off the stronghold, that is its island's great one");
                     int low = Integer.MAX_VALUE;
                     int high = Integer.MIN_VALUE;
@@ -877,13 +878,27 @@ public final class RuinTests {
                         great++;
                         double[] front = s.front(10.0);
                         Check.that(Math.hypot(front[0] - is[0], front[1] - is[1]) > Math.hypot(s.midX() - is[0], s.midZ() - is[1]), who + "looks out to sea");
+                    } else if (s.find.hamlet()) {
+                        villages++;
                     } else {
                         n[2]++;
                     }
                 }
+                n[5] += villages;
+                n[6] += OldWorld.hamlets(is, seed);
+                n[7] += is[2] >= OldWorld.WIDE_ISLE ? villages : 0;
+                n[8] += is[2] >= OldWorld.WIDE_ISLE ? OldWorld.hamlets(is, seed) : 0;
                 n[1] += great;
                 n[3] += great == 0 && hold == null ? 1 : 0;
-                Check.that(great <= 1 && sites.size() <= 2, "one great find on an island and one small one, no more");
+                Check.that(great <= 1 && sites.size() - villages <= 2 && villages <= 2, "one great find on an island and one small one, no more, and two ruined villages at most");
+                Check.that(sites.stream().map(s -> s.find).distinct().count() == sites.size(), "nothing twice on one island");
+                List<OldWorld.Site> before = new ArrayList<>(sites);
+                before.removeIf(s -> s.find.hamlet());
+                List<OldWorld.Site> later = OldWorld.hamlets(is, seed, land, before);
+                Check.that(later.size() == villages && OldWorld.hamlets(is, seed, land, sites).isEmpty(), "an island of before gets the same ruined villages, once");
+                for (OldWorld.Site s : later) {
+                    Check.that(OldWorld.room(before, s) && !OldWorld.room(sites, s), "room for it before, none after");
+                }
                 Check.that(OldWorld.text(sites).equals(OldWorld.text(OldWorld.plan(is, seed, land))), "the same island twice");
                 n[4] += sites.stream().anyMatch(s -> OldWorld.meant(is, seed, s.find)) ? 1 : 0;
                 if (!sites.isEmpty()) {
@@ -896,12 +911,13 @@ public final class RuinTests {
                 }
             }
         });
-        System.out.println("  " + n[0] + " islands: " + n[1] + " great finds, " + n[2] + " small ones, " + n[3] + " islands without a great one, " + n[4] + " with what they were meant to have, " + by.size() + " kinds");
+        System.out.println("  " + n[0] + " islands: " + n[1] + " great finds, " + n[2] + " small ones, " + n[3] + " islands without a great one, " + n[4] + " with what they were meant to have, " + n[5] + " ruined villages of " + n[6] + ", " + by.size() + " kinds");
         if (Boolean.getBoolean("ruins.why")) {
             System.out.println("  " + by);
         }
         Check.that(n[0] >= 60 && n[3] <= n[0] / 12, "hardly an island without its great find");
         Check.that(n[2] > n[0] / 4 && n[2] < n[0] * 3 / 4, "a small find on some islands only");
+        Check.that(n[7] >= n[8] * 0.9 && n[5] > n[0] / 3, "the ruined villages find their ground where an island has the room");
         Check.that(by.size() == Find.values().length, "every find is somewhere (" + by.size() + ")");
     }
 
@@ -933,7 +949,7 @@ public final class RuinTests {
                     Check.that(all.stream().anyMatch(o -> o.seed == s.seed && (o.state == OldWorld.STANDS || o.state == OldWorld.RISES)), "only what stands is taken away");
                 } else if (s.state != OldWorld.NEVER) {
                     great += s.find.great() ? 1 : 0;
-                    small += s.find.great() ? 0 : 1;
+                    small += s.find.great() || s.find.hamlet() ? 0 : 1;
                 }
             }
             Check.that(great <= (hold ? 0 : 1) && small <= 1, "one great one and one small one are left");

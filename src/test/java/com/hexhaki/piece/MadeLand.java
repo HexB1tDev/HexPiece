@@ -206,6 +206,11 @@ public final class MadeLand implements Plot<String> {
     }
 
     @Override
+    public boolean placed(String state) {
+        return state.contains("persistent=true");
+    }
+
+    @Override
     public int kind(String state) {
         String n = this.name(state).substring(10);
         return n.equals("air") ? AIR_KIND : n.equals("water") ? WATER : n.equals("snow") ? SNOW : n.endsWith("_leaves") ? LEAVES : n.endsWith("_log") || n.endsWith("_wood") ? TRUNK

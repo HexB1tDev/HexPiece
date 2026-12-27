@@ -59,14 +59,19 @@ public enum Find {
     CAVE(Size.GREAT, "The Smugglers' Den", "Nobody was ever to find it", 6, 40, Finds::cave),
     VAULT_SUN(Size.VAULT, "The Vault of the Sun", "Two kings sit before it. One has lost his head", 10, 99, Vaults::sun),
     VAULT_DRAGON(Size.VAULT, "The Vault of the Dragon", "The way in is over its tongue", 10, 99, Vaults::dragon),
-    VAULT_DEEP(Size.VAULT, "The Vault of the Deep", "It sat down on the door, and it has not moved since", 10, 99, Vaults::deep);
+    VAULT_DEEP(Size.VAULT, "The Vault of the Deep", "It sat down on the door, and it has not moved since", 10, 99, Vaults::deep),
+    BURNT_VILLAGE(Size.HAMLET, "The Burnt Village", "The bread was still in the oven", 7, 60, seed -> Hamlet.of(Hamlet.End.FIRE, seed)),
+    SHELLED_VILLAGE(Size.HAMLET, "The Shelled Village", "Nine guns, and nobody left to ask why", 7, 60, seed -> Hamlet.of(Hamlet.End.GUNS, seed)),
+    FOREST_VILLAGE(Size.HAMLET, "The Village the Forest Took", "The trees moved in when the people moved out", 7, 60, seed -> Hamlet.of(Hamlet.End.FOREST, seed)),
+    EMPTY_VILLAGE(Size.HAMLET, "The Empty Village", "The tables are still laid", 7, 60, seed -> Hamlet.of(Hamlet.End.LEFT, seed));
 
     /**
      * GREAT and SHORE (the same, but looked for close to the sea) are seen from a ship and face it, one to an island; a SMALL one lies
-     * somewhere else on it, on some islands. A VAULT is a great one with halls under it (ruin/VaultPlan), sealed, and only some islands have one.
+     * somewhere else on it, on some islands. A VAULT is a great one with halls under it (ruin/VaultPlan), sealed, and only some islands have one. A HAMLET is a ruined village
+         * (ruin/Hamlet): an island may have one beside its great and its small find.
      */
     public enum Size {
-        GREAT, SHORE, SMALL, VAULT
+        GREAT, SHORE, SMALL, VAULT, HAMLET
     }
 
     public final Size size;
@@ -120,7 +125,7 @@ public enum Find {
     public boolean visited() {
         return switch (this) {
             case TEMPLE, STEPS, TOWER, GATE, LIGHTHOUSE, AVENUE, WORDS, SUN, DRAGON, SKULL, LAUGH, LION, KIRIN, WINDMILL, CHAPEL, TREEHOUSE, CIRCLE, GRAVES, SHRINE, WELL -> true;
-            default -> this.vault();
+            default -> this.vault() || this.hamlet();
         };
     }
 
@@ -134,7 +139,16 @@ public enum Find {
     }
 
     public boolean great() {
+        return this.size != Size.SMALL && this.size != Size.HAMLET;
+    }
+
+    /** Seen from afar, as the great ones are: all but the small ones. */
+    public boolean large() {
         return this.size != Size.SMALL;
+    }
+
+    public boolean hamlet() {
+        return this.size == Size.HAMLET;
     }
 
     /** Whether words of the old tongue are cut in it. */

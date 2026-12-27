@@ -154,13 +154,21 @@ public final class Groundwork<S> {
         });
     }
 
+    /** The tree there gone; on land nobody has seen yet with what the walls had cut out of its crown before its trunk was come to. */
+    private void fell(int x, int y, int z) {
+        Woods.Tree<S> tree = this.woods.fell(x, y, z);
+        if (this.what == What.RAISED) {
+            this.woods.sweep(tree, x, y, z);
+        }
+    }
+
     private boolean set(int x, int y, int z, S to) {
         S is = this.plot.at(x, y, z);
         if (is.equals(to)) {
             return false;
         }
         if (this.plot.kind(is) == Plot.TRUNK && !this.woods.mine().test(x, y, z)) {
-            this.woods.fell(x, y, z); // a trunk in the way: the whole of its tree goes, nothing of it is left hanging
+            this.fell(x, y, z); // a trunk in the way: the whole of its tree goes, nothing of it is left hanging
         }
         this.plot.set(x, y, z, to);
         return true;
@@ -275,7 +283,7 @@ public final class Groundwork<S> {
                 return;
             }
             if (kind == Plot.TRUNK) {
-                this.woods.fell(x, y, z);
+                this.fell(x, y, z);
             } else if (kind == Plot.PLANT || kind == Plot.SNOW || kind == Plot.LEAVES && k == 0) {
                 this.plot.set(x, y, z, this.state(Sculpture.AIR));
             } else {

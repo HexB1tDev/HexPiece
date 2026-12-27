@@ -159,8 +159,8 @@ public final class Woods<S> {
         return new Tree<>(at, what, logs.size(), Math.max(1, feet), tall, whole);
     }
 
-    /** The tree whose trunk has a block at (x, y, z) taken away, to the last leaf, and what hung on it. */
-    public void fell(int x, int y, int z) {
+    /** The tree whose trunk has a block at (x, y, z) taken away, to the last leaf, and what hung on it; returned as it was. */
+    public Tree<S> fell(int x, int y, int z) {
         Tree<S> tree = this.tree(x, y, z, y);
         S air = this.plot.of(Sculpture.AIR, 0);
         for (int[] c : tree.at) {
@@ -175,6 +175,70 @@ public final class Woods<S> {
                 }
             }
         }
+        return tree;
+    }
+
+    /**
+     * The leaves about {@code tree}, felled at (x, y, z), that no trunk of the land's holds any more: what a wall set through its crown had
+     * already cut off from it. Leaves a hand has set stay, and so does what a column not known may hold.
+     */
+    public void sweep(Tree<S> tree, int x, int y, int z) {
+        int[] lo = {x, y, z};
+        int[] hi = {x, y, z};
+        for (int k = 0; k < tree.trunks; k++) {
+            int[] c = tree.at.get(k);
+            for (int i = 0; i < 3; i++) {
+                int at = (i == 0 ? x : i == 1 ? y : z) + c[i];
+                lo[i] = Math.min(lo[i], at);
+                hi[i] = Math.max(hi[i], at);
+            }
+        }
+        List<int[]> leaves = new ArrayList<>();
+        Map<Long, Integer> held = new HashMap<>();
+        ArrayDeque<int[]> next = new ArrayDeque<>();
+        int far = 2 * LEAF;
+        for (int nx = lo[0] - far; nx <= hi[0] + far; nx++) {
+            for (int nz = lo[2] - far; nz <= hi[2] + far; nz++) {
+                boolean known = this.plot.known(nx, nz);
+                boolean near = nx >= lo[0] - LEAF && nx <= hi[0] + LEAF && nz >= lo[2] - LEAF && nz <= hi[2] + LEAF;
+                for (int ny = lo[1] - far; ny <= hi[1] + far; ny++) {
+                    if (!known || this.trunk(nx, ny, nz)) {
+                        next.add(new int[] {nx, ny, nz, 0});
+                    } else if (near && ny >= lo[1] - LEAF && ny <= hi[1] + LEAF && this.leaf(nx, ny, nz)) {
+                        leaves.add(new int[] {nx, ny, nz});
+                    }
+                }
+            }
+        }
+        while (!leaves.isEmpty() && !next.isEmpty()) {
+            int[] c = next.poll();
+            for (int[] w : SIDES) {
+                int nx = c[0] + w[0];
+                int ny = c[1] + w[1];
+                int nz = c[2] + w[2];
+                if (c[3] < LEAF && !held.containsKey(key(nx - x, ny, nz - z)) && this.plot.known(nx, nz) && this.leaf(nx, ny, nz)) {
+                    held.put(key(nx - x, ny, nz - z), c[3] + 1);
+                    next.add(new int[] {nx, ny, nz, c[3] + 1});
+                }
+            }
+        }
+        S air = this.plot.of(Sculpture.AIR, 0);
+        leaves.removeIf(c -> held.containsKey(key(c[0] - x, c[1], c[2] - z)));
+        for (int[] c : leaves) {
+            this.plot.set(c[0], c[1], c[2], air);
+        }
+        for (int[] c : leaves) {
+            for (int[] w : SIDES) {
+                for (int ny = c[1] + w[1]; this.hung(c[0] + w[0], ny, c[2] + w[2]); ny--) {
+                    this.plot.set(c[0] + w[0], ny, c[2] + w[2], air);
+                }
+            }
+        }
+    }
+
+    private boolean leaf(int x, int y, int z) {
+        S s = this.plot.at(x, y, z);
+        return this.plot.kind(s) == Plot.LEAVES && !this.plot.placed(s) && !this.mine.test(x, y, z);
     }
 
     /** Whether something hangs at (x, y, z) that has nothing left to hang on: a vine, moss, snow on a branch. */

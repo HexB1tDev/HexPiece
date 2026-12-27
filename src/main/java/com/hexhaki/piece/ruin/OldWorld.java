@@ -19,11 +19,12 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Random;
+import java.util.stream.IntStream;
 
 /**
  * Which of the old world's finds an island has and where each stands (pure: from the world's seed and the lie of its land). The great ones face
  * the sea, so that a ship sees their faces, and stand well apart; the small ones lie between them. All stand on dry and nearly level ground, off
- * the village and all it may grow to, off a warlord's stronghold; no find comes twice on one island. An island is worked out whole, at once, and
+ * the village and all it may grow to, off a warlord's stronghold; no find comes twice on one island. Ruined villages come beside them: none, one or two. An island is worked out whole, at once, and
  * kept with the world from then on ({@link #text}, {@link #read}).
  */
 public final class OldWorld {
@@ -118,6 +119,8 @@ public final class OldWorld {
     private static final int MEASURED = 16;
     /** A vault, of which an island has one and most have none, is looked for longer. */
     private static final int VAULT_TRIES = 700;
+    /** A ruined village comes last and is as wide as a great find: what is left for it is sought for longer. */
+    private static final int HAMLET_TRIES = 360;
     private static final int VAULT_MEASURED = 90;
     /** The ground is measured every so many blocks. */
     private static final int STEP = 8;
@@ -195,7 +198,61 @@ public final class OldWorld {
                 }
             }
         }
+        out.addAll(hamlets(is, seed, land, out));
         return out;
+    }
+
+    /** Of so many islands so many have no ruined village, so many have one; the rest, if they are this wide, have two. A small one often has no room left. */
+    private static final double NO_HAMLET = 0.36;
+    private static final double ONE_HAMLET = 0.84;
+    public static final double WIDE_ISLE = 270.0;
+
+    /** How many ruined villages the island {@code is} is to have. */
+    public static int hamlets(double[] is, long seed) {
+        double k = Grain.at(seed ^ 0x4A31L, (int) is[6], 7, (int) is[7]);
+        return k < NO_HAMLET ? 0 : k < ONE_HAMLET || is[2] < WIDE_ISLE ? 1 : 2;
+    }
+
+    /** The {@code n}th ruined village of the island: islands beside one another have others. */
+    private static Find hamlet(double[] is, long seed, int n) {
+        List<Find> kinds = Arrays.stream(Find.values()).filter(Find::hamlet).toList();
+        return kinds.get((int) Math.floorMod((long) is[6] + 2L * (long) is[7] + Math.floorMod(seed ^ seed >>> 31, 4L) + n * 3L, (long) kinds.size()));
+    }
+
+    /** The ruined villages of the island in their places among {@code others}, which stay as they are: none, one or two. */
+    public static List<Site> hamlets(double[] is, long seed, Land land, List<Site> others) {
+        int n = hamlets(is, seed);
+        List<Site> out = new ArrayList<>();
+        if (n == 0 || others.stream().anyMatch(s -> s.find.hamlet())) {
+            return out;
+        }
+        Random r = new Random(seed ^ SALT + (long) is[6] * 0x9E3779B97F4A7C15L + (long) is[7] * 0xC2B2AE3D27D4EB4FL + 0x4A317L);
+        Heights heights = new Heights(land);
+        List<Site> all = new ArrayList<>(others);
+        for (int k = 0; k < n; k++) {
+            Site site = null;
+            for (double apart = APART - 40.0; site == null && apart >= LEAST_APART; apart -= 23.0) {
+                site = place(hamlet(is, seed, k), is, seed, r, VillageGround.chosen(is[0], is[1], seed), Strongholds.on(is[0], is[1], seed), all, heights, apart);
+            }
+            if (site != null) {
+                out.add(site);
+                all.add(site);
+            }
+        }
+        return out;
+    }
+
+    /** Whether there is room for {@code site}, found for one whose own ground was somebody's, among what the island has by now. */
+    public static boolean room(List<Site> all, Site site) {
+        for (Site s : all) {
+            if (s.state == NEVER || s.state == GOES) {
+                continue;
+            }
+            if (site.find.hamlet() ? s.find == site.find || gap(s.x0, s.z0, s.x1, s.z1, site.x0, site.z0, site.x1, site.z1) < LEAST_APART : !s.find.hamlet() && s.find.great() == site.find.great()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** Whether the island is one of those with a small find too. */
@@ -210,7 +267,7 @@ public final class OldWorld {
     public static List<Find> dealt(int i, int j, long seed, boolean great) {
         int[] by = great ? DEALT : DEALT_SMALL;
         List<Find> deck = new ArrayList<>(Arrays.asList(Find.values()));
-        deck.removeIf(f -> f.vault() || f.great() != great);
+        deck.removeIf(f -> f.vault() || f.hamlet() || f.great() != great);
         Collections.shuffle(deck, new Random(Grain.mix(seed ^ (great ? 0x6EA7L : 0x5A11L), Math.floorDiv(i, by[0]), 1, Math.floorDiv(j, by[1]))));
         int own = Math.floorMod(i, by[0]) + by[0] * Math.floorMod(j, by[1]);
         // first its own, then those nobody was dealt, then the others' in an order of its own
@@ -230,13 +287,13 @@ public final class OldWorld {
     /**
      * What an island keeps of the finds it was given when it was given many ({@code all}, as they were saved): its vault, or one great find
      * that stands, none where a stronghold is; and of the small ones the one farthest from that. What stands of the others goes; what was
-     * only meant to is forgotten. The same list when there is nothing to take away.
+     * only meant to is forgotten. The ruined villages stay. The same list when there is nothing to take away.
      */
     public static List<Site> thinned(double[] is, long seed, List<Site> all) {
         int great = 0;
         int small = 0;
         for (Site s : all) {
-            if (s.state != NEVER && s.state != GOES) {
+            if (s.state != NEVER && s.state != GOES && !s.find.hamlet()) {
                 great += s.find.great() ? 1 : 0;
                 small += s.find.great() ? 0 : 1;
             }
@@ -261,7 +318,7 @@ public final class OldWorld {
         double far = keep == null ? -1.0 : LEAST_APART;
         for (int state : new int[] {STANDS, RISES, WAITS}) {
             for (Site s : all) {
-                if (s.state != state || s.find.great() || beside != null && beside.state != state) {
+                if (s.state != state || s.find.great() || s.find.hamlet() || beside != null && beside.state != state) {
                     continue;
                 }
                 double away = keep == null ? Grain.at(seed, s.x, 9, s.z) : gap(s.x0, s.z0, s.x1, s.z1, keep.x0, keep.z0, keep.x1, keep.z1);
@@ -273,7 +330,7 @@ public final class OldWorld {
         }
         List<Site> out = new ArrayList<>();
         for (Site s : all) {
-            if (s == keep || s == beside) {
+            if (s == keep || s == beside || s.find.hamlet()) {
                 out.add(s);
             } else if (s.state == STANDS || s.state == RISES || s.state == GOES) {
                 Site goes = s.at(s.y);
@@ -292,6 +349,9 @@ public final class OldWorld {
     public static boolean meant(double[] is, long seed, Find f) {
         if (f.vault()) {
             return vaulted(is, seed) == f;
+        }
+        if (f.hamlet()) {
+            return IntStream.range(0, hamlets(is, seed)).anyMatch(n -> hamlet(is, seed, n) == f);
         }
         return (f.great() ? vaulted(is, seed) == null && Strongholds.on(is[0], is[1], seed) == null : smalls(is, seed)) && dealt((int) is[6], (int) is[7], seed, f.great()).get(0) == f;
     }
@@ -343,7 +403,7 @@ public final class OldWorld {
         int measured = 0;
         double most = f.size == Find.Size.SMALL ? 0.95 : 0.98;
         double least = f.size == Find.Size.SHORE ? 0.68 : f.size == Find.Size.GREAT ? 0.45 : 0.1;
-        int tries = f.vault() ? VAULT_TRIES : TRIES;
+        int tries = f.vault() ? VAULT_TRIES : f.hamlet() ? HAMLET_TRIES : TRIES;
         int measures = f.vault() ? VAULT_MEASURED : MEASURED;
         for (int k = 0; k < tries && measured < measures; k++) {
             double a = r.nextDouble() * Math.PI * 2.0;
@@ -353,7 +413,7 @@ public final class OldWorld {
             double d = IslandField.coast(is, a) * Math.sqrt(from * from + (most * most - from * from) * r.nextDouble()) - 0.4 * Math.min(hx, hz);
             double mx = is[0] + Math.cos(a) * d;
             double mz = is[1] + Math.sin(a) * d;
-            int turn = f.great() || r.nextInt(3) > 0 ? facing(Math.cos(a), Math.sin(a)) : r.nextInt(4);
+            int turn = f.large() || r.nextInt(3) > 0 ? facing(Math.cos(a), Math.sin(a)) : r.nextInt(4);
             // the middle of its land there: its origin where that puts it
             double cx = (reach[0] + reach[3] + 1) * 0.5;
             double cz = (reach[2] + reach[5] + 1) * 0.5;
@@ -377,7 +437,7 @@ public final class OldWorld {
         if (village != null) {
             double vx = village[0] * 16.0 + 8.0;
             double vz = village[1] * 16.0 + 8.0;
-            if (gap(land[0], land[1], land[2], land[3], vx, vz, vx, vz) < (f.great() ? VILLAGE_GREAT : VILLAGE_SMALL)) {
+            if (gap(land[0], land[1], land[2], land[3], vx, vz, vx, vz) < (f.large() ? VILLAGE_GREAT : VILLAGE_SMALL)) {
                 return false;
             }
         }

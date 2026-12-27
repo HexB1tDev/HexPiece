@@ -234,6 +234,7 @@ public final class FindsView {
             case SHORE -> "It stands within sight of the sea.";
             case SMALL -> "Small, and easily walked past. Follow the island inland.";
             case VAULT -> "Not every island has one. A door without a handle, and three hollows in it.";
+            case HAMLET -> "Roofs without smoke over them. Somebody lived there once.";
         };
     }
 

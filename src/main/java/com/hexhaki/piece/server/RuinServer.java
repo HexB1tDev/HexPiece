@@ -130,6 +130,8 @@ public final class RuinServer {
         final Map<Long, List<OldWorld.Site>> islands = new HashMap<>();
         /** The islands that have been asked for a vault; those worked out before there were any are asked once more. */
         final Set<Long> vaulted = new HashSet<>();
+        /** The islands that have been asked for ruined villages, in the same way. */
+        final Set<Long> hamlets = new HashSet<>();
         /** The islands that have no more finds than an island is to have: those worked out when there were more are gone through once. */
         final Set<Long> thin = new HashSet<>();
         /** The finds whose land has been worked, "island find": it is left as it is from then on. */
@@ -148,6 +150,11 @@ public final class RuinServer {
             for (String one : tag.m_128461_("Vaulted").split(" ")) {
                 if (!one.isEmpty()) {
                     saved.vaulted.add(Long.parseLong(one));
+                }
+            }
+            for (String one : tag.m_128461_("Hamlets").split(" ")) {
+                if (!one.isEmpty()) {
+                    saved.hamlets.add(Long.parseLong(one));
                 }
             }
             for (String one : tag.m_128461_("Thin").split(" ")) {
@@ -190,6 +197,9 @@ public final class RuinServer {
             StringBuilder asked = new StringBuilder();
             this.vaulted.forEach(one -> asked.append(one).append(' '));
             tag.m_128359_("Vaulted", asked.toString());
+            StringBuilder ruined = new StringBuilder();
+            this.hamlets.forEach(one -> ruined.append(one).append(' '));
+            tag.m_128359_("Hamlets", ruined.toString());
             StringBuilder few = new StringBuilder();
             this.thin.forEach(one -> few.append(one).append(' '));
             tag.m_128359_("Thin", few.toString());
@@ -352,6 +362,7 @@ public final class RuinServer {
             if (sites != null) {
                 saved.islands.put(one.getKey(), sites);
                 saved.vaulted.add(one.getKey());
+                saved.hamlets.add(one.getKey());
                 saved.thin.add(one.getKey());
                 saved.m_77762_();
             }
@@ -392,6 +403,7 @@ public final class RuinServer {
         if (all.stream().noneMatch(s -> s.state == OldWorld.STANDS || s.state == OldWorld.RISES || s.state == OldWorld.GOES)) {
             saved.islands.remove(island);
             saved.vaulted.remove(island);
+            saved.hamlets.remove(island);
             return;
         }
         double[] is = island((int) (island >> 32), (int) island, level.m_7328_());
@@ -404,6 +416,7 @@ public final class RuinServer {
     /** An island worked out before there were vaults looks for ground for one, once, if nothing else great stands on it. */
     private static void later(ServerLevel level, Saved saved, long island) {
         if (!saved.vaulted.add(island)) {
+            ruined(level, saved, island);
             return;
         }
         saved.m_77762_();
@@ -416,6 +429,26 @@ public final class RuinServer {
             OldWorld.Land land = land(level);
             List<OldWorld.Site> all = List.copyOf(saved.islands.get(island));
             MOVED.add(new Moved(island, aside(() -> OldWorld.vault(is, seed, land, all), "a vault placed")));
+        }
+    }
+
+    /** An island worked out before there were ruined villages is asked for its own, once, when nothing else is being placed on it. */
+    private static void ruined(ServerLevel level, Saved saved, long island) {
+        if (saved.hamlets.contains(island) || MOVED.stream().anyMatch(m -> m.island == island)) {
+            return;
+        }
+        saved.hamlets.add(island);
+        saved.m_77762_();
+        long seed = level.m_7328_();
+        double[] is = island((int) (island >> 32), (int) island, seed);
+        if (is != null) {
+            OldWorld.Land land = land(level);
+            List<OldWorld.Site> all = List.copyOf(saved.islands.get(island));
+            CompletableFuture<List<OldWorld.Site>> both = aside(() -> OldWorld.hamlets(is, seed, land, all), "ruined villages placed");
+            for (int k = 0; k < 2; k++) {
+                int n = k;
+                MOVED.add(new Moved(island, both.thenApply(of -> of == null || of.size() <= n ? null : of.get(n))));
+            }
         }
     }
 
@@ -539,7 +572,7 @@ public final class RuinServer {
     /** Whether no player sees its ground, nor what will stand on it. */
     private static boolean unseen(ServerLevel level, OldWorld.Site s) {
         double[][] spots = {{s.midX(), s.midZ()}, {s.x0, s.z0}, {s.x1, s.z1}, {s.x0, s.z1}, {s.x1, s.z0}};
-        double[] over = s.find.great() ? new double[] {2.5, 14.0, 32.0} : new double[] {2.5, 9.0};
+        double[] over = s.find.large() ? new double[] {2.5, 14.0, 32.0} : new double[] {2.5, 9.0};
         for (ServerPlayer player : level.m_6907_()) {
             if (player.m_5833_()) {
                 continue;
@@ -752,7 +785,7 @@ public final class RuinServer {
                 return false;
             }
             OldWorld.Site site = one.to.join();
-            if (site != null && saved.islands.getOrDefault(one.island, List.of()).stream().noneMatch(s -> s.find.great() == site.find.great() && s.state != OldWorld.NEVER && s.state != OldWorld.GOES)) {
+            if (site != null && OldWorld.room(saved.islands.getOrDefault(one.island, List.of()), site)) {
                 saved.islands.computeIfPresent(one.island, (island, all) -> {
                     List<OldWorld.Site> next = new ArrayList<>(all);
                     next.add(site);
@@ -1073,7 +1106,7 @@ public final class RuinServer {
         long island = Islands.of((long) is[6], (long) is[7]);
         Saved saved = saved(level);
         for (OldWorld.Site s : saved.islands.getOrDefault(island, List.of())) {
-            if (s.state != OldWorld.STANDS || s.away(player.m_20185_(), player.m_20189_()) > (s.find.great() ? FOUND_GREAT : FOUND_SMALL)) {
+            if (s.state != OldWorld.STANDS || s.away(player.m_20185_(), player.m_20189_()) > (s.find.large() ? FOUND_GREAT : FOUND_SMALL)) {
                 continue;
             }
             Ashore.found(player, s.find.key(), key(island, s.find)); // whoever walks with them has something to say of it
@@ -1218,8 +1251,8 @@ public final class RuinServer {
 
     /** {@code player} set down before {@code s}, on dry ground if there is any there. */
     private static void send(ServerLevel level, ServerPlayer player, OldWorld.Site s) {
-        double[] to = s.front(s.find.great() ? 34.0 : 18.0);
-        for (double d = s.find.great() ? 34.0 : 18.0; d >= CLEAR_YOUNG + 2.0; d -= 4.0) {
+        double[] to = s.front(s.find.large() ? 34.0 : 18.0);
+        for (double d = s.find.large() ? 34.0 : 18.0; d >= CLEAR_YOUNG + 2.0; d -= 4.0) {
             to = s.front(d);
             level.m_6325_((int) Math.floor(to[0]) >> 4, (int) Math.floor(to[1]) >> 4);
             if (new LandPlot(level).ground((int) Math.floor(to[0]), (int) Math.floor(to[1])) >= level.m_5736_() - 1) {

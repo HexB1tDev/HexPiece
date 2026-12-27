@@ -1,39 +1,20 @@
-# HexPiece 2.1.3
+# HexPiece 2.1.3 Experimental: Ruined Villages
 
-Ryou, R between your style and your fruit, and natural arms for Fishman Karate and Iron Fist. Nothing here has been tested in game
-yet.
+Some villages did not last. Four kinds of ruined village now stand on the islands, built from the same houses as the towns and then broken for a reason of their own.
 
-## Ryou (was Advanced Haki)
-- **Renamed** to Ryou everywhere you read it: the Haki techniques and their descriptions, the Ability Book, the key list, the sound
-  subtitles. Its unlock (850 Armament + 850 Conqueror mastery), mastery and power are unchanged; saves, configs and network data keep
-  their old identifiers.
-- **Ryou replaces regular Armament once unlocked**: switching Armament on (Ctrl + R) brings Ryou with it, off takes it off. **J is
-  empty** for now.
-- **Your own glow colour**: the first time you have Ryou unlocked, the server gives you one random bright colour and saves it with
-  your player data for good (logging out, dying, changing dimension, toggling Haki or restarting the server never change it). Players
-  who already had the unlock get theirs once. Everyone who sees you sees your colour.
-- **New look**: blackened hands with a strong, clean rim of your colour around their silhouette, a faint glow falling off around it,
-  fading out up the wrist, pulsing gently, flaring when Ryou comes on. It follows the hand through every animation (bent elbows too),
-  in first and third person, is hidden by walls like anything else, and needs no shader pack. The red aura over the arms and **all the
-  fire** (the flaming fists, the embers while idle and moving) are gone; glints and light trails in your colour instead.
-- **Smaller physique**: Armament and Ryou no longer inflate you (arms up to 1.4x wide and pushed 3 px out, a chest 1.55x wide);
-  now a hint of muscle that keeps the normal silhouette, with normal and slim arms, armour and first person as before.
+## Four villages, four ends
+- **The Burnt Village.** The fire started in one house and the wind carried it on. The roofs nearest to it are gone and the beams are charcoal; the farthest house is hardly singed.
+- **The Shelled Village.** Fired on from the sea: holes through the walls on one side, torn corners, craters in the green, and a barricade that came too late.
+- **The Village the Forest Took.** Oaks grow up through two of the houses, vines cover the walls and moss covers the floors.
+- **The Empty Village.** The roofs have only just begun to go, and the tables are still laid.
 
-## R: your style or your fruit
-- **No fruit**: tap R for combat mode (as before).
-- **With a fruit eaten, R swaps between your fighting style and your fruit.** Gomu: R leaves combat mode for Devil Fruit mode and
-  back; **Gear 5 moved from R to Ctrl + R** in Devil Fruit mode (Ctrl + R is the mode's own power: Armament or Ryou in combat mode,
-  Gear 5 in Devil Fruit mode). Pika: in combat mode M1 and the right click are your style's, otherwise the fruit's; its bound
-  abilities keep their keys. The X key still switches Devil Fruit mode as before.
+Each has six houses round a green with a well. No two villages of a kind are alike, and every one of them can be walked through, with its rooms, its stairs and what was left behind, hidden stores included.
 
-## Fishman Karate and Iron Fist
-- **No more permanent guard**: in combat mode your arms hang and swing naturally when idle, walking or sprinting. Every blow raises
-  them from wherever they are for its wind-up, strike and recovery, then lowers them smoothly back.
-- **Your legs keep walking**: punches no longer freeze the legs, so you can walk and sprint through them (the Rising Knee, the
-  Five-Thousand Brick Wave and the Shoulder Charge still use their legs). Six Powers' finger pistols and palm do the same.
-- **Nothing gets stuck**: a move cut short by death, taking an item in hand, using an item, swimming, climbing, mounting, leaving
-  combat mode or a style reset is let go at once, its animation released for everyone.
-- Pirates and marines blend their blows the same way (their legs keep walking through punches).
+## Where they stand
+- An island has none, one or, on the widest, two of them, always well away from the town, from a warlord's stronghold and from the island's other ancient places.
+- Islands explored before get theirs too, only on ground nobody has built on.
+- They have their pictures in the album of finds, their marks on the chart, and a family brought ashore has something to say about each.
+- `/hp find burnt_village`, `shelled_village`, `forest_village` and `empty_village` lead an operator to the nearest.
 
-## Note for servers
-The network protocol changed: 2.1.3 clients and servers only connect to each other.
+## Also
+- A tree cut into by the walls of a ruin no longer leaves pieces of its crown hanging in the air.

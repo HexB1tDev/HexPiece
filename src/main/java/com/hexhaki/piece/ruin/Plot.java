@@ -40,6 +40,11 @@ public interface Plot<S> {
 
     int kind(S state);
 
+    /** Whether these are leaves that never fall, as those a hand has set. */
+    default boolean placed(S state) {
+        return false;
+    }
+
     /** Its name without its states, "minecraft:stone". */
     String name(S state);
 

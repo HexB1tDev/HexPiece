@@ -54,13 +54,13 @@ final class ChartMarks {
     }
 
     static int colour(Find f) {
-        return f.inscribed() ? INSCRIBED : f.great() ? RUIN : SMALL;
+        return f.inscribed() ? INSCRIBED : f.large() ? RUIN : SMALL;
     }
 
     // ------------------------------------------------------------------------------------------------- on the sea
     /** Whether {@code p} is on the chart at this scale. */
     static boolean shown(LogbookView.State s, Chart.Place p) {
-        return s.chartScale <= (p.find().great() || p.find().inscribed() ? GREAT : ANY) || p.target().equals(s.placePick) || p.target().equals(Chart.follow);
+        return s.chartScale <= (p.find().large() || p.find().inscribed() ? GREAT : ANY) || p.target().equals(s.placePick) || p.target().equals(Chart.follow);
     }
 
     /** How far from its middle a place answers the mouse. */
@@ -120,7 +120,7 @@ final class ChartMarks {
             c.fill(x - 1, y, x + 1, y + 1, 0xFF4B2A6B);
             return;
         }
-        int tall = f.great() ? 5 : 3;
+        int tall = f.large() ? 5 : 3;
         c.fill(x - 5, y + 2, x + 5, y + 5, ink);
         c.fill(x - 4, y - tall - 1, x, y + 3, ink);
         c.fill(x, y - tall + 2, x + 4, y + 3, ink);

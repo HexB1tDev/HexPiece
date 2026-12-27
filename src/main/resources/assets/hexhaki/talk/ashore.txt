@@ -299,3 +299,33 @@ partner felled * | You broke a mountain. I watched you do it. I'm never winning 
 child felled * | You BEAT it! You beat the BIGGEST one! I'm telling EVERYONE!
 child felled * | Is it sleeping now? Properly this time?
 grown felled * | When I tell that story, nobody's going to believe me. I'll tell it anyway.
+
+# ------------------------------------------------------------------ the ruined villages
+partner burnt_village * | It started over there, look. See how the wind took it?
+partner burnt_village * | Smell that? Years, and it still smells of smoke.
+partner burnt_village timid | Can we not stay long? I keep listening for somebody.
+partner burnt_village gruff | Bakery. It's always the bakery.
+child burnt_village * | My hands are all black! I only touched ONE wall!
+child burnt_village * | Did the people get out? ...Did the cat get out?
+grown burnt_village * | The well's right there. They'd have made a line with buckets. It wasn't enough.
+partner shelled_village * | Those holes all face the sea. Whoever did this never even came ashore.
+partner shelled_village * | There's a ball still in the ground here. Don't kick it. Please don't kick it.
+partner shelled_village gruff | Shooting at houses. I hope that ship's at the bottom.
+partner shelled_village shrewd | Six houses, and they missed one. I'd have moved into that one.
+child shelled_village * | You can see all the way through this house!
+child shelled_village * | Why would somebody shoot at a kitchen?
+grown shelled_village * | They built a barricade. Barrels and hay, against cannons. They tried anyway.
+partner forest_village * | An oak in the kitchen. I'm not saying I hate it.
+partner forest_village * | Watch the floor upstairs, it's more moss than board.
+partner forest_village chatty | If we ever leave our house, this is what it'll look like. We'd have squirrels. I'd name them all.
+partner forest_village timid | It's peaceful, isn't it? Nobody here to be shy of.
+child forest_village * | A tree HOUSE! No, a house TREE!
+child forest_village * | I'm the king of the forest village! You can be the mayor.
+grown forest_village * | A hundred years, for a trunk like that. The door's still on the latch.
+partner empty_village * | The plates are still out. Who leaves the plates out?
+partner empty_village * | Nothing's broken. That's worse, somehow.
+partner empty_village timid | Hold my hand. I'm not scared. Just hold it.
+partner empty_village shrewd | No bodies, no fire, and nobody took the silver. I don't like the sums here.
+child empty_village * | Hello? ...HELLO? Nobody's home. In ANY of them.
+child empty_village * | Can we have dinner here? The table's already set!
+grown empty_village * | One pair of boots by every door. They left without their boots.
