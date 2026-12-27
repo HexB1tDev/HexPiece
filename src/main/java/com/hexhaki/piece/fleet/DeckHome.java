@@ -92,6 +92,11 @@ final class DeckHome {
     /** Whether it lies down, or is on its way to, beside the captain ({@link #beside}). */
     boolean joins;
 
+    /** The land it is to call out, while it is about that ({@link ShipLife.Doing#HAIL}); since when, and when it began to shout (-1 not yet). */
+    com.hexhaki.piece.world.Shores.Shore land;
+    long landSince;
+    long landCalled = -1L;
+
     private DeckHome() {
     }
 
@@ -126,6 +131,70 @@ final class DeckHome {
         return true;
     }
 
+    /**
+     * {@code mob} goes up on {@code ship}'s open deck, if it is not there, and calls out {@code shore} (family/Landfall); false if it has its
+     * hands full, or no way there.
+     */
+    static boolean hails(FleetShip ship, Mob mob, com.hexhaki.piece.world.Shores.Shore shore, ServerLevel level) {
+        long now = level.m_46467_();
+        DeckNav nav = DeckNav.of(ship.type);
+        DeckState st = Decks.state(mob);
+        if (nav == null || st == null || mob.m_5803_() || !(mob instanceof Acts body)) {
+            return false;
+        }
+        Gesture at = body.gesture();
+        if (at != Gesture.NONE && !at.solo() && !DeckBrush.held(at) && !at.sun() && !at.idle() && !at.over((now - body.gestureStart()) & 0x3FFFFFFF)) {
+            return false;
+        }
+        double[] l = new double[3];
+        double[] to = new double[3];
+        ship.frame.toLocal(mob.m_20185_(), mob.m_20186_(), mob.m_20189_(), l);
+        ship.frame.toLocal(shore.x(), ship.m_20186_(), shore.z(), to);
+        double far = Math.max(1.0e-6, Math.hypot(to[0] - l[0], to[2] - l[2]));
+        int goal = Lookout.spot(ship.met(), nav, ship.type.deckY, nav.nearest(l[0], l[1], l[2], 1.5), (to[0] - l[0]) / far, (to[2] - l[2]) / far,
+            node -> taken(ship, mob, nav, node), new java.util.Random(level.m_213780_().m_188505_()));
+        if (goal < 0) {
+            return false;
+        }
+        DeckHome h = of(st);
+        up(ship, mob, st);
+        brushDown(mob, now);
+        soloDown(mob, now);
+        h.nav = nav;
+        h.doing = ShipLife.Doing.HAIL;
+        h.land = shore;
+        h.landSince = now;
+        h.landCalled = -1L;
+        h.goal = goal;
+        h.arrived = false;
+        h.tryAt = 0L;
+        st.navPath = null;
+        st.navFailed = false;
+        st.navStuck = 0;
+        return true;
+    }
+
+    /** Whether {@code mob} is about calling out land. */
+    static boolean hailing(Mob mob) {
+        DeckState st = Decks.state(mob);
+        return st != null && st.home != null && st.home.land != null && st.home.doing == ShipLife.Doing.HAIL;
+    }
+
+    /** The land called out, or given up: on with its day. */
+    private void landDone() {
+        this.land = null;
+        this.landCalled = -1L;
+        this.doing = ShipLife.Doing.STROLL;
+        this.goal = -1;
+        this.arrived = false;
+        this.spell = Long.MIN_VALUE;
+    }
+
+    /** Which way {@code mob} turns to face the land it calls out (degrees). */
+    private float landward(Mob mob) {
+        return (float) Math.toDegrees(Math.atan2(mob.m_20185_() - this.land.x(), this.land.z() - mob.m_20189_()));
+    }
+
     /** One tick of {@code mob}'s life aboard {@code ship} ({@code l}: where it stands in her frame). */
     static int steer(FleetShip ship, Mob mob, DeckState st, DeckNav nav, double[] l, ServerLevel level, long now) {
         if (com.hexhaki.piece.server.CosyServer.lies(mob) || com.hexhaki.piece.server.CarryServer.carried(mob)
@@ -143,7 +212,11 @@ final class DeckHome {
         if (mob instanceof Bathes && ship.owner != null && !ship.natural && (home || ShipFamily.heels(mob))) {
             SunServer.aboard((Mob & Bathes) mob, level, now, ship.threatened() || ship.hitAt != Long.MIN_VALUE && now - ship.hitAt < ShipLife.CALM_AFTER);
         }
-        if (!home && kisses == null && !out && !RomanceActs.holds(mob) && !ShipFamily.talking(mob, now)) {
+        if (st.home != null && st.home.doing == ShipLife.Doing.HAIL && (st.home.land == null || now - st.home.landSince > com.hexhaki.piece.family.Landfall.LASTS
+            || now < st.home.landSince || ship.threatened())) {
+            st.home.landDone();
+        }
+        if (!home && !hailing(mob) && kisses == null && !out && !RomanceActs.holds(mob) && !ShipFamily.talking(mob, now)) {
             up(ship, mob, st);
             return FREE;
         }
@@ -191,6 +264,15 @@ final class DeckHome {
             && !body.gesture().down()
             && !body.gesture().over((now - body.gestureStart()) & 0x3FFFFFFF)) {
             st.navMovedAt = now; // a yawn, a look at something: it stands for it, and goes on
+            if (body.gesture() == Gesture.HAIL && hailing(mob)) {
+                long into = now - h.landCalled;
+                ServerPlayer captain = into < Gesture.CALLS || into >= Gesture.CALLED || ship.owner == null
+                    || !(level.m_46003_(ship.owner) instanceof ServerPlayer one) || one.m_20280_(mob) < 1.0 ? null : one;
+                turnTo(mob, captain != null ? toward(mob, captain) : h.landward(mob)); // (she sails on under them: the arm stays on it)
+                if (into == Gesture.NAMED) {
+                    ShipFamily.landNamed(ship, mob, h.land, level);
+                }
+            }
             if (body.gesture().solo()) {
                 if (ship.threatened() || ship.hitAt != Long.MIN_VALUE && now - ship.hitAt < ShipLife.CALM_AFTER) {
                     soloDown(mob, now); // no time for tea
@@ -236,7 +318,7 @@ final class DeckHome {
         }
         if (h.spell != spell || asleep || h.night != bedtime || h.battle != sea.battle() || h.joins != half >= 0) {
             // through the night one stays on the way to the bed, or on the seat, it chose at dusk
-            boolean keeps = h.basking(sea, spell, seed, child, level) && half < 0 || h.doing == ShipLife.Doing.PICK && h.goal >= 0 && half < 0 && !bedtime && !sea.battle()
+            boolean keeps = hailing(mob) && half < 0 && !sea.battle() || h.basking(sea, spell, seed, child, level) && half < 0 || h.doing == ShipLife.Doing.PICK && h.goal >= 0 && half < 0 && !bedtime && !sea.battle()
                 || bedtime && h.night && !asleep && h.battle == sea.battle() && h.spell != Long.MIN_VALUE && h.goal >= 0
                 && (h.doing == ShipLife.Doing.BED || mob.m_20202_() == ship) && (half < 0 || h.doing == ShipLife.Doing.BED && h.place == half);
             h.spell = spell;
@@ -270,6 +352,17 @@ final class DeckHome {
         }
         if (mob.m_20202_() == ship) {
             return HOLD; // sitting
+        }
+        if (h.arrived && hailing(mob)) {
+            st.navMovedAt = now;
+            if (h.landCalled >= 0L) {
+                h.landDone(); // said and shown
+            } else if (turnTo(mob, h.landward(mob))) {
+                h.landCalled = now;
+                ((Acts) mob).act(Gesture.HAIL, now);
+                ShipFamily.landCalled(ship, mob, h.land, level);
+            }
+            return HOLD;
         }
         if (h.arrived && (h.doing == ShipLife.Doing.STROLL || h.doing == ShipLife.Doing.CLEAN)) {
             if (h.doing == ShipLife.Doing.CLEAN) {
@@ -353,7 +446,7 @@ final class DeckHome {
                     h.arrive(ship, mob, st, level, now);
                     return HOLD;
                 }
-                if ((h.doing == ShipLife.Doing.RAIL || h.doing == ShipLife.Doing.HELM) && dx * dx + dz * dz <= AS_GOOD * AS_GOOD) {
+                if ((h.doing == ShipLife.Doing.RAIL || h.doing == ShipLife.Doing.HELM || h.doing == ShipLife.Doing.HAIL) && dx * dx + dz * dz <= AS_GOOD * AS_GOOD) {
                     h.arrived = true;
                     return HOLD;
                 }
@@ -382,7 +475,7 @@ final class DeckHome {
         if (h.doing == ShipLife.Doing.CLEAN) {
             carry(mob, now);
         }
-        st.navSpeed = h.doing == ShipLife.Doing.BELOW ? HURRY : h.doing == ShipLife.Doing.CLEAN && brushing(mob) ? SCRUB_SPEED : SPEED;
+        st.navSpeed = h.doing == ShipLife.Doing.BELOW || h.doing == ShipLife.Doing.HAIL ? HURRY : h.doing == ShipLife.Doing.CLEAN && brushing(mob) ? SCRUB_SPEED : SPEED;
         return WALK;
     }
 

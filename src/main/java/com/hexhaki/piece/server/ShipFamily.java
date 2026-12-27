@@ -75,6 +75,8 @@ public final class ShipFamily {
         /** Her owner was told once that the family lives aboard another ship of theirs. */
         boolean told;
         long emptyAt = Long.MIN_VALUE / 2;
+        /** Which islands are no news to those aboard. */
+        final com.hexhaki.piece.family.Landfall lands = new com.hexhaki.piece.family.Landfall();
     }
 
     private static final Map<UUID, Voyage> VOYAGES = WorldMemory.of(new HashMap<>());
@@ -389,6 +391,12 @@ public final class ShipFamily {
             ship.threatened() || ship.hitAt != Long.MIN_VALUE && now - ship.hitAt < ShipLife.CALM_AFTER, time < 13000L);
         ShipLife.Word word = ShipLife.noticed(v.watch, watch);
         v.watch = watch;
+        if (now % 100 < LOOK_EVERY && landfall(ship, level, v, hers, now, watch) || hers.stream().anyMatch(Decks::hailing)) {
+            return;
+        }
+        if (word == ShipLife.Word.LAND && nears(ship, level, v, now)) {
+            word = null; // (called out long since)
+        }
         if (word == null && now - v.spokeAt >= WORD_GAP && !watch.storm() && sights(ship, level, v, hers, now, watch.battle())) {
             return;
         }
@@ -417,6 +425,110 @@ public final class ShipFamily {
             v.answered = word;
             v.answerAt = now + 60;
         }
+    }
+
+    /**
+     * An island that has just come into sight of {@code ship} under way is called out to her captain aboard: by their partner if they can,
+     * else by another of hers, up on the open deck (fleet/DeckHome). True if one of them sets about it.
+     */
+    private static boolean landfall(FleetShip ship, ServerLevel level, Voyage v, List<Mob> hers, long now, ShipLife.Watch watch) {
+        if (level.m_46472_() != net.minecraft.world.level.Level.f_46428_) {
+            return false;
+        }
+        com.hexhaki.piece.world.Shores.Shore shore = v.lands.sighted(com.hexhaki.piece.world.Shores.about(ship.m_20185_(), ship.m_20189_(), level.m_7328_(),
+            com.hexhaki.piece.family.Landfall.FORGOTTEN), now, s -> stands(level, s));
+        ServerPlayer owner = level.m_7654_().m_6846_().m_11259_(ship.owner);
+        if (shore == null || !watch.sailing() || watch.battle() || owner == null || owner.m_9236_() != level || owner.m_5803_()
+            || Decks.aboard(owner) != ship && owner.m_20202_() != ship || hers.stream().anyMatch(Decks::hailing)) {
+            return false;
+        }
+        List<Mob> callers = new ArrayList<>();
+        for (Mob mob : hers) {
+            if (!mob.m_5803_() && !ship.atGuns(mob) && !talking(mob, now) && !RomanceActs.holds(mob) && RomanceActs.comesTo(mob) == null
+                && !Hearts.out(mob) && !CarryServer.carried(mob) && !DanceServer.dances(mob) && !CosyServer.lies(mob) && !DuoServer.with(mob)
+                && !(mob instanceof Child child && !child.age().talks())) {
+                callers.add(mob);
+            }
+        }
+        callers.sort(java.util.Comparator.comparingInt(ShipFamily::callsFirst));
+        for (Mob mob : callers) {
+            if (Minds.take(com.hexhaki.piece.mind.MindBudget.Cost.PLACE, now) && Decks.hails(ship, mob, shore, level)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static int callsFirst(Mob mob) {
+        return switch (who(mob)) {
+            case "partner" -> 0;
+            case "grown" -> 1;
+            case "friend" -> 2;
+            default -> 3;
+        };
+    }
+
+    /** Whether land does stand at {@code shore}, where the world is loaded: that is as far as anyone sees. */
+    private static boolean stands(ServerLevel level, com.hexhaki.piece.world.Shores.Shore shore) {
+        int sea = level.m_5736_();
+        for (double deep : com.hexhaki.piece.family.Landfall.DEEP) {
+            double[] at = shore.inland(deep);
+            int x = (int) Math.floor(at[0]);
+            int z = (int) Math.floor(at[1]);
+            if (level.m_46749_(new BlockPos(x, sea, z))
+                && level.m_6924_(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z) > sea + 1) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether the island {@code ship} nears was called out already; if not, it is no news any more: it is spoken of now. */
+    private static boolean nears(FleetShip ship, ServerLevel level, Voyage v, long now) {
+        boolean called = false;
+        for (com.hexhaki.piece.world.Shores.Shore shore : com.hexhaki.piece.world.Shores.about(ship.m_20185_(), ship.m_20189_(), level.m_7328_(), LAND)) {
+            called |= v.lands.knows(shore.island());
+            v.lands.told(shore.island(), now);
+        }
+        return called;
+    }
+
+    /** {@code mob} calls out {@code shore} from {@code ship}'s deck: heard all over her, and read by her captain wherever they look. */
+    public static void landCalled(FleetShip ship, Mob mob, com.hexhaki.piece.world.Shores.Shore shore, ServerLevel level) {
+        long now = level.m_46467_();
+        Voyage v = VOYAGES.computeIfAbsent(ship.m_20148_(), id -> new Voyage());
+        v.lands.told(shore.island(), now);
+        v.spokeAt = now;
+        double[] to = new double[3];
+        ship.frame.toLocal(shore.x(), ship.m_20186_(), shore.z(), to);
+        ServerPlayer owner = level.m_7654_().m_6846_().m_11259_(ship.owner);
+        String said = line(mob, owner, ShipLife.Word.HAIL).replace("{where}", com.hexhaki.piece.family.Landfall.where(to[0], to[2]));
+        Bubbles.say(mob, said);
+        if (owner != null) {
+            Say.raw(owner, Say.speech(mob instanceof Child child ? child.given() : FamilyServer.name(mob),
+                (who(mob).equals("partner") ? Say.Look.LOVE : who(mob).equals("friend") ? Say.Look.CREW : Say.Look.FAMILY).colour, said));
+        }
+        HailSounds.shout(mob, level);
+        List<Mob> others = new ArrayList<>();
+        for (Mob other : people(ship, level)) {
+            if (other != mob && !other.m_5803_() && !talking(other, now) && other.m_20280_(mob) <= SEEN * SEEN) {
+                others.add(other);
+            }
+        }
+        if (!others.isEmpty()) {
+            v.answers = others.get(level.m_213780_().m_188503_(others.size()));
+            v.answered = ShipLife.Word.LAND;
+            v.answerAt = now + com.hexhaki.piece.npc.Gesture.HAIL.ticks + 20;
+        }
+    }
+
+    /** ... and says what land it is: one of the captain's own, one on the chart, or one nobody has set foot on. */
+    public static void landNamed(FleetShip ship, Mob mob, com.hexhaki.piece.world.Shores.Shore shore, ServerLevel level) {
+        ServerPlayer owner = level.m_7654_().m_6846_().m_11259_(ship.owner);
+        com.hexhaki.piece.island.Deeds.Deed deed = Realm.deed(level, shore.island());
+        ShipLife.Word word = deed != null && deed.owner().equals(ship.owner) ? ShipLife.Word.OURS
+            : IslandServer.charted(level, shore.island()) ? ShipLife.Word.KNOWN : ShipLife.Word.LAND;
+        Bubbles.say(mob, line(mob, owner, word).replace("{isle}", IslandServer.name(level, shore.island())));
     }
 
     /** {@code word} as {@code mob} has it: at a gun it does not speak of hiding, nor at the scrubbing of idling. */

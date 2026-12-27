@@ -41,7 +41,7 @@ public final class DeckTests {
 
     static final String ZIP = "input/fleet/HexPiece_Modular_Fleet.zip";
 
-    static ShipType load(String id) throws Exception {
+    public static ShipType load(String id) throws Exception {
         // 5.0.4: as the game loads her (the built jar's data/hexpiece/ships: the pack's definition with what the build adds, her rails'
         // collision for the hulls whose definitions lack it); the pack's own file only where no built jar is at hand
         if (ShipTypes.class.getResource("/data/hexpiece/ships/" + id + ".json") != null) {

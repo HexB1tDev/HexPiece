@@ -2,10 +2,12 @@
 # who word tempers | line
 #   who: partner, friend, child, grown (a child grown up)
 #   word: movein full ashore depart land opensea fast storm calm battle won morning night idle kissed sunk back guns empty beast fish clean
-#         tea dinner letter tune rescued newship
+#         tea dinner letter tune rescued newship hail known ours
 #   tempers: kind timid gruff chatty shrewd (townsfolk), rowdy cunning loyal (pirates), dutiful stern easy (marines), cheerful shy cheeky
 #            (children); a comma list, or *
 #   {player} what they call the player; {it} what was seen in the sea, with its article ("a cod", "an octopus": fish and beast alone)
+#   {where} where the land lies ("straight ahead", "ahead to the left", "on the right", "behind us": hail alone); {isle} its name (known and
+#            ours alone)
 
 # ------------------------------------------------------------------ a partner
 partner movein * | Live with you, out there? I packed a bag the day we met.
@@ -487,3 +489,54 @@ child rescued * | That was AWESOME! Can I go again?
 child rescued * | *sniffles* The water was really, really big.
 grown rescued * | Good throw! You've still got it.
 grown rescued * | Don't tell anyone I fell in. Please.
+
+# ------------------------------------------------------------------ land in sight, called out from the deck (family/Landfall)
+partner hail * | {player}! LAND! There's land {where}!
+partner hail * | LAND! {player}, come and look! Land {where}!
+partner hail kind | {player}, love! I can see land! It's {where}!
+partner hail timid | {player}? {player}! I think... no, I'm sure! Land {where}!
+partner hail gruff | Oi, {player}! Land! It's {where}!
+partner hail chatty | {player}, {player}, {player}! Land, real land, {where}! Come up, quick!
+partner hail shrewd | {player}! Land {where}! That's money on the horizon!
+partner hail rowdy | LAAAND! {player}, get over here! Land {where}!
+partner hail cunning | {player}! Eyes up! Land {where}!
+partner hail loyal | Captain! I mean, {player}! Land {where}!
+partner hail dutiful | {player}! Land sighted! It's {where}!
+partner hail stern | {player}. On deck! Land {where}!
+partner hail easy | Hey, {player}! You'll want to see this! Land {where}!
+partner known * | That's {isle}! I'd know that shore anywhere.
+partner known * | It's {isle}. It's on our chart, see? I was right!
+partner known kind | {isle}! Oh, I hope the people there are nice to you.
+partner known gruff | {isle}. Good. It's on the chart, so nobody gets lost this time.
+partner known shrewd | {isle}! I know who sells cheap over there.
+partner known rowdy | It's {isle}! Tell them to put the good barrels out!
+partner known stern | {isle}. We know those waters. Bring her in slowly.
+partner ours * | That's {isle}. That's ours! We're home!
+partner ours * | {isle}! Our own island. I never get tired of saying that.
+partner ours kind | Look at it, {player}. {isle}. All of that is home.
+partner ours gruff | {isle}. Home. About time.
+partner ours rowdy | OUR ISLAND! Hey, {isle}! We're back!
+friend hail * | Captain! Land! Land {where}!
+friend hail * | LAND HO! It's {where}, {player}!
+friend hail timid | Um, {player}! Land! I really do see land! It's {where}!
+friend hail gruff | Land, {player}! It's {where}!
+friend hail rowdy | LAAAND HOOO! Land {where}, {player}!
+friend hail dutiful,stern | Land sighted, {player}! It's {where}!
+friend known * | That's {isle}, if I'm not mistaken. And I'm not.
+friend known * | {isle}! I know that coast.
+friend ours * | {isle}! Your island, {player}!
+friend ours * | There she lies, {player}. {isle}. All yours.
+child hail * | {player}! {player}! LAND! It's {where}! LOOK!
+child hail * | LAND HOOO! {player}, land {where}! I saw it first!
+child hail shy | {player}! {player}, come here! Is that land? It's {where}!
+child hail cheeky | Ha! I saw land before you did, {player}! It's {where}!
+child known * | That's {isle}! I read it on the chart all by myself!
+child known * | It's {isle}! Can we go to the beach? Please? Please?
+child ours * | HOME! That's {isle}! That's our island!
+child ours * | {isle}! It's ours! The whole thing!
+grown hail * | {player}! Land {where}! Still got the best eyes aboard!
+grown hail * | LAND! {player}, it's {where}!
+grown known * | That's {isle}. You still can't fold that chart, can you?
+grown known * | {isle}! It looks a lot smaller than it does on the chart.
+grown ours * | {isle}. Home. Doesn't get old, does it?
+grown ours * | There's {isle}! Our island. Race you ashore.

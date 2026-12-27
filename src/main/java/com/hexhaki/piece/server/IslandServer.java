@@ -99,6 +99,11 @@ public final class IslandServer {
         return IslandNames.name(any.m_7654_().m_129783_().m_7328_(), island);
     }
 
+    /** Whether {@code island} is on the chart. */
+    static boolean charted(ServerLevel any, long island) {
+        return saved(any).atlas.of(island) != null;
+    }
+
     /** Every island on the chart. */
     static List<Long> charted(ServerLevel any) {
         return saved(any).atlas.islands();

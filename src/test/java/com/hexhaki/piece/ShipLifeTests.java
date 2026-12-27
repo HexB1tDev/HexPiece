@@ -119,8 +119,10 @@ public final class ShipLifeTests {
         for (ShipLines.Line line : lines.lines()) {
             Check.that(List.of(ShipLines.WHO).contains(line.who()) && words.contains(line.word()) && tempers.containsAll(line.tempers()), "known: " + line);
             Check.that(seen.add(line.text()), "no line twice: " + line.text());
-            Check.that(!line.text().replace("{player}", "").replace("{it}", "").contains("{"), "nothing left unfilled: " + line.text());
+            Check.that(!line.text().replace("{player}", "").replace("{it}", "").replace("{where}", "").replace("{isle}", "").contains("{"), "nothing left unfilled: " + line.text());
             Check.that(!line.text().contains("{it}") || List.of("fish", "beast").contains(line.word()), "only what is seen has a name: " + line.text());
+            Check.that(line.text().contains("{where}") == line.word().equals("hail"), "land called out, and nothing else, lies somewhere: " + line.text());
+            Check.that(line.text().contains("{isle}") == List.of("known", "ours").contains(line.word()), "an island on the chart has its name: " + line.text());
         }
         for (String who : ShipLines.WHO) {
             for (ShipLife.Word w : ShipLife.Word.values()) {

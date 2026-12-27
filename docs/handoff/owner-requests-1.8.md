@@ -253,3 +253,7 @@ Done:
   once), server/WishServer (the player's family tag "Wish"; facts wish.first, wish.again, wish.late, wish.open and woman/man for npc/Dialogue), the
   talks p.wish.* in talk/scenes/partner.txt (an answer's wish=yes or wish=no), Hearts.crosses/cross (cross over it: sulk_wish, forgiven_wish). They
   come over through DialogueServer's own quiet look round. Tests: npc.BabyWishTests. Film: UiPreview film:SCENE LOOK TEMPER ANSWER...
+- 29 (2.0.0): Land Ho. world/Shores (the shores about a spot, from the seed alone), family/Landfall (pure: which island is news, where it lies in
+  words), ShipFamily.landfall (every five seconds; in sight = its chunk is loaded and land stands there), fleet/Lookout (the spot: open deck, sky
+  over it, nothing of hers before it, not at the wheel), DeckHome's Doing.HAIL, Gesture.HAIL, aboard.txt's hail, known and ours, HailSounds. Tests:
+  fleet.LandfallTests. Film: tools/preview/HailShots (with landing_mesh.py's mesh).

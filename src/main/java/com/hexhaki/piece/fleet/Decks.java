@@ -139,6 +139,15 @@ public final class Decks {
         return DeckHome.called(ship, mob, x, y, z, level);
     }
 
+    /** {@code mob} of {@code ship}'s people goes and calls out {@code shore}: whether it does. */
+    public static boolean hails(FleetShip ship, net.minecraft.world.entity.Mob mob, com.hexhaki.piece.world.Shores.Shore shore, net.minecraft.server.level.ServerLevel level) {
+        return DeckHome.hails(ship, mob, shore, level);
+    }
+
+    public static boolean hailing(net.minecraft.world.entity.Mob mob) {
+        return DeckHome.hailing(mob);
+    }
+
     static int gather(Side side, List<FleetShip> ships, AABB box, double reach) {
         return gather(side, ships, box, reach, -1);
     }

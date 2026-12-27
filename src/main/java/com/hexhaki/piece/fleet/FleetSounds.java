@@ -57,8 +57,13 @@ public final class FleetSounds {
     public static final String WHIRLPOOL = "piece.fleet.whirlpool";
     /** The deck scrubbed with a long brush (Minecraft's own brush). */
     public static final String SCRUB = "piece.fleet.scrub";
+    /** Land called out from the deck by a woman, a man, a child: her bell (Minecraft's own), rung with it (server/HailSounds). */
+    public static final String LAND_WOMAN = "piece.fleet.land_woman";
+    public static final String LAND_MAN = "piece.fleet.land_man";
+    public static final String LAND_CHILD = "piece.fleet.land_child";
     public static final String[] ALL = {CANNON, STEP, SPLASH, SAILS, ANCHOR, HIT, SINK, REPAIR, SAILING, FILL_BOTTLE, FILL_BUCKET, LOAD, DRY,
-        LAMP_ON, LAMP_OUT, SPEAR_THROW, SPEAR_SPLASH, SPEAR_BITE, SPEAR_REEL, CRATE_CATCH, WHIRLPOOL, SCRUB};
+        LAMP_ON, LAMP_OUT, SPEAR_THROW, SPEAR_SPLASH, SPEAR_BITE, SPEAR_REEL, CRATE_CATCH, WHIRLPOOL, SCRUB,
+        LAND_WOMAN, LAND_MAN, LAND_CHILD};
 
     private FleetSounds() {
     }

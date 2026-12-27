@@ -410,6 +410,24 @@ public final class GesturePose {
                 p[HEAD][YAW] = 34.0F * turned;
                 p[HEAD][PITCH] = -12.0F * out + 10.0F * turned;
             }
+            case HAIL -> {
+                // two shouts at the land, the captain waved over (the body turned to them: fleet/DeckHome), the land again
+                float shout = t < Gesture.CALLS ? (float) Math.pow(Math.max(0.0, Math.sin((t - 5.0F) * Math.PI / 20.0)), 2.0) : 0.0F;
+                float round = smooth((t - Gesture.CALLS) / 10.0F) * (1.0F - smooth((t - Gesture.CALLED) / 11.0F));
+                float again = smooth((t - Gesture.CALLED) / 11.0F);
+                float jab = again * (float) Math.pow(Math.max(0.0, Math.sin((t - Gesture.CALLED - 10.0F) * Math.PI / 10.0)), 2.0);
+                float wave = (float) Math.sin((t - Gesture.CALLS) * Math.PI * 2.0 / 13.0);
+                float hop = round * Math.abs(wave);
+                // the right arm out level at the horizon; up over the head and waving; out at it again
+                arm(p, RIGHT_ARM, mix(-98.0F - 4.0F * shout + 9.0F * jab, -164.0F, round), 5.0F * (1.0F - round), (-27.0F - 15.0F * wave) * round);
+                // the left hand at the mouth for as long as there is shouting to do
+                arm(p, LEFT_ARM, mix(-107.0F, -12.0F, again), 34.0F * (1.0F - again), -13.0F * again);
+                legs = true;
+                p[RIGHT_LEG][PITCH] = -8.0F * (1.0F - round);
+                p[LEFT_LEG][PITCH] = 8.0F * (1.0F - round);
+                p[BODY][Y] = 0.04F * shout + 0.035F * hop + 0.05F * jab;
+                p[HEAD][PITCH] = -6.0F * shout - 5.0F * round;
+            }
             case CHEER -> {
                 float hop = (float) Math.abs(Math.sin(t * Math.PI / 9.0));
                 float pump = (float) Math.sin(t * Math.PI / 4.5);

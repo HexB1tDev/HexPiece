@@ -2916,6 +2916,42 @@
       }
     ]
   },
+  "piece.fleet.land_woman": {
+    "subtitle": "subtitles.hexhaki.piece.fleet.land_woman",
+    "sounds": [
+      {
+        "name": "minecraft:block.bell.use",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 1.12,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.fleet.land_man": {
+    "subtitle": "subtitles.hexhaki.piece.fleet.land_man",
+    "sounds": [
+      {
+        "name": "minecraft:block.bell.use",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 1.0,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.fleet.land_child": {
+    "subtitle": "subtitles.hexhaki.piece.fleet.land_child",
+    "sounds": [
+      {
+        "name": "minecraft:block.bell.use",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 1.3,
+        "attenuation_distance": 16
+      }
+    ]
+  },
   "piece.fleet.lamp_on": {
     "subtitle": "subtitles.hexhaki.piece.fleet.lamp_on",
     "sounds": [

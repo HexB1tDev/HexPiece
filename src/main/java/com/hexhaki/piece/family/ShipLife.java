@@ -38,7 +38,9 @@ public final class ShipLife {
         /** At her decorations, one after another: a cup of tea, the fern watered, a page or two (duo/Solo). */
         USE,
         /** At her fruit trees, the captain's partner: the ripe ones picked, and brought to the captain or into a chest of hers (fleet/Harvest). */
-        PICK
+        PICK,
+        /** Up on her open deck, or on the way there, to call out land that has come into sight ({@link Landfall}). */
+        HAIL
     }
 
     /** How the voyage stands with one of them now: the time of day (0 to 23999), a thunderstorm, a hit on her hull not long ago. */
@@ -159,7 +161,9 @@ public final class ShipLife {
         /** Tea poured for them; the pans banged for dinner; a letter written to them; the music box wound up; pulled out of the sea (server/DecorServer). */
         TEA, DINNER, LETTER, TUNE, RESCUED,
         /** Told that the family moves to another ship of the player's (server/FamilyShip). */
-        NEWSHIP;
+        NEWSHIP,
+        /** Land called out as it comes into sight, and then what land it is: one on the chart, one of the player's own ({@link Landfall}; else LAND). */
+        HAIL, KNOWN, OURS;
 
         public String key() {
             return this.name().toLowerCase(java.util.Locale.ROOT);

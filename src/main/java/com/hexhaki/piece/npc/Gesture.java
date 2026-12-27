@@ -149,7 +149,12 @@ public enum Gesture {
      */
     SHELTER(1200), FISTS(1200), TEND(72),
     /** A man before somebody weaker (mind/Shield): planted wide, an arm flung out to hold them back behind him, the other hand up against it. */
-    SHIELD(1200);
+    SHIELD(1200),
+    /**
+     * Land in sight, called out from the open deck (family/Landfall, fleet/DeckHome): the arm out at it and a hand at the mouth, shouting;
+     * then round to the captain, waving them over; and back to it, jabbing at it on their toes.
+     */
+    HAIL(172);
 
     /** How long it lasts (ticks). */
     public final int ticks;
@@ -241,6 +246,11 @@ public enum Gesture {
     public boolean bond() {
         return this.ordinal() >= SHELTER.ordinal() && this.ordinal() <= SHIELD.ordinal();
     }
+
+    /** From when to when, into {@link #HAIL}, the one who does it is turned to the captain, and when they say what land it is, back at it (ticks). */
+    public static final int CALLS = 46;
+    public static final int CALLED = 100;
+    public static final int NAMED = 118;
 
     /** Whether it gives way to the next, or to nothing, from wherever it is. */
     public boolean flows() {
