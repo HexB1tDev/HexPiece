@@ -27,7 +27,7 @@ import java.util.Set;
  */
 public final class DialogueTests {
     /** What {@code when} can ask for besides npc/HeartTalk's own words. */
-    static final Set<String> MORE = Set.of("friend", "bounty");
+    static final Set<String> MORE = Set.of("friend", "bounty", "woman", "man", "wish.first", "wish.again", "wish.late", "wish.open");
     /** What must be so for a line to hold a name. */
     static final Map<String, String> NEEDS = Map.of("child", "kid", "baby", "baby", "other", "others", "ship", "ship", "island", "island", "far", "far", "bounty", "bounty");
 
@@ -68,7 +68,7 @@ public final class DialogueTests {
         for (String term : scene.when()) {
             String bare = term.startsWith("!") ? term.substring(1) : term;
             boolean known = bare.contains(">=") ? Dialogue.COUNTS.contains(bare.substring(0, bare.indexOf('>'))) && Integer.parseInt(bare.substring(bare.indexOf('=') + 1)) > 0
-                : bare.contains(".") ? Set.of("gave", "broke", "kept").contains(bare.substring(0, bare.indexOf('.'))) && Dialogue.PROMISES.contains(bare.substring(bare.indexOf('.') + 1))
+                : bare.contains(".") && !MORE.contains(bare) ? Set.of("gave", "broke", "kept").contains(bare.substring(0, bare.indexOf('.'))) && Dialogue.PROMISES.contains(bare.substring(bare.indexOf('.') + 1))
                 : HeartTalk.KNOWN.contains(bare) || MORE.contains(bare) || Dialogue.way(bare);
             sound(known, what + ": when? " + term);
         }
@@ -79,7 +79,7 @@ public final class DialogueTests {
         }
         sound(!scene.subject().isEmpty() && scene.subject().length() <= 36, what + ": a subject");
         if (scene.theirs()) {
-            sound(scene.when().stream().anyMatch(t -> t.contains(">=") || t.startsWith("broke.") || t.startsWith("kept.")), what + ": they bring it up because of something");
+            sound(scene.when().stream().anyMatch(t -> t.contains(">=") || t.startsWith("broke.") || t.startsWith("kept.") || t.startsWith("wish.")), what + ": they bring it up because of something");
             sound(!scene.first().answers().isEmpty(), what + ": something to answer");
         } else {
             text(scene.ask(), 64, what + " ask");

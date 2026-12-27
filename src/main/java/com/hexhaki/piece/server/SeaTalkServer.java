@@ -239,12 +239,12 @@ public final class SeaTalkServer {
             Hearts.flirted(player, npc); // their partner may be looking on
         }
         if (c.family().partner() && Hearts.hurt(npc)) {
-            // still hurt by a flirt with somebody else: the three words make it up, and until then there is no kiss and no hug
+            // still hurt by a flirt with somebody else, or cross over a child refused: the three words make it up, and until then there is no kiss and no hug
             if (choice == SeaTalk.Choice.LOVE_YOU) {
                 reply = new SeaTalk.Reply(Hearts.madeUp(player, npc), 0, reply.effect());
             } else if (reply.effect() == SeaTalk.Effect.KISS || reply.effect() == SeaTalk.Effect.HUG || reply.effect() == SeaTalk.Effect.KISSES
                 || reply.effect() == SeaTalk.Effect.BED || reply.effect() == SeaTalk.Effect.DANCE || reply.effect() == SeaTalk.Effect.STARS || reply.effect() == SeaTalk.Effect.STARE || reply.effect() == SeaTalk.Effect.NEAR || reply.effect() == SeaTalk.Effect.QUIZ || reply.effect() == SeaTalk.Effect.HEART) {
-                reply = new SeaTalk.Reply(Hearts.line(npc, player, "sulk", 0), 0, SeaTalk.Effect.ROMANCE);
+                reply = new SeaTalk.Reply(Hearts.cross(npc, player, "sulk"), 0, SeaTalk.Effect.ROMANCE);
             }
         }
         // 4.3.2: a joke, a compliment, a drink: the trust they bring, once a day each

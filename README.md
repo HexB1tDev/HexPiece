@@ -558,6 +558,8 @@ Ships are never sold: they are built. Each part is made at a crafting table, and
   again, and someone new takes over their place in town.
 - **Every loving moment is heard**, softly: kisses, hugs, whispers, giggles, a heartbeat held close, and a whole lullaby hummed in bed. Babies coo.
 - Someone who is with another player can be a friend, but never more: the talk shows **Spoken for** under their name.
+- **They may ask first.** Some ten days into a marriage your spouse tells you that they always wanted to be a mother, or a father. Say yes and
+  they count on it; say no and they ask again some days later, three times at the most. You can bring it up yourself too, under **Let's talk**.
 - **Have a baby.** A married couple of a man and a woman can wish for one in bed: right click your partner there and choose **"Have a baby"**.
   The blanket goes over both your heads, and the light goes out. A baby arrives **two Minecraft days** later, the nights you sleep through
   included. Female players can carry a child too.

@@ -30,7 +30,7 @@ import java.util.Set;
 public final class HeartLines {
     public static final String PATH = "/assets/hexhaki/talk/hearts.txt";
     /** The words that are not a date's. */
-    public static final String[] WORDS = {"love", "lean", "left", "days", "wed", "jealous", "sulk", "forgiven", "done", "broken", "sun",
+    public static final String[] WORDS = {"love", "lean", "left", "days", "wed", "jealous", "sulk", "forgiven", "sulk_wish", "forgiven_wish", "done", "broken", "sun",
         "morning", "evening", "night", "rain", "storm", "wounded", "bounty", "haki", "playerwon", "playerfell", "seakingslain", "scared", "realm",
         "murder", "hush", "peek", "allclear", "mourn", "plead", "dread", "shield", "safe", "marines"};
     /** What the sea's people call out as something happens (npc/SeaLines) that a partner has words of their own for: a stranger's are not theirs. */

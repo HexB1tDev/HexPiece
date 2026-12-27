@@ -249,3 +249,7 @@ Done:
   sits on the sail's colour); FleetShip.sailPaint, NBT "sailpaint" (an older save's "sails" paint is read into it); C2SShipLook carries them;
   client/fleet/ShipTextures.sails and LitGeo.sails draw them from the sheet; ShipyardView's Style > Sails. Previews: UiPreview shipyard-sails*,
   tools/preview/SailShots with tools/fleet_view.py --sails. Tests: SailTests.
+- 23 (1.9.9): A Child of Our Own. family/BabyWish (pure: NONE, NO, YES, DONE; first after 10 days wed, again after 4 and 8 days, late after 3, told off
+  once), server/WishServer (the player's family tag "Wish"; facts wish.first, wish.again, wish.late, wish.open and woman/man for npc/Dialogue), the
+  talks p.wish.* in talk/scenes/partner.txt (an answer's wish=yes or wish=no), Hearts.crosses/cross (cross over it: sulk_wish, forgiven_wish). They
+  come over through DialogueServer's own quiet look round. Tests: npc.BabyWishTests. Film: UiPreview film:SCENE LOOK TEMPER ANSWER...

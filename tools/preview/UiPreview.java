@@ -613,6 +613,75 @@ public class UiPreview {
         }
     }
 
+    /**
+     * One conversation as it goes, a frame every two ticks (npc/Dialogue): {@code answers} the number picked each time, the last one what is left
+     * standing; behind it BEHIND/f0000.png on, where there are any (tools/dev/people.sh talk: shots). Prints each beat's mood and its frames.
+     */
+    static void film(String dir, String npc, String look, String id, com.hexhaki.piece.npc.SeaTalk.Temper temper, int[] answers) throws Exception {
+        FACE_SKIN = ImageIO.read(new File(npc + look + ".png"));
+        com.hexhaki.piece.npc.SeaTalk.Context c = new com.hexhaki.piece.npc.SeaTalk.Context(com.hexhaki.piece.npc.SeaTalk.Speaker.CIVILIAN, temper, 1, true, "Mira", 26,
+            com.hexhaki.piece.npc.SeaTalk.Trade.INNKEEPER, Faction.PIRATE, 78, false, false, true, true, 0, false, false, true,
+            new com.hexhaki.piece.npc.SeaTalk.Family(true, 2, false, false, -1.0, false, null));
+        com.hexhaki.piece.npc.HeartTalk.Facts facts = new com.hexhaki.piece.npc.HeartTalk.Facts();
+        for (String name : com.hexhaki.piece.npc.HeartTalk.NAMES) {
+            facts.name(name, name.equals("player") ? "Captain" : name);
+        }
+        com.hexhaki.piece.npc.Dialogue.Scene scene = com.hexhaki.piece.npc.Dialogue.get().get(id);
+        com.hexhaki.piece.npc.Dialogue.Node node = scene.first();
+        int frame = 0;
+        for (int beat = 0; beat <= answers.length; beat++) {
+            java.util.List<String> labels = new java.util.ArrayList<>();
+            java.util.List<com.hexhaki.piece.npc.SeaTalk.Choice> choices = new java.util.ArrayList<>();
+            int[] stands = new int[node.answers().size()];
+            for (int i = 0; i < stands.length; i++) {
+                choices.add(com.hexhaki.piece.npc.SeaTalk.Choice.values()[com.hexhaki.piece.npc.SeaTalk.Choice.ANSWER_1.ordinal() + i]);
+                labels.add(com.hexhaki.piece.npc.HeartTalk.fill(node.answers().get(i).text(), facts));
+                stands[i] = node.answers().get(i).word().ordinal();
+            }
+            if (stands.length == 0) {
+                choices.addAll(java.util.List.of(com.hexhaki.piece.npc.SeaTalk.Choice.BED, com.hexhaki.piece.npc.SeaTalk.Choice.HUG, com.hexhaki.piece.npc.SeaTalk.Choice.TALK,
+                    com.hexhaki.piece.npc.SeaTalk.Choice.BACK));
+                labels.addAll(java.util.List.of(com.hexhaki.piece.npc.SeaTalk.Choice.BED.text(), com.hexhaki.piece.npc.SeaTalk.Choice.HUG.text(), "There's something else.", "Never mind."));
+            }
+            choices.add(com.hexhaki.piece.npc.SeaTalk.Choice.LEAVE);
+            labels.add(com.hexhaki.piece.npc.SeaTalk.Choice.LEAVE.text());
+            java.util.List<com.hexhaki.piece.ui.SeaTalkView.Kind> kinds = new java.util.ArrayList<>();
+            choices.forEach(one -> kinds.add(com.hexhaki.piece.ui.SeaTalkView.kind(one, 0)));
+            String line = com.hexhaki.piece.npc.HeartTalk.fill(node.text(), facts);
+            com.hexhaki.piece.ui.SeaTalkView.Model model = new com.hexhaki.piece.ui.SeaTalkView.Model(c.given(), com.hexhaki.piece.npc.SeaTalk.title(c), temper.label,
+                0, c.regard(), false, true, com.hexhaki.piece.npc.SeaTalk.tag(c), line, scene.subject(), node.mood().ordinal(), -1, labels, kinds, stands);
+            int frames = 34 + line.length() / 3;
+            System.out.println("beat " + beat + " " + node.mood() + " frames " + frame + " to " + (frame + frames));
+            int[] picked = {-1, -1};
+            for (int k = 0; k < frames; k++, frame++) {
+                File behind = new File(System.getProperty("behind", "none"), String.format("f%04d.png", frame));
+                double typed = k / 10.0;
+                boolean picks = beat < answers.length && k > frames - 10;
+                int pick = beat < answers.length ? answers[beat] : -1;
+                save(dir, String.format("f%04d", frame), 640, 360, cv -> {
+                    cv.fill(0, 0, 640, 360, 0xFF5E8C3A);
+                    if (behind.isFile()) {
+                        try {
+                            ((ImageCanvas) cv).g.drawImage(ImageIO.read(behind), 0, 0, 640, 360, null);
+                        } catch (java.io.IOException e) {
+                            throw new java.io.UncheckedIOException(e);
+                        }
+                    }
+                    java.util.Map<String, int[]> hits = com.hexhaki.piece.ui.SeaTalkView.draw(cv, 640, 360, model, picks ? picked[0] : -1, picks ? picked[1] : -1, 4.0,
+                        new com.hexhaki.piece.ui.SeaTalkView.Motion(10.0, typed, 78, 0, 10.0));
+                    int[] box = hits.get("choice:" + pick);
+                    if (box != null) {
+                        picked[0] = (box[0] + box[2]) / 2;
+                        picked[1] = (box[1] + box[3]) / 2;
+                    }
+                });
+            }
+            if (beat < answers.length) {
+                node = node.answers().get(answers[beat]).said(0);
+            }
+        }
+    }
+
     /** Heart to heart (npc/HeartTalk): what there is to talk about, the longest conversation there is with its answers, and what follows one. */
     static void heart(String dir, String npc) throws Exception {
         FACE_SKIN = ImageIO.read(new File(npc + "civilian_26.png"));
@@ -2478,6 +2547,11 @@ public class UiPreview {
         }
         if (args.length > 1 && args[1].equals("counter")) {
             counter(dir);
+            return;
+        }
+        if (args.length > 4 && args[1].startsWith("film:")) { // film:SCENE LOOK TEMPER ANSWER...
+            int[] answers = java.util.Arrays.stream(args, 4, args.length).mapToInt(Integer::parseInt).toArray();
+            film(args[0] + "/", "src/main/resources/assets/hexhaki/textures/piece/npc/", args[2], args[1].substring(5), com.hexhaki.piece.npc.SeaTalk.Temper.valueOf(args[3]), answers);
             return;
         }
         if (args.length > 1 && args[1].equals("talk")) {

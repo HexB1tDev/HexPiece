@@ -41,7 +41,8 @@ import java.util.Set;
  *
  * {@code when} is what must be so (npc/HeartTalk's own words, "!" before one for what must not be), counts of what the player did since they last
  * spoke of it ({@code blood>=12}), and promises ({@code broke.blood}, {@code kept.blood}). After an answer's word may stand {@code +3}, {@code -4}
- * (the trust it brings, in place of what it would) and {@code promise=blood} (the player gives their word). Pure, read once.
+ * (the trust it brings, in place of what it would), {@code promise=blood} (the player gives their word) and {@code wish=yes} or {@code wish=no}
+ * (what the player says to a spouse who wishes for a child: family/BabyWish, whose own terms {@code when} may ask for). Pure, read once.
  */
 public final class Dialogue {
     /** Whose conversations they are. */
@@ -96,8 +97,11 @@ public final class Dialogue {
     /** No trust of its own given on an answer: what its word does to them. */
     static final int OWN = Integer.MIN_VALUE;
 
-    /** One answer: what it stands for, the trust given on it, the word given with it (null: none), what comes back. */
-    public record Answer(Word word, int regard, String promise, String text, Node reply, Node with, Node against) {
+    /**
+     * One answer: what it stands for, the trust given on it, the word given with it (null: none), what it says to the wish for a child (1 yes,
+     * -1 no, 0 nothing), what comes back.
+     */
+    public record Answer(Word word, int regard, String promise, int wish, String text, Node reply, Node with, Node against) {
         /** What comes back from one to whom its word is {@code fit} (above 0: they believe in it, below: they mind it). */
         public Node said(int fit) {
             return fit > 0 && this.with != null ? this.with : fit < 0 && this.against != null ? this.against : this.reply != null ? this.reply
@@ -248,6 +252,7 @@ public final class Dialogue {
         Word word;
         int regard = OWN;
         String promise;
+        int wish;
         String text;
         Open reply;
         Open with;
@@ -265,7 +270,7 @@ public final class Dialogue {
             if (this.reply == null && (this.with == null || this.against == null)) {
                 throw new IOException("nothing comes back to \"" + this.text + "\"");
             }
-            return new Answer(this.word, this.regard, this.promise, this.text, this.reply == null ? null : this.reply.node(),
+            return new Answer(this.word, this.regard, this.promise, this.wish, this.text, this.reply == null ? null : this.reply.node(),
                 this.with == null ? null : this.with.node(), this.against == null ? null : this.against.node());
         }
     }
@@ -301,6 +306,12 @@ public final class Dialogue {
                 if (!PROMISES.contains(draft.promise)) {
                     throw new IOException("no promise \"" + draft.promise + "\"");
                 }
+            } else if (part.startsWith("wish=")) {
+                draft.wish = switch (part.substring(5)) {
+                    case "yes" -> 1;
+                    case "no" -> -1;
+                    default -> throw new IOException("wish=yes or wish=no");
+                };
             } else if (part.startsWith("+") || part.startsWith("-")) {
                 draft.regard = Integer.parseInt(part);
             } else {
@@ -545,10 +556,10 @@ public final class Dialogue {
         int most = Integer.MIN_VALUE;
         for (Scene scene : this.all) {
             if (scene.who() == who && scene.theirs() && !told.contains(scene.id()) && fits(scene, temper, life)) {
-                // broken promises first, then the graver count
+                // broken promises first, then a yes that nothing came of, then the graver count
                 int weight = 0;
                 for (String term : scene.when()) {
-                    weight += term.startsWith("broke.") ? 50_000 : term.startsWith("kept.") ? 20_000 : term.contains(">=")
+                    weight += term.startsWith("broke.") ? 50_000 : term.equals("wish.late") ? 40_000 : term.startsWith("wish.") ? 15_000 : term.startsWith("kept.") ? 20_000 : term.contains(">=")
                         ? 1000 * severity(term.substring(0, term.indexOf('>'))) + Math.min(999, Integer.parseInt(term.substring(term.indexOf('=') + 1))) : 3;
                 }
                 if (weight > most) {

@@ -83,6 +83,11 @@ public final class DialogueServer {
         Dialogue.Node node;
         List<Dialogue.Answer> answers = List.of();
         boolean answered;
+        /** How the wish for a child stood before this was begun (null: it is about something else). */
+        com.hexhaki.piece.family.BabyWish.State wished;
+        /** It ended in anger; it ended with a yes to a child. */
+        boolean mad;
+        boolean agreed;
 
         Going(UUID npc, Dialogue.Scene scene, Dialogue.Life life, long began) {
             this.npc = npc;
@@ -229,6 +234,8 @@ public final class DialogueServer {
         SeaTalk.Family family = c.family();
         int level = c.standing().level();
         facts.is("friend", c.ally() || family.partner() || c.speaker() == SeaTalk.Speaker.CHILD || c.regard() >= SeaBonds.FRIEND);
+        facts.is("woman", c.female()).is("man", !c.female());
+        WishServer.facts(player, npc, c, facts);
         facts.is("known", level >= 1).is("feared", level >= 2).is("bounty", c.standing().side() == Faction.PIRATE && c.standing().renown() > 0);
         keep(player, npc, bond);
         return life;
@@ -343,6 +350,11 @@ public final class DialogueServer {
         Going going = new Going(npc.m_20148_(), scene, life, npc.m_9236_().m_46467_());
         GOING.put(player.m_20148_(), going);
         remember(player, npc, c, scene);
+        com.hexhaki.piece.family.BabyWish.Word wish = WishServer.word(scene.when());
+        if (wish != com.hexhaki.piece.family.BabyWish.Word.NOTHING) {
+            going.wished = WishServer.state(player);
+            WishServer.spoken(player, wish);
+        }
         show(player, npc, c, going);
     }
 
@@ -371,6 +383,11 @@ public final class DialogueServer {
         keep(player, npc, bond);
         going.answered = true;
         going.node = answer.said(fit);
+        if (answer.wish() != 0) {
+            going.mad = answer.wish() < 0 && (going.node.mood() == Dialogue.Mood.ANGRY || going.node.mood() == Dialogue.Mood.HURT);
+            WishServer.answered(player, npc, answer.wish() > 0, going.mad);
+            going.agreed = answer.wish() > 0;
+        }
         if (c.family().partner()) {
             LongingServer.eases(player, npc, com.hexhaki.piece.family.Longing.TALKED);
         }
@@ -392,6 +409,10 @@ public final class DialogueServer {
             stands[i] = going.answers.get(i).word().ordinal();
         }
         if (going.answers.isEmpty()) {
+            if (going.agreed && npc instanceof Mob spouse && CosyServer.near(player, spouse)) {
+                choices.add(SeaTalk.Choice.BED);
+                labels.add("");
+            }
             if (c.family().partner() && !Hearts.hurt(npc)) {
                 choices.add(SeaTalk.Choice.HUG);
                 labels.add("");
@@ -406,7 +427,7 @@ public final class DialogueServer {
         moves(npc, node.mood());
         SeaTalkServer.send(player, npc, c, new SeaTalk.Page(HeartTalk.fill(node.text(), going.life.facts), choices, labels), SeaTalkServer.Mode.SCENE,
             new SeaTalkServer.Tone(going.scene.subject().isEmpty() ? "" : HeartTalk.fill(going.scene.subject(), going.life.facts), node.mood().ordinal(), stands));
-        if (going.answers.isEmpty()) {
+        if (going.answers.isEmpty() && !going.mad) {
             GOING.remove(player.m_20148_()); // said and done
         }
     }
@@ -454,6 +475,13 @@ public final class DialogueServer {
             return;
         }
         RomanceActs.gesture(npc, Gesture.NONE, npc.m_9236_().m_46467_());
+        if (going.mad) {
+            if (npc instanceof Mob one && Hearts.free(one, npc.m_9236_().m_46467_())) {
+                RomanceActs.sulks(player, npc); // arms folded, and not a word more
+            }
+            return;
+        }
+        unheard(player, npc, going);
         if (npc instanceof Child child && going.scene.theirs() && !going.answered) {
             Bubbles.say(child, "Okay... later, then?"); // (a child holds nothing against them)
         } else if (going.scene.theirs() && !going.answered && !going.node.answers().isEmpty() && npc.m_9236_().m_46467_() - going.began < READ) {
@@ -464,9 +492,23 @@ public final class DialogueServer {
 
     static final String[] SNUBBED = {"...Right. Walk away, then.", "I wasn't finished.", "We'll talk about this. We will.", "Fine. Not now."};
 
+    /** A wish for a child that was not answered at all is as it was before, and may be spoken of again another day. */
+    private static void unheard(ServerPlayer player, LivingEntity npc, Going going) {
+        if (going.wished == null || going.answered) {
+            return;
+        }
+        WishServer.unheard(player, going.wished);
+        if (npc != null) {
+            SeaTalkServer.talks(npc).m_128469_(player.m_20148_().toString()).m_128469_("Scenes").m_128473_(going.scene.id());
+        }
+    }
+
     /** Something else has the player's attention (a blow, a death): no harm done. */
     static void dropped(ServerPlayer player) {
-        GOING.remove(player.m_20148_());
+        Going going = GOING.remove(player.m_20148_());
+        if (going != null) {
+            unheard(player, player.m_284548_().m_8791_(going.npc) instanceof LivingEntity npc ? npc : null, going);
+        }
         ASKS.remove(player.m_20148_());
         COMING.values().removeIf(one -> one.player().equals(player.m_20148_()));
     }
@@ -628,15 +670,19 @@ public final class DialogueServer {
     static String calls(Dialogue.Scene scene, SeaTalk.Context c, ServerPlayer player) {
         boolean grave = false;
         boolean glad = false;
+        boolean wish = false;
         for (String term : scene.when()) {
             grave |= term.startsWith("broke.") || term.startsWith("folk") || term.startsWith("blood") || term.startsWith("marines") || term.startsWith("pirates")
                 || term.startsWith("robbed") || term.startsWith("sunk");
+            grave |= term.equals("wish.late");
+            wish |= term.equals("wish.first") || term.equals("wish.again");
             glad |= term.startsWith("ranks") || term.startsWith("isles") || term.startsWith("feats") || term.startsWith("treasure") || term.startsWith("gifts")
                 || term.startsWith("kept.");
         }
         String name = player.m_36316_().getName();
         String[] words = c.speaker() == SeaTalk.Speaker.CHILD ? new String[] {"{Parent}! Wait!", "{Parent}? Can I ask you something?", "{Parent}! {Parent}!"}
             : grave ? new String[] {"{Player}. We need to talk.", "Can I have a word? Now?", "{Player}. Stop a moment.", "There you are. I've heard things."}
+            : wish ? new String[] {"{Player}? Have you got a moment? Just us?", "Hey. Can I sit with you a second?", "{Player}... there's something I want to ask you."}
             : glad ? new String[] {"{Player}! There you are!", "Is it true?!", "{Player}! I just heard!"}
             : new String[] {"There you are!", "{Player}, wait.", "Hey. Come here a second."};
         HeartTalk.Facts facts = new HeartTalk.Facts().name("player", name).name("parent", c.family().kid() == null ? "" : c.family().kid().parentWord());

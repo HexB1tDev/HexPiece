@@ -292,10 +292,24 @@ public final class Hearts {
     // ------------------------------------------------------------------------------------------------------ jealousy
 
     static final String CROSS = "HexPieceJealous";
+    /** What they are cross over ("": a flirt with somebody else; {@link #OVER_WISH}: a child they wish for and were refused). */
+    private static final String CROSS_OVER = "HexPieceCrossOver";
+    static final String OVER_WISH = "wish";
 
     /** Whether {@code partner} is still hurt by a flirt with somebody else. */
     static boolean hurt(LivingEntity partner) {
         return partner.getPersistentData().m_128471_(CROSS);
+    }
+
+    /** {@code partner} is cross with their player from now on, {@code over} something, until it is made up. */
+    static void crosses(LivingEntity partner, String over) {
+        partner.getPersistentData().m_128379_(CROSS, true);
+        partner.getPersistentData().m_128359_(CROSS_OVER, over);
+    }
+
+    /** What they say while they are cross ({@code word}: "sulk", or "forgiven" once it is made up): of what they are cross over. */
+    static String cross(LivingEntity partner, ServerPlayer player, String word) {
+        return line(partner, player, OVER_WISH.equals(partner.getPersistentData().m_128461_(CROSS_OVER)) ? word + "_wish" : word, 0);
     }
 
     /** {@code player} flirted with {@code other}: their partner, near enough to see it, minds. */
@@ -304,7 +318,7 @@ public final class Hearts {
         if (partner == null || partner == other || partner.m_5803_() || !partner.m_142582_(player)) {
             return;
         }
-        partner.getPersistentData().m_128379_(CROSS, true);
+        crosses(partner, "");
         regard(player, partner, -HURT);
         glance(partner, player);
         long now = partner.m_9236_().m_46467_();
@@ -319,8 +333,10 @@ public final class Hearts {
         if (!hurt(partner)) {
             return "";
         }
+        String said = cross(partner, player, "forgiven");
         partner.getPersistentData().m_128473_(CROSS);
-        return line(partner, player, "forgiven", 0);
+        partner.getPersistentData().m_128473_(CROSS_OVER);
+        return said;
     }
 
     // ------------------------------------------------------------------------------------------------------ a date
@@ -330,7 +346,7 @@ public final class Hearts {
         ServerLevel level = (ServerLevel) player.m_9236_();
         long now = level.m_46467_();
         if (hurt(npc)) {
-            return line(npc, player, "sulk", 0);
+            return cross(npc, player, "sulk");
         }
         Heart heart = HEARTS.computeIfAbsent(player.m_20148_(), id -> fresh(player, now));
         CompoundTag mine = FamilyServer.family(player);

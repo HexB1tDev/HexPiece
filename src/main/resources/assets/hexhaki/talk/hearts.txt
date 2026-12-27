@@ -2,6 +2,7 @@
 # word tempers | line
 #   word: love (out of nowhere), lean (coming over for a kiss), left (the kiss not taken: no harm done), days (so many days together),
 #         wed (so many days married), jealous (the player flirted with someone else in front of them), sulk (still hurt), forgiven,
+#         sulk_wish and forgiven_wish (the same, cross over a child they wish for and were refused),
 #         and their dates: ask_X (where to), wait_X (not there yet), X1 X2 X3 (the date itself, in order), end_X (its last words), X being
 #         sea, stars, sunset, rain, shore, meal; done (there was one today already), broken (the player left);
 #         sun (on a towel in the sun, the player near)
@@ -113,6 +114,21 @@ forgiven chatty | Okay I forgive you, I forgave you ages ago, I was just waiting
 forgiven gruff | ...Yeah. Well. Me too. Now stop looking at me like that.
 forgiven timid | Really? Only me? ...Okay. Okay. Good.
 forgiven rowdy | HA! Took you long enough! I love you too, you idiot!
+sulk_wish * | No. You know exactly what I'm cross about.
+sulk_wish * | Kisses are for people who talk about tomorrow with me.
+sulk_wish * | I'm still angry. I'm also still here. Work it out.
+sulk_wish timid | I'd like to be cross for a little longer, please.
+sulk_wish gruff | Ask me when I'm done being angry. It'll be a while.
+sulk_wish chatty | I have NOTHING to say to you! And I'm going to say it until you're sorry!
+sulk_wish rowdy | Go and hug a cannon!
+sulk_wish cunning,shrewd | Denied. You're a long way in debt with me.
+sulk_wish stern,dutiful | No. We both know why.
+forgiven_wish * | ...I'm still sad about it. But I'm not angry at you any more. Come here.
+forgiven_wish * | I'd rather be sad next to you than angry over there. Come here.
+forgiven_wish * | You do know how to say it when you want to. All right. It's not forgotten, but it's all right.
+forgiven_wish gruff | ...Yeah. I love you too. Doesn't mean I've stopped wanting it.
+forgiven_wish chatty | Fine! I love you too! I'm not DONE talking about it, but I love you too!
+forgiven_wish timid | I love you too. I was so tired of being cross.
 
 # ------------------------------------------------------------------ a date: where to
 ask_sea * | A date? We've got the best seat in the world right here. Stand at the rail with me.

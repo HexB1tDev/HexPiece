@@ -718,3 +718,206 @@
   > (tender) "Any minute now." Every evening. And then the door goes, and it's true, and I get to stop saying it.
 * honest | I hope I'm not hard to explain.
   > (tender) You're impossible to explain. That's not the same. I wouldn't want somebody I could explain to the baker.
+
+# ====================================================================== a child of their own (family/BabyWish)
+
+=== p.wish.her | wish.first, woman | A child of our own |
+> (shy) Sit with me a second? There's something I never told you. I always wanted to be a mother, {player}. And I want you to be the father.
+* family +5 wish=yes | I want that too. Let's have a child.
+  > (tender) You mean it? You're not just being sweet? ...Come here. Come HERE. We're going to have a baby, {player}!
+* honest | I don't know if I'm ready.
+  > (worried) Nobody is. My mother wasn't. But I've watched you carry half the sea on your back. A little one is lighter than that, and you'd have me for the other end. Say yes?
+  ** family +5 wish=yes | With you? Yes.
+     > (glad) Yes! ...Sorry. I'll be calm in a minute. No, I won't. A baby! Ours!
+  ** cold -6 wish=no | No. Not now.
+     > (angry) "Not now." I opened my whole heart and you handed me "not now". Fine. I'm going to go and be very busy somewhere you're not.
+* cold -2 | No. I don't want children.
+  > (angry) Just like that? You didn't even think about it! I'm not asking for a new hat, I'm asking for a family. With you. Look at me and think again. Please.
+  ** sweet +5 wish=yes | You're right. I was scared. Yes.
+     > (tender) You frightened me, you idiot. ...Yes? Really yes? Then lend me your sleeve, because I'm going to cry on it.
+  ** cold -6 wish=no | I said no.
+     > (angry) Then there's nothing left to say. Don't follow me. And don't you dare bring me flowers. ...Bring them tomorrow.
+
+=== p.wish.her.shy | wish.first, woman, shy | A child of our own |
+> (shy) I practised this. Twice. To a barrel. ...I always wanted to be a mother. And when I picture it, the father always has your face. There. That's what I told the barrel.
+* sweet +5 wish=yes | What did the barrel say? Because I say yes.
+  > (tender) It didn't say anything, it's a... Yes? You said yes? Oh. Oh no. I didn't practise this part. Can I just hold on to you for a while?
+* honest | That's a big thing to ask.
+  > (worried) It is. I know it is. But I'm afraid of nearly everything, {player}, and I'm not afraid of this. Not if it's with you. Doesn't that count for something?
+  ** family +5 wish=yes | It counts for everything. Yes.
+     > (tender) I'm not crying. I am. I am crying. But it's the good sort. A little one, {player}. Ours.
+  ** cold -6 wish=no | Not enough. No.
+     > (hurt) Oh. ...I shouldn't have said anything. The barrel was nicer about it. Please just leave me be for a bit.
+* cold -2 | No. I don't want that.
+  > (hurt) You said that so fast. I took a month to be brave enough, and you took one breath. Could you... take another one? Just one more, before you answer?
+  ** sweet +5 wish=yes | ...One more breath. Yes.
+     > (glad) That was the best breath anybody ever took! I'm going to tell the barrel!
+  ** cold -6 wish=no | The answer is still no.
+     > (angry) Then I'm angry with you. I am! I'm not good at it, but I'm doing it! Go away!
+
+=== p.wish.her.loud | wish.first, woman, loud | A child of our own |
+> (glad) Right! I'm just going to say it! I always wanted to be a mother! And I want YOU to be the father! There! It's out! Say something! Why aren't you saying something?!
+* tease +5 wish=yes | You didn't leave me room. Yes!
+  > (glad) YES?! He said YES! Did everybody hear that? HE SAID YES! We're going to have a baby and it's going to be so LOUD!
+* honest | Slow down. I need to think.
+  > (worried) Think? What's there to think about? Small feet! Your eyes, my voice! Alright, your voice. I'd teach it to swim, you'd teach it to be brave. Come ON. Say yes!
+  ** family +5 wish=yes | Your voice. I want it to have your voice. Yes.
+     > (tender) ...Oh, that's not fair. I had a whole speech left and now I can't talk. That's never happened before.
+  ** cold -6 wish=no | I thought. No.
+     > (angry) UNBELIEVABLE! I'm not talking to you! I'm going over THERE to not talk to you, and you'll hear every word of it!
+* cold -2 | No children. Sorry.
+  > (angry) SORRY? You step on someone's foot and you say sorry! This is my whole LIFE, {player}! I've had names picked since I was nine! Take it back! Take it back and say yes!
+  ** sweet +5 wish=yes | I take it back. Tell me the names.
+     > (glad) HA! I knew it! Sit down, there are forty of them, and you're not allowed to laugh at the third one!
+  ** cold -6 wish=no | I'm not taking it back.
+     > (angry) Then go and hug an anchor tonight, because you're not getting one from ME!
+
+=== p.wish.her.gruff | wish.first, woman, gruff | A child of our own |
+> (calm) Listen. I'm saying this once. I always wanted to be a mother. Never met anyone I'd have for the father. Then you turned up. So. There it is.
+* honest +5 wish=yes | Then I'm in. Let's do it.
+  > (tender) ...Good. That's good. I've got something in my eye. Both of them. Don't look at me.
+* tease | Was that a question or an order?
+  > (thinking) A question. I'm no good at asking for things. I've never needed anything I couldn't lift myself. This one takes two. So I'm asking. Will you?
+  ** family +5 wish=yes | It takes two. You've got them.
+     > (tender) Hah. Right. Then I'd better build something with bars on it. For the baby. ...Maybe for you as well.
+  ** cold -6 wish=no | No. I won't.
+     > (angry) Then you should've let me keep my mouth shut. I'll be sharpening something. Loudly.
+* cold -2 | No.
+  > (angry) No? That's it? I say the hardest thing I ever said, and I get one word? I've had longer talks with fish. Try again, and use more of them.
+  ** honest +5 wish=yes | I'm afraid I'd be bad at it. But yes.
+     > (tender) You will be. So will I. We'll be bad at it together until we're not. ...Come here, you.
+  ** cold -6 wish=no | Fine. No, thank you.
+     > (angry) Get out of my sight before I throw something. I mean it. I'm choosing which one.
+
+=== p.wish.her.sly | wish.first, woman, sly | A child of our own |
+> (thinking) I made a list once of everything I'd ever want. I've got all of it now but one. I always wanted to be a mother. And I've decided on the father. Guess who's standing in front of him.
+* tease +5 wish=yes | Lucky man. Tell him yes.
+  > (glad) I will. He'll be thrilled. ...Look at me, I had three clever things ready for this, and I'm just grinning like a fool.
+* honest | You've clearly thought about it. I haven't.
+  > (worried) I have. I did the sums. It costs us sleep, quiet and every nice thing we own. And I'd still pay it twice, because it would be half you. That's the best offer you'll hear today.
+  ** fortune +5 wish=yes | You had me at half me. Deal.
+     > (tender) Deal. Shake on it. No, don't shake on it, come here and do it properly.
+  ** cold -6 wish=no | I'll pass on this one.
+     > (angry) You'll PASS? I'm not selling you a rug! Oh, you'll be paying for that sentence. With interest.
+* cold -2 | Take me off that list.
+  > (hurt) Careful. I'm joking so that my voice doesn't shake, and you just went and answered the joke. So here it is without one: I want this. Badly. With you. Please.
+  ** sweet +5 wish=yes | Without the joke, then: yes.
+     > (tender) ...I hate that you can do that to me. Don't tell anyone. Yes. A baby. Oh, I'm going to spoil it rotten.
+  ** cold -6 wish=no | Without the joke: no.
+     > (angry) Then we're done talking. I'll remember this. You know I do.
+
+=== p.wish.him | wish.first, man | A child of our own |
+> (thinking) Hey. Can I ask you something? I always wanted to be a father. Would you be open to that?
+* family +5 wish=yes | I would. I want that with you.
+  > (glad) Yeah? YEAH? Ha! I had a whole "no pressure" speech ready and I don't need it! Come here! A little one, {player}. Ours.
+* honest | I don't know if I'm ready.
+  > (calm) That's all right. Nobody's chasing us. I just think you'd be wonderful at it, and I'd be there for the hard half. Want to think about it out loud, with me?
+  ** family +5 wish=yes | I've thought. Yes.
+     > (tender) You sure? You're sure. Look at you, you're sure. ...I'm going to go and tell the fish. Then I'm coming straight back.
+  ** honest +0 wish=no | Not yet. Give me time.
+     > (tender) Take it. I'm not going anywhere. I might ask again one day, mind you. I'll bring tea.
+* cold -1 | I don't want children.
+  > (sad) Oh. ...Okay. Can I say one thing, and then I'll leave it? I'd get up at night. Every night. You'd never have to ask. That's all. That's the thing.
+  ** sweet +5 wish=yes | Every night? ...Then yes.
+     > (glad) Every single night! Ask me again when I haven't slept for a week and I'll still say it!
+  ** honest -1 wish=no | It's still no. I'm sorry.
+     > (sad) Don't be. It's you and me, then, and that's a good life. It stings a bit, I won't lie. Give me a little while.
+
+=== p.wish.him.quiet | wish.first, man, shy, gruff | A child of our own |
+> (shy) I carved something. It's a... it's a small boat. For a bath. We don't know anyone with a bath that small. ...I always wanted to be a father. Would you be open to that?
+* sweet +5 wish=yes | It's a lovely boat. It needs a captain. Yes.
+  > (tender) ...Right. Good. I'll carve the captain a hat, then. Give me a moment, I've got sawdust in my eyes.
+* honest | You carved it before you asked me?
+  > (thinking) My hands got ahead of me. They do that. It can sit on the shelf. It's a nice shelf. But if you wanted it to float one day, I'd like that more than I can say.
+  ** family +5 wish=yes | Let's see it float.
+     > (glad) Yeah? ...Yeah. Then I'd better sand the edges. Small hands, you know. Ours. Small hands, and ours.
+  ** honest +0 wish=no | Let it sit on the shelf for now.
+     > (calm) It'll keep. It's good wood. So am I. No hurry.
+* cold -1 | No. Put the boat away.
+  > (sad) All right. ...I'd have been careful with it, you know. With all of it. I'd have been the most careful man you ever saw. I just wanted you to know that before I put it away.
+  ** sweet +5 wish=yes | Wait. Don't put it away.
+     > (tender) No? ...No. All right. I'm leaving it out, then. Right here, where we can both see it.
+  ** honest -1 wish=no | I know you would. It's still no.
+     > (sad) That's fair. Thanks for not laughing at the boat.
+
+=== p.wish.her.again | wish.again, woman | What I asked you |
+> (worried) I know what you said. I tried to stop thinking about it, I really did. But I still want us to have a child, {player}. Has anything changed?
+* family +5 wish=yes | I have. Yes. Let's have a child.
+  > (tender) ...Say it again. Slowly. I want to remember what the light looked like when you said it.
+* honest | I still need time.
+  > (sad) Time for what? The sea won't get any calmer. The Marines won't get any kinder. There's only you and me and whether we're brave. I am. Are you?
+  ** sweet +5 wish=yes | With you I am. Yes.
+     > (glad) Then we're the two bravest fools on the water! Come here!
+  ** cold -5 wish=no | Not brave enough. No.
+     > (angry) At least you were honest. I'm still furious. I can be furious and love you, I'm very good at it. Now go away.
+* cold -2 | It's still no.
+  > (angry) Is it me? Tell me it isn't me. Because if it's the sea you're afraid of, so am I, and I'd STILL do this with you! One more time. Please?
+  ** sweet +5 wish=yes | It was never you. Yes.
+     > (tender) Then why did you make me ask twice, you impossible... never mind. Never mind. You said yes.
+  ** cold -6 wish=no | No. Stop asking me.
+     > (angry) Fine! I'll stop! I'll stop talking altogether, see how you like the quiet!
+
+=== p.wish.him.again | wish.again, man | What I asked you |
+> (calm) I said I might ask again one day. I brought tea. ...Have you thought any more about it? A little one?
+* family +5 wish=yes | I have. Yes.
+  > (glad) You... hold this. Hold the tea. No, put the tea down. YES! Ha! Come here!
+* honest | I'm still thinking.
+  > (calm) Good. That's a better word than the last one. I won't push. I'd just like to be in the room when you decide, that's all.
+  ** sweet +5 wish=yes | You're in the room. Yes.
+     > (tender) ...Well. That's the best tea I ever made, then.
+  ** honest +0 wish=no | Not today.
+     > (tender) Then drink your tea. It's still a nice day.
+* cold -1 | It's still no.
+  > (sad) All right. I had to ask. I'd have wondered. You're sure it isn't only the fear talking? Because I'd carry that part.
+  ** sweet +5 wish=yes | Then carry it. Yes.
+     > (glad) Give it here! All of it! I've got broad shoulders and nothing else to put on them! ...Yes?! You said yes!
+  ** honest -1 wish=no | I'm sure.
+     > (sad) Then that's that. Thanks for telling me straight. Drink it before it gets cold.
+
+=== p.wish.her.late | wish.late, woman | What you promised me |
+> (angry) Days, {player}! DAYS! You looked me in the eyes and you said YES! And then NOTHING! Not a word! Did you mean a single bit of it?!
+* honest +4 wish=yes | I meant it. I'm sorry. No more waiting.
+  > (hurt) ...You'd better. I told my mother, you know. In a LETTER. Come on, then, before I remember how angry I am.
+* tease -2 | I've been busy staying alive.
+  > (angry) Busy! The sea gets you, the Marines get you, every fool with a sword gets you, and I get a "yes" and your back going out of the door! Is this a joke to you?!
+  ** sweet +5 wish=yes | No. You come first now. I swear it.
+     > (tender) ...Don't swear it. Do it. I picked out names. I've been picking out names all by myself like an idiot.
+  ** cold -8 wish=no | Maybe it was.
+     > (angry) Get away from me. I mean it. I don't want to see you, I don't want to hear you, and I'm keeping the blanket.
+* cold -8 wish=no | I changed my mind.
+  > (angry) Then you should have SAID so! Instead of letting me choose names! NAMES, {player}! Go. Just go, before I say something neither of us can take back.
+
+=== p.wish.him.late | wish.late, man | What you promised me |
+> (angry) No. Stop. Look at me. You said yes. I've built half a cradle, and you haven't said one word about it in days. I'm easy about most things. Not this. Did you mean it?
+* honest +4 wish=yes | I meant it. I'm sorry. No more waiting.
+  > (hurt) ...All right. All right. It just got very quiet in that corner with the cradle. Don't let it get quiet again.
+* tease -2 | You built HALF a cradle?
+  > (angry) Don't. Don't make me laugh, I'm angry with you! I stopped at half because I didn't know if I was being a fool! So tell me! Am I?
+  ** sweet +5 wish=yes | No. Finish it. We'll need it.
+     > (tender) ...I'll get the hammer. Tomorrow. Tonight you're not leaving my sight.
+  ** cold -8 wish=no | A bit, yes.
+     > (hurt) Right. Then I know what to do with the wood. Leave me alone for a while, {player}. I mean it.
+* cold -8 wish=no | I changed my mind.
+  > (hurt) Then you let me sand every one of those bars for nothing. You could have told me on the first day. I'd have forgiven the first day.
+
+=== p.wish.mine.her | wish.open, woman | A child of our own | I want us to have a child.
+> (shy) ...You? YOU want to? Say that again, and don't you dare be joking.
+* family +5 wish=yes | I'm not joking. I want a family with you.
+  > (tender) I had a hundred ways planned to ask you that. A hundred! And you just walk up and SAY it. ...Yes. Yes, of course, yes!
+* tease | Or we could get a dog.
+  > (amused) A dog AND a child. That's my last offer, and I'm not moving on it.
+  ** sweet +5 wish=yes | Deal. The child first.
+     > (glad) Ha! I'd have settled for the child and half a dog! Come here!
+  ** plain | Let me start with the dog.
+     > (amused) Coward. Fine. But I heard what you said first, and I'm keeping it.
+
+=== p.wish.mine.him | wish.open, man | A child of our own | I want us to have a child.
+> (glad) Wait. Wait, wait, wait. Did you say what I think you said? Say it again. I want to do this right, I want to be sitting down.
+* family +5 wish=yes | Sit down, then. I want a child with you.
+  > (tender) ...I'm sitting and my knees are still going. Yes. A thousand times yes. I always wanted this. I always wanted it to be you.
+* tease | I said I want more CHOWDER.
+  > (amused) No, you didn't. You've gone all pink. You said it, {player}, I heard you, the gulls heard you!
+  ** sweet +5 wish=yes | Fine. I said it. And I meant it.
+     > (glad) HA! I'm going to be a father! After the chowder. No, before the chowder!
+  ** plain | Chowder first. We'll see about the rest.
+     > (amused) Chowder it is. I'll be over here, not smiling about it at all.

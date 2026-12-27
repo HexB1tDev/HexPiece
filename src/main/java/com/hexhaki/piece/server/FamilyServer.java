@@ -140,6 +140,9 @@ public final class FamilyServer {
             return false;
         }
         CompoundTag mine = family(player);
+        if (!npc.m_20148_().toString().equals(mine.m_128461_("Partner"))) {
+            WishServer.forget(player);
+        }
         mine.m_128359_("Partner", npc.m_20148_().toString());
         mine.m_128359_("PartnerName", name(npc));
         mine.m_128405_("Stage", stage);
@@ -239,6 +242,7 @@ public final class FamilyServer {
         LivingEntity mother = she ? player : npc;
         PieceNetwork.sendTo(player, new S2CScene(S2CScene.NIGHT, player.m_9236_() instanceof ServerLevel level && RestServer.day(level) ? "A while later..." : "Later that night...",
             "Two under one blanket, and one big wish."));
+        WishServer.done(player);
         if (carrying(mother) != null) {
             return;
         }
