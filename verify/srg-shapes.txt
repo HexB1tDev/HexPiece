@@ -336,6 +336,7 @@ m_128728_ (I)Lqr;
 m_128772_ (I)D
 m_128928_ (Ljava/io/DataInput;)Lqr;
 m_129202_ (Ldcb;)Lqr;
+m_129297_ (Ljava/lang/String;)Lri;
 m_129783_ ()Laif;
 m_129785_ ()Ljava/lang/Iterable;
 m_129843_ (Ldyw;)Ljava/nio/file/Path;
@@ -714,6 +715,7 @@ m_41614_ ()Z
 m_41619_ ()Z
 m_41622_ (ILbfz;Ljava/util/function/Consumer;)V
 m_41656_ (Lcfz;Lcfz;)Z
+m_41698_ (Ljava/lang/String;)Lqr;
 m_41712_ (Lqr;)Lcfz;
 m_41720_ ()Lcfu;
 m_41721_ (I)V

@@ -50,7 +50,8 @@ HexPiece is built on HexB1tDev's own HexHaki mod (mod id `hexhaki`) and grows it
 - **A world of islands**: walled towns with harbours of their own, rivers and coasts spread across the sea.
 - **The old world**: 50 ancient places to find on the islands, from mountains carved into faces and the fallen statues of a laughing sun god
   to stranded galleons, dark lighthouses and nameless graves, one great place and one small one an island at most, with a ruined village or two
-  on some, each grown into the land it stands on, named on the screen when it is found, with chests inside.
+  on some, each grown into the land it stands on, named on the screen when it is found, with chests inside. Between them lie small things by the way,
+  and buried chests that a scrap of paper leads to.
 - **Vaults**: three great sealed vaults, opened with relics from other islands, each with three trials on the way down and a stone colossus at
   the bottom.
 - **A pirate's life**: a career of eight ranks, crews, bounties, wanted posters, Marines who hunt whoever breaks the law on an
@@ -379,7 +380,7 @@ the end of a line runs it for them.
 | `/hp fruit give` | A Devil Fruit the world has free; also `remove`, `list` and `free` |
 | `/hp bounty 500`, `/hp hexes 5000` | A bounty, in millions; the purse |
 | `/hp boss kraken`, `/hp event` | A boss or a world event now |
-| `/hp find`, `/hp find skull` | What the old world left near the player, and what becomes of the town; the nearest place of that kind, and the player taken there (`/hp find town`: the next town) |
+| `/hp find`, `/hp find skull` | What the old world left near the player, and what becomes of the town; the nearest place of that kind, and the player taken there (`/hp find town`: the next town; `/hp find small`: a small thing by the way; `/hp find treasure`: one with a chest buried near it) |
 | `/hp heat 60`, `/hp warship`, `/hp shell` | How hot the island is for a player, in percent (0 cools every island); a Marine warship sent for them now; the blockade's guns fire now |
 
 ### 4. Quests
@@ -433,6 +434,16 @@ left overnight with the tables still laid. Each has six houses round a green wit
 one or two of them. They stand well away from the town and from the island's other ancient places, and never on ground a player has built on.
 
 ![The burnt, the shelled, the overgrown and the empty village](docs/images/ruined-villages-2.1.3.png)
+
+**Small things by the way.** Between the great places lie twenty-two kinds of small ones: a rowboat drawn up on rollers, a rusty anchor, a scarecrow, a
+swing under a good branch, a picnic left in a hurry, a sandcastle with its flag still up. An island has about ten, each kind once at most, and those explored
+before get theirs too, only on ground nobody has built on.
+
+**Buried chests.** Some of those things have a chest buried near them. A Scrap of Paper in a barrel elsewhere on the island says where: "Nine paces from the
+rusty anchor, towards the sunrise. Two spades deep." A pace is a block, counted from the middle of the thing, and the earth over a chest was dug up once, in
+the shape of a cross.
+
+![Small things by the way: boats and nets on the beach, a cart, a scarecrow, a swing and more inland](docs/images/small-things-2.1.4.jpg)
 
 **Islands.** Every island has a name, shown on the screen as you reach it. The first to set foot on one puts it on the chart for everyone.
 The **Map** tab of the Captain's Log (`P`) is that chart: drag to move, scroll to zoom, and click an island to read who holds it, how many

@@ -1226,3 +1226,8 @@ M net/minecraft/server/level/ChunkMap m_223454_ (Lnet/minecraft/world/level/Chun
 M net/minecraft/world/level/biome/Biome m_198904_ (Lnet/minecraft/core/BlockPos;)Z   # [srg] coldEnoughToSnow: joined.tsrg "cnk b (Lgu;)Z -> m_198904_"
 M net/minecraft/world/level/chunk/ChunkGenerator m_62218_ ()Lnet/minecraft/world/level/biome/BiomeSource;   # [srg] getBiomeSource: joined.tsrg "ddy c ()Lcno; -> m_62218_"
 M net/minecraft/world/level/storage/DimensionDataStorage m_78151_ ()V   # [srg] save: joined.tsrg "dyu a ()V -> m_78151_"
+
+# --- 2.1.4: the scrap of paper (server/WaysideServer) ------------------------------------------------------------------------------------
+C net/minecraft/nbt/StringTag   # [srg] StringTag, a Tag: client mappings "net.minecraft.nbt.StringTag -> ri:"
+M net/minecraft/nbt/StringTag m_129297_ (Ljava/lang/String;)Lnet/minecraft/nbt/StringTag;   # [srg] valueOf: joined.tsrg "ri a (Ljava/lang/String;)Lri; -> m_129297_"
+M net/minecraft/world/item/ItemStack m_41698_ (Ljava/lang/String;)Lnet/minecraft/nbt/CompoundTag;   # [srg] getOrCreateTagElement: joined.tsrg "cfz a (Ljava/lang/String;)Lqr; -> m_41698_"

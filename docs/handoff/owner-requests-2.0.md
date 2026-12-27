@@ -82,6 +82,9 @@ Done:
   turned on): VaultServer.solve and solves do every puzzle of the vaults within 48 blocks, one after another (VaultState.solve, Hints.next); no quest counts them. No light may
   show the way in a trial: "I dont want that".
 
+- 1 (2.1.4). The tiny things and the buried chests: wayside/Wayside (22 kinds, no more than 11 x 11 x 10), wayside/Waysides (where they lie, which has a chest near it and whose barrel keeps
+  the paper about it; a plan of its own, so no find moves), wayside/Placing (set on the land; refused where a hand has built, a tree or water is), server/WaysideServer (one at a time, 36 to
+  170 blocks off and out of sight, after the island's finds and its town are settled). /hp find small, /hp find treasure. Tests: WaysideTests. Pictures: tools/preview/ruin/WaySheet.
 - 2 (2.1.3). The ruined villages: ruin/Hamlet, four ends (FIRE, GUNS, FOREST, LEFT) of six town houses round a green; ruin/Find's four last ones (Size.HAMLET); ruin/OldWorld.hamlets gives
   an island none, one or two beside its other finds, by a lot of its own, so that no other find moves; RuinServer.ruined asks once for the islands worked out before. ruin/Woods.sweep takes
   away what a wall cut off a tree's crown on new land. Tests: RuinTests. Pictures: tools/preview/ruin.

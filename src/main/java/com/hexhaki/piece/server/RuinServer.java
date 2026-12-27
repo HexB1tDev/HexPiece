@@ -298,6 +298,16 @@ public final class RuinServer {
     private RuinServer() {
     }
 
+    /** The lands ({x0, z0, x1, z1}) of all that stands on {@code island} or is to; null while that is not settled yet. */
+    static List<int[]> lands(ServerLevel level, long island) {
+        Saved saved = saved(level);
+        List<OldWorld.Site> sites = saved.islands.get(island);
+        if (sites == null || !saved.hamlets.contains(island) || !saved.thin.contains(island) || MOVED.stream().anyMatch(m -> m.island == island)) {
+            return null;
+        }
+        return sites.stream().filter(s -> s.state != OldWorld.NEVER).map(s -> new int[] {s.x0, s.z0, s.x1, s.z1}).toList();
+    }
+
     private static Saved saved(ServerLevel any) {
         return any.m_7654_().m_129783_().m_8895_().m_164861_(Saved::load, Saved::new, DATA);
     }

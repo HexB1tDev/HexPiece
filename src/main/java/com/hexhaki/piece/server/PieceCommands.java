@@ -271,6 +271,8 @@ public final class PieceCommands {
             TownWorks.go(context.getSource().m_81375_());
             return 1;
         }));
+        find.then(Commands.m_82127_("small").executes(context -> WaysideServer.go(context.getSource().m_81375_(), false)));
+        find.then(Commands.m_82127_("treasure").executes(context -> WaysideServer.go(context.getSource().m_81375_(), true)));
         for (com.hexhaki.piece.ruin.Find one : com.hexhaki.piece.ruin.Find.values()) {
             find.then(Commands.m_82127_(one.key()).executes(context -> {
                 RuinServer.go(context.getSource().m_81375_(), one);
@@ -306,7 +308,7 @@ public final class PieceCommands {
         {"/hp hexes 5000", "the purse"},
         {"/hp boss kraken", "a boss before you \u00a77(dragon, or a warlord's name, then here or go; kraken ground marks its place)"},
         {"/hp event", "a world event now \u00a77(or one by its name, stop, rage)"},
-        {"/hp find", "what the old world left near you, and the town \u00a77(or find skull, find town: taken to the nearest one)"},
+        {"/hp find", "what the old world left near you, and the town \u00a77(or find skull, find town, find small, find treasure: taken to the nearest one)"},
         {"/hp island claim", "this island is yours \u00a77(or free)"},
         {"/hp reset", "the start menu again \u00a77(also: kibble, ship forget)"},
     };
