@@ -1,6 +1,6 @@
 #!/bin/bash
 # moves.sh SHOTS MOVE OUT/ WxH FROM-TO:STEP: a fruit's move whole, frame by frame, after quick.sh. SHOTS: IceShots (partisan, ball, pheasant,
-# age, glove, road), QuakeShots (tap, kaishin, shima, kabutowari, gekishin, split, tsunami, ultimate), LavaShots (tap, funka, meigo, ryusei, hound, erupt, flow), FlameShots (fist,
+# age, glove, road), QuakeShots (tap, kaishin, shima, kabutowari, gekishin, split, tsunami, ultimate), LavaShots (tap, funka, meigo, ownmeigo, ryusei, hound, erupt, flow), FlameShots (fist,
 # flies, ace, lances, sun, body),
 # PhotonShots (tap, beam, spread, mirror, send, field, fold, snap, held, ownbeam, ownspread, ownmirror, ownsnap), MagnetShots (saws, lob, field, crush, punch, grab, boots, punk, burst …), ToriShots (bullets, flames, chain, rush, twister, sun, pool, ownflames, ownchain, regen), DinoShots (shift, grow, bites, combo, calibur, roar, crush, twin, quake, stampede), CatShots (shigan, rankyaku, soru, tekkai, kamie, cross, shift, barrage, rake, pounce, wheel, guard, king, awaken, six, pistol, sonic, drive), GiraffeShots (shigan, rankyaku, soru, onetwo, grow, shrink, punches, bigan, cannon, sweep, sky, axe, dive), CookShots (convert, sweep, meal, feast, own, dome), WillShots (<will>_hold, _let, _tap, _face, _eyes); the rest by tools/preview/MoveScene.
 . "$(dirname "$0")/env.sh"; cd "$R"; P=$W/awe; mkdir -p $P; C=$1; shift

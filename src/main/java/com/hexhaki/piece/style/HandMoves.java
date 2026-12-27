@@ -37,6 +37,9 @@ public final class HandMoves {
     /** 6.1.6, the Ice Glove: the fist drawn back while the gauntlet forms (to tick 4), driven forward to the blow (6), held, back. */
     static final double[][] GLOVE = {{0, 0, 0, 0, 0, 0, 0}, {4, 0.14, 0.04, 0.1, -7, -14, -12}, {6, -0.22, 0.1, -0.44, 8, 14, 0},
         {10, -0.2, 0.09, -0.41, 7, 12, 0}, {18, 0, 0, 0, 0, 0, 0}};
+    /** Meigo: the arm driven in to the shoulder (tick 2), shaking there while they hang on it, kicked up by the burst (10), back. */
+    static final double[][] MEIGO = {{0, 0.12, 0.03, 0.08, -7, -12, -10}, {2, -0.24, 0.12, -0.46, 8, 15, 0}, {4, -0.21, 0.1, -0.42, 7, 13, 3}, {6, -0.24, 0.12, -0.46, 8, 15, -3},
+        {8, -0.21, 0.1, -0.43, 7, 13, 3}, {10, -0.24, 0.12, -0.47, 8, 15, 0}, {12, -0.02, 0.2, -0.1, 24, -4, -8}, {20, 0, 0, 0, 0, 0, 0}};
     static final double[][] SIDE = {{0, 0, 0, 0, 0, 0, 0}, {2, -0.08, 0.03, -0.08, 0, 10, 0}, {4, 0.26, 0.06, -0.04, 0, -38, -24}};
     static final double[][] SIDE_QUICK = {{0, 0, 0, 0, 0, 0, 0}, {2, -0.08, 0.03, -0.08, 0, 10, 0}, {4, 0.28, 0.02, -0.04, -4, -40, -26},
         {8, 0.26, 0.02, -0.04, -4, -38, -24}, {16, 0, 0, 0, 0, 0, 0}};
@@ -659,7 +662,7 @@ public final class HandMoves {
             case "gura_ult_drop" -> new Move(ULT_DROP, 0);
             // the Magma fruit
             case "magu_meigo_wind" -> new Move(COCKED, 0.3);
-            case "magu_meigo" -> new Move(BIG, 0);
+            case "magu_meigo" -> new Move(MEIGO, 0);
             case "magu_sky_end" -> new Move(UP_END, 0);
             case "magu_hound" -> new Move(THROW, 0);
             case "magu_melt" -> new Move(MELT, 0);

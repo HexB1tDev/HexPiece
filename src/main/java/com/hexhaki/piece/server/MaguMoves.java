@@ -15,7 +15,9 @@ import com.hexhaki.fruit.FruitServer;
 import com.hexhaki.fx.Impact;
 import com.hexhaki.gameplay.HakiServerController;
 import com.hexhaki.piece.fleet.Hulls;
+import com.hexhaki.piece.boss.BossGuard;
 import com.hexhaki.piece.magu.MaguSounds;
+import com.hexhaki.piece.magu.MeigoArt;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CUoFx;
 import java.util.ArrayList;
@@ -72,10 +74,14 @@ public final class MaguMoves {
     public static final int FLOW = 110;
     /** Meigo's lunge (user): x, y, z where the feet arrive, a where they left, id whom it follows, ticks it takes, bx the hold after. */
     public static final int DASH = 111;
-    /** Meigo's fist through them: x, y, z the struck middle, a the fist's way, size its strength, id its seed. */
+    /** Meigo's fist through them (user): x, y, z the struck middle, a the fist's way, size its strength, ticks until it bursts, id its seed. */
     public static final int PIERCE = 112;
     /** A bare hand burned on the magma body: x, y, z. */
     public static final int TOUCH = 113;
+    /** Meigo's arm turning to magma (user), id its seed; {@code size} under 0: it is an arm again at once. */
+    public static final int ARM = 114;
+    /** Meigo's fist bursting: x, y, z, a the way it was thrown, size its radius, id its seed. */
+    public static final int BLAST = 115;
 
     // ---- numbers
     /** Dai Funka: a tap shorter than this (ticks), a full charge, the small fist's and the giant fist's speeds (blocks a tick), reach. */
@@ -84,9 +90,10 @@ public final class MaguMoves {
     static final double SHOT_SPEED = 2.4;
     static final double GIANT_SPEED = 1.7;
     static final double FUNKA_RANGE = 40.0;
-    /** Meigo: its reach, the lunge's speed (blocks a tick). */
+    /** Meigo: its reach, the lunge's speed (blocks a tick), the burst's radius. */
     static final double MEIGO_RANGE = 16.0;
     static final double MEIGO_SPEED = 2.6;
+    static final double MEIGO_BLAST = 3.6;
     /**
      * Ryusei Kazan: the first fist up this many ticks after X, then one every {@link #THROW_EVERY}, at most {@link #THROWS_MOST};
      * let go by {@link #RAIN_HOLD_MOST} ticks at the latest; one falls every {@link #FALL_EVERY} ticks after; their fall, where, how wide.
@@ -433,15 +440,28 @@ public final class MaguMoves {
     // ------------------------------------------------------------------------------------------------------ Z: Meigo
 
     /**
-     * Meigo (refs 00, 16, 44): a lunge to just in front of the one looked at (the player's own client carries the body, client/magu/MaguFx)
-     * and the magma fist driven straight through them: an impact frame, the magma bursting out of their back, burned for 10 seconds,
-     * thrown and knocked down. No one there: the lunge goes 8 blocks where he looks and the fist stabs the air.
+     * Meigo (refs 00, 14, 16, 44): the arm turns to magma from the shoulder down ({@link MeigoArt#WIND}), a lunge to just in front of the one
+     * looked at (the player's own client carries the body, client/magu/MaguFx) and the fist driven straight through them. They hang on the arm
+     * while the magma runs down it ({@link MeigoArt#HOLD}; a boss is not held), then the fist bursts out of their back: they are thrown far and
+     * knocked down, whoever stands behind them is caught in it. No one there: the lunge goes 8 blocks where he looks and the fist bursts in the air.
      */
     static void meigo(ServerPlayer player, State s, long now) {
         if (!ready(player, MaguKit.MEIGO)) {
             return;
         }
         cool(player, MaguKit.MEIGO, 140);
+        s.busyUntil = now + MeigoArt.WIND + 1;
+        fx(player, ARM, ++seeds, player.m_20182_(), Vec3.f_82478_, 0, 0, 0, 0, 0);
+        animate(player, "magu_meigo_wind");
+        sound(player, player.m_20182_(), MaguSounds.SIZZLE, 1.2F, 0.75F);
+        later(player, MeigoArt.WIND, () -> {
+            if (STATES.get(player.m_20148_()) == s) {
+                lunge(player, s);
+            }
+        });
+    }
+
+    private static void lunge(ServerPlayer player, State s) {
         LivingEntity target = PikaMoves.aimed(player, MEIGO_RANGE, 0.06);
         Vec3 from = player.m_20182_();
         Vec3 way;
@@ -457,43 +477,96 @@ public final class MaguMoves {
             to = PikaMoves.room(player, from, from.m_82549_(way.m_82490_(8.0)));
         }
         int ticks = Math.max(2, (int) Math.ceil(to.m_82554_(from) / MEIGO_SPEED));
-        int hold = 6;
-        s.moveUntil = now + ticks + hold;
-        s.busyUntil = now + ticks + hold + 2;
+        int hold = MeigoArt.HOLD + 4;
+        s.moveUntil = now(player) + ticks + hold;
+        s.busyUntil = s.moveUntil + 2;
         player.f_19789_ = 0.0F;
         fx(player, DASH, target != null ? target.m_19879_() : -1, to, from, hold, 0, 0, 0, ticks);
-        animate(player, "magu_meigo_wind");
-        sound(player, from, MaguSounds.WHOOSH, 1.2F, 0.9F);
+        sound(player, from, MaguSounds.WHOOSH, 1.3F, 0.8F);
         Vec3 aim = way;
         later(player, ticks - 1, () -> animate(player, "magu_meigo"));
         later(player, ticks, () -> {
-            ServerLevel level = (ServerLevel) player.m_9236_();
-            if (target != null && target.m_6084_()) {
-                Vec3 struck = StyleCombat.middle(target);
-                if (burn(player, target, 13.0F, aim.m_82490_(2.6).m_82520_(0, 0.5, 0), true, 10)) {
-                    PieceNetwork.around(player, new com.hexhaki.piece.network.S2CClash(++frames, struck.f_82479_, struck.f_82480_, struck.f_82481_,
-                        (float) aim.f_82479_, (float) aim.f_82481_, 2.0F, 0, 0, player.m_19879_(), target.m_19879_(), 0));
-                    GuraMoves.downOnLanding(level, target, 80);
-                }
-                fx(player, PIERCE, ++seeds, struck, aim, 0, 0, 0, 1.0, 0);
-                ShipStrikes.line(player, struck, struck.m_82549_(aim.m_82490_(4.0)), 1.4, 13.0F); // through a hull
-                for (LivingEntity body : along(player, struck, struck.m_82549_(aim.m_82490_(4.0)), 1.4)) {
-                    if (body != target) {
-                        burn(player, body, 5.0F, aim.m_82490_(1.2).m_82520_(0, 0.3, 0), false, 5);
-                    }
-                }
-                Impact.quake(level, struck, 24.0, 0.7F, 12);
-                sound(player, struck, MaguSounds.BURST, 1.6F, 0.85F);
-            } else {
-                Vec3 ahead = fist(player).m_82549_(aim.m_82490_(0.8));
-                fx(player, PIERCE, ++seeds, ahead, aim, 0, 0, 0, 0.7, 0);
-                ShipStrikes.line(player, ahead, ahead.m_82549_(aim.m_82490_(3.0)), 1.2, 7.0F); // into a hull
-                for (LivingEntity body : along(player, ahead, ahead.m_82549_(aim.m_82490_(3.0)), 1.2)) {
-                    burn(player, body, 7.0F, aim.m_82490_(1.4).m_82520_(0, 0.3, 0), true, 6);
-                }
-                sound(player, ahead, MaguSounds.BURST, 1.2F, 1.0F);
+            if (STATES.get(player.m_20148_()) == s) {
+                through(player, s, target, aim);
             }
         });
+    }
+
+    /** The fist through them: struck, held, and at the end of it the burst. */
+    private static void through(ServerPlayer player, State s, LivingEntity target, Vec3 aim) {
+        ServerLevel level = (ServerLevel) player.m_9236_();
+        boolean met = target != null && target.m_6084_() && target.m_9236_() == level && target.m_20280_(player) < 25.0;
+        Vec3 struck = met ? StyleCombat.middle(target) : fist(player).m_82549_(aim.m_82490_(0.4));
+        boolean held = false;
+        if (met) {
+            target.m_20254_(10);
+            if (hurt(player, target, 5.0F)) {
+                held = !BossGuard.immovable(target);
+                PieceNetwork.around(player, new com.hexhaki.piece.network.S2CClash(++frames, struck.f_82479_, struck.f_82480_, struck.f_82481_,
+                    (float) aim.f_82479_, (float) aim.f_82481_, 2.0F, 0, 0, player.m_19879_(), target.m_19879_(), 0));
+            }
+        }
+        fx(player, PIERCE, ++seeds, struck, aim, 0, 0, 0, met ? 1.0 : 0.6, MeigoArt.HOLD);
+        ShipStrikes.line(player, struck, struck.m_82549_(aim.m_82490_(2.0)), 1.2, 6.0F); // through a hull
+        for (LivingEntity body : along(player, struck, struck.m_82549_(aim.m_82490_(2.0)), 1.0)) {
+            if (body != target) {
+                burn(player, body, 4.0F, aim.m_82490_(0.6), false, 5);
+            }
+        }
+        Impact.quake(level, struck, 20.0, 0.5F, 8);
+        sound(player, struck, MaguSounds.BURST, 1.5F, 0.85F);
+        sound(player, struck, MaguSounds.SIZZLE, 1.2F, 0.7F);
+        Vec3 spot = met ? target.m_20182_().m_82520_(0.0, 0.3, 0.0) : struck;
+        boolean hangs = held;
+        LIVE.add(new UoMoves.Live() {
+            int age;
+
+            @Override
+            public boolean tick(long t) {
+                this.age++;
+                boolean there = met && target.m_6084_() && target.m_9236_() == level;
+                if (this.age < MeigoArt.HOLD && player.m_6084_()) {
+                    if (there && hangs) { // hanging on the arm
+                        Vec3 want = spot.m_82546_(target.m_20182_());
+                        target.m_20334_(want.f_82479_ * 0.5, want.f_82480_ * 0.5 + 0.04, want.f_82481_ * 0.5);
+                        target.f_19864_ = true;
+                        target.f_19789_ = 0.0F;
+                    }
+                    return false;
+                }
+                if (player.m_6084_()) {
+                    Vec3 at = struck.m_82549_(aim.m_82490_(MeigoArt.THROUGH));
+                    bursts(player, level, there && target.m_20182_().m_82557_(spot) < 9.0 ? target : null, at, aim);
+                }
+                return true;
+            }
+
+            @Override
+            public ServerLevel level() {
+                return level;
+            }
+        });
+    }
+
+    /** The fist bursting out of {@code target}'s back at {@code at}: they are thrown on along {@code aim}, everybody else away from it. */
+    private static void bursts(ServerPlayer player, ServerLevel level, LivingEntity target, Vec3 at, Vec3 aim) {
+        fx(player, BLAST, ++seeds, at, aim, 0, 0, 0, MEIGO_BLAST, 0);
+        ConquerorAura.exploded(player, level, at, MEIGO_BLAST);
+        ShipStrikes.sphere(player, at, MEIGO_BLAST, 8.0F);
+        if (target != null && burn(player, target, 9.0F, aim.m_82490_(2.8).m_82520_(0, 0.6, 0), true, 10)) {
+            GuraMoves.downOnLanding(level, target, 80);
+        }
+        for (LivingEntity body : PikaMoves.foes(player, at.m_82549_(aim.m_82490_(1.0)), MEIGO_BLAST)) {
+            if (body == target) {
+                continue;
+            }
+            Vec3 away = StyleCombat.middle(body).m_82546_(at);
+            double near = Math.max(0.4, 1.0 - away.m_82553_() / (MEIGO_BLAST + 1.5));
+            away = away.m_82556_() < 1.0E-6 ? aim : away.m_82541_();
+            burn(player, body, (float) (8.0 * near), away.m_82549_(aim).m_82490_(1.3 * near).m_82520_(0, 0.4, 0), true, 6);
+        }
+        Impact.quake(level, at, 30.0, 0.9F, 14);
+        sound(player, at, MaguSounds.BLAST, 1.9F, 1.12F);
     }
 
     // ------------------------------------------------------------------------------------------------------ X: Ryusei Kazan
@@ -844,6 +917,7 @@ public final class MaguMoves {
         if (s.chargeSince >= 0) {
             fx(player, SWELL_OFF, 0);
         }
+        fx(player, ARM, 0, player.m_20182_(), Vec3.f_82478_, 0, 0, 0, -1, 0);
     }
 
     static void clear() {

@@ -313,7 +313,8 @@ public final class DragonTests {
             count[0] = 0;
             com.hexhaki.piece.magu.MaguArt.hound(sink, 0, 0.4, 6.0 + age * 0.4, 0, -0.2, 1, com.hexhaki.piece.server.MaguMoves.HOUND_SCALE, age, 11);
             com.hexhaki.piece.magu.MaguArt.stream(sink, stream, 14, age, 6);
-            com.hexhaki.piece.magu.MaguArt.pierce(sink, 0, -0.4, 3.0, 0, 0, 1, 1.0, age % 16, 8);
+            com.hexhaki.piece.magu.MeigoArt.pierce(sink, 0, -0.4, 3.0, 0, 0, 1, 1.0, age % 18, -1.6, 8);
+            com.hexhaki.piece.magu.MeigoArt.arm(sink, 0.3, -0.3, 1.0, 0.3, -0.5, 1.4, 0, -0.4, 4.0, 1.0, 1.0, 0.6, 0.7, 1.0, age, 8);
             check(count[0], finite[0], "the hound, the stream and Meigo", age);
             // Bakuretsu Kazan: the boiling ground round the eye and the six geysers alive at once (one every 5 ticks, 28 ticks each)
             count[0] = 0;

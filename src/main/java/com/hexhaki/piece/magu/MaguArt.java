@@ -45,7 +45,7 @@ public final class MaguArt {
         return t * t * (3.0 - 2.0 * t);
     }
 
-    private static double rand(int seed, int i) {
+    static double rand(int seed, int i) {
         return FireMesh.rand(seed, i);
     }
 
@@ -69,7 +69,7 @@ public final class MaguArt {
     /** The frame something solid is built in: its middle, ahead, up and right (unit), its scale. */
     private static final double[] F = new double[13];
 
-    private static void frame(double x, double y, double z, double ux, double uy, double uz, double scale) {
+    static void frame(double x, double y, double z, double ux, double uy, double uz, double scale) {
         // right is level whichever way it looks; looking straight up or down, it is the world's x
         double rx = -uz;
         double rz = ux;
@@ -118,7 +118,7 @@ public final class MaguArt {
      * A block of magma in the frame, its middle at ({@code a}, {@code u}, {@code r}), its halves {@code ha}, {@code hu}, {@code hr}, its edges
      * cut off by {@code cut}: the cut edges glow (the seams between fingers and knuckles), the crust on its faces is cracked into plates.
      */
-    private static void block(FireMesh.Sink sink, double a, double u, double r, double ha, double hu, double hr, double cut, double heat, double crust, int seed) {
+    static void block(FireMesh.Sink sink, double a, double u, double r, double ha, double hu, double hr, double cut, double heat, double crust, int seed) {
         MID[0] = a;
         MID[1] = u;
         MID[2] = r;
@@ -1343,84 +1343,6 @@ public final class MaguArt {
             wisp(sink, WAY[0], WAY[1] + 0.9 - 0.2 * k, WAY[2], -WAY[3] * 0.78, 0.62, -WAY[4] * 0.78, 2.6, 1.2, 0.55, time, seed + 60 + k);
         }
     }
-
-    public static final double PIERCE_LIFE = 16.0;
-
-    /**
-     * Meigo's fist through them: an arm of magma driven out of their back along ({@code ux}, {@code uy}, {@code uz}) (unit) from ({@code x},
-     * {@code y}, {@code z}), its fist closed at the end of it, magma splashed out ahead in a cone; then it is drawn back into the fist it came from.
-     */
-    public static void pierce(FireMesh.Sink sink, double x, double y, double z, double ux, double uy, double uz, double strength, double age, int seed) {
-        if (age < 0.0 || age > PIERCE_LIFE) {
-            return;
-        }
-        double back = smooth((age - 7.0) / 6.0);
-        double out = 2.3 * strength * ease(age / 2.5) * (1.0 - back) - 0.8 * back;
-        double melts = clamp((age - 7.0) / (PIERCE_LIFE - 7.0));
-        double solid = 1.0 - smooth((age - 10.0) / 4.0);
-        if (age < 6.0) {
-            double u = age / 6.0;
-            FireMesh.shell(sink, x + ux * 0.4, y + uy * 0.4, z + uz * 0.4, strength * (0.7 + 0.9 * u), 0xFFD98A, 0.8 * (1.0 - u), 0.0);
-            FireMesh.ring(sink, x + ux * 0.4, y + uy * 0.4, z + uz * 0.4, ux, uy, uz, strength * (0.4 + 1.7 * ease(u)), 0.16 * strength, 0.12 * strength, 0xFFC46A,
-                0.85 * (1.0 - u));
-        }
-        double[] a = RA;
-        double[] b = RB;
-        int[] ca = KA;
-        int[] cb = KB;
-        int n = 5;
-        for (int i = 0; i <= n; i++) {
-            double s = (double) i / n;
-            double d = -0.85 + (out + 0.6) * s;
-            double r = strength * (0.24 + 0.07 * FireMesh.noise(s * 3.0 - age * 0.3, 0.5, 0.5, seed) + 0.1 * s) * solid * (1.0 - 0.3 * melts * rand(seed, 50 + i));
-            hoop(x + ux * d, y + uy * d, z + uz * d, ux, uy, uz, r, 0.95 - 0.3 * melts - 0.14 * rand(seed, 60 + i), 1.0, b, cb);
-            if (i > 0) {
-                skin(sink, a, ca, b, cb);
-            }
-            double[] ring = a;
-            a = b;
-            b = ring;
-            int[] shade = ca;
-            ca = cb;
-            cb = shade;
-        }
-        if (solid > 0.1) {
-            hand(sink, x + ux * out, y + uy * out, z + uz * out, ux, uy, uz, 0.56 * strength * (0.4 + 0.6 * solid), 0.66 - 0.2 * melts, seed);
-        }
-        FireMesh.basis(ux, uy, uz, B);
-        double floor = y - 1.4;
-        for (int k = 0; k < 8; k++) {
-            int s = seed * 5 + k;
-            double w = TURN * (k + 0.6 * rand(s, 1)) / 8.0;
-            double wide = 0.1 + 0.14 * rand(s, 2);
-            double speed = (0.3 + 0.26 * rand(s, 3)) * strength;
-            double cx = B[0] * Math.cos(w) + B[3] * Math.sin(w);
-            double cy = B[1] * Math.cos(w) + B[4] * Math.sin(w);
-            double cz = B[2] * Math.cos(w) + B[5] * Math.sin(w);
-            gush(sink, x + ux * 0.3, y + uy * 0.3, z + uz * 0.3, ux * speed + cx * wide, uy * speed + cy * wide + 0.12, uz * speed + cz * wide, 0.13 * strength, 3.0, age, floor,
-                s);
-        }
-        for (int k = 0; k < 4 && age < 10.0; k++) {
-            double w = TURN * (k + rand(seed, 70 + k)) / 4.0;
-            double sx = ux + (B[0] * Math.cos(w) + B[3] * Math.sin(w)) * 0.5;
-            double sy = uy + (B[1] * Math.cos(w) + B[4] * Math.sin(w)) * 0.5;
-            double sz = uz + (B[2] * Math.cos(w) + B[5] * Math.sin(w)) * 0.5;
-            double sl = Math.sqrt(sx * sx + sy * sy + sz * sz);
-            flame(sink, x + ux * 0.4, y + uy * 0.4, z + uz * 0.4, sx / sl, sy / sl, sz / sl, strength * 2.2 * ease(age / 3.0), strength * 0.7, 0.9 * (1.0 - age / 10.0), age * 2.0,
-                seed + 80 + k);
-        }
-        // the arm drips as it is drawn back
-        for (int k = 0; k < 5; k++) {
-            double d = -0.6 + 0.55 * k;
-            if (d < 2.3 * strength) {
-                gush(sink, x + ux * d, y + uy * d - 0.2, z + uz * d, 0.0, 0.0, 0.0, 0.07 * strength, 3.0, age - 5.0 - rand(seed, 90 + k) * 3.0, floor, seed + 31 + k);
-            }
-        }
-        embers(sink, x + ux * out * 0.6, y, z + uz * out * 0.6, 1.7 * strength, 1.4, 12, age, PIERCE_LIFE, seed);
-        wisp(sink, x + ux * out * 0.5, y + 0.3, z + uz * out * 0.5, 0.1, 0.99, 0.1, 1.8, 0.8, 0.45 * Math.sin(Math.PI * age / PIERCE_LIFE), age, seed + 90);
-    }
-
-    static final double[] B = new double[6];
 
     /** How big the gathering fist has grown after {@code age} ticks (blocks from its middle to its knuckles). */
     public static double swollen(double age) {

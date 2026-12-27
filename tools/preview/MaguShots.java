@@ -50,7 +50,7 @@ public final class MaguShots {
                 }
                 MaguArt.stream(sink, pts, 12, a, 6);
             }
-            case "mpierce" -> MaguArt.pierce(sink, -ex, 1.1 - ey, 5.0 - ez, 0, 0, 1, 1.0, a, 8);
+            case "mpierce" -> com.hexhaki.piece.magu.MeigoArt.pierce(sink, -ex, 1.1 - ey, 5.0 - ez, 0, 0, 1, 1.0, a, -ey, 8);
             case "mswell" -> MaguArt.swell(sink, 0.35 - ex, 1.35 - ey, 0.8 - ez, 0, 0, 1, MaguArt.swollen(a), a, 3);
             case "mfp" -> {
                 double[] v = com.hexhaki.piece.pika.LightArt.firstPersonFingertip(-0.05);

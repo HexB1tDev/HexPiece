@@ -16,6 +16,7 @@ import com.hexhaki.piece.client.fx.PieceFx;
 import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.magu.MaguArt;
 import com.hexhaki.piece.magu.MaguSounds;
+import com.hexhaki.piece.magu.MeigoArt;
 import com.hexhaki.piece.network.S2CUoFx;
 import com.hexhaki.piece.server.MaguMoves;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -100,10 +101,45 @@ public final class MaguFx {
         }
     }
 
+    /** Meigo's arm (magu/MeigoArt): since when, its seed; once it has struck: when, where, which way. */
+    static final class Arm {
+        final long born = clock;
+        final int seed;
+        long struckAt = -1;
+        Vec3 struck;
+        Vec3 way;
+        double strength;
+
+        Arm(int seed) {
+            this.seed = seed;
+        }
+
+        double age(float partial) {
+            return clock - this.born + partial;
+        }
+
+        /** Ticks since the blow, under 0 before it. */
+        double since(float partial) {
+            return this.struckAt < 0 ? -1.0 : clock - this.struckAt + partial;
+        }
+
+        boolean over() {
+            return this.struckAt < 0 ? clock - this.born > 40 : clock - this.struckAt > MeigoArt.HOLD + MeigoArt.COOL;
+        }
+
+        /** How much of its fire still burns: put out by the burst. */
+        double lit(float partial) {
+            double since = this.since(partial);
+            return since <= MeigoArt.HOLD ? 1.0 : Math.max(0.0, 1.0 - (since - MeigoArt.HOLD) / 4.0);
+        }
+    }
+
     static final int MOST_SPOTS = 64;
     private static final List<Spot> SPOTS = new ArrayList<>();
     private static final List<Hound> HOUNDS = new ArrayList<>();
     static final Map<Integer, Long> SWELLS = new HashMap<>();
+    /** Whose arm is Meigo's magma. */
+    static final Map<Integer, Arm> ARMS = new HashMap<>();
     static final Map<Integer, Stream> STREAMS = new HashMap<>();
     static final double FAR = 160.0;
 
@@ -121,11 +157,15 @@ public final class MaguFx {
 
     /** For client/HandPass: whether {@code id} has a swelling fist to draw on the first-person fist. */
     public static boolean handWanted(int id) {
-        return SWELLS.containsKey(id);
+        return SWELLS.containsKey(id) || ARMS.containsKey(id);
     }
 
-    /** For client/HandPass: one's own swelling fist of magma, in the hand's pass, on the fist (small: it sits close to the eye). */
+    /** For client/HandPass: one's own swelling fist of magma, or Meigo's arm, in the hand's pass, on the fist (small: it sits close to the eye). */
     public static void handPass(FireMesh.Sink sink, int id, float partial) {
+        Arm arm = ARMS.get(id);
+        if (arm != null) {
+            ownArm(sink, arm.age(partial), arm.since(partial), arm.lit(partial), clock + partial, arm.seed);
+        }
         Long since = SWELLS.get(id);
         if (since == null) {
             return;
@@ -133,6 +173,13 @@ public final class MaguFx {
         double age = clock - since + partial;
         double[] v = com.hexhaki.piece.pika.LightArt.firstPersonFingertip(-0.05);
         MaguArt.swell(sink, v[0], v[1], v[2], 0.0, 0.0, -1.0, 0.16 + 0.06 * Math.min(1.0, age / 40.0), age, id);
+    }
+
+    /** Meigo's arm on the game's own first-person hand (the hand's space): crusted from the elbow to the fist. */
+    public static void ownArm(FireMesh.Sink sink, double age, double since, double lit, double time, int seed) {
+        double[] v = com.hexhaki.piece.pika.LightArt.firstPersonFingertip(-0.02);
+        double[] back = com.hexhaki.piece.pika.LightArt.firstPersonFingertip(-0.95);
+        MeigoArt.arm(sink, back[0], back[1], back[2], (back[0] + v[0]) * 0.5, (back[1] + v[1]) * 0.5, (back[2] + v[2]) * 0.5, v[0], v[1], v[2], MeigoArt.grown(age, since), 0.72, 0.44 * MeigoArt.size(Math.min(since, 2.0)), MeigoArt.hot(since), lit, time, seed);
     }
 
     static boolean self(int id) {
@@ -159,8 +206,23 @@ public final class MaguFx {
                 }
                 add(new Spot(m.kind(), m.id(), m.user(), at, a, m.size(), m.bx(), 0, clock, floor(at, m.size())));
             }
-            case MaguMoves.FIST, MaguMoves.POOL, MaguMoves.METEOR, MaguMoves.SKY, MaguMoves.GEYSER, MaguMoves.PIERCE, MaguMoves.TOUCH,
-                MaguMoves.ERUPT -> {
+            case MaguMoves.ARM -> {
+                if (m.size() < 0.0F) {
+                    ARMS.remove(m.user());
+                } else {
+                    ARMS.put(m.user(), new Arm(m.id()));
+                }
+            }
+            case MaguMoves.PIERCE -> {
+                Arm arm = ARMS.computeIfAbsent(m.user(), k -> new Arm(m.id()));
+                arm.struckAt = clock;
+                arm.struck = at;
+                arm.way = a;
+                arm.strength = m.size();
+                add(new Spot(m.kind(), m.id(), m.user(), at, a, m.size(), m.bx(), m.ticks(), clock, floor(at, 1.0)));
+            }
+            case MaguMoves.BLAST -> add(new Spot(m.kind(), m.id(), m.user(), at, a, m.size(), m.bx(), m.ticks(), clock, floor(at, m.size())));
+            case MaguMoves.FIST, MaguMoves.POOL, MaguMoves.METEOR, MaguMoves.SKY, MaguMoves.GEYSER, MaguMoves.TOUCH, MaguMoves.ERUPT -> {
                 if (m.kind() == MaguMoves.POOL || m.kind() == MaguMoves.GEYSER || m.kind() == MaguMoves.ERUPT) {
                     // never in midair: on the ground under it, or nowhere
                     Vec3 g = com.hexhaki.piece.client.gura.GuraFx.ground(at, 0.6, 3.0);
@@ -222,6 +284,7 @@ public final class MaguFx {
         SPOTS.removeIf(s -> clock - s.born > life(s) + 1);
         HOUNDS.removeIf(h -> clock - h.born > h.life + 2);
         SWELLS.entrySet().removeIf(e -> clock - e.getValue() > 200 || entity(e.getKey()) == null);
+        ARMS.entrySet().removeIf(e -> e.getValue().over() || entity(e.getKey()) == null);
         STREAMS.entrySet().removeIf(e -> e.getValue().until + 6 < clock || entity(e.getKey()) == null);
         for (Map.Entry<Integer, Stream> e : STREAMS.entrySet()) {
             Entity user = level.m_6815_(e.getKey());
@@ -249,7 +312,8 @@ public final class MaguFx {
             case MaguMoves.POOL, MaguMoves.ERUPT -> s.ticks;
             case MaguMoves.SKY -> 12;
             case MaguMoves.GEYSER -> MaguArt.GEYSER_LIFE;
-            case MaguMoves.PIERCE -> MaguArt.PIERCE_LIFE;
+            case MaguMoves.PIERCE -> MeigoArt.PIERCE_LIFE;
+            case MaguMoves.BLAST -> MeigoArt.BLAST_LIFE;
             case MaguMoves.TOUCH -> MaguArt.burstLife(0.6);
             default -> 20;
         };
@@ -396,7 +460,7 @@ public final class MaguFx {
     @SubscribeEvent
     public static void stage(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || SPOTS.isEmpty() && HOUNDS.isEmpty() && SWELLS.isEmpty()
-            && STREAMS.isEmpty()) {
+            && STREAMS.isEmpty() && ARMS.isEmpty()) {
             return;
         }
         Minecraft minecraft = Minecraft.m_91087_();
@@ -491,9 +555,15 @@ public final class MaguFx {
                 case MaguMoves.BURST -> MaguArt.burst(SINK, x, y, z, s.size, s.bx, age, s.id, y + s.lie[0]);
                 case MaguMoves.TOUCH -> MaguArt.burst(SINK, x, y, z, 0.6, 0.2, age, s.id, y + s.lie[0]);
                 case MaguMoves.GEYSER -> MaguArt.geyser(SINK, x, y, z, s.size, age, s.id);
-                case MaguMoves.PIERCE -> MaguArt.pierce(SINK, x, y, z, s.dir.f_82479_, s.dir.f_82480_, s.dir.f_82481_, s.size, age, s.id);
+                case MaguMoves.PIERCE -> MeigoArt.pierce(SINK, x, y, z, s.dir.f_82479_, s.dir.f_82480_, s.dir.f_82481_, s.size, age, y + s.lie[0], s.id);
+                case MaguMoves.BLAST -> MeigoArt.blast(SINK, x, y, z, s.dir.f_82479_, s.dir.f_82480_, s.dir.f_82481_, s.size, age, y + s.lie[0], s.id);
                 default -> {
                 }
+            }
+        }
+        for (Map.Entry<Integer, Arm> e : ARMS.entrySet()) {
+            if (level.m_6815_(e.getKey()) instanceof Player player) {
+                arm(player, e.getValue(), cx, cy, cz, partial);
             }
         }
         for (Map.Entry<Integer, Long> e : SWELLS.entrySet()) {
@@ -514,8 +584,41 @@ public final class MaguFx {
         }
     }
 
+    /** Meigo's arm: on the posed arm, its fist out through whoever it struck; one's own in the first person only where it reaches past the hand. */
+    private static void arm(Player player, Arm arm, double cx, double cy, double cz, float partial) {
+        double since = arm.since(partial);
+        double out = MeigoArt.out(since);
+        Vec3 from;
+        Vec3 elbow;
+        Vec3 hand;
+        if (firstPerson(player.m_19879_())) {
+            if (out < 0.05) {
+                return; // on the hand itself: the hand's pass (client/HandPass)
+            }
+            hand = com.hexhaki.piece.client.FirstPersonLight.fist(player, partial);
+            from = hand;
+            elbow = hand;
+        } else {
+            from = com.hexhaki.piece.client.FirstPersonLight.arm(player, com.hexhaki.piece.style.StyleRig.RIGHT_ARM, 0.05, "magu_meigo", partial);
+            elbow = com.hexhaki.piece.client.FirstPersonLight.arm(player, com.hexhaki.piece.style.StyleRig.RIGHT_ARM, 0.5, "magu_meigo", partial);
+            hand = com.hexhaki.piece.client.FirstPersonLight.arm(player, com.hexhaki.piece.style.StyleRig.RIGHT_ARM, 1.0, "magu_meigo", partial);
+        }
+        if (from == null || elbow == null || hand == null) {
+            return;
+        }
+        Vec3 tip = hand;
+        if (arm.struck != null && out > 0.0) {
+            Vec3 far = arm.struck.m_82549_(arm.way.m_82490_(MeigoArt.THROUGH * (0.4 + 0.6 * arm.strength)));
+            tip = hand.m_82549_(far.m_82546_(hand).m_82490_(out));
+        }
+        MeigoArt.arm(SINK, from.f_82479_ - cx, from.f_82480_ - cy, from.f_82481_ - cz, elbow.f_82479_ - cx, elbow.f_82480_ - cy, elbow.f_82481_ - cz,
+            tip.f_82479_ - cx, tip.f_82480_ - cy, tip.f_82481_ - cz, MeigoArt.grown(arm.age(partial), since), 1.0,
+            MeigoArt.size(since), MeigoArt.hot(since), arm.lit(partial), clock + partial, arm.seed);
+    }
+
     static void clear() {
         SPOTS.clear();
+        ARMS.clear();
         HOUNDS.clear();
         SWELLS.clear();
         STREAMS.clear();

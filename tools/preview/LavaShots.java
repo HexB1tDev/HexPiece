@@ -9,14 +9,17 @@
  * See LICENSE, LEGAL.md and CREDITS.md.
  */
 import com.hexhaki.piece.magu.MaguArt;
+import com.hexhaki.piece.magu.MeigoArt;
 import com.hexhaki.piece.server.MaguMoves;
 
-/** The Magma fruit's moves whole ({@link MoveScene}): {@code LavaShots MOVE …}, MOVE one of tap, funka, meigo, ryusei, hound, erupt, flow. */
+/** The Magma fruit's moves whole ({@link MoveScene}): {@code LavaShots MOVE …}, MOVE one of tap, funka, meigo, ownmeigo, ryusei, hound, erupt, flow. */
 public final class LavaShots extends MoveScene {
     private static final double[] FIST = {-0.4, 1.35, 1.0};
     /** Dai Funka let go; Ryusei Kazan let go. */
     private static final int LET_GO = 40;
     private static final int RAINS = 34;
+    /** Meigo's blow. */
+    private static final int STRIKES = 8;
 
     public static void main(String[] args) throws Exception {
         run(args, LavaShots::new);
@@ -43,13 +46,22 @@ public final class LavaShots extends MoveScene {
                 thrown(this.somebody(3.0, 14.0, "marine_2", 180.0), 0.9, 0.2, t - LET_GO - 9, 1.2, 0.8);
             }
             case "meigo" -> {
-                this.eye = new double[] {-6.6, 2.6, 5.0};
-                this.at = new double[] {0.4, 1.3, 9.6};
-                double u = Math.max(0.0, Math.min(1.0, t / 4.0));
+                double u = Math.max(0.0, Math.min(1.0, (t - MeigoArt.WIND) / (double) (STRIKES - MeigoArt.WIND)));
                 this.me = new double[] {0.0, 0.0, 8.0 * u};
-                this.clip = t < 3 ? "magu_meigo_wind" : "magu_meigo";
-                this.tick = t < 3 ? t : t - 3;
-                thrown(this.somebody(-0.35, 9.5, "marine_1", 180.0), 0, 1, t - 9, 1.6, 0.5);
+                this.eye = new double[] {-4.9, 2.4, -1.0 + 7.2 * u};
+                this.at = new double[] {-0.3, 1.25, 1.0 + 8.4 * u};
+                this.clip = t < STRIKES - 1 ? "magu_meigo_wind" : "magu_meigo";
+                this.tick = t < STRIKES - 1 ? t : t - STRIKES + 1;
+                this.struck(this.somebody(-0.3, 9.2, "marine_1", 180.0), 1.0, t);
+            }
+            case "ownmeigo" -> {
+                // the first person: the view's own axes, ahead is -z
+                this.eye = new double[] {0.0, 1.62, 0.0};
+                this.at = new double[] {0.0, 1.62, -8.0};
+                this.wide = 70.0;
+                this.gone = true;
+                double u = Math.max(0.0, Math.min(1.0, (t - MeigoArt.WIND) / (double) (STRIKES - MeigoArt.WIND)));
+                this.struck(this.somebody(0.0, -9.2 + 8.0 * u, "marine_1", 0.0), -1.0, t);
             }
             case "ryusei" -> {
                 this.eye = new double[] {-10.5, 4.6, -5.0};
@@ -99,6 +111,43 @@ public final class LavaShots extends MoveScene {
         }
     }
 
+    private static double[] moved(double[] m, double[] v) {
+        double[] out = new double[3];
+        com.hexhaki.piece.style.HandMoves.apply(m, v, out);
+        return out;
+    }
+
+    /** Whom Meigo strikes: hanging on the arm a little off the ground, then thrown on {@code way}. */
+    private void struck(People.Body b, double way, int t) {
+        if (t >= STRIKES) {
+            b.y = 0.3 * Math.min(1.0, (t - STRIKES) / 2.0);
+        }
+        thrown(b, 0, way, t - STRIKES - MeigoArt.HOLD, 1.7, 0.45);
+    }
+
+    /** A point of the posed right arm: 0 the shoulder, 1 the fist. */
+    private double[] rightArm(double along) {
+        People.Frame arm = along <= 0.5 ? this.user.parts[2] : this.user.parts[2].copy().move(0, 4 / 16.0, 0).turnDeg(0, this.user.bent[0]).move(0, -4 / 16.0, 0);
+        return arm.at(-0.5 / 16, (-1.0 + 10.5 * along) / 16, 0.0);
+    }
+
+    /** Meigo's arm from {@code from} by way of the hand at {@code hand}, and what it does, as client/magu/MaguFx draws them; {@code way} 1 toward +z. */
+    private void meigo(double[] from, double[] elbow, double[] hand, double x, double z, double way, int t) {
+        double ey = this.eye[1];
+        double ez = this.eye[2];
+        double since = t < STRIKES ? -1.0 : t - STRIKES;
+        double[] struck = {x, 0.95, z};
+        double out = MeigoArt.out(since);
+        double[] tip = {hand[0] + (struck[0] - hand[0]) * out, hand[1] + (struck[1] - hand[1]) * out, hand[2] + (struck[2] + way * MeigoArt.THROUGH - hand[2]) * out};
+        if (from != null && since <= MeigoArt.HOLD + MeigoArt.COOL) {
+            double lit = since <= MeigoArt.HOLD ? 1.0 : Math.max(0.0, 1.0 - (since - MeigoArt.HOLD) / 4.0);
+            MeigoArt.arm(this.sink, from[0] - this.eye[0], from[1] - ey, from[2] - ez, elbow[0] - this.eye[0], elbow[1] - ey, elbow[2] - ez, tip[0] - this.eye[0], tip[1] - ey, tip[2] - ez, MeigoArt.grown(t, since), 1.0, MeigoArt.size(since),
+                MeigoArt.hot(since), lit, t, 8);
+        }
+        MeigoArt.pierce(this.sink, struck[0] - this.eye[0], struck[1] - ey, struck[2] - ez, 0, 0, way, 1.0, since, -ey, 8);
+        MeigoArt.blast(this.sink, struck[0] - this.eye[0], struck[1] - ey, struck[2] + way * MeigoArt.THROUGH - ez, 0, 0, way, 3.6, since - MeigoArt.HOLD, -ey, 9);
+    }
+
     private void burst(double x, double y, double z, double radius, double age, int s) {
         MaguArt.burst(this.sink, x - this.eye[0], y - this.eye[1], z - this.eye[2], radius, Math.min(1.0, radius / 8.0), age, s, -this.eye[1]);
     }
@@ -139,7 +188,20 @@ public final class LavaShots extends MoveScene {
                     this.pool(-0.4 + Math.cos(a) * 5.4, 15.0 + Math.sin(a) * 5.4, 2.4, out - 9, 120, 13 + k);
                 }
             }
-            case "meigo" -> MaguArt.pierce(this.sink, -0.35 - ex, 1.15 - ey, 9.6 - ez, 0, 0, 1, 1.0, t - 4, 8);
+            case "meigo" -> this.meigo(this.rightArm(0.05), this.rightArm(0.5), this.rightArm(1.0), -0.3, 9.2, 1.0, t);
+            case "ownmeigo" -> {
+                double since = t < STRIKES ? -1.0 : t - STRIKES;
+                double[] m = new double[6];
+                com.hexhaki.piece.style.HandMoves.at(t < STRIKES - 1 ? "magu_meigo_wind" : "magu_meigo", t < STRIKES - 1 ? t : t - STRIKES + 1, m);
+                double[] v = moved(m, com.hexhaki.piece.pika.LightArt.firstPersonFingertip(-0.02));
+                double[] back = moved(m, com.hexhaki.piece.pika.LightArt.firstPersonFingertip(-0.95));
+                if (since <= MeigoArt.HOLD + MeigoArt.COOL) {
+                    double lit = since <= MeigoArt.HOLD ? 1.0 : Math.max(0.0, 1.0 - (since - MeigoArt.HOLD) / 4.0);
+                    MeigoArt.arm(this.sink, back[0], back[1], back[2], (back[0] + v[0]) * 0.5, (back[1] + v[1]) * 0.5, (back[2] + v[2]) * 0.5, v[0], v[1], v[2], MeigoArt.grown(t, since), 0.72, 0.44 * MeigoArt.size(Math.min(since, 2.0)), MeigoArt.hot(since), lit, t, 8);
+                }
+                double[] world = {v[0], v[1] + ey, v[2]};
+                this.meigo(MeigoArt.out(since) < 0.05 ? null : world, world, world, 0.0, -1.2, -1.0, t);
+            }
             case "ryusei" -> {
                 for (int k = 0; k < 6; k++) {
                     int age = t - 3 - 6 * k;

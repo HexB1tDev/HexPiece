@@ -421,7 +421,7 @@ final class People {
         boolean headless;
         /** Their arms bend at the elbow, as a player's do (the bend of their pose), and how far each does now (degrees: right, left). */
         boolean elbows;
-        private final double[] bent = new double[2];
+        final double[] bent = new double[2];
         /** Their arms are drawn apart from them (cosy/CosyLimb). */
         boolean armless;
         /** Their right arm is something else now (mochi): not drawn. */

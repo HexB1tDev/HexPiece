@@ -13,6 +13,7 @@ package com.hexhaki.piece;
 import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.magu.MaguArt;
 import com.hexhaki.piece.magu.MaguSounds;
+import com.hexhaki.piece.magu.MeigoArt;
 import com.hexhaki.piece.server.MaguMoves;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -30,6 +31,7 @@ public final class MaguTests {
 
     public static void main(String[] args) throws Exception {
         burst();
+        meigo();
         pool();
         fist();
         whole();
@@ -57,6 +59,35 @@ public final class MaguTests {
         }
         double[] air = drawn((sink) -> MaguArt.burst(sink, 0, 0, 30, 5.0, 1.0, 6.0, 9, -1.0E6));
         Check.that(air[2] < -2.0 && air[3] > 2.0, "in midair it pours to every side (" + air[2] + " to " + air[3] + ")");
+    }
+
+    /** Meigo: the arm turns, goes through, holds, bursts and is an arm again, each when the clip, the hand and the server have it so. */
+    static void meigo() throws Exception {
+        Check.that(MeigoArt.grown(0, -1) < 0.01 && MeigoArt.grown(MeigoArt.WIND, -1) > 0.99, "the arm is magma by the lunge");
+        Check.that(MeigoArt.out(-1) == 0.0 && MeigoArt.out(2) > 0.95 && MeigoArt.out(MeigoArt.HOLD) > 0.95 && MeigoArt.out(MeigoArt.HOLD + 4) < 0.01, "through them, held there, and drawn back");
+        double end = MeigoArt.HOLD + MeigoArt.COOL;
+        Check.that(MeigoArt.grown(60, end) < 0.01 && MeigoArt.hot(end) < 0.12, "black and crumbled at the end");
+        double was = 0.0;
+        for (double t = 0.0; t <= MeigoArt.HOLD; t += 1.0) {
+            Check.that(MeigoArt.size(t) > was - 0.05 && MeigoArt.size(t) < 0.85, "the fist only swells while they hang on it (" + MeigoArt.size(t) + " at " + t + ")");
+            was = MeigoArt.size(t);
+        }
+        for (double at = 0.0; at < end; at += 1.0) {
+            double t = at;
+            double[] arm = drawn(sink -> MeigoArt.arm(sink, 0.3, -0.3, 5.0, 0.3, -0.4, 5.3, 0.1, -0.4, 7.4, 1.0, 1.0, MeigoArt.size(t), MeigoArt.hot(t), 1.0, t, 7));
+            Check.that(arm[0] > 60 && arm[0] < 5200, "the arm is cheap at " + t + " (" + arm[0] + " quads)");
+        }
+        for (double at = 0.0; at <= MeigoArt.BLAST_LIFE; at += 2.0) {
+            double t = at;
+            double[] blast = drawn(sink -> MeigoArt.blast(sink, 0, 0, 14.0, 0, 0, 1, 3.6, t, -1.0, 7));
+            Check.that(blast[0] < 26000, "the burst is cheap at " + t + " (" + blast[0] + " quads)");
+        }
+        Check.that(drawn(sink -> MeigoArt.blast(sink, 0, 0, 14.0, 0, 0, 1, 3.6, MeigoArt.BLAST_LIFE, -1.0, 7))[0] < 40, "nothing of the burst is left hanging");
+        String moves = Files.readString(Path.of(SRC + "server/MaguMoves.java"));
+        Check.that(moves.contains("held = !BossGuard.immovable(target);"), "a boss is not held on the arm");
+        Check.that(moves.split("STATES.get\\(player.m_20148_\\(\\)\\) == s", -1).length == 3, "a fruit lost on the way ends the move");
+        String clip = Files.readString(Path.of("tools/magu_anims.py"));
+        Check.that(MeigoArt.HOLD == 9 && clip.contains("(10, \"linear\", p(thrust, rightArm={\"pitch\": -91}"), "the clip is thrown back as the fist bursts");
     }
 
     /** Burning ground: inside its radius, on the heights it is told, nothing where there is no ground, gone when its life is over. */
@@ -117,7 +148,11 @@ public final class MaguTests {
                 drawn(sink -> MaguArt.swell(sink, 0.4, -0.4, 1.0, 0, uy, uz, MaguArt.swollen(age), age, s));
                 drawn(sink -> MaguArt.meteor(sink, 0, 10, 18.0, 0, -2.2, 0.2 * charge, 0.9, age, s));
                 drawn(sink -> MaguArt.hound(sink, 0, 0.4, 6.0, 0, uy, uz, MaguMoves.HOUND_SCALE, age, s));
-                drawn(sink -> MaguArt.pierce(sink, 0, -0.4, 3.0, 0, uy, uz, 1.0, age, s));
+                drawn(sink -> MeigoArt.pierce(sink, 0, -0.4, 3.0, 0, uy, uz, 0.6 + 0.4 * charge, age, -1.6, s));
+                drawn(sink -> MeigoArt.blast(sink, 0, -0.4, 6.0, 0, uy, uz, 1.0 + 4.0 * charge, age, s % 2 == 0 ? -1.6 : -30.0, s));
+                double since = age - 9.0;
+                drawn(sink -> MeigoArt.arm(sink, 0.3, -0.3, 2.0, 0.3, -0.3 - 0.4 * charge, 2.0, 0.3, -0.3 + 2.0 * uy, 2.0 + 2.0 * uz, MeigoArt.grown(age, since), 0.4 + 0.6 * charge, MeigoArt.size(since), MeigoArt.hot(since),
+                    charge, age, s));
                 drawn(sink -> MaguArt.geyser(sink, 5, -1.6, 2, MaguMoves.GEYSER_HEIGHT, age, s));
                 double[] way = new double[12 * 3];
                 for (int i = 0; i < 12; i++) {

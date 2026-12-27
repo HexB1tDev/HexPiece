@@ -214,3 +214,7 @@ Done:
 - 13 (1.9.1): mind/Shield (the rules, pure; ShieldTests) and server/Shields (carried out inside server/Fear): a man who hears of a danger looks for a
   woman or a child about first, and runs only if there is none or he does not dare. Fright.Place.BACKED: behind his back nobody cowers.
   Gesture.SHIELD is his pose, tools/dev/bond.sh with SHOW=ShieldShots draws the whole of it. His walks: npc/Walk.his.
+- 5 (1.9.2): Meigo made again. It was a smooth orange tube beside the arm, a small fist and thin strings. magu/MeigoArt (WIND, HOLD, COOL: one
+  clock for the server, the clips of tools/magu_anims.py and the hand's track HandMoves.MEIGO): the arm in slabs of crust round its elbow, the
+  fist through them, the burst. server/MaguMoves.meigo, lunge, through, bursts; client/magu/MaguFx.Arm. tools/dev/moves.sh LavaShots meigo and
+  ownmeigo draw it.

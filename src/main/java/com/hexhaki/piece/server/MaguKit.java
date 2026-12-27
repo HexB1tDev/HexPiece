@@ -29,7 +29,7 @@ public final class MaguKit extends FruitKit {
         "A fist of magma that bursts where it lands. Held, it swells into a giant fist that explodes and leaves the ground"
             + " burning.");
     public static final FruitMove MEIGO = new FruitMove("Meigo", "[Z]", 0, "magu_meigo",
-        "A lunge that drives a magma fist straight through the foe in sight: they burn and are thrown down.");
+        "The arm turns to magma and is driven straight through the foe in sight. They hang on it until the fist bursts out of their back.");
     public static final FruitMove RYUSEI = new FruitMove("Ryusei Kazan", "[X] hold", 0, "magu_ryusei",
         "Held, fist after fist of magma is punched into the sky. Let go, they fall like meteors where the view points and leave"
             + " the ground burning.");
