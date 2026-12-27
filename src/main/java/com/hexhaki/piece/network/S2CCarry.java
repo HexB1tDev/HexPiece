@@ -18,12 +18,14 @@ import net.minecraftforge.network.NetworkEvent;
 
 /**
  * One in another's arms as they are now (server/CarryServer to client/cosy/CarryFx), to everyone near: since when, since when they are being
- * set down and kissed (ticks; -1: they are not). Sent at every change and now and then between, so that whoever comes near sees them too.
+ * set down and kissed (ticks; -1: they are not), and what the player's Conqueror's Haki is doing ({@code will}: cosy/CarryScene's CALM,
+ * GATHERS, GUST or BURST, {@code since} ticks into it; {@code ready}: whether it answers its key at all). Sent at every change and now and
+ * then between, so that whoever comes near sees them too.
  */
-public record S2CCarry(int player, int npc, boolean on, int age, int gone, int kiss, int seed) {
+public record S2CCarry(int player, int npc, boolean on, int age, int gone, int kiss, int seed, int will, int since, boolean ready) {
     /** That {@code npc} is on their own feet again. */
     public static S2CCarry over(int player, int npc) {
-        return new S2CCarry(player, npc, false, 0, -1, -1, 0);
+        return new S2CCarry(player, npc, false, 0, -1, -1, 0, 0, 0, false);
     }
 
     public static void encode(S2CCarry m, FriendlyByteBuf buf) {
@@ -35,13 +37,17 @@ public record S2CCarry(int player, int npc, boolean on, int age, int gone, int k
             buf.writeInt(m.gone);
             buf.writeInt(m.kiss);
             buf.writeInt(m.seed);
+            buf.writeByte(m.will);
+            buf.writeInt(m.since);
+            buf.writeBoolean(m.ready);
         }
     }
 
     public static S2CCarry decode(FriendlyByteBuf buf) {
         int player = buf.readInt();
         int npc = buf.readInt();
-        return buf.readBoolean() ? new S2CCarry(player, npc, true, buf.readInt(), buf.readInt(), buf.readInt(), buf.readInt()) : over(player, npc);
+        return buf.readBoolean() ? new S2CCarry(player, npc, true, buf.readInt(), buf.readInt(), buf.readInt(), buf.readInt(), buf.readByte(), buf.readInt(),
+            buf.readBoolean()) : over(player, npc);
     }
 
     public static void handle(S2CCarry m, Supplier<NetworkEvent.Context> supplier) {

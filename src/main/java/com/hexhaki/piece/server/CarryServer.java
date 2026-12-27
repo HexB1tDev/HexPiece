@@ -10,6 +10,8 @@
  */
 package com.hexhaki.piece.server;
 
+import com.hexhaki.data.HakiData;
+import com.hexhaki.gameplay.HakiServerController;
 import com.hexhaki.piece.cosy.CarryLines;
 import com.hexhaki.piece.cosy.CarryScene;
 import com.hexhaki.piece.family.ChildLines;
@@ -17,6 +19,7 @@ import com.hexhaki.piece.family.Longing;
 import com.hexhaki.piece.fleet.Decks;
 import com.hexhaki.piece.fleet.FleetServer;
 import com.hexhaki.piece.fleet.FleetShip;
+import com.hexhaki.piece.mind.MindBudget;
 import com.hexhaki.piece.network.C2SCarry;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CCarry;
@@ -61,7 +64,8 @@ import net.minecraftforge.fml.common.Mod;
 /**
  * The player's partner carried in the arms: sneak and right click sweeps them up, every time, wherever they are (standing, sitting, in bed),
  * and sets them down again. The player walks, runs and jumps meanwhile, a little slower, but their hands are full: nothing is hit, dug, used or
- * thrown, and every power is off ({@link Powers}; {@link #carrying} for its keys). A right click at nothing in particular gets a kiss on the
+ * thrown, and every power is off ({@link Powers}; {@link #carrying} for its keys) but the Conqueror's Haki, its gust and its release, which take
+ * no hands ({@link #wills}): whoever they hold presses close while it gathers and has something to say of it ({@link #willed}). A right click at nothing in particular gets a kiss on the
  * cheek, one at a bed takes a spouse there (server/CosyServer). It ends by itself when either is hurt, and when the player swims under,
  * glides, rides, sleeps or goes to another world. Where they are is the player's own place, kept tick for tick; how the two of them look is
  * drawn by client/cosy/CarryFx (S2CCarry).
@@ -83,6 +87,11 @@ public final class CarryServer {
     /** Running so long, they have something to say about it (ticks); so far down, too (blocks). */
     static final int RUN = 50;
     static final float FALL = 3.5F;
+    /** The Conqueror's Haki gathering so long is more than a tap of it (ticks); after a word of it, the next only so much later. */
+    static final int GATHER = 12;
+    static final int WORDS_APART = 500;
+    /** So long after somebody is picked up the player hears that their Conqueror's Haki still answers (ticks). */
+    static final int HINT = 150;
     /** How much deeper the ground may be where they are set down (blocks). */
     static final double STEP = 1.3;
     /** How much slower they walk with somebody in their arms (a share of their pace). */
@@ -94,6 +103,7 @@ public final class CarryServer {
     /** In a player's own data while their powers are held off: put right at their next login if the game stopped in the middle of it. */
     private static final String HELD = "HexPieceCarries";
     private static final String DAY = "Carried";
+    private static final String CHARGING = "conquerorCharging";
 
     /** One of them in the other's arms. */
     static final class Carry {
@@ -112,6 +122,13 @@ public final class CarryServer {
         int run;
         boolean ran;
         boolean fell;
+        /** What the player's Conqueror's Haki is doing (CarryScene.CALM, GATHERS, GUST, BURST), since when, and when it was last spoken of. */
+        int will = CarryScene.CALM;
+        long willSince;
+        long awed = -100_000;
+        /** What is said of it once it has sunk in, and when (-1: nothing). */
+        String says;
+        long saysAt = -1;
 
         Carry(UUID player, LivingEntity npc, long now) {
             this.player = player;
@@ -140,6 +157,36 @@ public final class CarryServer {
     /** Whether {@code player} has somebody in their arms: none of their powers' keys is heard (network/PieceNetwork.power). */
     public static boolean carrying(Player player) {
         return player != null && FULL.contains(player.m_20148_());
+    }
+
+    /** Whether {@code player}, somebody in their arms, has their Conqueror's Haki at hand: only what was on before, or was switched on since. */
+    public static boolean wills(Player player) {
+        return carrying(player) && player.getPersistentData().m_128471_(HELD);
+    }
+
+    /** R held with somebody in the arms: the Conqueror's Haki answers or it does not, and so do the powers once they are set down. */
+    public static void powers(ServerPlayer player, boolean off) {
+        Carry c = CARRIES.get(player.m_20148_());
+        if (c == null || off != wills(player)) {
+            return;
+        }
+        if (off) {
+            player.getPersistentData().m_128473_(HELD);
+            calms(player);
+        } else {
+            player.getPersistentData().m_128379_(HELD, true);
+        }
+        tell(c, player, player.m_9236_().m_46467_());
+    }
+
+    /** A charge under way let go of without a release. */
+    private static void calms(ServerPlayer player) {
+        if (HakiData.flag(player, CHARGING)) {
+            HakiData.flag(player, CHARGING, false);
+            HakiData.integer(player, "conquerorCharge", 0);
+            HakiData.integer(player, "conquerorChargeTicks", 0);
+            HakiServerController.sync(player);
+        }
     }
 
     /** Whether {@code npc} is in a player's arms: nothing else moves it. */
@@ -195,7 +242,7 @@ public final class CarryServer {
     /** ... by anything but a scene for the two of them (server/CosyServer). */
     static boolean engaged(ServerPlayer player) {
         return player.m_20159_() || player.m_5803_() || player.m_21255_() || player.m_6069_() || player.m_204029_(FluidTags.f_13131_) || player.m_5833_()
-            || player.f_20916_ > 0 || RomanceActs.busy(player) || Rage.grieving(player) || NikaAwakening.on(player);
+            || player.f_20916_ > 0 || HakiFalls.down(player) || ConquerorClash.busy(player) || RomanceActs.busy(player) || Rage.grieving(player) || NikaAwakening.on(player);
     }
 
     /** {@code player} sweeps {@code npc} up; false if it cannot be now. */
@@ -268,13 +315,16 @@ public final class CarryServer {
             RomanceActs.gesture(npc, Gesture.NONE, npc.m_9236_().m_46467_());
         }
         if (player != null) {
+            free(player); // (before the word of it: with their powers off and nobody in the arms a held key would be let go of)
             PieceNetwork.around(player, S2CCarry.over(player.m_19879_(), c.npc));
             player.setForcedPose(null);
             AttributeInstance pace = player.m_21051_(Attributes.f_22279_);
             if (pace != null) {
                 pace.m_22120_(WEIGHT);
             }
-            free(player);
+            if (HakiData.flag(player, CHARGING)) {
+                ConquerorRelease.animate(player, com.hexhaki.piece.haki.WillClips.CHARGE, 6); // it goes on gathering, with both hands free
+            }
         }
     }
 
@@ -283,13 +333,18 @@ public final class CarryServer {
         CompoundTag data = player.getPersistentData();
         if (data.m_128471_(HELD)) {
             data.m_128473_(HELD);
-            Powers.set(player, false);
+            Powers.back(player);
         }
     }
 
     /** Onto the ground in front of {@code player}, as far as there is room and ground there; else at their own feet. */
     static void place(ServerPlayer player, Mob mob) {
-        double a = Math.toRadians(player.m_146908_());
+        place(player, mob, false);
+    }
+
+    /** ... or {@code behind} them. */
+    static void place(ServerPlayer player, Mob mob, boolean behind) {
+        double a = Math.toRadians(player.m_146908_() + (behind ? 180.0F : 0.0F));
         Vec3 own = player.m_20182_();
         mob.m_6034_(own.f_82479_, own.f_82480_, own.f_82481_);
         mob.m_6478_(MoverType.SELF, new Vec3(-Math.sin(a) * CarryScene.BEFORE, 0.0, Math.cos(a) * CarryScene.BEFORE));
@@ -298,7 +353,7 @@ public final class CarryServer {
         if (mob.m_20186_() < there.f_82480_ - STEP + 0.01) {
             mob.m_6034_(own.f_82479_, own.f_82480_, own.f_82481_); // nothing to stand on there
         }
-        face(mob, player.m_146908_() + 180.0F);
+        face(mob, player.m_146908_() + (behind ? 0.0F : 180.0F));
         mob.m_20334_(0.0, 0.0, 0.0);
         mob.f_19789_ = 0.0F;
     }
@@ -331,12 +386,12 @@ public final class CarryServer {
             // on the way down: they are where they will stand already, the eye sees them get there
             mob.m_21573_().m_26573_();
             mob.m_20334_(0.0, Math.min(0.0, mob.m_20184_().f_82480_), 0.0);
-            if (now - c.gone >= CarryScene.DOWN || taken(player) || mob.f_20916_ > 0) {
+            if (now - c.gone >= CarryScene.DOWN || taken(player) || mob.f_20916_ > 0 || HakiFalls.down(mob)) {
                 end(c, player, mob);
             }
             return;
         }
-        if (taken(player) || mob.f_20916_ > 0) {
+        if (taken(player) || mob.f_20916_ > 0 || HakiFalls.down(mob)) {
             place(player, mob);
             end(c, player, mob);
             return;
@@ -349,9 +404,81 @@ public final class CarryServer {
         if ((now - c.began) % (Gesture.CARRIED.ticks / 2) == 0) {
             RomanceActs.gesture(mob, Gesture.CARRIED, now); // (it never runs out)
         }
+        if (now - c.began == HINT && wills(player) && HakiGates.open(player, com.hexhaki.piece.quest.QuestBook.CONQUEROR)) {
+            LongingServer.teach(player, "carryhaki", "Your Conqueror's Haki needs no hands: tap or hold its key to keep them safe.");
+        }
+        gathers(c, player, mob, now);
         speaks(c, player, mob, now);
         if (now - c.told >= KEYFRAME) {
             tell(c, player, now);
+        }
+    }
+
+    /** The player's Conqueror's Haki as whoever is in their arms feels it: held longer than a tap, it gathers; let out, it is over after a while. */
+    private static void gathers(Carry c, ServerPlayer player, Mob mob, long now) {
+        boolean charging = HakiData.flag(player, CHARGING);
+        int will = c.will;
+        if (charging && HakiData.integer(player, "conquerorChargeTicks") >= GATHER) {
+            will = CarryScene.GATHERS;
+        } else if (!charging && (will == CarryScene.GATHERS || will != CarryScene.CALM && now - c.willSince >= CarryScene.AFTER)) {
+            will = CarryScene.CALM;
+        }
+        if (will != c.will) {
+            wills(c, player, will, now);
+            if (will == CarryScene.GATHERS && now - c.awed > WORDS_APART) {
+                c.says = "gather";
+                c.saysAt = now + 6;
+            }
+        }
+        if (c.saysAt >= 0 && now >= c.saysAt) {
+            if (now - c.saysAt > QUIET) {
+                c.saysAt = -1;
+            } else if (Minds.take(MindBudget.Cost.VOICE, now)) {
+                c.saysAt = -1;
+                c.spoke = now;
+                c.idle = now + IDLE + mob.m_217043_().m_188503_(IDLE);
+                Bubbles.say(mob, line(mob, player, c.says));
+            }
+        }
+    }
+
+    private static void wills(Carry c, ServerPlayer player, int will, long now) {
+        c.will = will;
+        c.willSince = now;
+        tell(c, player, now);
+    }
+
+    /** {@code player}'s Conqueror's Haki goes out over {@code radius} ({@code tapped}: its gust) with somebody in their arms (server/ConquerorRelease). */
+    static void willed(ServerPlayer player, double radius, boolean tapped) {
+        Carry c = CARRIES.get(player.m_20148_());
+        if (c == null || c.gone >= 0 || !(player.m_9236_() instanceof ServerLevel level)) {
+            return;
+        }
+        long now = level.m_46467_();
+        wills(c, player, tapped ? CarryScene.GUST : CarryScene.BURST, now);
+        c.saysAt = -1;
+        if (now - c.awed <= WORDS_APART) {
+            return; // (one word of it is enough for a while)
+        }
+        c.awed = now;
+        c.says = tapped ? "gust" : ConquerorRelease.taken(player, level, radius).stream().anyMatch(CarryServer::threat) ? "felled" : "burst";
+        c.saysAt = now + (tapped ? 26 : 44);
+    }
+
+    /** Whether {@code body} on the ground is worth a word: a fighter, a monster, another player; not somebody's cow. */
+    private static boolean threat(LivingEntity body) {
+        return body instanceof SeaFighter || body instanceof Player || body instanceof net.minecraft.world.entity.monster.Enemy;
+    }
+
+    /** Whoever is in {@code player}'s arms on their feet behind them, at once: a clash of wills begins (server/ConquerorClash). */
+    static void shelters(ServerPlayer player) {
+        Carry c = CARRIES.get(player.m_20148_());
+        if (c != null) {
+            Mob mob = player.m_9236_().m_6815_(c.npc) instanceof Mob body && body.m_6084_() ? body : null;
+            if (mob != null) {
+                place(player, mob, true);
+            }
+            end(c, player, mob);
         }
     }
 
@@ -380,7 +507,7 @@ public final class CarryServer {
     private static void tell(Carry c, ServerPlayer player, long now) {
         c.told = now;
         PieceNetwork.around(player, new S2CCarry(player.m_19879_(), c.npc, true, (int) (now - c.began), c.gone < 0 ? -1 : (int) (now - c.gone),
-            now - c.kissed < CarryScene.KISS ? (int) (now - c.kissed) : -1, c.seed));
+            now - c.kissed < CarryScene.KISS ? (int) (now - c.kissed) : -1, c.seed, c.will, (int) Math.min(100_000, now - c.willSince), wills(player)));
     }
 
     static String line(LivingEntity npc, ServerPlayer player, String word) {
@@ -389,6 +516,7 @@ public final class CarryServer {
                 case "up" -> ChildLines.When.HELD;
                 case "kiss", "run" -> ChildLines.When.ROCKED;
                 case "fall" -> ChildLines.When.SCARED;
+                case "gather", "gust", "burst", "felled" -> ChildLines.When.MIGHTY;
                 case "down" -> ChildLines.When.DOWN;
                 default -> ChildLines.When.IDLE;
             }, npc.m_217043_().m_188503_(1 << 20), child.parentFemale() ? "Mom" : "Dad");

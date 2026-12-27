@@ -9,6 +9,9 @@
  * See LICENSE, LEGAL.md and CREDITS.md.
  */
 
+import com.hexhaki.piece.cosy.CarryScene;
+import com.hexhaki.piece.cosy.CosyScene;
+import com.hexhaki.piece.cosy.CosyStand;
 import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.haki.Bolt;
 import com.hexhaki.piece.haki.BoltMesh;
@@ -34,6 +37,8 @@ import javax.imageio.ImageIO;
  * hold (its 160 ticks run in {@value #HOLD}). Seen as the game shows it to whoever lets it out: the hold from the third person behind them
  * at the game's own 70 degrees, the release through its film (haki/ReleaseView, for the {@value #FILMED} ticks it lasts), the day going dark
  * as client/haki/ReleaseSky makes it, the storm of its lightning, and nothing the game does not draw.
+ *
+ * <p>-Dcarried=LOOK: whoever lets it out has somebody in their arms (cosy/CarryScene), and the hold runs at its own speed, from tick -160. -Dfront=true: the game's third person from ahead.
  */
 public final class ReleaseShots {
     static final int HOLD = 70;
@@ -68,7 +73,8 @@ public final class ReleaseShots {
 
     private static BufferedImage frame(int t, ConquerorWill will, int w, int h) throws Exception {
         People.Canvas to = new People.Canvas(w, h, 2);
-        double held = Math.min(160.0, (t + HOLD) * 160.0 / HOLD);
+        String carried = System.getProperty("carried");
+        double held = carried != null ? Math.min(160.0, t + 160.0) : Math.min(160.0, (t + HOLD) * 160.0 / HOLD);
         double fill = ReleaseRules.fill(held, 160.0);
         double scene = ReleaseRules.scene(t);
         double dark = t < 0 ? ReleaseRules.gloom(fill) : ReleaseRules.dusk(scene, 1.0);
@@ -85,7 +91,13 @@ public final class ReleaseShots {
             double pitch = Math.toRadians(10.0);
             double yaw = Math.toRadians(YAW);
             eye = new double[] {4.0 * Math.sin(yaw) * Math.cos(pitch), 1.62 + 4.0 * Math.sin(pitch), -4.0 * Math.cos(yaw) * Math.cos(pitch)};
-            to.look(eye, YAW + shake * 0.4 * Math.sin(t * 2.1 + 1.3), 10.0 + shake * 0.55 * Math.sin(t * 2.7), shake * Math.sin(t * 1.9 + 0.6),
+            double turned = 0.0;
+            if (Boolean.getBoolean("front")) { // the game's other third person, from ahead of them
+                turned = 180.0;
+                eye[0] = -eye[0];
+                eye[2] = -eye[2];
+            }
+            to.look(eye, YAW + turned + shake * 0.4 * Math.sin(t * 2.1 + 1.3), 10.0 + shake * 0.55 * Math.sin(t * 2.7), shake * Math.sin(t * 1.9 + 0.6),
                 70.0 * (1.0 + (t < 0 ? ReleaseRules.narrows(fill) : 0.0)));
         }
         for (int x = -40; x < 34; x++) {
@@ -103,9 +115,13 @@ public final class ReleaseShots {
         me.woman = false;
         me.yaw = YAW;
         me.pose = t < 0 ? pose("conqueror_gear5_charge", held) : t <= 56 ? pose("supreme_conqueror_release", t) : null;
-        me.draw(to);
+        if (carried == null) {
+            me.draw(to);
+        } else {
+            two(to, carried, t);
+        }
         for (Object[] one : WHO) {
-            fallen((Double) one[0], (Double) one[1], (String) one[2], t, radius).draw(to);
+            fallen((Double) one[0], (Double) one[1], one[2].equals(carried) ? "civilian_0" : (String) one[2], t, radius).draw(to);
         }
         to.bright = 1.0;
         List<double[]> quads = new ArrayList<>();
@@ -148,6 +164,26 @@ public final class ReleaseShots {
         }
         to.alpha = 1.0;
         return to.image();
+    }
+
+    /** Whoever lets it out with {@code look} in their arms, G let go at tick 0 (client/cosy/CarryFx's clock). */
+    private static void two(People.Canvas to, String look, int t) throws Exception {
+        double close = 0.0;
+        double see = 0.0;
+        for (int k = -160; k <= t; k++) {
+            int will = k < -148 ? CarryScene.CALM : k < 0 ? CarryScene.GATHERS : k < CarryScene.AFTER ? CarryScene.BURST : CarryScene.CALM;
+            int since = will == CarryScene.BURST ? k : k + 148;
+            close = CarryScene.eased(close, CarryScene.wantsClose(will, since));
+            see = CarryScene.eased(see, CarryScene.wantsLook(will, since));
+        }
+        People.Body her = PeopleShots.body(look);
+        double[] c = new double[CosyScene.CHANNELS];
+        double[] legs = new double[CosyStand.LEGS];
+        double time = 700.0 + t;
+        CarryScene.at(time, 400.0 + t, -1.0, -1.0, close, see, 0.0, 0.0, false, her.seed, her.wide(), her.tall(), c, legs);
+        to.couple = YAW;
+        StandShots.carried(to, look, her, c, legs, time, 0.0, 0.0, 0.0, false);
+        to.couple = Double.NaN;
     }
 
     /** A glow's colour is its light: its hue, as opaque as it is bright (client/haki/HakiBolts). */

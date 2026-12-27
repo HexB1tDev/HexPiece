@@ -75,7 +75,13 @@ public final class StandShots {
             double[][] p = new double[4][];
             double[][] t = new double[4][];
             for (int i = 0; i < 4; i++) {
-                p[i] = new double[] {at[i * 3], at[i * 3 + 2], -at[i * 3 + 1]};
+                if (Double.isNaN(to.couple)) {
+                    p[i] = new double[] {at[i * 3], at[i * 3 + 2], -at[i * 3 + 1]};
+                } else { // (client/cosy/CarryFx's axes)
+                    double sin = Math.sin(Math.toRadians(to.couple));
+                    double cos = Math.cos(Math.toRadians(to.couple));
+                    p[i] = new double[] {-cos * at[i * 3] - sin * at[i * 3 + 1], at[i * 3 + 2], -sin * at[i * 3] + cos * at[i * 3 + 1]};
+                }
                 t[i] = new double[] {uv[i * 2], uv[i * 2 + 1]};
             }
             to.quad(p, skin == null ? null : t, skin, skin == null ? 0xFF5A6E : tint, skin != null);
@@ -448,7 +454,7 @@ public final class StandShots {
         double amount = Double.parseDouble(a[6]);
         String[] view = a[7].split("/");
         boolean own = view[0].equals("own");
-        com.hexhaki.piece.cosy.CradleScene.at(time, Double.parseDouble(a[2]), Double.parseDouble(a[3]), rock, swing, amount, kid.size, com.hexhaki.piece.cosy.CradleScene.sit(kid.days, com.hexhaki.piece.npc.Stature.height(kid.girl)), own, 5, at, c);
+        com.hexhaki.piece.cosy.CradleScene.at(time, Double.parseDouble(a[2]), Double.parseDouble(a[3]), rock, Double.parseDouble(System.getProperty("close", "0")), swing, amount, kid.size, com.hexhaki.piece.cosy.CradleScene.sit(kid.days, com.hexhaki.piece.npc.Stature.height(kid.girl)), own, 5, at, c);
         if (own) {
             to.look(new double[] {0.0, 1.62, 0.0}, 180.0 + (view.length > 1 ? Double.parseDouble(view[1]) : 0.0), view.length > 2 ? Double.parseDouble(view[2]) : 0.0, 0.0,
                 70.0);
@@ -524,7 +530,9 @@ public final class StandShots {
         boolean own = view[0].equals("own");
         double leapt = a.length > 8 ? Double.parseDouble(a[8]) : 0.0;
         double high = own ? 0.0 : leap(leapt);
-        CarryScene.at(time, Double.parseDouble(a[2]), Double.parseDouble(a[3]), Double.parseDouble(a[4]), swing, amount, own, her.seed, her.wide(), her.tall(), c, legs);
+        // (-Dclose=0..1, -Dlook=0..1: the player's Conqueror's Haki gathering, and what it did looked at)
+        CarryScene.at(time, Double.parseDouble(a[2]), Double.parseDouble(a[3]), Double.parseDouble(a[4]), Double.parseDouble(System.getProperty("close", "0")),
+            Double.parseDouble(System.getProperty("look", "0")), swing, amount, own, her.seed, her.wide(), her.tall(), c, legs);
         if (own) {
             double yaw = view.length > 1 ? Double.parseDouble(view[1]) : 0.0;
             double pitch = view.length > 2 ? Double.parseDouble(view[2]) : 0.0;
@@ -541,6 +549,13 @@ public final class StandShots {
                 to.quad(new double[][] {{x, -high, z}, {x + 1, -high, z}, {x + 1, -high, z + 1}, {x, -high, z + 1}}, null, null, (x + z & 1) == 0 ? 0xE4D3A2 : 0xDCCA97, false);
             }
         }
+        carried(to, look, her, c, legs, time, swing, amount, leapt, own);
+        return to.image();
+    }
+
+    /** ... the two of them as {@code c} and {@code legs} have them; {@code own}: no more of the player than their arms. */
+    static void carried(People.Canvas to, String look, People.Body her, double[] c, double[] legs, double time, double swing, double amount, double leapt, boolean own)
+        throws Exception {
         String file = People.SKINS + look;
         com.hexhaki.piece.npc.Build build = her.build();
         int outfit = Integer.getInteger("swim", 0); // (-Dswim=1: carried in swimwear)
@@ -581,6 +596,5 @@ public final class StandShots {
             }
             CosyStand.legs(c, legs, CosyScene.ME, g, me);
         }
-        return to.image();
     }
 }

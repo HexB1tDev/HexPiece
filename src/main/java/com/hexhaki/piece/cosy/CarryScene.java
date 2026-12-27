@@ -24,6 +24,18 @@ public final class CarryScene {
     public static final double DOWN = 13.0;
     /** A kiss on the player's cheek (ticks). */
     public static final int KISS = 46;
+    /** What the player's Conqueror's Haki is doing: nothing, gathering, its gust out, its release out; so long is it still felt after (ticks). */
+    public static final int CALM = 0;
+    public static final int GATHERS = 1;
+    public static final int GUST = 2;
+    public static final int BURST = 3;
+    public static final int AFTER = 90;
+    /** How long they stay pressed close once it is out, and until when they look at what it did (ticks). */
+    static final double CLOSE = 26.0;
+    static final double LOOKS = 78.0;
+    /** How fast they press close, and let go again (a tick). */
+    public static final double PRESS = 0.13;
+    public static final double EASE = 0.07;
     /** Where they stand before and after (blocks ahead). */
     public static final double BEFORE = 0.85;
     /** Where {@link #CLIP} has the player's hands: the left one at the nape of their neck, the right one under their knees (right, ahead, up). */
@@ -41,6 +53,28 @@ public final class CarryScene {
      */
     public static void at(double time, double age, double gone, double kiss, double swing, double amount, boolean own, int seed, double wide, double tall,
                           double[] c, double[] legs) {
+        at(time, age, gone, kiss, 0.0, 0.0, swing, amount, own, seed, wide, tall, c, legs);
+    }
+
+    /** How close they press ({@code since} ticks into {@code will}) once they are as close as they mean to be (0 to 1). */
+    public static double wantsClose(int will, double since) {
+        return will == GATHERS || will == BURST && since < CLOSE ? 1.0 : will == GUST && since < CLOSE * 0.6 ? 0.55 : 0.0;
+    }
+
+    /** How much they look at what it did, {@code since} ticks into {@code will} (0 to 1). */
+    public static double wantsLook(int will, double since) {
+        return (will == GUST && since >= CLOSE * 0.4 || will == BURST && since >= CLOSE) && since < LOOKS ? 1.0 : 0.0;
+    }
+
+    /** From {@code now} toward {@code want}, a tick on. */
+    public static double eased(double now, double want) {
+        double k = want > now ? PRESS : EASE;
+        return Math.abs(want - now) < 0.004 ? want : now + (want - now) * k;
+    }
+
+    /** ... pressed {@code close} to the player (0 to 1) while their Conqueror's Haki gathers and goes out, and looking at what it did ({@code look}, 0 to 1). */
+    public static void at(double time, double age, double gone, double kiss, double close, double look, double swing, double amount, boolean own, int seed,
+                          double wide, double tall, double[] c, double[] legs) {
         java.util.Arrays.fill(c, 0.0);
         c[CosyScene.WIDE] = wide;
         c[CosyScene.TALL] = tall;
@@ -53,6 +87,10 @@ public final class CarryScene {
         double near = kiss < 0.0 ? 0.0 : CosyScene.smooth(kiss / 12.0) * CosyScene.smooth((KISS - kiss) / 12.0);
         // now and then they lay their head on the player's shoulder and shut their eyes for a while
         double rest = near > 0.0 ? 0.0 : CosyScene.glance(time, seed, 330.0, 120.0);
+        // the air going tight: their face in the player's shoulder, their arms tighter
+        close = CosyScene.smooth(close) * (1.0 - near);
+        look = CosyScene.smooth(look) * (1.0 - near) * (1.0 - close);
+        rest = Math.max(rest * (1.0 - look), close);
         double rock = Math.sin(time * 0.045 + seed) * 0.6 + amount * 2.2 * Math.sin(swing * 0.6662);
 
         double r = lerp(0.0, 0.10 + 0.029 * near, up) + (own ? 0.10 * up : 0.0);
@@ -72,7 +110,7 @@ public final class CarryScene {
         // the look: up at the player, out ahead, or none at all
         double[] face = new double[3];
         CosyScene.body(c, CosyScene.ME, 0.0, -4.2, -3.0, face);
-        double ahead = near > 0.0 ? 0.0 : CosyScene.glance(time + 90.0, seed * 3 + 1, 210.0, 60.0);
+        double ahead = near > 0.0 ? 0.0 : Math.max(look, CosyScene.glance(time + 90.0, seed * 3 + 1, 210.0, 60.0) * (1.0 - close));
         CosyStand.gaze(c, CosyScene.HEAD, face[0], face[1] - 0.05, face[2], 1.0);
         CosyStand.gaze(c, CosyScene.HEAD, 0.6, 4.0, 1.3, (own ? 0.35 : 0.75) * ahead * up);
         // (the arm about the player's neck lies along their own head: it turns and tips no further than leaves room for it)

@@ -95,6 +95,15 @@ public final class CarryFx {
         int age;
         int gone = -1;
         int kiss = -1;
+        /** What the player's Conqueror's Haki is doing and for how long (CarryScene), and whether it answers its key. */
+        int will;
+        int since;
+        boolean ready;
+        /** How close they press for it, and how much they look at what it did; each as it was a tick before. */
+        double close;
+        double closeWas;
+        double look;
+        double lookWas;
         long heard;
         boolean clip;
         /** Where they stood when they were picked up, and will stand when they are set down, from the player's feet. */
@@ -141,6 +150,12 @@ public final class CarryFx {
         return own() != null;
     }
 
+    /** Whether one's own Conqueror's Haki answers its key with somebody in the arms (server/CarryServer.wills). */
+    public static boolean ready() {
+        Run own = own();
+        return own != null && own.ready;
+    }
+
     /** Whether {@code player}'s hands are full: nothing is drawn in them (mixin/client/FullHandsMixin, SwordLayer, GunLayer). */
     public static boolean full(Entity player) {
         return !RUNS.isEmpty() && RUNS.containsKey(player.m_19879_());
@@ -174,6 +189,11 @@ public final class CarryFx {
         }
         run.seed = m.seed();
         run.heard = clock;
+        run.ready = m.ready();
+        if (run.will != m.will() || Math.abs(run.since - m.since()) > 6) {
+            run.will = m.will();
+            run.since = m.since();
+        }
         if (Math.abs(run.age - m.age()) > 6) {
             run.age = m.age();
         }
@@ -225,6 +245,11 @@ public final class CarryFx {
             run.age++;
             run.gone = run.gone < 0 ? -1 : run.gone + 1;
             run.kiss = run.kiss < 0 || run.kiss >= run.rock() ? -1 : run.kiss + 1;
+            run.since++;
+            run.closeWas = run.close;
+            run.lookWas = run.look;
+            run.close = CarryScene.eased(run.close, CarryScene.wantsClose(run.will, run.since));
+            run.look = CarryScene.eased(run.look, CarryScene.wantsLook(run.will, run.since));
             LoveFx.play(level, level.m_6815_(run.npc), LoveSounds.carried(run.little, run.age, run.gone, run.kiss));
             if (!run.clip) {
                 run.clip = true;
@@ -354,14 +379,15 @@ public final class CarryFx {
         run.at[1] = feet.f_82480_ + run.from.f_82480_ * k;
         run.at[2] = feet.f_82481_ + (run.from.f_82481_ - cos * CarryScene.BEFORE) * k;
         if (npc instanceof Child child) {
-            CradleScene.at(clock % 100_000 + partial, age, gone, run.kiss < 0 ? -1.0 : run.kiss + partial, player.f_267362_.m_267590_(partial),
+            CradleScene.at(clock % 100_000 + partial, age, gone, run.kiss < 0 ? -1.0 : run.kiss + partial, run.closeWas + (run.close - run.closeWas) * partial, player.f_267362_.m_267590_(partial),
                 Math.min(1.0, player.f_267362_.m_267711_(partial)), ChildRules.size(child.days()) * Stature.height(child.female()),
                 CradleScene.sit(child.days(), Stature.height(child.female())), own,
                 Math.floorMod(run.seed, 997), run.place, run.c);
             return true;
         }
         Build build = CosyLook.build(npc);
-        CarryScene.at(clock % 100_000 + partial, age, gone, run.kiss < 0 ? -1.0 : run.kiss + partial, player.f_267362_.m_267590_(partial),
+        CarryScene.at(clock % 100_000 + partial, age, gone, run.kiss < 0 ? -1.0 : run.kiss + partial, run.closeWas + (run.close - run.closeWas) * partial,
+            run.lookWas + (run.look - run.lookWas) * partial, player.f_267362_.m_267590_(partial),
             Math.min(1.0, player.f_267362_.m_267711_(partial)), own, Math.floorMod(run.seed, 997), build.easedWidth(1.0F), build.eased(1.0F), run.c, run.legs);
         return true;
     }

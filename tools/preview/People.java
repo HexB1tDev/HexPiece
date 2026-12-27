@@ -126,6 +126,9 @@ final class People {
             java.util.Arrays.fill(this.depth, 1e9);
         }
 
+        /** The way two on their feet face (degrees, the game's yaw), or not a number: as StandShots has them, along -z. */
+        double couple = Double.NaN;
+
         void sky(int top, int low) {
             for (int y = 0; y < this.h; y++) {
                 double k = (double) y / this.h;

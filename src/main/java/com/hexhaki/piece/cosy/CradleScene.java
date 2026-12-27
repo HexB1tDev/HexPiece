@@ -74,10 +74,17 @@ public final class CradleScene {
      */
     public static void at(double time, double age, double gone, double rock, double swing, double amount, double size, double sit, boolean own, int seed, double[] at,
                           double[] c) {
+        at(time, age, gone, rock, 0.0, swing, amount, size, sit, own, seed, at, c);
+    }
+
+    /** ... held {@code close} (0 to 1) against the player's chest while their Conqueror's Haki gathers and goes out (CarryScene.wantsClose). */
+    public static void at(double time, double age, double gone, double rock, double close, double swing, double amount, double size, double sit, boolean own, int seed,
+                          double[] at, double[] c) {
         java.util.Arrays.fill(c, 0.0);
         double up = lifted(age, gone);
         double rocked = rocks(rock);
         double breath = Math.sin(time * 0.085 + seed % 7);
+        close = CosyScene.smooth(close) * (1.0 - rocked);
         double bob = amount * 0.030 * Math.abs(Math.sin(swing * 0.6662));
         double hop = rocked * HOP * Math.abs(Math.sin(rock * 0.31));
         double sway = Math.sin(time * 0.05 + seed) * 2.0 + rocked * 7.0 * Math.sin(rock * 0.31);
@@ -89,7 +96,7 @@ public final class CradleScene {
         at[U] = CarryScene.BEFORE + (ahead - CarryScene.BEFORE) * up;
         at[H] = SEAT * up + up * (bob + hop + 0.005 * breath) - low * up;
         at[ROLL] = up * sway;
-        at[LEAN] = up * (-4.0 + 3.0 * rocked * Math.sin(rock * 0.31 + 0.6));
+        at[LEAN] = up * (-4.0 + 9.0 * close + 3.0 * rocked * Math.sin(rock * 0.31 + 0.6)); // (its head on the player's chest)
 
         CarryScene.rest(c, CosyScene.ME, CosyScene.MY_RIGHT, CosyScene.MY_LEFT, 0.0, -1.0);
         double off = own ? OFF : 0.0;

@@ -38,6 +38,7 @@ public final class CarryTests {
         chest();
         wiring();
         nearer();
+        will();
         Check.done("CarryTests");
     }
 
@@ -69,9 +70,72 @@ public final class CarryTests {
     }
 
     static double[] at(double time, double age, double gone, double kiss, double amount, boolean own, double[] size, double[] legs) {
+        return at(time, age, gone, kiss, 0.0, 0.0, amount, own, size, legs);
+    }
+
+    static double[] at(double time, double age, double gone, double kiss, double close, double look, double amount, boolean own, double[] size, double[] legs) {
         double[] c = new double[CosyScene.CHANNELS];
-        CarryScene.at(time, age, gone, kiss, time * 0.9, amount, own, 7, size[0], size[1], c, legs);
+        CarryScene.at(time, age, gone, kiss, close, look, time * 0.9, amount, own, 7, size[0], size[1], c, legs);
         return c;
+    }
+
+    /**
+     * The player's Conqueror's Haki with somebody in the arms: they press close as it gathers, look at what it did and are themselves again, with
+     * no leap from one tick to the next; and it is the one power that answers, by its own key alone.
+     */
+    static void will() throws Exception {
+        for (int how : new int[] {CarryScene.GUST, CarryScene.BURST}) {
+            for (boolean own : new boolean[] {false, true}) {
+                for (double[] size : CosyTests.SIZES) {
+                    double close = 0.0;
+                    double look = 0.0;
+                    double most = 0.0;
+                    double seen = 0.0;
+                    double[] before = null;
+                    int out = how == CarryScene.GUST ? 0 : 70;
+                    for (int t = 0; t < 320; t++) {
+                        int will = t < out ? CarryScene.GATHERS : t < out + CarryScene.AFTER ? how : CarryScene.CALM;
+                        int since = will == CarryScene.GATHERS ? t : t - out;
+                        close = CarryScene.eased(close, CarryScene.wantsClose(will, since));
+                        look = CarryScene.eased(look, CarryScene.wantsLook(will, since));
+                        most = Math.max(most, close);
+                        seen = Math.max(seen, look);
+                        double[] c = at(500 + t, 500 + t, -1, -1, close, look, 0.0, own, size, new double[CosyStand.LEGS]);
+                        for (int part : new int[] {CosyScene.HEAD, CosyScene.RIGHT_HAND, CosyScene.LEFT_HAND, CosyScene.MY_RIGHT, CosyScene.MY_LEFT}) {
+                            Check.that(before == null || Math.sqrt(sq(c[part] - before[part]) + sq(c[part + 1] - before[part + 1]) + sq(c[part + 2] - before[part + 2])) < 0.12,
+                                "part " + part + " leaps as the Haki goes out, " + t);
+                        }
+                        for (int turn : new int[] {CosyScene.TURN, CosyScene.NOD, CosyScene.COCK}) {
+                            Check.that(before == null || Math.abs(c[CosyScene.HEAD + turn] - before[CosyScene.HEAD + turn]) < 14.0, "no head snaps round, " + t);
+                        }
+                        if (how == CarryScene.BURST && t > 45 && t < out) {
+                            Check.that(c[CosyScene.SHUT] > 0.5, "their eyes shut while it gathers");
+                        }
+                        before = c;
+                    }
+                    Check.that(how == CarryScene.GUST ? most > 0.3 && most < 0.7 : most > 0.95, "they press close: " + most);
+                    Check.that(seen > 0.9, "they look at what it did: " + seen);
+                    Check.that(close == 0.0 && look == 0.0, "and it is over: " + close + ", " + look);
+                }
+            }
+        }
+        String server = CosyTests.source("server/CarryServer.java");
+        Check.that(CosyTests.source("server/PoseGuard.java").contains("CarryServer.carrying(player) && action != HakiAction.CONQUEROR_START && action != HakiAction.CONQUEROR_RELEASE"),
+            "no other Haki answers with somebody in the arms");
+        Check.that(CosyTests.source("server/RyouServer.java").contains("Powers.off(player) && !CarryServer.wills(player)"), "the Conqueror's does");
+        String release = CosyTests.source("server/ConquerorRelease.java");
+        Check.that(release.indexOf("if (CarryServer.carrying(player)) {") > 0
+            && release.indexOf("if (CarryServer.carrying(player)) {") < release.indexOf("HakiServerController.animate(player, com.hexhaki.piece.haki.WillClips"), "no pose takes the arms from them");
+        Check.that(release.contains("CarryServer.willed(player, radius, tapped);"), "whoever is carried knows of it");
+        String clash = CosyTests.source("server/ConquerorClash.java");
+        Check.that(clash.indexOf("CarryServer.shelters(other)") > 0 && clash.indexOf("CarryServer.shelters(other)") < clash.indexOf("clip(clash.a, \"conqueror_clash\", 4)"),
+            "nobody is carried through a clash");
+        String end = server.substring(server.indexOf("private static void end(Carry c"));
+        Check.that(end.indexOf("free(player);") < end.indexOf("S2CCarry.over("), "the powers are back before the arms are empty: a charge goes on");
+        Check.that(server.contains("Powers.back(player)") && !server.contains("Powers.set(player, false)"), "nothing cancels it");
+        Check.that(CosyTests.source("network/PieceNetwork.java").contains("switched(power(C2SPowers::handle))"), "the switch is heard with somebody in the arms");
+        String lock = CosyTests.source("client/BodyLock.java");
+        Check.that(lock.contains("key != com.hexhaki.client.HakiKeys.CONQUEROR || !com.hexhaki.piece.client.cosy.CarryFx.ready()"), "the client lets its key through");
     }
 
     /** Held, walking, running and kissing, by any size: what is in what (CosyTests.measure). */
@@ -86,6 +150,16 @@ public final class CarryTests {
                     double[] c = at(time, 100 + time, -1, kiss, amount, false, size, new double[CosyStand.LEGS]);
                     CosyTests.measure(c, size[2], "size " + size[1] + " time " + time + " kiss " + kiss + " amount " + amount, worst, when);
                     moments++;
+                    if (kiss < 0 && time % 25 == 0) {
+                        // pressed close and looking about, on the way there and back
+                        for (double k : new double[] {0.35, 0.7, 1.0}) {
+                            CosyTests.measure(at(time, 100 + time, -1, -1, k, 0.0, amount, false, size, new double[CosyStand.LEGS]), size[2],
+                                "size " + size[1] + " time " + time + " close " + k + " amount " + amount, worst, when);
+                            CosyTests.measure(at(time, 100 + time, -1, -1, 0.0, k, amount, false, size, new double[CosyStand.LEGS]), size[2],
+                                "size " + size[1] + " time " + time + " look " + k + " amount " + amount, worst, when);
+                            moments += 2;
+                        }
+                    }
                 }
             }
         }

@@ -89,6 +89,17 @@ public final class Powers {
         return off(player);
     }
 
+    /** Every power back on with nothing else touched: a Conqueror's charge under way goes on (server/CarryServer, somebody set down in the middle of it). */
+    static void back(ServerPlayer player) {
+        if (!off(player)) {
+            return;
+        }
+        Binds.off(player, false);
+        HakiServerController.sync(player);
+        FruitServer.sync(player);
+        ProfileServer.sync(player);
+    }
+
     public static void set(ServerPlayer player, boolean off) {
         if (off == off(player)) {
             return;

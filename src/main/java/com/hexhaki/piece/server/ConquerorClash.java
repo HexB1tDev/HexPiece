@@ -260,6 +260,11 @@ public final class ConquerorClash {
         if (best == null) {
             return false;
         }
+        // nobody is carried through a clash: whoever is in either's arms stands behind them
+        CarryServer.shelters(player);
+        if (best instanceof ServerPlayer other) {
+            CarryServer.shelters(other);
+        }
         // the other's charge goes into the clash: it is let go of without a release of its own
         if (best instanceof ServerPlayer other) {
             try {

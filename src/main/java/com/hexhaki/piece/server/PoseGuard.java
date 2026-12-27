@@ -71,13 +71,17 @@ public final class PoseGuard {
         }
     }
 
-    /** patch/PiecePatch, at the head of HakiServerController.onAction: {@code player}'s key, before anything can refuse it. */
-    public static void asked(ServerPlayer player, HakiAction action) {
+    /**
+     * patch/PiecePatch, at the head of HakiServerController.onAction: {@code player}'s key, before anything can refuse it. True: nothing comes
+     * of it (somebody in their arms: the Conqueror's Haki alone answers, server/CarryServer).
+     */
+    public static boolean asked(ServerPlayer player, HakiAction action) {
         if (action == HakiAction.CONQUEROR_RELEASE || action == HakiAction.HAKI_LEAP_RELEASE) {
             LET_GO.put(player.m_20148_(), action);
         } else if (action == HakiAction.CONQUEROR_START || action == HakiAction.HAKI_LEAP_START) {
             LET_GO.remove(player.m_20148_());
         }
+        return CarryServer.carrying(player) && action != HakiAction.CONQUEROR_START && action != HakiAction.CONQUEROR_RELEASE;
     }
 
     @SubscribeEvent

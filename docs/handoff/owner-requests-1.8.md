@@ -223,3 +223,9 @@ Done:
   leash, star), server/ItoMoves (breaker, breaks, Sixteen), client/ito/ItoFx (Breaker, Sixteen), clips ito_breaker and ito_sixteen
   (tools/ito_anims.py). tools/dev/moves.sh SilkShots breaker and sixteenC draw them ("own" and "game" before the name: first person, the game's
   third person). ItoMoves.hostile stays: the Soul fruit's homies use it.
+- 15 (1.9.4): the powers stay off while somebody is carried (Powers), but the Conqueror's two actions pass: server/PoseGuard.asked turns every other
+  Haki action away at onAction's head, RyouServer.hakiOff and client/PieceHooks.hakiKeysOff let its key be heard while CarryServer.wills (the
+  "HexPieceCarries" mark: the powers were on, or R was held). client/BodyLock leaves G and R alone. S2CCarry tells what it does; CarryScene presses
+  them close and lets them look (wantsClose, wantsLook, eased), CradleScene a child. Words: talk/carry.txt gather, gust, burst, felled and
+  ChildLines.MIGHTY. ConquerorClash.begin sets whoever is carried down behind (CarryServer.shelters); Powers.back keeps a charge under way.
+  RELEASE_OPTS="-Dcarried=civilian_3 -Dfront=true" tools/dev/release.sh KING OUT/ WxH -160-118:2 draws it.

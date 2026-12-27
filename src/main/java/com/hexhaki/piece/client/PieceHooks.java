@@ -168,7 +168,8 @@ public final class PieceHooks {
     public static boolean hakiKeysOff() {
         // 3.5.9 (the owner: "HOLDING R will now fully disable all powers and abilities (but fruit passives)"): the powers-off bit is
         // the original's again (server/Powers), and it now holds Haki back too
-        return com.hexhaki.binds.client.BindsClient.off();
+        // with somebody in the arms the Conqueror's key is still heard (client/BodyLock leaves it alone, server/CarryServer answers it)
+        return com.hexhaki.binds.client.BindsClient.off() && !com.hexhaki.piece.client.cosy.CarryFx.ready();
     }
 
     /** {@code HakiKeys$ForgeBus.movementInput}: whether the body moves Gear 5's way instead of Haki's (whose leap is anyone's with Armament). */

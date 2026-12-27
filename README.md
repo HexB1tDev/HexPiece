@@ -564,7 +564,8 @@ Ships are never sold: they are built. Each part is made at a crafting table, and
 - **Carry them in your arms.** **Sneak and right click** your partner to sweep them off their feet: one arm under the knees, the other behind
   the back, theirs around you. Walk, run and jump with them wherever you like, a little slower than alone. A **right click** is a kiss on the cheek, sneaking and right
   clicking sets them down, and right clicking a bed takes your spouse there. Your hands are full, so no weapon, item or ability works
-  meanwhile; if either of you is hurt, they are back on their feet.
+  meanwhile, but your **Conqueror's Haki** takes no hands: tap or hold its key to keep them safe, and hear what they make of it. If either of
+  you is hurt, they are back on their feet.
 - **Take their hands.** **"Take their hands"** on the romance page (it says their name), or a yes when they ask you, and the two of you stand
   close, hand in hand, for as long as you like. The ability keys become what you do: stroke their hair, hug them, hug them from behind, rub
   noses, boop their nose, squish their cheeks; the last key turns to six more: a whisper, a twirl, a kiss on the cheek or the forehead, a dip

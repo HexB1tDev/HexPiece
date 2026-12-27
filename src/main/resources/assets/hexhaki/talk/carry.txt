@@ -2,6 +2,8 @@
 # word tempers | line
 #   word: up (swept up), notnow (it cannot be now), kiss (a kiss given), idle (out of nowhere), run (the player running a good while),
 #         fall (a long way down), down (set down again)
+#         gather (the player's Conqueror's Haki gathering), gust (its gust let out), burst (its release let out), felled (a release that
+#         put somebody on the ground)
 #   {player} the player's name
 
 # -------------------------------------------------- up
@@ -116,3 +118,71 @@ down loyal | My turn to walk beside you, then.
 down dutiful | At ease. And... thank you.
 down stern | Good form. I'll expect the same tomorrow.
 down easy | Oh no. Legs. I'd forgotten about those.
+
+# -------------------------------------------------- gather
+gather * | *feels the air go tight, and holds on* I'm here. Do it.
+gather * | Your heart just slowed right down. Oh, somebody's in trouble.
+gather * | *presses close* My hair's standing up. All of it.
+gather * | There it is. That hum in your chest. I can feel it in mine.
+gather kind | *a hand flat on your chest* Easy, love. I've got you while you've got me.
+gather timid | *hides against your neck* T-tell me when it's over.
+gather gruff | Go on, then. I'm holding on, aren't I?
+gather chatty | Ooh, it's happening, it's happening! My teeth are buzzing!
+gather shrewd | Somebody out there is about to make a very bad bargain.
+gather rowdy | YES! Let them have it! I've got the best seat in the house!
+gather cunning | *whispers* They have no idea what's coming. I do love this part.
+gather loyal | Whatever comes, I'm not letting go.
+gather dutiful | Braced. Whenever you're ready.
+gather stern | Breathe. Then let it out all at once.
+gather easy | Mm. Like lying down on thunder.
+
+# -------------------------------------------------- gust
+gust * | *blinks* ...Did you just stare a gale at them?
+gust * | One look! You did that with one look!
+gust * | Remind me never to steal your blanket again.
+gust * | *smooths your hair back down* There. Terrifying and tidy.
+gust kind | You didn't even raise your voice. Thank you for that.
+gust timid | *peeks out over your shoulder* Are they gone?
+gust gruff | Hmph. Didn't spill me. Good.
+gust chatty | Whoosh! Just whoosh! Do the eyebrows again!
+gust shrewd | No hands, no sweat, no bill. Efficient.
+gust rowdy | HA! Blew them right off their feet!
+gust cunning | And your hands never left me. I noticed.
+gust loyal | Nobody gets near us. I know.
+gust dutiful | Path clear. Carry on. And carry me.
+gust stern | Measured. I approve.
+gust easy | Nice breeze. Was that you?
+
+# -------------------------------------------------- burst
+burst * | *ears ringing, eyes shining* ...You held me the whole time.
+burst * | The whole sky moved. And you only looked worried about me.
+burst * | *laughs, breathless* I felt that in my toes!
+burst * | All of that, and your arms didn't even shake.
+burst kind | *touches your face* Are you all right? That came from somewhere deep.
+burst timid | *opens one eye* It's... it's quite safe in here, isn't it?
+burst gruff | Show-off. ...Don't you dare put me down.
+burst chatty | The ground went! And the clouds went! And I went WAAAH! Did you hear me?
+burst shrewd | I chose well. I want that written down somewhere.
+burst rowdy | AGAIN! AGAIN! WAKE THE WHOLE SEA!
+burst cunning | So that's what I've been teasing all this time. Noted. I won't stop.
+burst loyal | That's the one I'd follow anywhere. No legs needed.
+burst dutiful | No injuries to report. One heart, racing.
+burst stern | They will remember that. So will I.
+burst easy | *yawns* Loud. Very impressive. Wake me for the next one.
+
+# -------------------------------------------------- felled
+felled * | *looks round slowly* They're all on the ground. All of them.
+felled * | You put them down without putting me down.
+felled * | Nobody touches us. That's what that said, wasn't it?
+felled * | *arms tighter round your neck* My turn to feel safe. It's nice.
+felled kind | Will they wake up? ...Good. You always leave them that.
+felled timid | They fell over! I didn't look! I looked a little!
+felled gruff | That'll teach them to bother us on a walk.
+felled chatty | One, two, three... I've lost count! They just went plop!
+felled shrewd | And not one coin spent on it. I could kiss you. I will.
+felled rowdy | HAHAHA! Sleep tight, the lot of you!
+felled cunning | Step over them slowly. I want them to see who I'm with.
+felled loyal | They came for us and met you. Poor things.
+felled dutiful | Area secure. Permission to cling? Granted, by me.
+felled stern | Good. Now walk on, before they embarrass themselves again.
+felled easy | Everyone's napping. Can we?

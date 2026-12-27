@@ -34,7 +34,9 @@ public final class ChildLines {
         /** Something loud or big near it. */
         SCARED,
         /** Offered a lesson; taught one (manners, the only one a toddler takes); taught it today already; too small for it. */
-        LESSONS, TAUGHT, ENOUGH, TOO_SMALL
+        LESSONS, TAUGHT, ENOUGH, TOO_SMALL,
+        /** In its parent's arms while their Conqueror's Haki goes out. */
+        MIGHTY
     }
 
     /** One asleep, whatever is said to it. */
@@ -56,7 +58,8 @@ public final class ChildLines {
         {"*stares at the waves, mouth open*", "*points at the whole sea* Ba!"},
         {"*pats the grass, suspicious*", "*giggles at the sand*"},
         {"*cries*", "*lip wobbles*", "*hides its face in its hands*"},
-        {"Ba?"}, {"*claps*"}, {"*yawns, tiny*"}, {"*tries to eat your sleeve*"}
+        {"Ba?"}, {"*claps*"}, {"*yawns, tiny*"}, {"*tries to eat your sleeve*"},
+        {"*hair blown flat, eyes enormous* ...BA!", "*squeals and claps for more*", "*hides in your collar, then peeks out*", "*hiccups, amazed*"}
     };
 
     private static final String[][] TODDLER = {
@@ -78,7 +81,8 @@ public final class ChildLines {
         {"Me learn? Okay!", "I'm big! I can do it!", "*sits up very straight*"},
         {"Peas... and tank you!", "*bows, nearly falls over*", "I said please! Did you hear? I said please!", "Tank you, {parent}!"},
         {"Did that already! Play now?", "No more. *yawns* Tomorrow."},
-        {"Too little. *holds up two fingers* I'm this many.", "When I'm big!"}
+        {"Too little. *holds up two fingers* I'm this many.", "When I'm big!"},
+        {"WHOA! {parent} go BOOM!", "Again! Do boom again!", "*hides face, peeks* ...You did that?", "I do it too! Hnnngh! ...Did it work?"}
     };
 
     private static final Set<String> SMALL = new HashSet<>();

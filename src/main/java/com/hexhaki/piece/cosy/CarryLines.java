@@ -18,8 +18,11 @@ import java.util.List;
 /** What the player's partner says in their arms ({@code assets/hexhaki/talk/carry.txt}, written as npc/HeartLines' own). */
 public final class CarryLines {
     public static final String PATH = "/assets/hexhaki/talk/carry.txt";
-    /** Swept up; it cannot be now; a kiss; out of nowhere; the player running a good while; a long way down; set down again. */
-    public static final List<String> WORDS = List.of("up", "notnow", "kiss", "idle", "run", "fall", "down");
+    /**
+     * Swept up; it cannot be now; a kiss; out of nowhere; the player running a good while; a long way down; set down again; the player's
+     * Conqueror's Haki gathering, its gust, its release, and a release that put somebody on the ground.
+     */
+    public static final List<String> WORDS = List.of("up", "notnow", "kiss", "idle", "run", "fall", "down", "gather", "gust", "burst", "felled");
     private static HeartLines loaded;
 
     private CarryLines() {

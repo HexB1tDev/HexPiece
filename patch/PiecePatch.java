@@ -1531,13 +1531,19 @@ public final class PiecePatch implements Opcodes {
         moved.add(new MethodInsnNode(INVOKESTATIC, "com/hexhaki/piece/server/NikaJump", "played",
             "(Lnet/minecraft/server/level/ServerPlayer;Ljava/lang/String;)V", false));
         animate.instructions.insert(moved);
-        // every Haki key heard before the stunned, the held or the dead are turned away: a release they refuse still ends its charge
+        // every Haki key heard before the stunned, the held or the dead are turned away: a release they refuse still ends its charge; true
+        // turns it away there and then (somebody in the player's arms: server/CarryServer)
         MethodNode action = method(node, "onAction", "(Lnet/minecraft/server/level/ServerPlayer;Lcom/hexhaki/network/HakiAction;)V");
         InsnList asked = new InsnList();
         asked.add(new VarInsnNode(ALOAD, 0));
         asked.add(new VarInsnNode(ALOAD, 1));
         asked.add(new MethodInsnNode(INVOKESTATIC, "com/hexhaki/piece/server/PoseGuard", "asked",
-            "(Lnet/minecraft/server/level/ServerPlayer;Lcom/hexhaki/network/HakiAction;)V", false));
+            "(Lnet/minecraft/server/level/ServerPlayer;Lcom/hexhaki/network/HakiAction;)Z", false));
+        LabelNode heard = new LabelNode();
+        asked.add(new JumpInsnNode(IFEQ, heard));
+        asked.add(new InsnNode(RETURN));
+        asked.add(heard);
+        asked.add(new FrameNode(F_SAME, 0, null, 0, null));
         action.instructions.insert(asked);
     }
 

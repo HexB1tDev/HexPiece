@@ -104,8 +104,9 @@ public final class PieceNetwork {
      * 117 (1.9.0): doors in the ships' door frames (four pieces of furniture more, how a ship's doors stand: FleetShip.DOORS).
      * 118 (1.9.1): more people (looks past the first eighty-five townspeople's and the first twelve fighters'), a gesture more (Gesture.SHIELD).
      * 119 (1.9.2): Meigo's arm and its fist's burst (S2CUoFx kinds 114 and 115).
-     * 120 (1.9.3): the Ito fruit's Awakening made again (S2CUoFx kinds 249, 250 and 253, a scatter more). */
-    private static final String PROTOCOL = "120";
+     * 120 (1.9.3): the Ito fruit's Awakening made again (S2CUoFx kinds 249, 250 and 253, a scatter more).
+     * 121 (1.9.4): the Conqueror's Haki with somebody in the arms (S2CCarry: what it does, since when, whether it answers). */
+    private static final String PROTOCOL = "121";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;
@@ -146,7 +147,7 @@ public final class PieceNetwork {
         // 3.5.2: Sky Road's strings and steps (client/ito/SkyRoad -> server/ItoMoves.skyString -> everyone near)
         CHANNEL.registerMessage(22, C2SItoSky.class, C2SItoSky::encode, C2SItoSky::decode, power(C2SItoSky::handle));
         // 3.5.9: R held, every power off or on (client/CombatMode -> server/Powers)
-        CHANNEL.registerMessage(23, C2SPowers.class, C2SPowers::encode, C2SPowers::decode, power(C2SPowers::handle));
+        CHANNEL.registerMessage(23, C2SPowers.class, C2SPowers::encode, C2SPowers::decode, switched(power(C2SPowers::handle)));
         // 3.8.2: the Conqueror's Haki clash (server/ConquerorClash, client/haki/ConquerorClashFx)
         CHANNEL.registerMessage(24, S2CConquerorClash.class, S2CConquerorClash::encode, S2CConquerorClash::decode, S2CConquerorClash::handle);
         CHANNEL.registerMessage(25, C2SConquerorTap.class, C2SConquerorTap::encode, C2SConquerorTap::decode, C2SConquerorTap::handle);
@@ -305,6 +306,20 @@ public final class PieceNetwork {
                 return;
             }
             free.accept(message, supplier);
+        };
+    }
+
+    /** R held with somebody in the arms: whether the Conqueror's Haki answers there, and what comes back when they are set down (server/CarryServer). */
+    private static BiConsumer<C2SPowers, Supplier<NetworkEvent.Context>> switched(BiConsumer<C2SPowers, Supplier<NetworkEvent.Context>> handle) {
+        return (message, supplier) -> {
+            NetworkEvent.Context context = supplier.get();
+            ServerPlayer sender = context.getSender();
+            if (com.hexhaki.piece.server.CarryServer.carrying(sender)) {
+                work(context, () -> com.hexhaki.piece.server.CarryServer.powers(sender, message.off()));
+                context.setPacketHandled(true);
+                return;
+            }
+            handle.accept(message, supplier);
         };
     }
 

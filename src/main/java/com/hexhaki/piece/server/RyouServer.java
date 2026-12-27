@@ -191,6 +191,7 @@ public final class RyouServer {
         // 3.4.2: none while out of the body in the Horo fruit's Astral Projection either
         // 3.5.9: and none while every power is off (R held: server/Powers)
         return DragonServer.phase(player) != com.hexhaki.piece.dragon.DragonForm.HUMAN
-            || player instanceof net.minecraft.server.level.ServerPlayer server && HoroMoves.astral(server) || Powers.off(player);
+            || player instanceof net.minecraft.server.level.ServerPlayer server && HoroMoves.astral(server)
+            || Powers.off(player) && !CarryServer.wills(player); // (with somebody in the arms the Conqueror's Haki alone: PoseGuard.asked)
     }
 }

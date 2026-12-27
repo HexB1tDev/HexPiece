@@ -45,7 +45,7 @@ public final class ChatLift {
     public static int rows(Minecraft mc) {
         LocalPlayer player = mc.f_91074_;
         boolean bars = !player.m_7500_() && !player.m_5833_();
-        boolean powers = !CombatMode.powersOff();
+        boolean powers = !CombatMode.powersOff() || com.hexhaki.piece.client.cosy.CarryFx.ready();
         return Math.max(24, ChatPlace.top(bars, powers, player.m_20069_(), player.m_21230_() > 0,
             powers && FruitClient.fruit(player.m_19879_()) == Fruit.SORU));
     }

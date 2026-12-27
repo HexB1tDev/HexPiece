@@ -328,6 +328,7 @@ public final class ConquerorRelease {
             power = Math.min(power, 0.95F);
         }
         HakiAwe.released(player, radius, power, tapped); // what everybody about makes of it
+        CarryServer.willed(player, radius, tapped); // ... and whoever is in their arms
         if (tapped) {
             return; // 5.5.3: a tap is the gust (server/ConquerorGust): the original's cone never let out
         }
@@ -583,6 +584,9 @@ public final class ConquerorRelease {
     public static void animate(ServerPlayer player, String name, int fade) {
         if (ConquerorClash.busy(player)) {
             return; // 4.4.6: in a clash their pose is the clash's (a charge begun or a release let go meanwhile never replaces it)
+        }
+        if (CarryServer.carrying(player)) {
+            return; // their arms hold somebody: the Haki goes out of them without a hand lifted
         }
         String chosen = name;
         try {

@@ -193,7 +193,7 @@ public final class CombatMode {
         }
         if (down && !fired && now - pressedAt >= HOLD) {
             fired = true;
-            boolean off = !powersOff();
+            boolean off = com.hexhaki.piece.client.cosy.CarryFx.holds() ? com.hexhaki.piece.client.cosy.CarryFx.ready() : !powersOff();
             PieceNetwork.toServer(new C2SPowers(off));
             if (off) {
                 set(false);

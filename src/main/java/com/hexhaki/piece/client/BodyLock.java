@@ -96,7 +96,10 @@ public final class BodyLock {
             swallow(minecraft.f_91066_.f_92093_);
             swallow(minecraft.f_91066_.f_92094_);
             for (KeyMapping key : abilityKeys()) {
-                swallow(key);
+                // but the Conqueror's Haki, which takes no hands, and the switch of every power (client/CombatMode)
+                if (key != com.hexhaki.client.HakiKeys.ARMAMENT && (key != com.hexhaki.client.HakiKeys.CONQUEROR || !com.hexhaki.piece.client.cosy.CarryFx.ready())) {
+                    swallow(key);
+                }
             }
         } else if (com.hexhaki.piece.client.gun.HoldupFx.speaks()) {
             // somebody held up: the keys are words to them (client/gun/HoldupFx reads them as they are pressed)
