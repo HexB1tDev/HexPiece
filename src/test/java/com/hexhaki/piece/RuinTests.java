@@ -233,6 +233,24 @@ public final class RuinTests {
         return 2;
     }
 
+    /** What is wrong with a building that is walked into: its blocks' names, whatever hangs in the air, a chest nobody gets to. */
+    static void building(Carving of, long seed, String who, List<String> wrong) {
+        Set<String> seen = new HashSet<>();
+        for (int x = of.x0; x < of.x0 + of.nx; x++) {
+            for (int z = of.z0; z < of.z0 + of.nz; z++) {
+                for (int y = of.y0; y < of.y0 + of.ny; y++) {
+                    String s = of.block(x, y, z);
+                    if (!s.isEmpty() && !s.equals("#air") && !s.equals("#turf") && seen.add(s) && wrong(s) != null) {
+                        wrong.add(who + s + ": " + wrong(s));
+                    }
+                }
+            }
+        }
+        Yard yard = new Yard(of, seed, 0);
+        floats(yard, who, wrong);
+        walk(yard, who, wrong);
+    }
+
     static void stands(Find f, long seed, List<String> wrong) {
         String who = f + " " + seed + ": ";
         Carving of = f.carve(seed);

@@ -15,11 +15,11 @@ package com.hexhaki.piece.ruin;
  * the ground, from a place of its own that may be turned by quarters. What joins what (corners of stairs, arms of walls and fences) is worked
  * out when the whole stands (Joints).
  */
-final class Mason {
-    static final int NORTH = 0;
-    static final int EAST = 1;
-    static final int SOUTH = 2;
-    static final int WEST = 3;
+public final class Mason {
+    public static final int NORTH = 0;
+    public static final int EAST = 1;
+    public static final int SOUTH = 2;
+    public static final int WEST = 3;
     private static final String[] WAY = {"north", "east", "south", "west"};
 
     private final Sculpture into;
@@ -40,17 +40,17 @@ final class Mason {
         this.stone = stone;
     }
 
-    static Mason on(Sculpture into, long seed, Stone stone) {
+    public static Mason on(Sculpture into, long seed, Stone stone) {
         return new Mason(into, seed, 0, 0, 0, 0, stone);
     }
 
     /** The same mason with another stone. */
-    Mason in(Stone other) {
+    public Mason in(Stone other) {
         return new Mason(this.into, this.seed, this.ox, this.oy, this.oz, this.turn, other);
     }
 
     /** From (x, y, z) of this one's place, turned {@code quarters} more (north to east first). */
-    Mason at(int x, int y, int z, int quarters) {
+    public Mason at(int x, int y, int z, int quarters) {
         return new Mason(this.into, this.seed, this.ox + this.wx(x, z), this.oy + y, this.oz + this.wz(x, z), this.turn + quarters, this.stone);
     }
 
@@ -63,7 +63,7 @@ final class Mason {
     }
 
     /** 0 to 1 by the place asked for: the same roll wherever the building is turned from. */
-    double luck(int x, int y, int z, int what) {
+    public double luck(int x, int y, int z, int what) {
         return Grain.at(this.seed + 31L * what, this.ox + this.wx(x, z), this.oy + y, this.oz + this.wz(x, z));
     }
 
@@ -81,12 +81,12 @@ final class Mason {
     }
 
     /** A whole block of the stone. */
-    Mason b(int x, int y, int z) {
+    public Mason b(int x, int y, int z) {
         this.put(x, y, z, this.made(x, y, z, Chisel.FULL));
         return this;
     }
 
-    Mason box(int x0, int y0, int z0, int x1, int y1, int z1) {
+    public Mason box(int x0, int y0, int z0, int x1, int y1, int z1) {
         for (int y = Math.min(y0, y1); y <= Math.max(y0, y1); y++) {
             for (int z = Math.min(z0, z1); z <= Math.max(z0, z1); z++) {
                 for (int x = Math.min(x0, x1); x <= Math.max(x0, x1); x++) {
@@ -98,31 +98,31 @@ final class Mason {
     }
 
     /** Four walls round a rectangle. */
-    Mason walls(int x0, int y0, int z0, int x1, int y1, int z1) {
+    public Mason walls(int x0, int y0, int z0, int x1, int y1, int z1) {
         return this.box(x0, y0, z0, x1, y1, z0).box(x0, y0, z1, x1, y1, z1).box(x0, y0, z0, x0, y1, z1).box(x1, y0, z0, x1, y1, z1);
     }
 
     /** Stairs, their high side to {@code to}, upside down or not. */
-    Mason st(int x, int y, int z, int to, boolean top) {
+    public Mason st(int x, int y, int z, int to, boolean top) {
         String s = this.made(x, y, z, Chisel.STAIRS);
         int i = s.indexOf('[');
         this.put(x, y, z, i < 0 ? s : s.substring(0, i) + "[facing=" + WAY[to + this.turn & 3] + ",half=" + (top ? "top" : "bottom") + "]");
         return this;
     }
 
-    Mason sl(int x, int y, int z, boolean top) {
+    public Mason sl(int x, int y, int z, boolean top) {
         this.put(x, y, z, this.made(x, y, z, top ? Chisel.SLAB_TOP : Chisel.SLAB));
         return this;
     }
 
     /** A post of the stone's wall. */
-    Mason post(int x, int y, int z) {
+    public Mason post(int x, int y, int z) {
         this.put(x, y, z, this.stone.wall(Grain.at(this.seed + 9, this.ox + this.wx(x, z), this.oy + y, this.oz + this.wz(x, z))));
         return this;
     }
 
     /** A row of stairs all round a rectangle, their high sides inward: a step, or (upside down) a cornice. */
-    Mason rim(int x0, int y, int z0, int x1, int z1, boolean top) {
+    public Mason rim(int x0, int y, int z0, int x1, int z1, boolean top) {
         for (int x = x0; x <= x1; x++) {
             this.st(x, y, z0, SOUTH, top).st(x, y, z1, NORTH, top);
         }
@@ -132,7 +132,7 @@ final class Mason {
         return this;
     }
 
-    Mason slabs(int x0, int y, int z0, int x1, int z1, boolean top) {
+    public Mason slabs(int x0, int y, int z0, int x1, int z1, boolean top) {
         for (int x = x0; x <= x1; x++) {
             for (int z = z0; z <= z1; z++) {
                 this.sl(x, y, z, top);
@@ -142,7 +142,7 @@ final class Mason {
     }
 
     /** Room: nothing stands there, whatever hill it was cut from. */
-    Mason clear(int x0, int y0, int z0, int x1, int y1, int z1) {
+    public Mason clear(int x0, int y0, int z0, int x1, int y1, int z1) {
         for (int y = y0; y <= y1; y++) {
             for (int z = z0; z <= z1; z++) {
                 for (int x = x0; x <= x1; x++) {
@@ -154,7 +154,7 @@ final class Mason {
     }
 
     /** A block of the game's, its state as it would stand unturned ("": none). */
-    Mason raw(int x, int y, int z, String state) {
+    public Mason raw(int x, int y, int z, String state) {
         if (state.isEmpty()) {
             return this;
         }
@@ -162,7 +162,7 @@ final class Mason {
         return this;
     }
 
-    Mason rawBox(int x0, int y0, int z0, int x1, int y1, int z1, String state) {
+    public Mason rawBox(int x0, int y0, int z0, int x1, int y1, int z1, String state) {
         for (int y = y0; y <= y1; y++) {
             for (int z = z0; z <= z1; z++) {
                 for (int x = x0; x <= x1; x++) {
@@ -214,7 +214,7 @@ final class Mason {
      * A column on (x, y, z), {@code h} high with its base and capital: a shaft of {@code shaft} between a foot of steps and a head of
      * cornices. Broken: only {@code h} of the shaft, its top chipped.
      */
-    Mason column(int x, int y, int z, int h, String shaft, boolean whole) {
+    public Mason column(int x, int y, int z, int h, String shaft, boolean whole) {
         for (int k = 0; k < 4; k++) {
             int dx = k == 1 ? 1 : k == 3 ? -1 : 0;
             int dz = k == 0 ? -1 : k == 2 ? 1 : 0;
