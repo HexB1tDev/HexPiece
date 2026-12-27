@@ -34,8 +34,8 @@ public final class TownWork<S> {
 
         int lies(int x, int z);
 
-        /** How deep it was dug. */
-        int low();
+        /** How deep it was dug there. */
+        int low(int x, int z);
 
         Old NONE = new Old() {
             @Override
@@ -49,7 +49,7 @@ public final class TownWork<S> {
             }
 
             @Override
-            public int low() {
+            public int low(int x, int z) {
                 return 0;
             }
         };
@@ -216,7 +216,7 @@ public final class TownWork<S> {
         }
         boolean stone = what == TownPlan.QUAY && (wet || this.plan.edge(x, z)) || what == TownPlan.PAD && wet;
         S fill = stone ? this.state(this.plan.look.paving()[0], 0) : soil;
-        int low = was ? Math.min(want, this.old.low()) : Math.min(lies + 1, what == TownPlan.WILD ? want + 1 : want - 3);
+        int low = was ? Math.min(want, this.old.low(x, z)) : Math.min(lies + 1, what == TownPlan.WILD ? want + 1 : want - 3);
         for (int y = low; y <= want; y++) {
             int kind = this.plot.kind(this.plot.at(x, y, z));
             if (y > lies || kind != Plot.GROUND && kind != Plot.WILD) {

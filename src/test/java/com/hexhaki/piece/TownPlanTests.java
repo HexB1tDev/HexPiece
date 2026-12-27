@@ -174,7 +174,7 @@ public final class TownPlanTests {
             }
 
             @Override
-            public int low() {
+            public int low(int x, int z) {
                 return 54;
             }
         };
