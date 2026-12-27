@@ -22,7 +22,19 @@ import java.util.Map;
 public final class StylePoser {
     private static final Map<String, float[]> CACHE = new HashMap<>();
 
+    /** The clips an effect is drawn on the hand of (client/FirstPersonLight.fist): each has its keyframes here, or its light hangs beside the hip. */
+    private static final String[] POSED = {"gura_", "magu_", "hie_", "ito_", "mochi_", "style_brawler_", "mera_", "kuku_", "fist_"};
+
     private StylePoser() {
+    }
+
+    public static boolean posed(String clip) {
+        for (String of : POSED) {
+            if (clip.startsWith(of)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     static float[] data(String name) {
@@ -31,7 +43,7 @@ public final class StylePoser {
                 : n.startsWith("pika_") ? PikaPoses.of(n) : n.startsWith("gura_") ? GuraPoses.of(n) : n.startsWith("magu_") ? MaguPoses.of(n)
                 : n.startsWith("hie_") ? HiePoses.of(n) : n.startsWith("ito_") ? ItoPoses.of(n)
                 : n.startsWith("supa_") ? SupaPoses.of(n) : n.startsWith("mochi_") ? MochiPoses.of(n) : n.startsWith("mera_") ? MeraPoses.of(n)
-                : n.startsWith("kuku_") ? KukuPoses.of(n)
+                : n.startsWith("kuku_") ? KukuPoses.of(n) : n.startsWith("fist_") ? KingPoses.of(n)
                 : StylePoses.of(n);
             return data == null ? new float[0] : data;
         });

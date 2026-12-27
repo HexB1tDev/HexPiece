@@ -29,7 +29,7 @@ import com.hexhaki.piece.haki.HakiColour;
  * Kingbreaker and two fists meeting, as the clients draw them (fist/KingArt, fist/MeetArt): {@code KingShots MOVE OUT/ WxH FROM-TO:STEP}. MOVE:
  * {@code tap_C}, {@code hold_C} (C the coat: 0 bare, 1 Armament, 2 Ryou; tick 0 the key; held to full); {@code meet_A_B} (A and B each side's
  * strength, fist/MeetRules: tick 0 the meeting, A's win at {@value #WON} ticks after the fists touch), through the scene's own camera;
- * {@code watch_A_B} the same seen by somebody standing by.
+ * {@code watch_A_B} the same seen by somebody standing by; {@code front_C}, {@code side_C}, {@code back_C}, {@code left_C} the hold from close up.
  */
 public final class KingShots extends MoveScene {
     private static final int[] GROUND = {0x7FA05A, 0x976D4D, 0x789954, 0x8A6245};
@@ -87,6 +87,13 @@ public final class KingShots extends MoveScene {
             this.wide = 70.0;
             this.gone = true;
         }
+        double[][] near = {{0.35, 1.75, 3.9}, {-3.9, 1.7, 0.4}, {-1.3, 2.2, -3.4}, {3.6, 1.7, 1.6}};
+        int from = java.util.Arrays.asList("front", "side", "back", "left").indexOf(move.split("_")[0]);
+        if (from >= 0) {
+            this.eye = near[from];
+            this.at = new double[] {0.0, 1.05, 0.0};
+            this.wide = 46.0;
+        }
         Coat coat = Coat.byCode(code(move, 1));
         int at = goes(move);
         boolean tap = tap(move);
@@ -100,7 +107,7 @@ public final class KingShots extends MoveScene {
         double range = KingRules.range(tap, 1.0, coat);
         double[][] stand = {{0.3, 4.0}, {-1.6, 7.5}, {1.9, 9.5}};
         String[] who = {"pirate_1", "marine_1", "pirate_2"};
-        for (int i = 0; i < stand.length; i++) {
+        for (int i = 0; i < (from >= 0 ? 0 : stand.length); i++) {
             People.Body b = this.somebody(stand[i][0], stand[i][1], who[i], 180.0);
             double far = Math.hypot(stand[i][0], stand[i][1]);
             if (far < range + 0.4) {
@@ -249,8 +256,8 @@ public final class KingShots extends MoveScene {
         int at = goes(move);
         boolean tap = tap(move);
         double[] fist = own(move) ? new double[] {-0.38, 1.3, 0.62} : this.user.rightFist();
-        if (!tap && t < 40) {
-            KingArt.hold(this.sink, fist[0] - ex, fist[1] - ey, fist[2] - ez, KingRules.charge(t), t, coat, rgb, core, SEED);
+        if (!tap && t < at) {
+            held(fist, own(move) ? new double[] {-0.38, 1.3, 0.0} : this.user.rightElbow(), ex, ey, ez, KingRules.charge(t), t, coat, rgb, core, SEED);
         }
         double age = t - at;
         if (age >= 0) {
@@ -284,6 +291,14 @@ public final class KingShots extends MoveScene {
         }
     }
 
+    /** client/fist/KingFx.hold. */
+    private void held(double[] fist, double[] elbow, double ex, double ey, double ez, double charge, double time, Coat coat, int rgb, int core, int seed) {
+        double[] w = {fist[0] - elbow[0], fist[1] - elbow[1], fist[2] - elbow[2]};
+        double l = Math.max(1.0E-6, Math.sqrt(w[0] * w[0] + w[1] * w[1] + w[2] * w[2]));
+        double k = KingArt.KNUCKLES / l;
+        KingArt.hold(this.sink, fist[0] - w[0] * k - ex, fist[1] - w[1] * k - ey, fist[2] - w[2] * k - ez, w[0] / l, w[1] / l, w[2] / l, charge, time, coat, rgb, core, seed);
+    }
+
     /** server/IronFist.debris as client/ironfist/IronFx draws it. */
     private void debris(double age, int seed, double x, double z, double reach, double lift, int count, double ex, double ey, double ez) {
         double[] p = new double[4];
@@ -313,8 +328,8 @@ public final class KingShots extends MoveScene {
             double[] mine = this.user.rightFist();
             double[] theirs = this.others.get(0).rightFist();
             double charge = Math.min(1.0, t / (double) MeetRules.GATHER);
-            KingArt.hold(this.sink, mine[0] - ex, mine[1] - ey, mine[2] - ez, charge, t, coat(a), rgbA, coreA, SEED);
-            KingArt.hold(this.sink, theirs[0] - ex, theirs[1] - ey, theirs[2] - ez, charge, t + 3, coat(b), rgbB, coreB, SEED + 1);
+            held(mine, this.user.rightElbow(), ex, ey, ez, charge, t, coat(a), rgbA, coreA, SEED);
+            held(theirs, this.others.get(0).rightElbow(), ex, ey, ez, charge, t + 3, coat(b), rgbB, coreB, SEED + 1);
             WillStones.draw(this.sink, -ex, -ey, -ez, 5.0, this.might, t * 1.6, -1.0, SEED, null, EARTH, 1.27);
             return;
         }

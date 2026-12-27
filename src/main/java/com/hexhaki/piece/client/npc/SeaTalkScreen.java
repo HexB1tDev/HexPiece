@@ -110,9 +110,11 @@ public final class SeaTalkScreen extends Screen {
             screen.page(model, m.choices());
             return;
         }
+        // the face of whoever stands there, in what they wear; by its number for one who is not (yet) with this client
+        ResourceLocation worn = minecraft.f_91073_ != null && minecraft.f_91073_.m_6815_(m.npc()) instanceof net.minecraft.world.entity.LivingEntity body ? CosyLook.worn(body) : null;
         String side = m.speaker() == 0 ? "pirate" : m.speaker() == 1 ? "marine" : m.speaker() == 3 ? "child" : "civilian";
         String skin = "textures/piece/npc/" + side + "_" + m.look();
-        minecraft.m_91152_(new SeaTalkScreen(m.npc(), ResourceLocation.m_214293_("hexhaki", skin + ".png"), model, m.choices()));
+        minecraft.m_91152_(new SeaTalkScreen(m.npc(), worn != null ? worn : ResourceLocation.m_214293_("hexhaki", skin + ".png"), model, m.choices()));
     }
 
     /** A talk that waited for another screen to close opens. */

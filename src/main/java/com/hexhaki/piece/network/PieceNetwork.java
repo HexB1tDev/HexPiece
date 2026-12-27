@@ -112,7 +112,7 @@ public final class PieceNetwork {
      * 126 (2.0.5): setting sail names no side (C2SCreate: only who one is).
      * 127 (2.0.7): the old world's finds on the chart (S2CFinds 122), the player's own marks (S2CMarks 123, C2SMark 124).
      * 128 (2.0.8): what is written in the vaults (S2CVault 125). */
-    private static final String PROTOCOL = "128";
+    private static final String PROTOCOL = "129";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;

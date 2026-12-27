@@ -585,6 +585,11 @@ final class People {
             return fore.at(-0.5 / 16, 9.5 / 16, 0);
         }
 
+        /** Where their right elbow is, once drawn. */
+        double[] rightElbow() {
+            return this.parts[2].copy().at(-1.0 / 16, 4 / 16.0, 0);
+        }
+
         /** An arm ({@code k} 0 the right, 1 the left), bent at the elbow if theirs bend: its two halves meet in the bend's own mitre. */
         private void arm(Canvas to, BufferedImage skin, int tint, int k, int u, int v, double x, double g) {
             Frame f = this.parts[2 + k];

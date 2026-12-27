@@ -11,6 +11,7 @@
 package com.hexhaki.piece;
 
 import com.hexhaki.piece.dragon.FireMesh;
+import com.hexhaki.piece.client.npc.StylePoser;
 import com.hexhaki.piece.fist.KingArt;
 import com.hexhaki.piece.fist.KingRules;
 import com.hexhaki.piece.fist.MeetArt;
@@ -18,6 +19,7 @@ import com.hexhaki.piece.fist.MeetCamera;
 import com.hexhaki.piece.fist.MeetPath;
 import com.hexhaki.piece.fist.MeetRules;
 import com.hexhaki.piece.haki.HakiEnergy;
+import com.hexhaki.piece.style.StyleRig;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
@@ -312,7 +314,7 @@ public final class FistTests {
             int core = KingArt.core(coat, 0x1A0626);
             for (double age = 0.0; age <= KingRules.LIFE + 4; age += 0.5) {
                 count[0] = 0;
-                KingArt.hold(sink, 1, 1.4, 3, Math.min(1.0, age / 24.0), age, coat, rgb, core, 9);
+                KingArt.hold(sink, 1, 1.4, 3, 0.0, 0.6, 0.8, Math.min(1.0, age / 24.0), age * 2.0, coat, rgb, core, 9);
                 hold = Math.max(hold, count[0]);
                 count[0] = 0;
                 KingArt.punch(sink, 0, 1.4, 1, 0, 0, 1, KingRules.range(false, 1.0, coat), KingRules.half(false, 1.0, coat), age, 1.0, rgb, core, 9);
@@ -349,6 +351,34 @@ public final class FistTests {
             String json = Files.readString(file);
             Check.that(!json.contains("\"rightLeg\"") && !json.contains("\"leftLeg\"") && !json.contains("\"head\""), clip + " leaves the legs and the head to the game");
         }
+        int posed = 0;
+        try (java.util.stream.Stream<Path> all = Files.list(anims)) {
+            for (Path file : all.filter(f -> f.toString().endsWith(".json")).sorted().toList()) {
+                String clip = file.getFileName().toString().replace(".json", "");
+                if (StylePoser.posed(clip)) {
+                    same(clip, Files.readString(file));
+                    posed++;
+                }
+            }
+        }
+        Check.that(posed > 60, "every clip an effect follows the hand of is looked at (" + posed + ")");
+        // held: the hand up beside the ear, out to the right and behind the shoulder, further back the fuller it is
+        double[] first = StyleRig.limb(StylePoser.sample("fist_hold", 9.0F), StyleRig.RIGHT_ARM, 0.0, 0.95, 0.0);
+        double[] full = StyleRig.limb(StylePoser.sample("fist_hold", KingRules.FULL), StyleRig.RIGHT_ARM, 0.0, 0.95, 0.0);
+        Check.that(first[1] > 1.45 && first[0] < -0.45 && first[2] < 0.0 && full[2] < first[2] - 0.05, "the fist cocked beside the ear: " + java.util.Arrays.toString(full));
+    }
+
+    /** The keyframes an effect finds the hand by are the ones the player plays: without them it is drawn on an arm that hangs. */
+    private static void same(String clip, String json) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\{\\s*\"tick\":\\s*(\\d+),\\s*\"easing\":\\s*\"\\w+\",\\s*\"rightArm\":\\s*\\{\\s*\"(pitch|yaw|roll|bend)\":\\s*(-?[\\d.]+)").matcher(json);
+        int keys = 0;
+        while (m.find()) {
+            float[][] pose = StylePoser.sample(clip, Integer.parseInt(m.group(1)));
+            float is = pose[StyleRig.RIGHT_ARM][java.util.List.of("pitch", "yaw", "roll", "bend").indexOf(m.group(2)) + 3];
+            Check.that(Math.abs(is - Double.parseDouble(m.group(3))) < 0.01, clip + ": " + m.group(2) + " at tick " + m.group(1) + " is " + m.group(3) + ", the effects have " + is);
+            keys++;
+        }
+        Check.that(keys > 0 || !json.contains("\"rightArm\""), clip + ": its right arm's keyframes read");
     }
 
     /** The parts reach each other: the key, the wire, the camera, what a meeting stops, and what cannot strand anybody in it. */

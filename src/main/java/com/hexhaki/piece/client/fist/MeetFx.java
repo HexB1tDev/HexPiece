@@ -525,17 +525,19 @@ public final class MeetFx {
     /** The force gathering on a drawn-back fist: where a player's clip has it, a warlord's about where his is. */
     private static void fist(Entity entity, Meet e, boolean a, Vec3 cam, double charge, double time, Coat coat, int rgb, int core, int seed, float partial) {
         Vec3 at;
+        Vec3 way;
         if (entity instanceof Player player) {
-            at = GuraFx.fist(player, partial);
+            KingFx.hold(SINK, player, cam, charge, time, coat, rgb, core, seed, partial);
+            return;
         } else if (entity != null) {
             double side = a ? 1.0 : -1.0;
             double k = entity.m_20206_() / 1.8;
-            Vec3 way = new Vec3(e.path.ux() * side, 0.0, e.path.uz() * side);
+            way = new Vec3(e.path.ux() * side, 0.0, e.path.uz() * side);
             at = entity.m_20318_(partial).m_82549_(new Vec3(-way.f_82481_, 0.0, way.f_82479_).m_82490_(0.45 * k)).m_82549_(way.m_82490_(-0.4 * k)).m_82520_(0.0, 0.95 * k, 0.0);
         } else {
             return;
         }
-        KingArt.hold(SINK, at.f_82479_ - cam.f_82479_, at.f_82480_ - cam.f_82480_, at.f_82481_ - cam.f_82481_, charge, time, coat, rgb, core, seed);
+        KingArt.hold(SINK, at.f_82479_ - cam.f_82479_, at.f_82480_ - cam.f_82480_, at.f_82481_ - cam.f_82481_, way.f_82479_, way.f_82480_, way.f_82481_, charge, time, coat, rgb, core, seed);
     }
 
     // ------------------------------------------------------------------------------------------------------ the bar

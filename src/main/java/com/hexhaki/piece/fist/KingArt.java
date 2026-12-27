@@ -17,7 +17,7 @@ import com.hexhaki.piece.lucci.FangArt;
 /**
  * Kingbreaker drawn in 3D (pure: FireMesh's quads; client/fist/KingFx draws it, tools/preview/KingShots renders it):
  * <ul>
- *   <li>held: air pulled into the fist in closing rings and needles, a light in its heart that swells as it fills;</li>
+ *   <li>held: a light the fist sits in, bands of pressed air winding up the forearm onto it, and once full a ring thrown off it beat by beat;</li>
  *   <li>thrown: a flash off the knuckles, then the punch itself driven on through the air: blunt fronts of pressure one inside another, and,
  *   wherever they have been, a ring of struck air bursting open round their line and hanging there a moment; streaks along the cone.</li>
  * </ul>
@@ -64,47 +64,81 @@ public final class KingArt {
         return t * t * (3.0 - 2.0 * t);
     }
 
+    /** The middle of the hand lies this far behind the knuckles (blocks): the force is wound round it, never before it. */
+    public static final double KNUCKLES = 0.09;
+    /** Full, the force beats: a ring thrown off the fist every so many ticks. */
+    static final double BEATS = 11.0;
+
     /**
-     * The fist held back at ({@code x}, {@code y}, {@code z}) (the camera at the origin), {@code charge} full (0 to 1), {@code time} ticks
-     * into the hold.
+     * The fist wound up at ({@code x}, {@code y}, {@code z}) (the middle of the hand, the camera at the origin), its forearm along ({@code ux},
+     * {@code uy}, {@code uz}) (unit, elbow to knuckles), {@code charge} full (0 to 1), {@code time} ticks into the hold. All of it keeps to
+     * the arm: a light with the fist in its heart, bands of pressed air winding up the forearm and closing on the wrist, and what they draw
+     * in from close by.
      */
-    public static void hold(FireMesh.Sink sink, double x, double y, double z, double charge, double time, KingRules.Coat coat, int rgb, int core, int seed) {
+    public static void hold(FireMesh.Sink sink, double x, double y, double z, double ux, double uy, double uz, double charge, double time, KingRules.Coat coat,
+                            int rgb, int core, int seed) {
         double near = Math.sqrt(x * x + y * y + z * z);
-        double seen = smooth((near - 0.5) / 0.9); // never over the user's own eyes
+        double seen = smooth((near - 0.4) / 0.7); // never over the user's own eyes
+        double k = Math.min(1.0, 0.3 + 0.3 * near); // (small in the user's own hand: this close it would fill the view)
         double full = unit(charge);
         int[] lit = GustArt.lit(rgb, core);
-        double beat = 0.9 + 0.1 * Math.sin(time * 1.7);
-        double r = Math.min(0.19 * near, 0.15 + 0.13 * full) * beat; // (small in the user's own hand: a glow this close would fill the view)
-        FireMesh.shell(sink, x, y, z, r, FireMesh.mix(rgb, 0xFFFFFF, 0.7), 0.8 * (0.4 + 0.6 * full) * seen, 0.0);
-        FireMesh.shell(sink, x, y, z, r * 1.8, rgb, 0.34 * (0.3 + 0.7 * full) * seen, 0.0);
-        // rings of air closing on it, each turned its own way
-        int rings = 2 + (int) Math.round(3 * full);
-        for (int i = 0; i < rings; i++) {
-            double cycle = 9.0 - 3.0 * full;
-            double t = ((time + i * cycle / rings) % cycle) / cycle;
-            int lap = (int) Math.floor((time + i * cycle / rings) / cycle);
-            int s = seed * 31 + i * 7 + lap * 101;
-            double a = TURN * FireMesh.rand(s, 1);
-            double up = 2.0 * FireMesh.rand(s, 2) - 1.0;
-            double flat = Math.sqrt(1.0 - up * up);
-            double out = (0.35 + 0.85 * (0.5 + 0.5 * full)) * (1.0 - smooth(t)) + 0.12;
-            GustArt.torn(sink, x, y, z, flat * Math.cos(a), up, flat * Math.sin(a), out, TURN * FireMesh.rand(s, 3) + 2.4 * t, TURN * 0.42, 0.24 * out + 0.05, 0.12 * out,
-                lit, (0.35 + 0.55 * full) * Math.sin(Math.PI * t) * seen, s);
+        int bright = FireMesh.mix(rgb, 0xFFFFFF, 0.72);
+        double shiver = 1.0 + (0.05 + 0.07 * full) * Math.sin(time * 2.3) * Math.sin(time * 0.9 + 1.0);
+        // the light the fist sits in: it hugs the hand, and swells as it fills
+        double r = k * (0.21 + 0.11 * full) * shiver;
+        FireMesh.shell(sink, x, y, z, r, bright, (0.35 + 0.35 * full) * seen, 0.0);
+        FireMesh.shell(sink, x - ux * 0.05 * k, y - uy * 0.05 * k, z - uz * 0.05 * k, r * 1.75, rgb, (0.14 + 0.24 * full) * seen, 0.0);
+        if (coat != KingRules.Coat.BARE) {
+            FireMesh.shell(sink, x, y, z, k * 0.19 * shiver, core, 0.55 * seen, 0.0); // the coat's own dark on the hand
         }
-        // and what the pull tears loose of the air, drawn straight in
-        int n = FangArt.many(5 + 9 * full);
+        // bands of pressed air: each starts by the elbow, winds up the forearm and closes on the wrist
+        int bands = 3 + (int) Math.round(full);
+        double cycle = 13.0 - 5.0 * full;
+        for (int i = 0; i < bands; i++) {
+            double at = time + i * cycle / bands;
+            double t = at % cycle / cycle;
+            int s = seed * 31 + i * 7 + (int) Math.floor(at / cycle) * 101;
+            double back = k * (0.42 * (1.0 - smooth(t)) + 0.02);
+            double round = k * (0.2 + (0.13 + 0.16 * full) * (1.0 - t) * (1.0 - t));
+            double turned = TURN * FireMesh.rand(s, 3) + (3.0 + 3.0 * full) * t;
+            double shown = (0.6 + 0.5 * full) * Math.sin(Math.PI * Math.pow(t, 0.8)) * seen;
+            for (int h = 0; h < 2; h++) {
+                GustArt.torn(sink, x - ux * back, y - uy * back, z - uz * back, ux, uy, uz, round, turned + Math.PI * h, TURN * (0.3 + 0.12 * FireMesh.rand(s, 5 + h)), 0.055 * k,
+                    0.07 * k, lit, shown, s + h);
+            }
+        }
+        // what the pull tears loose of the air close by, drawn straight into the knuckles
+        int n = FangArt.many(4 + 7 * full);
         for (int i = 0; i < n; i++) {
-            double cycle = 7.0;
-            double phase = time + i * cycle / n;
-            double t = phase % cycle / cycle;
-            int s = seed * 17 + i * 5 + (int) Math.floor(phase / cycle) * 97;
+            double phase = time + i * 6.0 / n;
+            double t = phase % 6.0 / 6.0;
+            int s = seed * 17 + i * 5 + (int) Math.floor(phase / 6.0) * 97;
             double a = TURN * FireMesh.rand(s, 1);
             double up = 2.0 * FireMesh.rand(s, 2) - 1.0;
             double flat = Math.sqrt(1.0 - up * up);
             double dx = flat * Math.cos(a);
             double dz = flat * Math.sin(a);
-            double from = (0.7 + 0.9 * full) * (1.0 - t * t) + 0.1;
-            FireMesh.streak(sink, x + dx * from, y + up * from, z + dz * from, -dx, -up, -dz, 0.3 * (0.4 + t), 0.035, (i & 1) == 0 ? lit[1] : lit[2], 0.8 * Math.sin(Math.PI * t) * seen);
+            double from = k * ((0.45 + 0.4 * full) * (1.0 - t * t) + 0.14);
+            FireMesh.streak(sink, x + dx * from, y + up * from, z + dz * from, -dx, -up, -dz, k * 0.2 * (0.4 + t), k * 0.018, (i & 1) == 0 ? lit[1] : lit[2],
+                0.85 * Math.sin(Math.PI * t) * seen);
+        }
+        beats(sink, x, y, z, ux, uy, uz, time - KingRules.FULL, k, lit, bright, seen, seed);
+    }
+
+    /** Full: a flash as it fills, and then beat after beat a ring thrown off the fist. */
+    private static void beats(FireMesh.Sink sink, double x, double y, double z, double ux, double uy, double uz, double since, double k, int[] lit, int bright, double seen, int seed) {
+        if (since < 0.0) {
+            return;
+        }
+        int beat = (int) Math.floor(since / BEATS);
+        double t = (since - beat * BEATS) / BEATS;
+        double strong = beat == 0 ? 1.0 : 0.55;
+        double fade = Math.pow(1.0 - t, 1.6) * strong * seen;
+        FireMesh.shell(sink, x, y, z, k * (0.3 + 0.5 * strong * Math.sqrt(t)), bright, 0.6 * fade * (1.0 - t), 0.0);
+        double wide = k * (0.24 + (0.35 + 0.4 * strong) * (1.0 - Math.pow(1.0 - t, 2.4)));
+        for (int i = 0; i < 3; i++) {
+            int s = seed * 53 + beat * 11 + i * 5;
+            GustArt.torn(sink, x, y, z, ux, uy, uz, wide, TURN * (i + 0.5 * FireMesh.rand(s, 1)) / 3.0, TURN * (0.2 + 0.08 * FireMesh.rand(s, 2)), 0.1 * k, 0.06 * k, lit, 0.95 * fade, s);
         }
     }
 

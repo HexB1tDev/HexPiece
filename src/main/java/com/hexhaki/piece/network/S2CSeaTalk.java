@@ -48,7 +48,7 @@ public record S2CSeaTalk(int npc, String name, String title, String temper, int 
         text(buffer, m.title);
         text(buffer, m.temper);
         buffer.writeByte(m.speaker);
-        buffer.writeByte(m.look);
+        buffer.writeInt(m.look); // (there are more looks than a byte counts)
         buffer.writeInt(m.regard);
         buffer.writeBoolean(m.ally);
         buffer.writeBoolean(m.partner);
@@ -73,7 +73,7 @@ public record S2CSeaTalk(int npc, String name, String title, String temper, int 
         String title = text(buffer);
         String temper = text(buffer);
         int speaker = buffer.readByte();
-        int look = buffer.readByte();
+        int look = buffer.readInt();
         int regard = buffer.readInt();
         boolean ally = buffer.readBoolean();
         boolean partner = buffer.readBoolean();

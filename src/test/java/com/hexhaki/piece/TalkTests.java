@@ -398,10 +398,12 @@ public final class TalkTests {
     }
 
     /** Townsfolk: their looks dressed for their trades, painted, men and women, names from both lists. */
-    static void civilians() {
+    static void civilians() throws java.io.IOException {
         boolean men = false;
         boolean women = false;
         java.util.Set<SeaTalk.Trade> trades = java.util.EnumSet.noneOf(SeaTalk.Trade.class);
+        String page = Files.readString(Path.of("src/main/java/com/hexhaki/piece/network/S2CSeaTalk.java"));
+        Check.that(CivilianRules.LOOKS.length > 127 && page.contains("writeInt(m.look)") && page.contains("int look = buffer.readInt()"), "a look past a byte's reach arrives as it was sent");
         for (int look = 0; look < CivilianRules.LOOKS.length; look++) {
             Check.that(Files.exists(Path.of("src/main/resources/assets/hexhaki/textures/piece/npc/civilian_" + look + ".png"))
                 && Files.exists(Path.of("src/main/resources/assets/hexhaki/textures/piece/npc/civilian_" + look + "_closed.png")),

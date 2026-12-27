@@ -11,6 +11,7 @@
 package com.hexhaki.piece.client.fist;
 
 import com.hexhaki.piece.client.ClientMemory;
+import com.hexhaki.piece.client.FirstPersonLight;
 import com.hexhaki.piece.client.fx.PieceFx;
 import com.hexhaki.piece.client.gura.GuraFx;
 import com.hexhaki.piece.client.haki.GustFx;
@@ -22,11 +23,13 @@ import com.hexhaki.piece.fist.KingRules.Coat;
 import com.hexhaki.piece.haki.HakiColour;
 import com.hexhaki.piece.network.S2CUoFx;
 import com.hexhaki.piece.server.Kingbreaker;
+import com.hexhaki.piece.style.StyleRig;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -49,7 +52,8 @@ public final class KingFx {
     private static final double FAR = 96.0;
     private static final int BLACK = 0x0A0306;
 
-    private record Hold(long since, Coat coat, int seed) {
+    /** {@code gone}: when it was let go of (its light goes with the fist until the force leaves it), or {@link Long#MAX_VALUE}. */
+    private record Hold(long since, Coat coat, int seed, long gone) {
     }
 
     private record Punch(Vec3 at, Vec3 way, double range, double half, double strength, int rgb, int core, int seed, long born) {
@@ -79,9 +83,9 @@ public final class KingFx {
         }
         if (m.kind() == Kingbreaker.HOLD) {
             if (m.by() > 0.0F) {
-                HOLDS.put(m.user(), new Hold(clock, Coat.byCode(Math.round(m.bx())), m.id()));
+                HOLDS.put(m.user(), new Hold(clock, Coat.byCode(Math.round(m.bx())), m.id(), Long.MAX_VALUE));
             } else {
-                HOLDS.remove(m.user());
+                HOLDS.computeIfPresent(m.user(), (user, h) -> new Hold(h.since(), h.coat(), h.seed(), clock));
             }
             return;
         }
@@ -112,7 +116,7 @@ public final class KingFx {
             return;
         }
         clock++;
-        HOLDS.values().removeIf(h -> clock - h.since() > KingRules.MOST + 20);
+        HOLDS.values().removeIf(h -> clock - h.since() > KingRules.MOST + 20 || h.gone() < clock - KingRules.TAP_AT);
         PUNCHES.removeIf(p -> clock - p.born() > KingRules.LIFE);
         STRUCK.removeIf(s -> clock - s.born() > s.after() + 12);
     }
@@ -139,11 +143,9 @@ public final class KingFx {
             for (Map.Entry<Integer, Hold> e : HOLDS.entrySet()) {
                 if (level.m_6815_(e.getKey()) instanceof Player user && user.m_20182_().m_82557_(cam) < FAR * FAR) {
                     Hold h = e.getValue();
-                    double held = clock - h.since() + partial;
+                    double held = Math.min(clock + partial, h.gone()) - h.since();
                     int will = HakiBolts.colorOf(user);
-                    Vec3 fist = GuraFx.fist(user, partial);
-                    KingArt.hold(SINK, fist.f_82479_ - cam.f_82479_, fist.f_82480_ - cam.f_82480_, fist.f_82481_ - cam.f_82481_, KingRules.charge(held), held,
-                        h.coat(), KingArt.rgb(h.coat(), will), core(h.coat(), will), h.seed());
+                    hold(SINK, user, cam, KingRules.charge(held), held, h.coat(), KingArt.rgb(h.coat(), will), core(h.coat(), will), h.seed(), partial);
                 }
             }
             for (Punch p : PUNCHES) {
@@ -165,6 +167,18 @@ public final class KingFx {
         }
         buffers.m_109912_(type);
         SINK.buffer = null;
+    }
+
+    /** The force wound round {@code user}'s fist, along their forearm as the clip poses it this frame (in first person along their look). */
+    static void hold(FireMesh.Sink sink, Player user, Vec3 cam, double charge, double time, Coat coat, int rgb, int core, int seed, float partial) {
+        Vec3 fist = GuraFx.fist(user, partial);
+        Minecraft minecraft = Minecraft.m_91087_();
+        boolean own = user == minecraft.f_91074_ && minecraft.f_91066_.m_92176_() == CameraType.FIRST_PERSON;
+        Vec3 elbow = own ? null : FirstPersonLight.arm(user, StyleRig.RIGHT_ARM, 0.5, "fist_", partial);
+        Vec3 way = elbow == null ? user.m_20252_(partial) : fist.m_82546_(elbow);
+        way = way.m_82556_() < 1.0E-6 ? new Vec3(0.0, 1.0, 0.0) : way.m_82541_();
+        Vec3 at = fist.m_82546_(way.m_82490_(KingArt.KNUCKLES)).m_82546_(cam);
+        KingArt.hold(sink, at.f_82479_, at.f_82480_, at.f_82481_, way.f_82479_, way.f_82480_, way.f_82481_, charge, time, coat, rgb, core, seed);
     }
 
     private static void clear() {
