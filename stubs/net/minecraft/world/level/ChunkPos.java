@@ -7,4 +7,5 @@ public class ChunkPos {
     /** 4.1.1: a start moved to find dry land */ public ChunkPos(int x, int z) { throw new UnsupportedOperationException(); }
     /** getMinBlockX */ public int m_45604_() { throw new UnsupportedOperationException(); }
     /** getMinBlockZ */ public int m_45605_() { throw new UnsupportedOperationException(); }
+    /** toLong (2.1.2) */ public long m_45588_() { throw new UnsupportedOperationException(); }
 }

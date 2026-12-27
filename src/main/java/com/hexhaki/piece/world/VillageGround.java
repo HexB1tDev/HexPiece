@@ -16,15 +16,16 @@ import java.util.Random;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * The villages' ground: one village to an island, at its heart. A village (hexhaki:sea_village, a European town, and
- * hexhaki:sea_village_greece, a Greek village; their jigsaw pieces tools/village3_build.py's) stands only where its whole reach is dry
+ * The towns' ground: one town to an island, at its heart, planned and built by the mod itself (town/TownPlan, server/TownWorks). The first towns
+ * (hexhaki:sea_village and hexhaki:sea_village_greece; their jigsaw pieces tools/village3_build.py's) began in the very same chunk; none
+ * is made any more, those of worlds from before are known again by it (town/OldTown). A town stands only where its whole reach is dry
  * island ground, whatever the biome: its start and the rings round it ({@link #RINGS} of {@link #SPOKES} spokes, out to where a town's
  * last houses stand) all inland and out of a river's valley (treasure/TreasureRules.ground: the island field and the river field, from
  * the world's seed, so no chunk need be made to know). Of all the starts the villages' structure set tries on an island (its random
  * spread, {@link #SPACING}, {@link #SEPARATION}, {@link #SALT}, worked out here as the game works them out), the one nearest the island's
- * middle with dry ground all round is the island's ({@link #chosen}); every other start on it is refused, so an island never holds two
- * villages and a large one is not missed. The game asks it as it finds a village's start (mixin/StructureMixin, on
- * Structure.findValidGenerationPoint: world generation and /locate alike).
+ * middle with dry ground all round is the island's ({@link #chosen}), so an island never holds two and a large one is not missed. The game
+ * asks as it finds a start of the first towns (mixin/StructureMixin, on Structure.findValidGenerationPoint: world generation and /locate
+ * alike) and is always refused ({@link #refused}).
  */
 public final class VillageGround {
     /** The villages' structures. */
@@ -152,8 +153,7 @@ public final class VillageGround {
     }
 
     /**
-     * Whether the game's start for {@code structure} is refused: one of the villages (by its name in the world's structure registry)
-     * and not its island's chosen start, or a warlord's stronghold anywhere but on its own ground (world/Strongholds).
+     * Whether the game's start for {@code structure} is refused: any of the first towns (by its name in the world's structure registry), or a warlord's stronghold anywhere but on its own ground (world/Strongholds).
      */
     public static boolean refused(net.minecraft.world.level.levelgen.structure.Structure structure,
         net.minecraft.world.level.levelgen.structure.Structure.GenerationContext context) {
@@ -166,6 +166,6 @@ public final class VillageGround {
         if (!VILLAGES.contains(key.toString())) {
             return Strongholds.refused(key.toString(), chunk.m_45604_() >> 4, chunk.m_45605_() >> 4, context.f_226627_());
         }
-        return !allowed(chunk.m_45604_() >> 4, chunk.m_45605_() >> 4, context.f_226627_());
+        return true; // the towns are planned and built by themselves (town/TownPlan, server/TownWorks); no more of the first ones
     }
 }

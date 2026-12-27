@@ -135,6 +135,64 @@ public final class Town {
         return null;
     }
 
+    /**
+     * The town has been built anew, or for the first time: {@code people} are the homes it has now. Whoever lived here keeps their trade and moves
+     * into the first home of it that is free, or, where there is none, into one that stands empty of somebody of no trade, or shares one; the
+     * homes nobody has taken stand open for somebody who may come at once.
+     */
+    public void anew(List<Folk.One> people) {
+        List<Folk.One> free = new ArrayList<>(people);
+        List<Home> old = new ArrayList<>(this.homes.values());
+        this.homes.clear();
+        List<Home> left = new ArrayList<>();
+        for (Home h : old) {
+            if (h.lost >= 0) {
+                continue; // somebody gone long since: the homes are others now
+            }
+            Folk.One to = first(free, h.trade());
+            if (to == null) {
+                left.add(h);
+            } else {
+                free.remove(to);
+                this.homes.put(h.who, new Home(h.who, h.look, to.x(), to.y(), to.z(), -1));
+            }
+        }
+        int shared = 0;
+        for (Home h : left) {
+            Folk.One to = first(free, SeaTalk.Trade.TOWNSFOLK);
+            if (to != null) {
+                free.remove(to);
+            } else if (people.isEmpty()) {
+                this.homes.put(h.who, h);
+                continue;
+            } else {
+                List<Folk.One> doors = people.stream().filter(o -> !o.within()).toList();
+                doors = doors.isEmpty() ? people : doors;
+                to = doors.get(shared++ % doors.size());
+            }
+            this.homes.put(h.who, new Home(h.who, h.look, to.x(), to.y(), to.z(), -1));
+        }
+        for (Folk.One o : free) {
+            this.open(CivilianRules.lookOf(o.trade(), Math.floorMod(o.x() * 31 + o.z(), 16)), o.x(), o.y(), o.z());
+        }
+        this.founded |= this.homes.size() >= LEAST;
+    }
+
+    private static Folk.One first(List<Folk.One> of, SeaTalk.Trade trade) {
+        for (Folk.One o : of) {
+            if (o.trade() == trade) {
+                return o;
+            }
+        }
+        return null;
+    }
+
+    /** A home nobody has lived in yet, or null: {@code n} says which of them. */
+    public Home fresh(int n) {
+        List<Home> all = this.homes().stream().filter(h -> h.lost == NEVER).toList();
+        return all.isEmpty() ? null : all.get(Math.floorMod(n, all.size()));
+    }
+
     /** No one could come to the open home {@code h} now: the others come first. */
     public void last(Home h) {
         if (this.homes.remove(h.who, h)) {

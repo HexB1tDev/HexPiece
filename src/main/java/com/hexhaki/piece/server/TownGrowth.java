@@ -175,7 +175,8 @@ public final class TownGrowth {
         Map<Long, int[]> near = new HashMap<>();
         for (ServerPlayer p : level.m_6907_()) {
             int[] c = p.m_5833_() ? null : VillageGround.chosen(p.m_20185_(), p.m_20189_(), seed);
-            if (c != null && Math.hypot(c[0] * 16.0 + 8.0 - p.m_20185_(), c[1] * 16.0 + 8.0 - p.m_20189_()) < NEAR) {
+            if (c != null && Math.hypot(c[0] * 16.0 + 8.0 - p.m_20185_(), c[1] * 16.0 + 8.0 - p.m_20189_()) < NEAR
+                && TownWorks.kept(level, Islands.id(p.m_20185_(), p.m_20189_(), seed))) {
                 near.put(Islands.id(p.m_20185_(), p.m_20189_(), seed), c);
             }
         }
@@ -377,6 +378,19 @@ public final class TownGrowth {
             }
         }
         return top;
+    }
+
+    /** What has grown in the first town of {@code island}. */
+    static List<Growth.Plot> grown(ServerLevel level, long island) {
+        return saved(level).towns.getOrDefault(island, List.of());
+    }
+
+    /** That town makes way for another: nothing of its growth is known any more. */
+    static void gone(ServerLevel level, long island) {
+        WORK.remove(island);
+        if (saved(level).towns.remove(island) != null) {
+            saved(level).m_77762_();
+        }
     }
 
     /** Whether a house of a town's growth stands, or is still to stand, on any of the land from (x0, z0) to (x1, z1). */

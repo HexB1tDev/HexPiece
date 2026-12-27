@@ -13,6 +13,7 @@ package com.hexhaki.piece.server;
 import com.hexhaki.piece.npc.Civilian;
 import com.hexhaki.piece.npc.CivilianRules;
 import com.hexhaki.piece.npc.SeaTalk;
+import com.hexhaki.piece.town.Folk;
 import com.hexhaki.piece.town.Town;
 import com.hexhaki.piece.world.Islands;
 import com.hexhaki.piece.world.VillageGround;
@@ -201,6 +202,49 @@ public final class Towns {
             town.open(CivilianRules.lookOf(trade, level.m_213780_().m_188503_(16)), x, y, z);
         } else if (level.m_8791_(who) instanceof Civilian c) {
             c.home(new int[] {x, y, z});
+        }
+    }
+
+    /** The town of {@code island} stands, its homes are {@code people}'s (town/Town.anew); those who are about go home. */
+    static void settled(ServerLevel level, long island, List<Folk.One> people, long now) {
+        Saved saved = saved(level);
+        Town town = saved.towns.computeIfAbsent(island, id -> new Town());
+        town.anew(people);
+        saved.m_77762_();
+        for (Town.Home h : town.homes()) {
+            if (h.lost() < 0 && level.m_8791_(h.who()) instanceof Civilian c) {
+                c.home(new int[] {h.x(), h.y(), h.z()});
+                if (c.following() || c.m_20159_() || Math.hypot(c.m_20185_() - h.x(), c.m_20189_() - h.z()) > ABOUT) {
+                    continue; // out with somebody, or at sea: they find the way home by themselves
+                }
+                c.m_21573_().m_26573_();
+                c.m_6021_(h.x() + 0.5, h.y(), h.z() + 0.5);
+            }
+        }
+    }
+
+    /** Whoever is this near to their new home stands before its door as the town does. */
+    private static final double ABOUT = 180.0;
+
+    /** How far off a player may see somebody of a new town step out of nowhere: beyond this, nobody makes out who stands there. */
+    private static final double FAR_OFF = 44.0;
+
+    /** One more of those who live in the town of {@code island} and have not been seen yet stands before their door, where nobody sees them come. */
+    static void comes(ServerLevel level, long island) {
+        Town town = saved(level).towns.get(island);
+        Town.Home h = town == null ? null : town.fresh(level.m_213780_().m_188503_(64));
+        if (h == null || !RuinServer.ready(level, h.x() >> 4, h.z() >> 4)) {
+            return;
+        }
+        for (ServerPlayer p : level.m_6907_()) {
+            if (Math.hypot(h.x() + 0.5 - p.m_20185_(), h.z() + 0.5 - p.m_20189_()) < FAR_OFF && !Arrivals.unseen(level, h.x() + 0.5, h.z() + 0.5, UNSEEN)) {
+                return;
+            }
+        }
+        Civilian made = CivilianSpawner.stand(level, h.x(), h.y(), h.z(), h.look(), true);
+        if (made != null) {
+            town.take(h, made.m_20148_(), h.look());
+            saved(level).m_77762_();
         }
     }
 

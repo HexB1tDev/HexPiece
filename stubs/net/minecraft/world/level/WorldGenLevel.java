@@ -2,5 +2,6 @@
 package net.minecraft.world.level;
 
 /** Real hierarchy: WorldGenLevel -> ServerLevelAccessor -> LevelAccessor. */
-public interface WorldGenLevel extends LevelAccessor {
+public interface WorldGenLevel extends ServerLevelAccessor {
+    /** getSeed (2.1.2) */ default long m_7328_() { throw new UnsupportedOperationException(); }
 }

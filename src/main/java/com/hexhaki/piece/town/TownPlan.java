@@ -52,6 +52,8 @@ public final class TownPlan {
     /** A street rises one block in so many; the banks beside it one in two. */
     private static final double CLIMB = 0.25;
     private static final double BANK = 0.55;
+    /** The land is led over to the town no farther from it than where the most and the least it may rise lie so far apart. */
+    private static final double NEAR = 60.0;
     /** How far the harbour may lie from the town (blocks). */
     private static final int FAR = 560;
     /** What no town is without: the land is cut for it, whatever that takes. */
@@ -186,6 +188,8 @@ public final class TownPlan {
     private final short[] level;
     private final float[] low;
     private final float[] high;
+    /** The chunks it has anything in. */
+    private final Set<Long> mine = new java.util.HashSet<>();
     /** The town's walls are laid out here: no column outside is within them. */
     private int[] walls;
 
@@ -226,6 +230,7 @@ public final class TownPlan {
         this.before();
         this.lamps();
         this.banks();
+        this.chunksOf();
     }
 
     // ------------------------------------------------------------------------------------------------------------------- the land as it lies
@@ -1062,6 +1067,51 @@ public final class TownPlan {
             }
         }
         return found;
+    }
+
+    /** Whether anything of the chunk (cx, cz) is laid, built on or led over to the town: the rest of the island is none of its business. */
+    public boolean in(int cx, int cz) {
+        return this.mine.contains(com.hexhaki.piece.ruin.Plot.key(cx, cz));
+    }
+
+    private void chunksOf() {
+        for (Lot l : this.lots) {
+            for (int cx = l.x0 >> 4; cx <= l.x1 >> 4; cx++) {
+                for (int cz = l.z0 >> 4; cz <= l.z1 >> 4; cz++) {
+                    this.mine.add(com.hexhaki.piece.ruin.Plot.key(cx, cz));
+                }
+            }
+        }
+        for (int k = 0; k < this.what.length; k++) {
+            int x = this.x0 + k % this.nx;
+            int z = this.z0 + k / this.nx;
+            boolean near = this.what[k] == WILD && this.high[k] - this.low[k] < NEAR;
+            double lies = near ? this.lies((double) x, z) : 0.0;
+            if (this.what[k] != WILD || near && (this.high[k] < lies + 4.0 || this.low[k] > lies - 4.0)) {
+                this.mine.add(com.hexhaki.piece.ruin.Plot.key(x >> 4, z >> 4));
+            }
+        }
+    }
+
+    /** All of those, the middle of the town first. */
+    public List<int[]> chunks() {
+        List<int[]> out = new ArrayList<>();
+        for (int cx = this.x0 - 1 >> 4; cx <= this.x0 + this.nx >> 4; cx++) {
+            for (int cz = this.z0 - 1 >> 4; cz <= this.z0 + this.nz >> 4; cz++) {
+                if (this.in(cx, cz)) {
+                    out.add(new int[] {cx, cz});
+                }
+            }
+        }
+        out.sort(java.util.Comparator.comparingDouble(c -> Math.hypot(c[0] * 16.0 + 8.0 - this.midX, c[1] * 16.0 + 8.0 - this.midZ)));
+        return out;
+    }
+
+    /** Whether (x, z) lies within the town's walls, or no more than {@code more} blocks outside them. */
+    public boolean core(double x, double z, double more) {
+        double u = Math.abs(x - this.midX);
+        double v = Math.abs(z - this.midZ);
+        return Math.max(u, v) <= GATE + 10 + more;
     }
 
     /** The lots over the column (x, z). */

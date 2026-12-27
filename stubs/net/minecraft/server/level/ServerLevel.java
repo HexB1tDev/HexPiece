@@ -1,7 +1,7 @@
 // Compile-only API stub (Minecraft 1.20.1 / Forge 47 / PlayerAnimator). Never packaged; see verify/api-allowlist.txt.
 package net.minecraft.server.level;
 
-public class ServerLevel extends net.minecraft.world.level.Level implements net.minecraft.world.level.ServerLevelAccessor {
+public class ServerLevel extends net.minecraft.world.level.Level implements net.minecraft.world.level.WorldGenLevel {
     /** 3.8.3: getSeed (WorldGenLevel's) */ public long m_7328_() { throw new UnsupportedOperationException(); }
 
     /** getMinBuildHeight (2.1.4) */ public int m_141937_() { throw new UnsupportedOperationException(); }
@@ -23,4 +23,5 @@ public class ServerLevel extends net.minecraft.world.level.Level implements net.
     /** getChunkSource (4.1.94: the overworld's generator, PlaceClaims.overworld) */ public ServerChunkCache m_7726_() { throw new UnsupportedOperationException(); }
     /** structureManager (4.1.94: the place a position stands in, ControlStructures.startAt) */ public net.minecraft.world.level.StructureManager m_215010_() { throw new UnsupportedOperationException(); }
     /** updateSleepingPlayerList (5.0.1) */ public void m_8878_() { throw new UnsupportedOperationException(); }
+    /** areEntitiesLoaded(chunk) (2.1.2) */ public boolean m_143319_(long chunk) { throw new UnsupportedOperationException(); }
 }

@@ -5,4 +5,5 @@ public abstract class ChunkGenerator {
     /** getBaseHeight(x, z, type, heightAccessor, randomState) */
     public abstract int m_214096_(int x, int z, net.minecraft.world.level.levelgen.Heightmap.Types type, net.minecraft.world.level.LevelHeightAccessor level,
         net.minecraft.world.level.levelgen.RandomState random);
+    /** getBiomeSource (2.1.2) */ public net.minecraft.world.level.biome.BiomeSource m_62218_() { throw new UnsupportedOperationException(); }
 }

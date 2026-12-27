@@ -64,7 +64,7 @@ public final class IslandField {
     private static final Cell[] KEPT = new Cell[1024];
 
     /** {@link #held}, remembered: the array is shared and must not be written to. */
-    static double[] kept(int i, int j, long seed) {
+    public static double[] kept(int i, int j, long seed) {
         int slot = (i * 31 + j) & (KEPT.length - 1);
         Cell cell = KEPT[slot];
         if (cell == null || cell.i != i || cell.j != j || cell.seed != seed) {

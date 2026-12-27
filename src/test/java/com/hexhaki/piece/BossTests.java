@@ -940,6 +940,7 @@ public final class BossTests {
      */
     static final Map<String, String> UNHELD = Map.ofEntries(
         Map.entry("network/S2CLock.java", "the lock's own message"),
+        Map.entry("server/TownJob.java", "whoever stood where a house stands now is set on the street before it, a boss as well"),
         Map.entry("fleet/FleetShip.java", "a ship's crew, pets and those aboard (the deck physics: BossGuard.OWN)"),
         Map.entry("fleet/BoardingHook.java", "its own hook"),
         Map.entry("fleet/ShipShots.java", "an arrow or a trident in her planks, nobody's body"),

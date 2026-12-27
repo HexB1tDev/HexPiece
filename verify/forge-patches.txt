@@ -174,6 +174,7 @@ added net/minecraft/server/MinecraftServer getTickTime long[] getTickTime(Resour
 added net/minecraft/server/MinecraftServer getWorldArray ServerLevel[] getWorldArray()
 added net/minecraft/server/MinecraftServer markWorldsDirty void markWorldsDirty()
 added net/minecraft/server/MinecraftServer resetStatusCache void resetStatusCache(ServerStatus)
+scanned net/minecraft/server/level/ChunkMap 0eb165fbbcc0756ff046057af4f5dd477363361a8a3c80c70be7aad9c17e152e
 scanned net/minecraft/server/level/ServerChunkCache 33b55c10db4ed3c6738cb36ec89d4751b45bfc31846ae0c20e399ff5785ab9e7
 added net/minecraft/server/level/ServerChunkCache addRegionTicket void addRegionTicket(TicketType,ChunkPos,int,T,boolean)
 added net/minecraft/server/level/ServerChunkCache removeRegionTicket void removeRegionTicket(TicketType,ChunkPos,int,T,boolean)
@@ -431,6 +432,12 @@ added net/minecraft/world/level/Level addFreshBlockEntities void addFreshBlockEn
 added net/minecraft/world/level/Level getMaxEntityRadius double getMaxEntityRadius()
 added net/minecraft/world/level/Level increaseMaxEntityRadius double increaseMaxEntityRadius(double)
 added net/minecraft/world/level/Level markAndNotifyBlock void markAndNotifyBlock(BlockPos,LevelChunk,BlockState,BlockState,int,int)
+scanned net/minecraft/world/level/WorldGenLevel none
+scanned net/minecraft/world/level/biome/Biome 41601a7b85952fc4737c2f4b43724a5cd76c2e584a01ef7ad59c00adb509cf40
+added net/minecraft/world/level/biome/Biome getModifiedClimateSettings ClimateSettings getModifiedClimateSettings()
+added net/minecraft/world/level/biome/Biome getModifiedSpecialEffects BiomeSpecialEffects getModifiedSpecialEffects()
+added net/minecraft/world/level/biome/Biome modifiableBiomeInfo net.minecraftforge.common.world.ModifiableBiomeInfo modifiableBiomeInfo()
+scanned net/minecraft/world/level/biome/BiomeSource none
 scanned net/minecraft/world/level/block/BedBlock none
 scanned net/minecraft/world/level/block/Block 0ef37770e4d2d95447f01faf9027c0b934377e32dbb3f11a705f8cbf3bf6827c
 added net/minecraft/world/level/block/Block canSustainPlant boolean canSustainPlant(BlockState,BlockGetter,BlockPos,Direction,net.minecraftforge.common.IPlantable)
@@ -444,6 +451,9 @@ scanned net/minecraft/world/level/block/HorizontalDirectionalBlock none
 scanned net/minecraft/world/level/block/RenderShape none
 scanned net/minecraft/world/level/block/Rotation none
 scanned net/minecraft/world/level/block/SoundType b7fa86d6bc04ed61eb53a6118e1288db051ce215654e5b5fee44dbdeaba84f7e
+scanned net/minecraft/world/level/block/entity/BlockEntity a976a67762080d52e18b57febbfc2ecd4afebe7c275e7982d63a266f6538fe9f
+added net/minecraft/world/level/block/entity/BlockEntity getPersistentData CompoundTag getPersistentData()
+added net/minecraft/world/level/block/entity/BlockEntity onChunkUnloaded void onChunkUnloaded()
 scanned net/minecraft/world/level/block/state/BlockBehaviour 502ea6dd01ee4169ab454401104d31c457d468be36ffff4f1d9c4bf76c4ad79a
 added net/minecraft/world/level/block/state/BlockBehaviour isAir boolean isAir(BlockState)
 added net/minecraft/world/level/block/state/BlockBehaviour lootFrom BlockBehaviour.Properties lootFrom(java.util.function.Supplier)
@@ -463,9 +473,12 @@ added net/minecraft/world/level/chunk/LevelChunk invalidateCaps void invalidateC
 added net/minecraft/world/level/chunk/LevelChunk readCapsFromNBT void readCapsFromNBT(CompoundTag)
 added net/minecraft/world/level/chunk/LevelChunk reviveCaps void reviveCaps()
 added net/minecraft/world/level/chunk/LevelChunk writeCapsToNBT CompoundTag writeCapsToNBT()
+scanned net/minecraft/world/level/chunk/storage/ChunkStorage none
 scanned net/minecraft/world/level/levelgen/DensityFunction none
 scanned net/minecraft/world/level/levelgen/Heightmap none
+scanned net/minecraft/world/level/levelgen/RandomState none
 scanned net/minecraft/world/level/levelgen/structure/BoundingBox none
+scanned net/minecraft/world/level/levelgen/structure/PoolElementStructurePiece none
 scanned net/minecraft/world/level/levelgen/structure/Structure 23ebe956943821420e5255f7aa13f2e1030f5aa9ab9565686539dfb17a87f83c
 added net/minecraft/world/level/levelgen/structure/Structure getModifiedStructureSettings StructureSettings getModifiedStructureSettings()
 added net/minecraft/world/level/levelgen/structure/Structure modifiableStructureInfo net.minecraftforge.common.world.ModifiableStructureInfo modifiableStructureInfo()

@@ -31,7 +31,7 @@ Plan, one version a step, each played by him before the next leans on it:
 - The chart's markers and a page of finds (5): a sealed door or an inscription met is marked by itself; the player's own markers beside them.
 - The vaults (5): sealed places that open to what is found on other islands, each with its puzzles.
 - The family ashore (6): asked along, asked to wait, sent back aboard; they have something to say of what is found, and a hand to lend in a vault.
-- The towns made anew (2): a plan first (harbour, main street, square, landmark, wall and gate, gardens and fields), the houses after it, one palette a town.
+- The towns made anew (2): done in 2.1.2 (below); the ruined villages, from the same houses, come next.
   Decided on 2026-12-27: "Rebuild untouched towns". A town on an island already explored is made new as well, unless a single block of it was placed or broken by a player: then all of
   it stays. Its people keep their trades, partners stay partners. A town lies 140 to 540 blocks (212 in the middle) from the sea: the harbour is a quarter of its own on the
   shore, joined to the square by a road through the gate.
@@ -81,6 +81,12 @@ Done:
   sends a use again every four ticks): vault/Held makes one touch of it, for fires, bells, kings and mirrors. /hp op solve (and /hp op as it is
   turned on): VaultServer.solve and solves do every puzzle of the vaults within 48 blocks, one after another (VaultState.solve, Hints.next); no quest counts them. No light may
   show the way in a trial: "I dont want that".
+
+- 2 (2.1.2). The towns. Pure: town/TownPlan (where everything lies on this very land), town/House and the other builders (three looks), town/TownWork (one column at a time, any order),
+  town/Folk (who lives where), town/TownLoot, town/OldTown (the first towns known again block by block, data/hexhaki/old_towns.txt from tools/old_towns.py). In the world: new land has its
+  town from mixin/ChunkGeneratorMixin and server/TownWorks.made, on the threads that make the land; an explored island is seen to by server/TownJob (looked over whole, then rebuilt while
+  everybody is 96 blocks off, 2 to 16 ms a tick, one town at a time). TownWorks.Fate says what becomes of an island: NEW, OLD, WILD, KEPT, WORKS, DONE. TownGrowth goes on only in towns
+  that are KEPT. Ships are never built on or moved. Tests: TownPlanTests, OldTownTests, TownWorksTests. Pictures: tools/preview/ruin/TownShot and Street.
 
 Came in on 2026-12-27 while playing 2.0.8 (all of it done in 2.0.9):
 8. The Bajrang Gun: "never destroys blocks in the sea, no matter what [...] a major lag problem [...] It interacts with ships and deals a ridiculous amount of damage if anything is caught

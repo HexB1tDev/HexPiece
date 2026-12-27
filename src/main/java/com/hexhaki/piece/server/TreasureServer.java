@@ -377,7 +377,7 @@ public final class TreasureServer {
             if (!level.m_46749_(at)) {
                 continue;
             }
-            int top = TownGrowth.footing(level, e.x(), e.z(), level.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, e.x(), e.z()));
+            int top = TownWorks.footing(level, e.x(), e.z(), TownGrowth.footing(level, e.x(), e.z(), level.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, e.x(), e.z())));
             BuriedChest chest = BuriedChest.bury(level, key, e.token(), FruitLedger.rank(key), e.x() + 0.5, top - BuriedChest.DEPTH, e.z() + 0.5);
             if (chest != null) {
                 ledger.placed(key);

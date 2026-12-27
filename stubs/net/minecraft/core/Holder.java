@@ -2,6 +2,7 @@
 package net.minecraft.core;
 
 public interface Holder<T> {
+    /** value (2.1.2) */ default T m_203334_() { throw new UnsupportedOperationException(); }
     /** unwrapKey (4.2.1) */ default java.util.Optional<net.minecraft.resources.ResourceKey<T>> m_203543_() { throw new UnsupportedOperationException(); }
     /** is(ResourceKey) */ boolean m_203565_(net.minecraft.resources.ResourceKey<T> key);
     /** is(TagKey) (4.1.1: a wet biome) */

@@ -51,7 +51,8 @@ HexPiece includes the openly licensed works below. Their licences are kept insid
 ### Structures
 
 - **kogtyv-Towny and Village (k-TAV)** 1.4 by **kogtyv** (built with Mr_Divar), licensed under the **MIT License**. HexPiece's
-  European towns and Greek villages are built from its town and village pieces. Downloaded from
+  first towns, which stay in worlds where a player has built in them, are built from its town and village pieces; the towns made since 2.1.2 are
+  HexPiece's own. Downloaded from
   [Modrinth](https://modrinth.com/mod/kogtyv-tav) (https://modrinth.com/mod/kogtyv-tav); source repository
   [github.com/kogtyv/kogtyv-WOM](https://github.com/kogtyv/kogtyv-WOM). Its licence, its notes, where it came from and the list of
   HexPiece's changes (its names moved into HexPiece's, HexPiece's people in place of its villagers, vanilla loot) ship in

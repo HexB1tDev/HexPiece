@@ -1,34 +1,22 @@
-# HexPiece 2.1.2
+# HexPiece 2.1.2 Experimental: The Towns Made Anew
 
-Combat mode on R and Photon particles for the fighting styles. Nothing here has been tested in game yet.
+Every town of the sea is new, planned for the very island it stands on: walls, streets, a square, a harbour, and houses that somebody lives in.
 
-## Combat mode (R), as in HexGhoul
-- **Tap R** to go into combat mode, tap it again to leave. Your fighting style's moves (M1 string, right-click signature, Y and U
-  specials) only come out in combat mode. A badge over the hotbar shows your style while it's on.
-- **Ctrl + R** is now Armament Haki (R was Armament before). In Devil Fruit mode, with a fruit kit on, or before you have set sail,
-  R stays the original's (Gear 5's transformation, Armament). Combat mode switches itself off when any of those starts.
-- In combat mode M1 throws your style at blocks too (to mine bare-handed, leave combat mode). The right click still opens doors and
-  chests.
-- **Combat stances**: in combat mode you hold your style's stance (arms only, so walking stays normal), and everyone near sees it:
-  - **Black Leg**: hands clasped behind the back.
-  - **Six Powers**: left hand behind the back, right hand loose at the side.
-  - **Fishman Karate**: right fist chambered at the hip, left palm open forward.
-  - **Iron Fist**: a boxer's guard, fists at the chin.
+## The towns
+- A wall with towers runs round every town. The main street leads from the gate to the square, with a fountain, market stalls and the mayor's hall under its clock tower.
+- Three styles: red tile on white walls, dark slate on ochre, and green copper on rose. Every house has its own shape, with bay windows, balconies, chimneys and gardens, and follows the hill it stands on.
+- An inn, a smithy, a bakery, a doctor, a store and a noble's house, each furnished for its trade. Every house can be entered.
+- Fields and a windmill lie outside the wall. A road with bridges leads down to the shore.
+- Every town with a shore in reach has a harbour: a pier, a crane, warehouses, a shipwright and a lighthouse.
+- Towns lie under snow in the cold and in the sand of the dry islands.
+- The townspeople live at their own doors, each in the house of their trade.
 
-  The stance sits under every other animation: moves and Haki play over it and ease back into it. It eases out while you hold an
-  item, ride, swim, fly, sleep or have a fruit kit on, and comes back afterwards.
-- Black Leg's hands (and Six Powers' back hand) are now properly clasped at the small of the back in every move, not hanging at the
-  hips.
+## Islands explored before
+- A town from an earlier version is rebuilt once every player is well away from it, as long as nobody has placed or broken a block in it. One block of a player's, and that town stays as it is for good. So does a town in which a family has its house.
+- Its people move into the new houses with their names, trades and friendships.
+- What lay in its opened chests is put into the stores of the new town, those of the harbour first. A bed slept in there becomes a place on the nearest street.
+- Nothing is built where a ship lies or beside a player's own work.
+- An explored island that had no town gets one in the same way, on ground nobody has built on.
 
-## Photon particles (no vanilla particles)
-- **Air on every swing**: every blow thrown cuts the air, hit or miss. A crescent and streaks fly on along the blow, heavy blows add a
-  ring of air and ground dust, and spins throw streaks all round. Blows that land burst in sparks.
-- **Air Blade**: a crescent of cut air flies the length of the shot with ghost blades and a streak trail, then bursts where it ends.
-- **Fishman Karate is water**: droplets off every blow, a splash and spray where it lands, water bullets that fly, drip and burst, the
-  Shark Skin Counter's turning ring of water, and a wave for the ground punch.
-- Also: Flame Leg burns while it spins, Shave and the Shoulder Charge kick up dust, Sky Walk leaves rings in the air, Iron Body throws
-  off steel sparks.
-- Respects your particle setting (All / Decreased / Minimal).
-
-## Note for servers
-The network protocol changed: 2.1.2 clients and servers only connect to each other (2.1.1 is refused at login).
+## For operators
+- `/hp find` also tells what becomes of the town nearby, and `/hp find town` leads to the next one.

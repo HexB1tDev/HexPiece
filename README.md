@@ -47,7 +47,7 @@ HexPiece is built on HexB1tDev's own HexHaki mod (mod id `hexhaki`) and grows it
   and iai in whoever's hand holds it, each learnt on its own through its own **mastery** and each with a **character** of its own,
   and **Kingbreaker**, one punch that blows open everything before it, earned through its own quest chain.
 - **Ships**: build your own ship, choose her parts and colours, sail her with your crew, and fight other ships at sea.
-- **A world of islands**: European towns, Greek seaside villages, rivers and coasts spread across the sea.
+- **A world of islands**: walled towns with harbours of their own, rivers and coasts spread across the sea.
 - **The old world**: 46 ancient places to find on the islands, from mountains carved into faces and the fallen statues of a laughing sun god
   to stranded galleons, dark lighthouses and nameless graves, one great place and one small one an island at most, each grown into the land
   it stands on, named on the screen when it is found, with chests inside.
@@ -69,9 +69,10 @@ HexPiece is built on HexB1tDev's own HexHaki mod (mod id `hexhaki`) and grows it
 - The world generates as a sea full of islands.
 - Towns are filled with townspeople, families and children, and the sea is full of wildlife.
 
-**The villages.** HexPiece's towns and villages are built from **kogtyv-Towny and Village (k-TAV)** by **kogtyv** (built with
-Mr_Divar), used under the MIT License: [modrinth.com/mod/kogtyv-tav](https://modrinth.com/mod/kogtyv-tav), source
-[github.com/kogtyv/kogtyv-WOM](https://github.com/kogtyv/kogtyv-WOM). Its licence travels with them inside the mod, and HexPiece's
+**The towns.** Every town is HexPiece's own, planned for the island it stands on. The first towns, which stay in worlds where a player has
+built in them, are made from **kogtyv-Towny and Village (k-TAV)** by **kogtyv** (built with Mr_Divar), used under the MIT License:
+[modrinth.com/mod/kogtyv-tav](https://modrinth.com/mod/kogtyv-tav), source
+[github.com/kogtyv/kogtyv-WOM](https://github.com/kogtyv/kogtyv-WOM). Their licence travels with them inside the mod, and HexPiece's
 changes are listed in [CREDITS.md](CREDITS.md).
 
 <p align="center">
@@ -378,7 +379,7 @@ the end of a line runs it for them.
 | `/hp fruit give` | A Devil Fruit the world has free; also `remove`, `list` and `free` |
 | `/hp bounty 500`, `/hp hexes 5000` | A bounty, in millions; the purse |
 | `/hp boss kraken`, `/hp event` | A boss or a world event now |
-| `/hp find`, `/hp find skull` | What the old world left near the player; the nearest place of that kind, and the player taken there |
+| `/hp find`, `/hp find skull` | What the old world left near the player, and what becomes of the town; the nearest place of that kind, and the player taken there (`/hp find town`: the next town) |
 | `/hp heat 60`, `/hp warship`, `/hp shell` | How hot the island is for a player, in percent (0 cools every island); a Marine warship sent for them now; the blockade's guns fire now |
 
 ### 4. Quests
@@ -417,9 +418,15 @@ in them, and a townsperson saved from a fight says thank you with a few.
   day later.
 - Townspeople live in towns and are met nowhere else. The one exception is the **traveling merchant**, in a road cloak with a pack on the
   back, who crosses the islands by day, about once a day, and trades on the spot like any merchant.
-- **Every town grows.** Once someone comes near it, a town gains a manor for its mayor, an estate for its noble and up to twelve further
-  rows of houses, joined to its streets by streets of their own, and new people move in. The towns of a world made before grow too. Only
-  natural ground is built on: a house, a field or a path of a player's stays as it is.
+- **Every town is a place of its own.** A gate in a wall with towers, a main street up to the square with its fountain and the mayor's clock
+  tower, lanes with houses and gardens behind it, fields and a windmill outside, and a road down to a harbour with a pier, a crane, warehouses, a
+  shipwright and a lighthouse. Towns are built in red tile, dark slate or green copper, follow the hills they stand on, and lie under snow or sand
+  where their island does. Every house can be entered and is furnished for whoever lives in it.
+- **Islands explored before.** A town from an earlier version is rebuilt once every player is away from it, as long as nobody has placed or broken a
+  block in it. A single block of a player's, or a family's house in it, and it stays as it is for good. The townspeople keep their trades and their
+  friendships, and what lay in the town's chests is put into the stores of the new one. `/hp find` tells an operator what becomes of a town.
+
+![A harbour, two towns and a street up to the square](docs/images/towns-2.1.2.png)
 
 **Islands.** Every island has a name, shown on the screen as you reach it. The first to set foot on one puts it on the chart for everyone.
 The **Map** tab of the Captain's Log (`P`) is that chart: drag to move, scroll to zoom, and click an island to read who holds it, how many

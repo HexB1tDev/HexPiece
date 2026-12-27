@@ -117,7 +117,7 @@ public final class RuinServer {
     /** Finds a player has been sent to: put up at once. */
     private static final Set<String> SENT = WorldMemory.of(new HashSet<>());
     private static final Map<UUID, Search> SEARCHES = WorldMemory.of(new HashMap<>());
-    private static final Map<String, BlockState> STATES = new HashMap<>();
+    private static final Map<String, BlockState> STATES = new java.util.concurrent.ConcurrentHashMap<>(); // the threads that make the land ask too
     /** One thread, the least pressing of all, for what takes longer than a tick. */
     private static final ExecutorService THREAD = Executors.newSingleThreadExecutor(run -> {
         Thread t = new Thread(run, "HexPiece old world");
@@ -426,7 +426,7 @@ public final class RuinServer {
     }
 
     /** The lie of the land as it is made, chunks or no chunks: asked on the finds' own thread, as the land's making is on its own. */
-    private static OldWorld.Land land(ServerLevel level) {
+    static OldWorld.Land land(ServerLevel level) {
         ChunkGenerator generator = level.m_7726_().m_8481_();
         RandomState random = level.m_7726_().m_214994_();
         return (x, z) -> generator.m_214096_(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, random);
@@ -578,6 +578,15 @@ public final class RuinServer {
         }
         work.plot.fresh();
         if (work.columns == null) {
+            if (work.what == Groundwork.What.RAISED && !work.stands) {
+                int free = TownWorks.free(level, work.site.x0 - 4, work.site.z0 - 4, work.site.x1 + 4, work.site.z1 + 4);
+                if (free < 0) {
+                    return true; // where the island's town lies is being worked out
+                }
+                if (free == 0) {
+                    return refuse(level, work);
+                }
+            }
             if (work.what == Groundwork.What.RAISED && !work.stands && taken(level, work, of)) {
                 return refuse(level, work);
             }

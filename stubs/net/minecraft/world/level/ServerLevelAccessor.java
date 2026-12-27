@@ -2,5 +2,6 @@
 package net.minecraft.world.level;
 
 /** What a structure is placed in; ServerLevel is one. */
-public interface ServerLevelAccessor {
+public interface ServerLevelAccessor extends LevelAccessor {
+    /** getLevel (2.1.2) */ default net.minecraft.server.level.ServerLevel m_6018_() { throw new UnsupportedOperationException(); }
 }

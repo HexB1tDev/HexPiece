@@ -1213,3 +1213,16 @@ C net/minecraftforge/event/level/PistonEvent$Pre   # [forge] 1.20.1 event/level/
 M net/minecraftforge/event/level/PistonEvent$Pre getLevel ()Lnet/minecraft/world/level/LevelAccessor;   # [forge] BlockEvent.java: public LevelAccessor getLevel(), inherited
 M net/minecraftforge/event/level/PistonEvent$Pre getPos ()Lnet/minecraft/core/BlockPos;   # [forge] BlockEvent.java: public BlockPos getPos(), inherited
 M net/minecraftforge/event/level/PistonEvent$Pre setCanceled (Z)V   # [forge] eventbus Event.setCanceled, inherited (PistonEvent.Pre is @Cancelable)
+
+# --- 2.1.2: the towns in the world (server/TownWorks, server/TownJob, mixin/ChunkGeneratorMixin) ------------------------------------------
+M net/minecraft/server/level/ServerLevel m_143319_ (J)Z   # [srg] areEntitiesLoaded: joined.tsrg "aif c (J)Z -> m_143319_"
+M net/minecraft/world/level/ChunkPos m_45588_ ()J   # [srg] toLong: joined.tsrg "clt a ()J -> m_45588_"
+M net/minecraft/world/level/levelgen/structure/PoolElementStructurePiece m_209918_ ()Lnet/minecraft/world/level/levelgen/structure/pools/StructurePoolElement;   # [srg] getElement: joined.tsrg "drw b ()Ldth; -> m_209918_"
+C net/minecraft/server/level/ChunkMap   # [srg] ChunkMap, a ChunkStorage: client mappings "net.minecraft.server.level.ChunkMap -> ahr:"
+C net/minecraft/world/level/biome/Biome   # [srg] Biome: client mappings "net.minecraft.world.level.biome.Biome -> cnk:"
+F net/minecraft/server/level/ServerChunkCache f_8325_ Lnet/minecraft/server/level/ChunkMap;   # [srg] chunkMap (public final): joined.tsrg "aid a -> f_8325_"
+M net/minecraft/core/Holder m_203334_ ()Ljava/lang/Object;   # [srg] value: joined.tsrg "he a ()Ljava/lang/Object; -> m_203334_"
+M net/minecraft/server/level/ChunkMap m_223454_ (Lnet/minecraft/world/level/ChunkPos;)Ljava/util/concurrent/CompletableFuture;   # [srg] read, public of ChunkStorage, which ChunkMap extends: joined.tsrg "dez e (Lclt;)Ljava/util/concurrent/CompletableFuture; -> m_223454_"
+M net/minecraft/world/level/biome/Biome m_198904_ (Lnet/minecraft/core/BlockPos;)Z   # [srg] coldEnoughToSnow: joined.tsrg "cnk b (Lgu;)Z -> m_198904_"
+M net/minecraft/world/level/chunk/ChunkGenerator m_62218_ ()Lnet/minecraft/world/level/biome/BiomeSource;   # [srg] getBiomeSource: joined.tsrg "ddy c ()Lcno; -> m_62218_"
+M net/minecraft/world/level/storage/DimensionDataStorage m_78151_ ()V   # [srg] save: joined.tsrg "dyu a ()V -> m_78151_"

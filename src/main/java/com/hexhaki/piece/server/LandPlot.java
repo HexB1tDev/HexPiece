@@ -20,6 +20,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -42,7 +43,15 @@ final class LandPlot implements Plot<BlockState> {
     private static final TagKey<Block> TREES = tag("trees");
     private static final java.util.Set<String> NO_SNOW = java.util.Set.of("minecraft:ice", "minecraft:packed_ice", "minecraft:barrier");
 
-    private final ServerLevel level;
+    /** Which chunks may be asked and changed. */
+    interface There {
+        boolean test(int cx, int cz);
+    }
+
+    private final WorldGenLevel level;
+    private final There chunks;
+    /** The world is being made there: no block hears of another. */
+    private final boolean made;
     private final Map<BlockState, Integer> kinds = new IdentityHashMap<>();
     private final Map<Block, String> names = new IdentityHashMap<>();
     private long chunk = Long.MIN_VALUE;
@@ -50,6 +59,15 @@ final class LandPlot implements Plot<BlockState> {
 
     LandPlot(ServerLevel level) {
         this.level = level;
+        this.chunks = (cx, cz) -> RuinServer.ready(level, cx, cz);
+        this.made = false;
+    }
+
+    /** The land about a chunk that is being made, {@code chunks} of it. */
+    LandPlot(WorldGenLevel level, There chunks) {
+        this.level = level;
+        this.chunks = chunks;
+        this.made = true;
     }
 
     static TagKey<Block> tag(String name) {
@@ -66,7 +84,7 @@ final class LandPlot implements Plot<BlockState> {
         long key = Plot.key(x >> 4, z >> 4);
         if (key != this.chunk) {
             this.chunk = key;
-            this.there = RuinServer.ready(this.level, x >> 4, z >> 4);
+            this.there = this.chunks.test(x >> 4, z >> 4);
         }
         return this.there;
     }
@@ -85,7 +103,7 @@ final class LandPlot implements Plot<BlockState> {
         BlockState is = this.level.m_8055_(pos);
         if (is != to) {
             // a tree that loses a part: its other leaves hear of it, and fall; not where hearing would call up a chunk
-            boolean told = is.m_204336_(TREES) && !to.m_204336_(TREES) && this.known(x - 1, z) && this.known(x + 1, z) && this.known(x, z - 1) && this.known(x, z + 1);
+            boolean told = !this.made && is.m_204336_(TREES) && !to.m_204336_(TREES) && this.known(x - 1, z) && this.known(x + 1, z) && this.known(x, z - 1) && this.known(x, z + 1);
             this.level.m_7731_(pos, to, told ? TOLD : QUIET);
         }
     }
