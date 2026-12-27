@@ -16,6 +16,11 @@ In his own words, cut only where he repeats himself. "This is the most important
    go grab this and that and remember that the island is there and add a marker"
 6. "your partner should be able to travel with you, your kids too, there should be options for that. Like, I wanted this to be insanely immersive"
 
+7. (added while the first ruins were being drawn) "Every building is as detailed as possible as like a professional builder did it." The bar for every
+   ruin, vault, town house and harbour from here on: walls with depth (recesses, pilasters, buttresses), trims, cornices and sills of stairs, slabs, walls
+   and trapdoors, two or three stones graded into one another, no bare flat wall and no bare flat roof, real pillars with a base and a capital, insides
+   furnished, ground worked round every building (steps, paths, plants, rubble), nothing symmetrical by laziness.
+
 What the towns look like today, drawn whole (tools/village3_layout.py): rows of the same terraced house on a flat slab; no harbour, no wall, no gate, no
 landmark, no gardens or fields, streets that lead nowhere, a roof colour drawn at random for each house.
 
@@ -28,6 +33,8 @@ Plan, one version a step, each played by him before the next leans on it:
 - The family ashore (6): asked along, asked to wait, sent back aboard; they have something to say of what is found, and a hand to lend in a vault.
 - The towns made anew (2): a plan first (harbour, main street, square, landmark, wall and gate, gardens and fields), the houses after it, one palette a town.
 - Smaller finds everywhere between them (3).
+
+Under way: the old world (4), 2.0.6: the builds are made and parked in docs/handoff/old-world-2.0.6.patch; next-ai-2.0.5.md says what is left.
 
 Done:
 - 1 (2.0.5): no player is a Marine. ui/CreationView asks who one is and nothing else; server/ProfileServer.discharge turns a saved Marine into a pirate (honor
