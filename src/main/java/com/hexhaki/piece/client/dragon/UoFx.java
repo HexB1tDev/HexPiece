@@ -183,6 +183,10 @@ public final class UoFx {
             com.hexhaki.piece.client.fist.KingFx.accept(m); // Kingbreaker held and thrown (1060 to 1062)
             return;
         }
+        if (m.kind() == com.hexhaki.piece.haki.CrashRules.FX) {
+            com.hexhaki.piece.client.haki.CrashFx.accept(m); // somebody thrown into a wall (1070)
+            return;
+        }
         if (m.kind() >= com.hexhaki.piece.server.WarlordMoves.FX && m.kind() <= com.hexhaki.piece.server.WarlordMoves.LAST) {
             com.hexhaki.piece.client.npc.WarlordFx.accept(m); // the warlords' blows (1040 to 1049)
             return;

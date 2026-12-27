@@ -35,7 +35,8 @@ import net.minecraftforge.fml.common.Mod;
 /**
  * Bodies thrown by a Conqueror's release (server/ConquerorRelease; haki/ReleaseRules has the numbers): as the front reaches each it is
  * thrown straight back off its feet, hard, in a low arc, slides and lies still. It goes through nothing and breaks nothing: a wall, a tree or
- * a ship's side stops it with a thud, unhurt. (Only the loser of a clash is driven through what is in the way: ConquerorClash.throwThrough.)
+ * a ship's side stops it with a thud, unhurt. (The two of a clash
+ * crash into it: server/Crashes.)
  *
  * <p>The original's stun takes every bit of a felled body's speed off it each tick, so a throw is carried out here, once a tick after
  * everything else: a mob is moved ({@code Entity.move}, which stops at blocks and at a ship's hull as walking does), a player, whose own game
@@ -166,6 +167,7 @@ public final class Hurls {
         h.lastZ = z;
         h.flown++;
         if (stopped) {
+            Crashes.against(h.level, body, h.ux, h.uz);
             if (h.along > THUD) {
                 thud(h);
             }

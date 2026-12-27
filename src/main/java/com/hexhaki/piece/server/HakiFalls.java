@@ -67,6 +67,10 @@ public final class HakiFalls {
             return new Down(this.level, this.start, this.until, this.dx, this.dz, this.seed, true);
         }
 
+        Down turned(double x, double z) {
+            return new Down(this.level, this.start, this.until, (float) x, (float) z, this.seed, this.told);
+        }
+
         S2CFall message(int body) {
             return new S2CFall(body, this.dx, this.dz, (int) (this.until - this.start), this.seed);
         }
@@ -213,6 +217,11 @@ public final class HakiFalls {
         }
         body.getPersistentData().m_128356_(STUN, 0L);
         PieceNetwork.around(body, new S2CFall(body.m_19879_(), 0.0F, 0.0F, -1, 0L));
+    }
+
+    /** {@code body}, down, came to a wall: it lies the way ({@code x}, {@code z}) out of it from here on, not into it (server/Crashes). */
+    static void turned(LivingEntity body, double x, double z) {
+        DOWN.computeIfPresent(body.m_19879_(), (id, down) -> down.turned(x, z));
     }
 
     public static boolean down(LivingEntity body) {

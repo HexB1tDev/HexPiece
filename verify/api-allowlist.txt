@@ -1192,3 +1192,4 @@ F net/minecraft/world/effect/MobEffects f_19608_ Lnet/minecraft/world/effect/Mob
 M net/minecraft/server/level/ServerLevel m_6106_ ()Lnet/minecraft/world/level/storage/LevelData;   # [srg] getLevelData: joined.tsrg cmm "u_ ()Ldyv; m_6106_"
 M net/minecraft/world/level/storage/ServerLevelData m_6531_ ()I   # [srg] getRainTime: joined.tsrg dzd "l ()I m_6531_" (yarn method_190)
 M net/minecraft/world/level/storage/ServerLevelData m_6537_ ()I   # [srg] getClearWeatherTime: joined.tsrg dzd "h ()I m_6537_" (yarn method_155)
+F net/minecraft/world/entity/Entity f_19788_ F   # [srg] moveDist: joined.tsrg bfj "Y f_19788_" (its footsteps are counted by it)

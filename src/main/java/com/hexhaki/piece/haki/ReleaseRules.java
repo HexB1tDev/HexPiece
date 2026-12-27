@@ -20,7 +20,7 @@ package com.hexhaki.piece.haki;
  * seen going out: {@link #scene} tells where it is so many game ticks after G was let go, {@link #ticks} the other way.
  *
  * <p>Whoever it takes is thrown hard and falls as a body falls ({@link #speed}, {@link #lift}): against a wall they stop
- * (nothing is broken and nobody goes through anything; only the loser of a clash does, ConquerorClash.throwThrough).
+ * (nothing is broken and nobody goes through anything).
  */
 public final class ReleaseRules {
     /** The will drawn in before it goes off (ticks): the crunch of the release's clip. */

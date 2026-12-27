@@ -267,3 +267,7 @@ Done:
   DrawView's POLE_* (the first person). Tests: SwordTests.naginataSwings, WarlordTests.crossing.
 - 29, its voices (2.0.2): tools/hail_sounds.py cuts input/sounds/hail (three men's, two women's, two children's shouts of "Land ho!") into
   sounds/piece/hail; the bell is gone from piece.fleet.land_man, land_woman and land_child.
+- 39 (2.0.3): haki/CrashRules (pure: a thrown body goes over a step of one block and through nothing), server/Crashes (the wall's way out, the shake by
+  Impact.quake, chips, sounds), ConquerorClash.fling, launch and blow; hurl (Thunder Bagua, the Phoenix's talon kick) still ploughs through blocks.
+  haki/CrashArt and client/haki/CrashFx (S2CUoFx kind 1070): the dust in the wall's colour and light. haki/StunFall.slammed: flat against the wall,
+  then down out of it; a release's bodies too (Hurls), nobody lies inside a wall. Tests: CrashTests. Film: tools/dev/moves.sh CrashShots side_320.

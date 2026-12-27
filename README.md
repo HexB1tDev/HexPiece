@@ -185,7 +185,7 @@ follow each blade's temper and story: Crimson Dawn and Blood Moon leave bleeding
 set alight, Cobalt Storm and Starfall stun with a crack of lightning, Venom Orchid poisons, Obsidian Eclipse drinks from every cut,
 Yoru cuts through armour, and every other blade has its own. Murakumogiri, the great naginata, is slow and lands two and a half times as hard as a katana, and all its cuts make their target bleed. The log's Abilities page lists every blade learnt, its mastery and its
 character.
-Two Conqueror's Haki users can **clash** head to head. Out at sea, ships trade cannon fire and board each other with hooks. And
+Two Conqueror's Haki users can **clash** head to head, and the loser is thrown until a wall stops them, in a cloud of dust that shakes everyone near. Out at sea, ships trade cannon fire and board each other with hooks. And
 when you are ready, the bosses wait:
 
 - **Pyrrhax, the Crimson Tyrant**: a dragon that flies in and crash-lands with a roar, breathes fire, splits the ground, swipes with its claws and tail, and gathers a great fireball that must be broken before it is thrown.

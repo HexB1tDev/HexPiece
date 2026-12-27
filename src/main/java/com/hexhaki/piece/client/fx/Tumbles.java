@@ -68,7 +68,24 @@ public final class Tumbles {
     private static final Map<Integer, Knocked> KNOCKED = new HashMap<>();
 
     /** 2.4.4: a body a Haki stun knocked down: the way it falls (unit, on the ground), when (game tick), how long it is down, its seed. */
-    record Fallen(double x, double z, double at, int down, long seed) {
+    record Fallen(double x, double z, double at, int down, long seed, double met, double outX, double outZ) {
+        Fallen(double x, double z, double at, int down, long seed) {
+            this(x, z, at, down, seed, Double.POSITIVE_INFINITY, 0.0, 0.0);
+        }
+
+        /** How it lies at {@code now} (game ticks): against or off the wall it met, if it did. */
+        StunFall.Frame frame(double now) {
+            return StunFall.slammed(now - this.at, now - this.met, this.down, this.seed);
+        }
+
+        /** Which way it is over at {@code now} (x, z). */
+        double wayX(double now) {
+            return StunFall.off(now - this.met) ? this.outX : this.x;
+        }
+
+        double wayZ(double now) {
+            return StunFall.off(now - this.met) ? this.outZ : this.z;
+        }
     }
 
     private static final Map<Integer, Fallen> FALLEN = new HashMap<>();
@@ -120,7 +137,8 @@ public final class Tumbles {
         Fallen was = FALLEN.get(message.id());
         double now = level.m_46467_();
         if (was != null && now - was.at() < was.down() + StunFall.GETUP_TICKS) {
-            FALLEN.put(message.id(), new Fallen(was.x(), was.z(), was.at(), Math.max(was.down(), message.down()), was.seed()));
+            FALLEN.put(message.id(), new Fallen(was.x(), was.z(), was.at(), Math.max(was.down(), message.down()), was.seed(), was.met(),
+                was.outX(), was.outZ()));
             return;
         }
         // a fall puts any tumble still going to rest (the stun's fall is what shows now)
@@ -130,6 +148,14 @@ public final class Tumbles {
             ownYaw = minecraft.f_91074_.m_146908_();
         }
         FALLEN.put(message.id(), new Fallen(message.dx() / length, message.dz() / length, now, message.down(), message.seed()));
+    }
+
+    /** The body {@code id}, thrown, met a wall: flat against it, then down the way ({@code x}, {@code z}) out of it (server/Crashes). */
+    public static void slammed(int id, double x, double z) {
+        ClientLevel level = Minecraft.m_91087_().f_91073_;
+        if (level != null) {
+            FALLEN.computeIfPresent(id, (i, was) -> new Fallen(was.x(), was.z(), was.at(), was.down(), was.seed(), level.m_46467_(), x, z));
+        }
     }
 
     /**
@@ -142,9 +168,10 @@ public final class Tumbles {
         if (fallen == null) {
             return 0.0;
         }
-        StunFall.Frame frame = StunFall.at(clock(partial) - fallen.at(), fallen.down(), fallen.seed());
-        way[0] = fallen.x();
-        way[1] = fallen.z();
+        double now = clock(partial);
+        StunFall.Frame frame = fallen.frame(now);
+        way[0] = fallen.wayX(now);
+        way[1] = fallen.wayZ(now);
         way[2] = frame.slide();
         way[3] = frame.flat();
         return frame.angle();
@@ -205,9 +232,9 @@ public final class Tumbles {
      * tipped over the way it falls; its head square on its body, lolled to one side.
      */
     static void fallBefore(RenderLivingEvent.Pre<?, ?> event, LivingEntity entity, Fallen fallen) {
-        double t = clock(event.getPartialTick()) - fallen.at();
-        StunFall.Frame frame = StunFall.at(t, fallen.down(), fallen.seed());
-        if (frame.angle() <= 1.0E-4 && t > StunFall.FALL_TICKS) {
+        double now = clock(event.getPartialTick());
+        StunFall.Frame frame = fallen.frame(now);
+        if (frame.angle() <= 1.0E-4 && now - fallen.at() > StunFall.FALL_TICKS) {
             return;
         }
         float bodyYaw = entity.f_20884_ + wrap(entity.f_20883_ - entity.f_20884_) * event.getPartialTick();
@@ -222,8 +249,10 @@ public final class Tumbles {
         float lift = (float) (entity.m_20205_() * 0.5 * frame.flat());
         PoseStack stack = event.getPoseStack();
         stack.m_85836_();
-        stack.m_252880_((float) (fallen.x() * frame.slide()), lift, (float) (fallen.z() * frame.slide()));
-        stack.m_252781_(new Quaternionf().rotateAxis((float) frame.angle(), (float) fallen.z(), 0.0F, (float) -fallen.x()));
+        double wayX = fallen.wayX(now);
+        double wayZ = fallen.wayZ(now);
+        stack.m_252880_((float) (wayX * frame.slide()), lift, (float) (wayZ * frame.slide()));
+        stack.m_252781_(new Quaternionf().rotateAxis((float) frame.angle(), (float) wayZ, 0.0F, (float) -wayX));
         TURNED.add(entity);
     }
 
@@ -242,11 +271,12 @@ public final class Tumbles {
         if (fallen == null) {
             return;
         }
-        StunFall.Frame frame = StunFall.at(clock((float) event.getPartialTick()) - fallen.at(), fallen.down(), fallen.seed());
+        double now = clock((float) event.getPartialTick());
+        StunFall.Frame frame = fallen.frame(now);
         if (frame.angle() <= 1.0E-4) {
             return;
         }
-        double[] view = StunFall.view(frame.angle(), fallen.x(), fallen.z(), ownYaw);
+        double[] view = StunFall.view(frame.angle(), fallen.wayX(now), fallen.wayZ(now), ownYaw);
         event.setRoll(event.getRoll() + (float) view[0]);
         event.setPitch(Math.max(-90.0F, Math.min(90.0F, event.getPitch() + (float) view[1])));
     }

@@ -50,7 +50,7 @@ import net.minecraftforge.fml.common.Mod;
  * Two Kingbreakers thrown at each other ({@link Kingbreaker} finds the two): the fists meet (fist/MeetRules has the clock and the numbers).
  * Both gather, run at each other and strike fist to fist, and the taps of M1 decide whose goes through. Each brings the strongest Armament
  * Haki they have, whatever was on: what it is, its mastery and its Legend ranks weigh their taps. The loser takes the winner's punch in
- * full, never the last of their health, and is thrown through whatever is behind them. A draw throws both back.
+ * full, never the last of their health, and is thrown as far as the first wall (server/Crashes). A draw throws both back.
  *
  * <p>Where both stand is laid as it begins ({@link #lay}) and sent to every client, which places both bodies by it (client/fist/MeetFx); a
  * player's own game moves them, the server only sees to it that they are there. Nobody else's blow lands on either meanwhile. A warlord with
@@ -418,7 +418,7 @@ public final class FistClash {
         boolean players = winner instanceof ServerPlayer && loser instanceof ServerPlayer;
         if (!BossGuard.immovable(loser) && loser.m_6084_()) {
             double speed = MeetRules.THROWN * ClashMight.hurled(m.might);
-            ConquerorClash.throwThrough(m.level, loser, winner, ux * speed, uz * speed, MeetRules.DOWN);
+            ConquerorClash.fling(m.level, loser, winner, ux * speed, uz * speed, MeetRules.DOWN);
             ConquerorRelease.hold(m.level, loser, MeetRules.DOWN);
         }
         if (players) {

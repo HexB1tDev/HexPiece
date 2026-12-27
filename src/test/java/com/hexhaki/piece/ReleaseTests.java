@@ -210,12 +210,12 @@ public final class ReleaseTests {
         FireMesh.quality = was;
     }
 
-    /** Who is thrown how: a release's bodies by server/Hurls, which breaks and passes nothing; a clash's loser alone through what is in the way. */
+    /** Who is thrown how: a release's bodies by server/Hurls, a clash's two by server/ConquerorClash: neither breaks anything nor goes through it. */
     private static void wired() throws Exception {
         String release = Files.readString(SRC.resolve("server/ConquerorRelease.java"));
         String hurls = Files.readString(SRC.resolve("server/Hurls.java"));
-        Check.that(!release.contains("throwThrough") && release.contains("Hurls.hurl("), "a release throws nobody through anything");
-        Check.that(Files.readString(SRC.resolve("server/ConquerorClash.java")).contains("throwThrough(clash.level, loser, winner,"), "a clash's loser still goes through walls");
+        Check.that(!release.contains("ConquerorClash.hurl(") && release.contains("Hurls.hurl("), "a release throws nobody through anything");
+        Check.that(hurls.contains("Crashes.against(h.level, body, h.ux, h.uz);"), "stopped by a wall, nobody lies in it");
         Check.that(!hurls.contains("m_6021_") && !hurls.contains("Scars") && !hurls.contains("Craters") && hurls.contains("m_6478_(MoverType.SELF"),
             "a thrown body is moved as it moves itself, stopped by what stops it, and breaks nothing");
         Check.that(hurls.contains("BossGuard.immovable(body)") && hurls.contains("ConquerorClash.spare(body"), "never a boss; no fall hurts it");

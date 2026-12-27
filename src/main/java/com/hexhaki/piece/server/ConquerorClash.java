@@ -127,17 +127,26 @@ public final class ConquerorClash {
         }
     }
 
-    /** A body blasted out (the bubble's wind, or the loser thrown): flown level through everything, then let down where there is room. */
+    /**
+     * A body sent flying: the loser of a clash, both of a drawn one, whoever stands in the bubble's wind. It flies level, over steps, and goes
+     * through nothing: a wall stops it (haki/CrashRules, server/Crashes). Only a hurled one ({@link #hurl}) ploughs through what it can break.
+     */
     static final class Blast {
         final Entity body;
         final ServerLevel level;
         final double dx;
         final double dz;
-        final double y;
+        /** The height it flies at: where it was thrown from, and higher by every step it goes over. */
+        double y;
         int left;
-        /** 4.8.1: who threw it (null: it flies through everything, as before), and its speed now (blocks a tick) as it ploughs. */
-        LivingEntity owner;
+        /** Its speed now (blocks a tick), and the share of it left after a tick (1: as fast to the end of its time). */
         double speed;
+        double keeps = 1.0;
+        /** Whether it crashes into a wall with dust and a shake (the two who clashed), or is only stopped by it (whoever stood about). */
+        boolean crashes;
+        /** Who hurled it through what is in the way (null: walls stop it); whose the crater is where it comes down. */
+        LivingEntity owner;
+        LivingEntity by;
         /** After 4.8.2: told where it came down (Thunder Bagua's blast: server/SwordServer.thunderBagua), or null. */
         java.util.function.Consumer<Vec3> landed;
 
@@ -148,10 +157,11 @@ public final class ConquerorClash {
             this.dz = dz;
             this.y = body.m_20186_();
             this.left = ticks;
+            this.speed = Math.sqrt(dx * dx + dz * dz);
         }
     }
 
-    /** 4.8.1: where a ploughing body came down: dust lingering there a while. */
+    /** 4.8.1: where a thrown body came down: dust lingering there a while. */
     record Dust(ServerLevel level, double x, double y, double z, long until) {
     }
 
@@ -526,10 +536,9 @@ public final class ConquerorClash {
         int stun = com.hexhaki.piece.boss.BossGuard.immovable(loser) ? 0 : ConquerorClashRules.loserStun(pvp || winner instanceof Warlord);
         // 5.5.3: the winner's blow does not hurt the loser; the loser is thrown, felled and spared its fall
         BY_PLAYER.remove(loser.m_20148_(), clash);
-        // 4.8.1: ploughing through the blocks in its way until its momentum is spent, down in its crater (torn out through server/Scars:
-        // nothing dropped, protected and claimed blocks left, the mobGriefing rule obeyed, everything grown back later: no lasting damage)
+        // far, until its momentum is spent, or as far as the first wall: it crashes into that (server/Crashes)
         double thrown = ConquerorClashRules.THROW_SPEED * com.hexhaki.piece.clash.ClashMight.hurled(clash.might);
-        throwThrough(clash.level, loser, winner, dx / l * thrown, dz / l * thrown, Math.max(1, stun));
+        fling(clash.level, loser, winner, dx / l * thrown, dz / l * thrown, Math.max(1, stun));
         if (stun > 0) {
             ConquerorRelease.hold(clash.level, loser, stun);
         }
@@ -548,7 +557,7 @@ public final class ConquerorClash {
 
     /**
      * 6.2.6: a drawn Battle of Wills: the bar shatters at its middle, the bubble swells in both colours and bursts, and both are thrown
-     * apart level (through nothing), briefly down, neither stunned nor protected; both released.
+     * apart level, as far as a wall lets them, briefly down, neither stunned nor protected; both released.
      */
     static boolean drawn(Clash clash, long age) {
         long since = age - clash.wonAt;
@@ -649,51 +658,64 @@ public final class ConquerorClash {
                 dz = Math.sin(a);
                 l = 1.0;
             }
-            launch(clash.level, e, dx / l * ConquerorClashRules.BLAST_SPEED, dz / l * ConquerorClashRules.BLAST_SPEED,
+            blow(clash.level, e, dx / l * ConquerorClashRules.BLAST_SPEED, dz / l * ConquerorClashRules.BLAST_SPEED,
                 ConquerorClashRules.BLAST_TICKS, ConquerorClashRules.BLAST_DOWN);
         }
     }
 
     /**
-     * 4.8.1: {@code body} thrown by {@code owner} level at ({@code dx}, {@code dz}) a tick, ploughing through the blocks
-     * in its way until its momentum is spent ({@link #plough}), felled for {@code down}.
-     */
-    /**
-     * After 4.8.2: Thunder Bagua's throw (server/SwordServer.thunderBagua): {@code body} hurled level through what it can break, as the
-     * clash's loser is, {@code landed} told where it comes down (or where it died on the way).
+     * Thunder Bagua's throw (server/SwordServer.thunderBagua) and the Phoenix's talon kick's: {@code body} hurled level at ({@code dx},
+     * {@code dz}) a tick, ploughing through the blocks it can break until its momentum is spent ({@link #plough}), felled for {@code down};
+     * {@code landed} told where it comes down (or where it died on the way).
      */
     static void hurl(ServerLevel level, Entity body, LivingEntity owner, double dx, double dz, int down, java.util.function.Consumer<Vec3> landed) {
         if (com.hexhaki.piece.boss.BossGuard.immovable(body)) {
             landed.accept(body.m_20182_()); // a boss is never thrown: the landing's blast comes where it stands
             return;
         }
-        throwThrough(level, body, owner, dx, dz, down);
-        Blast blast = BLASTS.get(body.m_19879_());
+        Blast blast = blow(level, body, dx, dz, ConquerorClashRules.PLOUGH_MOST, down);
         if (blast != null) {
+            blast.owner = owner;
+            blast.by = owner;
+            blast.keeps = ConquerorClashRules.PLOUGH_DRAG;
             blast.landed = landed;
         }
     }
 
-    static void throwThrough(ServerLevel level, Entity body, LivingEntity owner, double dx, double dz, int down) {
-        launch(level, body, dx, dz, ConquerorClashRules.PLOUGH_MOST, down);
-        Blast blast = BLASTS.get(body.m_19879_());
+    /**
+     * The loser of a clash thrown by {@code winner} level at ({@code dx}, {@code dz}) a tick until its momentum is spent, or into the first
+     * wall, felled for {@code down}.
+     */
+    static void fling(ServerLevel level, Entity body, LivingEntity winner, double dx, double dz, int down) {
+        Blast blast = blow(level, body, dx, dz, ConquerorClashRules.PLOUGH_MOST, down);
         if (blast != null) {
-            blast.owner = owner;
-            blast.speed = Math.sqrt(dx * dx + dz * dz);
+            blast.by = winner;
+            blast.keeps = ConquerorClashRules.PLOUGH_DRAG;
+            blast.crashes = true;
         }
     }
 
-    /** {@code body} sent flying level at ({@code dx}, {@code dz}) a tick for {@code ticks}, through everything; a body that lives falls ragdolled for {@code down}. */
+    /** One of the two in a clash sent flying level at ({@code dx}, {@code dz}) a tick for {@code ticks}, or into the first wall; felled for {@code down}. */
     static void launch(ServerLevel level, Entity body, double dx, double dz, int ticks, int down) {
-        if (com.hexhaki.piece.boss.BossGuard.immovable(body)) {
-            return; // a boss is never sent flying (boss/BossGuard)
+        Blast blast = blow(level, body, dx, dz, ticks, down);
+        if (blast != null) {
+            blast.crashes = true;
         }
-        BLASTS.put(body.m_19879_(), new Blast(body, level, dx, dz, ticks));
+    }
+
+    /** {@code body} sent flying level, a body that lives felled for {@code down}: its flight, or null when nothing moves it. */
+    private static Blast blow(ServerLevel level, Entity body, double dx, double dz, int ticks, int down) {
+        if (com.hexhaki.piece.boss.BossGuard.immovable(body)) {
+            return null; // a boss is never sent flying (boss/BossGuard)
+        }
+        Blast blast = new Blast(body, level, dx, dz, ticks);
+        BLASTS.put(body.m_19879_(), blast);
         body.m_20256_(new Vec3(dx, 0.0, dz));
         body.f_19864_ = true;
         if (body instanceof LivingEntity living) {
             HakiFalls.knockDown(level, living, down, false);
         }
+        return blast;
     }
 
     /** One tick of a blasted body's flight; true when it is down. */
@@ -708,21 +730,62 @@ public final class ConquerorClash {
         if (blast.owner != null) {
             return plough(blast);
         }
-        double x = body.m_20185_() + blast.dx;
-        double z = body.m_20189_() + blast.dz;
-        body.m_6021_(x, blast.y, z);
-        body.m_20256_(new Vec3(blast.dx, 0.0, blast.dz));
-        body.f_19864_ = true;
-        if (--blast.left > 0) {
+        double length = Math.max(1.0E-6, Math.sqrt(blast.dx * blast.dx + blast.dz * blast.dz));
+        double ux = blast.dx / length;
+        double uz = blast.dz / length;
+        Crashes.Thrown thrown = new Crashes.Thrown(body);
+        double sunk = blast.y - body.m_20186_();
+        if (sunk > 0.0 && sunk < SINKS_MOST) {
+            thrown.move(0.0, sunk, 0.0); // what its own weight took it down since the last tick
+        }
+        com.hexhaki.piece.haki.CrashRules.Went went = com.hexhaki.piece.haki.CrashRules.go(thrown, ux, uz, blast.speed);
+        blast.y = body.m_20186_();
+        if (body instanceof ServerPlayer) {
+            body.m_6021_(body.m_20185_(), body.m_20186_(), body.m_20189_()); // their own game is told
+        }
+        double speed = blast.speed;
+        blast.speed = Math.max(0.0, speed * blast.keeps - went.climbed() * com.hexhaki.piece.haki.CrashRules.CLIMB_COST);
+        if (went.crashed()) {
+            Crashes.into(blast.level, body, ux, uz, blast.crashes ? speed : 0.0);
+            body.m_20256_(Vec3.f_82478_); // down off the wall by its own weight
+            body.f_19864_ = true;
+            return true;
+        }
+        if (--blast.left > 0 && blast.speed > ConquerorClashRules.PLOUGH_STOP) {
+            body.m_20256_(new Vec3(ux * blast.speed, 0.0, uz * blast.speed));
+            body.f_19864_ = true;
             return false;
         }
-        // let down where there is room: straight up out of whatever it flew into
-        for (int up = 0; up < 48 && !blast.level.m_45786_(body); up++) {
-            body.m_6021_(body.m_20185_(), Math.floor(body.m_20186_()) + 1.0, body.m_20189_());
+        if (blast.keeps < 1.0) {
+            spent(blast);
         }
-        body.m_20256_(new Vec3(blast.dx * 0.15, 0.0, blast.dz * 0.15));
+        double slides = Math.min(blast.speed, 0.3);
+        body.m_20256_(new Vec3(ux * slides, 0.0, uz * slides));
         body.f_19864_ = true;
         return true;
+    }
+
+    /** More than this below its height (blocks) a body is no longer let sink back up to it: something else moved it. */
+    private static final double SINKS_MOST = 0.6;
+    /** How far under a body whose momentum is spent the ground is still what it came down on (blocks). */
+    private static final double LANDS = 1.5;
+
+    /** A body's momentum spent over the ground: down in a small crater, in a burst of dust that lingers. */
+    private static void spent(Blast blast) {
+        Entity body = blast.body;
+        ServerLevel level = blast.level;
+        AABB box = body.m_20191_();
+        if (level.m_45756_(body, new AABB(box.f_82288_, box.f_82289_ - LANDS, box.f_82290_, box.f_82291_, box.f_82292_, box.f_82293_))) {
+            return; // in the air: it falls from here
+        }
+        Vec3 at = body.m_20182_();
+        if (blast.by != null && level.m_46469_().m_46207_(net.minecraft.world.level.GameRules.f_46132_)) {
+            Craters.open(level, blast.by, at.m_82520_(0.0, 0.4, 0.0), 1.6);
+        }
+        level.m_8767_(net.minecraft.core.particles.ParticleTypes.f_123796_, at.f_82479_, at.f_82480_ + 0.4, at.f_82481_, 40, 1.3, 0.4, 1.3, 0.09);
+        level.m_8767_(net.minecraft.core.particles.ParticleTypes.f_123759_, at.f_82479_, at.f_82480_ + 0.5, at.f_82481_, 24, 0.9, 0.5, 0.9, 0.06);
+        level.m_8767_(net.minecraft.core.particles.ParticleTypes.f_123755_, at.f_82479_, at.f_82480_ + 0.3, at.f_82481_, 12, 1.0, 0.3, 1.0, 0.03);
+        DUSTS.add(new Dust(level, at.f_82479_, at.f_82480_, at.f_82481_, level.m_46467_() + DUST_TICKS));
     }
 
     /**
@@ -771,17 +834,10 @@ public final class ConquerorClash {
         }
         body.m_20256_(Vec3.f_82478_);
         body.f_19864_ = true;
-        Vec3 at = body.m_20182_();
-        if (griefing) {
-            Craters.open(level, blast.owner, at.m_82520_(0.0, 0.4, 0.0), 1.6);
-        }
-        level.m_8767_(net.minecraft.core.particles.ParticleTypes.f_123796_, at.f_82479_, at.f_82480_ + 0.4, at.f_82481_, 40, 1.3, 0.4, 1.3, 0.09);
-        level.m_8767_(net.minecraft.core.particles.ParticleTypes.f_123759_, at.f_82479_, at.f_82480_ + 0.5, at.f_82481_, 24, 0.9, 0.5, 0.9, 0.06);
-        level.m_8767_(net.minecraft.core.particles.ParticleTypes.f_123755_, at.f_82479_, at.f_82480_ + 0.3, at.f_82481_, 12, 1.0, 0.3, 1.0, 0.03);
         // 5.0.3: no borrowed quake boom where a hurled body comes down (Thunder Bagua's own blast is heard there: SwordServer.baguaBlast)
-        DUSTS.add(new Dust(level, at.f_82479_, at.f_82480_, at.f_82481_, level.m_46467_() + DUST_TICKS));
+        spent(blast);
         if (blast.landed != null) {
-            blast.landed.accept(at); // after 4.8.2: Thunder Bagua's blast where it came down
+            blast.landed.accept(body.m_20182_()); // after 4.8.2: Thunder Bagua's blast where it came down
         }
         return true;
     }
@@ -816,7 +872,7 @@ public final class ConquerorClash {
         return cost;
     }
 
-    /** 4.8.1: the dust where a ploughing body came down, lingering {@link #DUST_TICKS} ticks. */
+    /** 4.8.1: the dust where a thrown body came down, lingering {@link #DUST_TICKS} ticks. */
     static void dust(long now) {
         java.util.Iterator<Dust> it = DUSTS.iterator();
         while (it.hasNext()) {
@@ -832,7 +888,7 @@ public final class ConquerorClash {
         }
     }
 
-    /** A body flying through everything is not hurt by the walls it passes (nor anything else while it flies). */
+    /** Nothing hurts a body while it flies, nor the wall it comes to. */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void attacked(LivingAttackEvent event) {
         LivingEntity body = event.getEntity();

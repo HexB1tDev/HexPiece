@@ -104,6 +104,35 @@ public final class StunFall {
         return new Frame(angle, slide, head, Math.abs(Math.sin(angle)));
     }
 
+    /** Thrown against a wall: how long it takes to be flat against it, and how long after that it comes down off it (ticks). */
+    public static final double SLAM_TICKS = 1.5;
+    public static final double PINNED_TICKS = 6.0;
+
+    /** Whether a body {@code s} ticks after it met a wall is over the way out of it (before that, still the way it fell). */
+    public static boolean off(double s) {
+        return s >= SLAM_TICKS;
+    }
+
+    /**
+     * As {@link #at}, a body that met a wall {@code s} ticks ago: thrown up flat against it from however far over it was, still a moment, then
+     * over the other way, out of the wall ({@link #off}), and lying there as after any fall. It would lie in the wall otherwise.
+     */
+    public static Frame slammed(double t, double s, int down, long seed) {
+        if (s < 0.0 || over(t, down)) {
+            return at(t, down, seed);
+        }
+        if (!off(s)) {
+            Frame was = at(t, down, seed);
+            double left = 1.0 - smooth(s / SLAM_TICKS);
+            return new Frame(was.angle * left, was.slide * left, was.head * left, Math.abs(Math.sin(was.angle * left)));
+        }
+        double falls = s - SLAM_TICKS - PINNED_TICKS;
+        if (falls < 0.0) {
+            return Frame.NONE;
+        }
+        return at(falls, (int) Math.max(1.0, Math.round(down - (t - falls))), seed);
+    }
+
     /**
      * 2.5.1: a stunned player's own first-person view as they go over (the open item since 2.4.4: their own camera did not fall with
      * them; the game cannot lower the eye, so the view turns as the head would): how far it rolls (degrees; + the world turning

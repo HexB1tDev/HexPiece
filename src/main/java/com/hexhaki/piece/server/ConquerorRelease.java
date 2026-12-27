@@ -382,7 +382,7 @@ public final class ConquerorRelease {
             }
         }
         // everything in the radius is thrown straight back as the front reaches it, the harder the fuller the charge and the nearer it
-        // stands: hard, but only as a body flies (server/Hurls: walls stop it); the clash's loser alone goes through blocks
+        // stands: hard, but only as a body flies (server/Hurls: walls stop it)
         for (LivingEntity body : taken(player, level, radius)) {
             throwBack(player, level, body, r.full ? 1.0F : power, radius, r.stun);
         }
