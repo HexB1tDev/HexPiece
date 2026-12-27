@@ -253,6 +253,25 @@ public final class PieceCommands {
             })));
         }
         hp.then(boss);
+        // what the old world left near the operator; or one of its finds, gone to
+        com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> find = Commands.m_82127_("find").requires(OPERATOR).executes(context -> {
+            ServerPlayer player = context.getSource().m_81375_();
+            java.util.List<String[]> near = RuinServer.about(player);
+            for (String[] line : near) {
+                Say.to(player, Say.Look.NOTE, line[0], line[1]);
+            }
+            if (near.isEmpty()) {
+                Say.to(player, Say.Look.NOTE, "", "Nothing of the old world is known near here yet.");
+            }
+            return near.size();
+        });
+        for (com.hexhaki.piece.ruin.Find one : com.hexhaki.piece.ruin.Find.values()) {
+            find.then(Commands.m_82127_(one.key()).executes(context -> {
+                RuinServer.go(context.getSource().m_81375_(), one);
+                return 1;
+            }));
+        }
+        hp.then(find);
         hp.then(Commands.m_82127_("kibble").requires(OPERATOR).executes(context -> kibble(context, 1))
             .then(anyone(Commands.m_82129_("count", IntegerArgumentType.integer(1, com.hexhaki.piece.family.KibbleRules.STACK)),
                 context -> kibble(context, IntegerArgumentType.getInteger(context, "count")))));
@@ -280,6 +299,7 @@ public final class PieceCommands {
         {"/hp hexes 5000", "the purse"},
         {"/hp boss kraken", "a boss before you \u00a77(dragon, or a warlord's name, then here or go; kraken ground marks its place)"},
         {"/hp event", "a world event now \u00a77(or one by its name, stop, rage)"},
+        {"/hp find", "what the old world left near you \u00a77(or find skull, find wreck: taken to the nearest one)"},
         {"/hp island claim", "this island is yours \u00a77(or free)"},
         {"/hp reset", "the start menu again \u00a77(also: kibble, ship forget)"},
     };

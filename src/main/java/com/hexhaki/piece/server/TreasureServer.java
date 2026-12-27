@@ -411,6 +411,9 @@ public final class TreasureServer {
             return null;
         }
         double[][] at = TreasureRules.place(x, z, level.m_7328_(), random::m_188503_);
+        for (int k = 0; k < 12 && at != null && RuinServer.covers(level, at[1][0] + 0.5, at[1][1] + 0.5); k++) {
+            at = TreasureRules.place(x, z, level.m_7328_(), random::m_188503_); // not under what the old world left
+        }
         if (at == null) {
             return null;
         }

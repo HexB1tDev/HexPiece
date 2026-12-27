@@ -165,4 +165,5 @@ public abstract class Entity {
     /** thunderHit(level, bolt) */ public void m_8038_(net.minecraft.server.level.ServerLevel level, LightningBolt bolt) { throw new UnsupportedOperationException(); }
     /** isSuppressingBounce */ public boolean m_20162_() { throw new UnsupportedOperationException(); }
     /** distanceToSqr(x, y, z) (1.3.7) */ public double m_20275_(double x, double y, double z) { throw new UnsupportedOperationException(); }
+    /** isInWall (2.0.6) */ public boolean m_5830_() { throw new UnsupportedOperationException(); }
 }

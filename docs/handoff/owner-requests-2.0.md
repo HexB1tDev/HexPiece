@@ -34,10 +34,13 @@ Plan, one version a step, each played by him before the next leans on it:
 - The towns made anew (2): a plan first (harbour, main street, square, landmark, wall and gate, gardens and fields), the houses after it, one palette a town.
 - Smaller finds everywhere between them (3).
 
-Under way: the old world (4), 2.0.6: the builds are made and parked in docs/handoff/old-world-2.0.6.patch; next-ai-2.0.5.md says what is left.
-
 Done:
 - 1 (2.0.5): no player is a Marine. ui/CreationView asks who one is and nothing else; server/ProfileServer.discharge turns a saved Marine into a pirate (honor
   to bounty, rank and purses kept, CareerServer.discharge), read before anything else of theirs; crews load as pirates; the Marines' quests, purse and
   career are removed. A Marine who loves a player or sails with one talks as one of their own (SeaTalkServer.context). Faction.MARINE stays: it is the
   NPCs'. Tests: CareerTests.discharged.
+- 4 (2.0.6): the old world. 43 finds (ruin/Find) carved by code (ruin/Sculpture, Mason, Carving), no two alike; ruin/OldWorld works out a whole island at once
+  (great ones near the coast and facing it, small ones between, off villages, strongholds and one another), ruin/Bed fits one into its ground, server/RuinServer
+  puts them up (3 ms a tick at most, the rest on a thread of its own; new land at once, explored land only where untouched; ground that is somebody's is left and
+  other ground looked for), fills the chests, names a find to whoever finds it, keeps who found what (for the page of finds, next). /hp find. Tests: RuinTests
+  (names and states against verify/block-states.txt, nothing hangs in the air, every chest is walked to, where they stand). Pictures: tools/dev/ruins.sh.

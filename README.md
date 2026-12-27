@@ -34,7 +34,7 @@
 
 ## Home
 
-HexPiece turns Minecraft into a pirate's world. You sail between islands, pick a side, eat a Devil Fruit, learn Haki, fight
+HexPiece turns Minecraft into a pirate's world. You sail between islands, eat a Devil Fruit, learn Haki, fight
 bosses and sea monsters, cook what you catch, make friends, and even start a family. You can play it alone or with friends.
 
 HexPiece is built on HexB1tDev's own HexHaki mod (mod id `hexhaki`) and grows it into a full adventure.
@@ -48,6 +48,8 @@ HexPiece is built on HexB1tDev's own HexHaki mod (mod id `hexhaki`) and grows it
   and **Kingbreaker**, one punch that blows open everything before it, earned through its own quest chain.
 - **Ships**: build your own ship, choose her parts and colours, sail her with your crew, and fight other ships at sea.
 - **A world of islands**: European towns, Greek seaside villages, rivers and coasts spread across the sea.
+- **The old world**: 43 ancient places to find on the islands, from mountains carved into faces and the fallen statues of a laughing sun god
+  to stranded galleons, dark lighthouses and nameless graves, each named on the screen when it is found, with chests inside.
 - **A pirate's life**: a career of eight ranks, crews, bounties, wanted posters, Marines who hunt whoever breaks the law on an
   island, and islands to take and hold.
 - **Sea living**: 41 wild animals, fishing, more than 580 foods and 800 recipes, and the Sea Living book that explains them all.
@@ -107,7 +109,7 @@ required.
 
 ### Adventure
 
-Every new player starts by choosing who they are, **male or female**, and sets sail as a pirate. The world is a wide sea full of islands, each with its own coast, towns and secrets. Treasure maps lead to buried chests, world
+Every new player starts by choosing who they are, **male or female**, and sets sail as a pirate. The world is a wide sea full of islands, each with its own coast, towns and secrets. Treasure maps lead to buried chests, the ruins of an older world stand between them, world
 events call everyone together, and your deeds raise your **bounty**.
 
 ### Sea living
@@ -259,6 +261,9 @@ A warlord beaten is worth 30 million and more, a siege's commander 400 million.
     <td colspan="2"><img src="docs/gallery/fruits.jpg" alt="Devil Fruits"></td>
   </tr>
   <tr>
+    <td colspan="2"><img src="docs/gallery/old_world.jpg" alt="Ancient places of the old world"></td>
+  </tr>
+  <tr>
     <td width="50%"><img src="docs/gallery/forms.jpg" alt="Devil Fruit forms"></td>
     <td width="50%"><img src="docs/gallery/haki.jpg" alt="Conqueror's Haki in its seven colours"></td>
   </tr>
@@ -369,6 +374,7 @@ the end of a line runs it for them.
 | `/hp fruit give` | A Devil Fruit the world has free; also `remove`, `list` and `free` |
 | `/hp bounty 500`, `/hp hexes 5000` | A bounty, in millions; the purse |
 | `/hp boss kraken`, `/hp event` | A boss or a world event now |
+| `/hp find`, `/hp find skull` | What the old world left near the player; the nearest place of that kind, and the player taken there |
 | `/hp heat 60`, `/hp warship`, `/hp shell` | How hot the island is for a player, in percent (0 cools every island); a Marine warship sent for them now; the blockade's guns fire now |
 
 ### 4. Quests

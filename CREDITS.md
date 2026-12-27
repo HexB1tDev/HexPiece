@@ -71,6 +71,11 @@ HexPiece includes the openly licensed works below. Their licences are kept insid
 - **Bangers** by The Bangers Project Authors, licensed under the **SIL Open Font License 1.1**. It is used for the clash cut-in
   lettering (`assets/hexhaki/textures/gui/clash_font_OFL.txt`) and for the banner on this page.
 
+### Reference data (not in the mod)
+
+- **minecraft-data** by the PrismarineJS contributors, licensed under **MIT**: the names and states of Minecraft 1.20.1's blocks in
+  `verify/block-states.txt`, which the tests check HexPiece's buildings against.
+
 ## Required mods (not included)
 
 HexPiece needs these mods to run. They are not part of HexPiece; each is downloaded from its own page and stays under its authors'

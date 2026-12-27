@@ -3,6 +3,7 @@ package net.minecraft.world.level.block.state;
 
 /** 4.4.0: a block's states (the Ship's Helm's facing). */
 public class StateDefinition<O, S extends StateHolder<O, S>> {
+    /** getProperty(name) (2.0.6) */ public net.minecraft.world.level.block.state.properties.Property<?> m_61081_(String name) { throw new UnsupportedOperationException(); }
     /** any() */ public S m_61090_() { throw new UnsupportedOperationException(); }
 
     public static class Builder<O, S extends StateHolder<O, S>> {

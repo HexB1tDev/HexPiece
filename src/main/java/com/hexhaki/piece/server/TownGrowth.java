@@ -211,7 +211,7 @@ public final class TownGrowth {
     // ------------------------------------------------------------------------------------------------------------------ the town's own ground
     /** Which kind of town stands here, and where its pieces are. */
     private static void find(ServerLevel level, Work work) {
-        if (!level.m_46749_(BlockPos.m_274561_(work.chunkX * 16.0 + 8.0, 64.0, work.chunkZ * 16.0 + 8.0))) {
+        if (!RuinServer.ready(level, work.chunkX, work.chunkZ)) {
             return;
         }
         List<Growth.Plot> known = saved(level).towns.get(work.island);
@@ -262,7 +262,7 @@ public final class TownGrowth {
         int done = 0;
         for (int i = work.chunks.size() - 1; i >= 0 && done < CHUNKS; i--) {
             int[] c = work.chunks.get(i);
-            if (!level.m_46749_(BlockPos.m_274561_(c[0] * 16.0 + 8.0, 64.0, c[1] * 16.0 + 8.0))) {
+            if (!RuinServer.ready(level, c[0], c[1])) {
                 continue;
             }
             work.chunks.remove(i);
@@ -353,7 +353,7 @@ public final class TownGrowth {
     private static boolean loaded(ServerLevel level, Growth.Plot p) {
         for (int x = p.x - 16; x <= p.x + p.wide() + 16; x += 8) {
             for (int z = p.z - 16; z <= p.z + p.deep() + 16; z += 8) {
-                if (!level.m_46749_(BlockPos.m_274561_(x, 64.0, z))) {
+                if (!RuinServer.ready(level, x >> 4, z >> 4)) {
                     return false;
                 }
             }
@@ -377,6 +377,18 @@ public final class TownGrowth {
             }
         }
         return top;
+    }
+
+    /** Whether a house of a town's growth stands, or is still to stand, on any of the land from (x0, z0) to (x1, z1). */
+    static boolean means(ServerLevel level, int x0, int z0, int x1, int z1) {
+        for (List<Growth.Plot> town : saved(level).towns.values()) {
+            for (Growth.Plot p : town) {
+                if (p.state != 2 && p.x <= x1 && p.x + p.wide() >= x0 && p.z <= z1 && p.z + p.deep() >= z0) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /** How far the nearest player is from its edge (blocks). */

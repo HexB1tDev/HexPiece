@@ -1193,3 +1193,12 @@ M net/minecraft/server/level/ServerLevel m_6106_ ()Lnet/minecraft/world/level/st
 M net/minecraft/world/level/storage/ServerLevelData m_6531_ ()I   # [srg] getRainTime: joined.tsrg dzd "l ()I m_6531_" (yarn method_190)
 M net/minecraft/world/level/storage/ServerLevelData m_6537_ ()I   # [srg] getClearWeatherTime: joined.tsrg dzd "h ()I m_6537_" (yarn method_155)
 F net/minecraft/world/entity/Entity f_19788_ F   # [srg] moveDist: joined.tsrg bfj "Y f_19788_" (its footsteps are counted by it)
+
+# --- 2.0.6: the old world's finds set into the land (server/RuinServer) ---------------------------------------------------------------
+M net/minecraft/server/level/ServerChunkCache m_214994_ ()Lnet/minecraft/world/level/levelgen/RandomState;   # [srg] randomState: joined.tsrg aid "i ()Ldhy; m_214994_ 214994" (aid = ServerChunkCache: g ()Lddy; m_8481_ getGenerator as used since 4.1.94; dhy = RandomState)
+M net/minecraft/server/level/ServerChunkCache m_7131_ (II)Lnet/minecraft/world/level/chunk/LevelChunk;   # [srg] getChunkNow(x, z): joined.tsrg aid "a (II)Ldei; m_7131_ 8356", overriding ChunkSource deb "a (II)Ldei; m_7131_ 7131" (dei = LevelChunk)
+M net/minecraft/world/level/chunk/LevelChunk m_6319_ ()J   # [srg] getInhabitedTime: joined.tsrg ddx "u ()J m_6319_ 6319" (ddx = ChunkAccess), called through LevelChunk
+M net/minecraft/world/level/chunk/LevelChunk m_62954_ ()Ljava/util/Map;   # [srg] getBlockEntities: joined.tsrg dei "G ()Ljava/util/Map; m_62954_ 62954"
+M net/minecraft/world/level/block/state/StateDefinition m_61081_ (Ljava/lang/String;)Lnet/minecraft/world/level/block/state/properties/Property;   # [srg] getProperty(name): joined.tsrg dcc "a (Ljava/lang/String;)Ldde; m_61081_ 61081" (dcc = StateDefinition, dde = Property)
+M net/minecraft/world/level/block/state/properties/Property m_6215_ (Ljava/lang/String;)Ljava/util/Optional;   # [srg] getValue(name): joined.tsrg dde "b (Ljava/lang/String;)Ljava/util/Optional; m_6215_ 6215"
+M net/minecraft/server/level/ServerPlayer m_5830_ ()Z   # [srg] isInWall: joined.tsrg bfj "bt ()Z m_5830_ 5830" (bfj = Entity; bfz = LivingEntity overrides it), called through ServerPlayer

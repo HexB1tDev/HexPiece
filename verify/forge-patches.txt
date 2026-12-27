@@ -448,9 +448,21 @@ scanned net/minecraft/world/level/block/state/BlockBehaviour 502ea6dd01ee4169ab4
 added net/minecraft/world/level/block/state/BlockBehaviour isAir boolean isAir(BlockState)
 added net/minecraft/world/level/block/state/BlockBehaviour lootFrom BlockBehaviour.Properties lootFrom(java.util.function.Supplier)
 scanned net/minecraft/world/level/block/state/BlockState 001acd132f6f62756d286710bd43266e2e9f66a976cf57e09b058c1ab5beed52
+scanned net/minecraft/world/level/block/state/StateDefinition none
 scanned net/minecraft/world/level/block/state/properties/BedPart none
+scanned net/minecraft/world/level/block/state/properties/Property none
 scanned net/minecraft/world/level/chunk/ChunkAccess bd0f633ee081f47cba5d93dd0034a15444df699f0ff5619bb65f25fbb8fe83f5
 added net/minecraft/world/level/chunk/ChunkAccess findBlocks void findBlocks(java.util.function.BiPredicate,BiConsumer)
+scanned net/minecraft/world/level/chunk/ChunkGenerator none
+scanned net/minecraft/world/level/chunk/LevelChunk a6242f41d324e7528dd3135a20a51c99d14bef39d38002dc1cb48171ef5f9c53
+added net/minecraft/world/level/chunk/LevelChunk areCapsCompatible boolean areCapsCompatible(.jetbrains.annotations.Nullable)
+added net/minecraft/world/level/chunk/LevelChunk areCapsCompatible boolean areCapsCompatible(net.minecraftforge.common.capabilities.CapabilityProvider)
+added net/minecraft/world/level/chunk/LevelChunk getCapability net.minecraftforge.common.util.LazyOptional getCapability(.jetbrains.annotations.NotNull,.jetbrains.annotations.Nullable)
+added net/minecraft/world/level/chunk/LevelChunk getWorldForge Level getWorldForge()
+added net/minecraft/world/level/chunk/LevelChunk invalidateCaps void invalidateCaps()
+added net/minecraft/world/level/chunk/LevelChunk readCapsFromNBT void readCapsFromNBT(CompoundTag)
+added net/minecraft/world/level/chunk/LevelChunk reviveCaps void reviveCaps()
+added net/minecraft/world/level/chunk/LevelChunk writeCapsToNBT CompoundTag writeCapsToNBT()
 scanned net/minecraft/world/level/levelgen/DensityFunction none
 scanned net/minecraft/world/level/levelgen/Heightmap none
 scanned net/minecraft/world/level/levelgen/structure/BoundingBox none
