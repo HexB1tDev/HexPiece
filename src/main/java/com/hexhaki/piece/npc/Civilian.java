@@ -296,14 +296,31 @@ public class Civilian extends PathfinderMob implements Wed, Bathes {
     public void setup(int look) {
         // one with a partner keeps the look they were met in
         boolean taken = !com.hexhaki.piece.server.FamilyServer.partnerOf(this).isEmpty();
-        this.f_19804_.m_135381_(LOOK, taken ? Math.floorMod(look, CivilianRules.LOOKS.length) : CivilianRules.own(look, this.seed()));
+        CompoundTag before = this.getPersistentData().m_128469_(SAVED);
+        this.f_19804_.m_135381_(LOOK, taken || before.m_128471_("Dressed") ? Math.floorMod(look, CivilianRules.LOOKS.length) : this.dressed(look, before));
         this.wed(com.hexhaki.piece.server.FamilyServer.spouse(this));
         CompoundTag saved = new CompoundTag();
         saved.m_128405_("Look", this.look());
         saved.m_128379_("Plain", this.f_19804_.m_135370_(PLAIN) == 1);
         saved.m_128379_("Met", true);
+        saved.m_128379_("Dressed", true);
         this.getPersistentData().m_128365_(SAVED, saved);
         this.ready = true;
+    }
+
+    /**
+     * The look they go by from now on: one met before this kept theirs by who they were, and keeps it unless somebody near has it too; anybody
+     * else takes one that nobody near has ({@link CivilianRules#fresh}).
+     */
+    private int dressed(int look, CompoundTag before) {
+        java.util.Set<Integer> worn = new java.util.HashSet<>();
+        for (Civilian other : this.m_9236_().m_45976_(Civilian.class, this.m_20191_().m_82377_(CivilianRules.VILLAGE, 32.0, CivilianRules.VILLAGE))) {
+            if (other != this && other.ready) {
+                worn.add(other.look());
+            }
+        }
+        int own = CivilianRules.own(look, this.seed());
+        return before.m_128471_("Met") && !worn.contains(own) ? own : CivilianRules.fresh(look, this.seed(), worn::contains);
     }
 
     void restore() {
@@ -637,6 +654,9 @@ public class Civilian extends PathfinderMob implements Wed, Bathes {
         if (hurt && source.m_7639_() instanceof LivingEntity attacker && attacker != this && this.m_9236_() != null) {
             if (attacker == this.brawlWith && this.m_21223_() > this.m_21233_() * CivilianRules.BRAWL_HURT) {
                 return hurt; // 5.4.9: its fists up, it takes a blow and fights on
+            }
+            if (this.fear().stands(attacker)) {
+                return hurt; // he stands before somebody weaker: he takes it, and stays
             }
             this.brawlWith = null;
             this.run(attacker, this.m_9236_().m_46467_());

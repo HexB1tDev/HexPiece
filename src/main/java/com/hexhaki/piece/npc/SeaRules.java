@@ -19,8 +19,9 @@ import com.hexhaki.piece.sword.Katana;
  * styles, toughness, and how often patrols come.
  */
 public final class SeaRules {
-    /** Each look: {rank, female (1) or not (0)}; the same for both sides (4.1.9: twelve, the owner: "add more skins"). */
-    public static final int[][] LOOKS = {{0, 0}, {0, 0}, {0, 1}, {0, 1}, {1, 0}, {1, 1}, {2, 0}, {2, 1}, {0, 0}, {0, 1}, {1, 0}, {1, 1}};
+    /** Each look: {rank, female (1) or not (0)}; the same for both sides. */
+    public static final int[][] LOOKS = {{0, 0}, {0, 0}, {0, 1}, {0, 1}, {1, 0}, {1, 1}, {2, 0}, {2, 1}, {0, 0}, {0, 1}, {1, 0}, {1, 1},
+        {0, 0}, {0, 0}, {0, 0}, {0, 1}, {0, 1}, {0, 1}, {1, 0}, {1, 0}, {1, 1}, {1, 1}, {2, 0}, {2, 1}};
     public static final String[][] TITLES = {{"Pirate", "Pirate Officer", "Pirate Captain"}, {"Marine", "Marine Lieutenant", "Marine Captain"}};
     /** Health, speed and style mastery by rank (grunt, officer, captain). */
     public static final double[] HEALTH = {26.0, 44.0, 80.0};
@@ -81,6 +82,18 @@ public final class SeaRules {
 
     public static int rankOf(int look) {
         return LOOKS[Math.floorMod(look, LOOKS.length)][0];
+    }
+
+    /** {@code look}, or if somebody near wears it ({@code worn}) the next of its rank that nobody does; {@code look} when all are worn. */
+    public static int fresh(int look, java.util.function.IntPredicate worn) {
+        int at = Math.floorMod(look, LOOKS.length);
+        for (int i = 0; i < LOOKS.length; i++) {
+            int next = (at + i) % LOOKS.length;
+            if (LOOKS[next][0] == LOOKS[at][0] && !worn.test(next)) {
+                return next;
+            }
+        }
+        return at;
     }
 
     /** A look of {@code rank}, the {@code pick}-th of those that have it (wrapping). */

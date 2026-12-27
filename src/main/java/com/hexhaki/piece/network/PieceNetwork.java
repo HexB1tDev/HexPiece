@@ -101,8 +101,9 @@ public final class PieceNetwork {
      * 114 (1.8.7): four hulls more, a ship made into another of her size (C2SShipyard: Shipwright.DESIGN; S2CShipwright: ten hulls).
      * 115 (1.8.8): a ship's guns set where her captain points (C2SShipGun 120).
      * 116 (1.8.9): one more hull, the family moved to another ship (C2SShipyard: Shipwright.FAMILY), one more answer in a talk.
-     * 117 (1.9.0): doors in the ships' door frames (four pieces of furniture more, how a ship's doors stand: FleetShip.DOORS). */
-    private static final String PROTOCOL = "117";
+     * 117 (1.9.0): doors in the ships' door frames (four pieces of furniture more, how a ship's doors stand: FleetShip.DOORS).
+     * 118 (1.9.1): more people (looks past the first eighty-five townspeople's and the first twelve fighters'), a gesture more (Gesture.SHIELD). */
+    private static final String PROTOCOL = "118";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;

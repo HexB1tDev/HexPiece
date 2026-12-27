@@ -17,12 +17,15 @@ import java.util.UUID;
  * they are (their uuid), so that they are the same on every client and every day. Most are near the middle, few at either end; nobody is
  * as small as a child or taller than a door. The scenes for two are posed for Stature's sizes: {@link #eased} takes a body there.
  */
-public record Build(float height, float width, float shoulders, float hips, float chest, boolean woman) {
+public record Build(float height, float width, float shoulders, float hips, float chest, float brawn, boolean woman) {
     /** How far a height goes to either side of the middle, a breadth, the shoulders, the hips. */
     public static final float TALL = 0.036F;
     public static final float BROAD = 0.055F;
     public static final float SHOULDERS = 0.05F;
     public static final float HIPS = 0.06F;
+    /** How much broader a man's arms, shoulders and chest are than the game's own body has them: the least and the most, most near the middle. */
+    public static final float BRAWN_LEAST = 0.06F;
+    public static final float BRAWN_MOST = 0.2F;
     /** A woman's chest, of the figure's own depth (client/render/FemaleFigure.bust): the least and the most, every size between them as often. */
     public static final float CHEST_LEAST = 0.65F;
     public static final float CHEST_MOST = 1.95F;
@@ -34,7 +37,8 @@ public record Build(float height, float width, float shoulders, float hips, floa
         float width = height * (Stature.width(woman) / Stature.height(woman)) * (1.0F + BROAD * bell(h, 2));
         float shoulders = (woman ? 1.0F : 1.03F) + SHOULDERS * bell(h, 3);
         float hips = (woman ? 1.08F : 1.0F) + (woman ? HIPS : HIPS * 0.4F) * bell(h, 4);
-        return new Build(height, width, shoulders, hips, woman ? CHEST_LEAST + (CHEST_MOST - CHEST_LEAST) * even(h, 5) : 0.0F, woman);
+        float brawn = woman ? 0.0F : BRAWN_LEAST + (BRAWN_MOST - BRAWN_LEAST) * (bell(h, 6) + 1.0F) * 0.5F;
+        return new Build(height, width, shoulders, hips, woman ? CHEST_LEAST + (CHEST_MOST - CHEST_LEAST) * even(h, 5) : 0.0F, brawn, woman);
     }
 
     /** One of the hash's rolls, -1 to 1, near 0 most often. */

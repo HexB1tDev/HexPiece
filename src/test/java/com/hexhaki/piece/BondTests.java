@@ -268,7 +268,7 @@ public final class BondTests {
 
     /** The body: nothing jumps, a head least of all. */
     private static void poses() {
-        for (Gesture gesture : List.of(Gesture.SHELTER, Gesture.FISTS, Gesture.TEND)) {
+        for (Gesture gesture : List.of(Gesture.SHELTER, Gesture.FISTS, Gesture.TEND, Gesture.SHIELD)) {
             Check.that(gesture.bond() && gesture.flows() && !gesture.awe() && !gesture.fright() && !gesture.together() && !gesture.down(), gesture + " is one of theirs");
             float[][] was = null;
             for (float t = 0.0F; t <= Math.min(400, gesture.ticks); t += 1.0F) {
@@ -284,7 +284,7 @@ public final class BondTests {
                 was = pose;
             }
         }
-        for (Gesture stands : List.of(Gesture.SHELTER, Gesture.FISTS)) {
+        for (Gesture stands : List.of(Gesture.SHELTER, Gesture.FISTS, Gesture.SHIELD)) {
             for (float t = 10.0F; t < 300.0F; t += 1.0F) {
                 float[][] pose = GesturePose.pose(stands, t);
                 Check.that(Math.abs(pose[0][3]) < 1.0F, stands + " stands upright: the whole body tips with any lean");

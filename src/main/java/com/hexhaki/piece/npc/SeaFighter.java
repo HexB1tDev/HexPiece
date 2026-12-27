@@ -375,8 +375,21 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
         }
     }
 
-    /** Made what it is: its look (so its rank), its style; its health and speed to its rank; named; kept in its saved data. */
-    public void setup(int look, FightingStyle style) {
+    /** How far round nobody else of a crew looks the same as one who joins it (blocks). */
+    private static final double CREW = 48.0;
+
+    /**
+     * Made what it is: its look (so its rank; another of that rank if one of its side near wears it), its style; its health and speed to its
+     * rank; named; kept in its saved data.
+     */
+    public void setup(int wanted, FightingStyle style) {
+        java.util.Set<Integer> worn = new java.util.HashSet<>();
+        for (SeaFighter other : this.m_9236_().m_45976_(SeaFighter.class, this.m_20191_().m_82400_(CREW))) {
+            if (other != this && other.faction() == this.faction()) {
+                worn.add(other.look());
+            }
+        }
+        int look = SeaRules.fresh(wanted, worn::contains);
         this.setup(look, style, style.sword() ? SeaRules.katana(SeaRules.rankOf(look), this.m_217043_().m_188503_(64)) : null);
     }
 

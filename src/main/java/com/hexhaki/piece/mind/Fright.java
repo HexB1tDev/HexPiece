@@ -51,9 +51,12 @@ public final class Fright {
     public static final int BLOWS = 2;
     public static final int DEATH = 3;
 
-    /** Where they stand as to a hiding place: they know of none, they are on the way to it, they are in it, they are at its door. */
+    /**
+     * Where they stand as to a hiding place: they know of none, they are on the way to it, they are in it, they are at its door; or they keep
+     * behind somebody who stands in its way (mind/Shield).
+     */
     public enum Place {
-        NONE, WAY, THERE, DOOR
+        NONE, WAY, THERE, DOOR, BACKED
     }
 
     /**
@@ -196,6 +199,15 @@ public final class Fright {
         }
     }
 
+    /** Whoever stood before them says that it is over: those behind his back or on the run look about them; those in hiding, as {@link #called}. */
+    public void safe(long now, int after) {
+        if (this.stage == Stage.HIDE) {
+            this.called(now, after);
+        } else if (this.stage == Stage.RUN || this.stage == Stage.LOOK || this.stage == Stage.COWER) {
+            this.go(Stage.OUT, now);
+        }
+    }
+
     /** They are themselves again. */
     public void calm(long now) {
         this.level = 0;
@@ -216,6 +228,9 @@ public final class Fright {
                 }
             }
             case RUN -> {
+                if (in.place() == Place.BACKED && in.far() < SAFE) {
+                    return this.stage; // behind his back: there they stay
+                }
                 if (in.far() < CORNERED && in.stuck()) {
                     return this.go(Stage.COWER, now);
                 }
@@ -227,7 +242,7 @@ public final class Fright {
                     if (in.far() > WATCH && !in.chased()) {
                         return this.go(Stage.LOOK, now); // far enough: they turn round and watch it
                     }
-                } else if (in.place() == Place.NONE && !in.seen() && in.far() > SAFE && t > 60) {
+                } else if ((in.place() == Place.NONE || in.place() == Place.BACKED) && !in.seen() && in.far() > SAFE && t > 60) {
                     this.nextPeek = now + this.hides() / 2 + this.own(60);
                     return this.go(Stage.HIDE, now); // out in the open: down behind whatever is there
                 } else if (now >= this.nextLook && in.far() > NEAR && !in.chased()) {
@@ -303,7 +318,7 @@ public final class Fright {
                 }
             }
             case COWER -> {
-                if (in.far() > LET_GO || t >= COWERS) {
+                if (in.far() > LET_GO || t >= COWERS || in.place() == Place.BACKED) {
                     this.nextLook = now + this.nature.looks();
                     return this.go(Stage.RUN, now);
                 }

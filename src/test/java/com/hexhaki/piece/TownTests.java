@@ -197,6 +197,31 @@ public final class TownTests {
         Check.that(seen > 200, "islands looked at: " + seen);
     }
 
+    /** Fifty people come to a village one after another: nobody looks like anybody else there, each keeps their trade and their sex. */
+    static void village() {
+        java.util.Set<Integer> worn = new java.util.HashSet<>();
+        SeaTalk.Trade[] trades = SeaTalk.Trade.values();
+        int men = 0;
+        for (int i = 0; i < 50; i++) {
+            SeaTalk.Trade trade = i % 3 == 0 ? trades[i / 3 % 9] : SeaTalk.Trade.TOWNSFOLK;
+            int first = CivilianRules.lookOf(trade, i * 31 + 7);
+            int look = CivilianRules.fresh(first, i * 7919 + 13, worn::contains);
+            Check.that(CivilianRules.trade(look) == CivilianRules.trade(first) && CivilianRules.female(look) == CivilianRules.female(first), "their trade: " + look);
+            Check.that(look == CivilianRules.fresh(first, i * 7919 + 13, worn::contains), "the same one every time");
+            Check.that(worn.add(look), "nobody looks like anybody else in one village: " + look);
+            men += CivilianRules.female(look) ? 0 : 1;
+        }
+        Check.that(men > 15 && men < 36, "as many men as women, about: " + men);
+        java.util.Set<Integer> met = new java.util.HashSet<>();
+        for (int seed = 0; seed < 4000; seed++) {
+            met.add(CivilianRules.fresh(CivilianRules.plainLook(false), seed * 7919 + 13, l -> false));
+            met.add(CivilianRules.fresh(CivilianRules.plainLook(true), seed * 7919 + 13, l -> false));
+        }
+        long plain = java.util.stream.IntStream.range(0, CivilianRules.LOOKS.length).filter(l -> CivilianRules.trade(l) == SeaTalk.Trade.TOWNSFOLK).count();
+        Check.that(met.size() == plain, "every one with no trade is met: " + met.size() + " of " + plain);
+        Check.that(CivilianRules.fresh(40, 5, l -> true) >= 0, "with every look worn, theirs all the same");
+    }
+
     static void wiring() throws Exception {
         String towns = Files.readString(SRC.resolve("server/Towns.java"));
         Check.that(towns.contains("Arrivals.unseen(level, x, z, UNSEEN)") && towns.contains("Math.abs(y - h.y()) <= 1"),
@@ -211,6 +236,12 @@ public final class TownTests {
         Check.that(day > 0.5 && day < 2.0 && CivilianRules.APART > CivilianRules.FAR, "about one a day: " + day);
         for (int look = 0; look < CivilianRules.LOOKS.length; look++) {
             Check.that((look == 18 || look == 19) == (CivilianRules.trade(look) == SeaTalk.Trade.TRAVELER), "a traveling merchant is dressed as nobody else: " + look);
+            for (String end : new String[] {"", "_closed", "_swim"}) {
+                Check.that(Files.exists(Path.of("src/main/resources/assets/hexhaki/textures/piece/npc/civilian_" + look + end + ".png")), "painted: " + look + end);
+            }
+            boolean trade = CivilianRules.trade(look) != SeaTalk.Trade.TOWNSFOLK;
+            Check.that(trade == Files.exists(Path.of("src/main/resources/assets/hexhaki/textures/piece/npc/civilian_" + look + "_own.png")),
+                "clothes of their own for one with a trade: " + look);
         }
         for (int bits = 0; bits < 64; bits++) {
             boolean stays = (bits & 1) != 0;
@@ -240,7 +271,13 @@ public final class TownTests {
             Check.that(CivilianRules.trade(look) == SeaTalk.Trade.TOWNSFOLK, "no trade: " + look);
         }
         Check.that(!CivilianRules.female(CivilianRules.plainLook(false)) && CivilianRules.female(CivilianRules.plainLook(true)), "a man's and a woman's");
-        Check.that(CivilianRules.LOOKS.length == CivilianRules.GIRLS + CivilianRules.GIRL_COUNT, "every townswoman has her number");
+        Check.that(CivilianRules.MEN == CivilianRules.GIRLS + CivilianRules.GIRL_COUNT && CivilianRules.REMADE == CivilianRules.MEN + CivilianRules.MEN_COUNT
+            && CivilianRules.TRADES == CivilianRules.REMADE + CivilianRules.REMADE_COUNT && CivilianRules.LOOKS.length == CivilianRules.TRADES + 32,
+            "everybody has their number");
+        for (int look = CivilianRules.MEN; look < CivilianRules.TRADES; look++) {
+            Check.that(CivilianRules.female(look) == look >= CivilianRules.REMADE && CivilianRules.trade(look) == SeaTalk.Trade.TOWNSFOLK, "no trade: " + look);
+        }
+        village();
         java.util.Set<Integer> hers = new java.util.TreeSet<>();
         for (int seed = 0; seed < 4000; seed++) {
             int own = CivilianRules.own(CivilianRules.plainLook(true), seed * 7919 + 13);
@@ -248,8 +285,8 @@ public final class TownTests {
             hers.add(own);
             Check.that(CivilianRules.own(seed % CivilianRules.PLAIN, seed) == seed % CivilianRules.PLAIN, "one with a trade keeps her look");
         }
-        Check.that(c.contains("LOOK, taken ? Math.floorMod(look, CivilianRules.LOOKS.length) : CivilianRules.own(look, this.seed())"),
-            "a player's partner keeps the look they were met in");
+        Check.that(c.contains("LOOK, taken || before.m_128471_(\"Dressed\") ? Math.floorMod(look, CivilianRules.LOOKS.length) : this.dressed(look, before)"),
+            "a player's partner keeps the look they were met in, and so does everybody once they have one of their own");
         Check.that(hers.size() == CivilianRules.PLAINS / 2 + CivilianRules.GIRL_COUNT, "every one of them is met: " + hers.size());
         for (int look : hers) {
             Check.that(CivilianRules.female(look) && CivilianRules.trade(look) == SeaTalk.Trade.TOWNSFOLK, "a woman with no trade: " + look);

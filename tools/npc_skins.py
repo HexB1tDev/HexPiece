@@ -9,9 +9,9 @@
 # See LICENSE, LEGAL.md and CREDITS.md.
 """Paints the sea's people, the pirates, the Marines and the townsfolk, in what each of them wears.
 
-The women's heads and hair, and the townswomen with no trade as they are, clothes and all, come from the skins in art/girls (tools/girls.py). The rest
-is painted here. Each is a slim-armed player skin painted one pixel to a unit in the manner of art/swim/bikini.png, saved at twice that (its small details
-are half a unit): a head of its own (a man's: tools/adult_heads.py), the bare skin of its body shaded as skin is, and over it the pieces of
+The men are tools/men.py's. The women's heads and hair, and the townswomen with no trade as they are, clothes and all, come from the skins in
+art/girls (tools/girls.py). What the other women wear is painted here. Each is a slim-armed player skin painted one pixel to a unit in the manner of art/swim/bikini.png, saved at twice that (its small details
+are half a unit): the bare skin of her body shaded as skin is, and over it the pieces of
 an outfit (WEAR and OWN), each a function here: tops, coats, skirts, boots, hats. Cloth is flat colour in a few steps, lit from
 the front and turning towards violet in its folds. Beside each skin, <side>_<look>_closed.png: the same face's shut eyes, laid over the skin when it
 blinks; and for a townsperson with a trade <side>_<look>_own.png, the same person in clothes of their own.
@@ -24,8 +24,10 @@ Skin, the shaded cloth at twice the size, paints the warlords (tools/warlord_ski
 Writes src/main/resources/assets/hexhaki/textures/piece/npc/, the looks in SeaRules.LOOKS' and CivilianRules.LOOKS' order (rank or trade, female).
 Usage: python3 tools/npc_skins.py [FOLDER]
 """
+import colorsys
 import os
 import random
+import re
 import sys
 
 from PIL import Image
@@ -33,6 +35,7 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import adult_heads  # noqa: E402
 import girls  # noqa: E402
+import men  # noqa: E402
 from adult_heads import flesh, shade  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -60,11 +63,19 @@ R_PANTS = {k: (a, b + 16, c, d + 16) for k, (a, b, c, d) in R_LEG.items()}
 L_PANTS = {k: (a - 16, b, c - 16, d) for k, (a, b, c, d) in L_LEG.items()}
 SIDES = ("right", "front", "left", "back")
 
-# the looks (SeaRules.LOOKS): rank, female; each one's head and hair: tools/adult_heads.py
-# (the last four of each side: a man and a woman grunt, a man and a woman officer)
+# the looks (SeaRules.LOOKS): rank, female
 LOOKS = [(0, 0), (0, 0), (0, 1), (0, 1), (1, 0), (1, 1), (2, 0), (2, 1), (0, 0), (0, 1), (1, 0), (1, 1)]
+LOOKS += [(0, 0)] * 3 + [(0, 1)] * 3 + [(1, 0)] * 2 + [(1, 1)] * 2 + [(2, 0), (2, 1)]
 CIV_LOOKS = [(0, 0), (0, 1), (1, 0), (1, 1), (2, 0), (2, 1), (3, 0), (4, 1), (5, 0), (5, 1), (6, 0), (7, 1), (8, 0), (8, 1),
              (9, 0), (9, 1), (10, 0), (10, 1), (11, 0), (11, 1)] + [(12, 0)] * 6 + [(12, 1)] * 6 + [(13, 0)] * 2 + [(12, 1)] * 51
+# more townsmen (men.MEN) and women (girls.REMADE) with no trade, and more of the trades a village has several of (men.TRADESMEN, TRADESWOMEN)
+CIV_LOOKS += [(12, 0)] * len(men.MEN) + [(12, 1)] * len(girls.REMADE) + [(t[0], 0) for t in men.TRADESMEN]
+# each wears what the first woman of her trade does (WEAR), in other colours: whose, how far round the wheel of colours, how much of their strength
+TRADESWOMEN = [(1, 0.42, 0.7), (1, 0.8, 0.6), (3, 0.6, 0.7), (3, 0.28, 0.6), (5, 0.38, 0.6), (5, 0.9, 0.7), (7, 0.62, 0.65), (7, 0.12, 0.6),
+               (9, 0.45, 0.6), (9, 0.86, 0.65), (11, 0.55, 0.6), (11, 0.2, 0.6), (13, 0.58, 0.6), (13, 0.3, 0.55)]
+CIV_LOOKS += [(CIV_LOOKS[whose][0], 1) for whose, _, _ in TRADESWOMEN]
+# ... and the women among the pirates past the first twelve
+CREWWOMEN = {15: (2, 0.55, 0.7), 16: (3, 0.45, 0.65), 17: (9, 0.4, 0.65), 20: (5, 0.55, 0.65), 21: (11, 0.5, 0.65), 23: (7, 0.62, 0.7)}
 # the trade of those who have none
 PLAIN = 12
 
@@ -168,11 +179,11 @@ GOLD = rgb("e8b84c")
 
 
 class Dresser(adult_heads.Art):
-    """A person being dressed: each method below a piece, over those put on before it. Colours are given as six hex digits."""
+    """A woman being dressed: each method below a piece, over those put on before it. Colours are given as six hex digits."""
 
-    def __init__(self, tone, hair, female):
+    def __init__(self, tone, hair):
         super().__init__()
-        self.tone, self.hair, self.female = tone, hair, female
+        self.tone, self.hair = tone, hair
 
     # --- cloth and skin ---
     def cell(self, part, side, x, y, c, d=0.0):
@@ -209,7 +220,7 @@ class Dresser(adult_heads.Art):
                 self.put(x, y, shade(c, d))
 
     def figure(self):
-        """The bare body under everything: a woman's collarbones, the hollow between, her waist; a man's chest and belly."""
+        """The bare body under everything: the collarbones, the hollow between, the waist."""
         for part in (BODY,) + ARMS + LEGS:
             for side, (x0, y0, x1, y1) in part.items():
                 for y in range(y1 - y0):
@@ -219,14 +230,9 @@ class Dresser(adult_heads.Art):
                             d = (ROUND[side] + ACROSS[x1 - x0][x]) * 0.7 - (0.3 if part is not BODY and y in (5, 6) else 0.0)
                             d -= 0.35 if part is not BODY and y == 11 else 0.0
                         self.bare(part, side, x, y, d)
-        if self.female:
-            marks = {(3, 0): 0.4, (4, 0): 0.4, (1, 1): 0.5, (6, 1): 0.5, (2, 1): -0.5, (5, 1): -0.5, (3, 2): -0.7, (4, 2): -0.5, (3, 3): -1.1, (4, 3): -0.8,
-                     (3, 4): -0.9, (4, 4): -0.6, (1, 6): -0.9, (2, 6): -0.8, (5, 6): -0.8, (6, 6): -0.9, (3, 7): 0.4, (4, 7): 0.4, (3, 9): -1.1,
-                     (0, 7): -1.3, (7, 7): -1.3, (0, 8): -1.3, (7, 8): -1.3, (1, 11): -0.7, (6, 11): -0.7}
-        else:
-            marks = {(2, 0): -0.5, (5, 0): -0.5, (3, 1): -0.4, (4, 1): -0.4, (1, 2): 0.6, (2, 2): 0.6, (5, 2): 0.6, (6, 2): 0.6, (3, 3): -0.8, (4, 3): -0.5,
-                     (1, 4): -1.2, (2, 4): -1.2, (5, 4): -1.2, (6, 4): -1.2, (3, 5): -0.6, (3, 6): -0.7, (2, 7): -0.7, (5, 7): -0.7, (3, 8): -0.7, (2, 9): -0.6,
-                     (5, 9): -0.6, (3, 10): -0.9, (1, 11): -0.7, (6, 11): -0.7}
+        marks = {(3, 0): 0.4, (4, 0): 0.4, (1, 1): 0.5, (6, 1): 0.5, (2, 1): -0.5, (5, 1): -0.5, (3, 2): -0.7, (4, 2): -0.5, (3, 3): -1.1, (4, 3): -0.8,
+                 (3, 4): -0.9, (4, 4): -0.6, (1, 6): -0.9, (2, 6): -0.8, (5, 6): -0.8, (6, 6): -0.9, (3, 7): 0.4, (4, 7): 0.4, (3, 9): -1.1,
+                 (0, 7): -1.3, (7, 7): -1.3, (0, 8): -1.3, (7, 8): -1.3, (1, 11): -0.7, (6, 11): -0.7}
         for (x, y), d in marks.items():
             self.bare(BODY, "front", x, y, d)
         for y in range(1, 11):  # the line of the back
@@ -252,7 +258,7 @@ class Dresser(adult_heads.Art):
 
     def reveal(self, cells):
         """The skin again at these places of the breast, as {figure} had it."""
-        under = Dresser(self.tone, self.hair, self.female)
+        under = Dresser(self.tone, self.hair)
         under.figure()
         x0, y0, _, _ = BODY["front"]
         for x, y in cells:
@@ -488,12 +494,6 @@ class Dresser(adult_heads.Art):
         self.cell(BODY, "front", 3, 6, c, -1.0)
         self.cell(BODY, "front", 4, 6, c, -1.0)
 
-    def braces(self, c):
-        for x in (1, 6):
-            for y in range(0, 10):
-                self.cell(BODY, "front", x, y, c, 0.2 if y < 5 else -0.2)
-                self.cell(BODY, "back", x, y, c, -0.2)
-
     def sash(self, c, tail=4, row=9):
         self.wrap(JACKET, row, row + 2, c, 0.2)
         if tail:
@@ -521,15 +521,6 @@ class Dresser(adult_heads.Art):
         if drop:
             for x in (7, 8):
                 self.small(40 + x, 44, drop)
-
-    def tie(self, c):
-        for x, y, d in ((3, 1, 0.4), (4, 1, 0.0), (3, 2, 0.1), (4, 2, -0.4), (3, 3, 0.1), (4, 3, -0.4), (3, 4, -0.2)):
-            self.cell(BODY, "front", x, y, c, d)
-
-    def tattoo(self, c):
-        for x, y in ((1, 2), (2, 2), (1, 3), (2, 4), (1, 5), (2, 5), (1, 6)):
-            x0, y0, _, _ = L_ARM["left"]
-            self.put(x0 + x, y0 + y, tuple(int(a + (b - a) * 0.62) for a, b in zip(flesh(self.tone, -0.3), c)))
 
     def gloves(self, c, frm=9, trim=None):
         for arm in ARMS:
@@ -581,7 +572,7 @@ class Dresser(adult_heads.Art):
                     for y in range(1, n - 1, 2):
                         self.put(x0 + (y // 2 + len(side)) % (x1 - x0), y0 + y, dots)
         if slit:
-            under = Dresser(self.tone, self.hair, self.female)
+            under = Dresser(self.tone, self.hair)
             under.figure()
             for side, cols in (("front", (1, 2, 3)), ("left", (0, 1))):
                 x0, y0, _, _ = L_PANTS[side]
@@ -685,31 +676,6 @@ class Dresser(adult_heads.Art):
                 if (x + y) % 2:
                     self.put(HAT["top"][0] + x, HAT["top"][1] + y, shade(c, -0.3))
 
-    def beanie(self, c):
-        self.crown(c, 3)
-        for side in SIDES:
-            for x in range(8):
-                self.cell(HAT, side, x, 2, c, 0.7 if x % 2 else -0.3)
-
-    def cap(self, c, band, peak):
-        """A round cap with a peak."""
-        self.crown(c, 2)
-        self.band(HAT, 1, band, 0.1)
-        for x in range(1, 7):
-            self.cell(HAT, "front", x, 2, peak, 0.4 if x in (2, 3) else -0.2)
-
-    def tophat(self, c, band):
-        self.crown(c, 3)
-        self.band(HAT, 1, band, 0.2)
-        self.band(HAT, 2, c, 0.7)
-
-    def toque(self, c):
-        self.crown(c, 2, 0.3)
-        for side in SIDES:
-            for x in range(8):
-                self.cell(HAT, side, x, 0, c, 0.5 if x % 3 else -0.7)
-                self.cell(HAT, side, x, 1, c, -0.4)
-
     def widehat(self, c, band, flower=None):
         self.crown(c, 3, top=0.5)
         self.band(HAT, 1, band, 0.2)
@@ -761,103 +727,51 @@ class Dresser(adult_heads.Art):
 
 # What each look wears, in the order of its side's looks. A townsperson's is what they wear for their trade.
 WEAR = {
-    "pirate": [
-        # the hands: a striped shirt and a sash; a waistcoat on a bare chest; a tied shirt, short trousers and tall boots; a bustier under a short jacket
-        "trousers 3a3a48 loose=6; shirt f4ecdc neck=2 sleeves=5 stripes=2c5a9c open=5; sash c83440; boots 5a3826 frm=8 cuff=7a5034; bandana c8323c dots=f8ece0",
-        "trousers a48a60 loose=7; vest 6c4028 c89848 gap=2; bands 4a2c1e; belt 3c2418 e0b44c; tattoo 2a3a5a; boots 3a261c frm=8; bandana 3f7c4c",
-        "shorts 2c2834 to=2; tied fbf4ea c83440; belt 7a4826 e8b84c; necklace e8b84c c83440; stockings 2c2430 frm=5 garter=c83440; boots 6e3c24 frm=7 cuff=a4683c lace=e8c878; bandana b8283c",
-        "shorts 6c5a48 to=3; bustier 3468a8 f4ecdc to=7 lace=f4ecdc; vest 5c3826 d8a04c gap=2 to=7; belt 4a2c1e e8b84c; bands e0a03c; boots 4a3024 frm=6 cuff=7c5438; bandana 2f64b0 dots=f4f0e8",
-        # an officer: a long green coat over an open shirt
-        "trousers 26262e; shirt f4eee2 neck=3 sleeves=10 open=7; belt 5c3420 e8b84c; necklace e8b84c; coat 24503f d8ac4c tails=8 lapel=3a6c58 buttons=f0cc6c; boots 2a1e1a frm=5 cuff=4c3428",
-        # an officer: a violet coat laid over the shoulders of a laced bustier
-        "trousers 2a2230; bustier f8f0e8 d8ac4c to=11 lace=7a3a7c; belt 3a2430 e8b84c row=10; coat 5a2a62 e0b450 tails=8 gap=3 cape=7 lapel=7c4488 epaulettes=e8b84c; necklace e8b84c b48af0; gloves 2a2230 frm=8 trim=e0b450; boots 241a22 frm=4 cuff=5a2a62 lace=e0b450",
-        # the captains
-        "trousers 22202a; shirt f0e8dc neck=3 sleeves=10 open=6; sash 2a2226 tail=0; belt 2a2226 f0c85c; coat a81e2a f0c45c tails=10 lapel=2a2226 epaulettes=f0c45c buttons=ffe08c cuffs=2a2226; boots 1c181c frm=5 cuff=3a3238; tricorn 221e26 e8bc54 emblem=f8f4ec",
-        "stockings 241c26 frm=3 garter=c82c40; skirt 1e1a22 c82c40 to=4 pleats=1; bustier c82c40 f0c45c to=10 lace=f0c45c; belt 1e1a22 f0c45c; coat 221e28 f0c45c tails=10 gap=3 cape=8 lapel=c82c40 epaulettes=f0c45c; necklace e8b84c f0c45c; gloves 1e1a22 frm=7 trim=f0c45c; boots 1a161c frm=5 cuff=c82c40 lace=f0c45c; tricorn 221e28 f0c45c emblem=f8f4ec feather=e0344c",
-        # more hands
-        "trousers 6c4c34 loose=6; belt b89a64 e0c890; bands 3a3040; tattoo 3a2a4a; necklace c8a060 f4ecdc; boots 2e2018 frm=8 cuff=54392a; bandana 26222a dots=e4dccc",
-        "trousers 201e28; blouse f6ead4 sleeves=7; corset 5c2a78 e0b450 lace=f6ead4; sash c83440 row=10; necklace e0b450 4cd0c8; boots 34201a frm=5 cuff=6c402a lace=e0b450; bandana 6a3488",
-        "trousers 302c34; shirt 9c2430 neck=3 sleeves=10 open=5; belt 2c1c14 d8a848; coat 744628 3e2618 tails=8 lapel=4a2e1c buttons=d8a848; boots 201612 frm=5 cuff=4a2e1c",
-        "trousers e8e0d0; bustier 1f6468 e4e8f0 to=11 lace=e4e8f0; belt 221c22 e4e8f0; coat 1c5054 e4e8f0 tails=8 gap=3 lapel=2f7c80 buttons=f4f8ff cuffs=2f7c80; necklace e8b84c f4c050; boots 201a1e frm=4 cuff=1c5054 lace=e4e8f0",
-    ],
-    "civilian": [
-        # the fishers
-        "trousers 7c7c84 loose=6; shirt 4c78ac neck=2 sleeves=5 open=4; vest ecb830 a87c1c gap=2; boots 2c4438 frm=7 cuff=48685a; straw e8cc84 a83428",
-        "shorts 4a78b0 to=3; bustier fbf4ea d84a3c to=6; overalls 3e6ea8 f0c85c; sleeves fbf4ea 4 frm=2 stripes=d84a3c; boots 2c4438 frm=6 cuff=ecb830; bandana ecb830 dots=fff4d0",
-        # the merchants
-        "trousers b49c74; shirt f6eedc neck=2 sleeves=10; vest 2e6444 d8ac4c gap=1 to=10; belt 40281a e0b450; coat 84583a 4c321e tails=7 lapel=5e3c26 buttons=e0b450; tie b83440; boots 4c301e frm=8",
-        "skirt 7a2038 e0b450 to=9 slit=3; blouse fbf2e4 sleeves=9; corset 4a1a2c e0b450 lace=f4d88c; necklace e0b450 c83440; gloves 4a1a2c frm=9 trim=e0b450; boots 34181e frm=6 lace=e0b450",
-        # the sailors
-        "trousers f0ece0 loose=8; shirt f4f4f4 neck=2 sleeves=4 stripes=28427c; sash 28427c tail=3; scarf d03840; bands 28427c; boots 40302a frm=10",
-        "skirt 28427c f4f4f4 to=3 pleats=1; shirt f6f6f4 neck=3 sleeves=3 to=7 collar=28427c cuffs=28427c; scarf d03840; stockings f4f4f4 frm=6 garter=28427c; boots 5c3826 frm=9; ribbon d03840",
-        # the shipwright
-        "trousers 6c4c36; shirt a4a098 neck=2 sleeves=0; apron 885830 legs=5 bib=2; belt 40281a c8c8cc; gloves 5c3c28 frm=9; tattoo 2a3040; boots 30221a frm=8 cuff=54392a; beanie 48607c",
-        # the innkeeper
-        "skirt 9c2c34 f0dcb0 to=8; blouse fdf6ea sleeves=6; corset 2e6444 e8cc8c lace=fdf6ea; apron fbf4ea frm=9 legs=6; necklace e8b84c e8b84c; boots 3a2218 frm=9 lace=e8cc8c",
-        # the farmers
-        "trousers 40669c; shirt c44434 neck=2 sleeves=5 stripes=8c2820 open=3; overalls 40669c e4e4e4; boots 644028 frm=8 cuff=84583a; straw ecd08c 2e5234",
-        "skirt f0c850 fdf6ea to=5 dots=fff0c0; dress f0c850 fdf6ea; straps fdf6ea; apron fdf6ea frm=9 legs=4; sandals 8c5a34; straw ecd08c d04438; blossom f07890 y=0",
-        # the dockhand
-        "trousers 60646c loose=6; bandana b42c34; braces 643c24; belt 40281a a4a4a8; bands e4dccc; tattoo 241c24; boots 30221a frm=8",
-        # the doctor
-        "stockings 34303c frm=4; skirt 3c4458 d8a4b8 to=4; knit d87c94 sleeves=10 neck=2; coat fbfaf6 d0d0d0 tails=9 gap=2 sleeves=10 lapel=ffffff; necklace a4b4c4 c8d4e4; heels 34303c",
-        # the cooks
-        "trousers 3c3c46; shirt fbf8f2 neck=1 sleeves=6 cuffs=2a5a8c; scarf 2a5a8c; apron fdfaf4 legs=6 bib=3; boots 26222a frm=9; toque ffffff",
-        "skirt d85a48 fdf6ea to=5 pleats=1; shirt fdfaf4 neck=3 sleeves=3 puff=2 collar=d85a48; apron fdfaf4 legs=4 bib=3; stockings fdfaf4 frm=6; heels 6c3828; ribbon d85a48",
-        # the nobles
-        "trousers f0e8dc; shirt fbf6ee neck=2 sleeves=11; vest 4c2c70 f0c45c gap=1 to=10; coat 34205c f0c45c tails=9 lapel=5c3c8c buttons=ffe08c epaulettes=f0c45c cuffs=5c3c8c; tie fbf6ee; boots 1e1a22 frm=6; tophat 241c34 f0c45c",
-        "skirt 2c4c98 f0c45c to=11 slit=4; bustier 3a62b8 f0c45c to=11 lace=f8ecc8; necklace f0c45c 5cb8f4; gloves f8f4ec frm=4 trim=f0c45c; heels f0c45c; tiara f0c45c 5cb8f4",
-        # the mayors
-        "trousers 34343e; shirt fbf6ee neck=1 sleeves=11; vest 8c2430 e8b84c gap=1 to=10; coat 262832 e8b84c tails=8 lapel=3c4050 buttons=e8b84c; necklace f0c45c f0c45c; boots 1c181c frm=9; tophat 262832 8c2430",
-        "skirt 6c4c94 e8d8f4 to=10 slit=5; dress 6c4c94 e8d8f4; vest 48306c f0c45c gap=2 to=8; necklace f0c45c b48af0; gloves f4ecf8 frm=8; heels 48306c; widehat 48306c f0c45c flower=f4a8d0",
-        # the traveling merchants
-        "trousers 6c5a48 loose=5; robe c8884c 7c3c28 sleeves=7 deep=6; sash 2c6468; necklace e8d8b4 2c6468; bands 4c3020; boots 4c3020 frm=7 cuff=84583a; widehat 8c6438 2c6468",
-        "shorts 5c4838 to=3; bustier f4e4c4 2c7478 to=8; vest 2c7478 e8b84c gap=2 to=9; belt 5c3824 e8b84c; scarf d86c3c; gloves 5c3824 frm=8; stockings 403038 frm=5; boots 5c3824 frm=6 cuff=8c5c3c lace=e8c878; widehat 8c6438 d86c3c",
-        # those with no trade: see OWN
-    ] + [None] * 12 + [
-        # the Devil Fruit Dealers
-        "trousers 241e2c; shirt 3c1c4c neck=3 sleeves=10 open=5; coat 1e1828 b05cd8 tails=11 lapel=3c1c4c buttons=d890f8 cuffs=3c1c4c; necklace e8b84c d04cf0; gloves 141018 frm=9; boots 141018 frm=6; widehat 1e1828 b05cd8",
-        "trousers 2c241c; vest 1c4038 e8b84c gap=1 to=10; coat 142c28 e8b84c tails=11 gap=2 cape=9 lapel=1c4038; necklace e8b84c 4cf0a8; bands e8b84c; boots 1c1814 frm=6 cuff=1c4038; tophat 142c28 e8b84c",
-    ],
+    "pirate": {
+        2: "shorts 2c2834 to=2; tied fbf4ea c83440; belt 7a4826 e8b84c; necklace e8b84c c83440; stockings 2c2430 frm=5 garter=c83440; boots 6e3c24 frm=7 cuff=a4683c lace=e8c878; bandana b8283c",
+        3: "shorts 6c5a48 to=3; bustier 3468a8 f4ecdc to=7 lace=f4ecdc; vest 5c3826 d8a04c gap=2 to=7; belt 4a2c1e e8b84c; bands e0a03c; boots 4a3024 frm=6 cuff=7c5438; bandana 2f64b0 dots=f4f0e8",
+        5: "trousers 2a2230; bustier f8f0e8 d8ac4c to=11 lace=7a3a7c; belt 3a2430 e8b84c row=10; coat 5a2a62 e0b450 tails=8 gap=3 cape=7 lapel=7c4488 epaulettes=e8b84c; necklace e8b84c b48af0; gloves 2a2230 frm=8 trim=e0b450; boots 241a22 frm=4 cuff=5a2a62 lace=e0b450",
+        7: "stockings 241c26 frm=3 garter=c82c40; skirt 1e1a22 c82c40 to=4 pleats=1; bustier c82c40 f0c45c to=10 lace=f0c45c; belt 1e1a22 f0c45c; coat 221e28 f0c45c tails=10 gap=3 cape=8 lapel=c82c40 epaulettes=f0c45c; necklace e8b84c f0c45c; gloves 1e1a22 frm=7 trim=f0c45c; boots 1a161c frm=5 cuff=c82c40 lace=f0c45c; tricorn 221e28 f0c45c emblem=f8f4ec feather=e0344c",
+        9: "trousers 201e28; blouse f6ead4 sleeves=7; corset 5c2a78 e0b450 lace=f6ead4; sash c83440 row=10; necklace e0b450 4cd0c8; boots 34201a frm=5 cuff=6c402a lace=e0b450; bandana 6a3488",
+        11: "trousers e8e0d0; bustier 1f6468 e4e8f0 to=11 lace=e4e8f0; belt 221c22 e4e8f0; coat 1c5054 e4e8f0 tails=8 gap=3 lapel=2f7c80 buttons=f4f8ff cuffs=2f7c80; necklace e8b84c f4c050; boots 201a1e frm=4 cuff=1c5054 lace=e4e8f0",
+    },
+    "civilian": {
+        1: "shorts 4a78b0 to=3; bustier fbf4ea d84a3c to=6; overalls 3e6ea8 f0c85c; sleeves fbf4ea 4 frm=2 stripes=d84a3c; boots 2c4438 frm=6 cuff=ecb830; bandana ecb830 dots=fff4d0",
+        3: "skirt 7a2038 e0b450 to=9 slit=3; blouse fbf2e4 sleeves=9; corset 4a1a2c e0b450 lace=f4d88c; necklace e0b450 c83440; gloves 4a1a2c frm=9 trim=e0b450; boots 34181e frm=6 lace=e0b450",
+        5: "skirt 28427c f4f4f4 to=3 pleats=1; shirt f6f6f4 neck=3 sleeves=3 to=7 collar=28427c cuffs=28427c; scarf d03840; stockings f4f4f4 frm=6 garter=28427c; boots 5c3826 frm=9; ribbon d03840",
+        7: "skirt 9c2c34 f0dcb0 to=8; blouse fdf6ea sleeves=6; corset 2e6444 e8cc8c lace=fdf6ea; apron fbf4ea frm=9 legs=6; necklace e8b84c e8b84c; boots 3a2218 frm=9 lace=e8cc8c",
+        9: "skirt f0c850 fdf6ea to=5 dots=fff0c0; dress f0c850 fdf6ea; straps fdf6ea; apron fdf6ea frm=9 legs=4; sandals 8c5a34; straw ecd08c d04438; blossom f07890 y=0",
+        11: "stockings 34303c frm=4; skirt 3c4458 d8a4b8 to=4; knit d87c94 sleeves=10 neck=2; coat fbfaf6 d0d0d0 tails=9 gap=2 sleeves=10 lapel=ffffff; necklace a4b4c4 c8d4e4; heels 34303c",
+        13: "skirt d85a48 fdf6ea to=5 pleats=1; shirt fdfaf4 neck=3 sleeves=3 puff=2 collar=d85a48; apron fdfaf4 legs=4 bib=3; stockings fdfaf4 frm=6; heels 6c3828; ribbon d85a48",
+        15: "skirt 2c4c98 f0c45c to=11 slit=4; bustier 3a62b8 f0c45c to=11 lace=f8ecc8; necklace f0c45c 5cb8f4; gloves f8f4ec frm=4 trim=f0c45c; heels f0c45c; tiara f0c45c 5cb8f4",
+        17: "skirt 6c4c94 e8d8f4 to=10 slit=5; dress 6c4c94 e8d8f4; vest 48306c f0c45c gap=2 to=8; necklace f0c45c b48af0; gloves f4ecf8 frm=8; heels 48306c; widehat 48306c f0c45c flower=f4a8d0",
+        19: "shorts 5c4838 to=3; bustier f4e4c4 2c7478 to=8; vest 2c7478 e8b84c gap=2 to=9; belt 5c3824 e8b84c; scarf d86c3c; gloves 5c3824 frm=8; stockings 403038 frm=5; boots 5c3824 frm=6 cuff=8c5c3c lace=e8c878; widehat 8c6438 d86c3c",
+    },
 }
 
-# What they go about in with no trade, or off work: a man's, a woman's.
-OWN = {
-    False: [
-        "trousers 34405c; shirt f8f0e2 neck=3 sleeves=5 open=8; sash c03844; necklace e8b84c f4ecdc; boots 3c261c frm=8 cuff=5c3c2a",
-        "trousers 3c3a42; vest 2f6480 e0ac4c gap=2 to=10; belt 40281a e0ac4c; bands 5c3824; tattoo 243850; boots 30221a frm=7 cuff=4c3426",
-        "trousers 2a3c68 loose=7; robe 2f5490 f0e8d4 sleeves=7 deep=8; sash c84440 tail=5; sandals 6c4c30",
-        "trousers 34343e; shirt f4ece0 neck=3 sleeves=10 open=6; belt 2a1e1a e8b84c; coat 84283a e8b84c tails=9 lapel=5c1c2c buttons=f0cc6c; boots 241c1a frm=6 cuff=4c2c2a",
-        "trousers 4c5c74; shirt e0d4b8 neck=3 sleeves=5; braces 6c4028; belt 6c4028 e0b450; boots 3a281c frm=8 cuff=5c402c",
-        "trousers 6c5c44; shirt 2c2e3c neck=3 sleeves=5 open=8; sash e0ac4c; necklace c8ccd8; boots 2c1e18 frm=7 cuff=4c3426",
-        "trousers 2e3a4c; vest 7c3040 d8ac4c gap=2 to=10; belt 2c1e18 d8ac4c; bands 2c1e18; necklace d8ac4c 7ad0c0; boots 2c1e18 frm=7",
-        "trousers 2f5444 loose=7; robe 44785e f4ecd8 sleeves=7 deep=7; sash d8903c tail=5; sandals 60462e",
-        "trousers 4c4238; shirt f0e8d8 neck=3 sleeves=10 open=5; belt 241c18 d8ac4c; coat 2c5450 d8ac4c tails=9 lapel=1e3c3a buttons=f0cc6c; boots 241c18 frm=6 cuff=40342a",
-        "trousers 5c4c3e; shirt 4478a0 neck=2 sleeves=4; braces 4c3426; belt 4c3426 c8ccd4; bands 4c3426; boots 30221a frm=8 cuff=4c3426",
-    ],
-    True: [
-        # a blouse off the shoulders, a laced bodice, a skirt open at one side
-        "stockings f4e8dc frm=6; skirt 9c3c54 f0c878 to=6 slit=2; blouse fdf6ea sleeves=7; corset 642840 f0c45c lace=fdf6ea; necklace e8b84c f0c45c; boots 40281c frm=7 cuff=6c4430 lace=f0c878; blossom f8a0b8",
-        # a summer dress with bare shoulders
-        "skirt 4498c4 fdf6ea to=5 dots=fdf6ea; dress 4498c4 fdf6ea; straps fdf6ea; girdle fdf6ea; necklace f0c45c; sandals a87040; blossom fdf6ea",
-        # a short red jacket over a halter, short trousers, tall boots
-        "shorts 30364a to=2; halter fbf4ea f0c45c; coat b43c40 f0c45c tails=0 gap=3 sleeves=9 lapel=d86058; belt 40281c f0c45c; stockings 2c2832 frm=4; boots 40281c frm=6 cuff=6c4430 lace=f0c878",
-        # a wrapped dress with a wide sash, open over one leg
-        "skirt 8450a8 f8dcf4 to=9 slit=2; robe 8450a8 f8dcf4 sleeves=6 deep=4; sash f0bc4c tail=0 row=8; heels 583470; blossom f8b0dc",
-        # a knit off the shoulders, a short pleated skirt, stockings
-        "stockings 34303e frm=3; skirt 4c6494 e07888 to=3 pleats=1; knit f4e0d4 sleeves=11 frm=2; necklace e8b84c e07888; boots 40281f frm=8 cuff=6c4a3a; ribbon e07888",
-        # red, laced, short
-        "skirt dc4c54 fff0dc to=4 pleats=1; bustier dc4c54 fff0dc to=11 lace=fff0dc; straps fff0dc; necklace f0c45c fff0dc; gloves fff0dc frm=9; heels a8303c",
-        # blue silk, high on one side
-        "skirt 2c5c7c e0bc64 to=10 slit=2; bustier 3c7ca0 e0bc64 to=11; necklace e8b84c e0bc64; bands e0bc64 frm=8 to=9; heels e0bc64; blossom 9ae0f8",
-        # a tied shirt, short trousers, a belt with a sash
-        "shorts 5c4438 to=2; tied 38908c f8e8c8; belt 40281c f0c45c; sash f0c45c tail=5 row=10; necklace f0c45c 7cf0e0; bands f0c45c frm=9 to=10; boots 40281c frm=7 cuff=6c4430",
-        # crimson and cream
-        "skirt d0485c ffe8d8 to=6 slit=2; robe d0485c ffe8d8 sleeves=5 deep=5; corset 7c2034 f8c860 frm=7 to=10; stockings 34202a frm=7; heels 7c2034; blossom ffd8c8",
-        # a green knit, a cream skirt
-        "skirt f0e4cc e0a050 to=5; knit 5c8c70 sleeves=8 neck=3; belt 5c3c28 e8b84c; necklace e8b84c; boots 5c3c28 frm=6 cuff=84603f lace=f0e4cc; ribbon e0a050",
-    ],
-}
+# What a woman goes about in with no trade, or off work.
+OWN = [
+    # a blouse off the shoulders, a laced bodice, a skirt open at one side
+    "stockings f4e8dc frm=6; skirt 9c3c54 f0c878 to=6 slit=2; blouse fdf6ea sleeves=7; corset 642840 f0c45c lace=fdf6ea; necklace e8b84c f0c45c; boots 40281c frm=7 cuff=6c4430 lace=f0c878; blossom f8a0b8",
+    # a summer dress with bare shoulders
+    "skirt 4498c4 fdf6ea to=5 dots=fdf6ea; dress 4498c4 fdf6ea; straps fdf6ea; girdle fdf6ea; necklace f0c45c; sandals a87040; blossom fdf6ea",
+    # a short red jacket over a halter, short trousers, tall boots
+    "shorts 30364a to=2; halter fbf4ea f0c45c; coat b43c40 f0c45c tails=0 gap=3 sleeves=9 lapel=d86058; belt 40281c f0c45c; stockings 2c2832 frm=4; boots 40281c frm=6 cuff=6c4430 lace=f0c878",
+    # a wrapped dress with a wide sash, open over one leg
+    "skirt 8450a8 f8dcf4 to=9 slit=2; robe 8450a8 f8dcf4 sleeves=6 deep=4; sash f0bc4c tail=0 row=8; heels 583470; blossom f8b0dc",
+    # a knit off the shoulders, a short pleated skirt, stockings
+    "stockings 34303e frm=3; skirt 4c6494 e07888 to=3 pleats=1; knit f4e0d4 sleeves=11 frm=2; necklace e8b84c e07888; boots 40281f frm=8 cuff=6c4a3a; ribbon e07888",
+    # red, laced, short
+    "skirt dc4c54 fff0dc to=4 pleats=1; bustier dc4c54 fff0dc to=11 lace=fff0dc; straps fff0dc; necklace f0c45c fff0dc; gloves fff0dc frm=9; heels a8303c",
+    # blue silk, high on one side
+    "skirt 2c5c7c e0bc64 to=10 slit=2; bustier 3c7ca0 e0bc64 to=11; necklace e8b84c e0bc64; bands e0bc64 frm=8 to=9; heels e0bc64; blossom 9ae0f8",
+    # a tied shirt, short trousers, a belt with a sash
+    "shorts 5c4438 to=2; tied 38908c f8e8c8; belt 40281c f0c45c; sash f0c45c tail=5 row=10; necklace f0c45c 7cf0e0; bands f0c45c frm=9 to=10; boots 40281c frm=7 cuff=6c4430",
+    # crimson and cream
+    "skirt d0485c ffe8d8 to=6 slit=2; robe d0485c ffe8d8 sleeves=5 deep=5; corset 7c2034 f8c860 frm=7 to=10; stockings 34202a frm=7; heels 7c2034; blossom ffd8c8",
+    # a green knit, a cream skirt
+    "skirt f0e4cc e0a050 to=5; knit 5c8c70 sleeves=8 neck=3; belt 5c3c28 e8b84c; necklace e8b84c; boots 5c3c28 frm=6 cuff=84603f lace=f0e4cc; ribbon e0a050",
+]
 
 
 def marine(s):
@@ -865,30 +779,51 @@ def marine(s):
     boots. Nothing on the outer layer but the head's (the outfit is drawn just outside the body)."""
     navy = rgb("2c4a90")
     s.trousers(rgb("2c4078"), to=9)
-    s.shirt(rgb("f6f7f8"), neck=3 if s.female else 2, sleeves=4, collar=navy, cuffs=navy)
+    s.shirt(rgb("f6f7f8"), neck=3, sleeves=4, collar=navy, cuffs=navy)
     s.belt(rgb("26242a"), rgb("d8dce4"))
     s.boots(rgb("222026"), frm=8)
 
 
+def recoloured(outfit, turn, soft):
+    """An outfit of WEAR in other colours: every one turned round the wheel by {turn}, at {soft} of its strength; white, black, leather and gold
+    stay what they are."""
+    def one(found):
+        h, sat, v = colorsys.rgb_to_hsv(*(c / 255 for c in rgb(found.group())))
+        if sat < 0.13 or v < 0.2 or 0.02 < h < 0.13 and v < 0.62 or 0.09 < h < 0.15 and v > 0.7:
+            return found.group()
+        return "".join(f"{int(round(c * 255)):02x}" for c in colorsys.hsv_to_rgb((h + turn) % 1.0, sat * soft, v * 0.9))
+    return re.sub(r"\b[0-9a-f]{6}\b", one, outfit)
+
+
+def worn(side, look):
+    """What a woman's look is dressed in for her trade or in her crew."""
+    if side == "civilian" and look >= girls.FIRST_TRADE:
+        whose, turn, soft = TRADESWOMEN[look - girls.FIRST_TRADE]
+    elif side == "pirate" and look in CREWWOMEN:
+        whose, turn, soft = CREWWOMEN[look]
+    else:
+        return WEAR[side][look]
+    return recoloured(WEAR[side][whose], turn, soft)
+
+
 def build(side, look, own=False):
     """A look's skin and its shut eyes; {own}: in everyday clothes, not dressed for a trade. A woman's head and hair are one of the girls'."""
-    female = (CIV_LOOKS if side == "civilian" else LOOKS)[look][1] == 1
-    girl, dye = girls.of(side, look) if female else (None, None)
-    if girl and dye is None:
+    if (CIV_LOOKS if side == "civilian" else LOOKS)[look][1] == 0:
+        man = men.of(side, look, own)
+        return man.sheet(), man.shut()
+    if side == "civilian" and girls.FIRST_REMADE <= look < girls.FIRST_REMADE + len(girls.REMADE):
+        return girls.remade(look)
+    girl, dye = girls.of(side, look)
+    if dye is None:
         return girl.img.copy(), girl.shut()
-    s = Dresser(*((girl.tone, dye) if girl else adult_heads.colours(side, look)), female)
+    s = Dresser(girl.tone, dye)
     s.figure()
-    shut = girl.shut() if girl else adult_heads.paint(s, side, look)
     if side == "marine":
         marine(s)
     elif own:
-        s.wear(OWN[female][look // 2 if look < 20 else (look - 20) % 6 if look < 32 else look - 26])
+        s.wear(OWN[look // 2 if look < 20 else (look - 20) % 6 if look < 32 else (look * 3) % len(OWN)])
     else:
-        s.wear(WEAR[side][look])
-    if not girl:
-        if side != "marine":  # (a Marine's coat goes over the skin: nothing on its outer layer)
-            adult_heads.locks(s, side, look, JACKET)
-        return s.sheet(K), shut
+        s.wear(worn(side, look))
     sheet = s.sheet(K)
     hat = Image.new("RGBA", sheet.size, (0, 0, 0, 0))
     for region in (HEAD, HAT):
@@ -896,7 +831,7 @@ def build(side, look, own=False):
             box = (x0 * K, y0 * K, x1 * K, y1 * K)
             hat.paste(sheet.crop(box), box[:2])
     girl.head(sheet, dye)
-    if side != "marine":
+    if side != "marine":  # (a Marine's coat goes over the skin: nothing on its outer layer)
         over = Image.new("RGBA", sheet.size, (0, 0, 0, 0))
         girl.hair(over, dye)
         box = tuple(v * K for v in JACKET["front"])
@@ -904,7 +839,7 @@ def build(side, look, own=False):
         sheet.paste(front, box[:2], front)
         girls.mane(sheet, girl, dye, look)
     sheet.alpha_composite(hat)
-    return sheet, shut
+    return sheet, girl.shut()
 
 
 def main():

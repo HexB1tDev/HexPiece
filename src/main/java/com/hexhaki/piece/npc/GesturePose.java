@@ -1040,6 +1040,21 @@ public final class GesturePose {
                 p[RIGHT_LEG][ROLL] = 5.0F;
                 p[LEFT_LEG][ROLL] = -5.0F;
             }
+            case SHIELD -> {
+                // squared up to it, the feet wide and firm; the left arm out and a little back, across whoever is behind; the right hand up
+                // against it, no nearer; now and then the arm behind feels whether they are still there
+                float feels = hump(t % 83.0F, 48.0F, 70.0F, 7.0F);
+                arm(p, RIGHT_ARM, -80.0F + 1.6F * breath, -4.0F, 0.0F);
+                arm(p, LEFT_ARM, 10.0F + 16.0F * feels, 0.0F, -70.0F + 12.0F * feels - 1.5F * breath);
+                p[BODY][YAW] = -9.0F;
+                p[HEAD][YAW] = 8.0F - 28.0F * hump(t % 249.0F, 208.0F, 236.0F, 9.0F);
+                p[HEAD][PITCH] = 5.0F;
+                p[RIGHT_LEG][PITCH] = -10.0F;
+                p[LEFT_LEG][PITCH] = 9.0F;
+                p[RIGHT_LEG][ROLL] = 8.0F;
+                p[LEFT_LEG][ROLL] = -8.0F;
+                p[BODY][Y] = -0.025F;
+            }
             default -> {
                 // TEND: bent to it, one hand steadying, the other going round and round it; a last look up: better?
                 float done = smooth((t - 52.0F) / 8.0F);

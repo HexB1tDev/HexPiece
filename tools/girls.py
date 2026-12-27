@@ -54,9 +54,13 @@ LOCKS = (8, 6, 1, 0, 0, 1, 5, 7)
 # every woman but the townswomen who are the girls themselves: {look: whose head and hair, its dye, her skin, her eyes}
 WOMEN = {
     "pirate": {2: (30, "a82c2c", "f4d2b8", "green"), 3: (35, "d8a850", "d99e70", "amber"), 5: (45, "5a3470", "f8dcc8", "violet"),
-               7: (31, "2c1c28", "f8e0d0", "red"), 9: (43, "2a6c78", "c08458", "teal"), 11: (39, "ecc470", "f2ccae", "hazel")},
+               7: (31, "2c1c28", "f8e0d0", "red"), 9: (43, "2a6c78", "c08458", "teal"), 11: (39, "ecc470", "f2ccae", "hazel"),
+               15: (12, "c8a068", "ecc2a0", "green"), 16: (6, "2c2a38", "f6dcc8", "blue"), 17: (41, "8a4a3a", "a86e4a", "amber"),
+               20: (31, "b0a8b8", "f8e0d2", "violet"), 21: (16, "4a2430", "f2ccae", "red"), 23: (27, "e0cfa8", "f8dcc8", "teal")},
     "marine": {2: (16, "d88a48", "f6d8c0", "teal"), 3: (6, "8cb0d8", "f8dccc", "blue"), 5: (27, "a888c8", "f8e0d2", "violet"),
-               7: (41, "d8d4e0", "a87050", "amber"), 9: (29, "a8485c", "f4d0b4", "blue"), 11: (11, "34484c", "f6d6be", "green")},
+               7: (41, "d8d4e0", "a87050", "amber"), 9: (29, "a8485c", "f4d0b4", "blue"), 11: (11, "34484c", "f6d6be", "green"),
+               15: (39, "5a3a2a", "f2ccae", "brown"), 16: (43, "e0c48c", "f8e0d2", "blue"), 17: (30, "2a2a34", "c08458", "hazel"),
+               20: (35, "a85c3c", "f4d0b4", "green"), 21: (12, "7c88a4", "f6d8c4", "grey"), 23: (45, "d8b0b8", "f8e0d4", "violet")},
     "civilian": {1: (39, "c86434", "f2cbaa", "green"), 3: (45, "7a3e72", "f8dcca", "violet"), 5: (35, "e48c98", "f4cfb0", "blue"),
                  7: (31, "9c3428", "f6d4ba", "green"), 9: (30, "e8c070", "f8dec8", "teal"), 11: (43, "d898b8", "f8e0d0", "teal"),
                  13: (27, "b87840", "f6d2b4", "amber"), 15: (50, "ecd49c", "fae4d6", "blue"), 17: (21, "b8a8d0", "f6dccc", "violet"),
@@ -421,8 +425,97 @@ def mane(img, girl, dye, look):
             px[at] = (int(r * k), int(g * k), int(b * k), a)
 
 
+# The women made of two of them: whose head and hair, its dye, her eyes, whose clothes; what the dark cloth of those is dyed, and what the
+# coloured (none: as it is). Her skin is the one the clothes were drawn on.
+REMADE = [
+    (30, "b0603a", "green", 1, "3f4f45", None), (39, "dcc08c", "blue", 7, "5a3140", None), (45, "2b2a33", "grey", 5, None, "7d9b8a"),
+    (6, "7a3a34", "amber", 40, "4a4038", None), (43, "5f7f9c", "teal", 34, "33415a", "d3c4a2"), (12, "8a5a3c", "hazel", 21, "46552f", "c8a24a"),
+    (35, "c7889a", "pink", 24, "5c3f52", "d9b4c0"), (31, "e4d9c2", "blue", 18, None, "6b4a7c"), (27, "3a2620", "brown", 44, "5f3a2c", "b8763c"),
+    (41, "a99fc0", "violet", 11, "3d3a5c", None), (16, "4a2c22", "green", 6, "2f4a44", "a8503c"), (11, "93402f", "teal", 13, "51596a", None),
+    (39, "34384a", "blue", 45, "2c3550", "5a78a8"), (30, "e8cc98", "violet", 36, None, "8c6ab0"), (45, "6d4a30", "hazel", 23, None, "b5794a"),
+    (43, "d8d6dc", "red", 41, "6a2f38", None), (6, "24222a", "blue", 47, None, "3f6a72"), (12, "c9a0b4", "violet", 8, "6d5f78", None),
+    (35, "51382c", "amber", 30, "7a5a3a", "e0d2b4"), (31, "6a8a5c", "green", 19, None, "a08a50"), (27, "caa468", "teal", 10, "2f5560", None),
+    (41, "7c2f3c", "red", 48, None, "3a3f58"), (16, "9c8f86", "grey", 27, "704a52", "c2b2a0"), (11, "d9925a", "blue", 33, "46604f", "e6dcc6"),
+    (39, "8a6aa4", "pink", 2, "4b3a5e", None), (30, "2c3a4c", "teal", 26, None, "56708a"), (45, "e6b9a0", "hazel", 50, None, "50707c"),
+    (43, "4a3a34", "brown", 29, None, "4f6a8c"), (6, "b8b2c6", "violet", 35, "394a4a", None), (12, "33302e", "amber", 22, "4d3626", "c79a4c"),
+    (35, "a04a3c", "green", 42, "4c5642", None), (31, "8f8a94", "blue", 25, None, "8a9ec0"), (27, "5a2f48", "violet", 39, None, "7a4a86"),
+    (41, "d2b48a", "green", 16, "2f4038", None), (16, "c26a4a", "teal", 38, "5e4c40", None), (11, "3b4a66", "grey", 46, "6e6a5e", "b8a888"),
+    (39, "9a5a3a", "brown", 32, None, "c08a94"), (30, "5c5866", "red", 43, "45303c", None), (45, "c8b070", "blue", 49, "3a5068", None),
+    (43, "6e3228", "hazel", 31, "2e3a52", "9a5a68"),
+]
+FIRST_REMADE = 125
+# The tradeswomen past the first of each trade: which of them, dye, skin, eyes; tools/npc_skins.py dresses them (TRADESWOMEN).
+FIRST_TRADE = 183
+TRADE = [(30, "8a4a30", "f0caa8", "hazel"), (41, "2f3340", "c58c62", "teal"), (43, "caa05c", "f6d8c2", "green"), (45, "3a2a30", "f3cdb0", "amber"),
+         (39, "6f8fa8", "f8dccb", "blue"), (6, "a83f34", "efc6a6", "green"), (31, "e0c890", "f7d9c4", "violet"), (27, "553a5e", "f4d0b8", "pink"),
+         (35, "9a6238", "d79e74", "brown"), (12, "d8ccb8", "f9e0d0", "blue"), (16, "7c3a4c", "f5d2ba", "teal"), (11, "4c4a52", "b87c58", "grey"),
+         (30, "d08a6a", "f8dac8", "blue"), (41, "4e6a4c", "f0c8a8", "hazel")]
+
+
+def dyed_cloth(c, dark, bright):
+    """A pixel of the clothes: black and dark grey cloth turned to {dark}'s colour, coloured cloth to {bright}'s, white left as it is."""
+    r, g, b, a = c
+    high, low = max(r, g, b), min(r, g, b)
+    if high - low < 34 or high < 46:
+        if not dark or light(c) > 120:
+            return c
+        base = rgb(dark)
+        # the shadow of the cloth is never quite black, so that its folds are seen
+        k = 0.45 + 0.62 * light(c) / 70.0
+        return tuple(max(0, min(255, int(v * min(k, 1.35)))) for v in base) + (a,)
+    if not bright:
+        return c
+    base = rgb(bright)
+    k = (light(c) + 12.0) / (light(base) + 12.0)
+    out = [v * k if k < 1 else v + (255 - v) * min(1.0, (k - 1.0) * 0.8) for v in base]
+    return tuple(max(0, min(255, int(v))) for v in out) + (a,)
+
+
+def remade(look):
+    """A sheet and its shut eyes: one's head and hair over another's clothes."""
+    n, dye, eyes, other, dark, bright = REMADE[look - FIRST_REMADE]
+    body = Girl(other, rgb(SKIN[other]) if other in SKIN else None)
+    girl, colour = of("civilian", look)
+    img = body.img.copy()
+    px = img.load()
+    falls = body.falls()
+    # the other's own hair off her clothes: gone from the outer layer, under it the cloth beside it
+    for part in (JACKET, BODY):
+        for face in ("front", "back", "right", "left"):
+            ax, ay, bx, by = (v * K for v in part[face])
+            for y in range(ay, by):
+                hers = [x for x in range(ax, bx) if (x, y if part is JACKET else y + 16 * K) in falls and px[x, y][3] and body.hairy(px[x, y])]
+                for x in hers:
+                    if part is JACKET:
+                        px[x, y] = (0, 0, 0, 0)
+                        continue
+                    near = [q for d in range(1, 16) for q in (x - d, x + d) if ax <= q < bx and q not in hers]
+                    px[x, y] = px[near[0], y] if near else px[x, y - 1] if y > ay else px[x, y]
+    skin = {body.living(c) if body.grey else c for c in body.bare} | {flesh(body.tone, d / 4) + (255,) for d in range(-9, 6)}
+    for y in range(16 * K, 64 * K):
+        for x in range(64 * K):
+            c = px[x, y]
+            if c[3] and c not in skin and sum(abs(c[i] - body.tone[i]) for i in range(3)) > 60:
+                px[x, y] = dyed_cloth(c, dark, bright)
+    girl.head(img, colour)
+    over = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    girl.hair(over, colour)
+    box = tuple(v * K for v in JACKET["front"])
+    front = over.crop(box)
+    img.paste(front, box[:2], front)
+    mane(img, girl, colour, look)
+    return img, girl.shut()
+
+
 def of(side, look):
     """The girl {side}'s {look} is, and the dye of her hair (none: her own)."""
+    if side == "civilian" and FIRST_REMADE <= look < FIRST_REMADE + len(REMADE):
+        n, dye, eyes, other, _, _ = REMADE[look - FIRST_REMADE]
+        body = Girl(other, rgb(SKIN[other]) if other in SKIN else None)
+        return Girl(n, body.tone, eyes, rgb(dye)), rgb(dye)
+    if side == "civilian" and look >= FIRST_TRADE:
+        n, dye, tone, eyes = TRADE[look - FIRST_TRADE]
+        return Girl(n, rgb(tone), eyes, rgb(dye)), rgb(dye)
     if side == "civilian" and look >= FIRST:
         n = look - FIRST + 1
         return Girl(n, rgb(SKIN[n]) if n in SKIN else None), None

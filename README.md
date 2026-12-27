@@ -488,10 +488,11 @@ Ships are never sold: they are built. Each part is made at a crafting table, and
 
 ### 7. Friends, enemies and crews
 
-![Townspeople, each with a face, a build and clothes of their own](docs/images/people-1.1.0.png)
+![Townspeople, each with a face, a build and clothes of their own](docs/images/people-1.9.1.png)
 
-- No two adults are alike: each has a face, a build and a walk of their own, and a person's walk suits their temper. Standing about, they
-  put a hand on the hip, play with their hair or fold their arms. The townswomen's skins and the women's hair are from **GIRLZ V1** by
+- No two adults are alike: 197 townspeople and 48 fighters are dressed each in their own way, nobody in a village or a crew looks like
+  another, and each has a build and a walk of their own that suits their temper. Standing about, they
+  put a hand on the hip, play with their hair or fold their arms. The women's hair and many of their clothes are from **GIRLZ V1** by
   **xGqD** ([CREDITS.md](CREDITS.md)).
 - On clear days townspeople near the sea put on **swimwear** and lie in the sun on the beach. A player's partner does too, and everyone who
   lives aboard a player's ship goes about in swimwear while the sun is out.
@@ -503,6 +504,9 @@ Ships are never sold: they are built. Each part is made at a crafting table, and
   over to talk about it. You can give them your word, and they remember whether you kept it.
 - Keys in a talk: **1 to 9** answer, **0** goes back, **Space** shows all the words, **Esc** leaves.
 - A fighter of your own side who trusts you can be asked to **sail with you**. They follow you and fight whoever attacks you.
+- **The men stand up for the others.** When somebody comes for a woman or a child, a man near by steps in between, an arm out to keep them
+  behind him. He goes along as they run, guards the doorstep of the house they hide in, and throws a punch at whoever comes too close.
+  Alone, with nobody to look after, he takes cover like anyone else.
 - **People have eyes.** Whoever sees somebody killed runs, looks back and hides in the nearest house, each in a corner of their own. One at a
   time they peek out of the door, and call the others once it is safe. Some run for a Marine. Witnesses remember a killer for days and will
   not talk to them.

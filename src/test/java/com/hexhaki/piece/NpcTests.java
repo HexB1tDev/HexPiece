@@ -57,8 +57,15 @@ public final class NpcTests {
             }
         }
         for (int rank = 0; rank <= 2; rank++) {
-            for (int pick = 0; pick < 12; pick++) {
+            java.util.Set<Integer> met = new java.util.HashSet<>();
+            for (int pick = 0; pick < 32; pick++) {
                 Check.that(SeaRules.rankOf(SeaRules.look(rank, pick)) == rank, "a look picked for a rank has that rank");
+                // a crew of any size: everybody a look of their own while there are any of their rank left
+                int fresh = SeaRules.fresh(SeaRules.look(rank, pick * 7), met::contains);
+                Check.that(SeaRules.rankOf(fresh) == rank, "the same rank");
+                int of = rank;
+                int all = (int) java.util.Arrays.stream(SeaRules.LOOKS).filter(l -> l[0] == of).count();
+                Check.that(met.add(fresh) == (pick < all), "nobody twice in a crew: " + rank + " " + pick);
             }
             Check.that(SeaRules.HEALTH[rank] > 0 && SeaRules.MASTERY[rank] <= PieceRules.MAX_MASTERY, "rank numbers in range");
         }
@@ -161,6 +168,8 @@ public final class NpcTests {
                 Check.that(b.box() <= 1.0F && 1.8F * b.box() < 1.875F, "through every door");
                 Check.that(2.0 * b.height() / (1.8 * b.box()) < 1.12, "the box as tall as the body");
                 Check.that(b.width() / b.height() > 0.86F && b.width() / b.height() < 1.08F, "nobody a rail or a barrel");
+                Check.that(woman ? b.brawn() == 0.0F : b.brawn() >= com.hexhaki.piece.npc.Build.BRAWN_LEAST && b.brawn() <= com.hexhaki.piece.npc.Build.BRAWN_MOST,
+                    "a man's own muscle, and only a man's");
                 Check.that(woman ? b.chest() >= com.hexhaki.piece.npc.Build.CHEST_LEAST && b.chest() <= com.hexhaki.piece.npc.Build.CHEST_MOST : b.chest() == 0.0F, "a woman's own chest, from the least to the most");
             }
             Check.that(least >= (woman ? 0.823 : 0.9) && most <= (woman ? 0.897 : 0.975), "heights " + least + " to " + most);
@@ -268,7 +277,7 @@ public final class NpcTests {
         for (int n = 0; n < com.hexhaki.piece.npc.Swim.WOMEN + com.hexhaki.piece.npc.Swim.MEN; n++) {
             Check.that(java.nio.file.Files.exists(java.nio.file.Path.of("src/main/resources/assets/hexhaki/textures/piece/npc/swim_" + n + ".png")), "sheet " + n);
         }
-        for (String side : new String[] {"pirate_12", "marine_12", "civilian_" + com.hexhaki.piece.npc.CivilianRules.LOOKS.length}) {
+        for (String side : new String[] {"pirate_" + SeaRules.LOOKS.length, "marine_" + SeaRules.LOOKS.length, "civilian_" + com.hexhaki.piece.npc.CivilianRules.LOOKS.length}) {
             int count = Integer.parseInt(side.substring(side.indexOf('_') + 1));
             for (int n = 0; n < count; n++) {
                 String skin = side.substring(0, side.indexOf('_') + 1) + n + "_swim.png";
@@ -504,7 +513,11 @@ public final class NpcTests {
                 java.awt.image.BufferedImage own = javax.imageio.ImageIO.read(java.util.stream.Stream.of("_own.png", ".png")
                     .map(end -> new java.io.File(at, name.replace("_swim", "") + end)).filter(java.io.File::exists).findFirst().orElseThrow());
                 for (int i = 0; i < 64 * k * 16 * k; i++) {
-                    Check.that(skin.getRGB(i % (64 * k), i / (64 * k)) == own.getRGB(i % (64 * k), i / (64 * k)), name + ": the same head in swimwear");
+                    int x = i % (64 * k);
+                    int y = i / (64 * k);
+                    boolean face = x >= 8 * k && x < 16 * k && y >= 11 * k; // (the rest of it as well, but for a hat, which comes off)
+                    boolean hat = own.getRGB(x, y) != skin.getRGB(x, y);
+                    Check.that(!hat || !face, name + ": the same face in swimwear");
                 }
                 continue;
             }
@@ -514,7 +527,7 @@ public final class NpcTests {
             }
             (name.startsWith("child") ? small : grown).put(name, face);
         }
-        Check.that(grown.size() == 24 + 34 + 51 + 22 && small.size() == 12, "every skin looked at (" + grown.size() + ", " + small.size() + ")");
+        Check.that(grown.size() == SeaRules.LOOKS.length * 2 + com.hexhaki.piece.npc.CivilianRules.LOOKS.length + 22 + 32 && small.size() == 12, "every skin looked at (" + grown.size() + ", " + small.size() + ")");
         double closest = 0.0;
         for (int[] a : grown.values()) {
             for (int[] b : small.values()) {

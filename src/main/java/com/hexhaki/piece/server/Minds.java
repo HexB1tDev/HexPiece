@@ -205,6 +205,9 @@ public final class Minds {
     /** Whoever is gone from the world while hiding (dead, or out of everybody's sight) leaves their spot to the next one. */
     @SubscribeEvent
     public static void gone(EntityLeaveLevelEvent event) {
+        if (event.getLevel() instanceof ServerLevel) {
+            Shields.gone(event.getEntity());
+        }
         if (event.getLevel() instanceof ServerLevel && SPOTS.remove(event.getEntity().m_19879_()) != null) {
             int id = event.getEntity().m_19879_();
             HIDING.values().removeIf(who -> who.remove(id) && who.isEmpty());

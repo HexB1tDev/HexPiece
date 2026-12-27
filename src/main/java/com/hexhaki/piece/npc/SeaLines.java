@@ -56,6 +56,8 @@ public final class SeaLines {
         "playerwon", "seakingslain", "morning", "evening", "wounded",
         // afraid (server/Fear)
         "murder", "hush", "peek", "allclear", "mourn", "plead", "dread",
+        // a man before somebody weaker (server/Shields)
+        "shield", "safe",
         // Marines off a warship marching through the street (server/LandingServer)
         "marines"};
 

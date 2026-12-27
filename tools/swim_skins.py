@@ -21,8 +21,8 @@ import random
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import adult_heads  # noqa: E402
 import girls  # noqa: E402
+import men  # noqa: E402
 import npc_skins as ns  # noqa: E402
 from PIL import Image  # noqa: E402
 
@@ -57,8 +57,10 @@ def tints(part_name):
 
 
 def bare(side, look):
-    """A look's person ready for the water: the head as ever, the body the source's in its own skin, on the outer layer only the hair that falls
-    over it."""
+    """A look's person ready for the water: the head as ever, a man's body his own (tools/men.py), a woman's the source's in her own skin, on the
+    outer layer only the hair that falls over it."""
+    if (ns.CIV_LOOKS if side == "civilian" else ns.LOOKS)[look][1] == 0:
+        return men.of(side, look, own=side == "civilian", swim=True).sheet()
     skin, _ = ns.build(side, look, own=side == "civilian")
     s = ns.Skin(9000 + look)
     for region in (ns.HEAD, ns.HAT):
@@ -66,18 +68,16 @@ def bare(side, look):
             box = (x0 * K, y0 * K, x1 * K, y1 * K)
             s.img.paste(skin.crop(box), box[:2])
     s.px = s.img.load()
-    female = (ns.CIV_LOOKS if side == "civilian" else ns.LOOKS)[look][1] == 1
-    girl, dye = girls.of(side, look) if female else (None, None)
-    tone = girl.tone if girl else adult_heads.colours(side, look)[0]
+    girl, dye = girls.of(side, look)
+    tone = girl.tone
     for name, part in (("body", ns.BODY), ("right_arm", ns.R_ARM), ("left_arm", ns.L_ARM), ("right_leg", ns.R_LEG), ("left_leg", ns.L_LEG)):
         for (face, dx, dy), tint in tints(name).items():
             x0, y0, _, _ = part[face]
             c = tuple(max(0, min(255, int(round(t * k)))) for t, k in zip(tone, tint))
             for i in range(K * K):
                 s.put((x0 + dx) * K + i % K, (y0 + dy) * K + i // K, c)
-    if girl:
-        locks(s.img, girl, dye)
-        girls.mane(s.img, girl, dye, look)
+    locks(s.img, girl, dye)
+    girls.mane(s.img, girl, dye, look)
     return s.img
 
 

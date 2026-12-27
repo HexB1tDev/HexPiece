@@ -482,10 +482,13 @@ final class People {
                 lay.setAccessible(true);
                 lay.invoke(null, model, w8);
             }
-            double shoulders = this.file == null ? this.build().shoulders() : 1;
+            double brawn = this.file == null || !this.woman ? this.build().brawn() : 0; // client/npc/OwnBody.place
+            double shoulders = (this.file == null || !this.woman ? this.build().shoulders() : 1) + brawn * 0.4;
             double hips = this.file == null ? this.build().hips() : 1;
             parts[2].f_104200_ *= shoulders;
             parts[3].f_104200_ *= shoulders;
+            parts[2].f_104200_ -= brawn * 0.8;
+            parts[3].f_104200_ += brawn * 0.8;
             float sway = w8[Walk.HIPS];
             if (this.stance != null) {
                 Method stand = Class.forName("com.hexhaki.piece.client.npc.OwnBody").getDeclaredMethod("stand", PlayerModel.class,
@@ -529,7 +532,7 @@ final class People {
             for (int i = 0; i < 6; i++) {
                 this.parts[i] = f.copy().move(parts[i].f_104200_ / 16.0, parts[i].f_104201_ / 16.0, parts[i].f_104202_ / 16.0)
                     .turn(2, parts[i].f_104205_).turn(1, parts[i].f_104204_).turn(0, parts[i].f_104203_)
-                    .size(i == 1 ? shoulders : i > 3 ? hips : 1, 1, 1);
+                    .size(i == 1 ? shoulders : i > 3 ? hips : i > 1 ? 1 + brawn : 1, 1, i == 1 ? 1 + brawn * 0.6 : i == 2 || i == 3 ? 1 + brawn : 1);
             }
             BufferedImage skin = image(this.dress != null ? this.dress : this.file != null ? this.file : SKINS + this.look + (this.outfit != 0 ? "_swim" : "") + ".png");
             this.layer(to, skin, 0xFFFFFF);

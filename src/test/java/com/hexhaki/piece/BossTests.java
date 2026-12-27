@@ -950,6 +950,7 @@ public final class BossTests {
         Map.entry("server/HoldupServer.java", "townsfolk, a player's own and a pirate of the sea at gunpoint (never a warlord: HoldupServer.begin)"),
         Map.entry("server/LandingServer.java", "its own landing party of Marines, over the gangway and in their column"),
         Map.entry("server/Fear.java", "a townsperson or a child, stopped by their own fright"),
+        Map.entry("server/Shields.java", "a man of the town, stopped where he himself stands before somebody weaker"),
         Map.entry("npc/Wits.java", "a fighter of the sea, by its own judgement"),
         Map.entry("server/ChildBeds.java", "a player's children in their own beds"),
         Map.entry("npc/Heels.java", "a child or a partner told to follow, brought back to the side of the player they keep by"),

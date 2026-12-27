@@ -147,7 +147,9 @@ public enum Gesture {
      * Danger, and the player beside them (mind/Bond): close behind the player's back, a hand on it, an eye past one side of them and then the
      * other; at their shoulder with the fists up, the weight from foot to foot; a wound of theirs seen to with both hands.
      */
-    SHELTER(1200), FISTS(1200), TEND(72);
+    SHELTER(1200), FISTS(1200), TEND(72),
+    /** A man before somebody weaker (mind/Shield): planted wide, an arm flung out to hold them back behind him, the other hand up against it. */
+    SHIELD(1200);
 
     /** How long it lasts (ticks). */
     public final int ticks;
@@ -237,7 +239,7 @@ public enum Gesture {
 
     /** Whether it is one of those of a player's own beside them in danger. */
     public boolean bond() {
-        return this.ordinal() >= SHELTER.ordinal() && this.ordinal() <= TEND.ordinal();
+        return this.ordinal() >= SHELTER.ordinal() && this.ordinal() <= SHIELD.ordinal();
     }
 
     /** Whether it gives way to the next, or to nothing, from wherever it is. */

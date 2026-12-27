@@ -61,7 +61,8 @@ HexPiece includes the openly licensed works below. Their licences are kept insid
 ### Skins
 
 - **GIRLZ V1** by **xGqD**, a pack of 50 player skins, © xGqD, included with the author's permission. Fifty of HexPiece's townswomen wear
-  its skins, and the hair of its characters, dyed, is worn by the other townswomen, the women among the Pirates and the Marines. HexPiece's
+  its skins, forty more wear one's head and another's clothes, both dyed, and the hair of its characters, dyed, is worn by the other
+  townswomen, the women among the Pirates and the Marines. The men's skins are HexB1tDev's own. HexPiece's
   changes (eyes that blink, slim arms, skin tones, prints taken off, swimwear) are listed in `art/girls/SOURCES.txt`. The pack has no open
   licence: its skins may not be taken from HexPiece for other uses.
 

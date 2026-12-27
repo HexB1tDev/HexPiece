@@ -2278,7 +2278,8 @@ child wounded * cheeky | That's nothing. ...It's nothing, right?
 
 # ================================================================== FRIGHT (server/Fear, npc/Wits: said by whoever goes through it)
 #   the townsfolk and the children: murder (somebody killed before their eyes), hush (in hiding), peek (at the door, looking out), allclear
-#   (out again), mourn (over whoever fell), plead (cornered), dread (a player they saw kill, near again);
+#   (out again), mourn (over whoever fell), plead (cornered), dread (a player they saw kill, near again), shield (a man
+#   stepping between a danger and a woman or a child: mind/Shield), safe (it is over, said to whoever he stood before);
 #   the pirates and the Marines: outmatched (keeping off somebody too strong), callhelp, charge (enough of them now), yield (hands up),
 #   lost (whoever they were after is gone)
 
@@ -2329,6 +2330,33 @@ civilian peek * chatty | Psst! Can anybody see them? Anybody?
 civilian peek * chatty | Oh, I shouldn't look. I'm looking.
 civilian peek * shrewd | Left, clear. Right... clear. For now.
 civilian peek * shrewd | Nobody's cheering. Nobody's screaming. Hm.
+
+civilian shield * * | Behind me. Now.
+civilian shield * * | Get behind me! Go!
+civilian shield * * | You want them? You go through me.
+civilian shield * * | Stay at my back and don't look.
+civilian shield * * | Not one step closer!
+civilian shield * * | Into the house! I'll hold them here!
+civilian shield * kind | It's all right. I've got you. Stay close.
+civilian shield * kind | They're frightened enough. Pick on me instead.
+civilian shield * timid | I'm... I'm not moving. You hear me? I'm not moving!
+civilian shield * timid | My knees are shaking. I'm still standing here.
+civilian shield * gruff | Try it. Go on. Try it.
+civilian shield * gruff | Women and children behind me. You, stay where you are.
+civilian shield * chatty | Oh no you don't! Not today! Not on MY street!
+civilian shield * chatty | Everybody behind me! I've never done this before!
+civilian shield * shrewd | Think it over. There are more of us than of you.
+civilian shield * shrewd | Bad trade, coming this way. I'll see to that.
+
+civilian safe * * | It's over. You can come out now.
+civilian safe * * | They're gone. Are you hurt?
+civilian safe * * | All clear. Easy now, I've got you.
+civilian safe * * | Nobody touches you while I'm standing.
+civilian safe * kind | There. All done. Breathe with me.
+civilian safe * timid | Is it over? It's over! I didn't run!
+civilian safe * gruff | Gone. Told you.
+civilian safe * chatty | Did you see that? I stood there! I just STOOD there!
+civilian safe * shrewd | They did the sums and left. Come on out.
 
 civilian allclear * * | I think... I think they're gone.
 civilian allclear * * | You can come out now! It's quiet!

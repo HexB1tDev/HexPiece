@@ -164,13 +164,23 @@ final class OwnBody {
      * shoulders and the legs go with its foot, their own feet staying where they are.
      */
     static void place(PlayerModel<?> model, Build build, float sway) {
-        float shoulders = build.shoulders();
+        float brawn = build.brawn();
+        float shoulders = build.shoulders() + brawn * 0.4F;
         float hips = build.hips();
         float lean = (float) Math.asin(sway / 12.0F);
         model.f_102810_.f_104205_ -= lean;
         model.f_102810_.f_233553_ = shoulders;
         model.f_102811_.f_104200_ *= shoulders;
         model.f_102812_.f_104200_ *= shoulders;
+        if (!build.woman()) {
+            // a man's own muscle: a deeper chest, thicker arms (hung a little further out for it, clear of his sides)
+            model.f_102810_.f_233555_ = 1.0F + brawn * 0.6F;
+            for (ModelPart arm : new ModelPart[] {model.f_102811_, model.f_102812_}) {
+                arm.f_233553_ = 1.0F + brawn;
+                arm.f_233555_ = 1.0F + brawn;
+                arm.f_104200_ += (arm == model.f_102811_ ? -1.0F : 1.0F) * brawn * 0.8F;
+            }
+        }
         for (ModelPart leg : new ModelPart[] {model.f_102813_, model.f_102814_}) {
             leg.f_233553_ = hips;
             leg.f_104200_ = (leg == model.f_102813_ ? -1.0F : 1.0F) * (1.9F + 2.0F * (hips - 1.0F)) + sway;

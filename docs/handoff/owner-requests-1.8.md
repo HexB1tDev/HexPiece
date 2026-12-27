@@ -206,3 +206,11 @@ Done:
 - 27, the stairs right under doors (looked at in 1.9.0): the six old hulls' hold doors stand under the companionway's top, and the Tern's fore
   door half a block from its foot. One walks through all of them (DoorsTests.people); their doors open away from the stairs. The hulls
   themselves were not changed.
+- 12 (1.9.1): tools/men.py paints every man from nothing (128 x 128, strips round each part; skin packs from the web were looked at and none had a
+  licence that holds): 40 new townsmen, 18 of a trade, twelve new crewmen, and all the old ones again. tools/girls.py REMADE: 40 women, one's
+  head on another's clothes, both dyed; 14 of a trade (npc_skins.TRADESWOMEN); twelve crewwomen. 197 townspeople, 24 looks a side.
+  CivilianRules.fresh and SeaRules.fresh: nobody within a village (72 blocks) or a crew (48) alike; a look once taken is kept ("Dressed").
+  Muscles: npc/Build.brawn, drawn by client/npc/OwnBody.place alone (the scenes for two keep their own bodies).
+- 13 (1.9.1): mind/Shield (the rules, pure; ShieldTests) and server/Shields (carried out inside server/Fear): a man who hears of a danger looks for a
+  woman or a child about first, and runs only if there is none or he does not dare. Fright.Place.BACKED: behind his back nobody cowers.
+  Gesture.SHIELD is his pose, tools/dev/bond.sh with SHOW=ShieldShots draws the whole of it. His walks: npc/Walk.his.

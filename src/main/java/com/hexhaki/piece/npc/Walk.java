@@ -50,7 +50,7 @@ public enum Walk {
     /** Nearly a skip: high on her toes, the arms swinging long and close by her. */
     SKIPPING(1.2F, -1.5F, 1.55F, 7.0F, 1.4F, 0, 0, 1.06F, -2.5F, -5.0F, 6.0F, 0.7F, 8.0F),
     /** The chest out and the shoulders square, long sure steps, the chin up. */
-    PROUD(1.0F, -3.0F, 0.3F, 8.0F, 0.95F, 5.0F, 0, 1.12F, 1.5F, -5.0F, 0),
+    PROUD(1.4F, -3.5F, 0.35F, 10.0F, 1.05F, 6.0F, 0, 1.16F, 2.0F, -5.0F, 0),
     /** Heavy and ready: the shoulders swinging hard against the hips, the arms quiet by them, the eyes ahead. */
     PROWL(2.6F, -1.5F, 0.2F, 13.0F, 0.6F, 7.0F, 0, 1.02F, 2.5F, 0, 0),
     /** A hand at the belt, where a blade would hang; the other arm swinging, the back straight. */
@@ -170,7 +170,7 @@ public enum Walk {
         };
     }
 
-    /** His are upright and sure, whatever his temper: nobody creeps and nobody minces. */
+    /** His are upright and sure, whatever his temper: the chest out, long steps, the eyes ahead; nobody creeps, dawdles for want of nerve or minces. */
     private static Walk[] his(SeaTalk.Temper temper) {
         return switch (temper) {
             case ROWDY -> new Walk[] {SWAGGER, SAILOR, PROWL};
@@ -179,10 +179,10 @@ public enum Walk {
             case DUTIFUL -> new Walk[] {BRISK, PROPER, PROUD};
             case STERN -> new Walk[] {PROUD, PROPER, AT_BELT};
             case EASY -> new Walk[] {STROLL, SAILOR, AT_BELT};
-            case KIND -> new Walk[] {STROLL, PROUD, BRISK};
-            case TIMID -> new Walk[] {STROLL, BRISK};
+            case KIND -> new Walk[] {PROUD, BRISK, AT_BELT};
+            case TIMID -> new Walk[] {BRISK, PROUD};
             case GRUFF -> new Walk[] {SWAGGER, SAILOR, PROWL};
-            case CHATTY -> new Walk[] {BRISK, SWAGGER, STROLL};
+            case CHATTY -> new Walk[] {SWAGGER, BRISK, PROUD};
             case SHREWD -> new Walk[] {PROPER, PROUD, AT_BELT};
             default -> new Walk[] {PLAIN};
         };

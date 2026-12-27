@@ -30,6 +30,13 @@ public final class CivilianRules {
     /** The townswomen of tools/girls.py, none with a trade, each in clothes of her own: the first look of theirs, and how many they are. */
     public static final int GIRLS = 34;
     public static final int GIRL_COUNT = 51;
+    /** The townsmen of tools/men.py with no trade, and after them the townswomen made of two of tools/girls.py's: the first look of each, how many. */
+    public static final int MEN = 85;
+    public static final int MEN_COUNT = 40;
+    public static final int REMADE = 125;
+    public static final int REMADE_COUNT = 40;
+    /** More people of the trades a village has several of: the men's trades, two of each, then the women's. */
+    public static final int TRADES = 165;
     /** The first look with no trade, and how many there are. */
     public static final int PLAIN = 20;
     public static final int PLAINS = 12;
@@ -75,11 +82,51 @@ public final class CivilianRules {
     private CivilianRules() {
     }
 
-    /** {@code first}, and after them the townswomen of {@link #GIRLS}. */
+    /** {@code first}, and after them those with no trade of {@link #GIRLS}, {@link #MEN} and {@link #REMADE}, then those of {@link #TRADES}. */
     private static int[][] looks(int[][] first) {
-        int[][] out = java.util.Arrays.copyOf(first, first.length + 51);
-        java.util.Arrays.fill(out, first.length, out.length, new int[] {12, 1});
+        int[] his = {0, 0, 1, 1, 2, 2, 3, 3, 5, 5, 6, 6, 8, 8, 4, 4, 7, 7};
+        int[] hers = {0, 0, 1, 1, 2, 2, 4, 4, 5, 5, 7, 7, 8, 8};
+        int[][] out = java.util.Arrays.copyOf(first, first.length + 51 + 40 + 40 + his.length + hers.length);
+        int at = first.length;
+        java.util.Arrays.fill(out, at, at += 51, new int[] {12, 1});
+        java.util.Arrays.fill(out, at, at += 40, new int[] {12, 0});
+        java.util.Arrays.fill(out, at, at += 40, new int[] {12, 1});
+        for (int trade : his) {
+            out[at++] = new int[] {trade, 0};
+        }
+        for (int trade : hers) {
+            out[at++] = new int[] {trade, 1};
+        }
         return out;
+    }
+
+    /** Every look of a trade, the men's and the women's apart: {@code [trade * 2 + female]}. */
+    private static final int[][] KIN = kin();
+
+    private static int[][] kin() {
+        int[][] out = new int[SeaTalk.Trade.values().length * 2][];
+        for (int k = 0; k < out.length; k++) {
+            int of = k;
+            out[k] = java.util.stream.IntStream.range(0, LOOKS.length).filter(i -> LOOKS[i][0] * 2 + LOOKS[i][1] == of).toArray();
+        }
+        return out;
+    }
+
+    /**
+     * The look somebody new to a village goes by, of the trade and the sex of {@code look}: the one that is theirs ({@code seed}) out of all
+     * there are, or the next one that nobody there wears ({@code worn}); so no two in a village are alike while there are looks left.
+     */
+    public static int fresh(int look, int seed, java.util.function.IntPredicate worn) {
+        int[] of = LOOKS[Math.floorMod(look, LOOKS.length)];
+        int[] kin = KIN[of[0] * 2 + of[1]];
+        int first = Math.floorMod(seed * 0x9E3779B1 >>> 5, kin.length);
+        for (int i = 0; i < kin.length; i++) {
+            int at = kin[(first + i) % kin.length];
+            if (!worn.test(at)) {
+                return at;
+            }
+        }
+        return kin[first];
     }
 
     /** The look a woman with no trade goes by, by who she is ({@code seed}): one of the plain six or of {@link #GIRLS}, always the same one. */
@@ -137,19 +184,18 @@ public final class CivilianRules {
         return 0;
     }
 
-    /** One of the looks of {@code trade}, a man's or a woman's by {@code roll} (of those with none, as many men's as women's: {@link #own}). */
+    /** One of the looks of {@code trade}, a man's or a woman's by {@code roll} (of those with none, as many men's as women's: {@link #fresh}). */
     public static int lookOf(SeaTalk.Trade trade, int roll) {
-        int n = 0;
-        for (int i = 0; i < GIRLS; i++) {
-            n += trade(i) == trade ? 1 : 0;
+        if (trade == SeaTalk.Trade.TOWNSFOLK) {
+            return plainLook((roll & 1) == 1);
         }
-        int k = n == 0 ? 0 : Math.floorMod(roll, n);
-        for (int i = 0; i < GIRLS; i++) {
-            if (trade(i) == trade && k-- == 0) {
-                return i;
-            }
+        int[] his = KIN[trade.ordinal() * 2];
+        int[] hers = KIN[trade.ordinal() * 2 + 1];
+        if (his.length + hers.length == 0) {
+            return 0;
         }
-        return 0;
+        int k = Math.floorMod(roll, his.length + hers.length);
+        return k < his.length ? his[k] : hers[k - his.length];
     }
 
     public static SeaTalk.Trade trade(int look) {

@@ -305,6 +305,14 @@ peek * | I just want to see your face at this door.
 peek * | Is it you? Please let it be you.
 peek shrewd | If it isn't {player}, I'm not in.
 
+shield * | Behind me, all of you! {player}, watch their other side!
+shield * | Nobody gets past me. You taught me that, {player}.
+shield timid | I'm scared, {player}. I'm staying anyway.
+
+safe * | It's over. I kept them safe for you, {player}.
+safe * | Everyone's all right. Are you, {player}?
+safe gruff | Handled. Come here, {player}.
+
 allclear * | You're all right! Let me look at you. Turn round.
 allclear * | It's quiet. Now come here and hold me.
 allclear * | Never do that to my heart again.

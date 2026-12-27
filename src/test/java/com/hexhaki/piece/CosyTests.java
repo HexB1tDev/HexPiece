@@ -141,7 +141,7 @@ public final class CosyTests {
         for (int look = 0; look < com.hexhaki.piece.npc.CivilianRules.LOOKS.length; look++) {
             cheeks("civilian_" + look, com.hexhaki.piece.npc.FaceTable.civilian(look));
         }
-        for (int look = 0; look < 12; look++) {
+        for (int look = 0; look < com.hexhaki.piece.npc.SeaRules.LOOKS.length; look++) {
             cheeks("marine_" + look, com.hexhaki.piece.npc.FaceTable.fighter(true, look));
             cheeks("pirate_" + look, com.hexhaki.piece.npc.FaceTable.fighter(false, look));
         }

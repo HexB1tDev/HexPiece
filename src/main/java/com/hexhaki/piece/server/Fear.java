@@ -16,6 +16,7 @@ import com.hexhaki.piece.mind.Fright;
 import com.hexhaki.piece.mind.MindBudget;
 import com.hexhaki.piece.mind.Nature;
 import com.hexhaki.piece.mind.Room;
+import com.hexhaki.piece.mind.Shield;
 import com.hexhaki.piece.npc.Acts;
 import com.hexhaki.piece.npc.Gesture;
 import com.hexhaki.piece.npc.PathPace;
@@ -72,8 +73,24 @@ public final class Fear {
         this.fright.called(now, after);
     }
 
+    /** The way out of the house it keeps down in, or null: it is in none. */
+    double[] doorstep() {
+        Fright.Stage stage = this.fright.stage();
+        return this.refuge != null && (stage == Fright.Stage.HIDE || stage == Fright.Stage.PEEK) ? this.refuge.out : null;
+    }
+
+    /** Whoever stood before it says that it is over. */
+    void safe(long now, int after) {
+        this.fright.safe(now, after);
+    }
+
     private final PathfinderMob body;
+    private final SeaTalk.Temper temper;
     private final Fright fright;
+    /** His stand before somebody weaker, or null. */
+    private Shields stand;
+    /** It keeps behind the back of somebody who stands before it. */
+    private boolean backed;
     private final Nature nature;
     private LivingEntity from;
     /** Where what it fears was last seen. */
@@ -105,6 +122,7 @@ public final class Fear {
     /** Of {@code body} (one of the {@link Acts}), of {@code temper}. */
     public Fear(PathfinderMob body, SeaTalk.Temper temper) {
         this.body = body;
+        this.temper = temper;
         this.nature = Nature.of(temper);
         this.fright = new Fright(this.nature, body.m_20148_().hashCode());
     }
@@ -120,7 +138,12 @@ public final class Fear {
 
     /** Whether its fright, or what is left of it, moves it now: nothing else does. */
     public boolean on() {
-        return this.fright.stage() != Fright.Stage.CALM;
+        return this.stand != null || this.fright.stage() != Fright.Stage.CALM;
+    }
+
+    /** Whether he stands up to {@code by} now, for somebody weaker: a blow of its does not send him running. */
+    public boolean stands(LivingEntity by) {
+        return this.stand != null && this.stand.against(by);
     }
 
     /** Whether it is afraid, or about to be: something it has heard of has yet to sink in. */
@@ -134,7 +157,7 @@ public final class Fear {
 
     /** What it is afraid of (null: nothing). */
     public LivingEntity of() {
-        return this.on() ? this.from : null;
+        return this.stand != null ? this.stand.from() : this.on() ? this.from : null;
     }
 
     /**
@@ -165,6 +188,10 @@ public final class Fear {
     /** It is calmed: whatever it ran from, it stops. */
     public void calm(long now) {
         this.heardAt = -1;
+        if (this.stand != null) {
+            this.stand.ends(now);
+            this.stand = null;
+        }
         if (this.on()) {
             this.fright.calm(now);
             this.over(now);
@@ -178,7 +205,23 @@ public final class Fear {
     /** Its tick: true while its fright moves it. */
     public boolean drives(ServerLevel level, long now) {
         if (this.heardAt >= 0 && now >= this.heardAt) {
-            this.takesIn(now);
+            this.takesIn(level, now);
+        }
+        if (this.stand != null) {
+            if (this.held()) {
+                this.calm(now);
+                return false;
+            }
+            if (this.stand.drives(level, now)) {
+                return true;
+            }
+            Shields was = this.stand;
+            this.stand = null;
+            was.ends(now);
+            if (was.broken()) {
+                this.takes(was.from(), Fright.BLOWS, null, false, now + 1); // he can no more: he runs himself
+            }
+            return false;
         }
         Fright.Stage stage = this.fright.stage();
         if (stage == Fright.Stage.CALM) {
@@ -205,12 +248,27 @@ public final class Fear {
         return true;
     }
 
-    private void takesIn(long now) {
+    private void takesIn(ServerLevel level, long now) {
+        boolean may = this.stand == null && !this.on() && Shields.may(this.body);
+        if (may && !Minds.take(MindBudget.Cost.PLACE, now)) {
+            this.heardAt = now + 1;
+            return;
+        }
         this.heardAt = -1;
         LivingEntity by = this.heardOf;
         this.heardOf = null;
         if (by == null || by.m_9236_() != this.body.m_9236_() || this.held() || ShipFamily.stands(this.body) || Decks.aboard(this.body) != null) {
             return; // (aboard there is nowhere to run to, and a ship's people hold together)
+        }
+        if (this.stand != null) {
+            this.stand.hears(by, this.heardHow);
+            return;
+        }
+        if (may) {
+            this.stand = Shields.rises((com.hexhaki.piece.npc.Civilian) this.body, this.temper, by, this.heardHow, now, level);
+            if (this.stand != null) {
+                return; // somebody weaker is about: he does not run
+            }
         }
         double far = Math.sqrt(by.m_20280_(this.body));
         boolean anew = this.fright.alarm(this.heardHow, far, this.heardMourned, now);
@@ -287,6 +345,9 @@ public final class Fear {
         if (stage == Fright.Stage.MOURN) {
             return this.where != null && this.at(this.beside(), 1.6) ? Fright.Place.DOOR : Fright.Place.WAY;
         }
+        if (this.backed && (stage == Fright.Stage.RUN || stage == Fright.Stage.COWER)) {
+            return Fright.Place.BACKED;
+        }
         if (this.refuge == null) {
             return Fright.Place.NONE;
         }
@@ -324,7 +385,7 @@ public final class Fear {
                 Minds.voice(this.body, worst ? "murder" : "scared", this.nature.warns(), now);
             }
             case RUN -> {
-                this.flails = this.fright.level() >= Fright.BLOWS && this.body.m_217043_().m_188500_() < this.nature.flails();
+                this.flails = !this.man() && this.fright.level() >= Fright.BLOWS && this.body.m_217043_().m_188500_() < this.nature.flails();
                 this.pose(this.flails ? Gesture.PANIC : Gesture.NONE, now);
                 this.nextLeg = 0L;
                 if (!worst) {
@@ -359,8 +420,10 @@ public final class Fear {
             }
             case COWER -> {
                 this.body.m_21573_().m_26573_();
-                this.pose(Gesture.COWER, now);
-                Minds.voice(this.body, "plead", 0.9, now);
+                this.pose(this.man() ? Gesture.FISTS : Gesture.COWER, now); // (a man with his back to the wall puts up his fists)
+                if (!this.man()) {
+                    Minds.voice(this.body, "plead", 0.9, now);
+                }
             }
             default -> {
             }
@@ -370,10 +433,19 @@ public final class Fear {
     /** It keeps at {@code stage} for this tick. */
     private void keep(ServerLevel level, Fright.Stage stage, long now) {
         switch (stage) {
-            case START, COWER -> this.turn(this.fx, this.fz, 30.0F);
+            case START -> this.turn(this.fx, this.fz, 30.0F);
+            case COWER -> {
+                if (PathPace.beat(now, this.body, 5)) {
+                    this.backs(now);
+                }
+                this.turn(this.fx, this.fz, 30.0F);
+            }
             case RUN -> {
                 if (PathPace.beat(now, this.body, 10)) {
                     this.runs(level, now, false);
+                }
+                if (this.backed && this.posed == Gesture.SHELTER) {
+                    this.turn(this.fx, this.fz, 20.0F);
                 }
             }
             case LOOK -> {
@@ -384,7 +456,7 @@ public final class Fear {
                 if (this.refuge == null || this.at(this.refuge.keep, 0.8)) {
                     if (this.body.m_21573_().m_26571_() || this.fright.at(now) > 8) {
                         this.body.m_21573_().m_26573_();
-                        this.pose(Gesture.HUDDLE, now);
+                        this.pose(this.man() ? Gesture.NONE : Gesture.HUDDLE, now); // (a man waits on his feet)
                     }
                 } else if (this.body.m_21573_().m_26571_() && PathPace.beat(now, this.body, 20)) {
                     this.pose(Gesture.NONE, now);
@@ -443,6 +515,7 @@ public final class Fear {
     /** On its feet and away: to a house it knows of, else across open ground. {@code first}: it has only just set off. */
     private void runs(ServerLevel level, long now, boolean first) {
         boolean done = this.body.m_21573_().m_26571_();
+        this.backed = false;
         if (this.refuge != null && (first || done)) {
             if (++this.tries > TRIES * 2) {
                 this.barred.add(this.refuge.bed);
@@ -459,6 +532,9 @@ public final class Fear {
             && this.seek(level, now)) {
             return;
         }
+        if (this.fright.level() >= Fright.BLOWS && this.backs(now)) {
+            return;
+        }
         if ((done || now >= this.nextLeg) && Minds.take(MindBudget.Cost.PATH, now)) {
             double[] to = Minds.away(this.body, this.fx, this.fz, 11.0, level);
             if (to != null) {
@@ -466,6 +542,29 @@ public final class Fear {
             }
             this.nextLeg = now + 30 + this.body.m_217043_().m_188503_(10);
         }
+    }
+
+    private boolean man() {
+        return this.body instanceof com.hexhaki.piece.npc.Civilian c && !c.female();
+    }
+
+    /** Behind the back of the man who stands before it, if one does and is near: there, or on its way there. */
+    private boolean backs(long now) {
+        Shields before = Shields.before(this.body);
+        PathfinderMob man = before == null ? null : before.body();
+        this.backed = man != null && man.m_20280_(this.body) < 64.0 && Math.abs(man.m_20186_() - this.body.m_20186_()) < 2.0;
+        if (!this.backed) {
+            return false;
+        }
+        if (Shield.kept(this.body.m_20185_(), this.body.m_20189_(), man.m_20185_(), man.m_20189_(), this.fx, this.fz)) {
+            this.body.m_21573_().m_26573_();
+            this.pose(Gesture.SHELTER, now);
+            return true;
+        }
+        double[] spot = Shield.behind(man.m_20185_(), man.m_20189_(), this.fx, this.fz, 0);
+        this.pose(Gesture.NONE, now);
+        this.go(new double[] {spot[0], man.m_20186_(), spot[1]}, RUNS, now);
+        return true;
     }
 
     private void go(double[] spot, double speed, long now) {
@@ -615,13 +714,14 @@ public final class Fear {
             this.door(level, false);
         }
         this.leave();
+        this.backed = false;
         this.shown = Fright.Stage.CALM;
         this.from = null;
         this.where = null;
         this.barred.clear();
         this.tries = 0;
         Acts acts = (Acts) this.body;
-        if (acts.gesture().fright() || acts.gesture() == Gesture.LOOKOUT) {
+        if (acts.gesture().fright() || acts.gesture() == Gesture.LOOKOUT || acts.gesture() == Gesture.SHELTER || acts.gesture() == Gesture.FISTS) {
             acts.act(Gesture.NONE, now);
         }
         this.posed = Gesture.NONE;
