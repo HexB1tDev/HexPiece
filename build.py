@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "2.0.6"
+VERSION = "2.0.7"
 # What a release of this version is called after its number (its GitHub releases' titles; "" for none): "HexPiece 1.0.0 Experimental".
 STAGE = "Experimental"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
@@ -272,6 +272,8 @@ NEW_PREFIXES = (
     # 3.4.5: Broken Bones' icon (tools/bones_icon.py) and the owner's bone-fracture GIF laid out for the X-ray (tools/bones_texture.py)
     "assets/hexhaki/textures/mob_effect/broken_bones.png",
     "assets/hexhaki/textures/gui/broken_bones.png",
+    # the album's two sheets of pictures of the old world's finds (tools/dev/album.sh draws them; ui/FindsView, ui/ChartMarks)
+    "assets/hexhaki/textures/gui/finds",
     # 4.8.1 (the owner, item 27): the clash cut-in's lettering (tools/clash_font.py: Bangers, SIL OFL 1.1, its licence beside it)
     "assets/hexhaki/textures/gui/clash_font.png",
     "assets/hexhaki/textures/gui/clash_font_OFL.txt",

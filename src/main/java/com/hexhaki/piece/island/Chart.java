@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.island;
 
+import com.hexhaki.piece.ruin.Find;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -85,5 +86,79 @@ public final class Chart {
 
     public static Isle of(long id) {
         return ISLES.get(id);
+    }
+
+    /** A place of the old world the player has found: which, where, and the island it is on. */
+    public record Place(Find find, int x, int y, int z, long island) {
+        public String target() {
+            return Marks.find(this.island, this.find.key());
+        }
+    }
+
+    private static volatile List<Place> places = List.of();
+
+    /** {@code found} on it; {@code whole}: they are all the player has found. */
+    public static void places(List<Place> found, boolean whole) {
+        List<Place> all = new ArrayList<>(whole ? List.of() : places);
+        for (Place p : found) {
+            all.removeIf(o -> o.target().equals(p.target()));
+            all.add(p);
+        }
+        places = List.copyOf(all);
+    }
+
+    public static List<Place> places() {
+        return places;
+    }
+
+    public static Place place(String target) {
+        for (Place p : places) {
+            if (p.target().equals(target)) {
+                return p;
+            }
+        }
+        return null;
+    }
+
+    private static volatile List<Marks.Mark> marks = List.of();
+    /** What the player is led to ({@link Marks#target}); "" nothing. */
+    public static volatile String follow = "";
+
+    public static void marks(List<Marks.Mark> all, String led) {
+        marks = List.copyOf(all);
+        follow = led;
+    }
+
+    public static List<Marks.Mark> marks() {
+        return marks;
+    }
+
+    public static Marks.Mark mark(int id) {
+        for (Marks.Mark m : marks) {
+            if (m.id() == id) {
+                return m;
+            }
+        }
+        return null;
+    }
+
+    /** Somewhere the player is led to: its name, symbol and colour, where, and how high (NaN: not known). */
+    public record Goal(String name, com.hexhaki.piece.chat.Glyph glyph, int colour, double x, double y, double z) {
+    }
+
+    /** Where {@link #follow} is, or null. */
+    public static Goal goal() {
+        String to = follow;
+        if (to.startsWith("m")) {
+            Marks.Mark m = mark(Integer.parseInt(to.substring(1)));
+            Marks.Sign sign = m == null ? null : Marks.Sign.of(m.sign());
+            return m == null ? null : new Goal(m.title(), sign.glyph, sign.colour, m.x() + 0.5, Double.NaN, m.z() + 0.5);
+        }
+        if (to.startsWith("f")) {
+            Place p = place(to);
+            return p == null ? null : new Goal(p.find().label, com.hexhaki.piece.chat.Glyph.STAR, 0xFFF0CF7E, p.x(), p.y(), p.z());
+        }
+        Isle i = to.startsWith("i") ? of(Long.parseLong(to.substring(1))) : null;
+        return i == null ? null : new Goal(i.name(), com.hexhaki.piece.chat.Glyph.ISLAND, 0xFFBFE4FF, i.x(), Double.NaN, i.z());
     }
 }

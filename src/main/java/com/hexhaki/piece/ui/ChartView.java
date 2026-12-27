@@ -14,6 +14,7 @@ import com.hexhaki.piece.chat.Glyph;
 import com.hexhaki.piece.boss.BossGrounds;
 import com.hexhaki.piece.island.Chart;
 import com.hexhaki.piece.island.Isle;
+import com.hexhaki.piece.island.Marks;
 import com.hexhaki.piece.world.IslandField;
 import com.hexhaki.piece.world.IslandSide;
 import com.hexhaki.piece.world.Seas;
@@ -28,7 +29,8 @@ import java.util.Random;
  * beach, its woods and its town, its name under it. An island someone owns has its coast in their colour and a crown; one's own is gold.
  * Dragged, zoomed about the mouse, and an island picked reads on a card at the right. The player is the arrow. The seas (world/Seas) are
  * told apart by their water and the dashed borders between them; where a legend may show itself (boss/BossGrounds) is a ring that beats, with
- * how long it lasts yet.
+ * how long it lasts yet. The player's own marks, the places of the old world they have found and the way to what they are led to lie over
+ * all of it (ui/ChartMarks); the album of those places opens over the page (ui/FindsView).
  */
 public final class ChartView {
     /** Blocks to a pixel: as it opens, the closest, the farthest, and one step of the wheel. */
@@ -99,32 +101,56 @@ public final class ChartView {
         s.chartZ = z;
     }
 
+    /** The buttons at the page's left: closer, farther, back to the arrow, a mark where the player stands. */
+    static final String[] TOOLS = {"chart:in", "chart:out", "chart:here", "chart:pin"};
+
     static int[] tool(LogbookView.Layout l, int k) {
         int[] b = sea(l);
         return new int[] {b[0] + 5, b[1] + 5 + k * 17, b[0] + 20, b[1] + 20 + k * 17};
     }
 
-    static int[] card(LogbookView.Layout l, Isle i) {
+    /** The place of the card of what is picked: an island, one of the player's marks or a place they have found; null while nothing is. */
+    static int[] card(LogbookView.Layout l, LogbookView.State s) {
+        Isle i = s.chartPick == null ? null : Chart.of(s.chartPick);
+        if (i == null && (s.markPick == null || Chart.mark(s.markPick) == null) && (s.placePick == null || Chart.place(s.placePick) == null)) {
+            return null;
+        }
         int[] b = sea(l);
-        int tall = i != null && i.town() ? i.mine() ? 190 : 179 : 115;
         int w = Math.min(CARD, (b[2] - b[0]) * 2 / 5);
+        int tall = i == null ? ChartMarks.tall(s, w, b[3] - b[1] - 10) : i.town() ? i.mine() ? 209 : 198 : 134;
         return new int[] {b[2] - w - 5, b[1] + 5, b[2] - 5, Math.min(b[3] - 5, b[1] + 5 + tall)};
     }
 
-    /** "chart:in", "chart:out", "chart:here", "chart:isle:&lt;id&gt;", "chart:card" (the card: nothing under it), "chart:sea", or null. */
+    /** The button that opens the album of the old world's places, beside the tools. */
+    static int[] album(LogbookView.Layout l) {
+        int[] b = sea(l);
+        return new int[] {b[0] + 25, b[1] + 5, b[0] + 41 + LogbookView.wordWidth(FindsView.count()), b[1] + 20};
+    }
+
+    /**
+     * "chart:in", "chart:out", "chart:here", "chart:pin" (a mark where the player stands), "chart:finds" (the album), "chart:mark:&lt;id&gt;",
+     * "chart:place:&lt;target&gt;", "chart:isle:&lt;id&gt;", what of the card (ChartMarks.on), "chart:sea", or null.
+     */
     public static String at(UiCanvas c, LogbookView.Layout l, LogbookView.State s, double x, double y) {
         int[] b = sea(l);
         if (!LogbookView.inside(b, x, y)) {
             return null;
         }
-        String[] tools = {"chart:in", "chart:out", "chart:here"};
-        for (int k = 0; k < tools.length; k++) {
+        for (int k = 0; k < TOOLS.length; k++) {
             if (LogbookView.inside(tool(l, k), x, y)) {
-                return tools[k];
+                return TOOLS[k];
             }
         }
-        if (s.chartPick != null && Chart.of(s.chartPick) != null && LogbookView.inside(card(l, Chart.of(s.chartPick)), x, y)) {
-            return "chart:card";
+        if (LogbookView.inside(album(l), x, y)) {
+            return "chart:finds";
+        }
+        int[] card = card(l, s);
+        if (card != null && LogbookView.inside(card, x, y)) {
+            return ChartMarks.on(card, s, x, y);
+        }
+        String own = ChartMarks.at(l, s, x, y);
+        if (own != null) {
+            return own;
         }
         for (Chart.Ground g : Chart.grounds(System.currentTimeMillis())) {
             if (Math.hypot(x - px(l, s, g.x()), y - py(l, s, g.z())) <= wide(s, g)) {
@@ -147,6 +173,13 @@ public final class ChartView {
         return "chart:sea";
     }
 
+    /** The spot (x, z) in the page's middle at {@code scale}. */
+    static void look(LogbookView.State s, double x, double z, double scale) {
+        s.chartX = x;
+        s.chartZ = z;
+        s.chartScale = scale;
+    }
+
     public static void click(LogbookView.Layout l, LogbookView.State s, String at) {
         int[] b = sea(l);
         if (at.equals("chart:in") || at.equals("chart:out")) {
@@ -156,13 +189,41 @@ public final class ChartView {
             s.chartZ = Double.NaN;
             s.chartScale = USUAL;
         } else if (at.startsWith("chart:isle:")) {
+            ChartMarks.let(s);
             s.chartPick = Long.parseLong(at.substring(11));
+        } else if (at.startsWith("chart:mark:")) {
+            ChartMarks.let(s);
+            s.markPick = Integer.parseInt(at.substring(11));
+        } else if (at.startsWith("chart:place:")) {
+            ChartMarks.let(s);
+            s.placePick = at.substring(12);
+        } else if (at.equals("chart:close") || at.equals("chart:sea")) {
+            ChartMarks.let(s);
+        } else if (at.equals("chart:finds") || at.equals("chart:album")) {
+            FindsView.open(s, s.placePick == null ? null : Chart.place(s.placePick));
         }
     }
 
     static String hint(LogbookView.State s, String hover) {
         if ("chart:here".equals(hover)) {
             return "Back to the arrow";
+        }
+        if ("chart:pin".equals(hover)) {
+            return "Mark the spot you stand on";
+        }
+        if ("chart:finds".equals(hover)) {
+            return "Every place of the old world you have found, and how many are left";
+        }
+        if ("chart:sea".equals(hover)) {
+            return "Right click: a mark of your own. Drag to move, scroll to zoom.";
+        }
+        if (hover != null && hover.startsWith("chart:mark:")) {
+            Marks.Mark m = Chart.mark(Integer.parseInt(hover.substring(11)));
+            return m == null ? "" : m.title();
+        }
+        if (hover != null && hover.startsWith("chart:place:")) {
+            Chart.Place p = Chart.place(hover.substring(12));
+            return p == null ? "" : p.find().label + ": " + p.find().said;
         }
         if ("chart:kraken".equals(hover)) {
             return "The Kraken: sail in to bring it up";
@@ -203,26 +264,41 @@ public final class ChartView {
         }
         holds(c, l, s, b, hover);
         grounds(c, l, s, b, hover, time);
+        ChartMarks.places(c, l, s, b, hover);
+        ChartMarks.way(c, l, s, b, time);
+        ChartMarks.marks(c, l, s, b, hover);
         names(c, l, s, b, isles, hover);
         family(c, l, s, b);
         player(c, l, s, b, time);
         DeckUi.border(c, b[0], b[1], b[2], b[3], DeckUi.RULE);
-        String[] signs = {"+", "-", ""};
-        String[] ids = {"chart:in", "chart:out", "chart:here"};
-        for (int k = 0; k < 3; k++) {
+        String[] signs = {"+", "-", "", ""};
+        for (int k = 0; k < TOOLS.length; k++) {
             int[] t = tool(l, k);
-            DeckUi.button(c, t, signs[k], false, true, ids[k].equals(hover));
+            DeckUi.button(c, t, signs[k], false, k < 3 || Chart.here, TOOLS[k].equals(hover));
             if (k == 2) {
                 arrow(c, t, (t[0] + t[2]) / 2.0, (t[1] + t[3]) / 2.0 + 0.5, 180.0F, 4.2, 0xFFFFFFFF, 0);
+            } else if (k == 3) {
+                int x = (t[0] + t[2]) / 2;
+                int ink = Chart.here ? 0xFFFFFFFF : DeckUi.FAINT;
+                DeckUi.round(c, x - 3, t[1] + 3, x + 4, t[1] + 9, 2, ink);
+                c.fill(x, t[1] + 5, x + 1, t[1] + 7, 0xFF1F2B3B);
+                c.fill(x - 1, t[1] + 9, x + 2, t[1] + 11, ink);
+                c.fill(x, t[1] + 11, x + 1, t[1] + 13, ink);
             }
         }
+        DeckUi.button(c, album(l), FindsView.count(), false, true, "chart:finds".equals(hover));
         rule(c, s, b);
-        Isle picked = s.chartPick == null ? null : Chart.of(s.chartPick);
-        if (picked != null) {
-            read(c, card(l, picked), picked);
-        } else {
+        int[] card = card(l, s);
+        if (card == null) {
             rose(c, b[2] - 25, b[1] + 27, 15);
+        } else if (s.chartPick != null) {
+            read(c, card, Chart.of(s.chartPick), hover);
+        } else if (s.markPick != null) {
+            ChartMarks.mark(c, card, s, Chart.mark(s.markPick), hover, time);
+        } else {
+            ChartMarks.place(c, card, Chart.place(s.placePick), hover);
         }
+        ChartMarks.peek(c, l, s, b, hover);
         if (Chart.isles().isEmpty()) {
             c.centered("Nothing is on the chart yet.", (b[0] + b[2]) / 2, (b[1] + b[3]) / 2 - 24, DeckUi.TEXT, true);
             c.centered("The first to reach an island draws it here for everyone.", (b[0] + b[2]) / 2, (b[1] + b[3]) / 2 - 12, DeckUi.DIM, true);
@@ -550,12 +626,14 @@ public final class ChartView {
         order.sort(Comparator.comparingInt((Isle i) -> ("chart:isle:" + i.id()).equals(hover) || Long.valueOf(i.id()).equals(s.chartPick) ? 0
             : i.mine() ? 1 : !i.owner().isEmpty() ? 2 : 3).thenComparing(i -> -i.radius()));
         List<int[]> taken = new ArrayList<>();
-        if (s.chartPick != null && Chart.of(s.chartPick) != null) {
-            taken.add(card(l, Chart.of(s.chartPick)));
+        int[] card = card(l, s);
+        if (card != null) {
+            taken.add(card);
         }
-        for (int k = 0; k < 3; k++) {
+        for (int k = 0; k < TOOLS.length; k++) {
             taken.add(tool(l, k));
         }
+        taken.add(album(l));
         if (Chart.here) {
             int ax = (int) Math.round(px(l, s, Chart.x));
             int ay = (int) Math.round(py(l, s, Chart.z));
@@ -563,6 +641,7 @@ public final class ChartView {
         }
         taken.addAll(groundBoxes(l, s, Chart.grounds(System.currentTimeMillis())));
         taken.addAll(holdBoxes(l, s));
+        ChartMarks.names(c, l, s, b, taken);
         for (Isle i : order) {
             boolean owned = i.mine() || !i.owner().isEmpty();
             String mark = owned ? Glyph.CROWN + " " : i.side() == IslandSide.MARINE ? Glyph.ANCHOR + " " : i.side() == IslandSide.PIRATE ? Glyph.SKULL + " " : "";
@@ -599,7 +678,7 @@ public final class ChartView {
         seaNames(c, l, s, b, taken);
     }
 
-    private static boolean free(int[] b, List<int[]> taken, int[] box) {
+    static boolean free(int[] b, List<int[]> taken, int[] box) {
         return box[0] > b[0] && box[2] < b[2] && box[1] > b[1] && box[3] < b[3] && taken.stream().noneMatch(t -> crosses(t, box));
     }
 
@@ -723,15 +802,16 @@ public final class ChartView {
     }
 
     /** The card of the island picked. */
-    static void read(UiCanvas c, int[] b, Isle i) {
-        DeckUi.round(c, b[0] - 1, b[1] - 1, b[2] + 1, b[3] + 1, 3, 0xFF07101A);
-        DeckUi.round(c, b[0], b[1], b[2], b[3], 3, 0xF0172537, 0xF0101B29);
+    static void read(UiCanvas c, int[] b, Isle i, String hover) {
         int flag = flag(i);
-        c.fill(b[0] + 3, b[1], b[2] - 3, b[1] + 1, flag == 0 ? DeckUi.BRASS : flag);
+        ChartMarks.frame(c, b, flag == 0 ? DeckUi.BRASS : flag);
+        DeckUi.closeButton(c, ChartMarks.close(b), "chart:close".equals(hover));
+        ChartMarks.lead(c, ChartMarks.button(b, 0, 1), Marks.island(i.id()), hover);
+        int low = b[3] - 23; // the button's
         int x = b[0] + 8;
         int w = b[2] - b[0] - 16;
         int y = b[1] + 8;
-        y = c.wrap(i.name(), x, y, w, flag == 0 ? DeckUi.TEXT : flag, 11, 2);
+        y = c.wrap(i.name(), x, y, w - 12, flag == 0 ? DeckUi.TEXT : flag, 11, 2);
         String whose = i.mine() ? "Your territory" : !i.owner().isEmpty() ? "Owned by " + i.owner() : "Found by " + i.finder();
         c.text(c.fit(whose, w), x, y, DeckUi.DIM, false);
         y += 13;
@@ -753,12 +833,12 @@ public final class ChartView {
         y += 3;
         String[][] goods = {{"Made here", i.made()}, {"Wanted here", i.wanted()}};
         for (String[] g : goods) {
-            if (!i.town() || g[1].isEmpty() || y + 20 > b[3] - 4) {
+            if (!i.town() || g[1].isEmpty() || y + 20 > low) {
                 continue;
             }
             c.text(g[0], x, y, DeckUi.BRASS_DARK, false);
             y += 10;
-            y = c.wrap(g[1], x, y, w, DeckUi.TEXT, 10, Math.max(1, Math.min(2, (b[3] - 4 - y) / 10))) + 3;
+            y = c.wrap(g[1], x, y, w, DeckUi.TEXT, 10, Math.max(1, Math.min(2, (low - y) / 10))) + 3;
         }
     }
 

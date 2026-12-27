@@ -420,6 +420,9 @@ in them, and a townsperson saved from a fight says thank you with a few.
 **Islands.** Every island has a name, shown on the screen as you reach it. The first to set foot on one puts it on the chart for everyone.
 The **Map** tab of the Captain's Log (`P`) is that chart: drag to move, scroll to zoom, and click an island to read who holds it, how many
 people live there, how far it is, and which goods are made or wanted there. Hearts on it show where your family is.
+Right click leaves a mark of your own, with a name and a sign, for your eyes only; **Lead me** on a mark, an island or an ancient place shows
+the way to it, on the chart and in the world. **Finds** opens the album of the old world: a picture of every ancient place you have found, and
+the shape in the mist of every one you have not.
 
 **The seas.** The world is three seas, rings round its middle, each a different colour on the Map. The East Blue is by far the biggest to
 sail across, with more than 250 islands:

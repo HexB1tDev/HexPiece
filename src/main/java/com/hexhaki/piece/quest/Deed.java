@@ -72,6 +72,8 @@ public enum Deed {
     KILL_COATED,
     /** Phase 5: an island set foot on (detail its number, wanted/WantedRules.island). */
     ISLAND,
+    /** A place of the old world found (detail its kind, ruin/Find's key). */
+    RUIN,
     /** A sea sailed into (detail its name, world/Seas.Sea). */
     SEA,
     /** Phase 5: blocks sailed aboard a ship under way (count: the blocks). */

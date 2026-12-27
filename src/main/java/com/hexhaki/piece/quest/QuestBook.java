@@ -152,6 +152,13 @@ public final class QuestBook {
             List.of(Objective.of(Deed.SAIL, 500_000, "Blocks sailed")), Reward.of(100000, 1600).titled("World's Edge"));
         lt("lt_islands_60", "No Blank Spots", "Set foot on sixty different islands.", Category.EXPLORATION,
             List.of(Objective.distinct(Deed.ISLAND, "", 60, "Islands explored")), Reward.of(50000, 1600).titled("Worldwalker"));
+        lt("lt_ruins_5", "Old Stones", "Find five kinds of places the old world left on the islands.", Category.EXPLORATION,
+            List.of(Objective.distinct(Deed.RUIN, "", 5, "Kinds of places found")), Reward.of(3000, 200).titled("Ruin Hunter"));
+        lt("lt_ruins_20", "The World Before", "Find twenty kinds of places the old world left on the islands.", Category.EXPLORATION,
+            List.of(Objective.distinct(Deed.RUIN, "", 20, "Kinds of places found")), Reward.of(24000, 1200).titled("Keeper of Old Stones"));
+        lt("lt_ruins_all", "Everything They Left", "Find every kind of place the old world left on the islands.", Category.EXPLORATION,
+            List.of(Objective.distinct(Deed.RUIN, "", com.hexhaki.piece.ruin.Find.values().length, "Kinds of places found")),
+            Reward.of(100000, 1600).titled("Heir of the Old World"));
         lt("lt_treasure_25", "X Marks the Spot", "Dig up twenty-five buried treasures.", Category.EXPLORATION,
             List.of(Objective.of(Deed.TREASURE, 25, "Treasures dug up")), Reward.of(24000, 1400).titled("Treasure Hunter"));
         lt("lt_fish_1000", "The One That Did Not Get Away", "Reel in a thousand catches.", Category.PROFESSIONS,

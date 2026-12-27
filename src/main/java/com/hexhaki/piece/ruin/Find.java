@@ -110,6 +110,11 @@ public enum Find {
         return this.size != Size.SMALL;
     }
 
+    /** Whether words of the old tongue are cut in it. */
+    public boolean inscribed() {
+        return this == WORDS || this == STONE || this == TABLET;
+    }
+
     /** Its name in a command, and in what is saved. */
     public String key() {
         return this.name().toLowerCase(java.util.Locale.ROOT);

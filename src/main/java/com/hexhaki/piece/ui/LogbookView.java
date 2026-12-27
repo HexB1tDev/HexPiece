@@ -158,6 +158,14 @@ public final class LogbookView {
         public double chartZ = Double.NaN;
         public double chartScale = ChartView.USUAL;
         public Long chartPick;
+        /** The player's mark picked there (its number), or the place of the old world (island/Marks.find); the name being typed for that mark. */
+        public Integer markPick;
+        public String placePick;
+        public boolean naming;
+        public String markTyped = "";
+        /** Whether the album of those places is open over the chart, and which kind is picked in it. */
+        public boolean finds;
+        public com.hexhaki.piece.ruin.Find findPick;
 
         public State(int tab) {
             this.tab = tab;
@@ -453,7 +461,7 @@ public final class LogbookView {
             return BankView.at(l, x, y);
         }
         if (state.tab == MAP) {
-            return ChartView.at(c, l, state, x, y);
+            return state.finds ? FindsView.at(l, state, x, y) : ChartView.at(c, l, state, x, y);
         }
         List<Section> page = data.page(state.tab);
         List<Row> rows = rows(page);
@@ -506,7 +514,11 @@ public final class LogbookView {
         } else if (state.tab == BANK) {
             BankView.draw(c, l, state, hover);
         } else if (state.tab == MAP) {
-            ChartView.draw(c, l, state, hover, time);
+            if (state.finds) {
+                FindsView.draw(c, l, state, hover);
+            } else {
+                ChartView.draw(c, l, state, hover, time);
+            }
         } else {
             page(c, l, data, state, hover, time);
         }
@@ -603,7 +615,7 @@ public final class LogbookView {
             return BankView.hint(state, hover);
         }
         if (state.tab == MAP) {
-            return ChartView.hint(state, hover);
+            return state.finds ? FindsView.hint(hover) : ChartView.hint(state, hover);
         }
         if (state.tab == OVERVIEW) {
             return "";

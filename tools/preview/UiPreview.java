@@ -1287,6 +1287,7 @@ public class UiPreview {
         com.hexhaki.piece.island.Chart.warlords(lords, System.currentTimeMillis());
         com.hexhaki.piece.island.Chart.grounds(java.util.List.of(new com.hexhaki.piece.network.S2CGrounds.Mark(false, isles.get(9).x() - 1300, isles.get(9).z() + 900, 170, 9300),
             new com.hexhaki.piece.network.S2CGrounds.Mark(true, isles.get(9).x() + 60, isles.get(9).z() - 90, 80, 4100)), System.currentTimeMillis());
+        finds(dir, isles);
         for (Object[] shot : shots) {
             com.hexhaki.piece.island.Chart.set((Boolean) shot[6] ? isles : java.util.List.of(), true);
             com.hexhaki.piece.island.Chart.here = true;
@@ -2046,6 +2047,69 @@ public class UiPreview {
         }
     }
 
+    /** The chart with the old world's places found and marks of the player's own, each card, and the album over it. */
+    static void finds(String dir, java.util.List<com.hexhaki.piece.island.Isle> isles) throws Exception {
+        java.util.Random r = new java.util.Random(4);
+        java.util.List<com.hexhaki.piece.island.Chart.Place> places = new java.util.ArrayList<>();
+        com.hexhaki.piece.ruin.Find[] all = com.hexhaki.piece.ruin.Find.values();
+        com.hexhaki.piece.island.Isle home = isles.get(9);
+        for (int k = 0; k < 26; k++) {
+            com.hexhaki.piece.island.Isle i = isles.get(k < 9 ? 9 : r.nextInt(isles.size()));
+            double a = r.nextDouble() * 6.28;
+            double d = com.hexhaki.piece.world.IslandField.coast(i.shape(), a) * (0.25 + 0.6 * r.nextDouble());
+            places.add(new com.hexhaki.piece.island.Chart.Place(k == 0 ? com.hexhaki.piece.ruin.Find.SKULL : k == 1 ? com.hexhaki.piece.ruin.Find.STONE : all[r.nextInt(all.length)],
+                (int) (i.x() + Math.cos(a) * d), 70, (int) (i.z() + Math.sin(a) * d), i.id()));
+        }
+        com.hexhaki.piece.island.Chart.places(places, true);
+        java.util.List<com.hexhaki.piece.island.Marks.Mark> marks = java.util.List.of(new com.hexhaki.piece.island.Marks.Mark(1, home.x() - 90, home.z() + 60, 1, "Chest under the arch"),
+            new com.hexhaki.piece.island.Marks.Mark(2, home.x() + 130, home.z() + 190, 5, ""), new com.hexhaki.piece.island.Marks.Mark(3, isles.get(10).x(), isles.get(10).z(), 8, "Sealed door, sun key"),
+            new com.hexhaki.piece.island.Marks.Mark(4, home.x() - 900, home.z() - 300, 2, "Kraken got me here"));
+        String skull = places.get(0).target();
+        Object[][] shots = {{"finds-chart", 13.0, "chart:sea", 640, 360, "", "m3"}, {"finds-near", 2.6, "", 640, 360, "", "m1"}, {"finds-peek", 6.0, "chart:place:" + skull, 640, 360, "", ""},
+            {"finds-place", 6.0, "chart:follow", 640, 360, "place", ""}, {"finds-mark", 6.0, "chart:sign:3", 640, 360, "mark", "m1"}, {"finds-name", 6.0, "", 427, 240, "name", ""},
+            {"finds-small", 6.0, "", 427, 240, "place", skull}, {"finds-isle", 9.0, "", 427, 240, "isle", ""}, {"album", 9.0, "finds:pick:temple", 640, 360, "album", ""},
+            {"album-none", 9.0, "", 640, 360, "album-none", ""}, {"album-small", 9.0, "", 427, 240, "album", ""}, {"album-large", 9.0, "", 960, 540, "album", ""}};
+        for (Object[] shot : shots) {
+            com.hexhaki.piece.island.Chart.set(isles, true);
+            com.hexhaki.piece.island.Chart.here = true;
+            com.hexhaki.piece.island.Chart.x = home.x() + 220;
+            com.hexhaki.piece.island.Chart.z = home.z() + 260;
+            com.hexhaki.piece.island.Chart.yaw = 145.0F;
+            com.hexhaki.piece.island.Chart.marks(marks, (String) shot[6]);
+            LogbookView.State state = new LogbookView.State(LogbookView.MAP);
+            state.chartScale = (Double) shot[1];
+            state.chartX = home.x() + 60;
+            state.chartZ = home.z() + 60;
+            String how = (String) shot[5];
+            state.placePick = how.equals("place") ? skull : null;
+            state.markPick = how.equals("mark") ? (Integer) 1 : how.equals("name") ? (Integer) 2 : null;
+            state.naming = how.equals("name");
+            state.markTyped = "Where she waits";
+            state.chartPick = how.equals("isle") ? (Long) home.id() : null;
+            state.finds = how.startsWith("album");
+            state.findPick = how.equals("album-none") ? com.hexhaki.piece.ruin.Find.LAUGH : com.hexhaki.piece.ruin.Find.SKULL;
+            int w = (Integer) shot[3];
+            int h = (Integer) shot[4];
+            LogbookView.Layout layout = LogbookView.Layout.of(w, h, LogbookView.MAP);
+            save(dir, (String) shot[0], w, h, c -> LogbookView.draw(c, layout, LogbookView.sample(0, false), state, (String) shot[2], 7.2));
+        }
+        com.hexhaki.piece.island.Chart.marks(java.util.List.of(), "");
+        com.hexhaki.piece.island.Chart.places(java.util.List.of(), true);
+        com.hexhaki.piece.island.Chart.Goal to = new com.hexhaki.piece.island.Chart.Goal("Skull Mountain", com.hexhaki.piece.chat.Glyph.STAR, 0xFFF0CF7E, 0, 0, 0);
+        double[][] ways = {{0.05, 0.1, 1}, {0.55, 0.3, 1}, {1.7, 0.1, 1}, {-0.4, 0.0, -1}};
+        for (int k = 0; k < ways.length; k++) {
+            double[] at = ways[k];
+            int far = k == 1 ? 12_840 : 640;
+            save(dir, "guide-" + k, 427, 240, c -> {
+                c.gradient(0, 0, 427, 130, 0xFF86B4E0, 0xFFBFD8EA);
+                c.gradient(0, 130, 427, 240, 0xFF3A7AA8, 0xFF245A84);
+                c.fill(210, 120, 217, 121, 0xC0FFFFFF);
+                c.fill(213, 117, 214, 124, 0xC0FFFFFF);
+                com.hexhaki.piece.ui.GuideView.draw(c, 427, 240, to, far, at, 0.4);
+            });
+        }
+    }
+
     /** The alerts at moments of their life over a bright sea, and the XP line over the health bar. */
     static void alerts(String dir) throws Exception {
         com.hexhaki.piece.ui.AlertView.Alert level = new com.hexhaki.piece.ui.AlertView.Alert(com.hexhaki.piece.ui.AlertView.Kind.LEVEL, "",
@@ -2056,6 +2120,8 @@ public class UiPreview {
             {"alert-level-e", level, 3.1}, {"alert-island", isle, 1.2},
             {"alert-sea", new com.hexhaki.piece.ui.AlertView.Alert(com.hexhaki.piece.ui.AlertView.Kind.SEA, "ENTERING", "New World",
                 "Only the strongest survive here", "Level 250 or higher advised"), 1.2},
+            {"alert-find", new com.hexhaki.piece.ui.AlertView.Alert(com.hexhaki.piece.ui.AlertView.Kind.ISLAND, "DISCOVERED",
+                com.hexhaki.piece.ruin.Find.TEMPLE.label, com.hexhaki.piece.ruin.Find.TEMPLE.said, "Windmill Island"), 1.6},
             {"alert-legend", new com.hexhaki.piece.ui.AlertView.Alert(com.hexhaki.piece.ui.AlertView.Kind.LEGEND, "", "Kraken sighted",
                 "640 blocks north-east", "On the map for 10 minutes"), 1.2}};
         for (Object[] shot : shots) {

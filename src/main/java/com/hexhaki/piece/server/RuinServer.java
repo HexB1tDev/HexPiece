@@ -12,8 +12,10 @@ package com.hexhaki.piece.server;
 
 import com.hexhaki.piece.Guard;
 import com.hexhaki.piece.boss.BossGuard;
+import com.hexhaki.piece.island.Chart;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CAlert;
+import com.hexhaki.piece.network.S2CFinds;
 import com.hexhaki.piece.ruin.Bed;
 import com.hexhaki.piece.ruin.Carving;
 import com.hexhaki.piece.ruin.Find;
@@ -62,6 +64,7 @@ import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.AABB;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -791,8 +794,57 @@ public final class RuinServer {
                 continue;
             }
             saved.m_77762_();
-            PieceNetwork.sendTo(player, S2CAlert.of(AlertView.Kind.ISLAND, "DISCOVERED", s.find.label, s.find.said, IslandServer.name(level, island)));
+            Set<String> kinds = kinds(saved, player);
+            PieceNetwork.sendTo(player, new S2CFinds(false, List.of(place(island, s))));
+            PieceNetwork.sendTo(player, S2CAlert.of(AlertView.Kind.ISLAND, "DISCOVERED", s.find.label, s.find.said,
+                IslandServer.name(level, island) + "  -  " + kinds.size() + " of " + Find.values().length + " kinds"));
+            Quests.post(player, com.hexhaki.piece.quest.Deed.RUIN, s.find.key(), 1);
             return;
+        }
+    }
+
+    private static Chart.Place place(long island, OldWorld.Site s) {
+        return new Chart.Place(s.find, (int) Math.floor(s.midX()), s.y, (int) Math.floor(s.midZ()), island);
+    }
+
+    /** The kinds {@code player} has found, wherever. */
+    private static Set<String> kinds(Saved saved, ServerPlayer player) {
+        Set<String> kinds = new LinkedHashSet<>();
+        for (String one : saved.found.getOrDefault(player.m_20148_(), Set.of())) {
+            kinds.add(one.substring(one.indexOf(' ') + 1));
+        }
+        return kinds;
+    }
+
+    /** At a login: every find the player has made, for their chart, and the kinds of them for the quests that ask for those. */
+    @SubscribeEvent
+    public static void findsLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        Saved saved = saved(player.m_284548_());
+        List<Chart.Place> all = new ArrayList<>();
+        for (String one : saved.found.getOrDefault(player.m_20148_(), Set.of())) {
+            int cut = one.indexOf(' ');
+            Find find = Find.of(one.substring(cut + 1));
+            long island = number(one.substring(0, Math.max(0, cut)));
+            for (OldWorld.Site s : saved.islands.getOrDefault(island, List.of())) {
+                if (s.find == find && s.state == OldWorld.STANDS) {
+                    all.add(place(island, s));
+                }
+            }
+        }
+        PieceNetwork.sendTo(player, new S2CFinds(true, all));
+        for (String kind : kinds(saved, player)) {
+            Quests.post(player, com.hexhaki.piece.quest.Deed.RUIN, kind, 1);
+        }
+    }
+
+    private static long number(String text) {
+        try {
+            return Long.parseLong(text);
+        } catch (NumberFormatException other) {
+            return Long.MIN_VALUE;
         }
     }
 

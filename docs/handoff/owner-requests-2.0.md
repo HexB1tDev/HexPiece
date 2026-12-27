@@ -44,3 +44,8 @@ Done:
   puts them up (3 ms a tick at most, the rest on a thread of its own; new land at once, explored land only where untouched; ground that is somebody's is left and
   other ground looked for), fills the chests, names a find to whoever finds it, keeps who found what (for the page of finds, next). /hp find. Tests: RuinTests
   (names and states against verify/block-states.txt, nothing hangs in the air, every chest is walked to, where they stand). Pictures: tools/dev/ruins.sh.
+- 5, the first half (2.0.7): the chart is the player's own. island/Marks (what a mark is), server/MarkServer (kept with the world), ui/ChartMarks and ui/ChartPress (on the
+  Map page: right click, the pin, the card, "Lead me"), ui/GuideView with client/island/GuideHud (the sign in the world), ui/FindsView (the album; its two sheets of pictures
+  are drawn by tools/dev/album.sh from the code that builds the finds: run it again whenever ruin/Find changes). A find is on the chart as soon as it is found (S2CFinds);
+  stones with words cut in them (Find.inscribed) have their own sign, and a vault's sealed door is to be marked the same way. Quests lt_ruins_5, _20, _all (Deed.RUIN).
+  Tests: ui/ChartMarkTests.

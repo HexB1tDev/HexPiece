@@ -114,6 +114,7 @@ public final class LogbookScreen extends Screen {
     }
 
     private void tab(int tab) {
+        this.told(com.hexhaki.piece.ui.ChartPress.left(this.state));
         this.state.tab = (tab + LogbookView.TABS.length) % LogbookView.TABS.length;
         this.state.scroll = 0;
         this.state.picked = this.state.tab == LogbookView.OVERVIEW ? -1 : 0;
@@ -201,6 +202,22 @@ public final class LogbookScreen extends Screen {
         return super.m_6348_(mouseX, mouseY, button);
     }
 
+    /** What presses on the chart ask of the server (server/MarkServer). */
+    private void told(List<com.hexhaki.piece.ui.ChartPress> presses) {
+        if (Minecraft.m_91087_().f_91074_ == null) {
+            return; // the world is gone: there is nobody to tell
+        }
+        for (com.hexhaki.piece.ui.ChartPress p : presses) {
+            PieceNetwork.toServer(new com.hexhaki.piece.network.C2SMark(p.op(), p.mark()));
+        }
+    }
+
+    /** The log closed, however: a mark's name half typed is kept. */
+    @Override
+    public void m_7861_() {
+        this.told(com.hexhaki.piece.ui.ChartPress.left(this.state));
+    }
+
     /** How often the open Crew page asks for a fresh copy (ms). */
     static final long CREW_EVERY_MS = 2000L;
 
@@ -237,13 +254,22 @@ public final class LogbookScreen extends Screen {
 
     @Override
     public boolean m_6375_(double mouseX, double mouseY, int button) {
-        if (button != 0) {
+        if (button != 0 && (button != 1 || this.state.tab != LogbookView.MAP || this.state.finds)) {
             return false;
         }
         Minecraft minecraft = Minecraft.m_91087_();
         GuiCanvas canvas = new GuiCanvas(null, minecraft.f_91062_, null);
         LogbookView.Data data = this.data();
         String at = LogbookView.at(canvas, this.layout(), data, this.state, mouseX, mouseY);
+        if (button == 1) {
+            // a mark of the player's own where the other button is pressed: on the sea, an island, anything drawn there but a mark
+            if (at == null || !com.hexhaki.piece.ui.ChartPress.open(at)) {
+                return false;
+            }
+            this.told(com.hexhaki.piece.ui.ChartPress.mark(this.layout(), this.state, mouseX, mouseY));
+            click();
+            return true;
+        }
         if (at == null) {
             return false;
         }
@@ -315,12 +341,19 @@ public final class LogbookScreen extends Screen {
             PieceNetwork.toServer(new C2SProgress(C2SProgress.FOCUS, Integer.parseInt(at.substring(5)), 0));
             this.stale();
         } else if (at.startsWith("chart:")) {
+            this.told(com.hexhaki.piece.ui.ChartPress.on(this.layout(), this.state, at));
             if (at.equals("chart:sea")) {
-                this.dragging = true; // the sea itself: held, it is drawn along (and an island picked is let go)
-                this.state.chartPick = null;
+                this.dragging = true; // the sea itself: held, it is drawn along (and what was picked is let go)
                 return true;
             }
-            com.hexhaki.piece.ui.ChartView.click(this.layout(), this.state, at);
+            if (at.equals("chart:card")) {
+                return true;
+            }
+        } else if (at.startsWith("finds:")) {
+            if (at.equals("finds:page")) {
+                return true;
+            }
+            com.hexhaki.piece.ui.FindsView.click(this.state, at);
         } else if (at.startsWith("amount:")) {
             this.state.amount = Integer.parseInt(at.substring(7)); // the Bank page's: how much a press moves
         } else if (at.equals("deposit") || at.equals("withdraw") || at.equals("hand")) {
@@ -361,6 +394,10 @@ public final class LogbookScreen extends Screen {
     public boolean m_6050_(double mouseX, double mouseY, double delta) {
         if (this.state.tab == LogbookView.OVERVIEW || this.state.tab == LogbookView.HAKI || this.state.tab == LogbookView.BANK || delta == 0) {
             return false; // the Masteries, the Haki and the Bank stand whole on their pages
+        }
+        if (this.state.tab == LogbookView.MAP && this.state.finds) {
+            this.state.scroll = Math.max(0, Math.min(com.hexhaki.piece.ui.FindsView.maxScroll(this.layout()), this.state.scroll - (int) Math.signum(delta)));
+            return true;
         }
         if (this.state.tab == LogbookView.MAP) {
             com.hexhaki.piece.ui.ChartView.zoom(this.layout(), this.state, mouseX, mouseY, Math.signum(delta));
@@ -404,11 +441,24 @@ public final class LogbookScreen extends Screen {
         if (this.state.tab == LogbookView.CREW && CrewView.typed(this.data().crew(), this.state, codePoint)) {
             return true;
         }
-        return false;
+        return this.state.tab == LogbookView.MAP && com.hexhaki.piece.ui.ChartPress.typed(this.state, codePoint);
     }
 
     @Override
     public boolean m_7933_(int keyCode, int scanCode, int modifiers) {
+        if (this.state.tab == LogbookView.MAP && this.state.naming && keyCode != 258) {
+            this.told(com.hexhaki.piece.ui.ChartPress.key(this.state, keyCode)); // every key is the name's while one is typed
+            return true;
+        }
+        if (this.state.tab == LogbookView.MAP && this.state.finds && (keyCode == 256 || keyCode >= 262 && keyCode <= 265)) {
+            if (keyCode == 256) {
+                this.state.finds = false; // back to the map first
+            } else {
+                int down = com.hexhaki.piece.ui.FindsView.down(this.layout());
+                com.hexhaki.piece.ui.FindsView.step(this.layout(), this.state, keyCode == 262 ? 1 : keyCode == 263 ? -1 : keyCode == 264 ? down : -down);
+            }
+            return true;
+        }
         if (this.state.tab == LogbookView.CREW) {
             CrewView.Data crew = this.data().crew();
             CrewView.Send send = CrewView.key(crew, this.state, keyCode);
