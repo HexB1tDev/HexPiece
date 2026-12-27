@@ -481,6 +481,8 @@ Ships are never sold: they are built. Each part is made at a crafting table, and
 - **Guns go where the captain wants them**, on every ship: with a gun's kit in hand it shows where it would stand, green where it fits, red with
   the reason where it does not. Any open deck will do, never under a roof or a stair. **Shift and the wheel** turn it, a right-click sets it.
   Sneak at a gun with empty hands: a right-click takes it up as its kit again, Shift and the wheel turn it where it stands.
+- **Every sail has a colour of its own**: **Style**, then **Sails**, in the ship's menu lists each sail she carries. Any of them takes any
+  colour at all, or all of them the same one, with the captain's emblem on it or without.
 - **Every door frame takes a door**, on every ship: oak, navy with a porthole, shoji or rosewood, from the shipwright's Furniture page or the
   crafting table. It fits its frame, one leaf or two. A right-click opens it, away from you, and shuts it; spouses, children and crew open
   the doors on their way and shut them behind them. Sneak and right-click with an empty hand to take one down.

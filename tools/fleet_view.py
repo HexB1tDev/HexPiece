@@ -20,6 +20,7 @@ Usage: python3 tools/fleet_view.py OUT.png SHIP [seconds way sail anchor rudder 
        [--fit=all|socket,socket] [--rig=topsail] [--options=slot=choice;..] (5.0.4: from the built jar's merged geo; bare by default)
        [--atlas=painted.png] (5.0.5: her texture painted, as UiPreview "shipyard" writes it) [--fine=4] (5.1.7: sails and flags textured)
        [--backs=sail_leather.png [--backtiles=x0,y0,x1,y1;..]] (with --fine: a flagship's banner sails' backs in leather, fleet/SailBacks)
+       [--sails=OUT] (with --fine: her coloured sails, from tools/preview/SailShots' OUT.png and OUT.txt)
        [--furniture=showroom|place=piece,..|piece@x,y,z[,turn],..] (5.1.6, 5.2.4: her furniture on her grid; --still=1: not moved by
        her hull's sway, as before 5.2.4) [--aim=piece@ex,ey,ez,lx,ly,lz[,turn]] (5.2.5: the hand's placing squares and ghost, held
        from that eye along that look, as client/fleet/FurnitureAim draws them) [--cuty=Y] [--cutx=X] [--cutsx=X] [--cutz=Z] (cutaways) [--centre=x,y,z --span=S]
@@ -306,10 +307,22 @@ def textured(pts, idx, uv, tex, step, normal, out):
             out.append((quad, colour, normal))
 
 
-def triangles(geo, tex, pose, hidden=(), fine=0, backs=None):
+def sail_sheet(path):
+    """What her coloured sails are drawn from (fleet/SailPaint), as tools/preview/SailShots writes it: each bone's cell and tile, how many
+    cells, the sheet (None where no sail is coloured)."""
+    with open(path + ".txt") as f:
+        lines = f.read().split("\n")
+    if lines[0] == "0":
+        return None
+    cells = {p[0]: [int(x) for x in p[1:]] for p in (line.split() for line in lines[1:] if line)}
+    return cells, int(lines[0]), np.asarray(Image.open(path + ".png").convert("RGBA")).astype(np.float32) / 255.0
+
+
+def triangles(geo, tex, pose, hidden=(), fine=0, backs=None, sails=None):
     """Every face of every cube in her frame (blocks): [(4 corners, colour, normal)]. {@code backs} (--backs=leather.png, with
     --fine): a flagship's banner sails' backs (fleet/SailBacks: a sail's south face whose uv lies in a flag tile) drawn in that
-    leather, the face's place in its tile its place on the leather, as client/fleet/LitGeo draws them."""
+    leather, the face's place in its tile its place on the leather, as client/fleet/LitGeo draws them. {@code sails} ({@link sail_sheet},
+    with --fine): her coloured sails' faces and their cloth's edges drawn from their sheet, as LitGeo draws them."""
     bones = {b["name"]: b for b in geo["bones"]}
     mats = {}
 
@@ -355,6 +368,13 @@ def triangles(geo, tex, pose, hidden=(), fine=0, backs=None):
                 cm = tr(*cp) @ rz(np.radians(r[2])) @ ry(np.radians(-r[1])) @ rx(np.radians(-r[0])) @ tr(*-cp)
             full = m @ cm
             pts = (full @ np.c_[corners, np.ones(8)].T).T[:, :3]
+            sewn = sails[0].get(name) if fine and sails is not None else None
+
+            def of_sail(uv):
+                cu, cv = uv["uv"][0] + uv["uv_size"][0] / 2.0, uv["uv"][1] + uv["uv_size"][1] / 2.0
+                return sewn[1] <= cu <= sewn[3] and sewn[2] <= cv <= sewn[4]
+
+            cloth = sewn is not None and isinstance(c["uv"], dict) and any(of_sail(f) for f in c["uv"].values())
             for face, (idx, n) in FACES.items():
                 uv = c["uv"].get(face) if isinstance(c["uv"], dict) else None
                 if uv is None:
@@ -374,6 +394,16 @@ def triangles(geo, tex, pose, hidden=(), fine=0, backs=None):
                                 "uv_size": [uv["uv_size"][0] * ku, uv["uv_size"][1] * kv]}
                         textured(pts, BAKED[face], laid, leather, fine * ku, normal / ln, out)
                         continue
+                if cloth:
+                    sheet = sails[2]
+                    ku, kv = 256.0 / (sewn[3] - sewn[1]), 256.0 / (sewn[4] - sewn[2])
+                    if of_sail(uv):
+                        laid = {"uv": [sewn[0] * 256 + (uv["uv"][0] - sewn[1]) * ku, (uv["uv"][1] - sewn[2]) * kv],
+                                "uv_size": [uv["uv_size"][0] * ku, uv["uv_size"][1] * kv]}
+                        textured(pts, BAKED[face], laid, sheet, fine, normal / ln, out)
+                    else:
+                        out.append((pts[list(idx)], mean_colour(sheet, (sewn[0] * 256 + 100, 258), (4, 4)), normal / ln))
+                    continue
                 if fine and name.startswith(("sail", "flag")):
                     textured(pts, BAKED[face], uv, tex, fine, normal / ln, out)
                     continue
@@ -541,7 +571,7 @@ def main():
     if "backs" in opts:  # the flagships' leather sail backs (fleet/SailBacks), over her flag tiles (default: her atlas's lower half)
         tiles = [tuple(int(x) for x in tl.split(",")) for tl in opts.get("backtiles", "0,256,256,512;256,256,512,512").split(";")]
         backs = (np.asarray(Image.open(opts["backs"]).convert("RGBA")).astype(np.float32) / 255.0, tiles)
-    faces = triangles(geo, tex, bones, hidden, float(opts.get("fine", "0")), backs)
+    faces = triangles(geo, tex, bones, hidden, float(opts.get("fine", "0")), backs, sail_sheet(opts["sails"]) if "sails" in opts else None)
     # 5.1.6: cutaways to see into her rooms: her own faces above --cuty (blocks) or wholly to port of --cutx left out
     if "cuty" in opts:
         faces = [f for f in faces if f[0][:, 1].min() < float(opts["cuty"])]

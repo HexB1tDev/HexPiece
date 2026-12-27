@@ -612,6 +612,23 @@ public final class ShipTypes {
                     m.get("where") instanceof String w ? w : "", List.copyOf(rects)));
             }
         }
+        if (root.get("sails") instanceof List<?> sails) {
+            List<ShipType.Sail> all = new ArrayList<>();
+            for (Object o : sails) {
+                Map<String, Object> m = obj(o, id + ".sail");
+                List<String> on = new ArrayList<>();
+                for (Object r : list(m.get("rigs"), id + " sail rigs")) {
+                    on.add(str(r, "sail rig"));
+                }
+                int mast = (int) num(m.get("mast"), "sail mast");
+                int level = all.isEmpty() || all.get(all.size() - 1).mast() != mast ? 0 : all.get(all.size() - 1).level() + 1;
+                List<?> q = list(m.get("box"), id + " sail box");
+                double[] box = {num(q.get(0), "x0"), num(q.get(1), "y0"), num(q.get(2), "x1"), num(q.get(3), "y1")};
+                all.add(new ShipType.Sail(str(m.get("bone"), "sail bone"), str(m.get("name"), "sail name"), rect(m.get("tile"), id + ".sail"),
+                    List.copyOf(on), mast, level, box));
+            }
+            t.sails = List.copyOf(all);
+        }
         if (root.get("option_bones") instanceof Map<?, ?> ob) {
             for (Map.Entry<String, Object> e : obj(ob, id + ".option_bones").entrySet()) {
                 Map<String, List<String>> choices = new LinkedHashMap<>();
@@ -754,6 +771,7 @@ public final class ShipTypes {
         t.shell = bare.shell;
         t.optionBones.putAll(bare.optionBones);
         t.paintGroups.addAll(bare.paintGroups);
+        t.sails = bare.sails;
         t.pivots.putAll(bare.pivots);
         t.parents.putAll(bare.parents);
         if (!moved.isEmpty()) {

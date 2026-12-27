@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "1.9.7"
+VERSION = "1.9.8"
 # What a release of this version is called after its number (its GitHub releases' titles; "" for none): "HexPiece 1.0.0 Experimental".
 STAGE = "Experimental"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
@@ -1410,6 +1410,7 @@ def fleet_assets():
                 "outfit_bones": outfit_bones, "option_bones": option_bones,
                 "paint_groups": paint_groups(json.loads(painted), orchard_fleet.PAINT if design else {}), "liveries": liveries})
             definition.update(look_tiles(json.loads(merged)))
+            definition["sails"] = sail_list({r["id"]: json.loads(rig_models[r["id"]][1]) for r in rigs})
             if sail_cloth:
                 definition["sail_cloth"] = sail_cloth
             if place["upgrade_to"]:
@@ -1503,6 +1504,7 @@ def deck_grid(ship, geo, definition, name=None):
     name = name or ship
     told = json.loads(definition)
     told["outfit_slots"] = []
+    told.pop("sails", None)  # (what her sails are called has no bearing on her floors)
     definition = json.dumps(told, sort_keys=True).encode()
     key = hashlib.sha256(geo + b"\0" + definition + b"\0" + (ROOT / "tools" / "deck_grid.py").read_bytes()).hexdigest()[:24]
     cache = BUILD / "deck-grid-cache" / f"{name}-{key}.json"
@@ -1548,6 +1550,58 @@ def look_tiles(geo):
         out["flag_tiles"] = tiles
     if plate:
         out["name_plate"] = [0, 240, 96, 256]
+    return out
+
+
+SAIL_WORDS = {1: [("Mainsail", "Topsail")], 2: [("Foresail", "Fore topsail"), ("Mainsail", "Main topsail")],
+              3: [("Foresail", "Fore topsail"), ("Mainsail", "Main topsail"), ("Mizzen sail", "Mizzen topsail")]}
+
+
+def sail_list(rigs):
+    """Every sail of a ship a captain can colour by itself (fleet/SailPaint), from her rigs' models ({@code rigs}: each rig's id to its
+    geo): its bone, its name (by its mast, counted from the bow, and its place on it, from the deck up), the tile of her atlas its cloth
+    is drawn from, the rigs that carry it, its mast and its outline seen from ahead (x0, y0, x1, y1: blocks across her and above the
+    water). The starters' jib is left out: it is never drawn (fleet/ShipPose.GONE)."""
+    found = {}
+    for rig, geo in rigs.items():
+        for bone in geo["minecraft:geometry"][0]["bones"]:
+            name = bone["name"]
+            if not name.startswith("sail_") or name == "sail_jib" or not bone.get("cubes"):
+                continue
+            tiles, box = {}, [1e9, 1e9, -1e9, -1e9]
+            for cube in bone["cubes"]:
+                for face in cube["uv"].values():
+                    (u, v), (du, dv) = face["uv"], face["uv_size"]
+                    x0, y0 = min(u, u + du), min(v, v + dv)
+                    size = 256 if y0 >= 256 else 64
+                    tile = (int(x0 // size) * size, int(y0 // size) * size, size)
+                    # (the sails' own tiles first; a sail that uses neither is drawn from the swatch most of it shows)
+                    tiles[tile] = tiles.get(tile, 0.0) + abs(du * dv) * (1e6 if size == 256 else 1.0)
+            (x, y, size) = max(tiles, key=lambda t: (tiles[t], t))
+            for cube in bone["cubes"]:
+                if any(x <= min(f["uv"][0], f["uv"][0] + f["uv_size"][0]) < x + size and y <= min(f["uv"][1], f["uv"][1] + f["uv_size"][1]) < y + size
+                       for f in cube["uv"].values()):
+                    (ox, oy, oz), (sx, sy, sz) = cube["origin"], cube["size"]
+                    # (a sail set fore and aft shows its length)
+                    a, b = (ox, ox + sx) if sx >= sz else (oz, oz + sz)
+                    box = [min(box[0], a), min(box[1], oy), max(box[2], b), max(box[3], oy + sy)]
+            sail = found.setdefault(name, {"bone": name, "tile": [x, y, x + size, y + size], "rigs": [], "at": bone["pivot"][2],
+                                           "mast": bone["parent"], "box": [round(k / 16.0, 3) for k in box]})
+            sail["rigs"].append(rig)
+            if sail["tile"] != [x, y, x + size, y + size]:
+                raise RuntimeError(f"sail {name}: her rigs draw it from different tiles")
+    masts = {}
+    for sail in found.values():
+        masts.setdefault(sail["mast"], []).append(sail)
+    order = sorted(masts, key=lambda m: min(s["at"] for s in masts[m]))
+    words = SAIL_WORDS[len(order)]
+    out = []
+    for i, mast in enumerate(order):
+        on = sorted(masts[mast], key=lambda s: s["box"][1] + s["box"][3])
+        if len(on) > len(words[i]):
+            raise RuntimeError(f"{mast}: {len(on)} sails, names for {len(words[i])}")
+        for k, sail in enumerate(on):
+            out.append({"bone": sail["bone"], "name": words[i][k], "tile": sail["tile"], "rigs": sail["rigs"], "mast": i, "box": sail["box"]})
     return out
 
 

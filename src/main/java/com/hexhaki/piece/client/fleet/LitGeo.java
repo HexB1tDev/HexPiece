@@ -14,6 +14,7 @@ import com.hexhaki.piece.client.fx.Shaders;
 import com.hexhaki.piece.fleet.FaceCull;
 import com.hexhaki.piece.fleet.LightCover;
 import com.hexhaki.piece.fleet.SailBacks;
+import com.hexhaki.piece.fleet.SailPaint;
 import com.hexhaki.piece.fleet.ShipLight;
 import com.hexhaki.piece.fleet.ShipPose;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -96,6 +97,9 @@ class LitGeo<T extends GeoAnimatable> extends GeoObjectRenderer<T> {
         double y;
         double z;
         double radius;
+        /** The tile its faces were last looked for in ({@link LitGeo#cloth}), and whether one of them is of it. */
+        int[] tile;
+        boolean cloth;
     }
 
     /** A bone's cubes, in a ball about them all. */
@@ -216,6 +220,7 @@ class LitGeo<T extends GeoAnimatable> extends GeoObjectRenderer<T> {
             blue *= this.tint[2];
             alpha *= this.tint[3];
         }
+        this.sail = this.sails == null ? null : this.sails.cells().get(bone.getName());
         Cubes cubes = this.bones.get(bone);
         if (cubes == null) {
             if (this.bones.size() > MOST_BONES) {
@@ -243,6 +248,7 @@ class LitGeo<T extends GeoAnimatable> extends GeoObjectRenderer<T> {
             if (this.culls && this.cull.hides(cube.x, cube.y, cube.z, cube.radius)) {
                 continue;
             }
+            this.edges = this.sail != null && this.cloth(cube);
             if (cube.odd != null) {
                 pose.m_85836_();
                 this.renderCube(pose, cube.odd, buffer, packedLight, packedOverlay, red, green, blue, alpha);
@@ -441,25 +447,123 @@ class LitGeo<T extends GeoAnimatable> extends GeoObjectRenderer<T> {
         return a * a;
     }
 
-    /** A leather face's vertex as kept: position, colour, the leather's u and v, overlay and light (their bits), normal. */
-    static final int BACK_FLOATS = 14;
+    /**
+     * Faces kept aside while her model is drawn, for they are of another texture than hers, and put down after it: a vertex is its
+     * position, its colour, its u and v in that texture, its overlay and light (their bits) and its normal.
+     */
+    static final class Kept {
+        static final int FLOATS = 14;
+        private float[] all = new float[FLOATS * 256];
+        private int count;
+
+        void clear() {
+            this.count = 0;
+        }
+
+        void add(float x, float y, float z, float red, float green, float blue, float alpha, float u, float v, int overlay, int light, float nx,
+                 float ny, float nz) {
+            int o = this.count * FLOATS;
+            if (o + FLOATS > this.all.length) {
+                this.all = java.util.Arrays.copyOf(this.all, this.all.length * 2);
+            }
+            float[] f = this.all;
+            f[o] = x;
+            f[o + 1] = y;
+            f[o + 2] = z;
+            f[o + 3] = red;
+            f[o + 4] = green;
+            f[o + 5] = blue;
+            f[o + 6] = alpha;
+            f[o + 7] = u;
+            f[o + 8] = v;
+            f[o + 9] = Float.intBitsToFloat(overlay);
+            f[o + 10] = Float.intBitsToFloat(light);
+            f[o + 11] = nx;
+            f[o + 12] = ny;
+            f[o + 13] = nz;
+            this.count++;
+        }
+
+        /** All of them put down in {@code texture}; none kept after. */
+        void put(MultiBufferSource buffers, ResourceLocation texture) {
+            int n = this.count;
+            this.count = 0;
+            if (n == 0) {
+                return;
+            }
+            VertexConsumer out = buffers.m_6299_(RenderType.m_110458_(texture));
+            float[] f = this.all;
+            for (int i = 0; i < n; i++) {
+                int o = i * FLOATS;
+                out.m_5954_(f[o], f[o + 1], f[o + 2], f[o + 3], f[o + 4], f[o + 5], f[o + 6], f[o + 7], f[o + 8], Float.floatToRawIntBits(f[o + 9]),
+                    Float.floatToRawIntBits(f[o + 10]), f[o + 11], f[o + 12], f[o + 13]);
+            }
+        }
+    }
+
     /** The flag tiles of the ship drawn now (fleet/SailBacks) and her atlas's size, or none (null): no face is backed. */
     private List<int[]> backTiles;
     private float atlasW;
     private float atlasH;
     /** The flag tile of the face being drawn if it is a backed one, else -1. */
     private int backTile = -1;
-    /** The backed faces' vertices kept while her model is drawn, put down after it ({@link #putBacks}): another texture. */
-    private float[] backs = new float[BACK_FLOATS * 256];
-    private int backCount;
+    /** The backed faces, put down in leather after her model ({@link #putBacks}). */
+    private final Kept backs = new Kept();
+    /** Her sails with a colour of their own (fleet/SailPaint; null: none), their faces kept, put down in their sheet ({@link #putSails}). */
+    private ShipTextures.Sails sails;
+    private final Kept sewn = new Kept();
+    /** The cell and tile of the bone being drawn if it is such a sail (null: not), and whether its cube is of its cloth. */
+    private int[] sail;
+    private boolean edges;
+    /** What the face being drawn is of such a sail: nothing, its cloth, or that cloth's edge. */
+    private int part;
+    static final int CLOTH = 1;
+    static final int EDGE = 2;
 
     /** The backs of {@code tiles} (her flag tiles; null: none) drawn in leather in what is drawn next; her atlas {@code w} x {@code h}. */
     void backs(List<int[]> tiles, int w, int h) {
         this.backTiles = tiles == null || tiles.isEmpty() ? null : tiles;
         this.atlasW = w;
         this.atlasH = h;
-        this.backCount = 0;
+        this.backs.clear();
         this.backTile = -1;
+    }
+
+    /** Her sails that have a colour of their own, in what is drawn next (null: none). */
+    void sails(ShipTextures.Sails sails) {
+        this.sails = sails;
+        this.sail = null;
+        this.edges = false;
+        this.part = 0;
+        this.sewn.clear();
+    }
+
+    /** Whether {@code face}'s middle lies in the tile of the sail being drawn. */
+    private boolean ofSail(Face face) {
+        float u = 0.0F;
+        float v = 0.0F;
+        for (int c = 0; c < 4; c++) {
+            u += face.uv[c * 2] / 4.0F;
+            v += face.uv[c * 2 + 1] / 4.0F;
+        }
+        float x = u * this.sails.atlasW();
+        float y = v * this.sails.atlasH();
+        return x >= this.sail[1] && x <= this.sail[3] && y >= this.sail[2] && y <= this.sail[4];
+    }
+
+    /** Whether {@code cube} is of the cloth of the sail being drawn (a rope or a spar is not). */
+    private boolean cloth(Cube cube) {
+        if (cube.odd != null) {
+            return false;
+        }
+        if (cube.tile != this.sail) {
+            cube.tile = this.sail;
+            cube.cloth = false;
+            for (Face face : cube.faces) {
+                cube.cloth |= this.ofSail(face);
+            }
+        }
+        return cube.cloth;
     }
 
     /** The flag tile {@code face} lies in if it is a sail's backed face (its back side, its middle in a flag tile), else -1. */
@@ -480,52 +584,42 @@ class LitGeo<T extends GeoAnimatable> extends GeoObjectRenderer<T> {
         return face.tile;
     }
 
-    /** One vertex: into {@code buffer}, or kept for the leather if the face being drawn is backed (its uv laid across the leather). */
+    /**
+     * One vertex: into {@code buffer}, or kept for the leather if the face being drawn is backed (its uv laid across the leather), or for
+     * the sheet of her coloured sails if it is of one of them.
+     */
     void put(VertexConsumer buffer, float x, float y, float z, float red, float green, float blue, float alpha, float u, float v,
              int overlay, int light, float nx, float ny, float nz) {
-        if (this.backTile < 0) {
+        if (this.backTile >= 0) {
+            int[] tile = this.backTiles.get(this.backTile);
+            this.backs.add(x, y, z, red, green, blue, alpha, SailBacks.across(u * this.atlasW, tile[0], tile[2]),
+                SailBacks.across(v * this.atlasH, tile[1], tile[3]), overlay, light, nx, ny, nz);
+        } else if (this.part == CLOTH) {
+            int[] at = this.sail;
+            this.sewn.add(x, y, z, red, green, blue, alpha,
+                SailPaint.u(at[0], this.sails.count(), SailBacks.across(u * this.sails.atlasW(), at[1], at[3])),
+                SailPaint.v(SailBacks.across(v * this.sails.atlasH(), at[2], at[4])), overlay, light, nx, ny, nz);
+        } else if (this.part == EDGE) {
+            this.sewn.add(x, y, z, red, green, blue, alpha, SailPaint.u(this.sail[0], this.sails.count(), 0.5), SailPaint.edge(), overlay, light,
+                nx, ny, nz);
+        } else {
             buffer.m_5954_(x, y, z, red, green, blue, alpha, u, v, overlay, light, nx, ny, nz);
-            return;
         }
-        int[] tile = this.backTiles.get(this.backTile);
-        int o = this.backCount * BACK_FLOATS;
-        if (o + BACK_FLOATS > this.backs.length) {
-            this.backs = java.util.Arrays.copyOf(this.backs, this.backs.length * 2);
-        }
-        float[] f = this.backs;
-        f[o] = x;
-        f[o + 1] = y;
-        f[o + 2] = z;
-        f[o + 3] = red;
-        f[o + 4] = green;
-        f[o + 5] = blue;
-        f[o + 6] = alpha;
-        f[o + 7] = SailBacks.across(u * this.atlasW, tile[0], tile[2]);
-        f[o + 8] = SailBacks.across(v * this.atlasH, tile[1], tile[3]);
-        f[o + 9] = Float.intBitsToFloat(overlay);
-        f[o + 10] = Float.intBitsToFloat(light);
-        f[o + 11] = nx;
-        f[o + 12] = ny;
-        f[o + 13] = nz;
-        this.backCount++;
     }
 
     /** The backed faces kept while her model was drawn, put down in {@code leather}; none kept after. */
     void putBacks(MultiBufferSource buffers, ResourceLocation leather) {
-        int n = this.backCount;
-        this.backCount = 0;
         this.backTiles = null;
         this.backTile = -1;
-        if (n == 0) {
-            return;
+        this.backs.put(buffers, leather);
+    }
+
+    /** Her coloured sails' faces kept while her model was drawn, put down in their sheet; none kept after. */
+    void putSails(MultiBufferSource buffers) {
+        if (this.sails != null) {
+            this.sewn.put(buffers, this.sails.sheet());
         }
-        VertexConsumer out = buffers.m_6299_(RenderType.m_110458_(leather));
-        float[] f = this.backs;
-        for (int i = 0; i < n; i++) {
-            int o = i * BACK_FLOATS;
-            out.m_5954_(f[o], f[o + 1], f[o + 2], f[o + 3], f[o + 4], f[o + 5], f[o + 6], f[o + 7], f[o + 8], Float.floatToRawIntBits(f[o + 9]),
-                Float.floatToRawIntBits(f[o + 10]), f[o + 11], f[o + 12], f[o + 13]);
-        }
+        this.sails(null);
     }
 
     /** A cube left to GeckoLib: its face as GeckoLib has turned it. */
@@ -535,6 +629,7 @@ class LitGeo<T extends GeoAnimatable> extends GeoObjectRenderer<T> {
         GeoVertex[] v = quad.vertices();
         if (v.length != 4) {
             this.backTile = -1;
+            this.part = 0;
             for (GeoVertex vertex : v) {
                 Vector3f q = pose.transformPosition(this.load(vertex.position()));
                 this.put(buffer, q.x, q.y, q.z, red, green, blue, alpha, vertex.texU(), vertex.texV(), packedOverlay, packedLight, normal.x, normal.y,
@@ -563,6 +658,7 @@ class LitGeo<T extends GeoAnimatable> extends GeoObjectRenderer<T> {
     private void face(Face face, float nx, float ny, float nz, VertexConsumer buffer, int packedLight, int packedOverlay, float red, float green,
                       float blue, float alpha) {
         this.backTile = this.backTile(face);
+        this.part = this.sail == null ? 0 : this.ofSail(face) ? CLOTH : this.edges ? EDGE : 0;
         // the four corners as drawn (camera space) and in her frame (where her light is read)
         float[] cam = this.cam;
         float[] uv = face.uv;

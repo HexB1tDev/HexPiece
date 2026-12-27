@@ -55,6 +55,14 @@ public final class ShipType {
     public record PaintGroup(String id, String name, String where, List<int[]> rects) {
     }
 
+    /**
+     * A sail of hers that takes a colour of its own (fleet/SailPaint; build.py sail_list): its bone, its name, the tile of her atlas its
+     * cloth is drawn from (x0, y0, x1, y1), the rigs that carry it, its mast counted from the bow, its place on that mast from the deck
+     * up, and its outline seen from ahead (x0, y0, x1, y1: blocks across her and above the water).
+     */
+    public record Sail(String bone, String name, int[] tile, List<String> rigs, int mast, int level, double[] box) {
+    }
+
     /** 5.0.4: a rig she may carry (the shipyard catalog's: the working rig and, for the starters, the topsail): its model and clips. */
     public record Rig(String id, String geo, String animation, int price, double[] factors) {
     }
@@ -171,6 +179,8 @@ public final class ShipType {
     public final Map<String, Map<String, List<String>>> optionBones = new LinkedHashMap<>();
     /** 5.0.5: the parts of her atlas a captain can paint (fleet/ShipLook), as the build found them on her model. */
     public final List<PaintGroup> paintGroups = new java.util.ArrayList<>();
+    /** Her sails, every rig's, from the bow's mast aft and from the deck up. */
+    public List<Sail> sails = List.of();
     /** 5.0.4: the modules this type is fitted with (none: the bare hull) and the bare hull it was fitted from (itself if bare). */
     public java.util.Set<String> installed = java.util.Set.of();
     /** 1.8.8: her guns that stand away from their slots' own places (fleet/GunPlaces: slot to place), and how far each one's bones are moved. */

@@ -107,6 +107,9 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     public int[] paint = new int[0];
     public byte[] flag = ShipLook.blankFlag();
     public String name = "";
+    /** Each of her sails' own colour and whether her banner shows on it (fleet/SailPaint), and what the menu tries on them (null: hers). */
+    public int[] sailPaint = new int[0];
+    public int[] previewSails;
     /** On the client: the look the hammer's menu is trying on her while it is open (null: her own). */
     public int[] previewPaint;
     /** 5.1.3: her livery (ShipLook.STANDARD or 1, the pack's alternate atlas) and her sail cloth (ShipLook.HERALDIC or PLAIN). */
@@ -278,6 +281,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         this.f_19811_ = true; // noCulling: she is far bigger than her box
         this.maxHealth = this.type.hullStrength;
         this.paint = ShipLook.originalPaint(this.type);
+        this.sailPaint = SailPaint.blank(this.type);
         this.health = this.maxHealth;
         // 5.2.4 (no furniture is placed for the player: every piece is set by hand): she comes with no furniture
         // set; her joiner's bench and cast iron stove are her buyer's to set (FleetShip.starterFurniture)
@@ -779,6 +783,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         tag.m_128359_("options", chosen.toString());
         tag.m_128359_("owner", this.owner == null ? "" : this.owner.toString());
         tag.m_128385_("paint", this.paint);
+        tag.m_128385_("sailpaint", this.sailPaint);
         tag.m_128385_("flag", packFlag(this.flag));
         tag.m_128359_("name", this.name);
         tag.m_128405_("kin", this.kin); // 1.8.9
@@ -909,6 +914,10 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         return this.previewPaint != null ? this.previewPaint : this.paint;
     }
 
+    public int[] drawnSails() {
+        return this.previewSails != null ? this.previewSails : this.sailPaint;
+    }
+
     public byte[] drawnFlag() {
         return this.previewFlag != null ? this.previewFlag : this.flownFlag();
     }
@@ -967,6 +976,17 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         int sails = tag.m_128451_("sails");
         this.livery = ShipLook.validCloth(bare, livery, ShipLook.HERALDIC) ? livery : ShipLook.STANDARD;
         this.sails = ShipLook.validCloth(bare, ShipLook.STANDARD, sails) ? sails : ShipLook.HERALDIC;
+        // each sail's own colour; before there were any, the one her plain sails were painted in together
+        if (tag.m_128441_("sailpaint")) {
+            int[] each = tag.m_128465_("sailpaint");
+            this.sailPaint = SailPaint.valid(bare, each) ? each : SailPaint.blank(bare);
+        } else {
+            this.sailPaint = SailPaint.fromPaint(bare, this.paint, this.flownFlag(), this.sails);
+        }
+        int together = SailPaint.group(bare);
+        if (together >= 0) {
+            this.paint[together] = ShipLook.ORIGINAL;
+        }
         String who = tag.m_128461_("owner");
         try {
             this.owner = who.isEmpty() ? null : java.util.UUID.fromString(who);

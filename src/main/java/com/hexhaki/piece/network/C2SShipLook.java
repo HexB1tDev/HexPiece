@@ -17,10 +17,11 @@ import net.minecraftforge.network.NetworkEvent;
 
 /**
  * 5.0.5: the hammer's menu's Apply (client/fleet/ShipyardScreen -> server/ShipyardServer.look): ship {@code ship}'s whole new look (her
- * paint, one colour or ShipLook.ORIGINAL a paint group of hers; her flag's 32 x 16 cells; her name). Bounded on the wire (at most 32
- * paints, exactly the flag's cells, a name of at most ShipLook.NAME_MAX characters); the server checks it all again against her type.
+ * paint, one colour or ShipLook.ORIGINAL a paint group of hers; her flag's 32 x 16 cells; her name; each sail's own colour,
+ * fleet/SailPaint). Bounded on the wire (at most 32 paints and SailPaint.MOST sails, exactly the flag's cells, a name of at most
+ * ShipLook.NAME_MAX characters); the server checks it all again against her type.
  */
-public record C2SShipLook(int ship, int[] paint, byte[] flag, String name) {
+public record C2SShipLook(int ship, int[] paint, byte[] flag, String name, int[] sails) {
     public static void encode(C2SShipLook m, FriendlyByteBuf buf) {
         buf.writeInt(m.ship);
         int n = Math.min(32, m.paint.length);
@@ -35,6 +36,11 @@ public record C2SShipLook(int ship, int[] paint, byte[] flag, String name) {
         buf.writeByte(name.length());
         for (int i = 0; i < name.length(); i++) {
             buf.writeShort(name.charAt(i));
+        }
+        int sails = Math.min(com.hexhaki.piece.fleet.SailPaint.MOST, m.sails.length);
+        buf.writeByte(sails);
+        for (int i = 0; i < sails; i++) {
+            buf.writeInt(m.sails[i]);
         }
     }
 
@@ -54,7 +60,11 @@ public record C2SShipLook(int ship, int[] paint, byte[] flag, String name) {
         for (int i = 0; i < len; i++) {
             name.append((char) buf.readShort());
         }
-        return new C2SShipLook(ship, paint, flag, name.toString());
+        int[] sails = new int[Math.max(0, Math.min(com.hexhaki.piece.fleet.SailPaint.MOST, buf.readByte()))];
+        for (int i = 0; i < sails.length; i++) {
+            sails[i] = buf.readInt();
+        }
+        return new C2SShipLook(ship, paint, flag, name.toString(), sails);
     }
 
     public static void handle(C2SShipLook message, Supplier<NetworkEvent.Context> supplier) {
@@ -62,7 +72,7 @@ public record C2SShipLook(int ship, int[] paint, byte[] flag, String name) {
         ServerPlayer sender = context.getSender();
         if (sender != null) {
             PieceNetwork.work(context, () -> com.hexhaki.piece.server.ShipyardServer.look(sender, message.ship(), message.paint(), message.flag(),
-                message.name()));
+                message.name(), message.sails()));
         }
         context.setPacketHandled(true);
     }

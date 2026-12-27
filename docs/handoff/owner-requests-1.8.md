@@ -244,3 +244,8 @@ Done:
   client/fist/MeetFx, S2CFistClash. Clips fist_* (tools/fist_anims.py) and the warlords' warlord_fist, warlord_press. A clash cut short is told to
   both sides (FistClash.send, ConquerorClash.send). Previews: tools/dev/moves.sh KingShots tap_C, hold_C, own_C, owntap_C, meet_A_B, watch_A_B;
   tools/preview/FistBar lays the tug's bar over a filmed meeting. ironfist/GalaxyKeys and ui/GalaxyKeysView stay: the locked Bajrang Gun's keys.
+- 22 (1.9.8): Colours at the Mast: every sail any 24-bit colour, its banner shown or hidden. build.py sail_list writes each hull's "sails" (bone, name,
+  tile, rigs, mast, box); fleet/SailPaint (one int a sail; the sheet of coloured sails; device(): the drawn flag without its field, so an emblem
+  sits on the sail's colour); FleetShip.sailPaint, NBT "sailpaint" (an older save's "sails" paint is read into it); C2SShipLook carries them;
+  client/fleet/ShipTextures.sails and LitGeo.sails draw them from the sheet; ShipyardView's Style > Sails. Previews: UiPreview shipyard-sails*,
+  tools/preview/SailShots with tools/fleet_view.py --sails. Tests: SailTests.

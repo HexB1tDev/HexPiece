@@ -1379,6 +1379,10 @@ public class UiPreview {
             {"shipyard-paint-small", "g8_breakwater", PAINT_TAB, "preset:5", 427, 240},
             {"shipyard-flag", "vermilion_wyrm", FLAG_TAB, "cell:10:6", 640, 360},
             {"shipyard-flag-small", "tern_patrol_cutter", FLAG_TAB, "pal:6", 427, 240},
+            {"shipyard-sails", "crownwake", SAILS_TAB, "sail:4", 640, 360},
+            {"shipyard-sails-one", "cinderfin_sloop", SAILS_TAB, "banner", 640, 360},
+            {"shipyard-sails-small", "vermilion_wyrm", SAILS_TAB, "sail:2", 427, 240},
+            {"shipyard-sails-small-brig", "pirate_brig", SAILS_TAB, "preset:5", 427, 240},
             {"shipyard-rename", "pirate_brig", 1, "name-save", 640, 360},
         };
         for (Object[] shot : looks) {
@@ -1399,6 +1403,17 @@ public class UiPreview {
             com.hexhaki.piece.ui.ShipyardView.click(layout, state, "group:0", 0, 0);
             com.hexhaki.piece.ui.ShipyardView.click(layout, state, "preset:0", 0, 0);
             state.flag = sampleFlag();
+            if (((String) shot[0]).startsWith("shipyard-sails")) {
+                // black sails, the mainsail crimson, a topsail in a colour of the picker's, the last sail without its banner
+                com.hexhaki.piece.ui.ShipyardView.click(layout, state, "sail:0", 0, 0);
+                com.hexhaki.piece.ui.ShipyardView.click(layout, state, "preset:3", 0, 0);
+                com.hexhaki.piece.ui.ShipyardView.click(layout, state, "sail:" + state.sailsShown.size(), 0, 0);
+                com.hexhaki.piece.ui.ShipyardView.click(layout, state, "preset:9", 0, 0);
+                com.hexhaki.piece.ui.ShipyardView.click(layout, state, "banner", 0, 0);
+                com.hexhaki.piece.ui.ShipyardView.click(layout, state, "sail:" + (state.sailsShown.size() + 1) / 2, 0, 0);
+                com.hexhaki.piece.ui.ShipyardView.click(layout, state, "preset:5", 0, 0);
+                System.out.println(shot[0] + ": sails " + java.util.Arrays.toString(state.sailPaint));
+            }
             if (shot[0].equals("shipyard-rename")) {
                 state.paint = paint.clone();
                 state.flag = flag.clone();
@@ -1579,6 +1594,7 @@ public class UiPreview {
     /** The preview's names for the shipwright's menu's places (6.6.3: the Style tab's Paint and Flag parts). */
     static final int PAINT_TAB = 101;
     static final int FLAG_TAB = 102;
+    static final int SAILS_TAB = 103;
 
     /** A place in the shipwright's menu by the preview's names for them: 0 Fittings, 1 the Ship tab, 2 Look, Paint, Flag. */
     static void yardTab(com.hexhaki.piece.ui.ShipyardView.State s, int code) {
@@ -1587,7 +1603,8 @@ public class UiPreview {
             case 1 -> s.tab = com.hexhaki.piece.ui.ShipyardView.SHIP;
             default -> {
                 s.tab = com.hexhaki.piece.ui.ShipyardView.STYLE;
-                s.style = code == PAINT_TAB ? com.hexhaki.piece.ui.ShipyardView.PAINT : code == FLAG_TAB ? com.hexhaki.piece.ui.ShipyardView.FLAG
+                s.style = code == PAINT_TAB ? com.hexhaki.piece.ui.ShipyardView.PAINT : code == SAILS_TAB
+                    ? com.hexhaki.piece.ui.ShipyardView.SAILS : code == FLAG_TAB ? com.hexhaki.piece.ui.ShipyardView.FLAG
                     : com.hexhaki.piece.ui.ShipyardView.LOOK;
             }
         }

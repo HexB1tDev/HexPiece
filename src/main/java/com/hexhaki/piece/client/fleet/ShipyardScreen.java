@@ -108,6 +108,7 @@ public final class ShipyardScreen extends Screen {
         // 5.1.3: her livery's atlas (the paint's colours as built and the flag's cloth from it), her sail cloth
         this.state.livery = ship.livery;
         this.state.sails = ship.sails;
+        this.state.sailsNow = ship.sailPaint;
         // 7.1.8: a crew's ship flies the crew's banner, its captain's to choose (server/CrewServer checks it again)
         com.hexhaki.piece.ui.CrewView.Data crew = com.hexhaki.piece.ui.CrewView.latest;
         boolean mates = crew.in() && ship.owner != null && crew.member(ship.owner.toString()) != null;
@@ -172,6 +173,7 @@ public final class ShipyardScreen extends Screen {
         // 5.0.5: her look as tried here shown on her while the menu is open (hers again when it closes or is applied)
         ship.previewPaint = this.state.changed ? this.state.paint : null;
         ship.previewFlag = this.state.changed ? this.state.flag : null;
+        ship.previewSails = this.state.changed ? this.state.sailPaint : null;
         // 6.6.3: one's workshop queue, counted down since the server's word
         this.state.jobs.clear();
         this.state.jobs.addAll(WorkshopClient.now());
@@ -215,7 +217,8 @@ public final class ShipyardScreen extends Screen {
             return true;
         }
         if (at.equals("apply")) {
-            PieceNetwork.toServer(new C2SShipLook(ship.m_19879_(), this.state.paint.clone(), this.state.flag.clone(), this.state.shipName));
+            PieceNetwork.toServer(new C2SShipLook(ship.m_19879_(), this.state.paint.clone(), this.state.flag.clone(), this.state.shipName,
+                this.state.sailPaint.clone()));
         } else if (at.equals("name-save")) {
             this.saveName(ship);
         } else if (at.equals("close")) {
@@ -294,7 +297,7 @@ public final class ShipyardScreen extends Screen {
     private void saveName(FleetShip ship) {
         if (this.state.nameText != null) {
             PieceNetwork.toServer(new C2SShipLook(ship.m_19879_(), this.state.appliedPaint.clone(), this.state.appliedFlag.clone(),
-                ShipLook.cleanName(this.state.nameText)));
+                ShipLook.cleanName(this.state.nameText), this.state.appliedSails.clone()));
             this.state.nameText = null;
         }
     }
@@ -343,6 +346,7 @@ public final class ShipyardScreen extends Screen {
         if (ship != null) {
             ship.previewPaint = null;
             ship.previewFlag = null;
+            ship.previewSails = null;
             ship.previewFigurehead = null; // 5.2.6
             ship.previewShell = null; // 5.5.4
             ship.previewDesign = null; // 1.8.7

@@ -144,15 +144,15 @@ public final class ShipyardServer {
     }
 
     /**
-     * 5.0.5: her new look from the menu's Apply (network/C2SShipLook): her paint, flag and name, checked against her type (malformed:
+     * 5.0.5: her new look from the menu's Apply (network/C2SShipLook): her paint, sails, flag and name, checked against her type (malformed:
      * ignored) and her owner, reach and state as every other change; free (her look changes nothing of how she sails or fights). 7.1.8:
      * a crew's ship flies the crew's banner, its captain's to choose: from anyone else her flag is left as it is, the rest taken.
      */
-    public static void look(ServerPlayer player, int shipId, int[] paint, byte[] flag, String name) {
+    public static void look(ServerPlayer player, int shipId, int[] paint, byte[] flag, String name, int[] sails) {
         if (!(player.m_9236_() instanceof ServerLevel level) || !(level.m_6815_(shipId) instanceof FleetShip ship) || !ship.m_6084_()) {
             return;
         }
-        if (!ShipLook.valid(ship.type.bare, paint, flag)) {
+        if (!ShipLook.valid(ship.type.bare, paint, flag) || !com.hexhaki.piece.fleet.SailPaint.valid(ship.type.bare, sails)) {
             return;
         }
         String why = refused(player, ship);
@@ -161,6 +161,7 @@ public final class ShipyardServer {
             return;
         }
         ship.paint = paint.clone();
+        ship.sailPaint = sails.clone();
         if (CrewServer.bannerRefused(player, ship) == null) {
             CrewServer.hoist(player, ship, flag);
         }
@@ -648,6 +649,7 @@ public final class ShipyardServer {
                 }
             }
         }
+        grown.sailPaint = com.hexhaki.piece.fleet.SailPaint.carry(ship.type, ship.sailPaint, next); // (and each sail's own colour)
         if (next.rig(ship.rig) != null) {
             grown.rig = ship.rig; // 1.8.7: the rig paid for, where the new hull has it
         }

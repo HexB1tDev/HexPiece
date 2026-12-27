@@ -89,12 +89,14 @@ public class FleetRenderer extends EntityRenderer<FleetShip> {
         this.geo.solid(this.texture);
         this.geo.light(lights, frame, ship.hullShown); // (posed for this frame as her model is, before its first cube)
         this.backs(ship);
+        this.geo.sails(ShipTextures.sails(ship));
         try {
             this.geo.render(pose, ship, buffers, null, null, light);
         } finally {
             this.geo.light(null, null, null);
         }
         this.geo.putBacks(buffers, SAIL_LEATHER);
+        this.geo.putSails(buffers);
         pose.m_85849_();
         // 5.1.6: her furniture, in her frame; 5.2.4: after her model, rocking with her hull as her model does (its bone as just drawn)
         pose.m_85836_();
@@ -134,6 +136,7 @@ public class FleetRenderer extends EntityRenderer<FleetShip> {
         pose.m_85836_();
         pose.m_85837_(-0.5, -0.51, -0.5);
         this.geo.backs(null, 0, 0);
+        this.geo.sails(null);
         ResourceLocation own = ShipTextures.of(ship, this.texture);
         try {
             this.geo.render(pose, ship, buffers, RenderType.m_110473_(own), null, light);
@@ -206,8 +209,10 @@ public class FleetRenderer extends EntityRenderer<FleetShip> {
         pose.m_85836_();
         pose.m_85837_(-0.5, -0.51, -0.5);
         this.backs(ship);
+        this.geo.sails(ShipTextures.sails(ship));
         this.geo.render(pose, ship, buffers, null, null, light);
         this.geo.putBacks(buffers, SAIL_LEATHER);
+        this.geo.putSails(buffers);
         pose.m_85849_();
         hull(pose, ship.hullShown); // 5.2.4: her furniture rocks with her hull
         Furnishing.draw(ship, pose, buffers, light, null, null);

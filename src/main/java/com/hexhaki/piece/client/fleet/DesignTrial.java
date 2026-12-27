@@ -44,6 +44,7 @@ final class DesignTrial {
         other.sails = ship.sails;
         other.figurehead = ship.figurehead;
         other.flag = ship.drawnFlag();
+        other.sailPaint = com.hexhaki.piece.fleet.SailPaint.carry(ship.type, ship.drawnSails(), other.type);
         renderer.drawn(other, partial, pose, buffers, light);
         return true;
     }

@@ -1766,7 +1766,8 @@ public final class FleetTests {
         String lit = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/client/fleet/LitGeo.java"));
         String fleet = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/client/fleet/FleetRenderer.java"));
         Check.that(lit.split("buffer\\.m_5954_\\(", -1).length == 2, "every vertex of the model goes through put (one write to her buffer)");
-        Check.that(lit.contains("RenderType.m_110458_(leather)"), "the leather drawn cut out, both sides, as her own model is");
+        Check.that(lit.contains("RenderType.m_110458_(texture)") && lit.contains("this.backs.put(buffers, leather);")
+            && lit.contains("this.sewn.put(buffers, this.sails.sheet());"), "the leather and the coloured sails drawn cut out, both sides, as her own model is");
         for (String drawn : new String[] {"this.geo.render(pose, ship, buffers, null, null, light);\n        } finally {\n            this.geo.light(null, null, null);\n        }\n        this.geo.putBacks(buffers, SAIL_LEATHER);",
             "this.geo.render(pose, ship, buffers, null, null, light);\n        this.geo.putBacks(buffers, SAIL_LEATHER);"}) {
             Check.that(fleet.contains(drawn), "the backs put down after her model, at sea and in the shipwright's stage");

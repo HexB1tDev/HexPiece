@@ -88,12 +88,13 @@ public final class ShipyardView {
     /** The other ships of her size she can be made into, docked as Style is. */
     public static final int SHIPS = 4;
     /** The Style tab's parts. */
-    public static final String[] STYLES = {"Look", "Paint", "Flag", "Figurehead", "Hull"};
+    public static final String[] STYLES = {"Look", "Paint", "Sails", "Flag", "Figurehead", "Hull"};
     public static final int LOOK = 0;
     public static final int PAINT = 1;
-    public static final int FLAG = 2;
-    public static final int FIGUREHEAD = 3;
-    public static final int SHAPE = 4;
+    public static final int SAILS = 2;
+    public static final int FLAG = 3;
+    public static final int FIGUREHEAD = 4;
+    public static final int SHAPE = 5;
     /** The flag's tools. */
     public static final int BRUSH = 0;
     public static final int BIG = 1;
@@ -152,6 +153,22 @@ public final class ShipyardView {
         public int[] groupBase = new int[0];
         public int group;
         public int groupScroll;
+        /**
+         * Her sails (fleet/SailPaint): each one's colour as she has it (set by the screen before {@link #fill}; null: as built) and as
+         * the menu tries it, the ones her rig carries, what each shows as built, the row chosen (0 all of them) and the list's scroll.
+         */
+        public int[] sailsNow;
+        public int[] sailPaint = new int[0];
+        public int[] appliedSails = new int[0];
+        public final List<com.hexhaki.piece.fleet.ShipType.Sail> sailList = new ArrayList<>();
+        public final List<Integer> sailsShown = new ArrayList<>();
+        public int[] sailBase = new int[0];
+        /** What {@link #sailBase} was read for (her hull, livery and cloth). */
+        String sailBaseOf = "";
+        /** Whether a banner can show on each of them. */
+        public boolean[] sailCarries = new boolean[0];
+        public int sailAt;
+        public int sailScroll;
         /** The colour picker: hue (0..360), saturation and value (0..1). */
         public double[] hsv = {0, 0, 0};
         public boolean hexEdit;
@@ -264,30 +281,29 @@ public final class ShipyardView {
         com.hexhaki.piece.fleet.ShipType hull = bare;
         int[] applied = paint != null && paint.length == bare.paintGroups.size() ? paint : com.hexhaki.piece.fleet.ShipLook.originalPaint(bare);
         byte[] appliedFlag = flag != null ? flag : com.hexhaki.piece.fleet.ShipLook.blankFlag();
-        if (!bare.id.equals(s.lookType)) {
+        int[] appliedSails = com.hexhaki.piece.fleet.SailPaint.valid(bare, s.sailsNow) ? s.sailsNow : com.hexhaki.piece.fleet.SailPaint.blank(bare);
+        boolean fresh = !bare.id.equals(s.lookType);
+        if (fresh) {
             s.lookType = bare.id;
             s.paint = applied.clone();
             s.flag = appliedFlag.clone();
+            s.sailPaint = appliedSails.clone();
+            s.sailAt = 0;
+            s.sailScroll = 0;
             s.groupNames.clear();
             s.groupBase = new int[bare.paintGroups.size()];
             for (int i = 0; i < bare.paintGroups.size(); i++) {
                 com.hexhaki.piece.fleet.ShipType.PaintGroup g = bare.paintGroups.get(i);
-                // 5.1.7: her banner sails are her flag, never painted: the group paints her plain sails (and her banner sails only
-                // when plain cloth takes their banner away)
-                boolean sails = g.id().equals("sails");
-                // 5.1.8: the brigs' and flagships' other square sails are her flag too once one is drawn (ShipType.flagTiles); the
-                // starters' plain cloth was their jib alone; 5.4.2: their jib is gone (fleet/ShipPose.GONE), so the group paints their
-                // square sail once plain cloth takes its banner away
-                String sailsName = bare.flagTiles.size() > 1 ? "Sails (until a flag is drawn)" : "Sails (plain cloth)";
-                s.groupNames.add(sails && bare.emblemTile != null ? sailsName : g.where().isEmpty() || sails ? g.name() : g.name() + " - " + g.where());
-                s.groupBase[i] = atlas == null ? 0x808080 : com.hexhaki.piece.fleet.ShipLook.meanColour(atlas, atlasW, atlasH,
-                    com.hexhaki.piece.fleet.ShipLook.outside(g.rects(), sails ? bare.emblemTile : null));
+                // (her sails are coloured one by one, in the Sails part)
+                if (!g.id().equals("sails")) {
+                    s.groupNames.add(g.where().isEmpty() ? g.name() : g.name() + " - " + g.where());
+                }
+                s.groupBase[i] = atlas == null ? 0x808080 : com.hexhaki.piece.fleet.ShipLook.meanColour(atlas, atlasW, atlasH, g.rects());
             }
             s.shade = atlas == null ? null : com.hexhaki.piece.fleet.ShipLook.foldShade();
             s.cloth = atlas == null ? null : clothColours(atlas, atlasW, atlasH);
             s.group = 0;
             s.groupScroll = 0;
-            pickGroup(s, 0);
             s.undo.clear();
             s.redo.clear();
         }
@@ -298,7 +314,34 @@ public final class ShipyardView {
                 s.redo.clear();
             }
         }
-        s.changed = !java.util.Arrays.equals(s.paint, applied) || !java.util.Arrays.equals(s.flag, appliedFlag);
+        s.changed = !java.util.Arrays.equals(s.paint, applied) || !java.util.Arrays.equals(s.flag, appliedFlag)
+            || !java.util.Arrays.equals(s.sailPaint, appliedSails);
+        s.appliedSails = appliedSails;
+        s.sailList.clear();
+        s.sailList.addAll(bare.sails);
+        s.sailsShown.clear();
+        for (int i = 0; i < bare.sails.size(); i++) {
+            if (bare.sails.get(i).rigs().contains(rig)) {
+                s.sailsShown.add(i);
+            }
+        }
+        // (their own colours are read out of her atlas: once a livery and a cloth, never a frame)
+        String cloths = bare.id + "|" + s.livery + "|" + s.sails + "|" + (atlas != null);
+        if (!cloths.equals(s.sailBaseOf)) {
+            s.sailBaseOf = cloths;
+            s.sailBase = new int[bare.sails.size()];
+            s.sailCarries = new boolean[s.sailBase.length];
+            for (int i = 0; i < s.sailBase.length; i++) {
+                s.sailBase[i] = com.hexhaki.piece.fleet.SailPaint.own(atlas, atlasW, atlasH, bare, bare.sails.get(i), s.sails);
+                s.sailCarries[i] = com.hexhaki.piece.fleet.SailPaint.carries(bare, bare.sails.get(i));
+            }
+        }
+        if (s.sailAt > s.sailsShown.size()) {
+            s.sailAt = 0; // (the rig that carried it is gone)
+        }
+        if (fresh) {
+            pickColour(s);
+        }
         s.appliedPaint = applied;
         s.appliedFlag = appliedFlag;
         s.shipName = name == null ? "" : name;
@@ -445,15 +488,17 @@ public final class ShipyardView {
         int room = l.x1() - l.x0() - 20;
         int total = 0;
         for (String part : STYLES) {
-            total += c.width(part) + 10;
+            total += c.width(part);
         }
-        int gap = Math.max(2, Math.min(8, (room - total) / (STYLES.length - 1)));
+        // (ten pixels about a word where there is room, less in the smallest menu)
+        int pad = Math.max(4, Math.min(10, (room - total - 2 * (STYLES.length - 1)) / STYLES.length));
+        int gap = Math.max(2, Math.min(8, (room - total - pad * STYLES.length) / (STYLES.length - 1)));
         int x = l.x0() + 10;
         for (int k = 0; k < i; k++) {
-            x += c.width(STYLES[k]) + 10 + gap;
+            x += c.width(STYLES[k]) + pad + gap;
         }
         int y = l.y0() + HEAD + TABS_H + 4;
-        return new int[] {x, y, x + c.width(STYLES[i]) + 10, y + 13};
+        return new int[] {x, y, x + c.width(STYLES[i]) + pad, y + 13};
     }
 
     /** The queue's place on the tabs' line (its right end): a glance at the piece worked on; pressed, the Workshop. */
@@ -937,6 +982,7 @@ public final class ShipyardView {
                 case FIGUREHEAD -> headMax(l, s);
                 case SHAPE -> Math.max(0, s.shapes.size() - shapeRows(l, s));
                 case PAINT -> Math.max(0, s.groupNames.size() - groupRows(l));
+                case SAILS -> Math.max(0, sailCount(s) - sailRows(l));
                 default -> 0;
             };
         }
@@ -951,7 +997,7 @@ public final class ShipyardView {
      * "cancel:N" (the queue's piece N), "up" / "down" (a list's scroll); the Ship tab's "rename", "name-save", "mend", "upgrade", "family",
      * "rig:N"; the Fittings tab's "slot:N" (a slot shown large), "fit:N" (its kit made), "remove:N"; the Workshop's "shelf:N", "pick:f:N"
      * / "pick:c:N" (a piece shown large), "craft:N" (furniture N made), "make:N" (carving N carved); the Style tab's "option:N:M",
-     * the paint's and flag's own words, "head:N" (a carving shown large and tried on her), "press:N" (its button: Carve, Fit, Take off,
+     * the paint's and flag's own words, "sail:N" (0: all of them), "banner" (shown on the sails chosen or not), "head:N" (a carving shown large and tried on her), "press:N" (its button: Carve, Fit, Take off,
      * Upgrade), "kind:prev" / "kind:next" (the carvings' group), "shape:N", "reshape:N"; the Ships tab's "ship:N" (shown as that ship), "convert:N"; or null.
      */
     public static String at(CreationView.Layout full, State s, double x, double y) {
@@ -985,6 +1031,7 @@ public final class ShipyardView {
             }
             return switch (s.style) {
                 case PAINT -> atPaint(l, s, x, y);
+                case SAILS -> atSails(l, s, x, y);
                 case FLAG -> atFlag(l, s, x, y);
                 case FIGUREHEAD -> atHead(l, s, x, y);
                 case SHAPE -> atShape(l, s, x, y);
@@ -1179,6 +1226,7 @@ public final class ShipyardView {
         }
         if (what.startsWith("style:")) {
             s.style = Integer.parseInt(what.substring(6));
+            pickColour(s);
             return true;
         }
         if (what.startsWith("slot:")) {
@@ -1245,6 +1293,7 @@ public final class ShipyardView {
                 case FIGUREHEAD -> s.carvingScroll = Math.max(0, Math.min(max, s.carvingScroll + by));
                 case SHAPE -> s.shapeScroll = Math.max(0, Math.min(max, s.shapeScroll + by));
                 case PAINT -> s.groupScroll = Math.max(0, Math.min(max, s.groupScroll + by));
+                case SAILS -> s.sailScroll = Math.max(0, Math.min(max, s.sailScroll + by));
                 default -> {
                 }
             }
@@ -1332,9 +1381,11 @@ public final class ShipyardView {
                 return "group:" + (s.groupScroll + r);
             }
         }
-        if (s.groupNames.isEmpty()) {
-            return null;
-        }
+        return s.groupNames.isEmpty() ? null : atPicker(l, x, y);
+    }
+
+    /** The colour picker's words, the same for a part of her and a sail. */
+    static String atPicker(CreationView.Layout l, double x, double y) {
         if (CreationView.inside(sv(l), x, y)) {
             return "sv";
         }
@@ -1353,6 +1404,114 @@ public final class ShipyardView {
             return "original";
         }
         return null;
+    }
+
+    /** The rows of the Sails part: all of them together, then each one her rig carries. */
+    static int sailCount(State s) {
+        return s.sailsShown.isEmpty() ? 0 : 1 + s.sailsShown.size();
+    }
+
+    /** How many rows show, over the banner's button at the foot of the list. */
+    static int sailRows(CreationView.Layout l) {
+        int[] box = styleBox(l);
+        return Math.max(1, (box[3] - box[1] - 18) / GROUP_ROW);
+    }
+
+    static int[] bannerButton(CreationView.Layout l) {
+        int[] box = styleBox(l);
+        return new int[] {box[0], box[3] - 14, box[0] + listWidth(l), box[3]};
+    }
+
+    /** The widest a sail is drawn in the chart (pixels): a single sail does not fill it. */
+    private static final double CHART_SAIL = 56.0;
+
+    /** Her masts and sails drawn small under the list, as high as they need (null where there is no room for them). */
+    static int[] sailChart(CreationView.Layout l, State s) {
+        int[] box = styleBox(l);
+        int top = box[1] + Math.min(sailRows(l), sailCount(s)) * GROUP_ROW + 5;
+        int room = bannerButton(l)[1] - 5 - top;
+        if (room < 34 || s.sailsShown.isEmpty()) {
+            return null;
+        }
+        double[] span = sailSpan(s);
+        double high = (span[1] - span[0]) * Math.min(CHART_SAIL, (listWidth(l) - 8.0) / span[3] - 4.0) / span[2];
+        return new int[] {box[0], top, box[0] + listWidth(l), top + Math.min(room, (int) Math.ceil(high) + 15)};
+    }
+
+    /** Of the sails shown: the foot of the lowest and the head of the highest, the width of the widest (blocks), and how many masts. */
+    private static double[] sailSpan(State s) {
+        double[] span = {Double.MAX_VALUE, -Double.MAX_VALUE, 0.1, 1.0};
+        for (int i : s.sailsShown) {
+            com.hexhaki.piece.fleet.ShipType.Sail sail = s.sailList.get(i);
+            span[0] = Math.min(span[0], sail.box()[1]);
+            span[1] = Math.max(span[1], sail.box()[3]);
+            span[2] = Math.max(span[2], sail.box()[2] - sail.box()[0]);
+            span[3] = Math.max(span[3], sail.mast() + 1.0);
+        }
+        return span;
+    }
+
+    /** Sail {@code k} of those shown in {@link #sailChart}, seen from ahead: her masts side by side, the bow's on the left. */
+    static int[] sailInChart(int[] chart, State s, int k) {
+        double[] span = sailSpan(s);
+        double low = span[0];
+        double each = (chart[2] - chart[0] - 8.0) / span[3];
+        double scale = Math.min((chart[3] - chart[1] - 14.0) / Math.max(0.1, span[1] - low), Math.min(CHART_SAIL, each - 4.0) / span[2]);
+        com.hexhaki.piece.fleet.ShipType.Sail sail = s.sailList.get(s.sailsShown.get(k));
+        double middle = chart[0] + 4.0 + each * (sail.mast() + 0.5);
+        double half = (sail.box()[2] - sail.box()[0]) / 2.0 * scale;
+        double foot = chart[3] - 7.0;
+        return new int[] {(int) Math.round(middle - half), (int) Math.round(foot - (sail.box()[3] - low) * scale), (int) Math.round(middle + half),
+            (int) Math.round(foot - (sail.box()[1] - low) * scale)};
+    }
+
+    static String atSails(CreationView.Layout l, State s, double x, double y) {
+        if (s.sailsShown.isEmpty()) {
+            return null;
+        }
+        int[] box = styleBox(l);
+        for (int r = 0; r < sailRows(l) && s.sailScroll + r < sailCount(s); r++) {
+            if (CreationView.inside(new int[] {box[0], box[1] + r * GROUP_ROW, box[0] + listWidth(l), box[1] + (r + 1) * GROUP_ROW - 1}, x, y)) {
+                return "sail:" + (s.sailScroll + r);
+            }
+        }
+        int[] chart = sailChart(l, s);
+        for (int k = 0; chart != null && k < s.sailsShown.size(); k++) {
+            if (CreationView.inside(sailInChart(chart, s, k), x, y)) {
+                return "sail:" + (k + 1);
+            }
+        }
+        return CreationView.inside(bannerButton(l), x, y) ? "banner" : atPicker(l, x, y);
+    }
+
+    /** The sails the row chosen stands for (their places in her list): one, or all her rig carries. */
+    static List<Integer> sailsChosen(State s) {
+        return s.sailAt <= 0 || s.sailAt > s.sailsShown.size() ? s.sailsShown : List.of(s.sailsShown.get(s.sailAt - 1));
+    }
+
+    /** A sail's colour as it is tried now. */
+    static int sailColour(State s, int i) {
+        int rgb = com.hexhaki.piece.fleet.SailPaint.colour(s.sailPaint[i]);
+        return rgb < 0 ? s.sailBase[i] : rgb;
+    }
+
+    /** Whether the banner shows on one of the sails chosen, and whether one of them can carry it. */
+    static boolean bannerShown(State s) {
+        for (int i : sailsChosen(s)) {
+            if (s.sailCarries[i] && !com.hexhaki.piece.fleet.SailPaint.bare(s.sailPaint[i])) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    static boolean bannerCarried(State s) {
+        for (int i : sailsChosen(s)) {
+            if (s.sailCarries[i]) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** The flag canvas: its cells' side (pixels) and its box. */
@@ -1423,12 +1582,33 @@ public final class ShipyardView {
             return;
         }
         s.group = i;
-        int c = s.paint[i] == com.hexhaki.piece.fleet.ShipLook.ORIGINAL ? s.groupBase[i] : s.paint[i];
-        s.hsv = com.hexhaki.piece.fleet.ShipLook.toHsv(c);
+        s.hsv = com.hexhaki.piece.fleet.ShipLook.toHsv(shownColour(s));
         s.hexEdit = false;
     }
 
+    /** The picker set to the colour of what is chosen: a sail while the Sails part is open, else a part of her. */
+    static void pickColour(State s) {
+        if (s.style == SAILS ? !s.sailsShown.isEmpty() : s.group < s.paint.length) {
+            s.hsv = com.hexhaki.piece.fleet.ShipLook.toHsv(shownColour(s));
+        }
+        s.hexEdit = false;
+    }
+
+    /** The colour of what is chosen, as it is tried now. */
+    static int shownColour(State s) {
+        if (s.style == SAILS) {
+            return sailColour(s, sailsChosen(s).get(0));
+        }
+        return s.paint[s.group] == com.hexhaki.piece.fleet.ShipLook.ORIGINAL ? s.groupBase[s.group] : s.paint[s.group];
+    }
+
     static void colour(State s, int rgb) {
+        if (s.style == SAILS) {
+            for (int i : sailsChosen(s)) {
+                s.sailPaint[i] = com.hexhaki.piece.fleet.SailPaint.coloured(s.sailPaint[i], rgb & 0xFFFFFF);
+            }
+            return;
+        }
         if (s.group >= 0 && s.group < s.paint.length) {
             s.paint[s.group] = rgb & 0xFFFFFF;
         }
@@ -1489,6 +1669,20 @@ public final class ShipyardView {
             pickGroup(s, Integer.parseInt(what.substring(6)));
             return true;
         }
+        if (what.startsWith("sail:")) {
+            s.sailAt = Math.max(0, Math.min(s.sailsShown.size(), Integer.parseInt(what.substring(5))));
+            pickColour(s);
+            return true;
+        }
+        if (what.equals("banner")) {
+            boolean off = bannerShown(s);
+            for (int i : sailsChosen(s)) {
+                if (s.sailCarries[i]) {
+                    s.sailPaint[i] = com.hexhaki.piece.fleet.SailPaint.bare(s.sailPaint[i], off);
+                }
+            }
+            return true;
+        }
         if (what.equals("sv") || what.equals("hue")) {
             pick(l, s, what, x, y);
             s.dragging = what;
@@ -1498,6 +1692,13 @@ public final class ShipyardView {
             int rgb = com.hexhaki.piece.fleet.ShipLook.PRESETS[Integer.parseInt(what.substring(7))];
             colour(s, rgb);
             s.hsv = com.hexhaki.piece.fleet.ShipLook.toHsv(rgb);
+            return true;
+        }
+        if (what.equals("original") && s.style == SAILS) {
+            for (int i : sailsChosen(s)) {
+                s.sailPaint[i] = com.hexhaki.piece.fleet.SailPaint.coloured(s.sailPaint[i], -1);
+            }
+            pickColour(s);
             return true;
         }
         if (what.equals("original")) {
@@ -1566,7 +1767,8 @@ public final class ShipyardView {
         if (what.equals("revert")) {
             s.paint = s.appliedPaint.clone();
             s.flag = s.appliedFlag.clone();
-            pickGroup(s, s.group);
+            s.sailPaint = s.appliedSails.clone();
+            pickColour(s);
             return true;
         }
         if (what.equals("rename")) {
@@ -2258,6 +2460,7 @@ public final class ShipyardView {
         }
         switch (s.style) {
             case PAINT -> paint(c, l, s, hover);
+            case SAILS -> sails(c, l, s, hover);
             case FLAG -> flag(c, l, s, hover);
             case FIGUREHEAD -> figurehead(c, l, s, hover);
             case SHAPE -> shapes(c, l, s, hover);
@@ -2452,7 +2655,95 @@ public final class ShipyardView {
             c.fill(x0, box[1], x0 + 3, box[1] + h, 0xFF151D28);
             c.fill(x0, y, x0 + 3, y + thumb, 0xFF52637A);
         }
-        // the picker: saturation across and brightness up the square, hue down the bar
+        picker(c, l, s, hover, s.paint[s.group] != com.hexhaki.piece.fleet.ShipLook.ORIGINAL);
+    }
+
+    /** Her sails: the list, the same small on their masts, whether the banner shows on the one chosen, and the picker. */
+    static void sails(UiCanvas c, CreationView.Layout l, State s, String hover) {
+        int[] box = styleBox(l);
+        if (s.sailsShown.isEmpty()) {
+            c.centered("She carries no sails to colour.", (box[0] + box[2]) / 2, box[1] + 20, DeckUi.DIM, false);
+            return;
+        }
+        int lw = listWidth(l);
+        int rows = sailRows(l);
+        boolean painted = false;
+        for (int i : sailsChosen(s)) {
+            painted |= com.hexhaki.piece.fleet.SailPaint.colour(s.sailPaint[i]) >= 0;
+        }
+        for (int r = 0; r < rows && s.sailScroll + r < sailCount(s); r++) {
+            int at = s.sailScroll + r;
+            int[] row = {box[0], box[1] + r * GROUP_ROW, box[0] + lw, box[1] + (r + 1) * GROUP_ROW - 1};
+            DeckUi.card(c, row, at == s.sailAt, ("sail:" + at).equals(hover));
+            if (at == 0) {
+                // (all of them: a stripe of each one's colour)
+                int n = s.sailsShown.size();
+                for (int y = row[1] + 2; y < row[3] - 2; y++) {
+                    int k = (y - row[1] - 2) * n / Math.max(1, row[3] - row[1] - 4);
+                    c.fill(row[0] + 3, y, row[0] + 12, y + 1, opaque(sailColour(s, s.sailsShown.get(Math.min(n - 1, k)))));
+                }
+            } else {
+                c.fill(row[0] + 3, row[1] + 2, row[0] + 12, row[3] - 2, opaque(sailColour(s, s.sailsShown.get(at - 1))));
+            }
+            DeckUi.border(c, row[0] + 3, row[1] + 2, row[0] + 12, row[3] - 2, 0xFF05080C);
+            c.text(c.fit(at == 0 ? "All sails" : s.sailList.get(s.sailsShown.get(at - 1)).name(), lw - 18), row[0] + 15, row[1] + 3, DeckUi.TEXT, false);
+        }
+        if (sailCount(s) > rows) {
+            int h = rows * GROUP_ROW;
+            int thumb = Math.max(8, h * rows / sailCount(s));
+            int y = box[1] + (h - thumb) * s.sailScroll / Math.max(1, sailCount(s) - rows);
+            c.fill(box[0] + lw + 1, box[1], box[0] + lw + 4, box[1] + h, 0xFF151D28);
+            c.fill(box[0] + lw + 1, y, box[0] + lw + 4, y + thumb, 0xFF52637A);
+        }
+        int[] chart = sailChart(l, s);
+        if (chart != null) {
+            c.fill(chart[0], chart[1], chart[2], chart[3], DeckUi.WELL);
+            DeckUi.border(c, chart[0], chart[1], chart[2], chart[3], DeckUi.RULE);
+            int mast = -1;
+            for (int k = 0; k < s.sailsShown.size(); k++) {
+                int[] q = sailInChart(chart, s, k);
+                int on = s.sailList.get(s.sailsShown.get(k)).mast();
+                if (on != mast) {
+                    // the mast behind her sails, from the deck to over the highest of them
+                    int top = q[1];
+                    for (int j = k; j < s.sailsShown.size() && s.sailList.get(s.sailsShown.get(j)).mast() == on; j++) {
+                        top = Math.min(top, sailInChart(chart, s, j)[1]);
+                    }
+                    int x = (q[0] + q[2]) / 2;
+                    c.fill(x, Math.max(chart[1] + 2, top - 3), x + 1, chart[3] - 3, 0xFF6B4A2C);
+                    mast = on;
+                }
+            }
+            c.fill(chart[0] + 5, chart[3] - 4, chart[2] - 5, chart[3] - 3, 0xFF6B4A2C);
+            for (int k = 0; k < s.sailsShown.size(); k++) {
+                int[] q = sailInChart(chart, s, k);
+                int i = s.sailsShown.get(k);
+                c.fill(q[0], q[1], q[2], q[3], opaque(sailColour(s, i)));
+                boolean chosen = s.sailAt == 0 || s.sailAt == k + 1;
+                boolean over = ("sail:" + (k + 1)).equals(hover);
+                DeckUi.border(c, q[0], q[1], q[2], q[3], chosen ? DeckUi.BRASS : over ? DeckUi.TEXT : 0xFF05080C);
+                if (s.sailCarries[i] && !com.hexhaki.piece.fleet.SailPaint.bare(s.sailPaint[i]) && q[2] - q[0] >= 12 && q[3] - q[1] >= 8) {
+                    // (the banner's mark: light on a dark sail, dark on a light one)
+                    int rgb = sailColour(s, i);
+                    int ink = (rgb >> 16 & 0xFF) + (rgb >> 8 & 0xFF) + (rgb & 0xFF) > 384 ? 0xB0101418 : 0xB0FFFFFF;
+                    int mx = (q[0] + q[2]) / 2;
+                    int my = (q[1] + q[3]) / 2;
+                    c.fill(mx - 2, my - 2, mx + 2, my + 1, ink);
+                    c.fill(mx - 1, my + 1, mx + 1, my + 2, ink);
+                }
+            }
+        }
+        boolean carried = bannerCarried(s);
+        boolean shown = bannerShown(s);
+        DeckUi.button(c, bannerButton(l), !carried ? "No banner on this one" : !shown ? "Banner: hidden"
+            : painted && com.hexhaki.piece.fleet.SailPaint.covers(s.flag) ? "Banner covers it: hide" : "Banner: shown", false, carried,
+            "banner".equals(hover));
+        picker(c, l, s, hover, painted);
+    }
+
+    /** The colour picker beside the list ({@link #atPicker}), showing what is chosen; {@code painted}: it has a colour to take off. */
+    static void picker(UiCanvas c, CreationView.Layout l, State s, String hover, boolean painted) {
+        // saturation across and brightness up the square, hue down the bar
         int[] q = sv(l);
         int side = q[2] - q[0];
         int step = 2;
@@ -2479,13 +2770,12 @@ public final class ShipyardView {
             DeckUi.border(c, p[0], p[1], p[2], p[3], ("preset:" + i).equals(hover) ? DeckUi.BRASS : 0xFF05080C);
         }
         int[] hx = hexBox(l);
-        int now = s.paint[s.group] == com.hexhaki.piece.fleet.ShipLook.ORIGINAL ? s.groupBase[s.group] : s.paint[s.group];
+        int now = shownColour(s);
         c.fill(hx[0], hx[1], hx[2], hx[3], s.hexEdit ? DeckUi.CARD_ON : DeckUi.WELL);
         DeckUi.border(c, hx[0], hx[1], hx[2], hx[3], s.hexEdit || "hex".equals(hover) ? DeckUi.BRASS : DeckUi.RULE);
         String text = s.hexEdit ? s.hexText + ((int) (s.time * 2) % 2 == 0 ? "_" : "") : com.hexhaki.piece.fleet.ShipLook.hex(now);
         c.text(text, hx[0] + 3, hx[1] + 3, DeckUi.TEXT, false);
         int[] ob = originalButton(l);
-        boolean painted = s.paint[s.group] != com.hexhaki.piece.fleet.ShipLook.ORIGINAL;
         DeckUi.button(c, ob, "Original", false, painted, "original".equals(hover));
     }
 
