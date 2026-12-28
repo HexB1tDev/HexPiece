@@ -16,9 +16,7 @@ import com.hexhaki.piece.server.VaultServer;
 import com.hexhaki.piece.vault.Colossus;
 import com.hexhaki.piece.vault.Colossus.Move;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -79,7 +77,7 @@ public final class Guardian extends PathfinderMob {
     private long next;
     private Move last;
     private int broken;
-    private final Set<UUID> hurtBy = new HashSet<>();
+    private final com.hexhaki.piece.treasure.Shares shares = new com.hexhaki.piece.treasure.Shares();
     /** Whom the move under way has struck, and when. */
     private final Map<UUID, Long> struck = new HashMap<>();
     private Vec3 aim;
@@ -180,8 +178,8 @@ public final class Guardian extends PathfinderMob {
         return m != Move.ASLEEP;
     }
 
-    public Set<UUID> hurtBy() {
-        return this.hurtBy;
+    public com.hexhaki.piece.treasure.Shares shares() {
+        return this.shares;
     }
 
     private void begin(Move move) {
@@ -240,7 +238,7 @@ public final class Guardian extends PathfinderMob {
         this.foe = null;
         this.last = null;
         this.broken = 0;
-        this.hurtBy.clear();
+        this.shares.clear();
         this.health(HEALTH * this.might);
         this.m_7678_(this.home.f_82479_, this.home.f_82480_ + 1.0, this.home.f_82481_, this.homeYaw, 0.0F);
         this.look(this.homeYaw);
@@ -539,10 +537,11 @@ public final class Guardian extends PathfinderMob {
             return false;
         }
         boolean bare = move == Move.BROKEN && this.ticks(0.0F) > 12.0 && this.ticks(0.0F) < 97.0;
-        boolean hurt = super.m_6469_(source, (float) (amount * (bare ? BARE : STONE) / this.scale()));
-        if (hurt && by != null) {
-            this.hurtBy.add(by.m_20148_());
+        if (by instanceof net.minecraft.server.level.ServerPlayer p) {
+            this.shares.strikes(p.m_20148_(), p.m_36316_().getName(), this.healthShown());
         }
+        boolean hurt = super.m_6469_(source, (float) (amount * (bare ? BARE : STONE) / this.scale()));
+        this.shares.lands(this.healthShown());
         return hurt;
     }
 
@@ -551,6 +550,7 @@ public final class Guardian extends PathfinderMob {
         super.m_6667_(source);
         if (this.m_9236_() instanceof ServerLevel level) {
             this.begin(Move.FALLS);
+            this.shares.lands(0.0);
             VaultServer.guardianFalls(level, this);
         }
     }

@@ -50,7 +50,8 @@ public class CrateRenderer extends EntityRenderer<FloatingCrate> {
         this.writer.buffer = null;
         if (!crate.reeling()) {
             int left = crate.left();
-            this.m_7649_(crate, Component.m_237113_(ChestArt.countdownColour(left) + ChestArt.countdown(left)), pose, buffers, light);
+            String whose = crate.keeper().isEmpty() ? "" : "\u00a76" + crate.keeper() + "  ";
+            this.m_7649_(crate, Component.m_237113_(whose + ChestArt.countdownColour(left) + ChestArt.countdown(left)), pose, buffers, light);
         }
     }
 

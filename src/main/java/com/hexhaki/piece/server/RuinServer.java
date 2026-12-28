@@ -918,6 +918,7 @@ public final class RuinServer {
             chunk.m_62954_().forEach((at, entity) -> {
                 if (entity instanceof Container store && s.away(at.m_123341_() + 0.5, at.m_123343_() + 0.5) < CLEARED && at.m_123342_() >= s.y + of.y0) {
                     stores.add(store);
+                    RuinChests.free(entity);
                 }
             });
             return true;
@@ -995,22 +996,19 @@ public final class RuinServer {
         return state;
     }
 
+    /** {@code state} with {@code name} set to {@code value}, as it is where it has no such thing. */
+    static BlockState with(BlockState state, String name, String value) {
+        return with(state, state.m_60734_().m_49965_().m_61081_(name), value);
+    }
+
     private static <T extends Comparable<T>> BlockState with(BlockState state, Property<T> property, String value) {
         Optional<T> to = property == null ? Optional.empty() : property.m_6215_(value);
         return to.isEmpty() ? state : state.m_61124_(property, to.get());
     }
 
-    /** A chest or barrel of the find's has been set: it is filled. */
+    /** A chest or barrel of the find's has been set: each player finds their own things in it. */
     private static void fill(ServerLevel level, OldWorld.Site site, BlockPos at) {
-        net.minecraft.util.RandomSource random = level.m_213780_();
-        if (level.m_7702_(at) instanceof Container store) {
-            boolean chest = ForgeRegistries.BLOCKS.getKey(level.m_8055_(at).m_60734_()).m_135815_().equals("chest");
-            List<ItemStack> in = com.hexhaki.piece.fleet.FloatingCrate.stacks(chest ? RuinLoot.chest(site.find, random::m_188503_) : RuinLoot.barrel(random::m_188503_));
-            List<Integer> slots = RuinLoot.slots(in.size(), store.m_6643_(), random::m_188503_);
-            for (int k = 0; k < slots.size(); k++) {
-                store.m_6836_(slots.get(k), in.get(k));
-            }
-        }
+        RuinChests.keep(level, at, site.find);
     }
 
     /** It stands, or the land lies again as it did before it. */

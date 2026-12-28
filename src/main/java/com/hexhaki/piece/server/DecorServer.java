@@ -308,7 +308,7 @@ public final class DecorServer {
             case TACKLE -> {
                 FloatingCrate near = null;
                 for (FloatingCrate crate : level.m_45976_(FloatingCrate.class, ship.m_20191_().m_82400_(TACKLE_REACH))) {
-                    if (!crate.m_213877_() && !crate.reeling() && (near == null || crate.m_20280_(p) < near.m_20280_(p))) {
+                    if (!crate.m_213877_() && !crate.reeling() && crate.lets(p) && (near == null || crate.m_20280_(p) < near.m_20280_(p))) {
                         near = crate;
                     }
                 }

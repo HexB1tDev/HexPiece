@@ -29,6 +29,7 @@ import com.hexhaki.piece.npc.WarlordRules.Who;
 import com.hexhaki.piece.progress.ProgressConfig;
 import com.hexhaki.piece.quest.Deed;
 import com.hexhaki.piece.style.FightingStyle;
+import com.hexhaki.piece.treasure.Shares;
 import com.hexhaki.piece.treasure.TreasureBlades;
 import com.hexhaki.piece.world.Islands;
 import com.hexhaki.piece.world.OlderLand;
@@ -454,38 +455,48 @@ public final class WarlordServer {
             SiegeServer.beaten(level, w);
             return;
         }
-        RandomSource r = level.m_213780_();
-        List<ItemStack> stacks = new ArrayList<>();
-        stacks.addAll(FloatingCrate.stacks(List.<String[]>of(new String[] {TreasureBlades.item(who.blade), "1"})));
-        stacks.add(HexItem.of(who.hexes + Dread.hexes(w.dread())));
-        if (w.dread() >= Dread.ROOT) {
-            stacks.add(new ItemStack(com.hexhaki.piece.PieceItems.MAGICAL_ROOT.get(), 1));
-        }
+        String as = "warlord:" + who.key;
+        String how = w.dread() > 0 ? "beaten at " + Dread.label(w.dread()) : "beaten";
+        List<UUID> fought = w.shares().fought();
         int rank = who == Who.SOJIN ? 3 : BossRules.CHEST_RANK;
-        for (ItemStack more : FloatingCrate.stacks(CrateLoot.stores(rank, who.side == Faction.MARINE ? "marine" : "pirate", r::m_188503_))) {
-            stacks.add(more);
-        }
-        FloatingCrate.throwUp(level, w.m_20185_(), w.m_20186_() + 2.0, w.m_20189_(), 0.0, 0.35, 0.0, stacks, rank);
-        for (ServerPlayer p : level.m_6907_()) {
-            if (w.hurtBy().contains(p.m_20148_()) || p.m_20280_(w) < 96.0 * 96.0) {
-                Say.to(p, Say.BOSS, who.label, (w.dread() > 0 ? "beaten at " + Dread.label(w.dread()) : "beaten") + ", the blade in a chest where the fight ended");
-            }
-        }
-        for (UUID id : w.hurtBy()) {
+        for (int k = 0; k < fought.size(); k++) {
+            UUID id = fought.get(k);
             ServerPlayer p = level.m_7654_().m_6846_().m_11259_(id);
-            if (p != null) {
-                Quests.post(p, Deed.KILL, "warlord:" + who.key, 1);
-                if (com.hexhaki.data.HakiData.flag(p, "armamentOn")) {
-                    Quests.post(p, Deed.KILL_COATED, "warlord:" + who.key, 1);
+            boolean ever = Payouts.had(level, id, as);
+            String depth = as + "@" + w.dread();
+            // he pays each of them once in a while, and at a depth of the Dread they have never beaten him at before
+            long left = w.dread() > 0 && !Payouts.had(level, id, depth) ? 0L : Payouts.left(level, id, as);
+            boolean blade = left == 0L && Shares.blade(!ever, level.m_213780_()::m_188503_);
+            if (left == 0L) {
+                Payouts.pay(level, id, as);
+                if (w.dread() > 0) {
+                    Payouts.pay(level, id, depth);
                 }
-                double worth = w.dread() > 0 ? Math.max(who.worth, com.hexhaki.piece.world.Seas.worth(com.hexhaki.piece.world.Seas.FARTHEST)) : who.worth;
-                ProgressServer.award(p, ProgressConfig.get().xp("legend") * worth + Dread.xp(w.dread(), ProgressServer.level(p)), "a warlord beaten");
-                LegendServer.beaten(p, "warlord:" + who.key, w.dread());
-                Faction side = ProfileServer.of(p).faction();
-                if (side.choice() && (side != Faction.MARINE || who.side != Faction.MARINE)) {
-                    ProfileServer.addRenown(p, Math.round(CareerRules.WARLORD_WORTH * who.worth)); // a Marine earns nothing by a Marine's fall
-                }
-                CareerServer.check(p);
+                FloatingCrate.share(level, w.m_20185_(), w.m_20186_() + 2.0, w.m_20189_(), k, fought.size(), share(w, rank, blade, level.m_213780_()), rank, id, w.shares().name(id));
+            }
+            if (p == null) {
+                continue;
+            }
+            Say.to(p, Say.BOSS, who.label, how + (left > 0L ? ". He has a chest for you again in " + Shares.told(left) : blade ? ", his blade in a chest that is yours alone" : ", a chest that is yours alone where he fell"));
+            Quests.post(p, Deed.KILL, as, 1);
+            if (com.hexhaki.data.HakiData.flag(p, "armamentOn")) {
+                Quests.post(p, Deed.KILL_COATED, as, 1);
+            }
+            double part = left > 0L ? Shares.AGAIN : 1.0;
+            double worth = w.dread() > 0 ? Math.max(who.worth, com.hexhaki.piece.world.Seas.worth(com.hexhaki.piece.world.Seas.FARTHEST)) : who.worth;
+            ProgressServer.award(p, (ProgressConfig.get().xp("legend") * worth + Dread.xp(w.dread(), ProgressServer.level(p))) * part, "a warlord beaten");
+            LegendServer.beaten(p, as, w.dread());
+            Faction side = ProfileServer.of(p).faction();
+            if (side.choice() && (side != Faction.MARINE || who.side != Faction.MARINE)) {
+                ProfileServer.addRenown(p, Math.round(CareerRules.WARLORD_WORTH * who.worth * part)); // a Marine earns nothing by a Marine's fall
+            }
+            CareerServer.check(p);
+        }
+        List<UUID> grazed = w.shares().grazed();
+        for (ServerPlayer p : level.m_6907_()) {
+            boolean little = grazed.contains(p.m_20148_());
+            if (!fought.contains(p.m_20148_()) && (little || p.m_20280_(w) < 96.0 * 96.0)) {
+                Say.to(p, Say.BOSS, who.label, how + (little ? ", too little of it by your hand for a chest" : ""));
             }
         }
         if (HERE.get(who.keep) == w) {
@@ -495,8 +506,23 @@ public final class WarlordServer {
             saved.back.put(who.keep, level.m_46467_() + WarlordRules.BACK);
             saved.posted.remove(who.keep);
             saved.m_77762_();
-            sync(level);
         }
+        sync(level);
+    }
+
+    /** What is in the chest of one who beat him. */
+    private static List<ItemStack> share(Warlord w, int rank, boolean blade, RandomSource r) {
+        Who who = w.who();
+        List<ItemStack> stacks = new ArrayList<>();
+        if (blade) {
+            stacks.addAll(FloatingCrate.stacks(List.<String[]>of(new String[] {TreasureBlades.item(who.blade), "1"})));
+        }
+        stacks.add(HexItem.of(who.hexes + Dread.hexes(w.dread())));
+        if (w.dread() >= Dread.ROOT) {
+            stacks.add(new ItemStack(com.hexhaki.piece.PieceItems.MAGICAL_ROOT.get(), 1));
+        }
+        stacks.addAll(FloatingCrate.stacks(CrateLoot.stores(rank, who.side == Faction.MARINE ? "marine" : "pirate", r::m_188503_)));
+        return stacks;
     }
 
     // ------------------------------------------------------------------------------------------------------ his walls
@@ -546,29 +572,30 @@ public final class WarlordServer {
 
     // ------------------------------------------------------------------------------------------------------ the map
 
-    private static S2CWarlords marks(ServerLevel level) {
+    /** The strongholds as {@code player} is to see them: who is away, and whose chest rests for them alone. */
+    private static S2CWarlords marks(ServerLevel level, ServerPlayer player) {
         long now = level.m_46467_();
         Saved saved = saved(level);
         List<S2CWarlords.Mark> marks = new ArrayList<>();
         for (Strongholds.Site site : Strongholds.of(level.m_7328_()).values()) {
             Long back = saved.back.get(site.keep());
             marks.add(new S2CWarlords.Mark(lord(site.keep()).ordinal(), (int) Math.round(site.x()), (int) Math.round(site.z()),
-                back == null ? 0 : (int) Math.max(0L, Math.min(WarlordRules.BACK, back - now))));
+                back == null ? 0 : (int) Math.max(0L, Math.min(WarlordRules.BACK, back - now)),
+                (int) Payouts.left(level, player.m_20148_(), "warlord:" + lord(site.keep()).key)));
         }
         return new S2CWarlords(marks);
     }
 
     private static void sync(ServerLevel level) {
-        S2CWarlords marks = marks(level.m_7654_().m_129783_());
         for (ServerPlayer p : level.m_7654_().m_6846_().m_11314_()) {
-            PieceNetwork.sendTo(p, marks);
+            PieceNetwork.sendTo(p, marks(level.m_7654_().m_129783_(), p));
         }
     }
 
     @SubscribeEvent
     public static void loggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer p && p.m_9236_() instanceof ServerLevel level) {
-            PieceNetwork.sendTo(p, marks(level.m_7654_().m_129783_()));
+            PieceNetwork.sendTo(p, marks(level.m_7654_().m_129783_(), p));
         }
     }
 
@@ -588,8 +615,10 @@ public final class WarlordServer {
         ServerLevel level = any.m_7654_().m_129783_();
         Strongholds.Site site = Strongholds.of(level.m_7328_()).get(who.keep);
         Saved saved = saved(level);
-        if (site != null && saved.back.remove(who.keep) != null) {
+        if (site != null) {
+            saved.back.remove(who.keep);
             saved.m_77762_();
+            Payouts.again(level, "warlord:" + who.key);
             sync(level);
         }
         return site;

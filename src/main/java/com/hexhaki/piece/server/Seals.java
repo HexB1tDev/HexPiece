@@ -35,7 +35,8 @@ import net.minecraftforge.fml.common.Mod;
  * or pushes goes through one place of the world's (mixin/LevelMixin), and there nothing of a vault's precinct changes, whoever or whatever asks
  * and whether anybody is near or not: a hand in creative as little as a cannon, a fruit's move, a piston or another mod's machine. What a block
  * does of itself (a chest's lid, a lamp) goes on, and so does whatever grows wild on the precinct outside the halls. Only the vault's own works
- * move its stone ({@link #within}).
+ * move its stone ({@link #within}). The old world's chests, that hold something for everyone, stay where they are the same way
+ * (server/RuinChests).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class Seals {
@@ -118,7 +119,7 @@ public final class Seals {
         }
         OldWorld.Site s = at(level, pos.m_123341_(), pos.m_123342_(), pos.m_123343_());
         if (s == null) {
-            return false;
+            return RuinChests.holds(level, pos, to);
         }
         BlockState is = level.m_8055_(pos);
         if (is.m_60734_() == to.m_60734_()) {

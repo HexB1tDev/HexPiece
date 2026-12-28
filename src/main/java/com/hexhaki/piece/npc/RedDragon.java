@@ -946,7 +946,7 @@ public final class RedDragon extends LegendBoss {
         this.chargeLast.put(hand, this.f_19797_);
         this.chargeHits += cannon ? BossRules.CHARGE_CANNON_HITS : 1;
         if (by instanceof ServerPlayer p) {
-            this.hurtBy.add(p.m_20148_());
+            this.shares.add(p.m_20148_(), p.m_36316_().getName(), this.healthMost() * 0.004 * (cannon ? BossRules.CHARGE_CANNON_HITS : 1)); // breaking its breath is a part of the fight
         }
         // a flare where it was struck, on its side toward the blow
         Vec3 centre = ball.m_20182_().m_82520_(0.0, ball.radius(), 0.0);

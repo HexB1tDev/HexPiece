@@ -235,9 +235,11 @@ public final class CrateLoot {
      * What a legendary beast's chest holds beside its riches (boss/BossRules.CHEST): a legendary or mythical blade, two of the captain's
      * table's dishes and a piece of a legend's clothes.
      */
-    public static List<String[]> beast(IntUnaryOperator rand) {
+    public static List<String[]> beast(boolean blade, IntUnaryOperator rand) {
         List<String[]> out = new ArrayList<>();
-        out.add(new String[] {TreasureBlades.item(TreasureBlades.beast(rand)), "1"});
+        if (blade) {
+            out.add(new String[] {TreasureBlades.item(TreasureBlades.beast(rand)), "1"});
+        }
         Set<String> taken = new HashSet<>();
         draw(List.of(new Store("#captains_table", 1, 1, 2, 3, ChestArt.LEGENDARY, ChestArt.MYTHICAL)), 2, ChestArt.MYTHICAL, false, out, taken,
             rand);

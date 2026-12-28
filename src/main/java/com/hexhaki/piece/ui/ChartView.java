@@ -233,7 +233,12 @@ public final class ChartView {
         }
         if (hover != null && hover.startsWith("chart:hold:")) {
             com.hexhaki.piece.npc.WarlordRules.Who who = com.hexhaki.piece.npc.WarlordRules.Who.of(hover.substring(11));
-            return who == null ? "" : who.label + ", guarding " + who.blade.display();
+            if (who == null) {
+                return "";
+            }
+            long now = System.currentTimeMillis();
+            long rest = Chart.holds().stream().filter(h -> h.who() == who).mapToLong(h -> h.pays() - now).findFirst().orElse(0L);
+            return who.label + ", guarding " + who.blade.display() + (rest > 0L ? ". A chest for you again in " + com.hexhaki.piece.treasure.Shares.told(rest / 50L) : "");
         }
         if (hover != null && hover.startsWith("chart:isle:")) {
             Isle i = Chart.of(Long.parseLong(hover.substring(11)));
@@ -486,12 +491,15 @@ public final class ChartView {
             c.fill(x - 1, y + 2, x + 1, y + 6, 0xFF1B1712);
             String name = h.who().label.substring(h.who().label.lastIndexOf(". ") + 1).trim();
             int w = Math.max(c.width(name) / 2, 14) + 1;
-            int[] under = {x - w, y + 9, x + w, y + (away ? 28 : 18)};
+            boolean paid = !away && h.pays() > now;
+            int[] under = {x - w, y + 9, x + w, y + (away || paid ? 28 : 18)};
             if (x - w > b[0] && x + w < b[2] && y + 28 < b[3] && grounds.stream().noneMatch(t -> crosses(t, under))) {
                 c.centered(name, x, y + 9, colour, true);
                 if (away) {
                     long left = (h.back() - now) / 1000L;
                     c.centered(left / 60 + ":" + (left % 60 < 10 ? "0" : "") + left % 60, x, y + 19, 0xFFF4F1E4, true);
+                } else if (paid) {
+                    c.centered("paid", x, y + 19, 0xFFB9B2A0, true); // his chest for this player rests; the keep's own words say how long yet
                 }
             }
         }

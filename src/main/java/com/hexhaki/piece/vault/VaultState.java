@@ -25,8 +25,8 @@ public final class VaultState {
     public static final int SEALED = 0;
     public static final int GUARDIAN = 4;
     public static final int OPEN = 5;
-    /** How long an emptied vault stays open before it seals itself again (ticks: seven days). */
-    public static final long SHUTS = 168_000L;
+    /** How long an emptied vault stays open before it seals itself again once nobody is near (ticks: half an hour). */
+    public static final long SHUTS = 36_000L;
 
     public final long seed;
     public final VaultPlan plan;

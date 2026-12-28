@@ -507,8 +507,8 @@ public final class WarlordRules {
     public static final double HASTE = 0.75;
     /** What gets through his guard. */
     public static final double GLANCE = 0.15;
-    /** How long until he is back once beaten (ticks: an hour), and how far everyone must be from his ground for it. */
-    public static final long BACK = 72_000L;
+    /** How long until he is back once beaten (ticks: a quarter of an hour), and how far everyone must be from his ground for it. */
+    public static final long BACK = 18_000L;
     public static final double UNSEEN = 48.0;
     /** A meteor's fall (ticks), the ticks between two, how wide it bursts. */
     public static final int FALL = 34;

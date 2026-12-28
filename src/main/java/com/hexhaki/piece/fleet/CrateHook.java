@@ -113,7 +113,7 @@ public class CrateHook extends Entity {
         Entity crate = this.crate();
         Level level = this.m_9236_();
         boolean broke = false;
-        if (crate instanceof FloatingCrate chest && !chest.m_213877_()) {
+        if (crate instanceof FloatingCrate chest && !chest.m_213877_() && chest.lets(player)) {
             if (chest.reeling()) {
                 return; // already coming in
             }
@@ -254,7 +254,7 @@ public class CrateHook extends Entity {
         FloatingCrate best = null;
         double bestD = Double.MAX_VALUE;
         for (Entity e : level.m_45933_(this, sweep)) {
-            if (!(e instanceof FloatingCrate crate) || crate.m_213877_() || crate.reeling()) {
+            if (!(e instanceof FloatingCrate crate) || crate.m_213877_() || crate.reeling() || !crate.lets(level.m_6815_(this.owner()))) {
                 continue;
             }
             java.util.Optional<Vec3> at = crate.m_20191_().m_82400_(0.35).m_82371_(from, to);
@@ -272,7 +272,7 @@ public class CrateHook extends Entity {
         double bestD = reach * reach;
         for (Entity e : level.m_45933_(this, new AABB(at.f_82479_ - reach, at.f_82480_ - reach, at.f_82481_ - reach, at.f_82479_ + reach, at.f_82480_ + reach,
             at.f_82481_ + reach))) {
-            if (!(e instanceof FloatingCrate crate) || crate.m_213877_() || crate.reeling()) {
+            if (!(e instanceof FloatingCrate crate) || crate.m_213877_() || crate.reeling() || !crate.lets(level.m_6815_(this.owner()))) {
                 continue;
             }
             double d = crate.m_20182_().m_82557_(at);

@@ -38,6 +38,10 @@ public final class VaultPieceRenderer extends EntityRenderer<VaultPiece> {
 
     @Override
     public void m_7392_(VaultPiece piece, float yaw, float partial, PoseStack stack, MultiBufferSource buffers, int light) {
+        net.minecraft.client.player.LocalPlayer self = net.minecraft.client.Minecraft.m_91087_().f_91074_;
+        if (self != null) {
+            piece.seen(self.m_20148_());
+        }
         this.art.begin(stack, buffers, light(piece, light), OverlayTexture.f_118083_);
         Show.draw(piece.kind(), piece.which(), piece.look(), piece.quarters(), piece.now(partial), piece.points(), this.art);
         this.art.end(stack, buffers);

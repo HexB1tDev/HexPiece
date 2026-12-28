@@ -5027,7 +5027,9 @@ public final class FleetTests {
             "crates: an opened chest is a chest's 27 slots; what falls out lies as a thrown item");
         String floating = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/fleet/FloatingCrate.java"));
         Check.that(com.hexhaki.piece.fleet.FloatingCrate.LIFE == 6000, "crates: an unclaimed chest is gone after five minutes");
-        Check.that(floating.contains("if (!level.f_46443_ && ++this.life > LIFE) {") && floating.contains("ParticleTypes.f_123759_")
+        Check.that(com.hexhaki.piece.fleet.FloatingCrate.KEPT == 18_000 && floating.contains("return this.whose == null ? LIFE : KEPT;"),
+            "crates: one kept for a player waits a quarter of an hour");
+        Check.that(floating.contains("if (!level.f_46443_ && ++this.life > this.most()) {") && floating.contains("ParticleTypes.f_123759_")
             && floating.contains("double wet = this.m_204036_(net.minecraft.tags.FluidTags.f_13131_);\n        this.sway(wet > 0.0);")
             && floating.contains("this.sway = ChestArt.sway(this.sway, afloat);"),
             "crates: a chest in the world times out unclaimed, and rocks only afloat");
@@ -5062,17 +5064,18 @@ public final class FleetTests {
         }
         Check.that(shown.size() == 301 && shown.get(0).equals("5:00") && shown.get(1).equals("4:59") && shown.get(300).equals("0:00")
             && new java.util.HashSet<>(shown).size() == 301, "crates: the countdown shows every second from 5:00 to 0:00 once");
-        Check.that(floating.contains("if (!level.f_46443_ && (LIFE - this.life) % 20 == 0) {\n            this.f_19804_.m_135381_(LEFT, LIFE - this.life);")
+        Check.that(floating.contains("if (!level.f_46443_ && (this.most() - this.life) % 20 == 0) {\n            this.f_19804_.m_135381_(LEFT, this.most() - this.life);")
             && floating.contains("this.f_19804_.m_135372_(LEFT, LIFE);")
-            && floating.contains("this.f_19804_.m_135381_(LEFT, Math.max(0, LIFE - this.life));"),
+            && floating.contains("this.f_19804_.m_135381_(LEFT, Math.max(0, this.most() - this.life));"),
             "crates: the server sends the time left each whole second, from the start and after a load");
         String render = java.nio.file.Files.readString(
             java.nio.file.Path.of("src/main/java/com/hexhaki/piece/client/fleet/CrateRenderer.java"));
         Check.that(render.contains("double afloat = crate.swayO + (crate.sway - crate.swayO) * partial;")
             && render.contains("rock(t, crate.m_19879_(), crate.reeling(), afloat)"), "crates: drawn rocking only as much as it is afloat");
-        Check.that(render.contains("if (!crate.reeling()) {\n            int left = crate.left();\n            this.m_7649_(crate, "
-            + "Component.m_237113_(ChestArt.countdownColour(left) + ChestArt.countdown(left)), pose, buffers, light);"),
-            "crates: the countdown floats over it as Minecraft's name tags do, none while it is pulled in");
+        Check.that(render.contains("if (!crate.reeling()) {\n            int left = crate.left();\n")
+            && render.contains("String whose = crate.keeper().isEmpty() ? \"\" : ")
+            && render.contains("this.m_7649_(crate, Component.m_237113_(whose + ChestArt.countdownColour(left) + ChestArt.countdown(left)), pose, buffers, light);"),
+            "crates: the countdown floats over it as Minecraft's name tags do, after the name of the one it is kept for, none while it is pulled in");
         String fleetClient = java.nio.file.Files.readString(
             java.nio.file.Path.of("src/main/java/com/hexhaki/piece/client/fleet/FleetClient.java"));
         String furniture = java.nio.file.Files.readString(

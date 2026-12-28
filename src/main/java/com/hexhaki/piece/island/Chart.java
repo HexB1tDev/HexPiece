@@ -58,8 +58,8 @@ public final class Chart {
         return grounds.stream().filter(g -> g.ends() > now).toList();
     }
 
-    /** A warlord's stronghold: who holds it (npc/WarlordRules), where, and when he is back in it (this computer's clock; past: he is there). */
-    public record Hold(com.hexhaki.piece.npc.WarlordRules.Who who, double x, double z, long back) {
+    /** A warlord's stronghold: who holds it (npc/WarlordRules), where, when he is back in it and when he has a chest for this player again (this computer's clock; past: now). */
+    public record Hold(com.hexhaki.piece.npc.WarlordRules.Who who, double x, double z, long back, long pays) {
     }
 
     private static volatile List<Hold> holds = List.of();
@@ -70,7 +70,7 @@ public final class Chart {
         List<Hold> out = new ArrayList<>();
         for (com.hexhaki.piece.network.S2CWarlords.Mark m : marks) {
             if (m.who() >= 0 && m.who() < all.size()) {
-                out.add(new Hold(all.get(m.who()), m.x(), m.z(), now + m.back() * 50L));
+                out.add(new Hold(all.get(m.who()), m.x(), m.z(), now + m.back() * 50L, now + m.pays() * 50L));
             }
         }
         holds = List.copyOf(out);

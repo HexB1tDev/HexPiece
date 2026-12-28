@@ -434,6 +434,7 @@ m_19078_ (Z)Lbdx;
 m_19090_ (Ljava/lang/Object;)Lbdy;
 m_19092_ (Ljava/lang/Object;Z)Lbdy;
 m_19100_ (Ljava/lang/Object;)Lbdy;
+m_19164_ (Lbds;)V
 m_193772_ ()I
 m_19385_ ()Ljava/lang/String;
 m_19483_ ()Lbez;
@@ -1233,6 +1234,7 @@ m_7654_ ()Lnet/minecraft/server/MinecraftServer;
 m_7678_ (DDDFF)V
 m_7688_ (Lbfz;)Leei;
 m_7695_ (Leij;Lein;IIFFFF)V
+m_7696_ (Lgu;Lcpn;II)V
 m_7697_ ()Lclt;
 m_7702_ (Lgu;)Lczn;
 m_7726_ ()Laid;

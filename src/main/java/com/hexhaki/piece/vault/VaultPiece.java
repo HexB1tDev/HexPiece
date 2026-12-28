@@ -50,6 +50,8 @@ public final class VaultPiece extends Entity {
     private String read = "";
     private List<double[]> points = List.of();
     private int sized = -1;
+    /** The client's, of a relic's stone: 0 not looked at yet, 1 the relic lies there for this player, 2 it is bare for them. */
+    private int eyes;
 
     public VaultPiece(EntityType<? extends VaultPiece> type, Level level) {
         super(type, level);
@@ -139,9 +141,39 @@ public final class VaultPiece extends Entity {
         return this.points;
     }
 
+    /** A relic's stone: whose hand has had it not long ago, each by the end of their name in numbers; it is bare to them and to nobody else. */
+    public void bare(List<java.util.UUID> to) {
+        StringBuilder out = new StringBuilder();
+        for (java.util.UUID id : to) {
+            out.append(out.length() > 0 ? "," : "").append(mark(id));
+        }
+        if (!out.toString().equals(this.f_19804_.m_135370_(POINTS))) {
+            this.f_19804_.m_135381_(POINTS, out.toString());
+        }
+    }
+
+    static String mark(java.util.UUID id) {
+        return Long.toHexString(id.getLeastSignificantBits());
+    }
+
+    /** The client: {@code id} looks at it (its renderer says so before it is drawn). */
+    public void seen(java.util.UUID id) {
+        if (this.kind() == Show.Kind.RELIC) {
+            this.eyes = 1;
+            for (String one : this.f_19804_.m_135370_(POINTS).split(",")) {
+                this.eyes = one.equals(mark(id)) ? 2 : this.eyes;
+            }
+        }
+    }
+
+    /** What the one who looks at it sees of it (the client). */
+    private int told() {
+        return this.kind() == Show.Kind.RELIC ? this.eyes - 1 : this.state();
+    }
+
     /** What it shows at this moment (the client). */
     public Show.Now now(float partial) {
-        int state = this.state();
+        int state = Math.max(0, this.told());
         double age = this.f_19797_ + partial;
         return this.shown == Integer.MIN_VALUE ? Show.Now.still(state, age) : new Show.Now(this.shown, this.was, this.since + partial, age);
     }
@@ -161,7 +193,10 @@ public final class VaultPiece extends Entity {
             }
             return;
         }
-        int state = this.state();
+        int state = this.told();
+        if (state < 0) {
+            return; // a relic's stone nobody has looked at yet
+        }
         if (this.shown == Integer.MIN_VALUE) {
             this.shown = state;
             this.was = state;
@@ -201,7 +236,6 @@ public final class VaultPiece extends Entity {
         return !this.m_213877_() && switch (this.kind()) {
             case RAY, PLATE -> false;
             case SEAL -> (this.state() & Show.OPENS) == 0;
-            case RELIC -> this.state() == 0;
             default -> true;
         };
     }

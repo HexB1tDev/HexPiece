@@ -95,6 +95,8 @@ public class Warlord extends PathfinderMob {
     private long[] rested = new long[0];
     private final PathPace pace = new PathPace();
     private final Set<UUID> hurtBy = new HashSet<>();
+    /** What each player had of him (treasure/Shares: whoever did a real part of it is paid). */
+    private final com.hexhaki.piece.treasure.Shares shares = new com.hexhaki.piece.treasure.Shares();
     /** The act under way, as the server carries it out (server/WarlordMoves). */
     public final WarlordMoves.Play play = new WarlordMoves.Play();
     private int sized = -1;
@@ -246,8 +248,8 @@ public class Warlord extends PathfinderMob {
         return this.turned ? 2 : 1;
     }
 
-    public Set<UUID> hurtBy() {
-        return this.hurtBy;
+    public com.hexhaki.piece.treasure.Shares shares() {
+        return this.shares;
     }
 
     // ------------------------------------------------------------------------------------------------------ his mind
@@ -382,6 +384,7 @@ public class Warlord extends PathfinderMob {
         this.turned = false;
         this.last = -1;
         this.hurtBy.clear();
+        this.shares.clear();
         this.rested = new long[this.rested.length];
         this.play.end();
         this.m_21573_().m_26573_();
@@ -546,7 +549,11 @@ public class Warlord extends PathfinderMob {
                 this.begin(this.who().answer(), now);
             }
         }
+        if (by instanceof net.minecraft.server.level.ServerPlayer p) {
+            this.shares.strikes(p.m_20148_(), p.m_36316_().getName(), this.healthShown());
+        }
         boolean hurt = super.m_6469_(source, (float) (amount / this.scale()));
+        this.shares.lands(this.healthShown());
         if (hurt && by != null) {
             this.hurtBy.add(by.m_20148_());
             if (this.foe == null && this.fair(by)) {
@@ -562,6 +569,7 @@ public class Warlord extends PathfinderMob {
         if (this.m_9236_() instanceof ServerLevel level) {
             this.play.end();
             com.hexhaki.piece.server.WarlordHaki.drop(this);
+            this.shares.lands(0.0);
             WarlordServer.fallen(level, this);
         }
     }

@@ -45,8 +45,6 @@ public enum Relic {
     /** How many relics a vault's door asks for, and how many an island's places hold at most. */
     public static final int ASKED = 3;
     public static final int HELD = 2;
-    /** How long after it was taken another lies in a relic's place (ticks: six days). */
-    public static final long BACK = 144_000L;
 
     public final String id;
     public final String label;

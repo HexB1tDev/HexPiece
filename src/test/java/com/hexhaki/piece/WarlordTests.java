@@ -446,11 +446,12 @@ public final class WarlordTests {
             Check.that(who.commander() == (com.hexhaki.piece.quest.QuestBook.get("lt_warlord_" + who.key) == null), who + ": a quest to beat a warlord");
         }
         Check.that(build.contains("check_red_hair()"), "the build refuses the Emperor who was removed");
-        List<com.hexhaki.piece.network.S2CWarlords.Mark> marks = List.of(new com.hexhaki.piece.network.S2CWarlords.Mark(0, 5000, -20, 0),
-            new com.hexhaki.piece.network.S2CWarlords.Mark(4, 31_000, 90, 1200), new com.hexhaki.piece.network.S2CWarlords.Mark(9, 1, 1, 0));
+        List<com.hexhaki.piece.network.S2CWarlords.Mark> marks = List.of(new com.hexhaki.piece.network.S2CWarlords.Mark(0, 5000, -20, 0, 6000),
+            new com.hexhaki.piece.network.S2CWarlords.Mark(4, 31_000, 90, 1200, 0), new com.hexhaki.piece.network.S2CWarlords.Mark(9, 1, 1, 0, 0));
         com.hexhaki.piece.island.Chart.warlords(marks, 1_000_000L);
         var holds = com.hexhaki.piece.island.Chart.holds();
         Check.that(holds.size() == 2 && holds.get(0).who() == Who.SOJIN && holds.get(0).back() <= 1_000_000L && holds.get(1).who() == Who.VALERIA
             && holds.get(1).back() == 1_060_000L, "the map's strongholds, one of them a minute without its lord");
+        Check.that(holds.get(0).pays() == 1_300_000L && holds.get(1).pays() == 1_000_000L, "whose chest rests for the player who looks at it");
     }
 }

@@ -1290,7 +1290,7 @@ public class UiPreview {
             com.hexhaki.piece.world.Strongholds.Site site = com.hexhaki.piece.world.Strongholds.of(seed).get(who.keep);
             boolean near = who.ordinal() == 0;
             lords.add(new com.hexhaki.piece.network.S2CWarlords.Mark(who.ordinal(), near ? isles.get(10).x() : (int) site.x(), near ? isles.get(10).z() : (int) site.z(),
-                who.ordinal() == 2 ? 41_000 : 0));
+                who.ordinal() == 2 ? 16_000 : 0, who.ordinal() == 0 || who.ordinal() == 3 ? 152_000 : 0));
         }
         com.hexhaki.piece.island.Chart.warlords(lords, System.currentTimeMillis());
         com.hexhaki.piece.island.Chart.grounds(java.util.List.of(new com.hexhaki.piece.network.S2CGrounds.Mark(false, isles.get(9).x() - 1300, isles.get(9).z() + 900, 170, 9300),

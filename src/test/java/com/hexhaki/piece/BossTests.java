@@ -482,7 +482,7 @@ public final class BossTests {
         java.util.Random random = new java.util.Random(100);
         java.util.Set<com.hexhaki.piece.sword.Katana> guarded = java.util.EnumSet.noneOf(com.hexhaki.piece.sword.Katana.class);
         for (int i = 0; i < 4000; i++) {
-            java.util.List<String[]> beside = com.hexhaki.piece.fleet.CrateLoot.beast(random::nextInt);
+            java.util.List<String[]> beside = com.hexhaki.piece.fleet.CrateLoot.beast(true, random::nextInt);
             Check.that(beside.size() == 4 && beside.get(0)[0].startsWith("hexhaki:katana_") && beside.get(3)[0].startsWith("hexhaki:sl_"),
                 "a beast's chest: a blade, two dishes, a legend's clothes");
             for (com.hexhaki.piece.sword.Katana blade : com.hexhaki.piece.sword.Katana.values()) {

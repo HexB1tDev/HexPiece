@@ -25,6 +25,7 @@ import com.hexhaki.piece.ruin.VaultPlan;
 import com.hexhaki.piece.ruin.VaultPlan.Trial;
 import com.hexhaki.piece.style.Hit;
 import com.hexhaki.piece.sword.Katana;
+import com.hexhaki.piece.treasure.Shares;
 import com.hexhaki.piece.treasure.TreasureBlades;
 import com.hexhaki.piece.ui.AlertView;
 import com.hexhaki.piece.vault.Colossus;
@@ -157,8 +158,7 @@ public final class VaultServer {
 
     static final class Saved extends SavedData {
         final Map<Long, VaultState> vaults = new HashMap<>();
-        /** When each find's relic was taken, and where its stone stands. */
-        final Map<Long, Long> taken = new HashMap<>();
+        /** Where each find's relic lies. */
         final Map<Long, BlockPos> stones = new HashMap<>();
 
         static Saved load(CompoundTag tag) {
@@ -167,10 +167,6 @@ public final class VaultServer {
             for (int i = 0; i < n; i++) {
                 long seed = tag.m_128454_("Seed" + i);
                 saved.vaults.put(seed, VaultState.read(seed, tag.m_128461_("State" + i)));
-            }
-            int m = tag.m_128451_("Taken");
-            for (int i = 0; i < m; i++) {
-                saved.taken.put(tag.m_128454_("Of" + i), tag.m_128454_("At" + i));
             }
             int k = tag.m_128451_("Stones");
             for (int i = 0; i < k; i++) {
@@ -188,13 +184,6 @@ public final class VaultServer {
                 i++;
             }
             tag.m_128405_("Vaults", i);
-            int m = 0;
-            for (Map.Entry<Long, Long> one : this.taken.entrySet()) {
-                tag.m_128356_("Of" + m, one.getKey());
-                tag.m_128356_("At" + m, one.getValue());
-                m++;
-            }
-            tag.m_128405_("Taken", m);
             int k = 0;
             for (Map.Entry<Long, BlockPos> one : this.stones.entrySet()) {
                 tag.m_128356_("Stone" + k, one.getKey());
@@ -647,12 +636,11 @@ public final class VaultServer {
         }
         List<S2CVault.Home> homes = new ArrayList<>();
         Relic[] asked = Relic.asked(v.state.seed);
-        Saved saved = saved(level);
         for (Relic r : asked) {
             List<RuinServer.Standing> known = RuinServer.homes(p, r);
-            known.sort(java.util.Comparator.comparing((RuinServer.Standing s) -> gone(saved, s.site().seed, now)).thenComparingDouble(s -> s.site().away(p.m_20185_(), p.m_20189_())));
+            known.sort(java.util.Comparator.comparing((RuinServer.Standing s) -> rests(level, p, s.site().seed)).thenComparingDouble(s -> s.site().away(p.m_20185_(), p.m_20189_())));
             for (RuinServer.Standing s : known.subList(0, Math.min(VaultRules.HOMES, known.size()))) {
-                homes.add(new S2CVault.Home(r.ordinal(), s.site().find.ordinal(), (int) Math.floor(s.site().midX()), (int) Math.floor(s.site().midZ()), s.island(), !gone(saved, s.site().seed, now)));
+                homes.add(new S2CVault.Home(r.ordinal(), s.site().find.ordinal(), (int) Math.floor(s.site().midX()), (int) Math.floor(s.site().midZ()), s.island(), !rests(level, p, s.site().seed)));
             }
         }
         PieceNetwork.sendTo(p, new S2CVault(S2CVault.SEAL, v.look, v.state.relics, Show.asks(v.state.seed), List.of(), homes));
@@ -1156,7 +1144,7 @@ public final class VaultServer {
         long now = level.m_46467_();
         v.state.stage = VaultState.OPEN;
         v.state.fell = now;
-        v.state.helped.addAll(g.hurtBy());
+        v.state.helped.addAll(g.shares().fought());
         saved(level).m_77762_();
         v.from.put("crown", now + 30L);
         rows(level, v, VaultPlan.hoard(), now + Colossus.Move.FALLS.ticks - 10L, new double[] {0, VaultPlan.HALL + 1, VaultPlan.CZ + VaultPlan.HALF});
@@ -1164,7 +1152,8 @@ public final class VaultServer {
             ServerPlayer p = level.m_7654_().m_6846_().m_11259_(id);
             if (p != null) {
                 Quests.post(p, Deed.VAULT, v.site.find.key(), 1);
-                ProgressServer.award(p, ProgressConfig.get().xp("legend") * VaultRules.WORTH * Seas.worth(Math.hypot(v.site.x, v.site.z)), "a guardian beaten");
+                double part = Payouts.left(level, id, paid(v)) > 0L ? Shares.AGAIN : 1.0;
+                ProgressServer.award(p, ProgressConfig.get().xp("legend") * VaultRules.WORTH * Seas.worth(Math.hypot(v.site.x, v.site.z)) * part, "a guardian beaten");
             }
         }
         for (ServerPlayer p : visitors(level, v)) {
@@ -1174,6 +1163,11 @@ public final class VaultServer {
     }
 
     // ------------------------------------------------------------------------------------------------------------------ what it kept
+    /** The name {@code v} pays under (server/Payouts). */
+    private static String paid(Vault v) {
+        return "vault:" + v.site.seed;
+    }
+
     /** A hand on the crown: a share for everyone who had a hand in the vault, once. */
     private static void share(ServerLevel level, Vault v, ServerPlayer p) {
         UUID id = p.m_20148_();
@@ -1181,15 +1175,18 @@ public final class VaultServer {
             Say.hint(p, Say.Look.TREASURE, "It is for those who opened the vault.");
             return;
         }
-        if (!v.state.paid.add(id)) {
-            Say.hint(p, Say.Look.TREASURE, "You have had your share of this vault.");
+        long left = Payouts.left(level, id, paid(v));
+        if (left > 0L || !v.state.paid.add(id)) {
+            Say.hint(p, Say.Look.TREASURE, "You have had your share of this vault. It holds another for you " + (left > 0L ? "in " + Shares.told(left) : "once it has sealed itself") + ".");
             return;
         }
         saved(level).m_77762_();
+        boolean first = !Payouts.had(level, id, paid(v));
+        Payouts.pay(level, id, paid(v));
         double worth = Seas.worth(Math.hypot(v.site.x, v.site.z));
         long hexes = Math.round(VaultRules.HEXES * worth);
         HexServer.earn(p, hexes, "A vault of the old world");
-        Katana blade = TreasureBlades.beast(level.m_213780_()::m_188503_);
+        Katana blade = Shares.blade(first, level.m_213780_()::m_188503_) ? TreasureBlades.beast(level.m_213780_()::m_188503_) : null;
         if (blade != null) {
             give(p, new ItemStack(PieceItems.KATANAS.get(blade).get(), 1));
         }
@@ -1207,18 +1204,33 @@ public final class VaultServer {
     }
 
     // ------------------------------------------------------------------------------------------------------------------ the relics
-    /** Whether the relic of the find of {@code seed} has been taken, and no other lies there yet. */
-    private static boolean gone(Saved saved, long seed, long now) {
-        Long at = saved.taken.get(seed);
-        return at != null && now >= at && now - at < Relic.BACK;
+    /** The name the relic of the find of {@code seed} is given under (server/Payouts): each player takes their own. */
+    private static String relic(long seed) {
+        return "relic:" + seed;
+    }
+
+    private static boolean rests(ServerLevel level, ServerPlayer p, long seed) {
+        return Payouts.left(level, p.m_20148_(), relic(seed)) > 0L;
+    }
+
+    /** Those near {@code s} who have had its relic not long ago: for them its stone is bare. */
+    private static List<UUID> had(ServerLevel level, Stone s) {
+        List<UUID> out = new ArrayList<>();
+        for (ServerPlayer p : level.m_6907_()) {
+            if (Math.hypot(p.m_20185_() - s.site.x, p.m_20189_() - s.site.z) < NEAR * 2.0 && rests(level, p, s.site.seed)) {
+                out.add(p.m_20148_());
+            }
+        }
+        return out;
     }
 
     /** A relic's stone set in its place once it is known where, and what lies on it. */
     private static void stone(ServerLevel level, Stone s, long now) {
         Saved saved = saved(level);
-        int state = gone(saved, s.site.seed, now) ? 1 : 0;
         if (s.piece != null && !s.piece.m_213877_()) {
-            s.piece.state(state);
+            if (now % 20L == 0L) {
+                s.piece.bare(had(level, s));
+            }
             return;
         }
         BlockPos at = saved.stones.get(s.site.seed);
@@ -1240,8 +1252,9 @@ public final class VaultServer {
         if (!RuinServer.ready(level, at.m_123341_() >> 4, at.m_123343_() >> 4)) {
             return;
         }
-        s.piece = VaultPiece.of(level, Show.Kind.RELIC, s.relic.ordinal(), 0, s.site.turn, state, at.m_123341_() + 0.5, at.m_123342_(), at.m_123343_() + 0.5);
+        s.piece = VaultPiece.of(level, Show.Kind.RELIC, s.relic.ordinal(), 0, s.site.turn, 0, at.m_123341_() + 0.5, at.m_123342_(), at.m_123343_() + 0.5);
         if (s.piece != null) {
+            s.piece.bare(had(level, s));
             level.m_7967_(s.piece);
         }
     }
@@ -1283,14 +1296,13 @@ public final class VaultServer {
     }
 
     private static void take(ServerLevel level, Stone s, ServerPlayer p, long now) {
-        if (gone(saved(level), s.site.seed, now) || s.piece == null) {
-            Say.hint(p, Say.Look.TREASURE, "Somebody has been here. The stone is bare.");
+        long left = Payouts.left(level, p.m_20148_(), relic(s.site.seed));
+        if (left > 0L || s.piece == null) {
+            Say.hint(p, Say.Look.TREASURE, "You have had what lay here. Another will lie on it in " + Shares.told(left) + ".");
             return;
         }
-        Saved saved = saved(level);
-        saved.taken.put(s.site.seed, now);
-        saved.m_77762_();
-        s.piece.state(1);
+        Payouts.pay(level, p.m_20148_(), relic(s.site.seed));
+        s.piece.bare(had(level, s));
         give(p, new ItemStack(PieceItems.RELICS.get(s.relic).get(), 1));
         PieceSounds.at(level, s.piece.m_20185_(), s.piece.m_20186_() + 1.5, s.piece.m_20189_(), VaultSounds.RELIC, 1.2F, 1.0F);
         PieceNetwork.sendTo(p, S2CAlert.of(AlertView.Kind.ISLAND, "A RELIC", s.relic.label, "A sealed door on another island asks for it.", ""));

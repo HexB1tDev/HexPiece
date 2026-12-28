@@ -125,7 +125,7 @@ Came in on 2026-12-28, after 2.1.5: the balance of a server ("a mod made for mul
 17. "I think the warlords should be in the new world [...] And the East Blue should be smaller [...] I can't even make it to the other ring." (done in 2.1.6)
 18. "it feels to me that the dungeons and the warlords are a first come, first serve": loot of one's own for everyone who really fought (a warlord, the Kraken, Pyrrhax), a warlord back
    sooner but paying each player only once in a few hours, his blade sure the first time and a chance after; ruin chests with loot for each player; relics for each player; vaults that
-   seal again sooner. Buried treasure stays a race.
+   seal again sooner. Buried treasure stays a race. (done in 2.1.7: treasure/Shares, server/Payouts, server/RuinChests, FloatingCrate.share)
 19. "Buying an island should be way more expensive, along with the fruits being more expensive as well. So let's inflate the economy more", with the gems to make treasures worth more;
    "Just balance the game so it's fair and no exploits, and it's actually fun to play and people have a reason to keep grinding."
 20. "little tags next to the people's names and items [...] with the rarities as well. Same as the fruits. Common, uncommon, rare, legend, myth."
@@ -134,3 +134,5 @@ Came in on 2026-12-28, after 2.1.5: the balance of a server ("a mod made for mul
    players have built.
 22. Jewelry: gems to sell (rubies, sapphires, pearls) and pieces to wear, a named treasure to each vault, warlord and beast.
 Turned down: Poneglyphs and Laugh Tale ("it's not confirmed in the show how it even looks, so pointless").
+23. The pack input/jewels/HexPiece70.zip (2026-12-28): new pictures for the six relics (in since 2.1.7; "make them an actual item, not a bunch of blocks zoomed out") and 64 pieces of jewelry
+   (jewel_*, names and kinds in its catalog.csv, no prices in it: they are priced with 19) for 22.

@@ -269,6 +269,13 @@ public final class KrakenTentacle extends LegendBoss {
         return hurt;
     }
 
+    /** A blow on one of its arms is a part of the fight with the beast itself: written into the beast's own book. */
+    @Override
+    public com.hexhaki.piece.treasure.Shares shares() {
+        Kraken boss = this.m_9236_() instanceof ServerLevel level ? this.krakenOf(level) : null;
+        return boss == null ? super.shares() : boss.shares();
+    }
+
     @Override
     public void m_6667_(DamageSource source) {
         super.m_6667_(source);

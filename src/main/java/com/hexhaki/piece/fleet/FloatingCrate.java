@@ -59,6 +59,12 @@ public class FloatingCrate extends Entity {
     static final EntityDataAccessor<Integer> RANK = SynchedEntityData.m_135353_(FloatingCrate.class, EntityDataSerializers.f_135028_);
     /** The ticks it has left unclaimed, as the server counts them (sent each whole second). */
     static final EntityDataAccessor<Integer> LEFT = SynchedEntityData.m_135353_(FloatingCrate.class, EntityDataSerializers.f_135028_);
+    /** The name of the one player it is for ("": whoever takes it). */
+    static final EntityDataAccessor<String> FOR = SynchedEntityData.m_135353_(FloatingCrate.class, EntityDataSerializers.f_135030_);
+    /** How long a chest that is one player's lies there (ticks: a quarter of an hour). */
+    public static final int KEPT = 18_000;
+    /** Whose it is: nobody else can take it (null: anyone's). */
+    private java.util.UUID whose;
 
     /** Its provisions (the chest's BlockEntityTag: "Items", each with its "Slot"). */
     private CompoundTag loot = new CompoundTag();
@@ -95,6 +101,33 @@ public class FloatingCrate extends Entity {
         return crate;
     }
 
+    /** A share in a great foe's fall: a chest only {@code whose} can take, thrown out to the side the {@code k}th of {@code of} falls on. */
+    public static FloatingCrate share(ServerLevel level, double x, double y, double z, int k, int of, List<ItemStack> stacks, int rank, java.util.UUID whose, String name) {
+        double a = Math.PI * 2.0 * k / Math.max(1, of);
+        double out = of > 1 ? 0.16 : 0.0;
+        FloatingCrate crate = throwUp(level, x, y, z, Math.cos(a) * out, 0.35, Math.sin(a) * out, stacks, rank);
+        if (crate != null) {
+            crate.whose = whose;
+            crate.f_19804_.m_135381_(FOR, name);
+            crate.f_19804_.m_135381_(LEFT, KEPT);
+        }
+        return crate;
+    }
+
+    /** Whether {@code who} may take it (the server). */
+    public boolean lets(Entity who) {
+        return this.whose == null || who != null && this.whose.equals(who.m_20148_());
+    }
+
+    /** The name of the one it is for, "" for anyone's (both sides). */
+    public String keeper() {
+        return this.f_19804_.m_135370_(FOR);
+    }
+
+    private int most() {
+        return this.whose == null ? LIFE : KEPT;
+    }
+
     /** CrateLoot's draws ({@code {item id, count}}) as stacks; an item not in the game is left out. */
     public static List<ItemStack> stacks(List<String[]> drawn) {
         List<ItemStack> out = new ArrayList<>();
@@ -114,6 +147,7 @@ public class FloatingCrate extends Entity {
         this.f_19804_.m_135372_(REEL, -1);
         this.f_19804_.m_135372_(RANK, ChestArt.COMMON);
         this.f_19804_.m_135372_(LEFT, LIFE);
+        this.f_19804_.m_135372_(FOR, "");
     }
 
     @Override
@@ -125,7 +159,7 @@ public class FloatingCrate extends Entity {
             this.reel(level, level.m_6815_(reeler));
             return;
         }
-        if (!level.f_46443_ && ++this.life > LIFE) {
+        if (!level.f_46443_ && ++this.life > this.most()) {
             // unclaimed: gone, and what it held with it (a treasure map with it frees its fruit)
             if (level instanceof ServerLevel server) {
                 for (ItemStack stack : this.provisions()) {
@@ -137,8 +171,8 @@ public class FloatingCrate extends Entity {
             this.m_146870_();
             return;
         }
-        if (!level.f_46443_ && (LIFE - this.life) % 20 == 0) {
-            this.f_19804_.m_135381_(LEFT, LIFE - this.life); // the countdown over it, a second at a time
+        if (!level.f_46443_ && (this.most() - this.life) % 20 == 0) {
+            this.f_19804_.m_135381_(LEFT, this.most() - this.life); // the countdown over it, a second at a time
         }
         Vec3 v = this.m_20184_();
         double vx = v.f_82479_;
@@ -224,6 +258,9 @@ public class FloatingCrate extends Entity {
 
     /** The server: reeled in by {@code taker} from now on. */
     public void reelTo(Player taker) {
+        if (!this.lets(taker)) {
+            return;
+        }
         this.reeled = 0;
         this.f_19804_.m_135381_(REEL, taker.m_19879_());
     }
@@ -266,6 +303,12 @@ public class FloatingCrate extends Entity {
         if (this.m_213877_() || this.reeling()) {
             return InteractionResult.PASS;
         }
+        if (!this.lets(player)) {
+            if (player instanceof net.minecraft.server.level.ServerPlayer p) {
+                com.hexhaki.piece.server.Say.hint(p, com.hexhaki.piece.server.Say.Look.TREASURE, "This chest is " + this.keeper() + "'s.");
+            }
+            return InteractionResult.m_19078_(false);
+        }
         if (held.m_41720_() instanceof CrateSpearItem) {
             this.caught(player, CrateSpearItem.wear(held, player, hand));
             return InteractionResult.m_19078_(false);
@@ -306,13 +349,19 @@ public class FloatingCrate extends Entity {
         tag.m_128405_("fleet_rank", this.rank());
         tag.m_128347_("fleet_drift_x", this.driftX);
         tag.m_128347_("fleet_drift_z", this.driftZ);
+        if (this.whose != null) {
+            tag.m_128359_("fleet_whose", this.whose.toString());
+            tag.m_128359_("fleet_for", this.keeper());
+        }
     }
 
     @Override
     protected void m_7378_(CompoundTag tag) {
         this.loot = tag.m_128469_("fleet_loot");
         this.life = tag.m_128451_("fleet_life");
-        this.f_19804_.m_135381_(LEFT, Math.max(0, LIFE - this.life));
+        this.whose = com.hexhaki.piece.server.WorldEvents.uuid(tag.m_128461_("fleet_whose"));
+        this.f_19804_.m_135381_(FOR, tag.m_128461_("fleet_for"));
+        this.f_19804_.m_135381_(LEFT, Math.max(0, this.most() - this.life));
         this.f_19804_.m_135381_(RANK, ShipCrateItem.clampRank(tag.m_128451_("fleet_rank")));
         this.driftX = tag.m_128459_("fleet_drift_x");
         this.driftZ = tag.m_128459_("fleet_drift_z");

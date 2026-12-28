@@ -436,8 +436,9 @@ public final class SiegeServer {
         withdraw(level, s);
         s.up = 1.0;
         s.flag.up(1.0);
+        List<UUID> fought = w.shares().fought();
         for (ServerPlayer p : level.m_6907_()) {
-            if (!w.hurtBy().contains(p.m_20148_())) {
+            if (!fought.contains(p.m_20148_())) {
                 continue;
             }
             Faction side = ProfileServer.of(p).faction();

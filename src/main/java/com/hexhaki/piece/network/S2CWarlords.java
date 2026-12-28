@@ -19,10 +19,10 @@ import net.minecraftforge.network.NetworkEvent;
 
 /**
  * The warlords' strongholds on the map (server/WarlordServer to island/Chart): who holds each ({@code who}: npc/WarlordRules.Who's place),
- * where it lies, and how long yet until its lord is back in it (ticks; 0: he is there).
+ * where it lies, how long yet until its lord is back in it (ticks; 0: he is there) and until he has a chest for this player again (ticks; 0: he has).
  */
 public record S2CWarlords(List<Mark> marks) {
-    public record Mark(int who, int x, int z, int back) {
+    public record Mark(int who, int x, int z, int back, int pays) {
     }
 
     static final int MOST = 16;
@@ -36,6 +36,7 @@ public record S2CWarlords(List<Mark> marks) {
             buf.writeInt(k.x());
             buf.writeInt(k.z());
             buf.writeInt(k.back());
+            buf.writeInt(k.pays());
         }
     }
 
@@ -43,7 +44,7 @@ public record S2CWarlords(List<Mark> marks) {
         int n = Math.max(0, Math.min(MOST, buf.readByte()));
         List<Mark> marks = new ArrayList<>();
         for (int i = 0; i < n; i++) {
-            marks.add(new Mark(buf.readByte(), buf.readInt(), buf.readInt(), buf.readInt()));
+            marks.add(new Mark(buf.readByte(), buf.readInt(), buf.readInt(), buf.readInt(), buf.readInt()));
         }
         return new S2CWarlords(marks);
     }

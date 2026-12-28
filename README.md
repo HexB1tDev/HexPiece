@@ -159,7 +159,8 @@ Everything found at sea comes in chests of five ranks, each in its own colour, a
 
 - **Sunk ships** leave two chests (a starter) to five (a flagship), finer the bigger the ship. The treasure fleet's are rare at least.
 - **Buried treasure** holds its Devil Fruit, and now and then a blade of the map's rank beside it.
-- **The Kraken and Pyrrhax** always leave a mythical chest with a legendary or mythical blade in it.
+- **The Kraken and Pyrrhax** leave a mythical chest to everyone who fought them, with a legendary or mythical blade in it the first time and now and
+  then after (see *Sharing the spoils*).
 - **The Lord of the Coast** leaves a chest it had swallowed, rare at least.
 - **Hexes** lie in every chest, and a **Magical Root** in any of them, likelier the finer the chest.
 
@@ -204,7 +205,7 @@ when you are ready, the bosses wait:
 - **Sea Kings**: the Lord of the Coast, Sea Cows, Sea Lions and Sea Zebras.
 - **The five warlords**, each in a stronghold on an island of its own, the strongest farthest out, all marked on the **Map**: one in the
   East Blue, one in the Grand Line and three in the New World. Each fights with the blade only they give up, has a second half to their
-  fight, and a Conqueror's Haki of their own colour that yours can clash with. Beaten, a warlord is back an hour later. In a world explored
+  fight, and a Conqueror's Haki of their own colour that yours can clash with. Beaten, a warlord is back a quarter of an hour later. In a world explored
   before 2.1.6, a stronghold found in another sea than its lord's now stands empty, and he has moved out to his own.
 
 | Warlord | Sea | Stronghold | Guards |
@@ -225,6 +226,26 @@ when you are ready, the bosses wait:
 ![Admiral Steele, Admiral Hale and Drogan Blackmaw beside a sailor](docs/images/commanders-1.2.9.png)
 
 Pyrrhax and the Kraken each have a battle theme of their own, heard by every player within 384 blocks.
+
+#### Sharing the spoils
+
+Nothing great is won by whoever is quickest to the chest. On a server everyone who took part is paid, and nobody can empty the world for the rest.
+
+| What | Who is paid | How often |
+| --- | --- | --- |
+| **A warlord** | Everyone who did a real part of the fight, a chest each | Once in three hours for each player; he is back in a quarter of an hour |
+| **The Kraken, Pyrrhax** | Everyone who did a real part of the fight, a chest each | Every time |
+| **A vault** | Everyone who helped to open it, a share each | Once in three hours for each player; it seals itself half an hour after |
+| **A relic's stone** | Every player takes their own | Once in three hours for each player |
+| **A chest or barrel in an ancient place** | Every player finds their own things in it | Once in a day of the world's time for each player |
+| **Buried treasure, small things by the way** | Whoever finds them first | Once |
+
+- **A real part** is a twentieth of the damage, or less where many fight. A single blow earns nothing.
+- **A chest of one's own** bears its owner's name, lies there for a quarter of an hour, and nobody else can take it.
+- **The blade** a warlord guards is in the chest the first time a player beats him, and 12 times in 100 after that. A foe beaten again too soon still counts for
+  quests and the Dread, and gives a quarter of the XP and the renown.
+- **The Dread** pays at once the first time a player beats a warlord at a new depth.
+- The **Map** says "paid" under a warlord whose chest is not ready for the player yet, and how long it will be when the mouse is over him.
 
 #### The Dread
 
@@ -462,14 +483,15 @@ of the six relics of the old world, and none of them ever lies on its own island
 - **Reading the door.** Touch it to read its three riddles, each about the kind of place where its relic was left. Once you have found such a
   place with the relic on its stone, the door names it, and **Lead me** shows the way there. Touch the door with a relic on you to set it in.
 - **Relics.** Ancient places may hold one on a stone of its own: the Sun's Eye, the Dragon's Fang, the Lion's Heart, the King's Signet, the Tide
-  Pearl and the Phoenix Feather. Another lies there again six days after it was taken.
+  Pearl and the Phoenix Feather. Every player takes their own from it, and finds another there three hours later.
 - **Three trials.** Behind the door a round shaft goes down past three great eyes of stone. Beside each is a chamber with one of five trials:
   kings to be turned as the words on a table say, a melody to be played back on bells, a floor of which only some stones bear, nine fires that
   wake and quench one another, and mirrors that lead a ray of light. A trial done opens its eye. Take the stair, or step into the light.
 - **The guardian.** A colossus of stone sleeps in the hall at the bottom. Jump over its sweep and its shocks, stand behind a column when its
   eyes burn, and strike with all you have when it breaks to its knee with its heart bare.
-- **The hoard.** Everyone who had a hand in it gets a share of their own: Hexes, a named blade and a Magical Root, more in the farther seas.
-  Kneel in the light of the hall to be carried out. Seven days later the vault seals itself, its chests full again and its door waiting.
+- **The hoard.** Everyone who had a hand in it gets a share of their own: Hexes and a Magical Root, more in the farther seas, and a named blade the
+  first time and now and then after. Kneel in the light of the hall to be carried out. Half an hour later, once nobody is near, the vault seals
+  itself and its door waits for the next crew. It pays each player once in three hours.
 - Nothing can be broken, built or poured out in a vault, by any tool, explosion, cannon, ability or machine, and nobody gets deeper than it has
   been opened.
 

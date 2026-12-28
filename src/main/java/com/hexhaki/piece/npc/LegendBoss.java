@@ -14,7 +14,6 @@ import com.hexhaki.piece.PieceSounds;
 import com.hexhaki.piece.boss.BossGuard;
 import com.hexhaki.piece.boss.BossPose;
 import com.hexhaki.piece.boss.BossRules;
-import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
@@ -66,8 +65,8 @@ public abstract class LegendBoss extends PathfinderMob implements GeoAnimatable,
     public float renderPartial;
     /** Its intro plays until this tick (its own age; nothing struck before it). */
     protected int introUntil;
-    /** Everyone who hurt it. */
-    protected final Set<UUID> hurtBy = new HashSet<>();
+    /** What each player had of it (treasure/Shares), kept with it. */
+    protected final com.hexhaki.piece.treasure.Shares shares = new com.hexhaki.piece.treasure.Shares();
     /** 5.6.7: its mark as it eases (the server's, in its own frame: x, y, z, reach), and on a client the tick before (drawn between). */
     protected final double[] mark = new double[4];
     private final double[] markBefore = new double[4];
@@ -463,10 +462,11 @@ public abstract class LegendBoss extends PathfinderMob implements GeoAnimatable,
         this.cannonHit = true;
         try {
             this.f_19802_ = 0;
-            boolean hurt = this.m_6469_(this.m_269291_().m_287172_(), amount);
-            if (hurt && gunner != null) {
-                this.hurtBy.add(gunner.m_20148_());
+            if (gunner != null) {
+                this.strikes(gunner);
             }
+            boolean hurt = this.m_6469_(this.m_269291_().m_287172_(), amount);
+            this.shares().lands(this.healthShown());
             return hurt;
         } finally {
             this.cannonHit = false;
@@ -483,10 +483,11 @@ public abstract class LegendBoss extends PathfinderMob implements GeoAnimatable,
             || "onFire".equals(id) || "lava".equals(id) || this.quiet()) {
             return false;
         }
-        boolean hurt = super.m_6469_(source, (float) (amount / this.scale()));
-        if (hurt && source.m_7639_() instanceof ServerPlayer p) {
-            this.hurtBy.add(p.m_20148_());
+        if (source.m_7639_() instanceof ServerPlayer p) {
+            this.strikes(p);
         }
+        boolean hurt = super.m_6469_(source, (float) (amount / this.scale()));
+        this.shares().lands(this.healthShown());
         return hurt;
     }
 
@@ -577,9 +578,13 @@ public abstract class LegendBoss extends PathfinderMob implements GeoAnimatable,
         return !BossGuard.stuns(effect.m_19544_()) && super.m_7301_(effect);
     }
 
-    /** Everyone who hurt it (server/BossServer pays them). */
-    public Set<UUID> hurtBy() {
-        return this.hurtBy;
+    /** What each player had of it (server/BossServer pays whoever did a real part). */
+    public com.hexhaki.piece.treasure.Shares shares() {
+        return this.shares;
+    }
+
+    private void strikes(ServerPlayer by) {
+        this.shares().strikes(by.m_20148_(), by.m_36316_().getName(), this.healthShown());
     }
 
     @Override
@@ -588,6 +593,7 @@ public abstract class LegendBoss extends PathfinderMob implements GeoAnimatable,
         tag.m_128405_("BossIntro", Math.max(0, this.introUntil - this.f_19797_));
         tag.m_128405_("BossScale", this.f_19804_.m_135370_(SCALE));
         tag.m_128405_("BossDread", this.dread());
+        tag.m_128359_("BossShares", this.shares.text());
     }
 
     @Override
@@ -596,6 +602,7 @@ public abstract class LegendBoss extends PathfinderMob implements GeoAnimatable,
         this.introUntil = this.f_19797_ + tag.m_128451_("BossIntro");
         this.f_19804_.m_135381_(SCALE, Math.max(100, tag.m_128451_("BossScale")));
         this.dread(tag.m_128451_("BossDread"));
+        this.shares.read(tag.m_128461_("BossShares"));
     }
 
     // ------------------------------------------------------------------------------------------------------ GeckoLib

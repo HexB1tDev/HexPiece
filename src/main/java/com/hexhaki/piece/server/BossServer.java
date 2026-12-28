@@ -233,40 +233,30 @@ public final class BossServer {
         }
         LIVE.remove(kind);
         REST_UNTIL.put(kind, level.m_46467_() + BossRules.REST);
+        boss.shares().lands(0.0);
         RandomSource r = level.m_213780_();
-        List<ItemStack> stacks = new ArrayList<>();
-        for (String[] item : BossRules.CHEST) {
-            net.minecraft.world.item.Item it = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation(item[0]));
-            if (it != null) {
-                stacks.add(com.hexhaki.piece.hexes.HexItem.stack(it, Integer.parseInt(item[1])));
-            }
-        }
-        stacks.addAll(com.hexhaki.piece.fleet.FloatingCrate.stacks(com.hexhaki.piece.fleet.CrateLoot.beast(r::m_188503_)));
-        ItemStack scroll = TreasureServer.draw(level, boss.m_20185_(), boss.m_20189_(), BossRules.SCROLL_RANK, r);
-        if (scroll != null && !scroll.m_41619_()) {
-            stacks.add(r.m_188503_(stacks.size() + 1), scroll);
-        }
-        if (boss.dread() > 0) {
-            stacks.add(com.hexhaki.piece.hexes.HexItem.of(Dread.hexes(boss.dread())));
-        }
-        if (boss.dread() >= Dread.ROOT || com.hexhaki.piece.treasure.TreasureRules.root(com.hexhaki.piece.treasure.TreasureRules.ROOT_BEAST, r::m_188503_)) {
-            stacks.add(r.m_188503_(stacks.size() + 1), new ItemStack(com.hexhaki.piece.PieceItems.MAGICAL_ROOT.get(), 1));
-        }
+        List<UUID> fought = boss.shares().fought();
+        // one map to a fruit in the world: one of them finds it, whichever that is
+        ItemStack scroll = fought.isEmpty() ? null : TreasureServer.draw(level, boss.m_20185_(), boss.m_20189_(), BossRules.SCROLL_RANK, r);
+        int finds = scroll == null || scroll.m_41619_() ? -1 : r.m_188503_(fought.size());
         double y = "kraken".equals(kind) ? level.m_5736_() + 0.5 : boss.m_20186_() + 1.0;
-        com.hexhaki.piece.fleet.FloatingCrate.throwUp(level, boss.m_20185_(), y + 2.0, boss.m_20189_(), 0.0, 0.35, 0.0, stacks, BossRules.CHEST_RANK);
         String name = "kraken".equals(kind) ? "The Kraken" : "Pyrrhax, the Crimson Tyrant";
-        for (ServerPlayer p : level.m_6907_()) {
-            // 5.6.7: only to those who fought it or saw it fall, never the whole server
-            if (boss.hurtBy().contains(p.m_20148_()) || p.m_20280_(boss) < 128.0 * 128.0) {
-                Say.to(p, Say.BOSS, name, (boss.dread() > 0 ? "fallen at " + Dread.label(boss.dread()) : "fallen") + ", a mythical chest where it fell");
+        String how = boss.dread() > 0 ? "fallen at " + Dread.label(boss.dread()) : "fallen";
+        for (int k = 0; k < fought.size(); k++) {
+            UUID id = fought.get(k);
+            String as = "boss:" + kind;
+            List<ItemStack> stacks = share(boss, com.hexhaki.piece.treasure.Shares.blade(!Payouts.had(level, id, as), r::m_188503_), r);
+            Payouts.pay(level, id, as);
+            if (k == finds) {
+                stacks.add(r.m_188503_(stacks.size() + 1), scroll);
             }
-        }
-        for (UUID id : boss.hurtBy()) {
+            com.hexhaki.piece.fleet.FloatingCrate.share(level, boss.m_20185_(), y + 2.0, boss.m_20189_(), k, fought.size(), stacks, BossRules.CHEST_RANK, id, boss.shares().name(id));
             ServerPlayer p = level.m_7654_().m_6846_().m_11259_(id);
             if (p != null) {
+                Say.to(p, Say.BOSS, name, how + ", a mythical chest that is yours alone where it fell");
                 Quests.post(p, com.hexhaki.piece.quest.Deed.KILL, "boss:" + kind, 1);
                 if (com.hexhaki.data.HakiData.flag(p, "armamentOn")) {
-                    // 6.7.2: each fighter with Armament on as it falls, not only the last blow's
+                    // each fighter with Armament on as it falls, not only the last blow's
                     Quests.post(p, com.hexhaki.piece.quest.Deed.KILL_COATED, "boss:" + kind, 1);
                 }
                 ProgressServer.award(p, com.hexhaki.piece.progress.ProgressConfig.get().xp("legend") * boss.worth()
@@ -274,6 +264,32 @@ public final class BossServer {
                 LegendServer.beaten(p, "boss:" + kind, boss.dread());
             }
         }
+        List<UUID> grazed = boss.shares().grazed();
+        for (ServerPlayer p : level.m_6907_()) {
+            boolean little = grazed.contains(p.m_20148_());
+            if (!fought.contains(p.m_20148_()) && (little || p.m_20280_(boss) < 128.0 * 128.0)) {
+                Say.to(p, Say.BOSS, name, how + (little ? ", too little of it by your hand for a chest" : ""));
+            }
+        }
+    }
+
+    /** What is in the chest of one who brought {@code boss} down; {@code blade}: with one it guarded. */
+    private static List<ItemStack> share(LegendBoss boss, boolean blade, RandomSource r) {
+        List<ItemStack> stacks = new ArrayList<>();
+        for (String[] item : BossRules.CHEST) {
+            net.minecraft.world.item.Item it = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation(item[0]));
+            if (it != null) {
+                stacks.add(com.hexhaki.piece.hexes.HexItem.stack(it, Integer.parseInt(item[1])));
+            }
+        }
+        stacks.addAll(com.hexhaki.piece.fleet.FloatingCrate.stacks(com.hexhaki.piece.fleet.CrateLoot.beast(blade, r::m_188503_)));
+        if (boss.dread() > 0) {
+            stacks.add(com.hexhaki.piece.hexes.HexItem.of(Dread.hexes(boss.dread())));
+        }
+        if (boss.dread() >= Dread.ROOT || com.hexhaki.piece.treasure.TreasureRules.root(com.hexhaki.piece.treasure.TreasureRules.ROOT_BEAST, r::m_188503_)) {
+            stacks.add(r.m_188503_(stacks.size() + 1), new ItemStack(com.hexhaki.piece.PieceItems.MAGICAL_ROOT.get(), 1));
+        }
+        return stacks;
     }
 
     /** One gone with no one near: its kind rests a little (a third of the while). */
