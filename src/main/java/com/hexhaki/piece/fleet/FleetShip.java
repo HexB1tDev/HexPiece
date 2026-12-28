@@ -240,6 +240,8 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     public FleetPlayback.State told;
     /** 5.4.1: when a blow or a ball last struck her, and when a plank last went into her (game ticks; fleet/Mending: under fire). */
     public long hitAt = Long.MIN_VALUE;
+    /** The game time a gun of hers last fired (the server; never saved). */
+    private long firedAt = Long.MIN_VALUE;
     public long mendAt = Long.MIN_VALUE;
     /** 5.4.0, the server: each user's last blow on her (server/ShipStrikes: fleet/ShipBlows.GAP), by her age. Never saved. */
     private final java.util.Map<java.util.UUID, Struck> struckAt = new java.util.HashMap<>();
@@ -1728,6 +1730,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         this.doors.tick(level);
         this.furnitureTick(level); // 5.1.5: her stoves and brewing tables at work, what is kept for her owner given to them
         this.motion.drag = this.age < this.slowedUntil ? ShipMotion.SLOWED : 1.0;
+        this.wind(level);
         this.motion.step(this.steer(level));
         Frame next = new Frame();
         this.motion.advance(this.frame, next);
@@ -1777,6 +1780,58 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         HomeGuns.tick(this, level);
         this.guns(level);
         this.chartTick(level);
+    }
+
+    /** Whether the trade wind blows where she is, as she last looked (fleet/TradeWind; once a second). Never saved. */
+    private boolean windBlows;
+
+    /** The trade wind in a player's ship's sails this tick: she looks about her once a second under full sail, and it rises or dies. */
+    private void wind(ServerLevel level) {
+        boolean full = !this.natural && !this.motion.anchored && this.motion.sails == ShipMotion.SAILS_MAX && this.motion.drag >= 1.0;
+        if (!full) {
+            this.windBlows = false;
+        } else if ((this.age + this.m_19879_()) % TradeWind.EVERY == 0) {
+            this.windBlows = this.blows(level);
+        }
+        this.motion.wind = TradeWind.step(this.motion.wind, this.windBlows, this.motion.sails, this.motion.rudder);
+    }
+
+    /** Whether it blows here: the overworld's open sea, no fight and no danger near, and nothing in her way. */
+    private boolean blows(ServerLevel level) {
+        double x = this.frame.x;
+        double z = this.frame.z;
+        if (level.m_46472_() != Level.f_46428_ || !TradeWind.open(x, z, level.m_7328_()) || this.threatened()
+            || level.m_46467_() < Math.max(this.hitAt, this.firedAt) + TradeWind.FOUGHT) {
+            return false;
+        }
+        for (FleetShip s : Decks.ships(level)) {
+            if (s == this || !s.solid() || !s.m_6084_()) {
+                continue;
+            }
+            double d = Math.hypot(s.frame.x - x, s.frame.z - z);
+            boolean foe = s.natural ? s.foe == this.m_19879_() || com.hexhaki.piece.server.SeaShipsServer.hostile(s, this)
+                : !com.hexhaki.piece.server.CrewServer.passes(s, this.owner);
+            if (d < (foe ? TradeWind.FOE : TradeWind.OTHER + this.radius() + s.radius())) {
+                return false;
+            }
+        }
+        for (com.hexhaki.piece.npc.SeaBeast b : com.hexhaki.piece.server.SeaBeastServer.about()) {
+            if (b.m_9236_() == level && Math.hypot(b.m_20185_() - x, b.m_20189_() - z) < TradeWind.BEAST) {
+                return false;
+            }
+        }
+        if (com.hexhaki.piece.server.BossServer.about(level, x, z, TradeWind.FOE)
+            || !com.hexhaki.piece.server.Whirlpools.near(level, x, this.frame.y, z, TradeWind.WHIRL).isEmpty()) {
+            return false;
+        }
+        Frame ahead = new Frame();
+        for (double d : TradeWind.CLEAR) {
+            ahead.set(x - Math.sin(this.frame.yaw) * d, this.frame.y, z + Math.cos(this.frame.yaw) * d, this.frame.yaw);
+            if (this.blocked(level, ahead, this.type, LOOKS) > 0) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**
@@ -3499,6 +3554,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
      * POINT ONE): {@code gunner} null for the sea's own gun crews (5.3.9).
      */
     private void volley(ServerLevel level, int g, int firing, ServerPlayer gunner) {
+        this.firedAt = level.m_46467_();
         ShipType.Gun gun = this.type.guns.get(g);
         double alpha = Math.toRadians(this.gunYaw[g]);
         double beta = Math.toRadians(this.gunPitch[g]);
@@ -3835,7 +3891,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     protected void m_7378_(CompoundTag tag) {
         this.motion.sails = Math.max(ShipMotion.SAILS_MIN, Math.min(ShipMotion.SAILS_MAX, tag.m_128451_("fleet_sails")));
         this.motion.anchored = !tag.m_128441_("fleet_anchored") || tag.m_128471_("fleet_anchored");
-        this.motion.speed = Math.max(-0.4, Math.min(0.4, tag.m_128459_("fleet_speed")));
+        this.motion.speed = Math.max(-0.5, Math.min(0.5, tag.m_128459_("fleet_speed")));
         this.health = this.savedHealth(tag);
         this.sinkTicks = Math.max(0, tag.m_128451_("fleet_sinking"));
         this.sinkFromY = tag.m_128441_("fleet_sink_from") ? tag.m_128459_("fleet_sink_from") : this.m_20186_();

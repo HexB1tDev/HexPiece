@@ -68,8 +68,9 @@ public final class WarlordTests {
             for (Site site : all.values()) {
                 double far = Math.hypot(site.x(), site.z());
                 Check.that(far > site.keep().least - 900 && far < site.keep().most + 900, site.keep() + " stands in its range: " + far);
-                Check.that(Seas.at(site.x(), site.z()) == Seas.Sea.EAST_BLUE && far < Seas.Sea.GRAND_LINE.from * 0.6,
-                    site.keep() + " is within a voyage of where everyone starts: " + far);
+                Seas.Sea home = site.keep() == Keep.DOJO ? Seas.Sea.EAST_BLUE : site.keep() == Keep.BASTION ? Seas.Sea.GRAND_LINE : Seas.Sea.NEW_WORLD;
+                Check.that(Seas.sea(Seas.far(site.x(), site.z(), s)) == home && Seas.at(site.x(), site.z()) == home && far < Seas.FARTHEST + 900,
+                    site.keep() + " stands in " + home + ": " + far);
                 Check.that(Strongholds.at(site.keep(), site.chunkX(), site.chunkZ(), site.i(), site.j(), s).equals(site), "kept as four numbers");
                 Check.that(islands.add(Islands.of(site.i(), site.j())), "no two on one island");
                 Check.that(VillageGround.chosen(site.x(), site.z(), s) == null, "no village on a warlord's island");
@@ -89,6 +90,7 @@ public final class WarlordTests {
         // the older worlds: what was found there stays, the others move in, and never onto land that is already made
         double[][] first = {{4_500, 9_000}, {11_000, 18_000}, {18_000, 24_000}, {26_000, 30_000}, {29_000, 34_000}};
         double[][] grown = {{4_500, 9_000}, {31_000, 35_500}, {34_500, 39_000}, {41_000, 45_000}, {44_000, 49_000}};
+        double[][] close = {{3_000, 6_500}, {5_000, 8_500}, {7_000, 10_500}, {9_000, 12_500}, {11_500, 15_500}};
         for (long s : new long[] {5L, 77L, -190_000L}) {
             Map<Keep, Site> now = Strongholds.of(s);
             Map<Keep, Site> then = Strongholds.then(s, Strongholds.FIRST, Set.of());
@@ -102,7 +104,17 @@ public final class WarlordTests {
             }
             Check.that(later.get(Keep.ONI).equals(then.get(Keep.ONI)), "found before it grew, it had stayed");
             Set<Long> barred = Set.of(Islands.of(now.get(Keep.HALL).i(), now.get(Keep.HALL).j()), Islands.of(now.get(Keep.GOTHIC).i(), now.get(Keep.GOTHIC).j()));
-            Strongholds.settle(s, Map.of(Keep.BASTION, later.get(Keep.BASTION)), barred);
+            Map<Keep, Site> near = Strongholds.then(s, Strongholds.CLOSE, Map.of(), Set.of());
+            for (Keep keep : Keep.values()) {
+                double far = Math.hypot(near.get(keep).x(), near.get(keep).z());
+                Check.that(far > close[keep.ordinal()][0] - 900 && far < close[keep.ordinal()][1] + 900, keep + " as it was with all five in the East Blue: " + far);
+                Check.that(Strongholds.stays(now.get(keep)) && Strongholds.stays(near.get(Keep.DOJO)) && !Strongholds.stays(near.get(Keep.HALL))
+                    && !Strongholds.stays(near.get(Keep.GOTHIC)) && Strongholds.stays(later.get(Keep.HALL)), "who stays where he was found: in his own sea alone");
+            }
+            Check.that(Strongholds.then(s, Strongholds.CLOSE, Map.of(Keep.ONI, later.get(Keep.ONI)), Set.of()).get(Keep.ONI).equals(later.get(Keep.ONI)),
+                "what had been found before that was where it was found");
+            behind(s, now, near);
+            Strongholds.settle(s, Map.of(Keep.BASTION, later.get(Keep.BASTION)), Map.of(), barred);
             Map<Keep, Site> mixed = Strongholds.of(s);
             Set<Long> islands = new HashSet<>();
             for (Keep keep : Keep.values()) {
@@ -112,7 +124,7 @@ public final class WarlordTests {
                     keep + " found, it stays; else it stands on new land");
             }
             Check.that(mixed.get(Keep.DOJO).equals(now.get(Keep.DOJO)), "nothing in its way, it stands where it would");
-            Strongholds.settle(s, Map.of(), Set.of());
+            Strongholds.settle(s, Map.of(), Map.of(), Set.of());
             Check.that(Strongholds.of(s).equals(now), "a new world of the same seed has them all where they belong");
         }
         older();
@@ -127,6 +139,25 @@ public final class WarlordTests {
         }
         String tool = Files.readString(Path.of("tools/strongholds.py"));
         Check.that(tool.contains("MID = " + Strongholds.MIDDLE) && tool.contains("SIZE = " + Strongholds.SIZE), "the size the tool builds them to");
+    }
+
+    /** Left behind: the walls stay, no lord's, on an island that is still theirs alone; the lord has a new hall in his own sea. */
+    private static void behind(long s, Map<Keep, Site> now, Map<Keep, Site> near) {
+        Site old = near.get(Keep.HALL);
+        Strongholds.settle(s, Map.of(Keep.DOJO, near.get(Keep.DOJO)), Map.of(Keep.HALL, old, Keep.GOTHIC, near.get(Keep.GOTHIC)), Set.of());
+        Map<Keep, Site> all = Strongholds.of(s);
+        Check.that(all.size() == 5 && all.get(Keep.HALL).equals(now.get(Keep.HALL)) && all.get(Keep.DOJO).equals(near.get(Keep.DOJO)), "each lord in one hall, his new one");
+        Check.that(Strongholds.left(s).size() == 2 && Strongholds.left(s).get(Keep.HALL).equals(old), "the old ones known");
+        Check.that(Strongholds.on(old.x(), old.z(), s) == Strongholds.left(s).get(Keep.HALL) && Strongholds.held(old.i(), old.j(), s)
+            && VillageGround.chosen(old.x(), old.z(), s) == null, "no town, no ruin and no other hall is set on the walls left behind");
+        for (Site site : all.values()) {
+            Check.that(site.i() != old.i() || site.j() != old.j(), "nor another lord");
+        }
+        Check.that(!Strongholds.refused(old.keep().structure(), old.chunkX(), old.chunkZ(), s)
+            && !Strongholds.refused(old.keep().structure(), all.get(Keep.HALL).chunkX(), all.get(Keep.HALL).chunkZ(), s)
+            && Strongholds.refused(old.keep().structure(), old.chunkX() + 1, old.chunkZ(), s), "both halls are built, and no third");
+        Strongholds.settle(s, Map.of(), Map.of(), Set.of());
+        Check.that(Strongholds.left(s).isEmpty() && Strongholds.of(s).equals(now), "a new world has none left behind");
     }
 
     /** Which chunks a world's region files hold, read from their tables. */

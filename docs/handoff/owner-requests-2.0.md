@@ -82,6 +82,11 @@ Done:
   turned on): VaultServer.solve and solves do every puzzle of the vaults within 48 blocks, one after another (VaultState.solve, Hints.next); no quest counts them. No light may
   show the way in a trial: "I dont want that".
 
+- 17 (2.1.6). The seas and the warlords. world/Seas' borders are 10,000 and 18,000 blocks, FARTHEST 30,000 (numbers by distance only: no land changes). fleet/TradeWind (pure) and
+  FleetShip.wind: up to three times a full sail's way on the open sea, 1 near anything a ship fights or runs into; HullBarView.wind shows it. In 6.0.8 the ships were made slower
+  because their top speed was too high near land and in fights: that speed is untouched there. world/Strongholds era 4 (NOW): DOJO in the East Blue, BASTION in the Grand Line, the
+  rest in the New World; Strongholds.stays says which found ones remain, the others are left() (empty walls, still no town and no find on their island), kept with the world by
+  WarlordServer.Saved. Tests: IslandTests.seas, WarlordTests.places and behind, FleetTests.tradeWind.
 - 16 (2.1.5). The gold: ruin/Gilt is the one rule for what may stand open in the world (gold, raw gold, full copper and coal become PieceBlocks' gilded stone, cut copper, black terracotta).
   The sculptures are still thought out in gold; Carving.plain() gives what is set, Carving.meant() what it was, and only the vaults, which nothing can break, keep theirs. server/Gilding goes
   through finds and strongholds that already stand, once each ("Gilt" in the old world's data), and changes only what stands where the sculpture was gold. New precious blocks in a find need a
@@ -115,3 +120,17 @@ Came in on 2026-12-27 while playing 2.1.0 (done in 2.1.1):
 
 Came in on 2026-12-28 while playing 2.1.4 (done in 2.1.5):
 16. "In buildings theres far too many gold blocks players will be rich with 1 statue".
+
+Came in on 2026-12-28, after 2.1.5: the balance of a server ("a mod made for multiple people, not just one"), one release each, in this order:
+17. "I think the warlords should be in the new world [...] And the East Blue should be smaller [...] I can't even make it to the other ring." (done in 2.1.6)
+18. "it feels to me that the dungeons and the warlords are a first come, first serve": loot of one's own for everyone who really fought (a warlord, the Kraken, Pyrrhax), a warlord back
+   sooner but paying each player only once in a few hours, his blade sure the first time and a chance after; ruin chests with loot for each player; relics for each player; vaults that
+   seal again sooner. Buried treasure stays a race.
+19. "Buying an island should be way more expensive, along with the fruits being more expensive as well. So let's inflate the economy more", with the gems to make treasures worth more;
+   "Just balance the game so it's fair and no exploits, and it's actually fun to play and people have a reason to keep grinding."
+20. "little tags next to the people's names and items [...] with the rarities as well. Same as the fruits. Common, uncommon, rare, legend, myth."
+21. Items that cannot be crafted: ancient cannons for ships ("shoot beams or rechargeable laser beams", "a special title on the name"), the Buster Call ("2 ships with 4 marines in each [...]
+   bombard the whole island for let's say 30 seconds", then gone), and more of the kind: Seastone Cuffs, an Impact Dial, a Vivre Card, an Eternal Pose. None of them may destroy what
+   players have built.
+22. Jewelry: gems to sell (rubies, sapphires, pearls) and pieces to wear, a named treasure to each vault, warlord and beast.
+Turned down: Poneglyphs and Laugh Tale ("it's not confirmed in the show how it even looks, so pointless").

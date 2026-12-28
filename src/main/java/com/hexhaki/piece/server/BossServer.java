@@ -55,6 +55,16 @@ public final class BossServer {
         return live != null && level.m_8791_(live) instanceof LegendBoss b && b.m_6084_();
     }
 
+    /** Whether a legend is about within {@code reach} blocks of (x, z). */
+    public static boolean about(ServerLevel level, double x, double z, double reach) {
+        for (UUID live : LIVE.values()) {
+            if (level.m_8791_(live) instanceof LegendBoss b && b.m_6084_() && Math.hypot(b.m_20185_() - x, b.m_20189_() - z) < reach) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /**
      * The legend of {@code kind} comes up before {@code p}, who is in its ground (server/BossGroundServer), if one is not about already (an
      * operator's); false if nowhere there takes it.

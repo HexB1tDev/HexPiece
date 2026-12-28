@@ -1282,8 +1282,8 @@ public class UiPreview {
         }
         Object[][] shots = {{"chart", 17.0, 0, "chart:sea", 640, 360, true}, {"chart-pick", 13.0, 3, "chart:in", 640, 360, true},
             {"chart-far", 34.0, 0, "", 640, 360, true}, {"chart-near", 3.0, 3, "", 640, 360, true}, {"chart-small", 17.0, 1, "", 427, 240, true},
-            {"chart-none", 13.0, 0, "", 427, 240, false}, {"chart-seas", 420.0, 0, "chart:kraken", 640, 360, true},
-            {"chart-border", 9.0, 9, "", 640, 360, true}, {"chart-holds", 330.0, 0, "chart:hold:halvard", 640, 360, true},
+            {"chart-none", 13.0, 0, "", 427, 240, false}, {"chart-seas", 200.0, 0, "chart:kraken", 640, 360, true},
+            {"chart-border", 9.0, 9, "", 640, 360, true}, {"chart-holds", 230.0, 0, "chart:hold:halvard", 640, 360, true},
             {"chart-hold", 13.0, 0, "chart:hold:sojin", 427, 240, true}};
         java.util.List<com.hexhaki.piece.network.S2CWarlords.Mark> lords = new java.util.ArrayList<>();
         for (com.hexhaki.piece.npc.WarlordRules.Who who : com.hexhaki.piece.npc.WarlordRules.Who.lords()) {
@@ -2571,7 +2571,8 @@ public class UiPreview {
             // 5.1.0: the ship's hull strip, alone, under a boss bar, and with each warning, at GUI scale 2 and on a small screen
             Object[][] shots = {{"hull-full", 640, 360, 3, 480F, null, 0.0}, {"hull-boss", 640, 360, 31, 300F, null, 0.0},
                 {"hull-repairs", 640, 360, 3, 220F, "Repairs needed", 1.0}, {"hull-water", 640, 360, 3, 100F, "Taking on water", 1.0},
-                {"hull-sinking", 427, 240, 3, 0F, "Ship sinking", 1.0}};
+                {"hull-sinking", 427, 240, 3, 0F, "Ship sinking", 1.0}, {"hull-wind", 640, 360, 3, 480F, null, 0.0},
+                {"hull-wind-small", 427, 240, 3, 480F, null, 0.0}};
             for (Object[] shot : shots) {
                 int w = (Integer) shot[1];
                 int h = (Integer) shot[2];
@@ -2585,6 +2586,7 @@ public class UiPreview {
                     }
                     com.hexhaki.piece.ui.HullBarView.draw(c, w, h, (Integer) shot[3], "Black Pearl", (Float) shot[4], 480F, (String) shot[5],
                         com.hexhaki.piece.fleet.HullAlerts.subtitle(level), (Double) shot[6]);
+                    com.hexhaki.piece.ui.HullBarView.wind(c, w, (Integer) shot[3], shot[0].equals("hull-wind") ? 1.0 : shot[0].equals("hull-wind-small") ? 0.5 : 0.0);
                 });
             }
             return;

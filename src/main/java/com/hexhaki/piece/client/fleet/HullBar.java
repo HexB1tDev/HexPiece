@@ -130,6 +130,7 @@ public final class HullBar {
         LocalPlayer player = mc.f_91074_;
         GuiCanvas canvas = new GuiCanvas(graphics, mc.f_91062_, player == null ? null : player.m_108560_());
         HullBarView.draw(canvas, width, height, top, ship.barName(), ship.health, ship.maxHealth, alpha > 0 ? alert : null, line, alpha);
+        HullBarView.wind(canvas, width, top, com.hexhaki.piece.fleet.TradeWind.shown(ship.speedShown, ship.motion.full()));
         com.hexhaki.piece.client.island.VoyageClient.hint(canvas, player, width / 2, top + 20);
     }
 

@@ -99,14 +99,26 @@ public final class Gilding {
                 }
             }
             for (Strongholds.Site site : Strongholds.of(level.m_7328_()).values()) {
-                String key = "keep " + site.keep().key;
-                Integer floor = WarlordServer.saved(level).floor.get(site.keep());
-                if (floor != null && KeepGilt.keeps().contains(site.keep()) && Math.hypot(site.x() - p.m_20185_(), site.z() - p.m_20189_()) < NEAR && waits(level, key, now)) {
-                    JOB.add(new Job(key, CompletableFuture.completedFuture(KeepGilt.of(site, floor)), now));
+                if (keep(level, p, site, "keep ", WarlordServer.saved(level).floor.get(site.keep()), now)) {
+                    return;
+                }
+            }
+            for (Strongholds.Site site : Strongholds.left(level.m_7328_()).values()) {
+                if (keep(level, p, site, "left ", WarlordServer.saved(level).leftFloor.get(site.keep()), now)) {
                     return;
                 }
             }
         }
+    }
+
+    /** Whether the stronghold {@code site}, its floor at {@code floor} (null: not known yet), is the next. */
+    private static boolean keep(ServerLevel level, ServerPlayer p, Strongholds.Site site, String as, Integer floor, long now) {
+        String key = as + site.keep().key;
+        if (floor == null || !KeepGilt.keeps().contains(site.keep()) || Math.hypot(site.x() - p.m_20185_(), site.z() - p.m_20189_()) >= NEAR || !waits(level, key, now)) {
+            return false;
+        }
+        JOB.add(new Job(key, CompletableFuture.completedFuture(KeepGilt.of(site, floor)), now));
+        return true;
     }
 
     private static boolean waits(ServerLevel level, String key, long now) {

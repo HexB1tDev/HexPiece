@@ -202,17 +202,18 @@ when you are ready, the bosses wait:
   everyone's **Map** for twenty minutes with a countdown: open sea for the Kraken, a stretch of an island for Pyrrhax. Players within
   1,500 blocks are told how far and which way. Go in and the legend comes; stay away and it is gone, and none is seen again for hours.
 - **Sea Kings**: the Lord of the Coast, Sea Cows, Sea Lions and Sea Zebras.
-- **The five warlords**, each in a stronghold on an island of its own in the East Blue, 3,000 to 15,500 blocks from the middle of the
-  world, the strongest farthest out, all marked on the **Map**. Each fights with the blade only they give up, has a
-  second half to their fight, and a Conqueror's Haki of their own colour that yours can clash with. Beaten, a warlord is back an hour later.
+- **The five warlords**, each in a stronghold on an island of its own, the strongest farthest out, all marked on the **Map**: one in the
+  East Blue, one in the Grand Line and three in the New World. Each fights with the blade only they give up, has a second half to their
+  fight, and a Conqueror's Haki of their own colour that yours can clash with. Beaten, a warlord is back an hour later. In a world explored
+  before 2.1.6, a stronghold found in another sea than its lord's now stands empty, and he has moved out to his own.
 
 | Warlord | Sea | Stronghold | Guards |
 | --- | --- | --- | --- |
 | **Sojin**, the Ashen Ronin | East Blue | A dojo | Dragonbone |
-| **Admiral Seraphine Voss**, the Falling Star | East Blue | A Marine bastion | Yakuza Kasen |
-| **Halvard**, the Storm Jarl | East Blue | A long hall | Murakumogiri |
-| **Rashomaru**, the Ogre of the Burning Gate | East Blue | An ogre's castle | The Kanabo |
-| **Valeria Noctis**, the Night Queen | East Blue | A gothic castle | Yoru |
+| **Admiral Seraphine Voss**, the Falling Star | Grand Line | A Marine bastion | Yakuza Kasen |
+| **Halvard**, the Storm Jarl | New World | A long hall | Murakumogiri |
+| **Rashomaru**, the Ogre of the Burning Gate | New World | An ogre's castle | The Kanabo |
+| **Valeria Noctis**, the Night Queen | New World | A gothic castle | Yoru |
 
 ![The five warlords beside a sailor](docs/images/warlords-1.0.4.png)
 
@@ -472,19 +473,24 @@ of the six relics of the old world, and none of them ever lies on its own island
 - Nothing can be broken, built or poured out in a vault, by any tool, explosion, cannon, ability or machine, and nobody gets deeper than it has
   been opened.
 
-**The seas.** The world is three seas, rings round its middle, each a different colour on the Map. The East Blue is by far the biggest to
-sail across, with more than 250 islands:
+**The seas.** The world is three seas, rings round its middle, each a different colour on the Map. The East Blue has some thirty islands,
+the Grand Line about twice as many, and the New World has no end:
 
 | Sea | From the world's middle | Advised level |
 | --- | --- | --- |
 | **East Blue** | 0 blocks | 1 |
-| **Grand Line** | 30,000 blocks | 50 |
-| **New World** | 40,000 blocks | 250 |
+| **Grand Line** | 10,000 blocks | 50 |
+| **New World** | 18,000 blocks | 250 |
 
 The farther out, the stronger everyone is: pirates and Marines have more health and hit harder, captains and officers are more common, sea
 beasts hunt ships more often, and the Kraken and Pyrrhax are tougher. It pays to go: more XP and Hexes, bigger ships, and finer chests and
-maps. Strength keeps rising up to 55,000 blocks. The screen names a sea as you cross into it. Crew members keep the strength of the sea they
+maps. Strength keeps rising up to 30,000 blocks. The screen names a sea as you cross into it. Crew members keep the strength of the sea they
 were recruited in.
+
+**The trade wind.** Out on the open sea a ship under full sail that holds her course gathers up to three times her speed, which brings the
+Grand Line within half an hour's sail of the middle of the world. The strip at the top of the screen shows how much of it is in her sails. It
+dies near land, near a foe, a sea beast or a whirlpool, for a while after a shot or a hit, and with the helm hard over, so harbours and sea
+battles are sailed as they always were and nobody outruns a fight on it.
 
 **Taking an island.** No island is for sale: it is taken, and held. Talk to the mayor of its town, choose **Let's talk about the island**
 and **Raise your flag**. The flag of your crew is planted by the mayor and climbs its pole while you, or one of your crew, stay within 32

@@ -99,8 +99,8 @@ public final class WarlordServer {
 
     /**
      * What is kept with the world: when each is back, whose guards are posted, where each stronghold's floor lies; which stand where an
-     * older version had them because people have found them there, and the islands whose land is older than the strongholds
-     * (Strongholds.settle).
+     * older version had them because people have found them there, which were left behind there by their lords, and the islands whose land
+     * is older than the strongholds (Strongholds.settle).
      */
     static final class Saved extends SavedData {
         final Map<Strongholds.Keep, Long> back = new EnumMap<>(Strongholds.Keep.class);
@@ -110,6 +110,9 @@ public final class WarlordServer {
         final Set<Strongholds.Keep> first = EnumSet.noneOf(Strongholds.Keep.class);
         /** Where the found ones stand: the chunk each starts in and its island's cell. */
         final Map<Strongholds.Keep, long[]> found = new EnumMap<>(Strongholds.Keep.class);
+        /** Where those left behind stand empty, and where the floor of each lies. */
+        final Map<Strongholds.Keep, long[]> left = new EnumMap<>(Strongholds.Keep.class);
+        final Map<Strongholds.Keep, Integer> leftFloor = new EnumMap<>(Strongholds.Keep.class);
         final Set<Long> barred = new java.util.TreeSet<>();
         /** Which strongholds' places the world was last kept with (Strongholds.NOW's); none yet: 0. */
         int era;
@@ -130,9 +133,10 @@ public final class WarlordServer {
                 if (tag.m_128471_("Stay_" + keep.key)) {
                     saved.first.add(keep);
                 }
-                if (tag.m_128441_("FoundX_" + keep.key)) {
-                    saved.found.put(keep, new long[] {tag.m_128451_("FoundX_" + keep.key), tag.m_128451_("FoundZ_" + keep.key),
-                        tag.m_128454_("FoundI_" + keep.key), tag.m_128454_("FoundJ_" + keep.key)});
+                stood(tag, "Found", keep, saved.found);
+                stood(tag, "Left", keep, saved.left);
+                if (tag.m_128441_("LeftFloor_" + keep.key)) {
+                    saved.leftFloor.put(keep, tag.m_128451_("LeftFloor_" + keep.key));
                 }
             }
             for (int n = 0; tag.m_128441_("Barred_" + n); n++) {
@@ -148,12 +152,9 @@ public final class WarlordServer {
             this.posted.forEach(keep -> tag.m_128379_("Posted_" + keep.key, true));
             tag.m_128405_("Seas", this.era);
             this.first.forEach(keep -> tag.m_128379_("Stay_" + keep.key, true));
-            this.found.forEach((keep, at) -> {
-                tag.m_128405_("FoundX_" + keep.key, (int) at[0]);
-                tag.m_128405_("FoundZ_" + keep.key, (int) at[1]);
-                tag.m_128356_("FoundI_" + keep.key, at[2]);
-                tag.m_128356_("FoundJ_" + keep.key, at[3]);
-            });
+            keep(tag, "Found", this.found);
+            keep(tag, "Left", this.left);
+            this.leftFloor.forEach((keep, y) -> tag.m_128405_("LeftFloor_" + keep.key, y));
             int n = 0;
             for (long island : this.barred) {
                 tag.m_128356_("Barred_" + n++, island);
@@ -161,10 +162,27 @@ public final class WarlordServer {
             return tag;
         }
 
+        private static void stood(CompoundTag tag, String as, Strongholds.Keep keep, Map<Strongholds.Keep, long[]> into) {
+            if (tag.m_128441_(as + "X_" + keep.key)) {
+                into.put(keep, new long[] {tag.m_128451_(as + "X_" + keep.key), tag.m_128451_(as + "Z_" + keep.key),
+                    tag.m_128454_(as + "I_" + keep.key), tag.m_128454_(as + "J_" + keep.key)});
+            }
+        }
+
+        private static void keep(CompoundTag tag, String as, Map<Strongholds.Keep, long[]> which) {
+            which.forEach((keep, at) -> {
+                tag.m_128405_(as + "X_" + keep.key, (int) at[0]);
+                tag.m_128405_(as + "Z_" + keep.key, (int) at[1]);
+                tag.m_128356_(as + "I_" + keep.key, at[2]);
+                tag.m_128356_(as + "J_" + keep.key, at[3]);
+            });
+        }
+
         /**
          * The strongholds given their places in the world of {@code seed}, its saved land {@code land}. The first time a world opens
-         * with them as they are now, those people have found stay where they were found, and an island with land already made is no place
-         * for the others: nothing would be built on it, and its warlord would have no hall to stand in.
+         * with them as they are now, one that stands already stays where it is if that lies in its lord's sea; else it is left behind,
+         * empty, and he moves out to a new one. An island with land already made is no place for that: nothing would be built on it, and he
+         * would have no hall to stand in.
          */
         void settle(long seed, OlderLand land) {
             if (this.era < Strongholds.NOW) {
@@ -172,10 +190,26 @@ public final class WarlordServer {
                     Set<Strongholds.Keep> been = EnumSet.copyOf(this.first);
                     been.addAll(this.posted);
                     been.addAll(this.floor.keySet());
-                    Strongholds.then(seed, this.era, this.first).forEach((keep, site) -> {
-                        if (been.contains(keep)) {
-                            this.found.put(keep, new long[] {site.chunkX(), site.chunkZ(), site.i(), site.j()});
+                    boolean close = this.era == Strongholds.CLOSE;
+                    Map<Strongholds.Keep, Strongholds.Site> then = close ? Strongholds.then(seed, this.era, sites(this.found, seed), this.barred)
+                        : Strongholds.then(seed, this.era, this.first);
+                    this.found.clear();
+                    then.forEach((keep, site) -> {
+                        long[] at = {site.chunkX(), site.chunkZ(), site.i(), site.j()};
+                        if (!been.contains(keep) && !(close && land.made(site.chunkX(), site.chunkZ()))) {
+                            return; // never built: nothing of it is anywhere
                         }
+                        if (Strongholds.stays(site)) {
+                            this.found.put(keep, at);
+                            return;
+                        }
+                        this.left.put(keep, at);
+                        Integer floor = this.floor.remove(keep);
+                        if (floor != null) {
+                            this.leftFloor.put(keep, floor);
+                        }
+                        this.posted.remove(keep); // his guards stand at his new gate too
+                        this.back.remove(keep);
                     });
                 }
                 this.first.clear();
@@ -199,9 +233,13 @@ public final class WarlordServer {
         }
 
         private void apply(long seed) {
-            Map<Strongholds.Keep, Strongholds.Site> stand = new EnumMap<>(Strongholds.Keep.class);
-            this.found.forEach((keep, at) -> stand.put(keep, Strongholds.at(keep, (int) at[0], (int) at[1], at[2], at[3], seed)));
-            Strongholds.settle(seed, stand, this.barred);
+            Strongholds.settle(seed, sites(this.found, seed), sites(this.left, seed), this.barred);
+        }
+
+        private static Map<Strongholds.Keep, Strongholds.Site> sites(Map<Strongholds.Keep, long[]> kept, long seed) {
+            Map<Strongholds.Keep, Strongholds.Site> out = new EnumMap<>(Strongholds.Keep.class);
+            kept.forEach((keep, at) -> out.put(keep, Strongholds.at(keep, (int) at[0], (int) at[1], at[2], at[3], seed)));
+            return out;
         }
     }
 

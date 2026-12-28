@@ -13,9 +13,9 @@ package com.hexhaki.piece.world;
 /**
  * The seas, rings about the middle of the world (x 0, z 0): the East Blue, where everyone sets out; the Grand Line round it from
  * {@link Sea#GRAND_LINE}'s {@link Sea#from} on; the New World beyond. The farther out, the stronger its pirates, its Marines, its beasts
- * and its legends, the bigger its ships and the finer their cargo, up to {@link #FARTHEST}; each border is a step up of its own. The East
- * Blue is by far the biggest sea there is a way across: over two hundred and fifty islands, three times as far from its middle to its edge
- * as the Grand Line is wide, and its people grow stronger all the way out.
+ * and its legends, the bigger its ships and the finer their cargo, up to {@link #FARTHEST}; each border is a step up of its own, and people
+ * grow stronger all the way out to the next. A ship on the trade wind (fleet/TradeWind) crosses the East Blue, some thirty islands, from its
+ * middle to its edge in under half an hour, and the Grand Line in less.
  *
  * <p>An island lies whole in one sea, its middle's ({@link #far}), so its two shores are never two seas'. Whoever is born of a sea keeps
  * its strength wherever they go ({@link Born}). Pure: the server asks it as someone comes into the world, the chart draws it.
@@ -23,7 +23,7 @@ package com.hexhaki.piece.world;
 public final class Seas {
     /** A sea: its name, how far out it starts (blocks), the colour the chart gives it, and the level it is meant for. */
     public enum Sea {
-        EAST_BLUE("East Blue", 0.0, 0xFF6FC3F0, 1), GRAND_LINE("Grand Line", 30_000.0, 0xFFF0C766, 50), NEW_WORLD("New World", 40_000.0, 0xFFF07A6A, 250);
+        EAST_BLUE("East Blue", 0.0, 0xFF6FC3F0, 1), GRAND_LINE("Grand Line", 10_000.0, 0xFFF0C766, 50), NEW_WORLD("New World", 18_000.0, 0xFFF07A6A, 250);
 
         public final String label;
         public final double from;
@@ -48,7 +48,7 @@ public final class Seas {
     }
 
     /** Past here no one grows any stronger. */
-    public static final double FARTHEST = 55_000.0;
+    public static final double FARTHEST = 30_000.0;
     /** A border is crossed this far past it, so a ship along it does not cross it over and over. */
     public static final double CROSSED = 48.0;
 

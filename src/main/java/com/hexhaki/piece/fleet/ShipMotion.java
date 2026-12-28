@@ -91,9 +91,18 @@ public final class ShipMotion {
     public double drag = 1.0;
     public static final double SLOWED = 0.1;
 
+    /** The trade wind in her sails (fleet/TradeWind): how many times her full sail's way, 1 near land and in a fight. */
+    public double wind = 1.0;
+
+    /** Her way under full sail with no trade wind (blocks a tick). */
+    public double full() {
+        return SAIL_SPEED[SAIL_SPEED.length - 1] * this.speedFactor;
+    }
+
     /** One tick of the helm ({@code steer}: -1 port, +1 starboard, 0 the rudder let go back amidships) and of her way. */
     public void step(int steer) {
-        double target = this.anchored ? 0.0 : SAIL_SPEED[this.sails - SAILS_MIN] * this.speedFactor * this.drag;
+        double target = this.anchored ? 0.0 : SAIL_SPEED[this.sails - SAILS_MIN] * this.speedFactor * this.drag
+            * (this.sails == SAILS_MAX ? this.wind : 1.0);
         boolean slowing = Math.abs(target) < Math.abs(this.speed) || (this.speed != 0.0 && Math.signum(target) != Math.signum(this.speed));
         double rate = this.anchored || slowing && this.drag < 1.0 ? ANCHOR_DECEL : slowing ? DECEL : ACCEL * this.accelFactor;
         this.speed += Math.max(-rate, Math.min(rate, target - this.speed));

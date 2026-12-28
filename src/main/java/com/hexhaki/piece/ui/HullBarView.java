@@ -54,4 +54,20 @@ public final class HullBarView {
             }
         }
     }
+
+    /** The trade wind (fleet/TradeWind) beside the strip at {@code top}, as it fills her sails ({@code share}, 0 to 1): its word and three marks that light. */
+    public static void wind(UiCanvas c, int width, int top, double share) {
+        if (share < 0.04) {
+            return;
+        }
+        int a = (int) Math.round(Math.min(1.0, share * 4.0) * 255) << 24;
+        int x = width / 2 + WIDTH / 2 + 7;
+        c.text("Trade wind", x, top, a | 0xA9DDF2, true);
+        for (int k = 0; k < 3; k++) {
+            int x0 = x + k * 9;
+            c.fill(x0, top + 10, x0 + 7, top + 10 + HEIGHT, (a >>> 1 & 0xFF000000) | 0x101010);
+            int lit = (int) Math.round(7 * Math.max(0.0, Math.min(1.0, share * 3.0 - k)));
+            c.fill(x0, top + 10, x0 + lit, top + 10 + HEIGHT, a | 0x7CC8EA);
+        }
+    }
 }

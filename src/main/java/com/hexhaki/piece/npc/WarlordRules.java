@@ -157,7 +157,7 @@ public final class WarlordRules {
                         stroke("sword_quick_cut", 0, 16, 1.0, dash(2, 7, 2.0, 12))));
             }
         },
-        SERAPHINE("seraphine", "Admiral Seraphine Voss", "THE FALLING STAR", Strongholds.Keep.BASTION, Katana.YAKUZA_KASEN, Faction.MARINE, 1.12, 5_000.0, 75.0F, 0.28, 18, STAR,
+        SERAPHINE("seraphine", "Admiral Seraphine Voss", "THE FALLING STAR", Strongholds.Keep.BASTION, Katana.YAKUZA_KASEN, Faction.MARINE, 1.12, 6_500.0, 88.0F, 0.28, 18, STAR,
             "sword_guard", null, "sword_draw", "Starbreaker", "The Falling Star", 16_000, 2.0) {
             @Override
             List<Act> make() {
@@ -186,8 +186,8 @@ public final class WarlordRules {
                         stroke("sword_charge", 0, 26, 1.0)));
             }
         },
-        HALVARD("halvard", "Halvard", "THE STORM JARL", Strongholds.Keep.HALL, Katana.MURAKUMOGIRI, Faction.PIRATE, 2.05, 9_000.0,
-            110.0F, 0.27, 20, STORM, "sword_guard_naginata", "sword_idle_naginata", "sword_kiriage_naginata", "Stormbreaker", "The Storm Jarl", 28_000, 3.0) {
+        HALVARD("halvard", "Halvard", "THE STORM JARL", Strongholds.Keep.HALL, Katana.MURAKUMOGIRI, Faction.PIRATE, 2.05, 14_000.0,
+            150.0F, 0.27, 20, STORM, "sword_guard_naginata", "sword_idle_naginata", "sword_kiriage_naginata", "Stormbreaker", "The Storm Jarl", 28_000, 3.0) {
             @Override
             List<Act> make() {
                 return List.of(
@@ -213,7 +213,7 @@ public final class WarlordRules {
                         stroke("sword_makko_naginata", 0, 34, 1.4, slam(15.2, 2.0, 5.0))));
             }
         },
-        RASHOMARU("rashomaru", "Rashomaru", "THE OGRE OF THE BURNING GATE", Strongholds.Keep.ONI, Katana.IRON_MACE, Faction.PIRATE, 2.2, 14_000.0, 190.0F, 0.29, 18, EMBER,
+        RASHOMARU("rashomaru", "Rashomaru", "THE OGRE OF THE BURNING GATE", Strongholds.Keep.ONI, Katana.IRON_MACE, Faction.PIRATE, 2.2, 20_000.0, 230.0F, 0.29, 18, EMBER,
             "sword_guard_mace", "sword_idle_mace", "sword_makko_mace", "Ogrebane", "The Burning Gate", 50_000, 4.0) {
             @Override
             List<Act> make() {
@@ -241,7 +241,7 @@ public final class WarlordRules {
                         stroke("sword_release_mace_haki", 1, 18, 0.85, dash(3, 7, 2.6, 20))));
             }
         },
-        VALERIA("valeria", "Valeria Noctis", "THE NIGHT QUEEN", Strongholds.Keep.GOTHIC, Katana.YORU, Faction.PIRATE, 1.08, 16_000.0, 175.0F, 0.35, 12,
+        VALERIA("valeria", "Valeria Noctis", "THE NIGHT QUEEN", Strongholds.Keep.GOTHIC, Katana.YORU, Faction.PIRATE, 1.08, 26_000.0, 225.0F, 0.35, 12,
             BLOOD_MOON, "sword_guard", null, "sword_draw_yoru", "Nightfall", "The Night Queen", 60_000, 4.5) {
             @Override
             List<Act> make() {

@@ -1,22 +1,17 @@
-# HexPiece 2.1.6
+# HexPiece 2.1.6 Experimental: Closer Seas
 
-Haki lightning now hits the ground and can be heard. Nothing here has been tested in game yet: the strikes were rendered and judged
-off-game, and the build's checks and tests pass.
+The Grand Line and the New World are within an evening's sail, and the strongest warlords have moved out to where they belong.
 
-## Strikes
-- **Where a bolt comes down on solid ground** (any Haki lightning effect, up to twelve strike points each), it lands:
-  - a pool of its colour flashes and spreads on the ground around the point and fades in a few ticks, with a white-hot middle;
-  - sparks fly up off the ground in its colour;
-  - a dark scorch mark stays on the ground for two seconds and fades.
-- Bolts that end in the air (forks, arches) don't leave marks.
+## The seas
+- The **Grand Line** begins 10,000 blocks from the middle of the world, and the **New World** 18,000: until now it was 30,000 and 40,000. The East Blue keeps some thirty islands.
+- Only the borders have moved. Every island, town, ship and family stays where it is; whoever lands past a border from now on is born as strong as that sea makes them.
 
-## Sound
-- Haki lightning crackles: a zap where an effect's lightning strikes, and on its first few landing points. These are the original's
-  own Armament zaps. The original's heavy Conqueror charge and release sounds are unchanged, and the new ones stay light on top.
-- The katana's Haki lightning gives a soft zap every few crackles: on the draw, the charge, the release, the sheathing, Ryou's hum and
-  the thumb on the guard.
+## The trade wind
+- On the open sea a ship under full sail that holds her course gathers up to **three times her speed**. From the middle of the world the Grand Line is less than half an hour away.
+- The strip at the top of the screen shows how much of the wind is in her sails.
+- It dies near land, near a foe, a sea beast, a legend or a whirlpool, for a while after a shot or a hit, and with the helm hard over. Harbours and battles are sailed as before, and nobody outruns a fight on it.
 
-## Decided
-- Armament-only blade lightning stays the Conqueror's red and black; with Ryou up it takes your own Ryou colour (as in 2.1.5).
-- No new idle poses: you asked for the left hand to rest on the hilt when standing still, and the sword sheathes half a second after
-  the last cut, so a drawn idle would barely show. The thumb on the guard (2.1.5) is the ready stance's tell.
+## The warlords
+- **Sojin** holds the East Blue, **Admiral Seraphine Voss** the Grand Line, and **Halvard**, **Rashomaru** and **Valeria Noctis** the New World.
+- All but Sojin are stronger, the last three by far. The lowest depth of the Dread has risen with them.
+- In a world explored before, a stronghold that was found in the wrong sea stays standing, empty and open to anyone, and its lord has built a new one. The Map marks where each of them is now.

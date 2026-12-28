@@ -59,6 +59,7 @@ public final class FleetTests {
         }
         workedExample();
         motion();
+        tradeWind();
         playback();
         idle();
         crowd();
@@ -3101,6 +3102,59 @@ public final class FleetTests {
             track.scale().sample(0.45, v);
             Check.near(v[1], (0.075 + 0.36) / 2.0, 1e-9, "between keys, straight between them");
         }
+    }
+
+    /** The trade wind: three times her way on the open sea under full sail, none near land, spilled by a hard helm, gone in a moment. */
+    static void tradeWind() {
+        ShipMotion m = new ShipMotion();
+        m.anchored = false;
+        m.setSails(3);
+        int ticks = 0;
+        while (m.speed < m.full() * com.hexhaki.piece.fleet.TradeWind.MOST - 1e-9 && ticks < 2000) {
+            m.wind = com.hexhaki.piece.fleet.TradeWind.step(m.wind, true, m.sails, m.rudder);
+            m.step(0);
+            ticks++;
+        }
+        Check.that(ticks > 200 && ticks < 400, "it fills her sails slowly (" + ticks + " ticks)");
+        Check.near(m.speed, 0.36, 1e-9, "7.2 blocks a second for the working rig");
+        Check.near(com.hexhaki.piece.fleet.TradeWind.shown(m.speed, m.full()), 1.0, 1e-9, "all of it shown");
+        double way = 0.0;
+        ticks = 0;
+        while (m.speed > m.full() + 1e-9 && ticks < 2000) {
+            m.wind = com.hexhaki.piece.fleet.TradeWind.step(m.wind, false, m.sails, m.rudder);
+            m.step(0);
+            way += m.speed;
+            ticks++;
+        }
+        Check.that(m.wind == 1.0 && way < com.hexhaki.piece.fleet.TradeWind.CLEAR[0] && way < com.hexhaki.piece.fleet.TradeWind.OFFING, "gone, she is at full sail again within " + way + " blocks");
+        Check.near(com.hexhaki.piece.fleet.TradeWind.shown(m.full(), m.full()), 0.0, 1e-9, "none of it shown at full sail");
+        Check.near(com.hexhaki.piece.fleet.TradeWind.step(3.0, true, 2, 0.0), 1.0, 0.0, "never but under full sail");
+        double w = com.hexhaki.piece.fleet.TradeWind.MOST;
+        for (int i = 0; i < com.hexhaki.piece.fleet.TradeWind.SPILLS + 1; i++) {
+            w = com.hexhaki.piece.fleet.TradeWind.step(w, true, 3, i % 2 == 0 ? 1.0 : -1.0);
+        }
+        Check.near(w, 1.0, 1e-9, "a hard helm spills it");
+        // where it blows: off every coast, and over most of the sea
+        long seed = 77L;
+        int open = 0;
+        int all = 0;
+        for (double x = -9_000; x <= 9_000; x += 150) {
+            for (double z = -9_000; z <= 9_000; z += 150) {
+                boolean blows = com.hexhaki.piece.fleet.TradeWind.open(x, z, seed);
+                all++;
+                open += blows ? 1 : 0;
+                for (double a = 0; blows && a < 6.2; a += Math.PI / 4) {
+                    double r = com.hexhaki.piece.fleet.TradeWind.OFFING * 0.7;
+                    Check.that(com.hexhaki.piece.world.IslandField.field(x + Math.cos(a) * r, z + Math.sin(a) * r, seed) < com.hexhaki.piece.world.IslandField.COAST,
+                        "no wind this near a coast: " + x + ", " + z);
+                }
+            }
+        }
+        Check.that(open > all * 0.6, "most of the sea is open: " + open + " of " + all);
+        // the passages it is for: from near the middle to the seas beyond
+        double pace = ShipMotion.SAIL_SPEED[4] * com.hexhaki.piece.fleet.TradeWind.MOST;
+        Check.that(com.hexhaki.piece.world.Seas.Sea.GRAND_LINE.from / pace / 1200 < 30, "the Grand Line within half an hour");
+        Check.that(pace * Math.sqrt(1.16) * 1.1 < 0.45, "her fastest is slower than the hook, the decks and her saved way are proven for");
     }
 
     /** ShipMotion: still at anchor, her way gathered and lost, her turn the helm's way, her advance along her heading. */
