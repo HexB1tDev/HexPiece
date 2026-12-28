@@ -12,6 +12,7 @@ package com.hexhaki.piece.server;
 
 import com.hexhaki.piece.Guard;
 import com.hexhaki.piece.fleet.FloatingCrate;
+import com.hexhaki.piece.fleet.Stowed;
 import com.hexhaki.piece.ruin.Find;
 import com.hexhaki.piece.ruin.Keeps;
 import com.hexhaki.piece.ruin.OldWorld;
@@ -313,10 +314,7 @@ public final class RuinChests {
             }
             RandomSource random = level.m_213780_();
             List<ItemStack> in = FloatingCrate.stacks(mark.m_128471_("Chest") ? RuinLoot.chest(find, random::m_188503_) : RuinLoot.barrel(random::m_188503_));
-            List<Integer> slots = RuinLoot.slots(in.size(), SLOTS, random::m_188503_);
-            for (int k = 0; k < slots.size(); k++) {
-                box.m_6836_(slots.get(k), in.get(k));
-            }
+            Stowed.into(box, in, random::m_188503_);
             mine.m_128356_("At", now);
         }
         keep(box, mark, who, mine);

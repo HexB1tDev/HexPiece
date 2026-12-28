@@ -11,6 +11,7 @@
 package com.hexhaki.piece.chat;
 
 import com.hexhaki.piece.FruitRanks.Rank;
+import com.hexhaki.piece.ancient.AncientGun;
 import com.hexhaki.piece.jewel.Jewel;
 import com.hexhaki.piece.treasure.TreasureMapItem;
 
@@ -52,6 +53,10 @@ public final class RankTag {
         Jewel jewel = Jewel.of(id);
         if (jewel != null) {
             return jewel.rank;
+        }
+        AncientGun cannon = AncientGun.of(id);
+        if (cannon != null) {
+            return cannon.rank;
         }
         String name = id.substring(8);
         for (int k = 0; k < TreasureMapItem.IDS.length; k++) {

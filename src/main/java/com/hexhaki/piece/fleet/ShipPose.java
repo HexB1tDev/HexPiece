@@ -59,6 +59,8 @@ public final class ShipPose {
 
     /** Each gun's own lateral axis as her model has it. */
     private final double[][] laid;
+    /** Each gun's own way as her model has it. */
+    private final double[][] bore;
 
     public ShipPose(ShipType type, Map<String, ShipClips.Clip> clips) {
         this.type = type;
@@ -82,9 +84,11 @@ public final class ShipPose {
             }
         }
         this.laid = new double[type.guns.size()][];
+        this.bore = new double[type.guns.size()][];
         for (int g = 0; g < type.guns.size(); g++) {
             ShipType.Gun home = type.gunRoots.isEmpty() ? null : GunPlaces.gun(type.bare, type.slot(type.guns.get(g).socket()));
             this.laid[g] = (home == null ? type.guns.get(g) : home).lateral();
+            this.bore[g] = (home == null ? type.guns.get(g) : home).forward();
         }
         for (String bone : bones) {
             this.pose.put(bone, new double[9]);
@@ -238,9 +242,7 @@ public final class ShipPose {
             double[] pitch = this.pose.get(gun.pitchBone());
             double b = Math.toRadians(gunPitch[g]);
             double[] across = this.laid[g]; // (in the model's own frame, whichever way she stands turned)
-            pitch[0] += b * across[0];
-            pitch[1] += b * across[1];
-            pitch[2] += b * across[2];
+            about(across, b, pitch);
             double since = sinceFired[g];
             ShipClips.Clip fire = this.clips.get(gun.id() + "_fire");
             ShipClips.Clip reload = this.clips.get(gun.id() + "_reload");
@@ -251,6 +253,28 @@ public final class ShipPose {
             }
         }
         return this.pose;
+    }
+
+    /**
+     * A turn of {@code angle} about {@code axis} (a unit vector) added to a bone's row as the turns about x, then y, then z that make it
+     * ({@link #swayed}): exact about any axis, so the barrel of a gun that stands askew points where it shoots (fleet/GunAim.muzzle).
+     */
+    static void about(double[] axis, double angle, double[] row) {
+        double c = Math.cos(angle);
+        double s = Math.sin(angle);
+        double x = axis[0];
+        double y = axis[1];
+        double z = axis[2];
+        row[0] += Math.atan2(z * y * (1.0 - c) + x * s, c + z * z * (1.0 - c));
+        row[1] += Math.asin(Math.max(-1.0, Math.min(1.0, y * s - z * x * (1.0 - c))));
+        row[2] += Math.atan2(y * x * (1.0 - c) + z * s, c + x * x * (1.0 - c));
+    }
+
+    /** How far gun {@code g}'s barrel is run back along its own way as last posed ({@link #compute}), in blocks: by its shot, and while it is loaded. */
+    public double slid(int g) {
+        double[] p = this.pose.get(this.type.guns.get(g).recoilBone());
+        double[] f = this.bore[g];
+        return (p[3] * f[0] - p[4] * f[1] - p[5] * f[2]) / 16.0;
     }
 
     /** A fore-and-aft sail's furl: its bone, the way it furls, the point it furls to (her frame, blocks), its pivot (blocks). */

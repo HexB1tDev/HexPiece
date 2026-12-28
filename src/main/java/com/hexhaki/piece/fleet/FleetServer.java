@@ -325,6 +325,10 @@ public final class FleetServer {
             return;
         }
         int g = station - 1;
+        if (com.hexhaki.piece.server.AncientServer.hand(p, ship, g)) {
+            st.loadAt = now;
+            return;
+        }
         int capacity = Gunnery.capacity(ship.type.guns.get(g));
         ItemStack held = cannonballs(p);
         if (held == null) {

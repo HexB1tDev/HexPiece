@@ -123,7 +123,7 @@ final class HomeGuns {
         for (int g = 0; g < guns; g++) {
             ShipType.Point at = ship.stationPoint(g + 1);
             boolean taken = ship.stationRider[g + 1] >= 0 && level.m_6815_(ship.stationRider[g + 1]) instanceof Player;
-            usable[g] = at != null && !taken && (balls || ship.gunLoad[g] > 0);
+            usable[g] = at != null && !taken && !ship.ancient(g) && (balls || ship.gunLoad[g] > 0);
             bears[g] = usable[g] && foe != null && SeaBattle.bears(ship.type.guns.get(g), l[0] - at.x(), l[2] - at.z());
         }
         int[] holding = new int[hands.size()];

@@ -12,8 +12,8 @@ package com.hexhaki.piece.server;
 
 import com.hexhaki.piece.Guard;
 import com.hexhaki.piece.fleet.FloatingCrate;
+import com.hexhaki.piece.fleet.Stowed;
 import com.hexhaki.piece.ruin.OldWorld;
-import com.hexhaki.piece.ruin.RuinLoot;
 import com.hexhaki.piece.ruin.Surroundings;
 import com.hexhaki.piece.ruin.Weather;
 import com.hexhaki.piece.town.Folk;
@@ -39,7 +39,6 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.WorldGenLevel;
@@ -352,11 +351,7 @@ public final class TownWorks {
             what = l.block(at[0], at[1], at[2]).startsWith("minecraft:chest") || l.block(at[0], at[1], at[2]).startsWith("minecraft:barrel") ? l.what : what;
         }
         boolean chest = level.m_8055_(pos).m_60734_() == RuinServer.state("minecraft:chest").m_60734_();
-        List<ItemStack> in = FloatingCrate.stacks(TownLoot.of(what, chest, random::nextInt));
-        List<Integer> slots = RuinLoot.slots(in.size(), store.m_6643_(), random::nextInt);
-        for (int k = 0; k < slots.size(); k++) {
-            store.m_6836_(slots.get(k), in.get(k));
-        }
+        Stowed.into(store, FloatingCrate.stacks(TownLoot.of(what, chest, random::nextInt)), random::nextInt);
     }
 
     // ------------------------------------------------------------------------------------------------------------------ for the others

@@ -126,6 +126,18 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     static final net.minecraft.network.syncher.EntityDataAccessor<CompoundTag> OUTFIT =
         net.minecraft.network.syncher.SynchedEntityData.m_135353_(FleetShip.class, net.minecraft.network.syncher.EntityDataSerializers.f_135042_);
     private CompoundTag outfitShown;
+    /** The ancient cannons set into her guns (ancient/AncientFit), by their guns' keys (Gunnery.key); told to every client, saved with her. */
+    public final java.util.TreeMap<String, com.hexhaki.piece.ancient.AncientFit> ancients = new java.util.TreeMap<>();
+    static final net.minecraft.network.syncher.EntityDataAccessor<String> ANCIENTS =
+        net.minecraft.network.syncher.SynchedEntityData.m_135353_(FleetShip.class, net.minecraft.network.syncher.EntityDataSerializers.f_135030_);
+    private String ancientsShown = "";
+    /** What throws her across the sea (blocks a tick; server/ShipStrikes.shove): it dies away by itself. Never saved. */
+    private double thrownX;
+    private double thrownZ;
+    /** How much of it is left after a tick, the fastest it ever is, and what an anchor leaves of it. */
+    static final double THROWN_LEFT = 0.94;
+    static final double THROWN = 0.8;
+    static final double THROWN_ANCHORED = 0.4;
     /**
      * 5.2.1 (the chart table's self-updating journey map): her journey (fleet/Chart: her track and the land seen
      * from her, kept and drawn on the server) and the chart drawn of it, sent to every client (CHART: its inks, Chart.pack) and laid on
@@ -263,6 +275,8 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     public float rudderShown;
     public float rudderShownO;
     public double[] gunFiredAt;
+    /** How far each gun's barrel is drawn run back (blocks; client/fleet/FleetModel, as it poses her). */
+    public double[] gunSlid;
     public float[] gunYawO;
     public float[] gunPitchO;
     /** The renderer's partial tick for this frame (client/fleet/FleetRenderer sets it before drawing). */
@@ -335,6 +349,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         this.gunReload = reload;
         this.gunLoad = load;
         this.gunFiredAt = fired;
+        this.gunSlid = new double[guns];
         this.gunYawO = yawO;
         this.gunPitchO = pitchO;
     }
@@ -1190,6 +1205,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             // a really destructive blow (a dragon's, the Gura fruit's): she blows up as she goes
             this.blownUp = amount >= BLOWN_UP;
             this.sinkFromY = this.frame.y;
+            com.hexhaki.piece.server.AncientServer.sunk(this, (ServerLevel) this.m_9236_());
             this.m_20153_();
             this.motion.sails = 0;
             this.motion.anchored = false;
@@ -1736,6 +1752,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         this.motion.advance(this.frame, next);
         if (!held) {
             com.hexhaki.piece.server.Whirlpools.carry(level, this, next); // 6.0.8: a whirlpool she is in carries her round, in and about
+            this.thrown(next);
         }
         boolean moving = next.x != this.frame.x || next.z != this.frame.z || next.yaw != this.frame.yaw;
         if (moving && this.type.worn().ice()) {
@@ -1746,6 +1763,8 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             // aground, or into a dock or another ship: she stops where she is
             this.motion.speed = 0.0;
             this.motion.yawRate = 0.0;
+            this.thrownX = 0.0;
+            this.thrownZ = 0.0;
             next.set(this.frame);
             moving = false;
         }
@@ -1779,6 +1798,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         }
         HomeGuns.tick(this, level);
         this.guns(level);
+        com.hexhaki.piece.server.AncientServer.tick(this, level);
         this.chartTick(level);
     }
 
@@ -2562,6 +2582,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         com.hexhaki.piece.server.WorldEvents.shipSunk(this, null); // phase 6: an event's ship foundered
         this.blownUp = false;
         this.sinkFromY = this.frame.y;
+        com.hexhaki.piece.server.AncientServer.sunk(this, (ServerLevel) this.m_9236_());
         this.m_20153_();
         this.motion.sails = 0;
         this.motion.anchored = false;
@@ -3403,8 +3424,60 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             Vec3 look = e.m_20154_();
             this.frame.vecToLocal(look.f_82479_, look.f_82480_, look.f_82481_, l);
             GunAim.aim(this.type.guns.get(g), l[0], l[1], l[2], aim);
-            this.gunYaw[g] += Math.max(-SLEW, Math.min(SLEW, (float) aim[0] - this.gunYaw[g]));
-            this.gunPitch[g] += Math.max(-SLEW, Math.min(SLEW, (float) aim[1] - this.gunPitch[g]));
+            float slew = this.slew(g, level.m_46467_());
+            this.gunYaw[g] += Math.max(-slew, Math.min(slew, (float) aim[0] - this.gunYaw[g]));
+            this.gunPitch[g] += Math.max(-slew, Math.min(slew, (float) aim[1] - this.gunPitch[g]));
+        }
+    }
+
+    /** How fast gun {@code g} swings after its gunner's look (degrees a tick): a beam that is alight holds it back, so it sweeps, never whips. */
+    private float slew(int g, long now) {
+        com.hexhaki.piece.ancient.AncientFit on = this.ancients.isEmpty() ? null : this.ancients.get(Gunnery.key(this.type.guns.get(g)));
+        return on != null && on.working(now) && on.into(now) >= on.gun.gather ? SLEW * 0.2F : SLEW;
+    }
+
+    /** Whether gun {@code g} carries an ancient cannon: only a player's own hand fires it, and no ball goes into it. */
+    public boolean ancient(int g) {
+        return !this.ancients.isEmpty() && this.ancients.containsKey(Gunnery.key(this.type.guns.get(g)));
+    }
+
+    /** Her ancient cannons as they are now, to every client. */
+    public void tellAncients() {
+        this.f_19804_.m_135381_(ANCIENTS, com.hexhaki.piece.ancient.AncientFit.pack(this.ancients));
+    }
+
+    /** She has fired: the trade wind leaves her sails a while. */
+    public void fired(ServerLevel level) {
+        this.firedAt = level.m_46467_();
+    }
+
+    /** Gun {@code g} kicks back on every client as after a shot. */
+    public void kick(int g) {
+        this.shots.add(g);
+    }
+
+    /** She is thrown along ({@code x}, {@code z}), {@code power} as hard (1: some thirteen blocks, at anchor under half of it). */
+    public void shove(double x, double z, double power) {
+        double l = Math.hypot(x, z);
+        if (l < 1.0E-3 || this.immortal()) {
+            return;
+        }
+        double k = THROWN * Math.min(1.0, power) * (this.motion.anchored ? THROWN_ANCHORED : 1.0) / l;
+        this.thrownX = x * k;
+        this.thrownZ = z * k;
+    }
+
+    private void thrown(Frame next) {
+        if (this.thrownX == 0.0 && this.thrownZ == 0.0) {
+            return;
+        }
+        next.x += this.thrownX;
+        next.z += this.thrownZ;
+        this.thrownX *= THROWN_LEFT;
+        this.thrownZ *= THROWN_LEFT;
+        if (Math.hypot(this.thrownX, this.thrownZ) < 0.01) {
+            this.thrownX = 0.0;
+            this.thrownZ = 0.0;
         }
     }
 
@@ -3435,6 +3508,13 @@ public final class FleetShip extends Entity implements GeoAnimatable {
 
     /** 5.1.8: her guns loaded as {@code from}'s at the same sockets were (a trade up: her guns go across with what is in them). */
     public void loadsFrom(FleetShip from) {
+        for (String key : new ArrayList<>(from.ancients.keySet())) {
+            int at = this.gunAt(key);
+            if (at >= 0 && com.hexhaki.piece.ancient.AncientMount.takes(this.type, this.type.guns.get(at))) {
+                this.ancients.put(key, from.ancients.remove(key));
+            }
+        }
+        this.tellAncients();
         for (int g = 0; g < this.type.guns.size(); g++) {
             int o = from.gunAt(Gunnery.key(this.type.guns.get(g)));
             if (o >= 0) {
@@ -3450,6 +3530,9 @@ public final class FleetShip extends Entity implements GeoAnimatable {
      */
     public void fire(ServerPlayer gunner, int g) {
         if (g < 0 || g >= this.gunYaw.length || this.gunReload[g] > 0) {
+            return;
+        }
+        if (com.hexhaki.piece.server.AncientServer.fire(gunner, this, g)) {
             return;
         }
         ServerLevel level = (ServerLevel) this.m_9236_();
@@ -3660,6 +3743,12 @@ public final class FleetShip extends Entity implements GeoAnimatable {
                 this.outfit(shown);
             }
         }
+        String fits = this.f_19804_.m_135370_(ANCIENTS);
+        if (!fits.equals(this.ancientsShown)) {
+            this.ancientsShown = fits;
+            this.ancients.clear();
+            this.ancients.putAll(com.hexhaki.piece.ancient.AncientFit.unpack(fits));
+        }
         if (!this.ready() || !this.playback.advance()) {
             return;
         }
@@ -3711,6 +3800,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     @Override
     protected void m_8097_() {
         this.f_19804_.m_135372_(OUTFIT, new CompoundTag()); // 5.0.4: her outfit (outfitTag), set on the server
+        this.f_19804_.m_135372_(ANCIENTS, "");
         this.f_19804_.m_135372_(CHART, new CompoundTag()); // 5.2.1: her chart's inks (chartTick), set on the server
         this.f_19804_.m_135372_(GANGWAY, new CompoundTag());
         this.f_19804_.m_135372_(DOORS, "");
@@ -3806,6 +3896,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             }
         }
         tag.m_128365_("fleet_gun_loads", loads);
+        tag.m_128359_("fleet_ancients", com.hexhaki.piece.ancient.AncientFit.pack(this.ancients));
         java.util.List<net.minecraft.world.item.ItemStack> back = new ArrayList<>(this.recovered);
         this.picked.values().forEach(back::addAll); // (whoever carries it now may not be there when she is loaded again)
         if (!back.isEmpty()) {
@@ -3961,6 +4052,9 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             ShipType.Gun gun = this.type.guns.get(g);
             this.gunLoad[g] = Math.max(0, Math.min(Gunnery.capacity(gun), loads.m_128451_(Gunnery.key(gun))));
         }
+        this.ancients.clear();
+        this.ancients.putAll(com.hexhaki.piece.ancient.AncientFit.unpack(tag.m_128461_("fleet_ancients")));
+        this.tellAncients();
         if (tag.m_128441_("fleet_chart")) {
             loadChart(this.chart, tag.m_128469_("fleet_chart")); // 5.2.1
             this.chartChanged = true;

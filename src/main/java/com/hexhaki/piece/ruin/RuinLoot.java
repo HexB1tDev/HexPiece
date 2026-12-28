@@ -14,8 +14,6 @@ import com.hexhaki.piece.fleet.ChestArt;
 import com.hexhaki.piece.fleet.CrateLoot;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
-import java.util.TreeSet;
 import java.util.function.IntUnaryOperator;
 
 /** What lies in the chests and the barrels of the old world's finds (pure): the finer the harder the place is to miss from the sea. */
@@ -65,14 +63,5 @@ public final class RuinLoot {
     private static String[] some(String[] of, IntUnaryOperator rand) {
         int least = Integer.parseInt(of[1]);
         return new String[] {of[0], String.valueOf(least + rand.applyAsInt(Integer.parseInt(of[2]) - least + 1))};
-    }
-
-    /** {@code n} of a container's {@code slots}, no slot twice: things lie about in it, not in a row. */
-    public static List<Integer> slots(int n, int slots, IntUnaryOperator rand) {
-        Set<Integer> out = new TreeSet<>();
-        while (out.size() < Math.min(n, slots)) {
-            out.add(rand.applyAsInt(slots));
-        }
-        return new ArrayList<>(out);
     }
 }

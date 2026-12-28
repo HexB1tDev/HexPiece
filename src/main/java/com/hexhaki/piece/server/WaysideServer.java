@@ -13,6 +13,7 @@ package com.hexhaki.piece.server;
 import com.hexhaki.piece.Guard;
 import com.hexhaki.piece.fleet.FleetShip;
 import com.hexhaki.piece.fleet.FloatingCrate;
+import com.hexhaki.piece.fleet.Stowed;
 import com.hexhaki.piece.ruin.Find;
 import com.hexhaki.piece.ruin.OldWorld;
 import com.hexhaki.piece.ruin.RuinLoot;
@@ -185,9 +186,9 @@ public final class WaysideServer {
         boolean paper = best.knows >= 0 && island.get(best.knows).buried;
         for (int[] store : work.build(at)) {
             if (level.m_7702_(new BlockPos(store[0], store[1], store[2])) instanceof Container in) {
-                fill(in, RuinLoot.barrel(random::m_188503_), random);
+                Stowed.into(in, FloatingCrate.stacks(RuinLoot.barrel(random::m_188503_)), random::m_188503_);
                 if (paper) {
-                    in.m_6836_(random.m_188503_(in.m_6643_()), paper(island.get(best.knows)));
+                    Stowed.into(in, List.of(paper(island.get(best.knows))), random::m_188503_);
                     paper = false;
                 }
             }
@@ -197,18 +198,10 @@ public final class WaysideServer {
             if (y != Placing.REFUSED) {
                 Placing.bury(plot, best.chestX(), y, best.chestZ(), random.m_188503_(4));
                 if (level.m_7702_(new BlockPos(best.chestX(), y, best.chestZ())) instanceof Container in) {
-                    fill(in, RuinLoot.chest(Find.CAMP, random::m_188503_), random);
+                    Stowed.into(in, FloatingCrate.stacks(RuinLoot.chest(Find.CAMP, random::m_188503_)), random::m_188503_);
                     best.buried = true;
                 }
             }
-        }
-    }
-
-    private static void fill(Container store, List<String[]> drawn, RandomSource random) {
-        List<ItemStack> in = FloatingCrate.stacks(drawn);
-        List<Integer> slots = RuinLoot.slots(in.size(), store.m_6643_(), random::m_188503_);
-        for (int k = 0; k < slots.size(); k++) {
-            store.m_6836_(slots.get(k), in.get(k));
         }
     }
 

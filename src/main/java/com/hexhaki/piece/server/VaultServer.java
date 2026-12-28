@@ -1196,6 +1196,11 @@ public final class VaultServer {
             give(p, new ItemStack(PieceItems.JEWELS.get(jewel).get(), 1));
             jewels.append(", ").append(jewel.label);
         }
+        com.hexhaki.piece.ancient.AncientGun cannon = com.hexhaki.piece.ancient.AncientGun.found(com.hexhaki.piece.ancient.AncientGun.Lair.VAULT, level.m_213780_()::m_188503_);
+        if (cannon != null) {
+            give(p, new ItemStack(PieceItems.ANCIENTS.get(cannon).get(), 1));
+            jewels.append(", ").append(cannon.label);
+        }
         double[] at = {0, VaultPlan.HALL + 2, VaultPlan.CZ + VaultPlan.HALF + 12};
         sound(level, v, at, VaultSounds.CROWN, 1.6, 1.0);
         PieceNetwork.sendTo(p, S2CAlert.of(AlertView.Kind.LEGEND, "THE VAULT IS YOURS", v.site.find.label, String.format(java.util.Locale.ROOT, "%,d Hexes", hexes) + (blade == null ? "" : ", " + new ItemStack(PieceItems.KATANAS.get(blade).get(), 1).m_41786_().getString()) + jewels + ", a Magical Root",

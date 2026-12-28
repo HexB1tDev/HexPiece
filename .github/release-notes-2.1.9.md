@@ -1,19 +1,30 @@
-# HexPiece 2.1.9
+# HexPiece 2.1.9 Experimental: Ancient Cannons
 
-Three of your bug reports fixed. Nothing here has been tested in game yet: the fixes were rendered and judged off-game, and the build's
-checks and tests pass. The bigger Haki slash, the finisher in HexGhoul's style and the single HUD come next.
+Three weapons of a lost age for the guns of a ship. They cannot be crafted, only found.
 
-## Fixed
-- **See-through sheaths.** Seen from a few blocks away, a sheath switches to a simpler mesh, and that mesh had slits along it where the
-  simplifier pulled vertices apart. You could see the sheath's inside and the world behind through them. The simpler meshes are now
-  closed: every merged vertex shares one position, and the sheath's inner wall (never seen from a distance) is left out so it can't
-  show through as dark specks.
-- **Black sword swings.** The swing trail, and every glow added by this mod (the Haki lightning's glow, its ground flashes, the
-  shockwave, the Haki slash's light, the blade's shine, Ryou's hand rim), now uses plain transparency instead of light added on top.
-  Some setups draw added light as an opaque sheet, which is why your swings came out as black slabs. A swing is now a pale steel
-  streak that fades out.
-- **Haki blackened the whole arm.** Armament Haki and Ryou now blacken only the **hands**: from the wrist to the fist, fading in over
-  the wrist, in first and third person. Your sleeve and skin show above it, and Ryou's coloured rim still outlines the black hand.
+![Pluton's Breath, the Gaon Cannon and Winter's Maw](https://raw.githubusercontent.com/HexB1tDev/HexPiece/main/docs/images/ancient-cannons-2.1.9.png)
 
-## Unchanged
-The network protocol is the same as 2.1.4.
+## The cannons
+- **Pluton's Breath** (mythical): a beam 96 blocks long that burns for two seconds and follows the gun. Ready again after 60 seconds.
+- **Gaon Cannon** (legendary): one roar of pressed air that throws back whole ships and everyone in its way. Ready again after 35 seconds.
+- **Winter's Maw** (legendary): a beam of cold that holds a ship for eight seconds and freezes whoever stands in it. Ready again after 45 seconds.
+
+## How they work
+- **Set one in:** use it on a gun of the ship. It takes that gun's whole place, on a carriage of its own, and needs no cannonballs. Sneak and use it with empty hands to take it off.
+- It fits every gun of every ship except a turret.
+- **Fire:** at the gun, as any other. It gathers its strength first, and its light leaves the glass in its mouth, whichever way it is turned. A ring of light round the barrel fills while it recharges.
+- A ship carries one of each, and only those who may build on her can set one in or take it off.
+- One set in anew has to recharge first.
+- **Never lost:** if the ship goes down or is traded up, the cannon goes back to its owner.
+- They harm hulls, crews and the beasts of the sea, never a block. A player's ship always survives a whole shot at full strength.
+
+## Where they are found
+- Seldom, in the hoards of the vaults, in the chests of the Kraken, Pyrrhax and the warlords, and with the treasure fleet.
+- Everyone on the server hears who found one.
+
+## Chests and crates
+- Nothing lies in a row any more: what a chest, a barrel or a crate holds is strewn over it in uneven piles, as in a chest nobody has tidied. This goes for the ruins, the towns, the buried
+  chests, the camps, the warlords' and beasts' chests and the crates of the sea, those already in a pack included.
+
+## Also
+- The guns that stand askew on a ship, such as the Vermilion Wyrm's bow chasers, now point exactly where they shoot when they are raised.

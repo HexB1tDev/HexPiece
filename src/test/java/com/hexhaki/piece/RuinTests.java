@@ -13,11 +13,12 @@ package com.hexhaki.piece;
 import com.hexhaki.piece.ruin.Bed;
 import com.hexhaki.piece.ruin.Carving;
 import com.hexhaki.piece.ruin.Find;
-import com.hexhaki.piece.ruin.OldWorld;
 import com.hexhaki.piece.ruin.Groundwork;
+import com.hexhaki.piece.ruin.OldWorld;
 import com.hexhaki.piece.ruin.Plot;
 import com.hexhaki.piece.ruin.RuinLoot;
 import com.hexhaki.piece.ruin.Weather;
+import com.hexhaki.piece.treasure.Strewn;
 import com.hexhaki.piece.world.IslandField;
 import com.hexhaki.piece.world.Strongholds;
 import com.hexhaki.piece.world.VillageGround;
@@ -984,8 +985,7 @@ public final class RuinTests {
             Check.that(!chest.isEmpty() && chest.size() <= 27, "a chest is never empty");
             List<String[]> barrel = RuinLoot.barrel(r::nextInt);
             full += barrel.isEmpty() ? 0 : 1;
-            List<Integer> slots = RuinLoot.slots(chest.size(), 27, r::nextInt);
-            Check.that(slots.size() == chest.size() && new HashSet<>(slots).size() == slots.size() && slots.stream().allMatch(s -> s >= 0 && s < 27), "each thing a slot of its own");
+            strewn(chest.stream().mapToInt(one -> Integer.parseInt(one[1])).toArray(), 27, r);
             for (List<String[]> in : List.of(chest, barrel)) {
                 for (String[] one : in) {
                     items.add(one[0]);
@@ -995,6 +995,43 @@ public final class RuinTests {
         }
         Check.that(full > 1500 && full < 2100, "about half the barrels hold something (" + full + ")");
         Check.that(items.size() > 15, "many things to find (" + items.size() + ")");
+        // nothing tidy: the first thing drawn anywhere in the chest, before the others or after them, in one pile or in several
+        int[] first = new int[27];
+        int before = 0;
+        int split = 0;
+        for (int k = 0; k < 27000; k++) {
+            List<Strewn.Pile> piles = strewn(new int[] {16, 9, 5, 1, 1}, 27, r);
+            int a = piles.stream().filter(p -> p.of() == 0).mapToInt(Strewn.Pile::slot).min().orElseThrow();
+            int e = piles.stream().filter(p -> p.of() == 4).mapToInt(Strewn.Pile::slot).min().orElseThrow();
+            first[e]++;
+            before += piles.stream().filter(p -> p.of() == 3).mapToInt(Strewn.Pile::slot).min().orElseThrow() < e ? 1 : 0;
+            split += piles.stream().filter(p -> p.of() == 0).count() > 1 ? 1 : 0;
+            Check.that(a >= 0, "all of them there");
+        }
+        for (int slot = 0; slot < 27; slot++) {
+            Check.that(first[slot] > 800 && first[slot] < 1200, "every slot as likely as another: " + slot + " " + first[slot]);
+        }
+        Check.that(before > 13000 && before < 14000, "in no order: " + before);
+        Check.that(split > 16000 && split < 24000, "often in more piles than one: " + split);
+        strewn(new int[] {}, 27, r);
+        strewn(new int[] {5, 5}, 0, r);
+        strewn(new int[] {64, 64, 64}, 2, r);
+    }
+
+    /** {@code counts} strewn: nothing lost or made while there is a slot for each, no slot twice, a third of them left empty. */
+    private static List<Strewn.Pile> strewn(int[] counts, int slots, Random r) {
+        List<Strewn.Pile> piles = Strewn.over(counts, slots, r::nextInt);
+        Set<Integer> taken = new HashSet<>();
+        int[] there = new int[counts.length];
+        for (Strewn.Pile p : piles) {
+            Check.that(p.count() > 0 && p.slot() >= 0 && p.slot() < slots && taken.add(p.slot()), "each pile a slot of its own");
+            there[p.of()] += p.count();
+        }
+        for (int k = 0; k < Math.min(counts.length, slots); k++) {
+            Check.that(there[k] == counts[k], "nothing lost, nothing made: " + there[k] + " of " + counts[k]);
+        }
+        Check.that(piles.size() <= Math.max(Math.min(counts.length, slots), slots * 2 / 3), "not filled up: " + piles.size());
+        return piles;
     }
 
     static void wiring() throws Exception {

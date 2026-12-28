@@ -79,6 +79,35 @@ public final class Hulls {
         return best == Double.MAX_VALUE ? null : at(a, b, best);
     }
 
+    /** The box round the way from {@code a} to {@code b}. */
+    public static AABB round(Vec3 a, Vec3 b) {
+        return new AABB(Math.min(a.f_82479_, b.f_82479_), Math.min(a.f_82480_, b.f_82480_), Math.min(a.f_82481_, b.f_82481_), Math.max(a.f_82479_, b.f_82479_),
+            Math.max(a.f_82480_, b.f_82480_), Math.max(a.f_82481_, b.f_82481_));
+    }
+
+    /**
+     * Where the shot of a gun of {@code own}'s going from {@code a} to {@code b} ends: at the first solid block, with {@code hulls} at the
+     * first hull but her own, else at {@code b}.
+     */
+    public static Vec3 past(Level level, FleetShip own, Vec3 a, Vec3 b, boolean hulls) {
+        BlockHitResult block = level.m_45547_(new ClipContext(a, b, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, own));
+        Vec3 end = block.m_6662_() == HitResult.Type.BLOCK ? block.m_82450_() : b;
+        if (!hulls) {
+            return end;
+        }
+        AABB box = round(a, end);
+        double best = 1.0;
+        for (FleetShip ship : Decks.ships(level)) {
+            if (ship != own && ship.solid() && ship.m_6084_() && ship.near(box, 0.0)) {
+                double u = met(ship, a, end, LINE, false);
+                if (u >= 0.0 && u < best) {
+                    best = u;
+                }
+            }
+        }
+        return at(a, end, best);
+    }
+
     /** How far along (0 to 1) {@code ship} is met, just short of her, or -1. */
     private static double met(FleetShip ship, Vec3 a, Vec3 b, double radius, boolean deckOnly) {
         // aboard one of the sea's own her cabins' walls stop a move as well, though they are no blow at her (FleetShip.firstMet)

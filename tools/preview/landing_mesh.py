@@ -23,6 +23,8 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 
 def main():
     classes, jar, work, hull, seed = sys.argv[1:6]
+    side = sys.argv[6] if len(sys.argv) > 6 else "marine"  # (whose flag she flies)
+    laid = sys.argv[7:10] if len(sys.argv) > 9 else ["0", "0", "99"]  # (her guns: trained, laid, seconds since they fired)
     os.environ["HEXPIECE_JAR"] = jar
     import fleet_view as fv
     here = os.path.join(ROOT, "tools", "preview")
@@ -30,11 +32,15 @@ def main():
     subprocess.run(["javac", "-nowarn", "-proc:none", "-cp", cp, "-d", work, os.path.join(here, "FleetDump.java"),
                     os.path.join(here, "SeaShipDump.java")], check=True, capture_output=True)
     run = ["java", "-Dfit=all", "-cp", work + os.pathsep + cp]
-    subprocess.run(run + ["SeaShipDump", work, f"{hull}:marine:{seed}"], check=True, capture_output=True)
-    os.replace(os.path.join(work, f"{hull}-{seed}.png"), os.path.join(work, f"{hull}.png"))
-    said = subprocess.run(run + ["FleetDump", hull, "0", "0", "0", "1", "0", "0", "0", "99"], check=True, capture_output=True, text=True).stdout
+    if subprocess.run(run + ["SeaShipDump", work, f"{hull}:{side}:{seed}"], capture_output=True).returncode == 0:
+        os.replace(os.path.join(work, f"{hull}-{seed}.png"), os.path.join(work, f"{hull}.png"))
+    else:  # (a hull that shares another's atlas: as she is built)
+        Image.fromarray((fv.pack(hull)[1] * 255).astype(np.uint8)).save(os.path.join(work, f"{hull}.png"))
+    said = subprocess.run(run + ["FleetDump", hull, "0", "0", "0", "1", "0", *laid], check=True, capture_output=True, text=True).stdout
     pose = {p[1]: [float(x) for x in p[2:]] for p in (line.split() for line in said.splitlines()) if p[0] == "B"}
     hidden = {p[1] for p in (line.split() for line in said.splitlines()) if p[0] == "H"}
+    if len(sys.argv) > 10:  # (a gun's kit taken off: an ancient cannon stands there)
+        hidden |= {b["name"] for b in fv.pack(hull)[0]["bones"] if b["name"].startswith(f"outfit__{sys.argv[10]}__")}
     geo, _ = fv.pack(hull)
     geo, hidden = fv.carved(geo, hidden, hull, "")
     hidden = fv.shell_hidden(hull, hidden, "standard")

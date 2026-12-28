@@ -3051,9 +3051,16 @@ public final class FleetTests {
         for (ShipType.Gun g : t.guns) {
             Check.near(laid.get(g.yawBone())[1], Math.toRadians(12.0), 1e-9, g.id() + ": trained");
             double[] p = laid.get(g.pitchBone());
+            double[] across = new double[3];
+            double[] ahead = new double[3];
+            com.hexhaki.piece.fleet.ShipPose.swayed(p, g.lateral()[0], g.lateral()[1], g.lateral()[2], across);
+            com.hexhaki.piece.fleet.ShipPose.swayed(p, g.forward()[0], g.forward()[1], g.forward()[2], ahead);
+            double up = 0.0;
             for (int k = 0; k < 3; k++) {
-                Check.near(p[k], Math.toRadians(20.0) * g.lateral()[k], 1e-9, g.id() + ": laid about its own lateral axis");
+                Check.near(across[k], g.lateral()[k], 1e-9, g.id() + ": laid about its own lateral axis");
+                up += ahead[k] * g.forward()[k];
             }
+            Check.near(Math.toDegrees(Math.acos(up)), 20.0, 1e-6, g.id() + ": raised by exactly as much");
             double[] s = laid.get(g.recoilBone());
             // five pixels as her clip has it (5.0.1's chasers, turned 12 degrees out, are written to four places: 4.9998)
             Check.near(Math.sqrt(s[3] * s[3] + s[4] * s[4] + s[5] * s[5]), 5.0, 1e-3, g.id() + ": run back five pixels at the shot's peak");

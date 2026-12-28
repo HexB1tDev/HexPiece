@@ -111,7 +111,7 @@ public class FleetModel extends GeoModel<FleetShip> {
         }
         // 5.0.4: what she carries shown, what she does not hidden (the model holds every fitting: tools/fleet_merge.py)
         for (ShipType.Slot slot : ship.type.slots) {
-            boolean on = ship.type.installed.contains(slot.socket());
+            boolean on = ship.type.installed.contains(slot.socket()) && !ship.ancients.containsKey(slot.socket()); // (an ancient cannon stands there: client/fleet/AncientGuns)
             for (String name : slot.bones()) {
                 GeoBone bone = this.getBone(name).orElse(null);
                 if (bone != null) {
@@ -165,6 +165,9 @@ public class FleetModel extends GeoModel<FleetShip> {
         Map<String, double[]> bones = pose.compute(now / 20.0, ship.speedShown, ship.sailShownO + (ship.sailShown - ship.sailShownO) * t,
             ship.anchorShownO + (ship.anchorShown - ship.anchorShownO) * t, ship.rudderShownO + (ship.rudderShown - ship.rudderShownO) * t,
             this.gunYaw, this.gunPitch, this.since, (now - ship.hurtAt) / 20.0, ship.sinkTicks > 0 ? (ship.sinkTicks - 1 + t) / 20.0 : -1.0);
+        for (int g = 0; g < this.gunYaw.length; g++) {
+            ship.gunSlid[g] = pose.slid(g); // (an ancient cannon's light leaves the barrel where it is drawn: client/ancient/AncientFx)
+        }
         double[] hull = bones.get(com.hexhaki.piece.fleet.ShipPose.HULL);
         if (hull != null) {
             System.arraycopy(hull, 0, ship.hullShown, 0, 9); // 5.2.4: her furniture sways with her (client/fleet/FleetRenderer)

@@ -292,6 +292,15 @@ public final class PieceItems {
     public static final Map<com.hexhaki.piece.wild.WildKind, RegistryObject<Item>> WILD_EGGS =
         new java.util.EnumMap<>(com.hexhaki.piece.wild.WildKind.class);
 
+    /** The ancient cannons (ancient/AncientGun; hexhaki:ancient_&lt;name&gt;): found, never made. */
+    public static final Map<com.hexhaki.piece.ancient.AncientGun, RegistryObject<Item>> ANCIENTS = new EnumMap<>(com.hexhaki.piece.ancient.AncientGun.class);
+
+    static {
+        for (com.hexhaki.piece.ancient.AncientGun gun : com.hexhaki.piece.ancient.AncientGun.values()) {
+            ANCIENTS.put(gun, ITEMS.register(gun.item(), () -> new com.hexhaki.piece.ancient.AncientCannonItem(gun)));
+        }
+    }
+
     static {
         for (com.hexhaki.piece.wild.WildKind kind : com.hexhaki.piece.wild.WildKind.values()) {
             WILD_EGGS.put(kind, ITEMS.register(kind.id + "_spawn_egg", () -> new net.minecraftforge.common.ForgeSpawnEggItem(
@@ -308,6 +317,9 @@ public final class PieceItems {
             output.m_246342_(new ItemStack(MAGICAL_ROOT.get(), 1));
             for (RegistryObject<Item> relic : RELICS.values()) {
                 output.m_246342_(new ItemStack(relic.get(), 1));
+            }
+            for (RegistryObject<Item> cannon : ANCIENTS.values()) {
+                output.m_246342_(new ItemStack(cannon.get(), 1));
             }
             for (RegistryObject<Item> jewel : JEWELS.values()) {
                 output.m_246342_(new ItemStack(jewel.get(), 1));

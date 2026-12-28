@@ -631,6 +631,11 @@ public final class FleetClient {
         return p.m_21205_().m_41720_() == ball || p.m_21206_().m_41720_() == ball;
     }
 
+    /** Whether this client's player holds an ancient cannon (the main hand). */
+    static boolean holdsAncient(LocalPlayer p) {
+        return p.m_21205_().m_41720_() instanceof com.hexhaki.piece.ancient.AncientCannonItem;
+    }
+
     /** The free station looked at ({@code guns}: any gun, manned or not, and never the helm). */
     static int[] lookedStation(LocalPlayer p, ClientLevel level, boolean guns) {
         Vec3 eye = p.m_146892_();
@@ -843,7 +848,7 @@ public final class FleetClient {
                 event.setSwingHand(false);
                 return;
             }
-            if (event.isUseItem() && ship.isGun(station) && holdsCannonballs(p)) {
+            if (event.isUseItem() && ship.isGun(station) && (holdsCannonballs(p) || holdsAncient(p))) {
                 // 5.1.8: her gunner loads her own gun from where she stands at it
                 PieceNetwork.toServer(new C2SFleet(C2SFleet.LOAD, ship.m_19879_(), station));
                 event.setCanceled(true);
@@ -866,9 +871,11 @@ public final class FleetClient {
                 return;
             }
         }
-        if (event.isUseItem() && !p.m_20159_() && holdsCannonballs(p)) {
-            int[] gun = lookedGun(p, level); // 5.1.8: a ball into the gun looked at, manned or not
-            if (gun != null) {
+        boolean off = p.m_6144_() && p.m_21205_().m_41619_() && p.m_21206_().m_41619_();
+        if (event.isUseItem() && !p.m_20159_() && (off || holdsCannonballs(p) || holdsAncient(p))) {
+            int[] gun = lookedGun(p, level); // 5.1.8: a ball into the gun looked at, manned or not; an ancient cannon set into it, or taken off it
+            FleetShip on = gun == null || !off ? null : Decks.ship(level, gun[0]);
+            if (gun != null && (!off || on != null && on.isGun(gun[1]) && on.ancient(gun[1] - 1))) {
                 PieceNetwork.toServer(new C2SFleet(C2SFleet.LOAD, gun[0], gun[1]));
                 event.setCanceled(true);
                 event.setSwingHand(true);

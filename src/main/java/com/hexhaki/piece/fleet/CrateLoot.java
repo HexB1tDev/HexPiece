@@ -242,11 +242,20 @@ public final class CrateLoot {
             out.add(new String[] {TreasureBlades.item(TreasureBlades.beast(rand)), "1"});
         }
         out.addAll(com.hexhaki.piece.jewel.JewelLoot.stacks(ChestArt.MYTHICAL, rand));
+        ancient(com.hexhaki.piece.ancient.AncientGun.Lair.BEAST, out, rand);
         Set<String> taken = new HashSet<>();
         draw(List.of(new Store("#captains_table", 1, 1, 2, 3, ChestArt.LEGENDARY, ChestArt.MYTHICAL)), 2, ChestArt.MYTHICAL, false, out, taken,
             rand);
         draw(List.of(new Store(CLOTHES, 1, 1, 1, 1, ChestArt.MYTHICAL, ChestArt.MYTHICAL)), 1, ChestArt.MYTHICAL, false, out, taken, rand);
         return out;
+    }
+
+    /** An ancient cannon into {@code out}, if one lies in {@code lair}'s chest this time (ancient/AncientGun.found). */
+    public static void ancient(com.hexhaki.piece.ancient.AncientGun.Lair lair, List<String[]> out, IntUnaryOperator rand) {
+        com.hexhaki.piece.ancient.AncientGun found = com.hexhaki.piece.ancient.AncientGun.found(lair, rand);
+        if (found != null) {
+            out.add(new String[] {"hexhaki:" + found.item(), "1"});
+        }
     }
 
     /** {@code stacks} of {@code from} for a chest of {@code rank} into {@code out}, none it already holds ({@code taken}). */

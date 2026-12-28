@@ -291,6 +291,7 @@ public final class ShipyardServer {
         }
         ship.dropChest(socket, player);
         int balls = ship.unload(socket); // 5.1.8: what was loaded in it, back to the player
+        AncientServer.back(player, ship, socket);
         ship.installed.remove(socket);
         ship.gunPlaces.remove(socket);
         ship.refit();
@@ -658,6 +659,9 @@ public final class ShipyardServer {
         ship.recovered.clear();
         grown.refit();
         grown.loadsFrom(ship); // 5.1.8: her guns go across with what is loaded in them
+        for (String key : new java.util.ArrayList<>(ship.ancients.keySet())) {
+            AncientServer.back(player, ship, key); // no such gun on the new hull
+        }
         level.m_7967_(grown);
         com.hexhaki.piece.server.ShipBerths.succeed(level, ship, grown); // 5.4.9: a crewmate away comes back aboard the new hull
         ship.m_146870_();

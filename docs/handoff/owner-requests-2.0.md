@@ -137,4 +137,8 @@ Turned down: Poneglyphs and Laugh Tale ("it's not confirmed in the show how it e
 23. The pack input/jewels/HexPiece70.zip (2026-12-28): new pictures for the six relics (in since 2.1.7; "make them an actual item, not a bunch of blocks zoomed out") and 64 pieces of jewelry
    (jewel_*, names and kinds in its catalog.csv, no prices in it: they are priced with 19) for 22. The 64 pieces, the prices of 19 and the tags on items and by players' names
    (20) are in 2.1.8; the pieces to wear and the named treasures are still open.
+   Of 21, the ancient cannons are in 2.1.9 (ancient/, server/AncientServer, client/ancient/AncientFx); the Buster Call and the rest are still open.
 24. The pack input/hexes/Hexes-64x64-H.zip (2026-12-28): new pictures for the Hexes and the coin in the texts (in since 2.1.8).
+25. The pack HexPiece-Cannons.zip (2026-12-28): the models of the three ancient cannons (its game files in assets/hexpiece/geo/cannons and textures/entity/cannons; the pack itself is not kept here; in since 2.1.9: the Tide Regent is Pluton's Breath, the Ember Maw the Gaon Cannon, the Frost
+    Lance Winter's Maw). "make sure the beams come from the barrel of the cannons, always".
+26. "the chests and treasures find the loot is too organized in the chest, both crates and chests are way too organized" (in since 2.1.9: treasure/Strewn).

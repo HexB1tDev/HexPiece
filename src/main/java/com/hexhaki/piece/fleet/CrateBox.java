@@ -22,7 +22,7 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * A sunk ship's chest opened where it is: from the hand (fleet/ShipCrateItem) or by a click on one lying in the world
- * (fleet/FloatingCrate). Its provisions sit in a chest's 27 slots, each in its own slot as the chest kept it, for as long as its menu
+ * (fleet/FloatingCrate). Its provisions sit in a chest's 27 slots, strewn over them as it opens (fleet/Stowed), for as long as its menu
  * is open. The chest is spent as it opens: nothing is kept in it, and as its menu closes (closed, its user gone or dead) whatever is
  * left falls at its user's feet, once, and waits {@link #SETTLE} ticks before it can be picked up, as a thrown item does.
  */

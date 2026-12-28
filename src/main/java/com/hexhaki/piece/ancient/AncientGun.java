@@ -1,0 +1,153 @@
+/*
+ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+ *
+ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+ * material and claims no rights to it.
+ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+ * See LICENSE, LEGAL.md and CREDITS.md.
+ */
+package com.hexhaki.piece.ancient;
+
+import com.hexhaki.piece.FruitRanks.Rank;
+import java.util.function.IntUnaryOperator;
+
+/**
+ * The ancient cannons (pure): weapons of a lost age, found and never made. One is set into a gun a ship already carries; from then on that
+ * gun takes no cannonballs. It gathers itself, lets go all at once, and is spent until it has drawn its strength back, wherever the ship is.
+ *
+ * <ul>
+ *   <li>{@link #PLUTON}, Pluton's Breath: a beam that burns through the air and follows the gun while it lasts;</li>
+ *   <li>{@link #GAON}, the Gaon Cannon: one roar of pressed air that widens as it goes and throws back ships and all aboard them;</li>
+ *   <li>{@link #FROST}, Winter's Maw: a beam of cold that holds a ship where she lies.</li>
+ * </ul>
+ *
+ * None of them ever harms a block: what players have built is out of their reach.
+ */
+public enum AncientGun {
+    PLUTON("Pluton's Breath", Rank.MYTHICAL, 1200, 30, 40, 96.0, 1.5, 1.5, 32.0F, 14.0F, 0.0, 0, "tide_regent", 21.2, 2.0),
+    GAON("Gaon Cannon", Rank.LEGENDARY, 700, 18, 19, 56.0, 1.8, 7.5, 38.0F, 16.0F, 1.0, 0, "ember_maw", 21.4, 2.2),
+    FROST("Winter's Maw", Rank.LEGENDARY, 900, 22, 30, 72.0, 1.0, 1.4, 9.0F, 5.0F, 0.0, 160, "frost_lance", 19.8, 2.0);
+
+    /** A blow of a beam every so many ticks (fleet/ShipBlows.GAP: no ship feels one oftener). */
+    public static final int BEAT = 10;
+
+    public final String label;
+    public final Rank rank;
+    /** Ticks from its last shot until it may fire again; how long it gathers before one, and how long one lasts. */
+    public final int recharge;
+    public final int gather;
+    public final int lasts;
+    /** How far it reaches, and how wide it is at the muzzle and at its end (blocks). */
+    public final double reach;
+    public final double near;
+    public final double far;
+    /** Each beat: the blow on a hull, as one on a body (fleet/ShipBlows), and what it does to a body. */
+    public final float hull;
+    public final float body;
+    /** How hard it throws what it meets (1: a ship some fourteen blocks), and how long it holds a ship fast (ticks). */
+    public final double shove;
+    public final int freeze;
+
+    /** Its model (assets/hexpiece/geo/cannons), how far its glass lies in front of its trunnions and how wide that is (the model's sixteenths). */
+    public final String model;
+    public final double glass;
+    public final double bore;
+
+    AncientGun(String label, Rank rank, int recharge, int gather, int lasts, double reach, double near, double far, float hull, float body, double shove, int freeze,
+        String model, double glass, double bore) {
+        this.label = label;
+        this.rank = rank;
+        this.recharge = recharge;
+        this.gather = gather;
+        this.lasts = lasts;
+        this.reach = reach;
+        this.near = near;
+        this.far = far;
+        this.hull = hull;
+        this.body = body;
+        this.shove = shove;
+        this.freeze = freeze;
+        this.model = model;
+        this.glass = glass;
+        this.bore = bore;
+    }
+
+    /** Its item's name. */
+    public String item() {
+        return "ancient_" + this.name().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    /** The cannon of the item or the saved name {@code id} ("hexhaki:ancient_pluton", "PLUTON"), or null. */
+    public static AncientGun of(String id) {
+        for (AncientGun g : values()) {
+            if (id != null && (id.equals("hexhaki:" + g.item()) || id.equals(g.name()))) {
+                return g;
+            }
+        }
+        return null;
+    }
+
+    /** From pulling the trigger until it may be pulled again (ticks). */
+    public int cycle() {
+        return this.gather + this.lasts + this.recharge;
+    }
+
+    /** How often it strikes in one shot. */
+    public int beats() {
+        return Math.max(1, this.lasts / BEAT); // (the Gaon Cannon once: its roar goes by)
+    }
+
+    /** Whether it strikes {@code t} ticks after the trigger was pulled. */
+    public boolean strikes(int t) {
+        int into = t - this.gather;
+        return into >= 0 && into < this.beats() * BEAT && into % BEAT == 0;
+    }
+
+    /** How many cannonballs one beat counts for on a legendary beast (boss/BossRules: they feel a ship's guns, by their own rule). */
+    public int balls() {
+        return this == GAON ? 2 : 1;
+    }
+
+    /** How wide it is {@code along} blocks from the muzzle. */
+    public double wide(double along) {
+        return this.near + (this.far - this.near) * Math.max(0.0, Math.min(1.0, along / this.reach));
+    }
+
+    /** What its gunner reads: {@code left} ticks until it may fire again, of which the first are its gathering and its shot. */
+    public String status(int left) {
+        if (left <= 0) {
+            return this.label + " is ready";
+        }
+        if (left > this.recharge) {
+            return left > this.recharge + this.lasts ? "Gathering..." : this.label;
+        }
+        return "Recharging " + (int) (100.0 * (this.recharge - left) / this.recharge) + "%";
+    }
+
+    // ------------------------------------------------------------------------------------------------------------------- where they lie
+
+    /** Where one may turn up: how often in a thousand, and how the three share it. */
+    public enum Lair {
+        VAULT(40), BEAST(50), WARLORD(20), FLEET(30);
+
+        final int chance;
+
+        Lair(int chance) {
+            this.chance = chance;
+        }
+    }
+
+    /** In ten: Winter's Maw, the Gaon Cannon, Pluton's Breath. */
+    private static final int[] SHARE = {4, 4, 2};
+
+    /** The cannon that lies in {@code lair}'s hoard this time, or null, as most often. */
+    public static AncientGun found(Lair lair, IntUnaryOperator rand) {
+        if (rand.applyAsInt(1000) >= lair.chance) {
+            return null;
+        }
+        int pick = rand.applyAsInt(10);
+        return pick < SHARE[0] ? FROST : pick < SHARE[0] + SHARE[1] ? GAON : PLUTON;
+    }
+}

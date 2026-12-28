@@ -173,6 +173,23 @@ public final class ShipStrikes {
         }
     }
 
+    /**
+     * A wall of air along the way from {@code a} to {@code b}, {@code radius} wide: every ship it meets is thrown along {@code way}
+     * (FleetShip.shove), {@code power} as hard; those a blow spares are spared this too. No harm to a hull.
+     */
+    public static void shove(LivingEntity user, Vec3 a, Vec3 b, double radius, Vec3 way, double power) {
+        if (!ready(user, 1.0F)) {
+            return;
+        }
+        AABB box = Hulls.round(a, b).m_82400_(radius);
+        Blow blow = new Blow(user, 1.0F);
+        for (FleetShip ship : new ArrayList<>(Decks.ships(user.m_9236_()))) {
+            if (blow.may(ship, box) && ship != blow.aboard() && ship.metBy(a.f_82479_, a.f_82480_, a.f_82481_, b.f_82479_, b.f_82480_, b.f_82481_, radius)) {
+                ship.shove(way.f_82479_, way.f_82481_, power);
+            }
+        }
+    }
+
     private static boolean ready(LivingEntity user, float damage) {
         return user instanceof ServerPlayer && damage > 0.0F && user.m_9236_() instanceof ServerLevel level && !Decks.ships(level).isEmpty();
     }
