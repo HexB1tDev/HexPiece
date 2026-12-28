@@ -341,6 +341,16 @@ public final class Bonds {
 
     // --------------------------------------------------------------------------------------------------------------------- each of them
 
+    /** Whether {@code body} is with a player who is theirs, near enough to keep to them. */
+    static boolean beside(LivingEntity body, ServerLevel level) {
+        for (ServerPlayer player : level.m_6907_()) {
+            if (player.m_20280_(body) < Bond.REACH * Bond.REACH && player.m_6084_() && !player.m_5833_() && Kin.of(player, body)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** The player {@code body} keeps by, near enough ({@code guarded}: of those something is after); null: it looks after itself. */
     private static ServerPlayer keeps(PathfinderMob body, ServerLevel level, boolean guarded, long now) {
         if (!(body instanceof Civilian) && !(body instanceof Child child && child.age().walks()) || !able(body, now)) {

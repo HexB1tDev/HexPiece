@@ -590,14 +590,18 @@ Ships are never sold: they are built. Each part is made at a crafting table, and
 - **Hulls are as solid as rock.** Beams, bullets, blades of air and flying fists stop at a ship's side and strike it, and every explosion
   hurts the hulls in its reach. Enemy ships feel the full force of a move; another player's ship takes far less; your own ship and your
   crew's stop your moves too, but are never harmed by them.
-- **Ancient Cannons** are the weapons of a lost age: found, never made. Used on a gun a ship already carries, one takes that gun's whole place, on a carriage of its
+- **Ancient Cannons** are the weapons of a lost age, each with the plate **ANCIENT** before its name: found, never made. Used on a gun a ship already carries, one takes that gun's whole place, on a carriage of its
   own; a turret has no room for it. It takes no cannonballs: it gathers its strength, lets go all at once from the glass in its mouth and is spent until it has
   recharged, which a ring of light round its barrel shows. A ship carries one of each. Sneak and use the gun with empty hands to take it off again. A cannon is never
   lost with a ship: it goes back to its owner. None of them harms a block.
-  - **Pluton's Breath** (mythical): a beam 96 blocks long that follows the gun for two seconds, ready again after 60.
-  - **Gaon Cannon** (legendary): a roar of pressed air, 56 blocks long, that throws back ships and all it meets, ready again after 35 seconds.
-  - **Winter's Maw** (legendary): a beam of cold, 72 blocks long, that holds a ship for eight seconds and freezes who stands in it, ready again after 45.
+  - **Nature's Might** (mythical): a green beam 96 blocks long that follows the gun for two seconds, ready again after 60.
+  - **Gravitic Cannon** (legendary): a wave of crushing gravity, 56 blocks long, that throws back ships and all it meets, ready again after 35 seconds.
+  - **Ice Blaster** (legendary): a beam of cold, 72 blocks long, that holds a ship for eight seconds and freezes who stands in it, ready again after 45.
   - They lie, seldom, in the hoards of the vaults, with the Kraken and Pyrrhax, the warlords and the treasure fleet. Everyone on the server hears who found one.
+- **The Golden Den Den Mushi** (mythical) calls a **Buster Call** down on the island its holder stands on, once. Its button is held down, the siren sounds for fifteen
+  seconds, and then two Marine warships off the shore, four Marines in each, shell the whole island for thirty: whoever is on it, the caller too, the townspeople, who run screaming for a roof from the first siren to the last shell, and any
+  ship that lies there while its owner is on the server. A roof keeps the shells off, and sinking a ship halves them. No building comes to harm, nor do children, farm
+  animals, the warlords, the beasts, or anyone's partner, family and crew. It is found where the ancient cannons are, and more seldom.
 
 ### 7. Friends, enemies and crews
 

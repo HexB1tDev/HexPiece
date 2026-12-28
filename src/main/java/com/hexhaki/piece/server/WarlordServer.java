@@ -522,7 +522,7 @@ public final class WarlordServer {
             stacks.add(new ItemStack(com.hexhaki.piece.PieceItems.MAGICAL_ROOT.get(), 1));
         }
         List<String[]> more = CrateLoot.stores(rank, who.side == Faction.MARINE ? "marine" : "pirate", r::m_188503_);
-        CrateLoot.ancient(com.hexhaki.piece.ancient.AncientGun.Lair.WARLORD, more, r::m_188503_);
+        CrateLoot.few(com.hexhaki.piece.ancient.AncientGun.Lair.WARLORD, more, r::m_188503_);
         stacks.addAll(FloatingCrate.stacks(more));
         return stacks;
     }

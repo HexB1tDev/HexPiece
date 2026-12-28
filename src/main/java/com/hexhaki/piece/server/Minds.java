@@ -216,6 +216,12 @@ public final class Minds {
 
     // ------------------------------------------------------------------------------------------------------------------ who they are
 
+    /** Whether {@code body} runs for its life from a Buster Call (server/BusterServer): nothing else holds it then. */
+    static boolean doomed(LivingEntity body, long now) {
+        Fear fear = fear(body);
+        return fear != null ? fear.doomed(now) : body instanceof SeaFighter fighter && fighter.doomed(now);
+    }
+
     /** The fright of {@code body}, or null: only the town's people and the children have one. */
     static Fear fear(LivingEntity body) {
         return body instanceof Civilian c ? c.fear() : body instanceof Child child ? child.fear() : null;

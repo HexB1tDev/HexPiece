@@ -57,7 +57,7 @@ public final class AncientServer {
         ItemStack held = p.m_21205_();
         long now = p.m_9236_().m_46467_();
         if (held.m_41720_() instanceof AncientCannonItem item) {
-            String no = !AncientMount.takes(ship.type, ship.type.guns.get(g)) ? "A turret has no room for it" : on != null ? "This gun carries " + on.gun.label + " already" : AncientFit.carries(ship.ancients, item.gun) ? "She carries " + item.gun.label + " already"
+            String no = !AncientMount.takes(ship.type, ship.type.guns.get(g)) ? "A turret has no room for it" : on != null ? "This gun carries " + on.gun.titled() + " already" : AncientFit.carries(ship.ancients, item.gun) ? "She carries " + item.gun.titled() + " already"
                 : ShipyardServer.refused(p, ship);
             if (no != null) {
                 Say.hint(p, Say.Look.SEA, no + ".");
@@ -115,19 +115,11 @@ public final class AncientServer {
         for (AncientFit f : hers) {
             if (owner != null) {
                 give(owner, f.gun);
-                Say.to(owner, Say.Look.SEA, "", f.gun.label + " was saved from the wreck");
+                Say.to(owner, Say.Look.SEA, "", f.gun.titled() + " was saved from the wreck");
             } else {
                 com.hexhaki.piece.fleet.FloatingCrate.throwUp(level, ship.frame.x, ship.frame.y + 2.0, ship.frame.z, 0.0, 0.2, 0.0,
                     List.of(AncientCannonItem.back(PieceItems.ANCIENTS.get(f.gun).get())), com.hexhaki.piece.fleet.ChestArt.MYTHICAL);
             }
-        }
-    }
-
-    /** {@code p} has one of the few in their hands: the whole sea hears of it. */
-    public static void found(ServerPlayer p, AncientGun gun) {
-        String who = p.m_7755_().getString();
-        for (ServerPlayer each : ((ServerLevel) p.m_9236_()).m_7654_().m_6846_().m_11314_()) {
-            Say.to(each, Say.Look.TREASURE, "Ancient Cannon", who + " found " + gun.label);
         }
     }
 

@@ -10,8 +10,10 @@
  */
 import com.hexhaki.piece.Faction;
 import com.hexhaki.piece.chat.ChatName;
+import com.hexhaki.piece.ancient.AncientGun;
 import com.hexhaki.piece.chat.Glyph;
 import com.hexhaki.piece.chat.Markup;
+import com.hexhaki.piece.chat.RankTag;
 import com.hexhaki.piece.server.Say;
 import java.awt.Color;
 import java.awt.Graphics2D;
@@ -35,7 +37,7 @@ public final class ChatPreview {
         if (c == ' ') {
             return 4;
         }
-        if (com.hexhaki.piece.chat.RankTag.is(c)) {
+        if (RankTag.is(c)) {
             return right(tags, 0, plate(c) * 9, tags.getWidth(), 9) + 2;
         }
         if (Glyph.is(c)) {
@@ -48,7 +50,7 @@ public final class ChatPreview {
 
     /** Which plate of the tags' sheet {@code c} is. */
     static int plate(char c) {
-        return c < '\uE810' ? c - '\uE800' : 5 + c - '\uE810';
+        return c < '\uE808' ? c - '\uE800' : c < '\uE810' ? 5 + c - '\uE808' : 6 + c - '\uE810';
     }
 
     static int at(char c) {
@@ -71,7 +73,7 @@ public final class ChatPreview {
         for (Markup.Run run : Markup.parse(text)) {
             int rgb = run.colour() == Markup.NONE ? 0xFFFFFF : run.colour();
             for (char c : run.text().toCharArray()) {
-                if (com.hexhaki.piece.chat.RankTag.is(c)) {
+                if (RankTag.is(c)) {
                     for (int k = 0; k < tags.getWidth() * 9; k++) {
                         int px = tags.getRGB(k % tags.getWidth(), plate(c) * 9 + k / tags.getWidth());
                         int tx = x + k % tags.getWidth() + (shadow ? 1 : 0);
@@ -103,6 +105,11 @@ public final class ChatPreview {
             }
         }
         return x;
+    }
+
+    /** An ancient cannon's name as its item shows it, the plate of its age before it and its rank's behind. */
+    private static String named(AncientGun gun) {
+        return RankTag.ANCIENT + " " + gun.rank.code + gun.label + "  " + RankTag.of(gun.rank);
     }
 
     public static void main(String[] args) throws Exception {
@@ -137,6 +144,8 @@ public final class ChatPreview {
             Say.line(Say.Look.TREASURE, "Magical Root", "it lay beside the fruit"),
             Say.line(Say.BLADE, "Enma 12", "Adept \u00a77(opens Dragon Twister)"),
             Say.line(Say.SEA, "Caravel", "moored 34 blocks north of the yard \u00a77(120, -48)\u00a7f, her bench and stove in the pack"),
+            Say.line(Say.Look.TREASURE, "Ancient Cannon", "HexB1tDev found " + AncientGun.FROST.titled()),
+            named(AncientGun.PLUTON), named(AncientGun.GAON), named(AncientGun.FROST),
             Glyph.CANDLE + " " + ChatName.before(0, "Red Tide", Faction.PIRATE, 0) + "\u00a7fNewbie was slain by a Kraken"};
         int wide = 330;
         BufferedImage out = new BufferedImage(wide, lines.length * 9 + 8, BufferedImage.TYPE_INT_ARGB);

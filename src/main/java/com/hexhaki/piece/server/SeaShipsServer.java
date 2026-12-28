@@ -372,7 +372,7 @@ public final class SeaShipsServer {
     /** One of her sailors, in his order: her helmsman, her officers, her deckhands. */
     private static void sailor(ServerLevel level, FleetShip s, double[] w, RandomSource random) {
         boolean pirate = "pirate".equals(s.type.side);
-        int officers = SeaShips.officers(s.type.tier);
+        int officers = s.called ? 0 : SeaShips.officers(s.type.tier); // (a Buster Call's few: one at the helm, the rest at the guns)
         FightingStyle[] styles = SeaRules.styles(pirate ? Faction.PIRATE : Faction.MARINE);
         int role = CrewPosts.role(Math.max(0, s.crewAll - s.crewWanted), officers);
         ShipType.Point helm = s.stationPoint(0);

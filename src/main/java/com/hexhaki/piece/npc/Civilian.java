@@ -461,6 +461,12 @@ public class Civilian extends PathfinderMob implements Wed, Bathes {
      * reports the robber over its head, the Marine answers and goes after them, and it runs from the robber.
      */
     private boolean busy(ServerLevel level, long now) {
+        if (this.fear().doomed(now)) {
+            this.brawlWith = null; // under a Buster Call no robber matters
+            this.fetchMarine = null;
+            this.fetchFor = null;
+            return false;
+        }
         if (this.brawlWith != null) {
             LivingEntity foe = this.brawlWith;
             if (now >= this.brawlUntil || !foe.m_6084_() || foe.m_9236_() != level || this.m_20280_(foe) > 24.0 * 24.0) {

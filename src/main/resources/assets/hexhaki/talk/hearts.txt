@@ -346,6 +346,16 @@ dread * | That one. I saw what they did. Don't let them near me.
 dread * | Stay between us, love. I remember that face.
 dread * | I don't want them near our home.
 
+# A Buster Call over the island (server/BusterServer): out in it, and under a roof
+buster * | {player}! It's a BUSTER CALL! RUN!
+buster * | Don't you dare die on me, {player}! INSIDE!
+buster * | Give me your hand! Whatever happens, don't let go!
+buster timid | {player}! {player}, where ARE you?!
+buster gruff | Under a roof, {player}! NOW! That's not a request!
+roof * | Come under here with me, {player}. Please. Please!
+roof * | If we get out of this, I'm never letting go of you again.
+roof * | Stay with me, {player}. Just stay with me.
+
 # Marines from a warship marching through the street (server/LandingServer)
 marines * | Marines, {player}. A whole column. Tell me they're not here for you.
 marines * | Don't look at them. Look at me. Just walk.

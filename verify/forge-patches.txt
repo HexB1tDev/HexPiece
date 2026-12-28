@@ -399,6 +399,7 @@ scanned net/minecraft/world/item/Rarity 0dc91044fd30ea1b97bbecb5ee21db6a6eed6d17
 added net/minecraft/world/item/Rarity create Rarity create(String,ChatFormatting)
 added net/minecraft/world/item/Rarity create Rarity create(String,java.util.function.UnaryOperator)
 added net/minecraft/world/item/Rarity getStyleModifier java.util.function.UnaryOperator getStyleModifier()
+scanned net/minecraft/world/item/UseAnim 6b2f892c87a8b7bc5178bc589f2a3ed4604ca6922b5634299c6fb30c2cae11f1
 scanned net/minecraft/world/item/crafting/AbstractCookingRecipe none
 scanned net/minecraft/world/item/crafting/Ingredient a54a73f13edd8cb5aeb9e64edd6d6404c79f52497d881a9e464a33ba3b681c80
 added net/minecraft/world/item/crafting/Ingredient checkInvalidation boolean checkInvalidation()

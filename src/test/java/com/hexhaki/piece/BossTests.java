@@ -489,9 +489,11 @@ public final class BossTests {
             Check.that(n >= 5 && beside.get(0)[0].startsWith("hexhaki:katana_") && beside.get(n - 1)[0].startsWith("hexhaki:sl_"), "a beast's chest: a blade first, a legend's clothes last");
             for (int k = 1; k < n - 1; k++) {
                 String item = beside.get(k)[0];
+                boolean snail = item.equals("hexhaki:golden_den_den_mushi");
                 boolean ancient = item.startsWith("hexhaki:ancient_");
-                Check.that((ancient || item.startsWith("hexhaki:jewel_")) == (k < n - 3) && (!ancient || k == n - 4) && !item.startsWith("hexhaki:katana_"),
-                    "jewels between them, seldom an ancient cannon after, then two dishes: " + item);
+                boolean last = k == n - 4 || k == n - 5 && beside.get(n - 4)[0].equals("hexhaki:golden_den_den_mushi");
+                Check.that((snail || ancient || item.startsWith("hexhaki:jewel_")) == (k < n - 3) && (!snail || k == n - 4) && (!ancient || last) && !item.startsWith("hexhaki:katana_"),
+                    "jewels between them, seldom an ancient cannon and a golden snail after, then two dishes: " + item);
             }
             for (com.hexhaki.piece.sword.Katana blade : com.hexhaki.piece.sword.Katana.values()) {
                 if (com.hexhaki.piece.treasure.TreasureBlades.item(blade).equals(beside.get(0)[0])) {

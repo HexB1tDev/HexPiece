@@ -1199,7 +1199,11 @@ public final class VaultServer {
         com.hexhaki.piece.ancient.AncientGun cannon = com.hexhaki.piece.ancient.AncientGun.found(com.hexhaki.piece.ancient.AncientGun.Lair.VAULT, level.m_213780_()::m_188503_);
         if (cannon != null) {
             give(p, new ItemStack(PieceItems.ANCIENTS.get(cannon).get(), 1));
-            jewels.append(", ").append(cannon.label);
+            jewels.append(", ").append(cannon.titled());
+        }
+        if (com.hexhaki.piece.buster.BusterRules.found(com.hexhaki.piece.ancient.AncientGun.Lair.VAULT, level.m_213780_()::m_188503_)) {
+            give(p, new ItemStack(PieceItems.GOLDEN_DEN_DEN.get(), 1));
+            jewels.append(", a Golden Den Den Mushi");
         }
         double[] at = {0, VaultPlan.HALL + 2, VaultPlan.CZ + VaultPlan.HALF + 12};
         sound(level, v, at, VaultSounds.CROWN, 1.6, 1.0);

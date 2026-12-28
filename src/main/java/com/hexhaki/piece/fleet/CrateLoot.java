@@ -242,12 +242,20 @@ public final class CrateLoot {
             out.add(new String[] {TreasureBlades.item(TreasureBlades.beast(rand)), "1"});
         }
         out.addAll(com.hexhaki.piece.jewel.JewelLoot.stacks(ChestArt.MYTHICAL, rand));
-        ancient(com.hexhaki.piece.ancient.AncientGun.Lair.BEAST, out, rand);
+        few(com.hexhaki.piece.ancient.AncientGun.Lair.BEAST, out, rand);
         Set<String> taken = new HashSet<>();
         draw(List.of(new Store("#captains_table", 1, 1, 2, 3, ChestArt.LEGENDARY, ChestArt.MYTHICAL)), 2, ChestArt.MYTHICAL, false, out, taken,
             rand);
         draw(List.of(new Store(CLOTHES, 1, 1, 1, 1, ChestArt.MYTHICAL, ChestArt.MYTHICAL)), 1, ChestArt.MYTHICAL, false, out, taken, rand);
         return out;
+    }
+
+    /** What only the greatest hoards hold, and seldom, into {@code out}: an ancient cannon, a Golden Den Den Mushi. */
+    public static void few(com.hexhaki.piece.ancient.AncientGun.Lair lair, List<String[]> out, IntUnaryOperator rand) {
+        ancient(lair, out, rand);
+        if (com.hexhaki.piece.buster.BusterRules.found(lair, rand)) {
+            out.add(new String[] {"hexhaki:" + com.hexhaki.piece.buster.BusterRules.ITEM, "1"});
+        }
     }
 
     /** An ancient cannon into {@code out}, if one lies in {@code lair}'s chest this time (ancient/AncientGun.found). */

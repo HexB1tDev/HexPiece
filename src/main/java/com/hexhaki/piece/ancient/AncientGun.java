@@ -18,17 +18,19 @@ import java.util.function.IntUnaryOperator;
  * gun takes no cannonballs. It gathers itself, lets go all at once, and is spent until it has drawn its strength back, wherever the ship is.
  *
  * <ul>
- *   <li>{@link #PLUTON}, Pluton's Breath: a beam that burns through the air and follows the gun while it lasts;</li>
- *   <li>{@link #GAON}, the Gaon Cannon: one roar of pressed air that widens as it goes and throws back ships and all aboard them;</li>
- *   <li>{@link #FROST}, Winter's Maw: a beam of cold that holds a ship where she lies.</li>
+ *   <li>{@link #PLUTON}, Nature's Might: a green beam that burns through the air and follows the gun while it lasts;</li>
+ *   <li>{@link #GAON}, the Gravitic Cannon: one wave of crushing weight that widens as it goes and throws back ships and all aboard them;</li>
+ *   <li>{@link #FROST}, the Ice Blaster: a beam of cold that holds a ship where she lies.</li>
  * </ul>
+ *
+ * The constants are the names their items and the ships' saved guns go by, and stay as they are; what is read is the label.
  *
  * None of them ever harms a block: what players have built is out of their reach.
  */
 public enum AncientGun {
-    PLUTON("Pluton's Breath", Rank.MYTHICAL, 1200, 30, 40, 96.0, 1.5, 1.5, 32.0F, 14.0F, 0.0, 0, "tide_regent", 21.2, 2.0),
-    GAON("Gaon Cannon", Rank.LEGENDARY, 700, 18, 19, 56.0, 1.8, 7.5, 38.0F, 16.0F, 1.0, 0, "ember_maw", 21.4, 2.2),
-    FROST("Winter's Maw", Rank.LEGENDARY, 900, 22, 30, 72.0, 1.0, 1.4, 9.0F, 5.0F, 0.0, 160, "frost_lance", 19.8, 2.0);
+    PLUTON("Nature's Might", Rank.MYTHICAL, 1200, 30, 40, 96.0, 1.5, 1.5, 32.0F, 14.0F, 0.0, 0, "tide_regent", 21.2, 2.0),
+    GAON("Gravitic Cannon", Rank.LEGENDARY, 700, 18, 19, 56.0, 1.8, 7.5, 38.0F, 16.0F, 1.0, 0, "ember_maw", 21.4, 2.2),
+    FROST("Ice Blaster", Rank.LEGENDARY, 900, 22, 30, 72.0, 1.0, 1.4, 9.0F, 5.0F, 0.0, 160, "frost_lance", 19.8, 2.0);
 
     /** A blow of a beam every so many ticks (fleet/ShipBlows.GAP: no ship feels one oftener). */
     public static final int BEAT = 10;
@@ -74,6 +76,11 @@ public enum AncientGun {
         this.bore = bore;
     }
 
+    /** Its name with the plate of its age before it. */
+    public String titled() {
+        return com.hexhaki.piece.chat.RankTag.ANCIENT + " " + this.label;
+    }
+
     /** Its item's name. */
     public String item() {
         return "ancient_" + this.name().toLowerCase(java.util.Locale.ROOT);
@@ -96,7 +103,7 @@ public enum AncientGun {
 
     /** How often it strikes in one shot. */
     public int beats() {
-        return Math.max(1, this.lasts / BEAT); // (the Gaon Cannon once: its roar goes by)
+        return Math.max(1, this.lasts / BEAT); // (the Gravitic Cannon once: its wave goes by)
     }
 
     /** Whether it strikes {@code t} ticks after the trigger was pulled. */
@@ -139,7 +146,7 @@ public enum AncientGun {
         }
     }
 
-    /** In ten: Winter's Maw, the Gaon Cannon, Pluton's Breath. */
+    /** In ten: the Ice Blaster, the Gravitic Cannon, Nature's Might. */
     private static final int[] SHARE = {4, 4, 2};
 
     /** The cannon that lies in {@code lair}'s hoard this time, or null, as most often. */

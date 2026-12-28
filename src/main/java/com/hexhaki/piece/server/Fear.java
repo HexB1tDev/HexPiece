@@ -54,6 +54,14 @@ public final class Fear {
     /** How near one it shuns may come, and how long after a scare the next one of the kind waits (ticks). */
     static final double SHUNS_NEAR = 11.0;
     static final long SHUNS_GAP = 500L;
+    /**
+     * A Buster Call: how far off it knows of a house then, how long until it tries for one again, from how far off it runs towards one it sees no way to
+     * yet, and how long an embrace holds it (blocks, ticks).
+     */
+    static final int REACH_DOOMED = 56;
+    static final int AGAIN = 80;
+    static final double FAR = 18.0;
+    static final int TEARS_LOOSE = 50;
 
     /** A place to hide: the bed it is by, where to keep down, where to peek from, the door (null: none), the way out of it. */
     private record Refuge(long bed, double[] keep, double[] peek, BlockPos door, double[] out) {
@@ -112,6 +120,13 @@ public final class Fear {
     private Fright.Stage shown = Fright.Stage.CALM;
     private Gesture posed = Gesture.NONE;
     private long nextShun;
+    // a Buster Call over the island it is on: from when it knows, until when, and where from it comes
+    private long doomFrom;
+    private long doomUntil;
+    private double doomX;
+    private double doomZ;
+    /** A house too far off to know the whole way to: it makes for it, a stretch at a time (x, z; null: none). */
+    private double[] toward;
     // what it has heard of and has not taken in yet
     private long heardAt = -1;
     private int heardHow;
@@ -185,6 +200,58 @@ public final class Fear {
         this.heardMourned = mourned;
     }
 
+    /**
+     * A Buster Call is on over its island until {@code until} (server/BusterServer says so again and again): from {@code when} on it runs for its
+     * life, whatever it is at, out of its bed, its chair or a dance. The guns are at (x, z).
+     */
+    void dooms(double x, double z, long until, long when) {
+        if (when >= this.doomUntil) {
+            this.doomFrom = when;
+        }
+        this.doomUntil = Math.max(this.doomUntil, until);
+        this.doomX = x;
+        this.doomZ = z;
+    }
+
+    /** Whether it runs for its life from a Buster Call. */
+    public boolean doomed(long now) {
+        return now >= this.doomFrom && now < this.doomUntil;
+    }
+
+    /** The first it does then: up, and nothing else matters. False: it is in somebody's arms, for a moment yet. */
+    private boolean caught(ServerLevel level, long now) {
+        Acts acts = (Acts) this.body;
+        if (acts.gesture().together()) {
+            if (now - this.doomFrom < TEARS_LOOSE) {
+                return false;
+            }
+            RomanceActs.loose(this.body, level, now);
+            acts.act(Gesture.NONE, now);
+        }
+        if (this.body.m_5803_()) {
+            this.body.m_5796_();
+        }
+        if (this.body.m_20159_()) {
+            this.body.m_8127_();
+        }
+        if (this.stand != null) {
+            this.stand.ends(now);
+            this.stand = null;
+        }
+        if (this.fright.doom(this.doomUntil, now)) {
+            this.from = null;
+            this.where = null;
+            this.seen = false;
+            this.backed = false;
+            this.fx = this.doomX;
+            this.fz = this.doomZ;
+            this.tries = 0;
+            this.nextSeek = now;
+            this.shown = Fright.Stage.CALM; // (whoever ran already runs as from this)
+        }
+        return true;
+    }
+
     /** It is calmed: whatever it ran from, it stops. */
     public void calm(long now) {
         this.heardAt = -1;
@@ -206,6 +273,9 @@ public final class Fear {
     public boolean drives(ServerLevel level, long now) {
         if (this.heardAt >= 0 && now >= this.heardAt) {
             this.takesIn(level, now);
+        }
+        if (this.doomed(now) && Decks.aboard(this.body) == null && !(this.body.m_20202_() instanceof com.hexhaki.piece.fleet.FleetShip) && !this.caught(level, now)) {
+            return false;
         }
         if (this.stand != null) {
             if (this.held()) {
@@ -249,6 +319,11 @@ public final class Fear {
     }
 
     private void takesIn(ServerLevel level, long now) {
+        if (this.doomed(now)) {
+            this.heardAt = -1; // what is one man to a Buster Call?
+            this.heardOf = null;
+            return;
+        }
         boolean may = this.stand == null && !this.on() && Shields.may(this.body);
         if (may && !Minds.take(MindBudget.Cost.PLACE, now)) {
             this.heardAt = now + 1;
@@ -378,17 +453,20 @@ public final class Fear {
         }
         this.shown = stage;
         boolean worst = this.fright.level() >= Fright.DEATH;
+        boolean doomed = this.doomed(now);
         switch (stage) {
             case START -> {
                 this.body.m_21573_().m_26573_();
                 this.pose(Gesture.GASP, now);
-                Minds.voice(this.body, worst ? "murder" : "scared", this.nature.warns(), now);
+                Minds.voice(this.body, doomed ? "buster" : worst ? "murder" : "scared", doomed ? 1.0 : this.nature.warns(), now);
             }
             case RUN -> {
-                this.flails = !this.man() && this.fright.level() >= Fright.BLOWS && this.body.m_217043_().m_188500_() < this.nature.flails();
+                this.flails = !this.man() && (doomed || this.fright.level() >= Fright.BLOWS && this.body.m_217043_().m_188500_() < this.nature.flails());
                 this.pose(this.flails ? Gesture.PANIC : Gesture.NONE, now);
                 this.nextLeg = 0L;
-                if (!worst) {
+                if (doomed) {
+                    Minds.voice(this.body, "buster", 0.8, now);
+                } else if (!worst) {
                     Minds.voice(this.body, "scared", this.nature.warns() * 0.4, now);
                 }
                 this.runs(level, now, true);
@@ -399,7 +477,7 @@ public final class Fear {
             }
             case HIDE -> {
                 this.body.m_21573_().m_26573_();
-                Minds.voice(this.body, "hush", 0.3, now);
+                Minds.voice(this.body, doomed ? "roof" : "hush", doomed ? 0.7 : 0.3, now);
             }
             case PEEK -> {
                 this.pose(Gesture.NONE, now);
@@ -456,7 +534,7 @@ public final class Fear {
                 if (this.refuge == null || this.at(this.refuge.keep, 0.8)) {
                     if (this.body.m_21573_().m_26571_() || this.fright.at(now) > 8) {
                         this.body.m_21573_().m_26573_();
-                        this.pose(this.man() ? Gesture.NONE : Gesture.HUDDLE, now); // (a man waits on his feet)
+                        this.pose(this.man() && !this.doomed(now) ? Gesture.NONE : Gesture.HUDDLE, now); // (a man waits on his feet, but not under fire)
                     }
                 } else if (this.body.m_21573_().m_26571_() && PathPace.beat(now, this.body, 20)) {
                     this.pose(Gesture.NONE, now);
@@ -515,7 +593,13 @@ public final class Fear {
     /** On its feet and away: to a house it knows of, else across open ground. {@code first}: it has only just set off. */
     private void runs(ServerLevel level, long now, boolean first) {
         boolean done = this.body.m_21573_().m_26571_();
+        boolean doomed = this.doomed(now);
         this.backed = false;
+        if (doomed && this.refuge == null && this.tries >= TRIES && now >= this.nextSeek + AGAIN) {
+            this.tries = 0; // somewhere there must be a roof
+            this.nextSeek = now;
+            this.barred.clear();
+        }
         if (this.refuge != null && (first || done)) {
             if (++this.tries > TRIES * 2) {
                 this.barred.add(this.refuge.bed);
@@ -532,10 +616,17 @@ public final class Fear {
             && this.seek(level, now)) {
             return;
         }
-        if (this.fright.level() >= Fright.BLOWS && this.backs(now)) {
+        if (!doomed && this.fright.level() >= Fright.BLOWS && this.backs(now)) {
             return;
         }
         if ((done || now >= this.nextLeg) && Minds.take(MindBudget.Cost.PATH, now)) {
+            if (doomed) {
+                // towards a house, or else up the street and down again: there is no way that leads out of it
+                double a = this.toward != null ? Math.atan2(this.body.m_20189_() - this.toward[1], this.body.m_20185_() - this.toward[0]) : this.body.m_217043_().m_188500_() * Math.PI * 2.0;
+                this.toward = null;
+                this.fx = this.body.m_20185_() + Math.cos(a) * 6.0;
+                this.fz = this.body.m_20189_() + Math.sin(a) * 6.0;
+            }
             double[] to = Minds.away(this.body, this.fx, this.fz, 11.0, level);
             if (to != null) {
                 this.body.m_21573_().m_26519_(to[0], to[1], to[2], RUNS);
@@ -577,7 +668,7 @@ public final class Fear {
     private boolean seek(ServerLevel level, long now) {
         BlockPos me = this.body.m_20183_();
         List<BlockPos> beds = level.m_8904_().m_27138_(type -> type.m_203565_(PoiTypes.f_218060_), at -> Math.abs(at.m_123342_() - me.m_123342_()) <= UP
-            && !this.barred.contains(at.m_121878_()), me, REACH, PoiManager.Occupancy.ANY).limit(64).toList();
+            && !this.barred.contains(at.m_121878_()), me, this.doomed(level.m_46467_()) ? REACH_DOOMED : REACH, PoiManager.Occupancy.ANY).limit(64).toList();
         BlockPos best = null;
         double least = Double.MAX_VALUE;
         for (BlockPos bed : beds) {
@@ -603,6 +694,12 @@ public final class Fear {
         this.tries++;
         Path way = this.body.m_21573_().m_7864_(best, 1);
         if (way == null || way.m_77398_() == 0 || !way.m_77403_()) {
+            if (this.doomed(now) && Math.hypot(best.m_123341_() - me.m_123341_(), best.m_123343_() - me.m_123343_()) > FAR) {
+                this.toward = new double[] {best.m_123341_() + 0.5, best.m_123343_() + 0.5};
+                this.tries--;
+                this.nextSeek = now + 20;
+                return false;
+            }
             this.barred.add(best.m_121878_());
             this.nextSeek = now + 10;
             return false;

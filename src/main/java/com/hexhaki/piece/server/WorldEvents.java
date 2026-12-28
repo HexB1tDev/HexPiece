@@ -1256,7 +1256,7 @@ public final class WorldEvents {
         for (int k = 0; k < 4; k++) {
             List<String[]> goods = com.hexhaki.piece.fleet.CrateLoot.roll(ranks[k], side, r::m_188503_);
             if (k == 0) {
-                com.hexhaki.piece.fleet.CrateLoot.ancient(com.hexhaki.piece.ancient.AncientGun.Lair.FLEET, goods, r::m_188503_);
+                com.hexhaki.piece.fleet.CrateLoot.few(com.hexhaki.piece.ancient.AncientGun.Lair.FLEET, goods, r::m_188503_);
             }
             List<ItemStack> stacks = com.hexhaki.piece.fleet.FloatingCrate.stacks(goods);
             stacks.add(0, com.hexhaki.piece.hexes.HexItem.of(hexes[k]));

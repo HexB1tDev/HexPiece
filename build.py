@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "2.1.9"
+VERSION = "2.2.0"
 # What a release of this version is called after its number (its GitHub releases' titles; "" for none): "HexPiece 1.0.0 Experimental".
 STAGE = "Experimental"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
@@ -310,6 +310,8 @@ NEW_PREFIXES = (
     "assets/hexhaki/models/item/jewel_", "assets/hexhaki/textures/item/jewel_",
     # the ancient cannons (ancient/AncientGun; their icons: tools/ancient_icons.py)
     "assets/hexhaki/models/item/ancient_", "assets/hexhaki/textures/item/ancient_",
+    # the Golden Den Den Mushi (buster/GoldenDenDenItem; its icon: tools/snail_icon.py)
+    "assets/hexhaki/models/item/golden_den_den_mushi", "assets/hexhaki/textures/item/golden_den_den_mushi",
     # the gilded stone of the old world's statues (tools/gilt_textures.py)
     "assets/hexhaki/blockstates/gilded_stone.json", "assets/hexhaki/blockstates/worn_gilded_stone.json",
     "assets/hexhaki/models/block/gilded_stone_", "assets/hexhaki/models/block/worn_gilded_stone_",

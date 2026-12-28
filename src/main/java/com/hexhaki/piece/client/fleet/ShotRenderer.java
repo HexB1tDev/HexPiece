@@ -37,6 +37,18 @@ public class ShotRenderer extends EntityRenderer<FleetShot> {
 
     @Override
     public void m_7392_(FleetShot shot, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+        if (shot.called()) {
+            com.hexhaki.piece.client.buster.BusterFx.flying(shot, partial); // a Buster Call's: twice the ball, and fire behind it
+            pose.m_85836_();
+            pose.m_85841_(2.2F, 2.2F, 2.2F);
+            ball(pose, buffers, light);
+            pose.m_85849_();
+            return;
+        }
+        ball(pose, buffers, light);
+    }
+
+    private static void ball(PoseStack pose, MultiBufferSource buffers, int light) {
         VertexConsumer vc = buffers.m_6299_(RenderType.m_110458_(TEXTURE));
         Matrix4f mat = pose.m_85850_().m_252922_();
         Matrix3f normal = pose.m_85850_().m_252943_();

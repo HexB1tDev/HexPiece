@@ -53,8 +53,8 @@ MY RULES FOR ITEMS:
 - No Poneglyphs, no Laugh Tale.
 
 Do, in order, one release each:
-1. Is 2.2.0 (the Buster Call) out? Check the last run on `main` and the latest release with `gh api` (the tag is `v2.2.0-experimental`). If its commit is not on `main`, it is parked as
-   `docs/handoff/buster-call-2.2.0.patch`: the handoff says how to bring it in. Start `tools/dev/full.sh LOG` once and go on meanwhile.
+1. Check with `gh api` that the last run on `main` ended green and `v2.2.0-experimental` (the Buster Call) is the latest release. If it's red, fix that first. Start `tools/dev/full.sh LOG` once and
+   go on meanwhile.
 2. 2.2.1, first thing: one tag per item and the three cannons equal (handoff, section 1; the cause is already found in the code). With a test, so a second tag never comes back. Send me the picture of
    the three names, and tell me in one short line each what makes them equal.
 3. 2.2.1, then: the four finds: Seastone Cuffs, Impact Dial, Vivre Card, Eternal Pose. The icons are drawn and parked in `docs/handoff/finds-wip-2.2.1.patch` (`git apply` it), how each one works is

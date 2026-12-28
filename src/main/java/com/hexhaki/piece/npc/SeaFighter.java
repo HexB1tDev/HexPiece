@@ -876,6 +876,10 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
             this.f_19804_.m_135381_(AIM_AT, -1);
             return; // on its way over a warship's gangway
         }
+        if (this.move == null && this.panics(level, now)) {
+            this.f_19804_.m_135381_(AIM_AT, -1);
+            return; // a Buster Call on the island it is on
+        }
         if (this.wards(now)) {
             return; // its gun on somebody who holds one on another
         }
@@ -1064,6 +1068,59 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
         this.runUntil = now + TERROR_RUN;
         this.foe = null;
         this.talkWith = null;
+    }
+
+    /** A Buster Call over the island it is on (server/BusterServer): from when it knows, and until when. */
+    private long doomFrom;
+    private long doomUntil;
+    private boolean dooming;
+
+    /** It runs for its life from {@code when} on until {@code until}: its own Navy's shells ask nobody's side. */
+    public void doom(long until, long when) {
+        if (when >= this.doomUntil) {
+            this.doomFrom = when;
+        }
+        this.doomUntil = Math.max(this.doomUntil, until);
+    }
+
+    public boolean doomed(long now) {
+        return now >= this.doomFrom && now < this.doomUntil;
+    }
+
+    /** Its tick under a Buster Call: no fight, no talk, up and down the shore as fast as it can. True while it runs. */
+    private boolean panics(ServerLevel level, long now) {
+        if (!this.doomed(now) || this.leaderSeen != null || this.m_20159_() || com.hexhaki.piece.fleet.Decks.aboard(this) != null
+            || com.hexhaki.piece.server.ShipFamily.stands(this)) {
+            if (this.dooming) {
+                this.dooming = false;
+                this.endGesture(now);
+            }
+            return false;
+        }
+        if (this.m_5803_()) {
+            this.m_5796_();
+        }
+        if (!this.dooming) {
+            this.dooming = true;
+            com.hexhaki.piece.server.NpcBarks.event(this, "buster", 1.0);
+        } else if (PathPace.beat(now, this, 60)) {
+            com.hexhaki.piece.server.Minds.voice(this, "buster", 0.3, now);
+        }
+        this.foe = null;
+        this.runFrom = null;
+        this.talkWith = null;
+        Gesture as = this.female() ? Gesture.PANIC : Gesture.NONE; // (a man runs with his arms down)
+        if (this.gesture() != as || as != Gesture.NONE && ((now - this.gestureStart()) & 0x3FFFFFFF) > 1150) {
+            this.setGesture(as, now);
+        }
+        if (PathPace.beat(now, this, 10) && (this.m_21573_().m_26571_() || PathPace.beat(now, this, 40))) {
+            double a = this.m_217043_().m_188500_() * Math.PI * 2.0;
+            double[] to = com.hexhaki.piece.server.Minds.away(this, this.m_20185_() + Math.cos(a) * 6.0, this.m_20189_() + Math.sin(a) * 6.0, 13.0, level);
+            if (to != null && com.hexhaki.piece.server.Minds.take(com.hexhaki.piece.mind.MindBudget.Cost.PATH, now)) {
+                this.m_21573_().m_26519_(to[0], to[1], to[2], TERROR_SPEED);
+            }
+        }
+        return true;
     }
 
     /** 4.2.7: an Admiral within TERROR who is not talking with it: it runs. True while it runs. */

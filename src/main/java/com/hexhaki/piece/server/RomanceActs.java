@@ -586,6 +586,14 @@ public final class RomanceActs {
         }
     }
 
+    /** {@code npc} tears itself loose from whoever has it in their arms (a Buster Call: server/Fear). */
+    static void loose(LivingEntity npc, ServerLevel level, long now) {
+        Act act = ACTS.get(npc.m_19879_());
+        if (act != null) {
+            end(npc, level.m_7654_().m_6846_().m_11259_(act.player), now);
+        }
+    }
+
     static void gesture(LivingEntity npc, Gesture gesture, long now) {
         if (npc instanceof SeaFighter fighter) {
             fighter.act(gesture, now);

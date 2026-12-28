@@ -125,6 +125,16 @@ public final class FleetSounds {
             8.0F, 1.18F);
     }
 
+    /** A Buster Call's siren, over the heads of those it is meant for. */
+    public static void siren(ServerLevel level, double x, double y, double z) {
+        level.m_6263_(null, x, y, z, SoundEvent.m_262824_(new net.minecraft.resources.ResourceLocation("minecraft", "event.raid.horn")), SoundSource.NEUTRAL, 6.0F, 0.72F);
+    }
+
+    /** Great guns far out at sea. */
+    public static void far(ServerLevel level, double x, double y, double z) {
+        at(level, x, y, z, CANNON, 2.6F, 0.5F + level.m_213780_().m_188501_() * 0.08F);
+    }
+
     /** Where a shell bursts ashore: the ground thrown up, a column of smoke over it. */
     static void earth(ServerLevel level, double x, double y, double z) {
         for (int i = 0; i < 5; i++) {

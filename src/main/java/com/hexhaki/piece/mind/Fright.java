@@ -106,6 +106,8 @@ public final class Fright {
     private long arrived = -1;
     private int quiet;
     private boolean mourns;
+    /** Until when the sky itself comes down on them ({@link #doom}). */
+    private long doomed;
     private int seed;
 
     public Fright(Nature nature, int seed) {
@@ -174,6 +176,55 @@ public final class Fright {
         return anew;
     }
 
+    /**
+     * A Buster Call over the island they are on, until {@code until}: there is nobody to run from and nothing to watch. They run for a roof and
+     * keep under it with no look outside; with no roof to go to they run on and on; and whatever else they were at, a peek, a rest, a grave, is
+     * over. True if it takes hold of them anew.
+     */
+    public boolean doom(long until, long now) {
+        boolean anew = now >= this.doomed;
+        this.doomed = until;
+        if (anew) {
+            this.heard = now;
+            this.quiet = 0;
+            this.mourns = false;
+            this.level = Math.max(this.stage == Stage.CALM ? 0 : this.level, BLOWS);
+            if (this.stage == Stage.CALM) {
+                this.begun = now;
+                this.go(Stage.START, now);
+            }
+        }
+        return anew;
+    }
+
+    /** One step of theirs while it lasts. */
+    private Stage doomed(In in, long now) {
+        boolean roof = in.place() == Place.THERE || in.place() == Place.DOOR;
+        switch (this.stage) {
+            case START -> {
+                if (now - this.since >= this.nature.freeze()) {
+                    return this.go(Stage.RUN, now);
+                }
+            }
+            case RUN -> {
+                if (roof) {
+                    this.nextPeek = this.doomed + 20 + this.own(this.hides()); // (not before it is over)
+                    return this.go(Stage.HIDE, now);
+                }
+            }
+            case HIDE -> {
+                if (in.place() == Place.NONE) {
+                    return this.go(Stage.RUN, now); // no roof over this one
+                }
+                this.nextPeek = Math.max(this.nextPeek, this.doomed + 20);
+            }
+            default -> {
+                return this.go(Stage.RUN, now);
+            }
+        }
+        return this.stage;
+    }
+
     /** How long they keep down before a peek, by how bad it was. */
     private int hides() {
         int all = this.nature.hides();
@@ -211,6 +262,7 @@ public final class Fright {
     /** They are themselves again. */
     public void calm(long now) {
         this.level = 0;
+        this.doomed = 0L;
         this.go(Stage.CALM, now);
     }
 
@@ -218,6 +270,9 @@ public final class Fright {
     public Stage step(In in) {
         long now = in.now();
         long t = now - this.since;
+        if (now < this.doomed) {
+            return this.doomed(in, now);
+        }
         if (this.stage != Stage.CALM && this.stage != Stage.OUT && this.stage != Stage.MOURN && now - this.begun > LONGEST) {
             return this.go(Stage.OUT, now);
         }

@@ -124,7 +124,7 @@ public final class JewelTests {
         while (titles < 20 && RankTag.is(RankTag.pirate(0).charAt(0)) && RankTag.is((char) (RankTag.pirate(0).charAt(0) + titles))) {
             titles++;
         }
-        Check.that(im.getHeight() == (ranks.length + titles) * 9 && im.getWidth() < 64, "a plate a rank");
+        Check.that(im.getHeight() == (ranks.length + 1 + titles) * 9 && im.getWidth() < 64, "a plate a rank");
         // every pirate's rank there is has one, in their order, and the picture names it
         Check.that(titles == com.hexhaki.piece.career.CareerRules.KING + 1, "a plate for each rank, to the King's: " + titles);
         String art = Files.readString(Path.of("tools/rank_tags.py"));

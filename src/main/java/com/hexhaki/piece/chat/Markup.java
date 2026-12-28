@@ -32,6 +32,16 @@ public final class Markup {
     private Markup() {
     }
 
+    /** Whether {@code text} holds a symbol or a plate, which stand in fonts of their own. */
+    public static boolean pictures(String text) {
+        for (int i = 0; i < text.length(); i++) {
+            if (Glyph.is(text.charAt(i)) || RankTag.is(text.charAt(i))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** {@code rgb} written as a colour of its own. */
     public static String colour(int rgb) {
         return String.format(java.util.Locale.ROOT, "\u00a7#%06X", rgb & 0xFFFFFF);

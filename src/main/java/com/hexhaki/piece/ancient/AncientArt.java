@@ -20,13 +20,13 @@ import com.hexhaki.piece.matter.Matter;
  * (fx, fy, fz) is the gun's own way, a unit vector.
  *
  * <ul>
- *   <li>Pluton's Breath: sea-green light with a white heart, bands of old gold running down it;</li>
- *   <li>the Gaon Cannon: a bell of pressed air, front after front, wider and wider;</li>
- *   <li>Winter's Maw: a thin pale beam with frost turning round it, and ice standing where it strikes.</li>
+ *   <li>Nature's Might: sea-green light with a white heart, bands of old gold running down it;</li>
+ *   <li>the Gravitic Cannon: a bell of crushing weight, front after front, wider and wider;</li>
+ *   <li>the Ice Blaster: a thin pale beam with frost turning round it, and ice standing where it strikes.</li>
  * </ul>
  */
 public final class AncientArt {
-    /** Pluton's light, its gold, the Gaon Cannon's air, winter. */
+    /** The green light, its gold, the pressed air of the gravitic wave, winter. */
     static final Matter DEEP = new Matter(0x02231F, 0x04463E, 0x0A7A6A, 0x12AE94, 0x28DDB8, 0x70F4D6, 0xB4FFEC, 0xE4FFF8, 0xFFFFFF);
     static final Matter GOLD = new Matter(0x2E1A04, 0x5C3606, 0x94600C, 0xC98A18, 0xF0B42E, 0xFFD25C, 0xFFE596, 0xFFF5D2, 0xFFFFFF);
     static final Matter ROAR = new Matter(0x4A4238, 0x7A6E5C, 0xA89A82, 0xCDBFA4, 0xE6DBC2, 0xF4ECD8, 0xFBF7EA, 0xFFFDF6, 0xFFFFFF);
@@ -196,7 +196,7 @@ public final class AncientArt {
         }
     }
 
-    /** What is carried round a beam as it goes: splinters of ice, or drops of Pluton's own light. */
+    /** What is carried round a beam as it goes: splinters of ice, or drops of the green light itself. */
     private static void frost(FireMesh.Sink sink, AncientGun gun, double x, double y, double z, double fx, double fy, double fz, double len, double wide, double left, double time, int seed) {
         FireMesh.basis(fx, fy, fz, AXES);
         double[] axes = AXES.clone();
@@ -252,7 +252,7 @@ public final class AncientArt {
         }
     }
 
-    /** The Gaon Cannon's one roar: fronts of pressed air that open like a bell as they run out, the dust and the spray they tear along. */
+    /** The Gravitic Cannon's one wave: fronts of pressed air that open like a bell as they run out, the dust and the spray they tear along. */
     private static void roar(FireMesh.Sink sink, double x, double y, double z, double fx, double fy, double fz, double len, double t, double time, int seed) {
         AncientGun gun = AncientGun.GAON;
         double life = gun.lasts;

@@ -32,10 +32,10 @@ public final class HeartLines {
     /** The words that are not a date's. */
     public static final String[] WORDS = {"love", "lean", "left", "days", "wed", "jealous", "sulk", "forgiven", "sulk_wish", "forgiven_wish", "done", "broken", "sun",
         "morning", "evening", "night", "rain", "storm", "wounded", "bounty", "haki", "playerwon", "playerfell", "seakingslain", "scared", "realm",
-        "murder", "hush", "peek", "allclear", "mourn", "plead", "dread", "shield", "safe", "marines"};
+        "murder", "hush", "peek", "allclear", "mourn", "plead", "dread", "shield", "safe", "marines", "buster", "roof"};
     /** What the sea's people call out as something happens (npc/SeaLines) that a partner has words of their own for: a stranger's are not theirs. */
     private static final Set<String> OWN = Set.of("morning", "evening", "night", "rain", "storm", "wounded", "bounty", "haki", "playerwon",
-        "playerfell", "seakingslain", "scared", "murder", "hush", "peek", "allclear", "mourn", "plead", "dread", "shield", "safe", "marines");
+        "playerfell", "seakingslain", "scared", "murder", "hush", "peek", "allclear", "mourn", "plead", "dread", "shield", "safe", "marines", "buster", "roof");
 
     /** One line: of what, in which tempers (empty: any), its words. */
     public record Line(String word, Set<String> tempers, String text) {

@@ -301,6 +301,9 @@ public final class PieceItems {
         }
     }
 
+    /** Calls a Buster Call down on an island, once (buster/GoldenDenDenItem): found, never made. */
+    public static final RegistryObject<Item> GOLDEN_DEN_DEN = ITEMS.register(com.hexhaki.piece.buster.BusterRules.ITEM, com.hexhaki.piece.buster.GoldenDenDenItem::new);
+
     static {
         for (com.hexhaki.piece.wild.WildKind kind : com.hexhaki.piece.wild.WildKind.values()) {
             WILD_EGGS.put(kind, ITEMS.register(kind.id + "_spawn_egg", () -> new net.minecraftforge.common.ForgeSpawnEggItem(
@@ -321,6 +324,7 @@ public final class PieceItems {
             for (RegistryObject<Item> cannon : ANCIENTS.values()) {
                 output.m_246342_(new ItemStack(cannon.get(), 1));
             }
+            output.m_246342_(new ItemStack(GOLDEN_DEN_DEN.get(), 1));
             for (RegistryObject<Item> jewel : JEWELS.values()) {
                 output.m_246342_(new ItemStack(jewel.get(), 1));
             }

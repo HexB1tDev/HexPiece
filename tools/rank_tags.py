@@ -9,7 +9,7 @@
 """
 The little tags beside a name, as a font of small pictures nine pixels high (assets/hexhaki/font/tags.json, textures/font/tags.png), crisp at
 every GUI scale: how rare a thing is, a bright plate for each of the five ranks, and what rank a pirate holds, a dark plate with bright letters
-for each of the eight, the Yonko's and the King's in gold. chat/RankTag names them in this order; JewelTests holds the two together.
+for each of the eight, the Yonko's and the King's in gold; and the plate before an ancient cannon's name. chat/RankTag names them in this order; JewelTests holds the two together.
 
 Usage: python3 tools/rank_tags.py            writes the texture and the font
        python3 tools/rank_tags.py OUT.png    also draws them enlarged, to judge
@@ -22,6 +22,7 @@ from PIL import Image
 
 ASSETS = pathlib.Path(__file__).resolve().parent.parent / "src/main/resources/assets/hexhaki"
 FIRST = 0xE800
+ANCIENT = 0xE808
 PIRATES = 0xE810
 HIGH = 9
 # five rows of letter in the middle of the plate
@@ -42,6 +43,10 @@ PLATES = [
     ("RARE", "9CC4FF", "3F78E0", "3163C6", "1B3A86", "FFFFFF", "20428F"),
     ("LEGENDARY", "FFE08A", "F0A126", "D9821A", "8A4A0C", "FFFFFF", "95520F"),
     ("MYTHICAL", "FFB0F4", "D34BD8", "8F3BE0", "4B1A86", "FFFFFF", "5B2296"),
+]
+# before the name of a weapon of the lost age, whatever its rank: weathered bronze, letters of old gold
+AGES = [
+    ("ANCIENT", "D9A94E", "1F5A55", "123A3C", "7A5418", "FFE7A6", "06201F"),
 ]
 # the same for a pirate's rank, from a deck hand's to the King's
 RANKS = [
@@ -90,8 +95,8 @@ def plate(word, light, top, foot, dark, white, shade):
 
 
 def main():
-    plates = [plate(*p) for p in PLATES + RANKS]
-    chars = [chr(FIRST + k) for k in range(len(PLATES))] + [chr(PIRATES + k) for k in range(len(RANKS))]
+    plates = [plate(*p) for p in PLATES + AGES + RANKS]
+    chars = [chr(FIRST + k) for k in range(len(PLATES))] + [chr(ANCIENT + k) for k in range(len(AGES))] + [chr(PIRATES + k) for k in range(len(RANKS))]
     wide = max(p.width for p in plates)
     sheet = Image.new("RGBA", (wide, HIGH * len(plates)), (0, 0, 0, 0))
     for k, p in enumerate(plates):

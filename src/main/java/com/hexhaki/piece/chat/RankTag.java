@@ -23,6 +23,8 @@ public final class RankTag {
     /** The font, and its first plate's character: a private one, which no language writes. */
     public static final String FONT = "tags";
     static final char FIRST = '\uE800';
+    /** The plate before the name of a weapon of the lost age (ancient/AncientGun). */
+    public static final String ANCIENT = "\uE808";
     /** The first pirate rank's, a grunt's; the rest follow (PieceRules' titles, to the King of the Pirates). */
     static final char PIRATES = '\uE810';
     static final int TITLES = 8;
@@ -42,7 +44,7 @@ public final class RankTag {
 
     /** Whether {@code c} is one of these plates, which stands in this font and its own colours. */
     public static boolean is(char c) {
-        return c >= FIRST && c < FIRST + Rank.values().length || c >= PIRATES && c < PIRATES + TITLES;
+        return c >= FIRST && c < FIRST + Rank.values().length || c == ANCIENT.charAt(0) || c >= PIRATES && c < PIRATES + TITLES;
     }
 
     /** How rare the item {@code id} ("hexhaki:...") is by its name alone, or null for one that has no rank, or that knows it better itself. */
@@ -59,6 +61,9 @@ public final class RankTag {
             return cannon.rank;
         }
         String name = id.substring(8);
+        if (name.equals(com.hexhaki.piece.buster.BusterRules.ITEM)) {
+            return Rank.MYTHICAL;
+        }
         for (int k = 0; k < TreasureMapItem.IDS.length; k++) {
             if (TreasureMapItem.IDS[k].equals(name)) {
                 return Rank.values()[k];

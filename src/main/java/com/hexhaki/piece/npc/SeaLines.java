@@ -43,7 +43,9 @@ public final class SeaLines {
     public static final String[] FIGHTER_EVENTS = {"battle", "struck", "victory", "flee", "allydown", "idle", "playerfell", "bounty",
         "rain", "storm", "night", "haki", "seakingslain", "morning", "evening", "wounded",
         // weighing a foe (npc/Wits)
-        "outmatched", "callhelp", "charge", "yield", "lost"};
+        "outmatched", "callhelp", "charge", "yield", "lost",
+        // a Buster Call over the island it is on
+        "buster"};
     /**
      * A squad come ashore for somebody (server/LandingServer), its leader's words: marching off, at a place to search, nobody there, back aboard;
      * the ships about to shell the place; and one aboard a ship of the blockade, to somebody putting to sea (server/BlockadeServer). */
@@ -59,7 +61,9 @@ public final class SeaLines {
         // a man before somebody weaker (server/Shields)
         "shield", "safe",
         // Marines off a warship marching through the street (server/LandingServer)
-        "marines"};
+        "marines",
+        // a Buster Call over the island: running for their lives, and under a roof (server/Fear)
+        "buster", "roof"};
 
     /**
      * 4.7.6: which word an NPC standing about says unprompted (server/NpcBarks.idle), for a draw {@code roll} (0 to 1): in

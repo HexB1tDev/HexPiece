@@ -317,7 +317,9 @@ public final class AncientTests {
             Check.that(RankTag.rank("hexhaki:" + g.item()) == g.rank, "tagged by its rank: " + g);
             Path res = Path.of("src/main/resources/assets/hexhaki");
             Check.that(Files.exists(res.resolve("textures/item/" + g.item() + ".png")) && Files.readString(res.resolve("models/item/" + g.item() + ".json")).contains(g.item()), "its picture: " + g);
-            Check.that(Files.readString(res.resolve("lang/en_us.json")).contains("\"item.hexhaki." + g.item() + "\": \"Ancient Cannon: " + g.label + "\""), "its name: " + g);
+            Check.that(Files.readString(res.resolve("lang/en_us.json")).contains("\"item.hexhaki." + g.item() + "\": \"" + g.label + "\""), "its name: " + g);
+            Check.that(g.titled().equals(RankTag.ANCIENT + " " + g.label) && RankTag.is(g.titled().charAt(0)) && com.hexhaki.piece.chat.Markup.parse(g.titled()).get(0).symbol(),
+                "the plate of its age before it: " + g);
         }
         try (java.util.stream.Stream<Path> made = Files.walk(Path.of("src/main/resources/data"))) {
             for (Path p : (Iterable<Path>) made.filter(q -> q.toString().endsWith(".json"))::iterator) {

@@ -2597,6 +2597,52 @@ marine heave * stern | One warning. That was it.
 marine heave * easy | Lovely day for a swim. Not here. Turn round!
 marine heave * easy | Going somewhere? No, you're not!
 
+# A Buster Call over the island (server/BusterServer): running for their lives, and under a roof while the shells come down
+civilian buster * * | BUSTER CALL! It's a BUSTER CALL! RUN!
+civilian buster * * | They're going to wipe us off the map!
+civilian buster * * | INSIDE! Everybody INSIDE! NOW!
+civilian buster * * | The siren! Oh no. Oh no, no, no...
+civilian buster * * | Get off the street! GET OFF THE STREET!
+civilian buster * * | Leave everything! Just RUN!
+civilian buster * kind | The children! Has anybody got the children?!
+civilian buster * kind | Take my hand! Don't look up, just RUN!
+civilian buster * timid | We're all going to die! WE'RE ALL GOING TO DIE!
+civilian buster * timid | I don't want to die! Not here! Not TODAY!
+civilian buster * gruff | MOVE! Move, you fools, or you'll be buried here!
+civilian buster * gruff | Forty years I built this town. Forty YEARS!
+civilian buster * chatty | THE NAVY'S GONE MAD! RUN! RUN! RUUUN!
+civilian buster * chatty | WARSHIPS! WARSHIPS! AAAAAH!
+civilian buster * shrewd | Stone walls! Find STONE WALLS!
+civilian buster * shrewd | Fifteen seconds. We have FIFTEEN SECONDS!
+pirate buster * * | A BUSTER CALL?! Every man for himself!
+pirate buster * * | Back to the ship! BACK TO THE SHIP!
+pirate buster * rowdy | They'd burn a whole island for THIS?! RUN!
+pirate buster * cunning | Ten seconds ago I'd have sold you this island. RUN!
+pirate buster * loyal | Leave the loot! LEAVE IT! Just stay alive!
+marine buster * * | We're still HERE! They're shelling their OWN MEN!
+marine buster * * | A Buster Call takes everyone! RUN! That's an ORDER!
+marine buster * dutiful | They didn't even call us back... THEY DIDN'T CALL US BACK!
+marine buster * stern | Discipline be damned! RUN FOR IT!
+marine buster * easy | This was NOT in the job description! AAAAH!
+child buster * * | I want to go HOME! I want to go HOME!
+child buster * * | The sky's on FIRE!
+child buster * * | Why are they shooting at US?!
+child buster * cheerful | I don't like this game! STOP IT!
+child buster * shy | MAMA! MAMAAA!
+child buster * cheeky | I'm NOT scared! I'm NOT... AAAAH!
+civilian roof * * | Stay away from the windows!
+civilian roof * * | It'll hold. The roof will hold. It has to hold.
+civilian roof * * | Heads down! Hands over your ears!
+civilian roof * * | Make it stop. Please, make it stop...
+civilian roof * * | That one was close. That one was CLOSE!
+civilian roof * kind | Hold on to me. All of you. It's nearly over.
+civilian roof * timid | One. Two. Three. Still alive. One. Two...
+civilian roof * gruff | They'll pay for every tile. Every single tile.
+civilian roof * chatty | Is everybody here? SAY SOMETHING! Anybody!
+civilian roof * shrewd | Whoever called this down on us, I'll remember the name.
+child roof * * | Is it over? ...Is it over NOW?
+child roof * * | I'm not coming out. Not ever.
+
 # Townsfolk as such a squad marches by
 civilian marines * * | Marines! And not the ones from here...
 civilian marines * * | Who are they looking for?

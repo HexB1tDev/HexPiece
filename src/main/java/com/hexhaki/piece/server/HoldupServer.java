@@ -597,6 +597,12 @@ public final class HoldupServer {
     /** Whoever {@code body} is held up by, or what it is angry at, moves it this tick. */
     public static boolean drives(PathfinderMob body, ServerLevel level, long now) {
         Scene scene = HELD.isEmpty() ? null : HELD.get(body.m_19879_());
+        if (Minds.doomed(body, now)) {
+            if (scene != null) {
+                ends(scene, now); // no gun holds anybody under a Buster Call
+            }
+            return false;
+        }
         if (scene != null) {
             if (SCENES.get(scene.player.m_20148_()) != scene) {
                 HELD.remove(body.m_19879_());

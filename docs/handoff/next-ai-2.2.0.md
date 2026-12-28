@@ -1,4 +1,4 @@
-# HexPiece handoff: 2.2.0 (the Buster Call) at the door, 2.2.1 (the four finds) begun and parked
+# HexPiece handoff: 2.2.0 (the Buster Call) on main, 2.2.1 (one tag, the four finds) begun and parked
 
 Read this first, then CLAUDE.md, then `docs/handoff/owner-requests-2.0.md` (the list; items 17 to 27 are the balance of the server). For how `tools/dev` works and what HexB1tDev
 has taught about people, effects and previews read the sections of those names in `next-ai-1.8.6.md`; for the builder's standards read "THE BUILDER" in `next-ai-2.0.8.md` (it holds for
@@ -62,13 +62,11 @@ Keys and secrets, word for word:
 | 2.1.7 | fair shares, relics and ruin chests for each player | live |
 | 2.1.8 | 64 jewels, tags of rarity and rank, higher prices, the new Hexes | live |
 | 2.1.9 | the ancient cannons, strewn loot | live |
-| 2.2.0 | the Buster Call, everybody panics, the cannons' new names | written and checked; its last full build was running when this was written |
+| 2.2.0 | the Buster Call, everybody panics, the cannons' new names | on `main`; its full build passed; see that GitHub's run ended green |
 | 2.2.1 | first the one tag, then the Seastone Cuffs, Impact Dial, Vivre Card, Eternal Pose | begun: icons drawn, no item written yet |
 
 **Is 2.2.0 out?** `gh api repos/HexB1tDev/HexPiece/releases/latest --jq .tag_name` and `git log --oneline -3`.
-- Its commit ("HexPiece 2.2.0 Experimental: the Buster Call") is on `main`: only see that its run ended green and `v2.2.0-experimental` is out.
-- It is not, and `docs/handoff/buster-call-2.2.0.patch` is still here: `git am docs/handoff/buster-call-2.2.0.patch`, then `git rm` the patch and amend, `tools/dev/full.sh LOG`, push when green.
-  What had passed on it: quick.sh, 34 suites (BusterTests, ShieldTests, AncientTests, TalkTests, BlockadeTests, HeartTests and the rest that touch it), proofs 0/0/0, static, locked, notice.
+Its commit ("HexPiece 2.2.0 Experimental: the Buster Call") is on `main`; `v2.2.0-experimental` is out once its run has ended green. If that run is red, that comes before everything else.
 
 ## 1. FIRST: one tag to an item, and the three cannons all equal (goes into 2.2.1)
 
@@ -91,7 +89,7 @@ What to do:
 
 ## 2. 2.2.1, the four finds: what is done and how the rest is meant
 
-Parked in `docs/handoff/finds-wip-2.2.1.patch` (`git apply` it once 2.2.0 is on `main`; delete it in the commit that ships it):
+Parked in `docs/handoff/finds-wip-2.2.1.patch` (`git apply` it; delete it in the commit that ships it):
 - `tools/find_icons.py NAME... [--large OUT/]`, which models and draws the icons, and the icons: `seastone_cuffs`, `impact_dial`, and 16 frames each of `vivre_card_NN`, `vivre_card_burning_NN`
   and `eternal_pose_NN` (frames run clockwise from north, as the game's compass has them). The cuffs, the dial and seven of the frames were looked at and are good; look at all 48 in one sheet.
   It is meant to replace `tools/snail_icon.py` too (then set the comment in `build.py` that names it right), but whether it draws the snail exactly as it is now has not been compared.

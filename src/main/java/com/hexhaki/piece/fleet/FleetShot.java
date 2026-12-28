@@ -34,8 +34,8 @@ import net.minecraft.world.phys.Vec3;
  */
 public class FleetShot extends Entity {
     /** Its fall a tick (blocks a tick a tick) and the air's drag. */
-    static final double GRAVITY = 0.035;
-    static final double DRAG = 0.995;
+    public static final double GRAVITY = 0.035;
+    public static final double DRAG = 0.995;
     /** How long it flies before it is gone (ticks). */
     static final int LIFE = 200;
     /** Its blast's power (Minecraft's: TNT is 4). */
@@ -52,6 +52,14 @@ public class FleetShot extends Entity {
     private boolean spares;
     /** Fired by the people of its owner's ship (fleet/HomeGuns), not by the owner's own hand. */
     private boolean crewed;
+    /** A Buster Call's (server/BusterServer): who called it, and whether players may harm one another where it falls. */
+    private UUID caller;
+    private boolean pvp;
+    /** What a ship's gun sent up over the horizon: seen to climb, and gone at this age (0: none such). */
+    private int climbs;
+    /** For the client: a Buster Call's shell coming down (client/buster/BusterFx draws its fire). */
+    static final net.minecraft.network.syncher.EntityDataAccessor<Integer> CALLED =
+        net.minecraft.network.syncher.SynchedEntityData.m_135353_(FleetShot.class, net.minecraft.network.syncher.EntityDataSerializers.f_135028_);
     public int age;
     /** The ship its flight met this tick, if a hull was what it met. */
     private FleetShip hitShip;
@@ -91,12 +99,34 @@ public class FleetShot extends Entity {
         this.fallsAt = after;
     }
 
+    /** A shell of the Buster Call of {@code caller}, to come down at (x, y, z) {@code after} ticks from now. */
+    public void called(UUID caller, boolean pvp, double x, double y, double z, int after) {
+        this.caller = caller;
+        this.pvp = pvp;
+        this.falls = new double[] {x, y, z};
+        this.fallsAt = after;
+        this.f_19804_.m_135381_(CALLED, 1);
+    }
+
+    /** Whether it is a Buster Call's, coming down (both sides). */
+    public boolean called() {
+        return this.f_19804_.m_135370_(CALLED) == 1;
+    }
+
+    /** Sent up over the horizon: it meets nothing, and is lost to sight after {@code ticks}. */
+    void climbs(int ticks) {
+        this.climbs = ticks;
+    }
+
     void spares() {
         this.spares = true;
     }
 
     /** Whether the burst of {@code shot} hurts {@code e}. */
     static boolean hurts(FleetShot shot, Entity e) {
+        if (shot.caller != null && shot.m_9236_() instanceof ServerLevel level) {
+            return com.hexhaki.piece.server.BusterServer.harms(level, shot.caller, shot.pvp, e);
+        }
         return !shot.spares || e instanceof net.minecraft.world.entity.player.Player || e instanceof net.minecraft.world.entity.monster.Enemy
             || e instanceof com.hexhaki.piece.npc.SeaFighter f && f.faction() == com.hexhaki.piece.Faction.PIRATE && f.leader().isEmpty();
     }
@@ -111,8 +141,10 @@ public class FleetShot extends Entity {
         Vec3 from = this.m_20182_();
         Vec3 to = from.m_82520_(v.f_82479_, v.f_82480_, v.f_82481_);
         Level level = this.m_9236_();
-        if (!level.f_46443_) {
-            if (this.age > LIFE) {
+        if (!level.f_46443_ && this.climbs > 0 && this.age <= this.climbs) {
+            // (nothing in its way: it is only seen to go)
+        } else if (!level.f_46443_) {
+            if (this.age > (this.climbs > 0 ? this.climbs : LIFE)) {
                 this.m_146870_();
                 return;
             }
@@ -200,7 +232,17 @@ public class FleetShot extends Entity {
         level.m_254849_(this, at.f_82479_, at.f_82480_, at.f_82481_, BLAST, Level.ExplosionInteraction.NONE);
         if (this.falls != null) {
             FleetSounds.earth(level, at.f_82479_, at.f_82480_, at.f_82481_);
-            com.hexhaki.piece.server.BlockadeServer.lands(level, at.f_82479_, at.f_82480_, at.f_82481_, level.m_6815_(this.fromShip) instanceof FleetShip s ? s : null);
+            if (this.caller == null) { // (under a Buster Call everybody runs already: server/BusterServer)
+                com.hexhaki.piece.server.BlockadeServer.lands(level, at.f_82479_, at.f_82480_, at.f_82481_, level.m_6815_(this.fromShip) instanceof FleetShip s ? s : null);
+            }
+            if (this.caller != null) {
+                com.hexhaki.piece.network.PieceNetwork.tracking(this, new com.hexhaki.piece.network.S2CBuster(at.f_82479_, at.f_82480_, at.f_82481_, this.m_19879_()));
+                if (this.hitShip != null && !this.hitShip.called) {
+                    this.hitShip.damage(com.hexhaki.piece.buster.BusterRules.HULL, null);
+                }
+                this.m_146870_();
+                return; // no beast and no legend of the sea is worn down by it
+            }
         } else if (this.hitShip != null) {
             this.hitShip.damage(HULL_DAMAGE, gunner);
             this.hitShip.provoke(level.m_6815_(this.fromShip)); // 5.3.9: the sea's own ship fights back
@@ -226,6 +268,7 @@ public class FleetShot extends Entity {
 
     @Override
     protected void m_8097_() {
+        this.f_19804_.m_135372_(CALLED, 0);
     }
 
     @Override

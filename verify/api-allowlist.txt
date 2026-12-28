@@ -1237,3 +1237,8 @@ M net/minecraft/world/level/storage/DimensionDataStorage m_78151_ ()V   # [srg] 
 C net/minecraft/nbt/StringTag   # [srg] StringTag, a Tag: client mappings "net.minecraft.nbt.StringTag -> ri:"
 M net/minecraft/nbt/StringTag m_129297_ (Ljava/lang/String;)Lnet/minecraft/nbt/StringTag;   # [srg] valueOf: joined.tsrg "ri a (Ljava/lang/String;)Lri; -> m_129297_"
 M net/minecraft/world/item/ItemStack m_41698_ (Ljava/lang/String;)Lnet/minecraft/nbt/CompoundTag;   # [srg] getOrCreateTagElement: joined.tsrg "cfz a (Ljava/lang/String;)Lqr; -> m_41698_"
+
+# --- 2.2.0: the Golden Den Den Mushi (buster/GoldenDenDenItem) ---------------------------------------------------------------------------
+M net/minecraft/world/InteractionResultHolder m_19096_ (Ljava/lang/Object;)Lnet/minecraft/world/InteractionResultHolder;   # [srg] consume: joined.tsrg "bdy b (Ljava/lang/Object;)Lbdy; -> m_19096_"
+M net/minecraft/world/entity/player/Player m_6672_ (Lnet/minecraft/world/InteractionHand;)V   # [srg] startUsingItem, of LivingEntity: joined.tsrg "bfz c (Lbdw;)V -> m_6672_"
+F net/minecraft/world/item/UseAnim TOOT_HORN Lnet/minecraft/world/item/UseAnim;   # [srg] joined.tsrg "chs i -> TOOT_HORN" (enum constants keep their names)

@@ -1,23 +1,27 @@
-# HexPiece 2.2.0
+# HexPiece 2.2.0 Experimental: The Buster Call
 
-The right-click Haki slash, at full charge, is now enormous. Nothing here has been tested in game yet: the slash was rendered at full
-size and judged off-game, and the build's checks and tests pass.
+One golden snail, one red button, and an island under fire.
 
-## The Haki slash
-- **At full charge** the slash is a plane **64 blocks tall** that flies **220 blocks** at 4 blocks a tick. Before, it was 6 tall and
-  flew 36. It splits whatever stands in its way: hills, trees, houses. The gash is up to about 2 blocks wide.
-- **It grows with the charge**: its size goes with the charge squared, so a half charge is a big slash and only a full one splits
-  the land. Damage at full charge is 40 (was 24).
-- **It stands up from your feet** (a shallow trench at most 2.5 blocks deep) instead of being centred on your eyes, so it towers over
-  the land rather than carving a canyon under you.
-- **It looks its size**: the crescent's band widens with its height, and a second band crosses it, so from behind or ahead it reads as
-  a tall blade of light instead of a thin line. The crackle along its edge grows with it.
-- **The server keeps up**: each slash may now look at 2,400 blocks and cut 240 a tick. Like a vanilla explosion, a plain block it cuts
-  drops itself with a chance of one over the slash's size (so a giant cut doesn't bury the world in items). A block with contents, like
-  a chest, always drops everything. Bedrock still stops the cut, and protected areas, world limits and unloaded chunks are respected.
-- **Pirate captains** keep their old, smaller slash.
-- The server settings for the slash's size and damage have new names (`slashHeightLeast`/`Full`, `slashRangeLeast`/`Full`,
-  `slashDamageLeast`/`Full`, `cutBlocksATick`), so a world's saved 2.1 values don't keep the old small slash.
+![A Buster Call on a town](https://raw.githubusercontent.com/HexB1tDev/HexPiece/main/docs/images/buster-call-2.2.0.png)
 
-## Unchanged
-The network protocol is the same as 2.1.4.
+## The Golden Den Den Mushi
+- **Mythical**, and it cannot be crafted. It lies in the same hoards as the ancient cannons, more seldom: the vaults, the Kraken, Pyrrhax, the warlords and the treasure fleet.
+- **Hold its button down** for two seconds on an island to call a Buster Call down on it. It answers once.
+- Everyone on the server hears who found one, and who called one down, and where.
+
+## The Buster Call
+- **The siren** sounds for fifteen seconds. Whoever is on the island can run, or get under a roof.
+- **The whole town panics**, every man, woman and child: they drop what they are at, leap out of bed, and run screaming for a roof. They stay under it until the last shell has fallen, and whoever finds no roof runs on through the streets. Pirates and Marines ashore drop their fights and run as well; a partner or a child beside their own player keeps to them.
+- **Two Marine warships** come up off the shore with four Marines in each, and their guns fire without pause for thirty seconds.
+- **The whole island** is shelled, round everyone who is on it, the caller included. Ships that lie there are hit as well, unless their owner is away from the server.
+- **It can be stopped:** each of the ships sunk, or taken from her crew, halves the shelling.
+- Then the ships stand out to sea and are gone.
+
+## What it spares
+- **No building.** Not a block is broken, on any island.
+- Children, farm animals, and every player's partner, family and crew.
+- The warlords, the Kraken and Pyrrhax: none of them is beaten this way.
+- Players harm one another with it only where the server allows it.
+
+## Ancient cannons
+- The three cannons bear new names, with the plate **ANCIENT** before them on the item, in the news and in a vault's spoils: **Nature's Might** (the green one), the **Gravitic Cannon** (the orange one) and the **Ice Blaster** (the blue one). Cannons already found, and those set into a ship, keep everything but their old name.

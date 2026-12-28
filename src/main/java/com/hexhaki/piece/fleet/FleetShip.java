@@ -205,6 +205,8 @@ public final class FleetShip extends Entity implements GeoAnimatable {
      */
     public long event = -1L;
     public boolean adrift;
+    /** One of the two of a Buster Call (server/BusterServer): she stays while it lasts, however far off everyone is. */
+    public boolean called;
     /** A warship bringing Marines ashore (server/LandingServer): she keeps the heading she was given, and her sails are set for her. */
     private boolean piloted;
     /** Her gangway (landing/Gangway), as every client draws it: its numbers, whether it is out, and since when (game ticks); empty: none. */
@@ -2119,7 +2121,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         if (this.age % 20 != 0) {
             return false;
         }
-        this.alone = !this.piloted && com.hexhaki.piece.server.SeaShipsServer.unwatched(level, this.frame.x, this.frame.z) ? this.alone + 20 : 0;
+        this.alone = !this.piloted && !this.called && com.hexhaki.piece.server.SeaShipsServer.unwatched(level, this.frame.x, this.frame.z) ? this.alone + 20 : 0;
         if (SeaShips.gone(this.alone)) {
             this.vanish(level);
             return true;
@@ -2273,7 +2275,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         GunAim.muzzle(this.type, gun, gun.muzzles().get(0), Math.toRadians(this.gunYaw[g]), Math.toRadians(this.gunPitch[g]), 0.0, pos, dir);
         this.frame.toWorld(pos[0], pos[1], pos[2], w);
         double across = Math.hypot(s.x - w[0], s.z - w[2]);
-        if (!com.hexhaki.piece.landing.BlockadeRules.reaches(across)) {
+        if (!s.beyond && !com.hexhaki.piece.landing.BlockadeRules.reaches(across)) {
             return;
         }
         double rise = Math.tan(Math.toRadians(com.hexhaki.piece.landing.BlockadeRules.LOB)) * across;
@@ -2292,6 +2294,22 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             || Math.abs(aim[1] - this.gunPitch[g]) > SeaBattle.LAID) {
             return;
         }
+        double a = Math.toRadians(com.hexhaki.piece.landing.BlockadeRules.LOB);
+        if (s.beyond) {
+            // over the horizon: along the gun's own bearing, seen to climb, and where it comes down is server/BusterServer's
+            this.frame.vecToWorld(dir[0], dir[1], dir[2], pos);
+            double flat = Math.max(1.0E-6, Math.hypot(pos[0], pos[2]));
+            double speed = com.hexhaki.piece.buster.BusterRules.CHARGE;
+            FleetShot sent = new FleetShot(com.hexhaki.piece.PieceEntities.FLEET_SHOT.get(), level);
+            sent.launch(null, this, w[0], w[1], w[2], pos[0] / flat * Math.cos(a) * speed, Math.sin(a) * speed, pos[2] / flat * Math.cos(a) * speed);
+            sent.climbs(com.hexhaki.piece.buster.BusterRules.CLIMBS);
+            level.m_7967_(sent);
+            FleetSounds.cannon(level, w[0], w[1], w[2]);
+            FleetSounds.smoke(level, w[0], w[1], w[2], pos[0], pos[1], pos[2]);
+            this.gunReload[g] = com.hexhaki.piece.buster.BusterRules.RELOAD + level.m_213780_().m_188503_(6);
+            this.shots.add(g);
+            return;
+        }
         double[] to = s.next(level.m_213780_().m_188500_(), level.m_213780_().m_188500_());
         double dx = to[0] - w[0];
         double dz = to[1] - w[2];
@@ -2300,7 +2318,6 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         if (Double.isNaN(speed)) {
             return;
         }
-        double a = Math.toRadians(com.hexhaki.piece.landing.BlockadeRules.LOB);
         FleetShot shot = new FleetShot(com.hexhaki.piece.PieceEntities.FLEET_SHOT.get(), level);
         shot.launch(null, this, w[0], w[1], w[2], dx / far * Math.cos(a) * speed, Math.sin(a) * speed, dz / far * Math.cos(a) * speed);
         shot.lobbed(to[0], s.y, to[1], SeaBattle.flight(far, com.hexhaki.piece.landing.BlockadeRules.LOB, speed));

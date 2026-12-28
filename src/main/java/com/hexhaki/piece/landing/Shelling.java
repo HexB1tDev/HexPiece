@@ -27,13 +27,26 @@ public final class Shelling {
     /** One of their own is too near: no gun fires. */
     public boolean held;
 
+    /** The place is out of every gun's sight: they fire over the horizon, and where their shells come down is worked out elsewhere (server/BusterServer). */
+    public final boolean beyond;
+
     public Shelling(double x, double y, double z, int of, long now) {
+        this(x, y, z, of, now + BlockadeRules.ALARM, now + BlockadeRules.LASTS, false);
+    }
+
+    private Shelling(double x, double y, double z, int of, long opens, long ends, boolean beyond) {
         this.x = x;
         this.y = y;
         this.z = z;
         this.of = of;
-        this.opens = now + BlockadeRules.ALARM;
-        this.ends = now + BlockadeRules.LASTS;
+        this.opens = opens;
+        this.ends = ends;
+        this.beyond = beyond;
+    }
+
+    /** Fired over the horizon, toward (x, z), from now on for {@code lasts} ticks. */
+    public static Shelling beyond(double x, double y, double z, long now, int lasts) {
+        return new Shelling(x, y, z, Integer.MAX_VALUE, now, now + lasts, true);
     }
 
     public boolean open(long now) {
