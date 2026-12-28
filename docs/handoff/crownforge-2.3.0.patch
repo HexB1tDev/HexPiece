@@ -1,0 +1,920 @@
+diff --git a/build.py b/build.py
+index b5f54f8..91278ee 100644
+--- a/build.py
++++ b/build.py
+@@ -439,53 +439,29 @@ def katana_keys():
+     """The katanas the game registers (sword/Katana.java), checked against the owner's poster order (tools/katana_names.py)."""
+     sys.path.insert(0, str(ROOT / "tools"))
+     from katana_names import KATANAS
++    import crownforge
+     java = (ROOT / "src/main/java/com/hexhaki/piece/sword/Katana.java").read_text(encoding="utf-8")
+     keys = re.findall(r'^    [A-Z_]+\("([a-z_]+)", "', java, re.M)
+-    if keys != [k for k, _, _ in KATANAS] + LEGEND_KEYS + MACE_KEYS + SORU_KEYS + SUPREME_KEYS:
+-        raise RuntimeError(f"sword/Katana.java lists other blades than tools/katana_names.py, the legendary two and the maces: {keys}")
+-    return keys[:len(KATANAS)]
++    if keys != [k for k, _, _ in KATANAS] + LEGEND_KEYS + MACE_KEYS + SORU_KEYS + SUPREME_KEYS + list(crownforge.ADDITIONS):
++        raise RuntimeError(f"sword/Katana.java lists other blades than the art packs: {keys}")
++    return keys[:len(KATANAS)] + list(crownforge.ADDITIONS)
+ 
+ 
+-def katana_assets():
+-    """{jar entry: bytes} for the owner's katanas: every blade and saya mesh packed whole (tools/katana_mesh.py), the 25 atlases as
+-    they are, and one item model per katana (its 3D self everywhere but the inventory, where its icon is drawn: Forge's
+-    separate_transforms loader, the base builtin/entity so client/sword/KatanaItemRenderer draws it), each atlas with its temper
+-    repainted (2.5.6, tempered()). Packing takes a few seconds;
+-    the result is cached under build/ by the zip's SHA-256."""
+-    actual = hashlib.sha256(KATANA_ZIP.read_bytes()).hexdigest()
+-    if actual != EXPECTED_KATANA_SHA256:
+-        raise RuntimeError(f"The katana zip differs from the one inspected: {actual}")
++def atelier_assets():
++    """Reforged katanas and jeweled swords in the same mesh and GUI formats as the other blades."""
+     keys = katana_keys()
+-    cache = BUILD / "katana-cache" / (actual[:16] + "-lod3-hkm2")
+-    if not (cache / "done").exists():
+-        sys.path.insert(0, str(ROOT / "tools"))
+-        import katana_mesh
+-        if cache.exists():
+-            shutil.rmtree(cache)
+-        (cache / "katana").mkdir(parents=True)
+-        (cache / "textures").mkdir(parents=True)
+-        for name, data in katana_mesh.pack(KATANA_ZIP).items():
+-            (cache / "katana" / f"{name}.hkm").write_bytes(data)
+-        for name, data in katana_mesh.textures(KATANA_ZIP).items():
+-            (cache / "textures" / f"{name}.png").write_bytes(data)
+-        (cache / "done").write_text(actual, encoding="utf-8")
++    import crownforge
++    import katana_mesh
+     entries = {}
++    texture = (crownforge.ART / "forge.png").read_bytes()
+     for key in keys:
+-        for mesh in (key, key + "_sheath", key + "_mid", key + "_sheath_mid", key + "_far", key + "_sheath_far"):
+-            path = cache / "katana" / f"{mesh}.hkm"
+-            if not path.exists():
+-                raise RuntimeError(f"The katana zip has no model {mesh}.obj")
+-            entries[f"{KATANA_MESHES}{mesh}.hkm"] = path.read_bytes()
+-        texture = cache / "textures" / f"{key}.png"
+-        if not texture.exists():
+-            raise RuntimeError(f"The katana zip has no texture {key}.png")
+-        entries[f"{KATANA_TEXTURES}{key}.png"] = lean_png(tempered(key, texture.read_bytes()))
+-        # 2.2.6 (the owner: "The current blades in game all show as missing texture icons"): since 1.19.3 only textures under
+-        # textures/item and textures/block (or ones an atlas file names) are stitched into the item atlas; the icons were under
+-        # textures/piece, so the inventory drew the missing texture. They live under textures/item now.
++        for suffix in ("", "_mid", "_far", "_sheath", "_sheath_mid", "_sheath_far"):
++            mesh = key + suffix
++            entries[f"{KATANA_MESHES}{mesh}.hkm"] = katana_mesh.encode(*crownforge.mesh(mesh))
++        entries[f"{KATANA_TEXTURES}{key}.png"] = texture
+         icon = f"hexhaki:item/katana/{key}_icon"
+-        if not (ROOT / ICONS / f"{key}_icon.png").exists():
+-            raise RuntimeError(f"No inventory icon for {key} (tools/katana_render.py icons)")
++        if not (crownforge.ART / "icons" / f"{key}_icon.png").exists():
++            raise RuntimeError(f"No Crownforge inventory icon for {key}")
+         model = {
+             "loader": "forge:separate_transforms",
+             "gui_light": "front",
+@@ -496,6 +472,11 @@ def katana_assets():
+         if not icon.startswith("hexhaki:item/"):
+             raise RuntimeError(f"{key}'s icon is outside textures/item: the item atlas would never stitch it (missing texture)")
+         entries[f"{KATANA_MODELS}{key}.json"] = (json.dumps(model, indent=2) + "\n").encode("utf-8")
++    return entries
++
++
++def katana_assets():
++    entries = atelier_assets()
+     entries.update(legend_assets())
+     entries.update(mace_assets())
+     entries.update(supreme_assets())
+@@ -1933,6 +1914,10 @@ def assemble():
+         if name in entries:
+             raise RuntimeError(f"A katana asset would overwrite an entry: {name}")
+         entries[name] = data
++    # Replace the legacy inventory sprites in the jar only. The originals stay intact on disk.
++    import crownforge
++    for key in katana_keys():
++        entries[f"{KATANA_ICONS}{key}_icon.png"] = (crownforge.ART / "icons" / f"{key}_icon.png").read_bytes()
+     for name, data in gun_assets().items():
+         if name in entries:
+             raise RuntimeError(f"A gun asset would overwrite an entry: {name}")
+diff --git a/src/main/java/com/hexhaki/piece/PieceItems.java b/src/main/java/com/hexhaki/piece/PieceItems.java
+index 2217102..55a8c13 100644
+--- a/src/main/java/com/hexhaki/piece/PieceItems.java
++++ b/src/main/java/com/hexhaki/piece/PieceItems.java
+@@ -220,6 +220,11 @@ public final class PieceItems {
+                 }
+             }
+             // 2.2.7: the legendary blades last, Yoru at the very end
++            for (Katana k : Katana.values()) {
++                if (k.jeweled()) {
++                    output.m_246342_(stack(k));
++                }
++            }
+             output.m_246342_(stack(Katana.GRYPHON));
+             output.m_246342_(stack(Katana.YORU));
+             output.m_246342_(stack(Katana.MURAKUMOGIRI)); // 6.8.5: the Supreme Blades
+diff --git a/src/main/java/com/hexhaki/piece/client/sword/KatanaRenderer.java b/src/main/java/com/hexhaki/piece/client/sword/KatanaRenderer.java
+index e5e11eb..5b43a8b 100644
+--- a/src/main/java/com/hexhaki/piece/client/sword/KatanaRenderer.java
++++ b/src/main/java/com/hexhaki/piece/client/sword/KatanaRenderer.java
+@@ -12,6 +12,7 @@ package com.hexhaki.piece.client.sword;
+ 
+ import com.hexhaki.piece.HexPiece;
+ import com.hexhaki.piece.sword.BladeCoat;
++import com.hexhaki.piece.sword.BladeGlint;
+ import com.hexhaki.piece.sword.Katana;
+ import com.mojang.blaze3d.vertex.PoseStack;
+ import com.mojang.blaze3d.vertex.VertexConsumer;
+@@ -187,6 +188,9 @@ public final class KatanaRenderer {
+                 // 2.6.3 (the owner: "the haki is not coating the very top of the blade well"): the white glint dimmed on coated steel
+                 highlight(last, buffers.m_6299_(RenderType.m_269166_()), bladeMesh, shine * (1.0F - 0.75F * Math.max(0.0F, Math.min(1.0F, coat))));
+             }
++            if (shine > 0.0F && BladeGlint.of(katana) && !lod.equals("_far")) {
++                glint(last, buffers.m_6299_(RenderType.m_269166_()), bladeMesh, katana, (System.nanoTime() / 50_000_000.0) % 1.0E7);
++            }
+         }
+         pose.m_85849_();
+     }
+@@ -313,6 +317,39 @@ public final class KatanaRenderer {
+         }
+     }
+ 
++    /** The light about a bared blade of the highest ranks (sword/BladeGlint): the gleam that runs up its steel, and the stars along it. */
++    private static void glint(PoseStack.Pose pose, VertexConsumer buffer, KatanaMesh mesh, Katana katana, double time) {
++        Matrix4f matrix = pose.m_252922_();
++        Vector3f at = new Vector3f();
++        int[] q = mesh.quads;
++        float[] p = mesh.pos;
++        float[] n = mesh.nrm;
++        int rgb = BladeGlint.gleaming(katana, time);
++        float r = (rgb >> 16 & 255) / 255.0F;
++        float g = (rgb >> 8 & 255) / 255.0F;
++        float b = (rgb & 255) / 255.0F;
++        for (int i = mesh.bladeFirst * 4, end = (mesh.bladeFirst + mesh.bladeCount) * 4; i < end; i++) {
++            int v = q[i] * 3;
++            // (a hair over the steel and its highlight: view space, the eye at the origin)
++            at.set(p[v] + n[v] * 0.06F, p[v + 1] + n[v + 1] * 0.06F, p[v + 2] + n[v + 2] * 0.06F);
++            matrix.transformPosition(at);
++            float lift = GLINT_LIFT * GLINT_LIFT;
++            buffer.m_252986_(IDENTITY, at.x * lift, at.y * lift, at.z * lift).m_85950_(r, g, b, (float) BladeGlint.gleam(katana, p[v + 1], time)).m_5752_();
++        }
++        BladeGlint.stars(katana, time, (a, c, d, e, colour, ta, tc, td, te) -> {
++            corner(matrix, at, buffer, a, colour, ta);
++            corner(matrix, at, buffer, c, colour, tc);
++            corner(matrix, at, buffer, d, colour, td);
++            corner(matrix, at, buffer, e, colour, te);
++        });
++    }
++
++    private static void corner(Matrix4f matrix, Vector3f at, VertexConsumer buffer, double[] p, int rgb, double alpha) {
++        at.set((float) p[0], (float) p[1], (float) p[2]);
++        matrix.transformPosition(at);
++        buffer.m_252986_(IDENTITY, at.x, at.y, at.z).m_85950_((rgb >> 16 & 255) / 255.0F, (rgb >> 8 & 255) / 255.0F, (rgb & 255) / 255.0F, (float) alpha).m_5752_();
++    }
++
+     /**
+      * How much sky the steel reflects at a point (view space: the eye at the origin looking down -z, y up): the eye's ray reflected off
+      * the surface; the higher it goes, the more light, a soft band from just above the horizon up (so the highlight is a band that
+diff --git a/src/main/java/com/hexhaki/piece/server/WarlordServer.java b/src/main/java/com/hexhaki/piece/server/WarlordServer.java
+index c50d6c4..0e3587d 100644
+--- a/src/main/java/com/hexhaki/piece/server/WarlordServer.java
++++ b/src/main/java/com/hexhaki/piece/server/WarlordServer.java
+@@ -30,6 +30,7 @@ import com.hexhaki.piece.progress.ProgressConfig;
+ import com.hexhaki.piece.quest.Deed;
+ import com.hexhaki.piece.style.FightingStyle;
+ import com.hexhaki.piece.treasure.Shares;
++import com.hexhaki.piece.sword.Katana;
+ import com.hexhaki.piece.treasure.TreasureBlades;
+ import com.hexhaki.piece.world.Islands;
+ import com.hexhaki.piece.world.OlderLand;
+@@ -521,6 +522,11 @@ public final class WarlordServer {
+         List<ItemStack> stacks = new ArrayList<>();
+         if (blade) {
+             stacks.addAll(FloatingCrate.stacks(List.<String[]>of(new String[] {TreasureBlades.item(who.blade), "1"})));
++        } else {
++            Katana other = TreasureBlades.draw(TreasureBlades.LORD, rank, r::m_188503_);
++            if (other != null) {
++                stacks.addAll(FloatingCrate.stacks(List.<String[]>of(new String[] {TreasureBlades.item(other), "1"})));
++            }
+         }
+         stacks.add(HexItem.of(who.hexes + Dread.hexes(w.dread())));
+         if (w.dread() >= Dread.ROOT) {
+diff --git a/src/main/java/com/hexhaki/piece/sword/BladeGlint.java b/src/main/java/com/hexhaki/piece/sword/BladeGlint.java
+new file mode 100644
+index 0000000..784f526
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/sword/BladeGlint.java
+@@ -0,0 +1,150 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++package com.hexhaki.piece.sword;
++
++/**
++ * The glint about a bared blade of the two highest ranks (pure; client/sword/KatanaRenderer draws it): small stars of light that open and close along the steel,
++ * and a soft gleam that runs from the guard to the point now and then. Gold for a legendary blade; blue and violet in turn for a mythical one. It is light
++ * alone: nothing of it is drawn on a sheathed blade, and it never hides the steel.
++ */
++public final class BladeGlint {
++    /** The first rank that glints ({@link Katana#rank}). */
++    public static final int LEGENDARY = 3;
++    /** How many stars there are at a time, how long one lives and how often the gleam runs (ticks). */
++    public static final int STARS = 6;
++    public static final double LIFE = 26.0;
++    public static final double RUNS = 74.0;
++    static final double RUN = 30.0;
++    /** The spikes of a star, at its widest (model px), and its heart. */
++    static final double SPIKE = 1.75;
++    static final double HEART = 0.17;
++
++    private static final int GOLD = 0xFFC94D;
++    private static final int PALE = 0xFFF0BE;
++    private static final int BLUE = 0x6FA6FF;
++    private static final int VIOLET = 0xB878FF;
++    private static final int COLD = 0xEDE6FF;
++
++    /** Where what is drawn goes: four corners (model px), the colour and how much of it at each corner. */
++    public interface Ink {
++        void quad(double[] a, double[] b, double[] c, double[] d, int rgb, double at, double bt, double ct, double dt);
++    }
++
++    private BladeGlint() {
++    }
++
++    /** Whether {@code katana} glints at all. */
++    public static boolean of(Katana katana) {
++        return katana != null && katana.rank() >= LEGENDARY;
++    }
++
++    /** The {@code i}th star's colour. */
++    public static int colour(Katana katana, int i) {
++        return katana.rank() == LEGENDARY ? GOLD : (i & 1) == 0 ? BLUE : VIOLET;
++    }
++
++    static int heart(Katana katana) {
++        return katana.rank() == LEGENDARY ? PALE : COLD;
++    }
++
++    /** The middle of the steel {@code y} model px up from the guard. */
++    static double middle(Katana katana, double y) {
++        double r = katana.curveRadius();
++        return r <= 0.0 ? 0.0 : r - Math.sqrt(Math.max(0.0, r * r - y * y));
++    }
++
++    /**
++     * The {@code i}th star at {@code time} (ticks): where it is (x, y, z in model px), how far open (0 to 1) and how far turned (radians).
++     * Every time it opens it is somewhere else along the steel, a little off it to one side or the other.
++     */
++    public static double[] star(Katana katana, int i, double time) {
++        double t = time / LIFE + i / (double) STARS;
++        long turn = (long) Math.floor(t);
++        double u = t - turn;
++        long seed = turn * 31L + i * 7919L + katana.ordinal() * 104729L;
++        double from = katana.heel() + 1.5;
++        double y = from + (katana.tip() - from - 0.4) * ((i + rnd(seed, 1)) / STARS);
++        double side = rnd(seed, 2) < 0.5 ? -1.0 : 1.0;
++        double open = Math.sin(Math.PI * u);
++        return new double[] {middle(katana, y) + (rnd(seed, 3) - 0.5) * 1.9, y + 0.5 * u, side * (0.42 + 0.35 * rnd(seed, 4)), open * open * (0.65 + 0.35 * rnd(seed, 5)),
++            0.5 * (u - 0.5) * side};
++    }
++
++    /** How brightly the steel gleams {@code y} model px up from the guard (0 to 1): a band that runs to the point, and a breath of light between. */
++    public static double gleam(Katana katana, double y, double time) {
++        double u = time % RUNS / RUN;
++        double breath = 0.07 + 0.03 * Math.sin(time * 0.09);
++        if (u >= 1.0) {
++            return breath;
++        }
++        double from = katana.heel() - 4.0;
++        double off = (y - (from + (katana.tip() + 8.0 - from) * u)) / 2.6;
++        return breath + 0.5 * Math.exp(-off * off);
++    }
++
++    /** The gleam's colour now. */
++    public static int gleaming(Katana katana, double time) {
++        return katana.rank() == LEGENDARY ? GOLD : ((long) Math.floor(time / RUNS) & 1L) == 0L ? BLUE : VIOLET;
++    }
++
++    /** Every star at {@code time} into {@code to}. */
++    public static void stars(Katana katana, double time, Ink to) {
++        for (int i = 0; i < STARS; i++) {
++            double[] s = star(katana, i, time);
++            if (s[3] > 0.02) {
++                star(s, colour(katana, i), heart(katana), to);
++            }
++        }
++    }
++
++    /** A star of six spikes: long ones up, down, ahead and behind, short ones out of the steel's sides; each four faces that fade out to its point. */
++    private static void star(double[] s, int rgb, int heart, Ink to) {
++        double cos = Math.cos(s[4]);
++        double sin = Math.sin(s[4]);
++        for (int k = 0; k < 6; k++) {
++            double way = (k & 1) == 0 ? 1.0 : -1.0;
++            int axis = k >> 1;
++            double length = SPIKE * s[3] * (axis == 0 ? 0.72 : axis == 1 ? 1.0 : 0.6);
++            double wide = HEART * (0.45 + 0.55 * s[3]);
++            double[] tip = at(s, axis, way * length, 0.0, 0.0, cos, sin);
++            for (int f = 0; f < 4; f++) {
++                double a = f * Math.PI / 2.0;
++                double b = a + Math.PI / 2.0;
++                double[] p = at(s, axis, 0.0, wide * Math.cos(a), wide * Math.sin(a), cos, sin);
++                double[] q = at(s, axis, 0.0, wide * Math.cos(b), wide * Math.sin(b), cos, sin);
++                double[] m = mid(p, tip, 0.34);
++                double[] n = mid(q, tip, 0.34);
++                to.quad(p, q, n, m, heart, 0.95, 0.95, 0.8, 0.8);
++                to.quad(m, n, tip, tip, rgb, 0.8, 0.8, 0.0, 0.0);
++            }
++        }
++    }
++
++    private static double[] mid(double[] a, double[] b, double t) {
++        // (narrower by then than a straight spike's: a star's points are fine)
++        return new double[] {a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t};
++    }
++
++    /** A point {@code along} an axis of the star (0 x, 1 y, 2 z) and off it by {@code u} and {@code v}, the star turned in the steel's own plane. */
++    private static double[] at(double[] s, int axis, double along, double u, double v, double cos, double sin) {
++        double x = axis == 0 ? along : u;
++        double y = axis == 1 ? along : axis == 0 ? u : v;
++        double z = axis == 2 ? along : v;
++        return new double[] {s[0] + x * cos - y * sin, s[1] + x * sin + y * cos, s[2] + z};
++    }
++
++    private static double rnd(long seed, int n) {
++        long h = seed * 0x9E3779B97F4A7C15L + n * 0xBF58476D1CE4E5B9L;
++        h = (h ^ h >>> 30) * 0xBF58476D1CE4E5B9L;
++        h = (h ^ h >>> 27) * 0x94D049BB133111EBL;
++        return ((h ^ h >>> 31) >>> 11) * 0x1.0p-53;
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/sword/BladeMastery.java b/src/main/java/com/hexhaki/piece/sword/BladeMastery.java
+index b4b1ce2..d612d6f 100644
+--- a/src/main/java/com/hexhaki/piece/sword/BladeMastery.java
++++ b/src/main/java/com/hexhaki/piece/sword/BladeMastery.java
+@@ -50,7 +50,7 @@ public final class BladeMastery {
+ 
+     /** How much more a finer blade asks: a plain blade 1, the supreme grade 1.7. */
+     public static double factor(Katana katana) {
+-        return switch (katana.grade()) {
++        return switch (katana.learnt()) {
+             case WAZAMONO -> 1.0;
+             case RYO_WAZAMONO -> 1.2;
+             case O_WAZAMONO -> 1.4;
+diff --git a/src/main/java/com/hexhaki/piece/sword/BladeTrait.java b/src/main/java/com/hexhaki/piece/sword/BladeTrait.java
+index b4a4c37..2e12ce5 100644
+--- a/src/main/java/com/hexhaki/piece/sword/BladeTrait.java
++++ b/src/main/java/com/hexhaki/piece/sword/BladeTrait.java
+@@ -88,17 +88,17 @@ public enum BladeTrait {
+     /** The blade's own character. */
+     public static BladeTrait of(Katana katana) {
+         return switch (katana) {
+-            case CRIMSON_DAWN, BLOOD_MOON -> BLEED;
+-            case SILVER_CRANE, PEARL_HERON, COPPER_RONIN -> KEEN;
++            case CRIMSON_DAWN, BLOOD_MOON, SCARLET_CORSAIR -> BLEED;
++            case SILVER_CRANE, PEARL_HERON, COPPER_RONIN, CROWN_OF_DAWN -> KEEN;
+             case OBSIDIAN_ECLIPSE, MIDNIGHT_LOTUS -> DRAIN;
+-            case AZURE_TIDE, BLACKWATER, MURAKUMOGIRI -> TIDE;
++            case AZURE_TIDE, BLACKWATER, MURAKUMOGIRI, LEVIATHAN -> TIDE;
+             case JADE_SERPENT, AMBER_WASP, VENOM_ORCHID -> VENOM;
+-            case SAKURA_VEIL, LOTUS_BLOOM, ROSEGOLD_WHISPER -> SWIFT;
++            case SAKURA_VEIL, LOTUS_BLOOM, ROSEGOLD_WHISPER, THOUSAND_WISHES -> SWIFT;
+             case FROSTGLASS -> FROST;
+-            case ROYAL_AMETHYST, DRAGONBONE, IRON_MACE, YAKUZA_KASEN -> HEAVY;
+-            case COBALT_STORM, STARFALL -> SHOCK;
+-            case SUNFIRE, IMPERIAL_PHOENIX -> BURN;
+-            case EMERALD_THORN -> BIND;
++            case ROYAL_AMETHYST, DRAGONBONE, IRON_MACE, YAKUZA_KASEN, SOVEREIGNS_CUT -> HEAVY;
++            case COBALT_STORM, STARFALL, HEAVENS_COMPASS -> SHOCK;
++            case SUNFIRE, IMPERIAL_PHOENIX, CINDER_DRAGON -> BURN;
++            case EMERALD_THORN, JADE_SHOGUN -> BIND;
+             case ASHEN_WOLF, GRYPHON -> HUNT;
+             case DESERT_MIRAGE -> BLIND;
+             case YORU -> SUNDER;
+diff --git a/src/main/java/com/hexhaki/piece/sword/Katana.java b/src/main/java/com/hexhaki/piece/sword/Katana.java
+index b774414..033658f 100644
+--- a/src/main/java/com/hexhaki/piece/sword/Katana.java
++++ b/src/main/java/com/hexhaki/piece/sword/Katana.java
+@@ -17,7 +17,7 @@ package com.hexhaki.piece.sword;
+  * saved by key; new blades go at the end (2.2.7: the owner's legendary Gryphon and Yoru, from their own zip).
+  */
+ public enum Katana {
+-    CRIMSON_DAWN("crimson_dawn", "Crimson Dawn", "Choji", Grade.RYO_WAZAMONO,
++    CRIMSON_DAWN("crimson_dawn", "Crimson Dawn", "Choji", Grade.O_WAZAMONO,
+         "Forged at first light and quenched in a red tide, its clove-bud temper blooms along the edge like the sun breaking the sea."),
+     SILVER_CRANE("silver_crane", "Silver Crane", "Suguha", Grade.WAZAMONO,
+         "A plain straight temper, white as a crane's wing over still water. Swordsmen call it honest: it shows every mistake and forgives none."),
+@@ -25,13 +25,13 @@ public enum Katana {
+         "Tempered over its whole face until the steel went dark as a moonless sky, scattered with pale islands of hard steel. It seems to drink the light around it."),
+     AZURE_TIDE("azure_tide", "Azure Tide", "Notare", Grade.RYO_WAZAMONO,
+         "Its temper rolls in long, slow swells, as the open sea does far from any shore. The blue saya was lacquered nine times, once for each voyage of its first owner."),
+-    JADE_SERPENT("jade_serpent", "Jade Serpent", "Saka Choji", Grade.RYO_WAZAMONO,
++    JADE_SERPENT("jade_serpent", "Jade Serpent", "Saka Choji", Grade.O_WAZAMONO,
+         "Its clove-bud temper leans forward along the edge like a serpent rising to strike. The green saya stays cool to the touch in any weather."),
+-    SAKURA_VEIL("sakura_veil", "Sakura Veil", "Gunome", Grade.WAZAMONO,
++    SAKURA_VEIL("sakura_veil", "Sakura Veil", "Gunome", Grade.RYO_WAZAMONO,
+         "Rows of rounded temper waves, soft as petals drifting on a river. A gentle-looking blade; those who judged it by its colour did not judge for long."),
+-    AMBER_WASP("amber_wasp", "Amber Wasp", "Togari", Grade.WAZAMONO,
++    AMBER_WASP("amber_wasp", "Amber Wasp", "Togari", Grade.RYO_WAZAMONO,
+         "A temper of sharp peaks like a swarm's stingers, honey-coloured fittings and a black-and-gold wrap: a bite out of all proportion to its size."),
+-    FROSTGLASS("frostglass", "Frostglass", "Icebreak", Grade.RYO_WAZAMONO,
++    FROSTGLASS("frostglass", "Frostglass", "Icebreak", Grade.SAIJO_O_WAZAMONO,
+         "Its pale temper cracks across the edge like the first ice on a winter harbour, and the steel stays cold in the hand under any sun."),
+     ROYAL_AMETHYST("royal_amethyst", "Royal Amethyst", "Toran", Grade.O_WAZAMONO,
+         "Its temper rises in tall breaking waves. Made for a court that no longer stands, it outlived every crown it served."),
+@@ -41,13 +41,13 @@ public enum Katana {
+         "Bright threads of lightning run through its temper, born in the quench the night a storm struck the forge."),
+     LOTUS_BLOOM("lotus_bloom", "Lotus Bloom", "Ko Gunome", Grade.WAZAMONO,
+         "A fine row of small rounded waves, close as the petals of a lotus. Many a swordsman's first true blade: light, forgiving and straight."),
+-    BLOOD_MOON("blood_moon", "Blood Moon", "Choji Midare", Grade.O_WAZAMONO,
++    BLOOD_MOON("blood_moon", "Blood Moon", "Choji Midare", Grade.SAIJO_O_WAZAMONO,
+         "Crowded clove buds under a lacquer the colour of an eclipsed moon. It has a long entry in the Marines' records and a short name among pirates."),
+-    PEARL_HERON("pearl_heron", "Pearl Heron", "Hososuguha", Grade.WAZAMONO,
++    PEARL_HERON("pearl_heron", "Pearl Heron", "Hososuguha", Grade.RYO_WAZAMONO,
+         "A narrow, straight temper, a thread of light along the edge. Its pearl-white saya is said to be carved from a single whale bone."),
+     SUNFIRE("sunfire", "Sunfire", "Flame", Grade.O_WAZAMONO,
+         "Its temper climbs the edge in tongues like a rising blaze, under warm fittings of red and gold. Never once drawn by a calm hand."),
+-    BLACKWATER("blackwater", "Blackwater", "Billow", Grade.RYO_WAZAMONO,
++    BLACKWATER("blackwater", "Blackwater", "Billow", Grade.O_WAZAMONO,
+         "Its temper heaves in dark, heavy billows, the sea before a storm. A blade for night crossings: its dark fittings throw no gleam to a lookout."),
+     EMERALD_THORN("emerald_thorn", "Emerald Thorn", "Thorn", Grade.RYO_WAZAMONO,
+         "Thorny peaks crowd its temper and the green saya is ridged like a briar stem. What it catches, it does not let go."),
+@@ -55,11 +55,11 @@ public enum Katana {
+         "A straight temper that loosens into a gentle wave near the point, under rose-gold fittings. Its cut is felt before it is heard."),
+     ASHEN_WOLF("ashen_wolf", "Ashen Wolf", "Sambon Sugi", Grade.RYO_WAZAMONO,
+         "Its temper rises in threes like cedars on a ridge. Grey as ash, made for a wandering swordsman who hunted alone."),
+-    STARFALL("starfall", "Starfall", "Starlight", Grade.O_WAZAMONO,
++    STARFALL("starfall", "Starfall", "Starlight", Grade.SAIJO_O_WAZAMONO,
+         "Specks of bright steel scatter through its temper like stars over the night sea. Navigators swear it was forged from the iron of a fallen star."),
+     DESERT_MIRAGE("desert_mirage", "Desert Mirage", "Sudare", Grade.WAZAMONO,
+         "Fine vertical lines hang in its temper like a bamboo blind, shimmering in strong light, under sand-coloured fittings from a far desert kingdom."),
+-    VENOM_ORCHID("venom_orchid", "Venom Orchid", "Poison Bloom", Grade.RYO_WAZAMONO,
++    VENOM_ORCHID("venom_orchid", "Venom Orchid", "Poison Bloom", Grade.O_WAZAMONO,
+         "Its temper blooms in dark flowers along the edge. The violet saya was made for a duelist who never lost and never smiled."),
+     DRAGONBONE("dragonbone", "Dragonbone", "Fossil", Grade.SAIJO_O_WAZAMONO,
+         "A temper like layered fossil, ancient beds of stone in the steel. Its ivory saya is carved from the bone of something no one has seen alive in a thousand years."),
+@@ -74,7 +74,7 @@ public enum Katana {
+         "A western saber under a gold bell guard and knucklebow, its scabbard lacquered blue. Its master is said to have split the sky over a "
+             + "war with a single swing, and to have never needed a second.", Carry.HIP, 1.55F, 0.3),
+     YORU("yoru", "Yoru", "Kokuto", Grade.SAIJO_O_WAZAMONO,
+-        "The black blade: a cross-hilted great sword as tall as a man, carried on the back. The finest sword in the world, gone black from a "
++        "The black blade: a cross-hilted great sword as tall as a man, carried on the back. A sword the whole sea knows, gone black from a "
+             + "lifetime of Haki: there is no blacker left to give it, and the lightning only runs round it.", Carry.BACK, 1.75F, 0.75),
+     // 3.8.7: the owner's first mace (input/newmodels/NewModels.zip: First_mace.blend, baked into art/mace), its category Mace: "Right
+     // handed, rests on the back like Yoru, the pull out is slow, when idle the player rests it on it's right shoulder, has range, hits
+@@ -104,7 +104,28 @@ public enum Katana {
+             + "sweep of it is said to have cleared a deck of a hundred men, and to have split the sea beneath them.", Carry.BACK, 1.60F, 0.2),
+     YAKUZA_KASEN("yakuza_kasen", "Yakuza Kasen", "Shikomizue", Grade.SAIJO_O_WAZAMONO,
+         "A plain wooden walking cane to every eye but its owner's: a seam no wider than a hair, and inside it a straight blade bright as a "
+-            + "river. It has opened only a few times, and each time the argument was over.", Carry.HIP, Grade.SAIJO_O_WAZAMONO.edge(), 0.0);
++            + "river. It has opened only a few times, and each time the argument was over.", Carry.HIP, Grade.SAIJO_O_WAZAMONO.edge(), 0.0),
++
++    // The Crownforge's own eight, after every other blade: a blade is sent and saved by its place in this list.
++    CROWN_OF_DAWN("crown_of_dawn", "Crown of Dawn", "Sun cascade", Grade.SAIJO_O_WAZAMONO,
++        "A golden katana with diamonds, rubies and green stones set around its sunburst guard. A single ruby marks the dawn.", Carry.HIP, 1.75F, 0.0),
++    SOVEREIGNS_CUT("sovereigns_cut", "Sovereign's Cut", "Royal tide", Grade.SAIJO_O_WAZAMONO,
++        "A golden saber from a sunken treasury. Court jewelers set rubies, diamonds and sea-green stones along its sweeping basket.", Carry.HIP, 1.75F, 0.0),
++    CINDER_DRAGON("cinder_dragon", "Cinder Dragon", "Dragon fire", Grade.SAIJO_O_WAZAMONO,
++        "A pair of ruby eyes keeps watch from the guard. The black steel carries a trail of fire all the way to its point.", Carry.HIP, 1.75F, 0.0),
++    SCARLET_CORSAIR("scarlet_corsair", "Scarlet Corsair", "Crimson wake", Grade.SAIJO_O_WAZAMONO,
++        "A pirate queen paid for this red saber with the last ruby of her crown. The skull still wears it."),
++    JADE_SHOGUN("jade_shogun", "Jade Shogun", "Bamboo grove", Grade.SAIJO_O_WAZAMONO,
++        "A ring of split bamboo surrounds an emerald carved for a lost lord of Wano. The scabbard bears his seal."),
++    LEVIATHAN("leviathan", "Leviathan", "Undertow", Grade.SAIJO_O_WAZAMONO,
++        "A sea king coils around the guard. Its jaws cradle an emerald taken from the reefs beneath Fish-Man Island."),
++    THOUSAND_WISHES("thousand_wishes", "Thousand Wishes", "Petal fall", Grade.SAIJO_O_WAZAMONO,
++        "Every spring the keeper of a Wano shrine tied a wish to this sword. The last became a spray of metal blossoms."),
++    HEAVENS_COMPASS("heavens_compass", "Heaven's Compass", "Cloudbreak", Grade.SAIJO_O_WAZAMONO,
++        "The wings of a sky island navigator close around a diamond compass. The needle once led a fleet through a storm.", Carry.HIP, 1.75F, 0.0);
++
++    /** The hardest any blade cuts: Yoru, and the Crownforge's mythical four as hard. No single blade is above all others. */
++    public static final float HARDEST = 1.75F;
+ 
+     /** 2.2.7: where a blade is worn: in its saya at the left hip, or tied on the back with no saya (Yoru). */
+     public enum Carry {
+@@ -160,10 +181,10 @@ public enum Katana {
+         }
+     }
+ 
+-    /** 3.8.6: this blade's category: Gryphon a Saber, Yoru the Yoru, every other a Katana. */
++    /** This blade's category: the family of animations it is drawn, held and swung with. */
+     public Category category() {
+         return switch (this) {
+-            case GRYPHON -> Category.SABER;
++            case GRYPHON, SOVEREIGNS_CUT, SCARLET_CORSAIR, LEVIATHAN, HEAVENS_COMPASS -> Category.SABER;
+             case YORU -> Category.YORU;
+             case IRON_MACE, NAPOLEON -> Category.MACE;
+             case MURAKUMOGIRI -> Category.NAGINATA;
+@@ -173,7 +194,7 @@ public enum Katana {
+ 
+     /** 2.2.7: one of the owner's legendary blades (above every graded katana, never carried by a sea patrol, always drawn in a fight). */
+     public boolean legend() {
+-        return this == GRYPHON || this == YORU || this == IRON_MACE // 3.8.7: the mace too (worn on the back, drawn whenever you fight)
++        return category() == Category.SABER || this == YORU || this == IRON_MACE // 3.8.7: the mace too (worn on the back, drawn whenever you fight)
+             || this == NAPOLEON // 5.3.2: and Napoleon (always out while his blade is)
+             || this == MURAKUMOGIRI; // 6.8.5: worn on the back as Yoru is, so drawn in every fight as Yoru is
+     }
+@@ -188,7 +209,73 @@ public enum Katana {
+ 
+     /** 6.8.5: as rare as the legendary blades: never carried by a sea patrol, set apart in the creative tab. */
+     public boolean rare() {
+-        return this.legend() || this.supreme();
++        return this.legend() || this.supreme() || this.jeweled();
++    }
++
++    /** One of the Crownforge's own eight, set with stones: treasure, never a patrol's. */
++    public boolean jeweled() {
++        return this.ordinal() >= CROWN_OF_DAWN.ordinal() && this.ordinal() <= HEAVENS_COMPASS.ordinal();
++    }
++
++    /** How rare it is (0 common to 4 mythical), its tag and the chests it lies in: its grade's, but for the blades above every grade. */
++    public int rank() {
++        return switch (this) {
++            case GRYPHON, IRON_MACE, NAPOLEON, MURAKUMOGIRI, YAKUZA_KASEN, CROWN_OF_DAWN, SOVEREIGNS_CUT, CINDER_DRAGON, HEAVENS_COMPASS -> 4;
++            default -> this.grade.rarity(); // (Yoru among the legendary ones)
++        };
++    }
++
++    /**
++     * The grade its mastery is reckoned by: that which it had before the ranks were set anew by how each blade looks, so that nobody's
++     * mastery of a blade falls because the blade has risen.
++     */
++    public Grade learnt() {
++        return switch (this) {
++            case PEARL_HERON, AMBER_WASP, SAKURA_VEIL -> Grade.WAZAMONO;
++            case CRIMSON_DAWN, BLACKWATER, JADE_SERPENT, VENOM_ORCHID, FROSTGLASS -> Grade.RYO_WAZAMONO;
++            case BLOOD_MOON, STARFALL -> Grade.O_WAZAMONO;
++            default -> this.grade;
++        };
++    }
++
++    /** The curve of the blade (model px, the radius of its arc), along which it leaves its saya; 0: the blade's own table (sword/SayaSlide). */
++    public double curveRadius() {
++        return switch (this) {
++            case CRIMSON_DAWN -> 171.0;
++            case SILVER_CRANE -> 218.0;
++            case OBSIDIAN_ECLIPSE -> 151.0;
++            case AZURE_TIDE -> 153.0;
++            case JADE_SERPENT -> 160.0;
++            case SAKURA_VEIL -> 187.0;
++            case AMBER_WASP -> 135.0;
++            case FROSTGLASS -> 185.0;
++            case ROYAL_AMETHYST -> 164.0;
++            case COPPER_RONIN -> 130.0;
++            case COBALT_STORM -> 149.0;
++            case LOTUS_BLOOM -> 222.0;
++            case BLOOD_MOON -> 124.0;
++            case PEARL_HERON -> 209.0;
++            case SUNFIRE -> 138.0;
++            case BLACKWATER -> 150.0;
++            case EMERALD_THORN -> 145.0;
++            case ROSEGOLD_WHISPER -> 198.0;
++            case ASHEN_WOLF -> 148.0;
++            case STARFALL -> 177.0;
++            case DESERT_MIRAGE -> 191.0;
++            case VENOM_ORCHID -> 155.0;
++            case DRAGONBONE -> 159.0;
++            case IMPERIAL_PHOENIX -> 148.0;
++            case MIDNIGHT_LOTUS -> 181.0;
++            case CROWN_OF_DAWN -> 160.0;
++            case SOVEREIGNS_CUT -> 63.0;
++            case CINDER_DRAGON -> 126.0;
++            case SCARLET_CORSAIR -> 56.0;
++            case JADE_SHOGUN -> 151.0;
++            case LEVIATHAN -> 70.0;
++            case THOUSAND_WISHES -> 175.0;
++            case HEAVENS_COMPASS -> 61.0;
++            default -> 0.0;
++        };
+     }
+ 
+     /** 2.2.7: what it multiplies a Swordsman cut by (its grade's, or a legendary blade's own). */
+@@ -253,6 +340,14 @@ public enum Katana {
+             case NAPOLEON -> com.hexhaki.piece.soru.NapoleonRules.TIP;
+             case MURAKUMOGIRI -> 40.00F;
+             case YAKUZA_KASEN -> 23.60F;
++            case CROWN_OF_DAWN -> 23.80F;
++            case SOVEREIGNS_CUT -> 23.20F;
++            case CINDER_DRAGON -> 23.90F;
++            case SCARLET_CORSAIR -> 22.70F;
++            case JADE_SHOGUN -> 23.30F;
++            case LEVIATHAN -> 23.55F;
++            case THOUSAND_WISHES -> 22.90F;
++            case HEAVENS_COMPASS -> 22.80F;
+         };
+     }
+ 
+@@ -272,10 +367,12 @@ public enum Katana {
+ 
+     /** 2.2.7: the tooltip's second line ("Hamon: ..." for a katana). */
+     public String kindLine() {
+-        // 3.8.6: led by its category
++        if (this.jeweled()) {
++            return this.category().label + "  ·  Hamon: " + this.hamon;
++        }
+         return switch (this) {
+-            case GRYPHON -> "Saber  ·  the second strongest blade";
+-            case YORU -> "Yoru  ·  Kokuto (black blade)  ·  the strongest blade";
++            case GRYPHON -> "Saber  ·  a blade that split the sky";
++            case YORU -> "Yoru  ·  Kokuto (black blade)  ·  the longest reach";
+             case IRON_MACE -> "Kanabo  ·  spiked black iron  ·  throws what it hits";
+             case NAPOLEON -> "Kanabo  ·  the sentient bicorne's own blade";
+             case MURAKUMOGIRI -> "Naginata  ·  a supreme blade  ·  slow, heavy, its cuts bleed";
+diff --git a/src/main/java/com/hexhaki/piece/sword/SayaSlide.java b/src/main/java/com/hexhaki/piece/sword/SayaSlide.java
+index 0fec5a5..ac6d005 100644
+--- a/src/main/java/com/hexhaki/piece/sword/SayaSlide.java
++++ b/src/main/java/com/hexhaki/piece/sword/SayaSlide.java
+@@ -23,6 +23,11 @@ public final class SayaSlide {
+ 
+     /** (degrees, x px, y px) for the blade {@code katana} drawn {@code out} model px out of its saya. */
+     public static float[] at(Katana katana, float out) {
++        double radius = katana == null ? 0.0 : katana.curveRadius();
++        if (radius > 0) {
++            double a = Math.max(0.0, out) / radius;
++            return new float[] {(float) Math.toDegrees(a), (float) (radius * (1.0 - Math.cos(a))), (float) (-radius * Math.sin(a))};
++        }
+         float[] rows = katana == null ? null : of(katana.key());
+         if (rows == null || rows.length < 6) {
+             return new float[] {0.0F, 0.0F, -out};
+diff --git a/src/main/java/com/hexhaki/piece/treasure/TreasureBlades.java b/src/main/java/com/hexhaki/piece/treasure/TreasureBlades.java
+index 59be26d..b10e11c 100644
+--- a/src/main/java/com/hexhaki/piece/treasure/TreasureBlades.java
++++ b/src/main/java/com/hexhaki/piece/treasure/TreasureBlades.java
+@@ -17,24 +17,26 @@ import java.util.List;
+ import java.util.function.IntUnaryOperator;
+ 
+ /**
+- * Which blade lies in which chest, pure: a chest holds the blades of its own rank (fleet/ChestArt's five: common to mythical). A graded
+- * katana's rank is its grade's (Wazamono common, Ryo Wazamono uncommon, O Wazamono rare, Saijo O Wazamono legendary); the blades set above
+- * every grade (Gryphon, Yoru, the Kanabo, Murakumogiri, Yakuza Kasen) are mythical. Those the warlords guard (npc/WarlordRules: Yoru, the
+- * Kanabo, Murakumogiri, Yakuza Kasen, Dragonbone) are won from them alone, so that Gryphon is the one mythical blade of the chests: one in
+- * {@link #MYTHICALS} of a mythical chest's hundred, the others legendary. Napoleon is in no chest: he is born on the head of the Soru Soru
+- * no Mi's eater and lives nowhere else (server/NapoleonServer).
++ * Which blade lies in which chest, pure: a chest holds the blades of its own rank (fleet/ChestArt's five: common to mythical; a blade's is
++ * {@link Katana#rank}), but the two highest are treasure of a lifetime: even in a chest of that rank most blades are rare ones ({@link #HIGH}).
++ * Those the warlords guard (npc/WarlordRules: Yoru, the Kanabo, Murakumogiri, Yakuza Kasen, Dragonbone) are won from them alone. Napoleon is
++ * in no chest: he is born on the head of the Soru Soru no Mi's eater and lives nowhere else (server/NapoleonServer).
+  * <ul>
+  *   <li>A sunk ship's chest ({@link #CARGO}, fleet/CrateLoot): likelier the finer the chest is.</li>
+  *   <li>A buried chest ({@link #BURIED}): beside its Devil Fruit.</li>
+- *   <li>A legendary beast's chest: always one, mythical or legendary ({@link #beast}).</li>
++ *   <li>A legendary beast's chest and a vault's ({@link #beast}): a rare one at the least.</li>
++ *   <li>A warlord's chest without the blade he guards ({@link #LORD}).</li>
+  * </ul>
+  */
+ public final class TreasureBlades {
+     /** The chance (percent) of a blade in a sunk ship's chest and beside a buried fruit, by the chest's rank (common to mythical). */
+     public static final int[] CARGO = {12, 16, 22, 35, 50};
+     public static final int[] BURIED = {25, 30, 35, 45, 60};
+-    /** Of the blades in mythical chests, how many in a hundred are mythical; the others are legendary. */
+-    public static final int MYTHICALS = 25;
++    /** The chance (percent) of a blade beside a beaten warlord's riches when the one he guards is not among them. */
++    public static final int[] LORD = {0, 0, 10, 15, 20};
++    /** Of a hundred blades in a legendary chest, a mythical one, and a legendary beast's or a vault's: how many are mythical, how many legendary; the others are rare. */
++    static final int[][] HIGH = {{0, 15}, {5, 25}, {8, 37}};
++    static final int RARE = 2;
+     static final int LEGENDARY = 3;
+     static final int MYTHICAL = 4;
+ 
+@@ -48,7 +50,7 @@ public final class TreasureBlades {
+ 
+     /** The rank of the chests {@code blade} is found in (0 common to 4 mythical). */
+     public static int rank(Katana blade) {
+-        return blade.rare() ? MYTHICAL : blade.grade().rarity();
++        return blade.rank();
+     }
+ 
+     /** The blades a chest of {@code rank} may hold. */
+@@ -62,10 +64,19 @@ public final class TreasureBlades {
+         return out;
+     }
+ 
+-    /** One of a chest of {@code rank}'s blades, each as likely as the next; three in four in a mythical chest are legendary. */
++    /** One of a chest of {@code rank}'s blades, each of its rank as likely as the next. */
+     public static Katana pick(int rank, IntUnaryOperator rand) {
+         int r = Math.max(0, Math.min(MYTHICAL, rank));
+-        List<Katana> open = of(r == MYTHICAL && rand.applyAsInt(100) >= MYTHICALS ? LEGENDARY : r);
++        return any(r < LEGENDARY ? r : high(HIGH[r - LEGENDARY], rand), rand);
++    }
++
++    private static int high(int[] odds, IntUnaryOperator rand) {
++        int roll = rand.applyAsInt(100);
++        return roll < odds[0] ? MYTHICAL : roll < odds[0] + odds[1] ? LEGENDARY : RARE;
++    }
++
++    private static Katana any(int rank, IntUnaryOperator rand) {
++        List<Katana> open = of(rank);
+         return open.get(rand.applyAsInt(open.size()));
+     }
+ 
+@@ -77,7 +88,7 @@ public final class TreasureBlades {
+ 
+     /** The blade a legendary beast guarded. */
+     public static Katana beast(IntUnaryOperator rand) {
+-        return pick(MYTHICAL, rand);
++        return any(high(HIGH[2], rand), rand);
+     }
+ 
+     /** {@code blade}'s item id. */
+@@ -96,6 +107,7 @@ public final class TreasureBlades {
+         }
+         int rank = rank(blade);
+         String chests = com.hexhaki.piece.FruitRanks.Rank.values()[rank].label.toLowerCase(java.util.Locale.ROOT) + " chests";
+-        return "In " + chests + (rank >= LEGENDARY ? " and those of legendary beasts" : ": cargo and buried treasure");
++        return rank >= LEGENDARY ? (rank == MYTHICAL ? "Once in a lifetime: in " : "Very seldom: in ") + chests + ", vaults and the hoards of legendary beasts"
++            : "In " + chests + ": cargo, ruins and buried treasure";
+     }
+ }
+diff --git a/src/main/resources/assets/hexhaki/lang/en_us.json b/src/main/resources/assets/hexhaki/lang/en_us.json
+index 8624a65..4045e0c 100644
+--- a/src/main/resources/assets/hexhaki/lang/en_us.json
++++ b/src/main/resources/assets/hexhaki/lang/en_us.json
+@@ -57,6 +57,14 @@
+   "item.hexhaki.katana_yoru": "Yoru",
+   "item.hexhaki.katana_murakumogiri": "Murakumogiri",
+   "item.hexhaki.katana_yakuza_kasen": "Yakuza Kasen",
++  "item.hexhaki.katana_crown_of_dawn": "Crown of Dawn",
++  "item.hexhaki.katana_sovereigns_cut": "Sovereign's Cut",
++  "item.hexhaki.katana_cinder_dragon": "Cinder Dragon",
++  "item.hexhaki.katana_scarlet_corsair": "Scarlet Corsair",
++  "item.hexhaki.katana_jade_shogun": "Jade Shogun",
++  "item.hexhaki.katana_leviathan": "Leviathan",
++  "item.hexhaki.katana_thousand_wishes": "Thousand Wishes",
++  "item.hexhaki.katana_heavens_compass": "Heaven's Compass",
+   "subtitles.hexhaki.piece.sword.draw": "Blade slides from its saya",
+   "subtitles.hexhaki.piece.sword.draw_ring": "Blade rings free",
+   "subtitles.hexhaki.piece.sword.guard_click": "Sword guard clicks",
+diff --git a/src/test/java/com/hexhaki/piece/SwordTests.java b/src/test/java/com/hexhaki/piece/SwordTests.java
+index fc93860..42c17c8 100644
+--- a/src/test/java/com/hexhaki/piece/SwordTests.java
++++ b/src/test/java/com/hexhaki/piece/SwordTests.java
+@@ -516,8 +516,17 @@ public final class SwordTests {
+     }
+ 
+     static void katanas() throws Exception {
+-        Check.that(Katana.values().length == 31,
+-            "the 25 katanas, 2.2.7's two legendary blades, 3.8.7's mace, 5.3.2's Napoleon and 6.8.5's two Supreme Blades");
++        Check.that(Katana.values().length == 39, "31 original blades and eight Crownforge blades");
++        Check.that(Katana.GRYPHON.ordinal() == 25 && Katana.YAKUZA_KASEN.ordinal() == 30, "original blade IDs");
++        int jewels = 0;
++        for (Katana k : Katana.values()) {
++            if (k.jeweled()) {
++                jewels++;
++                Check.that(k.rare() && k.edge() < Katana.GRYPHON.edge() && k.reach() < Katana.GRYPHON.reach(),
++                    k + " belongs below Gryphon");
++            }
++        }
++        Check.that(jewels == 8, "eight jeweled weapons");
+         supreme();
+         // 5.3.2: Napoleon's blade (the owner's spec: "the same heavy weapon category as Kaido's Kanabo ... Higher damage than Kaido's
+         // Kanabo"), never above Yoru, coated with Haki (the owner: "blade gets also coated with haki, remember that")
+@@ -1892,6 +1901,8 @@ public final class SwordTests {
+             com.hexhaki.piece.sword.Katana.Category c = k.category();
+             if (k == com.hexhaki.piece.sword.Katana.GRYPHON) {
+                 Check.that(c == com.hexhaki.piece.sword.Katana.Category.SABER, "Gryphon is a Saber");
++            } else if (k == Katana.SOVEREIGNS_CUT || k == Katana.SCARLET_CORSAIR || k == Katana.LEVIATHAN || k == Katana.HEAVENS_COMPASS) {
++                Check.that(c == Katana.Category.SABER && k.legend(), k + " uses saber cuts");
+             } else if (k == com.hexhaki.piece.sword.Katana.YORU) {
+                 Check.that(c == com.hexhaki.piece.sword.Katana.Category.YORU, "Yoru is the Yoru");
+             } else if (k == com.hexhaki.piece.sword.Katana.NAPOLEON) {
+diff --git a/tools/crownforge.py b/tools/crownforge.py
+new file mode 100644
+index 0000000..c7ca8dd
+--- /dev/null
++++ b/tools/crownforge.py
+@@ -0,0 +1,62 @@
++# HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++# Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++#
++# HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++# characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++# material and claims no rights to it.
++# NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++# See LICENSE, LEGAL.md and CREDITS.md.
++"""Crownforge art sources, in HexPiece model pixels."""
++from pathlib import Path
++
++ART = Path(__file__).resolve().parents[1] / "art" / "atelier"
++ADDITIONS = (
++    "crown_of_dawn",
++    "sovereigns_cut",
++    "cinder_dragon",
++    "scarlet_corsair",
++    "jade_shogun",
++    "leviathan",
++    "thousand_wishes",
++    "heavens_compass",
++)
++RADII = {
++    "crimson_dawn": 171,
++    "silver_crane": 218,
++    "obsidian_eclipse": 151,
++    "azure_tide": 153,
++    "jade_serpent": 160,
++    "sakura_veil": 187,
++    "amber_wasp": 135,
++    "frostglass": 185,
++    "royal_amethyst": 164,
++    "copper_ronin": 130,
++    "cobalt_storm": 149,
++    "lotus_bloom": 222,
++    "blood_moon": 124,
++    "pearl_heron": 209,
++    "sunfire": 138,
++    "blackwater": 150,
++    "emerald_thorn": 145,
++    "rosegold_whisper": 198,
++    "ashen_wolf": 148,
++    "starfall": 177,
++    "desert_mirage": 191,
++    "venom_orchid": 155,
++    "dragonbone": 159,
++    "imperial_phoenix": 148,
++    "midnight_lotus": 181,
++    "crown_of_dawn": 160,
++    "sovereigns_cut": 63,
++    "cinder_dragon": 126,
++    "scarlet_corsair": 56,
++    "jade_shogun": 151,
++    "leviathan": 70,
++    "thousand_wishes": 175,
++    "heavens_compass": 61,
++}
++
++
++def mesh(name):
++    import katana_mesh
++    return katana_mesh.parse((ART / (name + ".obj")).read_text(encoding="utf-8"))
+diff --git a/tools/saya_slide.py b/tools/saya_slide.py
+index 9fcb547..dae7f78 100644
+--- a/tools/saya_slide.py
++++ b/tools/saya_slide.py
+@@ -56,6 +56,10 @@ def _at(c, d, s):
+ 
+ def table(key):
+     """[(angle degrees about z, tx, ty)] for out = 0, STEP, 2 STEP ... : model px -> model px, p' = R(angle) p + t."""
++    import crownforge
++    if key in crownforge.RADII and key not in _TABLES:
++        r = crownforge.RADII[key]
++        _TABLES[key] = [(math.degrees(s / r), r * (1 - math.cos(s / r)), -r * math.sin(s / r)) for s in range(40)]
+     if key in _TABLES:
+         return _TABLES[key]
+     c = centre_line(key)
+diff --git a/tools/sword_anims.py b/tools/sword_anims.py
+index 731575d..dcd0f90 100644
+--- a/tools/sword_anims.py
++++ b/tools/sword_anims.py
+@@ -2457,9 +2457,10 @@ def java_slides():
+     for client/sword/SwordLayer."""
+     import re
+     import saya_slide
++    import crownforge
+     src = open(os.path.join(ROOT, "src/main/java/com/hexhaki/piece/sword/Katana.java"), encoding="utf-8").read()
+     # (3.8.7: nor the mace: whatever is worn on the back has no saya to slide out of)
+-    keys = [k for k in re.findall(r'^\s+[A-Z_]+\("([a-z_]+)"', src, re.M) if k not in ("yoru", "iron_mace")]
++    keys = [k for k in re.findall(r'^\s+[A-Z_]+\("([a-z_]+)"', src, re.M) if k not in crownforge.RADII and k not in ("yoru", "iron_mace", "murakumogiri", "napoleon", "yakuza_kasen")]
+     cases, bodies = [], []
+     for i, key in enumerate(keys):
+         rows = saya_slide.table(key)
+@@ -2475,6 +2476,11 @@ def java_slides():
+            "public final class SayaSlide {\n    private SayaSlide() {\n    }\n\n"
+            "    /** (degrees, x px, y px) for the blade {@code katana} drawn {@code out} model px out of its saya. */\n"
+            "    public static float[] at(Katana katana, float out) {\n"
++           "        double radius = katana == null ? 0.0 : katana.curveRadius();\n"
++           "        if (radius > 0) {\n"
++           "            double a = Math.max(0.0, out) / radius;\n"
++           "            return new float[] {(float) Math.toDegrees(a), (float) (radius * (1.0 - Math.cos(a))), (float) (-radius * Math.sin(a))};\n"
++           "        }\n"
+            "        float[] rows = katana == null ? null : of(katana.key());\n"
+            "        if (rows == null || rows.length < 6) {\n            return new float[] {0.0F, 0.0F, -out};\n        }\n"
+            "        int n = rows.length / 3;\n        float x = Math.max(0.0F, out);\n        int i = (int) Math.floor(x);\n"
+diff --git a/tools/sword_view.py b/tools/sword_view.py
+index 0d4b6ab..f396bd8 100644
+--- a/tools/sword_view.py
++++ b/tools/sword_view.py
+@@ -38,7 +38,10 @@ LEGENDS_ZIP = os.path.join(ROOT, "input", "Yoru_Gryphon_Models_Textures_1.20.1.z
+ 
+ def mesh(name):
+     if name not in _MESHES:
+-        if name in km.GUNS or name == km.BULLET:
++        import crownforge
++        if (crownforge.ART / (name + ".obj")).is_file():
++            v, q, g = crownforge.mesh(name)
++        elif name in km.GUNS or name == km.BULLET:
+             # 3.8.8: the gun and its bullet (art/gun, baked from the owner's First_gun.blend), in the guns' frame
+             v, q, g = km.gun_meshes()[name]
+         elif name in km.MACES:
+@@ -64,6 +67,9 @@ def mesh(name):
+ 
+ 
+ def texture(key):
++    import crownforge
++    if key in crownforge.RADII and key not in _TEXTURES:
++        _TEXTURES[key] = np.asarray(Image.open(crownforge.ART / "forge.png").convert("RGBA"), float) / 255.0
+     if key not in _TEXTURES and (key in km.GUNS or key == km.BULLET):
+         _TEXTURES[key] = np.asarray(Image.open(io.BytesIO(km.gun_texture())).convert("RGBA"), float) / 255.0
+     if key not in _TEXTURES and key in km.MACES:
