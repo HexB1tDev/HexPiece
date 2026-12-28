@@ -172,3 +172,4 @@ Turned down: Poneglyphs and Laugh Tale ("it's not confirmed in the show how it e
 33. "The npc Exploration with the player and helping on day to day tasks like chest sorting/in the ship or not, cooking, crafting etc has to be improved so that the player can use the spouse for more than
     love" (2026-12-28). OPEN, its own release, at the bottom of the list.
 34. "make sure the player if picking female also has the same body as a npc female (medium chest)" (2026-12-28). OPEN, together with 32: both are about the body under the clothes.
+35. "properly fucking organize the main page, its a mess (the read me)" (2026-12-28). OPEN, first of all: a short front page and the guide in pages of its own (next-ai-2.2.4.md, 1).
