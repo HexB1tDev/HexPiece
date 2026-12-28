@@ -1342,6 +1342,8 @@ public class UiPreview {
         com.hexhaki.piece.npc.SeaTalk.Trade dealer = com.hexhaki.piece.npc.SeaTalk.Trade.DEALER;
         Object[][] shots = {{"market", merchant, "minecraft:cocoa_beans", -1, "buy:5", 640, 360}, {"market-yard", merchant, "minecraft:iron_ingot", 2, "sell:5", 640, 360},
             {"market-jewels", merchant, "hexhaki:jewel_dragon_ring", com.hexhaki.piece.market.Goods.Kind.JEWELS.ordinal(), "sell:1", 640, 360},
+            {"market-jeweler", com.hexhaki.piece.npc.SeaTalk.Trade.JEWELER, "hexhaki:jewel_corsair_necklace", -1, "sell:1", 640, 360},
+            {"market-jeweler-none", com.hexhaki.piece.npc.SeaTalk.Trade.JEWELER, "", -1, "", 427, 240},
             {"market-small", merchant, "minecraft:wheat", -1, "sell:1", 427, 240}, {"market-inn", inn, "", -1, "row:2", 640, 360},
             {"market-noble", noble, "", -1, "sell:1", 640, 360}, {"market-noble-none", noble, "", -1, "", 427, 240},
             {"market-dealer", dealer, "", -1, "row:1", 640, 360}, {"market-dealer-none", dealer, "", -1, "", 640, 360}, {"market-dealer-small", dealer, "", -1, "sell:1", 427, 240}};
@@ -1362,15 +1364,16 @@ public class UiPreview {
                 rows.add(new com.hexhaki.piece.network.S2CMarket.Row(g.id(), "", 0, (float) com.hexhaki.piece.market.Market.factor(11L, 5L, g.id(), 9L),
                     g.sold() ? over : Math.abs(over)));
             }
-            if (shot[0].equals("market-jewels")) {
+            if (shot[0].equals("market-jewels") || shot[0].equals("market-jeweler")) {
                 for (String name : new String[] {"garnet", "raw_emerald", "white_pearl", "gold_pouch", "oval_sapphire", "corsair_necklace", "ruby_rose", "dragon_ring", "heart_ruby", "trident_crown"}) {
                     rows.add(new com.hexhaki.piece.network.S2CMarket.Row("hexhaki:jewel_" + name, "", 0,
                         (float) com.hexhaki.piece.market.Market.factor(11L, 5L, "hexhaki:jewel_" + name, 9L), 0.0F));
                 }
             }
             com.hexhaki.piece.ui.MarketView.State s = new com.hexhaki.piece.ui.MarketView.State(new com.hexhaki.piece.network.S2CMarket(3,
-                shot[1] == dealer ? "Silas the Devil Fruit Dealer" : rich ? "Aurelio the Noble" : shot[1] == inn ? "Marta the Innkeeper" : "Tomas the Merchant", rich, shot[1] == dealer, 862L, 1_084,
-                rich ? "I pay handsomely for Devil Fruits, and for truly fine jewelry. Bring me one, and we shall talk." : "", rows));
+                shot[1] == dealer ? "Silas the Devil Fruit Dealer" : rich ? "Aurelio the Noble" : shot[1] == com.hexhaki.piece.npc.SeaTalk.Trade.JEWELER ? "Rosalind" : shot[1] == inn ? "Marta the Innkeeper" : "Tomas the Merchant", rich, shot[1] == dealer, 862L, 1_084,
+                shot[1] == com.hexhaki.piece.npc.SeaTalk.Trade.JEWELER ? "Nothing that glitters on you? Rings, chains, earrings, crowns: bring me one, I pay better than any merchant."
+                    : rich ? "I pay handsomely for Devil Fruits, and for truly fine jewelry. Bring me one, and we shall talk." : "", rows));
             s.have = id -> id.contains("jewel_") ? 1 : Math.floorMod(id.hashCode(), 5) == 0 ? 0 : Math.floorMod(id.hashCode(), 90);
             s.kind = (Integer) shot[3];
             if (!((String) shot[2]).isEmpty()) {
@@ -2215,9 +2218,11 @@ public class UiPreview {
             {"legend-aura", 1, -1, "", 640, 360, 7.2}, {"legend-aura-tyrant", 1, 5, "", 640, 360, 6.1}, {"legend-aura-moon", 1, 7, "", 640, 360, 6.1},
             {"legend-aura-buy", 1, 9, "legend:do", 640, 360, 6.1}, {"legend-head", 2, -1, "", 640, 360, 7.2}, {"legend-head-nebula", 2, 2, "", 640, 360, 7.2},
             {"legend-head-scorching", 2, 1, "", 640, 360, 7.2}, {"legend-head-bubbles", 2, 12, "", 640, 360, 7.2}, {"legend-head-small", 2, 19, "", 427, 240, 7.2},
-            {"legend-dread", 3, -1, "", 640, 360, 7.2}, {"legend-dread-0", 3, 0, "", 640, 360, 7.2},
-            {"legend-dread-5", 3, 5, "", 640, 360, 7.2}, {"legend-titles-small", 0, -1, "", 427, 240, 7.2}, {"legend-aura-small", 1, 12, "", 427, 240, 7.2},
-            {"legend-dread-small", 3, 3, "", 427, 240, 7.2}, {"legend-dread-0-small", 3, 0, "", 427, 240, 7.2}, {"legend-big", 1, 12, "", 960, 540, 7.2}};
+            {"legend-jewels", 3, -1, "", 640, 360, 8.6}, {"legend-jewels-none", 3, 5, "legend:row:2", 640, 360, 6.4}, {"legend-jewels-small", 3, 2, "", 427, 240, 8.6},
+            {"legend-jewels-pack", 3, 6, "legend:do", 640, 360, 8.6}, {"legend-jewels-pack-small", 3, 9, "", 427, 240, 8.6},
+            {"legend-dread", 4, -1, "", 640, 360, 7.2}, {"legend-dread-0", 4, 0, "", 640, 360, 7.2},
+            {"legend-dread-5", 4, 5, "", 640, 360, 7.2}, {"legend-titles-small", 0, -1, "", 427, 240, 7.2}, {"legend-aura-small", 1, 12, "", 427, 240, 7.2},
+            {"legend-dread-small", 4, 3, "", 427, 240, 7.2}, {"legend-dread-0-small", 4, 0, "", 427, 240, 7.2}, {"legend-big", 1, 12, "", 960, 540, 7.2}};
         for (Object[] shot : shots) {
             LogbookView.State state = new LogbookView.State(LogbookView.LEGEND);
             state.legendList = (Integer) shot[1];

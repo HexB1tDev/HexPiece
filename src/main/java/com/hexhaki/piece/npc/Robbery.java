@@ -154,6 +154,10 @@ public final class Robbery {
                 add(out, HexRules.ITEM, 60, 80, roll);
                 add(out, "minecraft:amethyst_shard", 1, 3, roll);
             }
+            case JEWELER -> { // (their coin and their filings; the pieces are under lock)
+                add(out, HexRules.ITEM, 60, 80, roll);
+                add(out, "minecraft:gold_nugget", 5, 12, roll);
+            }
             case NOBLE -> {
                 add(out, HexRules.ITEM, 150, 300, roll);
                 add(out, "minecraft:gold_ingot", 1, 3, roll);

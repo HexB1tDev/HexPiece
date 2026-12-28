@@ -59,6 +59,7 @@ public final class CivilianRenderer extends HumanoidMobRenderer<Civilian, Player
         this.m_115326_(new Bust(this));
         this.m_115326_(new SwimWear<>(this));
         this.m_115326_(new BrushLayer<>(this));
+        this.m_115326_(new com.hexhaki.piece.client.jewel.JewelLayer.People<>(this)); // what they were given to wear
         this.m_115326_(new GunArms.Layer(this));
     }
 

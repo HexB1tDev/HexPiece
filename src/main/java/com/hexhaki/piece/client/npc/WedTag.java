@@ -31,7 +31,8 @@ final class WedTag {
         if (who instanceof Wed one && !one.wedTo().isEmpty()) {
             return "\u00a7dMarried to " + one.wedTo();
         }
-        return who instanceof Civilian c && c.trade() == SeaTalk.Trade.DEALER ? "\u00a76\u00a7l" + SeaTalk.Trade.DEALER.title : null;
+        SeaTalk.Trade trade = who instanceof Civilian c ? c.trade() : null;
+        return trade == SeaTalk.Trade.DEALER ? "\u00a76\u00a7l" + SeaTalk.Trade.DEALER.title : trade == SeaTalk.Trade.JEWELER ? "\u00a7b\u00a7l" + trade.title : null;
     }
 
     /** {@code tag} draws one line of a name tag over {@code who}: here the one above their name, if they have one. */

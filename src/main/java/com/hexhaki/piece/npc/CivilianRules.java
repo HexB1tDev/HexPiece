@@ -37,6 +37,8 @@ public final class CivilianRules {
     public static final int REMADE_COUNT = 40;
     /** More people of the trades a village has several of: the men's trades, two of each, then the women's. */
     public static final int TRADES = 165;
+    /** The first of the jewelers, two men and two women after them. */
+    public static final int JEWELERS = 197;
     /** The first look with no trade, and how many there are. */
     public static final int PLAIN = 20;
     public static final int PLAINS = 12;
@@ -82,11 +84,11 @@ public final class CivilianRules {
     private CivilianRules() {
     }
 
-    /** {@code first}, and after them those with no trade of {@link #GIRLS}, {@link #MEN} and {@link #REMADE}, then those of {@link #TRADES}. */
+    /** {@code first}, and after them those with no trade of {@link #GIRLS}, {@link #MEN} and {@link #REMADE}, then those of {@link #TRADES} and the jewelers. */
     private static int[][] looks(int[][] first) {
         int[] his = {0, 0, 1, 1, 2, 2, 3, 3, 5, 5, 6, 6, 8, 8, 4, 4, 7, 7};
         int[] hers = {0, 0, 1, 1, 2, 2, 4, 4, 5, 5, 7, 7, 8, 8};
-        int[][] out = java.util.Arrays.copyOf(first, first.length + 51 + 40 + 40 + his.length + hers.length);
+        int[][] out = java.util.Arrays.copyOf(first, first.length + 51 + 40 + 40 + his.length + hers.length + 4);
         int at = first.length;
         java.util.Arrays.fill(out, at, at += 51, new int[] {12, 1});
         java.util.Arrays.fill(out, at, at += 40, new int[] {12, 0});
@@ -96,6 +98,10 @@ public final class CivilianRules {
         }
         for (int trade : hers) {
             out[at++] = new int[] {trade, 1};
+        }
+        // the jewelers, two men and two women: one to a town
+        for (int female = 0; female < 4; female++) {
+            out[at++] = new int[] {14, female / 2};
         }
         return out;
     }

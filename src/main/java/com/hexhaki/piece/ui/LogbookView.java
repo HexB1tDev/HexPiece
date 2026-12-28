@@ -30,7 +30,7 @@ import java.util.List;
  *   <li>Haki ({@link HakiView}): the three Haki, each with its points and its stages, in chains until its quests are done.</li>
  *   <li>Fruit ({@link FruitView}): the Devil Fruit eaten, each of its moves opened with skill points, and the quick slots.</li>
  *   <li>Quests ({@link QuestsView}): the quests open, in chains or done, each tracked on the HUD from its own row.</li>
- *   <li>Legend ({@link LegendView}): the titles, the auras, the head effects and the Dread.</li>
+ *   <li>Legend ({@link LegendView}): the titles, the auras, the head effects, the jewels and the Dread.</li>
  *   <li>Abilities ({@link AbilitiesPage}): every power that is not the fruit's, and the blades.</li>
  *   <li>Crew ({@link CrewView}).</li>
  *   <li>Family ({@link FamilyView}): where everybody of the player's is, called to them or sent home from here.</li>
@@ -51,7 +51,7 @@ public final class LogbookView {
     public static final int FRUIT = 2;
     /** The quests ({@link QuestsView}). */
     public static final int QUESTS = 3;
-    /** The titles, the auras, the head effects and the Dread ({@link LegendView}). */
+    /** The titles, the auras, the head effects, the jewels and the Dread ({@link LegendView}). */
     public static final int LEGEND = 4;
     /** Every power that is not the fruit's ({@link AbilitiesPage}). */
     public static final int ABILITIES = 5;
@@ -148,9 +148,9 @@ public final class LogbookView {
         public String questPick = "";
         public int questFilter = -1;
         public int questList;
-        /** The Legend page's: the list shown (LegendView.TITLES, AURAS, CRESTS, DREAD) and each one's line picked (-1: what is worn or set). */
+        /** The Legend page's: the list shown (LegendView.TITLES, AURAS, CRESTS, JEWELS, DREAD) and each one's line picked (-1: what is worn or set). */
         public int legendList;
-        public final int[] legendPick = {-1, -1, -1, -1};
+        public final int[] legendPick = {-1, -1, -1, -1, -1};
         /** The Bank page's: which amount is picked (BankView.AMOUNTS; the last: all of it). */
         public int amount = BankView.AMOUNTS.length - 1;
         /** The Map page's: the spot in its middle (NaN: the player's own), blocks to a pixel, the island picked (null: none). */
@@ -589,11 +589,12 @@ public final class LogbookView {
         int bw = badge.isEmpty() ? 0 : c.width(badge) + 7;
         boolean dot = false;
         if (c.width(text) + bw > b[2] - b[0] - 4) {
-            if (c.width(text) <= b[2] - b[0] - 4) {
+            if (c.width(text) <= b[2] - b[0] - 1) {
                 dot = loud && bw > 0; // no room for its count: its word, and a brass dot when points wait
                 bw = 0;
             } else {
                 text = text.substring(0, 1); // no room for its word: its symbol
+                bw = c.width(text) + bw > b[2] - b[0] - 4 ? 0 : bw;
             }
         }
         int x = (b[0] + b[2] - c.width(text) - bw) / 2;

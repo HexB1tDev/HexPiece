@@ -292,9 +292,11 @@ public final class Hearts {
     // ------------------------------------------------------------------------------------------------------ jealousy
 
     static final String CROSS = "HexPieceJealous";
-    /** What they are cross over ("": a flirt with somebody else; {@link #OVER_WISH}: a child they wish for and were refused). */
+    /** What they are cross over ("": a flirt with somebody else; {@link #OVER_WISH}: a child they wish for and were refused;
+     * {@link #OVER_JEWELS}: every jewel they had from the player, borrowed). */
     private static final String CROSS_OVER = "HexPieceCrossOver";
     static final String OVER_WISH = "wish";
+    static final String OVER_JEWELS = "jewels";
 
     /** Whether {@code partner} is still hurt by a flirt with somebody else. */
     static boolean hurt(LivingEntity partner) {
@@ -309,7 +311,8 @@ public final class Hearts {
 
     /** What they say while they are cross ({@code word}: "sulk", or "forgiven" once it is made up): of what they are cross over. */
     static String cross(LivingEntity partner, ServerPlayer player, String word) {
-        return line(partner, player, OVER_WISH.equals(partner.getPersistentData().m_128461_(CROSS_OVER)) ? word + "_wish" : word, 0);
+        String over = partner.getPersistentData().m_128461_(CROSS_OVER);
+        return line(partner, player, OVER_WISH.equals(over) || OVER_JEWELS.equals(over) ? word + "_" + over : word, 0);
     }
 
     /** {@code player} flirted with {@code other}: their partner, near enough to see it, minds. */

@@ -206,6 +206,16 @@ public final class SeaTalkServer {
             AimServer.asked(player, npc, c);
             return;
         }
+        if (choice == SeaTalk.Choice.JEWELS) {
+            AimServer.silent(player);
+            JewelGifts.asked(player, npc, c);
+            return;
+        }
+        if (choice.answer() >= 0 && JewelGifts.talks(player, npc)) {
+            JewelGifts.heard(player, npc, c, choice.answer());
+            return;
+        }
+        JewelGifts.silent(player);
         if (choice.answer() >= 0 && AimServer.talks(player, npc)) {
             AimServer.heard(player, npc, c, choice.answer());
             return;
@@ -535,7 +545,8 @@ public final class SeaTalkServer {
         String[] labels = new String[choices.length];
         for (int i = 0; i < choices.length; i++) {
             choices[i] = page.choices().get(i).ordinal();
-            labels[i] = page.choices().get(i) == SeaTalk.Choice.GUN ? AimServer.label(npc) : page.label(i).equals(page.choices().get(i).text()) ? "" : page.label(i);
+            labels[i] = page.choices().get(i) == SeaTalk.Choice.GUN ? AimServer.label(npc)
+                : page.label(i).equals(page.choices().get(i).text()) ? "" : page.label(i);
         }
         int look = npc instanceof SeaFighter fighter ? fighter.look() : npc instanceof Civilian civilian ? civilian.look()
             : npc instanceof Child child ? child.look() : 0;
@@ -670,8 +681,11 @@ public final class SeaTalkServer {
         if (held.m_41619_()) {
             return false;
         }
+        if (JewelGifts.given(player, npc)) {
+            return true; // one to wear: theirs to keep on
+        }
         String id = String.valueOf(net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(held.m_41720_()));
-        String kind = held.m_41614_() ? "meal" : held.m_204117_(FLOWERS) ? "flowers" : JEWELS.contains(id) ? "jewel" : null;
+        String kind = held.m_41614_() ? "meal" : held.m_204117_(FLOWERS) ? "flowers" : JEWELS.contains(id) || held.m_41720_() instanceof com.hexhaki.piece.jewel.JewelItem ? "jewel" : null;
         if (kind == null) {
             return false;
         }

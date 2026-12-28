@@ -61,7 +61,12 @@ public final class Bubbles {
         if (age > s.ticks()) {
             return;
         }
+        // (over a crown, and not across it)
+        boolean crowned = entity instanceof com.hexhaki.piece.npc.Bathes one && com.hexhaki.piece.jewel.Wear.at(one.jewels(), com.hexhaki.piece.jewel.Wear.HEAD) != null;
+        pose.m_85836_();
+        pose.m_85837_(0.0, crowned ? 0.42 : 0.0, 0.0);
         BubbleDraw.draw(entity, s.text(), age, s.ticks(), partial, pose, buffers, light);
+        pose.m_85849_();
     }
 
     /** The same, its point at {@code at} in the world, {@code size} times as big (one drawn elsewhere than by its renderer; {@code pose}: the camera's). */

@@ -175,6 +175,11 @@ final class People {
                 // the game's two lamps, on whichever side of the face is seen
                 double[] v = sub(p[0], this.eye);
                 double side = n[0] * v[0] + n[1] * v[1] + n[2] * v[2] > 0 ? -1 : 1;
+                if ((tint & com.hexhaki.piece.jewel.JewelMesh.SOFT) != 0) { // (a hanging pearl's faces look half upwards)
+                    n = new double[] {n[0] * side / l, n[1] * side / l + com.hexhaki.piece.jewel.JewelMesh.UP, n[2] * side / l};
+                    l = Math.sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
+                    side = 1;
+                }
                 double[] one = this.lamps[0];
                 double[] two = this.lamps[1];
                 double a = Math.max(0, side * (n[0] * one[0] + n[1] * one[1] + n[2] * one[2]) / l);

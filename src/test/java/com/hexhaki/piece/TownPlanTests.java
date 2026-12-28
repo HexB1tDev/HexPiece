@@ -346,7 +346,7 @@ public final class TownPlanTests {
                 wrong.add(who + "nobody gets to the " + o.trade() + " of the " + o.at() + " at " + o.x() + " " + o.y() + " " + o.z());
             }
         }
-        for (SeaTalk.Trade t : new SeaTalk.Trade[] {SeaTalk.Trade.MAYOR, SeaTalk.Trade.NOBLE, SeaTalk.Trade.INNKEEPER, SeaTalk.Trade.COOK, SeaTalk.Trade.DOCTOR, SeaTalk.Trade.DEALER}) {
+        for (SeaTalk.Trade t : new SeaTalk.Trade[] {SeaTalk.Trade.MAYOR, SeaTalk.Trade.NOBLE, SeaTalk.Trade.INNKEEPER, SeaTalk.Trade.COOK, SeaTalk.Trade.DOCTOR, SeaTalk.Trade.DEALER, SeaTalk.Trade.JEWELER}) {
             if (many.getOrDefault(t, 0) != 1) {
                 wrong.add(who + many.getOrDefault(t, 0) + " of the trade " + t);
             }

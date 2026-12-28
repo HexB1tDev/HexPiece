@@ -49,6 +49,8 @@ public class Civilian extends PathfinderMob implements Wed, Bathes {
     static final EntityDataAccessor<Integer> GESTURE_START = SynchedEntityData.m_135353_(Civilian.class, EntityDataSerializers.f_135028_);
     /** The swimwear it has on ({@link Swim#outfit}), 0: its own clothes. */
     static final EntityDataAccessor<Integer> SWIMWEAR = SynchedEntityData.m_135353_(Civilian.class, EntityDataSerializers.f_135028_);
+    /** The jewels it wears (jewel/Wear.pack). */
+    static final EntityDataAccessor<Integer> JEWELS = SynchedEntityData.m_135353_(Civilian.class, EntityDataSerializers.f_135028_);
     /** A gun of its own (its kind + 1, 0: none) with what is wrong with how it stands over it (aim/Lesson.Fault's bits from the 8th on). */
     static final EntityDataAccessor<Integer> GUN = SynchedEntityData.m_135353_(Civilian.class, EntityDataSerializers.f_135028_);
     /** What it does with it (aim/Holding), and when it last fired it (game ticks mod 2^30, -1: never). */
@@ -98,6 +100,7 @@ public class Civilian extends PathfinderMob implements Wed, Bathes {
         this.f_19804_.m_135372_(GESTURE, 0);
         this.f_19804_.m_135372_(GESTURE_START, 0);
         this.f_19804_.m_135372_(SWIMWEAR, 0);
+        this.f_19804_.m_135372_(JEWELS, 0);
         this.f_19804_.m_135372_(GUN, 0);
         this.f_19804_.m_135372_(HELD, com.hexhaki.piece.aim.Holding.AWAY);
         this.f_19804_.m_135372_(SHOT, -1);
@@ -160,6 +163,16 @@ public class Civilian extends PathfinderMob implements Wed, Bathes {
     @Override
     public void swimwear(int outfit) {
         this.f_19804_.m_135381_(SWIMWEAR, outfit);
+    }
+
+    @Override
+    public int jewels() {
+        return this.f_19804_.m_135370_(JEWELS);
+    }
+
+    @Override
+    public void jewels(int packed) {
+        this.f_19804_.m_135381_(JEWELS, packed);
     }
 
     /** In a kiss or a hug it is not pushed, and pushes no one: the two stand closer than bodies do. */
@@ -256,13 +269,14 @@ public class Civilian extends PathfinderMob implements Wed, Bathes {
         return this.f_19804_.m_135370_(WED);
     }
 
-    /** Married, the name tag has the name alone, the player's over it; their trade is given up ({@link #plain}). A dealer's has it alone too. */
+    /** Married, the name tag has the name alone, the player's over it; their trade is given up ({@link #plain}). A dealer's and a jeweler's have it alone too. */
     @Override
     public void wed(String player) {
         this.f_19804_.m_135381_(WED, player);
-        boolean dealer = this.trade() == SeaTalk.Trade.DEALER;
+        boolean dealer = this.trade() == SeaTalk.Trade.DEALER || this.trade() == SeaTalk.Trade.JEWELER;
         this.m_6593_(Component.m_237113_(player.isEmpty() && !dealer ? this.title() : SeaNames.given(this.seed(), this.female())));
-        this.m_20340_(dealer); // seen across the square, his title over it (client/npc/WedTag)
+        this.m_20340_(dealer); // seen across the square, the title over it (client/npc/WedTag)
+        com.hexhaki.piece.server.JewelGifts.restored(this);
     }
 
     /** Whether it has no trade: born without one, given up, or married; it goes in clothes of its own then. */
@@ -547,6 +561,7 @@ public class Civilian extends PathfinderMob implements Wed, Bathes {
         }
         com.hexhaki.piece.server.SunServer.watch(this, now);
         com.hexhaki.piece.server.Bedtime.watch(this, now);
+        com.hexhaki.piece.server.JewelGifts.watch(this, now);
         if (com.hexhaki.piece.server.Homefront.goes(this, level, now)) {
             this.talkWith = null; // on its way home, as fast as it can
             this.marvels = null;

@@ -84,7 +84,7 @@ public final class StandShots {
                 }
                 t[i] = new double[] {uv[i * 2], uv[i * 2 + 1]};
             }
-            to.quad(p, skin == null ? null : t, skin, skin == null ? 0xFF5A6E : tint, skin != null);
+            to.quad(p, skin == null ? null : t, skin, skin == null && tint == 0xFFFFFF ? 0xFF5A6E : tint, skin != null);
         };
     }
 
@@ -406,6 +406,7 @@ public final class StandShots {
             CosyBody.arms(c, body, g, skin);
             CosyStand.legs(c, legs, body, g, skin);
             CosyBody.head(c, body, skin);
+            jewels(to, c, body, g);
         }
         if (c[CosyScene.SHUT] > 0.5 || Blinks.shut(her.seed, (float) time)) {
             CosyBody.head(c, CosyScene.HEAD, sink(to, People.image(file + "_closed.png")));
@@ -413,6 +414,19 @@ public final class StandShots {
         to.alpha = 0.42 * c[CosyScene.BLUSH];
         CosyBody.blush(c, CosyScene.HEAD, PeopleShots.cheeks(look), sink(to, null));
         to.alpha = 1.0;
+    }
+
+    /** What both wear (-Djewels=ruby_crown,pearl_earrings...). */
+    private static void jewels(People.Canvas to, double[] c, int body, CosyBody.Figure f) {
+        com.hexhaki.piece.jewel.Jewel[] on = new com.hexhaki.piece.jewel.Jewel[com.hexhaki.piece.jewel.Wear.PLACES];
+        for (String name : System.getProperty("jewels", "").split(",")) {
+            if (!name.isEmpty()) {
+                com.hexhaki.piece.jewel.Jewel j = com.hexhaki.piece.jewel.Jewel.valueOf(name.toUpperCase(java.util.Locale.ROOT));
+                int at = com.hexhaki.piece.jewel.Wear.of(j).ordinal();
+                on[on[at] == null ? at : at + 1] = j;
+            }
+        }
+        com.hexhaki.piece.cosy.CosyJewels.draw(com.hexhaki.piece.jewel.Wear.pack(on), 0, c, body, f, (rgb, at, nx, ny, nz) -> sink(to, null, rgb).quad(at, new double[8], nx, ny, nz));
     }
 
     /** A moment of a dance: {@code dance:beats:MOVE:age:end:turn:YAW/PITCH}, the two of them turned by {@code turn} degrees. */
@@ -566,6 +580,7 @@ public final class StandShots {
         CosyBody.arms(c, CosyScene.HEAD, f, skin);
         CosyStand.legs(c, legs, CosyScene.HEAD, f, skin);
         CosyBody.head(c, CosyScene.HEAD, skin);
+        jewels(to, c, CosyScene.HEAD, f);
         if (outfit != 0) {
             CosyLimb.Sink suit = sink(to, People.image(People.SKINS + "swim_" + com.hexhaki.piece.npc.Swim.sheet(outfit) + ".png"), com.hexhaki.piece.npc.Swim.colour(outfit));
             CosyBody.torso(c, CosyScene.HEAD, f, suit);

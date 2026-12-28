@@ -27,8 +27,8 @@ import java.util.Random;
  *
  * <p>Goods that can be made of other goods (a golden apple) are worth less than the cheapest way to make them, so buying the one to sell
  * the other never pays. Dishes a town only buys, for less than any cook sells them: cooking pays as work does, a few lots a day
- * (MarketTests holds all of it). Jewelry (jewel/Jewel) is bought by merchants alone, whoever brings it: they pay for it by a note on the bank, and
- * the more of one piece a town has had, the less it gives for the next.
+ * (MarketTests holds all of it). Jewelry (jewel/Jewel) is bought by a town's jeweler at the best price and by merchants for less, whoever brings it: it is paid for
+ * by a note on the bank, and the more of one piece a town has had, the less it gives for the next.
  */
 public final class Goods {
     /** A kind of goods: the word on its tab. */
@@ -61,6 +61,8 @@ public final class Goods {
     /** Against a cook's or a merchant ship's price for the same: what a town reckons a catch and a dish at. */
     static final double CATCH_WORTH = 0.5;
     static final double DISH_WORTH = 0.55;
+    /** What a merchant pays for a jewel, against a jeweler. */
+    static final double MERCHANT = 0.85;
 
     private static final Map<String, Good> ALL = new LinkedHashMap<>();
     private static final List<Good> HARVEST = new ArrayList<>();
@@ -157,8 +159,14 @@ public final class Goods {
             case DOCKHAND -> List.of(Kind.YARD);
             case DOCTOR -> List.of(Kind.CURES);
             case INNKEEPER -> List.of(Kind.MEALS);
+            case JEWELER -> List.of(Kind.JEWELS);
             default -> List.of();
         };
+    }
+
+    /** What {@code trade} pays of what {@code g} fetches: a jeweler all of a jewel's price, a merchant, who sells it on to one, less. */
+    public static double share(SeaTalk.Trade trade, Good g) {
+        return g.kind() == Kind.JEWELS && trade != SeaTalk.Trade.JEWELER ? MERCHANT : 1.0;
     }
 
     /**

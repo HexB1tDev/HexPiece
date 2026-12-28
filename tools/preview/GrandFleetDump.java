@@ -15,6 +15,10 @@ import com.hexhaki.piece.armor.ClothGeo;
 import com.hexhaki.piece.armor.GrandFleet;
 import com.hexhaki.piece.armor.MantleDrive;
 import com.hexhaki.piece.fleet.MiniJson;
+import com.hexhaki.piece.jewel.Jewel;
+import com.hexhaki.piece.jewel.Wear;
+import com.hexhaki.piece.jewel.Worn;
+import com.hexhaki.piece.jewel.WornArt;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -26,6 +30,7 @@ import java.util.Map;
  * Prints, in model pixels (y down from the top of the body, the front toward -z):
  *   "C frame slot x y z u v x y z u v x y z u v nx ny nz"   a triangle of clothes,
  *   "F frame part x y z x y z x y z nx ny nz"              a triangle of skin (part 0 torso, 1 head, 2-5 limbs, 6 bust),
+ *   "J frame colour x y z x y z x y z nx ny nz"            a triangle of the jewels worn ("jewels": their names),
  *   "M frame pitch walk clearance"                         the mantle's pitch and its two terms.
  */
 public final class GrandFleetDump {
@@ -76,11 +81,47 @@ public final class GrandFleetDump {
                     }
                 }
             }
+            if (frame.get("jewels") instanceof List<?> jewels) {
+                jewels(f, pose, pj, jewels, chest);
+            }
             if (!Boolean.FALSE.equals(frame.get("figure"))) {
                 figure(f, pose, pj, !chest);
             }
         }
         System.out.print(OUT);
+    }
+
+    /** The jewels named, worn on that pose by the game's own code (jewel/Worn): "J frame colour x y z x y z x y z nx ny nz" a triangle. */
+    static void jewels(int frame, ClothDrape.Pose pose, Map<String, Object> pj, List<?> names, boolean cloth) {
+        Jewel[] worn = new Jewel[Wear.PLACES];
+        String[] on = new String[Wear.PLACES];
+        java.util.Arrays.fill(on, "");
+        for (Object name : names) {
+            Jewel jewel = Jewel.valueOf(((String) name).toUpperCase(java.util.Locale.ROOT));
+            Wear place = Wear.goes(jewel, on);
+            worn[place.ordinal()] = jewel;
+            on[place.ordinal()] = jewel.name();
+        }
+        WornArt.Chest chest = new WornArt.Chest(cloth ? Worn.CLOTH : WornArt.Chest.SHIRT.over(), pose.female ? pose.full : 0.0, pose.bounce, pose.aside, pose.swell);
+        Worn.lay(Wear.pack(worn), 0, pose, head(pj), 0.0, chest, new double[] {0, 1, 0}, (at, nx, ny, nz, rgb) -> {
+            for (int k = 1; k < 3; k++) {
+                OUT.append("J ").append(frame).append(' ').append(rgb);
+                for (int i : new int[] {0, k, k + 1}) {
+                    OUT.append(' ').append(at[i * 3]).append(' ').append(at[i * 3 + 1]).append(' ').append(at[i * 3 + 2]);
+                }
+                OUT.append(' ').append(nx).append(' ').append(ny).append(' ').append(nz).append('\n');
+            }
+        });
+    }
+
+    static float[] head(Map<String, Object> pj) {
+        float[] head = {0, 0, 0, 0, 0, 0, 1, 1, 1};
+        if (pj.get("head") instanceof List<?> l) {
+            for (int i = 0; i < l.size() && i < 9; i++) {
+                head[i] = ((Number) l.get(i)).floatValue();
+            }
+        }
+        return head;
     }
 
     static double num(Object o) {
@@ -112,6 +153,8 @@ public final class GrandFleetDump {
         }
         pose.female = Boolean.TRUE.equals(pj.get("female"));
         pose.bounce = (float) num(pj.get("bounce"));
+        pose.aside = (float) num(pj.get("aside"));
+        pose.full = FemaleBody.PLAYER;
         pose.swell = (float) num(pj.get("swell"));
         pose.curves = pose.female ? 1.0F - pose.swell : 0.0F;
         if (pose.female) {
@@ -154,12 +197,7 @@ public final class GrandFleetDump {
         box(frame, 4, ClothGeo.RIGHT_LEG, pose, -2, 0, -2, 2, 12, 2, 6.0F);
         box(frame, 5, ClothGeo.LEFT_LEG, pose, -2, 0, -2, 2, 12, 2, 6.0F);
         // the head: on its pivot, turned, carried by the body's bend
-        float[] head = {0, 0, 0, 0, 0, 0, 1, 1, 1};
-        if (pj.get("head") instanceof List<?> l) {
-            for (int i = 0; i < l.size() && i < 9; i++) {
-                head[i] = ((Number) l.get(i)).floatValue();
-            }
-        }
+        float[] head = head(pj);
         float[][] c = corners(-4, -8, -4, 4, 0, 4);
         for (float[] p : c) {
             placeHead(p, head, pose);
@@ -167,7 +205,7 @@ public final class GrandFleetDump {
         faces(frame, 1, c);
         if (bust && pose.female) {
             // FemaleFigure.bust's rounded wedge on the torso
-            for (float[][] q : FemaleBody.bustFaces(pose.bounce, 0.0F, 1.0F, 0.0F)) {
+            for (float[][] q : FemaleBody.bustFaces(pose.bounce, pose.aside, pose.full, 0.0F)) {
                 for (int i = 0; i < 4; i++) {
                     ClothDrape.carry(q[i], ClothGeo.BODY, pose);
                 }

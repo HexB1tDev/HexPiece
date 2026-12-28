@@ -525,6 +525,7 @@ public final class CarryFx {
             CosyBody.head(c, CosyScene.HEAD, INK.on(buffers, type, 0xFFFFFF));
             buffers.m_109912_(type);
         }
+        DuoFx.jewels(INK, npc, c, figure, buffers);
         mine(run, buffers, player, own);
         if (c[CosyScene.BLUSH] > 0.02) {
             type = RenderType.m_110473_(WHITE);
@@ -540,9 +541,10 @@ public final class CarryFx {
         if (own && player instanceof AbstractClientPlayer mine) {
             boolean woman = PieceClient.gender(mine.m_19879_()).female();
             RenderType type = RenderType.m_110458_(mine.m_108560_());
-            CosyBody.arms(run.c, CosyScene.ME, new CosyBody.Figure(1.0, 1.0, 0.0, 0.0, woman || mine.m_108564_().equals("slim")),
-                INK.on(buffers, type, 0xFFFFFF));
+            CosyBody.Figure figure = new CosyBody.Figure(1.0, 1.0, 0.0, 0.0, woman || mine.m_108564_().equals("slim"));
+            CosyBody.arms(run.c, CosyScene.ME, figure, INK.on(buffers, type, 0xFFFFFF));
             buffers.m_109912_(type);
+            DuoFx.jewels(INK, mine, run.c, figure, true, buffers);
         }
     }
 

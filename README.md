@@ -388,6 +388,8 @@ heading, every other ability gained (a held blade's moves, a katana's WiFi Haki,
   - **Head effects**, twenty of them, worn round the head: Burning Flames, Scorching Flames, Nebula, a fishbowl with a tenant, a small
     storm. They lean, stream back and swing with every step, turn and fall. Seven are found by luck, on great foes and in buried
     treasure, likelier with every miss; the others are won by quests.
+  - **Jewels**, 37 of the 64 pieces of jewelry, worn on the head, the ears, the neck, the wrist and a ring on each hand, for everyone to see. Use a piece
+    to put it on, or pick it here from what the inventory holds. A piece worn is out of the inventory, and falls with its wearer on death.
   - The **Dread**, the seven great foes again, stronger and worth more. Beating each of them once opens Dread I. Pick a Dread in the
     list and press Set, and the next great foe comes that strong; beating three different ones at one Dread opens the next, up to Dread V.
     Each step pays more Hexes, more experience and a better chance of a head effect, and it can be turned off at any time.
@@ -435,7 +437,7 @@ in them, and a townsperson saved from a fight says thank you with a few.
   in the middle of a fight.
 - **Drop a pouch** puts any amount on the ground, to hand to a friend.
 - Cooks and the merchant fleet sell for Hexes.
-- **Trade.** Merchants, farmers, fishers, dockhands and doctors buy and sell; talk to one and choose **Let's trade**. Innkeepers buy
+- **Trade.** Merchants, farmers, fishers, dockhands and doctors buy and sell, and jewelers buy; talk to one and choose **Let's trade**. Innkeepers buy
   cooked dishes. Every island has its own market: some goods are made there and cheap, others are wanted there and dear. Each lot sold
   makes the next one cheaper, and a town has only so much coin a day, so the money is in sailing goods to where they are wanted.
 - The **Devil Fruit Dealer** of every town, his title in gold over his name, buys any Devil Fruit, as many as he is brought: about
@@ -443,10 +445,10 @@ in them, and a townsperson saved from a fight says thank you with a few.
   own for every fruit, up to a fifth under or over that, so the next island may pay more. Every fruit he buys goes back to the world, to be
   found again.
 - **Nobles** buy one treasure a day for up to 30% over its worth, by their own taste: a Devil Fruit, or a legendary or mythical piece of jewelry.
-- **Jewelry** is sold to merchants and traveling merchants, under **Jewels**: 260 to 520 Hexes for a common piece, 900 to 2,200 uncommon, 3,200 to 7,500
+- **Jewelry** is sold to a town's **jeweler**, who buys nothing else, or for 15% less to merchants and traveling merchants, under **Jewels**. A jeweler pays 260 to 520 Hexes for a common piece, 900 to 2,200 uncommon, 3,200 to 7,500
   rare, 13,000 to 32,000 legendary and 70,000 to 130,000 mythical, all by what is in fashion on that island. They pay by a note on the bank, however little
   the town has left to spend that day, and less for the next of the same piece.
-- Every town has a **mayor**, a noble, a Devil Fruit Dealer and its own tradespeople. They keep near their homes, and one who is lost is followed by another a
+- Every town has a **mayor**, a noble, a Devil Fruit Dealer, a jeweler and its own tradespeople. They keep near their homes, and one who is lost is followed by another a
   day later.
 - Townspeople live in towns and are met nowhere else. The one exception is the **traveling merchant**, in a road cloak with a pack on the
   back, who crosses the islands by day, about once a day, and trades on the spot like any merchant.
@@ -671,6 +673,9 @@ Ships are never sold: they are built. Each part is made at a crafting table, and
 - Your partner has a heart of their own. They say sweet things out of nowhere, come over and lean in for a kiss (right click them to take it), and bring you a gift every
   ten days you are together. **Flirt with someone else in front of them** and there are no more kisses until you make up: say you love them,
   or bring a gift.
+- **Give them jewelry.** Your partner gasps, puts it on, shows it off and comes for a hug or a kiss. They wear it with anything, swimwear included, and
+  take it off for the night. **"About what you're wearing..."** in the talk asks them to wear jewels more often, less often or however they like, or to
+  lend you all of them, which hurts until you make up. One piece a day they give back gladly.
 - When their trust is high enough, **ask them to marry you**. A townsperson who marries gives up their trade and wears clothes of their own
   again, and someone new takes over their place in town.
 - **Every loving moment is heard**, softly: kisses, hugs, whispers, giggles, a heartbeat held close, and a whole lullaby hummed in bed. Babies coo.

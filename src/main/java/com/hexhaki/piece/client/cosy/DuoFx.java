@@ -18,6 +18,7 @@ import com.hexhaki.piece.client.family.FamilyClient;
 import com.hexhaki.piece.client.npc.CosyLook;
 import com.hexhaki.piece.client.ui.GuiCanvas;
 import com.hexhaki.piece.cosy.CosyBody;
+import com.hexhaki.piece.cosy.CosyJewels;
 import com.hexhaki.piece.cosy.CosyScene;
 import com.hexhaki.piece.cosy.CosyStand;
 import com.hexhaki.piece.cosy.DuoProps;
@@ -628,9 +629,11 @@ public final class DuoFx {
         partner(INK, npc, run.c, run.legs, run.game.seed, clock % 100_000 + partial, buffers);
         boolean woman = PieceClient.gender(player.m_19879_()).female();
         RenderType type = RenderType.m_110458_(player.m_108560_());
-        body(run.c, run.legs, CosyScene.ME, new CosyBody.Figure(1.0, woman ? 1.08 : 1.0, woman ? 1.0 : 0.0, woman ? FamilyClient.swell(player.m_20148_()) : 0.0,
-            woman || player.m_108564_().equals("slim")), INK.on(buffers, type, 0xFFFFFF));
+        CosyBody.Figure mine = new CosyBody.Figure(1.0, woman ? 1.08 : 1.0, woman ? 1.0 : 0.0, woman ? FamilyClient.swell(player.m_20148_()) : 0.0,
+            woman || player.m_108564_().equals("slim"));
+        body(run.c, run.legs, CosyScene.ME, mine, INK.on(buffers, type, 0xFFFFFF));
         buffers.m_109912_(type);
+        jewels(INK, player, run.c, mine, false, buffers);
         type = RenderType.m_110458_(WHITE);
         INK.on(buffers, type, 0xFFFFFF);
         DuoProps.draw(run.game, partial, run.c, paint(INK));
@@ -663,6 +666,29 @@ public final class DuoFx {
             CosyBody.head(c, CosyScene.HEAD, ink.on(buffers, type, 0xFFFFFF));
             buffers.m_109912_(type);
         }
+        jewels(ink, npc, c, figure, buffers);
+    }
+
+    /** What the partner {@code npc} wears, on them as {@code figure}. */
+    static void jewels(SceneInk ink, LivingEntity npc, double[] c, CosyBody.Figure figure, MultiBufferSource.BufferSource buffers) {
+        if (npc instanceof com.hexhaki.piece.npc.Bathes one) {
+            jewels(ink, one.jewels(), 0, c, CosyScene.HEAD, figure, buffers);
+        }
+    }
+
+    /** What {@code player} wears; {@code own}: through their own eyes, where only the arms are. */
+    static void jewels(SceneInk ink, AbstractClientPlayer player, double[] c, CosyBody.Figure figure, boolean own, MultiBufferSource.BufferSource buffers) {
+        jewels(ink, com.hexhaki.piece.client.jewel.JewelLayer.worn(player), own ? CosyJewels.OWN : 0, c, CosyScene.ME, figure, buffers);
+    }
+
+    private static void jewels(SceneInk ink, int worn, int but, double[] c, int body, CosyBody.Figure figure, MultiBufferSource.BufferSource buffers) {
+        if (worn == 0) {
+            return;
+        }
+        RenderType type = RenderType.m_110458_(WHITE);
+        ink.on(buffers, type, 0xFFFFFF);
+        CosyJewels.draw(worn, but, c, body, figure, paint(ink));
+        buffers.m_109912_(type);
     }
 
     /** What {@code npc} has on for the water, over the skin just drawn as {@code figure}; nothing in clothes of their own. */

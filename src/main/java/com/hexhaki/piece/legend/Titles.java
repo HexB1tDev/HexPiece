@@ -68,8 +68,18 @@ public final class Titles {
     private Titles() {
     }
 
-    /** All of them, the greatest first. */
+    /** All of them, the greatest first: made once, the quests never change. */
+    private static List<Title> all;
+
     public static List<Title> all() {
+        List<Title> made = all;
+        if (made == null) {
+            all = made = List.copyOf(sorted());
+        }
+        return made;
+    }
+
+    private static List<Title> sorted() {
         List<Title> out = new ArrayList<>();
         for (QuestDef q : QuestBook.all()) {
             if (!q.reward().title().isEmpty()) {

@@ -18,6 +18,7 @@ tools/anim.py as PlayerAnimator plays it; parts it does not key stay at rest).
 Usage: python3 tools/grand_fleet_view.py OUT.png --outfits=loguetown_officer,marine_recruit --fits=steve,alex --female=0,1
        --poses=stand,walk,clip:style_six_powers_rankyaku@12 [--views=front,three,side,threeback,back] [--slots=chest,legs,feet]
        [--size=220x300] [--scale=125] [--classes=DIR]   (DIR: the game's compiled classes, default build/classes)
+       [--jewels=ruby_crown,sun_medallion,...] (worn over it all; --outfits=none: nothing but them) [--bounce=1.0] (a woman's chest off its rest)
        [--skin=a.png,b.png] (the heads textured with these player skins, one per case in turn) [--bare] (transparent, no labels)
 """
 import json
@@ -145,6 +146,7 @@ def dump(frames, classes):
     cloth = {i: [] for i in range(len(frames))}
     skin = {i: [] for i in range(len(frames))}
     mantle = {}
+    dump.jewels = {i: [] for i in range(len(frames))}
     for line in out.splitlines():
         t = line.split()
         if t[0] == "C":
@@ -153,6 +155,10 @@ def dump(frames, classes):
         elif t[0] == "F":
             v = list(map(float, t[3:]))
             skin[int(t[1])].append((int(t[2]), np.array(v[0:9]).reshape(3, 3), np.array(v[9:12])))
+        elif t[0] == "J":
+            v = list(map(float, t[3:]))
+            c = int(t[2])
+            dump.jewels[int(t[1])].append(((c >> 16 & 255, c >> 8 & 255, c & 255), np.array(v[0:9]).reshape(3, 3), np.array(v[9:12])))
         elif t[0] == "M":
             mantle[int(t[1])] = tuple(map(float, t[2:5]))
     return cloth, skin, mantle
@@ -231,7 +237,7 @@ def head_uv(pts, lo, hi, layer):
     return np.stack([(u0 + s * 8) / 64.0, (v0 + t * 8) / 64.0], axis=1)
 
 
-def draw(canvas, cam, to_e, cloth, skin, tex, skin_only=False, face=None):
+def draw(canvas, cam, to_e, cloth, skin, tex, skin_only=False, face=None, jewels=()):
     """face: a player skin (RGBA floats) to texture the head with, its hat layer over it; the head is left flat without one."""
     rot = to_e[:3, :3]
 
@@ -255,6 +261,9 @@ def draw(canvas, cam, to_e, cloth, skin, tex, skin_only=False, face=None):
             continue
         e = np.c_[pts, np.ones(3)] @ to_e.T
         canvas.tri(cam.project(e[:, :3]), SKIN.get(part, (200, 160, 130)), shade=shade_of(n))
+    for colour, pts, n in jewels:
+        e = np.c_[pts, np.ones(3)] @ to_e.T
+        canvas.tri(cam.project(e[:, :3]), colour, shade=shade_of(n))
     if skin_only:
         return
     for slot, verts, n in cloth:
@@ -287,8 +296,10 @@ def main():
     for outfit, fit, female, pose in cases:
         p, whole = pose_of(pose, fit == "alex")
         p["female"] = female
-        p["bounce"] = 0.0
-        frames.append({"outfit": outfit, "fit": fit, "slots": slots, "pose": p})
+        p["bounce"] = float(args.get("bounce", "0"))
+        p["aside"] = float(args.get("aside", "0"))
+        p["swell"] = float(args.get("swell", "0"))
+        frames.append({"outfit": outfit, "fit": fit, "slots": slots, "pose": p, "jewels": args["jewels"].split(",") if "jewels" in args else []})
         wholes.append(whole)
     cloth, skin, mantle = dump(frames, classes)
     res = resources()
@@ -297,11 +308,11 @@ def main():
     img = Image.new("RGBA" if bare else "RGB", (w * len(views), h * len(cases)), (0, 0, 0, 0) if bare else (246, 244, 238))
     for r, (outfit, fit, female, pose) in enumerate(cases):
         to_e = rig.body_to_entity(wholes[r])
-        tex = texture(outfit, fit, res)
+        tex = texture(outfit, fit, res) if outfit != "none" else None
         for c, view in enumerate(views):
             cam = sv.Camera(VIEWS[view], pitch, scale, w / 2, h * 0.93)
             cv = Canvas(w, h)
-            draw(cv, cam, to_e, cloth[r], skin[r], tex, face=skins[r % len(skins)] if skins else None)
+            draw(cv, cam, to_e, cloth[r], skin[r], tex, face=skins[r % len(skins)] if skins else None, jewels=dump.jewels[r])
             tile = cv.image()
             if bare:
                 tile = tile.convert("RGBA")

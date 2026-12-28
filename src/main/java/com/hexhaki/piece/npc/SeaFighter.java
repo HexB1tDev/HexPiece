@@ -86,6 +86,8 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
     static final EntityDataAccessor<Integer> GESTURE_START = SynchedEntityData.m_135353_(SeaFighter.class, EntityDataSerializers.f_135028_);
     /** The swimwear it has on ({@link Swim#outfit}), 0: its own clothes. */
     static final EntityDataAccessor<Integer> SWIMWEAR = SynchedEntityData.m_135353_(SeaFighter.class, EntityDataSerializers.f_135028_);
+    /** The jewels it wears (jewel/Wear.pack). */
+    static final EntityDataAccessor<Integer> JEWELS = SynchedEntityData.m_135353_(SeaFighter.class, EntityDataSerializers.f_135028_);
     /** In the ranks (server/LandingServer), as every client sees it: on its own, at attention, or marching in step. */
     static final EntityDataAccessor<Integer> DRILL = SynchedEntityData.m_135353_(SeaFighter.class, EntityDataSerializers.f_135028_);
     public static final int FREE = 0;
@@ -192,6 +194,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
         this.f_19804_.m_135372_(GESTURE, 0);
         this.f_19804_.m_135372_(GESTURE_START, 0);
         this.f_19804_.m_135372_(SWIMWEAR, 0);
+        this.f_19804_.m_135372_(JEWELS, 0);
         this.f_19804_.m_135372_(DRILL, FREE);
     }
 
@@ -317,6 +320,16 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
     @Override
     public void swimwear(int outfit) {
         this.f_19804_.m_135381_(SWIMWEAR, outfit);
+    }
+
+    @Override
+    public int jewels() {
+        return this.f_19804_.m_135370_(JEWELS);
+    }
+
+    @Override
+    public void jewels(int packed) {
+        this.f_19804_.m_135381_(JEWELS, packed);
     }
 
     /** A good look round where it stands, or done with it. */
@@ -510,6 +523,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
             this.leader = sails.m_128461_("Leader");
             this.following = sails.m_128471_("Following") && !this.leader.isEmpty();
         }
+        com.hexhaki.piece.server.JewelGifts.restored(this);
         if (data.m_128441_(SAVED)) {
             CompoundTag saved = data.m_128469_(SAVED);
             FightingStyle style = FightingStyle.byCode(saved.m_128451_("Style"));
@@ -855,6 +869,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
         }
         com.hexhaki.piece.server.SunServer.watch(this, now);
         com.hexhaki.piece.server.Bedtime.watch(this, now);
+        com.hexhaki.piece.server.JewelGifts.watch(this, now);
         if (this.paused(level, now)) {
             return;
         }

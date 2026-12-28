@@ -452,6 +452,11 @@ TRADE = [(30, "8a4a30", "f0caa8", "hazel"), (41, "2f3340", "c58c62", "teal"), (4
          (30, "d08a6a", "f8dac8", "blue"), (41, "4e6a4c", "f0c8a8", "hazel")]
 
 
+# The jewelers past the two men of tools/men.py: which of them, dye, skin, eyes; dressed by tools/npc_skins.py (WEAR).
+FIRST_JEWELER = 199
+JEWELERS = [(35, "4a2230", "f3d0b8", "violet"), (12, "e6c878", "c98f66", "green")]
+
+
 def dyed_cloth(c, dark, bright):
     """A pixel of the clothes: black and dark grey cloth turned to {dark}'s colour, coloured cloth to {bright}'s, white left as it is."""
     r, g, b, a = c
@@ -513,6 +518,9 @@ def of(side, look):
         n, dye, eyes, other, _, _ = REMADE[look - FIRST_REMADE]
         body = Girl(other, rgb(SKIN[other]) if other in SKIN else None)
         return Girl(n, body.tone, eyes, rgb(dye)), rgb(dye)
+    if side == "civilian" and look >= FIRST_JEWELER:
+        n, dye, tone, eyes = JEWELERS[look - FIRST_JEWELER]
+        return Girl(n, rgb(tone), eyes, rgb(dye)), rgb(dye)
     if side == "civilian" and look >= FIRST_TRADE:
         n, dye, tone, eyes = TRADE[look - FIRST_TRADE]
         return Girl(n, rgb(tone), eyes, rgb(dye)), rgb(dye)

@@ -113,8 +113,9 @@ public final class PieceNetwork {
      * 127 (2.0.7): the old world's finds on the chart (S2CFinds 122), the player's own marks (S2CMarks 123, C2SMark 124).
      * 128 (2.0.8): what is written in the vaults (S2CVault 125).
      * 130 (2.2.0): a Buster Call's shells (S2CBuster 126).
-     * 131 (2.2.1): the sea's small finds (S2CFind 127). */
-    private static final String PROTOCOL = "131";
+     * 131 (2.2.1): the sea's small finds (S2CFind 127).
+     * 132 (2.2.4): the jewels worn (S2CProfile.jewels), one more answer in a talk (SeaTalk.Choice.JEWELS), five gestures more. */
+    private static final String PROTOCOL = "132";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;

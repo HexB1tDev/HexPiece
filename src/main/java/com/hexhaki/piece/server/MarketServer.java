@@ -134,11 +134,17 @@ public final class MarketServer {
         if (Goods.kinds(npc.trade()).contains(Goods.Kind.JEWELS)) {
             for (Goods.Good g : Goods.all()) {
                 if (g.kind() == Goods.Kind.JEWELS && Pack.count(player.m_150109_(), g.id()) > 0) {
-                    rows.add(new S2CMarket.Row(g.id(), "", 0, (float) Market.factor(seed, island, g.id(), day), (float) m.over(g.id())));
+                    rows.add(new S2CMarket.Row(g.id(), "", 0, (float) factor(npc, seed, island, g, day), (float) m.over(g.id())));
                 }
             }
         }
-        PieceNetwork.sendTo(player, new S2CMarket(npc.m_19879_(), npc.title(), false, false, purse, m.coin(), "", rows));
+        PieceNetwork.sendTo(player, new S2CMarket(npc.m_19879_(), npc.title(), false, false, purse, m.coin(), npc.trade() == SeaTalk.Trade.JEWELER
+            ? "Nothing that glitters on you? Rings, chains, earrings, crowns: bring me one, I pay better than any merchant." : "", rows));
+    }
+
+    /** What {@code npc} reckons {@code g} at today, against its worth: the island's day, and their own share of it. */
+    private static double factor(Civilian npc, long seed, long island, Goods.Good g, long day) {
+        return Market.factor(seed, island, g.id(), day) * Goods.share(npc.trade(), g);
     }
 
     private static boolean dealer(Civilian npc) {
@@ -237,7 +243,7 @@ public final class MarketServer {
         }
         Market market = market(level, npc);
         // the figures as the screen had them (floats), so both sides reckon the same price
-        double factor = (float) Market.factor(seed, island, g.id(), day);
+        double factor = (float) factor(npc, seed, island, g, day);
         double over = (float) market.over(g.id());
         int slack = 1 + m.price() / 25;
         Item item = Pack.item(g.id());

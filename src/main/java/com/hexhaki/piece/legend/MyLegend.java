@@ -11,7 +11,7 @@
 package com.hexhaki.piece.legend;
 
 /** This client's own legend as the server last told it (network/S2CLegend): how deep its Dread goes, what it has beaten, its
- * auras and head effects. Plain data. */
+ * auras and head effects, and the jewels it wears. Plain data. */
 public final class MyLegend {
     /** The depth chosen, and the deepest open. */
     public static int depth;
@@ -26,6 +26,10 @@ public final class MyLegend {
     /** The head effects open (a bit each), and the one worn ("" none). */
     public static int crests;
     public static String head = "";
+    /** The jewels worn (jewel/Wear.pack), as the profile tells them. */
+    public static int jewels;
+    /** The jewels to wear in the player's own pack, each kind once, the finest first (client/LogbookScreen looks as the page is open). */
+    public static java.util.List<com.hexhaki.piece.jewel.Jewel> pack = java.util.List.of();
 
     private MyLegend() {
     }

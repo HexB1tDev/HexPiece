@@ -224,10 +224,15 @@ public final class CosyLimb {
 
     /** An arm that comes in from out of the view: the hand and the lower arm as long as ever, the upper arm as long as it takes. */
     static void reach(double[] s, double[] h, double[] pole, double px, boolean right, boolean slim, boolean sleeve, Sink to) {
+        limb(s, reached(s, h, pole, px), 1.0, right ? 40 : sleeve ? 48 : 32, right ? sleeve ? 32 : 16 : 48, slim ? 3.0 : 4.0, 2.0,
+            UPPER, px, sleeve, to);
+    }
+
+    /** ... its elbow and its hand ({@link #bend}). */
+    static double[] reached(double[] s, double[] h, double[] pole, double px) {
         double low = LOWER * px * 1.15;
         double far = Math.max(0.05, Math.sqrt((h[0] - s[0]) * (h[0] - s[0]) + (h[1] - s[1]) * (h[1] - s[1]) + (h[2] - s[2]) * (h[2] - s[2])));
-        limb(s, bend(s, h, pole, Math.max(UPPER * px, far * 1.06 - low), low), 1.0, right ? 40 : sleeve ? 48 : 32, right ? sleeve ? 32 : 16 : 48, slim ? 3.0 : 4.0, 2.0,
-            UPPER, px, sleeve, to);
+        return bend(s, h, pole, Math.max(UPPER * px, far * 1.06 - low), low);
     }
 
     /** The leg of a skin, from the hip {@code s} to the sole {@code h}, its knee toward {@code pole}; {@code hips}: how much wider than a player's, {@code tall} blocks to the pixel along it. */

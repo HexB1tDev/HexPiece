@@ -118,6 +118,10 @@ public final class GesturePose {
             bond(p, gesture, t);
             return p;
         }
+        if (gesture.jewel()) {
+            jewel(p, gesture, t);
+            return p;
+        }
         boolean legs = false;
         switch (gesture) {
             case LOOKOUT -> {
@@ -1023,6 +1027,87 @@ public final class GesturePose {
 
     /** 0, eased to 1 over {@code ease} ticks from {@code from}, and back to 0 by {@code to}. */
     /** Danger, with the player beside them (mind/Bond). */
+    /** A jewel put on and shown: the hands are where it goes by server/JewelGifts.SEEN, when it is there. */
+    private static void jewel(float[][] p, Gesture gesture, float t) {
+        switch (gesture) {
+            case WEAR_CROWN -> {
+                // both hands up beside the head, settling it; down and out to the sides as the head turns under it; a curtsy at the end
+                float up = 1.0F - smooth((t - 27.0F) / 9.0F);
+                float settle = hump(t, 13.0F, 27.0F, 3.0F) * (float) Math.sin(t * 0.9);
+                float show = hump(t, 32.0F, 74.0F, 7.0F);
+                float curtsy = hump(t, 74.0F, 98.0F, 8.0F);
+                float turn = show * (float) Math.sin((t - 32.0F) * Math.PI * 2.0 / 42.0);
+                arm(p, RIGHT_ARM, mix(-24.0F - 12.0F * show, -166.0F + 5.0F * settle, up), 0.0F, mix(20.0F + 22.0F * curtsy, 1.5F, up));
+                arm(p, LEFT_ARM, mix(-24.0F - 12.0F * show, -166.0F - 5.0F * settle, up), 0.0F, -mix(20.0F + 22.0F * curtsy, 1.5F, up));
+                p[BODY][YAW] = 20.0F * turn;
+                p[BODY][PITCH] = -13.0F * curtsy;
+                p[BODY][Y] = -0.07F * curtsy + 0.02F * up;
+                p[HEAD][YAW] = 24.0F * turn;
+                p[HEAD][PITCH] = -7.0F * show + 16.0F * curtsy + 5.0F * up;
+                p[RIGHT_LEG][PITCH] = 11.0F * curtsy;
+                p[LEFT_LEG][PITCH] = -25.0F * curtsy;
+            }
+            case WEAR_EARRINGS -> {
+                // a hand up at each ear, the head tipped to it; then let go, one ear shown and the other, so that they swing
+                float up = 1.0F - smooth((t - 26.0F) / 8.0F);
+                float side = hump(t, 34.0F, 78.0F, 6.0F) * (float) Math.sin((t - 34.0F) * Math.PI * 2.0 / 44.0);
+                float shake = hump(t, 76.0F, 90.0F, 4.0F) * (float) Math.sin(t * 1.15);
+                float first = hump(t, 0.0F, 15.0F, 5.0F);
+                arm(p, RIGHT_ARM, mix(14.0F, -136.0F - 6.0F * first, up), 0.0F, mix(24.0F, -4.0F, up));
+                arm(p, LEFT_ARM, mix(14.0F, -136.0F + 6.0F * first, up), 0.0F, -mix(24.0F, -4.0F, up));
+                p[HEAD][YAW] = 38.0F * side + 7.0F * shake;
+                p[HEAD][ROLL] = 9.0F * side + 5.0F * up * (float) Math.sin(t * 0.3);
+                p[HEAD][PITCH] = -5.0F * (1.0F - up);
+                p[BODY][YAW] = 8.0F * side; // (the shoulders go with it: the ear is shown, the neck not strained)
+                p[BODY][ROLL] = 3.0F * side;
+                p[BODY][Y] = 0.03F * Math.abs(shake);
+                p[RIGHT_LEG][PITCH] = 11.0F * Math.max(0.0F, side);
+                p[LEFT_LEG][PITCH] = 11.0F * Math.max(0.0F, -side);
+            }
+            case WEAR_NECKLACE -> {
+                // both hands at the chest, the head bowed over what hangs there; a breath; then the arms open, the chest out, swaying with it
+                float look = 1.0F - smooth((t - 42.0F) / 9.0F);
+                float proud = smooth((t - 44.0F) / 9.0F);
+                float sway = proud * (float) Math.sin((t - 44.0F) * 0.2);
+                float breath = look * (float) Math.sin(t * 0.16);
+                arm(p, RIGHT_ARM, mix(-26.0F, -66.0F + 3.0F * breath, look), -27.0F * look, 30.0F * proud);
+                arm(p, LEFT_ARM, mix(-26.0F, -66.0F + 3.0F * breath, look), 27.0F * look, -30.0F * proud);
+                p[HEAD][PITCH] = 25.0F * look - 9.0F * proud;
+                p[HEAD][ROLL] = 6.0F * breath + 8.0F * sway;
+                p[BODY][PITCH] = 5.0F * proud - 3.0F * look;
+                p[BODY][YAW] = 17.0F * sway;
+                p[BODY][Y] = 0.03F * proud * Math.abs((float) Math.sin((t - 44.0F) * 0.2));
+                p[RIGHT_LEG][PITCH] = 14.0F * Math.max(0.0F, sway);
+                p[LEFT_LEG][PITCH] = 14.0F * Math.max(0.0F, -sway);
+            }
+            default -> {
+                // the hand held out before them, turned one way and the other; up into the light after it; and home to the heart under the other hand
+                boolean right = gesture == Gesture.WEAR_RIGHT;
+                int near = right ? RIGHT_ARM : LEFT_ARM;
+                int far = right ? LEFT_ARM : RIGHT_ARM;
+                float s = right ? 1.0F : -1.0F;
+                float high = hump(t, 36.0F, 60.0F, 8.0F);
+                float home = smooth((t - 62.0F) / 8.0F);
+                float twist = (1.0F - home) * (float) Math.sin(t * 0.26);
+                float sway = home * (float) Math.sin((t - 62.0F) * 0.22);
+                arm(p, near, mix(-80.0F - 52.0F * high, -67.0F, home), s * mix(-5.0F, -29.0F, home), s * 14.0F * twist);
+                arm(p, far, mix(12.0F, -67.0F, home), s * 29.0F * home, s * mix(-9.0F, 0.0F, home));
+                p[HEAD][YAW] = s * 15.0F * (1.0F - home);
+                p[HEAD][PITCH] = mix(17.0F - 41.0F * high, -4.0F, home);
+                p[HEAD][ROLL] = s * 5.0F * twist + 9.0F * sway;
+                p[BODY][YAW] = s * 8.0F * (1.0F - home) + 13.0F * sway;
+                p[BODY][PITCH] = 4.0F * high;
+                p[BODY][ROLL] = 4.0F * sway;
+                p[BODY][Y] = 0.02F * high + 0.02F * home;
+                p[RIGHT_LEG][PITCH] = 13.0F * Math.max(0.0F, sway);
+                p[LEFT_LEG][PITCH] = 13.0F * Math.max(0.0F, -sway);
+            }
+        }
+        for (int part = 0; part < 6; part++) {
+            p[part][WEIGHT] = envelope(gesture, t);
+        }
+    }
+
     private static void bond(float[][] p, Gesture gesture, float t) {
         float in = smooth(Math.max(0.0F, Math.min(1.0F, Math.min(t / 6.0F, (gesture.ticks - t) / 8.0F))));
         float breath = (float) Math.sin(t * 0.21);

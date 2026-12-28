@@ -704,7 +704,8 @@ public final class HoldupServer {
             && !Kin.of(player, c))) {
             SeaTalk.Trade trade = other.trade();
             double off = other.m_20280_(body);
-            if ((trade == SeaTalk.Trade.NOBLE || trade == SeaTalk.Trade.MAYOR || trade == SeaTalk.Trade.MERCHANT || trade == SeaTalk.Trade.DEALER)
+            if ((trade == SeaTalk.Trade.NOBLE || trade == SeaTalk.Trade.MAYOR || trade == SeaTalk.Trade.MERCHANT || trade == SeaTalk.Trade.DEALER
+                || trade == SeaTalk.Trade.JEWELER)
                 && off < best && !robbed(player, other)) {
                 best = off;
                 rich = other;

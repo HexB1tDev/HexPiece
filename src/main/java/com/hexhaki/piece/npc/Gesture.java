@@ -154,7 +154,13 @@ public enum Gesture {
      * Land in sight, called out from the open deck (family/Landfall, fleet/DeckHome): the arm out at it and a hand at the mouth, shouting;
      * then round to the captain, waving them over; and back to it, jabbing at it on their toes.
      */
-    HAIL(172);
+    HAIL(172),
+    /**
+     * A jewel of the player's put on and shown (server/JewelGifts): a crown set down with both hands, the head turned to one side and the other under
+     * it, and a curtsy; earrings hooked in and each ear shown, the head swinging a little; a chain laid about the neck, looked down at with both hands,
+     * then the chest out and the chin up; a hand held out and turned in the light, up to the sky, and drawn in to the heart: the right one, the left one.
+     */
+    WEAR_CROWN(104), WEAR_EARRINGS(92), WEAR_NECKLACE(96), WEAR_RIGHT(96), WEAR_LEFT(96);
 
     /** How long it lasts (ticks). */
     public final int ticks;
@@ -280,6 +286,11 @@ public enum Gesture {
     /** Whether it is one of those in bed, waiting up. */
     public boolean abed() {
         return this.ordinal() >= BED_IN.ordinal() && this.ordinal() <= BED_OUT.ordinal();
+    }
+
+    /** Whether it is one of those for a jewel just given, or looked at again. */
+    public boolean jewel() {
+        return this.ordinal() >= WEAR_CROWN.ordinal() && this.ordinal() <= WEAR_LEFT.ordinal();
     }
 
     /** Whether they are down on a towel or a bed: nothing of the idle kind takes them from it. */

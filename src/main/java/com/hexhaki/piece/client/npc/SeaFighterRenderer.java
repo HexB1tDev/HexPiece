@@ -70,6 +70,7 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
         this.m_115326_(new SwimWear<>(this));
         this.m_115326_(new KatanaLayer(this));
         this.m_115326_(new BrushLayer<>(this));
+        this.m_115326_(new com.hexhaki.piece.client.jewel.JewelLayer.People<>(this)); // what they were given to wear
         this.m_115326_(new SeaGuns.Layer(this)); // a Marine's gun in its hands
         this.m_115326_(new com.hexhaki.piece.client.find.CuffLayer<>(this)); // bound with seastone
         // 2.3.1: what it wears (a Marine's uniform: the owner's armor, drawn by its own model through Forge's armor-model hook)

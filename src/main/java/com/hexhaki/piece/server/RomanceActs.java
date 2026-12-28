@@ -90,6 +90,10 @@ public final class RomanceActs {
         boolean met;
         /** Whether the player's screen has been told that it is over ({@link #end}). */
         boolean told;
+        /** What they play out after what they play now, one after another ({@link #plays}). */
+        java.util.ArrayDeque<Step> then;
+        /** What they say as they stand there and ask, in place of the usual word (null: that). */
+        Runnable says;
 
         Act(UUID player, Kiss kiss, long began) {
             this.player = player;
@@ -149,6 +153,38 @@ public final class RomanceActs {
         ACTS.put(npc.m_19879_(), act);
     }
 
+    /** One of a few things played out in a row: what it does as it begins, and its gesture (null: only that, and the last). */
+    record Step(Gesture gesture, Runnable begins) {
+    }
+
+    /** {@code npc} stands before {@code player} and plays {@code steps} out, one after another; struck, or left alone, it stops there. */
+    static void plays(ServerPlayer player, LivingEntity npc, java.util.List<Step> steps) {
+        long now = npc.m_9236_().m_46467_();
+        Act act = new Act(player.m_20148_(), Kiss.LIPS, now);
+        act.then = new java.util.ArrayDeque<>(steps);
+        ACTS.put(npc.m_19879_(), act);
+        next(npc, act, now);
+    }
+
+    /** The next of {@code act}'s steps: true if there was one and they are at it. */
+    private static boolean next(LivingEntity npc, Act act, long now) {
+        Step step = act.then == null ? null : act.then.poll();
+        if (step == null) {
+            return false;
+        }
+        if (step.gesture() != null) {
+            play(npc, act, step.gesture(), now);
+        }
+        step.begins().run();
+        return step.gesture() != null || ACTS.get(npc.m_19879_()) != act;
+    }
+
+    /** {@code npc} comes to {@code player} with the arms open, or leans in, out of thankfulness: {@code says} is its word for it. */
+    static void thanks(ServerPlayer player, LivingEntity npc, Longing.Ask ask, Runnable says) {
+        asks(player, npc, ask, "");
+        ACTS.get(npc.m_19879_()).says = says;
+    }
+
     /** {@code npc} folds its arms at {@code player} and looks away. */
     static void sulks(ServerPlayer player, LivingEntity npc) {
         long now = npc.m_9236_().m_46467_();
@@ -202,7 +238,12 @@ public final class RomanceActs {
                     act.up = !act.own || !player.m_6144_(); // (asked for, the key may be down already)
                     if (act.ask != null) {
                         gesture(npc, act.ask.waits, now);
-                        LongingServer.asked(player, npc, act.ask, act.word);
+                        if (act.says != null) {
+                            act.says.run();
+                            LongingServer.teach(player, act.ask.name(), "Right click " + act.ask.hint);
+                        } else {
+                            LongingServer.asked(player, npc, act.ask, act.word);
+                        }
                         return true;
                     }
                     gesture(npc, Gesture.KISS, now);
@@ -273,7 +314,10 @@ public final class RomanceActs {
                     if (act.playing == Gesture.PARTED) {
                         say(npc, player, act, age >= 26);
                     }
-                    if (age < act.playing.ticks) {
+                    if (age < act.playing.ticks && (act.then == null || distance <= RomanceRules.GIVE_UP && npc.f_20916_ <= 0)) {
+                        return true;
+                    }
+                    if (age >= act.playing.ticks && next(npc, act, now)) {
                         return true;
                     }
                     if (act.near != null && player.f_20916_ <= 0 && npc.f_20916_ <= 0 && distance <= RomanceRules.AWAY) {
@@ -314,7 +358,7 @@ public final class RomanceActs {
 
     /** Nobody answered it: a word of that, and its arms folded for a moment if it misses the player badly; true while they are. */
     private static boolean minds(LivingEntity npc, ServerPlayer player, Act act, long now) {
-        if (LongingServer.missed(player, npc)) {
+        if (act.says == null && LongingServer.missed(player, npc)) { // (a thank-you left standing minds nothing)
             play(npc, act, Gesture.CROSS, now);
             return true;
         }

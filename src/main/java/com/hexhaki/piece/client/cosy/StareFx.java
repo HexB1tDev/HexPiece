@@ -19,6 +19,7 @@ import com.hexhaki.piece.client.fx.PieceFx;
 import com.hexhaki.piece.client.npc.CosyLook;
 import com.hexhaki.piece.client.ui.GuiCanvas;
 import com.hexhaki.piece.cosy.CosyBody;
+import com.hexhaki.piece.cosy.CosyJewels;
 import com.hexhaki.piece.cosy.CosyScene;
 import com.hexhaki.piece.cosy.CosyStand;
 import com.hexhaki.piece.cosy.DanceView;
@@ -626,6 +627,7 @@ public final class StareFx {
                 CosyBody.head(c, CosyScene.HEAD, INK.on(buffers, type, 0xFFFFFF));
                 buffers.m_109912_(type);
             }
+            DuoFx.jewels(INK, npc, c, hers, buffers);
         }
         boolean woman = PieceClient.gender(player.m_19879_()).female();
         CosyBody.Figure figure = new CosyBody.Figure(1.0, woman ? 1.08 : 1.0, woman ? 1.0 : 0.0, woman ? FamilyClient.swell(player.m_20148_()) : 0.0,
@@ -638,6 +640,17 @@ public final class StareFx {
             body(run, CosyScene.ME, figure, INK);
         }
         buffers.m_109912_(type);
+        if (player == minecraft.f_91074_ && inside()) {
+            int worn = com.hexhaki.piece.client.jewel.JewelLayer.worn(player);
+            if (worn != 0) {
+                type = RenderType.m_110458_(WHITE);
+                INK.on(buffers, type, 0xFFFFFF);
+                CosyJewels.own(worn, c, figure, DuoFx.paint(INK));
+                buffers.m_109912_(type);
+            }
+        } else {
+            DuoFx.jewels(INK, player, c, figure, false, buffers);
+        }
         if (skin != null) {
             type = RenderType.m_110473_(WHITE);
             INK.on(buffers, type, 0xFF5A6E).alpha = 0.42 * c[CosyScene.BLUSH];

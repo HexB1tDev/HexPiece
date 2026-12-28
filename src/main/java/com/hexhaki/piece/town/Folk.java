@@ -70,16 +70,21 @@ public final class Folk {
             case "SHIPWRIGHT" -> List.of(SeaTalk.Trade.SHIPWRIGHT);
             case "WAREHOUSE" -> List.of(SeaTalk.Trade.DOCKHAND);
             case "FARM" -> List.of(SeaTalk.Trade.FARMER);
-            case "STALL" -> List.of(SeaTalk.Trade.DEALER);
-            case "SMITHY" -> List.of(SeaTalk.Trade.TOWNSFOLK);
+            // the first stall is the dealer's, the next the jeweler's; in a town with one stall the jeweler is found before the smithy
+            case "STALL" -> List.of(l == first(plan, what) ? SeaTalk.Trade.DEALER : SeaTalk.Trade.JEWELER);
+            case "SMITHY" -> List.of(SeaTalk.Trade.JEWELER, SeaTalk.Trade.TOWNSFOLK);
             case "HOME" -> List.of(plan.what(l.front(1)[0], l.front(1)[1]) == TownPlan.QUAY ? SeaTalk.Trade.FISHER : SeaTalk.Trade.TOWNSFOLK);
             default -> List.of();
         };
     }
 
+    private static TownPlan.Lot first(TownPlan plan, String what) {
+        return plan.lots.stream().filter(l -> l.what.equals(what)).findFirst().orElse(null);
+    }
+
     private static boolean indoors(SeaTalk.Trade trade, String what) {
         return trade != SeaTalk.Trade.TOWNSFOLK && trade != SeaTalk.Trade.DEALER && trade != SeaTalk.Trade.DOCKHAND && trade != SeaTalk.Trade.FISHER && trade != SeaTalk.Trade.FARMER
-            && trade != SeaTalk.Trade.SHIPWRIGHT;
+            && trade != SeaTalk.Trade.SHIPWRIGHT && trade != SeaTalk.Trade.JEWELER;
     }
 
     /** On the street two or three steps before the door of {@code l}, beside whoever stands there already. */

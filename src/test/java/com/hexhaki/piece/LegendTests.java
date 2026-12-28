@@ -327,7 +327,7 @@ public final class LegendTests {
         LogbookView.Data data = LogbookView.sample(0, false);
         for (int[] size : new int[][] {{427, 240}, {640, 360}, {960, 540}}) {
             LogbookView.Layout l = LogbookView.Layout.of(size[0], size[1]);
-            for (int list = 0; list < 4; list++) {
+            for (int list = 0; list <= LegendView.DREAD; list++) {
                 LogbookView.State s = new LogbookView.State(LogbookView.LEGEND);
                 LegendView.open(s, list);
                 Set<String> found = new HashSet<>();
@@ -343,8 +343,8 @@ public final class LegendTests {
                     }
                     LogbookView.draw(new MenuTests.Measure(), l, data, s, "", 3.3);
                 }
-                int lines = list == LegendView.TITLES ? Titles.all().size() : list == LegendView.AURAS ? Aura.values().length : list == LegendView.CRESTS ? Crest.values().length : Dread.DEEPEST + 1;
-                Check.that(found.contains("legend:do") && found.contains("legend:list:0") && found.contains("legend:list:3"), "the button and the lists at " + size[0]);
+                int lines = list == LegendView.TITLES ? Titles.all().size() : list == LegendView.AURAS ? Aura.values().length : list == LegendView.CRESTS ? Crest.values().length : list == LegendView.JEWELS ? com.hexhaki.piece.jewel.Wear.PLACES + MyLegend.pack.size() : Dread.DEEPEST + 1;
+                Check.that(found.contains("legend:do") && found.contains("legend:list:0") && found.contains("legend:list:3") && found.contains("legend:list:4"), "the button and the lists at " + size[0]);
                 for (int i = 0; i < lines; i++) {
                     Check.that(found.contains("legend:row:" + i), "line " + i + " of list " + list + " reached at " + size[0]);
                 }
@@ -381,6 +381,19 @@ public final class LegendTests {
         LegendView.click(s, "legend:row:" + Crest.SCORCHING.ordinal(), 0);
         Check.that(LegendView.click(s, "legend:do", 999) == null, "one not found has no price");
         LegendView.click(s, "legend:list:3", 0);
+        Check.that("jewel:HEAD".equals(LegendView.click(s, "legend:do", 0)), "the crown worn taken off");
+        LegendView.click(s, "legend:row:5", 0);
+        Check.that(LegendView.click(s, "legend:do", 0) == null, "nothing on the left hand to take off");
+        // those in the pack are under the six places: worn by name, and the place it went to is looked at next
+        Check.that(MyLegend.pack.get(0) == com.hexhaki.piece.jewel.Jewel.DIAMOND_COLLAR && MyLegend.pack.size() == 4, "the pack's, the finest first: " + MyLegend.pack);
+        LegendView.click(s, "legend:row:6", 0);
+        Check.that("wear:DIAMOND_COLLAR".equals(LegendView.click(s, "legend:do", 0)) && s.legendPick[LegendView.JEWELS] == com.hexhaki.piece.jewel.Wear.NECK.ordinal(), "one of the pack's worn");
+        MyLegend.pack = List.of(com.hexhaki.piece.jewel.Jewel.PEARL_EARRINGS);
+        LegendView.click(s, "legend:row:6", 0);
+        Check.that(LegendView.click(s, "legend:do", 0) == null, "not another of the same");
+        MyLegend.pack = List.of();
+        Check.that(LegendView.click(s, "legend:do", 0) == null, "gone from the pack, it is no more to wear");
+        LegendView.click(s, "legend:list:4", 0);
         Check.that(LegendView.click(s, "legend:do", 0) == null, "the depth set already");
         LegendView.click(s, "legend:row:3", 0);
         Check.that("dread:3".equals(LegendView.click(s, "legend:do", 0)), "a depth that is open");
@@ -388,8 +401,9 @@ public final class LegendTests {
         Check.that(LegendView.click(s, "legend:do", 0) == null, "one that is not");
         QuestsView.titles(List.of(), "");
         MyLegend.set(0, 0, 0, new int[0], 0, 0, null, 0, null);
+        MyLegend.jewels = 0;
         LogbookView.State fresh = new LogbookView.State(LogbookView.LEGEND);
-        for (int list = 0; list < 4; list++) {
+        for (int list = 0; list <= LegendView.DREAD; list++) {
             LegendView.open(fresh, list);
             LogbookView.draw(new MenuTests.Measure(), LogbookView.Layout.of(427, 240), data, fresh, "", 0.1);
             Check.that(LegendView.click(fresh, "legend:do", 0) == null, "someone new has nothing to wear, buy or set");

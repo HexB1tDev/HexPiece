@@ -1322,6 +1322,16 @@ TRADESMEN = [
      "tee 3a4f4c neck=2 wide=4 sleeves=23 fit=0.7; trousers 4c4640; coat dedcd2 gap=4 tails=14 sleeves=19 cuff=cfccc0; strap 5a4331; boots 2f2622 frm=15",
      "tee 3a4f4c neck=2 wide=4 sleeves=10 fit=0.7; trousers 4c4640; belt 2f2622 b08d4a; boots 2f2622 frm=15"),
 ]
+# The jewelers (npc/SeaTalk.Trade): dark velvet, gold thread, a lens on a gold rim.
+FIRST_JEWELER = 197
+JEWELERS = [
+    (14, "e6b894 b9b4ae amber 0.7 sly", "hair cut=back; goatee; glasses c=d8b24e",
+     "shirt efe7d8 open=3 sleeves=23 cuff=d8b24e; tie 7a1f3a; vest 3a1f4e gap=2 trim=d8b24e; trousers 26222e; apron 5a3a26 bib=20 legs=7 pocket=0; belt 1f1a1e d8b24e pouch=5a3a26; boots 1f1a1e frm=17",
+     "shirt efe7d8 open=8 wide=3 sleeves=15; trousers 26222e; sash 3a1f4e tail=9; necklace d8b24e; boots 1f1a1e frm=15"),
+    (14, "8f5f3e 1a171b green 0.9 calm", "hair cut=crop; full; hat 14423c band=d8b24e rows=5",
+     "shirt e9e0cc open=6 sleeves=23; vest 14423c gap=3 trim=d8b24e; trousers 2b2a30; coat 1c5a50 gap=6 tails=15 sleeves=20 trim=d8b24e cuff=14423c lapel=14423c; belt 211c1e d8b24e; boots 211c1e frm=14",
+     "tee 14423c neck=4 wide=4 sleeves=9 fit=0.7; trousers 2b2a30; belt 211c1e d8b24e; boots 211c1e frm=14"),
+]
 # Those of the crews past the first twelve looks (npc/SeaRules): "skin hair eyes muscle mood", the head, a pirate's clothes.
 CREW = {
     "pirate": {
@@ -1438,6 +1448,9 @@ def given(side, look, own):
     if side == "civilian" and FIRST_TRADE <= look < FIRST_TRADE + len(TRADESMEN):
         _, who, head, work, plain = TRADESMEN[look - FIRST_TRADE]
         return who, head, plain if own else work, look, own
+    if side == "civilian" and FIRST_JEWELER <= look < FIRST_JEWELER + len(JEWELERS):
+        _, who, head, work, plain = JEWELERS[look - FIRST_JEWELER]
+        return who, head, plain if own else work, look, own
     if look in CREW.get(side, ()):
         who, head, work = CREW[side][look]
         return who, head, UNIFORM if side == "marine" else work, look + (400 if side == "pirate" else 0), False
@@ -1450,7 +1463,7 @@ def given(side, look, own):
 def main():
     out = sys.argv[1]
     os.makedirs(out, exist_ok=True)
-    looks = [("civilian", FIRST_MAN + i) for i in range(len(MEN))] + [("civilian", FIRST_TRADE + i) for i in range(len(TRADESMEN))] + [(side, look) for side in KNOWN for look in KNOWN[side]] + [(side, look) for side in CREW for look in CREW[side]]
+    looks = [("civilian", FIRST_MAN + i) for i in range(len(MEN))] + [("civilian", FIRST_TRADE + i) for i in range(len(TRADESMEN))] + [("civilian", FIRST_JEWELER + i) for i in range(len(JEWELERS))] + [(side, look) for side in KNOWN for look in KNOWN[side]] + [(side, look) for side in CREW for look in CREW[side]]
     for side, look in looks:
         for own in (False, True) if side == "civilian" and (look < 20 or 31 < look < 34 or look >= FIRST_TRADE) else (False,):
             man = of(side, look, own)

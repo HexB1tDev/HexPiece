@@ -73,7 +73,7 @@ public final class FindFx {
     }
 
     /** How the cuffs on {@code body} are at {@code partial} of this tick: {ticks on, ticks left}, or null without them. */
-    static double[] cuffs(Entity body, float partial) {
+    public static double[] cuffs(Entity body, float partial) {
         long[] on = BOUND.isEmpty() ? null : BOUND.get(body.m_19879_());
         if (on == null || body.m_9236_() == null) {
             return null;

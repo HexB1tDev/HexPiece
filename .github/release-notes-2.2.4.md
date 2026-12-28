@@ -1,45 +1,24 @@
-# HexPiece 2.2.4
+# HexPiece 2.2.4 Experimental: Worn, Not Stored
 
-Your list from 2.2.3, plus the slash and colour notes you sent while it was being built. Nothing here has been tested in game yet;
-the build's checks and tests pass, and every picture below was rendered from the game's own drawing code and judged before release.
+Jewelry can be worn, and everybody sees it. It can be given to a partner, who shows how much it means. Every town has a jeweler who buys it.
 
-## The start menu
-- **The two figures are plain black silhouettes** now: a man (broad shoulders, arms hanging a little away) and a woman (long hair
-  to the shoulders, narrow waist, hips, slimmer arms). No face, no clothes, no blocks: smooth outlines drawn in quarter pixels, so
-  they stay clean at any GUI scale. (`docs/images/start-menu-1-gender.png`, `start-menu-silhouettes.png`)
+![A town's jewelers, wearing pieces of their own](https://raw.githubusercontent.com/HexB1tDev/HexPiece/main/docs/images/jewelry-2.2.4.png)
 
-## Haki's keys work in every form
-- Ctrl + R (Armament), V (Observation), the Haki leap and the Conqueror's quick slots work whatever style you use, in combat mode or
-  out of it. The original's "powers off" switch (X without the Gomu fruit) used to silence all of Haki as well; now it only turns
-  the fruit's powers off. (In the Gomu fruit's own Devil Fruit mode those keys are still Gear 5's moves, as before.)
+## Wearing it
+- **37 pieces can be worn**: crowns, earrings, necklaces, bracelets and rings, each a 3D model of its own on the body.
+- **Six places**: head, ears, neck, wrist and a ring on each hand. Use a piece to put it on, or pick it on the **Legend** tab of the Captain's Log under **Jewels**, which lists what the inventory holds.
+- Only a piece that is carried can be put on. It leaves the inventory while it is worn, and falls with its wearer on death.
+- Jewelry follows the body through every animation, over clothes and over armor, and rests on the chest of a woman as it moves.
+- It is for show: no piece changes a fight.
 
-## One menu
-- **P opens one menu, the Captain's Log**, and the old Ability Book, Haki Techniques and Gear mastery screens are gone into it:
-  every key that opened them opens the log instead.
-- **Overview**: your wanted poster (or service record), flag, title, fruit and every mastery at a glance.
-- **Style & Haki**: your fighting style's moves and mastery, then Armament, Observation and Conqueror's Haki with every technique,
-  its key and what it still needs. Pick a quick power and click a quick slot (or press its key) to put it there; Reset Slots puts
-  the original layout back.
-- **Devil Fruit**: a fruit's moves, mastery and quick slots, or the Nika fruit's techniques and its upgrades, with Buy and Respec.
-- Scroll with the wheel, move with the arrow keys, Tab turns the pages. (`docs/images/one-menu.png`, `one-menu-small.png`)
+## Given with love
+- **Give a piece to a partner.** They gasp, put it on, show it off and come over for a hug or a kiss.
+- They wear it with anything, swimwear included, and take it off for the night.
+- **"About what you're wearing..."** is new in their talk: ask them to wear jewels more often, less often or however they like, or to lend all of them. Lending all of them hurts, until it is made up for.
 
-## The Haki slash is an energy wave
-- Drawn after the manga panel you sent: a wave of light tearing up out of the ground, a steep front to a sharp peak, its back torn
-  into long tongues streaming up and back (they flicker), whiter streaks along it, an ink outline, a glow. It is thick: about 9
-  blocks across where it leaves the ground at full charge, so from behind you see a ragged tower of light, from the side the wave.
-- The trench it cuts is as wide as the wave's body at each height (wide in the ground, thin at the peak); the per-tick limits on
-  blocks are the same, it just keeps cutting a little longer after it lands. (`docs/images/haki-slash-wave.png`)
+## The jeweler
+- **One jeweler in every town**, with the title over the name, buys every piece of jewelry and every gem.
+- A jeweler pays what merchants paid until now. **Merchants and traveling merchants now pay 15% less** for jewelry. Nobles still pay the most for legendary and mythical pieces.
 
-## Everything Haki is your Ryou colour
-- Every player now gets their Ryou colour the first time they log in (before, only when Ryou unlocked). It is still given once and
-  kept for good.
-- All Haki lightning wears it: the Conqueror's releases and their storm and shockwave, Armament's bolts, the crackle on your katana,
-  the slash and its crackle. The black body of the lightning stays black; the rest is your colour. Pirate captains' lightning is
-  pale steel.
-
-## Not done yet (next)
-- The JoyBoy release for everyone at full charge (no on/off), the Conqueror's release drawn like your frames (huge black bolts with a
-  glowing rim in every direction from the player), and the self-repairing fissures where it strikes at full charge. These are next.
-
-## Unchanged
-The network protocol is the same as 2.2.1.
+## Fixed
+- The Legend tab put every title of the mod in order again many times a frame. It now does so once.

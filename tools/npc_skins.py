@@ -74,6 +74,8 @@ CIV_LOOKS += [(12, 0)] * len(men.MEN) + [(12, 1)] * len(girls.REMADE) + [(t[0], 
 TRADESWOMEN = [(1, 0.42, 0.7), (1, 0.8, 0.6), (3, 0.6, 0.7), (3, 0.28, 0.6), (5, 0.38, 0.6), (5, 0.9, 0.7), (7, 0.62, 0.65), (7, 0.12, 0.6),
                (9, 0.45, 0.6), (9, 0.86, 0.65), (11, 0.55, 0.6), (11, 0.2, 0.6), (13, 0.58, 0.6), (13, 0.3, 0.55)]
 CIV_LOOKS += [(CIV_LOOKS[whose][0], 1) for whose, _, _ in TRADESWOMEN]
+# the jewelers: two men, two women
+CIV_LOOKS += [(14, 0)] * len(men.JEWELERS) + [(14, 1)] * len(girls.JEWELERS)
 # ... and the women among the pirates past the first twelve
 CREWWOMEN = {15: (2, 0.55, 0.7), 16: (3, 0.45, 0.65), 17: (9, 0.4, 0.65), 20: (5, 0.55, 0.65), 21: (11, 0.5, 0.65), 23: (7, 0.62, 0.7)}
 # the trade of those who have none
@@ -746,6 +748,8 @@ WEAR = {
         15: "skirt 2c4c98 f0c45c to=11 slit=4; bustier 3a62b8 f0c45c to=11 lace=f8ecc8; necklace f0c45c 5cb8f4; gloves f8f4ec frm=4 trim=f0c45c; heels f0c45c; tiara f0c45c 5cb8f4",
         17: "skirt 6c4c94 e8d8f4 to=10 slit=5; dress 6c4c94 e8d8f4; vest 48306c f0c45c gap=2 to=8; necklace f0c45c b48af0; gloves f4ecf8 frm=8; heels 48306c; widehat 48306c f0c45c flower=f4a8d0",
         19: "shorts 5c4838 to=3; bustier f4e4c4 2c7478 to=8; vest 2c7478 e8b84c gap=2 to=9; belt 5c3824 e8b84c; scarf d86c3c; gloves 5c3824 frm=8; stockings 403038 frm=5; boots 5c3824 frm=6 cuff=8c5c3c lace=e8c878; widehat 8c6438 d86c3c",
+        199: "skirt 3a1f4e f0c45c to=9 slit=3; blouse f6efe2 sleeves=9; corset 24122f f0c45c lace=f0c45c; gloves 24122f frm=9 trim=f0c45c; stockings 241c2a frm=5; heels 24122f; blossom f0c45c",
+        200: "skirt 14564c f0c45c to=10 slit=4; bustier 14564c f0c45c to=11 lace=f0c45c; coat 0e3c36 f0c45c tails=8 gap=3 sleeves=9 lapel=14564c; belt 201a1c f0c45c; heels f0c45c; ribbon f0c45c",
     },
 }
 
@@ -797,7 +801,7 @@ def recoloured(outfit, turn, soft):
 
 def worn(side, look):
     """What a woman's look is dressed in for her trade or in her crew."""
-    if side == "civilian" and look >= girls.FIRST_TRADE:
+    if side == "civilian" and girls.FIRST_TRADE <= look < girls.FIRST_TRADE + len(TRADESWOMEN):
         whose, turn, soft = TRADESWOMEN[look - girls.FIRST_TRADE]
     elif side == "pirate" and look in CREWWOMEN:
         whose, turn, soft = CREWWOMEN[look]

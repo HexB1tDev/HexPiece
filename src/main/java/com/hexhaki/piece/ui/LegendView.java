@@ -11,7 +11,13 @@
 package com.hexhaki.piece.ui;
 
 import com.hexhaki.piece.chat.Glyph;
+import com.hexhaki.piece.armor.ClothDrape;
 import com.hexhaki.piece.dragon.FireMesh;
+import com.hexhaki.piece.jewel.Jewel;
+import com.hexhaki.piece.jewel.JewelMesh;
+import com.hexhaki.piece.jewel.Wear;
+import com.hexhaki.piece.jewel.Worn;
+import com.hexhaki.piece.jewel.WornArt;
 import com.hexhaki.piece.legend.Aura;
 import com.hexhaki.piece.legend.AuraArt;
 import com.hexhaki.piece.legend.Crest;
@@ -28,18 +34,22 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * The log's Legend page: what a player has to show for themselves, in four lists. The titles, each in its metal, how it is won, worn over
+ * The log's Legend page: what a player has to show for themselves, in five lists. The titles, each in its metal, how it is won, worn over
  * the name; the auras, shown behind a figure, worn, or bought with skill points (a second press buys); the head effects, shown about its
- * head, how each is won or found; and the Dread, what it is, what each step of it does and gives, and the marks of the great foes beaten at
+ * head, how each is won or found; the jewels worn, one line a place, on a figure in them, to be taken off;
+ * and the Dread, what it is, what each step of it does and gives, and the marks of the great foes beaten at
  * each. Read from what the server last told ({@link MyLegend}, {@link QuestsView#titles}); every press goes there (network/C2SQuest:
- * "title:", "aura:", "buy:", "head:", "dread:"). Pure.
+ * "title:", "aura:", "buy:", "head:", "jewel:", "wear:", "dread:"). Pure.
  */
 public final class LegendView {
-    static final String[] LISTS = {"Titles", "Auras", "Head", "Dread"};
+    static final String[] LISTS = {"Titles", "Auras", "Head", "Jewels", "Dread"};
+    /** Where each list's tab begins, by how wide its word is: a small page has just the room. */
+    private static final int[] FROM = {0, 30, 63, 90, 126, 159};
     public static final int TITLES = 0;
     public static final int AURAS = 1;
     public static final int CRESTS = 2;
-    public static final int DREAD = 3;
+    public static final int JEWELS = 3;
+    public static final int DREAD = 4;
     static final int ROW = 15;
     /** How long a press that buys stands ready for its second (seconds). */
     static final double READY = 4.0;
@@ -70,7 +80,7 @@ public final class LegendView {
     }
 
     static int size(int list) {
-        return list == TITLES ? Titles.all().size() : list == AURAS ? Aura.values().length : list == CRESTS ? Crest.values().length : Dread.DEEPEST + 1;
+        return list == TITLES ? Titles.all().size() : list == AURAS ? Aura.values().length : list == CRESTS ? Crest.values().length : list == JEWELS ? Wear.PLACES + MyLegend.pack.size() : Dread.DEEPEST + 1;
     }
 
     /** The line picked on the list shown: the one clicked, else what is worn or chosen now, else the first. */
@@ -85,6 +95,14 @@ public final class LegendView {
             } else if (s.legendList == CRESTS) {
                 Crest worn = Crest.of(MyLegend.head);
                 at = worn == null ? 0 : worn.ordinal();
+            } else if (s.legendList == JEWELS) {
+                at = 0;
+                for (Wear w : Wear.values()) {
+                    if (Wear.at(MyLegend.jewels, w) != null) {
+                        at = w.ordinal();
+                        break;
+                    }
+                }
             } else {
                 List<Titles.Title> all = titles();
                 for (int i = 0; i < all.size(); i++) {
@@ -109,8 +127,8 @@ public final class LegendView {
 
     static int[] list(LogbookView.Layout l, int i) {
         int[] b = l.list();
-        int w = (b[1] - 6 - b[0]) / LISTS.length;
-        return new int[] {b[0] + i * w, l.top(), b[0] + (i + 1) * w - 3, l.top() + 14};
+        int wide = b[1] - 6 - b[0];
+        return new int[] {b[0] + wide * FROM[i] / FROM[LISTS.length], l.top(), b[0] + wide * FROM[i + 1] / FROM[LISTS.length] - 2, l.top() + 14};
     }
 
     static int[] row(LogbookView.Layout l, int at) {
@@ -167,6 +185,18 @@ public final class LegendView {
         if (s.legendList == DREAD) {
             return picked > MyLegend.open || picked == MyLegend.depth ? null : "dread:" + picked;
         }
+        if (s.legendList == JEWELS) {
+            if (picked >= Wear.PLACES) { // one in the pack: on with it, and the place it went to is looked at next
+                Jewel j = MyLegend.pack.get(picked - Wear.PLACES);
+                if (Wear.at(MyLegend.jewels, Wear.values()[goes(j)]) == j) {
+                    return null; // (worn already: this is another of the same)
+                }
+                s.legendPick[JEWELS] = goes(j);
+                return "wear:" + j.name();
+            }
+            Wear w = Wear.values()[picked];
+            return Wear.at(MyLegend.jewels, w) == null ? null : "jewel:" + w.name();
+        }
         if (s.legendList == CRESTS) {
             Crest c = Crest.values()[picked];
             return MyLegend.has(c) ? "head:" + (c.key.equals(MyLegend.head) ? "" : c.key) : null;
@@ -187,6 +217,16 @@ public final class LegendView {
         return "buy:" + a.key;
     }
 
+    /** The place {@code j} goes to over what is worn (its number). */
+    private static int goes(Jewel j) {
+        String[] worn = new String[Wear.PLACES];
+        for (Wear w : Wear.values()) {
+            Jewel on = Wear.at(MyLegend.jewels, w);
+            worn[w.ordinal()] = on == null ? "" : on.name();
+        }
+        return Wear.goes(j, worn).ordinal();
+    }
+
     private static boolean ready(LogbookView.State s, Aura a) {
         return ("aura " + a.key).equals(s.armed) && s.time - s.armedAt < READY;
     }
@@ -203,7 +243,7 @@ public final class LegendView {
 
     public static void draw(UiCanvas c, LogbookView.Layout l, LogbookView.Data data, LogbookView.State s, String hover, double time) {
         String[] counts = {QuestsView.titles.size() + "/" + size(TITLES), Integer.bitCount(MyLegend.auras) + "/" + size(AURAS),
-            Integer.bitCount(MyLegend.crests) + "/" + size(CRESTS), MyLegend.open == 0 ? "" : Dread.numeral(MyLegend.open)};
+            Integer.bitCount(MyLegend.crests) + "/" + size(CRESTS), worn() + "/" + Wear.PLACES, MyLegend.open == 0 ? "" : Dread.numeral(MyLegend.open)};
         for (int i = 0; i < LISTS.length; i++) {
             int[] b = list(l, i);
             LogbookView.tab(c, b, LISTS[i], counts[i], s.legendList == i, ("legend:list:" + i).equals(hover), false);
@@ -226,6 +266,13 @@ public final class LegendView {
             } else if (s.legendList == CRESTS) {
                 Crest one = Crest.values()[k];
                 line(c, b, one.colour | 0xFF000000, one.label, MyLegend.has(one), one.key.equals(MyLegend.head) ? "worn" : !MyLegend.has(one) && one.found() ? "luck" : "");
+            } else if (s.legendList == JEWELS) {
+                Wear w = k < Wear.PLACES ? Wear.values()[k] : null;
+                Jewel j = w == null ? MyLegend.pack.get(k - Wear.PLACES) : Wear.at(MyLegend.jewels, w);
+                if (k == Wear.PLACES) { // under the places, what the pack holds
+                    c.fill(b[0] + 2, b[1] - 2, b[2] - 2, b[1] - 1, 0x60D0B070);
+                }
+                line(c, b, j == null ? DeckUi.FAINT : colour(j), j == null ? "Nothing" : j.label, true, w == null ? "pack" : w.label);
             } else {
                 line(c, b, k == 0 ? DeckUi.DIM : Dread.colour(k) | 0xFF000000, k == 0 ? "No Dread" : Dread.label(k), k <= MyLegend.open, k == MyLegend.depth ? "set" : k > 0
                     && k <= MyLegend.open ? Integer.bitCount(Dread.at(MyLegend.beaten, k)) + "/" + Dread.all().size() : "");
@@ -243,6 +290,8 @@ public final class LegendView {
             aura(c, l, x0, x1, foot, Aura.values()[picked], data.progress().free(), s, hover, time);
         } else if (s.legendList == CRESTS) {
             crest(c, l, x0, x1, foot, Crest.values()[picked], hover, time);
+        } else if (s.legendList == JEWELS) {
+            jewel(c, l, x0, x1, foot, picked < Wear.PLACES ? Wear.values()[picked] : null, picked < Wear.PLACES ? null : MyLegend.pack.get(picked - Wear.PLACES), hover, time);
         } else {
             dread(c, l, x0, x1, foot, picked, hover);
         }
@@ -339,6 +388,85 @@ public final class LegendView {
         c.text(c.fit(how, x1 - x0), x0, low + 4, has ? DeckUi.GREEN : DeckUi.TEXT, false);
         c.text(c.fit(one.how(), x1 - x0), x0, low + 14, DeckUi.DIM, false);
         DeckUi.button(c, button(l), worn ? "Take it off" : has ? "Wear it" : one.found() ? "Not found yet" : "Not won yet", !worn, has, "legend:do".equals(hover));
+    }
+
+    private static int worn() {
+        int n = 0;
+        for (Wear w : Wear.values()) {
+            n += Wear.at(MyLegend.jewels, w) == null ? 0 : 1;
+        }
+        return n;
+    }
+
+    /** A jewel's colour in a list: its rank's. */
+    private static int colour(Jewel j) {
+        return switch (j.rank) {
+            case COMMON -> 0xFFF4F1E8;
+            case UNCOMMON -> 0xFF6FE07A;
+            case RARE -> 0xFF7AA2FF;
+            case LEGENDARY -> 0xFFFFC24A;
+            case MYTHICAL -> 0xFFFF8CF0;
+        };
+    }
+
+    /** What is worn in {@code place}, or, from the pack, {@code carried} (one of the two is null), on the figure as it is or would be. */
+    private static void jewel(UiCanvas c, LogbookView.Layout l, int x0, int x1, int foot, Wear place, Jewel carried, String hover, double time) {
+        Jewel j = carried != null ? carried : Wear.at(MyLegend.jewels, place);
+        int y = head(c, x0, l.top() + 7, x1, j == null ? place.label : j.label, j == null ? DeckUi.DIM : colour(j), j == null ? "Here goes " + place.takes
+            : j.rank.label + ", worth about " + com.hexhaki.piece.hexes.HexRules.say(j.worth));
+        int low = foot - 23;
+        int[] w = {x0, y, x1, low};
+        DeckUi.well(c, w);
+        adorned(c, w, carried == null ? MyLegend.jewels : Wear.with(MyLegend.jewels, carried), time);
+        Jewel off = carried == null ? null : Wear.at(MyLegend.jewels, Wear.values()[goes(carried)]);
+        c.text(c.fit(carried == null ? "Wear one from the pack or the hand" : off == null || off == j ? "In the pack" : "In the place of the " + off.label, x1 - x0), x0, low + 4, DeckUi.TEXT, false);
+        c.text(c.fit("They fall where you fall", x1 - x0), x0, low + 14, DeckUi.DIM, false);
+        DeckUi.button(c, button(l), carried != null ? off == j ? "Another one is worn" : "Wear it" : j == null ? "Nothing worn here" : "Take it off", carried != null && off != j,
+            j != null && off != j, "legend:do".equals(hover));
+    }
+
+    /** A figure from the hips up in {@code box}, the player's own face to the reader, in the jewels {@code worn}: the very faces the world is given (jewel/Worn). */
+    private static void adorned(UiCanvas c, int[] box, int worn, double time) {
+        double px = (box[3] - box[1]) / 31.0; // the page's pixels to a model's
+        double cx = (box[0] + box[2]) / 2.0;
+        double top = box[1] + 17.5 * px;
+        List<Shape> all = new ArrayList<>();
+        JewelMesh.Sink sink = (at, nx, ny, nz, rgb) -> {
+            if (nz > -0.02) {
+                return; // (looks away)
+            }
+            float[] xs = new float[4];
+            float[] ys = new float[4];
+            double depth = 0.0;
+            boolean in = true;
+            for (int k = 0; k < 4; k++) {
+                xs[k] = (float) (cx + at[k * 3] * px);
+                ys[k] = (float) (top + at[k * 3 + 1] * px);
+                depth += at[k * 3 + 2] / 4.0;
+                in &= xs[k] > box[0] && xs[k] < box[2] && ys[k] > box[1] && ys[k] < box[3];
+            }
+            if (in) {
+                double light = Math.max(0.45, Math.min(1.0, 0.8 - 0.16 * nz - 0.16 * ny - 0.06 * nx));
+                int lit = 0xFF000000;
+                for (int s = 16; s >= 0; s -= 8) {
+                    lit |= (int) ((rgb >> s & 255) * light) << s;
+                }
+                all.add(new Shape(xs, ys, new int[] {lit, lit, lit, lit}, depth));
+            }
+        };
+        // (an earring swings a little, as on somebody who breathes)
+        double[] down = {0.10 * Math.sin(time * 1.3), 1.0, 0.0};
+        Worn.lay(worn, 0, new ClothDrape.Pose().rest(false), new float[] {0, 0, 0, 0, 0, 0, 1, 1, 1}, 0.0, WornArt.Chest.SHIRT, down, sink);
+        all.sort(Comparator.comparingDouble(q -> -q.depth));
+        c.batch(() -> shapes(c, all, true));
+        int[][] parts = {{-4, 12, 0, 14, 0xFF2A313D}, {0, 12, 4, 14, 0xFF303847}, {-4, 0, 4, 12, 0xFF46617C}, {-8, 0, -4, 9, 0xFF3B546C}, {4, 0, 8, 9, 0xFF3B546C}, {-8, 9, -4, 12, 0xFFB98C6C},
+            {4, 9, 8, 12, 0xFFB98C6C}};
+        for (int[] b : parts) {
+            c.fill((int) Math.round(cx + b[0] * px), (int) Math.round(top + b[1] * px), (int) Math.round(cx + b[2] * px), Math.min(box[3] - 1, (int) Math.round(top + b[3] * px)), b[4]);
+        }
+        int left = (int) Math.round(cx - 4 * px);
+        c.face(left, (int) Math.round(top - 8 * px), (int) Math.round(cx + 4 * px) - left);
+        c.batch(() -> shapes(c, all, false));
     }
 
     /** How far before the eye the figure stands (blocks), its face to it, and how high the eye is. */
@@ -476,6 +604,9 @@ public final class LegendView {
 
     /** Something to show in the previews and the tests: a player well on their way. */
     public static void sample() {
+        Jewel[] on = {Jewel.RUBY_CROWN, Jewel.PEARL_EARRINGS, Jewel.CORSAIR_NECKLACE, Jewel.DIAMOND_BRACELET, Jewel.DRAGON_RING, null};
+        MyLegend.jewels = Wear.pack(on);
+        MyLegend.pack = Wear.among(List.of(Jewel.GARNET, Jewel.MOON_NECKLACE, Jewel.GOLD_HOOPS, Jewel.SAPPHIRE_RING, Jewel.MOON_NECKLACE, Jewel.DIAMOND_COLLAR));
         MyLegend.set(2, 3, 0x7F, new int[] {0x7F, 0x2B, 0x02, 0, 0}, 0x0FF | Aura.ABYSS.bit() | Aura.ECLIPSE.bit(), 0, "eclipse", Crest.BURNING.bit() | Crest.NEBULA.bit() | Crest.EMBERS.bit() | Crest.BUBBLES.bit() | Crest.TRUE_NORTH.bit(), "burning");
         QuestsView.titles(List.of("the Wayfarer", "Sea King's Bane", "the Sea Cook", "Throne Breaker", "Dreadwalker"), "Dreadwalker");
     }

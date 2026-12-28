@@ -155,3 +155,20 @@ Turned down: Poneglyphs and Laugh Tale ("it's not confirmed in the show how it e
 30. "better the conqueror clash now", then "the poses were good, I wanted just an effect overhaul" (2026-12-28): new effects for two Conqueror's wills clashing, its poses, camera and rules
     as they were (in since 2.2.3: haki/WillArt, haki/ConquerorClashRules.beat/bolts/gloom, client/haki/ConquerorClashFx; pictures: `tools/dev/moves.sh WillClashShots
     clash_160|watch_160|eyes_160|beaten_160|near_160|far_160`; tests LightningTests.storms, PoseGuardTests).
+31. The pack input/armory/HexPiece-Grand-Line-Armory.zip (2026-12-28): six new guns, pistols Reef Ripper (Fish-Man Island's shark), Cloudburst (Skypiea's Dial), Oni's Grin (Wano's mask), rifles Dead Reckoning
+    (the violet spyglass), Justice Tide (the Marines' gull and sabre), Sakura Storm (Wano's fan). "give each of them a rarity, custom fire (they are all single fire but bullets deal way more damage and
+    inflict effects, like fire bullets, bullets with a cloud trail, water dropplet bullets), all pistols can be given to the spouse to hold and use (with custom reactions of imense surprise), the
+    rifles, one of them has a scope so can be zooped further, all rifle holding positions are still horrible so these have to be redone", "Pistol holding is also mid and not very good looking";
+    "Like the cannons all of them have a chance to spawn in a crate/chest, but again they're RARE not meant to be found easily". The pack's patch gives models, palette and icons only.
+22, as it grew on 2026-12-28 (the jewelry one can wear, in since 2.2.4):
+    - "omg you can equip the jewlery???", "Make sure you can give them to your spouse and she/he can wear it even with bikini, but take them off at night!, I want amazing loving reactions!!!!!!!!!!"
+      (server/JewelGifts, server/RomanceActs, npc/GesturePose WEAR_*, talk/jewels.txt).
+    - "The jewlery MUST be sellable to a Jewler in villages" (SeaTalk.Trade.JEWELER, one to a town, looks 197 to 200; market/Goods.share: a merchant pays 15% less than a jeweler, a noble still more for the finest).
+    - "The player can only equip what he has in his inventory" (server/JewelServer.wear and .carried; the Legend page lists what the pack holds).
+    - "the earings look quite bad", then "problem is how it's hanging the earing looks like a small lamp post", then "better" (jewel/CrownArt: a stud on the lobe, two links, the pearl straight under them).
+    - "there should also be a dialog option like "About what you're wearing...."": borrow all of them ("will be angry"), wear them more often and longer, significantly less often, whatever they want
+      (jewel/Habit, JewelGifts.asked and .heard, Hearts.OVER_JEWELS). Tests: WornTests.
+32. "a lot of armors still have the player's chest popping out or skin showing when doing an animation" (2026-12-28). OPEN, its own release right after 2.2.4.
+33. "The npc Exploration with the player and helping on day to day tasks like chest sorting/in the ship or not, cooking, crafting etc has to be improved so that the player can use the spouse for more than
+    love" (2026-12-28). OPEN, its own release, at the bottom of the list.
+34. "make sure the player if picking female also has the same body as a npc female (medium chest)" (2026-12-28). OPEN, together with 32: both are about the body under the clothes.

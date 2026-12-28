@@ -17,6 +17,11 @@ public interface Bathes extends Acts {
 
     void swimwear(int outfit);
 
+    /** The jewels they wear, seen by everyone (jewel/Wear.pack). */
+    int jewels();
+
+    void jewels(int packed);
+
     boolean female();
 
     /** What their body is made from (npc/Build, npc/Swim). */

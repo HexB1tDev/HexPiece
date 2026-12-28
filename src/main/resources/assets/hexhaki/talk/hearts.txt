@@ -3,6 +3,7 @@
 #   word: love (out of nowhere), lean (coming over for a kiss), left (the kiss not taken: no harm done), days (so many days together),
 #         wed (so many days married), jealous (the player flirted with someone else in front of them), sulk (still hurt), forgiven,
 #         sulk_wish and forgiven_wish (the same, cross over a child they wish for and were refused),
+#         sulk_jewels and forgiven_jewels (the same, cross over every jewel of theirs borrowed),
 #         and their dates: ask_X (where to), wait_X (not there yet), X1 X2 X3 (the date itself, in order), end_X (its last words), X being
 #         sea, stars, sunset, rain, shore, meal; done (there was one today already), broken (the player left);
 #         sun (on a towel in the sun, the player near)
@@ -114,6 +115,21 @@ forgiven chatty | Okay I forgive you, I forgave you ages ago, I was just waiting
 forgiven gruff | ...Yeah. Well. Me too. Now stop looking at me like that.
 forgiven timid | Really? Only me? ...Okay. Okay. Good.
 forgiven rowdy | HA! Took you long enough! I love you too, you idiot!
+sulk_jewels * | Kisses are for people who don't take their presents back.
+sulk_jewels * | My neck is bare, my ears are bare, and you want a kiss?
+sulk_jewels * | Ask your treasure chest for a hug. It's full now, isn't it?
+sulk_jewels timid | I keep reaching for my necklace. It isn't there.
+sulk_jewels gruff | Go hug your gold.
+sulk_jewels chatty | I had such lovely things to say today, and now you won't hear ONE of them!
+sulk_jewels rowdy | Go kiss a doubloon!
+sulk_jewels cunning,shrewd | The interest on that loan went up again this morning.
+sulk_jewels stern,dutiful | Request denied. Return the evidence first.
+forgiven_jewels * | ...Fine. I love you more than I love shiny things. Barely.
+forgiven_jewels * | It was never about the gold, you know. It was that you gave it to me. Come here.
+forgiven_jewels * | Alright. I'm not cross any more. But I'm keeping count.
+forgiven_jewels gruff | ...Yeah. Alright. My ears were getting light, that's all.
+forgiven_jewels chatty | I can't stay quiet any longer! It's TERRIBLE! You're forgiven!
+forgiven_jewels timid | I didn't like being angry at you. It was so quiet.
 sulk_wish * | No. You know exactly what I'm cross about.
 sulk_wish * | Kisses are for people who talk about tomorrow with me.
 sulk_wish * | I'm still angry. I'm also still here. Work it out.

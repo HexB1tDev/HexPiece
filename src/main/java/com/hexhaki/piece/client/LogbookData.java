@@ -81,6 +81,8 @@ final class LogbookData {
         // the crew as the server last sent it (network/S2CCrew); the side always the profile's own
         com.hexhaki.piece.ui.CrewView.Data crew = com.hexhaki.piece.ui.CrewView.latest.withSide(profile.faction().ordinal());
         double crewAge = (System.currentTimeMillis() - com.hexhaki.piece.ui.CrewView.receivedAt) / 1000.0;
+        com.hexhaki.piece.legend.MyLegend.pack = player == null ? List.of() : com.hexhaki.piece.jewel.Wear.among(player.m_150109_().f_35974_.stream()
+            .map(s -> s.m_41720_() instanceof com.hexhaki.piece.jewel.JewelItem one ? one.jewel : null).toList());
         return new LogbookView.Data(name, profile, shop.name(), powers, slotKeys, slotNames, slotAbilities, crew, crewAge, progress(),
             com.hexhaki.piece.ui.QuestsView.latest, haki(), shop);
     }

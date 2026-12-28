@@ -618,12 +618,15 @@ public final class DanceFx {
                 CosyBody.head(c, CosyScene.HEAD, INK.on(buffers, type, 0xFFFFFF));
                 buffers.m_109912_(type);
             }
+            DuoFx.jewels(INK, npc, c, hers, buffers);
         }
         boolean woman = PieceClient.gender(player.m_19879_()).female();
         RenderType type = RenderType.m_110458_(player.m_108560_());
-        body(run, CosyScene.ME, new CosyBody.Figure(1.0, woman ? 1.08 : 1.0, woman ? 1.0 : 0.0, woman ? FamilyClient.swell(player.m_20148_()) : 0.0,
-            woman || player.m_108564_().equals("slim")), INK.on(buffers, type, 0xFFFFFF));
+        CosyBody.Figure mine = new CosyBody.Figure(1.0, woman ? 1.08 : 1.0, woman ? 1.0 : 0.0, woman ? FamilyClient.swell(player.m_20148_()) : 0.0,
+            woman || player.m_108564_().equals("slim"));
+        body(run, CosyScene.ME, mine, INK.on(buffers, type, 0xFFFFFF));
         buffers.m_109912_(type);
+        DuoFx.jewels(INK, player, c, mine, false, buffers);
         if (skin != null && c[CosyScene.BLUSH] > 0.02) {
             type = RenderType.m_110473_(WHITE);
             INK.on(buffers, type, 0xFF5A6E).alpha = 0.42 * c[CosyScene.BLUSH];

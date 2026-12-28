@@ -1,0 +1,284 @@
+# What a partner says about the jewels the player gives them to wear (npc/JewelLines, server/JewelGifts).
+# word tempers | line        ({player} the player's name, {thing} the jewel's)
+#   gasp (seeing it in the player's hand), then as it goes on: first (the first ever from the player), grand (legendary or mythical), colour (in their
+#   favourite colour), swim (worn with a swimsuit), swap (in place of another), on_X (head, ears, neck, wrist, ring); same (they wear that very piece),
+#   thanks (arms open, or leaning in, after it), off (for the night), back_on (in the morning), bed (offered one in bed), admires_X (looking at one they wear),
+#   the talk "About what you're wearing...": wearing (what about it?), none (none given yet: how to), ask (which one back?), returned (one given back),
+#   borrow (all of them asked for: handed over, and cross about it), more and less (asked to wear them more or less), any (as they like), lent (a borrowed
+#   one brought back)
+
+# ------------------------------------------------------------------ seeing it
+gasp * | Is that... no. No! Is that for ME?!
+gasp * | Wait. Wait wait wait. Is that what I think it is?
+gasp * | Oh! Oh, {player}, you didn't!
+gasp * | The {thing}?! For me?!
+gasp * | What have you got there? ...Oh my. OH my.
+gasp * | I can't look. I'm looking. Is it really mine?
+gasp * | You bought... you found... you what?!
+gasp kind | Oh, love. Oh, you shouldn't have. Is it truly for me?
+gasp timid | F-for me? Are you sure you've got the right person?
+gasp gruff | What's this, then? ...Hold on. HOLD on.
+gasp chatty | Is that, are those, did you, is it, oh, I can't even talk, and I ALWAYS talk!
+gasp shrewd | Do you know what that is WORTH? And you're handing it to me?!
+gasp rowdy | HA! NO WAY! No way! Give it here, give it here!
+gasp cunning | I notice everything, and I did NOT see that coming.
+gasp loyal | {player}... that's a treasure. You kept it for me?
+gasp dutiful | I'm on duty! I'm... oh, hang duty, let me see it!
+gasp stern | What is the meaning of... oh. Oh, it's beautiful.
+gasp easy | Hey, what's shiny? ...Whoa. Whoa! For real?
+
+# ------------------------------------------------------------------ the first one ever
+first * | My first jewel from you. I'm never going to forget this, not the day, not your face, nothing.
+first * | Nobody ever gave me anything like this. Nobody. Look at me, I'm shaking!
+first * | Does it suit me? Say it suits me. I'm wearing it either way, for ever.
+first * | You saw this and thought of me? Out there, with the whole sea to think of?
+first * | So this is what it feels like to be somebody's treasure.
+first kind | I'll tell our grandchildren about this, you know. "And then there it was, a jewel, for me."
+first timid | I'm going to cry. Don't look. No, look! Look how pretty it is!
+first gruff | There's something in my eye. It's the shine off this thing. That's all it is.
+first chatty | I'm telling everybody. EVERYBODY. The baker first, then the whole harbour!
+first shrewd | I've priced a thousand of these. This is the first I'd never sell.
+first rowdy | I'm wearing it to every brawl from now on! LOOK AT THIS, YOU LOT!
+first cunning | You stole my heart years ago, and now you're paying for it? Smart.
+first loyal | I'd follow you with nothing on my back. But I'll follow you in this.
+first dutiful | It isn't regulation. I don't care. I don't care at all!
+first stern | I had a whole speech about wasting money. I've forgotten every word.
+first easy | Okay. Best day. Officially the best day.
+
+# ------------------------------------------------------------------ something grand
+grand * | This belongs in a palace. And you put it on ME?
+grand * | People sail their whole lives and never see one of these. I'm WEARING it!
+grand * | The {thing}. The real one. {player}, kings have gone to war for less!
+grand * | Hold my hand, my knees are going. How do you even find such a thing?
+grand * | If I faint, catch me. And catch the {thing} first!
+grand * | I feel like the queen of the whole sea. You did that.
+grand kind | I'd have been happy with a flower, love. But oh, just look at it shine!
+grand timid | Everyone will look at me. Everyone! ...Let them. Let them look!
+grand gruff | I've got nothing to say. That's never happened. Come here.
+grand chatty | I'm speechless! Me! Write it down, somebody write down the date!
+grand shrewd | That's worth more than this street, and you gave it away for a smile. ...Worth it.
+grand rowdy | BOW DOWN, EVERYONE! ROYALTY COMING THROUGH!
+grand cunning | Somebody very rich is very sad tonight, and I couldn't be happier.
+grand loyal | I'll guard this with my life. And you with the other half of it.
+grand dutiful | I should report this to the treasury. I'll report it's MINE.
+grand stern | I don't gush. I don't. ...Oh, turn me to the light, I want to see it again!
+grand easy | I can't act cool about this. I tried. For a second. It's gone.
+
+# ------------------------------------------------------------------ in their favourite colour
+colour * | It's my colour! You remembered my colour!
+colour * | Out of every colour there is, you brought me mine.
+colour * | You asked me that once. You actually kept it in your head all this time!
+colour * | My favourite colour, from my favourite person. That's not fair, I'll melt.
+colour timid | You remember that? I only said it once, and so quietly!
+colour gruff | That's my colour. Huh. You do listen.
+colour shrewd | The right colour, too. You've been studying me. I approve.
+colour chatty | I said it ONE time! One! And you remembered, you remembered!
+colour cunning | You know my favourite colour. I'll have to watch what else I tell you.
+colour rowdy | THAT'S MY COLOUR! Of course it is! You KNOW me!
+
+# ------------------------------------------------------------------ in a swimsuit
+swim * | A swimsuit and a jewel. I look like the sea washed me up on purpose.
+swim * | Now I'm the prettiest thing on this beach. Don't argue with me.
+swim * | It goes with the swimsuit! I'm never putting clothes on over it!
+swim * | Careful, the gulls will try to steal me now.
+swim timid | It's so shiny, and I'm in... don't stare! ...Alright, stare a little.
+swim gruff | Dressed for a swim and dripping in gold. Never thought I'd see the day.
+swim chatty | Sun, sea, sand, YOU, and now this! What more is there? Nothing! There's nothing!
+swim shrewd | If a wave takes it, you're diving. That's the deal.
+swim rowdy | LAST ONE IN THE WATER ISN'T WEARING TREASURE!
+
+# ------------------------------------------------------------------ in place of another
+swap * | Another one? The old one was perfect! ...This one's perfecter.
+swap * | Here, keep that one safe for me. Today I'm wearing this!
+swap * | You're spoiling me. Don't you dare stop.
+swap * | I'll have to turn one of me into two of me to wear them all!
+swap gruff | I only just got used to the last one. ...Fine. Better. Much better.
+swap shrewd | Trading up already? I knew I married well.
+swap chatty | I'll wear one on Mondays and the other on Tuesdays and BOTH on my birthday!
+
+# ------------------------------------------------------------------ on it goes
+on_head * | How do I look? Do I look royal? I FEEL royal!
+on_head * | Is it straight? Tell me it's straight. I'm never taking it off.
+on_head * | Bow! I'm joking. ...You can bow a little.
+on_head * | Then that makes you my king. No? My favourite pirate, then.
+on_head * | It's heavier than it looks. I'll hold my head up for it. For you.
+on_head timid | Me? In a crown? They'll laugh. ...You're not laughing.
+on_head gruff | I look ridiculous. Don't I? ...Do I? Say that again, slower.
+on_head rowdy | KNEEL, YOU SEA DOGS! Ha! I could get used to this!
+on_head shrewd | Your ruler's first decree: more kisses. Effective immediately.
+
+on_ears * | Listen, they jingle when I shake my head! Listen!
+on_ears * | One, two, there! Do they catch the light? Do they?
+on_ears * | Whisper something. Go on, right there, next to the new one.
+on_ears * | I'll be turning my head all day so people see. Left, right, left!
+on_ears timid | I'll have to put my hair behind my ears now. You'll see me blush.
+on_ears chatty | I can hear them when I talk! I'm going to talk SO much more!
+on_ears gruff | They tickle. ...No, leave them. They tickle nicely.
+
+on_neck * | It lies right over my heart. Did you know that? Of course you knew that.
+on_neck * | Feel, it's warm already. That's all you.
+on_neck * | Look how it hangs! I can't stop looking down, I'll walk into a wall!
+on_neck * | Every time it moves I'll think of you. I'm moving a lot today.
+on_neck kind | Right beside my heart, love, where you already are.
+on_neck timid | My heart's beating so fast it's bouncing. Look, it's really bouncing!
+on_neck gruff | Sits well. Sits right. ...You did good.
+on_neck shrewd | Prettier than any ledger I ever balanced.
+on_neck rowdy | WHO'S GOT THE BIGGEST TREASURE ON THIS SEA? ME! RIGHT HERE!
+
+on_wrist * | Look at my wrist! I'm going to point at everything today!
+on_wrist * | What time is it? Time to look at my wrist again!
+on_wrist * | Now you'll always know which hand to hold.
+on_wrist * | It slides when I wave. Hello! Hello! See? HELLO!
+on_wrist gruff | I'll scratch it at work. ...I'll stop working, then.
+on_wrist chatty | I talk with my hands, you know I do, and now my hands SPARKLE!
+on_wrist timid | It fits. It fits just right. You measured me with your eyes?
+
+on_ring * | A ring. From you. On my hand. I'm fine. I'm completely fine. I'm not fine!
+on_ring * | It fits! How did you know my size? When did you measure me?!
+on_ring * | Look at it! Now look at me. Now look at it again!
+on_ring * | I'm going to hold everything with this hand from now on.
+on_ring kind | Whatever happens out there, this goes with me. And you go with it.
+on_ring timid | My hand's never looked like that before. Is it still my hand?
+on_ring gruff | These hands have only ever held tools. ...And you. And now this.
+on_ring shrewd | I know a good deal when I'm wearing one.
+on_ring rowdy | WHOEVER I PUNCH NOW GETS A SOUVENIR!
+
+# ------------------------------------------------------------------ that very piece already
+same * | I'm wearing that one already, silly! Keep it for a rainy day.
+same * | Another just like it? I've only got the one of me, love.
+same * | Look, twins! No, no, you keep that one. Mine has your fingerprints on it.
+same shrewd | A second one? Sell it, and buy us dinner.
+
+# ------------------------------------------------------------------ after it
+thanks * | Come here. Come here right now.
+thanks * | I love you. Not for the jewel. ...A tiny bit for the jewel.
+thanks * | You know what I liked best? Your face when I saw it.
+thanks * | Thank you, {player}. For this, and for every day before it.
+thanks * | I haven't got anything to give you back but me. Will that do?
+thanks kind | All the gold in the world, and you're still the best thing I have.
+thanks timid | C-can I say thank you properly? Like this?
+thanks gruff | I'm no good with words. So come here instead.
+thanks chatty | Thank you thank you thank you thank you! That's four, I've got a hundred more!
+thanks shrewd | I always pay my debts. Come and collect.
+thanks rowdy | GET OVER HERE, YOU WONDERFUL IDIOT!
+thanks cunning | Close your eyes. No tricks this time. Promise.
+thanks loyal | I'd have stayed without it. I'd stay without anything. Come here.
+thanks dutiful | Permission to hold you? Granted. By me. Just now.
+thanks stern | Stand still. This is an order.
+thanks easy | Okay, you win. You win everything. Come here.
+
+# ------------------------------------------------------------------ off for the night
+off * | Off you come, pretty things. See you in the morning.
+off * | I'll put them by the bed. I want to see them when I wake. After you.
+off * | There. Now it's just me. Is that alright?
+off * | If I sleep in these I'll wake up with a dent in my cheek.
+off gruff | Right. Treasure's in the drawer. Goodnight, treasure.
+off chatty | Goodnight, jewels! Goodnight, stars! Goodnight, you! Not yet, you!
+off timid | I count them every night, you know. All there. Good.
+off shrewd | All accounted for. I checked twice.
+
+# ------------------------------------------------------------------ on again in the morning
+back_on * | Good morning! First you, then coffee, then my jewels. In that order.
+back_on * | On they go! I feel dressed again.
+back_on * | I woke up and thought I'd dreamt them. I didn't! Look!
+back_on * | There. Now the day can start.
+back_on gruff | Jewels before breakfast. What have you made of me?
+back_on rowdy | MORNING! WHO'S SHINY? I'M SHINY!
+back_on timid | I put them on first thing. Is that silly? You're smiling.
+
+# ------------------------------------------------------------------ offered one in bed
+bed * | Oh, that's lovely. Give it to me in the morning, I want to wear it all day long!
+bed * | In bed? I'd lose it in the blankets. Tomorrow, first thing. Promise me!
+bed * | Hold on to it till sunrise. I'll never sleep now, thinking about it!
+
+# ------------------------------------------------------------------ looking at one they wear
+admires_head * | Still straight? I keep checking.
+admires_head * | I caught myself in the window just now. I waved.
+admires_head * | Somebody called me "your highness" today. It was me. I said it.
+admires_ears * | I love the little sound they make. Hear it?
+admires_ears * | I nodded at everyone today, just to feel them swing.
+admires_neck * | I was only looking at it for a moment. ...An hour. It was an hour.
+admires_neck * | It's warm from me. Feel.
+admires_neck * | Every time I look down, there you are.
+admires_wrist * | It caught the sun, and I forgot what I was doing.
+admires_wrist * | I keep pushing up my sleeve so people see. Is that awful?
+admires_ring * | Don't mind me. I'm only looking at my hand again.
+admires_ring * | The way it catches the light! Look! No, look from here!
+admires_ring gruff | I wasn't looking at it. ...Alright, I was looking at it.
+admires_ring chatty | I showed it to the gulls. They were very impressed.
+
+# ------------------------------------------------------------------ the talk about them
+wearing * | My jewels? You're not tired of them on me, are you? ...What is it, love?
+wearing * | These? You put them there yourself. What about them?
+wearing * | Is something crooked? Is it the necklace? It's the necklace.
+wearing * | You were looking. I saw you looking. Go on, say it.
+wearing kind | What is it, love? Too much? Too little? Just right?
+wearing timid | Oh no. Is there something on me? What is it?
+wearing gruff | It's on, it's staying on. ...What about it?
+wearing chatty | The jewels? The hair? Both? Everybody asks! What do you think? Tell me everything!
+wearing shrewd | If you're about to ask for them back, choose your words well.
+wearing rowdy | I look GREAT. Next question!
+wearing cunning | You have that look. You want something.
+wearing loyal | Whatever you like best, I'll wear. What is it?
+wearing dutiful,stern | It is within regulations. I checked. What about it?
+wearing easy | This old thing? It's a king's ransom, but sure. What's up?
+ask * | One of them? Alright, but be careful with it. Which one?
+ask * | I polish them every night. Which one do you need?
+ask * | I love every one of them. But they were yours first. Which one?
+borrow * | ALL of them? You GAVE me those! ...Here. Take them. And don't talk to me.
+borrow * | Borrow. My jewels. ...Fine! Here! Every last one! I hope they pinch!
+borrow * | There. The whole lot. My neck is cold, and so is your bed tonight.
+borrow * | You don't "borrow" a gift! ...Take them. Go on, before I throw them.
+borrow kind | I... of course. Here. I'm not going to say it's alright, because it isn't.
+borrow timid | All of them? Oh. ...Okay. Here. I'd like to be alone now, please.
+borrow gruff | Take 'em. Take the lot. Then take a walk.
+borrow chatty | You want them BACK?! After I told the ENTIRE harbour?! Here! HERE! I have never been so quiet in my life as I'm about to be!
+borrow shrewd | A loan of the full collection, no deposit, no date. Here. The interest will be terrible.
+borrow rowdy | WHAT?! Fine! Catch! And THAT one! And THAT one too!
+borrow cunning | Clever. Give with one hand, take with the other. Here. I'll remember this.
+borrow loyal | If you need them, they're yours. But it hurts. You should know that it hurts.
+borrow dutiful,stern | Handed over in full. This will be in my report. In capital letters.
+borrow easy | Wow. Okay. Here. ...I'm not even mad. No, wait. I am.
+more * | More often? You like them on me that much? Then you'll have to pull them off me at bedtime.
+more * | All of them, every day, morning till bed. You asked for it!
+more * | I was hoping you'd say that. I've been holding back, you know.
+more kind | If it makes you smile, love, I'll wear them till they grow on me.
+more timid | R-really? Everybody will look. ...You'll look. Alright. Every day, then.
+more gruff | Hmph. If you want to look at me all day, just say so.
+more chatty | YES! All of them! All day! People will hear me coming by the CLINKING!
+more shrewd | A walking treasury, every day. You'd better be a good guard.
+more rowdy | HA! From now on I SPARKLE! They'll see me from the next island!
+more cunning | So you want everyone to see whose I am. I like it.
+less * | Fewer? ...Alright. They'll stay in the drawer, and I'll wear one now and then.
+less * | You like me better without? That's either very sweet or you're worried about thieves.
+less * | Only for special days, then. I'll choose them.
+less kind | Of course, love. They'll keep. I'm wearing you on my arm anyway.
+less timid | Oh, good. I always worry I'll lose one.
+less gruff | Good. They clink when I walk.
+less chatty | Fewer? But how will people KNOW? ...Fine, fine, I'll just tell them!
+less shrewd | Sensible. Less shine, fewer pickpockets.
+less rowdy | Aw! ...One now and then? Come on. One. A BIG one.
+any * | Whatever I want? Careful. I might wear the lot to do the dishes.
+any * | Then I'll wear what I feel like when I wake up. That's how it should be.
+any * | Good answer. You're learning.
+any kind | You're sweet. I'll surprise you every morning.
+any timid | Me, choose? ...I think I'd like that.
+any gruff | Was going to anyway.
+any chatty | Ooh! A ring day! A necklace day! An EVERYTHING day!
+any cunning | I always do, darling. But I like that you said it.
+lent * | You brought it back! ...I wasn't sitting here waiting. I was. Come here.
+lent * | There it is. Back where it belongs. So are you.
+lent * | My {thing}! I missed it. I missed being given it, too.
+lent gruff | Took you long enough. ...It's still warm from your hand.
+lent chatty | It's BACK! You're BACK! I'm talking again! I have SO much to tell you!
+lent shrewd | Returned in good condition. I'll waive the interest. For a kiss.
+lent timid | I thought you might keep it. ...I'm happy you didn't.
+none * | Me? I haven't got any! If you ever find a ring, or a chain, just put it in my hand. I'd wear it every single day.
+none * | I'd love one. Anything, even a little gold band. Hold it out to me and see what happens!
+none shrewd | Find something shiny and hold it out to me. I'll do the rest.
+none timid | I couldn't ask for something like that. ...But if you held one out to me, I'd take it. Very fast.
+returned * | Here, take the {thing}. Bring it back one day? Or bring me a surprise.
+returned * | Of course. It was never the gold I liked, it was who gave it to me.
+returned * | Alright. But I want a kiss for it.
+returned gruff | Fine. My neck was getting tired anyway. ...It wasn't.
+returned shrewd | A loan, then. My rates are kisses.

@@ -243,34 +243,38 @@ public final class CosyBody {
      * touches, as far as the moment shows it ({@link CosyScene#SHOWN}), and goes again.
      */
     public static void own(double[] c, Figure f, CosyLimb.Sink to) {
-        double[] axes = CosyScene.sight(c);
         double px = CosyScene.MINE / 16.0;
+        double[][] a = new double[3][3];
         for (int side = 0; side < 2; side++) {
-            double shown = c[CosyScene.SHOWN + side];
-            if (shown < 0.02) {
-                continue;
-            }
-            int hand = CosyScene.SEEN + 3 * side;
-            double out = side == 0 ? 1.0 : -1.0;
-            double across = 0.0;
-            for (int i = 0; i < 3; i++) {
-                across += (c[hand + i] - c[CosyScene.EYE + i]) * axes[i];
-            }
-            // it reaches over from its own side, or up past the middle to the other one
-            double wide = 0.34 * Math.max(0.0, Math.min(1.0, 0.7 + out * across / 0.3));
-            double[] from = new double[3];
-            double[] at = new double[3];
-            for (int i = 0; i < 3; i++) {
-                double eye = c[CosyScene.EYE + i];
-                from[i] = eye + axes[i] * wide * out - axes[3 + i] * 0.62 + axes[6 + i] * 0.02;
-                double away = eye + axes[i] * 0.30 * out - axes[3 + i] * 0.60 + axes[6 + i] * 0.34;
-                at[i] = away + (c[hand + i] - away) * shown;
-            }
-            double[] pole = {axes[0] * out - axes[3] * 0.6, axes[1] * out - axes[4] * 0.6, axes[2] * out - axes[5] * 0.6};
-            for (int sleeve = 0; sleeve < 2; sleeve++) {
-                CosyLimb.reach(from, at, pole, px, side == 0, f.slim, sleeve == 1, to);
+            for (int sleeve = 0; ownArm(c, side, a) && sleeve < 2; sleeve++) {
+                CosyLimb.reach(a[0], a[1], a[2], px, side == 0, f.slim, sleeve == 1, to);
             }
         }
+    }
+
+    /** ... where such an arm comes from, where its hand is and the way its elbow points; false: it is not in the view. */
+    static boolean ownArm(double[] c, int side, double[][] a) {
+        double shown = c[CosyScene.SHOWN + side];
+        if (shown < 0.02) {
+            return false;
+        }
+        double[] axes = CosyScene.sight(c);
+        int hand = CosyScene.SEEN + 3 * side;
+        double out = side == 0 ? 1.0 : -1.0;
+        double across = 0.0;
+        for (int i = 0; i < 3; i++) {
+            across += (c[hand + i] - c[CosyScene.EYE + i]) * axes[i];
+        }
+        // it reaches over from its own side, or up past the middle to the other one
+        double wide = 0.34 * Math.max(0.0, Math.min(1.0, 0.7 + out * across / 0.3));
+        for (int i = 0; i < 3; i++) {
+            double eye = c[CosyScene.EYE + i];
+            a[0][i] = eye + axes[i] * wide * out - axes[3 + i] * 0.62 + axes[6 + i] * 0.02;
+            double away = eye + axes[i] * 0.30 * out - axes[3 + i] * 0.60 + axes[6 + i] * 0.34;
+            a[1][i] = away + (c[hand + i] - away) * shown;
+            a[2][i] = axes[i] * out - axes[3 + i] * 0.6;
+        }
+        return true;
     }
 
     /** The two patches a blush colours, on the head of {@code body}, right under the eyes ({@code cheeks}: a row of npc/FaceTable); no texture ({@code uv} is nothing). */

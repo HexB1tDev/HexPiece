@@ -302,6 +302,54 @@ public final class ClothDrape {
         rotate(p, 0.0F, 6.0F, 0.0F, (float) Math.cos(-pose.bodyAxis), 0.0F, (float) Math.sin(-pose.bodyAxis), pose.bodyBend);
     }
 
+    /**
+     * The way from a part's own frame to where the pose has it, worked out once for all that is laid on that part (jewel/JewelMesh): the fold of
+     * a bent torso, elbow or knee, the part's place, and the body's bend on the head and the arms.
+     */
+    public static final class Way {
+        private final float[] m = new float[16];
+        private final Fold fold;
+
+        /** ... of {@code part} (ClothGeo.BODY to LEFT_LEG). */
+        public Way(Pose pose, int part) {
+            part(pose, part, this.m);
+            boolean torso = part == ClothGeo.BODY;
+            float axis = torso ? pose.torsoAxis + pose.bodyAxis : pose.limb[part - 1][0];
+            float angle = torso ? pose.torsoBend + pose.bodyBend : pose.limb[part - 1][1];
+            Box box = torso ? TORSO : part >= ClothGeo.RIGHT_LEG ? LEG : arm(part == ClothGeo.RIGHT_ARM, pose.slim);
+            this.fold = Math.abs(angle) < FLAT ? null : new Fold(box, axis, angle);
+        }
+
+        /** ... of the head, posed {@code head} (as {@link Pose#part} has a part). */
+        public Way(Pose pose, float[] head) {
+            part(pose, head, true, this.m);
+            this.fold = null;
+        }
+
+        /** The corner at {@code i} of {@code p} (model pixels) carried. */
+        public void put(float[] p, int i) {
+            if (this.fold != null) {
+                this.fold.put(p, i);
+            }
+            float x = p[i];
+            float y = p[i + 1];
+            float z = p[i + 2];
+            p[i] = this.m[0] * x + this.m[1] * y + this.m[2] * z + this.m[3];
+            p[i + 1] = this.m[4] * x + this.m[5] * y + this.m[6] * z + this.m[7];
+            p[i + 2] = this.m[8] * x + this.m[9] * y + this.m[10] * z + this.m[11];
+        }
+
+        /** The direction ({@code x}, {@code y}, {@code z}) out in the model, as the part's own frame has it (of any length; a part's scale left out of it). */
+        public double[] into(double x, double y, double z) {
+            double[] out = new double[3];
+            for (int c = 0; c < 3; c++) {
+                double l = Math.sqrt(this.m[c] * this.m[c] + this.m[4 + c] * this.m[4 + c] + this.m[8 + c] * this.m[8 + c]);
+                out[c] = (this.m[c] * x + this.m[4 + c] * y + this.m[8 + c] * z) / Math.max(1.0E-6, l);
+            }
+            return out;
+        }
+    }
+
     /** A point of part {@code part} (its frame, before any fold) where the frame shows it, in model pixels. */
     public static void carry(float[] p, int part, Pose pose) {
         switch (part) {
@@ -826,7 +874,11 @@ public final class ClothDrape {
      * what a normal is divided by (the part's own scale, turned over) and whether that takes its length off it.
      */
     private static void part(Pose pose, int part, float[] m) {
-        float[] at = pose.part[part];
+        part(pose, pose.part[part], part == ClothGeo.RIGHT_ARM || part == ClothGeo.LEFT_ARM, m);
+    }
+
+    /** ... of the part posed {@code at}, {@code carried} by the body's bend or not. */
+    private static void part(Pose pose, float[] at, boolean carried, float[] m) {
         float cx = (float) Math.cos(at[3]);
         float sx = (float) Math.sin(at[3]);
         float cy = (float) Math.cos(at[4]);
@@ -845,7 +897,7 @@ public final class ClothDrape {
         m[9] = sx * cy;
         m[10] = cx * cy;
         m[11] = at[2];
-        if ((part == ClothGeo.RIGHT_ARM || part == ClothGeo.LEFT_ARM) && Math.abs(pose.bodyBend) >= FLAT) {
+        if (carried && Math.abs(pose.bodyBend) >= FLAT) {
             float ax = (float) Math.cos(-pose.bodyAxis);
             float az = (float) Math.sin(-pose.bodyAxis);
             float[] p = new float[3];

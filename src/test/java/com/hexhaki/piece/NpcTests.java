@@ -527,7 +527,7 @@ public final class NpcTests {
             }
             (name.startsWith("child") ? small : grown).put(name, face);
         }
-        Check.that(grown.size() == SeaRules.LOOKS.length * 2 + com.hexhaki.piece.npc.CivilianRules.LOOKS.length + 22 + 32 && small.size() == 12, "every skin looked at (" + grown.size() + ", " + small.size() + ")");
+        Check.that(grown.size() == SeaRules.LOOKS.length * 2 + com.hexhaki.piece.npc.CivilianRules.LOOKS.length + 22 + 36 && small.size() == 12, "every skin looked at (" + grown.size() + ", " + small.size() + ")");
         double closest = 0.0;
         for (int[] a : grown.values()) {
             for (int[] b : small.values()) {

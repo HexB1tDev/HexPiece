@@ -112,6 +112,7 @@ public final class TownTests {
         Check.that(t.people() == t.homes().size() && t.people() == most, "left in peace, everyone is back: " + t.people() + " of " + most);
         Check.that(now.get(SeaTalk.Trade.MAYOR) == 1 && now.get(SeaTalk.Trade.NOBLE) == 1, "one mayor, one noble, ever: " + now);
         Check.that(now.get(SeaTalk.Trade.DEALER) == 1, "one Devil Fruit Dealer to a town: " + now);
+        Check.that(now.get(SeaTalk.Trade.JEWELER) == 1, "and one jeweler: " + now);
         for (SeaTalk.Trade trade : SeaTalk.Trade.values()) {
             Check.that(trade == SeaTalk.Trade.SAILOR || trade == SeaTalk.Trade.TRAVELER || now.getOrDefault(trade, 0) >= 1, "someone of every trade: " + trade);
         }
@@ -272,7 +273,8 @@ public final class TownTests {
         }
         Check.that(!CivilianRules.female(CivilianRules.plainLook(false)) && CivilianRules.female(CivilianRules.plainLook(true)), "a man's and a woman's");
         Check.that(CivilianRules.MEN == CivilianRules.GIRLS + CivilianRules.GIRL_COUNT && CivilianRules.REMADE == CivilianRules.MEN + CivilianRules.MEN_COUNT
-            && CivilianRules.TRADES == CivilianRules.REMADE + CivilianRules.REMADE_COUNT && CivilianRules.LOOKS.length == CivilianRules.TRADES + 32,
+            && CivilianRules.TRADES == CivilianRules.REMADE + CivilianRules.REMADE_COUNT && CivilianRules.JEWELERS == CivilianRules.TRADES + 32
+            && CivilianRules.LOOKS.length == CivilianRules.JEWELERS + 4,
             "everybody has their number");
         for (int look = CivilianRules.MEN; look < CivilianRules.TRADES; look++) {
             Check.that(CivilianRules.female(look) == look >= CivilianRules.REMADE && CivilianRules.trade(look) == SeaTalk.Trade.TOWNSFOLK, "no trade: " + look);

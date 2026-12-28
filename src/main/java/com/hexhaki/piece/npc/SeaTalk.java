@@ -161,7 +161,9 @@ public final class SeaTalk {
         SET_HOME("This is our home now."),
         /** The partner and the children all at once (server/Ashore): along with the player, or to wait where they are. */
         ALL_COME("Everyone, come with me!"),
-        ALL_WAIT("Everyone, wait here.");
+        ALL_WAIT("Everyone, wait here."),
+        /** What they were given to wear (server/JewelGifts). */
+        JEWELS("About what you're wearing...");
 
         /** How many subjects a page has room for, and how many answers. */
         public static final int ASKS = 6;
@@ -400,7 +402,9 @@ public final class SeaTalk {
         /** Someone with no trade: most of a town, and whoever gave theirs up to marry. */
         TOWNSFOLK("Townsfolk"),
         /** The one who buys any Devil Fruit, at a price for each rarity (market/FruitTrade); his title stands over his name. */
-        DEALER("Devil Fruit Dealer");
+        DEALER("Devil Fruit Dealer"),
+        /** The one who buys jewelry (jewel/Jewel) at the best price, and wears some; the title stands over the name as a dealer's does. */
+        JEWELER("Jeweler");
 
         public final String title;
 
@@ -633,6 +637,7 @@ public final class SeaTalk {
                 if (c.speaker() == Speaker.CIVILIAN) {
                     out.add(Choice.GUN);
                 }
+                out.add(Choice.JEWELS);
             } else if (!f.playerTaken()) {
                 out.add(Choice.FLIRT);
             }
@@ -749,7 +754,7 @@ public final class SeaTalk {
         switch (choice) {
             case KISS_LIPS, KISS_CHEEK, KISS_BROW, KISS_HAND, KISS_DIP, KISS_LIFT, FLIRT, SWEET, LOVE_YOU, KISS, HUG, DATE, US, US_LOVE, US_MET, US_FUTURE, US_JEALOUS, US_DANGER, US_SWEET,
                 HEART, HEART_ANY, HEART_FLIRT, HEART_CUTE, HEART_LOVING, HEART_DREAMS, HEART_WORK, HEART_BOUNTY, HEART_TITLES, HEART_PLACES, HEART_VILLAGE,
-                HEART_SHIP, HEART_KIDS, HEART_OTHERS, HEART_MORE, SAY_1, SAY_2, SAY_3, HEART_NEXT, BED, US_LIKES, US_QUIZ, DANCE, STARS, STARE, CLOSE, GUN -> {
+                HEART_SHIP, HEART_KIDS, HEART_OTHERS, HEART_MORE, SAY_1, SAY_2, SAY_3, HEART_NEXT, BED, US_LIKES, US_QUIZ, DANCE, STARS, STARE, CLOSE, GUN, JEWELS -> {
                 return romance(c, choice);
             }
             case COURT -> {
@@ -790,7 +795,7 @@ public final class SeaTalk {
             case DEED -> c.trade() == Trade.MAYOR ? new Reply(pick(DEED_SHOWN, c.seed() + c.regard()), 0, Effect.DEED)
                 : new Reply("That's the mayor's business.", 0, Effect.NONE);
             case TRADE -> trades(c.trade()) ? new Reply(pick(c.trade() == Trade.NOBLE ? NOBLE_OPENED : c.trade() == Trade.DEALER ? DEALER_OPENED
-                : c.trade() == Trade.TRAVELER ? TRAVELER_OPENED : MARKET_OPENED, c.seed() + c.regard()), 0,
+                : c.trade() == Trade.TRAVELER ? TRAVELER_OPENED : c.trade() == Trade.JEWELER ? JEWELER_OPENED : MARKET_OPENED, c.seed() + c.regard()), 0,
                 Effect.MARKET) : new Reply("I've nothing to trade.", 0, Effect.NONE);
             // 5.4.9: a robbery is the server's (server/RobberyServer: the world decides what comes of it); never answered here
             case ROB -> new Reply("", 0, Effect.CLOSE);
@@ -970,6 +975,15 @@ public final class SeaTalk {
                         default -> "I'm " + given + ", the Devil Fruit Dealer. Whatever the sea washes up, I pay for.";
                     };
                 }
+                if (c.trade() == Trade.JEWELER) {
+                    yield switch (c.temper()) {
+                        case TIMID -> "I'm " + given + ", the jeweler. P-please don't touch the glass.";
+                        case GRUFF -> given + ". Jeweler. Gold, stones, pearls. Show me or move along.";
+                        case CHATTY -> "I'm " + given + ", the jeweler! I can tell you which wreck a ruby came from just by looking at it. Try me!";
+                        case SHREWD -> given + ", jeweler. I pay better than any merchant on this island, and they know it.";
+                        default -> "I'm " + given + ", the town's jeweler. Whatever glitters, I'd love to see it.";
+                    };
+                }
                 boolean plain = c.trade() == null || c.trade() == Trade.TOWNSFOLK;
                 String trade = plain ? "I live here" : "I'm the " + c.trade().title.toLowerCase(java.util.Locale.ROOT) + " around here";
                 yield switch (c.temper()) {
@@ -1121,6 +1135,9 @@ public final class SeaTalk {
             case DEALER -> t == Temper.GRUFF ? "Fruit comes in, Hexes go out, fruit goes back to the sea. Don't ask why."
                 : pick(new String[] {"I buy Devil Fruits, any of them. The rarer the fruit, the fatter the purse you leave with.",
                     "Every fruit I buy goes back to the sea. Someone will find it again, and with luck they'll sell it to me again."}, roll);
+            case JEWELER -> t == Temper.GRUFF ? "I weigh it, I look at it, I pay for it. The rest is polish."
+                : pick(new String[] {"I buy what the sea and the chests give up. Rings, chains, crowns. Every one of them was somebody's best day.",
+                    "I clean them, I mend them, and I wear the ones I can't bear to sell."}, roll);
             case TOWNSFOLK -> t == Temper.GRUFF ? "Nothing with a sign over the door. I fix my roof and mind my own."
                 : pick(new String[] {"A bit of this, a bit of that. Not everyone needs an apron to be useful.",
                     "I keep a house, I keep a garden, and I keep out of pirates' business."}, roll);
@@ -1541,6 +1558,8 @@ public final class SeaTalk {
         "No questions about where it came from. Only what it is.", "The rarer it is, the longer I count out the Hexes."};
     static final String[] DEALER_BOUGHT = {"A pleasure. The sea will have it back by nightfall.", "Fine specimen. Your Hexes, counted twice.",
         "Sold! And you can still swim. Everybody wins.", "Back to the waves with it. Bring me the next one."};
+    static final String[] JEWELER_OPENED = {"Lay it on the velvet. Gently, please.", "Oh, I do hope that is a ruby in your pocket.",
+        "Let me get my lens. Now, what have you found?", "Gold, pearls, stones. I pay better than any merchant, ask around."};
     static final String[] FRUIT_BOUGHT = {"Exquisite! And no, I shan't be taking a bite.", "Marvellous. My guests will talk of nothing else.",
         "Worth every Hex. Do not tell my accountant.", "What a colour! It has already lost its shine for me. To the sea with it, then."};
     static final String[] SOCIAL_OPENED = {"Oh? Like what?", "Sure. What's on your mind?", "Go on, then.", "Something else? I'm listening.",
