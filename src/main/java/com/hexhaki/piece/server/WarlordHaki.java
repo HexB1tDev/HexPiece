@@ -71,7 +71,7 @@ public final class WarlordHaki {
             return charging(w, level, now, charge);
         }
         if (w.act() == Warlord.PROUD || w.act() == Warlord.BROKEN || w.act() == Warlord.CLASHING || w.act() == Warlord.CHARGING
-            || w.act() == Warlord.FISTED || w.act() == Warlord.PRESSING) {
+            || WarlordWill.fist(w.act())) {
             stand(w);
             if (now < w.hakiUntil) {
                 return true;

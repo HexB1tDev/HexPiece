@@ -134,6 +134,76 @@ public final class MeetArt {
         }
     }
 
+    /** How long what a kick off the ground leaves is seen (ticks). */
+    public static final double KICKS = 24.0;
+
+    /**
+     * The ground kicked at the feet ({@code x}, {@code y}, {@code z}) by somebody facing ({@code ux}, {@code uz}): {@code hard} 1 the launch,
+     * less a landing. A bank of dust, and at a launch the air burst open behind him.
+     */
+    public static void kick(FireMesh.Sink sink, double x, double y, double z, double ux, double uz, double age, double hard, double might, int rgb, int core, int seed) {
+        if (age <= 0.0 || age >= KICKS) {
+            return;
+        }
+        int puffs = FangArt.many(3 + 4 * hard);
+        double size = 0.55 + 0.45 * hard;
+        for (int k = 0; k < puffs; k++) {
+            int s = seed * 29 + k;
+            double lasts = (9.0 + 8.0 * FireMesh.rand(s, 1)) * size;
+            double t = age / lasts;
+            if (t >= 1.0) {
+                continue;
+            }
+            // most of it thrown out behind him, some to the sides
+            double aside = (FireMesh.rand(s, 2) - 0.5) * 2.4;
+            double go = (0.25 + (1.1 + 0.9 * FireMesh.rand(s, 3)) * (1.0 - (1.0 - t) * (1.0 - t))) * size;
+            double bx = -ux * Math.cos(aside) - uz * Math.sin(aside);
+            double bz = -uz * Math.cos(aside) + ux * Math.sin(aside);
+            double r = (0.17 + 0.18 * FireMesh.rand(s, 4)) * size * (0.5 + 1.1 * Math.sqrt(t)) * (1.0 - t * t * t);
+            FireMesh.cloud(sink, x + bx * go, y + 0.08 + 0.45 * t * FireMesh.rand(s, 5) * size, z + bz * go, r, 0.42, 0xE8DCC2, 0xC9B896, 0x9A8768, 1.0, age, s);
+        }
+        if (hard < 0.8 || age > 11.0) {
+            return;
+        }
+        double t = age / 11.0;
+        double open = 1.0 - Math.pow(1.0 - t, 3.0);
+        int[] lit = GustArt.lit(rgb, core);
+        for (int ring = 0; ring < 2; ring++) {
+            double radius = (0.45 + (1.5 - 0.5 * ring + 0.4 * might) * open) * (ring == 0 ? 1.0 : 0.8);
+            double back = 0.35 + (0.9 + 0.7 * ring) * open;
+            for (int i = 0; i < 2; i++) {
+                GustArt.torn(sink, x - ux * back, y + 0.95, z - uz * back, -ux, 0.0, -uz, radius, TURN * (i / 2.0 + FireMesh.rand(seed + ring, i)), TURN * (0.36 + 0.1 * FireMesh.rand(seed, i + 5)),
+                    0.42 * radius, 0.3 * radius, lit, 0.95 * Math.pow(1.0 - t, 1.2), seed + ring * 7 + i);
+            }
+        }
+    }
+
+    /**
+     * The air pressed together before somebody charging, his feet at ({@code x}, {@code y}, {@code z}), along ({@code ux}, {@code uz}): torn arcs
+     * opening round his shoulders, tighter and brighter the nearer the blow; {@code far} 0 to 1 the way there.
+     */
+    public static void wave(FireMesh.Sink sink, double x, double y, double z, double ux, double uz, double far, double time, double might, int rgb, int core, int seed) {
+        double shown = Math.min(1.0, far * 5.0) * (0.55 + 0.45 * far);
+        int[] lit = GustArt.lit(rgb, core);
+        for (int k = 0; k < 3; k++) {
+            double cycle = 5.0;
+            double phase = time + k * cycle / 3.0;
+            double t = phase % cycle / cycle;
+            int s = seed * 41 + k * 13 + (int) Math.floor(phase / cycle) * 67;
+            double ahead = 0.85 - 1.5 * t;
+            double radius = (0.28 + (0.75 + 0.2 * might) * Math.pow(t, 0.7)) * (1.1 - 0.25 * far);
+            for (int i = 0; i < 2; i++) {
+                GustArt.torn(sink, x + ux * ahead, y + 1.15, z + uz * ahead, ux, 0.0, uz, radius, TURN * (i / 2.0 + FireMesh.rand(s, 1)), TURN * (0.2 + 0.14 * FireMesh.rand(s, i + 2)),
+                    0.3 * radius, 0.55 * radius, lit, 0.8 * shown * Math.sin(Math.PI * Math.min(1.0, 0.12 + t)), s + i);
+            }
+        }
+    }
+
+    /** How wide the stones circle (blocks) round two who leap {@code apart} from each other: out beyond both, never in the way of the charge. */
+    public static double round(double apart) {
+        return Math.max(5.0, apart / 2.0 + 3.6);
+    }
+
     /** How wide the ground breaks up under them (blocks). */
     public static double broken(double might) {
         return 1.9 + 1.0 * Math.min(1.6, might);

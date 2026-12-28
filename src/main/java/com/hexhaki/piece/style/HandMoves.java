@@ -608,9 +608,9 @@ public final class HandMoves {
             case "style_brawler_love" -> new Move(LOVE, 0);
             case "style_brawler_m1_hammer" -> new Move(HAMMER, 0);
             // Kingbreaker, and two fists meeting (filmed in the third person)
-            case "fist_hold", "fist_gather" -> new Move(KING_HOLD, 1.1);
+            case "fist_hold", "fist_gather", "fist_dash" -> new Move(KING_HOLD, 1.1);
             case "fist_tap" -> new Move(KING_TAP, 0);
-            case "fist_throw", "fist_press", "fist_win" -> new Move(KING_THROW, 0);
+            case "fist_throw", "fist_swing", "fist_press", "fist_win" -> new Move(KING_THROW, 0);
             // the Six Powers
             case "style_six_powers_finger_r" -> new Move(SHIGAN, 0);
             case "style_six_powers_finger_l" -> new Move(BEHIND, 0);

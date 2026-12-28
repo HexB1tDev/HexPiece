@@ -160,7 +160,7 @@ public final class BodyLock {
         try {
             if (stunLeft > 0) {
                 if (before == null) {
-                    before = minecraft.f_91066_.m_92176_();
+                    before = com.hexhaki.piece.client.fist.MeetFx.own(minecraft.f_91066_.m_92176_()); // (never a scene's)
                 }
                 if (minecraft.f_91066_.m_92176_() != CameraType.FIRST_PERSON) {
                     minecraft.f_91066_.m_92157_(CameraType.FIRST_PERSON);

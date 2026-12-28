@@ -36,8 +36,8 @@ from style_anims import OUT as ANIM_DIR, PARTS, WRITTEN, arm, java_poses, leg, m
 BODY = ("yaw", "roll", "bend")
 
 
-def write_parts(name, duration, beats, description, parts, stop_extra=3):
-    """As tools/pika_anims.write_parts, keying only {parts} (never the head, never a leg) and of the body only its {BODY} channels."""
+def write_parts(name, duration, beats, description, parts, stop_extra=3, body=BODY):
+    """As tools/pika_anims.write_parts, keying only {parts} (never the head, never a leg) and of the body only its {body} channels."""
     assert "head" not in parts and "rightLeg" not in parts and "leftLeg" not in parts, name + ": the head and the legs are the player's own"
     moves = []
     for tick, easing, q in beats:
@@ -45,7 +45,7 @@ def write_parts(name, duration, beats, description, parts, stop_extra=3):
         for part in parts:
             values = q.get(part, {})
             for channel in PARTS[part]:
-                if part == "body" and channel not in BODY:
+                if part == "body" and channel not in body:
                     continue
                 moves.append({"tick": tick, "easing": easing, part: {channel: round(float(values.get(channel, 0.0)), 3)}})
     moves.sort(key=lambda m: m["tick"])

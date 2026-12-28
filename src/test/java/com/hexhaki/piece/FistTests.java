@@ -214,9 +214,7 @@ public final class FistTests {
                 }
             }
         }
-        int meets = MeetRules.meets(8.0);
-        Check.that(MeetRules.stride(0, meets) == 0.0 && MeetRules.stride(MeetRules.GATHER, meets) == 0.0 && MeetRules.stride(meets - 2.0, meets) > 0.9
-            && MeetRules.stride(meets + 3.0, meets) == 0.0 && MeetRules.stride(meets + 100.0, meets) == 0.0, "the legs run while they run, and stand while the fists hold");
+        legs();
         Check.that(MeetRules.leap(0, 4) == 0.0 && MeetRules.leap(MeetRules.BACK, 4) == 0.0 && MeetRules.leap(MeetRules.BACK / 2.0, 4) > 0.3 && MeetRules.leap(MeetRules.BACK / 2.0, 0.1) == 0.0,
             "the leap back leaves the ground and comes down");
         for (double might = 0.25; might <= 1.6; might += 0.15) {
@@ -224,6 +222,49 @@ public final class FistTests {
             Check.that(MeetRules.beyond(might) - MeetRules.crater(might) * 1.1 > -MeetRules.REACH / 2.0, "the winner stands at the hole's edge, never over it: " + might);
         }
         Check.that(MeetRules.faces(0, 0, 5, 0, 0, 1) && !MeetRules.faces(0, 0, 5, 0, 0, -1) && !MeetRules.faces(0, 0, 0, 0, 0, 1), "each has to look at the other");
+    }
+
+    /** The legs in time with the arms, whatever the walk was at: whole strides, the right leg behind as they coil and as the fists touch. */
+    static void legs() {
+        for (double gap : new double[] {2.0, 8.0, MeetRules.APART, 26.0}) {
+            for (double at = 0.0; at < 30.0; at += 0.7) {
+                int meets = MeetRules.meets(gap);
+                double falls = MeetRules.falls(at);
+                Check.that(falls >= -0.4 * MeetRules.WALK && falls <= 0.7 * MeetRules.WALK, "the leap crosses the legs once at the most: " + falls);
+                double last = 0.0;
+                for (int t = 1; t <= meets + 60; t++) {
+                    double on = MeetRules.walked(t, meets, falls);
+                    double wide = MeetRules.stride(t, meets, falls);
+                    double before = 1.4 * Math.min(1.0, Math.abs(MeetRules.stride(t - 1, meets, falls)));
+                    Check.that(on >= last - 0.45 && on - last <= 1.9, "the walk goes on evenly at " + t + " (" + (on - last) + ")");
+                    // the leg as the game draws it at the tick's beginning is where the last tick left it
+                    double leaps = Math.abs(Math.cos((at + last) * 0.6662) - Math.cos((at + on - wide) * 0.6662)) * before;
+                    Check.that(leaps < 0.05, "no leg jumps at " + t + " (" + Math.toDegrees(leaps) + " degrees)");
+                    if (t == MeetRules.GATHER || t == meets || t == meets + 40) {
+                        Check.that(Math.cos((at + on) * 0.6662) > 0.98, "the right leg behind at " + t);
+                    }
+                    last = on;
+                }
+                Check.that(MeetRules.pace(meets - MeetRules.GATHER) >= 1.0, "a runner's strides");
+            }
+        }
+        Check.that(MeetRules.stands(0.0) == MeetRules.STANCE && MeetRules.stands(MeetRules.BREAKS + MeetRules.AFTER) == 0.0, "the winner stands into his blow, and is straight again as the scene ends");
+        // the eyes on the other from the leap to the end, the neck never further than a neck goes, never in a jump beside what the shoulders do
+        int meets = MeetRules.meets(MeetRules.APART);
+        double[] eyes = new double[2];
+        for (boolean won : new boolean[] {true, false}) {
+            for (double t = 0.0; t < meets + 100; t += 0.5) {
+                double over = t - meets - 40.0;
+                MeetRules.Beat beat = MeetRules.beat(t, meets, over, won);
+                float[] trunk = StylePoser.sample(beat.clip(), (float) beat.tick())[StyleRig.BODY];
+                MeetRules.eyes(trunk[3], trunk[4], trunk[6], t, over, eyes);
+                Check.that(Math.abs(eyes[0]) <= 35.0 && Math.abs(eyes[1]) <= MeetRules.NECK, "a neck's own way at " + t);
+                if (t >= MeetRules.BACK && over < MeetRules.BREAKS) {
+                    Check.that(Math.abs(trunk[4] - eyes[1]) < 5.0, "the eyes stay on the other at " + t + " (" + (trunk[4] - eyes[1]) + " degrees off)");
+                }
+            }
+            Check.that(eyes[0] == 0.0 && eyes[1] == 0.0, "looking where he likes again once it is over");
+        }
     }
 
     /** The way both bodies are carried: facing each other, a fist's reach apart as they hold, on the ground under them, pushed with the bar. */
@@ -337,15 +378,33 @@ public final class FistTests {
                 last = r;
             }
         }
+        // the leap, the launch and the charge of both, one of them close by, and nothing of it left once it is over
+        int charge = 0;
+        for (double might : new double[] {0.25, 1.0, 1.6}) {
+            for (double t = 0.0; t <= MeetRules.GATHER + MeetArt.KICKS + 2; t += 0.5) {
+                count[0] = 0;
+                for (int side = 0; side < 2; side++) {
+                    double z = side == 0 ? 2.6 : 14.0;
+                    MeetArt.kick(sink, 0.4, -1.3, z, 0, 1, t - MeetRules.BACK, 0.35, might, 0xD23CFF, 0x1A0626, 40 + side);
+                    MeetArt.kick(sink, 0.4, -1.3, z, 0, 1, t - MeetRules.GATHER, 1.0, might, 0xD23CFF, 0x1A0626, 50 + side);
+                    if (t > MeetRules.GATHER && t < MeetRules.meets(MeetRules.APART)) {
+                        MeetArt.wave(sink, 0.4, -1.3, z, 0, 1, (t - MeetRules.GATHER) / MeetRules.run(MeetRules.APART), t, might, 0xD23CFF, 0x1A0626, 9 + side);
+                    }
+                }
+                charge = Math.max(charge, count[0]);
+                Check.that(t < MeetRules.GATHER + MeetArt.KICKS || count[0] == 0, "no dust left at " + t + " (" + count[0] + ")");
+            }
+        }
+        Check.that(charge < 5000, "a cheap charge: " + charge + " quads");
         Check.that(finite[0], "every corner finite");
         Check.that(hold < 1500 && punch < 5000 && meet < 5000, "cheap: a held fist " + hold + ", a punch " + punch + ", two fists " + meet + " quads");
-        System.out.println("  quads at most: held " + hold + ", punch " + punch + ", meeting " + meet);
+        System.out.println("  quads at most: held " + hold + ", punch " + punch + ", meeting " + meet + ", charge " + charge);
     }
 
     /** The clips are there, and none of a player's keys a leg or the head. */
     static void clips() throws Exception {
         Path anims = Path.of("src/main/resources/assets/hexhaki/player_animation");
-        for (String clip : new String[] {"fist_hold", "fist_tap", "fist_throw", "fist_gather", "fist_press", "fist_give", "fist_win"}) {
+        for (String clip : new String[] {"fist_hold", "fist_tap", "fist_throw", "fist_gather", "fist_dash", "fist_swing", "fist_press", "fist_give", "fist_win"}) {
             Path file = anims.resolve(clip + ".json");
             Check.that(Files.exists(file), clip + " is there");
             String json = Files.readString(file);
@@ -362,6 +421,13 @@ public final class FistTests {
             }
         }
         Check.that(posed > 60, "every clip an effect follows the hand of is looked at (" + posed + ")");
+        // against each other: neither fist leaves the middle, however they lean
+        for (int t = 0; t < 300; t += 3) {
+            double[] fist = StyleRig.limb(StylePoser.sample("fist_press", t), StyleRig.RIGHT_ARM, 0.0, 1.0, 0.0);
+            Check.that(Math.abs(fist[1] - 1.27) < 0.06 && Math.abs(fist[2] - 0.71) < 0.06 && Math.abs(fist[0]) < 0.10, "the fist held at the middle at " + t + ": " + java.util.Arrays.toString(fist));
+        }
+        double[] hits = StyleRig.limb(StylePoser.sample("fist_swing", MeetRules.SWING), StyleRig.RIGHT_ARM, 0.0, 1.0, 0.0);
+        Check.that(Math.abs(hits[1] - 1.27) < 0.06 && Math.abs(hits[2] - 0.71) < 0.06, "the swing ends where the fists meet: " + java.util.Arrays.toString(hits));
         // held: the hand up beside the ear, out to the right and behind the shoulder, further back the fuller it is
         double[] first = StyleRig.limb(StylePoser.sample("fist_hold", 9.0F), StyleRig.RIGHT_ARM, 0.0, 0.95, 0.0);
         double[] full = StyleRig.limb(StylePoser.sample("fist_hold", KingRules.FULL), StyleRig.RIGHT_ARM, 0.0, 0.95, 0.0);
@@ -393,6 +459,7 @@ public final class FistTests {
         Check.that(cam.contains("MeetFx.camera("), "the meeting has the camera");
         String lock = Files.readString(SRC.resolve("client/BodyLock.java"));
         Check.that(lock.contains("MeetFx"), "the taps go to the meeting and the feet stand still in it");
+        Check.that(lock.contains("before = com.hexhaki.piece.client.fist.MeetFx.own("), "whoever is beaten in the first person gets up in it, never in the scene's camera");
         String meet = Files.readString(SRC.resolve("server/FistClash.java"));
         Check.that(meet.contains("if (!here(m, m.a) || !here(m, m.b) || age < 0) {") && meet.contains("!party.m_213877_() && party.m_9236_() == m.level")
             && meet.contains("ServerStoppingEvent"), "either of them dead, gone or in another world ends it at once");

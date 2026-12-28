@@ -31,6 +31,12 @@ public final class WillStones {
     private WillStones() {
     }
 
+    /** None right beside a filmed scene's camera (at the origin), where one would fill the picture. */
+    private static double beside(double x, double y, double z) {
+        double u = Math.max(0.0, Math.min(1.0, (Math.sqrt(x * x + y * y + z * z) - 3.0) / 3.0));
+        return u * u * (3.0 - 2.0 * u);
+    }
+
     /** How many stones a clash of {@code might} lifts. */
     public static int count(double might) {
         return might < LEAST ? 0 : Math.min(MOST, 12 + (int) Math.round(36.0 * might));
@@ -110,7 +116,7 @@ public final class WillStones {
             if (Double.isNaN(h) || !stone(k, seed, radius, might, age, burst, at)) {
                 continue;
             }
-            double size = at[3] * (Double.isNaN(middle) ? 1.0 : clear(x + at[0], y + h + at[1], z + at[2], x, y + middle, z));
+            double size = at[3] * (Double.isNaN(middle) ? 1.0 : clear(x + at[0], y + h + at[1], z + at[2], x, y + middle, z) * beside(x + at[0], y + h + at[1], z + at[2]));
             if (size < 0.02) {
                 continue;
             }

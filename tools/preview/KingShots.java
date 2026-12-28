@@ -29,7 +29,7 @@ import com.hexhaki.piece.haki.HakiColour;
  * Kingbreaker and two fists meeting, as the clients draw them (fist/KingArt, fist/MeetArt): {@code KingShots MOVE OUT/ WxH FROM-TO:STEP}. MOVE:
  * {@code tap_C}, {@code hold_C} (C the coat: 0 bare, 1 Armament, 2 Ryou; tick 0 the key; held to full); {@code meet_A_B} (A and B each side's
  * strength, fist/MeetRules: tick 0 the meeting, A's win at {@value #WON} ticks after the fists touch), through the scene's own camera;
- * {@code watch_A_B} the same seen by somebody standing by; {@code front_C}, {@code side_C}, {@code back_C}, {@code left_C} the hold from close up.
+ * {@code watch_A_B} the same seen by somebody standing by; {@code beside_A_B} its bodies alone, from close beside A; any of these with a warlord's key behind it: against that warlord; {@code front_C}, {@code side_C}, {@code back_C}, {@code left_C} the hold from close up.
  */
 public final class KingShots extends MoveScene {
     private static final int[] GROUND = {0x7FA05A, 0x976D4D, 0x789954, 0x8A6245};
@@ -64,7 +64,7 @@ public final class KingShots extends MoveScene {
     }
 
     private static boolean scene(String move) {
-        return move.startsWith("meet") || move.startsWith("watch");
+        return move.startsWith("meet") || move.startsWith("watch") || move.startsWith("beside");
     }
 
     /** The tick the punch's force goes. */
@@ -124,6 +124,12 @@ public final class KingShots extends MoveScene {
         float[][] p = super.pose(clip, tick);
         p[4][7] = 0.0F;
         p[5][7] = 0.0F;
+        if (this.age >= 0) { // (where the game has them look: client/fist/MeetFx.turned)
+            double[] eyes = new double[2];
+            MeetRules.eyes(p[0][3], p[0][4], p[0][6], this.age, this.over, eyes);
+            p[1][3] = (float) eyes[0];
+            p[1][4] = (float) eyes[1];
+        }
         return p;
     }
 
@@ -184,9 +190,41 @@ public final class KingShots extends MoveScene {
     }
 
     private double might;
+    private double age = -1.0;
+    private double over;
     private double[] ends = new double[2];
     private double v;
     private int touch;
+
+    /** The warlord a move's name ends in ({@code meet_A_B_halvard}), or null: B is a player. */
+    private static com.hexhaki.piece.npc.WarlordRules.Who boss(String move) {
+        String[] parts = move.split("_");
+        for (com.hexhaki.piece.npc.WarlordRules.Who who : com.hexhaki.piece.npc.WarlordRules.Who.values()) {
+            if (parts.length > 3 && who.key.equals(parts[3])) {
+                return who;
+            }
+        }
+        return null;
+    }
+
+    /** What a warlord's body does {@code t} ticks into the meeting (server/FistClash.clip, client/npc/WarlordRenderer.posed, client/fist/MeetFx.eyes). */
+    private float[][] warlord(com.hexhaki.piece.npc.WarlordRules.Who who, int t, double since) {
+        int[] acts = {com.hexhaki.piece.npc.Warlord.FISTED, com.hexhaki.piece.npc.Warlord.RUSHING, com.hexhaki.piece.npc.Warlord.SWINGING, com.hexhaki.piece.npc.Warlord.PRESSING};
+        double[] began = {0.0, MeetRules.GATHER, this.touch - MeetRules.SWING, this.touch};
+        int now = since >= 0 ? 3 : since >= -MeetRules.SWING ? 2 : t >= MeetRules.GATHER ? 1 : 0;
+        float[][] p = com.hexhaki.piece.client.npc.StylePoser.warlord(com.hexhaki.piece.npc.WarlordWill.clip(who, acts[now]), t - began[now]);
+        double[] eyes = new double[2];
+        MeetRules.eyes(p[0][3], p[0][4], p[0][6] * 0.5, this.age, this.over, eyes);
+        double u = Math.min(1.0, (t - began[now]) / com.hexhaki.piece.npc.WarlordShow.BLENDS);
+        if (now > 0 && u < 1.0) {
+            p = com.hexhaki.piece.npc.WarlordShow.mix(com.hexhaki.piece.client.npc.StylePoser.warlord(com.hexhaki.piece.npc.WarlordWill.clip(who, acts[now - 1]), t - began[now - 1]), p,
+                (float) (u * u * (3.0 - 2.0 * u)));
+        }
+        p[1][3] = (float) eyes[0];
+        p[1][4] = (float) eyes[1];
+        p[1][7] = 1.0F;
+        return p;
+    }
 
     /** The two of them, {@code t} ticks into the meeting. */
     private void meeting(String move, int t) {
@@ -205,28 +243,48 @@ public final class KingShots extends MoveScene {
         this.ends[1] = out + given;
         this.me = new double[] {0.0, up, this.ends[0]};
         double over = since - WON;
-        String mine = since < 0 ? "fist_gather" : over < 0 ? "fist_press" : "fist_win";
-        String theirs = since < 0 ? "fist_gather" : over < 0 ? "fist_press" : "fist_give";
-        double at = since < 0 ? t : over < 0 ? since : over;
+        String mine = MeetRules.beat(t, this.touch, over, true).clip();
+        String theirs = MeetRules.beat(t, this.touch, over, false).clip();
+        double at = MeetRules.beat(t, this.touch, over, true).tick();
+        this.age = t;
+        this.over = over;
         this.clip = mine;
         this.tick = at;
         People.Body foe = this.somebody(0.0, this.ends[1], "pirate_1", 180.0);
         foe.y = up;
         foe.elbows = true;
-        if (t >= MeetRules.BACK && since < 0) {
-            double ran = Math.max(0.0, t - MeetRules.GATHER);
-            this.swing = foe.swing = (float) (ran * 1.5);
-            this.amount = foe.amount = (float) Math.min(1.0, ran / 4.0);
-        }
+        // client/fist/MeetFx.legs, from a walk that stood at its beginning
+        double falls = MeetRules.falls(0.0);
+        this.swing = foe.swing = (float) MeetRules.walked(t, this.touch, falls);
+        this.amount = (float) Math.min(1.0, over < MeetRules.BREAKS ? MeetRules.stride(t, this.touch, falls) : MeetRules.stands(over));
+        foe.amount = over < MeetRules.BREAKS ? this.amount : 0.0F;
+        com.hexhaki.piece.npc.WarlordRules.Who boss = boss(move);
         try {
-            foe.pose = this.pose(theirs, at);
+            foe.pose = boss == null ? this.pose(theirs, at) : this.warlord(boss, t, since);
         } catch (java.io.IOException missing) {
             throw new java.io.UncheckedIOException(missing);
+        }
+        if (boss != null) {
+            foe.file = People.SKINS + "warlord_" + boss.key + ".png";
+            foe.elbows = false;
+            foe.base = new People.Frame().move(foe.x, foe.y, foe.z).size(boss.size, boss.size, boss.size);
         }
         if (over >= MeetRules.BREAKS) {
             double fell = over - MeetRules.BREAKS;
             this.me[1] = -Math.min(hole(move, t, 0, (int) Math.floor(this.ends[0])), 0.04 * fell * fell);
             thrown(foe, 0.0, 1.0, over - MeetRules.BREAKS, MeetRules.THROWN * 0.6, 0.35);
+        }
+        if (move.startsWith("beside") && boss != null) {
+            this.eye = new double[] {3.4 * boss.size, 1.35 * boss.size, this.ends[1] - 0.3};
+            this.at = new double[] {0.0, 1.0 * boss.size, this.ends[1] - 0.3};
+            this.wide = 50.0;
+            return;
+        }
+        if (move.startsWith("beside")) { // the body alone, the camera going along with it
+            this.eye = new double[] {-3.4, 1.35, this.ends[0] + 0.3};
+            this.at = new double[] {0.0, 1.0, this.ends[0] + 0.3};
+            this.wide = 46.0;
+            return;
         }
         if (move.startsWith("watch")) {
             this.eye = new double[] {-11.0, 2.6, -1.0};
@@ -247,7 +305,9 @@ public final class KingShots extends MoveScene {
         double ey = this.eye[1];
         double ez = this.eye[2];
         if (scene(move)) {
-            meets(move, t, to, ex, ey, ez);
+            if (!move.startsWith("beside")) {
+                meets(move, t, to, ex, ey, ez);
+            }
             return;
         }
         Coat coat = Coat.byCode(code(move, 1));
@@ -324,13 +384,24 @@ public final class KingShots extends MoveScene {
         int coreA = a >= 900 ? HakiColour.bodyFor(RED) : a > 0 ? 0x0C0716 : 0x7E98B0;
         int coreB = b >= 900 ? HakiColour.bodyFor(OTHER) : b > 0 ? 0x0C0716 : 0x7E98B0;
         double since = t - this.touch;
+        for (int side = 0; side < 2 && since < MeetArt.KICKS; side++) { // client/fist/MeetFx.charge
+            double way = side == 0 ? 1.0 : -1.0;
+            int rgb = side == 0 ? rgbA : rgbB;
+            int core = side == 0 ? coreA : coreB;
+            double from = -way * MeetRules.APART / 2.0;
+            MeetArt.kick(this.sink, -ex, -ey, from - ez, 0.0, way, t - MeetRules.BACK, 0.35, this.might, rgb, core, SEED + side + 40);
+            MeetArt.kick(this.sink, -ex, -ey, from - ez, 0.0, way, t - MeetRules.GATHER, 1.0, this.might, rgb, core, SEED + side + 50);
+            if (t > MeetRules.GATHER && since < 0) {
+                MeetArt.wave(this.sink, -ex, -ey, this.ends[side] - ez, 0.0, way, (t - MeetRules.GATHER) / (double) (this.touch - MeetRules.GATHER), t, this.might, rgb, core, SEED + side);
+            }
+        }
         if (since < 0) {
             double[] mine = this.user.rightFist();
             double[] theirs = this.others.get(0).rightFist();
             double charge = Math.min(1.0, t / (double) MeetRules.GATHER);
             held(mine, this.user.rightElbow(), ex, ey, ez, charge, t, coat(a), rgbA, coreA, SEED);
             held(theirs, this.others.get(0).rightElbow(), ex, ey, ez, charge, t + 3, coat(b), rgbB, coreB, SEED + 1);
-            WillStones.draw(this.sink, -ex, -ey, -ez, 5.0, this.might, t * 1.6, -1.0, SEED, null, EARTH, 1.27);
+            WillStones.draw(this.sink, -ex, -ey, -ez, MeetArt.round(MeetRules.APART), this.might, t * 1.6, -1.0, SEED, null, EARTH, 1.27);
             return;
         }
         double over = since - WON;
@@ -343,7 +414,7 @@ public final class KingShots extends MoveScene {
             lies[k] = Math.cos(slab[0]) * ex + Math.sin(slab[0]) * ez > 0.8 ? Double.NaN : 0.0; // none between the camera and them
         }
         MeetArt.floor(this.sink, -ex, -ey, -ez, this.might, since, burst, SEED, lies, EARTH);
-        WillStones.draw(this.sink, -ex, -ey, -ez, 5.0, this.might, (this.touch + since) * 1.6, burst < 0 ? -1.0 : burst, SEED, null, EARTH, 1.27);
+        WillStones.draw(this.sink, -ex, -ey, -ez, MeetArt.round(MeetRules.APART), this.might, (this.touch + since) * 1.6, burst < 0 ? -1.0 : burst, SEED, null, EARTH, 1.27);
         if (burst < 0) {
             MeetArt.held(this.sink, -ex, y - ey, mz - ez, 0.0, 0.0, 1.0, since, this.v, over < 0 ? 0.0 : over / MeetRules.BREAKS, this.might, rgbA, coreA, rgbB, coreB, SEED);
             for (int k = 0; k * 13 <= since; k++) {

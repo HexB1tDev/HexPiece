@@ -37,7 +37,7 @@ public record WarlordShow(String clip, double tick, boolean drawn) {
         String own = WarlordWill.clip(who, act);
         if (own != null) {
             // (his weapon put away while it is fist against fist)
-            return new WarlordShow(own, t, act != Warlord.FISTED && act != Warlord.PRESSING);
+            return new WarlordShow(own, t, !WarlordWill.fist(act));
         }
         if (act == Warlord.FALLING) {
             return new WarlordShow("warlord_fall", t, false);

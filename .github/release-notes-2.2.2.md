@@ -1,23 +1,22 @@
-# HexPiece 2.2.2
+# HexPiece 2.2.2 Experimental: The Charge
 
-One abilities panel on the left, copied from HexGhoul, replaces every HUD. Nothing here has been tested in game yet: the panel was
-rendered off-game and judged there, and the build's checks and tests pass.
+Two Kingbreakers that meet now throw their whole bodies into it.
 
-## The abilities panel
-- **One small card on the left, just above the chat**, in HexGhoul's style: a title in the mode's colour with what you are doing next to
-  it, the Haki energy as a thin gauge under it, then one line per move with **your own keys** (as bound in Controls) and the move's
-  name in its colour.
-- **Combat mode**: your style's moves (the combo, the heavy, the two specials). The Swordsman shows the katana's state: sheathed, the
-  attack key draws (slowly); drawn, it cuts. The held right click is the charged cut, or the Haki slash with Armament on, and Ctrl +
-  left click is the quick draw.
-- **Fruit mode**: the fruit's moves on the keys you bound them to. A move you haven't reached yet is dim, with the mastery it needs. A
-  move that is recharging is dim too, with the seconds left, and its key cap's underline fills back up. The Gomu fruit shows Gear 5's
-  moves. A fruit's own extra gauge is still drawn next to the panel.
-- **Haki is always there**: Armament (Ctrl + R, lit when on, "+ Ryou"), Observation, and the Conqueror's powers on your quick slots.
-- **R** (swap between your style and your fruit, or turn combat mode on) and the **Captain's Log** key are at the bottom.
-- **Gone**: the original Haki HUD with its mastery bars at the bottom, the fruit HUD, the Gear 5 HUD and our old combat badge over the
-  hotbar.
-- The panel hides while any screen is open.
+![Two Kingbreakers meeting: the fist wound up, the charge, the last stride, the fists together](https://raw.githubusercontent.com/HexB1tDev/HexPiece/main/docs/images/kingbreaker-charge-2.2.2.png)
 
-## Unchanged
-The network protocol is the same as 2.2.1.
+## Kingbreaker against Kingbreaker
+- **The leap back** now takes both fighters 13 blocks apart instead of 8. They land low, take a breath, and wind the fist up behind the ear.
+- **The charge** is new from the first step to the last: the ground is kicked away behind them, the body leans into the run, one arm drives and the fist is dragged along behind. The legs keep time with the arms.
+- **The blow** is swung over the shoulder out of the last stride and lands where the two fists meet.
+- **The hold** is a shove: both lean in, give and push, and the winner's punch goes through at full reach.
+- **Both keep their eyes on each other** from the leap to the end, whatever way the body turns.
+
+## The camera
+- It comes round before the fighter's own face as the fist is drawn back, runs low beside the charge, and closes in as the fists touch.
+- Stones that rise with the clash no longer pass right before it. The same goes for a clash of two Conquerors.
+- A fighter who plays in the first person and is beaten in such a clash now gets up in the first person, not in the third.
+
+## Warlords
+- A warlord who answers with his own fist has the same leap, charge and swing, at his own size.
+
+The strength of the move, what decides the clash and what it does to the ground stay the same.

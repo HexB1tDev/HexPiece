@@ -32,10 +32,18 @@ public final class MeetRules {
     /** How long the leap back takes, within the gathering. */
     public static final int BACK = 9;
     /** How far apart they are before the run (blocks), where there is room, and how fast they run (blocks a tick, each). */
-    public static final double APART = 8.0;
-    public static final double SPEED = 0.42;
-    public static final int RUN_LEAST = 7;
+    public static final double APART = 13.0;
+    public static final double SPEED = 0.44;
+    public static final int RUN_LEAST = 9;
     public static final int RUN_MOST = 26;
+    /** The charge's last ticks: off the ground in the last stride, the fist swung over the shoulder into the other one. */
+    public static final int SWING = 7;
+    /** The game's own walk: its clock from one step to the next but one, and how fast that clock runs through the charge (a tick). */
+    public static final double WALK = Math.PI * 2.0 / 0.6662;
+    public static final double PACE = 1.45;
+    /** How wide they stand, the right leg behind, as the fist is drawn back and as the fists hold (1 a runner's widest stride). */
+    public static final double COILED = 0.34;
+    public static final double STANCE = 0.42;
     /** How far apart their feet are with the fists together (blocks). */
     public static final double REACH = 1.56;
     /** The shock of the meeting before the taps count. */
@@ -144,7 +152,7 @@ public final class MeetRules {
             return back;
         }
         double u = Math.min(1.0, (age - GATHER) / Math.max(1, run));
-        double e = u * u * (1.6 - 0.6 * u); // from a standstill, faster and faster into it
+        double e = u * (0.55 + 0.45 * u); // off at once, and faster and faster into it
         return back + (rest - back) * e;
     }
 
@@ -166,12 +174,85 @@ public final class MeetRules {
         return crater(might) * 1.1 - 0.4;
     }
 
-    /** How hard the legs of either are running (0 standing, 1 flat out), {@code age} ticks in, the fists touching at {@code meets}. */
-    public static double stride(double age, int meets) {
-        if (age <= GATHER || age >= meets + 3.0) {
+    /**
+     * How far the game's walk has to go from {@code at} for the right leg to be behind, back over it or on, whichever takes fewer steps: the
+     * leap back crosses the legs once at the most. From there on the arms of the clips and the legs keep time.
+     */
+    public static double falls(double at) {
+        double d = WALK - (at % WALK + WALK) % WALK;
+        return d > 0.65 * WALK ? d - WALK : d;
+    }
+
+    /** How far on the walk goes each tick of the charge, {@code run} ticks long: whole strides, so the fists touch with the left foot ahead. */
+    public static double pace(int run) {
+        return Math.max(1.0, Math.round(run * PACE / WALK)) * WALK / Math.max(1, run);
+    }
+
+    /**
+     * How wide the legs of either are apart at tick {@code age} (0 standing, 1 a runner's widest stride; over 1 only faster), the fists
+     * touching at {@code meets}, {@code falls} the leap's own ({@link #falls}).
+     */
+    public static double stride(double age, int meets, double falls) {
+        if (age <= 0.0) {
             return 0.0;
         }
-        return age <= meets ? Math.min(1.0, (age - GATHER) / 4.0) : 1.0 - (age - meets) / 3.0;
+        if (age <= BACK) {
+            return falls / BACK;
+        }
+        return age <= GATHER ? COILED : age <= meets ? pace(meets - GATHER) : STANCE;
+    }
+
+    /**
+     * How far on the walk is at tick {@code age} since the start. While they stand the game still sways a leg by its stride from tick to tick:
+     * half of that on, it sways about the widest point, where it is not seen.
+     */
+    public static double walked(double age, int meets, double falls) {
+        if (age <= 0.0) {
+            return 0.0;
+        }
+        if (age <= BACK) {
+            return falls * age / BACK;
+        }
+        if (age <= GATHER) {
+            return falls + COILED / 2.0;
+        }
+        double pace = pace(meets - GATHER);
+        return age <= meets ? falls + pace * (age - GATHER) : falls + pace * (meets - GATHER) + STANCE / 2.0;
+    }
+
+    /** How wide the winner still stands {@code over} ticks after the bar was won: straight again as the fist is let down. */
+    public static double stands(double over) {
+        double u = Math.max(0.0, Math.min(1.0, (over - BREAKS - 13.0) / 8.0));
+        return STANCE * (1.0 - u * u * (3.0 - 2.0 * u));
+    }
+
+    /** The clip a player's body is in at {@code tick} of it. */
+    public record Beat(String clip, double tick) {
+    }
+
+    /** What a player's body does at tick {@code age} (tools/fist_anims.py), {@code over} ticks after the bar was won (below 0: not yet), by them ({@code won}) or by the other. */
+    public static Beat beat(double age, int meets, double over, boolean won) {
+        if (over >= 0.0) {
+            return new Beat(won ? "fist_win" : "fist_give", over);
+        }
+        return age >= meets ? new Beat("fist_press", age - meets) : age >= meets - SWING ? new Beat("fist_swing", age - meets + SWING)
+            : age >= GATHER ? new Beat("fist_dash", age - GATHER) : new Beat("fist_gather", Math.max(0.0, age));
+    }
+
+    /** How far down from under the brow either glares at the other (degrees), and how far a neck turns. */
+    public static final double GLARES = 7.0;
+    public static final double NECK = 58.0;
+
+    /**
+     * Where the head looks for its eyes to stay on the other while the body leans by {@code pitch} and {@code bend} and turns by {@code yaw}
+     * (degrees, as the clips have them), {@code age} and {@code over} as {@link #beat} has them: into {@code out}, down and to the right.
+     */
+    public static void eyes(double pitch, double yaw, double bend, double age, double over, double[] out) {
+        double in = Math.max(0.0, Math.min(1.0, age / BACK));
+        double leaves = over < BREAKS + 13.0 ? 1.0 : Math.max(0.0, 1.0 - (over - BREAKS - 13.0) / 8.0);
+        double on = in * in * (3.0 - 2.0 * in) * leaves;
+        out[0] = Math.max(-35.0, Math.min(35.0, GLARES + pitch - bend)) * on;
+        out[1] = Math.max(-NECK, Math.min(NECK, yaw)) * on;
     }
 
     /** How far the pair has been pushed toward B's side (A ahead) or A's (negative) with the bar at {@code v}. */

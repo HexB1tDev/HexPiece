@@ -310,6 +310,19 @@ public final class WarlordTests {
             for (int state : new int[] {Warlord.CHARGING, Warlord.CLASHING, Warlord.PROUD, Warlord.BROKEN}) {
                 Check.that(StylePoser.warlord(WarlordWill.clip(who, state), 40.0)[2][StylePoser.WEIGHT] > 0.9F, who + " has a stance for " + state);
             }
+            // his fist against a player's: every beat of it his own clip, his weapon put away, and no arm that jumps from one into the next
+            int[] beats = {Warlord.FISTED, Warlord.RUSHING, Warlord.SWINGING, Warlord.PRESSING};
+            double[] lasts = {com.hexhaki.piece.fist.MeetRules.GATHER, 13.0, com.hexhaki.piece.fist.MeetRules.SWING};
+            for (int i = 0; i < beats.length; i++) {
+                Check.that(WarlordWill.fist(beats[i]) && !WarlordShow.of(who, beats[i], 5.0).drawn(), who + ": no weapon in the fist that punches");
+                float[][] now = StylePoser.warlord(WarlordWill.clip(who, beats[i]), 0.0);
+                Check.that(now[2][StylePoser.WEIGHT] > 0.9F && now[4][StylePoser.WEIGHT] < 0.1F == (i < 3), who + ": his own arm, and his legs his own until the fists hold");
+                if (i > 0) {
+                    float[][] was = StylePoser.warlord(WarlordWill.clip(who, beats[i - 1]), lasts[i - 1]);
+                    Check.that(Math.abs(was[2][3] - now[2][3]) < 25.0F && Math.abs(was[0][4] - now[0][4]) < 25.0F, who + ": beat " + i + " takes up where the last one ends");
+                }
+            }
+            Check.that(!WarlordWill.fist(Warlord.FALLING) && !WarlordWill.fist(Warlord.CLASHING) && !WarlordWill.fist(0), "nothing else is a fist against a fist");
         }
     }
 

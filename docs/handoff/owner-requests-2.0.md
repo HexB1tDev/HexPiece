@@ -149,5 +149,6 @@ Turned down: Poneglyphs and Laugh Tale ("it's not confirmed in the show how it e
     arms down, by 13 of owner-requests-1.8.md).
 28. "they're all equal [...] and only 1 tag in items, MAX" (2026-12-28, picture: one-tag.jpg): an ancient cannon has the plate ANCIENT and no other, and no rank stands between the three: the same
     colour, the same chance to be found, worth the same (in since 2.2.1: ancient/AncientGun, chat/RankTag, tests AncientTests).
-29. "the run/dash toward the enemy looks like shit", "the body is too stiff, lacks animation, lacks emotion lacks , power" (2026-12-28, on two Kingbreakers meeting): a real charge, in 2.2.2, before
-    the jewelry one can wear.
+29. "the run/dash toward the enemy looks like shit", "the body is too stiff, lacks animation, lacks emotion lacks , power" (2026-12-28, on two Kingbreakers meeting): a real charge, before
+    the jewelry one can wear (in since 2.2.2: tools/fist_anims.py, tools/warlord_anims.fist_clips, fist/MeetRules, MeetCamera, MeetArt.kick and .wave, client/fist/MeetFx; pictures:
+    `tools/dev/moves.sh KingShots meet_5200_5200|watch_5200_5200|beside_0_0|meet_5200_5200_steele`; tests FistTests, WarlordTests).

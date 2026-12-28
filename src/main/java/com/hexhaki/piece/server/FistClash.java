@@ -86,7 +86,8 @@ public final class FistClash {
         long lastA = ConquerorClashRules.NEVER;
         long lastB = ConquerorClashRules.NEVER;
         final double[] carry = {0.0};
-        boolean running;
+        /** The clips begun so far: 0 the leap back, 1 the charge, 2 its last stride and the swing. */
+        int act;
         boolean touched;
         /** 1 A won, -1 B, 0 still on; {@code decided}: at which age (-1 not yet), a draw too. */
         int won;
@@ -298,6 +299,16 @@ public final class FistClash {
         place(m, m.a, true, age);
         place(m, m.b, false, age);
         int meets = m.path.meets();
+        if (m.act == 0 && age >= MeetRules.GATHER) {
+            m.act = 1;
+            launch(m);
+        }
+        if (m.act == 1 && age >= meets - MeetRules.SWING) {
+            m.act = 2;
+            clip(m.a, "fist_swing", 1);
+            clip(m.b, "fist_swing", 1);
+            sound(m, m.fists(), IronSounds.SWING, 1.2F, 0.7F);
+        }
         if (!m.touched && age >= meets) {
             m.touched = true;
             touch(m);
@@ -366,6 +377,17 @@ public final class FistClash {
         party.f_20883_ = yaw;
         party.f_20885_ = yaw;
         party.m_20256_(Vec3.f_82478_);
+    }
+
+    /** Both off at each other: the ground kicked away behind them. */
+    private static void launch(Meeting m) {
+        for (LivingEntity party : new LivingEntity[] {m.a, m.b}) {
+            clip(party, "fist_dash", 1);
+            Vec3 at = party.m_20182_();
+            sound(m, at, IronSounds.DASH, 1.2F, 0.75F);
+            sound(m, at, IronSounds.SLAM, (float) (0.5 + 0.3 * m.might), 1.15F);
+            Impact.quake(m.level, at, 16.0 + 10.0 * m.might, (float) (0.25 + 0.2 * m.might), 7);
+        }
     }
 
     /** The fists meet: the shock of it, and whoever stands too near pushed out of it. */
@@ -493,7 +515,13 @@ public final class FistClash {
         if (party instanceof ServerPlayer player) {
             FruitUtil.animate(player, name, fade);
         } else if (party instanceof Warlord w) {
-            w.will(name.equals("fist_gather") ? Warlord.FISTED : name.equals("fist_press") ? Warlord.PRESSING : w.act());
+            w.will(switch (name) {
+                case "fist_gather" -> Warlord.FISTED;
+                case "fist_dash" -> Warlord.RUSHING;
+                case "fist_swing" -> Warlord.SWINGING;
+                case "fist_press" -> Warlord.PRESSING;
+                default -> w.act();
+            });
         }
     }
 

@@ -16,8 +16,8 @@ keyed here and what is keyed is what is drawn):
   warlord_proud    the clash won: the weapon thrust at the sky, then let down as he stands tall
   warlord_broken   the clash lost: flung back, then down on one knee, held up by his weapon
 
-  warlord_fist     his fist drawn back, through the run at a player's (loops); warlord_press: held against it, straining (loops); "_tall"
-                   for those who tower over a player
+  warlord_fist     his fist against a player's: the leap back and the fist wound up (loops); warlord_rush: the charge (loops); warlord_swing:
+                   the blow; warlord_press: held against the other one, straining (loops); "_tall" for those who tower over a player
 
 Each of the first four has a "_naginata" form, the hand higher on the long shaft. Writes src/main/resources/assets/hexhaki/player_animation/warlord_*.json and
 src/main/java/com/hexhaki/piece/client/npc/WarlordPoses.java: those, and every sword and fist clip of npc/WarlordRules made straight.
@@ -139,6 +139,8 @@ def commander_clips():
 
 # two fists meeting (server/FistClash): how high they meet, and how far out from a body of a player's size (fist/MeetRules, tools/fist_anims.py)
 MEET_UP, MEET_OUT, KNUCKLES = 1.27, 0.78, 0.07
+# one whole stride of the charge (ticks: tools/fist_anims.py, fist/MeetRules.pace)
+STRIDE = 6.5
 
 
 def met(b, size):
@@ -150,26 +152,64 @@ def met(b, size):
     return turn(round(pitch, 2), round(yaw, 2), round(roll, 2)), float(np.linalg.norm(at)) - math.hypot(1.0, 10.0)
 
 
+def shifted(b, **more):
+    return {**b, **{k: round(float(v), 3) for k, v in more.items()}}
+
+
+def blended(a, b, u):
+    """The pose {u} (0 to 1) of the way from one [body, right arm, left arm] to another."""
+    return [{k: p.get(k, 0.0) + (q.get(k, 0.0) - p.get(k, 0.0)) * u for k in {**p, **q}} for p, q in zip(a, b)]
+
+
+# wound up behind him, as the leap back ends and the charge begins
+COILED = [body(3, -50, -0.10), turn(70, -10, 44), turn(-42, 16, -12)]
+
+
+def rushing(t):
+    """A warlord {t} ticks into the charge (tools/fist_anims.charging for straight arms): leaning into it, the left arm driving, the fist dragged along."""
+    turned = 2.0 * math.pi * t / STRIDE
+    c, s = math.cos(turned), math.sin(turned)
+    b = shifted(body(3, -24 + 9 * c, 0.07 * abs(s)), pitch=-17 + 3 * min(1.0, max(0.0, t - 2) / 3.0), roll=3.0 * s)
+    return blended(COILED, [b, turn(56 + 6 * math.cos(turned + 0.7), -6, 28 + 4 * s), turn(-22 + 58 * c, 4 - 4 * c, -12)], min(1.0, t / 3.0))
+
+
 def fist_clips():
     """
-    A warlord's fist against a player's: drawn back low through the run (no leg keyed: he runs), then locked against the other one, straining.
-    The tall ones sink into a long step and punch down at it.
+    A warlord's fist against a player's, beat for beat with the player's own (tools/fist_anims.py), no leg keyed but in the last: warlord_fist, the
+    leap back, a breath, the fist wound up behind him; warlord_rush, the charge; warlord_swing, round and into the other one's; warlord_press,
+    locked against it, straining. The tall ones sink into a long step and punch down at it.
     """
     out = {}
     for suffix, size, lock, legs in (("", 1.06, (6.0, 28.0, 0.0), (turn(16, 0, 4), turn(-14, 0, -4))),
                                      ("_tall", 1.5, (14.0, 33.0, -0.2), (turn(42, 0, 5), turn(-44, 0, -5)))):
-        drawn = [body(3, -26), turn(48, -6, 22), turn(-54, -8, -12)]
-        heavy = [body(3, -28), turn(51, -6, 24), turn(-51, -8, -13)]
-        out["warlord_fist" + suffix] = (30, 14, [
-            beat(0, "linear", body(0, 0), turn(0, 0, 6), turn(0, 0, -6), item()), beat(6, "outquad", *drawn, item()),
-            beat(14, "inoutsine", *drawn, item()), beat(22, "inoutsine", *heavy, item()), beat(30, "inoutsine", *drawn, item())])
+        low = [body(9, -18, -0.10), turn(40, 0, 30), turn(-46, 8, -16)]
+        aimed = [body(-4, -38, -0.08), turn(56, -8, 40), turn(-62, 12, -10)]
+        beats = [beat(0, "linear", body(0, 0), turn(0, 0, 6), turn(0, 0, -6), item()), beat(2, "outsine", body(4, 0, -0.06), turn(6, 0, 10), turn(6, 0, -10), item()),
+                 beat(5, "outsine", shifted(body(3, -4), pitch=-6), turn(-50, 14, 46), turn(-56, -8, -44), item()), beat(9, "insine", *low, item()),
+                 beat(10, "outsine", shifted(low[0], y=-0.13, bend=11), *low[1:], item()),
+                 beat(14, "inoutsine", body(-11, -28, -0.06), turn(24, 12, 78), turn(-28, -12, -58), item()), beat(17, "outquad", *aimed, item())]
+        for tick in range(18, 41):
+            u = max(0.0, min(1.0, (tick - 20) / 5.0))
+            shake = (0.5 + 1.1 * u) * (1 if tick % 2 else -1)
+            pose = blended(aimed, COILED, u)
+            beats.append(beat(tick, "linear", shifted(pose[0], yaw=pose[0]["yaw"] + 0.5 * shake), shifted(pose[1], pitch=pose[1]["pitch"] + shake), shifted(pose[2], roll=pose[2]["roll"] - 0.6 * shake), item()))
+        out["warlord_fist" + suffix] = (40, 30, beats)
+        out["warlord_rush" + suffix] = (39, 26, [beat(t, "constant" if t == 0 else "linear", *rushing(t), item()) for t in range(0, 40)])
+        first = shifted(body(lock[0], lock[1] + 5.0, lock[2]))
+        hit, _ = met(first, size)
+        out["warlord_swing" + suffix] = (7, None, [
+            beat(0, "constant", shifted(body(3, -30), pitch=-13), turn(58, -6, 34), turn(-50, 6, -14), item()),
+            beat(3, "outsine", shifted(body(-4, -42, 0.10), pitch=-4), turn(34, 8, 88), turn(-66, 10, -12), item()),
+            beat(5, "insine", shifted(body(2, -8, 0.06), pitch=-8), turn(-40, 10, 62), turn(-20, 0, -26), item()),
+            beat(7, "linear", shifted(first, pitch=0.0), hit, turn(25, 0, -30), item())])
         beats = []
-        for tick, easing, more in ((0, "constant", 5.0), (4, "outquad", -3.0), (10, "inoutsine", 0.0), (18, "inoutsine", 2.5), (26, "inoutsine", 0.0)):
-            b = body(lock[0], lock[1] + more, lock[2])
+        for tick in (0, 4, *range(6, 27, 2)):
+            more = 5.0 if tick == 0 else -3.0 if tick == 4 else 1.6 * math.sin(2.0 * math.pi * (tick - 10) / 16.0) + 0.9 * (1 if tick % 4 else -1)
+            b = body(lock[0] + (0 if tick < 6 else 0.5 * more), lock[1] + more, lock[2])
             arm, miss = met(b, size)
-            if tick >= 10 and abs(miss) > 0.9:
+            if tick >= 6 and abs(miss) > 0.9:
                 raise SystemExit(f"warlord_press{suffix} at {tick}: the fist {miss:.1f} px off")
-            beats.append(beat(tick, easing, b, arm, turn(20 + more, 0, -30), item(), legs))
+            beats.append(beat(tick, "constant" if tick == 0 else "outquad" if tick == 4 else "inoutsine", b, arm, turn(20 + more, 0, -30), item(), legs))
         out["warlord_press" + suffix] = (26, 10, beats)
     return out
 
@@ -177,7 +217,7 @@ def fist_clips():
 def write():
     names = []
     for name, (end, back, beats) in fist_clips().items():
-        emote = {"beginTick": 0, "endTick": end, "stopTick": end, "isLoop": True, "returnTick": back, "degrees": True, "easeBeforeKeyframe": True, "moves": beats}
+        emote = {"beginTick": 0, "endTick": end, "stopTick": end, "isLoop": back is not None, "returnTick": back or 0, "degrees": True, "easeBeforeKeyframe": True, "moves": beats}
         with open(os.path.join(OUT, name + ".json"), "w", encoding="utf-8") as handle:
             json.dump({"version": 3, "name": name, "author": "HexPiece", "description": "A warlord's fist against a player's.", "emote": emote}, handle, indent=1)
             handle.write("\n")

@@ -13,8 +13,9 @@ package com.hexhaki.piece.fist;
 /**
  * The camera of two fists meeting, on each fighter's own screen (pure, previewable: tools/preview/KingShots renders through it;
  * client/fist/MeetFx films with it), in the third person all the way and always on one's own right, the fist's side, so nobody ever changes
- * places on the screen: behind one's own shoulder as the fists gather, the other one small beyond; swinging out alongside as they run; close
- * on the fists where they meet, drifting slowly round them through the tug; wide as the winner's goes through.
+ * places on the screen: behind one's own shoulder as they leap apart, the other one small beyond; round before one's own face as the fist is
+ * drawn back; low alongside through the charge; close on the fists where they meet, drifting slowly round them through the tug; wide as the
+ * winner's goes through.
  */
 public final class MeetCamera {
     /** How long the first shot takes to come out of the player's own camera, and that one to come back at the end (ticks). */
@@ -42,15 +43,30 @@ public final class MeetCamera {
     }
 
     /**
+     * The shot on its way round oneself at {@code half} from the middle, {@code u} 0 (behind the shoulder, the other one beyond) to 1 (before
+     * the face): always as far off as it takes to have the whole body in it.
+     */
+    private static Shot round(double half, double u) {
+        double e = smooth(u);
+        double angle = Math.toRadians(146.0 - 108.0 * e);
+        double off = 3.13 - 0.5 * e + 0.35 * Math.sin(Math.PI * e);
+        double ahead = off * Math.cos(angle);
+        double right = off * Math.sin(angle);
+        double turned = angle - Math.PI + Math.toRadians(23.0 * (1.0 - e));
+        // where that look crosses the line they stand on
+        double far = right / -Math.sin(turned);
+        double up = 0.55 - 0.5 * e;
+        return new Shot(ahead - half, right, up, ahead - half + far * Math.cos(turned), up + far * Math.tan(Math.toRadians(-3.4 + 3.4 * e)), 62.0 - 6.0 * e);
+    }
+
+    /**
      * Where the camera is ({@code eye}) and what it looks at ({@code look}) {@code t} ticks into the scene: the fists touch at {@code touch},
      * the bar is won at {@code won} (NaN: not yet); {@code middle} between them at the height of the fists, ({@code line}) level and unit from
      * oneself to the other, {@code gap} blocks apart before the run; {@code might} widens the last shot. Returns the field of view (degrees).
      */
     public static double at(double t, double touch, double won, double[] middle, double[] line, double gap, double might, double[] eye, double[] look) {
         double half = Math.max(2.0, gap / 2.0);
-        Shot gather = new Shot(-half - 2.6, 1.75, 0.55, -0.2, 0.0, 62.0);
-        Shot drawn = new Shot(-half - 1.7, 2.3, 0.1, -1.3, 0.1, 60.0);
-        Shot run = new Shot(-0.7, 4.6, 0.25, 0.0, 0.0, 60.0);
+        Shot run = new Shot(-0.7, 4.3, 0.05, 0.0, 0.05, 62.0);
         // (looking under the fists: they stand clear over the tug's bar, which is drawn below the middle of the screen)
         Shot close = new Shot(-0.5, 3.6, 0.35, 0.0, -0.4, 62.0);
         Shot held = new Shot(-2.3, 3.8, 0.85, 0.1, -0.42, 63.0);
@@ -58,9 +74,13 @@ public final class MeetCamera {
         Shot s;
         double gathered = MeetRules.GATHER;
         if (t < gathered) {
-            s = gather.mix(drawn, t / gathered);
+            s = round(half, (t - 6.0) / (gathered - 9.0));
         } else if (t < touch) {
-            s = drawn.mix(run, (t - gathered) / Math.max(1.0, touch - gathered));
+            // beside him through the charge, low, the field of view thrown open; then out to where the two of them meet
+            double u = (t - gathered) / Math.max(1.0, touch - gathered);
+            double out = MeetRules.out(t, half, half, (int) Math.round(touch - gathered));
+            Shot beside = new Shot(-out - 0.5, 3.5, -0.3, -out + 1.6, -0.2, 68.0);
+            s = round(half, 1.0).mix(beside, u * 2.6).mix(run, (u - 0.5) * 2.0);
         } else {
             double since = t - touch;
             // in on the fists as they touch, then slowly round

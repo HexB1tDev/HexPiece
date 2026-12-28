@@ -22,6 +22,7 @@ import com.hexhaki.piece.client.gura.GuraFx;
 import com.hexhaki.piece.client.haki.ConquerorClashFx;
 import com.hexhaki.piece.client.haki.GustFx;
 import com.hexhaki.piece.client.haki.HakiBolts;
+import com.hexhaki.piece.client.npc.StylePoser;
 import com.hexhaki.piece.client.ui.GuiCanvas;
 import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.fist.KingArt;
@@ -36,6 +37,9 @@ import com.hexhaki.piece.ironfist.IronSounds;
 import com.hexhaki.piece.network.C2SConquerorTap;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CFistClash;
+import com.hexhaki.piece.npc.Warlord;
+import com.hexhaki.piece.npc.WarlordWill;
+import com.hexhaki.piece.style.StyleRig;
 import com.hexhaki.piece.ui.ClashBarView;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.HashMap;
@@ -69,8 +73,7 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class MeetFx {
     private static final double FAR = 128.0;
-    /** The stones circle this wide (blocks), and the fists are this high over the feet. */
-    private static final double ROUND = 5.0;
+    /** The fists are this high over the feet (blocks). */
     private static final double FISTS = 1.27;
 
     /** One of them as this client knows it. */
@@ -90,8 +93,10 @@ public final class MeetFx {
         Vec3 floor;
         GuraFx.Lie slabs;
         GuraFx.Lie stones;
+        /** Each side's legs: where the game's walk was as it began, how far the leap back takes it, how wide they stood last tick. */
+        final double[] began = {Double.NaN, Double.NaN};
+        final double[] falls = new double[2];
         final float[] stride = new float[2];
-        final float[] ran = {Float.NaN, Float.NaN};
         boolean touched;
 
         double age(float partial) {
@@ -170,7 +175,7 @@ public final class MeetFx {
         e.slabs = GuraFx.lie(e.floor, QuakeArt::blowSlab, QuakeArt.BLOW_SLABS, MeetArt.broken(e.might), seed);
         int stones = WillStones.count(e.might);
         if (stones > 0) {
-            e.stones = GuraFx.lie(e.floor, WillStones::place, stones, ROUND, seed);
+            e.stones = GuraFx.lie(e.floor, WillStones::place, stones, MeetArt.round(e.path.backA() + e.path.backB()), seed);
         }
     }
 
@@ -274,13 +279,24 @@ public final class MeetFx {
         }
     }
 
+    /** The player's own camera type, the scene's hold on it let go of (client/BodyLock, as the beaten one is knocked down): {@code now} without a scene. */
+    public static CameraType own(CameraType now) {
+        CameraType mine = saved == null ? now : saved;
+        saved = null;
+        return mine;
+    }
+
     private static void step(ClientLevel level, Meet e) {
         e.was = e.shown;
         e.shown += (e.v - e.shown) * (e.decided >= 0 ? 0.6 : 0.35);
+        double age = e.age(0.0F);
         if (e.ended >= 0) {
+            if (e.won != 0 && clock - e.ended < MeetRules.AFTER && level.m_6815_(e.won > 0 ? e.last.a() : e.last.b()) instanceof LivingEntity winner) {
+                legs(winner, e, e.won > 0 ? 0 : 1, age); // he stands into his blow until he lets the fist down
+                turned(winner, e, e.won > 0, age);
+            }
             return;
         }
-        double age = e.age(0.0F);
         carry(level.m_6815_(e.last.a()), e, true, age);
         carry(level.m_6815_(e.last.b()), e, false, age);
         double since = age - e.path.meets();
@@ -316,34 +332,62 @@ public final class MeetFx {
         body.f_19855_ = body.f_19791_ = was[1];
         body.f_19856_ = body.f_19792_ = was[2];
         body.m_20256_(Vec3.f_82478_);
-        turned(body, e.path.yaw(a));
-        int side = a ? 0 : 1;
-        float stride = (float) MeetRules.stride(age, e.path.meets());
-        float ran = body.f_267362_.m_267590_(1.0F);
-        if (!Float.isNaN(e.ran[side])) {
-            // the game has let the legs run down this tick (the body did not move by itself): the steps they are short of are added, then both
-            // ends of the tick are given their strides
-            float short_ = e.ran[side] + stride - ran;
-            body.f_267362_.m_267771_(short_);
-            body.f_267362_.m_267566_(short_, 0.0F);
-            body.f_267362_.m_267771_(e.stride[side]);
-            body.f_267362_.m_267566_(0.0F, 1.0F);
-            body.f_267362_.m_267771_(stride);
-            ran = e.ran[side] + stride;
+        turned(body, e, a, age);
+        legs(body, e, a ? 0 : 1, age);
+    }
+
+    /** The game's own walk set to where fist/MeetRules has it: the leap's steps, the wide stance, the charge's strides, the stance again. */
+    private static void legs(LivingEntity body, Meet e, int side, double age) {
+        // (a warlord's legs swing the slower the taller he is: client/npc/WarlordRenderer)
+        double tall = body instanceof Warlord w ? w.who().size : 1.0;
+        double ran = body.f_267362_.m_267590_(1.0F) / tall;
+        if (Double.isNaN(e.began[side])) {
+            e.falls[side] = MeetRules.falls(ran);
+            e.began[side] = ran - MeetRules.walked(age, e.path.meets(), e.falls[side]);
         }
-        e.ran[side] = ran;
+        float stride = (float) (e.ended < 0 ? MeetRules.stride(age, e.path.meets(), e.falls[side]) : MeetRules.stands(clock - e.decided));
+        // the game has let the legs run down this tick (the body did not move by itself): the steps they are short of are added, then both
+        // ends of the tick are given their strides
+        float short_ = (float) ((e.began[side] + MeetRules.walked(age, e.path.meets(), e.falls[side]) - ran) * tall);
+        body.f_267362_.m_267771_(short_);
+        body.f_267362_.m_267566_(short_, 0.0F);
+        body.f_267362_.m_267771_(e.stride[side]);
+        body.f_267362_.m_267566_(0.0F, 1.0F);
+        body.f_267362_.m_267771_(stride);
         e.stride[side] = stride;
     }
 
-    private static void turned(LivingEntity body, float yaw) {
+    private static final double[] EYES = new double[2];
+
+    /** A body turned to the other at tick {@code age}, its eyes on them however a player's clip leans and turns it. */
+    private static void turned(LivingEntity body, Meet e, boolean a, double age) {
+        float yaw = e.path.yaw(a);
+        eyes(body, e, a, age - 1.0);
+        float upWas = (float) EYES[0];
+        float sideWas = (float) EYES[1];
+        eyes(body, e, a, age);
         body.m_146922_(yaw);
         body.f_19859_ = yaw;
-        body.m_146926_(0.0F);
-        body.f_19860_ = 0.0F;
+        body.m_146926_((float) EYES[0]);
+        body.f_19860_ = upWas;
         body.f_20883_ = yaw;
         body.f_20884_ = yaw;
-        body.f_20885_ = yaw;
-        body.f_20886_ = yaw;
+        body.f_20885_ = yaw + (float) EYES[1];
+        body.f_20886_ = yaw + sideWas;
+    }
+
+    private static void eyes(LivingEntity body, Meet e, boolean a, double age) {
+        EYES[0] = 0.0;
+        EYES[1] = 0.0;
+        double over = e.decided < 0 ? -1.0 : age - (e.decided - e.born);
+        if (body instanceof Player) {
+            MeetRules.Beat beat = MeetRules.beat(age, e.path.meets(), e.draw ? -1.0 : over, e.won > 0 == a);
+            float[] trunk = StylePoser.sample(beat.clip(), (float) beat.tick())[StyleRig.BODY];
+            MeetRules.eyes(trunk[3], trunk[4], trunk[6], age, over, EYES);
+        } else if (body instanceof Warlord w && WarlordWill.fist(w.act())) {
+            float[] trunk = StylePoser.warlord(WarlordWill.clip(w.who(), w.act()), w.actTicks(0.0F))[StyleRig.BODY];
+            MeetRules.eyes(trunk[3], trunk[4], trunk[6] * 0.5, age, over, EYES); // (his body leans by half its bend)
+        }
     }
 
     // ------------------------------------------------------------------------------------------------------ the camera
@@ -396,7 +440,7 @@ public final class MeetFx {
         }
         Meet e = mine();
         if (e != null && inIt()) {
-            turned(minecraft.f_91074_, e.path.yaw(isA(e))); // (whatever the mouse did since the tick)
+            turned(minecraft.f_91074_, e, isA(e), e.age(0.0F)); // (whatever the mouse did since the tick)
         }
         Vec3[] s = shot(minecraft.f_91074_, (float) event.getPartialTick(), WIDE);
         if (s == null) {
@@ -478,6 +522,10 @@ public final class MeetFx {
             fist(level.m_6815_(m.a()), e, true, cam, charge, age, coat(m.tierA()), m.colorA(), coreA, m.id(), partial);
             fist(level.m_6815_(m.b()), e, false, cam, charge, age + 3.0, coat(m.tierB()), m.colorB(), coreB, m.id() + 1, partial);
         }
+        for (int side = 0; side < 2 && since < MeetArt.KICKS; side++) {
+            boolean a = side == 0;
+            charge(e, a, cam, age, a ? m.colorA() : m.colorB(), a ? coreA : coreB, m.id() + side);
+        }
         if (e.floor != null) {
             double x = e.floor.f_82479_ - cam.f_82479_;
             double y = e.floor.f_82480_ - cam.f_82480_;
@@ -498,7 +546,7 @@ public final class MeetFx {
                 MeetArt.floor(SINK, x, y, z, e.might, since, burst, m.id(), heights, e.slabs.colours());
             }
             if (e.stones != null) {
-                WillStones.draw(SINK, x, y, z, ROUND, e.might, age * 1.6, burst, m.id(), e.stones.heights(), e.stones.colours(), filmed ? FISTS : Double.NaN);
+                WillStones.draw(SINK, x, y, z, MeetArt.round(e.path.backA() + e.path.backB()), e.might, age * 1.6, burst, m.id(), e.stones.heights(), e.stones.colours(), filmed ? FISTS : Double.NaN);
             }
         }
         if (since < 0.0) {
@@ -520,6 +568,21 @@ public final class MeetFx {
         ClashMesh.draw(SINK, new ClashMesh.Clash(x, y, z, e.path.ux() * way, 0.0, e.path.uz() * way, 2.4F, ClashOutcome.Kind.OVERWHELMING, 0, m.tierA() >= MeetRules.RYOU,
             m.tierB() >= MeetRules.RYOU, false, 0xFF000000 | rgb, 0xFF000000 | (e.draw ? m.colorB() : rgb), Attack.Look.PLAIN, Attack.Look.PLAIN, FISTS, m.id() + 4,
             ClashMight.MOST, e.slabs == null ? null : e.slabs.colours()), burst);
+    }
+
+    /** What one side's leap, launch and charge do to the ground and the air: each where it happens, nothing along the way. */
+    private static void charge(Meet e, boolean a, Vec3 cam, double age, int rgb, int core, int seed) {
+        double way = a ? 1.0 : -1.0;
+        double ux = e.path.ux() * way;
+        double uz = e.path.uz() * way;
+        double[] feet = new double[3];
+        e.path.feet(a, MeetRules.GATHER, 0.0, feet);
+        MeetArt.kick(SINK, feet[0] - cam.f_82479_, feet[1] - cam.f_82480_, feet[2] - cam.f_82481_, ux, uz, age - MeetRules.BACK, 0.35, e.might, rgb, core, seed + 40);
+        MeetArt.kick(SINK, feet[0] - cam.f_82479_, feet[1] - cam.f_82480_, feet[2] - cam.f_82481_, ux, uz, age - MeetRules.GATHER, 1.0, e.might, rgb, core, seed + 50);
+        if (age > MeetRules.GATHER && age < e.path.meets()) {
+            e.path.feet(a, age, 0.0, feet);
+            MeetArt.wave(SINK, feet[0] - cam.f_82479_, feet[1] - cam.f_82480_, feet[2] - cam.f_82481_, ux, uz, (age - MeetRules.GATHER) / e.path.run(), age, e.might, rgb, core, seed);
+        }
     }
 
     /** The force gathering on a drawn-back fist: where a player's clip has it, a warlord's about where his is. */
