@@ -42,6 +42,8 @@ the release is out; render and judge every visual change; we always work on main
 LOCKED, never touched: the Nika fruit (Hito Hito no Mi) and the Soul fruit (Soru Soru no Mi), and what shared art and sounds do for them. The Bajrang Gun at sea was
 the one exception and it is done. Stone statues of the sun god are fine.
 
+THE README IS LOCKED FOREVER: README.md is never touched again unless the controls change. What's new goes into the guide (`docs/guide/`) and the release notes. Write this in every handoff and next prompt.
+
 MY SHIPS are my favourite part of the mod: never lose or change the ones that exist. I make the ship, cannon and decoration models myself; you fit them in. No flying body
 parts, no string fire, no glowing ground, nobody bending forward, no pose that stays stuck, no lag. A GIF shows exactly what the game shows.
 
@@ -55,7 +57,7 @@ MY RULES FOR ITEMS:
 
 Do, in order, one release each:
 1. Check with `gh api` that the last run on `main` ended green and `v2.2.4-experimental` (jewelry you can wear) is the latest release. If it's red, fix that first.
-2. THE MAIN PAGE (README.md): properly fucking organize it, it's a mess. 915 lines, a whole guide dumped on the front page, the same things told twice. I want a short, clean, good looking front page: what the
+2. DONE, and the README is locked now (see above): THE MAIN PAGE (README.md): properly fucking organize it, it's a mess. 915 lines, a whole guide dumped on the front page, the same things told twice. I want a short, clean, good looking front page: what the
    mod is, the best pictures, download, requirements, how to install, the features in a few lines, where to begin, and links. The guide goes into pages of its own (`docs/guide/`), one per subject, easy to find your way in.
    Nothing true gets lost, every disclaimer, the Important section and the credits stay. The plan is in the handoff, section 1. Show me a picture of the new front page.
 3. The body under the clothes, one release: a lot of armors still have the player's chest popping out or skin showing when doing an animation, and a player who picks female must have the same body as a female NPC (medium

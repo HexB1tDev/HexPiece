@@ -12,13 +12,15 @@ hour, a night storm, a ship's deck), the subject laid on it with a soft shadow, 
 the mod's own assets as the game draws them: the devil fruits' icons from the built jar, and renders made by the repository's own
 viewers (passed in as transparent PNGs). No boss appears in the gallery.
 
-Usage: python3 tools/readme_gallery.py fruits OUT.jpg [--jar=build/hexpiece-X.jar]
+Usage: python3 tools/readme_gallery.py fruits OUT.jpg [--jar=build/hexpiece-X.jar] [--bare]
        python3 tools/readme_gallery.py card OUT.jpg TITLE SUBTITLE BACKDROP IMAGE.png[,IMAGE.png...] [--labels=a|b|c] [--weights=2,1,1]
                                        [--uniform]   (one scale for all, standing on one line)
        python3 tools/readme_gallery.py storms OUT.jpg TITLE SUBTITLE BACKDROP IMAGE.png,... [--labels=a|b]   (light, in columns)
        python3 tools/readme_gallery.py icons OUT.jpg TITLE SUBTITLE BACKDROP KEY,KEY,... [--jar=...] [--cols=7]   (items' icons)
        python3 tools/readme_gallery.py katanas OUT_DIR KEY,KEY,...   (each katana and its saya, transparent)
-       python3 tools/readme_gallery.py giraffe|phoenix OUT.png YAW PITCH STATE... [--classes=CP]   (a transparent render)
+       python3 tools/readme_gallery.py giraffe|phoenix|boss OUT.png YAW PITCH STATE... [--classes=CP]   (a transparent render)
+       python3 tools/readme_gallery.py feature OUT.jpg PICTURE [LEFT,TOP,RIGHT,BOTTOM] [--subject=0.8 --kind=dusk]   (a picture of the
+                                       front page's table, 960 by 540, without words: a cut of a picture, or a transparent render)
        python3 tools/readme_gallery.py ship OUT.png NAME YAW PITCH [--shell=ID]   (a transparent render; build/ first)
 BACKDROP: sea, night, deck, dusk.
 
@@ -194,8 +196,9 @@ def plain(name):
     return re.sub("\u00a7.", "", name).strip()
 
 
-def fruits(out, jar):
-    """Every devil fruit's icon as the inventory draws it (nearest-neighbour, no smoothing), in up to three rows over the sea, each named."""
+def fruits(out, jar, bare=False):
+    """Every devil fruit's icon as the inventory draws it (nearest-neighbour, no smoothing), in up to three rows over the sea, each named.
+    BARE: without the title plate and the names, sized for the front page (docs/readme/features/fruits.jpg)."""
     z = zipfile.ZipFile(jar)
     lang = json.loads(z.read("assets/hexhaki/lang/en_us.json"))
     names = sorted(n for n in z.namelist() if n.startswith("assets/hexhaki/textures/item/")
@@ -206,6 +209,8 @@ def fruits(out, jar):
     size = min(104, int(gap_x - 28))
     x0 = (W - (cols - 1) * gap_x) / 2
     y0 = 58
+    if bare:
+        gap_y, size, y0 = 214, int(gap_x - 8), 62
     label = font("SemiBold", 15)
     d = ImageDraw.Draw(base)
     for i, n in enumerate(names):
@@ -218,9 +223,13 @@ def fruits(out, jar):
         shadowed(base, icon, (cx - size / 2, cy + bob), blur=9, offset=(6, 12), darkness=120)
         name = plain(lang.get("item.hexhaki." + key, key)).split(":")[0]
         name = name.replace(" no Mi", "")
-        tw = d.textlength(name, font=label)
-        d.text((cx - tw / 2 + 1, cy + size + 6 + bob + 1), name, font=label, fill=(0, 0, 0, 160))
-        d.text((cx - tw / 2, cy + size + 6 + bob), name, font=label, fill=(255, 255, 255, 255))
+        if not bare:
+            tw = d.textlength(name, font=label)
+            d.text((cx - tw / 2 + 1, cy + size + 6 + bob + 1), name, font=label, fill=(0, 0, 0, 160))
+            d.text((cx - tw / 2, cy + size + 6 + bob), name, font=label, fill=(255, 255, 255, 255))
+    if bare:
+        base.convert("RGB").resize((960, 540), Image.LANCZOS).save(out, quality=88, optimize=True)
+        return
     plate(base, "Devil Fruits", f"{len(names)} fruits to find, each with its own powers")
     base.convert("RGB").save(out, quality=90)
 
@@ -379,6 +388,38 @@ def phoenix(out, classes, state, yaw, pitch):
     ortho(phoenix_view.faces(geo, tex, bones, scale, 0.0, False, drawn), yaw, pitch, out)
 
 
+def boss(out, classes, state, yaw, pitch):
+    """A legendary boss (tools/boss_view.py), state as boss_view takes it: its model, its clip, the seconds into it."""
+    import boss_view
+    geo, tex = boss_view.pack(state[0])
+    bones, _, _ = boss_view.dump(state[0], state[1:], classes)
+    ortho(boss_view.faces_ordered(geo, tex, bones, 2.0, "zyx"), yaw, pitch, out)
+
+
+def feature(out, picture, box=None, subject=None, kind="dusk", size=(960, 540)):
+    """A picture of the front page (docs/readme/features): 16 to 9 and all of one size, without words on it. PICTURE is cut to BOX (left,
+    top, right, bottom; the middle of it when none is given), or is a transparent render laid on a painted backdrop (SUBJECT: how much of
+    the height it fills)."""
+    w, h = size
+    im = Image.open(picture)
+    if subject:
+        im = im.convert("RGBA")
+        im = im.crop(im.getbbox())
+        k = min(h * subject / im.height, w * 0.92 / im.width)
+        im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+        base = backdrop(kind, w, h, seed=5).convert("RGBA")
+        shadowed(base, im, ((w - im.width) // 2, (h - im.height) // 2))
+        im = vignette(base.convert("RGB"), 0.25)
+    else:
+        im = im.convert("RGB")
+        if box is None:
+            iw = min(im.width, im.height * w / h)
+            ih = iw * h / w
+            box = ((im.width - iw) / 2, (im.height - ih) / 2, (im.width + iw) / 2, (im.height + ih) / 2)
+        im = im.crop(tuple(round(v) for v in box)).resize(size, Image.LANCZOS)
+    im.convert("RGB").save(out, quality=88, optimize=True)
+
+
 def ship(out, name, yaw, pitch, shell="standard"):
     """A ship of the fleet (tools/fleet_view.py) with her sails set and her fittings, from the built jar and build/classes."""
     import fleet_view
@@ -394,7 +435,7 @@ def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     opts = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--") and "=" in a)
     if args[0] == "fruits":
-        fruits(args[1], opts.get("jar") or newest_jar())
+        fruits(args[1], opts.get("jar") or newest_jar(), "--bare" in sys.argv)
     elif args[0] == "card":
         card(args[1], args[2], args[3], args[4], args[5].split(","), opts["labels"].split("|") if "labels" in opts else None,
              [float(v) for v in opts["weights"].split(",")] if "weights" in opts else None, "--uniform" in sys.argv)
@@ -407,9 +448,13 @@ def main():
     elif args[0] == "katanas":
         # katanas OUT_DIR key,key,...
         katanas(args[1], args[2].split(","))
-    elif args[0] in ("giraffe", "phoenix"):
-        # giraffe|phoenix OUT.png YAW PITCH STATE... --classes=CP
-        render = giraffe if args[0] == "giraffe" else phoenix
+    elif args[0] == "feature":
+        # feature OUT.jpg PICTURE [LEFT,TOP,RIGHT,BOTTOM] [--subject=0.8 --kind=dusk]
+        feature(args[1], args[2], [float(v) for v in args[3].split(",")] if len(args) > 3 else None,
+                float(opts["subject"]) if "subject" in opts else None, opts.get("kind", "dusk"))
+    elif args[0] in ("giraffe", "phoenix", "boss"):
+        # giraffe|phoenix|boss OUT.png YAW PITCH STATE... --classes=CP
+        render = {"giraffe": giraffe, "phoenix": phoenix, "boss": boss}[args[0]]
         render(args[1], opts.get("classes", os.path.join(ROOT, "build", "classes")), args[4:], float(args[2]), float(args[3]))
     elif args[0] == "ship":
         # ship OUT.png NAME YAW PITCH [--shell=ID]

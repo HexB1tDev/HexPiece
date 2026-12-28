@@ -1,0 +1,84 @@
+[HexPiece](../../README.md) / [Guide](README.md) / **Treasure**
+
+# Treasure
+
+Chests of five ranks and what lies in them, jewelry to wear, the ancient cannons, the Buster Call and four small finds.
+
+[Chests](#chests) · [Rarity](#rarity) · [Jewelry](#jewelry) · [Ancient Cannons](#ancient-cannons) · [The Golden Den Den Mushi](#the-golden-den-den-mushi) · [Four small finds](#four-small-finds)
+
+## Chests
+
+Everything found at sea comes in chests of five ranks, each in its own colour, and a chest's rank is what it holds.
+
+| Rank | Blades | Cargo |
+| --- | --- | --- |
+| ★ **Common** | Wazamono | Provisions, simple dishes, ore, planks and powder |
+| ★★ **Uncommon** | Ryo Wazamono | Galley dishes, gold, ship planking, hides, a flintlock, a recruit's clothes |
+| ★★★ **Rare** | O Wazamono | House specials, golden apples, emeralds, a longarm, an officer's clothes |
+| ★★★★ **Legendary** | Saijo O Wazamono | The captain's table, diamonds, a captain's clothes |
+| ★★★★★ **Mythical** | Gryphon, Saijo O Wazamono | Netherite, diamonds, a legend's clothes |
+
+- **Sunk ships** leave two chests (a starter) to five (a flagship), finer the bigger the ship. The treasure fleet's are rare at least.
+- **Buried treasure** holds its Devil Fruit, and now and then a blade of the map's rank beside it.
+- **The Kraken and Pyrrhax** leave a mythical chest to everyone who fought them, with a legendary or mythical blade in it the first time and now and then after ([Sharing the spoils](bosses.md#sharing-the-spoils)).
+- **The Lord of the Coast** leaves a chest it had swallowed, rare at least.
+- **Hexes** lie in every chest, and a **[Magical Root](devil-fruits.md#finding-one-and-losing-it)** in any of them, likelier the finer the chest.
+
+## Rarity
+
+ Devil Fruits, named blades, jewelry, relics, treasure maps and ships' chests wear a small tag beside their name: common, uncommon, rare,
+legendary or mythical.
+
+## Jewelry
+
+64 pieces of jewelry lie in chests of every rank, from a garnet to the  Trident Crown. A better chest holds finer pieces, and a mythical piece lies only in a
+mythical chest or a vault, about once in twelve.
+
+37 of the 64 pieces can be worn, on the head, the ears, the neck, the wrist and a ring on each hand, for everyone to see. Use a piece
+to put it on, or pick it under **Jewels** on the **Legend** tab of the Captain's Log from what the inventory holds. A piece worn is out of the inventory, and falls with its wearer on death. What people pay for jewelry is on the page [Hexes and trade](hexes.md#jewelry), and what a partner makes of it on the page [Family](family.md#gifts).
+
+![Jewelry, worn](../images/jewelry-2.2.4.png)
+
+## Ancient Cannons
+
+**Ancient Cannons** are the weapons of a lost age, each with the plate **ANCIENT** before its name: found, never made. Used on a gun a ship already carries, one takes that gun's whole place, on a carriage of its
+own; a turret has no room for it. It takes no cannonballs: it gathers its strength, lets go all at once from the glass in its mouth and is spent until it has
+recharged, which a ring of light round its barrel shows. A ship carries one of each. Sneak and use the gun with empty hands to take it off again. A cannon is never
+lost with a ship: it goes back to its owner. None of them harms a block.
+
+- **None of the three is the better one.** Each is ready again after 45 seconds, takes equally much off a wild ship or a beast, and is found equally often.
+- **Nature's Might**: a green beam 80 blocks long that follows the gun for two seconds and does the most harm to a hull.
+- **Gravitic Cannon**: a wave of crushing gravity, 60 blocks long and very wide, that throws back ships and all it meets.
+- **Ice Blaster**: a beam of cold, 80 blocks long, that holds a ship for eight seconds and freezes who stands in it.
+- They lie, seldom, in the hoards of the vaults, with the Kraken and Pyrrhax, the warlords and the treasure fleet. Everyone on the server hears who found one.
+
+![Nature's Might, the Gravitic Cannon and the Ice Blaster](../images/ancient-cannons-2.1.9.png)
+
+## The Golden Den Den Mushi
+
+**The Golden Den Den Mushi** (mythical) calls a **Buster Call** down on the island its holder stands on, once. Its button is held down, the siren sounds for fifteen
+seconds, and then two Marine warships off the shore, four Marines in each, shell the whole island for thirty: whoever is on it, the caller too, the townspeople, who run screaming for a roof from the first siren to the last shell, and any
+ship that lies there while its owner is on the server. A roof keeps the shells off, and sinking a ship halves them. No building comes to harm, nor do children, farm
+animals, the warlords, the beasts, or anyone's partner, family and crew. It is found where the ancient cannons are, and more seldom.
+
+![A Buster Call on a town](../images/buster-call-2.2.0.png)
+
+## Four small finds
+
+Four small finds lie in the great hoards and, seldom, in the better chests of the sea. None can be crafted.
+
+- **Seastone Cuffs** (legendary): used on a foe, they put a fruit to sleep for seven seconds, and a pirate or a Marine cannot strike while bound. Nobody is bound twice within a minute, and
+  no boss at all.
+- **Impact Dial** (legendary): held up just before a blow from in front, it swallows it whole; used again, it gives back up to 15 hearts of it as a blast that breaks no block.
+- **Vivre Card** (rare): a sheet that becomes its owner's and tears into four pieces. Each points to its owner and burns while they are badly hurt.
+- **Eternal Pose** (rare): used on an island, it points there for good, and a ship steering for that island catches the trade wind twice as fast.
+
+![The Seastone Cuffs, the Impact Dial, the Vivre Card and the Eternal Pose](../images/small-finds-2.2.1.png)
+
+Previous: [The old world and its vaults](old-world.md) · [All pages](README.md) · Next: [Hexes and trade](hexes.md)
+
+---
+
+<sub>HexPiece is an unofficial, non-commercial fan work based on *One Piece* by Eiichiro Oda. *One Piece* belongs to Eiichiro Oda, Shueisha and Toei
+Animation; HexB1tDev does not own the source material. NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+Created and maintained by HexB1tDev. See [Important](../../README.md#important), [LEGAL.md](../../LEGAL.md) and [CREDITS.md](../../CREDITS.md).</sub>

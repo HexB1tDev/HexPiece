@@ -29,6 +29,9 @@ ever reaches anything published.
 - A push is done only when GitHub's "Build HexPiece" run ends green and the version is the latest release. Push only what its own full build (`tools/dev/full.sh`) proved.
 - Render, look at and fix every visual change until it is right. A GIF shows exactly what the game shows.
 - LOCKED: the Nika fruit and the Soul fruit, with the art and sounds they share (`tools/dev/locked.sh` must end "locked: ok"). The Bajrang Gun at sea was the one exception, and it is done.
+- THE README IS LOCKED (HexB1tDev, 2026-12-28: "henceforth, the read-me is forever locked and not to be touched again unless controls change, this is to be written in the handoffs from now on").
+  README.md, the front page as it stands since section 1 was done, is never edited again, not for a new feature, a new number or a new picture. The one exception: the controls change. It names no counts
+  that a new version makes wrong. What is new goes into the guide (`docs/guide/`, one page to a subject) and the release notes. Every handoff and every next prompt repeats this.
 - The ships are the favourite part of the mod: never lose or change the ones there are. HexB1tDev makes the ship, cannon and decoration models.
 - No characters from the show as NPCs or bosses. Players are pirates; the Marines are NPCs. Shanks, the Imu fruit, the old Leopard and Galaxy Impact never come back.
 - Turned down for good: Poneglyphs and Laugh Tale. "The final step of the mod": HexB1tDev will say when. Do not ask.
@@ -58,9 +61,9 @@ Keys and secrets, word for word:
 **Is 2.2.4 out?** `gh api repos/HexB1tDev/HexPiece/releases/latest --jq .tag_name` says `v2.2.4-experimental` once its run has ended green, and
 `gh api "repos/HexB1tDev/HexPiece/actions/runs?branch=main&per_page=2" --jq '.workflow_runs[]|[.head_sha[0:7],.status,.conclusion]|@tsv'`. If it is red, that comes before everything else.
 
-Nothing is parked and nothing is half written. The order: the main page (1), the body under the clothes (2), the named treasures (3), the economy (4), the guns (5), the spouse who helps (6).
+Nothing is parked and nothing is half written. The main page (1) is done and locked. The order: the body under the clothes (2), the named treasures (3), the economy (4), the guns (5), the spouse who helps (6).
 
-## 1. FIRST: the main page (README.md)
+## 1. The main page (README.md): DONE, and locked (see "Standing directives")
 
 HexB1tDev, 2026-12-28: "properly fucking organize the main page, its a mess (the read me)".
 
