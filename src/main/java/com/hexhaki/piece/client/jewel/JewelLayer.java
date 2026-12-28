@@ -11,10 +11,12 @@
 package com.hexhaki.piece.client.jewel;
 
 import com.hexhaki.piece.FemaleBody;
+import com.hexhaki.piece.PlateChest;
 import com.hexhaki.piece.armor.ClothDrape;
 import com.hexhaki.piece.armor.ClothGeo;
 import com.hexhaki.piece.armor.GrandFleetItem;
 import com.hexhaki.piece.client.PieceClient;
+import com.hexhaki.piece.client.armor.PlateBuffers;
 import com.hexhaki.piece.client.family.FamilyClient;
 import com.hexhaki.piece.client.find.FindFx;
 import com.hexhaki.piece.client.haki.ClashPortrait;
@@ -217,12 +219,13 @@ public final class JewelLayer extends PlayerItemInHandLayer<AbstractClientPlayer
         into[8] = part.f_233555_;
     }
 
-    /** What a necklace lies on: the shirt, the Grand Fleet's cloth, or the plate of an armour, which has no shape but its own. */
+    /** What a necklace lies on: the shirt, the Grand Fleet's cloth, or the plate of an armour, in her shape or flat. */
     private static WornArt.Chest chest(LivingEntity body, ClothDrape.Pose pose) {
         ItemStack on = body.m_6844_(EquipmentSlot.CHEST);
-        boolean bare = on.m_41619_() || body instanceof Bathes one && one.swimwear() != 0;
-        if (!bare && on.m_41720_() instanceof ArmorItem && !(on.m_41720_() instanceof GrandFleetItem)) {
-            return WornArt.Chest.PLATE;
+        boolean bare = !(on.m_41720_() instanceof ArmorItem) || body instanceof Bathes one && one.swimwear() != 0;
+        if (!bare && !(on.m_41720_() instanceof GrandFleetItem)) {
+            return pose.female && body instanceof AbstractClientPlayer && PlateBuffers.shaped(on)
+                ? new WornArt.Chest(WornArt.Chest.PLATE.over(), pose.full * PlateChest.FULL, 0.0, 0.0, 0.0) : WornArt.Chest.PLATE;
         }
         boolean cloth = !bare && on.m_41720_() instanceof GrandFleetItem;
         boolean shape = pose.female && (bare || cloth);

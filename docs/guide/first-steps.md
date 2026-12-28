@@ -8,7 +8,8 @@ How a new world begins, what the first hours are for, and what is different from
 
 ## Setting sail
 
-The first time you join a world, the start menu opens. Pick male or female, then press **Set Sail**. You are a pirate from then on: the
+The first time you join a world, the start menu opens. Pick male or female, then press **Set Sail**. A woman has the figure of the women of
+the sea, in clothes and in armor. You are a pirate from then on: the
 Marines are your enemies, and the people of the world treat you by the flag you fly.
 
 The world is a wide sea full of islands, each with its own coast, towns and secrets. Treasure maps lead to buried chests, the ruins of an older world stand between them, world

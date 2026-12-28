@@ -11,6 +11,7 @@
 package com.hexhaki.piece.client.render;
 
 import com.hexhaki.piece.FemaleBody;
+import com.hexhaki.piece.armor.ClothDrape;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.HashMap;
@@ -92,6 +93,14 @@ public final class FemaleFigure {
 
     /** The same, the texture in the colour {@code tint}. */
     public static void bust(ModelPart torso, PoseStack pose, VertexConsumer consumer, int light, float[] sway, float size, boolean jacket, int tint) {
+        bust(torso, pose, consumer, light, sway, size, jacket, tint, STILL);
+    }
+
+    /**
+     * The same on a torso bent by {@code bend} (its axis and its angle, radians: the torso's and the body's together), folded as the torso's
+     * own box is (armor/ClothDrape.stoop); {@code pose}: the whole body's, with no bend of its own.
+     */
+    public static void bust(ModelPart torso, PoseStack pose, VertexConsumer consumer, int light, float[] sway, float size, boolean jacket, int tint, float[] bend) {
         consumer = CurvedBody.plain(consumer);
         pose.m_85836_();
         torso.m_104299_(pose);
@@ -100,7 +109,7 @@ public final class FemaleFigure {
         float grow = jacket ? 0.25F : 0.0F;
         float v0 = jacket ? 36.0F : 20.0F;
         for (float[][] f : FemaleBody.bustFaces(sway[0], sway[1], size, grow)) {
-            quad(consumer, m, n, light, tint, v0, new float[][] {f[0], f[1], f[2], f[3]}, f[4][0], f[4][1], f[4][2]);
+            quad(consumer, m, n, light, tint, v0, new float[][] {f[0], f[1], f[2], f[3]}, f[4][0], f[4][1], f[4][2], bend);
         }
         pose.m_85849_();
     }
@@ -117,6 +126,11 @@ public final class FemaleFigure {
 
     /** The same, the texture in the colour {@code tint}. */
     public static void belly(ModelPart torso, PoseStack pose, VertexConsumer consumer, int light, float swell, boolean jacket, int tint) {
+        belly(torso, pose, consumer, light, swell, jacket, tint, STILL);
+    }
+
+    /** The same on a torso bent by {@code bend} (as {@link #bust}'s). */
+    public static void belly(ModelPart torso, PoseStack pose, VertexConsumer consumer, int light, float swell, boolean jacket, int tint, float[] bend) {
         if (!(swell > 0.01F)) {
             return;
         }
@@ -131,17 +145,17 @@ public final class FemaleFigure {
         float front = -2.0F - grow;
         float out = com.hexhaki.piece.family.Pregnancy.BELLY_OUT * swell;
         float v0 = jacket ? 36.0F : 20.0F;
-        float[][] profile = BELLY_PROFILE;
+        float[][] profile = bend[1] == 0.0F ? BELLY_PROFILE : BELLY_CREASED;
         for (int i = 0; i + 1 < profile.length; i++) {
             float ya = profile[i][0];
             float za = front - profile[i][1] * out - (profile[i][1] > 0 ? grow : 0);
             float yb = profile[i + 1][0];
             float zb = front - profile[i + 1][1] * out - (profile[i + 1][1] > 0 ? grow : 0);
             float ny = (zb - za) / Math.max(0.01F, yb - ya);
-            quad(consumer, m, n, light, tint, v0, new float[][] {{x0, ya, za}, {x1, ya, za}, {x1, yb, zb}, {x0, yb, zb}}, 0.0F, ny, -1.0F);
+            quad(consumer, m, n, light, tint, v0, new float[][] {{x0, ya, za}, {x1, ya, za}, {x1, yb, zb}, {x0, yb, zb}}, 0.0F, ny, -1.0F, bend);
             for (float x : new float[] {x0, x1}) {
                 quad(consumer, m, n, light, tint, v0, new float[][] {{x, ya, front}, {x, ya, za}, {x, yb, zb}, {x, yb, front}}, Math.signum(x), 0.0F,
-                    0.0F);
+                    0.0F, bend);
             }
         }
         pose.m_85849_();
@@ -149,16 +163,28 @@ public final class FemaleFigure {
 
     /** HexGhoul's belly profile: down the torso (model pixels from the shoulders), how far out (of its fullest). */
     public static final float[][] BELLY_PROFILE = FemaleBody.BELLY_PROFILE;
+    /** ... with a point more where a bent torso folds, half way down it. */
+    private static final float[][] BELLY_CREASED = {BELLY_PROFILE[0], {6.0F, BELLY_PROFILE[1][1] * (6.0F - BELLY_PROFILE[0][0]) / (BELLY_PROFILE[1][0] - BELLY_PROFILE[0][0])},
+        BELLY_PROFILE[1], BELLY_PROFILE[2], BELLY_PROFILE[3], BELLY_PROFILE[4]};
 
     private static void quad(VertexConsumer consumer, Matrix4f m, Matrix3f n, int light, int tint, float v0, float[][] corners, float nx, float ny,
-                             float nz) {
+                             float nz, float[] bend) {
+        float[] place = new float[3];
+        float[] way = {nx, ny, nz};
+        if (bend[1] != 0.0F) {
+            ClothDrape.lean(way, (corners[0][1] + corners[2][1]) * 0.5F, bend[0], bend[1]);
+        }
         for (float[] c : corners) {
+            System.arraycopy(c, 0, place, 0, 3);
+            if (bend[1] != 0.0F) {
+                ClothDrape.stoop(place, bend[0], bend[1]);
+            }
             boolean moved = c.length > 3; // (a bust's: painted as it is at rest)
             float across = Math.max(-4.0F, Math.min(4.0F, moved ? c[3] : c[0]));
             float u = (24.0F + across - (nz == 0.0F ? Math.signum(across) * 0.25F : 0.0F)) / 64.0F;
             float v = (v0 + (moved ? c[4] : c[1])) / 64.0F;
-            consumer.m_252986_(m, c[0] / 16.0F, c[1] / 16.0F, c[2] / 16.0F).m_6122_(tint >> 16 & 255, tint >> 8 & 255, tint & 255, 255).m_7421_(u, v)
-                .m_86008_(OverlayTexture.f_118083_).m_85969_(light).m_252939_(n, nx, ny, nz).m_5752_();
+            consumer.m_252986_(m, place[0] / 16.0F, place[1] / 16.0F, place[2] / 16.0F).m_6122_(tint >> 16 & 255, tint >> 8 & 255, tint & 255, 255).m_7421_(u, v)
+                .m_86008_(OverlayTexture.f_118083_).m_85969_(light).m_252939_(n, way[0], way[1], way[2]).m_5752_();
         }
     }
 

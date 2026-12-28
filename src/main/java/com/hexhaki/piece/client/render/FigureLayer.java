@@ -12,6 +12,7 @@ package com.hexhaki.piece.client.render;
 
 import com.hexhaki.piece.FemaleBody;
 import com.hexhaki.piece.client.PieceClient;
+import com.hexhaki.piece.client.sword.SwordLayer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.PlayerModel;
@@ -21,12 +22,18 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-/** 2.1.1: a female player's bust, painted with her own skin, not drawn under a chestplate nor while she is unseen. */
+/**
+ * A female player's bust, and her belly while she is carrying, painted with her own skin and folded with her torso as it bends. Not drawn
+ * under armour, whose own front has her shape (client/armor/GrandFleetModel, client/armor/PlateBuffers), nor while she is unseen; a pair of
+ * wings on her back hides nothing of it.
+ */
 public final class FigureLayer extends RenderLayer<AbstractClientPlayer, EntityModel<AbstractClientPlayer>> {
     public FigureLayer(RenderLayerParent<AbstractClientPlayer, EntityModel<AbstractClientPlayer>> parent) {
         super(parent);
@@ -37,20 +44,26 @@ public final class FigureLayer extends RenderLayer<AbstractClientPlayer, EntityM
                         float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
         try {
             if (!PieceClient.gender(player.m_19879_()).female() || player.m_20145_() || !(this.m_117386_() instanceof PlayerModel<?> model)
-                || !player.m_6844_(net.minecraft.world.entity.EquipmentSlot.CHEST).m_41619_()) {
+                || player.m_6844_(EquipmentSlot.CHEST).m_41720_() instanceof ArmorItem) {
                 return;
             }
+            float[] body = SwordLayer.bend(player, "body");
+            float[] torso = SwordLayer.bend(player, "torso");
+            float[] bend = {body[0] + torso[0], body[1] + torso[1]};
             float[] sway = FemaleFigure.sway(player, FemaleBody.PLAYER, partialTick);
             RenderType skin = RenderType.m_110473_(player.m_108560_());
-            FemaleFigure.bust(model.f_102810_, pose, buffers.m_6299_(skin), light, sway, FemaleBody.PLAYER, false);
-            if (model.f_103378_.f_104207_) {
-                FemaleFigure.bust(model.f_102810_, pose, buffers.m_6299_(skin), light, sway, FemaleBody.PLAYER, true);
-            }
-            // 4.2.0: carrying, her belly (HexGhoul's)
             float swell = com.hexhaki.piece.client.family.FamilyClient.swell(player.m_20148_());
-            FemaleFigure.belly(model.f_102810_, pose, buffers.m_6299_(skin), light, swell, false);
-            if (model.f_103378_.f_104207_) {
-                FemaleFigure.belly(model.f_102810_, pose, buffers.m_6299_(skin), light, swell, true);
+            pose.m_85836_();
+            try {
+                // the layer was given the upper body's bend, about the middle of a torso that stands straight: it is taken off, and what is on
+                // the torso folds with the torso's own box, turned as it may be and with its own bend in it (FemaleFigure.bust)
+                SwordLayer.bendAbout(pose, 0.375F, body[0], -body[1]);
+                for (int layer = 0; layer < (model.f_103378_.f_104207_ ? 2 : 1); layer++) {
+                    FemaleFigure.bust(model.f_102810_, pose, buffers.m_6299_(skin), light, sway, FemaleBody.PLAYER, layer == 1, 0xFFFFFF, bend);
+                    FemaleFigure.belly(model.f_102810_, pose, buffers.m_6299_(skin), light, swell, layer == 1, 0xFFFFFF, bend);
+                }
+            } finally {
+                pose.m_85849_();
             }
         } catch (RuntimeException failure) {
             com.hexhaki.piece.Guard.failed(failure, "FigureLayer.drawing");

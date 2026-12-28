@@ -168,10 +168,32 @@ Turned down: Poneglyphs and Laugh Tale ("it's not confirmed in the show how it e
     - "the earings look quite bad", then "problem is how it's hanging the earing looks like a small lamp post", then "better" (jewel/CrownArt: a stud on the lobe, two links, the pearl straight under them).
     - "there should also be a dialog option like "About what you're wearing...."": borrow all of them ("will be angry"), wear them more often and longer, significantly less often, whatever they want
       (jewel/Habit, JewelGifts.asked and .heard, Hearts.OVER_JEWELS). Tests: WornTests.
-32. "a lot of armors still have the player's chest popping out or skin showing when doing an animation" (2026-12-28). OPEN, its own release right after 2.2.4.
+32. "a lot of armors still have the player's chest popping out or skin showing when doing an animation" (2026-12-28). DONE in 2.2.5. The cause: armor/ClothDrape cut every part's cloth where it folds
+    except the torso's, so a coat's front and back stayed flat boards while the body folded through them (458 of 701 clips bend the torso past 5 degrees). Now the torso's cloth is cut and folded with it.
+    Tests: BodyTests lays every coat, shirt and pair of trousers on a body folded by bendy-lib's own bend, written anew, and lets no covered texel show.
 33. "The npc Exploration with the player and helping on day to day tasks like chest sorting/in the ship or not, cooking, crafting etc has to be improved so that the player can use the spouse for more than
     love" (2026-12-28). OPEN, its own release, at the bottom of the list.
-34. "make sure the player if picking female also has the same body as a npc female (medium chest)" (2026-12-28). OPEN, together with 32: both are about the body under the clothes.
+34. "make sure the player if picking female also has the same body as a npc female (medium chest)" (2026-12-28). DONE in 2.2.5: FemaleBody.HIPS, THIGHS and PLAYER are a townswoman's (npc/Build, the middle
+    chest); her full height stays a player's. Her bust folds with her torso (FemaleFigure.bust with a bend), and a chestplate of the game's own is shaped to it (PlateChest, client/armor/PlateBuffers).
 35. "properly fucking organize the main page, its a mess (the read me)" (2026-12-28): a short front page and the guide in pages of its own, `docs/guide/`, one to a subject (in since 2026-12-28).
 36. "henceforth, the read-me is forever locked and not to be touched again unless controls change, this is to be written in the handoffs from now on" (2026-12-28). README.md is LOCKED: only a change of the
     controls opens it. Everything new goes into `docs/guide/` and the release notes.
+37. The Crownforge (2026-12-28), word for word, with two packs, `input/crownforge/HexPiece-Crownforge.zip` and `input/crownforge/HexPiece-Sword-Icons-64x64.zip`. OPEN, at the bottom of the list:
+    "Last update: All new swords have gotten a model rework (aside from Yoru, gryphon and mace.) Katanas and saber will now require a moveset and entire system of animations needs rework. Idea: when idle for 10
+    seconds, the blade is sheathed. for both katana and saber. Right click is the same move but better looking with our new particles and animation style. Rank all new blades according to how beautiful each looks
+    from Common to Mythical. Yoru changed to Legendary Tier instead of top 1. Legendary blades will have a yellowish glint around them when unsheathed and mythical (bluish/purpleish glints). All blades will be in
+    reward pools of dungeons/bosses/crates/ships. with matching rarities (legendary and mythical are very very rare). Saber right click from now on will be fast small slashes."
+    - The pack: new models, sheaths (three levels of detail each) and icons for the 25 regular katanas, and eight new blades: Crown of Dawn, Cinder Dragon, Jade Shogun, Thousand Wishes (katanas), Sovereign's Cut,
+      Scarlet Corsair, Leviathan, Heaven's Compass (sabers). Its integration.patch is written against 2.2.4 and is read, not run: its install.py stays unused, as every pack's scripts do.
+    - The icon pack has 64x64 icons of all of them and of Murakumogiri and Yakuza Kasen, but none of Napoleon, whose art belongs to the locked Soul fruit.
+    - To decide while doing it: one tag to a blade, so the new rank replaces the old grade in its name; a blade's rank must not take damage from a blade a player already owns; the pools join the rules for
+      five players (item 5 of the order).
+    - Added the same day: "also all legendary swords based on their names should have a special addition to their right click or left click, like for example a glass sword having a glass effect slash, or ice
+      sword freezing a target. etc etc". One effect to a legendary (and mythical) blade, from its name, drawn in 3D (FireMesh/Glow); fair among players: a hold is short, never chains (a target held is safe
+      from the next for a while) and only slows a player; no effect adds plain damage; none through a guard or an ally.
+38. The last chapter (2026-12-28), word for word: "upon ending all of these tasks: Final gigantic lag sweep, performance betterment. Multiplayer bug sweep, final exploit tester, economy with npcs 100% bullet-proof
+    check, size reduction (if possible). Command sweep, remove unecessary commands, permission check (OP only commands 100% locked to op). Structure reuseability check, Push the mod to it's limits to make sure
+    it can handle it, no crashes allowed. This is the end of a mod that has been in the making everyday for the past 4 months, dont fuck it up." OPEN, after every other item of this list (37 included), one
+    release to a sweep:
+    a. lag and performance; b. multiplayer bugs; c. exploits and the economy with the NPCs; d. the jar's size; e. commands: the unneeded ones removed, every operator's command locked to operators;
+    f. structures: what can be used, looted or triggered again and what that allows; g. the mod at its limits: many players, NPCs, ships, effects at once, and no crash.

@@ -343,8 +343,6 @@ public final class GrandFleetTests {
                         part[k] = (random.nextFloat() - 0.5F) * 2.0F;
                     }
                 }
-                pose.bodyBend = 0.3F;
-                pose.bodyAxis = 0.5F;
                 ClothDrape.build(geo, pose, a, kept);
                 int at = 0;
                 double off = 0.0;
@@ -363,8 +361,46 @@ public final class GrandFleetTests {
                     }
                 }
                 Check.that(at == a.corners && off < 1.0E-4, outfit + " " + slot + ": every corner where its part carries it (" + off + ")");
+                bent(geo, pose, kept, outfit + " " + slot);
             }
         }
+    }
+
+    /**
+     * On a bent torso its faces are cut where it folds, so they are more than they were made: each corner they were made with is still among
+     * them where the torso carries it (that no skin shows between them is BodyTests').
+     */
+    private static void bent(ClothGeo geo, ClothDrape.Pose pose, ClothDrape.Kept kept, String what) {
+        pose.rest(true);
+        pose.bodyBend = 0.3F;
+        pose.bodyAxis = 0.5F;
+        ClothDrape.Out out = new ClothDrape.Out();
+        ClothDrape.build(geo, pose, out, kept);
+        java.util.Set<Long> there = new java.util.HashSet<>();
+        for (int c = 0; c < out.corners; c++) {
+            int i = c * ClothDrape.STRIDE;
+            there.add(near(out.data[i], out.data[i + 1], out.data[i + 2], 0, 0, 0));
+        }
+        float[] p = new float[3];
+        for (int q = 0; q < geo.quads(); q++) {
+            if (geo.winding[q] == 0 || geo.mantle[q]) {
+                continue;
+            }
+            for (int k = 0; k < 4; k++) {
+                System.arraycopy(geo.pos, q * 12 + k * 3, p, 0, 3);
+                ClothDrape.carry(p, geo.part[q], pose);
+                boolean found = false;
+                for (int n = 0; n < 27 && !found; n++) {
+                    found = there.contains(near(p[0], p[1], p[2], n % 3 - 1, n / 3 % 3 - 1, n / 9 - 1));
+                }
+                Check.that(found, what + ": every corner where a bent torso carries it");
+            }
+        }
+    }
+
+    /** The cell of a grid of a thousandth of a pixel that a point is in, or one beside it. */
+    private static long near(float x, float y, float z, int dx, int dy, int dz) {
+        return (Math.round(x * 1000.0) + dx + 100_000L) << 40 | (Math.round(y * 1000.0) + dy + 100_000L) << 20 | Math.round(z * 1000.0) + dz + 100_000L;
     }
 
     static double dist(float[] a, float[] b) {

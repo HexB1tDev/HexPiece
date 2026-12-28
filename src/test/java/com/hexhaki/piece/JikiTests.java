@@ -118,7 +118,7 @@ public final class JikiTests {
         // the armour layer is the game's own kind (PlayerAnimator marks a HumanoidArmorLayer no upper part, so the torso's bend is applied
         // once, inside the armour models, as for every other animation mod); a plain layer round it would bend the armour twice
         Check.that(armour.contains("extends HumanoidArmorLayer<T, M, A>") && armour.contains("super(parent, inner, outer, manager);")
-            && armour.contains("super.m_6494_(pose, buffers, light, entity, limbSwing, limbSwingAmount, partial, age, headYaw, headPitch);")
+            && armour.contains("super.m_6494_(pose, shaped(pose, buffers, entity), light, entity, limbSwing, limbSwingAmount, partial, age, headYaw, headPitch);")
             && !armour.contains("extends RenderLayer") && !armour.contains("this.armour.") && !armour.contains("rotateMatrixStack")
             && armour.contains("\"f_117071_\"") && armour.contains("\"f_117072_\"")
             && armour.contains("layers.set(i, new ArmourFollowsBody(renderer, in, out, manager));")

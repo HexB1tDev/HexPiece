@@ -16,15 +16,16 @@ package com.hexhaki.piece;
  */
 public final class FemaleBody {
     public static final float ARMS = 0.75F;
-    public static final float HIPS = 1.25F;
-    public static final float THIGHS = 1.1F;
+    /** A woman player's legs, as much wider and deeper than the game's as leave her outline at the hips and the ankles a townswoman's (npc/Build). */
+    public static final float HIPS = 1.12F;
+    public static final float THIGHS = 1.0F;
     public static final float BUST_TOP = 1.2F;
     public static final float BUST_TIP = 3.7F;
     public static final float BUST_BOTTOM = 5.8F;
     public static final float BUST_FRONT = -2.0F;
     public static final float BUST_OUT = -3.6F;
-    /** A woman player's bust, of the figure's own depth (a townswoman's, a pirate's and a Marine's is their own: npc/Build.chest). */
-    public static final float PLAYER = 1.25F;
+    /** A woman player's bust, of the figure's own depth: the middle of all the women of the sea have (each has her own: npc/Build.chest). */
+    public static final float PLAYER = 1.3F;
     /** Down the bust between its top and its tip, and between its tip and its bottom, how far out it is (of its depth): round all the way down, no edge anywhere. */
     static final float[][] BUST_OVER = {{0.22F, 0.36F}, {0.46F, 0.70F}, {0.70F, 0.92F}, {0.88F, 1.0F}};
     static final float[][] BUST_UNDER = {{0.20F, 1.0F}, {0.50F, 0.89F}, {0.77F, 0.66F}, {0.94F, 0.36F}};

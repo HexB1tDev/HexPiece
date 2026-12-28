@@ -10,16 +10,21 @@
  */
 package com.hexhaki.piece.client.armor;
 
+import com.hexhaki.piece.FemaleBody;
+import com.hexhaki.piece.client.PieceClient;
+import com.hexhaki.piece.client.render.Bulk;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.client.resources.model.ModelManager;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
@@ -88,7 +93,7 @@ public final class ArmourFollowsBody<T extends LivingEntity, M extends HumanoidM
             }
         }
         try {
-            super.m_6494_(pose, buffers, light, entity, limbSwing, limbSwingAmount, partial, age, headYaw, headPitch);
+            super.m_6494_(pose, shaped(pose, buffers, entity), light, entity, limbSwing, limbSwingAmount, partial, age, headYaw, headPitch);
         } finally {
             for (int i = this.left.size() - 1; i >= 0; i--) {
                 this.left.get(i).f_233556_ = this.was.get(i);
@@ -96,6 +101,17 @@ public final class ArmourFollowsBody<T extends LivingEntity, M extends HumanoidM
             this.left.clear();
             this.was.clear();
         }
+    }
+
+    /** What the armour is drawn into: {@code buffers}, or for a woman in a plain chestplate those that bring its front into her shape. */
+    private static MultiBufferSource shaped(PoseStack pose, MultiBufferSource buffers, LivingEntity wearer) {
+        if (!(wearer instanceof AbstractClientPlayer player) || !PieceClient.gender(player.m_19879_()).female()
+            || !PlateBuffers.shaped(player.m_6844_(EquipmentSlot.CHEST))) {
+            return buffers;
+        }
+        float[] m = new float[12];
+        Bulk.read(pose.m_85850_(), m, new float[9]);
+        return new PlateBuffers(buffers, FemaleBody.PLAYER, Math.sqrt(m[2] * m[2] + m[6] * m[6] + m[10] * m[10]) / 16.0);
     }
 
     /**

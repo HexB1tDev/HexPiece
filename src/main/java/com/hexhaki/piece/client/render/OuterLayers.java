@@ -170,8 +170,10 @@ public final class OuterLayers {
             if (stack == null || !stack.isActive()) {
                 return false;
             }
-            Vec3f bend = stack.get3DTransform("body", TransformType.BEND, partial, new Vec3f(0.0F, 0.0F, 0.0F));
-            return Math.abs(bend.getY()) > MOST_BEND;
+            // (the torso's box takes both bends: PlayerAnimator adds the torso's own to the whole body's)
+            Vec3f body = stack.get3DTransform("body", TransformType.BEND, partial, new Vec3f(0.0F, 0.0F, 0.0F));
+            Vec3f torso = stack.get3DTransform("torso", TransformType.BEND, partial, new Vec3f(0.0F, 0.0F, 0.0F));
+            return Math.abs(body.getY() + torso.getY()) > MOST_BEND;
         } catch (RuntimeException failure) {
             com.hexhaki.piece.Guard.failed(failure, "OuterLayers.bent");
             return false;

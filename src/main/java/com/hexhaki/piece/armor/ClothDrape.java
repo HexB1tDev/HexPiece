@@ -220,6 +220,18 @@ public final class ClothDrape {
         }
     }
 
+    /** {@code p} (the torso's frame, model pixels) where a torso bent by {@code angle} about {@code axis} has it (radians, the torso's and the body's together). */
+    public static void stoop(float[] p, float axis, float angle) {
+        TORSO.fold(p, axis, angle);
+    }
+
+    /** The direction {@code n} of a face whose middle is at height {@code y} of the torso, turned as that bend turns the torso's upper half. */
+    public static void lean(float[] n, float y, float axis, float angle) {
+        if (y < TORSO.cy && Math.abs(angle) >= FLAT) {
+            turn(n, 0, 0.0F, 0.0F, 0.0F, (float) Math.cos(axis), 0.0F, -(float) Math.sin(axis), (float) Math.cos(angle), (float) Math.sin(angle));
+        }
+    }
+
     static final Box TORSO = new Box(0.0F, 6.0F, 0.0F, -1, 0.0F, 12.0F);
     static final Box LEG = new Box(0.0F, 6.0F, 0.0F, 1, 0.0F, 12.0F);
 
@@ -435,7 +447,7 @@ public final class ClothDrape {
     /** The steps (model pixels) of a bust's rise a top's front is cut for. */
     static final float RISE_STEP = 0.03125F;
     /** How many cuts of one piece are kept. */
-    static final int MOST_CUTS = 96;
+    static final int MOST_CUTS = 192;
 
     /** A piece's faces (convex, three corners or more), cut where a shape folds them. */
     static final class Cut {
@@ -509,14 +521,20 @@ public final class ClothDrape {
         return Math.abs(pose.limb[limb][1]) > FLAT;
     }
 
+    /** Whether the torso is folded at its middle this frame. */
+    private static boolean stooped(Pose pose) {
+        return Math.abs(pose.torsoBend + pose.bodyBend) >= FLAT;
+    }
+
     /** The cut of {@code geo} for this pose: the front of a shaped top ({@code front}), or all else of it. */
     private static Cut cut(ClothGeo geo, Pose pose, boolean front) {
         boolean shaped = pose.female || pose.swell > 0.0F;
-        int key = (front ? 1 : 0) | (pose.female ? 2 : 0) | (pose.swell > 0.0F ? 4 : 0) | (pose.curves > 0.0F ? 8 : 0);
+        int key = (front ? 1 : 0) | (pose.female ? 2 : 0) | (pose.swell > 0.0F ? 4 : 0) | (pose.curves > 0.0F ? 8 : 0)
+            | (stooped(pose) ? 256 : 0);
         int step = 0;
         if (front) {
             step = pose.female ? Math.round(pose.bounce / RISE_STEP) : 0;
-            key |= step + 1024 << 8;
+            key |= step + 1024 << 9;
         } else {
             for (int limb = 0; limb < 4; limb++) {
                 key |= bent(pose, limb) ? 16 << limb : 0;
@@ -560,10 +578,11 @@ public final class ClothDrape {
                     pieces = cut(pieces, poly, 1, y);
                 }
             }
-            if (part != ClothGeo.BODY && bent(pose, part - 1)) {
-                // a face from the hip to the ankle folded at its corners alone would stay a straight slab while the skin under it bends
-                // at the knee: cut there, each half follows its own half of the limb, as the skin's box does
-                pieces = cut(pieces, poly, 1, kneeLine(part, pose));
+            if (part == ClothGeo.BODY ? stooped(pose) : bent(pose, part - 1)) {
+                // a face from the hip to the ankle, or from the shoulders to the belt, folded at its corners alone would stay a straight
+                // slab while the skin under it bends at the knee or the waist and comes out through it: cut there, each half follows its
+                // own half of the limb or the torso, as the skin's box does
+                pieces = cut(pieces, poly, 1, part == ClothGeo.BODY ? TORSO.cy() : kneeLine(part, pose));
             }
             boolean fan = swells || pieces.size() > 1;
             for (float[][] piece : pieces) {
@@ -635,7 +654,7 @@ public final class ClothDrape {
             Cut c = this.cut;
             float[] to = this.shaped;
             Fold[] folds = new Fold[5];
-            if (Math.abs(pose.torsoBend + pose.bodyBend) >= FLAT) {
+            if (stooped(pose)) {
                 folds[ClothGeo.BODY] = new Fold(TORSO, pose.torsoAxis + pose.bodyAxis, pose.torsoBend + pose.bodyBend);
             }
             for (int limb = 0; limb < 4; limb++) {

@@ -1,33 +1,17 @@
-# HexPiece 2.2.5
+# HexPiece 2.2.5 Experimental: Dressed for the Fight
 
-The Conqueror's full-power release, as you asked while 2.2.4 was being built. Nothing here has been tested in game yet; the build's
-checks and tests pass, and the release was rendered from the game's own drawing code and judged (GIF:
-`docs/images/conqueror-release.gif`; the full-charge Haki slash: `docs/images/haki-slash-full-charge.gif`).
+Clothes and armor now stay on the body through every animation, and a woman player has the same figure as the women of the sea.
 
-## JoyBoy is every full-charge release
-- There is no JoyBoy on/off any more: every Conqueror's release at full charge (charge 96% or more, the radial one) is the JoyBoy /
-  supreme one, for everyone, at any mastery (its cinematic, its sounds and aftershocks, its storm).
-- `/hp joyboy on|off` now just says so. In the menu, the JoyBoy line is open for everyone and says what it does.
+![Coats and shirts in the middle of a fight](https://raw.githubusercontent.com/HexB1tDev/HexPiece/main/docs/images/dressed-2.2.5.png)
 
-## The release looks like your frames
-- From a blinding flash where you stand, a few enormous black bolts tear out in every direction (a fresh spread over the whole
-  sphere every time): one smooth ribbon each, long straight runs and sharp kinks, leaving the flash thin and swelling to about three
-  blocks across, then tapering far out, with a hot rim and a glow in your Ryou colour; now and then a branch. The shockwave sweeps
-  the ground under it. Seen from close behind you, you stay visible in the middle of it.
+## Clothes that bend
+- **No more bare chests and backs in the middle of a move.** Every coat and shirt of the Grand Fleet now folds at the waist together with the body under it. Until now the body bent through the front or the back of the cloth in more than 200 animations: dodges, sword plunges, kicks and many more.
+- Emblems, ties and buttons fold with the cloth and are no longer stretched.
+- Skins with a 3D outer layer keep their jacket in place in the moves that bend only the chest.
 
-## Fissures that heal, like HexGhoul's
-- The bolts that go down strike the ground near you and tear along it outward; under them the ground splits open: jagged fissures up
-  to about five blocks wide and six deep where the bolt first strikes, narrowing as it races out, with side cracks, opening as the
-  strike reaches each part.
-- They grow back on their own 15 to 25 seconds later, lowest blocks first, exactly as they were (HexGhoul's repair, ported): nothing
-  drops; chests and anything with a block entity, fluids, unbreakable blocks, redstone parts and the walls behind paintings are never
-  torn; nothing seals over a player's head; a block someone placed in the gap is kept; everything is put back when the server stops.
-  Protected blocks (spawn protection, claims) are left alone.
-- This replaces the original's permanent destruction of the supreme release. Server config: `conqueror.fullChargeFissures` (on).
-
-## Fixed
-- 2.2.4's colour change kept the full-power storm from being laid on the terrain (it would have floated); it lies on the ground
-  again.
-
-## Unchanged
-The network protocol is the same as 2.2.1.
+## The figure of a woman
+- **A woman player now has a townswoman's figure**, with the same hips, the same legs and a medium chest.
+- Her chest follows her body through every move, however far it bends or turns.
+- **Leather, iron, gold, diamond, netherite and chainmail chestplates are now shaped to her**, with their dyes, trims and enchantment glint. They used to make her flat.
+- An elytra no longer makes her flat either.
+- Necklaces rest on her chestplate instead of inside it.
