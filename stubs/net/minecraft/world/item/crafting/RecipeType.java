@@ -6,4 +6,6 @@ public interface RecipeType<T extends Recipe<?>> {
     /** SMELTING */ RecipeType<SmeltingRecipe> f_44108_ = null;
     /** BLASTING */ RecipeType<BlastingRecipe> f_44109_ = null;
     /** SMOKING */ RecipeType<SmokingRecipe> f_44110_ = null;
+    /** CRAFTING (2.2.9) */ RecipeType<CraftingRecipe> f_44107_ = null;
+    /** CAMPFIRE_COOKING (2.2.9) */ RecipeType<CampfireCookingRecipe> f_44111_ = null;
 }

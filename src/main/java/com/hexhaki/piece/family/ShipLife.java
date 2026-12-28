@@ -40,7 +40,9 @@ public final class ShipLife {
         /** At her fruit trees, the captain's partner: the ripe ones picked, and brought to the captain or into a chest of hers (fleet/Harvest). */
         PICK,
         /** Up on her open deck, or on the way there, to call out land that has come into sight ({@link Landfall}). */
-        HAIL
+        HAIL,
+        /** At something the captain has asked for: from chest to chest of hers, and to the captain with what they made (server/ChoreServer). */
+        CHORE
     }
 
     /** How the voyage stands with one of them now: the time of day (0 to 23999), a thunderstorm, a hit on her hull not long ago. */

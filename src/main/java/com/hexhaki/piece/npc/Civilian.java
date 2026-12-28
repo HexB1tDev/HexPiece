@@ -275,8 +275,14 @@ public class Civilian extends PathfinderMob implements Wed, Bathes {
         this.f_19804_.m_135381_(WED, player);
         boolean dealer = this.trade() == SeaTalk.Trade.DEALER || this.trade() == SeaTalk.Trade.JEWELER;
         this.m_6593_(Component.m_237113_(player.isEmpty() && !dealer ? this.title() : SeaNames.given(this.seed(), this.female())));
+        com.hexhaki.piece.server.Vigors.set(this, !player.isEmpty());
         this.m_20340_(dealer); // seen across the square, the title over it (client/npc/WedTag)
         com.hexhaki.piece.server.JewelGifts.restored(this);
+    }
+
+    @Override
+    public double born() {
+        return CivilianRules.HEALTH;
     }
 
     /** Whether it has no trade: born without one, given up, or married; it goes in clothes of its own then. */
@@ -552,6 +558,7 @@ public class Civilian extends PathfinderMob implements Wed, Bathes {
         long now = level.m_46467_();
         if (PathPace.beat(now, this, 20)) {
             com.hexhaki.piece.server.FamilyServer.npcTick(this, level, now); // carrying, at her time, she gives birth
+            com.hexhaki.piece.server.Vigors.tick(this, now);
             com.hexhaki.piece.server.ShipFamily.brush(this, now);
         }
         if (PathPace.beat(now, this, 100)) {
@@ -621,6 +628,9 @@ public class Civilian extends PathfinderMob implements Wed, Bathes {
             return;
         }
         this.talkWith = null;
+        if (com.hexhaki.piece.server.ChoreServer.drives(this, level, now)) {
+            return; // at something their player has asked for
+        }
         if (this.heels(level, now)) {
             return; // by their player's side
         }

@@ -1,0 +1,131 @@
+# A hand lent by a husband or wife (chore/ChoreLines, server/ChoreServer), written as talk/hearts.txt: word tempers | words
+# {player}: what they call the player; {thing}: what it is about
+# asks: what shall it be; busy: they are at something already; stopped: told to leave it
+# sort: off to the chests; sorted: all in order; tidy: it was already; nochest: none of ours about
+# dishes: which one; nofood: nothing to cook with; nofuel: raw food, and no coal; cook: off to cook {thing}; cooked: here it is
+# things: which one; nothing: nothing to make anything of; make: off to make {thing}; made: here it is
+# gone: what it took is not there any more; noroom: the player's pack is full; hungry: something to eat, unasked; keeps: nobody there to take it, it is in the bag
+# bag: their bag, opened; chest: one in sight that nobody has opened
+asks * | Of course. What do you need, {player}?
+asks * | Always. What is it?
+asks * | Two hands, all yours. What shall I do?
+asks kind | For you? Anything, love. What is it?
+asks timid | Me? Yes! Yes, I can do that. What is it?
+asks gruff | Go on, then. What's broken?
+asks chatty | Ooh, a job! Is it the chests? I bet it's the chests. Is it?
+asks shrewd | I can. And you'll owe me one. What do you need?
+asks rowdy | Ready! What are we doing?
+asks stern | Tell me what needs doing.
+asks easy | Sure, I wasn't up to much. What's up?
+busy * | I'm still on the last thing, but go on. What else?
+busy * | One moment, {player}, I've got my hands full. Something else?
+busy * | Nearly done with the other one! What is it?
+stopped * | All right. I'll leave it as it is.
+stopped * | Done with that, then. Come here instead.
+stopped * | Left just like it was, promise.
+sort * | Leave it to me. You won't recognise them.
+sort * | About time somebody did. I'll be quick.
+sort * | I've been itching to do this all week.
+sort kind | You sit down a minute. I'll see to it.
+sort timid | I'll be careful with everything. I promise.
+sort gruff | It's a disgrace in there. Give me a minute.
+sort chatty | Finally! I've got a system. You'll love my system. There's a chest for everything!
+sort shrewd | Let's see what we actually own, shall we?
+sort rowdy | Stand back! Stuff's going to fly!
+sort dutiful | Everything in its place. Right away.
+sort easy | Yeah, okay. Can't find a thing in there anyway.
+sorted * | There. Everything's where it belongs.
+sorted * | All done! Food with food, swords with swords. Come and look.
+sorted * | Sorted. Now keep it that way, {player}.
+sorted kind | All in order, love. You'll find everything at once now.
+sorted timid | It's done. I hope I put it all where you'd look for it...
+sorted gruff | Done. Throw things in there again and I'll throw you in after them.
+sorted chatty | Done! Did you know you had four kinds of rope in there? FOUR!
+sorted shrewd | In order. We're richer than you think, by the way.
+sorted rowdy | HA! Neatest chests on the whole sea!
+sorted easy | Done. Looks kind of nice, actually.
+tidy * | They're in order already. Look at us!
+tidy * | Nothing to do here. I'm almost disappointed.
+tidy * | It's all where it should be, {player}.
+nochest * | I don't see a chest of ours around here.
+nochest * | Which chests? There are none of ours near.
+nochest * | I'm not putting my hands in somebody else's chest. Where are ours?
+dishes * | Let's see what we've got. What are you in the mood for?
+dishes * | I can do any of these. What sounds good?
+dishes * | Hungry, are you? Pick one.
+dishes kind | Something warm, I think. What would you like, love?
+dishes gruff | I'm no palace cook. But I can do these.
+dishes chatty | Oh, I've got ideas! I've got so many ideas! Which one?
+dishes rowdy | FOOD! Yes! What are we having?
+nofood * | There's nothing here to cook with. Bring me something?
+nofood * | The larder's empty, {player}. Go catch us a fish.
+nofood * | I can't make supper out of rope. We need food in the chests.
+nofuel * | I've got the food, but not a lump of coal for the fire.
+nofuel * | It's all raw, and there's no coal. Bring me some?
+nofuel * | No coal, no supper. I'm good, but I'm not that good.
+cook * | {thing}, coming up!
+cook * | {thing}. Good choice. Give me a minute.
+cook * | One {thing}, and don't you dare peek.
+cook gruff | {thing}. Fine. Sit.
+cook chatty | {thing}! My favourite! Well, one of them. I've got a list!
+cook shrewd | {thing}? Sensible. It'll fill you up.
+cooked * | Careful, it's hot. {thing}, just for you.
+cooked * | Here you go, {player}. Eat it while it's warm.
+cooked * | {thing}! Tell me it's good. Lie if you have to.
+cooked kind | There you are, love. Eat up.
+cooked timid | I hope it's not burnt. It's a little burnt, isn't it?
+cooked gruff | Eat. No talking.
+cooked rowdy | Get that down you! There's strength in that!
+things * | Let me see what we have. Any of these?
+things * | With what's in the chests? I could make you one of these.
+things * | I'm good with my hands, you know. Which one?
+things gruff | Got wood, got iron. Pick.
+things shrewd | This is what our stores are good for. Choose well.
+nothing * | There's nothing here to make anything of. We need wood, or iron.
+nothing * | With what? The chests are as good as empty.
+nothing * | Hold up what you'd like another of, and see that I've got what it takes.
+make * | {thing}. Give me a minute.
+make * | I can do that. {thing}, on the way.
+make * | Leave the {thing} to me.
+make gruff | {thing}. Right. Out of my light.
+make rowdy | {thing}! Hand me the hammer!
+make chatty | {thing}! I once made one of those with my eyes shut. It didn't go well!
+made * | There. {thing}, good as any shop's.
+made * | Here you are, {player}. Made it myself.
+made * | {thing}! Not bad, hm?
+made timid | I did my best. Does it look right?
+made gruff | It'll hold. {thing}.
+made shrewd | Same as the market sells. I'd have charged you double.
+gone * | That's odd. What I needed was here a minute ago.
+gone * | Somebody took what I was going to use, {player}. Or there's no room for it.
+gone * | I can't finish the {thing}. Something's missing now.
+noroom * | Your hands are full. The rest is in my bag.
+noroom * | You can't carry that too! I'll keep it in my bag.
+noroom * | Where would you even put it? It's in my bag when you want it.
+hungry * | You haven't eaten. Here. No arguing.
+hungry * | I can hear your stomach from over there. {thing}, for you.
+hungry * | Eat something, {player}. For me.
+hungry kind | You forget to eat when you're busy, love. Here.
+hungry timid | I thought you might be hungry. Are you hungry? I brought {thing}.
+hungry gruff | Eat. You look like a flagpole.
+hungry chatty | Food! I brought food! You were going to forget again, weren't you?
+hungry shrewd | You fight worse on an empty stomach. Here.
+hungry rowdy | EAT! Captains need meat on their bones!
+hungry dutiful | You can't sail on nothing. {thing}. That's an order.
+hungry easy | Got you some {thing}. Figured you'd skip supper.
+keeps * | I've put it in my bag. Ask me for it.
+keeps * | It's in my bag for when you've got a minute.
+keeps * | You run around too much. The {thing} is in my bag.
+bag * | Here. Don't mix up my things.
+bag * | Take what you need. Leave what you don't.
+bag * | Have a look. I've been carrying half the island.
+bag gruff | It's heavy. Take something out for once.
+bag chatty | There's everything in there! Even I don't know what's in there!
+chest * | Look, over there! A chest!
+chest * | Did you see that? There's a chest, and nobody's been at it.
+chest * | {player}, look! Is that a treasure chest?
+chest timid | Is that a chest? You go first.
+chest gruff | Chest. Over there. You're welcome.
+chest chatty | A chest! A chest, a chest, I saw it first!
+chest shrewd | That one's still shut. Shall we?
+chest rowdy | TREASURE! There! Last one to it's a sea slug!

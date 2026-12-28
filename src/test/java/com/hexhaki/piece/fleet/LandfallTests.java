@@ -223,6 +223,6 @@ public final class LandfallTests {
         String home = Files.readString(SRC.resolve("fleet/DeckHome.java"));
         Check.that(home.contains("boolean keeps = hailing(mob) &&") && home.contains("st.home.landDone();") && home.contains("ship.threatened())) {\n            st.home.landDone"),
             "kept to until it is said, and dropped in a fight or when it takes too long");
-        Check.that(home.contains("if (!home && !hailing(mob) &&"), "a partner at the player's heels calls it out too");
+        Check.that(home.contains("if (!home && !asked && !hailing(mob) &&"), "a partner at the player's heels calls it out too");
     }
 }

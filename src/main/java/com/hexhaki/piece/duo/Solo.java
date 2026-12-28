@@ -32,13 +32,17 @@ public enum Solo {
     /** Ripe fruit off a tree into a basket; what is in it held out to the captain; put away in a chest: these two at no decoration. */
     PICK(Decor.ORCHARD, Gesture.PICK),
     OFFER(null, Gesture.OFFER),
-    STORE(null, Gesture.STORE);
+    STORE(null, Gesture.STORE),
+    /** A chest gone through and put in order, or something taken out of it (server/ChoreServer): at no decoration either. */
+    TIDY(null, Gesture.TIDY);
 
     /** The tick of {@link #PICK} the first fruit comes off, the one the rest do, of {@link #OFFER} the basket is taken from, and of {@link #STORE} it is empty. */
     public static final int PLUCKED = 34;
     public static final int GATHERED = 82;
     public static final int GIVEN = 40;
     public static final int STORED = 72;
+    /** The tick of {@link #TIDY} everything lies where it belongs. */
+    public static final int TIDIED = 68;
 
     public final Decor at;
     public final Gesture gesture;

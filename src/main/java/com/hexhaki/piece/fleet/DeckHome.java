@@ -12,6 +12,7 @@ package com.hexhaki.piece.fleet;
 
 import com.hexhaki.piece.duo.Solo;
 import com.hexhaki.piece.family.ShipLife;
+import com.hexhaki.piece.server.ChoreServer;
 import com.hexhaki.piece.npc.Acts;
 import com.hexhaki.piece.npc.Bathes;
 import com.hexhaki.piece.npc.Swim;
@@ -216,7 +217,8 @@ final class DeckHome {
             || now < st.home.landSince || ship.threatened())) {
             st.home.landDone();
         }
-        if (!home && !hailing(mob) && kisses == null && !out && !RomanceActs.holds(mob) && !ShipFamily.talking(mob, now)) {
+        boolean asked = ship.owner != null && !ship.natural && com.hexhaki.piece.server.ChoreServer.on(mob, level);
+        if (!home && !asked && !hailing(mob) && kisses == null && !out && !RomanceActs.holds(mob) && !ShipFamily.talking(mob, now)) {
             up(ship, mob, st);
             return FREE;
         }
@@ -278,7 +280,7 @@ final class DeckHome {
                     soloDown(mob, now); // no time for tea
                 } else if (h.doing == ShipLife.Doing.USE && h.arrived) {
                     turnTo(mob, (float) Math.toDegrees(h.way) + ship.yawDegrees());
-                } else if (h.doing == ShipLife.Doing.PICK && h.arrived) {
+                } else if ((h.doing == ShipLife.Doing.PICK || h.doing == ShipLife.Doing.CHORE) && h.arrived) {
                     h.hands(ship, mob, level, (now - body.gestureStart()) & 0x3FFFFFFF);
                 }
             }
@@ -315,6 +317,27 @@ final class DeckHome {
         }
         if (asleep && nap && !moored) {
             ((com.hexhaki.piece.npc.Child) mob).nap(-1L);
+        }
+        boolean chore = asked && !sea.battle() && nav != null;
+        if (chore && h.doing != ShipLife.Doing.CHORE) {
+            up(ship, mob, st);
+            brushDown(mob, now);
+            asleep = false;
+            h.choose(ship, mob, nav, l, ShipLife.Doing.CHORE, level);
+            st.navPath = null;
+            st.navFailed = false;
+        } else if (!chore && h.doing == ShipLife.Doing.CHORE) {
+            h.doing = ShipLife.Doing.STROLL;
+            h.spell = Long.MIN_VALUE;
+        }
+        if (h.doing == ShipLife.Doing.CHORE) {
+            h.spell = spell;
+            h.night = bedtime;
+            h.battle = sea.battle();
+            h.joins = half >= 0;
+        }
+        if (!home && h.doing != ShipLife.Doing.CHORE && !hailing(mob)) {
+            return FREE; // (done with it: after the captain again)
         }
         if (h.spell != spell || asleep || h.night != bedtime || h.battle != sea.battle() || h.joins != half >= 0) {
             // through the night one stays on the way to the bed, or on the seat, it chose at dusk
@@ -399,7 +422,7 @@ final class DeckHome {
             h.onward(ship, mob, nav, l, level, now);
             return h.goal < 0 ? FREE : HOLD;
         }
-        if (h.doing == ShipLife.Doing.PICK) {
+        if (h.doing == ShipLife.Doing.PICK || h.doing == ShipLife.Doing.CHORE) {
             if (h.arrived) {
                 st.navMovedAt = now;
                 h.harvests(ship, mob, st, nav, l, level, now);
@@ -551,6 +574,7 @@ final class DeckHome {
             case BELOW -> this.goal = below(nav, from);
             case SUN -> this.goal = this.towel(ship, mob, nav, from, random, level);
             case PICK -> this.goal = this.errand(ship, mob, nav, from, random, level);
+            case CHORE -> this.goal = this.chore(ship, mob, nav, from, random, level);
             case USE -> {
                 this.goal = this.piece(ship, mob, nav, from, random);
                 if (this.goal < 0) {
@@ -648,7 +672,7 @@ final class DeckHome {
             return -1;
         }
         double[] m = Dockyard.middle(s, p);
-        for (double off : what == Solo.STORE ? BY_CHEST : BEFORE) {
+        for (double off : what.leisure() ? BEFORE : BY_CHEST) {
             int first = random.nextInt(ROUND);
             for (int i = 0; i < ROUND; i++) {
                 double a = (first + i) * Math.PI * 2.0 / ROUND;
@@ -657,7 +681,7 @@ final class DeckHome {
                     continue;
                 }
                 double met = ship.met().wallMet(nav.nx[node], nav.ny[node] + 1.35, nav.nz[node], m[0], Math.max(m[1], nav.ny[node] + 0.5) + 0.12, m[2], 0.02);
-                if (met >= 0.0 && met < (what == Solo.STORE ? 0.45 : 0.7)) {
+                if (met >= 0.0 && met < (what.leisure() ? 0.7 : 0.45)) {
                     continue; // a wall of hers between
                 }
                 this.piece = socket;
@@ -747,6 +771,36 @@ final class DeckHome {
         return this.toChest(ship, mob, nav, from, random);
     }
 
+    /** The next step of what the captain has asked for: a chest of hers after another, then the captain with what came of it; -1 it is over. */
+    private int chore(FleetShip ship, Mob mob, DeckNav nav, int from, java.util.Random random, ServerLevel level) {
+        for (String socket = ChoreServer.stop(mob, level); socket != null; socket = ChoreServer.stop(mob, level)) {
+            int node = this.before(ship, mob, nav, from, random, socket, Solo.TIDY);
+            if (node >= 0) {
+                this.errand = CHEST;
+                return node;
+            }
+            ChoreServer.passed(mob); // (no way to it: it is seen to with the others)
+        }
+        int node = this.toCaptain(ship, mob, nav, from, level);
+        if (node < 0) {
+            ChoreServer.over(mob, level);
+            return -1;
+        }
+        this.errand = CAPTAIN;
+        this.solo = Solo.OFFER;
+        this.begun = false;
+        return node;
+    }
+
+    /** Whom {@code mob} brings what it carries: her captain, if they can take it now. */
+    private ServerPlayer taker(FleetShip ship, Mob mob, ServerLevel level) {
+        if (this.doing != ShipLife.Doing.CHORE) {
+            return Harvest.captain(ship, mob, level);
+        }
+        ServerPlayer player = ChoreServer.taker(mob, level);
+        return player != null && Decks.aboard(player) == ship ? player : null;
+    }
+
     private int toChest(FleetShip ship, Mob mob, DeckNav nav, int from, java.util.Random random) {
         for (String socket : Harvest.chests(ship, mob)) {
             int node = this.before(ship, mob, nav, from, random, socket, Solo.STORE);
@@ -759,8 +813,8 @@ final class DeckHome {
     }
 
     /** Her floor by the captain, if they are to be had now and there is a way to them; else -1. */
-    private static int toCaptain(FleetShip ship, Mob mob, DeckNav nav, int from, ServerLevel level) {
-        ServerPlayer captain = Harvest.captain(ship, mob, level);
+    private int toCaptain(FleetShip ship, Mob mob, DeckNav nav, int from, ServerLevel level) {
+        ServerPlayer captain = this.taker(ship, mob, level);
         if (captain == null || from < 0) {
             return -1;
         }
@@ -773,7 +827,7 @@ final class DeckHome {
     /** On the way to the captain with the basket: after them as they go about; near enough, there. */
     private void seek(FleetShip ship, Mob mob, DeckState st, DeckNav nav, double[] l, ServerLevel level) {
         long now = level.m_46467_();
-        ServerPlayer captain = Harvest.captain(ship, mob, level);
+        ServerPlayer captain = this.taker(ship, mob, level);
         if (captain != null && near(mob, captain, HANDS)) {
             st.navPath = null;
             this.arrived = true;
@@ -784,6 +838,12 @@ final class DeckHome {
         }
         int from = nav.nearest(l[0], l[1], l[2], 1.0);
         int node = captain == null ? -1 : toCaptain(ship, mob, nav, from, level);
+        if (node < 0 && this.doing == ShipLife.Doing.CHORE) {
+            ChoreServer.over(mob, level); // (it stays in the bag)
+            this.goal = -1;
+            st.navPath = null;
+            return;
+        }
         if (node < 0) {
             // below, asleep, gone ashore: into a chest with it
             node = this.toChest(ship, mob, nav, from, new java.util.Random(level.m_213780_().m_188505_()));
@@ -808,7 +868,18 @@ final class DeckHome {
             this.arrived = false;
             this.tryAt = 0L;
             st.navPath = null;
-            this.goal = this.errand(ship, mob, nav, nav.nearest(l[0], l[1], l[2], 1.0), random, level);
+            int from = nav.nearest(l[0], l[1], l[2], 1.0);
+            if (this.doing == ShipLife.Doing.CHORE) {
+                if (this.errand == CAPTAIN) {
+                    ChoreServer.over(mob, level);
+                    this.goal = -1;
+                } else {
+                    ChoreServer.passed(mob);
+                    this.goal = this.chore(ship, mob, nav, from, random, level);
+                }
+            } else {
+                this.goal = this.errand(ship, mob, nav, from, random, level);
+            }
             if (this.goal < 0) {
                 this.doing = ShipLife.Doing.STROLL;
                 this.spell = Long.MIN_VALUE;
@@ -817,7 +888,7 @@ final class DeckHome {
         }
         float to = (float) Math.toDegrees(this.way) + ship.yawDegrees();
         if (this.errand == CAPTAIN) {
-            ServerPlayer captain = Harvest.captain(ship, mob, level);
+            ServerPlayer captain = this.taker(ship, mob, level);
             if (captain == null || !near(mob, captain, HANDS + 0.9)) {
                 this.arrived = false; // (they went on: after them, or to a chest)
                 return;
@@ -827,7 +898,11 @@ final class DeckHome {
         if (turnTo(mob, to)) {
             this.begun = true;
             ((Acts) mob).act(this.solo.gesture, now);
-            com.hexhaki.piece.server.DuoServer.own(mob, this.solo, level);
+            if (this.doing != ShipLife.Doing.CHORE) {
+                com.hexhaki.piece.server.DuoServer.own(mob, this.solo, level);
+            } else if (this.errand == CAPTAIN) {
+                ChoreServer.offers(mob, level);
+            }
         }
     }
 
@@ -838,17 +913,23 @@ final class DeckHome {
     /** What the hands do at tick {@code age} of it: the fruit off the tree, handed over, put away. */
     private void hands(FleetShip ship, Mob mob, ServerLevel level, long age) {
         if (this.errand == CAPTAIN) {
-            ServerPlayer captain = Harvest.captain(ship, mob, level);
+            ServerPlayer captain = this.taker(ship, mob, level);
             if (captain != null && near(mob, captain, HANDS + 1.6)) {
                 turnTo(mob, toward(mob, captain));
-                if (age == Solo.GIVEN) {
+                if (age == Solo.GIVEN && this.doing == ShipLife.Doing.CHORE) {
+                    ChoreServer.hand(mob, level);
+                } else if (age == Solo.GIVEN) {
                     Harvest.hand(ship, mob, captain);
                 }
             }
             return;
         }
         turnTo(mob, (float) Math.toDegrees(this.way) + ship.yawDegrees());
-        if (this.errand == TREE && (age == Solo.PLUCKED || age == Solo.GATHERED)) {
+        if (this.doing == ShipLife.Doing.CHORE) {
+            if (age == Solo.TIDIED) {
+                ChoreServer.tidied(mob, level);
+            }
+        } else if (this.errand == TREE && (age == Solo.PLUCKED || age == Solo.GATHERED)) {
             Harvest.pluck(ship, mob, this.piece, level.m_46468_(), age == Solo.PLUCKED ? 1 : Harvest.BASKET);
         } else if (this.errand == CHEST && age == Solo.STORED) {
             Harvest.store(ship, mob, this.piece);

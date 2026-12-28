@@ -458,7 +458,13 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
     @Override
     public void wed(String player) {
         this.f_19804_.m_135381_(WED, player);
+        com.hexhaki.piece.server.Vigors.set(this, !player.isEmpty());
         this.m_6593_(com.hexhaki.piece.chat.Chat.of(player.isEmpty() ? this.title() : SeaNames.given(this.m_20148_().hashCode(), this.female())));
+    }
+
+    @Override
+    public double born() {
+        return SeaRules.health(this.seaRank) * this.hardy();
     }
 
     /** 4.5.3: its name (its rank). */
@@ -481,10 +487,13 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
         CompoundTag born = this.getPersistentData().m_128469_(SAVED);
         this.far = born.m_128441_("Far") ? born.m_128459_("Far") : com.hexhaki.piece.server.SeasServer.far(this.m_9236_(), this.m_20185_(),
             this.m_20189_());
-        this.m_21051_(Attributes.f_22276_).m_22100_(SeaRules.health(this.seaRank) * this.hardy());
+        // one who is married comes back into the world with the wounds they left it with
+        String spouse = com.hexhaki.piece.server.FamilyServer.spouse(this);
+        float whole = spouse.isEmpty() || !this.getPersistentData().m_128441_(SAVED) ? 1.0F : this.m_21223_() / Math.max(1.0F, this.m_21233_());
+        this.m_21051_(Attributes.f_22276_).m_22100_(this.born());
         this.m_21051_(Attributes.f_22279_).m_22100_(SeaRules.SPEED[rank]);
-        this.m_21153_(this.m_21233_());
-        this.wed(com.hexhaki.piece.server.FamilyServer.spouse(this));
+        this.m_21153_(this.m_21233_() * whole);
+        this.wed(spouse);
         CompoundTag saved = new CompoundTag();
         saved.m_128405_("Look", look);
         saved.m_128347_("Far", this.far);
@@ -861,6 +870,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
         long now = level.m_46467_();
         if (PathPace.beat(now, this, 20)) {
             com.hexhaki.piece.server.FamilyServer.npcTick(this, level, now); // carrying, at her time, she gives birth
+            com.hexhaki.piece.server.Vigors.tick(this, now);
             com.hexhaki.piece.server.ShipFamily.brush(this, now);
         }
         if (PathPace.beat(now, this, 100)) {
@@ -1001,6 +1011,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
         }
         this.talkWith = null;
         return com.hexhaki.piece.server.LandingServer.marches(this, level, now) || this.marching(level, now)
+            || com.hexhaki.piece.server.ChoreServer.drives(this, level, now)
             || com.hexhaki.piece.server.Homefront.rallies(this, level, now) || this.followLeader(level, now)
             || com.hexhaki.piece.server.SunServer.tick(this, level, now);
     }

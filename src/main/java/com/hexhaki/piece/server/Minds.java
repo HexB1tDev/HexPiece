@@ -268,7 +268,7 @@ public final class Minds {
         if (who instanceof SeaFighter fighter) {
             return Danger.fighter(fighter.seaRank(), fighter.might(), fighter.gun() != null, health);
         }
-        return Math.min(Danger.WARLORD, who.m_21233_() / 9.0) * (0.4 + 0.6 * health);
+        return Math.min(Danger.WARLORD, Vigors.worth(who) / 9.0) * (0.4 + 0.6 * health);
     }
 
     // ------------------------------------------------------------------------------------------------------------------ what happens

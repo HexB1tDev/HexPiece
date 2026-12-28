@@ -15,6 +15,9 @@ public interface Wed {
     /** The name of the player they are married to ("" none), as every client knows it. */
     String wedTo();
 
+    /** The whole bar of health they were born with (family/Vigor: one who is married has many times that). */
+    double born();
+
     /** Married to the player named {@code player} from now on ("": to no one), and their name tag made again. */
     void wed(String player);
 }

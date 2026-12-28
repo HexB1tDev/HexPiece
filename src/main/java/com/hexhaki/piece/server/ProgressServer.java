@@ -526,7 +526,7 @@ public final class ProgressServer {
         if (victim instanceof com.hexhaki.piece.npc.SeaBeast beast) {
             return c.xp("sea_beast") * beast.worth();
         }
-        double base = victim.m_21233_() * c.xp("kill_per_health");
+        double base = Vigors.worth(victim) * c.xp("kill_per_health");
         double factor = victim instanceof Player ? c.xp("player_factor")
             : victim instanceof com.hexhaki.piece.npc.SeaFighter ? c.xp("npc_factor")
             : victim instanceof Enemy ? 1.0 : 0.25;

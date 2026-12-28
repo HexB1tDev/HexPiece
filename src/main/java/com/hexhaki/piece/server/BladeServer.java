@@ -172,7 +172,7 @@ public final class BladeServer {
             return 0;
         }
         boolean fell = !target.m_6084_();
-        int learnt = BladeMastery.hit(damage) + (fell ? BladeMastery.kill(target.m_21233_()) : 0);
+        int learnt = BladeMastery.hit(damage) + (fell ? BladeMastery.kill((float) Vigors.worth(target)) : 0);
         if (!OpMode.on(player)) {
             gain(player, katana, learnt);
         }

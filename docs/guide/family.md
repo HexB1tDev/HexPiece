@@ -4,7 +4,7 @@
 
 Love, dates, marriage and children, a home aboard, and what everybody does when it gets dangerous.
 
-[Falling in love](#falling-in-love) · [Gifts](#gifts) · [Moments together](#moments-together) · [Married](#married) · [Children](#children) · [Out together](#out-together) · [A home at sea](#a-home-at-sea) · [When it gets dangerous](#when-it-gets-dangerous)
+[Falling in love](#falling-in-love) · [Gifts](#gifts) · [Moments together](#moments-together) · [Married](#married) · [Children](#children) · [A helping hand](#a-helping-hand) · [Out together](#out-together) · [A home at sea](#a-home-at-sea) · [When it gets dangerous](#when-it-gets-dangerous)
 
 ## Falling in love
 
@@ -92,6 +92,27 @@ Love, dates, marriage and children, a home aboard, and what everybody does when 
   right clicking sets it down, and right clicking a bed tucks it in.
 - **A bed for every child.** Put down a single bed, with no other bed beside it, and a child takes it for its own the moment it is born. At
   night they go to it by themselves.
+
+## A helping hand
+
+A husband or wife helps with the day's work. Choose **"Could you give me a hand?"** in the talk:
+
+- **"Could you sort our chests?"** They go from chest to chest and put everything in order, every kind of thing together. It works at home (the chests and
+  barrels within 12 blocks of them) and aboard your own ship, where the food goes to the larder and the shot to her stores.
+- **"Would you cook us something?"** They offer the dishes that can be made of what is in your chests and their bag, up to eight at a time. Raw food takes
+  coal or charcoal, one piece for eight.
+- **"Could you make me something?"** Hold a thing in your hand to be offered another of it. Otherwise: cannonballs, arrows, torches, planks, iron, chests,
+  ladders and more. They use the game's own recipes, and make the planks and sticks they need on the way.
+- **"Show me your bag."** 27 slots of their own, for the walk. What finds no room in your pack waits there.
+
+They also help unasked: when you are hungry and no fight is on they bring you something to eat, and out on a walk they pick up what is left lying and point
+at treasure chests nobody has opened yet.
+
+- **Whose chests?** Only yours: those you have set down, or were the first to open. Never another player's, nor unopened treasure, a chest joined to a hopper or
+  a comparator, or the captain's locker. Only plain things are used up, never anything named, enchanted or worn.
+- **While you are near.** They help while you are online and within 48 blocks of them.
+- **Stronger, not immortal.** A husband or wife has **500 health** and recovers as you do, slowly in a fight and quickly in peace. If they die, their bag falls
+  where they fell.
 
 ## Out together
 

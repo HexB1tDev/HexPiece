@@ -135,6 +135,13 @@ public final class DuoCues {
                 out.add(new Cue(Solo.STORED, "item.bundle.insert", 0.5F, 0.95F));
                 out.add(new Cue(94, "block.barrel.close", 0.5F, 1.1F));
             }
+            case TIDY -> {
+                // (a chest ashore has its own lid's sound: server/ChoreServer)
+                out.add(new Cue(22, "item.bundle.insert", 0.45F, 0.9F));
+                out.add(new Cue(32, "item.bundle.insert", 0.45F, 1.1F));
+                out.add(new Cue(42, "item.bundle.remove_one", 0.5F, 1.0F));
+                out.add(new Cue(Solo.TIDIED, "item.bundle.insert", 0.5F, 1.0F));
+            }
             default -> {
             }
         }

@@ -131,6 +131,25 @@ public final class RuinChests {
         }
     }
 
+    /** Whether {@code store} is one of a find's that everybody has something of their own in. */
+    static boolean everyones(BlockEntity store) {
+        return store.getPersistentData().m_128441_(MARK);
+    }
+
+    /** Whether {@code store} is a chest or a barrel with something still to be found in it by {@code p}. */
+    static boolean waits(BlockEntity store, ServerPlayer p, long now) {
+        if (!(store instanceof Container)) {
+            return false;
+        }
+        CompoundTag data = store.getPersistentData();
+        if (!data.m_128441_(MARK)) {
+            return Stores.unseen(store);
+        }
+        CompoundTag mark = data.m_128469_(MARK);
+        CompoundTag mine = mark.m_128469_(p.m_20148_().toString());
+        return Shares.left(mine.m_128441_("At") ? mine.m_128454_("At") : null, now, Find.valueOf(mark.m_128461_("Find")).vault() ? Shares.REST : Shares.RUIN) <= 0L;
+    }
+
     private static Block chest() {
         return RuinServer.state("minecraft:chest").m_60734_();
     }
@@ -335,7 +354,7 @@ public final class RuinChests {
     }
 
     /** Its lid goes up or down, with its sound. */
-    private static void lid(ServerLevel level, BlockPos at, boolean up) {
+    static void lid(ServerLevel level, BlockPos at, boolean up) {
         BlockState is = level.m_8055_(at);
         if (!stores(is.m_60734_())) {
             return;

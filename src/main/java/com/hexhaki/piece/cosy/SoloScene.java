@@ -284,6 +284,35 @@ public final class SoloScene {
                 out(c, RIGHT_HAND, shut, 0.08, Math.max(0.42, far - 0.20), reachTo + 0.12 - 0.06 * shut);
                 c[BLUSH] = 0.2;
             }
+            case TIDY -> {
+                // the lid up with both hands, a rummage, one thing out and looked at with the head on one side, laid down where it belongs, the lid
+                double lid = on(t, 3.0, 19.0, 7.0, 7.0);
+                double in = on(t, 15.0, 40.0, 7.0, 7.0);
+                double look = on(t, 38.0, 60.0, 8.0, 8.0);
+                double lay = on(t, 56.0, 76.0, 7.0, 7.0);
+                double shut = on(t, 78.0, 93.0, 6.0, 8.0);
+                double low = Math.max(Math.max(lid, in), Math.max(lay, shut));
+                double reachTo = Math.max(0.62, Math.min(1.0, high));
+                double front = Math.max(0.42, far - 0.20);
+                double stir = Math.sin(t * 0.46);
+                they(c, legs, 0.0, 0.0, 3.0 * stir * in, 0.0, 3.0 + 5.0 * low, 0.05 * low);
+                see(c, 0.35 + 0.6 * low, far, reachTo);
+                turn(c, HEAD, 13.0 * look, -5.0 * look, 0.0);
+                c[HEAD + CosyScene.COCK] = 13.0 * look;
+                own(c, RIGHT_HAND, 1.0, false, -3.0, 6.2 + 0.1 * breath, -6.0);
+                own(c, LEFT_HAND, 1.0, false, 3.0, 6.2 + 0.1 * breath, -6.0);
+                out(c, RIGHT_HAND, lid, 0.16, front, reachTo + 0.06 + 0.08 * lid);
+                out(c, LEFT_HAND, lid, -0.16, front, reachTo + 0.06 + 0.08 * lid);
+                out(c, RIGHT_HAND, in, 0.12 + 0.05 * stir, far - 0.12, reachTo + 0.06 + 0.02 * stir);
+                out(c, LEFT_HAND, in, -0.12 + 0.05 * stir, far - 0.12, reachTo + 0.06 - 0.02 * stir);
+                out(c, LEFT_HAND, look, -0.15, front, reachTo + 0.07);
+                own(c, RIGHT_HAND, look, false, -1.6, 4.4, -7.4);
+                out(c, RIGHT_HAND, lay, 0.03, far - 0.12, reachTo + 0.06);
+                out(c, LEFT_HAND, lay, -0.15, front, reachTo + 0.07);
+                out(c, RIGHT_HAND, shut, 0.15, front, reachTo + 0.12 - 0.06 * shut);
+                out(c, LEFT_HAND, shut, -0.15, front, reachTo + 0.12 - 0.06 * shut);
+                c[BLUSH] = 0.2;
+            }
         }
     }
 
@@ -300,6 +329,7 @@ public final class SoloScene {
         return switch (what) {
             case PICK -> t > Solo.PLUCKED - 1.0 && t < 60.0 || t > Solo.GATHERED - 1.0 && t < 104.0;
             case STORE -> t > 26.0 && t < 38.0 || t > 45.0 && t < 56.0 || t > 63.0 && t < Solo.STORED;
+            case TIDY -> t > 38.0 && t < Solo.TIDIED;
             default -> false;
         };
     }

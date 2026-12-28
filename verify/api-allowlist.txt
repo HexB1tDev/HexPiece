@@ -1260,3 +1260,18 @@ M net/minecraftforge/event/entity/living/LivingEvent$LivingVisibilityEvent modif
 M net/minecraftforge/event/entity/living/LivingEvent$LivingVisibilityEvent getLookingEntity ()Lnet/minecraft/world/entity/Entity;   # [forge] LivingEvent.java:110 (null: nobody in particular)
 M net/minecraftforge/event/entity/living/LivingFallEvent getDamageMultiplier ()F   # [forge] LivingFallEvent.java:44
 M net/minecraftforge/event/entity/living/LivingFallEvent setDamageMultiplier (F)V   # [forge] LivingFallEvent.java:45
+
+# 2.2.9: a husband or wife lending a hand (server/Bench, server/Stores, server/Satchels, server/Vigors)
+M net/minecraft/world/item/crafting/RecipeManager m_44013_ (Lnet/minecraft/world/item/crafting/RecipeType;)Ljava/util/List;   # [srg] getAllRecipesFor: joined.tsrg cjd "a (Lcjf;)Ljava/util/List; m_44013_"
+F net/minecraft/world/item/crafting/RecipeType f_44107_ Lnet/minecraft/world/item/crafting/RecipeType;   # [srg] CRAFTING: joined.tsrg cjf "a f_44107_"
+F net/minecraft/world/item/crafting/RecipeType f_44111_ Lnet/minecraft/world/item/crafting/RecipeType;   # [srg] CAMPFIRE_COOKING: joined.tsrg cjf "e f_44111_"
+M net/minecraft/world/item/crafting/Recipe m_5598_ ()Z   # [srg] isSpecial: joined.tsrg cjc "ai_ ()Z m_5598_"
+M net/minecraft/world/item/crafting/Recipe m_6423_ ()Lnet/minecraft/resources/ResourceLocation;   # [srg] getId: joined.tsrg cjc "e ()Lacq; m_6423_"
+M net/minecraft/world/item/crafting/Ingredient test (Lnet/minecraft/world/item/ItemStack;)Z   # [srg] test: joined.tsrg ciz "a (Lcfz;)Z test"
+M net/minecraft/world/item/crafting/Ingredient m_43947_ ()Z   # [srg] isEmpty: joined.tsrg ciz "d ()Z m_43947_"
+M net/minecraft/world/entity/item/ItemEntity m_32063_ ()Z   # [srg] hasPickUpDelay: joined.tsrg bvh "r ()Z m_32063_"
+M net/minecraft/world/entity/item/ItemEntity m_19749_ ()Lnet/minecraft/world/entity/Entity;   # [srg] getOwner: joined.tsrg bvh "v ()Lbfj; m_19749_"
+M net/minecraft/world/entity/ai/attributes/AttributeInstance m_22115_ ()D   # [srg] getBaseValue: joined.tsrg bhc "b ()D m_22115_"
+M net/minecraft/world/level/block/ChestBlock m_51511_ (Lnet/minecraft/world/level/block/ChestBlock;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Z)Lnet/minecraft/world/Container;   # [srg] getContainer: joined.tsrg cqp "a (Lcqp;Ldcb;Lcmm;Lgu;Z)Lbdq; m_51511_"
+M net/minecraft/world/CompoundContainer m_18927_ (Lnet/minecraft/world/Container;)Z   # [srg] contains: joined.tsrg bdp "a (Lbdq;)Z m_18927_"
+M net/minecraft/world/item/ItemStack m_41768_ ()Z   # [srg] isDamaged: joined.tsrg cfz "j ()Z m_41768_"

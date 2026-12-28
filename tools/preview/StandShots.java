@@ -281,9 +281,10 @@ public final class StandShots {
         double[] legs = new double[CosyStand.LEGS];
         com.hexhaki.piece.duo.Solo pick = com.hexhaki.piece.duo.Solo.PICK;
         String tree = what == pick ? System.getProperty("tree") : null; // (a piece's faces: "bone rgb x y z ..." a line)
-        double far = what == pick ? com.hexhaki.piece.duo.Solo.UNDER : 0.72;
+        boolean chest = what == com.hexhaki.piece.duo.Solo.TIDY; // (one ashore, as high as the world's)
+        double far = what == pick ? com.hexhaki.piece.duo.Solo.UNDER : chest ? com.hexhaki.piece.duo.Solo.farthest(0.62) : 0.72;
         double[][] hangs = tree == null ? null : hanging(tree);
-        double high = what == pick ? hangs == null ? 1.8 : hangs[0][1] : 0.92;
+        double high = what == pick ? hangs == null ? 1.8 : hangs[0][1] : chest ? 0.62 : 0.92;
         com.hexhaki.piece.cosy.SoloScene.at(what, t, her.seed, far, high, her.wide(), her.tall(), c, legs);
         String[] view = a[3].split("/");
         double y = Math.toRadians(Double.parseDouble(view[0]));
@@ -302,9 +303,46 @@ public final class StandShots {
         if (hangs != null) {
             tree(to, tree, hangs, far, t);
         }
+        if (chest) {
+            chest(to, t);
+        }
         one(to, who, her, c, legs, t);
         com.hexhaki.piece.cosy.DuoProps.draw(what, t, her.seed, far, high, c, com.hexhaki.piece.fleet.Orchard.ink("grove_mango_tree"), paint);
         return to.image();
+    }
+
+    /** The world's chest before them, as far off as server/ChoreServer stands them, its lid up from tick 12 to 81 (a tenth of the way a tick, as the world's). */
+    private static void chest(People.Canvas to, double t) {
+        double up = Math.max(0.0, Math.min(1.0, Math.min((t - 12.0) * 0.1, 1.0 - (t - 81.0) * 0.1)));
+        double open = (1.0 - Math.pow(1.0 - up, 3.0)) * Math.PI / 2.0;
+        double w = 7.0 / 16.0;
+        double front = -0.94 + w;
+        double back = -0.94 - w;
+        double y = 10.0 / 16.0;
+        side(to, new double[][] {{-w, 0, front}, {w, 0, front}, {w, y, front}, {-w, y, front}}, 0x8A5F2B);
+        side(to, new double[][] {{-w, 0, back}, {w, 0, back}, {w, y, back}, {-w, y, back}}, 0x7A5325);
+        side(to, new double[][] {{-w, 0, front}, {-w, 0, back}, {-w, y, back}, {-w, y, front}}, 0x7F5727);
+        side(to, new double[][] {{w, 0, front}, {w, 0, back}, {w, y, back}, {w, y, front}}, 0x7F5727);
+        side(to, new double[][] {{-w, y - 0.12, front}, {w, y - 0.12, front}, {w, y - 0.12, back}, {-w, y - 0.12, back}}, 0x2E1F10);
+        double[][] low = new double[4][];
+        double[][] top = new double[4][];
+        double[][] at = {{-w, 0.0}, {w, 0.0}, {w, 2.0 * w}, {-w, 2.0 * w}}; // (across, and out from the hinge)
+        for (int i = 0; i < 4; i++) {
+            double out = at[i][1];
+            double h = 5.0 / 16.0;
+            low[i] = new double[] {at[i][0], y + out * Math.sin(open), back + out * Math.cos(open)};
+            top[i] = new double[] {at[i][0], y + out * Math.sin(open) + h * Math.cos(open), back + out * Math.cos(open) - h * Math.sin(open)};
+        }
+        side(to, low, 0x5E401C);
+        side(to, top, 0x9A6B31);
+        for (int i = 0; i < 4; i++) {
+            int n = (i + 1) % 4;
+            side(to, new double[][] {low[i], low[n], top[n], top[i]}, i == 2 ? 0x8A5F2B : 0x80582A);
+        }
+    }
+
+    private static void side(People.Canvas to, double[][] at, int colour) {
+        to.quad(at, null, null, colour, false);
     }
 
     /** The middles of a tree's fruits, "fruit_1" first. */

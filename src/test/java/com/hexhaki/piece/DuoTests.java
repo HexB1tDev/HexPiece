@@ -121,7 +121,7 @@ public final class DuoTests {
     /** What they do by themselves, at a piece near and far, low and high. */
     static void solos(boolean tell) {
         for (Solo what : Solo.values()) {
-            Check.that(Solo.of(what.gesture) == what && (what.at == null ? what == Solo.OFFER || what == Solo.STORE : Solo.of(what.at) == what) && what.gesture.solo() && !what.gesture.idle(), what + " is its gesture's and its piece's");
+            Check.that(Solo.of(what.gesture) == what && (what.at == null ? what == Solo.OFFER || what == Solo.STORE || what == Solo.TIDY : Solo.of(what.at) == what) && what.gesture.solo() && !what.gesture.idle(), what + " is its gesture's and its piece's");
             Map<String, Double> worst = new TreeMap<>();
             Map<String, String> when = new TreeMap<>();
             for (double[] size : CosyTests.SIZES) {

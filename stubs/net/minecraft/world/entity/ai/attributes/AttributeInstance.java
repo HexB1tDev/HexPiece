@@ -6,4 +6,5 @@ public class AttributeInstance {
     /** getModifier */ public AttributeModifier m_22111_(java.util.UUID id) { throw new UnsupportedOperationException(); }
     /** addTransientModifier */ public void m_22118_(AttributeModifier modifier) { throw new UnsupportedOperationException(); }
     /** removeModifier */ public void m_22120_(java.util.UUID id) { throw new UnsupportedOperationException(); }
+    /** getBaseValue (2.2.9) */ public double m_22115_() { throw new UnsupportedOperationException(); }
 }

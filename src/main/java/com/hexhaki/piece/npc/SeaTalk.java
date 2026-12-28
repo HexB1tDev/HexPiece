@@ -163,7 +163,9 @@ public final class SeaTalk {
         ALL_COME("Everyone, come with me!"),
         ALL_WAIT("Everyone, wait here."),
         /** What they were given to wear (server/JewelGifts). */
-        JEWELS("About what you're wearing...");
+        JEWELS("About what you're wearing..."),
+        /** A hand with the day's work, a husband's or wife's (server/ChoreServer). */
+        HELP("Could you give me a hand?");
 
         /** How many subjects a page has room for, and how many answers. */
         public static final int ASKS = 6;
@@ -638,6 +640,9 @@ public final class SeaTalk {
                     out.add(Choice.GUN);
                 }
                 out.add(Choice.JEWELS);
+                if (f.married()) {
+                    out.add(Choice.HELP);
+                }
             } else if (!f.playerTaken()) {
                 out.add(Choice.FLIRT);
             }
@@ -754,7 +759,7 @@ public final class SeaTalk {
         switch (choice) {
             case KISS_LIPS, KISS_CHEEK, KISS_BROW, KISS_HAND, KISS_DIP, KISS_LIFT, FLIRT, SWEET, LOVE_YOU, KISS, HUG, DATE, US, US_LOVE, US_MET, US_FUTURE, US_JEALOUS, US_DANGER, US_SWEET,
                 HEART, HEART_ANY, HEART_FLIRT, HEART_CUTE, HEART_LOVING, HEART_DREAMS, HEART_WORK, HEART_BOUNTY, HEART_TITLES, HEART_PLACES, HEART_VILLAGE,
-                HEART_SHIP, HEART_KIDS, HEART_OTHERS, HEART_MORE, SAY_1, SAY_2, SAY_3, HEART_NEXT, BED, US_LIKES, US_QUIZ, DANCE, STARS, STARE, CLOSE, GUN, JEWELS -> {
+                HEART_SHIP, HEART_KIDS, HEART_OTHERS, HEART_MORE, SAY_1, SAY_2, SAY_3, HEART_NEXT, BED, US_LIKES, US_QUIZ, DANCE, STARS, STARE, CLOSE, GUN, JEWELS, HELP -> {
                 return romance(c, choice);
             }
             case COURT -> {

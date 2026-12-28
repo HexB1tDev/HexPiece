@@ -38,7 +38,9 @@ public final class DuoLines {
             }
         }
         for (Solo solo : Solo.values()) {
-            out.add(word(solo));
+            if (solo != Solo.TIDY) { // (chore/ChoreLines has what is said of that)
+                out.add(word(solo));
+            }
         }
         return List.copyOf(out);
     }

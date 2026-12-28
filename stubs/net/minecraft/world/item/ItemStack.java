@@ -44,4 +44,5 @@ public final class ItemStack {
     /** getDamageValue */ public int m_41773_() { throw new UnsupportedOperationException(); }
     /** setDamageValue */ public void m_41721_(int damage) { throw new UnsupportedOperationException(); }
     /** isDamageableItem */ public boolean m_41763_() { throw new UnsupportedOperationException(); }
+    /** isDamaged (2.2.9) */ public boolean m_41768_() { throw new UnsupportedOperationException(); }
 }

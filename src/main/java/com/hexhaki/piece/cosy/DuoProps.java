@@ -118,6 +118,11 @@ public final class DuoProps {
                     fruit(new double[] {c[right] + mine[0] * r, c[right + 1] + mine[1] * r, c[right + 2] + mine[2] * r}, 1.55, ink, to);
                 }
             }
+            case TIDY -> {
+                if (SoloScene.holds(what, t)) {
+                    tin(c, right, to);
+                }
+            }
             case OFFER -> {
                 double[] at = mid(c);
                 at[2] += 4.6 * PX;
@@ -131,6 +136,20 @@ public final class DuoProps {
             default -> {
             }
         }
+    }
+
+    static final int TIN_BODY = 0x3F6E8C;
+    static final int TIN_LID = 0x5B8FB0;
+    static final int TIN_BAND = 0xE3C36A;
+
+    /** A small painted tin with a brass band, held by its sides in {@code hand}. */
+    private static void tin(double[] c, int hand, Paint to) {
+        double[] arm = forearm(c, CosyScene.HEAD, hand);
+        double[][] f = frame(new double[] {0.0, 0.0, 1.0}, facing(c, CosyScene.HEAD));
+        double[] o = {c[hand] + arm[0] * 1.6 * PX, c[hand + 1] + arm[1] * 1.6 * PX, c[hand + 2] + arm[2] * 1.6 * PX};
+        box(o, f, 1.0, 0.0, 0.1, 0.0, 1.5, 0.95, 1.05, TIN_BODY, to);
+        box(o, f, 1.0, 0.0, 0.1, 0.0, 1.56, 0.22, 1.11, TIN_BAND, to);
+        box(o, f, 1.0, 0.0, 1.2, 0.0, 1.62, 0.25, 1.17, TIN_LID, to);
     }
 
     /** Where a basket carried on the left arm hangs from: a little up the forearm. */

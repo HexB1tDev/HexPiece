@@ -183,7 +183,12 @@ Turned down: Poneglyphs and Laugh Tale ("it's not confirmed in the show how it e
     except the torso's, so a coat's front and back stayed flat boards while the body folded through them (458 of 701 clips bend the torso past 5 degrees). Now the torso's cloth is cut and folded with it.
     Tests: BodyTests lays every coat, shirt and pair of trousers on a body folded by bendy-lib's own bend, written anew, and lets no covered texel show.
 33. "The npc Exploration with the player and helping on day to day tasks like chest sorting/in the ship or not, cooking, crafting etc has to be improved so that the player can use the spouse for more than
-    love" (2026-12-28). OPEN, its own release, at the bottom of the list.
+    love" (2026-12-28). The jobs were put to HexB1tDev and all four are wanted, with more health (2026-12-28): "I want all four, bro. [...] I want literally all of that. And I think that the wife or
+    husband, they should have a health boost in regeneration system similar to the player. Because if they go out exploring and if they die, well, it's a bit unfortunate. We need to think of a protection
+    system. Either that or we make them immortal. No, that's not a good idea. Not immortality, clearly not. Just we're gonna boost their HP. [...] We boosted HP by a ton, and I mean genuinely a ton, like a
+    warden levels of HP". The four: sorts the chests (at home and aboard, nobody else's), cooks from them and brings food to a hungry player, crafts what is asked for, explores with a bag of loot and
+    points out chests and danger they can really see. Only with the player online and near; no mining and no Hexes earned. DONE in 2.2.9 (chore/, server/ChoreServer, Bench,
+    Stores, Satchels, Vigors; aboard fleet/DeckHome's CHORE): 500 health and the player's own recovery, a bag of 27 slots, danger was pointed at already (server/Bonds).
 34. "make sure the player if picking female also has the same body as a npc female (medium chest)" (2026-12-28). DONE in 2.2.5: FemaleBody.HIPS, THIGHS and PLAYER are a townswoman's (npc/Build, the middle
     chest); her full height stays a player's. Her bust folds with her torso (FemaleFigure.bust with a bend), and a chestplate of the game's own is shaped to it (PlateChest, client/armor/PlateBuffers).
 35. "properly fucking organize the main page, its a mess (the read me)" (2026-12-28): a short front page and the guide in pages of its own, `docs/guide/`, one to a subject (in since 2026-12-28).

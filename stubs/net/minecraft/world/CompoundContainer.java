@@ -8,4 +8,5 @@ public class CompoundContainer implements Container {
     public net.minecraft.world.item.ItemStack m_8020_(int slot) { throw new UnsupportedOperationException(); }
     public void m_6836_(int slot, net.minecraft.world.item.ItemStack stack) { throw new UnsupportedOperationException(); }
     public void m_6596_() { throw new UnsupportedOperationException(); }
+    /** contains(container) (2.2.9: the two halves of a double chest) */ public boolean m_18927_(Container half) { throw new UnsupportedOperationException(); }
 }

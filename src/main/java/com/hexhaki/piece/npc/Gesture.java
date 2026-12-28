@@ -160,7 +160,9 @@ public enum Gesture {
      * it, and a curtsy; earrings hooked in and each ear shown, the head swinging a little; a chain laid about the neck, looked down at with both hands,
      * then the chest out and the chin up; a hand held out and turned in the light, up to the sky, and drawn in to the heart: the right one, the left one.
      */
-    WEAR_CROWN(104), WEAR_EARRINGS(92), WEAR_NECKLACE(96), WEAR_RIGHT(96), WEAR_LEFT(96);
+    WEAR_CROWN(104), WEAR_EARRINGS(92), WEAR_NECKLACE(96), WEAR_RIGHT(96), WEAR_LEFT(96),
+    /** At a chest of the family's (server/ChoreServer): the lid up, both hands in it, one thing held up and looked at, and laid where it belongs. */
+    TIDY(98);
 
     /** How long it lasts (ticks). */
     public final int ticks;
@@ -235,7 +237,7 @@ public enum Gesture {
 
     /** Whether it is a thing of their own at a ship's decoration (duo/Solo): client/cosy/SoloFx draws them at it, not the model. */
     public boolean solo() {
-        return this.ordinal() >= TEA.ordinal() && this.ordinal() <= STORE.ordinal();
+        return this.ordinal() >= TEA.ordinal() && this.ordinal() <= STORE.ordinal() || this == TIDY;
     }
 
     /** Whether it is one of those of the frightened: each gives way to the next from wherever it is (client/npc/GestureFade). */

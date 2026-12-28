@@ -211,6 +211,17 @@ public final class SeaTalkServer {
             JewelGifts.asked(player, npc, c);
             return;
         }
+        if (choice == SeaTalk.Choice.HELP) {
+            AimServer.silent(player);
+            JewelGifts.silent(player);
+            ChoreServer.asked(player, npc, c);
+            return;
+        }
+        if (choice.answer() >= 0 && ChoreServer.talks(player, npc)) {
+            ChoreServer.heard(player, npc, c, choice.answer());
+            return;
+        }
+        ChoreServer.silent(player);
         if (choice.answer() >= 0 && JewelGifts.talks(player, npc)) {
             JewelGifts.heard(player, npc, c, choice.answer());
             return;

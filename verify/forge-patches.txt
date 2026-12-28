@@ -213,9 +213,11 @@ added net/minecraft/tags/ItemTags create TagKey create(ResourceLocation)
 scanned net/minecraft/tags/TagKey none
 scanned net/minecraft/util/KeyDispatchDataCodec none
 scanned net/minecraft/util/RandomSource none
+scanned net/minecraft/world/CompoundContainer none
 scanned net/minecraft/world/Container d0136576c344657c8b6829e83e9ce608394eb2f0bf1c2066d9120076f63a9192
 added net/minecraft/world/Container stillValidBlockEntity boolean stillValidBlockEntity(BlockEntity,Player,double)
 scanned net/minecraft/world/ContainerHelper none
+scanned net/minecraft/world/Containers none
 scanned net/minecraft/world/Difficulty none
 scanned net/minecraft/world/InteractionHand none
 scanned net/minecraft/world/InteractionResult none
@@ -451,6 +453,7 @@ added net/minecraft/world/level/block/Block getRenderPropertiesInternal Object g
 added net/minecraft/world/level/block/Block initClient void initClient()
 added net/minecraft/world/level/block/Block initializeClient void initializeClient(java.util.function.Consumer)
 scanned net/minecraft/world/level/block/Blocks f54ad2c0c422c7ddc3d187fc79ae74f76f248646a32d113e9ab4a087b4fb0643
+scanned net/minecraft/world/level/block/ChestBlock 02dfac3b1baca7866dcdfc4fd795b9626592b64a73b04def91044bca013b8f67
 scanned net/minecraft/world/level/block/DoorBlock none
 scanned net/minecraft/world/level/block/HorizontalDirectionalBlock none
 scanned net/minecraft/world/level/block/RenderShape none

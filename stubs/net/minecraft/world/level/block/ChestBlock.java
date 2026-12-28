@@ -5,4 +5,5 @@ package net.minecraft.world.level.block;
 public class ChestBlock extends Block {
     /** TYPE */ public static final net.minecraft.world.level.block.state.properties.EnumProperty<net.minecraft.world.level.block.state.properties.ChestType> f_51479_ = null;
     /** getConnectedDirection(state) */ public static net.minecraft.core.Direction m_51584_(net.minecraft.world.level.block.state.BlockState state) { throw new UnsupportedOperationException(); }
+    /** getContainer(chest, state, level, pos, override) (2.2.9: all that opens with it) */ public static net.minecraft.world.Container m_51511_(ChestBlock chest, net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, boolean override) { throw new UnsupportedOperationException(); }
 }

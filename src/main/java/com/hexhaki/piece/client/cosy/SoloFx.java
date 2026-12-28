@@ -146,13 +146,18 @@ public final class SoloFx {
             return;
         }
         double best = 2.4;
+        if (at.what == Solo.TIDY && Decks.aboard(npc) == null) {
+            at.high = 0.62; // (a chest ashore, reached into from over it)
+            at.far = Solo.farthest(at.high);
+            return;
+        }
         for (FleetShip ship : Decks.ships(npc.m_9236_())) {
             if (ship.m_20280_(npc) > 128.0 * 128.0) {
                 continue;
             }
             for (Map.Entry<String, String> piece : ship.furniture.entrySet()) {
                 Dockyard.Piece there = Dockyard.piece(piece.getValue());
-                boolean chest = at.what == Solo.STORE;
+                boolean chest = at.what == Solo.STORE || at.what == Solo.TIDY;
                 if (there == null || (chest ? !there.behavior().endsWith("_storage") : Decor.of(piece.getValue()) != at.what.at)) {
                     continue;
                 }
