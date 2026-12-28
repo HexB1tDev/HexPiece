@@ -33,6 +33,8 @@ LET_GO = 6.0
 # the shaft's own ends (model px): the butt and the point
 BUTT, POINT = -32.0, 40.0
 GRIP3 = rig.GRIP_ROT[:3, :3]
+# how far a straight arm's fist is from its shoulder (px)
+STRAIGHT = 8.55
 
 
 def H(right, down, forward):
@@ -305,7 +307,7 @@ def spelled(track):
     return whole[:i] + ends[i:], i
 
 
-def settle(swing, frames, ticks, floor=True):
+def settle(swing, frames, ticks, floor=True, slide=True):
     """The swing as written, given way where a body, a head or the ground is: the fists, the shaft's slant and where along it the hands
     close are moved as little and as smoothly as clears them (least squares over the whole clip at once)."""
     from scipy.optimize import least_squares
@@ -330,7 +332,7 @@ def settle(swing, frames, ticks, floor=True):
     def parts(x):
         v = x.reshape(n, k)
         f = fist + v[:, :3]
-        g = at + v[:, 3]
+        g = at + v[:, 3] if slide else at
         d = way + v[:, 4:5] * edge + v[:, 5:6] * side
         d = d / np.linalg.norm(d, axis=1, keepdims=True)
         return v, f, g, d, left + v[:, 6]
@@ -341,13 +343,15 @@ def settle(swing, frames, ticks, floor=True):
         pts = f[:, None, :] + d[:, None, :] * (y[None, :] - g[:, None])[:, :, None]
         lp = f + d * (lf - g)[:, None]
         # the trunk and the legs are one column, so what is in the way of the shaft or an arm goes round it, never up over it
-        out = [box(pts, (-4.7, -1.0, -2.7), (4.7, 40.0, 2.7)) * 2.0, box(pts, (-4.7, -9.0, -4.7), (4.7, 1.0, 4.7)) * 2.0,
+        out = [box(pts, (-4.7, -1.0, -2.7), (4.7, 40.0, 2.7)) * (6.0 if slide else 2.0),
+               box(pts, (-4.7, -9.0, -4.7), (4.7, 1.0, 4.7)) * (6.0 if slide else 2.0),
                box(f, (-6.0, -40.0, -4.4), (6.0, 40.0, 4.4))[:, None] * 1.5, box(lp, (-6.0, -40.0, -4.4), (6.0, 40.0, 4.4))[:, None] * 1.5 * sure[:, None]]
         if floor:
             low = np.einsum("nij,npj->npi", to_e[:, :3, :3], pts)[:, :, 1] + to_e[:, None, 1, 3]
-            out.append(np.maximum(0.0, 0.5 - low * 16.0) * 0.8)
+            # a shaft is as good as held up by the hand on it; a blade's point has only the wrist to keep it off the ground
+            out.append(np.maximum(0.0, (0.5 if slide else 4.0) - low * 16.0) * (0.8 if slide else 4.0))
         for pivot, hand, w in ((RIGHT.pivot, f, np.ones(n)), (LEFT.pivot, lp, sure)):
-            out.append(np.maximum(0.0, np.linalg.norm(hand - pivot, axis=1) - 8.4)[:, None] * 6.0 * w[:, None])
+            out.append(np.maximum(0.0, np.linalg.norm(hand - pivot, axis=1) - STRAIGHT)[:, None] * 6.0 * w[:, None])
             arm = pivot + (hand - pivot)[:, None, :] * line[None, :, None]
             out.append(box(arm, (-5.4, -40.0, -3.4), (5.4, 40.0, 3.4)) * 0.8 * w[:, None])
         out.append(np.maximum(0.0, 4.6 - np.abs(lf - g))[:, None] * 3.0 * sure[:, None])

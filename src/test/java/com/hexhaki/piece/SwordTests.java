@@ -16,6 +16,7 @@ import com.hexhaki.piece.sword.BladePaths;
 import com.hexhaki.piece.sword.Grade;
 import com.hexhaki.piece.sword.Katana;
 import com.hexhaki.piece.sword.KatanaItem;
+import com.hexhaki.piece.sword.BladeSparks;
 import com.hexhaki.piece.sword.SwordAnims;
 import com.hexhaki.piece.sword.SwordCombo;
 import com.hexhaki.piece.sword.SwordMove;
@@ -44,6 +45,8 @@ public final class SwordTests {
         moves();
         animations();
         combo();
+        flurry();
+        sparks();
         rules();
         koiguchi();
         bigSlash();
@@ -236,7 +239,7 @@ public final class SwordTests {
         String body = sword.substring(strike, sword.indexOf("\n    }\n", strike));
         Check.that(body.indexOf("BladeServer.shape(") > 0 && body.indexOf("BladeServer.shape(") < body.indexOf("target.m_6469_(source, damage)")
             && body.indexOf("BladeServer.follow(") > body.indexOf("target.m_6469_(source, damage)"), "shaped before the cut lands, followed after");
-        Check.that(body.contains("dir.f_82481_, tint)"), "the cut's sparks wear the character's colour");
+        Check.that(body.contains("dir.f_82481_, tint != 0 || !lit ? tint : light("), "the cut's sparks wear the character's colour, else the blade's");
         Check.that(sword.contains("BladeServer.opens(player, state.katana, com.hexhaki.piece.sword.BladeMastery.SLASH)")
             && sword.contains("BladeServer.sharpen(player, state.katana)") && sword.contains("BladeServer.cooldown(player, state.katana)"),
             "the slash gated and sharpened, the cooldowns swift");
@@ -273,13 +276,9 @@ public final class SwordTests {
     }
 
     /**
-     * 4.8.8 (the owner: "the right click of every katana in the game is gonna be like a bigger and longer quick draw ... assume a
-     * protective stance, like ready to strike. And when you let go, like the longer you held it, the further away you're gonna get. And
-     * when you sheathe the katana again, it's when the entity takes the damage ... don't let the character move until the katana is
-     * sheathed ... the only blade that can do the swipe ... is strictly Yoru"): the stance is held until let go (from the saya the blade
-     * stays home, with it out it stays out; Gryphon holds it out, as a saber); every katana and saber does it, Yoru and the mace do not;
-     * the dash only marks and the cut lands at the sheathing's click; the swordsman is held still with their keys, not slowness; an NPC
-     * captain flings the Haki slash only off Yoru.
+     * The iai, the right click of every katana: its stance is held until let go (from the saya the blade stays home, with it out it stays
+     * out); the dash only marks and the cut lands at the sheathing's click; the swordsman is held still with their keys, never a slowness.
+     * A saber has its flurry, Yoru its slash and the heavy weapons their own; an NPC captain flings the Haki slash only off Yoru.
      */
     static void iai() throws Exception {
         Check.that(SwordAnims.loops(SwordAnims.IAI) && SwordAnims.loops(SwordAnims.IAI_DRAWN), "the iai's stance is held until let go");
@@ -299,19 +298,17 @@ public final class SwordTests {
         }
         Check.that("sword_iai".equals(SwordAnims.name(SwordAnims.IAI, katana)) && BladePaths.notoOut("sword_iai") != null,
             "a katana's stance from the saya, the guard pushed out along its line");
-        Check.that("sword_iai_drawn_saber".equals(SwordAnims.name(SwordAnims.IAI, Katana.GRYPHON)),
-            "Gryphon (never sheathed in a fight) holds it with the blade out, as a saber");
-        for (String name : new String[] {"sword_iai", "sword_iai_drawn", "sword_iai_drawn_saber"}) {
+        for (String name : new String[] {"sword_iai", "sword_iai_drawn"}) {
             String clip = Files.readString(ANIMATIONS.resolve(name + ".json"));
             Check.that(!clip.contains("\"head\""), name + ": the head is free (it looks where the player looks)");
         }
         String server = Files.readString(Path.of("src/main/java/com/hexhaki/piece/server/SwordServer.java"));
         String which = server.substring(server.indexOf("static boolean iai(State state)"), server.indexOf("static double iaiDistance("));
-        Check.that(which.contains("Katana.Category.KATANA") && which.contains("Katana.Category.SABER") && !which.contains("YORU")
-            && !which.contains("MACE"), "every katana and saber does the iai; Yoru keeps its slash, the mace its slam");
+        Check.that(which.contains("Katana.Category.KATANA") && !which.contains("Katana.Category.SABER") && !which.contains("YORU")
+            && !which.contains("MACE"), "every katana does the iai; a saber has its flurry, Yoru keeps its slash, the mace its slam");
         String charge = server.substring(server.indexOf("static void charge(ServerPlayer"), server.indexOf("static void release(ServerPlayer"));
         Check.that(charge.indexOf("iaiHold(") >= 0 && charge.indexOf("iaiHold(") < charge.indexOf("drawFirst("),
-            "the right click of a katana or saber is the iai, never drawn into the charged cut first");
+            "the right click of a katana is the iai, never drawn into the charged cut first");
         String dash = server.substring(server.indexOf("static void tickIai("), server.indexOf("/** The guard's click"));
         Check.that(!dash.contains("strike(") && !dash.contains("along(") && dash.contains("iaiMarked.add("),
             "the dash only marks: nobody is cut until the sheathing's click");
@@ -680,7 +677,7 @@ public final class SwordTests {
         for (Katana katana : Katana.values()) {
             if (!katana.legend()) {
                 graded = Math.max(graded, katana.reach());
-                Check.that(SwordRules.EXTEND + katana.reach() > 0.5, katana + ": its cut still reaches past its point");
+                Check.that(SwordRules.extend(katana) + katana.reach() > 0.5, katana + ": its cut still reaches past its point");
                 Check.that(katana.tip() > 15.0F && katana.tip() < 30.0F, katana + ": a katana's length");
             }
         }
@@ -789,8 +786,8 @@ public final class SwordTests {
             "Yoru draws slowest of all; Gryphon as a katana (they share the draw)");
         Check.that(SwordRules.sheatheTicks(Katana.YORU) > SwordRules.sheatheTicks(Katana.GRYPHON)
             && SwordRules.sheatheTicks(Katana.GRYPHON) == SwordRules.SHEATHE_TICKS, "and sheathes likewise");
-        // 2.3.2: every blade's every animation exists, as long as the server holds it, its blade path written; a legendary blade
-        // never plays a draw from a saya (the owner, of Yoru's draw cut: "HERE IT IS the bug": on the back and in the hand at once)
+        // every blade's every animation exists, as long as the server holds it, its blade path written; a blade that stays out never plays
+        // a draw from a saya (it would be in the hand and out of the saya at once)
         for (Katana katana : new Katana[] {Katana.values()[0], Katana.GRYPHON, Katana.YORU}) {
             for (int anim = 1; anim < SwordAnims.MOVES + SwordMove.values().length; anim++) {
                 String name = SwordAnims.name(anim, katana);
@@ -807,11 +804,11 @@ public final class SwordTests {
                 }
                 float[] path = BladePaths.of(name);
                 Check.that(path != null && path.length == (length * 2 + 1) * 6, name + ": its blade path, every half tick");
-                if (katana.legend()) {
+                if (katana.stays()) {
                     Check.that(name.endsWith("_yoru") == (katana == Katana.YORU && SwordAnims.back(anim)),
                         name + ": the shared set, Yoru's own off its back");
                     boolean draws = anim == SwordAnims.DRAW || katana == Katana.YORU && anim == SwordAnims.CHARGE_DRAW;
-                    Check.that(draws == (BladePaths.drawTick(name) > 0), name + ": a legendary blade is drawn only by its own draw");
+                    Check.that(draws == (BladePaths.drawTick(name) > 0), name + ": a blade that stays out is drawn only by its own draw");
                 }
             }
             Check.that(Files.exists(ANIMATIONS.resolve(SwordAnims.idle(katana) + ".json")), katana + ": its idle");
@@ -849,6 +846,84 @@ public final class SwordTests {
         Check.that(SwordCombo.buffered(kesa, 100, 100 + kesa.cancel() + 1) == 100 + kesa.cancel() + 1, "after the cancel tick: at once");
     }
 
+    /** The flurry, a saber's right click: a slash every {@link SwordRules#FLURRY_STEP} ticks, each with a path that moves, then a last wide cut. */
+    static void flurry() throws Exception {
+        for (Katana k : Katana.values()) {
+            boolean saber = k.category() == Katana.Category.SABER;
+            Check.that(k.stays() == (k.legend() && !saber), k + ": a saber is sheathed at rest as a katana is");
+            Check.that(SwordRules.extend(k) == (k.category() == Katana.Category.MACE || k.category() == Katana.Category.NAGINATA ? SwordRules.EXTEND
+                : SwordRules.EXTEND_LONG), k + ": how far past its point it cuts");
+        }
+        int anim = SwordAnims.FLURRY;
+        Check.that("sword_flurry_saber".equals(SwordAnims.name(anim, Katana.GRYPHON))
+            && "sword_flurry_end_saber".equals(SwordAnims.name(SwordAnims.FLURRY_END, Katana.GRYPHON)), "the sabers' own clips");
+        Check.that(SwordAnims.loops(anim) && !SwordAnims.loops(SwordAnims.FLURRY_END) && SwordAnims.aims(anim) && SwordAnims.aims(SwordAnims.FLURRY_END),
+            "held, it goes round; aimed from behind");
+        Check.that(SwordRules.FLURRY_LOOP % SwordRules.FLURRY_STEP == 0 && SwordRules.FLURRY_MOST % SwordRules.FLURRY_STEP == 0
+            && SwordRules.FLURRY_LEAST % SwordRules.FLURRY_STEP == 0, "it begins and ends on whole slashes");
+        float[] path = BladePaths.of("sword_flurry_saber");
+        Check.that(path != null && path.length / 6 >= (SwordRules.FLURRY_IN + SwordRules.FLURRY_LOOP) * 2 + 1, "a path as long as its round");
+        for (int i = 0; i < SwordRules.FLURRY_LOOP / SwordRules.FLURRY_STEP; i++) {
+            double swept = 0.0;
+            for (int h = (SwordRules.FLURRY_IN + i * SwordRules.FLURRY_STEP) * 2; h < (SwordRules.FLURRY_IN + (i + 1) * SwordRules.FLURRY_STEP) * 2; h++) {
+                double dx = path[(h + 1) * 6 + 3] - path[h * 6 + 3];
+                double dy = path[(h + 1) * 6 + 4] - path[h * 6 + 4];
+                double dz = path[(h + 1) * 6 + 5] - path[h * 6 + 5];
+                swept += Math.sqrt(dx * dx + dy * dy + dz * dz);
+            }
+            Check.that(swept > 0.6, "slash " + i + " of the flurry moves its point (" + swept + " blocks)");
+        }
+        // held as long as it goes it deals about what the string's cuts deal in the time it takes, its pause counted
+        double all = SwordRules.FLURRY_MOST / SwordRules.FLURRY_STEP * SwordRules.FLURRY_DAMAGE + SwordRules.FLURRY_LAST;
+        double ticks = SwordRules.FLURRY_IN + SwordRules.FLURRY_MOST + SwordRules.FLURRY_END + SwordRules.FLURRY_COOLDOWN;
+        double string = 0.0;
+        double time = 0.0;
+        for (SwordMove move : SwordCombo.string(Branch.GROUND)) {
+            for (SwordMove.Cut cut : move.cuts()) {
+                string += cut.damage();
+            }
+            time += move.cancel();
+        }
+        Check.that(all / ticks < string / time, "a flurry is no better than the string over its whole time (" + all / ticks + " against " + string / time + ")");
+        String server = Files.readString(Path.of("src/main/java/com/hexhaki/piece/server/SwordServer.java"));
+        String slashes = server.substring(server.indexOf("static void tickFlurry("), server.indexOf("static Vec3 ahead("));
+        Check.that(slashes.contains("Hit.Weight.LIGHT, 0.03, 0.0, 0,") && slashes.contains("Clashes.landing("),
+            "its small slashes hold nobody; its last cut can be met");
+    }
+
+    /** Nothing is drawn after a swung blade (Napoleon's ribbon aside); what a cut throws where it lands is seen for a moment, near it, in few faces. */
+    static void sparks() throws Exception {
+        String fx = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/client/sword/SwordFx.java"));
+        String record = fx.substring(fx.indexOf("static void record("), fx.indexOf("TRAILS.computeIfAbsent("));
+        Check.that(record.contains("!= Katana.NAPOLEON") && fx.indexOf("TRAILS.computeIfAbsent(") == fx.lastIndexOf("TRAILS.computeIfAbsent("),
+            "no blade but Napoleon leaves a ribbon");
+        for (Katana katana : new Katana[] {null, Katana.values()[0], Katana.GRYPHON, Katana.YORU}) {
+            BladeSparks.Look look = BladeSparks.look(katana, 0);
+            for (int weight = 0; weight < 4; weight++) {
+                int most = 0;
+                for (double t = 0.0; t < BladeSparks.landed(weight) + 3.0; t += 0.25) {
+                    int faces = faces(weight, t, look);
+                    most = Math.max(most, faces);
+                    Check.that(t < BladeSparks.landed(weight) || faces == 0, "the sparks of a cut are gone soon after (" + weight + ", " + t + ")");
+                }
+                Check.that(most > 0 && most < 260, "a cut that lands is seen, in few enough faces (" + most + ")");
+            }
+        }
+    }
+
+    /** How many faces a cut that landed {@code t} ticks ago is drawn in; every corner within five blocks of it. */
+    private static int faces(int weight, double t, BladeSparks.Look look) {
+        int[] out = new int[1];
+        BladeSparks.landed((xyz, argb) -> {
+            for (int i = 0; i + 2 < xyz.length; i += 3) {
+                double far = Math.sqrt(xyz[i] * xyz[i] + xyz[i + 2] * xyz[i + 2] + xyz[i + 1] * xyz[i + 1]);
+                Check.that(Double.isFinite(far) && far < 5.0, "a spark stays near what was cut (" + far + ")");
+            }
+            out[0]++;
+        }, 0.0, 0.0, 0.0, 0.0, 1.0, weight, t, look, 7);
+        return out[0];
+    }
+
     static void rules() {
         Check.near(SwordRules.charge(0, 40), 0.0, 1e-9, "no charge is the least");
         Check.near(SwordRules.charge(40, 40), 1.0, 1e-9, "40 ticks is the full charge");
@@ -856,7 +931,7 @@ public final class SwordTests {
         Check.that(SwordRules.lerp(SwordRules.SLASH_HEIGHT_MIN, SwordRules.SLASH_HEIGHT_MAX, 1.0) > SwordRules.lerp(SwordRules.SLASH_HEIGHT_MIN,
             SwordRules.SLASH_HEIGHT_MAX, 0.2), "a longer charge, a taller slash");
         Check.that(SwordRules.CHARGE_MAX == 40, "the charge defaults to 40 ticks");
-        Check.that(SwordRules.SHEATHE_DELAY == 8, "an eight-tick delay before sheathing");
+        Check.that(SwordRules.SHEATHE_DELAY == 200, "a katana or a saber at rest for ten seconds is sheathed");
         Check.that(SwordRules.CUT_BREAKS_PER_TICK > 0 && SwordRules.CUT_CHECKS_PER_TICK >= SwordRules.CUT_BREAKS_PER_TICK,
             "the terrain cut is budgeted");
         Check.that(SeaRules.katana(2, 0).grade().rarity() >= 2, "a captain's katana is a great one");
@@ -1647,7 +1722,7 @@ public final class SwordTests {
                         double[][] m = com.hexhaki.piece.sword.HolsterView.matrix(p.blade());
                         double[] guard = apply(m, 0, 0, 0);
                         double[] tip = apply(m, 0, katana.tip() * katana.size() / 16.0, 0);
-                        double[] grip = apply(m, 0, -2.4 * katana.size() / 16.0, 0);
+                        double[] grip = apply(m, 0, -3.5 * katana.size() / 16.0, 0); // the middle of the handle
                         Check.that(guard[2] < -0.3 && tip[2] < -0.05, "in front of the eye (" + katana + " t" + t + ")");
                         if (lastGuard != null) {
                             Check.that(distance(guard, lastGuard) < 0.4 && distance(tip, lastTip) < 1.0, "no jump at t" + t + " (" + katana + ")");
@@ -1918,7 +1993,7 @@ public final class SwordTests {
             }
             Check.that(k.kindLine().startsWith(c.label), k + "'s tooltip leads with its category");
         }
-        // 3.8.6: the Saber (Gryphon) plays its own more aggressive cuts where written; its draw, sheathing, guard stay the katanas'
+        // a saber plays its own cuts and guard, a fencer's; its draw and its sheathing are the katanas'
         com.hexhaki.piece.sword.Katana g = com.hexhaki.piece.sword.Katana.GRYPHON;
         int saber = 0;
         for (com.hexhaki.piece.sword.SwordMove move : com.hexhaki.piece.sword.SwordMove.values()) {
@@ -1936,10 +2011,10 @@ public final class SwordTests {
             }
         }
         Check.that(saber >= 8, "the Saber plays its own cuts (" + saber + ")");
-        for (int anim : new int[] {com.hexhaki.piece.sword.SwordAnims.GUARD, com.hexhaki.piece.sword.SwordAnims.DRAW,
-            com.hexhaki.piece.sword.SwordAnims.SHEATHE}) {
+        Check.that("sword_guard_saber".equals(SwordAnims.name(SwordAnims.GUARD, g)) && "sword_idle_saber".equals(SwordAnims.idle(g)), "a saber's own guard and rest");
+        for (int anim : new int[] {com.hexhaki.piece.sword.SwordAnims.DRAW, com.hexhaki.piece.sword.SwordAnims.SHEATHE}) {
             String name = com.hexhaki.piece.sword.SwordAnims.name(anim, g);
-            Check.that(name == null || !name.endsWith("_saber"), "the Saber's guard, draw and sheathing stay as they are");
+            Check.that(name == null || !name.endsWith("_saber"), "a saber's draw and sheathing are the katanas'");
         }
     }
 }

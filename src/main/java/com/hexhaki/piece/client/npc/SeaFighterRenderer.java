@@ -73,7 +73,7 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
         this.m_115326_(new com.hexhaki.piece.client.jewel.JewelLayer.People<>(this)); // what they were given to wear
         this.m_115326_(new SeaGuns.Layer(this)); // a Marine's gun in its hands
         this.m_115326_(new com.hexhaki.piece.client.find.CuffLayer<>(this)); // bound with seastone
-        // 2.3.1: what it wears (a Marine's uniform: the owner's armor, drawn by its own model through Forge's armor-model hook)
+        // What it wears (a Marine's uniform, armor drawn by its own model through Forge's armor-model hook).
         this.m_115326_(new HumanoidArmorLayer<>(this, new HumanoidModel<>(context.m_174023_(ModelLayers.f_171164_)),
             new HumanoidModel<>(context.m_174023_(ModelLayers.f_171165_)), context.m_266367_()) {
             @Override
@@ -210,10 +210,12 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
         pose.m_252880_(0.0F, -0.7F, 0.0F);
         pose.m_252781_(Axis.f_252436_.m_252977_(bodyYaw));
         Model.pose = p;
+        Model.blade = shown.anim() > SwordAnims.NONE;
         try {
             super.m_7392_(fighter, yaw, partial, pose, buffers, light);
         } finally {
             Model.pose = null;
+            Model.blade = false;
             pose.m_85849_();
         }
     }
@@ -221,6 +223,8 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
     static final class Model extends PlayerModel<SeaFighter> {
         /** The pose of the fighter drawn now (the render thread's alone), or null. */
         static float[][] pose;
+        /** Whether that pose is a blade's: the head then looks where they look, however the hips turn. */
+        static boolean blade;
 
         Model(ModelPart root, boolean slim) {
             super(root, slim);
@@ -251,6 +255,9 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
             this.f_102808_.f_104203_ += (p[1][3] * rad + headPitch * rad * 0.3F - this.f_102808_.f_104203_) * headWeight;
             this.f_102808_.f_104204_ += (p[1][4] * rad + GesturePose.look(netHeadYaw) * rad - this.f_102808_.f_104204_) * headWeight;
             this.f_102808_.f_104205_ += (p[1][5] * rad - this.f_102808_.f_104205_) * headWeight;
+            if (blade && headWeight == 0.0F) {
+                this.f_102808_.f_104204_ = com.hexhaki.piece.client.sword.SteadyHead.steady(this.f_102808_.f_104204_, p[0][4] * p[0][StylePoser.WEIGHT] * rad);
+            }
             apply(this.f_102811_, p[2], 0.45F);
             apply(this.f_102812_, p[3], 0.45F);
             apply(this.f_102813_, p[4], 0.45F);

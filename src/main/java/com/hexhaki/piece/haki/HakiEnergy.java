@@ -27,6 +27,8 @@ public final class HakiEnergy {
     /** The share of the pool that comes back a second, and how long after the last spending it begins (ticks). */
     public static final double REFILL = 0.03;
     public static final int REST = 20;
+    /** WiFi Haki's hold: the share of the whole pool it takes, twice a second. */
+    public static final double WIFI = 0.03;
     /** Below this a Haki lets go, and none comes on. */
     public static final double LEAST = 1.0;
 

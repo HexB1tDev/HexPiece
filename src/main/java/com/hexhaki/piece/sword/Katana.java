@@ -11,10 +11,9 @@
 package com.hexhaki.piece.sword;
 
 /**
- * 2.1.4: the owner's 25 katanas (pure), in the order of their poster ("Hex / Katana Atelier": "Twenty-five blades. Twenty-five saya."):
- * the model key (the blade {@code <key>} and its saya {@code <key>_sheath} in input/Hex_Katana_Atelier_1.20.1.zip, one atlas
- * {@code <key>.png}), the name, the hamon (the temper line the poster names under each blade), the grade and a description. Sent and
- * saved by key; new blades go at the end (2.2.7: the owner's legendary Gryphon and Yoru, from their own zip).
+ * Every blade of the mod (pure): the model key (the blade {@code <key>}, its saya {@code <key>_sheath} and one atlas {@code <key>.png}),
+ * the name, the hamon (the temper line), how it cuts ({@link Grade}), a description, how it is worn and its rank ({@link #rank}). Sent and
+ * saved by key and by place in this list: a new blade goes at the end, never between two.
  */
 public enum Katana {
     CRIMSON_DAWN("crimson_dawn", "Crimson Dawn", "Choji", Grade.O_WAZAMONO,
@@ -67,31 +66,24 @@ public enum Katana {
         "Its temper spreads like the wings of a rising phoenix. An emperor's blade, gold at every fitting, broken and reforged three times, each time stronger."),
     MIDNIGHT_LOTUS("midnight_lotus", "Midnight Lotus", "Moonwater", Grade.O_WAZAMONO,
         "A temper like moonlight on still water, pale ripples over dark steel. Drawn only at night, its owners say, and sheathed before dawn."),
-    // 2.2.7: the owner's two legendary blades (input/Yoru_Gryphon_Models_Textures_1.20.1.zip): "these are the 2 strongest blades in the
-    // game, YORU is the strongest". Held and swung as a katana is; drawn the moment combat mode comes on and put away only when it goes
-    // off (or the fruit is taken up); Yoru worn on the back and longer in reach, never blackened by Haki.
+    // Gryphon, a saber, and Yoru, the great sword worn on the back and longest in reach, never blackened by Haki.
     GRYPHON("gryphon", "Gryphon", "Saber", Grade.SAIJO_O_WAZAMONO,
         "A western saber under a gold bell guard and knucklebow, its scabbard lacquered blue. Its master is said to have split the sky over a "
             + "war with a single swing, and to have never needed a second.", Carry.HIP, 1.55F, 0.3),
     YORU("yoru", "Yoru", "Kokuto", Grade.SAIJO_O_WAZAMONO,
         "The black blade: a cross-hilted great sword as tall as a man, carried on the back. A sword the whole sea knows, gone black from a "
             + "lifetime of Haki: there is no blacker left to give it, and the lightning only runs round it.", Carry.BACK, 1.75F, 0.75),
-    // 3.8.7: the owner's first mace (input/newmodels/NewModels.zip: First_mace.blend, baked into art/mace), its category Mace: "Right
-    // handed, rests on the back like Yoru, the pull out is slow, when idle the player rests it on it's right shoulder, has range, hits
-    // ragdoll but are slow when cocking them, fast on the swing"
-    // 5.0.6 (the owner's rework file: "Mace (now renamed to Kanabo)"): its name and category Kanabo (its id and clips stay "mace")
+    // The first of the heavy weapons, worn on the back and rested on the right shoulder: slow off the back and slow to raise, fast on the
+    // swing, and what it hits is thrown. Its id and its clips are called "mace", its name and category Kanabo.
     IRON_MACE("iron_mace", "Kanabo", "Kanabo", Grade.SAIJO_O_WAZAMONO,
         "An oni's great club of blued black iron, as long as a man is tall, its head ringed with six rows of spikes and a ring at its pommel. It "
             + "comes off the back slowly and rests on the shoulder; drawn back, it falls like a landslide and throws whatever it meets.",
         Carry.BACK, 1.65F, 0.6),
-    // 5.3.2: the living hat Napoleon in his blade form (the Soru Soru no Mi's X; the owner's spec: "Although Napoleon visually
-    // resembles a sword, he must belong to the same heavy weapon category as Kaido's Kanabo ... Higher damage than Kaido's Kanabo"):
-    // a Kanabo in everything (its clips, its timing, its charge) a little harder than the iron club, never as hard as Yoru (the standing
-    // rule: Yoru uncontested). He is no blade of the poster's: he is the one sword/NapoleonItem, a hat until X draws his blade out,
-    // and his steel takes the Armament coat as every blade's does (the owner: "blade gets also coated with haki, remember that").
+    // The living hat Napoleon in his blade form (the Soru Soru no Mi's X): a Kanabo in everything (its clips, its timing, its charge), a
+    // little harder than the iron club and never as hard as Yoru. He is the one sword/NapoleonItem, a hat until X draws his blade out, and
+    // his steel takes the Armament coat as every blade's does.
     NAPOLEON("napoleon", "Napoleon", "Living blade", Grade.SAIJO_O_WAZAMONO,
-        // 5.3.7 (the owner: "I don't want it to mention Big Mom anywhere. I just want it to describe as a sentient hat ... It doesn't
-        // need any explanation of the abilities")
+        // A sentient hat, described as that alone: his abilities are told elsewhere.
         "A sentient bicorne with a soul of his own, a skull grinning on his crest. He watches the world from his master's head, growls at "
             + "whoever stands against them, and has never once been made to serve anyone he did not choose.", Carry.BACK, 1.70F, 0.0),
     // 6.8.5: the Supreme Blades (input/supreme_blades, tools/supreme_blades.py), as rare as Yoru (never a patrol's, a legendary's gold
@@ -161,11 +153,8 @@ public enum Katana {
     }
 
     /**
-     * 3.8.6 (the owner's standing rule: "Different Animations for Different Weapons. Katanas Category (stays as it is) Saber Caterogy
-     * (Similar to Katanas but more aggresion, the idle and unsheath animation stay as it is (Gryphon)) Mace Category ... Yoru Category
-     * (Yoru is a one of a kind legendary Blade, stays as it is, and is uncontested the strongest blade that will ever be added) Gun ...
-     * Sort every Katana into the category of katana Gryphon into saber and yoru into yoru"): the weapon categories, each made with its
-     * own animations. Every weapon the owner gives from now on comes with one.
+     * The weapon categories, each with animations of its own: the katanas, the sabers (the same timing in a fencer's hand), Yoru, the
+     * maces and the naginatas. Every new weapon belongs to one.
      */
     public enum Category {
         KATANA("Katana"), SABER("Saber"), MACE("Kanabo"), YORU("Yoru"), GUN("Gun"),
@@ -190,11 +179,19 @@ public enum Katana {
         };
     }
 
-    /** 2.2.7: one of the owner's legendary blades (above every graded katana, never carried by a sea patrol, always drawn in a fight). */
+    /** Whether it is no plain katana: every saber, what is worn on the back, and Napoleon. Not its rank ({@link #rank}). */
     public boolean legend() {
         return category() == Category.SABER || this == YORU || this == IRON_MACE // 3.8.7: the mace too (worn on the back, drawn whenever you fight)
             || this == NAPOLEON // 5.3.2: and Napoleon (always out while his blade is)
             || this == MURAKUMOGIRI; // 6.8.5: worn on the back as Yoru is, so drawn in every fight as Yoru is
+    }
+
+    /**
+     * Whether it stays in the hand for as long as the fight lasts (what is worn on the back, and Napoleon). A saber is drawn from its
+     * scabbard by the first blow and goes home when it has rested, as a katana does.
+     */
+    public boolean stays() {
+        return this.legend() && this.category() != Category.SABER;
     }
 
     /**
@@ -282,19 +279,17 @@ public enum Katana {
     }
 
     /**
-     * 2.2.7, 2.4.5 (the owner: "Different swords should have different range (Yoru is the biggest)"): blocks its cuts reach past the
-     * blade every cut's path is written with (every blade plays the katanas' one animation set, so range is the blade's, not the
-     * animation's): its own length past that blade's ({@link #tip()} against {@link SwordRules#PATH_TIP}, in the player's scale), its
-     * grade's reach ({@link Grade#reach()}) and a legendary blade's own (Gryphon 0.3, Yoru 0.75). Yoru reaches furthest (about 1.86),
-     * then Gryphon (0.84), then the supreme, great and skillful grades; a short plain blade a little less than the path's own.
+     * Blocks its cuts reach past the blade every cut's path is written with (range is the blade's, not the animation's): its own length
+     * past that blade's ({@link #tip()} against {@link SwordRules#PATH_TIP}, in the player's scale), its grade's reach ({@link
+     * Grade#reach()}) and its own (Gryphon 0.3, Yoru 0.75). Yoru reaches furthest, then Gryphon, then the supreme, great and skillful
+     * grades; a short plain blade a little less than the path's own.
      */
     public double reach() {
         return this.reach + this.grade.reach() + (this.tip() * this.size() - SwordRules.PATH_TIP * SIZE) * SwordRules.PX;
     }
 
     /**
-     * 2.6.2 (the owner: "increase the overall size of the katanas, and gryphon I find them too small. even on the hand they're small"):
-     * every blade but Yoru is drawn SIZE times its mesh, in the hand, at the hip and in first person (the animations and the cuts' paths
+     * Every blade but Yoru is drawn SIZE times its mesh, in the hand, at the hip and in first person (the animations and the cuts' paths
      * solved for it: tools/sword_rig.py SIZE); Yoru, 2.75 blocks already, as it is.
      */
     public static final float SIZE = 1.25F;
@@ -304,7 +299,7 @@ public enum Katana {
         return this.carry == Carry.BACK ? 1.0F : SIZE;
     }
 
-    /** 2.4.5: model px from the guard to the point, measured from the owner's mesh of this blade (build.py checks them). */
+    /** Model px from the guard to the point, measured from the blade's own mesh (build.py checks them). */
     public float tip() {
         return switch (this) {
             case CRIMSON_DAWN -> 20.90F;
@@ -359,7 +354,7 @@ public enum Katana {
 
     /** 2.2.7: whether Armament Haki blackens it (Yoru is black already: only its lightning shows). */
     public boolean blackens() {
-        // 3.8.7: the mace is black iron already. 5.3.2: Napoleon's steel takes the coat (the owner: "blade gets also coated with haki")
+        // The mace is black iron already; Napoleon's steel takes the coat.
         return this != YORU && this != IRON_MACE;
     }
 

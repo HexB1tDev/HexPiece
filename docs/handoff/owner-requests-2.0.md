@@ -215,3 +215,21 @@ Turned down: Poneglyphs and Laugh Tale ("it's not confirmed in the show how it e
     release to a sweep:
     a. lag and performance; b. multiplayer bugs; c. exploits and the economy with the NPCs; d. the jar's size; e. commands: the unneeded ones removed, every operator's command locked to operators;
     f. structures: what can be used, looted or triggered again and what that allows; g. the mod at its limits: many players, NPCs, ships, effects at once, and no crash.
+39. "the gun should always have a first person mode, just like the right click, but just like in a relaxed state when you're not shooting. [...] no one wants to play in third person" and "the holding animation for the
+    guns is atrocious [...] the idle pose of it, you look like a [...] with a broken arm" (2026-12-28, with a picture: the long gun's wrist folded back, the barrel at the sky). OPEN, right after the swings
+    (2.3.2): every gun in view in the first person at all times, low and relaxed, raised to aim or fire; every hold, walk and run of the pistols and the long guns made anew, the long guns in both hands.
+40. The swings (2026-12-28): "swinging with the sword should be broad, like a large angle. You usually do something that I like to call chicken wing [...] I don't want your [...] sword trails whenever you swing" and
+    "The arm twisting out of proportion". DONE in 2.3.1 (tools/broad.py: arm and blade round one tilted plane, the arm at its whole length, its turn about itself chosen for the whole clip at once; `steady`
+    does the same for the clips of the numeric solver). This bar holds for every swing from now on: broad, the arm out, the hand on the handle, no roll of the arm, no trail (Napoleon's thin ribbon is the locked
+    Soul fruit's).
+41. "the swords should also have a first person. They already do have sort of a first person when [...] they're idle. I don't see why the effects like the swing shouldn't be able to be in first person as well"
+    (2026-12-28). OPEN, in 2.3.2 together with item 39: every sword's swing, right click and what it throws seen from the player's own eyes.
+42. WiFi Haki (2026-12-28): "it should stun the entity in place. It should not deal damage. Canonically, it does not deal damage, so yeah, it's just a stun for players and for things alike that they can't use their
+    devil fruits or anything, but of course it should drain energy". DONE in 2.3.1 (server/WifiHold: no damage, held where they stand, the wielder's Energy drained by 3 percent of the whole twice a second,
+    the shared ladder between players).
+43. The Buster Call (2026-12-28): "should not be able to like hold right click. It should just be like a tap with the item"; the shells appear "to be only around the player"; "the cannonballs should have a lot more
+    radius on the explosion, like a lot more, and deal way more damage than what they do". OPEN, in 2.3.2: one tap calls it (buster/GoldenDenDenItem, BusterRules.PRESS), the shells fall over the whole
+    stretch of island and not only within 66 blocks of a person (BusterRules.WIDE), a far wider and harder burst. No shell breaks a block, as before.
+44. The creative tabs (2026-12-28): "The valuables and like rare trinkets and all, why are they in the food category? Create another one called like Hex Jewels or just put them in the Hex Fleet. [...] Maybe join X
+    armor and X weapons and make the icon switch between the two. Maybe like swords and weapons first, like all the armors then afterwards. [...] and like a separate one for the jewels and the like rare stuff and
+    the money". OPEN, in 2.3.2: one tab of weapons, then armour, its icon turning between the two; one of jewels, finds, trinkets and money; the food tab food alone.

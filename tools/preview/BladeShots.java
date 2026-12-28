@@ -21,7 +21,9 @@ import javax.imageio.ImageIO;
 
 /**
  * The blades in the hand and at the hip ({@link MoveScene}), their meshes, their light and their clips the game's own: {@code BladeShots SCENE …},
- * SCENE one of rack:KEY,KEY…[:ACROSS] (blades side by side in the air, bared, turning; with ACROSS in as many columns, still), clip:NAME:KEY:VIEW (one plays a clip, VIEW three, side, front, back or near).
+ * SCENE one of rack:KEY,KEY…[:ACROSS] (blades side by side in the air, bared, turning; with ACROSS in as many columns, still), clip:NAME:KEY:VIEW (one plays a clip, ticks in tenths with a T
+ * after the clip's name), string:GROUND|MOVING|AIR|FLURRY|IAI|REST:KEY:VIEW (the cuts of a string one out of the other as they are pressed, the
+ * right click, or a blade drawn, left to rest and sheathed), VIEW three, side, front, back or near).
  */
 public final class BladeShots extends MoveScene {
     public static void main(String[] args) throws Exception {
@@ -55,7 +57,7 @@ public final class BladeShots extends MoveScene {
     }
 
     /** Where the fist's centre grips the handle (client/sword/KatanaRenderer.GRIP), and a model pixel in blocks. */
-    static final double GRIP = -2.4;
+    static final double GRIP = -2.4 - (System.getenv("SLIDE") == null ? 0.0 : Double.parseDouble(System.getenv("SLIDE")));
 
     static double px(Katana katana) {
         return katana.size() / 16.0;
@@ -186,16 +188,135 @@ public final class BladeShots extends MoveScene {
             this.look(0.0, 3.0, still ? 7.6 * rows * 0.5 : 0.3 + 1.32 * rows, 0.0, 3.0, 0.0, still ? 12.0 : 34.0);
             return;
         }
-        this.clip = this.say[1];
-        this.tick = t;
         this.katana = Katana.byKey(this.say[2]);
+        this.now = t;
+        if (this.say[0].equals("string")) {
+            this.string();
+        } else {
+            this.now = this.say[1].endsWith("T") ? t / 10.0 : t;
+            String name = this.say[1].endsWith("T") ? this.say[1].substring(0, this.say[1].length() - 1) : this.say[1];
+            this.beats.add(new Beat(name, of(name), 0.0));
+        }
+        this.clip = this.beats.get(0).clip;
+        this.tick = this.now;
         switch (this.say[3]) {
             case "side" -> this.look(-3.7, 1.5, 0.4, 0.0, 1.0, 0.4, 44.0);
             case "front" -> this.look(0.6, 1.5, 4.2, 0.0, 1.0, 0.0, 44.0);
+            case "wide" -> this.look(-2.9, 1.9, 4.3, -0.1, 1.15, 0.4, 50.0);
+            case "play" -> this.look(0.0, 3.2, -4.2, 0.0, 1.2, 4.0, 70.0);
             case "back" -> this.look(-0.5, 1.9, -3.6, 0.0, 1.1, 1.0, 50.0);
+            case "grip" -> this.look(-1.55, 1.25, 1.25, -0.42, 0.86, 0.36, 24.0);
             case "near" -> this.look(-1.5, 1.45, 1.7, -0.3, 1.1, 0.5, 44.0);
             default -> this.look(-2.6, 1.7, 3.1, 0.0, 1.0, 0.3, 44.0);
         }
+    }
+
+    /** One clip of what is played: its name, its number (sword/SwordAnims), since when. */
+    private record Beat(String clip, int anim, double from) {
+    }
+
+    private final java.util.List<Beat> beats = new java.util.ArrayList<>();
+    private double now;
+
+    /** The number of clip {@code name}, or none. */
+    private static int of(String name) {
+        for (com.hexhaki.piece.sword.SwordMove move : com.hexhaki.piece.sword.SwordMove.values()) {
+            if (name.equals(move.animation()) || name.equals(move.animation() + "_saber")) {
+                return com.hexhaki.piece.sword.SwordAnims.of(move);
+            }
+        }
+        for (int anim : new int[] {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, com.hexhaki.piece.sword.SwordAnims.FLURRY, com.hexhaki.piece.sword.SwordAnims.FLURRY_END}) {
+            String is = com.hexhaki.piece.sword.SwordAnims.name(anim);
+            if (name.equals(is) || name.equals(is + "_saber")) {
+                return anim;
+            }
+        }
+        return com.hexhaki.piece.sword.SwordAnims.NONE;
+    }
+
+    private double add(int anim, double from) {
+        this.beats.add(new Beat(com.hexhaki.piece.sword.SwordAnims.name(anim, this.katana), anim, from));
+        return from;
+    }
+
+    /** The clips of a string, each since the tick the server would begin it. */
+    private void string() {
+        String of = this.say[1];
+        int guard = com.hexhaki.piece.sword.SwordAnims.GUARD;
+        double t = 0.0;
+        switch (of) {
+            case "FLURRY" -> {
+                this.add(guard, -40.0);
+                t = this.add(com.hexhaki.piece.sword.SwordAnims.FLURRY, 6.0) + 28.0;
+                t = this.add(com.hexhaki.piece.sword.SwordAnims.FLURRY_END, t) + 13.0;
+            }
+            case "IAI" -> {
+                t = this.add(com.hexhaki.piece.sword.SwordAnims.IAI, 0.0) + 26.0;
+                t = this.add(com.hexhaki.piece.sword.SwordAnims.QUICK_DRAW, t) + 13.0;
+                this.add(com.hexhaki.piece.sword.SwordAnims.SHEATHE, t);
+                return;
+            }
+            case "REST" -> {
+                t = this.add(com.hexhaki.piece.sword.SwordAnims.DRAW, 0.0) + 28.0;
+                this.beats.add(new Beat(com.hexhaki.piece.sword.SwordAnims.idle(this.katana), guard, t));
+                this.add(com.hexhaki.piece.sword.SwordAnims.SHEATHE, t + 108.0);
+                return;
+            }
+            default -> {
+                this.add(guard, -40.0);
+                t = 6.0;
+                for (com.hexhaki.piece.sword.SwordMove move : com.hexhaki.piece.sword.SwordCombo.string(com.hexhaki.piece.sword.SwordMove.Branch.valueOf(of))) {
+                    this.add(com.hexhaki.piece.sword.SwordAnims.of(move), t);
+                    t += move == com.hexhaki.piece.sword.SwordMove.MAKKO || move == com.hexhaki.piece.sword.SwordMove.PLUNGE ? move.duration() : move.cancel();
+                }
+                Beat last = this.beats.get(this.beats.size() - 1);
+                t = last.from + com.hexhaki.piece.sword.SwordAnims.duration(last.anim);
+            }
+        }
+        this.beats.add(new Beat(com.hexhaki.piece.sword.SwordAnims.idle(this.katana), guard, t));
+    }
+
+    /** The beat playing at {@link #now}. */
+    private int playing() {
+        int at = 0;
+        for (int i = 0; i < this.beats.size(); i++) {
+            if (this.beats.get(i).from <= this.now) {
+                at = i;
+            }
+        }
+        return at;
+    }
+
+    private double into(Beat beat) {
+        double t = this.now - beat.from;
+        return beat.anim == com.hexhaki.piece.sword.SwordAnims.NONE ? t : com.hexhaki.piece.sword.SwordAnims.frame(beat.anim, (float) t);
+    }
+
+    /** The pose as the game has it: the clip playing, the one before it fading out under it for two ticks (three into the guard). */
+    @Override
+    float[][] pose(String clip, double tick) throws java.io.IOException {
+        int i = this.playing();
+        Beat is = this.beats.get(i);
+        float[][] pose = super.pose(is.clip, this.idles(is) ? (this.now - is.from) % 100.0 : this.into(is));
+        double fade = is.anim == com.hexhaki.piece.sword.SwordAnims.GUARD ? 3.0 : 2.0;
+        double u = (this.now - is.from) / fade;
+        if (i > 0 && u < 1.0) {
+            float[][] was = super.pose(this.beats.get(i - 1).clip, this.into(this.beats.get(i - 1)));
+            double e = u < 0.5 ? 2.0 * u * u : 1.0 - Math.pow(-2.0 * u + 2.0, 2.0) / 2.0;
+            for (int p = 0; p < pose.length; p++) {
+                for (int c = 0; c < pose[p].length; c++) {
+                    pose[p][c] = (float) (was[p][c] + (pose[p][c] - was[p][c]) * e);
+                }
+            }
+        }
+        if (this.katana.category() != Katana.Category.MACE && this.katana.category() != Katana.Category.NAGINATA) {
+            pose[1][4] += pose[0][4]; // the head keeps looking ahead (client/sword/SteadyHead)
+        }
+        return pose;
+    }
+
+    private boolean idles(Beat beat) {
+        return beat.clip.startsWith("sword_idle");
     }
 
     /** How many blades of a rack hang side by side. */
@@ -224,7 +345,33 @@ public final class BladeShots extends MoveScene {
             }
             return;
         }
+        if (this.katana.carry() == Katana.Carry.BACK) {
+            this.blade(to, hand(this.user, this.katana), this.katana, false, 1.0, 0.0, t); // (no sheath: worn bare on the back)
+            return;
+        }
         this.blade(to, saya(this.user, this.katana), this.katana, true, 0.0, 0.0, t);
-        this.blade(to, hand(this.user, this.katana), this.katana, false, 1.0, 0.0, t);
+        Beat is = this.beats.get(this.playing());
+        double into = this.into(is);
+        float[] noto = com.hexhaki.piece.sword.BladePaths.notoOut(is.clip);
+        boolean drawn = com.hexhaki.piece.sword.SwordAnims.drawn(is.anim, (float) into, this.katana);
+        Double out = noto == null || !drawn && into < noto[0] ? null : along(noto, into);
+        if (!drawn && out == null) {
+            this.blade(to, saya(this.user, this.katana), this.katana, false, 0.0, 0.0, t);
+        } else if (out != null && (drawn || out > 0.0)) {
+            this.blade(to, slid(saya(this.user, this.katana), this.katana, out), this.katana, false, 1.0, 0.0, t);
+        } else {
+            this.blade(to, drawn ? hand(this.user, this.katana) : saya(this.user, this.katana), this.katana, false, drawn ? 1.0 : 0.0, 0.0, t);
+        }
+    }
+
+    /** How far out of the saya the blade is at {@code t} (its beats: tick, model px), null when it is not on that line. */
+    private static Double along(float[] noto, double t) {
+        for (int i = 0; i + 3 < noto.length; i += 2) {
+            if (t >= noto[i] && t <= noto[i + 2]) {
+                double u = (t - noto[i]) / Math.max(1.0E-6, noto[i + 2] - noto[i]);
+                return noto[i + 1] + (noto[i + 3] - noto[i + 1]) * u;
+            }
+        }
+        return null;
     }
 }

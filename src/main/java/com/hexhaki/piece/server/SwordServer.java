@@ -77,13 +77,14 @@ import net.minecraftforge.fml.common.Mod;
  *       is while it is still in the hand, and needs the whole draw once it is home. Drawing never touches the inventory.</li>
  *   <li><b>Cuts</b>: one press, one cut; one press kept from {@link SwordCombo#BUFFER} ticks before the cut's cancel tick, never more.
  *       A cut hurts only inside its windows, along the blade's path swept from tick to tick ({@link BladePaths}, the clients' own
- *       keyframes) in four steps a tick and lengthened by {@link SwordRules#EXTEND}, each body once per window.</li>
+ *       keyframes) in four steps a tick and lengthened by {@link SwordRules#extend}, each body once per window.</li>
  *   <li><b>The charge</b> (the right button held): from the server's own clock, clamped to {@link PieceConfig#CHARGE_MAX}; never
  *       released by itself; one release per charge. Without Armament Haki the release is a heavy cut with a longer reach; with it, the
  *       Haki slash ({@link HakiSlashes}), its size, reach, damage and Haki cost by the charge, in the player's Ryou colour.</li>
+ *   <li><b>A katana's right click</b> is the iai ({@link #iaiHold}); <b>a saber's</b> the flurry ({@link #flurry}).</li>
  *   <li><b>The quick draw</b> (Ctrl + M1): five blocks down the line in four ticks, everything along it cut once.</li>
  *   <li>Anything that makes a sword fight impossible (death, the katana gone, another style, combat mode off, an item in the hand or in
- *       use, swimming, climbing, riding) drops every action at once and the katana is back in its saya.</li>
+ *       use, swimming, climbing, riding) drops every action at once and the blade goes back in its saya ({@link #legend}).</li>
  * </ul>
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
@@ -95,7 +96,7 @@ public final class SwordServer {
     static final double QUICK_DISTANCE = 5.0;
     static final float QUICK_DAMAGE = 9.0F;
     /**
-     * 4.8.8: every katana's and saber's right click is the iai, a bigger and longer quick draw: held longer, it carries further, the
+     * 4.8.8: every katana's right click is the iai, a bigger and longer quick draw: held longer, it carries further, the
      * damage lands as the blade is sheathed again, and the body stays still until it is home (the great swipe that cuts in half is
      * Yoru's alone). Held, a
      * stance on the spot (sword_iai: the hand on the hilt, the guard pushed out of the saya; sword_iai_drawn with the blade out);
@@ -177,10 +178,16 @@ public final class SwordServer {
         int sentKatana = -2;
         int sentAnim = -1;
         long sentStart;
-        /** 2.2.7: a legendary blade being put away as combat mode went off (its sheathe plays to the end out of combat). */
+        /** A blade being put away as its wielder left the fight (its sheathe plays to the end). */
         boolean stowing;
         /** 2.2.9: what has been heard of what the sword is doing (SwordSounds). */
         final SwordSounds.Cursor heard = new SwordSounds.Cursor();
+        /** The saber's flurry: since when its slashes run (-1 none), whether it was let go, since when its last cut runs (-1 not yet). */
+        long flurryStart = -1;
+        boolean flurryLet;
+        long flurryEnd = -1;
+        long flurryReady;
+        final Set<Integer> flurryStruck = new HashSet<>();
         /** 2.3.6: when its blow was met in a clash (the recoil plays from then; -1 none). */
         long clashStart = -1;
     }
@@ -263,6 +270,9 @@ public final class SwordServer {
             kind = firstKind;
         }
         boolean changed = chosen != state.swordId || kind != state.katana;
+        if (chosen != state.swordId && state.drawn && kind != Katana.NAPOLEON && state.katana != Katana.NAPOLEON) {
+            reset(state); // another blade taken up: it is in its own saya, whatever the one before was doing
+        }
         state.swordId = chosen;
         state.katana = kind;
         return changed;
@@ -312,13 +322,15 @@ public final class SwordServer {
     /** 5.3.2: whether {@code player}'s blade is mid-blow (a cut, a hold, a release, a quick draw): Napoleon is not put away then. */
     static boolean fighting(ServerPlayer player) {
         State state = STATES.get(player.m_20148_());
-        return state != null && (state.move != null || state.chargeStart >= 0 || state.releaseStart >= 0 || state.quickStart >= 0);
+        return state != null && (state.move != null || state.chargeStart >= 0 || state.releaseStart >= 0 || state.quickStart >= 0
+            || state.flurryStart >= 0);
     }
 
     /** Whether {@code player} is in a blade's move or holds a charge (the fruit waits: server/CombatActions). */
     static boolean committed(ServerPlayer player) {
         State state = STATES.get(player.m_20148_());
-        return state != null && (state.move != null || state.chargeStart >= 0 || state.releaseStart >= 0 || state.quickStart >= 0);
+        return state != null && (state.move != null || state.chargeStart >= 0 || state.releaseStart >= 0 || state.quickStart >= 0
+            || state.flurryStart >= 0);
     }
 
     static boolean ready(ServerPlayer player, State state) {
@@ -340,6 +352,9 @@ public final class SwordServer {
     static int anim(State state) {
         if (state.move != null) {
             return SwordAnims.of(state.move);
+        }
+        if (state.flurryStart >= 0) {
+            return state.flurryEnd >= 0 ? SwordAnims.FLURRY_END : SwordAnims.FLURRY;
         }
         if (state.quickStart >= 0) {
             return state.quickDrew ? SwordAnims.QUICK_DRAW : SwordAnims.QUICK_CUT;
@@ -368,6 +383,9 @@ public final class SwordServer {
     static long animStart(State state) {
         if (state.move != null) {
             return state.moveStart;
+        }
+        if (state.flurryStart >= 0) {
+            return state.flurryEnd >= 0 ? state.flurryEnd : state.flurryStart;
         }
         if (state.quickStart >= 0) {
             return state.quickStart;
@@ -417,6 +435,7 @@ public final class SwordServer {
         long now = now(player);
         if (action == C2SSword.CANCEL) {
             state.drawCharge = false;
+            state.flurryLet = true;
             if (state.chargeStart >= 0) {
                 state.chargeStart = -1;
                 state.iai = false;
@@ -570,7 +589,7 @@ public final class SwordServer {
     }
 
     static void press(ServerPlayer player, State state, long now) {
-        if (state.chargeStart >= 0 || state.releaseStart >= 0 || state.quickStart >= 0 || state.iaiPending) {
+        if (state.chargeStart >= 0 || state.releaseStart >= 0 || state.quickStart >= 0 || state.iaiPending || state.flurryStart >= 0) {
             return;
         }
         if (mace(state) && state.move == null && now < state.lastEnd + MACE_REST
@@ -628,11 +647,16 @@ public final class SwordServer {
     }
 
     static void charge(ServerPlayer player, State state, long now) {
-        if (state.chargeStart >= 0 || state.releaseStart >= 0 || state.quickStart >= 0 || state.move != null || state.iaiPending) {
+        if (state.chargeStart >= 0 || state.releaseStart >= 0 || state.quickStart >= 0 || state.move != null || state.iaiPending
+            || state.flurryStart >= 0) {
             return;
         }
         if (iai(state)) {
             iaiHold(player, state, now);
+            return;
+        }
+        if (flurries(state)) {
+            flurry(player, state, now);
             return;
         }
         if (drawFirst(state, now)) {
@@ -661,6 +685,7 @@ public final class SwordServer {
 
     static void release(ServerPlayer player, State state, long now) {
         state.drawCharge = false;
+        state.flurryLet = true; // (a flurry runs to the end of the slash it is in)
         if (state.chargeStart < 0) {
             return;
         }
@@ -715,11 +740,12 @@ public final class SwordServer {
     }
 
     static void quick(ServerPlayer player, State state, long now) {
-        if (state.chargeStart >= 0 || state.releaseStart >= 0 || state.quickStart >= 0 || state.move != null || state.iaiPending) {
+        if (state.chargeStart >= 0 || state.releaseStart >= 0 || state.quickStart >= 0 || state.move != null || state.iaiPending
+            || state.flurryStart >= 0) {
             return;
         }
-        if (state.katana != null && state.katana.legend() && (sheathed(state, now) || state.drawStart >= 0)) {
-            return; // 2.3.2: a legendary blade is never drawn mid-fight: the quick draw waits for its own draw to finish
+        if (state.katana != null && state.katana.stays() && (sheathed(state, now) || state.drawStart >= 0)) {
+            return; // a blade that stays out is never drawn mid-fight: the quick draw waits for its own draw to finish
         }
         if (now < state.quickReady && !OpMode.on(player)) {
             return;
@@ -741,15 +767,89 @@ public final class SwordServer {
         state.sheathingUntil = -1;
     }
 
-    // --- 4.8.8: the iai (the right click of every katana and saber) ---------------------------------------------------------------
+    // --- the flurry (the right click of every saber) ----------------------------------------------------------------------------------
 
-    /** Whether the right click of {@code state}'s blade is the iai: every katana and saber (Yoru keeps its slash, the mace its slam). */
-    static boolean iai(State state) {
-        if (state == null || state.katana == null) {
-            return false;
+    /** Whether the right click of {@code state}'s blade is the flurry: every saber. */
+    static boolean flurries(State state) {
+        return state != null && state.katana != null && state.katana.category() == Katana.Category.SABER;
+    }
+
+    /** The right button held: the slashes begin (from the scabbard, once the blade is out). */
+    static void flurry(ServerPlayer player, State state, long now) {
+        if (now < state.flurryReady && !OpMode.on(player)) {
+            return;
         }
-        Katana.Category category = state.katana.category();
-        return category == Katana.Category.KATANA || category == Katana.Category.SABER;
+        if (drawFirst(state, now)) {
+            state.drawCharge = true; // held through the draw: they begin the moment the blade is out
+            state.drawCut = false;
+            return;
+        }
+        state.flurryStart = now;
+        state.flurryLet = false;
+        state.flurryEnd = -1;
+        state.flurryStruck.clear();
+        state.drawn = true;
+        state.sheathingUntil = -1;
+    }
+
+    /**
+     * The flurry this tick: every {@link SwordRules#FLURRY_STEP} ticks a new slash, each cutting whoever its blade passes through once and
+     * holding nobody; let go (or held as long as it goes), the last cut, wide and harder, which another blow can meet. The legs are free.
+     */
+    static void tickFlurry(ServerPlayer player, State state, long now) {
+        float scale = edge(state) * PieceRules.masteryDamage(mastery(player));
+        double extend = SwordRules.extend(state.katana) + reach(state);
+        if (state.flurryEnd >= 0) {
+            int tick = (int) (now - state.flurryEnd);
+            if (tick >= SwordRules.FLURRY_END) {
+                state.flurryStart = -1;
+                state.flurryEnd = -1;
+                state.idleSince = now;
+                return;
+            }
+            if (tick >= SwordRules.FLURRY_END_FROM && tick <= SwordRules.FLURRY_END_TO) {
+                if (Clashes.landing(player, now, other -> FruitUtil.foe(player, other))) {
+                    return;
+                }
+                sweep(player, SwordAnims.name(SwordAnims.FLURRY_END, state.katana), tick, extend, state.flurryStruck, SwordRules.FLURRY_LAST * scale,
+                    Hit.Weight.HEAVY, 0.7, 0.15, 10, other -> FruitUtil.foe(player, other), StyleCombat.style(player));
+                if (tick == SwordRules.FLURRY_END_TO) {
+                    ConquerorAura.mixed(player, ahead(player, 1.6), 2.0, 4, -1.0); // POINT ONE: the Conqueror's lightning (visual only)
+                }
+            }
+            return;
+        }
+        int tick = (int) (now - state.flurryStart);
+        int slashing = tick - SwordRules.FLURRY_IN;
+        if (slashing > 0) {
+            int k = (slashing - 1) / SwordRules.FLURRY_STEP;
+            if ((slashing - 1) % SwordRules.FLURRY_STEP == 0) {
+                state.flurryStruck.clear();
+                if (k % 4 == 0) {
+                    ConquerorAura.mixed(player, ahead(player, 1.4), 1.3, 2, -1.0);
+                }
+            }
+            sweep(player, SwordAnims.name(SwordAnims.FLURRY, state.katana), (int) SwordAnims.frame(SwordAnims.FLURRY, tick), extend, state.flurryStruck,
+                SwordRules.FLURRY_DAMAGE * scale, Hit.Weight.LIGHT, 0.03, 0.0, 0, other -> FruitUtil.foe(player, other), StyleCombat.style(player));
+        }
+        if (slashing >= SwordRules.FLURRY_LEAST && slashing % SwordRules.FLURRY_STEP == 0 && (state.flurryLet || slashing >= SwordRules.FLURRY_MOST)) {
+            state.flurryEnd = now;
+            state.flurryStruck.clear();
+            state.flurryReady = OpMode.on(player) ? now
+                : now + Math.round(SwordRules.FLURRY_COOLDOWN * BladeServer.cooldown(player, state.katana));
+        }
+    }
+
+    /** The point {@code far} blocks ahead of {@code player}'s chest. */
+    static Vec3 ahead(ServerPlayer player, double far) {
+        return player.m_20182_().m_82520_(0.0, 1.1, 0.0).m_82549_(StyleCombat.facing(player).m_82490_(far));
+    }
+
+    // --- 4.8.8: the iai (the right click of every katana) ---------------------------------------------------------------------------
+
+    /** Whether the right click of {@code state}'s blade is the iai: every katana (a saber has its flurry, Yoru its slash, the mace its slam). */
+    static boolean iai(State state) {
+        return state != null && state.katana != null && state.katana.category() == Katana.Category.KATANA;
     }
 
     /** How far the iai's dash runs, {@code charge} (0 a tap, 1 held full) into the hold. */
@@ -765,7 +865,7 @@ public final class SwordServer {
     /** The right button held: the iai's stance, on the spot (from the saya, or with the blade out). */
     static void iaiHold(ServerPlayer player, State state, long now) {
         if (state.drawStart >= 0) {
-            state.drawCharge = true; // a blade being drawn (Gryphon's own draw, an M1's): the stance the moment it is out
+            state.drawCharge = true; // a blade being drawn (an M1's draw): the stance the moment it is out
             state.drawCut = false;
             return;
         }
@@ -837,8 +937,8 @@ public final class SwordServer {
             StyleCombat.push(player, new Vec3(way.f_82479_ * step, Math.min(player.m_20184_().f_82480_, 0.0), way.f_82481_ * step));
             player.f_19789_ = 0.0F;
             if (tick == 3) {
-                PieceNetwork.around(player, new S2CSwordFx(S2CSwordFx.QUICK, player.m_20185_(), player.m_20186_(), player.m_20189_(),
-                    way.f_82479_, state.iaiDistance, way.f_82481_, 0));
+                PieceNetwork.around(player, new S2CSwordFx(S2CSwordFx.RUSH, player.m_20185_(), player.m_20186_(), player.m_20189_(),
+                    way.f_82479_, state.iaiDistance, way.f_82481_, light(player, state.katana)));
                 // POINT ONE: with the Conqueror's Haki and Ryou on, its lightning off the body as it goes (visual only)
                 ConquerorAura.mixed(player, player.m_20182_().m_82520_(0.0, 1.0, 0.0), 2.2, 4, -1.0);
             }
@@ -880,7 +980,7 @@ public final class SwordServer {
         Vec3 runFrom = state.iaiFrom.m_82520_(0.0, 1.0, 0.0);
         ShipStrikes.line(player, runFrom, runFrom.m_82549_(way.m_82490_(state.iaiDistance)), 1.7 + reach(state), damage);
         int landed = 0;
-        for (int id : state.iaiMarked) {
+        for (int id : new ArrayList<>(state.iaiMarked)) { // (a death may drop the iai itself: over a copy)
             if (!(level.m_6815_(id) instanceof LivingEntity other) || !other.m_6084_() || other.m_20280_(player) > IAI_LEASH * IAI_LEASH) {
                 continue;
             }
@@ -895,9 +995,6 @@ public final class SwordServer {
             }
         }
         state.iaiMarked.clear();
-        // the line that was run flashes again as it cuts
-        PieceNetwork.around(player, new S2CSwordFx(S2CSwordFx.QUICK, state.iaiFrom.f_82479_, state.iaiFrom.f_82480_, state.iaiFrom.f_82481_,
-            way.f_82479_, state.iaiDistance, way.f_82481_, 1));
         if (landed > 0) {
             PieceSounds.play(player, SwordSounds.of(SwordSounds.SHING, state.katana), 1.0F, SwordSounds.pitch(state.katana) * 0.9F);
         }
@@ -925,10 +1022,10 @@ public final class SwordServer {
     }
 
     /**
-     * 2.2.7: a legendary blade (Yoru, Gryphon) stays out while it fights and goes back only when the fight is over: it is drawn (its
-     * full draw) the moment its wielder is ready
-     * (4.2.2: the blade selected in the hotbar), is never sheathed for being idle, and goes back (its full sheathe) when it is put away
-     * (another slot), the fruit takes the keys or the fight is otherwise over.
+     * The blade put away as the fight ends: whatever is in the hand goes back where it is worn (its full sheathe) when its wielder is no
+     * longer ready (another slot, the fruit's keys), and stays in the hand if they are again before it is home. A blade that stays out
+     * ({@link Katana#stays}: worn on the back) is besides drawn, its full draw, the moment its wielder is ready, and never sheathed for
+     * being idle.
      */
     static void legend(ServerPlayer player, State state, long now) {
         if (state.katana == Katana.NAPOLEON) {
@@ -945,6 +1042,7 @@ public final class SwordServer {
         if (ready(player, state)) {
             if (state.stowing) {
                 state.stowing = false;
+                state.idleSince = now;
                 if (state.sheathingUntil >= 0 && !sheathed(state, now)) {
                     state.sheathingUntil = -1; // back in the fight before it was put away: it stays in the hand
                 } else if (state.sheathingUntil >= 0) {
@@ -952,12 +1050,17 @@ public final class SwordServer {
                     state.drawn = false;
                 }
             }
-            if (!state.drawn && state.drawStart < 0) {
+            if (state.katana.stays() && !state.drawn && state.drawStart < 0) {
                 drawFirst(state, now);
             }
             return;
         }
         if (state.drawn && !state.stowing && player.m_6084_()) {
+            if (sheathed(state, now) || state.drawStart >= 0 && !SwordAnims.drawn(SwordAnims.DRAW, now - state.drawStart, state.katana)) {
+                reset(state); // still in its saya, or home again already
+                return;
+            }
+            boolean going = state.sheathingUntil >= 0; // on its way home: it goes on from there
             // out of the fight: everything dropped, the blade put back where it is worn, slowly
             state.drawStart = -1;
             state.drawCut = false;
@@ -967,9 +1070,11 @@ public final class SwordServer {
             state.chargeStart = -1;
             state.releaseStart = -1;
             state.quickStart = -1;
+            state.flurryStart = -1;
+            state.flurryEnd = -1;
             dropIai(state);
             state.stowing = true;
-            state.sheathingUntil = now + SwordRules.sheatheTicks(state.katana);
+            state.sheathingUntil = going ? state.sheathingUntil : now + SwordRules.sheatheTicks(state.katana);
         }
     }
 
@@ -984,6 +1089,8 @@ public final class SwordServer {
         state.chargeStart = -1;
         state.releaseStart = -1;
         state.quickStart = -1;
+        state.flurryStart = -1;
+        state.flurryEnd = -1;
         dropIai(state);
         state.sheathingUntil = -1;
         state.drawn = false;
@@ -1048,17 +1155,17 @@ public final class SwordServer {
     }
 
     static void tick(ServerPlayer player, State state, long now) {
-        if (state.katana != null && state.katana.legend()) {
+        if (state.katana != null) {
             legend(player, state, now);
         }
         boolean busy = state.drawn || state.drawStart >= 0 || state.move != null || state.chargeStart >= 0 || state.releaseStart >= 0
-            || state.quickStart >= 0;
+            || state.quickStart >= 0 || state.flurryStart >= 0;
         if (!busy) {
             return;
         }
         if (!ready(player, state)) {
             if (state.stowing && state.katana != null && player.m_6084_() && now < state.sheathingUntil) {
-                return; // 2.2.7: a legendary blade going back where it is worn, out of the fight
+                return; // the blade going back where it is worn, out of the fight
             }
             reset(state);
             return;
@@ -1069,6 +1176,9 @@ public final class SwordServer {
         }
         if (state.move != null) {
             tickMove(player, state, now);
+        }
+        if (state.flurryStart >= 0) {
+            tickFlurry(player, state, now);
         }
         if (state.releaseStart >= 0) {
             tickRelease(player, state, now);
@@ -1110,8 +1220,8 @@ public final class SwordServer {
             }
         }
         boolean acting = state.drawStart >= 0 || state.move != null || state.chargeStart >= 0 || state.releaseStart >= 0
-            || state.quickStart >= 0;
-        if (state.drawn && !acting && state.sheathingUntil < 0 && !state.katana.legend()
+            || state.quickStart >= 0 || state.flurryStart >= 0;
+        if (state.drawn && !acting && state.sheathingUntil < 0 && !state.katana.stays()
             && now - state.idleSince >= Math.round(PieceConfig.get(PieceConfig.SHEATHE_DELAY, SwordRules.SHEATHE_DELAY))) {
             state.sheathingUntil = now + SwordRules.sheatheTicks(state.katana);
         }
@@ -1146,7 +1256,7 @@ public final class SwordServer {
             SwordMove.Cut cut = cuts[i];
             if (tick >= cut.from() && tick <= cut.to()) {
                 float damage = cut.damage() * heft(state) * edge(state) * PieceRules.masteryDamage(mastery(player));
-                int landed = sweep(player, SwordAnims.name(SwordAnims.of(move), state.katana), tick, SwordRules.EXTEND + reach(state), state.struck.get(i), damage, cut.weight(), cut.back(),
+                int landed = sweep(player, SwordAnims.name(SwordAnims.of(move), state.katana), tick, SwordRules.extend(state.katana) + reach(state), state.struck.get(i), damage, cut.weight(), cut.back(),
                     cut.up(), cut.stun(), other -> FruitUtil.foe(player, other), StyleCombat.plain(player));
             }
         }
@@ -1238,8 +1348,9 @@ public final class SwordServer {
             StyleCombat.push(player, new Vec3(look.f_82479_ * step, Math.min(player.m_20184_().f_82480_, 0.0), look.f_82481_ * step));
             player.f_19789_ = 0.0F;
             if (tick == 3) {
-                PieceNetwork.around(player, new S2CSwordFx(S2CSwordFx.QUICK, player.m_20185_(), player.m_20186_(), player.m_20189_(),
-                    look.f_82479_, 0.0, look.f_82481_, 0));
+                boolean lit = sparks(state.katana);
+                PieceNetwork.around(player, new S2CSwordFx(lit ? S2CSwordFx.RUSH : S2CSwordFx.QUICK, player.m_20185_(), player.m_20186_(),
+                    player.m_20189_(), look.f_82479_, lit ? QUICK_DISTANCE : 0.0, look.f_82481_, lit ? light(player, state.katana) : 0));
             }
         } else if (tick == 7) {
             StyleCombat.push(player, new Vec3(look.f_82479_ * 0.1, player.m_20184_().f_82480_, look.f_82481_ * 0.1));
@@ -1269,7 +1380,7 @@ public final class SwordServer {
         float scale = edge(state) * PieceRules.masteryDamage(mastery(player));
         boolean armed = StyleServer.armed(player);
         int ryou = StyleServer.ryou(player);
-        double extend = SwordRules.EXTEND + reach(state);
+        double extend = SwordRules.extend(state.katana) + reach(state);
         if (state.move != null) {
             SwordMove move = state.move;
             int tick = moveTick(state, now);
@@ -1282,6 +1393,16 @@ public final class SwordServer {
                 window = new ClashBlows.Window(window.began() * k, window.lands() * k, window.reach(), window.hit(), window.kind(), window.shot());
             }
             return window == null ? null : window.at(state.moveStart, window.hit() * scale * heft(state), armed, ryou);
+        }
+        if (state.flurryStart >= 0) {
+            // its last cut is a blow another can meet; the small slashes before it are too light to stop one
+            if (state.flurryEnd < 0) {
+                return null;
+            }
+            double reach = ClashBlows.bladeReach(SwordAnims.name(SwordAnims.FLURRY_END, state.katana), SwordRules.FLURRY_END_FROM - 1,
+                SwordRules.FLURRY_END_TO, extend, 2.6) + BODY_EDGE;
+            ClashBlows.Window window = ClashBlows.last((int) (now - state.flurryEnd), reach, SwordRules.FLURRY_LAST * scale);
+            return window == null ? null : window.at(state.flurryEnd, window.hit(), armed, ryou);
         }
         if (state.releaseStart >= 0 && !state.releaseHaki) {
             double cut = SwordRules.lerp(PieceConfig.get(PieceConfig.CUT_REACH_MIN, SwordRules.CUT_REACH_MIN),
@@ -1309,7 +1430,7 @@ public final class SwordServer {
      */
     static void clashed(ServerPlayer player, long now, boolean recoil) {
         State state = STATES.get(player.m_20148_());
-        if (state == null || state.move == null && state.releaseStart < 0 && state.quickStart < 0) {
+        if (state == null || state.move == null && state.releaseStart < 0 && state.quickStart < 0 && state.flurryStart < 0) {
             return;
         }
         if (state.move != null) {
@@ -1320,6 +1441,8 @@ public final class SwordServer {
         state.bufferedAt = -1;
         state.releaseStart = -1;
         state.quickStart = -1;
+        state.flurryStart = -1;
+        state.flurryEnd = -1;
         dropIai(state);
         state.idleSince = now;
         state.clashStart = recoil ? now : -1;
@@ -1711,6 +1834,17 @@ public final class SwordServer {
         PieceSounds.play(player, SwordSounds.of(SwordSounds.SLASH, state.katana), (float) (0.8 + 0.5 * charge), SwordSounds.pitch(state.katana));
     }
 
+    /** Whether {@code katana}'s cuts throw its own sparks where they land (sword/BladeSparks): a katana's, a saber's and Yoru's. */
+    static boolean sparks(Katana katana) {
+        return katana != null && (katana.category() == Katana.Category.KATANA || katana.category() == Katana.Category.SABER || katana == Katana.YORU);
+    }
+
+    /** The colour of the sparks {@code user}'s blade throws: the blade's own, or, with Armament Haki and Ryou up, the colour of the player's will. */
+    static int light(LivingEntity user, Katana katana) {
+        int haki = user instanceof ServerPlayer player && HakiData.flag(player, "armamentOn") && HakiData.flag(player, "acocOn") ? RyouServer.color(player) : 0;
+        return com.hexhaki.piece.sword.BladeSparks.look(katana, haki).body() | 0xFF000000;
+    }
+
     /** One cut lands on {@code target}: hurt, thrown through the original's impact, stunned, seen (a glint and sparks where it hit). */
     static boolean strike(LivingEntity user, LivingEntity target, float damage, Hit.Weight weight, Vec3 launch, int stun, DamageSource source,
                           Vec3 at, Vec3 dir) {
@@ -1767,8 +1901,10 @@ public final class SwordServer {
         }
         if (maceState == null || maceState.katana != Katana.NAPOLEON) {
             // 5.3.7: Napoleon's hits are the game's own: the one struck just takes the damage
-            PieceNetwork.around(target, new S2CSwordFx(S2CSwordFx.HIT, at.f_82479_, at.f_82480_, at.f_82481_, dir.f_82479_, weight.ordinal(),
-                dir.f_82481_, tint));
+            Katana with = maceState != null ? maceState.katana : Wounds.held(user);
+            boolean lit = sparks(with);
+            PieceNetwork.around(target, new S2CSwordFx(lit ? S2CSwordFx.CUT : S2CSwordFx.HIT, at.f_82479_, at.f_82480_, at.f_82481_, dir.f_82479_,
+                weight.ordinal(), dir.f_82481_, tint != 0 || !lit ? tint : light(user, with)));
         }
         // a blade's cut landing (6.0.5: the blades' own, SwordSounds.CUT), or a mace's blow (the recorded one, OwnerSounds)
         boolean heavy = weight.ordinal() >= Hit.Weight.HEAVY.ordinal();

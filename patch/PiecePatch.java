@@ -265,6 +265,7 @@ public final class PiecePatch implements Opcodes {
     static final String CONQUEROR = "com/hexhaki/piece/server/ConquerorRelease";
     /** 3.5.9: the Conqueror's quick abilities (the Haki Grip and the Galaxy Fist gone, WiFi Haki a Swordsman's): server/HakiQuick. */
     static final String QUICK = "com/hexhaki/piece/server/HakiQuick";
+    static final String WIFI_HOLD = "com/hexhaki/piece/server/WifiHold";
     static final String PLAYER_VOID = "(Lnet/minecraft/server/level/ServerPlayer;)V";
     /** 3.5.9: every power off or on (R held): server/Powers. */
     static final String POWERS = "com/hexhaki/piece/server/Powers";
@@ -365,6 +366,9 @@ public final class PiecePatch implements Opcodes {
             QUICK, "mouth", 1},
         {CONTROLLER, "sendWifiHakiArc", CONTROLLER, "wifiHakiHandPoint", "(Lnet/minecraft/server/level/ServerPlayer;)Lnet/minecraft/world/phys/Vec3;",
             QUICK, "mouth", 1},
+        // WiFi Haki holds its target and never hurts it (server/WifiHold): whom it may take
+        {CONTROLLER, "sovereignStrike", CONTROLLER, "nearestOnSegment", "(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/phys/Vec3;"
+            + "Lnet/minecraft/world/phys/Vec3;D)Lnet/minecraft/world/entity/LivingEntity;", WIFI_HOLD, "choose", 1},
         // 3.6.5 (the owner: "I also found traces of the old Haki in the wifi haki, it should use our latest one"): WiFi Haki's strike
         // drawn by HexPiece on the one 3D Haki lightning, never the original's flat beams (its wifiHakiArc)
         {VFX, "acceptWifiHaki", VFX, "acceptWifiHaki0", "(Lcom/hexhaki/network/msg/S2CWifiHaki;)V", "com/hexhaki/piece/client/haki/WifiBolts",
@@ -496,6 +500,10 @@ public final class PiecePatch implements Opcodes {
             "com/hexhaki/piece/client/haki/FutureSight", "active", 1},
         {CONTROLLER, "applyConqueror", "net/minecraft/world/entity/LivingEntity", "m_6469_", "(Lnet/minecraft/world/damagesource/DamageSource;F)Z",
             CONQUEROR, "hurt", 3},
+        // WiFi Haki's hold (server/WifiHold): the body stopped each tick; its pulses take the wielder's Energy and hurt nobody
+        {CONTROLLER, "tickWifiHaki", "net/minecraft/world/entity/LivingEntity", "m_20256_", "(Lnet/minecraft/world/phys/Vec3;)V", WIFI_HOLD, "hold", 1},
+        {CONTROLLER, "wifiHakiDamagePulse", "net/minecraft/world/entity/LivingEntity", "m_6469_", "(Lnet/minecraft/world/damagesource/DamageSource;F)Z",
+            WIFI_HOLD, "pulse", 1},
         // 2.5.3 (the owner: "sometimes the player's skin vanishes when starting a world"): Gear 5's white skin reads the player's skin
         // back from its texture through HexPiece (HakiSkin.readBack), which throws when the readback is not a real skin (haki/SkinCheck),
         // so the original closes its copy and tries again later instead of drawing the player with an empty one
@@ -511,7 +519,7 @@ public final class PiecePatch implements Opcodes {
     };
     /** 2.1.3: methods widened to public (bodies untouched) so HexPiece can call the originals: class, names. */
     static final String[][] WIDENED = {{HAND, "renderArmAura", "renderFirstPerson"}, {COMMANDS, "reply", "root", "giveFruit", "setHasFruit"}, {IMPACT, "drawFlash"},
-        {CONTROLLER, "sovereignStrike", "releaseSovereignStrike", "wifiHakiHandPoint", "applyConqueror", "forceMaxConquerorStun",
+        {CONTROLLER, "sovereignStrike", "releaseSovereignStrike", "nearestOnSegment", "wifiHakiHandPoint", "applyConqueror", "forceMaxConquerorStun",
             "isConquerorCombatTarget", "scheduleAftershocks"}, {"com/hexhaki/devilfruit/gameplay/GearServerController", "endGearFive",
             "mechanicsCancel", "endGigante", "setCooldown", "punchDamage", "dawnPower", "award"},
         {"com/hexhaki/gameplay/HakiEvents", "catchAndReturnProjectile"}, {VFX, "armamentImpactWorld", "playAtWorld"}};

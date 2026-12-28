@@ -37,11 +37,8 @@ import net.minecraftforge.fml.common.Mod;
 import org.joml.Quaternionf;
 
 /**
- * 2.5.4 (the owner: "the sword first person, if the sword is holstered the hand should be resting on the holster too ... the first
- * persons are meant to reflect exactly what the player is doing") and 2.5.6 (the owner: "the pull out animation is horrid, if you can
- * even call it that, the pull out animation needs to be really gorgeous to look at, sheath and unsheath both", "I mean the first
- * person"): the local player's katana in first person, every moment but a swing (playerAnimator draws those: the arm and the blade
- * as the cut has them), from {@link DrawView} (the same frames tools/draw_preview.py renders):
+ * The local player's katana in first person, showing exactly what the player is doing, every moment but a swing (playerAnimator draws those:
+ * the arm and the blade as the cut has them), from {@link DrawView} (the same frames tools/draw_preview.py renders):
  * <ul>
  *   <li>sheathed at the hip: the handle and guard rising from the bottom left, the left hand resting on the end of the handle
  *       ({@link HolsterView}); standing ready, the thumb breaks the saya's seal now and then ({@link Koiguchi});</li>
@@ -49,7 +46,7 @@ import org.joml.Quaternionf;
  *       along the saya's curve as the saya is drawn back, the point leaving the mouth and the blade whipping across the view, settling
  *       into the hand;</li>
  *   <li>drawn between cuts: the blade up from the right hand, the right arm on its handle;</li>
- *   <li>2.6.1: the right click's charge: the blade drawn back over the right shoulder, trembling as it builds (from the saya, drawn
+ *   <li>the right click's charge: the blade drawn back over the right shoulder, trembling as it builds (from the saya, drawn
  *       straight up into it);</li>
  *   <li>the sheathing: the flick clean, the blade swung back and laid at the mouth, slid home slowly, the guard home, the hands back to
  *       rest;</li>
@@ -57,18 +54,14 @@ import org.joml.Quaternionf;
  *       back up the same way.</li>
  * </ul>
  * The arms are the game's own, through Forge's arm event as the game draws its own ({@link #arm}: the player's skin, Armament's
- * coat and Ryou's aura with them), the blade's steel black under Armament as in third person (2.6.1: running up it, never its handle
+ * coat and Ryou's aura with them), the blade's steel black under Armament as in third person (running up it, never its handle
  * or saya), everything swaying and bobbing
- * with the view and rising as the sword is taken up, as the game's hands do. Anything in the off hand keeps the left hand. 2.5.8: all
+ * with the view and rising as the sword is taken up, as the game's hands do. Anything in the off hand keeps the left hand. All
  * of it with the hand empty too (the active katana at the hip); sheathed with the hand empty, the game's own right arm stays.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class HolsterHand {
-    /**
-     * 2.6.3 (the owner: "the first person sometimes is putting the sheath on the katana", "haki on has no sheath animation"): until
-     * 2.6.2 one failure (with Haki on, the original's arm hook could throw) turned this off for the whole session, leaving the game's
-     * own item (the sword in its saya, no draw, no sheathing). Now a failure costs only its frame; after a few in a row, a second's rest.
-     */
+    /** A failure costs only its frame; after a few in a row, a second's rest. */
     private static int failures;
     private static long restUntil;
     /** 2.6.8 diagnostics: when to write the next line to latest.log. */
@@ -92,9 +85,8 @@ public final class HolsterHand {
         }
         try {
             int id = player.m_19879_();
-            // 2.5.8 (the owner: "First person is fucked, theres no unsheath animation"): a Swordsman fights with the hand EMPTY as
-            // well (the active katana anywhere in the inventory, worn at the hip: SwordServer.scan), and until now only a katana held
-            // as the item was drawn here: with the hand empty the game drew its bare arm through every draw, cut and sheathing
+            // A blade worn at the hip is drawn here with the hand empty too (the active katana anywhere in the inventory:
+            // SwordServer.scan).
             Katana katana = SwordClient.katana(id);
             if (katana == null || held != null && held != katana) {
                 return;
@@ -122,10 +114,9 @@ public final class HolsterHand {
             float push = 0.0F;
             boolean rest = false;
             if (anim == SwordAnims.CHARGE || anim == SwordAnims.CHARGE_DRAW) {
-                // 2.6.1 (the owner: "the swords man right click has no first person animation"): the charge, drawn back over the
-                // shoulder and trembling (from the saya: drawn straight up into it; Yoru: off its back into it); a legendary blade is
-                // always out, so its charge is the drawn one
-                boolean fromSaya = anim == SwordAnims.CHARGE_DRAW && (!katana.legend() || back);
+                // The charge, drawn back over the shoulder and trembling (from the saya: drawn straight up into it; Yoru: off its back
+                // into it); a blade that stays out has the drawn one.
+                boolean fromSaya = anim == SwordAnims.CHARGE_DRAW && (!katana.stays() || back);
                 if (!fromSaya) {
                     pose = DrawView.charge(katana, slim, ticks, equip, age);
                 } else if (back) {
@@ -201,8 +192,7 @@ public final class HolsterHand {
                 }
             }
             failures = 0;
-            // 2.6.8 diagnostics (the owner: "the problem is in the sheath animation + haki"): once a second, while the sword draws or
-            // sheathes with Haki on, what is drawn (for latest.log)
+            // For latest.log, once a second while the sword draws or sheathes with Haki on: what is drawn.
             long now = System.nanoTime();
             if ((anim == SwordAnims.DRAW || anim == SwordAnims.SHEATHE) && SwordLayer.blackened(player) && now >= nextNote) {
                 nextNote = now + 1_000_000_000L;
@@ -213,7 +203,7 @@ public final class HolsterHand {
             }
         } catch (RuntimeException | LinkageError failure) {
             failures++;
-            // (2.6.9: no logging here: on the owner's setup logging an error from the render thread itself failed)
+            // (no logging here: an error logged from the render thread can fail itself)
             restUntil = System.nanoTime() + 10_000_000_000L; // 2.6.5: never strobing between this and the game's hand
         } finally {
             NapoleonDraw.reset();
@@ -225,9 +215,8 @@ public final class HolsterHand {
      * Haki coat, Ryou's aura and the fist's glow, a Gear arm with its own), the plain arm if no one took it.
      */
     public static void arm(PlayerRenderer renderer, PoseStack stack, MultiBufferSource buffers, int light, LocalPlayer player, boolean right) {
-        // 2.6.4 (the owner: "whenever haki is activated with a sword in hand in first person, it causes EXTREME lag, the blade animations
-        // flash in and out"): with Haki on, the arms are the game's own hand (the skin itself is blackened by HakiSkin), never the
-        // original's Armament arm hook, which failed here frame after frame
+        // With Haki on, the arms are the game's own hand (the skin itself is blackened by HakiSkin), never the original's Armament arm
+        // hook, which can fail frame after frame.
         if (com.hexhaki.piece.client.haki.HakiSkin.coated(player)) {
             if (right) {
                 renderer.m_117770_(stack, buffers, light, player);

@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "2.3.0"
+VERSION = "2.3.1"
 # What a release of this version is called after its number (its GitHub releases' titles; "" for none): "HexPiece 1.0.0 Experimental".
 STAGE = "Experimental"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
@@ -2561,7 +2561,8 @@ FACE_CLEAR_CLIPS = ("gear5_dawn_whip", "gear5_bounce", "gear5_jump", "gear5_land
 
 
 # 2.3.2: sword animations allowed a named problem the clearance check finds (none: every one must pass)
-SWORD_POSE_EXCEPTIONS = {}
+# the wheel carries the arm round a whole circle at the side, as a swimmer's: it passes behind the shoulder on its way
+SWORD_POSE_EXCEPTIONS = {"sword_aerial_wheel": ("right shoulder bent back",), "sword_aerial_wheel_saber": ("right shoulder bent back",)}
 
 
 def _clear(name):

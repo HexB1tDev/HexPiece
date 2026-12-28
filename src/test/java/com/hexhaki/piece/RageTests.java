@@ -227,7 +227,7 @@ public final class RageTests {
         Check.that(source("client/dragon/UoFx.java").contains("RageFx.accept(m)"), "the client is told");
         Check.that(source("client/dragon/DragonCamera.java").contains("RageFx.camera(entity, partial)"), "the camera is filmed");
         String lock = source("client/BodyLock.java");
-        Check.that(lock.contains("RageFx.holds()") && lock.contains("PhoenixFx.holds()") && lock.contains("return stunLeft > 0 || clash() || scene();")
+        Check.that(lock.contains("RageFx.holds()") && lock.contains("PhoenixFx.holds()") && lock.contains("return stunLeft > 0 || boundLeft > 0 || clash() || scene();")
             && lock.contains("boolean held = scene();"),
             "the keys are held through every scene");
         Check.that(source("server/Powers.java").contains("Rage.grieving(player)"), "no power answers");

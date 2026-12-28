@@ -116,7 +116,7 @@ public final class PieceNetwork {
      * 131 (2.2.1): the sea's small finds (S2CFind 127).
      * 132 (2.2.4): the jewels worn (S2CProfile.jewels), one more answer in a talk (SeaTalk.Choice.JEWELS), five gestures more.
      * 133 (2.2.6): the named treasure worn (S2CProfile.trove). */
-    private static final String PROTOCOL = "134";
+    private static final String PROTOCOL = "135";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;

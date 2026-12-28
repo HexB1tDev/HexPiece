@@ -13,8 +13,12 @@ package com.hexhaki.piece.client.sword;
 import com.hexhaki.piece.client.fx.Glow;
 import com.hexhaki.piece.client.fx.PieceFx;
 import com.hexhaki.piece.network.S2CSwordFx;
+import com.hexhaki.piece.dragon.FireMesh;
+import com.hexhaki.piece.sword.Katana;
+import com.hexhaki.piece.sword.BladeSparks;
 import com.hexhaki.piece.sword.SwordAnims;
 import com.hexhaki.piece.sword.SwordMove;
+import com.hexhaki.piece.sword.SwordRules;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayDeque;
@@ -24,6 +28,7 @@ import java.util.Map;
 import java.util.Random;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -39,16 +44,15 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /**
- * 2.1.4: what a sword fight looks like besides the blade: restrained blade trails that follow the actual blade and fade quickly, brief
- * edge glints and sharply timed impact effects; ordinary sword attacks give off no fire or unrelated elemental effects:
+ * What a sword fight looks like besides the blade (no fire nor any unrelated element). Nothing is drawn after a swung blade:
  * <ul>
- *   <li>the trail: while a cut's window is open, the blade as it is drawn this frame ({@link #record}, from the sword layer itself:
- *       the very blade on screen, first person included) is kept for {@link #TRAIL_LIFE} seconds and drawn as a thin ribbon from the
- *       middle of the blade to its point, pale steel, fading out as it ages;</li>
- *   <li>a cut that lands ({@link S2CSwordFx#HIT}): a glint on the edge, a short fan of sparks along the cut and a ring, timed on the
- *       server's hit tick;</li>
- *   <li>the charged cut's release and the quick draw: dust and a line of cut air.</li>
+ *   <li>a katana's or a saber's cut that lands ({@link S2CSwordFx#CUT}): sparks and a ring where it hit, in the blade's own colours, or
+ *       with Ryou up in the colour of the will ({@link BladeSparks});</li>
+ *   <li>the iai: air drawn in to the saya's mouth as it is held, the air burst where the dash starts ({@link S2CSwordFx#RUSH});</li>
+ *   <li>a mace's and a naginata's blow that lands: a glint and sparks ({@link S2CSwordFx#HIT}); the charged cut's release: dust and a
+ *       wave of cut air.</li>
  * </ul>
+ * Napoleon alone keeps the thin ribbon it was finished with ({@link #record}).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class SwordFx {
@@ -74,10 +78,113 @@ public final class SwordFx {
             case S2CSwordFx.HIT -> hit(at, dir, (int) message.dy(), message.color());
             case S2CSwordFx.RELEASE -> release(at, dir, message.dy());
             case S2CSwordFx.QUICK -> quick(at, dir, message.dy() > 0.0 ? message.dy() : 5.0, message.color() == 1);
+            case S2CSwordFx.CUT -> mark(new Mark(CUT, at, dir, (int) message.dy(), light(message.color()), born(), RANDOM.nextInt(1 << 20)));
+            case S2CSwordFx.RUSH -> mark(new Mark(RUSH, at, dir, 0, light(message.color()), born(), RANDOM.nextInt(1 << 20)));
             case S2CSwordFx.DUST -> com.hexhaki.piece.client.mochi.MochiFx.dust(at);
             default -> {
             }
         }
+    }
+
+    // --- what the katanas and the sabers throw ---------------------------------------------------------------------------------------
+
+    static final int CUT = 0;
+    static final int RUSH = 1;
+    /** One effect standing in the world: what, where, which way, how heavy a cut, its colours, since when. */
+    record Mark(int kind, Vec3 at, Vec3 dir, int weight, BladeSparks.Look look, double born, int seed) {
+        double life() {
+            return this.kind == CUT ? BladeSparks.landed(this.weight) : BladeSparks.BURST;
+        }
+    }
+
+    /** The most of them at once: the oldest goes first. */
+    static final int MOST_MARKS = 64;
+    static final double FAR = 64.0;
+    private static final ArrayDeque<Mark> MARKS = new ArrayDeque<>();
+
+    static void mark(Mark mark) {
+        while (MARKS.size() >= MOST_MARKS) {
+            MARKS.poll();
+        }
+        MARKS.add(mark);
+    }
+
+    static double born() {
+        Minecraft minecraft = Minecraft.m_91087_();
+        return minecraft.f_91073_ == null ? 0.0 : minecraft.f_91073_.m_46467_() + minecraft.m_91296_();
+    }
+
+    /** The colours a packet's colour stands for (0: plain steel's). */
+    static BladeSparks.Look light(int colour) {
+        return colour == 0 ? BladeSparks.look(null, 0) : BladeSparks.lit(colour);
+    }
+
+    private static final class Writer implements FireMesh.Sink {
+        VertexConsumer buffer;
+        Matrix4f matrix;
+
+        @Override
+        public void quad(double[] xyz, int[] argb) {
+            if (Glow.take(this.matrix, xyz, argb)) {
+                return; // kept for the one sorted effect pass
+            }
+            for (int k = 0; k < 4; k++) {
+                int c = argb[k];
+                this.buffer.m_252986_(this.matrix, (float) xyz[k * 3], (float) xyz[k * 3 + 1], (float) xyz[k * 3 + 2])
+                    .m_85950_(((c >>> 16) & 255) / 255.0F, ((c >>> 8) & 255) / 255.0F, (c & 255) / 255.0F, ((c >>> 24) & 255) / 255.0F).m_5752_();
+            }
+        }
+    }
+
+    private static final Writer SINK = new Writer();
+
+    static void drawSparks(PoseStack pose, Vec3 cam, float partial) {
+        ClientLevel level = Minecraft.m_91087_().f_91073_;
+        if (level == null) {
+            return;
+        }
+        MultiBufferSource.BufferSource buffers = Minecraft.m_91087_().m_91269_().m_110104_();
+        RenderType type = RenderType.m_269166_();
+        SINK.buffer = buffers.m_6299_(type);
+        SINK.matrix = pose.m_85850_().m_252922_();
+        FireMesh.quality = Math.max(0.35, PieceFx.density());
+        double now = level.m_46467_() + partial;
+        MARKS.removeIf(m -> now - m.born >= m.life() || now < m.born - 20.0);
+        for (Mark m : MARKS) {
+            double x = m.at.f_82479_ - cam.f_82479_;
+            double y = m.at.f_82480_ - cam.f_82480_;
+            double z = m.at.f_82481_ - cam.f_82481_;
+            double age = Math.max(0.0, now - m.born);
+            switch (m.kind) {
+                case CUT -> BladeSparks.landed(SINK, x, y, z, m.dir.f_82479_, m.dir.f_82481_, m.weight, age, m.look, m.seed);
+                default -> BladeSparks.burst(SINK, x, y, z, m.dir.f_82479_, m.dir.f_82481_, age, m.look, m.seed);
+            }
+        }
+        for (int id : SwordClient.seen()) {
+            int anim = SwordClient.anim(id);
+            if (anim != SwordAnims.IAI && anim != SwordAnims.IAI_DRAWN || !(level.m_6815_(id) instanceof AbstractClientPlayer player) || player.m_20145_()) {
+                continue;
+            }
+            Vec3 at = player.m_20318_(partial);
+            double x = at.f_82479_ - cam.f_82479_;
+            double y = at.f_82480_ - cam.f_82480_;
+            double z = at.f_82481_ - cam.f_82481_;
+            if (x * x + y * y + z * z > FAR * FAR) {
+                continue;
+            }
+            Katana katana = SwordClient.katana(id);
+            float ticks = SwordClient.ticks(player, partial);
+            double turned = player.f_20885_ - player.f_20886_;
+            double yaw = Math.toRadians(player.f_20886_ + partial * (turned - 360.0 * Math.round(turned / 360.0)));
+            double[] mouth = BladeSparks.mouth(SwordAnims.name(anim, katana), SwordAnims.frame(anim, ticks), anim == SwordAnims.IAI ? 0.0 : 0.55,
+                new BladeSparks.Stand(x, y, z, yaw));
+            if (mouth != null) {
+                int haki = HakiDraw.haki(player) == 2 ? HakiDraw.color(player, 2) : 0;
+                BladeSparks.gather(SINK, mouth[0], mouth[1], mouth[2], ticks, SwordRules.CHARGE_MAX, BladeSparks.look(katana, haki), id);
+            }
+        }
+        buffers.m_109912_(type);
+        SINK.buffer = null;
     }
 
     static double r(double spread) {
@@ -132,7 +239,7 @@ public final class SwordFx {
         }
     }
 
-    // --- trails -----------------------------------------------------------------------------------------------------------------
+    // --- Napoleon's ribbon -----------------------------------------------------------------------------------------------------------------
 
     /** Is a cut's window open {@code ticks} into {@code anim} (or about to: the trail leads the hit by a tick)? */
     static boolean cutting(int anim, float ticks) {
@@ -151,9 +258,9 @@ public final class SwordFx {
             || (anim == SwordAnims.QUICK_DRAW || anim == SwordAnims.QUICK_CUT) && ticks >= 3.0F && ticks <= 7.0F;
     }
 
-    /** From the sword layer, the blade drawn now: its middle and its point in the pose's frame (model px along the blade). */
+    /** From the sword layer, Napoleon drawn now: its middle and its point in the pose's frame (model px along the blade). */
     static void record(AbstractClientPlayer player, PoseStack pose, float ticks) {
-        if (!cutting(SwordClient.anim(player.m_19879_()), ticks)) {
+        if (SwordClient.katana(player.m_19879_()) != Katana.NAPOLEON || !cutting(SwordClient.anim(player.m_19879_()), ticks)) {
             return;
         }
         Matrix4f matrix = pose.m_85850_().m_252922_();
@@ -196,12 +303,17 @@ public final class SwordFx {
                 VIEW[i][1] = axis.y;
                 VIEW[i][2] = axis.z;
             }
-        } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES && !TRAILS.isEmpty()) {
+        } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
             try {
-                drawTrails(event.getPoseStack(), event.getCamera().m_90583_());
+                if (!TRAILS.isEmpty()) {
+                    drawTrails(event.getPoseStack(), event.getCamera().m_90583_());
+                }
+                if (!MARKS.isEmpty() || SwordClient.busy()) {
+                    drawSparks(event.getPoseStack(), event.getCamera().m_90583_(), event.getPartialTick());
+                }
             } catch (RuntimeException failure) {
                 com.hexhaki.piece.Guard.failed(failure, "SwordFx.stage");
-                TRAILS.clear();
+                clear();
             }
         }
     }
@@ -263,6 +375,11 @@ public final class SwordFx {
 
     @SubscribeEvent
     public static void loggedOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        clear();
+    }
+
+    private static void clear() {
         TRAILS.clear();
+        MARKS.clear();
     }
 }

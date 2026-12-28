@@ -61,15 +61,15 @@ public final class AbilitiesPage {
         List<Entry> entries = new ArrayList<>();
         entries.add(Entry.of("Blade: draw and cuts", keys.attack(), "a blade in the main hand",
             "Any katana, saber, Yoru or mace in the main hand: the first press draws it from its sheath, slowly, and every press after is"
-                + " the next cut of its string.", true, ""));
-        entries.add(Entry.of("Blade: charged cut or iai", keys.use() + " hold", "a blade in the main hand, let go to strike",
-            "Held, a blade gathers a charged cut; a katana or a saber answers with an iai instead, drawn and sheathed in one stroke. With"
-                + " Armament on, once the blade's own mastery reaches " + BladeMastery.SLASH + ", the cut becomes a flying slash.", true, ""));
+                + " the next cut of its string. A katana or a saber at rest for ten seconds is sheathed again.", true, ""));
+        entries.add(Entry.of("Blade: iai, flurry or charged cut", keys.use() + " hold", "a blade in the main hand, let go to strike",
+            "A katana answers with an iai, a dash and one stroke that lands as it is sheathed; a saber with a flurry of small fast slashes for"
+                + " as long as it is held; Yoru and the heavy weapons gather a charged cut. With Armament on, once the blade's own mastery reaches " + BladeMastery.SLASH + ", the cut becomes a flying slash.", true, ""));
         entries.add(Entry.of("Blade: quick draw", "Ctrl+" + keys.attack(), "a blade with a sheath",
             "The draw and a cut in one movement, straight out of the sheath.", true, ""));
         entries.add(Entry.of("WiFi Haki", keys.page(keys.n()) + " hold", "a katana in the main hand",
-            "Held, the katana eases a little out of its sheath and the Conqueror's lightning bursts from the gap at whatever stands ahead;"
-                + " let go, it slides home. A katana's power alone, each opening it at its own mastery " + BladeMastery.WIFI + ".", conqueror && wifiBlade,
+            "Held, the katana eases a little out of its sheath and the Conqueror's lightning bursts from the gap and holds whoever stands ahead"
+                + " where they are: they cannot move, strike or use a power, and are not hurt. It drains Energy all the while; let go, the blade slides home. A katana's power alone, each opening it at its own mastery " + BladeMastery.WIFI + ".", conqueror && wifiBlade,
             !conqueror || held == null ? "Needs the Conqueror's Haki (P, Quests)"
                 : !katana ? "Needs a katana in the main hand" : "Needs " + held.display() + " at mastery " + BladeMastery.WIFI));
         entries.add(Entry.of("Kingbreaker", keys.page(keys.m()) + ", or hold", "an empty hand, let go to strike",

@@ -52,10 +52,8 @@ public final class SwordClient {
     static final ResourceLocation LAYER = HexHaki.id("piece_sword");
     static final int PRIORITY = 920;
     /**
-     * 3.0.8 (the owner, with a screenshot of a player standing with Yoru drawn, held low at the side: "this pose is breaking every other
-     * animation"): the guard and the idle (the sword held ready, not a move) on a layer of their own under every other move (the
-     * original's Haki and style layer is 900, the fruits' 1100), so any move plays over them; the cuts, draws and sheathings stay on
-     * {@link #PRIORITY}.
+     * The guard and the idle (the sword held ready, not a move) on a layer of their own under every other move (the original's Haki and
+     * style layer is 900, the fruits' 1100), so any move plays over them; the cuts, draws and sheathings stay on {@link #PRIORITY}.
      */
     static final ResourceLocation STANCE_LAYER = HexHaki.id("piece_sword_stance");
     static final int STANCE_PRIORITY = 880;
@@ -87,6 +85,21 @@ public final class SwordClient {
                 PLAYING.remove(message.entity());
             }
         }
+    }
+
+    /** Everyone whose sword the server has told of. */
+    static Set<Integer> seen() {
+        return SEEN.keySet();
+    }
+
+    /** Whether anybody's sword is doing more than resting in the hand or its saya. */
+    static boolean busy() {
+        for (S2CSword seen : SEEN.values()) {
+            if (seen.anim() != SwordAnims.NONE && seen.anim() != SwordAnims.GUARD) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** The katana at {@code entity}'s hip (null: none). */
@@ -154,25 +167,20 @@ public final class SwordClient {
             || com.hexhaki.piece.client.haki.RageFx.held(id) || com.hexhaki.piece.client.cosy.CarryFx.full(player) ? SwordAnims.NONE : seen.anim();
         int start = seen == null ? 0 : seen.start();
         Playing playing = PLAYING.get(id);
-        // 5.3.7 (the owner: "whenever you're holding it, or any other weapon, when you're like on top of Zeus ... the animation has
-        // priority in the sword. So the idle animation is gonna play while you're on top of Zeus, no matter what, if you're holding a
-        // sword, including Napoleon himself"): riding Zeus with a blade out, its idle plays over the ride's pose (the moves' layer,
-        // above the Haki layer the ride plays on), not the guard under it
+        // Riding Zeus with a blade out, its idle plays over the ride's pose (the moves' layer, above the Haki layer the ride plays on),
+        // not the guard under it.
         boolean zeus = anim == SwordAnims.GUARD && com.hexhaki.piece.client.soru.SoruClient.riding(player);
         boolean stance = anim == SwordAnims.GUARD && !zeus;
         ModifierLayer<IAnimation> layer = layer(player, stance);
         String name = SwordAnims.name(anim, katana(id));
         boolean baguaClip = name != null && (name.equals("sword_charge_mace") || name.equals("sword_release_mace"));
-        // 5.3.3 (the owner: "The swings should be like slow, even in [Haki] mode, because it's a big sword"): Napoleon's cuts never
-        // take the fast "_mace_haki" clips (server/SwordServer.fastMace)
+        // Napoleon's cuts never take the fast "_mace_haki" clips (server/SwordServer.fastMace): a great sword's stay slow.
         if (name != null && (SwordAnims.slowed(name) && SwordAnims.paced(katana(id)) || baguaClip)
             && (HakiDraw.haki(player) > 0 || baguaClip && katana(id) == com.hexhaki.piece.sword.Katana.NAPOLEON)
             && PlayerAnimationRegistry.getAnimation(HexHaki.id(name + "_haki")) != null) {
-            // 5.3.2 (the owner: Napoleon's right click without Haki "do basically Kaido's thing ... still dash towards the entity"):
-            // Napoleon's charge and release are always Thunder Bagua's (server/SwordServer.thunderBagua), his cuts the Kanabo's own
-            // after 4.8.2 (the owner: "With Haki: M1, way faster M1s"): the mace's cut at a blade's pace (tools/mace_haki_clips.py), as
-            // the server reads it with Armament on (server/SwordServer hakiMace); its charge and release Thunder Bagua's
-            // (tools/sword_anims.py thunder_bagua; server/SwordServer.thunderBagua)
+            // Napoleon's charge and release are always Thunder Bagua's (server/SwordServer.thunderBagua), his cuts the Kanabo's own. With
+            // Armament on, the mace's cuts go at a blade's pace (tools/mace_haki_clips.py), as the server reads them (server/SwordServer
+            // hakiMace), and its charge and release are Thunder Bagua's (tools/sword_anims.py thunder_bagua).
             name = name + "_haki";
         }
         if (anim == SwordAnims.GUARD && (zeus || still(level, player))) {
@@ -188,17 +196,18 @@ public final class SwordClient {
             return;
         }
         KeyframeAnimation data = name == null ? null : PlayerAnimationRegistry.getAnimation(HexHaki.id(name));
-        KeyframeAnimationPlayer player2 = null;
+        IAnimation player2 = null;
         if (data != null) {
-            // 2.3.3 (the owner, of the first-person view: "the left arm is showing for some reason. I don't need the left arm on the
-            // screen", "the right arm shows weird ... It's not attached to the body"): the guard, the idle, the draws and the
-            // sheathings leave first person to the game (its own hand). 2.3.5 (the owner: "Fix the first person of the swings being
-            // lackluster"): a swing (every cut, the release, the quick draw and cut) is seen in first person as it is: the sword arm
-            // and the blade sweeping across the view, the right arm only, never the left
+            // The guard, the idle, the draws and the sheathings leave first person to the game (its own hand). A swing (every cut, the
+            // release, the quick draw and cut) is seen in first person as it is: the sword arm and the blade sweeping across the view, the
+            // right arm only, never the left.
             player2 = swing(anim)
                 ? new KeyframeAnimationPlayer(data).setFirstPersonMode(FirstPersonMode.THIRD_PERSON_MODEL).setFirstPersonConfiguration(
                     new FirstPersonConfiguration().setShowRightArm(true).setShowLeftArm(false).setShowRightItem(true).setShowLeftItem(false))
                 : new KeyframeAnimationPlayer(data).setFirstPersonMode(FirstPersonMode.NONE);
+            if (steady(katana(id))) {
+                player2 = new SteadyHead(player2);
+            }
         }
         boolean swap = playing != null && playing.anim() == SwordAnims.GUARD && anim == SwordAnims.GUARD;
         int fade = anim == SwordAnims.NONE ? 4 : swap ? 6 : anim == SwordAnims.GUARD ? 3 : 2;
@@ -236,6 +245,12 @@ public final class SwordClient {
         }
         String own = name.substring(0, name.length() - "_yoru".length()) + "_naginata";
         return PlayerAnimationRegistry.getAnimation(HexHaki.id(own)) != null ? own : name;
+    }
+
+    /** Whether the head keeps looking ahead while the hips turn into a cut ({@link SteadyHead}): with a katana, a saber and Yoru. */
+    static boolean steady(com.hexhaki.piece.sword.Katana katana) {
+        return katana != null && katana.category() != com.hexhaki.piece.sword.Katana.Category.MACE
+            && katana.category() != com.hexhaki.piece.sword.Katana.Category.NAGINATA;
     }
 
     /**

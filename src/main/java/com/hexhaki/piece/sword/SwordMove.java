@@ -15,16 +15,13 @@ import com.hexhaki.piece.style.Motion;
 import java.util.Locale;
 
 /**
- * 2.1.4: every Swordsman move (pure, tested in {@code SwordTests}). The owner: "Implement at least twelve genuinely distinct attack
- * motions across connected combo sequences and contextual variations. Include a fast draw cut, opposing diagonal cuts, horizontal
- * cuts in both directions, a rising cut, a controlled thrust, a two-handed overhead cut [made one-handed when the owner asked for
- * "the entire moveset is now right handed only"], a pivoting cut, an advancing cut and aerial variations."
+ * Every Swordsman move (pure, tested in {@code SwordTests}), all of them the right hand's alone.
  * <p>
- * Fifteen attack motions in three strings ({@link SwordCombo}): on the ground, on the move and in the air, each opening with its own
- * draw when the sword is sheathed. Each move has the animation every client plays ({@code sword_<name>}, tools/sword_anims.py, keyed
- * every tick along its blade's arc), how long it lasts, from which tick the next press may start the next cut ({@link #cancel}), its
- * cuts (explicit hit windows; a move with two cuts has two windows), how it carries the player, and whether it opens from the saya.
- * Damage lands only inside a cut's window, along the blade's swept path ({@link BladePaths}). Sent by ordinal.
+ * Fifteen attack motions in three strings ({@link SwordCombo}): on the ground, on the move and in the air, each opening with its own draw
+ * when the sword is sheathed. Each move has the animation every client plays ({@code sword_<name>}, tools/blade_moves.py, keyed every tick
+ * along its blade's arc), how long it lasts, from which tick the next press may start the next cut ({@link #cancel}), its cuts (explicit
+ * hit windows; a move with two cuts has two windows), how it carries the player, and whether it opens from the saya. Damage lands only
+ * inside a cut's window, along the blade's swept path ({@link BladePaths}). Sent by ordinal.
  */
 public enum SwordMove {
     // --- the draws (from the saya) -------------------------------------------------------------------------------------------
@@ -36,7 +33,7 @@ public enum SwordMove {
         12, 8, Motion.hop(1, 0.15, 0.22), false, new Cut(3, 5, 6.5F, Weight.MEDIUM, 0.3, 0.3, 8)),
 
     // --- the ground string ---------------------------------------------------------------------------------------------------
-    KESA(Branch.GROUND, false, "Kesa Cut", "From high over the right shoulder down through the left hip, the whole body behind it.",
+    KESA(Branch.GROUND, false, "Kesa Cut", "From high over the right shoulder down across to the left, the blade running on past the foe.",
         14, 9, Motion.lunge(4, 0.22), false, new Cut(5, 6, 6.0F, Weight.MEDIUM, 0.45, 0.05, 10)),
     GYAKU_KESA(Branch.GROUND, false, "Reverse Kesa", "From high over the left shoulder down through the right hip.",
         14, 9, Motion.lunge(4, 0.22), false, new Cut(5, 6, 6.0F, Weight.MEDIUM, 0.45, 0.05, 10)),
@@ -44,24 +41,23 @@ public enum SwordMove {
         13, 9, Motion.lunge(4, 0.18), false, new Cut(5, 6, 5.5F, Weight.MEDIUM, 0.55, 0.05, 8)),
     GYAKU_YOKO(Branch.GROUND, false, "Return Cut", "A backhand from the left hip across to the right.",
         13, 9, Motion.lunge(4, 0.18), false, new Cut(5, 6, 5.5F, Weight.MEDIUM, 0.55, 0.05, 8)),
-    TSUKI(Branch.GROUND, false, "Thrust", "Drawn back to the hip and driven in with a long lunge, the left hand sighting along it.",
+    TSUKI(Branch.GROUND, false, "Thrust", "Drawn back to the hip and driven in, the arm and the blade one line.",
         14, 10, Motion.lunge(4, 0.5), false, new Cut(5, 7, 6.5F, Weight.HEAVY, 0.8, 0.1, 12)),
     KIRIAGE(Branch.GROUND, false, "Rising Cut", "From the left knee up past the right shoulder: they leave the ground.",
         14, 10, Motion.lunge(4, 0.15), false, new Cut(5, 6, 6.0F, Weight.HEAVY, 0.2, 0.75, 12)),
-    MAKKO(Branch.GROUND, false, "Heaven Splitter", "The finisher: raised high behind the shoulder, then straight down through the centre "
-        + "with a step in.", 17, 15, Motion.lunge(6, 0.35), true, new Cut(7, 8, 10.0F, Weight.FINISHER, 1.0, 0.15, 18)),
+    MAKKO(Branch.GROUND, false, "Heaven Splitter", "The finisher: up over the head, then straight down through the centre.", 17, 15, Motion.lunge(6, 0.35), true, new Cut(7, 8, 10.0F, Weight.FINISHER, 1.0, 0.15, 18)),
 
     // --- the moving string ---------------------------------------------------------------------------------------------------
-    ADVANCING_CUT(Branch.MOVING, false, "Advancing Cut", "A long low step and a cut across at knee height at the end of it.",
+    ADVANCING_CUT(Branch.MOVING, false, "Advancing Cut", "A long step and a cut across from the right at the end of it.",
         13, 9, Motion.dash(2, 5, 0.7), false, new Cut(5, 6, 6.5F, Weight.HEAVY, 0.6, 0.2, 12)),
-    PIVOT_CUT(Branch.MOVING, false, "Pivot Cut", "A full turn on the front foot with the arm flung out flat: everything round is cut.",
+    PIVOT_CUT(Branch.MOVING, false, "Pivot Cut", "The hips whipped round, the blade swept flat from behind the left shoulder round to behind the right.",
         15, 12, Motion.NONE, true, new Cut(5, 10, 6.0F, Weight.FINISHER, 0.9, 0.2, 14)),
 
     // --- the aerial string ---------------------------------------------------------------------------------------------------
     AERIAL_CROSS(Branch.AIR, false, "Aerial Cross", "Two diagonals crossing in the air, each its own cut.",
         14, 11, Motion.hop(1, 0.1, 0.18), false, new Cut(3, 4, 4.5F, Weight.MEDIUM, 0.3, 0.2, 8),
         new Cut(8, 9, 5.0F, Weight.MEDIUM, 0.45, 0.25, 8)),
-    AERIAL_WHEEL(Branch.AIR, false, "Wheel", "A forward somersault, the blade carried round a full vertical circle.",
+    AERIAL_WHEEL(Branch.AIR, false, "Wheel", "The blade carried round a whole upright circle at the side and down through the front again.",
         15, 11, Motion.hop(1, 0.25, 0.3), false, new Cut(4, 9, 6.0F, Weight.HEAVY, 0.5, 0.3, 10)),
     PLUNGE(Branch.AIR, false, "Plunge", "The aerial finisher: raised high, then driven point-down as the body drops onto it.",
         17, 15, Motion.leap(1, 6, 0.1, 0.25), true, new Cut(6, 9, 9.0F, Weight.FINISHER, 0.8, 0.45, 18));

@@ -554,8 +554,8 @@ public final class ClashTests {
                     Check.that(w.kind() == Kind.BLADE && w.lands() >= w.began(), move + ": a blade's blow");
                 }
             }
-            double reach = ClashBlows.bladeReach(move.animation(), cuts[0].from() - 1, cuts[cuts.length - 1].to(), SwordRules.EXTEND, -1);
-            Check.that(reach > 1.4 && reach < 4.5, move + ": the blade reaches across the ground as a blade does (" + reach + ")");
+            double reach = ClashBlows.bladeReach(move.animation(), cuts[0].from() - 1, cuts[cuts.length - 1].to(), SwordRules.EXTEND_LONG, -1);
+            Check.that(reach > 1.8 && reach < 4.9, move + ": the blade reaches across the ground as a blade does (" + reach + ")");
         }
         Check.that(ClashBlows.bladeReach("no such animation", 0, 5, 0.8, 2.5) == 2.5, "no path: the fallback reach");
         Check.that(ClashBlows.release(3, 3.0, 9.0) != null && ClashBlows.release(5, 3.0, 9.0) == null, "the charged cut is one blow");

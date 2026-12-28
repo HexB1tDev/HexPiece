@@ -30,10 +30,9 @@ public final class SwordAnims {
     /** 2.3.6: the blade knocked back in a clash, and the guard found again ({@code server/Clashes}). */
     public static final int CLASH = 9;
     /**
-     * 4.8.8 (the owner: "the right click of every katana in the game is gonna be like a bigger and longer quick draw ... you're gonna
-     * put your hand on the sword and you're gonna like assume a protective stance, like ready to strike"): the iai held, from the saya
-     * (the hand on the hilt, the guard pushed out, crouched) or with the blade already out (coiled low); let go, the quick draw's dash
-     * ({@link #QUICK_DRAW}, {@link #QUICK_CUT}), then the sheathing, whose click is the cut ({@code server/SwordServer}).
+     * The iai held, from the saya (the hand on the hilt, the guard pushed out) or with the blade already out (coiled low); let go, the
+     * quick draw's dash ({@link #QUICK_DRAW}, {@link #QUICK_CUT}), then the sheathing, whose click is the cut ({@code
+     * server/SwordServer}). A katana's right click.
      */
     public static final int IAI = 10;
     public static final int IAI_DRAWN = 11;
@@ -43,6 +42,9 @@ public final class SwordAnims {
      * great planted swing that lets the tornado go ({@code sword_conquest}). Past every {@link SwordMove}'s number.
      */
     public static final int CONQUEST = 900;
+    /** The saber's right click: the flurry while it is held (a loop of eight slashes), and its last wide cut. */
+    public static final int FLURRY = 901;
+    public static final int FLURRY_END = 902;
     /** 2.3.6: how long the clash's recoil lasts (ticks): the stagger. */
     public static final int CLASH_TICKS = 12;
     private static final String[] NAMES = {null, "sword_guard", "sword_sheathe", "sword_charge", "sword_charge_draw", "sword_release",
@@ -60,6 +62,9 @@ public final class SwordAnims {
         if (anim == CONQUEST) {
             return "sword_conquest";
         }
+        if (anim == FLURRY || anim == FLURRY_END) {
+            return anim == FLURRY ? "sword_flurry" : "sword_flurry_end";
+        }
         if (anim >= MOVES) {
             SwordMove move = SwordMove.byOrdinal(anim - MOVES);
             return move == null ? null : move.animation();
@@ -68,22 +73,26 @@ public final class SwordAnims {
     }
 
     /**
-     * 2.2.7, 2.3.2: the animation a player with {@code katana} plays for {@code anim}. Every blade plays the katanas' one set (the
-     * owner: "Just apply the same fix to every single one. Just copy. They're all the same."), except Yoru's moves that take it off
-     * its back or put it back ({@code <name>_yoru}: its draw, its sheathing and its draw into the charge; a draw from the hip cannot
-     * take a sword off the back). A legendary blade is drawn the moment combat begins and never drawn mid-fight (the owner, of Yoru's
-     * draw cut: "HERE IT IS the bug", Yoru on the back and in the hand at once): what would draw it from a saya plays its drawn
-     * counterpart (a draw cut: its branch's first cut; the quick draw: the quick cut; the charge from the saya: the charge).
+     * The animation a player with {@code katana} plays for {@code anim}: the katanas' one set, the sabers' own cuts, guard and flurry
+     * where written ({@link #saber}), and Yoru's own moves that take it off its back or put it back ({@code <name>_yoru}: its draw, its
+     * sheathing and its draw into the charge; a draw from the hip cannot take a sword off the back).
+     * A blade that stays out ({@link Katana#stays}) is drawn the moment combat begins and never mid-fight: what would draw it from a saya
+     * plays its drawn counterpart (a draw cut: its branch's first cut; the quick draw: the quick cut; the charge from the saya: the
+     * charge).
      */
     public static String name(int anim, Katana katana) {
-        if (katana == null || !katana.legend()) {
+        if (katana != null && katana.category() == Katana.Category.SABER) {
+            String base = name(anim);
+            return base == null ? null : saber(base); // its own cuts and guard; the draw and the sheathing are the katanas'
+        }
+        if (katana == null || !katana.stays()) {
             return name(anim);
         }
         int own = anim;
         if (anim == QUICK_DRAW) {
             own = QUICK_CUT;
         } else if (anim == IAI) {
-            own = IAI_DRAWN; // 4.8.8: Gryphon is never sheathed in a fight: its iai is held with the blade out
+            own = IAI_DRAWN; // a blade that stays out has no saya to hold it in
         } else if (anim == CHARGE_DRAW && katana.carry() != Katana.Carry.BACK) {
             own = CHARGE;
         } else if (anim >= MOVES) {
@@ -97,9 +106,6 @@ public final class SwordAnims {
             return null;
         }
         String own2 = suffix(own, katana);
-        if (own2.isEmpty() && katana.category() == Katana.Category.SABER) {
-            return saber(base); // 3.8.6: the Saber's more aggressive cuts
-        }
         if (own2.isEmpty() && katana.category() == Katana.Category.MACE) {
             return own(base, "_mace"); // 3.8.7: the Mace's heavy cuts, its guard on the shoulder
         }
@@ -113,10 +119,8 @@ public final class SwordAnims {
     private static final java.util.Map<String, String> SABER = new java.util.concurrent.ConcurrentHashMap<>();
 
     /**
-     * 3.8.6 (the owner's categories: "Saber Caterogy (Similar to Katanas but more aggresion, the idle and unsheath animation stay as it is
-     * (Gryphon))"): the animation the Saber plays for the katanas' {@code base}: its own more aggressive cut ("_saber": the same timing
-     * and blade path, the body driven harder into it) where one is written, the katanas' where none is (the draw, the sheathing, the
-     * guard and the idle stay theirs; the kesa and the makko too for now: tools/sword_anims.py AGG_SKIP).
+     * The animation a weapon plays for the katanas' {@code base}: its own ({@code suffix}: a saber's cuts, guard and idle, the same
+     * timing in a fencer's hand; a mace's, a naginata's) where one is written, the katanas' where none is (a saber's draw and sheathing).
      */
     public static String own(String base, String suffix) {
         return OWN.computeIfAbsent(base + suffix, n -> BladePaths.of(n) != null ? n : base);
@@ -141,17 +145,19 @@ public final class SwordAnims {
     }
 
     /**
-     * 2.3.2 (the owner: "using sword makes the player's body too stiff, the head doesnt move ... more ambient animation with all
-     * swords", "the left arm is not even moving... why is it frozen"): the guard between cuts is the right arm alone (the walk, the
-     * look and the free arm stay the game's); standing still, the client plays this instead: the whole body breathing and shifting,
-     * the blade alive in the hand, the head still free. One for every blade.
+     * The guard between cuts is the right arm alone (the walk, the look and the free arm stay the game's); standing still, the client
+     * plays this instead: the whole body breathing and shifting, the blade alive in the hand, the head still free. The sabers have a
+     * fencer's, the mace and the naginata their own.
      */
     public static String idle(Katana katana) {
         if (katana != null && katana.category() == Katana.Category.MACE) {
-            return own("sword_idle", "_mace"); // 3.8.7 (the owner: "when idle the player rests it on it's right shoulder")
+            return own("sword_idle", "_mace"); // rested on the right shoulder
         }
         if (katana != null && katana.category() == Katana.Category.NAGINATA) {
             return own("sword_idle", "_naginata"); // 6.8.5: the naginata stood beside its wielder
+        }
+        if (katana != null && katana.category() == Katana.Category.SABER) {
+            return saber("sword_idle"); // the fencer's: side on, the point up at the foe
         }
         return "sword_idle";
     }
@@ -166,8 +172,8 @@ public final class SwordAnims {
      * idle, charge, release, clash and quick cut keep the katanas' pace).
      */
     /**
-     * After 4.8.2: whether {@code katana}'s mace cuts go at a blade's pace with Armament Haki (the "_mace_haki" clips): Kaido's club's.
-     * 5.3.3: never Napoleon's (the owner: "The swings should be like slow, even in [Haki] mode, because it's a big sword").
+     * Whether {@code katana}'s mace cuts go at a blade's pace with Armament Haki (the "_mace_haki" clips): the Kanabo's do, Napoleon's
+     * stay slow, a great sword's.
      */
     public static boolean paced(Katana katana) {
         return katana != Katana.NAPOLEON;
@@ -215,6 +221,9 @@ public final class SwordAnims {
         if (anim == CONQUEST) {
             return com.hexhaki.piece.soru.ConquestRules.SWING;
         }
+        if (anim == FLURRY || anim == FLURRY_END) {
+            return anim == FLURRY ? SwordRules.FLURRY_IN + SwordRules.FLURRY_LOOP : SwordRules.FLURRY_END;
+        }
         if (anim >= MOVES) {
             SwordMove move = SwordMove.byOrdinal(anim - MOVES);
             return move == null ? 0 : move.duration();
@@ -233,6 +242,9 @@ public final class SwordAnims {
 
     /** Where a loop starts again (the guard from its start, the charges from their held pose). */
     public static int loopFrom(int anim) {
+        if (anim == FLURRY) {
+            return SwordRules.FLURRY_IN;
+        }
         return anim == CHARGE || anim == CHARGE_DRAW || anim == IAI || anim == IAI_DRAWN ? 6 : 0;
     }
 
@@ -250,18 +262,18 @@ public final class SwordAnims {
     }
 
     /**
-     * 4.8.9 (the owner: "its kinda hard to aim with swords and maces, can we adapt the camera to the M2 moves?"): whether {@code anim}
-     * is one's M2 held or under way, aimed along the look (the iai's stance, a charge, the release, the quick draw's dash): one's own
-     * camera goes behind and over the head for it (client/sword/SwordCamera), the move's line straight up the middle to the crosshair.
+     * Whether {@code anim} is a right click or a quick draw held or under way, aimed along the look (the iai's stance, the flurry, a
+     * charge, the release, the quick draw's dash): the player's own camera goes behind and over the head for it
+     * (client/sword/SwordCamera), the move's line straight up the middle to the crosshair.
      */
     public static boolean aims(int anim) {
         return anim == IAI || anim == IAI_DRAWN || anim == CHARGE || anim == CHARGE_DRAW || anim == RELEASE || anim == QUICK_DRAW
-            || anim == QUICK_CUT;
+            || anim == QUICK_CUT || anim == FLURRY || anim == FLURRY_END;
     }
 
     /** Loops (held until the server says otherwise): the guard, the charges and the iai (4.8.8). */
     public static boolean loops(int anim) {
-        return anim == GUARD || anim == CHARGE || anim == CHARGE_DRAW || anim == IAI || anim == IAI_DRAWN;
+        return anim == GUARD || anim == CHARGE || anim == CHARGE_DRAW || anim == IAI || anim == IAI_DRAWN || anim == FLURRY;
     }
 
     /** Is the blade in the hand {@code ticks} into {@code anim} (else in its saya)? */

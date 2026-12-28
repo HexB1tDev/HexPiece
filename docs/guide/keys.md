@@ -14,7 +14,7 @@ Every key can be changed in **Options → Controls**.
 | --- | --- |
 | `Z` `X` `C` `V` `B` `N` `M` | Your Devil Fruit's moves |
 | Hold `Left Alt` + a move key | The Abilities' second page: a held katana's WiFi Haki (`N`) and Kingbreaker (`M`, tapped or held) |
-| `Left mouse` / `Right mouse` | With a sword in hand: its cuts / its charge or iai (`Ctrl` + `Left mouse`: the quick draw) |
+| `Left mouse` / `Right mouse` | With a sword in hand: its cuts / a katana's iai, a saber's flurry, any other's charge (`Ctrl` + `Left mouse`: the quick draw) |
 | `J` | Armament Haki (tap); hold for Ryou once unlocked |
 | `H` | Visual (Observation) Haki, on and off |
 | `G` | Conqueror's Haki |

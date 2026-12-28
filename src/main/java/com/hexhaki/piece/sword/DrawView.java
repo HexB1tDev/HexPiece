@@ -769,7 +769,8 @@ public final class DrawView {
 
     /** Where the right fist's centre grips a katana's handle (model px along it from the guard): KatanaRenderer.GRIP. */
     static final class KatanaGrip {
-        static final double GRIP = -2.4;
+        /** The middle of the handle, as in the third person (tools/sword_anims.py HILT): the guard stands clear of the hand. */
+        static final double GRIP = -3.5;
 
         private KatanaGrip() {
         }

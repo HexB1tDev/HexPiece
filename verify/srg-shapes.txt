@@ -1066,6 +1066,7 @@ m_6667_ (Lben;)V
 m_6672_ (Lbdw;)V
 m_6674_ (Lbdw;)V
 m_6686_ (DDDFF)V
+m_6703_ (Lbfz;)V
 m_6704_ (Lakx;)V
 m_6710_ (Lbfz;)V
 m_6742_ (Lbfz;I)V

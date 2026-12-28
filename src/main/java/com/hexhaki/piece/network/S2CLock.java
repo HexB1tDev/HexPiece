@@ -21,6 +21,7 @@ import net.minecraftforge.network.NetworkEvent;
  * while they're in the ragdoll state, which should not be possible"; "during a ragdoll, the player should be forced into first
  * person"): the player knocked down (server/HakiFalls) is locked for {@code ticks}: no walking, jumping or sneaking, no attacks, no
  * using items, no ability keys of the original's or HexPiece's, in first person (client/BodyLock).
+ * Below 0: held standing by WiFi Haki (server/WifiHold), the same without the fall and with the camera left alone.
  */
 public record S2CLock(int ticks) {
     public static void encode(S2CLock message, FriendlyByteBuf buffer) {

@@ -27,6 +27,10 @@ public record S2CSwordFx(int kind, double x, double y, double z, double dx, doub
     public static final int QUICK = 2;
     /** 4.8.6: a great cloud of dust at (x, y, z) (Thunder Bagua's crash: the Buzz Cut's own, MochiDraw.dust). */
     public static final int DUST = 3;
+    /** A katana's or a saber's cut landing at (x, y, z), cut along (dx, dz), as heavy as dy (sword/BladeSparks). */
+    public static final int CUT = 4;
+    /** Their quick dash setting off from (x, y, z) along (dx, dz): the air it breaks. */
+    public static final int RUSH = 5;
 
     public static void encode(S2CSwordFx message, FriendlyByteBuf buffer) {
         buffer.writeByte(message.kind);

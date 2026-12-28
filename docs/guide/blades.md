@@ -8,7 +8,17 @@ Thirty-eight blades of five ranks, each learnt on its own, and the one punch tha
 
 ## Fighting with a blade
 
-The fists are Minecraft's own; any sword in the hand has its cuts, its draw and its iai. Whoever holds a blade can use it: 29 katanas, five sabers, the black blade Yoru, the Kanabo, the great naginata Murakumogiri and Yakuza Kasen, a blade hidden in a walking cane. Five are guarded by the [warlords](bosses.md#the-five-warlords); the others lie in [treasure](treasure.md).
+The fists are Minecraft's own; any sword in the hand has its cuts, its draw and its right click. Whoever holds a blade can use it: 29 katanas, five sabers, the black blade Yoru, the Kanabo, the great naginata Murakumogiri and Yakuza Kasen, a blade hidden in a walking cane. Five are guarded by the [warlords](bosses.md#the-five-warlords); the others lie in [treasure](treasure.md).
+
+Left click draws a sheathed blade, and every click after is the next cut of its string: one string standing, one on the move, one in the air.
+
+| Blade | Right click, held |
+| --- | --- |
+| **Katana** | The **iai**. A stance, for as long as it is held; let go, a dash of 5 to 15 blocks that marks everyone in its way. The cut lands as the blade goes home in its sheath. |
+| **Saber** | The **flurry**. Small fast slashes in every direction, up to a little over a second, then one last wide cut. The legs are free. |
+| **Yoru** and the heavy weapons | A **charged cut**, harder the longer it is held. |
+
+`Ctrl` and left click is the quick draw, a dash and a cut in one movement. A katana or a saber at rest for ten seconds is sheathed by itself.
 
 ## Ranks
 
@@ -39,7 +49,7 @@ cuts open two stages at most, however many land; Crimson Dawn, Blood Moon and Mu
 
 Every blade is learnt on its own. Each cut landed with a blade, and each foe it fells, adds to that blade's **mastery**, from 0 to 10,
 kept for good. Every level cuts a little harder; mastery 3 opens the blade's flying slash (a Kanabo's Thunder Bagua), 5 wakes its
-**character**, 8 opens a katana's WiFi Haki (a katana's alone: no saber, Kanabo, naginata or Yoru has it) and 10 brings its character to full strength. A finer blade asks more of its wielder. The characters
+**character**, 8 opens a katana's WiFi Haki (a katana's alone: no saber, Kanabo, naginata or Yoru has it; it holds its target on the spot, unable to move or use a power, does no damage and drains Energy while it is held) and 10 brings its character to full strength. A finer blade asks more of its wielder. The characters
 follow each blade's temper and story: Crimson Dawn and Blood Moon leave deeper wounds that bleed longer, Frostglass chills, Sunfire, Imperial Phoenix
 and Cinder Dragon set alight, Cobalt Storm, Starfall and Heaven's Compass stun with a crack of lightning, Venom Orchid poisons, Obsidian Eclipse drinks from every cut,
 Yoru cuts through armour, and every other blade has its own. Murakumogiri, the great naginata, is slow and lands two and a half times as hard as a katana, and all its cuts leave deep wounds. The log's Abilities page lists every blade learnt, its mastery and its

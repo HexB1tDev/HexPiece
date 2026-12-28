@@ -366,6 +366,11 @@ public final class StyleTests {
         }
         Check.that(patch.contains("\"sovereignStrike\", PLAYER_VOID, QUICK, \"wifi\", 1}") && !patch.contains("520, 0, 2"),
             "WiFi Haki through HexPiece; the Galaxy Fist's mastery row gone with it");
+        String hold = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/WifiHold.java"));
+        String pulse = hold.substring(hold.indexOf("public static boolean pulse("), hold.indexOf("private static void release("));
+        Check.that(patch.contains("WIFI_HOLD, \"pulse\", 1}") && !hold.contains("m_6469_") && pulse.contains("EnergyServer.pay(") && pulse.contains("return false;")
+            && hold.contains("CrowdControl.hard(") && hold.contains("Pins.pin("),
+            "WiFi Haki hurts nobody: it holds, for Energy, on the shared ladder, and the held use no power");
         Check.that(!java.nio.file.Files.exists(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/GalaxyFist.java")),
             "no Galaxy Fist class left");
         int[] old = {100, 101, 102, 103, -1, -1, -1, -1, -1};

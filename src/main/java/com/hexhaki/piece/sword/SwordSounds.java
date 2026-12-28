@@ -44,7 +44,7 @@ public final class SwordSounds {
     /** 6.0.5: a blade's cut landing on a body. */
     public static final String CUT = "piece.sword.cut";
     /** Every sound event, in the order they are registered. */
-    /** 3.9.6 (the owner: the mace "has sword sounds"): a heavy iron club's own (Minecraft's sounds, tools/vanilla_sounds.py MACE). */
+    /** A heavy iron club's own sounds (Minecraft's, tools/vanilla_sounds.py MACE). */
     public static final String MACE_SWING = "piece.mace.swing";
     public static final String MACE_SWING_HEAVY = "piece.mace.swing_heavy";
     public static final String MACE_IRON = "piece.mace.iron";
@@ -93,6 +93,15 @@ public final class SwordSounds {
     /** A beat missed by at most this many ticks (a tick skipped, the animation begun after this tick's sounds) is still played. */
     public static final int CATCH_UP = 2;
 
+    /** A swish a slash, quick and light, no two alike. */
+    private static final Beat[] FLURRY = new Beat[SwordRules.FLURRY_MOST / SwordRules.FLURRY_STEP];
+
+    static {
+        for (int k = 0; k < FLURRY.length; k++) {
+            FLURRY[k] = new Beat(SwordRules.FLURRY_IN + 1 + SwordRules.FLURRY_STEP * k, SWING, 0.5F + 0.02F * k, 1.24F + 0.06F * (k * 3 % 4));
+        }
+    }
+
     private SwordSounds() {
     }
 
@@ -112,14 +121,16 @@ public final class SwordSounds {
             // drawing straight up into the charge, and the iai from the saya
             case "sword_charge_draw" -> new Beat[] {new Beat(0, DRAW, 0.8F, 1.2F), new Beat(2, DRAW_RING, 0.95F, 1.05F)};
             // the quick draw: out of the saya and straight down the line, the dash rushing the air (3-6)
-            case "sword_quick_draw" -> new Beat[] {new Beat(0, DRAW, 0.7F, 1.35F), new Beat(2, SHING, 1.0F, 1.05F),
+            case "sword_quick_draw", "sword_quick_draw_saber" -> new Beat[] {new Beat(0, DRAW, 0.7F, 1.35F), new Beat(2, SHING, 1.0F, 1.05F),
                 new Beat(3, SWING_HEAVY, 0.9F, 1.1F)};
             // 4.8.8: the iai held: the thumb pushing the guard out of the saya (5), the blade still home; with the blade out, its edge
             // turned as it settles low (3, 5)
             case "sword_iai" -> new Beat[] {new Beat(5, GUARD_CLICK, 0.75F, 1.15F)};
-            case "sword_iai_drawn", "sword_iai_drawn_saber" -> new Beat[] {new Beat(3, SWING, 0.45F, 0.8F), new Beat(5, SHING, 0.4F, 1.25F)};
-            case "sword_quick_cut" -> new Beat[] {new Beat(2, SWING, 0.9F, 1.0F),
+            case "sword_iai_drawn" -> new Beat[] {new Beat(3, SWING, 0.45F, 0.8F), new Beat(5, SHING, 0.4F, 1.25F)};
+            case "sword_quick_cut", "sword_quick_cut_saber" -> new Beat[] {new Beat(2, SWING, 0.9F, 1.0F),
                 new Beat(3, SWING_HEAVY, 0.9F, 1.1F)};
+            case "sword_flurry", "sword_flurry_saber" -> FLURRY;
+            case "sword_flurry_end", "sword_flurry_end_saber" -> new Beat[] {new Beat(3, SWING_HEAVY, 0.95F, 1.1F), new Beat(3, SHING, 0.5F, 1.2F)};
             // the charged cut let go (1-3): the deep swish and the clean cut's boom through it (a Haki slash adds its rush as it flies)
             case "sword_release" -> new Beat[] {new Beat(1, SWING_HEAVY, 1.0F, 0.95F),
                 new Beat(1, SHING, 0.8F, 0.95F)};

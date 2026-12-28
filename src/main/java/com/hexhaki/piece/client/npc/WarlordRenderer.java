@@ -155,12 +155,14 @@ public final class WarlordRenderer extends HumanoidMobRenderer<Warlord, PlayerMo
         pose.m_252880_(0.0F, -0.7F * k, 0.0F);
         pose.m_252781_(Axis.f_252436_.m_252977_(facing));
         Model.pose = p;
+        Model.blade = show.clip() != null && show.clip().startsWith("sword_");
         Model.show = show;
         Model.size = k;
         try {
             super.m_7392_(w, yaw, partial, pose, buffers, light);
         } finally {
             Model.pose = null;
+            Model.blade = false;
             Model.show = null;
             pose.m_85849_();
         }
@@ -175,6 +177,8 @@ public final class WarlordRenderer extends HumanoidMobRenderer<Warlord, PlayerMo
     static final class Model extends PlayerModel<Warlord> {
         /** What the one drawn now shows (the render thread's alone), or null. */
         static float[][] pose;
+        /** Whether that pose is a blade's: the head then looks at the foe, however the hips turn. */
+        static boolean blade;
         static WarlordShow show;
         static float size = 1.0F;
 
@@ -196,6 +200,9 @@ public final class WarlordRenderer extends HumanoidMobRenderer<Warlord, PlayerMo
             this.f_102808_.f_104203_ += (p[1][3] * rad + headPitch * rad * 0.3F - this.f_102808_.f_104203_) * head;
             this.f_102808_.f_104204_ += (p[1][4] * rad + netHeadYaw * rad * 0.5F - this.f_102808_.f_104204_) * head;
             this.f_102808_.f_104205_ += (p[1][5] * rad - this.f_102808_.f_104205_) * head;
+            if (blade && head == 0.0F) {
+                this.f_102808_.f_104204_ = com.hexhaki.piece.client.sword.SteadyHead.steady(this.f_102808_.f_104204_, p[0][4] * p[0][StylePoser.WEIGHT] * rad);
+            }
             SeaFighterRenderer.Model.apply(this.f_102811_, p[2], 0.45F);
             SeaFighterRenderer.Model.apply(this.f_102812_, p[3], 0.45F);
             SeaFighterRenderer.Model.apply(this.f_102813_, p[4], 0.45F);

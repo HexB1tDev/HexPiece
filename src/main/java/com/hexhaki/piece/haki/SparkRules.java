@@ -23,7 +23,7 @@ public final class SparkRules {
         "(armament|acoc|will|observation|kiss|carry|cradle|warlord|visual|rage|haki_knockdown|haki_pain|thragg_victim|gear5_dodge)_.*");
     /** A weapon in hand but not used (a blade drawn has its own burst: ConquerorAura.drew). */
     private static final Pattern IN_HAND = Pattern.compile(
-        "(gun|rifle)_(draw|idle|reload|run|spin|walk)|sword_(quick_draw|(draw|idle|guard|sheathe)(_(yoru|naginata|mace|napoleon|saber))?|iai_drawn(_saber)?)|light_sword_(draw|guard)");
+        "(gun|rifle)_(draw|idle|reload|run|spin|walk)|sword_(quick_draw(_saber)?|(draw|idle|guard|sheathe)(_(yoru|naginata|mace|napoleon|saber))?|iai_drawn)|light_sword_(draw|guard)");
     /** A body changing, hopping, landing or worn out. */
     private static final Pattern BODY = Pattern.compile(
         "gear5_(bounce|jump|land|gigante_laugh|goof_dizzy|dawn_pop)|nika_(turn|wake|fallen|bolt_land)|conqueror_(gear5_charge|tap_stare)");

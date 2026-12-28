@@ -88,6 +88,12 @@ public final class ClashBlows {
         return tick <= RELEASE_LANDS + ClashRules.LATE ? new Window(0, RELEASE_LANDS, reach, hit, ClashRules.Kind.BLADE, false) : null;
     }
 
+    /** A flurry's last cut: one blow from its coil to its last cutting tick. */
+    public static Window last(int tick, double reach, double hit) {
+        return tick <= com.hexhaki.piece.sword.SwordRules.FLURRY_END_TO + ClashRules.LATE
+            ? new Window(0, com.hexhaki.piece.sword.SwordRules.FLURRY_END_TO, reach, hit, ClashRules.Kind.BLADE, false) : null;
+    }
+
     /** The quick draw: one blow from the press to the end of the run. */
     public static Window quick(int tick, double extra, double hit) {
         return tick <= QUICK_LANDS + ClashRules.LATE ? new Window(0, QUICK_LANDS, QUICK_REACH + extra, hit, ClashRules.Kind.BLADE, false)

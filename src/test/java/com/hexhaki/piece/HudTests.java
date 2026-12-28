@@ -141,7 +141,12 @@ public final class HudTests {
             k.sword(), k.fruit(), k.fruitColour(), k.fruitMode(), k.fruitMoves(), k.haki(), k.armament(), k.observation(), k.ryou(),
             k.hakiSlots(), k.energy(), k.maxEnergy(), true));
         Check.that(has(katana, "RMB hold", "Iai") && !has(katana, "RMB hold", "Charged cut"),
-            "4.8.8: a katana's or a saber's held right click is the iai");
+            "a katana's held right click is the iai");
+        AbilityPanel.Panel saber = AbilityPanel.of(new AbilityPanel.Input(k.keys(), k.style(), k.styleColour(), k.combat(), k.styleMoves(),
+            k.sword(), k.fruit(), k.fruitColour(), k.fruitMode(), k.fruitMoves(), k.haki(), k.armament(), k.observation(), k.ryou(),
+            k.hakiSlots(), k.energy(), k.maxEnergy(), false, false, false, com.hexhaki.piece.sword.Katana.SCARLET_CORSAIR.display(), 0));
+        Check.that(has(saber, "RMB hold", "Flurry") && !has(saber, "RMB hold", "Iai") && !has(saber, "RMB hold", "Charged cut"),
+            "a saber's held right click is the flurry");
         AbilityPanel.Panel drawn = AbilityPanel.of(bare(true, "drawn", null, false, true, true));
         Check.that(has(drawn, "LMB", "Cut string") && has(drawn, "RMB hold", "Haki slash"), "drawn with Armament on: the string and the Haki slash");
         Check.that(chip(drawn, "J", "Armament", true), "5.5.2: Armament on J, lit");

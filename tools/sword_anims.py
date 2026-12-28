@@ -24,7 +24,8 @@ Coordinates for writing beats (the layer frame: the neck at 0, model pixels): H(
 direction. Body: yaw + turns left (the right shoulder comes forward), bend + hunches forward (carries the head and the arms), x/z
 blocks (z - forward), y blocks (+ up). Legs: pitch - forward, bend + flexes the knee.
 
-Usage: python3 tools/sword_anims.py [--preview <dir>]
+Usage: python3 tools/sword_anims.py [--only NAME,NAME…] [--no-solve] [--java] [--preview <dir>]
+--only: these alone are solved and written; --java: the Java tables from the clips as they are written (with --no-solve, those alone).
 """
 import json
 import math
@@ -745,6 +746,8 @@ def game_blade(move, q, t):
 
 
 PENDING = []
+# the names a call of moves() may write (None: every one of them)
+JUST = None
 
 
 # 3.8.6: the Saber's aggression, beat by beat (the timing, the blade's path and the easings kept: the hits land on the very ticks the
@@ -856,9 +859,16 @@ def aggress(beat, name=None):
     return beat
 
 
+# the fist's middle on a katana's or a saber's handle (model px along it), and how far that is down from the renderer's own grip point
+HILT = -3.5
+HOLD = rig.GRIP - HILT
+
+
 def write(move):
     """Registers a move for the blade being written (PROFILE): its name gets the blade's suffix; it is solved and written by
     run_pending (in parallel: the arms are searched numerically, beat by beat)."""
+    if JUST is not None and move.name not in JUST:
+        return move
     if AGGRESSIVE and move.name in AGG_SKIP:
         return move
     if MACING and move.name in MACE_SKIP:
@@ -869,6 +879,10 @@ def write(move):
         move.beats = [aggress(beat, move.name) for beat in move.beats]
         move.description = "(Saber: more aggressive) " + move.description
     move.profile = PROFILE
+    if PROFILE in (KATANA, SABER):
+        for beat in move.beats:
+            if beat.blade is not None and getattr(beat, "noto", None) is None and not getattr(beat, "slide", 0.0):
+                beat.slide = HOLD
     if not getattr(move, "keep_name", False):
         move.name = move.name + PROFILE.suffix
     move.noto = sorted((beat.tick, beat.noto) for beat in move.beats if getattr(beat, "noto", None) is not None)
@@ -879,11 +893,51 @@ def write(move):
     return move
 
 
+def write_arc(move):
+    """In a worker: a broad cut (tools/broad.py) solved from the guard, from another cut's end or from the saya to the guard, and written."""
+    import anim
+    import broad
+    path = os.path.join(OUT, move.name + ".json")
+    with open(os.path.join(OUT, "sword_guard" + move.profile.suffix + ".json"), encoding="utf-8") as handle:
+        guard = anim.Anim(json.load(handle)).pose(0)
+    arc, start, before = move.arc, getattr(move.arc, "start", 0), []
+    first = guard if arc.begin is arc.guard else None
+    if start:
+        # the blade's way out of the saya is the solver's own beats; the cut goes on from their last
+        move.arc = None
+        solve_and_write(move)
+        move.arc = arc
+        with open(path, encoding="utf-8") as handle:
+            data = json.load(handle)
+        first = anim.Anim(data).pose(start)
+        before = [m for m in data["emote"]["moves"] if m["tick"] < start or m["tick"] == start and "leftItem" in m]
+        # the blade out, the saya falls back to the hip
+        before.append({"tick": start + 2, "easing": "outsine", "leftItem": {c: 0.0 for c in ("x", "y", "z", "pitch", "yaw", "roll")}})
+        arc.begin = broad.standing(first)
+    ends = (rig.SWORD[0], rig.SWORD[1])
+    data, notes = broad.solve(arc, first, None if move.loop is not None else guard, ends)
+    if move.loop is not None:
+        data, notes = broad.solve(arc, first, anim.Anim(data).pose(move.loop), ends)
+        broad.close(data, move.loop)
+    for m in data["emote"]["moves"]:
+        m["tick"] += start
+    data["emote"]["moves"] = sorted(before + data["emote"]["moves"], key=lambda m: m["tick"])
+    data["emote"].update(endTick=move.duration, stopTick=move.duration + (0 if move.loop is not None else move.stop_extra),
+                         isLoop=move.loop is not None, returnTick=move.loop or 0)
+    data["description"] = move.description
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump(data, handle, indent=1)
+        handle.write("\n")
+    return move.name, "", list(notes) + broad.judge(data, move, start)
+
+
 def solve_and_write(move):
     """In a worker: the beats densified, kept off the floor, solved; the animation written; what its clearance check finds."""
     global PROFILE
     PROFILE = move.profile
     rig.set_sword(PROFILE.key)
+    if getattr(move, "arc", None) is not None:
+        return write_arc(move)
     import io
     import contextlib
     text = io.StringIO()
@@ -922,6 +976,9 @@ def solve_and_write(move):
     data = {"version": 3, "name": move.name, "author": "HexPiece 2.3.2", "description": move.description, "emote": emote}
     if slowed(move.name):
         data = slow_clip(data)
+    if move.profile in (KATANA, SABER) and move.parts is None and getattr(move, "arc", None) is None:
+        import broad
+        data = broad.steady(data)
     with open(os.path.join(OUT, move.name + ".json"), "w", encoding="utf-8") as handle:
         json.dump(data, handle, indent=1)
         handle.write("\n")
@@ -1240,7 +1297,7 @@ def run_pending():
     names = {m.name for m in jobs}
     later = [m for m in jobs if getattr(m, "mirror", None) and m.mirror[0] in names]
     first = [m for m in jobs if m not in later]
-    with multiprocessing.get_context("fork").Pool(max(1, (os.cpu_count() or 2))) as pool:
+    with multiprocessing.get_context("fork").Pool(max(1, int(os.environ.get("HEXPROCS", 0)) or (os.cpu_count() or 2))) as pool:
         results = pool.map(solve_and_write, first, chunksize=1)
         if later:
             results += pool.map(solve_and_write, later, chunksize=1)
@@ -1393,6 +1450,12 @@ def clearance(move):
     problems = []
     # Yoru held where it hangs on the back (taken from its ropes, or put back): it hangs to the floor there by design (sword/BackCarry)
     on_back = [beat.tick for beat in move.beats if getattr(beat, "back_lift", None) is not None]
+    # the katana's and the saber's: the blade carries on the arm's own line and is laid by the wrist, which a player's arm does not show,
+    # so the handle may lie along the forearm and a cut's wrist goes as far round as the blade does; what does show stays strict
+    light = prof in (KATANA, SABER)
+    broad_cut = light and getattr(move, "arc", None) is not None
+    wrists = {"wrist tipped": 30.0, "hand turned": 360.0, "wrist bent": 360.0} if broad_cut else \
+        dict.fromkeys(("wrist tipped", "hand turned", "wrist bent"), 20.0) if light else {}
     t = 0.0
     # 3.9.3: a mace's own cut is written MACE_SLOW times longer: read at the same moments of its swing (t is the move's own time)
     slow = MACE_SLOW if slowed(move.name) else 1
@@ -1409,14 +1472,17 @@ def clearance(move):
             if move.parts is RIGHT and side == "left":
                 continue
             for what, by in rig.arm_strain(q, side):
-                if by > (0.4 if what == "arm through the body" else 8.0):
+                if light and what in wrists and not move.drawn_at(t):
+                    continue
+                # an arm thrown right across the chest lies against it
+                if by > (1.1 if broad_cut and side == "right" else 0.4) if what == "arm through the body" else by > wrists.get(what, 8.0):
                     problems.append((t, f"{side} {what} ({by:.1f})"))
         yl = yoru_layer(move, q, t) if prof is YORU else None
         if (move.drawn_at(t) and not sliding(move, t)) or yl is not None:
             at_hilt = on_back and min(on_back) <= t <= max(on_back) + 1.0
             for what, by in rig.sword_hits(q, blade=yl):
                 # Yoru's cross guard sits just behind the head on the back: the hand on its hilt there may graze it (half a pixel)
-                limit = 0.6 if at_hilt and what.startswith("head") else 0.8 if what.endswith("(handle)") else 0.35
+                limit = 0.6 if at_hilt and what.startswith("head") else (1.6 if light else 0.8) if what.endswith("(handle)") else 0.35
                 if by > limit:
                     problems.append((t, f"sword through the {what} ({by:.1f})"))
         if move.drawn_at(t) or sliding(move, t) or yl is not None:
@@ -1430,14 +1496,57 @@ def clearance(move):
                     problems.append((t, "blade through the body"))
                     break
             # on (or lifted along) its line on the back its point may sit where it hangs at rest, on the floor, never lower
-            floor = -0.02 if yl is not None else 0.0
+            # (a broad cut's own floor is set tick by tick: half way between two of them its point may brush it)
+            floor = -0.02 if yl is not None else -0.06 if broad_cut else 0.0
             if move.ground and rig.point(m, tip_point(prof))[1] < floor:
                 problems.append((t, f"point in the floor ({rig.point(m, tip_point(prof))[1]:.2f})"))
         t += 0.5
     for problem in anim.lint(a):
         problems.append(problem)
     problems += wound(move.name)
+    if broad_cut:
+        problems += unsteady(a, move)
     return problems
+
+
+# what a broad cut must be: how far round the blade goes while it cuts (degrees; a thrust and the flurry's small slashes are neither
+# broad nor meant to be), how far the arm may roll about its own line in a tick, and how far it may leave the straight way between two
+BROAD = 100.0
+ROLL = 40.0
+DETOUR = 4.0
+
+
+def unsteady(a, move):
+    """[(tick, what)]: a cut kept close to the body instead of thrown out round it; an arm that twists about itself or wanders between
+    two ticks."""
+    import broad
+    out, down, ahead = [], np.array((0.0, 1.0, 0.0)), np.array((0.0, 0.0, 1.0))
+    start = int(getattr(move.arc, "start", 0))
+    for t in range(start, int(a.end)):
+        q = [a.pose(t + k / 8.0).get("rightArm", {}) for k in range(9)]
+        rots = [broad._matrix(np.array([p.get(c, 0.0) for c in ("pitch", "yaw", "roll")], float)) for p in q]
+        lines = [r @ down for r in rots]
+        steps = [math.degrees(math.acos(max(-1.0, min(1.0, float(u @ v))))) for u, v in zip(lines, lines[1:])]
+        straight = math.degrees(math.acos(max(-1.0, min(1.0, float(lines[0] @ lines[-1])))))
+        if sum(steps) - straight > DETOUR:
+            out.append((t, f"right arm wanders on its way ({sum(steps) - straight:.1f})"))
+        roll = 0.0
+        for k in range(8):
+            was, now = rig._rot_between(lines[k], lines[k + 1]) @ rots[k] @ ahead, rots[k + 1] @ ahead
+            roll += math.degrees(math.atan2(float(np.cross(was, now) @ lines[k + 1]), float(was @ now)))
+        if abs(roll) > ROLL:
+            out.append((t, f"right arm twists about itself ({abs(roll):.1f})"))
+    if "tsuki" not in move.name and not move.name.startswith("sword_flurry_") or move.name.startswith("sword_flurry_end"):
+        for lo, hi in move.cuts:
+            ways = []
+            for k in range(int((hi + 1 - (lo - 1)) * 4) + 1):
+                q = a.pose(lo - 1 + k / 4.0)
+                blade = rig.blade_matrix(q)[:3, :3]
+                ways.append(blade[:, 1] / np.linalg.norm(blade[:, 1]))
+            swept = sum(math.degrees(math.acos(max(-1.0, min(1.0, float(u @ v))))) for u, v in zip(ways, ways[1:]))
+            if swept < BROAD:
+                out.append((lo, f"cut kept close to the body, the blade goes round only ({swept:.0f})"))
+    return out
 
 
 def wound(name):
@@ -1446,10 +1555,12 @@ def wound(name):
     numbers, so a track ending at 341 instead of -19 spins the arm a full turn in the fade. A loop must end where it starts."""
     with open(os.path.join(OUT, name + ".json"), encoding="utf-8") as handle:
         emote = json.load(handle)["emote"]
-    frames = {}
+    frames, still = {}, set()
     for m in emote["moves"]:
         for part in ("rightArm", "leftArm", "rightItem"):
             if part in m:
+                if m.get("easing") == "constant":
+                    still.add((part, m["tick"]))
                 for ch, v in m[part].items():
                     if ch in ("pitch", "yaw", "roll"):
                         frames.setdefault(part, {}).setdefault(m["tick"], {})[ch] = v
@@ -1467,6 +1578,9 @@ def wound(name):
             v1 = np.array([a1.get(c, 0.0) for c in ("pitch", "yaw", "roll")])
             jump = float(np.max(np.abs(v1 - v0)))
             turn = _turn_deg(v0, v1)
+            # a key held (constant) is not blended into the next: its numbers may change there to the same turn written shorter
+            if (part, t0) in still or (part, t1) in still:
+                continue
             if jump > 60.0 and turn < 0.5 * jump and _detour(v0, v1) > 25.0:
                 out.append((t0, f"{part} spun between ticks {t0} and {t1} (numbers {jump:.0f}, turn {turn:.0f})"))
         if emote.get("isLoop"):
@@ -2606,26 +2720,24 @@ def thunder_bagua():
 
 
 def build():
-    """The moves: the katanas' one set, which every blade plays (2.3.2, the owner: "Just apply the same fix to every single one.
-    Just copy. They're all the same."), and Yoru's own draw, sheathing and draw into the charge (off its back and onto it: a draw
-    from the hip cannot do that)."""
-    global PROFILE
+    """The moves: the katanas' set and the sabers' (tools/blade_moves.py: every cut, draw, stance and right click of theirs; the great
+    blade on the back plays the katanas' cuts), Yoru's own charged slash, draw and sheathing off its back and onto it, and the mace's."""
+    global PROFILE, JUST, MACING
+    sys.modules.setdefault("sword_anims", sys.modules[__name__])   # run as a script: one set of moves, whoever imports it
+    import blade_moves
+    SABER.home = blade_moves.SABER_HOME
     PROFILE = KATANA
+    blade_moves.katana()
+    JUST = {"sword_charge", "sword_charge_draw", "sword_release"}
     moves(True)
-    hip_draws()
-    carry()
+    JUST = None
     stance()
     yoru_stance()
     PROFILE = YORU
     yoru()
-    # 3.8.6: the Saber's cuts (no draws: Gryphon's draw and sheathing, idle and guard stay as they are)
-    global AGGRESSIVE
     PROFILE = SABER
-    AGGRESSIVE = True
-    moves(False)
-    AGGRESSIVE = False
+    blade_moves.sabers()
     # 3.8.7: the Mace's cuts, and its guard and idle on the right shoulder (no draws: it comes off the back as Yoru does)
-    global MACING
     PROFILE = MACE
     MACING = True
     moves(False)
@@ -2645,7 +2757,7 @@ def main():
     build()
     if SOLVE:
         run_pending()
-    if ONLY is None and SOLVE:
+    if ONLY is None and SOLVE or "--java" in sys.argv:
         java_paths()
         java_slides()
         java_npc_poses()

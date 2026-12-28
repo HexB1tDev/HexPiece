@@ -98,8 +98,8 @@ public final class PieceConfig {
             SwordRules.SLASH_COOLDOWN, 0, 12000);
         CUT_BREAKS = b.comment("Blocks one slash may cut a tick (each looks at ten times as many).").defineInRange("cutBlocksATick",
             SwordRules.CUT_BREAKS_PER_TICK, 0, 4096);
-        SHEATHE_DELAY = b.comment("Ticks without a cut before the sword is sheathed.").defineInRange("sheatheDelay",
-            SwordRules.SHEATHE_DELAY, 2, 200);
+        SHEATHE_DELAY = b.comment("Ticks a drawn katana or saber rests before it is sheathed (20 a second).").defineInRange("sheatheAfter",
+            SwordRules.SHEATHE_DELAY, 2, 12000);
         TERRAIN = b.comment("Whether the Haki slash cuts terrain at all (pirates also follow the mobGriefing rule).")
             .define("slashCutsTerrain", true);
         b.pop();

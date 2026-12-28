@@ -99,7 +99,7 @@ public final class AbilityPanel {
      * preset is on, its moves' names), the Swordsman's katana ({@code sword}: null without one, else "sheathed", "drawing", "drawn" or
      * "not selected"); the fruit (null none; its colour; whether its own preset is on, its moves); Haki (unlocked, Armament, Observation and
      * Ryou on), the Haki quick slots (the King's Awakening: the Conqueror's Haki is unlocked); the energy (and its most); {@code iai} (4.8.8:
-     * the active blade's right click is the iai, a katana's or a saber's, not the charged cut); {@code futureSight} (5.5.2: Observation's
+     * the active blade's right click is the iai, a katana's, not a saber's flurry nor the charged cut); {@code futureSight} (5.5.2: Observation's
      * Future Sight lasts now, client/haki/FutureSight: the Visual key says so, lit). 6.7.2: {@code combat} reads as "the keys reach the
      * Abilities' second page now", {@code fruitMode} as "the fruit's moves are listed" (always but with a kit fruit's powers off, which
      * show the key that brings them back), {@code modifier} as "a fruit holds Z to M, so the second page is reached with
@@ -242,13 +242,25 @@ public final class AbilityPanel {
         String attack = key(in, "attack");
         rows.add(Row.of(attack, out ? "Cut string" : "Draw (slow)", out ? STYLE_NAME : TEXT));
         if (in.iai()) {
-            rows.add(Row.of(key(in, "use") + " hold", "Iai", in.armament() ? HAKI : STYLE_NAME)); // 4.8.8: the katanas' and sabers' right click
+            rows.add(Row.of(key(in, "use") + " hold", "Iai", in.armament() ? HAKI : STYLE_NAME)); // a katana's right click
+        } else if (saber(in)) {
+            rows.add(Row.of(key(in, "use") + " hold", "Flurry", in.armament() ? HAKI : STYLE_NAME)); // a saber's
         } else {
             // 6.7.4: the flying slash only once the blade's own mastery opens it
             boolean slash = in.armament() && in.blade(com.hexhaki.piece.sword.BladeMastery.SLASH);
             rows.add(Row.of(key(in, "use") + " hold", slash ? "Haki slash" : "Charged cut", slash ? HAKI : STYLE_NAME));
         }
         rows.add(Row.of("Ctrl+" + attack, "Quick draw", STYLE_NAME));
+    }
+
+    /** Whether the blade held is a saber (its right click is the flurry). */
+    private static boolean saber(Input in) {
+        for (com.hexhaki.piece.sword.Katana blade : com.hexhaki.piece.sword.Katana.values()) {
+            if (blade.category() == com.hexhaki.piece.sword.Katana.Category.SABER && blade.display().equals(in.blade())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     static Row move(Move move, int colour) {

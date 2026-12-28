@@ -431,11 +431,23 @@ def solve_right_click(only=None):
             sa.write(move)
             name, text, problems = sa.solve_and_write(move)
             names.append(name)
+            if name in STEADY:
+                import broad
+                path = os.path.join(sa.OUT, name + ".json")
+                with open(path, encoding="utf-8") as handle:
+                    data = broad.steady(json.load(handle))
+                with open(path, "w", encoding="utf-8") as handle:
+                    json.dump(data, handle, indent=1)
+                    handle.write("\n")
             print(text.strip().splitlines()[-1] if text.strip() else name, problems if problems else "")
     finally:
         sa.solve_left = solve_left
         sa.densify = densify
     return names
+
+
+# the clips whose right arm is chosen again for the whole clip at once (tools/broad.py steady): it never turns about itself on the way
+STEADY = ("sword_draw_naginata", "sword_sheathe_naginata", "sword_charge_draw_naginata")
 
 
 # --- worn on the back -------------------------------------------------------------------------------------------------------

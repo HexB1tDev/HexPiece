@@ -129,8 +129,7 @@ public final class AbilityHud {
         moves.add(com.hexhaki.piece.client.fist.KingFx.open() ? "Kingbreaker" : "");
         String sword = null;
         com.hexhaki.piece.sword.Katana blade = SwordClient.katana(player.m_19879_());
-        boolean iai = blade != null && (blade.category() == com.hexhaki.piece.sword.Katana.Category.KATANA
-            || blade.category() == com.hexhaki.piece.sword.Katana.Category.SABER);
+        boolean iai = blade != null && blade.category() == com.hexhaki.piece.sword.Katana.Category.KATANA;
         // whoever carries a blade has its lines (6.7.1: no style needed); they come out with the blade in the main hand, so a blade
         // carried but not held reads "not selected" (its lines dim), whatever its sheath is doing
         if (GearClientState.hasFruit && GearClientState.gearFive) {

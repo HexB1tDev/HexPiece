@@ -39,19 +39,26 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class BodyLock {
     private static int stunLeft;
+    /** Ticks held on the spot by WiFi Haki (server/WifiHold): locked, the camera left as it is. */
+    private static int boundLeft;
     private static CameraType before;
 
     private BodyLock() {
     }
 
-    /** S2CLock: knocked down for {@code ticks}. */
+    /** S2CLock: knocked down for {@code ticks}; below 0, held standing for that many. */
     public static void stun(int ticks) {
+        if (ticks < 0) {
+            boundLeft = Math.max(boundLeft, -ticks);
+            return;
+        }
         stunLeft = Math.max(stunLeft, Math.max(0, ticks));
     }
 
     /** Up again at once, the camera chosen before the fall back (another scene takes the body over). */
     public static void free() {
         stunLeft = 0;
+        boundLeft = 0;
         if (before != null) {
             Minecraft.m_91087_().f_91066_.m_92157_(before);
             before = null;
@@ -74,7 +81,7 @@ public final class BodyLock {
 
     /** Whether one's own body is locked now (knocked down, in a clash, or in a scene that has it: {@link #scene}). */
     public static boolean locked() {
-        return stunLeft > 0 || clash() || scene();
+        return stunLeft > 0 || boundLeft > 0 || clash() || scene();
     }
 
     /** Whether one is in a clash that is won by tapping M1: of two wills, or of two fists. */
@@ -102,12 +109,16 @@ public final class BodyLock {
         Minecraft minecraft = Minecraft.m_91087_();
         if (minecraft.f_91074_ == null) {
             stunLeft = 0;
+            boundLeft = 0;
             before = null;
             return;
         }
         if (event.phase == TickEvent.Phase.END) {
             if (stunLeft > 0) {
                 stunLeft--;
+            }
+            if (boundLeft > 0) {
+                boundLeft--;
             }
             return;
         }
@@ -130,7 +141,7 @@ public final class BodyLock {
                 swallow(key);
             }
         }
-        if (clash || stunLeft > 0 || held) {
+        if (clash || stunLeft > 0 || boundLeft > 0 || held) {
             // M1: a tap of the tug in a clash, nothing knocked down
             while (minecraft.f_91066_.f_92096_.m_90859_()) {
                 if (clash) {
