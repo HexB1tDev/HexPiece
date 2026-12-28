@@ -65,7 +65,7 @@ public enum Wayside {
 
     /** One of it, no two of a kind quite alike. */
     public Carving carve(long seed) {
-        return Carving.of(this.make(seed), -DEEP);
+        return Carving.of(this.make(seed), -DEEP).plain();
     }
 
     private Sculpture make(long seed) {

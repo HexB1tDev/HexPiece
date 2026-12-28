@@ -29,6 +29,7 @@ public final class HexPiece {
     public static void init(IEventBus bus) {
         PieceNetwork.init();
         PieceEntities.register(bus);
+        PieceBlocks.register(bus);
         PieceItems.register(bus);
         PieceSounds.register(bus);
         PieceConfig.register();

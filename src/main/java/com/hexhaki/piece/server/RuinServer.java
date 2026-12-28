@@ -136,6 +136,8 @@ public final class RuinServer {
         final Set<Long> thin = new HashSet<>();
         /** The finds whose land has been worked, "island find": it is left as it is from then on. */
         final Set<String> round = new HashSet<>();
+        /** What stands with nothing left in it to grow rich on, "island find" or "keep name" (server/Gilding). */
+        final Set<String> gilt = new HashSet<>();
         /** Of what has been begun, the columns that are done, and those of them where nothing grows any more. */
         final Map<String, BitSet[]> progress = new HashMap<>();
         /** What each player has found: "island find". */
@@ -165,6 +167,11 @@ public final class RuinServer {
             for (String one : tag.m_128461_("Round").split(";")) {
                 if (!one.isEmpty()) {
                     saved.round.add(one);
+                }
+            }
+            for (String one : tag.m_128461_("Gilt").split(";")) {
+                if (!one.isEmpty()) {
+                    saved.gilt.add(one);
                 }
             }
             for (String one : tag.m_128461_("Begun").split(";")) {
@@ -204,6 +211,7 @@ public final class RuinServer {
             this.thin.forEach(one -> few.append(one).append(' '));
             tag.m_128359_("Thin", few.toString());
             tag.m_128359_("Round", String.join(";", this.round));
+            tag.m_128359_("Gilt", String.join(";", this.gilt));
             tag.m_128359_("Begun", String.join(";", this.progress.keySet()));
             this.progress.forEach((one, of) -> {
                 tag.m_128359_("Done " + one, text(of[0]));
@@ -530,7 +538,7 @@ public final class RuinServer {
         };
     }
 
-    private static String key(long island, Find find) {
+    static String key(long island, Find find) {
         return island + " " + find.key();
     }
 
@@ -1025,10 +1033,23 @@ public final class RuinServer {
         } else {
             work.site.state = OldWorld.STANDS;
             saved.round.add(key);
+            if (work.what == Groundwork.What.RAISED && !work.stands) {
+                saved.gilt.add(key); // put up as it is to be, from the first block on
+            }
             SENT.remove(key);
         }
         Seals.stale();
         saved.m_77762_();
+    }
+
+    /** Whether what stands under {@code key} has been gone through for what a player could grow rich on; and that it has. */
+    static boolean gilt(ServerLevel level, String key) {
+        return saved(level).gilt.contains(key);
+    }
+
+    static void gilded(ServerLevel level, String key) {
+        saved(level).gilt.add(key);
+        saved(level).m_77762_();
     }
 
     /** A find that stands, its island, and the relic that lies there (null: none). */

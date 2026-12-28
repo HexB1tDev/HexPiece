@@ -8,5 +8,6 @@ public class SoundType {
     /** getHitSound (5.3.7) */ public net.minecraft.sounds.SoundEvent m_56778_() { throw new UnsupportedOperationException(); }
     /** getVolume (4.4.0) */ public float m_56773_() { throw new UnsupportedOperationException(); }
     /** getPitch (4.4.0) */ public float m_56774_() { throw new UnsupportedOperationException(); }
+    /** STONE (2.1.5) */ public static final SoundType f_56742_ = null;
     /** WOOD (4.3.8) */ public static final SoundType f_56736_ = null;
 }

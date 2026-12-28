@@ -6,6 +6,7 @@ package net.minecraft.world.level.material;
  * constructor here, never a constant: javac would copy a constant into the caller instead of reading the field.
  */
 public final class MapColor {
+    /** GOLD (2.1.5) */ public static final MapColor f_283757_ = null;
     /** col */ public final int f_283871_;
     /** id */ public final int f_283805_;
 

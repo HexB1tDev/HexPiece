@@ -33,7 +33,7 @@ public class Street {
         int[] at = new int[seeds.length];
         int x = 0;
         for (int i = 0; i < seeds.length; i++) {
-            c[i] = Carving.of(made(House.Look.valueOf(a[0]), seeds[i]), Find.DEEP);
+            c[i] = Carving.of(made(House.Look.valueOf(a[0]), seeds[i]), Find.DEEP).plain();
             at[i] = x - c[i].x0;
             x += c[i].nx + 1;
         }

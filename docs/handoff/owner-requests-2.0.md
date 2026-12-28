@@ -82,6 +82,10 @@ Done:
   turned on): VaultServer.solve and solves do every puzzle of the vaults within 48 blocks, one after another (VaultState.solve, Hints.next); no quest counts them. No light may
   show the way in a trial: "I dont want that".
 
+- 16 (2.1.5). The gold: ruin/Gilt is the one rule for what may stand open in the world (gold, raw gold, full copper and coal become PieceBlocks' gilded stone, cut copper, black terracotta).
+  The sculptures are still thought out in gold; Carving.plain() gives what is set, Carving.meant() what it was, and only the vaults, which nothing can break, keep theirs. server/Gilding goes
+  through finds and strongholds that already stand, once each ("Gilt" in the old world's data), and changes only what stands where the sculpture was gold. New precious blocks in a find need a
+  line in Gilt.of; GiltTests fails otherwise. Faces, models and drops: tools/gilt_textures.py.
 - 1 (2.1.4). The tiny things and the buried chests: wayside/Wayside (22 kinds, no more than 11 x 11 x 10), wayside/Waysides (where they lie, which has a chest near it and whose barrel keeps
   the paper about it; a plan of its own, so no find moves), wayside/Placing (set on the land; refused where a hand has built, a tree or water is), server/WaysideServer (one at a time, 36 to
   170 blocks off and out of sight, after the island's finds and its town are settled). /hp find small, /hp find treasure. Tests: WaysideTests. Pictures: tools/preview/ruin/WaySheet.
@@ -108,3 +112,6 @@ Came in on 2026-12-27 while playing 2.1.0 (done in 2.1.1):
 13. "wheel is kinda bugged": the round door of the sun's vault, black, its hollows flickering.
 14. The fires' trial could not be solved: a click held too long counted twice.
 15. "I wanted a command that makes every puzzle near the op player (infact it should be in the /hp op command".
+
+Came in on 2026-12-28 while playing 2.1.4 (done in 2.1.5):
+16. "In buildings theres far too many gold blocks players will be rich with 1 statue".

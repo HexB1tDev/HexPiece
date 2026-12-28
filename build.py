@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "2.1.4"
+VERSION = "2.1.5"
 # What a release of this version is called after its number (its GitHub releases' titles; "" for none): "HexPiece 1.0.0 Experimental".
 STAGE = "Experimental"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
@@ -306,6 +306,12 @@ NEW_PREFIXES = (
     "assets/hexhaki/textures/item/magical_root.png",
     # the relics that open the vaults of the old world (tools/preview/ruin/RelicIcon)
     "assets/hexhaki/models/item/relic_", "assets/hexhaki/textures/item/relic_",
+    # the gilded stone of the old world's statues (tools/gilt_textures.py)
+    "assets/hexhaki/blockstates/gilded_stone.json", "assets/hexhaki/blockstates/worn_gilded_stone.json",
+    "assets/hexhaki/models/block/gilded_stone_", "assets/hexhaki/models/block/worn_gilded_stone_",
+    "assets/hexhaki/textures/block/gilded_stone_", "assets/hexhaki/textures/block/worn_gilded_stone_",
+    "assets/hexhaki/models/item/gilded_stone.json", "assets/hexhaki/models/item/worn_gilded_stone.json",
+    "data/minecraft/tags/blocks/mineable/pickaxe.json",
     # the fruit of the ships' trees, HexB1tDev's twelve icons (tools/orchard.py, input/orchard_fruits)
     "assets/hexhaki/models/item/orchard_", "assets/hexhaki/textures/item/orchard_",
     # 4.2.6: the Love Kibble (tools/kibble_icon.py)

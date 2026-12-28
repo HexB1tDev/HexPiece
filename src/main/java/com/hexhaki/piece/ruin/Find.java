@@ -117,8 +117,10 @@ public enum Find {
         return this.vault() ? VaultPlan.BOTTOM : DEEP;
     }
 
+    /** As it is set into the world: a vault, that no tool marks, in gold; any other in what only looks like it. */
     public Carving carve(long seed) {
-        return Carving.of(this.make(seed), this.deep(), this.visited());
+        Carving c = Carving.of(this.make(seed), this.deep(), this.visited());
+        return this.vault() ? c : c.plain();
     }
 
     /** Whether people went there often enough to leave a path. */

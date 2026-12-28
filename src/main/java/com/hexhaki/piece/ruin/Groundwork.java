@@ -90,7 +90,8 @@ public final class Groundwork<S> {
                 return !own.isEmpty() && !own.equals(Sculpture.AIR) && y >= site.y && plot.kind(plot.at(x, y, z)) == Plot.GROUND;
             }
             String is = plot.name(plot.at(x, y, z));
-            return is.equals(name(own)) || is.equals(name(Weather.SAND.of(own))) || is.equals(name(Weather.SNOW.of(own)));
+            // one put up in gold itself, before it was only gilded, is still the find's own
+            return is.equals(name(own)) || is.equals(name(Weather.SAND.of(own))) || is.equals(name(Weather.SNOW.of(own))) || Gilt.of(is).equals(name(own));
         };
     }
 
@@ -421,7 +422,7 @@ public final class Groundwork<S> {
             return false;
         }
         String dry = name(Weather.SAND.of(own));
-        return name.equals(name(own)) || name.equals(name(Weather.SNOW.of(own))) || name.equals(dry) || dry.endsWith("smooth_sandstone") && name.contains("smooth_") && name.endsWith("sandstone");
+        return name.equals(name(own)) || Gilt.of(name).equals(name(own)) || name.equals(name(Weather.SNOW.of(own))) || name.equals(dry) || dry.endsWith("smooth_sandstone") && name.contains("smooth_") && name.endsWith("sandstone");
     }
 
     /** The ground beside the find nearest to (x, z), a little at random, so that what covers it runs into one another. */

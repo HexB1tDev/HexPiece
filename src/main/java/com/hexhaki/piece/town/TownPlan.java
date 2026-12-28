@@ -393,7 +393,7 @@ public final class TownPlan {
                     s = Works.of(w, this.look, of);
                 }
             }
-            return new Cut(Carving.of(s == null ? House.of(House.Kind.valueOf(what), this.look, of) : s, Find.DEEP));
+            return new Cut(Carving.of(s == null ? House.of(House.Kind.valueOf(what), this.look, of) : s, Find.DEEP).plain());
         });
     }
 

@@ -29,7 +29,7 @@ public class Album {
         for (String key : keys) {
             Find f = Find.of(key);
             long seed = Long.getLong("seed", 11);
-            Carving c = Carving.of(f.make(seed), Find.DEEP);
+            Carving c = Carving.of(f.make(seed), Find.DEEP).plain();
             int margin = Integer.getInteger("margin", f.great() ? 26 : 16);
             Vox v = Vox.scene(c, margin, 5, false);
             Vox only = only(c, v);

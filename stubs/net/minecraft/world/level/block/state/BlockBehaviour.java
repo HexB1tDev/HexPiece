@@ -33,6 +33,9 @@ public abstract class BlockBehaviour {
     public static class Properties {
         /** of */ public static Properties m_284310_() { throw new UnsupportedOperationException(); }
         /** strength(both) */ public Properties m_60978_(float strength) { throw new UnsupportedOperationException(); }
+        /** strength(to break, against explosions) (2.1.5) */ public Properties m_60913_(float strength, float resistance) { throw new UnsupportedOperationException(); }
+        /** requiresCorrectToolForDrops (2.1.5) */ public Properties m_60999_() { throw new UnsupportedOperationException(); }
+        /** mapColor(color) (2.1.5) */ public Properties m_284180_(net.minecraft.world.level.material.MapColor color) { throw new UnsupportedOperationException(); }
         /** noOcclusion */ public Properties m_60955_() { throw new UnsupportedOperationException(); }
         /** sound */ public Properties m_60918_(net.minecraft.world.level.block.SoundType sound) { throw new UnsupportedOperationException(); }
     }

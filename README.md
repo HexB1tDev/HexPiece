@@ -435,6 +435,9 @@ one or two of them. They stand well away from the town and from the island's oth
 
 ![The burnt, the shelled, the overgrown and the empty village](docs/images/ruined-villages-2.1.3.png)
 
+**Gilded stone.** What shines on the statues is gold leaf over plain stone: mined, it gives cobblestone and seldom a nugget, and whole blocks of it only to
+Silk Touch. The riches of an ancient place lie in its chests, and those of a vault behind its door.
+
 **Small things by the way.** Between the great places lie twenty-two kinds of small ones: a rowboat drawn up on rollers, a rusty anchor, a scarecrow, a
 swing under a good branch, a picnic left in a hurry, a sandcastle with its flag still up. An island has about ten, each kind once at most, and those explored
 before get theirs too, only on ground nobody has built on.

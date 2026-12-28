@@ -97,6 +97,9 @@ public final class RuinTests {
     static String wrong(String state) {
         int i = state.indexOf('[');
         String name = i < 0 ? state : state.substring(0, i);
+        if (state.equals(com.hexhaki.piece.ruin.Gilt.LEAF) || state.equals(com.hexhaki.piece.ruin.Gilt.WORN)) {
+            return null; // the mod's own
+        }
         if (!name.startsWith("minecraft:") || !BLOCKS.containsKey(name.substring(10))) {
             return "no such block";
         }

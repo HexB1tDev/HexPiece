@@ -33,6 +33,8 @@ SIZE = 61
 MID = 30
 ARENA = 11
 # how many layers of each lie under the ground's top block
+# gold leaf over stone, and what has lost half of it (ruin/Gilt): nothing a player grows rich on
+LEAF, WORN = "hexhaki:gilded_stone", "hexhaki:worn_gilded_stone"
 UNDER = {"dojo": 1, "bastion": 0, "hall": 0, "oni": 0, "gothic": 0}
 
 
@@ -367,7 +369,7 @@ def oni():
     for x in range(20, 41, 4):  # it burns
         h.put(x, 18, 4, "campfire[facing=north,lit=true,signal_fire=false,waterlogged=false]")
     h.fill(28, 12, 4, 32, 14, 4, dark)
-    h.put(MID, 13, 4, "gold_block")
+    h.put(MID, 13, 4, LEAF)
     for x in (26, 34):
         h.lamp(x, 9, 4, 1)
     # the pit
@@ -447,15 +449,15 @@ def oni():
     for s in (-1, 1):  # the horns
         h.line([(sx + s * 9, 17, 50, 2.7), (sx + s * 15, 19, 49, 2.4), (sx + s * 20, 24, 48, 2.0), (sx + s * 21, 30, 46, 1.5),
                 (sx + s * 18.5, 36, 44, 0.9), (sx + s * 16, 40, 42, 0.0)], bone)
-        h.line([(sx + s * 11, 17, 49.5, 3.0), (sx + s * 12.4, 17.6, 49.4, 3.0)], "gold_block")
-        h.line([(sx + s * 20.8, 28, 46.7, 1.9), (sx + s * 21, 29, 46.3, 1.8)], "gold_block")
+        h.line([(sx + s * 11, 17, 49.5, 3.0), (sx + s * 12.4, 17.6, 49.4, 3.0)], LEAF)
+        h.line([(sx + s * 20.8, 28, 46.7, 1.9), (sx + s * 21, 29, 46.3, 1.8)], LEAF)
     # inside: the hoard
     h.fill(24, 0, 44, 36, 0, 56, brick)
     h.fill(25, 1, 47, 35, 7, 55, "air")
     h.fill(26, 1, 41, 34, 4, 48, "air")
     h.fill(26, 0, 34, 34, 0, 46, brick)
     for x, y, z in ((26, 1, 54), (27, 1, 55), (26, 1, 55), (26, 2, 55), (34, 1, 55), (33, 1, 55), (34, 1, 54)):
-        h.put(x, y, z, "gold_block" if y == 1 else "raw_gold_block")
+        h.put(x, y, z, LEAF if y == 1 else WORN)
     for x in (25, 35):
         h.fill(x, 1, 48, x, 1, 48, "polished_blackstone_bricks")
         h.put(x, 2, 48, "lantern[hanging=false,waterlogged=false]")
@@ -874,7 +876,7 @@ def dojo():
             n = storeys[i + 1]
             h.fill(n[0], y1 + 3, n[1], n[2], n[4] - 1, n[3], "dark_oak_planks")
     h.fill(28, 28, 50, 32, 28, 52, "deepslate_tiles")
-    h.fill(MID, 28, 51, MID, 31, 51, "gold_block")
+    h.fill(MID, 28, 51, MID, 31, 51, LEAF)
     h.put(MID, 32, 51, "lightning_rod[facing=up,powered=false,waterlogged=false]")
     # inside: mats, a low table, blades' racks, the spoils
     h.fill(19, 1, 47, 41, 6, 55, "air")
@@ -1030,6 +1032,12 @@ def write(made):
     town.write_json(os.path.join(DATA, "worldgen", "structure_set", "strongholds.json"), {
         "placement": {"type": "minecraft:random_spread", "salt": 1429874327, "spacing": 6, "separation": 3},
         "structures": [{"structure": "hexhaki:stronghold_" + n, "weight": 1} for n in made]})
+    # where the gilded stone lies: the strongholds of worlds that were made with gold in its place are gone through for it (server/Gilding)
+    with open(os.path.join(DATA, "stronghold_gilt.txt"), "w", encoding="utf-8") as f:
+        for name, h in made.items():
+            for (x, y, z), state in sorted(h.b.items()):
+                if state in (LEAF, WORN):
+                    f.write(f"{name.upper()} {x} {y + UNDER[name]} {z} {'minecraft:gold_block' if state == LEAF else 'minecraft:raw_gold_block'}\n")
     print(f"Strongholds: {len(made)}, {size // 1024} KB")
 
 

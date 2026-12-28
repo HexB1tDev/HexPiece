@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "hexhaki:block/worn_gilded_stone_1"
+  }
+}

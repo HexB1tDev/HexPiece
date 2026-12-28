@@ -37,6 +37,7 @@ public final class Carving {
     private static final int QUARTERS = 4;
     private byte[] yard;
     private boolean way;
+    private boolean plain;
     /** How high the ground must lie over its rooms, column by column of the yard ({@link #OPEN}: anywhere); null when it has none so deep. */
     private short[] cover;
     /** A sculpture that reaches lower than this has rooms under the ground, with this much earth over them. */
@@ -441,6 +442,18 @@ public final class Carving {
 
     /** The block at (x, y, z) of the sculpture's own place ({@link Sculpture#NOTHING}: none). */
     public String block(int x, int y, int z) {
+        String own = this.meant(x, y, z);
+        return this.plain && !own.isEmpty() ? Gilt.of(own) : own;
+    }
+
+    /** This one with nothing in it to grow rich on ({@link Gilt}): for all that stands open in the world. */
+    public Carving plain() {
+        this.plain = true;
+        return this;
+    }
+
+    /** The state at a place as it was thought out, gold and all: what the finds put up before 2.1.5 were built of. */
+    public String meant(int x, int y, int z) {
         int a = x - this.x0;
         int b = y - this.y0;
         int c = z - this.z0;

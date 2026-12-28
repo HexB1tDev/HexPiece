@@ -80,7 +80,7 @@ public enum Stone {
     /** What the sea lights its deep places with. */
     TIDE(new String[][] {b("sea_lantern", "")}, new int[] {1}, new String[][] {b("sea_lantern", "")}, new int[] {1}),
     /** Blue fire gone hard. */
-    AZURE(new String[][] {b("light_blue_concrete", ""), b("diamond_block", "")}, new int[] {70, 30}, new String[][] {b("diamond_block", "")}, new int[] {1}),
+    AZURE(new String[][] {b("light_blue_concrete", "")}, new int[] {1}, new String[][] {b("light_blue_concrete", "")}, new int[] {1}),
     /** What a shell keeps. */
     PEARL(new String[][] {b("pearlescent_froglight", "")}, new int[] {1}, new String[][] {b("pearlescent_froglight", "")}, new int[] {1}),
     /** Old coral, dry and hard. */
