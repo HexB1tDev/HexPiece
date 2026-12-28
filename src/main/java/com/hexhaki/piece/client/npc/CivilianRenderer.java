@@ -157,7 +157,11 @@ public final class CivilianRenderer extends HumanoidMobRenderer<Civilian, Player
                 return;
             }
             try {
-                float size = OwnBody.of(civilian).build().chest();
+                float near = CurvedBody.near(civilian);
+                if (near <= 0.0F) {
+                    return; // too far off for it to be seen
+                }
+                float size = OwnBody.of(civilian).build().chest() * near;
                 float[] sway = FemaleFigure.sway(civilian, size, partialTick);
                 RenderType skin = RenderType.m_110473_(skin(civilian));
                 FemaleFigure.bust(this.m_117386_().f_102810_, pose, buffers.m_6299_(skin), light, sway, size, false);

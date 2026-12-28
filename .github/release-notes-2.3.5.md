@@ -1,22 +1,14 @@
-# HexPiece 2.3.5
+# HexPiece 2.3.5 Experimental: A Crowd Costs Less
 
-Bigger sword swings, and swings you can see in first person. Nothing here has been tested in game yet. The build's checks pass
-(every sword animation natural and clear, every half tick), and the cuts were rendered and checked in third and first person.
+Towns, harbours and crews full of people take far less of every frame.
 
-## The cuts
-- **The arm is stretched.** At full reach the sword arm is now nearly straight. It used to stop with the elbow a little bent on
-  every cut.
-- **Longer swings.** Every cut's arc goes further both ways: the wind-up coils further back and the follow-through drives further
-  through. The ticks are the same, so the blade moves faster.
-- **More range.** Hits follow the blade's real path, so the stretched arm and the longer arc reach further.
+## People seen from afar
+- **The finest shaping of a figure and of its clothes is drawn only near enough to be seen.** Up to 20 blocks away nothing changes. From there to 30 blocks it eases off in small steps, and past 30 blocks people are drawn plainly.
+- In a crowd past 30 blocks, the figures and clothes of its women take **less than half** the time they took in every frame.
+- The coats of far-off officers keep their shape until they have really swung.
+- Through a spyglass, or while aiming, everyone is drawn in full at any distance. Players always are.
 
-## First person
-- **You see the swing.** During a cut, the release, the quick draw and the quick cut, first person shows your sword arm and the
-  blade sweeping across the view, the right arm only, never the left. Standing, walking, drawing and sheathing keep the game's own
-  hand, so the arm isn't hanging in your view the rest of the time.
+## The server
+- Creatures on dry land are no longer looked up as survivors of a wreck in every tick.
 
-## Also
-- Two recoveries (the horizontal cut's and the plunge's) no longer spin the arm once round at their end.
-
-## Unchanged
-The network protocol is the same as 2.2.1.
+HexPiece 2.3.5 is needed on the server and on every player's side.

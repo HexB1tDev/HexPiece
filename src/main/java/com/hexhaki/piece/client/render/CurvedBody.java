@@ -12,6 +12,7 @@ package com.hexhaki.piece.client.render;
 
 import com.hexhaki.piece.Curves;
 import com.hexhaki.piece.FemaleBody;
+import com.hexhaki.piece.FigureDetail;
 import com.hexhaki.piece.client.PieceClient;
 import com.hexhaki.piece.client.family.FamilyClient;
 import com.hexhaki.piece.npc.Bathes;
@@ -20,11 +21,13 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Set;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 
 /**
@@ -46,9 +49,26 @@ public final class CurvedBody {
         return type;
     }
 
-    /** How much of a woman's curves {@code body} shows (0 to 1). */
+    /** How much of a woman's curves {@code body} shows (0 to 1): less of them while she is carrying, none far off ({@link #near}). */
     public static float much(LivingEntity body) {
-        return 1.0F - Math.max(0.0F, Math.min(1.0F, FamilyClient.swell(body.m_20148_())));
+        float near = near(body);
+        return near <= 0.0F ? 0.0F : near * (1.0F - Math.max(0.0F, Math.min(1.0F, FamilyClient.swell(body.m_20148_()))));
+    }
+
+    /**
+     * How finely {@code body}, one of the world's people, is drawn from where the viewer and their camera are (piece/FigureDetail): 1 for
+     * every player, and for everyone while the viewer looks through a glass or along a sight.
+     */
+    public static float near(LivingEntity body) {
+        if (!(body instanceof Bathes)) {
+            return 1.0F;
+        }
+        Minecraft minecraft = Minecraft.m_91087_();
+        Entity eye = minecraft.m_91288_();
+        if (eye == null || eye instanceof LivingEntity one && one.m_6117_()) {
+            return 1.0F;
+        }
+        return FigureDetail.at(Math.min(eye.m_20280_(body), body.m_20238_(minecraft.f_91063_.m_109153_().m_90583_())));
     }
 
     /** The buffers {@code body} is drawn into: {@code buffers} itself, or with a grown woman's skin laid in her curves on its way in. */
@@ -62,6 +82,9 @@ public final class CurvedBody {
         ResourceLocation skin;
         if (body instanceof Bathes one) {
             if (!one.female()) {
+                return buffers;
+            }
+            if (near(body) <= 0.0F) {
                 return buffers;
             }
             Build build = Build.of(body.m_20148_(), true);

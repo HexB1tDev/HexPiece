@@ -52,6 +52,7 @@ public final class GrandFleetTests {
         wiring();
         nothingOld();
         tabs();
+        farOff();
         Check.done("GrandFleetTests");
     }
 
@@ -858,5 +859,50 @@ public final class GrandFleetTests {
             Check.that(m.group(1).startsWith("HexPiece "), "the creative tab \"" + m.group(1) + "\" is named HexPiece ...");
         }
         Check.that(tabs == 5 && items.split("CreativeModeTab.builder\\(\\)").length - 1 == tabs, "every creative tab is named (" + tabs + ")");
+    }
+
+    /** Far off a woman is drawn as plainly as a man (piece/FigureDetail): by steps, the last of them so small that nobody is seen to change. */
+    static void farOff() {
+        Check.that(FigureDetail.at(0.0) == 1.0F && FigureDetail.at(FigureDetail.FULL * FigureDetail.FULL) == 1.0F, "whole up close");
+        Check.that(FigureDetail.at(FigureDetail.NONE * FigureDetail.NONE) == 0.0F && FigureDetail.at(1.0E6) == 0.0F && FigureDetail.at(Double.NaN) == 1.0F, "plain far off");
+        float last = 1.0F;
+        java.util.Set<Float> steps = new java.util.HashSet<>();
+        for (double d = 0.0; d < 40.0; d += 0.05) {
+            float now = FigureDetail.at(d * d);
+            Check.that(now <= last && last - now <= 1.0F / FigureDetail.STEPS + 1.0E-6F, "it goes a step at a time: " + d);
+            steps.add(now);
+            last = now;
+        }
+        Check.that(steps.size() == FigureDetail.STEPS + 1, "in " + FigureDetail.STEPS + " steps");
+        for (GrandFleet.Piece piece : GrandFleet.pieces()) {
+            ClothGeo geo = ClothGeo.load(piece.geoPath(GrandFleet.Fit.ALEX));
+            float[][] box = new float[2][];
+            int[] corners = new int[3];
+            for (int k = 0; k < 3; k++) {
+                ClothDrape.Pose pose = new ClothDrape.Pose();
+                pose.rest(true);
+                if (k > 0) {
+                    pose.female = true;
+                    pose.full = pose.curves = k == 1 ? 1.0F / FigureDetail.STEPS : 1.0F;
+                }
+                ClothDrape.Out out = new ClothDrape.Out();
+                ClothDrape.build(geo, pose, out);
+                corners[k] = out.corners;
+                if (k < 2) {
+                    float[] b = {99, 99, 99, -99, -99, -99};
+                    for (int c = 0; c < out.corners; c++) {
+                        for (int x = 0; x < 3; x++) {
+                            b[x] = Math.min(b[x], out.data[c * ClothDrape.STRIDE + x]);
+                            b[x + 3] = Math.max(b[x + 3], out.data[c * ClothDrape.STRIDE + x]);
+                        }
+                    }
+                    box[k] = b;
+                }
+            }
+            for (int x = 0; x < 6; x++) {
+                Check.that(Math.abs(box[0][x] - box[1][x]) < 0.6F, piece.itemId() + ": the last step is hardly a texel off: " + box[0][x] + " " + box[1][x]);
+            }
+            Check.that(corners[0] <= corners[2], piece.itemId() + " costs less far off");
+        }
     }
 }

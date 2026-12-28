@@ -21,6 +21,7 @@ import com.hexhaki.piece.client.family.FamilyClient;
 import com.hexhaki.piece.client.find.FindFx;
 import com.hexhaki.piece.client.haki.ClashPortrait;
 import com.hexhaki.piece.client.render.Bulk;
+import com.hexhaki.piece.client.render.CurvedBody;
 import com.hexhaki.piece.client.render.FemaleFigure;
 import com.hexhaki.piece.client.sword.SwordClient;
 import com.hexhaki.piece.client.sword.SwordLayer;
@@ -231,7 +232,7 @@ public final class JewelLayer extends PlayerItemInHandLayer<AbstractClientPlayer
             }
         }
         p.female = player != null ? PieceClient.gender(player.m_19879_()).female() : body instanceof Bathes one && one.female();
-        p.full = player != null ? FemaleBody.PLAYER : Build.of(body.m_20148_(), p.female).chest();
+        p.full = player != null ? FemaleBody.PLAYER : Build.of(body.m_20148_(), p.female).chest() * CurvedBody.near(body);
         if (p.female) {
             float[] sway = FemaleFigure.sway(body, p.full, partial);
             p.bounce = sway[0];

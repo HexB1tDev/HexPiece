@@ -150,8 +150,9 @@ public final class GrandFleetModel extends HumanoidModel<LivingEntity> {
                 p.shapeFemale(!"slim".equals(player.m_108564_()));
             }
         } else if (entity instanceof com.hexhaki.piece.npc.SeaFighter fighter) {
-            p.female = fighter.female();
-            p.full = com.hexhaki.piece.npc.Build.of(fighter.m_20148_(), true).chest();
+            float near = CurvedBody.near(fighter);
+            p.female = near > 0.0F && fighter.female();
+            p.full = com.hexhaki.piece.npc.Build.of(fighter.m_20148_(), true).chest() * near;
         }
         p.curves = p.female ? CurvedBody.much(entity) : 0.0F;
         float partial = Minecraft.m_91087_().m_91296_();
@@ -169,6 +170,9 @@ public final class GrandFleetModel extends HumanoidModel<LivingEntity> {
                     MANTLES.clear();
                 }
                 p.mantlePitch = MantleDrive.pitch(geo, p, entity.f_267362_.m_267711_(partial), state, time);
+                if (CurvedBody.near(entity) <= 0.0F) {
+                    p.mantlePitch = Math.round(p.mantlePitch * 0.5F) * 2.0F; // far off, a coat's shape is kept until it has swung two degrees
+                }
             }
         }
     }

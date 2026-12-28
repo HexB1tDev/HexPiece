@@ -76,7 +76,7 @@ public final class Wreck {
     @SubscribeEvent
     public static void tick(LivingEvent.LivingTickEvent event) {
         LivingEntity body = event.getEntity();
-        if (!(body instanceof Mob) || body.m_9236_().f_46443_ || !body.m_6084_() || !wrecked(body) || !body.m_20069_()) {
+        if (!(body instanceof Mob) || body.m_9236_().f_46443_ || !body.m_20069_() || !body.m_6084_() || !wrecked(body)) {
             return;
         }
         Vec3 v = body.m_20184_();

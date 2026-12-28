@@ -84,8 +84,9 @@ final class SwimWear<T extends LivingEntity & Bathes> extends RenderLayer<T, Pla
             PlayerModel<T> model = this.m_117386_();
             model.m_7695_(pose, buffers.m_6299_(sheet), light, OverlayTexture.f_118083_, (colour >> 16 & 255) / 255.0F, (colour >> 8 & 255) / 255.0F,
                 (colour & 255) / 255.0F, 1.0F);
-            if (body.female()) {
-                float full = OwnBody.of(body).build().chest();
+            float near = body.female() ? CurvedBody.near(body) : 0.0F;
+            if (near > 0.0F) {
+                float full = OwnBody.of(body).build().chest() * near;
                 float[] sway = FemaleFigure.sway(body, full, partialTick);
                 float swell = com.hexhaki.piece.client.family.FamilyClient.swell(body.m_20148_());
                 for (boolean over : new boolean[] {false, true}) {
