@@ -678,7 +678,24 @@ public final class DuoFx {
 
     /** What {@code player} wears; {@code own}: through their own eyes, where only the arms are. */
     static void jewels(SceneInk ink, AbstractClientPlayer player, double[] c, CosyBody.Figure figure, boolean own, MultiBufferSource.BufferSource buffers) {
-        jewels(ink, com.hexhaki.piece.client.jewel.JewelLayer.worn(player), own ? CosyJewels.OWN : 0, c, CosyScene.ME, figure, buffers);
+        com.hexhaki.piece.jewel.Trove trove = own ? null : com.hexhaki.piece.jewel.Trove.coded(com.hexhaki.piece.client.jewel.JewelLayer.trove(player) & com.hexhaki.piece.jewel.Trove.OPEN - 1);
+        int over = trove == null || trove.spot.over == null ? 0 : com.hexhaki.piece.jewel.Worn.bit(trove.spot.over);
+        jewels(ink, com.hexhaki.piece.client.jewel.JewelLayer.worn(player), own ? CosyJewels.OWN : over, c, CosyScene.ME, figure, buffers);
+        if (trove != null && com.hexhaki.piece.jewel.TroveArt.close(trove)) {
+            RenderType type = RenderType.m_110458_(WHITE);
+            ink.on(buffers, type, 0xFFFFFF);
+            DuoProps.Paint paint = paint(ink);
+            int light = ink.light;
+            CosyJewels.trove(trove, player.f_19797_ / 20.0 + net.minecraft.client.Minecraft.m_91087_().m_91296_() / 20.0, c, CosyScene.ME, figure, (rgb, at, nx, ny, nz) -> {
+                boolean shines = (rgb & com.hexhaki.piece.jewel.JewelMesh.LIT) != 0;
+                ink.light = shines ? 0xF000F0 : light;
+                ink.lit = !shines;
+                paint.face(rgb & 0xFFFFFF, at, nx, ny, nz);
+            });
+            ink.light = light;
+            ink.lit = true;
+            buffers.m_109912_(type);
+        }
     }
 
     private static void jewels(SceneInk ink, int worn, int but, double[] c, int body, CosyBody.Figure figure, MultiBufferSource.BufferSource buffers) {

@@ -397,6 +397,10 @@ public final class MarketView {
     /** A good's name's colour: a piece of jewelry's is its rank's. */
     private static int name(String id, boolean on) {
         Jewel jewel = Jewel.of(id);
+        com.hexhaki.piece.jewel.Trove trove = com.hexhaki.piece.jewel.Trove.item(id);
+        if (trove != null && !on) {
+            return trove.colour | 0xFF000000;
+        }
         return on ? DeckUi.BRASS_LIGHT : jewel != null ? RANKS[jewel.rank.ordinal()] : DeckUi.TEXT;
     }
 

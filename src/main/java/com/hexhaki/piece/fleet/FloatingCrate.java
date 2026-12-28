@@ -74,6 +74,7 @@ public class FloatingCrate extends Entity {
     private double driftZ;
     /** How afloat it is (0 on the ground or in the air, 1 riding the sea; both sides, eased) and the tick before's: its rocking's share. */
     public float sway;
+    private boolean fetched;
     public float swayO;
     private boolean swaySet;
 
@@ -243,7 +244,7 @@ public class FloatingCrate extends Entity {
         }
         ItemStack chest = ShipCrateItem.stack(this.loot, this.rank());
         if (!chest.m_41619_()) {
-            if (taker.m_21205_().m_41619_()) {
+            if (!this.fetched && taker.m_21205_().m_41619_()) {
                 taker.m_21008_(InteractionHand.MAIN_HAND, chest);
             } else if (!taker.m_150109_().m_36054_(chest)) {
                 taker.m_36176_(chest, false);
@@ -263,6 +264,12 @@ public class FloatingCrate extends Entity {
         }
         this.reeled = 0;
         this.f_19804_.m_135381_(REEL, taker.m_19879_());
+    }
+
+    /** The server: brought to {@code taker} by what they wear and not by their own hand, so into the pack and never into that hand. */
+    public void fetched(Player taker) {
+        this.fetched = true;
+        this.reelTo(taker);
     }
 
     /** Whether it is being reeled in. */
@@ -309,6 +316,7 @@ public class FloatingCrate extends Entity {
             }
             return InteractionResult.m_19078_(false);
         }
+        this.fetched = false;
         if (held.m_41720_() instanceof CrateSpearItem) {
             this.caught(player, CrateSpearItem.wear(held, player, hand));
             return InteractionResult.m_19078_(false);

@@ -52,7 +52,7 @@ of the six relics of the old world, and none of them ever lies on its own island
 - **The guardian.** A colossus of stone sleeps in the hall at the bottom. Jump over its sweep and its shocks, stand behind a column when its
   eyes burn, and strike with all you have when it breaks to its knee with its heart bare.
 - **The hoard.** Everyone who had a hand in it gets a share of their own: Hexes and a Magical Root, more in the farther seas, and a named blade the
-  first time and now and then after. Kneel in the light of the hall to be carried out. Half an hour later, once nobody is near, the vault seals
+  first time and now and then after, and seldom the vault's own [named treasure](treasure.md#named-treasures). Kneel in the light of the hall to be carried out. Half an hour later, once nobody is near, the vault seals
   itself and its door waits for the next crew. It pays each player once in three hours.
 - Nothing can be broken, built or poured out in a vault, by any tool, explosion, cannon, ability or machine, and nobody gets deeper than it has
   been opened.

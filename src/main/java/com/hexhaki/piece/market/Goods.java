@@ -27,7 +27,7 @@ import java.util.Random;
  *
  * <p>Goods that can be made of other goods (a golden apple) are worth less than the cheapest way to make them, so buying the one to sell
  * the other never pays. Dishes a town only buys, for less than any cook sells them: cooking pays as work does, a few lots a day
- * (MarketTests holds all of it). Jewelry (jewel/Jewel) is bought by a town's jeweler at the best price and by merchants for less, whoever brings it: it is paid for
+ * (MarketTests holds all of it). Jewelry (jewel/Jewel, jewel/Trove) is bought by a town's jeweler at the best price and by merchants for less, whoever brings it: it is paid for
  * by a note on the bank, and the more of one piece a town has had, the less it gives for the next.
  */
 public final class Goods {
@@ -116,6 +116,10 @@ public final class Goods {
         for (Jewel j : Jewel.values()) {
             // the finer a piece, the fewer of it a town has a buyer for
             Good g = new Good("hexhaki:" + j.item, j.label, Kind.JEWELS, 1, j.worth, j.rank.ordinal() < 2 ? 3 : 2);
+            ALL.put(g.id(), g);
+        }
+        for (com.hexhaki.piece.jewel.Trove t : com.hexhaki.piece.jewel.Trove.values()) {
+            Good g = new Good("hexhaki:" + t.item, t.label, Kind.JEWELS, 1, com.hexhaki.piece.jewel.Trove.WORTH, 1);
             ALL.put(g.id(), g);
         }
         for (List<Good> more : List.of(HARVEST, MENU)) {

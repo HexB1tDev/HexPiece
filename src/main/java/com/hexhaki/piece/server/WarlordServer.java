@@ -472,7 +472,12 @@ public final class WarlordServer {
                 if (w.dread() > 0) {
                     Payouts.pay(level, id, depth);
                 }
-                FloatingCrate.share(level, w.m_20185_(), w.m_20186_() + 2.0, w.m_20189_(), k, fought.size(), share(w, rank, blade, level.m_213780_()), rank, id, w.shares().name(id));
+                List<ItemStack> stacks = share(w, rank, blade, level.m_213780_());
+                ItemStack trove = TroveServer.seek(level, id, as, w.dread());
+                if (!trove.m_41619_()) {
+                    stacks.add(level.m_213780_().m_188503_(stacks.size() + 1), trove);
+                }
+                FloatingCrate.share(level, w.m_20185_(), w.m_20186_() + 2.0, w.m_20189_(), k, fought.size(), stacks, rank, id, w.shares().name(id));
             }
             if (p == null) {
                 continue;

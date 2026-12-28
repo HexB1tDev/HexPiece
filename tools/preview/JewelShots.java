@@ -77,6 +77,7 @@ public final class JewelShots {
         double[] cam = switch (shot[0]) {
             case "neck", "nape" -> new double[] {1.20, 0.0, 1.35, 0.12};
             case "head" -> new double[] {1.72, 0.0, 1.75, 0.35};
+            case "bust" -> new double[] {1.55, 0.0, 2.35, 0.12};
             case "ear" -> new double[] {1.55, 0.0, 1.30, 0.05};
             case "wrist", "hand" -> new double[] {0.80, -0.36, 1.05, 0.10};
             default -> new double[] {1.02, 0.0, 3.3, 0.35};
@@ -88,13 +89,33 @@ public final class JewelShots {
         body.draw(to);
         List<Jewel> worn = new ArrayList<>();
         for (String name : shot[3].split(",")) {
-            if (!name.equals("-")) {
+            if (name.startsWith("trove_")) { // a named treasure, "trove_KEY@SECONDS": the eye open
+                String[] one = name.substring(6).split("@");
+                trove(to, body, com.hexhaki.piece.jewel.Trove.of(one[0]), one.length > 1 ? Double.parseDouble(one[1]) : 0.0);
+            } else if (!name.equals("-")) {
                 worn.add(Jewel.valueOf(name.toUpperCase(java.util.Locale.ROOT)));
             }
         }
         wear(to, body, worn, body.woman ? 1.0 : 0.0);
         BufferedImage out = to.image();
         return out;
+    }
+
+    /** The named treasure {@code t} on {@code body} as drawn, at {@code turn} (0 to 1) of its loop. */
+    static void trove(People.Canvas to, People.Body body, com.hexhaki.piece.jewel.Trove t, double turn) {
+        double bust = body.woman ? body.build().chest() : 0.0;
+        switch (t.spot) {
+            case HEAD -> com.hexhaki.piece.jewel.TroveArt.head(paint(to, body.parts[0]), t, 0.0, turn);
+            case NECK -> com.hexhaki.piece.jewel.TroveArt.neck(paint(to, body.parts[1]), new WornArt.Chest(0.32, bust, body.sway[0], body.sway[1], 0.0), 1.0 - turn);
+            case BACK -> com.hexhaki.piece.jewel.TroveArt.back(paint(to, body.parts[1].copy().move(0, 0, t == com.hexhaki.piece.jewel.Trove.HALO ? 5.4 * PX : 0)), t, turn);
+            case SHOULDERS -> {
+                com.hexhaki.piece.jewel.TroveArt.shoulder(paint(to, body.parts[2]), t, true, true, 0.0, turn);
+                com.hexhaki.piece.jewel.TroveArt.shoulder(paint(to, body.parts[3]), t, false, true, 0.0, turn);
+                if (t == com.hexhaki.piece.jewel.Trove.PELT) {
+                    com.hexhaki.piece.jewel.TroveArt.ruff(paint(to, body.parts[1]), 0.32);
+                }
+            }
+        }
     }
 
     /** {@code worn} on {@code body} as drawn: a second ring goes on the left hand. */

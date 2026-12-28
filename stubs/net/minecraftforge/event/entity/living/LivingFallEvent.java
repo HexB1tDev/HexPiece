@@ -6,4 +6,6 @@ public class LivingFallEvent extends LivingEvent {
     public void setCanceled(boolean cancel) { throw new UnsupportedOperationException(); }
     public float getDistance() { throw new UnsupportedOperationException(); }
     public void setDistance(float distance) { throw new UnsupportedOperationException(); }
+    public float getDamageMultiplier() { throw new UnsupportedOperationException(); }
+    public void setDamageMultiplier(float damageMultiplier) { throw new UnsupportedOperationException(); }
 }

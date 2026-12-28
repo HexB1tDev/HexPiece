@@ -83,6 +83,8 @@ final class LogbookData {
         double crewAge = (System.currentTimeMillis() - com.hexhaki.piece.ui.CrewView.receivedAt) / 1000.0;
         com.hexhaki.piece.legend.MyLegend.pack = player == null ? List.of() : com.hexhaki.piece.jewel.Wear.among(player.m_150109_().f_35974_.stream()
             .map(s -> s.m_41720_() instanceof com.hexhaki.piece.jewel.JewelItem one ? one.jewel : null).toList());
+        com.hexhaki.piece.legend.MyLegend.hoard = player == null ? List.of() : player.m_150109_().f_35974_.stream().map(com.hexhaki.piece.jewel.TroveItem::of)
+            .filter(java.util.Objects::nonNull).distinct().sorted().toList();
         return new LogbookView.Data(name, profile, shop.name(), powers, slotKeys, slotNames, slotAbilities, crew, crewAge, progress(),
             com.hexhaki.piece.ui.QuestsView.latest, haki(), shop);
     }

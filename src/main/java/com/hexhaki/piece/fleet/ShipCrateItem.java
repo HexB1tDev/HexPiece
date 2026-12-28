@@ -66,6 +66,7 @@ public final class ShipCrateItem extends Item {
         if (!level.f_46443_ && player instanceof ServerPlayer opener) {
             CompoundTag tag = held.m_41783_();
             CompoundTag contents = tag != null && tag.m_128441_("BlockEntityTag") ? tag.m_128469_("BlockEntityTag") : new CompoundTag();
+            com.hexhaki.piece.server.TroveServer.opened(opener, contents);
             contents = Stowed.strewn(contents, level.m_213780_()::m_188503_);
             Component title = held.m_41786_();
             CrateBox box = new CrateBox(contents);

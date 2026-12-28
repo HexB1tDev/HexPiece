@@ -19,6 +19,7 @@ Usage: python3 tools/grand_fleet_view.py OUT.png --outfits=loguetown_officer,mar
        --poses=stand,walk,clip:style_six_powers_rankyaku@12 [--views=front,three,side,threeback,back] [--slots=chest,legs,feet]
        [--size=220x300] [--scale=125] [--classes=DIR]   (DIR: the game's compiled classes, default build/classes)
        [--jewels=ruby_crown,sun_medallion,...] (worn over it all; --outfits=none: nothing but them) [--bounce=1.0] (a woman's chest off its rest)
+       [--troves=halo,kasa,...] (a named treasure, one a case) [--time=0,0.5,...] (seconds of its clock, one a case) [--open=1] (the dragon's eye)
        [--skin=a.png,b.png] (the heads textured with these player skins, one per case in turn) [--bare] (transparent, no labels)
 """
 import json
@@ -138,11 +139,12 @@ def dump(frames, classes):
     target = os.path.join(preview, "GrandFleetDump.class")
     if not os.path.exists(target) or os.path.getmtime(target) < os.path.getmtime(src):
         subprocess.run(["javac", "-nowarn", "-cp", classes, "-d", preview, src], check=True, stderr=subprocess.DEVNULL)
-    job = os.path.join(preview, "job.json")
+    job = os.path.join(preview, f"job-{os.getpid()}.json")  # (runs beside each other each have their own)
     with open(job, "w", encoding="utf-8") as h:
         json.dump({"frames": frames}, h)
     out = subprocess.run(["java", "-cp", os.pathsep.join((preview, classes, resources())), "GrandFleetDump", job], check=True,
                          capture_output=True, text=True, cwd=ROOT).stdout
+    os.remove(job)
     cloth = {i: [] for i in range(len(frames))}
     skin = {i: [] for i in range(len(frames))}
     mantle = {}
@@ -158,7 +160,7 @@ def dump(frames, classes):
         elif t[0] == "J":
             v = list(map(float, t[3:]))
             c = int(t[2])
-            dump.jewels[int(t[1])].append(((c >> 16 & 255, c >> 8 & 255, c & 255), np.array(v[0:9]).reshape(3, 3), np.array(v[9:12])))
+            dump.jewels[int(t[1])].append(((c >> 16 & 255, c >> 8 & 255, c & 255, c >> 25 & 1), np.array(v[0:9]).reshape(3, 3), np.array(v[9:12])))
         elif t[0] == "M":
             mantle[int(t[1])] = tuple(map(float, t[2:5]))
     return cloth, skin, mantle
@@ -263,7 +265,7 @@ def draw(canvas, cam, to_e, cloth, skin, tex, skin_only=False, face=None, jewels
         canvas.tri(cam.project(e[:, :3]), SKIN.get(part, (200, 160, 130)), shade=shade_of(n))
     for colour, pts, n in jewels:
         e = np.c_[pts, np.ones(3)] @ to_e.T
-        canvas.tri(cam.project(e[:, :3]), colour, shade=shade_of(n))
+        canvas.tri(cam.project(e[:, :3]), colour[:3], shade=1.0 if colour[3] else shade_of(n))
     if skin_only:
         return
     for slot, verts, n in cloth:
@@ -290,7 +292,10 @@ def main():
     scale = float(args.get("scale", "125"))
     pitch = float(args.get("pitch", "8"))
     classes = args.get("classes", os.path.join(ROOT, "build", "classes"))
-    cases = [(o, f, fe, p) for o in outfits for f in fits for fe in females for p in poses]
+    troves = args.get("troves", "").split(",")
+    times = [float(v) for v in args.get("time", "0").split(",")]
+    cases = [(o, f, fe, p) for o in outfits for f in fits for fe in females for p in poses for t in troves for at in times]
+    worn = [(t, at) for o in outfits for f in fits for fe in females for p in poses for t in troves for at in times]
     frames = []
     wholes = []
     for outfit, fit, female, pose in cases:
@@ -299,7 +304,8 @@ def main():
         p["bounce"] = float(args.get("bounce", "0"))
         p["aside"] = float(args.get("aside", "0"))
         p["swell"] = float(args.get("swell", "0"))
-        frames.append({"outfit": outfit, "fit": fit, "slots": slots, "pose": p, "jewels": args["jewels"].split(",") if "jewels" in args else []})
+        frames.append({"outfit": outfit, "fit": fit, "slots": slots, "pose": p, "jewels": args["jewels"].split(",") if "jewels" in args else [],
+                       "trove": worn[len(frames)][0], "time": worn[len(frames)][1], "open": float(args.get("open", "0"))})
         wholes.append(whole)
     cloth, skin, mantle = dump(frames, classes)
     res = resources()
@@ -319,7 +325,7 @@ def main():
                 tile.putalpha(Image.fromarray(np.where(np.isfinite(cv.z), 255, 0).astype(np.uint8), "L"))
                 img.paste(tile, (c * w, r * h))
                 continue
-            label = f"{outfit} {fit}{' F' if female else ''} {pose.replace('clip:', '')} {view}"
+            label = f"{worn[r][0]} {outfit} {fit}{' F' if female else ''} {pose.replace('clip:', '')} {view}"
             if r in mantle:
                 label += f"  m{mantle[r][0]:.0f}"
             ImageDraw.Draw(tile).text((4, 3), label, fill=(40, 40, 40))

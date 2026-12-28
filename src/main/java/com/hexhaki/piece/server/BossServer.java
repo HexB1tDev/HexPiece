@@ -250,6 +250,10 @@ public final class BossServer {
             if (k == finds) {
                 stacks.add(r.m_188503_(stacks.size() + 1), scroll);
             }
+            ItemStack trove = TroveServer.seek(level, id, as, boss.dread());
+            if (!trove.m_41619_()) {
+                stacks.add(r.m_188503_(stacks.size() + 1), trove);
+            }
             com.hexhaki.piece.fleet.FloatingCrate.share(level, boss.m_20185_(), y + 2.0, boss.m_20189_(), k, fought.size(), stacks, BossRules.CHEST_RANK, id, boss.shares().name(id));
             ServerPlayer p = level.m_7654_().m_6846_().m_11259_(id);
             if (p != null) {

@@ -329,7 +329,7 @@ public final class WornArt {
     }
 
     /** A chain along {@code way}: links by turns flat on the chest and on their edge, {@code tall} high, {@code thick} their half height. */
-    private static void chain(Smith s, Chest chest, double[][] way, int[] tones, double tall, double thick) {
+    static void chain(Smith s, Chest chest, double[][] way, int[] tones, double tall, double thick) {
         for (int i = 0; i + 1 < way.length; i++) {
             double[] a = way[i];
             double[] b = way[i + 1];
@@ -354,7 +354,7 @@ public final class WornArt {
     }
 
     /** What closes a necklace: over both shoulders and across the nape. */
-    private static void nape(Smith s, Chest chest, int[] tones, double thick) {
+    static void nape(Smith s, Chest chest, int[] tones, double thick) {
         double z = 2.05 + chest.over();
         double t = thick * 0.5;
         double y = -0.02 - Math.max(0.0, chest.over() - 0.32);
@@ -377,7 +377,7 @@ public final class WornArt {
     }
 
     /** The frame on the chest at ({@code x}, {@code y}), lying as the chest does there. */
-    private static Smith on(Smith s, Chest chest, double x, double y) {
+    static Smith on(Smith s, Chest chest, double x, double y) {
         double e = 0.7;
         double[] u = Smith.unit(2 * e, 0, chest.front(x + e, y) - chest.front(x - e, y));
         return frame(s, x, y, chest.front(x, y) - 0.05, u, new double[] {0, 2 * e, chest.front(x, y + e) - chest.front(x, y - e)});
@@ -387,7 +387,7 @@ public final class WornArt {
      * The frame a pendant hangs in from ({@code x}, {@code y}): straight down, before whatever stands out most behind it, {@code wide} to each side and
      * {@code tall} down.
      */
-    private static Smith hung(Smith s, Chest chest, double x, double y, double wide, double tall) {
+    static Smith hung(Smith s, Chest chest, double x, double y, double wide, double tall) {
         double z = 0.0;
         for (int i = 0; i <= 4; i++) {
             for (int k = -2; k <= 2; k++) {

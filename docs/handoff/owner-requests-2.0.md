@@ -133,6 +133,8 @@ Came in on 2026-12-28, after 2.1.5: the balance of a server ("a mod made for mul
    bombard the whole island for let's say 30 seconds", then gone), and more of the kind: Seastone Cuffs, an Impact Dial, a Vivre Card, an Eternal Pose. None of them may destroy what
    players have built.
 22. Jewelry: gems to sell (rubies, sapphires, pearls) and pieces to wear, a named treasure to each vault, warlord and beast.
+    - The named treasures: in since 2.2.6. Ten of them (jewel/Trove, jewel/TroveArt, jewel/TroveItem, server/TroveServer), one worn at a time, no rank tag and no damage; each player's luck by itself (3 in
+      100 and growing for a warlord or a vault, 15 in 100 and growing for the two beasts, who come seldom), the whole server told. A jeweler buys them. Tests: TroveTests.
 Turned down: Poneglyphs and Laugh Tale ("it's not confirmed in the show how it even looks, so pointless").
 23. The pack input/jewels/HexPiece70.zip (2026-12-28): new pictures for the six relics (in since 2.1.7; "make them an actual item, not a bunch of blocks zoomed out") and 64 pieces of jewelry
    (jewel_*, names and kinds in its catalog.csv, no prices in it: they are priced with 19) for 22. The 64 pieces, the prices of 19 and the tags on items and by players' names

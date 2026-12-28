@@ -41,7 +41,7 @@ public final class CrownArt {
      * A loop round something square (a head, a wrist) in the level: {@code a} and {@code b} its halves along x and z, its corners cut by {@code cut}. The
      * way round it is counted in halves of a side from the middle of the front: 0 the front, 2 the wearer's left, 4 the back, 6 the right.
      */
-    private record Loop(double x, double a, double b, double cut) {
+    record Loop(double x, double a, double b, double cut) {
         Smith at(Smith s, double u, double y, double out) {
             double w = ((u + 1.0) % 8.0 + 8.0) % 8.0;
             int k = (int) (w / 2.0);

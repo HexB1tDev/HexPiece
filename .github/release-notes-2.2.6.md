@@ -1,39 +1,31 @@
-# HexPiece 2.2.6
+# HexPiece 2.2.6 Experimental: Ten Named Treasures
 
-Your notes on the lightning, the slash, the saya and the icons. Nothing here has been tested in game yet; the build's checks and tests
-pass, and every change was rendered from the game's own drawing code and judged (`docs/images/haki-lightning-3d.png`,
-`docs/images/conqueror-release-3d.png`, `docs/images/haki-slash-energy.png`, GIF `docs/images/haki-slash-flow.gif`).
+Every vault, every warlord, the Kraken and Pyrrhax now keep one treasure that nothing else in the sea gives. They are rare, they are worn, and the whole server hears who found one.
 
-## Haki lightning: 3D, outlined, all of it
-- Every stroke is a real tube now, not a flat strip turned to the camera: lit by a light from above-left of the screen, with a shadow
-  side, a lit side and a hard highlight. The coloured cores are white-hot down their middle. The black bodies (the original's black
-  lightning, the storm's huge bolts) are glossy black, edge-lit in your Ryou colour.
-- Every stroke has a black ink outline: cores, black bodies, the little spurs, the katana's crackle, the slash's crackle, and the
-  full-power storm (its coloured rim now sits between the black bolt and an ink line).
-- No more square ends: every free end narrows to a needle point, and a strike racing out has a spear point at its front. The
-  outline wraps round the tip.
+![The ten named treasures, worn](https://raw.githubusercontent.com/HexB1tDev/HexPiece/main/docs/images/treasures-2.2.6.png)
 
-## Haki doesn't come out of your body
-- The Conqueror's bolts now tear out of a shell round you (about two blocks out, up over your head, ringing your feet on the ground)
-  and run outward, like your drawing, never out of your chest. The server's stun paths follow the same bolts.
-- Any other Haki lightning that played on your body now crawls over that shell instead.
+## The ten
+- **Halo of the First Sun**, from the Vault of the Sun: it lights the dark for its wearer.
+- **Eye of the Elder Dragon**, from the Vault of the Dragon: it opens when something hunts its wearer.
+- **Crown of the Drowned King**, from the Vault of the Deep: breath never runs out under water.
+- **Kasa of the Ashen Ronin**, from Sojin: its wearer walks up a block without a jump.
+- **Epaulettes of the Falling Star**, from Admiral Seraphine Voss: a fall does half its harm.
+- **Pelt of the Storm Jarl**, from Halvard: at the helm, the trade wind rises half again as fast.
+- **Mask of the Burning Gate**, from Rashomaru: common monsters notice its wearer from half as far.
+- **Wings of the Night Queen**, from Valeria Noctis: its wearer sneaks almost as fast as they walk.
+- **The Krakenling**, from the Kraken: it reaches for the chests that float near its wearer.
+- **Horns of the Crimson Tyrant**, from Pyrrhax: fire goes out on its wearer in a second.
 
-## The Haki slash: flowing energy, not a solid
-- Same shape (the torn wave with its tongues), but it's light now: a see-through skin in your colour, denser at its edges, a white-hot
-  core inside, bands of light pouring back from the cutting edge into the tongues, white streaks racing back along its flanks, a
-  white-hot cutting edge, and flickering see-through tongues. The world shows through it. Its Haki crackle stays inked.
+## Finding one
+- Everyone who is paid for a foe or a vault has a chance of their own, whoever else took part.
+- Each time it is not there, the next chance is better. The Dread raises it further.
+- It bears the name of whoever found it.
+- None of them adds damage.
 
-## The saya never turns black
-- With Armament on, only the sword goes black, never its saya (first person: the original blackened everything you hold).
+## Wearing one
+- One at a time, over clothes and armor, for everyone to see. The halo turns, the Krakenling waves its arms, and the wings breathe.
+- Use it to put it on, or pick it under **Jewels** on the **Legend** tab of the Captain's Log.
+- A treasure worn stays on its wearer through a defeat.
+- A town's jeweler pays about 120,000 Hexes for one.
 
-## Fixed
-- Every katana's inventory icon showed as a missing texture: the icons were in a folder Minecraft 1.20 never stitches into the item
-  atlas. They're under `textures/item/katana` now, and the build refuses an icon anywhere else.
-
-## Coming next (asked, not in this version)
-- Gryphon (a saber at the hip) and Yoru (roped to your back, its own draw, never black with Haki), the Galaxy Fist as Iron Fist's
-  Ryou move, Six Powers' faster 3D air and Haki finger pistol shots, and the Fishman Karate rework (Brick Fist, Water Bullet, Water
-  Prison).
-
-## Unchanged
-The network protocol is the same as 2.2.1.
+Everyone on a server needs this version to join it.

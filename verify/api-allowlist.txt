@@ -1246,3 +1246,17 @@ F net/minecraft/world/item/UseAnim TOOT_HORN Lnet/minecraft/world/item/UseAnim; 
 # --- 2.2.1: the sea's small finds (find/VivreCardItem, find/EternalPoseItem, client/find/FindModels) -----------------------------------------
 M net/minecraft/world/InteractionResultHolder m_19098_ (Ljava/lang/Object;)Lnet/minecraft/world/InteractionResultHolder;   # [srg] pass(value): joined.tsrg bdy "c (Ljava/lang/Object;)Lbdy; m_19098_"; intermediary method_22430 (yarn pass)
 M net/minecraft/client/renderer/item/ItemProperties m_174570_ (Lnet/minecraft/world/item/Item;Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/client/renderer/item/ClampedItemPropertyFunction;)V   # [srg] register: joined.tsrg fuc "a (Lcfu;Lacq;Lfua;)V m_174570_"; intermediary method_27879 (yarn register)
+
+# --- 2.2.6: the ten named treasures (jewel/TroveItem, server/TroveServer, client/jewel/JewelLayer) -----------------------------------------
+C net/minecraft/world/item/ElytraItem   # [srg] ElytraItem: client mappings "net.minecraft.world.item.ElytraItem -> cet:"
+M net/minecraft/world/item/Item$Properties m_41486_ ()Lnet/minecraft/world/item/Item$Properties;   # [srg] fireResistant: joined.tsrg "cfu$a a ()Lcfu$a; -> m_41486_"
+M net/minecraft/world/entity/Entity m_20094_ ()I   # [srg] getRemainingFireTicks: joined.tsrg "bfj av ()I -> m_20094_"
+M net/minecraft/world/entity/Entity m_7311_ (I)V   # [srg] setRemainingFireTicks: joined.tsrg "bfj h (I)V -> m_7311_"
+M net/minecraft/world/entity/player/Player m_6330_ (Lnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;FF)V   # [srg] playNotifySound, a ServerPlayer's own over it: joined.tsrg "byo a (Lamg;Lami;FF)V -> m_6330_"
+M net/minecraft/world/effect/MobEffectInstance m_19571_ ()Z   # [srg] isAmbient: joined.tsrg "bfa f ()Z -> m_19571_"
+M net/minecraft/world/entity/player/Inventory m_36062_ ()I   # [srg] getFreeSlot: joined.tsrg "byn h ()I -> m_36062_"
+C net/minecraftforge/event/entity/living/LivingEvent$LivingVisibilityEvent   # [forge] 1.20.1 event/entity/living/LivingEvent.java:77 (posted by ForgeHooks.getEntityVisibilityMultiplier from LivingEntity.getVisibilityPercent)
+M net/minecraftforge/event/entity/living/LivingEvent$LivingVisibilityEvent modifyVisibility (D)V   # [forge] LivingEvent.java:93
+M net/minecraftforge/event/entity/living/LivingEvent$LivingVisibilityEvent getLookingEntity ()Lnet/minecraft/world/entity/Entity;   # [forge] LivingEvent.java:110 (null: nobody in particular)
+M net/minecraftforge/event/entity/living/LivingFallEvent getDamageMultiplier ()F   # [forge] LivingFallEvent.java:44
+M net/minecraftforge/event/entity/living/LivingFallEvent setDamageMultiplier (F)V   # [forge] LivingFallEvent.java:45

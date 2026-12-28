@@ -432,13 +432,15 @@ public final class FindsServer {
     public static double wind(FleetShip ship, double x, double z, double yaw) {
         for (Entity rider : ship.m_20197_()) {
             if (rider instanceof ServerPlayer p && ship.stationOf(p) == 0) {
+                double pelt = TroveServer.wind(p);
                 for (int i = 0; i < p.m_150109_().m_6643_(); i++) {
                     ItemStack stack = p.m_150109_().m_8020_(i);
                     if (stack.m_41720_() instanceof EternalPoseItem && EternalPoseItem.set(stack)
                         && FindRules.steers(stack.m_41783_().m_128451_(EternalPoseItem.X) - x, stack.m_41783_().m_128451_(EternalPoseItem.Z) - z, yaw)) {
-                        return FindRules.WIND;
+                        return Math.max(pelt, FindRules.WIND);
                     }
                 }
+                return pelt;
             }
         }
         return 1.0;

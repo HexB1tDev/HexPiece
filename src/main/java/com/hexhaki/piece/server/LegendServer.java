@@ -217,6 +217,8 @@ public final class LegendServer {
             }
             case "jewel" -> JewelServer.off(player, about);
             case "wear" -> JewelServer.wear(player, about);
+            case "trove" -> TroveServer.off(player);
+            case "hoard" -> TroveServer.wear(player, about);
             case "buy" -> {
                 Aura a = Aura.of(about);
                 if (a != null && a.sold() && (bought(player) & a.bit()) == 0 && ProgressServer.free(player) >= a.points) {

@@ -40,6 +40,7 @@ public class Item implements net.minecraft.world.level.ItemLike {
     /** use(level, player, hand) (4.9.5) */ public net.minecraft.world.InteractionResultHolder<ItemStack> m_7203_(net.minecraft.world.level.Level level,
         net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand) { throw new UnsupportedOperationException(); }
     public static class Properties {
+        /** fireResistant (2.2.6) */ public Properties m_41486_() { throw new UnsupportedOperationException(); }
         public Properties() {
         }
 
@@ -51,6 +52,8 @@ public class Item implements net.minecraft.world.level.ItemLike {
     }
     /** getName(stack) (5.3.7: Napoleon's name in his gold) */ public net.minecraft.network.chat.Component m_7626_(ItemStack stack) { throw new UnsupportedOperationException(); }
     /** getDescriptionId(stack) (5.3.7) */ public String m_5671_(ItemStack stack) { throw new UnsupportedOperationException(); }
+    /** canBeHurtBy(source) (2.2.6) */ public boolean m_41386_(net.minecraft.world.damagesource.DamageSource source) { throw new UnsupportedOperationException(); }
+    /** IForgeItem.getEntityLifespan (2.2.6) */ public int getEntityLifespan(ItemStack stack, net.minecraft.world.level.Level level) { throw new UnsupportedOperationException(); }
     /** inventoryTick(stack, level, holder, slot, selected) (5.1.6: an old berth/chest kit turns into its furniture) */ public void m_6883_(ItemStack stack, net.minecraft.world.level.Level level, net.minecraft.world.entity.Entity holder, int slot, boolean selected) { throw new UnsupportedOperationException(); }
     /** getDescriptionId (5.4.3: a ship's chest is not the chest block's name) */ public String m_5524_() { throw new UnsupportedOperationException(); }
 }

@@ -31,6 +31,10 @@ public final class MyLegend {
     /** The jewels to wear in the player's own pack, each kind once, the finest first (client/LogbookScreen looks as the page is open). */
     public static java.util.List<com.hexhaki.piece.jewel.Jewel> pack = java.util.List.of();
 
+    /** The named treasure worn (null: none), and those in the player's own pack. */
+    public static com.hexhaki.piece.jewel.Trove trove;
+    public static java.util.List<com.hexhaki.piece.jewel.Trove> hoard = java.util.List.of();
+
     private MyLegend() {
     }
 

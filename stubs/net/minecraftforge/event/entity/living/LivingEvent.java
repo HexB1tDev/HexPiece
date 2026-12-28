@@ -8,6 +8,12 @@ public class LivingEvent extends net.minecraftforge.event.entity.EntityEvent {
     public static class LivingTickEvent extends LivingEvent {
     }
 
+    /** 2.2.6: how well {@code getEntity()} is seen by {@code getLookingEntity()} (may be null), from LivingEntity.getVisibilityPercent. */
+    public static class LivingVisibilityEvent extends LivingEvent {
+        public void modifyVisibility(double mod) { throw new UnsupportedOperationException(); }
+        public net.minecraft.world.entity.Entity getLookingEntity() { throw new UnsupportedOperationException(); }
+    }
+
     /** 3.3.2: a living body jumping off the ground (posted from LivingEntity.jumpFromGround after its speed is set: Gear 5's jump). */
     public static class LivingJumpEvent extends LivingEvent {
     }

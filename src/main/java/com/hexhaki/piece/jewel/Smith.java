@@ -46,14 +46,22 @@ final class Smith {
     private final Paint to;
     /** The frame: its origin, then what a step along x, y and z is (model pixels). */
     private final double[] f;
+    /** What every face's colour is marked with (JewelMesh.LIT), 0 none. */
+    private final int mark;
 
     Smith(Paint to) {
-        this(to, new double[] {0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1});
+        this(to, new double[] {0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1}, 0);
     }
 
-    private Smith(Paint to, double[] f) {
+    private Smith(Paint to, double[] f, int mark) {
         this.to = to;
         this.f = f;
+        this.mark = mark;
+    }
+
+    /** The same bench for what shines by itself. */
+    Smith lit() {
+        return new Smith(this.to, this.f, JewelMesh.LIT);
     }
 
     // ---------------------------------------------------------------------------------------------------------------- frames
@@ -63,7 +71,7 @@ final class Smith {
         for (int i = 0; i < 3; i++) {
             g[i] += this.f[3 + i] * x + this.f[6 + i] * y + this.f[9 + i] * z;
         }
-        return new Smith(this.to, g);
+        return new Smith(this.to, g, this.mark);
     }
 
     /** The same place with other ways along x, y and z (each three numbers of this frame). */
@@ -75,7 +83,7 @@ final class Smith {
                 g[3 + k * 3 + i] = this.f[3 + i] * all[k][0] + this.f[6 + i] * all[k][1] + this.f[9 + i] * all[k][2];
             }
         }
-        return new Smith(this.to, g);
+        return new Smith(this.to, g, this.mark);
     }
 
     /** Turned by {@code a} radians about x (0), y (1) or z (2). */
@@ -149,7 +157,7 @@ final class Smith {
         double y = this.cross(1, 2, 1) * n[0] + this.cross(2, 0, 1) * n[1] + this.cross(0, 1, 1) * n[2];
         double z = this.cross(1, 2, 2) * n[0] + this.cross(2, 0, 2) * n[1] + this.cross(0, 1, 2) * n[2];
         double l = Math.max(1.0E-9, Math.sqrt(x * x + y * y + z * z)) * (this.mirrored() ? -1.0 : 1.0);
-        this.to.face(rgb, out, x / l, y / l, z / l);
+        this.to.face(rgb | this.mark, out, x / l, y / l, z / l);
     }
 
     private double cross(int a, int b, int i) {
@@ -345,7 +353,7 @@ final class Smith {
     void orb(int[] tones, double by, double x, double y, double z, double r) {
         int round = 12;
         int bands = 7;
-        Smith soft = new Smith(this.to == null ? null : (rgb, p, nx, ny, nz) -> this.to.face(rgb | JewelMesh.SOFT, p, nx, ny, nz), this.f);
+        Smith soft = new Smith(this.to == null ? null : (rgb, p, nx, ny, nz) -> this.to.face(rgb | JewelMesh.SOFT, p, nx, ny, nz), this.f, this.mark);
         for (int b = 0; b < bands; b++) {
             double v0 = -Math.cos(Math.PI * b / bands) * r;
             double v1 = -Math.cos(Math.PI * (b + 1) / bands) * r;

@@ -27,7 +27,7 @@ Everything the mod holds, one page to a subject. New to it? Start with [First st
 | --- | --- |
 | [**The world**](world.md) | Three seas, islands with names of their own, one map for everybody, and towns behind walls. |
 | [**The old world and its vaults**](old-world.md) | Fifty ancient places, ruined villages, buried chests, and three sealed vaults with trials and a guardian. |
-| [**Treasure**](treasure.md) | Chests of five ranks and what lies in them, jewelry to wear, the ancient cannons, the Buster Call and four small finds. |
+| [**Treasure**](treasure.md) | Chests of five ranks and what lies in them, jewelry to wear, the ten named treasures, the ancient cannons, the Buster Call and four small finds. |
 | [**Hexes and trade**](hexes.md) | The money of the sea: how it is earned, where it is safe, and who pays what for goods, fruits and jewelry. |
 | [**A pirate's career**](career.md) | Bounties and ranks, crews, the Marines and their blockades, and islands to take and hold. |
 | [**Ships**](ships.md) | How one is built, armed, painted and furnished, how she sails and fights, and the trade wind. |

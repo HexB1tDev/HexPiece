@@ -444,6 +444,7 @@ m_19483_ ()Lbez;
 m_19544_ ()Lbey;
 m_19557_ ()I
 m_19564_ ()I
+m_19571_ ()Z
 m_19749_ ()Lbfj;
 m_19749_ ()Lbfz;
 m_19749_ ()Lbgb;
@@ -459,6 +460,7 @@ m_20073_ ()Z
 m_20084_ (Ljava/util/UUID;)V
 m_20088_ ()Lacb;
 m_20089_ ()Lbgl;
+m_20094_ ()I
 m_20095_ ()V
 m_20096_ ()Z
 m_20142_ ()Z
@@ -498,6 +500,7 @@ m_20272_ (Leei;)Leei;
 m_20275_ (DDD)D
 m_20280_ (Lbfj;)D
 m_20299_ (F)Leei;
+m_20301_ (I)V
 m_20310_ (I)Z
 m_20318_ (F)Leei;
 m_20323_ ()V
@@ -688,6 +691,7 @@ m_32055_ ()Lcfz;
 m_35942_ ()F
 m_35943_ (F)V
 m_36054_ (Lcfz;)Z
+m_36062_ ()I
 m_36170_ (Lbyp;)Z
 m_36176_ (Lcfz;Z)Lbvh;
 m_36316_ ()Lcom/mojang/authlib/GameProfile;
@@ -711,8 +715,10 @@ m_38767_ ()Lcbc;
 m_38946_ ()V
 m_39237_ (ILbyn;Lbdq;)Lcbm;
 m_39289_ (Lcmm;Lgu;)Lcbq;
+m_41386_ (Lben;)Z
 m_41393_ (Lcfu;)I
 m_41445_ (I)Lcfu;
+m_41486_ ()Lcfu$a;
 m_41487_ (I)Lcfu$a;
 m_41489_ (Lcbc;)Lcfu$a;
 m_41497_ (Lcgq;)Lcfu$a;
@@ -985,6 +991,7 @@ m_6299_ (Lfkf;)Lein;
 m_6319_ ()J
 m_6325_ (II)Lddx;
 m_6325_ (II)Ldei;
+m_6330_ (Lamg;Lami;FF)V
 m_6348_ (DDI)Z
 m_6375_ (DDI)Z
 m_6413_ (I)I
@@ -1129,6 +1136,7 @@ m_7292_ (Lbfa;)Z
 m_7301_ (Lbfa;)Z
 m_7306_ (Lbfj;)Z
 m_7310_ (Lbfj;)Z
+m_7311_ (I)V
 m_7328_ ()J
 m_7340_ (Lbfj;)V
 m_7344_ ()Lamg;

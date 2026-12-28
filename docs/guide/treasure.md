@@ -2,9 +2,9 @@
 
 # Treasure
 
-Chests of five ranks and what lies in them, jewelry to wear, the ancient cannons, the Buster Call and four small finds.
+Chests of five ranks and what lies in them, jewelry to wear, the ten named treasures, the ancient cannons, the Buster Call and four small finds.
 
-[Chests](#chests) · [Rarity](#rarity) · [Jewelry](#jewelry) · [Ancient Cannons](#ancient-cannons) · [The Golden Den Den Mushi](#the-golden-den-den-mushi) · [Four small finds](#four-small-finds)
+[Chests](#chests) · [Rarity](#rarity) · [Jewelry](#jewelry) · [Named treasures](#named-treasures) · [Ancient Cannons](#ancient-cannons) · [The Golden Den Den Mushi](#the-golden-den-den-mushi) · [Four small finds](#four-small-finds)
 
 ## Chests
 
@@ -38,6 +38,37 @@ mythical chest or a vault, about once in twelve.
 to put it on, or pick it under **Jewels** on the **Legend** tab of the Captain's Log from what the inventory holds. A piece worn is out of the inventory, and falls with its wearer on death. What people pay for jewelry is on the page [Hexes and trade](hexes.md#jewelry), and what a partner makes of it on the page [Family](family.md#gifts).
 
 ![Jewelry, worn](../images/jewelry-2.2.4.png)
+
+## Named treasures
+
+Each of the three vaults, each of the five warlords, the Kraken and Pyrrhax keeps one treasure that nothing else gives. There are ten. They are
+worn, one at a time, over clothes and armor, and everyone sees them.
+
+| Treasure | Taken from | Worn on | What it does |
+| --- | --- | --- | --- |
+| **Halo of the First Sun** | The Vault of the Sun | The back | Lights the dark for its wearer |
+| **Eye of the Elder Dragon** | The Vault of the Dragon | The neck | Opens when something hunts its wearer |
+| **Crown of the Drowned King** | The Vault of the Deep | The head | Breath never runs out under water |
+| **Kasa of the Ashen Ronin** | Sojin | The head | Its wearer walks up a block without a jump |
+| **Epaulettes of the Falling Star** | Admiral Seraphine Voss | The shoulders | A fall does half its harm |
+| **Pelt of the Storm Jarl** | Halvard | The shoulders | At the helm, the trade wind rises half again as fast |
+| **Mask of the Burning Gate** | Rashomaru | The head | Common monsters notice its wearer from half as far |
+| **Wings of the Night Queen** | Valeria Noctis | The back | Its wearer sneaks almost as fast as they walk |
+| **The Krakenling** | The Kraken | The head | Reaches for the chests that float near its wearer |
+| **Horns of the Crimson Tyrant** | Pyrrhax | The head | Fire goes out on its wearer in a second |
+
+- **None of them adds damage.** They are for show, with one small comfort each.
+- **How seldom.** Everyone who is paid for the foe or the vault has their own chance, whoever else is there: 3 in 100 with a warlord or a vault, 15
+  in 100 with the Kraken or Pyrrhax, who come far more seldom. Every time it is not there the next chance is better, and the [Dread](bosses.md#the-dread) adds to it.
+  A second one of the same is much rarer.
+- **Found.** It lies in the chest of whoever won it, bears the name of whoever opens it, and the whole server hears of it.
+- **Worn.** Use it, or pick it under **Jewels** on the **Legend** tab of the Captain's Log. It covers the crown or the necklace worn in its place. It
+  stays on its wearer through a fall in battle.
+- **The Krakenling** brings a chest only into free room in the inventory, and only one its wearer may take: never another player's, and one that is
+  anybody's only where nobody else is near.
+- A town's jeweler pays about 120,000 Hexes for one, a merchant less.
+
+![The ten named treasures, worn](../images/treasures-2.2.6.png)
 
 ## Ancient Cannons
 

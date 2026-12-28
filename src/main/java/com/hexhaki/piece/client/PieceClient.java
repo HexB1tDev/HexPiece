@@ -51,6 +51,7 @@ public final class PieceClient {
         Minecraft minecraft = Minecraft.m_91087_();
         if (message.full() && minecraft.f_91074_ != null && minecraft.f_91074_.m_19879_() == message.entity()) {
             com.hexhaki.piece.legend.MyLegend.jewels = message.jewels();
+            com.hexhaki.piece.legend.MyLegend.trove = com.hexhaki.piece.jewel.Trove.coded(message.trove() & com.hexhaki.piece.jewel.Trove.OPEN - 1);
             self = new PieceProfile(Gender.byOrdinal(message.gender()), Faction.byOrdinal(message.faction()),
                 FightingStyle.byOrdinal(message.style()), message.chosen(), message.mastery(), message.renown(), message.rank(), message.deeds());
         }

@@ -107,6 +107,8 @@ public abstract class Entity {
     /** turn(yaw, pitch) in mouse units (x0.15 degrees) */ public void m_19884_(double yaw, double pitch) { throw new UnsupportedOperationException(); }
     /** setInvulnerable (6.2.0) */ public void m_20331_(boolean invulnerable) { throw new UnsupportedOperationException(); }
     /** isInvulnerable (6.2.0) */ public boolean m_20147_() { throw new UnsupportedOperationException(); }
+    /** getRemainingFireTicks (2.2.6) */ public int m_20094_() { throw new UnsupportedOperationException(); }
+    /** setRemainingFireTicks (2.2.6) */ public void m_7311_(int ticks) { throw new UnsupportedOperationException(); }
     /** setAirSupply (4.3.8: riders breathe in a ship's dry hull) */ public void m_20301_(int air) { throw new UnsupportedOperationException(); }
     /** getAirSupply (7.0.7: the bubbles' row is up) */ public int m_20146_() { throw new UnsupportedOperationException(); }
     /** getMaxAirSupply (4.3.8) */ public int m_6062_() { throw new UnsupportedOperationException(); }

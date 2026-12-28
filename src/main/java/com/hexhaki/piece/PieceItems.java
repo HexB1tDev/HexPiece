@@ -140,6 +140,15 @@ public final class PieceItems {
         }
     }
 
+    /** The ten named treasures (jewel/Trove; hexhaki:trove_&lt;key&gt;). */
+    public static final Map<com.hexhaki.piece.jewel.Trove, RegistryObject<Item>> TROVES = new EnumMap<>(com.hexhaki.piece.jewel.Trove.class);
+
+    static {
+        for (com.hexhaki.piece.jewel.Trove trove : com.hexhaki.piece.jewel.Trove.values()) {
+            TROVES.put(trove, ITEMS.register(trove.item, () -> new com.hexhaki.piece.jewel.TroveItem(trove)));
+        }
+    }
+
     /** 5.1.1: the fittings as kits one carries aboard and fits (fleet/FittingKitItem; hexhaki:&lt;kind&gt;). */
     public static final Map<String, RegistryObject<Item>> KIT_ITEMS = new java.util.LinkedHashMap<>();
 
@@ -333,6 +342,9 @@ public final class PieceItems {
             output.m_246342_(new ItemStack(GOLDEN_DEN_DEN.get(), 1));
             for (RegistryObject<Item> find : java.util.List.of(SEASTONE_CUFFS, IMPACT_DIAL, VIVRE_CARD, ETERNAL_POSE)) {
                 output.m_246342_(new ItemStack(find.get(), 1));
+            }
+            for (RegistryObject<Item> trove : TROVES.values()) {
+                output.m_246342_(new ItemStack(trove.get(), 1));
             }
             for (RegistryObject<Item> jewel : JEWELS.values()) {
                 output.m_246342_(new ItemStack(jewel.get(), 1));

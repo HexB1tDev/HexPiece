@@ -65,6 +65,7 @@ Nothing great is won by whoever is quickest to the chest. On a server everyone w
 - **A chest of one's own** bears its owner's name, lies there for a quarter of an hour, and nobody else can take it.
 - **The blade** a warlord guards is in the chest the first time a player beats him, and 12 times in 100 after that. A foe beaten again too soon still counts for
   quests and the Dread, and gives a quarter of the XP and the renown.
+- **A [named treasure](treasure.md#named-treasures)** lies, seldom, in the chest of any of these foes and in a vault's share: one of a kind to each of them.
 - **The Dread** pays at once the first time a player beats a warlord at a new depth.
 - The **Map** says "paid" under a warlord whose chest is not ready for the player yet, and how long it will be when the mouse is over him.
 

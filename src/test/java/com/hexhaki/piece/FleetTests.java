@@ -5043,9 +5043,11 @@ public final class FleetTests {
         Check.that(floating.contains("            return InteractionResult.m_19078_(false);\n        }\n        this.reelTo(player);\n"
             + "        return InteractionResult.m_19078_(false);") && !floating.contains("CrateBox.open(") && !floating.contains("void open("),
             "crates: a click on a chest in the world pulls it in as the spear's line does (a spear still catches it); it never opens there");
-        Check.that(floating.contains("if (taker.m_21205_().m_41619_()) {\n                taker.m_21008_(InteractionHand.MAIN_HAND, chest);\n"
+        Check.that(floating.contains("if (!this.fetched && taker.m_21205_().m_41619_()) {\n                taker.m_21008_(InteractionHand.MAIN_HAND, chest);\n"
             + "            } else if (!taker.m_150109_().m_36054_(chest)) {") && floating.contains("Deed.CRATE, \"\", 1); // the crate deed"),
             "crates: a chest pulled in comes into the empty hand, otherwise the inventory, claimed as a catch");
+        Check.that(floating.contains("this.fetched = true;\n        this.reelTo(taker);") && floating.contains("this.fetched = false;\n        if (held.m_41720_() instanceof CrateSpearItem) {"),
+            "crates: one the Krakenling fetches goes into the pack, never into the hand; a player's own click makes it a catch again");
         // the countdown over it: minutes and seconds, rounded up, every second from 5:00 to 0:00 as the server sends it
         Check.that(com.hexhaki.piece.fleet.ChestArt.countdown(6000).equals("5:00")
             && com.hexhaki.piece.fleet.ChestArt.countdown(5980).equals("4:59")

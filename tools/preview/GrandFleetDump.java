@@ -84,6 +84,12 @@ public final class GrandFleetDump {
             if (frame.get("jewels") instanceof List<?> jewels) {
                 jewels(f, pose, pj, jewels, chest);
             }
+            com.hexhaki.piece.jewel.Trove trove = com.hexhaki.piece.jewel.Trove.of(String.valueOf(frame.get("trove")));
+            if (trove != null) {
+                double back = Math.max(pose.part[ClothGeo.RIGHT_ARM][3], pose.part[ClothGeo.LEFT_ARM][3]);
+                com.hexhaki.piece.jewel.TroveArt.lay(trove, new com.hexhaki.piece.jewel.TroveArt.Now(num(frame.get("time")), num(frame.get("open")), back), false, pose,
+                    head(pj), num(frame.get("hat")), chest(pose, chest), face(f));
+            }
             if (!Boolean.FALSE.equals(frame.get("figure"))) {
                 figure(f, pose, pj, !chest);
             }
@@ -102,8 +108,15 @@ public final class GrandFleetDump {
             worn[place.ordinal()] = jewel;
             on[place.ordinal()] = jewel.name();
         }
-        WornArt.Chest chest = new WornArt.Chest(cloth ? Worn.CLOTH : WornArt.Chest.SHIRT.over(), pose.female ? pose.full : 0.0, pose.bounce, pose.aside, pose.swell);
-        Worn.lay(Wear.pack(worn), 0, pose, head(pj), 0.0, chest, new double[] {0, 1, 0}, (at, nx, ny, nz, rgb) -> {
+        Worn.lay(Wear.pack(worn), 0, pose, head(pj), 0.0, chest(pose, cloth), new double[] {0, 1, 0}, face(frame));
+    }
+
+    private static WornArt.Chest chest(ClothDrape.Pose pose, boolean cloth) {
+        return new WornArt.Chest(cloth ? Worn.CLOTH : WornArt.Chest.SHIRT.over(), pose.female ? pose.full : 0.0, pose.bounce, pose.aside, pose.swell);
+    }
+
+    private static com.hexhaki.piece.jewel.JewelMesh.Sink face(int frame) {
+        return (at, nx, ny, nz, rgb) -> {
             for (int k = 1; k < 3; k++) {
                 OUT.append("J ").append(frame).append(' ').append(rgb);
                 for (int i : new int[] {0, k, k + 1}) {
@@ -111,7 +124,7 @@ public final class GrandFleetDump {
                 }
                 OUT.append(' ').append(nx).append(' ').append(ny).append(' ').append(nz).append('\n');
             }
-        });
+        };
     }
 
     static float[] head(Map<String, Object> pj) {

@@ -37,6 +37,8 @@ public final class JewelMesh {
     public static final int SOFT = 0x1000000;
     /** How much of a soft face looks up (against 1 of where it does look). */
     public static final double UP = 0.85;
+    /** In a face's colour: it shines by itself, in the dark and out of the light alike. */
+    public static final int LIT = 0x2000000;
 
     private record Key(Jewel jewel, Wear place, int a, int b, int c, int d, int e) {
     }
@@ -150,6 +152,10 @@ public final class JewelMesh {
     }
 
     private static void give(float[] p, float x, float y, float z, int colour, Sink to) {
+        if ((colour & LIT) != 0) {
+            to.face(p, 0.0F, -1.0F, 0.0F, colour);
+            return;
+        }
         if ((colour & SOFT) != 0) {
             y -= (float) UP;
             float l = (float) Math.sqrt(x * x + y * y + z * z);
@@ -175,12 +181,62 @@ public final class JewelMesh {
         }
     }
 
-    /** Every face of it as it was made, in its part's own frame (model pixels): for whoever poses that part in a way of their own. */
-    public void plain(Sink to) {
+    /** Moves a corner of a mesh in its part's own frame before that part is posed (model pixels). */
+    public interface Move {
+        void put(float[] p, int i);
+    }
+
+    /** What {@code art} paints, kept nowhere: for whoever keeps it (jewel/TroveArt). */
+    static JewelMesh of(java.util.function.Consumer<Paint> art) {
+        JewelMesh out = new JewelMesh();
+        art.accept(out::take);
+        return out;
+    }
+
+    /**
+     * {@link #lay} for something that moves: every corner {@code k} (0 to 1) of the way to where {@code next} has it, then moved by {@code move} (null:
+     * not). {@code next} is the same thing a moment later; one with other faces is not looked at.
+     */
+    public void lay(ClothDrape.Way way, Sink to, JewelMesh next, float k, Move move) {
+        boolean same = next != null && next != this && next.faces == this.faces && k > 0.0F;
         float[] p = new float[12];
         float[] n = new float[3];
         for (int f = 0; f < this.faces; f++) {
-            System.arraycopy(this.at, f * 12, p, 0, 12);
+            for (int i = 0; i < 12; i++) {
+                float v = this.at[f * 12 + i];
+                p[i] = same ? v + (next.at[f * 12 + i] - v) * k : v;
+            }
+            for (int i = 0; i < 12; i += 3) {
+                if (move != null) {
+                    move.put(p, i);
+                }
+                way.put(p, i);
+            }
+            if (turned(p, 0, n)) {
+                float s = this.against[f] ? -1.0F : 1.0F;
+                give(p, n[0] * s, n[1] * s, n[2] * s, this.rgb[f], to);
+            }
+        }
+    }
+
+    /** Every face of it as it was made, in its part's own frame (model pixels): for whoever poses that part in a way of their own. */
+    public void plain(Sink to) {
+        this.plain(to, null, 0.0F, null);
+    }
+
+    /** ... of something that moves, as {@link #lay(ClothDrape.Way, Sink, JewelMesh, float, Move)} has it. */
+    void plain(Sink to, JewelMesh next, float k, Move move) {
+        boolean same = next != null && next != this && next.faces == this.faces && k > 0.0F;
+        float[] p = new float[12];
+        float[] n = new float[3];
+        for (int f = 0; f < this.faces; f++) {
+            for (int i = 0; i < 12; i++) {
+                float v = this.at[f * 12 + i];
+                p[i] = same ? v + (next.at[f * 12 + i] - v) * k : v;
+            }
+            for (int i = 0; move != null && i < 12; i += 3) {
+                move.put(p, i);
+            }
             if (turned(p, 0, n)) {
                 float s = this.against[f] ? -1.0F : 1.0F;
                 give(p, n[0] * s, n[1] * s, n[2] * s, this.rgb[f], to);

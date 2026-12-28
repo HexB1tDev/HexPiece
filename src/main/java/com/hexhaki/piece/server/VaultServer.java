@@ -1210,10 +1210,15 @@ public final class VaultServer {
             give(p, new ItemStack(PieceItems.GOLDEN_DEN_DEN.get(), 1));
             jewels.append(", a Golden Den Den Mushi");
         }
+        ItemStack trove = TroveServer.seek(level, id, "vault:" + (v.look == 0 ? "sun" : v.look == 1 ? "dragon" : "deep"), 0);
         double[] at = {0, VaultPlan.HALL + 2, VaultPlan.CZ + VaultPlan.HALF + 12};
         sound(level, v, at, VaultSounds.CROWN, 1.6, 1.0);
         PieceNetwork.sendTo(p, S2CAlert.of(AlertView.Kind.LEGEND, "THE VAULT IS YOURS", v.site.find.label, String.format(java.util.Locale.ROOT, "%,d Hexes", hexes) + (blade == null ? "" : ", " + new ItemStack(PieceItems.KATANAS.get(blade).get(), 1).m_41786_().getString()) + jewels + ", a Magical Root",
             "Kneel in the light of the hall and it carries you out"));
+        if (!trove.m_41619_()) {
+            TroveServer.finds(p, trove);
+            give(p, trove);
+        }
     }
 
     private static void give(ServerPlayer p, ItemStack stack) {

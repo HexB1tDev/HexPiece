@@ -25,6 +25,8 @@ import com.hexhaki.piece.client.render.FemaleFigure;
 import com.hexhaki.piece.client.sword.SwordClient;
 import com.hexhaki.piece.client.sword.SwordLayer;
 import com.hexhaki.piece.jewel.JewelMesh;
+import com.hexhaki.piece.jewel.Trove;
+import com.hexhaki.piece.jewel.TroveArt;
 import com.hexhaki.piece.jewel.Wear;
 import com.hexhaki.piece.jewel.Worn;
 import com.hexhaki.piece.jewel.WornArt;
@@ -89,9 +91,16 @@ public final class JewelLayer extends PlayerItemInHandLayer<AbstractClientPlayer
     public void m_6494_(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player, float limbSwing, float limbSwingAmount,
                         float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
         int worn = worn(player);
-        if (worn != 0 && !player.m_20145_() && !ClashPortrait.hiding()) {
-            draw(pose, buffers, light, player, this.m_117386_(), worn, partialTick);
+        int trove = trove(player);
+        if ((worn != 0 || trove != 0) && !player.m_20145_() && !ClashPortrait.hiding()) {
+            draw(pose, buffers, light, player, this.m_117386_(), worn, trove, partialTick);
         }
+    }
+
+    /** The named treasure {@code player} wears as this client was told (server/TroveServer.told); 0: none. */
+    public static int trove(AbstractClientPlayer player) {
+        S2CProfile told = PieceClient.seen(player.m_19879_());
+        return told == null ? 0 : told.trove();
     }
 
     /** What {@code player} wears as this client was told (Wear.pack). */
@@ -100,8 +109,8 @@ public final class JewelLayer extends PlayerItemInHandLayer<AbstractClientPlayer
         return told == null ? 0 : told.jewels();
     }
 
-    /** {@code worn} on {@code body} as {@code model} is posed for it now. */
-    static void draw(PoseStack stack, MultiBufferSource buffers, int light, LivingEntity body, PlayerModel<?> model, int worn, float partial) {
+    /** {@code worn} and {@code trove} on {@code body} as {@code model} is posed for it now. */
+    static void draw(PoseStack stack, MultiBufferSource buffers, int light, LivingEntity body, PlayerModel<?> model, int worn, int trove, float partial) {
         stack.m_85836_();
         try {
             Entity eye = Minecraft.m_91087_().m_91288_();
@@ -121,12 +130,41 @@ public final class JewelLayer extends PlayerItemInHandLayer<AbstractClientPlayer
             boolean skull = model.f_102808_.f_104207_ && !model.f_102808_.f_233556_;
             VertexConsumer out = buffers.m_6299_(RenderType.m_110458_(WHITE));
             Bulk.read(stack.m_85850_(), M, N);
-            Worn.lay(worn, but, pose, skull ? HEAD : null, body.m_6844_(EquipmentSlot.HEAD).m_41619_() ? 0.0 : Worn.HELMET, chest(body, pose), down(body, partial), into(out, light));
+            Trove one = arms ? null : Trove.coded(trove & Trove.OPEN - 1);
+            if (one != null && ((but & (one.spot.over == null ? 0 : Worn.bit(one.spot.over))) != 0
+                || one == Trove.WINGS && body.m_6844_(EquipmentSlot.CHEST).m_41720_() instanceof net.minecraft.world.item.ElytraItem)) {
+                one = null; // (another power's head, a pumpkin, other wings)
+            }
+            if (one != null && one.spot.over != null) {
+                but |= Worn.bit(one.spot.over);
+            }
+            double hat = body.m_6844_(EquipmentSlot.HEAD).m_41619_() ? 0.0 : Worn.HELMET;
+            WornArt.Chest chest = chest(body, pose);
+            JewelMesh.Sink sink = into(out, light);
+            if (worn != 0) {
+                Worn.lay(worn, but, pose, skull ? HEAD : null, hat, chest, down(body, partial), sink);
+            }
+            if (one != null) {
+                double time = (body.f_19797_ + partial) / 20.0 + body.m_19879_() * 0.37;
+                double back = Math.max(pose.part[ClothGeo.RIGHT_ARM][3], pose.part[ClothGeo.LEFT_ARM][3]);
+                TroveArt.lay(one, new TroveArt.Now(time, open(body, (trove & Trove.OPEN) != 0, time), back > 2.4 ? 0.0 : back), away > FINE, pose, skull ? HEAD : null, hat, chest, sink);
+            }
         } catch (RuntimeException failure) {
             com.hexhaki.piece.Guard.failed(failure, "JewelLayer.drawing");
         } finally {
             stack.m_85849_();
         }
+    }
+
+    /** How far each wearer's dragon's eye is open now, and when that was: it takes a moment to. */
+    private static final java.util.Map<LivingEntity, double[]> LIDS = new java.util.WeakHashMap<>();
+
+    private static double open(LivingEntity body, boolean awake, double time) {
+        double[] lid = LIDS.computeIfAbsent(body, b -> new double[] {0.0, time});
+        double gone = Math.max(0.0, Math.min(0.2, time - lid[1]));
+        lid[0] = Math.max(0.0, Math.min(1.0, lid[0] + (awake ? 4.0 : -1.5) * gone));
+        lid[1] = time;
+        return lid[0];
     }
 
     /** Faces of one colour into {@code out} through {@link #M}, lit as the body is. */
@@ -135,8 +173,9 @@ public final class JewelLayer extends PlayerItemInHandLayer<AbstractClientPlayer
             float r = (rgb >> 16 & 255) / 255.0F;
             float g = (rgb >> 8 & 255) / 255.0F;
             float b = (rgb & 255) / 255.0F;
+            int lit = (rgb & JewelMesh.LIT) != 0 ? 0xF000F0 : light;
             for (int i = 0; i < 12; i += 3) {
-                Bulk.vertex(out, M, N, at[i] * PX, at[i + 1] * PX, at[i + 2] * PX, r, g, b, 1.0F, 0.5F, 0.5F, OverlayTexture.f_118083_, light, nx, ny, nz);
+                Bulk.vertex(out, M, N, at[i] * PX, at[i + 1] * PX, at[i + 2] * PX, r, g, b, 1.0F, 0.5F, 0.5F, OverlayTexture.f_118083_, lit, nx, ny, nz);
             }
         };
     }
@@ -252,7 +291,7 @@ public final class JewelLayer extends PlayerItemInHandLayer<AbstractClientPlayer
         public void m_6494_(PoseStack pose, MultiBufferSource buffers, int light, T body, float limbSwing, float limbSwingAmount, float partialTick,
                             float ageInTicks, float netHeadYaw, float headPitch) {
             if (body.jewels() != 0 && !body.m_20145_()) {
-                draw(pose, buffers, light, body, this.m_117386_(), body.jewels(), partialTick);
+                draw(pose, buffers, light, body, this.m_117386_(), body.jewels(), 0, partialTick);
             }
         }
     }

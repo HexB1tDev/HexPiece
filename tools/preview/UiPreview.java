@@ -2219,7 +2219,7 @@ public class UiPreview {
             {"legend-aura-buy", 1, 9, "legend:do", 640, 360, 6.1}, {"legend-head", 2, -1, "", 640, 360, 7.2}, {"legend-head-nebula", 2, 2, "", 640, 360, 7.2},
             {"legend-head-scorching", 2, 1, "", 640, 360, 7.2}, {"legend-head-bubbles", 2, 12, "", 640, 360, 7.2}, {"legend-head-small", 2, 19, "", 427, 240, 7.2},
             {"legend-jewels", 3, -1, "", 640, 360, 8.6}, {"legend-jewels-none", 3, 5, "legend:row:2", 640, 360, 6.4}, {"legend-jewels-small", 3, 2, "", 427, 240, 8.6},
-            {"legend-jewels-pack", 3, 6, "legend:do", 640, 360, 8.6}, {"legend-jewels-pack-small", 3, 9, "", 427, 240, 8.6},
+            {"legend-jewels-pack", 3, 7, "legend:do", 640, 360, 8.6}, {"legend-jewels-pack-small", 3, 9, "", 427, 240, 8.6}, {"legend-trove", 3, 6, "legend:do", 640, 360, 8.6}, {"legend-trove-pack", 3, 11, "legend:do", 640, 360, 8.6}, {"legend-trove-small", 3, 6, "", 427, 240, 8.6},
             {"legend-dread", 4, -1, "", 640, 360, 7.2}, {"legend-dread-0", 4, 0, "", 640, 360, 7.2},
             {"legend-dread-5", 4, 5, "", 640, 360, 7.2}, {"legend-titles-small", 0, -1, "", 427, 240, 7.2}, {"legend-aura-small", 1, 12, "", 427, 240, 7.2},
             {"legend-dread-small", 4, 3, "", 427, 240, 7.2}, {"legend-dread-0-small", 4, 0, "", 427, 240, 7.2}, {"legend-big", 1, 12, "", 960, 540, 7.2}};

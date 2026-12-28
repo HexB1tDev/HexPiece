@@ -12,6 +12,8 @@ package com.hexhaki.piece.cosy;
 
 import com.hexhaki.piece.jewel.Jewel;
 import com.hexhaki.piece.jewel.JewelMesh;
+import com.hexhaki.piece.jewel.Trove;
+import com.hexhaki.piece.jewel.TroveArt;
 import com.hexhaki.piece.jewel.Wear;
 import com.hexhaki.piece.jewel.Worn;
 import com.hexhaki.piece.jewel.WornArt;
@@ -53,6 +55,31 @@ public final class CosyJewels {
                 }
             }
         }
+    }
+
+    /** The named treasure {@code trove} (null: none) of body {@code body}, at {@code time} seconds, if it is one that stays on (jewel/TroveArt.close). */
+    public static void trove(Trove trove, double time, double[] c, int body, CosyBody.Figure f, DuoProps.Paint to) {
+        if (trove == null || !TroveArt.close(trove)) {
+            return;
+        }
+        boolean head = trove.spot == Trove.Spot.HEAD;
+        Place part = head ? (x, y, z, out) -> CosyScene.head(c, body, x, y, z, out) : (x, y, z, out) -> CosyScene.body(c, body, x * f.shoulders(), y, z, out);
+        WornArt.Chest chest = new WornArt.Chest(WornArt.Chest.SHIRT.over(), f.chest(), f.rise(), f.aside(), f.chest() > 0.0 ? f.belly() : 0.0);
+        give(part, sink -> TroveArt.plain(trove, time, chest, behind(c, body), sink), to);
+    }
+
+    /** How far behind the chest's middle the hindmost corner of the head reaches as it is turned on its neck, and a little more (model pixels). */
+    static double behind(double[] c, int body) {
+        double nod = Math.toRadians(c[body + CosyScene.NOD]);
+        double turn = Math.toRadians(c[body + CosyScene.TURN]);
+        double out = 5.4;
+        for (int i = 0; i < 8; i++) {
+            double x = (i & 1) == 0 ? -4.5 : 4.5;
+            double y = (i & 2) == 0 ? -8.5 : 0.0;
+            double z = (i & 4) == 0 ? -4.5 : 4.5;
+            out = Math.max(out, -x * Math.sin(turn) + (y * Math.sin(nod) + z * Math.cos(nod)) * Math.cos(turn) + 0.7);
+        }
+        return Math.min(11.0, out);
     }
 
     /** ... on the arms the player sees come in from below in a scene through their own eyes ({@link CosyBody#own}). */
@@ -99,9 +126,13 @@ public final class CosyJewels {
     }
 
     private static void on(Place part, JewelMesh mesh, DuoProps.Paint to) {
+        give(part, mesh::plain, to);
+    }
+
+    private static void give(Place part, java.util.function.Consumer<JewelMesh.Sink> faces, DuoProps.Paint to) {
         double[] p = new double[3];
         double[] o = new double[3];
-        mesh.plain((at, nx, ny, nz, rgb) -> {
+        faces.accept((at, nx, ny, nz, rgb) -> {
             double[] q = new double[12];
             for (int i = 0; i < 12; i += 3) {
                 part.at(at[i], at[i + 1], at[i + 2], p);
