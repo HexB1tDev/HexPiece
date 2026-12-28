@@ -19,10 +19,7 @@ import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-/**
- * 3.2.0: a fruit's rank (FruitRanks) on the line under its name in its tooltip: its stars and its name, in the rank's colour. 5.4.4:
- * whether it is the world's one (the ledger's, treasure/FruitLedger.SEEN) or a hollow copy.
- */
+/** A fruit's kind and what it gives under its name in its tooltip, and whether it is the world's one (treasure/FruitLedger.SEEN) or a hollow copy. */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class FruitTooltip {
     private FruitTooltip() {
@@ -42,17 +39,16 @@ public final class FruitTooltip {
         }
         if (rank != null && !event.getToolTip().isEmpty()) {
             java.util.List<Component> tip = event.getToolTip();
-            tip.add(1, Component.m_237113_(rank.line()));
-            // 5.0.6: its kind and English name, then a few words on what it gives
+            // its kind and English name, then a few words on what it gives; how rare it is stands beside its name (client/RankTooltip)
             FruitLore.Lore lore = FruitLore.of(key);
             if (lore != null) {
-                int at = 2;
+                int at = 1;
                 tip.add(at++, Component.m_237113_(FruitLore.kindLine(lore)));
                 for (String line : FruitLore.lines(lore)) {
                     tip.add(at++, Component.m_237113_("§7§o" + line));
                 }
             }
-            // 5.4.4: one of each in the world (treasure/FruitLedger, the server's as this client last heard it)
+            // one of each in the world (treasure/FruitLedger, the server's as this client last heard it)
             int verdict = com.hexhaki.piece.treasure.FruitLedger.SEEN.mayEat(key,
                 com.hexhaki.piece.server.TreasureServer.token(event.getItemStack()));
             if (verdict == com.hexhaki.piece.treasure.FruitLedger.ONE) {

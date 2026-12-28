@@ -467,7 +467,11 @@ def main():
     (ASSETS / "font").mkdir(parents=True, exist_ok=True)
     sheet.save(ASSETS / "textures/font/glyphs.png", optimize=True)
     chars = ["".join(chr(FIRST + r * COLUMNS + c) if r * COLUMNS + c < len(GLYPHS) else "\0" for c in range(COLUMNS)) for r in range(rows)]
-    font = {"providers": [{"type": "bitmap", "file": "hexhaki:font/glyphs.png", "ascent": 8, "height": CELL, "chars": chars}]}
+    # the Hexes' coin is a finer picture of its own (textures/font/hexes_coin.png: input/hexes/Hexes-64x64-H.zip), as high as the others
+    coin = chr(FIRST + [name for name, _ in GLYPHS].index("HEX"))
+    chars = [row.replace(coin, "\0") for row in chars]
+    font = {"providers": [{"type": "bitmap", "file": "hexhaki:font/hexes_coin.png", "ascent": 8, "height": CELL, "chars": [coin]},
+                          {"type": "bitmap", "file": "hexhaki:font/glyphs.png", "ascent": 8, "height": CELL, "chars": chars}]}
     (ASSETS / "font/glyphs.json").write_text(json.dumps(font, indent=2) + "\n")
     print(f"{len(GLYPHS)} symbols: " + " ".join(name for name, _ in GLYPHS))
     if len(sys.argv) > 1:

@@ -25,7 +25,7 @@ public final class Markup {
     private static final int[] CODES = {0x000000, 0x0000AA, 0x00AA00, 0x00AAAA, 0xAA0000, 0xAA00AA, 0xFFAA00, 0xAAAAAA, 0x555555, 0x5555FF,
         0x55FF55, 0x55FFFF, 0xFF5555, 0xFF55FF, 0xFFFF55, 0xFFFFFF};
 
-    /** {@code text} in one look: {@code colour} 0xRRGGBB or {@link #NONE}, {@code symbol} one of {@link Glyph}. */
+    /** {@code text} in one look: {@code colour} 0xRRGGBB or {@link #NONE}, {@code symbol} one of {@link Glyph} or a plate of {@link RankTag}. */
     public record Run(String text, int colour, boolean bold, boolean italic, boolean symbol) {
     }
 
@@ -45,7 +45,7 @@ public final class Markup {
         boolean italic = false;
         for (int i = 0; i < text.length(); i++) {
             char c = text.charAt(i);
-            if (Glyph.is(c)) {
+            if (Glyph.is(c) || RankTag.is(c)) {
                 end(runs, run, colour, bold, italic);
                 runs.add(new Run(String.valueOf(c), 0xFFFFFF, false, false, true));
                 continue;

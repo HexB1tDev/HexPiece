@@ -95,7 +95,6 @@ public final class ShipCrateItem extends Item {
 
     @Override
     public void m_7373_(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
-        lines.add(Component.m_237113_(com.hexhaki.piece.FruitRanks.Rank.values()[rank(stack)].line()));
         lines.add(Component.m_237113_("§7Cargo of the sea. Right-click to open it anywhere."));
         CompoundTag tag = stack.m_41783_();
         if (tag == null || !tag.m_128441_("BlockEntityTag")) {

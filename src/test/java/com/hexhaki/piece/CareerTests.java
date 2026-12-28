@@ -133,7 +133,7 @@ public final class CareerTests {
         Path code = Path.of("src/main/java/com/hexhaki/piece");
         String realm = Files.readString(code.resolve("server/Realm.java"));
         Check.that(realm.contains("CareerServer.check(player);") && realm.split("CareerServer\\.check\\(lost\\)").length == 3, "an island won or lost is looked at");
-        Check.that(realm.contains("CareerRules.tribute(") && !realm.contains("DeedRules.price"), "its tax goes by the rank, and no island is sold");
+        Check.that(realm.contains("CareerRules.tribute(") && realm.contains("SiegeServer.raise("), "its tax goes by the rank, and no island is sold without a fight");
         String lords = Files.readString(code.resolve("server/WarlordServer.java"));
         Check.that(lords.contains("CareerRules.WARLORD_WORTH * who.worth") && lords.contains("CareerServer.check(p);"), "a warlord beaten counts");
         for (Path file : (Iterable<Path>) Files.walk(code).filter(f -> f.toString().endsWith(".java"))::iterator) {

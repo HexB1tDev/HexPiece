@@ -15,7 +15,7 @@ import com.hexhaki.piece.PieceRules;
 
 /**
  * What stands before a player's name wherever the server writes it, in this order, each part only while it holds: a heart (pink while
- * courting, red once married), the crew's name, the side's symbol and the rank it gives. "HEART [Straw Hats] SKULL Super-Nova Name", and in
+ * courting, red once married), the crew's name and the plate of a pirate's rank (RankTag). "HEART [Straw Hats] SUPER-NOVA Name", and in
  * the chat a colon and what they say (data/minecraft/chat_type/chat.json). Pure.
  */
 public final class ChatName {
@@ -45,12 +45,12 @@ public final class ChatName {
         return out.toString();
     }
 
-    /** The side's symbol and the name of rank {@code rank}, a space at its end ("" for a drifter). */
+    /** The plate of a pirate's rank {@code rank}, or a Marine's anchor and the rank's name, a space at its end ("" for a drifter). */
     public static String rank(Faction side, int rank) {
         if (side != Faction.PIRATE && side != Faction.MARINE) {
             return "";
         }
-        return side(side) + PieceRules.rankName(side, rank) + " ";
+        return side == Faction.PIRATE ? RankTag.pirate(rank) + " " : side(side) + PieceRules.rankName(side, rank) + " ";
     }
 
     /** The side's symbol, a space and its colour, for whatever is written after it. */

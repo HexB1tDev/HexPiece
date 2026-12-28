@@ -60,6 +60,11 @@ public final class ChatTests {
             Check.that(inked >= 18, g.name() + " has something to see (" + inked + ")");
             Check.that(Glyph.is(g.character) && g.toString().length() == 1, "one character each");
         }
+        // the Hexes' coin is a picture of its own, given before the others and left out of theirs
+        BufferedImage coin = ImageIO.read(new File(assets + "textures/font/hexes_coin.png"));
+        String hex = String.format("\\u%04x", (int) Glyph.HEX.character);
+        Check.that(coin.getWidth() == 64 && coin.getHeight() == 64 && font.indexOf("hexes_coin.png") < font.indexOf("glyphs.png")
+            && font.indexOf(hex) == font.lastIndexOf(hex) && font.indexOf(hex) < font.indexOf("glyphs.png"), "one coin, the fine one");
         Check.that(!Glyph.is('A') && !Glyph.is((char) (Glyph.values()[Glyph.values().length - 1].character + 1)), "and nothing else is one");
         Check.that(Glyph.in("a" + Glyph.STAR) && !Glyph.in("plain"), "found in a text");
         String said = read("src/main/resources/data/minecraft/chat_type/chat.json");
@@ -85,9 +90,12 @@ public final class ChatTests {
 
     static void names() {
         String whole = ChatName.before(ChatName.MARRIED, "Straw Hats", Faction.PIRATE, 4);
-        Check.that(whole.indexOf(Glyph.HEART_RED.character) == 0 && whole.indexOf("Straw Hats") < whole.indexOf(Glyph.SKULL.character)
-            && whole.indexOf(Glyph.SKULL.character) < whole.indexOf("Super-Nova"), "the heart, the crew, the rank: " + Markup.plain(whole));
-        Check.that(Markup.plain(whole).equals(" [Straw Hats]  Super-Nova "), "as it reads: '" + Markup.plain(whole) + "'");
+        String plate = com.hexhaki.piece.chat.RankTag.pirate(4);
+        Check.that(whole.indexOf(Glyph.HEART_RED.character) == 0 && whole.indexOf("Straw Hats") < whole.indexOf(plate) && whole.endsWith(plate + " "),
+            "the heart, the crew, the rank: " + Markup.plain(whole));
+        Check.that(Markup.plain(whole).equals(" [Straw Hats]  "), "as it reads: '" + Markup.plain(whole) + "'");
+        Markup.Run tag = Markup.parse(whole).stream().filter(r -> r.text().equals(plate)).findFirst().orElseThrow();
+        Check.that(tag.symbol() && tag.colour() == 0xFFFFFF, "a plate stands in its own font and colours");
         Check.that(ChatName.before(ChatName.COURTING, "", Faction.MARINE, 0).startsWith(Glyph.HEART_PINK + " " + Glyph.ANCHOR),
             "a pink heart while courting, no crew, a marine's anchor");
         Check.that(ChatName.before(0, "", Faction.UNSET, 1).isEmpty() && ChatName.before(0, null, null, 1).isEmpty(), "a drifter's name stands alone");

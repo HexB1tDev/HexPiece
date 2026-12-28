@@ -13,26 +13,49 @@ package com.hexhaki.piece.island;
 import com.hexhaki.piece.npc.SeaTalk;
 
 /**
- * What an island brings whoever holds it (pure): its people pay tax every day by what they earn. No island is for sale: it is taken
- * (siege/SiegeRules).
+ * What an island brings whoever holds it (pure), and what it costs to come by one: its people pay tax every day by what they earn, more in the
+ * farther seas; and whoever raises a flag over it lays out a war chest first, sixty days of that tax, half as much again for each island they
+ * hold already. The island itself is still taken by force (siege/SiegeRules). Beaten back, a quarter of the chest is spent; an owner who loses
+ * their island to another player is left half of it.
  */
 public final class DeedRules {
     /** A town's tax is kept for its owner so many days while they are away, and no longer. */
     public static final int KEPT = 7;
 
+    /** A war chest: so many days of the island's tax, never less than this, and how much more of it for each island held already. */
+    static final int DAYS = 60;
+    static final long LEAST = 50_000L;
+    static final double MORE = 0.5;
+
     private DeedRules() {
+    }
+
+    /** What a flag costs over an island whose people, all of them alive, pay {@code tax} a day, for someone who holds {@code held}. */
+    public static long price(int tax, int held) {
+        double sum = Math.max(LEAST, (double) DAYS * tax) * (1.0 + MORE * Math.max(0, held));
+        return Math.round(sum / 1000.0) * 1000L;
+    }
+
+    /** What is left of a war chest once the flag has been struck. */
+    public static long saved(long price) {
+        return price - price / 4;
+    }
+
+    /** What an owner gets of the chest of the player who took their island. */
+    public static long consoled(long price) {
+        return price / 2;
     }
 
     /** What one of {@code trade} pays a day. */
     public static int tax(SeaTalk.Trade trade) {
         return switch (trade) {
-            case NOBLE -> 150;
-            case MERCHANT, SHIPWRIGHT, DEALER -> 80;
-            case INNKEEPER, DOCTOR -> 65;
-            case COOK -> 55;
-            case FARMER, FISHER, DOCKHAND -> 40;
+            case NOBLE -> 450;
+            case MERCHANT, SHIPWRIGHT, DEALER -> 240;
+            case INNKEEPER, DOCTOR -> 200;
+            case COOK -> 165;
+            case FARMER, FISHER, DOCKHAND -> 120;
             case MAYOR -> 0; // the owner's own servant now
-            default -> 30;
+            default -> 90;
         };
     }
 

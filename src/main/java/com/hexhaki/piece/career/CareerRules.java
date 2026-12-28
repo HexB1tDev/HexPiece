@@ -69,7 +69,7 @@ public final class CareerRules {
         "There is no one above you on any sea"};
 
     /** Hexes paid once for each rank, the first time it is reached. */
-    private static final long[] PURSE = {0L, 250L, 1_000L, 2_500L, 8_000L, 20_000L, 60_000L, 150_000L};
+    private static final long[] PURSE = {0L, 1_000L, 4_000L, 10_000L, 30_000L, 80_000L, 200_000L, 500_000L};
 
     /** What a warlord is worth in bounty to each who fought them, for each of their own worth (npc/WarlordRules.Who.worth). */
     public static final long WARLORD_WORTH = 30_000_000L;

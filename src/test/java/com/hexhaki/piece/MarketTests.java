@@ -316,7 +316,8 @@ public final class MarketTests {
         Check.that(FruitTrade.range(4)[0] > 60_000
             && FruitTrade.range(4)[0] > 1.5 * (FruitTrade.range(0)[1] + FruitTrade.range(1)[1] + FruitTrade.range(2)[1] + FruitTrade.range(3)[1]),
             "a mythical fruit is a fortune");
-        Check.that(Galley.MAP_COST > FruitTrade.most(3) + HexRules.BURIED[3][1], "the fleet's map costs more than its fruit and chest bring");
+        Check.that(Galley.MAP_COST > FruitTrade.most(3) + HexRules.BURIED[3][1] + 1.3 * com.hexhaki.piece.jewel.JewelLoot.worth(3),
+            "the fleet's map costs more than its fruit and chest bring, the jewels in it at a noble's price too");
     }
 
     static void talk() {

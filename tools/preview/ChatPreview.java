@@ -26,6 +26,7 @@ import javax.imageio.ImageIO;
 public final class ChatPreview {
     private static BufferedImage ascii;
     private static BufferedImage symbols;
+    private static BufferedImage tags;
 
     private ChatPreview() {
     }
@@ -34,12 +35,20 @@ public final class ChatPreview {
         if (c == ' ') {
             return 4;
         }
+        if (com.hexhaki.piece.chat.RankTag.is(c)) {
+            return right(tags, 0, plate(c) * 9, tags.getWidth(), 9) + 2;
+        }
         if (Glyph.is(c)) {
             int i = c - Glyph.values()[0].character;
             return right(symbols, i % 16 * 9, i / 16 * 9, 9, 9) + 2;
         }
         int at = at(c);
         return right(ascii, at % 16 * 8, at / 16 * 8, 8, 8) + 2;
+    }
+
+    /** Which plate of the tags' sheet {@code c} is. */
+    static int plate(char c) {
+        return c < '\uE810' ? c - '\uE800' : 5 + c - '\uE810';
     }
 
     static int at(char c) {
@@ -62,6 +71,18 @@ public final class ChatPreview {
         for (Markup.Run run : Markup.parse(text)) {
             int rgb = run.colour() == Markup.NONE ? 0xFFFFFF : run.colour();
             for (char c : run.text().toCharArray()) {
+                if (com.hexhaki.piece.chat.RankTag.is(c)) {
+                    for (int k = 0; k < tags.getWidth() * 9; k++) {
+                        int px = tags.getRGB(k % tags.getWidth(), plate(c) * 9 + k / tags.getWidth());
+                        int tx = x + k % tags.getWidth() + (shadow ? 1 : 0);
+                        int ty = y - 1 + k / tags.getWidth() + (shadow ? 1 : 0);
+                        if (px >>> 24 != 0 && tx < out.getWidth() && ty >= 0 && ty < out.getHeight()) {
+                            out.setRGB(tx, ty, shadow ? 0xFF000000 | px >> 2 & 0x3F3F3F : 0xFF000000 | px);
+                        }
+                    }
+                    x += advance(c);
+                    continue;
+                }
                 boolean own = Glyph.is(c);
                 int i = own ? c - Glyph.values()[0].character : at(c);
                 int cell = own ? 9 : 8;
@@ -87,14 +108,18 @@ public final class ChatPreview {
     public static void main(String[] args) throws Exception {
         ascii = ImageIO.read(new File(args[1]));
         symbols = ImageIO.read(new File("src/main/resources/assets/hexhaki/textures/font/glyphs.png"));
+        tags = ImageIO.read(new File("src/main/resources/assets/hexhaki/textures/font/tags.png"));
         int scale = args.length > 2 ? Integer.parseInt(args[2]) : 3;
         String said = "\u00a77: \u00a7f";
         String[] lines = {
             Glyph.WHEEL + " " + ChatName.before(2, "Straw Hats", Faction.PIRATE, 4) + "\u00a7fHexB1tDev" + Markup.colour(0xB4B8C4) + " came aboard",
             ChatName.before(2, "Straw Hats", Faction.PIRATE, 4) + "\u00a7fHexB1tDev" + said + "who left the anchor up?",
-            ChatName.before(1, "", Faction.MARINE, 5) + "\u00a7fGarpFan" + said + "that would be the pirate",
+            ChatName.before(1, "", Faction.PIRATE, 7) + "\u00a7fGoldRoger" + said + "that would be the pirate",
             ChatName.before(0, "Red Tide", Faction.PIRATE, 0) + "\u00a7fNewbie" + said + "ahoy",
             "\u00a7fDrifter" + said + "just passing through",
+            ChatName.before(0, "", Faction.PIRATE, 1) + "\u00a7fTwo" + said + "aye", ChatName.before(0, "", Faction.PIRATE, 2) + "\u00a7fThree" + said + "aye",
+            ChatName.before(0, "", Faction.PIRATE, 3) + "\u00a7fFour" + said + "aye", ChatName.before(0, "", Faction.PIRATE, 5) + "\u00a7fSix" + said + "aye",
+            ChatName.before(0, "Beasts", Faction.PIRATE, 6) + "\u00a7fSeven" + said + "bring me the King",
             Say.speech(Faction.MARINE, "Lieutenant Bram", "Halt! Hand over the cargo!"),
             Say.speech("Baker Nell", 0xF2D9A0, "Fresh bread, before the sea dogs get it!"),
             Say.line(Say.EVENT, "Marine Blockade", "Marine ships close round the island \u00a77(12:00 left)"),

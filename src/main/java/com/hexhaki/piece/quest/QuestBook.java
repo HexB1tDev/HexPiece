@@ -116,8 +116,8 @@ public final class QuestBook {
             List.of(Objective.distinct(Deed.WANTED, "", 3, "Islands wanted on")), Reward.of(2500, 150).titled("Most Wanted"));
         lt("lt_clear_3", "Clean Slate", "Let the heat die down on three different islands.", Category.COMBAT,
             List.of(Objective.distinct(Deed.WANTED_CLEAR, "", 3, "Islands cleared")), Reward.of(3000, 200).titled("Gone Without a Trace"));
-        lt("lt_wealth", "Treasure Hoard", "Own 10,000 Hexes at once, carried or banked.", Category.PROFESSIONS,
-            List.of(Objective.reach(Deed.WEALTH, "", 10_000, "Hexes owned")), Reward.of(5000, 0).with("minecraft:diamond", 4).titled("Hoarder"));
+        lt("lt_wealth", "Treasure Hoard", "Own 50,000 Hexes at once, carried or banked.", Category.PROFESSIONS,
+            List.of(Objective.reach(Deed.WEALTH, "", 50_000, "Hexes owned")), Reward.of(5000, 0).with("minecraft:diamond", 4).titled("Hoarder"));
         // the legendary bosses: a one-time quest each, beaten once, for good
         lt("lt_kraken", "Terror of the Deep", "Beat the Kraken where the map marks it: its eight tentacles, then the beast itself.", Category.COMBAT,
             List.of(Objective.of(Deed.KILL, "boss:kraken", 1, "The Kraken beaten")), Reward.of(25000, 1600).titled("Kraken Slayer"));
@@ -173,8 +173,8 @@ public final class QuestBook {
             List.of(Objective.of(Deed.FISH, 1000, "Catches")), Reward.of(20000, 1200).titled("Master Angler"));
         lt("lt_trades_500", "Open for Business", "Trade with civilians and cooks five hundred times.", Category.PROFESSIONS,
             List.of(Objective.of(Deed.TRADE, 500, "Trades")), Reward.of(20000, 1200).titled("Trade Prince"));
-        lt("lt_fortune_1m", "All the Gold in the Sea", "Own 1,000,000 Hexes at once, carried or banked.", Category.PROFESSIONS,
-            List.of(Objective.reach(Deed.WEALTH, "", 1_000_000, "Hexes owned")), Reward.of(80000, 0).titled("Midas"));
+        lt("lt_fortune_1m", "All the Gold in the Sea", "Own 5,000,000 Hexes at once, carried or banked.", Category.PROFESSIONS,
+            List.of(Objective.reach(Deed.WEALTH, "", 5_000_000, "Hexes owned")), Reward.of(80000, 0).titled("Midas"));
         lt("rf_fifty_friends", "Friends in Every Port", "Befriend fifty different civilians.", Category.RELATIONSHIPS,
             List.of(Objective.distinct(Deed.BEFRIEND, "", 50, "Different friends")), Reward.of(20000, 1200).titled("Friend to All"));
         // the Dread (legend/Dread): the seven great foes again, harder; each depth counts for those before it
@@ -186,8 +186,8 @@ public final class QuestBook {
             List.of(Objective.of(Deed.KILL, "dread:5:", 1, "Beaten at Dread V")), Reward.of(120000, 1600).titled("Living Nightmare"));
         lt("lt_dread_5", "Sovereign of the Seas", "Beat all seven great foes at Dread V.", Category.COMBAT,
             List.of(Objective.distinct(Deed.KILL, "dread:5:", 7, "Beaten at Dread V")), Reward.of(400000, 1600).titled("Sovereign of the Seas"));
-        lt("lt_fortune", "A Captain's Fortune", "Own 250,000 Hexes at once, carried or banked.", Category.PROFESSIONS,
-            List.of(Objective.reach(Deed.WEALTH, "", 250_000, "Hexes owned")), Reward.of(30000, 0).titled("Magnate"));
+        lt("lt_fortune", "A Captain's Fortune", "Own 1,000,000 Hexes at once, carried or banked.", Category.PROFESSIONS,
+            List.of(Objective.reach(Deed.WEALTH, "", 1_000_000, "Hexes owned")), Reward.of(30000, 0).titled("Magnate"));
         lt("lt_rare_fish", "Lucky Line", "Reel in five of the sea's treasures.", Category.PROFESSIONS,
             List.of(Objective.of(Deed.FISH, "rare", 5, "Rare catches")), Reward.of(3500, 250).titled("Lucky Line"));
         lt("rf_romantic_dinner", "Romantic Dinner", "Share three meals with your partner (a meal in hand, right-click them).",

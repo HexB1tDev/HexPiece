@@ -131,7 +131,9 @@ public final class SharesTests {
         }
         Check.that(first == 20_000 && Math.abs(after / 20_000.0 - Shares.BLADE / 100.0) < 0.012, "the blade the first time, and " + Shares.BLADE + " in a hundred after: " + after);
         List<String[]> without = CrateLoot.beast(false, random::nextInt);
-        Check.that(without.size() == 3 && without.stream().noneMatch(s -> s[0].startsWith("hexhaki:katana_")), "a beast's chest without its blade still holds the rest");
+        long jewels = without.stream().filter(s -> s[0].startsWith("hexhaki:jewel_")).count();
+        Check.that(without.size() - jewels == 3 && jewels >= 1 && jewels <= 2 && without.stream().noneMatch(s -> s[0].startsWith("hexhaki:katana_")),
+            "a beast's chest without its blade still holds the rest, and jewels");
         Check.that(FloatingCrate.KEPT > FloatingCrate.LIFE, "a chest that waits for one player waits longer");
     }
 

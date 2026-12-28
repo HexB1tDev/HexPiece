@@ -87,7 +87,11 @@ public class UiPreview {
                     int k = ch - com.hexhaki.piece.chat.Glyph.values()[0].character;
                     java.awt.Composite was = this.g.getComposite();
                     this.g.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, this.g.getColor().getAlpha() / 255F));
-                    this.g.drawImage(symbols(), at, baseline - 8, at + 9, baseline + 1, k % 16 * 9, k / 16 * 9, k % 16 * 9 + 9, k / 16 * 9 + 9, null);
+                    if (ch == com.hexhaki.piece.chat.Glyph.HEX.character) {
+                        this.g.drawImage(coin(), at, baseline - 8, 9, 9, null); // a finer picture of its own
+                    } else {
+                        this.g.drawImage(symbols(), at, baseline - 8, at + 9, baseline + 1, k % 16 * 9, k / 16 * 9, k % 16 * 9 + 9, k / 16 * 9 + 9, null);
+                    }
                     this.g.setComposite(was);
                 } else if (ASCII != null) {
                     if (ch == '\u00b7') {
@@ -112,6 +116,7 @@ public class UiPreview {
         /** The game's own letters (its ascii.png, given with -Dascii=...: it is not kept here), or null: this machine's font stands in. */
         static final BufferedImage ASCII = sheet(System.getProperty("ascii"));
         private static BufferedImage symbols;
+        private static BufferedImage coin;
 
         static BufferedImage sheet(String path) {
             try {
@@ -119,6 +124,13 @@ public class UiPreview {
             } catch (java.io.IOException missing) {
                 return null;
             }
+        }
+
+        static BufferedImage coin() {
+            if (coin == null) {
+                coin = sheet("src/main/resources/assets/hexhaki/textures/font/hexes_coin.png");
+            }
+            return coin;
         }
 
         static BufferedImage symbols() {
@@ -1243,7 +1255,7 @@ public class UiPreview {
                 isles.add(new com.hexhaki.piece.island.Isle(id, com.hexhaki.piece.world.IslandNames.name(seed, id), (int) is[0], (int) is[1], (float) is[2],
                     (float) is[3], (float) is[4], (float) is[5], com.hexhaki.piece.world.IslandSide.of(id, seed), town != null, town == null ? 0 : town[0] * 16,
                     town == null ? 0 : town[1] * 16, town == null ? 0 : 24 + n % 9, "Wheat, Sugar Cane, Iron, Gold", "Salmon, Coal, Emerald, Wool", "HexB1tDev",
-                    n % 7 == 3 ? "HexB1tDev" : n % 7 == 5 ? "Marrow" : "", n % 7 == 3, 1120));
+                    n % 7 == 3 ? "HexB1tDev" : n % 7 == 5 ? "Marrow" : "", n % 7 == 3, 3360));
             }
         }
         com.hexhaki.piece.island.Isle sold = isles.stream().filter(i -> i.town() && i.owner().isEmpty()).findFirst().get();
@@ -1255,7 +1267,7 @@ public class UiPreview {
             int w = (Integer) shot[4];
             int h = (Integer) shot[5];
             com.hexhaki.piece.network.S2CDeed deed = new com.hexhaki.piece.network.S2CDeed(1, (com.hexhaki.piece.island.Isle) shot[1],
-                (com.hexhaki.piece.Faction) shot[2], (String) shot[3], 1, 12480L);
+                (com.hexhaki.piece.Faction) shot[2], (String) shot[3], 1, 12480L, com.hexhaki.piece.island.DeedRules.price(((com.hexhaki.piece.island.Isle) shot[1]).tax(), 1));
             save(dir, (String) shot[0], w, h, c -> com.hexhaki.piece.ui.DeedView.draw(c, com.hexhaki.piece.ui.DeedView.Layout.of(w, h), deed,
                 (String) shot[6], 7.2));
         }
@@ -1329,6 +1341,7 @@ public class UiPreview {
         com.hexhaki.piece.npc.SeaTalk.Trade noble = com.hexhaki.piece.npc.SeaTalk.Trade.NOBLE;
         com.hexhaki.piece.npc.SeaTalk.Trade dealer = com.hexhaki.piece.npc.SeaTalk.Trade.DEALER;
         Object[][] shots = {{"market", merchant, "minecraft:cocoa_beans", -1, "buy:5", 640, 360}, {"market-yard", merchant, "minecraft:iron_ingot", 2, "sell:5", 640, 360},
+            {"market-jewels", merchant, "hexhaki:jewel_dragon_ring", com.hexhaki.piece.market.Goods.Kind.JEWELS.ordinal(), "sell:1", 640, 360},
             {"market-small", merchant, "minecraft:wheat", -1, "sell:1", 427, 240}, {"market-inn", inn, "", -1, "row:2", 640, 360},
             {"market-noble", noble, "", -1, "sell:1", 640, 360}, {"market-noble-none", noble, "", -1, "", 427, 240},
             {"market-dealer", dealer, "", -1, "row:1", 640, 360}, {"market-dealer-none", dealer, "", -1, "", 640, 360}, {"market-dealer-small", dealer, "", -1, "sell:1", 427, 240}};
@@ -1337,18 +1350,28 @@ public class UiPreview {
             java.util.Random r = new java.util.Random(6);
             boolean rich = shot[1] == noble || shot[1] == dealer;
             if (rich && !((String) shot[0]).endsWith("none")) {
-                rows.add(new com.hexhaki.piece.network.S2CMarket.Row("hexhaki:gura_gura_no_mi", "Gura Gura no Mi", shot[1] == dealer ? com.hexhaki.piece.market.FruitTrade.price("GURA", 7, true) : 26_140, 1, 0));
-                rows.add(new com.hexhaki.piece.network.S2CMarket.Row("hexhaki:sube_sube_no_mi", "Sube Sube no Mi", shot[1] == dealer ? com.hexhaki.piece.market.FruitTrade.price("SUBE", 7, true) : 1_460, 1, 0));
+                rows.add(new com.hexhaki.piece.network.S2CMarket.Row("hexhaki:gura_gura_no_mi", "Gura Gura no Mi", shot[1] == dealer ? com.hexhaki.piece.market.FruitTrade.price("GURA", 7, true) : com.hexhaki.piece.market.FruitTrade.price("GURA", 7, false), 1, 0));
+                rows.add(new com.hexhaki.piece.network.S2CMarket.Row("hexhaki:sube_sube_no_mi", "Sube Sube no Mi", shot[1] == dealer ? com.hexhaki.piece.market.FruitTrade.price("SUBE", 7, true) : com.hexhaki.piece.market.FruitTrade.price("SUBE", 7, false), 1, 0));
+                if (shot[1] == noble) {
+                    com.hexhaki.piece.jewel.Jewel crown = com.hexhaki.piece.jewel.Jewel.RUBY_CROWN;
+                    rows.add(new com.hexhaki.piece.network.S2CMarket.Row("hexhaki:" + crown.item, crown.label, com.hexhaki.piece.jewel.JewelLoot.noble(crown, 7), 1, 0));
+                }
             }
             for (com.hexhaki.piece.market.Goods.Good g : com.hexhaki.piece.market.Goods.dealt((com.hexhaki.piece.npc.SeaTalk.Trade) shot[1], 11L, 5L, 9L)) {
                 float over = r.nextInt(3) > 0 ? 0.0F : r.nextInt(5) == 0 ? -g.stock() : (float) (r.nextDouble() * 5 - 2);
                 rows.add(new com.hexhaki.piece.network.S2CMarket.Row(g.id(), "", 0, (float) com.hexhaki.piece.market.Market.factor(11L, 5L, g.id(), 9L),
                     g.sold() ? over : Math.abs(over)));
             }
+            if (shot[0].equals("market-jewels")) {
+                for (String name : new String[] {"garnet", "raw_emerald", "white_pearl", "gold_pouch", "oval_sapphire", "corsair_necklace", "ruby_rose", "dragon_ring", "heart_ruby", "trident_crown"}) {
+                    rows.add(new com.hexhaki.piece.network.S2CMarket.Row("hexhaki:jewel_" + name, "", 0,
+                        (float) com.hexhaki.piece.market.Market.factor(11L, 5L, "hexhaki:jewel_" + name, 9L), 0.0F));
+                }
+            }
             com.hexhaki.piece.ui.MarketView.State s = new com.hexhaki.piece.ui.MarketView.State(new com.hexhaki.piece.network.S2CMarket(3,
                 shot[1] == dealer ? "Silas the Devil Fruit Dealer" : rich ? "Aurelio the Noble" : shot[1] == inn ? "Marta the Innkeeper" : "Tomas the Merchant", rich, shot[1] == dealer, 862L, 1_084,
-                rich ? "I pay handsomely for Devil Fruits. Bring me one, whole and uneaten, and we shall talk." : "", rows));
-            s.have = id -> Math.floorMod(id.hashCode(), 5) == 0 ? 0 : Math.floorMod(id.hashCode(), 90);
+                rich ? "I pay handsomely for Devil Fruits, and for truly fine jewelry. Bring me one, and we shall talk." : "", rows));
+            s.have = id -> id.contains("jewel_") ? 1 : Math.floorMod(id.hashCode(), 5) == 0 ? 0 : Math.floorMod(id.hashCode(), 90);
             s.kind = (Integer) shot[3];
             if (!((String) shot[2]).isEmpty()) {
                 s.picked = (String) shot[2];

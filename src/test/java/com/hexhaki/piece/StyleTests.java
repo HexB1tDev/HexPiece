@@ -294,7 +294,7 @@ public final class StyleTests {
             Check.that(PieceRules.nextTitle(Faction.MARINE, from[i]) == (i + 1 < from.length ? from[i + 1] : -1), "the next rank");
         }
         Check.that(PieceRules.top(Faction.PIRATE) == 5_000_000_000L && PieceRules.top(Faction.MARINE) == 5_000_000_000L, "the top: 5 billion");
-        Check.that(com.hexhaki.piece.chat.Markup.plain(com.hexhaki.piece.chat.ChatName.rank(Faction.PIRATE, 4)).equals(" Super-Nova ")
+        Check.that(com.hexhaki.piece.chat.ChatName.rank(Faction.PIRATE, 4).equals(com.hexhaki.piece.chat.RankTag.pirate(4) + " ")
             && com.hexhaki.piece.chat.Markup.plain(com.hexhaki.piece.chat.ChatName.rank(Faction.MARINE, 5)).equals(" Vice Admiral ")
             && com.hexhaki.piece.chat.ChatName.rank(Faction.UNSET, 1).isEmpty(), "the rank before the name, nothing for a drifter");
         Check.that(PieceRules.rankName(Faction.PIRATE, PieceRules.LOCKED).equals("Yonko")

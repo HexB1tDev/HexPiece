@@ -1191,9 +1191,14 @@ public final class VaultServer {
             give(p, new ItemStack(PieceItems.KATANAS.get(blade).get(), 1));
         }
         give(p, new ItemStack(PieceItems.MAGICAL_ROOT.get(), 1));
+        StringBuilder jewels = new StringBuilder();
+        for (com.hexhaki.piece.jewel.Jewel jewel : com.hexhaki.piece.jewel.JewelLoot.of(com.hexhaki.piece.fleet.ChestArt.MYTHICAL, level.m_213780_()::m_188503_)) {
+            give(p, new ItemStack(PieceItems.JEWELS.get(jewel).get(), 1));
+            jewels.append(", ").append(jewel.label);
+        }
         double[] at = {0, VaultPlan.HALL + 2, VaultPlan.CZ + VaultPlan.HALF + 12};
         sound(level, v, at, VaultSounds.CROWN, 1.6, 1.0);
-        PieceNetwork.sendTo(p, S2CAlert.of(AlertView.Kind.LEGEND, "THE VAULT IS YOURS", v.site.find.label, String.format(java.util.Locale.ROOT, "%,d Hexes", hexes) + (blade == null ? "" : ", " + new ItemStack(PieceItems.KATANAS.get(blade).get(), 1).m_41786_().getString()) + ", a Magical Root",
+        PieceNetwork.sendTo(p, S2CAlert.of(AlertView.Kind.LEGEND, "THE VAULT IS YOURS", v.site.find.label, String.format(java.util.Locale.ROOT, "%,d Hexes", hexes) + (blade == null ? "" : ", " + new ItemStack(PieceItems.KATANAS.get(blade).get(), 1).m_41786_().getString()) + jewels + ", a Magical Root",
             "Kneel in the light of the hall and it carries you out"));
     }
 

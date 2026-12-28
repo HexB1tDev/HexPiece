@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "2.1.7"
+VERSION = "2.1.8"
 # What a release of this version is called after its number (its GitHub releases' titles; "" for none): "HexPiece 1.0.0 Experimental".
 STAGE = "Experimental"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
@@ -187,7 +187,7 @@ PATCHED = {
 # New entries may only live under these prefixes.
 NEW_PREFIXES = (
     "com/hexhaki/piece/",
-    # the Hexes' icons (tools/hex_icons.py)
+    # the Hexes' icons (input/hexes/Hexes-64x64-H.zip)
     "assets/hexhaki/models/item/hexes",
     "assets/hexhaki/textures/item/hexes",
     "assets/hexhaki/textures/piece/",
@@ -306,6 +306,8 @@ NEW_PREFIXES = (
     "assets/hexhaki/textures/item/magical_root.png",
     # the relics that open the vaults of the old world (their icons: input/jewels/HexPiece70.zip)
     "assets/hexhaki/models/item/relic_", "assets/hexhaki/textures/item/relic_",
+    # the sea's jewelry (jewel/Jewel; pictures: input/jewels/HexPiece70.zip)
+    "assets/hexhaki/models/item/jewel_", "assets/hexhaki/textures/item/jewel_",
     # the gilded stone of the old world's statues (tools/gilt_textures.py)
     "assets/hexhaki/blockstates/gilded_stone.json", "assets/hexhaki/blockstates/worn_gilded_stone.json",
     "assets/hexhaki/models/block/gilded_stone_", "assets/hexhaki/models/block/worn_gilded_stone_",

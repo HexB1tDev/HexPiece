@@ -15,8 +15,8 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * 5.4.7 (the owner: "They're going to be able to be bought from a cook in a village"): a cook's counter, pure. Each cook sells the
- * cookbook and a day's menu of the owner's foods ({@link #menu}: a few from every part of the cookbook, picked by the cook and the day,
+ * A cook's counter in a town, pure. Each cook sells the
+ * cookbook and a day's menu of the mod's foods ({@link #menu}: a few from every part of the cookbook, picked by the cook and the day,
  * so two cooks, or one cook on two days, offer different dishes), each at its chapter's price in Hexes (cooking/Seafood: {@code cost},
  * HexRules.GEM Hexes each, for {@code lot}). The server (server/GalleyServer) finds the menu again at every word; nothing the counter shows is trusted.
  */
@@ -83,7 +83,7 @@ public final class Galley {
     public static final String WARE = "ware:";
     public static final String MAP = "ware:map";
     /** The map's own price and the item it shows as. */
-    public static final int MAP_COST = 35_000;
+    public static final int MAP_COST = 220_000;
     public static final String MAP_ITEM = "hexhaki:treasure_map_legendary";
     /** A piece of furniture's price. */
     public static final int FURNITURE_COST = 150;

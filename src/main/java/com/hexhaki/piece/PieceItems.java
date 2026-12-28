@@ -131,6 +131,15 @@ public final class PieceItems {
         }
     }
 
+    /** The sea's jewelry (jewel/Jewel; hexhaki:jewel_&lt;name&gt;). */
+    public static final Map<com.hexhaki.piece.jewel.Jewel, RegistryObject<Item>> JEWELS = new EnumMap<>(com.hexhaki.piece.jewel.Jewel.class);
+
+    static {
+        for (com.hexhaki.piece.jewel.Jewel jewel : com.hexhaki.piece.jewel.Jewel.values()) {
+            JEWELS.put(jewel, ITEMS.register(jewel.item, () -> new com.hexhaki.piece.jewel.JewelItem(jewel)));
+        }
+    }
+
     /** 5.1.1: the fittings as kits one carries aboard and fits (fleet/FittingKitItem; hexhaki:&lt;kind&gt;). */
     public static final Map<String, RegistryObject<Item>> KIT_ITEMS = new java.util.LinkedHashMap<>();
 
@@ -299,6 +308,9 @@ public final class PieceItems {
             output.m_246342_(new ItemStack(MAGICAL_ROOT.get(), 1));
             for (RegistryObject<Item> relic : RELICS.values()) {
                 output.m_246342_(new ItemStack(relic.get(), 1));
+            }
+            for (RegistryObject<Item> jewel : JEWELS.values()) {
+                output.m_246342_(new ItemStack(jewel.get(), 1));
             }
             for (RegistryObject<Item> food : SEAFOOD.values()) {
                 output.m_246342_(new ItemStack(food.get(), 1));

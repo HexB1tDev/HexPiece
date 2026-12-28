@@ -12,6 +12,9 @@ package com.hexhaki.piece.server;
 
 import com.hexhaki.piece.cooking.Galley;
 import com.hexhaki.piece.hexes.HexRules;
+import com.hexhaki.piece.jewel.Jewel;
+import com.hexhaki.piece.jewel.JewelItem;
+import com.hexhaki.piece.jewel.JewelLoot;
 import com.hexhaki.piece.market.FruitTrade;
 import com.hexhaki.piece.market.Goods;
 import com.hexhaki.piece.market.Market;
@@ -128,6 +131,13 @@ public final class MarketServer {
         for (Goods.Good g : Goods.dealt(npc.trade(), seed, island, day)) {
             rows.add(new S2CMarket.Row(g.id(), "", 0, (float) Market.factor(seed, island, g.id(), day), (float) m.over(g.id())));
         }
+        if (Goods.kinds(npc.trade()).contains(Goods.Kind.JEWELS)) {
+            for (Goods.Good g : Goods.all()) {
+                if (g.kind() == Goods.Kind.JEWELS && Pack.count(player.m_150109_(), g.id()) > 0) {
+                    rows.add(new S2CMarket.Row(g.id(), "", 0, (float) Market.factor(seed, island, g.id(), day), (float) m.over(g.id())));
+                }
+            }
+        }
         PieceNetwork.sendTo(player, new S2CMarket(npc.m_19879_(), npc.title(), false, false, purse, m.coin(), "", rows));
     }
 
@@ -141,22 +151,28 @@ public final class MarketServer {
             return "No fruit on you? A pity. I buy every kind there is, at my own price. The dealer on the next island has his.";
         }
         return boughtToday(level, npc) ? "One a day is quite enough excitement. Come back tomorrow."
-            : "I pay handsomely for Devil Fruits. Bring me one, whole and uneaten, and we shall talk.";
+            : "I pay handsomely for Devil Fruits, and for truly fine jewelry. Bring me one, and we shall talk.";
     }
 
-    /** Whether a noble has had their one fruit of the day; a dealer never has enough. */
+    /** Whether a noble has had their one fruit or jewel of the day; a dealer never has enough. */
     private static boolean boughtToday(ServerLevel level, Civilian npc) {
         CompoundTag data = npc.getPersistentData();
         return !dealer(npc) && data.m_128441_(BOUGHT) && data.m_128451_(BOUGHT) == HexServer.day(level);
     }
 
-    /** The Devil Fruits {@code player} carries and what {@code npc} gives for each (0: not today). */
+    /** The Devil Fruits {@code player} carries, for a noble the finest jewelry too (jewel/JewelLoot.noble), and what {@code npc} gives for each (0: not today). */
     private static List<S2CMarket.Row> fruits(ServerPlayer player, ServerLevel level, Civilian npc) {
         List<S2CMarket.Row> out = new ArrayList<>();
         Inventory pack = player.m_150109_();
         boolean done = boughtToday(level, npc);
         for (int i = 0; i < pack.m_6643_(); i++) {
             ItemStack stack = pack.m_8020_(i);
+            if (!dealer(npc) && stack.m_41720_() instanceof JewelItem piece && JewelLoot.noble(piece.jewel, npc.seed()) > 0) {
+                if (out.stream().noneMatch(r -> r.id().equals("hexhaki:" + piece.jewel.item))) {
+                    out.add(new S2CMarket.Row("hexhaki:" + piece.jewel.item, piece.jewel.label, done ? 0 : JewelLoot.noble(piece.jewel, npc.seed()), 1.0F, 0.0F));
+                }
+                continue;
+            }
             String key = stack.m_41619_() ? null : TreasureServer.key(stack);
             if (key == null || !real(level, stack, key, npc)) {
                 continue;
@@ -215,7 +231,7 @@ public final class MarketServer {
         long day = HexServer.day(level);
         long island = island(npc);
         Goods.Good g = Goods.of(m.id());
-        if (g == null || !Goods.dealt(npc.trade(), seed, island, day).contains(g) || m.lots() < 1 || m.lots() > Market.MOST) {
+        if (g == null || !(g.kind() == Goods.Kind.JEWELS ? Goods.kinds(npc.trade()).contains(g.kind()) : Goods.dealt(npc.trade(), seed, island, day).contains(g)) || m.lots() < 1 || m.lots() > Market.MOST) {
             ShipyardServer.tell(player, "Not dealt in here today");
             return;
         }
@@ -248,7 +264,7 @@ public final class MarketServer {
         int price = Market.pays(g, factor, over, m.lots());
         if (Market.takes(g, over) < m.lots()) {
             ShipyardServer.tell(player, "They have more than enough");
-        } else if (price > market.coin()) {
+        } else if (!g.noted() && price > market.coin()) {
             ShipyardServer.tell(player, "The town is out of coin for today");
         } else if (price < m.price() - slack) {
             ShipyardServer.tell(player, "The price has moved");
@@ -272,13 +288,26 @@ public final class MarketServer {
         }
     }
 
-    /** The fruit {@code id} sold to a noble or a dealer: out of the pack, paid for, and free again in the sea. */
+    /** The fruit or the jewel {@code id} sold to a noble or a dealer: out of the pack and paid for, a fruit free again in the sea. */
     private static void fruit(ServerPlayer player, ServerLevel level, Civilian npc, String id) {
         if (boughtToday(level, npc)) {
             ShipyardServer.tell(player, "One a day");
             return;
         }
         Inventory pack = player.m_150109_();
+        Jewel jewel = dealer(npc) ? null : Jewel.of(id);
+        int gives = JewelLoot.noble(jewel, npc.seed());
+        if (gives > 0) {
+            if (Pack.take(pack, id, 1)) {
+                npc.getPersistentData().m_128405_(BOUGHT, HexServer.day(level));
+                HexServer.earn(player, gives, "Sold: " + jewel.label);
+                Quests.post(player, com.hexhaki.piece.quest.Deed.TRADE, npc.m_20148_().toString(), 1);
+                Say.to(player, Say.Look.TREASURE, jewel.label, HexRules.say(gives) + " from " + npc.title());
+            } else {
+                ShipyardServer.tell(player, "Not in the pack");
+            }
+            return;
+        }
         for (int i = 0; i < pack.m_6643_(); i++) {
             ItemStack stack = pack.m_8020_(i);
             String key = stack.m_41619_() ? null : TreasureServer.key(stack);

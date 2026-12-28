@@ -1,0 +1,25 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "hexhaki:font/tags.png",
+      "ascent": 8,
+      "height": 9,
+      "chars": [
+        "\ue800",
+        "\ue801",
+        "\ue802",
+        "\ue803",
+        "\ue804",
+        "\ue810",
+        "\ue811",
+        "\ue812",
+        "\ue813",
+        "\ue814",
+        "\ue815",
+        "\ue816",
+        "\ue817"
+      ]
+    }
+  ]
+}

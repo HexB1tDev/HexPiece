@@ -12,6 +12,7 @@ package com.hexhaki.piece.market;
 
 import com.hexhaki.piece.cooking.Seafood;
 import com.hexhaki.piece.hexes.HexRules;
+import com.hexhaki.piece.jewel.Jewel;
 import com.hexhaki.piece.npc.SeaTalk;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -26,12 +27,13 @@ import java.util.Random;
  *
  * <p>Goods that can be made of other goods (a golden apple) are worth less than the cheapest way to make them, so buying the one to sell
  * the other never pays. Dishes a town only buys, for less than any cook sells them: cooking pays as work does, a few lots a day
- * (MarketTests holds all of it).
+ * (MarketTests holds all of it). Jewelry (jewel/Jewel) is bought by merchants alone, whoever brings it: they pay for it by a note on the bank, and
+ * the more of one piece a town has had, the less it gives for the next.
  */
 public final class Goods {
     /** A kind of goods: the word on its tab. */
     public enum Kind {
-        FARM("Farm"), SEA("Sea"), YARD("Yard"), FINE("Jewels"), CURES("Cures"), MEALS("Dishes");
+        FARM("Farm"), SEA("Sea"), YARD("Yard"), FINE("Metals"), CURES("Cures"), MEALS("Dishes"), JEWELS("Jewels");
 
         public final String title;
 
@@ -42,9 +44,14 @@ public final class Goods {
 
     /** One good: its item, its name, its kind, how many to a lot, a lot's worth in Hexes, the lots a town usually holds. */
     public record Good(String id, String name, Kind kind, int lot, int base, int stock) {
-        /** Whether the town sells it too (dishes it only buys: its cooks sell their own). */
+        /** Whether the town sells it too (dishes and jewelry it only buys). */
         public boolean sold() {
-            return this.kind != Kind.MEALS;
+            return this.kind != Kind.MEALS && this.kind != Kind.JEWELS;
+        }
+
+        /** Whether it is paid by a note on the bank, not out of the town's coin. */
+        public boolean noted() {
+            return this.kind == Kind.JEWELS;
         }
     }
 
@@ -104,6 +111,11 @@ public final class Goods {
                 MENU.add(table(f, Kind.MEALS, DISH_WORTH, 4));
             }
         }
+        for (Jewel j : Jewel.values()) {
+            // the finer a piece, the fewer of it a town has a buyer for
+            Good g = new Good("hexhaki:" + j.item, j.label, Kind.JEWELS, 1, j.worth, j.rank.ordinal() < 2 ? 3 : 2);
+            ALL.put(g.id(), g);
+        }
         for (List<Good> more : List.of(HARVEST, MENU)) {
             for (Good g : more) {
                 ALL.putIfAbsent(g.id(), g);
@@ -139,7 +151,7 @@ public final class Goods {
             return List.of();
         }
         return switch (trade) {
-            case MERCHANT, TRAVELER -> List.of(Kind.FARM, Kind.SEA, Kind.YARD, Kind.FINE);
+            case MERCHANT, TRAVELER -> List.of(Kind.FARM, Kind.SEA, Kind.YARD, Kind.FINE, Kind.JEWELS);
             case FARMER -> List.of(Kind.FARM);
             case FISHER -> List.of(Kind.SEA);
             case DOCKHAND -> List.of(Kind.YARD);

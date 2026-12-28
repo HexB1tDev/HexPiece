@@ -13,6 +13,7 @@ package com.hexhaki.piece.ui;
 import com.hexhaki.piece.FruitRanks;
 import com.hexhaki.piece.chat.Glyph;
 import com.hexhaki.piece.hexes.HexRules;
+import com.hexhaki.piece.jewel.Jewel;
 import com.hexhaki.piece.market.FruitTrade;
 import com.hexhaki.piece.market.Goods;
 import com.hexhaki.piece.market.Market;
@@ -232,7 +233,7 @@ public final class MarketView {
         int most = buy ? Market.has(g, r.over()) : Math.min(s.have.applyAsInt(r.id()) / g.lot(), Market.takes(g, r.over()));
         int n = Math.min(upTo, most);
         while (n > 1 && (buy ? s.data.purse() >= 0 && Market.asks(g, r.factor(), r.over(), n) > s.data.purse()
-            : Market.pays(g, r.factor(), r.over(), n) > s.data.coin())) {
+            : !g.noted() && Market.pays(g, r.factor(), r.over(), n) > s.data.coin())) {
             n--;
         }
         return n;
@@ -266,7 +267,7 @@ public final class MarketView {
         }
         if (buy) {
             if (!g.sold()) {
-                return "Only bought here: ask a cook for a meal";
+                return g.kind() == Goods.Kind.JEWELS ? "They only buy jewelry: it is found, never sold" : "Only bought here: ask a cook for a meal";
             }
             if (Market.has(g, r.over()) <= 0) {
                 return "Sold out until more comes in";
@@ -278,9 +279,9 @@ public final class MarketView {
             return g.lot() == 1 ? "None in the pack" : "They take them " + g.lot() + " at a time";
         }
         if (Market.takes(g, r.over()) <= 0) {
-            return "The town has more than enough for now";
+            return g.noted() ? "Nobody here buys another like it for now" : "The town has more than enough for now";
         }
-        return Market.pays(g, r.factor(), r.over(), 1) > s.data.coin() ? "The town is out of coin for today" : "";
+        return !g.noted() && Market.pays(g, r.factor(), r.over(), 1) > s.data.coin() ? "The town is out of coin for today" : "";
     }
 
     public static void draw(UiCanvas c, Layout l, State s, String hover) {
@@ -313,6 +314,13 @@ public final class MarketView {
                 return why;
             }
         }
+        if (s.data.fruit()) {
+            return "";
+        }
+        S2CMarket.Row r = row(s);
+        if (hover != null && hover.startsWith("sell:") && r != null && Goods.of(r.id()) != null && Goods.of(r.id()).noted()) {
+            return "Paid by a note on the bank, whatever the town has left to spend";
+        }
         return hover != null && hover.startsWith("sell:") ? "The town has " + HexRules.say(s.data.coin()) + " left to spend today" : "";
     }
 
@@ -329,7 +337,7 @@ public final class MarketView {
         int sellAt = l.split() - 12;
         int buyAt = sellAt - 40;
         if (s.data.fruit()) {
-            c.text("Fruit carried", l.x0 + 12, y, DeckUi.BRASS_DARK, false);
+            c.text(s.data.dealer() ? "Fruit carried" : "Carried", l.x0 + 12, y, DeckUi.BRASS_DARK, false);
             c.text("Offer", sellAt - c.width("Offer"), y, DeckUi.BRASS_DARK, false);
         } else {
             c.text("Goods", l.x0 + 12, y, DeckUi.BRASS_DARK, false);
@@ -350,7 +358,7 @@ public final class MarketView {
             if (s.data.fruit()) {
                 String price = r.price() > 0 ? HexRules.brief(r.price()) : "-";
                 c.text(price, sellAt - c.width(price), ty, GOLD, false);
-                c.text(c.fit(r.name(), sellAt - c.width(price) - b[0] - 28), b[0] + 21, ty, on ? DeckUi.BRASS_LIGHT : DeckUi.TEXT, false);
+                c.text(c.fit(r.name(), sellAt - c.width(price) - b[0] - 28), b[0] + 21, ty, name(r.id(), on), false);
                 continue;
             }
             Goods.Good g = Goods.of(r.id());
@@ -366,7 +374,7 @@ public final class MarketView {
             int room = buyAt - 28 - x;
             String times = g.lot() > 1 ? " x" + g.lot() : "";
             String name = c.fit(g.name(), room - c.width(times));
-            c.text(name, x, ty, on ? DeckUi.BRASS_LIGHT : DeckUi.TEXT, false);
+            c.text(name, x, ty, name(g.id(), on), false);
             c.text(times, x + c.width(name), ty, DeckUi.FAINT, false);
         }
         if (mostScroll(l, s) > 0) {
@@ -384,6 +392,12 @@ public final class MarketView {
             c.text(ranks[k].label, x, y, RANKS[k], false);
             c.text(pays, x1 - c.width(pays), y, GOLD, false);
         }
+    }
+
+    /** A good's name's colour: a piece of jewelry's is its rank's. */
+    private static int name(String id, boolean on) {
+        Jewel jewel = Jewel.of(id);
+        return on ? DeckUi.BRASS_LIGHT : jewel != null ? RANKS[jewel.rank.ordinal()] : DeckUi.TEXT;
     }
 
     /** The rarities' colours, as their fruits' names are written. */
@@ -405,9 +419,14 @@ public final class MarketView {
         c.item(r.id(), x + 3, y + 3, box - 6);
         String name = s.data.fruit() || g == null ? r.name() : g.name();
         int tx = x + box + 6;
+        Jewel jewel = Jewel.of(r.id());
         int under = c.wrap(name, tx, y + 2, x1 - tx, DeckUi.TEXT, 10, 2);
+        if (jewel != null) {
+            c.text(c.fit(jewel.rank.label, x1 - tx), tx, under + 1, RANKS[jewel.rank.ordinal()], false);
+        }
         if (s.data.fruit()) {
-            int told = c.wrap(r.price() > 0 ? s.data.dealer() ? "Paid at once. The fruit goes back to the sea." : "Paid at once, into the purse. The fruit goes back to the sea, for a map to lead to."
+            int told = c.wrap(r.price() > 0 ? s.data.dealer() ? "Paid at once. The fruit goes back to the sea." : jewel != null ? "Paid at once, into the purse. One treasure a day is all a noble buys."
+                : "Paid at once, into the purse. The fruit goes back to the sea, for a map to lead to."
                 : s.data.word(), x, y + box + 7, x1 - x, DeckUi.DIM, 11, 6);
             int[] b = press(l, s, 2);
             if (s.data.dealer()) {
@@ -428,7 +447,7 @@ public final class MarketView {
         double usual = r.factor() * Math.pow(2.0, -0.7 * r.over() / g.stock());
         int percent = (int) Math.round((usual - 1.0) * 100.0);
         double share = r.over() / g.stock();
-        String about = r.factor() < 0.85 ? "Made here" : r.factor() > 1.2 ? "Wanted here" : share > 0.2 ? "Plenty in town"
+        String about = r.factor() < 0.85 ? g.noted() ? "Out of fashion here" : "Made here" : r.factor() > 1.2 ? g.noted() ? "In fashion here" : "Wanted here" : share > 0.2 ? "Plenty in town"
             : share < -0.2 ? "Running short" : "Fair price";
         c.text(c.fit(about, x1 - x - 34), x, y, r.factor() < 0.85 ? DeckUi.SEA : r.factor() > 1.2 ? DeckUi.BRASS_LIGHT : DeckUi.DIM, false);
         String trend = (percent > 0 ? "+" : "") + percent + "%";

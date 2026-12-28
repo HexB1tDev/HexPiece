@@ -162,7 +162,12 @@ Everything found at sea comes in chests of five ranks, each in its own colour, a
 - **The Kraken and Pyrrhax** leave a mythical chest to everyone who fought them, with a legendary or mythical blade in it the first time and now and
   then after (see *Sharing the spoils*).
 - **The Lord of the Coast** leaves a chest it had swallowed, rare at least.
+- **Jewelry** lies in all of them: 64 pieces, from a garnet to the Trident Crown. A better chest holds finer pieces, and a mythical piece lies only in a
+  mythical chest or a vault, about once in twelve.
 - **Hexes** lie in every chest, and a **Magical Root** in any of them, likelier the finer the chest.
+
+**Rarity.** Devil Fruits, named blades, jewelry, relics, treasure maps and ships' chests wear a small tag beside their name: common, uncommon, rare,
+legendary or mythical.
 
 ### Haki
 
@@ -265,19 +270,20 @@ Three different foes beaten at one depth open the next, and from the third depth
 #### A pirate's career
 
 A name is worth what it has done. The lower ranks take only a **bounty**; from the fifth on they ask for deeds as well, and a rank that
-rests on islands is lost with them. The log's **Stats** tab shows what the next rank still takes. Nobody plays as a Marine: they are the
+rests on islands is lost with them. The log's **Stats** tab shows what the next rank still takes. A player's rank stands on a
+plate before their name, in the chat, in the list of players and over their head. Nobody plays as a Marine: they are the
 sea's own people, and they come for you.
 
 | Rank | Bounty | And | Paid once |
 | --- | --- | --- | --- |
 | Grunt | 0 | | |
-| Novice | 1 million | | 250 Hexes |
-| Rookie | 10 million | | 1,000 Hexes |
-| Dangerous | 20 million | | 2,500 Hexes |
-| Super-Nova | 100 million | 3 Marine captains beaten | 8,000 Hexes |
-| Warlord | 750 million | a warlord beaten | 20,000 Hexes |
-| **Yonko** | 2.5 billion | 2 islands held | 60,000 Hexes |
-| **King Of The Pirates** | 5 billion | 3 islands held and every warlord beaten | 150,000 Hexes |
+| Novice | 1 million | | 1,000 Hexes |
+| Rookie | 10 million | | 4,000 Hexes |
+| Dangerous | 20 million | | 10,000 Hexes |
+| Super-Nova | 100 million | 3 Marine captains beaten | 30,000 Hexes |
+| Warlord | 750 million | a warlord beaten | 80,000 Hexes |
+| **Yonko** | 2.5 billion | 2 islands held | 200,000 Hexes |
+| **King Of The Pirates** | 5 billion | 3 islands held and every warlord beaten | 500,000 Hexes |
 
 A warlord beaten is worth 30 million and more, a siege's commander 400 million.
 
@@ -433,10 +439,13 @@ in them, and a townsperson saved from a fight says thank you with a few.
   cooked dishes. Every island has its own market: some goods are made there and cheap, others are wanted there and dear. Each lot sold
   makes the next one cheaper, and a town has only so much coin a day, so the money is in sailing goods to where they are wanted.
 - The **Devil Fruit Dealer** of every town, his title in gold over his name, buys any Devil Fruit, as many as he is brought: about
-  1,500 Hexes for a common one, 3,000 uncommon, 8,000 rare, 25,000 legendary and **100,000** mythical. Every dealer has an estimate of his
+  5,000 Hexes for a common one, 12,000 uncommon, 35,000 rare, 120,000 legendary and **500,000** mythical. Every dealer has an estimate of his
   own for every fruit, up to a fifth under or over that, so the next island may pay more. Every fruit he buys goes back to the world, to be
   found again.
-- **Nobles** buy one Devil Fruit a day for up to 30% over its worth, by their own taste.
+- **Nobles** buy one treasure a day for up to 30% over its worth, by their own taste: a Devil Fruit, or a legendary or mythical piece of jewelry.
+- **Jewelry** is sold to merchants and traveling merchants, under **Jewels**: 260 to 520 Hexes for a common piece, 900 to 2,200 uncommon, 3,200 to 7,500
+  rare, 13,000 to 32,000 legendary and 70,000 to 130,000 mythical, all by what is in fashion on that island. They pay by a note on the bank, however little
+  the town has left to spend that day, and less for the next of the same piece.
 - Every town has a **mayor**, a noble, a Devil Fruit Dealer and its own tradespeople. They keep near their homes, and one who is lost is followed by another a
   day later.
 - Townspeople live in towns and are met nowhere else. The one exception is the **traveling merchant**, in a road cloak with a pack on the
@@ -514,21 +523,24 @@ Grand Line within half an hour's sail of the middle of the world. The strip at t
 dies near land, near a foe, a sea beast or a whirlpool, for a while after a shot or a hit, and with the helm hard over, so harbours and sea
 battles are sailed as they always were and nobody outruns a fight on it.
 
-**Taking an island.** No island is for sale: it is taken, and held. Talk to the mayor of its town, choose **Let's talk about the island**
+**Taking an island.** No island is simply bought: it is paid for, taken, and held. Talk to the mayor of its town, choose **Let's talk about the island**
 and **Raise your flag**. The flag of your crew is planted by the mayor and climbs its pole while you, or one of your crew, stay within 32
 blocks of it, three minutes in all, and far longer while a foe stands at its foot.
 
+- **A war chest** is paid as the flag goes up, out of the bank first: sixty days of the island's tax, 50,000 Hexes at least, and half as much again for
+  every island already held. The mayor says how much before anything is spent. If the flag falls, three quarters of it come back.
 - **Three waves** land to take it down, each stronger than the last, larger against a crew and against someone who holds islands already.
   The Marines come for a free island, and pirates for another pirate's. Fighting them is no crime: it brings no heat.
 - **Their commander** comes down from the sky once the flag is up: one of the Marines' admirals, or the captain the pirates send. Beat them
   and the island is yours. Each island you hold makes the next commander stronger.
 - **Left alone** for a minute, the flag is struck, and the island is on its guard for five.
 - **Another player's island** can be taken the same way while its owner or one of their crew is on the server. They are told, it is
-  the owner's side that lands to defend it, and a defender at the flag's foot slows it.
+  the owner's side that lands to defend it, and a defender at the flag's foot slows it. Whoever loses an island to another player gets half of
+  that player's war chest.
 
 An island with no town has no mayor and cannot be taken. Whoever holds one gets:
 
-- **Tax**, every day of the world, from everyone who lives there, into the bank. It waits up to seven days for an owner who is away. A Yonko or
+- **Tax**, every day of the world, from everyone who lives there, into the bank, and more in the farther seas. It waits up to seven days for an owner who is away. A Yonko or
   an Admiral is paid half as much again, and the highest rank of all twice as much.
 - **A people of their own**, who bow, greet their owner as royalty and bring a small gift once a day.
 - **Peace.** No Marine patrol, pirate or raid comes to the island, and neither its owner nor their crew is ever wanted on it.

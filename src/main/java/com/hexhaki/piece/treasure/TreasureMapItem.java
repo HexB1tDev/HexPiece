@@ -112,7 +112,6 @@ public final class TreasureMapItem extends Item {
 
     @Override
     public void m_7373_(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
-        lines.add(Component.m_237113_(com.hexhaki.piece.FruitRanks.Rank.values()[this.rank].line()));
         if (chart(stack) == null) {
             lines.add(Component.m_237113_("§7Blank: read it at sea and its ink comes up."));
         } else {

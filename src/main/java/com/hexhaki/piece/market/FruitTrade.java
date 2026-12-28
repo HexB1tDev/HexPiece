@@ -22,7 +22,7 @@ import com.hexhaki.piece.treasure.FruitLedger;
  */
 public final class FruitTrade {
     /** Common, uncommon, rare, legendary, mythical. */
-    static final int[] WORTH = {1_500, 3_000, 8_000, 25_000, 100_000};
+    static final int[] WORTH = {5_000, 12_000, 35_000, 120_000, 500_000};
     /** The least and the most of that a dealer pays, and a noble. */
     static final double[] DEALER = {0.8, 1.2};
     static final double[] NOBLE = {1.0, 1.3};

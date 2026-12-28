@@ -15,6 +15,7 @@ import com.hexhaki.piece.PieceSounds;
 import com.hexhaki.piece.boss.BossRules;
 import com.hexhaki.piece.career.CareerRules;
 import com.hexhaki.piece.fleet.SeaFlags;
+import com.hexhaki.piece.hexes.HexRules;
 import com.hexhaki.piece.island.Deeds;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CAlert;
@@ -123,9 +124,21 @@ public final class SiegeServer {
         for (Siege s : WARS.values()) {
             war |= s.owner.equals(player.m_20148_()) || crews.mates(s.owner, player.m_20148_());
         }
-        return SiegeRules.refused(ProfileServer.of(player).faction(), deed == null ? null : side(level, deed.owner()),
+        String no = SiegeRules.refused(ProfileServer.of(player).faction(), deed == null ? null : side(level, deed.owner()),
             deed != null && crews.mates(deed.owner(), player.m_20148_()), deed == null || defended(level, deed.owner()), war,
             (int) Math.max(0L, GUARDED.getOrDefault(island, 0L) - level.m_46467_()));
+        return no.isEmpty() ? missing(player, Realm.price(player, level, island)) : no;
+    }
+
+    /** Whether a flag is being fought over on {@code island}. */
+    static boolean fought(long island) {
+        return WARS.containsKey(island);
+    }
+
+    /** What {@code player} is short of {@code price}, the bank counted, or "" for nothing. */
+    private static String missing(ServerPlayer player, long price) {
+        long lacks = price - HexServer.total(player);
+        return player.m_150110_().f_35937_ || lacks <= 0L ? "" : HexRules.say(lacks) + " short of the war chest";
     }
 
     /** Who comes for {@code island} if {@code player} raises a flag over it. */
@@ -165,11 +178,16 @@ public final class SiegeServer {
         if (at == null) {
             return "There is no open ground for a flag near the mayor";
         }
+        long price = Realm.price(player, level, island);
         Faction side = ProfileServer.of(player).faction();
         IslandFlag flag = IslandFlag.plant(level, player.m_20148_(), island, cells(player, side), at.f_82479_, at.f_82480_, at.f_82481_,
             level.m_213780_().m_188501_() * 360.0F);
         if (flag == null) {
             return "The flag would not stand";
+        }
+        if (!Realm.chest(player, level, island, price)) {
+            flag.strike(level);
+            return missing(player, price);
         }
         Siege s = new Siege(island, IslandServer.name(level, island), player.m_20148_(), side, foes(player, level, island), Realm.count(player), at, flag,
             level.m_46467_());
@@ -451,8 +469,9 @@ public final class SiegeServer {
         ServerPlayer owner = level.m_7654_().m_6846_().m_11259_(s.owner);
         if (owner == null) {
             s.flag.strike(level); // gone from the server in the very moment: the island stays as it was
+            Realm.spent(level, s.island, false, false);
         } else {
-            Realm.own(owner, level, s.island, 0L);
+            Realm.own(owner, level, s.island, Realm.spent(level, s.island, true, true));
             if (owner.m_9236_() == level && owner.m_20238_(s.at) < SEEN * SEEN) {
                 Realm.hail(owner, level, s.at.f_82479_, s.at.f_82480_, s.at.f_82481_);
             }
@@ -464,6 +483,7 @@ public final class SiegeServer {
     private static void lose(ServerLevel level, Siege s, long now) {
         WARS.remove(s.island);
         GUARDED.put(s.island, now + SiegeRules.GUARD);
+        long chest = Realm.spent(level, s.island, false, true);
         withdraw(level, s);
         if (s.commander != null && !s.commander.m_213877_()) {
             puff(level, s.commander);
@@ -473,7 +493,8 @@ public final class SiegeServer {
         for (ServerPlayer p : level.m_7654_().m_6846_().m_11314_()) {
             Deeds.Deed deed = Realm.deed(level, s.island);
             if (p.m_20148_().equals(s.owner)) {
-                Say.to(p, Say.Look.REALM, s.name, "stays as it was: no one was left to hold the flag");
+                Say.to(p, Say.Look.REALM, s.name, "stays as it was: no one was left to hold the flag"
+                    + (chest > 0L ? ". " + HexRules.say(chest - com.hexhaki.piece.island.DeedRules.saved(chest)) + " of the war chest are spent, the rest is in the bank" : ""));
             } else if (deed != null && p.m_20148_().equals(deed.owner())) {
                 Say.to(p, Say.Look.REALM, s.name, "is still yours: their flag is down");
             }

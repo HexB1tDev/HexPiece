@@ -54,7 +54,13 @@ public final class RealmTests {
             for (int n = 2; n < homes; n++) {
                 sum += DeedRules.tax(trades[n % 9]);
             }
-            Check.that(sum > 300 && sum < 2_000, homes + " homes pay " + sum + " a day");
+            Check.that(sum > 900 && sum < 6_000, homes + " homes pay " + sum + " a day");
+            // a war chest: a small fortune, back in sixty days, dearer for each island held, never less for a small town than the least
+            long one = DeedRules.price(sum, 0);
+            Check.that(one >= 50_000 && one <= 400_000 && one % 1000 == 0 && one >= 59L * sum, homes + " homes, a flag for " + one);
+            for (int held = 0; held < 12; held++) {
+                Check.that(DeedRules.price(sum, held + 1) - DeedRules.price(sum, held) >= one / 2 - 1000, "each island dearer than the last");
+            }
         }
         Check.that(DeedRules.tax(SeaTalk.Trade.MAYOR) == 0, "the mayor works for the owner");
         for (SeaTalk.Trade t : trades) {
@@ -62,6 +68,11 @@ public final class RealmTests {
         }
         Check.that(DeedRules.due(10, 10) == 0 && DeedRules.due(10, 9) == 0 && DeedRules.due(10, 11) == 1 && DeedRules.due(10, 400) == DeedRules.KEPT,
             "a day's tax a day, a week's at most, never one twice");
+        for (long price : new long[] {0L, 1L, 50_000L, 135_000L, 2_000_001L}) {
+            Check.that(DeedRules.saved(price) <= price && DeedRules.saved(price) >= price * 3 / 4, "a quarter is lost with the flag");
+            // two friends who take one island from each other again and again lose by it every time
+            Check.that(DeedRules.consoled(price) * 2 <= price, "never more than half goes to who lost it");
+        }
     }
 
     static void deeds() {
@@ -140,7 +151,7 @@ public final class RealmTests {
             DeedView.Layout l = DeedView.Layout.of(size[0], size[1]);
             Check.that(l.x0() >= 0 && l.y0() >= 0 && l.x1() <= size[0] && l.y1() <= size[1], "on the screen at " + size[0]);
             for (String refused : new String[] {"", "Its people have only just seen the last flag come down: 4 min"}) {
-                com.hexhaki.piece.network.S2CDeed d = new com.hexhaki.piece.network.S2CDeed(4, i, Faction.MARINE, refused, 0, 0);
+                com.hexhaki.piece.network.S2CDeed d = new com.hexhaki.piece.network.S2CDeed(4, i, Faction.MARINE, refused, 0, 0, 135_000);
                 Check.that(DeedView.ready(d) == refused.isEmpty(), "raised only when nothing keeps the player from it");
                 DeedView.draw(new MenuTests.Measure(), l, d, "raise", 1.0);
                 boolean found = false;
@@ -149,7 +160,7 @@ public final class RealmTests {
                 }
                 Check.that(found, "a button to raise it with");
             }
-            com.hexhaki.piece.network.S2CDeed sold = new com.hexhaki.piece.network.S2CDeed(4, isles(true).get(0), Faction.UNSET, "", 1, 2_000);
+            com.hexhaki.piece.network.S2CDeed sold = new com.hexhaki.piece.network.S2CDeed(4, isles(true).get(0), Faction.UNSET, "", 1, 2_000, 0);
             Check.that(!DeedView.ready(sold), "one's own needs no flag");
             for (int x = l.x0(); x < l.x1(); x += 3) {
                 Check.that(!"raise".equals(DeedView.at(l, sold, x, l.y1() - 14)), "and has no button");
@@ -245,8 +256,8 @@ public final class RealmTests {
 
     static void wiring() throws Exception {
         String realm = Files.readString(SRC.resolve("server/Realm.java"));
-        Check.that(realm.contains("SiegeServer.raise(player, level, island, mayor.m_20182_())") && !realm.contains("HexServer.draft(")
-            && realm.contains("mayor.trade() != SeaTalk.Trade.MAYOR"), "the mayor raises the flag, and no money buys an island");
+        Check.that(realm.contains("SiegeServer.raise(player, level, island, mayor.m_20182_())") && realm.contains("mayor.trade() != SeaTalk.Trade.MAYOR")
+            && realm.indexOf("HexServer.draft(") == realm.lastIndexOf("HexServer.draft("), "the mayor raises the flag, and money alone buys no island: only a war chest is paid");
         Check.that(realm.contains("saved.deeds.put(island, d.taxed(today, amount));"), "a day taxed is written down as it is paid");
         Check.that(Files.readString(SRC.resolve("server/SeaSpawner.java")).contains("Realm.deed(level, island) != null"), "no patrol comes ashore");
         Check.that(Files.readString(SRC.resolve("server/WorldEvents.java")).contains("FIGHT.contains(e) && Realm.deed("), "no raid, blockade or manhunt");

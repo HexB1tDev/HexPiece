@@ -1,21 +1,23 @@
-# HexPiece 2.1.8
+# HexPiece 2.1.8 Experimental: Jewels of the Sea
 
-The Conqueror's lightning spreads over a whole sphere, randomly every time. Nothing here has been tested in game yet: it was rendered and
-judged off-game, and the build's checks and tests pass.
+Treasure is worth sailing for: 64 pieces of jewelry to find and sell, tags for rarity and rank, and an economy with room to grow in.
 
-## Lightning in a sphere
-- **The Conqueror's lightning now shoots out over a whole sphere around you, in new random directions every time**: up into the sky,
-  level, and down. It no longer fans out in a ring on the ground with fixed gaps between the bolts. This covers the charge's bolts,
-  the release's bolts and the full-power storm.
-- **No blind spots**: each time, the bolts are spread evenly over the sphere (each covers its own share of it) and the whole set is
-  turned at random. One release never leaves a big empty side, and over a few releases every part of the sphere gets struck.
-- **Bolts that go down** strike the ground where their line meets it, then race along the ground outward, so the ground around you is
-  struck too (with the flashes, sparks and scorches of 2.1.6).
-- **The full-power storm** is now one big sphere of 8 to 13 huge bolts (up to 120 blocks out), replacing 2.1.7's ring of ground bolts,
-  sky bolts and arches. It's not more lightning than before, just spread everywhere. The shockwave ring stays.
-- The charge's lightning stuns what it touches along the very same bolts, so a bolt that goes up into the sky stuns nothing on
-  the ground.
+## Jewelry
+- **64 pieces** in five rarities, from a garnet to the **Trident Crown**, each with an icon of its own.
+- They lie in the chests of sunk ships, warlords, the Kraken and Pyrrhax, in the ancient places, in buried treasure and in the hoards of the vaults. A better chest holds finer pieces, and a mythical one lies only in a mythical chest or a vault.
+- **Merchants** and traveling merchants buy them under **Jewels**. What is in fashion differs from island to island, and the next of the same piece brings less.
+- **Nobles** buy a legendary or mythical piece for up to 30% over its worth.
 
-## Unchanged
-The release's gameplay reach (its stuns, pushes and the Supreme Haki's destruction) is the original's. The network protocol is the same
-as 2.1.4.
+## Tags
+- **Rarity:** common, uncommon, rare, legendary or mythical, on a small tag beside the name of every Devil Fruit, named blade, piece of jewelry, relic, treasure map and ship's chest.
+- **Rank:** every pirate's rank stands before their name on a plate of its own, from Grunt to Yonko and Pirate King, in the chat, in the list of players and over their head.
+
+## A larger economy
+- **Devil Fruits** are worth 5,000 Hexes for a common one up to 500,000 for a mythical one. The fleet's Devil Fruit Map costs 220,000.
+- **Taking an island** needs a **war chest**: sixty days of its tax, 50,000 Hexes at least, and half as much again for every island already held. If the flag falls, three quarters come back. Whoever loses an island to another player gets half of that player's war chest.
+- **Tax** is three times what it was, and higher in the farther seas.
+- Cargo, buried treasure, the great beasts and every new rank pay more.
+- The three quests for riches ask for 50,000, 1,000,000 and 5,000,000 Hexes. Those already done stay done.
+
+## Also
+- New pictures for the Hexes, in the hand and in every menu.

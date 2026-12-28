@@ -15,9 +15,10 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 
-/** The mod's written text ({@link Markup}) as a component, its symbols in their own font. */
+/** The mod's written text ({@link Markup}) as a component, its symbols and its plates in their own fonts. */
 public final class Chat {
     private static final ResourceLocation FONT = new ResourceLocation("hexhaki", Glyph.FONT);
+    private static final ResourceLocation TAGS = new ResourceLocation("hexhaki", RankTag.FONT);
 
     private Chat() {
     }
@@ -27,7 +28,7 @@ public final class Chat {
         for (Markup.Run run : Markup.parse(text)) {
             Style style = Style.f_131099_;
             if (run.symbol()) {
-                style = style.m_131150_(FONT);
+                style = style.m_131150_(RankTag.is(run.text().charAt(0)) ? TAGS : FONT);
             }
             if (run.colour() != Markup.NONE) {
                 style = style.m_178520_(run.colour());

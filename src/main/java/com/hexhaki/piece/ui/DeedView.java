@@ -99,6 +99,9 @@ public final class DeedView {
         y = ChartView.fact(c, "Across", count(Math.round(i.radius() * 2 / 10.0) * 10) + " blocks", x, y, w);
         y = ChartView.fact(c, "People", String.valueOf(i.people()), x, y, w);
         y = ChartView.fact(c, "Tax a day", count(i.tax()) + " Hexes", x, y, w);
+        if (!i.mine()) {
+            y = ChartView.fact(c, "War chest", count(d.price()) + " Hexes", x, y, w);
+        }
         y += 3;
         DeckUi.rule(c, x, y, l.x1 - 10);
         y += 6;
@@ -122,9 +125,9 @@ public final class DeedView {
         if (!i.mine()) {
             boolean ready = ready(d);
             int room = l.raise()[0] - l.x0 - 16;
-            String word = ready ? d.owned() == 0 ? "Your first island" : "You hold " + d.owned() + (d.owned() == 1 ? " island" : " islands") : d.refused();
+            String word = ready ? "If the flag falls, a quarter of it is lost" : d.refused();
             c.wrap(word, l.x0 + 10, c.width(word) > room ? foot - 5 : foot, room, ready ? DeckUi.DIM : DeckUi.RED, 10, 2);
-            DeckUi.button(c, l.raise(), "Raise your flag", true, ready, "raise".equals(hover));
+            DeckUi.button(c, l.raise(), "Raise your flag: " + HexRules.brief(d.price()), true, ready, "raise".equals(hover));
         } else {
             c.text(c.fit("Tax comes in every day, and waits " + DeedRules.KEPT + " days for an owner who is away.", l.x1 - l.x0 - 20), l.x0 + 10, foot,
                 DeckUi.DIM, false);

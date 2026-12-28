@@ -28,7 +28,7 @@ import java.util.function.IntUnaryOperator;
  *       everything in it by that rank ({@link #roll}): provisions ({@link #FOOD}, HexPiece's own dishes among them, the galley's in the
  *       better chests and the captain's table's in the best), her stores ({@link #STORES}: metal, powder, shot, the parts of a ship, the
  *       wildlife's hides), fine things ({@link #FINE}: jewels, a gun, the Grand Fleet's cloth and clothes), a blade of the chest's rank
- *       (treasure/TreasureBlades) and, seldom, a Magical Root (treasure/TreasureRules.rootCargo).</li>
+ *       (treasure/TreasureBlades), jewelry by its rank (jewel/JewelLoot) and, seldom, a Magical Root (treasure/TreasureRules.rootCargo).</li>
  *   <li>Her Hexes are shared among them (hexes/HexRules.cargo), more to the finer.</li>
  * </ul>
  * The rank is what a chest holds, so its look never lies: the more of a rank a store is, the later the chests it lies in start
@@ -221,6 +221,7 @@ public final class CrateLoot {
         if (TreasureRules.root(TreasureRules.rootCargo(r), rand)) {
             out.add(new String[] {"hexhaki:" + com.hexhaki.piece.treasure.MagicalRootItem.ID, "1"});
         }
+        out.addAll(com.hexhaki.piece.jewel.JewelLoot.stacks(r, rand));
         List<List<Store>> kinds = List.of(FINE, FOOD, STORES);
         int[] draws = {2, 0, 1};
         for (int k = 0; k < kinds.size(); k++) {
@@ -240,6 +241,7 @@ public final class CrateLoot {
         if (blade) {
             out.add(new String[] {TreasureBlades.item(TreasureBlades.beast(rand)), "1"});
         }
+        out.addAll(com.hexhaki.piece.jewel.JewelLoot.stacks(ChestArt.MYTHICAL, rand));
         Set<String> taken = new HashSet<>();
         draw(List.of(new Store("#captains_table", 1, 1, 2, 3, ChestArt.LEGENDARY, ChestArt.MYTHICAL)), 2, ChestArt.MYTHICAL, false, out, taken,
             rand);

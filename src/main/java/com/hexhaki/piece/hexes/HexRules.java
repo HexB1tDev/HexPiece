@@ -41,11 +41,11 @@ public final class HexRules {
     public static final String[] THANKS = {"You saved me! Here, please, take this.", "I thought I was done for. Thank you!",
         "Bless you. It isn't much, but it's yours.", "My family will hear about this. Take it, I insist!"};
     /** What a sunk ship's chests hold in all, least and most, by her tier: a starter, a medium hull, a flagship. */
-    static final int[][] CARGO = {{80, 150}, {220, 400}, {650, 1100}};
+    static final int[][] CARGO = {{150, 300}, {450, 800}, {1300, 2200}};
     /** What lies beside the fruit in a buried chest, by its map's rank (common to mythical). */
-    public static final int[][] BURIED = {{100, 180}, {200, 340}, {400, 650}, {800, 1200}, {1600, 2400}};
+    public static final int[][] BURIED = {{300, 500}, {700, 1100}, {1800, 2600}, {4000, 6000}, {9000, 14000}};
     /** What a legend's chest holds. */
-    public static final int LEGEND = 5000;
+    public static final int LEGEND = 40_000;
 
     private HexRules() {
     }

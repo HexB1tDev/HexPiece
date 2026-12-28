@@ -147,13 +147,13 @@ public final class Market {
     /** {@code lots} of {@code g} bought from a player for {@code paid}. */
     public void bought(Goods.Good g, int lots, int paid) {
         this.over.merge(g.id(), (double) lots, Double::sum);
-        this.till = Math.max(0.0, this.till - paid);
+        this.till = g.noted() ? this.till : Math.max(0.0, this.till - paid);
     }
 
     /** Of {@code lots} of {@code g} offered, how many the town takes and can pay for now. */
     public int affords(Goods.Good g, double factor, int lots) {
         int n = Math.min(lots, takes(g, this.over(g.id())));
-        while (n > 0 && pays(g, factor, this.over(g.id()), n) > this.coin()) {
+        while (n > 0 && !g.noted() && pays(g, factor, this.over(g.id()), n) > this.coin()) {
             n--;
         }
         return n;

@@ -158,7 +158,7 @@ public final class SiegeTests {
     static void wiring() throws Exception {
         Path code = Path.of("src/main/java/com/hexhaki/piece");
         String server = Files.readString(code.resolve("server/SiegeServer.java"));
-        Check.that(server.contains("Realm.own(owner, level, s.island, 0L)") && server.contains("ADMIRAL_WORTH"), "whoever holds it out owns it");
+        Check.that(server.contains("Realm.own(owner, level, s.island, Realm.spent(level, s.island, true, true))") && server.contains("ADMIRAL_WORTH"), "whoever holds it out owns it");
         Check.that(Files.readString(code.resolve("server/Realm.java")).contains("m_128441_(SiegeServer.FOE)"), "an owner's peace does not take a siege's foes away");
         Check.that(Files.readString(code.resolve("client/boss/BossFx.java")).contains("SiegeHudView.draw("), "the card is drawn under the bosses' bars");
         Check.that(Files.readString(code.resolve("client/fleet/FleetRenderer.java")).contains("IslandFlagRenderer::new"), "the flag is seen");

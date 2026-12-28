@@ -32,6 +32,7 @@ import com.hexhaki.piece.npc.SeaTalk;
 import com.hexhaki.piece.town.Town;
 import com.hexhaki.piece.ui.AlertView;
 import com.hexhaki.piece.world.Islands;
+import com.hexhaki.piece.world.Seas;
 import com.hexhaki.piece.world.VillageGround;
 import java.util.Collections;
 import java.util.HashMap;
@@ -53,7 +54,8 @@ import net.minecraftforge.fml.common.Mod;
 
 /**
  * Islands that are someone's own (island/Deeds, kept with the world). No island is sold: the mayor of its town raises a player's flag over
- * it, and once it has been held against all who come for it (server/SiegeServer) it is theirs; everyone hears of it. From then on its people pay their owner tax every day of the world, into the bank; they bow,
+ * it for a war chest (kept here until the siege is over), and once it has been held against all who come for it (server/SiegeServer) it is
+ * theirs; everyone hears of it. From then on its people pay their owner tax every day of the world, into the bank; they bow,
  * greet them as their lord or lady and bring them something small once a day; no Marine and no pirate comes to it, and those about it
  * leave; and neither its owner nor their crew is ever wanted there.
  */
@@ -74,8 +76,14 @@ public final class Realm {
     static final Object[][] GIFTS = {{"minecraft:bread", 3}, {"minecraft:apple", 4}, {"minecraft:cooked_cod", 3}, {"minecraft:pumpkin_pie", 2},
         {"minecraft:sweet_berries", 8}, {"minecraft:honey_bottle", 1}, {"minecraft:cooked_chicken", 2}, {"minecraft:cookie", 6}};
 
+    /** What {@code who} laid out for a flag. */
+    record Chest(UUID who, long price) {
+    }
+
     static final class Saved extends SavedData {
         Deeds deeds = new Deeds();
+        /** The war chests of the sieges under way, by island. */
+        final Map<Long, Chest> chests = new HashMap<>();
 
         static Saved load(CompoundTag tag) {
             Saved saved = new Saved();
@@ -85,6 +93,13 @@ public final class Realm {
                 text.append(tag.m_128461_("Page" + i));
             }
             saved.deeds = Deeds.read(text.toString());
+            int m = tag.m_128451_("Chests");
+            for (int i = 0; i < m; i++) {
+                UUID who = WorldEvents.uuid(tag.m_128461_("ChestOf" + i));
+                if (who != null) {
+                    saved.chests.put(tag.m_128454_("ChestAt" + i), new Chest(who, tag.m_128454_("ChestIn" + i)));
+                }
+            }
             return saved;
         }
 
@@ -97,6 +112,14 @@ public final class Realm {
                 tag.m_128359_("Page" + i, text.substring(i * page, Math.min(text.length(), (i + 1) * page)));
             }
             tag.m_128405_("Pages", n);
+            int m = 0;
+            for (Map.Entry<Long, Chest> one : this.chests.entrySet()) {
+                tag.m_128356_("ChestAt" + m, one.getKey());
+                tag.m_128359_("ChestOf" + m, one.getValue().who.toString());
+                tag.m_128356_("ChestIn" + m, one.getValue().price);
+                m++;
+            }
+            tag.m_128405_("Chests", m);
             return tag;
         }
     }
@@ -154,16 +177,69 @@ public final class Realm {
         return d != null && d.owner().equals(player.m_20148_());
     }
 
-    /** What {@code island}'s people pay a day. */
+    /** What {@code island}'s people pay a day, more in the farther seas. */
     public static int tax(ServerLevel any, long island) {
+        return tax(any, island, false);
+    }
+
+    /** {@code whole}: as if nobody had been lost, so that a town laid waste is no cheaper to take. */
+    private static int tax(ServerLevel any, long island, boolean whole) {
         Town town = Towns.town(any, island);
         int sum = 0;
         if (town != null) {
             for (Town.Home h : town.homes()) {
-                sum += h.lost() < 0 ? DeedRules.tax(h.trade()) : 0;
+                sum += whole || h.lost() < 0 ? DeedRules.tax(h.trade()) : 0;
             }
         }
-        return sum;
+        double[] is = WantedServer.shape(any.m_7654_().m_129783_(), island);
+        return is == null ? sum : (int) Math.round(sum * Seas.worth(Math.hypot(is[0], is[1])));
+    }
+
+    /** What a flag over {@code island} costs {@code player} (island/DeedRules.price). */
+    static long price(ServerPlayer player, ServerLevel any, long island) {
+        return DeedRules.price(tax(any, island, true), count(player));
+    }
+
+    // ------------------------------------------------------------------------------------------------------ the war chests
+
+    /** {@code player}'s war chest for {@code island}, out of the bank first, kept until its siege is over; false if it is not all there. */
+    static boolean chest(ServerPlayer player, ServerLevel level, long island, long price) {
+        unspent(level); // one left from before the server stopped goes back first, never under this one
+        if (!HexServer.draft(player, price, "A flag over " + IslandServer.name(level, island))) {
+            return false;
+        }
+        if (!player.m_150110_().f_35937_) {
+            Saved saved = saved(level);
+            saved.chests.put(island, new Chest(player.m_20148_(), price));
+            saved.m_77762_();
+        }
+        return true;
+    }
+
+    /**
+     * The siege of {@code island} is over: its war chest is spent if it was {@code won}, else what is left of it goes back to the bank (all of
+     * it if it was never {@code fought} out). What it held.
+     */
+    static long spent(ServerLevel level, long island, boolean won, boolean fought) {
+        Saved saved = saved(level);
+        Chest c = saved.chests.remove(island);
+        if (c == null) {
+            return 0L;
+        }
+        saved.m_77762_();
+        if (!won) {
+            HexServer.credit(level, c.who, fought ? DeedRules.saved(c.price) : c.price, "War chest: " + IslandServer.name(level, island));
+        }
+        return c.price;
+    }
+
+    /** War chests of sieges that never ended, the server having stopped in the middle of them, go back whole. */
+    private static void unspent(ServerLevel level) {
+        for (long island : new java.util.ArrayList<>(saved(level).chests.keySet())) {
+            if (!SiegeServer.fought(island)) {
+                spent(level, island, false, false);
+            }
+        }
     }
 
     // ------------------------------------------------------------------------------------------------------ the deed
@@ -182,7 +258,8 @@ public final class Realm {
         }
         Deeds.Deed d = deed(level, island);
         PieceNetwork.sendTo(player, new S2CDeed(mayor.m_19879_(), isle, isle.mine() ? Faction.UNSET : SiegeServer.foes(player, level, island),
-            isle.mine() ? "" : SiegeServer.refused(player, level, island), of(level, player.m_20148_()).size(), d != null && isle.mine() ? d.earned() : 0L));
+            isle.mine() ? "" : SiegeServer.refused(player, level, island), of(level, player.m_20148_()).size(), d != null && isle.mine() ? d.earned() : 0L,
+            isle.mine() ? 0L : price(player, level, island)));
     }
 
     /** {@code player}'s word over the deed. */
@@ -223,6 +300,13 @@ public final class Realm {
         Deeds.Deed before = saved.deeds.of(island);
         saved.deeds.put(island, new Deeds.Deed(player.m_20148_(), name, today, price, today, 0L, -1));
         saved.m_77762_();
+        if (before != null && price > 0L && !before.owner().equals(player.m_20148_())) {
+            HexServer.credit(level, before.owner(), DeedRules.consoled(price), "Lost: " + IslandServer.name(level, island));
+            ServerPlayer lost = level.m_7654_().m_6846_().m_11259_(before.owner());
+            if (lost != null) {
+                Say.to(lost, Say.Look.REALM, IslandServer.name(level, island), "is lost. Half of their war chest is yours: " + HexRules.say(DeedRules.consoled(price)));
+            }
+        }
         DialogueServer.count(player, "isles", 1);
         IslandServer.known(level, island, player);
         String isle = IslandServer.name(level, island);
@@ -328,6 +412,7 @@ public final class Realm {
         }
         if (player.f_19797_ % 100 == 13) {
             paid(player, level.m_7654_().m_129783_());
+            unspent(level.m_7654_().m_129783_());
         }
         if (!player.m_6084_() || player.m_5833_()) {
             return;

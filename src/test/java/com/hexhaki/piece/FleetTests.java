@@ -4837,7 +4837,7 @@ public final class FleetTests {
             Check.near(swords / (double) n, com.hexhaki.piece.treasure.TreasureBlades.CARGO[rank] / 100.0, 0.02, "cargo: blades in rank " + rank);
             Check.near(roots / (double) n, com.hexhaki.piece.treasure.TreasureRules.rootCargo(rank) / 1000.0, 0.01, "cargo: roots in rank " + rank);
             Check.that(guns > 0 == rank >= ChestArt.UNCOMMON, "cargo: a gun from an uncommon chest up (rank " + rank + ": " + guns + ")");
-            Check.that(most <= 13 && stacks > worthBefore, "cargo: the finer the chest, the more in it (rank " + rank + ": " + stacks + ", at most "
+            Check.that(most <= 15 && stacks > worthBefore, "cargo: the finer the chest, the more in it (rank " + rank + ": " + stacks + ", at most "
                 + most + ")");
             worthBefore = stacks;
         }
@@ -5215,8 +5215,8 @@ public final class FleetTests {
         // the wiring
         String item = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/fleet/ShipCrateItem.java"));
         Check.that(item.contains("client.fleet.ChestItemRenderer.register(consumer)") && item.contains("public Component m_7626_(ItemStack stack)")
-            && item.contains("FruitRanks.Rank.values()[rank(stack)].line()"),
-            "chest ranks: the chest item is drawn in its rank, named in its colour, its tooltip led by its rank's stars");
+            && java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/client/RankTooltip.java")).contains("ShipCrateItem"),
+            "chest ranks: the chest item is drawn in its rank, named in its colour, its rank's tag beside its name");
         String crate = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/fleet/FloatingCrate.java"));
         Check.that(crate.contains("tag.m_128405_(\"fleet_rank\", this.rank());") && crate.contains("ShipCrateItem.stack(this.loot, this.rank())"),
             "chest ranks: a floating chest keeps its rank, saved and in its taker's hands");

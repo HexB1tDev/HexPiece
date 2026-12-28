@@ -135,4 +135,6 @@ Came in on 2026-12-28, after 2.1.5: the balance of a server ("a mod made for mul
 22. Jewelry: gems to sell (rubies, sapphires, pearls) and pieces to wear, a named treasure to each vault, warlord and beast.
 Turned down: Poneglyphs and Laugh Tale ("it's not confirmed in the show how it even looks, so pointless").
 23. The pack input/jewels/HexPiece70.zip (2026-12-28): new pictures for the six relics (in since 2.1.7; "make them an actual item, not a bunch of blocks zoomed out") and 64 pieces of jewelry
-   (jewel_*, names and kinds in its catalog.csv, no prices in it: they are priced with 19) for 22.
+   (jewel_*, names and kinds in its catalog.csv, no prices in it: they are priced with 19) for 22. The 64 pieces, the prices of 19 and the tags on items and by players' names
+   (20) are in 2.1.8; the pieces to wear and the named treasures are still open.
+24. The pack input/hexes/Hexes-64x64-H.zip (2026-12-28): new pictures for the Hexes and the coin in the texts (in since 2.1.8).
