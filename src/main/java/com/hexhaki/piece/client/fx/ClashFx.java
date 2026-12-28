@@ -210,21 +210,6 @@ public final class ClashFx {
     /** How long (ticks) a clash's slabs keep another from heaving the same ground. */
     static final long STANDING = 34;
 
-    /** The ground heaved up by something bigger than one clash (a bubble of wills bursting): where, how far round, how hard. */
-    record Heaved(Vec3 at, double radius, double strength, int seed, com.hexhaki.piece.client.gura.GuraFx.Lie lie, long start) {
-    }
-
-    private static final java.util.List<Heaved> HEAVED = new java.util.ArrayList<>();
-
-    /** Heaves up the ground at {@code at} (on it), {@code radius} blocks round. */
-    public static void heave(Vec3 at, double radius, double strength, int seed) {
-        ClientLevel level = Minecraft.m_91087_().f_91073_;
-        if (level != null && HEAVED.size() < 8) {
-            HEAVED.add(new Heaved(at, radius, strength, seed, com.hexhaki.piece.client.gura.GuraFx.lie(at, com.hexhaki.piece.gura.QuakeArt::blowSlab,
-                com.hexhaki.piece.gura.QuakeArt.BLOW_SLABS, radius, seed), level.m_46467_()));
-        }
-    }
-
     /** 6.2.6: a clash to draw in 3D where it happened (clash/ClashMesh). */
     static void mesh(ClientLevel level, S2CClash m, long seed) {
         if (MESHES.size() >= MOST) {
@@ -276,19 +261,17 @@ public final class ClashFx {
     @SubscribeEvent
     public static void clashStage(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES
-            || MESHES.isEmpty() && HEAVED.isEmpty() && !com.hexhaki.piece.client.haki.ConquerorClashFx.any()) {
+            || MESHES.isEmpty() && !com.hexhaki.piece.client.haki.ConquerorClashFx.any()) {
             return;
         }
         Minecraft minecraft = Minecraft.m_91087_();
         ClientLevel level = minecraft.f_91073_;
         if (level == null) {
             MESHES.clear();
-            HEAVED.clear();
             return;
         }
         long now = level.m_46467_();
         MESHES.removeIf(m -> now - m.start() > m.life() + 1);
-        HEAVED.removeIf(h -> now - h.start() > com.hexhaki.piece.gura.QuakeArt.BLOW_LIFE);
         PoseStack pose = event.getPoseStack();
         MultiBufferSource.BufferSource buffers = minecraft.m_91269_().m_110104_();
         RenderType type = RenderType.m_269166_();
@@ -299,12 +282,6 @@ public final class ClashFx {
         float partial = event.getPartialTick();
         try {
             com.hexhaki.piece.client.haki.ConquerorClashFx.stones(SINK, cam, now, partial);
-            for (Heaved h : HEAVED) {
-                if (cam.m_82557_(h.at()) <= FAR * FAR) {
-                    com.hexhaki.piece.gura.QuakeArt.blow(SINK, h.at().f_82479_ - cam.f_82479_, h.at().f_82480_ - cam.f_82480_, h.at().f_82481_ - cam.f_82481_,
-                        h.radius(), h.strength(), now - h.start() + partial, h.seed(), h.lie().heights(), h.lie().colours());
-                }
-            }
             for (Mesh m : MESHES) {
                 if (cam.m_82557_(new Vec3(m.x(), m.y(), m.z())) > FAR * FAR) {
                     continue;
@@ -320,7 +297,6 @@ public final class ClashFx {
         } catch (RuntimeException failure) {
             com.hexhaki.piece.Guard.failed(failure, "ClashFx.clashStage");
             MESHES.clear(); // a look never stops the game
-            HEAVED.clear();
         }
         buffers.m_109912_(type);
         SINK.buffer = null;
@@ -479,7 +455,6 @@ public final class ClashFx {
     public static void clashLoggedOut(ClientPlayerNetworkEvent.LoggingOut event) {
         shown = null;
         MESHES.clear();
-        HEAVED.clear();
         SEEN.clear();
     }
 

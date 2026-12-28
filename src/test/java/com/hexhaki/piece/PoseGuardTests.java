@@ -79,6 +79,9 @@ public final class PoseGuardTests {
         }
         Check.that(found > 120, "every clip that goes round looked at: " + found);
         Check.that(ClipLayers.keeper(WillClips.CHARGE) == ClipLayers.Keeper.WILL, "the hold of whoever has no will ends with its key");
+        for (String clash : new String[] {"conqueror_clash", "conqueror_clash_armed"}) {
+            Check.that(ClipLayers.keeper(clash) == ClipLayers.Keeper.CLASH, clash + " is held for as long as the wills clash, a weapon in the hand or not");
+        }
         for (com.hexhaki.piece.haki.ConquerorWill will : com.hexhaki.piece.haki.ConquerorWill.CHOSEN) {
             Check.that(ClipLayers.keeper(WillClips.clip(will, "charge")) == ClipLayers.Keeper.WILL, will + "'s hold ends with its key");
         }

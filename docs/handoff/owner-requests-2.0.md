@@ -152,3 +152,6 @@ Turned down: Poneglyphs and Laugh Tale ("it's not confirmed in the show how it e
 29. "the run/dash toward the enemy looks like shit", "the body is too stiff, lacks animation, lacks emotion lacks , power" (2026-12-28, on two Kingbreakers meeting): a real charge, before
     the jewelry one can wear (in since 2.2.2: tools/fist_anims.py, tools/warlord_anims.fist_clips, fist/MeetRules, MeetCamera, MeetArt.kick and .wave, client/fist/MeetFx; pictures:
     `tools/dev/moves.sh KingShots meet_5200_5200|watch_5200_5200|beside_0_0|meet_5200_5200_steele`; tests FistTests, WarlordTests).
+30. "better the conqueror clash now", then "the poses were good, I wanted just an effect overhaul" (2026-12-28): new effects for two Conqueror's wills clashing, its poses, camera and rules
+    as they were (in since 2.2.3: haki/WillArt, haki/ConquerorClashRules.beat/bolts/gloom, client/haki/ConquerorClashFx; pictures: `tools/dev/moves.sh WillClashShots
+    clash_160|watch_160|eyes_160|beaten_160|near_160|far_160`; tests LightningTests.storms, PoseGuardTests).

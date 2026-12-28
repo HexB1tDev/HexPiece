@@ -89,6 +89,42 @@ public final class ConquerorClashRules {
     public static final int DRAW_TICKS = 8;
     public static final int DRAW_DOWN = 20;
 
+    /**
+     * The storm between them beats: once as they meet, then every {@code BEAT} ticks from the end of the introduction on, and everything
+     * drawn round them with it.
+     */
+    public static final int BEAT = 20;
+
+    /** How many ticks ago the storm last beat. */
+    public static double beat(double age) {
+        return age < INTRO ? Math.max(0.0, age) : (age - INTRO) % BEAT;
+    }
+
+    /** How hard the storm still beats {@code age} ticks into the clash: 1 on a beat, dying away before the next. */
+    public static double pulse(double age) {
+        double since = beat(age);
+        return Math.min(1.0, 0.4 + since * 0.6) * Math.exp(-Math.max(0.0, since - 1.0) / 4.5);
+    }
+
+    /** How strong the lightning is that tears out of the heart at tick {@code age} (0: none then): as they meet, on every beat, a little between them; {@code won}: the winner's alone, thicker and thicker. */
+    public static double bolts(long age, boolean won) {
+        if (age == 0) {
+            return 3.0;
+        }
+        if (age < INTRO) {
+            return age == 14 ? 1.7 : 0.0;
+        }
+        long since = (age - INTRO) % BEAT;
+        return since == 0 ? 2.6 : since == 11 ? 1.1 : won && since % 5 == 0 ? 1.7 : 0.0;
+    }
+
+    /** How far the day darkens over a clash of {@code might}, {@code age} ticks in; {@code burst} ticks since it burst (below 0: not yet). */
+    public static double gloom(double age, double might, double burst) {
+        double falls = Math.min(1.0, Math.max(0.0, age) / 20.0);
+        double lifts = burst < 0.0 ? 1.0 : Math.max(0.0, 1.0 - burst / 22.0);
+        return Math.min(0.5, 0.2 + 0.2 * Math.max(0.0, might)) * falls * lifts;
+    }
+
     /** The bubble: half the gap between them and this much more, at least {@link #BUBBLE_LEAST}. */
     public static final double BUBBLE_MARGIN = 5.0;
     public static final double BUBBLE_LEAST = 8.0;

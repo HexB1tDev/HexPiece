@@ -72,8 +72,6 @@ public class ClashFinalePreview {
                     double al = Math.sqrt(ax * ax + ay * ay + az * az);
                     double gone = Math.min(1.0, since / 10.0);
                     int cb = BoltMesh.mix(colorB | 0xFF000000, colorA | 0xFF000000, gone);
-                    ClashArt.impact(m[0], m[1], m[2], ax / al, ay / al, az / al, age, colorA, cb, shine, sink);
-                    ClashArt.stream(new double[] {a[0] - e[0], 1.3 - e[1], a[2] - e[2]}, m, age, colorA, shine, sink);
                     double swell = ClashFinale.swell(since);
                     ClashArt.bubble(middle, radius * (1.0 + ClashFinale.SWELL * swell), age, shine, sink);
                     ClashArt.swollen(middle, radius, age, swell, colorA, shine, sink);

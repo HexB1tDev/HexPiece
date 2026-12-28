@@ -95,7 +95,7 @@ public final class ClipLayers {
         if (clip.equals(WillClips.CHARGE) || clip.startsWith("will_") && clip.endsWith("_charge")) {
             return Keeper.WILL;
         }
-        if (clip.startsWith("conqueror_charge") || clip.equals("conqueror_clash_armed") || clip.equals("dominion_charge")
+        if (clip.startsWith("conqueror_charge") || clip.equals("dominion_charge")
             || clip.equals("galaxy_charge_max") || clip.equals("galaxy_ready")) {
             return Keeper.NOTHING;
         }
@@ -123,7 +123,7 @@ public final class ClipLayers {
             }
         }
         return switch (clip) {
-            case "conqueror_clash" -> Keeper.CLASH;
+            case "conqueror_clash", "conqueror_clash_armed" -> Keeper.CLASH;
             case "haki_leap_charge" -> Keeper.LEAP;
             case "haki_knockdown_twitch" -> Keeper.DOWN;
             case "wifi_haki" -> Keeper.REACH;

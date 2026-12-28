@@ -51,56 +51,14 @@ public final class MeetArt {
         if (age < 0.0) {
             return;
         }
-        double near = Math.sqrt(x * x + y * y + z * z);
         double r = radius(age, might) * (1.0 + 0.5 * swell * swell);
         double beat = 0.85 + 0.15 * Math.sin(age * 2.1);
         // the heart
         double flash = age < 8.0 ? 1.0 - age / 8.0 : 0.0;
         FireMesh.shell(sink, x, y, z, (0.2 + 0.1 * might) * beat * (1.0 + 2.2 * flash), 0xFFFFFF, 0.95, 0.25);
         FireMesh.shell(sink, x, y, z, (0.38 + 0.16 * might) * (1.0 + 1.6 * flash), FireMesh.mix(FireMesh.mix(rgbA, rgbB, 0.5 - 0.5 * v), 0xFFFFFF, 0.45), 0.5 + 0.3 * flash, 0.1);
-        // the sphere: A's half and B's, their seam moved by the bar
-        double seam = unit(0.5 + 0.42 * v + (v >= 0.0 ? 0.3 : -0.3) * swell); // the share of the way from A's pole that is A's
+        sphere(sink, x, y, z, ux, uy, uz, r, age, seam(v, swell), 1.0, rgbA, coreA, rgbB, coreB, seed);
         FireMesh.basis(ux, uy, uz, B);
-        double[] pts = new double[(ROWS + 1) * (COLUMNS + 1) * 3];
-        int[] col = new int[(ROWS + 1) * (COLUMNS + 1)];
-        double view = near < 1.0E-6 ? 1.0 : near;
-        for (int i = 0; i <= ROWS; i++) {
-            double s = i / (double) ROWS;
-            double e = Math.PI * s;
-            for (int j = 0; j <= COLUMNS; j++) {
-                double a = TURN * (j % COLUMNS) / COLUMNS;
-                double wave = 1.0 + 0.05 * FireMesh.noise(Math.cos(a) * 1.7 + age * 0.09, s * 4.0, Math.sin(a) * 1.7 - age * 0.07, seed);
-                double along = -Math.cos(e);
-                double out = Math.sin(e);
-                double nx = ux * along + (B[0] * Math.cos(a) + B[3] * Math.sin(a)) * out;
-                double ny = uy * along + (B[1] * Math.cos(a) + B[4] * Math.sin(a)) * out;
-                double nz = uz * along + (B[2] * Math.cos(a) + B[5] * Math.sin(a)) * out;
-                int at = i * (COLUMNS + 1) + j;
-                pts[at * 3] = x + nx * r * wave;
-                pts[at * 3 + 1] = y + ny * r * wave;
-                pts[at * 3 + 2] = z + nz * r * wave;
-                // seen thin in the middle and thick at its edge
-                double facing = Math.abs(nx * x + ny * y + nz * z) / view;
-                double rim = Math.pow(1.0 - unit(facing), 1.7);
-                double streak = 0.6 + 0.4 * FireMesh.noise(Math.cos(a) * 3.0, s * 7.0 - age * 0.35 * (s < seam ? 1.0 : -1.0), Math.sin(a) * 3.0, seed + 5);
-                double line = Math.exp(-Math.pow((s - seam) * 11.0, 2.0)); // the seam burns white
-                int rgb = s < seam ? FireMesh.mix(rgbA, coreA, 0.25 * (1.0 - streak)) : FireMesh.mix(rgbB, coreB, 0.25 * (1.0 - streak));
-                rgb = FireMesh.mix(rgb, 0xFFFFFF, Math.min(0.85, 0.8 * line + 0.18 * rim));
-                col[at] = FireMesh.argb(unit((0.13 + 0.52 * rim) * streak + 0.4 * line) * unit(age / 2.0), rgb);
-            }
-        }
-        double[] q = new double[12];
-        int[] c = new int[4];
-        for (int i = 0; i < ROWS; i++) {
-            for (int j = 0; j < COLUMNS; j++) {
-                int[] at = {i * (COLUMNS + 1) + j, i * (COLUMNS + 1) + j + 1, (i + 1) * (COLUMNS + 1) + j + 1, (i + 1) * (COLUMNS + 1) + j};
-                for (int k = 0; k < 4; k++) {
-                    System.arraycopy(pts, at[k] * 3, q, k * 3, 3);
-                    c[k] = col[at[k]];
-                }
-                sink.quad(q, c);
-            }
-        }
         // the air torn round it: rings opening off the seam again and again, each a little on its own side
         for (int k = 0; k < 4; k++) {
             double cycle = 11.0;
@@ -131,6 +89,60 @@ public final class MeetArt {
             double far = r * (0.4 + 1.9 * t) * (0.7 + 0.6 * FireMesh.rand(s, 4));
             FireMesh.streak(sink, x + dx * far, y + dy * far - 0.6 * t * t, z + dz * far, dx, dy - 0.8 * t, dz, 0.45 * (1.0 - 0.6 * t), 0.045, FireMesh.mix((i & 1) == 0 ? rgbA : rgbB, 0xFFFFFF, 0.55),
                 1.0 - t);
+        }
+    }
+
+    /** The share of the way from A's pole to B's that is A's, with the bar at {@code v} and the end {@code swell} of the way here. */
+    public static double seam(double v, double swell) {
+        return unit(0.5 + 0.42 * v + (v >= 0.0 ? 0.3 : -0.3) * swell);
+    }
+
+    /**
+     * A sphere of two Hakis of radius {@code r}: A's half and B's, their seam (at {@code seam} of the way from A's pole) burning white.
+     * {@code strength} 1: as dense as it is between two fists.
+     */
+    public static void sphere(FireMesh.Sink sink, double x, double y, double z, double ux, double uy, double uz, double r, double age, double seam, double strength,
+                              int rgbA, int coreA, int rgbB, int coreB, int seed) {
+        FireMesh.basis(ux, uy, uz, B);
+        double[] pts = new double[(ROWS + 1) * (COLUMNS + 1) * 3];
+        int[] col = new int[(ROWS + 1) * (COLUMNS + 1)];
+        double view = Math.max(1.0E-6, Math.sqrt(x * x + y * y + z * z));
+        for (int i = 0; i <= ROWS; i++) {
+            double s = i / (double) ROWS;
+            double e = Math.PI * s;
+            for (int j = 0; j <= COLUMNS; j++) {
+                double a = TURN * (j % COLUMNS) / COLUMNS;
+                double wave = 1.0 + 0.05 * FireMesh.noise(Math.cos(a) * 1.7 + age * 0.09, s * 4.0, Math.sin(a) * 1.7 - age * 0.07, seed);
+                double along = -Math.cos(e);
+                double out = Math.sin(e);
+                double nx = ux * along + (B[0] * Math.cos(a) + B[3] * Math.sin(a)) * out;
+                double ny = uy * along + (B[1] * Math.cos(a) + B[4] * Math.sin(a)) * out;
+                double nz = uz * along + (B[2] * Math.cos(a) + B[5] * Math.sin(a)) * out;
+                int at = i * (COLUMNS + 1) + j;
+                pts[at * 3] = x + nx * r * wave;
+                pts[at * 3 + 1] = y + ny * r * wave;
+                pts[at * 3 + 2] = z + nz * r * wave;
+                // seen thin in the middle and thick at its edge
+                double facing = Math.abs(nx * x + ny * y + nz * z) / view;
+                double rim = Math.pow(1.0 - unit(facing), 1.7);
+                double streak = 0.6 + 0.4 * FireMesh.noise(Math.cos(a) * 3.0, s * 7.0 - age * 0.35 * (s < seam ? 1.0 : -1.0), Math.sin(a) * 3.0, seed + 5);
+                double line = Math.exp(-Math.pow((s - seam) * 11.0, 2.0)); // the seam burns white
+                int rgb = s < seam ? FireMesh.mix(rgbA, coreA, 0.25 * (1.0 - streak)) : FireMesh.mix(rgbB, coreB, 0.25 * (1.0 - streak));
+                rgb = FireMesh.mix(rgb, 0xFFFFFF, Math.min(0.85, 0.8 * line + 0.18 * rim));
+                col[at] = FireMesh.argb(unit(((0.13 + 0.52 * rim) * streak + 0.4 * line) * strength) * unit(age / 2.0), rgb);
+            }
+        }
+        double[] q = new double[12];
+        int[] c = new int[4];
+        for (int i = 0; i < ROWS; i++) {
+            for (int j = 0; j < COLUMNS; j++) {
+                int[] at = {i * (COLUMNS + 1) + j, i * (COLUMNS + 1) + j + 1, (i + 1) * (COLUMNS + 1) + j + 1, (i + 1) * (COLUMNS + 1) + j};
+                for (int k = 0; k < 4; k++) {
+                    System.arraycopy(pts, at[k] * 3, q, k * 3, 3);
+                    c[k] = col[at[k]];
+                }
+                sink.quad(q, c);
+            }
         }
     }
 

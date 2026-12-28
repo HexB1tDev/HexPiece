@@ -10,10 +10,13 @@
  */
 package com.hexhaki.piece.client.haki;
 
+import com.hexhaki.piece.gura.QuakeArt;
 import com.hexhaki.piece.haki.BoltMesh;
 import com.hexhaki.piece.haki.ClashArt;
 import com.hexhaki.piece.haki.ClashFinale;
 import com.hexhaki.piece.haki.ConquerorClashRules;
+import com.hexhaki.piece.haki.HakiColour;
+import com.hexhaki.piece.haki.WillArt;
 import com.hexhaki.piece.network.C2SConquerorTap;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CClash;
@@ -36,11 +39,11 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 3.8.2: the Conqueror's Haki clash on the clients (server/ConquerorClash, haki/ConquerorClashRules). The collision:
- * the impact frame on the two who clashed (as every clash: client/fx/ClashFx), both colours' lightning tearing out of the meeting point
- * (the one Haki lightning: HakiBolts.clash, again and again while it holds), the pressure wave; then at the meeting point the white-hot
- * impact ringed in black, each half flaring in its fighter's colour ({@link ClashArt#impact}), each fighter's Haki pouring into it
- * ({@link ClashArt#stream}), the bubble's wind ({@link ClashArt#bubble}), all drawn with the lightning (HakiBolts.draw calls
+ * The Conqueror's Haki clash on the clients (server/ConquerorClash, haki/ConquerorClashRules). The collision: the impact frame on the two who
+ * clashed (as every clash: client/fx/ClashFx), both colours' lightning tearing out of the meeting point, the pressure wave; then the storm
+ * between the two ({@link WillArt}: the ball of both Hakis, the black ring where they meet moving with the bar, the air and the lightning driven
+ * into it from the hands, the sky torn open over it, the ground broken under it), all of it on the storm's beats, the day gone dark round it
+ * (client/haki/ReleaseSky), the bubble's wind ({@link ClashArt#bubble}) drawn with the lightning (HakiBolts.draw calls
  * {@link #draw}). For the two: the bar (ui/ClashBarView), "TAP M1": every M1 a tap
  * sent instead of an attack ({@link #tap}), the bar's place as the server's messages bring it.
  * 4.4.6 (haki/ClashFinale): the bar at a side, it shatters (for the two), the winner's cut-in plays for everyone who sees the clash
@@ -58,7 +61,8 @@ public final class ConquerorClashFx {
         int won;
         long wonAt = -1;
         long endAt = -1;
-        long lastBurst = -100;
+        /** Up to which tick of the clash its lightning has been let go (haki/ConquerorClashRules.bolts). */
+        long struck;
         /** 4.4.6: when the struggle's next lightning bang cracks (client game tick). */
         long nextBang = Long.MAX_VALUE;
         /** The next tap's number (C2SConquerorTap). */
@@ -69,6 +73,9 @@ public final class ConquerorClashFx {
         Vec3 floor;
         com.hexhaki.piece.client.gura.GuraFx.Lie lie;
         double might;
+        /** How the ground lies that breaks under the storm, and round it as it bursts (haki/WillArt). */
+        com.hexhaki.piece.client.gura.GuraFx.Lie broken;
+        com.hexhaki.piece.client.gura.GuraFx.Lie crater;
     }
 
     static final Map<Integer, Entry> ENTRIES = new HashMap<>();
@@ -149,7 +156,6 @@ public final class ConquerorClashFx {
             Vec3 heart = middle(m);
             HakiBolts.clash(level, heart.f_82479_, heart.f_82480_, heart.f_82481_, 2.0, struck(entry, 3.0F), m.colorA() & 0xFFFFFF, m.colorB() & 0xFFFFFF,
                 m.id() * 29L + now);
-            burst(entry, m);
         }
         if (m.phase() == S2CConquerorClash.END && entry.endAt < 0) {
             entry.endAt = now;
@@ -163,7 +169,6 @@ public final class ConquerorClashFx {
             // 4.4.6: the bubble explodes: the winner's lightning thrown out of its heart (the rest out of its skin over the next ticks)
             Vec3 heart = middle(m);
             HakiBolts.clash(level, heart.f_82479_, heart.f_82480_, heart.f_82481_, 2.0, struck(entry, 3.0F), winnerColor, winnerColor, m.id() * 29L + now);
-            burst(entry, m);
         }
     }
 
@@ -172,7 +177,7 @@ public final class ConquerorClashFx {
         return (float) (power * (1.0 + 0.4 * e.might));
     }
 
-    /** Where the ground lies under the bubble, and what of it the wills will tear loose (clash/WillStones): looked up once. */
+    /** Where the ground lies under the bubble, and what of it the wills tear loose and break (clash/WillStones, haki/WillArt): looked up once. */
     static void ground(Entry e, S2CConquerorClash m) {
         int stones = com.hexhaki.piece.clash.WillStones.count(e.might);
         if (stones == 0) {
@@ -181,25 +186,128 @@ public final class ConquerorClashFx {
         e.floor = com.hexhaki.piece.client.gura.GuraFx.ground(middle(m), 0.2, 6.0);
         if (e.floor != null) {
             e.lie = com.hexhaki.piece.client.gura.GuraFx.lie(e.floor, com.hexhaki.piece.clash.WillStones::place, stones, m.radius(), m.id());
+            e.broken = slabs(e, m, com.hexhaki.piece.fist.MeetArt.broken(WillArt.broken(e.might)));
+            double wide = crater(e, m);
+            if (wide > 0.0) {
+                e.crater = slabs(e, m, wide);
+            }
         }
     }
 
-    /** The bubble bursting over the ground heaves it up round its foot, the harder the mightier the two (clash/ClashMight.burst). */
-    static void burst(Entry e, S2CConquerorClash m) {
-        double heaved = com.hexhaki.piece.clash.ClashMight.burst(e.might) * m.radius();
-        if (heaved > 0.0 && e.floor != null) {
-            com.hexhaki.piece.client.fx.ClashFx.heave(e.floor, heaved, Math.min(1.0, 0.45 + 0.5 * e.might), m.id() * 29);
-        }
+    /** How far round the burst breaks the ground open (blocks; 0: too weak for it). */
+    static double crater(Entry e, S2CConquerorClash m) {
+        return com.hexhaki.piece.clash.ClashMight.burst(e.might) * m.radius();
     }
 
-    /** The stones of every clash of mighty wills, eye-centred (client/fx/ClashFx draws them with the other clashes' ground). */
+    /** The slabs of the ground {@code radius} blocks round the storm, none at the feet of either of the two nor behind them (haki/WillArt.open). */
+    private static com.hexhaki.piece.client.gura.GuraFx.Lie slabs(Entry e, S2CConquerorClash m, double radius) {
+        com.hexhaki.piece.client.gura.GuraFx.Lie lie = com.hexhaki.piece.client.gura.GuraFx.lie(e.floor, QuakeArt::blowSlab, QuakeArt.BLOW_SLABS, radius, m.id());
+        double dx = m.bx() - m.ax();
+        double dz = m.bz() - m.az();
+        double l = Math.max(1.0E-6, Math.hypot(dx, dz));
+        for (int k = 0; k < QuakeArt.BLOW_SLABS; k++) {
+            double[] p = QuakeArt.blowSlab(m.id(), k, radius);
+            if (!WillArt.open(Math.cos(p[0]) * p[1], Math.sin(p[0]) * p[1], dx / l, dz / l, l / 2.0)) {
+                lie.heights()[k] = Double.NaN;
+            }
+        }
+        return lie;
+    }
+
+    /** The clash as haki/WillArt draws it, eye-centred. */
+    private static WillArt.Scene scene(Entry e, Vec3 cam, long now, float partial) {
+        S2CConquerorClash m = e.last;
+        double eyeA = eyeY(m, true);
+        double eyeB = eyeY(m, false);
+        Vec3 heart = middle(m).m_82546_(cam);
+        double dx = m.bx() - m.ax();
+        double dy = eyeB - eyeA;
+        double dz = m.bz() - m.az();
+        double level = Math.max(1.0E-6, Math.hypot(dx, dz));
+        double length = Math.max(1.0E-6, Math.sqrt(dx * dx + dy * dy + dz * dz));
+        int rgbA = m.colorA() & 0xFFFFFF;
+        int rgbB = m.colorB() & 0xFFFFFF;
+        return new WillArt.Scene(heart.f_82479_, heart.f_82480_, heart.f_82481_, dx / length, dy / length, dz / length, dx / level, dz / level,
+            new double[] {m.ax() - cam.f_82479_, m.ay() - cam.f_82480_, m.az() - cam.f_82481_}, new double[] {m.bx() - cam.f_82479_, m.by() - cam.f_82480_, m.bz() - cam.f_82481_},
+            length / 2.0, m.radius(), now - e.started + partial, e.shownV, e.won, e.wonAt < 0 ? -1.0 : now - e.wonAt + partial, e.endAt < 0 ? -1.0 : now - e.endAt + partial, e.might,
+            rgbA, HakiColour.bodyFor(rgbA), rgbB, HakiColour.bodyFor(rgbB), m.id(), eyes(m));
+    }
+
+    /** 1 or -1 when this client's player is A or B and sees it in the first person, else 0. */
+    private static int eyes(S2CConquerorClash m) {
+        Minecraft minecraft = Minecraft.m_91087_();
+        if (minecraft.f_91074_ == null || minecraft.f_91066_.m_92176_() != net.minecraft.client.CameraType.FIRST_PERSON) {
+            return 0;
+        }
+        int self = minecraft.f_91074_.m_19879_();
+        return m.a() == self ? 1 : m.b() == self ? -1 : 0;
+    }
+
+    /** From how far a clash's storm is drawn (blocks). */
+    static final double SEEN = 128.0;
+
+    /** The storms of every clash of wills, the ground they break and the stones that rise with them, eye-centred (client/fx/ClashFx draws them with the other clashes' ground). */
     public static void stones(com.hexhaki.piece.dragon.FireMesh.Sink sink, Vec3 cam, long now, float partial) {
         for (Entry e : ENTRIES.values()) {
-            if (e.floor != null && e.lie != null) {
-                com.hexhaki.piece.clash.WillStones.draw(sink, e.floor.f_82479_ - cam.f_82479_, e.floor.f_82480_ - cam.f_82480_,
-                    e.floor.f_82481_ - cam.f_82481_, e.last.radius(), e.might, now - e.started + partial, e.endAt < 0 ? -1.0 : now - e.endAt + partial,
-                    e.last.id(), e.lie.heights(), e.lie.colours());
+            WillArt.Scene s = scene(e, cam, now, partial);
+            if (s.x() * s.x() + s.y() * s.y() + s.z() * s.z() > SEEN * SEEN) {
+                continue;
             }
+            if (e.floor == null) {
+                WillArt.draw(sink, s, null, null, null);
+                continue;
+            }
+            double x = e.floor.f_82479_ - cam.f_82479_;
+            double y = e.floor.f_82480_ - cam.f_82480_;
+            double z = e.floor.f_82481_ - cam.f_82481_;
+            if (e.lie != null) {
+                com.hexhaki.piece.clash.WillStones.draw(sink, x, y, z, e.last.radius(), e.might, s.age(), s.burst(), e.last.id(), e.lie.heights(), e.lie.colours(), s.y() - y);
+            }
+            WillArt.draw(sink, s, new double[] {x, y, z}, e.broken == null ? null : e.broken.heights(), e.broken == null ? null : e.broken.colours());
+            if (s.burst() >= 0.0 && e.crater != null) {
+                WillArt.crater(sink, x, y, z, crater(e, e.last), Math.min(1.0, 0.45 + 0.5 * e.might), s.burst(), e.last.id(), e.crater.heights(), e.crater.colours());
+            }
+        }
+    }
+
+    /** How far the sky and the world darken for whoever looks from {@code eye} while two wills hold each other (client/haki/ReleaseSky). */
+    static double dark(Vec3 eye, double partial) {
+        ClientLevel level = Minecraft.m_91087_().f_91073_;
+        if (ENTRIES.isEmpty() || level == null) {
+            return 0.0;
+        }
+        double now = level.m_46467_() + partial;
+        double dark = 0.0;
+        for (Entry e : ENTRIES.values()) {
+            dark = Math.max(dark, ConquerorClashRules.gloom(now - e.started, e.might, e.endAt < 0 ? -1.0 : now - e.endAt)
+                * com.hexhaki.piece.haki.ReleaseRules.dims(middle(e.last).m_82554_(eye), e.last.radius() + 24.0));
+        }
+        return dark;
+    }
+
+    /** What the lightning of tick {@code age} of the clash is: out of the storm's heart, and into it from the hands of whoever still holds. */
+    static void strike(ClientLevel level, Entry e, long age) {
+        S2CConquerorClash m = e.last;
+        boolean won = e.won != 0;
+        double power = ConquerorClashRules.bolts(age, won);
+        if (power <= 0.0 || age <= 0) {
+            return;
+        }
+        Vec3 heart = middle(m);
+        int ca = won ? winnerColor(e) : m.colorA() & 0xFFFFFF;
+        int cb = won ? winnerColor(e) : m.colorB() & 0xFFFFFF;
+        HakiBolts.clash(level, heart.f_82479_, heart.f_82480_, heart.f_82481_, 1.3, struck(e, (float) power), ca, cb, m.id() * 131L + age);
+        double dx = m.bx() - m.ax();
+        double dz = m.bz() - m.az();
+        double l = Math.max(1.0E-6, Math.hypot(dx, dz));
+        for (int side = 0; side < 2; side++) {
+            boolean a = side == 0;
+            if (won && e.won != (a ? 1 : -1)) {
+                continue;
+            }
+            HakiBolts.sparks(level, (a ? m.colorA() : m.colorB()) | 0xFF000000, heart.f_82479_, heart.f_82480_, heart.f_82481_,
+                WillArt.hands(a, dx / l, dz / l, (a ? m.ay() : m.by()) + WillArt.HIGH - heart.f_82480_, l / 2.0, a ? e.shownV : -e.shownV, e.might, (a ? m.colorA() : m.colorB()) & 0xFFFFFF,
+                    m.id() * 131L + age, eyes(m) == (a ? 1 : -1)), 0.0, 0.0F);
         }
     }
 
@@ -275,19 +383,15 @@ public final class ConquerorClashFx {
             Entry e = it.next();
             S2CConquerorClash m = e.last;
             e.shownV += (e.v - e.shownV) * 0.35;
-            if (e.endAt >= 0 && now - e.endAt > com.hexhaki.piece.clash.WillStones.FLUNG || now - e.started > ConquerorClashRules.INTRO + ConquerorClashRules.GAME_MOST + 200) {
+            if (e.endAt >= 0 && now - e.endAt > Math.max(com.hexhaki.piece.clash.WillStones.FLUNG, WillArt.CRATER) || now - e.started > ConquerorClashRules.INTRO + ConquerorClashRules.GAME_MOST + 200) {
                 it.remove();
                 continue;
             }
-            // both colours' lightning tearing out of the meeting point again and again while it holds (4.4.6: the winner's alone once
-            // the bar is at a side, faster as the bubble swells)
-            int gap = e.won == 0 ? 9 : 6;
-            if (e.endAt < 0 && now - e.lastBurst >= gap && now - e.started >= 6) {
-                e.lastBurst = now;
-                Vec3 meet = meeting(m, e.shownV);
-                int ca = e.won == 0 ? m.colorA() & 0xFFFFFF : winnerColor(e);
-                int cb = e.won == 0 ? m.colorB() & 0xFFFFFF : winnerColor(e);
-                HakiBolts.clash(level, meet.f_82479_, meet.f_82480_, meet.f_82481_, 1.3, struck(e, 2.0F), ca, cb, m.id() * 131L + now);
+            // the lightning of every tick since the last one: on the storm's beats (haki/ConquerorClashRules.bolts), the winner's alone once there is one
+            long age = now - e.started;
+            for (long k = Math.max(e.struck + 1, age - 3); e.endAt < 0 && k <= age; k++) {
+                e.struck = k;
+                strike(level, e, k);
             }
             // 5.0.3: no lightning bangs through the struggle (the clash's own recordings alone); 4.7.1: no bursts out of the bubble's
             // skin after its heart's: the centre's explosion and the one on the loser only
@@ -444,8 +548,8 @@ public final class ConquerorClashFx {
     }
 
     /**
-     * Drawn with the Haki lightning (HakiBolts.draw), eye-centred: the impact, the two streams, the bubble. 4.4.6: once the bar is at a
-     * side, the loser's stream dies, the impact burns in the winner's colour and the bubble swells in it; then its explosion.
+     * Drawn with the Haki lightning (HakiBolts.draw), eye-centred: the bubble's wind and the pressure wave; once the bar is at a side the bubble
+     * swells in the winner's colour, then its explosion. The storm between the two is haki/WillArt's ({@link #stones}).
      */
     static void draw(Vec3 cam, ClientLevel level, float partial, double shine, BoltMesh.Sink sink) {
         long now = level.m_46467_();
@@ -468,42 +572,18 @@ public final class ConquerorClashFx {
             }
             double since = (e.won != 0 || e.draw) && e.wonAt >= 0 ? now - e.wonAt + partial : -1.0;
             double swell = since >= 0 ? ClashFinale.swell(since) : 0.0;
-            double gone = since >= 0 ? Math.min(1.0, since / 10.0) : 0.0;
-            int colorA = m.colorA();
-            int colorB = m.colorB();
-            if (e.won != 0) {
-                int w = winnerColor(e) | 0xFF000000;
-                colorA = BoltMesh.mix(colorA | 0xFF000000, w, gone);
-                colorB = BoltMesh.mix(colorB | 0xFF000000, w, gone);
-            }
-            Vec3 meet = meeting(m, e.shownV);
-            double mx = meet.f_82479_ - cam.f_82479_;
-            double my = meet.f_82480_ - cam.f_82480_;
-            double mz = meet.f_82481_ - cam.f_82481_;
-            double ax = m.ax() - meet.f_82479_;
-            double ay = eyeA - meet.f_82480_;
-            double az = m.az() - meet.f_82481_;
-            double al = Math.max(1.0E-6, Math.sqrt(ax * ax + ay * ay + az * az));
-            ClashArt.impact(mx, my, mz, ax / al, ay / al, az / al, age, colorA, colorB, shine, sink);
-            double[] to = {mx, my, mz};
-            double shineA = e.won < 0 ? shine * (1.0 - gone) : shine;
-            double shineB = e.won > 0 ? shine * (1.0 - gone) : shine;
-            if (shineA > 0.01) {
-                ClashArt.stream(new double[] {m.ax() - cam.f_82479_, eyeA - cam.f_82480_, m.az() - cam.f_82481_}, to, age, m.colorA(),
-                    shineA, sink);
-            }
-            if (shineB > 0.01) {
-                ClashArt.stream(new double[] {m.bx() - cam.f_82479_, eyeB - cam.f_82480_, m.bz() - cam.f_82481_}, to, age, m.colorB(),
-                    shineB, sink);
-            }
             ClashArt.bubble(middle, m.radius() * (1.0 + ClashFinale.SWELL * swell), age, shine, sink);
             if (e.won != 0) {
                 ClashArt.swollen(middle, m.radius(), age, swell, winnerColor(e), shine, sink);
             }
             // the pressure wave of the collision, standing square to the line between them, its foot racing out over the ground
             // its foot on the ground under the meeting point (their feet's height)
-            double feet = meet.f_82480_ - (m.ay() + m.by()) / 2.0;
-            ClashArt.wave(mx, my, mz, ax / al, ay / al, az / al, Math.max(0.5, feet), m.radius() * 1.6, age, m.colorA(), m.colorB(), shine, sink);
+            double ax = m.ax() - m.bx();
+            double ay = eyeA - eyeB;
+            double az = m.az() - m.bz();
+            double al = Math.max(1.0E-6, Math.sqrt(ax * ax + ay * ay + az * az));
+            double feet = (eyeA + eyeB) / 2.0 - (m.ay() + m.by()) / 2.0;
+            ClashArt.wave(middle[0], middle[1], middle[2], ax / al, ay / al, az / al, Math.max(0.5, feet), m.radius() * 1.6, age, m.colorA(), m.colorB(), shine, sink);
         }
     }
 

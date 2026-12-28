@@ -52,6 +52,8 @@ abstract class MoveScene {
     /** Where the user's aim falls, for a scene in their own view: the forms' reticle is drawn there (client/FormAim), closer in on a body. */
     double[] aim;
     boolean met;
+    /** How far the day has gone dark (0 to 1: client/haki/ReleaseSky). */
+    double dusk;
     /** The drawn effects, relative to the eye. */
     private final List<double[]> quads = new ArrayList<>();
     private final List<int[]> colours = new ArrayList<>();
@@ -132,12 +134,13 @@ abstract class MoveScene {
 
     private BufferedImage frame(String move, int t, int w, int h) throws Exception {
         People.Canvas to = new People.Canvas(w, h, 2);
-        to.sky(0x7FB8E6, 0xD6ECF5);
         this.set(move, t);
+        to.sky(FireMesh.mix(0x7FB8E6, 0x2C3350, this.dusk), FireMesh.mix(0xD6ECF5, 0x8C93A8, this.dusk));
         to.aim(this.eye, this.at, this.wide);
         for (int x = -34; x < 34; x++) {
             for (int z = -20; z < 70; z++) {
                 int rgb = this.ground(move, t, x, z);
+                rgb = rgb >= 0 && this.dusk > 0.0 ? FireMesh.mix(rgb, 0x141A30, 0.35 * this.dusk) : rgb;
                 if (rgb >= 0) {
                     to.quad(new double[][] {{x, 0, z}, {x + 1, 0, z}, {x + 1, 0, z + 1}, {x, 0, z + 1}}, null, null, rgb, false);
                 }

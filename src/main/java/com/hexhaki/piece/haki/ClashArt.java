@@ -11,132 +11,14 @@
 package com.hexhaki.piece.haki;
 
 /**
- * 3.8.2: the Conqueror's Haki clash in the world (the owner: "a massive impact in the precise point of collision like the gif shows
- * (that ring on the point of impact)"; the GIF: a bright white-hot sphere ringed in black where the two Haki meet, one side's colour
- * flaring off one half and the other's off the other; "wind is blowing outwards from both players like they're in 1 single massive
- * spherical bubble"). Pure: quads into a {@link BoltMesh.Sink} in the eye-centred world (the eye at the origin), drawn with the Haki
- * lightning (client/haki/HakiBolts: the ink opaque, the light alpha-blended, never additive).
+ * The Conqueror's Haki clash in the world, what is drawn of it with the Haki lightning (client/haki/HakiBolts: the ink opaque, the light
+ * alpha-blended, never additive): the one great bubble of wind round the two, the winner's Haki swallowing it, its explosion, the pressure wave
+ * of the collision. The storm between the two is haki/WillArt's. Pure: quads into a {@link BoltMesh.Sink} in the eye-centred world.
  */
 public final class ClashArt {
-    /** The impact's radius (blocks) as the clash holds, and how much bigger it bursts at the collision. */
-    public static final double CORE = 1.9;
-    public static final double BURST = 4.2;
-    /** Ticks the collision's burst takes to settle to the holding size. */
-    public static final double SETTLE = 12.0;
-    static final int SIDES = 36;
     static final int WIND = 56;
 
     private ClashArt() {
-    }
-
-    /** The impact's radius {@code age} ticks into the clash (bursting big at the collision, then breathing). */
-    public static double radius(double age) {
-        double settle = Math.max(0.0, 1.0 - age / SETTLE);
-        return CORE * (1.0 + 0.08 * Math.sin(age * 0.9) + 0.04 * Math.sin(age * 2.3)) + (BURST - CORE) * settle * settle;
-    }
-
-    /**
-     * The impact at ({@code x}, {@code y}, {@code z}) (eye-centred), A's side the way ({@code ax}, {@code ay}, {@code az}) from it: a
-     * white-hot core, a thick black ring round it, each half flaring jagged in its fighter's colour beyond the ring.
-     */
-    public static void impact(double x, double y, double z, double ax, double ay, double az, double age, int colorA, int colorB,
-                              double shine, BoltMesh.Sink sink) {
-        double[] f = facing(x, y, z);
-        if (f == null) {
-            return;
-        }
-        double[] u = {f[0], f[1], f[2]};
-        double[] v = {f[3], f[4], f[5]};
-        // A's way across the face of the impact (the half that flares in A's colour)
-        double su = ax * u[0] + ay * u[1] + az * u[2];
-        double sv = ax * v[0] + ay * v[1] + az * v[2];
-        double sl = Math.hypot(su, sv);
-        double side = sl < 1.0E-6 ? 0.0 : Math.atan2(sv, su);
-        double r = radius(age);
-        double inner = r;
-        double outer = r * 1.42;
-        double[] at = {x, y, z};
-        double[] q = new double[12];
-        int[] c = new int[4];
-        int hot = 0xFFFFFFFF;
-        for (int i = 0; i < SIDES; i++) {
-            double a0 = Math.PI * 2.0 * i / SIDES;
-            double a1 = Math.PI * 2.0 * (i + 1) / SIDES;
-            double mid = (a0 + a1) / 2.0;
-            boolean aSide = Math.cos(mid - side) >= 0.0;
-            int colour = (aSide ? colorA : colorB) | 0xFF000000;
-            // the flare beyond the ring: jagged tongues of the side's colour, flickering
-            double tongue = 1.0 + 0.55 * jag(i, age) + 0.25 * Math.sin(age * 0.7 + i);
-            double flare = outer + r * 1.25 * tongue;
-            point(at, u, v, a0, outer * 0.98, q, 0);
-            point(at, u, v, mid, flare, q, 3);
-            point(at, u, v, mid, flare, q, 6);
-            point(at, u, v, a1, outer * 0.98, q, 9);
-            int glow = BoltMesh.scale(colour, 0.95 * shine);
-            c[0] = glow;
-            c[1] = 0xFF000000;
-            c[2] = 0xFF000000;
-            c[3] = glow;
-            sink.quad(true, q.clone(), c.clone());
-            // the core: white-hot at the middle, its side's colour toward the ring
-            point(at, u, v, a0, 0.0, q, 0);
-            point(at, u, v, a1, 0.0, q, 3);
-            point(at, u, v, a1, inner * 1.02, q, 6);
-            point(at, u, v, a0, inner * 1.02, q, 9);
-            int rim = BoltMesh.scale(BoltMesh.mix(colour, hot, 0.55), shine);
-            c[0] = BoltMesh.scale(hot, shine);
-            c[1] = c[0];
-            c[2] = rim;
-            c[3] = rim;
-            sink.quad(true, q.clone(), c.clone());
-            // the black ring (opaque ink), a hair toward the eye so it lies over the core's edge
-            point(at, u, v, a0, inner, q, 0);
-            point(at, u, v, a1, inner, q, 3);
-            point(at, u, v, a1, outer, q, 6);
-            point(at, u, v, a0, outer, q, 9);
-            toward(q, 0.04);
-            c[0] = BoltMesh.INK;
-            c[1] = BoltMesh.INK;
-            c[2] = BoltMesh.INK;
-            c[3] = BoltMesh.INK;
-            sink.quad(false, q.clone(), c.clone());
-        }
-    }
-
-    /**
-     * A fighter's Haki pouring into the impact: streaks of its colour racing from {@code from} (the fighter's chest) to {@code to} (the
-     * impact), round the line between, each a flowing ribbon.
-     */
-    public static void stream(double[] from, double[] to, double age, int color, double shine, BoltMesh.Sink sink) {
-        double dx = to[0] - from[0];
-        double dy = to[1] - from[1];
-        double dz = to[2] - from[2];
-        double length = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        if (length < 0.5) {
-            return;
-        }
-        double[] way = {dx / length, dy / length, dz / length};
-        double[] across = cross(way, new double[] {0, 1, 0});
-        if (norm(across) < 1.0E-6) {
-            across = new double[] {1, 0, 0};
-        }
-        across = unit(across);
-        double[] up = unit(cross(across, way));
-        int streaks = 16;
-        for (int k = 0; k < streaks; k++) {
-            double phase = ((age * 0.09 + k * 0.618) % 1.0);
-            double spin = k * 2.399963 + age * 0.05;
-            double off = 0.25 + 0.9 * ((k * 0.37) % 1.0);
-            double s0 = Math.max(0.0, phase - 0.28) * length;
-            double s1 = phase * length;
-            double squeeze0 = 1.0 - s0 / length;
-            double squeeze1 = 1.0 - s1 / length;
-            double[] a = along(from, way, across, up, s0, off * squeeze0, spin);
-            double[] b = along(from, way, across, up, s1, off * squeeze1, spin);
-            double fade = Math.sin(Math.PI * phase);
-            int glow = BoltMesh.scale(BoltMesh.mix(color | 0xFF000000, 0xFFFFFFFF, 0.3), fade * shine);
-            ribbon(a, b, 0.12 + 0.1 * fade, BoltMesh.scale(glow, 0.5), glow, true, sink);
-        }
     }
 
     /**
@@ -269,47 +151,6 @@ public final class ClashArt {
         c[k] = BoltMesh.scale(color | 0xFF000000, strength * (0.07 + 0.55 * rim));
     }
 
-    /** The sphere's outline facing the eye: a black band, {@code width} blocks, with a glowing edge of {@code color} on each side of it. */
-    static void rim(double[] middle, double r, double width, int color, double strength, BoltMesh.Sink sink) {
-        double[] f = facing(middle[0], middle[1], middle[2]);
-        if (f == null) {
-            return;
-        }
-        double d = Math.sqrt(middle[0] * middle[0] + middle[1] * middle[1] + middle[2] * middle[2]);
-        if (d <= r) {
-            return; // the eye inside it: no outline to see
-        }
-        // the outline of a sphere seen from the eye: a circle a little nearer than its middle
-        double seen = r * Math.sqrt(1.0 - (r / d) * (r / d));
-        double shift = r * r / d;
-        double[] at = {middle[0] * (1.0 - shift / d), middle[1] * (1.0 - shift / d), middle[2] * (1.0 - shift / d)};
-        double[] u = {f[0], f[1], f[2]};
-        double[] v = {f[3], f[4], f[5]};
-        double[] q = new double[12];
-        int n = 48;
-        int glow = BoltMesh.scale(color | 0xFF000000, Math.min(1.0, strength * 1.2));
-        for (int i = 0; i < n; i++) {
-            double a0 = Math.PI * 2.0 * i / n;
-            double a1 = Math.PI * 2.0 * (i + 1) / n;
-            double wob = 1.0 + 0.012 * jag(i, a0 * 10);
-            point(at, u, v, a0, seen * wob - width, q, 0);
-            point(at, u, v, a1, seen * wob - width, q, 3);
-            point(at, u, v, a1, seen * wob + width, q, 6);
-            point(at, u, v, a0, seen * wob + width, q, 9);
-            sink.quad(false, q.clone(), new int[] {BoltMesh.INK, BoltMesh.INK, BoltMesh.INK, BoltMesh.INK});
-            point(at, u, v, a0, seen * wob + width, q, 0);
-            point(at, u, v, a1, seen * wob + width, q, 3);
-            point(at, u, v, a1, seen * wob + width * 3.0, q, 6);
-            point(at, u, v, a0, seen * wob + width * 3.0, q, 9);
-            sink.quad(true, q.clone(), new int[] {glow, glow, 0, 0});
-            point(at, u, v, a0, seen * wob - width * 3.0, q, 0);
-            point(at, u, v, a1, seen * wob - width * 3.0, q, 3);
-            point(at, u, v, a1, seen * wob - width, q, 6);
-            point(at, u, v, a0, seen * wob - width, q, 9);
-            sink.quad(true, q.clone(), new int[] {0, 0, glow, glow});
-        }
-    }
-
     /** Ticks the collision's pressure wave takes to sweep out. */
     public static final double WAVE = 16.0;
 
@@ -403,14 +244,6 @@ public final class ClashArt {
         sink.quad(glow, q, new int[] {ca, cb, cb, ca});
     }
 
-    /** Along the line out of {@code from}: {@code s} blocks, {@code off} round it at {@code spin}. */
-    static double[] along(double[] from, double[] way, double[] across, double[] up, double s, double off, double spin) {
-        double c = Math.cos(spin) * off;
-        double d = Math.sin(spin) * off;
-        return new double[] {from[0] + way[0] * s + across[0] * c + up[0] * d, from[1] + way[1] * s + across[1] * c + up[1] * d,
-            from[2] + way[2] * s + across[2] * c + up[2] * d};
-    }
-
     /** The two axes of a face at (x, y, z) turned to the eye (u level, v up the face), or null at the eye. */
     static double[] facing(double x, double y, double z) {
         double d = Math.sqrt(x * x + y * y + z * z);
@@ -435,19 +268,44 @@ public final class ClashArt {
         out[i + 2] = at[2] + u[2] * cu + v[2] * cv;
     }
 
-    /** Moves the quad {@code q} a little toward the eye (so its ink lies over what is in the same place). */
-    static void toward(double[] q, double by) {
-        for (int i = 0; i < 4; i++) {
-            double x = q[i * 3];
-            double y = q[i * 3 + 1];
-            double z = q[i * 3 + 2];
-            double d = Math.sqrt(x * x + y * y + z * z);
-            if (d > by) {
-                double k = (d - by) / d;
-                q[i * 3] = x * k;
-                q[i * 3 + 1] = y * k;
-                q[i * 3 + 2] = z * k;
-            }
+    /** The sphere's outline facing the eye: a black band, {@code width} blocks, with a glowing edge of {@code color} on each side of it. */
+    static void rim(double[] middle, double r, double width, int color, double strength, BoltMesh.Sink sink) {
+        double[] f = facing(middle[0], middle[1], middle[2]);
+        if (f == null) {
+            return;
+        }
+        double d = Math.sqrt(middle[0] * middle[0] + middle[1] * middle[1] + middle[2] * middle[2]);
+        if (d <= r) {
+            return; // the eye inside it: no outline to see
+        }
+        // the outline of a sphere seen from the eye: a circle a little nearer than its middle
+        double seen = r * Math.sqrt(1.0 - (r / d) * (r / d));
+        double shift = r * r / d;
+        double[] at = {middle[0] * (1.0 - shift / d), middle[1] * (1.0 - shift / d), middle[2] * (1.0 - shift / d)};
+        double[] u = {f[0], f[1], f[2]};
+        double[] v = {f[3], f[4], f[5]};
+        double[] q = new double[12];
+        int n = 48;
+        int glow = BoltMesh.scale(color | 0xFF000000, Math.min(1.0, strength * 1.2));
+        for (int i = 0; i < n; i++) {
+            double a0 = Math.PI * 2.0 * i / n;
+            double a1 = Math.PI * 2.0 * (i + 1) / n;
+            double wob = 1.0 + 0.012 * jag(i, a0 * 10);
+            point(at, u, v, a0, seen * wob - width, q, 0);
+            point(at, u, v, a1, seen * wob - width, q, 3);
+            point(at, u, v, a1, seen * wob + width, q, 6);
+            point(at, u, v, a0, seen * wob + width, q, 9);
+            sink.quad(false, q.clone(), new int[] {BoltMesh.INK, BoltMesh.INK, BoltMesh.INK, BoltMesh.INK});
+            point(at, u, v, a0, seen * wob + width, q, 0);
+            point(at, u, v, a1, seen * wob + width, q, 3);
+            point(at, u, v, a1, seen * wob + width * 3.0, q, 6);
+            point(at, u, v, a0, seen * wob + width * 3.0, q, 9);
+            sink.quad(true, q.clone(), new int[] {glow, glow, 0, 0});
+            point(at, u, v, a0, seen * wob - width * 3.0, q, 0);
+            point(at, u, v, a1, seen * wob - width * 3.0, q, 3);
+            point(at, u, v, a1, seen * wob - width, q, 6);
+            point(at, u, v, a0, seen * wob - width, q, 9);
+            sink.quad(true, q.clone(), new int[] {0, 0, glow, glow});
         }
     }
 

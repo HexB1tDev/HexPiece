@@ -156,10 +156,7 @@ public final class MeetShots extends MoveScene {
         ClashMesh.draw(this.sink, new ClashMesh.Clash(middle[0], y, middle[2], 0.0, 0.0, 1.0, 3.0F, ClashOutcome.Kind.EQUAL, 0, false, false, false,
             0xFF000000 | RED, 0xFF000000 | BLUE, Attack.Look.PLAIN, Attack.Look.PLAIN, 1.62, this.seed, might, EARTH), t);
         double won = Math.max(0.0, t - (BURST - ClashFinale.EXPLODE));
-        ClashArt.impact(middle[0], middle[1], middle[2], 0.0, 0.0, -1.0, t, RED, won > 10 ? RED : BLUE, 0.5, lit);
-        ClashArt.stream(new double[] {-ex, y, -WILLS / 2.0 - ez}, middle, t, RED, 0.5, lit);
         if (won < 10.0) {
-            ClashArt.stream(new double[] {-ex, y, WILLS / 2.0 - ez}, middle, t, BLUE, 0.5 * (1.0 - won / 10.0), lit);
         }
         double swell = ClashFinale.swell(won);
         ClashArt.bubble(middle, radius * (1.0 + ClashFinale.SWELL * swell), t, 0.5, lit);

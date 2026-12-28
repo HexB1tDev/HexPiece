@@ -34,7 +34,7 @@ public final class LightningTests {
         painter();
         crackle();
         landing();
-        storm();
+        storms();
         sphere();
         landings();
         tinted();
@@ -637,7 +637,7 @@ public final class LightningTests {
         Check.that(com.hexhaki.piece.haki.ConquerorClashRules.loserDamage(20.0F, 20.0F) == 6.0F
             && com.hexhaki.piece.haki.ConquerorClashRules.loserDamage(20.0F, 3.0F) == 2.0F
             && com.hexhaki.piece.haki.ConquerorClashRules.loserDamage(20.0F, 1.0F) == 0.0F, "the loser's blow: 30%, never to death");
-        // the art: within a small budget, finite, every quad facing the eye or flat
+        // the art: within a small budget, finite, every quad finite
         int[] quads = {0};
         boolean[] finite = {true};
         BoltMesh.Sink sink = (glow, xyz, argb) -> {
@@ -648,15 +648,63 @@ public final class LightningTests {
         };
         for (double age = 0; age < 60; age += 7.3) {
             quads[0] = 0;
-            com.hexhaki.piece.haki.ClashArt.impact(3, 1, 9, -1, 0, 0, age, 0xFF2233, 0x2266FF, 1.0, sink);
-            com.hexhaki.piece.haki.ClashArt.stream(new double[] {-4, 1, 9}, new double[] {3, 1, 9}, age, 0xFF2233, 1.0, sink);
-            com.hexhaki.piece.haki.ClashArt.stream(new double[] {10, 1, 9}, new double[] {3, 1, 9}, age, 0x2266FF, 1.0, sink);
             com.hexhaki.piece.haki.ClashArt.bubble(new double[] {3, 0, 9}, 12, age, 1.0, sink);
             Check.that(quads[0] > 100 && quads[0] < 1200, "the clash's art stays within its budget (" + quads[0] + " quads)");
         }
         Check.that(finite[0], "the clash's art is finite");
-        Check.that(com.hexhaki.piece.haki.ClashArt.radius(0) > com.hexhaki.piece.haki.ClashArt.radius(40) * 1.8,
-            "the impact bursts big at the collision and settles");
+        storms();
+    }
+
+    /** haki/WillArt: the storm between two wills, however far apart, however mighty, to its end. */
+    private static void storms() {
+        int[] quads = {0};
+        boolean[] finite = {true};
+        com.hexhaki.piece.dragon.FireMesh.Sink sink = (xyz, argb) -> {
+            quads[0]++;
+            for (double x : xyz) {
+                finite[0] &= Double.isFinite(x);
+            }
+        };
+        int most = 0;
+        for (double gap : new double[] {3.0, 5.0, 14.0, 40.0}) {
+            for (double might : new double[] {0.0, 0.3, 1.0, 1.6}) {
+                for (int won : new int[] {1, -1, 0}) {
+                    for (int age = 0; age < 190; age += 3) {
+                        double over = age >= 100 ? age - 100 : -1.0;
+                        double burst = over >= 54.0 ? over - 54.0 : -1.0;
+                        double v = Math.sin(age * 0.07);
+                        double half = gap / 2.0;
+                        com.hexhaki.piece.haki.WillArt.Scene s = new com.hexhaki.piece.haki.WillArt.Scene(2.0, 0.0, 9.0, 1.0, 0.0, 0.0, 1.0, 0.0,
+                            new double[] {2.0 - half, -1.62, 9.0}, new double[] {2.0 + half, -1.62, 9.0}, half, 12.0, age, over >= 0.0 ? won : v, over >= 0.0 ? won : 0, over, burst, might,
+                            0xFF1433, 0x120006, 0xFF4FC8, 0x3A1470, 7, age % 2 == 0 ? 0 : 1);
+                        quads[0] = 0;
+                        com.hexhaki.piece.haki.WillArt.draw(sink, s, new double[] {2.0, -1.62, 9.0}, null, null);
+                        if (burst >= 0.0) {
+                            com.hexhaki.piece.haki.WillArt.crater(sink, 2.0, -1.62, 9.0, 11.0, 1.0, burst, 7, null, null);
+                        } else if (over < 0.0) {
+                            Check.that(com.hexhaki.piece.haki.WillArt.radius(s) < Math.max(3.4, half * 1.35), "the storm stays between the two until one of them has won: gap " + gap + ", tick " + age);
+                        }
+                        most = Math.max(most, quads[0]);
+                    }
+                }
+            }
+        }
+        Check.that(finite[0], "the storm is finite");
+        Check.that(most > 1500 && most < 6500, "the storm stays within its budget (" + most + " quads)");
+        // the ground never breaks at the feet of either, nor behind them
+        for (double half : new double[] {2.5, 7.0, 17.0}) {
+            Check.that(!com.hexhaki.piece.haki.WillArt.open(half, 0.0, 1.0, 0.0, half) && !com.hexhaki.piece.haki.WillArt.open(-half - 4.0, 1.5, 1.0, 0.0, half), "no slab at their feet or behind them");
+            Check.that(com.hexhaki.piece.haki.WillArt.open(0.0, 0.0, 1.0, 0.0, half) && com.hexhaki.piece.haki.WillArt.open(half, 6.0, 1.0, 0.0, half), "the ground between them and beside them is free to break");
+        }
+        // its beats: the great lightning on each, quiet between, and the day dark over it and light again
+        for (long age = 1; age < 300; age++) {
+            double power = com.hexhaki.piece.haki.ConquerorClashRules.bolts(age, false);
+            boolean beat = age >= com.hexhaki.piece.haki.ConquerorClashRules.INTRO && (age - com.hexhaki.piece.haki.ConquerorClashRules.INTRO) % com.hexhaki.piece.haki.ConquerorClashRules.BEAT == 0;
+            Check.that(beat == (power > 2.0), "the great lightning falls on the storm's beats alone: tick " + age);
+            double gloom = com.hexhaki.piece.haki.ConquerorClashRules.gloom(age, 1.6, -1.0);
+            Check.that(gloom > 0.0 && gloom <= 0.5, "the day darkens, never to night");
+        }
+        Check.that(com.hexhaki.piece.haki.ConquerorClashRules.gloom(200.0, 1.6, 22.0) == 0.0, "and is itself again once the storm has burst");
     }
 
     /**

@@ -62,9 +62,6 @@ public class ConquerorClashPreview {
                 double ay = a[1] + 1.3 - meet[1];
                 double az = a[2] - meet[2];
                 double al = Math.sqrt(ax * ax + ay * ay + az * az);
-                ClashArt.impact(m[0], m[1], m[2], ax / al, ay / al, az / al, age, colorA, colorB, shine, sink);
-                ClashArt.stream(new double[] {a[0] - e[0], 1.3 - e[1], a[2] - e[2]}, m, age, colorA, shine, sink);
-                ClashArt.stream(new double[] {b[0] - e[0], 1.3 - e[1], b[2] - e[2]}, m, age, colorB, shine, sink);
                 ClashArt.bubble(new double[] {7 - e[0], 1.0 - e[1], -e[2]}, radius, age, shine, sink);
                 ClashArt.wave(m[0], m[1], m[2], ax / al, ay / al, az / al, 1.3, radius * 1.6, age, colorA, colorB, shine, sink);
                 // the lightning: the collision's burst (power 3) and the latest of those torn out every 9 ticks (power 2)

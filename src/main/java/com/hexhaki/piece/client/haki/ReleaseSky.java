@@ -40,6 +40,11 @@ public final class ReleaseSky {
     private ReleaseSky() {
     }
 
+    /** The darker of a release's (client/haki/ReleaseFx) and a clash of wills' (client/haki/ConquerorClashFx). */
+    static double dark(net.minecraft.world.phys.Vec3 eye, double partial) {
+        return Math.max(ReleaseFx.dark(eye, partial), ConquerorClashFx.dark(eye, partial));
+    }
+
     static double day(double red, double green, double blue) {
         return Math.max(0.0, Math.min(1.0, (Math.max(red, Math.max(green, blue)) - 0.35) / 0.35));
     }
@@ -51,7 +56,7 @@ public final class ReleaseSky {
 
     @SubscribeEvent
     public static void fog(ViewportEvent.ComputeFogColor event) {
-        double dark = ReleaseFx.dark(event.getCamera().m_90583_(), event.getPartialTick());
+        double dark = dark(event.getCamera().m_90583_(), event.getPartialTick());
         if (dark <= 0.0) {
             return;
         }
@@ -68,7 +73,7 @@ public final class ReleaseSky {
         if (!sky && event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
             return;
         }
-        double dark = ReleaseFx.dark(event.getCamera().m_90583_(), event.getPartialTick());
+        double dark = dark(event.getCamera().m_90583_(), event.getPartialTick());
         if (dark <= 0.0) {
             return;
         }
