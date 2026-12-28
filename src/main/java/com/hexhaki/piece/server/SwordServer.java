@@ -1662,6 +1662,7 @@ public final class SwordServer {
                 continue;
             }
             landed++;
+            NamedEdges.landed(player, state.katana, body, flat);
             Vec3 at = StyleCombat.middle(body);
             final double hold = charge;
             if (napoleon) {
@@ -1862,6 +1863,7 @@ public final class SwordServer {
             return false;
         }
         int tint = wielder == null ? 0 : BladeServer.follow(wielder, maceState.katana, target, damage);
+        boolean named = wielder != null && maceState.move == null && (weight == Hit.Weight.FINISHER || maceState.flurryEnd >= 0);
         Wounds.cut(user, target, maceState != null ? maceState.katana : Wounds.held(user));
         if (wielder != null && naginata(maceState) && maceState.move != null) {
             // the great blade's cuts always open a wound (its right click is a blow of the whole weapon on the ground, not a cut)
@@ -1905,6 +1907,9 @@ public final class SwordServer {
             boolean lit = sparks(with);
             PieceNetwork.around(target, new S2CSwordFx(lit ? S2CSwordFx.CUT : S2CSwordFx.HIT, at.f_82479_, at.f_82480_, at.f_82481_, dir.f_82479_,
                 weight.ordinal(), dir.f_82481_, tint != 0 || !lit ? tint : light(user, with)));
+        }
+        if (named) {
+            NamedEdges.landed(wielder, maceState.katana, target, dir); // the right click of a legendary or a mythical blade
         }
         // a blade's cut landing (6.0.5: the blades' own, SwordSounds.CUT), or a mace's blow (the recorded one, OwnerSounds)
         boolean heavy = weight.ordinal() >= Hit.Weight.HEAVY.ordinal();

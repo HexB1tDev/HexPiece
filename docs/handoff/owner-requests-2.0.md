@@ -209,6 +209,8 @@ Turned down: Poneglyphs and Laugh Tale ("it's not confirmed in the show how it e
       from the next for a while) and only slows a player; no effect adds plain damage; none through a guard or an ally.
     - DONE in 2.3.0: the models, sheaths and 64 x 64 icons, the five ranks (`Katana.rank`; one tag, the old grades gone from the tooltip), Yoru legendary, the glints (`sword/BladeGlint`), the pools
       (`treasure/TreasureBlades`). The mythical blades cut as the legendary ones do (1.36): looks, not power. Pictures and clips of a blade in the hand: `tools/dev/blades.sh` (`tools/preview/BladeShots`).
+    - DONE in 2.3.4: the named edges, one to each of the 19 legendary and mythical blades but Napoleon (`sword/NamedEdge` the rules, `sword/NamedArt` the look, `server/NamedEdges`, `client/sword/SwordFx.drawNamed`),
+      set free by the right click that lands. No damage; 6 seconds' rest to a wielder, 10 seconds' peace to whoever was caught; a player slowed 1.5 seconds at most. Pictures and films: `tools/preview/NamedShots`.
 38. The last chapter (2026-12-28), word for word: "upon ending all of these tasks: Final gigantic lag sweep, performance betterment. Multiplayer bug sweep, final exploit tester, economy with npcs 100% bullet-proof
     check, size reduction (if possible). Command sweep, remove unecessary commands, permission check (OP only commands 100% locked to op). Structure reuseability check, Push the mod to it's limits to make sure
     it can handle it, no crashes allowed. This is the end of a mod that has been in the making everyday for the past 4 months, dont fuck it up." OPEN, after every other item of this list (37 included), one

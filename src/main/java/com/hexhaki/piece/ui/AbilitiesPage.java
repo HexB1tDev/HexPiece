@@ -145,6 +145,10 @@ public final class AbilitiesPage {
                 .append(BladeMastery.need(k, level + 1) - BladeMastery.need(k, level)).append(" to mastery ").append(level + 1).append('.');
         }
         d.append(" Its character, ").append(trait.label).append(": ").append(trait.text);
+        com.hexhaki.piece.sword.NamedEdge named = com.hexhaki.piece.sword.NamedEdge.of(k);
+        if (named != null) {
+            d.append(" Its right click sets free ").append(named.label).append(": ").append(named.text);
+        }
         if (k == Katana.NAPOLEON) {
             d.append(" The Soru fruit's own blade: every power open from the start.");
         } else {

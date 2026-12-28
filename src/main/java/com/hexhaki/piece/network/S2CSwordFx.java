@@ -31,6 +31,8 @@ public record S2CSwordFx(int kind, double x, double y, double z, double dx, doub
     public static final int CUT = 4;
     /** Their quick dash setting off from (x, y, z) along (dx, dz): the air it breaks. */
     public static final int RUSH = 5;
+    /** A named edge set free (sword/NamedEdge) at the feet of whoever it is for, (x, y, z): the blade's place in its list is dy, whom it is for (their number in the world) is the colour. */
+    public static final int NAMED = 6;
 
     public static void encode(S2CSwordFx message, FriendlyByteBuf buffer) {
         buffer.writeByte(message.kind);

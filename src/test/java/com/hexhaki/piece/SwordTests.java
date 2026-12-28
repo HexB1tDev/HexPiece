@@ -16,6 +16,8 @@ import com.hexhaki.piece.sword.BladePaths;
 import com.hexhaki.piece.sword.Grade;
 import com.hexhaki.piece.sword.Katana;
 import com.hexhaki.piece.sword.KatanaItem;
+import com.hexhaki.piece.sword.NamedArt;
+import com.hexhaki.piece.sword.NamedEdge;
 import com.hexhaki.piece.sword.BladeSparks;
 import com.hexhaki.piece.sword.SwingView;
 import com.hexhaki.piece.sword.SwordAnims;
@@ -65,6 +67,8 @@ public final class SwordTests {
         traits();
         bladesPage();
         bladeWiring();
+        namedEdges();
+        namedArt();
         Check.done("SwordTests");
     }
 
@@ -2080,6 +2084,88 @@ public final class SwordTests {
         for (int anim : new int[] {com.hexhaki.piece.sword.SwordAnims.DRAW, com.hexhaki.piece.sword.SwordAnims.SHEATHE}) {
             String name = com.hexhaki.piece.sword.SwordAnims.name(anim, g);
             Check.that(name == null || !name.endsWith("_saber"), "a saber's draw and sheathing are the katanas'");
+        }
+    }
+
+    /** The named edges: one to every legendary and mythical blade but Napoleon, none to any other; short, fair between players, and never damage. */
+    static void namedEdges() throws Exception {
+        Set<String> labels = new HashSet<>();
+        int found = 0;
+        for (Katana k : Katana.values()) {
+            NamedEdge edge = NamedEdge.of(k);
+            boolean finest = k.rank() >= com.hexhaki.piece.sword.BladeGlint.LEGENDARY && k != Katana.NAPOLEON;
+            Check.that(finest == (edge != null), k + (finest ? " has no named edge" : " has one it should not have"));
+            if (edge == null) {
+                continue;
+            }
+            found++;
+            Check.that(labels.add(edge.label), edge.label + " is one blade's alone");
+            Check.that(edge.text.length() > 30 && edge.text.length() < 130 && edge.text.endsWith("."), edge.label + ": one sentence or two of what it does");
+            for (NamedEdge.Met met : NamedEdge.Met.values()) {
+                if (!edge.deed.own()) {
+                    Check.that(edge.ticks(met) <= 100 && edge.ticks(met) * 1.0 < NamedEdge.SAFE, edge.label + ": over long before the next can take the same one");
+                }
+            }
+            Check.that(edge.slows(NamedEdge.Met.PLAYER) <= 1 && (edge.slows(NamedEdge.Met.PLAYER) < 0 || edge.ticks(NamedEdge.Met.PLAYER) <= 40),
+                edge.label + ": a player is slowed for two seconds at most and always walks");
+            Check.that(edge.moves(NamedEdge.Met.BOSS) == 0.0 && edge.slows(NamedEdge.Met.BOSS) <= 0, edge.label + ": a boss is neither moved nor held");
+            Check.that(edge.moves(NamedEdge.Met.PLAYER) <= 0.5 && edge.moves(NamedEdge.Met.PLAYER) <= edge.moves(NamedEdge.Met.ANYBODY), edge.label + ": a player is moved gently");
+            boolean blinds = edge.deed == NamedEdge.Deed.DARK || edge.deed == NamedEdge.Deed.DAZZLE;
+            Check.that(!blinds || edge.ticks(NamedEdge.Met.PLAYER) <= 30, edge.label + ": a player sees again within a second and a half");
+            String sounds = Files.readString(Path.of("src/main/resources/assets/hexhaki/sounds.json"));
+            Check.that(sounds.contains("\"" + edge.heard().sound() + "\""), edge.label + " is heard by a sound of the jar: " + edge.heard().sound());
+        }
+        Check.that(found == NamedEdge.values().length && found == 19, "19 named edges, one to a blade: " + found);
+        Check.that(NamedEdge.SAFE > NamedEdge.REST, "two wielders cannot keep one player in them by turns");
+        String server = Files.readString(Path.of("src/main/java/com/hexhaki/piece/server/NamedEdges.java"));
+        Check.that(!server.contains("m_6469_") && !server.contains("m_21153_") && !server.contains("m_7911_"), "a named edge never does damage of its own");
+        Check.that(server.contains("FruitUtil.foe(player, e)"), "and those beside its target are thrown only when they are foes");
+        String sword = Files.readString(Path.of("src/main/java/com/hexhaki/piece/server/SwordServer.java"));
+        int hurt = sword.indexOf("if (!target.m_6469_(source, damage)) {");
+        Check.that(hurt > 0 && sword.indexOf("NamedEdges.landed(wielder, maceState.katana") > hurt, "it follows a cut that has hurt, never one that was stopped");
+        Check.that(sword.contains("NamedEdges.landed(player, state.katana, body, flat)"), "the Kanabo's Thunder Bagua sets its own free");
+        Check.that(Files.readString(Path.of("src/main/java/com/hexhaki/piece/server/HakiSlashes.java")).contains("NamedEdges.landed(wielder, slash.named"), "and so does a flying slash");
+    }
+
+    /** How the named edges look: finite, near whoever they stand round, gone at their end, nothing lying on the eye of the one inside, no great number of faces. */
+    static void namedArt() {
+        for (NamedEdge edge : NamedEdge.values()) {
+            int[] most = new int[1];
+            for (double[] size : new double[][] {{0.3, 1.8}, {1.6, 4.5}}) {
+                boolean seen = false;
+                for (double age = 0.0; age < NamedEdge.SEEN + 3.0; age += 0.5) {
+                    int[] n = new int[1];
+                    final double[] far = new double[1];
+                    final boolean[] bad = new boolean[1];
+                    NamedArt.draw((xyz, argb) -> {
+                        n[0]++;
+                        for (int i = 0; i < 12; i += 3) {
+                            double x = xyz[i] - 3.0;
+                            double y = xyz[i + 1] + 1.6;
+                            double z = xyz[i + 2] - 5.0;
+                            bad[0] |= !Double.isFinite(x + y + z);
+                            far[0] = Math.max(far[0], Math.sqrt(x * x + y * y + z * z));
+                        }
+                    }, edge, new NamedArt.Body(3.0, -1.6, 5.0, size[0], size[1], 0.6, 0.8), age, 99);
+                    Check.that(!bad[0], edge.label + " is drawn with real numbers at " + age);
+                    Check.that(far[0] < 3.6 + 2.6 * size[1] + 2.0 * size[0], edge.label + " stays round the one it is for: " + far[0]);
+                    Check.that(age < NamedEdge.SEEN || n[0] == 0, edge.label + " is gone at its end");
+                    most[0] = Math.max(most[0], n[0]);
+                    seen |= n[0] > 40;
+                }
+                Check.that(seen, edge.label + " is seen");
+            }
+            Check.that(most[0] < 14000, edge.label + " costs " + most[0] + " faces");
+            // from inside, by the eye of whoever it stands round
+            for (double age = 0.5; age < NamedEdge.SEEN; age += 1.0) {
+                final double[] near = {9.0};
+                NamedArt.draw((xyz, argb) -> {
+                    for (int i = 0; i < 12; i += 3) {
+                        near[0] = Math.min(near[0], Math.sqrt(xyz[i] * xyz[i] + xyz[i + 1] * xyz[i + 1] + xyz[i + 2] * xyz[i + 2]));
+                    }
+                }, edge, new NamedArt.Body(0.0, -1.62, 0.0, 0.3, 1.8, 0.0, 1.0), age, 5);
+                Check.that(near[0] >= 0.94, edge.label + " leaves the eye inside it clear: " + near[0]);
+            }
         }
     }
 }

@@ -101,6 +101,8 @@ public final class HakiSlashes {
         DamageSource source;
         Predicate<LivingEntity> foe;
         int age;
+        /** The player's blade it came off, for what its name sets free (server/NamedEdges); null for anybody else's. */
+        com.hexhaki.piece.sword.Katana named;
         final Set<Integer> hit = new HashSet<>();
         final Set<Long> seen = new HashSet<>();
         final ArrayDeque<long[]> pending = new ArrayDeque<>();
@@ -127,6 +129,7 @@ public final class HakiSlashes {
         slash.id = nextId++;
         slash.level = level;
         slash.owner = owner;
+        slash.named = owner instanceof ServerPlayer wielder ? SwordServer.state(wielder).katana : null;
         slash.start = from;
         slash.dir = length < 1.0E-6 ? StyleCombat.facing(owner) : dir.m_82490_(1.0 / length);
         slash.height = height;
@@ -291,6 +294,9 @@ public final class HakiSlashes {
             other.f_19802_ = 0;
             if (other.m_6469_(slash.source, slash.damage)) {
                 Wounds.cut(slash.owner, other, Wounds.held(slash.owner));
+                if (slash.owner instanceof net.minecraft.server.level.ServerPlayer wielder && slash.named != null) {
+                    NamedEdges.landed(wielder, slash.named, other, slash.dir);
+                }
                 Impact.hit(slash.owner, other, StyleCombat.spec(Hit.Weight.FINISHER, slash.dir.m_82490_(1.2).m_82520_(0.0, 0.25, 0.0)));
                 PieceNetwork.around(other, new S2CSwordFx(S2CSwordFx.HIT, middle.f_82479_, middle.f_82480_, middle.f_82481_, slash.dir.f_82479_,
                     Hit.Weight.FINISHER.ordinal(), slash.dir.f_82481_, slash.color));

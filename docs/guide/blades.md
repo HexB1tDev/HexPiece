@@ -40,6 +40,38 @@ A mythical blade cuts no harder than a legendary one: it is the finer sight, not
 
 ![The blades of the Crownforge by rank](../images/blades-2.3.0.png)
 
+## Named edges
+
+Every legendary and mythical blade does something with its right click that no other blade does, read from its name. It follows the cut that lands: a katana's iai, the
+last cut of a saber's flurry, the charged cut of Yoru and of the heavy weapons, a flying slash, the Kanabo's Thunder Bagua.
+
+| Blade | Named edge | What follows the cut |
+| --- | --- | --- |
+| **Obsidian Eclipse** | Eclipse | A black sun opens over whoever is cut and takes the light from their eyes. |
+| **Frostglass** | Shatterglass | A pane of ice stands where the cut went, closes round the one it met, and breaks. |
+| **Blood Moon** | Red Moon | A red moon rises behind whoever is cut: for a while they can be seen through any wall. |
+| **Starfall** | Falling Stars | Stars come down round whoever is cut and bring them to the ground. |
+| **Dragonbone** | Ribcage | The ribs of something very old close over whoever is cut. |
+| **Imperial Phoenix** | Rebirth | Wings of fire open behind the wielder and burn off poison, wither, slowness and flames. |
+| **Yoru** | Black Cross | The cut stays in the air as a black cross, and the arm that meant to answer it is weaker. |
+| **Scarlet Corsair** | Crimson Wake | A red wave breaks over whoever is cut and carries them to the wielder. |
+| **Jade Shogun** | Bamboo Grove | Bamboo shoots up round whoever is cut and fences them in. |
+| **Leviathan** | Sea King's Coil | A sea king of water winds itself round whoever is cut. |
+| **Thousand Wishes** | A Thousand Wishes | Petals burst from the cut, and one of the wishes tied to the blade comes true: its wielder's wounds close a little. |
+| **Crown of Dawn** | Daybreak | The sun comes up behind whoever is cut and dazzles them. |
+| **Sovereign's Cut** | Kneel | A crown comes down on whoever is cut, heavier than it looks. |
+| **Cinder Dragon** | Dragon's Jaws | Jaws of fire shut on whoever is cut and throw back everyone beside them. |
+| **Heaven's Compass** | Cloudbreak | A compass of light turns under whoever is cut, and the wind it finds takes them up. |
+| **Gryphon** | Talons | Three talons follow the cut, and the wielder is light on their feet. |
+| **Kanabo** | Iron Thorns | Thorns of iron burst from the blow and throw back everyone beside it. |
+| **Murakumogiri** | Gathering Clouds | Clouds gather round whoever is cut until they see nothing else. |
+| **Yakuza Kasen** | Late Blossom | Nothing is seen but a silver line. A moment later it blossoms. |
+
+It never does damage of its own, and a cut that is stopped sets nothing free. It rests for 6 seconds, whichever blade is taken up meanwhile, and whoever was caught in one is
+safe from every other for 10 seconds. A player is slowed for a second and a half at most and can always walk; a boss is neither held nor moved. Napoleon has none: he has a will of his own.
+
+![The named edges](../images/named-edges-2.3.4.png)
+
 ## Bleeding
 
 Every blade's cut, and every gunshot, leaves a wound that bleeds for three seconds: 0.8 damage a second for each stage of it, whatever armor is worn. Common

@@ -16,6 +16,8 @@ import com.hexhaki.piece.network.S2CSwordFx;
 import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.sword.Katana;
 import com.hexhaki.piece.sword.BladeSparks;
+import com.hexhaki.piece.sword.NamedArt;
+import com.hexhaki.piece.sword.NamedEdge;
 import com.hexhaki.piece.sword.SwordAnims;
 import com.hexhaki.piece.sword.SwordMove;
 import com.hexhaki.piece.sword.SwordRules;
@@ -80,6 +82,16 @@ public final class SwordFx {
             case S2CSwordFx.QUICK -> quick(at, dir, message.dy() > 0.0 ? message.dy() : 5.0, message.color() == 1);
             case S2CSwordFx.CUT -> mark(new Mark(CUT, at, dir, (int) message.dy(), light(message.color()), born(), RANDOM.nextInt(1 << 20)));
             case S2CSwordFx.RUSH -> mark(new Mark(RUSH, at, dir, 0, light(message.color()), born(), RANDOM.nextInt(1 << 20)));
+            case S2CSwordFx.NAMED -> {
+                Katana[] all = Katana.values();
+                NamedEdge edge = NamedEdge.of(all[Math.floorMod((int) message.dy(), all.length)]);
+                if (edge != null) {
+                    while (NAMED.size() >= MOST_NAMED) {
+                        NAMED.poll();
+                    }
+                    NAMED.add(new Named(edge, at, dir, message.color(), born(), RANDOM.nextInt(1 << 20)));
+                }
+            }
             case S2CSwordFx.DUST -> com.hexhaki.piece.client.mochi.MochiFx.dust(at);
             default -> {
             }
@@ -117,6 +129,32 @@ public final class SwordFx {
     /** The colours a packet's colour stands for (0: plain steel's). */
     static BladeSparks.Look light(int colour) {
         return colour == 0 ? BladeSparks.look(null, 0) : BladeSparks.lit(colour);
+    }
+
+    /** A named edge seen (sword/NamedArt): whose blade's, where, which way it was cut, whom it is for, since when. */
+    record Named(NamedEdge edge, Vec3 at, Vec3 dir, int who, double born, int seed) {
+    }
+
+    /** The most of them at once, over all fights near: the oldest goes first. */
+    static final int MOST_NAMED = 6;
+    private static final ArrayDeque<Named> NAMED = new ArrayDeque<>();
+
+    /** Every named edge in its place: with whoever it is for as long as they are there, where it was set free once they are gone. */
+    private static void drawNamed(ClientLevel level, Vec3 cam, float partial, double now) {
+        NAMED.removeIf(n -> now - n.born >= NamedEdge.SEEN || now < n.born - 20.0);
+        for (Named n : NAMED) {
+            net.minecraft.world.entity.Entity who = level.m_6815_(n.who);
+            Vec3 at = who == null ? n.at : who.m_20318_(partial);
+            double x = at.f_82479_ - cam.f_82479_;
+            double y = at.f_82480_ - cam.f_82480_;
+            double z = at.f_82481_ - cam.f_82481_;
+            if (x * x + y * y + z * z > FAR * FAR) {
+                continue;
+            }
+            double half = who == null ? 0.3 : Math.min(1.6, who.m_20205_() * 0.5);
+            double high = who == null ? 1.8 : Math.min(4.5, who.m_20206_());
+            NamedArt.draw(SINK, n.edge, new NamedArt.Body(x, y, z, half, high, n.dir.f_82479_, n.dir.f_82481_), Math.max(0.0, now - n.born), n.seed);
+        }
     }
 
     private static final class Writer implements FireMesh.Sink {
@@ -160,6 +198,7 @@ public final class SwordFx {
                 default -> BladeSparks.burst(SINK, x, y, z, m.dir.f_82479_, m.dir.f_82481_, age, m.look, m.seed);
             }
         }
+        drawNamed(level, cam, partial, now);
         for (int id : SwordClient.seen()) {
             int anim = SwordClient.anim(id);
             if (anim != SwordAnims.IAI && anim != SwordAnims.IAI_DRAWN || !(level.m_6815_(id) instanceof AbstractClientPlayer player) || player.m_20145_()) {
@@ -308,7 +347,7 @@ public final class SwordFx {
                 if (!TRAILS.isEmpty()) {
                     drawTrails(event.getPoseStack(), event.getCamera().m_90583_());
                 }
-                if (!MARKS.isEmpty() || SwordClient.busy()) {
+                if (!MARKS.isEmpty() || !NAMED.isEmpty() || SwordClient.busy()) {
                     drawSparks(event.getPoseStack(), event.getCamera().m_90583_(), event.getPartialTick());
                 }
             } catch (RuntimeException failure) {
@@ -381,5 +420,6 @@ public final class SwordFx {
     private static void clear() {
         TRAILS.clear();
         MARKS.clear();
+        NAMED.clear();
     }
 }
