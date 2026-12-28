@@ -23,6 +23,11 @@ public final class SayaSlide {
 
     /** (degrees, x px, y px) for the blade {@code katana} drawn {@code out} model px out of its saya. */
     public static float[] at(Katana katana, float out) {
+        double radius = katana == null ? 0.0 : katana.curveRadius();
+        if (radius > 0) {
+            double a = Math.max(0.0, out) / radius;
+            return new float[] {(float) Math.toDegrees(a), (float) (radius * (1.0 - Math.cos(a))), (float) (-radius * Math.sin(a))};
+        }
         float[] rows = katana == null ? null : of(katana.key());
         if (rows == null || rows.length < 6) {
             return new float[] {0.0F, 0.0F, -out};

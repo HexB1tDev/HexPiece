@@ -207,6 +207,8 @@ Turned down: Poneglyphs and Laugh Tale ("it's not confirmed in the show how it e
     - Added the same day: "also all legendary swords based on their names should have a special addition to their right click or left click, like for example a glass sword having a glass effect slash, or ice
       sword freezing a target. etc etc". One effect to a legendary (and mythical) blade, from its name, drawn in 3D (FireMesh/Glow); fair among players: a hold is short, never chains (a target held is safe
       from the next for a while) and only slows a player; no effect adds plain damage; none through a guard or an ally.
+    - DONE in 2.3.0: the models, sheaths and 64 x 64 icons, the five ranks (`Katana.rank`; one tag, the old grades gone from the tooltip), Yoru legendary, the glints (`sword/BladeGlint`), the pools
+      (`treasure/TreasureBlades`). The mythical blades cut as the legendary ones do (1.36): looks, not power. Pictures and clips of a blade in the hand: `tools/dev/blades.sh` (`tools/preview/BladeShots`).
 38. The last chapter (2026-12-28), word for word: "upon ending all of these tasks: Final gigantic lag sweep, performance betterment. Multiplayer bug sweep, final exploit tester, economy with npcs 100% bullet-proof
     check, size reduction (if possible). Command sweep, remove unecessary commands, permission check (OP only commands 100% locked to op). Structure reuseability check, Push the mod to it's limits to make sure
     it can handle it, no crashes allowed. This is the end of a mod that has been in the making everyday for the past 4 months, dont fuck it up." OPEN, after every other item of this list (37 included), one

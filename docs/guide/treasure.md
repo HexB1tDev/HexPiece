@@ -12,22 +12,22 @@ Everything found at sea comes in chests of five ranks, each in its own colour, a
 
 | Rank | Blades | Cargo |
 | --- | --- | --- |
-| ★ **Common** | Wazamono | Provisions, simple dishes, ore, planks and powder |
-| ★★ **Uncommon** | Ryo Wazamono | Galley dishes, gold, ship planking, hides, a flintlock, a recruit's clothes |
-| ★★★ **Rare** | O Wazamono | House specials, golden apples, emeralds, a longarm, an officer's clothes |
-| ★★★★ **Legendary** | Saijo O Wazamono | The captain's table, diamonds, a captain's clothes |
-| ★★★★★ **Mythical** | Gryphon, Saijo O Wazamono | Netherite, diamonds, a legend's clothes |
+| ★ **Common** | Common | Provisions, simple dishes, ore, planks and powder |
+| ★★ **Uncommon** | Uncommon | Galley dishes, gold, ship planking, hides, a flintlock, a recruit's clothes |
+| ★★★ **Rare** | Rare | House specials, golden apples, emeralds, a longarm, an officer's clothes |
+| ★★★★ **Legendary** | Rare, and very seldom a legendary one | The captain's table, diamonds, a captain's clothes |
+| ★★★★★ **Mythical** | Rare, seldom a legendary one, once in a lifetime a mythical one | Netherite, diamonds, a legend's clothes |
 
 - **Sunk ships** leave two chests (a starter) to five (a flagship), finer the bigger the ship. The treasure fleet's are rare at least,
   and everyone who did a real part of sinking its treasure ship has a chest that is theirs alone.
-- **Buried treasure** holds its Devil Fruit, and now and then a blade of the map's rank beside it.
-- **The Kraken and Pyrrhax** leave a mythical chest to everyone who fought them, with a legendary or mythical blade in it the first time and now and then after ([Sharing the spoils](bosses.md#sharing-the-spoils)).
+- **Buried treasure** holds its Devil Fruit, and now and then a blade beside it.
+- **The Kraken and Pyrrhax** leave a mythical chest to everyone who fought them, with a blade in it the first time and now and then after, a legendary or mythical one close to every second time ([Sharing the spoils](bosses.md#sharing-the-spoils)).
 - **The Lord of the Coast** leaves a chest it had swallowed, rare at least.
 - **Hexes** lie in every chest, and a **[Magical Root](devil-fruits.md#finding-one-and-losing-it)** in any of them, likelier the finer the chest.
 
 ## Rarity
 
- Devil Fruits, named blades, jewelry, relics, treasure maps and ships' chests wear a small tag beside their name: common, uncommon, rare,
+Devil Fruits, blades, jewelry, relics, treasure maps and ships' chests wear a small tag beside their name: common, uncommon, rare,
 legendary or mythical.
 
 ## Jewelry

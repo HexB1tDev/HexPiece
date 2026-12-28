@@ -516,8 +516,17 @@ public final class SwordTests {
     }
 
     static void katanas() throws Exception {
-        Check.that(Katana.values().length == 31,
-            "the 25 katanas, 2.2.7's two legendary blades, 3.8.7's mace, 5.3.2's Napoleon and 6.8.5's two Supreme Blades");
+        Check.that(Katana.values().length == 39, "31 original blades and eight Crownforge blades");
+        Check.that(Katana.GRYPHON.ordinal() == 25 && Katana.YAKUZA_KASEN.ordinal() == 30, "original blade IDs");
+        int jewels = 0;
+        for (Katana k : Katana.values()) {
+            if (k.jeweled()) {
+                jewels++;
+                Check.that(k.rare() && k.edge() < Katana.GRYPHON.edge() && k.reach() < Katana.GRYPHON.reach(),
+                    k + " belongs below Gryphon");
+            }
+        }
+        Check.that(jewels == 8, "eight jeweled weapons");
         supreme();
         // 5.3.2: Napoleon's blade (the owner's spec: "the same heavy weapon category as Kaido's Kanabo ... Higher damage than Kaido's
         // Kanabo"), never above Yoru, coated with Haki (the owner: "blade gets also coated with haki, remember that")
@@ -1892,6 +1901,8 @@ public final class SwordTests {
             com.hexhaki.piece.sword.Katana.Category c = k.category();
             if (k == com.hexhaki.piece.sword.Katana.GRYPHON) {
                 Check.that(c == com.hexhaki.piece.sword.Katana.Category.SABER, "Gryphon is a Saber");
+            } else if (k == Katana.SOVEREIGNS_CUT || k == Katana.SCARLET_CORSAIR || k == Katana.LEVIATHAN || k == Katana.HEAVENS_COMPASS) {
+                Check.that(c == Katana.Category.SABER && k.legend(), k + " uses saber cuts");
             } else if (k == com.hexhaki.piece.sword.Katana.YORU) {
                 Check.that(c == com.hexhaki.piece.sword.Katana.Category.YORU, "Yoru is the Yoru");
             } else if (k == com.hexhaki.piece.sword.Katana.NAPOLEON) {

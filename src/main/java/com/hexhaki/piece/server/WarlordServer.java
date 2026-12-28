@@ -30,6 +30,7 @@ import com.hexhaki.piece.progress.ProgressConfig;
 import com.hexhaki.piece.quest.Deed;
 import com.hexhaki.piece.style.FightingStyle;
 import com.hexhaki.piece.treasure.Shares;
+import com.hexhaki.piece.sword.Katana;
 import com.hexhaki.piece.treasure.TreasureBlades;
 import com.hexhaki.piece.world.Islands;
 import com.hexhaki.piece.world.OlderLand;
@@ -521,6 +522,11 @@ public final class WarlordServer {
         List<ItemStack> stacks = new ArrayList<>();
         if (blade) {
             stacks.addAll(FloatingCrate.stacks(List.<String[]>of(new String[] {TreasureBlades.item(who.blade), "1"})));
+        } else {
+            Katana other = TreasureBlades.draw(TreasureBlades.LORD, rank, r::m_188503_);
+            if (other != null) {
+                stacks.addAll(FloatingCrate.stacks(List.<String[]>of(new String[] {TreasureBlades.item(other), "1"})));
+            }
         }
         stacks.add(HexItem.of(who.hexes + Dread.hexes(w.dread())));
         if (w.dread() >= Dread.ROOT) {

@@ -368,6 +368,7 @@ public final class WornTests {
         String talk = Files.readString(SRC.resolve("npc/SeaTalk.java"));
         Check.that(talk.contains("JEWELS(\"About what you're wearing...\")"), "asked about in their talk");
         String protocol = Files.readString(SRC.resolve("network/PieceNetwork.java"));
-        Check.that(protocol.contains("PROTOCOL = \"133\""), "an older client is turned away");
+        java.util.regex.Matcher number = java.util.regex.Pattern.compile("PROTOCOL = \"(\\d+)\"").matcher(protocol);
+        Check.that(number.find() && Integer.parseInt(number.group(1)) >= 133, "an older client is turned away");
     }
 }

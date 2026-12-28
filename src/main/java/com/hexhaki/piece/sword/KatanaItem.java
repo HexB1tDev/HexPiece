@@ -25,8 +25,9 @@ import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import net.minecraftforge.fml.DistExecutor;
 
 /**
- * One of the katanas as an item: its name, its grade's rarity colour, a tooltip with the grade, the hamon, the blade's own story and the
- * chests it is found in (treasure/TreasureBlades). One to a slot.
+ * One of the katanas as an item: its name in its rank's colour, a tooltip with its kind, the hamon, the blade's own story and the chests it
+ * is found in (treasure/TreasureBlades). How rare it is stands on the one tag beside its name (client/RankTooltip) and nowhere else. One to a
+ * slot.
  * <p>
  * Deliberately a plain {@link Item}, not a vanilla sword: the original's Haki Blade Cut fires for any vanilla sword swung with Armament
  * on, and a katana does nothing on its own until combat mode is on. A Swordsman in combat mode fights with it ({@code SwordServer});
@@ -40,7 +41,7 @@ public class KatanaItem extends Item {
     private final Katana katana;
 
     public KatanaItem(Katana katana) {
-        this(katana, new Item.Properties().m_41487_(1).m_41497_(rarity(katana.grade())));
+        this(katana, new Item.Properties().m_41487_(1).m_41497_(rarity(katana.rank())));
     }
 
     protected KatanaItem(Katana katana, Item.Properties properties) {
@@ -62,8 +63,8 @@ public class KatanaItem extends Item {
         return this.katana;
     }
 
-    static Rarity rarity(Grade grade) {
-        return switch (grade.rarity()) {
+    static Rarity rarity(int rank) {
+        return switch (rank) {
             case 0 -> Rarity.COMMON;
             case 1 -> Rarity.UNCOMMON;
             case 2 -> Rarity.RARE;
@@ -73,9 +74,7 @@ public class KatanaItem extends Item {
 
     @Override
     public void m_7373_(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
-        Grade grade = this.katana.grade();
-        lines.add(Component.m_237113_(grade.title() + "  ·  " + grade.english()).m_130938_(style -> style.m_178520_(grade.colour())));
-        lines.add(this.katana.rare() ? Component.m_237113_(this.katana.kindLine()).m_130938_(style -> style.m_178520_(0xE0B860))
+        lines.add(BladeGlint.of(this.katana) ? Component.m_237113_(this.katana.kindLine()).m_130938_(style -> style.m_178520_(0xE0B860))
             : Component.m_237113_(this.katana.kindLine()).m_130940_(ChatFormatting.GRAY));
         for (String line : wrap(this.katana.description(), WRAP)) {
             lines.add(Component.m_237113_(line).m_130944_(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));

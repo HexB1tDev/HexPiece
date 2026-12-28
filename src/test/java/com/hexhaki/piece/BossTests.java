@@ -481,6 +481,7 @@ public final class BossTests {
         // its chest: its riches, and always a blade, the captain's table's dishes and a legend's clothes, all of it in 27 slots
         java.util.Random random = new java.util.Random(100);
         java.util.Set<com.hexhaki.piece.sword.Katana> guarded = java.util.EnumSet.noneOf(com.hexhaki.piece.sword.Katana.class);
+        int[] ranks = new int[5]; // how many of the blades drawn are of each rank
         int most = 0;
         for (int i = 0; i < 4000; i++) {
             java.util.List<String[]> beside = com.hexhaki.piece.fleet.CrateLoot.beast(true, random::nextInt);
@@ -501,13 +502,17 @@ public final class BossTests {
             for (com.hexhaki.piece.sword.Katana blade : com.hexhaki.piece.sword.Katana.values()) {
                 if (com.hexhaki.piece.treasure.TreasureBlades.item(blade).equals(beside.get(0)[0])) {
                     guarded.add(blade);
-                    Check.that(com.hexhaki.piece.treasure.TreasureBlades.rank(blade) >= 3 && blade != com.hexhaki.piece.sword.Katana.NAPOLEON,
-                        "a beast guards a legendary or a mythical blade, not " + blade);
+                    int rank = com.hexhaki.piece.treasure.TreasureBlades.rank(blade);
+                    ranks[rank]++;
+                    Check.that(rank >= 2 && blade != com.hexhaki.piece.sword.Katana.NAPOLEON, "a beast guards a rare blade at the least, not " + blade);
                 }
             }
         }
-        Check.that(guarded.size() == com.hexhaki.piece.treasure.TreasureBlades.of(3).size() + com.hexhaki.piece.treasure.TreasureBlades.of(4).size(),
-            "every legendary and mythical blade is guarded by a beast at times (" + guarded + ")");
+        Check.that(guarded.size() == com.hexhaki.piece.treasure.TreasureBlades.of(2).size() + com.hexhaki.piece.treasure.TreasureBlades.of(3).size()
+            + com.hexhaki.piece.treasure.TreasureBlades.of(4).size(), "every rare, legendary and mythical blade is guarded by a beast at times (" + guarded + ")");
+        double drawn = ranks[2] + ranks[3] + ranks[4];
+        Check.near(ranks[4] / drawn, 0.08, 0.02, "a mythical blade is the rarest thing a beast guards");
+        Check.near(ranks[3] / drawn, 0.37, 0.04, "a legendary one is seldomer than a rare one");
         Check.that(BossRules.CHEST.size() + most + 2 <= 27, "the chest's riches, its blade, jewels, dishes, clothes, scroll and root fit it (" + most + ")");
         Check.that(BossRules.SLAM_HULL * 20 < 1.0 && BossRules.ARMS_HULL * 10 < 1.0, "a ship takes many slaps to sink");
         Check.that(!BossRules.DRAGON.equals(BossRules.KRAKEN) && BossRules.LEGENDARY.equals("LEGENDARY"), "their names");

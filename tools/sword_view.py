@@ -38,7 +38,10 @@ LEGENDS_ZIP = os.path.join(ROOT, "input", "Yoru_Gryphon_Models_Textures_1.20.1.z
 
 def mesh(name):
     if name not in _MESHES:
-        if name in km.GUNS or name == km.BULLET:
+        import crownforge
+        if (crownforge.ART / (name + ".obj")).is_file():
+            v, q, g = crownforge.mesh(name)
+        elif name in km.GUNS or name == km.BULLET:
             # 3.8.8: the gun and its bullet (art/gun, baked from the owner's First_gun.blend), in the guns' frame
             v, q, g = km.gun_meshes()[name]
         elif name in km.MACES:
@@ -64,6 +67,9 @@ def mesh(name):
 
 
 def texture(key):
+    import crownforge
+    if key in crownforge.RADII and key not in _TEXTURES:
+        _TEXTURES[key] = np.asarray(Image.open(crownforge.ART / "forge.png").convert("RGBA"), float) / 255.0
     if key not in _TEXTURES and (key in km.GUNS or key == km.BULLET):
         _TEXTURES[key] = np.asarray(Image.open(io.BytesIO(km.gun_texture())).convert("RGBA"), float) / 255.0
     if key not in _TEXTURES and key in km.MACES:

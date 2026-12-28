@@ -50,7 +50,7 @@ public final class BladeMastery {
 
     /** How much more a finer blade asks: a plain blade 1, the supreme grade 1.7. */
     public static double factor(Katana katana) {
-        return switch (katana.grade()) {
+        return switch (katana.learnt()) {
             case WAZAMONO -> 1.0;
             case RYO_WAZAMONO -> 1.2;
             case O_WAZAMONO -> 1.4;

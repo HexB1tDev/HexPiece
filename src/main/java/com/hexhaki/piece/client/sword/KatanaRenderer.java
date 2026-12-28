@@ -12,6 +12,7 @@ package com.hexhaki.piece.client.sword;
 
 import com.hexhaki.piece.HexPiece;
 import com.hexhaki.piece.sword.BladeCoat;
+import com.hexhaki.piece.sword.BladeGlint;
 import com.hexhaki.piece.sword.Katana;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -187,6 +188,9 @@ public final class KatanaRenderer {
                 // 2.6.3 (the owner: "the haki is not coating the very top of the blade well"): the white glint dimmed on coated steel
                 highlight(last, buffers.m_6299_(RenderType.m_269166_()), bladeMesh, shine * (1.0F - 0.75F * Math.max(0.0F, Math.min(1.0F, coat))));
             }
+            if (shine > 0.0F && BladeGlint.of(katana) && !lod.equals("_far")) {
+                glint(last, buffers.m_6299_(RenderType.m_269166_()), bladeMesh, katana, (System.nanoTime() / 50_000_000.0) % 1.0E7);
+            }
         }
         pose.m_85849_();
     }
@@ -284,7 +288,7 @@ public final class KatanaRenderer {
         pose.m_85849_();
     }
 
-    /** The blade's highlight: each corner as bright as {@link #shine} finds it this frame, added over the steel. */
+    /** The blade's highlight: each corner as bright as {@link BladeGlint#sky} finds it this frame, added over the steel. */
     /** 3.9.5: how far toward the eye the glint is drawn (of its distance), and the frame it is then written in (view space as it is). */
     static final float GLINT_LIFT = 0.9995F;
     static final Matrix4f IDENTITY = new Matrix4f();
@@ -303,7 +307,7 @@ public final class KatanaRenderer {
             normal.transform(view);
             at.set(p[v * 3], p[v * 3 + 1], p[v * 3 + 2]);
             matrix.transformPosition(at);
-            float light = shine(view.x, view.y, view.z, at.x, at.y, at.z) * strength;
+            float light = BladeGlint.sky(view.x, view.y, view.z, at.x, at.y, at.z) * strength;
             // 3.9.5 (the owner, of Yoru's blade: "the texture is like bugging. It's only on one side though ... depends on the perspective"):
             // the glint lay exactly on the steel, its corners reckoned with other rounding than the steel's, so on one face it lost the
             // depth test in patches (the dark steel showing through in streaks). Lifted a hair toward the eye (view space: the eye at the
@@ -313,29 +317,36 @@ public final class KatanaRenderer {
         }
     }
 
-    /**
-     * How much sky the steel reflects at a point (view space: the eye at the origin looking down -z, y up): the eye's ray reflected off
-     * the surface; the higher it goes, the more light, a soft band from just above the horizon up (so the highlight is a band that
-     * slides as the blade turns, never a flat glow), plus a thin flash where the surface is seen almost edge-on (the edge catching the
-     * light). 0..0.85.
-     */
-    public static float shine(float nx, float ny, float nz, float px, float py, float pz) {
-        float nl = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
-        float pl = (float) Math.sqrt(px * px + py * py + pz * pz);
-        if (nl < 1.0E-6F || pl < 1.0E-6F) {
-            return 0.0F;
+    /** The light about a bared blade of the highest ranks (sword/BladeGlint): the gleam that runs up its steel, and the stars along it. */
+    private static void glint(PoseStack.Pose pose, VertexConsumer buffer, KatanaMesh mesh, Katana katana, double time) {
+        Matrix4f matrix = pose.m_252922_();
+        Vector3f at = new Vector3f();
+        int[] q = mesh.quads;
+        float[] p = mesh.pos;
+        float[] n = mesh.nrm;
+        int rgb = BladeGlint.gleaming(katana, time);
+        float r = (rgb >> 16 & 255) / 255.0F;
+        float g = (rgb >> 8 & 255) / 255.0F;
+        float b = (rgb & 255) / 255.0F;
+        for (int i = mesh.bladeFirst * 4, end = (mesh.bladeFirst + mesh.bladeCount) * 4; i < end; i++) {
+            int v = q[i] * 3;
+            // (a hair over the steel and its highlight: view space, the eye at the origin)
+            at.set(p[v] + n[v] * 0.06F, p[v + 1] + n[v + 1] * 0.06F, p[v + 2] + n[v + 2] * 0.06F);
+            matrix.transformPosition(at);
+            float lift = GLINT_LIFT * GLINT_LIFT;
+            buffer.m_252986_(IDENTITY, at.x * lift, at.y * lift, at.z * lift).m_85950_(r, g, b, (float) BladeGlint.gleam(katana, p[v + 1], time)).m_5752_();
         }
-        nx /= nl;
-        ny /= nl;
-        nz /= nl;
-        float ix = px / pl;
-        float iy = py / pl;
-        float iz = pz / pl;
-        float d = ix * nx + iy * ny + iz * nz;
-        float ry = iy - 2.0F * d * ny;
-        float band = Math.max(0.0F, Math.min(1.0F, (ry - 0.12F) / 0.55F));
-        float grazing = 1.0F - Math.abs(d);
-        float edge = grazing > 0.9F ? (grazing - 0.9F) * 4.0F : 0.0F;
-        return Math.min(0.85F, band * band * 0.7F + edge * Math.max(0.0F, ry + 0.3F));
+        BladeGlint.stars(katana, time, (a, c, d, e, colour, ta, tc, td, te) -> {
+            corner(matrix, at, buffer, a, colour, ta);
+            corner(matrix, at, buffer, c, colour, tc);
+            corner(matrix, at, buffer, d, colour, td);
+            corner(matrix, at, buffer, e, colour, te);
+        });
+    }
+
+    private static void corner(Matrix4f matrix, Vector3f at, VertexConsumer buffer, double[] p, int rgb, double alpha) {
+        at.set((float) p[0], (float) p[1], (float) p[2]);
+        matrix.transformPosition(at);
+        buffer.m_252986_(IDENTITY, at.x, at.y, at.z).m_85950_((rgb >> 16 & 255) / 255.0F, (rgb >> 8 & 255) / 255.0F, (rgb & 255) / 255.0F, (float) alpha).m_5752_();
     }
 }

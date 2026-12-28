@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "2.2.9"
+VERSION = "2.3.0"
 # What a release of this version is called after its number (its GitHub releases' titles; "" for none): "HexPiece 1.0.0 Experimental".
 STAGE = "Experimental"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
@@ -439,53 +439,29 @@ def katana_keys():
     """The katanas the game registers (sword/Katana.java), checked against the owner's poster order (tools/katana_names.py)."""
     sys.path.insert(0, str(ROOT / "tools"))
     from katana_names import KATANAS
+    import crownforge
     java = (ROOT / "src/main/java/com/hexhaki/piece/sword/Katana.java").read_text(encoding="utf-8")
     keys = re.findall(r'^    [A-Z_]+\("([a-z_]+)", "', java, re.M)
-    if keys != [k for k, _, _ in KATANAS] + LEGEND_KEYS + MACE_KEYS + SORU_KEYS + SUPREME_KEYS:
-        raise RuntimeError(f"sword/Katana.java lists other blades than tools/katana_names.py, the legendary two and the maces: {keys}")
-    return keys[:len(KATANAS)]
+    if keys != [k for k, _, _ in KATANAS] + LEGEND_KEYS + MACE_KEYS + SORU_KEYS + SUPREME_KEYS + list(crownforge.ADDITIONS):
+        raise RuntimeError(f"sword/Katana.java lists other blades than the art packs: {keys}")
+    return keys[:len(KATANAS)] + list(crownforge.ADDITIONS)
 
 
-def katana_assets():
-    """{jar entry: bytes} for the owner's katanas: every blade and saya mesh packed whole (tools/katana_mesh.py), the 25 atlases as
-    they are, and one item model per katana (its 3D self everywhere but the inventory, where its icon is drawn: Forge's
-    separate_transforms loader, the base builtin/entity so client/sword/KatanaItemRenderer draws it), each atlas with its temper
-    repainted (2.5.6, tempered()). Packing takes a few seconds;
-    the result is cached under build/ by the zip's SHA-256."""
-    actual = hashlib.sha256(KATANA_ZIP.read_bytes()).hexdigest()
-    if actual != EXPECTED_KATANA_SHA256:
-        raise RuntimeError(f"The katana zip differs from the one inspected: {actual}")
+def atelier_assets():
+    """Reforged katanas and jeweled swords in the same mesh and GUI formats as the other blades."""
     keys = katana_keys()
-    cache = BUILD / "katana-cache" / (actual[:16] + "-lod3-hkm2")
-    if not (cache / "done").exists():
-        sys.path.insert(0, str(ROOT / "tools"))
-        import katana_mesh
-        if cache.exists():
-            shutil.rmtree(cache)
-        (cache / "katana").mkdir(parents=True)
-        (cache / "textures").mkdir(parents=True)
-        for name, data in katana_mesh.pack(KATANA_ZIP).items():
-            (cache / "katana" / f"{name}.hkm").write_bytes(data)
-        for name, data in katana_mesh.textures(KATANA_ZIP).items():
-            (cache / "textures" / f"{name}.png").write_bytes(data)
-        (cache / "done").write_text(actual, encoding="utf-8")
+    import crownforge
+    import katana_mesh
     entries = {}
+    texture = (crownforge.ART / "forge.png").read_bytes()
     for key in keys:
-        for mesh in (key, key + "_sheath", key + "_mid", key + "_sheath_mid", key + "_far", key + "_sheath_far"):
-            path = cache / "katana" / f"{mesh}.hkm"
-            if not path.exists():
-                raise RuntimeError(f"The katana zip has no model {mesh}.obj")
-            entries[f"{KATANA_MESHES}{mesh}.hkm"] = path.read_bytes()
-        texture = cache / "textures" / f"{key}.png"
-        if not texture.exists():
-            raise RuntimeError(f"The katana zip has no texture {key}.png")
-        entries[f"{KATANA_TEXTURES}{key}.png"] = lean_png(tempered(key, texture.read_bytes()))
-        # 2.2.6 (the owner: "The current blades in game all show as missing texture icons"): since 1.19.3 only textures under
-        # textures/item and textures/block (or ones an atlas file names) are stitched into the item atlas; the icons were under
-        # textures/piece, so the inventory drew the missing texture. They live under textures/item now.
+        for suffix in ("", "_mid", "_far", "_sheath", "_sheath_mid", "_sheath_far"):
+            mesh = key + suffix
+            entries[f"{KATANA_MESHES}{mesh}.hkm"] = katana_mesh.encode(*crownforge.mesh(mesh))
+        entries[f"{KATANA_TEXTURES}{key}.png"] = texture
         icon = f"hexhaki:item/katana/{key}_icon"
-        if not (ROOT / ICONS / f"{key}_icon.png").exists():
-            raise RuntimeError(f"No inventory icon for {key} (tools/katana_render.py icons)")
+        if not (crownforge.ART / "icons" / f"{key}_icon.png").exists():
+            raise RuntimeError(f"No Crownforge inventory icon for {key}")
         model = {
             "loader": "forge:separate_transforms",
             "gui_light": "front",
@@ -496,6 +472,11 @@ def katana_assets():
         if not icon.startswith("hexhaki:item/"):
             raise RuntimeError(f"{key}'s icon is outside textures/item: the item atlas would never stitch it (missing texture)")
         entries[f"{KATANA_MODELS}{key}.json"] = (json.dumps(model, indent=2) + "\n").encode("utf-8")
+    return entries
+
+
+def katana_assets():
+    entries = atelier_assets()
     entries.update(legend_assets())
     entries.update(mace_assets())
     entries.update(supreme_assets())
@@ -1933,6 +1914,10 @@ def assemble():
         if name in entries:
             raise RuntimeError(f"A katana asset would overwrite an entry: {name}")
         entries[name] = data
+    # Replace the legacy inventory sprites in the jar only. The originals stay intact on disk.
+    import crownforge
+    for key in katana_keys() + SUPREME_KEYS:
+        entries[f"{KATANA_ICONS}{key}_icon.png"] = (crownforge.ART / "icons" / f"{key}_icon.png").read_bytes()
     for name, data in gun_assets().items():
         if name in entries:
             raise RuntimeError(f"A gun asset would overwrite an entry: {name}")

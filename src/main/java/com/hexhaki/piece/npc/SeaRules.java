@@ -123,15 +123,15 @@ public final class SeaRules {
                 FightingStyle.SWORDSMAN};
     }
 
-    /** 2.1.4: a pirate swordsman's katana: the grade by rank (grunts the lower grades, captains the great ones), the blade by pick. */
+    /**
+     * A pirate swordsman's katana: its rank by the pirate's (a grunt's common or uncommon, a captain's rare), the blade by pick. A legendary
+     * or a mythical blade is no patrol's: whoever sees one is looking at treasure.
+     */
     public static Katana katana(int rank, int pick) {
         java.util.List<Katana> fit = new java.util.ArrayList<>();
         for (Katana katana : Katana.values()) {
-            if (katana.rare()) {
-                continue; // 2.2.7: the legendary blades are no patrol's (6.8.5: nor the Supreme Blades)
-            }
-            int grade = katana.grade().rarity();
-            if (rank == 0 ? grade <= 1 : rank == 1 ? grade >= 1 && grade <= 2 : grade >= 2) {
+            int rarity = katana.rank();
+            if (rank == 0 ? rarity <= 1 : rank == 1 ? rarity == 1 || rarity == 2 : rarity == 2) {
                 fit.add(katana);
             }
         }

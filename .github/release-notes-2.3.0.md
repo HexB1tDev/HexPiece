@@ -1,18 +1,24 @@
-# HexPiece 2.3.0
+# HexPiece 2.3.0 Experimental: The Crownforge
 
-Fixes the crash on boot ("Overlay already registered: hexhaki:hexpiece_combat"). It has been in every version since 2.2.2, so
-2.2.2 to 2.2.9 could not start. Everything in those versions (the abilities panel, JoyBoy, the 3D lightning, Gryphon and Yoru, the
-slash's foam, the sword sounds) reaches the game for the first time with this one. Nothing here has been tested in game yet; the
-build's checks and tests pass.
+All 25 katanas are forged anew, eight new blades join them, and every blade has a rank.
 
-## The crash
-- Forge names the code it generates to call each event handler after the handler's package, its class's short name, the method
-  and the event. The combat-mode banner and the abilities panel were both registered by a method `Overlay.register` in the same
-  package, so they got the same name: the second one ran the first one's code, and the game stopped on the duplicate banner.
-- Each of the three on-screen overlays (the combat-mode banner, the abilities panel, the finisher's screen effect) now has a
-  handler name of its own.
-- The build now checks every event handler in the jar, the original mod's included, and fails if two of them would get the same
-  generated name, so this cannot come back.
+![The blades of the Crownforge by rank](https://raw.githubusercontent.com/HexB1tDev/HexPiece/main/docs/images/blades-2.3.0.png)
 
-## Unchanged
-Everything else is as in 2.2.9 (the Swordsman's sounds). The network protocol is the same as 2.2.1.
+## New steel
+- Every katana has a new blade, guard, sheath and icon.
+- Eight new blades, set with stones: the katanas **Crown of Dawn**, **Cinder Dragon**, **Jade Shogun** and **Thousand Wishes**, and the sabers **Sovereign's Cut**, **Scarlet Corsair**, **Leviathan** and **Heaven's Compass**.
+- Murakumogiri and Yakuza Kasen have new icons.
+
+## Five ranks
+- Every blade is common, uncommon, rare, legendary or mythical, by how it looks. The rank stands on the tag beside its name, and the old grades are gone from the tooltip.
+- **Yoru** is a legendary blade now. It cuts as it always did.
+- Ten katanas have risen in rank and cut as their new rank does. No blade cuts less than before, and no mastery is lost.
+- Mythical blades cut no harder than legendary ones. They are a finer sight, not a stronger weapon.
+
+## Glints
+A legendary blade out of its sheath glints with golden stars, a mythical one with blue and violet.
+
+## Where they lie
+- All of them lie in the treasure of the sea: sunk ships, crates, ruins, buried treasure, legendary beasts and the vaults. A warlord's chest can now hold another blade than the one he guards.
+- Legendary and mythical blades are very rare. Of the blades in legendary chests about 1 in 7 is legendary; of those in mythical chests 1 in 4 is legendary and 1 in 20 mythical.
+- Pirate patrols and their captains carry nothing finer than a rare blade.

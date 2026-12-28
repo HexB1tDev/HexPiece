@@ -11,8 +11,8 @@
 package com.hexhaki.piece.sword;
 
 /**
- * A katana's grade (pure), the swordsmiths' ranking of named blades. Its rarity colours the name (Minecraft's own rarities) and is the
- * rank of the chests its blades are found in (treasure/TreasureBlades); its edge scales every Swordsman cut made with it.
+ * A katana's grade (pure), the swordsmiths' ranking of named blades: how hard and how far it cuts. How rare a blade is, its tag and the
+ * chests it lies in, is its rank ({@link Katana#rank}); the grade's own rarity is the rank of every blade that has none of its own.
  */
 public enum Grade {
     WAZAMONO("Wazamono", "Graded Blade", 0, 1.0F, 0xC9D2DC, 0.0),

@@ -2457,9 +2457,10 @@ def java_slides():
     for client/sword/SwordLayer."""
     import re
     import saya_slide
+    import crownforge
     src = open(os.path.join(ROOT, "src/main/java/com/hexhaki/piece/sword/Katana.java"), encoding="utf-8").read()
     # (3.8.7: nor the mace: whatever is worn on the back has no saya to slide out of)
-    keys = [k for k in re.findall(r'^\s+[A-Z_]+\("([a-z_]+)"', src, re.M) if k not in ("yoru", "iron_mace")]
+    keys = [k for k in re.findall(r'^\s+[A-Z_]+\("([a-z_]+)"', src, re.M) if k not in crownforge.RADII and k not in ("yoru", "iron_mace", "murakumogiri", "napoleon", "yakuza_kasen")]
     cases, bodies = [], []
     for i, key in enumerate(keys):
         rows = saya_slide.table(key)
@@ -2475,6 +2476,11 @@ def java_slides():
            "public final class SayaSlide {\n    private SayaSlide() {\n    }\n\n"
            "    /** (degrees, x px, y px) for the blade {@code katana} drawn {@code out} model px out of its saya. */\n"
            "    public static float[] at(Katana katana, float out) {\n"
+           "        double radius = katana == null ? 0.0 : katana.curveRadius();\n"
+           "        if (radius > 0) {\n"
+           "            double a = Math.max(0.0, out) / radius;\n"
+           "            return new float[] {(float) Math.toDegrees(a), (float) (radius * (1.0 - Math.cos(a))), (float) (-radius * Math.sin(a))};\n"
+           "        }\n"
            "        float[] rows = katana == null ? null : of(katana.key());\n"
            "        if (rows == null || rows.length < 6) {\n            return new float[] {0.0F, 0.0F, -out};\n        }\n"
            "        int n = rows.length / 3;\n        float x = Math.max(0.0F, out);\n        int i = (int) Math.floor(x);\n"

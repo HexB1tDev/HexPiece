@@ -4849,7 +4849,7 @@ public final class FleetTests {
             worthBefore = stacks;
         }
         Check.that(dishes.size() > 350, "cargo: the cookbook's dishes and stores found at sea (" + dishes.size() + ")");
-        // every blade is found in the chests of its own rank; Napoleon and those the warlords guard in none
+        // every blade is found in the chests of its own rank, the finer chests hold rare ones too; Napoleon and those the warlords guard in none
         java.util.Set<com.hexhaki.piece.sword.Katana> found = java.util.EnumSet.noneOf(com.hexhaki.piece.sword.Katana.class);
         for (int rank = ChestArt.COMMON; rank <= ChestArt.MYTHICAL; rank++) {
             java.util.Set<String> of = new java.util.TreeSet<>();
@@ -4857,13 +4857,13 @@ public final class FleetTests {
                 Check.that(found.add(blade), "cargo: " + blade + " in one rank's chests");
                 of.add(com.hexhaki.piece.treasure.TreasureBlades.item(blade));
             }
-            if (rank == ChestArt.MYTHICAL) {
-                // a mythical chest's blade is legendary three times in four
-                for (com.hexhaki.piece.sword.Katana blade : com.hexhaki.piece.treasure.TreasureBlades.of(ChestArt.LEGENDARY)) {
+            // even in the two highest chests most blades are rare ones, and a mythical one's finer ones mostly legendary
+            for (int below = ChestArt.RARE; below < rank; below++) {
+                for (com.hexhaki.piece.sword.Katana blade : com.hexhaki.piece.treasure.TreasureBlades.of(below)) {
                     of.add(com.hexhaki.piece.treasure.TreasureBlades.item(blade));
                 }
             }
-            Check.that(!of.isEmpty() && of.equals(blades.get(rank)), "cargo: a rank " + rank + " chest's blades " + blades.get(rank) + " are its rank's " + of);
+            Check.that(!of.isEmpty() && of.equals(blades.get(rank)), "cargo: a rank " + rank + " chest's blades " + blades.get(rank) + " are " + of);
         }
         int lords = com.hexhaki.piece.npc.WarlordRules.Who.lords().size();
         Check.that(found.size() == com.hexhaki.piece.sword.Katana.values().length - 1 - lords

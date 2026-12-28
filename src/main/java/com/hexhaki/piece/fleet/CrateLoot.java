@@ -241,7 +241,7 @@ public final class CrateLoot {
     }
 
     /**
-     * What a legendary beast's chest holds beside its riches (boss/BossRules.CHEST): a legendary or mythical blade, two of the captain's
+     * What a legendary beast's chest holds beside its riches (boss/BossRules.CHEST): a blade, a rare one at the least, two of the captain's
      * table's dishes and a piece of a legend's clothes.
      */
     public static List<String[]> beast(boolean blade, IntUnaryOperator rand) {

@@ -18,7 +18,7 @@ Everything the mod holds, one page to a subject. New to it? Start with [First st
 | --- | --- |
 | [**Devil Fruits**](devil-fruits.md) | Twenty-seven fruits, how one is found and lost, and what they do to whoever eats them. |
 | [**Haki**](haki.md) | Armament, Visual and Conqueror's Haki, the Energy they burn, and the quests that open them. |
-| [**Blades and Kingbreaker**](blades.md) | Thirty blades, each learnt on its own, and the one punch that needs none. |
+| [**Blades and Kingbreaker**](blades.md) | Thirty-eight blades of five ranks, each learnt on its own, and the one punch that needs none. |
 | [**Bosses**](bosses.md) | The dragon, the Kraken, the Sea Kings, five warlords and the commanders of a siege, who is paid for them, and the Dread. |
 
 ## The world

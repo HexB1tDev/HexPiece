@@ -56,6 +56,10 @@ def _at(c, d, s):
 
 def table(key):
     """[(angle degrees about z, tx, ty)] for out = 0, STEP, 2 STEP ... : model px -> model px, p' = R(angle) p + t."""
+    import crownforge
+    if key in crownforge.RADII and key not in _TABLES:
+        r = crownforge.RADII[key]
+        _TABLES[key] = [(math.degrees(s / r), r * (1 - math.cos(s / r)), -r * math.sin(s / r)) for s in range(40)]
     if key in _TABLES:
         return _TABLES[key]
     c = centre_line(key)

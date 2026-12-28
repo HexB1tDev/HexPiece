@@ -88,17 +88,17 @@ public enum BladeTrait {
     /** The blade's own character. */
     public static BladeTrait of(Katana katana) {
         return switch (katana) {
-            case CRIMSON_DAWN, BLOOD_MOON -> BLEED;
-            case SILVER_CRANE, PEARL_HERON, COPPER_RONIN -> KEEN;
+            case CRIMSON_DAWN, BLOOD_MOON, SCARLET_CORSAIR -> BLEED;
+            case SILVER_CRANE, PEARL_HERON, COPPER_RONIN, CROWN_OF_DAWN -> KEEN;
             case OBSIDIAN_ECLIPSE, MIDNIGHT_LOTUS -> DRAIN;
-            case AZURE_TIDE, BLACKWATER, MURAKUMOGIRI -> TIDE;
+            case AZURE_TIDE, BLACKWATER, MURAKUMOGIRI, LEVIATHAN -> TIDE;
             case JADE_SERPENT, AMBER_WASP, VENOM_ORCHID -> VENOM;
-            case SAKURA_VEIL, LOTUS_BLOOM, ROSEGOLD_WHISPER -> SWIFT;
+            case SAKURA_VEIL, LOTUS_BLOOM, ROSEGOLD_WHISPER, THOUSAND_WISHES -> SWIFT;
             case FROSTGLASS -> FROST;
-            case ROYAL_AMETHYST, DRAGONBONE, IRON_MACE, YAKUZA_KASEN -> HEAVY;
-            case COBALT_STORM, STARFALL -> SHOCK;
-            case SUNFIRE, IMPERIAL_PHOENIX -> BURN;
-            case EMERALD_THORN -> BIND;
+            case ROYAL_AMETHYST, DRAGONBONE, IRON_MACE, YAKUZA_KASEN, SOVEREIGNS_CUT -> HEAVY;
+            case COBALT_STORM, STARFALL, HEAVENS_COMPASS -> SHOCK;
+            case SUNFIRE, IMPERIAL_PHOENIX, CINDER_DRAGON -> BURN;
+            case EMERALD_THORN, JADE_SHOGUN -> BIND;
             case ASHEN_WOLF, GRYPHON -> HUNT;
             case DESERT_MIRAGE -> BLIND;
             case YORU -> SUNDER;
