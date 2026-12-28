@@ -75,6 +75,11 @@ public final class ShipBlows {
         return Math.min(MOST_ON_SEA, damage * (damage >= ULTIMATE ? ULTIMATE_ON_SEA : SEA_SCALE) * (haki ? HAKI : 1.0F));
     }
 
+    /** What a weapon that has its own measure for the sea's own ships takes off one: {@code amount}, half again with Haki. */
+    public static float offSea(float amount, boolean haki) {
+        return amount > 0.0F ? Math.min(MOST_ON_SEA, amount * (haki ? HAKI : 1.0F)) : 0.0F;
+    }
+
     /** What a blow of {@code damage} on a body takes off a player's ship of {@code hull}. */
     public static float onPlayers(float damage, boolean haki, float hull) {
         return onHull(share(damage, haki), hull);

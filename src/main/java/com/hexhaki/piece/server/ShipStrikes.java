@@ -53,6 +53,13 @@ public final class ShipStrikes {
         blow(user, a, b, radius, damage);
     }
 
+    /** The same by a weapon that has its own measure for the sea's own ships: {@code sea} off one of those, {@code damage} as a blow on a body for a player's. */
+    public static void line(LivingEntity user, Vec3 a, Vec3 b, double radius, float damage, float sea) {
+        if (ready(user, damage)) {
+            blow(new Blow(user, damage, sea), a, b, radius);
+        }
+    }
+
     /** A blow in front of the user: from her eye along her look out to {@code reach}, within {@code degrees} of it. */
     public static void ahead(LivingEntity user, double reach, double degrees, float damage) {
         cone(user, user.m_146892_(), user.m_20154_(), reach, degrees, damage);
@@ -195,13 +202,15 @@ public final class ShipStrikes {
     }
 
     private static void blow(LivingEntity user, Vec3 a, Vec3 b, double radius, float damage) {
-        if (!ready(user, damage)) {
-            return;
+        if (ready(user, damage)) {
+            blow(new Blow(user, damage, Float.NaN), a, b, radius);
         }
+    }
+
+    private static void blow(Blow blow, Vec3 a, Vec3 b, double radius) {
         AABB box = new AABB(Math.min(a.f_82479_, b.f_82479_), Math.min(a.f_82480_, b.f_82480_), Math.min(a.f_82481_, b.f_82481_),
             Math.max(a.f_82479_, b.f_82479_), Math.max(a.f_82480_, b.f_82480_), Math.max(a.f_82481_, b.f_82481_)).m_82400_(radius);
-        Blow blow = new Blow(user, damage);
-        for (FleetShip ship : new ArrayList<>(Decks.ships(user.m_9236_()))) {
+        for (FleetShip ship : new ArrayList<>(Decks.ships(blow.user.m_9236_()))) {
             if (blow.may(ship, box) && ship.metBy(a.f_82479_, a.f_82480_, a.f_82481_, b.f_82479_, b.f_82480_, b.f_82481_, radius,
                 ship == blow.aboard())) {
                 blow.land(ship);
@@ -213,12 +222,19 @@ public final class ShipStrikes {
     private static final class Blow {
         final ServerPlayer user;
         final float damage;
+        /** What it takes off one of the sea's own ships, or NaN: as much as such a blow does (ShipBlows.onSea). */
+        final float sea;
         boolean looked;
         FleetShip aboard;
 
         Blow(LivingEntity user, float damage) {
+            this(user, damage, Float.NaN);
+        }
+
+        Blow(LivingEntity user, float damage, float sea) {
             this.user = (ServerPlayer) user;
             this.damage = damage;
+            this.sea = sea;
         }
 
         /**
@@ -244,7 +260,7 @@ public final class ShipStrikes {
                 return false;
             }
             boolean haki = com.hexhaki.data.HakiData.flag(this.user, "armamentOn");
-            float counted = ship.struck(this.user.m_20148_(), ship.owner == null ? ShipBlows.onSea(this.damage, haki)
+            float counted = ship.struck(this.user.m_20148_(), ship.owner == null ? Float.isNaN(this.sea) ? ShipBlows.onSea(this.damage, haki) : ShipBlows.offSea(this.sea, haki)
                 : ShipBlows.onPlayers(this.damage, haki, ship.maxHealth));
             if (counted <= 0.0F) {
                 return false;

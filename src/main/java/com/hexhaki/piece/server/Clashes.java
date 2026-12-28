@@ -72,8 +72,11 @@ public final class Clashes {
     private Clashes() {
     }
 
-    /** True while {@code body} recovers from a clash: no blow, no new move. */
+    /** True while {@code body} recovers from a clash, or, no player, has its hands in irons: no blow, no new move. */
     public static boolean staggered(LivingEntity body, long now) {
+        if (!(body instanceof net.minecraft.world.entity.player.Player) && com.hexhaki.piece.FruitSea.bound(body)) {
+            return true;
+        }
         Long until = STAGGERED.get(body.m_19879_());
         return until != null && now < until;
     }

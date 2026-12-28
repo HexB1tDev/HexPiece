@@ -59,10 +59,15 @@ public final class TradeWind {
      * {@code blow} or her sails are not all set, spills with the helm ({@code rudder}, -1 to 1) hard over, and else rises.
      */
     public static double step(double wind, boolean blows, int sails, double rudder) {
+        return step(wind, blows, sails, rudder, 1.0);
+    }
+
+    /** ... rising {@code times} as fast, no higher and no slower to spill (an Eternal Pose at her helm: server/FindsServer.wind). */
+    public static double step(double wind, boolean blows, int sails, double rudder, double times) {
         if (!blows || sails < ShipMotion.SAILS_MAX) {
             return 1.0;
         }
-        double by = Math.abs(rudder) > HELM ? -(MOST - 1.0) / SPILLS : (MOST - 1.0) / RISES;
+        double by = Math.abs(rudder) > HELM ? -(MOST - 1.0) / SPILLS : (MOST - 1.0) / RISES * times;
         return Math.max(1.0, Math.min(MOST, wind + by));
     }
 

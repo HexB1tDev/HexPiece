@@ -222,11 +222,18 @@ public final class CrateLoot {
             out.add(new String[] {"hexhaki:" + com.hexhaki.piece.treasure.MagicalRootItem.ID, "1"});
         }
         out.addAll(com.hexhaki.piece.jewel.JewelLoot.stacks(r, rand));
+        List<String> finds = com.hexhaki.piece.find.FindRules.found(r, rand);
+        for (String find : finds) {
+            out.add(new String[] {"hexhaki:" + find, "1"});
+        }
         List<List<Store>> kinds = List.of(FINE, FOOD, STORES);
         int[] draws = {2, 0, 1};
         for (int k = 0; k < kinds.size(); k++) {
             int[] range = DRAWS[r][draws[k]];
             int stacks = range[0] + rand.applyAsInt(range[1] - range[0] + 1);
+            if (kinds.get(k) == STORES) {
+                stacks = Math.max(1, stacks - finds.size()); // (a find lies where one of the ship's plain stores would)
+            }
             draw(kinds.get(k), stacks, r, marine, out, taken, rand);
         }
         return out;
@@ -250,8 +257,13 @@ public final class CrateLoot {
         return out;
     }
 
-    /** What only the greatest hoards hold, and seldom, into {@code out}: an ancient cannon, a Golden Den Den Mushi. */
+    /** What only the greatest hoards hold, and seldom, into {@code out}: the sea's small finds, an ancient cannon, a Golden Den Den Mushi. */
     public static void few(com.hexhaki.piece.ancient.AncientGun.Lair lair, List<String[]> out, IntUnaryOperator rand) {
+        for (String find : com.hexhaki.piece.find.FindRules.found(lair, rand)) {
+            if (out.stream().noneMatch(one -> one[0].equals("hexhaki:" + find))) {
+                out.add(new String[] {"hexhaki:" + find, "1"});
+            }
+        }
         ancient(lair, out, rand);
         if (com.hexhaki.piece.buster.BusterRules.found(lair, rand)) {
             out.add(new String[] {"hexhaki:" + com.hexhaki.piece.buster.BusterRules.ITEM, "1"});

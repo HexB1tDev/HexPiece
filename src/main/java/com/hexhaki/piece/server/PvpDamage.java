@@ -127,6 +127,12 @@ public final class PvpDamage {
         return source;
     }
 
+    /** A blow given back (server/FindsServer: out of an Impact Dial): its own worth, neither the Strength nor the Haki of whoever gives it. Returns the source. */
+    static DamageSource given(DamageSource source) {
+        MARKS.put(source, new Mark(PvpRules.Kind.CANNON, 1.0F));
+        return source;
+    }
+
     /** The game's own attack thrown (after every handler that may stop it): the hit that follows in this tick is a plain blow. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void swung(net.minecraftforge.event.entity.player.AttackEntityEvent event) {

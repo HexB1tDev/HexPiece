@@ -34,4 +34,14 @@ public final class FruitSea {
     public static boolean under(Entity body) {
         return body.m_204029_(FluidTags.f_13131_);
     }
+
+    /** Whether {@code body} wears the sea's own stone on its wrists (server/Seastone: the Seastone Cuffs). */
+    public static boolean bound(Entity body) {
+        return body instanceof net.minecraft.world.entity.LivingEntity living && living.m_21023_(PieceEffects.SEASTONE.get());
+    }
+
+    /** Whether the sea has {@code body}'s fruit: under water, or bound with its stone. */
+    public static boolean taken(Entity body) {
+        return under(body) || bound(body);
+    }
 }

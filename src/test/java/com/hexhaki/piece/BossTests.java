@@ -491,8 +491,10 @@ public final class BossTests {
                 String item = beside.get(k)[0];
                 boolean snail = item.equals("hexhaki:golden_den_den_mushi");
                 boolean ancient = item.startsWith("hexhaki:ancient_");
+                boolean find = java.util.List.of("hexhaki:seastone_cuffs", "hexhaki:impact_dial", "hexhaki:vivre_card", "hexhaki:eternal_pose").contains(item);
+                Check.that(!find || !beside.get(k + 1)[0].startsWith("hexhaki:jewel_"), "a small find lies after the jewels: " + item);
                 boolean last = k == n - 4 || k == n - 5 && beside.get(n - 4)[0].equals("hexhaki:golden_den_den_mushi");
-                Check.that((snail || ancient || item.startsWith("hexhaki:jewel_")) == (k < n - 3) && (!snail || k == n - 4) && (!ancient || last) && !item.startsWith("hexhaki:katana_"),
+                Check.that((snail || ancient || find || item.startsWith("hexhaki:jewel_")) == (k < n - 3) && (!snail || k == n - 4) && (!ancient || last) && !item.startsWith("hexhaki:katana_"),
                     "jewels between them, seldom an ancient cannon and a golden snail after, then two dishes: " + item);
             }
             for (com.hexhaki.piece.sword.Katana blade : com.hexhaki.piece.sword.Katana.values()) {
@@ -875,7 +877,7 @@ public final class BossTests {
         for (String s : stuns) {
             Check.that(guard.contains("MobEffects." + s), "a boss refuses " + s);
         }
-        Check.that(guard.contains("PieceEffects.GLOOM") && guard.contains("PieceEffects.BROKEN_BONES"), "a boss refuses the mod's slows");
+        Check.that(guard.contains("PieceEffects.GLOOM") && guard.contains("PieceEffects.BROKEN_BONES") && guard.contains("PieceEffects.SEASTONE"), "a boss refuses the mod's slows");
         Pattern given = Pattern.compile("MobEffects\\.(f_\\d+_)");
         try (var files = Files.walk(Path.of(SRC))) {
             for (Path f : (Iterable<Path>) files.filter(p -> p.toString().endsWith(".java"))::iterator) {
@@ -889,7 +891,7 @@ public final class BossTests {
         String effects = Files.readString(Path.of(SRC + "PieceEffects.java"));
         Matcher m = Pattern.compile("EFFECTS\\.register\\(\"(\\w+)\"").matcher(effects);
         while (m.find()) {
-            Check.that(Set.of("transformed", "gloom", "broken_bones", "rage").contains(m.group(1)), "the mod's effect " + m.group(1) + " sorted");
+            Check.that(Set.of("transformed", "gloom", "broken_bones", "rage", "seastone").contains(m.group(1)), "the mod's effect " + m.group(1) + " sorted");
         }
     }
 

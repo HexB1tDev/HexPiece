@@ -52,7 +52,7 @@ public final class Powers {
     /** FruitServer.attacked's question (was FruitData.active): the fruit's passives (its immunities, the Logia's dodge) stay on. */
     public static boolean passives(ServerPlayer player) {
         // 6.7.6: water and rain make the Suna fruit's body solid (server/SunaMoves.soaked): blows land while it is soaked
-        return FruitData.owns(player) && (FruitData.fruit(player) != com.hexhaki.fruit.Fruit.SUNA || !SunaMoves.soaked(player));
+        return FruitData.owns(player) && !com.hexhaki.piece.FruitSea.bound(player) && (FruitData.fruit(player) != com.hexhaki.fruit.Fruit.SUNA || !SunaMoves.soaked(player));
     }
 
     /**
@@ -78,12 +78,12 @@ public final class Powers {
         return !off(player) && GearData.hasFruit(player);
     }
 
-    /** The head of the Gomu fruit's GearServerController.onAction: nothing while powers are off, nor through the fruit's awakening but its own end. */
+    /** The head of the Gomu fruit's GearServerController.onAction: nothing while powers are off or the Seastone Cuffs are on, nor through the fruit's awakening but its own end. */
     public static boolean refuse(ServerPlayer player) {
         if (NikaAwakening.on(player)) {
             return NikaAwakening.quiet(player);
         }
-        if (Rage.grieving(player)) {
+        if (Rage.grieving(player) || com.hexhaki.piece.FruitSea.bound(player)) {
             return true;
         }
         return off(player);

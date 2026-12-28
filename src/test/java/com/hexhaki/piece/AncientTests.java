@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece;
 
+import com.hexhaki.piece.FruitRanks.Rank;
 import com.hexhaki.piece.ancient.AncientArt;
 import com.hexhaki.piece.ancient.AncientFit;
 import com.hexhaki.piece.ancient.AncientGun;
@@ -36,7 +37,9 @@ import java.util.Random;
 public final class AncientTests {
     public static void main(String[] args) throws Exception {
         rules();
+        equal();
         found();
+        oneTag();
         fits();
         shows();
         mouths();
@@ -47,7 +50,7 @@ public final class AncientTests {
     static void rules() {
         for (AncientGun g : AncientGun.values()) {
             Check.that(AncientGun.of("hexhaki:" + g.item()) == g && AncientGun.of(g.name()) == g, "found by its item and its name: " + g);
-            Check.that(g.rank.ordinal() >= 3 && g.recharge >= 600, "a legend's, and half a minute or more to draw its strength back: " + g);
+            Check.that(g.recharge >= 600, "half a minute or more to draw its strength back: " + g);
             int beats = 0;
             for (int t = -5; t < g.cycle() + 5; t++) {
                 beats += g.strikes(t) ? 1 : 0;
@@ -62,11 +65,67 @@ public final class AncientTests {
                 Check.that(shot < hull * 0.5F, g + " takes " + shot + " of a player's " + hull);
             }
             // against a cannonball's 40 it is something else, and one of the sea's own brigs feels it
-            Check.that(g.freeze > 0 || beats * ShipBlows.onSea(g.hull, false) > 220.0F, "worth a shot: " + g + " " + beats * ShipBlows.onSea(g.hull, false));
+            Check.that(beats * ShipBlows.offSea(g.sea, false) > 500.0F, "worth a shot: " + g + " " + beats * ShipBlows.offSea(g.sea, false));
             Check.that(g.status(0).endsWith("is ready") && g.status(g.cycle()).equals("Gathering...") && g.status(g.recharge).equals("Recharging 0%")
                 && g.status(1).equals("Recharging 99%"), "its gunner is told: " + g);
         }
         Check.that(AncientGun.of("hexhaki:deck_cannon") == null && AncientGun.of(null) == null, "nothing else is one");
+    }
+
+    /**
+     * None of the three is the better one: what a whole shot takes off the sea's own ships, off a legendary beast and off a sea beast is the same for
+     * each, they rest equally long, and with a throw and a hold weighed in (AncientGun.worth) a shot is worth the same on a player's ship and on a body.
+     */
+    static void equal() {
+        for (AncientGun g : AncientGun.values()) {
+            Check.near(g.worth(), 72.0, 1.0E-4, "worth the same on a player's ship: " + g);
+            Check.near(g.worthOnBody(), 44.0, 1.0E-4, "and on a body: " + g);
+            Check.near(g.beats() * g.sea, 576.0, 1.0E-4, "the same off the sea's own ships: " + g);
+            Check.that(g.beats() * g.balls() == 4, "as many balls' worth on a beast: " + g);
+            Check.that(g.recharge == AncientGun.RECHARGE && Math.abs(g.cycle() - 957) <= 19, "and as often: " + g + " " + g.cycle());
+            Check.that(g.shove > 0.0 ? g.reach == 60.0 && g.far > 4.0 * AncientGun.PLUTON.far : g.reach == 80.0, "as far, but for the wide one: " + g);
+            Check.that(ShipBlows.share(g.hull, false) < ShipBlows.MOST && g.hull < ShipBlows.ULTIMATE, "none of them an end-game blow on a player's ship: " + g);
+        }
+        Check.near(ShipBlows.offSea(144.0F, true), 216.0, 1.0E-4, "half again with Haki");
+        Check.that(ShipBlows.offSea(9000.0F, true) == ShipBlows.MOST_ON_SEA && ShipBlows.offSea(0.0F, true) == 0.0F && ShipBlows.offSea(Float.NaN, false) == 0.0F, "within its bounds");
+    }
+
+    /** No item's name ever stands with two tags: every name of the mod with every rank it could have. */
+    static void oneTag() throws Exception {
+        Map<?, ?> lang = (Map<?, ?>) MiniJson.parse(Files.readString(Path.of("src/main/resources/assets/hexhaki/lang/en_us.json")));
+        int names = 0;
+        int tagged = 0;
+        for (Map.Entry<?, ?> e : lang.entrySet()) {
+            String key = (String) e.getKey();
+            if (!key.startsWith("item.hexhaki.") && !key.startsWith("block.hexhaki.")) {
+                continue;
+            }
+            names++;
+            String id = "hexhaki:" + key.substring(key.lastIndexOf('.') + 1);
+            AncientGun gun = AncientGun.of(id);
+            String name = gun == null ? (String) e.getValue() : gun.titled();
+            Rank own = RankTag.rank(id);
+            for (Rank rank : Rank.values()) {
+                String plate = RankTag.behind(name, rank);
+                Check.that(tags(name) <= 1 && tags(name) + (plate == null ? 0 : 1) <= 1, "one tag at most: " + name + " as " + rank);
+                Check.that(plate != null || tags(name) == 1, "and one it does get: " + name);
+                tagged += rank == own && plate != null ? 1 : 0;
+            }
+            Check.that(gun == null || own == null, "no rank beside the plate of its age: " + name);
+        }
+        Check.that(names > 250 && tagged > 60, "over every name there is: " + names + ", " + tagged + " with a plate behind them");
+        Check.that(RankTag.behind("Mythical Treasure Map", Rank.MYTHICAL) == null && RankTag.behind("Rarely Seen", Rank.RARE) != null && RankTag.behind("Anything", null) == null, "a rank in words counts as one");
+        String tip = source("client/RankTooltip.java");
+        Check.that(tip.contains("RankTag.behind(event.getToolTip().get(0).getString(), rank)") && !tip.contains("RankTag.of("), "asked wherever a plate is added");
+    }
+
+    /** The plates and the ranks in words in {@code name}. */
+    private static int tags(String name) {
+        int n = (int) name.chars().filter(c -> RankTag.is((char) c)).count();
+        for (String word : name.toLowerCase(java.util.Locale.ROOT).split(" ")) {
+            n += java.util.Arrays.stream(Rank.values()).anyMatch(r -> r.label.equalsIgnoreCase(word)) ? 1 : 0;
+        }
+        return n;
     }
 
     static void found() {
@@ -82,7 +141,7 @@ public final class AncientTests {
             }
             double all = got.values().stream().mapToInt(i -> i).sum() / (double) n;
             Check.that(got.size() == 3 && all > 0.015 && all < 0.06, "seldom, and any of the three: " + lair + " " + all);
-            Check.that(got.get(AncientGun.PLUTON) < got.get(AncientGun.GAON) * 0.7 && got.get(AncientGun.PLUTON) < got.get(AncientGun.FROST) * 0.7, "Pluton's Breath the rarest: " + got);
+            Check.that(got.values().stream().allMatch(i -> Math.abs(i * 3.0 / (all * n) - 1.0) < 0.05), "each as often as the others: " + got);
         }
     }
 
@@ -314,7 +373,7 @@ public final class AncientTests {
     /** Where they are found, how they are set and fired, that none is ever made, and that no shot of theirs changes a block. */
     static void wired() throws Exception {
         for (AncientGun g : AncientGun.values()) {
-            Check.that(RankTag.rank("hexhaki:" + g.item()) == g.rank, "tagged by its rank: " + g);
+            Check.that(RankTag.rank("hexhaki:" + g.item()) == null, "no rank of its own: " + g);
             Path res = Path.of("src/main/resources/assets/hexhaki");
             Check.that(Files.exists(res.resolve("textures/item/" + g.item() + ".png")) && Files.readString(res.resolve("models/item/" + g.item() + ".json")).contains(g.item()), "its picture: " + g);
             Check.that(Files.readString(res.resolve("lang/en_us.json")).contains("\"item.hexhaki." + g.item() + "\": \"" + g.label + "\""), "its name: " + g);

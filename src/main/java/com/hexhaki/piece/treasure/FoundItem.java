@@ -23,13 +23,19 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
- * One of the sea's few: found in a hoard, never made. Its name stands in its rank's colour, and the whole sea hears of it the first time it
- * is in somebody's pack.
+ * One of the sea's few: found in a hoard, never made. Its name stands in its rank's colour, and the whole sea hears of a legendary one or a
+ * greater the first time it is in somebody's pack.
  */
 public abstract class FoundItem extends Item {
     /** On a stack somebody has already been told of. */
     static final String TOLD = "found";
+    /** How rare it is, or null for one that has no rank among the five. */
     public final Rank rank;
+
+    /** Whether the whole sea hears of it: only of the legendary and the mythical, and of what stands outside the ranks. */
+    public boolean heard() {
+        return this.rank == null || this.rank.ordinal() >= Rank.LEGENDARY.ordinal();
+    }
 
     protected FoundItem(Rank rank) {
         super(new Item.Properties().m_41487_(1));
@@ -46,7 +52,7 @@ public abstract class FoundItem extends Item {
 
     @Override
     public Component m_7626_(ItemStack stack) {
-        return Component.m_237113_(this.rank.code).m_7220_(Component.m_237115_(this.m_5671_(stack)));
+        return Component.m_237113_(this.rank == null ? "" : this.rank.code).m_7220_(Component.m_237115_(this.m_5671_(stack)));
     }
 
     @Override
@@ -60,14 +66,14 @@ public abstract class FoundItem extends Item {
     public void m_6883_(ItemStack stack, Level level, Entity holder, int slot, boolean held) {
         if (!level.f_46443_ && holder instanceof ServerPlayer p && !(stack.m_41783_() != null && stack.m_41783_().m_128471_(TOLD))) {
             told(stack);
-            if (!p.m_150110_().f_35937_) {
+            if (!p.m_150110_().f_35937_ && this.heard()) {
                 FindsTold.found(p, this.kind(), this.label());
             }
         }
     }
 
     /** {@code stack}, which nobody is told of again. */
-    protected static ItemStack told(ItemStack stack) {
+    public static ItemStack told(ItemStack stack) {
         CompoundTag tag = stack.m_41783_() == null ? new CompoundTag() : stack.m_41783_();
         tag.m_128379_(TOLD, true);
         stack.m_41751_(tag);

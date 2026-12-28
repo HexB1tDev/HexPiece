@@ -304,6 +304,12 @@ public final class PieceItems {
     /** Calls a Buster Call down on an island, once (buster/GoldenDenDenItem): found, never made. */
     public static final RegistryObject<Item> GOLDEN_DEN_DEN = ITEMS.register(com.hexhaki.piece.buster.BusterRules.ITEM, com.hexhaki.piece.buster.GoldenDenDenItem::new);
 
+    /** The sea's four small finds (find/FindRules): found, never made. */
+    public static final RegistryObject<Item> SEASTONE_CUFFS = ITEMS.register(com.hexhaki.piece.find.FindRules.CUFFS, com.hexhaki.piece.find.SeastoneCuffsItem::new);
+    public static final RegistryObject<Item> IMPACT_DIAL = ITEMS.register(com.hexhaki.piece.find.FindRules.DIAL, com.hexhaki.piece.find.ImpactDialItem::new);
+    public static final RegistryObject<Item> VIVRE_CARD = ITEMS.register(com.hexhaki.piece.find.FindRules.CARD, com.hexhaki.piece.find.VivreCardItem::new);
+    public static final RegistryObject<Item> ETERNAL_POSE = ITEMS.register(com.hexhaki.piece.find.FindRules.POSE, com.hexhaki.piece.find.EternalPoseItem::new);
+
     static {
         for (com.hexhaki.piece.wild.WildKind kind : com.hexhaki.piece.wild.WildKind.values()) {
             WILD_EGGS.put(kind, ITEMS.register(kind.id + "_spawn_egg", () -> new net.minecraftforge.common.ForgeSpawnEggItem(
@@ -325,6 +331,9 @@ public final class PieceItems {
                 output.m_246342_(new ItemStack(cannon.get(), 1));
             }
             output.m_246342_(new ItemStack(GOLDEN_DEN_DEN.get(), 1));
+            for (RegistryObject<Item> find : java.util.List.of(SEASTONE_CUFFS, IMPACT_DIAL, VIVRE_CARD, ETERNAL_POSE)) {
+                output.m_246342_(new ItemStack(find.get(), 1));
+            }
             for (RegistryObject<Item> jewel : JEWELS.values()) {
                 output.m_246342_(new ItemStack(jewel.get(), 1));
             }

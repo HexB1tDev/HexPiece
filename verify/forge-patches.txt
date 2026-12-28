@@ -108,6 +108,9 @@ scanned net/minecraft/client/renderer/entity/layers/ItemInHandLayer none
 scanned net/minecraft/client/renderer/entity/layers/PlayerItemInHandLayer none
 scanned net/minecraft/client/renderer/entity/layers/RenderLayer none
 scanned net/minecraft/client/renderer/entity/player/PlayerRenderer 5e959c985e9020ab56253866d767f71d294fbb58731c6992581d8a77154c98ca
+scanned net/minecraft/client/renderer/item/ItemProperties 94db3232b642d98686bcb30436ec05bc53f034f03e9a2ce7e3d190e209c5d359
+added net/minecraft/client/renderer/item/ItemProperties register void register(Item,ResourceLocation,ItemPropertyFunction)
+added net/minecraft/client/renderer/item/ItemProperties registerGeneric ItemPropertyFunction registerGeneric(ResourceLocation,ItemPropertyFunction)
 scanned net/minecraft/client/renderer/texture/AbstractTexture f4378192e5f230616a879887b445b881f1531a9df4fc9f4597eed801150eae76
 added net/minecraft/client/renderer/texture/AbstractTexture restoreLastBlurMipmap void restoreLastBlurMipmap()
 added net/minecraft/client/renderer/texture/AbstractTexture setBlurMipmap void setBlurMipmap(boolean,boolean)

@@ -541,6 +541,12 @@ public final class HandMoves {
         {21, 0, 0, 0, 0, 0, 0}};
     static final double[][] NORO_FOLD = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.22, 0.08, -0.12, 6, -30, -18}, {8, -0.24, 0.04, -0.2, 0, 26, 8}, {11, -0.25, 0.03, -0.2, 0, 27, 8},
         {17, 0, 0, 0, 0, 0, 0}};
+    /** The sea's small finds (tools/find_anims.py): the dial held out to a blow, driven back by it, thrust out and kicked up; the cuffs clapped on. */
+    static final double[][] DIAL_RAISE = {{0, 0, 0, 0, 0, 0, 0}, {3, -0.17, 0.13, -0.2, 14, 9, 0}, {20, -0.16, 0.12, -0.19, 12, 9, 0}, {24, 0, 0, 0, 0, 0, 0}};
+    static final double[][] DIAL_TAKE = {{0, -0.17, 0.13, -0.2, 14, 9, 0}, {2, -0.02, 0.09, 0.1, 22, -4, -8}, {6, -0.05, 0.07, 0.06, 16, -2, -5}, {14, 0, 0, 0, 0, 0, 0}};
+    static final double[][] DIAL_BLAST = {{0, 0, 0, 0, 0, 0, 0}, {2, 0.1, 0.02, 0.1, -6, -12, -10}, {4, -0.2, 0.1, -0.42, 8, 13, 0}, {6, -0.15, 0.2, -0.28, 28, 9, 0},
+        {12, -0.13, 0.12, -0.24, 14, 8, 0}, {20, 0, 0, 0, 0, 0, 0}};
+    static final double[][] CUFFS_SNAP = {{0, 0, 0, 0, 0, 0, 0}, {2, 0.18, 0.08, -0.06, 2, -26, -10}, {4, -0.2, 0.05, -0.32, 2, 20, 10}, {7, -0.12, 0.05, -0.16, 4, 12, 6}, {14, 0, 0, 0, 0, 0, 0}};
     /**
      * The Kuku Kuku no Mi (tools/kuku_anims.py): a pan dipped and tossed; the flare swept from the left hip out to the right; the hand let down
      * while the other one eats; raised for the dome, brought down with it, and opened to the side as it blows off.
@@ -782,6 +788,10 @@ public final class HandMoves {
             case "horo_leave" -> new Move(HORO_LEAVE, 0);
             case "horo_home" -> new Move(HORO_HOME, 0);
             case "horo_network" -> new Move(HORO_NETWORK, 0);
+            case "find_dial_raise" -> new Move(DIAL_RAISE, 0);
+            case "find_dial_take" -> new Move(DIAL_TAKE, 0);
+            case "find_dial_blast" -> new Move(DIAL_BLAST, 0);
+            case "find_cuffs_snap" -> new Move(CUFFS_SNAP, 0);
             case "kuku_convert" -> new Move(KUKU_TOSS, 0);
             case "kuku_sweep" -> new Move(KUKU_SWEEP, 0);
             case "kuku_meal" -> new Move(KUKU_MEAL, 0);

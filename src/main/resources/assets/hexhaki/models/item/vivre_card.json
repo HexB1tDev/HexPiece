@@ -1,0 +1,248 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "hexhaki:item/vivre_card"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "hexhaki:made": 1,
+        "hexhaki:way": 0.0
+      },
+      "model": "hexhaki:item/vivre_card_00"
+    },
+    {
+      "predicate": {
+        "hexhaki:made": 1,
+        "hexhaki:way": 0.0625
+      },
+      "model": "hexhaki:item/vivre_card_01"
+    },
+    {
+      "predicate": {
+        "hexhaki:made": 1,
+        "hexhaki:way": 0.125
+      },
+      "model": "hexhaki:item/vivre_card_02"
+    },
+    {
+      "predicate": {
+        "hexhaki:made": 1,
+        "hexhaki:way": 0.1875
+      },
+      "model": "hexhaki:item/vivre_card_03"
+    },
+    {
+      "predicate": {
+        "hexhaki:made": 1,
+        "hexhaki:way": 0.25
+      },
+      "model": "hexhaki:item/vivre_card_04"
+    },
+    {
+      "predicate": {
+        "hexhaki:made": 1,
+        "hexhaki:way": 0.3125
+      },
+      "model": "hexhaki:item/vivre_card_05"
+    },
+    {
+      "predicate": {
+        "hexhaki:made": 1,
+        "hexhaki:way": 0.375
+      },
+      "model": "hexhaki:item/vivre_card_06"
+    },
+    {
+      "predicate": {
+        "hexhaki:made": 1,
+        "hexhaki:way": 0.4375
+      },
+      "model": "hexhaki:item/vivre_card_07"
+    },
+    {
+      "predicate": {
+        "hexhaki:made": 1,
+        "hexhaki:way": 0.5
+      },
+      "model": "hexhaki:item/vivre_card_08"
+    },
+    {
+      "predicate": {
+        "hexhaki:made": 1,
+        "hexhaki:way": 0.5625
+      },
+      "model": "hexhaki:item/vivre_card_09"
+    },
+    {
+      "predicate": {
+        "hexhaki:made": 1,
+        "hexhaki:way": 0.625
+      },
+      "model": "hexhaki:item/vivre_card_10"
+    },
+    {
+      "predicate": {
+        "hexhaki:made": 1,
+        "hexhaki:way": 0.6875
+      },
+      "model": "hexhaki:item/vivre_card_11"
+    },
+    {
+      "predicate": {
+        "hexhaki:made": 1,
+        "hexhaki:way": 0.75
+      },
+      "model": "hexhaki:item/vivre_card_12"
+    },
+    {
+      "predicate": {
+        "hexhaki:made": 1,
+        "hexhaki:way": 0.8125
+      },
+      "model": "hexhaki:item/vivre_card_13"
+    },
+    {
+      "predicate": {
+        "hexhaki:made": 1,
+        "hexhaki:way": 0.875
+      },
+      "model": "hexhaki:item/vivre_card_14"
+    },
+    {
+      "predicate": {
+        "hexhaki:made": 1,
+        "hexhaki:way": 0.9375
+      },
+      "model": "hexhaki:item/vivre_card_15"
+    },
+    {
+      "predicate": {
+        "hexhaki:made": 1,
+        "hexhaki:burns": 1,
+        "hexhaki:way": 0.0
+      },
+      "model": "hexhaki:item/vivre_card_burning_00"
+    },
+    {
+      "predicate": {
+        "hexhaki:made": 1,
+        "hexhaki:burns": 1,
+        "hexhaki:way": 0.0625
+      },
+      "model": "hexhaki:item/vivre_card_burning_01"
+    },
+    {
+      "predicate": {
+        "hexhaki:made": 1,
+        "hexhaki:burns": 1,
+        "hexhaki:way": 0.125
+      },
+      "model": "hexhaki:item/vivre_card_burning_02"
+    },
+    {
+      "predicate": {
+        "hexhaki:made": 1,
+        "hexhaki:burns": 1,
+        "hexhaki:way": 0.1875
+      },
+      "model": "hexhaki:item/vivre_card_burning_03"
+    },
+    {
+      "predicate": {
+        "hexhaki:made": 1,
+        "hexhaki:burns": 1,
+        "hexhaki:way": 0.25
+      },
+      "model": "hexhaki:item/vivre_card_burning_04"
+    },
+    {
+      "predicate": {
+        "hexhaki:made": 1,
+        "hexhaki:burns": 1,
+        "hexhaki:way": 0.3125
+      },
+      "model": "hexhaki:item/vivre_card_burning_05"
+    },
+    {
+      "predicate": {
+        "hexhaki:made": 1,
+        "hexhaki:burns": 1,
+        "hexhaki:way": 0.375
+      },
+      "model": "hexhaki:item/vivre_card_burning_06"
+    },
+    {
+      "predicate": {
+        "hexhaki:made": 1,
+        "hexhaki:burns": 1,
+        "hexhaki:way": 0.4375
+      },
+      "model": "hexhaki:item/vivre_card_burning_07"
+    },
+    {
+      "predicate": {
+        "hexhaki:made": 1,
+        "hexhaki:burns": 1,
+        "hexhaki:way": 0.5
+      },
+      "model": "hexhaki:item/vivre_card_burning_08"
+    },
+    {
+      "predicate": {
+        "hexhaki:made": 1,
+        "hexhaki:burns": 1,
+        "hexhaki:way": 0.5625
+      },
+      "model": "hexhaki:item/vivre_card_burning_09"
+    },
+    {
+      "predicate": {
+        "hexhaki:made": 1,
+        "hexhaki:burns": 1,
+        "hexhaki:way": 0.625
+      },
+      "model": "hexhaki:item/vivre_card_burning_10"
+    },
+    {
+      "predicate": {
+        "hexhaki:made": 1,
+        "hexhaki:burns": 1,
+        "hexhaki:way": 0.6875
+      },
+      "model": "hexhaki:item/vivre_card_burning_11"
+    },
+    {
+      "predicate": {
+        "hexhaki:made": 1,
+        "hexhaki:burns": 1,
+        "hexhaki:way": 0.75
+      },
+      "model": "hexhaki:item/vivre_card_burning_12"
+    },
+    {
+      "predicate": {
+        "hexhaki:made": 1,
+        "hexhaki:burns": 1,
+        "hexhaki:way": 0.8125
+      },
+      "model": "hexhaki:item/vivre_card_burning_13"
+    },
+    {
+      "predicate": {
+        "hexhaki:made": 1,
+        "hexhaki:burns": 1,
+        "hexhaki:way": 0.875
+      },
+      "model": "hexhaki:item/vivre_card_burning_14"
+    },
+    {
+      "predicate": {
+        "hexhaki:made": 1,
+        "hexhaki:burns": 1,
+        "hexhaki:way": 0.9375
+      },
+      "model": "hexhaki:item/vivre_card_burning_15"
+    }
+  ]
+}

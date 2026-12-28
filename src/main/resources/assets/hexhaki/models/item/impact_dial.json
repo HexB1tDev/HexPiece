@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "hexhaki:item/impact_dial"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "hexhaki:full": 1
+      },
+      "model": "hexhaki:item/impact_dial_full"
+    }
+  ]
+}

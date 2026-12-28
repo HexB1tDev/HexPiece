@@ -83,6 +83,21 @@ final class Payouts {
         saved.m_77762_();
     }
 
+    /** When {@code what} last paid {@code who} (0: never). */
+    static long at(ServerLevel any, UUID who, String what) {
+        return saved(any).paid.getOrDefault(who, Map.of()).getOrDefault(what, 0L);
+    }
+
+    /** {@code what} pays {@code who} now, and never twice at one time: when that is. */
+    static long mark(ServerLevel any, UUID who, String what) {
+        long last = at(any, who, what);
+        pay(any, who, what);
+        if (at(any, who, what) == last) {
+            saved(any).paid.get(who).put(what, last + 1L);
+        }
+        return at(any, who, what);
+    }
+
     /** {@code what} pays everyone again from now on (an operator's word); it is still known who has had it. */
     static void again(ServerLevel any, String what) {
         Saved saved = saved(any);

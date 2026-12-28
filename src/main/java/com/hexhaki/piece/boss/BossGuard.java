@@ -108,7 +108,7 @@ public final class BossGuard {
     /**
      * Whether an effect slows, blinds or stuns a body (a boss refuses it): slowness, weakness, blindness, nausea, slow falling,
      * invisibility (a body taken out of sight), the jump taken away (a hold's jump boost below zero), and the mod's own slows (gloom,
-     * broken bones). Damage over time (poison, wither) and every helpful effect still take.
+     * broken bones, seastone). Damage over time (poison, wither) and every helpful effect still take.
      */
     public static boolean stuns(MobEffect effect) {
         if (effect == null) {
@@ -118,7 +118,8 @@ public final class BossGuard {
             || effect == MobEffects.f_19591_ || effect == MobEffects.f_19609_ || effect == MobEffects.f_19603_) {
             return true;
         }
-        return is(com.hexhaki.piece.PieceEffects.GLOOM, effect) || is(com.hexhaki.piece.PieceEffects.BROKEN_BONES, effect);
+        return is(com.hexhaki.piece.PieceEffects.GLOOM, effect) || is(com.hexhaki.piece.PieceEffects.BROKEN_BONES, effect)
+            || is(com.hexhaki.piece.PieceEffects.SEASTONE, effect);
     }
 
     private static boolean is(net.minecraftforge.registries.RegistryObject<MobEffect> registered, MobEffect effect) {

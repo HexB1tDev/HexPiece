@@ -144,7 +144,7 @@ public final class JikiMoves {
 
     static boolean ok(ServerPlayer player) {
         return player.m_6084_() && !player.m_5833_() && !player.m_213877_() && !Powers.off(player) && FruitData.owns(player) && FruitData.fruit(player) == Fruit.JIKI
-            && !com.hexhaki.piece.FruitSea.under(player);
+            && !com.hexhaki.piece.FruitSea.taken(player);
     }
 
     static void send(ServerPlayer player, int kind, int id, Vec3 at, Vec3 way, double size, int life) {

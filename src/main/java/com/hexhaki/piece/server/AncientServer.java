@@ -209,11 +209,12 @@ public final class AncientServer {
         double len = end.m_82554_(from);
         Vec3 into = end.m_82549_(way.m_82490_(0.6)); // (it stops a hair short of what stops it)
         double wide = gun == AncientGun.GAON ? gun.wide(len * 0.5) : gun.near;
-        ShipStrikes.line(gunner, from, into, wide, gun.hull);
+        ShipStrikes.line(gunner, from, into, wide, gun.hull, gun.sea);
         if (gun.freeze > 0) {
             ShipStrikes.slow(gunner, from, into, wide, gun.freeze);
         }
-        if (gun.shove > 0.0) {
+        boolean last = beat == gun.beats() - 1; // (its weight comes down first, then all it has met is thrown)
+        if (gun.shove > 0.0 && last) {
             ShipStrikes.shove(gunner, from, into, wide, way, gun.shove);
         }
         AABB box = Hulls.round(from, into).m_82400_(gun.far + 1.0);
@@ -222,7 +223,7 @@ public final class AncientServer {
                 || gun == AncientGun.GAON && Hulls.clip(level, from, body.m_20191_().m_82399_(), gunner).m_82450_().m_82554_(from) + 2.0 < body.m_20191_().m_82399_().m_82554_(from)) {
                 continue;
             }
-            body(gun, gunner, body, way, beat);
+            body(gun, gunner, body, way, last);
         }
         if (len < gun.reach - 0.5 || gun == AncientGun.GAON) {
             ConquerorAura.mixed(gunner, end, gun == AncientGun.GAON ? 5.0 : 3.0, 8, -1.0); // outward from where it goes off
@@ -238,7 +239,7 @@ public final class AncientServer {
         return round.m_82390_(from) || round.m_82371_(from, from.m_82549_(way.m_82490_(len + 0.6))).isPresent();
     }
 
-    private static void body(AncientGun gun, ServerPlayer gunner, LivingEntity body, Vec3 way, int beat) {
+    private static void body(AncientGun gun, ServerPlayer gunner, LivingEntity body, Vec3 way, boolean last) {
         if (body instanceof LegendBoss boss) {
             for (int k = 0; k < gun.balls(); k++) {
                 boss.cannon(gunner); // by the beasts' own rule for a ship's guns
@@ -249,12 +250,12 @@ public final class AncientServer {
         if (body instanceof SeaBeast beast) {
             harm = Math.max(harm, (float) (beast.healthMost() * com.hexhaki.piece.boss.BossRules.BEAST_BALL * gun.balls()));
         }
-        if (gun.shove > 0.0) {
+        if (gun.shove > 0.0 && last) {
             PikaMoves.hit(gunner, body, harm, new Vec3(way.f_82479_ * 2.4 * gun.shove, 0.55, way.f_82481_ * 2.4 * gun.shove), true);
         } else {
             MaguMoves.hurt(gunner, body, harm);
         }
-        if (gun.freeze > 0 && beat == gun.beats() - 1) {
+        if (gun.freeze > 0 && last) {
             HieFreeze.freeze(gunner, body, gun.freeze / 2, false);
         }
     }

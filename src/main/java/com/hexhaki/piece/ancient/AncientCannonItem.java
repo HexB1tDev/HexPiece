@@ -23,7 +23,7 @@ public final class AncientCannonItem extends FoundItem {
     public final AncientGun gun;
 
     public AncientCannonItem(AncientGun gun) {
-        super(gun.rank);
+        super(null); // (it has no rank: the plate of its age is all that stands by its name)
         this.gun = gun;
     }
 
@@ -37,10 +37,10 @@ public final class AncientCannonItem extends FoundItem {
         return this.gun.titled();
     }
 
-    /** The plate of its age stands before its name. */
+    /** The plate of its age before its name, the three names in one colour. */
     @Override
     public Component m_7626_(ItemStack stack) {
-        return Chat.of(RankTag.ANCIENT + " ").m_7220_(super.m_7626_(stack));
+        return Chat.of(RankTag.ANCIENT + " ").m_7220_(Component.m_237115_(this.m_5671_(stack)).m_130938_(style -> style.m_178520_(AncientGun.NAME)));
     }
 
     @Override
@@ -52,8 +52,8 @@ public final class AncientCannonItem extends FoundItem {
     static List<String> lines(AncientGun gun) {
         String what = switch (gun) {
             case PLUTON -> "\u00a77A beam that follows the gun and burns through all in its way";
-            case GAON -> "\u00a77One wave of crushing gravity that throws whole ships back";
-            case FROST -> "\u00a77A beam of cold that holds a ship where she lies";
+            case GAON -> "\u00a77A short, wide wave of crushing gravity that throws whole ships back";
+            case FROST -> "\u00a77A beam of cold that holds a ship where she lies for \u00a7f" + gun.freeze / 20 + "\u00a77 seconds";
         };
         return List.of(what, "\u00a77Reaches \u00a7f" + (int) gun.reach + "\u00a77 blocks, ready again after \u00a7f" + Math.round(gun.recharge / 20.0) + "\u00a77 seconds",
             "\u00a78Use it on a gun of your ship to set it in; it needs no cannonballs.", "\u00a78Sneak and use the gun with empty hands to take it off.",

@@ -416,6 +416,7 @@ m_173290_ (Lfke$e;)Lfkf$b$a;
 m_173292_ (Lfke$m;)Lfkf$b$a;
 m_173410_ ()Lfuv;
 m_174023_ (Lfec;)Lfee;
+m_174570_ (Lcfu;Lacq;Lfua;)V
 m_175515_ (Lacp;)Lhr;
 m_178520_ (I)Lts;
 m_179683_ ()Z
@@ -434,6 +435,7 @@ m_19078_ (Z)Lbdx;
 m_19090_ (Ljava/lang/Object;)Lbdy;
 m_19092_ (Ljava/lang/Object;Z)Lbdy;
 m_19096_ (Ljava/lang/Object;)Lbdy;
+m_19098_ (Ljava/lang/Object;)Lbdy;
 m_19100_ (Ljava/lang/Object;)Lbdy;
 m_19164_ (Lbds;)V
 m_193772_ ()I

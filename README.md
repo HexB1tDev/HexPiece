@@ -594,14 +594,21 @@ Ships are never sold: they are built. Each part is made at a crafting table, and
   own; a turret has no room for it. It takes no cannonballs: it gathers its strength, lets go all at once from the glass in its mouth and is spent until it has
   recharged, which a ring of light round its barrel shows. A ship carries one of each. Sneak and use the gun with empty hands to take it off again. A cannon is never
   lost with a ship: it goes back to its owner. None of them harms a block.
-  - **Nature's Might** (mythical): a green beam 96 blocks long that follows the gun for two seconds, ready again after 60.
-  - **Gravitic Cannon** (legendary): a wave of crushing gravity, 56 blocks long, that throws back ships and all it meets, ready again after 35 seconds.
-  - **Ice Blaster** (legendary): a beam of cold, 72 blocks long, that holds a ship for eight seconds and freezes who stands in it, ready again after 45.
+  - **None of the three is the better one.** Each is ready again after 45 seconds, takes equally much off a wild ship or a beast, and is found equally often.
+  - **Nature's Might**: a green beam 80 blocks long that follows the gun for two seconds and does the most harm to a hull.
+  - **Gravitic Cannon**: a wave of crushing gravity, 60 blocks long and very wide, that throws back ships and all it meets.
+  - **Ice Blaster**: a beam of cold, 80 blocks long, that holds a ship for eight seconds and freezes who stands in it.
   - They lie, seldom, in the hoards of the vaults, with the Kraken and Pyrrhax, the warlords and the treasure fleet. Everyone on the server hears who found one.
 - **The Golden Den Den Mushi** (mythical) calls a **Buster Call** down on the island its holder stands on, once. Its button is held down, the siren sounds for fifteen
   seconds, and then two Marine warships off the shore, four Marines in each, shell the whole island for thirty: whoever is on it, the caller too, the townspeople, who run screaming for a roof from the first siren to the last shell, and any
   ship that lies there while its owner is on the server. A roof keeps the shells off, and sinking a ship halves them. No building comes to harm, nor do children, farm
   animals, the warlords, the beasts, or anyone's partner, family and crew. It is found where the ancient cannons are, and more seldom.
+- **Four small finds** lie in the great hoards and, seldom, in the better chests of the sea. None can be crafted.
+  - **Seastone Cuffs** (legendary): used on a foe, they put a fruit to sleep for seven seconds, and a pirate or a Marine cannot strike while bound. Nobody is bound twice within a minute, and
+    no boss at all.
+  - **Impact Dial** (legendary): held up just before a blow from in front, it swallows it whole; used again, it gives back up to 15 hearts of it as a blast that breaks no block.
+  - **Vivre Card** (rare): a sheet that becomes its owner's and tears into four pieces. Each points to its owner and burns while they are badly hurt.
+  - **Eternal Pose** (rare): used on an island, it points there for good, and a ship steering for that island catches the trade wind twice as fast.
 
 ### 7. Friends, enemies and crews
 

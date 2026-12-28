@@ -112,8 +112,9 @@ public final class PieceNetwork {
      * 126 (2.0.5): setting sail names no side (C2SCreate: only who one is).
      * 127 (2.0.7): the old world's finds on the chart (S2CFinds 122), the player's own marks (S2CMarks 123, C2SMark 124).
      * 128 (2.0.8): what is written in the vaults (S2CVault 125).
-     * 130 (2.2.0): a Buster Call's shells (S2CBuster 126). */
-    private static final String PROTOCOL = "130";
+     * 130 (2.2.0): a Buster Call's shells (S2CBuster 126).
+     * 131 (2.2.1): the sea's small finds (S2CFind 127). */
+    private static final String PROTOCOL = "131";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;
@@ -294,6 +295,8 @@ public final class PieceNetwork {
         CHANNEL.registerMessage(125, S2CVault.class, S2CVault::encode, S2CVault::decode, S2CVault::handle);
         // a Buster Call's shells (server/BusterServer, client/buster/BusterFx)
         CHANNEL.registerMessage(126, S2CBuster.class, S2CBuster::encode, S2CBuster::decode, S2CBuster::handle);
+        // the Seastone Cuffs and the Impact Dial (server/FindsServer, client/find/FindFx)
+        CHANNEL.registerMessage(127, S2CFind.class, S2CFind::encode, S2CFind::decode, S2CFind::handle);
     }
 
     /**

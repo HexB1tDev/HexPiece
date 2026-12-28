@@ -171,6 +171,9 @@ public final class PikaMoves {
      * only fully under water ({@link com.hexhaki.piece.FruitSea}), never while wading or swimming on top.
      */
     public static boolean inWater(net.minecraft.world.entity.player.Player player) {
+        if (com.hexhaki.piece.FruitSea.bound(player)) {
+            return true; // the sea's own stone on the wrists: a body of light too
+        }
         State s = STATES.get(player.m_20148_());
         if (s != null && player instanceof ServerPlayer server && moving(s, now(server))) {
             return false;

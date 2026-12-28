@@ -4453,7 +4453,7 @@ public final class FleetTests {
         Check.that(!java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/ConquerorRelease.java"))
             .contains("ShipStrikes."), "sea combat: the Conqueror's release no longer strikes ships (5.5.3)");
         String strikes = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/ShipStrikes.java"));
-        Check.that(strikes.contains("ship.owner == null ? ShipBlows.onSea(this.damage, haki)")
+        Check.that(strikes.contains("ship.owner == null ? Float.isNaN(this.sea) ? ShipBlows.onSea(this.damage, haki) : ShipBlows.offSea(this.sea, haki)")
             && strikes.contains("ShipBlows.onPlayers(this.damage, haki, ship.maxHealth)") && strikes.contains("ship.damage(counted, this.user, false)") && !strikes.contains("FleetSounds"),
             "sea combat: a blow on a hull is quiet (THE SOUND RULE: the move's own sound is the moment's one)");
         // the sea's own ships by a blow's own strength: an end-game one sinks a brig, two the Wyrm, three the Breakwater

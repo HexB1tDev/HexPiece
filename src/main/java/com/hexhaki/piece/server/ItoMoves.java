@@ -1742,7 +1742,7 @@ public final class ItoMoves {
      */
     static void sky(ServerPlayer player, State s) {
         long now = now(player);
-        if (s.skyUntil >= 0 || now < s.skyNext || player.m_20096_() || player.m_150110_().f_35935_ || com.hexhaki.piece.FruitSea.under(player)
+        if (s.skyUntil >= 0 || now < s.skyNext || player.m_20096_() || player.m_150110_().f_35935_ || com.hexhaki.piece.FruitSea.taken(player)
             || player.m_20159_()) {
             return;
         }
@@ -1766,7 +1766,7 @@ public final class ItoMoves {
         }
         player.f_19789_ = 0.0F;
         s.skyGrounded = player.m_20096_() ? s.skyGrounded + 1 : 0;
-        if (s.skyGrounded >= SKY_GROUNDED || player.m_20159_() || !player.m_6084_() || com.hexhaki.piece.FruitSea.under(player)) {
+        if (s.skyGrounded >= SKY_GROUNDED || player.m_20159_() || !player.m_6084_() || com.hexhaki.piece.FruitSea.taken(player)) {
             skyEnd(player, s);
         }
     }

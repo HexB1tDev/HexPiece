@@ -107,15 +107,19 @@ public final class ChatPreview {
         return x;
     }
 
-    /** An ancient cannon's name as its item shows it, the plate of its age before it and its rank's behind. */
+    /** An ancient cannon's name as its item shows it: the plate of its age before it, and no other. */
     private static String named(AncientGun gun) {
-        return RankTag.ANCIENT + " " + gun.rank.code + gun.label + "  " + RankTag.of(gun.rank);
+        return RankTag.ANCIENT + " " + Markup.colour(AncientGun.NAME) + gun.label;
+    }
+
+    static void load(String letters) throws java.io.IOException {
+        ascii = ImageIO.read(new File(letters));
+        symbols = ImageIO.read(new File("src/main/resources/assets/hexhaki/textures/font/glyphs.png"));
+        tags = ImageIO.read(new File("src/main/resources/assets/hexhaki/textures/font/tags.png"));
     }
 
     public static void main(String[] args) throws Exception {
-        ascii = ImageIO.read(new File(args[1]));
-        symbols = ImageIO.read(new File("src/main/resources/assets/hexhaki/textures/font/glyphs.png"));
-        tags = ImageIO.read(new File("src/main/resources/assets/hexhaki/textures/font/tags.png"));
+        load(args[1]);
         int scale = args.length > 2 ? Integer.parseInt(args[2]) : 3;
         String said = "\u00a77: \u00a7f";
         String[] lines = {

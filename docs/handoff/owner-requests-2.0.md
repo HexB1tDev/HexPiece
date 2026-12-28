@@ -138,7 +138,9 @@ Turned down: Poneglyphs and Laugh Tale ("it's not confirmed in the show how it e
    (jewel_*, names and kinds in its catalog.csv, no prices in it: they are priced with 19) for 22. The 64 pieces, the prices of 19 and the tags on items and by players' names
    (20) are in 2.1.8; the pieces to wear and the named treasures are still open.
    Of 21, the ancient cannons are in 2.1.9 (ancient/, server/AncientServer, client/ancient/AncientFx); the Buster Call is in 2.2.0 (buster/, server/BusterServer, client/buster/BusterFx,
-   `tools/dev/buster.sh` draws it); the Seastone Cuffs, the Impact Dial, the Vivre Card and the Eternal Pose are still open (treasure/FoundItem is what they share).
+   `tools/dev/buster.sh` draws it); the Seastone Cuffs, the Impact Dial, the Vivre Card and the Eternal Pose are in 2.2.1 (find/, server/FindsServer, server/Seastone, client/find; icons and models: tools/find_icons.py,
+   clips: tools/find_anims.py, pictures: `tools/dev/moves.sh FindShots cuffs|bound|dial|own`; tests: FindTests). One tag to an item and three equal cannons: 2.2.1 (chat/RankTag.behind, ancient/AncientGun;
+   AncientTests.oneTag and .equal; `tools/dev/names.sh`).
 24. The pack input/hexes/Hexes-64x64-H.zip (2026-12-28): new pictures for the Hexes and the coin in the texts (in since 2.1.8).
 25. The pack HexPiece-Cannons.zip (2026-12-28): the models of the three ancient cannons (its game files in assets/hexpiece/geo/cannons and textures/entity/cannons; the pack itself is not kept here; in since 2.1.9: the Tide Regent is Nature's Might, the Ember Maw the Gravitic Cannon, the
     Frost Lance the Ice Blaster: names given 2026-12-28, each with the plate ANCIENT before it, in since 2.2.0; the item ids stay ancient_pluton, ancient_gaon and ancient_frost). "make sure the beams come from the barrel of the cannons, always".
@@ -146,4 +148,6 @@ Turned down: Poneglyphs and Laugh Tale ("it's not confirmed in the show how it e
 27. "NPCS should 100% panic if a buster call is called on their village" (in since 2.2.0: server/BusterServer.alarm, server/Fear.dooms, mind/Fright.doom, npc/SeaFighter.doom; men run with their
     arms down, by 13 of owner-requests-1.8.md).
 28. "they're all equal [...] and only 1 tag in items, MAX" (2026-12-28, picture: one-tag.jpg): an ancient cannon has the plate ANCIENT and no other, and no rank stands between the three: the same
-    colour, the same chance to be found, worth the same. Open: the first job of 2.2.1 (next-ai-2.2.0.md, 1).
+    colour, the same chance to be found, worth the same (in since 2.2.1: ancient/AncientGun, chat/RankTag, tests AncientTests).
+29. "the run/dash toward the enemy looks like shit", "the body is too stiff, lacks animation, lacks emotion lacks , power" (2026-12-28, on two Kingbreakers meeting): a real charge, in 2.2.2, before
+    the jewelry one can wear.

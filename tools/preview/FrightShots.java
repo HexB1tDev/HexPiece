@@ -30,7 +30,7 @@ import javax.imageio.ImageIO;
 /**
  * A street in which somebody is cut down, and a lone Marine who meets one far too strong (mind/Fright, mind/Nerve played as server/Fear and
  * npc/Wits carry them out), somebody held up in the street and the player's own family laughing at it (mind/Holdup, as server/HoldupServer
- * carries it out): {@code FrightShots street|marine|holdup|own OUT/ WxH FROM-TO:STEP ...}, a frame every STEP ticks.
+ * carries it out), a whole street at the siren of a Buster Call: {@code FrightShots street|marine|holdup|own|buster OUT/ WxH FROM-TO:STEP ...}, a frame every STEP ticks.
  */
 public final class FrightShots {
     /** Somebody on the street: where they are, which way they face, what they are at. */
@@ -116,7 +116,7 @@ public final class FrightShots {
         }
         boolean street = args[0].equals("street");
         String scene = args[0];
-        List<Actor> all = street ? street() : scene.equals("holdup") ? holdup() : scene.equals("own") ? own() : marines();
+        List<Actor> all = street ? street() : scene.equals("holdup") ? holdup() : scene.equals("own") ? own() : scene.equals("buster") ? buster() : marines();
         new File(args[1]).mkdirs();
         ExecutorService pool = Executors.newFixedThreadPool(3);
         List<Future<BufferedImage>> frames = new ArrayList<>();
@@ -128,6 +128,8 @@ public final class FrightShots {
                 holdupTick(all, now);
             } else if (scene.equals("own")) {
                 ownTick(all, now);
+            } else if (scene.equals("buster")) {
+                busterTick(all, now);
             } else {
                 marineTick(all, now);
             }
@@ -196,6 +198,73 @@ public final class FrightShots {
             all.add(a);
         }
         return all;
+    }
+
+    /** A street about its day: women, men, children, and a Marine and a pirate who have nowhere to go. */
+    private static List<Actor> buster() {
+        List<Actor> all = new ArrayList<>();
+        Object[][] who = {{"civilian_45", SeaTalk.Temper.CHATTY, -1.7, 1.4, -90.0, -3.5, true}, {"civilian_8", SeaTalk.Temper.KIND, -0.4, 1.5, 90.0, -3.5, false},
+            {"civilian_40", SeaTalk.Temper.TIMID, 4.6, 0.7, 60.0, 4.5, true}, {"civilian_12", SeaTalk.Temper.GRUFF, 6.6, 2.4, 100.0, 4.5, false},
+            {"child_4", SeaTalk.Temper.CHEERFUL, 1.7, 2.7, -60.0, 4.5, true}, {"child_7", SeaTalk.Temper.SHY, 2.6, 3.4, 120.0, 4.5, true},
+            {"civilian_36", SeaTalk.Temper.SHREWD, -5.6, 2.8, -70.0, -3.5, true}, {"marine_1", SeaTalk.Temper.EASY, 9.0, 1.0, 90.0, 0.0, false},
+            {"pirate_3", SeaTalk.Temper.ROWDY, -8.0, 1.0, -90.0, 0.0, false}};
+        for (Object[] one : who) {
+            Actor a = new Actor((String) one[0], (Double) one[2], (Double) one[3], (Double) one[4]);
+            a.temper = (SeaTalk.Temper) one[1];
+            a.fright = new Fright(Nature.of(a.temper), a.look.hashCode());
+            a.door = (Double) one[5];
+            a.flails = (Boolean) one[6];
+            all.add(a);
+        }
+        return all;
+    }
+
+    /** The siren goes at 14; each understands it a moment later, as server/BusterServer has them do, and runs until it is over. */
+    private static void busterTick(List<Actor> all, int now) {
+        for (int i = 0; i < all.size(); i++) {
+            Actor a = all.get(i);
+            a.amount *= 0.7;
+            boolean fighter = a.door == 0.0;
+            if (now < 14 + i * 5 % 24) {
+                continue;
+            }
+            if (fighter) {
+                double turn = now / 22 % 2 == 0 ? 1.0 : -1.0;
+                a.go(a.x + turn * 6.0 * (i % 2 == 0 ? 1.0 : -1.0), 1.0 + 1.3 * Math.sin(now / 9.0 + i), 0.27, true);
+                continue;
+            }
+            a.fright.doom(900, now);
+            if (a.keep == null) {
+                List<double[]> taken = new ArrayList<>();
+                for (Actor other : all) {
+                    if (other.keep != null) {
+                        taken.add(other.keep);
+                    }
+                }
+                int dx = (int) Math.floor(a.door);
+                double left = a.door < 0 ? -6.0 : 2.0;
+                double right = a.door < 0 ? -1.0 : 7.0;
+                int[] at = Room.pick(new int[] {dx, 0, -5}, new int[] {dx, 0, -3}, (x, y, z) -> y == 0 && z >= -7 && z <= -4 && x >= left && x < right, taken, a.look.hashCode());
+                a.keep = new double[] {at[0] + 0.5, 0, at[2] + 0.5};
+            }
+            boolean home = a.z < WALL - 0.2 && Math.hypot(a.x - a.keep[0], a.z - a.keep[2]) < 0.5;
+            Stage stage = now % 5 == 0 ? a.fright.step(new Fright.In(now, Fright.GONE, false, false, false, home ? Place.THERE : Place.WAY)) : a.fright.stage();
+            switch (stage) {
+                case START -> {
+                    a.act(Gesture.GASP, now);
+                    a.face(2.0, 30.0, 30.0);
+                }
+                case RUN -> {
+                    a.act(a.flails ? Gesture.PANIC : Gesture.NONE, now);
+                    in(a, a.keep[0], a.keep[2], 0.27);
+                }
+                default -> {
+                    if (in(a, a.keep[0], a.keep[2], 0.1)) {
+                        a.act(Gesture.HUDDLE, now);
+                    }
+                }
+            }
+        }
     }
 
     /** Whoever stands at each door, and until when. */
@@ -530,10 +599,12 @@ public final class FrightShots {
 
     private static BufferedImage frame(List<People.Body> bodies, int w, int h, String scene, List<double[]> stones, java.util.Map<Integer, Double> guns)
         throws Exception {
-        boolean street = scene.equals("street");
+        boolean street = scene.equals("street") || scene.equals("buster");
         People.Canvas to = new People.Canvas(w, h, 2);
         to.sky(0x7FB8E6, 0xD6ECF5);
-        if (street) {
+        if (scene.equals("buster")) {
+            to.aim(new double[] {0.6, 8.6, 9.6}, new double[] {0.6, 0.2, -1.2}, 47);
+        } else if (street) {
             to.aim(new double[] {0.6, 8.2, 5.6}, new double[] {0.6, 0.0, -2.3}, 44);
         } else if (scene.equals("holdup")) {
             to.aim(new double[] {5.0, 4.3, 9.6}, new double[] {1.7, 0.7, 0.6}, 47);

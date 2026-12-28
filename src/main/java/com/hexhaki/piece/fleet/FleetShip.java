@@ -1806,6 +1806,8 @@ public final class FleetShip extends Entity implements GeoAnimatable {
 
     /** Whether the trade wind blows where she is, as she last looked (fleet/TradeWind; once a second). Never saved. */
     private boolean windBlows;
+    /** How many times as fast it rises, as she last looked: an Eternal Pose at her helm, and she steers for its island. */
+    private double windRises = 1.0;
 
     /** The trade wind in a player's ship's sails this tick: she looks about her once a second under full sail, and it rises or dies. */
     private void wind(ServerLevel level) {
@@ -1814,8 +1816,9 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             this.windBlows = false;
         } else if ((this.age + this.m_19879_()) % TradeWind.EVERY == 0) {
             this.windBlows = this.blows(level);
+            this.windRises = this.windBlows ? com.hexhaki.piece.server.FindsServer.wind(this, this.frame.x, this.frame.z, Math.toDegrees(this.frame.yaw)) : 1.0;
         }
-        this.motion.wind = TradeWind.step(this.motion.wind, this.windBlows, this.motion.sails, this.motion.rudder);
+        this.motion.wind = TradeWind.step(this.motion.wind, this.windBlows, this.motion.sails, this.motion.rudder, this.windRises);
     }
 
     /** Whether it blows here: the overworld's open sea, no fight and no danger near, and nothing in her way. */

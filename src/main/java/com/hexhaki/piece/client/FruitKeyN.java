@@ -130,7 +130,7 @@ public final class FruitKeyN {
         clock++;
         if (twice && minecraft.f_91080_ == null && PieceHooks.fruitKeysActive()
             && FruitClient.fruit(minecraft.f_91074_.m_19879_()) == com.hexhaki.fruit.Fruit.ITO && !minecraft.f_91074_.m_20096_()
-            && !minecraft.f_91074_.m_150110_().f_35935_ && !com.hexhaki.piece.FruitSea.under(minecraft.f_91074_) && !minecraft.f_91074_.m_20159_()
+            && !minecraft.f_91074_.m_150110_().f_35935_ && !com.hexhaki.piece.FruitSea.taken(minecraft.f_91074_) && !minecraft.f_91074_.m_20159_()
             && !com.hexhaki.piece.client.ito.SkyRoad.active(minecraft.f_91074_.m_19879_())) {
             FruitKeys.send(0, ABILITY_SKY, FruitKeys.flags(minecraft));
             com.hexhaki.piece.client.ito.SkyRoad.startLocal(minecraft.f_91074_);

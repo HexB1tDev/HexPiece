@@ -220,8 +220,9 @@ public final class JikiTests {
         }
         Check.that(jikiMoves.contains("FlightBack.giveBack(player, s.own, s.speed)") && jikiMoves.contains("PlayerLoggedInEvent")
             && jikiMoves.contains("PlayerLoggedOutEvent") && jikiMoves.contains("if (s.level != player.m_9236_()) {\n            end(player);")
-            && jikiMoves.contains("!com.hexhaki.piece.FruitSea.under(player)"),
-            "flight given back on landing, power loss, logout, a new dimension and under the sea");
+            && jikiMoves.contains("!com.hexhaki.piece.FruitSea.taken(player)")
+            && Files.readString(Path.of("src/main/java/com/hexhaki/piece/FruitSea.java")).contains("return under(body) || bound(body);"),
+            "flight given back on landing, power loss, logout, a new dimension, under the sea and in Seastone Cuffs");
     }
 
     /** The pack's timings, ranges and cooldowns. */

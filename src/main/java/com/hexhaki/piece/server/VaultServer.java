@@ -1196,6 +1196,11 @@ public final class VaultServer {
             give(p, new ItemStack(PieceItems.JEWELS.get(jewel).get(), 1));
             jewels.append(", ").append(jewel.label);
         }
+        for (String find : com.hexhaki.piece.find.FindRules.found(com.hexhaki.piece.ancient.AncientGun.Lair.VAULT, level.m_213780_()::m_188503_)) {
+            ItemStack one = new ItemStack(net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(net.minecraft.resources.ResourceLocation.m_214293_("hexhaki", find)), 1);
+            jewels.append(", ").append(one.m_41786_().getString());
+            give(p, one);
+        }
         com.hexhaki.piece.ancient.AncientGun cannon = com.hexhaki.piece.ancient.AncientGun.found(com.hexhaki.piece.ancient.AncientGun.Lair.VAULT, level.m_213780_()::m_188503_);
         if (cannon != null) {
             give(p, new ItemStack(PieceItems.ANCIENTS.get(cannon).get(), 1));

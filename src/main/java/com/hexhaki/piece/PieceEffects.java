@@ -37,6 +37,9 @@ public final class PieceEffects {
     /** 6.9.9: Rage, what the death of one of a player's family leaves in them (server/Rage). */
     public static final RegistryObject<MobEffect> RAGE = EFFECTS.register("rage", com.hexhaki.piece.server.Rage::new);
 
+    /** Bound with the Seastone Cuffs: a fruit asleep (server/Seastone, server/FindsServer). */
+    public static final RegistryObject<MobEffect> SEASTONE = EFFECTS.register("seastone", com.hexhaki.piece.server.Seastone::new);
+
     private PieceEffects() {
     }
 

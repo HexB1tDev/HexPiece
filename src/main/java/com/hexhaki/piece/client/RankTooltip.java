@@ -35,9 +35,9 @@ public final class RankTooltip {
     private RankTooltip() {
     }
 
-    /** {@code rank}'s tag as a component, in its own colours whatever it stands in. */
-    public static Component tag(Rank rank) {
-        return Component.m_237113_(RankTag.of(rank)).m_6270_(Style.f_131099_.m_131150_(FONT).m_178520_(0xFFFFFF).m_131136_(false).m_131155_(false));
+    /** {@code plate} as a component, in its own colours whatever it stands in. */
+    private static Component tag(String plate) {
+        return Component.m_237113_(plate).m_6270_(Style.f_131099_.m_131150_(FONT).m_178520_(0xFFFFFF).m_131136_(false).m_131155_(false));
     }
 
     /** How rare {@code stack} is, or null. */
@@ -62,8 +62,9 @@ public final class RankTooltip {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void named(ItemTooltipEvent event) {
         Rank rank = event.getToolTip().isEmpty() ? null : rank(event.getItemStack());
-        if (rank != null) {
-            event.getToolTip().set(0, Component.m_237113_("").m_7220_(event.getToolTip().get(0)).m_7220_(Component.m_237113_("  ")).m_7220_(tag(rank)));
+        String plate = rank == null ? null : RankTag.behind(event.getToolTip().get(0).getString(), rank);
+        if (plate != null) {
+            event.getToolTip().set(0, Component.m_237113_("").m_7220_(event.getToolTip().get(0)).m_7220_(Component.m_237113_("  ")).m_7220_(tag(plate)));
         }
     }
 }
