@@ -1,35 +1,22 @@
-# HexPiece 2.3.3
+# HexPiece 2.3.3 Experimental: The Vault Seals Itself
 
-Fixes for the bugs you found in 2.3.2. Nothing here has been tested in game yet. The build's checks and tests pass, and the Ryou
-hands were rendered and checked.
+An emptied vault starts over: other trials, a living guardian, new things in its chests and a shut door.
 
-## Ryou's hands
-- **A black hand with a coloured outline.** Each hand used to show as a solid box, black or in your colour. The outline was a
-  shell drawn bigger than the hand, which only works where the game culls back faces, and on your setup it doesn't. Now the hand
-  is coated black and a bright band in your Ryou colour runs along every edge of it, the inner side too, fading up the wrist. It
-  reads the same whether your setup culls back faces or not.
+## A vault starts over
+- Once everyone inside has had their share, and five minutes after the guardian fell at the latest, the vault gives **a minute's warning**. Then it seals itself.
+- **Everyone inside is set down safely before the door**: players, their crews and families, their beasts, and whatever was dropped.
+- **The trials are dealt anew**: which three of the five there are, their order and their solutions.
+- **The guardian stands again.**
+- **The chests are emptied**, whatever had been left in them. The next share of them is drawn anew.
+- **The door takes no relic from a player whose share is still resting**, and says how long that will be. Anybody else can open the vault meanwhile.
+- Whoever was away as it shut does not lose their share: it is handed to them when they come back.
 
-## Conqueror's Haki
-- **The particles are your Ryou colour.** The release, the charge, the tap and the last stand used the original red. Each particle
-  now takes your Ryou colour and keeps its own brightness: dark embers stay dark, white sparks stay white. With no Ryou colour set,
-  they stay red.
-- **Tapping G uses the new lightning.** The tap release drew the old flat lightning. It now uses the same 3D lightning as the full
-  release. So do King's Grip, Thragg's moves and the armament ground storm, which drew theirs the same old way.
+## The light goes out
+Once the last trial is over, the shaft of light in the middle and the rays of the crystals go out. The last eye opens in the dark. After the guardian has fallen the light stands in the hall again, as the way out.
 
-## Swordsman
-- **No katana, normal punches.** A Swordsman with no katana in the inventory now punches and uses items as normal. The sword's own
-  M1s are only for when you carry one.
-- **First person is the game's own.** The left arm no longer shows, and the right hand is the game's own, attached, holding the
-  katana when it's in your hand. The swing shows on every cut.
-- **The Haki slash cuts a narrow trench that heals.** The trench is at most 2 blocks wide, nothing drops, and every block grows
-  back 15 to 25 seconds later. Chests, furnaces and other blocks that hold items are left alone, as are claimed and protected
-  blocks, and paintings and item frames keep their walls.
+## The guardians
+- **Their two great blows were made anew.** The slam and the sweep are broad blows of one arm, the other held out before them. No arm goes through the head or the chest any more, in any move.
+- They wear a **war skirt** of plates all round, in the colours of their vault.
+- The guardian of the deep carries its anchor turned, so that the flukes stay clear of its shoulder and its head.
 
-## Not fixed yet (more detail needed)
-- **Your skin.** Nothing in HexPiece changes a player's skin. The one hook in the original mod that touches it only works during
-  Gear. The skin in your screenshots looks like one of Minecraft's default skins, which is what the game shows when your own skin
-  can't be fetched.
-- **The white screen with Fishman Karate.** I haven't found it yet.
-
-## Unchanged
-The network protocol is the same as 2.2.1.
+HexPiece 2.3.3 is needed on the server and on every player's side.

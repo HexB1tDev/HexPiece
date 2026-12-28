@@ -131,6 +131,29 @@ public final class RuinChests {
         }
     }
 
+    /** What anybody has left in the chests and barrels of {@code chunk} below {@code y} is gone: each player's next share is drawn anew, after the same rest. */
+    static void wiped(net.minecraft.world.level.chunk.LevelChunk chunk, int y) {
+        if (chunk == null) {
+            return;
+        }
+        for (Map.Entry<BlockPos, BlockEntity> one : List.copyOf(chunk.m_62954_().entrySet())) {
+            BlockEntity store = one.getValue();
+            if (one.getKey().m_123342_() >= y || !everyones(store)) {
+                continue;
+            }
+            CompoundTag mark = store.getPersistentData().m_128469_(MARK);
+            for (String who : List.copyOf(mark.m_128431_())) {
+                if (who.length() == 36) { // a player's own
+                    CompoundTag mine = mark.m_128469_(who);
+                    mine.m_128473_("Items");
+                    mark.m_128365_(who, mine);
+                }
+            }
+            store.getPersistentData().m_128365_(MARK, mark);
+            store.m_6596_();
+        }
+    }
+
     /** Whether {@code store} is one of a find's that everybody has something of their own in. */
     static boolean everyones(BlockEntity store) {
         return store.getPersistentData().m_128441_(MARK);

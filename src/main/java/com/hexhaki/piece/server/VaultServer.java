@@ -33,6 +33,7 @@ import com.hexhaki.piece.vault.Held;
 import com.hexhaki.piece.vault.Hints;
 import com.hexhaki.piece.vault.Nook;
 import com.hexhaki.piece.vault.Relic;
+import com.hexhaki.piece.vault.Renewal;
 import com.hexhaki.piece.vault.RelicItem;
 import com.hexhaki.piece.vault.Scene;
 import com.hexhaki.piece.vault.Show;
@@ -70,6 +71,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
@@ -128,6 +130,10 @@ public final class VaultServer {
         int hints;
         int hinted = -1;
         final Held held = new Held();
+        /** When its lights go out, the last trial over; when it seals itself again (0: not told yet), and what is put back then. */
+        long dims;
+        long closes;
+        CompletableFuture<List<Scene.Block>> mends;
         /** Its puzzles are being done by an operator's word (/hp op solve), one after another. */
         boolean solving;
 
@@ -285,7 +291,7 @@ public final class VaultServer {
 
     /** Nobody has got any further in the trial that is on for a while: somebody who came along has something to say of it. */
     private static void hint(ServerLevel level, Vault v, int i, ServerPlayer p, long now) {
-        int left = Hints.left(v.state.of(i), v.state.seed, v.state.done[i]);
+        int left = Hints.left(v.state.of(i), v.state.roll, v.state.done[i]);
         if (v.hinted != i || left < v.nearest) {
             v.hints = v.hinted != i ? 0 : v.hints;
             v.hinted = i;
@@ -297,7 +303,7 @@ public final class VaultServer {
             return;
         }
         v.stuck = now;
-        Hints.Hint hint = Hints.of(v.state.of(i), v.state.seed, v.state.done[i], v.hints > 0);
+        Hints.Hint hint = Hints.of(v.state.of(i), v.state.roll, v.state.done[i], v.hints > 0);
         if (hint != null) {
             double[] at = hint.at() == null ? null : Scene.room(i, hint.at()[0], 1.0, hint.at()[1]);
             if (Ashore.hints(p, hint.words(), at == null ? null : spot(v.site, at[0], at[1], at[2]))) {
@@ -392,17 +398,14 @@ public final class VaultServer {
     private static void wake(ServerLevel level, RuinServer.Standing one, long now) {
         Saved saved = saved(level);
         VaultState state = saved.vaults.computeIfAbsent(one.site().seed, VaultState::new);
-        if (state.stage == VaultState.OPEN && (now - state.fell > VaultState.SHUTS || now < state.fell)) {
-            if (nearest(level, one.site()) > 40.0) {
-                // it has sealed itself: put up again as it was made
-                state.anew();
-                saved.m_77762_();
-                RuinServer.again(level, one.site());
-            }
-            return;
-        }
         Vault v = new Vault(one, state);
-        v.blocks.addAll(Scene.blocks(state, v.look));
+        if (state.mending) {
+            OldWorld.Site site = one.site();
+            int round = state.round;
+            v.mends = RuinServer.aside(() -> Renewal.of(site.find, site.seed, round), "a vault put back");
+        } else {
+            v.blocks.addAll(Scene.blocks(state, v.look));
+        }
         AWAKE.add(v);
     }
 
@@ -422,6 +425,9 @@ public final class VaultServer {
                 d.what.run();
             }
         }
+        if (v.state.mending) {
+            mend(level, v);
+        }
         for (int k = 0; k < SETTLES && !v.blocks.isEmpty(); k++) {
             lay(level, v, v.blocks.poll());
         }
@@ -433,6 +439,10 @@ public final class VaultServer {
             }
             attend(level, v, here, now);
             guardian(level, v);
+            owed(level, v, here);
+            if (v.state.stage == VaultState.OPEN && closes(level, v, here, now)) {
+                return;
+            }
         }
         if (v.solving) {
             solves(level, v, now);
@@ -441,6 +451,159 @@ public final class VaultServer {
         if (i >= 0 && v.state.of(i) == Trial.STONES && now % 2L == 0L && v.blocks.isEmpty()) {
             plates(level, v, i, now);
         }
+    }
+
+    // ------------------------------------------------------------------------------------------------------------------ sealed again
+    /** Its halls put back, as fast as the tick has time to spare; its door takes no relic before that is done. */
+    private static void mend(ServerLevel level, Vault v) {
+        if (v.mends != null) {
+            if (!v.mends.isDone()) {
+                return;
+            }
+            List<Scene.Block> all = v.mends.join();
+            v.mends = null;
+            if (all != null) {
+                v.blocks.addAll(all);
+            }
+        }
+        long until = System.nanoTime() + TownJob.spare(2_000_000L, 12_000_000L);
+        while (!v.blocks.isEmpty() && System.nanoTime() < until) {
+            lay(level, v, v.blocks.poll());
+        }
+        if (v.blocks.isEmpty()) {
+            v.state.mending = false;
+            saved(level).m_77762_();
+        }
+    }
+
+    /** Whether {@code e} is inside it, or in the walls of its halls. */
+    private static boolean inside(Vault v, Entity e) {
+        double[] at = own(v, e);
+        return VaultPlan.part(at[0], at[1] + 0.2, at[2]) != VaultPlan.OUTSIDE;
+    }
+
+    /**
+     * An emptied vault seals itself again: a minute after whoever is in it has had their share, five after its guardian fell at the latest.
+     * Whoever is still in it is told, and carried out. True once it has sealed itself.
+     */
+    private static boolean closes(ServerLevel level, Vault v, List<ServerPlayer> here, long now) {
+        List<ServerPlayer> in = new ArrayList<>(here);
+        in.removeIf(p -> !inside(v, p));
+        long open = now - v.state.fell;
+        if (v.closes == 0L) {
+            if (in.isEmpty() && open > VaultState.LAST + VaultState.WARNS) {
+                renew(level, v); // left open while nobody was near
+                return true;
+            }
+            boolean waits = in.stream().anyMatch(p -> due(level, v, p.m_20148_()));
+            if (open >= 0L && (open < VaultState.LEAST || waits && open < VaultState.LAST)) {
+                return false;
+            }
+            v.closes = now + VaultState.WARNS;
+            in.forEach(p -> Say.to(p, Say.Look.TREASURE, v.site.find.label, "seals itself in a minute, and carries everyone out"));
+        }
+        if (in.isEmpty()) {
+            v.closes = Math.min(v.closes, now + 200L);
+        }
+        long left = v.closes - now;
+        if (left > 0L) {
+            if (left <= 200L && left > 195L) {
+                in.forEach(p -> Say.hint(p, Say.Look.TREASURE, "The vault seals itself in ten seconds."));
+            }
+            return false;
+        }
+        renew(level, v);
+        return true;
+    }
+
+    /** Whether {@code v} has a share for {@code id} that they have not had. */
+    private static boolean due(ServerLevel level, Vault v, UUID id) {
+        return v.state.helped.contains(id) && !v.state.paid.contains(id) && Payouts.left(level, id, paid(v)) <= 0L;
+    }
+
+    /** Whoever had a share to come as it closed on them, handed to them as soon as they are near it again. */
+    private static void owed(ServerLevel level, Vault v, List<ServerPlayer> here) {
+        for (ServerPlayer p : here) {
+            if (v.state.owed.contains(p.m_20148_()) && Payouts.left(level, p.m_20148_(), paid(v)) <= 0L) {
+                v.state.owed.remove(p.m_20148_());
+                pays(level, v, p);
+            }
+        }
+    }
+
+    /** Everyone out, what is in its chests gone, its door shut, its trials dealt anew; what was opened is put back as it wakes again ({@link #mend}). */
+    private static void renew(ServerLevel level, Vault v) {
+        for (UUID id : List.copyOf(v.state.helped)) {
+            ServerPlayer p = level.m_7654_().m_6846_().m_11259_(id);
+            if (p != null && due(level, v, id)) {
+                v.state.paid.add(id);
+                pays(level, v, p);
+            }
+        }
+        // the light takes them all along: players, their crews and families, beasts, and what was dropped
+        AABB all = new AABB(v.site.x0 - 1.0, v.site.y + VaultPlan.BOTTOM, v.site.z0 - 1.0, v.site.x1 + 2.0, v.site.y + 12.0, v.site.z1 + 2.0);
+        int k = 0;
+        for (Entity e : level.m_45976_(Entity.class, all)) {
+            boolean living = e instanceof LivingEntity && !(e instanceof Guardian);
+            if (e instanceof VaultPiece || !living && !(e instanceof net.minecraft.world.entity.item.ItemEntity) || !inside(v, e)) {
+                continue;
+            }
+            if (e instanceof net.minecraft.world.entity.monster.Enemy && !e.m_8077_() && e.getClass().getName().startsWith("net.minecraft.")) {
+                e.m_146870_(); // what hatched in the dark stays there
+                continue;
+            }
+            Vec3 out = out(level, v, k++);
+            e.m_8127_();
+            if (e instanceof ServerPlayer p) {
+                p.m_8999_(level, out.f_82479_, out.f_82480_, out.f_82481_, yaw(v.site, 0.0, 1.0), 0.0F);
+                PieceNetwork.sendTo(p, S2CAlert.of(AlertView.Kind.ISLAND, "THE VAULT IS SEALED", v.site.find.label, "Its trials are dealt anew, and its guardian stands again.", ""));
+            } else {
+                e.m_6021_(out.f_82479_, out.f_82480_, out.f_82481_);
+            }
+            e.m_20256_(Vec3.f_82478_);
+            e.f_19789_ = 0.0F;
+        }
+        for (int cx = v.site.x0 >> 4; cx <= v.site.x1 >> 4; cx++) {
+            for (int cz = v.site.z0 >> 4; cz <= v.site.z1 >> 4; cz++) {
+                RuinChests.wiped(level.m_7726_().m_7131_(cx, cz), v.site.y);
+            }
+        }
+        Vec3 door = spot(v.site, 0.0, 1.0, 1.0);
+        PieceSounds.at(level, door.f_82479_, door.f_82480_, door.f_82481_, VaultSounds.SINKS, 2.2F, 0.8F);
+        v.state.renew();
+        saved(level).m_77762_();
+        sleep(v);
+        AWAKE.remove(v);
+    }
+
+    /** Where the {@code k}-th of those carried out is set down before the door: on firm ground, with room to stand. */
+    private static Vec3 out(ServerLevel level, Vault v, int k) {
+        for (int i = 0; i < 24; i++) {
+            int n = k + i;
+            Vec3 at = spot(v.site, (n % 5 - 2) * 1.5, 0.0, 6.0 + n / 5 % 5 * 1.5);
+            for (int up = 0; up <= 8; up = up > 0 ? -up : 1 - up) {
+                BlockPos feet = BlockPos.m_274561_(at.f_82479_, at.f_82480_ + up, at.f_82481_);
+                if (stands(level, feet)) {
+                    return new Vec3(feet.m_123341_() + 0.5, feet.m_123342_(), feet.m_123343_() + 0.5);
+                }
+                if (up == -8) {
+                    break;
+                }
+            }
+        }
+        return spot(v.site, 0.0, 0.0, 6.0);
+    }
+
+    private static boolean stands(ServerLevel level, BlockPos feet) {
+        BlockPos under = feet.m_7495_();
+        BlockPos head = new BlockPos(feet.m_123341_(), feet.m_123342_() + 1, feet.m_123343_());
+        BlockState floor = level.m_8055_(under);
+        return floor.m_60783_(level, under, net.minecraft.core.Direction.UP) && floor.m_60819_().m_76178_() && clear(level, feet) && clear(level, head);
+    }
+
+    private static boolean clear(ServerLevel level, BlockPos at) {
+        BlockState is = level.m_8055_(at);
+        return is.m_60812_(level, at).m_83281_() && is.m_60819_().m_76178_();
     }
 
     private static void lay(ServerLevel level, Vault v, Scene.Block b) {
@@ -463,7 +626,7 @@ public final class VaultServer {
         List<Scene.Thing> all = new ArrayList<>(Scene.things(v.state, v.site.turn, v.struck));
         v.until.values().removeIf(t -> now >= t);
         v.from.values().removeIf(t -> now >= t);
-        all.removeIf(t -> v.from.containsKey(t.name()));
+        all.removeIf(t -> v.from.containsKey(t.name()) || now >= v.dims && Scene.dims(t.name(), v.state.stage));
         Set<String> names = new HashSet<>();
         for (Scene.Thing t : all) {
             names.add(t.name());
@@ -612,6 +775,15 @@ public final class VaultServer {
         if (v.state.stage != VaultState.SEALED || now < v.busy) {
             return;
         }
+        if (v.state.mending || !v.blocks.isEmpty()) {
+            Say.hint(p, Say.Look.TREASURE, "The stone is still settling. It takes nothing yet.");
+            return;
+        }
+        long rests = Payouts.left(level, p.m_20148_(), paid(v));
+        if (rests > 0L) {
+            Say.hint(p, Say.Look.TREASURE, "You have had your share of this vault. Its door takes no relic from you for another " + Shares.told(rests) + ".");
+            return;
+        }
         for (int k = 0; k < p.m_150109_().m_6643_(); k++) {
             ItemStack stack = p.m_150109_().m_8020_(k);
             if (stack.m_41720_() instanceof RelicItem relic && v.state.hollow(relic.relic) >= 0) {
@@ -724,7 +896,7 @@ public final class VaultServer {
         if (v.state.of(i) == Trial.FIRES) {
             Scene.fires(i, v.state.done[i][0]).forEach(b -> lay(level, v, b));
         } else if (v.state.of(i) == Trial.STONES) {
-            for (int plate : Trials.Stones.path(v.state.seed)) {
+            for (int plate : Trials.Stones.path(v.state.roll)) {
                 lay(level, v, Scene.plate(i, v.look, plate, true).get(0));
             }
         }
@@ -757,7 +929,7 @@ public final class VaultServer {
             }
             case MIRRORS -> {
                 v.busy = now + 5L;
-                int[] node = Trials.Mirrors.of(v.state.seed).mirrors;
+                int[] node = Trials.Mirrors.of(v.state.roll).mirrors;
                 int[] at = Trials.Mirrors.at(node[what] % Trials.Mirrors.N, node[what] / Trials.Mirrors.N);
                 sound(level, v, Scene.room(i, at[0], 1, at[1]), VaultSounds.MIRROR, 0.9, 1.0);
             }
@@ -780,7 +952,7 @@ public final class VaultServer {
 
     /** The drum plays the round's melody, a bell to each beat. */
     private static void play(ServerLevel level, Vault v, int i, long at) {
-        int[] notes = Trials.Bells.melody(v.state.seed, v.state.done[i][0]);
+        int[] notes = Trials.Bells.melody(v.state.roll, v.state.done[i][0]);
         v.busy = at + notes.length * (long) Trials.Bells.BEAT + 4L;
         for (int k = 0; k < notes.length; k++) {
             int bell = notes[k];
@@ -795,7 +967,7 @@ public final class VaultServer {
 
     /** The way over the plates, each of them alight for a moment, one after another. */
     private static void path(ServerLevel level, Vault v, int i, long at) {
-        int[] way = Trials.Stones.path(v.state.seed);
+        int[] way = Trials.Stones.path(v.state.roll);
         v.busy = at + way.length * (long) VaultRules.STEP + 14L;
         for (int k = 0; k < way.length; k++) {
             int plate = way[k];
@@ -828,7 +1000,7 @@ public final class VaultServer {
             }
             saved(level).m_77762_();
             v.state.helped.add(p.m_20148_());
-            int[] way = Trials.Stones.path(v.state.seed);
+            int[] way = Trials.Stones.path(v.state.roll);
             if (did == Trials.Did.WRONG) {
                 for (int k = 0; k < lit; k++) {
                     lay(level, v, Scene.plate(i, v.look, way[k], false).get(0));
@@ -886,6 +1058,9 @@ public final class VaultServer {
         long end = eye + rings.size() * (long) RING;
         v.from.put("crystal " + i, light);
         v.from.put("day " + (i + 1), eye + 22L);
+        if (i == 2) {
+            v.dims = eye - 6L; // the last way opens in the dark
+        }
         double[] window = Scene.room(i, 0, 4, -VaultPlan.DEEP);
         double[] mid = {0, VaultPlan.LEVEL[i], VaultPlan.CZ};
         for (ServerPlayer p : v.solving ? List.<ServerPlayer>of() : visitors(level, v)) {
@@ -900,7 +1075,7 @@ public final class VaultServer {
             shake(level, v, mid, 1.2, (int) (end - eye), 34.0);
             for (ServerPlayer p : visitors(level, v)) {
                 PieceNetwork.sendTo(p, S2CAlert.of(AlertView.Kind.ISLAND, VaultRules.EYE[i], i < 2 ? "The way goes on down" : "The way to the guardian is open",
-                    "Take the stair, or step into the light: it carries you.", ""));
+                    i < 2 ? "Take the stair, or step into the light: it carries you." : "Take the stair, or step off the edge: the fall is a soft one.", ""));
             }
         });
         for (int k = 0; k < rings.size(); k++) {
@@ -961,7 +1136,7 @@ public final class VaultServer {
             }
             long now = level.m_46467_();
             if (v.state.of(i) == Trial.KINGS) {
-                PieceNetwork.sendTo(p, new S2CVault(S2CVault.WORDS, v.look, 0, 0, Trials.Kings.words(v.state.seed, v.site.turn + VaultPlan.quarter(i) & 3), List.of()));
+                PieceNetwork.sendTo(p, new S2CVault(S2CVault.WORDS, v.look, 0, 0, Trials.Kings.words(v.state.roll, v.site.turn + VaultPlan.quarter(i) & 3), List.of()));
             } else if (i == v.state.trial() && !v.held.still(p.m_20148_(), "room " + i + " " + x + " " + z, now) && now >= v.busy) {
                 if (v.state.of(i) == Trial.BELLS) {
                     v.state.done[i][1] = 0; // heard again, it is played from its beginning
@@ -1181,6 +1356,12 @@ public final class VaultServer {
             return;
         }
         saved(level).m_77762_();
+        pays(level, v, p);
+    }
+
+    /** {@code p}'s share of what it guarded. */
+    private static void pays(ServerLevel level, Vault v, ServerPlayer p) {
+        UUID id = p.m_20148_();
         boolean first = !Payouts.had(level, id, paid(v));
         Payouts.pay(level, id, paid(v));
         double worth = Seas.worth(Math.hypot(v.site.x, v.site.z));
@@ -1219,7 +1400,7 @@ public final class VaultServer {
         double[] at = {0, VaultPlan.HALL + 2, VaultPlan.CZ + VaultPlan.HALF + 12};
         sound(level, v, at, VaultSounds.CROWN, 1.6, 1.0);
         PieceNetwork.sendTo(p, S2CAlert.of(AlertView.Kind.LEGEND, "THE VAULT IS YOURS", v.site.find.label, String.format(java.util.Locale.ROOT, "%,d Hexes", hexes) + (blade == null ? "" : ", " + new ItemStack(PieceItems.KATANAS.get(blade).get(), 1).m_41786_().getString()) + jewels + ", a Magical Root",
-            "Kneel in the light of the hall and it carries you out"));
+            "The vault soon seals itself and carries everyone out"));
         if (!trove.m_41619_()) {
             TroveServer.finds(p, trove);
             give(p, trove);

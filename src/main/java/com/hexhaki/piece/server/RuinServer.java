@@ -1130,13 +1130,6 @@ public final class RuinServer {
         return out;
     }
 
-    /** {@code site} is put up once more as it was made, its chests filled anew. */
-    static void again(ServerLevel level, OldWorld.Site site) {
-        site.state = OldWorld.RISES;
-        Seals.stale();
-        saved(level).m_77762_();
-    }
-
     /** Whether (x, z) is on the land of a find that stands or is to: no treasure is buried there. */
     static boolean covers(ServerLevel level, double x, double z) {
         for (OldWorld.Site s : saved(level).islands.getOrDefault(Islands.id(x, z, level.m_7328_()), List.of())) {

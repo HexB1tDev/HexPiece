@@ -114,7 +114,7 @@ public final class SharesTests {
         Check.that(Shares.left(now + 10, now, Shares.REST) == 0L, "a clock set back leaves nobody waiting for good");
         Check.that(Shares.left(Long.MIN_VALUE / 2, now, Shares.REST) == 0L, "an operator's word lets it pay at once");
         Check.that(Shares.REST == 3 * 72_000L && Shares.RUIN == 24 * 72_000L, "three hours, and a day");
-        Check.that(WarlordRules.BACK * 4 <= 72_000L && WarlordRules.BACK < Shares.REST && VaultState.SHUTS < Shares.REST, "what rests for one player is there for the next long before");
+        Check.that(WarlordRules.BACK * 4 <= 72_000L && WarlordRules.BACK < Shares.REST && VaultState.LAST + VaultState.WARNS < Shares.REST, "what rests for one player is there for the next long before");
         String[][] told = {{"100", "under a minute"}, {"1200", "1 min"}, {"48000", "40 min"}, {"72000", "1 h"}, {"156000", "2 h 10 min"}, {"216000", "3 h"}, {"71900", "1 h"}};
         for (String[] one : told) {
             Check.that(Shares.told(Long.parseLong(one[0])).equals(one[1]), one[0] + " ticks: " + Shares.told(Long.parseLong(one[0])));

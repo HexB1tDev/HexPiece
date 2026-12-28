@@ -48,12 +48,17 @@ of the six relics of the old world, and none of them ever lies on its own island
   Pearl and the Phoenix Feather. Every player takes their own from it, and finds another there three hours later.
 - **Three trials.** Behind the door a round shaft goes down past three great eyes of stone. Beside each is a chamber with one of five trials:
   kings to be turned as the words on a table say, a melody to be played back on bells, a floor of which only some stones bear, nine fires that
-  wake and quench one another, and mirrors that lead a ray of light. A trial done opens its eye. Take the stair, or step into the light.
+  wake and quench one another, and mirrors that lead a ray of light. A trial done opens its eye. Take the stair, or step into
+  the light. Once the last trial is over the light goes out, and the last eye opens in the dark.
 - **The guardian.** A colossus of stone sleeps in the hall at the bottom. Jump over its sweep and its shocks, stand behind a column when its
   eyes burn, and strike with all you have when it breaks to its knee with its heart bare.
 - **The hoard.** Everyone who had a hand in it gets a share of their own: Hexes and a Magical Root, more in the farther seas, and a named blade the
-  first time and now and then after, and seldom the vault's own [named treasure](treasure.md#named-treasures). Kneel in the light of the hall to be carried out. Half an hour later, once nobody is near, the vault seals
-  itself and its door waits for the next crew. It pays each player once in three hours.
+  first time and now and then after, and seldom the vault's own [named treasure](treasure.md#named-treasures). Kneel in the light of the hall to be carried out.
+- **It seals itself.** Once everyone in it has had their share, and five minutes after the guardian fell at the latest, the vault gives a minute's
+  warning. Then it sets everyone in it down before the door, crews, families and beasts too, and shuts. Three trials are dealt anew, the guardian
+  stands again, and whatever was left in its chests is gone: the next share of them is another one.
+- **Its door knows who was paid.** A vault pays each player once in three hours, and takes no relic from them before that. Whoever was away as it
+  shut is handed their share when they come back.
 - Nothing can be broken, built or poured out in a vault, by any tool, explosion, cannon, ability or machine, and nobody gets deeper than it has
   been opened.
 

@@ -123,6 +123,11 @@ public enum Find {
         return this.vault() ? c : c.plain();
     }
 
+    /** A vault as it is set into the world once its trials have been dealt anew by {@code roll} (vault/VaultState). */
+    public Carving carve(long seed, long roll) {
+        return Carving.of(Vaults.whole(this.look(), seed, roll), this.deep(), this.visited());
+    }
+
     /** Whether people went there often enough to leave a path. */
     public boolean visited() {
         return switch (this) {

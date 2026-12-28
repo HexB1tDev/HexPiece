@@ -88,6 +88,14 @@ public final class Scene {
         return out;
     }
 
+    /**
+     * Whether {@code name} is of the light down the middle of the vault and out of its crystals: it goes out once the last trial is over, before
+     * the last eye opens; after the guardian has fallen it stands in the hall alone, the way out.
+     */
+    public static boolean dims(String name, int stage) {
+        return stage >= VaultState.GUARDIAN && (name.startsWith("day ") || name.startsWith("crystal ")) && !(stage == VaultState.OPEN && name.equals("day 3"));
+    }
+
     private static void chamber(List<Thing> out, VaultState s, int i, int quarters, int[] struck) {
         int[] d = s.done[i];
         String name = "room " + i + " ";
@@ -103,7 +111,7 @@ public final class Scene {
                 }
             }
             case MIRRORS -> {
-                Trials.Mirrors m = Trials.Mirrors.of(s.seed);
+                Trials.Mirrors m = Trials.Mirrors.of(s.roll);
                 for (int k = 0; k < m.mirrors.length; k++) {
                     int[] at = Trials.Mirrors.at(m.mirrors[k] % Trials.Mirrors.N, m.mirrors[k] / Trials.Mirrors.N);
                     out.add(new Thing(name + k, Show.Kind.MIRROR, k, quarters, d[0] >> k & 1, room(i, at[0], 1.5, at[1])));
@@ -210,7 +218,7 @@ public final class Scene {
             if (s.of(i) == Trial.FIRES) {
                 out.addAll(fires(i, s.done[i][0]));
             } else if (s.of(i) == Trial.STONES) {
-                int[] way = Trials.Stones.path(s.seed);
+                int[] way = Trials.Stones.path(s.roll);
                 for (int p = 0; p < Trials.Stones.COLUMNS * Trials.Stones.ROWS; p++) {
                     out.addAll(plate(i, look, p, bears(way, s.done[i][0], p)));
                 }

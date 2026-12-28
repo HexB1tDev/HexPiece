@@ -56,7 +56,7 @@ Nothing great is won by whoever is quickest to the chest. On a server everyone w
 | --- | --- | --- |
 | **A warlord** | Everyone who did a real part of the fight, a chest each | Once in three hours for each player; he is back in a quarter of an hour |
 | **The Kraken, Pyrrhax** | Everyone who did a real part of the fight, a chest each | Every time |
-| **A vault** | Everyone who helped to open it, a share each | Once in three hours for each player; it seals itself half an hour after |
+| **A vault** | Everyone who helped to open it, a share each | Once in three hours for each player; it seals itself soon after, and starts over |
 | **A relic's stone** | Every player takes their own | Once in three hours for each player |
 | **A chest or barrel in an ancient place** | Every player finds their own things in it | Once in a day of the world's time for each player |
 | **Buried treasure, small things by the way** | Whoever finds them first | Once |

@@ -53,12 +53,23 @@ public final class ColossusParts {
         s.add(k.body, Shape.join(0.8, Shape.block(0, 0.2, 0, 3.9, 1.7, 2.7, 1.0), Shape.ball(-2.9, -0.4, 0, 2.3), Shape.ball(2.9, -0.4, 0, 2.3)));
         s.add(k.trim, Shape.block(0, 1.4, 0, 4.3, 0.7, 3.1, 0.9), Shape.block(0, 1.2, 3.2, 1.6, 1.5, 0.7, 0.5));
         s.paint(look == 1 ? Stone.EMBER : look == 0 ? Stone.RED : Stone.TIDE, Shape.block(0, 1.2, 3.9, 0.6, 0.6, 0.6, 0.0));
-        // the cloth before it and behind, plates over the thighs
-        s.add(k.cloth, Shape.block(0, -3.0, 3.2, 1.5, 3.6, 0.5, 0.0), Shape.block(0, -3.4, -3.2, 2.2, 4.0, 0.5, 0.0));
-        s.add(k.trim, Shape.block(0, -6.6, 3.2, 1.5, 0.5, 0.5, 0.0), Shape.block(0, -7.2, -3.2, 2.2, 0.5, 0.5, 0.0));
+        // a war skirt all round it, wider below: strips of plate over cloth, one straight hem across both thighs, nothing that hangs between them
+        double[][] tiers = {{0.0, 5.0, 3.6}, {-2.0, 6.0, 4.4}};
+        for (double[] t : tiers) {
+            Shape within = Shape.block(0, t[0], 0, t[1] - 1.0, 2.0, t[2] - 1.0, 0.8);
+            s.add(k.cloth, Shape.block(0, t[0], 0, t[1], 1.0, t[2], 0.0).cut(0.0, within));
+            for (int i = -1; i <= 1; i++) {
+                for (int e = -1; e <= 1; e += 2) {
+                    s.add(k.plate, Shape.block(i * 3.0, t[0], e * (t[2] - 0.5), 0.9, 1.0, 0.5, 0.0), Shape.block(e * (t[1] - 0.5), t[0], i * 3.0, 0.5, 1.0, 0.9, 0.0));
+                }
+            }
+        }
+        s.add(k.trim, Shape.block(0, -3.0, 0, 6.0, 0.5, 4.4, 0.0).cut(0.0, Shape.block(0, -3.0, 0, 5.0, 2.0, 3.4, 0.8)));
+        // its corners taken off
         for (int e = -1; e <= 1; e += 2) {
-            s.add(k.plate, Shape.block(e * 4.6, -1.2, 0, 0.8, 2.2, 2.4, 0.4), Shape.block(e * 3.4, -1.0, 2.9, 1.2, 1.7, 0.6, 0.3), Shape.block(e * 3.4, -1.0, -2.9, 1.2, 1.9, 0.6, 0.3));
-            s.add(k.trim, Shape.block(e * 4.7, -3.2, 0, 0.8, 0.5, 2.4, 0.0));
+            for (int f = -1; f <= 1; f += 2) {
+                s.lost(Shape.block(e * 5.5, -2.0, f * 4.0, 0.6, 1.9, 0.6, 0.0), Shape.block(e * 4.6, 0.0, f * 3.2, 0.6, 0.9, 0.6, 0.0));
+            }
         }
     }
 
@@ -223,7 +234,7 @@ public final class ColossusParts {
 
     private static void thigh(Sculpture s, Skin k, int e) {
         s.add(k.body, Shape.limb(p(0, 0, 0), 2.3, p(0, -5.4, 0), 1.8));
-        s.add(k.plate, Shape.block(0, -2.8, 1.8, 1.5, 1.9, 0.7, 0.5), Shape.block(e * 1.8, -2.4, 0, 0.7, 1.8, 1.5, 0.4));
+        s.add(k.plate, Shape.block(0, -2.8, 1.8, 1.5, 1.9, 0.7, 0.5), Shape.block(e * 1.6, -3.8, 0, 0.7, 1.2, 1.4, 0.4));
     }
 
     private static void shin(Sculpture s, Skin k) {
@@ -261,14 +272,14 @@ public final class ColossusParts {
             s.add(Stone.ASH, Shape.block(0.5, 13.0, 0.0, 0.5, 3.0, 0.5, 0.0), Shape.block(0.5, 12.5, -1.5, 0.5, 0.5, 1.5, 0.0), Shape.block(0.5, 13.5, -2.5, 0.5, 0.5, 0.5, 0.0));
             s.add(Stone.RED, Shape.block(0.5, 7.0, 1.5, 0.5, 1.0, 0.5, 0.0), Shape.block(0.5, 5.5, 2.0, 0.5, 1.5, 0.5, 0.0));
         } else {
-            // an anchor's stock, its crown and its flukes
-            s.add(Stone.BRONZE, Shape.block(0.5, 5.5, 0.5, 3.5, 0.5, 0.5, 0.0), Shape.limb(p(0.5, 9.0, 0.5), 1.1, p(0.5, 13.0, 0.5), 1.4));
+            // an anchor's stock, its crown and its flukes, one before it and one behind: beside its head there is no room for them
+            s.add(Stone.BRONZE, Shape.block(0.5, 5.5, 0.5, 0.5, 0.5, 3.5, 0.0), Shape.limb(p(0.5, 9.0, 0.5), 1.1, p(0.5, 13.0, 0.5), 1.4));
             for (int e = -1; e <= 1; e += 2) {
-                s.add(Stone.BRONZE, Shape.rope(new double[][] {{0.5, 13.4, 0.5, 1.4}, {0.5 + e * 2.8, 12.8, 0.5, 1.25}, {0.5 + e * 5.0, 10.8, 0.5, 1.1}, {0.5 + e * 6.2, 8.0, 0.5, 0.8}}, 7), Shape.limb(p(0.5 + e * 4.4, 8.6, 0.5), 0.7, p(0.5 + e * 7.6, 9.8, 0.5), 0.6));
-                s.add(Stone.WHITE, Shape.ball(0.5 + e * 3.5, 5.5, 0.5, 0.9));
+                s.add(Stone.BRONZE, Shape.rope(new double[][] {{0.5, 13.4, 0.5, 1.4}, {0.5, 12.8, 0.5 + e * 2.8, 1.25}, {0.5, 10.8, 0.5 + e * 5.0, 1.1}, {0.5, 8.0, 0.5 + e * 6.2, 0.8}}, 7), Shape.limb(p(0.5, 8.6, 0.5 + e * 4.4), 0.7, p(0.5, 9.8, 0.5 + e * 7.6), 0.6));
+                s.add(Stone.WHITE, Shape.ball(0.5, 5.5, 0.5 + e * 3.5, 0.9));
             }
-            s.add(Stone.CORAL, Shape.block(1.5, 11.5, 2.0, 0.5, 1.5, 0.5, 0.0), Shape.block(2.5, 12.5, 2.0, 0.5, 0.5, 0.5, 0.0));
-            s.add(Stone.TIDE, Shape.block(0.5, 13.5, 2.0, 0.5, 0.5, 0.5, 0.0));
+            s.add(Stone.CORAL, Shape.block(-1.0, 11.5, 1.5, 0.5, 1.5, 0.5, 0.0), Shape.block(-1.0, 12.5, 2.5, 0.5, 0.5, 0.5, 0.0));
+            s.add(Stone.TIDE, Shape.block(-1.0, 13.5, 0.5, 0.5, 0.5, 0.5, 0.0));
         }
     }
 }

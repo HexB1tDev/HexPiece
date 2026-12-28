@@ -23,6 +23,7 @@ import com.hexhaki.piece.vault.Held;
 import com.hexhaki.piece.vault.Hints;
 import com.hexhaki.piece.vault.Nook;
 import com.hexhaki.piece.vault.Relic;
+import com.hexhaki.piece.vault.Renewal;
 import com.hexhaki.piece.vault.Scene;
 import com.hexhaki.piece.vault.Show;
 import com.hexhaki.piece.vault.Trials;
@@ -64,6 +65,7 @@ public final class VaultTests {
         door();
         relics();
         state();
+        renewed();
         placed();
         scene();
         moves();
@@ -651,6 +653,81 @@ public final class VaultTests {
     }
 
     /** How the kings are to stand, from the words alone. */
+    /**
+     * An emptied vault seals itself: other trials, all else as at first; whoever has had no share yet is owed it, over a restart too; the halls it
+     * puts back are, block for block, those the new round is carved with, whatever had been opened in them, and its chests stay in their places.
+     */
+    private static void renewed() throws java.io.IOException {
+        UUID had = new UUID(3L, 4L);
+        UUID not = new UUID(5L, 6L);
+        int other = 0;
+        for (long seed = 1; seed <= 200; seed++) {
+            VaultState v = new VaultState(seed);
+            Trial[] was = v.plan.trials.clone();
+            Relic[] asked = Relic.asked(v.seed);
+            v.stage = VaultState.OPEN;
+            v.helped.addAll(List.of(had, not));
+            v.paid.add(had);
+            v.renew();
+            Check.that(v.stage == VaultState.SEALED && v.relics == 0 && v.helped.isEmpty() && v.paid.isEmpty() && v.mending && v.round == 1, "sealed as at first");
+            Check.that(v.owed.equals(Set.of(not)), "who had no share yet is owed it, nobody else");
+            Check.that(Arrays.equals(asked, Relic.asked(v.seed)), "its door asks for the relics it always asked for");
+            other += Arrays.equals(was, v.plan.trials) ? 0 : 1;
+            VaultState back = VaultState.read(seed, v.text());
+            Check.that(back.text().equals(v.text()) && back.roll == v.roll && back.mending && back.owed.equals(v.owed), "read as it was kept, in its later rounds");
+            for (int i = 0; i < Relic.ASKED; i++) {
+                v.set(asked[i]);
+            }
+            for (int i = 0; i < 4 && v.stage < VaultState.GUARDIAN; i++) {
+                Check.that(v.solve(), "every round of it can be solved: " + seed);
+            }
+            Check.that(v.stage == VaultState.GUARDIAN, "down to its guardian again: " + seed);
+            v.renew();
+            Check.that(v.round == 2 && v.owed.equals(Set.of(not)), "nobody is owed a share of a guardian that stands");
+        }
+        Check.that(other > 180, "its trials are other ones: " + other + " of 200");
+        String old = "7 5 100 " + String.join(" ", new VaultState(9L).text().split(" ")).substring(6, new VaultState(9L).text().indexOf(" -")) + " - -";
+        Check.that(VaultState.read(9L, old).stage == VaultState.OPEN && VaultState.read(9L, old).round == 0, "one kept by an earlier version is read: " + old);
+        for (Find f : VAULTS) {
+            long seed = 31L + f.ordinal();
+            Map<String, String> world = new HashMap<>();
+            VaultState v = new VaultState(seed);
+            v.renew();
+            v.stage = VaultState.OPEN;
+            Scene.blocks(v, f.look()).forEach(b -> world.put(b.x() + " " + b.y() + " " + b.z(), b.state().isEmpty() ? "#air" : b.state()));
+            List<Scene.Block> all = Renewal.of(f, seed, 2);
+            all.forEach(b -> world.put(b.x() + " " + b.y() + " " + b.z(), b.state().isEmpty() ? "#air" : b.state()));
+            Carving was = f.carve(seed, VaultState.roll(seed, 1));
+            Carving now = f.carve(seed, VaultState.roll(seed, 2));
+            int left = 0;
+            String where = "";
+            for (int x = now.x0; x < now.x0 + now.nx; x++) {
+                for (int y = now.y0; y < now.y0 + now.ny; y++) {
+                    for (int z = now.z0; z < now.z0 + now.nz; z++) {
+                        String is = world.getOrDefault(x + " " + y + " " + z, was.block(x, y, z));
+                        String to = now.block(x, y, z);
+                        if (!is.equals(to) && !(to.isEmpty() && is.equals("minecraft:stone"))) {
+                            left++;
+                            where = x + " " + y + " " + z + ": " + is + ", not " + to;
+                        }
+                        Check.that(was.block(x, y, z).startsWith("minecraft:chest") == to.startsWith("minecraft:chest"), "its chests stay in their places");
+                    }
+                }
+            }
+            Check.that(left == 0, f + " is put back whole: " + left + " blocks are not, one at " + where);
+            Check.that(all.size() < 16_000 && VaultPlan.seal().stream().allMatch(at -> all.subList(0, VaultPlan.seal().size()).stream().anyMatch(b -> b.x() == at[0] && b.y() == at[1] && b.z() == at[2] && !b.state().isEmpty())),
+                f + ": its door is shut first, " + all.size() + " blocks in all");
+        }
+        for (int stage = 0; stage <= VaultState.OPEN; stage++) {
+            Check.that(Scene.dims("day 0", stage) == (stage >= VaultState.GUARDIAN) && Scene.dims("crystal 1", stage) == (stage >= VaultState.GUARDIAN) && !Scene.dims("room 1 ray", stage)
+                && !Scene.dims("crown", stage) && Scene.dims("day 3", stage) == (stage == VaultState.GUARDIAN), "the light goes out with the last trial, at stage " + stage);
+        }
+        String server = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/VaultServer.java"));
+        for (String must : new String[] {"v.dims = eye - 6L", "RuinChests.wiped(", "Payouts.left(level, p.m_20148_(), paid(v))", "if (v.state.mending || !v.blocks.isEmpty()) {", "Renewal.of(site.find, site.seed, round)"}) {
+            Check.that(server.contains(must), "the server does it: " + must);
+        }
+    }
+
     private static int[] read(List<String> words, int quarters) {
         int[] found = null;
         for (int k = 0; k < 256; k++) {
@@ -756,7 +833,7 @@ public final class VaultTests {
         for (String broken : new String[] {"", "7 1", "x y z a b c - -", "7 1 0 1,2,3 0 0 - -", v.text() + " more"}) {
             Check.that(VaultState.read(5L, broken).stage == VaultState.SEALED, "what makes no sense is a sealed vault: " + broken);
         }
-        r.anew();
+        r = new VaultState(5L);
         Check.that(r.text().equals(new VaultState(5L).text()), "sealed again, it is as it was");
     }
 
@@ -894,6 +971,54 @@ public final class VaultTests {
                 was = now;
             }
         }
+        for (int look = 0; look < 3; look++) {
+            Map<Colossus.Part, List<int[]>> cells = new java.util.EnumMap<>(Colossus.Part.class);
+            for (Colossus.Part p : Colossus.Part.values()) {
+                cells.put(p, cells(p, look));
+            }
+            Set<List<Integer>> head = new java.util.HashSet<>();
+            cells.get(Colossus.Part.HEAD).forEach(c -> head.add(List.of(c[0], c[1], c[2])));
+            for (Colossus.Move m : Colossus.Move.values()) {
+                for (int t = 0; t <= 2 * m.ticks && m != Colossus.Move.FALLS; t++) {
+                    double[][] now = Colossus.places(new Colossus.Now(m, t / 2.0, 10.0, 0.0, 0.0));
+                    for (Colossus.Part p : new Colossus.Part[] {Colossus.Part.ARM_R, Colossus.Part.FORE_R, Colossus.Part.ARM_L, Colossus.Part.FORE_L, Colossus.Part.WEAPON}) {
+                        int in = 0;
+                        for (int[] c : cells.get(p)) {
+                            in += head.contains(within(now[Colossus.Part.HEAD.ordinal()], Show.put(now[p.ordinal()], c[0] + 0.5, c[1] + 0.5, c[2] + 0.5))) ? 1 : 0;
+                        }
+                        Check.that(in <= 14, "guardian " + look + ": its " + p + " stays out of its head in " + m + " at " + t / 2.0 + ": " + in + " blocks of it");
+                    }
+                }
+            }
+            for (int[] c : cells.get(Colossus.Part.HIPS)) {
+                Check.that(c[1] >= -4, "guardian " + look + ": nothing hangs down between its legs: " + c[0] + " " + c[1] + " " + c[2]);
+            }
+        }
+    }
+
+    /** The small blocks a part of the guardian is made of. */
+    private static List<int[]> cells(Colossus.Part p, int look) {
+        Carving c = Carving.of(com.hexhaki.piece.ruin.ColossusParts.part(p.word, p.side, look), -40, false);
+        List<int[]> out = new ArrayList<>();
+        for (int x = c.x0; x < c.x0 + c.nx; x++) {
+            for (int y = c.y0; y < c.y0 + c.ny; y++) {
+                for (int z = c.z0; z < c.z0 + c.nz; z++) {
+                    if (!c.block(x, y, z).isEmpty() && !c.block(x, y, z).startsWith("#")) {
+                        out.add(new int[] {x, y, z});
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
+    /** The small block of the part placed by {@code m} that {@code at} lies in. */
+    private static List<Integer> within(double[] m, double[] at) {
+        double u = Colossus.UNIT * Colossus.UNIT;
+        double x = at[0] - m[3];
+        double y = at[1] - m[7];
+        double z = at[2] - m[11];
+        return List.of((int) Math.floor((m[0] * x + m[4] * y + m[8] * z) / u), (int) Math.floor((m[1] * x + m[5] * y + m[9] * z) / u), (int) Math.floor((m[2] * x + m[6] * y + m[10] * z) / u));
     }
 
     private static double sq(double v) {

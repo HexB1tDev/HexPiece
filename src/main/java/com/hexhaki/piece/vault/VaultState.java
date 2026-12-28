@@ -25,11 +25,21 @@ public final class VaultState {
     public static final int SEALED = 0;
     public static final int GUARDIAN = 4;
     public static final int OPEN = 5;
-    /** How long an emptied vault stays open before it seals itself again once nobody is near (ticks: half an hour). */
-    public static final long SHUTS = 36_000L;
+    /** An emptied vault stays open so long at least, and at most (ticks: half a minute, five); and once it is to close, so long still. */
+    public static final long LEAST = 600L;
+    public static final long LAST = 6_000L;
+    public static final long WARNS = 1_200L;
 
+    /** The vault's own: the relics its door asks for go by it. */
     public final long seed;
-    public final VaultPlan plan;
+    /** How often it has sealed itself again, and what its trials are dealt by for that. */
+    public int round;
+    public long roll;
+    public VaultPlan plan;
+    /** Sealed again, but its halls are not all put back yet. */
+    public boolean mending;
+    /** Those with a share of an earlier round to come, who were away as it closed. */
+    public final Set<UUID> owed = new LinkedHashSet<>();
     /** The hollows of the door that are filled, a bit each. */
     public int relics;
     public int stage;
@@ -42,19 +52,37 @@ public final class VaultState {
 
     public VaultState(long seed) {
         this.seed = seed;
-        this.plan = new VaultPlan(seed);
-        this.anew();
+        this.deal(0);
     }
 
-    /** Shut again, as it was before anyone came. */
-    public void anew() {
+    /** What its trials are dealt by in round {@code n}: its own seed at first. */
+    public static long roll(long seed, int n) {
+        return n == 0 ? seed : new java.util.Random(seed * 31L + n * 0x9E3779B97F4A7C15L).nextLong();
+    }
+
+    /** It seals itself again: other trials, everything shut, a guardian that has never been beaten; whoever has not had their share is still owed it. */
+    public void renew() {
+        for (UUID id : this.helped) {
+            if (this.stage == OPEN && !this.paid.contains(id)) {
+                this.owed.add(id);
+            }
+        }
+        this.deal(this.round + 1);
+        this.mending = true;
+    }
+
+    /** Shut, as it is before anyone comes in round {@code n}. */
+    private void deal(int n) {
+        this.round = n;
+        this.roll = roll(this.seed, n);
+        this.plan = new VaultPlan(this.roll);
         this.relics = 0;
         this.stage = SEALED;
         this.fell = 0L;
         this.helped.clear();
         this.paid.clear();
         for (int i = 0; i < 3; i++) {
-            this.done[i] = Trials.start(this.plan.trials[i], this.seed);
+            this.done[i] = Trials.start(this.plan.trials[i], this.roll);
         }
     }
 
@@ -95,11 +123,11 @@ public final class VaultState {
         }
         int[] d = this.done[i];
         Trials.Did did = switch (this.plan.trials[i]) {
-            case KINGS -> Trials.Kings.turn(d, this.seed, what);
-            case BELLS -> Trials.Bells.ring(d, this.seed, what);
-            case STONES -> Trials.Stones.step(d, this.seed, what);
+            case KINGS -> Trials.Kings.turn(d, this.roll, what);
+            case BELLS -> Trials.Bells.ring(d, this.roll, what);
+            case STONES -> Trials.Stones.step(d, this.roll, what);
             case FIRES -> Trials.Fires.touch(d, what);
-            case MIRRORS -> Trials.Mirrors.of(this.seed).turn(d, what);
+            case MIRRORS -> Trials.Mirrors.of(this.roll).turn(d, what);
         };
         if (did == Trials.Did.DONE) {
             this.stage++;
@@ -120,7 +148,7 @@ public final class VaultState {
             return false;
         }
         for (int k = 0; k < 200 && this.trial() == i; k++) {
-            this.touch(i, Hints.next(this.of(i), this.seed, this.done[i]));
+            this.touch(i, Hints.next(this.of(i), this.roll, this.done[i]));
         }
         return this.trial() != i;
     }
@@ -148,7 +176,8 @@ public final class VaultState {
             }
             out.append(' ');
         }
-        return out.append(names(this.helped)).append(' ').append(names(this.paid)).toString();
+        return out.append(names(this.helped)).append(' ').append(names(this.paid)).append(' ').append(this.round).append(' ').append(this.mending ? 1 : 0)
+            .append(' ').append(names(this.owed)).toString();
     }
 
     private static String names(Set<UUID> of) {
@@ -161,10 +190,16 @@ public final class VaultState {
     public static VaultState read(long seed, String text) {
         VaultState s = new VaultState(seed);
         String[] w = text.split(" ");
-        if (w.length != 8) {
+        if (w.length != 8 && w.length != 11) {
             return s;
         }
         try {
+            if (w.length == 11) {
+                Set<UUID> owed = ids(w[10]);
+                s.deal(Math.max(0, Integer.parseInt(w[8])));
+                s.mending = w[9].equals("1");
+                s.owed.addAll(owed);
+            }
             int[][] was = new int[3][];
             for (int i = 0; i < 3; i++) {
                 String[] n = w[3 + i].split(",");
@@ -188,7 +223,7 @@ public final class VaultState {
             s.helped.addAll(helped);
             s.paid.addAll(paid);
         } catch (IllegalArgumentException other) {
-            s.anew();
+            s.deal(s.round);
         }
         return s;
     }

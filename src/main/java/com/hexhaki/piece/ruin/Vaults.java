@@ -31,7 +31,7 @@ public final class Vaults {
     /** The inside alone, of the vault built like {@code look} (0 the sun's, 1 the dragon's, 2 the sea's). */
     public static Sculpture inside(long seed, int look) {
         Sculpture s = new Sculpture(seed).worn(0.0, 0.2).dry(99);
-        halls(s, seed, of(look));
+        halls(s, seed, seed, of(look));
         return s;
     }
 
@@ -75,8 +75,13 @@ public final class Vaults {
         return Mesh.of(new String[] {"minecraft:" + b}, 0, 0, 0, 1, 1, 1);
     }
 
-    private static void halls(Sculpture s, long seed, VaultHalls.Look k) {
-        new VaultHalls(Mason.on(s, seed, k.wall()), k, new VaultPlan(seed)).build();
+    /** The vault built like {@code look}, its trials as {@code roll} deals them: everything but its three chambers is as {@code seed} alone has it. */
+    static Sculpture whole(int look, long seed, long roll) {
+        return look == 0 ? sun(seed, roll) : look == 1 ? dragon(seed, roll) : deep(seed, roll);
+    }
+
+    private static void halls(Sculpture s, long seed, long roll, VaultHalls.Look k) {
+        new VaultHalls(Mason.on(s, seed, k.wall()), k, new VaultPlan(roll)).build();
     }
 
     /** The hill over a shaft, {@code h} high over its middle, wide enough to hide all that stands in it. */
@@ -112,6 +117,10 @@ public final class Vaults {
     // ------------------------------------------------------------------------------------------------------------- the sun's
     /** Two kings enthroned before a face of dressed stone, the laughing sun over the door between them, a crown of rays on the hill where the light goes in. */
     public static Sculpture sun(long seed) {
+        return sun(seed, seed);
+    }
+
+    private static Sculpture sun(long seed, long roll) {
         VaultHalls.Look k = VaultHalls.SUN;
         Sculpture s = new Sculpture(seed).worn(0.06, 0.45).dry(0);
         Shape front = Shape.block(0, 20, 20, 21.5, 24, 20, 0.0);
@@ -146,7 +155,7 @@ public final class Vaults {
         portal(m, k, 2);
         Halls.sun(m, 0, 14, 0);
         court(m, k, seed);
-        halls(s, seed, k);
+        halls(s, seed, roll, k);
         s.bare(Shape.block(0, 14, 1, 7, 7, 3, 0.0), Shape.block(0, 3, 0, 5, 5, 5, 0.0));
         return s;
     }
@@ -253,6 +262,10 @@ public final class Vaults {
     // ------------------------------------------------------------------------------------------------------------- the dragon's
     /** A black crag that is a dragon: its head laid on the ground, its jaws held open by the door at the back of its throat, its horns over the hill. */
     public static Sculpture dragon(long seed) {
+        return dragon(seed, seed);
+    }
+
+    private static Sculpture dragon(long seed, long roll) {
         VaultHalls.Look k = VaultHalls.DRAGON;
         Sculpture s = new Sculpture(seed).worn(0.08, 0.35).dry(0);
         double size = 2.1;
@@ -316,13 +329,17 @@ public final class Vaults {
             }
             post.rawBox(0, 1, 0, 0, 5, 0, k.pillar()).raw(0, 6, 0, k.inlay()).raw(-e, 6, 0, k.pillar().replace("axis=y", "axis=x")).raw(-e, 5, 0, "lantern[hanging=true]");
         }
-        halls(s, seed, k);
+        halls(s, seed, roll, k);
         return s;
     }
 
     // ------------------------------------------------------------------------------------------------------------- the deep's
     /** An octopus of sea stone, big as a hill, sat down over the door it keeps: the light goes in through its crown, two of its arms lie either side of the way in. */
     public static Sculpture deep(long seed) {
+        return deep(seed, seed);
+    }
+
+    private static Sculpture deep(long seed, long roll) {
         VaultHalls.Look k = VaultHalls.SEA;
         Sculpture s = new Sculpture(seed).worn(0.05, 0.3).dry(0);
         Shape light = Shape.drum(0, CZ, 21, 60, 4.4, 6.4);
@@ -395,7 +412,7 @@ public final class Vaults {
         porch(m, k);
         portal(m, k, 1);
         court(m, k, seed);
-        halls(s, seed, k);
+        halls(s, seed, roll, k);
         s.bare(Shape.block(0, 15, -4, 16, 7, 8, 0.0));
         return s;
     }

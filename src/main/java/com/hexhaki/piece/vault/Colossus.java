@@ -238,7 +238,7 @@ public final class Colossus {
         double[] kneel = STAND.clone();
         Track k = new Track(kneel);
         k.p = kneel;
-        k.hips(0, -4.6, -0.6, 4, 0).body(16, 0, 0).head(30, 0).right(-8.0, 5.4, 5.4).left(4.6, -0.4, 6.6).arm(0.0, 1.0, -0.26, 0).feet(-0.2, 0, -5.6, 0.8, 0, 3.4).light(0.0, 0.0).knees(1.0, 0.0);
+        k.hips(0, -4.6, -0.6, 4, 0).body(16, 0, 0).head(30, 0).right(-8.0, 5.4, 5.4).left(4.8, 0.2, 7.4).arm(0.0, 1.0, -0.26, 0).feet(-0.2, 0, -5.6, 0.8, 0, 3.4).light(0.0, 0.0).knees(1.0, 0.0);
         TRACKS.put(Move.ASLEEP, new Track(kneel));
         TRACKS.put(Move.STANDS, new Track(STAND));
         // it lifts its head as its eyes take fire, gets up off its knee over its forward foot, draws itself up, and roars
@@ -248,19 +248,22 @@ public final class Colossus {
             .to(62, 0).hips(0, 0.1, 0.4, -4, 0).body(-14, 0, 0).head(-22, 0).left(11.4, 5.6, 1.6).right(-11.0, 6.8, 1.4).arm(-0.34, 1, 0.12, 0).light(1.8, 0)
             .to(76, 1).body(-11, 0, 0).head(-18, 0).left(11.0, 5.0, 2.0).to(84, 1));
         end(Move.WAKES);
-        // turned far to its right, the weapon behind it; the hips lead, the body follows, the head of it comes round last and low
-        TRACKS.put(Move.SWEEP, new Track(STAND).to(8, 1).hips(-0.6, -0.8, -0.4, 4, -22).body(8, -22, 4).head(4, 34).right(-8.0, 3.0, -1.6).arm(-0.75, 0.25, -0.75, 60).plant(0).both(-4.0).feet(-1.6, 0, -2.6, 1.6, 0, 1.6)
-            .to(17, 1).hips(-1.2, -1.8, -0.8, 6, -38).body(14, -38, 6).head(2, 58).right(-7.4, 0.8, -1.4).arm(-0.72, -0.12, -0.9, 90).both(-4.0)
-            .to(22, 2).hips(0.4, -2.2, 0.6, 8, 4).body(22, 2, 0).head(-4, 0).right(-1.6, -1.6, 8.4).arm(-0.22, -0.5, 1.0, 90).both(-4.2).feet(-1.6, 0, -2.6, 1.8, 0, 2.4)
-            .to(27, 0).hips(1.2, -1.8, 0.6, 6, 34).body(14, 46, -4).head(0, -40).right(4.4, 0.4, 6.6).arm(1.0, -0.2, 0.2, 90).both(-4.0)
-            .to(34, 1).hips(1.0, -1.4, 0.2, 4, 30).body(12, 40, -2).to(46, 1));
+        // Its head is broader than its arms could ever close over, so both great blows are one-armed: the free arm is held out before it, and flung back
+        // against the blow. Turned far to its right, the weapon behind it; the hips lead, the body follows, the head of it comes round last and low.
+        TRACKS.put(Move.SWEEP, new Track(STAND).to(8, 1).hips(-0.6, -0.8, -0.4, 4, -22).body(8, -22, 4).head(4, 30).right(-9.6, 3.0, 1.0).arm(-0.75, 0.25, -0.75, 60).plant(0).left(5.6, 4.0, 7.4).feet(-1.6, 0, -2.6, 1.6, 0, 1.6)
+            .to(17, 1).hips(-1.2, -1.8, -0.8, 6, -38).body(14, -38, 6).head(2, 46).right(-10.2, 2.0, -1.6).arm(-0.72, -0.12, -0.9, 90).left(4.6, 4.4, 8.0)
+            .to(22, 2).hips(0.4, -2.2, 0.6, 8, 4).body(22, 2, 0).head(-4, 0).right(-5.0, 2.0, 8.6).arm(-0.22, -0.5, 1.0, 90).left(8.8, 2.4, 4.6).feet(-1.6, 0, -2.6, 1.8, 0, 2.4)
+            .to(27, 0).hips(1.2, -1.8, 0.6, 6, 34).body(14, 46, -4).head(-2, -16).right(-2.0, 2.4, 8.6).arm(1.0, -0.2, 0.35, 90).left(11.0, 2.6, -2.4)
+            .to(34, 1).hips(1.0, -1.4, 0.2, 4, 30).body(12, 40, -2)
+            .to(40, 1).hips(0.3, -0.7, 0.0, 3, 8).body(7, 14, 0).head(4, -10).right(-6.6, 1.4, 7.6).arm(0.2, 0.5, 1.0, 40).left(9.0, 0.4, 1.0).to(46, 1));
         end(Move.SWEEP);
-        // both hands over its head, up on its toes, a breath held; then everything down in front of it
-        TRACKS.put(Move.SLAM, new Track(STAND).to(8, 1).hips(0, -1.4, -0.4, 8, 0).body(14, 0, 0).head(-4, 0).right(-3.6, 3.4, 7.4).arm(-0.1, 1.0, 0.3, 0).plant(0).both(-3.8).feet(-1.4, 0, -2.2, 1.4, 0, 1.6)
-            .to(17, 1).hips(0, 0.2, 0.2, -4, 0).body(-14, 0, 0).head(12, 0).right(-1.6, 17.6, 3.0).arm(0.0, 0.62, -1.0, 0).both(-4.0)
-            .to(22, 1).hips(0, 0.4, 0.2, -6, 0).body(-20, 0, 0).head(16, 0).right(-1.6, 18.2, 1.0).arm(0.0, 0.3, -1.0, 0).both(-4.0).light(1.3, 0)
-            .to(27, 2).hips(0, -3.4, 1.8, 16, 0).body(38, 0, 0).head(-22, 0).right(-1.0, 2.6, 9.4).arm(0.0, -0.1, 1.0, 0).both(-4.4).feet(-1.6, 0, -3.0, 1.6, 0, 3.0)
-            .to(30, 0).hips(0, -3.1, 1.6, 15, 0).body(36, 0, 0).to(38, 1).to(52, 1).light(1, 0));
+        // its right arm up beside its head, the weapon hanging behind it, the left pointing at whoever it means; a breath held; then everything down in front of it
+        TRACKS.put(Move.SLAM, new Track(STAND).to(8, 1).hips(0, -1.4, -0.4, 8, 0).body(14, 0, 0).head(-4, 0).right(-9.2, 5.4, 6.0).arm(-0.1, 1.0, 0.2, 0).plant(0).left(7.4, 3.4, 6.6).feet(-1.4, 0, -2.2, 1.4, 0, 1.6)
+            .to(17, 1).hips(0, 0.2, 0.2, -4, -8).body(-12, -16, 0).head(10, 14).right(-11.4, 16.6, 1.6).arm(-0.12, 0.66, -1.0, 0).left(7.6, 7.6, 8.2)
+            .to(22, 1).hips(0, 0.4, 0.2, -6, -12).body(-18, -24, 0).head(14, 20).right(-11.2, 17.2, -0.4).arm(-0.05, 0.3, -1.0, 0).left(7.2, 8.4, 8.2).light(1.3, 0)
+            .to(27, 2).hips(0, -3.4, 1.8, 16, 4).body(38, 8, 0).head(-22, -6).right(-4.4, 3.0, 9.0).arm(0.1, -0.1, 1.0, 0).left(11.0, 2.2, -2.2).feet(-1.6, 0, -3.0, 1.6, 0, 3.0)
+            .to(30, 0).hips(0, -3.1, 1.6, 15, 4).body(36, 8, 0).to(38, 1)
+            .to(45, 1).hips(0, -1.4, 0.8, 8, 0).body(18, 4, 0).head(-6, -2).right(-7.4, 1.6, 7.0).arm(-0.05, 0.7, 0.8, 0).left(9.4, 0.4, 1.2).to(52, 1).light(1, 0));
         end(Move.SLAM);
         // the left knee to its chest, its weight over the right leg, and down
         TRACKS.put(Move.STOMP, new Track(STAND).to(7, 1).plant(0).hips(-1.6, -0.8, 0, 2, 4).body(6, -4, 4).left(9.2, 2.0, 1.6).right(-9.2, 1.6, 2.6).feet(-1.0, 0, 0, 0.6, 0.6, 1.0)
@@ -275,15 +278,15 @@ public final class Colossus {
             .to(26 + GAZES, 3).head(6, GAZE_WIDE * 0.55).body(4, GAZE_WIDE * 0.45, 0).to(80, 1).light(1, 0));
         end(Move.GAZE);
         // the left hand into the floor beside its foot, up with a stone in it, and over
-        TRACKS.put(Move.HURL, new Track(STAND).to(10, 1).plant(0).hips(0.6, -4.0, 0.6, 18, 8).body(34, 14, -6).head(-18, -6).left(7.4, -5.0, 6.8).right(-9.4, 2.6, 1.2).feet(-1.4, 0, -2.8, 2.6, 0, 2.6)
-            .to(15, 1).hips(0.6, -4.2, 0.6, 18, 8).body(35, 14, -6).left(7.2, -5.4, 6.6)
-            .to(25, 1).hips(-0.6, -0.4, -1.2, -6, 26).body(-14, 34, 6).head(10, -44).left(9.6, 13.4, -4.2).right(-9.4, 3.0, 3.6).feet(-1.4, 0, -2.8, 2.6, 0, 1.0)
-            .to(30, 2).hips(0.8, -1.6, 1.8, 10, -14).body(20, -24, -6).head(-10, 24).left(4.0, 9.6, 10.6).right(-9.6, 1.0, -0.6).feet(-1.4, 0, -3.0, 2.4, 0, 3.4)
-            .to(36, 0).body(28, -30, -6).left(1.4, 3.4, 9.6).to(58, 1));
+        TRACKS.put(Move.HURL, new Track(STAND).to(10, 1).plant(0).hips(0.6, -4.0, 0.6, 18, 8).body(34, 14, -6).head(-18, -6).left(8.4, -5.0, 6.8).right(-9.4, 2.6, 1.2).feet(-1.4, 0, -2.8, 2.6, 0, 2.6)
+            .to(15, 1).hips(0.6, -4.2, 0.6, 18, 8).body(35, 14, -6).left(8.2, -5.4, 6.6)
+            .to(25, 1).hips(-0.6, -0.4, -1.2, -6, 26).body(-14, 34, 6).head(10, -44).left(10.8, 13.0, -2.6).right(-9.4, 3.0, 3.6).feet(-1.4, 0, -2.8, 2.6, 0, 1.0)
+            .to(30, 2).hips(0.8, -1.6, 1.8, 10, -14).body(20, -24, -6).head(-10, 14).left(6.0, 9.4, 10.2).right(-9.6, 1.0, -0.6).feet(-1.4, 0, -3.0, 2.4, 0, 3.4)
+            .to(36, 0).body(28, -30, -6).left(4.0, 3.0, 8.8).to(58, 1));
         end(Move.HURL);
         // struck once too often: back a step, down on its right knee, its hand at its heart
         TRACKS.put(Move.BROKEN, new Track(STAND).to(6, 0).hips(0, -0.8, -2.0, -8, 6).body(-16, 10, -6).head(-14, 14).left(9.6, 5.0, 1.0).right(-10.4, 3.4, 1.6).plant(0).light(0.4, 0.3)
-            .to(18, 2).hips(0, -4.6, -0.6, 8, 0).body(22, 6, -4).head(26, 0).right(-8.0, 4.8, 6.0).arm(0.0, 1.0, -0.30, 0).left(3.4, 1.2, 7.4).feet(-0.2, 0, -5.6, 0.8, 0, 3.4).knees(1, 0).plant(1).light(0.5, 1.0)
+            .to(18, 2).hips(0, -4.6, -0.6, 8, 0).body(22, 6, -4).head(26, 0).right(-8.0, 4.8, 6.0).arm(0.0, 1.0, -0.30, 0).left(3.6, 1.6, 7.8).feet(-0.2, 0, -5.6, 0.8, 0, 3.4).knees(1, 0).plant(1).light(0.5, 1.0)
             .to(30, 0).body(18, 4, -3).head(20, 0).to(60, 1).body(22, 2, -3).head(24, 0).to(88, 1).body(18, 2, -2).light(0.7, 1.0)
             .to(97, 1).hips(0, -2.6, 1.0, 8, 0).body(12, 0, 0).head(0, 0).light(1.2, 0.0).feet(-0.8, 0, -3.0, 1.0, 0, 2.6).knees(0.0, 0).left(8.4, -0.4, 2.4).to(110, 1));
         end(Move.BROKEN);
