@@ -25,9 +25,9 @@ import net.minecraftforge.fml.common.Mod;
 /**
  * 4.2.1 (the owner: "Holding right click with a gun now focuses in first person and zooms a bit"): the gun's aim. While the use key
  * (right click) is held with a gun in the main hand, the view goes to first person (client/sword/SwordCamera asks {@link #tick} each
- * tick before it forces the over-the-shoulder view a gun otherwise has), the world's field of view closes by {@link #ZOOM} and the
- * gun comes up into the aim ({@link #amount}: {@link GunHand} draws it, gun/GunAimView). Let go, the gun comes down ({@link #OUT}) and
- * the view goes back to where it was.
+ * tick), the world's field of view closes by {@link #ZOOM} and the gun comes up into the aim ({@link #amount}: {@link GunHand} draws it,
+ * gun/GunAimView). Let go, the gun comes down ({@link #OUT}) and the view goes back to where it was. In the first person the gun is in
+ * view all the while, in a relaxed hold; a shot out of it brings the gun up by itself ({@link #up}) and lets it sink again.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class GunAim {
@@ -36,8 +36,15 @@ public final class GunAim {
     static final float OUT = 1.0F / 3.0F;
     /** How much of the world's field of view the aim takes away ("zooms a bit"). */
     static final double ZOOM = 0.22;
+    /** A shot from the relaxed hold: how long the gun stays up after it, and how slowly it sinks again (ticks; of the way a tick). */
+    static final int STAY = 14;
+    static final float SINK = 0.12F;
     private static float amount;
     private static float last;
+    /** How far the gun is up for its shots alone, and for how many ticks yet. */
+    private static float ready;
+    private static float lastReady;
+    private static int stay;
     /** Whether the first person is the aim's (it switched to it, and switches back when the gun is down). */
     private static boolean held;
     private static CameraType before;
@@ -62,14 +69,31 @@ public final class GunAim {
      */
     public static boolean tick(Minecraft minecraft, LocalPlayer player) {
         last = amount;
+        lastReady = ready;
         useWas = minecraft.f_91066_.f_92095_.m_90857_();
         if (player == null) {
             amount = 0.0F;
             last = 0.0F;
+            ready = 0.0F;
+            lastReady = 0.0F;
+            stay = 0;
             held = false;
             return false;
         }
         boolean gun = GunItem.of(player.m_21205_()) != null && GunClient.gun(player.m_19879_()) != null;
+        if (!gun) {
+            ready = 0.0F;
+            lastReady = 0.0F;
+            stay = 0;
+        } else if (com.hexhaki.piece.gun.GunAnims.firing(GunClient.anim(player.m_19879_()))) {
+            // up by the time it fires
+            ready = Math.min(1.0F, ready + 1.0F / Math.max(1, com.hexhaki.piece.gun.GunRules.of(GunClient.gun(player.m_19879_())).aim()));
+            stay = STAY;
+        } else if (stay > 0) {
+            stay--;
+        } else {
+            ready = Math.max(0.0F, ready - SINK);
+        }
         if (wanted(minecraft, player)) {
             if (!held) {
                 before = minecraft.f_91066_.m_92176_();
@@ -105,6 +129,19 @@ public final class GunAim {
         }
         float a = Math.max(0.0F, Math.min(1.0F, last + (amount - last) * partial));
         return a * a * (3.0F - 2.0F * a);
+    }
+
+    /** How far the gun is up as it is seen in the first person (0 the relaxed hold, 1 on the look): the aim's, or a shot's. */
+    static float up(float partial) {
+        float r = Math.max(0.0F, Math.min(1.0F, lastReady + (ready - lastReady) * partial));
+        return Math.max(amount(partial), r * r * (3.0F - 2.0F * r));
+    }
+
+    /** Is a gun seen in one's own hand now (the first person, aimed or not)? */
+    static boolean inView(Minecraft minecraft) {
+        LocalPlayer player = minecraft.f_91074_;
+        return player != null && minecraft.f_91066_.m_92176_() == CameraType.FIRST_PERSON && GunItem.of(player.m_21205_()) != null
+            && GunClient.gun(player.m_19879_()) != null;
     }
 
     /** Is the view the aim's now (first person, put there by the aim)? */

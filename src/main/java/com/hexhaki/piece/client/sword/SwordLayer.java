@@ -137,10 +137,8 @@ public final class SwordLayer extends PlayerItemInHandLayer<AbstractClientPlayer
         float ticks = SwordClient.ticks(player, partial);
         boolean drawn = SwordAnims.drawn(anim, ticks, katana);
         boolean firstPerson = FirstPersonMode.isFirstPersonPass();
-        if (firstPerson && !SwordClient.swing(anim)) {
-            // 2.6.6 (the owner: "whenever haki is activated with a sword in hand in first person ... the blade animations flash in and
-            // out"): turning Haki on plays the original's activation animation, which shows the model's arms in first person; this
-            // layer then drew a second blade in that hand over HolsterHand's. In first person the model's blade is only a swing's
+        if (firstPerson) {
+            // in first person client/sword/HolsterHand draws the blade and the hand on it; the model's own is not drawn over them
             return;
         }
         ModifierLayer<IAnimation> layer = SwordClient.existing(player);

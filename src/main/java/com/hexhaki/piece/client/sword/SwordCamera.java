@@ -111,18 +111,23 @@ public final class SwordCamera {
         boolean drawn;
         boolean aiming;
         boolean mine; // the Soru fruit's own wish alone, no blade's
+        boolean behind; // only the Soru fruit, its Napoleon and its beam have no first person: every other blade and every gun has its own
         com.hexhaki.piece.style.SoulView.Frame frame;
         try {
-            aiming = aiming(player) || com.hexhaki.piece.client.soru.MaserFx.aiming(player.m_19879_());
+            boolean beam = com.hexhaki.piece.client.soru.MaserFx.aiming(player.m_19879_());
+            aiming = aiming(player) || beam;
             frame = com.hexhaki.piece.client.SoulCamera.frame(player);
             drawn = drawn(player) || aiming;
-            mine = com.hexhaki.piece.client.SoulCamera.wanted(player) && !drawn;
+            boolean soru = com.hexhaki.piece.client.SoulCamera.wanted(player);
+            behind = beam || soru || drawn && SwordClient.katana(player.m_19879_()) == Katana.NAPOLEON;
+            mine = soru && !drawn;
             drawn |= mine;
         } catch (RuntimeException failure) {
             com.hexhaki.piece.Guard.failed(failure, "SwordCamera.tick");
             aiming = false;
             drawn = false;
             mine = false;
+            behind = false;
             frame = null;
         }
         if (minecraft.f_91066_.m_92176_() == CameraType.FIRST_PERSON) {
@@ -151,10 +156,10 @@ public final class SwordCamera {
             // the shoulder's glide is kept as it is: back in third person the camera is where it was
         } else if (com.hexhaki.piece.client.BodyLock.fallen() || mine && com.hexhaki.piece.client.BodyLock.elsewhere()) {
             // knocked down the view is the ragdoll's own first person, and a scene films itself: the view chosen before is theirs to give back
-        } else if (drawn && minecraft.f_91066_.m_92176_() == CameraType.FIRST_PERSON) {
+        } else if (behind && minecraft.f_91066_.m_92176_() == CameraType.FIRST_PERSON) {
             minecraft.f_91066_.m_92157_(CameraType.THIRD_PERSON_BACK);
             fromFirstPerson = true;
-        } else if (!drawn && fromFirstPerson) {
+        } else if (!behind && fromFirstPerson) {
             if (minecraft.f_91066_.m_92176_() == CameraType.THIRD_PERSON_BACK) {
                 minecraft.f_91066_.m_92157_(CameraType.FIRST_PERSON);
             }

@@ -28,7 +28,7 @@ import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 /**
  * 3.8.8: a gun item as it is seen outside the player's own gun layer: the owner's whole mesh on the ground (spinning as items do) and
  * in an item frame, the icon in the inventory (its model's GUI view: build.py writes the models), and in the game's own first-person
- * hand the gun held out ahead (one's own gun is otherwise seen in third person, client/sword/SwordCamera). In a third-person hand it
+ * hand the gun held out ahead (one's own is drawn by {@link GunHand}). In a third-person hand it
  * draws nothing: {@link GunLayer} draws it there as the animations move it, so it is never seen twice.
  */
 public final class GunItemRenderer extends BlockEntityWithoutLevelRenderer {

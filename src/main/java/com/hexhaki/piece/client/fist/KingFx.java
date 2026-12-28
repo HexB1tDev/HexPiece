@@ -142,6 +142,9 @@ public final class KingFx {
         try {
             for (Map.Entry<Integer, Hold> e : HOLDS.entrySet()) {
                 if (level.m_6815_(e.getKey()) instanceof Player user && user.m_20182_().m_82557_(cam) < FAR * FAR) {
+                    if (user == minecraft.f_91074_ && minecraft.f_91066_.m_92176_() == CameraType.FIRST_PERSON) {
+                        continue; // one's own is on the hand itself (handPass)
+                    }
                     Hold h = e.getValue();
                     double held = Math.min(clock + partial, h.gone()) - h.since();
                     int will = HakiBolts.colorOf(user);
@@ -169,12 +172,27 @@ public final class KingFx {
         SINK.buffer = null;
     }
 
-    /** The force wound round {@code user}'s fist, along their forearm as the clip poses it this frame (in first person along their look). */
+    /** For client/HandPass: whether {@code id} has force gathered on the fist. */
+    public static boolean handWanted(int id) {
+        return HOLDS.containsKey(id);
+    }
+
+    /** For client/HandPass: the force wound round one's own first-person fist, in the hand's pass and pose. */
+    public static void handPass(FireMesh.Sink sink, int id, float partial) {
+        Hold h = HOLDS.get(id);
+        ClientLevel level = Minecraft.m_91087_().f_91073_;
+        if (h == null || level == null) {
+            return;
+        }
+        double held = Math.min(clock + partial, h.gone()) - h.since();
+        int will = HakiBolts.colorOf(level.m_6815_(id));
+        KingArt.inHand(sink, KingRules.charge(held), held, h.coat(), KingArt.rgb(h.coat(), will), core(h.coat(), will), h.seed());
+    }
+
+    /** The force wound round {@code user}'s fist, along their forearm as the clip poses it this frame. */
     static void hold(FireMesh.Sink sink, Player user, Vec3 cam, double charge, double time, Coat coat, int rgb, int core, int seed, float partial) {
         Vec3 fist = GuraFx.fist(user, partial);
-        Minecraft minecraft = Minecraft.m_91087_();
-        boolean own = user == minecraft.f_91074_ && minecraft.f_91066_.m_92176_() == CameraType.FIRST_PERSON;
-        Vec3 elbow = own ? null : FirstPersonLight.arm(user, StyleRig.RIGHT_ARM, 0.5, "fist_", partial);
+        Vec3 elbow = FirstPersonLight.arm(user, StyleRig.RIGHT_ARM, 0.5, "fist_", partial);
         Vec3 way = elbow == null ? user.m_20252_(partial) : fist.m_82546_(elbow);
         way = way.m_82556_() < 1.0E-6 ? new Vec3(0.0, 1.0, 0.0) : way.m_82541_();
         Vec3 at = fist.m_82546_(way.m_82490_(KingArt.KNUCKLES)).m_82546_(cam);

@@ -125,6 +125,20 @@ public final class KingArt {
         beats(sink, x, y, z, ux, uy, uz, time - KingRules.FULL, k, lit, bright, seen, seed);
     }
 
+    /**
+     * The force on the user's own fist in the first person, in the hand's own space (pika/LightArt.firstPersonFingertip: the arm as the game
+     * hangs it there), wound up the forearm the game draws.
+     */
+    public static void inHand(FireMesh.Sink sink, double charge, double time, KingRules.Coat coat, int rgb, int core, int seed) {
+        double[] fist = com.hexhaki.piece.pika.LightArt.firstPersonFingertip(-KNUCKLES);
+        double[] back = com.hexhaki.piece.pika.LightArt.firstPersonFingertip(-KNUCKLES - 0.4);
+        double dx = fist[0] - back[0];
+        double dy = fist[1] - back[1];
+        double dz = fist[2] - back[2];
+        double l = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        hold(sink, fist[0], fist[1], fist[2], dx / l, dy / l, dz / l, charge, time, coat, rgb, core, seed);
+    }
+
     /** Full: a flash as it fills, and then beat after beat a ring thrown off the fist. */
     private static void beats(FireMesh.Sink sink, double x, double y, double z, double ux, double uy, double uz, double since, double k, int[] lit, int bright, double seen, int seed) {
         if (since < 0.0) {

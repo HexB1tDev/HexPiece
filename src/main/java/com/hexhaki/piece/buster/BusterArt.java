@@ -22,8 +22,10 @@ public final class BusterArt {
     /** How long a burst is seen (ticks). */
     public static final double LASTS = 58.0;
     private static final double FIRE = 19.0;
-    /** How big a burst is, as wide as it harms. */
-    private static final double SIZE = 1.75;
+    /** How big a burst is: its fire over half of what it harms, its front of air out to the edge of it ({@link BusterRules#REACH}). */
+    private static final double SIZE = BusterRules.REACH / 4.0;
+    /** How much further its smoke, its earth and its light go than a burst of size one and three quarters would throw them. */
+    private static final double THROWN = Math.sqrt(SIZE / 1.75);
     /** The air a burst drives before it: dust-pale, warm at its brightest. */
     private static final Matter BLAST = new Matter(0xE8B87C, 0xF0C48C, 0xF6D09C, 0xFADCB0, 0xFDE6C2, 0xFFEFD4, 0xFFF6E4, 0xFFFBF2, 0xFFFFFF);
     /** Its smoke, soot to ash. */
@@ -72,8 +74,8 @@ public final class BusterArt {
         double air = t / 9.0;
         if (air < 1.0) {
             double fade = 1.0 - air;
-            BLAST.front(sink, x, y + 1.4 + 0.8 * air, z, 0.0, 1.0, 0.0, SIZE * (1.0 + 5.2 * Matter.ease(air)), SIZE * 1.1 * (0.5 + 0.5 * fade), 0.7, 0.85 * fade, time, seed);
-            FireMesh.shell(sink, x, y + 0.8, z, SIZE * (1.2 + 3.6 * Matter.ease(air)), 0xFFE8C2, 0.0, 0.42 * fade * fade);
+            BLAST.front(sink, x, y + 1.4 + 0.8 * air, z, 0.0, 1.0, 0.0, SIZE * (1.0 + 2.9 * Matter.ease(air)), SIZE * 0.7 * (0.5 + 0.5 * fade), 0.7, 0.85 * fade, time, seed);
+            FireMesh.shell(sink, x, y + 0.8, z, SIZE * (1.2 + 2.4 * Matter.ease(air)), 0xFFE8C2, 0.0, 0.42 * fade * fade);
         }
         if (t < FIRE) {
             double u = t / FIRE;
@@ -83,16 +85,16 @@ public final class BusterArt {
                 double a = i * Matter.GOLDEN + 6.0 * Matter.rnd(seed, 1);
                 double up = i == 0 ? 0.35 : 0.15 + 0.85 * Matter.rnd(seed, 10 + i);
                 double flat = i == 0 ? 0.0 : Math.sqrt(1.0 - up * up * 0.8);
-                double out = SIZE * (1.5 + 0.9 * Matter.rnd(seed, 30 + i)) * Matter.ease(Matter.clamp(u * 1.7));
-                double r = SIZE * (i == 0 ? 1.8 : 0.95 + 0.5 * Matter.rnd(seed, 50 + i)) * Matter.ease(Matter.clamp((t + 1.2) / 5.0)) * (1.0 - 0.85 * Matter.smooth((u - 0.45) / 0.55));
+                double out = SIZE * (1.35 + 0.8 * Matter.rnd(seed, 30 + i)) * Matter.ease(Matter.clamp(u * 1.7));
+                double r = SIZE * (i == 0 ? 1.6 : 0.85 + 0.45 * Matter.rnd(seed, 50 + i)) * Matter.ease(Matter.clamp((t + 1.2) / 5.0)) * (1.0 - 0.85 * Matter.smooth((u - 0.45) / 0.55));
                 FireMesh.puff(sink, x + Math.cos(a) * flat * out, y + 0.8 + up * out * 1.15 + 2.6 * u * u, z + Math.sin(a) * flat * out, r, Math.cos(a) * flat, up + 0.4, Math.sin(a) * flat, 0.15,
                     0.62, 0.98 - 0.62 * Matter.smooth(u * 1.15) - 0.05 * Matter.rnd(seed, 70 + i), 0.4, true, 1.0 - Matter.smooth((u - 0.8) / 0.2), time * 1.3, seed + i);
             }
-            BLAST.sparks(sink, x, y + 0.8, z, Matter.count(26, 8), 10.0, 0.7, t, FIRE, 0.18, seed + 5);
+            BLAST.sparks(sink, x, y + 0.8, z, Matter.count(26, 8), 10.0 * THROWN, 0.7 * THROWN, t, FIRE, 0.18 * THROWN, seed + 5);
         }
         double flash = 1.0 - t / 3.5;
         if (flash > 0.0) {
-            BLAST.flare(sink, x, y + 1.4, z, 8.0 * (0.6 + 0.4 * flash), 7.6, 0.9 * flash);
+            BLAST.flare(sink, x, y + 1.4, z, 8.0 * THROWN * (0.6 + 0.4 * flash), 7.6 * THROWN, 0.9 * flash);
         }
     }
 
@@ -107,7 +109,7 @@ public final class BusterArt {
             double k = (double) i / (n - 1);
             double a = i * Matter.GOLDEN + 6.0 * Matter.rnd(seed, 2);
             double off = SIZE * (0.55 + 0.45 * Matter.rnd(seed, 90 + i)) * (1.0 - 0.5 * k) * (0.7 + 0.8 * u);
-            double up = 1.2 + 6.4 * k * Matter.ease(Matter.clamp(u * 1.6)) + 3.2 * u;
+            double up = (1.2 + 6.4 * k * Matter.ease(Matter.clamp(u * 1.6)) + 3.2 * u) * THROWN;
             double r = SIZE * (1.15 - 0.35 * k + 0.3 * Matter.rnd(seed, 110 + i)) * (0.4 + 0.9 * Matter.ease(Matter.clamp(u * 1.8)));
             double gone = Matter.clamp((u - 0.30 - 0.12 * k) / 0.58);
             SOOT.billow(sink, x + Math.cos(a) * off + 1.6 * u * u, y + up, z + Math.sin(a) * off, r, 1.0 + 2.2 * k + 1.4 * u, 0.0, 0.9 * Matter.smooth(u * 9.0) * (1.0 - 0.75 * gone), gone, time * 0.8, seed + 200 + i);
@@ -123,13 +125,13 @@ public final class BusterArt {
                 continue;
             }
             double a = i * Matter.GOLDEN;
-            double out = 0.16 + 0.26 * Matter.rnd(seed, 320 + i);
-            double up = 0.52 + 0.40 * Matter.rnd(seed, 340 + i);
+            double out = (0.16 + 0.26 * Matter.rnd(seed, 320 + i)) * THROWN;
+            double up = (0.52 + 0.40 * Matter.rnd(seed, 340 + i)) * THROWN;
             double py = up * t - 0.030 * t * t;
             if (py < -0.4) {
                 continue;
             }
-            FireMesh.shard(sink, x + Math.cos(a) * (0.4 + out * t), y + 0.2 + py, z + Math.sin(a) * (0.4 + out * t), 0.22 + 0.34 * Matter.rnd(seed, 360 + i), t * 0.4 + i, seed + i,
+            FireMesh.shard(sink, x + Math.cos(a) * (0.4 + out * t), y + 0.2 + py, z + Math.sin(a) * (0.4 + out * t), (0.22 + 0.34 * Matter.rnd(seed, 360 + i)) * THROWN, t * 0.4 + i, seed + i,
                 EARTH[i % EARTH.length], Matter.smooth((life - t) / 4.0));
         }
     }

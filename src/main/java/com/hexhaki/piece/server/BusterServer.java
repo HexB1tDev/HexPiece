@@ -50,6 +50,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -112,7 +113,7 @@ public final class BusterServer {
     // ------------------------------------------------------------------------------------------------------------------ called
 
     /** Whether {@code p} can call one down where they stand (told why not). */
-    public static boolean may(ServerPlayer p) {
+    private static boolean may(ServerPlayer p) {
         String no = refused(p);
         if (no != null) {
             Say.hint(p, Say.Look.EVENT, no);
@@ -440,6 +441,27 @@ public final class BusterServer {
             }
         }
         return near.isEmpty() ? null : near.get(r.m_188503_(near.size()));
+    }
+
+    /** A shell of the call of {@code by} bursts at {@code at}: whoever it may harm and can see within its reach is hurt and thrown off, the nearer the worse. */
+    public static void strikes(ServerLevel level, FleetShot shot, UUID by, boolean pvp, Vec3 at) {
+        double reach = BusterRules.REACH;
+        Vec3 from = at.m_82520_(0.0, 1.2, 0.0); // (a step in the ground hides nobody)
+        for (LivingEntity e : level.m_6443_(LivingEntity.class, new net.minecraft.world.phys.AABB(at.f_82479_ - reach, at.f_82480_ - reach, at.f_82481_ - reach,
+            at.f_82479_ + reach, at.f_82480_ + reach, at.f_82481_ + reach), b -> b.m_6084_() && harms(level, by, pvp, b))) {
+            Vec3 off = e.m_20182_().m_82520_(0.0, e.m_20206_() * 0.5, 0.0).m_82546_(from);
+            double away = off.m_82553_();
+            if (away >= reach) {
+                continue;
+            }
+            double seen = net.minecraft.world.level.Explosion.m_46064_(from, e);
+            double harm = BusterRules.harm(away, seen);
+            if (harm > 0.0 && e.m_6469_(e.m_269291_().m_269036_(shot, null), (float) harm)) {
+                double push = 1.3 * seen * (1.0 - away / reach) / Math.max(0.6, away);
+                e.m_20256_(e.m_20184_().m_82520_(off.f_82479_ * push, 0.25 * seen + Math.max(0.0, off.f_82480_) * push * 0.5, off.f_82481_ * push));
+                e.f_19864_ = true;
+            }
+        }
     }
 
     /** Whether the burst of a Buster Call's shell harms {@code e}: {@code by} called it, and {@code pvp} says whether players may be harmed if they are gone. */

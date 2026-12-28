@@ -4,7 +4,11 @@ package net.minecraft.world.item;
 public class CreativeModeTab {
     /** Forge: builder() */ public static Builder builder() { throw new UnsupportedOperationException(); }
 
+    /** Forge: what a tab factory builds from */ protected CreativeModeTab(Builder builder) { throw new UnsupportedOperationException(); }
+    /** getIconItem */ public ItemStack m_40787_() { throw new UnsupportedOperationException(); }
+
     public static class Builder {
+        /** Forge: withTabFactory */ public Builder withTabFactory(java.util.function.Function<Builder, CreativeModeTab> factory) { throw new UnsupportedOperationException(); }
         /** title */ public Builder m_257941_(net.minecraft.network.chat.Component title) { throw new UnsupportedOperationException(); }
         /** icon */ public Builder m_257737_(java.util.function.Supplier<ItemStack> icon) { throw new UnsupportedOperationException(); }
         /** displayItems */ public Builder m_257501_(DisplayItemsGenerator items) { throw new UnsupportedOperationException(); }

@@ -25,6 +25,7 @@ import com.hexhaki.piece.client.haki.HakiBolts;
 import com.hexhaki.piece.client.npc.StylePoser;
 import com.hexhaki.piece.client.ui.GuiCanvas;
 import com.hexhaki.piece.dragon.FireMesh;
+import com.hexhaki.piece.clash.ClashShake;
 import com.hexhaki.piece.fist.KingArt;
 import com.hexhaki.piece.fist.KingRules.Coat;
 import com.hexhaki.piece.fist.MeetArt;
@@ -453,6 +454,23 @@ public final class MeetFx {
         }
         event.setYaw((float) Math.toDegrees(Math.atan2(-to.f_82479_, to.f_82481_)));
         event.setPitch((float) Math.max(-89.0, Math.min(89.0, -Math.toDegrees(Math.atan2(to.f_82480_, flat)))));
+    }
+
+    /** The view of the two and of whoever is near shaken (clash/ClashShake), whatever camera they see it with, after the scene's own has set it. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void shake(ViewportEvent.ComputeCameraAngles event) {
+        LocalPlayer self = Minecraft.m_91087_().f_91074_;
+        if (MEETS.isEmpty() || self == null) {
+            return;
+        }
+        float partial = (float) event.getPartialTick();
+        double amp = 0.0;
+        for (Meet e : MEETS.values()) {
+            boolean in = e.last.a() == self.m_19879_() || e.last.b() == self.m_19879_();
+            double felt = in ? 1.0 : ClashShake.felt(self.m_20182_().m_82554_(fists(e, partial)));
+            amp = Math.max(amp, felt * ClashShake.size(e.age(partial) - e.path.meets(), e.ended < 0 ? -1.0 : clock - e.ended + partial, e.might));
+        }
+        com.hexhaki.piece.client.haki.ConquerorClashFx.shaken(event, amp, clock + partial);
     }
 
     @SubscribeEvent

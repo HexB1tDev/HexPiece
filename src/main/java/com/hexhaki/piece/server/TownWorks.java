@@ -24,6 +24,7 @@ import com.hexhaki.piece.world.IslandField;
 import com.hexhaki.piece.world.Islands;
 import com.hexhaki.piece.world.VillageGround;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -425,18 +426,27 @@ public final class TownWorks {
         for (ServerPlayer p : level.m_6907_()) {
             near.putAll(about(p.m_20185_(), p.m_20189_(), level.m_7328_(), AHEAD));
         }
-        near.forEach((island, c) -> {
+        List<Map.Entry<Long, int[]>> nearest = new ArrayList<>(near.entrySet());
+        nearest.sort(Comparator.comparingDouble(one -> away(level, one.getValue())));
+        nearest.forEach(one -> {
+            long island = one.getKey();
+            int[] c = one.getValue();
             if ((!PLANS.containsKey(island) || !saved(level).isles.containsKey(island)) && ASKED.putIfAbsent(island, true) == null) {
                 RuinServer.aside(() -> {
                     fate(level, island, c);
                     return plan(level, island, c);
-                }, "a town ahead");
+                }, "a town ahead", away(level, c) < REACH ? 0 : 1);
             }
         });
         if (PLANS.size() > PLANS_KEPT) {
             PLANS.keySet().removeIf(island -> !near.containsKey(island) && !SENT.containsValue(island) && !TownJob.on(island) && PLANS.get(island).isDone());
             ASKED.keySet().retainAll(PLANS.keySet());
         }
+    }
+
+    /** How far the nearest player is from the chunk {@code c}. */
+    private static double away(ServerLevel level, int[] c) {
+        return level.m_6907_().stream().mapToDouble(p -> Math.hypot(c[0] * 16.0 + 8.0 - p.m_20185_(), c[1] * 16.0 + 8.0 - p.m_20189_())).min().orElse(Double.MAX_VALUE);
     }
 
     /** The people of a new town move in as somebody comes near, wherever nobody is looking. */

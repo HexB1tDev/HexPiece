@@ -1,52 +1,38 @@
-# HexPiece 2.3.2
+# HexPiece 2.3.2 Experimental: Through Their Own Eyes
 
-Your sword bugs, and the finisher's line on the victim's screen. Nothing here has been tested in game yet: the build's checks and
-tests pass, and the sword animations were rendered and judged.
+Swords, guns and Kingbreaker are played in first person now, the old world's buildings stand up far sooner, and the guardians of the vaults are out of the dark.
 
-## Gryphon and Yoru
-- **Gryphon's pull-out fixed.** Every blade used to slide out of its saya along one fixed curve. Gryphon's saber curves three times
-  as hard as a katana, so its hidden part came out through the scabbard's side mid-draw. Now each of the 27 blades slides along its
-  own curve, measured from its own model.
-- **Every sword plays the same animations**, as you asked: the regular katanas, Gryphon and Yoru all share one set of cuts, guard
-  and idle. Only Yoru has its own draw, sheathing and draw into the charge, because it comes off the back, not the hip.
-- **Yoru is never on the back and in the hand at once.** A legendary blade is drawn the moment combat starts and never drawn again
-  mid-fight. The draw cuts and the quick draw play their drawn versions with Gryphon or Yoru, and the quick draw waits for the
-  legend's own draw to finish.
-- **Yoru's draw rebuilt.** The hand reaches up behind the head to the hilt and pulls the great sword up out of its ropes. The hand
-  takes it as it hangs, edge out, and turns it over as it comes off the back. The point swings out behind, up over the head and
-  down in front, all on the right side, never across the body. The sheathing is the same arc backwards, the sword held the same way.
-- **Yoru on the back** now hangs with its hilt out over the right shoulder, beside the head, not behind it, and the ropes hold it
-  there.
+## First person
+- **Swords**: every cut, the flurry, the thrust, the falling blows and a parried blade are seen in the hand, broad and in one line from cut to cut. The view no longer jumps behind the player to swing.
+- **Guns**: a gun in hand is always seen in first person, held low and relaxed. It comes up to aim, stays up for a moment after a shot, then sinks again. The reload is seen as well.
+- **Kingbreaker**: the cocked fist is in view, the force gathers on the fist itself, and the punch goes out through the middle of the screen.
+- Whoever prefers the third person keeps it: the game no longer chooses for them. Beams, a drawn Napoleon and the Soul fruit are still seen from behind.
 
-## Slower draws
-- A katana's draw takes 28 ticks (it was 22) and its sheathing 24 (20), Gryphon's the same. Yoru's are the slowest: 44 and 36.
-- After the draw the blade whips out forward first, then swings out to the side. It used to swing straight across the body.
+## How guns are held
+The long guns are carried in both hands across the body, pistols low beside the hip. Standing, walking, running, drawing, spinning and reloading were all made again to match.
 
-## The body is free while holding a sword
-- **On the move**, the guard holds only the sword arm. The head looks where you look, and the body and the left arm swing as you walk.
-- **Standing still**, an idle takes over: you breathe, shift your weight, the free arm hangs and moves, and the blade comes alive in
-  the hand, turned to the light and flicked. The head always stays yours.
+## Villages, vaults and ruins stand sooner
+- What takes working out now runs on two threads instead of one that had to wait for everything else, and the island nearest to a player goes first.
+- Building takes more of a tick when the server has time to spare, and as little as before when it has not.
+- A place on land that was explored before rises once players are 40 blocks away, not 96, and the next one follows at once.
 
-## No more twisted arms
-- Every sword animation was solved again with a natural arm: the shoulder turns no further than a shoulder does, and the elbow
-  folds the right way and never shut. The wrist bends only as far as a hand holding a sword can, no arm passes through the body, and
-  the sword, its handle and guard included, never passes through an arm, the body or the head.
-- The build now checks all of this on every sword animation (the shared set and Yoru's own), every half tick, and fails if one
-  breaks it.
+## The guardians of the vaults
+They were drawn black once the last trial was over. They are now as light as the hall around them.
 
-## The finisher, seen by its victim
-- The cut's red line runs down the middle of your screen, from top to bottom.
-- When your body comes apart, so does your view: the picture splits in two along the line, and the halves fall away from each
-  other.
+## Buster Call
+- **One tap** of the Golden Den Den Mushi calls it.
+- The shells come down over the whole island around everyone on it, up to 140 blocks away.
+- Each burst reaches **14 blocks** and hits far harder. A roof still keeps them off, and no building comes to harm.
 
-## The NPCs come alive
-Your request for HexGhoul's ambient animations: pirates and Marines standing idle now and then do something with their body,
-in HexGhoul's shapes. They shade their eyes with a hand and look out to sea one way, then the other. They fold their arms, stretch,
-yawn, crack their knuckles, shrug, rub their chin, laugh, or tap a foot. Marines also salute and stand at ease, hands behind their
-backs. One comes every 6 to 18 seconds while nothing is happening, and it stops the moment they spot a foe.
+## Clashes
+- The screens of both fighters shake harder in a clash of punches and in a clash of Conqueror's Haki, and so do those of everyone near.
+- The sphere of a Conqueror's clash is much bigger, against the warlords too.
+
+## Creative tabs
+- **HexPiece Weapons & Armor**: every weapon first, then the armour, its icon turning between the two.
+- **HexPiece Jewels & Treasures**: jewelry, money, relics, rare finds and treasure maps. The food tab, **HexPiece Sea Living**, holds food.
 
 ## Also
-- The NPCs' new skins and blinking (from the last work session) are in this build.
+`/locate` finds the warlords' strongholds, the Oni's hall among them.
 
-## Unchanged
-The network protocol is the same as 2.2.1.
+HexPiece 2.3.2 is needed on the server and on every player's side.

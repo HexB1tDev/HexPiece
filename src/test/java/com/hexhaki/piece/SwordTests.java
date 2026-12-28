@@ -17,6 +17,7 @@ import com.hexhaki.piece.sword.Grade;
 import com.hexhaki.piece.sword.Katana;
 import com.hexhaki.piece.sword.KatanaItem;
 import com.hexhaki.piece.sword.BladeSparks;
+import com.hexhaki.piece.sword.SwingView;
 import com.hexhaki.piece.sword.SwordAnims;
 import com.hexhaki.piece.sword.SwordCombo;
 import com.hexhaki.piece.sword.SwordMove;
@@ -55,6 +56,7 @@ public final class SwordTests {
         dragonSounds();
         holster();
         drawView();
+        swingView();
         wifi();
         bagua();
         iai();
@@ -64,6 +66,69 @@ public final class SwordTests {
         bladesPage();
         bladeWiring();
         Check.done("SwordTests");
+    }
+
+    /**
+     * A swing from the eye (sword/SwingView): every one the body plays is seen there; it takes the blade up where it was and lays it back in the
+     * held blade's place, never jumping; a cut takes the point right across the view, at the tick the blow lands in the middle of it; the arm's
+     * cut-off end is never on the screen.
+     */
+    static void swingView() {
+        List<Integer> all = new ArrayList<>(List.of(SwordAnims.RELEASE, SwordAnims.QUICK_DRAW, SwordAnims.QUICK_CUT, SwordAnims.CLASH, SwordAnims.FLURRY, SwordAnims.FLURRY_END));
+        for (SwordMove m : SwordMove.values()) {
+            all.add(SwordAnims.MOVES + m.ordinal());
+        }
+        for (Katana k : new Katana[] {Katana.CRIMSON_DAWN, Katana.GRYPHON, Katana.YORU, Katana.IRON_MACE, Katana.MURAKUMOGIRI}) {
+            SwingView.Seen held = SwingView.held(k);
+            for (int anim : all) {
+                Check.that(SwingView.shows(anim), "seen from the eye: " + anim);
+                String who = k + " " + SwordAnims.name(anim, k);
+                double end = SwordAnims.duration(anim, k) * SwordAnims.pace(SwordAnims.name(anim, k));
+                Check.that(apart(SwingView.at(k, anim, 0.0, held, false), held) < 0.02, who + " begins where the blade is: " + apart(SwingView.at(k, anim, 0.0, held, false), held));
+                if (anim != SwordAnims.FLURRY) {
+                    Check.that(apart(SwingView.at(k, anim, end, held, false), held) < 0.02, who + " ends in the held blade's place");
+                }
+                SwingView.Seen last = held;
+                double left = 1.0;
+                double right = -1.0;
+                double up = -1.0;
+                double down = 1.0;
+                for (double t = 0.0; t <= end; t += 0.125) {
+                    SwingView.Seen now = SwingView.at(k, anim, t, held, false);
+                    double[] point = blade(now);
+                    Check.that(Double.isFinite(point[0] + point[1] + point[2] + now.right().p()[0]), who + " finite at " + t);
+                    Check.that(apart(now, last) < 0.62, who + " jumps at " + t + ": " + apart(now, last));
+                    last = now;
+                    left = Math.min(left, point[0]);
+                    right = Math.max(right, point[0]);
+                    up = Math.max(up, point[1]);
+                    down = Math.min(down, point[1]);
+                    for (boolean slim : new boolean[] {false, true}) {
+                        GunTests.screen(new com.hexhaki.piece.gun.GunAimView.View(new float[0][], now.pose(k, slim, 0.0F, 0.0F).right(), null, null, new double[3], new double[3], -1.0F, 0.0), slim,
+                            who + " at " + t);
+                    }
+                }
+                if (anim != SwordAnims.CLASH && anim != SwordAnims.MOVES + SwordMove.TSUKI.ordinal()) {
+                    Check.that(Math.max(right - left, up - down) > 1.6, who + " cuts right across the view: " + (right - left) + ", " + (up - down));
+                }
+            }
+        }
+    }
+
+    /** The way a seen blade points (its model's +y). */
+    private static double[] blade(SwingView.Seen s) {
+        double[] q = s.blade().q();
+        return new double[] {2.0 * (q[0] * q[1] - q[3] * q[2]), 1.0 - 2.0 * (q[0] * q[0] + q[2] * q[2]), 2.0 * (q[1] * q[2] + q[3] * q[0])};
+    }
+
+    /** How far two views of a blade are apart: of its way and its place, whichever is more (blocks). */
+    private static double apart(SwingView.Seen a, SwingView.Seen b) {
+        double[] x = blade(a);
+        double[] y = blade(b);
+        double[] p = a.blade().p();
+        double[] q = b.blade().p();
+        return Math.max(Math.sqrt((x[0] - y[0]) * (x[0] - y[0]) + (x[1] - y[1]) * (x[1] - y[1]) + (x[2] - y[2]) * (x[2] - y[2])),
+            Math.sqrt((p[0] - q[0]) * (p[0] - q[0]) + (p[1] - q[1]) * (p[1] - q[1]) + (p[2] - q[2]) * (p[2] - q[2])));
     }
 
     /**

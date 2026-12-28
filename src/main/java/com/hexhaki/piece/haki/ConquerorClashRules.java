@@ -126,8 +126,8 @@ public final class ConquerorClashRules {
     }
 
     /** The bubble: half the gap between them and this much more, at least {@link #BUBBLE_LEAST}. */
-    public static final double BUBBLE_MARGIN = 5.0;
-    public static final double BUBBLE_LEAST = 8.0;
+    public static final double BUBBLE_MARGIN = 8.0;
+    public static final double BUBBLE_LEAST = 14.0;
     /** How near the bubble's skin a body must come to be blasted (inside it, or within this of it). */
     public static final double SKIN = 2.0;
     /** A body the wind blasts: its speed (blocks a tick, level) and how long it flies through everything. */

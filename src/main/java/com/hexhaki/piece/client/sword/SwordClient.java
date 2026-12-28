@@ -14,7 +14,6 @@ import com.hexhaki.HexHaki;
 import com.hexhaki.piece.network.S2CSword;
 import com.hexhaki.piece.sword.Katana;
 import com.hexhaki.piece.sword.SwordAnims;
-import dev.kosmx.playerAnim.api.firstPerson.FirstPersonConfiguration;
 import dev.kosmx.playerAnim.api.firstPerson.FirstPersonMode;
 import dev.kosmx.playerAnim.api.layered.IAnimation;
 import dev.kosmx.playerAnim.api.layered.KeyframeAnimationPlayer;
@@ -198,13 +197,8 @@ public final class SwordClient {
         KeyframeAnimation data = name == null ? null : PlayerAnimationRegistry.getAnimation(HexHaki.id(name));
         IAnimation player2 = null;
         if (data != null) {
-            // The guard, the idle, the draws and the sheathings leave first person to the game (its own hand). A swing (every cut, the
-            // release, the quick draw and cut) is seen in first person as it is: the sword arm and the blade sweeping across the view, the
-            // right arm only, never the left.
-            player2 = swing(anim)
-                ? new KeyframeAnimationPlayer(data).setFirstPersonMode(FirstPersonMode.THIRD_PERSON_MODEL).setFirstPersonConfiguration(
-                    new FirstPersonConfiguration().setShowRightArm(true).setShowLeftArm(false).setShowRightItem(true).setShowLeftItem(false))
-                : new KeyframeAnimationPlayer(data).setFirstPersonMode(FirstPersonMode.NONE);
+            // the first person is the sword's own (HolsterHand)
+            player2 = new KeyframeAnimationPlayer(data).setFirstPersonMode(FirstPersonMode.NONE);
             if (steady(katana(id))) {
                 player2 = new SteadyHead(player2);
             }
@@ -253,13 +247,16 @@ public final class SwordClient {
             && katana.category() != com.hexhaki.piece.sword.Katana.Category.NAGINATA;
     }
 
-    /**
-     * 2.3.5: a swing of the sword (a cut, the release, the quick draw or cut), seen in first person with the arm and the blade; 2.3.6:
-     * the blade knocked back in a clash too.
-     */
-    static boolean swing(int anim) {
-        return anim >= SwordAnims.MOVES || anim == SwordAnims.RELEASE || anim == SwordAnims.QUICK_DRAW || anim == SwordAnims.QUICK_CUT
-            || anim == SwordAnims.CLASH;
+    /** Since when {@code entity} has been doing what it does (the server's clock). */
+    static int start(int entity) {
+        S2CSword seen = SEEN.get(entity);
+        return seen == null ? 0 : seen.start();
+    }
+
+    /** Whether {@code entity}'s heavy blade cuts at a light one's pace now (its "_haki" clip). */
+    static boolean fast(int entity) {
+        Playing playing = PLAYING.get(entity);
+        return playing != null && playing.name() != null && playing.name().endsWith("_haki");
     }
 
     @SubscribeEvent

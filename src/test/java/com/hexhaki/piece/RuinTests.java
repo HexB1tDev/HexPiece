@@ -1036,7 +1036,7 @@ public final class RuinTests {
 
     static void wiring() throws Exception {
         String server = Files.readString(new File("src/main/java/com/hexhaki/piece/server/RuinServer.java").toPath());
-        Check.that(server.contains("System.nanoTime() + A_TICK") && server.contains("Thread.MIN_PRIORITY"), "a share of a tick and no more, the rest on a thread of its own");
+        Check.that(server.contains("System.nanoTime() + TownJob.spare(LEAST, MOST)") && server.contains("new PriorityBlockingQueue<>()") && !server.contains("MIN_PRIORITY"), "a share of a tick and no more, the rest on a thread of its own");
         Check.that(!server.contains("m_46749_"), "no chunk is waited for");
         // its ways through: an island gone through once, what goes, what lay in its chests, what somebody built
         for (String must : new String[] {"OldWorld.thinned(", "saved.thin.add(one.getKey())", "Groundwork.What.CLEARED", "Groundwork.foreign(", "work.theirs > 0", "stays(level, work)", "emptied(level, work, of)", "HangingEntity.class", "OldWorld.greatOne("}) {

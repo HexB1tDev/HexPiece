@@ -2,7 +2,7 @@
  "version": 3,
  "name": "rifle_draw",
  "author": "HexPiece 1.4.9",
- "description": "Rifle: taken in hand, swung up from the side and laid on the shoulder.",
+ "description": "Rifle: taken in hand, swung up from the side into both hands.",
  "emote": {
   "beginTick": 0,
   "endTick": 20,
@@ -12,9 +12,9 @@
   "degrees": true,
   "easeBeforeKeyframe": true,
   "moves": [
-   {"tick":0,"easing":"linear","body":{"bend":1.0},"torso":{"pitch":0.0,"yaw":3.0,"roll":0.0},"rightArm":{"pitch":8.38,"yaw":22.16,"roll":-17.62,"bend":-68.78},"leftArm":{"pitch":4.0,"yaw":0.0,"roll":-6.0,"bend":-12.0},"rightItem":{"x":0.0,"y":0.0,"z":0.0,"pitch":-79.22,"yaw":-16.41,"roll":60.47}},
-   {"tick":11,"easing":"inoutsine","body":{"bend":1.0},"torso":{"pitch":0.0,"yaw":3.0,"roll":0.0},"rightArm":{"pitch":-20.62,"yaw":22.16,"roll":-17.62,"bend":-124.78},"leftArm":{"pitch":4.0,"yaw":0.0,"roll":-6.0,"bend":-12.0},"rightItem":{"x":0.0,"y":0.0,"z":0.0,"pitch":-79.22,"yaw":-16.41,"roll":60.47}},
-   {"tick":20,"easing":"inoutsine","body":{"bend":1.0},"torso":{"pitch":0.0,"yaw":3.0,"roll":0.0},"rightArm":{"pitch":-15.62,"yaw":22.16,"roll":-17.62,"bend":-120.78},"leftArm":{"pitch":4.0,"yaw":0.0,"roll":-6.0,"bend":-12.0},"rightItem":{"x":0.0,"y":0.0,"z":0.0,"pitch":-79.22,"yaw":-16.41,"roll":60.47}}
+   {"tick":0,"easing":"linear","body":{"bend":1.0},"torso":{"pitch":0.0,"yaw":10.0,"roll":0.0},"rightArm":{"pitch":34.16,"yaw":-20.78,"roll":10.97,"bend":-30.78},"leftArm":{"pitch":4.0,"yaw":8.0,"roll":-8.0,"bend":-20.0},"rightItem":{"x":0.0,"y":0.0,"z":0.0,"pitch":-12.12,"yaw":2.59,"roll":-5.19}},
+   {"tick":11,"easing":"inoutsine","body":{"bend":1.0},"torso":{"pitch":0.0,"yaw":10.0,"roll":0.0},"rightArm":{"pitch":3.16,"yaw":-34.78,"roll":10.97,"bend":-84.78},"leftArm":{"pitch":-63.16,"yaw":50.44,"roll":-51.5,"bend":-41.03},"rightItem":{"x":0.0,"y":0.0,"z":0.0,"pitch":-12.12,"yaw":2.59,"roll":-5.19}},
+   {"tick":20,"easing":"inoutsine","body":{"bend":1.0},"torso":{"pitch":0.0,"yaw":10.0,"roll":0.0},"rightArm":{"pitch":8.16,"yaw":-34.78,"roll":10.97,"bend":-80.78},"leftArm":{"pitch":-70.66,"yaw":54.91,"roll":-61.69,"bend":-38.5},"rightItem":{"x":0.0,"y":0.0,"z":0.0,"pitch":-12.12,"yaw":2.59,"roll":-5.19}}
   ]
  }
 }

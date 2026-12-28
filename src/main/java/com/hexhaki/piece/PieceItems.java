@@ -208,8 +208,10 @@ public final class PieceItems {
         }
     }
 
+    /** What one fights with, then what one wears: the blades by rank, the guns and the cannons, then the Grand Fleet's clothing, outfit by outfit. */
     public static final RegistryObject<CreativeModeTab> TAB = TABS.register("katanas", () -> CreativeModeTab.builder()
-        .m_257941_(Component.m_237113_("HexPiece Weapons"))
+        .withTabFactory(ArmsTab::new)
+        .m_257941_(Component.m_237113_("HexPiece Weapons & Armor"))
         .m_257737_(() -> stack(Katana.OBSIDIAN_ECLIPSE))
         .m_257501_((parameters, output) -> {
             // the blades from the common ones to the mythical; Napoleon is the Soru Soru no Mi's own and in no tab
@@ -223,14 +225,10 @@ public final class PieceItems {
             for (com.hexhaki.piece.gun.Gun gun : com.hexhaki.piece.gun.Gun.values()) {
                 output.m_246342_(new ItemStack(GUNS.get(gun).get(), 1)); // 3.8.8
             }
-        })
-        .m_257652_());
-
-    /** HexPiece's clothing: HexB1tDev's Grand Fleet, outfit by outfit (top, legwear, footwear), the Marine Recruit's top its icon. */
-    public static final RegistryObject<CreativeModeTab> ARMOR_TAB = TABS.register("armor", () -> CreativeModeTab.builder()
-        .m_257941_(Component.m_237113_("HexPiece Armor"))
-        .m_257737_(() -> new ItemStack(GRAND_FLEET.values().iterator().next().get(), 1))
-        .m_257501_((parameters, output) -> {
+            output.m_246342_(new ItemStack(CRATE_SPEAR.get(), 1));
+            for (RegistryObject<Item> cannon : PieceItems.ANCIENTS.values()) {
+                output.m_246342_(new ItemStack(cannon.get(), 1));
+            }
             for (RegistryObject<Item> piece : GRAND_FLEET.values()) {
                 output.m_246342_(new ItemStack(piece.get(), 1));
             }
@@ -270,11 +268,7 @@ public final class PieceItems {
             }
             output.m_246342_(new ItemStack(SHIPWRIGHT_HAMMER.get(), 1));
             output.m_246342_(new ItemStack(CANNONBALL.get(), 1));
-            output.m_246342_(new ItemStack(CRATE_SPEAR.get(), 1)); // 5.4.3
             output.m_246342_(new ItemStack(BOARDING_HOOK.get(), 1)); // 5.4.9
-            for (RegistryObject<Item> map : TREASURE_MAPS) {
-                output.m_246342_(new ItemStack(map.get(), 1)); // 5.4.4: blank, inked when first read
-            }
             for (Map.Entry<String, RegistryObject<Item>> kit : KIT_ITEMS.entrySet()) {
                 if (!com.hexhaki.piece.fleet.Shipwright.OLD_KITS.containsKey(kit.getKey())) {
                     output.m_246342_(new ItemStack(kit.getValue().get(), 1));
@@ -322,28 +316,36 @@ public final class PieceItems {
         }
     }
 
+    /** What is worth something: the jewellery, the money and valuables, the relics, the rare finds and the maps that lead to them. */
+    public static final RegistryObject<CreativeModeTab> TREASURE_TAB = TABS.register("treasures", () -> CreativeModeTab.builder()
+        .m_257941_(Component.m_237113_("HexPiece Jewels & Treasures"))
+        .m_257737_(() -> new ItemStack(JEWELS.get(com.hexhaki.piece.jewel.Jewel.SUN_MEDALLION).get(), 1))
+        .m_257501_((parameters, output) -> {
+            for (RegistryObject<Item> jewel : JEWELS.values()) {
+                output.m_246342_(new ItemStack(jewel.get(), 1));
+            }
+            for (RegistryObject<Item> trove : TROVES.values()) {
+                output.m_246342_(new ItemStack(trove.get(), 1));
+            }
+            for (RegistryObject<Item> relic : RELICS.values()) {
+                output.m_246342_(new ItemStack(relic.get(), 1));
+            }
+            output.m_246342_(new ItemStack(MAGICAL_ROOT.get(), 1));
+            output.m_246342_(new ItemStack(GOLDEN_DEN_DEN.get(), 1));
+            for (RegistryObject<Item> find : java.util.List.of(SEASTONE_CUFFS, IMPACT_DIAL, VIVRE_CARD, ETERNAL_POSE)) {
+                output.m_246342_(new ItemStack(find.get(), 1));
+            }
+            for (RegistryObject<Item> map : TREASURE_MAPS) {
+                output.m_246342_(new ItemStack(map.get(), 1)); // blank, inked when first read
+            }
+        })
+        .m_257652_());
+
     public static final RegistryObject<CreativeModeTab> SEAFOOD_TAB = TABS.register("seafood", () -> CreativeModeTab.builder()
         .m_257941_(Component.m_237113_("HexPiece Sea Living"))
         .m_257737_(() -> new ItemStack(COOKBOOK.get(), 1))
         .m_257501_((parameters, output) -> {
             output.m_246342_(new ItemStack(COOKBOOK.get(), 1));
-            output.m_246342_(new ItemStack(MAGICAL_ROOT.get(), 1));
-            for (RegistryObject<Item> relic : RELICS.values()) {
-                output.m_246342_(new ItemStack(relic.get(), 1));
-            }
-            for (RegistryObject<Item> cannon : ANCIENTS.values()) {
-                output.m_246342_(new ItemStack(cannon.get(), 1));
-            }
-            output.m_246342_(new ItemStack(GOLDEN_DEN_DEN.get(), 1));
-            for (RegistryObject<Item> find : java.util.List.of(SEASTONE_CUFFS, IMPACT_DIAL, VIVRE_CARD, ETERNAL_POSE)) {
-                output.m_246342_(new ItemStack(find.get(), 1));
-            }
-            for (RegistryObject<Item> trove : TROVES.values()) {
-                output.m_246342_(new ItemStack(trove.get(), 1));
-            }
-            for (RegistryObject<Item> jewel : JEWELS.values()) {
-                output.m_246342_(new ItemStack(jewel.get(), 1));
-            }
             for (RegistryObject<Item> food : SEAFOOD.values()) {
                 output.m_246342_(new ItemStack(food.get(), 1));
             }

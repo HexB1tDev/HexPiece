@@ -26,8 +26,6 @@ import java.util.function.IntUnaryOperator;
  */
 public final class BusterRules {
     public static final String ITEM = "golden_den_den_mushi";
-    /** How long the button is held down before the call goes out: never by a slip of the hand (ticks). */
-    public static final int PRESS = 40;
 
     /** The siren first, for whoever wants to run; the guns after it; then the ships stand out to sea, and are gone (ticks after the call). */
     public static final int OPENS = 300;
@@ -63,13 +61,17 @@ public final class BusterRules {
     /** Whoever is this near one another is shelled as one; at most so many places at once. */
     public static final double TOGETHER = 64.0;
     public static final int PLACES = 4;
-    /** How far round them the shells come down, and how near at the first. */
-    public static final double WIDE = 66.0;
-    static final double FIRST = 12.0;
+    /** How far round them the shells come down (as far as a server holds the land in memory), and how near at the first. */
+    public static final double WIDE = 140.0;
+    static final double FIRST = 20.0;
     static final int FIRST_LASTS = 60;
     /** Shells a tick at one place, and at all of them together. */
-    static final double RATE = 0.36;
-    static final double MOST = 0.8;
+    static final double RATE = 0.48;
+    static final double MOST = 0.9;
+    /** How far a shell's burst reaches (blocks), what it does to a body right under it, and what is left of that at its edge. */
+    public static final double REACH = 14.0;
+    static final double HARM = 90.0;
+    static final double EDGE = 8.0;
     /** Every so manieth is meant for a ship that lies there. */
     public static final int AT_SHIPS = 7;
     /** What one does to a hull. */
@@ -134,12 +136,17 @@ public final class BusterRules {
      * all over it, thicker toward the middle, and never on somebody's head at the first.
      */
     public static double[] falls(double way, double far, long open) {
-        double r = WIDE * Math.pow(Math.max(0.0, Math.min(1.0, far)), 0.72);
+        double r = WIDE * Math.pow(Math.max(0.0, Math.min(1.0, far)), 0.6);
         if (open < FIRST_LASTS) {
             r = FIRST + (WIDE - FIRST) * r / WIDE;
         }
         double a = way * Math.PI * 2.0;
         return new double[] {Math.cos(a) * r, Math.sin(a) * r};
+    }
+
+    /** What a burst does to a body {@code away} blocks from it that it sees {@code seen} (0 to 1) of: nothing behind a wall or under a roof. */
+    public static double harm(double away, double seen) {
+        return away >= REACH ? 0.0 : Math.max(0.0, Math.min(1.0, seen)) * (EDGE + HARM * Math.pow(1.0 - Math.max(0.0, away) / REACH, 1.3));
     }
 
     /** The speed (blocks a tick) at which a shell sets out to be (dx, dy, dz) from where it started {@link #FALLS} ticks later (FleetShot's flight). */

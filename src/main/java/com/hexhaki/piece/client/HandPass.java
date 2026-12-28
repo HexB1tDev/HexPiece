@@ -48,7 +48,7 @@ public final class HandPass {
         return com.hexhaki.piece.client.gura.GuraFx.handWanted(id) || com.hexhaki.piece.client.magu.MaguFx.handWanted(id)
             || com.hexhaki.piece.client.pika.PikaFx.handWanted(id) || com.hexhaki.piece.client.hie.HieFx.handWanted(id)
             || com.hexhaki.piece.client.ito.ItoFx.handWanted(id) || com.hexhaki.piece.client.mera.MeraFx.handWanted(id)
-            || com.hexhaki.piece.client.suna.SunaFx.handWanted(id);
+            || com.hexhaki.piece.client.suna.SunaFx.handWanted(id) || com.hexhaki.piece.client.fist.KingFx.handWanted(id);
     }
 
     /** The main hand's pose as the game draws it (after FirstPersonHand's move); after the off hand, the charges on it. */
@@ -85,6 +85,7 @@ public final class HandPass {
             com.hexhaki.piece.client.ito.ItoFx.handPass(SINK, id, partial); // Overheat winding
             com.hexhaki.piece.client.mera.MeraFx.handPass(SINK, id, partial); // 6.5.7: the arm of fire
             com.hexhaki.piece.client.suna.SunaFx.handPass(SINK, id, partial); // 6.7.9: the sand round the forearm and over the palm
+            com.hexhaki.piece.client.fist.KingFx.handPass(SINK, id, partial); // Kingbreaker's gathering force
             FireMesh.palette(FireMesh.BAND);
             if (buffers instanceof MultiBufferSource.BufferSource source) {
                 source.m_109912_(type);

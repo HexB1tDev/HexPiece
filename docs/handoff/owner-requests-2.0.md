@@ -228,8 +228,25 @@ Turned down: Poneglyphs and Laugh Tale ("it's not confirmed in the show how it e
     devil fruits or anything, but of course it should drain energy". DONE in 2.3.1 (server/WifiHold: no damage, held where they stand, the wielder's Energy drained by 3 percent of the whole twice a second,
     the shared ladder between players).
 43. The Buster Call (2026-12-28): "should not be able to like hold right click. It should just be like a tap with the item"; the shells appear "to be only around the player"; "the cannonballs should have a lot more
-    radius on the explosion, like a lot more, and deal way more damage than what they do". OPEN, in 2.3.2: one tap calls it (buster/GoldenDenDenItem, BusterRules.PRESS), the shells fall over the whole
+    radius on the explosion, like a lot more, and deal way more damage than what they do". DONE in 2.3.2: one tap calls it (buster/GoldenDenDenItem, BusterRules.PRESS), the shells fall over the whole
     stretch of island and not only within 66 blocks of a person (BusterRules.WIDE), a far wider and harder burst. No shell breaks a block, as before.
 44. The creative tabs (2026-12-28): "The valuables and like rare trinkets and all, why are they in the food category? Create another one called like Hex Jewels or just put them in the Hex Fleet. [...] Maybe join X
     armor and X weapons and make the icon switch between the two. Maybe like swords and weapons first, like all the armors then afterwards. [...] and like a separate one for the jewels and the like rare stuff and
-    the money". OPEN, in 2.3.2: one tab of weapons, then armour, its icon turning between the two; one of jewels, finds, trinkets and money; the food tab food alone.
+    the money". DONE in 2.3.2: one tab of weapons, then armour, its icon turning between the two; one of jewels, finds, trinkets and money; the food tab food alone.
+45. The clashes (2026-12-28): "the punch clash, the screen has to be shaking more for everyone around, um, and for the users as well. I mean, for the clash, the same thing. The screen has to shake for both parties.
+    I feel like the bubble is too small [...] I just tested max level against the Oni [...] It seemed like a really small bubble. [...] Could it be the distance?" DONE in 2.3.2: the punch clash and the
+    Conqueror's clash both shake the screen of the two in it, harder, and of everyone near; the bubble (the clash's sphere) much bigger at a high level, against the bosses too.
+46. The Oni's hall (2026-12-28): "the stronghold hall in Oni can never be found. [...] I can never find them with the locate command." DONE in 2.3.2: find out why /locate never finds it and prove it with the island
+    maths over many seeds.
+47. Kingbreaker in the first person (2026-12-28, with a picture: the bare forearm in the lower right corner, the gathered air and its rings far off in the middle of the view): "also king breaker first person... your
+    first person tool is ass". DONE in 2.3.2: the fist cocked and seen, all that gathers on it drawn on it, the punch thrown through the view; the previews take the hand's own field of view and the world's as the
+    game has them.
+48. The buildings (2026-12-28): "buildings are taking ages to spawn most of them (villages and vaults)". DONE in 2.3.2. The causes: all that is worked out for them ran on one thread of the lowest priority, which
+    gets no time while land is being made; what is put up got 3 ms a tick however much the tick had to spare; and once a player had been about for 40 seconds a find waited for 96 blocks' distance or for nobody to
+    look. Now two threads as pressing as the land's, the nearest first; 3 to 14 ms by what the tick has to spare; 40 blocks; the next one begun at once.
+49. The vaults' guardians (2026-12-28): "also the bosses are black...". DONE in 2.3.2. The guardian was lit by the light at its head, 8 blocks up. The lamp over it sits in the eye in the ceiling, which opens (and goes) once the third
+    trial is over: from then on there is no light at all up there, in all three vaults (measured). It now takes the brightest light round it (Colossus.LAMPS); VaultTests.guardianLit keeps it so.
+50. The dungeons start over (2026-12-28): "after a dungeon is finished the player should safely be teleported outside if hes inside along with any npc, all the dungeon resets, levels randomize, boss is revived and the gate closes."
+    OPEN, the next release after 2.3.2. Fair for all: nobody loses what they have not taken yet, nobody empties it over and over for the rest. Then (with a picture of "You have had your share of
+    this vault. It holds another for you in 2 h 59 min." and one of the shaft of light in the middle): "make sure the items from the chests are wiped and re-randomized (the gate up top cannot be unlocked or items placed on the gate
+    till the thing in the image also resets (after it closes) and upon unlocking every door, the middle light vanishes (before the last gate on the floor opens)".

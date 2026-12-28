@@ -21,6 +21,9 @@ import java.util.Map;
 public final class Colossus {
     /** A small block of it (blocks). */
     public static final double UNIT = 0.36;
+    /** Where the light that falls on it is looked for, about its feet (blocks): all round it, over the hall's floor and at its waist. */
+    public static final double[][] LAMPS = {{5.5, 1.2, 0}, {-5.5, 1.2, 0}, {0, 1.2, 5.5}, {0, 1.2, -5.5}, {3.9, 1.2, 3.9}, {-3.9, 1.2, 3.9}, {3.9, 1.2, -3.9}, {-3.9, 1.2, -3.9},
+        {4.0, 4.0, 0}, {-4.0, 4.0, 0}, {0, 4.0, 4.0}, {0, 4.0, -4.0}};
     /** From the ankle to the knee, the ankle over the floor, the knee to the hip, the shoulder to the elbow, the elbow to the hand; how high the hips stand (small blocks). */
     static final double SHIN = 4.5;
     static final double ANKLE = 1.0;

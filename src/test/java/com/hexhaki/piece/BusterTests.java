@@ -58,7 +58,7 @@ public final class BusterTests {
         Check.that(lasts[0] >= 200, "ten seconds at least to get away: " + lasts[0]);
         Check.that(lasts[1] == 600, "half a minute of guns: " + lasts[1]);
         Check.that(lasts[2] >= 100 && lasts[2] <= 400, "and the ships leave");
-        Check.that(BusterRules.OPENS % BusterRules.SIREN_EVERY == 0 && BusterRules.PRESS >= 20, "the siren to the last, and no call by a slip");
+        Check.that(BusterRules.OPENS % BusterRules.SIREN_EVERY == 0 , "the siren to the last");
     }
 
     /**
@@ -159,7 +159,7 @@ public final class BusterTests {
         double most = 0.0;
         int near = 0;
         int n = 20000;
-        double blast = 5.0;
+        double blast = BusterRules.REACH * 0.75;
         for (int i = 0; i < n; i++) {
             double[] first = BusterRules.falls(r.nextDouble(), r.nextDouble(), i % 60);
             Check.that(Math.hypot(first[0], first[1]) > 11.9, "never on somebody's head at the first");
@@ -171,6 +171,12 @@ public final class BusterTests {
         Check.that(most <= BusterRules.WIDE + 1.0E-6 && most > BusterRules.WIDE * 0.95, "all over it: " + most);
         double hits = near / (double) n * BusterRules.rate(1, 1.0) * BusterRules.FIRES;
         Check.that(hits > 1.5 && hits < 9.0, "standing still through it all, this many come down within reach: " + hits);
+        Check.that(BusterRules.WIDE >= 120.0, "over the whole stretch of land, not round one head");
+        Check.that(BusterRules.harm(0.0, 1.0) > 80.0 && BusterRules.harm(BusterRules.REACH * 0.5, 1.0) > 35.0 && BusterRules.harm(BusterRules.REACH - 0.1, 1.0) > 5.0, "a shell to run from");
+        Check.that(BusterRules.harm(2.0, 0.0) == 0.0 && BusterRules.harm(BusterRules.REACH, 1.0) == 0.0, "none of it under a roof, nor past its reach");
+        for (double d = 0.0; d < BusterRules.REACH; d += 0.5) {
+            Check.that(BusterRules.harm(d + 0.5, 1.0) < BusterRules.harm(d, 1.0) && BusterRules.harm(d, 0.5) < BusterRules.harm(d, 1.0), "less further off, and less half hidden");
+        }
     }
 
     /** A shell set out by {@link BusterRules#thrown} comes down where it is meant to, by the flight FleetShot gives it. */
@@ -255,7 +261,7 @@ public final class BusterTests {
             most = Math.max(most, n[0]);
         }
         Check.that(most > 200 && most < 6000, "a burst thirty blocks off: " + most + " faces at the most");
-        Check.that(far[0] < 24.0, "and no wider than a burst: " + far[0]);
+        Check.that(far[0] > BusterRules.REACH && far[0] < BusterRules.REACH * 2.0, "and no wider than a burst: " + far[0]);
         n[0] = 0;
         BusterArt.burst(sink, 30.0, -2.0, 0.0, BusterArt.LASTS + 1.0, 0.0, 7);
         Check.that(n[0] == 0, "gone when it is over");
@@ -287,7 +293,8 @@ public final class BusterTests {
         Check.that(server.contains("caller.m_7099_(p)") && server.contains("p.m_20148_().equals(by)"), "players by the server's own word on it, and the caller with them");
         Check.that(server.contains("This island is being shelled already."), "one at a time over an island");
         Check.that(server.contains("!s.called && s.solid() && !s.immortal()"), "nobody's ship while they are away");
-        Check.that(source("buster/GoldenDenDenItem.java").contains("BusterServer.call("), "the button calls it");
+        Check.that(source("buster/GoldenDenDenItem.java").contains("BusterServer.call(p)") && !source("buster/GoldenDenDenItem.java").contains("m_6672_"), "one tap calls it");
+        Check.that(shot.contains("BusterServer.strikes(level, this, this.caller, this.pvp, at)") && server.contains("harms(level, by, pvp, b)"), "its own reach and harm");
         Check.that(source("server/VaultServer.java").contains("BusterRules.") && source("server/WarlordServer.java").contains("CrateLoot.few(") && source("server/WorldEvents.java").contains("CrateLoot.few("), "found where the great things are");
     }
 }

@@ -149,6 +149,12 @@ public final class WildTests {
         String food = items.substring(items.indexOf("SEAFOOD_TAB = TABS.register"));
         Check.that(food.substring(0, food.indexOf(".m_257652_()")).contains("WILD_EGGS.values()") && !items.contains("\"HexPiece Wildlife\""),
             "the wildlife's spawn eggs are in the food tab, not a tab of their own");
+        String eaten = food.substring(0, food.indexOf(".m_257652_()"));
+        String worth = items.substring(items.indexOf("TREASURE_TAB = TABS.register"));
+        worth = worth.substring(0, worth.indexOf(".m_257652_()"));
+        for (String kind : new String[] {"JEWELS.", "TROVES.", "RELICS.", "GOLDEN_DEN_DEN", "ETERNAL_POSE", "TREASURE_MAPS", "MAGICAL_ROOT"}) {
+            Check.that(!eaten.contains(kind) && worth.contains(kind), "what is worth something has a tab of its own: " + kind);
+        }
         String sounds = Files.readString(Path.of(RES + "assets/hexhaki/sounds.json"));
         String lang = Files.readString(Path.of(RES + "assets/hexhaki/lang/en_us.json"));
         for (WildKind kind : WildKind.values()) {

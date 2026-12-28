@@ -129,7 +129,7 @@ public final class StyleInput {
         boolean atBlock = aimed != null && aimed.m_6662_() == HitResult.Type.BLOCK;
         if (event.isAttack()) {
             event.setCanceled(true);
-            // 2.3.5: the cut itself is seen in first person (SwordClient.swing): no vanilla hand bob over it
+            // 2.3.5: the cut itself is seen in first person (client/sword/HolsterHand): no vanilla hand bob over it
             event.setSwingHand(false);
             if (swordsman()) {
                 // 2.1.4: one press, one cut asked for; Ctrl + M1 the quick draw

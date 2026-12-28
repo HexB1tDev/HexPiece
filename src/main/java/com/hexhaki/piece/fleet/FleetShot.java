@@ -124,8 +124,8 @@ public class FleetShot extends Entity {
 
     /** Whether the burst of {@code shot} hurts {@code e}. */
     static boolean hurts(FleetShot shot, Entity e) {
-        if (shot.caller != null && shot.m_9236_() instanceof ServerLevel level) {
-            return com.hexhaki.piece.server.BusterServer.harms(level, shot.caller, shot.pvp, e);
+        if (shot.caller != null) {
+            return false; // (its own reach and harm: server/BusterServer.strikes)
         }
         return !shot.spares || e instanceof net.minecraft.world.entity.player.Player || e instanceof net.minecraft.world.entity.monster.Enemy
             || e instanceof com.hexhaki.piece.npc.SeaFighter f && f.faction() == com.hexhaki.piece.Faction.PIRATE && f.leader().isEmpty();
@@ -237,6 +237,7 @@ public class FleetShot extends Entity {
             }
             if (this.caller != null) {
                 com.hexhaki.piece.network.PieceNetwork.tracking(this, new com.hexhaki.piece.network.S2CBuster(at.f_82479_, at.f_82480_, at.f_82481_, this.m_19879_()));
+                com.hexhaki.piece.server.BusterServer.strikes(level, this, this.caller, this.pvp, at);
                 if (this.hitShip != null && !this.hitShip.called) {
                     this.hitShip.damage(com.hexhaki.piece.buster.BusterRules.HULL, null);
                 }

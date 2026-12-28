@@ -36,7 +36,8 @@ public final class GuardianRenderer extends EntityRenderer<Guardian> {
         double[][] at = Colossus.places(now);
         // struck: the stone flares up for a moment, it does not redden
         int white = who.f_20916_ > 0 && who.m_6084_() ? 5 : 0;
-        this.art.begin(stack, buffers, light, white | 10 << 16);
+        // its head is far over the lamps, in the dark once the eye in the ceiling is open: it is as light as the hall about it
+        this.art.begin(stack, buffers, VaultPieceRenderer.brightest(who, Colossus.LAMPS, light), white | 10 << 16);
         float turn = who.f_20884_ + (float) Math.IEEEremainder(who.f_20883_ - who.f_20884_, 360.0) * partial;
         this.art.whole = Show.yaw(-turn);
         double glow = at[at.length - 1][0];

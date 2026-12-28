@@ -18,6 +18,7 @@ import com.hexhaki.piece.sword.Katana;
 import com.hexhaki.piece.sword.KatanaItem;
 import com.hexhaki.piece.sword.Koiguchi;
 import com.hexhaki.piece.sword.WifiDraw;
+import com.hexhaki.piece.sword.SwingView;
 import com.hexhaki.piece.sword.SwordAnims;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -37,8 +38,8 @@ import net.minecraftforge.fml.common.Mod;
 import org.joml.Quaternionf;
 
 /**
- * The local player's katana in first person, showing exactly what the player is doing, every moment but a swing (playerAnimator draws those:
- * the arm and the blade as the cut has them), from {@link DrawView} (the same frames tools/draw_preview.py renders):
+ * The local player's katana in first person, showing exactly what the player is doing, a swing with the rest ({@link SwingView}:
+ * the blade swept across the view as the cut goes), from {@link DrawView} (the same frames tools/draw_preview.py renders):
  * <ul>
  *   <li>sheathed at the hip: the handle and guard rising from the bottom left, the left hand resting on the end of the handle
  *       ({@link HolsterView}); standing ready, the thumb breaks the saya's seal now and then ({@link Koiguchi});</li>
@@ -64,6 +65,14 @@ public final class HolsterHand {
     /** A failure costs only its frame; after a few in a row, a second's rest. */
     private static int failures;
     private static long restUntil;
+    /** The blade and the hand as they were last drawn, and when: what the next swing begins from. */
+    private static SwingView.Seen last;
+    private static long lastAt;
+    /** The swing being drawn: which, since when, of what blade, and what it began from. */
+    private static int swingAnim = -1;
+    private static int swingStart;
+    private static Katana swingKatana;
+    private static SwingView.Seen swingFrom;
     /** 2.6.8 diagnostics: when to write the next line to latest.log. */
     private static long nextNote;
 
@@ -95,9 +104,6 @@ public final class HolsterHand {
                 NapoleonDraw.use(stack0, event.getPartialTick()); // 5.3.2: his dye
             }
             int anim = SwordClient.anim(id);
-            if (SwordClient.swing(anim)) {
-                return;
-            }
             if (empty && anim == SwordAnims.NONE && !WifiPull.held(player)) {
                 // the hand empty and the sword doing nothing: the game's own hand (4.2.2: the katana fights only selected, so an empty
                 // hand is the game's own, not the hand on the hilt at the hip; its sheathing as it is put away still plays here)
@@ -113,7 +119,17 @@ public final class HolsterHand {
             DrawView.Pose pose;
             float push = 0.0F;
             boolean rest = false;
-            if (anim == SwordAnims.CHARGE || anim == SwordAnims.CHARGE_DRAW) {
+            if (SwingView.shows(anim)) {
+                // a swing takes the blade up from where it was last seen
+                int start = SwordClient.start(id);
+                if (anim != swingAnim || start != swingStart || katana != swingKatana) {
+                    swingAnim = anim;
+                    swingStart = start;
+                    swingKatana = katana;
+                    swingFrom = System.nanoTime() - lastAt < 250_000_000L ? last : null;
+                }
+                pose = SwingView.at(katana, anim, ticks, swingFrom, SwordClient.fast(id)).pose(katana, slim, equip, age);
+            } else if (anim == SwordAnims.CHARGE || anim == SwordAnims.CHARGE_DRAW) {
                 // The charge, drawn back over the shoulder and trembling (from the saya: drawn straight up into it; Yoru: off its back
                 // into it); a blade that stays out has the drawn one.
                 boolean fromSaya = anim == SwordAnims.CHARGE_DRAW && (!katana.stays() || back);
@@ -151,6 +167,8 @@ public final class HolsterHand {
                 push = Math.max(ready < 0 ? 0.0F : Koiguchi.push(ready), WifiPull.push(player, partial));
                 rest = true;
             }
+            last = SwingView.of(pose);
+            lastAt = System.nanoTime();
             // the sword sheathed and the hand empty: the right hand is free, and the game keeps drawing it (its punches, its digging)
             // beside the sheathed sword and the left hand on its hilt
             boolean free = empty && rest;
@@ -174,6 +192,9 @@ public final class HolsterHand {
                 }
                 // 2.6.1: the coat on the steel only, running up it as the hands blacken (BladeCoatClient)
                 KatanaRenderer.draw(stack, buffers, katana, true, false, light, pose.shine(), BladeCoatClient.progress(player));
+                if (SwingView.shows(anim) || SwordAnims.drawn(anim, ticks, katana)) {
+                    HakiDraw.held(stack, buffers, player, anim, ticks, partial);
+                }
                 stack.m_85849_();
             }
             EntityRenderer<?> renderer = minecraft.m_91290_().m_114382_(player);

@@ -119,12 +119,22 @@ public final class ClashTests {
                 && ClashMight.bubble(n) >= ClashMight.bubble(m) && ClashMight.burst(n) >= ClashMight.burst(m), "a mightier clash is never smaller (" + m + ")");
         }
         Check.that(ClashMight.further(9.0) < 1.6 && ClashMight.heaved(9.0) < 5.0 && ClashMight.shakeStrength(3.0F, 9.0) <= 1.5F && ClashMight.size(9.0) <= 3.01
-            && ClashMight.hurled(9.0) < 1.35 && ClashMight.bubble(9.0) < 1.5, "and never out of hand");
+            && ClashMight.hurled(9.0) < 1.35 && ClashMight.bubble(9.0) < 2.0, "and never out of hand");
         Check.that(ClashMight.further(0.0) == 1.0 && ClashMight.size(0.0) == 1.0 && ClashMight.bubble(0.0) == 1.0 && ClashMight.heaved(0.0) == 0.0,
             "two beginners' clash is as it was");
         Check.that(ClashMight.wills(1000, 1000) == 1.0 && ClashMight.wills(0, 4000) == 0.0 && ClashMight.wills(4000, 4000) == ClashMight.MOST, "wills by their weight");
         double reach = com.hexhaki.piece.haki.ConquerorClashRules.bubble(30.0) * ClashMight.bubble(9.0);
-        Check.that(reach < 32.0, "the widest bubble stays a bubble (" + reach + ")");
+        Check.that(reach < 46.0, "the widest bubble stays a bubble (" + reach + ")");
+        double near = com.hexhaki.piece.haki.ConquerorClashRules.bubble(5.0) * ClashMight.bubble(1.0);
+        Check.that(near > 20.0, "two masters toe to toe stand in a great one (" + near + ")");
+        for (double t = 0.0; t < 200.0; t += 0.5) {
+            double held = com.hexhaki.piece.clash.ClashShake.size(t, -1.0, 1.0);
+            Check.that(held > 0.9 && held <= com.hexhaki.piece.clash.ClashShake.MOST, "the view trembles as long as the two push (" + t + ": " + held + ")");
+            Check.that(com.hexhaki.piece.clash.ClashShake.size(-1.0 - t, -1.0, 1.0) == 0.0 && com.hexhaki.piece.clash.ClashShake.size(60.0 + t, 28.0 + t, 1.0) == 0.0, "never before, never after");
+        }
+        Check.that(com.hexhaki.piece.clash.ClashShake.size(60.0, 0.0, 1.0) > 2.0 * com.hexhaki.piece.clash.ClashShake.size(60.0, -1.0, 1.0), "hardest as it breaks");
+        Check.that(com.hexhaki.piece.clash.ClashShake.felt(0.0) == 1.0 && com.hexhaki.piece.clash.ClashShake.felt(40.0) > 0.5 && com.hexhaki.piece.clash.ClashShake.felt(200.0) == 0.0,
+            "by everyone near, fading out");
     }
 
     /** The stones two mighty wills lift: none for the weak, none before the first is loose, off the ground, all gone at the end. */

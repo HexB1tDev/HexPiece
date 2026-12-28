@@ -18,7 +18,7 @@ import com.hexhaki.piece.sword.HolsterView;
  * tested; client/gun/GunHand draws it, tools/aim_preview.py renders it), in the first-person hand's view space (blocks: x right, y up,
  * -z ahead). Held up, the pistol is in the right hand at arm's length, the forearm coming up to it from below, its grip inside the fist
  * and all of its lock and barrel ahead of it, canted a little in the wrist, its muzzle just under the crosshair and the barrel on the centre
- * line far ahead ({@link #CONVERGE}); before it is up it rises from a muzzle-down hold below the lower right ({@code aim} 0 to 1,
+ * line far ahead ({@link #CONVERGE}); before it is up it is held relaxed at the lower right, in view all the while ({@code aim} 0 to 1,
  * eased by the client). A shot kicks it: the muzzle flicks up and the gun comes back toward the eye, settling. The reload (as the third
  * person's, GunAnims): the barrel tips up and left round the fist, the left forearm comes up from below with the lead ball, holds it
  * over the muzzle, presses it in and goes; the gun comes back into the aim. The first-person arm is a bare 12 px box: its cut-off
@@ -36,9 +36,10 @@ public final class GunAimView {
     public static final double CONVERGE = 30.0;
     /** The wrist's cant while aiming (degrees, the gun's top rolled to the left): the lock's side turned a little to the eye. */
     static final double CANT = 10.0;
-    /** Not yet up: the trigger below the lower right, the muzzle dipped (degrees). */
-    static final double[] LOW_TRIGGER = {0.28, -0.58, -0.45};
-    static final double LOW_DIP = 62.0;
+    /** The relaxed hold: the gun in view at the lower right, the elbow easy, the muzzle a little down and to the left (degrees). */
+    static final double[] LOW_TRIGGER = {0.30, -0.36, -0.60};
+    static final double LOW_DIP = 13.0;
+    static final double LOW_LEFT = 9.0;
     /**
      * Where the right arm comes from: from below, a little to the right, while aiming (the hand is seen round the grip, not the arm's whole
      * length), from below the lower right when lowered.
@@ -133,7 +134,7 @@ public final class GunAimView {
         double k = kick(anim, ticks);
         // the aimed (or rising) trigger and way: on the far centre line, dipped when low
         double[] aimP = lerp(LOW_TRIGGER, AIM_TRIGGER, a);
-        double[] aimWay = turn(norm(sub(new double[] {0.0, 0.0, -CONVERGE}, aimP)), 0.0, -LOW_DIP * (1.0 - a));
+        double[] aimWay = turn(norm(sub(new double[] {0.0, 0.0, -CONVERGE}, aimP)), LOW_LEFT * (1.0 - a), -LOW_DIP * (1.0 - a));
         // the reload's: the barrel tipped up round the fist
         double[] reloadWay = turn(new double[] {0.0, 0.0, -1.0}, RELOAD_LEFT, RELOAD_UP);
         double[] reloadP = RELOAD_TRIGGER;

@@ -408,6 +408,17 @@ public final class GunTests {
                 GunAimView.View v = GunAimView.view(1.0F, GunAnims.RELOAD, t, slim, 0.0F, 0.0F);
                 finite(v, "the reload");
                 screen(v, slim, "the reload at " + t);
+                for (float low : new float[] {0.0F, 0.3F, 0.7F}) {
+                    screen(GunAimView.view(low, GunAnims.RELOAD, t, slim, 0.0F, 0.0F), slim, "the relaxed reload at " + t);
+                }
+            }
+        }
+        // held relaxed, neither gun leaves the view nor lies over the crosshair
+        for (Gun gun : Gun.values()) {
+            for (float age = 0; age < 200; age += 9.1F) {
+                double[] m = GunAimView.view(gun, 0.0F, GunAnims.HOLD, 0.0F, false, 0.0F, age).muzzle();
+                double down = Math.toDegrees(Math.atan2(-m[1], -m[2]));
+                Check.that(down > 5.0 && down < 28.0 && Math.toDegrees(Math.atan2(Math.abs(m[0]), -m[2])) < 30.0, gun.key() + " in view, its muzzle low: " + down);
             }
         }
         // the hand's field of view onto the world's: the same where they match, smaller where the world's is narrower
@@ -616,6 +627,9 @@ public final class GunTests {
                 GunAimView.View v = GunAimView.view(rifle, 1.0F, GunAnims.RELOAD, t, slim, 0.0F, 0.0F);
                 finite(v, "the rifle's reload");
                 screen(v, slim, "the rifle's reload at " + t);
+                for (float low : new float[] {0.0F, 0.3F, 0.7F}) {
+                    screen(GunAimView.view(rifle, low, GunAnims.RELOAD, t, slim, 0.0F, 0.0F), slim, "the rifle's relaxed reload at " + t);
+                }
             }
         }
         GunAimView.View in = GunAimView.view(rifle, 1.0F, GunAnims.RELOAD, r.ballAt() - 0.001F, false, 0.0F, 0.0F);

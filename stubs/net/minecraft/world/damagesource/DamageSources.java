@@ -2,6 +2,7 @@
 package net.minecraft.world.damagesource;
 
 public class DamageSources {
+    /** explosion(exploder, thrower) */ public DamageSource m_269036_(net.minecraft.world.entity.Entity exploder, net.minecraft.world.entity.Entity thrower) { throw new UnsupportedOperationException(); }
     /** mobAttack */ public DamageSource m_269333_(net.minecraft.world.entity.LivingEntity mob) { throw new UnsupportedOperationException(); }
     /** thrown(projectile, thrower) */ public DamageSource m_269390_(net.minecraft.world.entity.Entity projectile, net.minecraft.world.entity.Entity thrower) { throw new UnsupportedOperationException(); }
     /** playerAttack */ public DamageSource m_269075_(net.minecraft.world.entity.player.Player player) { throw new UnsupportedOperationException(); }

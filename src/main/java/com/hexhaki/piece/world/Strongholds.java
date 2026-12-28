@@ -336,13 +336,22 @@ public final class Strongholds {
 
     /** Whether {@code structure} is a stronghold that must not start in the chunk (cx, cz) of the world of {@code seed}. */
     public static boolean refused(String structure, int cx, int cz, long seed) {
+        Keep keep = keep(structure);
+        if (keep == null) {
+            return false;
+        }
+        Site site = of(seed).get(keep);
+        Site left = left(seed).get(keep);
+        return (site == null || site.chunkX != cx || site.chunkZ != cz) && (left == null || left.chunkX != cx || left.chunkZ != cz);
+    }
+
+    /** The stronghold whose structure is {@code structure}, or null. */
+    public static Keep keep(String structure) {
         for (Keep keep : Keep.values()) {
             if (keep.structure().equals(structure)) {
-                Site site = of(seed).get(keep);
-                Site left = left(seed).get(keep);
-                return (site == null || site.chunkX != cx || site.chunkZ != cz) && (left == null || left.chunkX != cx || left.chunkZ != cz);
+                return keep;
             }
         }
-        return false;
+        return null;
     }
 }

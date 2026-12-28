@@ -109,8 +109,8 @@ lost with a ship: it goes back to its owner. None of them harms a block.
 
 ## The Golden Den Den Mushi
 
-**The Golden Den Den Mushi** (mythical) calls a **Buster Call** down on the island its holder stands on, once. Its button is held down, the siren sounds for fifteen
-seconds, and then two Marine warships off the shore, four Marines in each, shell the whole island for thirty: whoever is on it, the caller too, the townspeople, who run screaming for a roof from the first siren to the last shell, and any
+**The Golden Den Den Mushi** (mythical) calls a **Buster Call** down on the island its holder stands on, once. One tap of its button is enough: the siren sounds for fifteen
+seconds, and then two Marine warships off the shore, four Marines in each, shell the island for thirty, up to 140 blocks round whoever is on it, each shell's burst reaching fourteen blocks: whoever is on it, the caller too, the townspeople, who run screaming for a roof from the first siren to the last shell, and any
 ship that lies there while its owner is on the server. A roof keeps the shells off, and sinking a ship halves them. No building comes to harm, nor do children, farm
 animals, the warlords, the beasts, or anyone's partner, family and crew. It is found where the ancient cannons are, and more seldom.
 

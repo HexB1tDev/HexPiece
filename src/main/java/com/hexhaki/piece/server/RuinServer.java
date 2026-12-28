@@ -45,8 +45,10 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.PriorityBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -81,7 +83,7 @@ import net.minecraftforge.registries.ForgeRegistries;
  * been near yet at once, elsewhere only where nobody has touched it, far off or out of everyone's sight. The land runs over into them
  * (ruin/Groundwork); round those that have stood for long it is made to once. An island that was given more of them than it now is keeps one
  * great one and one small one, and where the others stood the land is put back, unless somebody has built there. The server's own thread gives
- * all this {@link #A_TICK} a tick and no more. What stands, and who has found it, is kept with the world.
+ * all this what a tick has to spare ({@link #MOST} at most). What stands, and who has found it, is kept with the world.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class RuinServer {
@@ -89,13 +91,15 @@ public final class RuinServer {
     /** How near an island's shore a player has its finds worked out, and how near a find it is put up (blocks). */
     static final double ISLAND_NEAR = 640.0;
     static final double NEAR = 420.0;
-    /** The longest the finds take of one tick (nanoseconds). */
-    static final long A_TICK = 3_000_000L;
+    /** What the finds take of one tick, by what it has to spare (nanoseconds). */
+    static final long LEAST = 3_000_000L;
+    static final long MOST = 14_000_000L;
     static final long LOOK = 20L;
     /** Ground no player has been near for this long altogether is nobody's yet (ticks, by its chunks' own count). */
     static final long YOUNG = 800L;
-    /** How far a player keeps from ground a find comes to stand on: nobody's; anybody's, with it in sight; anybody's, out of it. */
+    /** How far a player keeps from ground a find comes to stand on: nobody's; anybody's, with it in sight; from one that goes; out of sight. */
     static final double CLEAR_YOUNG = 14.0;
+    static final double CLEAR_RISES = 40.0;
     static final double CLEAR_SEEN = 96.0;
     static final double CLEAR_UNSEEN = 22.0;
     /** The same for what is done to the land round one that stands, or where one stood. */
@@ -118,13 +122,29 @@ public final class RuinServer {
     private static final Set<String> SENT = WorldMemory.of(new HashSet<>());
     private static final Map<UUID, Search> SEARCHES = WorldMemory.of(new HashMap<>());
     private static final Map<String, BlockState> STATES = new java.util.concurrent.ConcurrentHashMap<>(); // the threads that make the land ask too
-    /** One thread, the least pressing of all, for what takes longer than a tick. */
-    private static final ExecutorService THREAD = Executors.newSingleThreadExecutor(run -> {
+    /**
+     * For what takes longer than a tick: two threads as pressing as those that make the land (any less and they come to nothing while land is
+     * being made), what somebody waits for before what is only worked out ahead.
+     */
+    private static final ThreadPoolExecutor THREADS = new ThreadPoolExecutor(2, 2, 60L, TimeUnit.SECONDS, new PriorityBlockingQueue<>(), run -> {
         Thread t = new Thread(run, "HexPiece old world");
         t.setDaemon(true);
-        t.setPriority(Thread.MIN_PRIORITY);
         return t;
     });
+    private static final AtomicLong ORDER = new AtomicLong();
+
+    /** One thing to work out: the lower its rank the sooner, those of a rank as they came. */
+    private record Ranked(int rank, long order, Runnable what) implements Runnable, Comparable<Ranked> {
+        @Override
+        public void run() {
+            this.what.run();
+        }
+
+        @Override
+        public int compareTo(Ranked other) {
+            return this.rank != other.rank ? Integer.compare(this.rank, other.rank) : Long.compare(this.order, other.order);
+        }
+    }
 
     static final class Saved extends SavedData {
         final Map<Long, List<OldWorld.Site>> islands = new HashMap<>();
@@ -320,8 +340,13 @@ public final class RuinServer {
         return any.m_7654_().m_129783_().m_8895_().m_164861_(Saved::load, Saved::new, DATA);
     }
 
-    /** {@code work} done on the finds' own thread; null if it failed. */
+    /** {@code work} done on the finds' own threads; null if it failed. */
     static <T> CompletableFuture<T> aside(Supplier<T> work, String what) {
+        return aside(work, what, 0);
+    }
+
+    /** The same, after all that is waited for now: the {@code later} the higher. */
+    static <T> CompletableFuture<T> aside(Supplier<T> work, String what, int later) {
         return CompletableFuture.supplyAsync(() -> {
             try {
                 return work.get();
@@ -329,7 +354,7 @@ public final class RuinServer {
                 Guard.failed(failure, "RuinServer: " + what);
                 return null;
             }
-        }, THREAD);
+        }, run -> THREADS.execute(new Ranked(later, ORDER.getAndIncrement(), run)));
     }
 
     /** Whether the chunk (cx, cz) is there in full: asked without waiting for it, which a look at one of its blocks would. */
@@ -353,8 +378,9 @@ public final class RuinServer {
         }
         if (!WORK.isEmpty()) {
             Work work = WORK.get(0);
-            if (!step(level, work, System.nanoTime() + A_TICK)) {
+            if (!step(level, work, System.nanoTime() + TownJob.spare(LEAST, MOST))) {
                 WORK.remove(work);
+                choose(level); // the next one at once
             }
         }
     }
@@ -510,7 +536,7 @@ public final class RuinServer {
                 boolean raised = next == Groundwork.What.RAISED;
                 boolean young = raised && young(level, s);
                 boolean begun = next == Groundwork.What.CLEARED && saved.progress.containsKey(key(one, s.find));
-                boolean clear = s.state == OldWorld.RISES || begun && near >= CLEAR_UNSEEN || near >= (raised && (young || SENT.contains(key(one, s.find))) ? CLEAR_YOUNG : CLEAR_SEEN)
+                boolean clear = s.state == OldWorld.RISES || begun && near >= CLEAR_UNSEEN || near >= (raised ? young || SENT.contains(key(one, s.find)) ? CLEAR_YOUNG : CLEAR_RISES : CLEAR_SEEN)
                     || near >= (raised ? CLEAR_UNSEEN : CLEAR_YARD) && unseen(level, s);
                 if (clear && (next == Groundwork.What.ROUND || !held(level, s))) {
                     best = s;

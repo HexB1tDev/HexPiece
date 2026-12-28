@@ -100,7 +100,7 @@ public final class GunBullets {
             f.born = level.m_46467_();
             f.seed = message.id();
             Minecraft minecraft = Minecraft.m_91087_();
-            double[] muzzle = minecraft.f_91074_ != null && message.shooter() == minecraft.f_91074_.m_19879_() && GunAim.aiming()
+            double[] muzzle = minecraft.f_91074_ != null && message.shooter() == minecraft.f_91074_.m_19879_()
                 ? GunHand.muzzle(f.born) : null;
             if (muzzle != null) {
                 f.ox = muzzle[0] - f.x;

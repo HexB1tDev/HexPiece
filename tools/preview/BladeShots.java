@@ -25,7 +25,7 @@ import javax.imageio.ImageIO;
  * after the clip's name), string:GROUND|MOVING|AIR|FLURRY|IAI|REST:KEY:VIEW (the cuts of a string one out of the other as they are pressed, the
  * right click, or a blade drawn, left to rest and sheathed), VIEW three, side, front, back or near).
  */
-public final class BladeShots extends MoveScene {
+public class BladeShots extends MoveScene {
     public static void main(String[] args) throws Exception {
         run(args, BladeShots::new);
     }
@@ -174,8 +174,8 @@ public final class BladeShots extends MoveScene {
         return new int[] {0, mesh.quadCount()};
     }
 
-    private String[] say = new String[0];
-    private Katana katana;
+    String[] say = new String[0];
+    Katana katana;
 
     @Override
     void set(String move, int t) {
@@ -212,11 +212,11 @@ public final class BladeShots extends MoveScene {
     }
 
     /** One clip of what is played: its name, its number (sword/SwordAnims), since when. */
-    private record Beat(String clip, int anim, double from) {
+    record Beat(String clip, int anim, double from) {
     }
 
-    private final java.util.List<Beat> beats = new java.util.ArrayList<>();
-    private double now;
+    final java.util.List<Beat> beats = new java.util.ArrayList<>();
+    double now;
 
     /** The number of clip {@code name}, or none. */
     private static int of(String name) {
@@ -277,7 +277,7 @@ public final class BladeShots extends MoveScene {
     }
 
     /** The beat playing at {@link #now}. */
-    private int playing() {
+    int playing() {
         int at = 0;
         for (int i = 0; i < this.beats.size(); i++) {
             if (this.beats.get(i).from <= this.now) {
@@ -287,7 +287,7 @@ public final class BladeShots extends MoveScene {
         return at;
     }
 
-    private double into(Beat beat) {
+    double into(Beat beat) {
         double t = this.now - beat.from;
         return beat.anim == com.hexhaki.piece.sword.SwordAnims.NONE ? t : com.hexhaki.piece.sword.SwordAnims.frame(beat.anim, (float) t);
     }

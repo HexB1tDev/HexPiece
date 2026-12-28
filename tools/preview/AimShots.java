@@ -82,6 +82,24 @@ public final class AimShots {
                 throw new IllegalStateException(missing);
             }
         });
+        double s = Gun.SCALE;
+        float[] trigger = gun.trigger();
+        f.move(-trigger[0] * s, -trigger[1] * s, -trigger[2] * s).size(s, s, s);
+        mesh(to, f, mesh);
+        if (flash > 0.75F) {
+            float[] m = gun.muzzle();
+            for (int i = 0; i < 3; i++) {
+                double a = Math.PI * i / 3.0;
+                double x = Math.cos(a) * 3.2;
+                double y = Math.sin(a) * 3.2;
+                to.quad(new double[][] {f.at(m[0], m[1], m[2] + 0.5), f.at(m[0] + x, m[1] + y, m[2] - 5.0), f.at(m[0], m[1], m[2] - 14.0), f.at(m[0] - x, m[1] - y, m[2] - 5.0)}, null, null,
+                    0xFFD36B, false);
+            }
+        }
+    }
+
+    /** A gun's mesh in the frame of its own model px. */
+    static void mesh(People.Canvas to, People.Frame f, KatanaMesh mesh) {
         BufferedImage skin = People.IMAGES.computeIfAbsent("gun", key -> {
             try {
                 return ImageIO.read(new File("art/gun/gun.png"));
@@ -89,9 +107,6 @@ public final class AimShots {
                 throw new IllegalStateException(missing);
             }
         });
-        double s = Gun.SCALE;
-        float[] trigger = gun.trigger();
-        f.move(-trigger[0] * s, -trigger[1] * s, -trigger[2] * s).size(s, s, s);
         float[] p = mesh.positions();
         float[] t = mesh.uvs();
         int[] q = mesh.corners();
@@ -104,16 +119,6 @@ public final class AimShots {
                 uv[k] = new double[] {t[v * 2], t[v * 2 + 1]};
             }
             to.quad(at, uv, skin, 0xFFFFFF, true);
-        }
-        if (flash > 0.75F) {
-            float[] m = gun.muzzle();
-            for (int i = 0; i < 3; i++) {
-                double a = Math.PI * i / 3.0;
-                double x = Math.cos(a) * 3.2;
-                double y = Math.sin(a) * 3.2;
-                to.quad(new double[][] {f.at(m[0], m[1], m[2] + 0.5), f.at(m[0] + x, m[1] + y, m[2] - 5.0), f.at(m[0], m[1], m[2] - 14.0), f.at(m[0] - x, m[1] - y, m[2] - 5.0)}, null, null,
-                    0xFFD36B, false);
-            }
         }
     }
 

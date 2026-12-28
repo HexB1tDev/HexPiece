@@ -13,6 +13,7 @@ package com.hexhaki.piece.client.haki;
 import com.hexhaki.piece.gura.QuakeArt;
 import com.hexhaki.piece.haki.BoltMesh;
 import com.hexhaki.piece.haki.ClashArt;
+import com.hexhaki.piece.clash.ClashShake;
 import com.hexhaki.piece.haki.ClashFinale;
 import com.hexhaki.piece.haki.ConquerorClashRules;
 import com.hexhaki.piece.haki.HakiColour;
@@ -449,18 +450,14 @@ public final class ConquerorClashFx {
     }
 
     /**
-     * The clash of wills is felt: the view itself turned a little, lightly for the two in it, a little more for anyone near; never the HUD
-     * or the clash's bar (ViewportEvent's roll and pitch: the world drawn shaken): for the two {@link #SHAKE_PARTY} degrees, for anyone near
-     * {@link #SHAKE_NEAR} fading out by {@link #SHAKE_REACH} blocks; harder as the bubble swells and in the moment it explodes; all of it
-     * times the player's own camera setting (client/fx/ClashCamera).
+     * The clash of wills is felt by the two in it and by whoever is near (clash/ClashShake): the view itself shaken, never the HUD or the
+     * clash's bar, harder as the bubble swells and in the moment it explodes; after every camera that sets the view, times the player's own
+     * camera setting (client/fx/ClashCamera).
      */
-    @SubscribeEvent
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
     public static void shake(net.minecraftforge.client.event.ViewportEvent.ComputeCameraAngles event) {
-        if (ENTRIES.isEmpty()) {
-            return;
-        }
         Minecraft minecraft = Minecraft.m_91087_();
-        if (minecraft.f_91074_ == null || minecraft.f_91073_ == null) {
+        if (ENTRIES.isEmpty() || minecraft.f_91074_ == null || minecraft.f_91073_ == null) {
             return;
         }
         int self = minecraft.f_91074_.m_19879_();
@@ -472,40 +469,23 @@ public final class ConquerorClashFx {
             if (m == null) {
                 continue;
             }
-            double after = e.endAt >= 0 ? t - e.endAt : -1.0;
-            if (after > 14.0) {
-                continue;
-            }
-            double a;
-            if (m.a() == self || m.b() == self) {
-                a = SHAKE_PARTY;
-            } else {
-                double d = me.m_82554_(middle(m));
-                if (d > SHAKE_REACH) {
-                    continue;
-                }
-                a = SHAKE_NEAR * (1.0 - 0.75 * d / SHAKE_REACH);
-            }
-            double swell = e.won != 0 && e.wonAt >= 0 ? ClashFinale.swell(t - e.wonAt) : 0.0;
-            a *= (1.0 + 0.6 * swell) * (1.0 + 0.35 * e.might);
-            if (after >= 0.0) {
-                a *= 2.2 * (1.0 - after / 14.0); // the explosion's jolt, dying away
-            }
-            amp = Math.max(amp, a);
+            double felt = m.a() == self || m.b() == self ? 1.0 : ClashShake.felt(me.m_82554_(middle(m)) - m.radius());
+            double swell = e.won != 0 && e.wonAt >= 0 && e.endAt < 0 ? ClashFinale.swell(t - e.wonAt) : 0.0;
+            amp = Math.max(amp, felt * (1.0 + 0.6 * swell) * ClashShake.size(t - e.started, e.endAt >= 0 ? t - e.endAt : -1.0, e.might));
         }
-        amp *= com.hexhaki.piece.client.fx.ClashCamera.intensity(); // 6.2.6: the player's own camera setting
-        if (amp > 0.0) {
-            double roll = amp * (Math.sin(t * 2.9) + 0.5 * Math.sin(t * 6.7 + 1.1));
-            double pitch = amp * 0.55 * (Math.sin(t * 3.7 + 0.4) + 0.4 * Math.sin(t * 8.3));
-            event.setRoll(event.getRoll() + (float) roll);
-            event.setPitch(Math.max(-90.0F, Math.min(90.0F, event.getPitch() + (float) pitch)));
-        }
+        shaken(event, amp, t);
     }
 
-    /** The shake's size (degrees) for the two in the clash and for those near it, and how far it reaches (blocks). */
-    static final double SHAKE_PARTY = 0.9;
-    static final double SHAKE_NEAR = 1.1;
-    static final double SHAKE_REACH = 48.0;
+    /** The view of {@code event} shaken by {@code amp} degrees at {@code t}, as strongly as the player's setting has it. */
+    public static void shaken(net.minecraftforge.client.event.ViewportEvent.ComputeCameraAngles event, double amp, double t) {
+        double size = amp * com.hexhaki.piece.client.fx.ClashCamera.intensity();
+        if (size > 0.0) {
+            double[] turn = ClashShake.turn(size, t);
+            event.setRoll(event.getRoll() + (float) turn[0]);
+            event.setPitch(Math.max(-90.0F, Math.min(90.0F, event.getPitch() + (float) turn[1])));
+            event.setYaw(event.getYaw() + (float) turn[2]);
+        }
+    }
 
     /** The clash this client's player is in, or null. */
     static Entry mine() {

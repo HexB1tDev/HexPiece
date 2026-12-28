@@ -282,7 +282,7 @@ def left_path(q, points, seed):
 # --- the clips -------------------------------------------------------------------------------------------------------------------------
 
 def idle_beats():
-    """80 ticks: the breath (body bend, arms easing), the weight shifting (torso), the gun swaying a little beside the cheek."""
+    """80 ticks: the breath (body bend, arms easing), the weight shifting (torso), the gun swaying a little before the hip."""
     beats = []
     for t in range(0, 81, 4):
         a = 2 * math.pi * t / 80.0
@@ -358,21 +358,21 @@ WALK = hang_down(WALK)
 RUN = hang_down(RUN, RUN_AHEAD)
 
 
-def cheek():
-    """The standing hold: the gun up beside the cheek, its muzzle to the sky a little ahead, the elbow tucked; the left hand on the hip."""
+def ready():
+    """The standing hold: the gun low before the hip, the elbow easy at the side, the muzzle ahead and a little down; the left arm hangs."""
     q = channels(HANG)
-    q["torso"] = {"pitch": 0.0, "yaw": 0.0, "roll": 0.0}
+    q["torso"] = {"pitch": 0.0, "yaw": 4.0, "roll": 0.0}
     q["body"] = {"bend": 0.5}
-    q["leftArm"] = dict(HIP)
-    d = np.array([0.06, 0.97, -0.24])
-    r, _ = solve_right(q, d / np.linalg.norm(d), np.array([0.0, 0.2, 1.0]), seed=[-20.0, 0.0, 12.0, -125.0, 0.0],
-                       muzzle_at=np.array([0.40, 1.90, -0.40]), pos_weight=3000.0)
-    return r
+    q["leftArm"] = {"pitch": 4.0, "yaw": 0.0, "roll": -6.0, "bend": -14.0}
+    d = np.array([-0.10, -0.34, -0.93])
+    r, _ = solve_right(q, d / np.linalg.norm(d), np.array([0.0, 1.0, 0.0]), seed=[-20.0, 0.0, 8.0, -60.0, 0.0],
+                       muzzle_at=np.array([0.34, 0.84, -0.86]), pos_weight=3000.0)
+    return channels({part: {ch: float(v) for ch, v in chs.items()} for part, chs in r.items()})
 
 
 def spin_beats(turns, length, raise_to, start=None):
     """From the hold (or start) the forearm comes level before the body, the gun spins turns times round the finger (fast, easing out), and
-    goes up into the hold beside the cheek."""
+    comes to rest in the hold."""
     start = channels(start or IDLE)
     up = nudge(HANG, {("rightArm", "bend"): raise_to, ("rightArm", "pitch"): -14.0, ("rightItem", "x"): SPIN_SIDE})
     up["leftArm"] = dict(IDLE["leftArm"])
@@ -486,17 +486,17 @@ def clips():
     base = channels(HANG)
     hip, _ = left_to(base, np.array([-0.33, 0.83, -0.02]), seed=[8.0, 10.0, -40.0, -70.0])
     HIP = hip["leftArm"]
-    IDLE = cheek()
+    IDLE = ready()
     out = {}
-    out["gun_idle"] = (idle_beats(), 80, True, "Gun: standing still, the gun up beside the cheek, the muzzle to the sky, the left hand on "
-                       "the hip, the weight easy, the breath slow.", None)
+    out["gun_idle"] = (idle_beats(), 80, True, "Gun: standing still, the gun low before the hip, the muzzle ahead and a little down, the "
+                       "elbow easy, the breath slow.", None)
     walk = {"rightArm": ("yaw", "roll", "bend"), "rightItem": ("x", "y", "z", "pitch", "yaw", "roll")}
     out["gun_walk"] = ([(0, "linear", WALK), (20, "linear", WALK)], 20, True, "Gun: walking: the right arm swings as the game swings "
                        "it, the elbow eased, the gun along it, muzzle down.", walk)
     out["gun_run"] = ([(0, "linear", RUN), (20, "linear", RUN)], 20, True, "Gun: sprinting: the arm pumps as the game swings it, the "
                       "elbow bent hard, the gun pointing at the ground.", walk)
     out["gun_spin"] = (spin_beats(2, SPIN_TICKS, -38.0), SPIN_TICKS, False, "Gun: the forearm comes level and the gun spins twice round "
-                       "the trigger finger, then goes back up beside the cheek.", None)
+                       "the trigger finger, then goes back into the hold.", None)
     out["gun_draw"] = (spin_beats(1, DRAW_TICKS, -30.0, HANG), DRAW_TICKS, False, "Gun: taken in hand, spun once round the finger into the "
                        "relaxed hold.", None)
     for b in range(BUCKETS):

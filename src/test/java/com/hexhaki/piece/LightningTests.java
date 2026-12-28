@@ -624,7 +624,7 @@ public final class LightningTests {
         Check.near(com.hexhaki.piece.haki.ConquerorClashRules.meeting(0), 0.5, 1e-9, "they meet in the middle at the start");
         Check.that(com.hexhaki.piece.haki.ConquerorClashRules.meeting(0.0) == 0.5 && com.hexhaki.piece.haki.ConquerorClashRules.meeting(0.9) == 0.5
             && com.hexhaki.piece.haki.ConquerorClashRules.meeting(-0.9) == 0.5, "4.7.1: the meeting point always the middle (the owner)");
-        Check.near(com.hexhaki.piece.haki.ConquerorClashRules.bubble(20), 15, 1e-9, "the bubble holds both with room");
+        Check.near(com.hexhaki.piece.haki.ConquerorClashRules.bubble(20), 18, 1e-9, "the bubble holds both with room");
         Check.that(com.hexhaki.piece.haki.ConquerorClashRules.caught(16.5, 15) && !com.hexhaki.piece.haki.ConquerorClashRules.caught(17.5, 15),
             "the wind takes what comes near its skin");
         // a quarter more than the most a release fells for, and a blow

@@ -31,9 +31,9 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /**
- * 4.2.1: the gun aimed in first person ({@link GunAim}), as gun/GunAimView places it (tools/aim_preview.py renders the same frames):
- * the owner's flintlock out at arm's length in the right hand, its barrel to just under the crosshair, rising into the aim and going
- * down again, kicking on the shot (the muzzle's flash and smoke), and the reload seen as the third person's: the barrel tipped up,
+ * 4.2.1: the gun in first person, as gun/GunAimView places it (tools/aim_preview.py renders the same frames): held relaxed in view, and
+ * up on the look when it is aimed or fired ({@link GunAim#up}): the flintlock out at arm's length in the right hand, its barrel to just
+ * under the crosshair, rising into the aim and going down again, kicking on the shot (the muzzle's flash and smoke), and the reload seen as the third person's: the barrel tipped up,
  * the left hand bringing the lead ball up to the muzzle and pressing it in. The arms are the game's own (HolsterHand.arm: the skin,
  * Armament's coat). The muzzle's place in the world is kept for the ball's first ticks ({@link GunBullets}): one's own shot leaves the
  * muzzle one sees.
@@ -56,9 +56,9 @@ public final class GunHand {
         Minecraft minecraft = Minecraft.m_91087_();
         LocalPlayer player = minecraft.f_91074_;
         if (event.getHand() == InteractionHand.OFF_HAND) {
-            // 4.9.4: a long gun aimed takes both hands: the off hand's item is not drawn over its left hand
+            // 4.9.4: a long gun takes both hands: the off hand's item is not drawn over its left hand
             Gun held = player == null ? null : GunItem.of(player.m_21205_());
-            if (held != null && held.twoHanded() && GunAim.aiming() && GunAim.amount(event.getPartialTick()) > 0.0F) {
+            if (held != null && held.twoHanded()) {
                 event.setCanceled(true);
             }
             return;
@@ -68,10 +68,10 @@ public final class GunHand {
         }
         Gun gun = GunItem.of(event.getItemStack());
         float partial = event.getPartialTick();
-        float aim = GunAim.amount(partial);
-        if (player == null || gun == null || aim <= 0.0F || !GunAim.aiming()) {
-            return; // not aiming: the game's own hand (GunItemRenderer)
+        if (player == null || gun == null) {
+            return; // no gun: the game's own hand
         }
+        float aim = GunAim.up(partial);
         event.setCanceled(true);
         if (ScopeFx.through(partial)) {
             return; // the eye is at the glass: neither the rifle nor the hands are seen

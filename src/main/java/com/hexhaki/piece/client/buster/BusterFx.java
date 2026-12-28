@@ -36,7 +36,7 @@ import org.joml.Matrix4f;
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class BusterFx {
     /** As many bursts as are drawn at once; and from how far. */
-    private static final int MOST = 24;
+    private static final int MOST = 36;
     private static final double SEEN = 190.0;
 
     private record Burst(double x, double y, double z, long at, int seed) {

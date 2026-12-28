@@ -236,10 +236,10 @@ public final class HandMoves {
      * Kingbreaker (tools/fist_anims.py): the fist drawn back by the ear and shaking harder as it fills; tapped, a short wind-up and a straight
      * right on tick 5; let go of out of the hold, on tick 3, driven right through and held there.
      */
-    static final double[][] KING_HOLD = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.08, 0.02, 0.06, -4, -8, -6}, {7, 0.15, 0.07, 0.12, 8, -18, -14}, {30, 0.17, 0.08, 0.14, 11, -20, -16}};
-    static final double[][] KING_TAP = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.13, 0.05, 0.11, 4, -14, -12}, {5, -0.22, 0.1, -0.44, 8, 14, 0}, {8, -0.2, 0.09, -0.42, 7, 13, 0},
+    static final double[][] KING_HOLD = {{0, 0, 0, 0, 0, 0, 0}, {3, -0.02, 0.06, 0.02, 0, -4, -4}, {7, -0.05, 0.15, 0.05, 10, -10, -10}, {30, -0.05, 0.17, 0.07, 13, -12, -12}};
+    static final double[][] KING_TAP = {{0, 0, 0, 0, 0, 0, 0}, {3, -0.02, 0.12, 0.06, 6, -9, -9}, {5, -0.22, 0.1, -0.44, 8, 14, 0}, {8, -0.2, 0.09, -0.42, 7, 13, 0},
         {16, 0, 0, 0, 0, 0, 0}};
-    static final double[][] KING_THROW = {{0, 0.17, 0.08, 0.14, 11, -20, -16}, {1, 0.19, 0.08, 0.16, 11, -22, -17}, {3, -0.25, 0.12, -0.5, 9, 16, 0},
+    static final double[][] KING_THROW = {{0, -0.05, 0.17, 0.07, 13, -12, -12}, {1, -0.02, 0.17, 0.12, 13, -14, -13}, {3, -0.25, 0.12, -0.5, 9, 16, 0},
         {6, -0.23, 0.11, -0.47, 8, 15, 2}, {12, -0.22, 0.1, -0.45, 7, 14, 0}, {21, 0, 0, 0, 0, 0, 0}};
 
     /**

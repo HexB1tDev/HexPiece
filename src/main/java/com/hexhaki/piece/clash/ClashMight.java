@@ -109,7 +109,7 @@ public final class ClashMight {
 
     /** The Conqueror's: how many times as wide its bubble is, and as far its loser is hurled or both of a draw. */
     public static double bubble(double might) {
-        return 1.0 + 0.3 * m(might);
+        return 1.0 + 0.6 * m(might);
     }
 
     public static double hurled(double might) {
@@ -118,6 +118,6 @@ public final class ClashMight {
 
     /** ... and how far round the bubble's foot the ground is heaved up when it bursts (of its radius; 0: too weak for it). */
     public static double burst(double might) {
-        return m(might) < 0.3 ? 0.0 : 0.45 + 0.25 * m(might);
+        return m(might) < 0.3 ? 0.0 : 0.32 + 0.16 * m(might);
     }
 }

@@ -35,6 +35,7 @@ import java.util.Arrays;
 import java.util.BitSet;
 import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -346,6 +347,7 @@ public final class VaultTests {
         }
         // every hollow of it is some part's, and light reaches all of them: nothing hatches in the dark
         light(c, of);
+        guardianLit(c, f.look(), seed, of);
     }
 
     /** What a trial is done with stands free, where one can come up to it. */
@@ -408,22 +410,53 @@ public final class VaultTests {
         }
     }
 
+    /** The guardian is as light as its hall: with the trials over, the eye over it is open and gives no light any more, and it was drawn black. */
+    private static void guardianLit(Carving c, int look, long seed, String of) {
+        VaultState v = new VaultState(seed);
+        v.stage = VaultState.GUARDIAN;
+        Map<String, String> now = new HashMap<>();
+        for (Scene.Block b : Scene.blocks(v, look)) {
+            now.put(b.x() + " " + b.y() + " " + b.z(), b.state().isEmpty() ? "#air" : b.state());
+        }
+        int ny = Math.min(c.ny, 26 - c.y0);
+        byte[] lit = lit(c, ny, new BitSet(), now);
+        // on its dais and wherever it goes in its hall
+        for (double[] at : new double[][] {{0, 0}, {6, 0}, {-6, 0}, {0, 6}, {0, -6}, {6.5, 6.5}, {-6.5, -6.5}}) {
+            int most = 0;
+            for (double[] lamp : Colossus.LAMPS) {
+                int x = (int) Math.floor(at[0] + 0.5 + lamp[0]) - c.x0;
+                int y = (int) Math.floor(VaultPlan.HALL + 1.0 + lamp[1]) - c.y0;
+                int z = VaultPlan.CZ + (int) Math.floor(at[1] + 0.5 + lamp[2]) - c.z0;
+                most = Math.max(most, lit[x + c.nx * (z + c.nz * y)]);
+            }
+            Check.that(most >= 10, of + "its guardian stands in the light at " + Arrays.toString(at) + ": " + most);
+        }
+    }
+
     private static void light(Carving c, String of) {
         int nx = c.nx;
         int ny = Math.min(c.ny, 26 - c.y0);
         int nz = c.nz;
-        byte[] lit = new byte[nx * ny * nz];
         BitSet open = new BitSet(nx * ny * nz);
+        byte[] lit = lit(c, ny, open, Map.of());
+        dark(c, ny, open, lit, of);
+    }
+
+    /** How light each place of {@code c} is (its lamps' light, as the game spreads it), with {@code now} in place of what was carved; {@code open}: what lets it through. */
+    private static byte[] lit(Carving c, int ny, BitSet open, Map<String, String> now) {
+        int nx = c.nx;
+        int nz = c.nz;
+        byte[] lit = new byte[nx * ny * nz];
         List<ArrayDeque<Integer>> at = new ArrayList<>();
         for (int i = 0; i <= 15; i++) {
             at.add(new ArrayDeque<>());
         }
-        int hollow = 0;
         for (int y = 0; y < ny; y++) {
             for (int z = 0; z < nz; z++) {
                 for (int x = 0; x < nx; x++) {
                     int i = x + nx * (z + nz * y);
                     String s = c.block(x + c.x0, y + c.y0, z + c.z0);
+                    s = now.isEmpty() ? s : now.getOrDefault((x + c.x0) + " " + (y + c.y0) + " " + (z + c.z0), s);
                     boolean solid = !s.equals("#air") && (s.isEmpty() ? y + c.y0 < 0 : s.indexOf('[') < 0 && Joints.whole(s) && !s.endsWith("glass"));
                     if (!solid) {
                         open.set(i);
@@ -457,6 +490,13 @@ public final class VaultTests {
                 }
             }
         }
+        return lit;
+    }
+
+    private static void dark(Carving c, int ny, BitSet open, byte[] lit, String of) {
+        int nx = c.nx;
+        int nz = c.nz;
+        int hollow = 0;
         String dark = "";
         int n = 0;
         for (int y = 1; y < -c.y0; y++) {

@@ -145,6 +145,12 @@ public final class TownJob {
         }
     }
 
+    /** What this tick has to spare for works in the land by now (nanoseconds): {@code least} at least, {@code most} at most. */
+    static long spare(long least, long most) {
+        long now = System.nanoTime();
+        return Math.max(least, Math.min(most, TICK - (now - BEGAN.getOrDefault("tick", now))));
+    }
+
     static void tick(ServerLevel level, long now) {
         if (JOB.isEmpty()) {
             if (now % 40L == 21L) {
@@ -152,11 +158,9 @@ public final class TownJob {
             }
             return;
         }
-        long start = System.nanoTime();
-        long used = start - BEGAN.getOrDefault("tick", start);
         Job job = JOB.get(0);
         job.plot.fresh();
-        if (!step(level, job, now, start + Math.max(LEAST, Math.min(MOST, TICK - used)))) {
+        if (!step(level, job, now, System.nanoTime() + spare(LEAST, MOST))) {
             JOB.clear();
         }
     }

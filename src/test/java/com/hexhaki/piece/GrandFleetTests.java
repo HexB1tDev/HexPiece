@@ -783,8 +783,8 @@ public final class GrandFleetTests {
         String items = Files.readString(SRC.resolve("PieceItems.java"));
         Check.that(items.contains("GrandFleet.pieces()") && items.contains("ITEMS.register(piece.itemId(), () -> new com.hexhaki.piece.armor.GrandFleetItem(piece))"),
             "every piece registered under its id");
-        int tab = items.indexOf("ARMOR_TAB");
-        Check.that(tab > 0 && items.indexOf("GRAND_FLEET.values()", tab) > tab, "in the clothing's creative tab (HexPiece Armor)");
+        int tab = items.indexOf("HexPiece Weapons & Armor");
+        Check.that(tab > 0 && items.indexOf("GRAND_FLEET.values()", tab) > tab, "in the arms' creative tab, after the weapons");
         String model = Files.readString(SRC.resolve("client/armor/GrandFleetModel.java"));
         Check.that(model.contains("ClothDrape.build(geo, this.pose, this.out, this.kept(geo))") && model.contains("MantleDrive.pitch("),
             "the game draws what the previews and these tests check");

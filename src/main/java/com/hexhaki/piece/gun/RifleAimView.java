@@ -18,8 +18,8 @@ import com.hexhaki.piece.sword.HolsterView;
  * (pure, tested; client/gun/GunHand draws it as it draws the pistol's, tools/aim_preview.py renders it), in the first-person hand's view
  * space (blocks: x right, y up, -z ahead). Shouldered: its butt in the right shoulder beside the cheek, the right fist round the wrist
  * of the stock, the left fist under the fore-end, the barrel running from the lower right up to just under the crosshair and on the
- * centre line far ahead ({@link GunAimView#CONVERGE}); before it is up it is held low across the body, the muzzle down and to the
- * left. A shot kicks the whole rifle back into the shoulder and the muzzle up, slower to settle than the pistol's. The reload (the
+ * centre line far ahead ({@link GunAimView#CONVERGE}); before it is up it is held relaxed across the body in both hands, in view all
+ * the while. A shot kicks the whole rifle back into the shoulder and the muzzle up, slower to settle than the pistol's. The reload (the
  * third person's, GunAnims): the rifle stood up before the body on its butt, the muzzle up to the left; the left hand takes a ball from
  * the belt, holds it over the muzzle and presses it in; it takes the barrel and the rifle is knocked down once on its butt to seat
  * the ball; the rifle comes half up, the left thumb draws the hammer back, the left hand goes back under the fore-end and the rifle back
@@ -31,10 +31,10 @@ public final class RifleAimView {
     public static final double[] AIM_TRIGGER = {0.14, -0.225, -0.47};
     /** The wrist's cant while aiming (degrees): a touch, the lock's side to the eye. */
     static final double CANT = 8.0;
-    /** Not yet up: held low across the body, the trigger at the lower right, the muzzle dipped and swung to the left (degrees). */
-    static final double[] LOW_TRIGGER = {0.30, -0.66, -0.34};
-    static final double LOW_DIP = 40.0;
-    static final double LOW_LEFT = 26.0;
+    /** The relaxed hold: across the body in both hands and in view, the trigger at the lower right, the muzzle ahead to the left (degrees). */
+    static final double[] LOW_TRIGGER = {0.37, -0.40, -0.66};
+    static final double LOW_DIP = 3.0;
+    static final double LOW_LEFT = 24.0;
     /** Where the arms come from: the right shoulder behind the butt (lower right when low), the left low at the left. */
     static final double[] AIM_SHOULDER = {0.44, -0.76, 0.06};
     static final double[] LOW_SHOULDER = {0.48, -1.0, -0.20};

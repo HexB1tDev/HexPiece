@@ -67,9 +67,6 @@ public final class GunSight {
             }
             return;
         }
-        if (minecraft.f_91066_.m_92176_() == CameraType.FIRST_PERSON && !GunAim.aiming()) {
-            return;
-        }
         int anim = GunClient.anim(player.m_19879_());
         float ticks = GunClient.ticks(player, partial);
         GunRules.Spec spec = GunRules.of(GunClient.gun(player.m_19879_()));
@@ -112,7 +109,7 @@ public final class GunSight {
             {cx - grow, cy + 1 + gap - grow, cx + 1 + grow, cy + 1 + gap + length + grow}};
     }
 
-    /** 4.2.1: the game's crosshair hidden while a gun is aimed (the sight is drawn there instead). */
+    /** 4.2.1: the game's crosshair hidden while a gun is in view (the sight is drawn there instead). */
     @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
     public static final class Hide {
         private Hide() {
@@ -121,7 +118,7 @@ public final class GunSight {
         @SubscribeEvent
         public static void hideCrosshair(RenderGuiOverlayEvent.Pre event) {
             try {
-                if (event.getOverlay() == VanillaGuiOverlay.CROSSHAIR.type() && GunAim.aiming()) {
+                if (event.getOverlay() == VanillaGuiOverlay.CROSSHAIR.type() && GunAim.inView(Minecraft.m_91087_())) {
                     event.setCanceled(true);
                 }
             } catch (RuntimeException failure) {
