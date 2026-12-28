@@ -83,10 +83,10 @@ def _curve(values, s, closed=False):
 
 def clock(marks):
     """tick -> pose number, through (tick, pose number) marks, always onward and never past a mark (monotone cubic)."""
-    from scipy.interpolate import PchipInterpolator
+    from monotone import Monotone
     t = np.array([m[0] for m in marks], float)
     s = np.array([m[1] for m in marks], float)
-    f = PchipInterpolator(t, s)
+    f = Monotone(t, s)
     return lambda x: float(f(max(t[0], min(t[-1], x))))
 
 

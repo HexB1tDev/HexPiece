@@ -20,6 +20,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pole_rig as pr  # noqa: E402
+from monotone import Monotone  # noqa: E402
 import sword_anims as sa  # noqa: E402
 import sword_rig as rig  # noqa: E402
 
@@ -75,7 +76,6 @@ class Arc:
     ticks first: the guard, or {begin} (another clip's {frame} at its end)."""
 
     def __init__(self, name, keys, edge, end, guard, windows, text, first=(0.0, 2.0), last=None, begin=None, floor=True, wrap=None, turned=0.0):
-        from scipy.interpolate import PchipInterpolator
         self.name, self.keys, self.end, self.guard, self.windows, self.text = name, keys, end, guard, windows, text
         # turned: degrees the body has gone round by the end (a full turn), taken out of its yaw at wrap (tools/pole_rig.solve)
         self.over = turned
@@ -83,7 +83,7 @@ class Arc:
         at = [k.t for k in keys]
         self.begin, self.edge = begin or guard, edge if isinstance(edge, (list, tuple)) else [(0.0, edge)]
         table = np.array([[k.arm, k.blade, k.tilt, k.yaw, k.bend, k.reach, k.lift, k.roll, k.grip, *k.free, k.rise] for k in keys], float)
-        self.curve = PchipInterpolator(at, table, axis=0)
+        self.curve = Monotone(at, table)
         self.span = (at[0], at[-1])
 
     def plane(self, t):
