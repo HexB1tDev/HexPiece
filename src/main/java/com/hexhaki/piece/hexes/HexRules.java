@@ -30,6 +30,8 @@ public final class HexRules {
     public static final long MOST = 999_999_999_999L;
     /** The bank is shut to someone struck or striking less than this long ago (ticks): a purse is not saved in the middle of a fight. */
     public static final long FIGHT = 160L;
+    /** Whoever leaves the game less than this long after another player struck them (ticks) leaves their purse where they stood. */
+    public static final long FLED = 200L;
 
     /** What a fighter of the sea carries, least and most, by rank: a grunt, an officer, a captain; and what a townsperson does. */
     static final int[][] FIGHTER = {{8, 20}, {45, 90}, {160, 280}};

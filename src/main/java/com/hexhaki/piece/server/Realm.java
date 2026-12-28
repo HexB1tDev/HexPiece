@@ -411,7 +411,9 @@ public final class Realm {
             return;
         }
         if (player.f_19797_ % 100 == 13) {
-            paid(player, level.m_7654_().m_129783_());
+            if (Activity.active(player)) {
+                paid(player, level.m_7654_().m_129783_()); // (someone who has left their body standing is away: a week waits for them, no more)
+            }
             unspent(level.m_7654_().m_129783_());
         }
         if (!player.m_6084_() || player.m_5833_()) {

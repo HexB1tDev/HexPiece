@@ -61,13 +61,15 @@ blocks of it, three minutes in all, and far longer while a foe stands at its foo
 - **Their commander** comes down from the sky once the flag is up: one of the Marines' admirals, or the captain the pirates send. Beat them
   and the island is yours. Each island you hold makes the next commander stronger.
 - **Left alone** for a minute, the flag is struck, and the island is on its guard for five.
+- **An island just taken** is let alone for an hour. The commander's Hexes, renown and XP are whole once in three hours for each player, and a
+  quarter of that in between.
 - **Another player's island** can be taken the same way while its owner or one of their crew is on the server. They are told, it is
   the owner's side that lands to defend it, and a defender at the flag's foot slows it. Whoever loses an island to another player gets half of
   that player's war chest.
 
 An island with no town has no mayor and cannot be taken. Whoever holds one gets:
 
-- **Tax**, every day of the world, from everyone who lives there, into the bank, and more in the farther seas. It waits up to seven days for an owner who is away. A Yonko is paid half as much again, and the King Of The Pirates twice as much.
+- **Tax**, every day of the world, from everyone who lives there, into the bank, and more in the farther seas. It waits up to seven days for an owner who is away, or who stands idle for a minute. A Yonko is paid half as much again, and the King Of The Pirates twice as much.
 - **A people of their own**, who bow, greet their owner as royalty and bring a small gift once a day.
 - **Peace.** No Marine patrol, pirate or raid comes to the island, and neither its owner nor their crew is ever wanted on it.
 - **A way home.** At the helm of your own ship, press `Y` and choose the island: the ship crosses the sea to its coast with everyone and

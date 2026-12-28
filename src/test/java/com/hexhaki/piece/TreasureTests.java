@@ -118,14 +118,46 @@ public final class TreasureTests {
         for (String k : p.free(4)) {
             p.map(k, id(1000 + n++), 0, 0);
         }
-        String picked = p.pick(4, b -> 0);
+        String picked = p.pick(4, true, b -> 0);
         Check.that(picked != null && FruitLedger.rank(picked) == 3, "no mythical left: a legendary instead (" + picked + ")");
         for (int r = 0; r < 5; r++) {
             for (String k : p.free(r)) {
                 p.map(k, id(2000 + n++), 0, 0);
             }
         }
-        Check.that(p.pick(4, b -> 0) == null && p.pick(0, b -> 0) == null, "none free at all: no map");
+        Check.that(p.pick(4, true, b -> 0) == null && p.pick(0, true, b -> 0) == null, "none free at all: no map");
+
+        // charts nobody follows and fruits nobody eats do not hold a fruit back for good
+        String chart = FruitLedger.keys().stream().filter(k -> FruitLedger.rank(k) == 4).findFirst().orElseThrow();
+        UUID first = p.entry(chart).token();
+        Check.that(p.passes(FruitLedger.KEPT - 1) && p.pick(4, true, b -> 0) == null && !p.entry(chart).loose(), "a chart is its keeper's until its time is up");
+        p.passes(1);
+        Check.that(p.entry(chart).loose() && p.pick(4, false, b -> 0) != null && FruitLedger.rank(p.pick(4, false, b -> 0)) == 4, "then another may lead to its fruit");
+        Check.that(p.dug(chart, first) && !p.entry(chart).loose(), "though whoever has it may still dig it up, and has the fruit's own time");
+        for (String k : FruitLedger.keys()) {
+            if (p.state(k) == FruitLedger.MAPPED) {
+                p.dug(k, p.entry(k).token());
+            }
+        }
+        p.passes(FruitLedger.KEPT);
+        Check.that(p.pick(4, false, b -> 0) == null, "alone in the world: a fruit kept is never taken back, there is nobody to keep it from");
+        String kept = p.pick(4, true, b -> 0);
+        UUID old = p.entry(kept).token();
+        Check.that(p.mayEat(kept, old) == FruitLedger.ONE, "kept too long, and still the world's one while nobody has found it anew");
+        Check.that(p.map(kept, id(9001), 1, 1) && p.mayEat(kept, old) == FruitLedger.REFUSE && !p.dug(kept, old) && !p.release(kept, old),
+            "found anew under another X: the one kept is hollow, and no word of it counts");
+        Check.that(p.dug(kept, id(9001)) && p.mayEat(kept, id(9001)) == FruitLedger.ONE && !p.entry(kept).loose(), "and the new one is the world's one");
+        p.eaten(kept, id(1));
+        p.passes(FruitLedger.KEPT * 2);
+        Check.that(!p.entry(kept).loose() && !p.map(kept, id(9002), 0, 0), "a fruit eaten is its eater's, however long");
+        FruitLedger hours = new FruitLedger();
+        hours.map("ITO", id(7), 1, 2);
+        hours.passes(1234);
+        FruitLedger again = new FruitLedger();
+        hours.lines().forEach(again::read);
+        Check.that(again.lines().equals(hours.lines()) && hours.lines().get("ITO").endsWith(" 1234"), "its hours are kept with the world");
+        again.read("SUBE", "1 " + id(9) + " - 0 0 0");
+        Check.that(again.state("SUBE") == FruitLedger.MAPPED && !again.entry("SUBE").loose(), "one written before its hours were counted starts anew");
 
         // saved and read back, a client's copy
         FruitLedger w = new FruitLedger();
@@ -177,7 +209,7 @@ public final class TreasureTests {
             UUID player = id(r.nextInt(12));
             switch (r.nextInt(8)) {
                 case 0 -> { // a sunk ship's map
-                    String k = l.pick(r.nextInt(5), r::nextInt);
+                    String k = l.pick(r.nextInt(5), true, r::nextInt);
                     if (k != null) {
                         UUID t = new UUID(r.nextLong(), r.nextLong());
                         Check.that(l.map(k, t, 0, 0), "a picked fruit is free to map");

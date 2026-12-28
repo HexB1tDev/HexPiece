@@ -16,6 +16,8 @@ in them, and a townsperson saved from a fight says thank you with a few.
 - What you carry is your **purse**. Shops take what is in it, and it **falls where you die**, for anyone to pick up.
 - The **Bank** tab of the Captain's Log (`P`) keeps the rest safe: deposit, withdraw, and read what came and went. It takes no deposit
   in the middle of a fight.
+- **Running is no way out.** Whoever leaves the game within ten seconds of another player's blow leaves their purse where they stood. The bank and
+  the pack stay theirs, a crewmate's blow does not count, and where packs are kept on death nothing falls.
 - **Drop a pouch** puts any amount on the ground, to hand to a friend.
 
 ## Trade
@@ -24,7 +26,7 @@ Merchants, farmers, fishers, dockhands and doctors buy and sell, and jewelers bu
 cooked dishes. Every island has its own market: some goods are made there and cheap, others are wanted there and dear. Each lot sold
 makes the next one cheaper, and a town has only so much coin a day, so the money is in sailing goods to where they are wanted.
 
-- Cooks and the merchant fleet sell for Hexes.
+- Cooks and the merchant fleet sell for Hexes. The fleet's Devil Fruit map is one to a player: the next fleet brings the next one.
 
 ## Devil Fruits
 

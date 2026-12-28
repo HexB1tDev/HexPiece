@@ -105,9 +105,14 @@ public final class Account {
 
     /** The whole purse emptied (it fell with its owner); how much was in it. */
     public long spill(int day) {
+        return this.spill("Dropped in defeat", day);
+    }
+
+    /** The whole purse emptied for {@code why}; how much was in it. */
+    public long spill(String why, int day) {
         long lost = this.purse;
         this.purse = 0L;
-        this.note(-lost, "Dropped in defeat", day);
+        this.note(-lost, why, day);
         return lost;
     }
 

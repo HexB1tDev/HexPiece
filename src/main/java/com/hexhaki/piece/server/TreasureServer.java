@@ -108,8 +108,20 @@ public final class TreasureServer {
 
     /** The world's ledger of its devil fruits, from any of its levels. */
     public static FruitLedger ledger(ServerLevel any) {
-        ServerLevel overworld = any.m_7654_().m_129783_();
-        return overworld.m_8895_().m_164861_(Saved::load, Saved::new, DATA).ledger;
+        return saved(any).ledger;
+    }
+
+    private static Saved saved(ServerLevel any) {
+        return any.m_7654_().m_129783_().m_8895_().m_164861_(Saved::load, Saved::new, DATA);
+    }
+
+    /** How many players are at the game now, none of them only standing by. */
+    private static int playing(ServerLevel any) {
+        int n = 0;
+        for (ServerPlayer p : any.m_7654_().m_6846_().m_11314_()) {
+            n += !p.m_5833_() && Activity.active(p) ? 1 : 0;
+        }
+        return n;
     }
 
     /** The ledger's key of the fruit {@code stack} is (an enum fruit's name, the Nika fruit's), or null if it is no fruit. */
@@ -275,6 +287,18 @@ public final class TreasureServer {
         }
     }
 
+    /** The fruit of {@code token}, kept uneaten for too long, is to be found under a new X: whoever carries it is told that theirs is hollow. */
+    private static void hollowed(ServerLevel level, UUID token) {
+        for (ServerPlayer p : level.m_7654_().m_6846_().m_11314_()) {
+            for (int k = 0; k < p.m_150109_().m_6643_(); k++) {
+                ItemStack stack = p.m_150109_().m_8020_(k);
+                if (!stack.m_41619_() && token.equals(token(stack))) {
+                    Say.to(p, Say.Look.TREASURE, stack.m_41786_().getString(), "was kept uneaten for too long: the sea took it back, and yours is hollow");
+                }
+            }
+        }
+    }
+
     /** Whether {@code stack} may hold a fruit of the ledger's: a fruit with its token, a map, a ship's chest. */
     static boolean tracked(ItemStack stack) {
         Item item = stack.m_41720_();
@@ -323,6 +347,9 @@ public final class TreasureServer {
         }
         if (now % AUDIT_EVERY == 0L) {
             audit(level);
+            if (level.m_46472_() == Level.f_46428_ && playing(level) > 0 && ledger(level).passes(AUDIT_EVERY)) {
+                saved(level).m_77762_(); // (kept with the world; nothing a player's client has to hear of)
+            }
         }
         if (now % PLACE_EVERY == 0L && level.m_46472_() == Level.f_46428_) {
             place(level);
@@ -406,7 +433,7 @@ public final class TreasureServer {
             return null;
         }
         FruitLedger ledger = ledger(level);
-        String key = ledger.pick(rank, random::m_188503_);
+        String key = ledger.pick(rank, playing(level) > 1, random::m_188503_);
         if (key == null) {
             return null;
         }
@@ -420,8 +447,12 @@ public final class TreasureServer {
         UUID token = new UUID(random.m_188505_(), random.m_188505_());
         int tx = (int) at[1][0];
         int tz = (int) at[1][1];
+        UUID kept = ledger.state(key) == FruitLedger.ITEM ? ledger.entry(key).token() : null;
         if (!ledger.map(key, token, tx, tz)) {
             return null;
+        }
+        if (kept != null) {
+            hollowed(level, kept);
         }
         return TreasureMapItem.marked(FruitLedger.rank(key), at[0], tx, tz, key, token);
     }

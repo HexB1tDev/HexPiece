@@ -38,6 +38,10 @@ public final class EventRules {
     /** Each other crewmate with a share: this much more; at most this much in all. */
     public static final double CREW_BONUS = 0.10;
     public static final double CREW_MOST = 0.30;
+    /** The chests the treasure ship throws up as she goes down, where fewer than that have a share in them. */
+    public static final int CARGO = 4;
+    /** The part of an even share that makes a hand in the treasure ship's fall. */
+    static final double HAND = 0.25;
     /** The most difficulty (a full server of high levels). */
     public static final double HARDEST = 4.0;
 
@@ -219,6 +223,23 @@ public final class EventRules {
             case ALL -> met;
             case SIDES -> winner != null && !winner.isEmpty() && (side.isEmpty() ? met : winner.equals(side));
         };
+    }
+
+    /** Whose work was a real part of the event's, by their {@code points}: whoever has most first. */
+    public static java.util.List<java.util.UUID> hands(java.util.Map<java.util.UUID, Double> points) {
+        double all = 0.0;
+        for (double p : points.values()) {
+            all += Math.max(0.0, p);
+        }
+        double least = Math.max(QUALIFY, all / Math.max(1, points.size()) * HAND);
+        java.util.List<java.util.UUID> out = new java.util.ArrayList<>();
+        points.forEach((id, p) -> {
+            if (p >= least) {
+                out.add(id);
+            }
+        });
+        out.sort((a, b) -> Double.compare(points.get(b), points.get(a)));
+        return out;
     }
 
     /**

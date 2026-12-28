@@ -39,6 +39,7 @@ public final class EventTests {
         wares();
         info();
         wiring();
+        cargo();
         ships();
         Check.done("EventTests");
     }
@@ -73,6 +74,36 @@ public final class EventTests {
             "a merchant ship sunk is lost to the fleet");
         Check.that(events.contains("int need = s.leftA - alive(s, MERCHANT);"), "the fleet sends only the merchants still to come");
         Check.that(events.contains("s.done = 0;\n        s.launched = 0;"), "the count starts again with each event");
+    }
+
+    /** The treasure ship's cargo: a chest of one's own for every real hand in it, none for a passer-by, and never fewer chests than before. */
+    static void cargo() throws Exception {
+        java.util.Map<java.util.UUID, Double> points = new java.util.LinkedHashMap<>();
+        java.util.UUID[] who = new java.util.UUID[6];
+        for (int i = 0; i < who.length; i++) {
+            who[i] = new java.util.UUID(7L, i);
+        }
+        Check.that(EventRules.hands(points).isEmpty(), "sunk by no one: nobody's");
+        points.put(who[0], 40.0);
+        Check.that(EventRules.hands(points).equals(List.of(who[0])), "alone: all of it");
+        points.put(who[1], 200.0);
+        points.put(who[2], 60.0);
+        points.put(who[3], 55.0);
+        points.put(who[4], 9.0);
+        points.put(who[5], 12.0);
+        Check.that(EventRules.hands(points).equals(List.of(who[1], who[2], who[3], who[0])), "the four who fought, not the two who came by: " + EventRules.hands(points));
+        points.replaceAll((id, p) -> 50.0);
+        Check.that(EventRules.hands(points).size() == 6, "six who did as much as one another: six");
+        String events = Files.readString(Path.of("src/main/java/com/hexhaki/piece/server/WorldEvents.java"));
+        String spill = events.substring(events.indexOf("static void spill("));
+        spill = spill.substring(0, spill.indexOf("\n    }\n"));
+        Check.that(spill.contains("Math.max(EventRules.CARGO, hands.size())") && spill.contains("FloatingCrate.share(") && spill.contains("hands.get(k % hands.size())"),
+            "her chests are dealt out, whoever is quickest");
+        String sunk = events.substring(events.indexOf("role == TARGET && e == WorldEvent.TREASURE_FLEET"));
+        Check.that(sunk.indexOf("give(level, s, p") < sunk.indexOf("spill(level, s, ship)"), "whoever sank her is counted first");
+        String galley = Files.readString(Path.of("src/main/java/com/hexhaki/piece/server/GalleyServer.java"));
+        Check.that(galley.indexOf("WorldEvents.mapFor(player)") < galley.indexOf("TreasureServer.draw(") && galley.indexOf("HexServer.purse(player) < cost") < galley.indexOf("TreasureServer.draw(")
+            && galley.contains("WorldEvents.mapSold(player)"), "one map to a player from each fleet, and no fruit drawn for someone who cannot pay");
     }
 
     /** The owner's eleven, each with its words, place, goal and defaults. */

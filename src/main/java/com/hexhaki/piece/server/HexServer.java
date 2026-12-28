@@ -38,6 +38,7 @@ import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -84,6 +85,11 @@ public final class HexServer {
 
     /** When each player last fought (the server's ticks). */
     private static final Map<UUID, Long> FOUGHT = WorldMemory.of(new HashMap<>());
+    /** Who last struck each player, another player of no crew of theirs, and when (the server's ticks). */
+    private record Blow(UUID by, long at) {
+    }
+
+    private static final Map<UUID, Blow> STRUCK = WorldMemory.of(new HashMap<>());
     /** When each player was last thanked in Hexes. */
     private static final Map<UUID, Long> THANKED = WorldMemory.of(new HashMap<>());
 
@@ -265,6 +271,7 @@ public final class HexServer {
                     changed(player);
                 }
             }
+            STRUCK.remove(player.m_20148_());
             return;
         }
         if (!(event.getSource().m_7639_() instanceof ServerPlayer by) || WantedServer.own(by, fallen)) {
@@ -307,6 +314,9 @@ public final class HexServer {
         }
         if (event.getEntity() instanceof ServerPlayer struck) {
             FOUGHT.put(struck.m_20148_(), struck.m_9236_().m_46467_());
+            if (striker instanceof ServerPlayer by && !CrewServer.mates(by, struck)) {
+                STRUCK.put(struck.m_20148_(), new Blow(by.m_20148_(), struck.m_9236_().m_46467_()));
+            }
         }
         if (striker instanceof ServerPlayer player && (event.getEntity() instanceof Player || event.getEntity() instanceof SeaFighter)) {
             FOUGHT.put(player.m_20148_(), player.m_9236_().m_46467_());
@@ -317,6 +327,38 @@ public final class HexServer {
     public static void hexesLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             sync(player, true);
+        }
+    }
+
+    /** The server is going down: nobody who is put out of the world by it has run from anyone. */
+    @SubscribeEvent
+    public static void hexesStopping(ServerStoppingEvent event) {
+        STRUCK.clear();
+    }
+
+    /**
+     * Someone who leaves the game with another player's blow still fresh leaves their purse where they stood, as if they had fallen: quitting is
+     * no way to save it. What they have in the bank and in their pack stays theirs; the server going down is nobody's flight.
+     */
+    @SubscribeEvent
+    public static void hexesLeft(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || !(player.m_9236_() instanceof ServerLevel level)) {
+            return;
+        }
+        Blow blow = STRUCK.remove(player.m_20148_());
+        if (blow == null || level.m_46467_() - blow.at() > HexRules.FLED || !player.m_6084_() || player.m_7500_()
+            || player.m_5833_() || level.m_46469_().m_46207_(GameRules.f_46133_)) {
+            return;
+        }
+        long left = account(player).spill("Left behind in a fight", day(level));
+        if (left <= 0) {
+            return;
+        }
+        saved(level).m_77762_();
+        drop(player, left);
+        ServerPlayer by = level.m_7654_().m_6846_().m_11259_(blow.by());
+        if (by != null) {
+            Say.to(by, Say.Look.BOUNTY, player.m_36316_().getName(), "ran from the world, and left their purse where they stood");
         }
     }
 }

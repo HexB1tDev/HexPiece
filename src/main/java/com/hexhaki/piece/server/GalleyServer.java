@@ -13,6 +13,7 @@ package com.hexhaki.piece.server;
 import com.hexhaki.piece.PieceItems;
 import com.hexhaki.piece.cooking.Galley;
 import com.hexhaki.piece.fleet.Shipwright;
+import com.hexhaki.piece.hexes.HexRules;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CGalley;
 import com.hexhaki.piece.npc.Civilian;
@@ -102,7 +103,16 @@ public final class GalleyServer {
         int count = price[1] * times;
         ItemStack map = null;
         if (Galley.MAP.equals(id)) {
-            // the merchant fleet's devil fruit map: drawn as it is sold (a fruit no one has found, its X on an island near)
+            // the merchant fleet's devil fruit map: drawn as it is sold (a fruit no one has found, its X on an island near), one to each
+            // player from each fleet; never drawn for someone who cannot pay, so that no fruit is taken out of the sea for nothing
+            if (!WorldEvents.mapFor(player)) {
+                ShipyardServer.tell(player, "One map to each of you: ask the next fleet");
+                return;
+            }
+            if (!player.m_150110_().f_35937_ && HexServer.purse(player) < cost) {
+                ShipyardServer.tell(player, HexRules.say(cost - HexServer.purse(player)) + " short");
+                return;
+            }
             map = TreasureServer.draw(level, player.m_20185_(), player.m_20189_(), WorldEvents.MAP_RANK, level.m_213780_());
             if (map == null || map.m_41619_()) {
                 ShipyardServer.tell(player, "Sold out: no devil fruit is left unfound");
@@ -111,7 +121,11 @@ public final class GalleyServer {
         }
         if (!HexServer.pay(player, cost, "Bought: " + (Galley.ware(id) != null ? Galley.ware(id).name() : Galley.COOKBOOK.equals(id) ? "Sea Living"
             : com.hexhaki.piece.cooking.Seafood.title(id)))) {
+            TreasureServer.lost(level, map); // (a map drawn and not paid for leads nowhere)
             return; // what is missing told by pay
+        }
+        if (map != null) {
+            WorldEvents.mapSold(player);
         }
         if (WorldEvents.merchant(npc)) {
             WorldEvents.bought(player, player.m_150110_().f_35937_ ? 0 : cost); // phase 6: the merchant fleet's goods bought

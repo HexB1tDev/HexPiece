@@ -74,9 +74,9 @@ public class FloatingCrate extends Entity {
     private double driftZ;
     /** How afloat it is (0 on the ground or in the air, 1 riding the sea; both sides, eased) and the tick before's: its rocking's share. */
     public float sway;
-    private boolean fetched;
     public float swayO;
     private boolean swaySet;
+    private boolean fetched;
 
     public FloatingCrate(EntityType<? extends FloatingCrate> type, Level level) {
         super(type, level);

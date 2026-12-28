@@ -159,6 +159,14 @@ public final class SiegeTests {
         Path code = Path.of("src/main/java/com/hexhaki/piece");
         String server = Files.readString(code.resolve("server/SiegeServer.java"));
         Check.that(server.contains("Realm.own(owner, level, s.island, Realm.spent(level, s.island, true, true))") && server.contains("ADMIRAL_WORTH"), "whoever holds it out owns it");
+        String won = server.substring(server.indexOf("static void beaten(ServerLevel level, Warlord w)"));
+        won = won.substring(0, won.indexOf("\n    }\n"));
+        Check.that(won.contains("Payouts.left(level, p.m_20148_(), PRIZE)") && won.split(" \\* part", -1).length == 4, "a commander's Hexes, renown and XP are whole once in a while, a part of it after that");
+        Check.that(won.contains("GUARDED.put(s.island, level.m_46467_() + SiegeRules.TAKEN)") && SiegeRules.TAKEN >= 72_000, "an island just taken is let alone for an hour");
+        // two crews of five that take one another's island in turn: never a wage
+        long chest = com.hexhaki.piece.island.DeedRules.price(0, 0);
+        double prize = 5 * 12_000 * com.hexhaki.piece.treasure.Shares.AGAIN;
+        Check.that(chest - com.hexhaki.piece.island.DeedRules.consoled(chest) > prize, "it costs them more than it brings: " + prize);
         Check.that(Files.readString(code.resolve("server/Realm.java")).contains("m_128441_(SiegeServer.FOE)"), "an owner's peace does not take a siege's foes away");
         Check.that(Files.readString(code.resolve("client/boss/BossFx.java")).contains("SiegeHudView.draw("), "the card is drawn under the bosses' bars");
         Check.that(Files.readString(code.resolve("client/fleet/FleetRenderer.java")).contains("IslandFlagRenderer::new"), "the flag is seen");

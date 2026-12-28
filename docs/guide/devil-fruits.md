@@ -14,6 +14,10 @@ A rare **Magical Root**, found in the chests of sunk ships, buried treasure and 
 gives it back to the world. A fruit that is burned, lost in the void, left to vanish or eaten by an animal returns as well, for a new map
 to find.
 
+**Eat it, sell it, or somebody else will find it.** A fruit kept uneaten, or a map nobody follows, belongs to its keeper alone for eight hours of
+play. After that a new map may lead another player to that fruit when no other of its rank is left in the sea, and the one kept goes hollow. A fruit that
+has been eaten is its eater's for good, and a player alone in the world never loses one this way.
+
 Every town has a dealer who buys fruits. What he pays is on the page [Hexes and trade](hexes.md#devil-fruits).
 
 ## The fruits

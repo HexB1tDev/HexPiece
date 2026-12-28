@@ -1224,7 +1224,12 @@ public final class WorldEvents {
         } else if (role == TARGET && e == WorldEvent.TREASURE_FLEET) {
             s.met = true;
             s.done = 1;
-            spill(level, ship);
+            if (p != null && scores(s, ship, p)) {
+                give(level, s, p, EventRules.SHIP_SUNK * 2.0); // (before her cargo is shared out: whoever sank her has a share in it)
+            }
+            spill(level, s, ship);
+            s.m_77762_();
+            return;
         } else if (role == MERCHANT) {
             // 5.8.9: a merchant ship sunk is lost to the fleet for good, never sent again (before, the next second sent another in her
             // place, and the next, for as long as they were sunk); the last one gone closes the fleet's market a minute later
@@ -1239,30 +1244,44 @@ public final class WorldEvents {
             return;
         }
         if (p != null && scores(s, ship, p)) {
-            give(level, s, p, e == WorldEvent.TREASURE_FLEET ? EventRules.SHIP_SUNK * 2.0 : EventRules.SHIP_SUNK);
+            give(level, s, p, EventRules.SHIP_SUNK * (e == WorldEvent.TREASURE_FLEET ? 2.0 : 1.0));
         }
         s.m_77762_();
     }
 
-    /** The treasure ship's extra cargo: four chests of rare and finer goods (CrateLoot.FLEET), thrown over her sides as she goes. */
-    static void spill(ServerLevel level, FleetShip ship) {
+    /**
+     * The treasure ship's extra cargo: chests of rare and finer goods (CrateLoot.FLEET), thrown over her sides as she goes. Everyone who did
+     * a real part of the work has one that is theirs alone, and there are {@link EventRules#CARGO} at least, dealt out in turn; the ancient
+     * piece she may carry lies in any one of them. Sunk by no one, they are for whoever comes by.
+     */
+    static void spill(ServerLevel level, State s, FleetShip ship) {
         RandomSource r = level.m_213780_();
         String side = ship.type == null ? "pirate" : ship.type.side;
-        int[] ranks = new int[4];
-        for (int k = 0; k < 4; k++) {
+        List<UUID> hands = EventRules.hands(s.points);
+        int n = Math.max(EventRules.CARGO, hands.size());
+        int finest = r.m_188503_(n);
+        int[] ranks = new int[n];
+        for (int k = 0; k < n; k++) {
             ranks[k] = com.hexhaki.piece.fleet.CrateLoot.rank(com.hexhaki.piece.fleet.CrateLoot.FLEET, r::m_188503_);
         }
         int[] hexes = com.hexhaki.piece.hexes.HexRules.cargo(3, ranks, r::m_188503_);
-        for (int k = 0; k < 4; k++) {
+        for (int k = 0; k < n; k++) {
             List<String[]> goods = com.hexhaki.piece.fleet.CrateLoot.roll(ranks[k], side, r::m_188503_);
-            if (k == 0) {
+            if (k == finest) {
                 com.hexhaki.piece.fleet.CrateLoot.few(com.hexhaki.piece.ancient.AncientGun.Lair.FLEET, goods, r::m_188503_);
             }
             List<ItemStack> stacks = com.hexhaki.piece.fleet.FloatingCrate.stacks(goods);
             stacks.add(0, com.hexhaki.piece.hexes.HexItem.of(hexes[k]));
-            double a = k * Math.PI * 0.5 + r.m_188500_();
-            com.hexhaki.piece.fleet.FloatingCrate.throwUp(level, ship.m_20185_() + Math.cos(a) * 6.0, ship.m_20186_() + 3.0,
-                ship.m_20189_() + Math.sin(a) * 6.0, Math.cos(a) * 0.12, 0.3, Math.sin(a) * 0.12, stacks, ranks[k]);
+            double a = Math.PI * 2.0 * k / n + r.m_188500_() * 0.5;
+            double x = ship.m_20185_() + Math.cos(a) * 6.0;
+            double y = ship.m_20186_() + 3.0;
+            double z = ship.m_20189_() + Math.sin(a) * 6.0;
+            if (hands.isEmpty()) {
+                com.hexhaki.piece.fleet.FloatingCrate.throwUp(level, x, y, z, Math.cos(a) * 0.12, 0.3, Math.sin(a) * 0.12, stacks, ranks[k]);
+            } else {
+                UUID whose = hands.get(k % hands.size());
+                com.hexhaki.piece.fleet.FloatingCrate.share(level, x, y, z, k, n, stacks, ranks[k], whose, s.names.getOrDefault(whose, ""));
+            }
         }
     }
 
@@ -1310,6 +1329,20 @@ public final class WorldEvents {
         }
         State s = state(level.m_7654_());
         return on(s) == WorldEvent.MERCHANT_FLEET && c.getPersistentData().m_128454_(WARES) == s.serial;
+    }
+
+    /** Whether {@code p} may still buy a map of the merchant fleet that is here: one to each player from each fleet. */
+    public static boolean mapFor(ServerPlayer p) {
+        return p.m_9236_() instanceof ServerLevel level && !state(level.m_7654_()).once.contains(p.m_20148_());
+    }
+
+    /** {@code p} has bought their map of the merchant fleet that is here. */
+    public static void mapSold(ServerPlayer p) {
+        if (p.m_9236_() instanceof ServerLevel level) {
+            State s = state(level.m_7654_());
+            s.once.add(p.m_20148_());
+            s.m_77762_();
+        }
     }
 
     /** The merchant fleet's wares on now (cooking/Galley.wares: by the event's number). */

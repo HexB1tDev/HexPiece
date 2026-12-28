@@ -37,6 +37,8 @@ public final class SiegeRules {
     public static final int AWAY = 1200;
     /** How long an island that was held against someone is on its guard (ticks). */
     public static final int GUARD = 6000;
+    /** How long an island just taken is let alone (ticks: an hour of play). */
+    public static final int TAKEN = 72_000;
     /** The most of its foes about at once, and how far from the flag they come ashore (blocks). */
     public static final int MOST = 14;
     public static final double NEAR = 17.0;

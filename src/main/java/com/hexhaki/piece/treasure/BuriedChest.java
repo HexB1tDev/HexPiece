@@ -154,7 +154,8 @@ public final class BuriedChest extends Entity {
             beside(finder, new ItemStack(com.hexhaki.piece.PieceItems.JEWELS.get(jewel).get(), 1));
         }
         String rank = com.hexhaki.piece.FruitRanks.Rank.values()[this.rank()].line();
-        com.hexhaki.piece.server.Say.to(finder, com.hexhaki.piece.server.Say.Look.TREASURE, name.getString(), rank + "\u00a77, the only one in the world");
+        com.hexhaki.piece.server.Say.to(finder, com.hexhaki.piece.server.Say.Look.TREASURE, name.getString(), rank + "\u00a77, the only one in the world. Kept uneaten for "
+            + FruitLedger.KEPT / 72_000 + " hours of play, it may be found by somebody else");
         com.hexhaki.piece.server.ProgressServer.treasure(finder); // XP for a treasure found
         com.hexhaki.piece.server.WorldEvents.dug(finder, this.token); // the expedition's fruit
         return InteractionResult.m_19078_(false);

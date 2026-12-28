@@ -229,6 +229,16 @@ public final class HexTests {
             "a pouch goes into the purse once, a full pack or not");
         Check.that(server.contains("EventPriority.LOWEST") && server.contains("GameRules.f_46133_"), "the purse falls only in a death that is one, and not with packs kept");
         Check.that(server.contains("since < HexRules.FIGHT"), "no deposit in the middle of a fight");
+        String left = server.substring(server.indexOf("public static void hexesLeft("));
+        left = left.substring(0, left.indexOf("\n    }\n"));
+        Check.that(left.contains("> HexRules.FLED") && left.contains("GameRules.f_46133_") && left.contains("spill(\"Left behind in a fight\"") && left.contains("drop(player, left)"),
+            "whoever quits a fight with another player leaves their purse, but not where packs are kept");
+        Check.that(server.contains("!CrewServer.mates(by, struck)") && server.contains("hexesStopping(ServerStoppingEvent event)") && HexRules.FLED > HexRules.FIGHT,
+            "a crewmate's blow is no fight, and the server going down nobody's flight");
+        Account fled = new Account();
+        fled.set(900L, 4_000L);
+        Check.that(fled.spill("Left behind in a fight", 3) == 900L && fled.purse() == 0L && fled.bank() == 4_000L && fled.lines().get(0).why().equals("Left behind in a fight"),
+            "the purse alone, and the statement says why");
         String net = read("network/PieceNetwork.java");
         Check.that(net.contains("registerMessage(80, S2CHexes.class") && net.contains("registerMessage(81, C2SHexes.class"), "the messages");
         // nothing pays or takes an emerald as money any more

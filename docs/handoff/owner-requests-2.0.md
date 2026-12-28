@@ -128,6 +128,11 @@ Came in on 2026-12-28, after 2.1.5: the balance of a server ("a mod made for mul
    seal again sooner. Buried treasure stays a race. (done in 2.1.7: treasure/Shares, server/Payouts, server/RuinChests, FloatingCrate.share)
 19. "Buying an island should be way more expensive, along with the fruits being more expensive as well. So let's inflate the economy more", with the gems to make treasures worth more;
    "Just balance the game so it's fair and no exploits, and it's actually fun to play and people have a reason to keep grinding."
+    - Gone over for five players in 2.2.7, worst first: fruits and charts hoarded for good (treasure/FruitLedger.KEPT, eight hours of play, then loose), the purse saved by quitting a
+      fight (HexServer.hexesLeft), two crews swapping one island for its prize (SiegeServer.PRIZE, SiegeRules.TAKEN), the treasure ship's chests for whoever is quickest
+      (WorldEvents.spill, EventRules.hands), the merchant fleet's maps for the richest (WorldEvents.mapFor), tax for a body left standing (Realm.realmTick).
+      Looked at and sound: the markets, the dealers and nobles, robberies and hold-ups, partners' jewels, ships' kits, the workshops, dailies, bounties. Open: late money has little to
+      buy but islands; a sink of style (blades, 37) is the plan.
 20. "little tags next to the people's names and items [...] with the rarities as well. Same as the fruits. Common, uncommon, rare, legend, myth."
 21. Items that cannot be crafted: ancient cannons for ships ("shoot beams or rechargeable laser beams", "a special title on the name"), the Buster Call ("2 ships with 4 marines in each [...]
    bombard the whole island for let's say 30 seconds", then gone), and more of the kind: Seastone Cuffs, an Impact Dial, a Vivre Card, an Eternal Pose. None of them may destroy what

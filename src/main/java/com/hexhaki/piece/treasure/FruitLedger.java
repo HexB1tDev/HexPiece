@@ -32,6 +32,9 @@ import java.util.function.IntUnaryOperator;
  * world's one ({@link #mayEat}): its token's, or a free fruit (then it is claimed); a stale copy (one whose power has passed on, or whose
  * fruit was spawned again) is refused, on both sides (server/TreasureServer: the server's ledger, and each client's copy of it, {@link #SEEN}, so a refused bite never starts). A token
  * is a random UUID; a fruit lost (its item burned, its chest destroyed) is released with its token, so a stale copy stays refused.
+ * A fruit nobody eats and a chart nobody follows do not hold a fruit back for good: once either has been kept for {@link #KEPT} of play it
+ * is {@link Entry#loose}, still its keeper's, but where no other fruit of its rank is left it may be found again under a new X, and the one
+ * kept goes hollow. So no fruit is ever out of reach because it lies in a chest, or because its chart was lost.
  * 5.8.7: a fruit with no token (taken from the creative menu or given by a command) is never refused ({@link #SPARE}): only the world's
  * spawning is limited to one of each. It is claimed when its fruit is free, and otherwise stays outside the ledger.
  */
@@ -49,6 +52,9 @@ public final class FruitLedger {
     /** 5.8.7: a fruit not spawned by the world (no token: the creative menu, a command) while the world's one is out: eaten freely. */
     public static final int SPARE = 3;
 
+    /** How long a fruit uneaten or a chart not followed is its keeper's alone (ticks of play: eight hours). */
+    public static final int KEPT = 576_000;
+
     /** One fruit's place in the world. */
     public static final class Entry {
         int state = FREE;
@@ -57,9 +63,16 @@ public final class FruitLedger {
         int x;
         int z;
         boolean placed;
+        /** For how long it has been under its X, or dug up and uneaten (ticks of play, {@link #KEPT} at most). */
+        int kept;
 
         public int state() {
             return this.state;
+        }
+
+        /** Whether it has been kept so long that somebody else may find it. */
+        public boolean loose() {
+            return (this.state == MAPPED || this.state == ITEM) && this.kept >= KEPT;
         }
 
         public UUID token() {
@@ -148,13 +161,43 @@ public final class FruitLedger {
         return out;
     }
 
+    /** The fruits of {@code rank} in {@code state} that have been kept too long. */
+    public List<String> loose(int rank, int state) {
+        List<String> out = new ArrayList<>();
+        for (String key : keys()) {
+            if (rank(key) == rank && this.state(key) == state && this.entry(key).loose()) {
+                out.add(key);
+            }
+        }
+        return out;
+    }
+
+    /** {@code ticks} of play have gone by; whether anything has been kept longer for it. */
+    public boolean passes(int ticks) {
+        boolean any = false;
+        for (Entry e : this.entries.values()) {
+            if ((e.state == MAPPED || e.state == ITEM) && e.kept < KEPT) {
+                e.kept = Math.min(KEPT, e.kept + Math.max(0, ticks));
+                any = true;
+            }
+        }
+        return any;
+    }
+
     /**
-     * A free fruit for a map of {@code rank}, at random among that rank's free fruits; none left there, the rank below's, and so on;
-     * null when no fruit of that rank or below is free (no map).
+     * A fruit for a map of {@code rank}, at random among that rank's free fruits; none free, among those whose chart nobody has followed for
+     * too long; none of those, and {@code others} there to look for it, among those dug up and kept uneaten for too long; else the rank
+     * below's, and so on; null when there is none of that rank or below (no map).
      */
-    public String pick(int rank, IntUnaryOperator rand) {
+    public String pick(int rank, boolean others, IntUnaryOperator rand) {
         for (int r = Math.min(4, rank); r >= 0; r--) {
             List<String> open = this.free(r);
+            if (open.isEmpty()) {
+                open = this.loose(r, MAPPED);
+            }
+            if (open.isEmpty() && others) {
+                open = this.loose(r, ITEM);
+            }
             if (!open.isEmpty()) {
                 return open.get(rand.applyAsInt(open.size()));
             }
@@ -162,9 +205,9 @@ public final class FruitLedger {
         return null;
     }
 
-    /** A free fruit buried under a map's X at (x, z), its chest holding {@code token}; false (nothing changed) if it is not free. */
+    /** A fruit free or kept too long buried under a map's X at (x, z), its chest holding {@code token}; false (nothing changed) if it is neither. */
     public boolean map(String key, UUID token, int x, int z) {
-        if (rank(key) < 0 || this.state(key) != FREE || token == null) {
+        if (rank(key) < 0 || this.state(key) != FREE && !this.entry(key).loose() || token == null) {
             return false;
         }
         Entry e = this.kept(key);
@@ -174,6 +217,7 @@ public final class FruitLedger {
         e.x = x;
         e.z = z;
         e.placed = false;
+        e.kept = 0;
         this.dirty.run();
         return true;
     }
@@ -205,6 +249,7 @@ public final class FruitLedger {
             return false;
         }
         e.state = ITEM;
+        e.kept = 0;
         this.dirty.run();
         return true;
     }
@@ -247,6 +292,7 @@ public final class FruitLedger {
         e.eater = player;
         e.token = null;
         e.placed = false;
+        e.kept = 0;
         this.dirty.run();
     }
 
@@ -307,6 +353,7 @@ public final class FruitLedger {
         e.token = null;
         e.eater = null;
         e.placed = false;
+        e.kept = 0;
         this.dirty.run();
     }
 
@@ -321,7 +368,7 @@ public final class FruitLedger {
         return out;
     }
 
-    /** Its entries as lines, one a fruit ("KEY state token eater x z placed"; "-" for none), for saving. */
+    /** Its entries as lines, one a fruit ("KEY state token eater x z placed kept"; "-" for none), for saving. */
     public Map<String, String> lines() {
         Map<String, String> out = new TreeMap<>();
         for (Map.Entry<String, Entry> me : this.entries.entrySet()) {
@@ -330,7 +377,7 @@ public final class FruitLedger {
                 continue;
             }
             out.put(me.getKey(), e.state + " " + (e.token == null ? "-" : e.token) + " " + (e.eater == null ? "-" : e.eater) + " " + e.x
-                + " " + e.z + " " + (e.placed ? 1 : 0));
+                + " " + e.z + " " + (e.placed ? 1 : 0) + " " + e.kept);
         }
         return out;
     }
@@ -352,6 +399,7 @@ public final class FruitLedger {
             e.x = Integer.parseInt(v[3]);
             e.z = Integer.parseInt(v[4]);
             e.placed = v[5].equals("1");
+            e.kept = v.length > 6 ? Math.max(0, Math.min(KEPT, Integer.parseInt(v[6]))) : 0; // (one kept before this was counted starts anew)
             boolean whole = switch (e.state) {
                 case MAPPED, ITEM -> e.token != null;
                 case EATEN -> e.eater != null;

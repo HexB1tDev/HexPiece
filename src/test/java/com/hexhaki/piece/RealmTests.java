@@ -258,6 +258,7 @@ public final class RealmTests {
         String realm = Files.readString(SRC.resolve("server/Realm.java"));
         Check.that(realm.contains("SiegeServer.raise(player, level, island, mayor.m_20182_())") && realm.contains("mayor.trade() != SeaTalk.Trade.MAYOR")
             && realm.indexOf("HexServer.draft(") == realm.lastIndexOf("HexServer.draft("), "the mayor raises the flag, and money alone buys no island: only a war chest is paid");
+        Check.that(realm.contains("if (Activity.active(player)) {\n                paid(player"), "someone who only left their body standing is away: no tax through the night");
         Check.that(realm.contains("saved.deeds.put(island, d.taxed(today, amount));"), "a day taxed is written down as it is paid");
         Check.that(Files.readString(SRC.resolve("server/SeaSpawner.java")).contains("Realm.deed(level, island) != null"), "no patrol comes ashore");
         Check.that(Files.readString(SRC.resolve("server/WorldEvents.java")).contains("FIGHT.contains(e) && Realm.deed("), "no raid, blockade or manhunt");

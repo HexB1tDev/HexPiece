@@ -62,6 +62,8 @@ import net.minecraftforge.fml.common.Mod;
 public final class SiegeServer {
     /** Which island's siege a foe came for (its saved data). */
     static final String FOE = "HexPieceSiege";
+    /** What the commanders' prizes are written down as (Payouts): one rest for all of them. */
+    static final String PRIZE = "siege";
     /** How often a siege goes on a step (ticks), and how often those in it are told of it though nothing changed (steps). */
     static final int STEP = 10;
     static final int TOLD = 6;
@@ -108,7 +110,7 @@ public final class SiegeServer {
     }
 
     private static final Map<Long, Siege> WARS = WorldMemory.of(new HashMap<>());
-    /** Until when each island someone failed to take is on its guard. */
+    /** Until when each island someone failed to take, or has just taken, is on its guard. */
     private static final Map<Long, Long> GUARDED = WorldMemory.of(new HashMap<>());
 
     private SiegeServer() {
@@ -459,18 +461,26 @@ public final class SiegeServer {
             if (!fought.contains(p.m_20148_())) {
                 continue;
             }
+            // a commander's prize is whole once in a while, whatever island he came down on: two crews that take one another's in turn
+            // have an island for it, not a wage
+            long left = Payouts.left(level, p.m_20148_(), PRIZE);
+            double part = left > 0L ? com.hexhaki.piece.treasure.Shares.AGAIN : 1.0;
+            if (left == 0L) {
+                Payouts.pay(level, p.m_20148_(), PRIZE);
+            }
             Faction side = ProfileServer.of(p).faction();
             if (side.choice() && (side != Faction.MARINE || s.foes != Faction.MARINE)) {
-                ProfileServer.addRenown(p, CareerRules.ADMIRAL_WORTH);
+                ProfileServer.addRenown(p, Math.round(CareerRules.ADMIRAL_WORTH * part));
             }
-            HexServer.earn(p, w.who().hexes, s.name + " taken");
-            ProgressServer.award(p, com.hexhaki.piece.progress.ProgressConfig.get().xp("legend") * w.who().worth, "a siege won");
+            HexServer.earn(p, Math.round(w.who().hexes * part), s.name + " taken");
+            ProgressServer.award(p, com.hexhaki.piece.progress.ProgressConfig.get().xp("legend") * w.who().worth * part, "a siege won");
         }
         ServerPlayer owner = level.m_7654_().m_6846_().m_11259_(s.owner);
         if (owner == null) {
             s.flag.strike(level); // gone from the server in the very moment: the island stays as it was
             Realm.spent(level, s.island, false, false);
         } else {
+            GUARDED.put(s.island, level.m_46467_() + SiegeRules.TAKEN);
             Realm.own(owner, level, s.island, Realm.spent(level, s.island, true, true));
             if (owner.m_9236_() == level && owner.m_20238_(s.at) < SEEN * SEEN) {
                 Realm.hail(owner, level, s.at.f_82479_, s.at.f_82480_, s.at.f_82481_);
