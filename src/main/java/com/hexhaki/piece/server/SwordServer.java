@@ -1728,6 +1728,7 @@ public final class SwordServer {
             return false;
         }
         int tint = wielder == null ? 0 : BladeServer.follow(wielder, maceState.katana, target, damage);
+        Wounds.cut(user, target, maceState != null ? maceState.katana : Wounds.held(user));
         if (wielder != null && naginata(maceState) && maceState.move != null) {
             // the great blade's cuts always open a wound (its right click is a blow of the whole weapon on the ground, not a cut)
             com.hexhaki.gore.Gore.bleed(wielder, target, weight == Hit.Weight.FINISHER ? SwordRules.NAGINATA_BLEED_DEEP

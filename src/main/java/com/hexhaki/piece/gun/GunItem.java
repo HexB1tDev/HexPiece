@@ -43,6 +43,13 @@ public final class GunItem extends Item {
         return this.gun;
     }
 
+    /** A named gun's name in its rank's colour; the plate behind it is client/RankTooltip's, the only one it has. */
+    @Override
+    public Component m_7626_(ItemStack stack) {
+        Component name = Component.m_237115_(this.m_5671_(stack));
+        return this.gun.rank() < 0 ? name : Component.m_237113_(com.hexhaki.piece.FruitRanks.Rank.values()[this.gun.rank()].code).m_7220_(name);
+    }
+
     /** The gun a stack holds, or null if it is not one. */
     public static Gun of(ItemStack stack) {
         return stack != null && !stack.m_41619_() && stack.m_41720_() instanceof GunItem item ? item.gun : null;
@@ -57,12 +64,16 @@ public final class GunItem extends Item {
         GunRules.Spec spec = this.gun.spec();
         lines.add(Component.m_237113_(String.format(java.util.Locale.ROOT, "Damage %.1f  ·  Reload %.1f s", spec.damage(),
             spec.reload() / 20.0F)).m_130940_(ChatFormatting.GRAY));
+        Shot shot = this.gun.shot();
+        if (shot.says != null) {
+            lines.add(Component.m_237113_(shot.says).m_130938_(style -> style.m_178520_(shot.colour)));
+        }
         lines.add(Component.m_237113_(this.gun.twoHanded() ? "M1: shoulder it and fire one ball; it reloads by itself"
             : "M1: raise it and fire one ball; it reloads by itself").m_130938_(style -> style.m_178520_(0x8FB3D9)));
         if (spec.pierce() > 0) {
             lines.add(Component.m_237113_("Its ball goes through up to " + spec.pierce() + " blocks").m_130938_(style -> style.m_178520_(0x8FB3D9)));
         }
-        lines.add(Component.m_237113_("Right click held: aim down the barrel").m_130938_(style -> style.m_178520_(0x8FB3D9)));
+        lines.add(Component.m_237113_(this.gun.scoped() ? "Right click held: look through its glass" : "Right click held: aim down the barrel").m_130938_(style -> style.m_178520_(0x8FB3D9)));
         lines.add(Component.m_237113_(String.format(java.util.Locale.ROOT,
             "Armament Haki: the ball flies pure black, far faster, through up to %d blocks (damage %.1f)", spec.hakiPierce(), spec.hakiDamage()))
             .m_130938_(style -> style.m_178520_(0xB38FD9)));

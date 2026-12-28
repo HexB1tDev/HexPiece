@@ -11,8 +11,12 @@
 package com.hexhaki.piece.client.gun;
 
 import com.hexhaki.piece.client.fx.Glow;
+import com.hexhaki.piece.client.fx.PieceFx;
+import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.gun.Gun;
 import com.hexhaki.piece.gun.GunRules;
+import com.hexhaki.piece.gun.Shot;
+import com.hexhaki.piece.gun.ShotArt;
 import com.hexhaki.piece.network.S2CGunShot;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -35,7 +39,8 @@ import org.joml.Matrix4f;
 /**
  * 3.8.8: the guns' balls in flight, as the server flies them ({@link S2CGunShot}; server/GunShots): the mod's lead ball model (every gun's
  * bullet, drawn well over its size so it is seen), a pale streak of air behind it; with Haki pure black, a long black streak. Where it
- * stops: a puff and sparks off a block, sparks off a body. The muzzle's smoke on the shot (GunLayer) is the game's own cloud.
+ * stops: a puff and sparks off a block, sparks off a body. A named gun's shot leaves its own behind it and bursts where it strikes
+ * (gun/ShotArt), a moment longer than the ball flies. The muzzle's smoke on the shot (GunLayer) is the game's own cloud.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class GunBullets {
@@ -64,6 +69,9 @@ public final class GunBullets {
         Vec3 stop;
         double stopTicks = Double.NaN;
         int struck;
+        /** It has got there (what its shot left in the air is still to be seen), and which it is of them. */
+        boolean over;
+        int seed;
         /** Where it is drawn from rather than the server's start, fading over {@link #FROM_MUZZLE} ticks (blocks; 0: none). */
         double ox;
         double oy;
@@ -90,6 +98,7 @@ public final class GunBullets {
             Gun gun = Gun.byOrdinal(message.gun());
             f.gun = gun == null ? Gun.FLINTLOCK : gun;
             f.born = level.m_46467_();
+            f.seed = message.id();
             Minecraft minecraft = Minecraft.m_91087_();
             double[] muzzle = minecraft.f_91074_ != null && message.shooter() == minecraft.f_91074_.m_19879_() && GunAim.aiming()
                 ? GunHand.muzzle(f.born) : null;
@@ -103,7 +112,7 @@ public final class GunBullets {
         }
         Flight f = FLIGHTS.get(message.id());
         Vec3 at = new Vec3(message.x(), message.y(), message.z());
-        if (f == null) {
+        if (f == null || f.over) {
             impact(level, at, (int) message.vx(), message.haki(), null);
             return;
         }
@@ -183,12 +192,23 @@ public final class GunBullets {
             while (it.hasNext()) {
                 Flight f = it.next().getValue();
                 double t = now - f.born + partial;
-                boolean done = !Double.isNaN(f.stopTicks) && t >= f.stopTicks;
-                if (done || t > GunRules.life(f.gun, f.haki) + 4) {
-                    if (done) {
+                if (!f.over && (t >= f.stopTicks || t > GunRules.life(f.gun, f.haki) + 4)) { // (no stop heard of: it flew out of its life)
+                    f.over = true;
+                    if (t >= f.stopTicks) {
                         impact(level, f.stop, f.struck, f.haki, f);
+                    } else {
+                        f.stopTicks = t;
+                        f.struck = S2CGunShot.AIR;
                     }
+                }
+                if (f.over && (f.gun.shot() == Shot.LEAD || t > f.stopTicks + f.gun.shot().after())) {
                     it.remove();
+                    continue;
+                }
+                if (f.gun.shot() != Shot.LEAD) {
+                    named(buffers, view, cam, f, t, now % 24000L + partial);
+                }
+                if (f.over) {
                     continue;
                 }
                 Vec3 p = at(f, t);
@@ -206,6 +226,55 @@ public final class GunBullets {
             FLIGHTS.clear(); // a ball never stops the frame
         }
     }
+
+    /** What a named gun's shot leaves in the air and where it struck, {@code t} ticks after it was fired. */
+    private static void named(MultiBufferSource.BufferSource buffers, Matrix4f view, Vec3 cam, Flight f, double t, double time) {
+        double speed = Math.sqrt(f.vx * f.vx + f.vy * f.vy + f.vz * f.vz);
+        if (speed < 1.0E-6) {
+            return;
+        }
+        SINK.matrix = view;
+        SINK.buffer = buffers.m_6299_(RenderType.m_269166_());
+        FireMesh.quality = Math.max(0.35, PieceFx.density());
+        try {
+            double wx = f.vx / speed;
+            double wy = f.vy / speed;
+            double wz = f.vz / speed;
+            ShotArt.along(wx, wy, wz);
+            ShotArt.trail(SINK, f.gun.shot(), (ticks, out) -> {
+                Vec3 p = at(f, ticks);
+                out[0] = p.f_82479_ - cam.f_82479_;
+                out[1] = p.f_82480_ - cam.f_82480_;
+                out[2] = p.f_82481_ - cam.f_82481_;
+            }, speed, t, Double.isNaN(f.stopTicks) ? 1.0E9 : f.stopTicks, 1.0, time, f.seed);
+            if (f.over && f.stop != null && f.struck != S2CGunShot.AIR) {
+                ShotArt.burst(SINK, f.gun.shot(), f.stop.f_82479_ - cam.f_82479_, f.stop.f_82480_ - cam.f_82480_, f.stop.f_82481_ - cam.f_82481_, wx, wy, wz,
+                    f.struck == S2CGunShot.BODY, 1.0, t - f.stopTicks, time, f.seed);
+            }
+        } finally {
+            SINK.buffer = null;
+        }
+    }
+
+    /** The meshes' faces, kept for the one sorted pass of effects. */
+    private static final class Writer implements FireMesh.Sink {
+        VertexConsumer buffer;
+        Matrix4f matrix;
+
+        @Override
+        public void quad(double[] xyz, int[] argb) {
+            if (Glow.take(this.matrix, xyz, argb)) {
+                return;
+            }
+            for (int k = 0; k < 4; k++) {
+                int c = argb[k];
+                this.buffer.m_252986_(this.matrix, (float) xyz[k * 3], (float) xyz[k * 3 + 1], (float) xyz[k * 3 + 2])
+                    .m_85950_((c >>> 16 & 255) / 255.0F, (c >>> 8 & 255) / 255.0F, (c & 255) / 255.0F, (c >>> 24 & 255) / 255.0F).m_5752_();
+            }
+        }
+    }
+
+    private static final Writer SINK = new Writer();
 
     /** The streak behind a ball: a ribbon turned to the eye, from the ball back along its way, fading. */
     static void streak(VertexConsumer out, Matrix4f view, Vec3 cam, Flight f, double t) {

@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "2.2.7"
+VERSION = "2.2.8"
 # What a release of this version is called after its number (its GitHub releases' titles; "" for none): "HexPiece 1.0.0 Experimental".
 STAGE = "Experimental"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
@@ -70,7 +70,7 @@ GUN_MESHES = "assets/hexhaki/gun/"
 GUN_TEXTURES = "assets/hexhaki/textures/gun/"
 GUN_MODELS = "assets/hexhaki/models/item/gun_"
 GUN_ICONS = "assets/hexhaki/textures/item/gun/"
-GUN_KEYS = ["flintlock", "longarm"]
+GUN_KEYS = ["flintlock", "longarm", "reef_ripper", "cloudburst", "onis_grin", "dead_reckoning", "justice_tide", "sakura_storm"]
 # 2.2.6: the katanas' inventory icons, where the item atlas finds them (textures/item/...)
 KATANA_ICONS = "assets/hexhaki/textures/item/katana/"
 ICONS = "src/main/resources/" + KATANA_ICONS

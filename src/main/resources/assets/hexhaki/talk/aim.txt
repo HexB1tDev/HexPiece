@@ -107,6 +107,24 @@ asks timid | It's safe. I checked. I checked twice.
 asks gruff | Cleaned it this morning. What about it?
 asks chatty | I named it! Don't ask me what. Alright, ask me.
 asks shrewd | It's in better shape than yours, if that's what you came about.
+# the first time they are given one like it: the gasp, what they say of a rare one (takes: of a common one), and as they come for a hug or a kiss
+gasp * | Is that... for me?!
+gasp timid | O-oh! For me? Really for me?
+gasp gruff | ...You're serious.
+gasp chatty | No. No! You did NOT!
+gasp shrewd | Wait. Wait, let me see that.
+wonder * | {player}, people sail their whole lives and never even see one of these! And you give it to me?
+wonder * | Look at it! Look at the work on it! I'm never putting it down.
+wonder kind | You could have kept this, {player}. Anybody would have. And you thought of me?
+wonder timid | It's so beautiful I'm scared to touch it. Can I? Can I really?
+wonder gruff | I've heard sailors lie about guns like this. Never thought I'd hold one.
+wonder chatty | Everybody has to see this! The baker, the baker's sister, everybody! Oh, {player}!
+wonder shrewd | Do you know what this is worth? No, don't tell me. I'm not selling it. Not ever.
+thanks * | Come here, you.
+thanks timid | Thank you. Thank you, thank you.
+thanks gruff | Get over here.
+thanks chatty | You're the best thing that ever sailed into this town!
+thanks shrewd | You do know how to spoil me.
 swaps * | Oh, this one's different. Show me with this one?
 swaps gruff | Hm. Better. Here's the old one.
 swaps shrewd | Trading up, are we? Gladly.

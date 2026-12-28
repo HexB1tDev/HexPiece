@@ -422,7 +422,10 @@ def pack_maces():
 # 3.8.8: the owner's gun (First_gun.blend), baked by tools/gun_bake.py into art/gun/ in the guns' own frame (model px, the grip's pivot
 # at 0, the barrel forward -z, up +y): the flintlock with its levels of detail and the lead ball (every gun's bullet), on one atlas
 GUN_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "art", "gun")
-GUNS = ("flintlock", "longarm")
+# the Grand Line Armory (input/armory): six guns on their own palette rows of one atlas, whose first 64 rows are gun.png's; their levels of
+# detail are modelled, not simplified
+NAMED_GUNS = ("reef_ripper", "cloudburst", "onis_grin", "dead_reckoning", "justice_tide", "sakura_storm")
+GUNS = ("flintlock", "longarm") + NAMED_GUNS
 BULLET = "lead_ball"
 
 
@@ -432,12 +435,15 @@ def gun_meshes():
     for name in GUNS + (BULLET,):
         with open(os.path.join(GUN_DIR, name + ".obj"), encoding="utf-8") as h:
             out[name] = parse(h.read())
+        if name not in NAMED_GUNS:
+            vertices, quads, groups = out[name]
+            out[name] = ([(*v[:4], v[4] * 0.25, *v[5:]) for v in vertices], quads, groups)  # (gun.png is the top quarter of the atlas)
     return out
 
 
 def gun_texture():
     """The guns' atlas (png bytes): every gun's and the bullet's toon ramps."""
-    with open(os.path.join(GUN_DIR, "gun.png"), "rb") as h:
+    with open(os.path.join(GUN_DIR, "grand_line.png"), "rb") as h:
         return h.read()
 
 
@@ -446,7 +452,11 @@ def pack_guns():
     out = {}
     for name, mesh in gun_meshes().items():
         out[name] = encode(*mesh)
-        if name != BULLET:
+        if name in NAMED_GUNS:
+            for lod in LODS:
+                with open(os.path.join(GUN_DIR, f"{name}_{lod}.obj"), encoding="utf-8") as h:
+                    out[f"{name}_{lod}"] = encode(*parse(h.read()))
+        elif name != BULLET:
             for lod, (cell, buckets) in LODS.items():
                 out[f"{name}_{lod}"] = encode(*simplify(*mesh, cell, buckets))
     return out

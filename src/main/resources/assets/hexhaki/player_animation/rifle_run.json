@@ -2,7 +2,7 @@
  "version": 3,
  "name": "rifle_run",
  "author": "HexPiece 1.4.9",
- "description": "Rifle: sprinting, the rifle hugged in against the chest in both hands, the barrel steeper.",
+ "description": "Rifle: sprinting, the rifle at the trail, level at the right hip.",
  "emote": {
   "beginTick": 0,
   "endTick": 20,
@@ -12,8 +12,8 @@
   "degrees": true,
   "easeBeforeKeyframe": true,
   "moves": [
-   {"tick":0,"easing":"linear","body":{"bend":1.0},"torso":{"pitch":0.0,"yaw":0.0,"roll":0.0},"rightArm":{"pitch":7.91,"yaw":-34.75,"roll":2.75,"bend":-98.09},"leftArm":{"pitch":-57.69,"yaw":36.12,"roll":-56.93,"bend":-77.31},"rightItem":{"x":0.0,"y":0.0,"z":0.0,"pitch":-51.22,"yaw":20.62,"roll":-42.19}},
-   {"tick":20,"easing":"linear","body":{"bend":1.0},"torso":{"pitch":0.0,"yaw":0.0,"roll":0.0},"rightArm":{"pitch":7.91,"yaw":-34.75,"roll":2.75,"bend":-98.09},"leftArm":{"pitch":-57.69,"yaw":36.12,"roll":-56.93,"bend":-77.31},"rightItem":{"x":0.0,"y":0.0,"z":0.0,"pitch":-51.22,"yaw":20.62,"roll":-42.19}}
+   {"tick":0,"easing":"linear","body":{"bend":1.0},"torso":{"pitch":0.0,"yaw":0.0,"roll":0.0},"rightArm":{"pitch":25.41,"yaw":1.88,"roll":4.88,"bend":-81.53},"rightItem":{"x":0.0,"y":0.0,"z":0.0,"pitch":-25.44,"yaw":-0.06,"roll":-6.38}},
+   {"tick":20,"easing":"linear","body":{"bend":1.0},"torso":{"pitch":0.0,"yaw":0.0,"roll":0.0},"rightArm":{"pitch":25.41,"yaw":1.88,"roll":4.88,"bend":-81.53},"rightItem":{"x":0.0,"y":0.0,"z":0.0,"pitch":-25.44,"yaw":-0.06,"roll":-6.38}}
   ]
  }
 }

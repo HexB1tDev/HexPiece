@@ -2,7 +2,7 @@
  "version": 3,
  "name": "rifle_walk",
  "author": "HexPiece 1.4.9",
- "description": "Rifle: walking, the rifle kept across the chest in both hands.",
+ "description": "Rifle: walking, the rifle kept on the right shoulder, the left arm swinging.",
  "emote": {
   "beginTick": 0,
   "endTick": 20,
@@ -12,8 +12,8 @@
   "degrees": true,
   "easeBeforeKeyframe": true,
   "moves": [
-   {"tick":0,"easing":"linear","body":{"bend":1.0},"torso":{"pitch":0.0,"yaw":5.0,"roll":0.0},"rightArm":{"pitch":7.44,"yaw":-32.88,"roll":4.34,"bend":-90.03},"leftArm":{"pitch":-54.4,"yaw":43.06,"roll":-49.69,"bend":-65.87},"rightItem":{"x":0.0,"y":0.0,"z":0.0,"pitch":-48.62,"yaw":17.97,"roll":-41.31}},
-   {"tick":20,"easing":"linear","body":{"bend":1.0},"torso":{"pitch":0.0,"yaw":5.0,"roll":0.0},"rightArm":{"pitch":7.44,"yaw":-32.88,"roll":4.34,"bend":-90.03},"leftArm":{"pitch":-54.4,"yaw":43.06,"roll":-49.69,"bend":-65.87},"rightItem":{"x":0.0,"y":0.0,"z":0.0,"pitch":-48.62,"yaw":17.97,"roll":-41.31}}
+   {"tick":0,"easing":"linear","body":{"bend":1.0},"torso":{"pitch":0.0,"yaw":3.0,"roll":0.0},"rightArm":{"pitch":-15.62,"yaw":22.16,"roll":-17.62,"bend":-120.78},"rightItem":{"x":0.0,"y":0.0,"z":0.0,"pitch":-79.22,"yaw":-16.41,"roll":60.47}},
+   {"tick":20,"easing":"linear","body":{"bend":1.0},"torso":{"pitch":0.0,"yaw":3.0,"roll":0.0},"rightArm":{"pitch":-15.62,"yaw":22.16,"roll":-17.62,"bend":-120.78},"rightItem":{"x":0.0,"y":0.0,"z":0.0,"pitch":-79.22,"yaw":-16.41,"roll":60.47}}
   ]
  }
 }

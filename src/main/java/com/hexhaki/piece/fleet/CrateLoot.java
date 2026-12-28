@@ -28,7 +28,7 @@ import java.util.function.IntUnaryOperator;
  *       everything in it by that rank ({@link #roll}): provisions ({@link #FOOD}, HexPiece's own dishes among them, the galley's in the
  *       better chests and the captain's table's in the best), her stores ({@link #STORES}: metal, powder, shot, the parts of a ship, the
  *       wildlife's hides), fine things ({@link #FINE}: jewels, a gun, the Grand Fleet's cloth and clothes), a blade of the chest's rank
- *       (treasure/TreasureBlades), jewelry by its rank (jewel/JewelLoot) and, seldom, a Magical Root (treasure/TreasureRules.rootCargo).</li>
+ *       (treasure/TreasureBlades), jewelry by its rank (jewel/JewelLoot), a named gun very seldom (gun/GunLoot) and, seldom, a Magical Root (treasure/TreasureRules.rootCargo).</li>
  *   <li>Her Hexes are shared among them (hexes/HexRules.cargo), more to the finer.</li>
  * </ul>
  * The rank is what a chest holds, so its look never lies: the more of a rank a store is, the later the chests it lies in start
@@ -222,6 +222,7 @@ public final class CrateLoot {
             out.add(new String[] {"hexhaki:" + com.hexhaki.piece.treasure.MagicalRootItem.ID, "1"});
         }
         out.addAll(com.hexhaki.piece.jewel.JewelLoot.stacks(r, rand));
+        com.hexhaki.piece.gun.GunLoot.into(out, r, rand);
         List<String> finds = com.hexhaki.piece.find.FindRules.found(r, rand);
         for (String find : finds) {
             out.add(new String[] {"hexhaki:" + find, "1"});
@@ -249,6 +250,7 @@ public final class CrateLoot {
             out.add(new String[] {TreasureBlades.item(TreasureBlades.beast(rand)), "1"});
         }
         out.addAll(com.hexhaki.piece.jewel.JewelLoot.stacks(ChestArt.MYTHICAL, rand));
+        com.hexhaki.piece.gun.GunLoot.into(out, ChestArt.MYTHICAL, rand);
         few(com.hexhaki.piece.ancient.AncientGun.Lair.BEAST, out, rand);
         Set<String> taken = new HashSet<>();
         draw(List.of(new Store("#captains_table", 1, 1, 2, 3, ChestArt.LEGENDARY, ChestArt.MYTHICAL)), 2, ChestArt.MYTHICAL, false, out, taken,

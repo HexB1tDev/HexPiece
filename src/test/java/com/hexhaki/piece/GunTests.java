@@ -10,12 +10,19 @@
  */
 package com.hexhaki.piece;
 
+import com.hexhaki.piece.chat.RankTag;
 import com.hexhaki.piece.client.gun.GunSight;
+import com.hexhaki.piece.dragon.FireMesh;
+import com.hexhaki.piece.fleet.ChestArt;
 import com.hexhaki.piece.gun.Gun;
 import com.hexhaki.piece.gun.GunAimView;
 import com.hexhaki.piece.gun.GunAnims;
+import com.hexhaki.piece.gun.GunLoot;
 import com.hexhaki.piece.gun.GunRules;
+import com.hexhaki.piece.gun.Shot;
+import com.hexhaki.piece.gun.ShotArt;
 import com.hexhaki.piece.sword.Katana;
+import com.hexhaki.piece.ui.ScopeView;
 import java.io.File;
 
 /**
@@ -35,6 +42,9 @@ public final class GunTests {
         sight();
         rifle();
         raised();
+        named();
+        wounds();
+        lens();
         Check.done("GunTests");
     }
 
@@ -72,6 +82,202 @@ public final class GunTests {
 
     private static String source(String path) throws java.io.IOException {
         return java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/" + path));
+    }
+
+    /** The six named guns: two of each rank, equal in strength, seldom found, one plate to a name, a shot of its own each. */
+    static void named() throws Exception {
+        java.util.Set<Shot> shots = new java.util.HashSet<>();
+        String lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/hexhaki/lang/en_us.json"));
+        for (Gun gun : Gun.values()) {
+            String id = "hexhaki:gun_" + gun.key();
+            GunRules.Spec spec = gun.spec();
+            Check.that(lang.contains("\"item.hexhaki.gun_" + gun.key() + "\": \"" + gun.title() + "\""), "its name in the language file: " + gun);
+            Check.that(!gun.description().toLowerCase(java.util.Locale.ROOT).contains("laugh"), "no last island in its story");
+            if (gun.rank() < 0) {
+                Check.that(gun.shot() == Shot.LEAD && RankTag.rank(id) == null, "a common gun has lead and no plate");
+                continue;
+            }
+            Check.that(shots.add(gun.shot()) && gun.shot().says != null, "a shot of its own: " + gun);
+            Check.that(RankTag.rank(id) == FruitRanks.Rank.values()[gun.rank()] && RankTag.behind(gun.title(), RankTag.rank(id)).length() == 1, "one plate behind its name");
+            GunRules.Spec plain = GunRules.of(gun.twoHanded() ? Gun.LONGARM : Gun.FLINTLOCK);
+            Check.that(spec.damage() >= 1.4F * plain.damage() && spec.hakiDamage() >= 1.29F * plain.hakiDamage() && spec.hakiDamage() > spec.damage(), "it hits far harder: " + gun);
+            float after = com.hexhaki.piece.server.Wounds.TAKES + (gun.shot() == Shot.FIRE ? Shot.BURNS : 0);
+            Check.that(spec.damage() + after < 20.0F && spec.hakiDamage() + after < 20.0F, "and no one ball takes a whole life, the wound and the fire counted: " + gun);
+            Check.that(spec.aim() == plain.aim() && spec.reload() == plain.reload() && spec.clips().equals(plain.clips()), "as slow to load, the same clips");
+            double times = gun.scoped() ? 3.0 : 1.0;
+            Check.that(Math.abs(spec.speed() - times * plain.speed()) < 1.0E-9 && Math.abs(spec.hakiSpeed() - times * plain.hakiSpeed()) < 1.0E-9 && spec.hakiSpeed() > spec.speed(),
+                "the scoped rifle's ball three times as fast as a rifle's, and faster still with Haki");
+            for (boolean haki : new boolean[] {false, true}) {
+                Check.that(GunRules.life(gun, haki) * GunRules.speed(gun, haki) >= spec.range() && GunRules.life(gun, haki) >= 2, "it flies its whole range");
+            }
+            for (Gun other : Gun.values()) {
+                Check.that(other.rank() < 0 || other.twoHanded() != gun.twoHanded() || other.spec().damage() == spec.damage() && other.spec().hakiDamage() == spec.hakiDamage(),
+                    "no named gun is the stronger one");
+            }
+            java.awt.image.BufferedImage icon = javax.imageio.ImageIO.read(new File("src/main/resources/assets/hexhaki/textures/item/gun/" + gun.key() + "_icon.png"));
+            Check.that(icon.getWidth() == icon.getHeight() && icon.getWidth() >= 32, "its icon");
+        }
+        for (int rank = ChestArt.RARE; rank <= ChestArt.MYTHICAL; rank++) {
+            Check.that(GunLoot.of(rank).size() == 2, "two guns of each rank");
+        }
+        java.util.Random random = new java.util.Random(7L);
+        int draws = 400_000;
+        double[] share = new double[ChestArt.MYTHICAL + 1];
+        for (int chest = ChestArt.COMMON; chest <= ChestArt.MYTHICAL; chest++) {
+            java.util.Map<Gun, Integer> found = new java.util.EnumMap<>(Gun.class);
+            for (int i = 0; i < draws; i++) {
+                Gun gun = GunLoot.found(chest, random::nextInt);
+                if (gun != null) {
+                    Check.that(gun.rank() >= ChestArt.RARE && gun.rank() <= chest, "nothing finer than its chest");
+                    found.merge(gun, 1, Integer::sum);
+                    share[chest] += 1.0 / draws;
+                }
+            }
+            for (int rank = ChestArt.RARE; rank <= ChestArt.MYTHICAL; rank++) {
+                int a = found.getOrDefault(GunLoot.of(rank).get(0), 0);
+                int b = found.getOrDefault(GunLoot.of(rank).get(1), 0);
+                Check.that(Math.abs(a - b) <= 6.0 * Math.sqrt(a + b + 1.0), "both of a rank as likely");
+                Check.that(rank != ChestArt.MYTHICAL || a + b <= 0.02 * draws, "a mythical gun is very rare");
+            }
+        }
+        Check.that(share[ChestArt.COMMON] == 0.0 && share[ChestArt.UNCOMMON] == 0.0 && share[ChestArt.RARE] > 0.0 && share[ChestArt.RARE] < 0.012
+            && share[ChestArt.LEGENDARY] > share[ChestArt.RARE] && share[ChestArt.MYTHICAL] > share[ChestArt.LEGENDARY] && share[ChestArt.MYTHICAL] < 0.1, "the finer the chest, the likelier, and seldom");
+        Check.that(source("fleet/CrateLoot.java").split("GunLoot.into\\(", -1).length == 3 && source("server/VaultServer.java").contains("GunLoot.found(")
+            && source("treasure/BuriedChest.java").contains("GunLoot.found("), "in ships' chests, beasts', vaults' and buried ones");
+        String market = source("market/Goods.java");
+        Check.that(!market.contains("gun_"), "nobody buys or sells one");
+        String server = source("server/GunShots.java");
+        Check.that(server.contains("boolean firm = com.hexhaki.piece.boss.BossGuard.immovable(other);") && server.contains("|| safe > 10"), "no boss is thrown; no cut opens the way for another's blow");
+        // what is drawn: something from every shot, never too much, nothing left after its time, and the shooter's own sight clear
+        for (Shot shot : Shot.values()) {
+            for (double speed : new double[] {GunRules.FLINTLOCK.speed(), GunRules.LONGARM.hakiSpeed(), GunRules.SCOPED_RIFLE.hakiSpeed()}) {
+                int most = 0;
+                for (double t = 0.5; t < 40.0; t += 1.5) {
+                    int[] quads = {0};
+                    double[] widest = {0.0};
+                    double end = 24.0 / speed;
+                    FireMesh.Sink sink = (xyz, argb) -> {
+                        quads[0]++;
+                        for (double v : xyz) {
+                            Check.that(Double.isFinite(v), "a corner that is somewhere");
+                        }
+                        widest[0] = Math.max(widest[0], Math.hypot(xyz[0], xyz[1]) / Math.max(0.5, xyz[2]));
+                    };
+                    ShotArt.along(0.0, 0.0, 1.0);
+                    ShotArt.Path side = (ticks, out) -> {
+                        out[0] = 5.0;
+                        out[1] = -0.5;
+                        out[2] = ticks * speed - 8.0;
+                    };
+                    ShotArt.trail(sink, shot, side, speed, t, end, 1.0, t, 3);
+                    if (t >= end) {
+                        ShotArt.burst(sink, shot, 5.0, -0.5, 16.0, 0.0, 0.0, 1.0, true, 1.0, t - end, t, 3);
+                    }
+                    most = Math.max(most, quads[0]);
+                    Check.that(t < end + shot.after() + 1.0 || quads[0] == 0, "gone in its time: " + shot);
+                    widest[0] = 0.0;
+                    ShotArt.trail(sink, shot, (ticks, out) -> {
+                        out[0] = 0.02;
+                        out[1] = -0.03;
+                        out[2] = ticks * speed;
+                    }, speed, t, 1.0E9, 1.0, t, 3);
+                    Check.that(widest[0] < 0.11, "down the barrel it stays thin: " + shot + " " + widest[0]);
+                }
+                Check.that(shot == Shot.LEAD ? most == 0 : most > 60 && most < 16_000, "what a shot draws: " + shot + " " + most);
+            }
+        }
+    }
+
+    /** The Dead Reckoning's glass: closer than any other aim, the mouse slower by as much, the lens round the sight's own middle. */
+    static void lens() {
+        int glasses = 0;
+        for (Gun gun : Gun.values()) {
+            glasses += gun.scoped() ? 1 : 0;
+            Check.that(gun.scoped() == gun.spec().zoom() > 0.5, "only a glass brings it so close");
+        }
+        double zoom = Gun.DEAD_RECKONING.spec().zoom();
+        Check.that(glasses == 1 && Gun.DEAD_RECKONING.scoped() && 1.0 / (1.0 - zoom) > 3.0, "one gun has it: more than three times");
+        Check.that(ScopeView.near(0.0) == 0.0 && ScopeView.near(1.0) == 1.0 && ScopeView.steady(zoom, 0.0) == 1.0 && Math.abs(ScopeView.steady(zoom, 1.0) - (1.0 - zoom)) < 1.0E-9, "up to the eye, and steady");
+        for (int[] size : new int[][] {{427, 240}, {320, 240}, {960, 540}, {480, 200}}) {
+            int[] seen = {0};
+            boolean[][] dark = new boolean[size[0]][size[1]];
+            com.hexhaki.piece.ui.UiCanvas canvas = new com.hexhaki.piece.ui.UiCanvas() {
+                @Override
+                public void fill(int x0, int y0, int x1, int y1, int argb) {
+                    seen[0]++;
+                    for (int x = Math.max(0, x0); (argb >>> 24) > 250 && x < Math.min(size[0], x1); x++) {
+                        for (int y = Math.max(0, y0); y < Math.min(size[1], y1); y++) {
+                            dark[x][y] = true;
+                        }
+                    }
+                }
+
+                @Override
+                public void gradient(int x0, int y0, int x1, int y1, int top, int bottom) {
+                }
+
+                @Override
+                public void text(String text, int x, int y, int argb, boolean shadow) {
+                }
+
+                @Override
+                public int width(String text) {
+                    return 6 * text.length();
+                }
+
+                @Override
+                public void face(int x, int y, int side) {
+                }
+
+                @Override
+                public void push() {
+                }
+
+                @Override
+                public void translate(float x, float y) {
+                }
+
+                @Override
+                public void scale(float factor) {
+                }
+
+                @Override
+                public void pop() {
+                }
+            };
+            int cx = GunSight.middle(size[0]);
+            int cy = GunSight.middle(size[1]);
+            ScopeView.paint(canvas, size[0], size[1], cx, cy, 0.0, 30.0);
+            Check.that(seen[0] == 0, "nothing of it with the rifle down");
+            ScopeView.paint(canvas, size[0], size[1], cx, cy, 1.0, 30.0);
+            Check.that(dark[1][1] && dark[size[0] - 2][1] && dark[1][size[1] - 2] && dark[size[0] - 2][size[1] - 2], "dark to the corners");
+            int r = (int) (size[1] * ScopeView.LENS * 0.8);
+            for (int x = cx - r / 2; x <= cx + r / 2; x++) {
+                for (int y = cy - r / 2; y <= cy + r / 2; y++) {
+                    Check.that(!dark[x][y], "clear in the middle");
+                }
+            }
+        }
+    }
+
+    /** Every ball and every blade opens a wound: the first two stacks of the five, never deeper, whoever cuts and however often. */
+    static void wounds() throws Exception {
+        int open = 0;
+        for (int cut = 0; cut < 50; cut++) {
+            open += com.hexhaki.piece.server.Wounds.adds(open);
+        }
+        Check.that(open == com.hexhaki.piece.server.Wounds.MOST && open == 2, "a storm of cuts bleeds no more than two stacks");
+        for (int deep = 2; deep <= 5; deep++) {
+            Check.that(com.hexhaki.piece.server.Wounds.adds(deep) == 0, "and never deepens another's");
+        }
+        Check.that(com.hexhaki.piece.sword.BladeTrait.BLEED_TICKS > com.hexhaki.piece.server.Wounds.LASTS, "the blades made for it bleed longer");
+        for (Katana blade : Katana.values()) {
+            Check.that(com.hexhaki.piece.server.Wounds.cuts(blade) == (blade.category() != Katana.Category.MACE), "an edge cuts, a mace does not: " + blade);
+        }
+        Check.that(com.hexhaki.piece.server.Wounds.cuts(null), "and so does a plain edge");
+        Check.that(source("server/GunShots.java").contains("Wounds.open(ball.owner, other)") && source("server/SwordServer.java").contains("Wounds.cut(user, target,")
+            && source("server/HakiSlashes.java").contains("Wounds.cut(slash.owner, other,") && source("server/WarlordMoves.java").contains("Wounds.cut(w, e,"),
+            "from a ball, a cut, a flying slash and a warlord's blade");
     }
 
     static void rules() {

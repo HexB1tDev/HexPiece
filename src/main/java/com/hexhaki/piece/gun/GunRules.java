@@ -77,19 +77,44 @@ public final class GunRules {
         public int fireTicks() {
             return this.aim + this.reloadFrom;
         }
+
+        /** The same gun with balls {@code times} as fast, the plain one and the one with Haki. */
+        Spec faster(double times) {
+            return new Spec(this.aim, this.reloadFrom, this.reload, this.speed * times, this.hakiSpeed * times, this.gravity, this.range, this.pierce, this.hakiPierce, this.damage,
+                this.hakiDamage, this.drawTicks, this.fidgetTicks, this.fidgetAfter, this.fidgetEvery, this.ballFrom, this.ballAt, this.ballHome, this.thumpAt, this.cockAt, this.clips,
+                this.zoom, this.muzzleAhead, this.muzzleRight, this.muzzleDown);
+        }
+
+        /** The same gun with another ball's damage, plain and with Haki, and another aim's zoom. */
+        Spec of(float damage, float hakiDamage, double zoom) {
+            return new Spec(this.aim, this.reloadFrom, this.reload, this.speed, this.hakiSpeed, this.gravity, this.range, this.pierce, this.hakiPierce, damage, hakiDamage,
+                this.drawTicks, this.fidgetTicks, this.fidgetAfter, this.fidgetEvery, this.ballFrom, this.ballAt, this.ballHome, this.thumpAt, this.cockAt, this.clips, zoom,
+                this.muzzleAhead, this.muzzleRight, this.muzzleDown);
+        }
     }
 
     public static final Spec FLINTLOCK = new Spec(AIM, RELOAD_FROM, RELOAD, SPEED, HAKI_SPEED, GRAVITY, RANGE, 0, PIERCE, DAMAGE,
         HAKI_DAMAGE, 16, 30, SPIN_AFTER, SPIN_EVERY, 4, 12, 15, -1, -1, "gun", 0.22, MUZZLE_AHEAD, MUZZLE_RIGHT, MUZZLE_DOWN);
     public static final Spec LONGARM = new Spec(5, 8, 56, LONGARM_SPEED, LONGARM_HAKI_SPEED, 0.007, LONGARM_RANGE, 2, 20, 12.0F, 13.5F,
-        20, 60, 160, 300, 9, 22, 26, 33, 46, "rifle", 0.34, 1.42, 0.17, 0.10);
+        20, 60, 160, 300, 9, 22, 26, 33, 46, "rifle", 0.34, 1.46, 0.15, 0.20);
+
+    /** The named guns: their one ball hits far harder than a common gun's, every pistol's as hard, every rifle's as hard, and
+     * with all it leaves on a body (the wound, the fire) no one of them takes the whole life of somebody unhurt with no armour on. */
+    public static final Spec NAMED_PISTOL = FLINTLOCK.of(12.0F, 13.5F, 0.22);
+    public static final Spec NAMED_RIFLE = LONGARM.of(17.0F, 17.5F, 0.34);
+    /** The Dead Reckoning's glass brings what it looks at more than three times closer, and its ball flies three times as fast as any other rifle's, with Haki too. */
+    public static final double SCOPED_FASTER = 3.0;
+    public static final Spec SCOPED_RIFLE = LONGARM.of(17.0F, 17.5F, 0.72).faster(SCOPED_FASTER);
 
     private GunRules() {
     }
 
     /** A gun's numbers (the flintlock's for none). */
     public static Spec of(Gun gun) {
-        return gun == Gun.LONGARM ? LONGARM : FLINTLOCK;
+        if (gun == null || gun.rank() < 0) {
+            return gun == Gun.LONGARM ? LONGARM : FLINTLOCK;
+        }
+        return !gun.twoHanded() ? NAMED_PISTOL : gun.scoped() ? SCOPED_RIFLE : NAMED_RIFLE;
     }
 
     /** A ball's speed (blocks a tick) from {@code gun}: a Haki ball much faster. */

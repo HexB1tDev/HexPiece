@@ -71,6 +71,27 @@ worn, one at a time, over clothes and armor, and everyone sees them.
 
 ![The ten named treasures, worn](../images/treasures-2.2.6.png)
 
+## Named guns
+
+Six guns bear a name. Each fires one ball at a time that hits far harder than a common gun's, with a shot of its own. All the pistols are equally strong, and
+so are the rifles: the rank says only how seldom one is found.
+
+| Gun | Rank | Its shot |
+| --- | --- | --- |
+| **Reef Ripper**, pistol | Rare | Drops of water, and a shark's teeth that hold on: the target is slowed |
+| **Justice Tide**, rifle | Rare | A breaking wave throws the target back and puts out fires |
+| **Cloudburst**, pistol | Legendary | A road of cloud that throws the target up into the air |
+| **Sakura Storm**, rifle | Legendary | Five petals go on cutting the target |
+| **Oni's Grin**, pistol | Mythical | Flames that set the target alight |
+| **Dead Reckoning**, rifle | Mythical | A course of violet stars; the target glows through walls |
+
+- **How seldom.** About 1 in 125 rare chests holds one, 1 in 33 legendary ones and 1 in 12 mythical ones. A mythical gun lies only in a mythical chest or a vault.
+- **Dead Reckoning** has a scope: hold right click to look through it, more than three times closer. Its ball flies three times as fast as any other rifle's.
+- **Never sold.** No merchant has one, and none buys one. A [partner](family.md) who carries a gun can be given any of them.
+- Every ball leaves a [bleeding wound](blades.md#bleeding).
+
+![The named guns' shots](../images/named-guns-2.2.8.png)
+
 ## Ancient Cannons
 
 **Ancient Cannons** are the weapons of a lost age, each with the plate **ANCIENT** before its name: found, never made. Used on a gun a ship already carries, one takes that gun's whole place, on a carriage of its

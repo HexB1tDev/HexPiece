@@ -11,12 +11,12 @@
 holding, same as the pistol, this one however takes longer to load"), written as playerAnimator clips under player_animation/ and
 played by client/gun/GunClient as gun/GunAnims names them (the "rifle_" set, GunRules.LONGARM's numbers):
 
-  rifle_idle     standing still: the rifle carried across the chest in both hands, the right fist round the wrist of the stock at the
-                 ribs, the left under the fore-end, the barrel up to the left; the breath slow (a loop)
-  rifle_walk     walking: the same carry, both arms keyed whole, so the hands stay on the rifle
-  rifle_run      sprinting: hugged in against the chest, the barrel steeper
+  rifle_idle     standing still: the rifle rests on the right shoulder, the right fist round the wrist of its stock before the ribs, the
+                 barrel up and back past the ear, the left arm free; the breath slow (a loop)
+  rifle_walk     walking: the same, the left arm swinging as the game swings it
+  rifle_run      sprinting: at the trail, carried level at the right hip by the wrist of its stock, the left arm the game's
   rifle_spin     standing still now and then (the pistol's spin's place): the lock tipped up to the eye and looked over
-  rifle_draw     taken in hand: swung up from the side across the chest, the left hand closing on it
+  rifle_draw     taken in hand: swung up from the side and laid on the shoulder
   rifle_aim_N    right click held (N the look's pitch bucket, as the pistol's): shouldered and aimed, the breath slow (a loop);
                  rifle_shot_N the shot out of it
   rifle_fire_N   M1 out of the carry: in AIM ticks the rifle is shouldered, the butt in the right shoulder, the left fist under the
@@ -25,7 +25,7 @@ played by client/gun/GunClient as gun/GunAnims names them (the "rifle_" set, Gun
   rifle_reload   the rifle stood up before the body, the right fist low at the thigh, the muzzle up before the face; the left hand
                  takes a ball from the belt, carries it up before the body and presses it into the muzzle; it takes the barrel and the
                  rifle is knocked down once to seat the ball; the rifle comes half up before the chest and the left thumb draws the
-                 hammer back; the rifle across the chest again
+                 hammer back; the rifle back on the shoulder
 
 None keys a leg or the head. The rifle is held as client/gun/GunLayer holds every gun: its trigger on the right finger (gun/Gun.finger),
 the grip in the palm (gun_anims.GRIP); the left hand is solved onto the rifle (sword_rig.solve_left_at through gun_anims.left_to) at
@@ -33,7 +33,9 @@ every beat it holds it. Previews: --preview <dir> (tools/sword_view.py, the owne
 
 Usage: python3 tools/rifle_anims.py [--preview <dir>]
 """
+import functools
 import math
+import multiprocessing
 import os
 import sys
 
@@ -53,7 +55,7 @@ BARREL_MID = np.array([0.0, 0.4, -17.0])
 FINGER = ga.GRIP[:3, :3] @ (ga.SCALE * TRIGGER)
 # where the left fist holds the fore-end shouldered (model px, its underside just ahead of the lock: the game's arms are short beside a
 # 1.55 block rifle, and the left one reaches no further out): its fingertips (gun_anims.FINGERTIP) UNDER px under it, the wood in the fist
-HOLD = np.array([0.0, -0.05, -8.5])
+HOLD = np.array([0.0, -0.05, -4.2])
 UNDER = 1.2
 
 # --- gun/GunRules.LONGARM and gun/GunAnims (the same numbers) ----------------------------------------------------------------------
@@ -167,6 +169,26 @@ def hold_left(q, seed=None, pitch=0.0):
     return q2, err
 
 
+def hold_near(q, arm, pitch=0.0):
+    """hold_left kept by the arm's own shape in the pose before (arm: its pitch, yaw, roll, bend): of all the arms that reach the wood the one
+    nearest it, so an elbow never snaps from one bend to another between two beats."""
+    target = rig.layer_from_entity(q, rig.point(gun_matrix(q), hold_at(pitch) + np.array([0.0, -UNDER, 0.0])))
+    model = rig._Arm(q, "left", "wide")
+    v = np.array(arm, float)
+    q2 = ga.channels(q)
+    for _ in range(4):
+        q2["leftArm"] = dict(zip(("pitch", "yaw", "roll", "bend"), (float(x) for x in v)))
+        fist = target - rig.fist_frame(q2, "left")[:3, :3] @ ga.FINGERTIP
+
+        def cost(w):
+            m, fore, f = model.frames(w)
+            return 40.0 * float(np.sum((f[:3, 3] - fist) ** 2)) + 0.02 * float(np.sum((np.array(w) - arm) ** 2)) + model.strain(w, m, fore)
+
+        v, _ = rig._solve(cost, list(v), 8.0, 3000)
+    q2["leftArm"] = {k: round(float(x), 2) for k, x in zip(("pitch", "yaw", "roll", "bend"), v)}
+    return q2
+
+
 def left_at(q, model, seed=None):
     """The left fingertips at a point of the rifle (model px)."""
     return ga.left_to(q, at(q, model), seed or [-60.0, 10.0, -20.0, -30.0])
@@ -184,28 +206,28 @@ BASE = {
 }
 
 
-def port(tilt=0.0):
-    """Across the chest in both hands: the right fist low at the right hip, the barrel up to the left before the left shoulder; tilt 1:
-    the rifle turned over so the lock comes up to the eye."""
+def carry():
+    """On the right shoulder: the right fist round the wrist of the stock before the ribs, the barrel up and back over the shoulder, clear of
+    the ear, its lock to the front; the left arm hangs free."""
     base = ga.channels(BASE)
-    base["torso"] = {"pitch": 0.0, "yaw": 4.0, "roll": 0.0}
-    grip = np.array([0.20, 0.98 + 0.08 * tilt, -0.32])
-    d = unit([-0.58, 0.70 - 0.25 * tilt, -0.40 - 0.15 * tilt])
-    up = unit([-0.3 + 0.2 * tilt, 0.2 + 0.4 * tilt, -0.9 + 0.4 * tilt])
-    q, _ = solve(base, d, up, points=((TRIGGER, grip, 3000.0),), seed=[-45.0, 20.0, 10.0, -70.0, 0.0, 0.0, 0.0])
-    q, _ = hold_left(q)
+    base["torso"] = {"pitch": 0.0, "yaw": 3.0, "roll": 0.0}
+    base["leftArm"] = {"pitch": 4.0, "yaw": 0.0, "roll": -6.0, "bend": -12.0}
+    grip = np.array([0.33, 1.02, -0.33])
+    d = unit(np.array([0.385, 1.62, 0.0]) - grip)
+    up = np.array([0.0, 0.5, -0.85])
+    q, _ = solve(base, d, unit(up - d * (up @ d)), points=((TRIGGER, grip, 3000.0),), seed=[-10.0, 5.0, 0.0, -95.0, -100.0, 0.0, 0.0],
+                 dir_weight=2500.0)
     return q
 
 
-def carry(tight=0.0):
-    """1.4.9: carried across the chest in both hands: the right fist round the wrist of the stock at the ribs, the left under the fore-end,
-    the barrel up to the left, clear of the face; tight 1: hugged in and steeper (the run)."""
+def trail():
+    """At the trail: level at the right hip, the fist round the wrist of the stock, the barrel ahead and a little down."""
     base = ga.channels(BASE)
-    base["torso"] = {"pitch": 0.0, "yaw": 5.0 * (1.0 - tight), "roll": 0.0}
-    grip = np.array([0.20 - 0.02 * tight, 0.96 + 0.05 * tight, -0.32])
-    d = unit([-0.60 + 0.06 * tight, 0.62 + 0.16 * tight, -0.46 + 0.04 * tight])
-    q, _ = solve(base, d, unit([-0.3, 0.2, -0.9]), points=((TRIGGER, grip, 3000.0),), seed=[-45.0, 20.0, 10.0, -70.0, 0.0, 0.0, 0.0])
-    q, _ = hold_left(q)
+    base["torso"] = {"pitch": 0.0, "yaw": 0.0, "roll": 0.0}
+    d = unit([-0.06, -0.16, -1.0])
+    up = np.array([0.0, 1.0, 0.0])
+    q, _ = solve(base, d, unit(up - d * (up @ d)), points=((TRIGGER, np.array([0.40, 0.86, -0.16]), 3000.0),),
+                 seed=[5.0, 0.0, 6.0, -25.0, -70.0, 0.0, 0.0], dir_weight=2500.0)
     return q
 
 
@@ -213,7 +235,7 @@ def look(pitch):
     return ga.look(pitch)
 
 
-MUZZLE_AHEAD, MUZZLE_RIGHT, MUZZLE_DOWN = 1.42, 0.10, 0.10
+MUZZLE_AHEAD, MUZZLE_RIGHT, MUZZLE_DOWN = 1.46, 0.15, 0.20
 
 
 def muzzle_target(pitch):
@@ -223,13 +245,12 @@ def muzzle_target(pitch):
     return EYE + d * MUZZLE_AHEAD + right * MUZZLE_RIGHT - up * MUZZLE_DOWN
 
 
-def fire_pose(bucket):
-    """Shouldered at a fire bucket's pitch: the barrel along the look, the muzzle where the ball leaves it (GunRules.LONGARM), the butt
-    toward the right shoulder, the left fist under the fore-end, the body turned a little side on."""
+@functools.lru_cache(maxsize=None)
+def _fire_pose(bucket):
     pitch = ga.HIGHEST + bucket * ga.STEP
     base = ga.channels(BASE)
     base["torso"] = {"pitch": 0.0, "yaw": 14.0, "roll": 0.0}
-    base["body"] = {"bend": -1.0 + (0.05 if pitch < 0 else 0.1) * pitch}
+    base["body"] = {"bend": 3.0 + (0.05 if pitch < 0 else 0.1) * pitch}
     d = look(pitch)
     up = np.array([0.0, 1.0, 0.0])
     up = unit(up - d * (up @ d))
@@ -237,9 +258,17 @@ def fire_pose(bucket):
     # the barrel's way first
     steep = pitch > 0 or pitch <= -40
     q, _ = solve(base, d, up, points=((MUZZLE, muzzle_target(pitch), 600.0 if steep else 4000.0),),
-                 seed=[-90.0 + pitch, -20.0, 0.0, -60.0, 0.0, 0.0, 0.0], keep={3: (-85.0, 0.25)}, dir_weight=3000.0 if steep else 900.0)
-    q, _ = hold_left(q, None, pitch)
-    return q
+                 seed=[-55.0 + pitch, -25.0, 10.0, -75.0, -20.0, 0.0, 0.0], keep={3: (-100.0, 0.15)}, dir_weight=6000.0)
+    # the left elbow bent and under the wood, never a straight arm across the chest
+    held = [hold_left(q, seed, pitch) for seed in ([-60.0 + pitch, 34.0, -10.0, -60.0], [-85.0 + pitch, 30.0, -40.0, -45.0],
+                                                   [-70.0 + pitch, 40.0, -25.0, -40.0])]
+    return min(held, key=lambda h: h[1] * 60.0 + 0.3 * rig.strain_cost(h[0], "left") + 0.6 * max(0.0, 40.0 + h[0]["leftArm"]["bend"]))[0]
+
+
+def fire_pose(bucket):
+    """Shouldered at a fire bucket's pitch: the barrel along the look, the muzzle where the ball leaves it (GunRules.LONGARM), the butt in
+    the right shoulder, both elbows bent, the left fist under the fore-end just ahead of the lock, the body turned a little side on."""
+    return ga.channels(_fire_pose(bucket))
 
 
 def kicked(q, k, pitch=0.0):
@@ -248,8 +277,7 @@ def kicked(q, k, pitch=0.0):
     arm = 9.0 * (1.0 - 0.6 * max(0.0, -pitch) / 60.0)
     q2 = ga.nudge(q, {("rightArm", "pitch"): -arm * k, ("rightArm", "bend"): -6.0 * k, ("body", "bend"): -3.5 * k,
                       ("torso", "yaw"): 3.0 * k})
-    q2, _ = hold_left(q2, seed_of(q), pitch)
-    return q2
+    return hold_near(q2, seed_of(q), pitch)
 
 
 # the reload's hold of the right fist: up the rifle on its fore-end (model px), as a musket is stood on its butt to be loaded
@@ -285,45 +313,51 @@ CARRY = None
 RUN_CARRY = None
 
 
+def inspected():
+    """Off the shoulder and before the chest in both hands, the lock turned up to the eye: solved from the shoulder's own angles, so the way
+    between the two never tips the hand off the forearm."""
+    base = ga.channels(CARRY)
+    base["torso"] = {"pitch": 0.0, "yaw": 4.0, "roll": 0.0}
+    d = unit([-0.40, 0.88, -0.25])
+    up = np.array([0.0, 0.3, -1.0])
+    seed = [CARRY["rightArm"][k] for k in ("pitch", "yaw", "roll", "bend")] + [CARRY["rightItem"][k] for k in ("pitch", "yaw", "roll")]
+    q, _ = solve(base, d, unit(up - d * (up @ d)), points=((TRIGGER, np.array([0.22, 1.04, -0.36]), 2000.0),), seed=seed, dir_weight=1500.0)
+    q, _ = hold_left(q)
+    return q
+
+
 def idle_beats():
-    """80 ticks: the breath and the weight shifting, the rifle rising and sinking with the chest, the left hand never off it."""
+    """80 ticks: the breath and the weight shifting, the rifle rising and sinking on the shoulder with it, the left arm easy."""
     beats = []
-    seed = seed_of(CARRY)
     for t in range(0, 81, 8):
         a = 2 * math.pi * t / 80.0
         b = math.sin(a)
         c = math.sin(2 * a)
         q = ga.nudge(CARRY, {("body", "bend"): 1.0 * c, ("torso", "yaw"): 2.0 * b, ("torso", "roll"): 0.8 * b,
-                             ("rightArm", "pitch"): -1.6 * c, ("rightArm", "roll"): 0.6 * b})
-        q, _ = hold_left(q, seed)
+                             ("rightArm", "pitch"): -1.4 * c, ("rightArm", "roll"): 0.5 * b,
+                             ("leftArm", "pitch"): 1.5 * b, ("leftArm", "roll"): -1.2 * c})
         beats.append((t, "inoutsine", q if 0 < t < 80 else ga.channels(CARRY)))
     return beats
 
 
 def fidget_beats():
-    """60 ticks: out of the carry the lock is tipped up to the eye and looked over, the rifle turned a little in both hands, and back."""
-    look_at = port(1.0)
-    mid, _ = hold_left(ga.mix(CARRY, look_at, 0.5), seed_of(CARRY))
-    return [(0, "linear", CARRY), (7, "insine", mid), (14, "outsine", look_at), (28, "inoutsine", ga.nudge(look_at, {("torso", "yaw"): -3.0})),
-            (40, "inoutsine", look_at), (48, "insine", mid), (FIDGET_TICKS, "outsine", CARRY)]
+    """60 ticks: off the shoulder into both hands, the lock tipped up to the eye and looked over, and back on the shoulder."""
+    look_at = inspected()
+    return [(0, "linear", CARRY), (13, "inoutsine", look_at), (27, "inoutsine", ga.nudge(look_at, {("torso", "yaw"): -3.0})),
+            (42, "inoutsine", look_at), (56, "inoutsine", ga.nudge(CARRY, {("rightArm", "pitch"): 2.0})), (FIDGET_TICKS, "outsine", CARRY)]
 
 
 def draw_beats():
-    """Taken in hand: from low at the side swung up across the chest, the left hand closing on it as it comes."""
-    base = ga.channels(CARRY)
-    base["leftArm"] = dict(BASE["leftArm"])
-    low, _ = solve(base, unit([0.05, -0.45, -0.89]), unit([0.0, 0.9, -0.4]),
-                   points=((TRIGGER, np.array([0.34, 0.86, -0.10]), 3000.0),), seed=[-15.0, 0.0, 6.0, -20.0, 0.0, 0.0, 0.0])
-    half = ga.mix(low, CARRY, 0.6)
-    over, _ = hold_left(ga.nudge(CARRY, {("rightArm", "pitch"): -7.0}), seed_of(CARRY))
-    return [(0, "linear", low), (6, "inquad", half), (11, "outquad", over), (DRAW_TICKS, "inoutsine", CARRY)]
+    """Taken in hand: from low before the hip swung up and laid on the shoulder, settling on it."""
+    low = ga.nudge(CARRY, {("rightArm", "pitch"): 24.0, ("rightArm", "bend"): 52.0})
+    over = ga.nudge(CARRY, {("rightArm", "pitch"): -5.0, ("rightArm", "bend"): -4.0})
+    return [(0, "linear", low), (11, "inoutsine", over), (DRAW_TICKS, "inoutsine", CARRY)]
 
 
 def fire_beats(bucket):
     aim = fire_pose(bucket)
     pitch = ga.HIGHEST + bucket * ga.STEP
-    up = ga.mix(CARRY, aim, 0.6)
-    up, _ = hold_left(up, seed_of(aim), pitch)
+    up = hold_near(ga.mix(CARRY, aim, 0.75), seed_of(aim), pitch)
     beats = [(0, "linear", CARRY), (2, "outquad", up), (AIM, "outquad", aim)]
     beats.append((AIM + 1, "outexpo", kicked(aim, 1.0, pitch)))
     beats.append((AIM + 3, "inoutsine", kicked(aim, 0.55, pitch)))
@@ -339,7 +373,7 @@ def aim_beats(bucket):
     beats = []
     for t in range(0, 41, 10):
         b = math.sin(2 * math.pi * t / 40.0)
-        q, _ = hold_left(ga.nudge(aim, {("rightArm", "pitch"): -0.5 * b, ("body", "bend"): 0.4 * b}), seed_of(aim), pitch)
+        q = hold_near(ga.nudge(aim, {("rightArm", "pitch"): -0.5 * b, ("body", "bend"): 0.4 * b}), seed_of(aim), pitch)
         beats.append((t, "inoutsine", q if b * b > 1.0e-6 else aim))
     return beats
 
@@ -388,40 +422,47 @@ def reload_beats():
     beats.append((44, "inoutsine", on))
     drawn, _ = ga.left_to(cock, at(cock, HAMMER) - way(cock) * 0.04, seed_of(on))
     beats.append((COCK_AT, "outquad", drawn))
-    # 46..56 the left hand back under the fore-end, the rifle across the chest again
-    away = ga.channels(cock)
+    # 46..56 the left hand lets go and the rifle goes back on the shoulder
+    away = ga.mix(cock, CARRY, 0.35)
     away["leftArm"] = ga.mix(drawn, CARRY, 0.6)["leftArm"]
     beats.append((50, "inoutsine", away))
     beats.append((RELOAD, "inoutsine", CARRY))
     return beats
 
 
+def _bucket(b):
+    """One look's clips (its own process: every look is solved by itself)."""
+    return fire_beats(b), aim_beats(b), shot_beats(b)
+
+
 def clips():
     global CARRY, RUN_CARRY
-    CARRY = carry(0.0)
-    RUN_CARRY = carry(1.0)
+    CARRY = carry()
+    RUN_CARRY = trail()
     out = {}
-    out["rifle_idle"] = (idle_beats(), 80, True, "Rifle: standing still, the rifle carried across the chest in both hands, the barrel up "
-                         "to the left; the breath slow.", None)
+    out["rifle_idle"] = (idle_beats(), 80, True, "Rifle: standing still, the rifle resting on the right shoulder, its stock in the right "
+                         "hand, the left arm free; the breath slow.", None)
     walk = {"body": ("bend",), "torso": ("pitch", "yaw", "roll"), "rightArm": ("pitch", "yaw", "roll", "bend"),
-            "leftArm": ("pitch", "yaw", "roll", "bend"), "rightItem": ("x", "y", "z", "pitch", "yaw", "roll")}
-    out["rifle_walk"] = ([(0, "linear", CARRY), (20, "linear", CARRY)], 20, True, "Rifle: walking, the rifle kept across the chest in both "
-                         "hands.", walk)
-    out["rifle_run"] = ([(0, "linear", RUN_CARRY), (20, "linear", RUN_CARRY)], 20, True, "Rifle: sprinting, the rifle hugged in against the "
-                        "chest in both hands, the barrel steeper.", walk)
-    out["rifle_spin"] = (fidget_beats(), FIDGET_TICKS, False, "Rifle: out of the carry the lock tipped up to the eye and looked over, "
-                         "then back across the chest.", None)
-    out["rifle_draw"] = (draw_beats(), DRAW_TICKS, False, "Rifle: taken in hand and swung up across the chest into both hands.", None)
-    for b in range(ga.BUCKETS):
-        out[f"rifle_fire_{b}"] = (fire_beats(b), FIRE_TICKS, False, f"Rifle: shouldered and fired at a look {ga.HIGHEST + b * ga.STEP} "
+            "rightItem": ("x", "y", "z", "pitch", "yaw", "roll")}
+    out["rifle_walk"] = ([(0, "linear", CARRY), (20, "linear", CARRY)], 20, True, "Rifle: walking, the rifle kept on the right shoulder, the left "
+                         "arm swinging.", walk)
+    out["rifle_run"] = ([(0, "linear", RUN_CARRY), (20, "linear", RUN_CARRY)], 20, True, "Rifle: sprinting, the rifle at the trail, level at the "
+                        "right hip.", walk)
+    out["rifle_spin"] = (fidget_beats(), FIDGET_TICKS, False, "Rifle: off the shoulder into both hands, the lock tipped up to the eye and "
+                         "looked over, then back on the shoulder.", None)
+    out["rifle_draw"] = (draw_beats(), DRAW_TICKS, False, "Rifle: taken in hand, swung up from the side and laid on the shoulder.", None)
+    with multiprocessing.get_context("fork").Pool(max(1, min(4, (os.cpu_count() or 2) - 1))) as pool:
+        looks = pool.map(_bucket, range(ga.BUCKETS), chunksize=1)
+    for b, (fired, aimed, shot) in enumerate(looks):
+        out[f"rifle_fire_{b}"] = (fired, FIRE_TICKS, False, f"Rifle: shouldered and fired at a look {ga.HIGHEST + b * ga.STEP} "
                                   "degrees: the butt in the right shoulder, the left fist under the fore-end, the barrel along the look; "
                                   "the shot; the kick rocks the body back; it settles.", None)
-        out[f"rifle_aim_{b}"] = (aim_beats(b), 40, True, f"Rifle: shouldered and aimed at a look {ga.HIGHEST + b * ga.STEP} degrees for as "
+        out[f"rifle_aim_{b}"] = (aimed, 40, True, f"Rifle: shouldered and aimed at a look {ga.HIGHEST + b * ga.STEP} degrees for as "
                                  "long as it is wanted, the breath slow.", None)
-        out[f"rifle_shot_{b}"] = (shot_beats(b), FIRE_TICKS, False, f"Rifle: fired out of the held aim at a look {ga.HIGHEST + b * ga.STEP} "
+        out[f"rifle_shot_{b}"] = (shot, FIRE_TICKS, False, f"Rifle: fired out of the held aim at a look {ga.HIGHEST + b * ga.STEP} "
                                   "degrees: the kick rocks the body back; it settles.", None)
     out["rifle_reload"] = (reload_beats(), RELOAD, False, "Rifle: stood up before the body, a ball from the belt pressed into the muzzle, "
-                           "the rifle knocked down to seat it, the hammer drawn back by the left thumb, then back across the chest.",
+                           "the rifle knocked down to seat it, the hammer drawn back by the left thumb, then back on the shoulder.",
                            None)
     return out
 
@@ -445,7 +486,7 @@ def check(all_clips):
             # the left fist round the wood: within 3.2 px of its place, a fist's width (4.8) aimed steeply (the arm at its reach)
             reach = 0.3 if abs(pitch) >= 40 else 0.2
             for t, _, bq in beats:
-                if t >= 2:
+                if t >= AIM or name.startswith("rifle_aim_"):  # (before it the hand is still closing on the wood)
                     hand = ga.fingertip(bq)
                     want = at(bq, hold_at(pitch) + np.array([0.0, -UNDER, 0.0]))
                     if np.linalg.norm(hand - want) > reach:
@@ -457,6 +498,10 @@ def check(all_clips):
                     # 16: the reload's slides of the fist along the rifle pass a little past the wrist's ease between their beats
                     if by > (16.0 if name == "rifle_reload" else 14.0):
                         problems.append(f"{name} t{t}: {side} {what} by {by:.1f}")
+        if name.startswith(("rifle_fire_", "rifle_aim_", "rifle_shot_")):
+            settled = [bq["leftArm"]["bend"] for t, _, bq in beats if t >= AIM or name.startswith("rifle_aim_")]
+            if max(settled) - min(settled) > 30.0:
+                problems.append(f"{name}: the left elbow goes from {min(settled):.0f} to {max(settled):.0f} degrees while the rifle is held")
     beats = all_clips["rifle_reload"][0]
     q = ga.pose_at(beats, BALL_AT)
     gap = float(np.linalg.norm(ga.fingertip(q) - (at(q, MUZZLE) + way(q) * 0.02)))

@@ -269,7 +269,7 @@ public final class JewelGifts {
         Quests.post(player, com.hexhaki.piece.quest.Deed.FAMILY_GIFT, "partner:jewel", 1);
     }
 
-    private static void hearts(LivingEntity npc, int many) {
+    static void hearts(LivingEntity npc, int many) {
         if (npc.m_9236_() instanceof ServerLevel level) {
             level.m_8767_(ParticleTypes.f_123750_, npc.m_20185_(), npc.m_20186_() + npc.m_20206_() + 0.15, npc.m_20189_(), many, 0.4, 0.3, 0.4, 0.02);
         }

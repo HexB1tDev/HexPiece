@@ -19,7 +19,7 @@ import java.util.List;
 public final class AimLines {
     public static final String PATH = "/assets/hexhaki/talk/aim.txt";
     /** Every word of it but those of the two sides of the talk (aim/Persuasion) and of the stance (aim/Lesson.Fault). */
-    public static final List<String> WORDS = List.of("heard", "cold", "hurt", "again", "yes", "no", "tomorrow", "nogun", "takes", "asks", "swaps", "gives", "ready",
+    public static final List<String> WORDS = List.of("heard", "cold", "hurt", "again", "yes", "no", "tomorrow", "nogun", "takes", "gasp", "wonder", "thanks", "asks", "swaps", "gives", "ready",
         "noroom", "notnow", "wrong", "stands", "aims", "first", "ten", "hit", "miss", "spent", "well", "fair", "badly", "enough", "left", "covers", "shot", "line",
         "alone", "loads");
     private static HeartLines loaded;

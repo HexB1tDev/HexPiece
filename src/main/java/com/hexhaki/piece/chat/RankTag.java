@@ -91,6 +91,11 @@ public final class RankTag {
                 return Rank.values()[k];
             }
         }
+        for (com.hexhaki.piece.gun.Gun gun : com.hexhaki.piece.gun.Gun.values()) {
+            if (gun.rank() >= 0 && name.equals("gun_" + gun.key())) {
+                return Rank.values()[gun.rank()];
+            }
+        }
         return name.startsWith("relic_") || name.equals("magical_root") ? Rank.LEGENDARY : null;
     }
 }

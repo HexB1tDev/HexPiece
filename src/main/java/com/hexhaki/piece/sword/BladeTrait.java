@@ -17,7 +17,7 @@ package com.hexhaki.piece.sword;
  * scales the durations at full mastery.
  */
 public enum BladeTrait {
-    BLEED("Bleed", 0xFFC0262E, "Its cuts leave wounds that keep bleeding."),
+    BLEED("Bleed", 0xFFC0262E, "Its wounds are deeper than any other blade's, and bleed longer."),
     KEEN("Keen Edge", 0xFFE8EEF4, "One cut in five lands as a critical cut, half again as hard."),
     DRAIN("Drinking Steel", 0xFF8A4CC8, "Every cut heals its wielder for a share of the damage."),
     TIDE("Undertow", 0xFF2E86D8, "Throws what it cuts back like a breaking wave, and slows it."),

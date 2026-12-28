@@ -16,6 +16,7 @@ import com.hexhaki.piece.fleet.Hulls;
 import com.hexhaki.piece.gun.Gun;
 import com.hexhaki.piece.gun.GunRules;
 import com.hexhaki.piece.gun.GunSounds;
+import com.hexhaki.piece.gun.Shot;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CGunShot;
 import com.hexhaki.piece.style.Hit;
@@ -28,6 +29,8 @@ import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -63,6 +66,15 @@ public final class GunShots {
     private static int nextId = 1;
     /** How finely a Haki ball's line is walked for the blocks it goes through (blocks). */
     static final double WALK = 0.2;
+
+    /** Whom a petal shot still cuts: who fired it, how many cuts are left, when the next falls (server ticks). One at a time to a body. */
+    private static final java.util.Map<LivingEntity, Cuts> CUT = WorldMemory.of(new java.util.HashMap<>());
+
+    static final class Cuts {
+        LivingEntity by;
+        int left;
+        int in;
+    }
 
     static final class Ball {
         int id;
@@ -166,7 +178,18 @@ public final class GunShots {
 
     @SubscribeEvent
     public static void tick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || ACTIVE.isEmpty()) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
+        if (!CUT.isEmpty()) {
+            try {
+                CUT.entrySet().removeIf(e -> cut(e.getKey(), e.getValue()));
+            } catch (RuntimeException failure) {
+                com.hexhaki.piece.Guard.failed(failure, "GunShots.tick");
+                CUT.clear();
+            }
+        }
+        if (ACTIVE.isEmpty()) {
             return;
         }
         Iterator<Ball> it = ACTIVE.iterator();
@@ -318,7 +341,74 @@ public final class GunShots {
         if (other.m_6469_(source, GunRules.damage(ball.gun, ball.haki))) {
             Impact.hit(ball.owner, other, StyleCombat.spec(ball.haki || heavy ? Hit.Weight.MEDIUM : Hit.Weight.LIGHT,
                 dir.m_82490_((ball.haki ? 0.5 : 0.25) * (heavy ? 1.5 : 1.0)).m_82520_(0.0, 0.1, 0.0)));
+            if (other.m_6084_()) {
+                Wounds.open(ball.owner, other);
+                mark(ball.owner, other, ball.gun.shot(), dir);
+            }
         }
+    }
+
+    /**
+     * What a named gun's shot leaves on the body it has hurt ({@link Shot}): a boss burns, glows and is cut like anybody, but nothing slows or
+     * throws it (boss/BossGuard).
+     */
+    static void mark(LivingEntity owner, LivingEntity other, Shot shot, Vec3 dir) {
+        boolean firm = com.hexhaki.piece.boss.BossGuard.immovable(other);
+        switch (shot) {
+            case FIRE -> other.m_20254_(Shot.BURNS);
+            case STARS -> other.m_7292_(new MobEffectInstance(MobEffects.f_19619_, Shot.GLOWS, 0, false, false, true));
+            case DROPS -> {
+                other.m_20095_();
+                if (!firm) {
+                    other.m_7292_(new MobEffectInstance(MobEffects.f_19597_, Shot.SLOWED, 1, false, false, true));
+                }
+            }
+            case TIDE -> {
+                other.m_20095_();
+                if (!firm) {
+                    thrown(other, new Vec3(dir.f_82479_ * Shot.SURGE, 0.32, dir.f_82481_ * Shot.SURGE));
+                }
+            }
+            case CLOUD -> {
+                if (!firm) {
+                    thrown(other, new Vec3(dir.f_82479_ * 0.35, Shot.LIFT, dir.f_82481_ * 0.35));
+                    other.m_7292_(new MobEffectInstance(MobEffects.f_19591_, Shot.DRIFTS, 0, false, false, true));
+                }
+            }
+            case PETALS -> {
+                Cuts cuts = CUT.computeIfAbsent(other, body -> new Cuts());
+                cuts.by = owner;
+                cuts.left = Shot.CUTS;
+                cuts.in = Shot.CUT_EVERY;
+            }
+            default -> {
+            }
+        }
+    }
+
+    private static void thrown(LivingEntity body, Vec3 way) {
+        body.m_20256_(way);
+        body.f_19864_ = true;
+    }
+
+    /** A tick of the petals round {@code body}; true once they are done with it. */
+    private static boolean cut(LivingEntity body, Cuts cuts) {
+        if (!body.m_6084_() || body.m_213877_() || cuts.by.m_213877_() || cuts.by.m_9236_() != body.m_9236_()) {
+            return true;
+        }
+        // (a cut waits until the body is no longer safe from its last blow, and leaves it no safer than it was: it neither opens the
+        // way for another's hit nor stands in it)
+        int safe = body.f_19802_;
+        if (--cuts.in > 0 || safe > 10) {
+            return false;
+        }
+        cuts.in = Shot.CUT_EVERY;
+        if (body.m_21223_() <= Shot.CUT + 0.5F) {
+            return true; // (the petals finish nobody)
+        }
+        body.m_6469_(cuts.by instanceof ServerPlayer player ? StyleCombat.plain(player) : body.m_269291_().m_269333_(cuts.by), Shot.CUT);
+        body.f_19802_ = safe;
+        return --cuts.left <= 0;
     }
 
     static void stop(Ball ball, Vec3 at, int struck) {

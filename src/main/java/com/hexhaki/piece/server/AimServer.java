@@ -18,6 +18,7 @@ import com.hexhaki.piece.aim.Holding;
 import com.hexhaki.piece.aim.Lesson;
 import com.hexhaki.piece.aim.Marksman;
 import com.hexhaki.piece.aim.Persuasion;
+import com.hexhaki.piece.family.Longing;
 import com.hexhaki.piece.fleet.Decks;
 import com.hexhaki.piece.gun.Gun;
 import com.hexhaki.piece.gun.GunItem;
@@ -82,6 +83,8 @@ public final class AimServer {
     /** What a lesson is worth to the two of them, once a day; how many of a day they are up to. */
     static final int REGARD = 4;
     static final int LESSONS = 3;
+    /** The most guns to choose from in one talk. */
+    static final int OFFERED = 6;
     /** Danger counts for so many days in a talk. */
     static final int LATELY = 3;
     /** The player stays within so many blocks, and is not waited for longer than this (ticks). */
@@ -399,7 +402,10 @@ public final class AimServer {
 
     /** They would take one: which of the player's? {@code said}: what they have just said ("" none). */
     private static void hands(ServerPlayer player, Civilian npc, SeaTalk.Context c, String said) {
-        List<Object> guns = guns(player, null);
+        List<Object> guns = guns(player, npc.gun());
+        if (guns.size() > OFFERED) {
+            guns = new ArrayList<>(guns.subList(0, OFFERED));
+        }
         if (guns.isEmpty()) {
             silent(player);
             ends(player, npc, c, (said + " " + line(npc, player, "nogun")).strip(), Dialogue.Mood.AMUSED);
@@ -456,7 +462,28 @@ public final class AimServer {
         npc.gun(kind);
         WorkshopServer.give(player, old);
         PieceSounds.play(npc, GunSounds.COCK, 0.6F, 1.0F);
+        int seen = saved.m_128451_("Seen");
+        if ((seen >> kind.ordinal() & 1) == 0) {
+            saved.m_128405_("Seen", seen | 1 << kind.ordinal());
+            save(npc, saved);
+            marvels(player, npc, kind);
+            return;
+        }
         about(player, npc, c, line(npc, player, old.m_41619_() ? "takes" : "swaps"));
+    }
+
+    /** The first time they are given a gun like {@code kind}: they gasp, cannot believe it, and come for a hug or, for a rare one, a kiss. */
+    private static void marvels(ServerPlayer player, Civilian npc, Gun kind) {
+        boolean rare = kind.rank() >= 0;
+        SeaTalkServer.close(player, npc);
+        says(npc, player, "gasp");
+        RomanceActs.plays(player, npc, List.of(
+            new RomanceActs.Step(Gesture.GASP, () -> { }),
+            new RomanceActs.Step(rare ? Gesture.SWOON : Gesture.CHEER, () -> {
+                says(npc, player, rare ? "wonder" : "takes");
+                JewelGifts.hearts(npc, rare ? 14 : 7);
+            }),
+            new RomanceActs.Step(null, () -> RomanceActs.thanks(player, npc, rare ? Longing.Ask.KISS : Longing.Ask.HUG, () -> says(npc, player, "thanks")))));
     }
 
     /** About the gun they have. */
@@ -493,7 +520,11 @@ public final class AimServer {
                     silent(player);
                     ends(player, npc, c, line(npc, player, "nogun"), Dialogue.Mood.AMUSED);
                 } else {
-                    takes(player, npc, c, (Gun) others.get(0));
+                    if (others.size() == 1) {
+                        takes(player, npc, c, (Gun) others.get(0));
+                    } else {
+                        hands(player, npc, c, "");
+                    }
                 }
             }
             default -> {

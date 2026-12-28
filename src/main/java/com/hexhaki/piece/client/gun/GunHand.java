@@ -73,6 +73,9 @@ public final class GunHand {
             return; // not aiming: the game's own hand (GunItemRenderer)
         }
         event.setCanceled(true);
+        if (ScopeFx.through(partial)) {
+            return; // the eye is at the glass: neither the rifle nor the hands are seen
+        }
         try {
             int id = player.m_19879_();
             int anim = GunClient.anim(id);

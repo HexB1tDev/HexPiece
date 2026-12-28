@@ -167,6 +167,10 @@ Turned down: Poneglyphs and Laugh Tale ("it's not confirmed in the show how it e
     inflict effects, like fire bullets, bullets with a cloud trail, water dropplet bullets), all pistols can be given to the spouse to hold and use (with custom reactions of imense surprise), the
     rifles, one of them has a scope so can be zooped further, all rifle holding positions are still horrible so these have to be redone", "Pistol holding is also mid and not very good looking";
     "Like the cannons all of them have a chance to spawn in a crate/chest, but again they're RARE not meant to be found easily". The pack's patch gives models, palette and icons only.
+    DONE in 2.2.8 (gun/Shot, gun/ShotArt, gun/GunLoot, ui/ScopeView, client/gun/ScopeFx, AimServer.marvels). Of the new holds shown, the pistol's new AIM was crossed out ("however"): a pistol
+    aims as it always did; its carry by the cheek, the rifle's on the shoulder and the rifle's aim are new. Added the same day: "the sniper's bullet travels 3 times faster than the normal rifle
+    (increases on top of that with haki)" (GunRules.SCOPED_FASTER) and "all gun shots and blade slashes inflict our bleed effect as well" (server/Wounds: one stack for 3 seconds, common cuts up to two
+    of the five stacks; not the maces, which are blunt, nor Napoleon, who belongs to the locked Soul fruit). Tests: GunTests.named, .wounds, .lens.
 22, as it grew on 2026-12-28 (the jewelry one can wear, in since 2.2.4):
     - "omg you can equip the jewlery???", "Make sure you can give them to your spouse and she/he can wear it even with bikini, but take them off at night!, I want amazing loving reactions!!!!!!!!!!"
       (server/JewelGifts, server/RomanceActs, npc/GesturePose WEAR_*, talk/jewels.txt).

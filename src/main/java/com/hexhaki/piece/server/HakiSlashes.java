@@ -290,6 +290,7 @@ public final class HakiSlashes {
             }
             other.f_19802_ = 0;
             if (other.m_6469_(slash.source, slash.damage)) {
+                Wounds.cut(slash.owner, other, Wounds.held(slash.owner));
                 Impact.hit(slash.owner, other, StyleCombat.spec(Hit.Weight.FINISHER, slash.dir.m_82490_(1.2).m_82520_(0.0, 0.25, 0.0)));
                 PieceNetwork.around(other, new S2CSwordFx(S2CSwordFx.HIT, middle.f_82479_, middle.f_82480_, middle.f_82481_, slash.dir.f_82479_,
                     Hit.Weight.FINISHER.ordinal(), slash.dir.f_82481_, slash.color));

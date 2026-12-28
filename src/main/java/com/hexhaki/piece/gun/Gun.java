@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.gun;
 
+import com.hexhaki.piece.fleet.ChestArt;
 import com.hexhaki.piece.sword.Katana;
 
 /**
@@ -31,7 +32,30 @@ public enum Gun {
     LONGARM("longarm", "Marine Longarm",
         "The Marines' long rifle: a swept walnut stock, a satin silver barrel bound in six bands, a brass guard. Slow to load, and what it "
             + "fires goes through a wall.", true, new float[] {0.0F, -0.36F, -1.92F}, new float[] {0.0F, 1.38F, -30.72F},
-        new float[] {0.0F, 0.3F, -13.5F}, new float[] {0.0F, -2.1F, 4.4F}, new float[] {-0.85F, 2.2F, -2.6F});
+        new float[] {0.0F, 0.3F, -13.5F}, new float[] {0.0F, -2.1F, 4.4F}, new float[] {-0.85F, 2.2F, -2.6F}),
+    // the Grand Line Armory: six named guns on the two stocks above (the same places in the hand, so the same clips), each with a shot of its
+    // own and a rank that says how seldom it is found, never how hard it hits. After the others: a gun is known by its ordinal
+    REEF_RIPPER("reef_ripper", "Reef Ripper",
+        "A shipwright on Fish-Man Island carved the teeth one by one. The last came from the shark that took his thumb.",
+        false, new float[] {0.0F, -0.3F, -2.8F}, new float[] {0.0F, 2.2F, -15.1F}, null, null, null, Shot.DROPS, ChestArt.RARE),
+    CLOUDBURST("cloudburst", "Cloudburst",
+        "A spent Dial from a Skypiean storm. Hold it to your ear and you can still hear the rain.",
+        false, new float[] {0.0F, -0.3F, -2.8F}, new float[] {0.0F, 2.2F, -15.1F}, null, null, null, Shot.CLOUD, ChestArt.LEGENDARY),
+    ONIS_GRIN("onis_grin", "Oni's Grin",
+        "An iron mask from Wano with a grin wide enough to scare the tax collector.",
+        false, new float[] {0.0F, -0.3F, -2.8F}, new float[] {0.0F, 2.2F, -15.1F}, null, null, null, Shot.FIRE, ChestArt.MYTHICAL),
+    DEAD_RECKONING("dead_reckoning", "Dead Reckoning",
+        "The captain traded his last treasure map for that violet lens. He claimed it could see an island a day before the lookout did.",
+        true, new float[] {0.0F, -0.36F, -1.92F}, new float[] {0.0F, 1.38F, -30.72F},
+        new float[] {0.0F, 0.3F, -13.5F}, new float[] {0.0F, -2.1F, 4.4F}, new float[] {-0.85F, 2.2F, -2.6F}, Shot.STARS, ChestArt.MYTHICAL),
+    JUSTICE_TIDE("justice_tide", "Justice Tide",
+        "A ceremonial longarm carried by Marine escorts. Salt has worn the names off the steel, but the gull still shines.",
+        true, new float[] {0.0F, -0.36F, -1.92F}, new float[] {0.0F, 1.38F, -30.72F},
+        new float[] {0.0F, 0.3F, -13.5F}, new float[] {0.0F, -2.1F, 4.4F}, new float[] {-0.85F, 2.2F, -2.6F}, Shot.TIDE, ChestArt.RARE),
+    SAKURA_STORM("sakura_storm", "Sakura Storm",
+        "Made for the last watch of the Flower Capital. Five petals for the five nights it took to cross the sea.",
+        true, new float[] {0.0F, -0.36F, -1.92F}, new float[] {0.0F, 1.38F, -30.72F},
+        new float[] {0.0F, 0.3F, -13.5F}, new float[] {0.0F, -2.1F, 4.4F}, new float[] {-0.85F, 2.2F, -2.6F}, Shot.PETALS, ChestArt.LEGENDARY);
 
     /** The bullet's mesh: the owner's cast lead ball, every gun's. */
     public static final String BULLET = "lead_ball";
@@ -49,9 +73,16 @@ public enum Gun {
     private final float[] fore;
     private final float[] butt;
     private final float[] hammer;
+    private final Shot shot;
+    private final int rank;
 
     Gun(String key, String title, String description, boolean twoHanded, float[] trigger, float[] muzzle, float[] fore, float[] butt,
         float[] hammer) {
+        this(key, title, description, twoHanded, trigger, muzzle, fore, butt, hammer, Shot.LEAD, -1);
+    }
+
+    Gun(String key, String title, String description, boolean twoHanded, float[] trigger, float[] muzzle, float[] fore, float[] butt,
+        float[] hammer, Shot shot, int rank) {
         this.key = key;
         this.title = title;
         this.description = description;
@@ -61,6 +92,23 @@ public enum Gun {
         this.fore = fore;
         this.butt = butt;
         this.hammer = hammer;
+        this.shot = shot;
+        this.rank = rank;
+    }
+
+    /** What it fires beside the ball. */
+    public Shot shot() {
+        return this.shot;
+    }
+
+    /** How seldom it is found (fleet/ChestArt's ranks), or -1 for a gun anybody may carry. */
+    public int rank() {
+        return this.rank;
+    }
+
+    /** Whether its aim is through a glass (ui/ScopeView). */
+    public boolean scoped() {
+        return this == DEAD_RECKONING;
     }
 
     /** Held in both hands (a long gun: the left on its fore-end). */

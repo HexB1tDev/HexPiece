@@ -734,6 +734,7 @@ public final class WarlordMoves {
             PieceSounds.play(w, weight == Weight.MEDIUM ? IronSounds.PUNCH : IronSounds.HAKI, 1.1F, weight == Weight.MEDIUM ? 0.95F : 0.8F);
             return; // (the fist's own flash is told by its blow)
         }
+        Wounds.cut(w, e, w.who().blade);
         PieceNetwork.around(e, new S2CSwordFx(S2CSwordFx.HIT, at.f_82479_, at.f_82480_, at.f_82481_, dir.f_82479_, weight.ordinal(), dir.f_82481_, 0));
         PieceSounds.play(w, w.who().blade == Katana.IRON_MACE ? OwnerSounds.MACE_HIT : SwordSounds.CUT, 1.0F, w.who().size > 1.5 ? 0.8F : 0.95F);
     }

@@ -494,7 +494,8 @@ public final class BossTests {
                 boolean find = java.util.List.of("hexhaki:seastone_cuffs", "hexhaki:impact_dial", "hexhaki:vivre_card", "hexhaki:eternal_pose").contains(item);
                 Check.that(!find || !beside.get(k + 1)[0].startsWith("hexhaki:jewel_"), "a small find lies after the jewels: " + item);
                 boolean last = k == n - 4 || k == n - 5 && beside.get(n - 4)[0].equals("hexhaki:golden_den_den_mushi");
-                Check.that((snail || ancient || find || item.startsWith("hexhaki:jewel_")) == (k < n - 3) && (!snail || k == n - 4) && (!ancient || last) && !item.startsWith("hexhaki:katana_"),
+                boolean gun = item.startsWith("hexhaki:gun_"); // (gun/GunLoot: a named one, seldom)
+                Check.that((snail || ancient || find || gun || item.startsWith("hexhaki:jewel_")) == (k < n - 3) && (!snail || k == n - 4) && (!ancient || last) && !item.startsWith("hexhaki:katana_"),
                     "jewels between them, seldom an ancient cannon and a golden snail after, then two dishes: " + item);
             }
             for (com.hexhaki.piece.sword.Katana blade : com.hexhaki.piece.sword.Katana.values()) {
