@@ -1245,7 +1245,8 @@ F net/minecraft/world/item/UseAnim TOOT_HORN Lnet/minecraft/world/item/UseAnim; 
 
 # --- 2.2.1: the sea's small finds (find/VivreCardItem, find/EternalPoseItem, client/find/FindModels) -----------------------------------------
 M net/minecraft/world/InteractionResultHolder m_19098_ (Ljava/lang/Object;)Lnet/minecraft/world/InteractionResultHolder;   # [srg] pass(value): joined.tsrg bdy "c (Ljava/lang/Object;)Lbdy; m_19098_"; intermediary method_22430 (yarn pass)
-M net/minecraft/client/renderer/item/ItemProperties m_174570_ (Lnet/minecraft/world/item/Item;Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/client/renderer/item/ClampedItemPropertyFunction;)V   # [srg] register: joined.tsrg fuc "a (Lcfu;Lacq;Lfua;)V m_174570_"; intermediary method_27879 (yarn register)
+C net/minecraft/client/renderer/item/ItemPropertyFunction   # [srg] fud C_4467_, what fua (ClampedItemPropertyFunction) extends: both have call m_141951_ in joined.tsrg
+M net/minecraft/client/renderer/item/ItemProperties register (Lnet/minecraft/world/item/Item;Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/client/renderer/item/ItemPropertyFunction;)V   # [forge] public static, added by Forge's patch of ItemProperties (patches/minecraft/net/minecraft/client/renderer/item/ItemProperties.java.patch, 1.20.1); the game's own m_174570_ is private
 
 # --- 2.2.6: the ten named treasures (jewel/TroveItem, server/TroveServer, client/jewel/JewelLayer) -----------------------------------------
 C net/minecraft/world/item/ElytraItem   # [srg] ElytraItem: client mappings "net.minecraft.world.item.ElytraItem -> cet:"

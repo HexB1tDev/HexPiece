@@ -3,6 +3,8 @@ package net.minecraft.client.renderer.item;
 
 /** 1.3.25: the item model properties' table. */
 public class ItemProperties {
-    /** register(item, id, function) */ public static void m_174570_(net.minecraft.world.item.Item item, net.minecraft.resources.ResourceLocation id,
-                                                                  ClampedItemPropertyFunction function) { throw new UnsupportedOperationException(); }
+    /** Forge's own, public (the game's m_174570_, for a ClampedItemPropertyFunction, is private) */
+    public static void register(net.minecraft.world.item.Item item, net.minecraft.resources.ResourceLocation id, ItemPropertyFunction function) {
+        throw new UnsupportedOperationException();
+    }
 }

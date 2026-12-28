@@ -3,7 +3,10 @@ package net.minecraft.client.renderer.item;
 
 /** 1.3.25: an item model's property, clamped to 0..1 (its unclampedCall is what a lambda is). */
 @FunctionalInterface
-public interface ClampedItemPropertyFunction {
+public interface ClampedItemPropertyFunction extends ItemPropertyFunction {
+    /** call */ @Override default float m_141951_(net.minecraft.world.item.ItemStack stack, net.minecraft.client.multiplayer.ClientLevel level,
+                                                   net.minecraft.world.entity.LivingEntity entity, int seed) { throw new UnsupportedOperationException(); }
+
     /** unclampedCall */ float m_142187_(net.minecraft.world.item.ItemStack stack, net.minecraft.client.multiplayer.ClientLevel level,
                                          net.minecraft.world.entity.LivingEntity entity, int seed);
 }

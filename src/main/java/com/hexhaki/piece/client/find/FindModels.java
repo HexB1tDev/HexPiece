@@ -16,11 +16,13 @@ import com.hexhaki.piece.find.FindRules;
 import com.hexhaki.piece.find.ImpactDialItem;
 import com.hexhaki.piece.find.VivreCardItem;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.item.ClampedItemPropertyFunction;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
@@ -36,12 +38,17 @@ public final class FindModels {
     /** With the renderers: the items are registered by then, and this event comes on the game's own thread, which the game's table of them needs. */
     @SubscribeEvent
     public static void setup(EntityRenderersEvent.RegisterRenderers event) {
-        ItemProperties.m_174570_(PieceItems.IMPACT_DIAL.get(), id("full"), (stack, level, holder, seed) -> ImpactDialItem.full(stack) ? 1.0F : 0.0F);
-        ItemProperties.m_174570_(PieceItems.VIVRE_CARD.get(), id("made"), (stack, level, holder, seed) -> VivreCardItem.maker(stack) != null ? 1.0F : 0.0F);
-        ItemProperties.m_174570_(PieceItems.VIVRE_CARD.get(), id("burns"),
+        show(PieceItems.IMPACT_DIAL.get(), id("full"), (stack, level, holder, seed) -> ImpactDialItem.full(stack) ? 1.0F : 0.0F);
+        show(PieceItems.VIVRE_CARD.get(), id("made"), (stack, level, holder, seed) -> VivreCardItem.maker(stack) != null ? 1.0F : 0.0F);
+        show(PieceItems.VIVRE_CARD.get(), id("burns"),
             (stack, level, holder, seed) -> stack.m_41783_() != null && stack.m_41783_().m_128471_(VivreCardItem.BURNS) ? 1.0F : 0.0F);
-        ItemProperties.m_174570_(PieceItems.VIVRE_CARD.get(), id("way"), (stack, level, holder, seed) -> way(stack, level, holder, VivreCardItem.X, VivreCardItem.Z, VivreCardItem.LOST));
-        ItemProperties.m_174570_(PieceItems.ETERNAL_POSE.get(), id("way"), (stack, level, holder, seed) -> way(stack, level, holder, EternalPoseItem.X, EternalPoseItem.Z, null));
+        show(PieceItems.VIVRE_CARD.get(), id("way"), (stack, level, holder, seed) -> way(stack, level, holder, VivreCardItem.X, VivreCardItem.Z, VivreCardItem.LOST));
+        show(PieceItems.ETERNAL_POSE.get(), id("way"), (stack, level, holder, seed) -> way(stack, level, holder, EternalPoseItem.X, EternalPoseItem.Z, null));
+    }
+
+    /** Through Forge's own public {@code register}: the game's method of that name for this kind of function is private to its table. */
+    private static void show(Item item, ResourceLocation id, ClampedItemPropertyFunction picture) {
+        ItemProperties.register(item, id, picture);
     }
 
     private static ResourceLocation id(String name) {

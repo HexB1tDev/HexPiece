@@ -4,6 +4,9 @@ All 25 katanas are forged anew, eight new blades join them, and every blade has 
 
 ![The blades of the Crownforge by rank](https://raw.githubusercontent.com/HexB1tDev/HexPiece/main/docs/images/blades-2.3.0.png)
 
+## The game starts again
+Versions 2.2.1 to 2.2.9 stopped the game while it was loading. HexPiece now registers the pictures of the Impact Dial, the Vivre Card and the Eternal Pose the way Forge provides for, and loading goes on.
+
 ## New steel
 - Every katana has a new blade, guard, sheath and icon.
 - Eight new blades, set with stones: the katanas **Crown of Dawn**, **Cinder Dragon**, **Jade Shogun** and **Thousand Wishes**, and the sabers **Sovereign's Cut**, **Scarlet Corsair**, **Leviathan** and **Heaven's Compass**.
