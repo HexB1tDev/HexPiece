@@ -86,6 +86,7 @@ def strings():
     f = saber()
     # a fencer turns less and lets the wrist carry the blade further round behind
     r, t, w = (-34.0, 34.0, 14.0) if f else (-44.0, 42.0, 0.0)
+    near = 5.0 if f else 0.0    # its chest stands squarer to the foe: the arm stops short of it
     aim, back, wide = winding(br.AIM), br.BACK, br.WIDE
     kesa = arc("sword_kesa", [
         K(0, 60, 80, 30, -6, free=aim), K(3, 126, 200 + w, 44, r, -4, free=aim), K(4, 116, 160, 44, r + 8, -3, free=aim),
@@ -94,13 +95,13 @@ def strings():
         "The kesa cut: from high behind the right shoulder down across to behind the left hip, the arm thrown out all the way.", ((5, 6),))
     gyaku = arc("sword_gyaku_kesa", [
         K(0, -63, -124, 34, t + 1, 5, free=back), K(3, -60, -150, -42, t + 4, -3, free=leftward(), rise=8.0), K(4, -54, -128, -42, t - 4, -2, free=leftward(), rise=4.0),
-        K(5, 6, -6, -42, 6, 2, free=wide, rise=-34.0), K(6, 76, 96, -40, r + 12, 4, free=back), K(7, 104, 146, -38, r + 2, 5, free=back),
-        K(9.5, 108, 154, -38, r, 5, free=back)], [(0, br.LEFT), (3, br.RIGHT)], 14,
+        K(5, 6, -6, -42, 6, 2, free=wide, rise=-34.0), K(6, 76, 96, -38, r + 12, 4, free=back), K(7, 104, 146, -31, r + 2, 5, free=back),
+        K(9.5, 108, 154, -29, r, 5, free=back)], [(0, br.LEFT), (3, br.RIGHT)], 14,
         "The reverse kesa: from high behind the left shoulder down across to behind the right hip.", ((5, 6),), begin=kesa.held(9), first=(0.0, 0.5))
     yoko = arc("sword_yoko", [
-        K(0, 108, 154, -38, r, 5, free=back), K(3, 130, 202 + w, 10, r, 0, free=aim), K(4, 120, 158, 10, r + 8, 1, free=aim),
-        K(5, 44, 32, 7, -4, 3, free=wide), K(6, -34, -76, 3, t - 12, 4, free=back), K(7, -61, -120, 0, t, 4, free=back),
-        K(9, -64, -128, 0, t + 1, 4, free=back, rise=5.0)], [(0, br.RIGHT), (3, br.LEFT)], 13,
+        K(0, 108, 154, -29, r, 5, free=back), K(3, 130, 202 + w, 10, r, 0, free=aim), K(4, 120, 158, 10, r + 8, 1, free=aim),
+        K(5, 44, 32, 7, -4, 3, free=wide), K(6, -34, -76, 3, t - 12, 4, free=back), K(7, -61 + near, -120, 0, t, 4, free=back),
+        K(9, -64 + near, -128, 0, t + 1, 4, free=back, rise=5.0)], [(0, br.RIGHT), (3, br.LEFT)], 13,
         "The horizontal cut: from behind the right side flat round to behind the left, the hips unwound through it.", ((5, 6),),
         begin=gyaku.held(9), first=(0.0, 0.5))
     gyaku_yoko = arc("sword_gyaku_yoko", [
@@ -213,7 +214,7 @@ def draws():
 
 
 # --- the right click: the katana's iai, the quick draw both share --------------------------------------------------------------------
-IAI_COIL = (H(1.6, 7.4, 5.4), D(-0.85, -0.35, 0.4), D(0.4, 0, 0.9))
+IAI_COIL = (H(1.6, 7.4, 5.7), D(-0.85, -0.35, 0.4), D(0.4, 0, 0.9))
 
 
 def quick():
@@ -287,7 +288,7 @@ def flurry():
     sa.MOVES[loop.name].loop = FLURRY_IN
     arc("sword_flurry_end", [
         K(0, 112, 168, 40, r, -3, free=HIP), K(2, 126, 206, 18, -36, 0, free=HIP), K(3, 46, 40, 12, -4, 3, free=br.WIDE),
-        K(4, -34, -80, 6, 24, 5, free=br.BACK), K(5, -60, -120, 2, 34, 5, free=br.BACK), K(8, -64, -126, 2, 35, 5, free=br.BACK)],
+        K(4, -34, -80, 6, 24, 5, free=br.BACK), K(5, -55, -118, 2, 34, 5, free=br.BACK), K(8, -58, -124, 2, 35, 5, free=br.BACK)],
         br.LEFT, 13, "The flurry's last cut, thrown out wide all the way across.", ((3, 4),), begin=loop.held(FLURRY_IN), first=(0.0, 0.5))
 
 

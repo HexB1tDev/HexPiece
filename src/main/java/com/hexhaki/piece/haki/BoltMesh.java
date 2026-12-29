@@ -436,6 +436,7 @@ public final class BoltMesh {
                     // every will's glow thick and wide (the Conqueror's red, the Will of Control's fade): wide
                     // 4.4.9: every will's (the Strength's pink, the King's yellow) as thick as the red's
                     halo[i] = HakiColour.fades(color) || HakiColour.thick(color) ? body * 4.2 + 0.2 * tip[i] : body * 2.3 + 0.12 * tip[i];
+                    halo[i] = bolt.halo == 1.0 ? halo[i] : Math.max(ink[i], halo[i] * bolt.halo);
                     inkLift[i] = -push(1.0, dist[i]);
                 }
                 // 3.6.0: the Haki colour's own glow (Green, Cyan and Black: cyan round a green rim)

@@ -822,12 +822,8 @@ public final class SwordServer {
         int tick = (int) (now - state.flurryStart);
         int slashing = tick - SwordRules.FLURRY_IN;
         if (slashing > 0) {
-            int k = (slashing - 1) / SwordRules.FLURRY_STEP;
             if ((slashing - 1) % SwordRules.FLURRY_STEP == 0) {
-                state.flurryStruck.clear();
-                if (k % 4 == 0) {
-                    ConquerorAura.mixed(player, ahead(player, 1.4), 1.3, 2, -1.0);
-                }
+                state.flurryStruck.clear(); // (its lightning runs on the blade itself: client/sword/HakiDraw.held)
             }
             sweep(player, SwordAnims.name(SwordAnims.FLURRY, state.katana), (int) SwordAnims.frame(SwordAnims.FLURRY, tick), extend, state.flurryStruck,
                 SwordRules.FLURRY_DAMAGE * scale, Hit.Weight.LIGHT, 0.03, 0.0, 0, other -> FruitUtil.foe(player, other), StyleCombat.style(player));

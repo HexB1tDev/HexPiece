@@ -119,6 +119,9 @@ public final class HakiDraw {
             // (4.8.8: the iai held with the blade out gathers as the charge does; from the saya, its mouth crackles: sliding)
             strength = Math.max(strength, 0.25 + 1.25 * Math.min(1.0, ticks / SwordRules.CHARGE_MAX));
         }
+        if (anim == SwordAnims.FLURRY || anim == SwordAnims.FLURRY_END && ticks < 6) {
+            strength = Math.max(strength, 0.9); // the cuts of the flurry throw nothing into the air: it all runs on the steel
+        }
         if (anim == SwordAnims.RELEASE && ticks < 5) {
             strength = Math.max(strength, 1.6);
         }

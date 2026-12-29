@@ -1,43 +1,26 @@
-# HexPiece 2.3.6
+# HexPiece 2.3.6 Experimental: A Firm Hand
 
-Clashes. When two blows meet, both stop dead, an impact frame flashes on screen and both fighters are knocked apart. Nothing here
-has been tested in game yet. The build's checks pass, and the impact frame, the lightning burst and the recoils were rendered and
-checked.
+The hand closes on the handle and stays closed, in both views. Three vaults stand in the world, and their doors take only their own relics.
 
-## When blows clash
-- **Every move can clash.** Every fighting-style blow (Black Leg, Six Powers, Fishman Karate, Iron Fist) and every sword cut (the
-  combo cuts, the charged cut, the quick draw), a player's or a pirate's or marine's, meets an opposing blow when both strike at
-  about the same moment (within 3 ticks of each other), within reach, facing each other. A blow landing while the other fighter is
-  still winding up is a normal hit, so fights aren't all clashes.
-- **Both stop dead.** Neither blow lands. Both fighters are held still for a few ticks (the hit-stop), then thrown apart. The weaker
-  blow's fighter is thrown further, and a blow twice as hard or more sends the other flying. A hard clash shakes the ground.
-- **Knocked back.** Each style has its own recoil: the fist bounces back to guard the face and the free arm swings out for balance,
-  the body leans away and steps back, then the stance comes back. Black Leg's kicking leg is thrown back down (the hands stay behind
-  the back); Six Powers keeps its left hand behind its back. The sword is knocked up over the shoulder, then comes back down to
-  guard (in first person too). Neither fighter can attack again until the stagger has passed (about 0.6 s, longer if overwhelmed).
-- **Swords need Haki.** A bare fist or kick can only meet a blade with some form of Armament Haki on. Without it the blade comes
-  through: the bare blow is lost and the cut lands. Two blades always clash.
-- **Sound.** Your own clash sounds from HexGhoul (Clashes.zip), with steel ringing when a blade is in it.
+## Swords
+- **No sword turns about in the hand any more.** The arm swings, the wrist cocks, and the blade goes where they take it. This holds for every cut, the draw, the sheathing, the charge and the flurry of katanas and sabers.
+- **The stance is calm.** The blade rests in the hand while its wielder breathes, without any spinning or tossing.
+- **The first person was made anew for every sword.** The blade stands in view with its flat to the eye, the arm always comes from the shoulder, and every cut goes broad across the screen.
+- **The saber's flurry** is a run of wide crossing cuts, seen from both views.
+- **Ryou's lightning runs along the steel**, round the curve of a saber too, and no longer beside the blade.
 
-## The impact frame
-Everyone near a clash sees it on screen, under the HUD (the hotbar and bars stay readable):
-1. **The negative**: the whole view inverted and its contrast pushed, ink focus lines rushing in on the point the blows met, a
-   black star burst on it.
-2. **The black frame**: the view gone black, white rays torn out of the point.
-3. **The release**: the view back, a white flash fading off it, the last lines fading.
+## Three vaults
+- **There is one vault of each kind in a world, three in all**: the Vault of the Sun in the East Blue, the Vault of the Dragon in the Grand Line and the Vault of the Deep in the New World.
+- In a world with more of them, one of each stays, first of all one that has been begun on. The others leave the land, and the ground closes over them.
+- **A door takes only the relic held up to it, and only one it asks for.** It says so when a relic is not its own.
+- **A relic points the way.** Used in the hand, it names the direction, the sea and the distance of the vault that asks for it.
 
-It lasts 2 ticks for an ordinary clash and up to 4 for the hardest, then fades over 2 more. The lines are redrawn every half tick,
-so they flicker like hand-drawn frames.
+## Named edges
+Every legendary and mythical blade now does something no other does, read from its name. The right click that lands sets it free: a katana's iai, the last cut of a saber's flurry, a charged cut, a flying slash, the Kanabo's Thunder Bagua.
+- A black sun, a red moon, falling stars, a sea king of water, jaws of fire: **nineteen of them**, each on its blade's tooltip and on the log's Abilities page.
+- **None of them does damage.** They rest for 6 seconds, and whoever was caught in one is safe from every other for 10 seconds. A player can always walk, and bosses are neither held nor moved.
 
-## Ryou meets Ryou
-When both fighters have Ryou on, both lightning colours tear out of the clash in a sphere, like the Conqueror's release but much
-smaller: 3D inked bolts in each fighter's colour, by turns, up into the air and along the ground. The black frame's rays come in
-both colours too.
+## Crowds
+- **Towns, harbours and crews take far less of every frame.** Past 20 blocks the finest shaping of figures and clothes eases off, and past 30 blocks people are drawn plainly. Players, and everyone seen through a spyglass or a sight, are always drawn in full.
 
-## Where the blows meet
-The flash, the shock rings and the sparks appear where the blows actually meet: halfway between the fighters, or where the shorter
-reach ends (a fist meeting a longer blade meets it at the fist). Steel throws orange sparks; bare blows a burst of light, and dust
-off the ground when it shakes.
-
-## Network
-The network protocol is now 5 (2.3.5 and older are refused at login, so both sides must update).
+HexPiece 2.3.6 is needed on the server and on every player's side.

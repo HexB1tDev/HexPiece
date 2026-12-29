@@ -91,6 +91,42 @@ public class BladeShots extends MoveScene {
         return saya.copy().move(r[1], r[2], 0).turnDeg(2, r[0]);
     }
 
+    /** With Ryou up: what crackles on the blade in the hand (client/sword/HakiDraw.held), in the environment's HAKI, a colour (hex). */
+    static final String HAKI = System.getenv("HAKI");
+    static final double HAKI_STRENGTH = System.getenv("HAKI_STRENGTH") == null ? 0.345 : Double.parseDouble(System.getenv("HAKI_STRENGTH"));
+
+    private void crackle(People.Frame f, Katana katana, double time) {
+        double px = px(katana);
+        double[] at = f.at(0, 0, 0);
+        double[][] by = {People.sub(f.at(1, 0, 0), at), People.sub(f.at(0, 1, 0), at), People.sub(f.at(0, 0, 1), at)};
+        double[] off = People.sub(this.eye, at);
+        double[] eye = new double[3];
+        for (int i = 0; i < 3; i++) {
+            eye[i] = People.dot(off, by[i]) / People.dot(by[i], by[i]) * px;
+        }
+        long window = (long) Math.floor(time / com.hexhaki.piece.haki.DrawCrackle.WINDOW);
+        for (long w = Math.max(0, window - 2); w <= window; w++) {
+            for (com.hexhaki.piece.haki.Bolt straight : com.hexhaki.piece.haki.DrawCrackle.held(77L, w, 0.0, 20.5 * px, HAKI_STRENGTH, Integer.parseInt(HAKI, 16))) {
+                com.hexhaki.piece.haki.Bolt bolt = com.hexhaki.piece.haki.DrawCrackle.laid(straight, katana.bow() * px);
+                double age = time - w * com.hexhaki.piece.haki.DrawCrackle.WINDOW - bolt.delay;
+                if (age < 0.0 || age > bolt.duration) {
+                    continue;
+                }
+                com.hexhaki.piece.haki.BoltMesh.build(bolt, com.hexhaki.piece.haki.BoltMesh.Frame.at(-eye[0], -eye[1], -eye[2]), age, 2.0 * Math.tan(Math.toRadians(35.0)) / 1080.0, 1.0,
+                    (glow, xyz, argb) -> {
+                        double[] out = new double[12];
+                        for (int k = 0; k < 12; k += 3) {
+                            double[] p = f.at((xyz[k] + eye[0]) / px, (xyz[k + 1] + eye[1]) / px, (xyz[k + 2] + eye[2]) / px);
+                            for (int j = 0; j < 3; j++) {
+                                out[k + j] = p[j] - this.eye[j];
+                            }
+                        }
+                        this.sink.quad(out, glow ? ReleaseShots.light(argb) : argb);
+                    });
+            }
+        }
+    }
+
     /** A blade or its saya; {@code shine} above 0: bared, its light and its glint with it, as client/sword/KatanaRenderer draws them. */
     void blade(People.Canvas to, People.Frame f, Katana katana, boolean saya, double shine, double coat, double time) {
         KatanaMesh mesh = mesh(katana.key() + (saya ? "_sheath" : ""));
@@ -118,6 +154,9 @@ public class BladeShots extends MoveScene {
         }
         if (saya || shine <= 0.0) {
             return;
+        }
+        if (HAKI != null) {
+            this.crackle(f, katana, time);
         }
         int gleam = BladeGlint.gleaming(katana, time);
         double[] zero = f.at(0, 0, 0);
@@ -249,6 +288,11 @@ public class BladeShots extends MoveScene {
                 this.add(guard, -40.0);
                 t = this.add(com.hexhaki.piece.sword.SwordAnims.FLURRY, 6.0) + 28.0;
                 t = this.add(com.hexhaki.piece.sword.SwordAnims.FLURRY_END, t) + 13.0;
+            }
+            case "CLASH", "RELEASE" -> {
+                this.add(guard, -40.0);
+                int one = of.equals("CLASH") ? com.hexhaki.piece.sword.SwordAnims.CLASH : com.hexhaki.piece.sword.SwordAnims.RELEASE;
+                t = this.add(one, 6.0) + com.hexhaki.piece.sword.SwordAnims.duration(one, this.katana);
             }
             case "IAI" -> {
                 t = this.add(com.hexhaki.piece.sword.SwordAnims.IAI, 0.0) + 26.0;

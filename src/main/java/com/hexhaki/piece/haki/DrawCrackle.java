@@ -30,6 +30,8 @@ public final class DrawCrackle {
     public static final int WINDOW = 2;
     public static final int LIFE = 4;
     static final long SALT = 0x4452_4157L;
+    /** The glow of an arc that runs along the steel (Bolt.halo): close about it, no cloud beside the blade. */
+    static final double HUGS = 0.34;
 
     private DrawCrackle() {
     }
@@ -109,6 +111,7 @@ public final class DrawCrackle {
             stroke(out, a, mid, c, 0.0085F * (float) size, color, BoltMesh.mix(color, 0xFFFFFFFF, 0.62), (float) (random.nextDouble() * 1.2), 2 + random.nextInt(LIFE - 1), random.nextLong());
         }
         BoltPainter.point(out);
+        out.replaceAll(b -> new Bolt(b.points, b.widths, b.color, b.kind, b.delay, b.duration, b.crawl, b.seed, b.dance, HUGS));
         return out;
     }
 
@@ -124,7 +127,7 @@ public final class DrawCrackle {
             points[i * 3] = radius - r * Math.cos(a);
             points[i * 3 + 1] = r * Math.sin(a);
         }
-        return new Bolt(points, bolt.widths, bolt.color, bolt.kind, bolt.delay, bolt.duration, bolt.crawl, bolt.seed, bolt.dance);
+        return new Bolt(points, bolt.widths, bolt.color, bolt.kind, bolt.delay, bolt.duration, bolt.crawl, bolt.seed, bolt.dance, bolt.halo);
     }
 
     /** One two-piece bolt (A, the bend, B) as the original's three strokes, the second piece struck as the first lands. */

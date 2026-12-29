@@ -787,7 +787,7 @@ public final class VaultServer {
             return;
         }
         // only a relic that is held up to it: what lies in the pack stays there, and one the door does not ask for changes nothing
-        for (InteractionHand hand : InteractionHand.values()) {
+        for (InteractionHand hand : new InteractionHand[] {InteractionHand.MAIN_HAND, InteractionHand.OFF_HAND}) {
             ItemStack stack = p.m_21120_(hand);
             if (!(stack.m_41720_() instanceof RelicItem relic)) {
                 continue;

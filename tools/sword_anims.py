@@ -951,9 +951,9 @@ def write_arc(move):
         before.append({"tick": start + 2, "easing": "outsine", "leftItem": {c: 0.0 for c in ("x", "y", "z", "pitch", "yaw", "roll")}})
         arc.begin = broad.standing(first)
     ends = (rig.SWORD[0], rig.SWORD[1])
-    data, notes = broad.solve(arc, first, None if move.loop is not None else guard, ends)
+    data, notes = broad.solve(arc, first, None if move.loop is not None else guard, ends, tip_point(move.profile))
     if move.loop is not None:
-        data, notes = broad.solve(arc, first, anim.Anim(data).pose(move.loop), ends)
+        data, notes = broad.solve(arc, first, anim.Anim(data).pose(move.loop), ends, tip_point(move.profile))
         broad.close(data, move.loop)
     for m in data["emote"]["moves"]:
         m["tick"] += start
@@ -1021,7 +1021,7 @@ def solve_and_write(move):
                 guard = anim.Anim(json.load(handle)).pose(0)
         in_saya = [t for t in range(move.duration + 1) if not move.drawn_at(t) or sliding(move, t)]
         design = {int(beat.tick): beat.blade for beat in move.beats if beat.tick == int(beat.tick) and _designed(beat)}
-        data = broad.closed(data, in_saya, guard, {t: v for t, v in design.items() if t not in in_saya})
+        data = broad.closed(data, in_saya, guard, {t: v for t, v in design.items() if t not in in_saya}, tip_point(move.profile) if move.ground else None)
     with open(os.path.join(OUT, move.name + ".json"), "w", encoding="utf-8") as handle:
         json.dump(data, handle, indent=1)
         handle.write("\n")
@@ -1497,11 +1497,10 @@ def clearance(move):
     # Yoru held where it hangs on the back (taken from its ropes, or put back): it hangs to the floor there by design (sword/BackCarry)
     on_back = [beat.tick for beat in move.beats if getattr(beat, "back_lift", None) is not None]
     # the katana's and the saber's: the blade carries on the arm's own line and is laid by the wrist, which a player's arm does not show,
-    # so the handle may lie along the forearm and a cut's wrist goes as far round as the blade does; what does show stays strict
+    # so the handle may lie along the forearm and the wrist cocks as far as the closed hand lets it (tools/broad.py); what does show stays strict
     light = prof in (KATANA, SABER)
     broad_cut = light and getattr(move, "arc", None) is not None
-    wrists = {"wrist tipped": 30.0, "hand turned": 360.0, "wrist bent": 360.0} if broad_cut else \
-        dict.fromkeys(("wrist tipped", "hand turned", "wrist bent"), 20.0) if light else {}
+    wrists = dict.fromkeys(("wrist tipped", "hand turned", "wrist bent"), 360.0) if light else {}
     t = 0.0
     # 3.9.3: a mace's own cut is written MACE_SLOW times longer: read at the same moments of its swing (t is the move's own time)
     slow = MACE_SLOW if slowed(move.name) else 1
@@ -1521,7 +1520,7 @@ def clearance(move):
                 if light and what in wrists and not move.drawn_at(t):
                     continue
                 # an arm thrown right across the chest lies against it
-                if by > (1.1 if broad_cut and side == "right" else 0.4) if what == "arm through the body" else by > wrists.get(what, 8.0):
+                if by > (1.1 if light and side == "right" else 0.4) if what == "arm through the body" else by > wrists.get(what, 8.0):
                     problems.append((t, f"{side} {what} ({by:.1f})"))
         yl = yoru_layer(move, q, t) if prof is YORU else None
         if (move.drawn_at(t) and not sliding(move, t)) or yl is not None:

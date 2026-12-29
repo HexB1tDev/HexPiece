@@ -233,7 +233,7 @@ public final class FindsView {
             case GREAT -> f.kin.equals("mountain") ? "What looks like a hill from here may look back." : "Great enough to be seen from a ship.";
             case SHORE -> "It stands within sight of the sea.";
             case SMALL -> "Small, and easily walked past. Follow the island inland.";
-            case VAULT -> "Not every island has one. A door without a handle, and three hollows in it.";
+            case VAULT -> "One of three in the whole world. A door without a handle, and three hollows in it.";
             case HAMLET -> "Roofs without smoke over them. Somebody lived there once.";
         };
     }

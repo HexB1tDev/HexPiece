@@ -39,11 +39,14 @@ the shape of a cross.
 
 ## Vaults
 
- On some of the larger islands stands a door without a handle: the Vault of the Sun, of the Dragon or of the Deep. It asks for three
-of the six relics of the old world, and none of them ever lies on its own island.
+ Three doors without a handle stand in the world, one of each and no more: the Vault of the Sun in the East Blue, the Vault of the Dragon in the
+Grand Line and the Vault of the Deep in the New World. Each asks for three of the six relics of the old world, and none of them ever lies on
+its own island.
 
 - **Reading the door.** Touch it to read its three riddles, each about the kind of place where its relic was left. Once you have found such a
-  place with the relic on its stone, the door names it, and **Lead me** shows the way there. Touch the door with a relic on you to set it in.
+  place with the relic on its stone, the door names it, and **Lead me** shows the way there. Touch the door with a relic in your hand to set it in.
+  It takes the ones it asks for and no other.
+- **Finding the door.** Hold a relic up (`Right mouse`): it draws toward the vault that asks for it, and names the way, the sea and the distance.
 - **Relics.** Ancient places may hold one on a stone of its own: the Sun's Eye, the Dragon's Fang, the Lion's Heart, the King's Signet, the Tide
   Pearl and the Phoenix Feather. Every player takes their own from it, and finds another there three hours later.
 - **Three trials.** Behind the door a round shaft goes down past three great eyes of stone. Beside each is a chamber with one of five trials:
