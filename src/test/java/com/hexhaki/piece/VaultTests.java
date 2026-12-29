@@ -16,6 +16,7 @@ import com.hexhaki.piece.ruin.Find;
 import com.hexhaki.piece.ruin.Joints;
 import com.hexhaki.piece.ruin.Mesh;
 import com.hexhaki.piece.ruin.OldWorld;
+import com.hexhaki.piece.ruin.VaultIsles;
 import com.hexhaki.piece.ruin.VaultPlan;
 import com.hexhaki.piece.ruin.VaultPlan.Trial;
 import com.hexhaki.piece.vault.Colossus;
@@ -30,6 +31,8 @@ import com.hexhaki.piece.vault.Trials;
 import com.hexhaki.piece.vault.VaultSounds;
 import com.hexhaki.piece.vault.VaultState;
 import com.hexhaki.piece.world.IslandField;
+import com.hexhaki.piece.world.Seas;
+import com.hexhaki.piece.world.Strongholds;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -67,6 +70,7 @@ public final class VaultTests {
         state();
         renewed();
         placed();
+        handed();
         scene();
         moves();
         nooks();
@@ -837,60 +841,89 @@ public final class VaultTests {
         Check.that(r.text().equals(new VaultState(5L).text()), "sealed again, it is as it was");
     }
 
-    /** Vaults come on some of the large islands, old ones too, and what opens them never lies on their own. */
+    /** Three vaults to a world, one of each, each in a sea of its own; what opens them never lies on their own island, and not far off. */
     private static void placed() {
-        int islands = 0;
-        int vaults = 0;
-        int relics = 0;
-        Set<Find> kinds = EnumSet.noneOf(Find.class);
+        for (long seed = 1; seed <= 24; seed++) {
+            Map<Find, Long> of = VaultIsles.of(seed);
+            Check.that(of.keySet().equals(EnumSet.copyOf(VaultIsles.KINDS)) && new java.util.HashSet<>(of.values()).size() == 3, "one of each, each on its own island: " + of);
+            for (Find f : VaultIsles.KINDS) {
+                long at = of.get(f);
+                double[] is = IslandField.held((int) (at >> 32), (int) at, seed);
+                Check.that(is[2] >= 200.0 && Seas.at(is[0], is[1]).ordinal() == VaultIsles.KINDS.indexOf(f), f + " has a large island in its own sea");
+                Check.that(!Strongholds.held(at >> 32, (int) at, seed) && VaultIsles.on(at >> 32, (int) at, seed) == f, "and no stronghold beside it");
+            }
+            // an island without ground is passed over, a vault that stands stays where it is
+            long sun = of.get(Find.VAULT_SUN);
+            VaultIsles.settle(seed, Map.of(), Set.of(sun));
+            Check.that(VaultIsles.of(seed).get(Find.VAULT_SUN) != sun && VaultIsles.of(seed).size() == 3, "the next island has it");
+            long elsewhere = com.hexhaki.piece.world.Islands.of(3, -2);
+            VaultIsles.settle(seed, Map.of(Find.VAULT_DEEP, elsewhere), Set.of(sun));
+            Check.that(VaultIsles.of(seed).get(Find.VAULT_DEEP) == elsewhere && VaultIsles.of(seed).get(Find.VAULT_SUN) != elsewhere, "one that stands is the one there is");
+            VaultIsles.settle(seed, Map.of(), Set.of());
+            Check.that(VaultIsles.of(seed).equals(of), "the same world twice");
+        }
         long seed = 21L;
         OldWorld.Land land = (x, z) -> 72;
         Map<List<Integer>, List<OldWorld.Site>> sea = new java.util.concurrent.ConcurrentHashMap<>();
-        java.util.stream.IntStream.range(0, 13 * 13).parallel().forEach(k -> {
-            int i = k / 13 - 6;
-            int j = k % 13 - 6;
+        java.util.stream.IntStream.range(0, 21 * 21).parallel().forEach(k -> {
+            int i = k / 21 - 10;
+            int j = k % 21 - 10;
             double[] h = IslandField.held(i, j, seed);
             if (h != null) {
                 sea.put(List.of(i, j), OldWorld.plan(new double[] {h[0], h[1], h[2], h[3], h[4], h[5], i, j}, seed, land));
             }
         });
-        for (int i = -4; i <= 4; i++) {
-            for (int j = -4; j <= 4; j++) {
-                List<OldWorld.Site> all = sea.get(List.of(i, j));
-                if (all == null) {
+        int relics = 0;
+        List<Find> kinds = new ArrayList<>();
+        for (Map.Entry<List<Integer>, List<OldWorld.Site>> one : sea.entrySet()) {
+            int i = one.getKey().get(0);
+            int j = one.getKey().get(1);
+            List<OldWorld.Site> all = one.getValue();
+            double[] h = IslandField.held(i, j, seed);
+            double[] is = {h[0], h[1], h[2], h[3], h[4], h[5], i, j};
+            Map<OldWorld.Site, Relic> on = Relic.on(all);
+            relics += on.size();
+            Check.that(on.size() <= Relic.HELD && EnumSet.copyOf(on.isEmpty() ? EnumSet.allOf(Relic.class) : on.values()).size() == (on.isEmpty() ? 6 : on.size()), "an island holds two at most, no two alike");
+            for (OldWorld.Site s : all) {
+                if (!s.find.vault()) {
                     continue;
                 }
-                double[] h = IslandField.held(i, j, seed);
-                double[] is = {h[0], h[1], h[2], h[3], h[4], h[5], i, j};
-                islands++;
-                Map<OldWorld.Site, Relic> on = Relic.on(all);
-                relics += on.size();
-                Check.that(on.size() <= Relic.HELD && EnumSet.copyOf(on.isEmpty() ? EnumSet.allOf(Relic.class) : on.values()).size() == (on.isEmpty() ? 6 : on.size()), "an island holds two at most, not alike");
-                for (OldWorld.Site s : all) {
-                    if (!s.find.vault()) {
-                        continue;
+                kinds.add(s.find);
+                for (Relic r : Relic.asked(s.seed)) {
+                    Check.that(!on.containsValue(r), "a vault's relics come over the sea");
+                    boolean near = false;
+                    for (int k = 0; k < 49 && !near; k++) {
+                        List<OldWorld.Site> isle = sea.get(List.of(i + k % 7 - 3, j + k / 7 - 3));
+                        near = isle != null && Relic.on(isle).containsValue(r);
                     }
-                    vaults++;
-                    kinds.add(s.find);
-                    for (Relic r : Relic.asked(s.seed)) {
-                        Check.that(!on.containsValue(r), "a vault's relics come over the sea");
-                        boolean near = false;
-                        for (int k = 0; k < 25 && !near; k++) {
-                            List<OldWorld.Site> isle = sea.get(List.of(i + k % 5 - 2, j + k / 5 - 2));
-                            near = isle != null && Relic.on(isle).containsValue(r);
-                        }
-                        Check.that(near, "and from no farther than the island after the next: " + r);
-                    }
-                    List<OldWorld.Site> old = new ArrayList<>(all);
-                    old.remove(s);
-                    OldWorld.Site later = OldWorld.vault(is, seed, land, old);
-                    Check.that(later == null || later.find == s.find, "an island explored long ago gets the same vault");
-                    Check.that(OldWorld.vault(is, seed, land, all) == null, "and never a second");
+                    Check.that(near, "and from no farther than three islands off: " + r);
                 }
+                List<OldWorld.Site> old = new ArrayList<>(all);
+                old.remove(s);
+                OldWorld.Site later = OldWorld.vault(is, seed, land, old);
+                Check.that(later == null || later.find == s.find, "an island explored long ago gets the same vault");
+                Check.that(OldWorld.vault(is, seed, land, all) == null, "and never a second");
             }
         }
-        Check.that(islands > 40 && vaults * 100 >= islands * 12 && vaults * 100 <= islands * 45 && kinds.size() == 3, "some islands have a vault, most have none: " + vaults + " of " + islands);
-        Check.that(relics * 10 > islands * 9, "relics enough for all of them: " + relics + " on " + islands);
+        Check.that(kinds.size() == 3 && EnumSet.copyOf(kinds).size() == 3, "three vaults in the world and no more, one of each: " + kinds);
+        Check.that(relics * 10 > sea.size() * 9, "relics enough for all of them: " + relics + " on " + sea.size());
+        // an older world with more of them: what stands goes, what was only meant to is forgotten
+        OldWorld.Site stands = new OldWorld.Site(Find.VAULT_SUN, 5L, 100, 70, -40, 0, new int[4], OldWorld.STANDS);
+        OldWorld.Site meant = new OldWorld.Site(Find.VAULT_DEEP, 6L, 300, 70, -40, 0, new int[4], OldWorld.WAITS);
+        OldWorld.Site other = new OldWorld.Site(Find.LION, 7L, 500, 70, -40, 0, new int[4], OldWorld.STANDS);
+        List<OldWorld.Site> few = OldWorld.without(List.of(stands, meant, other), s -> s.find.vault());
+        Check.that(few.size() == 2 && few.get(0).find == Find.VAULT_SUN && few.get(0).state == OldWorld.GOES && few.get(1) == other && stands.state == OldWorld.STANDS, "one too many goes, the rest stays");
+        List<OldWorld.Site> same = List.of(other);
+        Check.that(OldWorld.without(same, s -> s.find.vault()) == same, "nothing to take away");
+    }
+
+    /** The door takes the relic held up to it and no other; a world is gone through once for vaults it has too many of. */
+    private static void handed() throws Exception {
+        String server = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/VaultServer.java"));
+        String seal = server.substring(server.indexOf("private static void seal("), server.indexOf("private static void opens("));
+        Check.that(seal.contains("p.m_21120_(hand)") && !seal.contains("m_150109_()") && seal.contains("v.state.hollow(relic.relic) < 0"), "only what is in the hand goes into the door, never the pack");
+        String ruins = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/RuinServer.java"));
+        Check.that(ruins.contains("if (!saved.three)") && ruins.contains("saved.three = tag.") && ruins.contains("VaultServer.begun(level, s.seed)"), "gone through once, what somebody has begun on kept");
     }
 
     /** What is to be seen of a vault, at every stage of it and whichever way it is turned, lies where it was built to. */

@@ -138,6 +138,8 @@ public final class HakiDraw {
     static void crackle(PoseStack pose, MultiBufferSource buffers, AbstractClientPlayer player, float ticks, double from, double to, double mouth,
                         double strength, int color, float partial) {
         long seed = player.m_19879_() * 0x2545F4914F6CDD1DL;
+        com.hexhaki.piece.sword.Katana katana = SwordClient.katana(player.m_19879_());
+        double radius = katana == null ? 0.0 : katana.bow() * KatanaRenderer.px(katana);
         long window = (long) Math.floor(ticks / DrawCrackle.WINDOW);
         Long heard = HEARD.get(player.m_19879_());
         if (window % 3 == 0 && (heard == null || heard != window)) {
@@ -149,7 +151,8 @@ public final class HakiDraw {
         List<Bolt> bolts = new ArrayList<>();
         List<Double> ages = new ArrayList<>();
         for (long w = Math.max(0, window - 2); w <= window; w++) {
-            for (Bolt bolt : DrawCrackle.set(seed, w, from, to, mouth, strength, color)) {
+            for (Bolt straight : Double.isNaN(mouth) ? DrawCrackle.held(seed, w, from, to, strength, color) : DrawCrackle.set(seed, w, from, to, mouth, strength, color)) {
+                Bolt bolt = DrawCrackle.laid(straight, radius);
                 double age = ticks - w * DrawCrackle.WINDOW - bolt.delay;
                 if (age >= 0 && age <= bolt.duration) {
                     bolts.add(bolt);

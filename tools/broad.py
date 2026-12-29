@@ -46,11 +46,12 @@ class K:
     px from the shoulder to the fist (8.5: the arm straight); the body's yaw, bend and roll; grip: where along the shaft the fist closes; free: the left arm;
     rise: the lean of the plane the arm itself goes round in, where it is not the blade's (a hand kept below the face)."""
 
-    def __init__(self, t, arm, blade, tilt, yaw, bend=2.0, reach=pr.STRAIGHT, lift=0.0, roll=0.0, grip=None, free=EASY, rise=None):
+    def __init__(self, t, arm, blade, tilt, yaw, bend=2.0, reach=pr.STRAIGHT, lift=0.0, roll=0.0, grip=None, free=EASY, rise=None, free_blade=False):
         self.t, self.arm, self.blade, self.tilt, self.yaw, self.bend = float(t), arm, blade, tilt, yaw, bend
         self.reach, self.lift, self.roll, self.free = reach, lift, roll, free
         self.rise = tilt if rise is None else rise
         self.grip = HILT if grip is None else grip
+        self.free_blade = free_blade
 
 
 def _slerp(a, b, u):
@@ -82,6 +83,12 @@ class Arc:
         self.first, self.last, self.floor, self.wrap = first, last or (keys[-1].t, end), floor, wrap
         at = [k.t for k in keys]
         self.begin, self.edge = begin or guard, edge if isinstance(edge, (list, tuple)) else [(0.0, edge)]
+        for k in keys:
+            # the hand cannot carry the blade past itself: how far round it is, never more than LEAD ahead of the arm the way it cuts
+            way = np.cos(np.radians(float(np.interp(k.t, [x for x, _ in self.edge], [y for _, y in self.edge]))))
+            if abs(way) > 0.5 and not k.free_blade:
+                way = 1.0 if way > 0 else -1.0
+                k.blade = k.arm + way * float(np.clip((k.blade - k.arm) * way, -SQUARE, LEAD))
         table = np.array([[k.arm, k.blade, k.tilt, k.yaw, k.bend, k.reach, k.lift, k.roll, k.grip, *k.free, k.rise] for k in keys], float)
         self.curve = Monotone(at, table)
         self.span = (at[0], at[-1])
@@ -136,8 +143,14 @@ class Arc:
 
 
 # --- the right arm -------------------------------------------------------------------------------------------------------------------
-# how many ways of turning the upper arm about its own line are weighed each tick
-TURNS = 120
+# The hand is closed on the handle and stays closed: the blade leaves it over the thumb, its edge away from the palm, and the one thing
+# the wrist does is to cock it: from square to the forearm (SQUARE) to nearly one line with it, and a little past (PAST). Everything else
+# a cut asks for, the arm does. So the weapon never turns about in the fist.
+TURNS = 120                 # how many ways of turning the upper arm about its own line are weighed each tick
+SQUARE, PAST = 96.0, -14.0  # the cock of the wrist (degrees between the forearm and the blade)
+COCKS = np.arange(PAST, SQUARE + 0.1, 3.0)
+# how far past the hand a blade may run out at the end of a cut (degrees)
+LEAD = 13.0
 _AHEAD = rig.rx(-np.pi / 2)[:3, :3]
 
 
@@ -176,61 +189,102 @@ def _turn(ra, rb):
     return np.degrees(np.arccos(np.clip((np.einsum("aij,bij->ab", ra, rb) - 1.0) * 0.5, -1, 1)))
 
 
-# ticks over which a clip's first and last pose, given, hold sway over how the arm is turned
-EASE = 6.0
+def _between(v, w):
+    return np.degrees(np.arccos(np.clip((v * w).sum(-1), -1, 1)))
 
 
-def arm(frames, ticks, first, last, near=None):
-    """The right arm and the wrist of every tick. Where the fist is gives the arm's line and the elbow's fold; what is left, the upper
-    arm's turn about that line, is chosen for the whole clip at once: an arm never rolls about itself, its elbow folds the way an elbow
-    does, and neither it nor the blade wanders between two ticks. near: the arm's rotation of each tick in the clip being steadied, which
-    the arm then stays by as far as those rules let it."""
+def cocked(c):
+    """The wrist (3x3) that holds the blade {c} degrees from the forearm's line."""
+    return rig.rx(np.radians(90.0 - c))[:3, :3]
+
+
+def cock(wrist):
+    """(the cock of a wrist's hold, how far that hold is from the closed hand's), degrees."""
+    b = wrist @ pr.GRIP3 @ np.array((0.0, 1.0, 0.0))
+    c = float(np.degrees(np.arctan2(-b[2], b[1])))
+    return c, float(_turn(wrist[None], cocked(c)[None])[0, 0])
+
+
+def _node(fist, d, e, fold, near, exact, fixed, sure, cocks, turns):
+    """One tick of {arm}: its costs over (the turns of the arm, the cocks of the wrist), the arm's rotations and what the wrist is there."""
     right = pr.RIGHT
+    if fixed is not None:
+        r = _matrix(np.array([fixed["rightArm"].get(c, 0.0) for c in ("pitch", "yaw", "roll")], float))
+        w = _matrix(np.array([fixed["rightItem"].get(c, 0.0) for c in ("pitch", "yaw", "roll")], float))
+        return np.abs(cocks - cock(w)[0])[None] * 0.02, r[None], w, -fixed["rightArm"].get("bend", 0.0), None
     down, ahead = np.array((0.0, 1.0, 0.0)), np.array((0.0, 0.0, -1.0))
-    nodes = []
-    for t in ticks:
-        fist, d, e, grip = frames[t][:4]
-        given = frames[t][4] if near is not None else None
-        v = fist - right.pivot
-        far = min(float(np.linalg.norm(v)), right.reach[0] - 1e-3)
-        u = v / np.linalg.norm(v)
-        fold = given if given is not None else 0.0 if far > 8.5 else right.fold(far)
-        q = right.local(fold)
-        # the arm raised from straight ahead without a turn about itself: its front stays its front
-        base = rig._rot_between(ahead, u) @ _AHEAD @ rig._rot_between(q / np.linalg.norm(q), down)
-        rots = np.array([rig.raxis(2 * np.pi * k / TURNS, tuple(u))[:3, :3] @ base for k in range(TURNS)])
-        off = np.array([min(k, TURNS - k) * 360.0 / TURNS for k in range(TURNS)])
-        x = -e
-        want = np.stack([x, d, np.cross(x, d)], axis=1)
-        wrists = np.array([pr._forearm(r, fold).T @ want @ pr.GRIP3.T for r in rots])
-        cost = 0.02 * off ** 2 * min(1.0, fold / 20.0) + 0.0004 * off ** 2 if near is None else 0.01 * _turn(rots, near[t][None])[:, 0] ** 2
-        pull = min([1.0] + [(abs(t - at) / EASE) ** 2 for at, p in ((ticks[0], first), (ticks[-1], last)) if p is not None])
-        cost = cost * pull
+    v = fist - right.pivot
+    far = min(float(np.linalg.norm(v)), right.reach[0] - 1e-3)
+    u = v / np.linalg.norm(v)
+    if fold is None:
+        fold = 0.0 if far > 8.5 else right.fold(far)
+    q = right.local(fold)
+    # the arm raised from straight ahead without a turn about itself: its front stays its front
+    base = rig._rot_between(ahead, u) @ _AHEAD @ rig._rot_between(q / np.linalg.norm(q), down)
+    rots = np.array([rig.raxis(np.radians(k), tuple(u))[:3, :3] @ base for k in turns])
+    fore = np.array([pr._forearm(r, fold) for r in rots])
+    strain = np.zeros(len(turns))
+    if fold > 4.0:
         for k, r in enumerate(rots):
-            if fold > 4.0:
-                fo, fb = rig.fold_strain(r, -fold, "right")
-                cost[k] += 0.5 * (fo * fo + fb * fb)
-        if t == ticks[0] and first is not None or t == ticks[-1] and last is not None:
-            p = first if t == ticks[0] else last
-            rots = np.array([_matrix(np.array([p["rightArm"][c] for c in ("pitch", "yaw", "roll")], float))])
-            wrists = np.array([_matrix(np.array([p["rightItem"][c] for c in ("pitch", "yaw", "roll")], float))])
-            fold, cost = -p["rightArm"]["bend"], np.zeros(1)
-        nodes.append((cost, rots, wrists, fold, _spell(rots), _spell(wrists)))
-    best, back = nodes[0][0].copy(), []
-    blade = pr.GRIP3 @ np.array((0.0, 1.0, 0.0))
-    for a, b in zip(nodes, nodes[1:]):
-        step = (0.05 * _turn(a[1], b[1]) ** 2 + 0.6 * _wander(a[4], b[4], a[1], b[1], down) ** 2
-                + 0.35 * _wander(a[5], b[5], a[2], b[2], blade) ** 2 + 0.004 * _turn(a[2], b[2]) ** 2)
-        total = best[:, None] + step
-        back.append(np.argmin(total, axis=0))
-        best = total.min(axis=0) + b[0]
-    k = int(np.argmin(best))
-    pick = [k]
-    for row in reversed(back):
-        k = int(row[k])
-        pick.append(k)
-    pick.reverse()
-    return ([n[1][i] for n, i in zip(nodes, pick)], [n[2][i] for n, i in zip(nodes, pick)], [n[3] for n in nodes])
+            fo, fb = rig.fold_strain(r, -fold, "right")
+            strain[k] = 0.5 * (fo * fo + fb * fb)
+    if near is not None:
+        strain += 0.002 * _turn(rots, near[None])[:, 0] ** 2
+    c = np.radians(cocks)
+    if exact:
+        # the blade is held by its saya: the hand takes it as it lies
+        want = np.stack([-e, d, np.cross(-e, d)], axis=1)
+        wrists = np.array([f.T @ want @ pr.GRIP3.T for f in fore])
+        family = np.array([cocked(k) for k in cocks])
+        return strain[:, None] + 0.06 * _turn(wrists, family) ** 2, rots, wrists, fold, True
+    blade = np.einsum("nij,cj->nci", fore, np.stack([0 * c, np.cos(c), -np.sin(c)], 1))
+    edge = np.einsum("nij,cj->nci", fore, np.stack([0 * c, np.sin(c), np.cos(c)], 1))
+    cost = strain[:, None] + sure * (0.03 * _between(blade, d) ** 2 + 0.006 * _between(edge, e) ** 2)
+    return cost, rots, None, fold, None
+
+
+def arm(frames, ticks, first=None, last=None, near=None, exact=(), loop=None):
+    """The right arm and the wrist of every tick, chosen for the whole clip at once: the arm's line is where the fist is, and its turn about
+    that line and the wrist's cock are the two things that lay the blade. The arm turns no more than the edge asks for, the elbow folds
+    the way an elbow does, and the arm does not wander between two ticks. near: the arm's rotation of each tick in the clip being closed on
+    its handle; exact: the ticks the saya holds the blade in."""
+    down = np.array((0.0, 1.0, 0.0))
+    turns = [np.arange(TURNS) * 360.0 / TURNS for _ in ticks]
+    cocks = [COCKS for _ in ticks]
+    for fine in range(2):
+        nodes = []
+        for i, t in enumerate(ticks):
+            fist, d, e, grip = frames[t][:4]
+            fixed = first if i == 0 and first is not None else last if i == len(ticks) - 1 and last is not None else None
+            nodes.append(_node(fist, np.asarray(d, float), np.asarray(e, float), frames[t][4] if near is not None else None, None if near is None else near[t],
+                               t in exact, fixed, 1.0, cocks[i], turns[i]))
+        spells = [_spell(n[1]) for n in nodes]
+        best, back = nodes[0][0].copy(), []
+        for i in range(1, len(nodes)):
+            a, b = nodes[i - 1], nodes[i]
+            step = 0.02 * _turn(a[1], b[1]) ** 2 + 0.6 * _wander(spells[i - 1], spells[i], a[1], b[1], down) ** 2
+            by = 0.02 * (cocks[i - 1][:, None] - cocks[i][None]) ** 2
+            mid = best[:, :, None] + by[None]
+            kc = np.argmin(mid, axis=1)
+            mid = mid.min(axis=1)
+            tot = mid[:, None, :] + step[:, :, None]
+            kt = np.argmin(tot, axis=0)
+            best = tot.min(axis=0) + b[0]
+            back.append((kt, kc))
+        kt, kc = np.unravel_index(int(np.argmin(best)), best.shape)
+        pick = [(int(kt), int(kc))]
+        for bt, bc in reversed(back):
+            pt = int(bt[kt, kc])
+            pc = int(bc[pt, kc])
+            kt, kc = pt, pc
+            pick.append((kt, kc))
+        pick.reverse()
+        if fine == 0:
+            turns = [x[i] + np.linspace(-3.0, 3.0, 13) if n[4] is not None or len(n[1]) > 1 else x for x, n, (i, _) in zip(turns, nodes, pick)]
+            cocks = [np.clip(x[k] + np.linspace(-3.0, 3.0, 13), PAST, SQUARE) for x, (_, k) in zip(cocks, pick)]
+    rots = [n[1][i] for n, (i, _) in zip(nodes, pick)]
+    wrists = [n[2][i] if n[4] else n[2] if n[2] is not None else cocked(cocks[k][j]) for k, (n, (i, j)) in enumerate(zip(nodes, pick))]
+    return rots, wrists, [n[3] for n in nodes]
 
 
 def solve(arc, first=None, last=None, ends=(-6.6, 20.9)):
@@ -265,22 +319,47 @@ def solve(arc, first=None, last=None, ends=(-6.6, 20.9)):
     return data, [(t, part + " numbers brought home") for part, t in held.items() if t is not None]
 
 
-def steady(data):
-    """A clip made by the numeric solver, its right arm chosen again for the whole clip at once (arm): the fist, the elbow's fold and the
-    blade stay where they are at every tick, and the arm no longer turns about itself on the way from one to the next."""
+def closed(data, exact=(), guard=None, design=None):
+    """A clip made by the numeric solver, its hand closed on the handle (arm): the fist and the elbow's fold stay where they are at every
+    tick, the blade lies as near where it lay as a closed hand lays it, and nothing turns about in the fist. exact: the ticks the saya
+    holds the blade in; guard: the guard's own pose, taken up exactly wherever the clip begins or ends in it;
+    design: {tick: (fist, blade, edge)}, what the clip was designed as, before the numeric solver took it up."""
     import anim
     clip, end = anim.Anim(data), int(data["emote"]["endTick"])
     ticks, frames, near, right = list(range(end + 1)), {}, {}, pr.RIGHT
-    for t in ticks:
-        q = clip.pose(t)
+
+    def lay(q):
         r, w = (_matrix(np.array([q[part].get(c, 0.0) for c in ("pitch", "yaw", "roll")], float)) for part in ("rightArm", "rightItem"))
         fold = -q["rightArm"].get("bend", 0.0)
         hold = pr._forearm(r, fold) @ w @ pr.GRIP3
-        frames[t] = (right.pivot + r @ right.local(fold), hold[:, 1], -hold[:, 0], 0.0, fold)
-        near[t] = r
-    # a loop ends in the very pose it returns to, so its end is left free here and closed on that pose below
+        return right.pivot + r @ right.local(fold), hold[:, 1], -hold[:, 0], 0.0, fold, r
+
+    for t in ticks:
+        *frames[t], near[t] = lay(clip.pose(t))
+        if design and t in design:
+            fist, d, e = (np.asarray(x, float) for x in design[t])
+            v = fist - right.pivot
+            far = min(float(np.linalg.norm(v)), right.reach[0] - 1e-3)
+            frames[t] = [right.pivot + v / np.linalg.norm(v) * far, pr.unit(d), pr.unit(e - pr.unit(d) * float(e @ pr.unit(d))), 0.0, right.fold(far) if far < 8.5 else 0.0]
+
+    def home(t):
+        if guard is None or t in exact:
+            return None
+        g = lay(guard)
+        same = np.linalg.norm(g[0] - frames[t][0]) < 0.6 and _between(g[1], frames[t][1]) < 40.0
+        return guard if same else None
+
     back = data["emote"].get("returnTick", 0) if data["emote"].get("isLoop") else None
-    rots, wrists, folds = arm(frames, ticks, clip.pose(0), clip.pose(end) if back is None else None, near)
+    first, last = home(0), home(end)
+    if back is not None:
+        rots, wrists, folds = arm(frames, ticks, first, first, near, exact)
+        if first is None:
+            q = clip.pose(back)
+            pitch = lambda m: dict(zip(("pitch", "yaw", "roll"), rig.euler_zyx(m)))
+            last = {"rightArm": {**pitch(rots[back]), "bend": -folds[back]}, "rightItem": pitch(wrists[back])}
+            rots, wrists, folds = arm(frames, ticks, None, last, near, exact)
+    else:
+        rots, wrists, folds = arm(frames, ticks, first, last, near, exact)
     (ra, ha), (wa, hw) = pr.spelled(rots), pr.spelled(wrists)
     moves = [m for m in data["emote"]["moves"] if "rightArm" not in m and "rightItem" not in m]
     for i, t in enumerate(ticks):

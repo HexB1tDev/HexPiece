@@ -89,6 +89,20 @@ public class EyeShots extends BladeShots {
         People.cube(to, f, skin, 0xFFFFFF, right ? 40 : 48, right ? 32 : 48, x, -2.0, -2.0, 4, 12, 4, 0.25);
     }
 
+    /** What else the hands do, in place of a scene's cuts (the environment's HANDS: draw, sheathe, charge, chargedraw, backdraw, backsheathe). */
+    static final String HANDS = System.getenv("HANDS");
+
+    static DrawView.Pose hands(Katana k, float t) {
+        return switch (HANDS) {
+            case "draw" -> DrawView.draw(k, false, t, 28.0F, 20.0F, 0.0F, 0.0F);
+            case "sheathe" -> DrawView.sheathe(k, false, t, 24.0F, 21.0F, 0.0F, 0.0F);
+            case "charge" -> DrawView.charge(k, false, t, 0.0F, 0.0F);
+            case "chargedraw" -> DrawView.chargeDraw(k, false, t, 0.0F, 0.0F);
+            case "backdraw" -> DrawView.backDraw(k, false, t, 12.0F, 0.0F, 0.0F);
+            default -> DrawView.backSheathe(k, false, t, 22.0F, 0.0F, 0.0F);
+        };
+    }
+
     private SwingView.Seen seen(double at) {
         this.now = at;
         int i = this.playing();
@@ -104,8 +118,15 @@ public class EyeShots extends BladeShots {
     @Override
     void effects(String move, int t, People.Canvas to) {
         People.Frame view = this.hand(to);
-        DrawView.Pose p = this.seen(this.now).pose(this.katana, false, 0.0F, t);
+        DrawView.Pose p = HANDS == null ? this.seen(this.now).pose(this.katana, false, 0.0F, t) : hands(this.katana, (float) this.now);
         double px = px(this.katana);
+        if (p.saya() != null) {
+            this.blade(to, apply(view.copy(), p.saya()).size(px, px, px), this.katana, true, 0.0, 0.0, t);
+        }
+        arm(to, view, p.left(), false);
+        if (p.blade() == null) {
+            return;
+        }
         this.blade(to, apply(view.copy(), p.blade()).size(px, px, px), this.katana, false, 1.0, 0.0, t);
         arm(to, view, p.right(), true);
     }

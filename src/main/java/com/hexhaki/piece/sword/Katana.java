@@ -273,6 +273,11 @@ public enum Katana {
         };
     }
 
+    /** The circle the middle of its blade runs round (model px), for what is laid along the steel: {@link #curveRadius}, or the blade's own where its saya has a table. */
+    public double bow() {
+        return this == GRYPHON ? 52.0 : this.curveRadius();
+    }
+
     /** 2.2.7: what it multiplies a Swordsman cut by (its grade's, or a legendary blade's own). */
     public float edge() {
         return this.edge;

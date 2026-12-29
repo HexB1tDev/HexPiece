@@ -454,15 +454,34 @@ public final class Groundwork<S> {
         return (int) Math.round(this.lie.at(x, z) + off / all);
     }
 
+    /** What the land is made of at height {@code y} under its ground at {@code ground}: earth, then rock. */
+    private S under(int x, int z, int ground, int y) {
+        if (y <= ground - EARTH) {
+            return this.rock(y);
+        }
+        Surroundings.Ground<S> beside = this.beside(x, z);
+        return beside == null ? this.land.soil() : beside.soil();
+    }
+
+    private S rock(int y) {
+        return this.plot.of(y < 0 ? "minecraft:deepslate" : "minecraft:stone", 0);
+    }
+
     private void clear(int x, int z, int lx, int lz) {
         double away = this.of.away(lx, lz);
         Woods.Mine mine = this.woods.mine();
         int base = this.site.y;
         if (away > ONCE) {
-            // what reaches out over the untouched land
-            for (int y = base + this.of.y0 + this.of.ny; y >= base; y--) {
-                if (!this.of.block(lx, y - base, lz).isEmpty() && mine.test(x, y, z)) {
+            // what reaches out over the untouched land, and what was dug out under it
+            int ground = this.plot.ground(x, z, (y, s) -> mine.test(x, y, z));
+            for (int y = base + this.of.y0 + this.of.ny; y >= base + this.of.y0; y--) {
+                if (this.of.block(lx, y - base, lz).isEmpty()) {
+                    continue;
+                }
+                if (y > ground && mine.test(x, y, z)) {
                     this.plot.set(x, y, z, this.plot.of(Sculpture.AIR, 0));
+                } else if (y < ground) {
+                    this.set(x, y, z, this.under(x, z, ground, y));
                 }
             }
             return;
@@ -502,7 +521,7 @@ public final class Groundwork<S> {
                     this.set(x, y, z, turf);
                 }
             } else if (own || y > now || strewn && y == now || !this.of.block(lx, y - base, lz).isEmpty()) {
-                this.set(x, y, z, y > to - EARTH ? soil : this.plot.of(y < 0 ? "minecraft:deepslate" : "minecraft:stone", 0));
+                this.set(x, y, z, y > to - EARTH ? soil : this.rock(y));
             }
         }
         this.loose(x, z);

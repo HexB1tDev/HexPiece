@@ -57,7 +57,7 @@ public final class BladeGlint {
 
     /** The middle of the steel {@code y} model px up from the guard. */
     static double middle(Katana katana, double y) {
-        double r = katana.curveRadius();
+        double r = katana.bow();
         return r <= 0.0 ? 0.0 : r - Math.sqrt(Math.max(0.0, r * r - y * y));
     }
 

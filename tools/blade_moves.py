@@ -110,7 +110,8 @@ def strings():
         "The return cut: from behind the left side flat round to behind the right, the arm thrown out.", ((5, 6),),
         begin=yoko.held(9), first=(0.0, 0.5))
     tsuki = arc("sword_tsuki", [
-        K(0, -128, 4, 84, r, 2, 7.6, free=aim), K(3, -132, 3, 84, r, 2, 7.6, free=aim), K(4, -128, 2, 84, r + 4, 2, 7.6, free=aim),
+        # drawn back: the fist at the hip, the elbow bent out behind it, the forearm and the blade one line at the foe
+        K(0, -80, 2, 84, r, 2, 5.6, free=aim), K(3, -84, 2, 84, r, 2, 5.2, free=aim), K(4, -78, 1, 84, r + 4, 2, 5.4, free=aim),
         K(5, -42, 0, 86, 14, 4, 8.0, free=wide), K(6, -3, 0, 88, t + 2, 6, 8.4, free=back), K(7, 0, 0, 88, t + 6, 6, 8.4, free=back),
         K(9.5, 0, 0, 88, t + 6, 6, 8.4, free=back)], br.LEFT, 14,
         "The thrust: drawn back past the hip and driven in, the shoulder thrown behind it, the arm and the blade one line.", ((5, 7),),
@@ -302,11 +303,12 @@ def clash():
 
 def drawing():
     """The slow draw and the sheathing, one for both (the timing is sword/SwordRules', the first person sword/DrawView's): the hand on
-    the hilt, the thumb's push, the long slide out, the blade whipped free and turned once over before it settles; and home again: the
-    blade flicked clean, turned over the back of the hand, laid to the saya's mouth and slid in, the guard clicking home. The legs walk."""
+    the hilt, the thumb's push, the long slide out, the point coming round after the hand to the guard; and home again: the blade flicked clean,
+    brought round, laid to the saya's mouth and slid in, the guard clicking home. The legs walk."""
     calm = {"yaw": 14, "bend": 5}
-    whip = held(H(5.6, 4.6, 7.4), D(0.42, -0.12, 0.9), D(0.05, -0.99, 0.0))
-    free = held(H(8.8, 2.4, 2.4), D(0.94, 0.42, 0.02), D(0.1, 0.1, -1))
+    # the point leaves the saya behind the hand and comes round after it, out to the side, on the way to the guard
+    trail = held(H(8.4, 2.8, 6.2), D(-0.72, -0.12, 0.68), D(0.55, -0.2, 0.7))
+    round_ = held(H(9.4, 5.6, 5.2), D(0.22, 0.16, 0.96), D(0.3, -0.9, 0.2))
 
     def on(tick, easing, px, yaw=14.0, bend=7.5):
         return noto(tick, easing, px, body={"yaw": yaw, "bend": bend}, legs=LEGS, head={})
@@ -316,17 +318,16 @@ def drawing():
         reach_beat(2, "insine", (3.0, 8.4, 4.4), body={"yaw": 8, "bend": 3}, legs=LEGS, head={}),
         on(5, "outsine", 0.0), on(9, "outsine", 1.2, 16.0), on(11, "linear", 1.2, 16.0), on(17, "inoutsine", 8.0, 12.0),
         on(20, "outsine", sa.PROFILE.noto_out, 9.0),
-        beat(21, "outsine", whip, dict(REST), 2.0, 4.0),
-        beat(23, "inoutsine", free, dict(WIDE), -12.0, 0.0),
+        beat(22, "outsine", trail, dict(REST), 2.0, 3.0),
+        beat(25, "linear", round_, dict(REST), -6.0, 1.0),
         beat(28, "inoutsine", held(*sa.PROFILE.home), dict(REST), -6.0, 2.0),
-    ], "The draw: the thumb pushes the guard out, the blade slides out of the saya, swings free and settles into the guard.", draw=20)
+    ], "The draw: the thumb pushes the guard out, the blade slides out of the saya, comes round after the hand and settles into the guard.", draw=20)
     flick = held(H(6.4, 8.6, 4.8), D(0.42, -0.62, 0.66), D(0.35, -0.6, -0.72))
     record("sword_sheathe", 24, [
         beat(0, "linear", held(*sa.PROFILE.home), dict(REST), -6.0, 2.0),
-        beat(2, "insine", held(H(7.6, 5.4, 4.2), D(0.62, 0.5, 0.6), D(0.6, -0.2, -0.7)), dict(REST), -10.0, 0.0),
-        beat(4, "outexpo", flick, dict(REST), -2.0, 4.0),
-        beat(6, "linear", flick, dict(REST), -2.0, 4.0),
-        beat(8, "inoutsine", whip, dict(REST), 4.0, 5.0),
+        beat(3, "outexpo", flick, dict(REST), -2.0, 4.0),
+        beat(5, "insine", round_, dict(REST), -2.0, 3.0),
+        beat(8, "linear", trail, dict(REST), 4.0, 5.0),
         on(10, "outsine", sa.PROFILE.noto_out, 8.0), on(12, "linear", sa.PROFILE.noto_out, 9.0), on(18, "inoutsine", 3.0, 13.0),
         on(21, "outsine", 0.0, 14.0),
         reach_beat(23, "inoutsine", (3.0, 8.4, 4.4), body={"yaw": 6, "bend": 3}, legs=LEGS, head={}),
@@ -335,6 +336,7 @@ def drawing():
 
 
 # a katana hangs low at the right, its point ahead of the foot; a saber is held up at the foe, the hand at the waist
+KATANA_HOME = (H(6.9, 9.7, 3.4), D(0.20, -0.44, 0.88), D(0.05, -0.88, -0.44))
 SABER_HOME = (H(6.6, 7.8, 4.4), D(-0.08, 0.30, 0.95), D(0.10, -0.94, 0.30))
 
 
@@ -344,29 +346,13 @@ def carrying():
     walk = [beat(0, "linear", held(*at), dict(REST)), beat(20, "inoutsine", held(*sa.shifted(at, (0.1, -0.4, 0.3))), dict(REST)),
             beat(40, "inoutsine", held(*at), dict(REST))]
     sa.write(Move("sword_guard", 40, walk, "The blade between cuts on the move: the right arm alone.", parts=sa.RIGHT, loop=0))
-    if saber():
-        # the point drawing a slow circle before the foe, once in a while a turn of the wrist that lets the blade fall and catches it
-        ring = [(H(6.6, 7.6, 4.4), D(-0.20, 0.36, 0.91), D(0.10, -0.93, 0.36)), (H(6.4, 7.5, 4.6), D(-0.12, 0.46, 0.88), D(0.10, -0.88, 0.46))]
-        fall = (H(7.6, 7.0, 3.6), D(0.46, -0.58, 0.67), D(0.7, -0.3, -0.65))
-        up = (H(7.4, 5.4, 4.0), D(0.52, 0.72, 0.46), D(0.5, -0.65, 0.4))
-        beats = [beat(0, "linear", held(*at), dict(FENCE), 16.0, 1.0), beat(18, "inoutsine", held(*ring[0]), dict(FENCE), 17.0, 2.0),
-                 beat(36, "inoutsine", held(*ring[1]), dict(FENCE), 16.0, 1.0), beat(54, "inoutsine", held(*at), dict(FENCE), 15.0, 2.0),
-                 beat(66, "inoutsine", held(*up), dict(REST), 8.0, 0.0), beat(72, "inoutsine", held(*fall), dict(REST), 6.0, 2.0),
-                 beat(78, "outsine", held(*sa.shifted(at, (0.2, 0.2, 0.2))), dict(REST), 10.0, 2.0),
-                 beat(100, "inoutsine", held(*at), dict(FENCE), 16.0, 1.0)]
-        length = 100
-    else:
-        # the left hand laid on the saya's mouth, the blade low; once in a while turned to the light and flicked clean
-        turned = (H(7.0, 9.0, 3.2), D(0.4, -0.40, 0.82), D(0.9, 0.1, -0.4))
-        flick = (H(7.4, 8.8, 3.6), D(0.55, -0.20, 0.8), D(0.75, 0.2, -0.6))
-        rest = "saya"
-        beats = [beat(0, "linear", held(*at), rest, -6.0, 2.0), beat(24, "inoutsine", held(*sa.shifted(at, (0.0, -0.4, 0.1))), rest, -8.0, 3.4),
-                 beat(48, "inoutsine", held(*at), rest, -6.0, 2.0), beat(62, "inoutsine", held(*turned), rest, -12.0, 2.0),
-                 beat(74, "linear", held(*sa.shifted(turned, (0.0, -0.2, 0.0))), rest, -12.0, 2.6),
-                 beat(80, "outexpo", held(*flick), rest, -7.0, 2.4), beat(84, "outback", held(*sa.shifted(at, (0.3, 0.0, 0.0))), rest, -7.0, 2.4),
-                 beat(108, "inoutsine", held(*at), rest, -6.0, 2.0)]
-        length = 108
-    record("sword_idle", length, beats, "Standing with the blade out: breathing, the blade alive in the hand.", loop=0)
+    # standing still the body breathes and the blade with it, the hand quiet on the handle: a fencer's other arm raised behind, a swordsman's
+    # left hand laid on the saya's mouth
+    free, yaw = (dict(FENCE), 16.0) if saber() else ("saya", -6.0)
+    beats = [beat(0, "linear", held(*at), free, yaw, 1.6), beat(26, "inoutsine", held(*sa.shifted(at, (0.0, -0.35, 0.15))), free, yaw - 1.0, 3.0),
+             beat(52, "inoutsine", held(*at), free, yaw, 1.6)]
+    length = 52
+    record("sword_idle", length, beats, "Standing with the blade out: breathing, the hand quiet on the handle.", loop=0)
 
 
 def katana():

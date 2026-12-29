@@ -23,6 +23,7 @@ import com.hexhaki.piece.ruin.OldWorld;
 import com.hexhaki.piece.ruin.Plot;
 import com.hexhaki.piece.ruin.RuinLoot;
 import com.hexhaki.piece.ruin.Surroundings;
+import com.hexhaki.piece.ruin.VaultIsles;
 import com.hexhaki.piece.ruin.Woods;
 import com.hexhaki.piece.treasure.BuriedChest;
 import com.hexhaki.piece.treasure.FruitLedger;
@@ -115,6 +116,8 @@ public final class RuinServer {
     static final double FOUND_SMALL = 9.0;
     /** How many cells of islands about a player are gone through for one find. */
     static final int SEARCH = 6;
+    /** How often a vault's island is asked after before it is given up (once a look). */
+    static final int SEARCH_LAST = 3_000;
     private static final Map<Long, CompletableFuture<List<OldWorld.Site>>> PLANS = WorldMemory.of(new HashMap<>());
     private static final List<Work> WORK = WorldMemory.of(new ArrayList<>());
     private static final List<Moved> MOVED = WorldMemory.of(new ArrayList<>());
@@ -148,8 +151,12 @@ public final class RuinServer {
 
     static final class Saved extends SavedData {
         final Map<Long, List<OldWorld.Site>> islands = new HashMap<>();
-        /** The islands that have been asked for a vault; those worked out before there were any are asked once more. */
+        /** The islands that have been asked for a vault; one that comes to be a vault's (ruin/VaultIsles) is asked once more. */
         final Set<Long> vaulted = new HashSet<>();
+        /** The islands that turned out to have no ground for the vault they were to have. */
+        final Set<Long> groundless = new HashSet<>();
+        /** Whether the world has been gone through for vaults over one of each. */
+        boolean three;
         /** The islands that have been asked for ruined villages, in the same way. */
         final Set<Long> hamlets = new HashSet<>();
         /** The islands that have no more finds than an island is to have: those worked out when there were more are gone through once. */
@@ -174,6 +181,12 @@ public final class RuinServer {
                     saved.vaulted.add(Long.parseLong(one));
                 }
             }
+            for (String one : tag.m_128461_("Groundless").split(" ")) {
+                if (!one.isEmpty()) {
+                    saved.groundless.add(Long.parseLong(one));
+                }
+            }
+            saved.three = tag.m_128471_("Three");
             for (String one : tag.m_128461_("Hamlets").split(" ")) {
                 if (!one.isEmpty()) {
                     saved.hamlets.add(Long.parseLong(one));
@@ -224,6 +237,10 @@ public final class RuinServer {
             StringBuilder asked = new StringBuilder();
             this.vaulted.forEach(one -> asked.append(one).append(' '));
             tag.m_128359_("Vaulted", asked.toString());
+            StringBuilder bare = new StringBuilder();
+            this.groundless.forEach(one -> bare.append(one).append(' '));
+            tag.m_128359_("Groundless", bare.toString());
+            tag.m_128379_("Three", this.three);
             StringBuilder ruined = new StringBuilder();
             this.hamlets.forEach(one -> ruined.append(one).append(' '));
             tag.m_128359_("Hamlets", ruined.toString());
@@ -369,6 +386,7 @@ public final class RuinServer {
         }
         long now = level.m_46467_();
         if (now % LOOK == 3L) {
+            vaults(level, saved(level));
             plan(level);
             moved(saved(level));
             if (WORK.isEmpty()) {
@@ -386,6 +404,73 @@ public final class RuinServer {
     }
 
     // ------------------------------------------------------------------------------------------------------------------ what an island has
+    /**
+     * The three vaults of the world, one of each and no more: those that stand are where they are, each of the others is given an island
+     * (ruin/VaultIsles), and where that has no ground for it, or something great stands on it already, the next.
+     */
+    private static void vaults(ServerLevel level, Saved saved) {
+        long seed = level.m_7328_();
+        if (!saved.three) {
+            few(level, saved);
+        }
+        Map<Find, Long> stand = new java.util.EnumMap<>(Find.class);
+        saved.islands.forEach((island, all) -> all.stream().filter(s -> s.find.vault() && (s.state == OldWorld.STANDS || s.state == OldWorld.RISES)).forEach(s -> stand.put(s.find, island)));
+        VaultIsles.settle(seed, stand, saved.groundless);
+        for (Find kind : VaultIsles.KINDS) {
+            for (int tries = 0; tries < 64 && !stand.containsKey(kind); tries++) {
+                Long island = VaultIsles.of(seed).get(kind);
+                List<OldWorld.Site> all = island == null ? null : saved.islands.get(island);
+                if (all == null || !saved.vaulted.contains(island) || PLANS.containsKey(island) || MOVED.stream().anyMatch(m -> m.island == island)
+                    || all.stream().anyMatch(s -> s.find == kind && s.state == OldWorld.WAITS)) {
+                    break;
+                }
+                saved.groundless.add(island);
+                VaultIsles.settle(seed, stand, saved.groundless);
+                Long next = VaultIsles.of(seed).get(kind);
+                if (next != null) {
+                    saved.vaulted.remove(next);
+                }
+                saved.m_77762_();
+            }
+        }
+        // one that was only meant to stand on an island that is not its own any more
+        Map<Find, Long> isles = VaultIsles.of(seed);
+        saved.islands.replaceAll((island, all) -> all.stream().noneMatch(s -> stray(s, island, isles)) ? all : new ArrayList<>(all.stream().filter(s -> !stray(s, island, isles)).toList()));
+    }
+
+    private static boolean stray(OldWorld.Site s, long island, Map<Find, Long> isles) {
+        return s.find.vault() && s.state == OldWorld.WAITS && !Long.valueOf(island).equals(isles.get(s.find));
+    }
+
+    /**
+     * A world with more vaults than one of each, gone through once: of each kind the one that stays is the one somebody has begun on, else
+     * the one the most have found, else the nearest to the middle of the world. The others go as any find goes that is one too many, and
+     * give their land back; what was only meant to be is forgotten.
+     */
+    private static void few(ServerLevel level, Saved saved) {
+        saved.three = true;
+        saved.vaulted.clear();
+        for (Find kind : VaultIsles.KINDS) {
+            OldWorld.Site keep = null;
+            double most = Double.NEGATIVE_INFINITY;
+            for (Map.Entry<Long, List<OldWorld.Site>> one : saved.islands.entrySet()) {
+                String key = key(one.getKey(), kind);
+                long finders = saved.found.values().stream().filter(f -> f.contains(key)).count();
+                for (OldWorld.Site s : one.getValue()) {
+                    double score = (VaultServer.begun(level, s.seed) ? 1.0E12 : 0.0) + finders * 1.0E8 - Math.hypot(s.midX(), s.midZ());
+                    if (s.find == kind && (s.state == OldWorld.STANDS || s.state == OldWorld.RISES) && score > most) {
+                        most = score;
+                        keep = s;
+                    }
+                }
+            }
+            OldWorld.Site stays = keep;
+            saved.islands.replaceAll((island, all) -> OldWorld.without(all, s -> s.find == kind && s != stays));
+        }
+        Seals.stale();
+        saved.m_77762_();
+    }
+
     /** The islands about each player worked out, one by one, and what has been worked out kept. */
     private static void plan(ServerLevel level) {
         long seed = level.m_7328_();
@@ -457,7 +542,7 @@ public final class RuinServer {
         }
     }
 
-    /** An island worked out before there were vaults looks for ground for one, once, if nothing else great stands on it. */
+    /** An island worked out before it was a vault's looks for ground for it, once, if nothing else great stands on it. */
     private static void later(ServerLevel level, Saved saved, long island) {
         if (!saved.vaulted.add(island)) {
             ruined(level, saved, island);
@@ -707,9 +792,9 @@ public final class RuinServer {
             int[] c = work.columns[work.at++];
             if (work.phase == LOOKS) {
                 look(work, of, c[0], c[1]);
-            } else if (work.phase == ASKS) {
+            } else if (work.phase == ASKS && !sealed(work.site, c[0], c[1])) {
                 work.theirs += Groundwork.foreign(work.plot, of, work.site, c[0], c[1]);
-            } else if (work.treasure.stream().noneMatch(t -> Math.hypot(t[0] - c[0] - 0.5, t[1] - c[1] - 0.5) < TREASURE)) {
+            } else if (work.phase > ASKS && work.treasure.stream().noneMatch(t -> Math.hypot(t[0] - c[0] - 0.5, t[1] - c[1] - 0.5) < TREASURE)) {
                 work.ground.column(c[0], c[1]);
                 for (int[] store : work.ground.stores()) {
                     fill(level, work.site, new BlockPos(store[0], store[1], store[2]));
@@ -780,13 +865,18 @@ public final class RuinServer {
                 int x = at.m_123341_();
                 int y = at.m_123342_();
                 int z = at.m_123343_();
-                if (y > low && x >= s.x0 - more && x <= s.x1 + more && z >= s.z0 - more && z <= s.z1 + more && !level.m_8055_(at).m_204336_(LandPlot.GROWN)
+                if (y > low && !(work.stands && sealed(s, x, z)) && x >= s.x0 - more && x <= s.x1 + more && z >= s.z0 - more && z <= s.z1 + more && !level.m_8055_(at).m_204336_(LandPlot.GROWN)
                     && !(work.stands && (mine.test(x, y, z) || work.what == Groundwork.What.ROUND && !Groundwork.tells(work.what, true, of, s, x, z)))) {
                     return false;
                 }
             }
             return true;
         });
+    }
+
+    /** Whether the column (x, z) is of a vault's precinct, where nobody but the vault itself can have changed anything (server/Seals). */
+    private static boolean sealed(OldWorld.Site s, int x, int z) {
+        return s.find.vault() && x >= s.x0 - Seals.ROUND && x <= s.x1 + Seals.ROUND && z >= s.z0 - Seals.ROUND && z <= s.z1 + Seals.ROUND;
     }
 
     /** What stands is left as it is, its land too, from now on: somebody has built there. */
@@ -1097,6 +1187,20 @@ public final class RuinServer {
         return out;
     }
 
+    /** The vaults whose place is known, standing or to be; one whose island has not been worked out yet is asked after. */
+    static List<OldWorld.Site> settled(ServerLevel level) {
+        Saved saved = saved(level);
+        List<OldWorld.Site> out = new ArrayList<>();
+        VaultIsles.of(level.m_7328_()).forEach((kind, isle) -> {
+            List<OldWorld.Site> of = saved.islands.getOrDefault(isle, List.of()).stream().filter(s -> s.find == kind && s.state != OldWorld.NEVER && s.state != OldWorld.GOES).toList();
+            if (of.isEmpty()) {
+                ask(level, saved, (int) (isle >> 32), (int) (long) isle);
+            }
+            out.addAll(of);
+        });
+        return out;
+    }
+
     /** Every vault that stands, wherever. */
     static List<OldWorld.Site> vaults(ServerLevel level) {
         List<OldWorld.Site> out = new ArrayList<>();
@@ -1249,6 +1353,11 @@ public final class RuinServer {
         int ci = (int) Math.floor(player.m_20185_() / IslandField.CELL);
         int cj = (int) Math.floor(player.m_20189_() / IslandField.CELL);
         List<double[]> islands = new ArrayList<>();
+        if (find.vault()) {
+            Say.to(player, Say.Look.NOTE, "", "Looking for " + find.label + " ...");
+            SEARCHES.put(player.m_20148_(), new Search(find, islands));
+            return;
+        }
         for (int i = ci - SEARCH; i <= ci + SEARCH; i++) {
             for (int j = cj - SEARCH; j <= cj + SEARCH; j++) {
                 double[] is = IslandField.held(i, j, seed);
@@ -1273,6 +1382,23 @@ public final class RuinServer {
     /** The next islands looked through; false once {@code player} is there, or there is none. */
     private static boolean seek(ServerLevel level, ServerPlayer player, Search search) {
         Saved saved = saved(level);
+        if (search.find.vault()) {
+            // the one there is: while its island is being asked for ground, or the next one is, it is waited for
+            Long isle = VaultIsles.of(level.m_7328_()).get(search.find);
+            if (isle == null || search.at++ > SEARCH_LAST) {
+                Say.to(player, Say.Look.NOTE, "", "No island has ground for " + search.find.label + ".");
+                return false;
+            }
+            for (OldWorld.Site s : saved.islands.getOrDefault(isle, List.of())) {
+                if (s.find == search.find && s.state != OldWorld.NEVER && s.state != OldWorld.GOES) {
+                    SENT.add(key(isle, s.find));
+                    send(level, player, s);
+                    return false;
+                }
+            }
+            ask(level, saved, (int) (isle >> 32), (int) (long) isle);
+            return true;
+        }
         for (; search.at < search.islands.size(); search.at++) {
             double[] is = search.islands.get(search.at);
             long island = Islands.of((long) is[0], (long) is[1]);

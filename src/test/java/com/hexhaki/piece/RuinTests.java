@@ -529,9 +529,7 @@ public final class RuinTests {
             try {
                 Carving of = f.carve(23L + k);
                 blended(f, of, 23L + k, Weather.values()[k % 3], wrong);
-                if (!f.vault()) {
-                    cleared(f, of, 23L + k, Weather.values()[(k + k / 3) % 3], wrong);
-                }
+                cleared(f, of, 23L + k, Weather.values()[(k + k / 3) % 3], wrong);
             } catch (RuntimeException failure) {
                 java.io.StringWriter trace = new java.io.StringWriter();
                 failure.printStackTrace(new java.io.PrintWriter(trace));
@@ -922,7 +920,8 @@ public final class RuinTests {
         Check.that(n[0] >= 60 && n[3] <= n[0] / 12, "hardly an island without its great find");
         Check.that(n[2] > n[0] / 4 && n[2] < n[0] * 3 / 4, "a small find on some islands only");
         Check.that(n[7] >= n[8] * 0.9 && n[5] > n[0] / 3, "the ruined villages find their ground where an island has the room");
-        Check.that(by.size() == Find.values().length, "every find is somewhere (" + by.size() + ")");
+        by.keySet().removeIf(Find::vault); // three to a world (VaultTests)
+        Check.that(by.size() == Arrays.stream(Find.values()).filter(f -> !f.vault()).count(), "every find is somewhere (" + by.size() + ")");
     }
 
     private static double gap(OldWorld.Site a, OldWorld.Site b) {

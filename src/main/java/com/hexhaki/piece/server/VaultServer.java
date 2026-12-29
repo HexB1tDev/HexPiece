@@ -21,12 +21,14 @@ import com.hexhaki.piece.npc.Guardian;
 import com.hexhaki.piece.progress.ProgressConfig;
 import com.hexhaki.piece.quest.Deed;
 import com.hexhaki.piece.ruin.OldWorld;
+import com.hexhaki.piece.ruin.VaultIsles;
 import com.hexhaki.piece.ruin.VaultPlan;
 import com.hexhaki.piece.ruin.VaultPlan.Trial;
 import com.hexhaki.piece.style.Hit;
 import com.hexhaki.piece.sword.Katana;
 import com.hexhaki.piece.treasure.Shares;
 import com.hexhaki.piece.treasure.TreasureBlades;
+import com.hexhaki.piece.treasure.TreasureRules;
 import com.hexhaki.piece.ui.AlertView;
 import com.hexhaki.piece.vault.Colossus;
 import com.hexhaki.piece.vault.Held;
@@ -770,7 +772,7 @@ public final class VaultServer {
         }
     }
 
-    /** A hand on the round door: a relic it asks for goes into it; without one, what is written there. */
+    /** A hand on the round door: the relic held in it goes in if the door asks for that one; without one, what is written there. */
     private static void seal(ServerLevel level, Vault v, ServerPlayer p, long now) {
         if (v.state.stage != VaultState.SEALED || now < v.busy) {
             return;
@@ -784,27 +786,35 @@ public final class VaultServer {
             Say.hint(p, Say.Look.TREASURE, "You have had your share of this vault. Its door takes no relic from you for another " + Shares.told(rests) + ".");
             return;
         }
-        for (int k = 0; k < p.m_150109_().m_6643_(); k++) {
-            ItemStack stack = p.m_150109_().m_8020_(k);
-            if (stack.m_41720_() instanceof RelicItem relic && v.state.hollow(relic.relic) >= 0) {
-                boolean last = v.state.set(relic.relic);
-                if (!p.m_7500_()) {
-                    stack.m_41774_(1);
-                }
-                v.state.helped.add(p.m_20148_());
-                saved(level).m_77762_();
-                double[] at = {0, VaultPlan.SEAL_Y, 0};
-                sound(level, v, at, VaultSounds.SET, 1.2, 1.0);
-                dust(level, v, at, "minecraft:stone", 14, 0.7, 0.7);
-                v.busy = now + 12L;
-                if (last) {
-                    opens(level, v, now + 14L);
-                } else {
-                    Say.to(p, Say.Look.TREASURE, relic.relic.label, "is in its place, " + VaultRules.left(Relic.ASKED - Integer.bitCount(v.state.relics)));
-                    show(level, v, now);
-                }
+        // only a relic that is held up to it: what lies in the pack stays there, and one the door does not ask for changes nothing
+        for (InteractionHand hand : InteractionHand.values()) {
+            ItemStack stack = p.m_21120_(hand);
+            if (!(stack.m_41720_() instanceof RelicItem relic)) {
+                continue;
+            }
+            if (v.state.hollow(relic.relic) < 0) {
+                boolean in = List.of(Relic.asked(v.state.seed)).contains(relic.relic);
+                Say.hint(p, Say.Look.TREASURE, in ? relic.relic.label + " is in its place already." : "No hollow of this door is made for " + relic.relic.label + ".");
+                sound(level, v, new double[] {0, VaultPlan.SEAL_Y, 0}, VaultSounds.SET, 0.6, 0.6);
                 return;
             }
+            boolean last = v.state.set(relic.relic);
+            if (!p.m_7500_()) {
+                stack.m_41774_(1);
+            }
+            v.state.helped.add(p.m_20148_());
+            saved(level).m_77762_();
+            double[] at = {0, VaultPlan.SEAL_Y, 0};
+            sound(level, v, at, VaultSounds.SET, 1.2, 1.0);
+            dust(level, v, at, "minecraft:stone", 14, 0.7, 0.7);
+            v.busy = now + 12L;
+            if (last) {
+                opens(level, v, now + 14L);
+            } else {
+                Say.to(p, Say.Look.TREASURE, relic.relic.label, "is in its place, " + VaultRules.left(Relic.ASKED - Integer.bitCount(v.state.relics)));
+                show(level, v, now);
+            }
+            return;
         }
         List<S2CVault.Home> homes = new ArrayList<>();
         Relic[] asked = Relic.asked(v.state.seed);
@@ -1419,6 +1429,12 @@ public final class VaultServer {
         return "relic:" + seed;
     }
 
+    /** Whether somebody has begun on the vault of {@code seed}, or is owed a share of it. */
+    static boolean begun(ServerLevel level, long seed) {
+        VaultState state = saved(level).vaults.get(seed);
+        return state != null && (state.relics != 0 || state.stage != VaultState.SEALED || state.round > 0 || !state.owed.isEmpty());
+    }
+
     private static boolean rests(ServerLevel level, ServerPlayer p, long seed) {
         return Payouts.left(level, p.m_20148_(), relic(seed)) > 0L;
     }
@@ -1505,6 +1521,28 @@ public final class VaultServer {
         return level.m_8055_(at.m_7495_()).m_60783_(level, at.m_7495_(), net.minecraft.core.Direction.UP);
     }
 
+    /** {@code relic}, held up by {@code p}: which way the nearest vault lies that asks for it, and how far. */
+    public static void points(ServerPlayer p, Relic relic) {
+        ServerLevel level = p.m_284548_();
+        if (level.m_46472_() != Level.f_46428_) {
+            Say.hint(p, Say.Look.TREASURE, relic.label + " lies still in your hand.");
+            return;
+        }
+        List<OldWorld.Site> vaults = RuinServer.settled(level);
+        OldWorld.Site to = null;
+        for (OldWorld.Site s : vaults) {
+            if (List.of(Relic.asked(s.seed)).contains(relic) && (to == null || s.away(p.m_20185_(), p.m_20189_()) < to.away(p.m_20185_(), p.m_20189_()))) {
+                to = s;
+            }
+        }
+        if (to == null) {
+            Say.hint(p, Say.Look.TREASURE, vaults.size() < VaultIsles.KINDS.size() ? relic.label + " grows warm in your hand. Ask it again in a moment." : "None of the three vaults asks for " + relic.label + ".");
+            return;
+        }
+        Say.to(p, Say.Look.TREASURE, relic.label, "draws " + TreasureRules.way(p.m_20185_(), p.m_20189_(), to.midX(), to.midZ()) + ": " + to.find.label + ", "
+            + String.format(java.util.Locale.ROOT, "%,d", (int) to.away(p.m_20185_(), p.m_20189_())) + " blocks away, in the " + Seas.at(to.midX(), to.midZ()).label + ".");
+    }
+
     private static void take(ServerLevel level, Stone s, ServerPlayer p, long now) {
         long left = Payouts.left(level, p.m_20148_(), relic(s.site.seed));
         if (left > 0L || s.piece == null) {
@@ -1515,7 +1553,7 @@ public final class VaultServer {
         s.piece.bare(had(level, s));
         give(p, new ItemStack(PieceItems.RELICS.get(s.relic).get(), 1));
         PieceSounds.at(level, s.piece.m_20185_(), s.piece.m_20186_() + 1.5, s.piece.m_20189_(), VaultSounds.RELIC, 1.2F, 1.0F);
-        PieceNetwork.sendTo(p, S2CAlert.of(AlertView.Kind.ISLAND, "A RELIC", s.relic.label, "A sealed door on another island asks for it.", ""));
+        PieceNetwork.sendTo(p, S2CAlert.of(AlertView.Kind.ISLAND, "A RELIC", s.relic.label, "Hold it up: it draws toward the door that asks for it.", ""));
         Quests.post(p, Deed.RELIC, s.relic.id, 1);
         Ashore.event(p, "relic", 40);
     }

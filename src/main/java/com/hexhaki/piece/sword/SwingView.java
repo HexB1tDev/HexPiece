@@ -31,42 +31,44 @@ public final class SwingView {
         }
     }
 
-    /** Where the fist is as the blade crosses the middle (blocks: right, up, back), how far it goes to either side and in. */
-    static final double[] MIDDLE = {0.26, -0.46, -1.16};
-    static final double ACROSS = 0.46;
-    /** How much of that it goes to the right, where the arm comes from: the hilt and the blade stand clear of the forearm. */
-    static final double TO_RIGHT = 0.42;
-    static final double IN = 0.12;
-    /** How much of a cut's height the fist itself goes, and between what heights it stays (under the crosshair, over the view's lower edge). */
-    static final double RISE = 0.55;
-    static final double LOWEST = -0.50;
-    static final double HIGHEST = -0.14;
     /**
-     * How far the blade is turned from straight ahead at either end of a cut (degrees): to the side or up, and straight down, where the
-     * view's edge is near; and how it creeps on there.
+     * A cut is the arm swung about its shoulder ({@link DrawView#armTo}), the hand closed on the handle: cocked back to {@link #COCKED} as it
+     * is wound up, let go through the cut, and run out a little past the arm at its end ({@link #RUN_OUT}). How far the arm goes past straight
+     * ahead (degrees): to its own side, across the body, up and down.
      */
-    static final double FAR_ROUND = 80.0;
-    static final double FAR_DOWN = 36.0;
+    static final double COCKED = 88.0;
+    static final double RUN_OUT = -22.0;
+    static final double TO_RIGHT = 30.0;
+    static final double TO_LEFT = 44.0;
+    static final double TO_TOP = 48.0;
+    static final double TO_FOOT = 7.0;
+    /** How much of that the arm is drawn back to begin with: the hand stays in the view, the blade cocked behind it. */
+    static final double BACK = 0.75;
     /** How much of a slanting cut's fall is left at its end: it runs out level, where the blade stands clear of the fist. */
-    static final double LEVELS = 0.25;
-    static final double CREEP = 6.0;
-    /** How much the blade stands off the line of its cut (of its length), so that it is seen along its whole side as it crosses. */
-    static final double STAND = 0.62;
-    static final double STAND_DOWN = 0.20;
+    static final double LEVELS = 0.35;
+    static final double CREEP = 5.0;
+    /** How far up from level the arm goes through a level cut, and through one that falls or rises straight (of its length). */
+    static final double LIFT = 0.28;
+    static final double LIFT_STRAIGHT = 0.20;
+    static final double SIDES = 0.75;
+    /** The part of a cut the wrist holds the blade back for. */
+    static final double HELD_BACK = 0.12;
     /** How long the blade stays where a cut has left it before it settles into the held blade, and how long that takes (ticks). */
     static final double STAYS = 2.0;
     static final double OUT = 5.0;
-    /** The thrust: the fist drawn back, and driven in under the crosshair, the blade's point toward it. */
-    static final double[] DRAWN_BACK = {0.54, -0.52, -0.50};
-    static final double[] DRIVEN = {0.27, -0.42, -1.10};
-    static final double[] TOWARD = {-0.08, 0.10, -2.9};
+    /** The thrust: how far the arm is drawn back (blocks), and driven in; the way it goes; the wrist at either end. */
+    static final double DRAWN_BACK = 0.55;
+    static final double[] THRUST = {-0.10, 0.17, -1.0};
+    static final double[] THRUST_THUMB = {-0.8, 1.0, 0.0};
+    static final double THRUST_COCK = 16.0;
     /** The flurry's crossing cuts, one after another (sword/SwordRules.FLURRY_STEP ticks each): the way each goes over the screen. */
     static final double[] FLURRY = {218.0, 322.0, 186.0, 38.0};
     /** How much of a flurry's step is the cut itself; the rest takes the blade round to where the next begins. */
     static final double CUTS = 0.62;
-    /** The blade struck back in a clash: the way it is thrown, how far (degrees), and in how many ticks. */
-    static final double KNOCKED_WAY = 78.0;
-    static final double KNOCKED = 60.0;
+    /** The blade struck back in a clash: the arm thrown up and out, the blade over it, and in how many ticks. */
+    static final double[] KNOCKED_TO = {0.12, 0.62, -0.85};
+    static final double[] KNOCKED_THUMB = {-0.4, 0.8, 0.9};
+    static final double KNOCKED_COCK = 60.0;
     static final double KNOCK = 1.6;
 
     private SwingView() {
@@ -83,8 +85,16 @@ public final class SwingView {
         Seen toward(Seen other, double w) {
             double k = Math.max(0.0, Math.min(1.0, w));
             k = k * k * (3.0 - 2.0 * k);
-            return new Seen(DrawView.between(this.blade, other.blade, k), DrawView.between(this.right, other.right, k));
+            // the hand carries the blade there: what is between the two is the wrist's own way from the one hold to the other
+            DrawView.Frame hand = DrawView.between(this.right, other.right, k);
+            return new Seen(DrawView.compose(hand, DrawView.between(DrawView.relative(this.right, this.blade), DrawView.relative(other.right, other.blade), k)), hand);
         }
+    }
+
+    /** How the hand holds the blade: {degrees the blade leaves the hand's own plane by (none, for a closed hand), its cock}. */
+    public static double[] hold(Seen seen) {
+        double[] b = DrawView.rotate(DrawView.conj(seen.right.q()), DrawView.rotate(seen.blade.q(), new double[] {0, 1, 0}));
+        return new double[] {Math.toDegrees(Math.asin(Math.max(-1.0, Math.min(1.0, b[0])))), Math.toDegrees(Math.atan2(-b[2], b[1]))};
     }
 
     /** The blade held between cuts, as {@link DrawView#held} has it. */
@@ -160,7 +170,7 @@ public final class SwingView {
             return t < SwordRules.FLURRY_IN ? from.toward(slash, t / SwordRules.FLURRY_IN) : slash;
         }
         if (anim == SwordAnims.CLASH) {
-            Seen back = cut(katana, KNOCKED_WAY, KNOCKED * Math.min(1.0, t / KNOCK));
+            Seen back = in(katana, DrawView.armTo(KNOCKED_TO, KNOCKED_THUMB), KNOCKED_COCK);
             return t < KNOCK ? from.toward(back, t / KNOCK) : back.toward(held, (t - KNOCK) / (end - KNOCK));
         }
         List<Stroke> strokes = strokes(anim);
@@ -172,7 +182,7 @@ public final class SwingView {
                 double k = (t - since) / Math.max(0.5, Math.min(s.from - since, 3.0));
                 Seen wound = stroke(katana, s, 0.0, -CREEP * Math.min(1.0, Math.max(0.0, k - 1.0)));
                 // out of another cut it is brought back before the body: straight across would be half a turn, by either side
-                return since > 0.0 ? last.toward(cut(katana, s.way, -reach(s.way + 180.0) * 0.5), k).toward(wound, k) : last.toward(wound, k);
+                return since > 0.0 ? last.toward(held, k).toward(wound, k) : last.toward(wound, k);
             }
             if (t < s.to) {
                 double u = (t - s.from) / (s.to - s.from);
@@ -190,45 +200,43 @@ public final class SwingView {
     /** {@code u} (0 to 1) of the way through a cut, {@code more} degrees past it. */
     private static Seen stroke(Katana katana, Stroke s, double u, double more) {
         if (!s.thrust) {
-            double from = -reach(s.way + 180.0);
-            return cut(katana, s.way, from + (reach(s.way) - from) * u + more);
+            return cut(katana, s.way, u, more);
         }
-        double[] grip = HolsterView.add(DRAWN_BACK, HolsterView.scale(HolsterView.sub(DRIVEN, DRAWN_BACK), u));
-        double[] blade = HolsterView.norm(HolsterView.sub(TOWARD, grip));
-        return in(katana, DrawView.byIntent(grip, blade, new double[] {-0.35, -1.0, 0.0}, katana.size(), DrawView.along(katana)));
+        DrawView.Frame in = DrawView.armTo(THRUST, THRUST_THUMB);
+        double[] back = HolsterView.scale(HolsterView.norm(THRUST), -DRAWN_BACK * (1.0 - u));
+        return in(katana, new DrawView.Frame(HolsterView.add(in.p(), back), in.q()), THRUST_COCK * (1.0 - 0.5 * u));
     }
 
-    /** How far round the blade goes toward {@code way} over the screen: {@link #FAR_ROUND}, less for a cut that falls straight. */
+    /** How far past straight ahead the arm goes toward {@code way} over the screen (degrees). */
     static double reach(double way) {
-        double w = Math.toRadians(way);
-        return Math.sin(w) >= 0.0 ? FAR_ROUND : FAR_DOWN + (FAR_ROUND - FAR_DOWN) * Math.min(1.0, Math.abs(Math.cos(w)) * 1.4);
+        double x = Math.cos(Math.toRadians(way));
+        double y = Math.sin(Math.toRadians(way));
+        return 1.0 / Math.hypot(x / (x > 0.0 ? TO_RIGHT : TO_LEFT), y / (y > 0.0 ? TO_TOP - (x < 0.0 ? 24.0 * Math.min(1.0, -2.0 * x) : 0.0) : TO_FOOT + 46.0 * Math.abs(x)));
     }
 
-    /** The blade {@code turned} degrees past the middle of a cut going {@code way} over the screen. */
-    private static Seen cut(Katana katana, double way, double turned) {
+    /** {@code u} (0 to 1) of the way through a cut going {@code way} over the screen, the arm {@code more} degrees past that. */
+    private static Seen cut(Katana katana, double way, double u, double more) {
+        double from = -BACK * reach(way + 180.0);
+        double swung = from + (reach(way) - from) * u + more;
+        double let = Math.max(0.0, Math.min(1.0, (u - HELD_BACK) / (1.0 - HELD_BACK)));
         double w = Math.toRadians(way);
         double[] go = {Math.cos(w), Math.sin(w), 0.0};
-        // the blade's own height over the line it cuts along: up from a level cut, a little to the left of a falling one
-        double[] over = go[0] < 0.0 ? new double[] {go[1], -go[0], 0.0} : new double[] {-go[1], go[0], 0.0};
         double level = Math.abs(go[0]);
-        double lean = STAND_DOWN + (STAND - STAND_DOWN) * level;
-        if (level < 0.35) {
-            over = new double[] {-Math.abs(go[1]), 0.0, 0.0};
-        }
-        double[] ahead = HolsterView.norm(HolsterView.add(new double[] {0.0, 0.0, -1.0}, HolsterView.scale(over, lean)));
-        double a = Math.toRadians(turned);
-        double fall = go[1];
-        if (go[1] < 0.0 && level >= 0.35) {
-            double far = Math.max(0.0, Math.min(1.0, Math.abs(turned) / FAR_ROUND));
-            go = turned > 0.0 ? HolsterView.norm(new double[] {go[0], go[1] * (1.0 - (1.0 - LEVELS) * far * far), 0.0}) : go;
-        }
-        double[] blade = HolsterView.add(HolsterView.scale(ahead, Math.cos(a)), HolsterView.scale(go, Math.sin(a)));
-        double[] edge = HolsterView.add(HolsterView.scale(ahead, -Math.sin(a)), HolsterView.scale(go, Math.cos(a)));
-        double out = ACROSS * Math.sin(a);
-        double high = Math.max(LOWEST, Math.min(HIGHEST, MIDDLE[1] + fall * out * RISE));
-        double aside = go[0] * out;
-        double[] grip = {MIDDLE[0] + (aside > 0.0 ? aside * TO_RIGHT : aside), high, MIDDLE[2] - IN * Math.cos(a)};
-        return in(katana, DrawView.byIntent(grip, blade, edge, katana.size(), DrawView.along(katana)));
+        double fall = go[1] < 0.0 && swung > 0.0 && level > 0.3 ? 1.0 - (1.0 - LEVELS) * Math.min(1.0, swung / reach(way)) * Math.min(1.0, (level - 0.3) * 3.0) : 1.0;
+        go = HolsterView.norm(new double[] {go[0], go[1] * fall, 0.0});
+        double[] ahead = HolsterView.norm(new double[] {0.0, LIFT_STRAIGHT + (LIFT - LIFT_STRAIGHT) * level, -1.0});
+        go = HolsterView.norm(HolsterView.sub(go, HolsterView.scale(ahead, HolsterView.dot(go, ahead))));
+        double a = Math.toRadians(swung);
+        double[] arm = HolsterView.add(HolsterView.scale(ahead, Math.cos(a)), HolsterView.scale(go, Math.sin(a)));
+        double[] thumb = HolsterView.sub(HolsterView.scale(ahead, Math.sin(a)), HolsterView.scale(go, Math.cos(a)));
+        // out at the sides the arm is held up as high as before the body, not sunk to the shoulder's height
+        arm = HolsterView.add(arm, new double[] {0.0, SIDES * (1.0 - Math.cos(a)), 0.0});
+        return in(katana, DrawView.armTo(arm, thumb), COCKED + (RUN_OUT - COCKED) * let);
+    }
+
+    /** The blade in the hand {@code fist}, cocked {@code cock} degrees. */
+    private static Seen in(Katana katana, DrawView.Frame fist, double cock) {
+        return new Seen(DrawView.inHand(fist, cock, katana.size(), DrawView.along(katana)), fist);
     }
 
     /** The flurry: one broad cut crossing the last, a cut every {@link SwordRules#FLURRY_STEP} ticks, the blade taken round between them. */
@@ -237,13 +245,11 @@ public final class SwingView {
         int k = (int) Math.floor(at);
         double u = at - k;
         double way = FLURRY[k % FLURRY.length];
-        double from = -reach(way + 180.0);
-        double to = reach(way);
         if (u < CUTS) {
             double v = u / CUTS;
-            return cut(katana, way, from + (to - from) * v * v * (3.0 - 2.0 * v));
+            return cut(katana, way, v * v * (3.0 - 2.0 * v), 0.0);
         }
         double next = FLURRY[(k + 1) % FLURRY.length];
-        return cut(katana, way, to).toward(cut(katana, next, -reach(next + 180.0)), (u - CUTS) / (1.0 - CUTS));
+        return cut(katana, way, 1.0, 0.0).toward(cut(katana, next, 0.0, 0.0), (u - CUTS) / (1.0 - CUTS));
     }
 }

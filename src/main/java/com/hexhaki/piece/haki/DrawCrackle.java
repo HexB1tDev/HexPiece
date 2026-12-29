@@ -84,6 +84,49 @@ public final class DrawCrackle {
         return out;
     }
 
+    /**
+     * The arcs that run along a bared blade held in the hand: close to the steel from end to end, hardly bowed off it and fine, so that they
+     * read as lightning on the blade and never as something beside it. {@code strength} as for {@link #set}.
+     */
+    public static List<Bolt> held(long seed, long window, double from, double to, double strength, int color) {
+        List<Bolt> out = new ArrayList<>();
+        if (strength <= 0.0 || to - from < 0.02) {
+            return out;
+        }
+        SplittableRandom random = new SplittableRandom(seed * 0x9E3779B97F4A7C15L ^ window * 0xC2B2AE3D27D4EB4FL ^ SALT);
+        double size = 0.8 + 0.3 * Math.min(1.5, strength);
+        int arcs = (int) Math.round(0.6 + 1.2 * strength * random.nextDouble() + 0.8 * strength);
+        for (int i = 0; i < arcs; i++) {
+            double length = Math.min(to - from, (0.30 + 0.30 * random.nextDouble()) * size);
+            double low = from + random.nextDouble() * (to - from - length);
+            boolean up = random.nextBoolean();
+            double side = random.nextBoolean() ? 1.0 : -1.0;
+            double bow = (0.012 + 0.016 * random.nextDouble()) * size;
+            double lie = (random.nextDouble() - 0.5) * 0.05;
+            double[] a = {lie, up ? low : low + length, side * 0.016};
+            double[] c = {-lie, up ? low + length : low, side * 0.016};
+            double[] mid = {(random.nextDouble() - 0.5) * 0.05, low + length / 2.0, side * (0.016 + bow)};
+            stroke(out, a, mid, c, 0.0085F * (float) size, color, BoltMesh.mix(color, 0xFFFFFFFF, 0.62), (float) (random.nextDouble() * 1.2), 2 + random.nextInt(LIFE - 1), random.nextLong());
+        }
+        BoltPainter.point(out);
+        return out;
+    }
+
+    /** {@code bolt}, made along a straight blade, laid along one whose middle runs round a circle of {@code radius} blocks (0: straight). */
+    public static Bolt laid(Bolt bolt, double radius) {
+        if (radius <= 0.0) {
+            return bolt;
+        }
+        double[] points = bolt.points.clone();
+        for (int i = 0; i < bolt.count(); i++) {
+            double a = points[i * 3 + 1] / radius;
+            double r = radius - points[i * 3];
+            points[i * 3] = radius - r * Math.cos(a);
+            points[i * 3 + 1] = r * Math.sin(a);
+        }
+        return new Bolt(points, bolt.widths, bolt.color, bolt.kind, bolt.delay, bolt.duration, bolt.crawl, bolt.seed, bolt.dance);
+    }
+
     /** One two-piece bolt (A, the bend, B) as the original's three strokes, the second piece struck as the first lands. */
     static void stroke(List<Bolt> out, double[] a, double[] mid, double[] b, float width, int color, int heart, float delay, int life,
                        long salt) {

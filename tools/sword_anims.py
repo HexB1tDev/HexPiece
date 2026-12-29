@@ -69,6 +69,13 @@ class Blade:
         self.name, self.key, self.suffix, self.tip, self.tip_x, self.draw_slide = name, key, suffix, tip, tip_x, draw_slide
         self.home = None
 
+    def __eq__(self, other):
+        # a worker is handed a copy of its move's blade: the same blade all the same
+        return isinstance(other, Blade) and other.name == self.name
+
+    def __hash__(self):
+        return hash(self.name)
+
 
 KATANA = Blade("katana", "crimson_dawn", "", 20.9, 1.23, 3.6)
 GRYPHON = Blade("gryphon", "gryphon", "_gryphon", 22.44, 3.2, 3.0)
@@ -200,19 +207,24 @@ def solve_left(beat, q, seed_l, prev=None, mid=None):
     return dict(RELAXED_L), 0.0
 
 
-def solve(beats, ground=False, check=None):
+def solve(beats, ground=False, check=None, closed=False):
     """Arms and wrists for every beat, each seeded from the beat before (so the solution moves smoothly). ground: a blade's point is
     kept off the floor as solved (2.3.2: a natural arm cannot always turn the blade as far as asked; then it is turned up more).
-    check: (tick -> is the sword in the hand there, to be kept out of the body), for refine."""
+    check: (tick -> is the sword in the hand there, to be kept out of the body), for refine.
+    closed: the right arm is chosen afterwards for the whole clip at once (tools/broad.closed), from the blades as designed: only the beats
+    whose blade its saya holds are searched here."""
     seed_r = None
     seed_l = None
     prev_left = None
     prev_beat = None
     for beat in beats:
         q = base_pose(beat)
-        arm, wr, err_p, err_d = solve_right(beat, q, seed_r, ground)
+        if closed and _designed(beat):
+            arm, wr, err_p, err_d = {c: 0.0 for c in ARM_CH}, {"pitch": 0.0, "yaw": 0.0, "roll": 0.0, "y": getattr(beat, "slide", 0.0)}, 0.0, 0.0
+        else:
+            arm, wr, err_p, err_d = solve_right(beat, q, seed_r, ground)
         q["rightArm"], q["rightItem"] = arm, wr
-        if beat.rarm is None or getattr(beat, "mirrored", False):
+        if (beat.rarm is None or getattr(beat, "mirrored", False)) and not (closed and _designed(beat)):
             seed_r = _seed(arm, wr)
         mid = None
         if prev_beat is not None and prev_left is not None:
@@ -226,8 +238,20 @@ def solve(beats, ground=False, check=None):
             seed_l = [q["leftArm"][k] for k in ("pitch", "yaw", "roll", "bend")]
         beat.solved = q
         beat.errors = (err_p, err_d, err_l)
-    refine(beats, ground, check)
+    if not closed:
+        refine(beats, ground, check)
     return beats
+
+
+def _designed(beat):
+    """Is the blade of this beat where its design puts it (else its saya, or the arm itself, is what is given)?"""
+    return beat.blade is not None and beat.rarm is None and getattr(beat, "noto", None) is None
+
+
+def closes(move):
+    """Is this a clip whose hand is closed on the handle (tools/broad.closed)?"""
+    parts = move.parts or WRITE_PARTS
+    return move.profile in (KATANA, SABER) and getattr(move, "arc", None) is None and "rightItem" in parts and "rightArm" in parts
 
 
 def _blend_pose(qa, qb, u):
@@ -330,6 +354,18 @@ def refine(beats, ground, check=None, passes=4):
             beat.errors = (err_p, err_d, err_l)
 
 
+def saya_edge(out):
+    """The way the edge lies in its saya as the blade comes {out} px out of it (body-part space): up at home, and turned over outward by
+    the left hand as the blade is drawn, so that the drawing hand holds it at the mouth as it will hold it free."""
+    u = max(0.0, min(1.0, out / PROFILE.noto_out)) ** 0.7
+    a = math.radians(TURN_OUT * u)
+    return SIDE_OUT * math.sin(a), -math.cos(a), -math.sin(a)
+
+
+# how far the saya is turned over by the time the point leaves its mouth (degrees), and how far to the side
+TURN_OUT, SIDE_OUT = 95.0, -0.3
+
+
 def noto_frame(beat):
     """A noto beat's blade (the right fist's target, the blade, the edge: layer frame), its saya's leftItem and the hand's slide down
     the handle: the saya turned about its mouth onto the noto line, the blade {beat.noto} px out along its own curve."""
@@ -340,7 +376,7 @@ def noto_frame(beat):
     u_layer = unit(np.array(PROFILE.noto_p) - mouth)
     to_body = np.linalg.inv(m_body) @ rig.layer_to_entity(q)
     u_body = rig.direction(to_body, u_layer)
-    saya = dict(rig.saya_turn(u_body, (0.0, -1.0, 0.0)), x=float(pull[0]), y=float(pull[1]), z=float(pull[2]))
+    saya = dict(rig.saya_turn(u_body, saya_edge(beat.noto)), x=float(pull[0]), y=float(pull[1]), z=float(pull[2]))
     q["leftItem"] = saya
     slide = PROFILE.draw_slide * max(0.0, min(1.0, 1.0 - beat.noto / PROFILE.noto_out))
     return rig.sheathed_grip(q, slide, beat.noto, PROFILE.key), saya, slide
@@ -947,7 +983,7 @@ def solve_and_write(move):
         if move.ground:
             for beat in move.beats:
                 lift_clear(beat, move.profile)
-        solve(move.beats, move.ground, lambda t: move.drawn_at(t) and not sliding(move, t))
+        solve(move.beats, move.ground, lambda t: move.drawn_at(t) and not sliding(move, t), closes(move))
         report(move.name, move.beats)
     # 2.5.4 (the owner: "Fix the head on sword animations, it should not be animated and should be free"): no sword animation keys the
     # head; it looks where the player looks (the solver still poses it to keep the blade clear of it)
@@ -976,9 +1012,16 @@ def solve_and_write(move):
     data = {"version": 3, "name": move.name, "author": "HexPiece 2.3.2", "description": move.description, "emote": emote}
     if slowed(move.name):
         data = slow_clip(data)
-    if move.profile in (KATANA, SABER) and move.parts is None and getattr(move, "arc", None) is None:
+    if closes(move):
+        import anim
         import broad
-        data = broad.steady(data)
+        guard, at = None, os.path.join(OUT, "sword_guard" + move.profile.suffix + ".json")
+        if not move.name.startswith("sword_guard"):
+            with open(at, encoding="utf-8") as handle:
+                guard = anim.Anim(json.load(handle)).pose(0)
+        in_saya = [t for t in range(move.duration + 1) if not move.drawn_at(t) or sliding(move, t)]
+        design = {int(beat.tick): beat.blade for beat in move.beats if beat.tick == int(beat.tick) and _designed(beat)}
+        data = broad.closed(data, in_saya, guard, {t: v for t, v in design.items() if t not in in_saya})
     with open(os.path.join(OUT, move.name + ".json"), "w", encoding="utf-8") as handle:
         json.dump(data, handle, indent=1)
         handle.write("\n")
@@ -1297,8 +1340,11 @@ def run_pending():
     names = {m.name for m in jobs}
     later = [m for m in jobs if getattr(m, "mirror", None) and m.mirror[0] in names]
     first = [m for m in jobs if m not in later]
+    # the guards before everything that begins or ends in them
+    guards = [m for m in first if m.name.startswith("sword_guard")]
+    first = [m for m in first if m not in guards]
     with multiprocessing.get_context("fork").Pool(max(1, int(os.environ.get("HEXPROCS", 0)) or (os.cpu_count() or 2))) as pool:
-        results = pool.map(solve_and_write, first, chunksize=1)
+        results = pool.map(solve_and_write, guards, chunksize=1) + pool.map(solve_and_write, first, chunksize=1)
         if later:
             results += pool.map(solve_and_write, later, chunksize=1)
     bad = 0
@@ -2726,6 +2772,7 @@ def build():
     sys.modules.setdefault("sword_anims", sys.modules[__name__])   # run as a script: one set of moves, whoever imports it
     import blade_moves
     SABER.home = blade_moves.SABER_HOME
+    KATANA.home = blade_moves.KATANA_HOME
     PROFILE = KATANA
     blade_moves.katana()
     JUST = {"sword_charge", "sword_charge_draw", "sword_release"}

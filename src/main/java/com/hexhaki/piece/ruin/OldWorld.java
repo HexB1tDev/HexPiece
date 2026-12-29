@@ -117,7 +117,7 @@ public final class OldWorld {
     /** The places tried for one find, and those of them whose ground is measured. */
     private static final int TRIES = 90;
     private static final int MEASURED = 16;
-    /** A vault, of which an island has one and most have none, is looked for longer. */
+    /** A vault, of which there is one of each in a world, is looked for longer. */
     private static final int VAULT_TRIES = 700;
     /** A ruined village comes last and is as wide as a great find: what is left for it is sought for longer. */
     private static final int HAMLET_TRIES = 360;
@@ -284,6 +284,24 @@ public final class OldWorld {
         return new ArrayList<>(new java.util.LinkedHashSet<>(out));
     }
 
+    /** {@code all} without what {@code gone} says: what stands of it goes, what was only meant to is forgotten. The same list when there is nothing to take away. */
+    public static List<Site> without(List<Site> all, java.util.function.Predicate<Site> gone) {
+        if (all.stream().noneMatch(s -> gone.test(s) && s.state != GOES)) {
+            return all;
+        }
+        List<Site> out = new ArrayList<>();
+        for (Site s : all) {
+            if (!gone.test(s)) {
+                out.add(s);
+            } else if (s.state == STANDS || s.state == RISES || s.state == GOES) {
+                Site goes = s.at(s.y);
+                goes.state = GOES;
+                out.add(goes);
+            }
+        }
+        return out;
+    }
+
     /**
      * What an island keeps of the finds it was given when it was given many ({@code all}, as they were saved): its vault, or one great find
      * that stands, none where a stronghold is; and of the small ones the one farthest from that. What stands of the others goes; what was
@@ -341,10 +359,6 @@ public final class OldWorld {
         return out;
     }
 
-    /** One island in how many has a vault, of those {@link #VAULT_ISLE} across from the middle and more. */
-    static final int VAULTS = 3;
-    static final double VAULT_ISLE = 200.0;
-
     /** Whether {@code f} is the one the island {@code is} is to have, if there is ground for it: its vault, its great find, its small one. */
     public static boolean meant(double[] is, long seed, Find f) {
         if (f.vault()) {
@@ -361,13 +375,9 @@ public final class OldWorld {
         return all.stream().anyMatch(s -> s.find.great() && s.state != NEVER && s.state != GOES);
     }
 
-    /** The vault the island {@code is} is to have, or null: most have none. */
+    /** The vault the island {@code is} is to have, or null: there are three in a world, one of each (ruin/VaultIsles). */
     static Find vaulted(double[] is, long seed) {
-        long k = seed * 0x9E3779B97F4A7C15L ^ (long) is[6] * 0xD6E8FEB86659FD93L ^ (long) is[7] * 0xA0761D6478BD642FL;
-        k ^= k >>> 32;
-        k *= 0xE7037ED1A0B428DBL;
-        k ^= k >>> 29;
-        return is[2] < VAULT_ISLE || Math.floorMod(k, VAULTS) != 0 || Strongholds.on(is[0], is[1], seed) != null ? null : Find.values()[Find.VAULT_SUN.ordinal() + (int) Math.floorMod(k >>> 20, 3L)];
+        return Strongholds.on(is[0], is[1], seed) != null ? null : VaultIsles.on((long) is[6], (long) is[7], seed);
     }
 
     /** The island's vault in its place among {@code others}; null when it is to have none, has another great find already, or no ground for it. */
