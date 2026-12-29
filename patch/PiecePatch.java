@@ -1697,15 +1697,15 @@ public final class PiecePatch implements Opcodes {
     static final String FRUIT_UTIL = "com/hexhaki/fruit/FruitUtil";
 
     /**
-     * {@code FruitUtil.foe(player, body)}, the one rule of whom a player's moves take, first asks {@code Kin.of(player, body)}: a player's
-     * own family is never a foe of theirs. The original's rule stays as it is behind it.
+     * {@code FruitUtil.foe(player, body)}, the one rule of whom a player's moves take, first asks {@code Kin.spares(player, body)}: a player's
+     * own family is never a foe of theirs, nor is anybody's while that player is away. The original's rule stays as it is behind it.
      */
     static void kin(ClassNode node) {
         MethodNode foe = method(node, "foe", "(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/entity/Entity;)Z");
         InsnList head = new InsnList();
         head.add(new VarInsnNode(ALOAD, 0));
         head.add(new VarInsnNode(ALOAD, 1));
-        head.add(new MethodInsnNode(INVOKESTATIC, "com/hexhaki/piece/server/Kin", "of",
+        head.add(new MethodInsnNode(INVOKESTATIC, "com/hexhaki/piece/server/Kin", "spares",
             "(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/Entity;)Z", false));
         LabelNode theirs = new LabelNode();
         head.add(new JumpInsnNode(IFEQ, theirs));

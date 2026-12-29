@@ -24,7 +24,7 @@ import net.minecraft.world.entity.player.Player;
  * rests. Nothing is granted and nothing is announced: the player's own progress is never written while it is on, only read as complete by
  * the ones that keep it, so turning it off is all it takes to have it back exactly as it was.
  * <ul>
- * <li>Read as complete: the level and every point ({@link ProgressServer}), the fruit's moves ({@link FruitPoints}), every quest, power
+ * <li>Read as complete: the level and every point ({@link ProgressServer}), each Haki a Legend ({@link #LEGEND}), the fruit's moves ({@link FruitPoints}), every quest, power
  * and title ({@link Quests}, {@link HakiGates}), the blades ({@link BladeServer}), the auras and the Dread ({@link LegendServer}).</li>
  * <li>Never counted meanwhile: XP, quests, a blade's experience, a great foe's mark.</li>
  * <li>Kept as it is turned on and put back as it is turned off ({@link #KEPT}): the title and the aura worn, the Dread chosen, the Nika
@@ -39,7 +39,30 @@ public final class OpMode {
     /** The original's count of the points in the Nika fruit's upgrades (GearData). */
     private static final String SPENT = "df_spent";
 
+    /** The Legend rank of each Haki while it is on, one more than it is (none kept: {@link #LEGEND}), in the player's profile. */
+    static final String RANKS = "OpLegend";
+    /** The Legend rank every Haki has in op mode until /hp legend says another. */
+    static final int LEGEND = 100;
+
     private OpMode() {
+    }
+
+    /** The points op mode reads: every attribute at its cap, every Haki at its Legend rank. */
+    static int[] points(ServerPlayer player) {
+        int[] out = com.hexhaki.piece.progress.ProgressRules.full();
+        int[] ranks = ProfileServer.root(player).m_128465_(RANKS);
+        for (com.hexhaki.piece.progress.Attribute a : com.hexhaki.piece.progress.Attribute.HAKI) {
+            int kept = a.ordinal() < ranks.length ? ranks[a.ordinal()] : 0;
+            out[a.ordinal()] = com.hexhaki.piece.progress.ProgressRules.ranked(a, kept > 0 ? kept - 1 : LEGEND);
+        }
+        return out;
+    }
+
+    /** {@code a}'s Legend rank while op mode is on. */
+    static void legend(ServerPlayer player, com.hexhaki.piece.progress.Attribute a, int rank) {
+        int[] ranks = java.util.Arrays.copyOf(ProfileServer.root(player).m_128465_(RANKS), com.hexhaki.piece.progress.Attribute.values().length);
+        ranks[a.ordinal()] = rank + 1;
+        ProfileServer.root(player).m_128385_(RANKS, ranks);
     }
 
     /** True while {@code player} has op mode on. */
@@ -104,6 +127,7 @@ public final class OpMode {
         }
         HakiData.root(player).m_128405_(SPENT, kept.m_128451_(SPENT));
         root.m_128473_(KEPT);
+        root.m_128473_(RANKS);
     }
 
     /** The Nika fruit's upgrades, each at its top. */

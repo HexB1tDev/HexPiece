@@ -161,6 +161,13 @@ public final class PieceCommands {
             return 1;
         }));
         hp.then(anyone(stats, PieceCommands::statsSay)); // the player after the values: a number is a value first, never a name
+        // a Haki's Legend rank: /hp legend armament 50, or all 50; /hp legend alone says them
+        com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> legend = Commands.m_82127_("legend").requires(OPERATOR);
+        legend.then(ranked("all", null)).then(ranked("observation", com.hexhaki.piece.progress.Attribute.VISUAL));
+        for (com.hexhaki.piece.progress.Attribute a : com.hexhaki.piece.progress.Attribute.HAKI) {
+            legend.then(ranked(a.name().toLowerCase(java.util.Locale.ROOT), a));
+        }
+        hp.then(anyone(legend, PieceCommands::legendSay));
         // a Haki power's quest chain done (phase 4): the one way to open one without its quests
         com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> unlock = anyone(Commands.m_82127_("unlock").requires(OPERATOR),
             context -> hakiUnlock(context, null));
@@ -294,9 +301,10 @@ public final class PieceCommands {
 
     /** The lines /hp alone shows an operator: the command, then what it does. */
     static final String[][] HELP = {
-        {"/hp op", "everything unlocked, no cooldowns, no Energy spent, the puzzles near you solved; again to have it as it was"},
+        {"/hp op", "everything unlocked, every Haki a Legend, no cooldowns, no Energy spent, the puzzles near you solved; again to have it as it was"},
         {"/hp op solve", "every puzzle near you solves itself: a vault's door and its trials"},
         {"/hp stats", "all you have \u00a77(set it: stats all 50, stats strength 80, stats blade 10, stats reset)"},
+        {"/hp legend all 50", "each Haki's Legend rank \u00a77(or armament, visual, conqueror; op sets them all to 100)"},
         {"/hp level 50", "a level \u00a77(or xp 5000)"},
         {"/hp unlock", "every Haki power \u00a77(or one by its name)"},
         {"/hp fruit give", "a Devil Fruit the world has free \u00a77(remove, list, free, awaken, rest)"},
@@ -424,7 +432,7 @@ public final class PieceCommands {
         if (!OpMode.on(player)) {
             return false;
         }
-        say(context, player, "Op is on and everything at its top: /hp op off first.");
+        say(context, player, "Op is on and everything at its top: /hp op off first (a Haki's Legend: /hp legend all 50).");
         return true;
     }
 
@@ -454,6 +462,27 @@ public final class PieceCommands {
         }
         ProgressServer.setStats(player, a, value);
         statsSay(context);
+        return 1;
+    }
+
+    /** {@code /hp legend <name> <rank>}: {@code a}'s Legend rank set (every Haki's: null). */
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> ranked(String name, com.hexhaki.piece.progress.Attribute a) {
+        return Commands.m_82127_(name).then(anyone(Commands.m_82129_("rank", IntegerArgumentType.integer(0, ProgressServer.RANKS)), context -> {
+            ProgressServer.setLegend(who(context), a, IntegerArgumentType.getInteger(context, "rank"));
+            return legendSay(context);
+        }));
+    }
+
+    /** {@code /hp legend}: the Legend rank of each Haki, and what it is worth. */
+    static int legendSay(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        ServerPlayer player = who(context);
+        StringBuilder out = new StringBuilder();
+        for (com.hexhaki.piece.progress.Attribute a : com.hexhaki.piece.progress.Attribute.HAKI) {
+            int rank = com.hexhaki.piece.progress.ProgressRules.legend(a, ProgressServer.points(player, a));
+            out.append(out.isEmpty() ? "" : ", ").append(a.display).append(' ')
+                .append(rank > 0 ? "\u00a76Legend " + com.hexhaki.piece.progress.ProgressRules.numeral(rank) + "\u00a7f (" + rank + ")" : "no Legend yet");
+        }
+        say(context, player, out + (OpMode.on(player) ? ", as long as op is on." : "."));
         return 1;
     }
 

@@ -146,10 +146,10 @@ public final class ProgressServer {
         return Math.max(0L, tag(player).m_128454_("Xp"));
     }
 
-    /** The points in each attribute (in op mode: its cap). */
+    /** The points in each attribute (in op mode: its cap, and each Haki a legend's). */
     public static int[] spent(ServerPlayer player) {
         if (OpMode.on(player)) {
-            return ProgressRules.full();
+            return OpMode.points(player);
         }
         int[] saved = tag(player).m_128465_("Spent");
         int[] out = new int[Attribute.values().length];
@@ -364,8 +364,35 @@ public final class ProgressServer {
         return changed;
     }
 
-    /** The most points /hp stats puts into a Haki. */
+    /** The most points /hp stats puts into a Haki, and the greatest Legend rank /hp legend gives one. */
     static final int MOST = 9_999;
+    static final int RANKS = 999;
+
+    /**
+     * /hp legend: {@code a} stands at Legend rank {@code rank} (every Haki, {@code a} null), whatever the level. In op mode it is the rank op mode
+     * shows, and the player's own is not touched. One still in chains is opened first: a rank nobody can use would not be one.
+     */
+    static void setLegend(ServerPlayer player, Attribute a, int rank) {
+        int to = Math.max(0, Math.min(RANKS, rank));
+        for (Attribute haki : Attribute.HAKI) {
+            if (a != null && a != haki) {
+                continue;
+            }
+            if (OpMode.on(player)) {
+                OpMode.legend(player, haki, to);
+                continue;
+            }
+            if (to > 0 && !OnePower.open(player, haki)) {
+                Quests.grant(player, ProgressRules.lock(haki));
+            }
+            int[] s = spent(player);
+            s[haki.ordinal()] = to > 0 ? ProgressRules.ranked(haki, to) : Math.min(s[haki.ordinal()], ProgressRules.ranked(haki, 0));
+            tag(player).m_128385_("Spent", s);
+        }
+        apply(player);
+        sync(player);
+        Quests.sync(player);
+    }
 
     /** Every point given back to spend again (/hp). */
     public static void respec(ServerPlayer player) {

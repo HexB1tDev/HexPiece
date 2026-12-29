@@ -93,6 +93,16 @@ Love, dates, marriage and children, a home aboard, and what everybody does when 
 - **A bed for every child.** Put down a single bed, with no other bed beside it, and a child takes it for its own the moment it is born. At
   night they go to it by themselves.
 
+## While you are away
+
+On a server the world goes on without you, and your family stays in it. From the moment you leave until you are back, **nobody and nothing can
+touch them**: your partner, your children, everyone who lives aboard your ship and your crew.
+
+- No blow, blade, bullet, ability or explosion hurts them, and neither do fire, lava, drowning or a fall.
+- No Conqueror's Haki fells them. Nothing freezes, holds, pushes, pulls or throws them: no Devil Fruit, no fishing rod, no lead, no boat.
+- Nobody robs them or holds a gun on them, and no monster goes after them.
+- In return they strike nobody while you are gone.
+
 ## A helping hand
 
 A husband or wife helps with the day's work. Choose **"Could you give me a hand?"** in the talk:

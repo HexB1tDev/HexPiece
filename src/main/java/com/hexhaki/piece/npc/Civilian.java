@@ -178,6 +178,9 @@ public class Civilian extends PathfinderMob implements Wed, Bathes {
     /** In a kiss or a hug it is not pushed, and pushes no one: the two stand closer than bodies do. */
     @Override
     public boolean m_6094_() {
+        if (com.hexhaki.piece.server.Kin.alone(this)) {
+            return false; // nobody shoves the family of whoever is away
+        }
         return !this.gesture().together() && super.m_6094_();
     }
 

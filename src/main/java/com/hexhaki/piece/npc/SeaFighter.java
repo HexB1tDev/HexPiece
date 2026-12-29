@@ -356,6 +356,9 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
     /** In a kiss or a hug it is not pushed, and pushes no one: the two stand closer than bodies do; nor on a gangway (nothing under it). */
     @Override
     public boolean m_6094_() {
+        if (com.hexhaki.piece.server.Kin.alone(this)) {
+            return false; // nobody shoves the family of whoever is away
+        }
         return !this.gesture().together() && !this.m_20068_() && super.m_6094_();
     }
 

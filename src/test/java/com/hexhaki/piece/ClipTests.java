@@ -37,7 +37,49 @@ public final class ClipTests {
     private ClipTests() {
     }
 
+    /**
+     * On the move the legs are the walk's under every blow of the arms (style/WalkLegs, client/WalkingLegs): each clip that sets the feet either
+     * gives them up to the walk or is known for one whose legs are the move itself, and no clip is both.
+     */
+    private static void walking() throws Exception {
+        Path clips = Path.of("src/main/resources/assets/hexhaki/player_animation");
+        int up = 0;
+        int own = 0;
+        try (java.util.stream.Stream<Path> list = Files.list(clips)) {
+            for (Path file : (Iterable<Path>) list::iterator) {
+                String name = file.getFileName().toString().replace(".json", "");
+                String json = Files.readString(file);
+                boolean legs = json.contains("\"rightLeg\"") || json.contains("\"leftLeg\"");
+                boolean yields = com.hexhaki.piece.style.WalkLegs.yields(name);
+                boolean keeps = com.hexhaki.piece.style.WalkLegs.keeps(name);
+                Check.that(!(yields && keeps), name + " gives its legs up or keeps them, never both");
+                if (name.startsWith("sword_")) {
+                    Check.that(!legs || yields || name.contains("napoleon") || name.contains("aerial") || name.contains("plunge"), name + ": the legs walk on under it");
+                } else {
+                    Check.that(!legs || yields || keeps, name + " sets the feet: give them to the walk or name it as the legs' own move");
+                    Check.that(!yields || legs, name + " has legs to give up");
+                }
+                up += legs && yields ? 1 : 0;
+                own += legs && keeps ? 1 : 0;
+            }
+        }
+        Check.that(up > 50 && own > 100, "clips looked at: " + up + " give their legs up, " + own + " keep them");
+        for (String mace : new String[] {"sword_kesa_mace", "sword_kesa_mace_haki", "sword_charge", "sword_release", "sword_charge_naginata", "style_brawler_crusher"}) {
+            Check.that(com.hexhaki.piece.style.WalkLegs.yields(mace), mace);
+        }
+        Check.that(com.hexhaki.piece.style.WalkLegs.keeps("style_black_leg_anti") && com.hexhaki.piece.style.WalkLegs.keeps("visual_duck"), "a kick and a dodge keep theirs");
+        Check.that(com.hexhaki.piece.style.WalkLegs.share(0.0F) == 0.0F && com.hexhaki.piece.style.WalkLegs.share(0.86F) == 1.0F, "standing, the stance; walking, the walk");
+        float before = 0.0F;
+        for (float pace = 0.0F; pace <= 1.0F; pace += 0.01F) {
+            float share = com.hexhaki.piece.style.WalkLegs.share(pace);
+            Check.that(share >= before && share - before < 0.12F, "eased from one to the other: " + pace);
+            before = share;
+        }
+        Check.that(com.hexhaki.piece.style.WalkLegs.mix(2.0F, -1.0F, 1.0F) == -1.0F && com.hexhaki.piece.style.WalkLegs.mix(2.0F, -1.0F, 0.0F) == 2.0F, "all of one or all of the other at the ends");
+    }
+
     public static void main(String[] args) throws Exception {
+        walking();
         Pattern unheld = Pattern.compile("animate\\(\\w+,\\s*\"([a-z_0-9]+)\"\\)");
         Pattern held = Pattern.compile("(?:animate|ClipHold\\.play)\\(\\w+,\\s*\"([a-z_0-9]+)\",\\s*([^)]+)\\)");
         int seen = 0;

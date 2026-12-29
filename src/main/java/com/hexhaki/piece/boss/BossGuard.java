@@ -59,7 +59,8 @@ public final class BossGuard {
             || com.hexhaki.piece.server.Rage.grieving(body) // a player held by the death of one of their own
             || body instanceof com.hexhaki.piece.npc.LegendBoss || body instanceof com.hexhaki.piece.npc.Warlord || body instanceof com.hexhaki.piece.npc.Guardian
             || body instanceof com.hexhaki.piece.npc.SeaBeast
-            || body instanceof com.hexhaki.piece.npc.SeaBeastPart;
+            || body instanceof com.hexhaki.piece.npc.SeaBeastPart
+            || com.hexhaki.piece.server.Kin.alone(body); // a player's family while that player is not on the server
     }
 
     /**

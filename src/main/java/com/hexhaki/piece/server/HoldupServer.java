@@ -358,7 +358,7 @@ public final class HoldupServer {
     /** {@code player}'s gun is on {@code body}: what begins with it, or null (nothing, or nothing that lasts). */
     private static Scene begin(ServerLevel level, ServerPlayer player, LivingEntity body, long now) {
         if (HELD.containsKey(body.m_19879_()) || !(body instanceof PathfinderMob mob) || !(body instanceof Acts acts) || body.m_5803_()
-            || acts.gesture().together() || CosyServer.lies(body)) {
+            || acts.gesture().together() || CosyServer.lies(body) || Kin.alone(body)) {
             return null;
         }
         Long later = LATER.get(body.m_19879_());

@@ -34,6 +34,7 @@ public final class KinTests {
         lines();
         bodies();
         shield();
+        alone();
         Check.done("KinTests");
     }
 
@@ -82,6 +83,35 @@ public final class KinTests {
             }
             Check.that(who.equals("marine") || PowerLines.gesture(who, "gear5", 0.3) == Gesture.DANCE, who + " dances to the drums");
         }
+    }
+
+    /** While their player is away nobody gets at a family: every way there is asks Kin.alone, and it asks who is on the server. */
+    static void alone() throws Exception {
+        String kin = source("server/Kin.java");
+        String alone = kin.substring(kin.indexOf("public static boolean alone("), kin.indexOf("static boolean ours("));
+        Check.that(alone.contains("FamilyRoll.owner(mob)") && alone.contains("fighter.leader()") && alone.contains("m_11259_(player) == null"), "family and crew of whoever is not on the server");
+        Check.that(alone.contains("instanceof ServerLevel"), "never decided on a client");
+        for (String way : new String[] {"attacked(LivingAttackEvent", "moved(LivingEvent.LivingTickEvent", "flies(ProjectileImpactEvent", "mounted(EntityMountEvent",
+            "hunted(LivingChangeTargetEvent", "falls(LivingDeathEvent"}) {
+            int at = kin.indexOf("public static void " + way);
+            Check.that(at > 0 && kin.substring(at, kin.indexOf("\n    }\n", at)).contains("alone("), way + ") asks");
+        }
+        String shielded = kin.substring(kin.indexOf("public static boolean shielded("), kin.indexOf("private static void shield("));
+        Check.that(shielded.contains("|| alone(body)") && kin.contains("&& shielded(event.getEntity())"), "no harmful effect");
+        int struck = kin.indexOf("public static void attacked(");
+        Check.that(kin.indexOf("alone(striker)", struck) < kin.indexOf("alone(body)", struck) && kin.indexOf("f_268738_", struck) < kin.indexOf("alone(striker)", struck),
+            "whoever cannot be struck does not strike; the void and a command still do what they do");
+        Check.that(source("boss/BossGuard.java").contains("|| com.hexhaki.piece.server.Kin.alone(body)"), "no move holds, freezes, grabs or stuns them");
+        Check.that(Files.readString(Path.of("patch/PiecePatch.java")).contains("\"com/hexhaki/piece/server/Kin\", \"spares\""), "no fruit's move takes them");
+        for (String body : new String[] {"Child", "Civilian", "SeaFighter"}) {
+            String npc = source("npc/" + body + ".java");
+            int pushed = npc.indexOf("public boolean m_6094_()");
+            Check.that(pushed > 0 && npc.substring(pushed, npc.indexOf("\n    }\n", pushed)).contains("Kin.alone(this)"), body + " is not shoved about");
+        }
+        Check.that(source("server/HoldupServer.java").contains("|| Kin.alone(body)") && source("server/RobberyServer.java").contains("|| Kin.alone(npc)"), "nor robbed");
+        // a rod's pull, a move's throw; never a walk, a run, a jump or a fall
+        Check.that(com.hexhaki.piece.server.KinMotion.thrown(0.5, 0.0, 0.0) && com.hexhaki.piece.server.KinMotion.thrown(0.0, 0.9, 0.0) && com.hexhaki.piece.server.KinMotion.thrown(0.4, 0.0, -0.4), "thrown");
+        Check.that(!com.hexhaki.piece.server.KinMotion.thrown(0.3, 0.42, 0.0) && !com.hexhaki.piece.server.KinMotion.thrown(0.0, -3.0, 0.0), "gone by themselves");
     }
 
     static void shield() throws Exception {

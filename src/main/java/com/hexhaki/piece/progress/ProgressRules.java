@@ -176,6 +176,11 @@ public final class ProgressRules {
         return endless(a) ? Math.max(0, points) / cap(a) : 0;
     }
 
+    /** The points that stand at Legend rank {@code rank} of {@code a} to the point ({@code rank} 0: one short of the first). */
+    public static int ranked(Attribute a, int rank) {
+        return rank <= 0 ? cap(a) - 1 : (int) Math.min(Integer.MAX_VALUE, (long) rank * cap(a));
+    }
+
     /** The points on {@code a}'s bar: all of them before its first Legend rank, those since the last one after it. */
     public static int shown(Attribute a, int points) {
         return legend(a, points) > 0 ? points % cap(a) : Math.max(0, points);

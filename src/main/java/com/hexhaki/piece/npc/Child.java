@@ -108,6 +108,9 @@ public class Child extends PathfinderMob implements Acts {
     /** In its parent's arms (server/CarryServer) it is not pushed, and pushes no one: whoever holds it is not moved on by it. */
     @Override
     public boolean m_6094_() {
+        if (com.hexhaki.piece.server.Kin.alone(this)) {
+            return false; // nobody shoves the family of whoever is away
+        }
         return !this.held() && super.m_6094_();
     }
 

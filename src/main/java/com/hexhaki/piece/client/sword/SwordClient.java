@@ -48,7 +48,7 @@ import net.minecraftforge.fml.common.Mod;
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class SwordClient {
-    static final ResourceLocation LAYER = HexHaki.id("piece_sword");
+    public static final ResourceLocation LAYER = HexHaki.id("piece_sword");
     static final int PRIORITY = 920;
     /**
      * The guard and the idle (the sword held ready, not a move) on a layer of their own under every other move (the original's Haki and
@@ -194,6 +194,7 @@ public final class SwordClient {
         if (playing == null && anim == SwordAnims.NONE) {
             return;
         }
+        com.hexhaki.piece.client.WalkingLegs.blade(player, name);
         KeyframeAnimation data = name == null ? null : PlayerAnimationRegistry.getAnimation(HexHaki.id(name));
         IAnimation player2 = null;
         if (data != null) {

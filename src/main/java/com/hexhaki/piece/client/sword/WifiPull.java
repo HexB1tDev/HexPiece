@@ -43,6 +43,7 @@ public final class WifiPull {
 
     /** A clip started on player {@code id} (every client, every player). */
     public static void clip(int id, String name) {
+        com.hexhaki.piece.client.WalkingLegs.move(id, name);
         double now = now();
         if (CLIP.equals(name)) {
             PULLS.put(id, new double[] {now, -1.0, 0.0});

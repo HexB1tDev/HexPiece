@@ -44,7 +44,7 @@ public final class RobberyServer {
 
     /** {@code player} robs {@code npc} (they were offered it): the talk ends with its answer. */
     static void rob(ServerPlayer player, Civilian npc, SeaTalk.Context c) {
-        if (c.player() != Faction.PIRATE || !(player.m_9236_() instanceof ServerLevel level)) {
+        if (c.player() != Faction.PIRATE || Kin.alone(npc) || !(player.m_9236_() instanceof ServerLevel level)) {
             SeaTalkServer.close(player, npc);
             return;
         }

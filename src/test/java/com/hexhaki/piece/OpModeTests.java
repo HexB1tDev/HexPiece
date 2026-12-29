@@ -31,6 +31,7 @@ public final class OpModeTests {
         choices();
         quiet();
         commands();
+        legends();
         System.out.println("OpModeTests passed");
     }
 
@@ -123,7 +124,7 @@ public final class OpModeTests {
                 Check.that(code.contains("Commands.m_82127_(\"" + lines.group(2).trim() + "\")"), "/hp " + lines.group(1) + lines.group(2) + " is there");
             }
         }
-        Check.that(named >= 10 && named <= 14, "a short list (" + named + ")");
+        Check.that(named >= 10 && named <= 15, "a short list (" + named + ")");
         for (String gone : new String[] {"alignment", "respec", "honor", "warlord", "slumber", "good", "kibble"}) {
             Check.that(!code.contains("Commands.m_82127_(\"" + gone + "\")"), "/hp " + gone + " gone");
         }
@@ -154,6 +155,27 @@ public final class OpModeTests {
         }
         Check.that(seen == hp.split("\\bhp\\.then\\(", -1).length - 1 && seen > 15, "every line of /hp read: " + seen);
         Check.that(open.equals(List.of("board")), "only the way back to one's ship is every player's: " + open);
+    }
+
+    /** Op mode's Haki are Legends, /hp legend sets their rank, in op mode and out of it, and what op mode shows goes with it. */
+    static void legends() throws Exception {
+        for (Attribute a : Attribute.HAKI) {
+            for (int rank : new int[] {1, 7, 50, 100, 999}) {
+                Check.that(ProgressRules.legend(a, ProgressRules.ranked(a, rank)) == rank && ProgressRules.shown(a, ProgressRules.ranked(a, rank)) == 0, a + " at Legend " + rank);
+            }
+            Check.that(ProgressRules.legend(a, ProgressRules.ranked(a, 0)) == 0, a + " without a Legend");
+        }
+        String op = read("OpMode");
+        Check.that(op.contains("static final int LEGEND = 100;") && body(op, "static int[] points(").contains("kept - 1 : LEGEND"), "a great rank of its own");
+        Check.that(body(op, "private static void restore(").contains("m_128473_(RANKS)"), "gone as op mode goes");
+        String progress = read("ProgressServer");
+        Check.that(body(progress, "public static int[] spent(").contains("OpMode.points(player)"), "read by everything that asks for points");
+        String set = body(progress, "static void setLegend(");
+        int kept = set.indexOf("OpMode.legend(player, haki, to)");
+        Check.that(kept > 0 && set.indexOf("continue;", kept) < set.indexOf("m_128385_("), "a player's own points are not written while op is on");
+        Check.that(set.contains("Quests.grant(player, ProgressRules.lock(haki))"), "a Haki in chains is opened with it");
+        String code = read("PieceCommands");
+        Check.that(code.contains("ranked(\"all\", null)") && code.contains("ranked(\"observation\", ") && !body(code, "ranked(String name").contains("full(context"), "/hp legend works with op on too");
     }
 
     private static void before(String code, String method, String first, String then) {

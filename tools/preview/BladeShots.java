@@ -254,6 +254,9 @@ public class BladeShots extends MoveScene {
     record Beat(String clip, int anim, double from) {
     }
 
+    /** The pace walked at (the game's own measure, 0.86 a walk), or 0: standing. */
+    private static final float WALK = Float.parseFloat(System.getProperty("walk", "0"));
+
     final java.util.List<Beat> beats = new java.util.ArrayList<>();
     double now;
 
@@ -352,6 +355,19 @@ public class BladeShots extends MoveScene {
                     pose[p][c] = (float) (was[p][c] + (pose[p][c] - was[p][c]) * e);
                 }
             }
+        }
+        if (WALK > 0.0F) {
+            float share = com.hexhaki.piece.style.WalkLegs.yields(is.clip) ? com.hexhaki.piece.style.WalkLegs.share(WALK) : 0.0F;
+            boolean set = pose[4][7] + pose[5][7] > 0.0F;
+            for (int leg = 4; leg <= 5; leg++) {
+                float swing = (float) Math.toDegrees(Math.cos(this.now * WALK * 0.6662 + (leg == 4 ? 0.0 : Math.PI)) * 1.4 * WALK);
+                float mine = set ? share : 1.0F;
+                for (int c = 0; c < 7; c++) {
+                    pose[leg][c] = com.hexhaki.piece.style.WalkLegs.mix(pose[leg][c], c == 3 ? swing : 0.0F, mine);
+                }
+                pose[leg][7] = 1.0F;
+            }
+            pose[0][1] *= pose[0][1] < 0.0F ? 1.0F - share : 1.0F;
         }
         if (this.katana.category() != Katana.Category.MACE && this.katana.category() != Katana.Category.NAGINATA) {
             pose[1][4] += pose[0][4]; // the head keeps looking ahead (client/sword/SteadyHead)
