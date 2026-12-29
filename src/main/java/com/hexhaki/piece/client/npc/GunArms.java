@@ -68,7 +68,7 @@ final class GunArms {
             }
             SHOWN.put(body.m_19879_(), shown = new Shown());
         }
-        double now = body.m_9236_().m_46467_() + partial;
+        double now = body.m_9236_().m_46467_() + (double) partial;
         float past = shown.at < 0.0 || now < shown.at || now - shown.at > 20.0 ? 20.0F : (float) (now - shown.at);
         shown.at = now;
         float to = body.held() == Holding.AWAY ? 0.0F : 1.0F;
@@ -132,7 +132,7 @@ final class GunArms {
         float[] aim = aim(body, partial);
         float walks = Math.min(1.0F, body.f_267362_.m_267711_(partial) * 3.0F);
         float[][] p = Stances.pose(body.gun().twoHanded(), Holding.up(body.held(), now, partial), aim[0], aim[1], wrong(shown), kick(body, partial),
-            AimFx.lungs(body.m_19879_(), now + partial), 1.0F - walks);
+            AimFx.lungs(body.m_19879_(), now + (double) partial), 1.0F - walks);
         float hand = eased(shown.hand);
         for (float[] part : p) {
             part[7] *= hand;

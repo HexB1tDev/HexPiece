@@ -32,7 +32,9 @@ public final class WorldDataTests {
     public static void main(String[] args) throws Exception {
         readers();
         numbers();
+        pages();
         ages();
+        clock();
         Check.done("WorldDataTests");
     }
 
@@ -102,6 +104,48 @@ public final class WorldDataTests {
             && WorldData.number("99999999999999999999") == null, "a word that is no number is passed over");
     }
 
+    /** A text as long as a whole world's: the game would write an empty one past 65,535 bytes. */
+    private static void pages() throws Exception {
+        Map<String, String> kept = new HashMap<>();
+        CompoundTag tag = new CompoundTag() {
+            @Override
+            public void m_128359_(String key, String text) {
+                kept.put(key, text);
+            }
+
+            @Override
+            public String m_128461_(String key) {
+                return kept.getOrDefault(key, "");
+            }
+
+            @Override
+            public boolean m_128441_(String key) {
+                return kept.containsKey(key);
+            }
+        };
+        for (int long1 : new int[] {0, 1, WorldData.PAGE - 1, WorldData.PAGE, WorldData.PAGE + 1, WorldData.PAGE * 3, 1_000_003}) {
+            kept.clear();
+            StringBuilder text = new StringBuilder();
+            while (text.length() < long1) {
+                text.append((char) ('!' + text.length() * 7L % 90));
+            }
+            WorldData.paged(tag, "Round", text.toString());
+            Check.that(WorldData.unpaged(tag, "Round").contentEquals(text), "a text of " + long1 + " letters comes back whole");
+            Check.that(kept.values().stream().allMatch(page -> page.length() <= WorldData.PAGE) && WorldData.PAGE * 3 <= 65_535, "and no page is past the limit");
+        }
+        kept.clear();
+        kept.put("Round", "as it was before there were pages");
+        Check.that(WorldData.unpaged(tag, "Round").equals("as it was before there were pages"), "a world of before is read as it is");
+        // what grows with the world is never one text
+        List<String> single = new ArrayList<>();
+        for (String name : List.of("RuinServer", "RuinChests")) {
+            for (Matcher m = Pattern.compile("tag\\.m_128359_\\((\"\\w+\"), (?:String\\.join|\\w+\\.toString)").matcher(Files.readString(SERVER.resolve(name + ".java"))); m.find(); ) {
+                single.add(name + " " + m.group(1));
+            }
+        }
+        Check.that(single.isEmpty(), "one text for the whole world: " + single);
+    }
+
     private static void ages() {
         Map<UUID, Long> times = WorldMemory.times(new HashMap<>());
         long now = 10_000_000L;
@@ -115,5 +159,28 @@ public final class WorldDataTests {
         Check.that(WorldMemory.aged(now) >= 1000 && times.size() == 2 && times.containsKey(lately) && times.containsKey(later), "only the times of long ago go");
         WorldMemory.forget();
         Check.that(times.isEmpty(), "and all of them with the world");
+    }
+
+    /**
+     * The world's clock and a frame's part of a tick are added as doubles: as floats, a server five days up has a second of animation in
+     * twenty steps, one a month up in six.
+     */
+    private static void clock() throws Exception {
+        Pattern part = Pattern.compile("m_46467_\\(\\) \\+ (?:\\(age|partial\\b|event\\.getPartialTick|\\w+\\.m_91296_)");
+        List<String> coarse = new ArrayList<>();
+        Path client = Path.of("src/main/java/com/hexhaki/piece/client");
+        try (Stream<Path> all = Files.walk(client)) {
+            for (Path file : all.filter(f -> f.toString().endsWith(".java")).sorted().toList()) {
+                String name = client.relativize(file).toString();
+                if (name.equals("haki/ConquerorClashFx.java")) {
+                    continue; // (its frame's part is a double already)
+                }
+                String source = Files.readString(file);
+                if (part.matcher(source).find() || source.contains("static long now()") && source.contains(" now() + partial")) {
+                    coarse.add(name);
+                }
+            }
+        }
+        Check.that(coarse.isEmpty(), "drawn on a clock that loses its frames as the days go by: " + coarse);
     }
 }

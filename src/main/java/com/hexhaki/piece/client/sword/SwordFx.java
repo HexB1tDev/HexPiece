@@ -123,7 +123,7 @@ public final class SwordFx {
 
     static double born() {
         Minecraft minecraft = Minecraft.m_91087_();
-        return minecraft.f_91073_ == null ? 0.0 : minecraft.f_91073_.m_46467_() + minecraft.m_91296_();
+        return minecraft.f_91073_ == null ? 0.0 : minecraft.f_91073_.m_46467_() + (double) minecraft.m_91296_();
     }
 
     /** The colours a packet's colour stands for (0: plain steel's). */
@@ -186,7 +186,7 @@ public final class SwordFx {
         SINK.buffer = buffers.m_6299_(type);
         SINK.matrix = pose.m_85850_().m_252922_();
         FireMesh.quality = Math.max(0.35, PieceFx.density());
-        double now = level.m_46467_() + partial;
+        double now = level.m_46467_() + (double) partial;
         MARKS.removeIf(m -> now - m.born >= m.life() || now < m.born - 20.0);
         for (Mark m : MARKS) {
             double x = m.at.f_82479_ - cam.f_82479_;

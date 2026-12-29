@@ -79,7 +79,7 @@ public final class NikaPistolArm {
             return end;
         }
         float partial = net.minecraft.client.Minecraft.m_91087_().m_91296_();
-        double more = NikaSkinClient.reach(level, player.m_19879_(), level.m_46467_() + partial);
+        double more = NikaSkinClient.reach(level, player.m_19879_(), level.m_46467_() + (double) partial);
         LivingEntity body = NikaSkinClient.BODY;
         if (more < 0 || body == null) {
             return end;

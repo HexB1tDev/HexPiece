@@ -21,9 +21,14 @@ SEA='33e3a9578ce5 src/main/java/com/hexhaki/piece/bajrang/BajrangBlast.java
 a41714edadec src/main/java/com/hexhaki/piece/client/bajrang/BajrangFx.java
 683484e542be src/main/java/com/hexhaki/piece/server/BajrangGun.java
 46c699a0613d src/main/java/com/hexhaki/piece/server/BajrangPit.java'
+# The other (2.4.0): the world's clock and a frame's part of a tick are added in full precision, so that nothing of theirs stutters on a
+# server that has run for days. Seven files, and in them nothing but that one word: with it taken out they are what they were.
+CLOCK='src/main/java/com/hexhaki/piece/client/(gear/(NikaPistolArm|NikaPow|NikaSkinClient|NikaWhipClient|RubberWorldDraw|StarBend)|sword/NapoleonDraw)\.java'
+plain() { sed -E 's/(m_46467_|now)\(\) \+ \(double\) /\1() + /'; }
 bad=0
 changed=$( (git diff --name-only "$BASE" -- src patch input; git ls-files --others --exclude-standard src patch) | grep -E "$OURS|$SHARED" | grep -v '^src/test/')
 changed=$(for f in $changed; do [ -f "$f" ] && grep -qxF "$(git hash-object "$f" | cut -c1-12) $f" <<< "$SEA" || echo "$f"; done)
+changed=$(for f in $changed; do grep -qxE "$CLOCK" <<< "$f" && [ "$(plain < "$f" | git hash-object --stdin)" = "$(git show "$BASE:$f" | plain | git hash-object --stdin)" ] || echo "$f"; done)
 if [ -n "$changed" ]; then
   echo "changed since $BASE:"; echo "$changed"; bad=1
 fi

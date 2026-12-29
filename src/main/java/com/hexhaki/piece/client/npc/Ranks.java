@@ -56,7 +56,7 @@ final class Ranks {
             IN.remove(body.m_19879_());
             return own;
         }
-        double time = body.m_9236_().m_46467_() + (age - (float) Math.floor(age));
+        double time = body.m_9236_().m_46467_() + (double) (age - (float) Math.floor(age));
         return shared(own, Column.stride(time), in[1]);
     }
 

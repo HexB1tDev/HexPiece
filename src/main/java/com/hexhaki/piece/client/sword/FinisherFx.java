@@ -131,7 +131,7 @@ public final class FinisherFx {
 
     static double now(float partial) {
         ClientLevel level = Minecraft.m_91087_().f_91073_;
-        return level == null ? 0.0 : level.m_46467_() + partial;
+        return level == null ? 0.0 : level.m_46467_() + (double) partial;
     }
 
     /** The server's word ({@link S2CFinisher#FINISH} or {@link S2CFinisher#SPLIT}). */

@@ -111,7 +111,7 @@ public final class NikaPow {
             POWS.clear();
             return;
         }
-        double now = level.m_46467_() + event.getPartialTick();
+        double now = level.m_46467_() + (double) event.getPartialTick();
         POWS.removeIf(p -> now - p.born > NikaArt.POW_LIFE || now < p.born - 40);
         if (POWS.isEmpty()) {
             return;

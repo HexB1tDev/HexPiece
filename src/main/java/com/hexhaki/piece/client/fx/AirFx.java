@@ -262,7 +262,7 @@ public final class AirFx {
     }
 
     static void draw(PoseStack pose, Vec3 cam, ClientLevel level, float partial) {
-        double now = level.m_46467_() + partial;
+        double now = level.m_46467_() + (double) partial;
         double day = Math.max(0.0, Math.min(1.0, level.m_104805_(partial)));
         float light = (float) (0.4 + 0.6 * day);
         Matrix4f matrix = pose.m_85850_().m_252922_();

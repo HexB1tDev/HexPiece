@@ -107,7 +107,7 @@ public final class StarBend {
             return;
         }
         double tall = body.m_20206_();
-        double t = now() + partial;
+        double t = now() + (double) partial;
         if (bent.flung >= 0) {
             double since = t - bent.flung;
             if (since >= StarClock.WOBBLE) {
@@ -176,7 +176,7 @@ public final class StarBend {
             if (bent.flung < 0 || bent.count < 2 || body == null) {
                 continue;
             }
-            double since = level.m_46467_() + partial - bent.flung;
+            double since = level.m_46467_() + (double) partial - bent.flung;
             double fade = 1.0 - Math.max(0.0, (since - TRAIL + 10.0) / 10.0);
             if (fade <= 0.0) {
                 continue;

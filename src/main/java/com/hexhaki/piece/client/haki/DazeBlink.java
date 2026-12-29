@@ -55,7 +55,7 @@ public final class DazeBlink {
         if (until < 0.0 || minecraft.f_91073_ == null) {
             return;
         }
-        double now = minecraft.f_91073_.m_46467_() + partial;
+        double now = minecraft.f_91073_.m_46467_() + (double) partial;
         if (now >= until) {
             until = -1.0;
             return;

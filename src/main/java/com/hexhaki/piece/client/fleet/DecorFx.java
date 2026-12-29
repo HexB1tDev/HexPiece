@@ -205,7 +205,7 @@ public final class DecorFx {
         double since = use == null ? -1.0 : now - use.start + partial;
         POSE.bones.clear();
         what.pose(new Decor.View(now % 1728000L + partial, Orchard.seed(id, socket), since, use == null ? -1 : use.arg, ship.mark(socket), time / 24000L,
-            time + partial, yaw + 180.0 - ship.yawDegrees()), POSE);
+            time + (double) partial, yaw + 180.0 - ship.yawDegrees()), POSE);
         return POSE;
     }
 

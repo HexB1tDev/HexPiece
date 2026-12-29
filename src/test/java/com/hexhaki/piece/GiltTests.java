@@ -287,6 +287,6 @@ public final class GiltTests {
             Check.that(s.contains(must), "the server goes through what stands: " + must);
         }
         String r = Files.readString(Path.of("src/main/java/com/hexhaki/piece/server/RuinServer.java"));
-        Check.that(r.contains("m_128461_(\"Gilt\")") && r.contains("m_128359_(\"Gilt\""), "what has been gone through is kept with the world");
+        Check.that(r.contains("unpaged(tag, \"Gilt\")") && r.contains("paged(tag, \"Gilt\""), "what has been gone through is kept with the world");
     }
 }

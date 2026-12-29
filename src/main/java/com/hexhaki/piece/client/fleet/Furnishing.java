@@ -131,7 +131,7 @@ final class Furnishing implements GeoAnimatable {
     private static com.hexhaki.piece.fleet.Decor.Pose leaves(FleetShip ship, String socket, com.hexhaki.piece.fleet.Doors.Frame frame) {
         LEAVES.bones.clear();
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.m_91087_();
-        com.hexhaki.piece.fleet.Doors.pose(frame, ship == null ? 0.0 : ship.doorAngle(socket, ship.m_9236_().m_46467_() + mc.m_91296_()), LEAVES);
+        com.hexhaki.piece.fleet.Doors.pose(frame, ship == null ? 0.0 : ship.doorAngle(socket, ship.m_9236_().m_46467_() + (double) mc.m_91296_()), LEAVES);
         return LEAVES;
     }
 

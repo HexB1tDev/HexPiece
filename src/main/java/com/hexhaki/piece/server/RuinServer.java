@@ -175,50 +175,50 @@ public final class RuinServer {
             for (int i = 0; i < n; i++) {
                 saved.islands.put(tag.m_128454_("Island" + i), OldWorld.read(tag.m_128461_("Finds" + i)));
             }
-            for (String one : tag.m_128461_("Vaulted").split(" ")) {
+            for (String one : unpaged(tag, "Vaulted").split(" ")) {
                 Long island = number(one);
                 if (island != null) {
                     saved.vaulted.add(island);
                 }
             }
-            for (String one : tag.m_128461_("Groundless").split(" ")) {
+            for (String one : unpaged(tag, "Groundless").split(" ")) {
                 Long island = number(one);
                 if (island != null) {
                     saved.groundless.add(island);
                 }
             }
             saved.three = tag.m_128471_("Three");
-            for (String one : tag.m_128461_("Hamlets").split(" ")) {
+            for (String one : unpaged(tag, "Hamlets").split(" ")) {
                 Long island = number(one);
                 if (island != null) {
                     saved.hamlets.add(island);
                 }
             }
-            for (String one : tag.m_128461_("Thin").split(" ")) {
+            for (String one : unpaged(tag, "Thin").split(" ")) {
                 Long island = number(one);
                 if (island != null) {
                     saved.thin.add(island);
                 }
             }
-            for (String one : tag.m_128461_("Round").split(";")) {
+            for (String one : unpaged(tag, "Round").split(";")) {
                 if (!one.isEmpty()) {
                     saved.round.add(one);
                 }
             }
-            for (String one : tag.m_128461_("Gilt").split(";")) {
+            for (String one : unpaged(tag, "Gilt").split(";")) {
                 if (!one.isEmpty()) {
                     saved.gilt.add(one);
                 }
             }
-            for (String one : tag.m_128461_("Begun").split(";")) {
+            for (String one : unpaged(tag, "Begun").split(";")) {
                 if (!one.isEmpty()) {
-                    saved.progress.put(one, new BitSet[] {bits(tag.m_128461_("Done " + one)), bits(tag.m_128461_("Bared " + one))});
+                    saved.progress.put(one, new BitSet[] {bits(unpaged(tag, "Done " + one)), bits(unpaged(tag, "Bared " + one))});
                 }
             }
             int m = many(tag, "Finders");
             for (int i = 0; i < m; i++) {
                 Set<String> of = new LinkedHashSet<>();
-                for (String one : tag.m_128461_("Found" + i).split(";")) {
+                for (String one : unpaged(tag, "Found" + i).split(";")) {
                     if (!one.isEmpty()) {
                         of.add(one);
                     }
@@ -241,28 +241,28 @@ public final class RuinServer {
             tag.m_128405_("Count", i);
             StringBuilder asked = new StringBuilder();
             this.vaulted.forEach(one -> asked.append(one).append(' '));
-            tag.m_128359_("Vaulted", asked.toString());
+            paged(tag, "Vaulted", asked.toString());
             StringBuilder bare = new StringBuilder();
             this.groundless.forEach(one -> bare.append(one).append(' '));
-            tag.m_128359_("Groundless", bare.toString());
+            paged(tag, "Groundless", bare.toString());
             tag.m_128379_("Three", this.three);
             StringBuilder ruined = new StringBuilder();
             this.hamlets.forEach(one -> ruined.append(one).append(' '));
-            tag.m_128359_("Hamlets", ruined.toString());
+            paged(tag, "Hamlets", ruined.toString());
             StringBuilder few = new StringBuilder();
             this.thin.forEach(one -> few.append(one).append(' '));
-            tag.m_128359_("Thin", few.toString());
-            tag.m_128359_("Round", String.join(";", this.round));
-            tag.m_128359_("Gilt", String.join(";", this.gilt));
-            tag.m_128359_("Begun", String.join(";", this.progress.keySet()));
+            paged(tag, "Thin", few.toString());
+            paged(tag, "Round", String.join(";", this.round));
+            paged(tag, "Gilt", String.join(";", this.gilt));
+            paged(tag, "Begun", String.join(";", this.progress.keySet()));
             this.progress.forEach((one, of) -> {
-                tag.m_128359_("Done " + one, text(of[0]));
-                tag.m_128359_("Bared " + one, text(of[1]));
+                paged(tag, "Done " + one, text(of[0]));
+                paged(tag, "Bared " + one, text(of[1]));
             });
             int k = 0;
             for (Map.Entry<UUID, Set<String>> one : this.found.entrySet()) {
                 tag.m_128362_("Finder" + k, one.getKey());
-                tag.m_128359_("Found" + k, String.join(";", one.getValue()));
+                paged(tag, "Found" + k, String.join(";", one.getValue()));
                 k++;
             }
             tag.m_128405_("Finders", k);

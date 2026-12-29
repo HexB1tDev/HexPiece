@@ -179,7 +179,7 @@ public final class Tumbles {
 
     static double clock(float partial) {
         ClientLevel level = Minecraft.m_91087_().f_91073_;
-        return level == null ? 0.0 : level.m_46467_() + partial;
+        return level == null ? 0.0 : level.m_46467_() + (double) partial;
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)

@@ -146,7 +146,7 @@ public final class NikaSkinClient {
             return;
         }
         float partial = event.getPartialTick();
-        double now = level.m_46467_() + partial;
+        double now = level.m_46467_() + (double) partial;
         THROUGH.removeIf(t -> now - t.born > NikaSkin.life() || now < t.born - 40);
         if (THROUGH.isEmpty()) {
             return;

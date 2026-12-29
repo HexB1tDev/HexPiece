@@ -78,7 +78,7 @@ public final class FindFx {
         if (on == null || body.m_9236_() == null) {
             return null;
         }
-        double now = body.m_9236_().m_46467_() + partial;
+        double now = body.m_9236_().m_46467_() + (double) partial;
         return now - on[1] >= CuffArt.FALLS ? null : new double[] {now - on[0], on[1] - now};
     }
 
@@ -109,7 +109,7 @@ public final class FindFx {
         SINK.matrix = event.getPoseStack().m_85850_().m_252922_();
         FireMesh.quality = Math.max(0.35, PieceFx.density());
         Vec3 cam = event.getCamera().m_90583_();
-        double now = level.m_46467_() + event.getPartialTick();
+        double now = level.m_46467_() + (double) event.getPartialTick();
         try {
             for (Shown s : SHOWN) {
                 S2CFind m = s.what;

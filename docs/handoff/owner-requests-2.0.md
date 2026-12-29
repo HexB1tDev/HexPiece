@@ -291,3 +291,9 @@ Turned down: Poneglyphs and Laugh Tale ("it's not confirmed in the show how it e
     - Packets: 880,000 of garbage and forged ones to all 44 client messages, no failure. Economy: 2,213 recipes against 646 goods and 801 prices, no loop (only cooking earns, and a town's till bounds it). Commands: the game's own
       dispatcher asked as a player: 2 of 306, /hp and /hp board. Memory: server/WorldMemory.times.
     - NOT done: a load test in a running game (no worlds are made here).
+61. The last chapter, second sweep ("Push the mod to it's limits"): a server that stays on. DONE in 2.4.0.
+    - Time: the world's clock plus a frame's part was added in float (25 places): a second of animation has 1,200 moments on a new world, 21 after 5 days, 6 after 30. Now in double; WorldDataTests.clock looks. The same
+      in the two locked fruits' own classes (8 lines of 7 files), with HexB1tDev's leave ("yes but make sure not to change anything of the looks"): compiled before and after, 279 methods are the same and 8 differ in that sum alone;
+      tools/dev/locked.sh takes that one word out of those files and wants the rest as it was.
+    - Size: a text past 65,535 bytes is saved by the game as an empty one. RuinServer and RuinChests kept texts that grow with the world: 6,000 entries of each written and read back by the game's own code, all lost before, all kept
+      now (server/WorldData.paged). Packets are capped under their limits; everything that is put into the world has a life.

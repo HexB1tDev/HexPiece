@@ -324,7 +324,7 @@ public final class NikaWhipClient {
             return;
         }
         float partial = event.getPartialTick();
-        double now = level.m_46467_() + partial;
+        double now = level.m_46467_() + (double) partial;
         prune(level, now);
         PoseStack pose = event.getPoseStack();
         MultiBufferSource.BufferSource buffers = minecraft.m_91269_().m_110104_();

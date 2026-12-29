@@ -41,6 +41,8 @@ public abstract class WorldData extends SavedData {
     /** Where the files are laid by as the last starts of the server found them (1 is the latest): a version that misreads one loses nothing. */
     static final String LAID = "hexpiece_start_";
     static final int STARTS = 3;
+    /** The letters of a page of a long text: 65,535 bytes hold them whatever they are. */
+    static final int PAGE = 16_000;
     /** Where the worlds beside the first keep theirs, from its folder. */
     private static final List<String> FOLDERS = List.of("data", "DIM-1/data", "DIM1/data");
 
@@ -81,6 +83,30 @@ public abstract class WorldData extends SavedData {
             mended(world.resolve(folder));
             laid(world.resolve(folder));
         }
+    }
+
+    /**
+     * {@code text} under {@code key}, however long: the game writes an empty text in the place of one past 65,535 bytes, so what grows with
+     * the world is laid down in pages, the first under the key itself (as a short text always was).
+     */
+    static void paged(CompoundTag tag, String key, String text) {
+        tag.m_128359_(key, text.substring(0, Math.min(PAGE, text.length())));
+        for (int k = 1; k * PAGE < text.length(); k++) {
+            tag.m_128359_(key + "~" + k, text.substring(k * PAGE, Math.min((k + 1) * PAGE, text.length())));
+        }
+    }
+
+    /** What {@link #paged} laid down under {@code key}. */
+    static String unpaged(CompoundTag tag, String key) {
+        String first = tag.m_128461_(key);
+        if (first.length() < PAGE || !tag.m_128441_(key + "~1")) {
+            return first;
+        }
+        StringBuilder all = new StringBuilder(first);
+        for (int k = 1; tag.m_128441_(key + "~" + k); k++) {
+            all.append(tag.m_128461_(key + "~" + k));
+        }
+        return all.toString();
     }
 
     /** How many entries {@code tag} says it holds under {@code key}, never more than it has room for: a damaged count is no endless reading. */

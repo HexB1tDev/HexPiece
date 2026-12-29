@@ -78,7 +78,7 @@ public final class RuinChests {
 
         static Saved load(CompoundTag tag) {
             Saved saved = new Saved();
-            for (String one : tag.m_128461_("Done").split(";")) {
+            for (String one : unpaged(tag, "Done").split(";")) {
                 if (!one.isEmpty()) {
                     saved.done.add(one);
                 }
@@ -88,7 +88,7 @@ public final class RuinChests {
 
         @Override
         public CompoundTag m_7176_(CompoundTag tag) {
-            tag.m_128359_("Done", String.join(";", this.done));
+            paged(tag, "Done", String.join(";", this.done));
             return tag;
         }
     }

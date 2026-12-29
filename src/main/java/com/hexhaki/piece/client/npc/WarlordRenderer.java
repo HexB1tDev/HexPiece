@@ -108,7 +108,7 @@ public final class WarlordRenderer extends HumanoidMobRenderer<Warlord, PlayerMo
 
     /** What he shows at this moment: his clip's pose, run in from the one before it. */
     private static float[][] posed(Warlord w, WarlordShow show, float partial) {
-        double now = w.m_9236_().m_46467_() + partial;
+        double now = w.m_9236_().m_46467_() + (double) partial;
         if (MIXES.size() > 64) {
             MIXES.values().removeIf(m -> now - m.at > 200.0 || now < m.at - 200.0);
         }

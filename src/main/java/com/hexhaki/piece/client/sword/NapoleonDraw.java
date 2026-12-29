@@ -83,7 +83,7 @@ public final class NapoleonDraw {
     /** His own clock (his blinks): the world's. */
     static double clock() {
         Minecraft minecraft = Minecraft.m_91087_();
-        return minecraft.f_91073_ == null ? 0.0 : minecraft.f_91073_.m_46467_() + minecraft.m_91296_();
+        return minecraft.f_91073_ == null ? 0.0 : minecraft.f_91073_.m_46467_() + (double) minecraft.m_91296_();
     }
 
     // ------------------------------------------------------------------------------------------------------ the frames

@@ -453,7 +453,7 @@ public final class RageFx {
         Vec3[] shot = current(self, partial);
         if (shot == null) {
             if (self != null && RAGING.containsKey(self.m_19879_()) && self.m_9236_() != null
-                && RageScene.twitch(self.m_19879_(), self.m_9236_().m_46467_() + partial, JERK)) {
+                && RageScene.twitch(self.m_19879_(), self.m_9236_().m_46467_() + (double) partial, JERK)) {
                 event.setRoll(event.getRoll() + (float) (0.22 * JERK[2])); // one's own look is never turned, only jolted
             }
             return;
@@ -504,7 +504,7 @@ public final class RageFx {
         private boolean now(float partial) {
             int id = this.player.m_19879_();
             return RAGING.containsKey(id) && !held(id) && this.player.m_9236_() != null
-                && RageScene.twitch(id, this.player.m_9236_().m_46467_() + partial, this.out);
+                && RageScene.twitch(id, this.player.m_9236_().m_46467_() + (double) partial, this.out);
         }
 
         @Override
