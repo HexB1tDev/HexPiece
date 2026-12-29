@@ -114,11 +114,13 @@ public final class CrateLoot {
 
     /** How many stacks of provisions, of stores and of fine things a chest of each rank holds: least and most. */
     static final int[][][] DRAWS = {
-        {{2, 2}, {2, 2}, {0, 0}},
-        {{2, 2}, {2, 3}, {0, 1}},
-        {{2, 3}, {3, 3}, {1, 1}},
+        {{1, 1}, {1, 1}, {0, 0}},
+        {{1, 1}, {1, 2}, {0, 1}},
+        {{1, 1}, {2, 2}, {0, 1}},
         {{2, 3}, {3, 4}, {2, 2}},
         {{3, 3}, {4, 4}, {3, 3}}};
+    /** How full a stack is in a chest of each rank, against the store's own numbers: the plainer the chest, the leaner. */
+    static final double[] FULL = {0.8, 0.8, 0.85, 1.0, 1.0};
     /** How much more of a store a chest holds for each rank it is above the first it lies in. */
     static final double RICHER = 0.2;
     /** The most of a dish, a hide or a bottle in one stack whatever the draw (their own stacks may be smaller). */
@@ -340,7 +342,7 @@ public final class CrateLoot {
     public static int count(Store s, int rank, int stack, IntUnaryOperator rand) {
         int n = s.least() + rand.applyAsInt(s.most() - s.least() + 1);
         if (s.most() > 1) {
-            n = (int) Math.round(n * (1.0 + RICHER * Math.max(0, rank - s.from())));
+            n = (int) Math.round(n * FULL[Math.max(0, Math.min(FULL.length - 1, rank))] * (1.0 + RICHER * Math.max(0, rank - s.from())));
         }
         return Math.max(1, Math.min(Math.min(STACK, stack), n));
     }

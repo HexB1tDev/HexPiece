@@ -208,7 +208,7 @@ public final class LandingServer {
     /** The heat of {@code island}, where {@code player} is, asks for a ship: now and then, the hotter the likelier, one sets out. */
     static void consider(ServerLevel level, ServerPlayer player, long island, int heat, long now) {
         if (level.m_213780_().m_188500_() >= LandingRules.chance(heat) || !free(level, player, now) || now < AGAIN.getOrDefault(player.m_20148_(), 0L)
-            || !Activity.active(player)) {
+            || !Activity.active(player) || SeaShipsServer.warships(level, player) >= WantedRules.warships(WantedRules.level(heat))) {
             return;
         }
         LANDINGS.add(new Landing(++serial, player.m_20148_(), island, WantedRules.level(heat), now));

@@ -484,7 +484,7 @@ public final class GunTests {
             Check.that(-fist[1] / -fist[2] < edge * 0.95 && Math.abs(fist[0]) / -fist[2] < edge * 1.2, gun.key() + ": the hand in view, aimed " + up);
             double[][] frame = apply(v.gun());
             float[] trigger = gun.trigger();
-            double k = Gun.SCALE * GunAimView.LARGER;
+            double k = Gun.SCALE * GunAimView.larger(gun);
             double[] at = point(frame, trigger[0] * k, trigger[1] * k, trigger[2] * k);
             double far = Math.sqrt(Math.pow(at[0] - fist[0], 2) + Math.pow(at[1] - fist[1], 2) + Math.pow(at[2] - fist[2], 2)) * 16.0;
             Check.that(far > 1.5 && far < 4.5, gun.key() + ": the trigger a finger from the fist (" + far + " px, aimed " + up + ")");

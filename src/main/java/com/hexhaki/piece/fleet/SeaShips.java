@@ -40,7 +40,7 @@ public final class SeaShips {
      * meets more of them, the hotter the more.
      */
     public static final double BASE_CHANCE = 0.05;
-    public static final double HEAT_CHANCE = 0.09;
+    public static final double HEAT_CHANCE = 0.05;
     public static final double MOST_CHANCE = 0.5;
     /** 5.5.1: out of sight of land, the chance is this share of it. */
     public static final double OPEN_SEA = 0.6;

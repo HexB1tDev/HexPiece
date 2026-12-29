@@ -140,6 +140,9 @@ public final class SeaShipsServer {
         }
         boolean pirate = SeaShips.pirate(random.m_188500_(), heat);
         int kind = SeaShips.kind(random.m_188500_(), random.m_188500_(), heat);
+        if (!pirate && kind == SeaShips.HUNTING && warships(level, p) >= com.hexhaki.piece.wanted.WantedRules.warships(heat)) {
+            kind = SeaShips.PASSING; // enough are after them already: this one has other business
+        }
         int tier = SeaShips.tier(SeasServer.sea(level, p.m_20185_(), p.m_20189_()), random.m_188500_());
         if (kind == SeaShips.CIVILIAN) {
             tier = Math.min(tier, 2); // 5.5.1: a passenger ship is a sloop or a brig, never a flagship
@@ -167,6 +170,31 @@ public final class SeaShipsServer {
             }
         }
         return null;
+    }
+
+    /** How many Marine warships about {@code p} are out for whoever the Navy hunts, whatever sent them (WantedRules.warships). */
+    static int warships(ServerLevel level, ServerPlayer p) {
+        int n = 0;
+        for (FleetShip s : Decks.ships(level)) {
+            if (s.natural && s.type != null && !"pirate".equals(s.type.side) && s.seaKind == SeaShips.HUNTING && s.solid()
+                && Math.hypot(s.frame.x - p.m_20185_(), s.frame.z - p.m_20189_()) < SeaShips.AROUND) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    /** Whether {@code body} sails with one of the sea's ships that is out for whoever her side hunts. */
+    static boolean hunts(net.minecraft.world.entity.Entity body, ServerLevel level) {
+        String of = sails(body) ? body.getPersistentData().m_128461_(CREW) : "";
+        if (!of.isEmpty()) {
+            for (FleetShip s : Decks.ships(level)) {
+                if (of.equals(s.m_20148_().toString())) {
+                    return s.seaKind == SeaShips.HUNTING;
+                }
+            }
+        }
+        return false;
     }
 
     /** Her side's hull of that tier (fleet/SeaShips.hull: never a captains' design), or null. */

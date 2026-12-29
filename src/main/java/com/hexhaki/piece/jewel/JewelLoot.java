@@ -22,7 +22,7 @@ public final class JewelLoot {
     /** The rank from which a noble takes an interest. */
     public static final int NOBLE = 3;
     /** The chance (percent) of a jewel in a chest of each rank, and the weights of its own rank (common to mythical). */
-    static final int[] ONE = {25, 50, 60, 100, 100};
+    static final int[] ONE = {15, 30, 40, 100, 100};
     static final int[][] OF = {{100, 0, 0, 0, 0}, {65, 35, 0, 0, 0}, {0, 60, 40, 0, 0}, {0, 0, 80, 20, 0}, {0, 0, 32, 60, 8}};
     /** The chance (percent) of a second beside it, two ranks under the chest's own. */
     static final int[] TWO = {0, 0, 0, 30, 50};

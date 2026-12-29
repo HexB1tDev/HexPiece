@@ -32,7 +32,7 @@ import java.util.function.IntUnaryOperator;
  */
 public final class TreasureBlades {
     /** The chance (percent) of a blade in a sunk ship's chest and beside a buried fruit, by the chest's rank (common to mythical). */
-    public static final int[] CARGO = {25, 25, 28, 35, 45};
+    public static final int[] CARGO = {15, 20, 25, 35, 45};
     public static final int[] BURIED = {25, 30, 35, 45, 60};
     /** The chance (percent) of a blade beside a beaten warlord's riches when the one he guards is not among them. */
     public static final int[] LORD = {0, 0, 10, 15, 20};

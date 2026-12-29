@@ -18,11 +18,11 @@ package com.hexhaki.piece.landing;
  */
 public final class LandingRules {
     /** Nobody sends a ship for a blow or two: from this much heat on. */
-    public static final int LEAST = 60;
+    public static final int LEAST = 120;
     /** How often it is asked whether a ship sets out (ticks), and how long after the last one left before the next may. */
     public static final int TRY_EVERY = 400;
-    public static final int AGAIN_COOL = 7200;
-    public static final int AGAIN_HOT = 3600;
+    public static final int AGAIN_COOL = 12000;
+    public static final int AGAIN_HOT = 6000;
     /** The most landings under way in a world at once: ships with whole crews are the dearest thing on the sea. */
     public static final int MOST = 2;
     /** How long each part may take before it is given up (ticks): coming in, setting everybody ashore, falling in, going back aboard. */
@@ -56,7 +56,7 @@ public final class LandingRules {
             return 0.0;
         }
         double h = Math.min(1.0, heat / (double) com.hexhaki.piece.wanted.WantedRules.MOST);
-        return 0.05 + 0.5 * Math.pow(h, 1.5);
+        return 0.03 + 0.34 * Math.pow(h, 1.5);
     }
 
     /** How long after one landing before the next (ticks): the hotter the sooner. */
@@ -67,12 +67,12 @@ public final class LandingRules {
 
     /** The ship by the level (1 to 5): a cutter, a brig, the flagship (her hull's tier). */
     public static int tier(int level) {
-        return level <= 1 ? 1 : level <= 3 ? 2 : 3;
+        return level <= 2 ? 1 : level <= 4 ? 2 : 3;
     }
 
     /** How many march ashore at {@code level}, besides the crew who stay aboard. */
     public static int party(int level) {
-        return new int[] {0, 3, 4, 4, 6, 8}[Math.max(0, Math.min(5, level))];
+        return new int[] {0, 2, 3, 3, 5, 7}[Math.max(0, Math.min(5, level))];
     }
 
     /**

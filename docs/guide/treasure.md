@@ -8,7 +8,8 @@ Chests of five ranks and what lies in them, jewelry to wear, the ten named treas
 
 ## Chests
 
-Everything found at sea comes in chests of five ranks, each in its own colour, and a chest's rank is what it holds.
+Everything found at sea comes in chests of five ranks, each in its own colour, and a chest's rank is what it holds. A common chest holds two or
+three things and a rare one about four; only the legendary and the mythical ones are full.
 
 | Rank | Blades | Cargo |
 | --- | --- | --- |

@@ -198,7 +198,18 @@ public final class WorldTests {
         heat = com.hexhaki.piece.wanted.WantedRules.add(heat, com.hexhaki.piece.wanted.WantedRules.Crime.STRUCK_MARINE);
         Check.that(com.hexhaki.piece.wanted.WantedRules.level(heat) == 1 && com.hexhaki.piece.wanted.WantedRules.percent(heat) > 0, "the first crime: some");
         heat = com.hexhaki.piece.wanted.WantedRules.add(heat, com.hexhaki.piece.wanted.WantedRules.Crime.KILLED_MARINE);
-        Check.that(com.hexhaki.piece.wanted.WantedRules.level(heat) == 2, "a Marine killed: more");
+        Check.that(com.hexhaki.piece.wanted.WantedRules.level(heat) == 1 && com.hexhaki.piece.wanted.WantedRules.percent(heat) >= 10, "a Marine killed: more");
+        // whoever stands their ground against those sent for them is no worse off for it than one part of the gauge, a whole landing beaten
+        for (int level = 1; level <= com.hexhaki.piece.wanted.WantedRules.LEVELS; level++) {
+            int beaten = 0;
+            for (int i = 0; i < com.hexhaki.piece.landing.LandingRules.party(level); i++) {
+                beaten += com.hexhaki.piece.wanted.WantedRules.Crime.beatHunter(com.hexhaki.piece.landing.LandingRules.rank(level, i)).heat;
+            }
+            Check.that(beaten <= com.hexhaki.piece.wanted.WantedRules.PER_LEVEL, "a landing beaten, and the next no hotter than a level: " + level + ", " + beaten);
+            Check.that(com.hexhaki.piece.wanted.WantedRules.warships(level) >= com.hexhaki.piece.wanted.WantedRules.warships(level - 1) && com.hexhaki.piece.wanted.WantedRules.warships(level) <= 3, "warships at once: " + level);
+            Check.that(com.hexhaki.piece.landing.BlockadeRules.ships(level) + 1 <= com.hexhaki.piece.wanted.WantedRules.warships(level), "room for the blockade and the one that lands: " + level);
+        }
+        Check.that(com.hexhaki.piece.wanted.WantedRules.warships(3) == 1, "one at a time as long as the gauge is not three parts full");
         for (int i = 0; i < 20; i++) {
             heat = com.hexhaki.piece.wanted.WantedRules.add(heat, com.hexhaki.piece.wanted.WantedRules.Crime.KILLED_CHILD);
         }
@@ -213,12 +224,12 @@ public final class WorldTests {
         int cooling = com.hexhaki.piece.wanted.WantedRules.MOST;
         long quiet = 0;
         for (; cooling > 0 && quiet < 40000; quiet += 20) {
-            int next = com.hexhaki.piece.wanted.WantedRules.cooler(cooling, quiet, 7000 + quiet);
+            int next = com.hexhaki.piece.wanted.WantedRules.cooler(cooling, quiet);
             Check.that(quiet >= com.hexhaki.piece.wanted.WantedRules.QUIET || next == cooling, "seen a moment ago: as hot as it was");
             Check.that(next == cooling || next == cooling - 1, "a little at a time");
             cooling = next;
         }
-        Check.that(cooling == 0 && quiet > 12000 && quiet < 18000, "it cools: " + quiet);
+        Check.that(cooling == 0 && quiet > 8000 && quiet < 12000, "it cools: " + quiet);
         Check.near((quiet - com.hexhaki.piece.wanted.WantedRules.QUIET) / (double) com.hexhaki.piece.wanted.WantedRules.MOST,
             com.hexhaki.piece.wanted.WantedRules.COOL_EVERY, 1.0, "one every COOL_EVERY");
         // the islands: one cell, one island; on it within its reach, off it beyond

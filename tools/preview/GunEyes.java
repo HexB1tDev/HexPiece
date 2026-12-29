@@ -19,7 +19,6 @@ import com.hexhaki.piece.gun.GunRules;
  * {@code GunEyes string:longarm|flintlock OUT/ WxH FROM-TO:STEP}.
  */
 public final class GunEyes extends EyeShots {
-    private static final double SIZE = Gun.SCALE * GunAimView.LARGER;
     private Gun gun;
     private KatanaMesh mesh;
     private GunAimView.View view;
@@ -67,7 +66,8 @@ public final class GunEyes extends EyeShots {
     @Override
     void effects(String move, int t, People.Canvas to) {
         People.Frame eye = this.hand(to);
-        People.Frame f = apply(eye.copy(), this.view.gun()).size(SIZE, SIZE, SIZE);
+        double size = Gun.SCALE * GunAimView.larger(this.gun);
+        People.Frame f = apply(eye.copy(), this.view.gun()).size(size, size, size);
         AimShots.mesh(to, f, this.mesh, this.gun.rank() < 0 ? "gun" : "grand_line");
         arm(to, eye, this.view.right(), true);
         arm(to, eye, this.view.left(), false);

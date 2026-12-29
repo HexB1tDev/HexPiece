@@ -36,8 +36,8 @@ public final class RifleAimView {
     static final double LOW_DIP = 2.0;
     static final double LOW_LEFT = 17.0;
     /** Where the arms come from: the right elbow behind and below its hand, the left under the lower left of the view. */
-    static final double[] AIM_SHOULDER = {0.42, -1.00, -0.06};
-    static final double[] LOW_SHOULDER = {0.62, -1.05, -0.10};
+    static final double[] AIM_SHOULDER = {0.85, -1.10, -0.16};
+    static final double[] LOW_SHOULDER = {1.05, -0.95, -0.30};
     static final double[] LEFT_SHOULDER = {-0.34, -1.20, -0.36};
     /** Where the left forearm comes from while it loads (from the lower left, behind the hand): its cut end always under the view. */
     static final double[] LOAD_SHOULDER = {-0.36, -0.90, 0.04};
@@ -70,13 +70,16 @@ public final class RifleAimView {
     /** How far the thumb draws the hammer back (blocks along the barrel). */
     static final double DRAW = 0.035;
     /** The wrist of the stock, where the right fist's centre is (the rifle's px); the left fingertips (arm px: the ball's and the thumb's place). */
-    static final double[] GRASP = {0.0, -2.8, 0.3};
+    static final double[] GRASP = {0.2, -0.9, 0.7};
     static final double[] FINGERTIP = {-2.0, 1.9, -1.9};
     /** Where the left hand holds the fore-end (the rifle's px): a little nearer than the third person's, whose arm is the longer. */
     static final float[] FORE = {0.0F, 0.3F, -11.0F};
     /** The left fist under the fore-end (arm px from its middle to the rifle's underside): the rifle lies in the open palm. */
     static final double[] REST = {0.0, 0.4, -1.1};
     static final double PX = 1.0 / 16.0;
+    /** How much larger than in the third person a long gun is drawn, and its blocks a model px so. */
+    static final float LARGER = 1.25F;
+    static final float SIZE = Gun.SCALE * LARGER;
 
     private RifleAimView() {
     }
@@ -147,7 +150,7 @@ public final class RifleAimView {
     /** A point of the rifle (model px) in view space, the rifle at {@code gun} (its frame's columns) with its trigger at {@code p}. */
     static double[] at(double[] p, double[][] gun, float[] model) {
         float[] trigger = GUN.trigger();
-        double[] d = {(model[0] - trigger[0]) * GunAimView.SIZE, (model[1] - trigger[1]) * GunAimView.SIZE, (model[2] - trigger[2]) * GunAimView.SIZE};
+        double[] d = {(model[0] - trigger[0]) * SIZE, (model[1] - trigger[1]) * SIZE, (model[2] - trigger[2]) * SIZE};
         return GunAimView.add(p, GunAimView.rot(gun, d));
     }
 
@@ -169,7 +172,7 @@ public final class RifleAimView {
         float[][] gunSteps = {
             {HolsterView.MOVE, (float) p[0], (float) p[1], (float) p[2]},
             GunAimView.rotate(GunAimView.quat(gun)),
-            {HolsterView.MOVE, -trigger[0] * GunAimView.SIZE, -trigger[1] * GunAimView.SIZE, -trigger[2] * GunAimView.SIZE}};
+            {HolsterView.MOVE, -trigger[0] * SIZE, -trigger[1] * SIZE, -trigger[2] * SIZE}};
         // the right fist round the wrist of the stock; its forearm from the shoulder (in the reload's stand along the rifle, below it)
         double stood = reloading ? standing(ticks) : 0.0;
         double[] shoulder = GunAimView.lerp(LOW_SHOULDER, AIM_SHOULDER, a);

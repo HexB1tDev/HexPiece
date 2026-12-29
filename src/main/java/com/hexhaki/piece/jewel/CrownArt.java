@@ -226,6 +226,9 @@ public final class CrownArt {
 
     // ================================================================================================================ the ears
 
+    /** How far what hangs from an ear is turned from facing aside to facing forward (radians): to the front, and a little outward. */
+    private static final double FORWARD = 1.36;
+
     /**
      * An earring on each ear, in the head's frame; {@code down}: which way is down there (whatever way the head is turned they hang straight), {@code over}
      * as {@link #head}'s.
@@ -242,17 +245,17 @@ public final class CrownArt {
             Smith ear = new Smith(to).at(side * (4.55 + over), -3.1, 0.3);
             Smith s = ear.axes(x, y, z);
             switch (jewel) {
-                case GOLD_HOOPS -> { // a fat crescent of polished gold, turned a little to whoever comes from before
+                case GOLD_HOOPS -> { // a fat crescent of polished gold on a wire, its round to the front, clear of the cheek
                     s.bead(GOLD, 0, 0, -0.05, 0.20, 6);
-                    s.rod(GOLD, new double[][] {{0, 0, 0}, {0, 0.02, -0.62}}, 0.13, 0.13, false);
-                    Smith h = s.at(0, 0, -0.62).turn(1, side * 0.62);
+                    s.rod(GOLD, new double[][] {{0, 0, 0}, {0, -0.16, -0.45}, {0, -0.14, -0.95}, {0, 0.02, -1.32}}, 0.12, 0.12, false);
+                    Smith h = s.at(0, 0, -1.32).turn(1, side * FORWARD);
                     h.bead(GOLD, 0, 0.02, 0, 0.19, 6);
-                    h.hoop(GOLD, -0.35, 1.22, 1.06, 1.20, 0.11, 0.33, 20, 8);
+                    h.hoop(GOLD, -0.35, 1.22, 0.96, 1.20, 0.11, 0.31, 20, 8);
                 }
                 case EMERALD_EARRING -> {
                     s.bead(GOLD, 0, 0.05, -0.1, 0.48, 6);
-                    s.rod(GOLD, new double[][] {{0, 0.4, -0.2}, {0, 0.95, -0.25}}, 0.16, 0.16, false);
-                    s.at(0, 0, -0.15).set(GOLD, EMERALD, PEAR, 0, 2.1, 0, 0.92, 1.18, 0.75, 0.24);
+                    s.rod(GOLD, new double[][] {{0, 0.1, -0.2}, {0, 0.08, -0.45}, {0, 0.35, -0.60}, {0, 0.95, -0.61}}, 0.12, 0.12, false);
+                    s.at(0, 0, -0.61).turn(1, side * FORWARD).set(GOLD, EMERALD, PEAR, 0, 2.0, 0, 0.53, 1.02, 0.55, 0.13); // its stone to the front, close to the cheek
                 }
                 case PEARL_EARRINGS -> { // a stud flat on the ear, two links straight down from it, and the pearl in its cap, close to the cheek
                     ear.axes(new double[] {0, 0, side}, new double[] {0, 1, 0}, new double[] {-side, 0, 0}).set(GOLD, DIAMOND, ROUND, 0, -0.12, 0.06, 0.25, 0.25, 0.22, 0.13);

@@ -49,12 +49,16 @@ up along the coast, lies to beside it and puts her gangway down. Her Marines fil
 behind an officer, in step. They search it, starting where you were last seen, and they do not know where you are until one of them sees
 you.
 
-- From the third part of the gauge on, the island is **blockaded**. Up to two warships lie off the shore you are on and follow you round it.
+- **The Navy comes one ship at a time** until the gauge is three parts full, whether to land or to look for you at sea. Past that there are
+  two at once at most, and three in the last part.
+- **Standing your ground is hardly a crime.** Beating a Marine who was sent for you, off a landing or a warship that hunts you, adds next to
+  nothing to the heat. Setting upon one who minded their own business does.
+- From the fourth part of the gauge on, the island is **blockaded**. Up to two warships lie off the shore you are on and follow you round it.
   Put to sea, in any ship, in a boat or swimming, and they ring the alarm, hail you, and then fire. They hold their fire on a ship that
   heaves to. The dark hides you at half the distance, and a ship sunk leaves the way open for four minutes.
-- From the fourth part on they **shell** the place where you were last seen: the alarm bell first, then the shells, each nearer than the
+- In the last part they **shell** the place where you were last seen: the alarm bell first, then the shells, each nearer than the
   last. No block is broken and nobody of the town is hurt; they run for their houses.
-- **Heat cools** a little at a time while no Marine sees you, faster once you leave the island, and all at once if they bring you down. With
+- **Heat cools** a little at a time once no Marine has seen you for half a minute, faster once you leave the island, and all at once if they bring you down. With
   nobody left to look for, they march back, go aboard and sail.
 
 ## Taking an island

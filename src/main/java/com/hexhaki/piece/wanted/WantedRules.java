@@ -26,9 +26,9 @@ public final class WantedRules {
     public static final int LEVELS = 5;
     public static final int PER_LEVEL = 100;
     public static final int MOST = LEVELS * PER_LEVEL;
-    /** Unseen by any Marine and quiet this long (ticks), and the island cools by one every so often (ticks): all of it in twelve minutes. */
-    public static final long QUIET = 1200L;
-    public static final int COOL_EVERY = 30;
+    /** Unseen by any Marine and quiet this long (ticks), and the island cools by one every so often (ticks): all of it in under nine minutes. */
+    public static final long QUIET = 600L;
+    public static final int COOL_EVERY = 20;
     /** Away from the island this long (ticks: three minutes) and it is cleared. */
     public static final long CLEARS_AFTER = 3600L;
     /** The islands' cells (world/IslandField.CELL), and how far round an island's middle counts as on it (its radius times REACH, plus). */
@@ -52,7 +52,9 @@ public final class WantedRules {
 
     /** What heats an island: the heat each adds. */
     public enum Crime {
-        STRUCK_MARINE(20), KILLED_MARINE(100), KILLED_OFFICER(140), KILLED_CAPTAIN(200), STRUCK_TOWNSFOLK(25), KILLED_TOWNSFOLK(120),
+        STRUCK_MARINE(15), KILLED_MARINE(60), KILLED_OFFICER(90), KILLED_CAPTAIN(140),
+        /** One of those the Navy has sent after the player, beaten: to stand one's ground is hardly a crime, or every fight won would bring a worse one. */
+        BEAT_HUNTER(8), BEAT_HUNTING_OFFICER(15), BEAT_HUNTING_CAPTAIN(30), STRUCK_TOWNSFOLK(25), KILLED_TOWNSFOLK(120),
         KILLED_CHILD(250),
         /** 5.4.9: a townsperson robbed (or the robbery reported to a Marine: npc/Robbery). */
         ROBBED_TOWNSFOLK(40),
@@ -68,6 +70,11 @@ public final class WantedRules {
         /** A Marine killed, by its rank (0 grunt, 1 officer, 2 captain). */
         public static Crime killedMarine(int rank) {
             return rank >= 2 ? KILLED_CAPTAIN : rank == 1 ? KILLED_OFFICER : KILLED_MARINE;
+        }
+
+        /** ... one who had come for the player. */
+        public static Crime beatHunter(int rank) {
+            return rank >= 2 ? BEAT_HUNTING_CAPTAIN : rank == 1 ? BEAT_HUNTING_OFFICER : BEAT_HUNTER;
         }
     }
 
@@ -85,8 +92,8 @@ public final class WantedRules {
     }
 
     /** What is left of {@code heat} a second later, {@code quiet} ticks after the last crime or the last Marine who saw them. */
-    public static int cooler(int heat, long quiet, long now) {
-        return quiet < QUIET || Math.floorMod(now / 20L, 3L) == 2L ? heat : Math.max(0, heat - 1);
+    public static int cooler(int heat, long quiet) {
+        return quiet < QUIET ? heat : Math.max(0, heat - 1);
     }
 
     /** {@code heat} after {@code crime}. */
@@ -134,17 +141,25 @@ public final class WantedRules {
 
     /** Ticks between two calls on the Marines about at {@code level}. */
     public static int every(int level) {
-        return new int[] {0, 1200, 900, 700, 500, 360}[Math.max(0, Math.min(LEVELS, level))];
+        return new int[] {0, 1500, 1200, 1000, 800, 600}[Math.max(0, Math.min(LEVELS, level))];
     }
 
     /** How many are called on each time at {@code level}. */
     public static int squad(int level) {
-        return new int[] {0, 2, 3, 4, 5, 6}[Math.max(0, Math.min(LEVELS, level))];
+        return new int[] {0, 1, 2, 2, 3, 4}[Math.max(0, Math.min(LEVELS, level))];
     }
 
     /** The most Marines hunting the player at once at {@code level} (no more are called while so many are near). */
     public static int hunters(int level) {
-        return level <= 0 ? 0 : 2 + 3 * Math.min(LEVELS, level);
+        return new int[] {0, 2, 3, 5, 7, 10}[Math.max(0, Math.min(LEVELS, level))];
+    }
+
+    /**
+     * The most Marine warships about one player at once at {@code level}, whatever sent them: the one that lands her Marines, those that close the
+     * island off, those met at sea. One up to the third level, two at the fourth, three at the fifth.
+     */
+    public static int warships(int level) {
+        return level <= 3 ? 1 : level == 4 ? 2 : 3;
     }
 
     /**

@@ -38,7 +38,7 @@ A bared legendary blade glints with golden stars, a mythical one with blue and v
 twelve, and any [chest](treasure.md#chests) may hold one. They have the same cuts, draws and right clicks as every other katana, saber or heavy weapon, and no glint, character or named edge.
 The five maces are worn on the back and swung like the Kanabo.
 
-**From rare on, a blade is a find.** About one chest in three holds a blade at all, and of those blades:
+**From rare on, a blade is a find.** About one common chest in seven holds a blade at all, one rare chest in four and not quite every second mythical one, and of those blades:
 
 | Chest | Rare | Legendary | Mythical |
 | --- | --- | --- | --- |

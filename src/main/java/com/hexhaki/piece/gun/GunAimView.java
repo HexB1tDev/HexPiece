@@ -27,17 +27,17 @@ import com.hexhaki.piece.sword.HolsterView;
  */
 public final class GunAimView {
     /** Aimed: the trigger's place (blocks), and how far ahead the barrel meets the view's centre line. */
-    public static final double[] AIM_TRIGGER = {0.09, -0.185, -0.82};
+    public static final double[] AIM_TRIGGER = {0.1, -0.235, -0.92};
     public static final double CONVERGE = 30.0;
     /** The wrist's cant while aiming (degrees, the gun's top rolled to the left): the lock's side turned a little to the eye. */
     static final double CANT = 6.0;
     /** The relaxed hold: the whole gun and the hand on it in view at the lower right, the barrel level and a little to the left (degrees). */
-    static final double[] LOW_TRIGGER = {0.31, -0.28, -0.84};
+    static final double[] LOW_TRIGGER = {0.36, -0.33, -0.92};
     static final double LOW_DIP = 2.0;
-    static final double LOW_LEFT = 4.0;
+    static final double LOW_LEFT = 14.0;
     /** Where the right arm comes from, aimed and relaxed: the elbow, under the view and to the right of the gun, behind the hand. */
-    static final double[] AIM_SHOULDER = {0.36, -1.00, -0.16};
-    static final double[] LOW_SHOULDER = {0.62, -1.05, -0.16};
+    static final double[] AIM_SHOULDER = {0.90, -0.85, -0.55};
+    static final double[] LOW_SHOULDER = {1.15, -0.80, -0.55};
     /** The shot's kick: the muzzle up (degrees), the gun back toward the eye and up (blocks); how fast it settles (a tick). */
     static final double KICK_UP = 17.0;
     static final double KICK_BACK = 0.075;
@@ -47,9 +47,9 @@ public final class GunAimView {
      * The reload: the fist kept low in the middle as it aims, the barrel tipped up round it and toward the left (degrees) so the
      * muzzle stands up past the crosshair, the right forearm in line with the gun behind it; its ticks in and out.
      */
-    static final double[] RELOAD_TRIGGER = {0.27, -0.35, -0.60};
-    static final double RELOAD_UP = 18.0;
-    static final double RELOAD_LEFT = 39.0;
+    static final double[] RELOAD_TRIGGER = {0.42, -0.42, -0.50};
+    static final double RELOAD_UP = 14.0;
+    static final double RELOAD_LEFT = 46.0;
     /** ... how far the forearm turns into the gun's line meanwhile. */
     static final double RELOAD_ALONG = 0.6;
     static final float RELOAD_IN = 5.0F;
@@ -59,7 +59,7 @@ public final class GunAimView {
      * faces (away from the eye: the ball in its fingertips is seen), where it waits below the lower left, the belt it takes the ball
      * from, how far it presses the ball into the muzzle (blocks).
      */
-    static final double[] L_WAY = {0.20, 0.80, -0.60};
+    static final double[] L_WAY = {0.20, 0.80, -0.80};
     static final double[] L_BACK = {0.0, -0.45, -1.0};
     static final double[] LEFT_AWAY = {-0.50, -0.80, -0.50};
     static final double[] BELT = {-0.30, -0.62, -0.48};
@@ -69,17 +69,27 @@ public final class GunAimView {
     /** When the left hand starts up, and is gone again (reload ticks; the ball's own moments are GunAnims'). */
     static final float LEFT_FROM = 1.5F;
     static final float LEFT_GONE = 20.0F;
-    /** The middle of a pistol's grip, where the fist's centre is (the gun's px); the left fingertips (arm px, GunLayer FINGERTIP); its trigger and muzzle. */
-    static final double[] GRASP = {0.0, -2.2, 0.9};
+    /**
+     * Where the fist's centre is on a pistol's grip (the gun's px): close behind the trigger, the forearm across from the right, so that the
+     * grip runs through the hand and its butt shows behind it. The named pistols' grips are longer and stand straighter: lower on those.
+     */
+    static final double[] GRASP = {0.2, -0.9, -1.4};
+    static final double[] LONG_GRASP = {0.2, -1.9, -0.3};
+    /** The left fingertips (arm px, GunLayer FINGERTIP); a pistol's trigger and muzzle. */
     static final double[] FINGERTIP = {-2.0, 1.9, -1.9};
     public static final double[] TRIGGER = {0.0, -0.3, -2.8};
     public static final double[] MUZZLE = {0.0, 2.2, -15.1};
     static final double PX = 1.0 / 16.0;
-    /** How much larger than in the third person a gun is drawn beside the eye's own broad fist, and its blocks a model px so. */
-    public static final float LARGER = 1.25F;
+    /** How much larger than in the third person a pistol is drawn beside the eye's own broad fist (a long gun: RifleAimView), and its blocks a model px so. */
+    private static final float LARGER = 1.6F;
     static final float SIZE = Gun.SCALE * LARGER;
 
     private GunAimView() {
+    }
+
+    /** How much larger than in the third person {@code gun} is drawn in the first. */
+    public static float larger(Gun gun) {
+        return gun != null && gun.twoHanded() ? RifleAimView.LARGER : LARGER;
     }
 
     /**
@@ -118,10 +128,14 @@ public final class GunAimView {
     /** 4.9.4: {@code gun}'s view: a long gun's its own ({@link RifleAimView}: shouldered, both hands), a pistol's as below. */
     public static View view(Gun gun, float aim, int anim, float ticks, boolean slim, float equip, float age) {
         return gun != null && gun.twoHanded() ? RifleAimView.view(aim, anim, ticks, slim, equip, age)
-            : view(aim, anim, ticks, slim, equip, age);
+            : view(gun != null && gun.rank() >= 0 ? LONG_GRASP : GRASP, aim, anim, ticks, slim, equip, age);
     }
 
     public static View view(float aim, int anim, float ticks, boolean slim, float equip, float age) {
+        return view(GRASP, aim, anim, ticks, slim, equip, age);
+    }
+
+    private static View view(double[] grasp, float aim, int anim, float ticks, boolean slim, float equip, float age) {
         double a = Math.max(0.0, Math.min(1.0, aim));
         double r = reload(anim, ticks);
         double k = kick(anim, ticks);
@@ -146,7 +160,7 @@ public final class GunAimView {
             {HolsterView.MOVE, (float) (-TRIGGER[0] * SIZE), (float) (-TRIGGER[1] * SIZE), (float) (-TRIGGER[2] * SIZE)}};
         // the right fist closed round the grip, the back of the hand to the gun's top; its forearm from the elbow
         double[] shoulder = lerp(LOW_SHOULDER, AIM_SHOULDER, a);
-        double[] fist = add(p, rot(gun, scale(sub(GRASP, TRIGGER), SIZE)));
+        double[] fist = add(p, rot(gun, scale(sub(grasp, TRIGGER), SIZE)));
         double[][] arm = armFrame(norm(lerp(norm(sub(fist, shoulder)), way, RELOAD_ALONG * r)), scale(up, -1.0));
         float[][] right = DrawView.rightArm(new DrawView.Frame(fist, quat(arm)), slim);
         // the left hand in the reload: up from the belt with the ball, to the muzzle, pressing it in, away

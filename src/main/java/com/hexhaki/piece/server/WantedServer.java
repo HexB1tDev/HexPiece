@@ -199,7 +199,18 @@ public final class WantedServer {
         if (last > 0 && now - last < WantedRules.STRUCK_ONCE) {
             return; // a flurry of blows on one: one crime
         }
-        crime(player, crime);
+        if (crime != WantedRules.Crime.STRUCK_MARINE || !came(player, (SeaFighter) victim)) {
+            crime(player, crime);
+        }
+    }
+
+    /**
+     * Whether {@code marine} had come for {@code player}: one of those landed for them, of a warship out hunting that is after them, or on
+     * their heels while they are wanted. A blow against such a one adds nothing to the heat and beating one hardly any (Crime.beatHunter).
+     */
+    static boolean came(ServerPlayer player, SeaFighter marine) {
+        return LandingServer.marked(marine) || (hunted(player) || ProfileServer.of(player).renown() > 0) && SeaShipsServer.hunts(marine, player.m_284548_())
+            || hunted(player) && marine.hunting(player);
     }
 
     @SubscribeEvent
@@ -217,7 +228,7 @@ public final class WantedServer {
             return; // (those who land to fight for an island are at war with whoever holds it: no crime, no heat, no hunters on top)
         }
         if (victim instanceof SeaFighter fighter && fighter.faction() == Faction.MARINE) {
-            crime(player, WantedRules.Crime.killedMarine(fighter.rank()));
+            crime(player, came(player, fighter) ? WantedRules.Crime.beatHunter(fighter.rank()) : WantedRules.Crime.killedMarine(fighter.rank()));
         } else if (victim instanceof Civilian) {
             crime(player, WantedRules.Crime.KILLED_TOWNSFOLK);
         } else if (victim instanceof Child) {
@@ -269,7 +280,7 @@ public final class WantedServer {
             }
             if (on) {
                 heat.left = -1;
-                heat.heat = WantedRules.cooler(heat.heat, now - heat.stirred, now);
+                heat.heat = WantedRules.cooler(heat.heat, now - heat.stirred);
                 if (heat.heat <= 0) {
                     it.remove();
                     cleared(player, entry.getKey());

@@ -88,7 +88,8 @@ public final class GunHand {
             // the gun, the ball going into its muzzle, the shot's flash and smoke
             pose.m_85836_();
             HolsterHand.apply(pose, view.gun());
-            pose.m_85841_(GunAimView.LARGER, GunAimView.LARGER, GunAimView.LARGER); // (everything of the gun's own is in its px from here)
+            float larger = GunAimView.larger(gun);
+            pose.m_85841_(larger, larger, larger); // (everything of the gun's own is in its px from here)
             GunRenderer.draw(pose, buffers, gun, light);
             if (view.ballIn() >= 0.0F) {
                 pose.m_85836_();

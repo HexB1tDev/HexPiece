@@ -101,7 +101,7 @@ public final class BlockadeServer {
     static String order(ServerPlayer player) {
         Ring ring = RINGS.get(player.m_20148_());
         if (!(player.m_9236_() instanceof ServerLevel level) || ring == null) {
-            return "No warship lies off this shore: the island is not hot enough (/hp heat 80).";
+            return "No warship lies off this shore: the island is not hot enough (/hp heat 90).";
         }
         ring.nextShelling = 0L;
         return begins(level, player, ring, BlockadeRules.SHELLS_FROM, level.m_46467_()) ? "" : "No gun of theirs reaches where you were last seen.";
@@ -189,7 +189,8 @@ public final class BlockadeServer {
                 }
             }
         }
-        if (hunted && ring.ships.size() < want && now >= ring.next && Activity.active(player) && Minds.take(MindBudget.Cost.PLACE, now)) {
+        if (hunted && ring.ships.size() < want && now >= ring.next && Activity.active(player)
+            && SeaShipsServer.warships(level, player) < WantedRules.warships(heat) && Minds.take(MindBudget.Cost.PLACE, now)) {
             ring.next = now + BlockadeRules.SENDS_EVERY / 2;
             sends(level, player, ring, heat, want);
         }

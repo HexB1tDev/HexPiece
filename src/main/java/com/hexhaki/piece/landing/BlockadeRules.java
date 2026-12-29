@@ -23,8 +23,8 @@ import com.hexhaki.piece.fleet.SeaBattle;
  */
 public final class BlockadeRules {
     /** The levels of heat from which ships close in, and from which they shell the shore. */
-    public static final int FROM = 3;
-    public static final int SHELLS_FROM = 4;
+    public static final int FROM = 4;
+    public static final int SHELLS_FROM = 5;
     /** How often a ship is sent for while one is wanting, and how long the way stays open after one is sunk (ticks). */
     public static final int SENDS_EVERY = 200;
     public static final int AGAIN = 4800;
@@ -76,9 +76,9 @@ public final class BlockadeRules {
         return level < FROM ? 0 : level == FROM ? 1 : 2;
     }
 
-    /** The size of the {@code i}th of them (her hull's tier): cutters, with a brig among them from the fourth level on, two at the fifth. */
+    /** The size of the {@code i}th of them (her hull's tier): a cutter, and at the fifth level a brig with her. */
     public static int tier(int level, int i) {
-        return level >= 5 || level == 4 && i == 0 ? 2 : 1;
+        return level >= 5 && i == 0 ? 2 : 1;
     }
 
     /** The way (degrees off the straight way out to sea) of the {@code i}th of {@code of} ships. */
@@ -93,12 +93,12 @@ public final class BlockadeRules {
 
     /** How long after one shelling before the next (ticks). */
     public static int every(int level) {
-        return level >= 5 ? 1500 : 2400;
+        return level >= 5 ? 2000 : 2400;
     }
 
     /** The shells of one. */
     public static int shells(int level) {
-        return level < SHELLS_FROM ? 0 : level >= 5 ? 9 : 6;
+        return level < SHELLS_FROM ? 0 : 7;
     }
 
     /** How far from the place shell {@code i} of {@code of} may come down (blocks): each nearer than the last. */
