@@ -172,6 +172,15 @@ public final class SeaRules {
         return TITLES[side == Faction.MARINE ? 1 : 0][Math.max(0, Math.min(2, rank))];
     }
 
+    /**
+     * Whether those of {@code side} go for a player under {@code flag} on sight: under the other side's, and, for the Marines, with a price on
+     * their head. Nobody without a bounty is worth their while (a crime or a blow of the player's own is another matter: WantedServer.hunted,
+     * SeaFighter.grudged).
+     */
+    public static boolean after(Faction side, Faction flag, long bounty) {
+        return flag == side.enemy() && (side != Faction.MARINE || bounty > 0L);
+    }
+
     /** How often a patrol of each sea (world/Seas.Sea) is a captain's, and an officer's or a captain's. */
     static final double[] CAPTAINS = {0.08, 0.14, 0.3};
     static final double[] OFFICERS = {0.35, 0.5, 0.8};

@@ -105,6 +105,23 @@ public final class TownWork<S> {
         this.air = plot.of(Sculpture.AIR, 0);
     }
 
+    /** How near a town's middle players' own building keeps it from being built at all (blocks), and how much of it may be left out for it. */
+    private static final int SQUARE = 8;
+    private static final double LEFT_OUT = 0.35;
+
+    /** Why {@code plan} cannot stand round what players have put up ({@code keep}: those columns and the land round them); empty: it can. */
+    public static String full(TownPlan plan, java.util.Set<Long> keep) {
+        for (int dx = -SQUARE; dx <= SQUARE; dx++) {
+            for (int dz = -SQUARE; dz <= SQUARE; dz++) {
+                if (keep.contains(Plot.key(plan.midX + dx, plan.midZ + dz))) {
+                    return "its square is built on";
+                }
+            }
+        }
+        long out = keep.isEmpty() ? 0 : plan.lots.stream().filter(l -> kept(l, (x, z) -> keep.contains(Plot.key(x, z)))).count();
+        return out > plan.lots.size() * LEFT_OUT ? "too much has been built there" : "";
+    }
+
     /** Whether {@code l} would stand on any of what is to be kept: it is left out whole then. */
     public static boolean kept(TownPlan.Lot l, Keep keep) {
         if (keep == Keep.NONE) {

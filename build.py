@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "2.4.6"
+VERSION = "2.4.7"
 # What a release of this version is called after its number (its GitHub releases' titles; "" for none): "HexPiece 1.0.0 Experimental".
 # A release with a name of its own ("HexPiece Chapter 1") bears that alone: its notes' heading says so (.github/release-notes-<version>.md).
 STAGE = "Experimental"
@@ -419,6 +419,34 @@ def check_version(version):
         raise RuntimeError(f"Version {version} is not x.y.z")
     if int(parts[1]) > 9 or int(parts[2]) > 9:
         raise RuntimeError(f"Version {version} breaks the rule: after x.y.9 comes x.(y+1).0, after x.9.9 comes (x+1).0.0")
+
+
+# The stubs' fields that hold a constant of the game's own, the same in every world.
+STUB_CONSTANTS = {("GL11.java", "GL_TEXTURE_2D"), ("GL11.java", "GL_TEXTURE_WIDTH"), ("GL11.java", "GL_TEXTURE_HEIGHT"),
+                  ("GL11.java", "GL_TEXTURE_BINDING_2D"), ("OverlayTexture.java", "f_118083_"), ("Tag.java", "f_178203_")}
+
+
+def check_stub_constants():
+    """No stub gives a final field a value: javac writes such a value into every class that reads the field, and the game's own is never
+    looked at (a chunk's x and z, stubbed as 0, had every new town built nowhere from 2.1.2 to 2.4.6)."""
+    problems = []
+    for path in sorted((ROOT / "stubs").rglob("*.java")):
+        text = re.sub(r"/\*.*?\*/|//[^\n]*", " ", path.read_text(encoding="utf-8"), flags=re.S)
+        # (every field of an interface is final, said or not)
+        final = r"\b" if re.search(r"\binterface\s", text) else r"\bfinal\s+(?:static\s+)?"
+        for m in re.finditer(final + r"(?:int|long|float|double|boolean|byte|short|char|String)\s+(\w+)\s*=", text):
+            if (path.name, m.group(1)) not in STUB_CONSTANTS:
+                problems.append(f"{path.relative_to(ROOT)}: {m.group(1)}")
+    if problems:
+        raise RuntimeError("Stubs whose final fields hold a value of their own, which the compiler copies in the game's place: " + ", ".join(problems))
+
+
+def check_ship_book(entries):
+    """The Sea Living book's Ships tab (assets/hexhaki/cooking/ships.tsv) shows every recipe of a ship as the jar has it."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import ship_book  # noqa: E402
+    if entries[ship_book.ENTRY] != ship_book.table(entries):
+        raise RuntimeError("The Ships tab's table is not the jar's recipes': python3 tools/ship_book.py build/<the last jar>")
 
 
 def merged_json(name, original_bytes):
@@ -2017,6 +2045,7 @@ def assemble():
         del entries[name]
     for clip in UNPLAYED:
         del entries[f"{ANIMATIONS}{clip}.json"]
+    check_ship_book(entries)
     pack_models(entries)
     slim(entries)
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
@@ -2686,6 +2715,7 @@ def check_sword_poses():
 def main():
     check_version(VERSION)
     check_notices()
+    check_stub_constants()
     actual = hashlib.sha256(INPUT.read_bytes()).hexdigest()
     if actual != EXPECTED_INPUT_SHA256:
         raise RuntimeError(f"Baseline JAR differs from the inspected version: {actual}")

@@ -580,7 +580,10 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
         return other instanceof ServerPlayer player && ProfileServer.of(player).faction() == this.faction();
     }
 
-    /** Someone it fights: the other side's fighters, players under the other flag (not in creative), or whoever it is already after. */
+    /**
+     * Someone it fights: the other side's fighters, players under the other flag (not in creative; for a Marine, only with a bounty on them or
+     * wanted where they are), or whoever it is already after.
+     */
     boolean foe(LivingEntity other) {
         if (other == null || other == this || !other.m_6084_() || other.m_5833_() || this.ally(other) || this.dreads(other)) {
             return false;
@@ -607,7 +610,11 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
         if (other instanceof SeaFighter fighter) {
             return fighter.faction() == this.faction().enemy();
         }
-        return other instanceof ServerPlayer player && ProfileServer.of(player).faction() == this.faction().enemy();
+        if (!(other instanceof ServerPlayer player)) {
+            return false;
+        }
+        com.hexhaki.piece.PieceProfile profile = ProfileServer.of(player);
+        return SeaRules.after(this.faction(), profile.faction(), profile.renown());
     }
 
     LivingEntity findFoe() {

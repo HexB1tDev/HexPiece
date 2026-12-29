@@ -106,6 +106,7 @@ public final class ProfileServer {
         hakiOn(player); // 5.5.2: Haki is on the moment the start menu is finished (no /hp haki on)
         sync(player);
         Say.to(player, Say.Look.BOUNTY, "Set sail", "a pirate, with the whole sea ahead");
+        SeaBookServer.give(player);
     }
 
     /**

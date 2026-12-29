@@ -111,7 +111,7 @@ public final class RyouAura {
     }
 
     /** True for an orthographic projection (the inventory): a point's place on the screen does not shrink with its depth. */
-    static boolean orthographic(Matrix4f projection) {
+    public static boolean orthographic(Matrix4f projection) {
         Vector3f near = projection.transformProject(new Vector3f(1.0F, 1.0F, -1.0F));
         Vector3f far = projection.transformProject(new Vector3f(1.0F, 1.0F, -2.0F));
         return Math.abs(near.x - far.x) < 1.0E-5F && Math.abs(near.y - far.y) < 1.0E-5F;

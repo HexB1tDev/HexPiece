@@ -95,6 +95,8 @@ public final class TownWorks {
         boolean peopled;
         /** Not looked over again before then. */
         long rests;
+        /** The land was made without the town it was to have (2.1.2 to 2.4.6): it is built there now, round whatever players have put up since. */
+        volatile boolean bare;
 
         Isle(Fate fate) {
             this.fate = fate;
@@ -103,6 +105,11 @@ public final class TownWorks {
 
     static final class Saved extends WorldData {
         final Map<Long, Isle> isles = new ConcurrentHashMap<>();
+        /**
+         * Islands written down as made with their towns before 2.4.7, whose land was in truth made without them: what becomes of each is
+         * decided anew as somebody comes near (its town is made with whatever land is still to come, or built where the land lies bare).
+         */
+        final java.util.Set<Long> unsure = ConcurrentHashMap.newKeySet();
 
         static Saved load(CompoundTag tag) {
             Saved saved = new Saved();
@@ -115,7 +122,13 @@ public final class TownWorks {
                 } catch (IllegalArgumentException unknown) {
                     continue;
                 }
+                boolean whole = one.m_128471_("Whole");
+                if (fate == Fate.NEW && !whole) {
+                    saved.unsure.add(one.m_128454_("Island"));
+                    continue;
+                }
                 Isle isle = new Isle(fate);
+                isle.bare = one.m_128471_("Bare");
                 for (String c : one.m_128461_("Done").split(" ")) {
                     Long chunk = number(c);
                     if (chunk != null) {
@@ -149,6 +162,14 @@ public final class TownWorks {
                 one.m_128359_("Keep", keep.toString());
                 one.m_128359_("Why", isle.why);
                 one.m_128379_("Peopled", isle.peopled);
+                one.m_128379_("Whole", isle.fate == Fate.NEW);
+                one.m_128379_("Bare", isle.bare);
+                all.add(one);
+            });
+            this.unsure.forEach(island -> {
+                CompoundTag one = new CompoundTag();
+                one.m_128356_("Island", island);
+                one.m_128359_("Fate", Fate.NEW.name());
                 all.add(one);
             });
             tag.m_128365_("Isles", all);
@@ -236,7 +257,10 @@ public final class TownWorks {
             Fate fate = decide(level, island, c);
             if (fate != null) {
                 Saved saved = saved(level);
-                saved.isles.putIfAbsent(island, new Isle(fate));
+                Isle isle = new Isle(fate);
+                isle.bare = fate == Fate.WILD && saved.unsure.contains(island);
+                saved.isles.putIfAbsent(island, isle);
+                saved.unsure.remove(island);
                 saved.m_77762_();
                 FRESH.put(island, true);
             }
@@ -494,10 +518,11 @@ public final class TownWorks {
             String what = isle == null ? "not looked at yet" : switch (isle.fate) {
                 case NEW -> "a new town, made with the land";
                 case OLD -> "one of the first towns: rebuilt once everybody is away, if nobody has changed a block of it";
-                case WILD -> "land explored before it had a town: one is built there once everybody is away, if nobody has built there";
+                case WILD -> isle.bare ? "its town was never built: it is once everybody is away, round whatever has been put up there"
+                    : "land explored before it had a town: one is built there once everybody is away, if nobody has built there";
                 case KEPT -> "kept as it is, for somebody has changed it: " + isle.why;
-                case WORKS -> "being rebuilt, " + isle.done.size() + " chunks done";
-                case DONE -> "rebuilt";
+                case WORKS -> (isle.bare ? "being built, " : "being rebuilt, ") + isle.done.size() + " chunks done";
+                case DONE -> isle.bare ? "built" : "rebuilt";
             };
             out.add(new String[] {"Town at " + (c[0] * 16 + 8) + " " + (c[1] * 16 + 8), what});
         });

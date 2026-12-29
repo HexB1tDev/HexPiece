@@ -454,7 +454,7 @@ public final class SeaShipsServer {
      * 5.3.9 (the sea exploration's item 4: "pirates usually fight marines, just like they do"): whether the sea's own {@code ship} takes
      * {@code other} for her foe on sight. Another of the sea's own: when they sail under the two sides. A player's: when its owner is
      * aboard or about her (within 32 blocks), not in creative or a spectator, and her side's foe as her crews judge one
-     * (npc/SeaFighter.foe): a Marine ship hunts a pirate's ship and a ship whose owner is wanted where they are; a pirate ship a Marine's.
+     * (npc/SeaFighter.foe): a Marine ship hunts the ship of a pirate with a bounty and one whose owner is wanted where they are.
      * 6.0.7: a player's ship only while its owner is at the game (server/Activity); and two of the sea's own ships of the two sides fight
      * only now and then (SeaShips.atWar), an event's fleets always.
      */
@@ -491,7 +491,8 @@ public final class SeaShipsServer {
         if (side == Faction.MARINE && WantedServer.hunted(owner)) {
             return true;
         }
-        return ProfileServer.of(owner).faction() == side.enemy();
+        com.hexhaki.piece.PieceProfile profile = ProfileServer.of(owner);
+        return SeaRules.after(side, profile.faction(), profile.renown());
     }
 
     /** Whether no player is within {@link SeaShips#GONE} of (x, z) (horizontally). */

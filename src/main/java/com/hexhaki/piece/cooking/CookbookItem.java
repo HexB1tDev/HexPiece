@@ -45,7 +45,7 @@ public final class CookbookItem extends Item {
 
     @Override
     public void m_7373_(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
-        lines.add(Component.m_237113_("§7Every dish of the sea, and how it is made"));
+        lines.add(Component.m_237113_("§7Every dish, outfit and ship, and how each is made"));
         lines.add(Component.m_237113_("§8Right-click to read it"));
     }
 }

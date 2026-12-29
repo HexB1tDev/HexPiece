@@ -1,43 +1,100 @@
-# HexPiece 2.4.7
+# HexPiece Chapter 1
 
-Your 2.4.6 report: the old HUD, Ryou's hands, the Conqueror's animations. It also covers the release sounds you asked for. Nothing here has been
-tested in game yet; the build's checks pass.
+Version 2.4.7 Experimental. Towns stand on their islands again, in new worlds and in those already explored, the Sea Living book holds the recipe of every ship and everything that goes on one, every player sets out with a copy of it, and the Marines leave whoever has no bounty in peace.
 
-## The old HUD is gone
-- The panel in the bottom-left corner (HEXHAKI 2000/2000, ARM / OBS / HAO 1000, PINNACLE) was the original mod's fourth HUD. It
-  came back whenever the original's "board" setting was on. It no longer shows. HexPiece's abilities panel is the only one now.
+## The towns are back
+- **Every island that should have a town has one.** New islands were being made without their houses: only the townspeople, the quest board and the dealers stood there, in an open field. Towns are again built together with the land.
+- **Islands already explored get theirs too.** Come near one, and its town is built as soon as everybody has walked off its ground, in about a quarter of a minute. Whoever stands there is told first.
+- **Nothing players have built is touched.** The houses go up round it and leave out what would not fit. Where somebody has built on the square itself, or over a large part of the town's ground, no town is built.
 
-## Ryou's hands
-- **The skin itself turns black.** No painted outline, no bands along the edges, no star disc. Like Gear 5 turns the skin white, it
-  spreads pixel by pixel: the fists first, then up from the knuckles to the wrists, in about a second. When Ryou goes off, it draws
-  back the same way in about half a second.
-- **The glow round the fists is the game's own glow,** the same outline effect the Glowing potion gives, round the fists only, in
-  your Ryou colour.
-- If the glow is missing, or covers the whole hand, tell me. The black hands still work without it.
+## The Sea Living book
+- **A Ships tab**, with the recipe of all eleven ships, every part and hull, the boarding hook, the crate spear, cannonballs and bullets, all fifty-four figureheads and every piece of furniture: 266 recipes.
+- **Plan it** works for ships as well: every part in the order it is made, and the full list of materials for the whole ship, down to the last log, counted against what is carried. It can be pinned to the screen.
+- What takes any wood or any wool says so, and counts every kind in the pack.
+- The search, the bookmarks and the filters "Ready now" and "Missing one" cover all of it.
+- **Every player is given the book** when setting sail for the first time. Those already at sea receive theirs the next time they join, once, unless they carry one.
 
-## The Conqueror's Haki animations (all new)
-- **Charging (holding G):** you drop into a wide, planted stance with your fists pulled in at your waist and your elbows flared out.
-  While it fills (8 seconds to full), the stance sinks lower and wider, you hunch over your fists, and your head hangs, then comes up
-  to glare. Your breathing gets faster and heavier, and a tremor builds through your arms, head and body, with a jolt now and then.
-  At full charge you hold there, coiled as deep as it goes, shaking hard, for as long as you keep holding.
-- **Full release:** a split-second crunch (forearms crossed in front of the chest, body curled, right knee drawn up), then the
-  burst. Your foot stamps down wide as your arms fly out wide and back, your chest throws open, and your head goes back in a roar.
-  You hold the roar shaking for about a second, then stand back up.
-- **Partial release:** the same crunch and burst, a little over half as big, with a shorter roar.
+## Marines and bounties
+- **Marines, their ships and the hunters of a manhunt no longer go after a pirate without a bounty.** Striking a Marine or committing a crime still brings them, as does the first bounty.
 
-## The full release's sounds
-- **The evil release roar is louder and has more bass.** It is about 3 dB louder overall, and the low end is about 4 dB stronger
-  for a man and 7 dB stronger for a woman. A man's roar still has the most bass.
-- **The old sounds of letting go of a full charge are gone:** the crackling lightning at the end (the aftershocks' crackle and
-  the thunder cracks where the bolts land), and the original's snap and rumble.
-- **Kept:** the explosion (the original's blast) and the evil roar.
-- This is for every player, not only evil ones: a neutral player now hears just the explosion. Tell me if neutral should keep the old
-  sounds.
-- The explosion still comes about a second after you let go (the original mod times it that way), and the roar plays the moment you let
-  go. Tell me if you want the explosion at the moment you let go.
-- A partial release keeps its own sound.
+## Also
+- In the inventory and every other menu the figure of a female character is at rest. In an outfit it used to shake there.
+- The book's tabs no longer lie over its close button on small windows, and a long recipe is shown whole on them.
 
-## Please test
-- The three animations (third person, and a friend watching you), the black hands spreading and their glow, the HUD.
-- From 2.4.5 and 2.4.6, still waiting for your word: the M1 lunge and the first-person blade, the sword ranges, whether the full
-  release still lags (and whether it is your FPS or the server), the alignment bar, and whether the female voice sounds right.
+## The chapter so far
+
+### Bullets
+- **Every gun now needs bullets**: small round lead balls carried in the inventory, one spent at each shot. Without any, the gun only clicks. In creative none are needed.
+- **Crafted** from an iron ingot and gunpowder, eight at a time, in any crafting grid. Dockhands and merchants sell them, sunk ships carry them, every gun found in a chest has some beside it, and a fallen Marine who carried a gun leaves a few.
+
+### Hexes go into the purse by hand
+- **A pouch of Hexes that is picked up stays in the inventory**, whatever its size. A right click with it in the hand puts it into the purse. Pouches pour together, so they take a single slot.
+- What is dug up, found in a vault, taken in a robbery or handed over at gunpoint comes as a pouch too. The pay of a quest, a bounty, an event or a sale goes straight into the purse, as before.
+- Whoever leaves the game in the middle of a fight with another player leaves the pouches behind with the purse.
+
+### In the hand
+- **Every gun is held anew in the first person.** The hand closes round the grip, the whole gun stands in view, lowered when at rest and raised along the crosshair to fire, and a rifle has both hands on it. Reloading brings the barrel up to the hand that loads it.
+- **Sheathed swords are held by the handle.** The left hand is closed round the middle of the grip, not laid on its end, and a saber's knuckle bow passes over the knuckles. Drawn, a saber is held inside its bow.
+- **No arm ends in mid-air.** Halfway through a draw, a sheathing or a draw into the charge the open end of the arm came into view; it no longer does, with any blade.
+
+### Ships
+- **Trading a ship in for a better one, and converting her, work.** The shipwright refused both every time for want of open water, with the old ship lying in it.
+- A restart of the server no longer leaves those aboard in the sea beside their ship.
+- The way back aboard no longer strikes a sound ship off the list, and it leads to the helm on the four starting hulls as on every other.
+
+### The world and its people
+- Islands are looked for without holding up the server: nearing new land no longer freezes the game for a moment, and the way to a town is found more than three times as fast.
+- **Some forty refusals that were never shown are now said**: why a crew, a berth, a stove, a market, a bank, a deed, a cannon or a piece of furniture would not do what was asked.
+- **A townsperson who bears a grudge says so, and gets over it in a few days.** It used to be a silence that never ended.
+- A long fight weighs less on the server: the quests it counts for are sent on together, not one by one at every blow.
+
+### And in the same version
+- The game's log names a ship that could not be read instead of passing over it.
+- The Guide's pages on Hexes and on treasure tell of pouches, guns and bullets.
+
+### A sword that stays in the hand
+- **A katana or a saber no longer hops in the hand.** Held out, its blade slid along its own handle about once a second and back again, as if half drawn and half sheathed. The hand now keeps its place on the handle through the guard, the idle, a held charge, the stance and a clash, and moves down it only while the blade leaves or enters its saya. The pirates' blades follow.
+
+### Fifteen working blades
+- **Five katanas, five sabers and five maces**, plain, worn and made to be used: nine common ones and six uncommon. They have the cuts, draws and right clicks of every other blade of their kind, and no glint, character or named edge.
+- **Every pirate who fights with a blade carries one**, at sea and ashore; captains carry the uncommon ones. The maces hang on the back, come off over the shoulder and swing slow and heavy.
+- **A first person of their own for the maces, and the Kanabo with them**: heaved back over the shoulder, brought down across the crosshair and stopped with the head still in sight. The charged blow is held ready in full view.
+- A swordsman beaten by a player now and then leaves the blade behind, about once in twelve.
+
+### A rare blade is a find
+- **Every other blade is rare or finer now.** The eleven that were common or uncommon, from Silver Crane to Desert Mirage, have become rare, and cut like it. A blade already owned keeps all its mastery.
+- **Rare blades and finer lie in chests four to ten times less often.** The blades in a chest are nearly always the working ones: a rare chest's blade is a rare one 8 times in 100, a legendary chest's 10 times, a mythical one's 21 times, and a legendary or mythical blade is the find of a voyage.
+- **Warlords, legendary beasts and vaults** give their blade for certain the first time, as before, and 5 times in 100 after that instead of 12. A beast's or a vault's is a legendary one once in eleven and a mythical one once in a hundred.
+
+### The Magu Magu no Mi, rebuilt
+- **Arms of lava rock.** The arms themselves turn: cracked black rock over a glowing melt, laid on the real arm, bending with it at the elbow, with knuckles, folded fingers and a thumb. Dai Funka's fist swells on the arm to the size of a torso, and Meigo's reaches straight through its target. The melt glows in the dark, and the crust takes the light of the world.
+- **Every animation is new.** Fists fly along the aim, off the right hand and the left in turn. Ryusei Kazan punches its fists into the sky with both arms, Bakuretsu Kazan brings both down on the ground, Inugami Guren snaps shut as a pair of jaws.
+- **Every effect is new.** Explosions of chunky fire that fling tumbling lava rock and roll into solid smoke; geysers that climb as pillars of melt and stone; a hound with a rock skull, a snapping jaw, fangs, burning eyes and a mane of fire; Magma Flow as a surge of rolling boulders with nothing left on the ground behind it.
+- **A first person for every move**: both arms, burning, on the very beat of the move. The view stays clear in one's own explosions.
+
+### The Supa Supa no Mi in the first person
+- Both arms are now drawn as they move, with the steel on them, for every move of the fruit: broad cuts from the shoulder, the claws, the drill, the spider's stance, the whirl. No arm bends the wrong way, jumps, or shows its cut end.
+
+### The quest board
+- **Every town has a quest board on its square.** All work is taken there and nowhere else. Boards stand in the towns of existing worlds too.
+- **Jobs**: five new ones each day of the game, on every board its own, of thirty kinds. **Contracts**: four a week, longer and better paid, of thirty-nine kinds, from relics, vaults and sieges to warlords, world events and the bounty on another player. **Training**: the way to each Haki power and to Kingbreaker.
+- Five jobs and contracts can be carried at a time. Crewmates side by side share what a fight counts.
+- **The Quests tab was made anew**: In hand, Training and Milestones, every quest with its picture, its difficulty, its pay and where to go for it. **Lead me** shows the way to the nearest board.
+
+### A bounty is worth something
+- **Bringing down a player who is not of the crew pays the bounty on them**: Hexes for the name they have made, up to 20,000, and a tenth of their bounty on top of the winner's own. A banner tells the winner. The one who fell keeps every berry.
+- The same head pays the same player again after three hours, and every other head within that time half as much as the one before.
+
+### Twenty minutes in a vault
+- **A vault gives twenty minutes from the opening of its door to the fall of its guardian**, with a clock at the top of the screen.
+- When the time is up, everyone and everything inside is hurled out before the door. The vault deals its trials anew, pays nobody, and its door takes no relic from anyone for three hours.
+
+### Fairer great fights
+- **Pyrrhax and the Kraken**: the armour that swallowed up to half of every blow is gone. Pyrrhax has 4,500 health, the Kraken 3,000, each of its tentacles 600, and the farther seas make them stronger by less.
+- **The vault guardians**: 3,500 health, blows of 28, and stone that turns away 15% of a blow.
+- **The warlords**, health and blow: Sojin 1,100 and 18, Seraphine Voss 3,500 and 42, Halvard 7,500 and 80, Rashomaru 10,000 and 90, Valeria Noctis 12,000 and 75. A siege's commanders and the Dread came down with them.
+- What the great foes give is unchanged: chests, blades, Hexes and experience.
+
+The Guide has a page for each: Growing stronger, A pirate's career, The old world and its vaults, and Devil Fruits.
+
+HexPiece Chapter 1 is needed on the server and on every player's side. Worlds of earlier versions are read as they are.

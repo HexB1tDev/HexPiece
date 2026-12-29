@@ -2939,7 +2939,21 @@ public class UiPreview {
             {"sea-turn", 480, 270, "item:sl_cooked_wolf_haunch", 2, null, null, 0, false},
             {"sea-turn-late", 480, 270, "item:sl_cooked_wolf_haunch", 2, null, null, 0, false},
             {"sea-small-turn", 320, 200, "item:sl_marine_recruit_cloth", 3, null, null, 0, false},
-            {"sea-settings-off", 480, 270, "animal:frostfang", 0, "toggle:motion", null, 0, false}};
+            {"sea-settings-off", 480, 270, "animal:frostfang", 0, "toggle:motion", null, 0, false},
+            // 2.4.7: the Ships tab: a flagship, a part, her gear, a figurehead, a piece of furniture, a plan, the sizes in between and a small screen
+            {"sea-ships", 480, 270, "item:fleet_grand_clover", 5, null, null, 0, false},
+            {"sea-ships-part", 480, 270, "item:ship_mast", 5, "chip:1", null, 0, false},
+            {"sea-ships-hook", 480, 270, "item:fleet_boarding_hook", 5, "tab:5", null, 0, false},
+            {"sea-ships-spear", 640, 360, "item:fleet_crate_spear", 5, null, null, 0, false},
+            {"sea-ships-bow", 427, 240, "item:figurehead_kraken", 5, null, null, 0, false},
+            {"sea-ships-plan", 480, 270, "item:fleet_grand_clover", 5, null, null, 0, true},
+            {"sea-ships-plan-small", 320, 200, "item:fleet_grand_clover", 5, null, null, 0, true},
+            {"sea-ships-narrow", 400, 230, "item:fleet_pipit", 5, null, null, 0, false},
+            {"sea-ships-search", 480, 270, "item:fleet_cannonball", 0, null, "ship iron", 0, false},
+            {"sea-ships-open", 480, 270, null, 5, null, null, 0, false},
+            {"sea-ships-open-narrow", 400, 230, null, 5, null, null, 0, false},
+            {"sea-ships-small-list", 320, 200, null, 5, null, null, 0, false},
+            {"sea-ships-small", 320, 200, "item:fleet_grand_clover", 5, null, null, 0, false}};
         for (Object[] shot : shots) {
             int w = (Integer) shot[1];
             int h = (Integer) shot[2];

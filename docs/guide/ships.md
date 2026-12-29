@@ -8,7 +8,8 @@ How one is built, armed, painted and furnished, how she sails and fights, and th
 
 ## Building one
 
-Ships are never sold: they are built. Each part is made at a crafting table, and the recipe book shows them all:
+Ships are never sold: they are built. Each part is made at a crafting table. The **Ships** tab of the [Sea Living](sea-living.md) book shows every recipe, and its plan lists all the
+materials of a whole ship:
 
 | Part | Made of |
 | --- | --- |

@@ -1,0 +1,801 @@
+R	ships/fleet_pipit	fleet_pipit	1	crafting_shaped	0	minecraft:feather,ship_mast,ship_sail/ship_wheel,ship_hull_sloop,ship_anchor/,minecraft:gold_block,	
+R	ships/fleet_cinderfin_sloop	fleet_cinderfin_sloop	1	crafting_shaped	0	minecraft:black_banner,ship_mast,ship_sail/ship_wheel,ship_hull_sloop,ship_anchor/,minecraft:gold_block,	
+R	ships/fleet_tern_patrol_cutter	fleet_tern_patrol_cutter	1	crafting_shaped	0	minecraft:white_banner,ship_mast,ship_sail/ship_wheel,ship_hull_sloop,ship_anchor/,minecraft:gold_block,	
+R	ships/fleet_kestrel	fleet_kestrel	1	crafting_shaped	0	ship_mast,minecraft:feather,ship_mast/ship_sail,minecraft:gold_block,ship_sail/ship_wheel,ship_hull_brig,ship_anchor	
+R	ships/fleet_pirate_brig	fleet_pirate_brig	1	crafting_shaped	0	ship_mast,minecraft:black_banner,ship_mast/ship_sail,minecraft:gold_block,ship_sail/ship_wheel,ship_hull_brig,ship_anchor	
+R	ships/fleet_marine_patrol_brig	fleet_marine_patrol_brig	1	crafting_shaped	0	ship_mast,minecraft:white_banner,ship_mast/ship_sail,minecraft:gold_block,ship_sail/ship_wheel,ship_hull_brig,ship_anchor	
+R	ships/fleet_clover	fleet_clover	1	crafting_shaped	0	ship_mast,minecraft:emerald,ship_mast/ship_sail,minecraft:gold_block,ship_sail/ship_wheel,ship_hull_brig,ship_anchor	
+R	ships/fleet_crownwake	fleet_crownwake	1	crafting_shaped	0	ship_mast,ship_mast,ship_mast/ship_sail,minecraft:gold_block,ship_sail/ship_wheel,ship_hull_flagship,ship_anchor	
+R	ships/fleet_vermilion_wyrm	fleet_vermilion_wyrm	1	crafting_shaped	0	ship_mast,ship_mast,ship_mast/ship_sail,minecraft:black_banner,ship_sail/ship_wheel,ship_hull_flagship,ship_anchor	
+R	ships/fleet_g8_breakwater	fleet_g8_breakwater	1	crafting_shaped	0	ship_mast,ship_mast,ship_mast/ship_sail,minecraft:white_banner,ship_sail/ship_wheel,ship_hull_flagship,ship_anchor	
+R	ships/fleet_grand_clover	fleet_grand_clover	1	crafting_shaped	0	ship_mast,ship_mast,ship_mast/ship_sail,minecraft:emerald_block,ship_sail/ship_wheel,ship_hull_flagship,ship_anchor	
+R	ships/ship_keel	ship_keel	1	crafting_shaped	0	minecraft:iron_ingot,,minecraft:iron_ingot/#minecraft:logs,#minecraft:logs,#minecraft:logs/,minecraft:iron_block,	
+R	ships/ship_frame	ship_frame	1	crafting_shaped	0	#minecraft:logs,,#minecraft:logs/#minecraft:logs,,#minecraft:logs/minecraft:iron_ingot,#minecraft:logs,minecraft:iron_ingot	
+R	ships/ship_planking	ship_planking	1	crafting_shaped	0	#minecraft:planks,#minecraft:planks,#minecraft:planks/minecraft:iron_nugget,minecraft:iron_nugget,minecraft:iron_nugget/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	ships/ship_mast	ship_mast	1	crafting_shaped	0	minecraft:string,#minecraft:logs,minecraft:string/minecraft:string,#minecraft:logs,minecraft:string/minecraft:iron_ingot,#minecraft:logs,minecraft:iron_ingot	
+R	ships/ship_sail	ship_sail	1	crafting_shaped	0	minecraft:stick,minecraft:stick,minecraft:stick/#minecraft:wool,#minecraft:wool,#minecraft:wool/#minecraft:wool,#minecraft:wool,#minecraft:wool	
+R	ships/ship_wheel	ship_wheel	1	crafting_shaped	0	minecraft:stick,#minecraft:planks,minecraft:stick/#minecraft:planks,minecraft:gold_ingot,#minecraft:planks/minecraft:stick,#minecraft:planks,minecraft:stick	
+R	ships/ship_anchor	ship_anchor	1	crafting_shaped	0	,minecraft:chain,/,minecraft:iron_block,/minecraft:iron_ingot,minecraft:iron_ingot,minecraft:iron_ingot	
+R	ships/ship_hull_sloop	ship_hull_sloop	1	crafting_shaped	0	ship_planking,ship_frame,ship_planking/minecraft:iron_block,ship_keel,minecraft:iron_block	
+R	ships/ship_hull_brig	ship_hull_brig	1	crafting_shaped	0	ship_frame,ship_planking,ship_frame/ship_planking,minecraft:gold_block,ship_planking/ship_keel,minecraft:gold_block,ship_keel	
+R	ships/ship_hull_flagship	ship_hull_flagship	1	crafting_shaped	0	minecraft:gold_block,ship_frame,minecraft:gold_block/ship_planking,ship_hull_brig,ship_planking/minecraft:gold_block,ship_keel,minecraft:gold_block	
+R	fleet_cannonball	fleet_cannonball	4	crafting_shapeless	0	-	minecraft:iron_ingot,minecraft:gunpowder
+R	fleet_boarding_hook	fleet_boarding_hook	1	crafting_shaped	0	minecraft:iron_ingot,,minecraft:iron_ingot/,minecraft:iron_ingot,/minecraft:string,minecraft:iron_ingot,minecraft:string	
+R	fleet_crate_spear	fleet_crate_spear	1	crafting_shaped	0	,,minecraft:iron_ingot/,minecraft:stick,minecraft:string/minecraft:stick,,minecraft:string	
+R	bullet	bullet	8	crafting_shapeless	0	-	minecraft:iron_ingot,minecraft:gunpowder
+R	figurehead/abyssal_leviathan	figurehead_abyssal_leviathan	1	crafting_shaped	0	minecraft:diamond,minecraft:dark_prismarine,minecraft:diamond/minecraft:dark_prismarine,figurehead_leviathan,minecraft:dark_prismarine/minecraft:diamond,minecraft:dark_prismarine,minecraft:diamond	
+R	figurehead/bison	figurehead_bison	1	crafting_shaped	0	,minecraft:leather,/#minecraft:logs,minecraft:leather,#minecraft:logs/,#minecraft:logs,	
+R	figurehead/boar	figurehead_boar	1	crafting_shaped	0	,minecraft:porkchop,/#minecraft:logs,minecraft:porkchop,#minecraft:logs/,#minecraft:logs,	
+R	figurehead/bull	figurehead_bull	1	crafting_shaped	0	,minecraft:beef,/#minecraft:logs,minecraft:beef,#minecraft:logs/,#minecraft:logs,	
+R	figurehead/cinder_sovereign	figurehead_cinder_sovereign	1	crafting_shaped	0	minecraft:diamond,minecraft:magma_block,minecraft:diamond/minecraft:magma_block,figurehead_wyvern,minecraft:magma_block/minecraft:diamond,minecraft:magma_block,minecraft:diamond	
+R	figurehead/cobra	figurehead_cobra	1	crafting_shaped	0	,minecraft:spider_eye,/#minecraft:logs,minecraft:spider_eye,#minecraft:logs/,#minecraft:logs,	
+R	figurehead/crab	figurehead_crab	1	crafting_shaped	0	,minecraft:redstone,/#minecraft:logs,minecraft:redstone,#minecraft:logs/,#minecraft:logs,	
+R	figurehead/crown_of_thorns	figurehead_crown_of_thorns	1	crafting_shaped	0	minecraft:diamond,minecraft:rose_bush,minecraft:diamond/minecraft:rose_bush,figurehead_stag,minecraft:rose_bush/minecraft:diamond,minecraft:rose_bush,minecraft:diamond	
+R	figurehead/dolphin	figurehead_dolphin	1	crafting_shaped	0	,minecraft:light_blue_dye,/#minecraft:logs,minecraft:light_blue_dye,#minecraft:logs/,#minecraft:logs,	
+R	figurehead/eagle	figurehead_eagle	1	crafting_shaped	0	,minecraft:feather,/#minecraft:logs,minecraft:feather,#minecraft:logs/,#minecraft:logs,	
+R	figurehead/elk	figurehead_elk	1	crafting_shaped	0	,minecraft:brown_dye,/#minecraft:logs,minecraft:brown_dye,#minecraft:logs/,#minecraft:logs,	
+R	figurehead/fox	figurehead_fox	1	crafting_shaped	0	,minecraft:sweet_berries,/#minecraft:logs,minecraft:sweet_berries,#minecraft:logs/,#minecraft:logs,	
+R	figurehead/frostveil_wyvern	figurehead_frostveil_wyvern	1	crafting_shaped	0	minecraft:diamond,minecraft:blue_ice,minecraft:diamond/minecraft:blue_ice,figurehead_sea_dragon,minecraft:blue_ice/minecraft:diamond,minecraft:blue_ice,minecraft:diamond	
+R	figurehead/griffin	figurehead_griffin	1	crafting_shaped	0	,minecraft:copper_ingot,/#minecraft:logs,minecraft:copper_ingot,#minecraft:logs/,#minecraft:logs,	
+R	figurehead/heron	figurehead_heron	1	crafting_shaped	0	,minecraft:white_dye,/#minecraft:logs,minecraft:white_dye,#minecraft:logs/,#minecraft:logs,	
+R	figurehead/horse	figurehead_horse	1	crafting_shaped	0	,minecraft:wheat,/#minecraft:logs,minecraft:wheat,#minecraft:logs/,#minecraft:logs,	
+R	figurehead/hydra	figurehead_hydra	1	crafting_shaped	0	,minecraft:slime_ball,/#minecraft:logs,minecraft:slime_ball,#minecraft:logs/,#minecraft:logs,	
+R	figurehead/kraken	figurehead_kraken	1	crafting_shaped	0	,minecraft:ink_sac,/#minecraft:logs,minecraft:ink_sac,#minecraft:logs/,#minecraft:logs,	
+R	figurehead/leviathan	figurehead_leviathan	1	crafting_shaped	0	,minecraft:lapis_lazuli,/#minecraft:logs,minecraft:lapis_lazuli,#minecraft:logs/,#minecraft:logs,	
+R	figurehead/lion	figurehead_lion	1	crafting_shaped	0	,minecraft:gold_nugget,/#minecraft:logs,minecraft:gold_nugget,#minecraft:logs/,#minecraft:logs,	
+R	figurehead/lobster	figurehead_lobster	1	crafting_shaped	0	,minecraft:red_dye,/#minecraft:logs,minecraft:red_dye,#minecraft:logs/,#minecraft:logs,	
+R	figurehead/mammoth	figurehead_mammoth	1	crafting_shaped	0	,minecraft:packed_ice,/#minecraft:logs,minecraft:packed_ice,#minecraft:logs/,#minecraft:logs,	
+R	figurehead/manta	figurehead_manta	1	crafting_shaped	0	,minecraft:blue_dye,/#minecraft:logs,minecraft:blue_dye,#minecraft:logs/,#minecraft:logs,	
+R	figurehead/narwhal	figurehead_narwhal	1	crafting_shaped	0	,minecraft:quartz,/#minecraft:logs,minecraft:quartz,#minecraft:logs/,#minecraft:logs,	
+R	figurehead/nautilus	figurehead_nautilus	1	crafting_shaped	0	,minecraft:nautilus_shell,/#minecraft:logs,minecraft:nautilus_shell,#minecraft:logs/,#minecraft:logs,	
+R	figurehead/orca	figurehead_orca	1	crafting_shaped	0	,minecraft:coal,/#minecraft:logs,minecraft:coal,#minecraft:logs/,#minecraft:logs,	
+R	figurehead/ossuary_dracolich	figurehead_ossuary_dracolich	1	crafting_shaped	0	minecraft:diamond,minecraft:bone_block,minecraft:diamond/minecraft:bone_block,figurehead_skull,minecraft:bone_block/minecraft:diamond,minecraft:bone_block,minecraft:diamond	
+R	figurehead/owl	figurehead_owl	1	crafting_shaped	0	,minecraft:glow_ink_sac,/#minecraft:logs,minecraft:glow_ink_sac,#minecraft:logs/,#minecraft:logs,	
+R	figurehead/panther	figurehead_panther	1	crafting_shaped	0	,minecraft:black_dye,/#minecraft:logs,minecraft:black_dye,#minecraft:logs/,#minecraft:logs,	
+R	figurehead/pelican	figurehead_pelican	1	crafting_shaped	0	,minecraft:tropical_fish,/#minecraft:logs,minecraft:tropical_fish,#minecraft:logs/,#minecraft:logs,	
+R	figurehead/phoenix	figurehead_phoenix	1	crafting_shaped	0	,minecraft:blaze_rod,/#minecraft:logs,minecraft:blaze_rod,#minecraft:logs/,#minecraft:logs,	
+R	figurehead/ram	figurehead_ram	1	crafting_shaped	0	,minecraft:white_wool,/#minecraft:logs,minecraft:white_wool,#minecraft:logs/,#minecraft:logs,	
+R	figurehead/raven	figurehead_raven	1	crafting_shaped	0	,minecraft:charcoal,/#minecraft:logs,minecraft:charcoal,#minecraft:logs/,#minecraft:logs,	
+R	figurehead/rhino	figurehead_rhino	1	crafting_shaped	0	,minecraft:flint,/#minecraft:logs,minecraft:flint,#minecraft:logs/,#minecraft:logs,	
+R	figurehead/saber_cat	figurehead_saber_cat	1	crafting_shaped	0	,minecraft:yellow_dye,/#minecraft:logs,minecraft:yellow_dye,#minecraft:logs/,#minecraft:logs,	
+R	figurehead/sailfish	figurehead_sailfish	1	crafting_shaped	0	,minecraft:salmon,/#minecraft:logs,minecraft:salmon,#minecraft:logs/,#minecraft:logs,	
+R	figurehead/sea_dragon	figurehead_sea_dragon	1	crafting_shaped	0	,minecraft:cyan_dye,/#minecraft:logs,minecraft:cyan_dye,#minecraft:logs/,#minecraft:logs,	
+R	figurehead/shark	figurehead_shark	1	crafting_shaped	0	,minecraft:light_gray_dye,/#minecraft:logs,minecraft:light_gray_dye,#minecraft:logs/,#minecraft:logs,	
+R	figurehead/skull	figurehead_skull	1	crafting_shaped	0	,minecraft:bone,/#minecraft:logs,minecraft:bone,#minecraft:logs/,#minecraft:logs,	
+R	figurehead/stag	figurehead_stag	1	crafting_shaped	0	,minecraft:spruce_sapling,/#minecraft:logs,minecraft:spruce_sapling,#minecraft:logs/,#minecraft:logs,	
+R	figurehead/sun	figurehead_sun	1	crafting_shaped	0	,minecraft:gold_ingot,/#minecraft:logs,minecraft:gold_ingot,#minecraft:logs/,#minecraft:logs,	
+R	figurehead/sunfire_griffin	figurehead_sunfire_griffin	1	crafting_shaped	0	minecraft:diamond,minecraft:glowstone,minecraft:diamond/minecraft:glowstone,figurehead_griffin,minecraft:glowstone/minecraft:diamond,minecraft:glowstone,minecraft:diamond	
+R	figurehead/swan	figurehead_swan	1	crafting_shaped	0	,minecraft:egg,/#minecraft:logs,minecraft:egg,#minecraft:logs/,#minecraft:logs,	
+R	figurehead/tempest_hydra	figurehead_tempest_hydra	1	crafting_shaped	0	minecraft:diamond,minecraft:prismarine_crystals,minecraft:diamond/minecraft:prismarine_crystals,figurehead_hydra,minecraft:prismarine_crystals/minecraft:diamond,minecraft:prismarine_crystals,minecraft:diamond	
+R	figurehead/tempest_roc	figurehead_tempest_roc	1	crafting_shaped	0	minecraft:diamond,minecraft:phantom_membrane,minecraft:diamond/minecraft:phantom_membrane,figurehead_eagle,minecraft:phantom_membrane/minecraft:diamond,minecraft:phantom_membrane,minecraft:diamond	
+R	figurehead/tiger	figurehead_tiger	1	crafting_shaped	0	,minecraft:orange_dye,/#minecraft:logs,minecraft:orange_dye,#minecraft:logs/,#minecraft:logs,	
+R	figurehead/toucan	figurehead_toucan	1	crafting_shaped	0	,minecraft:cocoa_beans,/#minecraft:logs,minecraft:cocoa_beans,#minecraft:logs/,#minecraft:logs,	
+R	figurehead/trident	figurehead_trident	1	crafting_shaped	0	,minecraft:prismarine_shard,/#minecraft:logs,minecraft:prismarine_shard,#minecraft:logs/,#minecraft:logs,	
+R	figurehead/turtle	figurehead_turtle	1	crafting_shaped	0	,minecraft:scute,/#minecraft:logs,minecraft:scute,#minecraft:logs/,#minecraft:logs,	
+R	figurehead/unicorn	figurehead_unicorn	1	crafting_shaped	0	,minecraft:amethyst_shard,/#minecraft:logs,minecraft:amethyst_shard,#minecraft:logs/,#minecraft:logs,	
+R	figurehead/walrus	figurehead_walrus	1	crafting_shaped	0	,minecraft:cod,/#minecraft:logs,minecraft:cod,#minecraft:logs/,#minecraft:logs,	
+R	figurehead/whale	figurehead_whale	1	crafting_shaped	0	,minecraft:dried_kelp,/#minecraft:logs,minecraft:dried_kelp,#minecraft:logs/,#minecraft:logs,	
+R	figurehead/wolf	figurehead_wolf	1	crafting_shaped	0	,minecraft:gray_dye,/#minecraft:logs,minecraft:gray_dye,#minecraft:logs/,#minecraft:logs,	
+R	figurehead/wyvern	figurehead_wyvern	1	crafting_shaped	0	,minecraft:blaze_powder,/#minecraft:logs,minecraft:blaze_powder,#minecraft:logs/,#minecraft:logs,	
+R	furniture/grove_aloe_bowl	grove_aloe_bowl	1	crafting_shaped	0	,#minecraft:planks,/minecraft:cactus,minecraft:flower_pot,minecraft:cactus/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/apothecary_table	apothecary_table	1	crafting_shaped	0	minecraft:glass_bottle,minecraft:brewing_stand,minecraft:glass_bottle/#minecraft:planks,#minecraft:planks,#minecraft:planks/#minecraft:planks,,#minecraft:planks	
+R	furniture/grove_apple_tree	grove_apple_tree	1	crafting_shaped	0	,#minecraft:planks,/minecraft:apple,minecraft:flower_pot,minecraft:apple/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_archive_ladder	grove_archive_ladder	1	crafting_shaped	0	,#minecraft:planks,/minecraft:ladder,minecraft:bookshelf,minecraft:ladder/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_banana_tree	grove_banana_tree	1	crafting_shaped	0	,#minecraft:planks,/minecraft:bamboo,minecraft:flower_pot,minecraft:bamboo/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_bird_of_paradise	grove_bird_of_paradise	1	crafting_shaped	0	,#minecraft:planks,/minecraft:orange_tulip,minecraft:flower_pot,minecraft:orange_tulip/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_blue_agave	grove_blue_agave	1	crafting_shaped	0	,#minecraft:planks,/minecraft:moss_block,minecraft:flower_pot,minecraft:moss_block/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/bonsai_pine	bonsai_pine	1	crafting_shaped	0	minecraft:spruce_sapling/minecraft:flower_pot	
+R	furniture/bound_journals	bound_journals	1	crafting_shaped	0	minecraft:book,minecraft:book,minecraft:book/,minecraft:leather,	
+R	furniture/grove_brass_canopy_bed	grove_brass_canopy_bed	1	crafting_shaped	0	,#minecraft:planks,/minecraft:yellow_wool,minecraft:white_bed,minecraft:yellow_wool/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/brass_foundry	brass_foundry	1	crafting_shaped	0	,minecraft:copper_ingot,/minecraft:copper_ingot,minecraft:blast_furnace,minecraft:copper_ingot/minecraft:copper_ingot,minecraft:copper_ingot,minecraft:copper_ingot	
+R	furniture/grove_brass_porthole	grove_brass_porthole	1	crafting_shaped	0	,#minecraft:planks,/minecraft:gold_nugget,minecraft:item_frame,minecraft:gold_nugget/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_brass_vise	grove_brass_vise	1	crafting_shaped	0	,#minecraft:planks,/minecraft:iron_ingot,minecraft:crafting_table,minecraft:iron_ingot/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/brass_bound_crate	brass_bound_crate	1	crafting_shaped	0	minecraft:gold_ingot,minecraft:copper_ingot,minecraft:gold_ingot/minecraft:copper_ingot,iron_banded_crate,minecraft:copper_ingot/minecraft:gold_ingot,minecraft:copper_ingot,minecraft:gold_ingot	
+R	furniture/bread_and_board	bread_and_board	1	crafting_shaped	0	minecraft:bread/#minecraft:planks	
+R	furniture/brick_bread_oven	brick_bread_oven	1	crafting_shaped	0	minecraft:brick,minecraft:brick,minecraft:brick/minecraft:brick,minecraft:furnace,minecraft:brick/minecraft:brick,minecraft:brick,minecraft:brick	
+R	furniture/grove_buoy_stand	grove_buoy_stand	1	crafting_shaped	0	,#minecraft:planks,/minecraft:red_dye,minecraft:oak_slab,minecraft:red_dye/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_butcher_block	grove_butcher_block	1	crafting_shaped	0	,#minecraft:planks,/minecraft:iron_axe,minecraft:bowl,minecraft:iron_axe/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_butterfly_bush	grove_butterfly_bush	1	crafting_shaped	0	,#minecraft:planks,/minecraft:flowering_azalea,minecraft:flower_pot,minecraft:flowering_azalea/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_cabin_daybed	grove_cabin_daybed	1	crafting_shaped	0	,#minecraft:planks,/minecraft:cyan_wool,minecraft:white_bed,minecraft:cyan_wool/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_cabin_screen	grove_cabin_screen	1	crafting_shaped	0	,#minecraft:planks,/minecraft:paper,minecraft:spruce_slab,minecraft:paper/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_cane_rocker	grove_cane_rocker	1	crafting_shaped	0	,#minecraft:planks,/minecraft:bamboo,minecraft:stick,minecraft:bamboo/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_canvas_parasol	grove_canvas_parasol	1	crafting_shaped	0	,#minecraft:planks,/minecraft:red_wool,minecraft:oak_slab,minecraft:red_wool/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/captains_armchair	captains_armchair	1	crafting_shaped	0	#minecraft:planks,minecraft:gold_nugget,/#minecraft:planks,#minecraft:wool,#minecraft:planks/minecraft:stick,,minecraft:stick	
+R	furniture/grove_captains_globe	grove_captains_globe	1	crafting_shaped	0	,#minecraft:planks,/minecraft:lapis_lazuli,minecraft:compass,minecraft:lapis_lazuli/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/captains_runner	captains_runner	1	crafting_shaped	0	#minecraft:wool,minecraft:gold_nugget,#minecraft:wool/#minecraft:wool,#minecraft:wool,#minecraft:wool	
+R	furniture/captains_single_bed	captains_single_bed	1	crafting_shaped	0	#minecraft:wool,#minecraft:wool,#minecraft:wool/#minecraft:planks,#minecraft:planks,#minecraft:planks/minecraft:gold_nugget,,minecraft:gold_nugget	
+R	furniture/cast_iron_stove	cast_iron_stove	1	crafting_shaped	0	,minecraft:iron_ingot,/minecraft:iron_ingot,minecraft:furnace,minecraft:iron_ingot/minecraft:iron_ingot,minecraft:iron_ingot,minecraft:iron_ingot	
+R	furniture/cedar_sea_chest	cedar_sea_chest	1	crafting_shaped	0	#minecraft:planks,minecraft:iron_nugget,#minecraft:planks/#minecraft:planks,minecraft:chest,#minecraft:planks	
+R	furniture/chart_tubes	chart_tubes	1	crafting_shaped	0	minecraft:paper,minecraft:paper,minecraft:paper/minecraft:leather,minecraft:leather,minecraft:leather	
+R	furniture/chartroom_bookcase	chartroom_bookcase	1	crafting_shaped	0	#minecraft:planks,#minecraft:planks,#minecraft:planks/minecraft:book,minecraft:paper,minecraft:book/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_checkerboard_mat	grove_checkerboard_mat	1	crafting_shaped	0	,#minecraft:planks,/minecraft:white_wool,minecraft:white_wool,minecraft:white_wool/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_cherry_tree	grove_cherry_tree	1	crafting_shaped	0	,#minecraft:planks,/minecraft:sweet_berries,minecraft:flower_pot,minecraft:sweet_berries/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_citrus_crate	grove_citrus_crate	1	crafting_shaped	0	,#minecraft:planks,/minecraft:apple,minecraft:chest,minecraft:apple/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/coat_stand	coat_stand	1	crafting_shaped	0	minecraft:stick/minecraft:stick/#minecraft:planks	
+R	furniture/grove_coconut_tree	grove_coconut_tree	1	crafting_shaped	0	,#minecraft:planks,/minecraft:jungle_sapling,minecraft:flower_pot,minecraft:jungle_sapling/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/compass_rose	compass_rose	1	crafting_shaped	0	minecraft:paper,minecraft:compass,minecraft:paper	
+R	furniture/grove_coral_orchid	grove_coral_orchid	1	crafting_shaped	0	,#minecraft:planks,/minecraft:allium,minecraft:flower_pot,minecraft:allium/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_cot_with_quilt	grove_cot_with_quilt	1	crafting_shaped	0	,#minecraft:planks,/minecraft:red_wool,minecraft:white_bed,minecraft:red_wool/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_course_plotter	grove_course_plotter	1	crafting_shaped	0	,#minecraft:planks,/minecraft:map,minecraft:compass,minecraft:map/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_crimson_kilim	grove_crimson_kilim	1	crafting_shaped	0	,#minecraft:planks,/minecraft:red_wool,minecraft:white_wool,minecraft:red_wool/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_crossed_oars	grove_crossed_oars	1	crafting_shaped	0	,#minecraft:planks,/minecraft:stick,minecraft:item_frame,minecraft:stick/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/deck_lantern	deck_lantern	1	crafting_shaped	0	minecraft:lantern/minecraft:iron_bars/minecraft:iron_bars	
+R	furniture/grove_deck_lounger	grove_deck_lounger	1	crafting_shaped	0	,#minecraft:planks,/#minecraft:planks,minecraft:stick,#minecraft:planks/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_deck_shower	grove_deck_shower	1	crafting_shaped	0	,#minecraft:planks,/minecraft:cauldron,minecraft:oak_slab,minecraft:cauldron/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_deep_copper_sink	grove_deep_copper_sink	1	crafting_shaped	0	,#minecraft:planks,/minecraft:copper_ingot,minecraft:bowl,minecraft:copper_ingot/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_desert_cactus	grove_desert_cactus	1	crafting_shaped	0	#minecraft:planks,,#minecraft:planks/minecraft:cactus,minecraft:flower_pot,minecraft:cactus/,#minecraft:planks,	
+R	furniture/grove_dining_table	grove_dining_table	1	crafting_shaped	0	,#minecraft:planks,/minecraft:oak_log,minecraft:spruce_slab,minecraft:oak_log/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_diving_helmet	grove_diving_helmet	1	crafting_shaped	0	,#minecraft:planks,/minecraft:copper_ingot,minecraft:oak_slab,minecraft:copper_ingot/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_draughts_table	grove_draughts_table	1	crafting_shaped	0	,#minecraft:planks,/minecraft:black_dye,minecraft:spruce_slab,minecraft:black_dye/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_dwarf_bamboo	grove_dwarf_bamboo	1	crafting_shaped	0	#minecraft:planks,#minecraft:planks,#minecraft:planks/minecraft:bamboo,minecraft:flower_pot,minecraft:bamboo/#minecraft:planks,,#minecraft:planks	
+R	furniture/grove_elephant_ear	grove_elephant_ear	1	crafting_shaped	0	,#minecraft:planks,/minecraft:azalea,minecraft:flower_pot,minecraft:azalea/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/embroidered_crest	embroidered_crest	1	crafting_shaped	0	minecraft:gold_nugget,#minecraft:wool,minecraft:gold_nugget/#minecraft:wool,#minecraft:wool,#minecraft:wool/,minecraft:stick,	
+R	furniture/grove_fig_tree	grove_fig_tree	1	crafting_shaped	0	,#minecraft:planks,/minecraft:purple_dye,minecraft:flower_pot,minecraft:purple_dye/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_firefly_jar	grove_firefly_jar	1	crafting_shaped	0	,#minecraft:planks,/minecraft:glow_berries,minecraft:lantern,minecraft:glow_berries/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_fish_drying_rack	grove_fish_drying_rack	1	crafting_shaped	0	,#minecraft:planks,/minecraft:cod,minecraft:oak_slab,minecraft:cod/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_fisherman_hammock	grove_fisherman_hammock	1	crafting_shaped	0	,#minecraft:planks,/minecraft:string,minecraft:white_bed,minecraft:string/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_fishmonger_basket	grove_fishmonger_basket	1	crafting_shaped	0	,#minecraft:planks,/minecraft:cod,minecraft:chest,minecraft:cod/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/flemished_rope	flemished_rope	1	crafting_shaped	0	minecraft:string,minecraft:string,minecraft:string/minecraft:string,,minecraft:string/minecraft:string,minecraft:string,minecraft:string	
+R	furniture/flower_vase	flower_vase	1	crafting_shaped	0	minecraft:poppy/minecraft:flower_pot	
+R	furniture/folded_linen	folded_linen	1	crafting_shaped	0	minecraft:white_wool,minecraft:white_wool/minecraft:white_wool,minecraft:white_wool	
+R	furniture/framed_mirror	framed_mirror	1	crafting_shaped	0	minecraft:glass_pane/minecraft:item_frame	
+R	furniture/framed_sea_chart	framed_sea_chart	1	crafting_shaped	0	minecraft:map/minecraft:item_frame	
+R	furniture/grove_freshwater_bath	grove_freshwater_bath	1	crafting_shaped	0	,#minecraft:planks,/minecraft:water_bucket,minecraft:spruce_slab,minecraft:water_bucket/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_fruit_compote	grove_fruit_compote	1	crafting_shaped	0	,#minecraft:planks,/minecraft:melon_slice,minecraft:bowl,minecraft:melon_slice/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/galley_bench	galley_bench	1	crafting_shaped	0	#minecraft:planks,#minecraft:planks,#minecraft:planks/#minecraft:planks,#minecraft:planks,#minecraft:planks/minecraft:stick,,minecraft:stick	
+R	furniture/grove_galley_corner_seat	grove_galley_corner_seat	1	crafting_shaped	0	#minecraft:planks,,/#minecraft:planks,#minecraft:planks,#minecraft:planks/#minecraft:planks,minecraft:stick,#minecraft:planks	
+R	furniture/galley_herbs	galley_herbs	1	crafting_shaped	0	minecraft:wheat_seeds/minecraft:flower_pot	
+R	furniture/gilded_library	gilded_library	1	crafting_shaped	0	#minecraft:planks,minecraft:gold_ingot,#minecraft:planks/minecraft:book,minecraft:book,minecraft:book/#minecraft:planks,minecraft:book,#minecraft:planks	
+R	furniture/grove_gimballed_lamp	grove_gimballed_lamp	1	crafting_shaped	0	,#minecraft:planks,/minecraft:iron_nugget,minecraft:lantern,minecraft:iron_nugget/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_glass_front_library	grove_glass_front_library	1	crafting_shaped	0	,#minecraft:planks,/minecraft:glass_pane,minecraft:bookshelf,minecraft:glass_pane/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_grandfather_clock	grove_grandfather_clock	1	crafting_shaped	0	,#minecraft:planks,/minecraft:clock,minecraft:spruce_slab,minecraft:clock/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grinding_wheel	grinding_wheel	1	crafting_shaped	0	minecraft:grindstone/#minecraft:planks	
+R	furniture/grove_gunpowder_keg	grove_gunpowder_keg	1	crafting_shaped	0	,#minecraft:planks,/minecraft:gunpowder,minecraft:chest,minecraft:gunpowder/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_hanging_ivy	grove_hanging_ivy	1	crafting_shaped	0	,#minecraft:planks,/minecraft:vine,minecraft:item_frame,minecraft:vine/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/hanging_pan_rack	hanging_pan_rack	1	crafting_shaped	0	minecraft:stick,minecraft:stick,minecraft:stick/minecraft:iron_ingot,,minecraft:iron_ingot	
+R	furniture/grove_harbour_beacon	grove_harbour_beacon	1	crafting_shaped	0	,#minecraft:planks,/minecraft:sea_lantern,minecraft:lantern,minecraft:sea_lantern/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_high_bar_chair	grove_high_bar_chair	1	crafting_shaped	0	,#minecraft:planks,/#minecraft:planks,minecraft:stick,#minecraft:planks/#minecraft:planks,,#minecraft:planks	
+R	furniture/grove_hydrangea_tub	grove_hydrangea_tub	1	crafting_shaped	0	,#minecraft:planks,/minecraft:blue_orchid,minecraft:flower_pot,minecraft:blue_orchid/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_indigo_star_rug	grove_indigo_star_rug	1	crafting_shaped	0	,#minecraft:planks,/minecraft:blue_wool,minecraft:white_wool,minecraft:blue_wool/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/ink_and_quill	ink_and_quill	1	crafting_shaped	0	minecraft:feather/minecraft:ink_sac/minecraft:glass_bottle	
+R	furniture/iron_anvil	iron_anvil	1	crafting_shaped	0	minecraft:anvil/#minecraft:planks	
+R	furniture/iron_banded_crate	iron_banded_crate	1	crafting_shaped	0	minecraft:iron_ingot,minecraft:iron_ingot,minecraft:iron_ingot/minecraft:iron_ingot,stores_crate,minecraft:iron_ingot/minecraft:iron_ingot,minecraft:iron_ingot,minecraft:iron_ingot	
+R	furniture/grove_jade_succulent	grove_jade_succulent	1	crafting_shaped	0	,#minecraft:planks,/minecraft:kelp,minecraft:flower_pot,minecraft:kelp/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_jewellers_station	grove_jewellers_station	1	crafting_shaped	0	,#minecraft:planks,/minecraft:amethyst_shard,minecraft:crafting_table,minecraft:amethyst_shard/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/joiners_bench	joiners_bench	1	crafting_shaped	0	minecraft:iron_nugget,minecraft:iron_nugget,minecraft:iron_nugget/#minecraft:planks,minecraft:crafting_table,#minecraft:planks/#minecraft:planks,,#minecraft:planks	
+R	furniture/grove_key_rail	grove_key_rail	1	crafting_shaped	0	,#minecraft:planks,/minecraft:tripwire_hook,minecraft:item_frame,minecraft:tripwire_hook/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_koi_runner	grove_koi_runner	1	crafting_shaped	0	,#minecraft:planks,/minecraft:orange_wool,minecraft:white_wool,minecraft:orange_wool/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_lavender_box	grove_lavender_box	1	crafting_shaped	0	,#minecraft:planks,/minecraft:lilac,minecraft:flower_pot,minecraft:lilac/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_lemon_tree	grove_lemon_tree	1	crafting_shaped	0	,#minecraft:planks,/minecraft:birch_sapling,minecraft:flower_pot,minecraft:birch_sapling/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/life_ring	life_ring	1	crafting_shaped	0	minecraft:red_wool,minecraft:white_wool,minecraft:red_wool/minecraft:white_wool,,minecraft:white_wool/minecraft:red_wool,minecraft:white_wool,minecraft:red_wool	
+R	furniture/grove_lily_trough	grove_lily_trough	1	crafting_shaped	0	,#minecraft:planks,/minecraft:lily_of_the_valley,minecraft:flower_pot,minecraft:lily_of_the_valley/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_log_reel	grove_log_reel	1	crafting_shaped	0	,#minecraft:planks,/minecraft:string,minecraft:compass,minecraft:string/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/log_sawhorse	log_sawhorse	1	crafting_shaped	0	#minecraft:logs,#minecraft:logs,#minecraft:logs/minecraft:stick,,minecraft:stick	
+R	furniture/grove_lookout_telescope	grove_lookout_telescope	1	crafting_shaped	0	,#minecraft:planks,/minecraft:spyglass,minecraft:oak_slab,minecraft:spyglass/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/loom	loom	1	crafting_shaped	0	minecraft:loom/#minecraft:planks	
+R	furniture/grove_lotus_candle	grove_lotus_candle	1	crafting_shaped	0	,#minecraft:planks,/minecraft:pink_dye,minecraft:lantern,minecraft:pink_dye/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/low_oak_bookcase	low_oak_bookcase	1	crafting_shaped	0	#minecraft:planks,#minecraft:planks,#minecraft:planks/minecraft:book,minecraft:book,minecraft:book	
+R	furniture/grove_low_tea_table	grove_low_tea_table	1	crafting_shaped	0	,#minecraft:planks,/minecraft:bamboo,minecraft:spruce_slab,minecraft:bamboo/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_mango_tree	grove_mango_tree	1	crafting_shaped	0	,#minecraft:planks,/minecraft:mangrove_propagule,minecraft:flower_pot,minecraft:mangrove_propagule/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/mapmakers_desk	mapmakers_desk	1	crafting_shaped	0	minecraft:paper,minecraft:paper,minecraft:paper/#minecraft:planks,minecraft:cartography_table,#minecraft:planks/#minecraft:planks,,#minecraft:planks	
+R	furniture/grove_marble_kitchen_island	grove_marble_kitchen_island	1	crafting_shaped	0	,#minecraft:planks,/minecraft:quartz,minecraft:bowl,minecraft:quartz/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/mess_stool	mess_stool	1	crafting_shaped	0	#minecraft:planks,#minecraft:planks,#minecraft:planks/minecraft:stick,,minecraft:stick	
+R	furniture/mooring_bitts	mooring_bitts	1	crafting_shaped	0	#minecraft:logs,,#minecraft:logs/minecraft:iron_ingot,minecraft:iron_ingot,minecraft:iron_ingot	
+R	furniture/grove_mountains_at_dawn	grove_mountains_at_dawn	1	crafting_shaped	0	,#minecraft:planks,/minecraft:light_blue_dye,minecraft:item_frame,minecraft:light_blue_dye/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_mounted_marlin	grove_mounted_marlin	1	crafting_shaped	0	,#minecraft:planks,/minecraft:cod,minecraft:item_frame,minecraft:cod/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/music_box	music_box	1	crafting_shaped	0	#minecraft:planks,minecraft:gold_ingot,#minecraft:planks/#minecraft:planks,minecraft:note_block,#minecraft:planks	
+R	furniture/naval_lockbox	naval_lockbox	1	crafting_shaped	0	minecraft:iron_ingot,minecraft:iron_ingot,minecraft:iron_ingot/minecraft:iron_ingot,minecraft:chest,minecraft:iron_ingot/minecraft:iron_ingot,minecraft:iron_ingot,minecraft:iron_ingot	
+R	furniture/navigation_table	navigation_table	1	crafting_shaped	0	minecraft:paper,minecraft:compass,minecraft:paper/#minecraft:planks,#minecraft:planks,#minecraft:planks/#minecraft:planks,,#minecraft:planks	
+R	furniture/oil_lantern	oil_lantern	1	crafting_shaped	0	minecraft:iron_nugget/minecraft:lantern/minecraft:ink_sac	
+R	furniture/grove_orange_tree	grove_orange_tree	1	crafting_shaped	0	,#minecraft:planks,/minecraft:oak_sapling,minecraft:flower_pot,minecraft:oak_sapling/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_pagoda_lantern	grove_pagoda_lantern	1	crafting_shaped	0	,#minecraft:planks,/minecraft:red_dye,minecraft:lantern,minecraft:red_dye/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_paint_mixer	grove_paint_mixer	1	crafting_shaped	0	,#minecraft:planks,/minecraft:blue_dye,minecraft:crafting_table,minecraft:blue_dye/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_palm_weave_mat	grove_palm_weave_mat	1	crafting_shaped	0	,#minecraft:planks,/minecraft:lime_wool,minecraft:white_wool,minecraft:lime_wool/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_pampas_grass	grove_pampas_grass	1	crafting_shaped	0	,#minecraft:planks,/minecraft:wheat,minecraft:flower_pot,minecraft:wheat/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_parlor_palm	grove_parlor_palm	1	crafting_shaped	0	,#minecraft:planks,/minecraft:jungle_leaves,minecraft:flower_pot,minecraft:jungle_leaves/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_pastry_rack	grove_pastry_rack	1	crafting_shaped	0	,#minecraft:planks,/minecraft:bread,minecraft:bowl,minecraft:bread/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_peach_tree	grove_peach_tree	1	crafting_shaped	0	,#minecraft:planks,/minecraft:cherry_sapling,minecraft:flower_pot,minecraft:cherry_sapling/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_pear_tree	grove_pear_tree	1	crafting_shaped	0	,#minecraft:planks,/minecraft:acacia_sapling,minecraft:flower_pot,minecraft:acacia_sapling/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_pearl_floor_lamp	grove_pearl_floor_lamp	1	crafting_shaped	0	,#minecraft:planks,/minecraft:white_wool,minecraft:lantern,minecraft:white_wool/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_piano_stool	grove_piano_stool	1	crafting_shaped	0	,#minecraft:planks,/minecraft:black_wool,minecraft:stick,minecraft:black_wool/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_picnic_hamper	grove_picnic_hamper	1	crafting_shaped	0	,#minecraft:planks,/minecraft:wheat,minecraft:bowl,minecraft:wheat/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_plum_tree	grove_plum_tree	1	crafting_shaped	0	,#minecraft:planks,/minecraft:dark_oak_sapling,minecraft:flower_pot,minecraft:dark_oak_sapling/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_pocket_dictionary_stand	grove_pocket_dictionary_stand	1	crafting_shaped	0	,#minecraft:planks,/minecraft:book,minecraft:bookshelf,minecraft:book/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_pomegranate_tree	grove_pomegranate_tree	1	crafting_shaped	0	,#minecraft:planks,/minecraft:red_dye,minecraft:flower_pot,minecraft:red_dye/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/potted_fern	potted_fern	1	crafting_shaped	0	minecraft:fern/minecraft:flower_pot	
+R	furniture/provision_trunk	provision_trunk	1	crafting_shaped	0	#minecraft:planks,minecraft:string,#minecraft:planks/#minecraft:planks,minecraft:chest,#minecraft:planks	
+R	furniture/grove_quilted_pouf	grove_quilted_pouf	1	crafting_shaped	0	,#minecraft:planks,/minecraft:pink_wool,minecraft:stick,minecraft:pink_wool/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_ration_cask	grove_ration_cask	1	crafting_shaped	0	,#minecraft:planks,/minecraft:barrel,minecraft:chest,minecraft:barrel/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/reading_chair	reading_chair	1	crafting_shaped	0	#minecraft:planks,,/#minecraft:planks,#minecraft:wool,#minecraft:planks/minecraft:stick,,minecraft:stick	
+R	furniture/reading_lamp	reading_lamp	1	crafting_shaped	0	minecraft:copper_ingot/minecraft:lantern/#minecraft:planks	
+R	furniture/grove_repair_cart	grove_repair_cart	1	crafting_shaped	0	,#minecraft:planks,/minecraft:minecart,minecraft:crafting_table,minecraft:minecart/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_rice_steamer	grove_rice_steamer	1	crafting_shaped	0	,#minecraft:planks,/minecraft:bamboo,minecraft:bowl,minecraft:bamboo/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_rose_trellis	grove_rose_trellis	1	crafting_shaped	0	,#minecraft:planks,/minecraft:rose_bush,minecraft:flower_pot,minecraft:rose_bush/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/round_compass_mat	round_compass_mat	1	crafting_shaped	0	#minecraft:wool,#minecraft:wool,#minecraft:wool/#minecraft:wool,minecraft:compass,#minecraft:wool/#minecraft:wool,#minecraft:wool,#minecraft:wool	
+R	furniture/grove_royal_double_bed	grove_royal_double_bed	1	crafting_shaped	0	,#minecraft:planks,/minecraft:purple_wool,minecraft:white_bed,minecraft:purple_wool/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_ruby_caladium	grove_ruby_caladium	1	crafting_shaped	0	,#minecraft:planks,/minecraft:red_tulip,minecraft:flower_pot,minecraft:red_tulip/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_sailmakers_table	grove_sailmakers_table	1	crafting_shaped	0	,#minecraft:planks,/minecraft:white_wool,minecraft:crafting_table,minecraft:white_wool/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_sailors_wardrobe	grove_sailors_wardrobe	1	crafting_shaped	0	,#minecraft:planks,/minecraft:leather,minecraft:chest,minecraft:leather/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/salon_side_table	salon_side_table	1	crafting_shaped	0	#minecraft:planks,#minecraft:planks,#minecraft:planks/,minecraft:stick,/,#minecraft:planks,	
+R	furniture/sandglass	sandglass	1	crafting_shaped	0	#minecraft:planks,minecraft:glass,#minecraft:planks/,minecraft:sand,/#minecraft:planks,minecraft:glass,#minecraft:planks	
+R	furniture/grove_scroll_pigeonholes	grove_scroll_pigeonholes	1	crafting_shaped	0	,#minecraft:planks,/minecraft:paper,minecraft:bookshelf,minecraft:paper/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_sea_atlas_shelf	grove_sea_atlas_shelf	1	crafting_shaped	0	,#minecraft:planks,/minecraft:map,minecraft:bookshelf,minecraft:map/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/sea_charts_rack	sea_charts_rack	1	crafting_shaped	0	minecraft:paper,minecraft:paper,minecraft:paper/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/seafoam_rug	seafoam_rug	1	crafting_shaped	0	#minecraft:wool,minecraft:cyan_dye,#minecraft:wool/#minecraft:wool,#minecraft:wool,#minecraft:wool	
+R	furniture/sewing_basket	sewing_basket	1	crafting_shaped	0	minecraft:string,#minecraft:wool,minecraft:string/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/sextant	sextant	1	crafting_shaped	0	,minecraft:gold_ingot,/minecraft:gold_ingot,minecraft:glass_pane,minecraft:gold_ingot/,minecraft:copper_ingot,	
+R	furniture/grove_shaded_desk_light	grove_shaded_desk_light	1	crafting_shaped	0	,#minecraft:planks,/minecraft:green_dye,minecraft:lantern,minecraft:green_dye/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_ships_barometer	grove_ships_barometer	1	crafting_shaped	0	,#minecraft:planks,/minecraft:redstone,minecraft:compass,minecraft:redstone/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_ships_bellows	grove_ships_bellows	1	crafting_shaped	0	,#minecraft:planks,/minecraft:leather,minecraft:crafting_table,minecraft:leather/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/ships_clock	ships_clock	1	crafting_shaped	0	#minecraft:planks/minecraft:clock/#minecraft:planks	
+R	furniture/grove_navy_door	grove_navy_door	1	crafting_shaped	0	#minecraft:planks,#minecraft:planks,minecraft:iron_ingot/#minecraft:planks,#minecraft:planks,minecraft:blue_dye/#minecraft:planks,#minecraft:planks,minecraft:iron_ingot	
+R	furniture/grove_oak_door	grove_oak_door	1	crafting_shaped	0	#minecraft:planks,#minecraft:planks,minecraft:iron_ingot/#minecraft:planks,#minecraft:planks,minecraft:oak_log/#minecraft:planks,#minecraft:planks,minecraft:iron_ingot	
+R	furniture/grove_rosewood_door	grove_rosewood_door	1	crafting_shaped	0	#minecraft:planks,#minecraft:planks,minecraft:iron_ingot/#minecraft:planks,#minecraft:planks,minecraft:red_dye/#minecraft:planks,#minecraft:planks,minecraft:iron_ingot	
+R	furniture/grove_shoji_door	grove_shoji_door	1	crafting_shaped	0	#minecraft:planks,#minecraft:planks,minecraft:iron_ingot/#minecraft:planks,#minecraft:planks,minecraft:paper/#minecraft:planks,#minecraft:planks,minecraft:iron_ingot	
+R	furniture/shipwright_toolbox	shipwright_toolbox	1	crafting_shaped	0	minecraft:iron_ingot,,minecraft:iron_ingot/#minecraft:planks,minecraft:chest,#minecraft:planks	
+R	furniture/grove_signal_compass	grove_signal_compass	1	crafting_shaped	0	,#minecraft:planks,/minecraft:compass,minecraft:compass,minecraft:compass/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_snake_plant	grove_snake_plant	1	crafting_shaped	0	#minecraft:planks,,#minecraft:planks/minecraft:bamboo,minecraft:flower_pot,minecraft:bamboo/,#minecraft:planks,	
+R	furniture/grove_soup_cauldron	grove_soup_cauldron	1	crafting_shaped	0	,#minecraft:planks,/minecraft:cauldron,minecraft:bowl,minecraft:cauldron/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/spice_drawers	spice_drawers	1	crafting_shaped	0	#minecraft:planks,#minecraft:planks,#minecraft:planks/#minecraft:planks,minecraft:cocoa_beans,#minecraft:planks	
+R	furniture/grove_spice_merchant_cabinet	grove_spice_merchant_cabinet	1	crafting_shaped	0	,#minecraft:planks,/minecraft:cocoa_beans,minecraft:chest,minecraft:cocoa_beans/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_split_locker	grove_split_locker	1	crafting_shaped	0	,#minecraft:planks,/minecraft:iron_ingot,minecraft:chest,minecraft:iron_ingot/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/spyglass_cradle	spyglass_cradle	1	crafting_shaped	0	minecraft:spyglass/#minecraft:planks	
+R	furniture/grove_star_finder	grove_star_finder	1	crafting_shaped	0	,#minecraft:planks,/minecraft:spyglass,minecraft:compass,minecraft:spyglass/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/stores_crate	stores_crate	1	crafting_shaped	0	minecraft:stick,#minecraft:planks,minecraft:stick/#minecraft:planks,minecraft:chest,#minecraft:planks/minecraft:stick,#minecraft:planks,minecraft:stick	
+R	furniture/storm_lamp	storm_lamp	1	crafting_shaped	0	minecraft:glass_pane/minecraft:lantern/minecraft:iron_ingot	
+R	furniture/grove_striped_awning	grove_striped_awning	1	crafting_shaped	0	,#minecraft:planks,/minecraft:blue_wool,minecraft:oak_slab,minecraft:blue_wool/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/strongroom_chest	strongroom_chest	1	crafting_shaped	0	minecraft:diamond,minecraft:obsidian,minecraft:diamond/minecraft:obsidian,brass_bound_crate,minecraft:obsidian/minecraft:diamond,minecraft:obsidian,minecraft:diamond	
+R	furniture/grove_sunburst_rug	grove_sunburst_rug	1	crafting_shaped	0	,#minecraft:planks,/minecraft:yellow_wool,minecraft:white_wool,minecraft:yellow_wool/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_sunflower_pot	grove_sunflower_pot	1	crafting_shaped	0	,#minecraft:planks,/minecraft:sunflower,minecraft:flower_pot,minecraft:sunflower/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_sunroom_table	grove_sunroom_table	1	crafting_shaped	0	,#minecraft:planks,/minecraft:birch_log,minecraft:spruce_slab,minecraft:birch_log/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_sunset_seascape	grove_sunset_seascape	1	crafting_shaped	0	,#minecraft:planks,/minecraft:orange_dye,minecraft:item_frame,minecraft:orange_dye/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_sunset_sofa	grove_sunset_sofa	1	crafting_shaped	0	,#minecraft:planks,/minecraft:orange_wool,minecraft:stick,minecraft:orange_wool/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_sushi_counter	grove_sushi_counter	1	crafting_shaped	0	,#minecraft:planks,/minecraft:salmon,minecraft:bowl,minecraft:salmon/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_sword_display	grove_sword_display	1	crafting_shaped	0	,#minecraft:planks,/minecraft:iron_sword,minecraft:item_frame,minecraft:iron_sword/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/tackle_block	tackle_block	1	crafting_shaped	0	minecraft:string/#minecraft:planks/minecraft:iron_nugget	
+R	furniture/grove_tansu_chest	grove_tansu_chest	1	crafting_shaped	0	,#minecraft:planks,/#minecraft:planks,minecraft:chest,#minecraft:planks/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_tea_kettle	grove_tea_kettle	1	crafting_shaped	0	,#minecraft:planks,/minecraft:glass_bottle,minecraft:bowl,minecraft:glass_bottle/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/tea_service	tea_service	1	crafting_shaped	0	minecraft:glass_bottle,minecraft:glass_bottle,minecraft:glass_bottle/minecraft:flower_pot,minecraft:flower_pot,minecraft:flower_pot	
+R	furniture/three_candle_stand	three_candle_stand	1	crafting_shaped	0	minecraft:candle,minecraft:candle,minecraft:candle/,minecraft:gold_ingot,	
+R	furniture/tile_galley_range	tile_galley_range	1	crafting_shaped	0	,minecraft:brick,/minecraft:terracotta,minecraft:smoker,minecraft:terracotta/minecraft:terracotta,minecraft:terracotta,minecraft:terracotta	
+R	furniture/grove_tool_ladder	grove_tool_ladder	1	crafting_shaped	0	,#minecraft:planks,/minecraft:iron_axe,minecraft:crafting_table,minecraft:iron_axe/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_upright_piano	grove_upright_piano	1	crafting_shaped	0	,#minecraft:planks,/minecraft:note_block,minecraft:spruce_slab,minecraft:note_block/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/grove_velvet_loveseat	grove_velvet_loveseat	1	crafting_shaped	0	,#minecraft:planks,/minecraft:red_wool,minecraft:stick,minecraft:red_wool/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/washstand	washstand	1	crafting_shaped	0	#minecraft:planks/minecraft:cauldron/#minecraft:planks	
+R	furniture/grove_weather_vane	grove_weather_vane	1	crafting_shaped	0	,#minecraft:planks,/minecraft:feather,minecraft:oak_slab,minecraft:feather/#minecraft:planks,#minecraft:planks,#minecraft:planks	
+R	furniture/writing_desk	writing_desk	1	crafting_shaped	0	minecraft:feather,minecraft:ink_sac,minecraft:paper/#minecraft:planks,#minecraft:planks,#minecraft:planks/#minecraft:planks,,#minecraft:planks	
+S	fleet_pipit	ships
+S	fleet_cinderfin_sloop	ships
+S	fleet_tern_patrol_cutter	ships
+S	fleet_kestrel	ships
+S	fleet_pirate_brig	ships
+S	fleet_marine_patrol_brig	ships
+S	fleet_clover	ships
+S	fleet_crownwake	ships
+S	fleet_vermilion_wyrm	ships
+S	fleet_g8_breakwater	ships
+S	fleet_grand_clover	ships
+S	ship_keel	parts
+S	ship_frame	parts
+S	ship_planking	parts
+S	ship_mast	parts
+S	ship_sail	parts
+S	ship_wheel	parts
+S	ship_anchor	parts
+S	ship_hull_sloop	parts
+S	ship_hull_brig	parts
+S	ship_hull_flagship	parts
+S	fleet_cannonball	gear
+S	fleet_boarding_hook	gear
+S	fleet_crate_spear	gear
+S	bullet	gear
+S	figurehead_abyssal_leviathan	figureheads
+S	figurehead_bison	figureheads
+S	figurehead_boar	figureheads
+S	figurehead_bull	figureheads
+S	figurehead_cinder_sovereign	figureheads
+S	figurehead_cobra	figureheads
+S	figurehead_crab	figureheads
+S	figurehead_crown_of_thorns	figureheads
+S	figurehead_dolphin	figureheads
+S	figurehead_eagle	figureheads
+S	figurehead_elk	figureheads
+S	figurehead_fox	figureheads
+S	figurehead_frostveil_wyvern	figureheads
+S	figurehead_griffin	figureheads
+S	figurehead_heron	figureheads
+S	figurehead_horse	figureheads
+S	figurehead_hydra	figureheads
+S	figurehead_kraken	figureheads
+S	figurehead_leviathan	figureheads
+S	figurehead_lion	figureheads
+S	figurehead_lobster	figureheads
+S	figurehead_mammoth	figureheads
+S	figurehead_manta	figureheads
+S	figurehead_narwhal	figureheads
+S	figurehead_nautilus	figureheads
+S	figurehead_orca	figureheads
+S	figurehead_ossuary_dracolich	figureheads
+S	figurehead_owl	figureheads
+S	figurehead_panther	figureheads
+S	figurehead_pelican	figureheads
+S	figurehead_phoenix	figureheads
+S	figurehead_ram	figureheads
+S	figurehead_raven	figureheads
+S	figurehead_rhino	figureheads
+S	figurehead_saber_cat	figureheads
+S	figurehead_sailfish	figureheads
+S	figurehead_sea_dragon	figureheads
+S	figurehead_shark	figureheads
+S	figurehead_skull	figureheads
+S	figurehead_stag	figureheads
+S	figurehead_sun	figureheads
+S	figurehead_sunfire_griffin	figureheads
+S	figurehead_swan	figureheads
+S	figurehead_tempest_hydra	figureheads
+S	figurehead_tempest_roc	figureheads
+S	figurehead_tiger	figureheads
+S	figurehead_toucan	figureheads
+S	figurehead_trident	figureheads
+S	figurehead_turtle	figureheads
+S	figurehead_unicorn	figureheads
+S	figurehead_walrus	figureheads
+S	figurehead_whale	figureheads
+S	figurehead_wolf	figureheads
+S	figurehead_wyvern	figureheads
+S	grove_aloe_bowl	furniture
+S	apothecary_table	furniture
+S	grove_apple_tree	furniture
+S	grove_archive_ladder	furniture
+S	grove_banana_tree	furniture
+S	grove_bird_of_paradise	furniture
+S	grove_blue_agave	furniture
+S	bonsai_pine	furniture
+S	bound_journals	furniture
+S	grove_brass_canopy_bed	furniture
+S	brass_foundry	furniture
+S	grove_brass_porthole	furniture
+S	grove_brass_vise	furniture
+S	brass_bound_crate	furniture
+S	bread_and_board	furniture
+S	brick_bread_oven	furniture
+S	grove_buoy_stand	furniture
+S	grove_butcher_block	furniture
+S	grove_butterfly_bush	furniture
+S	grove_cabin_daybed	furniture
+S	grove_cabin_screen	furniture
+S	grove_cane_rocker	furniture
+S	grove_canvas_parasol	furniture
+S	captains_armchair	furniture
+S	grove_captains_globe	furniture
+S	captains_runner	furniture
+S	captains_single_bed	furniture
+S	cast_iron_stove	furniture
+S	cedar_sea_chest	furniture
+S	chart_tubes	furniture
+S	chartroom_bookcase	furniture
+S	grove_checkerboard_mat	furniture
+S	grove_cherry_tree	furniture
+S	grove_citrus_crate	furniture
+S	coat_stand	furniture
+S	grove_coconut_tree	furniture
+S	compass_rose	furniture
+S	grove_coral_orchid	furniture
+S	grove_cot_with_quilt	furniture
+S	grove_course_plotter	furniture
+S	grove_crimson_kilim	furniture
+S	grove_crossed_oars	furniture
+S	deck_lantern	furniture
+S	grove_deck_lounger	furniture
+S	grove_deck_shower	furniture
+S	grove_deep_copper_sink	furniture
+S	grove_desert_cactus	furniture
+S	grove_dining_table	furniture
+S	grove_diving_helmet	furniture
+S	grove_draughts_table	furniture
+S	grove_dwarf_bamboo	furniture
+S	grove_elephant_ear	furniture
+S	embroidered_crest	furniture
+S	grove_fig_tree	furniture
+S	grove_firefly_jar	furniture
+S	grove_fish_drying_rack	furniture
+S	grove_fisherman_hammock	furniture
+S	grove_fishmonger_basket	furniture
+S	flemished_rope	furniture
+S	flower_vase	furniture
+S	folded_linen	furniture
+S	framed_mirror	furniture
+S	framed_sea_chart	furniture
+S	grove_freshwater_bath	furniture
+S	grove_fruit_compote	furniture
+S	galley_bench	furniture
+S	grove_galley_corner_seat	furniture
+S	galley_herbs	furniture
+S	gilded_library	furniture
+S	grove_gimballed_lamp	furniture
+S	grove_glass_front_library	furniture
+S	grove_grandfather_clock	furniture
+S	grinding_wheel	furniture
+S	grove_gunpowder_keg	furniture
+S	grove_hanging_ivy	furniture
+S	hanging_pan_rack	furniture
+S	grove_harbour_beacon	furniture
+S	grove_high_bar_chair	furniture
+S	grove_hydrangea_tub	furniture
+S	grove_indigo_star_rug	furniture
+S	ink_and_quill	furniture
+S	iron_anvil	furniture
+S	iron_banded_crate	furniture
+S	grove_jade_succulent	furniture
+S	grove_jewellers_station	furniture
+S	joiners_bench	furniture
+S	grove_key_rail	furniture
+S	grove_koi_runner	furniture
+S	grove_lavender_box	furniture
+S	grove_lemon_tree	furniture
+S	life_ring	furniture
+S	grove_lily_trough	furniture
+S	grove_log_reel	furniture
+S	log_sawhorse	furniture
+S	grove_lookout_telescope	furniture
+S	loom	furniture
+S	grove_lotus_candle	furniture
+S	low_oak_bookcase	furniture
+S	grove_low_tea_table	furniture
+S	grove_mango_tree	furniture
+S	mapmakers_desk	furniture
+S	grove_marble_kitchen_island	furniture
+S	mess_stool	furniture
+S	mooring_bitts	furniture
+S	grove_mountains_at_dawn	furniture
+S	grove_mounted_marlin	furniture
+S	music_box	furniture
+S	naval_lockbox	furniture
+S	navigation_table	furniture
+S	oil_lantern	furniture
+S	grove_orange_tree	furniture
+S	grove_pagoda_lantern	furniture
+S	grove_paint_mixer	furniture
+S	grove_palm_weave_mat	furniture
+S	grove_pampas_grass	furniture
+S	grove_parlor_palm	furniture
+S	grove_pastry_rack	furniture
+S	grove_peach_tree	furniture
+S	grove_pear_tree	furniture
+S	grove_pearl_floor_lamp	furniture
+S	grove_piano_stool	furniture
+S	grove_picnic_hamper	furniture
+S	grove_plum_tree	furniture
+S	grove_pocket_dictionary_stand	furniture
+S	grove_pomegranate_tree	furniture
+S	potted_fern	furniture
+S	provision_trunk	furniture
+S	grove_quilted_pouf	furniture
+S	grove_ration_cask	furniture
+S	reading_chair	furniture
+S	reading_lamp	furniture
+S	grove_repair_cart	furniture
+S	grove_rice_steamer	furniture
+S	grove_rose_trellis	furniture
+S	round_compass_mat	furniture
+S	grove_royal_double_bed	furniture
+S	grove_ruby_caladium	furniture
+S	grove_sailmakers_table	furniture
+S	grove_sailors_wardrobe	furniture
+S	salon_side_table	furniture
+S	sandglass	furniture
+S	grove_scroll_pigeonholes	furniture
+S	grove_sea_atlas_shelf	furniture
+S	sea_charts_rack	furniture
+S	seafoam_rug	furniture
+S	sewing_basket	furniture
+S	sextant	furniture
+S	grove_shaded_desk_light	furniture
+S	grove_ships_barometer	furniture
+S	grove_ships_bellows	furniture
+S	ships_clock	furniture
+S	grove_navy_door	furniture
+S	grove_oak_door	furniture
+S	grove_rosewood_door	furniture
+S	grove_shoji_door	furniture
+S	shipwright_toolbox	furniture
+S	grove_signal_compass	furniture
+S	grove_snake_plant	furniture
+S	grove_soup_cauldron	furniture
+S	spice_drawers	furniture
+S	grove_spice_merchant_cabinet	furniture
+S	grove_split_locker	furniture
+S	spyglass_cradle	furniture
+S	grove_star_finder	furniture
+S	stores_crate	furniture
+S	storm_lamp	furniture
+S	grove_striped_awning	furniture
+S	strongroom_chest	furniture
+S	grove_sunburst_rug	furniture
+S	grove_sunflower_pot	furniture
+S	grove_sunroom_table	furniture
+S	grove_sunset_seascape	furniture
+S	grove_sunset_sofa	furniture
+S	grove_sushi_counter	furniture
+S	grove_sword_display	furniture
+S	tackle_block	furniture
+S	grove_tansu_chest	furniture
+S	grove_tea_kettle	furniture
+S	tea_service	furniture
+S	three_candle_stand	furniture
+S	tile_galley_range	furniture
+S	grove_tool_ladder	furniture
+S	grove_upright_piano	furniture
+S	grove_velvet_loveseat	furniture
+S	washstand	furniture
+S	grove_weather_vane	furniture
+S	writing_desk	furniture
+G	#minecraft:planks	Planks (any wood)	minecraft:oak_planks
+G	#minecraft:logs	Logs (any wood)	minecraft:oak_log
+G	#minecraft:wool	Wool (any colour)	minecraft:white_wool
+N	fleet_pipit	Pipit
+N	fleet_cinderfin_sloop	Cinderfin Sloop
+N	fleet_tern_patrol_cutter	Tern Patrol Cutter
+N	fleet_kestrel	Kestrel
+N	fleet_pirate_brig	Emberwake Brig
+N	fleet_marine_patrol_brig	Galeguard Patrol Brig
+N	fleet_clover	Clover
+N	fleet_crownwake	Crownwake
+N	fleet_vermilion_wyrm	Vermilion Wyrm
+N	fleet_g8_breakwater	G-8 Breakwater
+N	fleet_grand_clover	Grand Clover
+N	ship_keel	Ship's Keel
+N	ship_frame	Hull Frame
+N	ship_planking	Hull Planking
+N	ship_mast	Mast
+N	ship_sail	Sail
+N	ship_wheel	Ship's Helm
+N	ship_anchor	Anchor
+N	ship_hull_sloop	Sloop Hull
+N	ship_hull_brig	Brig Hull
+N	ship_hull_flagship	Flagship Hull
+N	fleet_cannonball	Cannonball
+N	fleet_boarding_hook	Boarding Hook
+N	fleet_crate_spear	Crate Spear
+N	bullet	Bullet
+N	figurehead_abyssal_leviathan	Abyssal Leviathan Figurehead
+N	figurehead_bison	Bison Figurehead
+N	figurehead_boar	Boar Figurehead
+N	figurehead_bull	Bull Figurehead
+N	figurehead_cinder_sovereign	Cinder Sovereign Figurehead
+N	figurehead_cobra	Cobra Figurehead
+N	figurehead_crab	Crab Figurehead
+N	figurehead_crown_of_thorns	Crown of Thorns Figurehead
+N	figurehead_dolphin	Dolphin Figurehead
+N	figurehead_eagle	Eagle Figurehead
+N	figurehead_elk	Elk Figurehead
+N	figurehead_fox	Fox Figurehead
+N	figurehead_frostveil_wyvern	Frostveil Wyvern Figurehead
+N	figurehead_griffin	Griffin Figurehead
+N	figurehead_heron	Heron Figurehead
+N	figurehead_horse	Horse Figurehead
+N	figurehead_hydra	Hydra Figurehead
+N	figurehead_kraken	Kraken Figurehead
+N	figurehead_leviathan	Leviathan Figurehead
+N	figurehead_lion	Lion Figurehead
+N	figurehead_lobster	Lobster Figurehead
+N	figurehead_mammoth	Mammoth Figurehead
+N	figurehead_manta	Manta Figurehead
+N	figurehead_narwhal	Narwhal Figurehead
+N	figurehead_nautilus	Nautilus Figurehead
+N	figurehead_orca	Orca Figurehead
+N	figurehead_ossuary_dracolich	Ossuary Dracolich Figurehead
+N	figurehead_owl	Owl Figurehead
+N	figurehead_panther	Panther Figurehead
+N	figurehead_pelican	Pelican Figurehead
+N	figurehead_phoenix	Phoenix Figurehead
+N	figurehead_ram	Ram Figurehead
+N	figurehead_raven	Raven Figurehead
+N	figurehead_rhino	Rhino Figurehead
+N	figurehead_saber_cat	Saber Cat Figurehead
+N	figurehead_sailfish	Sailfish Figurehead
+N	figurehead_sea_dragon	Sea Dragon Figurehead
+N	figurehead_shark	Shark Figurehead
+N	figurehead_skull	Skull Figurehead
+N	figurehead_stag	Stag Figurehead
+N	figurehead_sun	Sun Figurehead
+N	figurehead_sunfire_griffin	Sunfire Griffin Figurehead
+N	figurehead_swan	Swan Figurehead
+N	figurehead_tempest_hydra	Tempest Hydra Figurehead
+N	figurehead_tempest_roc	Tempest Roc Figurehead
+N	figurehead_tiger	Tiger Figurehead
+N	figurehead_toucan	Toucan Figurehead
+N	figurehead_trident	Trident Figurehead
+N	figurehead_turtle	Turtle Figurehead
+N	figurehead_unicorn	Unicorn Figurehead
+N	figurehead_walrus	Walrus Figurehead
+N	figurehead_whale	Whale Figurehead
+N	figurehead_wolf	Wolf Figurehead
+N	figurehead_wyvern	Wyvern Figurehead
+N	grove_aloe_bowl	Aloe Bowl
+N	apothecary_table	Apothecary Table
+N	grove_apple_tree	Apple Tree
+N	grove_archive_ladder	Archive Ladder
+N	grove_banana_tree	Banana Tree
+N	grove_bird_of_paradise	Bird of Paradise
+N	grove_blue_agave	Blue Agave
+N	bonsai_pine	Bonsai Pine
+N	bound_journals	Bound Journals
+N	grove_brass_canopy_bed	Brass Canopy Bed
+N	brass_foundry	Brass Foundry
+N	grove_brass_porthole	Brass Porthole
+N	grove_brass_vise	Brass Vise
+N	brass_bound_crate	Brass-Bound Crate
+N	bread_and_board	Bread and Board
+N	brick_bread_oven	Brick Bread Oven
+N	grove_buoy_stand	Buoy Stand
+N	grove_butcher_block	Butcher Block
+N	grove_butterfly_bush	Butterfly Bush
+N	grove_cabin_daybed	Cabin Daybed
+N	grove_cabin_screen	Cabin Screen
+N	grove_cane_rocker	Cane Rocker
+N	grove_canvas_parasol	Canvas Parasol
+N	captains_armchair	Captain's Armchair
+N	grove_captains_globe	Captain's Globe
+N	captains_runner	Captain's Runner
+N	captains_single_bed	Captain's Single Bed
+N	cast_iron_stove	Cast Iron Stove
+N	cedar_sea_chest	Cedar Sea Chest
+N	chart_tubes	Chart Tubes
+N	chartroom_bookcase	Chartroom Bookcase
+N	grove_checkerboard_mat	Checkerboard Mat
+N	grove_cherry_tree	Cherry Tree
+N	grove_citrus_crate	Citrus Crate
+N	coat_stand	Coat Stand
+N	grove_coconut_tree	Coconut Tree
+N	compass_rose	Compass Rose
+N	grove_coral_orchid	Coral Orchid
+N	grove_cot_with_quilt	Cot with Quilt
+N	grove_course_plotter	Course Plotter
+N	grove_crimson_kilim	Crimson Kilim
+N	grove_crossed_oars	Crossed Oars
+N	deck_lantern	Deck Lantern
+N	grove_deck_lounger	Deck Lounger
+N	grove_deck_shower	Deck Shower
+N	grove_deep_copper_sink	Deep Copper Sink
+N	grove_desert_cactus	Desert Cactus
+N	grove_dining_table	Dining Table
+N	grove_diving_helmet	Diving Helmet
+N	grove_draughts_table	Draughts Table
+N	grove_dwarf_bamboo	Dwarf Bamboo
+N	grove_elephant_ear	Elephant Ear
+N	embroidered_crest	Embroidered Crest
+N	grove_fig_tree	Fig Tree
+N	grove_firefly_jar	Firefly Jar
+N	grove_fish_drying_rack	Fish Drying Rack
+N	grove_fisherman_hammock	Fisherman's Hammock
+N	grove_fishmonger_basket	Fishmonger's Basket
+N	flemished_rope	Flemished Rope
+N	flower_vase	Flower Vase
+N	folded_linen	Folded Linen
+N	framed_mirror	Framed Mirror
+N	framed_sea_chart	Framed Sea Chart
+N	grove_freshwater_bath	Freshwater Bath
+N	grove_fruit_compote	Fruit Compote
+N	galley_bench	Galley Bench
+N	grove_galley_corner_seat	Galley Corner Seat
+N	galley_herbs	Galley Herbs
+N	gilded_library	Gilded Library
+N	grove_gimballed_lamp	Gimballed Lamp
+N	grove_glass_front_library	Glass-Front Library
+N	grove_grandfather_clock	Grandfather Clock
+N	grinding_wheel	Grinding Wheel
+N	grove_gunpowder_keg	Gunpowder Keg
+N	grove_hanging_ivy	Hanging Ivy
+N	hanging_pan_rack	Hanging Pan Rack
+N	grove_harbour_beacon	Harbour Beacon
+N	grove_high_bar_chair	High Bar Chair
+N	grove_hydrangea_tub	Hydrangea Tub
+N	grove_indigo_star_rug	Indigo Star Rug
+N	ink_and_quill	Ink and Quill
+N	iron_anvil	Iron Anvil
+N	iron_banded_crate	Iron-Banded Crate
+N	grove_jade_succulent	Jade Succulent
+N	grove_jewellers_station	Jeweller's Station
+N	joiners_bench	Joiner's Bench
+N	grove_key_rail	Key Rail
+N	grove_koi_runner	Koi Runner
+N	grove_lavender_box	Lavender Box
+N	grove_lemon_tree	Lemon Tree
+N	life_ring	Life Ring
+N	grove_lily_trough	Lily Trough
+N	grove_log_reel	Log Reel
+N	log_sawhorse	Log Sawhorse
+N	grove_lookout_telescope	Lookout Telescope
+N	loom	Loom
+N	grove_lotus_candle	Lotus Candle
+N	low_oak_bookcase	Low Oak Bookcase
+N	grove_low_tea_table	Low Tea Table
+N	grove_mango_tree	Mango Tree
+N	mapmakers_desk	Mapmaker's Desk
+N	grove_marble_kitchen_island	Marble Kitchen Island
+N	mess_stool	Mess Stool
+N	mooring_bitts	Mooring Bitts
+N	grove_mountains_at_dawn	Mountains at Dawn
+N	grove_mounted_marlin	Mounted Marlin
+N	music_box	Music Box
+N	naval_lockbox	Naval Lockbox
+N	navigation_table	Navigation Table
+N	oil_lantern	Oil Lantern
+N	grove_orange_tree	Orange Tree
+N	grove_pagoda_lantern	Pagoda Lantern
+N	grove_paint_mixer	Paint Mixer
+N	grove_palm_weave_mat	Palm Weave Mat
+N	grove_pampas_grass	Pampas Grass
+N	grove_parlor_palm	Parlor Palm
+N	grove_pastry_rack	Pastry Rack
+N	grove_peach_tree	Peach Tree
+N	grove_pear_tree	Pear Tree
+N	grove_pearl_floor_lamp	Pearl Floor Lamp
+N	grove_piano_stool	Piano Stool
+N	grove_picnic_hamper	Picnic Hamper
+N	grove_plum_tree	Plum Tree
+N	grove_pocket_dictionary_stand	Pocket Dictionary Stand
+N	grove_pomegranate_tree	Pomegranate Tree
+N	potted_fern	Potted Fern
+N	provision_trunk	Provision Trunk
+N	grove_quilted_pouf	Quilted Pouf
+N	grove_ration_cask	Ration Cask
+N	reading_chair	Reading Chair
+N	reading_lamp	Reading Lamp
+N	grove_repair_cart	Repair Cart
+N	grove_rice_steamer	Rice Steamer
+N	grove_rose_trellis	Rose Trellis
+N	round_compass_mat	Round Compass Mat
+N	grove_royal_double_bed	Royal Double Bed
+N	grove_ruby_caladium	Ruby Caladium
+N	grove_sailmakers_table	Sailmaker's Table
+N	grove_sailors_wardrobe	Sailor's Wardrobe
+N	salon_side_table	Salon Side Table
+N	sandglass	Sandglass
+N	grove_scroll_pigeonholes	Scroll Pigeonholes
+N	grove_sea_atlas_shelf	Sea Atlas Shelf
+N	sea_charts_rack	Sea Charts Rack
+N	seafoam_rug	Seafoam Rug
+N	sewing_basket	Sewing Basket
+N	sextant	Sextant
+N	grove_shaded_desk_light	Shaded Desk Light
+N	grove_ships_barometer	Ship's Barometer
+N	grove_ships_bellows	Ship's Bellows
+N	ships_clock	Ship's Clock
+N	grove_navy_door	Ship's Navy Door
+N	grove_oak_door	Ship's Oak Door
+N	grove_rosewood_door	Ship's Rosewood Door
+N	grove_shoji_door	Ship's Shoji Door
+N	shipwright_toolbox	Shipwright's Toolbox
+N	grove_signal_compass	Signal Compass
+N	grove_snake_plant	Snake Plant
+N	grove_soup_cauldron	Soup Cauldron
+N	spice_drawers	Spice Drawers
+N	grove_spice_merchant_cabinet	Spice Merchant's Cabinet
+N	grove_split_locker	Split Locker
+N	spyglass_cradle	Spyglass Cradle
+N	grove_star_finder	Star Finder
+N	stores_crate	Stores Crate
+N	storm_lamp	Storm Lamp
+N	grove_striped_awning	Striped Awning
+N	strongroom_chest	Strongroom Chest
+N	grove_sunburst_rug	Sunburst Rug
+N	grove_sunflower_pot	Sunflower Pot
+N	grove_sunroom_table	Sunroom Table
+N	grove_sunset_seascape	Sunset Seascape
+N	grove_sunset_sofa	Sunset Sofa
+N	grove_sushi_counter	Sushi Counter
+N	grove_sword_display	Sword Display
+N	tackle_block	Tackle Block
+N	grove_tansu_chest	Tansu Chest
+N	grove_tea_kettle	Tea Kettle
+N	tea_service	Tea Service
+N	three_candle_stand	Three-Candle Stand
+N	tile_galley_range	Tile Galley Range
+N	grove_tool_ladder	Tool Ladder
+N	grove_upright_piano	Upright Piano
+N	grove_velvet_loveseat	Velvet Loveseat
+N	washstand	Washstand
+N	grove_weather_vane	Weather Vane
+N	writing_desk	Writing Desk

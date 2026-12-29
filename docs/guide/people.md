@@ -42,7 +42,8 @@ More than a friend: [Family](family.md).
   stare you down. Keep it on them and you can answer them (**Z X C V B**): their valuables, on their knees, who has money, get lost, or just
   kidding. Enough neighbours who see it throw stones, and Marines order the gun down, without firing first, and have you leave. Your own
   family takes it as a joke.
-- Fighters of the other side do not talk; they fight, **if they dare**. Marines and pirates weigh who stands before them: alone against a
+- Fighters of the other side do not talk; they fight, **if they dare**. A Marine leaves a pirate without a bounty alone, unless
+  struck first or called to a crime. Marines and pirates weigh who stands before them: alone against a
   famous name they keep their distance, call the others and come back together, or run. Break their line of sight and they lose you.
 
 What the Marines do about a crime is on the page [A pirate's career](career.md#wanted-the-heat-of-an-island).

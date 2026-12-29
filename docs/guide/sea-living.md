@@ -10,8 +10,8 @@ Animals, fishing, cooking and clothes, and the book that explains them all.
 
 The sea is alive. **41 wild animals** live in the water and on the islands, from small fish to giant ones. Those of the land live inland,
 each in its own country, and are met one at a time and now and then. Fish them, hunt them,
-and cook what you catch at a kitchen counter. The **Sea Living** book holds every food, recipe and outfit, a **Field Guide** that
-shows each animal, a search bar, filters, bookmarks and a planner that works out everything a dish or outfit needs. You can pin a
+and cook what you catch at a kitchen counter. The **Sea Living** book, which every player is given at the start, holds every food, recipe and outfit, every [ship](ships.md) with its parts, gear,
+figureheads and furniture, a **Field Guide** that shows each animal, a search bar, filters, bookmarks and a planner that works out everything a dish, an outfit or a whole ship needs. You can pin a
 shopping list to your screen while you gather.
 
 There are more than 580 foods and 800 recipes.

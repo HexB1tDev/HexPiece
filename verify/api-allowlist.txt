@@ -1349,3 +1349,5 @@ C net/minecraft/world/level/levelgen/DensityFunctions$MarkerOrMarked   # [srg] C
 M net/minecraft/server/MinecraftServer m_6982_ ()Z   # [srg] isDedicatedServer: joined.tsrg net/minecraft/server/MinecraftServer "l ()Z m_6982_"
 M net/minecraft/server/players/PlayerList m_11286_ (Lnet/minecraft/server/level/ServerPlayer;)V   # [srg] remove: joined.tsrg alk "c (Laig;)V m_11286_"
 M net/minecraft/server/network/ServerGamePacketListenerImpl m_9942_ (Lnet/minecraft/network/chat/Component;)V   # [srg] disconnect: joined.tsrg aiy "b (Lsw;)V m_9942_"
+F net/minecraft/world/level/ChunkPos f_45578_ I   # [srg] x: joined.tsrg clt "e f_45578_"
+F net/minecraft/world/level/ChunkPos f_45579_ I   # [srg] z: joined.tsrg clt "f f_45579_"

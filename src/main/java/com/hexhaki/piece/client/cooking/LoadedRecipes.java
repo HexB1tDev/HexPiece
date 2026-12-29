@@ -37,6 +37,17 @@ import net.minecraft.world.item.crafting.SmokingRecipe;
  * holds, for the book's "Undiscovered" filter.
  */
 final class LoadedRecipes {
+    /** What the book's recipes take any of, as the game's tags ("#minecraft:planks": its tag). */
+    static final Map<String, net.minecraft.tags.TagKey<net.minecraft.world.item.Item>> TAGS = tags();
+
+    private static Map<String, net.minecraft.tags.TagKey<net.minecraft.world.item.Item>> tags() {
+        Map<String, net.minecraft.tags.TagKey<net.minecraft.world.item.Item>> out = new java.util.LinkedHashMap<>();
+        for (String group : SeaBook.groups().keySet()) {
+            out.put(group, net.minecraft.tags.ItemTags.create(new ResourceLocation(group.substring(1))));
+        }
+        return out;
+    }
+
     /** The book's recipe ids as resource locations, made once. */
     private static List<ResourceLocation> ids;
 
@@ -96,6 +107,10 @@ final class LoadedRecipes {
                         if (k != null && !accepts.contains(k)) {
                             accepts.add(k);
                         }
+                    }
+                    SeaBook.Group group = SeaBook.groupOf(accepts);
+                    if (group != null) {
+                        accepts.add(0, group.id());
                     }
                     cells.add(accepts);
                 }

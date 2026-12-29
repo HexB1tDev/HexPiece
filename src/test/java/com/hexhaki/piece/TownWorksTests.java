@@ -41,7 +41,29 @@ public final class TownWorksTests {
         kept();
         people();
         loot();
+        bare();
         Check.done("TownWorksTests");
+    }
+
+    /** A town built where one was never made: it stands round what players have put up there, and not at all where they have taken its square or most of it. */
+    private static void bare() {
+        TownPlan p = new TownPlan(21L, 0, 0, TownPlanTests.island(21L, 7.0, 150.0)::height);
+        java.util.Set<Long> keep = new java.util.HashSet<>();
+        Check.that(TownWork.full(p, keep).isEmpty(), "bare land takes the whole town");
+        keep.add(Plot.key(p.midX + 3, p.midZ - 5));
+        Check.that(!TownWork.full(p, keep).isEmpty(), "a square built on takes none");
+        keep.clear();
+        TownPlan.Lot hut = p.lots.stream().filter(l -> Math.abs((l.x0 + l.x1) / 2 - p.midX) > 24).findFirst().orElseThrow();
+        keep.add(Plot.key((hut.x0 + hut.x1) / 2, (hut.z0 + hut.z1) / 2));
+        Check.that(TownWork.full(p, keep).isEmpty(), "a hut on one of its lots leaves the rest to be built");
+        for (int x = p.x0; x < p.x0 + p.nx; x++) {
+            for (int z = p.z0; z < p.z0 + p.nz; z++) {
+                if (Math.abs(x - p.midX) > 8 || Math.abs(z - p.midZ) > 8) {
+                    keep.add(Plot.key(x, z));
+                }
+            }
+        }
+        Check.that(!TownWork.full(p, keep).isEmpty(), "a town players have built all over stays theirs");
     }
 
     /** A piece of {@code of}: the chunks about (cx, cz), nothing beyond them. */

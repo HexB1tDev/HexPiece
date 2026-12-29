@@ -51,26 +51,29 @@ public final class SeaLivingView {
     static final int GREEN = 0xFF3E7A3A;
     static final int HOVER = 0x33C9A44A;
     /** The tabs, their short names for a small screen, and their cloths' colours. */
-    public static final String[] TABS = {"Field Guide", "Pantry", "Cooking", "Tailoring", "Wardrobe", "Bookmarks"};
-    static final String[] SHORT = {"Guide", "Pantry", "Cook", "Tailor", "Wear", "Marks"};
-    static final int[] CLOTHS = {0xFF3F6B45, 0xFFA8742E, 0xFF9A4632, 0xFF4A4E86, 0xFF7A3550, 0xFF8A7A3A};
+    public static final String[] TABS = {"Field Guide", "Pantry", "Cooking", "Tailoring", "Wardrobe", "Ships", "Bookmarks"};
+    static final String[] SHORT = {"Guide", "Pantry", "Cook", "Tailor", "Wear", "Ships", "Marks"};
+    static final int[] CLOTHS = {0xFF3F6B45, 0xFFA8742E, 0xFF9A4632, 0xFF4A4E86, 0xFF7A3550, 0xFF2F6285, 0xFF8A7A3A};
     public static final int GUIDE = 0;
     public static final int PANTRY = 1;
     public static final int COOKING = 2;
     public static final int TAILORING = 3;
     public static final int WARDROBE = 4;
-    public static final int MARKS = 5;
-    /** The Cooking tab's chapters (the cookbook's own navigation) and the Tailoring tab's two. */
+    public static final int SHIPS = 5;
+    public static final int MARKS = 6;
+    /** The Cooking tab's chapters (the cookbook's own navigation), the Tailoring tab's two and the Ships tab's. */
     static final String[] COOK_CHAPTERS = {"harvest", "cooked", "smoked", "galley", "house_specials", "captains_table"};
     static final String[] COOK_TITLES = {"Harvest", "Cooked", "Smoked", "Galley", "House", "Captain's"};
     static final String[] TAILOR_CHAPTERS = {"materials", "tailoring"};
     static final String[] TAILOR_TITLES = {"From animals", "Cloth & insignia"};
+    static final String[] SHIP_CHAPTERS = {"ships", "parts", "gear", "figureheads", "furniture"};
+    static final String[] SHIP_TITLES = {"Ships", "Parts", "Gear", "Figureheads", "Furniture"};
     /** A row of the left page's list. */
     static final int ROW = 20;
     /** Each tab's filters (Bookmarks has none): the Field Guide's land or water, the kitchen's and tailor's, the Wardrobe's pieces. */
     static final String[][] FILTERS = {{"Land", "Water"}, {"Ready now", "Missing one", "Vanilla only", "Undiscovered"},
         {"Ready now", "Missing one", "Smoked", "Vanilla only", "Undiscovered"}, {"Ready now", "Missing one", "Undiscovered"},
-        {"Tops", "Legwear", "Footwear"}, {}};
+        {"Tops", "Legwear", "Footwear"}, {"Ready now", "Missing one"}, {}};
 
     private SeaLivingView() {
     }
@@ -176,7 +179,7 @@ public final class SeaLivingView {
         public void at(String id) {
             String k = SeaBook.key(id);
             Seafood.Food f = Seafood.of(k);
-            this.tab = f == null ? (SeaBook.outfitOf(k) != null ? WARDROBE : COOKING) : tabOf(f.chapter());
+            this.tab = f != null ? tabOf(f.chapter()) : SeaBook.ships().containsKey(k) ? SHIPS : SeaBook.outfitOf(k) != null ? WARDROBE : COOKING;
             this.chapter = -1;
             this.query = "";
             this.history.clear();
@@ -257,7 +260,7 @@ public final class SeaLivingView {
         String sub;
         if (f == null) {
             SeaBook.Outfit o = SeaBook.outfitOf(id);
-            sub = o == null ? "" : o.name() + " outfit";
+            sub = o == null ? ship(id) : o.name() + " outfit";
         } else if (f.edible()) {
             sub = Seafood.CHAPTER_TITLES[Math.max(0, f.chapterIndex())] + " \u00b7 restores " + f.hunger();
         } else {
@@ -265,6 +268,39 @@ public final class SeaLivingView {
             sub = from == null ? Seafood.CHAPTER_TITLES[Math.max(0, f.chapterIndex())] : "From the " + from;
         }
         return new Entry("item:" + id, "hexhaki:" + id, Seafood.title(id), sub);
+    }
+
+    /** What {@code id} is to a ship: her size (by the hull she is built on), a part, gear, a figurehead or furniture; "" if nothing. */
+    static String ship(String id) {
+        String chapter = SeaBook.ships().getOrDefault(id, "");
+        switch (chapter) {
+            case "ships" -> {
+                for (SeaBook.Recipe r : SeaBook.making(id)) {
+                    if (r.inputs().contains("ship_hull_flagship")) {
+                        return "Flagship";
+                    }
+                    if (r.inputs().contains("ship_hull_brig")) {
+                        return "Brig";
+                    }
+                }
+                return "Small ship";
+            }
+            case "parts" -> {
+                return id.startsWith("ship_hull_") ? "Hull" : "Ship's part";
+            }
+            case "gear" -> {
+                return "Ship's gear";
+            }
+            case "figureheads" -> {
+                return "For a ship's bow";
+            }
+            case "furniture" -> {
+                return "Ship's furniture";
+            }
+            default -> {
+                return "";
+            }
+        }
     }
 
     static Entry outfitEntry(SeaBook.Outfit o) {
@@ -309,6 +345,7 @@ public final class SeaLivingView {
             items.add(o.legs());
             items.add(o.feet());
         }
+        items.addAll(SeaBook.ships().keySet());
         for (String id : items) {
             Entry e = itemEntry(id);
             StringBuilder h = new StringBuilder(e.name() + " " + id + " " + e.sub());
@@ -324,6 +361,9 @@ public final class SeaLivingView {
             SeaBook.Outfit o = SeaBook.outfitOf(id);
             if (o != null) {
                 h.append(' ').append(o.name());
+            }
+            if (SeaBook.ships().containsKey(id)) {
+                h.append(" ship ").append(SeaBook.ships().get(id));
             }
             all.add(e);
             hay.add(h.toString().toLowerCase(Locale.ROOT));
@@ -374,6 +414,18 @@ public final class SeaLivingView {
                 for (int c = 0; c < TAILOR_CHAPTERS.length; c++) {
                     if (s.chapter < 0 || s.chapter == c) {
                         Seafood.chapter(TAILOR_CHAPTERS[c]).forEach(f -> out.add(itemEntry(f.id())));
+                    }
+                }
+            }
+            case SHIPS -> {
+                for (int c = 0; c < SHIP_CHAPTERS.length; c++) {
+                    if (s.chapter < 0 || s.chapter == c) {
+                        String chapter = SHIP_CHAPTERS[c];
+                        SeaBook.ships().forEach((id, of) -> {
+                            if (of.equals(chapter)) {
+                                out.add(itemEntry(id));
+                            }
+                        });
                     }
                 }
             }
@@ -669,16 +721,16 @@ public final class SeaLivingView {
 
     static void tabs(Ctx x, Layout l) {
         UiCanvas c = x.c();
-        String[] names = l.spread() ? TABS : SHORT;
+        // their whole names where the cover is wide enough for all of them, else the short ones, on narrower cloths if even those are too wide
         int gap = 3;
-        int total = -gap;
-        for (String n : names) {
-            total += c.width(n) + 10 + gap;
-        }
-        int tx = Math.max(l.x0() + 6, (l.x0() + l.x1()) / 2 - total / 2);
+        int room = l.x1() - l.x0() - 6 - CLOSE; // up to the close button, never over it
+        String[] names = l.spread() && across(c, TABS, 10, gap) <= room ? TABS : SHORT;
+        int pad = Math.max(4, Math.min(10, 10 - (across(c, names, 10, gap) - room + names.length - 1) / names.length));
+        int total = across(c, names, pad, gap);
+        int tx = Math.max(l.x0() + 6, Math.min((l.x0() + l.x1()) / 2 - total / 2, l.x1() - CLOSE - total));
         boolean searching = !x.s().query.isBlank();
         for (int i = 0; i < names.length; i++) {
-            int w = c.width(names[i]) + 10;
+            int w = c.width(names[i]) + pad;
             boolean active = i == x.s().tab && !searching;
             boolean over = x.over("tab:" + i);
             int top = l.y0() - (active ? 14 : over ? 12 : 11);
@@ -689,6 +741,18 @@ public final class SeaLivingView {
             x.hit("tab:" + i, tx, top, tx + w, l.y0() + 2);
             tx += w + gap;
         }
+    }
+
+    /** What the close button takes of the cover's top edge, from its right end. */
+    static final int CLOSE = 23;
+
+    /** How wide the tabs lie with {@code names} on them, {@code pad} of cloth round each. */
+    static int across(UiCanvas c, String[] names, int pad, int gap) {
+        int total = -gap;
+        for (String n : names) {
+            total += c.width(n) + pad + gap;
+        }
+        return total;
     }
 
     static int shade(int argb, double f) {
@@ -717,7 +781,8 @@ public final class SeaLivingView {
         x.hit("search", r[0], y, r[2] - (typing ? 12 : 0), y + 14);
         y += 18;
         // the chapters of the tab, as small chips (the cookbook's own navigation in Cooking)
-        String[] chips = typing ? null : s.tab == COOKING ? COOK_TITLES : s.tab == TAILORING ? TAILOR_TITLES : null;
+        String[] chips = typing ? null : s.tab == COOKING ? COOK_TITLES : s.tab == TAILORING ? TAILOR_TITLES : s.tab == SHIPS ? SHIP_TITLES
+            : null;
         if (chips != null) {
             int cx = r[0];
             for (int k = -1; k < chips.length; k++) {
@@ -866,14 +931,19 @@ public final class SeaLivingView {
         int cx = (r[0] + r[2]) / 2;
         c.bigCentered("Sea Living", cx, r[1] + 14, COVER, false, 1.6F);
         c.centered("A field guide to the wild,", cx, r[1] + 36, FADED, false);
-        c.centered("the galley and the tailor", cx, r[1] + 46, FADED, false);
+        c.centered("the galley, the tailor, the ships", cx, r[1] + 46, FADED, false);
         c.fill(cx - 40, r[1] + 60, cx + 40, r[1] + 61, GOLD);
         int y = r[1] + 70;
         String[] lines = {"Field Guide: every animal of the wild, where it lives and what it drops.",
             "Cooking: every dish, its station and its grid.", "Tailoring and Wardrobe: from a hide to a whole outfit.",
+            "Ships: every ship, its parts, gear, figureheads and furniture.",
             "Click anything to open its page. Right click or Back returns.", "Type to search the whole book."};
         for (String line : lines) {
-            y = c.wrap(line, r[0] + 2, y, r[2] - r[0] - 4, INK, 10, 3) + 3;
+            int left = (r[3] - y) / 10;
+            if (left < 1 || left < 2 && c.width(line) > r[2] - r[0] - 4) {
+                break; // a small page: the first lines, whole
+            }
+            y = c.wrap(line, r[0] + 2, y, r[2] - r[0] - 4, INK, 10, Math.min(3, left)) + 3;
         }
         if (x.s().pin != null && y + 30 < r[3]) {
             Entry e = entryOf(x.s().pin);
@@ -1000,7 +1070,7 @@ public final class SeaLivingView {
         String sub;
         if (f == null) {
             SeaBook.Outfit o = SeaBook.outfitOf(id);
-            sub = o == null ? "" : "Grand Fleet \u00b7 " + o.name();
+            sub = o == null ? ship(id) : "Grand Fleet \u00b7 " + o.name();
         } else {
             sub = Seafood.CHAPTER_TITLES[Math.max(0, f.chapterIndex())] + (f.edible() ? " \u00b7 " + f.hunger() + " hunger" : " \u00b7 material");
         }
@@ -1035,7 +1105,7 @@ public final class SeaLivingView {
                 y = flag(x, r, y, standing);
             }
             if (SeaBook.available(shown)) {
-                if (s.known != null && !s.known.contains(shown.id())) {
+                if (s.known != null && SeaBook.learnt(shown) && !s.known.contains(shown.id())) {
                     c.text(c.fit("Not in the recipe book yet: an ingredient picked up adds it.", r[2] - r[0]), r[0], y, FADED, false);
                     y += 11;
                 }
@@ -1174,24 +1244,35 @@ public final class SeaLivingView {
             y += 3 * cell + 4;
         }
         // what it takes against what is held: green once held, red with how many more
+        // (in two columns where one is too short for them all and the page is wide enough)
+        int lines = Math.max(0, (r[3] - 14 - y) / 10);
+        int cols = rc.counts().size() > lines && r[2] - r[0] >= 220 ? 2 : 1;
+        int wide = (r[2] - r[0] - (cols - 1) * 10) / cols;
+        int n = 0;
         for (Map.Entry<String, Integer> e : rc.counts().entrySet()) {
-            if (y + 10 > r[3] - 14) {
+            if (n >= lines * cols) {
                 break;
             }
+            int lx = r[0] + n / lines * (wide + 10);
+            int ly = y + n % lines * 10;
             int held = have(s, e.getKey());
             boolean ok = held >= e.getValue();
             String line = e.getValue() + " " + Seafood.title(e.getKey());
-            c.text(ok ? "+" : "-", r[0], y, ok ? GREEN : RED, false);
-            c.text(c.fit(line, r[2] - r[0] - 46), r[0] + 8, y, INK, false);
+            c.text(ok ? "+" : "-", lx, ly, ok ? GREEN : RED, false);
+            c.text(c.fit(line, wide - 46), lx + 8, ly, INK, false);
             String count = held + "/" + e.getValue();
-            c.text(count, r[2] - c.width(count), y, ok ? GREEN : RED, false);
-            y += 10;
+            c.text(count, lx + wide - c.width(count), ly, ok ? GREEN : RED, false);
+            n++;
         }
-        return y + 4;
+        return y + Math.min(n, lines) * 10 + 4;
     }
 
     /** An item's icon id: ours are kept bare, any other mod's (Minecraft's, or one a datapack names) whole. */
     static String icon(String item) {
+        if (item.startsWith("#")) {
+            SeaBook.Group g = SeaBook.groups().get(item);
+            return g == null ? "minecraft:barrier" : g.icon();
+        }
         return item.indexOf(':') >= 0 ? item : "hexhaki:" + item;
     }
 
@@ -1316,6 +1397,11 @@ public final class SeaLivingView {
         int steps = p.steps().size();
         int finds = p.gather().size();
         int room = Math.max(2, (r[3] - 14 - y - (finds > 0 ? 14 : 4)) / 10);
+        if (steps + finds > room && p.gather().keySet().stream().allMatch(g -> SeaBook.dropping(g).isEmpty())) {
+            columns(x, r, y, p, room); // a ship's: a long list of plain materials
+            pinRow(x, r);
+            return;
+        }
         int findLines = finds == 0 ? 0 : Math.min(finds, Math.max(2, room - steps));
         int stepLines = Math.max(1, room - findLines);
         for (int k = 0; k < steps; k++) {
@@ -1356,6 +1442,49 @@ public final class SeaLivingView {
             }
         }
         pinRow(x, r);
+    }
+
+    /** A long plan in two columns, each read down and then across: its steps, then everything still to be found. */
+    static void columns(Ctx x, int[] r, int y, SeaPlan.Plan p, int room) {
+        UiCanvas c = x.c();
+        List<String[]> steps = new ArrayList<>();
+        for (SeaPlan.Step st : p.steps()) {
+            steps.add(new String[] {st.recipe().output(), st.makes() + " " + brief(st.recipe().output())});
+        }
+        List<String[]> finds = new ArrayList<>();
+        p.gather().forEach((item, n) -> finds.add(new String[] {item, n + " " + brief(item)}));
+        int below = Math.min((finds.size() + 1) / 2, Math.max(2, room - (steps.size() + 1) / 2));
+        y = column(x, r, y, steps, Math.max(1, Math.min(room - below, (steps.size() + 1) / 2))) + 4;
+        if (!finds.isEmpty()) {
+            c.text("Still to find", r[0], y, RED, false);
+            column(x, r, y + 10, finds, below);
+        }
+    }
+
+    /** {@code things} ({item, words}) in two columns of {@code lines} each, the last of them "and N more" when they do not all fit. */
+    static int column(Ctx x, int[] r, int y, List<String[]> things, int lines) {
+        UiCanvas c = x.c();
+        int wide = (r[2] - r[0] - 6) / 2;
+        for (int k = 0; k < things.size() && k < lines * 2; k++) {
+            int lx = r[0] + k / lines * (wide + 6);
+            int ly = y + k % lines * 10;
+            if (k == lines * 2 - 1 && things.size() > lines * 2) {
+                c.text(c.fit("and " + (things.size() - k) + " more", wide - 12), lx + 12, ly, FADED, false);
+                break;
+            }
+            String item = things.get(k)[0];
+            c.item(icon(item), lx, ly - 1, 9);
+            c.text(c.fit(things.get(k)[1], wide - 12), lx + 12, ly, INK, false);
+            x.hit((item.indexOf(':') < 0 ? "open:item:" : "name:") + item, lx, ly - 1, lx + wide, ly + 9);
+        }
+        return y + Math.min(lines, things.size()) * 10;
+    }
+
+    /** An item's name without what it says in brackets ("Logs (any wood)": "Logs"). */
+    static String brief(String item) {
+        String name = Seafood.title(item);
+        int at = name.indexOf(" (");
+        return at < 0 ? name : name.substring(0, at);
     }
 
     /** The most a plan is made for: dishes and pieces, and whole outfits. */

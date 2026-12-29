@@ -65,6 +65,10 @@ import net.minecraftforge.fml.common.Mod;
  * block by block against the first town as it was made (town/OldTown). A single block set or taken there by anybody, and that town stays as it is
  * for good. Else the new one takes its place once every player is away: chunk by chunk, no more a tick than the server has to spare; whatever
  * lay in the old town's chests goes to the new one's stores, its people move into their new homes. One town at a time.
+ *
+ * <p>Land that was made without the town it was to have (TownWorks.Isle.bare) gets it all the same where players have put something up since:
+ * their works and the land round them are left as they are, the houses that would have stood there are left out, and the rest is built. Only
+ * where they take up the town's square or too many of its houses does the land stay theirs.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class TownJob {
@@ -72,6 +76,8 @@ public final class TownJob {
     /** How near somebody has to come to the island's town for it to be looked over; how far from its walls everybody has to be for the works to begin. */
     private static final double NEAR = 720.0;
     private static final double AWAY = 96.0;
+    /** The same for a town that was never built: nothing is taken down for it, so it does not wait for everybody to be out of sight. */
+    private static final double OFF = 24.0;
     /** No chunk is worked this near to a player (blocks from its middle). */
     private static final double CLOSE = 56.0;
     /** Chunks called up at a time. */
@@ -115,6 +121,8 @@ public final class TownJob {
         int[] now;
         int at;
         long since;
+        /** Whoever has been told that a town is about to be built where they stand. */
+        final Set<java.util.UUID> told = new HashSet<>();
         /** The works were broken off by the end of a session: what stands already is not built twice. */
         boolean again;
 
@@ -212,7 +220,7 @@ public final class TownJob {
                         job.isle.rests = now + 72_000L; // reported already: not tried again and again
                         return false;
                     }
-                    if (!job.again && lived(level, job)) {
+                    if (!job.again && lived(level, job) && !bare(job)) {
                         kept(level, job, "a family has its house there");
                         return false;
                     }
@@ -238,13 +246,21 @@ public final class TownJob {
         return true;
     }
 
-    /** Whether a player's family has made a house of the town its own. */
+    /** Whether the town was to have been made with the land and was not: whatever stands there now is built round. */
+    private static boolean bare(Job job) {
+        return job.isle.bare && job.made != null && job.made.old == null;
+    }
+
+    /** Whether a player's family has made a house of the town its own (where the town was never built: the house and all round it are left alone). */
     private static boolean lived(ServerLevel level, Job job) {
         for (FamilyRoll.Clan clan : FamilyRoll.saved(level.m_7654_()).clans.values()) {
             FamilyRoll.House h = clan.house;
             if (h != null && ShipBerths.level(level.m_7654_(), h.level()) == level
                 && (job.made.plan.core(h.x(), h.z(), 8.0) || job.made.old != null && job.made.old.within(h.x(), h.z()))) {
-                return true;
+                if (!bare(job)) {
+                    return true;
+                }
+                leave(job, h.x(), h.z());
             }
         }
         return false;
@@ -358,6 +374,11 @@ public final class TownJob {
                 job.at = 0;
                 if (job.now == null) {
                     if (job.left.isEmpty()) {
+                        String full = bare(job) ? TownWork.full(job.made.plan, job.keep) : "";
+                        if (!full.isEmpty()) {
+                            kept(level, job, full);
+                            return false;
+                        }
                         job.since = now;
                         job.phase = Phase.WAITS;
                     }
@@ -404,7 +425,7 @@ public final class TownJob {
 
     /** Somebody's: within the town nothing is touched any more; out by the road or the harbour that place is left out. */
     private static void foreign(Job job, int x, int y, int z, String name) {
-        if (job.made.plan.core(x, z, 4.0) || job.made.old != null && job.made.old.within(x, z)) {
+        if (!bare(job) && (job.made.plan.core(x, z, 4.0) || job.made.old != null && job.made.old.within(x, z))) {
             job.touched = job.touched.isEmpty() ? name + " at " + x + " " + y + " " + z : job.touched;
         } else {
             leave(job, x, z);
@@ -423,12 +444,13 @@ public final class TownJob {
     private static void things(ServerLevel level, Job job) {
         OldTown old = job.made.old;
         LevelChunk chunk = level.m_7726_().m_7131_(job.now[0], job.now[1]);
+        List<BlockPos> spawners = chunk.m_62954_().keySet().stream().filter(b -> job.plot.name(level.m_8055_(b)).equals(SPAWNER)).toList();
         for (BlockPos at : List.copyOf(chunk.m_62954_().keySet())) {
             int x = at.m_123341_();
             int y = at.m_123342_();
             int z = at.m_123343_();
             BlockState s = level.m_8055_(at);
-            if (y < TownPlan.SEA - 10 || RuinServer.covers(level, x, z) || s.m_204336_(LandPlot.GROWN)) {
+            if (y < TownPlan.SEA - 10 || RuinServer.covers(level, x, z) || s.m_204336_(LandPlot.GROWN) || dungeon(chunk, at, spawners)) {
                 continue;
             }
             if (old == null || !old.within(x, z) || !old.had(x, y, z, job.plot.name(s))) {
@@ -451,6 +473,20 @@ public final class TownJob {
                 foreign(job, x, y, z, e instanceof ArmorStand ? "an armour stand" : "a picture");
             }
         }
+    }
+
+    private static final String SPAWNER = "minecraft:spawner";
+    /** How far from its spawner a dungeon's chests stand (blocks). */
+    private static final int DUNGEON = 6;
+
+    /** Whether {@code at} is the land's own and nobody's: a chest no one has opened yet, or what a dungeon has round one of {@code spawners}. */
+    private static boolean dungeon(LevelChunk chunk, BlockPos at, List<BlockPos> spawners) {
+        for (BlockPos s : spawners) {
+            if (Math.abs(s.m_123341_() - at.m_123341_()) <= DUNGEON && Math.abs(s.m_123342_() - at.m_123342_()) <= 2 && Math.abs(s.m_123343_() - at.m_123343_()) <= DUNGEON) {
+                return true;
+            }
+        }
+        return chunk.m_62954_().get(at).m_187480_().m_128441_("LootTable");
     }
 
     @SafeVarargs
@@ -477,13 +513,22 @@ public final class TownJob {
     /** All is as it was made: the works begin once everybody is away from it. */
     private static boolean waits(ServerLevel level, Job job, long now) {
         for (ServerPlayer p : level.m_6907_()) {
-            if (job.made.plan.core(p.m_20185_(), p.m_20189_(), AWAY)) {
+            if (job.made.plan.core(p.m_20185_(), p.m_20189_(), bare(job) ? OFF : AWAY)) {
+                if (bare(job) && job.told.add(p.m_20148_())) {
+                    Say.to(p, Say.Look.NOTE, "", "The town of " + IslandServer.name(level, job.island)
+                        + " is about to be built here, around whatever players have put up. It goes up as soon as everybody has walked away from its ground.");
+                }
                 if (now - job.since > STALE) {
                     job.isle.rests = now + REST;
                     return false; // looked over again another time
                 }
                 return true;
             }
+        }
+        String full = bare(job) ? TownWork.full(job.made.plan, job.keep) : "";
+        if (!full.isEmpty()) {
+            kept(level, job, full); // put up while everybody was being waited for
+            return false;
         }
         job.isle.keep = job.keep.stream().mapToLong(Long::longValue).toArray();
         job.isle.done.clear();
@@ -669,7 +714,7 @@ public final class TownJob {
         }
         String name = IslandServer.name(level, job.island);
         for (ServerPlayer p : level.m_7654_().m_6846_().m_11314_()) {
-            Say.to(p, Say.Look.NOTE, "", "The town of " + name + " has been built anew." + (moved ? " What lay in its chests lies in its stores, those of the harbour first." : ""));
+            Say.to(p, Say.Look.NOTE, "", "The town of " + name + (job.isle.bare ? " has been built." : " has been built anew.") + (moved ? " What lay in its chests lies in its stores, those of the harbour first." : ""));
             bed(level, p);
         }
         return false;
@@ -774,7 +819,7 @@ public final class TownJob {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void broken(BlockEvent.BreakEvent event) {
-        if (event.getPlayer() instanceof ServerPlayer && event.getLevel() instanceof ServerLevel level) {
+        if (event.getPlayer() instanceof ServerPlayer && event.getLevel() instanceof ServerLevel level && (JOB.isEmpty() || !bare(JOB.get(0)))) {
             changed(level, event.getPos());
         }
     }
@@ -787,7 +832,7 @@ public final class TownJob {
         int x = at.m_123341_();
         int z = at.m_123343_();
         if (job.phase == Phase.LOOKS || job.phase == Phase.WAITS) {
-            if (job.made.plan.core(x, z, 4.0) || job.made.old != null && job.made.old.within(x, z)) {
+            if (!bare(job) && (job.made.plan.core(x, z, 4.0) || job.made.old != null && job.made.old.within(x, z))) {
                 kept(level, job, "changed at " + x + " " + at.m_123342_() + " " + z);
                 JOB.clear();
             } else {

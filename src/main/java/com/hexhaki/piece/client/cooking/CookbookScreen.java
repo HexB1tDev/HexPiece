@@ -159,6 +159,12 @@ public final class CookbookScreen extends Screen {
             }
             String id = String.valueOf(net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(stack.m_41720_()));
             out.merge(id.startsWith("hexhaki:") ? id.substring(8) : id, stack.m_41613_(), Integer::sum);
+            // and as any of its kind, for a cell that takes any planks, any logs, any wool
+            LoadedRecipes.TAGS.forEach((group, tag) -> {
+                if (stack.m_204117_(tag)) {
+                    out.merge(group, stack.m_41613_(), Integer::sum);
+                }
+            });
         }
         return out;
     }

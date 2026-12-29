@@ -34,8 +34,26 @@ public final class NpcTests {
         }
     }
 
+    /** Marines go for nobody without a bounty; pirates look at the flag alone; and a menu's picture of a woman stands still. */
+    static void noBounty() {
+        Check.that(!SeaRules.after(Faction.MARINE, Faction.PIRATE, 0L) && SeaRules.after(Faction.MARINE, Faction.PIRATE, 1L), "Marines go for a pirate with a bounty, and for none without");
+        Check.that(SeaRules.after(Faction.PIRATE, Faction.MARINE, 0L) && !SeaRules.after(Faction.PIRATE, Faction.PIRATE, 5L) && !SeaRules.after(Faction.MARINE, Faction.MARINE, 5L),
+            "pirates go for the Navy's whatever their fame, nobody for their own");
+        try {
+            for (String asks : new String[] {"npc/SeaFighter.java", "server/SeaShipsServer.java", "server/WorldEvents.java"}) {
+                Check.that(Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/" + asks)).contains("SeaRules.after("), asks + " asks it");
+            }
+            String figure = Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/client/render/FemaleFigure.java"));
+            Check.that(figure.indexOf("orthographic(RenderSystem.getProjectionMatrix())") > 0 && figure.indexOf("orthographic(RenderSystem.getProjectionMatrix())")
+                < figure.indexOf("SWAYS.get("), "in a menu nothing of her figure moves, and the menu's picture never stirs it in the world");
+        } catch (java.io.IOException failure) {
+            throw new AssertionError(failure);
+        }
+    }
+
     public static void main(String[] args) {
         seaRanks();
+        noBounty();
         gestures();
         gestureClearance();
         swimwear();

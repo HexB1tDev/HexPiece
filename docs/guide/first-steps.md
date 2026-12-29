@@ -19,17 +19,18 @@ events call everyone together, and your deeds raise your [bounty](career.md).
 
 There is no set order. This one works well:
 
-1. **Open the Captain's Log** with `P`. Its first tabs are where skill points go, and the **Quests** tab keeps your work. More in
+1. **Read the Sea Living book** you set out with: right-click it. It shows how every ship, dish and outfit is made. More in [Sea living](sea-living.md).
+2. **Open the Captain's Log** with `P`. Its first tabs are where skill points go, and the **Quests** tab keeps your work. More in
    [Growing stronger](growing-stronger.md).
-2. **Find the town.** The quest board on its square has jobs for your first Hexes. Its people trade, talk and remember you. The cook sells food and the Sea Living book, the shipwright knows every ship, and
+3. **Find the town.** The quest board on its square has jobs for your first Hexes. Its people trade, talk and remember you. The cook sells food, and another Sea Living book if yours is lost, the shipwright knows every ship, and
    the merchants buy what you do not need. More in [Hexes and trade](hexes.md) and [People](people.md).
-3. **Put your Hexes in the bank.** What is in your purse falls where you die.
-4. **Build a small ship.** The Pipit and the sloops are made for a start. More in [Ships](ships.md).
-5. **Look about.** Ancient places have chests in them, and a scrap of paper in a barrel may lead to a buried one. More in
+4. **Put your Hexes in the bank.** What is in your purse falls where you die.
+5. **Build a small ship.** The Pipit and the sloops are made for a start. More in [Ships](ships.md).
+6. **Look about.** Ancient places have chests in them, and a scrap of paper in a barrel may lead to a buried one. More in
    [The old world and its vaults](old-world.md).
-6. **Find a treasure map.** A Devil Fruit that nobody owns can only be found, or won. More in [Devil Fruits](devil-fruits.md) and
+7. **Find a treasure map.** A Devil Fruit that nobody owns can only be found, or won. More in [Devil Fruits](devil-fruits.md) and
    [Treasure](treasure.md).
-7. **At level 25** the first Haki training hangs on the quest boards. More in [Haki](haki.md).
+8. **At level 25** the first Haki training hangs on the quest boards. More in [Haki](haki.md).
 
 ## What is different from Minecraft
 

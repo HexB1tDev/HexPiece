@@ -49,6 +49,7 @@ public final class CookingTests {
         galley();
         cookbookScreen();
         loadedRecipes();
+        ships();
         pinnedList();
         galleyScreen();
         wiring();
@@ -343,6 +344,9 @@ public final class CookingTests {
             pages.add("outfit:" + o.id());
             pages.add("item:" + o.chest());
         }
+        for (String id : com.hexhaki.piece.cooking.SeaBook.ships().keySet()) {
+            pages.add("item:" + id);
+        }
         // every animal's five drops on its page at every size (none cut off), its plate where the screen draws the animal, fitted to it
         for (int[] size : SIZES) {
             SeaLivingView.Layout al = SeaLivingView.Layout.of(size[0], size[1]);
@@ -362,7 +366,8 @@ public final class CookingTests {
             }
         }
         Check.that(com.hexhaki.piece.cooking.SeaBook.animals().size() == 41 && com.hexhaki.piece.cooking.SeaBook.outfits().size() == 30
-            && com.hexhaki.piece.cooking.SeaBook.recipes().size() == 803, "the book knows the 41 animals, the 30 outfits and the 803 recipes");
+            && com.hexhaki.piece.cooking.SeaBook.recipes().size() == 803 + 266, "the book knows the 41 animals, the 30 outfits, the 803 recipes of the wild "
+            + "and the 266 of the ships");
         Map<String, Integer> held = Map.of("sl_marine_recruit_cloth", 6, "minecraft:string", 3);
         for (int[] size : SIZES) {
             SeaLivingView.Layout layout = SeaLivingView.Layout.of(size[0], size[1]);
@@ -535,7 +540,7 @@ public final class CookingTests {
                     r.id() + ": another ingredient is a change");
             }
         }
-        Check.that(same == 803, "all 803 recipes match themselves as loaded: " + same);
+        Check.that(same == 803 + 266, "all 1069 recipes match themselves as loaded: " + same);
         // a datapack's change shown as loaded, its removal never planned with
         String furnace = "sea_living/sl_cooked_wolf_haunch_smelting";
         String campfire = "sea_living/sl_cooked_wolf_haunch_campfire_cooking";
@@ -585,6 +590,74 @@ public final class CookingTests {
         u.known = Set.of(furnace);
         Check.that(SeaLivingView.entries(u).stream().noneMatch(e -> e.key().equals("item:sl_cooked_wolf_haunch")),
             "a dish with one of its ways known is discovered");
+    }
+
+    /**
+     * 2.4.7: the Ships tab: every ship with its hull's size, every part, the gear (the boarding hook, the crate spear, cannonballs, bullets), the
+     * figureheads and the furniture; what takes any wood takes it in the plan; a flagship's plan lists every material it takes; the tabs never lie
+     * over the close button; and the book given once to everybody.
+     */
+    static void ships() throws Exception {
+        Map<String, Integer> of = new HashMap<>();
+        com.hexhaki.piece.cooking.SeaBook.ships().forEach((id, chapter) -> of.merge(chapter, 1, Integer::sum));
+        Check.that(of.equals(Map.of("ships", 11, "parts", 10, "gear", 4, "figureheads", 54, "furniture", 187)), "the Ships tab's chapters: " + of);
+        for (String id : com.hexhaki.piece.cooking.SeaBook.ships().keySet()) {
+            Check.that(com.hexhaki.piece.cooking.SeaBook.making(id).size() == 1 && com.hexhaki.piece.cooking.SeaBook.name(id) != null, id + " is named and has its recipe");
+            for (String in : com.hexhaki.piece.cooking.SeaBook.making(id).get(0).inputs()) {
+                Check.that(in.startsWith("minecraft:") || com.hexhaki.piece.cooking.SeaBook.groups().containsKey(in) || com.hexhaki.piece.cooking.SeaBook.name(in) != null
+                    || Seafood.of(in) != null, id + " takes " + in + ", which the book can name");
+            }
+        }
+        for (String ship : com.hexhaki.piece.fleet.ShipTypes.IDS) {
+            boolean built = com.hexhaki.piece.fleet.ShipParts.grid(com.hexhaki.piece.fleet.ShipParts.SHIP + ship) != null;
+            Check.that(built == "ships".equals(com.hexhaki.piece.cooking.SeaBook.ships().get("fleet_" + ship)), "every ship that is built is in the book: " + ship);
+        }
+        SeaLivingView.State s = new SeaLivingView.State();
+        s.at("hexhaki:fleet_crate_spear");
+        Check.that(s.tab == SeaLivingView.SHIPS && "item:fleet_crate_spear".equals(s.entry) && SeaLivingView.entries(s).size() == 266, "the crate spear opens in the Ships tab");
+        SeaLivingView.Layout layout = SeaLivingView.Layout.of(480, 270);
+        SeaLivingView.click(layout, s, "chip:0", 0);
+        Check.that(SeaLivingView.entries(s).size() == 11 && SeaLivingView.entries(s).stream().filter(e -> e.sub().equals("Flagship")).count() == 4
+            && SeaLivingView.entries(s).stream().filter(e -> e.sub().equals("Brig")).count() == 4, "three small ships, four brigs, four flagships");
+        for (String[] ask : new String[][] {{"boarding hook", "fleet_boarding_hook"}, {"crate spear", "fleet_crate_spear"}, {"flagship", "fleet_grand_clover"},
+            {"ship kraken", "figurehead_kraken"}}) {
+            s.query = ask[0];
+            Check.that(SeaLivingView.entries(s).stream().anyMatch(e -> e.key().equals("item:" + ask[1])), "the search finds " + ask[1]);
+        }
+        // any wood does, and an item is held once
+        String mast = "ship_mast";
+        com.hexhaki.piece.cooking.SeaPlan.Plan p = com.hexhaki.piece.cooking.SeaPlan.one(mast, Map.of("minecraft:birch_log", 2, "#minecraft:logs", 2, "minecraft:string", 4));
+        Check.that(p.gather().equals(Map.of("#minecraft:logs", 1, "minecraft:iron_ingot", 2)), "a mast with two birch logs and the string: " + p.gather());
+        Check.that("Logs (any wood)".equals(Seafood.title("#minecraft:logs")), "what takes any log says so");
+        Check.that(com.hexhaki.piece.cooking.SeaBook.groupOf(List.of("minecraft:spruce_planks", "minecraft:oak_planks")) != null
+            && com.hexhaki.piece.cooking.SeaBook.groupOf(List.of("minecraft:oak_planks")) == null, "a cell of several planks is any planks, a cell of one is that one");
+        // the whole flagship on one page
+        com.hexhaki.piece.cooking.SeaPlan.Plan all = com.hexhaki.piece.cooking.SeaPlan.one("fleet_grand_clover", Map.of());
+        Check.that(all.gather().get("#minecraft:logs") == 33 && all.gather().get("#minecraft:planks") == 34 && all.gather().get("minecraft:iron_ingot") == 21
+            && all.gather().get("minecraft:gold_block") == 6 && all.gather().size() == 12, "what the Grand Clover takes: " + all.gather());
+        SeaLivingView.State plan = new SeaLivingView.State();
+        plan.at("fleet_grand_clover");
+        plan.planning = true;
+        SeaLivingView.draw(new Lines(), layout, plan, -50, -50, 0.0);
+        for (String item : all.gather().keySet()) {
+            Check.that(plan.keysForPreview().contains("name:" + item), "its plan lists " + item);
+        }
+        for (int[] size : SIZES) {
+            SeaLivingView.Layout l = SeaLivingView.Layout.of(size[0], size[1]);
+            SeaLivingView.State st = new SeaLivingView.State();
+            SeaLivingView.draw(new Lines(), l, st, -50, -50, 0.0);
+            int[] close = st.boxesForPreview().get(st.keysForPreview().indexOf("close"));
+            for (int tab = 0; tab < SeaLivingView.TABS.length; tab++) {
+                int[] box = st.boxesForPreview().get(st.keysForPreview().indexOf("tab:" + tab));
+                Check.that(box[0] >= l.x0() && box[2] <= close[0], SeaLivingView.TABS[tab] + "'s tab leaves the close button free at " + size[0] + "x" + size[1]);
+            }
+        }
+        // one each, at the start of the journey
+        String server = Files.readString(Path.of("src/main/java/com/hexhaki/piece/server/SeaBookServer.java"));
+        String profile = Files.readString(Path.of("src/main/java/com/hexhaki/piece/server/ProfileServer.java"));
+        Check.that(server.contains("if (root.m_128471_(GIVEN)) {\n            return;") && server.indexOf("root.m_128379_(GIVEN, true)") < server.indexOf("WorkshopServer.give(player")
+            && server.contains("if (ProfileServer.of(player).chosen()) {\n                give(player);") && profile.contains("SeaBookServer.give(player);"),
+            "the book is given once: on setting sail, or to those already at sea as they come aboard");
     }
 
     /**

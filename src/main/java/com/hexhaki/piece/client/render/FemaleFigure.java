@@ -12,6 +12,7 @@ package com.hexhaki.piece.client.render;
 
 import com.hexhaki.piece.FemaleBody;
 import com.hexhaki.piece.armor.ClothDrape;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.HashMap;
@@ -190,9 +191,13 @@ public final class FemaleFigure {
 
     /**
      * Where the tip of {@code body}'s bust, {@code size} full, is off its rest this frame (model pixels: up, to her left): it follows her
-     * height, her steps and her turns. Every layer of a frame is given the same.
+     * height, her steps and her turns. Every layer of a frame is given the same. In a menu (the inventory, any portrait) it is at rest: her
+     * picture is turned after the mouse there, which is no turn of hers.
      */
     public static float[] sway(LivingEntity body, float size, float partial) {
+        if (com.hexhaki.piece.client.haki.RyouAura.orthographic(RenderSystem.getProjectionMatrix())) {
+            return STILL;
+        }
         double clock = body.f_19797_ + partial;
         double y = body.f_19791_ + (body.m_20186_() - body.f_19791_) * partial;
         double yaw = Math.toRadians(body.f_20884_ + Math.IEEEremainder(body.f_20883_ - body.f_20884_, 360.0) * partial);
@@ -208,7 +213,7 @@ public final class FemaleFigure {
             SWAYS.put(body.m_19879_(), new double[] {0.0, 0.0, 0.0, 0.0, y, yaw, up, side, clock});
             return STILL;
         }
-        if (clock > state[8] && partial < 1.0F) { // (a menu's picture of her, drawn at a whole tick and turned its own way, only shows it)
+        if (clock > state[8]) {
             double turned = Math.IEEEremainder(yaw - state[5], Math.PI * 2.0);
             FemaleBody.sway(state, Math.abs(y - state[4]) > 1.0 ? 2.0 : (y - state[4]) * FemaleBody.FALL + up - state[6], side - state[7] - FemaleBody.TURN * Math.max(-0.5, Math.min(0.5, turned)),
                 clock - state[8]);

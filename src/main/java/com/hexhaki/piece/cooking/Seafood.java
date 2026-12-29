@@ -263,6 +263,10 @@ public final class Seafood {
      * its small words in lower case as Minecraft writes its own.
      */
     public static String title(String id) {
+        if (id.startsWith("#")) {
+            String group = SeaBook.name(id);
+            return group == null ? id.substring(1) : group;
+        }
         String bare = id.contains(":") ? id.substring(id.indexOf(':') + 1) : id;
         if (!id.startsWith("minecraft:")) {
             Food own = of(bare);

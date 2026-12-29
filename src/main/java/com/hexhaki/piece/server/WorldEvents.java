@@ -949,6 +949,9 @@ public final class WorldEvents {
             if (!player(p) || !"PIRATE".equals(side(p)) || !blocked(p, s.event(), s).isEmpty() || !ashore(level, s, p)) {
                 continue;
             }
+            if (!SeaRules.after(Faction.MARINE, Faction.PIRATE, ProfileServer.of(p).renown()) && !WantedServer.hunted(p)) {
+                continue; // no bounty on them: the Marines have come for others
+            }
             Long last = s.hunted.get(p.m_20148_());
             int after = level.m_6443_(SeaFighter.class, p.m_20191_().m_82400_(48.0), m -> m.m_6084_() && m.faction() == Faction.MARINE
                 && m.hunting(p) && m.m_20280_(p) < 48.0 * 48.0).size();

@@ -29,6 +29,8 @@ import java.util.Set;
  */
 public final class SeaBook {
     static final String TABLE = "/assets/hexhaki/cooking/book.tsv";
+    /** The Ships tab's own table (tools/ship_book.py): what a ship, its parts, its gear, its figurehead and its furniture are made of. */
+    static final String SHIPS = "/assets/hexhaki/cooking/ships.tsv";
     /** The stations, as the table names them. */
     public static final String SHAPED = "crafting_shaped";
     public static final String SHAPELESS = "crafting_shapeless";
@@ -126,6 +128,10 @@ public final class SeaBook {
     public record Source(Animal animal, Drop drop) {
     }
 
+    /** Any of several items one cell takes ("#minecraft:planks"): what the book calls it, and the one of them it is drawn as. */
+    public record Group(String id, String name, String icon) {
+    }
+
     private static List<Recipe> recipes;
     private static List<Animal> animals;
     private static List<Outfit> outfits;
@@ -133,6 +139,8 @@ public final class SeaBook {
     private static Map<String, List<Recipe>> using;
     private static Map<String, List<Source>> dropping;
     private static Map<String, String> names;
+    private static Map<String, String> ships;
+    private static Map<String, Group> groups;
 
     private SeaBook() {
     }
@@ -145,7 +153,9 @@ public final class SeaBook {
         List<Animal> as = new ArrayList<>();
         List<Outfit> os = new ArrayList<>();
         Map<String, String> ns = new LinkedHashMap<>();
-        for (String line : resource(TABLE).split("\n")) {
+        Map<String, String> ss = new LinkedHashMap<>();
+        Map<String, Group> gs = new LinkedHashMap<>();
+        for (String line : (resource(TABLE) + "\n" + resource(SHIPS)).split("\n")) {
             if (line.isBlank()) {
                 continue;
             }
@@ -155,6 +165,11 @@ public final class SeaBook {
                 case "M" -> as.add(animal(p));
                 case "O" -> os.add(new Outfit(p[1], p[2], p[3], p[4], p[5], p[6], p[7], "1".equals(p[8])));
                 case "N" -> ns.put(p[1], p[2]);
+                case "S" -> ss.put(p[1], p[2]);
+                case "G" -> {
+                    gs.put(p[1], new Group(p[1], p[2], p[3]));
+                    ns.put(p[1], p[2]);
+                }
                 default -> throw new IllegalArgumentException("HexPiece: a book row of no kind: " + line);
             }
         }
@@ -169,6 +184,8 @@ public final class SeaBook {
         outfits = Collections.unmodifiableList(os);
         dropping = drop;
         names = ns;
+        ships = Collections.unmodifiableMap(ss);
+        groups = Collections.unmodifiableMap(gs);
         index();
     }
 
@@ -433,7 +450,37 @@ public final class SeaBook {
         return null;
     }
 
-    /** The name the pack gives an item outside the cookbook's table (a Grand Fleet piece), or null. */
+    /** The Ships tab's items (ours bare) and the chapter each is in: ships, parts, gear, figureheads, furniture; in the tab's order. */
+    public static Map<String, String> ships() {
+        load();
+        return ships;
+    }
+
+    /** What the recipes take any of ("#minecraft:planks": its name and its picture), by id. */
+    public static Map<String, Group> groups() {
+        load();
+        return groups;
+    }
+
+    /** The group {@code accepts} (every item a loaded recipe's cell takes) stands for, or null when it is only the items it lists. */
+    public static Group groupOf(List<String> accepts) {
+        load();
+        if (accepts.size() > 1) {
+            for (Group g : groups.values()) {
+                if (accepts.contains(g.icon())) {
+                    return g;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Whether the recipe book learns {@code r} from what is picked up (the figureheads', the furniture's and the gear's are open to all). */
+    public static boolean learnt(Recipe r) {
+        return r.id().startsWith("sea_living/") || r.id().startsWith("ships/");
+    }
+
+    /** The name the pack gives an item outside the cookbook's table (a Grand Fleet piece, anything of the Ships tab, a group), or null. */
     public static String name(String item) {
         load();
         return names.get(key(item));
