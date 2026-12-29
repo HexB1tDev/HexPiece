@@ -141,7 +141,7 @@ def loop(src, start, length, cross, out, gain_db=0.0):
 
 
 def build(sounds, clips, loops, out_dir, title, only=None, level=None):
-    """Fetches every recording, writes every clip and loop (or {only} those named) into {out_dir} with its SOURCES.txt."""
+    """Fetches every recording, writes every clip and loop (or {only} those named) into {out_dir} with its sources.txt."""
     os.makedirs(out_dir, exist_ok=True)
     got = {}
     for key, (user, sid) in sounds.items():
@@ -177,5 +177,5 @@ def build(sounds, clips, loops, out_dir, title, only=None, level=None):
         lines.append(f"{name}.ogg: \"{rec_title}\" by {user}, {page(user, sid)} (CC0 1.0), {what}")
         if scratch == target:
             print(f"wrote {name}.ogg ({seconds:.2f} s)")
-    with open(os.path.join(out_dir, "SOURCES.txt"), "w", encoding="utf-8") as handle:
+    with open(os.path.join(out_dir, "sources.txt"), "w", encoding="utf-8") as handle:
         handle.write("\n".join(lines) + "\n")

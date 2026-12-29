@@ -15,7 +15,6 @@ import com.hexhaki.fruit.FruitMove;
 import com.hexhaki.fruit.client.ClientKit;
 import com.hexhaki.piece.client.sword.BladeCoatClient;
 import com.hexhaki.piece.client.sword.SwordLayer;
-import com.hexhaki.piece.pika.LightArt;
 import com.hexhaki.piece.server.SupaKit;
 import com.hexhaki.piece.supa.SupaSteel;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -228,41 +227,59 @@ final class SupaClient implements ClientKit {
         SupaSteel.drill(OUT, FRAME, SupaFx.time(partial) * SupaSteel.DRILL_SPIN * (right ? 1.0 : -1.0), drill, slim);
     }
 
+    /** The game's hand stays: the steel is drawn on whichever arm is drawn ({@link #own}). */
     @Override
     public boolean firstPerson(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player, float partial) {
-        SupaFx.Body body = SupaFx.body(player.m_19879_());
-        if (body == null || !body.arms()) {
-            return false;
-        }
-        pose.m_85836_();
-        // the game's own first-person right arm (LightArt.FIRST_PERSON_GRIP up to the arm's pivot): the blades on it as in third person
-        for (int i = 0; i < 8; i++) {
-            step(pose, LightArt.FIRST_PERSON_GRIP[i]);
-        }
-        OUT.buffer = buffers.m_6299_(RenderType.m_110458_(WHITE));
-        OUT.light = light;
-        double look = Math.toRadians(player.m_146909_());
-        OUT.up[0] = 0.0F;
-        OUT.up[1] = (float) Math.cos(look);
-        OUT.up[2] = (float) Math.sin(look);
-        FRAME.view[4] = 1.0;
-        FRAME.coat = BladeCoatClient.progress(player);
-        FRAME.heat = body.heat(partial);
-        frame(pose, false);
-        arm(body, partial, true, "slim".equals(player.m_108564_()));
-        FRAME.heat = 0.0;
-        OUT.end(buffers);
-        pose.m_85849_();
         return false;
     }
 
-    /** One of LightArt's grip steps (0 translate, 1 turn about x, 2 about y, 3 about z). */
-    static void step(PoseStack pose, double[] s) {
-        switch ((int) s[0]) {
-            case 0 -> pose.m_85837_(s[1], s[2], s[3]);
-            case 1 -> pose.m_252781_(Axis.f_252529_.m_252977_((float) s[1]));
-            case 2 -> pose.m_252781_(Axis.f_252436_.m_252977_((float) s[1]));
-            default -> pose.m_252781_(Axis.f_252403_.m_252977_((float) s[1]));
+    /**
+     * The steel on one's own arm in the first person, at the very pose the arm itself is drawn in (Forge's arm event: client/ArmsPass's arms, or
+     * the game's own hand, its swing and its rise with it): the part's pivot and its sway, then the forearm's blades, and Spider's skin.
+     */
+    static void own(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player, boolean right, float partial) {
+        SupaFx.Body body = SupaFx.body(player.m_19879_());
+        if (body == null || !body.any()) {
+            return;
+        }
+        boolean slim = "slim".equals(player.m_108564_());
+        double steel = body.steel(partial);
+        if (!body.arms() && steel <= 0.0) {
+            return;
+        }
+        pose.m_85836_();
+        try {
+            pose.m_85837_((right ? -5.0 : 5.0) * PX, (slim ? 2.5 : 2.0) * PX, 0.0);
+            pose.m_252781_(Axis.f_252403_.m_252961_(right ? 0.1F : -0.1F));
+            OUT.buffer = buffers.m_6299_(RenderType.m_110458_(WHITE));
+            OUT.light = light;
+            double look = Math.toRadians(player.m_146909_());
+            OUT.up[0] = 0.0F;
+            OUT.up[1] = (float) Math.cos(look);
+            OUT.up[2] = (float) Math.sin(look);
+            FRAME.view[4] = 1.0;
+            FRAME.coat = BladeCoatClient.progress(player);
+            frame(pose, !right);
+            if (steel > 0.0) {
+                FRAME.heat = body.stored * 0.16;
+                for (int half = 0; half < 2; half++) {
+                    int part = (right ? 3 : 5) + half;
+                    double[] box = SupaSteel.BOXES[part];
+                    if (slim) {
+                        box = box.clone();
+                        box[0] += 1.0;
+                    }
+                    SupaSteel.skin(OUT, FRAME, box, SupaSteel.climbed(part, steel), 0.0);
+                }
+            }
+            if (body.arms()) {
+                FRAME.heat = body.heat(partial);
+                arm(body, partial, right, slim);
+            }
+        } finally {
+            FRAME.heat = 0.0;
+            OUT.end(buffers);
+            pose.m_85849_();
         }
     }
 }

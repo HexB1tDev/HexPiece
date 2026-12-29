@@ -9,7 +9,7 @@
 """6.1.9: the wildlife's data (wild/WildKind holds the same species; WildTests checks they agree):
 
 - their sound events in sounds.json (piece.wild.<id>.<use>, HexPiece's own clips in sounds/piece/wild/<id>_<use>[_<n>].ogg) and the
-  folder's SOURCES.txt, their names, spawn eggs' names and subtitles in lang/en_us.json;
+  folder's sources.txt, their names, spawn eggs' names and subtitles in lang/en_us.json;
 - each spawn egg's item model (the game's egg template, tinted by Forge);
 - where they spawn, by TAGS, so every biome a mod tags so (Biomes O' Plenty, TerraBlender's) has them too: the sea's by one Forge biome
   modifier per species and biome tag (data/hexhaki/forge/biome_modifier/wild_<id>_<n>.json), at low weights in small groups; the
@@ -228,7 +228,7 @@ def main():
     unused = sorted(set(on_disk) - set(used))
     if unused:
         raise SystemExit(f"clips no event plays: {unused}")
-    with open(os.path.join(WILD, "SOURCES.txt"), "w", encoding="utf-8") as h:
+    with open(os.path.join(WILD, "sources.txt"), "w", encoding="utf-8") as h:
         h.write("HexPiece's own sound effects, created for HexPiece by HexB1tDev (tools/wild_data.py writes their events).\n")
         for c in on_disk:
             h.write(f"{c}.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev\n")

@@ -83,6 +83,11 @@ public final class BountyTests {
         Check.that(AlertView.Kind.valueOf("BOUNTY") != null && AlertView.Kind.valueOf("QUEST") != null, "both have their banner");
         String net = Files.readString(Path.of("src/main/java/com/hexhaki/piece/network/PieceNetwork.java"));
         Check.that(net.contains("registerMessage(128, S2CBoard.class"), "the board's message");
+        // an answer that comes after the board was put away opens nothing: only a touch does
+        String quests = Files.readString(Path.of("src/main/java/com/hexhaki/piece/server/Quests.java"));
+        String boards = Files.readString(Path.of("src/main/java/com/hexhaki/piece/server/QuestBoards.java"));
+        Check.that(Files.readString(Path.of("src/main/java/com/hexhaki/piece/client/BoardScreen.java")).contains("} else if (m.opens()) {")
+            && !quests.contains("town, true)") && boards.contains("show(p, board.island, true)") && boards.indexOf(", true)") == boards.lastIndexOf(", true)"), "a board opens by a touch alone");
         // what a board tells is no more than its message holds, whatever a reader's level and side
         List<Board.Paper> papers = BoardView.sample().papers();
         Check.that(papers.size() <= 64 && papers.stream().allMatch(p -> p.quest() != null), "every paper is a quest");

@@ -11,7 +11,7 @@
 lettering (ui/ClashCutInView) from a display font into one atlas and its metrics.
 
 The font: Bangers (Google Fonts, SIL Open Font License 1.1; https://github.com/google/fonts/tree/main/ofl/bangers), a bold comic face
-for an anime cut-in. Its licence goes with the atlas (textures/gui/clash_font_OFL.txt).
+for an anime cut-in. Its licence goes with the atlas (textures/gui/clash_font_ofl.txt).
 
 Every glyph is drawn twice, white on clear: once with a thick stroke (the dark rim, tinted when drawn) in the atlas's top half and once
 plain (the fill, tinted the ink) at the same place in its bottom half, so the two line up exactly.
@@ -28,7 +28,7 @@ from notice import JAVA_HEADER  # noqa: E402  (HexPiece's authorship and disclai
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PNG = os.path.join(ROOT, "src/main/resources/assets/hexhaki/textures/gui/clash_font.png")
-LICENCE = os.path.join(ROOT, "src/main/resources/assets/hexhaki/textures/gui/clash_font_OFL.txt")
+LICENCE = os.path.join(ROOT, "src/main/resources/assets/hexhaki/textures/gui/clash_font_ofl.txt")
 JAVA = os.path.join(ROOT, "src/main/java/com/hexhaki/piece/ui/ClashFont.java")
 SIZE = 56
 STROKE = 4
@@ -72,7 +72,7 @@ def main():
 
 /**
  * 4.8.1 (the owner, item 27: "I want like the letters to be more detailed. I didn't want a Minecraft font"): the clash cut-in's lettering,
- * Bangers (Google Fonts, SIL Open Font License 1.1: textures/gui/clash_font_OFL.txt) baked by tools/clash_font.py into
+ * Bangers (Google Fonts, SIL Open Font License 1.1: textures/gui/clash_font_ofl.txt) baked by tools/clash_font.py into
  * textures/gui/clash_font.png: each glyph white on clear, outlined in the atlas's top half (the rim) and plain at the same place in its
  * bottom half ({{@link #FILL_V}} lower: the fill). GENERATED: do not edit, run tools/clash_font.py.
  */

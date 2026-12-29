@@ -9,7 +9,7 @@
 # See LICENSE, LEGAL.md and CREDITS.md.
 """4.9.5: the fleet's cannon (fleet/FleetSounds, sound event piece.fleet.cannon), from the web as every explosion's is (the owner: the
 explosions are not Minecraft's). A CC0 recording on Freesound.org (tools/web_sounds.py fetches it, checks its licence, cuts, makes mono,
-normalises, fades, writes Ogg Vorbis) into src/main/resources/assets/hexhaki/sounds/piece/fleet/ with SOURCES.txt.
+normalises, fades, writes Ogg Vorbis) into src/main/resources/assets/hexhaki/sounds/piece/fleet/ with sources.txt.
 
 - cannon_1, cannon_2 (piece.fleet.cannon, one of the two each shot): qubodup's "Cannon Shot", a black-powder gun fired twice in the
   open: each shot's crack and its boom rolling off, its low end lifted (web_sounds.BASS) so it lands like a ship's gun.

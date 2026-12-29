@@ -170,7 +170,8 @@ public final class FukuForms {
         }
     }
 
-    @SubscribeEvent
+    /** No hand while it is a thing: asked before anybody draws one (client/FirstPersonHand). */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void hand(RenderHandEvent event) {
         net.minecraft.client.player.LocalPlayer self = Minecraft.m_91087_().f_91074_;
         if (self != null && changed(self.m_19879_())) {

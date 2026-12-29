@@ -24,7 +24,7 @@ HexPiece includes the openly licensed works below. Their licences are kept insid
 ### Sound effects
 
 - **Freesound.org (CC0 1.0, public domain).** 57 recordings. Each sound file is credited with its author, its link and how
-  it was cut in the `SOURCES.txt` beside it (`assets/hexhaki/sounds/piece/<group>/SOURCES.txt`). With thanks to:
+  it was cut in the `sources.txt` beside it (`assets/hexhaki/sounds/piece/<group>/sources.txt`). With thanks to:
   13FPanska_Marval_Lukas, AdminMP, bruno.auzet, choomaque-crispydinner, danielmcadams, davilca, Euphrosyyn, fennelliott,
   foxgirl, GrayEpic, hello_flowers, ihitokage, InMotionAudio, ironcross32, j_p_higgins, JackMenhorn, jriches1,
   karlis.stigis, Kinoton, kvgarlic, michael_grinnell, mickdow, mlsulli, modusmogulus, Mooe, mywhats, N3pomuk, northern87,
@@ -74,7 +74,7 @@ HexPiece includes the openly licensed works below. Their licences are kept insid
 ### Font
 
 - **Bangers** by The Bangers Project Authors, licensed under the **SIL Open Font License 1.1**. It is used for the clash cut-in
-  lettering (`assets/hexhaki/textures/gui/clash_font_OFL.txt`) and for the banner on this page.
+  lettering (`assets/hexhaki/textures/gui/clash_font_ofl.txt`) and for the banner on this page.
 
 ### Reference data (not in the mod)
 

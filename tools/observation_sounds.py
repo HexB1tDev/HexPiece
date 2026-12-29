@@ -9,7 +9,7 @@
 # See LICENSE, LEGAL.md and CREDITS.md.
 """The owner's Observation rework: the dodge's sound (server/ObservationServer.dodge), from the web as every Haki sound is (the owner: Haki
 sounds are not Minecraft's). A CC0 recording on Freesound.org (tools/web_sounds.py fetches it, checks its licence, cuts, makes mono,
-normalises, fades, writes Ogg Vorbis) into src/main/resources/assets/hexhaki/sounds/piece/haki/ with SOURCES.txt.
+normalises, fades, writes Ogg Vorbis) into src/main/resources/assets/hexhaki/sounds/piece/haki/ with sources.txt.
 
 - dodge (piece.haki.dodge): a quick, light swish of air past the body (a calm dodge: the reference is Ultra Instinct's, never a heavy
   whoosh). Chosen by spectrogram among "quick woosh" (florianreichelt: a steady hiss under all of it), "Whoosh Fast Pass-By" (Qvantor:

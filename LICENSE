@@ -25,5 +25,5 @@ works. They are listed in CREDITS.md, and their licence texts are kept beside th
 
 - Repurposed Structures (TelepathicGrunt): LGPL-3.0. data/hexhaki/licenses/village2/
 - Fisherman's Coast (NightBeam Studio): Apache License 2.0. data/hexhaki/licenses/village2/
-- Bangers font (The Bangers Project Authors): SIL Open Font License 1.1. assets/hexhaki/textures/gui/clash_font_OFL.txt
-- Sound effects from Freesound.org and OpenGameArt.org: CC0 1.0. assets/hexhaki/sounds/piece/*/SOURCES.txt
+- Bangers font (The Bangers Project Authors): SIL Open Font License 1.1. assets/hexhaki/textures/gui/clash_font_ofl.txt
+- Sound effects from Freesound.org and OpenGameArt.org: CC0 1.0. assets/hexhaki/sounds/piece/*/sources.txt

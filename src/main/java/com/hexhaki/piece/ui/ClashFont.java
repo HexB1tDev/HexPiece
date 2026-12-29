@@ -12,7 +12,7 @@ package com.hexhaki.piece.ui;
 
 /**
  * 4.8.1 (the owner, item 27: "I want like the letters to be more detailed. I didn't want a Minecraft font"): the clash cut-in's lettering,
- * Bangers (Google Fonts, SIL Open Font License 1.1: textures/gui/clash_font_OFL.txt) baked by tools/clash_font.py into
+ * Bangers (Google Fonts, SIL Open Font License 1.1: textures/gui/clash_font_ofl.txt) baked by tools/clash_font.py into
  * textures/gui/clash_font.png: each glyph white on clear, outlined in the atlas's top half (the rim) and plain at the same place in its
  * bottom half ({@link #FILL_V} lower: the fill). GENERATED: do not edit, run tools/clash_font.py.
  */

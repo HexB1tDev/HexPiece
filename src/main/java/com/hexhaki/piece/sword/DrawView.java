@@ -593,7 +593,7 @@ public final class DrawView {
     }
 
     /** {@code f} sinking as the sword is taken up, and breathing. */
-    static Frame lifted(Frame f, float equip, float age) {
+    public static Frame lifted(Frame f, float equip, float age) {
         if (f == null) {
             return null;
         }
@@ -679,7 +679,7 @@ public final class DrawView {
         return between(between(a, b, u), between(b, c, u), u);
     }
 
-    static Frame between(Frame a, Frame b, double u) {
+    public static Frame between(Frame a, Frame b, double u) {
         double[] p = {a.p()[0] + (b.p()[0] - a.p()[0]) * u, a.p()[1] + (b.p()[1] - a.p()[1]) * u, a.p()[2] + (b.p()[2] - a.p()[2]) * u};
         return new Frame(p, slerp(a.q(), b.q(), u));
     }
@@ -720,7 +720,7 @@ public final class DrawView {
         return new Frame(HolsterView.add(a.p(), rotate(a.q(), b.p())), mul(a.q(), b.q()));
     }
 
-    static double[] quat(double[][] m) {
+    public static double[] quat(double[][] m) {
         double tr = m[0][0] + m[1][1] + m[2][2];
         double x;
         double y;
@@ -783,7 +783,7 @@ public final class DrawView {
         return new double[] {-q[0], -q[1], -q[2], q[3]};
     }
 
-    static double[] rotate(double[] q, double[] v) {
+    public static double[] rotate(double[] q, double[] v) {
         double[] p = {v[0], v[1], v[2], 0};
         double[] r = mul(mul(q, p), conj(q));
         return new double[] {r[0], r[1], r[2]};

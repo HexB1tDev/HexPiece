@@ -292,7 +292,7 @@ public final class QuestBook {
                 List.of(Objective.reach(Deed.MASTERY, "attr:CONQUEROR", 75, "Conqueror points")), Reward.of(60000, 1200)},
             {"Lord of the Seas", "Beat five sea beasts.",
                 List.of(Objective.of(Deed.KILL, "beast:", 5, "Sea beasts beaten")), Reward.of(80000, 1600)},
-            {"Trial: A Clash of Wills", "Charge a Conqueror's release before a warlord, meet his and win the clash. The Haki that coats is the winner's.",
+            {"Trial: A Clash of Wills", "Charge a Conqueror's release before a warlord, meet theirs and win the clash. The Haki that coats is the winner's.",
                 List.of(Objective.of(Deed.CLASH, "warlord:", 1, "Clashes won against warlords")), Reward.of(120000, 1600).titled("Supreme King")}});
         chain(KINGBREAKER, 200, Category.COMBAT, "pq_" + RYOU + "_3", new Object[][] {
             {"Iron Knuckles", "Put 60 points into Armament (your log, P: Haki).",

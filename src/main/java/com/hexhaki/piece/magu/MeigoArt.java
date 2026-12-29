@@ -18,9 +18,9 @@ import com.hexhaki.piece.blackleg.LegFire;
 /**
  * Meigo, the Magma fruit's fist through somebody, from one clock both sides keep: the arm turns to magma from the shoulder down
  * ({@link #WIND}), is driven through them, holds them on it while the magma runs down it into the fist ({@link #HOLD}), and the fist bursts
- * out of their back; what is left of the arm sets black and crumbles off ({@link #COOL}). The arm and the fist are slabs of crust over the
- * melt as Dai Funka's fist is (MaguArt.block), the fire on them Black Leg's (LegFire, FireMesh.puff), the smoke solid billows that shrink
- * away. Nothing of it lies on the ground.
+ * out of their back; what is left of the arm sets black and crumbles off ({@link #COOL}). The arm and the fist are lava rock on
+ * the arm itself (magu/LavaArms), the fire Black Leg's (LegFire, FireMesh.puff), the smoke solid billows that shrink away. Nothing of it
+ * lies on the ground.
  */
 public final class MeigoArt {
     /** Ticks from the key to the lunge, from the blow to the burst, from the burst until the arm is an arm again. */
@@ -71,99 +71,10 @@ public final class MeigoArt {
         return 0.36 + (FIST - 0.36) * MaguArt.ease(since / 1.6) + 0.16 * swell * swell + 0.02 * Math.sin(since * 2.6) * swell;
     }
 
-    /** The arm's way: shoulder, elbow, the fist's middle; its two lengths; then a point of it and which way it runs there. */
-    private static final double[] LIMB = new double[9];
-    private static final double[] BONE = new double[2];
-    private static final double[] ON = new double[6];
-
-    /** {@link #ON}: the point {@code at} blocks down the arm from its shoulder, and the way it runs there (unit), bent round the elbow. */
-    private static void on(double at) {
-        int k = at <= BONE[0] && BONE[0] > 1.0E-6 || BONE[1] < 1.0E-6 ? 0 : 1;
-        double length = Math.max(1.0E-6, BONE[k]);
-        double d = at - (k == 0 ? 0.0 : BONE[0]);
-        for (int i = 0; i < 3; i++) {
-            ON[3 + i] = (LIMB[3 * k + 3 + i] - LIMB[3 * k + i]) / length;
-            ON[i] = LIMB[3 * k + i] + ON[3 + i] * d;
-        }
-    }
-
-    /**
-     * The arm of magma from the shoulder ({@code sx}, {@code sy}, {@code sz}) round the elbow ({@code ex}, {@code ey}, {@code ez}) to the middle
-     * of its fist ({@code tx}, {@code ty}, {@code tz}): {@code grown} how much of it has turned (0 to 1, from the shoulder down), {@code scale}
-     * its thickness (1 on a body), {@code size} its fist's, {@code hot} its heat, {@code lit} how much burns on it. Slabs of crust run down it
-     * into the fist, swelling as they go.
-     */
-    public static void arm(FireMesh.Sink sink, double sx, double sy, double sz, double ex, double ey, double ez, double tx, double ty, double tz, double grown, double scale, double size,
-                           double hot, double lit, double time, int seed) {
-        double[] ends = {sx, sy, sz, ex, ey, ez, tx, ty, tz};
-        System.arraycopy(ends, 0, LIMB, 0, 9);
-        BONE[0] = Math.sqrt((ex - sx) * (ex - sx) + (ey - sy) * (ey - sy) + (ez - sz) * (ez - sz));
-        BONE[1] = Math.sqrt((tx - ex) * (tx - ex) + (ty - ey) * (ty - ey) + (tz - ez) * (tz - ez));
-        double length = BONE[0] + BONE[1];
-        if (grown < 0.02 || length < 0.02) {
-            return;
-        }
-        FireMesh.shell(sink, tx, ty, tz, size * (1.7 + 0.1 * Math.sin(time * 1.4)), MaguArt.GLOW, 0.3 * lit * grown, 0.0);
-        double step = 0.3 * scale;
-        double end = length - size * 0.55;
-        double run = time * 0.16;
-        int first = (int) Math.floor(run);
-        int most = (int) Math.min(16, Math.ceil(length / step) + 1);
-        for (int i = 0; i < most; i++) {
-            double at = (i - 0.5 + run - first) * step;
-            if (at > end || at > length * grown * 1.05) {
-                break;
-            }
-            int s = seed + (i - first) * 37;
-            double part = Math.max(0.0, at / length);
-            // knots of melt pressed down the arm into the fist
-            double knot = Math.pow(0.5 + 0.5 * Math.sin(TURN * (at / scale * 0.55 - time * 0.11)), 4.0);
-            double r = scale * (0.185 + 0.09 * part + 0.045 * knot * lit) * Math.min(1.0, 0.4 + at / (0.3 * scale)) * (0.55 + 0.45 * grown);
-            double aside = (MaguArt.rand(s, 1) - 0.5) * 0.22;
-            double over = (MaguArt.rand(s, 2) - 0.5) * 0.22;
-            on(at);
-            MaguArt.frame(ON[0], ON[1], ON[2], ON[3], ON[4], ON[5], r);
-            MaguArt.block(sink, 0.0, over, aside, step * 0.62 / r, 0.94 + 0.16 * MaguArt.rand(s, 3), 0.98 + 0.16 * MaguArt.rand(s, 4), 0.2, hot + 0.14 * knot * lit, 0.86, s);
-        }
-        if (grown > 0.6) {
-            double fist = size * (grown - 0.6) / 0.4;
-            on(length);
-            MaguArt.hand(sink, tx, ty, tz, ON[3], ON[4], ON[5], fist, hot + 0.04 * Math.sin(time * 1.1), seed);
-        }
-        if (lit < 0.03) {
-            return;
-        }
-        // Black Leg's fire along the top of it, the last of it on the fist
-        for (int k = 0; k < 5; k++) {
-            on(Math.min(length, (0.3 + 0.7 * k / 4.0) * length * grown));
-            PTS[k * 3] = ON[0];
-            PTS[k * 3 + 1] = ON[1] + (k == 4 ? size * 0.4 : scale * 0.16);
-            PTS[k * 3 + 2] = ON[2];
-        }
-        LegFire.flames(sink, PTS, 5, scale * 0.15 + size * 0.05, lit * grown, time, FireMesh.BAND, 0.8, 0xFFC25A, seed + 9);
-        // drops off its underside
-        for (int k = 0; k < 4; k++) {
-            double turn = time / 9.0 + k * 0.27;
-            int s = seed + 5 * k + 11 * (int) turn;
-            double t = turn - Math.floor(turn);
-            double r = scale * (0.05 + 0.035 * MaguArt.rand(s, 2)) * (1.0 - 0.5 * t) * Math.min(1.0, t * 6.0) * lit;
-            on(length * grown * (0.25 + 0.75 * MaguArt.rand(s, 1)));
-            MaguArt.lump(sink, ON[0], ON[1] - scale * 0.2 - 1.5 * scale * t * t, ON[2], r, 0.0, -1.0, 0.0, 0.9 * t, 0.85 - 0.35 * t, 1.0, time, s);
-        }
-        // black smoke boiling off its back
-        for (int k = 0; k < 4; k++) {
-            double turn = time / 15.0 + k * 0.25;
-            int s = seed + 7 * k + 13 * (int) turn;
-            double t = turn - Math.floor(turn);
-            double r = scale * (0.13 + 0.27 * t) * MaguArt.smooth(t * 5.0);
-            on(length * grown * (0.1 + 0.8 * MaguArt.rand(s, 1)));
-            smoke(sink, ON[0] - ON[3] * scale * 0.5 * t, ON[1] + scale * (0.28 + 1.1 * t), ON[2] - ON[5] * scale * 0.5 * t, r, t * 2.0, 0.85 * lit, time, s);
-        }
-    }
-
     /** A billow of smoke, {@code t} of its life gone (0 to 1): the fire goes out of it first, then it tears apart. */
-    private static void smoke(FireMesh.Sink sink, double x, double y, double z, double r, double t, double alpha, double time, int seed) {
-        Clouds.cloud(t < 0.16 ? LIT : SOOT, sink, x, y, z, r, 0.95, t < 0.16 ? 5.6 - 12.0 * t : 3.6, MaguArt.smooth((t - 0.38) / 0.62), alpha, time * 0.8, seed);
+    static void smoke(FireMesh.Sink sink, double x, double y, double z, double r, double t, double alpha, double time, int seed) {
+        double gone = MaguArt.smooth((t - 0.42) / 0.58);
+        Clouds.cloud(t < 0.16 ? LIT : SOOT, sink, x, y, z, r * (1.0 - 0.92 * gone), 0.95, t < 0.16 ? 5.6 - 12.0 * t : 3.6, 0.25 * gone, alpha, time * 0.8, seed);
     }
 
     /** The {@code k}th of {@code n} ways out of a cone round ({@code ux}, {@code uy}, {@code uz}), {@code wide} (0 a line, 1 a half ball), into {@code way}. */
@@ -204,9 +115,7 @@ public final class MeigoArt {
             if (r < 0.02) {
                 continue;
             }
-            double sink1 = 0.12 - 0.056 * age;
-            MaguArt.lump(sink, x + WAY[0] * far, py, z + WAY[2] * far, r, WAY[0], WAY[1] + sink1, WAY[2], 0.9 * Math.max(0.0, 1.0 - age / 12.0),
-                0.92 - 0.6 * MaguArt.clamp(age / own), 1.0, age, seed + k);
+            LavaRock.chunk(sink, x + WAY[0] * far, py, z + WAY[2] * far, r, age * (0.25 + 0.3 * MaguArt.rand(seed, 390 + k)), 0.96 - 0.62 * MaguArt.clamp(age / own), 0.5 + 0.45 * MaguArt.clamp(age / 6.0), 1.0, age, seed + k);
         }
     }
 
@@ -296,7 +205,7 @@ public final class MeigoArt {
             double far = radius * (0.2 + 1.15 * out) * MaguArt.ease(t * 1.5);
             double r = radius * (0.12 + 0.13 * MaguArt.rand(seed, 540 + k)) * (1.15 - 0.4 * out) * (0.45 + 0.55 * MaguArt.ease(t * 3.0)) * (1.0 - MaguArt.smooth((t - 0.45) / 0.55));
             double py = Math.max(floor + r * 0.4, y + WAY[1] * far + radius * 0.22 * t * t);
-            FireMesh.puff(sink, x + WAY[0] * far, py, z + WAY[2] * far, r, WAY[0], WAY[1] + 0.4 * t, WAY[2], 0.9 * (1.0 - t), 0.85, 0.96 - 0.4 * out - 0.55 * t, 0.4, true, 1.0, age, seed + 20 + k);
+            MaguArt.fire(sink, x + WAY[0] * far, py, z + WAY[2] * far, r, WAY[0], WAY[1] + 0.4 * t, WAY[2], 0.9 * (1.0 - t), 0.85, 0.96 - 0.4 * out - 0.55 * t, 0.4, true, 1.0, age, seed + 20 + k);
         }
         chunks(sink, x, y, z, ux, uy, uz, 26, 0.85, 0.2 * radius, 0.11 * radius, age, 26.0, floor, seed + 90);
         MaguArt.embers(sink, x + ux * radius * 0.4, y, z + uz * radius * 0.4, radius * 1.1, radius * 0.9, 22, age, BLAST_LIFE * 0.8, seed + 7);

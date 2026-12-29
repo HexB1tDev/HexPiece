@@ -248,7 +248,7 @@ public final class Quests {
             paper = p.id().equals(id) ? p : paper;
         }
         if (paper == null || paper.state() != Board.State.FREE) {
-            QuestBoards.show(player, town); // it was changed for another meanwhile
+            QuestBoards.show(player, town, false); // it was changed for another meanwhile
             return;
         }
         CompoundTag t = tag(player);
@@ -260,7 +260,7 @@ public final class Quests {
         begin(t, taken, paper.quest(), true);
         com.hexhaki.piece.PieceSounds.play(player, com.hexhaki.piece.progress.ProgressRules.SOUND, 0.5F, 1.5F);
         sync(player);
-        QuestBoards.show(player, town);
+        QuestBoards.show(player, town, false);
     }
 
     /** {@code q} is taken: counted from nothing, and pinned while there is room on the screen. */
@@ -550,7 +550,7 @@ public final class Quests {
         if (id.equals("board")) {
             Long town = QuestBoards.at(player);
             if (town != null) {
-                QuestBoards.show(player, town);
+                QuestBoards.show(player, town, false);
             }
             return;
         }

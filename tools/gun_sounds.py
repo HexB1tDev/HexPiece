@@ -14,7 +14,7 @@ pressed home (a ramrod in the barrel), the pistol spun round the finger (a gun s
 impacts the mod has (gun/GunSounds).
 
 tools/web_sounds.py fetches each recording's high-quality preview (checking on its page that it is CC0), cuts the part used, makes it
-mono, peak-normalises it, fades it and writes it as Ogg Vorbis into src/main/resources/assets/hexhaki/sounds/piece/gun/ with SOURCES.txt
+mono, peak-normalises it, fades it and writes it as Ogg Vorbis into src/main/resources/assets/hexhaki/sounds/piece/gun/ with sources.txt
 naming every clip's origin. Each is measured as cut with tools/tonal_lines.py (no pitched line: the owner will not have melodic sounds).
 The build never downloads.
 

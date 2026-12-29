@@ -964,7 +964,7 @@ public final class LightningTests {
             {"last_stand_lightning", "thunder"},
         };
         java.io.File web = new java.io.File("src/main/resources/assets/hexhaki/sounds/piece/lightning/web");
-        String credits = read(new java.io.File(web, "SOURCES.txt").getPath());
+        String credits = read(new java.io.File(web, "sources.txt").getPath());
         for (String[] event : events) {
             String entry = entry(sounds, "\"" + event[0] + "\"");
             int count = entry.split("\"name\"", -1).length - 1;

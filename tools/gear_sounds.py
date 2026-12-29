@@ -17,7 +17,7 @@ each checked as cut with tools/tonal_lines.py: within 4 dB of plain noise, narro
 
 tools/web_sounds.py fetches each recording's high-quality preview (checking on its page that it is CC0), cuts the part used, makes it
 mono, peak-normalises it, fades it and writes it as Ogg Vorbis into src/main/resources/assets/hexhaki/sounds/piece/gear/ with
-SOURCES.txt naming every clip's origin. The build never downloads. A beat rings about a second and a half: never past the
+sources.txt naming every clip's origin. The build never downloads. A beat rings about a second and a half: never past the
 transformation.
 
 Usage: python3 tools/gear_sounds.py [--only name,name]   (needs ffmpeg and access to freesound.org and cdn.freesound.org)

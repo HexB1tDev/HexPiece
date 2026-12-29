@@ -11,7 +11,7 @@
 every devil fruit's sound event plays one of Minecraft's own sound events (sounds.json: {"name": "minecraft:...", "type": "event"},
 with a pitch and a volume of its own), never a recording of ours: the Uo (the dragon), Pika, Gura, Magu, Hie, Nika (gear and the original's gear5 events), Noro, Supa, Horo, Ito, Mochi and Mera fruits. Kept as they
 are: the explosions (KEEP) and everything not a fruit's (Haki, the Conqueror, the swords, the guns, Iron Fist, the clashes). The
-recordings no event plays any more are deleted (their credits stay in each folder's SOURCES.txt).
+recordings no event plays any more are deleted (their credits stay in each folder's sources.txt).
 
 Usage: python3 tools/vanilla_sounds.py [love]   (love: only LOVE's events; some fruits have recordings again since, so the whole table is
 not to be run over sounds.json without looking at what it changes)

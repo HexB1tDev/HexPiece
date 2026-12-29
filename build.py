@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "2.4.2"
+VERSION = "2.4.3"
 # What a release of this version is called after its number (its GitHub releases' titles; "" for none): "HexPiece 1.0.0 Experimental".
 # A release with a name of its own ("HexPiece Chapter 1") bears that alone: its notes' heading says so (.github/release-notes-<version>.md).
 STAGE = "Experimental"
@@ -277,7 +277,7 @@ NEW_PREFIXES = (
     "assets/hexhaki/textures/gui/finds",
     # 4.8.1 (the owner, item 27): the clash cut-in's lettering (tools/clash_font.py: Bangers, SIL OFL 1.1, its licence beside it)
     "assets/hexhaki/textures/gui/clash_font.png",
-    "assets/hexhaki/textures/gui/clash_font_OFL.txt",
+    "assets/hexhaki/textures/gui/clash_font_ofl.txt",
     "assets/hexhaki/models/item/uo_uo_no_mi.json",
     "assets/hexhaki/textures/item/uo_uo_no_mi.png",
     # 3.1.9: the Hie Hie no Mi's item (PiecePatch.uoFruit adds it to the original's fruits); 6.7.5: its icon HexB1tDev's own 64 x 64

@@ -872,7 +872,7 @@ def make(fruit):
             a, _ = levelled(a, level, tmp)
             ogg(a, os.path.join(into, name + ".ogg"), tmp)
             print(f"{fruit}/{name:14} {len(a) / RATE:5.2f} s {loudest(a, tmp):6.1f} LUFS, peak {20.0 * np.log10(np.abs(a).max()):5.1f} dB")
-    with open(os.path.join(into, "SOURCES.txt"), "w", encoding="utf-8") as h:
+    with open(os.path.join(into, "sources.txt"), "w", encoding="utf-8") as h:
         h.write(f"The takes are kept in input/sounds/{fruit}; tools/fruit_sounds.py cuts, mixes and levels them.\n")
         for name in clips:
             h.write(f"{name}.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev\n")

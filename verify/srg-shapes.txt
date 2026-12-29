@@ -634,6 +634,7 @@ m_252880_ (FFF)V
 m_252922_ ()Lorg/joml/Matrix4f;
 m_252939_ (Lorg/joml/Matrix3f;FFF)Lein;
 m_252943_ ()Lorg/joml/Matrix3f;
+m_252961_ (F)Lorg/joml/Quaternionf;
 m_252977_ (F)Lorg/joml/Quaternionf;
 m_252986_ (Lorg/joml/Matrix4f;FFF)Lein;
 m_253028_ ()Lorg/joml/Vector3f;

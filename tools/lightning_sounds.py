@@ -11,7 +11,7 @@
 web) and be lowered in volume (ONLY the lightning sounds), Full COnqueror on releasing should not play all the lightning sounds at
 once, just one"). Every clip is a CC0 recording on Freesound.org (tools/web_sounds.py: the licence checked, cut, made mono, its low
 end lifted (web_sounds.BASS: +7 dB at 120 Hz, nothing under 45 Hz), normalised, faded, Ogg Vorbis) into
-src/main/resources/assets/hexhaki/sounds/piece/lightning/web/ with SOURCES.txt. Nothing is mixed or layered.
+src/main/resources/assets/hexhaki/sounds/piece/lightning/web/ with sources.txt. Nothing is mixed or layered.
 
 - strike1..3: the Conqueror's release's lightning (conqueror_release): close, explosive thunder cracks.
 - zap1..3: the Haki lightning's short crack (the original's armament_ambient_zap, which every Haki bolt, crackle and coated hit plays):

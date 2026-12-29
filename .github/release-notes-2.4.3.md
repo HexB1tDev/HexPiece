@@ -1,20 +1,40 @@
-# HexPiece 2.4.3
+# HexPiece Chapter 1
 
-Pirates and Marines now have idle gestures that match their rank. Nothing here has been tested in game yet; the build's checks pass.
+Version 2.4.3 Experimental. The first chapter, complete: work, rivals and vaults for a sea that several captains share, great foes weighed anew, the Magma fruit rebuilt from its rock up, and the Blade-Blade Fruit seen through one's own eyes as it should be.
 
-## Gestures by rank
-When there is no fight, an NPC now picks from its rank's own gestures as well as its side's:
-- **Captains swagger.** A captain brushes the dust off its coat with the back of its hand and flicks it away, chin up. Or it
-  stands chest out and chin up, feet planted wide, rocking on its heels, slowly looking its crew over from one side to the other.
-  Captains laugh more, and Marine captains salute less, since they're the ones being saluted.
-- **Officers give orders.** An officer throws an arm out to point the crew one way, jabs, sweeps the point the other way, then
-  gives a firm nod, its other hand behind its back the whole time.
-- **Recruits fidget.** A recruit shifts its weight from foot to foot, wrings its hands in front of it and glances over each
-  shoulder. Or it hangs its head, scuffs a toe at the deck, kicks something away and sighs. Recruits also yawn and stretch more.
+## The Magu Magu no Mi, rebuilt
+- **Arms of lava rock.** The arms themselves turn: cracked black rock over a glowing melt, laid on the real arm, bending with it at the elbow, with knuckles, folded fingers and a thumb. Dai Funka's fist swells on the arm to the size of a torso, and Meigo's reaches straight through its target. The melt glows in the dark, and the crust takes the light of the world.
+- **Every animation is new.** Fists fly along the aim, off the right hand and the left in turn. Ryusei Kazan punches its fists into the sky with both arms, Bakuretsu Kazan brings both down on the ground, Inugami Guren snaps shut as a pair of jaws.
+- **Every effect is new.** Explosions of chunky fire that fling tumbling lava rock and roll into solid smoke; geysers that climb as pillars of melt and stone; a hound with a rock skull, a snapping jaw, fangs, burning eyes and a mane of fire; Magma Flow as a surge of rolling boulders with nothing left on the ground behind it.
+- **A first person for every move**: both arms, burning, on the very beat of the move. The view stays clear in one's own explosions.
 
-## Fixed
-- **The lookout's hand no longer sinks into its face.** The hand now shades the right brow and turns with the head, and the body
-  takes most of the turn.
+## The Supa Supa no Mi in the first person
+- Both arms are now drawn as they move, with the steel on them, for every move of the fruit: broad cuts from the shoulder, the claws, the drill, the spider's stance, the whirl. No arm bends the wrong way, jumps, or shows its cut end.
 
-## Network
-The same protocol as 2.4.2 (6). The new gestures are new values of the existing gesture field.
+## The quest board
+- **Every town has a quest board on its square.** All work is taken there and nowhere else. Boards stand in the towns of existing worlds too.
+- **Jobs**: five new ones each day of the game, on every board its own, of thirty kinds. **Contracts**: four a week, longer and better paid, of thirty-nine kinds, from relics, vaults and sieges to warlords, world events and the bounty on another player. **Training**: the way to each Haki power and to Kingbreaker.
+- Five jobs and contracts can be carried at a time. Crewmates side by side share what a fight counts.
+- **The Quests tab was made anew**: In hand, Training and Milestones, every quest with its picture, its difficulty, its pay and where to go for it. **Lead me** shows the way to the nearest board.
+
+## A bounty is worth something
+- **Bringing down a player who is not of the crew pays the bounty on them**: Hexes for the name they have made, up to 20,000, and a tenth of their bounty on top of the winner's own. A banner tells the winner. The one who fell keeps every berry.
+- The same head pays the same player again after three hours, and every other head within that time half as much as the one before.
+
+## Twenty minutes in a vault
+- **A vault gives twenty minutes from the opening of its door to the fall of its guardian**, with a clock at the top of the screen.
+- When the time is up, everyone and everything inside is hurled out before the door. The vault deals its trials anew, pays nobody, and its door takes no relic from anyone for three hours.
+
+## Fairer great fights
+- **Pyrrhax and the Kraken**: the armour that swallowed up to half of every blow is gone. Pyrrhax has 4,500 health, the Kraken 3,000, each of its tentacles 600, and the farther seas make them stronger by less.
+- **The vault guardians**: 3,500 health, blows of 28, and stone that turns away 15% of a blow.
+- **The warlords**, health and blow: Sojin 1,100 and 18, Seraphine Voss 3,500 and 42, Halvard 7,500 and 80, Rashomaru 10,000 and 90, Valeria Noctis 12,000 and 75. A siege's commanders and the Dread came down with them.
+- What the great foes give is unchanged: chests, blades, Hexes and experience.
+
+## Also
+- The game's log no longer fills with 37 errors at every start about the names of the mod's own licence files.
+- A quest board that has been put away no longer opens again by itself when the server is slow to answer.
+
+The Guide has a page for each: Growing stronger, A pirate's career, The old world and its vaults, and Devil Fruits.
+
+HexPiece Chapter 1 is needed on the server and on every player's side. Worlds of earlier versions are read as they are.

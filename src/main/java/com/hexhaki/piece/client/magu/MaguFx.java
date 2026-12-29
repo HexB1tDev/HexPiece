@@ -12,8 +12,10 @@ package com.hexhaki.piece.client.magu;
 
 import com.hexhaki.fruit.Fruit;
 import com.hexhaki.fruit.client.ClientKits;
+import com.hexhaki.piece.client.FirstPersonLight;
 import com.hexhaki.piece.client.fx.PieceFx;
 import com.hexhaki.piece.dragon.FireMesh;
+import com.hexhaki.piece.magu.LavaArms;
 import com.hexhaki.piece.magu.MaguArt;
 import com.hexhaki.piece.magu.MaguSounds;
 import com.hexhaki.piece.magu.MeigoArt;
@@ -46,8 +48,8 @@ import org.joml.Matrix4f;
 /**
  * The Magu Magu no Mi's moves as every client sees them (server/MaguMoves sends S2CUoFx kinds 100 to 119; client/dragon/UoFx hands
  * them here): the magma in 3D (magu/MaguArt), its pools lying on the ground as it is, drawn once a frame after the particles through the game's own debugQuads type (alpha
- * blended, depth tested, no culling; never additive, which some devices draw opaque), eye-centred. Here too: the fist swelling (on the
- * posed fist, client/ FirstPersonLight.fist), one's own lunge and the stream of magma flown by the game's own movement, the body hidden
+ * blended, depth tested, no culling; never additive, which some devices draw opaque), eye-centred. Here too: whose arms are lava rock now
+ * and how hot (magu/LavaArms by the clip they play: MaguClient draws it on the arm itself, the fire on it is drawn here), one's own lunge and the stream of magma flown by the game's own movement, the body hidden
  * while it is magma, the bubbling held while magma gathers or the ground boils (client/LoopSound: faded out the moment the move ends), the
  * attack button given back to the game's punch.
  */
@@ -101,45 +103,12 @@ public final class MaguFx {
         }
     }
 
-    /** Meigo's arm (magu/MeigoArt): since when, its seed; once it has struck: when, where, which way. */
-    static final class Arm {
-        final long born = clock;
-        final int seed;
-        long struckAt = -1;
-        Vec3 struck;
-        Vec3 way;
-        double strength;
-
-        Arm(int seed) {
-            this.seed = seed;
-        }
-
-        double age(float partial) {
-            return clock - this.born + partial;
-        }
-
-        /** Ticks since the blow, under 0 before it. */
-        double since(float partial) {
-            return this.struckAt < 0 ? -1.0 : clock - this.struckAt + partial;
-        }
-
-        boolean over() {
-            return this.struckAt < 0 ? clock - this.born > 40 : clock - this.struckAt > MeigoArt.HOLD + MeigoArt.COOL;
-        }
-
-        /** How much of its fire still burns: put out by the burst. */
-        double lit(float partial) {
-            double since = this.since(partial);
-            return since <= MeigoArt.HOLD ? 1.0 : Math.max(0.0, 1.0 - (since - MeigoArt.HOLD) / 4.0);
-        }
-    }
-
     static final int MOST_SPOTS = 64;
     private static final List<Spot> SPOTS = new ArrayList<>();
     private static final List<Hound> HOUNDS = new ArrayList<>();
     static final Map<Integer, Long> SWELLS = new HashMap<>();
-    /** Whose arm is Meigo's magma. */
-    static final Map<Integer, Arm> ARMS = new HashMap<>();
+    /** How far the giant fist had swollen as it was let go (0 to 1). */
+    private static final Map<Integer, Double> HURLED = new HashMap<>();
     static final Map<Integer, Stream> STREAMS = new HashMap<>();
     static final double FAR = 160.0;
 
@@ -155,31 +124,64 @@ public final class MaguFx {
         return self(id) && Minecraft.m_91087_().f_91066_.m_92176_() == net.minecraft.client.CameraType.FIRST_PERSON;
     }
 
-    /** For client/HandPass: whether {@code id} has a swelling fist to draw on the first-person fist. */
-    public static boolean handWanted(int id) {
-        return SWELLS.containsKey(id) || ARMS.containsKey(id);
+    // ------------------------------------------------------------------------------------------------------ the arms of rock
+
+    /** Both arms of whoever was asked for last ({@link #arms}). */
+    static final double[] RIGHT = new double[LavaArms.VALUES];
+    static final double[] LEFT = new double[LavaArms.VALUES];
+    private static final double[] ELBOW = new double[3];
+    private static final double[] HAND = new double[3];
+    /** The largest fist on one's own arms in the first person (model pixels): they are close to the eye. */
+    static final double OWN = 6.6;
+
+    /** What of {@code player}'s arms is lava rock this frame, into {@link #RIGHT} and {@link #LEFT}: false when nothing is. */
+    static boolean arms(Player player, float partial) {
+        int id = player.m_19879_();
+        String clip = FirstPersonLight.playing(player);
+        return clip != null && clip.startsWith("magu_") && com.hexhaki.fruit.client.FruitClient.fruit(id) == Fruit.MAGU
+            && LavaArms.at(clip, FirstPersonLight.into(player, partial), HURLED.getOrDefault(id, 0.0), RIGHT, LEFT);
     }
 
-    /** For client/HandPass: one's own swelling fist of magma, or Meigo's arm, in the hand's pass, on the fist (small: it sits close to the eye). */
+    /** For client/HandPass: whether one's own arms burn in the first person. */
+    public static boolean handWanted(int id) {
+        return entity(id) instanceof Player player && !melted(player) && arms(player, 0.0F);
+    }
+
+    /** For client/HandPass: the fire on one's own arms of rock, in the hand's pass, where client/ArmsPass has them. */
     public static void handPass(FireMesh.Sink sink, int id, float partial) {
-        Arm arm = ARMS.get(id);
-        if (arm != null) {
-            ownArm(sink, arm.age(partial), arm.since(partial), arm.lit(partial), clock + partial, arm.seed);
-        }
-        Long since = SWELLS.get(id);
-        if (since == null) {
+        com.hexhaki.piece.style.OwnArms.Seen seen = com.hexhaki.piece.client.ArmsPass.shown();
+        if (seen == null || !(entity(id) instanceof Player player) || melted(player) || !arms(player, partial)) {
             return;
         }
-        double age = clock - since + partial;
-        double[] v = com.hexhaki.piece.pika.LightArt.firstPersonFingertip(-0.05);
-        MaguArt.swell(sink, v[0], v[1], v[2], 0.0, 0.0, -1.0, 0.16 + 0.06 * Math.min(1.0, age / 40.0), age, id);
+        for (int side = 0; side < 2; side++) {
+            double[] arm = side == 0 ? RIGHT : LEFT;
+            double lit = LavaArms.lit(arm);
+            if (lit > 0.03) {
+                LavaArms.own(side == 0 ? seen.right() : seen.left(), arm, OWN, ELBOW, HAND);
+                LavaArms.burn(sink, ELBOW[0], ELBOW[1], ELBOW[2], HAND[0], HAND[1], HAND[2], Math.min(OWN, arm[LavaArms.SIZE]) / 16.0, lit * 0.8, clock + partial, 5 + side);
+            }
+        }
     }
 
-    /** Meigo's arm on the game's own first-person hand (the hand's space): crusted from the elbow to the fist. */
-    public static void ownArm(FireMesh.Sink sink, double age, double since, double lit, double time, int seed) {
-        double[] v = com.hexhaki.piece.pika.LightArt.firstPersonFingertip(-0.02);
-        double[] back = com.hexhaki.piece.pika.LightArt.firstPersonFingertip(-0.95);
-        MeigoArt.arm(sink, back[0], back[1], back[2], (back[0] + v[0]) * 0.5, (back[1] + v[1]) * 0.5, (back[2] + v[2]) * 0.5, v[0], v[1], v[2], MeigoArt.grown(age, since), 0.72, 0.44 * MeigoArt.size(Math.min(since, 2.0)), MeigoArt.hot(since), lit, time, seed);
+    /** Whatever arm is drawn in the first person carries its rock, whether another coat took its place or not. */
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST, receiveCanceled = true)
+    public static void rockArm(net.minecraftforge.client.event.RenderArmEvent event) {
+        if (event.getPlayer() == null) {
+            return;
+        }
+        try {
+            float partial = Minecraft.m_91087_().m_91296_();
+            if (arms(event.getPlayer(), partial)) {
+                boolean right = event.getArm() == net.minecraft.world.entity.HumanoidArm.RIGHT;
+                MaguClient.own(event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight(), event.getPlayer(), right, right ? RIGHT : LEFT, clock + partial);
+            }
+        } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "MaguFx.rockArm");
+        }
+    }
+
+    static double time(float partial) {
+        return clock + partial;
     }
 
     static boolean self(int id) {
@@ -206,21 +208,7 @@ public final class MaguFx {
                 }
                 add(new Spot(m.kind(), m.id(), m.user(), at, a, m.size(), m.bx(), 0, clock, floor(at, m.size())));
             }
-            case MaguMoves.ARM -> {
-                if (m.size() < 0.0F) {
-                    ARMS.remove(m.user());
-                } else {
-                    ARMS.put(m.user(), new Arm(m.id()));
-                }
-            }
-            case MaguMoves.PIERCE -> {
-                Arm arm = ARMS.computeIfAbsent(m.user(), k -> new Arm(m.id()));
-                arm.struckAt = clock;
-                arm.struck = at;
-                arm.way = a;
-                arm.strength = m.size();
-                add(new Spot(m.kind(), m.id(), m.user(), at, a, m.size(), m.bx(), m.ticks(), clock, floor(at, 1.0)));
-            }
+            case MaguMoves.PIERCE -> add(new Spot(m.kind(), m.id(), m.user(), at, a, m.size(), m.bx(), m.ticks(), clock, floor(at, 1.0)));
             case MaguMoves.BLAST -> add(new Spot(m.kind(), m.id(), m.user(), at, a, m.size(), m.bx(), m.ticks(), clock, floor(at, m.size())));
             case MaguMoves.FIST, MaguMoves.POOL, MaguMoves.METEOR, MaguMoves.SKY, MaguMoves.GEYSER, MaguMoves.TOUCH, MaguMoves.ERUPT -> {
                 if (m.kind() == MaguMoves.POOL || m.kind() == MaguMoves.GEYSER || m.kind() == MaguMoves.ERUPT) {
@@ -235,6 +223,7 @@ public final class MaguFx {
                 add(new Spot(m.kind(), m.id(), m.user(), at, a, m.size(), m.bx(), m.ticks(), clock,
                     lies ? ground(at, m.size(), m.id()) : m.kind() == MaguMoves.TOUCH ? floor(at, 0.6) : null));
                 if (m.kind() == MaguMoves.ERUPT) {
+                    add(new Spot(MaguMoves.BURST, m.id() + 1, m.user(), at.m_82520_(0, 0.3, 0), Vec3.f_82478_, 3.4, 0.5, 0, clock, new double[] {-0.3})); // where the fists strike
                     long until = clock + m.ticks();
                     com.hexhaki.piece.client.LoopSound.play(MaguSounds.BUBBLE, entity(m.user()), 1.4F, 0.9F, true, true, 0.2,
                         () -> clock < until - 8);
@@ -246,7 +235,10 @@ public final class MaguFx {
                 com.hexhaki.piece.client.LoopSound.play(MaguSounds.BUBBLE, entity(m.user()), 0.8F, 1.3F, true, true, 1.2,
                     () -> since.equals(SWELLS.get(m.user())));
             }
-            case MaguMoves.SWELL_OFF -> SWELLS.remove(m.user());
+            case MaguMoves.SWELL_OFF -> {
+                Long since = SWELLS.remove(m.user());
+                HURLED.put(m.user(), since == null ? 0.0 : LavaArms.swollen(clock - since));
+            }
             case MaguMoves.HOUND -> HOUNDS.add(new Hound(at, a, m.size(), m.ticks(), clock, m.id()));
             case MaguMoves.FLOW -> {
                 STREAMS.put(m.user(), new Stream(clock + m.ticks() + 1));
@@ -284,7 +276,7 @@ public final class MaguFx {
         SPOTS.removeIf(s -> clock - s.born > life(s) + 1);
         HOUNDS.removeIf(h -> clock - h.born > h.life + 2);
         SWELLS.entrySet().removeIf(e -> clock - e.getValue() > 200 || entity(e.getKey()) == null);
-        ARMS.entrySet().removeIf(e -> e.getValue().over() || entity(e.getKey()) == null);
+        HURLED.keySet().removeIf(id -> entity(id) == null);
         STREAMS.entrySet().removeIf(e -> e.getValue().until + 6 < clock || entity(e.getKey()) == null);
         for (Map.Entry<Integer, Stream> e : STREAMS.entrySet()) {
             Entity user = level.m_6815_(e.getKey());
@@ -332,7 +324,8 @@ public final class MaguFx {
         }
     }
 
-    @SubscribeEvent
+    /** No arms while one is a stream of magma: asked before anybody draws them (client/FirstPersonHand). */
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGHEST)
     public static void noHands(net.minecraftforge.client.event.RenderHandEvent event) {
         net.minecraft.client.player.LocalPlayer self = Minecraft.m_91087_().f_91074_;
         if (self != null && melted(self)) {
@@ -459,8 +452,7 @@ public final class MaguFx {
 
     @SubscribeEvent
     public static void stage(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || SPOTS.isEmpty() && HOUNDS.isEmpty() && SWELLS.isEmpty()
-            && STREAMS.isEmpty() && ARMS.isEmpty()) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || SPOTS.isEmpty() && HOUNDS.isEmpty() && STREAMS.isEmpty() && !burning()) {
             return;
         }
         Minecraft minecraft = Minecraft.m_91087_();
@@ -561,64 +553,46 @@ public final class MaguFx {
                 }
             }
         }
-        for (Map.Entry<Integer, Arm> e : ARMS.entrySet()) {
-            if (level.m_6815_(e.getKey()) instanceof Player player) {
-                arm(player, e.getValue(), cx, cy, cz, partial);
+        for (Player player : level.m_6907_()) {
+            if (!far(player.m_20182_(), cam) && !firstPerson(player.m_19879_()) && !player.m_20145_() && arms(player, partial)) {
+                burn(player, com.hexhaki.piece.style.StyleRig.RIGHT_ARM, RIGHT, cam, partial);
+                burn(player, com.hexhaki.piece.style.StyleRig.LEFT_ARM, LEFT, cam, partial);
             }
-        }
-        for (Map.Entry<Integer, Long> e : SWELLS.entrySet()) {
-            if (!(level.m_6815_(e.getKey()) instanceof Player player) || firstPerson(e.getKey())) {
-                continue; // one's own, in the first person, is drawn on the fist in the hand's pass (client/HandPass)
-            }
-            double age = clock - e.getValue() + partial;
-            Vec3 look = player.m_20252_(partial);
-            Vec3 fist = com.hexhaki.piece.client.FirstPersonLight.fist(player, partial);
-            if (fist == null) {
-                fist = player.m_20299_(partial).m_82549_(look.m_82490_(0.8)).m_82520_(0, -0.3, 0);
-            }
-            // drawn back, the fist still points where it will go, a little less steeply than the eye looks
-            Vec3 way = new Vec3(look.f_82479_, look.f_82480_ * 0.5, look.f_82481_);
-            way = way.m_82556_() < 1.0E-6 ? new Vec3(0, 0, 1) : way.m_82541_();
-            MaguArt.swell(SINK, fist.f_82479_ - cx, fist.f_82480_ - cy, fist.f_82481_ - cz, way.f_82479_, way.f_82480_, way.f_82481_,
-                MaguArt.swollen(age), age, e.getKey());
         }
     }
 
-    /** Meigo's arm: on the posed arm, its fist out through whoever it struck; one's own in the first person only where it reaches past the hand. */
-    private static void arm(Player player, Arm arm, double cx, double cy, double cz, float partial) {
-        double since = arm.since(partial);
-        double out = MeigoArt.out(since);
-        Vec3 from;
-        Vec3 elbow;
-        Vec3 hand;
-        if (firstPerson(player.m_19879_())) {
-            if (out < 0.05) {
-                return; // on the hand itself: the hand's pass (client/HandPass)
+    /** Whether anybody's arms are rock now. */
+    private static boolean burning() {
+        ClientLevel level = Minecraft.m_91087_().f_91073_;
+        if (level != null) {
+            for (Player player : level.m_6907_()) {
+                if (arms(player, 0.0F)) {
+                    return true;
+                }
             }
-            hand = com.hexhaki.piece.client.FirstPersonLight.fist(player, partial);
-            from = hand;
-            elbow = hand;
-        } else {
-            from = com.hexhaki.piece.client.FirstPersonLight.arm(player, com.hexhaki.piece.style.StyleRig.RIGHT_ARM, 0.05, "magu_meigo", partial);
-            elbow = com.hexhaki.piece.client.FirstPersonLight.arm(player, com.hexhaki.piece.style.StyleRig.RIGHT_ARM, 0.5, "magu_meigo", partial);
-            hand = com.hexhaki.piece.client.FirstPersonLight.arm(player, com.hexhaki.piece.style.StyleRig.RIGHT_ARM, 1.0, "magu_meigo", partial);
         }
-        if (from == null || elbow == null || hand == null) {
+        return false;
+    }
+
+    /** The fire on somebody's arm of rock, where their clip poses it (one's own in the first person: {@link #handPass}). */
+    private static void burn(Player player, int part, double[] arm, Vec3 cam, float partial) {
+        double lit = LavaArms.lit(arm);
+        if (lit < 0.03) {
             return;
         }
-        Vec3 tip = hand;
-        if (arm.struck != null && out > 0.0) {
-            Vec3 far = arm.struck.m_82549_(arm.way.m_82490_(MeigoArt.THROUGH * (0.4 + 0.6 * arm.strength)));
-            tip = hand.m_82549_(far.m_82546_(hand).m_82490_(out));
+        // the arm part's pixels to how far along it: 12 of them, from 2 over the shoulder
+        Vec3 elbow = FirstPersonLight.arm(player, part, 0.5, "magu_", partial);
+        Vec3 fist = FirstPersonLight.arm(player, part, (LavaArms.fistAt(arm, 99.0) + 2.0) / 12.0, "magu_", partial);
+        if (elbow == null || fist == null) {
+            return;
         }
-        MeigoArt.arm(SINK, from.f_82479_ - cx, from.f_82480_ - cy, from.f_82481_ - cz, elbow.f_82479_ - cx, elbow.f_82480_ - cy, elbow.f_82481_ - cz,
-            tip.f_82479_ - cx, tip.f_82480_ - cy, tip.f_82481_ - cz, MeigoArt.grown(arm.age(partial), since), 1.0,
-            MeigoArt.size(since), MeigoArt.hot(since), arm.lit(partial), clock + partial, arm.seed);
+        LavaArms.burn(SINK, elbow.f_82479_ - cam.f_82479_, elbow.f_82480_ - cam.f_82480_, elbow.f_82481_ - cam.f_82481_, fist.f_82479_ - cam.f_82479_, fist.f_82480_ - cam.f_82480_,
+            fist.f_82481_ - cam.f_82481_, arm[LavaArms.SIZE] / 16.0, lit, clock + partial, player.m_19879_() * 7 + part);
     }
 
     static void clear() {
         SPOTS.clear();
-        ARMS.clear();
+        HURLED.clear();
         HOUNDS.clear();
         SWELLS.clear();
         STREAMS.clear();

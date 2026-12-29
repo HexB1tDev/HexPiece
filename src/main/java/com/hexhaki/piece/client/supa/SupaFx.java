@@ -500,12 +500,13 @@ public final class SupaFx {
         double yaw = user.f_20884_ + wrap(user.f_20883_ - user.f_20884_) * partial;
         StyleShow.Place place = new StyleShow.Place(feet.f_82479_ - cam.f_82479_, feet.f_82480_ - cam.f_82480_, feet.f_82481_ - cam.f_82481_,
             Math.toRadians(yaw));
-        // through one's own eyes the arcs pass close: a little fainter, so what is being cut stays in sight
-        boolean own = self(id) && minecraft.f_91066_.m_92176_() == CameraType.FIRST_PERSON;
+        if (self(id) && minecraft.f_91066_.m_92176_() == CameraType.FIRST_PERSON) {
+            return; // one's own arms are elsewhere in one's own eyes (style/OwnArms): the body's arcs would belong to nobody
+        }
         String clip = body.clip;
         for (int side = 0; side < 2; side++) {
             if ((cut.sides() & 1 << side) != 0) {
-                SupaArt.trail(SINK, t -> StylePoser.sample(clip, (float) t), cut, age, side == 0, place, coatOf(id), own ? 0.6 : 1.0);
+                SupaArt.trail(SINK, t -> StylePoser.sample(clip, (float) t), cut, age, side == 0, place, coatOf(id), 1.0);
             }
         }
     }
@@ -675,6 +676,20 @@ public final class SupaFx {
         wishZ = (Math.sin(yaw) * side + Math.cos(yaw) * ahead) / l;
         input.f_108566_ = 0.0F;
         input.f_108567_ = 0.0F;
+    }
+
+    /** Whatever arm is drawn in the first person carries its steel, whether another coat took its place or not. */
+    @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
+    public static void steelArm(net.minecraftforge.client.event.RenderArmEvent event) {
+        if (event.getPlayer() == null || BODIES.isEmpty()) {
+            return;
+        }
+        try {
+            SupaClient.own(event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight(), event.getPlayer(),
+                event.getArm() == net.minecraft.world.entity.HumanoidArm.RIGHT, Minecraft.m_91087_().m_91296_());
+        } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "SupaFx.steelArm");
+        }
     }
 
     static void clear() {

@@ -247,7 +247,7 @@ public final class HieMoves {
     }
 
     static Vec3 fist(ServerPlayer player) {
-        return MaguMoves.fist(player);
+        return MaguMoves.fist(player, false);
     }
 
     static boolean hurt(ServerPlayer player, LivingEntity body, float damage) {

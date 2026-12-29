@@ -14,7 +14,7 @@ fist and the hound's flood, hisses where magma meets flesh, a flame burst's roar
 
 tools/web_sounds.py fetches each recording's high-quality preview (checking on its page that it is CC0), cuts the part used, makes it
 mono, peak-normalises it, fades it, crossfades a loop's end into its start, and writes it as Ogg Vorbis into
-src/main/resources/assets/hexhaki/sounds/piece/magu/ with SOURCES.txt naming every clip's origin. The build never downloads. No clip
+src/main/resources/assets/hexhaki/sounds/piece/magu/ with sources.txt naming every clip's origin. The build never downloads. No clip
 outlasts its move (the bubbling is a loop the client fades out the moment the move ends).
 
 Usage: python3 tools/magu_sounds.py [--only name,name]   (needs ffmpeg and access to freesound.org and cdn.freesound.org)

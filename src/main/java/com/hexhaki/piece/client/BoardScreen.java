@@ -40,12 +40,12 @@ public final class BoardScreen extends Screen {
         }
     }
 
-    /** The board as the server tells it: opened, or read anew where it is open. */
+    /** The board as the server tells it: opened, or read anew where it is still open. What comes after it was put away opens nothing. */
     public static void show(S2CBoard m) {
         BoardView.Told told = new BoardView.Told(m.town(), m.papers(), m.carried(), m.dayLeft(), m.weekLeft(), m.level(), System.currentTimeMillis());
         if (Minecraft.m_91087_().f_91080_ instanceof BoardScreen open) {
             open.told(told);
-        } else {
+        } else if (m.opens()) {
             Minecraft.m_91087_().m_91152_(new BoardScreen(told));
         }
     }

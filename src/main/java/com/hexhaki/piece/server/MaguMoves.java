@@ -16,6 +16,7 @@ import com.hexhaki.fx.Impact;
 import com.hexhaki.gameplay.HakiServerController;
 import com.hexhaki.piece.fleet.Hulls;
 import com.hexhaki.piece.boss.BossGuard;
+import com.hexhaki.piece.magu.LavaArms;
 import com.hexhaki.piece.magu.MaguSounds;
 import com.hexhaki.piece.magu.MeigoArt;
 import com.hexhaki.piece.network.PieceNetwork;
@@ -78,8 +79,6 @@ public final class MaguMoves {
     public static final int PIERCE = 112;
     /** A bare hand burned on the magma body: x, y, z. */
     public static final int TOUCH = 113;
-    /** Meigo's arm turning to magma (user), id its seed; {@code size} under 0: it is an arm again at once. */
-    public static final int ARM = 114;
     /** Meigo's fist bursting: x, y, z, a the way it was thrown, size its radius, id its seed. */
     public static final int BLAST = 115;
 
@@ -127,6 +126,8 @@ public final class MaguMoves {
     static final class State {
         long busyUntil;
         long chargeSince = -1;
+        /** Dai Funka comes from either hand in turn: whether this one is the left's. */
+        boolean left;
         long rainSince = -1;
         /** The fists of magma thrown up into the sky while X is held (as many fall when it is let go). */
         int thrown;
@@ -206,12 +207,12 @@ public final class MaguMoves {
         return flat.m_82556_() < 1.0E-6 ? new Vec3(0, 0, 1) : flat.m_82541_();
     }
 
-    /** The punching fist, out in front of the right shoulder at about the eye's height. */
-    static Vec3 fist(ServerPlayer player) {
+    /** The punching fist, out in front of its shoulder at about the eye's height. */
+    static Vec3 fist(ServerPlayer player, boolean left) {
         Vec3 look = player.m_20154_();
         Vec3 side = look.m_82537_(new Vec3(0, 1, 0));
         side = side.m_82556_() < 1.0E-6 ? new Vec3(1, 0, 0) : side.m_82541_();
-        return player.m_146892_().m_82549_(look.m_82490_(1.0)).m_82549_(side.m_82490_(0.3)).m_82520_(0.0, -0.25, 0.0);
+        return player.m_146892_().m_82549_(look.m_82490_(1.0)).m_82549_(side.m_82490_(left ? -0.3 : 0.3)).m_82520_(0.0, -0.25, 0.0);
     }
 
     /** The solid ground under {@code at} (from {@code up} over it to {@code down} under it), or null. */
@@ -304,7 +305,8 @@ public final class MaguMoves {
             return;
         }
         s.chargeSince = now;
-        animate(player, "magu_charge");
+        s.left = !s.left;
+        animate(player, s.left ? "magu_charge_l" : "magu_charge");
         fx(player, SWELL_ON, 0);
     }
 
@@ -333,11 +335,12 @@ public final class MaguMoves {
         boolean giant = charge > 0.0F;
         cool(player, MaguKit.DAI_FUNKA, giant ? 60 + (int) (80 * charge) : 11);
         s.busyUntil = now(player) + (giant ? 12 : 6);
-        animate(player, giant ? "magu_release" : "magu_punch");
-        later(player, giant ? 1 : 2, () -> {
+        boolean left = s.left;
+        animate(player, (giant ? "magu_release" : "magu_punch") + (left ? "_l" : ""));
+        later(player, giant ? LavaArms.HURLED : LavaArms.PUNCHED, () -> {
             ServerLevel level = (ServerLevel) player.m_9236_();
             Vec3 look = player.m_20154_();
-            Vec3 from = fist(player).m_82549_(look.m_82490_(giant ? 0.6 : 0.2));
+            Vec3 from = fist(player, left).m_82549_(look.m_82490_(giant ? 0.6 : 0.2));
             double speed = giant ? GIANT_SPEED : SHOT_SPEED;
             double size = giant ? 0.8 + 1.4 * charge : 0.42;
             Vec3 step = look.m_82490_(speed);
@@ -451,7 +454,6 @@ public final class MaguMoves {
         }
         cool(player, MaguKit.MEIGO, 140);
         s.busyUntil = now + MeigoArt.WIND + 1;
-        fx(player, ARM, ++seeds, player.m_20182_(), Vec3.f_82478_, 0, 0, 0, 0, 0);
         animate(player, "magu_meigo_wind");
         sound(player, player.m_20182_(), MaguSounds.SIZZLE, 1.2F, 0.75F);
         later(player, MeigoArt.WIND, () -> {
@@ -496,7 +498,7 @@ public final class MaguMoves {
     private static void through(ServerPlayer player, State s, LivingEntity target, Vec3 aim) {
         ServerLevel level = (ServerLevel) player.m_9236_();
         boolean met = target != null && target.m_6084_() && target.m_9236_() == level && target.m_20280_(player) < 25.0;
-        Vec3 struck = met ? StyleCombat.middle(target) : fist(player).m_82549_(aim.m_82490_(0.4));
+        Vec3 struck = met ? StyleCombat.middle(target) : fist(player, false).m_82549_(aim.m_82490_(0.4));
         boolean held = false;
         if (met) {
             target.m_20254_(10);
@@ -594,10 +596,11 @@ public final class MaguMoves {
         if (s.thrown >= THROWS_MOST || held < THROW_FIRST || (held - THROW_FIRST) % THROW_EVERY != 0) {
             return;
         }
-        // one more fist of magma up into the sky, out of the raised fist (up and out to the right of the head, as magu_sky holds it)
+        // one more fist of magma up into the sky, off the right fist and the left in turn (up beside the head, as magu_sky punches them)
+        double side = s.thrown % 2 == 0 ? 0.5 : -0.5;
         s.thrown++;
         Vec3 f = flat(player);
-        Vec3 from = player.m_20182_().m_82520_(0, 2.45, 0).m_82549_(f.m_82490_(0.1)).m_82549_(new Vec3(-f.f_82481_, 0, f.f_82479_).m_82490_(0.5));
+        Vec3 from = player.m_20182_().m_82520_(0, 2.45, 0).m_82549_(f.m_82490_(0.1)).m_82549_(new Vec3(-f.f_82481_, 0, f.f_82479_).m_82490_(side));
         fx(player, SKY, ++seeds, from, Vec3.f_82478_, 0, 0, 0, 0.6, 0);
         sound(player, from, MaguSounds.WHOOSH, 1.2F, 0.75F + 0.02F * s.thrown);
     }
@@ -917,7 +920,6 @@ public final class MaguMoves {
         if (s.chargeSince >= 0) {
             fx(player, SWELL_OFF, 0);
         }
-        fx(player, ARM, 0, player.m_20182_(), Vec3.f_82478_, 0, 0, 0, -1, 0);
     }
 
     static void clear() {

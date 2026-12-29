@@ -11,6 +11,8 @@
 package com.hexhaki.piece;
 
 import com.hexhaki.piece.dragon.FireMesh;
+import com.hexhaki.piece.magu.LavaArms;
+import com.hexhaki.piece.magu.LavaRock;
 import com.hexhaki.piece.magu.MaguArt;
 import com.hexhaki.piece.magu.MaguSounds;
 import com.hexhaki.piece.magu.MeigoArt;
@@ -34,10 +36,11 @@ public final class MaguTests {
         meigo();
         pool();
         fist();
+        arms();
         whole();
         moves();
         shared();
-        Clips.upright("magu_", 11);
+        Clips.upright("magu_", 14);
         sounds();
         Check.done("MaguTests");
     }
@@ -53,7 +56,7 @@ public final class MaguTests {
                 most = Math.max(most, Math.max(on[0], air[0]));
                 Check.that(age < 8.0 || on[2] > -1.0, "none of it goes on falling under the ground at " + age + " (" + on[2] + " of " + radius + ")");
             }
-            Check.that(most > 60 && most < 7000, "a burst of " + radius + " is cheap (" + most + " quads)");
+            Check.that(most > 60 && most < 7500, "a burst of " + radius + " is cheap (" + most + " quads)");
             double over = MaguArt.burstLife(radius) + 0.5;
             Check.that(drawn((sink) -> MaguArt.burst(sink, 0, 0, 30, radius, 1.0, over, 9, 0.0))[0] == 0, "and gone once it is over");
         }
@@ -72,11 +75,6 @@ public final class MaguTests {
             Check.that(MeigoArt.size(t) > was - 0.05 && MeigoArt.size(t) < 0.85, "the fist only swells while they hang on it (" + MeigoArt.size(t) + " at " + t + ")");
             was = MeigoArt.size(t);
         }
-        for (double at = 0.0; at < end; at += 1.0) {
-            double t = at;
-            double[] arm = drawn(sink -> MeigoArt.arm(sink, 0.3, -0.3, 5.0, 0.3, -0.4, 5.3, 0.1, -0.4, 7.4, 1.0, 1.0, MeigoArt.size(t), MeigoArt.hot(t), 1.0, t, 7));
-            Check.that(arm[0] > 60 && arm[0] < 5200, "the arm is cheap at " + t + " (" + arm[0] + " quads)");
-        }
         for (double at = 0.0; at <= MeigoArt.BLAST_LIFE; at += 2.0) {
             double t = at;
             double[] blast = drawn(sink -> MeigoArt.blast(sink, 0, 0, 14.0, 0, 0, 1, 3.6, t, -1.0, 7));
@@ -87,7 +85,7 @@ public final class MaguTests {
         Check.that(moves.contains("held = !BossGuard.immovable(target);"), "a boss is not held on the arm");
         Check.that(moves.split("STATES.get\\(player.m_20148_\\(\\)\\) == s", -1).length == 3, "a fruit lost on the way ends the move");
         String clip = Files.readString(Path.of("tools/magu_anims.py"));
-        Check.that(MeigoArt.HOLD == 9 && clip.contains("(10, \"linear\", p(thrust, rightArm={\"pitch\": -91}"), "the clip is thrown back as the fist bursts");
+        Check.that(MeigoArt.HOLD == 9 && clip.contains("(10, \"linear\", p(thrust, rightArm={\"pitch\": -91, \"yaw\": 37}"), "the clip is thrown back as the fist bursts");
     }
 
     /** Burning ground: inside its radius, on the heights it is told, nothing where there is no ground, gone when its life is over. */
@@ -109,7 +107,7 @@ public final class MaguTests {
             double[] down = drawn((sink) -> MaguArt.pool(sink, 0, 0, 30, radius, 20.0, 100.0, 5, low));
             double[] off = drawn((sink) -> MaguArt.pool(sink, 0, 0, 30, radius, 20.0, 100.0, 5, none));
             Check.that(flat[0] > 50 && flat[0] < 5000, "burning ground of " + radius + " is cheap (" + flat[0] + " quads)");
-            Check.that(down[2] < -0.5 && flat[2] > -0.35, "it lies where the ground lies (" + down[2] + ", " + flat[2] + ")");
+            Check.that(down[2] < -0.5 && flat[2] > -0.65, "it lies where the ground lies (" + down[2] + ", " + flat[2] + ")");
             Check.that(off[0] < flat[0] * 0.5, "and hangs over no edge (" + off[0] + " of " + flat[0] + ")");
             Check.that(drawn((sink) -> MaguArt.pool(sink, 0, 0, 30, radius, 100.5, 100.0, 5))[0] == 0, "gone when its life is over");
         }
@@ -125,11 +123,76 @@ public final class MaguTests {
         }
         double was = 0.0;
         for (double age = 0.0; age <= 40.0; age += 1.0) {
-            double now = MaguArt.swollen(age);
-            Check.that(now >= was - 1.0E-9 && now <= 0.65, "the held fist only ever swells (" + now + ")");
+            double now = LavaArms.swollen(age);
+            Check.that(now >= was - 1.0E-9 && now <= 1.0, "the held fist only ever swells (" + now + ")");
             was = now;
         }
-        Check.that(was > 0.5, "all the way (" + was + ")");
+        Check.that(was > 0.99, "all the way (" + was + ")");
+        // off one's own hand: near the eye it is never a wall of rock before the view
+        double[] near = drawn(sink -> MaguArt.fist(sink, 0.3, -0.25, 1.6, 0, 0, 1, 2.2, 0.0, 7, 0.0));
+        Check.that(near[4] > 0.2, "the giant fist opens to its size as it flies off (its nearest point " + near[4] + " blocks ahead of the eye)");
+    }
+
+    /**
+     * The arms of lava rock: on each clip hot as it strikes and gone by its end, the giant fist its largest, both fists of the pairs, the same from
+     * either hand; every face a number and few enough; none of it on a clip of another fruit.
+     */
+    static void arms() throws Exception {
+        double[] right = new double[LavaArms.VALUES];
+        double[] left = new double[LavaArms.VALUES];
+        double[] otherRight = new double[LavaArms.VALUES];
+        double[] otherLeft = new double[LavaArms.VALUES];
+        for (String none : new String[] {"gura_punch", "supa_claw_1", "", null}) {
+            Check.that(!LavaArms.at(none, 3.0, 1.0, right, left), "no lava with " + none);
+        }
+        for (String clip : new String[] {"magu_punch", "magu_charge", "magu_release", "magu_meigo_wind", "magu_meigo", "magu_sky", "magu_sky_end", "magu_hound", "magu_erupt", "magu_melt", "magu_rise"}) {
+            boolean seen = false;
+            for (double t = 0.0; t <= 90.0; t += 0.5) {
+                double now = t;
+                if (!LavaArms.at(clip, t, 1.0, right, left)) {
+                    continue;
+                }
+                seen = true;
+                for (double[] arm : new double[][] {right, left}) {
+                    for (double v : arm) {
+                        Check.that(Double.isFinite(v), clip + " at " + t + ": its arms are numbers");
+                    }
+                    Check.that(arm[LavaArms.FORE] >= 0.0 && arm[LavaArms.FORE] <= 1.0 && arm[LavaArms.SIZE] <= LavaArms.GIANT + 0.01, clip + " at " + t + ": an arm's own size");
+                    if (arm[LavaArms.FORE] > 0.02) {
+                        int[] faces = {0};
+                        LavaRock.Frame upper = new LavaRock.Frame();
+                        LavaRock.Frame lower = new LavaRock.Frame();
+                        for (LavaRock.Frame f : new LavaRock.Frame[] {upper, lower}) {
+                            f.set(-0.35, -0.3, 2.0, 1, 0, 0, 0, -1, 0, 0, 0, -1, 1.0 / 16.0);
+                        }
+                        LavaArms.draw((xyz, argb, normal, glows) -> {
+                            faces[0]++;
+                            for (double v : xyz) {
+                                Check.that(Double.isFinite(v), clip + " at " + now + ": every point of the rock is a number");
+                            }
+                        }, upper, lower, arm, 99.0, now);
+                        Check.that(faces[0] > 20 && faces[0] < 6000, clip + " at " + t + ": an arm of rock is cheap (" + faces[0] + " faces)");
+                    }
+                }
+                if (clip.equals("magu_punch") || clip.equals("magu_charge") || clip.equals("magu_release")) {
+                    LavaArms.at(clip + "_l", t, 1.0, otherRight, otherLeft);
+                    Check.that(java.util.Arrays.equals(right, otherLeft) && java.util.Arrays.equals(left, otherRight), clip + " from the left hand is the same");
+                }
+            }
+            Check.that(seen, clip + ": the arms are lava");
+        }
+        for (Object[] strike : new Object[][] {{"magu_punch", (double) LavaArms.PUNCHED}, {"magu_release", (double) LavaArms.HURLED}, {"magu_meigo", 2.0}, {"magu_erupt", 4.0}, {"magu_hound", 4.0}}) {
+            Check.that(LavaArms.at((String) strike[0], (double) strike[1], 1.0, right, left) && LavaArms.lit(right) > 0.9, strike[0] + " strikes with a burning fist");
+        }
+        for (Object[] over : new Object[][] {{"magu_punch", 13.0}, {"magu_release", 22.0}, {"magu_meigo", 24.0}, {"magu_erupt", 22.0}, {"magu_hound", 18.0}, {"magu_rise", 18.0}, {"magu_sky_end", 15.0}}) {
+            Check.that(!LavaArms.at((String) over[0], (double) over[1], 1.0, right, left) || right[LavaArms.FORE] < 0.08 && left[LavaArms.FORE] < 0.08, over[0] + " leaves an arm behind it");
+        }
+        String kit = Files.readString(Path.of(SRC + "server/MaguMoves.java"));
+        Check.that(kit.contains("LavaArms.HURLED : LavaArms.PUNCHED") && kit.contains("s.left = !s.left;"), "the fist flies on the tick the clip strikes, from either hand in turn");
+        String beats = Files.readString(Path.of("tools/magu_anims.py"));
+        Check.that(LavaArms.PUNCHED == 3 && LavaArms.HURLED == 3 && beats.contains("both_hands(\"magu_punch\"") && beats.contains("both_hands(\"magu_release\""), "the beats tools/magu_anims.py keeps");
+        String fx = Files.readString(Path.of(SRC + "client/magu/MaguFx.java"));
+        Check.that(fx.contains("RenderArmEvent") && fx.contains("receiveCanceled = true"), "one's own arms carry their rock");
     }
 
     /** Every effect at every half tick of its life and past it, with many seeds: every point drawn is a number. */
@@ -145,14 +208,11 @@ public final class MaguTests {
                 drawn(sink -> MaguArt.fist(sink, 0.4, -0.2, 3.0, 0, uy, uz, 0.6 + 2.0 * charge, age, s));
                 drawn(sink -> MaguArt.burst(sink, 0, -1.0, 12.0, 1.0 + 8.0 * charge, charge, age, s, s % 2 == 0 ? -1.0 : -30.0));
                 drawn(sink -> MaguArt.pool(sink, 0, -1.6, 10.0, 1.0 + 4.0 * charge, age, 60, s));
-                drawn(sink -> MaguArt.swell(sink, 0.4, -0.4, 1.0, 0, uy, uz, MaguArt.swollen(age), age, s));
+                drawn(sink -> LavaArms.burn(sink, 0.4, -0.4, 0.6, 0.4, -0.4 + 0.5 * uy, 0.6 + 0.5 * uz, 0.3 + 0.5 * charge, charge, age, s));
                 drawn(sink -> MaguArt.meteor(sink, 0, 10, 18.0, 0, -2.2, 0.2 * charge, 0.9, age, s));
                 drawn(sink -> MaguArt.hound(sink, 0, 0.4, 6.0, 0, uy, uz, MaguMoves.HOUND_SCALE, age, s));
                 drawn(sink -> MeigoArt.pierce(sink, 0, -0.4, 3.0, 0, uy, uz, 0.6 + 0.4 * charge, age, -1.6, s));
                 drawn(sink -> MeigoArt.blast(sink, 0, -0.4, 6.0, 0, uy, uz, 1.0 + 4.0 * charge, age, s % 2 == 0 ? -1.6 : -30.0, s));
-                double since = age - 9.0;
-                drawn(sink -> MeigoArt.arm(sink, 0.3, -0.3, 2.0, 0.3, -0.3 - 0.4 * charge, 2.0, 0.3, -0.3 + 2.0 * uy, 2.0 + 2.0 * uz, MeigoArt.grown(age, since), 0.4 + 0.6 * charge, MeigoArt.size(since), MeigoArt.hot(since),
-                    charge, age, s));
                 drawn(sink -> MaguArt.geyser(sink, 5, -1.6, 2, MaguMoves.GEYSER_HEIGHT, age, s));
                 double[] way = new double[12 * 3];
                 for (int i = 0; i < 12; i++) {

@@ -296,7 +296,7 @@ public final class DragonTests {
             for (int k = 0; k < 4; k++) {
                 com.hexhaki.piece.magu.MaguArt.pool(sink, -5 + 3 * k, -1.6, 13.0, 2.4, age, 120, 5 + k);
             }
-            com.hexhaki.piece.magu.MaguArt.swell(sink, 0.4, -0.4, 1.0, 0, 0, 1, 0.22, age, 3);
+            com.hexhaki.piece.magu.LavaArms.burn(sink, 0.4, -0.4, 0.8, 0.4, -0.4, 1.2, 0.8, 1.0, age, 3);
             check(count[0], finite[0], "Dai Funka", age);
             // Ryusei Kazan: three meteors falling, three bursting, the ground burning where six fell, the fist up in the sky
             count[0] = 0;
@@ -314,7 +314,7 @@ public final class DragonTests {
             com.hexhaki.piece.magu.MaguArt.hound(sink, 0, 0.4, 6.0 + age * 0.4, 0, -0.2, 1, com.hexhaki.piece.server.MaguMoves.HOUND_SCALE, age, 11);
             com.hexhaki.piece.magu.MaguArt.stream(sink, stream, 14, age, 6);
             com.hexhaki.piece.magu.MeigoArt.pierce(sink, 0, -0.4, 3.0, 0, 0, 1, 1.0, age % 18, -1.6, 8);
-            com.hexhaki.piece.magu.MeigoArt.arm(sink, 0.3, -0.3, 1.0, 0.3, -0.5, 1.4, 0, -0.4, 4.0, 1.0, 1.0, 0.6, 0.7, 1.0, age, 8);
+            com.hexhaki.piece.magu.LavaArms.burn(sink, 0.3, -0.4, 1.4, 0, -0.4, 3.4, 0.6, 1.0, age, 8);
             check(count[0], finite[0], "the hound, the stream and Meigo", age);
             // Bakuretsu Kazan: the boiling ground round the eye and the six geysers alive at once (one every 5 ticks, 28 ticks each)
             count[0] = 0;

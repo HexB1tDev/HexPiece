@@ -689,7 +689,7 @@ public final class ClashTests {
         java.nio.file.Path dir = java.nio.file.Path.of("src/main/resources/assets/hexhaki/sounds/piece/clash");
         String json = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/hexhaki/sounds.json"));
         String lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/hexhaki/lang/en_us.json"));
-        String sources = java.nio.file.Files.readString(dir.resolve("SOURCES.txt"));
+        String sources = java.nio.file.Files.readString(dir.resolve("sources.txt"));
         Check.that(json.contains("\"" + ClashRules.SOUND + "\": {") && lang.contains("\"subtitles.hexhaki." + ClashRules.SOUND + "\""),
             "the clash's sound event and its subtitle");
         for (int i = 1; i <= 4; i++) {

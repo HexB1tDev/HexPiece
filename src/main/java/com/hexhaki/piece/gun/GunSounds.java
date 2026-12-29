@@ -12,7 +12,7 @@ package com.hexhaki.piece.gun;
 
 /**
  * 3.8.8: the guns' sound events ({@code hexhaki:piece.gun.*}, the merged sounds.json; PieceSounds registers them). Every clip is a CC0
- * recording from the web (their folders' SOURCES.txt credit each). Pure: names only.
+ * recording from the web (their folders' sources.txt credit each). Pure: names only.
  */
 public final class GunSounds {
     private GunSounds() {

@@ -497,7 +497,7 @@ def update(report_sources):
     with open(LANG, "w", encoding="utf-8") as h:
         json.dump(lang, h, indent=2, ensure_ascii=False)
         h.write("\n")
-    # the clips the owner's replaced that nothing plays any more: gone (their credits stay in their folders' SOURCES.txt)
+    # the clips the owner's replaced that nothing plays any more: gone (their credits stay in their folders' sources.txt)
     text = json.dumps(sounds)
     gone = []
     for clip in sorted(replaced):
@@ -506,7 +506,7 @@ def update(report_sources):
             if os.path.exists(path):
                 os.remove(path)
                 gone.append(clip)
-    with open(os.path.join(OUT, "SOURCES.txt"), "w", encoding="utf-8") as h:
+    with open(os.path.join(OUT, "sources.txt"), "w", encoding="utf-8") as h:
         h.write("HexB1tDev's own recordings (input/sounds/NewSounds.zip and the single files in input/sounds, made by HexB1tDev for "
                 "HexPiece), cut, faded and levelled by tools/owner_sounds.py.\n")
         for clip, src in sorted(report_sources.items()):

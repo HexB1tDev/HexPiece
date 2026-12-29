@@ -96,6 +96,17 @@ public final class FirstPersonLight {
         return clip == null ? 0L : clip.start;
     }
 
+    /** The clip {@code player} is playing now, by what they were told to play and by the game's own word; null none. */
+    public static String playing(Player player) {
+        String name = current(player.m_19879_());
+        return name != null && player instanceof net.minecraft.client.player.AbstractClientPlayer body && name.equals(com.hexhaki.fruit.client.FruitAnimations.clip(body)) ? name : null;
+    }
+
+    /** How far into that clip they are (ticks). */
+    public static double into(Player player, float partial) {
+        return now() - started(player.m_19879_()) + partial - (player instanceof net.minecraft.client.player.AbstractClientPlayer body ? ClipPace.lag(body, partial) : 0.0);
+    }
+
     /** PieceHooks.played: {@code id} was told to play {@code name}. */
     static void played(int id, String name) {
         if (name == null) {

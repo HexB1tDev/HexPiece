@@ -411,7 +411,7 @@ public final class LightArt {
     }
 
     /** {@code m} (row-major 4x4) times one grip step (0 translate, 1 turn about x, 2 about y, 3 about z, in degrees). */
-    static double[] step(double[] m, double[] s) {
+    public static double[] step(double[] m, double[] s) {
         double[] r = new double[16];
         double[] b = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
         if ((int) s[0] == 0) {

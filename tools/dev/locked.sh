@@ -29,6 +29,8 @@ bad=0
 changed=$( (git diff --name-only "$BASE" -- src patch input; git ls-files --others --exclude-standard src patch) | grep -E "$OURS|$SHARED" | grep -v '^src/test/')
 changed=$(for f in $changed; do [ -f "$f" ] && grep -qxF "$(git hash-object "$f" | cut -c1-12) $f" <<< "$SEA" || echo "$f"; done)
 changed=$(for f in $changed; do grep -qxE "$CLOCK" <<< "$f" && [ "$(plain < "$f" | git hash-object --stdin)" = "$(git show "$BASE:$f" | plain | git hash-object --stdin)" ] || echo "$f"; done)
+# The lists of their sounds' origins are named in small letters since 2.4.3 (the game takes no other file names); every word in them stands.
+changed=$(for f in $changed; do [ "$(basename "$f")" = sources.txt ] && [ "$(git hash-object "$f")" = "$(git rev-parse "$BASE:$(dirname "$f")/SOURCES.txt")" ] || echo "$f"; done)
 if [ -n "$changed" ]; then
   echo "changed since $BASE:"; echo "$changed"; bad=1
 fi

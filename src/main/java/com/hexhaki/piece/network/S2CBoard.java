@@ -20,13 +20,15 @@ import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent;
 
 /**
- * A town's quest board as its reader sees it (client/BoardScreen): the town's name, its papers and what each is to them, how many jobs and
- * contracts they carry, the ticks until there are new jobs and new contracts, and their level.
+ * A town's quest board as its reader sees it (client/BoardScreen): whether they have just touched it (or it is only read anew, for whoever
+ * has it open still), the town's name, its papers and what each is to them, how many jobs and contracts they carry, the ticks until there
+ * are new jobs and new contracts, and their level.
  */
-public record S2CBoard(String town, List<Board.Paper> papers, int carried, long dayLeft, long weekLeft, int level) {
+public record S2CBoard(boolean opens, String town, List<Board.Paper> papers, int carried, long dayLeft, long weekLeft, int level) {
     private static final int MOST = 64;
 
     public static void encode(S2CBoard m, FriendlyByteBuf buf) {
+        buf.writeBoolean(m.opens);
         S2CSeaTalk.text(buf, m.town);
         int n = Math.min(MOST, m.papers.size());
         buf.writeByte(n);
@@ -41,6 +43,7 @@ public record S2CBoard(String town, List<Board.Paper> papers, int carried, long 
     }
 
     public static S2CBoard decode(FriendlyByteBuf buf) {
+        boolean opens = buf.readBoolean();
         String town = S2CSeaTalk.text(buf);
         int n = Math.max(0, Math.min(MOST, buf.readByte()));
         List<Board.Paper> papers = new ArrayList<>(n);
@@ -51,7 +54,7 @@ public record S2CBoard(String town, List<Board.Paper> papers, int carried, long 
                 papers.add(paper);
             }
         }
-        return new S2CBoard(town, papers, Math.max(0, buf.readByte()), buf.readInt(), buf.readInt(), buf.readInt());
+        return new S2CBoard(opens, town, papers, Math.max(0, buf.readByte()), buf.readInt(), buf.readInt(), buf.readInt());
     }
 
     public static void handle(S2CBoard m, Supplier<NetworkEvent.Context> supplier) {

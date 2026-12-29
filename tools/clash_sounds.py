@@ -10,7 +10,7 @@
 """4.4.6: the Conqueror's Haki clash's own sounds, every one from the web (the owner: "I also want a cool free sound from the web of the
 moment of impact (big anime explosion) and during the struggle (lighting + strong wind)"). Every clip is a CC0 recording on
 Freesound.org (tools/web_sounds.py fetches it, checks its licence, cuts, makes mono, normalises, fades, writes Ogg Vorbis) into
-src/main/resources/assets/hexhaki/sounds/piece/conqueror/clash/ with SOURCES.txt.
+src/main/resources/assets/hexhaki/sounds/piece/conqueror/clash/ with sources.txt.
 
 - clash_impact (piece.conqueror.clash_impact): the moment the two wills collide, and again as the bubble explodes on the loser: a big
   anime explosion blast (sharp, full, a long heavy tail).

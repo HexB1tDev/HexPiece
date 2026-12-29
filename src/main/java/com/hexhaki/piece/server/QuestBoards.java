@@ -229,7 +229,7 @@ public final class QuestBoards {
             return;
         }
         com.hexhaki.piece.PieceSounds.play(p, "item.book.page_turn", 0.8F, 0.9F);
-        show(p, board.island);
+        show(p, board.island, true);
     }
 
     /** The town whose board {@code p} stands at, or null. */
@@ -242,12 +242,12 @@ public final class QuestBoards {
         return null;
     }
 
-    /** What hangs on the board of {@code town} for {@code p}, on their screen. */
-    static void show(ServerPlayer p, long town) {
+    /** What hangs on the board of {@code town} for {@code p}, on their screen: touched, or read anew by whoever still has it open. */
+    static void show(ServerPlayer p, long town, boolean opens) {
         ServerLevel level = p.m_284548_();
         long now = Quests.now(p);
         List<Board.Paper> papers = new ArrayList<>(Quests.papers(p, town));
-        PieceNetwork.sendTo(p, new S2CBoard(IslandServer.name(level, town), papers, Quests.carried(Quests.taken(p)), Dailies.left(now),
+        PieceNetwork.sendTo(p, new S2CBoard(opens, IslandServer.name(level, town), papers, Quests.carried(Quests.taken(p)), Dailies.left(now),
             Dailies.weekLeft(now), ProgressServer.level(p)));
     }
 

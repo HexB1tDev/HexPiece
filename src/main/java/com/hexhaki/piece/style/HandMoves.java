@@ -672,10 +672,10 @@ public final class HandMoves {
             case "pika_light_kick", "pika_z_kick", "pika_z_slam" -> new Move(KICK, 0);
             case "pika_clones", "pika_murakumo", "pika_yata" -> new Move(THROW, 0);
             // the Gura fruit
-            case "gura_punch", "magu_punch" -> new Move(JAB, 0);
-            case "gura_charge", "magu_charge" -> new Move(DRAWN, 1.0);
+            case "gura_punch", "magu_punch", "magu_punch_l" -> new Move(JAB, 0);
+            case "gura_charge", "magu_charge", "magu_charge_l" -> new Move(DRAWN, 1.0);
             case "gura_fist_charge" -> new Move(DEEP, 1.2);
-            case "gura_release", "gura_gekishin", "magu_release" -> new Move(BIG, 0);
+            case "gura_release", "gura_gekishin", "magu_release", "magu_release_l" -> new Move(BIG, 0);
             case "gura_shake" -> new Move(SIDE, 1.4);
             case "gura_tilt" -> new Move(TILT, 0);
             case "gura_leap" -> new Move(UP, 0.3);

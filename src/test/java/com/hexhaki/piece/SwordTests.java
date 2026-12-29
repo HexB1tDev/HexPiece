@@ -1331,7 +1331,7 @@ public final class SwordTests {
         ownerSounds();
         // the Rage's roar: defined, subtitled, each a mono 44.1 kHz Ogg Vorbis file, credited
         Path conqueror = Path.of("src/main/resources/assets/hexhaki/sounds/piece/conqueror");
-        String credits = Files.readString(conqueror.resolve("SOURCES.txt"));
+        String credits = Files.readString(conqueror.resolve("sources.txt"));
         for (String name : com.hexhaki.piece.haki.RageRoar.SOUNDS) {
             String file = name.substring("piece.conqueror.".length());
             Check.that(json.contains("\"" + name + "\": {") && json.contains("\"hexhaki:piece/conqueror/" + file + "\""), name + ": defined");
@@ -1340,18 +1340,18 @@ public final class SwordTests {
             int at = indexOf(data, "\u0001vorbis".getBytes(java.nio.charset.StandardCharsets.ISO_8859_1));
             Check.that(data[0] == 'O' && data[1] == 'g' && data[2] == 'g' && data[3] == 'S' && at >= 0 && data[at + 11] == 1,
                 file + ".ogg: mono Ogg Vorbis");
-            Check.that(credits.contains(file + ".ogg: "), file + ".ogg: credited in SOURCES.txt (the owner's own clip)");
+            Check.that(credits.contains(file + ".ogg: "), file + ".ogg: credited in sources.txt (the owner's own clip)");
         }
     }
 
     /**
      * 6.0.5: a folder of HexPiece's own sound effects ({@code sounds/piece/<folder>}): every clip an event names there exists; every clip
-     * there is played by an event, credited in its SOURCES.txt as HexPiece's own, and a mono 44.1 kHz Ogg Vorbis file; at least
+     * there is played by an event, credited in its sources.txt as HexPiece's own, and a mono 44.1 kHz Ogg Vorbis file; at least
      * {@code least} of them.
      */
     static void ownSounds(String folder, String json, int least) throws Exception {
         Path dir = Path.of("src/main/resources/assets/hexhaki/sounds/piece/" + folder);
-        String sources = Files.readString(dir.resolve("SOURCES.txt"));
+        String sources = Files.readString(dir.resolve("sources.txt"));
         Set<String> used = new HashSet<>();
         Matcher clip = Pattern.compile("\"hexhaki:piece/" + folder + "/([a-z0-9_]+)\"").matcher(json);
         while (clip.find()) {
@@ -1368,7 +1368,7 @@ public final class SwordTests {
                 files++;
                 Check.that(used.contains(name.substring(0, name.length() - 4)), folder + "/" + name + ": played by some sound event");
                 Check.that(Pattern.compile("(?m)^" + Pattern.quote(name) + ": HexPiece's own sound effect, created for HexPiece by HexB1tDev$")
-                    .matcher(sources).find(), folder + "/" + name + ": credited in SOURCES.txt as HexPiece's own");
+                    .matcher(sources).find(), folder + "/" + name + ": credited in sources.txt as HexPiece's own");
                 byte[] data = Files.readAllBytes(file);
                 int at = indexOf(data, "\u0001vorbis".getBytes(java.nio.charset.StandardCharsets.ISO_8859_1));
                 Check.that(data.length > 4 && data[0] == 'O' && data[1] == 'g' && data[2] == 'g' && data[3] == 'S' && at >= 0,
@@ -1390,7 +1390,7 @@ public final class SwordTests {
         Path dir = Path.of("src/main/resources/assets/hexhaki/sounds/piece/owner");
         String json = Files.readString(Path.of("src/main/resources/assets/hexhaki/sounds.json"));
         String lang = Files.readString(Path.of("src/main/resources/assets/hexhaki/lang/en_us.json"));
-        String sources = Files.readString(dir.resolve("SOURCES.txt"));
+        String sources = Files.readString(dir.resolve("sources.txt"));
         for (String name : com.hexhaki.piece.OwnerSounds.ALL) {
             Check.that(json.contains("\"" + name + "\": {"), name + ": defined in sounds.json");
             Check.that(lang.contains("\"subtitles.hexhaki." + name + "\""), name + ": its subtitle");
@@ -1436,7 +1436,7 @@ public final class SwordTests {
 
     /**
      * The fruits' sounds: every event defined with its subtitle, every clip there and played, each a mono 44.1 kHz Ogg Vorbis file with
-     * its SOURCES.txt.
+     * its sources.txt.
      */
     static void dragonSounds() throws Exception {
         fruitSounds("uo", com.hexhaki.piece.dragon.UoSounds.EVENTS, 30);
@@ -1494,7 +1494,7 @@ public final class SwordTests {
         Path dir = root.resolve(folder);
         String json = Files.readString(Path.of("src/main/resources/assets/hexhaki/sounds.json"));
         String lang = Files.readString(Path.of("src/main/resources/assets/hexhaki/lang/en_us.json"));
-        String sources = Files.readString(dir.resolve("SOURCES.txt"));
+        String sources = Files.readString(dir.resolve("sources.txt"));
         Set<String> played = new HashSet<>();
         for (String[] event : events) {
             Check.that(json.contains("\"" + event[0] + "\": {"), event[0] + ": defined in sounds.json");
@@ -1521,7 +1521,7 @@ public final class SwordTests {
                     || json.contains("\"hexhaki:piece/" + folder + "/" + name.substring(0, name.length() - 4) + "\""), name + ": played by some event");
                 Matcher credit = Pattern.compile("(?m)^" + Pattern.quote(name)
                     + ": \".+\" by \\S+, https://freesound\\.org/people/\\S+/sounds/\\d+/ \\(CC0 1\\.0\\)").matcher(sources);
-                Check.that(credit.find(), name + ": credited in SOURCES.txt (its title, author, page and CC0 licence)");
+                Check.that(credit.find(), name + ": credited in sources.txt (its title, author, page and CC0 licence)");
                 byte[] data = Files.readAllBytes(file);
                 int at = indexOf(data, "\u0001vorbis".getBytes(java.nio.charset.StandardCharsets.ISO_8859_1));
                 Check.that(data[0] == 'O' && data[1] == 'g' && data[2] == 'g' && data[3] == 'S' && at >= 0 && data[at + 11] == 1,
@@ -1585,7 +1585,7 @@ public final class SwordTests {
         Path dir = Path.of("src/main/resources/assets/hexhaki/sounds/piece/" + folder);
         String json = Files.readString(Path.of("src/main/resources/assets/hexhaki/sounds.json"));
         String lang = Files.readString(Path.of("src/main/resources/assets/hexhaki/lang/en_us.json"));
-        String sources = Files.readString(dir.resolve("SOURCES.txt"));
+        String sources = Files.readString(dir.resolve("sources.txt"));
         Set<String> played = new HashSet<>();
         for (String[] event : events) {
             Check.that(json.contains("\"" + event[0] + "\": {"), event[0] + ": defined in sounds.json");
@@ -1611,7 +1611,7 @@ public final class SwordTests {
                     || json.contains("\"hexhaki:piece/" + folder + "/" + name.substring(0, name.length() - 4) + "\""), name + ": played by some event");
                 Matcher credit = Pattern.compile("(?m)^" + Pattern.quote(name)
                     + ": \".+\" by \\S+, https://freesound\\.org/people/\\S+/sounds/\\d+/ \\(CC0 1\\.0\\)").matcher(sources);
-                Check.that(credit.find(), name + ": credited in SOURCES.txt (its title, author, page and CC0 licence)");
+                Check.that(credit.find(), name + ": credited in sources.txt (its title, author, page and CC0 licence)");
                 byte[] data = Files.readAllBytes(file);
                 int at = indexOf(data, "\u0001vorbis".getBytes(java.nio.charset.StandardCharsets.ISO_8859_1));
                 Check.that(data[0] == 'O' && data[1] == 'g' && data[2] == 'g' && data[3] == 'S' && at >= 0 && data[at + 11] == 1,
@@ -1628,7 +1628,7 @@ public final class SwordTests {
     static void redone(String folder, String[][] events, int least) throws Exception {
         Path dir = Path.of("src/main/resources/assets/hexhaki/sounds/piece/" + folder);
         String json = Files.readString(Path.of("src/main/resources/assets/hexhaki/sounds.json"));
-        String sources = Files.readString(dir.resolve("SOURCES.txt"));
+        String sources = Files.readString(dir.resolve("sources.txt"));
         Set<String> played = new HashSet<>();
         for (String[] event : events) {
             int at = json.indexOf("\"" + event[0] + "\": {");
@@ -1658,7 +1658,7 @@ public final class SwordTests {
                     || json.contains("\"hexhaki:piece/" + folder + "/" + name.substring(0, name.length() - 4) + "\""), name + ": played by some event");
                 Matcher credit = Pattern.compile("(?m)^" + Pattern.quote(name)
                     + ": \".+\" by \\S+, https://freesound\\.org/people/\\S+/sounds/\\d+/ \\(CC0 1\\.0\\)").matcher(sources);
-                Check.that(credit.find(), name + ": credited in SOURCES.txt (its title, author, page and CC0 licence)");
+                Check.that(credit.find(), name + ": credited in sources.txt (its title, author, page and CC0 licence)");
                 byte[] data = Files.readAllBytes(file);
                 int at = indexOf(data, "\u0001vorbis".getBytes(java.nio.charset.StandardCharsets.ISO_8859_1));
                 Check.that(data[0] == 'O' && data[1] == 'g' && data[2] == 'g' && data[3] == 'S' && at >= 0 && data[at + 11] == 1,

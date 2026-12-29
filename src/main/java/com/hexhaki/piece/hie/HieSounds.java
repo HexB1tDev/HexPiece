@@ -12,7 +12,7 @@ package com.hexhaki.piece.hie;
 
 /**
  * The Hie Hie no Mi's own sound events. {@code piece.hie.*}: CC0 recordings of ice from Freesound.org (assets/hexhaki/sounds/piece/hie, cut
- * by tools/hie_sounds.py, credited in its SOURCES.txt); {@code piece.ice.*}: HexPiece's own (sounds/piece/ice, mixed from its takes by
+ * by tools/hie_sounds.py, credited in its sources.txt); {@code piece.ice.*}: HexPiece's own (sounds/piece/ice, mixed from its takes by
  * tools/fruit_sounds.py). All of it real ice, dry and hard: cracks, crunches and breaks, nothing that chimes. Pure: names only
  * (PieceSounds registers them; the frost and the skates are loops the clients play while they last).
  */

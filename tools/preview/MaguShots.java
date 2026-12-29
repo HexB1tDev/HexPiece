@@ -14,7 +14,7 @@ import com.hexhaki.piece.magu.MaguArt;
 /**
  * 3.1.3: the Magu Magu no Mi's magma (magu/MaguArt) for FxPreview, round the scene's middle (the ground at 0). Shots after the camera:
  * {@code |mfist:age:size}, {@code |mburst:age:radius}, {@code |mpool:age:radius}, {@code |mmeteor:age}, {@code |mhound:age},
- * {@code |mgeyser:age}, {@code |mstream:age}, {@code |mpierce:age}, {@code |mswell:age}, {@code |mfp:age} (first person, the swelling fist).
+ * {@code |mgeyser:age}, {@code |mstream:age}, {@code |mpierce:age}.
  */
 public final class MaguShots {
     private MaguShots() {
@@ -51,11 +51,6 @@ public final class MaguShots {
                 MaguArt.stream(sink, pts, 12, a, 6);
             }
             case "mpierce" -> com.hexhaki.piece.magu.MeigoArt.pierce(sink, -ex, 1.1 - ey, 5.0 - ez, 0, 0, 1, 1.0, a, -ey, 8);
-            case "mswell" -> MaguArt.swell(sink, 0.35 - ex, 1.35 - ey, 0.8 - ez, 0, 0, 1, MaguArt.swollen(a), a, 3);
-            case "mfp" -> {
-                double[] v = com.hexhaki.piece.pika.LightArt.firstPersonFingertip(-0.05);
-                MaguArt.swell(sink, -v[0], v[1] + 0.05, -v[2] + 0.1, 0, 0, 1, 0.22, a, 3);
-            }
             default -> {
                 return false;
             }

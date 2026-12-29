@@ -482,7 +482,7 @@ public final class WarlordServer {
             if (p == null) {
                 continue;
             }
-            Say.to(p, Say.BOSS, who.label, how + (left > 0L ? ". He has a chest for you again in " + Shares.told(left) : blade ? ", his blade in a chest that is yours alone" : ", a chest that is yours alone where he fell"));
+            Say.to(p, Say.BOSS, who.label, how + (left > 0L ? ". There is a chest for you again in " + Shares.told(left) : blade ? ", the blade in a chest that is yours alone" : ", a chest that is yours alone where the fight ended"));
             Quests.post(p, Deed.KILL, as, 1);
             if (com.hexhaki.data.HakiData.flag(p, "armamentOn")) {
                 Quests.post(p, Deed.KILL_COATED, as, 1);

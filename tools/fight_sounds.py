@@ -14,7 +14,7 @@ sounds/piece/blade (the blades' draw, ring, guard click, sheathe, swings, cuts, 
 were mixed for the game: a bass boost on the blows (most of their weight under 150 Hz, a clear crack in the mids), a short room
 reverb on every one, and a level matched to the mod's other sounds (tools/sound_mix.py).
 
-This script writes their events into sounds.json (and the new events' subtitles into en_us.json), writes each folder's SOURCES.txt,
+This script writes their events into sounds.json (and the new events' subtitles into en_us.json), writes each folder's sources.txt,
 and deletes the old sword folder's clips that no event plays any more.
 
 Usage: python3 tools/fight_sounds.py
@@ -119,7 +119,7 @@ def main():
         h.write("\n")
     for folder in FOLDERS:
         names = sorted(f for f in os.listdir(os.path.join(PIECE, folder)) if f.endswith(".ogg"))
-        with open(os.path.join(PIECE, folder, "SOURCES.txt"), "w", encoding="utf-8") as h:
+        with open(os.path.join(PIECE, folder, "sources.txt"), "w", encoding="utf-8") as h:
             h.write("HexPiece's own sound effects, created for HexPiece by HexB1tDev (tools/fight_sounds.py writes their events).\n")
             for name in names:
                 h.write(f"{name}: {CREDIT}\n")
