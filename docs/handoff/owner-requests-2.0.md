@@ -285,3 +285,9 @@ Turned down: Poneglyphs and Laugh Tale ("it's not confirmed in the show how it e
 59. The family of whoever is offline (2026-12-29): "What happens if the server's left on, you leave, but your spouse stays in the server? [...] they all become completely invulnerable, like immune to everything, including
     fishing, like being pulled by anything, fishing, attacks, conquer abilities, everything." DONE in 2.3.8. server/Kin.alone: partner, children, those aboard and the crew of a player who is not on the server. It stands behind
     boss/BossGuard.immovable (asked before every hold) and FruitUtil.foe (every fruit's targets). They strike nobody meanwhile, so nobody can leave unbeatable guards behind.
+60. The last chapter, first sweep (item 38; 2026-12-29: "final part time, the massive sweep"): "no crashes allowed", "economy 100% bullet-proof", "exploit tester", "OP only commands 100% locked". DONE in 2.3.9, measured this time:
+    - Crashes: whatever is drawn, saved, struck or opened was outside patch/Guarded; now 1,521 places are in (client/DrawGuard puts the pose stack and the buffers back; proven with the game's own classes). The world's files go
+      through server/WorldData (beside, then in place; mended and laid by at every start; no reader believes a count or a name; WorldDataTests).
+    - Packets: 880,000 of garbage and forged ones to all 44 client messages, no failure. Economy: 2,213 recipes against 646 goods and 801 prices, no loop (only cooking earns, and a town's till bounds it). Commands: the game's own
+      dispatcher asked as a player: 2 of 306, /hp and /hp board. Memory: server/WorldMemory.times.
+    - NOT done: a load test in a running game (no worlds are made here).

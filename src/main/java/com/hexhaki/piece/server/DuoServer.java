@@ -119,7 +119,7 @@ public final class DuoServer {
     private static final Set<UUID> BUSY = WorldMemory.of(ConcurrentHashMap.newKeySet());
     /** Whom each player was last told is near (an entity's id), and when a partner last spoke of something of their own. */
     private static final Map<UUID, Integer> NEAR = WorldMemory.of(new HashMap<>());
-    private static final Map<UUID, Long> SPOKE = WorldMemory.of(new HashMap<>());
+    private static final Map<UUID, Long> SPOKE = WorldMemory.times(new HashMap<>());
 
     private DuoServer() {
     }

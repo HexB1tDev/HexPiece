@@ -33,7 +33,6 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
@@ -76,7 +75,7 @@ public final class TroveServer {
     // ---------------------------------------------------------------------------------------------------------------- found
 
     /** How many times each player has missed each of the ten since they first tried; -1: they have found it. */
-    static final class Luck extends SavedData {
+    static final class Luck extends WorldData {
         final Map<UUID, Map<String, Integer>> missed = new HashMap<>();
 
         static Luck load(CompoundTag tag) {

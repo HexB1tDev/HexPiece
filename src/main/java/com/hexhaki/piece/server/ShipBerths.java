@@ -21,7 +21,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -59,7 +58,7 @@ public final class ShipBerths {
     public record Berth(String level, double x, double y, double z, double yaw, UUID owner, String hull, long time) {
     }
 
-    static final class Saved extends SavedData {
+    static final class Saved extends WorldData {
         final Map<UUID, Berth> berths = new HashMap<>();
         /** 5.4.9: a ship traded up: her old id to her new hull's. */
         final Map<UUID, UUID> successors = new HashMap<>();
@@ -69,7 +68,7 @@ public final class ShipBerths {
         /** Kept as "n" berths, "b0", "b1"...: each its ship's id, level, origin and heading (5.4.9: owner, hull, time); "sn" successors; "hn" homes. */
         static Saved load(CompoundTag tag) {
             Saved saved = new Saved();
-            int n = tag.m_128451_("n");
+            int n = many(tag, "n");
             for (int i = 0; i < n; i++) {
                 CompoundTag b = tag.m_128469_("b" + i);
                 if (b.m_128403_("id")) {
@@ -78,14 +77,14 @@ public final class ShipBerths {
                         b.m_128454_("t")));
                 }
             }
-            int s = tag.m_128451_("sn");
+            int s = many(tag, "sn");
             for (int i = 0; i < s; i++) {
                 CompoundTag b = tag.m_128469_("s" + i);
                 if (b.m_128403_("from") && b.m_128403_("to")) {
                     saved.successors.put(b.m_128342_("from"), b.m_128342_("to"));
                 }
             }
-            int h = tag.m_128451_("hn");
+            int h = many(tag, "hn");
             for (int i = 0; i < h; i++) {
                 CompoundTag b = tag.m_128469_("h" + i);
                 if (b.m_128403_("owner") && b.m_128403_("ship")) {

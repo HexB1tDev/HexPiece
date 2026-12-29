@@ -7,4 +7,5 @@ public final class NbtUtils {
     /** writeBlockState */ public static CompoundTag m_129202_(net.minecraft.world.level.block.state.BlockState state) { throw new UnsupportedOperationException(); }
     /** readBlockState(blocks, tag) */ public static net.minecraft.world.level.block.state.BlockState m_247651_(
         net.minecraft.core.HolderGetter<net.minecraft.world.level.block.Block> blocks, CompoundTag tag) { throw new UnsupportedOperationException(); }
+    /** addCurrentDataVersion */ public static CompoundTag m_264171_(CompoundTag tag) { throw new UnsupportedOperationException(); }
 }

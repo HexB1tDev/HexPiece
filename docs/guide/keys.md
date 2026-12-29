@@ -59,3 +59,8 @@ Previous: [First steps](first-steps.md) · [All pages](README.md) · Next: [Grow
 <sub>HexPiece is an unofficial, non-commercial fan work based on *One Piece* by Eiichiro Oda. *One Piece* belongs to Eiichiro Oda, Shueisha and Toei
 Animation; HexB1tDev does not own the source material. NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
 Created and maintained by HexB1tDev. See [Important](../../README.md#important), [LEGAL.md](../../LEGAL.md) and [CREDITS.md](../../CREDITS.md).</sub>
+
+## For whoever runs the server
+- The world's records (purses, crews, families, ships, islands, vaults) are in the world's `data` folder, in files that begin with `hex`. The save before the last is kept beside each, and a damaged file is taken back from it as the server starts.
+- As the last three starts of the server found them, they are kept in `data/hexpiece_start_1` to `data/hexpiece_start_3`. To go back to one of these, stop the server and copy its files into `data`.
+- A failure inside the mod is written in the log as "HexPiece: ... failed ... the game goes on". That line is what to report.

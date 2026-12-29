@@ -1283,3 +1283,26 @@ M net/minecraft/world/level/Explosion m_46064_ (Lnet/minecraft/world/phys/Vec3;L
 C net/minecraft/core/HolderSet                                               # [srg] an interface: javap of client-1.20.1-srg.jar "public interface net.minecraft.core.HolderSet<T>"
 C com/mojang/datafixers/util/Pair                                            # [lib] DataFixerUpper 6.0.8 com/mojang/datafixers/util/Pair, what findNearestMapStructure (m_223037_) returns
 M com/mojang/datafixers/util/Pair of (Ljava/lang/Object;Ljava/lang/Object;)Lcom/mojang/datafixers/util/Pair;   # [lib] DataFixerUpper 6.0.8 "public static <F, S> Pair<F, S> of(F, S)"
+
+# --- 2.3.9: a picture that fails is put back as it was found, and the world's files are written whole ----------------------------------
+C com/mojang/blaze3d/vertex/VertexFormatElement   # [srg] joined.tsrg "eip net/minecraft/src/C_3189_", intermediary class_296 (yarn VertexFormatElement)
+F com/mojang/blaze3d/vertex/DefaultVertexFormat f_85804_ Lcom/mojang/blaze3d/vertex/VertexFormatElement;   # [srg] ELEMENT_POSITION: joined.tsrg eih "a f_85804_"
+M com/mojang/blaze3d/vertex/BufferBuilder m_85732_ ()Z   # [srg] building: joined.tsrg eie "j ()Z m_85732_"
+M com/mojang/blaze3d/vertex/BufferBuilder m_231168_ ()Lcom/mojang/blaze3d/vertex/BufferBuilder$RenderedBuffer;   # [srg] endOrDiscardIfEmpty: joined.tsrg eie "c ()Leie$b; m_231168_"
+M com/mojang/blaze3d/vertex/BufferBuilder m_5751_ ()V   # [srg] nextElement: joined.tsrg eie "f ()V m_5751_"
+M com/mojang/blaze3d/vertex/BufferBuilder m_6297_ ()Lcom/mojang/blaze3d/vertex/VertexFormatElement;   # [srg] currentElement: joined.tsrg eie "i ()Leip; m_6297_"
+M com/mojang/blaze3d/vertex/BufferBuilder$RenderedBuffer m_231200_ ()V   # [srg] release: joined.tsrg eie$b "e ()V m_231200_"
+M com/mojang/blaze3d/vertex/PoseStack m_85851_ ()Z   # [srg] clear: joined.tsrg eij "d ()Z m_85851_"
+M com/mojang/blaze3d/systems/RenderSystem applyModelViewMatrix ()V   # [srg] unobfuscated: joined.tsrg RenderSystem applyModelViewMatrix ()V
+M com/mojang/blaze3d/systems/RenderSystem disableScissor ()V   # [srg] unobfuscated: joined.tsrg RenderSystem disableScissor ()V
+M com/mojang/blaze3d/systems/RenderSystem getModelViewStack ()Lcom/mojang/blaze3d/vertex/PoseStack;   # [srg] unobfuscated: joined.tsrg RenderSystem getModelViewStack ()Leij;
+M net/minecraft/nbt/NbtIo m_128937_ (Ljava/io/File;)Lnet/minecraft/nbt/CompoundTag;   # [srg] readCompressed: joined.tsrg rb "a (Ljava/io/File;)Lqr; m_128937_"
+M net/minecraft/nbt/NbtIo m_128944_ (Lnet/minecraft/nbt/CompoundTag;Ljava/io/File;)V   # [srg] writeCompressed: joined.tsrg rb "a (Lqr;Ljava/io/File;)V m_128944_"
+M net/minecraft/nbt/NbtUtils m_264171_ (Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/nbt/CompoundTag;   # [srg] addCurrentDataVersion: joined.tsrg rd "g (Lqr;)Lqr; m_264171_"
+M net/minecraft/world/level/saveddata/SavedData m_77760_ (Z)V   # [srg] setDirty: joined.tsrg dyj "a (Z)V m_77760_"
+M net/minecraft/world/level/saveddata/SavedData m_77764_ ()Z   # [srg] isDirty: joined.tsrg dyj "c ()Z m_77764_"
+C net/minecraftforge/event/server/ServerAboutToStartEvent   # [forge] a class of forge-1.20.1-47.4.23-universal.jar
+C net/minecraftforge/client/event/RenderGuiOverlayEvent   # [forge] a class of forge-1.20.1-47.4.23-universal.jar
+C net/minecraftforge/client/event/RenderLivingEvent   # [forge] a class of forge-1.20.1-47.4.23-universal.jar
+C net/minecraftforge/client/event/RenderPlayerEvent   # [forge] a class of forge-1.20.1-47.4.23-universal.jar
+M net/minecraft/client/gui/screens/Screen m_280273_ (Lnet/minecraft/client/gui/GuiGraphics;)V   # [srg] renderBackground: joined.tsrg euq "a (Leox;)V m_280273_"

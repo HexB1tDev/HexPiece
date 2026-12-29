@@ -13,11 +13,16 @@ package com.hexhaki.piece;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 
 /**
- * The last line before a failure reaches the game. Every event handler, creature tick and item tick of the mod runs inside a catch that
- * the build writes round it (patch/Guarded), and every command inside one of its own (server/PieceCommands): what fails is reported here
- * with its cause and left undone, and the server and everyone on it go on. An exception out of a tick stops a Minecraft server, and out of
+ * The last line before a failure reaches the game. Every event handler, creature tick and item tick of the mod, all it draws
+ * (client/DrawGuard) and whatever else the game calls it by runs inside a catch that the build writes round it (patch/Guarded), and every
+ * command inside one of its own (server/PieceCommands): what fails is reported here with its cause and left undone, and the server and
+ * everyone on it go on. An exception out of a tick stops a Minecraft server, and out of
  * a creature's tick it stops it again at every restart.
  */
 public final class Guard {
@@ -49,5 +54,10 @@ public final class Guard {
     /** Whether the {@code times}-th failure of one place is written to the log. */
     public static boolean reported(int times) {
         return times == 1 || times % AGAIN == 0;
+    }
+
+    /** What comes of using a thing whose use failed: nothing, the hand as it was. */
+    public static InteractionResultHolder<ItemStack> passed(Player player, InteractionHand hand) {
+        return InteractionResultHolder.m_19098_(player.m_21120_(hand));
     }
 }

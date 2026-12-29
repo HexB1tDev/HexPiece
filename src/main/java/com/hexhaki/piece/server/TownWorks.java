@@ -48,7 +48,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -101,7 +100,7 @@ public final class TownWorks {
         }
     }
 
-    static final class Saved extends SavedData {
+    static final class Saved extends WorldData {
         final Map<Long, Isle> isles = new ConcurrentHashMap<>();
 
         static Saved load(CompoundTag tag) {
@@ -117,8 +116,9 @@ public final class TownWorks {
                 }
                 Isle isle = new Isle(fate);
                 for (String c : one.m_128461_("Done").split(" ")) {
-                    if (!c.isEmpty()) {
-                        isle.done.add(Long.parseLong(c));
+                    Long chunk = number(c);
+                    if (chunk != null) {
+                        isle.done.add(chunk);
                     }
                 }
                 isle.items = one.m_128437_("Items", 10);
@@ -155,7 +155,8 @@ public final class TownWorks {
         }
 
         private static long[] longs(String text) {
-            return text.isBlank() ? new long[0] : java.util.Arrays.stream(text.trim().split(" ")).mapToLong(Long::parseLong).toArray();
+            return text.isBlank() ? new long[0] : java.util.Arrays.stream(text.trim().split(" ")).map(WorldData::number).filter(java.util.Objects::nonNull).mapToLong(Long::longValue)
+                .toArray();
         }
     }
 

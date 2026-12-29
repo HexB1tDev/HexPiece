@@ -89,7 +89,7 @@ public final class Minds {
     /** When a fight, a blow or a word is next noticed: by the place, by who did it. */
     private static final Map<Long, Long> FIGHTS = WorldMemory.of(new HashMap<>());
     private static final Map<Integer, Long> BLOWS = WorldMemory.of(new HashMap<>());
-    private static final Map<Long, Long> VOICES = WorldMemory.of(new HashMap<>());
+    private static final Map<Long, Long> VOICES = WorldMemory.times(new HashMap<>());
     /** Who hides by which bed, and where each of them keeps down. */
     private static final Map<Long, Set<Integer>> HIDING = WorldMemory.of(new HashMap<>());
     private static final Map<Integer, double[]> SPOTS = WorldMemory.of(new HashMap<>());

@@ -39,7 +39,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.AABB;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -66,12 +65,12 @@ public final class WaysideServer {
     private WaysideServer() {
     }
 
-    static final class Saved extends SavedData {
+    static final class Saved extends WorldData {
         final Map<Long, List<Waysides.Spot>> islands = new HashMap<>();
 
         static Saved load(CompoundTag tag) {
             Saved saved = new Saved();
-            int n = tag.m_128451_("Count");
+            int n = many(tag, "Count");
             for (int i = 0; i < n; i++) {
                 saved.islands.put(tag.m_128454_("Island" + i), Waysides.read(tag.m_128461_("Spots" + i)));
             }

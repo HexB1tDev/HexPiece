@@ -18,14 +18,13 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.registries.ForgeRegistries;
 import static com.hexhaki.piece.suna.Suna.*;
 
 /** Dimension-local surface leases. Only replace whitelisted full terrain with a solid foundation.
  * Preserve the earliest original, extend overlapping leases, never replace later edits. */
-final class SunaTerrain extends SavedData {
+final class SunaTerrain extends WorldData {
     record Lease(int before,int expected,long until){}
     record Column(int x,int z,double d){}
     private final Map<BlockPos,Lease> leases=new LinkedHashMap<>();

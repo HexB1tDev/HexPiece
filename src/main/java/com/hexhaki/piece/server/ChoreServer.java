@@ -125,7 +125,7 @@ public final class ChoreServer {
 
     private static final Map<UUID, Job> JOBS = WorldMemory.of(new HashMap<>());
     private static final Map<UUID, Talk> TALKS = WorldMemory.of(new HashMap<>());
-    private static final Map<UUID, Long> FED = WorldMemory.of(new HashMap<>());
+    private static final Map<UUID, Long> FED = WorldMemory.times(new HashMap<>());
     private static final Map<UUID, Set<BlockPos>> SEEN = WorldMemory.of(new HashMap<>());
 
     private ChoreServer() {

@@ -75,7 +75,7 @@ public final class FindsServer {
 
     private static final Map<UUID, Long> CUFFS = WorldMemory.of(new HashMap<>());
     /** When each one bound can be bound again. */
-    private static final Map<UUID, Long> FREE = WorldMemory.of(new HashMap<>());
+    private static final Map<UUID, Long> FREE = WorldMemory.times(new HashMap<>());
     private static final Map<UUID, Long> DIALS = WorldMemory.of(new HashMap<>());
     private static final Map<UUID, Guard> GUARDS = WorldMemory.of(new HashMap<>());
     /** When each dial's holder took a blow in: the same click never lets it out again. */

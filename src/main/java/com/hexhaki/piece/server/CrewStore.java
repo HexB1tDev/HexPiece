@@ -20,14 +20,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.level.saveddata.SavedData;
 
 /**
  * 5.5.5: the world's crews (kept with the overworld's saved data, server/CrewServer): each crew's id, name, side, members in order of
  * joining (with their places and last known names) and banner; who is in which (one crew a player). Invitations are not saved: they
  * last {@link CrewRules#INVITE_TICKS}.
  */
-public class CrewStore extends SavedData {
+public class CrewStore extends WorldData {
     /** One crew. */
     public static final class Crew {
         public final String id;

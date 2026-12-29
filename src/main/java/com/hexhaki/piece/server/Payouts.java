@@ -16,7 +16,6 @@ import java.util.Map;
 import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.saveddata.SavedData;
 
 /**
  * When each player was last paid by each great thing of the world (a warlord, a vault, a relic's stone), kept with the overworld: what rests
@@ -25,7 +24,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 final class Payouts {
     private static final String DATA = "hexpiece_payouts";
 
-    static final class Saved extends SavedData {
+    static final class Saved extends WorldData {
         final Map<UUID, Map<String, Long>> paid = new HashMap<>();
 
         static Saved load(CompoundTag tag) {

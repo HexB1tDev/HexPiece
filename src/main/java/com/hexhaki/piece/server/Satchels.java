@@ -32,7 +32,6 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -56,7 +55,7 @@ public final class Satchels {
     static final double GRAVE = 16.0;
     static final long GRAVES = 6600L;
 
-    static final class Saved extends SavedData {
+    static final class Saved extends WorldData {
         final Map<UUID, Locker> bags = new HashMap<>();
 
         static Saved load(CompoundTag tag) {

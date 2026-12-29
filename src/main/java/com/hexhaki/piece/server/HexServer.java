@@ -33,7 +33,6 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameRules;
-import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
@@ -54,12 +53,12 @@ public final class HexServer {
     static final String DATA = "hexhaki_hexes";
 
     /** Every account of the world. */
-    static final class Saved extends SavedData {
+    static final class Saved extends WorldData {
         final Map<UUID, Account> accounts = new LinkedHashMap<>();
 
         static Saved load(CompoundTag tag) {
             Saved saved = new Saved();
-            int n = tag.m_128451_("Count");
+            int n = many(tag, "Count");
             for (int i = 0; i < n; i++) {
                 try {
                     saved.accounts.put(UUID.fromString(tag.m_128461_("Who" + i)), Account.read(tag.m_128461_("Account" + i)));

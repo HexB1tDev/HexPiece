@@ -30,7 +30,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.level.saveddata.SavedData;
 
 /**
  * Who lives aboard a player's ship, and what the voyage has them say. One asked aboard (a partner, a child, a friend) keeps the player's
@@ -798,12 +797,12 @@ public final class ShipFamily {
     }
 
     /** The people of ships gone down, by their player, saved with the overworld. */
-    static final class Kept extends SavedData {
+    static final class Kept extends WorldData {
         final Map<UUID, List<CompoundTag>> people = new HashMap<>();
 
         static Kept load(CompoundTag tag) {
             Kept kept = new Kept();
-            int n = tag.m_128451_("n");
+            int n = many(tag, "n");
             for (int i = 0; i < n; i++) {
                 CompoundTag one = tag.m_128469_("p" + i);
                 if (one.m_128403_("owner")) {

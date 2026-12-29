@@ -191,7 +191,7 @@ public final class HoldupServer {
     private static final Map<UUID, Long> TRUCES = WorldMemory.of(new HashMap<>());
     private static final Map<UUID, Long> HANDS = WorldMemory.of(new HashMap<>());
     /** Whom the Marines are done giving orders to, until when; when somebody's last shot was heard. */
-    private static final Map<UUID, Long> DONE = WorldMemory.of(new HashMap<>());
+    private static final Map<UUID, Long> DONE = WorldMemory.times(new HashMap<>());
     private static final Map<UUID, Long> SHOTS = WorldMemory.of(new HashMap<>());
 
     private HoldupServer() {

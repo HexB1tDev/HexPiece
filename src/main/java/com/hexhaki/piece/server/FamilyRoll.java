@@ -42,7 +42,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
@@ -110,21 +109,27 @@ public final class FamilyRoll {
         final Map<UUID, Integer> gone = new HashMap<>();
     }
 
-    static final class Saved extends SavedData {
+    static final class Saved extends WorldData {
         final Map<UUID, Clan> clans = new HashMap<>();
 
         static Saved load(CompoundTag tag) {
             Saved saved = new Saved();
-            for (int i = 0; i < tag.m_128451_("n"); i++) {
+            for (int i = 0; i < many(tag, "n"); i++) {
                 CompoundTag c = tag.m_128469_("c" + i);
+                if (!c.m_128403_("Owner")) {
+                    continue; // no one's: left out
+                }
                 Clan clan = new Clan();
                 clan.searched = c.m_128471_("Searched");
                 if (c.m_128441_("House")) {
                     CompoundTag h = c.m_128469_("House");
                     clan.house = new House(h.m_128461_("Level"), h.m_128451_("X"), h.m_128451_("Y"), h.m_128451_("Z"));
                 }
-                for (int k = 0; k < c.m_128451_("n"); k++) {
+                for (int k = 0; k < many(c, "n"); k++) {
                     CompoundTag p = c.m_128469_("p" + k);
+                    if (!p.m_128403_("Id")) {
+                        continue;
+                    }
                     One one = new One(p.m_128342_("Id"));
                     one.name = p.m_128461_("Name");
                     one.kind = of(Kind.values(), p.m_128451_("Kind"));
@@ -138,9 +143,11 @@ public final class FamilyRoll {
                     one.tag = p.m_128441_("Whole") ? p.m_128469_("Whole") : null;
                     clan.people.put(one.id, one);
                 }
-                for (int k = 0; k < c.m_128451_("g"); k++) {
+                for (int k = 0; k < many(c, "g"); k++) {
                     CompoundTag g = c.m_128469_("g" + k);
-                    clan.gone.put(g.m_128342_("Id"), g.m_128451_("Body"));
+                    if (g.m_128403_("Id")) {
+                        clan.gone.put(g.m_128342_("Id"), g.m_128451_("Body"));
+                    }
                 }
                 saved.clans.put(c.m_128342_("Owner"), clan);
             }

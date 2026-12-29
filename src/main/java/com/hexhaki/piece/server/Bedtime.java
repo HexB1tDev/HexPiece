@@ -73,10 +73,10 @@ public final class Bedtime {
     }
 
     private static final Map<UUID, Bed> BEDS = WorldMemory.of(new HashMap<>());
-    private static final Map<UUID, Long> LATER = WorldMemory.of(new HashMap<>());
+    private static final Map<UUID, Long> LATER = WorldMemory.times(new HashMap<>());
     /** When one last sat in bed (game ticks), and last had a word for the player from there. */
     private static final Map<UUID, Long> SAT = WorldMemory.of(new HashMap<>());
-    private static final Map<UUID, Long> SPOKE = WorldMemory.of(new HashMap<>());
+    private static final Map<UUID, Long> SPOKE = WorldMemory.times(new HashMap<>());
 
     private Bedtime() {
     }

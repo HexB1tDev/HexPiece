@@ -19,7 +19,6 @@ import java.util.Map;
 import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -29,14 +28,17 @@ import net.minecraftforge.fml.common.Mod;
 public final class MarkServer {
     static final String DATA = "hexhaki_marks";
 
-    static final class Saved extends SavedData {
+    static final class Saved extends WorldData {
         final Map<UUID, List<Marks.Mark>> marks = new HashMap<>();
         final Map<UUID, String> follow = new HashMap<>();
 
         static Saved load(CompoundTag tag) {
             Saved saved = new Saved();
-            int n = tag.m_128451_("Count");
+            int n = many(tag, "Count");
             for (int i = 0; i < n; i++) {
+                if (!tag.m_128403_("Player" + i)) {
+                    continue;
+                }
                 UUID who = tag.m_128342_("Player" + i);
                 saved.marks.put(who, Marks.read(tag.m_128461_("Marks" + i)));
                 String to = tag.m_128461_("Follow" + i);

@@ -46,7 +46,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -80,7 +79,7 @@ public final class Realm {
     record Chest(UUID who, long price) {
     }
 
-    static final class Saved extends SavedData {
+    static final class Saved extends WorldData {
         Deeds deeds = new Deeds();
         /** The war chests of the sieges under way, by island. */
         final Map<Long, Chest> chests = new HashMap<>();
@@ -88,12 +87,12 @@ public final class Realm {
         static Saved load(CompoundTag tag) {
             Saved saved = new Saved();
             StringBuilder text = new StringBuilder();
-            int n = tag.m_128451_("Pages");
+            int n = many(tag, "Pages");
             for (int i = 0; i < n; i++) {
                 text.append(tag.m_128461_("Page" + i));
             }
             saved.deeds = Deeds.read(text.toString());
-            int m = tag.m_128451_("Chests");
+            int m = many(tag, "Chests");
             for (int i = 0; i < m; i++) {
                 UUID who = WorldEvents.uuid(tag.m_128461_("ChestOf" + i));
                 if (who != null) {
@@ -126,7 +125,7 @@ public final class Realm {
 
     /** When each owner is next greeted, and when each of their people last did. */
     private static final Map<UUID, Long> NEXT = WorldMemory.of(new HashMap<>());
-    private static final Map<Integer, Long> GREETED = WorldMemory.of(new HashMap<>());
+    private static final Map<Integer, Long> GREETED = WorldMemory.times(new HashMap<>());
 
     private Realm() {
     }

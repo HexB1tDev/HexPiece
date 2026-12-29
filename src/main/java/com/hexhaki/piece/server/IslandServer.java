@@ -32,7 +32,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -51,12 +50,12 @@ public final class IslandServer {
     /** How many goods the chart names of those made on an island and those wanted there. */
     static final int NAMED = 4;
 
-    static final class Saved extends SavedData {
+    static final class Saved extends WorldData {
         Atlas atlas = new Atlas();
 
         static Saved load(CompoundTag tag) {
             Saved saved = new Saved();
-            int n = tag.m_128451_("Pages");
+            int n = many(tag, "Pages");
             StringBuilder text = new StringBuilder();
             for (int i = 0; i < n; i++) {
                 text.append(tag.m_128461_("Page" + i));

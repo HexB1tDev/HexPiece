@@ -27,7 +27,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -50,7 +49,7 @@ public final class BossGroundServer {
     }
 
     /** When the world's legends were last seen (game time; below zero: never). */
-    static final class Saved extends SavedData {
+    static final class Saved extends WorldData {
         static final String DATA = "hexhaki_legends";
         long last = -1L;
 

@@ -38,7 +38,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.saveddata.SavedData;
 
 /**
  * The islands' markets on the server (market/Market, one to an island, kept with the world) and those who buy Devil Fruits,
@@ -53,12 +52,12 @@ public final class MarketServer {
     /** The day a noble last bought a fruit, on themselves. */
     static final String BOUGHT = "HexPieceFruitDay";
 
-    static final class Saved extends SavedData {
+    static final class Saved extends WorldData {
         final Map<Long, Market> markets = new HashMap<>();
 
         static Saved load(CompoundTag tag) {
             Saved saved = new Saved();
-            int n = tag.m_128451_("Count");
+            int n = many(tag, "Count");
             for (int i = 0; i < n; i++) {
                 Market m = Market.read(tag.m_128461_("Market" + i));
                 if (m != null) {

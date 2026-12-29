@@ -166,7 +166,10 @@ public final class BountyPosters {
     public static void loggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         Flight flight = FLIGHTS.remove(event.getEntity().m_20148_());
         if (flight != null && event.getEntity() instanceof ServerPlayer player && player.m_9236_().m_46467_() - flight.start() < GullFlight.DROP) {
-            player.m_150109_().m_36054_(flight.poster());
+            ItemStack poster = flight.poster();
+            if (!player.m_150109_().m_36054_(poster)) {
+                player.m_36176_(poster, false); // a full pack: at their feet, for whoever comes by
+            }
         }
     }
 }

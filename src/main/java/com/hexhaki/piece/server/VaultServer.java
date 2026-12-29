@@ -72,7 +72,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
@@ -164,19 +163,19 @@ public final class VaultServer {
         }
     }
 
-    static final class Saved extends SavedData {
+    static final class Saved extends WorldData {
         final Map<Long, VaultState> vaults = new HashMap<>();
         /** Where each find's relic lies. */
         final Map<Long, BlockPos> stones = new HashMap<>();
 
         static Saved load(CompoundTag tag) {
             Saved saved = new Saved();
-            int n = tag.m_128451_("Vaults");
+            int n = many(tag, "Vaults");
             for (int i = 0; i < n; i++) {
                 long seed = tag.m_128454_("Seed" + i);
                 saved.vaults.put(seed, VaultState.read(seed, tag.m_128461_("State" + i)));
             }
-            int k = tag.m_128451_("Stones");
+            int k = many(tag, "Stones");
             for (int i = 0; i < k; i++) {
                 saved.stones.put(tag.m_128454_("Stone" + i), new BlockPos(tag.m_128451_("X" + i), tag.m_128451_("Y" + i), tag.m_128451_("Z" + i)));
             }

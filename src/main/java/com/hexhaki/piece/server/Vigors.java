@@ -30,8 +30,8 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class Vigors {
     /** When each of them last gave or took a blow, and when anything last wounded them. */
-    private static final Map<UUID, Long> FOUGHT = WorldMemory.of(new HashMap<>());
-    private static final Map<UUID, Long> WOUNDED = WorldMemory.of(new HashMap<>());
+    private static final Map<UUID, Long> FOUGHT = WorldMemory.times(new HashMap<>());
+    private static final Map<UUID, Long> WOUNDED = WorldMemory.times(new HashMap<>());
 
     private Vigors() {
     }

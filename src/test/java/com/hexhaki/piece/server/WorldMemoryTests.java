@@ -51,7 +51,7 @@ public final class WorldMemoryTests {
                     String name = m.group(1);
                     boolean filled = Pattern.compile("\\b" + name + "\\.(put|add|computeIfAbsent|merge|putIfAbsent|compute|addLast|offer|push)\\(").matcher(source).find();
                     boolean emptied = Pattern.compile("\\b" + name + "\\.(remove|clear|poll|pop|keySet\\(\\)|values\\(\\)|entrySet\\(\\)|iterator)").matcher(source).find();
-                    if (m.group(2).startsWith("WorldMemory.of(")) {
+                    if (m.group(2).startsWith("WorldMemory.of(") || m.group(2).startsWith("WorldMemory.times(")) {
                         kept++;
                     } else if (filled && (emptied || times(m.group())) && !file.endsWith("WorldMemory.java")) {
                         missed.add(file.getFileName() + " " + name);

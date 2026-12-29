@@ -28,7 +28,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
@@ -55,12 +54,12 @@ public final class Towns {
     /** As far as that for the mayor and the noble, who keep to their houses (and cannot open its doors from outside). */
     static final double STRAYED_POST = 14.0;
 
-    static final class Saved extends SavedData {
+    static final class Saved extends WorldData {
         final Map<Long, Town> towns = new HashMap<>();
 
         static Saved load(CompoundTag tag) {
             Saved saved = new Saved();
-            int n = tag.m_128451_("Count");
+            int n = many(tag, "Count");
             for (int i = 0; i < n; i++) {
                 Town t = Town.read(tag.m_128461_("Town" + i));
                 if (t != null) {

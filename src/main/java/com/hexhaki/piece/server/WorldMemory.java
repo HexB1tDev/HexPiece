@@ -14,6 +14,8 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
+import net.minecraft.world.level.Level;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -28,6 +30,10 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class WorldMemory {
     private static final List<Runnable> KEPT = new CopyOnWriteArrayList<>();
+    private static final List<Map<?, Long>> TIMED = new CopyOnWriteArrayList<>();
+    /** How far behind a time is of long ago (three days of the world), and how often they are looked for (ticks). */
+    static final long OLD = 72_000L;
+    static final long AGES = 6_000L;
 
     private WorldMemory() {
     }
@@ -42,6 +48,33 @@ public final class WorldMemory {
     public static <C extends Collection<?>> C of(C things) {
         KEPT.add(things::clear);
         return things;
+    }
+
+    /**
+     * {@code map}, of when something last was or next may be for one body or street, emptied whenever a world closes and rid of its old times
+     * while it runs: a server up for weeks sees hundreds of thousands come and go. A time {@link #OLD} behind answers as none at all does.
+     */
+    public static <M extends Map<?, Long>> M times(M map) {
+        TIMED.add(map);
+        return of(map);
+    }
+
+    /** The times of long ago gone from every table of times; how many. */
+    static int aged(long now) {
+        int gone = 0;
+        for (Map<?, Long> table : TIMED) {
+            int had = table.size();
+            table.values().removeIf(at -> at < now - OLD);
+            gone += had - table.size();
+        }
+        return gone;
+    }
+
+    @SubscribeEvent
+    public static void ages(TickEvent.LevelTickEvent event) {
+        if (event.phase == TickEvent.Phase.END && !event.level.f_46443_ && event.level.m_46472_() == Level.f_46428_ && event.level.m_46467_() % AGES == 0L) {
+            aged(event.level.m_46467_());
+        }
     }
 
     /** Everything let go of; how many tables were emptied. */

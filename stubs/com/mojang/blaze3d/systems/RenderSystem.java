@@ -21,4 +21,7 @@ public final class RenderSystem {
     /** 2.3.4 */ public static boolean isOnRenderThread() { throw new UnsupportedOperationException(); }
     public static void depthFunc(int function) { throw new UnsupportedOperationException(); }
     public static void setShader(java.util.function.Supplier<net.minecraft.client.renderer.ShaderInstance> shader) { throw new UnsupportedOperationException(); }
+    public static com.mojang.blaze3d.vertex.PoseStack getModelViewStack() { throw new UnsupportedOperationException(); }
+    public static void applyModelViewMatrix() { throw new UnsupportedOperationException(); }
+    public static void disableScissor() { throw new UnsupportedOperationException(); }
 }

@@ -49,7 +49,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
@@ -110,7 +109,7 @@ public final class WorldEvents {
     // ------------------------------------------------------------------------------------------------------------------ the state
 
     /** The event's state, saved with the world (its live foes are not: they come again). */
-    static final class State extends SavedData {
+    static final class State extends WorldData {
         long serial;
         int kind = -1;
         int phase = NONE;

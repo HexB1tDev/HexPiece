@@ -42,7 +42,6 @@ import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
-import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.AABB;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -87,12 +86,12 @@ public final class TownGrowth {
     private static final int[] FOLK = {0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31};
     private static final Map<Long, Work> WORK = WorldMemory.of(new HashMap<>());
 
-    static final class Saved extends SavedData {
+    static final class Saved extends WorldData {
         final Map<Long, List<Growth.Plot>> towns = new HashMap<>();
 
         static Saved load(CompoundTag tag) {
             Saved saved = new Saved();
-            int n = tag.m_128451_("Count");
+            int n = many(tag, "Count");
             for (int i = 0; i < n; i++) {
                 saved.towns.put(tag.m_128454_("Island" + i), Growth.read(tag.m_128461_("Plots" + i)));
             }

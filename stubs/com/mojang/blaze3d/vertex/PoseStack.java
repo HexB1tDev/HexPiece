@@ -17,4 +17,5 @@ public class PoseStack {
         /** pose */ public org.joml.Matrix4f m_252922_() { throw new UnsupportedOperationException(); }
         /** normal */ public org.joml.Matrix3f m_252943_() { throw new UnsupportedOperationException(); }
     }
+    /** clear: whether only the first pose is left */ public boolean m_85851_() { throw new UnsupportedOperationException(); }
 }

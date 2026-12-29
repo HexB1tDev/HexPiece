@@ -47,7 +47,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.level.BlockEvent;
@@ -74,7 +73,7 @@ public final class RuinChests {
     private static final long PATIENCE = 600L;
 
     /** The finds whose chests have all been made so. */
-    static final class Saved extends SavedData {
+    static final class Saved extends WorldData {
         final Set<String> done = new HashSet<>();
 
         static Saved load(CompoundTag tag) {

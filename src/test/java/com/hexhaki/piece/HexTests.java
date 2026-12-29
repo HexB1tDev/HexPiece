@@ -224,7 +224,7 @@ public final class HexTests {
 
     static void wiring() throws Exception {
         String server = read("server/HexServer.java");
-        Check.that(server.contains("extends SavedData") && server.contains("m_129783_().m_8895_()"), "accounts kept with the world");
+        Check.that(server.contains("extends WorldData") && server.contains("m_129783_().m_8895_()"), "accounts kept with the world");
         Check.that(server.contains("EntityItemPickupEvent") && server.contains("event.setCanceled(true)") && server.contains("item.m_146870_()"),
             "a pouch goes into the purse once, a full pack or not");
         Check.that(server.contains("EventPriority.LOWEST") && server.contains("GameRules.f_46133_"), "the purse falls only in a death that is one, and not with packs kept");

@@ -57,7 +57,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
-import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -104,7 +103,7 @@ public final class WarlordServer {
      * older version had them because people have found them there, which were left behind there by their lords, and the islands whose land
      * is older than the strongholds (Strongholds.settle).
      */
-    static final class Saved extends SavedData {
+    static final class Saved extends WorldData {
         final Map<Strongholds.Keep, Long> back = new EnumMap<>(Strongholds.Keep.class);
         final Map<Strongholds.Keep, Integer> floor = new EnumMap<>(Strongholds.Keep.class);
         final Set<Strongholds.Keep> posted = EnumSet.noneOf(Strongholds.Keep.class);

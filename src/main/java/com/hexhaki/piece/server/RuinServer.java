@@ -70,7 +70,6 @@ import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
-import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.AABB;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -149,7 +148,7 @@ public final class RuinServer {
         }
     }
 
-    static final class Saved extends SavedData {
+    static final class Saved extends WorldData {
         final Map<Long, List<OldWorld.Site>> islands = new HashMap<>();
         /** The islands that have been asked for a vault; one that comes to be a vault's (ruin/VaultIsles) is asked once more. */
         final Set<Long> vaulted = new HashSet<>();
@@ -172,29 +171,33 @@ public final class RuinServer {
 
         static Saved load(CompoundTag tag) {
             Saved saved = new Saved();
-            int n = tag.m_128451_("Count");
+            int n = many(tag, "Count");
             for (int i = 0; i < n; i++) {
                 saved.islands.put(tag.m_128454_("Island" + i), OldWorld.read(tag.m_128461_("Finds" + i)));
             }
             for (String one : tag.m_128461_("Vaulted").split(" ")) {
-                if (!one.isEmpty()) {
-                    saved.vaulted.add(Long.parseLong(one));
+                Long island = number(one);
+                if (island != null) {
+                    saved.vaulted.add(island);
                 }
             }
             for (String one : tag.m_128461_("Groundless").split(" ")) {
-                if (!one.isEmpty()) {
-                    saved.groundless.add(Long.parseLong(one));
+                Long island = number(one);
+                if (island != null) {
+                    saved.groundless.add(island);
                 }
             }
             saved.three = tag.m_128471_("Three");
             for (String one : tag.m_128461_("Hamlets").split(" ")) {
-                if (!one.isEmpty()) {
-                    saved.hamlets.add(Long.parseLong(one));
+                Long island = number(one);
+                if (island != null) {
+                    saved.hamlets.add(island);
                 }
             }
             for (String one : tag.m_128461_("Thin").split(" ")) {
-                if (!one.isEmpty()) {
-                    saved.thin.add(Long.parseLong(one));
+                Long island = number(one);
+                if (island != null) {
+                    saved.thin.add(island);
                 }
             }
             for (String one : tag.m_128461_("Round").split(";")) {
@@ -212,7 +215,7 @@ public final class RuinServer {
                     saved.progress.put(one, new BitSet[] {bits(tag.m_128461_("Done " + one)), bits(tag.m_128461_("Bared " + one))});
                 }
             }
-            int m = tag.m_128451_("Finders");
+            int m = many(tag, "Finders");
             for (int i = 0; i < m; i++) {
                 Set<String> of = new LinkedHashSet<>();
                 for (String one : tag.m_128461_("Found" + i).split(";")) {
@@ -220,7 +223,9 @@ public final class RuinServer {
                         of.add(one);
                     }
                 }
-                saved.found.put(tag.m_128342_("Finder" + i), of);
+                if (tag.m_128403_("Finder" + i)) {
+                    saved.found.put(tag.m_128342_("Finder" + i), of);
+                }
             }
             return saved;
         }

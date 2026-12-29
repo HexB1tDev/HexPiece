@@ -51,11 +51,11 @@ public final class SunServer {
 
     static final Map<Integer, Bath> BATHS = WorldMemory.of(new HashMap<>());
     /** When one who found no beach looks again (game ticks), by id. */
-    static final Map<Integer, Long> AGAIN = WorldMemory.of(new HashMap<>());
+    static final Map<Integer, Long> AGAIN = WorldMemory.times(new HashMap<>());
     /** When one last lay in the sun (game ticks), by id: whoever has stopped gets up and dresses ({@link #watch}). */
-    static final Map<Integer, Long> LAIN = WorldMemory.of(new HashMap<>());
+    static final Map<Integer, Long> LAIN = WorldMemory.times(new HashMap<>());
     /** When one was last aboard in swimwear weather (game ticks), by id: they stay in it ({@link #aboard}). */
-    static final Map<Integer, Long> DECKS = WorldMemory.of(new HashMap<>());
+    static final Map<Integer, Long> DECKS = WorldMemory.times(new HashMap<>());
     /** How long after stepping ashore, or a cloud, one is still in it (ticks). */
     static final int DRIES = 200;
     /** How near their player is for a partner in the sun to call out to them (blocks). */

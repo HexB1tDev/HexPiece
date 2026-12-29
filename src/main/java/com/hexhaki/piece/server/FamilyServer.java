@@ -463,12 +463,12 @@ public final class FamilyServer {
     }
 
     /** 7.1.8: partners who died while the player who loved them was off the server: by that player, who it was and their name. */
-    static final class Lost extends net.minecraft.world.level.saveddata.SavedData {
+    static final class Lost extends WorldData {
         final java.util.Map<String, String[]> told = new java.util.LinkedHashMap<>();
 
         static Lost load(CompoundTag tag) {
             Lost lost = new Lost();
-            for (int i = 0; i < tag.m_128451_("n"); i++) {
+            for (int i = 0; i < many(tag, "n"); i++) {
                 CompoundTag one = tag.m_128469_("p" + i);
                 lost.told.put(one.m_128461_("player"), new String[] {one.m_128461_("partner"), one.m_128461_("name")});
             }
