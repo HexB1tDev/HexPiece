@@ -83,6 +83,7 @@ public abstract class WorldData extends SavedData {
             mended(world.resolve(folder));
             laid(world.resolve(folder));
         }
+        com.hexhaki.piece.fleet.ShipTypes.ahead();
     }
 
     /**

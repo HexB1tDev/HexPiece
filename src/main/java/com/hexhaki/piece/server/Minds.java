@@ -14,6 +14,7 @@ import com.hexhaki.devilfruit.data.GearData;
 import com.hexhaki.fruit.FruitData;
 import com.hexhaki.piece.Faction;
 import com.hexhaki.piece.FruitRanks;
+import com.hexhaki.piece.Loaded;
 import com.hexhaki.piece.mind.Danger;
 import com.hexhaki.piece.mind.Dread;
 import com.hexhaki.piece.mind.Fright;
@@ -483,10 +484,10 @@ public final class Minds {
             double tx = x + Math.cos(a) * leg;
             double tz = z + Math.sin(a) * leg;
             BlockPos at = BlockPos.m_274561_(tx, body.m_20186_(), tz);
-            if (!level.m_46749_(at)) {
+            if (!Loaded.at(level, at)) {
                 continue;
             }
-            int top = level.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.m_123341_(), at.m_123343_());
+            int top = Loaded.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.m_123341_(), at.m_123343_());
             double climbs = Math.abs(top - body.m_20186_());
             boolean wet = !level.m_8055_(new BlockPos(at.m_123341_(), top - 1, at.m_123343_())).m_60819_().m_76178_();
             double score = Math.cos(turn + lean) * 4.0 - Math.max(0.0, climbs - 1.0) * 0.9 - (wet ? 12.0 : 0.0);
@@ -500,6 +501,6 @@ public final class Minds {
 
     /** Whether there is a roof over (or a floor above) {@code at}. */
     static boolean covered(ServerLevel level, BlockPos at) {
-        return level.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.m_123341_(), at.m_123343_()) > at.m_123342_() + 2;
+        return Loaded.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.m_123341_(), at.m_123343_()) > at.m_123342_() + 2;
     }
 }

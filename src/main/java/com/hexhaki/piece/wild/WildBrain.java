@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.wild;
 
+import com.hexhaki.piece.Loaded;
 import com.hexhaki.piece.npc.PathPace;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -319,7 +320,7 @@ public final class WildBrain {
         double r = WildRules.ROAM_FAR * (0.4 + 0.6 * self.m_217043_().m_188500_());
         double x = self.m_20185_() + Math.cos(a) * r;
         double z = self.m_20189_() + Math.sin(a) * r;
-        int y = self.m_9236_().m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(x), (int) Math.floor(z));
+        int y = Loaded.height(self.m_9236_(), Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(x), (int) Math.floor(z));
         if (Math.abs(y - self.m_20186_()) < 6.0 && dry(self.m_9236_(), (int) Math.floor(x), (int) Math.floor(z))) {
             self.m_21573_().m_26519_(x, y, z, 1.0);
         }
@@ -339,7 +340,7 @@ public final class WildBrain {
                 int x = (int) Math.floor(self.m_20185_() + Math.cos(a) * r);
                 int z = (int) Math.floor(self.m_20189_() + Math.sin(a) * r);
                 if (dry(self.m_9236_(), x, z)) {
-                    self.m_21573_().m_26519_(x + 0.5, self.m_9236_().m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z + 0.5, 1.0);
+                    self.m_21573_().m_26519_(x + 0.5, Loaded.height(self.m_9236_(), Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z + 0.5, 1.0);
                     return;
                 }
             }
@@ -348,10 +349,10 @@ public final class WildBrain {
 
     /** Whether the column (x, z) is known and its top is ground, with no water nor ice of it there. */
     public static boolean dry(Level level, int x, int z) {
-        if (!level.m_46749_(BlockPos.m_274561_(x, level.m_5736_(), z))) {
+        if (!Loaded.at(level, BlockPos.m_274561_(x, level.m_5736_(), z))) {
             return false;
         }
-        int top = level.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        int top = Loaded.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
         return level.m_6425_(BlockPos.m_274561_(x, top - 1, z)).m_76178_() && level.m_6425_(BlockPos.m_274561_(x, top - 2, z)).m_76178_();
     }
 

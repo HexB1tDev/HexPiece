@@ -112,8 +112,8 @@ public final class RobberyServer {
     /** {@code take} into {@code player}'s pack (what does not fit at their feet): how many were given. */
     static int give(ServerPlayer player, Robbery.Take take) {
         if (com.hexhaki.piece.hexes.HexRules.ITEM.equals(take.item())) {
-            HexServer.earn(player, take.count(), "Taken by force");
-            return 1; // a purse, one thing
+            HexServer.hand(player, take.count());
+            return 1; // a pouch, one thing
         }
         Item item = item(take.item());
         if (item == null || take.count() <= 0) {

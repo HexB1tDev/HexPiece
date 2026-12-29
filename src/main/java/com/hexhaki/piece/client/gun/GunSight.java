@@ -24,17 +24,14 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 3.8.8: the gun's sight. The game draws its crosshair only in first person, and a gun in the hand puts the view in third person over
- * the shoulder (client/sword/SwordCamera), so with a gun the screen's middle gets a sight of its own: four short ticks round a dot, the
- * ball going exactly there (client/gun/GunInput aims along the camera's centre line). Empty (fired, reloading) the sight dims and a bar
- * under it fills as the ball goes home.
+ * The gun's sight. The game draws its crosshair only in first person, and a gun in the hand may put the view in third person over the
+ * shoulder (client/sword/SwordCamera), so with a gun the screen's middle gets a sight of its own: four short ticks round a dot, the ball
+ * going exactly there (client/gun/GunInput aims along the camera's centre line). Empty (fired, reloading) the sight dims and a bar under
+ * it fills as the ball goes home.
  *
- * <p>4.2.1 (the owner: "the crosshair needs to be fixed its a little broken"): it was lopsided by a pixel each way (a 2 x 2 dot beside
- * one-pixel ticks, the right and lower ticks a pixel further out than the left and upper ones, centred on width / 2 rather than on
- * the game's own middle pixel). Now everything is symmetric about one middle pixel ({@link #middle}: the one the game's crosshair is
- * centred on): a 1 x 1 dot, four ticks the same length the same gap out, each outlined, the outlines never overlapping (no darker
- * spots where two would cross). Drawn too while a gun is aimed in first person (client/gun/GunAim), the game's own crosshair hidden
- * then (it would sit on it).
+ * <p>Everything is symmetric about one middle pixel ({@link #middle}: the one the game's own crosshair is centred on): a 1 x 1 dot, four
+ * ticks the same length the same gap out, each outlined, the outlines never overlapping. Drawn too while a gun is aimed in first person
+ * (client/gun/GunAim), the game's own crosshair hidden then (it would sit on it).
  */
 public final class GunSight {
     private GunSight() {

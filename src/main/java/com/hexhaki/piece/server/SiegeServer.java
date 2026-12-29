@@ -11,6 +11,7 @@
 package com.hexhaki.piece.server;
 
 import com.hexhaki.piece.Faction;
+import com.hexhaki.piece.Loaded;
 import com.hexhaki.piece.PieceSounds;
 import com.hexhaki.piece.boss.BossRules;
 import com.hexhaki.piece.career.CareerRules;
@@ -254,9 +255,9 @@ public final class SiegeServer {
 
     /** The height one stands at in the column (x, z) under the open sky on dry ground; Integer.MIN_VALUE where one cannot. */
     private static int open(ServerLevel level, int x, int z) {
-        int y = level.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        int y = Loaded.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
         BlockState ground = level.m_8055_(new BlockPos(x, y - 1, z));
-        return ground.m_60795_() || !ground.m_60819_().m_76178_() || level.m_6924_(Heightmap.Types.MOTION_BLOCKING, x, z) != y ? Integer.MIN_VALUE : y;
+        return ground.m_60795_() || !ground.m_60819_().m_76178_() || Loaded.height(level, Heightmap.Types.MOTION_BLOCKING, x, z) != y ? Integer.MIN_VALUE : y;
     }
 
     /** Whether {@code body} came ashore to fight for an island. */

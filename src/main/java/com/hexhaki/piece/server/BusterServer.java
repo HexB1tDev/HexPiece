@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.server;
 
+import com.hexhaki.piece.Loaded;
 import com.hexhaki.piece.PieceEntities;
 import com.hexhaki.piece.buster.BusterRules;
 import com.hexhaki.piece.fleet.Decks;
@@ -237,7 +238,7 @@ public final class BusterServer {
             }
         }
         for (double[] at : BusterRules.places(all)) {
-            FleetSounds.siren(level, at[0], level.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(at[0]), (int) Math.floor(at[1])) + 14.0, at[1]);
+            FleetSounds.siren(level, at[0], Loaded.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(at[0]), (int) Math.floor(at[1])) + 14.0, at[1]);
         }
         for (Post p : c.posts) {
             if (p.stands()) {
@@ -355,7 +356,7 @@ public final class BusterServer {
     private static boolean loaded(ServerLevel level, double x, double z) {
         for (int dx = -64; dx <= 64; dx += 16) {
             for (int dz = -64; dz <= 64; dz += 16) {
-                if (!level.m_46749_(BlockPos.m_274561_(x + dx, level.m_5736_(), z + dz))) {
+                if (!Loaded.at(level, BlockPos.m_274561_(x + dx, level.m_5736_(), z + dz))) {
                     return false;
                 }
             }
@@ -408,8 +409,8 @@ public final class BusterServer {
             double[] at = BusterRules.falls(r.m_188500_(), r.m_188500_(), open);
             x = place[0] + at[0];
             z = place[1] + at[1];
-            if (on(c.is, x, z) && level.m_46749_(BlockPos.m_274561_(x, level.m_5736_(), z))) {
-                y = level.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(x), (int) Math.floor(z));
+            if (on(c.is, x, z) && Loaded.at(level, BlockPos.m_274561_(x, level.m_5736_(), z))) {
+                y = Loaded.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(x), (int) Math.floor(z));
             }
         }
         if (Double.isNaN(y)) {

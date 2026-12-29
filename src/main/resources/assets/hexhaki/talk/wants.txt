@@ -297,12 +297,12 @@ quiz_wrong * | Oh, love. No. {thing}.
 quiz_wrong timid | It's... it's {thing}, actually. It's alright! I never say.
 quiz_wrong gruff | {thing}. Hmph. {thing}.
 quiz_wrong shrewd | {thing}. That'll cost you a kiss.
-quiz_low * | {days} out of five. We need to spend a lot more time together. Starting now.
-quiz_low * | {days} out of five! Who did you think you were in love with, a barrel?
-quiz_low * | {days} right. It's fine. I'll just tell you everything again. Slowly. In your lap.
-quiz_mid * | {days} out of five! Not bad. Not bad at all. You may hold my hand.
-quiz_mid * | {days} of five. I'm impressed, and I'm only slightly offended about the rest.
-quiz_mid * | {days} right. That's more than my own family would get.
+quiz_low * | {thing} out of five. We need to spend a lot more time together. Starting now.
+quiz_low * | {thing} out of five! Who did you think you were in love with, a barrel?
+quiz_low * | {thing} right. It's fine. I'll just tell you everything again. Slowly. In your lap.
+quiz_mid * | {thing} out of five! Not bad. Not bad at all. You may hold my hand.
+quiz_mid * | {thing} of five. I'm impressed, and I'm only slightly offended about the rest.
+quiz_mid * | {thing} right. That's more than my own family would get.
 quiz_top * | All five! You know me by heart. Come here. You've earned this.
 quiz_top * | Five out of five. I've never felt so seen. Kiss me.
 quiz_top * | Every single one! I'm going to be unbearable about this for days.

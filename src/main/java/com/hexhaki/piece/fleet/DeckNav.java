@@ -398,6 +398,23 @@ public final class DeckNav {
         return best;
     }
 
+    /** How far from her helm the floor one is set on by it may be (blocks). */
+    static final double HELM_REACH = 4.0;
+
+    /** Where one is set on {@code type}'s deck by her helm (her frame): the floor nearest her helm, her helmsman's own footing. */
+    public double[] byHelm(ShipType type) {
+        ShipType.Point helm = type.points.get("helm_control");
+        // the helm's point lies on the floor itself (looked for a block lower, a small hull's quarterdeck was missed for the deck below)
+        int node = helm == null ? this.nearest(0.0, type.deckY, 0.0, HELM_REACH) : this.nearest(helm.x(), helm.y(), helm.z(), HELM_REACH);
+        return node < 0 ? atHelm(type) : new double[] {this.nx[node], this.ny[node] + 0.001, this.nz[node]};
+    }
+
+    /** {@link #byHelm} while her walking graph is still being built: just aft of her helm. */
+    public static double[] atHelm(ShipType type) {
+        ShipType.Point helm = type.points.get("helm_control");
+        return helm == null ? new double[] {0.0, type.deckY + 0.05, 0.0} : new double[] {helm.x(), helm.y() + 0.05, helm.z() + 1.0};
+    }
+
     /** 5.9.2: a walk of hers this small is a perch (a gun's carriage, a ledge) one gets down from: {@link #toward} looks past it. */
     static final int PERCH = 64;
 

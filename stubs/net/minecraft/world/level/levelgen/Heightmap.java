@@ -4,6 +4,8 @@ package net.minecraft.world.level.levelgen;
 public class Heightmap {
     /** Declaration order as joined.tsrg's dhk$a (its constants keep their names). */
     public enum Types {
-        WORLD_SURFACE_WG, WORLD_SURFACE, OCEAN_FLOOR_WG, OCEAN_FLOOR, MOTION_BLOCKING, MOTION_BLOCKING_NO_LEAVES
+        WORLD_SURFACE_WG, WORLD_SURFACE, OCEAN_FLOOR_WG, OCEAN_FLOOR, MOTION_BLOCKING, MOTION_BLOCKING_NO_LEAVES;
+
+        /** isOpaque */ public java.util.function.Predicate<net.minecraft.world.level.block.state.BlockState> m_64299_() { throw new UnsupportedOperationException(); }
     }
 }

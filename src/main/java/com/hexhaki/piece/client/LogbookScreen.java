@@ -107,6 +107,7 @@ public final class LogbookScreen extends Screen {
         LogbookView.Layout layout = this.layout();
         LogbookView.Data data = this.data();
         LogbookView.draw(canvas, layout, data, this.state, LogbookView.at(canvas, layout, data, this.state, mouseX, mouseY), this.time());
+        MenuWord.draw(graphics, canvas, layout.x0(), layout.x1(), layout.y1());
     }
 
     static void click() {

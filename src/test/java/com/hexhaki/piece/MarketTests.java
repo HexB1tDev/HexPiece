@@ -150,6 +150,8 @@ public final class MarketTests {
         made.put("minecraft:golden_carrot", Map.of("minecraft:gold_ingot", 8.0 / 9.0, "minecraft:carrot", 1.0));
         made.put("minecraft:white_wool", Map.of("minecraft:string", 4.0));
         made.put("minecraft:melon_slice", Map.of());
+        double each = 1.0 / com.hexhaki.piece.gun.BulletItem.MADE;
+        made.put(com.hexhaki.piece.gun.BulletItem.ITEM, Map.of("minecraft:iron_ingot", each, "minecraft:gunpowder", each));
         double least = Market.MADE * 0.92;
         double most = Market.WANTED * 1.08;
         for (Map.Entry<String, Map<String, Double>> one : made.entrySet()) {

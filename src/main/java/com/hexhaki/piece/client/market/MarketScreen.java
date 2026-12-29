@@ -53,7 +53,9 @@ public final class MarketScreen extends Screen {
         Minecraft mc = Minecraft.m_91087_();
         graphics.m_280509_(0, 0, this.f_96543_, this.f_96544_, 0x90000000);
         MarketView.Layout l = this.layout();
-        MarketView.draw(new GuiCanvas(graphics, mc.f_91062_, null), l, this.state, MarketView.at(l, this.state, mouseX, mouseY));
+        GuiCanvas canvas = new GuiCanvas(graphics, mc.f_91062_, null);
+        MarketView.draw(canvas, l, this.state, MarketView.at(l, this.state, mouseX, mouseY));
+        com.hexhaki.piece.client.MenuWord.draw(graphics, canvas, l.x0(), l.x1(), l.y1());
     }
 
     @Override

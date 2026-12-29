@@ -41,7 +41,7 @@ import org.joml.Quaternionf;
  * The local player's katana in first person, showing exactly what the player is doing, a swing with the rest ({@link SwingView}:
  * the blade swept across the view as the cut goes), from {@link DrawView} (the same frames tools/draw_preview.py renders):
  * <ul>
- *   <li>sheathed at the hip: the handle and guard rising from the bottom left, the left hand resting on the end of the handle
+ *   <li>sheathed at the hip: the handle and guard rising from the bottom left, the left hand closed on the handle
  *       ({@link HolsterView}); standing ready, the thumb breaks the saya's seal now and then ({@link Koiguchi});</li>
  *   <li>the draw: the left hand to the saya's mouth, the right hand up to the handle, the seal broken with a glint, the long slide
  *       along the saya's curve as the saya is drawn back, the point leaving the mouth and the blade whipping across the view, settling
@@ -269,6 +269,7 @@ public final class HolsterHand {
                 case HolsterView.TURN_Y -> pose.m_252781_(Axis.f_252436_.m_252977_(s[1]));
                 case HolsterView.TURN_Z -> pose.m_252781_(Axis.f_252403_.m_252977_(s[1]));
                 case DrawView.ROTATE -> pose.m_252781_(new Quaternionf().rotationAxis((float) Math.toRadians(s[1]), s[2], s[3], s[4]));
+                case DrawView.STRETCH -> pose.m_85841_(s[1], s[2], s[3]);
                 default -> {
                 }
             }

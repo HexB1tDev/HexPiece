@@ -225,14 +225,26 @@ public final class HexTests {
     static void wiring() throws Exception {
         String server = read("server/HexServer.java");
         Check.that(server.contains("extends WorldData") && server.contains("m_129783_().m_8895_()"), "accounts kept with the world");
-        Check.that(server.contains("EntityItemPickupEvent") && server.contains("event.setCanceled(true)") && server.contains("item.m_146870_()"),
-            "a pouch goes into the purse once, a full pack or not");
+        String picked = server.substring(server.indexOf("public static void pickedUp("));
+        picked = picked.substring(0, picked.indexOf("\n    }\n"));
+        Check.that(picked.contains("poured(player, amount)") && picked.contains("item.m_146870_()") && !picked.contains("earn("),
+            "a pouch picked up joins the one already carried, and never the purse");
+        String pouch = read("hexes/HexItem.java");
+        String clicked = pouch.substring(pouch.indexOf("InteractionResultHolder<ItemStack> m_7203_("));
+        Check.that(clicked.contains("HexServer.earn(owner, amount") && clicked.indexOf("stack.m_41764_(0)") < clicked.indexOf("HexServer.earn(")
+            && !pouch.contains("m_6883_"), "a right click alone puts it into the purse, once");
+        String handed = server.substring(server.indexOf("public static void hand("), server.indexOf("static long carried("));
+        Check.that(!handed.contains("earn(") && handed.contains("m_36176_(pouch, false)"), "what is found or taken is a pouch, at one's feet if the pack is full");
+        for (String finds : new String[] {"treasure/BuriedChest.java", "server/VaultServer.java", "server/RobberyServer.java", "server/HoldupServer.java"}) {
+            String text = read(finds);
+            Check.that(text.contains("HexServer.hand(") && !text.contains("HexServer.earn("), "Hexes found or taken are put away by hand: " + finds);
+        }
         Check.that(server.contains("EventPriority.LOWEST") && server.contains("GameRules.f_46133_"), "the purse falls only in a death that is one, and not with packs kept");
         Check.that(server.contains("since < HexRules.FIGHT"), "no deposit in the middle of a fight");
         String left = server.substring(server.indexOf("public static void hexesLeft("));
         left = left.substring(0, left.indexOf("\n    }\n"));
-        Check.that(left.contains("> HexRules.FLED") && left.contains("GameRules.f_46133_") && left.contains("spill(\"Left behind in a fight\"") && left.contains("drop(player, left)"),
-            "whoever quits a fight with another player leaves their purse, but not where packs are kept");
+        Check.that(left.contains("> HexRules.FLED") && left.contains("GameRules.f_46133_") && left.contains("spill(\"Left behind in a fight\"") && left.contains("+ emptied(player)") && left.contains("drop(player, left)"),
+            "whoever quits a fight with another player leaves their purse and the pouches they carry, but not where packs are kept");
         Check.that(server.contains("!CrewServer.mates(by, struck)") && server.contains("hexesStopping(ServerStoppingEvent event)") && HexRules.FLED > HexRules.FIGHT,
             "a crewmate's blow is no fight, and the server going down nobody's flight");
         Account fled = new Account();

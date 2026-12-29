@@ -106,7 +106,7 @@ public final class ShipGunServer {
         ShipType without = GunPlaces.without(bare, ship.installed, ship.furniture, ship.gunPlaces, socket);
         GunPlaces.Place to = GunPlaces.turned(without, socket, ship.gunPlaces.get(socket), way);
         if (to == null || !free(ship, ship.installed, socket, to)) {
-            ShipyardServer.tell(p, to == null ? "No room to turn it here" : "Someone is standing there");
+            ShipyardServer.refuse(p, to == null ? "No room to turn it here" : "Someone is standing there");
             return;
         }
         ship.gunPlaces.put(socket, to);

@@ -193,7 +193,13 @@ public final class CrewServer {
         }
     }
 
-    static void say(ServerPlayer player, String text) {
+    /** What came of a press on the Crew page, written at its foot: why it could not be done, or whom it reached. */
+    static void say(ServerPlayer player, String text, boolean refused) {
+        if (refused) {
+            ShipyardServer.refuse(player, text);
+        } else {
+            ShipyardServer.tell(player, text);
+        }
     }
 
     static void chat(ServerPlayer player, String text) {
@@ -288,7 +294,7 @@ public final class CrewServer {
                 }
                 if (why == null) {
                     store.invite(whoId, c, nameOf(player), now + CrewRules.INVITE_TICKS);
-                    say(player, nameOf(who) + " is invited aboard");
+                    say(player, nameOf(who) + " is invited aboard", false);
                     Say.to(who, Say.Look.CREW, c.name, nameOf(player) + " offers a place aboard \u00a77(log P, the Crew page)");
                     sync(who, null);
                     sync(player, null);
@@ -392,12 +398,11 @@ public final class CrewServer {
             }
         }
         if (why != null) {
-            say(player, why);
+            say(player, why, true);
         }
         sync(player, null);
     }
 
-    /** Whether {@code flag} is a banner's cells (the flag's size, each a cloth or a palette colour). */
     /** After a change: everyone in {@code who} on the server told their crew again, and every ship they own stamped with it. */
     static void changed(MinecraftServer server, Collection<UUID> who) {
         Set<UUID> set = new HashSet<>(who);

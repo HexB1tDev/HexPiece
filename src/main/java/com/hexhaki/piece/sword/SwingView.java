@@ -96,7 +96,7 @@ public final class SwingView {
     /** What is seen: the blade's frame (its guard) and the right fist's. */
     public record Seen(DrawView.Frame blade, DrawView.Frame right) {
         public DrawView.Pose pose(Katana katana, boolean slim, float equip, float age) {
-            return new DrawView.Pose(null, DrawView.steps(DrawView.lifted(this.blade, equip, age)), DrawView.rightArm(DrawView.lifted(this.right, equip, age), slim),
+            return new DrawView.Pose(null, DrawView.steps(DrawView.lifted(this.blade, equip, age)), DrawView.swordArm(katana, DrawView.lifted(this.right, equip, age), slim),
                 null, katana.blackens() ? 1.0F : 0.45F);
         }
 

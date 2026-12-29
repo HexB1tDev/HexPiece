@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.server;
 
+import com.hexhaki.piece.Loaded;
 import com.hexhaki.piece.PieceEntities;
 import com.hexhaki.piece.PieceItems;
 import com.hexhaki.piece.fleet.Decks;
@@ -323,7 +324,7 @@ public final class ShipwrightServer {
             List<int[]> found = new ArrayList<>();
             for (int r = 0; r < Shipyard.SHORE_RAYS; r++) {
                 for (int[] o : Shipyard.ray(r)) {
-                    if (!level.m_46749_(pos.m_122178_(cx + o[0], cy, cz + o[1]))) {
+                    if (!Loaded.at(level, pos.m_122178_(cx + o[0], cy, cz + o[1]))) {
                         break;
                     }
                     if (!Double.isNaN(surface(level, cx + o[0], cz + o[1], pos))) {
@@ -362,7 +363,7 @@ public final class ShipwrightServer {
         for (int[] o : Shipyard.berthOrder(range, Shipyard.BERTH_STEP)) {
             int dx = ox + o[0];
             int dz = oz + o[1];
-            if (!level.m_46749_(pos.m_122178_(cx + dx, cy, cz + dz))) {
+            if (!Loaded.at(level, pos.m_122178_(cx + dx, cy, cz + dz))) {
                 continue;
             }
             double surface = surface(level, cx + dx, cz + dz, pos);
@@ -381,7 +382,7 @@ public final class ShipwrightServer {
 
     /** The water's surface over (x, z) where it is open sea at least two blocks deep (NaN: not). */
     static double surface(ServerLevel level, int x, int z, BlockPos.MutableBlockPos pos) {
-        int top = level.m_6924_(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
+        int top = Loaded.height(level, Heightmap.Types.WORLD_SURFACE, x, z) - 1;
         pos.m_122178_(x, top, z);
         FluidState fluid = level.m_6425_(pos);
         if (!fluid.m_205070_(FluidTags.f_13131_) || !level.m_6425_(pos.m_122178_(x, top - 2, z)).m_205070_(FluidTags.f_13131_)) {
@@ -402,7 +403,7 @@ public final class ShipwrightServer {
         for (int i = 0; i < probes.length; i += 3) {
             probe.frame.toWorld(probes[i], probes[i + 1], probes[i + 2], p);
             at0.m_122169_(p[0], p[1], p[2]);
-            if (!level.m_46749_(at0)) {
+            if (!Loaded.at(level, at0)) {
                 return false;
             }
             BlockState state = level.m_8055_(at0);

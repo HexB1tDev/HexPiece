@@ -341,6 +341,10 @@ public final class TalkTests {
             "a civilian talks to anyone");
         Check.that(!SeaTalk.talks(SeaTalk.Speaker.CIVILIAN, Faction.MARINE, SeaBonds.ENEMY), "one that hates the player does not");
         // a first meeting is never "you again": townsfolk meet a pirate as a stranger, a pirate's start is not soured
+        Check.that(SeaBonds.mended(SeaBonds.ENEMY, 0) == SeaBonds.ENEMY && SeaBonds.mended(SeaBonds.LEAST, 1) > SeaBonds.LEAST, "a grudge mends by the day");
+        Check.that(SeaBonds.mended(SeaBonds.LEAST, 30) == SeaBonds.SOURED && SeaBonds.mended(SeaBonds.ENEMY, 4000) == SeaBonds.SOURED
+            && SeaTalk.talks(SeaTalk.Speaker.CIVILIAN, Faction.PIRATE, SeaBonds.SOURED), "in time they talk again, and are no warmer than soured");
+        Check.that(SeaBonds.mended(SeaBonds.ENEMY + 1, 9) == SeaBonds.ENEMY + 1 && SeaBonds.mended(50, 9) == 50, "any other trust stays as it is");
         Check.that(SeaBonds.start(SeaTalk.Speaker.CIVILIAN, Faction.PIRATE) > SeaBonds.SOURED, "a pirate's first meeting is not soured");
         // pirate- and marine-specific: the same civilian greets a pirate and a Marine differently
         for (SeaTalk.Temper temper : SeaTalk.Temper.values()) {

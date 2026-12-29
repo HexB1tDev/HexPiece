@@ -267,7 +267,8 @@ public final class ShipBerths {
     }
 
     /**
-     * 5.4.9: a player's ship leaving the world for good (killed by a command, discarded: broken up for her next hull; not unloaded nor
+     * 5.4.9: a player's ship leaving the world with her waters: noted where she lies then, to the block (a ship under way has sailed on
+     * since her last note). Leaving it for good (killed by a command, discarded: broken up for her next hull; not unloaded nor
      * sunk, which strikes her off as she goes down): struck off, so a ship no longer in the world never holds her owner's one ship.
      */
     @SubscribeEvent
@@ -278,6 +279,8 @@ public final class ShipBerths {
         Entity.RemovalReason why = ship.m_146911_();
         if (why == Entity.RemovalReason.KILLED || why == Entity.RemovalReason.DISCARDED) {
             forget(level.m_7654_(), ship.m_20148_());
+        } else if (why == Entity.RemovalReason.UNLOADED_TO_CHUNK) {
+            note(ship, level);
         }
     }
 }

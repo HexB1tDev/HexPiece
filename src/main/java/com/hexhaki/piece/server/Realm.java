@@ -252,7 +252,7 @@ public final class Realm {
         IslandServer.known(level, island, player);
         Isle isle = IslandServer.isle(player, level, island);
         if (isle == null) {
-            ShipyardServer.tell(player, "There is no island here to own");
+            ShipyardServer.refuse(player, "There is no island here to own");
             return;
         }
         Deeds.Deed d = deed(level, island);
@@ -272,7 +272,7 @@ public final class Realm {
             return;
         }
         if (!mayor.m_6084_() || !player.m_6084_() || player.m_5833_() || mayor.m_20280_(player) > Galley.REACH * Galley.REACH) {
-            ShipyardServer.tell(player, "Stand by the mayor");
+            ShipyardServer.refuse(player, "Stand by the mayor");
             return;
         }
         long island = Islands.id(mayor.m_20185_(), mayor.m_20189_(), level.m_7328_());
@@ -283,7 +283,7 @@ public final class Realm {
         }
         String no = SiegeServer.raise(player, level, island, mayor.m_20182_());
         if (!no.isEmpty()) {
-            ShipyardServer.tell(player, no);
+            ShipyardServer.refuse(player, no);
             open(player, mayor); // as it stands now
             return;
         }

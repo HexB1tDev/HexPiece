@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.server;
 
+import com.hexhaki.piece.Loaded;
 import com.hexhaki.piece.fleet.Decks;
 import com.hexhaki.piece.fleet.FleetShip;
 import com.hexhaki.piece.fleet.Frame;
@@ -99,7 +100,7 @@ public final class Voyage {
         Isle isle = deed == null || !deed.owner().equals(player.m_20148_()) ? null : IslandServer.isle(player, level, island);
         String why = isle == null ? "That island is not in these waters" : refused(player, ship, level, isle);
         if (why != null) {
-            ShipyardServer.tell(player, why);
+            ShipyardServer.refuse(player, why);
             return;
         }
         long now = level.m_46467_();
@@ -173,7 +174,7 @@ public final class Voyage {
                 if (p != null) {
                     PieceNetwork.sendTo(p, new S2CVoyage(in ? S2CVoyage.IN : S2CVoyage.OFF, trip.isle.id(), 0, 0));
                     if (!in) {
-                        ShipyardServer.tell(p, end);
+                        ShipyardServer.refuse(p, end);
                     }
                 }
             }
@@ -237,7 +238,7 @@ public final class Voyage {
     private static boolean loaded(ServerLevel level, int cx, int cz, int reach) {
         for (int dx = -reach; dx <= reach; dx++) {
             for (int dz = -reach; dz <= reach; dz++) {
-                if (!level.m_46749_(new BlockPos((cx + dx) * 16 + 8, level.m_5736_(), (cz + dz) * 16 + 8))) {
+                if (!Loaded.at(level, new BlockPos((cx + dx) * 16 + 8, level.m_5736_(), (cz + dz) * 16 + 8))) {
                     return false;
                 }
             }

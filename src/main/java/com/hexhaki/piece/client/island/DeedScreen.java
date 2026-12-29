@@ -53,8 +53,9 @@ public final class DeedScreen extends Screen {
     public void m_88315_(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         graphics.m_280509_(0, 0, this.f_96543_, this.f_96544_, 0x90000000);
         DeedView.Layout l = this.layout();
-        DeedView.draw(new GuiCanvas(graphics, Minecraft.m_91087_().f_91062_, null), l, this.deed, DeedView.at(l, this.deed, mouseX, mouseY),
-            (System.currentTimeMillis() - this.openedAt) / 1000.0);
+        GuiCanvas canvas = new GuiCanvas(graphics, Minecraft.m_91087_().f_91062_, null);
+        DeedView.draw(canvas, l, this.deed, DeedView.at(l, this.deed, mouseX, mouseY), (System.currentTimeMillis() - this.openedAt) / 1000.0);
+        com.hexhaki.piece.client.MenuWord.draw(graphics, canvas, l.x0(), l.x1(), l.y1());
     }
 
     @Override

@@ -52,6 +52,13 @@ public final class WantLines {
         return loaded;
     }
 
+    /** How many of the five questions were right, as it is said. */
+    public static String score(int right) {
+        return SCORES[Math.max(0, Math.min(SCORES.length - 1, right))];
+    }
+
+    private static final String[] SCORES = {"none", "one", "two", "three", "four", "all five"};
+
     /** {@code line} about {@code thing}, which begins with a capital where a sentence does. */
     public static String about(String line, String thing) {
         StringBuilder out = new StringBuilder();

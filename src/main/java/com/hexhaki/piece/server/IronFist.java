@@ -211,20 +211,18 @@ public final class IronFist {
 
     static boolean cooled(ServerPlayer player, State s, IronMove move, long now) {
         Long ready = s.ready.get(move);
-        if (ready != null && now < ready && !OpMode.on(player)) {            return false;
+        if (ready != null && now < ready && !OpMode.on(player)) {
+            return false;
         }
         return true;
     }
 
     static boolean needs(ServerPlayer player, IronMove move) {
-        boolean ok = switch (move.need()) {
+        return switch (move.need()) {
             case NONE -> true;
             case ARMAMENT -> armament(player);
             case RYOU -> ConquerorAura.ryou(player);
         };
-        if (!ok) {
-        }
-        return ok;
     }
 
     static void cool(State s, IronMove move, long now, int ticks) {

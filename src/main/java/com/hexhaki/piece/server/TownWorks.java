@@ -11,6 +11,7 @@
 package com.hexhaki.piece.server;
 
 import com.hexhaki.piece.Guard;
+import com.hexhaki.piece.Loaded;
 import com.hexhaki.piece.fleet.FloatingCrate;
 import com.hexhaki.piece.fleet.Stowed;
 import com.hexhaki.piece.ruin.OldWorld;
@@ -546,11 +547,15 @@ public final class TownWorks {
             for (TownPlan.Lot l : plan.lots) {
                 to = l.what.equals("GATE") ? l.front(BEFORE) : to;
             }
-            level.m_6325_(to[0] >> 4, to[1] >> 4);
-            double y = Math.max(level.m_5736_(), level.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, to[0], to[1]));
-            player.m_8999_(level, to[0] + 0.5, y + 0.5, to[1] + 0.5, (float) Math.toDegrees(Math.atan2(-(plan.midX - to[0]), plan.midZ - to[1])), -6.0F);
-            Isle isle = saved(level).isles.get(one.getValue());
-            Say.to(player, Say.Look.NOTE, "", isle != null && isle.fate != Fate.NEW && isle.fate != Fate.DONE ? "The town. /hp find tells what becomes of it." : "The town.");
+            int x = to[0];
+            int z = to[1];
+            long island = one.getValue();
+            Crossing.to(player, level, x, z, p -> {
+                double y = Math.max(level.m_5736_(), Loaded.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z));
+                p.m_8999_(level, x + 0.5, y + 0.5, z + 0.5, (float) Math.toDegrees(Math.atan2(-(plan.midX - x), plan.midZ - z)), -6.0F);
+                Isle isle = saved(level).isles.get(island);
+                Say.to(p, Say.Look.NOTE, "", isle != null && isle.fate != Fate.NEW && isle.fate != Fate.DONE ? "The town. /hp find tells what becomes of it." : "The town.");
+            });
             return true;
         });
     }

@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.server;
 
+import com.hexhaki.piece.Loaded;
 import com.hexhaki.piece.PieceEntities;
 import com.hexhaki.piece.npc.Civilian;
 import com.hexhaki.piece.wild.WildAnimal;
@@ -94,7 +95,7 @@ public final class WildServer {
             if (!inland(level, x, z)) {
                 continue;
             }
-            int y = level.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            int y = Loaded.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
             Holder<?> here = level.m_204166_(BlockPos.m_274561_(x, y, z));
             List<WildKind> kinds = new ArrayList<>();
             HOME.forEach((kind, home) -> {
@@ -124,7 +125,7 @@ public final class WildServer {
         if (!WildBrain.dry(level, x, z)) {
             return false;
         }
-        int y = level.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        int y = Loaded.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
         if (y <= level.m_5736_() || !level.m_8055_(BlockPos.m_274561_(x, y - 1, z)).m_204336_(TownGrowth.UNDER)) {
             return false;
         }
@@ -137,7 +138,7 @@ public final class WildServer {
             int ox = (int) Math.floor(x + off[0]);
             int oz = (int) Math.floor(z + off[1]);
             BlockPos at = BlockPos.m_274561_(ox, level.m_5736_(), oz);
-            if (sea || !level.m_46749_(at)) {
+            if (sea || !Loaded.at(level, at)) {
                 continue;
             }
             Holder<?> there = level.m_204166_(at);

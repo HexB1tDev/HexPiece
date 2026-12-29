@@ -14,6 +14,7 @@ import com.hexhaki.fruit.FruitMove;
 import com.hexhaki.fruit.FruitServer;
 import com.hexhaki.fx.Impact;
 import com.hexhaki.gameplay.HakiServerController;
+import com.hexhaki.piece.Loaded;
 import com.hexhaki.piece.fleet.Hulls;
 import com.hexhaki.piece.hie.GlacierArt;
 import com.hexhaki.piece.hie.HieArt;
@@ -639,6 +640,9 @@ public final class HieMoves {
      * frozen top's height (the block's top), or NaN where nothing froze.
      */
     static double freezeColumn(ServerPlayer owner, ServerLevel level, Scars scars, int x, double y, int z, int core, int stands, long back) {
+        if (!Loaded.chunk(level, x >> 4, z >> 4)) {
+            return Double.NaN;
+        }
         BlockHitResult hit = level.m_45547_(new ClipContext(new Vec3(x + 0.5, y + 5.0, z + 0.5), new Vec3(x + 0.5, y - 9.0, z + 0.5),
             ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, null));
         if (hit.m_6662_() != HitResult.Type.BLOCK || !scars.room()) {

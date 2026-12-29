@@ -135,6 +135,15 @@ public final class DecorFx {
     private DecorFx() {
     }
 
+    /** {@code text} under the crosshair for a while: what the last right-click, or the last press, had to say. */
+    static void say(String text) {
+        ClientLevel level = Minecraft.m_91087_().f_91073_;
+        if (level != null && !text.isEmpty()) {
+            said = text;
+            saidAt = level.m_46467_();
+        }
+    }
+
     static String key(int ship, String socket) {
         return ship + "|" + socket;
     }
@@ -145,10 +154,7 @@ public final class DecorFx {
         if (level == null || mc.f_91074_ == null) {
             return;
         }
-        if (!m.text().isEmpty()) {
-            said = m.text();
-            saidAt = level.m_46467_();
-        }
+        say(m.text());
         Decor what = Decor.byOrdinal(m.decor());
         if (what == null) {
             return;

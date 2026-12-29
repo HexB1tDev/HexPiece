@@ -100,9 +100,14 @@ public final class AimShots {
 
     /** A gun's mesh in the frame of its own model px. */
     static void mesh(People.Canvas to, People.Frame f, KatanaMesh mesh) {
-        BufferedImage skin = People.IMAGES.computeIfAbsent("gun", key -> {
+        mesh(to, f, mesh, "gun");
+    }
+
+    /** {@code mesh} in the colours of {@code atlas}: gun, or grand_line for the named guns. */
+    static void mesh(People.Canvas to, People.Frame f, KatanaMesh mesh, String atlas) {
+        BufferedImage skin = People.IMAGES.computeIfAbsent(atlas, key -> {
             try {
-                return ImageIO.read(new File("art/gun/gun.png"));
+                return ImageIO.read(new File("art/gun/" + key + ".png"));
             } catch (java.io.IOException missing) {
                 throw new IllegalStateException(missing);
             }

@@ -2,6 +2,7 @@
 package net.minecraft.server;
 
 public abstract class MinecraftServer {
+    /** isDedicatedServer */ public boolean m_6982_() { throw new UnsupportedOperationException(); }
     /** getStructureManager */ public net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager m_236738_() { throw new UnsupportedOperationException(); }
     /** getPlayerList */ public net.minecraft.server.players.PlayerList m_6846_() { throw new UnsupportedOperationException(); }
     /** getAdvancements */ public ServerAdvancementManager m_129889_() { throw new UnsupportedOperationException(); }

@@ -318,6 +318,9 @@ public final class WillGates {
                 return true;
             }
             int form = GateArt.GATE_FORM;
+            if (this.age % Crossing.AGAIN == 1) {
+                Crossing.hold(this.level, this.to.f_82479_, this.to.f_82481_); // the far end is made ready while the seals form
+            }
             if (this.age < form && this.age % 50 == 25) {
                 ItoMoves.sound(this.user, this.from, GATE_HUM, 1.2F, 0.8F + this.age / 400.0F);
                 this.soundAt(this.to, GATE_HUM, 1.2F);

@@ -11,6 +11,7 @@
 package com.hexhaki.piece.server;
 
 import com.hexhaki.piece.Faction;
+import com.hexhaki.piece.Loaded;
 import com.hexhaki.piece.fleet.DeckNav;
 import com.hexhaki.piece.fleet.Decks;
 import com.hexhaki.piece.fleet.FleetShip;
@@ -1032,7 +1033,7 @@ public final class LandingServer {
                 gx = body.m_20185_() + (dx * Math.cos(a) - dz * Math.sin(a)) / l * 12.0;
                 gz = body.m_20189_() + (dx * Math.sin(a) + dz * Math.cos(a)) / l * 12.0;
             }
-            int gy = level.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(gx), (int) Math.floor(gz));
+            int gy = Loaded.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(gx), (int) Math.floor(gz));
             body.m_21573_().m_26519_(gx, gy, gz, speed(body, Column.PACE));
         }
     }
@@ -1103,7 +1104,7 @@ public final class LandingServer {
         double d = 5.0 + r.m_188500_() * 14.0;
         double x = q.goal[0] + Math.cos(a) * d;
         double z = q.goal[2] + Math.sin(a) * d;
-        int y = level.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(x), (int) Math.floor(z));
+        int y = Loaded.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(x), (int) Math.floor(z));
         m.spot = new double[] {x, y, z};
         m.looks = 0L;
         body.m_21573_().m_26519_(x, y, z, speed(body, 0.15));
@@ -1151,13 +1152,13 @@ public final class LandingServer {
 
         @Override
         public int ground(int x, int z) {
-            if (!this.level.m_46749_(new BlockPos(x, this.sea(), z))) {
+            if (!Loaded.at(this.level, new BlockPos(x, this.sea(), z))) {
                 return Integer.MIN_VALUE;
             }
-            int y = this.level.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            int y = Loaded.height(this.level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
             BlockState under = this.level.m_8055_(new BlockPos(x, y - 1, z));
             if (under.m_60819_().m_205070_(FluidTags.f_13131_)) {
-                int floor = this.level.m_6924_(Heightmap.Types.OCEAN_FLOOR, x, z);
+                int floor = Loaded.height(this.level, Heightmap.Types.OCEAN_FLOOR, x, z);
                 return y - floor <= 1 ? floor : Integer.MIN_VALUE; // knee deep: they wade
             }
             return under.m_60795_() || !under.m_60819_().m_76178_() ? Integer.MIN_VALUE : y;

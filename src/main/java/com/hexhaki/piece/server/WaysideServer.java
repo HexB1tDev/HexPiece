@@ -11,6 +11,7 @@
 package com.hexhaki.piece.server;
 
 import com.hexhaki.piece.Guard;
+import com.hexhaki.piece.Loaded;
 import com.hexhaki.piece.fleet.FleetShip;
 import com.hexhaki.piece.fleet.FloatingCrate;
 import com.hexhaki.piece.fleet.Stowed;
@@ -269,10 +270,12 @@ public final class WaysideServer {
         }
         int x = best.x + OldWorld.turnX(best.turn, 0, 11);
         int z = best.z + OldWorld.turnZ(best.turn, 0, 11);
-        level.m_6325_(x >> 4, z >> 4);
-        double y = Math.max(level.m_5736_(), level.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z));
-        player.m_8999_(level, x + 0.5, y + 0.5, z + 0.5, (float) Math.toDegrees(Math.atan2(x - best.x, best.z - z)), 8.0F);
-        Say.to(player, Say.Look.NOTE, "", "Here: " + best.what.label + "." + (best.buried ? " " + String.join(" ", Waysides.paper(best).subList(0, 2)) : ""));
+        Waysides.Spot spot = best;
+        Crossing.to(player, level, x, z, p -> {
+            double y = Math.max(level.m_5736_(), Loaded.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z));
+            p.m_8999_(level, x + 0.5, y + 0.5, z + 0.5, (float) Math.toDegrees(Math.atan2(x - spot.x, spot.z - z)), 8.0F);
+            Say.to(p, Say.Look.NOTE, "", "Here: " + spot.what.label + "." + (spot.buried ? " " + String.join(" ", Waysides.paper(spot).subList(0, 2)) : ""));
+        });
         return 1;
     }
 }

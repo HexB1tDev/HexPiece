@@ -11,6 +11,7 @@
 package com.hexhaki.piece.server;
 
 import com.hexhaki.fx.Impact;
+import com.hexhaki.piece.Loaded;
 import com.hexhaki.piece.PieceEntities;
 import com.hexhaki.piece.PieceItems;
 import com.hexhaki.piece.PieceSounds;
@@ -1466,7 +1467,7 @@ public final class VaultServer {
         Payouts.pay(level, id, paid(v));
         double worth = Seas.worth(Math.hypot(v.site.x, v.site.z));
         long hexes = Math.round(VaultRules.HEXES * worth);
-        HexServer.earn(p, hexes, "A vault of the old world");
+        HexServer.hand(p, hexes);
         Katana blade = Shares.blade(first, level.m_213780_()::m_188503_) ? TreasureBlades.beast(level.m_213780_()::m_188503_) : null;
         if (blade != null) {
             give(p, new ItemStack(PieceItems.KATANAS.get(blade).get(), 1));
@@ -1480,6 +1481,7 @@ public final class VaultServer {
         com.hexhaki.piece.gun.Gun gun = com.hexhaki.piece.gun.GunLoot.found(com.hexhaki.piece.fleet.ChestArt.MYTHICAL, level.m_213780_()::m_188503_);
         if (gun != null) {
             give(p, new ItemStack(PieceItems.GUNS.get(gun).get(), 1));
+            give(p, new ItemStack(PieceItems.BULLET.get(), com.hexhaki.piece.gun.GunLoot.bullets(level.m_213780_()::m_188503_)));
             jewels.append(", ").append(gun.title());
         }
         for (String find : com.hexhaki.piece.find.FindRules.found(com.hexhaki.piece.ancient.AncientGun.Lair.VAULT, level.m_213780_()::m_188503_)) {
@@ -1592,7 +1594,7 @@ public final class VaultServer {
             int x = (int) Math.floor(f[0]);
             int z = (int) Math.floor(f[1]);
             if (RuinServer.ready(level, x >> 4, z >> 4)) {
-                BlockPos at = new BlockPos(x, level.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
+                BlockPos at = new BlockPos(x, Loaded.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
                 if (free(level, at)) {
                     return at;
                 }

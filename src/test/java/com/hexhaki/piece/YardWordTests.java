@@ -28,6 +28,7 @@ public final class YardWordTests {
     public static void main(String[] args) throws Exception {
         reading();
         answered();
+        elsewhere();
         Check.done("YardWordTests");
     }
 
@@ -56,5 +57,21 @@ public final class YardWordTests {
         String screen = Files.readString(SRC.resolve("client/fleet/ShipyardScreen.java"));
         Check.that(screen.contains("open.state.word.say(") && screen.contains("this.state.clock = "), "her menu writes the word");
         Check.that(Files.readString(SRC.resolve("client/fleet/CounterScreen.java")).contains("this.state.word.say("), "so does the counter");
+    }
+
+    /** The answers of the other menus, which send the same word: refused as refusals, and written by whichever menu is open. */
+    static void elsewhere() throws Exception {
+        for (String server : new String[] {"MarketServer", "GalleyServer", "Realm", "Voyage", "HexServer"}) {
+            String text = Files.readString(SRC.resolve("server/" + server + ".java"));
+            Check.that(text.contains("ShipyardServer.refuse(") && !text.contains("ShipyardServer.tell("), server + " says a refusal as one");
+        }
+        String crew = Files.readString(SRC.resolve("server/CrewServer.java"));
+        Check.that(!Pattern.compile("static void say\\([^)]*\\) \\{\\s*\\}").matcher(crew).find() && crew.contains("say(player, why, true)"), "the Crew page says why not");
+        for (String screen : new String[] {"LogbookScreen", "market/MarketScreen", "cooking/GalleyScreen", "island/DeedScreen"}) {
+            Check.that(Files.readString(SRC.resolve("client/" + screen + ".java")).contains("MenuWord.draw("), screen + " writes the word");
+        }
+        String said = Files.readString(SRC.resolve("client/fleet/ShipyardScreen.java"));
+        Check.that(said.contains("MenuWord.say(") && said.contains("DecorFx.say(") && !said.contains("m_5661_"),
+            "with no menu open a refusal is under the crosshair, never over the hotbar");
     }
 }

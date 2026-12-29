@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.server;
 
+import com.hexhaki.piece.Loaded;
 import com.hexhaki.piece.fleet.Decks;
 import com.hexhaki.piece.mind.Dread;
 import com.hexhaki.piece.mind.Fright;
@@ -765,7 +766,7 @@ public final class Fear {
         BlockPos feet = new BlockPos(x, y, z);
         BlockPos head = new BlockPos(x, y + 1, z);
         BlockPos under = new BlockPos(x, y - 1, z);
-        return level.m_46749_(feet) && level.m_8055_(feet).m_60812_(level, feet).m_83281_() && level.m_8055_(head).m_60812_(level, head).m_83281_()
+        return Loaded.at(level, feet) && level.m_8055_(feet).m_60812_(level, feet).m_83281_() && level.m_8055_(head).m_60812_(level, head).m_83281_()
             && !level.m_8055_(under).m_60812_(level, under).m_83281_() && Minds.covered(level, feet);
     }
 
@@ -778,7 +779,7 @@ public final class Fear {
     private void door(ServerLevel level, boolean open) {
         BlockPos at = this.refuge == null ? null : this.refuge.door;
         this.opened = open && at != null;
-        if (at == null || !level.m_46749_(at)) {
+        if (at == null || !Loaded.at(level, at)) {
             return;
         }
         BlockState state = level.m_8055_(at);

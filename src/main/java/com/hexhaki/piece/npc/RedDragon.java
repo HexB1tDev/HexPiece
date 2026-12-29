@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.npc;
 
+import com.hexhaki.piece.Loaded;
 import com.hexhaki.piece.boss.BossMotion;
 import com.hexhaki.piece.boss.BossRules;
 import com.hexhaki.piece.boss.BossSounds;
@@ -440,7 +441,7 @@ public final class RedDragon extends LegendBoss {
     void dust(ServerLevel level, double big) {
         double x = this.m_20185_();
         double z = this.m_20189_();
-        int ground = level.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(x), (int) Math.floor(z));
+        int ground = Loaded.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(x), (int) Math.floor(z));
         double y = Math.min(this.m_20186_(), ground) + 0.2;
         level.m_8767_(ParticleTypes.f_123796_, x, y, z, (int) (140 * big), 6.0 * big, 0.4, 6.0 * big, 0.12);
         level.m_8767_(ParticleTypes.f_123755_, x, y + 0.6, z, (int) (50 * big), 5.0 * big, 0.6, 5.0 * big, 0.05);
@@ -488,10 +489,10 @@ public final class RedDragon extends LegendBoss {
                 double a = Math.PI * 2.0 * k / 16.0;
                 int x = (int) Math.floor(this.m_20185_() + Math.cos(a) * r);
                 int z = (int) Math.floor(this.m_20189_() + Math.sin(a) * r);
-                if (!level.m_46749_(BlockPos.m_274561_(x, level.m_5736_(), z))) {
+                if (!Loaded.at(level, BlockPos.m_274561_(x, level.m_5736_(), z))) {
                     continue;
                 }
-                int y = level.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                int y = Loaded.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
                 if (y > level.m_5736_() && level.m_6425_(BlockPos.m_274561_(x, y - 1, z)).m_76178_()) {
                     return BlockPos.m_274561_(x, y, z);
                 }
@@ -504,7 +505,7 @@ public final class RedDragon extends LegendBoss {
     boolean dryUnder(ServerLevel level, double x, double z) {
         int bx = (int) Math.floor(x);
         int bz = (int) Math.floor(z);
-        int y = level.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz);
+        int y = Loaded.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz);
         return y > level.m_5736_() && level.m_6425_(BlockPos.m_274561_(bx, y - 1, bz)).m_76178_();
     }
 
@@ -1220,7 +1221,7 @@ public final class RedDragon extends LegendBoss {
     Vec3 perch(ServerLevel level, ServerPlayer foe, Vec3 away) {
         double x = foe.m_20185_() + away.f_82479_ * BossRules.SKY_FAR;
         double z = foe.m_20189_() + away.f_82481_ * BossRules.SKY_FAR;
-        int ground = level.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(x), (int) Math.floor(z));
+        int ground = Loaded.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(x), (int) Math.floor(z));
         double y = Math.max(Math.max(ground, level.m_5736_()), foe.m_20186_()) + BossRules.SKY_HEIGHT;
         return new Vec3(x, y, z);
     }
@@ -1332,7 +1333,7 @@ public final class RedDragon extends LegendBoss {
         if (!this.dryUnder(level, lx, lz)) {
             return false;
         }
-        int ground = level.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(lx), (int) Math.floor(lz));
+        int ground = Loaded.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(lx), (int) Math.floor(lz));
         if (this.m_20096_() || this.m_20186_() - ground < 0.6 && Math.hypot(lx - this.m_20185_(), lz - this.m_20189_()) < 3.0) {
             this.m_20256_(Vec3.f_82478_);
             this.face(foe.m_20182_(), 180.0F);
@@ -1437,7 +1438,7 @@ public final class RedDragon extends LegendBoss {
                 }
             }
             BlockPos pos = BlockPos.m_274561_(Math.floor(to.f_82479_), Math.floor(to.f_82480_), Math.floor(to.f_82481_));
-            boolean solid = level.m_46749_(pos) && !level.m_8055_(pos).m_60795_();
+            boolean solid = Loaded.at(level, pos) && !level.m_8055_(pos).m_60795_();
             if (hit != null || solid || fire.age >= BossRules.FIREBALL_LIFE) {
                 it.remove();
                 this.burst(level, fire, to, hit);

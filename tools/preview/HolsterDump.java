@@ -19,8 +19,8 @@ public final class HolsterDump {
         float age = args.length > 0 ? Float.parseFloat(args[0]) : 0.0F;
         StringBuilder out = new StringBuilder("{");
         out.append("\"katana\": ").append(json(HolsterView.katana(0.0F, age)));
-        out.append(", \"wide\": ").append(json(HolsterView.arm(false, 0.0F, age)));
-        out.append(", \"slim\": ").append(json(HolsterView.arm(true, 0.0F, age)));
+        out.append(", \"wide\": ").append(json(HolsterView.arm(null, false, 0.0F, age)));
+        out.append(", \"slim\": ").append(json(HolsterView.arm(null, true, 0.0F, age)));
         out.append("}");
         System.out.println(out);
     }

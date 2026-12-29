@@ -4,7 +4,7 @@
 
 Chests of five ranks and what lies in them, jewelry to wear, the ten named treasures, the ancient cannons, the Buster Call and four small finds.
 
-[Chests](#chests) · [Rarity](#rarity) · [Jewelry](#jewelry) · [Named treasures](#named-treasures) · [Ancient Cannons](#ancient-cannons) · [The Golden Den Den Mushi](#the-golden-den-den-mushi) · [Four small finds](#four-small-finds)
+[Chests](#chests) · [Rarity](#rarity) · [Jewelry](#jewelry) · [Named treasures](#named-treasures) · [Guns and bullets](#guns-and-bullets) · [Ancient Cannons](#ancient-cannons) · [The Golden Den Den Mushi](#the-golden-den-den-mushi) · [Four small finds](#four-small-finds)
 
 ## Chests
 
@@ -70,6 +70,14 @@ worn, one at a time, over clothes and armor, and everyone sees them.
 - A town's jeweler pays about 120,000 Hexes for one, a merchant less.
 
 ![The ten named treasures, worn](../images/treasures-2.2.6.png)
+
+## Guns and bullets
+
+A gun fires **bullets**, small lead balls, one a shot out of your inventory. Without any it only clicks. In creative it needs none.
+
+- **Made** of an iron ingot and gunpowder, **eight** at a time, in any crafting grid.
+- **Sold** by dockhands and merchants, 16 to a lot.
+- **Found** in the cargo of sunk ships, beside every gun a chest holds, and on fallen Marines who carried a gun.
 
 ## Named guns
 

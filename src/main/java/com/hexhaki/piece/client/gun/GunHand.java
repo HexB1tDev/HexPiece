@@ -31,12 +31,11 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /**
- * 4.2.1: the gun in first person, as gun/GunAimView places it (tools/aim_preview.py renders the same frames): held relaxed in view, and
- * up on the look when it is aimed or fired ({@link GunAim#up}): the flintlock out at arm's length in the right hand, its barrel to just
- * under the crosshair, rising into the aim and going down again, kicking on the shot (the muzzle's flash and smoke), and the reload seen as the third person's: the barrel tipped up,
- * the left hand bringing the lead ball up to the muzzle and pressing it in. The arms are the game's own (HolsterHand.arm: the skin,
- * Armament's coat). The muzzle's place in the world is kept for the ball's first ticks ({@link GunBullets}): one's own shot leaves the
- * muzzle one sees.
+ * The gun in the first person, as gun/GunAimView places it (tools/preview/GunEyes renders the same frames): held relaxed with the whole of
+ * it in view, and up on the look when it is aimed or fired ({@link GunAim#up}), kicking on the shot (the muzzle's flash and smoke), and the
+ * reload seen as the third person's: the barrel tipped up, the left hand bringing the lead ball up to the muzzle and pressing it in. The
+ * arms are the game's own (HolsterHand.arm: the skin, Armament's coat), the right one closed round the grip. The muzzle's place in the
+ * world is kept for the ball's first ticks ({@link GunBullets}): one's own shot leaves the muzzle one sees.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class GunHand {
@@ -89,6 +88,7 @@ public final class GunHand {
             // the gun, the ball going into its muzzle, the shot's flash and smoke
             pose.m_85836_();
             HolsterHand.apply(pose, view.gun());
+            pose.m_85841_(GunAimView.LARGER, GunAimView.LARGER, GunAimView.LARGER); // (everything of the gun's own is in its px from here)
             GunRenderer.draw(pose, buffers, gun, light);
             if (view.ballIn() >= 0.0F) {
                 pose.m_85836_();

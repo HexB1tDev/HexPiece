@@ -11,13 +11,17 @@ The money of the sea: how it is earned, where it is safe, and who pays what for 
 **Hexes** are the money of the sea. Quests, world events, buried treasure, the cargo of a sunk ship and every beaten pirate or Marine pay
 in them, and a townsperson saved from a fight says thank you with a few. So does the [bounty on another player](career.md#a-players-bounty).
 
+**Hexes lie in a pouch** when they are dropped, found in a chest, dug up or taken from somebody, and a pouch goes into your pack like any other item. **Right click with it
+in your hand** to put it into your purse. Pouches you pick up are poured together, so they take a single slot. What you are paid for a quest, a bounty, an event or a sale goes
+straight into the purse.
+
 ## Purse and bank
 
 - What you carry is your **purse**. Shops take what is in it, and it **falls where you die**, for anyone to pick up.
 - The **Bank** tab of the Captain's Log (`P`) keeps the rest safe: deposit, withdraw, and read what came and went. It takes no deposit
   in the middle of a fight.
-- **Running is no way out.** Whoever leaves the game within ten seconds of another player's blow leaves their purse where they stood. The bank and
-  the pack stay theirs, a crewmate's blow does not count, and where packs are kept on death nothing falls.
+- **Running is no way out.** Whoever leaves the game within ten seconds of another player's blow leaves their purse, and the pouches in their pack, where they stood. The bank and
+  the rest of the pack stay theirs, a crewmate's blow does not count, and where packs are kept on death nothing falls.
 - **Drop a pouch** puts any amount on the ground, to hand to a friend.
 
 ## Trade

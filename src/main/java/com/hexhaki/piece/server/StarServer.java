@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.server;
 
+import com.hexhaki.piece.Loaded;
 import com.hexhaki.piece.cosy.CosyBed;
 import com.hexhaki.piece.cosy.CosyBlanket;
 import com.hexhaki.piece.cosy.CosyLines;
@@ -100,7 +101,7 @@ public final class StarServer {
             return "clouds";
         }
         BlockPos at = player.m_20183_();
-        return level.m_6924_(Heightmap.Types.MOTION_BLOCKING, at.m_123341_(), at.m_123343_()) > at.m_123342_() + 1
+        return Loaded.height(level, Heightmap.Types.MOTION_BLOCKING, at.m_123341_(), at.m_123343_()) > at.m_123342_() + 1
             || Decks.deckTop(level, player.m_20185_(), player.m_20189_()) > player.m_20186_() + 1.5 ? "roof" : null;
     }
 
@@ -161,14 +162,14 @@ public final class StarServer {
 
     /** How deep the snow lies at {@code pos} where the quilt can lie there: firm level ground, nothing growing on it, the open sky; else -1. */
     private static double free(ServerLevel level, BlockPos pos) {
-        if (!level.m_46749_(pos)) {
+        if (!Loaded.at(level, pos)) {
             return -1.0;
         }
         BlockPos under = pos.m_7918_(0, -1, 0);
         BlockState here = level.m_8055_(pos);
         boolean snow = here.m_60734_() == Blocks.f_50125_ && here.m_60812_(level, pos).m_83281_();
         if (!snow && !here.m_60795_() || !level.m_8055_(under).m_60783_(level, under, Direction.UP) || !level.m_8055_(pos.m_7918_(0, 1, 0)).m_60795_()
-            || level.m_6924_(Heightmap.Types.MOTION_BLOCKING, pos.m_123341_(), pos.m_123343_()) > pos.m_123342_() + 1) {
+            || Loaded.height(level, Heightmap.Types.MOTION_BLOCKING, pos.m_123341_(), pos.m_123343_()) > pos.m_123342_() + 1) {
             return -1.0;
         }
         return snow ? 0.125 : 0.0;
@@ -181,8 +182,8 @@ public final class StarServer {
             for (int off = 3; off <= 18; off += 3) {
                 int x = pos.m_123341_() + dx * off - dz * side * off * 2 / 3;
                 int z = pos.m_123343_() + dz * off + dx * side * off * 2 / 3;
-                if (level.m_46749_(new BlockPos(x, pos.m_123342_(), z))) {
-                    double up = Math.toDegrees(Math.atan2(level.m_6924_(Heightmap.Types.MOTION_BLOCKING, x, z) - pos.m_123342_() - 0.3, off));
+                if (Loaded.at(level, new BlockPos(x, pos.m_123342_(), z))) {
+                    double up = Math.toDegrees(Math.atan2(Loaded.height(level, Heightmap.Types.MOTION_BLOCKING, x, z) - pos.m_123342_() - 0.3, off));
                     worst += Math.max(0.0, up - 26.0) * 0.12;
                 }
             }

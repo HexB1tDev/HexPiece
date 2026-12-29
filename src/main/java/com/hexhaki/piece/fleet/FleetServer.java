@@ -268,10 +268,7 @@ public final class FleetServer {
             if (dx * dx + dy * dy + dz * dz > STATION_REACH * STATION_REACH) {
                 return;
             }
-            if (ship.takeStation(p, m.index())) {
-                if (m.index() == 0) {
-                }
-            }
+            ship.takeStation(p, m.index());
             return;
         }
         if (m.action() == C2SFleet.REPAIR) {
@@ -848,20 +845,9 @@ public final class FleetServer {
      * a crewmate back aboard a hull traded up while away, and everyone aboard a ship when she is traded up.
      */
     public static double[] deckSpot(ShipType type) {
-        ShipType.Point helm = type.points.get("helm_control");
-        double hx = helm == null ? 0.0 : helm.x();
-        double hy = helm == null ? type.deckY : helm.y();
-        double hz = helm == null ? 0.0 : helm.z();
         DeckNav nav = DeckNav.of(type);
-        int node = nav == null ? -1 : nav.nearest(hx, hy - 1.0, hz, HELM_REACH);
-        if (node >= 0) {
-            return new double[] {nav.nx[node], nav.ny[node] + 0.001, nav.nz[node]};
-        }
-        return helm == null ? new double[] {0.0, type.deckY + 0.05, 0.0} : new double[] {hx, hy + 0.05, hz + 1.0};
+        return nav == null ? DeckNav.atHelm(type) : nav.byHelm(type);
     }
-
-    /** 5.4.9: how far from her helm her nearest walkable floor may be for {@link #deckSpot} (blocks). */
-    static final double HELM_REACH = 4.0;
 
     /**
      * 5.4.8: a player who logs out aboard comes back aboard, even if the ship was moved meanwhile: logging back in where their ship no longer is, the player is brought to

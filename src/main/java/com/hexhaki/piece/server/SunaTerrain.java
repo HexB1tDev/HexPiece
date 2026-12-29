@@ -11,6 +11,7 @@
 package com.hexhaki.piece.server;
 
 import java.util.*;
+import com.hexhaki.piece.Loaded;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -49,7 +50,7 @@ final class SunaTerrain extends WorldData {
         return new BlockPos((int)Math.floor(p.f_82479_)+x,(int)Math.floor(p.f_82480_+.01)+y,(int)Math.floor(p.f_82481_)+z);
     }
     static boolean sand(ServerLevel l,Vec3 p){
-        BlockPos b=pos(p,0,-1,0);if(!l.m_46749_(b))return false;
+        BlockPos b=pos(p,0,-1,0);if(!Loaded.at(l, b))return false;
         String id=id(l.m_8055_(b));return id.equals("sand")||id.equals("red_sand");
     }
     private void set(ServerLevel l,BlockPos p,BlockState dest,long end){
@@ -67,7 +68,7 @@ final class SunaTerrain extends WorldData {
     /** Stage 0 dries turf. Stage 1 sands it. Stage 2 drops isolated shelves by one block. */
     void surface(ServerLevel l,Vec3 base,int dx,int dz,int stage,long end){
         if(!edits(l))return;
-        BlockPos top=pos(base,dx,5,dz);if(!l.m_46749_(top))return;
+        BlockPos top=pos(base,dx,5,dz);if(!Loaded.at(l, top))return;
         for(int dy=5;dy>=-7;dy--){
             BlockPos p=pos(base,dx,dy,dz);BlockState s=l.m_8055_(p);
             if(s.m_60795_())continue;
@@ -108,7 +109,7 @@ final class SunaTerrain extends WorldData {
             var pair=it.next();BlockPos pos=pair.getKey();Lease e=pair.getValue();
             if(e.until>time){next=Math.min(next,e.until);continue;}
             if(left<=0){next=time+1;break;}
-            if(!l.m_46749_(pos)){next=Math.min(next,time+20);continue;}
+            if(!Loaded.at(l, pos)){next=Math.min(next,time+20);continue;}
             if(Block.m_49956_(l.m_8055_(pos))==e.expected){
                 BlockState s=Block.m_49803_(e.before);
                 if(!s.m_60838_(l,pos)){

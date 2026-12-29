@@ -484,8 +484,14 @@ added net/minecraft/world/level/chunk/LevelChunk reviveCaps void reviveCaps()
 added net/minecraft/world/level/chunk/LevelChunk writeCapsToNBT CompoundTag writeCapsToNBT()
 scanned net/minecraft/world/level/chunk/storage/ChunkStorage none
 scanned net/minecraft/world/level/levelgen/DensityFunction none
+scanned net/minecraft/world/level/levelgen/DensityFunctions none
 scanned net/minecraft/world/level/levelgen/Heightmap none
+scanned net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator none
+scanned net/minecraft/world/level/levelgen/NoiseChunk none
+scanned net/minecraft/world/level/levelgen/NoiseGeneratorSettings none
+scanned net/minecraft/world/level/levelgen/NoiseSettings none
 scanned net/minecraft/world/level/levelgen/RandomState none
+scanned net/minecraft/world/level/levelgen/blending/Blender none
 scanned net/minecraft/world/level/levelgen/structure/BoundingBox none
 scanned net/minecraft/world/level/levelgen/structure/PoolElementStructurePiece none
 scanned net/minecraft/world/level/levelgen/structure/Structure 23ebe956943821420e5255f7aa13f2e1030f5aa9ab9565686539dfb17a87f83c

@@ -46,6 +46,8 @@ def matrix(ops):
         kind = int(s[0])
         if kind == 0:
             t[:3, 3] = s[1:4]
+        elif kind == 5:
+            t[:3, :3] = np.diag(s[1:4])
         elif kind == 4:
             a = math.radians(s[1])
             ax = np.array(s[2:5], float)

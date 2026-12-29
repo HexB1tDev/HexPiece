@@ -14,6 +14,7 @@ import com.hexhaki.devilfruit.data.GearData;
 import com.hexhaki.devilfruit.gameplay.GearServerController;
 import com.hexhaki.fx.Impact;
 import com.hexhaki.gameplay.HakiServerController;
+import com.hexhaki.piece.Loaded;
 import com.hexhaki.piece.fleet.Hulls;
 import com.hexhaki.piece.gear.BoltClock;
 import com.hexhaki.piece.gear.BoltShape;
@@ -155,7 +156,7 @@ public final class StormBolt {
                 double a = yaw + (side + 1) / 2 * (side % 2 == 0 ? -1 : 1) * Math.toRadians(35.0);
                 double x = Math.floor(player.m_20185_() - Math.sin(a) * far) + 0.5;
                 double z = Math.floor(player.m_20189_() + Math.cos(a) * far) + 0.5;
-                int top = level.m_6924_(Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(x), (int) Math.floor(z));
+                int top = Loaded.height(level, Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(x), (int) Math.floor(z));
                 if (Math.abs(top - player.m_20186_()) <= 7.0) {
                     return new Vec3(x, top, z);
                 }

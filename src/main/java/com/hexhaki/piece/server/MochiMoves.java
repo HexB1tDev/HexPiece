@@ -520,7 +520,6 @@ public final class MochiMoves {
             double ground = grounded(player, where).f_82480_;
             fx(player, LANCE, this.seed, where, u, LANCE_HIT, ground, 0, 0);
             sound(player, where, MochiSounds.FIRE, 1.0F, 1.2F);
-            boolean coat = coated(player);
             later(player, (int) MochiV2.LANCE_BOOM, () -> {
                 UoMoves.explode(player, this.level, where, u, MochiV2.LANCE_BOOM_SIZE * 0.85, LANCE_BOOM_HURT, 3, 0.25);
                 Impact.quake(this.level, where, 14.0, 0.45F, 8);
@@ -626,7 +625,6 @@ public final class MochiMoves {
             sound(player, there, MochiSounds.FOLD, 1.3F, 0.95F);
         });
         later(player, (int) MochiV2.OBL_BURST, () -> {
-            boolean coat = coated(player);
             Vec3 heart = there.m_82520_(0, 1, 0);
             UoMoves.explode(player, (ServerLevel) player.m_9236_(), heart, new Vec3(0, 1, 0), MochiV2.OBL_WALL + 0.8,
                 OBL_BURST_HURT, 0, 1.2);
@@ -657,7 +655,6 @@ public final class MochiMoves {
     static void stormTick(ServerPlayer player, State s, long now) {
         long t = now - s.stormSince;
         ServerLevel level = (ServerLevel) player.m_9236_();
-        boolean coat = coated(player);
         if (t >= MochiV2.STORM_FORM && t <= MochiV2.STORM_BARRAGE && (t - (long) MochiV2.STORM_FORM) % STORM_EVERY == 0) {
             s.stormAim = target(player, MochiV2.STORM_RANGE);
             fx(player, STORM, 0, s.stormAim, Vec3.f_82478_, STORM_AIM, 0, 0, 0);
@@ -1002,7 +999,6 @@ public final class MochiMoves {
         }
 
         void boom(Vec3 where) {
-            boolean coat = coated(this.owner);
             // 3.6.3: the longer it was held, the bigger and harder its explosion
             double radius = yakiRadius(this.charge);
             float damage = (float) (9.0 + 11.0 * this.charge);

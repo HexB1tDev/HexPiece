@@ -60,7 +60,7 @@ public final class FurnitureServer {
             return;
         }
         if (ship.natural) {
-            ShipyardServer.tell(p, "She sails under her own flag: she is no one's to take"); // 5.3.8: the sea's own ship
+            ShipyardServer.refuse(p, "She sails under her own flag: she is no one's to take"); // 5.3.8: the sea's own ship
             return;
         }
         String piece = action == C2SFurniture.PLACE ? heldPiece(p) : ship.furniture.get(id);
@@ -146,7 +146,7 @@ public final class FurnitureServer {
             why = "Someone is standing there";
         }
         if (why != null) {
-            ShipyardServer.tell(p, why);
+            ShipyardServer.refuse(p, why);
             return;
         }
         ship.unhung(socket.socket()); // (a door is hung shut)
@@ -179,17 +179,17 @@ public final class FurnitureServer {
             why = "Someone is on it";
         }
         if (why != null) {
-            ShipyardServer.tell(p, why);
+            ShipyardServer.refuse(p, why);
             return;
         }
         String to = Dockyard.turned(rooms, ship.furniture, id, piece, way);
         if (to == null || com.hexhaki.piece.fleet.GunPlaces.inWay(ship.type, rooms, to, piece)) {
-            ShipyardServer.tell(p, "No room to turn the " + Dockyard.name(piece) + " here");
+            ShipyardServer.refuse(p, "No room to turn the " + Dockyard.name(piece) + " here");
             return;
         }
         Dockyard.Socket now = rooms.socket(ship.furniture, to, piece);
         if (now != null && Dockyard.kind(id) != Dockyard.TOP && standing(ship, now, piece)) {
-            ShipyardServer.tell(p, "Someone is standing there");
+            ShipyardServer.refuse(p, "Someone is standing there");
             return;
         }
         ship.rekey(id, to);
@@ -232,18 +232,18 @@ public final class FurnitureServer {
         }
         String why = ShipyardServer.refused(p, ship);
         if (why != null) {
-            ShipyardServer.tell(p, why);
+            ShipyardServer.refuse(p, why);
             return;
         }
         java.util.List<String> gone = new java.util.ArrayList<>(Dockyard.onTop(ship.furniture, socket.socket()));
         gone.add(socket.socket());
         for (String s : gone) {
             if (ship.sleepingIn(s)) {
-                ShipyardServer.tell(p, "Someone is asleep in it");
+                ShipyardServer.refuse(p, "Someone is asleep in it");
                 return;
             }
             if (ship.seated(s)) {
-                ShipyardServer.tell(p, "Someone is sitting on it"); // 5.1.9
+                ShipyardServer.refuse(p, "Someone is sitting on it"); // 5.1.9
                 return;
             }
         }
@@ -278,12 +278,12 @@ public final class FurnitureServer {
         }
         String next = piece.upgradeTo();
         if (next == null || Dockyard.piece(next) == null) {
-            ShipyardServer.tell(p, "The " + Dockyard.name(id) + " climbs no further");
+            ShipyardServer.refuse(p, "The " + Dockyard.name(id) + " climbs no further");
             return;
         }
         String why = ShipyardServer.refused(p, ship);
         if (why != null) {
-            ShipyardServer.tell(p, why);
+            ShipyardServer.refuse(p, why);
             return;
         }
         if (!ShipyardServer.pay(p, Dockyard.upgrade(id))) {
@@ -313,7 +313,7 @@ public final class FurnitureServer {
             case Dockyard.SEAT -> {
                 // 5.1.9: sat down on it (a bench's free place nearest), facing its front
                 if (p.m_20159_() || !ship.sit(p, socket.socket())) {
-                    ShipyardServer.tell(p, "There's no free place on the " + name);
+                    ShipyardServer.refuse(p, "There's no free place on the " + name);
                 }
             }
             case Dockyard.CRAFTING -> p.m_5893_(new SimpleMenuProvider((i, inv, who) -> new net.minecraft.world.inventory.CraftingMenu(i, inv, access) {
@@ -382,7 +382,7 @@ public final class FurnitureServer {
             case Dockyard.DOORS -> {
                 String why = ship.useDoor(level, socket.socket(), p);
                 if (why != null) {
-                    ShipyardServer.tell(p, why);
+                    ShipyardServer.refuse(p, why);
                 }
             }
             case Dockyard.WASHSTAND -> wash(p, level, w);
@@ -398,7 +398,7 @@ public final class FurnitureServer {
                     return;
                 }
                 if (Dockyard.PRIVATE.equals(piece.behavior()) && ship.owner != null && !ship.owner.equals(p.m_20148_()) && !p.m_20310_(2)) {
-                    ShipyardServer.tell(p, "The " + name + " is her captain's alone");
+                    ShipyardServer.refuse(p, "The " + name + " is her captain's alone");
                     return;
                 }
                 box.near = ok;
@@ -433,7 +433,7 @@ public final class FurnitureServer {
             filled = new ItemStack(item("minecraft:water_bucket"), 1);
             sound = FleetSounds.FILL_BUCKET;
         } else {
-            ShipyardServer.tell(p, "Hold a glass bottle or an empty bucket to fill it");
+            ShipyardServer.refuse(p, "Hold a glass bottle or an empty bucket to fill it");
             return;
         }
         if (!p.m_150110_().f_35937_) {

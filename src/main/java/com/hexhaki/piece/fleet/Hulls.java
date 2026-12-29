@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.fleet;
 
+import com.hexhaki.piece.Loaded;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.Entity;
@@ -36,10 +37,11 @@ public final class Hulls {
     private Hulls() {
     }
 
-    /** As the game's own block clip from {@code a} to {@code b} (solid blocks, no fluids), ships' hulls among the blocks. */
+    /** As the game's own block clip from {@code a} to {@code b} (solid blocks, no fluids), ships' hulls among the blocks; no further than the world is there. */
     public static BlockHitResult clip(Level level, Vec3 a, Vec3 b, Entity user) {
-        BlockHitResult block = level.m_45547_(new ClipContext(a, b, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, user));
-        Vec3 hull = first(level, user, a, block.m_6662_() == HitResult.Type.BLOCK ? block.m_82450_() : b, LINE);
+        Vec3 end = Loaded.reach(level, a, b);
+        BlockHitResult block = level.m_45547_(new ClipContext(a, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, user));
+        Vec3 hull = first(level, user, a, block.m_6662_() == HitResult.Type.BLOCK ? block.m_82450_() : end, LINE);
         return hull == null ? block
             : new BlockHitResult(hull, Direction.UP, BlockPos.m_274561_(hull.f_82479_, hull.f_82480_, hull.f_82481_), false);
     }
@@ -90,8 +92,9 @@ public final class Hulls {
      * first hull but her own, else at {@code b}.
      */
     public static Vec3 past(Level level, FleetShip own, Vec3 a, Vec3 b, boolean hulls) {
-        BlockHitResult block = level.m_45547_(new ClipContext(a, b, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, own));
-        Vec3 end = block.m_6662_() == HitResult.Type.BLOCK ? block.m_82450_() : b;
+        Vec3 far = Loaded.reach(level, a, b);
+        BlockHitResult block = level.m_45547_(new ClipContext(a, far, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, own));
+        Vec3 end = block.m_6662_() == HitResult.Type.BLOCK ? block.m_82450_() : far;
         if (!hulls) {
             return end;
         }

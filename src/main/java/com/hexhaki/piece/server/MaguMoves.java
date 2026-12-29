@@ -217,9 +217,7 @@ public final class MaguMoves {
 
     /** The solid ground under {@code at} (from {@code up} over it to {@code down} under it), or null. */
     static Vec3 ground(ServerLevel level, Vec3 at, double up, double down) {
-        BlockHitResult hit = level.m_45547_(new ClipContext(at.m_82520_(0, up, 0), at.m_82520_(0, -down, 0), ClipContext.Block.COLLIDER,
-            ClipContext.Fluid.NONE, null));
-        return hit.m_6662_() == HitResult.Type.BLOCK ? hit.m_82450_() : null;
+        return ItoMoves.ground(level, at, up, down);
     }
 
     /** Burned: damage and set alight for {@code seconds}. */

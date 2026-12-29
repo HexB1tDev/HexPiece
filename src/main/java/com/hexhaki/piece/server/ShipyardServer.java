@@ -515,7 +515,7 @@ public final class ShipyardServer {
         }
         places(ship, made, aboard);
         FleetSounds.repair(made, player);
-        tell(player, "She is a " + next.name + " now");
+        tell(player, "She is " + one(next.name) + " now");
     }
 
     /** Everyone and everything of {@code aboard} from {@code ship} to the same place on {@code made}, or the nearest clear one (fleet/Refit.place). */
@@ -540,7 +540,12 @@ public final class ShipyardServer {
         if (why != null) {
             return why;
         }
-        return made.blocked(level, made.frame) > ship.blocked(level, ship.frame) ? "Not enough open water here for a " + made.type.name : null;
+        return made.blocked(level, made.frame) > ship.blocked(level, ship.frame) ? "Not enough open water here for " + one(made.type.name) : null;
+    }
+
+    /** "a Kestrel", "an Emberwake Brig". */
+    static String one(String name) {
+        return ("AEIOUaeiou".indexOf(name.charAt(0)) < 0 ? "a " : "an ") + name;
     }
 
     /** {@code next} laid where {@code ship} lies, in her hull's shape where that hull is made in it too (null: no such ship). */
@@ -556,7 +561,7 @@ public final class ShipyardServer {
             made.shell = ship.shell;
             made.refit();
         }
-        made.place(ship.m_20185_(), ship.m_20186_(), ship.m_20189_(), ship.frame.yaw);
+        made.takesPlaceOf(ship);
         return made;
     }
 

@@ -11,6 +11,7 @@
 package com.hexhaki.piece.server;
 
 import com.hexhaki.piece.Faction;
+import com.hexhaki.piece.Loaded;
 import com.hexhaki.piece.PieceEntities;
 import com.hexhaki.piece.npc.SeaFighter;
 import com.hexhaki.piece.npc.SeaRules;
@@ -116,7 +117,7 @@ public final class SeaSpawner {
     public static SeaFighter place(ServerLevel level, Faction side, double x, double z, int look, FightingStyle style, boolean stays) {
         int bx = (int) Math.floor(x);
         int bz = (int) Math.floor(z);
-        int y = level.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz);
+        int y = Loaded.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz);
         BlockState ground = level.m_8055_(BlockPos.m_274561_(bx + 0.5, y - 1, bz + 0.5));
         if (ground.m_60795_() || !ground.m_60819_().m_76178_()) {
             return null;

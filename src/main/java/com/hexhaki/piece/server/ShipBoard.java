@@ -239,10 +239,38 @@ public final class ShipBoard {
             }
             if (p.level().m_46467_() > p.until()) {
                 it.remove();
+                if (!looked(p)) {
+                    back(player, p, "Her waters are not ready yet: try again in a moment"); // she may well lie there: still theirs
+                    continue;
+                }
                 ShipBerths.forget(p.level().m_7654_(), p.ship());
                 back(player, p, "The ship was not where she was last moored: she is struck off");
             }
         }
+    }
+
+    /**
+     * Whether everything that lies round {@code p}'s ship's berth is in the world, and she is not among it: only then is she gone. Waters
+     * still being read from the disk (a busy server), or a ship there whose decks are not ready, say nothing of the kind.
+     */
+    static boolean looked(Pending p) {
+        ShipBerths.Berth berth = ShipBerths.where(p.level(), p.ship());
+        if (berth == null) {
+            return true; // struck off since
+        }
+        if (p.level().m_8791_(p.ship()) != null) {
+            return false;
+        }
+        int cx = (int) Math.floor(berth.x()) >> 4;
+        int cz = (int) Math.floor(berth.z()) >> 4;
+        for (int x = cx - 1; x <= cx + 1; x++) {
+            for (int z = cz - 1; z <= cz + 1; z++) {
+                if (!p.level().m_143319_(new net.minecraft.world.level.ChunkPos(x, z).m_45588_())) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     /** {@code player} brought back where they stood before (their client's hold let go first). */

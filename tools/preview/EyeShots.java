@@ -53,6 +53,13 @@ public class EyeShots extends BladeShots {
                 case HolsterView.TURN_X -> f.turnDeg(0, s[1]);
                 case HolsterView.TURN_Y -> f.turnDeg(1, s[1]);
                 case HolsterView.TURN_Z -> f.turnDeg(2, s[1]);
+                case DrawView.STRETCH -> {
+                    for (int i = 0; i < 3; i++) {
+                        for (int j = 0; j < 3; j++) {
+                            f.m[i * 4 + j] *= s[1 + j];
+                        }
+                    }
+                }
                 default -> about(f, Math.toRadians(s[1]), s[2], s[3], s[4]);
             }
         }

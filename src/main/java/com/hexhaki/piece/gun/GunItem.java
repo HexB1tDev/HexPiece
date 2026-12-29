@@ -25,8 +25,8 @@ import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import net.minecraftforge.fml.DistExecutor;
 
 /**
- * 3.8.8: one of the owner's guns as an item ({@code hexhaki:gun_<key>}): anyone may fire it (it is no fighting style's), held in the
- * right hand. Its name, its category leading its tooltip as every weapon's (the owner's standing rule), what it does. Deliberately a
+ * A gun as an item ({@code hexhaki:gun_<key>}): anyone may fire it (it is no fighting style's), held in the right hand, a bullet a shot
+ * ({@link BulletItem}). Its name, its category leading its tooltip as every weapon's, what it does. Deliberately a
  * plain {@link Item}: M1 with it in the main hand is the gun's ({@code client/gun/GunInput}, {@code server/GunServer}), never a punch.
  * It is drawn by its own renderer everywhere ({@code client/gun/GunItemRenderer}): the whole mesh on the ground and in item frames, the
  * icon in the inventory, and nothing in a hand (the player's gun layer draws it there, as the animations move it).
@@ -68,8 +68,8 @@ public final class GunItem extends Item {
         if (shot.says != null) {
             lines.add(Component.m_237113_(shot.says).m_130938_(style -> style.m_178520_(shot.colour)));
         }
-        lines.add(Component.m_237113_(this.gun.twoHanded() ? "M1: shoulder it and fire one ball; it reloads by itself"
-            : "M1: raise it and fire one ball; it reloads by itself").m_130938_(style -> style.m_178520_(0x8FB3D9)));
+        lines.add(Component.m_237113_(this.gun.twoHanded() ? "M1: shoulder it and fire one bullet; it reloads by itself"
+            : "M1: raise it and fire one bullet; it reloads by itself").m_130938_(style -> style.m_178520_(0x8FB3D9)));
         if (spec.pierce() > 0) {
             lines.add(Component.m_237113_("Its ball goes through up to " + spec.pierce() + " blocks").m_130938_(style -> style.m_178520_(0x8FB3D9)));
         }

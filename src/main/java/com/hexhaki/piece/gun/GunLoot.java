@@ -53,7 +53,38 @@ public final class GunLoot {
         return all.get(rand.applyAsInt(all.size()));
     }
 
-    /** The same into {@code out}, as an item id and a count. */
+    /** How many bullets lie beside a gun that is found: least, and the most more. */
+    static final int WITH = 12;
+    static final int MORE = 9;
+    /** What a fighter of the sea who carries a gun has left on them when they fall: least, and the most more. */
+    static final int FALLEN = 2;
+    static final int FALLEN_MORE = 5;
+
+    /** The bullets beside a gun that is found. */
+    public static int bullets(IntUnaryOperator rand) {
+        return WITH + rand.applyAsInt(MORE);
+    }
+
+    /** The bullets of a fallen fighter who carried a gun. */
+    public static int fallen(IntUnaryOperator rand) {
+        return FALLEN + rand.applyAsInt(FALLEN_MORE);
+    }
+
+    /** Bullets into {@code out}, a chest's list, if a gun lies in it and none do yet: whoever finds a gun can fire it. */
+    public static void loaded(List<String[]> out, IntUnaryOperator rand) {
+        boolean gun = false;
+        for (String[] one : out) {
+            if (one[0].equals(BulletItem.ITEM)) {
+                return;
+            }
+            gun |= one[0].startsWith("hexhaki:gun_");
+        }
+        if (gun) {
+            out.add(new String[] {BulletItem.ITEM, Integer.toString(bullets(rand))});
+        }
+    }
+
+    /** A gun found ({@link #found}) into {@code out}, as an item id and a count. */
     public static void into(List<String[]> out, int rank, IntUnaryOperator rand) {
         Gun gun = found(rank, rand);
         if (gun != null) {

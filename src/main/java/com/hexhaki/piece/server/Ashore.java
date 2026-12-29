@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.server;
 
+import com.hexhaki.piece.Loaded;
 import com.hexhaki.piece.family.ChildRules;
 import com.hexhaki.piece.family.Homeward;
 import com.hexhaki.piece.family.Stroll;
@@ -246,7 +247,7 @@ public final class Ashore {
     /** What there is to stand on at (x, z), no more than a few steps above or below {@code y}, with room over it; not a number: nothing. */
     private static double floor(ServerLevel level, double x, double y, double z) {
         BlockPos at = BlockPos.m_274561_(x, y + 0.1, z);
-        if (!level.m_46749_(at)) {
+        if (!Loaded.at(level, at)) {
             return Double.NaN;
         }
         for (int up : new int[] {0, 1, -1, 2, -2, 3, -3}) {

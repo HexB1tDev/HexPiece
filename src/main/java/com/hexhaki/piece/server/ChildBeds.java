@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.server;
 
+import com.hexhaki.piece.Loaded;
 import com.hexhaki.piece.cosy.CosyBed;
 import com.hexhaki.piece.family.ChildLines;
 import com.hexhaki.piece.family.ShipLife;
@@ -152,7 +153,7 @@ public final class ChildBeds {
         BlockPos best = null;
         for (int x = -REACH; x <= REACH; x++) {
             for (int z = -REACH; z <= REACH; z++) {
-                if (!level.m_46749_(from.m_7918_(x, 0, z))) {
+                if (!Loaded.at(level, from.m_7918_(x, 0, z))) {
                     continue; // (nothing is loaded for it)
                 }
                 for (int y = -REACH_UP; y <= REACH_UP; y++) {

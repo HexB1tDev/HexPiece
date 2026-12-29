@@ -58,6 +58,7 @@ public final class SwordTests {
         sounds();
         dragonSounds();
         holster();
+        wholeArms();
         drawView();
         swingView();
         maces();
@@ -556,7 +557,7 @@ public final class SwordTests {
             Check.that(clip.contains("\"endTick\": " + move.duration() * com.hexhaki.piece.sword.SwordRules.NAGINATA_SLOW + ","), name + ": written twice as long");
             Check.that(!clip.contains("\"rightLeg\"") && !clip.contains("\"leftLeg\"") && !clip.contains("\"head\"") && !clip.contains("\"torso\""),
                 name + ": the walk and the look stay the player's");
-            float[] path = com.hexhaki.piece.sword.BladePaths.of(name);
+            float[] path = BladePaths.of(name);
             double far = 0.0;
             for (com.hexhaki.piece.sword.SwordMove.Cut cut : move.cuts()) {
                 for (int k = (cut.from() - 1) * 2; k <= cut.to() * 2; k++) {
@@ -566,7 +567,7 @@ public final class SwordTests {
             Check.that(far > 1.6 || move == com.hexhaki.piece.sword.SwordMove.PLUNGE, name + ": its blade goes far out ahead as it lands (" + far + ")");
             for (int k = 0; k < 6; k++) {
                 // (a cut fades in over two ticks from wherever the arms are, so its first tick may already be on its way back)
-                float rest = com.hexhaki.piece.sword.BladePaths.of("sword_guard_naginata")[k];
+                float rest = BladePaths.of("sword_guard_naginata")[k];
                 Check.near(path[k], rest, 0.45, name + ": from the shoulder's rest");
                 Check.near(path[path.length - 6 + k], rest, 0.03, name + ": and back onto it");
             }
@@ -606,9 +607,9 @@ public final class SwordTests {
             "Yakuza Kasen swings and draws as every katana");
         for (com.hexhaki.piece.sword.SwordMove move : com.hexhaki.piece.sword.SwordMove.values()) {
             String name = com.hexhaki.piece.sword.SwordAnims.name(com.hexhaki.piece.sword.SwordAnims.of(move), pole);
-            float[] path = com.hexhaki.piece.sword.BladePaths.of(name);
+            float[] path = BladePaths.of(name);
             float[] katanas = name.endsWith("_naginata")
-                ? com.hexhaki.piece.sword.BladePaths.of(name.substring(0, name.length() - "_naginata".length())) : null;
+                ? BladePaths.of(name.substring(0, name.length() - "_naginata".length())) : null;
             Check.that(path != null && katanas != null && path.length == katanas.length,
                 name + ": the naginata's cut has its own path, every half tick of the move");
             Check.that(com.hexhaki.piece.sword.SwordAnims.heavy(name) && com.hexhaki.piece.sword.SwordAnims.slowed(name),
@@ -759,10 +760,10 @@ public final class SwordTests {
                 com.hexhaki.piece.sword.SwordAnims.of(com.hexhaki.piece.sword.SwordMove.KESA), Katana.YORU)),
             "one set for every blade, Yoru's own off its back");
         for (String name : new String[] {"sword_draw_yoru", "sword_sheathe_yoru", "sword_charge_draw_yoru"}) {
-            Check.that(com.hexhaki.piece.sword.BladePaths.of(name) != null, name + ": its blade path is written");
+            Check.that(BladePaths.of(name) != null, name + ": its blade path is written");
         }
-        Check.that(com.hexhaki.piece.sword.BladePaths.drawTick("sword_draw_yoru") > 0
-            && com.hexhaki.piece.sword.BladePaths.sheathTick("sword_sheathe_yoru") > 0, "Yoru's draw and sheathe hand it over mid-way");
+        Check.that(BladePaths.drawTick("sword_draw_yoru") > 0
+            && BladePaths.sheathTick("sword_sheathe_yoru") > 0, "Yoru's draw and sheathe hand it over mid-way");
         Check.that(com.hexhaki.piece.sword.SwordRules.drawTicks(Katana.GRYPHON) == com.hexhaki.piece.sword.SwordRules.DRAW_TICKS
             && com.hexhaki.piece.sword.SwordRules.sheatheTicks(Katana.GRYPHON) == com.hexhaki.piece.sword.SwordRules.SHEATHE_TICKS,
             "Gryphon's saber is drawn and sheathed as a katana is");
@@ -1826,8 +1827,8 @@ public final class SwordTests {
      * 2.5.4 (the owner: "if the sword is holstered the hand should be resting on the holster too ... the first persons are meant to
      * reflect exactly what the player is doing"): the first-person sheathed katana and the left hand on it (sword/HolsterView), seen by
      * the game's first-person hand camera (70 degrees top to bottom), on a 16:9 screen and a phone's 20:9: the guard and the pommel on
-     * the screen, the handle rising up and right from the guard, the edge up, the fist resting on the handle (its centre a little over
-     * the handle's axis, near its end), the arm coming up from below the screen, everything sinking as the sword is taken up.
+     * the screen, the handle rising up and right from the guard, the edge up, the fist closed round the handle's middle (a saber's
+     * shorter than a katana's, its bow over the knuckles), the arm coming up from below the screen, everything sinking as the sword is taken up.
      */
     static void holster() {
         double[][] k = com.hexhaki.piece.sword.HolsterView.matrix(com.hexhaki.piece.sword.HolsterView.katana(0.0F, 0.0F));
@@ -1842,23 +1843,112 @@ public final class SwordTests {
         Check.that(p[0] > g[0] + 0.05 && p[1] > g[1] + 0.05, "the handle rises up and right from the guard");
         Check.that(g[0] < -0.2 && g[1] < -0.6, "the hilt at the bottom left");
         Check.that(edge[1] > 0.5 / 16.0, "the edge up, as a katana is worn");
+        for (Katana katana : new Katana[] {Katana.CRIMSON_DAWN, Katana.DOCK_KATANA, Katana.GRYPHON, Katana.SOVEREIGNS_CUT, Katana.PATROL_SABER}) {
+            for (boolean slim : new boolean[] {false, true}) {
+                rests(katana, slim, guard, apply(k, 0, -(katana.category() == Katana.Category.SABER ? 5.4 : 6.3) * Katana.SIZE / 16.0, 0));
+            }
+        }
+        double[] lowered = apply(com.hexhaki.piece.sword.HolsterView.matrix(com.hexhaki.piece.sword.HolsterView.katana(1.0F, 0.0F)), 0, 0, 0);
+        Check.near(lowered[1], guard[1] - 0.6, 1e-6, "taken up, it rises from 0.6 below, as the game's hands");
+    }
+
+    /** The left hand on the sheathed {@code katana}, whose handle ends at {@code pommel}. */
+    private static void rests(Katana katana, boolean slim, double[] guard, double[] pommel) {
+        double[][] a = com.hexhaki.piece.sword.HolsterView.matrix(com.hexhaki.piece.sword.HolsterView.arm(katana, slim, 0.0F, 0.0F));
+        // the game's renderLeftHand: the part moves to its pivot and sways -0.1 about z; the fist's centre and the shoulder in it
+        double[][] part = com.hexhaki.piece.sword.HolsterView.mul(a, com.hexhaki.piece.sword.HolsterView.step(new float[] {0, 5.0F / 16,
+            (slim ? 2.5F : 2.0F) / 16, 0}));
+        part = com.hexhaki.piece.sword.HolsterView.mul(part, com.hexhaki.piece.sword.HolsterView.step(new float[] {3,
+            (float) Math.toDegrees(-0.1)}));
+        double[] fist = apply(part, (slim ? 0.5 : 1.0) / 16.0, 8.5 / 16.0, 0);
+        double[] shoulder = apply(part, (slim ? 0.5 : 1.0) / 16.0, -2.0 / 16.0, 0);
+        double off = distanceToSegment(fist, guard, pommel) * 16.0;
+        Check.that(off < 0.3, "the handle goes through the fist (" + off + " px beside it, " + katana + ")");
+        double along = dot3(sub3(fist, guard), sub3(pommel, guard)) / dot3(sub3(pommel, guard), sub3(pommel, guard));
+        Check.that(along > 0.45 && along < 0.65, "at its middle, never on its end (" + along + ", " + katana + ")");
+        double[] across = sub3(apply(part, (slim ? 0.5 : 1.0) / 16.0, 8.5 / 16.0, 1.0 / 16.0), fist);
+        double[] line = sub3(pommel, guard);
+        double turned = Math.abs(dot3(across, line)) / Math.sqrt(dot3(across, across) * dot3(line, line));
+        Check.that(turned > 0.8, "from side to side of the fist, not along the forearm (" + turned + ")");
+        Check.that(onScreen(fist, 16.0 / 9.0, 0.95), "the fist in view");
+        Check.that(screen(shoulder)[1] < -1.0, "the arm comes up from below the screen");
+    }
+
+    /** A clip of the first person: what is seen of {@code katana} at a tick. */
+    private interface Clip {
+        com.hexhaki.piece.sword.DrawView.Pose at(Katana katana, boolean slim, float tick);
+    }
+
+    /** No arm's open end is ever seen, whatever the blade does, and the fist never leaves the handle for it. */
+    static void wholeArms() {
+        for (Katana katana : Katana.values()) {
+            if (katana == Katana.NAPOLEON) {
+                continue;
+            }
+            float draw = SwordAnims.duration(SwordAnims.DRAW, katana);
+            float home = SwordAnims.duration(SwordAnims.SHEATHE, katana);
+            int free = Math.max(0, BladePaths.drawTick(SwordAnims.name(SwordAnims.DRAW, katana)));
+            int in = Math.max(0, BladePaths.sheathTick(SwordAnims.name(SwordAnims.SHEATHE, katana)));
+            whole("held", katana, 0, (k, slim, t) -> com.hexhaki.piece.sword.DrawView.held(k, slim, 0.0F, t));
+            whole("charge", katana, 60, (k, slim, t) -> com.hexhaki.piece.sword.DrawView.charge(k, slim, t, 0.0F, t));
+            if (katana.carry() == Katana.Carry.BACK) {
+                whole("draw", katana, draw, (k, slim, t) -> com.hexhaki.piece.sword.DrawView.backDraw(k, slim, t, free, 0.0F, t));
+                whole("sheathing", katana, home, (k, slim, t) -> com.hexhaki.piece.sword.DrawView.backSheathe(k, slim, t, in, 0.0F, t));
+                whole("draw into the charge", katana, 20, (k, slim, t) -> com.hexhaki.piece.sword.DrawView.backCharge(k, slim, t,
+                    Math.max(0, BladePaths.drawTick(SwordAnims.name(SwordAnims.CHARGE_DRAW, k))), 0.0F, t));
+            } else {
+                whole("rest", katana, 0, (k, slim, t) -> com.hexhaki.piece.sword.DrawView.holster(k, slim, 0.0F, t));
+                whole("draw", katana, draw, (k, slim, t) -> com.hexhaki.piece.sword.DrawView.draw(k, slim, t, draw, free, 0.0F, t));
+                whole("sheathing", katana, home, (k, slim, t) -> com.hexhaki.piece.sword.DrawView.sheathe(k, slim, t, home, in, 0.0F, t));
+                whole("draw into the charge", katana, 20, (k, slim, t) -> com.hexhaki.piece.sword.DrawView.chargeDraw(k, slim, t, 0.0F, t));
+            }
+            for (int anim = 0; anim < 64; anim++) {
+                int swing = anim;
+                if (SwingView.shows(anim)) {
+                    whole("swing " + anim, katana, Math.max(1, SwordAnims.duration(anim, katana)), (k, slim, t) -> SwingView.at(k, swing, t,
+                        SwingView.held(k), false).pose(k, slim, 0.0F, t));
+                }
+            }
+        }
+    }
+
+    private static void whole(String clip, Katana katana, float length, Clip seen) {
         for (boolean slim : new boolean[] {false, true}) {
-            double[][] a = com.hexhaki.piece.sword.HolsterView.matrix(com.hexhaki.piece.sword.HolsterView.arm(slim, 0.0F, 0.0F));
-            // the game's renderLeftHand: the part moves to its pivot and sways -0.1 about z; the fist's centre and the shoulder in it
-            double[][] part = com.hexhaki.piece.sword.HolsterView.mul(a, com.hexhaki.piece.sword.HolsterView.step(new float[] {0, 5.0F / 16,
-                (slim ? 2.5F : 2.0F) / 16, 0}));
-            part = com.hexhaki.piece.sword.HolsterView.mul(part, com.hexhaki.piece.sword.HolsterView.step(new float[] {3,
-                (float) Math.toDegrees(-0.1)}));
-            double[] fist = apply(part, (slim ? 0.5 : 1.0) / 16.0, 8.5 / 16.0, 0);
-            double[] shoulder = apply(part, (slim ? 0.5 : 1.0) / 16.0, -2.0 / 16.0, 0);
-            double off = distanceToSegment(fist, guard, pommel) * 16.0;
-            Check.that(off > 0.8 * Katana.SIZE && off < 2.4 * Katana.SIZE, "the fist rests on the handle (" + off + " px over it)");
-            double along = dot3(sub3(fist, guard), sub3(pommel, guard)) / dot3(sub3(pommel, guard), sub3(pommel, guard));
-            Check.that(along > 0.55 && along < 1.0, "on its end, the guard and the saya's mouth left in sight");
-            Check.that(onScreen(fist, 16.0 / 9.0, 0.95), "the fist in view");
-            Check.that(screen(shoulder)[1] < -1.0, "the arm comes up from below the screen");
-            double[] lowered = apply(com.hexhaki.piece.sword.HolsterView.matrix(com.hexhaki.piece.sword.HolsterView.katana(1.0F, 0.0F)), 0, 0, 0);
-            Check.near(lowered[1], guard[1] - 0.6, 1e-6, "taken up, it rises from 0.6 below, as the game's hands");
+            for (float t = 0.0F; t <= length; t += 0.5F) {
+                com.hexhaki.piece.sword.DrawView.Pose pose = seen.at(katana, slim, t);
+                for (boolean right : new boolean[] {true, false}) {
+                    float[][] steps = pose == null ? null : right ? pose.right() : pose.left();
+                    if (steps == null) {
+                        continue;
+                    }
+                    String what = clip + " of " + katana + " at " + t + (right ? ", the right arm" : ", the left arm") + (slim ? " (slim)" : "");
+                    int way = right ? -1 : 1;
+                    double[][] arm = com.hexhaki.piece.sword.HolsterView.matrix(steps);
+                    arm = com.hexhaki.piece.sword.HolsterView.mul(arm, com.hexhaki.piece.sword.HolsterView.step(new float[] {0, way * 5.0F / 16, (slim ? 2.5F : 2.0F) / 16, 0}));
+                    arm = com.hexhaki.piece.sword.HolsterView.mul(arm, com.hexhaki.piece.sword.HolsterView.step(new float[] {3, (float) Math.toDegrees(-way * 0.1)}));
+                    double middle = way * (slim ? 0.5 : 1.0);
+                    double[] fist = apply(arm, middle / 16.0, 8.5 / 16.0, 0);
+                    Check.near(Math.sqrt(dot3(sub3(fist, new double[] {steps[0][1], steps[0][2], steps[0][3]}), sub3(fist, new double[] {steps[0][1], steps[0][2], steps[0][3]}))),
+                        0.0, 1e-4, "the fist stays where it holds (" + what + ")");
+                    double half = slim ? 1.5 : 2.0;
+                    // (out of the view: all of it past one edge; what is behind the eye is never drawn)
+                    int[] past = new int[4];
+                    int behind = 0;
+                    for (int corner = 0; corner < 4; corner++) {
+                        double[] end = apply(arm, (middle + ((corner & 1) == 0 ? -half : half)) / 16.0, -2.0 / 16.0, (corner < 2 ? -2.0 : 2.0) / 16.0);
+                        if (end[2] > -0.05) {
+                            behind++;
+                            continue;
+                        }
+                        double[] at = screen(end);
+                        past[0] += at[0] > 21.0 / 9.0 ? 1 : 0;
+                        past[1] += at[0] < -21.0 / 9.0 ? 1 : 0;
+                        past[2] += at[1] > 1.0 ? 1 : 0;
+                        past[3] += at[1] < -1.0 ? 1 : 0;
+                    }
+                    Check.that(Arrays.stream(past).max().getAsInt() + behind == 4, "the open end of an arm is never seen (" + what + ")");
+                }
+            }
         }
     }
 
@@ -1911,8 +2001,8 @@ public final class SwordTests {
                 com.hexhaki.piece.sword.DrawView.Pose held = com.hexhaki.piece.sword.DrawView.held(katana, slim, 0.0F, 0.0F);
                 String drawName = com.hexhaki.piece.sword.SwordAnims.name(com.hexhaki.piece.sword.SwordAnims.DRAW, katana);
                 String sheatheName = com.hexhaki.piece.sword.SwordAnims.name(com.hexhaki.piece.sword.SwordAnims.SHEATHE, katana);
-                int drawTick = com.hexhaki.piece.sword.BladePaths.drawTick(drawName);
-                int sheathTick = com.hexhaki.piece.sword.BladePaths.sheathTick(sheatheName);
+                int drawTick = BladePaths.drawTick(drawName);
+                int sheathTick = BladePaths.sheathTick(sheatheName);
                 Check.that(drawTick > 0 && drawTick < drawLength && sheathTick > 0 && sheathTick < sheatheLength, "the server's draw and sheath ticks");
                 com.hexhaki.piece.sword.DrawView.Pose first = com.hexhaki.piece.sword.DrawView.draw(katana, slim, 0.0F, drawLength, drawTick, 0.0F, 0.0F);
                 com.hexhaki.piece.sword.DrawView.Pose last = com.hexhaki.piece.sword.DrawView.draw(katana, slim, drawLength, drawLength, drawTick, 0.0F, 0.0F);
@@ -1935,7 +2025,7 @@ public final class SwordTests {
                         double[][] m = com.hexhaki.piece.sword.HolsterView.matrix(p.blade());
                         double[] guard = apply(m, 0, 0, 0);
                         double[] tip = apply(m, 0, katana.tip() * katana.size() / 16.0, 0);
-                        double[] grip = apply(m, 0, -3.5 * katana.size() / 16.0, 0); // the middle of the handle
+                        double[] grip = apply(m, 0, (katana == Katana.GRYPHON ? -2.9 : -3.5) * katana.size() / 16.0, 0); // the middle of the handle
                         Check.that(guard[2] < -0.3 && tip[2] < -0.05, "in front of the eye (" + katana + " t" + t + ")");
                         if (lastGuard != null) {
                             Check.that(distance(guard, lastGuard) < 0.4 && distance(tip, lastTip) < 1.0, "no jump at t" + t + " (" + katana + ")");
@@ -1989,8 +2079,8 @@ public final class SwordTests {
             }
             float drawLength = com.hexhaki.piece.sword.SwordAnims.duration(com.hexhaki.piece.sword.SwordAnims.DRAW, katana);
             float sheatheLength = com.hexhaki.piece.sword.SwordAnims.duration(com.hexhaki.piece.sword.SwordAnims.SHEATHE, katana);
-            int drawTick = com.hexhaki.piece.sword.BladePaths.drawTick(com.hexhaki.piece.sword.SwordAnims.name(com.hexhaki.piece.sword.SwordAnims.DRAW, katana));
-            int sheathTick = com.hexhaki.piece.sword.BladePaths.sheathTick(com.hexhaki.piece.sword.SwordAnims.name(com.hexhaki.piece.sword.SwordAnims.SHEATHE, katana));
+            int drawTick = BladePaths.drawTick(com.hexhaki.piece.sword.SwordAnims.name(com.hexhaki.piece.sword.SwordAnims.DRAW, katana));
+            int sheathTick = BladePaths.sheathTick(com.hexhaki.piece.sword.SwordAnims.name(com.hexhaki.piece.sword.SwordAnims.SHEATHE, katana));
             for (int phase = 0; phase < 2; phase++) {
                 float length = phase == 0 ? drawLength : sheatheLength;
                 double[][] lastBlade = null;
@@ -2035,7 +2125,7 @@ public final class SwordTests {
         // where the blade is held (from the held blade) or at rest (from the saya)
         for (Katana katana : Katana.values()) {
             boolean back = katana.carry() == Katana.Carry.BACK;
-            int free = Math.max(0, com.hexhaki.piece.sword.BladePaths.drawTick(com.hexhaki.piece.sword.SwordAnims.name(com.hexhaki.piece.sword.SwordAnims.CHARGE_DRAW, katana)));
+            int free = Math.max(0, BladePaths.drawTick(com.hexhaki.piece.sword.SwordAnims.name(com.hexhaki.piece.sword.SwordAnims.CHARGE_DRAW, katana)));
             if (back) {
                 // off the back into the very hold it is kept in, and from that hold back onto it
                 Check.that(same(com.hexhaki.piece.sword.DrawView.backDraw(katana, false, 40.0F, 12.0F, 0.0F, 0.0F).blade(),
@@ -2082,7 +2172,7 @@ public final class SwordTests {
         // Yoru, over the shoulder: the same limits on its turn
         Katana yoru = java.util.Arrays.stream(Katana.values()).filter(k -> k.carry() == Katana.Carry.BACK).findFirst().orElse(null);
         if (yoru != null) {
-            int free = Math.max(0, com.hexhaki.piece.sword.BladePaths.drawTick(com.hexhaki.piece.sword.SwordAnims.name(com.hexhaki.piece.sword.SwordAnims.DRAW, yoru)));
+            int free = Math.max(0, BladePaths.drawTick(com.hexhaki.piece.sword.SwordAnims.name(com.hexhaki.piece.sword.SwordAnims.DRAW, yoru)));
             double[][] last = null;
             for (float t = free; t <= free + 8; t += 0.25F) {
                 double[][] m = com.hexhaki.piece.sword.HolsterView.matrix(com.hexhaki.piece.sword.DrawView.backDraw(yoru, false, t, free, 0.0F, 0.0F).blade());
@@ -2219,10 +2309,10 @@ public final class SwordTests {
             Check.that(plain == null || !plain.endsWith("_saber"), "a katana never plays a Saber's cut");
             if (name != null && name.endsWith("_saber")) {
                 saber++;
-                Check.that(com.hexhaki.piece.sword.BladePaths.of(name) != null, name + " has its blade's path (the server sweeps it)");
+                Check.that(BladePaths.of(name) != null, name + " has its blade's path (the server sweeps it)");
                 String base = name.substring(0, name.length() - "_saber".length());
-                Check.that(com.hexhaki.piece.sword.BladePaths.drawTick(name) == com.hexhaki.piece.sword.BladePaths.drawTick(base)
-                    && com.hexhaki.piece.sword.BladePaths.of(name).length == com.hexhaki.piece.sword.BladePaths.of(base).length,
+                Check.that(BladePaths.drawTick(name) == BladePaths.drawTick(base)
+                    && BladePaths.of(name).length == BladePaths.of(base).length,
                     name + " keeps the katanas' timing");
             }
         }

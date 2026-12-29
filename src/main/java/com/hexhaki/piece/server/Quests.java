@@ -193,18 +193,21 @@ public final class Quests {
 
     /** Whether what {@code player} does counts for {@code q} now: taken from a board, or a milestone within their reach. */
     public static boolean open(ServerPlayer player, QuestDef q) {
-        return q.kind().board ? taken(player).contains(q.id()) : reached(player, q);
+        return q.kind().board ? taken(player).contains(q.id()) : reached(player, q, done(player));
     }
 
-    /** Whether {@code player} has the level and the side {@code q} asks for, and has done what comes before it. */
-    private static boolean reached(ServerPlayer player, QuestDef q) {
-        return ProgressServer.level(player) >= q.level() && (q.requires().isEmpty() || done(player).contains(q.requires()))
+    /** Whether {@code player}, who has done {@code done}, has the level and the side {@code q} asks for, and has done what comes before it. */
+    private static boolean reached(ServerPlayer player, QuestDef q, Set<String> done) {
+        return ProgressServer.level(player) >= q.level() && (q.requires().isEmpty() || done.contains(q.requires()))
             && (q.side().isEmpty() || q.side().equalsIgnoreCase(ProfileServer.of(player).faction().name()));
     }
 
-    /** Whether the training {@code q} waits for {@code player} on every board. */
-    static boolean ready(ServerPlayer player, QuestDef q) {
-        return q.kind() == QuestDef.Kind.PROGRESSION && !done(player).contains(q.id()) && !taken(player).contains(q.id()) && reached(player, q);
+    /**
+     * Whether the training {@code q} waits for {@code player} on every board. What they have done and taken is read once by whoever asks
+     * of the whole book: each list is a text to take apart, and the book is long.
+     */
+    private static boolean ready(ServerPlayer player, QuestDef q, Set<String> done, Set<String> taken) {
+        return q.kind() == QuestDef.Kind.PROGRESSION && !done.contains(q.id()) && !taken.contains(q.id()) && reached(player, q, done);
     }
 
     /** What hangs on the board of {@code town} for {@code player}: the training of their level, the week's contracts, the day's jobs. */
@@ -215,7 +218,7 @@ public final class Quests {
         Set<String> done = list(t, "Done");
         List<Board.Paper> out = new ArrayList<>();
         for (QuestDef q : QuestBook.all()) {
-            if (q.kind() == QuestDef.Kind.PROGRESSION && !done.contains(q.id()) && (taken.contains(q.id()) || ready(player, q))) {
+            if (q.kind() == QuestDef.Kind.PROGRESSION && !done.contains(q.id()) && (taken.contains(q.id()) || ready(player, q, done, taken))) {
                 out.add(new Board.Paper(q.id(), taken.contains(q.id()) ? Board.State.TAKEN : Board.State.FREE));
             }
         }
@@ -356,7 +359,8 @@ public final class Quests {
             return;
         }
         CompoundTag t = tag(player);
-        boolean changed = turned(player, t);
+        boolean told = turned(player, t);
+        boolean changed = told;
         for (QuestDef q : counting) {
             boolean counts = false;
             for (QuestDef.Objective o : q.objectives()) {
@@ -383,10 +387,13 @@ public final class Quests {
             }
             if (com.hexhaki.piece.quest.QuestProgress.complete(q, c)) {
                 complete(player, t, q);
+                told = true;
             }
         }
-        if (changed) {
+        if (told) {
             sync(player);
+        } else if (changed) {
+            DUE.add(player.m_20148_()); // a count alone: a fight moves many, and the log is told of them together
         }
     }
 
@@ -573,15 +580,21 @@ public final class Quests {
     /** Which board each player was last told is the nearest. */
     private static final java.util.Map<java.util.UUID, S2CQuests.Near> NEAR = WorldMemory.of(new java.util.HashMap<>());
 
+    /** Whose counts have moved since their log was last told, and how often it is told of them (ticks). */
+    private static final Set<java.util.UUID> DUE = WorldMemory.of(new java.util.HashSet<>());
+    static final int TELL = 10;
+
     /** The player's quests as their log and their screen show them: every training and milestone, and the jobs and contracts they carry. */
     public static void sync(ServerPlayer player) {
         CompoundTag t = tag(player);
         turned(player, t);
+        DUE.remove(player.m_20148_());
         Set<String> done = done(player);
+        Set<String> taken = taken(player);
         Set<String> track = list(t, "Track");
         List<QuestsView.Line> lines = new ArrayList<>();
         for (QuestDef q : QuestBook.all()) {
-            boolean open = open(player, q);
+            boolean open = q.kind().board ? taken.contains(q.id()) : reached(player, q, done);
             if (Board.carried(q) && !open) {
                 continue; // it hangs on a board, or nowhere now
             }
@@ -592,7 +605,7 @@ public final class Quests {
                     c[k] = q.objectives().get(k).count();
                 }
             }
-            lines.add(new QuestsView.Line(q.id(), c, finished, open, !finished && track.contains(q.id()), !finished && ready(player, q)));
+            lines.add(new QuestsView.Line(q.id(), c, finished, open, !finished && track.contains(q.id()), !finished && ready(player, q, done, taken)));
         }
         S2CQuests.Near near = NEAR.computeIfAbsent(player.m_20148_(), id -> QuestBoards.nearest(player));
         PieceNetwork.sendTo(player, new S2CQuests(lines, Dailies.left(now(player)), Dailies.weekLeft(now(player)), ProgressServer.level(player),
@@ -614,11 +627,16 @@ public final class Quests {
         return out;
     }
 
-    /** Each player every five seconds: where they are, the boards' new day, and which board is nearest to them now. */
+    /** What has been counted, told ({@link #DUE}); and each player every five seconds: where they are, the boards' new day, the nearest board. */
     @SubscribeEvent
     public static void tick(net.minecraftforge.event.TickEvent.PlayerTickEvent event) {
-        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)
-            || player.f_19797_ % 100 != 61) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) {
+            return;
+        }
+        if (player.f_19797_ % TELL == 0 && DUE.contains(player.m_20148_())) {
+            sync(player);
+        }
+        if (player.f_19797_ % 100 != 61) {
             return;
         }
         explore(player);

@@ -41,7 +41,7 @@ public final class PieceItems {
     /** 4.2.6: the Love Kibble ({@code hexhaki:love_kibble}): admin only, in no creative tab (family/KibbleRules). */
     public static final RegistryObject<Item> LOVE_KIBBLE = ITEMS.register(com.hexhaki.piece.family.KibbleRules.ITEM,
         com.hexhaki.piece.family.KibbleItem::new);
-    /** Hexes lying on the ground or in a chest ({@code hexhaki:hexes}, hexes/HexItem): they go into a purse, never a pack. */
+    /** Hexes lying on the ground or in a chest ({@code hexhaki:hexes}, hexes/HexItem): a right click puts them into the purse. */
     public static final RegistryObject<Item> HEXES = ITEMS.register(com.hexhaki.piece.hexes.HexItem.ID, com.hexhaki.piece.hexes.HexItem::new);
     /** 4.5.2: a pirate's wanted poster, brought by a seagull (server/BountyPosters): in no creative tab. */
     public static final RegistryObject<Item> WANTED_POSTER = ITEMS.register(com.hexhaki.piece.wanted.WantedPosterItem.ITEM,
@@ -208,6 +208,9 @@ public final class PieceItems {
         }
     }
 
+    /** What every gun fires ({@code hexhaki:bullet}, gun/BulletItem). */
+    public static final RegistryObject<Item> BULLET = ITEMS.register(com.hexhaki.piece.gun.BulletItem.ID, com.hexhaki.piece.gun.BulletItem::new);
+
     /** What one fights with, then what one wears: the blades by rank, the guns and the cannons, then the Grand Fleet's clothing, outfit by outfit. */
     public static final RegistryObject<CreativeModeTab> TAB = TABS.register("katanas", () -> CreativeModeTab.builder()
         .withTabFactory(ArmsTab::new)
@@ -225,6 +228,7 @@ public final class PieceItems {
             for (com.hexhaki.piece.gun.Gun gun : com.hexhaki.piece.gun.Gun.values()) {
                 output.m_246342_(new ItemStack(GUNS.get(gun).get(), 1)); // 3.8.8
             }
+            output.m_246342_(new ItemStack(BULLET.get(), 1));
             output.m_246342_(new ItemStack(CRATE_SPEAR.get(), 1));
             for (RegistryObject<Item> cannon : PieceItems.ANCIENTS.values()) {
                 output.m_246342_(new ItemStack(cannon.get(), 1));

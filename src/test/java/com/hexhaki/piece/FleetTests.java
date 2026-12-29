@@ -4838,13 +4838,14 @@ public final class FleetTests {
                         dishes.add(id);
                     }
                 }
+                Check.that(seen.stream().noneMatch(id -> id.startsWith("hexhaki:gun_")) || seen.contains("hexhaki:bullet"), "cargo: a gun lies with its bullets");
                 most = Math.max(most, crate.size());
                 stacks += crate.size() / (double) n;
             }
             Check.near(swords / (double) n, com.hexhaki.piece.treasure.TreasureBlades.CARGO[rank] / 100.0, 0.02, "cargo: blades in rank " + rank);
             Check.near(roots / (double) n, com.hexhaki.piece.treasure.TreasureRules.rootCargo(rank) / 1000.0, 0.01, "cargo: roots in rank " + rank);
             Check.that(guns > 0 == rank >= ChestArt.UNCOMMON, "cargo: a gun from an uncommon chest up (rank " + rank + ": " + guns + ")");
-            Check.that(most <= 15 && stacks > worthBefore, "cargo: the finer the chest, the more in it (rank " + rank + ": " + stacks + ", at most "
+            Check.that(most <= 16 && stacks > worthBefore, "cargo: the finer the chest, the more in it (rank " + rank + ": " + stacks + ", at most "
                 + most + ")");
             worthBefore = stacks;
         }

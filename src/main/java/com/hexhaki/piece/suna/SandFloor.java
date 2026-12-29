@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.suna;
 
+import com.hexhaki.piece.Loaded;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -40,7 +41,7 @@ public final class SandFloor {
     /** The top of whatever fills block cell (x, y, z): its highest collision box or its fluid's surface; NaN when nothing fills it. */
     static double top(Level level, int x, int y, int z) {
         BlockPos pos = new BlockPos(x, y, z);
-        if (!level.m_46749_(pos)) {
+        if (!Loaded.at(level, pos)) {
             return Double.NaN;
         }
         double best = Double.NaN;

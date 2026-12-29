@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.server;
 
+import com.hexhaki.piece.Loaded;
 import com.hexhaki.piece.boss.BossGuard;
 import com.hexhaki.piece.npc.CivilianRules;
 import com.hexhaki.piece.npc.SeaTalk;
@@ -287,7 +288,7 @@ public final class TownGrowth {
 
     /** The level of the top block of the ground at (x, z), under whatever grows there. */
     private static int ground(ServerLevel level, int x, int z) {
-        int y = level.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
+        int y = Loaded.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
         for (int k = 0; k < 40; k++, y--) {
             BlockState s = level.m_8055_(new BlockPos(x, y, z));
             if (!s.m_60795_() && !s.m_204336_(GROWN)) {
@@ -501,7 +502,7 @@ public final class TownGrowth {
         int want = on ? p.y : Math.max(p.y - out, Math.min(p.y + out, y));
         if (on || y > want) {
             // whatever stands over the new level, and what grew on it
-            int high = Math.max(level.m_6924_(Heightmap.Types.WORLD_SURFACE, x, z), on ? p.y + p.building.over() : 0);
+            int high = Math.max(Loaded.height(level, Heightmap.Types.WORLD_SURFACE, x, z), on ? p.y + p.building.over() : 0);
             BlockState air = net.minecraft.world.level.block.Blocks.f_50016_.m_49966_();
             for (int yy = high; yy > want; yy--) {
                 BlockPos at = new BlockPos(x, yy, z);

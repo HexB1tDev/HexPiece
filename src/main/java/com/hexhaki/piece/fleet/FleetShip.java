@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.fleet;
 
+import com.hexhaki.piece.Loaded;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -612,6 +613,9 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             this.stills.put(socket, still);
         }
         from.lit.remove(was);
+        if (from.dark.remove(was)) {
+            this.dark.add(socket); // a lamp put out stays out
+        }
         Integer mark = from.marks.remove(was);
         if (mark != null) {
             this.marks.put(socket, mark);
@@ -1366,6 +1370,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             }
             this.hull = new DeckMover.Hull(this.type, this.frame, this.m_19879_());
         }
+        this.successorTo = null; // in the world: the old hull goes this very tick
         Decks.add(this);
     }
 
@@ -1915,10 +1920,10 @@ public final class FleetShip extends Entity implements GeoAnimatable {
                 int bx = (cx0 + dx) * Chart.CELL + Chart.CELL / 2;
                 int bz = (cz0 + dz) * Chart.CELL + Chart.CELL / 2;
                 BlockPos column = new BlockPos(bx, 64, bz); // (Level.isLoaded asks for the chunk: any height within the world)
-                if (!level.m_46749_(column)) {
+                if (!Loaded.at(level, column)) {
                     continue; // never loads the world to chart it
                 }
-                int top = level.m_6924_(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, bx, bz) - 1;
+                int top = Loaded.height(level, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, bx, bz) - 1;
                 BlockPos at = new BlockPos(bx, top, bz);
                 byte kind = Chart.kind(level.m_8055_(at).m_284242_(level, at).f_283805_);
                 if (kind >= 0) {
@@ -2052,7 +2057,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         this.frame.toWorld(this.type.maxX + 1.5, this.type.minY + 0.5, 0.0, w);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         pos.m_122169_(w[0], w[1], w[2]);
-        for (int i = 0; i < 48 && level.m_46749_(pos); i++) {
+        for (int i = 0; i < 48 && Loaded.at(level, pos); i++) {
             BlockState here = level.m_8055_(pos);
             if (here.m_60795_() || here.m_60812_(level, pos).m_83281_()) {
                 break;
@@ -2084,8 +2089,6 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             if (ahead && !this.wasAhead && this.motion.setSails(1) || astern && !this.wasAstern && this.motion.setSails(-1)) {
                 this.motion.anchored &= this.motion.sails == 0;
                 FleetSounds.sails(this);
-            }
-            if (this.age % 10 == 0 || ahead != this.wasAhead || astern != this.wasAstern) {
             }
         }
         this.wasAhead = ahead;
@@ -2880,7 +2883,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             for (double reach : new double[] {0.0, ahead}) {
                 f.toWorld(probes[i], probes[i + 1], probes[i + 2] - reach, w);
                 pos.m_122169_(w[0], w[1], w[2]);
-                if (!level.m_46749_(pos)) {
+                if (!Loaded.at(level, pos)) {
                     continue;
                 }
                 BlockState state = level.m_8055_(pos);
@@ -2899,6 +2902,15 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     static boolean isIce(net.minecraft.world.level.block.Block block) {
         return block == net.minecraft.world.level.block.Blocks.f_50126_ || block == net.minecraft.world.level.block.Blocks.f_50354_
             || block == net.minecraft.world.level.block.Blocks.f_50568_ || block == net.minecraft.world.level.block.Blocks.f_50449_;
+    }
+
+    /** The ship whose place she takes, still lying where she is laid (a trade up, a conversion): never in her way (null: none). */
+    private FleetShip successorTo;
+
+    /** She is laid where {@code old} lies, to take that ship's place in the world. */
+    public void takesPlaceOf(FleetShip old) {
+        this.successorTo = old;
+        this.place(old.m_20185_(), old.m_20186_(), old.m_20189_(), old.frame.yaw);
     }
 
     /** How many of her hull's probes are in the world's solid blocks (or unloaded ground) at a frame. */
@@ -2922,7 +2934,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         for (int i = 0; i < probes.length; i += 3 * every) {
             f.toWorld(probes[i], probes[i + 1], probes[i + 2], w);
             pos.m_122169_(w[0], w[1], w[2]);
-            if (!level.m_46749_(pos)) {
+            if (!Loaded.at(level, pos)) {
                 hits++;
                 continue;
             }
@@ -2932,7 +2944,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             }
         }
         for (FleetShip other : Decks.ships(level)) {
-            if (other != this && other.solid() && this.overlaps(other, f)) {
+            if (other != this && other != this.successorTo && other.solid() && this.overlaps(other, f)) {
                 hits += 1000;
             }
         }
@@ -3438,9 +3450,6 @@ public final class FleetShip extends Entity implements GeoAnimatable {
                 }
                 continue;
             }
-            if (e instanceof ServerPlayer gunner && (this.age % 10 == 0 || this.gunReload[g] == RELOAD - 1 || this.gunReload[g] == 0)) {
-                this.tellGunner(gunner, g);
-            }
             Vec3 look = e.m_20154_();
             this.frame.vecToLocal(look.f_82479_, look.f_82480_, look.f_82481_, l);
             GunAim.aim(this.type.guns.get(g), l[0], l[1], l[2], aim);
@@ -3499,10 +3508,6 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             this.thrownX = 0.0;
             this.thrownZ = 0.0;
         }
-    }
-
-    /** 5.1.8: the gunner's line over the hotbar (fleet/Gunnery.status): the gun's state and load, her hull, the keys. */
-    public void tellGunner(ServerPlayer gunner, int g) {
     }
 
     /** 5.1.8: her gun at {@code socket} (its Gunnery.key: an outfit socket), or -1. */

@@ -11,6 +11,7 @@
 package com.hexhaki.piece.server;
 
 import com.hexhaki.piece.Guard;
+import com.hexhaki.piece.Loaded;
 import com.hexhaki.piece.chore.ChoreLines;
 import com.hexhaki.piece.chore.Larder;
 import com.hexhaki.piece.cooking.Seafood;
@@ -439,7 +440,7 @@ public final class ChoreServer {
     }
 
     private static boolean free(ServerLevel level, BlockPos at) {
-        return level.m_46749_(at) && level.m_8055_(at).m_60812_(level, at).m_83281_();
+        return Loaded.at(level, at) && level.m_8055_(at).m_60812_(level, at).m_83281_();
     }
 
     private static void lid(ServerLevel level, Stores.Box box, Job job, boolean up) {

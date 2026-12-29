@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.server;
 
+import com.hexhaki.piece.Loaded;
 import com.hexhaki.piece.PieceEntities;
 import com.hexhaki.piece.npc.Civilian;
 import com.hexhaki.piece.npc.CivilianRules;
@@ -82,7 +83,7 @@ public final class CivilianSpawner {
     public static Civilian place(ServerLevel level, double x, double z, int look, boolean stays) {
         int bx = (int) Math.floor(x);
         int bz = (int) Math.floor(z);
-        return stand(level, bx, level.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz), bz, look, stays);
+        return stand(level, bx, Loaded.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz), bz, look, stays);
     }
 
     /** As {@link #place}, standing in the block (bx, y, bz). */

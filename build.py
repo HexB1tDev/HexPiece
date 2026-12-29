@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "2.4.5"
+VERSION = "2.4.6"
 # What a release of this version is called after its number (its GitHub releases' titles; "" for none): "HexPiece 1.0.0 Experimental".
 # A release with a name of its own ("HexPiece Chapter 1") bears that alone: its notes' heading says so (.github/release-notes-<version>.md).
 STAGE = "Experimental"
@@ -224,6 +224,8 @@ NEW_PREFIXES = (
     # 5.1.8: the fleet's cannonball (fleet/CannonballItem, hexhaki:fleet_cannonball: never the old ships' hexhaki:cannonball, OLD_SHIPS;
     # its icon tools/kit_icons.py, its recipe data/hexhaki/recipes/fleet_cannonball.json)
     "assets/hexhaki/models/item/fleet_cannonball.json",
+    # the guns' bullets (gun/BulletItem; their icon tools/bullet_icon.py, beside the guns', their recipe data/hexhaki/recipes/bullet.json)
+    "assets/hexhaki/models/item/bullet.json",
     # 5.4.4: the treasure maps (treasure/TreasureMapItem; their icons tools/treasure_icons.py)
     "assets/hexhaki/models/item/treasure_map_",
     "assets/hexhaki/textures/item/treasure/",

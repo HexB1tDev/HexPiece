@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.server;
 
+import com.hexhaki.piece.Loaded;
 import com.hexhaki.piece.wanted.WantedRules;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -68,10 +69,10 @@ public final class Arrivals {
     public static boolean unseen(ServerLevel level, double x, double z, double near) {
         int bx = (int) Math.floor(x);
         int bz = (int) Math.floor(z);
-        if (!level.m_46749_(BlockPos.m_274561_(x, 64.0, z))) {
+        if (!Loaded.at(level, BlockPos.m_274561_(x, 64.0, z))) {
             return false;
         }
-        double y = level.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz);
+        double y = Loaded.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz);
         for (ServerPlayer player : level.m_6907_()) {
             if (player.m_5833_()) {
                 continue;

@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.server;
 
+import com.hexhaki.piece.Loaded;
 import com.hexhaki.piece.family.ChildRules;
 import com.hexhaki.piece.family.ShipLife;
 import com.hexhaki.piece.fleet.Decks;
@@ -479,8 +480,8 @@ public final class ShipFamily {
             double[] at = shore.inland(deep);
             int x = (int) Math.floor(at[0]);
             int z = (int) Math.floor(at[1]);
-            if (level.m_46749_(new BlockPos(x, sea, z))
-                && level.m_6924_(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z) > sea + 1) {
+            if (Loaded.at(level, new BlockPos(x, sea, z))
+                && Loaded.height(level, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z) > sea + 1) {
                 return true;
             }
         }
@@ -664,8 +665,8 @@ public final class ShipFamily {
             for (int r = LAND / 3; r <= LAND; r += LAND / 3) {
                 int x = (int) Math.floor(ship.m_20185_() + Math.cos(a) * r);
                 int z = (int) Math.floor(ship.m_20189_() + Math.sin(a) * r);
-                if (level.m_46749_(new BlockPos(x, sea, z))
-                    && level.m_6924_(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z) > sea + 1) {
+                if (Loaded.at(level, new BlockPos(x, sea, z))
+                    && Loaded.height(level, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z) > sea + 1) {
                     return true;
                 }
             }

@@ -143,11 +143,15 @@ public final class LongingServer {
 
     /** What answers {@code what}, told the first few times only: the chat is no place for it every time. */
     static void teach(ServerPlayer player, String what, String text) {
+        teach(player, Say.Look.LOVE, what, text);
+    }
+
+    static void teach(ServerPlayer player, Say.Look look, String what, String text) {
         CompoundTag mine = FamilyServer.family(player);
         int told = mine.m_128451_(TAUGHT + what);
         if (told < TEACH) {
             mine.m_128405_(TAUGHT + what, told + 1);
-            Say.hint(player, Say.Look.LOVE, text);
+            Say.hint(player, look, text);
         }
     }
 
@@ -345,7 +349,7 @@ public final class LongingServer {
         List<SeaTalk.Choice> choices = List.of(SeaTalk.Choice.KISS, SeaTalk.Choice.US_LIKES, SeaTalk.Choice.BACK, SeaTalk.Choice.LEAVE);
         SeaTalk.Context after = SeaTalkServer.context(player, npc);
         SeaTalkServer.send(player, npc, after == null ? c : after, new SeaTalk.Page(word + " " + line(npc, player, all ? "quiz_top" : quiz.right >= 3 ? "quiz_mid" : "quiz_low",
-            "", quiz.right), choices, List.of()), SeaTalkServer.Mode.ABOUT_US);
+            WantLines.score(quiz.right), 0), choices, List.of()), SeaTalkServer.Mode.ABOUT_US);
     }
 
     @SubscribeEvent

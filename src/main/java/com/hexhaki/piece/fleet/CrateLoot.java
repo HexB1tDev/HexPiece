@@ -78,6 +78,7 @@ public final class CrateLoot {
         new Store("minecraft:iron_ingot", 6, 9, 3, 8, ChestArt.COMMON, ChestArt.LEGENDARY),
         new Store("minecraft:gunpowder", 6, 7, 3, 8, ChestArt.COMMON, ChestArt.LEGENDARY),
         new Store("hexhaki:fleet_cannonball", 7, 9, 3, 6, ChestArt.COMMON, ChestArt.MYTHICAL),
+        new Store(com.hexhaki.piece.gun.BulletItem.ITEM, 7, 9, 6, 14, ChestArt.COMMON, ChestArt.MYTHICAL),
         new Store("hexhaki:fleet_crate_spear", 2, 2, 1, 1, ChestArt.COMMON, ChestArt.UNCOMMON),
         new Store("hexhaki:fleet_boarding_hook", 3, 2, 1, 1, ChestArt.UNCOMMON, ChestArt.RARE),
         new Store("#materials", 14, 12, 2, 5, ChestArt.UNCOMMON, ChestArt.MYTHICAL),
@@ -237,6 +238,7 @@ public final class CrateLoot {
             }
             draw(kinds.get(k), stacks, r, marine, out, taken, rand);
         }
+        com.hexhaki.piece.gun.GunLoot.loaded(out, rand);
         return out;
     }
 
@@ -251,6 +253,7 @@ public final class CrateLoot {
         }
         out.addAll(com.hexhaki.piece.jewel.JewelLoot.stacks(ChestArt.MYTHICAL, rand));
         com.hexhaki.piece.gun.GunLoot.into(out, ChestArt.MYTHICAL, rand);
+        com.hexhaki.piece.gun.GunLoot.loaded(out, rand);
         few(com.hexhaki.piece.ancient.AncientGun.Lair.BEAST, out, rand);
         Set<String> taken = new HashSet<>();
         draw(List.of(new Store("#captains_table", 1, 1, 2, 3, ChestArt.LEGENDARY, ChestArt.MYTHICAL)), 2, ChestArt.MYTHICAL, false, out, taken,

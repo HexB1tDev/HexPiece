@@ -736,13 +736,14 @@ public final class TownJob {
         if (plan == null || !plan.core(at.m_123341_(), at.m_123343_(), 24.0)) {
             return;
         }
-        level.m_6325_(at.m_123341_() >> 4, at.m_123343_() >> 4);
-        if (level.m_8055_(at).m_60734_() instanceof net.minecraft.world.level.block.BedBlock) {
-            return;
-        }
-        int[] to = street(plan, at.m_123341_(), at.m_123343_());
-        p.m_9158_(Level.f_46428_, new BlockPos(to[0], to[1], to[2]), 0.0F, true, false);
-        Say.to(p, Say.Look.NOTE, "", "The town you slept in has been built anew: you wake on its street now.");
+        Crossing.once(p, level, at.m_123341_(), at.m_123343_(), one -> {
+            if (!at.equals(one.m_8961_()) || level.m_8055_(at).m_60734_() instanceof net.minecraft.world.level.block.BedBlock) {
+                return;
+            }
+            int[] to = street(plan, at.m_123341_(), at.m_123343_());
+            one.m_9158_(Level.f_46428_, new BlockPos(to[0], to[1], to[2]), 0.0F, true, false);
+            Say.to(one, Say.Look.NOTE, "", "The town you slept in has been built anew: you wake on its street now.");
+        });
     }
 
     @SubscribeEvent

@@ -2472,6 +2472,14 @@ public class UiPreview {
             int h = (Integer) shot[8];
             LogbookView.Layout layout = LogbookView.Layout.of(w, h);
             save(dir, (String) shot[0], w, h, c -> LogbookView.draw(c, layout, data, state, (String) shot[3], 7.2));
+            if (((String) shot[0]).startsWith("crew-free")) { // the same with the server's word at its foot (client/MenuWord)
+                com.hexhaki.piece.ui.YardWord word = new com.hexhaki.piece.ui.YardWord();
+                word.say("Another crew sails under that name", true, 7.0);
+                save(dir, shot[0] + "-refused", w, h, c -> {
+                    LogbookView.draw(c, layout, data, state, (String) shot[3], 7.2);
+                    word.draw(c, layout.x0(), layout.x1(), layout.y1(), 7.2);
+                });
+            }
         }
         // the Family page: a household spread over the sea, a small screen, one of them picked far away, nobody yet; then the map with them on it
         java.util.List<com.hexhaki.piece.ui.FamilyView.Member> own = java.util.List.of(

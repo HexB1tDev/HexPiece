@@ -77,7 +77,7 @@ public final class SoloFx {
 
     private static final Map<Integer, At> ALL = new HashMap<>();
     /** The colour of the fruit in each one's basket, by their entity id: of the tree they last picked from. */
-    private static final Map<Integer, Integer> BASKETS = new HashMap<>();
+    private static final Map<Integer, Integer> BASKETS = com.hexhaki.piece.client.ClientMemory.of(new HashMap<>());
 
     private SoloFx() {
     }

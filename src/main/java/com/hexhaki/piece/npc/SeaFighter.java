@@ -11,6 +11,7 @@
 package com.hexhaki.piece.npc;
 
 import com.hexhaki.piece.Faction;
+import com.hexhaki.piece.Loaded;
 import com.hexhaki.piece.PieceEntities;
 import com.hexhaki.piece.PieceRules;
 import com.hexhaki.piece.PieceItems;
@@ -1290,7 +1291,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
             double step = Math.min(l, MARCH_LEG);
             double gx = this.m_20185_() + dx / Math.max(l, 1.0E-6) * step;
             double gz = this.m_20189_() + dz / Math.max(l, 1.0E-6) * step;
-            int gy = level.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(gx), (int) Math.floor(gz));
+            int gy = Loaded.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(gx), (int) Math.floor(gz));
             this.m_21573_().m_26519_(gx, gy, gz, MARCH_SPEED);
         }
         return true;

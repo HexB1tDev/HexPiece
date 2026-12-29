@@ -217,7 +217,7 @@ public final class MarketServer {
         }
         if (!(level.m_6815_(m.npc()) instanceof Civilian npc) || !npc.m_6084_() || !player.m_6084_() || player.m_5833_() || !deals(npc)
             || npc.m_20280_(player) > Galley.REACH * Galley.REACH) {
-            ShipyardServer.tell(player, "Stand by them to trade");
+            ShipyardServer.refuse(player, "Stand by them to trade");
             return;
         }
         npc.talking(player, level.m_46467_() + HOLD);
@@ -237,7 +237,7 @@ public final class MarketServer {
         long island = island(npc);
         Goods.Good g = Goods.of(m.id());
         if (g == null || !(g.kind() == Goods.Kind.JEWELS ? Goods.kinds(npc.trade()).contains(g.kind()) : Goods.dealt(npc.trade(), seed, island, day).contains(g)) || m.lots() < 1 || m.lots() > Market.MOST) {
-            ShipyardServer.tell(player, "Not dealt in here today");
+            ShipyardServer.refuse(player, "Not dealt in here today");
             return;
         }
         Market market = market(level, npc);
@@ -252,9 +252,9 @@ public final class MarketServer {
         if (m.op() == C2SMarket.BUY) {
             int price = Market.asks(g, factor, over, m.lots());
             if (!g.sold() || Market.has(g, over) < m.lots()) {
-                ShipyardServer.tell(player, "Sold out");
+                ShipyardServer.refuse(player, "Sold out");
             } else if (price > m.price() + slack) {
-                ShipyardServer.tell(player, "The price has moved");
+                ShipyardServer.refuse(player, "The price has moved");
             } else if (HexServer.pay(player, price, "Bought: " + g.name())) {
                 market.sold(g, m.lots(), player.m_150110_().f_35937_ ? 0 : price, radius(level, npc.m_20185_(), npc.m_20189_()));
                 saved(level).m_77762_();
@@ -268,11 +268,11 @@ public final class MarketServer {
         }
         int price = Market.pays(g, factor, over, m.lots());
         if (Market.takes(g, over) < m.lots()) {
-            ShipyardServer.tell(player, "They have more than enough");
+            ShipyardServer.refuse(player, "They have more than enough");
         } else if (!g.noted() && price > market.coin()) {
-            ShipyardServer.tell(player, "The town is out of coin for today");
+            ShipyardServer.refuse(player, "The town is out of coin for today");
         } else if (price < m.price() - slack) {
-            ShipyardServer.tell(player, "The price has moved");
+            ShipyardServer.refuse(player, "The price has moved");
         } else if (Pack.take(player.m_150109_(), g.id(), m.lots() * g.lot())) {
             market.bought(g, m.lots(), price);
             saved(level).m_77762_();
@@ -296,7 +296,7 @@ public final class MarketServer {
     /** The fruit or the jewel {@code id} sold to a noble or a dealer: out of the pack and paid for, a fruit free again in the sea. */
     private static void fruit(ServerPlayer player, ServerLevel level, Civilian npc, String id) {
         if (boughtToday(level, npc)) {
-            ShipyardServer.tell(player, "One a day");
+            ShipyardServer.refuse(player, "One a day");
             return;
         }
         Inventory pack = player.m_150109_();
@@ -309,7 +309,7 @@ public final class MarketServer {
                 Quests.post(player, com.hexhaki.piece.quest.Deed.TRADE, npc.m_20148_().toString(), 1);
                 Say.to(player, Say.Look.TREASURE, jewel.label, HexRules.say(gives) + " from " + npc.title());
             } else {
-                ShipyardServer.tell(player, "Not in the pack");
+                ShipyardServer.refuse(player, "Not in the pack");
             }
             return;
         }
@@ -336,6 +336,6 @@ public final class MarketServer {
             Say.to(player, Say.Look.TREASURE, name, HexRules.say(price) + " from " + npc.title() + ". The fruit is back in the sea");
             return;
         }
-        ShipyardServer.tell(player, "Not in the pack");
+        ShipyardServer.refuse(player, "Not in the pack");
     }
 }

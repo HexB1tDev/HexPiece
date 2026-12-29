@@ -14,6 +14,7 @@ import com.hexhaki.fruit.FruitMove;
 import com.hexhaki.fruit.FruitServer;
 import com.hexhaki.fx.Impact;
 import com.hexhaki.gameplay.HakiServerController;
+import com.hexhaki.piece.Loaded;
 import com.hexhaki.piece.fleet.Hulls;
 import com.hexhaki.piece.ito.ItoAwaken;
 import com.hexhaki.piece.ito.ItoSounds;
@@ -446,8 +447,11 @@ public final class ItoMoves {
         return block.m_6662_() == HitResult.Type.BLOCK ? block.m_82450_() : to;
     }
 
-    /** The ground under {@code at} within {@code down} blocks (null: none). */
+    /** The solid ground under {@code at} (from {@code up} over it to {@code down} under it); null where there is none, or its land is not there. */
     static Vec3 ground(ServerLevel level, Vec3 at, double up, double down) {
+        if (!Loaded.chunk(level, (int) Math.floor(at.f_82479_) >> 4, (int) Math.floor(at.f_82481_) >> 4)) {
+            return null;
+        }
         Vec3 from = at.m_82520_(0.0, up, 0.0);
         BlockHitResult block = level.m_45547_(new ClipContext(from, at.m_82520_(0.0, -down, 0.0), ClipContext.Block.COLLIDER,
             ClipContext.Fluid.NONE, null));

@@ -10,18 +10,23 @@
  */
 package com.hexhaki.piece.hexes;
 
+import java.util.List;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.Entity;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
  * Hexes lying on the ground or in a chest: a pouch with its amount in its tag, looking as full as it is (its model's overrides read
- * CustomModelData, {@link HexRules#look}). It never stays in a pack: walked over, it goes into the purse at once, a full pack or not
- * (server/HexServer.pickedUp); taken out of a chest, on the next tick in the pack ({@link #m_6883_}).
+ * CustomModelData, {@link HexRules#look}). It is carried as any item is, and goes into the purse only when its owner right-clicks with it in
+ * the hand ({@link #m_7203_}). Pouches picked up are poured into the one already carried (server/HexServer.pickedUp), so they never fill a
+ * pack.
  */
 public final class HexItem extends Item {
     public static final String ID = "hexes";
@@ -61,14 +66,20 @@ public final class HexItem extends Item {
         return Component.m_237113_(HexRules.say(amount(stack)));
     }
 
-    /** In a player's pack: into their purse. */
     @Override
-    public void m_6883_(ItemStack stack, Level level, Entity holder, int slot, boolean held) {
-        if (level.f_46443_ || !(holder instanceof ServerPlayer player)) {
-            return;
+    public void m_7373_(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
+        lines.add(Component.m_237113_("\u00a77Right click with it in your hand: into your purse."));
+    }
+
+    /** Right click: all of the held stack into its owner's purse. */
+    @Override
+    public InteractionResultHolder<ItemStack> m_7203_(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.m_21120_(hand);
+        if (player instanceof ServerPlayer owner) {
+            long amount = amount(stack);
+            stack.m_41764_(0);
+            com.hexhaki.piece.server.HexServer.earn(owner, amount, "Put away");
         }
-        long amount = amount(stack);
-        stack.m_41764_(0);
-        com.hexhaki.piece.server.HexServer.earn(player, amount, "Found");
+        return InteractionResultHolder.m_19092_(stack, level.f_46443_);
     }
 }

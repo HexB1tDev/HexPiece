@@ -11,6 +11,7 @@
 package com.hexhaki.piece.server;
 
 import com.hexhaki.piece.Guard;
+import com.hexhaki.piece.Loaded;
 import com.hexhaki.piece.boss.BossGuard;
 import com.hexhaki.piece.island.Chart;
 import com.hexhaki.piece.network.PieceNetwork;
@@ -66,10 +67,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
-import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.phys.AABB;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -594,9 +593,7 @@ public final class RuinServer {
 
     /** The lie of the land as it is made, chunks or no chunks: asked on the finds' own thread, as the land's making is on its own. */
     static OldWorld.Land land(ServerLevel level) {
-        ChunkGenerator generator = level.m_7726_().m_8481_();
-        RandomState random = level.m_7726_().m_214994_();
-        return (x, z) -> generator.m_214096_(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, random);
+        return LandHeights.of(level);
     }
 
     // ------------------------------------------------------------------------------------------------------------------ which comes next
@@ -1428,17 +1425,26 @@ public final class RuinServer {
         return false;
     }
 
-    /** {@code player} set down before {@code s}, on dry ground if there is any there. */
+    /** {@code player} on the way to {@code s}: set down before it once its land is there, on dry ground if there is any. */
     private static void send(ServerLevel level, ServerPlayer player, OldWorld.Site s) {
-        double[] to = s.front(s.find.large() ? 34.0 : 18.0);
-        for (double d = s.find.large() ? 34.0 : 18.0; d >= CLEAR_YOUNG + 2.0; d -= 4.0) {
-            to = s.front(d);
-            level.m_6325_((int) Math.floor(to[0]) >> 4, (int) Math.floor(to[1]) >> 4);
-            if (new LandPlot(level).ground((int) Math.floor(to[0]), (int) Math.floor(to[1])) >= level.m_5736_() - 1) {
-                break;
+        send(level, player, s, s.find.large() ? 34.0 : 18.0);
+    }
+
+    /** The same, {@code off} blocks before it, or as much nearer as its shore asks for. */
+    private static void send(ServerLevel level, ServerPlayer player, OldWorld.Site s, double off) {
+        double[] to = s.front(off);
+        Crossing.to(player, level, to[0], to[1], p -> {
+            boolean dry = new LandPlot(level).ground((int) Math.floor(to[0]), (int) Math.floor(to[1])) >= level.m_5736_() - 1;
+            if (dry || off - 4.0 < CLEAR_YOUNG + 2.0) {
+                set(level, p, s, to);
+            } else {
+                send(level, p, s, off - 4.0);
             }
-        }
-        double y = Math.max(level.m_5736_(), level.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(to[0]), (int) Math.floor(to[1])));
+        });
+    }
+
+    private static void set(ServerLevel level, ServerPlayer player, OldWorld.Site s, double[] to) {
+        double y = Math.max(level.m_5736_(), Loaded.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(to[0]), (int) Math.floor(to[1])));
         float yaw = (float) Math.toDegrees(Math.atan2(-(s.midX() - to[0]), s.midZ() - to[1]));
         player.m_8999_(level, to[0], y + 0.5, to[1], yaw, -8.0F);
         Say.to(player, Say.Look.NOTE, "", s.find.label + ".");

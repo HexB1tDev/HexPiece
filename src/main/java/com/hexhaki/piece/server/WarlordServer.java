@@ -11,6 +11,7 @@
 package com.hexhaki.piece.server;
 
 import com.hexhaki.piece.Faction;
+import com.hexhaki.piece.Loaded;
 import com.hexhaki.piece.PieceEntities;
 import com.hexhaki.piece.boss.BossRules;
 import com.hexhaki.piece.career.CareerRules;
@@ -338,8 +339,8 @@ public final class WarlordServer {
      * open ground, unless people live there; null while his ground is not loaded.
      */
     private static Vec3 place(ServerLevel level, Strongholds.Site site, Saved saved) {
-        if (!level.m_46749_(BlockPos.m_274561_(site.x(), 64.0, site.z()))
-            || !level.m_46749_(BlockPos.m_274561_(site.chunkX() * 16.0 + 8.0, 64.0, site.chunkZ() * 16.0 + 8.0))) {
+        if (!Loaded.at(level, BlockPos.m_274561_(site.x(), 64.0, site.z()))
+            || !Loaded.at(level, BlockPos.m_274561_(site.chunkX() * 16.0 + 8.0, 64.0, site.chunkZ() * 16.0 + 8.0))) {
             return null;
         }
         Structure structure = level.m_9598_().m_175515_(Registries.f_256944_).m_7745_(new ResourceLocation(site.keep().structure()));
@@ -353,7 +354,7 @@ public final class WarlordServer {
             Vec3 g = ItoMoves.ground(level, new Vec3(site.x(), floor + 1.0, site.z()), 2.5, 4.0);
             return g != null ? g : new Vec3(site.x(), floor + 1.0, site.z());
         }
-        int y = level.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(site.x()), (int) Math.floor(site.z()));
+        int y = Loaded.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(site.x()), (int) Math.floor(site.z()));
         Vec3 at = new Vec3(site.x(), y, site.z());
         boolean lived = Realm.deed(level, Islands.of(site.i(), site.j())) != null
             || !level.m_45976_(Civilian.class, new AABB(at.f_82479_, at.f_82480_, at.f_82481_, at.f_82479_, at.f_82480_, at.f_82481_).m_82400_(64.0)).isEmpty();
@@ -381,7 +382,7 @@ public final class WarlordServer {
         RandomSource r = level.m_213780_();
         for (int[] post : POSTS) {
             int[] p = turned(post[0], post[1], site.turn());
-            if (!level.m_46749_(BlockPos.m_274561_(site.x() + p[0], 64.0, site.z() + p[1]))) {
+            if (!Loaded.at(level, BlockPos.m_274561_(site.x() + p[0], 64.0, site.z() + p[1]))) {
                 return; // all of them or none: asked again a second later
             }
         }
@@ -410,7 +411,7 @@ public final class WarlordServer {
 
     /** Those still in his service fight whoever comes to the gate, their flag or not. */
     private static void guard(ServerLevel level, Strongholds.Site site, long now) {
-        int y = level.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(site.x()), (int) Math.floor(site.z()));
+        int y = Loaded.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(site.x()), (int) Math.floor(site.z()));
         AABB about = new AABB(site.x() - 60.0, y - 40.0, site.z() - 60.0, site.x() + 60.0, y + 40.0, site.z() + 60.0);
         for (SeaFighter f : level.m_6443_(SeaFighter.class, about, f -> site.keep().key.equals(f.getPersistentData().m_128461_(GUARD))
             && f.m_6084_() && f.leader().isEmpty() && f.wedTo().isEmpty())) {
@@ -636,14 +637,15 @@ public final class WarlordServer {
         return site;
     }
 
-    /** {@code player} set down before the gate of {@code site}. */
+    /** {@code player} set down before the gate of {@code site}, once its land is there. */
     public static void go(ServerPlayer player, Strongholds.Site site) {
         ServerLevel level = player.m_284548_().m_7654_().m_129783_();
         int[] p = turned(0, -52, site.turn());
         double x = site.x() + p[0];
         double z = site.z() + p[1];
-        level.m_6325_((int) Math.floor(x) >> 4, (int) Math.floor(z) >> 4);
-        double y = Math.max(level.m_5736_(), level.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(x), (int) Math.floor(z)));
-        player.m_8999_(level, x, y + 0.5, z, 90.0F * site.turn(), 0.0F);
+        Crossing.to(player, level, x, z, one -> {
+            double y = Math.max(level.m_5736_(), Loaded.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(x), (int) Math.floor(z)));
+            one.m_8999_(level, x, y + 0.5, z, 90.0F * site.turn(), 0.0F);
+        });
     }
 }

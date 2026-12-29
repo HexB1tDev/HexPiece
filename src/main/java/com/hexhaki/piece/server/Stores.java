@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.server;
 
+import com.hexhaki.piece.Loaded;
 import com.hexhaki.piece.chore.Shelf;
 import com.hexhaki.piece.fleet.Decks;
 import com.hexhaki.piece.fleet.Dockyard;
@@ -139,7 +140,7 @@ public final class Stores {
     private static BlockPos half(ServerLevel level, BlockPos at, CompoundContainer two) {
         for (Direction way : Direction.values()) {
             BlockPos by = at.m_7918_(way.m_122429_(), way.m_122430_(), way.m_122431_());
-            if (level.m_46749_(by) && level.m_7702_(by) instanceof Container in && two.m_18927_(in)) {
+            if (Loaded.at(level, by) && level.m_7702_(by) instanceof Container in && two.m_18927_(in)) {
                 return by;
             }
         }
@@ -158,7 +159,7 @@ public final class Stores {
         }
         for (Direction way : Direction.values()) {
             BlockPos by = at.m_7918_(way.m_122429_(), way.m_122430_(), way.m_122431_());
-            Block beside = level.m_46749_(by) ? level.m_8055_(by).m_60734_() : null;
+            Block beside = Loaded.at(level, by) ? level.m_8055_(by).m_60734_() : null;
             if (beside == RuinServer.state("minecraft:hopper").m_60734_() || beside == RuinServer.state("minecraft:comparator").m_60734_()) {
                 return false;
             }

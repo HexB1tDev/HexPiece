@@ -71,6 +71,22 @@ public final class ShipTypes {
     private ShipTypes() {
     }
 
+    /** Every ship read ahead of her first use, aside: reading one takes longer than a tick, and the world would wait for it. */
+    public static void ahead() {
+        Thread aside = new Thread(() -> {
+            for (String id : IDS) {
+                try {
+                    get(id);
+                } catch (RuntimeException unread) {
+                    com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: the ship " + id + " could not be read ahead", unread);
+                }
+            }
+        }, "HexPiece ships");
+        aside.setDaemon(true);
+        aside.setPriority(Thread.MIN_PRIORITY);
+        aside.start();
+    }
+
     /** A ship type by id (loaded from the jar on first use), or null if the id is not one of the fleet's. */
     public static synchronized ShipType get(String id) {
         ShipType t = LOADED.get(id);

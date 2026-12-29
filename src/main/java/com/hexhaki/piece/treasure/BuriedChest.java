@@ -130,8 +130,7 @@ public final class BuriedChest extends Entity {
         level.m_6263_(null, this.m_20185_(), this.m_20186_() + 0.5, this.m_20189_(),
             net.minecraft.sounds.SoundEvent.m_262824_(new net.minecraft.resources.ResourceLocation("minecraft", "block.chest.open")),
             SoundSource.BLOCKS, 1.0F, 0.9F + level.m_213780_().m_188501_() * 0.1F);
-        com.hexhaki.piece.server.HexServer.earn(finder, com.hexhaki.piece.hexes.HexRules.buried(this.rank(), level.m_213780_()::m_188503_),
-            "Buried treasure");
+        com.hexhaki.piece.server.HexServer.hand(finder, com.hexhaki.piece.hexes.HexRules.buried(this.rank(), level.m_213780_()::m_188503_));
         FruitLedger ledger = com.hexhaki.piece.server.TreasureServer.ledger(level);
         ItemStack fruit = this.token != null && ledger.dug(this.key, this.token)
             ? com.hexhaki.piece.server.TreasureServer.fruit(this.key, this.token) : ItemStack.f_41583_;
@@ -156,6 +155,7 @@ public final class BuriedChest extends Entity {
         com.hexhaki.piece.gun.Gun gun = com.hexhaki.piece.gun.GunLoot.found(this.rank(), level.m_213780_()::m_188503_);
         if (gun != null) {
             beside(finder, new ItemStack(com.hexhaki.piece.PieceItems.GUNS.get(gun).get(), 1));
+            beside(finder, new ItemStack(com.hexhaki.piece.PieceItems.BULLET.get(), com.hexhaki.piece.gun.GunLoot.bullets(level.m_213780_()::m_188503_)));
         }
         String rank = com.hexhaki.piece.FruitRanks.Rank.values()[this.rank()].line();
         com.hexhaki.piece.server.Say.to(finder, com.hexhaki.piece.server.Say.Look.TREASURE, name.getString(), rank + "\u00a77, the only one in the world. Kept uneaten for "

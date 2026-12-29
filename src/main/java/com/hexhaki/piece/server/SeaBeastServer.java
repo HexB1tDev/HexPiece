@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.server;
 
+import com.hexhaki.piece.Loaded;
 import com.hexhaki.piece.PieceEntities;
 import com.hexhaki.piece.beast.BeastKind;
 import com.hexhaki.piece.beast.BeastRules;
@@ -202,8 +203,8 @@ public final class SeaBeastServer {
         }
         int bx = (int) Math.floor(x);
         int bz = (int) Math.floor(z);
-        int surface = level.m_6924_(Heightmap.Types.WORLD_SURFACE, bx, bz);
-        int floor = level.m_6924_(Heightmap.Types.OCEAN_FLOOR, bx, bz);
+        int surface = Loaded.height(level, Heightmap.Types.WORLD_SURFACE, bx, bz);
+        int floor = Loaded.height(level, Heightmap.Types.OCEAN_FLOOR, bx, bz);
         if (surface - floor < deep || level.m_6425_(BlockPos.m_274561_(bx + 0.5, surface - 1, bz + 0.5)).m_76178_()) {
             return null;
         }

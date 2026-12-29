@@ -949,6 +949,7 @@ M net/minecraft/world/item/Item m_7203_ (Lnet/minecraft/world/level/Level;Lnet/m
 # --- 6.9.1: a Bajrang Gun's user drawn however far off (mixin/client/FarBodyMixin) ---------------------------------------------------
 C net/minecraft/client/renderer/culling/Frustum   # [srg] the second argument of EntityRenderDispatcher.shouldRender: obfuscated fmw in "a (Lbfj;Lfmw;DDD)Z m_114397_"; intermediary CLASS fmw net/minecraft/class_4604 (yarn net/minecraft/client/render/Frustum)
 M net/minecraft/client/renderer/entity/EntityRenderDispatcher m_114397_ (Lnet/minecraft/world/entity/Entity;Lnet/minecraft/client/renderer/culling/Frustum;DDD)Z   # [srg] shouldRender: joined.tsrg fow "a (Lbfj;Lfmw;DDD)Z m_114397_"; intermediary METHOD fow (Lbfj;Lfmw;DDD)Z method_3950 (yarn shouldRender)
+M net/minecraft/world/level/Level m_7232_ (II)Z   # [srg] hasChunk: joined.tsrg cmp "b (II)Z m_7232_" (LevelReader, which Level is)
 M net/minecraft/world/level/Level m_141937_ ()I   # [srg] getMinBuildHeight: joined.tsrg m_141937_ (LevelHeightAccessor, which Level is through LevelReader), as on ClientLevel and ServerLevel
 # 6.9.2: the Nika fruit's awakening (server/NikaAwakening, client/gear/NikaWakeFx, client/gear/RubberBody, client/BodyLock)
 F net/minecraft/world/entity/player/Inventory f_35974_ Lnet/minecraft/core/NonNullList;   # [srg] items: joined.tsrg byn "i f_35974_"; intermediary FIELD byn Lhn; field_7547 (yarn main)
@@ -1306,3 +1307,45 @@ C net/minecraftforge/client/event/RenderGuiOverlayEvent   # [forge] a class of f
 C net/minecraftforge/client/event/RenderLivingEvent   # [forge] a class of forge-1.20.1-47.4.23-universal.jar
 C net/minecraftforge/client/event/RenderPlayerEvent   # [forge] a class of forge-1.20.1-47.4.23-universal.jar
 M net/minecraft/client/gui/screens/Screen m_280273_ (Lnet/minecraft/client/gui/GuiGraphics;)V   # [srg] renderBackground: joined.tsrg euq "a (Leox;)V m_280273_"
+
+# --- 2.4.6: the lie of the land read a chunk at a time (server/LandHeights) -----------------------------------------------------------
+M net/minecraft/world/level/levelgen/NoiseChunk m_209247_ ()Lnet/minecraft/world/level/block/state/BlockState;   # [srg] getInterpolatedState: joined.tsrg dho "e ()Ldcb; m_209247_"
+M net/minecraft/world/level/levelgen/NoiseChunk m_188791_ ()V   # [srg] initializeForFirstCellX: joined.tsrg dho "f ()V m_188791_"
+M net/minecraft/world/level/levelgen/NoiseChunk m_188749_ (I)V   # [srg] advanceCellX: joined.tsrg dho "b (I)V m_188749_"
+M net/minecraft/world/level/levelgen/NoiseChunk m_188810_ (II)V   # [srg] selectCellYZ: joined.tsrg dho "b (II)V m_188810_"
+M net/minecraft/world/level/levelgen/NoiseChunk m_209191_ (ID)V   # [srg] updateForY: joined.tsrg dho "a (ID)V m_209191_"
+M net/minecraft/world/level/levelgen/NoiseChunk m_209230_ (ID)V   # [srg] updateForX: joined.tsrg dho "b (ID)V m_209230_"
+M net/minecraft/world/level/levelgen/NoiseChunk m_209241_ (ID)V   # [srg] updateForZ: joined.tsrg dho "c (ID)V m_209241_"
+M net/minecraft/world/level/levelgen/NoiseChunk m_188804_ ()V   # [srg] swapSlices: joined.tsrg dho "h ()V m_188804_"
+M net/minecraft/world/level/levelgen/NoiseChunk m_209248_ ()V   # [srg] stopInterpolation: joined.tsrg dho "g ()V m_209248_"
+M net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator m_224341_ ()Lnet/minecraft/core/Holder;   # [srg] generatorSettings: joined.tsrg dhn "g ()Lhe; m_224341_"
+M net/minecraft/world/level/levelgen/NoiseGeneratorSettings f_64439_ ()Lnet/minecraft/world/level/levelgen/NoiseSettings;   # [srg] noiseSettings: joined.tsrg dhp "f ()Ldhs; f_64439_"
+M net/minecraft/world/level/levelgen/NoiseGeneratorSettings f_64444_ ()I   # [srg] seaLevel: joined.tsrg dhp "l ()I f_64444_"
+M net/minecraft/world/level/levelgen/NoiseGeneratorSettings f_64441_ ()Lnet/minecraft/world/level/block/state/BlockState;   # [srg] defaultFluid: joined.tsrg dhp "h ()Ldcb; f_64441_"
+M net/minecraft/world/level/levelgen/NoiseSettings m_224530_ (Lnet/minecraft/world/level/LevelHeightAccessor;)Lnet/minecraft/world/level/levelgen/NoiseSettings;   # [srg] clampToHeightAccessor: joined.tsrg dhs "a (Lcmo;)Ldhs; m_224530_"
+M net/minecraft/world/level/levelgen/NoiseSettings m_189212_ ()I   # [srg] getCellHeight: joined.tsrg dhs "a ()I m_189212_"
+M net/minecraft/world/level/levelgen/NoiseSettings m_189213_ ()I   # [srg] getCellWidth: joined.tsrg dhs "b ()I m_189213_"
+M net/minecraft/world/level/levelgen/NoiseSettings f_158688_ ()I   # [srg] minY: joined.tsrg dhs "c ()I f_158688_"
+M net/minecraft/world/level/levelgen/NoiseSettings f_64508_ ()I   # [srg] height: joined.tsrg dhs "d ()I f_64508_"
+M net/minecraft/world/level/levelgen/Heightmap$Types m_64299_ ()Ljava/util/function/Predicate;   # [srg] isOpaque: joined.tsrg dhk$a "e ()Ljava/util/function/Predicate; m_64299_"
+M net/minecraft/world/level/levelgen/blending/Blender m_190153_ ()Lnet/minecraft/world/level/levelgen/blending/Blender;   # [srg] empty: joined.tsrg dim "a ()Ldim; m_190153_"
+M net/minecraft/world/level/levelgen/Aquifer$FluidPicker m_183538_ (III)Lnet/minecraft/world/level/levelgen/Aquifer$FluidStatus;   # [srg] computeFluid: joined.tsrg dgw$a "computeFluid (III)Ldgw$b; m_183538_"
+C net/minecraft/world/level/levelgen/NoiseChunk   # [srg] dho C_182895_, the class the methods above are of
+C net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator   # [srg] dhn C_2193_
+C net/minecraft/world/level/levelgen/NoiseGeneratorSettings   # [srg] dhp C_2194_, a record
+C net/minecraft/world/level/levelgen/NoiseSettings   # [srg] dhs, a record
+C net/minecraft/world/level/levelgen/Aquifer$FluidPicker   # [srg] dgw$a C_141319_$C_182886_, an interface of one method, computeFluid
+C net/minecraft/world/level/levelgen/Aquifer$FluidStatus   # [srg] dgw$b C_141319_$C_182887_
+C net/minecraft/world/level/levelgen/DensityFunctions$BeardifierMarker   # [srg] dhe$b C_206968_$C_206974_, an enum of one constant
+C net/minecraft/world/level/levelgen/DensityFunctions$BeardifierOrMarker   # [srg] dhe$c C_206968_$C_206975_
+C net/minecraft/world/level/levelgen/blending/Blender   # [srg] dim
+F net/minecraft/world/level/levelgen/DensityFunctions$BeardifierMarker INSTANCE Lnet/minecraft/world/level/levelgen/DensityFunctions$BeardifierMarker;   # [srg] joined.tsrg dhe$b "a INSTANCE 208507"
+M net/minecraft/world/level/levelgen/Aquifer$FluidStatus <init> (ILnet/minecraft/world/level/block/state/BlockState;)V   # [srg] joined.tsrg dgw$b "<init> (ILdcb;)V <init> 188402": how high the fluid stands, the fluid
+M net/minecraft/world/level/levelgen/NoiseChunk <init> (ILnet/minecraft/world/level/levelgen/RandomState;IILnet/minecraft/world/level/levelgen/NoiseSettings;Lnet/minecraft/world/level/levelgen/DensityFunctions$BeardifierOrMarker;Lnet/minecraft/world/level/levelgen/NoiseGeneratorSettings;Lnet/minecraft/world/level/levelgen/Aquifer$FluidPicker;Lnet/minecraft/world/level/levelgen/blending/Blender;)V   # [srg] joined.tsrg dho "<init> (ILdhy;IILdhs;Ldhe$c;Ldhp;Ldgw$a;Ldim;)V <init> 224342": cells across, the noise, x, z, its settings, no structures, the generator's settings, fluids, no blending
+M net/minecraft/world/level/levelgen/NoiseChunk m_209213_ (Lnet/minecraft/world/level/levelgen/DensityFunction;)Lnet/minecraft/world/level/levelgen/DensityFunction;   # [srg] wrap: joined.tsrg dho m_209213_, protected
+M net/minecraft/world/level/levelgen/DensityFunctions$HolderHolder f_208636_ ()Lnet/minecraft/core/Holder;   # [srg] function: joined.tsrg f_208636_, a record's own
+C net/minecraft/world/level/levelgen/DensityFunctions$HolderHolder   # [srg] C_206968_, a record: a function by its name
+C net/minecraft/world/level/levelgen/DensityFunctions$MarkerOrMarked   # [srg] C_206968_, an interface
+M net/minecraft/server/MinecraftServer m_6982_ ()Z   # [srg] isDedicatedServer: joined.tsrg net/minecraft/server/MinecraftServer "l ()Z m_6982_"
+M net/minecraft/server/players/PlayerList m_11286_ (Lnet/minecraft/server/level/ServerPlayer;)V   # [srg] remove: joined.tsrg alk "c (Laig;)V m_11286_"
+M net/minecraft/server/network/ServerGamePacketListenerImpl m_9942_ (Lnet/minecraft/network/chat/Component;)V   # [srg] disconnect: joined.tsrg aiy "b (Lsw;)V m_9942_"

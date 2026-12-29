@@ -11,6 +11,7 @@
 package com.hexhaki.piece.server;
 
 import com.hexhaki.piece.PieceSounds;
+import com.hexhaki.piece.gun.BulletItem;
 import com.hexhaki.piece.gun.Gun;
 import com.hexhaki.piece.gun.GunAnims;
 import com.hexhaki.piece.gun.GunItem;
@@ -21,7 +22,10 @@ import com.hexhaki.piece.network.S2CGun;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -29,14 +33,18 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * The guns on the server: one ball at a time, loaded again by itself. Anyone holding a gun in the main hand: taken in hand it is spun into
+ * The guns on the server: one bullet at a time, loaded again by itself. Anyone holding a gun in the main hand: taken in hand it is spun into
  * the relaxed hold ({@link GunAnims#DRAW}), up while its owner looks down it ({@link GunAnims#RAISED}); M1 ({@code network/C2SGun}, with the point under the crosshair) from the hold, loaded, raises
  * it ({@link GunAnims#FIRE}, the clip of the look's pitch) and {@link GunRules#AIM} ticks later fires one ball ({@link GunShots}); {@link
  * GunRules#RELOAD_FROM} ticks after that the reload plays ({@link GunAnims#RELOAD}) and at its end it is loaded again. Put away mid-reload,
- * it comes back empty and reloads after its draw. What it is doing goes to everyone near ({@link S2CGun}).
+ * it comes back empty and reloads after its draw. Every shot takes a bullet from its owner's pack (gun/BulletItem; none in creative);
+ * without one the gun only clicks, and it is loaded again as soon as there are some. What it is doing goes to everyone near ({@link S2CGun}).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class GunServer {
+    /** Ticks between two clicks of a gun with nothing to fire, while M1 is held down. */
+    private static final int CLICK_REST = 12;
+
     private static final Map<UUID, Hold> HOLDS = WorldMemory.of(new HashMap<>());
 
     static final class Hold {
@@ -46,6 +54,8 @@ public final class GunServer {
         boolean empty;
         boolean fired;
         Vec3 aim;
+        /** When it last clicked on nothing. */
+        int clicked = -CLICK_REST;
     }
 
     private GunServer() {
@@ -83,17 +93,23 @@ public final class GunServer {
         int t = (now - hold.start) & 0x3FFFFFFF;
         GunRules.Spec spec = gun.spec();
         if (hold.anim == GunAnims.DRAW && t >= spec.drawTicks()) {
-            set(player, hold, hold.empty ? GunAnims.RELOAD : held(player), now);
+            set(player, hold, hold.empty && armed(player) ? GunAnims.RELOAD : held(player), now);
+        } else if ((hold.anim == GunAnims.HOLD || hold.anim == GunAnims.RAISED) && hold.empty && armed(player)) {
+            set(player, hold, GunAnims.RELOAD, now); // bullets again
         } else if ((hold.anim == GunAnims.HOLD || hold.anim == GunAnims.RAISED) && hold.anim != held(player)) {
             set(player, hold, held(player), now);
         } else if (GunAnims.firing(hold.anim)) {
             if (!hold.fired && t >= spec.aim()) {
                 hold.fired = true;
-                hold.empty = true;
-                shoot(player, gun, hold.aim);
+                if (free(player) || BulletItem.spend(player)) {
+                    hold.empty = true;
+                    shoot(player, gun, hold.aim);
+                } else {
+                    click(player, hold, now);
+                }
             }
             if (t >= spec.fireTicks()) {
-                set(player, hold, GunAnims.RELOAD, now);
+                set(player, hold, hold.empty && armed(player) ? GunAnims.RELOAD : held(player), now);
             }
         } else if (hold.anim == GunAnims.RELOAD) {
             double x = player.m_20185_();
@@ -126,15 +142,43 @@ public final class GunServer {
     /** M1 with a gun: from the hold (or its draw), loaded, raise it and fire at {@code aim} (the point under the crosshair). */
     public static void fire(ServerPlayer player, Vec3 aim) {
         Hold hold = HOLDS.get(player.m_20148_());
-        if (hold == null || hold.gun < 0 || hold.empty
+        if (hold == null || hold.gun < 0
             || !(hold.anim == GunAnims.HOLD || hold.anim == GunAnims.RAISED || hold.anim == GunAnims.DRAW)
             || GunItem.of(player.m_21205_()) == null || player.m_5833_() || !player.m_6084_()) {
             return;
+        }
+        if (!armed(player)) {
+            click(player, hold, now(player));
+            return;
+        }
+        if (hold.empty) {
+            return; // (loaded again in a moment)
         }
         // a point that is no number answers "no" to every check of shoot's: the ball goes along the look instead
         hold.aim = Double.isFinite(aim.f_82479_) && Double.isFinite(aim.f_82480_) && Double.isFinite(aim.f_82481_) ? aim : null;
         hold.fired = false;
         set(player, hold, (hold.anim == GunAnims.RAISED ? GunAnims.SHOT : GunAnims.FIRE) + GunAnims.bucket(player.m_146909_()), now(player));
+    }
+
+    /** Whether {@code player}'s guns fire without bullets: in creative, as a ship's do. */
+    private static boolean free(ServerPlayer player) {
+        return player.m_150110_().f_35937_;
+    }
+
+    /** Whether {@code player} has something to fire. */
+    private static boolean armed(ServerPlayer player) {
+        return free(player) || BulletItem.carried(player) > 0;
+    }
+
+    /** The trigger pulled on nothing: a click, and why. */
+    private static void click(ServerPlayer player, Hold hold, int now) {
+        if (((now - hold.clicked) & 0x3FFFFFFF) < CLICK_REST) {
+            return;
+        }
+        hold.clicked = now;
+        player.m_9236_().m_6263_(null, player.m_20185_(), player.m_20186_() + 1.2, player.m_20189_(),
+            SoundEvent.m_262824_(new ResourceLocation("minecraft", "block.dispenser.fail")), SoundSource.PLAYERS, 0.6F, 1.5F);
+        ShipyardServer.refuse(player, "No bullets");
     }
 
     /** The ball leaves the muzzle for the aim (the look itself if the aim sent is past the range or off the look). */

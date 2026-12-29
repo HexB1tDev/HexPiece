@@ -330,3 +330,19 @@ Turned down: Poneglyphs and Laugh Tale ("it's not confirmed in the show how it e
     since 2.3.6 tools/sword_anims.py closes the hand 1.1 px further down the handle (HOLD) at every beat it is told of, and left the ticks it adds between two beats at 0: the blade slid 1.1 px along its handle at each beat and back, once a second in the
     guard, every 1.3 s in the idle, and in the charge, the drawn iai, the clash, the draw's and the sheathing's hand. densify now carries the hand's place from beat to beat (held_at); eleven clips written again, the arms the same to the last digit.
     SwordTests.steadyGrip fails on any of them that hops.
+69. The sweep (2026-12-29): "Do a massive bug sweep, improvement scan, glitch scan". DONE in 2.4.6. Run on a real Forge 1.20.1 server with players driven by script (every fruit, Haki, sword and gun, a siege, a voyage, hold-ups, the Gates, the towns' talk,
+    market, crew, bank, deeds), and by reading. Found and mended:
+    - Trade-ups and conversions of a ship had never worked: the new hull was blocked by the old one (FleetShip.takesPlaceOf). A restart left those aboard in the sea (server/LastOut). /hp board could strike a sound ship off and stood players on the
+      wrong deck of the four starting hulls (ShipBoard.looked, DeckNav.byHelm).
+    - The server stood still while the ground of islands not made yet was asked for (Loaded, server/Crossing, server/LandHeights); a town is found in a third of the time. Ships' models are read ahead at the start (fleet/ShipTypes.ahead).
+    - About forty refusals never shown since the hotbar's messages went (ShipyardServer.refuse/tell, client/MenuWord). Grudges of townsfolk silent and for good (npc/SeaBonds.mended).
+    - Known and left, seldom: FamilyRoll and TownJob.rest still read a chunk at once.
+    - The first person's arm ended in mid-air halfway through the draw, the sheathing and the draw into the charge (DrawView.swordArm: the forearm drawn out until its end is out of the view; SwordTests.wholeArms).
+70. Hexes by hand (2026-12-29): "Whenever you're holding X's, like in any form, you gotta right click them to send them to your purse. That is a requirement. Like you can't just like pick it up and instantly goes there". DONE in 2.4.6 (hexes/HexItem,
+    server/HexServer.hand): whatever is picked up, dug up, robbed or found is a pouch in the pack until it is right clicked. Pay (quests, bounties, events, sales) goes to the purse. Leaving a fight drops the pouches with the purse.
+71. The guns in the first person (2026-12-29): "the gun holding poses are still wrong in first person. I don't like the way they look at all". DONE in 2.4.6: gun/GunAimView and RifleAimView set anew, the fist round the middle of the grip and the whole gun
+    in view, larger; previews tools/preview/GunEyes and AimShots; GunTests.held.
+72. The sabers in the hand (2026-12-29): "The saber also, they feel pretty weird. It's like the hand is not properly gripping it. It's just like the tip of it". DONE in 2.4.6 for every sheathed and drawn blade (HolsterView.REST, REST_SABER,
+    KatanaGrip.SABER); preview tools/preview/HiltEyes.
+73. Bullets (2026-12-29): "bullets should be required to fire a weapon. We should add a bullet icon, icon to be like craftable", then "They're just like little balls, just like the cannons, but smaller" and "Item in your inventory, bro. Like, why are
+    you complicating things so much?". DONE in 2.4.6 (gun/BulletItem, hexhaki:bullet): lead balls in the inventory, one a shot, iron ingot and gunpowder for 8, free in creative only. No counter on the screen, no other kinds.

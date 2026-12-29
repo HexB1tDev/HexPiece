@@ -675,8 +675,6 @@ public final class SwordServer {
         if (now < ready && !op) {
             return;
         }
-        if (cooling) {
-        }
         state.chargeDrew = sheathed(state, now);
         state.chargeStart = now;
         state.drawn = true;

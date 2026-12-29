@@ -15,6 +15,7 @@ import com.hexhaki.fruit.FruitServer;
 import com.hexhaki.fruit.FruitUtil;
 import com.hexhaki.fx.Impact;
 import com.hexhaki.gameplay.HakiServerController;
+import com.hexhaki.piece.Loaded;
 import com.hexhaki.piece.fleet.Hulls;
 import com.hexhaki.piece.gura.GuraSounds;
 import com.hexhaki.piece.network.PieceNetwork;
@@ -287,9 +288,7 @@ public final class GuraMoves {
 
     /** The ground under {@code at} (from {@code up} over it to {@code down} under it), or null where there is none. */
     static Vec3 ground(ServerLevel level, Vec3 at, double up, double down) {
-        BlockHitResult hit = level.m_45547_(new ClipContext(at.m_82520_(0, up, 0), at.m_82520_(0, -down, 0), ClipContext.Block.COLLIDER,
-            ClipContext.Fluid.NONE, null));
-        return hit.m_6662_() == HitResult.Type.BLOCK ? hit.m_82450_() : null;
+        return ItoMoves.ground(level, at, up, down);
     }
 
     /**
@@ -620,7 +619,7 @@ public final class GuraMoves {
             way = flat(player);
             Vec3 eye = player.m_146892_();
             Vec3 look = player.m_20154_();
-            BlockHitResult hit = level.m_45547_(new ClipContext(eye, eye.m_82549_(look.m_82490_(range)), ClipContext.Block.COLLIDER,
+            BlockHitResult hit = level.m_45547_(new ClipContext(eye, Loaded.reach(level, eye, eye.m_82549_(look.m_82490_(range))), ClipContext.Block.COLLIDER,
                 ClipContext.Fluid.NONE, player));
             Vec3 over;
             if (hit.m_6662_() == HitResult.Type.BLOCK) {
@@ -768,6 +767,9 @@ public final class GuraMoves {
 
     /** The surface under {@code at} (water or ground, whichever comes first from over it), or null. */
     static Vec3 sea(ServerLevel level, Vec3 at) {
+        if (!Loaded.chunk(level, (int) Math.floor(at.f_82479_) >> 4, (int) Math.floor(at.f_82481_) >> 4)) {
+            return null;
+        }
         BlockHitResult hit = level.m_45547_(new ClipContext(at.m_82520_(0, 6.0, 0), at.m_82520_(0, -12.0, 0), ClipContext.Block.COLLIDER,
             ClipContext.Fluid.ANY, null));
         return hit.m_6662_() == HitResult.Type.BLOCK ? hit.m_82450_() : null;

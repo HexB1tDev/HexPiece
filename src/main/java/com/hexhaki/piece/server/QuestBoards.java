@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.server;
 
+import com.hexhaki.piece.Loaded;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CBoard;
 import com.hexhaki.piece.network.S2CQuests;
@@ -200,7 +201,7 @@ public final class QuestBoards {
     private record Ground(ServerLevel level) implements BoardSpot.Land {
         @Override
         public int top(int x, int z) {
-            return this.level.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            return Loaded.height(this.level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
         }
 
         @Override

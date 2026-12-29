@@ -93,6 +93,7 @@ public final class Goods {
         add("copper_ingot", "Copper", Kind.YARD, 8, 22, 8);
         add("string", "String", Kind.YARD, 12, 24, 6);
         add("gunpowder", "Gunpowder", Kind.YARD, 6, 30, 5);
+        ALL.put(com.hexhaki.piece.gun.BulletItem.ITEM, new Good(com.hexhaki.piece.gun.BulletItem.ITEM, "Bullets", Kind.YARD, 16, 16, 8));
         add("clay_ball", "Clay", Kind.YARD, 16, 20, 6);
         add("gold_ingot", "Gold", Kind.FINE, 3, 30, 6);
         add("emerald", "Emerald", Kind.FINE, 1, HexRules.GEM, 12);
@@ -181,7 +182,7 @@ public final class Goods {
         List<Kind> kinds = kinds(trade);
         List<Good> out = new ArrayList<>();
         for (Good g : ALL.values()) {
-            if (kinds.contains(g.kind()) && g.id().startsWith("minecraft:")) {
+            if (kinds.contains(g.kind()) && (g.id().startsWith("minecraft:") || g.id().equals(com.hexhaki.piece.gun.BulletItem.ITEM))) {
                 out.add(g);
             }
         }

@@ -165,7 +165,7 @@ public final class LongingTests {
         for (String line : Files.readAllLines(Path.of("src/main/resources" + WantLines.PATH))) {
             if (!line.isBlank() && !line.startsWith("#")) {
                 Check.that(known.contains(line.substring(0, line.indexOf(' '))), "said some time: " + line);
-                Check.that(!line.contains("{thing}") || line.matches("(want_crave|craved|fav|like_|quiz_wrong).*"), "about something: " + line);
+                Check.that(!line.contains("{thing}") || line.matches("(want_crave|craved|fav|like_|quiz_wrong|quiz_low|quiz_mid).*"), "about something: " + line);
             }
         }
     }

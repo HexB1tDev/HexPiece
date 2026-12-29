@@ -72,7 +72,6 @@ public final class FleetClient {
     /** The turn (degrees) this client's player was carried by this tick. */
     private static float carriedTurn;
     private static boolean wasJumping;
-    private static int hintAge;
 
     private FleetClient() {
     }
@@ -506,7 +505,6 @@ public final class FleetClient {
             PieceNetwork.toServer(new C2SFleet(C2SFleet.ANCHOR, ship.m_19879_(), 0));
         }
         wasJumping = jumping;
-        hint(mc, p, level);
     }
 
     /**
@@ -765,38 +763,6 @@ public final class FleetClient {
             }
         }
         return found;
-    }
-
-    /** Looking at a free station: what it is and how to take it, over the hotbar. */
-    static void hint(Minecraft mc, LocalPlayer p, ClientLevel level) {
-        if (++hintAge < 5) {
-            return;
-        }
-        hintAge = 0;
-        if (p.m_20159_() || Decks.ships(level).isEmpty() || FurnitureAim.aiming()) {
-            return; // 5.1.6: her furniture tells its own (client/fleet/FurnitureAim)
-        }
-        int[] gun = holdsCannonballs(p) ? lookedGun(p, level) : null;
-        if (gun != null) {
-            if (!seaOwn(level, gun)) {
-            }
-            return;
-        }
-        int[] looked = lookedStation(p, level);
-        if (looked != null) {
-            FleetShip at = Decks.ship(level, looked[0]);
-            boolean seat = at != null && at.isSeat(looked[1]);
-            if (seaOwn(level, looked) && !seat) {
-                return; // 5.3.8: the sea's own ship's helm and guns are never a player's (server/SeaShipsServer)
-            }
-            String what = looked[1] == 0 ? "[Right-click] Take the helm" : seat ? "[Right-click] Sit down" : "[Right-click] Man the gun";
-            return;
-        }
-        int[] chest = lookedChest(p, level);
-        int[] bed = chest == null && !p.m_5803_() ? lookedBed(p, level) : null;
-        if (chest != null && !seaOwn(level, chest)) {
-        } else if (bed != null && !seaOwn(level, bed)) {
-        }
     }
 
     /** 5.3.8: whether the ship of a looked-at place ({ship id, index}) is one of the sea's own (FleetShip.natural): no player's. */

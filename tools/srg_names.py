@@ -68,7 +68,7 @@ def main():
                 of = [x for x in takes[1:-1].split(",") if x] if takes else []
                 hidden = "(" + "".join(descriptor(x, names) for x in of) + ")" + descriptor(returns, names) if takes else None
                 real = "(" + "".join(descriptor(x) for x in of) + ")" + descriptor(returns) if takes else descriptor(returns)
-                srg = joined.get(names[full], {}).get((short, hidden), called if called == "<init>" else "?")
+                srg = joined.get(names[full].replace(".", "/"), {}).get((short, hidden), called if called == "<init>" else "?")
                 print(f'{"M" if takes else "F"} {full.replace(".", "/")} {srg} {real}   # [srg] {called}: joined.tsrg {names[full]} '
                       f'"{short} {hidden + " " if hidden else ""}{srg}"')
 

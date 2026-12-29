@@ -14,6 +14,7 @@ import com.hexhaki.devilfruit.data.GearData;
 import com.hexhaki.fruit.Fruit;
 import com.hexhaki.fruit.FruitData;
 import com.hexhaki.fruit.FruitItem;
+import com.hexhaki.piece.Loaded;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CLedger;
 import com.hexhaki.piece.treasure.BuriedChest;
@@ -400,10 +401,10 @@ public final class TreasureServer {
                 continue;
             }
             BlockPos at = new BlockPos(e.x(), 64, e.z()); // in the build height: isLoaded says no outside it
-            if (!level.m_46749_(at)) {
+            if (!Loaded.at(level, at)) {
                 continue;
             }
-            int top = TownWorks.footing(level, e.x(), e.z(), TownGrowth.footing(level, e.x(), e.z(), level.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, e.x(), e.z())));
+            int top = TownWorks.footing(level, e.x(), e.z(), TownGrowth.footing(level, e.x(), e.z(), Loaded.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, e.x(), e.z())));
             BuriedChest chest = BuriedChest.bury(level, key, e.token(), FruitLedger.rank(key), e.x() + 0.5, top - BuriedChest.DEPTH, e.z() + 0.5);
             if (chest != null) {
                 ledger.placed(key);

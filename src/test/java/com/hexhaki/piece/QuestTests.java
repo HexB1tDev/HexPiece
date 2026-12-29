@@ -223,7 +223,13 @@ public final class QuestTests {
         Check.that(take.indexOf("QuestBoards.at(player)") > 0 && take.indexOf("QuestBoards.at(player)") < take.indexOf("begin(t, taken")
             && take.contains("papers(player, town)") && take.contains("Board.State.FREE") && take.contains(">= Board.CARRY") && take.contains("OpMode.on(player)"),
             "a paper is taken at a board, from those that hang there");
-        Check.that(quests.contains("return q.kind().board ? taken(player).contains(q.id()) : reached(player, q);"), "nothing counts before it is taken");
+        Check.that(quests.contains("return q.kind().board ? taken(player).contains(q.id()) : reached(player, q, done(player));"), "nothing counts before it is taken");
+        // the log: what is done and taken is read once for the whole book, and counts that move in a fight are told together
+        String sync = quests.substring(quests.indexOf("public static void sync("), quests.indexOf("PieceNetwork.sendTo(player, new S2CQuests("));
+        String book = sync.substring(sync.indexOf("for (QuestDef q : QuestBook.all())"));
+        Check.that(!book.contains("done(player)") && !book.contains("taken(player)") && !book.contains("open(player"), "the log reads each list once");
+        Check.that(sync.contains("DUE.remove(player.m_20148_())") && quests.contains("DUE.add(player.m_20148_())")
+            && quests.contains("% TELL == 0 && DUE.contains(player.m_20148_())"), "a count that moved is told within half a second");
         Check.that(quests.contains("!Board.carried(q) || !taken.remove(id)"), "a training is not given up by mistake");
     }
 

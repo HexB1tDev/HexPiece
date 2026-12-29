@@ -11,6 +11,7 @@
 package com.hexhaki.piece.server;
 
 import com.hexhaki.fx.Impact;
+import com.hexhaki.piece.Loaded;
 import com.hexhaki.piece.PieceSounds;
 import com.hexhaki.piece.fleet.Hulls;
 import com.hexhaki.piece.gun.Gun;
@@ -234,7 +235,7 @@ public final class GunShots {
             for (int k = 1; k <= samples; k++) {
                 Vec3 p = a.m_82549_(b.m_82546_(a).m_82490_(k / (double) samples));
                 BlockPos pos = BlockPos.m_274561_(p.f_82479_, p.f_82480_, p.f_82481_);
-                if (!ball.level.m_46805_(pos)) {
+                if (!Loaded.at(ball.level, pos)) {
                     end = p;
                     struck = S2CGunShot.AIR;
                     break;

@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.server;
 
+import com.hexhaki.piece.Loaded;
 import com.hexhaki.piece.PieceEntities;
 import com.hexhaki.piece.boss.BossRules;
 import com.hexhaki.piece.legend.Dread;
@@ -151,10 +152,10 @@ public final class BossServer {
                     int x = (int) Math.floor(p.m_20185_() - Math.sin(a) * d);
                     int z = (int) Math.floor(p.m_20189_() + Math.cos(a) * d);
                     BlockPos column = BlockPos.m_274561_(x, level.m_5736_(), z);
-                    if (!level.m_46749_(column)) {
+                    if (!Loaded.at(level, column)) {
                         continue;
                     }
-                    int y = level.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                    int y = Loaded.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
                     if (y <= level.m_5736_() || !level.m_6425_(BlockPos.m_274561_(x, y - 1, z)).m_76178_()) {
                         continue; // dry ground only
                     }
@@ -189,11 +190,11 @@ public final class BossServer {
         for (double back = 12.0; back <= com.hexhaki.piece.boss.BossMotion.SPAWN_BEHIND; back += 12.0) {
             int bx = (int) Math.floor(x - Math.sin(a) * back);
             int bz = (int) Math.floor(z + Math.cos(a) * back);
-            if (!level.m_46749_(BlockPos.m_274561_(bx, level.m_5736_(), bz))) {
+            if (!Loaded.at(level, BlockPos.m_274561_(bx, level.m_5736_(), bz))) {
                 continue; // not loaded: nothing there to pass through as drawn
             }
             double over = y + com.hexhaki.piece.boss.BossMotion.SPAWN_UP * back / com.hexhaki.piece.boss.BossMotion.SPAWN_BEHIND;
-            if (level.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz) > over) {
+            if (Loaded.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz) > over) {
                 return false;
             }
         }

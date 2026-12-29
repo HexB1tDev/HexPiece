@@ -11,15 +11,14 @@
 package com.hexhaki.piece.sword;
 
 /**
- * 2.5.4 (the owner: "the sword first person, if the sword is holstered the hand should be resting on the holster too, not just on the
- * players hand, the first persons are meant to reflect exactly what the player is doing"): the first-person view of a sheathed katana
- * at the hip (pure, the same steps for the game, client/sword/HolsterHand, and the preview, tools/holster_preview.py). Until 2.5.3 the
- * first-person hand carried the sheathed sword like an item; in third person the sword is at the left hip and the left hand rests on
- * its handle. Now first person shows that: the handle and guard rising from the bottom left of the view, the saya's mouth under the
- * guard, the left hand resting over the handle by the guard, as the game shows its own hands (anchored to the view, swaying with it).
+ * The first-person view of a sheathed sword at the hip (pure, the same steps for the game, client/sword/HolsterHand, and the previews,
+ * tools/holster_preview.py and tools/preview/HiltEyes): what the third person shows, the sword at the left hip and the left hand on its
+ * hilt. The handle and guard rise from the bottom left of the view, the saya's mouth under the guard, and the hand is closed round the
+ * middle of the handle: the guard clear of it on one side, the pommel on the other, a saber's knuckle bow over the knuckles. It is anchored
+ * to the view and sways with it, as the game shows its own hands.
  *
- * <p>Set by intent: where the guard is, which way the handle points, the edge up; where the fist rests on the handle, which way the
- * forearm runs, the back of the hand up. The turns are worked out from those ({@link #euler}). Steps are applied in order to the hand's
+ * <p>Set by intent: where the guard is, which way the handle points, the edge up; where the fist holds the handle, which way the
+ * forearm runs (the handle always straight through the fist, from side to side). The turns are worked out from those ({@link #euler}). Steps are applied in order to the hand's
  * pose (the game's PoseStack): {@code {0, x, y, z}} translate (blocks), {@code {1, a}}, {@code {2, a}}, {@code {3, a}} rotate about x, y,
  * z (degrees). View space: x right, y up, the eye looking down -z.
  */
@@ -33,12 +32,14 @@ public final class HolsterView {
     static final double[] GUARD = {-0.52, -0.56, -1.0};
     static final double[] HANDLE = {0.78, 0.36, -0.52};
     static final double[] EDGE = {0.0, 1.0, 0.25};
-    /** Where the fist rests: model px down the handle from the guard, and how far above its axis (the hand over the handle). */
-    static final double REST = 5.0;
-    static final double OVER = 1.6;
-    /** The forearm's way (from the elbow to the fist) and the back of the hand's (the arm box's +x for the left arm: its outer side). */
-    static final double[] FOREARM = {-0.2, 0.6, -0.78};
-    static final double[] BACK_OF_HAND = {-0.2, 0.7, 0.68};
+    /**
+     * Where the fist's centre holds the handle, model px down it from the guard: its middle, on a katana's (whose pommel is 6.3 px from the
+     * guard) and on a saber's shorter one (5.1 to 5.8), so that what is left of it shows on both sides of the hand.
+     */
+    static final double REST = 3.6;
+    static final double REST_SABER = 3.0;
+    /** The forearm's way (from the elbow to the fist): up from under the view, a little across the body to the hilt. */
+    static final double[] FOREARM = {-0.16, 0.74, -0.65};
     /** The left arm's pivot and the fist's centre (model px), wide and slim, and the game's idle sway of the arm in its own hand pass. */
     static final float[] PIVOT_WIDE = {5.0F, 2.0F, 0.0F};
     static final float[] PIVOT_SLIM = {5.0F, 2.5F, 0.0F};
@@ -63,11 +64,15 @@ public final class HolsterView {
         return columns(x, y, z);
     }
 
-    /** The left arm's frame in the view: model x (its outer side, the back of the hand), y (shoulder to fist), z, as columns. */
+    /**
+     * The left arm's frame in the view: model x (its outer side, the back of the hand), y (shoulder to fist), z, as columns. The handle goes
+     * through the fist from side to side: z lies along it, as nearly as the forearm lets it, the back of the hand up and to the eye.
+     */
     static double[][] armFrame() {
         double[] y = norm(FOREARM);
-        double[] x = norm(sub(BACK_OF_HAND, scale(y, dot(BACK_OF_HAND, y))));
-        double[] z = cross(x, y);
+        double[] along = scale(HANDLE, -1);
+        double[] z = norm(sub(along, scale(y, dot(along, y))));
+        double[] x = cross(y, z);
         return columns(x, y, z);
     }
 
@@ -81,22 +86,23 @@ public final class HolsterView {
         };
     }
 
-    /** Where the fist's centre rests, in the view (blocks, no lift): {@link #REST} px down the handle, {@link #OVER} px above it. */
-    static double[] fist() {
-        double[][] k = katanaFrame();
-        double[] handle = norm(HANDLE);
-        double[] edgeUp = new double[] {-k[0][0], -k[1][0], -k[2][0]};
-        // 2.6.2: on the handle of a sword drawn Katana.SIZE times its mesh (the same place on it, the handle thicker)
-        return add(add(GUARD, scale(handle, REST * Katana.SIZE / 16.0)), scale(edgeUp, OVER * Katana.SIZE / 16.0));
+    /** Where the fist's centre holds the handle of {@code katana}, model px down it from the guard. */
+    static double rest(Katana katana) {
+        return katana != null && katana.category() == Katana.Category.SABER ? REST_SABER : REST;
+    }
+
+    /** ... and in the view (blocks, no lift): on the handle's own line, on a sword drawn Katana.SIZE times its mesh. */
+    static double[] fist(Katana katana) {
+        return add(GUARD, scale(norm(HANDLE), rest(katana) * Katana.SIZE / 16.0));
     }
 
     /**
      * The steps to the frame the game's {@code PlayerRenderer.renderLeftHand} draws the left arm in (its part then moves to its pivot and
      * sways {@link #IDLE_ROLL}): the fist's centre at {@link #fist}, the arm along {@link #armFrame}.
      */
-    public static float[][] arm(boolean slim, float equip, float age) {
+    public static float[][] arm(Katana katana, boolean slim, float equip, float age) {
         double[] up = lift(equip, age);
-        double[] f = fist();
+        double[] f = fist(katana);
         double[] t = euler(armFrame());
         float[] pivot = slim ? PIVOT_SLIM : PIVOT_WIDE;
         float[] centre = slim ? FIST_SLIM : FIST_WIDE;
@@ -124,6 +130,12 @@ public final class HolsterView {
             m[0][3] = s[1];
             m[1][3] = s[2];
             m[2][3] = s[3];
+            return m;
+        }
+        if (s[0] == DrawView.STRETCH) {
+            m[0][0] = s[1];
+            m[1][1] = s[2];
+            m[2][2] = s[3];
             return m;
         }
         if (s[0] == DrawView.ROTATE) {

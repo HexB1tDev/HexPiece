@@ -426,7 +426,7 @@ public final class TreasureTests {
         Check.that(server.contains("m_164861_(Saved::load, Saved::new, DATA)") && server.contains("m_129783_()"),
             "the ledger lives in the overworld's saved data");
         Check.that(server.contains("ledger.claim(") && server.contains("ledger.lost("), "the audit claims old fruits and frees lost ones");
-        Check.that(server.contains("PLACE_NEAR") && server.contains("m_46749_(at)") && server.contains("BuriedChest.DEPTH"),
+        Check.that(server.contains("PLACE_NEAR") && server.contains("!Loaded.at(level, at)") && server.contains("BuriedChest.DEPTH"),
             "a chest is buried once a player is near and its ground loaded");
         String ship = read("fleet/FleetShip.java");
         Check.that(ship.contains("TreasureRules.found(this.type.tier") && ship.contains("TreasureServer.draw(") && ship.contains("ranks[mapIn] = Math.max(ranks[mapIn]"),

@@ -648,7 +648,7 @@ public final class HoldupServer {
                 says(scene, "give", true);
             }
             case GIVES_MORE -> {
-                HexServer.earn(player, 15 + player.m_217043_().m_188503_(40), "Taken by force");
+                HexServer.hand(player, 15 + player.m_217043_().m_188503_(40));
                 says(scene, "givemore", true);
             }
             case NOTHING -> says(scene, "nothing", true);

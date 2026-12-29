@@ -38,6 +38,8 @@ public final class SeaBonds {
     public static final int NEWS = 2;
     public static final int KIND = 4;
     public static final int INSULT = -25;
+    /** What a day does to a townsperson's grudge, which mends no further than {@link #SOURED}: the rest is up to the player's words. */
+    public static final int MENDS = 8;
     /** Where it starts: a fighter of the player's own side, a civilian with a Marine, with a pirate, with neither. */
     public static final int SAME_SIDE = 10;
     public static final int CIVILIAN_MARINE = 8;
@@ -72,6 +74,11 @@ public final class SeaBonds {
             return Band.STRANGER;
         }
         return regard < FRIEND ? Band.FRIENDLY : Band.FRIEND;
+    }
+
+    /** A grudge ({@link #ENEMY} or worse) after {@code days} days without another cause for it; any other trust as it is. */
+    public static int mended(int regard, long days) {
+        return regard > ENEMY || days <= 0 ? regard : (int) Math.min(SOURED, regard + MENDS * Math.min(days, MOST));
     }
 
     public static int clamp(int regard) {

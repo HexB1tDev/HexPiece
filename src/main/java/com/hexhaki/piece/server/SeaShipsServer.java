@@ -11,6 +11,7 @@
 package com.hexhaki.piece.server;
 
 import com.hexhaki.piece.Faction;
+import com.hexhaki.piece.Loaded;
 import com.hexhaki.piece.PieceEntities;
 import com.hexhaki.piece.fleet.CrewPosts;
 import com.hexhaki.piece.fleet.DeckNav;
@@ -184,10 +185,10 @@ public final class SeaShipsServer {
             for (int b = 0; b < 16; b++) {
                 double a = b * Math.PI / 8.0;
                 BlockPos column = BlockPos.m_274561_(x + Math.cos(a) * d, sea, z + Math.sin(a) * d);
-                if (!level.m_46749_(column)) {
+                if (!Loaded.at(level, column)) {
                     continue; // never loads the world to look
                 }
-                if (level.m_6924_(Heightmap.Types.OCEAN_FLOOR, column.m_123341_(), column.m_123343_()) > sea && ++seen >= SeaShips.LAND_SEEN) {
+                if (Loaded.height(level, Heightmap.Types.OCEAN_FLOOR, column.m_123341_(), column.m_123343_()) > sea && ++seen >= SeaShips.LAND_SEEN) {
                     return true;
                 }
             }
@@ -203,13 +204,13 @@ public final class SeaShipsServer {
     /** The water's depth under the sea's surface at (x, z) (0: land, or not loaded). */
     public static int depth(ServerLevel level, double x, double z) {
         BlockPos column = BlockPos.m_274561_(x, level.m_5736_() - 1, z);
-        if (!level.m_46749_(column)) {
+        if (!Loaded.at(level, column)) {
             return 0;
         }
         if (!level.m_6425_(column).m_205070_(FluidTags.f_13131_)) {
             return 0;
         }
-        int floor = level.m_6924_(Heightmap.Types.OCEAN_FLOOR, column.m_123341_(), column.m_123343_());
+        int floor = Loaded.height(level, Heightmap.Types.OCEAN_FLOOR, column.m_123341_(), column.m_123343_());
         return Math.max(0, level.m_5736_() - floor);
     }
 

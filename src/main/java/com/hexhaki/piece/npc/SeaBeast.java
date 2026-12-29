@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.npc;
 
+import com.hexhaki.piece.Loaded;
 import com.hexhaki.piece.PieceSounds;
 import com.hexhaki.piece.beast.BeastBody;
 import com.hexhaki.piece.boss.BossGuard;
@@ -694,11 +695,11 @@ public class SeaBeast extends PathfinderMob implements GeoAnimatable, com.hexhak
 
     /** The sea's surface over it (the first block above the water's top), and the sea floor under it. */
     int surface(ServerLevel level, double x, double z) {
-        return level.m_6924_(Heightmap.Types.WORLD_SURFACE, (int) Math.floor(x), (int) Math.floor(z));
+        return Loaded.height(level, Heightmap.Types.WORLD_SURFACE, (int) Math.floor(x), (int) Math.floor(z));
     }
 
     int floor(ServerLevel level, double x, double z) {
-        return level.m_6924_(Heightmap.Types.OCEAN_FLOOR, (int) Math.floor(x), (int) Math.floor(z));
+        return Loaded.height(level, Heightmap.Types.OCEAN_FLOOR, (int) Math.floor(x), (int) Math.floor(z));
     }
 
     /** Its feet as high as they lie when it is at the surface (the kind's waterline under the surface). */

@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.server;
 
+import com.hexhaki.piece.Loaded;
 import com.hexhaki.piece.fleet.Decks;
 import com.hexhaki.piece.npc.Bathes;
 import com.hexhaki.piece.npc.Civilian;
@@ -228,17 +229,17 @@ public final class SunServer {
     /** The spot over (x, z) if it is a beach: level sand under the open sky, the water near and the open sea beyond it; else null. */
     static Bath beach(ServerLevel level, int x, int z, long now) {
         int sea = level.m_5736_();
-        if (!level.m_46749_(new BlockPos(x, sea, z))) {
+        if (!Loaded.at(level, new BlockPos(x, sea, z))) {
             return null;
         }
-        int y = level.m_6924_(Heightmap.Types.WORLD_SURFACE, x, z);
+        int y = Loaded.height(level, Heightmap.Types.WORLD_SURFACE, x, z);
         BlockPos feet = new BlockPos(x, y, z);
         if (y < sea || y > sea + 5 || !SunaTerrain.sand(level, new Vec3(x + 0.5, y, z + 0.5))) {
             return null;
         }
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
-                if (level.m_6924_(Heightmap.Types.WORLD_SURFACE, x + dx, z + dz) != y) {
+                if (Loaded.height(level, Heightmap.Types.WORLD_SURFACE, x + dx, z + dz) != y) {
                     return null; // no room to lie level
                 }
             }
@@ -258,6 +259,6 @@ public final class SunServer {
 
     private static boolean sea(ServerLevel level, int x, int z, double a, int off) {
         BlockPos at = new BlockPos(x + (int) Math.round(Math.cos(a) * off), level.m_5736_() - 1, z + (int) Math.round(Math.sin(a) * off));
-        return level.m_46749_(at) && level.m_6425_(at).m_205070_(FluidTags.f_13131_);
+        return Loaded.at(level, at) && level.m_6425_(at).m_205070_(FluidTags.f_13131_);
     }
 }

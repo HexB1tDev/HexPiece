@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.server;
 
+import com.hexhaki.piece.Loaded;
 import com.hexhaki.piece.npc.Civilian;
 import com.hexhaki.piece.npc.CivilianRules;
 import com.hexhaki.piece.npc.SeaTalk;
@@ -329,7 +330,7 @@ public final class Towns {
             if (!Arrivals.unseen(level, x, z, UNSEEN)) {
                 continue;
             }
-            int y = level.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(x), (int) Math.floor(z));
+            int y = Loaded.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(x), (int) Math.floor(z));
             if (Math.abs(y - h.y()) <= 1) { // the street, never a roof or a cellar
                 Civilian made = CivilianSpawner.stand(level, (int) Math.floor(x), y, (int) Math.floor(z), look, true);
                 if (made != null) {

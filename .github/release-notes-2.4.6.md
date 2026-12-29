@@ -1,28 +1,81 @@
-# HexPiece 2.4.6
+# HexPiece Chapter 1
 
-Good and evil, and your evil Conqueror sound. Nothing here has been tested in game yet; the build's checks pass.
+Version 2.4.6 Experimental. Guns fire bullets, Hexes go into the purse by hand, every gun and sword is held as it should be in the first person, and a long sweep through the whole mod mends what had been failing without a word: ships, towns, crews and the people of the sea.
 
-## Alignment: good and evil
-- **Every player now has an alignment** from -100 (pure evil) through 0 (neutral) to +100 (pure good). It is saved with your HexPiece
-  profile and starts at 0.
-- **The bar is in the mastery menu** (the Captain's Log, first page, under the Haki bars). Pure evil is at the left end, neutral is
-  the mark in the middle, pure good is at the right end. It fills red towards evil and gold towards good, with a pointer at your value
-  and its name beside it (Pure Evil, Evil, Neutral, Good, Pure Good).
-- **Command for testing:** `/hexpiece alignment <-100 to 100>` sets yours, and `/hexpiece alignment` tells you where you stand.
-  Like the other /hexpiece commands, it needs operator rights.
-- **Evil is -25 or lower, good is +25 or higher**, and everything between is neutral. Tell me if you want those lines somewhere else.
-- Killing will make you evil once the humans are in. Nothing changes your alignment yet except the command.
+## Bullets
+- **Every gun now needs bullets**: small round lead balls carried in the inventory, one spent at each shot. Without any, the gun only clicks. In creative none are needed.
+- **Crafted** from an iron ingot and gunpowder, eight at a time, in any crafting grid. Dockhands and merchants sell them, sunk ships carry them, every gun found in a chest has some beside it, and a fallen Marine who carried a gun leaves a few.
 
-## The evil Conqueror's sounds
-Made from the clip you sent. It is two parts, the "Sawagashii" voice line and then the release sound, and I split it into those two.
-- **Full charge:** when you are evil, holding G and the charge reaches full, the voice line plays once. Everyone nearby hears it.
-- **Full release:** when you let a full charge go, the release sound plays on top of the original's blast and rumble.
-- **Bass boosted and much louder:** about 11 dB louder than your clip, with heavy bass.
-- **By gender:**
-  - A man hears your voice line as it is, with the most bass.
-  - A woman gets a woman's version: raised 7 semitones, with the voice's character raised too, so it sounds like a woman and not a
-    sped-up man. It has a lighter bass boost and the same loudness. The release sound is raised 2 semitones for her.
-- **Good** will get its own release sound when you send one. Neutral keeps the original sounds.
+## Hexes go into the purse by hand
+- **A pouch of Hexes that is picked up stays in the inventory**, whatever its size. A right click with it in the hand puts it into the purse. Pouches pour together, so they take a single slot.
+- What is dug up, found in a vault, taken in a robbery or handed over at gunpoint comes as a pouch too. The pay of a quest, a bounty, an event or a sale goes straight into the purse, as before.
+- Whoever leaves the game in the middle of a fight with another player leaves the pouches behind with the purse.
 
-## Network
-Protocol 9 (was 8): a 2.4.6 server and client only talk to each other.
+## In the hand
+- **Every gun is held anew in the first person.** The hand closes round the grip, the whole gun stands in view, lowered when at rest and raised along the crosshair to fire, and a rifle has both hands on it. Reloading brings the barrel up to the hand that loads it.
+- **Sheathed swords are held by the handle.** The left hand is closed round the middle of the grip, not laid on its end, and a saber's knuckle bow passes over the knuckles. Drawn, a saber is held inside its bow.
+- **No arm ends in mid-air.** Halfway through a draw, a sheathing or a draw into the charge the open end of the arm came into view; it no longer does, with any blade.
+
+## Ships
+- **Trading a ship in for a better one, and converting her, work.** The shipwright refused both every time for want of open water, with the old ship lying in it.
+- A restart of the server no longer leaves those aboard in the sea beside their ship.
+- The way back aboard no longer strikes a sound ship off the list, and it leads to the helm on the four starting hulls as on every other.
+
+## The world and its people
+- Islands are looked for without holding up the server: nearing new land no longer freezes the game for a moment, and the way to a town is found more than three times as fast.
+- **Some forty refusals that were never shown are now said**: why a crew, a berth, a stove, a market, a bank, a deed, a cannon or a piece of furniture would not do what was asked.
+- **A townsperson who bears a grudge says so, and gets over it in a few days.** It used to be a silence that never ended.
+- A long fight weighs less on the server: the quests it counts for are sent on together, not one by one at every blow.
+
+## Also
+- The game's log names a ship that could not be read instead of passing over it.
+- The Guide's pages on Hexes and on treasure tell of pouches, guns and bullets.
+
+## The chapter so far
+
+### A sword that stays in the hand
+- **A katana or a saber no longer hops in the hand.** Held out, its blade slid along its own handle about once a second and back again, as if half drawn and half sheathed. The hand now keeps its place on the handle through the guard, the idle, a held charge, the stance and a clash, and moves down it only while the blade leaves or enters its saya. The pirates' blades follow.
+
+### Fifteen working blades
+- **Five katanas, five sabers and five maces**, plain, worn and made to be used: nine common ones and six uncommon. They have the cuts, draws and right clicks of every other blade of their kind, and no glint, character or named edge.
+- **Every pirate who fights with a blade carries one**, at sea and ashore; captains carry the uncommon ones. The maces hang on the back, come off over the shoulder and swing slow and heavy.
+- **A first person of their own for the maces, and the Kanabo with them**: heaved back over the shoulder, brought down across the crosshair and stopped with the head still in sight. The charged blow is held ready in full view.
+- A swordsman beaten by a player now and then leaves the blade behind, about once in twelve.
+
+### A rare blade is a find
+- **Every other blade is rare or finer now.** The eleven that were common or uncommon, from Silver Crane to Desert Mirage, have become rare, and cut like it. A blade already owned keeps all its mastery.
+- **Rare blades and finer lie in chests four to ten times less often.** The blades in a chest are nearly always the working ones: a rare chest's blade is a rare one 8 times in 100, a legendary chest's 10 times, a mythical one's 21 times, and a legendary or mythical blade is the find of a voyage.
+- **Warlords, legendary beasts and vaults** give their blade for certain the first time, as before, and 5 times in 100 after that instead of 12. A beast's or a vault's is a legendary one once in eleven and a mythical one once in a hundred.
+
+### The Magu Magu no Mi, rebuilt
+- **Arms of lava rock.** The arms themselves turn: cracked black rock over a glowing melt, laid on the real arm, bending with it at the elbow, with knuckles, folded fingers and a thumb. Dai Funka's fist swells on the arm to the size of a torso, and Meigo's reaches straight through its target. The melt glows in the dark, and the crust takes the light of the world.
+- **Every animation is new.** Fists fly along the aim, off the right hand and the left in turn. Ryusei Kazan punches its fists into the sky with both arms, Bakuretsu Kazan brings both down on the ground, Inugami Guren snaps shut as a pair of jaws.
+- **Every effect is new.** Explosions of chunky fire that fling tumbling lava rock and roll into solid smoke; geysers that climb as pillars of melt and stone; a hound with a rock skull, a snapping jaw, fangs, burning eyes and a mane of fire; Magma Flow as a surge of rolling boulders with nothing left on the ground behind it.
+- **A first person for every move**: both arms, burning, on the very beat of the move. The view stays clear in one's own explosions.
+
+### The Supa Supa no Mi in the first person
+- Both arms are now drawn as they move, with the steel on them, for every move of the fruit: broad cuts from the shoulder, the claws, the drill, the spider's stance, the whirl. No arm bends the wrong way, jumps, or shows its cut end.
+
+### The quest board
+- **Every town has a quest board on its square.** All work is taken there and nowhere else. Boards stand in the towns of existing worlds too.
+- **Jobs**: five new ones each day of the game, on every board its own, of thirty kinds. **Contracts**: four a week, longer and better paid, of thirty-nine kinds, from relics, vaults and sieges to warlords, world events and the bounty on another player. **Training**: the way to each Haki power and to Kingbreaker.
+- Five jobs and contracts can be carried at a time. Crewmates side by side share what a fight counts.
+- **The Quests tab was made anew**: In hand, Training and Milestones, every quest with its picture, its difficulty, its pay and where to go for it. **Lead me** shows the way to the nearest board.
+
+### A bounty is worth something
+- **Bringing down a player who is not of the crew pays the bounty on them**: Hexes for the name they have made, up to 20,000, and a tenth of their bounty on top of the winner's own. A banner tells the winner. The one who fell keeps every berry.
+- The same head pays the same player again after three hours, and every other head within that time half as much as the one before.
+
+### Twenty minutes in a vault
+- **A vault gives twenty minutes from the opening of its door to the fall of its guardian**, with a clock at the top of the screen.
+- When the time is up, everyone and everything inside is hurled out before the door. The vault deals its trials anew, pays nobody, and its door takes no relic from anyone for three hours.
+
+### Fairer great fights
+- **Pyrrhax and the Kraken**: the armour that swallowed up to half of every blow is gone. Pyrrhax has 4,500 health, the Kraken 3,000, each of its tentacles 600, and the farther seas make them stronger by less.
+- **The vault guardians**: 3,500 health, blows of 28, and stone that turns away 15% of a blow.
+- **The warlords**, health and blow: Sojin 1,100 and 18, Seraphine Voss 3,500 and 42, Halvard 7,500 and 80, Rashomaru 10,000 and 90, Valeria Noctis 12,000 and 75. A siege's commanders and the Dread came down with them.
+- What the great foes give is unchanged: chests, blades, Hexes and experience.
+
+The Guide has a page for each: Growing stronger, A pirate's career, The old world and its vaults, and Devil Fruits.
+
+HexPiece Chapter 1 is needed on the server and on every player's side. Worlds of earlier versions are read as they are.

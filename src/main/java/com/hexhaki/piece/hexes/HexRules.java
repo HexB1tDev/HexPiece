@@ -16,7 +16,7 @@ import java.util.function.IntUnaryOperator;
 /**
  * Hexes, the sea's money (pure): what one is worth, how it is written, and what the people and ships of the sea carry. A player's Hexes
  * are a number, never a stack in the pack: the purse they carry, which falls with them, and what lies in the bank, which does not
- * ({@link Account}). On the ground or in a chest they are a pouch ({@link HexItem}) that goes into the purse of whoever takes it.
+ * ({@link Account}). On the ground or in a chest they are a pouch ({@link HexItem}) carried as any item is until its owner puts it into the purse with a right click.
  *
  * <p>Prices are held together by one measure: {@link #GEM} Hexes to an emerald. Everything the sea pays out is small against what its
  * traders ask, and grows with the danger of getting it.

@@ -10,6 +10,8 @@
  */
 package com.hexhaki.piece.server;
 
+import com.hexhaki.piece.PieceItems;
+import com.hexhaki.piece.gun.GunLoot;
 import com.hexhaki.piece.hexes.Account;
 import com.hexhaki.piece.hexes.HexItem;
 import com.hexhaki.piece.hexes.HexRules;
@@ -31,7 +33,9 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
@@ -44,7 +48,7 @@ import net.minecraftforge.fml.common.Mod;
 
 /**
  * Hexes on the server: every player's account (hexes/Account), kept with the world and not with the player, so one who is away is still
- * paid; the pouches that go into a purse as they are walked over; what the sea's people drop; the purse that falls with its owner; and
+ * paid; the pouches picked up, which stay in the pack until a right click puts them into the purse; what the sea's people drop; the purse that falls with its owner; and
  * the bank of the Captain's Log. Everything that pays or is paid goes through {@link #earn}, {@link #credit}, {@link #pay} or
  * {@link #draft}: the client is only ever told.
  */
@@ -165,7 +169,7 @@ public final class HexServer {
             return true;
         }
         if (!account(player).pay(amount, why, day((ServerLevel) player.m_9236_()))) {
-            ShipyardServer.tell(player, HexRules.say(amount - purse(player)) + " short" + (total(player) >= amount ? ": the rest is in the bank" : ""));
+            ShipyardServer.refuse(player, shortOf(player, amount));
             return false;
         }
         jingle(player, 0.4F, 1.2F);
@@ -211,7 +215,7 @@ public final class HexServer {
             long now = player.m_9236_().m_46467_();
             long since = now - FOUGHT.getOrDefault(player.m_20148_(), Long.MIN_VALUE / 2);
             if (op == C2SHexes.DEPOSIT && since < HexRules.FIGHT) {
-                ShipyardServer.tell(player, "Not in the middle of a fight");
+                ShipyardServer.refuse(player, "Not in the middle of a fight");
                 return;
             }
             moved = op == C2SHexes.DEPOSIT ? a.deposit(amount) : op == C2SHexes.WITHDRAW ? a.withdraw(amount) : 0L;
@@ -231,21 +235,83 @@ public final class HexServer {
 
     // ------------------------------------------------------------------------------------------------------ found, dropped, lost
 
-    /** A pouch walked over: into the purse, a full pack or not. */
+    /** A pouch walked over: poured into the one already carried, if there is one, else picked up as any item is. */
     @SubscribeEvent
     public static void pickedUp(EntityItemPickupEvent event) {
         ItemEntity item = event.getItem();
         long amount = HexItem.amount(item.m_32055_());
-        if (amount <= 0 || !(event.getEntity() instanceof ServerPlayer player)) {
+        if (amount <= 0 || item.m_213877_() || !(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        taught(player);
+        if (!poured(player, amount)) {
             return;
         }
         event.setCanceled(true);
-        if (item.m_213877_()) {
-            return;
-        }
         player.m_7938_(item, 1);
         item.m_146870_();
-        earn(player, amount, "Found");
+    }
+
+    /** {@code amount} into a pouch already in {@code player}'s pack; false if they carry none with room for it. */
+    private static boolean poured(ServerPlayer player, long amount) {
+        Inventory pack = player.m_150109_();
+        for (int i = 0; i < pack.m_6643_(); i++) {
+            long there = HexItem.amount(pack.m_8020_(i));
+            if (there > 0 && there + amount <= HexRules.MOST) {
+                pack.m_6836_(i, HexItem.of(there + amount));
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** {@code amount} found or taken: a pouch of it into {@code player}'s pack (at their feet if it is full), theirs to put into the purse. */
+    public static void hand(ServerPlayer player, long amount) {
+        if (amount <= 0) {
+            return;
+        }
+        if (!poured(player, amount)) {
+            ItemStack pouch = HexItem.of(amount);
+            if (!player.m_150109_().m_36054_(pouch)) {
+                player.m_36176_(pouch, false);
+            }
+        }
+        jingle(player, 0.45F, 1.3F);
+        taught(player);
+    }
+
+    /** What a pouch is for, told the first few times one is picked up. */
+    private static void taught(ServerPlayer player) {
+        LongingServer.teach(player, Say.Look.TREASURE, "hexes", "Right click with the Hexes in your hand to put them into your purse.");
+    }
+
+    /** The Hexes in {@code player}'s pack, not in the purse. */
+    static long carried(ServerPlayer player) {
+        Inventory pack = player.m_150109_();
+        long all = 0L;
+        for (int i = 0; i < pack.m_6643_(); i++) {
+            all += HexItem.amount(pack.m_8020_(i));
+        }
+        return all;
+    }
+
+    /** Every pouch out of {@code player}'s pack: how many Hexes were in them. */
+    private static long emptied(ServerPlayer player) {
+        long all = carried(player);
+        Inventory pack = player.m_150109_();
+        for (int i = 0; all > 0 && i < pack.m_6643_(); i++) {
+            if (HexItem.amount(pack.m_8020_(i)) > 0) {
+                pack.m_6836_(i, ItemStack.f_41583_);
+            }
+        }
+        return all;
+    }
+
+    /** Why {@code player} cannot pay {@code cost}: how much is short, and where the rest is if they have it. */
+    static String shortOf(ServerPlayer player, long cost) {
+        long need = cost - purse(player);
+        return HexRules.say(need) + " short" + (carried(player) >= need ? ": right click the Hexes in your pack first"
+            : total(player) >= cost ? ": the rest is in the bank" : "");
     }
 
     /** A pouch of {@code amount} at {@code from}'s feet. */
@@ -286,6 +352,9 @@ public final class HexServer {
         if (fallen instanceof SeaFighter fighter) {
             drop(fighter, Math.round(HexRules.fighter(fighter.rank(), level.m_213780_()::m_188503_) * fighter.worth()));
             BladeServer.leaves(fighter, level.m_213780_()::m_188503_);
+            if (fighter.gun() != null) {
+                fighter.m_19983_(new ItemStack(PieceItems.BULLET.get(), GunLoot.fallen(level.m_213780_()::m_188503_)));
+            }
         } else if (fallen instanceof Civilian) {
             drop(fallen, HexRules.townsfolk(level.m_213780_()::m_188503_));
         }
@@ -343,8 +412,9 @@ public final class HexServer {
     }
 
     /**
-     * Someone who leaves the game with another player's blow still fresh leaves their purse where they stood, as if they had fallen: quitting is
-     * no way to save it. What they have in the bank and in their pack stays theirs; the server going down is nobody's flight.
+     * Someone who leaves the game with another player's blow still fresh leaves their Hexes where they stood, the purse and the pouches in
+     * their pack, as if they had fallen: quitting is no way to save them. What they have in the bank and the rest of their pack stay theirs;
+     * the server going down is nobody's flight.
      */
     @SubscribeEvent
     public static void hexesLeft(PlayerEvent.PlayerLoggedOutEvent event) {
@@ -360,7 +430,7 @@ public final class HexServer {
         if (level.m_46469_().m_46207_(GameRules.f_46133_)) {
             return;
         }
-        long left = account(player).spill("Left behind in a fight", day(level));
+        long left = account(player).spill("Left behind in a fight", day(level)) + emptied(player);
         if (left <= 0) {
             return;
         }

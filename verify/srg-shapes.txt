@@ -58,6 +58,7 @@ f_135028_
 f_135030_
 f_135042_
 f_144282_
+f_158688_
 f_171162_
 f_171164_
 f_171165_
@@ -104,6 +105,7 @@ f_19860_
 f_19862_
 f_19863_
 f_19864_
+f_208636_
 f_20883_
 f_20884_
 f_20885_
@@ -197,6 +199,10 @@ f_50568_
 f_54117_
 f_56736_
 f_56742_
+f_64439_
+f_64441_
+f_64444_
+f_64508_
 f_78182_
 f_82288_
 f_82289_
@@ -275,6 +281,7 @@ m_110910_ (Ldcb;)Lfwr;
 m_110912_ (Ldcb;Leij;Lfjx;II)V
 m_111304_ ()Z
 m_11259_ (Ljava/util/UUID;)Laig;
+m_11286_ (Laig;)V
 m_11314_ ()Ljava/util/List;
 m_114382_ (Lbfj;)Lfox;
 m_114394_ (Lbfj;F)I
@@ -433,10 +440,17 @@ m_188500_ ()D
 m_188501_ ()F
 m_188503_ (I)I
 m_188505_ ()J
+m_188749_ (I)V
+m_188791_ ()V
+m_188804_ ()V
+m_188810_ (II)V
+m_189212_ ()I
+m_189213_ ()I
 m_18927_ (Lbdq;)Z
 m_18973_ (Lqr;Lhn;)Lqr;
 m_18980_ (Lqr;Lhn;)V
 m_19002_ (Lcmm;Lgu;Lbdq;)V
+m_190153_ ()Ldim;
 m_19078_ (Z)Lbdx;
 m_19090_ (Ljava/lang/Object;)Lbdy;
 m_19092_ (Ljava/lang/Object;Z)Lbdy;
@@ -542,6 +556,11 @@ m_207401_ ()D
 m_207402_ ()D
 m_20874_ (Z)V
 m_20879_ (Laig;)V
+m_209191_ (ID)V
+m_209213_ (Ldhd;)Ldhd;
+m_209230_ (ID)V
+m_209241_ (ID)V
+m_209248_ ()V
 m_209918_ ()Ldth;
 m_21008_ (Lbdw;Lcfz;)V
 m_21011_ (Lbdw;Z)V
@@ -599,6 +618,8 @@ m_22265_ ()Lbhf;
 m_22268_ (Lbhb;D)Lbhf$a;
 m_223037_ (Laif;Lhi;Lgu;IZ)Lcom/mojang/datafixers/util/Pair;
 m_223454_ (Lclt;)Ljava/util/concurrent/CompletableFuture;
+m_224341_ ()Lhe;
+m_224530_ (Lcmo;)Ldhs;
 m_224579_ ()Lcnt$f;
 m_230328_ (Lcnb;Lgu;Lgu;Ldvp;Lapf;I)Z
 m_230407_ (Lacq;)Ljava/util/Optional;
@@ -1033,6 +1054,7 @@ m_6426_ ()Lqz;
 m_6426_ ()Lrf;
 m_6426_ ()Lri;
 m_6426_ ()Lrk;
+m_64299_ ()Ljava/util/function/Predicate;
 m_6443_ (Ljava/lang/Class;Leed;Ljava/util/function/Predicate;)Ljava/util/List;
 m_6453_ (DDDFFIZ)V
 m_6469_ (Lben;F)Z
@@ -1142,6 +1164,7 @@ m_6973_ (Lbwq;FFFFF)V
 m_6973_ (Lbwv;FFFFF)V
 m_6973_ (Lbxs;FFFFF)V
 m_6973_ (Lcah;FFFFF)V
+m_6982_ ()Z
 m_7043_ ()Z
 m_7099_ (Lbyo;)Z
 m_7106_ (Lit;DDDDDD)V
@@ -1153,6 +1176,7 @@ m_7185_ (Lzx;)V
 m_7200_ ()Lfbf;
 m_7203_ (Lcmm;Lbyo;Lbdw;)Lbdy;
 m_7220_ (Lsw;)Ltj;
+m_7232_ (II)Z
 m_7249_ (Z)V
 m_72646_ ()Lgu;
 m_7270_ ()Leei;
@@ -1436,3 +1460,4 @@ m_96638_ ()Z
 m_9774_ (DDDFF)V
 m_9780_ (DDDFFLjava/util/Set;)V
 m_9793_ (Lbfj;)Z
+m_9942_ (Lsw;)V

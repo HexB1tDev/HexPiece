@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.server;
 
+import com.hexhaki.piece.Loaded;
 import com.hexhaki.piece.haki.ScarLedger;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
@@ -182,7 +183,7 @@ public final class Scars {
             }
         }
         ServerPlayer player = owner instanceof ServerPlayer p ? p : null;
-        if (pos.m_123342_() <= this.level.m_141937_() || pos.m_123342_() >= this.level.m_151558_() - 1 || !this.level.m_46805_(pos)
+        if (pos.m_123342_() <= this.level.m_141937_() || pos.m_123342_() >= this.level.m_151558_() - 1 || !Loaded.at(this.level, pos)
             || player != null && !this.level.m_7966_(player, pos)) {
             return REFUSED;
         }
@@ -248,7 +249,7 @@ public final class Scars {
             }
         }
         ServerPlayer player = owner instanceof ServerPlayer p ? p : null;
-        if (pos.m_123342_() <= this.level.m_141937_() || pos.m_123342_() >= this.level.m_151558_() - 1 || !this.level.m_46805_(pos)
+        if (pos.m_123342_() <= this.level.m_141937_() || pos.m_123342_() >= this.level.m_151558_() - 1 || !Loaded.at(this.level, pos)
             || player != null && !this.level.m_7966_(player, pos)) {
             return REFUSED;
         }
@@ -345,7 +346,7 @@ public final class Scars {
         ScarLedger.Scar<BlockState> scar;
         while (restored < most && (scar = this.ledger.poll(now)) != null) {
             BlockPos pos = BlockPos.m_122022_(scar.position);
-            if (!this.level.m_46805_(pos)) {
+            if (!Loaded.at(this.level, pos)) {
                 this.ledger.defer(scar, now + 100L, false);
                 continue;
             }

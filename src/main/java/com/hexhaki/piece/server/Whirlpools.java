@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.server;
 
+import com.hexhaki.piece.Loaded;
 import com.hexhaki.piece.fleet.FleetShip;
 import com.hexhaki.piece.fleet.Frame;
 import com.hexhaki.piece.fleet.WhirlRules;
@@ -197,11 +198,11 @@ public final class Whirlpools {
                 int bx = (int) Math.floor(x + Math.cos(a) * r);
                 int bz = (int) Math.floor(z + Math.sin(a) * r);
                 BlockPos column = new BlockPos(bx, sea - 1, bz);
-                if (!level.m_46749_(column)) {
+                if (!Loaded.at(level, column)) {
                     return false;
                 }
-                int top = level.m_6924_(Heightmap.Types.WORLD_SURFACE, bx, bz);
-                int floor = level.m_6924_(Heightmap.Types.OCEAN_FLOOR, bx, bz);
+                int top = Loaded.height(level, Heightmap.Types.WORLD_SURFACE, bx, bz);
+                int floor = Loaded.height(level, Heightmap.Types.OCEAN_FLOOR, bx, bz);
                 if (top != sea || top - floor < WhirlRules.DEPTH || level.m_6425_(column).m_76178_()) {
                     return false;
                 }

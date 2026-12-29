@@ -13,7 +13,6 @@ package com.hexhaki.piece.server;
 import com.hexhaki.piece.PieceItems;
 import com.hexhaki.piece.cooking.Galley;
 import com.hexhaki.piece.fleet.Shipwright;
-import com.hexhaki.piece.hexes.HexRules;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CGalley;
 import com.hexhaki.piece.npc.Civilian;
@@ -66,7 +65,7 @@ public final class GalleyServer {
         }
         Civilian npc = cook(player, npcId);
         if (npc == null) {
-            ShipyardServer.tell(player, "Stand by them to buy");
+            ShipyardServer.refuse(player, "Stand by them to buy");
             return;
         }
         npc.talking(player, level.m_46467_() + HOLD);
@@ -88,14 +87,14 @@ public final class GalleyServer {
     static void buy(ServerPlayer player, ServerLevel level, Civilian npc, int index, int asked) {
         List<String> menu = menu(level, npc);
         if (index < 0 || index >= menu.size()) {
-            ShipyardServer.tell(player, "That is not on today's menu");
+            ShipyardServer.refuse(player, "That is not on today's menu");
             return;
         }
         String id = menu.get(index);
         int[] price = Galley.price(id);
         Item item = item(id);
         if (price == null || item == null) {
-            ShipyardServer.tell(player, "That is not on today's menu");
+            ShipyardServer.refuse(player, "That is not on today's menu");
             return;
         }
         int times = Galley.times(id, asked);
@@ -106,16 +105,16 @@ public final class GalleyServer {
             // the merchant fleet's devil fruit map: drawn as it is sold (a fruit no one has found, its X on an island near), one to each
             // player from each fleet; never drawn for someone who cannot pay, so that no fruit is taken out of the sea for nothing
             if (!WorldEvents.mapFor(player)) {
-                ShipyardServer.tell(player, "One map to each of you: ask the next fleet");
+                ShipyardServer.refuse(player, "One map to each of you: ask the next fleet");
                 return;
             }
             if (!player.m_150110_().f_35937_ && HexServer.purse(player) < cost) {
-                ShipyardServer.tell(player, HexRules.say(cost - HexServer.purse(player)) + " short");
+                ShipyardServer.refuse(player, HexServer.shortOf(player, cost));
                 return;
             }
             map = TreasureServer.draw(level, player.m_20185_(), player.m_20189_(), WorldEvents.MAP_RANK, level.m_213780_());
             if (map == null || map.m_41619_()) {
-                ShipyardServer.tell(player, "Sold out: no devil fruit is left unfound");
+                ShipyardServer.refuse(player, "Sold out: no devil fruit is left unfound");
                 return;
             }
         }

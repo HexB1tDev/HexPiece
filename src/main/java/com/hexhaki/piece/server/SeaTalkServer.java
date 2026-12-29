@@ -163,8 +163,16 @@ public final class SeaTalkServer {
             }
         }
         FamilyServer.settle(player, npc);
+        if (npc instanceof Civilian) {
+            mends(player, npc);
+        }
         SeaTalk.Context c = context(player, npc);
         if (c == null || !SeaTalk.talks(c)) {
+            if (c != null && npc instanceof Civilian) {
+                // a grudge is said, never a silence: it mends with the days (mends)
+                Bubbles.say(npc, GRUDGE_LINES[Math.floorMod(npc.m_20148_().hashCode() + (int) day(player), GRUDGE_LINES.length)]);
+                return true;
+            }
             return false;
         }
         if (!c.hot() && DialogueServer.answered(player, npc, c)) {
@@ -645,6 +653,9 @@ public final class SeaTalkServer {
         int day = (int) day(player);
         int before = bond.m_128451_("Regard");
         bond.m_128405_("Regard", SeaBonds.clamp(before + reply.regard()));
+        if (reply.regard() < 0 && bond.m_128451_("Regard") <= SeaBonds.ENEMY) {
+            bond.m_128405_(SORE, day); // the days are counted from the last cause for it
+        }
         if (reply.regard() > 0 && npc instanceof com.hexhaki.piece.npc.Civilian) {
             Quests.post(player, com.hexhaki.piece.quest.Deed.CHAT, npc.m_20148_().toString(), 1); // a civilian warmed (the dailies)
         }
@@ -672,6 +683,36 @@ public final class SeaTalkServer {
     /** 5.6.0: what townsfolk say to one wanted on their island (and talk no more). */
     static final String[] WANTED_LINES = {"Stay back! The Marines are looking for you!", "I don't want any trouble. Please, go.",
         "You're the one on the posters! Leave me be!", "Not now. Not with the Marines out there.", "Don't drag me into this."};
+
+    /** What a townsperson says to one they bear a grudge (npc/SeaBonds.ENEMY), and talks no more that day. */
+    static final String[] GRUDGE_LINES = {"I've nothing to say to you. Come back when I've cooled down.", "Not after what you did. Give it a few days.",
+        "You've got some nerve. Leave me be for a while.", "No. I haven't forgotten. Ask me another day.", "Go on, walk. I'm still angry with you."};
+
+    /** The day a grudge was last seen, on the bond: what the days since then mend is worked out as the player comes back. */
+    private static final String SORE = "SoreDay";
+
+    /** A townsperson's grudge against {@code player}, less what the days since it began have mended (npc/SeaBonds.mended). */
+    private static void mends(ServerPlayer player, LivingEntity npc) {
+        CompoundTag talks = talks(npc);
+        String key = player.m_20148_().toString();
+        if (!talks.m_128441_(key)) {
+            return;
+        }
+        CompoundTag bond = talks.m_128469_(key);
+        int regard = bond.m_128451_("Regard");
+        if (regard > SeaBonds.ENEMY) {
+            bond.m_128473_(SORE);
+            return;
+        }
+        int today = (int) day(player);
+        int mended = bond.m_128441_(SORE) ? SeaBonds.mended(regard, today - bond.m_128451_(SORE)) : regard;
+        bond.m_128405_("Regard", mended);
+        if (mended > SeaBonds.ENEMY) {
+            bond.m_128473_(SORE);
+        } else {
+            bond.m_128405_(SORE, today);
+        }
+    }
 
     /** The things a partner or a child is given: anything to eat (a meal), flowers, a gem. */
     static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> FLOWERS =

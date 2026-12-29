@@ -14,6 +14,7 @@ import com.hexhaki.piece.chat.RankTag;
 import com.hexhaki.piece.client.gun.GunSight;
 import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.fleet.ChestArt;
+import com.hexhaki.piece.gun.BulletItem;
 import com.hexhaki.piece.gun.Gun;
 import com.hexhaki.piece.gun.GunAimView;
 import com.hexhaki.piece.gun.GunAnims;
@@ -26,9 +27,8 @@ import com.hexhaki.piece.ui.ScopeView;
 import java.io.File;
 
 /**
- * 3.8.8: the guns (the owner's category Gun: "all weapons only shoot 1 bullet at a time, and auto reloads after ... when haki is on,
- * bullets come out black (pure black), those bullets are much much faster and go through blocks (10 blocks max)"): the rules, the
- * clips' names and their files, the timings the server and the clips share.
+ * The guns: one bullet at a time out of the pack, loaded again by themselves; under Armament Haki the ball flies pure black, far faster and
+ * through blocks. The rules, the clips' names and their files, the timings the server and the clips share, the first person's holds.
  */
 public final class GunTests {
     private GunTests() {
@@ -45,6 +45,7 @@ public final class GunTests {
         named();
         wounds();
         lens();
+        bullets();
         Check.done("GunTests");
     }
 
@@ -415,6 +416,7 @@ public final class GunTests {
         }
         // held relaxed, neither gun leaves the view nor lies over the crosshair
         for (Gun gun : Gun.values()) {
+            held(gun);
             for (float age = 0; age < 200; age += 9.1F) {
                 double[] m = GunAimView.view(gun, 0.0F, GunAnims.HOLD, 0.0F, false, 0.0F, age).muzzle();
                 double down = Math.toDegrees(Math.atan2(-m[1], -m[2]));
@@ -424,6 +426,71 @@ public final class GunTests {
         // the hand's field of view onto the world's: the same where they match, smaller where the world's is narrower
         Check.near(GunAimView.fovScale(70.0, 70.0), 1.0, 1e-12, "no zoom, the same place");
         Check.that(GunAimView.fovScale(70.0 * 0.78, 70.0) < 0.8, "zoomed in, the world's point nearer the middle");
+    }
+
+    /** The bullets: made of iron and powder, one a shot out of the pack, a click without any, and some beside every gun that is found. */
+    static void bullets() throws Exception {
+        String res = "src/main/resources/";
+        String recipe = java.nio.file.Files.readString(java.nio.file.Path.of(res + "data/hexhaki/recipes/bullet.json"));
+        Check.that(recipe.contains("minecraft:iron_ingot") && recipe.contains("minecraft:gunpowder") && recipe.contains("\"hexhaki:bullet\"")
+            && recipe.contains("\"count\": " + BulletItem.MADE), "the recipe makes as many as the item says");
+        for (String file : new String[] {"assets/hexhaki/models/item/bullet.json", "assets/hexhaki/textures/item/gun/bullet_icon.png",
+            "data/hexhaki/advancements/recipes/combat/bullet.json"}) {
+            Check.that(java.nio.file.Files.exists(java.nio.file.Path.of(res + file)), "there: " + file);
+        }
+        Check.that(java.nio.file.Files.readString(java.nio.file.Path.of(res + "assets/hexhaki/lang/en_us.json")).contains("\"item.hexhaki.bullet\": \"Bullet\""),
+            "named");
+        String server = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/GunServer.java"));
+        int spent = server.indexOf("if (free(player) || BulletItem.spend(player)) {");
+        Check.that(spent > 0 && server.indexOf("shoot(player, gun, hold.aim);") > spent && server.split("shoot\\(player, gun, hold.aim\\)", -1).length == 2,
+            "no ball leaves a gun but for a bullet spent");
+        String fire = server.substring(server.indexOf("public static void fire("));
+        Check.that(fire.indexOf("if (!armed(player)) {") > 0 && fire.indexOf("if (!armed(player)) {") < fire.indexOf("set(player, hold,"), "without one it is never raised to fire");
+        Check.that(server.split("GunAnims.RELOAD, now", -1).length == 2 && server.split("armed\\(player\\) \\? GunAnims.RELOAD", -1).length == 3,
+            "nothing is loaded with no bullets left");
+        java.util.Random random = new java.util.Random(246);
+        int guns = 0;
+        for (int rank = 0; rank <= 4; rank++) {
+            for (int n = 0; n < 4000; n++) {
+                java.util.List<String[]> chest = com.hexhaki.piece.fleet.CrateLoot.stores(rank, n % 2 == 0 ? "pirate" : "marine", random::nextInt);
+                int shots = 0;
+                int lists = 0;
+                boolean gun = false;
+                for (String[] one : chest) {
+                    gun |= one[0].startsWith("hexhaki:gun_");
+                    if (one[0].equals(BulletItem.ITEM)) {
+                        lists++;
+                        shots += Integer.parseInt(one[1]);
+                    }
+                }
+                guns += gun ? 1 : 0;
+                Check.that(lists <= 1 && shots <= 64 && (!gun || shots >= 6), "a chest with a gun has bullets for it, once: " + lists + ", " + shots);
+            }
+        }
+        Check.that(guns > 200, "guns were found (" + guns + ")");
+        for (int n = 0; n < 500; n++) {
+            int left = GunLoot.fallen(random::nextInt);
+            Check.that(left >= 2 && left <= 6, "a fallen gunner's bullets");
+        }
+    }
+
+    /** The right hand is closed round {@code gun}'s grip and in view, relaxed and aimed, and its trigger is over the fist's front, not out of the hand. */
+    private static void held(Gun gun) {
+        double edge = Math.tan(Math.toRadians(35.0));
+        for (float up : new float[] {0.0F, 1.0F}) {
+            GunAimView.View v = GunAimView.view(gun, up, GunAnims.HOLD, 0.0F, false, 0.0F, 0.0F);
+            double[][] arm = mul(mul(apply(v.right()), move(-5.0 / 16.0, 2.0 / 16.0, 0.0)), turnZ(0.1));
+            double[] fist = point(arm, -1.0 / 16.0, 8.5 / 16.0, 0.0);
+            Check.that(-fist[1] / -fist[2] < edge * 0.95 && Math.abs(fist[0]) / -fist[2] < edge * 1.2, gun.key() + ": the hand in view, aimed " + up);
+            double[][] frame = apply(v.gun());
+            float[] trigger = gun.trigger();
+            double k = Gun.SCALE * GunAimView.LARGER;
+            double[] at = point(frame, trigger[0] * k, trigger[1] * k, trigger[2] * k);
+            double far = Math.sqrt(Math.pow(at[0] - fist[0], 2) + Math.pow(at[1] - fist[1], 2) + Math.pow(at[2] - fist[2], 2)) * 16.0;
+            Check.that(far > 1.5 && far < 4.5, gun.key() + ": the trigger a finger from the fist (" + far + " px, aimed " + up + ")");
+            Check.that(at[1] > fist[1] && at[2] < fist[2], gun.key() + ": the gun over the hand and ahead of it");
+            Check.that((v.left() != null) == gun.twoHanded(), gun.key() + ": a long gun in both hands");
+        }
     }
 
     static void finite(GunAimView.View v, String what) {

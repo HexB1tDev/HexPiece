@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.server;
 
+import com.hexhaki.piece.Loaded;
 import com.hexhaki.piece.cosy.LoveSounds;
 import com.hexhaki.piece.family.Longing;
 import com.hexhaki.piece.family.Outing;
@@ -430,7 +431,7 @@ public final class Hearts {
 
     private static boolean fits(Date date, ServerPlayer player, ServerLevel level) {
         BlockPos at = player.m_20183_();
-        boolean sky = level.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.m_123341_(), at.m_123343_()) <= at.m_123342_() + 1;
+        boolean sky = Loaded.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.m_123341_(), at.m_123343_()) <= at.m_123342_() + 1;
         return date.outing.fits(sky, date.outing == Outing.SHORE && water(level, at), Decks.aboard(player) != null, date.fed);
     }
 

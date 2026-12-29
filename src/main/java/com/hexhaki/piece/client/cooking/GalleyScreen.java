@@ -62,6 +62,7 @@ public final class GalleyScreen extends Screen {
         graphics.m_280509_(0, 0, this.f_96543_, this.f_96544_, 0x90000000);
         GalleyView.draw(canvas, layout, this.state, GalleyView.at(layout, this.state, mouseX, mouseY),
             (System.currentTimeMillis() - this.openedAt) / 1000.0);
+        com.hexhaki.piece.client.MenuWord.draw(graphics, canvas, layout.x0(), layout.x1(), layout.y1());
     }
 
     @Override

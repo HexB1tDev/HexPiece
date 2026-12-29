@@ -11,18 +11,15 @@
 package com.hexhaki.piece.sword;
 
 /**
- * 2.5.6 (the owner: "the pull out animation is horrid, if you can even call it that, the pull out animation needs to be really
- * gorgeous to look at, sheath and unsheath both", "I mean the first person"): the first-person draw and sheathing, and the drawn
- * blade held between cuts (pure: client/sword/HolsterHand plays it, tools/draw_preview.py renders it from these same frames). Until
- * 2.5.5 first person had no draw at all: the left hand lay on the hilt, then the bare blade simply appeared in the hand.
+ * The first-person draw and sheathing, and the drawn blade held between cuts (pure: client/sword/HolsterHand plays it,
+ * tools/preview/HiltEyes and tools/draw_preview.py render it from these same frames).
  *
- * <p>The draw (iai's nukitsuke, slow and deliberate as the owner asked in 2.2.1): the left hand slides from the end of the handle down
- * to the saya's mouth as the right hand comes up from below and closes on the handle; the left thumb breaks the seal (koiguchi wo
+ * <p>The draw (iai's nukitsuke, slow and deliberate): the left hand slides from the handle down to the saya's mouth as the right hand comes up from below and closes on the handle; the left thumb breaks the seal (koiguchi wo
  * kiru), the blade jumping a finger's width out with a glint; a held breath; then the long draw, the blade sliding out along the
  * saya's own curve (sword/SayaSlide) while the left hand draws the saya back (saya-biki); the point leaves the mouth and the blade
  * whips out across the view in one fast arc, edge leading, and settles with its weight into the hand. The sheathing (noto): the blade
  * flicked clean (chiburi), held a beat, swung back and its back laid on the left hand at the mouth, slid home slowly along the curve,
- * the guard clicking home; the right hand lets go and the left goes back to rest on the end of the handle.
+ * the guard clicking home; the right hand lets go and the left closes on the handle again.
  *
  * <p>Every part is a rigid frame (a place in the view, blocks; a turn, a quaternion x, y, z, w) keyed in time with an easing; the blade
  * in the saya is the saya's frame slid along its curve; the right hand gripping is the blade's frame times one fixed grip. The game
@@ -32,6 +29,8 @@ package com.hexhaki.piece.sword;
 public final class DrawView {
     /** A step: rotate by an angle (degrees) about an axis: {4, angle, x, y, z}. */
     public static final int ROTATE = 4;
+    /** ... and one that draws what follows out along its own axes: {STRETCH, x, y, z}. */
+    public static final int STRETCH = 5;
 
     /** What is drawn at a moment: the saya's steps, the blade's, the right arm's and the left arm's (null: not drawn), the blade's gleam. */
     public record Pose(float[][] saya, float[][] blade, float[][] right, float[][] left, float shine) {
@@ -136,16 +135,16 @@ public final class DrawView {
 
     // ------------------------------------------------------------------------------------------------------------ the moments
 
-    /** The sheathed view (the left hand resting on the end of the handle): {@link HolsterView}. */
+    /** The sheathed view (the left hand closed on the handle): {@link HolsterView}. */
     public static Pose holster(Katana katana, boolean slim, float equip, float age) {
-        return new Pose(HolsterView.katana(equip, age), HolsterView.katana(equip, age), null, HolsterView.arm(slim, equip, age), 0.0F);
+        return new Pose(HolsterView.katana(equip, age), HolsterView.katana(equip, age), null, HolsterView.arm(katana, slim, equip, age), 0.0F);
     }
 
     /** The drawn blade held between cuts, the right hand on its handle. */
     public static Pose held(Katana katana, boolean slim, float equip, float age) {
         double sz = katana.size();
         Frame blade = lifted(heldBlade(katana), equip, age);
-        return new Pose(null, steps(blade), rightArm(gripped(blade, sz, along(katana)), slim), null, katana.blackens() ? 1.0F : 0.45F);
+        return new Pose(null, steps(blade), swordArm(katana, gripped(blade, sz, along(katana)), slim), null, katana.blackens() ? 1.0F : 0.45F);
     }
 
     /**
@@ -170,10 +169,10 @@ public final class DrawView {
         }
         blade = lifted(blade, equip, age);
         // the right hand: up from below to the handle, then on it
-        Frame grip = gripped(k < GRIP_AT ? lifted(slid(katana, saya(0.0, 1.0), slideOut(katana, k)), equip, age) : blade, sz);
+        Frame grip = gripped(k < GRIP_AT ? lifted(slid(katana, saya(0.0, 1.0), slideOut(katana, k)), equip, age) : blade, sz, along(katana));
         Frame right = k < GRIP_AT ? between(away(RIGHT_AWAY, grip), grip, ease("outcubic", k / GRIP_AT)) : grip;
-        // the left hand: from the end of the handle to the mouth; away once the point has left
-        Frame rest = restLeft();
+        // the left hand: from the handle to the mouth; away once the point has left
+        Frame rest = restLeft(katana);
         Frame mouth = lifted(mouth(saya), equip, age);
         Frame left;
         if (k < 4.0F) {
@@ -186,7 +185,7 @@ public final class DrawView {
         // 2.6.1: the empty saya sinks out of the view (until 2.6.0 it vanished at once four ticks after the point left)
         double sink = k < FREE ? 0.0 : SAYA_SINK * ease("insine", (k - FREE) / SINK_TICKS);
         boolean sayaShown = k < FREE + SINK_TICKS;
-        return new Pose(sayaShown ? steps(lifted(sunk(saya, sink), equip, age)) : null, steps(blade), rightArm(right, slim),
+        return new Pose(sayaShown ? steps(lifted(sunk(saya, sink), equip, age)) : null, steps(blade), swordArm(katana, right, slim),
             k < FREE + 4.0F ? leftArm(left, slim) : null, shine);
     }
 
@@ -209,10 +208,10 @@ public final class DrawView {
             blade = slid(katana, saya, sheatheOut(katana, k));
         }
         blade = lifted(blade, equip, age);
-        Frame grip = gripped(k < HOME_AT ? blade : lifted(slid(katana, saya(0.0, 1.0), sheatheOut(katana, k)), equip, age), sz);
+        Frame grip = gripped(k < HOME_AT ? blade : lifted(slid(katana, saya(0.0, 1.0), sheatheOut(katana, k)), equip, age), sz, along(katana));
         Frame right = k < HOME_AT ? grip : between(grip, away(RIGHT_AWAY, grip), ease("insine", Math.min(1.0F, (k - HOME_AT) / 3.0F)));
         Frame mouth = lifted(mouth(saya), equip, age);
-        Frame rest = lifted(restLeft(), equip, age);
+        Frame rest = lifted(restLeft(katana), equip, age);
         Frame left;
         if (k < FLICK_HOLD) {
             left = null;
@@ -227,7 +226,7 @@ public final class DrawView {
         double sink = k >= LAY_AT ? 0.0 : SAYA_SINK * (1.0 - ease("outsine", (k - (LAY_AT - SINK_TICKS)) / SINK_TICKS));
         boolean sayaShown = k >= LAY_AT - SINK_TICKS;
         return new Pose(sayaShown ? steps(lifted(sunk(saya, sink), equip, age)) : null, steps(blade),
-            k < SHEATHE_END ? rightArm(right, slim) : null, left == null ? null : leftArm(left, slim),
+            k < SHEATHE_END ? swordArm(katana, right, slim) : null, left == null ? null : leftArm(left, slim),
             k >= REST_AT && k < HOME_AT ? 1.0F : 0.45F);
     }
 
@@ -273,8 +272,8 @@ public final class DrawView {
         Frame blade = t < CHARGE_RAISE ? between(heldBlade(katana), chargeBlade(katana), u) : chargeBlade(katana);
         blade = lifted(trembled(blade, t - CHARGE_RAISE, sz), equip, age);
         // (up a shaft, the hand slides to where the charge holds it as it is drawn back)
-        double along = along(katana) + (KatanaGrip.GRIP - along(katana)) * u;
-        return new Pose(null, steps(blade), rightArm(gripped(blade, sz, along), slim), null, 1.0F);
+        double along = along(katana) + (over(katana) - along(katana)) * u;
+        return new Pose(null, steps(blade), swordArm(katana, gripped(blade, sz, along), slim), null, 1.0F);
     }
 
     /**
@@ -294,12 +293,12 @@ public final class DrawView {
                 chargeBlade(katana));
         }
         blade = lifted(trembled(blade, t - QUICK_UP, sz), equip, age);
-        Frame grip = gripped(t < QUICK_OVER ? lifted(slid(katana, saya(0.0, 1.0), out), equip, age) : blade, sz);
+        Frame grip = gripped(t < QUICK_OVER ? lifted(slid(katana, saya(0.0, 1.0), out), equip, age) : blade, sz, along(katana));
         Frame right = t < QUICK_GRIP ? between(away(RIGHT_AWAY, grip), grip, ease("outcubic", t / QUICK_GRIP)) : grip;
         Frame mouth = lifted(mouth(saya), equip, age);
         Frame left;
         if (t < QUICK_GRIP) {
-            left = between(lifted(restLeft(), equip, age), mouth, ease("inoutsine", t / QUICK_GRIP));
+            left = between(lifted(restLeft(katana), equip, age), mouth, ease("inoutsine", t / QUICK_GRIP));
         } else if (t < QUICK_CLEAR) {
             left = mouth;
         } else {
@@ -307,7 +306,7 @@ public final class DrawView {
         }
         double sink = t < QUICK_CLEAR ? 0.0 : SAYA_SINK * ease("insine", (t - QUICK_CLEAR) / SINK_TICKS);
         return new Pose(t < QUICK_CLEAR + SINK_TICKS ? steps(lifted(sunk(saya, sink), equip, age)) : null, steps(blade),
-            rightArm(right, slim), t < QUICK_CLEAR + 3.0F ? leftArm(left, slim) : null, 1.0F);
+            swordArm(katana, right, slim), t < QUICK_CLEAR + 3.0F ? leftArm(left, slim) : null, 1.0F);
     }
 
     /** Yoru's charge off its back ({@code t} ticks in, out of its ropes at {@code free}): down over the shoulder into the charge. */
@@ -318,8 +317,8 @@ public final class DrawView {
         }
         Frame blade = keyed(t, new float[] {free, free + BACK_SWING}, new Frame[] {offBack(katana), chargeBlade(katana)}, new String[] {"inoutsine"});
         blade = lifted(trembled(blade, t - free - BACK_SWING, sz), equip, age);
-        double along = along(katana) + (KatanaGrip.GRIP - along(katana)) * ease("inoutsine", (t - free) / BACK_SWING);
-        return new Pose(null, steps(blade), rightArm(gripped(blade, sz, along), slim), null, 1.0F);
+        double along = along(katana) + (over(katana) - along(katana)) * ease("inoutsine", (t - free) / BACK_SWING);
+        return new Pose(null, steps(blade), swordArm(katana, gripped(blade, sz, along), slim), null, 1.0F);
     }
 
     static Frame chargeBlade(Katana katana) {
@@ -365,7 +364,7 @@ public final class DrawView {
         }
         Frame blade = lifted(keyed(t, new float[] {free, free + BACK_SWING}, new Frame[] {offBack(katana), heldBlade(katana)},
             new String[] {"outback"}), equip, age);
-        return new Pose(null, steps(blade), rightArm(gripped(blade, sz, along(katana)), slim), null, 1.0F);
+        return new Pose(null, steps(blade), swordArm(katana, gripped(blade, sz, along(katana)), slim), null, 1.0F);
     }
 
     /** Yoru's sheathing: swung up and back over the right shoulder, out of the view by {@code home}; then the hands are empty. */
@@ -377,7 +376,7 @@ public final class DrawView {
         }
         Frame blade = lifted(keyed(t, new float[] {from, home}, new Frame[] {heldBlade(katana), offBack(katana)}, new String[] {"insine"}),
             equip, age);
-        return new Pose(null, steps(blade), rightArm(gripped(blade, sz, along(katana)), slim), null, 0.45F);
+        return new Pose(null, steps(blade), swordArm(katana, gripped(blade, sz, along(katana)), slim), null, 0.45F);
     }
 
     /**
@@ -497,9 +496,14 @@ public final class DrawView {
         return katana.category() == Katana.Category.NAGINATA;
     }
 
+    /** Where it holds {@code katana} in the charge, drawn back over the shoulder: a naginata by a sword's length of its shaft. */
+    static double over(Katana katana) {
+        return pole(katana) ? KatanaGrip.GRIP : along(katana);
+    }
+
     /** Where the right fist holds {@code katana} between cuts (model px along it from the guard). */
     static double along(Katana katana) {
-        return pole(katana) ? POLE_ALONG : KatanaGrip.GRIP;
+        return pole(katana) ? POLE_ALONG : katana.category() == Katana.Category.SABER ? KatanaGrip.SABER : KatanaGrip.GRIP;
     }
 
     static Frame spring(double sz) {
@@ -541,14 +545,9 @@ public final class DrawView {
     }
 
     /**
-     * The right arm's frame gripping the blade in {@code blade}: the fist's centre on the handle ({@code KatanaGrip.GRIP}), the hand closed on
-     * it ({@link #ROLL}), the arm coming from {@link #SHOULDER} as nearly as such a hand lets it.
+     * The right arm's frame gripping the blade in {@code blade}: the fist's centre on the handle, {@code along} model px up the blade's line
+     * ({@link #along}), the hand closed on it ({@link #ROLL}), the arm coming from {@link #SHOULDER} as nearly as such a hand lets it.
      */
-    static Frame gripped(Frame blade, double sz) {
-        return gripped(blade, sz, KatanaGrip.GRIP);
-    }
-
-    /** {@link #gripped(Frame, double)} with the fist {@code along} model px up the blade's line. */
     static Frame gripped(Frame blade, double sz, double along) {
         double[] fist = point(blade, 0, along * sz, 0);
         double[] want = HolsterView.norm(HolsterView.sub(fist, SHOULDER));
@@ -565,6 +564,69 @@ public final class DrawView {
         double[] y = HolsterView.add(HolsterView.scale(in, Math.sqrt(1.0 - out * out)), HolsterView.scale(n, out));
         double[] x = HolsterView.norm(HolsterView.sub(n, HolsterView.scale(y, out)));
         return new Frame(fist, quat(HolsterView.columns(x, y, HolsterView.cross(x, y))));
+    }
+
+    /** Half the view's height at one block (the hand's own 70 degrees) and half its width on a wide screen (21:9). */
+    static final double VIEW_UP = Math.tan(Math.toRadians(35.0));
+    static final double VIEW_ASIDE = VIEW_UP * 21.0 / 9.0;
+    /** The arm's end behind the fist's centre and half its breadth, blocks; how far past the view's edge the end is kept, at one block. */
+    static final double ARM_END = 10.5 / 16.0;
+    static final double ARM_HALF = 2.0 / 16.0;
+    static final double PAST_EDGE = 0.03;
+    /** The furthest its end is drawn back behind the fist, blocks (a cane sword whipped straight from its cane into the charge, for a tick). */
+    static final double REACH_MOST = 1.8;
+
+    /**
+     * The right arm holding {@code katana}, its fist's centre at the frame. At the far end of a long slide the hand is further off than the
+     * arm is long, and its open end would hang in the view: there the forearm is drawn out along its own line, the fist where it is, just
+     * until that end is out of sight.
+     */
+    static float[][] swordArm(Katana katana, Frame f, boolean slim) {
+        float[][] arm = rightArm(f, slim);
+        double out = katana == Katana.NAPOLEON ? 1.0 : drawnOut(f);
+        if (out <= 1.0) {
+            return arm;
+        }
+        return new float[][] {arm[0], arm[1], {STRETCH, 1.0F, (float) out, 1.0F}, arm[2], arm[3], arm[4]};
+    }
+
+    /** How many times its own length the arm must be, from the fist's centre back, for its open end to be out of the view (1 or more). */
+    static double drawnOut(Frame f) {
+        if (endSeen(f, ARM_END) <= -PAST_EDGE) {
+            return 1.0;
+        }
+        double from = ARM_END;
+        double to = REACH_MOST;
+        for (int i = 0; i < 14; i++) {
+            double middle = (from + to) / 2.0;
+            if (endSeen(f, middle) <= -PAST_EDGE) {
+                to = middle;
+            } else {
+                from = middle;
+            }
+        }
+        return to / ARM_END;
+    }
+
+    /**
+     * How far an arm's open end, {@code reach} blocks behind its fist, still lies inside the view (at one block; below 0: none of it is seen).
+     * It is out only when all of it is past one and the same edge: at a corner of the view its own corners may be out and its middle not.
+     */
+    static double endSeen(Frame f, double reach) {
+        double under = -9.0;
+        double over = -9.0;
+        double right = -9.0;
+        double left = -9.0;
+        for (int i = 0; i < 4; i++) {
+            double[] p = HolsterView.add(f.p(), rotate(f.q(), new double[] {(i & 1) == 0 ? -ARM_HALF : ARM_HALF, -reach, i < 2 ? -ARM_HALF : ARM_HALF}));
+            if (p[2] < -0.05) {
+                under = Math.max(under, VIEW_UP - p[1] / p[2]);
+                over = Math.max(over, VIEW_UP + p[1] / p[2]);
+                right = Math.max(right, VIEW_ASIDE + p[0] / p[2]);
+                left = Math.max(left, VIEW_ASIDE - p[0] / p[2]);
+            }
+        }
+        return Math.min(Math.min(under, over), Math.min(right, left));
     }
 
     /** The arm swung to point {@code way}, the back of its thumb toward {@code thumb}: the fist's frame. */
@@ -587,12 +649,12 @@ public final class DrawView {
         double[] at = point(saya, 0, MOUTH_DOWN * Katana.SIZE, 0); // 2.6.2: the saya drawn Katana.SIZE times its mesh
         double[] up = rotate(saya.q(), new double[] {-1, 0, 0});
         double[] fist = HolsterView.add(at, HolsterView.scale(up, MOUTH_OVER * Katana.SIZE / 16.0));
-        return new Frame(fist, restLeft().q());
+        return new Frame(fist, quat(HolsterView.armFrame()));
     }
 
-    /** The left arm resting on the end of the handle (the holster view's). */
-    static Frame restLeft() {
-        return new Frame(HolsterView.fist(), quat(HolsterView.armFrame()));
+    /** The left hand on the handle of {@code katana} (the holster view's). */
+    static Frame restLeft(Katana katana) {
+        return new Frame(HolsterView.fist(katana), quat(HolsterView.armFrame()));
     }
 
     /** {@code f} moved to {@code where} (its fist; the turn kept): off the view. */
@@ -823,6 +885,8 @@ public final class DrawView {
     static final class KatanaGrip {
         /** The middle of the handle, as in the third person (tools/sword_anims.py HILT): the guard stands clear of the hand. */
         static final double GRIP = -3.5;
+        /** The middle of a saber's shorter handle, inside its knuckle bow. */
+        static final double SABER = -2.9;
 
         private KatanaGrip() {
         }

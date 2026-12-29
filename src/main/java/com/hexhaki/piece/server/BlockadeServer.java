@@ -11,6 +11,7 @@
 package com.hexhaki.piece.server;
 
 import com.hexhaki.piece.Faction;
+import com.hexhaki.piece.Loaded;
 import com.hexhaki.piece.fleet.Decks;
 import com.hexhaki.piece.fleet.FleetShip;
 import com.hexhaki.piece.fleet.FleetSounds;
@@ -281,7 +282,7 @@ public final class BlockadeServer {
         if (guns.isEmpty()) {
             return false;
         }
-        int y = level.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(seen[0]), (int) Math.floor(seen[1]));
+        int y = Loaded.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(seen[0]), (int) Math.floor(seen[1]));
         ring.shelling = new Shelling(seen[0], y, seen[1], BlockadeRules.shells(heat), now);
         ring.shelling.held = held(level, ring.shelling);
         ring.guns = guns;
