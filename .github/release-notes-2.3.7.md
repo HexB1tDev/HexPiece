@@ -1,18 +1,21 @@
-# HexPiece 2.3.7
+# HexPiece 2.3.7 Experimental: Nothing Owed
 
-The Galaxy Fist is Iron Fist's now. Nothing here has been tested in game yet. The build's checks pass, and the logbook page was
-rendered and checked.
+A saber's free arm hangs at the side at last. Whatever a power takes from a body for a moment is given back, however the moment ends.
 
-## Galaxy Fist
-- **Iron Fist only, with Ryou up.** The original's Armament technique "Haki Projection" (the Galaxy Fist: a tap throws a short
-  burst; a full hold launches you up and brings the fist down as a galaxy that detonates where it lands, with lightning striking
-  round it) can now only be thrown by an Iron Fist fighter with Ryou up. Anyone else gets "Galaxy Fist: Iron Fist's alone, with Ryou
-  up"; Iron Fist without Ryou gets "Galaxy Fist: Ryou must be up".
-- **Ryou is what opens it.** Its old Armament mastery requirement (520) is gone: with Ryou up an Iron Fist fighter can use it.
-- **In the Captain's Log.** It's gone from the Armament list and sits on Iron Fist's Style page as "Galaxy Fist", open once Ryou can
-  be raised. Bind it to a quick slot from there and hold that key to charge it. The abilities panel calls it the Galaxy Fist too.
-- The charge, the leap, the blow and its lightning are the original's as they were (its lightning was already the 3D lightning in
-  your Ryou colour).
+## Sabers
+- **The left arm hangs easy at the side.** It stood raised behind the body at rest and was thrown out and back in every cut. Now it swings a little against the sword arm, as an arm does in a walk, in every cut, the quick draw, the flurry and the clash.
 
-## Unchanged
-The network protocol is the same as 2.3.6 (5).
+## Multiplayer
+- **Leaving the world while frozen no longer leaves a player weightless.** Whoever left while held in ice, or while carried through the gate of a will, came back without weight and stayed so. They now have it back before they are saved.
+- **A player already saved without weight has it back the next time they join.**
+- **Creatures and shots get back what is theirs too.** A creature frozen as its land unloads falls and walks again when it is loaded. Shots stopped in the air by the slow beam or the web fall again.
+- **A finisher never leaves a creature standing without a mind**, when its land unloads or the server stops in the middle of it.
+
+## Commands
+- `/hp kibble` is gone. An operator still has `/give @s hexhaki:love_kibble`.
+- Of all that `/hp` does, only `/hp board`, the way back to one's own ship, is open to every player. Every build now checks that the rest asks for an operator.
+
+## Smaller
+- Recordings that are only made into other sounds, and one picture that nothing drew, are no longer in the jar.
+
+HexPiece 2.3.7 is needed on the server and on every player's side.

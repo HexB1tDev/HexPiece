@@ -12,7 +12,7 @@ package com.hexhaki.piece.family;
 
 /**
  * The Love Kibble's rules (pure; FamilyTests). Never dropped, never in a loot table nor a creative tab: an operator gets it by command
- * ({@code /hp kibble}, or {@code /give @s hexhaki:love_kibble}) and only an operator can feed it (server/KibbleServer).
+ * ({@code /give @s hexhaki:love_kibble}) and only an operator can feed it (server/KibbleServer).
  */
 public final class KibbleRules {
     /** Its id (hexhaki:love_kibble) and name. */

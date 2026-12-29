@@ -380,7 +380,7 @@ public final class WillGates {
                 if (e.m_20182_().m_82554_(now) > 3.0) {
                     e.m_6021_(now.f_82479_, now.f_82480_, now.f_82481_);
                 }
-                e.m_20242_(true);
+                Borrowed.weight(e);
                 e.m_20334_(then.f_82479_ - e.m_20185_(), then.f_82480_ - e.m_20186_(), then.f_82481_ - e.m_20189_());
                 e.f_19789_ = 0.0F;
                 e.f_19864_ = true;
@@ -443,7 +443,7 @@ public final class WillGates {
                 if (!e.m_6084_()) {
                     continue;
                 }
-                e.m_20242_(false);
+                Borrowed.weightBack(e);
                 e.m_20334_(0.0, 0.0, 0.0);
                 e.f_19789_ = 0.0F;
                 e.f_19864_ = true;
@@ -457,7 +457,7 @@ public final class WillGates {
         void release() {
             for (Entity e : this.taken) {
                 if (e.m_6084_()) {
-                    e.m_20242_(false);
+                    Borrowed.weightBack(e);
                 }
             }
         }

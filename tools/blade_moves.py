@@ -12,7 +12,7 @@ and solver (the blade goes where the beats say, the right arm and the wrist are 
 Two schools, one timing (the hits land on the very ticks sword/SwordMove opens its windows):
 - the katana (iaido): the hips turn into each cut, the arm is thrown out straight through it, and the blade runs on past the foe into the
   next cut's coil, so a string is one line from the first cut to the last. The free hand counters, aims, or works the saya.
-- the saber (a fencer's): side on, the right shoulder to the foe, the free arm raised behind for balance; every cut opens with a turn of
+- the saber (a fencer's): side on, the right shoulder to the foe, the free arm hanging easy at the side; every cut opens with a turn of
   the wrist (a moulinet) and whips. Its right click is a flurry: broad cuts crossing one another, one every four ticks, for as long as it
   is held.
 
@@ -39,8 +39,7 @@ AIM = {"pitch": -62.0, "yaw": 6.0, "roll": -10.0, "bend": -24.0}      # out in f
 BACK = {"pitch": 46.0, "yaw": 0.0, "roll": -28.0, "bend": -10.0}      # thrown back as the cut goes out
 WIDE = {"pitch": -14.0, "yaw": 0.0, "roll": -62.0, "bend": -16.0}     # out to the side
 TUCK = dict(sa.L_TUCK)
-FENCE = {"pitch": 26.0, "yaw": 0.0, "roll": -74.0, "bend": -58.0}     # the fencer's: raised out behind
-FLUNG = {"pitch": 40.0, "yaw": 0.0, "roll": -58.0, "bend": -8.0}      # straightened back out of it as a lunge goes in
+HANG = {"pitch": 4.0, "yaw": 0.0, "roll": -7.0, "bend": -16.0}       # a saber's: hanging easy at the side, the elbow a little bent
 
 
 def beat(tick, easing, blade, left, yaw=0.0, bend=0.0, roll=0.0, **kw):
@@ -67,7 +66,7 @@ def arc(name, keys, edge, end, text, cuts, **kw):
     move = record(name, end, [home(0, "linear"), home(end)], text, cuts=cuts, ground=kw.get("floor", True))
     guard = (np.array(sa.PROFILE.home[0], float), unit(sa.PROFILE.home[1]), unit(sa.PROFILE.home[2]), br.HILT,
              {"yaw": 10.0 if saber() else -6.0, "bend": 2.0}, br.EASY)
-    move.arc = br.Arc(move.name, keys, edge, end, guard, cuts, text, **kw)
+    move.arc = br.Arc(move.name, easy(keys), edge, end, guard, cuts, text, **kw)
     return move.arc
 
 
@@ -76,9 +75,25 @@ def leftward():
     return 28.0, 0.0, -68.0, -8.0
 
 
-def winding(free):
-    """The free arm while a cut is wound up: a fencer's is raised behind, a swordsman's aims."""
-    return br.FENCE if saber() else free
+def hanging(arm):
+    """A saber's free arm, always: it hangs at the side and swings a little against the sword arm, as an arm does in a walk: forward while
+    the blade is wound up behind the right shoulder, back as it runs out to the left. Never raised, never thrown."""
+    return (float(np.interp(arm, (-60.0, 120.0), (18.0, -14.0))), 0.0, -8.0, float(np.interp(arm, (-60.0, 120.0), (-14.0, -26.0))))
+
+
+LET_GO = (-43.6, 25.1, -20.9, -12.8)     # the free arm as the hand leaves the saya's mouth
+LETTING = 4.0                           # ticks until it hangs again
+
+
+def easy(keys, drawn=False):
+    """A saber's keys with its free arm hanging; out of the saya, the hand comes away from the scabbard as the blade goes."""
+    if saber():
+        for k in keys:
+            k.free = hanging(k.arm)
+            if drawn:
+                u = min(1.0, k.t / LETTING)
+                k.free = tuple(a * (1 - u) + b * u for a, b in zip(LET_GO, hanging(120.0)))
+    return keys
 
 
 def strings():
@@ -87,7 +102,7 @@ def strings():
     # a fencer turns less and lets the wrist carry the blade further round behind
     r, t, w = (-34.0, 34.0, 14.0) if f else (-44.0, 42.0, 0.0)
     near = 5.0 if f else 0.0    # its chest stands squarer to the foe: the arm stops short of it
-    aim, back, wide = winding(br.AIM), br.BACK, br.WIDE
+    aim, back, wide = br.AIM, br.BACK, br.WIDE
     kesa = arc("sword_kesa", [
         K(0, 60, 80, 30, -6, free=aim), K(3, 126, 200 + w, 44, r, -4, free=aim), K(4, 116, 160, 44, r + 8, -3, free=aim),
         K(5, 40, 30, 42, 0, 2, free=wide), K(6, -36, -78, 40, t - 12, 5, free=back), K(7, -60, -118, 36, t, 5, free=back),
@@ -135,7 +150,7 @@ def running():
     """The two cuts on the move: the hips drive them, the legs run on."""
     f = saber()
     r, t, w = (-34.0, 34.0, 14.0) if f else (-46.0, 42.0, 0.0)
-    aim = winding(br.AIM)
+    aim = br.AIM
     step = arc("sword_advancing_cut", [
         K(0, 70, 90, 16, -10, free=aim), K(3, 130, 204 + w, 20, r, 2, free=aim), K(4, 120, 160, 20, r + 8, 3, free=aim),
         K(5, 42, 30, 18, -2, 5, free=br.WIDE), K(6, -36, -80, 14, t - 12, 6, free=br.BACK), K(7, -62, -122, 10, t, 6, free=br.BACK),
@@ -153,7 +168,7 @@ def aerial():
     """The three cuts in the air."""
     f = saber()
     r, t, w = (-32.0, 32.0, 10.0) if f else (-40.0, 38.0, 0.0)
-    aim = winding(br.AIM)
+    aim = br.AIM
     cross = arc("sword_aerial_cross", [
         K(0, 80, 110, 40, -14, 0, free=aim), K(2, 122, 186 + w, 46, r, -4, free=aim), K(3, 50, 52, 44, -6, 1, free=br.WIDE),
         K(4, -37, -86, 42, t - 6, 5, free=br.BACK), K(5, -36, -112, 20, t, 3, free=br.BACK), K(7, -38, -142, -44, t + 2, -4, free=leftward(), rise=6.0),
@@ -185,7 +200,7 @@ def drawn(name, start, beats, keys, edge, end, text, cuts, draw, floor=True):
     move = record(name, end, beats + [home(end)], text, draw=draw, cuts=cuts, ground=floor)
     guard = (np.array(sa.PROFILE.home[0], float), unit(sa.PROFILE.home[1]), unit(sa.PROFILE.home[2]), br.HILT,
              {"yaw": 10.0 if saber() else -6.0, "bend": 2.0}, br.EASY)
-    move.arc = br.Arc(move.name, keys, edge, end - start, guard, cuts, text, first=(0.0, 0.9), floor=floor)
+    move.arc = br.Arc(move.name, easy(keys, True), edge, end - start, guard, cuts, text, first=(0.0, 0.9), floor=floor)
     move.arc.start = start
     return move
 
@@ -259,7 +274,6 @@ def iai():
 # --- the saber's right click: the flurry ---------------------------------------------------------------------------------------------
 FLURRY_IN = 4          # ticks before the first cut, where the loop returns to (sword/SwordRules.FLURRY_IN)
 FLURRY_STEP = 4        # ticks a cut (sword/SwordRules.FLURRY_STEP)
-HIP = (30.0, 0.0, -40.0, -88.0)     # the free hand set on the hip, the elbow out behind it
 
 
 def flurry():
@@ -272,31 +286,32 @@ def flurry():
     def eight(at):
         """The four cuts from tick {at} on: (the wound-up moment, the middle, the end), the next wound up a tick after."""
         return [
-            K(at, 112, 168, 40, r, -3, free=HIP), K(at + 1.5, 34, 26, 38, 2, 3, free=HIP), K(at + 3, -54, -104, 34, t, 6, free=HIP),
-            K(at + 4, -54, -136, -34, t + 2, -1, free=HIP, rise=2.0), K(at + 5.5, 14, 6, -38, 0, 3, free=HIP, rise=-26.0),
-            K(at + 7, 98, 128, -34, r, 6, free=HIP),
-            K(at + 8, 114, 168, 6, r - 2, 1, free=HIP), K(at + 9.5, 34, 24, 4, 2, 3, free=HIP), K(at + 11, -56, -110, 6, t, 5, free=HIP),
-            K(at + 12, -58, -136, 44, t + 2, 6, free=HIP), K(at + 13.5, 14, 6, 44, 2, 1, free=HIP), K(at + 15, 98, 130, 42, r, -4, free=HIP)]
+            K(at, 112, 168, 40, r, -3), K(at + 1.5, 34, 26, 38, 2, 3), K(at + 3, -54, -104, 34, t, 6),
+            K(at + 4, -54, -136, -34, t + 2, -1, rise=2.0), K(at + 5.5, 14, 6, -38, 0, 3, rise=-26.0),
+            K(at + 7, 98, 128, -34, r, 6),
+            K(at + 8, 114, 168, 6, r - 2, 1), K(at + 9.5, 34, 24, 4, 2, 3), K(at + 11, -56, -110, 6, t, 5),
+            K(at + 12, -58, -136, 44, t + 2, 6), K(at + 13.5, 14, 6, 44, 2, 1), K(at + 15, 98, 130, 42, r, -4)]
 
     end = FLURRY_IN + 4 * FLURRY_STEP
     into, over = eight(FLURRY_IN), eight(end)
     edges = [(0, br.LEFT), (FLURRY_IN + 3, br.LEFT), (FLURRY_IN + 4, br.RIGHT), (FLURRY_IN + 7, br.RIGHT), (FLURRY_IN + 8, br.LEFT),
              (FLURRY_IN + 11, br.LEFT), (FLURRY_IN + 12, br.RIGHT), (FLURRY_IN + 15, br.RIGHT), (end, br.LEFT)]
-    loop = arc("sword_flurry", [K(0, 66, 90, 34, -8, 0, free=HIP), K(3, 116, 172, 42, r - 2, -3, free=HIP)] + into + over[:1], edges, end,
+    loop = arc("sword_flurry", [K(0, 66, 90, 34, -8, 0), K(3, 116, 172, 42, r - 2, -3)] + into + over[:1], edges, end,
                "The saber's flurry (its right click held): broad cuts crossing one another, one every four ticks.", ((FLURRY_IN + 1, end),),
                first=(0.0, 3.0), last=(end + 1.0, end + 2.0))
     sa.MOVES[loop.name].loop = FLURRY_IN
     arc("sword_flurry_end", [
-        K(0, 112, 168, 40, r, -3, free=HIP), K(2, 126, 206, 18, -36, 0, free=HIP), K(3, 46, 40, 12, -4, 3, free=br.WIDE),
+        K(0, 112, 168, 40, r, -3), K(2, 126, 206, 18, -36, 0), K(3, 46, 40, 12, -4, 3, free=br.WIDE),
         K(4, -34, -80, 6, 24, 5, free=br.BACK), K(5, -55, -118, 2, 34, 5, free=br.BACK), K(8, -58, -124, 2, 35, 5, free=br.BACK)],
         br.LEFT, 13, "The flurry's last cut, thrown out wide all the way across.", ((3, 4),), begin=loop.held(FLURRY_IN), first=(0.0, 0.5))
 
 
 # --- the rest: the clash, the draw, the sheathing, the guard and the idle --------------------------------------------------------------
 def clash():
+    free = dict(HANG) if saber() else dict(WIDE)
     record("sword_clash", 12, [
-        beat(0, "linear", held(H(3.2, 3.6, 6.6), D(0.18, 0.78, 0.6), D(0.0, -0.6, 0.78)), dict(WIDE), 4.0, -2.0),
-        beat(2, "outexpo", held(H(5.6, 0.2, 4.6), D(0.22, 0.95, -0.2), D(0.0, 0.2, 0.98)), dict(WIDE), -16.0, -9.0, 3.0),
+        beat(0, "linear", held(H(3.2, 3.6, 6.6), D(0.18, 0.78, 0.6), D(0.0, -0.6, 0.78)), free, 4.0, -2.0),
+        beat(2, "outexpo", held(H(5.6, 0.2, 4.6), D(0.22, 0.95, -0.2), D(0.0, 0.2, 0.98)), free, -16.0, -9.0, 3.0),
         beat(5, "inoutsine", held(H(4.6, 4.0, 5.6), D(0.1, 0.72, 0.69), D(0.0, -0.69, 0.72)), dict(REST), -8.0, -2.0, 1.0),
         home(12),
     ], "The cut met by another blow and stopped dead: the blade knocked up over the shoulder, the guard found again.")
@@ -347,9 +362,9 @@ def carrying():
     walk = [beat(0, "linear", held(*at), dict(REST)), beat(20, "inoutsine", held(*sa.shifted(at, (0.1, -0.4, 0.3))), dict(REST)),
             beat(40, "inoutsine", held(*at), dict(REST))]
     sa.write(Move("sword_guard", 40, walk, "The blade between cuts on the move: the right arm alone.", parts=sa.RIGHT, loop=0))
-    # standing still the body breathes and the blade with it, the hand quiet on the handle: a fencer's other arm raised behind, a swordsman's
-    # left hand laid on the saya's mouth
-    free, yaw = (dict(FENCE), 16.0) if saber() else ("saya", -6.0)
+    # standing still the body breathes and the blade with it, the hand quiet on the handle: a saber's other arm hangs easy, a swordsman's
+    # left hand is laid on the saya's mouth
+    free, yaw = (dict(HANG), 16.0) if saber() else ("saya", -6.0)
     beats = [beat(0, "linear", held(*at), free, yaw, 1.6), beat(26, "inoutsine", held(*sa.shifted(at, (0.0, -0.35, 0.15))), free, yaw - 1.0, 3.0),
              beat(52, "inoutsine", held(*at), free, yaw, 1.6)]
     length = 52

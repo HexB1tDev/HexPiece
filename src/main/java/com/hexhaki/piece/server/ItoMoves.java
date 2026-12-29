@@ -967,7 +967,7 @@ public final class ItoMoves {
             if (depth > -0.4 && depth < 1.2 && flatPart.m_82553_() < WEB_RADIUS) {
                 // caught: held fast in the strings (given back its fall when the web goes)
                 shot.m_20256_(Vec3.f_82478_);
-                shot.m_20242_(true);
+                Borrowed.weight(shot);
                 s.caught.add(shot);
                 fx(player, HIT, ++seeds, shot.m_20182_(), n.m_82490_(-1.0), HIT_WEB, 0, 0.6, 0);
                 sounds(player, shot.m_20182_(), ItoSounds.CAUGHT, 0.9F, 1.0F, 1, 4);
@@ -987,7 +987,7 @@ public final class ItoMoves {
         s.webUntil = -1;
         for (Projectile shot : s.caught) {
             if (shot.m_6084_()) {
-                shot.m_20242_(false);
+                Borrowed.weightBack(shot);
             }
         }
         s.caught.clear();
@@ -1006,7 +1006,7 @@ public final class ItoMoves {
         s.busyUntil = now + 8;
         for (Projectile shot : s.caught) {
             if (shot.m_6084_()) {
-                shot.m_20242_(false);
+                Borrowed.weightBack(shot);
                 shot.m_5602_(player);
                 shot.m_20256_(look.m_82490_(2.2));
                 shot.f_19864_ = true;
@@ -1913,7 +1913,7 @@ public final class ItoMoves {
             }
             for (Projectile shot : s.caught) {
                 if (shot.m_6084_()) {
-                    shot.m_20242_(false);
+                    Borrowed.weightBack(shot);
                 }
             }
             s.caught.clear();

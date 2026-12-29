@@ -60,7 +60,7 @@ public final class Finishers {
     /** The most bodies held at once (a slash through a crowd still finishes each). */
     static final int MOST = 64;
 
-    record Dying(LivingEntity victim, ServerLevel level, Vec3 dir, DamageSource source, long from, boolean hadNoAi) {
+    record Dying(LivingEntity victim, ServerLevel level, Vec3 dir, DamageSource source, long from) {
     }
 
     private Finishers() {
@@ -88,14 +88,12 @@ public final class Finishers {
         if (!eligible(victim) || DYING.size() >= MOST || !(victim.m_9236_() instanceof ServerLevel level)) {
             return false;
         }
-        boolean hadNoAi = false;
         if (victim instanceof Mob mob) {
-            hadNoAi = mob.m_21525_();
-            mob.m_21557_(true);
+            Borrowed.mind(mob);
         }
         Vec3 flat = new Vec3(dir.f_82479_, 0.0, dir.f_82481_);
         flat = flat.m_82556_() < 1.0E-6 ? StyleCombat.facing(killer) : flat.m_82541_();
-        DYING.put(victim.m_19879_(), new Dying(victim, level, flat, source, level.m_46467_(), hadNoAi));
+        DYING.put(victim.m_19879_(), new Dying(victim, level, flat, source, level.m_46467_()));
         hold(victim);
         PieceNetwork.around(victim, new S2CFinisher(victim.m_19879_(), S2CFinisher.FINISH, Finisher.STUN, victim.f_20883_, (float)flat.f_82479_,
             (float)flat.f_82481_));
@@ -167,7 +165,7 @@ public final class Finishers {
 
     static void release(Dying d) {
         if (d.victim().m_6084_() && d.victim() instanceof Mob mob) {
-            mob.m_21557_(d.hadNoAi());
+            Borrowed.mindBack(mob);
         }
     }
 
@@ -225,6 +223,9 @@ public final class Finishers {
 
     @SubscribeEvent
     public static void stopping(ServerStoppingEvent event) {
+        for (Dying d : DYING.values()) {
+            release(d); // before the world is saved
+        }
         DYING.clear();
         killing = false;
     }

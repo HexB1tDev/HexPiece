@@ -1484,6 +1484,30 @@ def lift_clear(beat, prof, floor=None):
     return True
 
 
+# a saber's free arm: how far from hanging it may ever stand, and how far it may go in a tick (degrees)
+FREE_HIGH, FREE_FAST = 45.0, 20.0
+
+
+def free_arm(move, clip):
+    """A saber's free arm hangs at the side and swings with the body: never raised, never thrown from one place to another."""
+    if move.profile.name != "saber":
+        return []
+    problems, before = [], None
+    for half in range(2 * int(clip.end) + 1):
+        arm = clip.pose(half / 2)["leftArm"]
+        x, y, z = (math.radians(arm.get(c, 0.0)) for c in ("pitch", "yaw", "roll"))
+        way = (rig.raxis(z, (0, 0, 1)) @ rig.raxis(y, (0, 1, 0)) @ rig.raxis(x, (1, 0, 0)))[:3, :3] @ np.array((0.0, 1.0, 0.0))
+        high = float(np.degrees(np.arccos(np.clip(way[1], -1.0, 1.0))))
+        if high > FREE_HIGH:
+            problems.append((half / 2, "free arm raised", round(high, 1)))
+        if before is not None:
+            fast = 2 * float(np.degrees(np.arccos(np.clip(way @ before, -1.0, 1.0))))
+            if fast > FREE_FAST:
+                problems.append((half / 2, "free arm thrown", round(fast, 1)))
+        before = way
+    return problems
+
+
 def clearance(move):
     """Every half tick of the written animation: no fist and no part of the blade inside the head, no blade through the torso, and
     (2.3.2) on the ground no point in the floor."""
@@ -1493,7 +1517,7 @@ def clearance(move):
     prof = move.profile
     # each move against its own blade's mesh (a check run in another process starts with the katana's)
     rig.set_sword(prof.key)
-    problems = []
+    problems = free_arm(move, a)
     # Yoru held where it hangs on the back (taken from its ropes, or put back): it hangs to the floor there by design (sword/BackCarry)
     on_back = [beat.tick for beat in move.beats if getattr(beat, "back_lift", None) is not None]
     # the katana's and the saber's: the blade carries on the arm's own line and is laid by the wrist, which a player's arm does not show,

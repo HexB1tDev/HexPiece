@@ -17,6 +17,7 @@ import com.hexhaki.piece.progress.ProgressConfig;
 import com.hexhaki.piece.progress.ProgressRules;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -123,14 +124,36 @@ public final class OpModeTests {
             }
         }
         Check.that(named >= 10 && named <= 14, "a short list (" + named + ")");
-        for (String gone : new String[] {"alignment", "respec", "honor", "warlord", "slumber", "good"}) {
+        for (String gone : new String[] {"alignment", "respec", "honor", "warlord", "slumber", "good", "kibble"}) {
             Check.that(!code.contains("Commands.m_82127_(\"" + gone + "\")"), "/hp " + gone + " gone");
         }
+        gated(body(code, "static void hp("));
         String sheet = read("StatsSheet");
         for (String line : new String[] {"Level ", "Masteries", "Haki", "Energy", "Fruit", "Blade", "Bounty", "Legend", "Hexes", "Home"}) {
             Check.that(sheet.contains("\"" + line), "/hp stats: " + line.trim());
         }
         Check.that(!sheet.contains("\"Honor"), "/hp stats: no player has a Marine's honor");
+    }
+
+    /** Of all that hangs on /hp, only the way back to one's own ship is every player's; the rest asks for an operator where it hangs on. */
+    private static void gated(String hp) {
+        Matcher child = Pattern.compile("\\bhp\\.then\\((?:anyone\\()?(?:Commands\\.m_82127_\\(\"(\\w+)\"\\)|kept\\.getOrDefault\\(\"\\w+\", Commands\\.m_82127_\\(\"(\\w+)\"\\)|(\\w+)[),])(\\.requires\\(OPERATOR\\))?").matcher(hp);
+        int seen = 0;
+        List<String> open = new java.util.ArrayList<>();
+        while (child.find()) {
+            seen++;
+            String name = child.group(1) != null ? child.group(1) : child.group(2) != null ? child.group(2) : child.group(3);
+            boolean asks = child.group(4) != null;
+            if (child.group(3) != null) {
+                int made = hp.indexOf(" " + name + " = ");
+                asks = made > 0 && hp.substring(made, hp.indexOf(";", made)).contains(".requires(OPERATOR)");
+            }
+            if (!asks) {
+                open.add(name);
+            }
+        }
+        Check.that(seen == hp.split("\\bhp\\.then\\(", -1).length - 1 && seen > 15, "every line of /hp read: " + seen);
+        Check.that(open.equals(List.of("board")), "only the way back to one's ship is every player's: " + open);
     }
 
     private static void before(String code, String method, String first, String then) {

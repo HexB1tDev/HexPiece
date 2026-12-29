@@ -38,7 +38,100 @@ public final class GuardTests {
         commands();
         silences();
         messages();
+        borrowed();
         Check.done("GuardTests");
+    }
+
+    /** A creature reduced to what can be borrowed from it. */
+    private static class Body extends net.minecraft.world.entity.Mob {
+        final java.util.Set<String> marks = new java.util.HashSet<>();
+        boolean weightless;
+        boolean mindless;
+
+        @Override
+        public boolean m_20068_() {
+            return this.weightless;
+        }
+
+        @Override
+        public void m_20242_(boolean weightless) {
+            this.weightless = weightless;
+        }
+
+        @Override
+        public boolean m_21525_() {
+            return this.mindless;
+        }
+
+        @Override
+        public void m_21557_(boolean mindless) {
+            this.mindless = mindless;
+        }
+
+        @Override
+        public net.minecraft.nbt.CompoundTag getPersistentData() {
+            return new net.minecraft.nbt.CompoundTag() {
+                @Override
+                public void m_128379_(String key, boolean value) {
+                    Body.this.marks.add(key);
+                }
+
+                @Override
+                public boolean m_128471_(String key) {
+                    return Body.this.marks.contains(key);
+                }
+
+                @Override
+                public void m_128473_(String key) {
+                    Body.this.marks.remove(key);
+                }
+            };
+        }
+    }
+
+    /**
+     * What a move takes from a body (its weight, its mind) is saved with the body, so it is marked while it is owed and given back however the
+     * move ends; a body that never had it is left as it was; and no move takes either in any other way.
+     */
+    private static void borrowed() throws Exception {
+        Body boss = new Body() {
+            @Override
+            public void m_20242_(boolean weightless) {
+            }
+        };
+        com.hexhaki.piece.server.Borrowed.weight(boss);
+        Check.that(boss.marks.isEmpty(), "a boss refuses, and is owed nothing");
+        for (boolean own : new boolean[] {false, true}) {
+            Body body = new Body();
+            body.weightless = body.mindless = own;
+            com.hexhaki.piece.server.Borrowed.weight(body);
+            com.hexhaki.piece.server.Borrowed.weight(body);
+            com.hexhaki.piece.server.Borrowed.mind(body);
+            Check.that(body.weightless && body.mindless && body.marks.size() == (own ? 0 : 2), "held, and marked for as long as it is owed: " + body.marks);
+            com.hexhaki.piece.server.Borrowed.weightBack(body);
+            com.hexhaki.piece.server.Borrowed.mindBack(body);
+            Check.that(body.weightless == own && body.mindless == own && body.marks.isEmpty(), "given back what was its own: " + own);
+        }
+        List<String> others = new ArrayList<>();
+        try (Stream<Path> files = Files.walk(Path.of("src/main/java/com/hexhaki/piece"))) {
+            for (Path file : files.filter(f -> f.toString().endsWith(".java")).toList()) {
+                String name = file.getFileName().toString();
+                // the landing party's own marks and its own way of clearing them (server/LandingServer.MARK); a body may set itself as it likes, and
+                // a warlord, who is never saved, is carried through his leap by his own moves;
+                // what a client does to its own copy of a body is never saved
+                if (name.equals("Borrowed.java") || name.equals("LandingServer.java")
+                    || name.equals("WarlordMoves.java") || file.toString().contains("/client/")) {
+                    continue;
+                }
+                java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?<!this)(?<!super)\\.(m_20242_|m_21557_)\\(").matcher(Files.readString(file));
+                while (m.find()) {
+                    others.add(name + " " + m.group(1));
+                }
+            }
+        }
+        Check.that(others.isEmpty(), "taken without a mark: " + others);
+        String text = Files.readString(Path.of("src/main/java/com/hexhaki/piece/server/Borrowed.java"));
+        Check.that(text.contains("PlayerLoggedOutEvent") && text.contains("EntityJoinLevelEvent"), "given back as a player leaves and as a body comes in");
     }
 
     /**

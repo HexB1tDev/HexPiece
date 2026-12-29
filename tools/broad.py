@@ -24,12 +24,11 @@ from monotone import Monotone  # noqa: E402
 import sword_anims as sa  # noqa: E402
 import sword_rig as rig  # noqa: E402
 
-# the free arm: hanging easy, thrown out wide for balance, held out in front to aim along, raised behind as a fencer's
+# the free arm: hanging easy, thrown out wide for balance, held out in front to aim along
 EASY = (6.0, 0.0, -8.0, -10.0)
 WIDE = (-6.0, 0.0, -78.0, -8.0)
 BACK = (38.0, 0.0, -56.0, -8.0)
 AIM = (-66.0, 6.0, -14.0, -16.0)
-FENCE = (26.0, 0.0, -78.0, -40.0)
 
 
 # the edge's way: the blade goes to the right (or up), to the left (or down)

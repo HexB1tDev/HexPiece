@@ -804,7 +804,9 @@ public final class BossTests {
         Check.that(BossGuard.refusedBy(stack(boss, "m_20256_", "com.hexhaki.piece.fleet.FleetShot", "hit")), "a cannonball never throws it");
         Check.that(!BossGuard.refusedBy(stack(boss, "m_20256_", "com.hexhaki.piece.npc.RedDragon", "m_6469_",
             "com.hexhaki.piece.server.PikaMoves", "beam")), "its own hurt, reacting to a blow, moves it");
-        Check.that(BossGuard.refusedBy(stack(boss, "m_21557_", "com.hexhaki.piece.server.Finishers", "start")), "a finisher never stills its AI");
+        Check.that(BossGuard.refusedBy(stack(boss, "m_21557_", "com.hexhaki.piece.server.Finishers", "start"))
+            && BossGuard.refusedBy(stack(boss, "m_21557_", "com.hexhaki.piece.server.Borrowed", "mind", "com.hexhaki.piece.server.Finishers", "start")),
+            "a finisher never stills its AI");
         Check.that(BossGuard.own("com.hexhaki.piece.boss.BossMotion") && !BossGuard.own("com.hexhaki.piece.boss.sub.Other")
             && !BossGuard.own("com.hexhaki.piece.npc.KrakenBubble") && BossGuard.own("com.hexhaki.piece.npc.Kraken$Arm")
             && !BossGuard.own("com.hexhaki.piece.npc.SeaFighter"), "the bosses' own code, exactly");
@@ -991,6 +993,7 @@ public final class BossTests {
         Map.entry("server/BountyPosters.java", "its posters"),
         Map.entry("server/CivilianSpawner.java", "spawns villagers"),
         Map.entry("server/Towns.java", "a townsperson who strayed, home again"),
+        Map.entry("server/Borrowed.java", "whatever borrows from a body asks first: every file that calls it is held to that here"),
         Map.entry("server/FamilyServer.java", "a child born"),
         Map.entry("server/ShipFamily.java", "those who live aboard the player's ship"),
         Map.entry("server/SeaShipsServer.java", "spawns a ship's crew"),
@@ -1016,6 +1019,7 @@ public final class BossTests {
             Pattern.compile("(\\w+)\\.m_6710_\\(null\\)"), // its aim dropped
             Pattern.compile("(\\w+)\\.m_21557_\\(true\\)"), // its AI stilled
             Pattern.compile("(\\w+)\\.m_20242_\\(true\\)"), // its gravity taken
+            Pattern.compile("Borrowed\\.(?:weight|mind)\\(()"), // either, until it is given back
             Pattern.compile("(\\w+)\\.(?:m_6021_|m_6034_|m_7678_|m_146884_)\\("), // placed
             Pattern.compile("(\\w+)\\.m_7998_\\("), // made to ride
             Pattern.compile("new (?:com\\.hexhaki\\.piece\\.network\\.)?S2C(?:Lock|Hold)\\(()"), // a player's keys held

@@ -154,7 +154,7 @@ public final class HieFreeze {
             }
         }
         Vec3 at = old != null ? old.at : body.m_20182_();
-        body.m_20242_(true);
+        Borrowed.weight(body);
         body.m_20256_(Vec3.f_82478_);
         boolean inBall = ball || old != null && old.ball;
         HELD.put(body.m_19879_(), new Hold(level, owner, body, at, now + ticks, inBall));
@@ -202,7 +202,7 @@ public final class HieFreeze {
     /** The ice round a held body goes ({@code shatter}: it shatters, with its last bite and its sound; else it only fades away). */
     static void thaw(Hold hold, boolean shatter) {
         LivingEntity body = hold.body;
-        body.m_20242_(false);
+        Borrowed.weightBack(body);
         THAWED.put(body.m_19879_(), hold.level.m_46467_());
         if (THAWED.size() > 256) {
             long now = hold.level.m_46467_();
@@ -228,7 +228,7 @@ public final class HieFreeze {
     /** Every frozen body let go at once (the server stopping). */
     static void clear() {
         for (Hold h : new ArrayList<>(HELD.values())) {
-            h.body.m_20242_(false);
+            Borrowed.weightBack(h.body);
         }
         HELD.clear();
         FROST.clear();

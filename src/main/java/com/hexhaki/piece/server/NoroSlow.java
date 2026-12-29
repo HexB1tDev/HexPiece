@@ -133,7 +133,7 @@ public final class NoroSlow {
             s = new Slow(body, user, level);
             if (body instanceof Projectile shot) {
                 s.velocity = shot.m_20184_();
-                shot.m_20242_(true);
+                Borrowed.weight(shot);
             }
             SLOWED.put(body.m_19879_(), s);
             NoroMoves.sounds(user, body.m_20182_(), NoroSounds.SLOW, 0.9F, 1.0F, 2, 4);
@@ -166,7 +166,7 @@ public final class NoroSlow {
         SLOWED.remove(s.body.m_19879_());
         Entity body = s.body;
         if (body instanceof Projectile shot && body.m_6084_()) {
-            shot.m_20242_(false);
+            Borrowed.weightBack(shot);
             if (s.velocity != null) {
                 shot.m_20256_(s.velocity);
             }
@@ -268,7 +268,7 @@ public final class NoroSlow {
     static void clear() {
         for (Slow s : SLOWED.values()) {
             if (s.body instanceof Projectile shot && s.velocity != null) {
-                shot.m_20242_(false);
+                Borrowed.weightBack(shot);
                 shot.m_20256_(s.velocity);
             }
         }

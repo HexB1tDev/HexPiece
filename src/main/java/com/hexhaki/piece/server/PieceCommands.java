@@ -36,7 +36,7 @@ import net.minecraftforge.fml.common.Mod;
  * {@code awaken} and {@code rest} (the Nika fruit's); {@code will} (the questions, one given, none);</li>
  * <li>{@code bounty <millions>|max} {@code heat <0-100>}, {@code warship}, {@code shell}, {@code hexes <amount>}, {@code reset} (the start
  * menu);</li>
- * <li>the world: {@code boss <name>}, {@code event [name|stop]}, {@code island claim|free}, {@code kibble}, {@code ship forget}.</li>
+ * <li>the world: {@code boss <name>}, {@code event [name|stop]}, {@code island claim|free}, {@code ship forget}.</li>
  * </ul>
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
@@ -280,9 +280,6 @@ public final class PieceCommands {
             }));
         }
         hp.then(find);
-        hp.then(Commands.m_82127_("kibble").requires(OPERATOR).executes(context -> kibble(context, 1))
-            .then(anyone(Commands.m_82129_("count", IntegerArgumentType.integer(1, com.hexhaki.piece.family.KibbleRules.STACK)),
-                context -> kibble(context, IntegerArgumentType.getInteger(context, "count")))));
         hp.then(Commands.m_82127_("ship").requires(OPERATOR).then(Commands.m_82127_("forget")
             .then(Commands.m_82129_("player", net.minecraft.commands.arguments.EntityArgument.m_91466_())
                 .executes(context -> ShipBoard.forget(net.minecraft.commands.arguments.EntityArgument.m_91474_(context, "player"),
@@ -310,7 +307,7 @@ public final class PieceCommands {
         {"/hp event", "a world event now \u00a77(or one by its name, stop, rage)"},
         {"/hp find", "what the old world left near you, and the town \u00a77(or find skull, find town, find small, find treasure: taken to the nearest one)"},
         {"/hp island claim", "this island is yours \u00a77(or free)"},
-        {"/hp reset", "the start menu again \u00a77(also: kibble, ship forget)"},
+        {"/hp reset", "the start menu again \u00a77(also: ship forget)"},
     };
 
     static int help(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
@@ -620,16 +617,6 @@ public final class PieceCommands {
         String no = BlockadeServer.order(player);
         say(context, player, no.isEmpty() ? "The guns are being laid." : no);
         return no.isEmpty() ? 1 : 0;
-    }
-
-    /** 4.2.6: {@code /hp kibble [count]}: Love Kibbles into the player's inventory. */
-    static int kibble(CommandContext<CommandSourceStack> context, int count) throws CommandSyntaxException {
-        ServerPlayer player = who(context);
-        net.minecraft.world.item.ItemStack stack = new net.minecraft.world.item.ItemStack(com.hexhaki.piece.PieceItems.LOVE_KIBBLE.get(), count);
-        boolean given = player.m_150109_().m_36054_(stack);
-        say(context, player, given ? count + " " + com.hexhaki.piece.family.KibbleRules.NAME + (count == 1 ? "" : "s")
-            + ". Right-click one of the sea's people with it." : "No room in the inventory.");
-        return given ? 1 : 0;
     }
 
     /** /hp event [name]: one started at once round the operator (its countdown skipped). */

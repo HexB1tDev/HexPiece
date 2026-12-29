@@ -234,7 +234,7 @@ public final class ItoTests {
         Check.that(press.contains("fling(player, s);") && press.contains("webThrow(player, s);") && press.contains("knightBurst(player, s.knight);")
             && press.contains("cageClose(player, s);"), "the second presses");
         String thrown = method(moves, "static void webThrow(");
-        Check.that(thrown.contains("m_20242_(false)") && thrown.contains("m_5602_(player)"), "the shots it caught fall again and are its thrower's");
+        Check.that(thrown.contains("Borrowed.weightBack(shot)") && thrown.contains("m_5602_(player)"), "the shots it caught fall again and are its thrower's");
         Check.that(method(moves, "static void bind(").contains("BossGuard.immovable(body)"), "a boss is never held in the web");
         Check.that(method(moves, "public static void knightTick(").contains("Silk.WEAVING"), "a knight stands still while it is woven");
         Check.that(read("client/ito/KnightRenderer.java").contains("Silk.WOVEN"), "and is seen once the threads have closed");

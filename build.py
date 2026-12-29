@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "2.3.6"
+VERSION = "2.3.7"
 # What a release of this version is called after its number (its GitHub releases' titles; "" for none): "HexPiece 1.0.0 Experimental".
 STAGE = "Experimental"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
@@ -2007,9 +2007,8 @@ def assemble():
             raise RuntimeError(f"The owner's logo is for {name}, which the jar does not have")
         entries[name] = data
     place_sounds(entries)
-    with zipfile.ZipFile(INPUT) as original:
-        for name in unheard(entries[SOUNDS], original.namelist()):
-            del entries[name]
+    for name in unheard(entries[SOUNDS], list(entries)):
+        del entries[name]
     for clip in UNPLAYED:
         del entries[f"{ANIMATIONS}{clip}.json"]
     pack_models(entries)
@@ -2074,9 +2073,9 @@ def place_sounds(entries):
 
 
 def unheard(sounds_json, names):
-    """6.8.3: the original mod's sound files that no event of the merged sounds.json plays any more (HexPiece's own sounds took over
-    their events, or silenced them): the game reaches a sound file only through an event, so these are left out of the jar. A name
-    without a namespace counts as heard in every namespace."""
+    """The sound files that no event of the merged sounds.json plays: the original mod's whose events HexPiece's own sounds took over or
+    silenced, and the recordings that are only made into other sounds (tools/fruit_sounds.py). The game reaches a sound file only through an
+    event, so these are left out of the jar. A name without a namespace counts as heard in every namespace."""
     heard = set()
     for body in json.loads(sounds_json).values():
         for sound in body.get("sounds", []):
@@ -2232,6 +2231,8 @@ def check_archive_scope():
         new = set(after.namelist())
         missing = old - new
         quiet = set(unheard(after.read(SOUNDS), old)) | {f"{ANIMATIONS}{clip}.json" for clip in UNPLAYED}
+        if unheard(after.read(SOUNDS), new):
+            raise RuntimeError(f"Sounds nothing plays are packed: {unheard(after.read(SOUNDS), new)}")
         if missing - quiet:
             raise RuntimeError(f"Original entries were removed: {sorted(missing - quiet)}")
         if quiet - missing:
