@@ -47,6 +47,7 @@ public final class SwordTests {
         katanas();
         moves();
         animations();
+        steadyGrip();
         combo();
         flurry();
         sparks();
@@ -988,6 +989,51 @@ public final class SwordTests {
         Check.that(BladePaths.drawTick("sword_quick_draw") <= 3, "the quick draw is out of the saya as fast as ever");
         Check.that(Files.exists(ANIMATIONS.resolve("sword_draw.json")), "the slow draw's animation");
         Check.that(Files.exists(ANIMATIONS.resolve("style_swordsman_stance.json")), "the relaxed stance: the left hand on the hilt");
+    }
+
+    /**
+     * Held, a blade never slides along its own handle: the hand keeps its place on it through every tick of a guard, an idle, a held
+     * charge or stance and a clash, and only passes down it once, evenly, on the way into and out of the saya.
+     */
+    static void steadyGrip() throws Exception {
+        Pattern place = Pattern.compile("\"tick\":\\s*(\\d+)[^{}]*\"rightItem\":\\s*\\{[^}]*\"y\":\\s*(-?[0-9.]+)");
+        java.util.Set<String> held = new java.util.TreeSet<>();
+        java.util.Set<String> passing = new java.util.TreeSet<>();
+        for (Katana katana : Katana.values()) {
+            if (katana.category() != Katana.Category.KATANA && katana.category() != Katana.Category.SABER) {
+                continue;
+            }
+            held.add(SwordAnims.idle(katana));
+            for (int anim : new int[] {SwordAnims.GUARD, SwordAnims.CHARGE, SwordAnims.IAI_DRAWN, SwordAnims.CLASH}) {
+                held.add(SwordAnims.name(anim, katana));
+            }
+            passing.add(SwordAnims.name(SwordAnims.DRAW, katana));
+            passing.add(SwordAnims.name(SwordAnims.SHEATHE, katana));
+        }
+        Check.that(held.contains("sword_guard") && held.contains("sword_guard_saber") && held.contains("sword_idle") && held.contains("sword_idle_saber"),
+            "the guards and idles of the blades worn at the hip: " + held);
+        held.addAll(passing);
+        for (String name : held) {
+            java.util.TreeMap<Integer, Double> keys = new java.util.TreeMap<>();
+            Matcher m = place.matcher(Files.readString(ANIMATIONS.resolve(name + ".json")));
+            while (m.find()) {
+                keys.put(Integer.parseInt(m.group(1)), Double.parseDouble(m.group(2)));
+            }
+            Check.that(keys.size() > 2, name + ": the hand's place on the handle is written");
+            double low = java.util.Collections.min(keys.values());
+            double high = java.util.Collections.max(keys.values());
+            if (!passing.contains(name)) {
+                Check.that(high - low < 0.05, name + ": the hand keeps its place on the handle (" + low + " to " + high + " px)");
+                continue;
+            }
+            List<Double> at = new ArrayList<>(keys.values());
+            for (int k = 2; k < at.size(); k++) {
+                double there = at.get(k - 1) - at.get(k - 2);
+                double back = at.get(k) - at.get(k - 1);
+                Check.that(there * back >= 0.0 || Math.min(Math.abs(there), Math.abs(back)) < 0.3,
+                    name + ": the blade does not hop in the hand at key " + (k - 1));
+            }
+        }
     }
 
     static void combo() {

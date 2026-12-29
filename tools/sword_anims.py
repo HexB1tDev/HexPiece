@@ -580,8 +580,9 @@ def densify(beats):
                 legs = {part: _mix(a.legs.get(part, {}), b.legs.get(part, {}), u) for part in set(a.legs) | set(b.legs)}
                 mid = Beat(k, "linear", blade=(fist, tuple(bd), tuple(unit(ed))), left=left, body=_mix(a.body, b.body, u),
                            legs=legs, head=_mix(a.head, b.head, u), torso=_mix(a.torso, b.torso, u), saya=_mix(saya_a, saya_b, u))
-                if reach_ab:
-                    mid.slide = getattr(a, "slide", 0.0) * (1 - u) + getattr(b, "slide", 0.0) * u
+                # the hand's place on the handle passes evenly from one beat's to the next's: left at nothing in between, the blade hops
+                # along its own handle at every beat of a guard, an idle or a held charge
+                mid.slide = held_at(a, noto_a) * (1 - u) + held_at(b, noto_b) * u
                 if getattr(a, "upper", None) is not None and getattr(b, "upper", None) is not None:
                     mid.upper = a.upper
                 elif back_a or back_b:
@@ -590,6 +591,11 @@ def densify(beats):
             b.easing = "linear"
         out.append(b)
     return out
+
+
+def held_at(beat, noto=False):
+    """How far down the handle the hand holds the blade at a beat (model px): along the saya's line its own, else the beat's."""
+    return noto_frame(beat)[2] if noto else getattr(beat, "slide", 0.0)
 
 
 def noto_out(move, t):

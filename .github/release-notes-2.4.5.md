@@ -1,48 +1,56 @@
-# HexPiece 2.4.5
+# HexPiece Chapter 1
 
-Your report after 2.4.4 had five points; all five are in this version. Nothing here has been tested in game yet; the build's checks pass.
+Version 2.4.5 Experimental. The first chapter, complete: the working blades of the pirate crews, a rare blade that is truly rare, work, rivals and vaults for a sea that several captains share, great foes weighed anew, the Magma fruit rebuilt from its rock up, and the Blade-Blade Fruit seen through one's own eyes as it should be.
 
-## Swords
-- **No sheath in your hand in first person.** With the sword drawn (on guard, standing still, after a draw), the first-person hand
-  now holds the bare blade. The sheath only shows while the blade is in it. This is fixed for every sword, not just Gryphon.
-- **The M1 cuts reach out.** Every cut now strikes with the arm fully straight and ends in a long lunge, like your picture:
-  - the front knee bent deep, the body turned side-on;
-  - the sword arm thrown straight out from the shoulder, the blade running on along its line and pointing at the target;
-  - the free arm stretched straight back.
+![The blades by rank](https://raw.githubusercontent.com/HexB1tDev/HexPiece/main/docs/images/blades-2.4.4.png)
 
-  The hand slides down to the end of the handle as the arm goes out, for extra reach.
-  - The blade's tip now reaches about 2.3 to 2.7 blocks in front of you. Before, it reached 1.5 to 2.2 for an instant, then folded back.
-  - The end of the cut is held out in front of you, not wrapped round behind your hip.
-  - In first person your arm comes up from the lower right and the blade points at the crosshair.
+## A sword that stays in the hand
+- **A katana or a saber no longer hops in the hand.** Held out, its blade slid along its own handle about once a second and back again, as if half drawn and half sheathed. The hand now keeps its place on the handle through the guard, the idle, a held charge, the stance and a clash, and moves down it only while the blade leaves or enters its saya. The pirates' blades follow.
 
-  This covers the ground, moving and air strings, the three draw cuts and the charged slash.
-- **Every sword has its own range.** Every blade still uses the same animations, as you asked. The range comes from the blade
-  itself: its length, its grade, and extra for the two legendary blades. Here is how far each reaches past a plain katana's cut:
-  - Yoru: +1.86 blocks, the longest by far
-  - Gryphon: +0.83
-  - Supreme grade: +0.41 to +0.64 (Imperial Phoenix reaches furthest)
-  - Great grade: +0.32 to +0.45
-  - Skillful grade: +0.10 to +0.33
-  - Plain grade: -0.11 to +0.12 (Amber Wasp, the shortest blade, a little less)
+## Fifteen working blades
+- **Five katanas, five sabers and five maces**, plain, worn and made to be used: nine common ones and six uncommon. They have the cuts, draws and right clicks of every other blade of their kind, and no glint, character or named edge.
+- **Every pirate who fights with a blade carries one**, at sea and ashore; captains carry the uncommon ones. The maces hang on the back, come off over the shoulder and swing slow and heavy.
+- **A first person of their own for the maces, and the Kanabo with them**: heaved back over the shoulder, brought down across the crosshair and stopped with the head still in sight. The charged blow is held ready in full view.
+- A swordsman beaten by a player now and then leaves the blade behind, about once in twelve.
 
-  With the new lunge, a plain katana's cut reaches about 3.3 blocks in front of you, and Yoru's about 5.2. Each sword's tooltip shows
-  its reach. Swordsman NPCs and the charged slash use it too.
+## A rare blade is a find
+- **Every other blade is rare or finer now.** The eleven that were common or uncommon, from Silver Crane to Desert Mirage, have become rare, and cut like it. A blade already owned keeps all its mastery.
+- **Rare blades and finer lie in chests four to ten times less often.** The blades in a chest are nearly always the working ones: a rare chest's blade is a rare one 8 times in 100, a legendary chest's 10 times, a mythical one's 21 times, and a legendary or mythical blade is the find of a voyage.
+- **Warlords, legendary beasts and vaults** give their blade for certain the first time, as before, and 5 times in 100 after that instead of 12. A beast's or a vault's is a legendary one once in eleven and a mythical one once in a hundred.
 
-## Conqueror's full release
-- **Much less lag.** I measured what a full-charge release costs. Three things were heavy:
-  - **The fissures.** They tore out about 10,000 blocks in under a second, and each block meant a lighting update and a chunk redraw
-    for every player nearby. Then all of it grew back just as fast. The fissures are now narrower and shallower (about 3,300 blocks),
-    and they open and heal more gradually.
-  - **The close lightning was drawn twice**, a second copy just after the first: up to 80,000 lightning pieces every frame at its
-    peak. The second copy is gone; the big storm bolts still reach out far past it.
-  - **The moment of release stalled** while thousands of hidden backup beams were made and thrown away. That is fixed.
+## The Magu Magu no Mi, rebuilt
+- **Arms of lava rock.** The arms themselves turn: cracked black rock over a glowing melt, laid on the real arm, bending with it at the elbow, with knuckles, folded fingers and a thumb. Dai Funka's fist swells on the arm to the size of a torso, and Meigo's reaches straight through its target. The melt glows in the dark, and the crust takes the light of the world.
+- **Every animation is new.** Fists fly along the aim, off the right hand and the left in turn. Ryusei Kazan punches its fists into the sky with both arms, Bakuretsu Kazan brings both down on the ground, Inugami Guren snaps shut as a pair of jaws.
+- **Every effect is new.** Explosions of chunky fire that fling tumbling lava rock and roll into solid smoke; geysers that climb as pillars of melt and stone; a hound with a rock skull, a snapping jaw, fangs, burning eyes and a mane of fire; Magma Flow as a surge of rolling boulders with nothing left on the ground behind it.
+- **A first person for every move**: both arms, burning, on the very beat of the move. The view stays clear in one's own explosions.
 
-  I couldn't tell from here whether you lost frames (FPS) or the server slowed down, so I made both sides cheaper. If it still lags,
-  tell me which: does your FPS drop, or does the world freeze for a moment (mobs and blocks stop)?
-- **The lightning strikes all around you, somewhere new each time.** Every release already had its own random pattern. The problem
-  was that every bolt that came down hit the ground right at your feet and ran outward from there. Now:
-  - the close bolts that come down arc out and strike the ground at their own spots, spread all the way round you, from near to far;
-  - the big storm bolts that come down glide out and strike the ground at their own distances, and the fissures open from there.
+## The Supa Supa no Mi in the first person
+- Both arms are now drawn as they move, with the steel on them, for every move of the fruit: broad cuts from the shoulder, the claws, the drill, the spider's stance, the whirl. No arm bends the wrong way, jumps, or shows its cut end.
 
-## Network
-Protocol 8 (was 7): a 2.4.5 server and client only talk to each other.
+## The quest board
+- **Every town has a quest board on its square.** All work is taken there and nowhere else. Boards stand in the towns of existing worlds too.
+- **Jobs**: five new ones each day of the game, on every board its own, of thirty kinds. **Contracts**: four a week, longer and better paid, of thirty-nine kinds, from relics, vaults and sieges to warlords, world events and the bounty on another player. **Training**: the way to each Haki power and to Kingbreaker.
+- Five jobs and contracts can be carried at a time. Crewmates side by side share what a fight counts.
+- **The Quests tab was made anew**: In hand, Training and Milestones, every quest with its picture, its difficulty, its pay and where to go for it. **Lead me** shows the way to the nearest board.
+
+## A bounty is worth something
+- **Bringing down a player who is not of the crew pays the bounty on them**: Hexes for the name they have made, up to 20,000, and a tenth of their bounty on top of the winner's own. A banner tells the winner. The one who fell keeps every berry.
+- The same head pays the same player again after three hours, and every other head within that time half as much as the one before.
+
+## Twenty minutes in a vault
+- **A vault gives twenty minutes from the opening of its door to the fall of its guardian**, with a clock at the top of the screen.
+- When the time is up, everyone and everything inside is hurled out before the door. The vault deals its trials anew, pays nobody, and its door takes no relic from anyone for three hours.
+
+## Fairer great fights
+- **Pyrrhax and the Kraken**: the armour that swallowed up to half of every blow is gone. Pyrrhax has 4,500 health, the Kraken 3,000, each of its tentacles 600, and the farther seas make them stronger by less.
+- **The vault guardians**: 3,500 health, blows of 28, and stone that turns away 15% of a blow.
+- **The warlords**, health and blow: Sojin 1,100 and 18, Seraphine Voss 3,500 and 42, Halvard 7,500 and 80, Rashomaru 10,000 and 90, Valeria Noctis 12,000 and 75. A siege's commanders and the Dread came down with them.
+- What the great foes give is unchanged: chests, blades, Hexes and experience.
+
+## Also
+- The game's log no longer fills with 37 errors at every start about the names of the mod's own licence files.
+- A quest board that has been put away no longer opens again by itself when the server is slow to answer.
+
+The Guide has a page for each: Growing stronger, A pirate's career, The old world and its vaults, and Devil Fruits.
+
+HexPiece Chapter 1 is needed on the server and on every player's side. Worlds of earlier versions are read as they are.
