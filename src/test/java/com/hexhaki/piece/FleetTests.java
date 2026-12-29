@@ -4849,21 +4849,29 @@ public final class FleetTests {
             worthBefore = stacks;
         }
         Check.that(dishes.size() > 350, "cargo: the cookbook's dishes and stores found at sea (" + dishes.size() + ")");
-        // every blade is found in the chests of its own rank, the finer chests hold rare ones too; Napoleon and those the warlords guard in none
+        // a chest holds blades of its own rank and of those below, by its odds; Napoleon and those the warlords guard lie in none
         java.util.Set<com.hexhaki.piece.sword.Katana> found = java.util.EnumSet.noneOf(com.hexhaki.piece.sword.Katana.class);
         for (int rank = ChestArt.COMMON; rank <= ChestArt.MYTHICAL; rank++) {
-            java.util.Set<String> of = new java.util.TreeSet<>();
-            for (com.hexhaki.piece.sword.Katana blade : com.hexhaki.piece.treasure.TreasureBlades.of(rank)) {
-                Check.that(found.add(blade), "cargo: " + blade + " in one rank's chests");
-                of.add(com.hexhaki.piece.treasure.TreasureBlades.item(blade));
-            }
-            // even in the two highest chests most blades are rare ones, and a mythical one's finer ones mostly legendary
-            for (int below = ChestArt.RARE; below < rank; below++) {
-                for (com.hexhaki.piece.sword.Katana blade : com.hexhaki.piece.treasure.TreasureBlades.of(below)) {
-                    of.add(com.hexhaki.piece.treasure.TreasureBlades.item(blade));
+            int[] odds = com.hexhaki.piece.treasure.TreasureBlades.OF[rank];
+            java.util.Set<String> may = new java.util.TreeSet<>();
+            java.util.Set<String> must = new java.util.TreeSet<>();
+            int whole = 0;
+            for (int of = ChestArt.COMMON; of <= ChestArt.MYTHICAL; of++) {
+                whole += odds[of];
+                Check.that(of <= rank || odds[of] == 0, "cargo: nothing above its own rank in a rank " + rank + " chest");
+                for (com.hexhaki.piece.sword.Katana blade : com.hexhaki.piece.treasure.TreasureBlades.of(of)) {
+                    Check.that(of != rank || found.add(blade), "cargo: " + blade + " has one rank");
+                    if (odds[of] > 0) {
+                        may.add(com.hexhaki.piece.treasure.TreasureBlades.item(blade));
+                    }
+                    if (odds[of] >= 300) {
+                        must.add(com.hexhaki.piece.treasure.TreasureBlades.item(blade));
+                    }
                 }
             }
-            Check.that(!of.isEmpty() && of.equals(blades.get(rank)), "cargo: a rank " + rank + " chest's blades " + blades.get(rank) + " are " + of);
+            Check.that(whole == 1000 && odds[rank] > 0, "cargo: a rank " + rank + " chest's odds make a thousand");
+            Check.that(!must.isEmpty() && may.containsAll(blades.get(rank)) && blades.get(rank).containsAll(must),
+                "cargo: a rank " + rank + " chest's blades " + blades.get(rank) + " are " + may);
         }
         int lords = com.hexhaki.piece.npc.WarlordRules.Who.lords().size();
         Check.that(found.size() == com.hexhaki.piece.sword.Katana.values().length - 1 - lords
@@ -4875,8 +4883,34 @@ public final class FleetTests {
                 "cargo: " + blade + "'s tooltip says where it is found");
         }
         Check.that(com.hexhaki.piece.treasure.TreasureBlades.rank(com.hexhaki.piece.sword.Katana.GRYPHON) == ChestArt.MYTHICAL
-            && com.hexhaki.piece.treasure.TreasureBlades.rank(com.hexhaki.piece.sword.Katana.SILVER_CRANE) == ChestArt.COMMON,
-            "cargo: Gryphon in a mythical chest, the Silver Crane in a common one");
+            && com.hexhaki.piece.treasure.TreasureBlades.rank(com.hexhaki.piece.sword.Katana.SILVER_CRANE) == ChestArt.RARE,
+            "cargo: Gryphon in a mythical chest, the Silver Crane in a rare one");
+        treasured();
+    }
+
+    /** How seldom a fine blade is found, chest by chest: a crew's blade is what a chest holds, a rare one a find, a mythical one a lifetime's. */
+    static void treasured() {
+        double[][] cargo = new double[5][5];
+        for (int rank = 0; rank < 5; rank++) {
+            for (int of = 0; of < 5; of++) {
+                cargo[rank][of] = com.hexhaki.piece.treasure.TreasureBlades.CARGO[rank] / 100.0 * com.hexhaki.piece.treasure.TreasureBlades.OF[rank][of] / 1000.0;
+            }
+        }
+        Check.that(cargo[2][2] < 0.03 && cargo[3][2] < 0.04 && cargo[4][2] < 0.1, "cargo: a rare blade is a find");
+        Check.that(cargo[3][3] < 0.005 && cargo[4][3] < 0.015 && cargo[4][4] < 0.003, "cargo: a legendary or a mythical blade is hardly ever found");
+        for (int tier = 0; tier < 3; tier++) {
+            double[] all = new double[5];
+            for (int rank = 0; rank < 5; rank++) {
+                for (int of = 0; of < 5; of++) {
+                    all[of] += com.hexhaki.piece.fleet.CrateLoot.SHIP[tier][rank] / 1000.0 * cargo[rank][of];
+                }
+            }
+            Check.that(all[0] + all[1] > 6 * (all[2] + all[3] + all[4]) && all[2] > 5 * (all[3] + all[4]),
+                "cargo: of a ship's blades nearly all are the crews' (tier " + (tier + 1) + ": " + java.util.Arrays.toString(all) + ")");
+        }
+        int[] beast = com.hexhaki.piece.treasure.TreasureBlades.BEAST;
+        Check.that(beast[0] + beast[1] == 0 && beast[2] + beast[3] + beast[4] == 1000, "a beast's and a vault's blade is a rare one at the least");
+        Check.that(com.hexhaki.piece.treasure.TreasureBlades.FALLEN > 0 && com.hexhaki.piece.treasure.TreasureBlades.FALLEN <= 10, "a beaten pirate's blade: now and then");
     }
 
     /**

@@ -240,6 +240,13 @@ public final class DrawView {
     static final double[] CHARGE_GRIP = {0.62, 0.0, -0.86};
     static final double[] CHARGE_BLADE = {-0.24, 0.76, 0.60};
     static final double[] CHARGE_EDGE = {0.0, 0.3, -1.0};
+    /**
+     * A mace's charge: drawn back as a blade is, its head would be out of the view for as long as it is held, a bare stick in its place;
+     * it is heaved up beside the head instead, tipped back a little, its weight in sight at the right of the view.
+     */
+    static final double[] HEAVY_WAY = {0.20, 0.06, -1.0};
+    static final double[] HEAVY_THUMB = {0.10, 1.0, 0.0};
+    static final double HEAVY_COCK = 70.0;
     /** How long the blade takes to be drawn back into the charge from the held blade (ticks; the third person's 5). */
     static final float CHARGE_RAISE = 5.0F;
     /** The charge's tremble: the least and most (degrees), how long it takes to reach the most (ticks), its two rates (per tick). */
@@ -263,7 +270,7 @@ public final class DrawView {
     public static Pose charge(Katana katana, boolean slim, float t, float equip, float age) {
         double sz = katana.size();
         double u = t < CHARGE_RAISE ? ease("inoutsine", t / CHARGE_RAISE) : 1.0;
-        Frame blade = t < CHARGE_RAISE ? between(heldBlade(katana), chargeBlade(sz), u) : chargeBlade(sz);
+        Frame blade = t < CHARGE_RAISE ? between(heldBlade(katana), chargeBlade(katana), u) : chargeBlade(katana);
         blade = lifted(trembled(blade, t - CHARGE_RAISE, sz), equip, age);
         // (up a shaft, the hand slides to where the charge holds it as it is drawn back)
         double along = along(katana) + (KatanaGrip.GRIP - along(katana)) * u;
@@ -284,7 +291,7 @@ public final class DrawView {
         } else {
             Frame exit = slid(katana, saya, clear(katana));
             blade = curve(ease("outquad", (t - QUICK_CLEAR) / (QUICK_UP - QUICK_CLEAR)), exit, byIntent(QUICK_GRIP_AT, QUICK_BLADE, QUICK_EDGE, sz),
-                chargeBlade(sz));
+                chargeBlade(katana));
         }
         blade = lifted(trembled(blade, t - QUICK_UP, sz), equip, age);
         Frame grip = gripped(t < QUICK_OVER ? lifted(slid(katana, saya(0.0, 1.0), out), equip, age) : blade, sz);
@@ -309,14 +316,15 @@ public final class DrawView {
         if (t < free) {
             return new Pose(null, null, null, null, 0.0F);
         }
-        Frame blade = keyed(t, new float[] {free, free + BACK_SWING}, new Frame[] {offBack(katana), chargeBlade(sz)}, new String[] {"inoutsine"});
+        Frame blade = keyed(t, new float[] {free, free + BACK_SWING}, new Frame[] {offBack(katana), chargeBlade(katana)}, new String[] {"inoutsine"});
         blade = lifted(trembled(blade, t - free - BACK_SWING, sz), equip, age);
         double along = along(katana) + (KatanaGrip.GRIP - along(katana)) * ease("inoutsine", (t - free) / BACK_SWING);
         return new Pose(null, steps(blade), rightArm(gripped(blade, sz, along), slim), null, 1.0F);
     }
 
-    static Frame chargeBlade(double sz) {
-        return byIntent(CHARGE_GRIP, CHARGE_BLADE, CHARGE_EDGE, sz);
+    static Frame chargeBlade(Katana katana) {
+        return SwingView.heavy(katana) ? inHand(armTo(HEAVY_WAY, HEAVY_THUMB), HEAVY_COCK, katana.size(), KatanaGrip.GRIP)
+            : byIntent(CHARGE_GRIP, CHARGE_BLADE, CHARGE_EDGE, katana.size());
     }
 
     /**

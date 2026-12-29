@@ -39,7 +39,7 @@ public final class BladeSparks {
             int c = haki & 0xFFFFFF;
             return new Look(FireMesh.mix(c, WHITE, 0.35), c);
         }
-        if (katana == null) {
+        if (katana == null || BladeTrait.of(katana) == BladeTrait.PLAIN) {
             return new Look(STEEL, DEEP);
         }
         int own = BladeTrait.of(katana).colour & 0xFFFFFF;

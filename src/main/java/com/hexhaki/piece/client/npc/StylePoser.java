@@ -39,6 +39,10 @@ public final class StylePoser {
 
     static float[] data(String name) {
         return CACHE.computeIfAbsent(name, n -> {
+            float[] patrol = PatrolPoses.of(n);
+            if (patrol != null) {
+                return patrol; // a crew's saber or mace
+            }
             float[] data = n.startsWith("sword_") || n.equals("style_swordsman_stance") ? SwordPoses.of(n)
                 : n.startsWith("pika_") ? PikaPoses.of(n) : n.startsWith("gura_") ? GuraPoses.of(n) : n.startsWith("magu_") ? MaguPoses.of(n)
                 : n.startsWith("hie_") ? HiePoses.of(n) : n.startsWith("ito_") ? ItoPoses.of(n)

@@ -12,7 +12,7 @@ package com.hexhaki.piece.sword;
 
 /**
  * A blade's character (6.7.4; pure, tested in {@code SwordTests}): what its cuts do beyond the damage, once its wielder has reached
- * {@link BladeMastery#TRAIT} with it, and at full strength at {@link BladeMastery#MAX}. Each blade has one, read from its temper and its
+ * {@link BladeMastery#TRAIT} with it, and at full strength at {@link BladeMastery#MAX}. Each blade but the crews' has one, read from its temper and its
  * story ({@link #of}); the server applies it where a cut lands (server/BladeServer). The numbers here are the base; {@link #strength}
  * scales the durations at full mastery.
  */
@@ -31,7 +31,9 @@ public enum BladeTrait {
     HUNT("Hunter's Mark", 0xFFC8C8BE, "Cuts the wounded deeper: a third more damage to what is below half its health."),
     BLIND("Mirage", 0xFFE8C88E, "Dazzles what it cuts, blinding it briefly."),
     SUNDER("Sunder", 0xFF9C9CA8, "Cuts through armour: a quarter of every cut ignores it."),
-    DREAD("Dread", 0xFFB0283C, "Fills what it cuts with dread: its own blows weaken.");
+    DREAD("Dread", 0xFFB0283C, "Fills what it cuts with dread: its own blows weaken."),
+    /** No character: the crews' plain blades ({@link Katana#patrol}), their sparks bare steel's. */
+    PLAIN("Plain Steel", 0xFFCFE2F8, "A working blade, with no character of its own.");
 
     /** A critical cut's chance (KEEN) and how much harder it lands. */
     public static final double KEEN_CHANCE = 0.2;
@@ -87,7 +89,7 @@ public enum BladeTrait {
 
     /** The blade's own character. */
     public static BladeTrait of(Katana katana) {
-        return switch (katana) {
+        return katana.patrol() ? PLAIN : switch (katana) {
             case CRIMSON_DAWN, BLOOD_MOON, SCARLET_CORSAIR -> BLEED;
             case SILVER_CRANE, PEARL_HERON, COPPER_RONIN, CROWN_OF_DAWN -> KEEN;
             case OBSIDIAN_ECLIPSE, MIDNIGHT_LOTUS -> DRAIN;
@@ -103,6 +105,7 @@ public enum BladeTrait {
             case DESERT_MIRAGE -> BLIND;
             case YORU -> SUNDER;
             case NAPOLEON -> DREAD;
+            default -> PLAIN;
         };
     }
 }

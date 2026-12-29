@@ -39,7 +39,10 @@ LEGENDS_ZIP = os.path.join(ROOT, "input", "Yoru_Gryphon_Models_Textures_1.20.1.z
 def mesh(name):
     if name not in _MESHES:
         import crownforge
-        if (crownforge.ART / (name + ".obj")).is_file():
+        import deckhands
+        if (deckhands.ART / (name + ".obj")).is_file():
+            v, q, g = deckhands.mesh(name)
+        elif (crownforge.ART / (name + ".obj")).is_file():
             v, q, g = crownforge.mesh(name)
         elif name in km.GUNS or name == km.BULLET:
             # 3.8.8: the gun and its bullet (art/gun, baked from the owner's First_gun.blend), in the guns' frame
@@ -67,6 +70,9 @@ def mesh(name):
 
 
 def texture(key):
+    import deckhands
+    if key in deckhands.KEYS and key not in _TEXTURES:
+        _TEXTURES[key] = np.asarray(Image.open(deckhands.ART / "forge.png").convert("RGBA"), float) / 255.0
     import crownforge
     if key in crownforge.RADII and key not in _TEXTURES:
         _TEXTURES[key] = np.asarray(Image.open(crownforge.ART / "forge.png").convert("RGBA"), float) / 255.0

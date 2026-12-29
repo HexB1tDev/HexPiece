@@ -17,8 +17,10 @@ import java.util.List;
 import java.util.function.IntUnaryOperator;
 
 /**
- * Which blade lies in which chest, pure: a chest holds the blades of its own rank (fleet/ChestArt's five: common to mythical; a blade's is
- * {@link Katana#rank}), but the two highest are treasure of a lifetime: even in a chest of that rank most blades are rare ones ({@link #HIGH}).
+ * Which blade lies in which chest, pure ({@link #OF}, by the chest's rank and the blade's, fleet/ChestArt's five: common to mythical; a
+ * blade's is {@link Katana#rank}): nearly always one of the crews' own ({@link Katana#patrol}), the common blades of the sea. A rare one is a
+ * find even in the finer chests, a legendary one an event, a mythical one the treasure of a lifetime. A pirate swordsman beaten by a
+ * player now and then leaves the crew's blade in their hand ({@link #FALLEN}, server/BladeServer).
  * Those the warlords guard (npc/WarlordRules: Yoru, the Kanabo, Murakumogiri, Yakuza Kasen, Dragonbone) are won from them alone. Napoleon is
  * in no chest: he is born on the head of the Soru Soru no Mi's eater and lives nowhere else (server/NapoleonServer).
  * <ul>
@@ -30,13 +32,21 @@ import java.util.function.IntUnaryOperator;
  */
 public final class TreasureBlades {
     /** The chance (percent) of a blade in a sunk ship's chest and beside a buried fruit, by the chest's rank (common to mythical). */
-    public static final int[] CARGO = {12, 16, 22, 35, 50};
+    public static final int[] CARGO = {25, 25, 28, 35, 45};
     public static final int[] BURIED = {25, 30, 35, 45, 60};
     /** The chance (percent) of a blade beside a beaten warlord's riches when the one he guards is not among them. */
     public static final int[] LORD = {0, 0, 10, 15, 20};
-    /** Of a hundred blades in a legendary chest, a mythical one, and a legendary beast's or a vault's: how many are mythical, how many legendary; the others are rare. */
-    static final int[][] HIGH = {{0, 15}, {5, 25}, {8, 37}};
-    static final int RARE = 2;
+    /** The chance (percent) that a pirate swordsman beaten by a player leaves the blade they carried. */
+    public static final int FALLEN = 8;
+    /** Of a thousand blades in a chest of each rank (common to mythical), how many are common, uncommon, rare, legendary and mythical. */
+    public static final int[][] OF = {
+        {1000, 0, 0, 0, 0},
+        {500, 500, 0, 0, 0},
+        {320, 600, 80, 0, 0},
+        {230, 660, 100, 10, 0},
+        {0, 755, 210, 30, 5}};
+    /** The same of a legendary beast's and a vault's: never less than a rare one. */
+    public static final int[] BEAST = {0, 0, 900, 90, 10};
     static final int LEGENDARY = 3;
     static final int MYTHICAL = 4;
 
@@ -48,12 +58,12 @@ public final class TreasureBlades {
         return blade != Katana.NAPOLEON && WarlordRules.Who.guards(blade) == null;
     }
 
-    /** The rank of the chests {@code blade} is found in (0 common to 4 mythical). */
+    /** How rare {@code blade} is (0 common to 4 mythical): the least rank of chest it lies in ({@link #OF}). */
     public static int rank(Katana blade) {
         return blade.rank();
     }
 
-    /** The blades a chest of {@code rank} may hold. */
+    /** The blades of {@code rank} found in chests. */
     public static List<Katana> of(int rank) {
         List<Katana> out = new ArrayList<>();
         for (Katana blade : Katana.values()) {
@@ -64,18 +74,17 @@ public final class TreasureBlades {
         return out;
     }
 
-    /** One of a chest of {@code rank}'s blades, each of its rank as likely as the next. */
+    /** The blade in a chest of {@code rank}: its own rank by the chest's odds ({@link #OF}), each blade of that rank as likely as the next. */
     public static Katana pick(int rank, IntUnaryOperator rand) {
-        int r = Math.max(0, Math.min(MYTHICAL, rank));
-        return any(r < LEGENDARY ? r : high(HIGH[r - LEGENDARY], rand), rand);
+        return any(OF[Math.max(0, Math.min(MYTHICAL, rank))], rand);
     }
 
-    private static int high(int[] odds, IntUnaryOperator rand) {
-        int roll = rand.applyAsInt(100);
-        return roll < odds[0] ? MYTHICAL : roll < odds[0] + odds[1] ? LEGENDARY : RARE;
-    }
-
-    private static Katana any(int rank, IntUnaryOperator rand) {
+    private static Katana any(int[] odds, IntUnaryOperator rand) {
+        int roll = rand.applyAsInt(1000);
+        int rank = 0;
+        while (rank < MYTHICAL && roll >= odds[rank]) {
+            roll -= odds[rank++];
+        }
         List<Katana> open = of(rank);
         return open.get(rand.applyAsInt(open.size()));
     }
@@ -88,7 +97,7 @@ public final class TreasureBlades {
 
     /** The blade a legendary beast guarded. */
     public static Katana beast(IntUnaryOperator rand) {
-        return any(high(HIGH[2], rand), rand);
+        return any(BEAST, rand);
     }
 
     /** {@code blade}'s item id. */
@@ -106,8 +115,11 @@ public final class TreasureBlades {
             return null;
         }
         int rank = rank(blade);
+        if (blade.patrol()) {
+            return "The blade of every crew: in any chest, and in the hands of pirates";
+        }
         String chests = com.hexhaki.piece.FruitRanks.Rank.values()[rank].label.toLowerCase(java.util.Locale.ROOT) + " chests";
         return rank >= LEGENDARY ? (rank == MYTHICAL ? "Once in a lifetime: in " : "Very seldom: in ") + chests + ", vaults and the hoards of legendary beasts"
-            : "In " + chests + ": cargo, ruins and buried treasure";
+            : "Seldom: in " + chests + " and finer, vaults and the hoards of legendary beasts";
     }
 }

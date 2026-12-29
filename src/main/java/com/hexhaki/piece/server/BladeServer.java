@@ -15,6 +15,7 @@ import com.hexhaki.piece.network.S2CBlades;
 import com.hexhaki.piece.sword.BladeMastery;
 import com.hexhaki.piece.sword.BladeTrait;
 import com.hexhaki.piece.sword.Katana;
+import com.hexhaki.piece.treasure.TreasureBlades;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -101,6 +102,14 @@ public final class BladeServer {
         sync(player);
     }
 
+    /** A pirate swordsman beaten by a player: now and then the crew's blade they carried lies where they fell ({@link TreasureBlades#FALLEN}). */
+    static void leaves(com.hexhaki.piece.npc.SeaFighter fallen, java.util.function.IntUnaryOperator rand) {
+        Katana blade = fallen.katana();
+        if (blade != null && blade.patrol() && rand.applyAsInt(100) < TreasureBlades.FALLEN) {
+            fallen.m_19983_(com.hexhaki.piece.PieceItems.stack(blade));
+        }
+    }
+
     /** The player's client told every blade's experience. */
     public static void sync(ServerPlayer player) {
         Katana[] all = Katana.values();
@@ -176,10 +185,10 @@ public final class BladeServer {
         if (!OpMode.on(player)) {
             gain(player, katana, learnt);
         }
-        if (!opens(player, katana, BladeMastery.TRAIT)) {
+        BladeTrait trait = BladeTrait.of(katana);
+        if (trait == BladeTrait.PLAIN || !opens(player, katana, BladeMastery.TRAIT)) {
             return 0;
         }
-        BladeTrait trait = BladeTrait.of(katana);
         float strength = BladeTrait.strength(OpMode.on(player) ? BladeMastery.MAX : level(player, katana));
         if (!fell) {
             switch (trait) {

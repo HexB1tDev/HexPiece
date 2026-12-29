@@ -60,6 +60,10 @@ def table(key):
     if key in crownforge.RADII and key not in _TABLES:
         r = crownforge.RADII[key]
         _TABLES[key] = [(math.degrees(s / r), r * (1 - math.cos(s / r)), -r * math.sin(s / r)) for s in range(40)]
+    import deckhands
+    if key in deckhands.RADII and key not in _TABLES:
+        r = deckhands.RADII[key]
+        _TABLES[key] = [(math.degrees(s / r), r * (1 - math.cos(s / r)), -r * math.sin(s / r)) for s in range(40)]
     if key in _TABLES:
         return _TABLES[key]
     c = centre_line(key)

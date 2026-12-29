@@ -119,9 +119,9 @@ public final class BladeMastery {
         BladeTrait trait = BladeTrait.of(katana);
         return switch (level) {
             case SLASH -> katana.category() == Katana.Category.MACE ? "Thunder Bagua" : "its flying slash";
-            case TRAIT -> "its character, " + trait.label;
+            case TRAIT -> trait == BladeTrait.PLAIN ? "" : "its character, " + trait.label;
             case WIFI -> wifi(katana) ? "WiFi Haki" : "";
-            case MAX -> trait.label + " at full strength";
+            case MAX -> trait == BladeTrait.PLAIN ? "" : trait.label + " at full strength";
             default -> "";
         };
     }

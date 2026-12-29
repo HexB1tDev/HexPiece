@@ -144,7 +144,8 @@ public final class AbilitiesPage {
             d.append(BladeMastery.rank(level)).append(": ").append(b.xp() - BladeMastery.need(k, level)).append(" of ")
                 .append(BladeMastery.need(k, level + 1) - BladeMastery.need(k, level)).append(" to mastery ").append(level + 1).append('.');
         }
-        d.append(" Its character, ").append(trait.label).append(": ").append(trait.text);
+        boolean plain = trait == BladeTrait.PLAIN; // (a crew's blade: nothing in it ever wakes)
+        d.append(plain ? " " : " Its character, " + trait.label + ": ").append(trait.text);
         com.hexhaki.piece.sword.NamedEdge named = com.hexhaki.piece.sword.NamedEdge.of(k);
         if (named != null) {
             d.append(" Its right click sets free ").append(named.label).append(": ").append(named.text);
@@ -159,7 +160,7 @@ public final class AbilitiesPage {
         }
         d.append(" Its cuts ").append(Math.round((BladeMastery.damage(level) - 1.0F) * 100)).append("% harder.");
         String key = level >= BladeMastery.MAX ? "MAX" : level + "/" + BladeMastery.MAX;
-        String info = BladeMastery.rank(level) + "  ·  " + trait.label + (awake ? "" : " (wakes at " + BladeMastery.TRAIT + ")");
+        String info = BladeMastery.rank(level) + "  ·  " + trait.label + (awake || plain ? "" : " (wakes at " + BladeMastery.TRAIT + ")");
         return Entry.of(k.display(), key, info, d.toString(), true, "");
     }
 }

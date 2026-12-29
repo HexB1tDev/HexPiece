@@ -27,7 +27,7 @@ import java.util.function.IntUnaryOperator;
  *   <li>Each chest's rank is drawn first ({@link #SHIP}: the bigger she is, the finer; fleet/ChestArt's five, seen on it from afar), and
  *       everything in it by that rank ({@link #roll}): provisions ({@link #FOOD}, HexPiece's own dishes among them, the galley's in the
  *       better chests and the captain's table's in the best), her stores ({@link #STORES}: metal, powder, shot, the parts of a ship, the
- *       wildlife's hides), fine things ({@link #FINE}: jewels, a gun, the Grand Fleet's cloth and clothes), a blade of the chest's rank
+ *       wildlife's hides), fine things ({@link #FINE}: jewels, a gun, the Grand Fleet's cloth and clothes), a blade
  *       (treasure/TreasureBlades), jewelry by its rank (jewel/JewelLoot), a named gun very seldom (gun/GunLoot) and, seldom, a Magical Root (treasure/TreasureRules.rootCargo).</li>
  *   <li>Her Hexes are shared among them (hexes/HexRules.cargo), more to the finer.</li>
  * </ul>

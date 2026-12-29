@@ -18,45 +18,45 @@ package com.hexhaki.piece.sword;
 public enum Katana {
     CRIMSON_DAWN("crimson_dawn", "Crimson Dawn", "Choji", Grade.O_WAZAMONO,
         "Forged at first light and quenched in a red tide, its clove-bud temper blooms along the edge like the sun breaking the sea."),
-    SILVER_CRANE("silver_crane", "Silver Crane", "Suguha", Grade.WAZAMONO,
+    SILVER_CRANE("silver_crane", "Silver Crane", "Suguha", Grade.O_WAZAMONO,
         "A plain straight temper, white as a crane's wing over still water. Swordsmen call it honest: it shows every mistake and forgives none."),
     OBSIDIAN_ECLIPSE("obsidian_eclipse", "Obsidian Eclipse", "Hitatsura", Grade.SAIJO_O_WAZAMONO,
         "Tempered over its whole face until the steel went dark as a moonless sky, scattered with pale islands of hard steel. It seems to drink the light around it."),
-    AZURE_TIDE("azure_tide", "Azure Tide", "Notare", Grade.RYO_WAZAMONO,
+    AZURE_TIDE("azure_tide", "Azure Tide", "Notare", Grade.O_WAZAMONO,
         "Its temper rolls in long, slow swells, as the open sea does far from any shore. The blue saya was lacquered nine times, once for each voyage of its first owner."),
     JADE_SERPENT("jade_serpent", "Jade Serpent", "Saka Choji", Grade.O_WAZAMONO,
         "Its clove-bud temper leans forward along the edge like a serpent rising to strike. The green saya stays cool to the touch in any weather."),
-    SAKURA_VEIL("sakura_veil", "Sakura Veil", "Gunome", Grade.RYO_WAZAMONO,
+    SAKURA_VEIL("sakura_veil", "Sakura Veil", "Gunome", Grade.O_WAZAMONO,
         "Rows of rounded temper waves, soft as petals drifting on a river. A gentle-looking blade; those who judged it by its colour did not judge for long."),
-    AMBER_WASP("amber_wasp", "Amber Wasp", "Togari", Grade.RYO_WAZAMONO,
+    AMBER_WASP("amber_wasp", "Amber Wasp", "Togari", Grade.O_WAZAMONO,
         "A temper of sharp peaks like a swarm's stingers, honey-coloured fittings and a black-and-gold wrap: a bite out of all proportion to its size."),
     FROSTGLASS("frostglass", "Frostglass", "Icebreak", Grade.SAIJO_O_WAZAMONO,
         "Its pale temper cracks across the edge like the first ice on a winter harbour, and the steel stays cold in the hand under any sun."),
     ROYAL_AMETHYST("royal_amethyst", "Royal Amethyst", "Toran", Grade.O_WAZAMONO,
         "Its temper rises in tall breaking waves. Made for a court that no longer stands, it outlived every crown it served."),
-    COPPER_RONIN("copper_ronin", "Copper Ronin", "Midare", Grade.WAZAMONO,
+    COPPER_RONIN("copper_ronin", "Copper Ronin", "Midare", Grade.O_WAZAMONO,
         "A wild, irregular temper, no hand's width of it like another. It changed masters many times and kept the copper fittings of the first."),
     COBALT_STORM("cobalt_storm", "Cobalt Storm", "Inazuma", Grade.O_WAZAMONO,
         "Bright threads of lightning run through its temper, born in the quench the night a storm struck the forge."),
-    LOTUS_BLOOM("lotus_bloom", "Lotus Bloom", "Ko Gunome", Grade.WAZAMONO,
+    LOTUS_BLOOM("lotus_bloom", "Lotus Bloom", "Ko Gunome", Grade.O_WAZAMONO,
         "A fine row of small rounded waves, close as the petals of a lotus. Many a swordsman's first true blade: light, forgiving and straight."),
     BLOOD_MOON("blood_moon", "Blood Moon", "Choji Midare", Grade.SAIJO_O_WAZAMONO,
         "Crowded clove buds under a lacquer the colour of an eclipsed moon. It has a long entry in the Marines' records and a short name among pirates."),
-    PEARL_HERON("pearl_heron", "Pearl Heron", "Hososuguha", Grade.RYO_WAZAMONO,
+    PEARL_HERON("pearl_heron", "Pearl Heron", "Hososuguha", Grade.O_WAZAMONO,
         "A narrow, straight temper, a thread of light along the edge. Its pearl-white saya is said to be carved from a single whale bone."),
     SUNFIRE("sunfire", "Sunfire", "Flame", Grade.O_WAZAMONO,
         "Its temper climbs the edge in tongues like a rising blaze, under warm fittings of red and gold. Never once drawn by a calm hand."),
     BLACKWATER("blackwater", "Blackwater", "Billow", Grade.O_WAZAMONO,
         "Its temper heaves in dark, heavy billows, the sea before a storm. A blade for night crossings: its dark fittings throw no gleam to a lookout."),
-    EMERALD_THORN("emerald_thorn", "Emerald Thorn", "Thorn", Grade.RYO_WAZAMONO,
+    EMERALD_THORN("emerald_thorn", "Emerald Thorn", "Thorn", Grade.O_WAZAMONO,
         "Thorny peaks crowd its temper and the green saya is ridged like a briar stem. What it catches, it does not let go."),
-    ROSEGOLD_WHISPER("rosegold_whisper", "Rosegold Whisper", "Sugu Notare", Grade.WAZAMONO,
+    ROSEGOLD_WHISPER("rosegold_whisper", "Rosegold Whisper", "Sugu Notare", Grade.O_WAZAMONO,
         "A straight temper that loosens into a gentle wave near the point, under rose-gold fittings. Its cut is felt before it is heard."),
-    ASHEN_WOLF("ashen_wolf", "Ashen Wolf", "Sambon Sugi", Grade.RYO_WAZAMONO,
+    ASHEN_WOLF("ashen_wolf", "Ashen Wolf", "Sambon Sugi", Grade.O_WAZAMONO,
         "Its temper rises in threes like cedars on a ridge. Grey as ash, made for a wandering swordsman who hunted alone."),
     STARFALL("starfall", "Starfall", "Starlight", Grade.SAIJO_O_WAZAMONO,
         "Specks of bright steel scatter through its temper like stars over the night sea. Navigators swear it was forged from the iron of a fallen star."),
-    DESERT_MIRAGE("desert_mirage", "Desert Mirage", "Sudare", Grade.WAZAMONO,
+    DESERT_MIRAGE("desert_mirage", "Desert Mirage", "Sudare", Grade.O_WAZAMONO,
         "Fine vertical lines hang in its temper like a bamboo blind, shimmering in strong light, under sand-coloured fittings from a far desert kingdom."),
     VENOM_ORCHID("venom_orchid", "Venom Orchid", "Poison Bloom", Grade.O_WAZAMONO,
         "Its temper blooms in dark flowers along the edge. The violet saya was made for a duelist who never lost and never smiled."),
@@ -115,7 +115,41 @@ public enum Katana {
     THOUSAND_WISHES("thousand_wishes", "Thousand Wishes", "Petal fall", Grade.SAIJO_O_WAZAMONO,
         "Every spring the keeper of a Wano shrine tied a wish to this sword. The last became a spray of metal blossoms."),
     HEAVENS_COMPASS("heavens_compass", "Heaven's Compass", "Cloudbreak", Grade.SAIJO_O_WAZAMONO,
-        "The wings of a sky island navigator close around a diamond compass. The needle once led a fleet through a storm.");
+        "The wings of a sky island navigator close around a diamond compass. The needle once led a fleet through a storm."),
+
+    // The crews' fifteen (tools/deckhands.py), after every other blade: a blade is sent and saved by its place in this list. The common and
+    // the uncommon blades of the sea: five katanas, five sabers and five maces with the clips, the timing and the right click of their
+    // kind and nothing of their own: no character, no glint, no named power.
+    DOCK_KATANA("dock_katana", "Dock Katana", "Round guard", Grade.WAZAMONO,
+        "A dark cotton grip and a plain iron guard. The paint has worn through where the sheath rubs against a belt."),
+    REED_KATANA("reed_katana", "Reed Katana", "Reed binding", Grade.WAZAMONO,
+        "Sail twine binds a split in the pale scabbard. The flat brass pins came from a broken compass."),
+    KILN_KATANA("kiln_katana", "Kiln Katana", "Blackened spine", Grade.RYO_WAZAMONO,
+        "The smith left the scale on the spine. Only the cutting edge has seen a polishing stone."),
+    WATCH_KATANA("watch_katana", "Watch Katana", "Iron cross guard", Grade.RYO_WAZAMONO,
+        "Green deck paint keeps the rain off its sheath. Two pale bands mark it for the morning watch."),
+    ASH_KATANA("ash_katana", "Ashwood Katana", "Ashwood mount", Grade.WAZAMONO,
+        "The handle and sheath were cut from one piece of straight-grained ash. A leather tie keeps them together."),
+    DECK_CUTLASS("deck_cutlass", "Deck Cutlass", "Iron knuckle bow", Grade.WAZAMONO,
+        "An old shipboard cutlass with a broad belly and three copper pins in the grip."),
+    PATROL_SABER("patrol_saber", "Patrol Saber", "Brass shell", Grade.RYO_WAZAMONO,
+        "The crew polishes the shell guard before inspection. The brass on the scabbard gets less attention."),
+    HOOK_SABER("hook_saber", "Hook Saber", "Hooked quillon", Grade.WAZAMONO,
+        "A short saber with a crooked guard and a grip rewrapped in faded red sailcloth."),
+    GALLEY_HANGER("galley_hanger", "Galley Hanger", "Short hanger", Grade.WAZAMONO,
+        "The handle came from a barrel stave. Its stout little blade fits under a low deck."),
+    BOSUN_SABER("bosun_saber", "Bosun's Saber", "Swept guard", Grade.RYO_WAZAMONO,
+        "A bent double bow protects the hand. The worn grip still smells of tarred rope."),
+    WHARF_CLUB("wharf_club", "Wharf Club", "Banded oak", Grade.WAZAMONO,
+        "A length of old oak held together by three iron hoops. A deckhand has scratched tally marks into the wood.", Carry.BACK, 1.1F, 0.0),
+    COOPER_MALLET("cooper_mallet", "Cooper's Mallet", "Cask mallet", Grade.WAZAMONO,
+        "An oversized wooden mallet from the cooper's bench. Its two faces have been replaced more than once.", Carry.BACK, 1.1F, 0.0),
+    FLANGED_MACE("flanged_mace", "Flanged Mace", "Six flanges", Grade.RYO_WAZAMONO,
+        "Six blunt flanges surround an iron core. The blue cord below the head marks the ship it came from.", Carry.BACK, 1.2F, 0.0),
+    BILGE_MAUL("bilge_maul", "Bilge Maul", "Square head", Grade.WAZAMONO,
+        "A patched green grip and two iron cheeks. The square head bears a punch mark from a dockyard forge.", Carry.BACK, 1.1F, 0.0),
+    STUD_MACE("stud_mace", "Studded Mace", "Round head", Grade.RYO_WAZAMONO,
+        "A short hardwood haft supports a round iron head. Brass studs have gone dull in the salt air.", Carry.BACK, 1.2F, 0.0);
 
     /** 2.2.7: where a blade is worn: in its saya at the left hip, or tied on the back with no saya (Yoru). */
     public enum Carry {
@@ -172,6 +206,8 @@ public enum Katana {
     public Category category() {
         return switch (this) {
             case GRYPHON, SOVEREIGNS_CUT, SCARLET_CORSAIR, LEVIATHAN, HEAVENS_COMPASS -> Category.SABER;
+            case DECK_CUTLASS, PATROL_SABER, HOOK_SABER, GALLEY_HANGER, BOSUN_SABER -> Category.SABER;
+            case WHARF_CLUB, COOPER_MALLET, FLANGED_MACE, BILGE_MAUL, STUD_MACE -> Category.MACE;
             case YORU -> Category.YORU;
             case IRON_MACE, NAPOLEON -> Category.MACE;
             case MURAKUMOGIRI -> Category.NAGINATA;
@@ -181,7 +217,7 @@ public enum Katana {
 
     /** Whether it is no plain katana: every saber, what is worn on the back, and Napoleon. Not its rank ({@link #rank}). */
     public boolean legend() {
-        return category() == Category.SABER || this == YORU || this == IRON_MACE // 3.8.7: the mace too (worn on the back, drawn whenever you fight)
+        return this.category() == Category.SABER || this.patrolMace() || this == YORU || this == IRON_MACE // 3.8.7: the mace too (worn on the back, drawn whenever you fight)
             || this == NAPOLEON // 5.3.2: and Napoleon (always out while his blade is)
             || this == MURAKUMOGIRI; // 6.8.5: worn on the back as Yoru is, so drawn in every fight as Yoru is
     }
@@ -204,7 +240,7 @@ public enum Katana {
 
     /** 6.8.5: as rare as the legendary blades: never carried by a sea patrol, set apart in the creative tab. */
     public boolean rare() {
-        return this.legend() || this.supreme() || this.jeweled();
+        return !this.patrol() && (this.legend() || this.supreme() || this.jeweled());
     }
 
     /** One of the Crownforge's own eight, set with stones: treasure, never a patrol's. */
@@ -226,8 +262,8 @@ public enum Katana {
      */
     public Grade learnt() {
         return switch (this) {
-            case PEARL_HERON, AMBER_WASP, SAKURA_VEIL -> Grade.WAZAMONO;
-            case CRIMSON_DAWN, BLACKWATER, JADE_SERPENT, VENOM_ORCHID, FROSTGLASS -> Grade.RYO_WAZAMONO;
+            case PEARL_HERON, AMBER_WASP, SAKURA_VEIL, SILVER_CRANE, COPPER_RONIN, LOTUS_BLOOM, ROSEGOLD_WHISPER, DESERT_MIRAGE -> Grade.WAZAMONO;
+            case CRIMSON_DAWN, BLACKWATER, JADE_SERPENT, VENOM_ORCHID, FROSTGLASS, AZURE_TIDE, EMERALD_THORN, ASHEN_WOLF -> Grade.RYO_WAZAMONO;
             case BLOOD_MOON, STARFALL -> Grade.O_WAZAMONO;
             default -> this.grade;
         };
@@ -269,6 +305,16 @@ public enum Katana {
             case LEVIATHAN -> 70.0;
             case THOUSAND_WISHES -> 175.0;
             case HEAVENS_COMPASS -> 61.0;
+            case DOCK_KATANA -> 174.0;
+            case REED_KATANA -> 224.0;
+            case KILN_KATANA -> 143.0;
+            case WATCH_KATANA -> 187.0;
+            case ASH_KATANA -> 259.0;
+            case DECK_CUTLASS -> 52.0;
+            case PATROL_SABER -> 77.0;
+            case HOOK_SABER -> 49.0;
+            case GALLEY_HANGER -> 66.0;
+            case BOSUN_SABER -> 68.0;
             default -> 0.0;
         };
     }
@@ -276,6 +322,27 @@ public enum Katana {
     /** The circle the middle of its blade runs round (model px), for what is laid along the steel: {@link #curveRadius}, or the blade's own where its saya has a table. */
     public double bow() {
         return this == GRYPHON ? 52.0 : this.curveRadius();
+    }
+
+    private static final Katana[] DECKHANDS = {
+        DOCK_KATANA, REED_KATANA, KILN_KATANA, WATCH_KATANA, ASH_KATANA,
+        DECK_CUTLASS, PATROL_SABER, HOOK_SABER, GALLEY_HANGER, BOSUN_SABER,
+        WHARF_CLUB, COOPER_MALLET, FLANGED_MACE, BILGE_MAUL, STUD_MACE
+    };
+
+    /** One of the crews' fifteen, the {@code pick}-th (wrapping). */
+    public static Katana patrol(int pick) {
+        return DECKHANDS[Math.floorMod(pick, DECKHANDS.length)];
+    }
+
+    /** Whether it is one of the crews' fifteen: the common and the uncommon blades, with nothing of their own beyond how they look. */
+    public boolean patrol() {
+        return this.ordinal() >= DOCK_KATANA.ordinal() && this.ordinal() <= STUD_MACE.ordinal();
+    }
+
+    /** Whether it is one of the crews' five maces: a Kanabo in its clips and its timing, worn on the back. */
+    public boolean patrolMace() {
+        return this.patrol() && this.carry == Carry.BACK;
     }
 
     /** 2.2.7: what it multiplies a Swordsman cut by (its grade's, or a legendary blade's own). */
@@ -338,6 +405,21 @@ public enum Katana {
             case NAPOLEON -> com.hexhaki.piece.soru.NapoleonRules.TIP;
             case MURAKUMOGIRI -> 40.00F;
             case YAKUZA_KASEN -> 23.60F;
+            case DOCK_KATANA -> 19.85F;
+            case REED_KATANA -> 19.10F;
+            case KILN_KATANA -> 20.15F;
+            case WATCH_KATANA -> 20.55F;
+            case ASH_KATANA -> 19.45F;
+            case DECK_CUTLASS -> 17.55F;
+            case PATROL_SABER -> 19.80F;
+            case HOOK_SABER -> 18.40F;
+            case GALLEY_HANGER -> 17.15F;
+            case BOSUN_SABER -> 20.20F;
+            case WHARF_CLUB -> 23.85F;
+            case COOPER_MALLET -> 22.40F;
+            case FLANGED_MACE -> 24.25F;
+            case BILGE_MAUL -> 23.35F;
+            case STUD_MACE -> 23.95F;
             case CROWN_OF_DAWN -> 23.80F;
             case SOVEREIGNS_CUT -> 23.20F;
             case CINDER_DRAGON -> 23.90F;
@@ -365,6 +447,9 @@ public enum Katana {
 
     /** 2.2.7: the tooltip's second line ("Hamon: ..." for a katana). */
     public String kindLine() {
+        if (this.patrol()) {
+            return (this.patrolMace() ? "Mace" : this.category().label) + "  ·  " + this.hamon;
+        }
         if (this.jeweled()) {
             return this.category().label + "  ·  Hamon: " + this.hamon;
         }

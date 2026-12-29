@@ -124,14 +124,13 @@ public final class SeaRules {
     }
 
     /**
-     * A pirate swordsman's katana: its rank by the pirate's (a grunt's common or uncommon, a captain's rare), the blade by pick. A legendary
-     * or a mythical blade is no patrol's: whoever sees one is looking at treasure.
+     * A pirate swordsman's blade, always one of the crews' own ({@link Katana#patrol}): a grunt's common, a captain's uncommon, an
+     * officer's either, the blade by {@code pick}. A rare one is no patrol's: whoever sees one is looking at treasure.
      */
     public static Katana katana(int rank, int pick) {
         java.util.List<Katana> fit = new java.util.ArrayList<>();
         for (Katana katana : Katana.values()) {
-            int rarity = katana.rank();
-            if (rank == 0 ? rarity <= 1 : rank == 1 ? rarity == 1 || rarity == 2 : rarity == 2) {
+            if (katana.patrol() && (rank == 1 || katana.rank() == (rank == 0 ? 0 : 1))) {
                 fit.add(katana);
             }
         }

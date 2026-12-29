@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "2.4.3"
+VERSION = "2.4.4"
 # What a release of this version is called after its number (its GitHub releases' titles; "" for none): "HexPiece 1.0.0 Experimental".
 # A release with a name of its own ("HexPiece Chapter 1") bears that alone: its notes' heading says so (.github/release-notes-<version>.md).
 STAGE = "Experimental"
@@ -440,10 +440,11 @@ def katana_keys():
     """The katanas the game registers (sword/Katana.java), checked against the owner's poster order (tools/katana_names.py)."""
     sys.path.insert(0, str(ROOT / "tools"))
     from katana_names import KATANAS
+    import deckhands
     import crownforge
     java = (ROOT / "src/main/java/com/hexhaki/piece/sword/Katana.java").read_text(encoding="utf-8")
     keys = re.findall(r'^    [A-Z_]+\("([a-z_]+)", "', java, re.M)
-    if keys != [k for k, _, _ in KATANAS] + LEGEND_KEYS + MACE_KEYS + SORU_KEYS + SUPREME_KEYS + list(crownforge.ADDITIONS):
+    if keys != [k for k, _, _ in KATANAS] + LEGEND_KEYS + MACE_KEYS + SORU_KEYS + SUPREME_KEYS + list(crownforge.ADDITIONS) + list(deckhands.KEYS):
         raise RuntimeError(f"sword/Katana.java lists other blades than the art packs: {keys}")
     return keys[:len(KATANAS)] + list(crownforge.ADDITIONS)
 
@@ -481,6 +482,8 @@ def katana_assets():
     entries.update(legend_assets())
     entries.update(mace_assets())
     entries.update(supreme_assets())
+    import deckhands
+    entries.update(deckhands.assets())
     return entries
 
 

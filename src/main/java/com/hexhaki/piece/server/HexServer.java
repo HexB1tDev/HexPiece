@@ -285,6 +285,7 @@ public final class HexServer {
         thanked(level, by, fallen);
         if (fallen instanceof SeaFighter fighter) {
             drop(fighter, Math.round(HexRules.fighter(fighter.rank(), level.m_213780_()::m_188503_) * fighter.worth()));
+            BladeServer.leaves(fighter, level.m_213780_()::m_188503_);
         } else if (fallen instanceof Civilian) {
             drop(fallen, HexRules.townsfolk(level.m_213780_()::m_188503_));
         }

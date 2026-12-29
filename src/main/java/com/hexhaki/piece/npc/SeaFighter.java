@@ -114,6 +114,8 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
     private SwordMove swordLast;
     private long swordLastEnd = -100000;
     private boolean drawn;
+    /** When it began to take a mace off its back (nothing else is done until it is in the hand); -1: not now. */
+    private long patrolDrawStart = -1;
     private long sheathingUntil = -1;
     private long idleSince;
     private long chargeStart = -1;
@@ -545,7 +547,9 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
                 style = styles[this.m_217043_().m_188503_(styles.length)];
             }
             Katana katana = saved.m_128441_("Katana") ? Katana.byOrdinal(saved.m_128451_("Katana")) : null;
-            if (style.sword() && katana == null) {
+            if (style.sword() && (katana == null || !katana.patrol() && this.leader.isEmpty()
+                && com.hexhaki.piece.server.FamilyServer.spouse(this).isEmpty())) {
+                // the crews carry their own blades (Katana.patrol); whoever is married or sails with a player keeps the one they are known by
                 katana = SeaRules.katana(SeaRules.rankOf(saved.m_128451_("Look")), this.m_217043_().m_188503_(64));
             }
             this.setup(saved.m_128451_("Look"), style, katana, saved.m_128441_("Rank") ? saved.m_128451_("Rank") : -1);
@@ -1462,6 +1466,9 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
     // --- 2.1.4: the swordsman ---------------------------------------------------------------------------------------------------
 
     int swordAnim() {
+        if (this.patrolDrawStart >= 0) {
+            return SwordAnims.DRAW;
+        }
         if (this.swordMove != null) {
             return SwordAnims.of(this.swordMove);
         }
@@ -1481,6 +1488,9 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
     }
 
     long swordAnimStart() {
+        if (this.patrolDrawStart >= 0) {
+            return this.patrolDrawStart;
+        }
         if (this.swordMove != null) {
             return this.swordStart;
         }
@@ -1494,7 +1504,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
             return this.clashAt;
         }
         if (this.sheathingUntil >= 0) {
-            return this.sheathingUntil - SwordRules.SHEATHE_TICKS;
+            return this.sheathingUntil - SwordRules.sheatheTicks(this.katana());
         }
         return this.idleSince;
     }
@@ -1521,7 +1531,9 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
             this.swordStep(level, now);
         } finally {
             this.showSword();
-            for (SwordSounds.Beat beat : this.swordHeard.advance(this.swordAnim(), this.swordAnimStart(), now, this.katana())) {
+            long start = this.swordAnimStart();
+            long clip = start + (now - start) / (this.swordMove == null ? 1 : slow(this.katana(), this.swordMove)); // a mace's beats on its cut's own clock
+            for (SwordSounds.Beat beat : this.swordHeard.advance(this.swordAnim(), start, clip, this.katana())) {
                 PieceSounds.play(this, beat);
             }
         }
@@ -1530,6 +1542,11 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
     /** 4.8.8: whether its charged cut flies as the Haki slash: a captain's, off Yoru (the only blade that does it). */
     boolean slashes(Katana katana) {
         return this.rank() >= 2 && katana == Katana.YORU;
+    }
+
+    /** How many times slower than a blade's {@code move} is with {@code katana}: a mace's cuts, as a player's without Haki (server/SwordServer). */
+    static int slow(Katana katana, SwordMove move) {
+        return katana != null && katana.patrolMace() && SwordAnims.slowed(SwordAnims.npcName(SwordAnims.of(move), katana)) ? SwordRules.MACE_SLOW : 1;
     }
 
     void swordStep(ServerLevel level, long now) {
@@ -1541,8 +1558,17 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
             this.clashAt = -1;
             this.idleSince = now;
         }
+        if (this.patrolDrawStart >= 0) {
+            if (now - this.patrolDrawStart < SwordRules.drawTicks(katana)) {
+                return;
+            }
+            this.patrolDrawStart = -1;
+            this.drawn = true;
+            this.idleSince = now;
+        }
         if (this.swordMove != null) {
-            int tick = (int) (now - this.swordStart);
+            int slow = slow(katana, this.swordMove);
+            int tick = (int) (now - this.swordStart) / slow;
             if (tick >= this.swordMove.duration() || !this.m_6084_()) {
                 this.swordLast = this.swordMove;
                 this.swordLastEnd = now;
@@ -1551,6 +1577,9 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
             } else {
                 if (this.foe != null) {
                     this.face(this.foe);
+                }
+                if ((now - this.swordStart) % slow != 0) {
+                    return;
                 }
                 StyleCombat.carry(this, this.swordMove.motion(), tick);
                 if (this.swordMove.cutAt(tick) >= 0 && com.hexhaki.piece.server.Clashes.landing(this, now, this::foe)) {
@@ -1561,7 +1590,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
                     SwordMove.Cut cut = cuts[i];
                     if (tick >= cut.from() && tick <= cut.to()) {
                         // 2.4.5: its katana's own reach, as a player's
-                        SwordServer.sweep(this, this.swordMove.animation(), tick, SwordRules.extend(katana) + reach(katana), this.swordStruck.get(i),
+                        SwordServer.sweep(this, SwordAnims.npcName(SwordAnims.of(this.swordMove), katana), tick, SwordRules.extend(katana) + reach(katana), this.swordStruck.get(i),
                             cut.damage() * edge * PieceRules.masteryDamage(mastery), cut.weight(), cut.back(), cut.up(), cut.stun(), this::foe,
                             source);
                     }
@@ -1591,7 +1620,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
                         return; // 2.3.6: the charged cut met a blow coming back at it
                     }
                     float damage = (float) SwordRules.lerp(SwordRules.CUT_DAMAGE_MIN, SwordRules.CUT_DAMAGE_MAX, this.releaseCharge) * edge * 0.8F;
-                    SwordServer.sweep(this, "sword_release", tick, SwordRules.lerp(SwordRules.CUT_REACH_MIN, SwordRules.CUT_REACH_MAX,
+                    SwordServer.sweep(this, SwordAnims.npcName(SwordAnims.RELEASE, katana), tick, SwordRules.lerp(SwordRules.CUT_REACH_MIN, SwordRules.CUT_REACH_MAX,
                         this.releaseCharge), this.releaseStruck, damage, Hit.Weight.FINISHER, 1.1, 0.25, 16, this::foe, source);
                 }
                 return;
@@ -1617,7 +1646,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
         if (this.foe == null) {
             if (this.drawn && this.sheathingUntil < 0 && (now - this.idleSince >= 30 || this.inTalk(now)
                 || com.hexhaki.piece.server.RomanceActs.holds(this))) {
-                this.sheathingUntil = now + SwordRules.SHEATHE_TICKS; // the blade put away, at once for a talk or a kiss
+                this.sheathingUntil = now + SwordRules.sheatheTicks(katana); // the blade put away, at once for a talk or a kiss
             }
             if (this.withOthers(level, now)) {
                 return;
@@ -1632,6 +1661,11 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
                 double[] about = this.about();
                 this.wander(about[0] + Math.cos(angle) * reach, about[1], about[2] + Math.sin(angle) * reach);
             }
+            return;
+        }
+        if (katana != null && katana.patrolMace() && (!this.drawn || this.sheathingUntil >= 0)) {
+            this.sheathingUntil = -1;
+            this.patrolDrawStart = now;
             return;
         }
         this.m_21563_().m_24960_(this.foe, 30.0F, 30.0F);
@@ -1667,8 +1701,9 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
                 this.swordStruck.add(new HashSet<>());
             }
             int pause = this.rank() == 2 ? 1 : this.rank() == 1 ? 3 : 6;
-            this.nextAttack = now + (move.finisher() ? move.duration() + 8 + this.m_217043_().m_188503_(10)
-                : move.cancel() + this.m_217043_().m_188503_(pause + 1));
+            int slow = slow(katana, move);
+            this.nextAttack = now + (move.finisher() ? move.duration() * slow + 8 + this.m_217043_().m_188503_(10)
+                : move.cancel() * slow + this.m_217043_().m_188503_(pause + 1));
         }
     }
 
@@ -1686,15 +1721,19 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
         float edge = katana == null ? 1.0F : katana.edge();
         if (this.swordMove != null) {
             SwordMove.Cut[] cuts = this.swordMove.cuts();
-            double reach = com.hexhaki.piece.clash.ClashBlows.bladeReach(this.swordMove.animation(), cuts[0].from() - 1,
+            double reach = com.hexhaki.piece.clash.ClashBlows.bladeReach(SwordAnims.npcName(SwordAnims.of(this.swordMove), katana), cuts[0].from() - 1,
                 cuts[cuts.length - 1].to(), SwordRules.extend(katana) + reach(katana), 2.6) + SwordRules.RADIUS + 0.3;
             com.hexhaki.piece.clash.ClashBlows.Window window = com.hexhaki.piece.clash.ClashBlows.sword(this.swordMove,
-                (int) (now - this.swordStart), reach);
+                (int) (now - this.swordStart) / slow(katana, this.swordMove), reach);
+            int k = slow(katana, this.swordMove);
+            if (window != null && k > 1) {
+                window = new com.hexhaki.piece.clash.ClashBlows.Window(window.began() * k, window.lands() * k, window.reach(), window.hit(), window.kind(), window.shot());
+            }
             return window == null ? null : window.at(this.swordStart, window.hit() * edge * PieceRules.masteryDamage(mastery), false, 0);
         }
         if (this.releaseStart >= 0 && !this.slashes(katana)) {
             double cut = SwordRules.lerp(SwordRules.CUT_REACH_MIN, SwordRules.CUT_REACH_MAX, this.releaseCharge);
-            double reach = com.hexhaki.piece.clash.ClashBlows.bladeReach("sword_release", 0, com.hexhaki.piece.clash.ClashBlows.RELEASE_LANDS,
+            double reach = com.hexhaki.piece.clash.ClashBlows.bladeReach(SwordAnims.npcName(SwordAnims.RELEASE, katana), 0, com.hexhaki.piece.clash.ClashBlows.RELEASE_LANDS,
                 cut, 2.6) + SwordRules.RADIUS + 0.3;
             double damage = SwordRules.lerp(SwordRules.CUT_DAMAGE_MIN, SwordRules.CUT_DAMAGE_MAX, this.releaseCharge) * edge * 0.8;
             com.hexhaki.piece.clash.ClashBlows.Window window = com.hexhaki.piece.clash.ClashBlows.release((int) (now - this.releaseStart),

@@ -86,7 +86,9 @@ public class KatanaItem extends Item {
         if (named != null) {
             lines.add(Component.m_237113_("Right click sets free: " + named.label).m_130938_(style -> style.m_178520_(0xE0B860)));
         }
-        if (this.katana.legend()) {
+        if (this.katana.patrol()) {
+            lines.add(Component.m_237113_(this.katana.patrolMace() ? "Worn on the back" : "Worn at the hip").m_130940_(ChatFormatting.GRAY));
+        } else if (this.katana.legend()) {
             lines.add(Component.m_237113_(this.katana.carry() == Katana.Carry.BACK ? "Worn on the back; drawn in every fight"
                 : "Drawn in every fight").m_130938_(style -> style.m_178520_(0xE0B860)));
         }

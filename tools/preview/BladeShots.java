@@ -314,10 +314,13 @@ public class BladeShots extends MoveScene {
                 t = 6.0;
                 for (com.hexhaki.piece.sword.SwordMove move : com.hexhaki.piece.sword.SwordCombo.string(com.hexhaki.piece.sword.SwordMove.Branch.valueOf(of))) {
                     this.add(com.hexhaki.piece.sword.SwordAnims.of(move), t);
-                    t += move == com.hexhaki.piece.sword.SwordMove.MAKKO || move == com.hexhaki.piece.sword.SwordMove.PLUNGE ? move.duration() : move.cancel();
+                    // (a mace's cuts take twice as long as a blade's, and the next one waits for them)
+                    int pace = com.hexhaki.piece.sword.SwordAnims.pace(com.hexhaki.piece.sword.SwordAnims.name(com.hexhaki.piece.sword.SwordAnims.of(move), this.katana));
+                    t += pace * (move == com.hexhaki.piece.sword.SwordMove.MAKKO || move == com.hexhaki.piece.sword.SwordMove.PLUNGE ? move.duration() : move.cancel());
                 }
                 Beat last = this.beats.get(this.beats.size() - 1);
-                t = last.from + com.hexhaki.piece.sword.SwordAnims.duration(last.anim);
+                t = last.from + com.hexhaki.piece.sword.SwordAnims.duration(last.anim)
+                    * com.hexhaki.piece.sword.SwordAnims.pace(com.hexhaki.piece.sword.SwordAnims.name(last.anim, this.katana));
             }
         }
         this.beats.add(new Beat(com.hexhaki.piece.sword.SwordAnims.idle(this.katana), guard, t));

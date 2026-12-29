@@ -17,6 +17,7 @@ import com.hexhaki.piece.npc.SeaFighter;
 import com.hexhaki.piece.client.sword.KatanaRenderer;
 import com.hexhaki.piece.clash.ClashRules;
 import com.hexhaki.piece.style.StyleMove;
+import com.hexhaki.piece.sword.BackCarry;
 import com.hexhaki.piece.sword.Katana;
 import com.hexhaki.piece.npc.Gesture;
 import com.hexhaki.piece.npc.GesturePose;
@@ -100,8 +101,13 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
         int anim = fighter.shownSword();
         if (anim != SwordAnims.NONE) {
             float ticks = ((now - fighter.shownSwordStart()) & 0x3FFFFFFF) + partial;
-            String name = SwordAnims.name(anim);
+            Katana weapon = fighter.katana();
+            String name = SwordAnims.npcName(anim, weapon);
             if (name != null) {
+                if (weapon != null && weapon.patrol()) {
+                    // a mace's cuts are longer clips, played as they are written (npc/SeaFighter.slow)
+                    return new Shown(name, SwordAnims.duration(anim, weapon) * SwordAnims.pace(name), SwordAnims.frame(anim, ticks), anim);
+                }
                 return new Shown(name, SwordAnims.duration(anim), SwordAnims.frame(anim, ticks), anim);
             }
         }
@@ -302,23 +308,35 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
                 Shown shown = shown(fighter, partialTick);
                 int anim = shown == null || shown.anim() < 0 ? SwordAnims.NONE : shown.anim();
                 float ticks = shown == null ? 0.0F : shown.tick();
-                boolean drawn = SwordAnims.drawn(anim, ticks);
+                boolean drawn = katana.patrol() ? SwordAnims.drawn(anim, ticks, katana) : SwordAnims.drawn(anim, ticks);
                 float[][] p = Model.pose;
                 PlayerModel<SeaFighter> model = this.m_117386_();
                 pose.m_85836_();
                 model.f_102810_.m_104299_(pose);
-                pose.m_252880_(3.4F * PX, 10.0F * PX, -4.2F * PX);
-                if (p != null && anim != SwordAnims.NONE) {
-                    float[] saya = p[7];
-                    pose.m_252880_(saya[0] * PX, saya[1] * PX, saya[2] * PX);
-                    pose.m_252781_(Axis.f_252403_.m_252977_(saya[5]));
-                    pose.m_252781_(Axis.f_252436_.m_252977_(saya[4]));
-                    pose.m_252781_(Axis.f_252529_.m_252977_(saya[3]));
+                if (katana.patrolMace()) {
+                    // tied on the back as a player's (client/sword/SwordLayer.back), the ropes staying on while it is in the hand
+                    KatanaRenderer.ropes(pose, buffers, light);
+                    if (!drawn) {
+                        double[] at = BackCarry.GUARD;
+                        pose.m_252880_((float) at[0] * PX, (float) at[1] * PX, (float) at[2] * PX);
+                        pose.m_252781_(Axis.f_252403_.m_252977_((float) -BackCarry.TILT));
+                        pose.m_252781_(Axis.f_252529_.m_252977_((float) -BackCarry.LEAN));
+                        KatanaRenderer.draw(pose, buffers, katana, true, false, light, 0.0F);
+                    }
+                } else {
+                    pose.m_252880_(3.4F * PX, 10.0F * PX, -4.2F * PX);
+                    if (p != null && anim != SwordAnims.NONE) {
+                        float[] saya = p[7];
+                        pose.m_252880_(saya[0] * PX, saya[1] * PX, saya[2] * PX);
+                        pose.m_252781_(Axis.f_252403_.m_252977_(saya[5]));
+                        pose.m_252781_(Axis.f_252436_.m_252977_(saya[4]));
+                        pose.m_252781_(Axis.f_252529_.m_252977_(saya[3]));
+                    }
+                    pose.m_252781_(Axis.f_252403_.m_252977_(95.6825F));
+                    pose.m_252781_(Axis.f_252436_.m_252977_(22.4011F));
+                    pose.m_252781_(Axis.f_252529_.m_252977_(114.953F));
+                    KatanaRenderer.draw(pose, buffers, katana, !drawn, true, light, 0.0F);
                 }
-                pose.m_252781_(Axis.f_252403_.m_252977_(95.6825F));
-                pose.m_252781_(Axis.f_252436_.m_252977_(22.4011F));
-                pose.m_252781_(Axis.f_252529_.m_252977_(114.953F));
-                KatanaRenderer.draw(pose, buffers, katana, !drawn, true, light, 0.0F);
                 pose.m_85849_();
                 if (drawn && p != null) {
                     pose.m_85836_();

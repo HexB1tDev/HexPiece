@@ -71,7 +71,26 @@ public final class SwingView {
     static final double KNOCKED_COCK = 60.0;
     static final double KNOCK = 1.6;
 
+    /**
+     * A mace's blow. Its weight is at the far end of a long shaft, so laid across the view as a blade is, its head would pass outside the
+     * screen and leave a bare stick: here the shaft follows the arm out ahead, and it is the head that crosses the view, over the
+     * crosshair, on a line from the shoulder ({@link #HEAVY_AIM}). It is swung back until the head is over the shoulder, let go, and
+     * stopped with the head still in sight ({@link #HEAVY_OUT}), where the blow throws it back a little ({@link #REBOUND}). How far the arm
+     * goes past straight ahead (degrees): to its own side, across the body, up and down.
+     */
+    static final double[] HEAVY_AIM = {-0.14, 0.0, -1.0};
+    static final double HEAVY_BACK = 64.0;
+    static final double HEAVY_OUT = -24.0;
+    static final double[] HEAVY_REACH = {21.0, 24.0, 32.0, 5.0};
+    static final double HEAVY_LEVELS = 0.1;
+    static final double REBOUND = 5.0;
+
     private SwingView() {
+    }
+
+    /** Whether {@code katana} is seen as a mace is: its weight at the end of its shaft (Napoleon, a great sword, has a blade's cuts). */
+    static boolean heavy(Katana katana) {
+        return katana.category() == Katana.Category.MACE && katana != Katana.NAPOLEON;
     }
 
     /** What is seen: the blade's frame (its guard) and the right fist's. */
@@ -179,18 +198,22 @@ public final class SwingView {
         for (Stroke s : strokes) {
             if (t < s.from) {
                 // wound up well before it goes, then creeping on until it does: a mark that moved on the way there could turn the blade's way about
-                double k = (t - since) / Math.max(0.5, Math.min(s.from - since, 3.0));
+                // (a mace is heaved back all the while: held there, its head would be out of sight)
+                double k = (t - since) / Math.max(0.5, heavy(katana) ? s.from - since : Math.min(s.from - since, 3.0));
                 Seen wound = stroke(katana, s, 0.0, -CREEP * Math.min(1.0, Math.max(0.0, k - 1.0)));
                 // out of another cut it is brought back before the body: straight across would be half a turn, by either side
                 return since > 0.0 ? last.toward(held, k).toward(wound, k) : last.toward(wound, k);
             }
             if (t < s.to) {
                 double u = (t - s.from) / (s.to - s.from);
+                if (heavy(katana)) {
+                    return stroke(katana, s, Math.pow(u, 1.5), 0.0); // it only ever gathers speed, until it meets something
+                }
                 double crept = Math.min(1.0, Math.max(0.0, (s.from - since) / Math.max(0.5, Math.min(s.from - since, 3.0)) - 1.0));
                 return stroke(katana, s, u * u * (3.0 - 2.0 * u), -CREEP * crept * (1.0 - u));
             }
             boolean ends = s == strokes.get(strokes.size() - 1);
-            last = stroke(katana, s, 1.0, ends ? CREEP * (1.0 - Math.exp(-(t - s.to) * 0.5)) : 0.0);
+            last = stroke(katana, s, 1.0, !ends ? 0.0 : heavy(katana) ? -REBOUND * (1.0 - Math.exp(-(t - s.to) * 1.4)) : CREEP * (1.0 - Math.exp(-(t - s.to) * 0.5)));
             since = s.to;
         }
         double home = Math.min(end - since, STAYS + OUT);
@@ -216,6 +239,9 @@ public final class SwingView {
 
     /** {@code u} (0 to 1) of the way through a cut going {@code way} over the screen, the arm {@code more} degrees past that. */
     private static Seen cut(Katana katana, double way, double u, double more) {
+        if (heavy(katana)) {
+            return blow(katana, way, u, more);
+        }
         double from = -BACK * reach(way + 180.0);
         double swung = from + (reach(way) - from) * u + more;
         double let = Math.max(0.0, Math.min(1.0, (u - HELD_BACK) / (1.0 - HELD_BACK)));
@@ -232,6 +258,33 @@ public final class SwingView {
         // out at the sides the arm is held up as high as before the body, not sunk to the shoulder's height
         arm = HolsterView.add(arm, new double[] {0.0, SIDES * (1.0 - Math.cos(a)), 0.0});
         return in(katana, DrawView.armTo(arm, thumb), COCKED + (RUN_OUT - COCKED) * let);
+    }
+
+    /** {@link #cut} with a mace: the arm and the shaft one lever about the shoulder, its head crossing the view. */
+    private static Seen blow(Katana katana, double way, double u, double more) {
+        double from = -heavyReach(way + 180.0);
+        double swung = from + (heavyReach(way) - from) * u + more;
+        double a = Math.toRadians(swung);
+        double w = Math.toRadians(way);
+        double level = Math.abs(Math.cos(w));
+        double[] ahead = HolsterView.norm(new double[] {HEAVY_AIM[0], LIFT_STRAIGHT + (LIFT - LIFT_STRAIGHT) * level, HEAVY_AIM[2]});
+        // (a slanting blow runs out level: straight on down, its head would end behind the fist)
+        double fall = Math.sin(w) < 0.0 && level > 0.3 ? 1.0 - (1.0 - HEAVY_LEVELS) * smooth(u) * Math.min(1.0, (level - 0.3) * 3.0) : 1.0;
+        double[] go = {Math.cos(w), Math.sin(w) * fall, 0.0};
+        go = HolsterView.norm(HolsterView.sub(go, HolsterView.scale(ahead, HolsterView.dot(go, ahead))));
+        double[] arm = HolsterView.add(HolsterView.scale(ahead, Math.cos(a)), HolsterView.scale(go, Math.sin(a)));
+        double[] thumb = HolsterView.sub(HolsterView.scale(ahead, Math.sin(a)), HolsterView.scale(go, Math.cos(a)));
+        return in(katana, DrawView.armTo(arm, thumb), HEAVY_BACK + (HEAVY_OUT - HEAVY_BACK) * u);
+    }
+
+    private static double smooth(double u) {
+        return u * u * (3.0 - 2.0 * u);
+    }
+
+    private static double heavyReach(double way) {
+        double x = Math.cos(Math.toRadians(way));
+        double y = Math.sin(Math.toRadians(way));
+        return 1.0 / Math.hypot(x / HEAVY_REACH[x > 0.0 ? 0 : 1], y / HEAVY_REACH[y > 0.0 ? 2 : 3]);
     }
 
     /** The blade in the hand {@code fist}, cocked {@code cock} degrees. */

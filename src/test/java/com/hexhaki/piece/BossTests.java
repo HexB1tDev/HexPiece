@@ -511,8 +511,8 @@ public final class BossTests {
         Check.that(guarded.size() == com.hexhaki.piece.treasure.TreasureBlades.of(2).size() + com.hexhaki.piece.treasure.TreasureBlades.of(3).size()
             + com.hexhaki.piece.treasure.TreasureBlades.of(4).size(), "every rare, legendary and mythical blade is guarded by a beast at times (" + guarded + ")");
         double drawn = ranks[2] + ranks[3] + ranks[4];
-        Check.near(ranks[4] / drawn, 0.08, 0.02, "a mythical blade is the rarest thing a beast guards");
-        Check.near(ranks[3] / drawn, 0.37, 0.04, "a legendary one is seldomer than a rare one");
+        Check.near(ranks[4] / drawn, com.hexhaki.piece.treasure.TreasureBlades.BEAST[4] / 1000.0, 0.008, "a mythical blade is the rarest thing a beast guards");
+        Check.near(ranks[3] / drawn, com.hexhaki.piece.treasure.TreasureBlades.BEAST[3] / 1000.0, 0.02, "a legendary one is seldomer than a rare one");
         Check.that(BossRules.CHEST.size() + most + 2 <= 27, "the chest's riches, its blade, jewels, dishes, clothes, scroll and root fit it (" + most + ")");
         Check.that(BossRules.SLAM_HULL * 20 < 1.0 && BossRules.ARMS_HULL * 10 < 1.0, "a ship takes many slaps to sink");
         Check.that(!BossRules.DRAGON.equals(BossRules.KRAKEN) && BossRules.LEGENDARY.equals("LEGENDARY"), "their names");

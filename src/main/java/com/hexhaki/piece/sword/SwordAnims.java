@@ -72,6 +72,11 @@ public final class SwordAnims {
         return anim > 0 && anim < NAMES.length ? NAMES[anim] : null;
     }
 
+    /** Crew weapons share the player's animation family. Preserve the existing clips for older NPCs. */
+    public static String npcName(int anim, Katana katana) {
+        return katana != null && katana.patrol() ? name(anim, katana) : name(anim);
+    }
+
     /**
      * The animation a player with {@code katana} plays for {@code anim}: the katanas' one set, the sabers' own cuts, guard and flurry
      * where written ({@link #saber}), and Yoru's own moves that take it off its back or put it back ({@code <name>_yoru}: its draw, its

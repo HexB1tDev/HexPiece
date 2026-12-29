@@ -59,6 +59,7 @@ public final class SwordTests {
         holster();
         drawView();
         swingView();
+        maces();
         wifi();
         bagua();
         iai();
@@ -82,7 +83,7 @@ public final class SwordTests {
         for (SwordMove m : SwordMove.values()) {
             all.add(SwordAnims.MOVES + m.ordinal());
         }
-        for (Katana k : new Katana[] {Katana.CRIMSON_DAWN, Katana.GRYPHON, Katana.YORU, Katana.IRON_MACE, Katana.MURAKUMOGIRI}) {
+        for (Katana k : new Katana[] {Katana.CRIMSON_DAWN, Katana.GRYPHON, Katana.YORU, Katana.IRON_MACE, Katana.COOPER_MALLET, Katana.MURAKUMOGIRI}) {
             SwingView.Seen held = SwingView.held(k);
             for (int anim : all) {
                 Check.that(SwingView.shows(anim), "seen from the eye: " + anim);
@@ -119,6 +120,53 @@ public final class SwordTests {
                 }
             }
         }
+    }
+
+    /**
+     * A mace from the eye: what is seen of a blow is its head. It crosses the middle of the view, stands in sight where the blow has
+     * stopped it, and is out of it only while it is swung back; held ready for the charged blow it is in sight all the while.
+     */
+    static void maces() {
+        List<Integer> all = new ArrayList<>(List.of(SwordAnims.RELEASE));
+        for (SwordMove.Branch branch : SwordMove.Branch.values()) {
+            for (SwordMove m : com.hexhaki.piece.sword.SwordCombo.string(branch)) {
+                all.add(SwordAnims.MOVES + m.ordinal());
+            }
+        }
+        for (Katana k : Katana.values()) {
+            if (k.category() != Katana.Category.MACE || k == Katana.NAPOLEON) {
+                continue;
+            }
+            SwingView.Seen held = SwingView.held(k);
+            for (int anim : all) {
+                String name = SwordAnims.name(anim, k);
+                double end = SwordAnims.duration(anim, k) * SwordAnims.pace(name);
+                double nearest = 90.0;
+                int gone = 0;
+                int longest = 0;
+                for (double t = 0.0; t <= end; t += 0.25) {
+                    double[] at = head(SwingView.at(k, anim, t, held, false), k);
+                    nearest = Math.min(nearest, Math.hypot(at[0], at[1]));
+                    gone = Math.abs(at[0]) < 50.0 && Math.abs(at[1]) < 36.0 ? 0 : gone + 1;
+                    longest = Math.max(longest, gone);
+                }
+                Check.that(nearest < 14.0, k + " " + name + ": the head goes over the crosshair, " + nearest + " degrees off");
+                Check.that(longest * 0.25 <= 0.36 * end, k + " " + name + ": the head is out of sight for " + longest * 0.25 + " of " + end + " ticks");
+            }
+            for (float t = 0.0F; t < 60.0F; t += 0.5F) {
+                double[] at = head(SwingView.of(com.hexhaki.piece.sword.DrawView.charge(k, false, t, 0.0F, t)), k);
+                Check.that(Math.abs(at[0]) < 45.0 && at[1] < 32.0, k + ": the head in sight while a blow is charged (" + at[0] + ", " + at[1] + ")");
+            }
+        }
+    }
+
+    /** Where the middle of a mace's head is seen: degrees right of the crosshair, and up. */
+    private static double[] head(SwingView.Seen s, Katana k) {
+        double[] way = blade(s);
+        double far = (k.tip() - (k == Katana.IRON_MACE ? 8.0 : 4.0)) * k.size() / 16.0; // (the Kanabo is spiked half its length)
+        double[] p = s.blade().p();
+        double ahead = Math.max(0.05, -(p[2] + way[2] * far));
+        return new double[] {Math.toDegrees(Math.atan2(p[0] + way[0] * far, ahead)), Math.toDegrees(Math.atan2(p[1] + way[1] * far, ahead))};
     }
 
     /** The way a seen blade points (its model's +y). */
@@ -583,8 +631,57 @@ public final class SwordTests {
         }
     }
 
+    /**
+     * The crews' fifteen: the only common and uncommon blades there are, five of each kind, the clips and the timing of their kind and
+     * nothing of their own; every pirate carries one of them and nothing else.
+     */
+    static void crews() throws Exception {
+        Check.that(Katana.values().length == 54, "39 blades and the crews' fifteen");
+        java.util.Map<Katana.Category, Integer> kinds = new java.util.EnumMap<>(Katana.Category.class);
+        int[] ranks = new int[5];
+        for (Katana k : Katana.values()) {
+            Check.that(k.patrol() == (k.rank() < 2), k + ": a common or an uncommon blade is a crew's, every other one rare at the least");
+            Check.that(k.learnt().ordinal() <= k.grade().ordinal(), k + ": no harder to learn for being rarer");
+            if (!k.patrol()) {
+                continue;
+            }
+            kinds.merge(k.category(), 1, Integer::sum);
+            ranks[k.rank()]++;
+            boolean mace = k.category() == Katana.Category.MACE;
+            Check.that(!k.rare() && !k.jeweled() && !k.supreme() && NamedEdge.of(k) == null && !com.hexhaki.piece.sword.BladeGlint.of(k)
+                && com.hexhaki.piece.sword.BladeTrait.of(k) == com.hexhaki.piece.sword.BladeTrait.PLAIN, k + ": no glint, no character, no named edge");
+            Check.that(com.hexhaki.piece.sword.BladeSparks.look(k, 0).equals(com.hexhaki.piece.sword.BladeSparks.look(null, 0)), k + ": bare steel's sparks");
+            Check.that(com.hexhaki.piece.sword.BladeMastery.opens(k, com.hexhaki.piece.sword.BladeMastery.TRAIT).isEmpty()
+                && com.hexhaki.piece.sword.BladeMastery.opens(k, com.hexhaki.piece.sword.BladeMastery.MAX).isEmpty(), k + ": its mastery promises no character");
+            Check.that(k.patrolMace() == mace && k.stays() == mace && (k.carry() == Katana.Carry.BACK) == mace && (k.curveRadius() > 0.0) == !mace,
+                k + ": a mace on the back, a blade in its saya at the hip");
+            Check.that(k.edge() <= com.hexhaki.piece.sword.Grade.O_WAZAMONO.edge() && k.edge() >= k.grade().edge(), k + ": never harder than a rare blade");
+            Check.that(k.kindLine().startsWith(mace ? "Mace" : k.category().label) && Katana.byKey(k.key()) == k, k + ": its kind on its tooltip");
+            // a crewman moves as a player does with the same blade, and every clip of theirs is one an NPC can play
+            Katana twin = mace ? Katana.IRON_MACE : k.category() == Katana.Category.SABER ? Katana.GRYPHON : Katana.SUNFIRE;
+            for (int anim = 1; anim < 1000; anim++) {
+                String clip = com.hexhaki.piece.sword.SwordAnims.name(anim, k);
+                Check.that(java.util.Objects.equals(clip, com.hexhaki.piece.sword.SwordAnims.name(anim, twin)), k + ": " + clip + " is its kind's own");
+            }
+        }
+        Check.that(kinds.equals(java.util.Map.of(Katana.Category.KATANA, 5, Katana.Category.SABER, 5, Katana.Category.MACE, 5)) && ranks[0] == 9 && ranks[1] == 6,
+            "five of each kind, nine common and six uncommon: " + kinds);
+        for (int rank = 0; rank < 3; rank++) {
+            java.util.Set<Katana> carried = new java.util.HashSet<>();
+            for (int pick = 0; pick < 64; pick++) {
+                Katana k = SeaRules.katana(rank, pick);
+                carried.add(k);
+                Check.that(k.patrol() && (rank == 1 || k.rank() == (rank == 0 ? 0 : 1)), "a pirate of rank " + rank + " carries " + k);
+            }
+            Check.that(carried.size() == new int[] {9, 15, 6}[rank], "a crew's blades are mixed: " + carried);
+        }
+        String fighter = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/npc/SeaFighter.java"));
+        Check.that(fighter.contains("!katana.patrol() && this.leader.isEmpty()") && fighter.contains("FamilyServer.spouse(this).isEmpty()"),
+            "a pirate of an older world takes a crew's blade, a spouse or a companion keeps their own");
+    }
+
     static void katanas() throws Exception {
-        Check.that(Katana.values().length == 39, "31 original blades and eight Crownforge blades");
+        crews();
         Check.that(Katana.GRYPHON.ordinal() == 25 && Katana.YAKUZA_KASEN.ordinal() == 30, "original blade IDs");
         int jewels = 0;
         for (Katana k : Katana.values()) {
@@ -642,7 +739,7 @@ public final class SwordTests {
             "new blades at the end (saved by key, sent by ordinal)");
         for (int rank = 0; rank < 3; rank++) {
             for (int pick = 0; pick < 60; pick++) {
-                Check.that(!SeaRules.katana(rank, pick).legend(), "no patrol carries a legendary blade");
+                Check.that(!SeaRules.katana(rank, pick).rare() && SeaRules.katana(rank, pick).rank() < 3, "no patrol carries a legendary blade");
             }
         }
         // 2.3.2: the animation names (the owner: "Just copy. They're all the same."): every blade plays the katanas' one set; Yoru
@@ -1005,7 +1102,6 @@ public final class SwordTests {
         Check.that(SwordRules.SHEATHE_DELAY == 200, "a katana or a saber at rest for ten seconds is sheathed");
         Check.that(SwordRules.CUT_BREAKS_PER_TICK > 0 && SwordRules.CUT_CHECKS_PER_TICK >= SwordRules.CUT_BREAKS_PER_TICK,
             "the terrain cut is budgeted");
-        Check.that(SeaRules.katana(2, 0).grade().rarity() >= 2, "a captain's katana is a great one");
     }
 
     /** 2.1.5: the thumb on the guard while standing ready. */
@@ -2049,6 +2145,9 @@ public final class SwordTests {
                 Check.that(c == com.hexhaki.piece.sword.Katana.Category.SABER, "Gryphon is a Saber");
             } else if (k == Katana.SOVEREIGNS_CUT || k == Katana.SCARLET_CORSAIR || k == Katana.LEVIATHAN || k == Katana.HEAVENS_COMPASS) {
                 Check.that(c == Katana.Category.SABER && k.legend(), k + " uses saber cuts");
+            } else if (k.patrol()) {
+                Check.that(!k.rare() && (k.patrolMace() == (c == Katana.Category.MACE))
+                    && k.stays() == k.patrolMace(), k + " has the correct carry and draw");
             } else if (k == com.hexhaki.piece.sword.Katana.YORU) {
                 Check.that(c == com.hexhaki.piece.sword.Katana.Category.YORU, "Yoru is the Yoru");
             } else if (k == com.hexhaki.piece.sword.Katana.NAPOLEON) {
@@ -2062,7 +2161,7 @@ public final class SwordTests {
             } else {
                 Check.that(c == com.hexhaki.piece.sword.Katana.Category.KATANA, k + " is a Katana");
             }
-            Check.that(k.kindLine().startsWith(c.label), k + "'s tooltip leads with its category");
+            Check.that(k.kindLine().startsWith(k.patrolMace() ? "Mace" : c.label), k + "'s tooltip leads with its category");
         }
         // a saber plays its own cuts and guard, a fencer's; its draw and its sheathing are the katanas'
         com.hexhaki.piece.sword.Katana g = com.hexhaki.piece.sword.Katana.GRYPHON;

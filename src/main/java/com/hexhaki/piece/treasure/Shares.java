@@ -32,7 +32,7 @@ public final class Shares {
     static final double LEAST = 0.05;
     static final double EVEN = 0.25;
     /** How many times in a hundred a foe beaten before gives up the blade it guards; the first time it always does. */
-    public static final int BLADE = 12;
+    public static final int BLADE = 5;
     /** What a foe that has paid not long ago is still worth in XP and renown. */
     public static final double AGAIN = 0.25;
 

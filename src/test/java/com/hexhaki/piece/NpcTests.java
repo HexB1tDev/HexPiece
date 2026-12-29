@@ -115,7 +115,7 @@ public final class NpcTests {
             for (int pick = 0; pick < 30; pick++) {
                 com.hexhaki.piece.sword.Katana k = SeaRules.katana(rank, pick);
                 int grade = k.grade().rarity();
-                Check.that(rank == 0 ? grade <= 1 : rank == 1 ? grade >= 1 && grade <= 2 : grade >= 2, "a pirate's katana fits its rank");
+                Check.that(k.patrol() && (rank == 0 ? grade == 0 : rank == 1 ? grade <= 1 : grade == 1), "a pirate's blade fits its rank");
             }
         }
         Check.done("NpcTests");

@@ -2,13 +2,13 @@
 
 # Blades and Kingbreaker
 
-Thirty-eight blades of five ranks, each learnt on its own, and the one punch that needs none.
+Fifty-three blades of five ranks, each learnt on its own, and the one punch that needs none.
 
 [Fighting with a blade](#fighting-with-a-blade) · [Ranks](#ranks) · [Bleeding](#bleeding) · [Mastery and character](#mastery-and-character) · [Kingbreaker](#kingbreaker)
 
 ## Fighting with a blade
 
-The fists are Minecraft's own; any sword in the hand has its cuts, its draw and its right click. Whoever holds a blade can use it: 29 katanas, five sabers, the black blade Yoru, the Kanabo, the great naginata Murakumogiri and Yakuza Kasen, a blade hidden in a walking cane. Five are guarded by the [warlords](bosses.md#the-five-warlords); the others lie in [treasure](treasure.md).
+The fists are Minecraft's own; any sword in the hand has its cuts, its draw and its right click. Whoever holds a blade can use it: 34 katanas, ten sabers, five maces, the black blade Yoru, the Kanabo, the great naginata Murakumogiri and Yakuza Kasen, a blade hidden in a walking cane. Fifteen of them are the plain blades pirate crews carry; five are guarded by the [warlords](bosses.md#the-five-warlords); the others lie in [treasure](treasure.md).
 
 Left click draws a sheathed blade, and every click after is the next cut of its string: one string standing, one on the move, one in the air.
 
@@ -26,19 +26,31 @@ Every blade has one of five ranks, by how it looks, on the tag beside its name.
 
 | Rank | Blades |
 | --- | --- |
-| **Common** | Silver Crane, Copper Ronin, Lotus Bloom, Rosegold Whisper, Desert Mirage |
-| **Uncommon** | Azure Tide, Sakura Veil, Amber Wasp, Pearl Heron, Emerald Thorn, Ashen Wolf |
-| **Rare** | Crimson Dawn, Jade Serpent, Royal Amethyst, Cobalt Storm, Sunfire, Blackwater, Venom Orchid, Midnight Lotus |
+| **Common** | Dock Katana, Reed Katana, Ashwood Katana, Deck Cutlass, Hook Saber, Galley Hanger, Wharf Club, Cooper's Mallet, Bilge Maul |
+| **Uncommon** | Kiln Katana, Watch Katana, Patrol Saber, Bosun's Saber, Flanged Mace, Studded Mace |
+| **Rare** | Crimson Dawn, Silver Crane, Azure Tide, Jade Serpent, Sakura Veil, Amber Wasp, Royal Amethyst, Copper Ronin, Cobalt Storm, Lotus Bloom, Pearl Heron, Sunfire, Blackwater, Emerald Thorn, Rosegold Whisper, Ashen Wolf, Desert Mirage, Venom Orchid, Midnight Lotus |
 | **Legendary** | Obsidian Eclipse, Frostglass, Blood Moon, Starfall, Dragonbone, Imperial Phoenix, Scarlet Corsair, Jade Shogun, Leviathan, Thousand Wishes, Yoru |
 | **Mythical** | Crown of Dawn, Sovereign's Cut, Cinder Dragon, Heaven's Compass, Gryphon, the Kanabo, Murakumogiri, Yakuza Kasen |
 
 A bared legendary blade glints with golden stars, a mythical one with blue and violet. In its sheath neither shows.
 
-The finer blades lie in the finer [chests](treasure.md#chests): sunk ships, buried treasure, warlords, legendary beasts and the vaults. Legendary and mythical blades are
-the rarest things in them: even a legendary chest that holds a blade holds a legendary one about once in seven, and a mythical chest a mythical one about once in twenty.
-A mythical blade cuts no harder than a legendary one: it is the finer sight, not the stronger weapon. No pirate patrol carries either.
+**Common and uncommon blades are the working steel of the sea.** Every pirate swordsman at sea and ashore carries one, a captain an uncommon one; a swordsman beaten by a player leaves it behind about once in
+twelve, and any [chest](treasure.md#chests) may hold one. They have the same cuts, draws and right clicks as every other katana, saber or heavy weapon, and no glint, character or named edge.
+The five maces are worn on the back and swung like the Kanabo.
 
-![The blades of the Crownforge by rank](../images/blades-2.3.0.png)
+**From rare on, a blade is a find.** About one chest in three holds a blade at all, and of those blades:
+
+| Chest | Rare | Legendary | Mythical |
+| --- | --- | --- | --- |
+| **Common**, **Uncommon** | never | never | never |
+| **Rare** | 8 in 100 | never | never |
+| **Legendary** | 10 in 100 | 1 in 100 | never |
+| **Mythical** | 21 in 100 | 3 in 100 | 1 in 200 |
+
+The surest ways are the [warlords](bosses.md#the-five-warlords), whose guarded blade is certain the first time, and the legendary beasts and the vaults, whose blades are rare at least, a legendary one
+about once in eleven and a mythical one once in a hundred. A mythical blade cuts no harder than a legendary one: it is the finer sight, not the stronger weapon. No pirate carries a rare blade or a finer one.
+
+![The blades by rank](../images/blades-2.4.4.png)
 
 ## Named edges
 
@@ -75,13 +87,13 @@ safe from every other for 10 seconds. A player is slowed for a second and a half
 ## Bleeding
 
 Every blade's cut, and every gunshot, leaves a wound that bleeds for three seconds: 0.8 damage a second for each stage of it, whatever armor is worn. Common
-cuts open two stages at most, however many land; Crimson Dawn, Blood Moon and Murakumogiri go deeper, up to five. A Kanabo is blunt and draws no blood.
+cuts open two stages at most, however many land; Crimson Dawn, Blood Moon and Murakumogiri go deeper, up to five. The Kanabo and the maces are blunt and draw no blood.
 
 ## Mastery and character
 
 Every blade is learnt on its own. Each cut landed with a blade, and each foe it fells, adds to that blade's **mastery**, from 0 to 10,
-kept for good. Every level cuts a little harder; mastery 3 opens the blade's flying slash (a Kanabo's Thunder Bagua), 5 wakes its
-**character**, 8 opens a katana's WiFi Haki (a katana's alone: no saber, Kanabo, naginata or Yoru has it; it holds its target on the spot, unable to move or use a power, does no damage and drains Energy while it is held) and 10 brings its character to full strength. A finer blade asks more of its wielder. The characters
+kept for good. Every level cuts a little harder; mastery 3 opens the blade's flying slash (the Kanabo's and a mace's Thunder Bagua), 5 wakes its
+**character**, 8 opens a katana's WiFi Haki (a katana's alone: no saber, mace, Kanabo, naginata or Yoru has it; it holds its target on the spot, unable to move or use a power, does no damage and drains Energy while it is held) and 10 brings its character to full strength. A finer blade asks more of its wielder. The common and uncommon blades are plain steel: they are learnt like any other and have no character to wake. The characters
 follow each blade's temper and story: Crimson Dawn and Blood Moon leave deeper wounds that bleed longer, Frostglass chills, Sunfire, Imperial Phoenix
 and Cinder Dragon set alight, Cobalt Storm, Starfall and Heaven's Compass stun with a crack of lightning, Venom Orchid poisons, Obsidian Eclipse drinks from every cut,
 Yoru cuts through armour, and every other blade has its own. Murakumogiri, the great naginata, is slow and lands two and a half times as hard as a katana, and all its cuts leave deep wounds. The log's Abilities page lists every blade learnt, its mastery and its
