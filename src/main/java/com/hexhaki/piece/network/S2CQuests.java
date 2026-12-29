@@ -23,7 +23,14 @@ import net.minecraftforge.network.NetworkEvent;
  * level (a daily's XP grows with it). Kept as QuestsView.latest: plain data, no client class named; the handler runs on the client's
  * thread.
  */
-public record S2CQuests(List<QuestsView.Line> lines, long dailyLeft, long weekLeft, int level, List<String> titles, String title) {
+public record S2CQuests(List<QuestsView.Line> lines, long dailyLeft, long weekLeft, int level, List<String> titles, String title, Near near) {
+    /** The nearest quest board: its town's name ("": none is known) and where. */
+    public record Near(String name, int x, int z) {
+        public static final Near NONE = new Near("", 0, 0);
+    }
+
+    /** The most titles sent. */
+    static final int TITLES = 120;
     /** The most quests sent, and objectives a quest. */
     static final int MOST = 1024;
     static final int OBJECTIVES = 16;
@@ -39,17 +46,20 @@ public record S2CQuests(List<QuestsView.Line> lines, long dailyLeft, long weekLe
             for (int j = 0; j < k; j++) {
                 buf.writeInt(l.counts()[j]);
             }
-            buf.writeByte((l.done() ? 1 : 0) | (l.open() ? 2 : 0) | (l.tracked() ? 4 : 0));
+            buf.writeByte((l.done() ? 1 : 0) | (l.open() ? 2 : 0) | (l.tracked() ? 4 : 0) | (l.ready() ? 8 : 0));
         }
         buf.writeInt((int) Math.max(0, Math.min(Integer.MAX_VALUE, m.dailyLeft)));
         buf.writeInt((int) Math.max(0, Math.min(Integer.MAX_VALUE, m.weekLeft)));
         buf.writeInt(m.level);
-        int t = Math.min(64, m.titles.size());
+        int t = Math.min(TITLES, m.titles.size());
         buf.writeByte(t);
         for (int i = 0; i < t; i++) {
             S2CSeaTalk.text(buf, m.titles.get(i));
         }
         S2CSeaTalk.text(buf, m.title);
+        S2CSeaTalk.text(buf, m.near.name());
+        buf.writeInt(m.near.x());
+        buf.writeInt(m.near.z());
     }
 
     public static S2CQuests decode(FriendlyByteBuf buf) {
@@ -63,17 +73,18 @@ public record S2CQuests(List<QuestsView.Line> lines, long dailyLeft, long weekLe
                 counts[j] = buf.readInt();
             }
             int flags = buf.readByte();
-            lines.add(new QuestsView.Line(id, counts, (flags & 1) != 0, (flags & 2) != 0, (flags & 4) != 0));
+            lines.add(new QuestsView.Line(id, counts, (flags & 1) != 0, (flags & 2) != 0, (flags & 4) != 0, (flags & 8) != 0));
         }
         long left = buf.readInt();
         long week = buf.readInt();
         int level = buf.readInt();
-        int t = Math.max(0, Math.min(64, buf.readByte()));
+        int t = Math.max(0, Math.min(TITLES, buf.readByte()));
         List<String> titles = new ArrayList<>(t);
         for (int i = 0; i < t; i++) {
             titles.add(S2CSeaTalk.text(buf));
         }
-        return new S2CQuests(lines, left, week, level, titles, S2CSeaTalk.text(buf));
+        String title = S2CSeaTalk.text(buf);
+        return new S2CQuests(lines, left, week, level, titles, title, new Near(S2CSeaTalk.text(buf), buf.readInt(), buf.readInt()));
     }
 
     public static void handle(S2CQuests m, Supplier<NetworkEvent.Context> supplier) {
@@ -81,6 +92,7 @@ public record S2CQuests(List<QuestsView.Line> lines, long dailyLeft, long weekLe
         PieceNetwork.work(context, () -> {
             QuestsView.received(m.lines(), m.dailyLeft(), m.weekLeft(), m.level(), System.currentTimeMillis());
             QuestsView.titles(m.titles(), m.title());
+            QuestsView.near = m.near();
         });
         context.setPacketHandled(true);
     }

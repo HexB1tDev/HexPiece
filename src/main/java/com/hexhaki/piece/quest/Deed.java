@@ -95,5 +95,17 @@ public enum Deed {
     /** Phase 5: the Hexes the player owns, carried and banked (count: how many; a value reached). */
     WEALTH,
     /** A clash of Conqueror's Haki won (detail "warlord:&lt;key&gt;"). */
-    CLASH
+    CLASH,
+    /** The bounty on another player collected (server/PlayerBounty). */
+    HEAD,
+    /** A chest or a barrel of the old world opened with something new in it (detail the place's kind, ruin/Find's key). */
+    LOOT,
+    /** An island taken from those who held it (detail their side: "marine" or "pirate"). */
+    SIEGE,
+    /** One of the ten named treasures found (detail its id, treasure/Trove). */
+    TROVE,
+    /** A hand in a world event that was won (detail the event's name). */
+    EVENT,
+    /** A quest from a town's board done (detail "job", "contract" or "training"). */
+    JOB
 }

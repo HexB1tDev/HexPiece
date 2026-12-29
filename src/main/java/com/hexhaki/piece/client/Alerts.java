@@ -54,6 +54,11 @@ public final class Alerts {
     private Alerts() {
     }
 
+    /** Whether one is on the screen now. */
+    static boolean up() {
+        return showing != null;
+    }
+
     /** One more alert (the server's); a level told while one waits or shows takes its place. */
     public static void accept(AlertView.Alert alert) {
         if (alert.kind() == AlertView.Kind.LEVEL) {

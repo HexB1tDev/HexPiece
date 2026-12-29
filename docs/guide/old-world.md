@@ -55,6 +55,9 @@ its own island.
   the light. Once the last trial is over the light goes out, and the last eye opens in the dark.
 - **The guardian.** A colossus of stone sleeps in the hall at the bottom. Jump over its sweep and its shocks, stand behind a column when its
   eyes burn, and strike with all you have when it breaks to its knee with its heart bare.
+- **Twenty minutes.** The clock runs from the moment the door opens until the guardian falls, at the top of the screen of everyone inside. The
+  vault speaks up at ten minutes, five and one. When the time is up it hurls everybody out before its door, crews, families and beasts too, deals its
+  trials anew and pays nobody. Its door then takes no relic from anyone for three hours, and it asks for the relics again.
 - **The hoard.** Everyone who had a hand in it gets a share of their own: Hexes and a Magical Root, more in the farther seas, and a named blade the
   first time and now and then after, and seldom the vault's own [named treasure](treasure.md#named-treasures). Kneel in the light of the hall to be carried out.
 - **It seals itself.** Once everyone in it has had their share, and five minutes after the guardian fell at the latest, the vault gives a minute's

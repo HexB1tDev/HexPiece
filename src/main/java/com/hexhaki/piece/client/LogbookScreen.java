@@ -284,13 +284,22 @@ public final class LogbookScreen extends Screen {
             this.state.questFilter = Integer.parseInt(at.substring(8)); // the Quests page's kind filter
             this.state.scroll = 0;
         } else if (at.startsWith("qlist:")) {
-            this.state.questList = Integer.parseInt(at.substring(6)); // Active, Locked or Done
+            this.state.questList = Integer.parseInt(at.substring(6)); // in hand, training or milestones
             this.state.scroll = 0;
+            this.state.questPick = "";
         } else if (at.startsWith("quest:")) {
             this.state.questPick = at.substring(6);
         } else if (at.startsWith("qtrack:") || at.startsWith("quntrack:")) {
             boolean on = at.startsWith("qtrack:");
             PieceNetwork.toServer(new com.hexhaki.piece.network.C2SQuest(at.substring(on ? 7 : 9), on));
+        } else if (at.startsWith("qdrop:")) {
+            this.state.time = this.time();
+            if (com.hexhaki.piece.ui.QuestsView.dropped(this.state, at)) {
+                PieceNetwork.toServer(new com.hexhaki.piece.network.C2SQuest("drop:" + at.substring(6), true));
+            }
+        } else if (at.equals("qboard")) {
+            com.hexhaki.piece.ui.ChartPress press = com.hexhaki.piece.ui.QuestsView.lead();
+            this.told(press == null ? List.of() : List.of(press));
         } else if (at.equals("title")) {
             this.tab(LogbookView.LEGEND); // every title, on its own page
             com.hexhaki.piece.ui.LegendView.open(this.state, com.hexhaki.piece.ui.LegendView.TITLES);
@@ -405,7 +414,7 @@ public final class LogbookScreen extends Screen {
         }
         if (this.state.tab == LogbookView.QUESTS) {
             int max = com.hexhaki.piece.ui.QuestsView.maxScroll(this.layout(),
-                com.hexhaki.piece.ui.QuestsView.rows(this.data().quests(), this.state));
+                com.hexhaki.piece.ui.QuestsView.rows(this.data().quests(), this.state), this.state.questList);
             this.state.scroll = Math.max(0, Math.min(max, this.state.scroll - (int) Math.signum(delta) * 2));
             return true;
         }

@@ -29,6 +29,11 @@ public final class VaultState {
     public static final long LEAST = 600L;
     public static final long LAST = 6_000L;
     public static final long WARNS = 1_200L;
+    /** From its door's opening to its guardian's fall, at most (ticks: twenty minutes); and how long its door rests if that was not enough. */
+    public static final long TIME = 24_000L;
+    public static final long REST = com.hexhaki.piece.treasure.Shares.REST;
+    /** So long the opening of its door may take, which is not counted. */
+    static final long OPENING = 1_200L;
 
     /** The vault's own: the relics its door asks for go by it. */
     public final long seed;
@@ -47,6 +52,9 @@ public final class VaultState {
     public final int[][] done = new int[3][];
     /** When the guardian fell (the world's own time). */
     public long fell;
+    /** When its door had opened (0: not yet, or not known), and until when it takes no relic. */
+    public long begun;
+    public long rests;
     public final Set<UUID> helped = new LinkedHashSet<>();
     public final Set<UUID> paid = new LinkedHashSet<>();
 
@@ -71,6 +79,35 @@ public final class VaultState {
         this.mending = true;
     }
 
+    /** Whether the time for it runs: its door open, its guardian not fallen. */
+    public boolean runs() {
+        return this.stage > SEALED && this.stage < OPEN;
+    }
+
+    /** The time left for it at {@code now} (0: it is up), or -1 where none runs. A start that is not known, or cannot be, is {@code now}. */
+    public long left(long now) {
+        if (!this.runs()) {
+            return -1L;
+        }
+        if (this.begun <= 0L || this.begun > now + OPENING) {
+            this.begun = Math.max(1L, now);
+        }
+        return Math.max(0L, Math.min(TIME, this.begun + TIME - now));
+    }
+
+    /** Its time is up: it seals itself with nobody paid, and its door rests from when it was, however long nobody has been there since. */
+    public void late(long now) {
+        long up = this.begun > 0L ? Math.min(now, this.begun + TIME) : now;
+        this.renew();
+        this.rests = up + REST;
+    }
+
+    /** How long yet its door takes no relic from anybody (ticks; 0: it does). */
+    public long resting(long now) {
+        long left = this.rests - now;
+        return left > REST ? 0L : Math.max(0L, left);
+    }
+
     /** Shut, as it is before anyone comes in round {@code n}. */
     private void deal(int n) {
         this.round = n;
@@ -79,6 +116,7 @@ public final class VaultState {
         this.relics = 0;
         this.stage = SEALED;
         this.fell = 0L;
+        this.begun = 0L;
         this.helped.clear();
         this.paid.clear();
         for (int i = 0; i < 3; i++) {
@@ -177,7 +215,7 @@ public final class VaultState {
             out.append(' ');
         }
         return out.append(names(this.helped)).append(' ').append(names(this.paid)).append(' ').append(this.round).append(' ').append(this.mending ? 1 : 0)
-            .append(' ').append(names(this.owed)).toString();
+            .append(' ').append(names(this.owed)).append(' ').append(this.begun).append(' ').append(this.rests).toString();
     }
 
     private static String names(Set<UUID> of) {
@@ -190,11 +228,11 @@ public final class VaultState {
     public static VaultState read(long seed, String text) {
         VaultState s = new VaultState(seed);
         String[] w = text.split(" ");
-        if (w.length != 8 && w.length != 11) {
+        if (w.length != 8 && w.length != 11 && w.length != 13) {
             return s;
         }
         try {
-            if (w.length == 11) {
+            if (w.length >= 11) {
                 Set<UUID> owed = ids(w[10]);
                 s.deal(Math.max(0, Integer.parseInt(w[8])));
                 s.mending = w[9].equals("1");
@@ -216,6 +254,9 @@ public final class VaultState {
             long fell = Long.parseLong(w[2]);
             Set<UUID> helped = ids(w[6]);
             Set<UUID> paid = ids(w[7]);
+            long begun = w.length == 13 ? Long.parseLong(w[11]) : 0L;
+            s.rests = w.length == 13 ? Long.parseLong(w[12]) : 0L;
+            s.begun = begun;
             s.relics = relics;
             s.stage = Math.max(SEALED, Math.min(OPEN, stage));
             s.fell = fell;

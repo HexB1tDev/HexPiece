@@ -433,8 +433,11 @@ public final class VaultServer {
             lay(level, v, v.blocks.poll());
         }
         if (now % 5L == 0L) {
-            show(level, v, now);
             List<ServerPlayer> here = visitors(level, v);
+            if (v.state.runs() && clock(level, v, here, now)) {
+                return;
+            }
+            show(level, v, now);
             for (ServerPlayer p : here) {
                 keep(level, v, p);
             }
@@ -455,6 +458,48 @@ public final class VaultServer {
     }
 
     // ------------------------------------------------------------------------------------------------------------------ sealed again
+    /**
+     * The time a vault gives whoever has opened it: told to them all along, called out as it runs short, the stone uneasy for its last minute.
+     * True once it was up, and the vault has thrown everyone out.
+     */
+    private static boolean clock(ServerLevel level, Vault v, List<ServerPlayer> here, long now) {
+        boolean known = v.state.begun > 0L;
+        long left = v.state.left(now);
+        if (!known) {
+            saved(level).m_77762_();
+        }
+        if (left <= 0L) {
+            v.state.late(now);
+            seals(level, v, true);
+            return true;
+        }
+        if (now % 40L == 0L) {
+            here.forEach(p -> PieceNetwork.sendTo(p, new S2CVault(S2CVault.CLOCK, v.look, 0, (int) left, List.of(), List.of())));
+        }
+        for (int minutes : VaultRules.CALLS) {
+            if (left <= minutes * 1_200L && left > minutes * 1_200L - 5L) {
+                for (ServerPlayer p : here) {
+                    if (minutes == 1) {
+                        PieceNetwork.sendTo(p, S2CAlert.of(AlertView.Kind.ISLAND, "ONE MINUTE LEFT", v.site.find.label, "Then it throws everyone out and seals itself.", ""));
+                    } else {
+                        Say.hint(p, Say.Look.TREASURE, minutes + " minutes until the vault seals itself.");
+                    }
+                }
+            }
+        }
+        if (left <= 1_200L && now % (left <= 200L ? 20L : 100L) == 0L) {
+            for (ServerPlayer p : here) {
+                double[] at = own(v, p);
+                if (VaultPlan.part(at[0], at[1] + 0.2, at[2]) != VaultPlan.OUTSIDE) {
+                    shake(level, v, at, left <= 200L ? 1.1 : 0.6, 10, 5.0);
+                    dust(level, v, new double[] {at[0], at[1] + 3.0, at[2]}, "minecraft:stone", 10, 1.6, 0.2);
+                    sound(level, v, at, VaultSounds.SINKS, 0.7, 0.7);
+                }
+            }
+        }
+        return false;
+    }
+
     /** Its halls put back, as fast as the tick has time to spare; its door takes no relic before that is done. */
     private static void mend(ServerLevel level, Vault v) {
         if (v.mends != null) {
@@ -541,7 +586,16 @@ public final class VaultServer {
                 pays(level, v, p);
             }
         }
-        // the light takes them all along: players, their crews and families, beasts, and what was dropped
+        v.state.renew();
+        seals(level, v, false);
+    }
+
+    /**
+     * The vault, its state dealt anew already, shut on whoever is still in it: everyone is set down before its door, or, where its time was up
+     * ({@code late}), thrown out of it head over heels. The light takes them all along: players, their crews and families, beasts, and what was
+     * dropped.
+     */
+    private static void seals(ServerLevel level, Vault v, boolean late) {
         AABB all = new AABB(v.site.x0 - 1.0, v.site.y + VaultPlan.BOTTOM, v.site.z0 - 1.0, v.site.x1 + 2.0, v.site.y + 12.0, v.site.z1 + 2.0);
         int k = 0;
         for (Entity e : level.m_45976_(Entity.class, all)) {
@@ -549,20 +603,31 @@ public final class VaultServer {
             if (e instanceof VaultPiece || !living && !(e instanceof net.minecraft.world.entity.item.ItemEntity) || !inside(v, e)) {
                 continue;
             }
-            if (e instanceof net.minecraft.world.entity.monster.Enemy && !e.m_8077_() && e.getClass().getName().startsWith("net.minecraft.")) {
+            if (!late && e instanceof net.minecraft.world.entity.monster.Enemy && !e.m_8077_() && e.getClass().getName().startsWith("net.minecraft.")) {
                 e.m_146870_(); // what hatched in the dark stays there
                 continue;
             }
-            Vec3 out = out(level, v, k++);
+            boolean flung = late && living && !Kin.shielded((LivingEntity) e);
+            Vec3 out = flung ? mouth(level, v, k) : out(level, v, k);
+            k++;
             e.m_8127_();
             if (e instanceof ServerPlayer p) {
                 p.m_8999_(level, out.f_82479_, out.f_82480_, out.f_82481_, yaw(v.site, 0.0, 1.0), 0.0F);
-                PieceNetwork.sendTo(p, S2CAlert.of(AlertView.Kind.ISLAND, "THE VAULT IS SEALED", v.site.find.label, "Its trials are dealt anew, and its guardian stands again.", ""));
+                PieceNetwork.sendTo(p, S2CAlert.of(AlertView.Kind.ISLAND, late ? "THE TIME IS UP" : "THE VAULT IS SEALED", v.site.find.label,
+                    late ? "It has thrown you out. Its door takes no relic for " + Shares.told(VaultState.REST) + "." : "Its trials are dealt anew, and its guardian stands again.", ""));
             } else {
                 e.m_6021_(out.f_82479_, out.f_82480_, out.f_82481_);
             }
             e.m_20256_(Vec3.f_82478_);
             e.f_19789_ = 0.0F;
+            if (flung) {
+                Vec3 way = spot(v.site, 0.0, 0.0, 1.0).m_82546_(spot(v.site, 0.0, 0.0, 0.0));
+                double r = level.m_213780_().m_188500_();
+                Vec3 launch = new Vec3(way.f_82479_ * (0.8 + 0.3 * r) + way.f_82481_ * (r - 0.5) * 0.3, 0.5, way.f_82481_ * (0.8 + 0.3 * r) - way.f_82479_ * (r - 0.5) * 0.3);
+                Knockdowns.knocked((LivingEntity) e, launch);
+                e.m_20256_(launch);
+                e.f_19864_ = true;
+            }
         }
         for (int cx = v.site.x0 >> 4; cx <= v.site.x1 >> 4; cx++) {
             for (int cz = v.site.z0 >> 4; cz <= v.site.z1 >> 4; cz++) {
@@ -571,10 +636,29 @@ public final class VaultServer {
         }
         Vec3 door = spot(v.site, 0.0, 1.0, 1.0);
         PieceSounds.at(level, door.f_82479_, door.f_82480_, door.f_82481_, VaultSounds.SINKS, 2.2F, 0.8F);
-        v.state.renew();
+        if (late) {
+            dust(level, v, new double[] {0, 1.2, 1.4}, "minecraft:stone", 60, 1.9, 1.2);
+            shake(level, v, new double[] {0, 1.0, 1.0}, 2.2, 16, 26.0);
+            for (ServerPlayer p : visitors(level, v)) {
+                PieceNetwork.sendTo(p, new S2CVault(S2CVault.CLOCK, v.look, 0, 0, List.of(), List.of()));
+            }
+        }
         saved(level).m_77762_();
         sleep(v);
         AWAKE.remove(v);
+    }
+
+    /** Where the {@code k}-th of those thrown out leaves its door: right before it, or where they would be carried to if there is no room. */
+    private static Vec3 mouth(ServerLevel level, Vault v, int k) {
+        for (int i = 0; i < 9; i++) {
+            int n = k + i;
+            Vec3 at = spot(v.site, (n % 3 - 1) * 1.3, 0.0, 1.8 + n / 3 % 3 * 1.2);
+            BlockPos feet = BlockPos.m_274561_(at.f_82479_, at.f_82480_, at.f_82481_);
+            if (stands(level, feet)) {
+                return new Vec3(at.f_82479_, feet.m_123342_() + 0.1, at.f_82481_);
+            }
+        }
+        return out(level, v, k);
     }
 
     /** Where the {@code k}-th of those carried out is set down before the door: on firm ground, with room to stand. */
@@ -780,6 +864,11 @@ public final class VaultServer {
             Say.hint(p, Say.Look.TREASURE, "The stone is still settling. It takes nothing yet.");
             return;
         }
+        long shut = p.m_7500_() ? 0L : v.state.resting(now);
+        if (shut > 0L) {
+            Say.hint(p, Say.Look.TREASURE, "Its time ran out on whoever was here last. Its door takes no relic for another " + Shares.told(shut) + ".");
+            return;
+        }
         long rests = Payouts.left(level, p.m_20148_(), paid(v));
         if (rests > 0L) {
             Say.hint(p, Say.Look.TREASURE, "You have had your share of this vault. Its door takes no relic from you for another " + Shares.told(rests) + ".");
@@ -808,6 +897,8 @@ public final class VaultServer {
             dust(level, v, at, "minecraft:stone", 14, 0.7, 0.7);
             v.busy = now + 12L;
             if (last) {
+                v.state.begun = now + 14L + Show.TURNS + Show.SINKS;
+                saved(level).m_77762_();
                 opens(level, v, now + 14L);
             } else {
                 Say.to(p, Say.Look.TREASURE, relic.relic.label, "is in its place, " + VaultRules.left(Relic.ASKED - Integer.bitCount(v.state.relics)));
@@ -857,7 +948,7 @@ public final class VaultServer {
         v.later(at + Show.TURNS + Show.SINKS, () -> {
             shake(level, v, mid, 2.0, 12, 26.0);
             for (ServerPlayer p : visitors(level, v)) {
-                PieceNetwork.sendTo(p, S2CAlert.of(AlertView.Kind.ISLAND, "THE DOOR IS OPEN", v.site.find.label, "Three trials lie between you and what sleeps below.", ""));
+                PieceNetwork.sendTo(p, S2CAlert.of(AlertView.Kind.ISLAND, "THE DOOR IS OPEN", v.site.find.label, "Three trials lie between you and what sleeps below. It gives you twenty minutes.", ""));
             }
         });
     }

@@ -172,7 +172,7 @@ public final class HexTests {
         // a bought map's own chest never pays the map back in Hexes: the fruit is what one buys it for
         Check.that(com.hexhaki.piece.cooking.Galley.MAP_COST >= 1600 && com.hexhaki.piece.cooking.Galley.price("cookbook")[0] == 75, "prices in Hexes");
         for (com.hexhaki.piece.quest.QuestDef q : com.hexhaki.piece.quest.QuestBook.all()) {
-            Check.that(q.reward().hexes() % HexRules.GEM == 0 && q.reward().hexes() <= 1600, q.id() + " pays in Hexes: " + q.reward().hexes());
+            Check.that(q.reward().hexes() % HexRules.GEM == 0 && q.reward().hexes() <= (q.kind() == com.hexhaki.piece.quest.QuestDef.Kind.FACTION ? 12_000 : 1600), q.id() + " pays in Hexes: " + q.reward().hexes());
         }
     }
 

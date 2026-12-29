@@ -18,10 +18,12 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent;
 
-/** What is written in a vault, to be read: its door's riddles, the relics in it and the places known to hold one, or the words in a chamber. */
+/** What is written in a vault, to be read: its door's riddles, the relics in it and the places known to hold one, or the words in a chamber; or its clock. */
 public record S2CVault(int kind, int look, int bits, int asks, List<String> lines, List<Home> homes) {
     public static final int SEAL = 0;
     public static final int WORDS = 1;
+    /** Its clock: {@code asks} is the time left in it (ticks; 0: none runs). */
+    public static final int CLOCK = 2;
     private static final int MOST = 32;
 
     /** A place the reader has found where relic {@code relic} lies: its kind, where, its island, whether the relic is there. */
@@ -53,7 +55,7 @@ public record S2CVault(int kind, int look, int bits, int asks, List<String> line
         int kind = buf.readByte();
         int look = Math.max(0, Math.min(2, buf.readByte()));
         int bits = buf.readByte();
-        int asks = Math.max(0, Math.min(215, buf.readInt()));
+        int asks = Math.max(0, Math.min(kind == CLOCK ? (int) com.hexhaki.piece.vault.VaultState.TIME : 215, buf.readInt()));
         int n = Math.max(0, Math.min(MOST, buf.readByte()));
         List<String> lines = new ArrayList<>();
         for (int i = 0; i < n; i++) {
@@ -69,6 +71,11 @@ public record S2CVault(int kind, int look, int bits, int asks, List<String> line
 
     public static void handle(S2CVault m, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
+        if (m.kind() == CLOCK) {
+            PieceNetwork.work(context, () -> com.hexhaki.piece.ui.VaultClockView.told(m.look(), m.asks(), System.currentTimeMillis()));
+            context.setPacketHandled(true);
+            return;
+        }
         PieceNetwork.work(context, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.hexhaki.piece.client.vault.VaultScreen.open(m)));
         context.setPacketHandled(true);
     }

@@ -19,6 +19,7 @@ import com.hexhaki.piece.npc.LegendBoss;
 import com.hexhaki.piece.npc.RedDragon;
 import com.hexhaki.piece.ui.BossBarView;
 import com.hexhaki.piece.ui.SiegeHudView;
+import com.hexhaki.piece.ui.VaultClockView;
 import com.hexhaki.piece.ui.BossIntroView;
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -153,7 +154,8 @@ public final class BossFx {
         public static void register(RegisterGuiOverlaysEvent event) {
             event.registerAboveAll("hexpiece_boss_bars", (gui, graphics, partialTick, width, height) -> {
                 Minecraft mc = Minecraft.m_91087_();
-                if (mc.f_91074_ == null || mc.f_91073_ == null || intro != null || BossWatch.none() && !SiegeHudView.shown()) {
+                if (mc.f_91074_ == null || mc.f_91073_ == null || intro != null
+                    || BossWatch.none() && !SiegeHudView.shown() && !VaultClockView.shown(System.currentTimeMillis())) {
                     return; // no search at all with no boss loaded
                 }
                 GuiCanvas canvas = new GuiCanvas(graphics, mc.f_91062_, null);
@@ -162,6 +164,7 @@ public final class BossFx {
                 if (!bars.isEmpty()) {
                     top += BossBarView.draw(canvas, width, top, bars);
                 }
+                top += VaultClockView.draw(canvas, width, top, System.currentTimeMillis());
                 SiegeHudView.draw(canvas, width, top, mc.f_91074_.m_20185_(), mc.f_91074_.m_20189_(), System.currentTimeMillis());
             });
             event.registerAboveAll("hexpiece_boss_intro", (gui, graphics, partialTick, width, height) -> {

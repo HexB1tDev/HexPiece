@@ -22,6 +22,9 @@ public final class VaultRules {
     public static final long HEXES = 30_000L;
     public static final double WORTH = 1.5;
 
+    /** The minutes left at which its time is called out. */
+    public static final int[] CALLS = {10, 5, 1};
+
     private VaultRules() {
     }
 

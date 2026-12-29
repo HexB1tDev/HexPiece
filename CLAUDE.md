@@ -12,7 +12,8 @@ RULE: versions. The numbers started anew at 1.0.0 Experimental, which follows 7.
 Experimental"). "Whatever reaches 9 switches to the upper number": a version's last number is 0 to 9, after x.y.9 comes x.(y+1).0, after
 x.9.9 comes (x+1).0.0 (`tools/next_version.py`; `VersionTests` and `build.py` fail otherwise). One version per push that the owner should
 test. `build.py`'s `VERSION` names the jar `hexpiece-<version>.jar`; its `STAGE` ("Experimental") follows the number in the releases'
-titles, until HexB1tDev says the mod has left it.
+titles, until HexB1tDev says the mod has left it. A release with a name of its own ("HexPiece Chapter 1", 2.4.1) takes it from the
+heading of its notes, with "Version <number> <stage>." on the line under it.
 
 RULE: one branch, `main` (the owner, 2026-12-18: "is it possible to delete all the branches and just have a MAIN ? theres tons of
 branches that make people confused", then "do that yourself"). `main` is the repository's only branch and its default; every version is

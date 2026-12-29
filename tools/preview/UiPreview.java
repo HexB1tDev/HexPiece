@@ -1004,6 +1004,7 @@ public class UiPreview {
             if (ns.equals("minecraft") && System.getProperty("mcassets") != null) {
                 // a vanilla item's own texture where a copy is at hand (-Dmcassets=dir: a preview's aid, never shipped)
                 File f = new File(System.getProperty("mcassets"), path + ".png");
+                f = f.isFile() ? f : new File(System.getProperty("mcassets"), "../block/" + path + ".png");
                 if (f.isFile()) {
                     BufferedImage img = ImageIO.read(f);
                     return img.getHeight() > img.getWidth() ? img.getSubimage(0, 0, img.getWidth(), img.getWidth()) : img;
@@ -2180,6 +2181,78 @@ public class UiPreview {
         });
     }
 
+    /** The log's Quests page (its three lists, two sizes), a town's quest board, the quests on the screen and a vault's clock. */
+    static void quests(String dir) throws Exception {
+        new File(dir).mkdirs();
+        int hand = com.hexhaki.piece.ui.QuestsView.HAND;
+        int training = com.hexhaki.piece.ui.QuestsView.TRAINING;
+        int life = com.hexhaki.piece.ui.QuestsView.MILESTONES;
+        Object[][] quests = {
+            // name, filter, list, picked, hover, w, h
+            {"quests-guide", -1, hand, "", "qtrack:lt_islands_25", 640, 360},
+            {"quests-all", -1, hand, "fq_dust", "qdrop:fq_dust", 640, 360},
+            {"quests-training", -1, training, "pq_armament_2", "", 640, 360},
+            {"quests-ready", -1, training, "pq_observation_1", "qboard", 640, 360},
+            {"quests-locked", -1, training, "pq_ryou_1", "quest:pq_ryou_2", 640, 360},
+            {"quests-life", -1, life, "lt_sink_100", "", 640, 360},
+            {"quests-done", -1, life, "lt_first_ship", "", 640, 360},
+            {"quests-family", com.hexhaki.piece.quest.QuestDef.Category.FAMILY.ordinal(), life, "rf_marry", "qfilter:6", 640, 360},
+            {"quests-faction", -1, hand, "fq_raid", "", 640, 360},
+            {"quests-small", -1, hand, "fq_raid", "", 427, 240},
+            {"quests-small-training", -1, training, "pq_ryou_1", "", 427, 240},
+            {"quests-small-life", -1, life, "lt_foods_50", "", 427, 240},
+            {"quests-big", -1, hand, "daily_old_chest", "", 960, 540}};
+        com.hexhaki.piece.ui.QuestsView.received(com.hexhaki.piece.ui.QuestsView.sample(), 14_760L, 86_760L, 52, System.currentTimeMillis());
+        com.hexhaki.piece.ui.QuestsView.near = new com.hexhaki.piece.network.S2CQuests.Near("Coral Hollow", 1_060, -1_480);
+        com.hexhaki.piece.ui.EventInfo.hereX = 820.0;
+        com.hexhaki.piece.ui.EventInfo.hereZ = -1240.0;
+        for (Object[] shot : quests) {
+            LogbookView.Data data = LogbookView.sample(0, false);
+            LogbookView.State state = new LogbookView.State(LogbookView.QUESTS);
+            state.questFilter = (Integer) shot[1];
+            state.questList = (Integer) shot[2];
+            state.questPick = (String) shot[3];
+            int w = (Integer) shot[5];
+            int h = (Integer) shot[6];
+            LogbookView.Layout layout = LogbookView.Layout.of(w, h);
+            // the list scrolled so the picked quest is in sight
+            java.util.List<com.hexhaki.piece.ui.QuestsView.Row> rows = com.hexhaki.piece.ui.QuestsView.rows(com.hexhaki.piece.ui.QuestsView.latest, state);
+            for (int i = 0, head = 0; i < rows.size(); i++) {
+                head = rows.get(i).line() == null ? i : head;
+                if (rows.get(i).line() != null && rows.get(i).line().id().equals(state.questPick) && i > 5) {
+                    state.scroll = Math.min(Math.max(head, i - 3), com.hexhaki.piece.ui.QuestsView.maxScroll(layout, rows, state.questList));
+                }
+            }
+            save(dir, (String) shot[0], w, h, c -> LogbookView.draw(c, layout, data, state, (String) shot[4], 7.2));
+        }
+        com.hexhaki.piece.ui.BoardView.Told told = com.hexhaki.piece.ui.BoardView.sample();
+        com.hexhaki.piece.ui.BoardView.Told full = new com.hexhaki.piece.ui.BoardView.Told(told.town(), told.papers(), com.hexhaki.piece.quest.Board.CARRY, 900L, 95_400L, 130, told.at());
+        Object[][] boards = {{"board-jobs", 0, "", "", 640, 360, told}, {"board-contracts", 1, "", "take:x", 640, 360, told}, {"board-training", 2, "", "sign:0", 640, 360, told},
+            {"board-small", 0, "", "", 427, 240, told}, {"board-small-contracts", 1, "", "", 427, 240, full}, {"board-big", 1, "", "", 960, 540, told}};
+        for (Object[] shot : boards) {
+            com.hexhaki.piece.ui.BoardView.State state = new com.hexhaki.piece.ui.BoardView.State();
+            state.sign = (Integer) shot[1];
+            state.pick = (String) shot[2];
+            int w = (Integer) shot[4];
+            int h = (Integer) shot[5];
+            save(dir, (String) shot[0], w, h, c -> {
+                c.gradient(0, 0, w, h, 0xFF7FA6C8, 0xFF5E7A4A);
+                com.hexhaki.piece.ui.BoardView.draw(c, w, h, (com.hexhaki.piece.ui.BoardView.Told) shot[6], state, (String) shot[3], System.currentTimeMillis());
+            });
+        }
+        save(dir, "quest-screen", 427, 240, c -> {
+            c.gradient(0, 0, 427, 240, 0xFF6A88B0, 0xFF1C3A5A);
+            com.hexhaki.piece.ui.QuestHudView.draw(c, 427, 240, com.hexhaki.piece.ui.QuestsView.sample());
+            com.hexhaki.piece.ui.AlertView.draw(c, 427, 240, new com.hexhaki.piece.ui.AlertView.Alert(com.hexhaki.piece.ui.AlertView.Kind.QUEST, "CONTRACT DONE", "Raid the Marines",
+                "2,718 XP, 1,500 Hexes", ""), 1.3);
+        });
+        save(dir, "bounty-screen", 427, 240, c -> {
+            c.gradient(0, 0, 427, 240, 0xFF6A88B0, 0xFF1C3A5A);
+            com.hexhaki.piece.ui.AlertView.draw(c, 427, 240, new com.hexhaki.piece.ui.AlertView.Alert(com.hexhaki.piece.ui.AlertView.Kind.BOUNTY, "BOUNTY COLLECTED", "Marlow",
+                "84,000,000 on their head", "+4,200 Hexes"), 1.3);
+        });
+    }
+
     /** The Legend page: its four lists, won and not, at two sizes. */
     /** Titles over names as they stand in the world, by night and by day: one picture, or a clip of {@code frames} a tenth of a second apart. */
     static void titles(String out, int frames) throws Exception {
@@ -2283,43 +2356,7 @@ public class UiPreview {
         com.hexhaki.piece.hexes.MyHexes.set(862L, 48_250L, 12, lines, true);
         market(dir);
         chart(dir);
-        // the Quests page: nothing picked (how quests work), a quest picked and pinned, the locked and done lists, a kind filter, a
-        // faction quest, a small screen
-        int act = com.hexhaki.piece.ui.QuestsView.ACTIVE;
-        int lock = com.hexhaki.piece.ui.QuestsView.LOCKED;
-        int done = com.hexhaki.piece.ui.QuestsView.DONE;
-        Object[][] quests = {
-            // name, filter, list, picked, hover, w, h
-            {"quests-guide", -1, act, "", "qtrack:lt_islands_25", 640, 360},
-            {"quests-all", -1, act, "lt_sink_100", "quntrack:lt_sink_100", 640, 360},
-            {"quests-locked", -1, lock, "pq_ryou_1", "quest:pq_observation_1", 640, 360},
-            {"quests-done", -1, done, "lt_first_ship", "", 640, 360},
-            {"quests-family", com.hexhaki.piece.quest.QuestDef.Category.FAMILY.ordinal(), act, "rf_marry", "qfilter:6", 640, 360},
-            {"quests-haki", com.hexhaki.piece.quest.QuestDef.Category.HAKI.ordinal(), act, "pq_armament_2", "", 640, 360},
-            {"quests-faction", -1, act, "fq_raid", "", 640, 360},
-            {"quests-small", -1, act, "lt_foods_50", "", 427, 240},
-            {"quests-small-locked", -1, lock, "pq_ryou_1", "", 427, 240},
-            {"quests-big", -1, act, "lt_sink_100", "", 960, 540}};
-        com.hexhaki.piece.ui.QuestsView.received(com.hexhaki.piece.ui.QuestsView.sample(), 14_760L, 86_760L, 26, System.currentTimeMillis());
-        for (Object[] shot : quests) {
-            LogbookView.Data data = LogbookView.sample(0, false);
-            LogbookView.State state = new LogbookView.State(LogbookView.QUESTS);
-            state.questFilter = (Integer) shot[1];
-            state.questList = (Integer) shot[2];
-            state.questPick = (String) shot[3];
-            int w = (Integer) shot[5];
-            int h = (Integer) shot[6];
-            LogbookView.Layout layout = LogbookView.Layout.of(w, h);
-            // the list scrolled so the picked quest is in sight
-            java.util.List<com.hexhaki.piece.ui.QuestsView.Row> rows = com.hexhaki.piece.ui.QuestsView.rows(com.hexhaki.piece.ui.QuestsView.latest, state);
-            for (int i = 0, head = 0; i < rows.size(); i++) {
-                head = rows.get(i).line() == null ? i : head;
-                if (rows.get(i).line() != null && rows.get(i).line().id().equals(state.questPick) && i > 8) {
-                    state.scroll = Math.min(head, com.hexhaki.piece.ui.QuestsView.maxScroll(layout, rows));
-                }
-            }
-            save(dir, (String) shot[0], w, h, c -> LogbookView.draw(c, layout, data, state, (String) shot[4], 7.2));
-        }
+        quests(dir);
         // 5.6.0: titles earned, one worn, and the Change button under the pointer
         com.hexhaki.piece.ui.QuestsView.titles(java.util.List.of("the Wayfarer", "Sea King's Bane", "the Sea Cook"), "Sea King's Bane");
         {
@@ -2375,6 +2412,13 @@ public class UiPreview {
             save(dir, "quests-event-small", 427, 240, c -> LogbookView.draw(c, small, data, state, "", 7.2));
         }
         com.hexhaki.piece.ui.EventInfo.received(com.hexhaki.piece.ui.EventInfo.EMPTY, when);
+        // the time a vault gives: just opened, half way, its last minute
+        save(dir, "vault-clock", 427, 240, c -> {
+            c.gradient(0, 0, 427, 240, 0xFF2A2620, 0xFF100E14);
+            com.hexhaki.piece.ui.VaultClockView.draw(c, 427, 14, 0, 23_300.0, 0L);
+            com.hexhaki.piece.ui.VaultClockView.draw(c, 427, 74, 1, 11_000.0, 0L);
+            com.hexhaki.piece.ui.VaultClockView.draw(c, 427, 134, 2, 840.0, 250L);
+        });
         // 5.5.8: the tracked quests on the HUD, over a dusk sea
         save(dir, "quest-hud", 427, 240, c -> {
             c.gradient(0, 0, 427, 240, 0xFF6A88B0, 0xFF1C3A5A);
@@ -2548,6 +2592,10 @@ public class UiPreview {
 
     public static void main(String[] args) throws Exception {
         String dir = args[0];
+        if (args.length > 1 && args[1].equals("quests")) {
+            quests(args[0]);
+            return;
+        }
         if (args.length > 1 && args[1].equals("bosses")) {
             bosses(dir); // 5.6.2: the legendary bosses' intro and health bars
             return;

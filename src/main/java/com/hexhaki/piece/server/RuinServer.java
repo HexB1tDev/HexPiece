@@ -1302,7 +1302,7 @@ public final class RuinServer {
         Saved saved = saved(player.m_284548_());
         chart(saved, player);
         for (String kind : kinds(saved, player)) {
-            Quests.post(player, com.hexhaki.piece.quest.Deed.RUIN, kind, 1);
+            Quests.known(player, com.hexhaki.piece.quest.Deed.RUIN, kind);
         }
     }
 

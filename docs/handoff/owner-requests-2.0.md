@@ -297,3 +297,10 @@ Turned down: Poneglyphs and Laugh Tale ("it's not confirmed in the show how it e
       tools/dev/locked.sh takes that one word out of those files and wants the rest as it was.
     - Size: a text past 65,535 bytes is saved by the game as an empty one. RuinServer and RuinChests kept texts that grow with the world: 6,000 entries of each written and read back by the game's own code, all lost before, all kept
       now (server/WorldData.paged). Packets are capped under their limits; everything that is put into the world has a life.
+62. "HexPiece Chapter 1", the last update for the coming months (2026-12-29). DONE in 2.4.1, the release titled "HexPiece Chapter 1":
+    - Quests only from a custom board in towns: town/QuestBoard (an entity, never a block: BoardSpot finds its place, BoardArt is its model), server/QuestBoards, quest/Board (what hangs where), Dailies (30 jobs), Contracts (39),
+      training (pq_*) taken once at its first stage, milestones (lt_/rf_) counting by themselves. Five carried at most. ui/BoardView, client/BoardScreen.
+    - The Quests tab anew: ui/QuestsView (In hand, Training, Milestones), quest/Hints (picture, symbol, where to go), "Lead me" to the nearest board (Marks "b<x>:<z>").
+    - A player's bounty: wanted/BountyClaim, server/PlayerBounty (BountyTests).
+    - A vault's twenty minutes, thrown out with a tumble, three hours of rest: vault/VaultState (TIME, REST), ui/VaultClockView (VaultTests.clock).
+    - A release with a name of its own takes it from its notes' heading (build.yml, VersionTests).

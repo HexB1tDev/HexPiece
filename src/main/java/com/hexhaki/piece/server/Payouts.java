@@ -82,6 +82,16 @@ final class Payouts {
         saved.m_77762_();
     }
 
+    /** How many things whose name begins with {@code prefix} rest for {@code who} now. */
+    static int lately(ServerLevel any, UUID who, String prefix) {
+        long now = world(any).m_46467_();
+        int n = 0;
+        for (Map.Entry<String, Long> one : saved(any).paid.getOrDefault(who, Map.of()).entrySet()) {
+            n += one.getKey().startsWith(prefix) && Shares.left(one.getValue(), now, Shares.REST) > 0L ? 1 : 0;
+        }
+        return n;
+    }
+
     /** When {@code what} last paid {@code who} (0: never). */
     static long at(ServerLevel any, UUID who, String what) {
         return saved(any).paid.getOrDefault(who, Map.of()).getOrDefault(what, 0L);

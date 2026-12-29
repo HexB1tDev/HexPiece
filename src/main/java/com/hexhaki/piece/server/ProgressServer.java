@@ -212,7 +212,7 @@ public final class ProgressServer {
             com.hexhaki.piece.quest.QuestDef opens = com.hexhaki.piece.ui.MasteriesView.opened(p.faction().choice() ? p.faction().name() : "",
                 before + 1, (int) after[0]);
             if (note.isEmpty()) {
-                note = opens != null ? "New quest: " + opens.title() : why == null ? "" : why;
+                note = opens != null ? "New training: " + opens.title() + " (at a town's quest board)" : why == null ? "" : why;
             }
             PieceNetwork.sendTo(player, com.hexhaki.piece.network.S2CAlert.of(com.hexhaki.piece.ui.AlertView.Kind.LEVEL, "", "LEVEL " + after[0],
                 text, note));

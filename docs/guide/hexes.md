@@ -9,7 +9,7 @@ The money of the sea: how it is earned, where it is safe, and who pays what for 
 ## Earning them
 
 **Hexes** are the money of the sea. Quests, world events, buried treasure, the cargo of a sunk ship and every beaten pirate or Marine pay
-in them, and a townsperson saved from a fight says thank you with a few.
+in them, and a townsperson saved from a fight says thank you with a few. So does the [bounty on another player](career.md#a-players-bounty).
 
 ## Purse and bank
 

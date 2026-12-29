@@ -106,8 +106,9 @@ jobs:
             stand=$(gh api "repos/$GH_REPO/compare/$GITHUB_SHA...$newest" --jq .status 2>/dev/null || echo unknown)
             [ "$stand" = "ahead" ] && latest=false
           fi
-          called="$version${STAGE:+ $STAGE}"
-          gh release create "$tag" "$JAR" --target "$GITHUB_SHA" "--latest=$latest" --title "HexPiece $called" --notes-file release-body.md
+          # a release is called what its notes' heading says, up to the colon: "HexPiece 2.4.0 Experimental", or a name of its own
+          called=$(sed -n '1s/^# HexPiece \([^:]*\).*$/\1/p' "$notes")
+          gh release create "$tag" "$JAR" --target "$GITHUB_SHA" "--latest=$latest" --title "HexPiece ${called:-$version}" --notes-file release-body.md
           echo "released=true" >> "$GITHUB_OUTPUT"
       # One rolling development build per branch (tag dev-<branch>), replaced on every push. Release assets do not count against
       # the Actions artifact quota.

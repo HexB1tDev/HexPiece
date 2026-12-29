@@ -1406,6 +1406,9 @@ public final class WorldEvents {
             String owed = r[0] + "," + r[1] + "," + (prize ? e.prize : "") + "," + (prize ? e.prizeCount : 0);
             if (hand != null) {
                 pay(hand, e, owed);
+                if (s.met || !s.winner.isEmpty() && s.winner.equals(side)) {
+                    Quests.post(hand, com.hexhaki.piece.quest.Deed.EVENT, e.name().toLowerCase(java.util.Locale.ROOT), 1);
+                }
             } else {
                 s.owed.put(p.getKey(), owed + "," + e.ordinal());
             }

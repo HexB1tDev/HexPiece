@@ -144,7 +144,7 @@ public final class LogbookView {
         public double time;
         public boolean keyTaken;
         // the Quests page's: the quest picked (its id), the kind filter (-1 all, else a category's ordinal) and the list shown
-        // (QuestsView.ACTIVE, LOCKED or DONE)
+        // (QuestsView.HAND, TRAINING or MILESTONES)
         public String questPick = "";
         public int questFilter = -1;
         public int questList;

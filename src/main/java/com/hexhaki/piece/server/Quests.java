@@ -12,6 +12,8 @@ package com.hexhaki.piece.server;
 
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CQuests;
+import com.hexhaki.piece.quest.Board;
+import com.hexhaki.piece.quest.Dailies;
 import com.hexhaki.piece.quest.Deed;
 import com.hexhaki.piece.quest.QuestBook;
 import com.hexhaki.piece.quest.QuestDef;
@@ -30,12 +32,12 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * The owner's Progression list, phase 2 (the owner: "Use a centralized, event-driven quest framework ... Prevent exploits, repeated
- * reward claims ... All quest requirements, rewards, durations ... persistent, server-authoritative and multiplayer-compatible"): every
- * system posts its deeds here ({@link #post}); each open quest of the player's (quest/QuestBook) that counts the deed moves on; a quest
- * whose every objective is met is done and pays, once, for good (its id kept in the player's done list, whatever happens after: a divorce
- * and a new marriage never pays again). Kept with the player (ProfileServer.root's "Quests"), sent to them (network/S2CQuests) as they
- * log in and as it changes; the quests they track (at most {@link QuestsView#TRACKED}) shown on their HUD.
+ * Every player's quests: each system posts its deeds here ({@link #post}), and every quest that counts the deed moves on. Training, jobs and
+ * contracts count once they are taken from a town's board (quest/Board, server/QuestBoards) and stay with their taker until they are done or
+ * given up; milestones count by themselves, a life's record. A quest whose every objective is met pays there and then: a job once a day at
+ * most, a contract once a week, everything else once for good. All of it is decided here and kept with the player (ProfileServer.root's
+ * "Quests"); their log and their screen are told as it changes (network/S2CQuests), and of the quests they pin, at most
+ * {@link QuestsView#TRACKED}, on the screen itself.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class Quests {
@@ -52,6 +54,9 @@ public final class Quests {
         CompoundTag t = root.m_128469_(KEY);
         if (t.m_128451_("Renamed") < RENAMED) {
             renamed(t);
+        }
+        if (!t.m_128441_("Taken")) {
+            begun(t);
         }
         return t;
     }
@@ -74,6 +79,26 @@ public final class Quests {
             }
         }
         t.m_128405_("Renamed", RENAMED);
+    }
+
+    /** A log from before there were boards: whatever was begun in it counts as taken, and so does the stage a chain has come to. */
+    private static void begun(CompoundTag t) {
+        Set<String> taken = new LinkedHashSet<>();
+        Set<String> done = list(t, "Done");
+        for (QuestDef q : QuestBook.all()) {
+            if (!q.kind().board || done.contains(q.id())) {
+                continue;
+            }
+            boolean any = list(t, "Track").contains(q.id()) || q.carriesOn() && done.contains(q.requires());
+            for (int n : t.m_128465_("P_" + q.id())) {
+                any |= n > 0;
+            }
+            if (any) {
+                taken.add(q.id());
+            }
+        }
+        list(t, "Taken", taken);
+        t.m_128473_("Daily");
     }
 
     static Set<String> list(CompoundTag t, String key) {
@@ -113,92 +138,216 @@ public final class Quests {
         return k < c.length ? c[k] : 0;
     }
 
-    /** The server's game time (the overworld's: a bed or /time never moves it): the dailies' clock. */
+    /** The ids of the quests {@code player} has taken from a board and not finished yet. */
+    static Set<String> taken(ServerPlayer player) {
+        return list(tag(player), "Taken");
+    }
+
+    /** How many jobs and contracts are among {@code taken}. */
+    static int carried(Set<String> taken) {
+        int n = 0;
+        for (String id : taken) {
+            QuestDef q = QuestBook.get(id);
+            n += q != null && Board.carried(q) ? 1 : 0;
+        }
+        return n;
+    }
+
+    /** The server's game time (the overworld's: a bed or /time never moves it): the boards' clock. */
     static long now(ServerPlayer player) {
         return CrewServer.server(player).m_129783_().m_46467_();
     }
 
-    /**
-     * Phase 3: the dailies of the rotation now, drawn once a rotation for {@code player} (the same draw however often they log in);
-     * a new rotation clears the last one's: its progress and its done ones gone, done or not (the owner: "Uncompleted daily quests expire
-     * when the next rotation begins").
-     */
-    static Set<String> dailies(ServerPlayer player, CompoundTag t) {
-        long rotation = com.hexhaki.piece.quest.Dailies.rotation(now(player));
-        long week = com.hexhaki.piece.quest.Dailies.week(now(player));
-        if (!t.m_128441_("Week") || t.m_128454_("Week") != week) {
-            // phase 5: the faction quests done again every week (seven rotations): their progress and done ones cleared
+    /** The day or the week has turned: the jobs or the contracts done before may be taken again. What is carried stays. */
+    static boolean turned(ServerPlayer player, CompoundTag t) {
+        long day = Dailies.rotation(now(player));
+        long week = Dailies.week(now(player));
+        boolean newDay = !t.m_128441_("Day") || t.m_128454_("Day") != day;
+        boolean newWeek = !t.m_128441_("Week") || t.m_128454_("Week") != week;
+        if (newDay || newWeek) {
             Set<String> done = list(t, "Done");
-            Set<String> track = list(t, "Track");
-            for (QuestDef q : QuestBook.all()) {
-                if (q.kind() == QuestDef.Kind.FACTION) {
-                    done.remove(q.id());
-                    track.remove(q.id());
-                    t.m_128473_("P_" + q.id());
-                    for (int k = 0; k < q.objectives().size(); k++) {
-                        t.m_128473_("D_" + q.id() + "_" + k);
-                    }
-                }
-            }
+            done.removeIf(id -> {
+                QuestDef q = QuestBook.get(id);
+                return q != null && (q.kind() == QuestDef.Kind.DAILY && newDay || q.kind() == QuestDef.Kind.FACTION && newWeek);
+            });
             list(t, "Done", done);
-            list(t, "Track", track);
+            t.m_128356_("Day", day);
             t.m_128356_("Week", week);
         }
-        if (!t.m_128441_("Day") || t.m_128454_("Day") != rotation) {
-            Set<String> done = list(t, "Done");
-            for (QuestDef q : com.hexhaki.piece.quest.Dailies.all()) {
-                done.remove(q.id());
-                t.m_128473_("P_" + q.id());
-                for (int k = 0; k < q.objectives().size(); k++) {
-                    t.m_128473_("D_" + q.id() + "_" + k);
-                }
-            }
-            list(t, "Done", done);
-            Set<String> track = list(t, "Track");
-            track.removeIf(id -> id.startsWith(com.hexhaki.piece.quest.Dailies.PREFIX));
-            list(t, "Track", track);
-            t.m_128356_("Day", rotation);
-            list(t, "Daily", new LinkedHashSet<>(com.hexhaki.piece.quest.Dailies.pick(player.m_20148_().hashCode(), rotation, who(player, t))));
-        }
-        return list(t, "Daily");
+        return newDay || newWeek;
     }
 
-    /** Whom the dailies are drawn for: the player's level, side, ship, partner, child, Observation and fruit. */
-    static com.hexhaki.piece.quest.Dailies.Who who(ServerPlayer player, CompoundTag t) {
+    /** Whom a board's papers are for: the player's level, side, ship, partner, child, fruit and Haki. */
+    static Dailies.Who who(ServerPlayer player, CompoundTag t) {
         com.hexhaki.piece.Faction side = ProfileServer.of(player).faction();
         boolean ship = !ShipBerths.owned(CrewServer.server(player), player.m_20148_()).isEmpty();
         boolean partner = !FamilyServer.family(player).m_128461_("Partner").isEmpty();
         boolean child = list(t, "Done").contains("rf_first_child") || t.m_128465_("P_rf_three_children").length > 0
             && t.m_128465_("P_rf_three_children")[0] > 0;
         boolean observation = com.hexhaki.data.HakiData.mastery(player, com.hexhaki.data.HakiType.OBSERVATION) > 0;
-        return new com.hexhaki.piece.quest.Dailies.Who(ProgressServer.own(player), side.choice() ? side.name() : "", ship, partner, child,
-            observation, com.hexhaki.fruit.FruitData.anyFruit(player));
+        Set<String> done = list(t, "Done");
+        return new Dailies.Who(ProgressServer.own(player), side.choice() ? side.name() : "", ship, partner, child, observation,
+            com.hexhaki.fruit.FruitData.anyFruit(player), done.contains(QuestBook.unlocking(QuestBook.ARMAMENT).id()),
+            done.contains(QuestBook.unlocking(QuestBook.CONQUEROR).id()));
     }
 
-    /** Whether {@code q} is open to {@code player}: their level and side as it asks (a daily: drawn for them this rotation). */
+    /** Whether what {@code player} does counts for {@code q} now: taken from a board, or a milestone within their reach. */
     public static boolean open(ServerPlayer player, QuestDef q) {
-        if (q.kind() == QuestDef.Kind.DAILY && !dailies(player, tag(player)).contains(q.id())) {
-            return false;
-        }
-        if (q.kind() == QuestDef.Kind.FACTION && !"PIRATE".equals(q.side()) && WantedServer.heat(player) > 0) {
-            return false; // phase 5 (the owner: "quest availability should react to the player's wanted status on the current island")
-        }
-        if (ProgressServer.level(player) < q.level()) {
-            return false;
-        }
-        if (!q.requires().isEmpty() && !done(player).contains(q.requires())) {
-            return false; // phase 4: a chain's stage opens after the one before
-        }
-        return q.side().isEmpty() || q.side().equalsIgnoreCase(ProfileServer.of(player).faction().name());
+        return q.kind().board ? taken(player).contains(q.id()) : reached(player, q);
     }
 
-    /** {@code count} of {@code deed} (its {@code detail}) by {@code player}: every open quest counting it moves on. */
+    /** Whether {@code player} has the level and the side {@code q} asks for, and has done what comes before it. */
+    private static boolean reached(ServerPlayer player, QuestDef q) {
+        return ProgressServer.level(player) >= q.level() && (q.requires().isEmpty() || done(player).contains(q.requires()))
+            && (q.side().isEmpty() || q.side().equalsIgnoreCase(ProfileServer.of(player).faction().name()));
+    }
+
+    /** Whether the training {@code q} waits for {@code player} on every board. */
+    static boolean ready(ServerPlayer player, QuestDef q) {
+        return q.kind() == QuestDef.Kind.PROGRESSION && !done(player).contains(q.id()) && !taken(player).contains(q.id()) && reached(player, q);
+    }
+
+    /** What hangs on the board of {@code town} for {@code player}: the training of their level, the week's contracts, the day's jobs. */
+    static List<Board.Paper> papers(ServerPlayer player, long town) {
+        CompoundTag t = tag(player);
+        turned(player, t);
+        Set<String> taken = list(t, "Taken");
+        Set<String> done = list(t, "Done");
+        List<Board.Paper> out = new ArrayList<>();
+        for (QuestDef q : QuestBook.all()) {
+            if (q.kind() == QuestDef.Kind.PROGRESSION && !done.contains(q.id()) && (taken.contains(q.id()) || ready(player, q))) {
+                out.add(new Board.Paper(q.id(), taken.contains(q.id()) ? Board.State.TAKEN : Board.State.FREE));
+            }
+        }
+        Dailies.Who who = who(player, t);
+        boolean wanted = WantedServer.heat(player) > 0;
+        List<String> ids = new ArrayList<>(Board.contracts(town, Dailies.week(now(player)), who));
+        ids.addAll(Board.jobs(town, Dailies.rotation(now(player)), who));
+        for (String id : ids) {
+            QuestDef q = QuestBook.get(id);
+            boolean shut = wanted && q.kind() == QuestDef.Kind.FACTION && !"PIRATE".equals(q.side());
+            out.add(new Board.Paper(id, taken.contains(id) ? Board.State.TAKEN : done.contains(id) ? Board.State.DONE
+                : shut ? Board.State.SHUT : Board.State.FREE));
+        }
+        return out;
+    }
+
+    /** C2SQuest "take:ID": a paper torn from the board {@code player} stands at (server/QuestBoards), if it hangs there for them. */
+    private static void take(ServerPlayer player, String id) {
+        Long town = QuestBoards.at(player);
+        if (town == null) {
+            Say.hint(player, Say.QUEST, "The board is out of reach.");
+            return;
+        }
+        if (OpMode.on(player)) {
+            Say.hint(player, Say.QUEST, "In op mode every quest reads as done and none of them counts.");
+            return;
+        }
+        Board.Paper paper = null;
+        for (Board.Paper p : papers(player, town)) {
+            paper = p.id().equals(id) ? p : paper;
+        }
+        if (paper == null || paper.state() != Board.State.FREE) {
+            QuestBoards.show(player, town); // it was changed for another meanwhile
+            return;
+        }
+        CompoundTag t = tag(player);
+        Set<String> taken = list(t, "Taken");
+        if (Board.carried(paper.quest()) && carried(taken) >= Board.CARRY) {
+            Say.hint(player, Say.QUEST, "You carry " + Board.CARRY + " already. Finish one, or give one up in the log.");
+            return;
+        }
+        begin(t, taken, paper.quest(), true);
+        com.hexhaki.piece.PieceSounds.play(player, com.hexhaki.piece.progress.ProgressRules.SOUND, 0.5F, 1.5F);
+        sync(player);
+        QuestBoards.show(player, town);
+    }
+
+    /** {@code q} is taken: counted from nothing, and pinned while there is room on the screen. */
+    private static void begin(CompoundTag t, Set<String> taken, QuestDef q, boolean pin) {
+        forget(t, q);
+        taken.add(q.id());
+        list(t, "Taken", taken);
+        Set<String> track = list(t, "Track");
+        if (pin && track.size() < QuestsView.TRACKED) {
+            track.add(q.id());
+            list(t, "Track", track);
+        }
+    }
+
+    /** What was counted for {@code q} is gone. */
+    private static void forget(CompoundTag t, QuestDef q) {
+        t.m_128473_("P_" + q.id());
+        for (int k = 0; k < q.objectives().size(); k++) {
+            t.m_128473_("D_" + q.id() + "_" + k);
+        }
+    }
+
+    /** C2SQuest "drop:ID": a quest given up, what was done of it with it; a board has it again. */
+    private static void drop(ServerPlayer player, String id) {
+        CompoundTag t = tag(player);
+        Set<String> taken = list(t, "Taken");
+        QuestDef q = QuestBook.get(id);
+        if (q == null || !Board.carried(q) || !taken.remove(id)) {
+            return;
+        }
+        list(t, "Taken", taken);
+        forget(t, q);
+        Set<String> track = list(t, "Track");
+        track.remove(id);
+        list(t, "Track", track);
+        sync(player);
+    }
+
+    /** How near a crew mate counts the same foe, and how lately they must have struck one themselves (blocks, ticks). */
+    static final double BESIDE = 48.0;
+    static final long FOUGHT = 600L;
+    /** When each player last hurt somebody. */
+    private static final java.util.Map<java.util.UUID, Long> STRUCK = WorldMemory.of(new java.util.HashMap<>());
+
+    /** {@code count} of {@code deed} (its {@code detail}) by {@code player}: every quest of theirs that counts it moves on. */
     public static void post(ServerPlayer player, Deed deed, String detail, int count) {
         if (player == null || count <= 0 || player.m_213877_()) {
             return;
         }
         DialogueServer.deed(player, deed, detail, count); // what the people who know them have to say about it
-        WorldEvents.deed(player, deed, detail, count); // phase 6: what the deed is worth to the event on now
+        WorldEvents.deed(player, deed, detail, count); // what it is worth to the event on now
+        count(player, deed, detail, count, q -> true);
+        if (deed == Deed.KILL && detail != null && (detail.startsWith("npc:") || detail.startsWith("beast:") || detail.equals("mob"))
+            || deed == Deed.SINK) {
+            beside(player, deed, detail, count);
+        }
+    }
+
+    /** The crew mates in the same fight, or aboard in the same battle, count it for the quests they carry too. */
+    private static void beside(ServerPlayer player, Deed deed, String detail, int count) {
+        long now = now(player);
+        for (ServerPlayer mate : List.copyOf(CrewServer.server(player).m_6846_().m_11314_())) {
+            if (mate == player || mate.m_9236_() != player.m_9236_() || mate.m_20280_(player) > BESIDE * BESIDE || !CrewServer.mates(player, mate)) {
+                continue;
+            }
+            Long struck = STRUCK.get(mate.m_20148_());
+            boolean there = deed == Deed.SINK ? com.hexhaki.piece.fleet.Decks.aboard(mate) != null
+                || mate.m_20202_() instanceof com.hexhaki.piece.fleet.FleetShip : struck != null && now - struck >= 0L && now - struck < FOUGHT;
+            if (there) {
+                count(mate, deed, detail, count, q -> q.kind().board);
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void struck(net.minecraftforge.event.entity.living.LivingDamageEvent event) {
+        if (event.getSource().m_7639_() instanceof ServerPlayer player && event.getEntity() != player) {
+            STRUCK.put(player.m_20148_(), now(player));
+        }
+    }
+
+    /** What {@code player} has done before and is counted once a kind, told again as they come back: for the milestones alone, never for a paper carried. */
+    static void known(ServerPlayer player, Deed deed, String detail) {
+        count(player, deed, detail, 1, q -> !q.kind().board);
+    }
+
+    private static void count(ServerPlayer player, Deed deed, String detail, int count, java.util.function.Predicate<QuestDef> of) {
         if (OpMode.on(player)) {
             return; // op mode: every quest reads as done, none is counted
         }
@@ -207,15 +356,14 @@ public final class Quests {
             return;
         }
         CompoundTag t = tag(player);
-        dailies(player, t); // a new rotation begins before anything is counted
-        boolean changed = false;
+        boolean changed = turned(player, t);
         for (QuestDef q : counting) {
             boolean counts = false;
             for (QuestDef.Objective o : q.objectives()) {
                 counts |= o.counts(deed, detail);
             }
             // what is done is read again for each: a reward's own deeds (a level gained) can finish a quest meanwhile
-            if (!counts || list(t, "Done").contains(q.id()) || !open(player, q)) {
+            if (!counts || !of.test(q) || list(t, "Done").contains(q.id()) || !open(player, q)) {
                 continue;
             }
             int[] c = Arrays.copyOf(t.m_128465_("P_" + q.id()), q.objectives().size());
@@ -250,21 +398,21 @@ public final class Quests {
         CompoundTag t = tag(player);
         Set<String> done = list(t, "Done");
         Set<String> track = list(t, "Track");
+        Set<String> taken = list(t, "Taken");
         int out = 0;
         for (int k = 1; QuestBook.get("pq_" + power + "_" + k) != null; k++) {
             QuestDef q = QuestBook.get("pq_" + power + "_" + k);
             if (done.add(q.id())) {
                 out++;
-                t.m_128473_("P_" + q.id());
-                for (int o = 0; o < q.objectives().size(); o++) {
-                    t.m_128473_("D_" + q.id() + "_" + o);
-                }
+                forget(t, q);
                 track.remove(q.id());
+                taken.remove(q.id());
             }
         }
         if (out > 0) {
             list(t, "Done", done);
             list(t, "Track", track);
+            list(t, "Taken", taken);
             sync(player);
             ProgressServer.apply(player); // 5.7.0: the Haki opened reads its attribute's points
             ProgressServer.sync(player);
@@ -272,24 +420,33 @@ public final class Quests {
         return out;
     }
 
-    /** {@code q} done: paid once, kept done for good, its progress and memory cleared, untracked. */
+    /** {@code q} done: paid, what was counted for it gone, untracked; the next stage of a training is taken up with it. */
     static void complete(ServerPlayer player, CompoundTag t, QuestDef q) {
         Set<String> done = list(t, "Done");
         done.add(q.id());
         list(t, "Done", done);
-        t.m_128473_("P_" + q.id());
-        for (int k = 0; k < q.objectives().size(); k++) {
-            t.m_128473_("D_" + q.id() + "_" + k);
-        }
+        forget(t, q);
         Set<String> track = list(t, "Track");
         boolean pinned = track.remove(q.id());
-        if (pinned) {
-            list(t, "Track", track);
+        list(t, "Track", track);
+        Set<String> taken = list(t, "Taken");
+        if (taken.remove(q.id())) {
+            list(t, "Taken", taken);
         }
+        String next = "";
+        for (QuestDef after : QuestBook.all()) {
+            if (q.kind() == QuestDef.Kind.PROGRESSION && after.requires().equals(q.id()) && after.carriesOn() && !done.contains(after.id())) {
+                begin(t, taken, after, pinned);
+                next = "Next: " + after.title();
+            }
+        }
+        long xp = Dailies.xp(q, ProgressServer.level(player));
         QuestDef.Reward r = q.reward();
-        if (pinned || q.kind() == QuestDef.Kind.PROGRESSION || !r.title().isEmpty()) {
-            // every open quest counts on its own: the chat tells of those one is after, the log's Done list of the rest
-            Say.to(player, Say.QUEST, q.title(), "done \u00a77(" + r.line() + ")");
+        String paid = new QuestDef.Reward(xp, r.hexes(), r.items(), r.title()).line();
+        if (q.kind().board || !r.title().isEmpty()) {
+            PieceNetwork.sendTo(player, com.hexhaki.piece.network.S2CAlert.of(com.hexhaki.piece.ui.AlertView.Kind.QUEST,
+                q.kind().display.toUpperCase(java.util.Locale.ROOT) + (q.kind().board ? " DONE" : ""), q.title(), paid, next));
+            Say.to(player, Say.QUEST, q.title(), "done \u00a77(" + paid + ")");
             com.hexhaki.piece.PieceSounds.play(player, com.hexhaki.piece.progress.ProgressRules.SOUND, 0.7F, 1.2F);
         }
         HexServer.earn(player, r.hexes(), q.title());
@@ -307,9 +464,11 @@ public final class Quests {
             ProgressServer.apply(player); // 5.7.0: a Haki opened: its mastery reads its attribute's points from now
             ProgressServer.sync(player);
         }
-        long xp = q.kind() == QuestDef.Kind.DAILY ? com.hexhaki.piece.quest.Dailies.xp(q, ProgressServer.level(player)) : r.xp();
         if (xp > 0) {
             ProgressServer.award(player, xp, "the quest " + q.title());
+        }
+        if (q.kind().board) {
+            post(player, Deed.JOB, q.kind().display.toLowerCase(java.util.Locale.ROOT), 1);
         }
     }
 
@@ -375,13 +534,28 @@ public final class Quests {
         ProfileServer.sync(player); // the title over their head is everyone's to see
     }
 
-    /** C2SQuest: a quest tracked on the HUD (or not), at most {@link QuestsView#TRACKED}. */
+    /** C2SQuest: a title worn, a paper taken, a quest given up, or a quest pinned to the screen (or not), at most {@link QuestsView#TRACKED}. */
     public static void track(ServerPlayer player, String id, boolean on) {
         if (LegendServer.asked(player, id)) {
             return;
         }
         if (id.startsWith("title:")) {
-            wear(player, id.substring(6)); // phase 5: a title worn
+            wear(player, id.substring(6));
+            return;
+        }
+        if (id.startsWith("take:")) {
+            take(player, id.substring(5));
+            return;
+        }
+        if (id.equals("board")) {
+            Long town = QuestBoards.at(player);
+            if (town != null) {
+                QuestBoards.show(player, town);
+            }
+            return;
+        }
+        if (id.startsWith("drop:")) {
+            drop(player, id.substring(5));
             return;
         }
         QuestDef q = QuestBook.get(id);
@@ -389,42 +563,40 @@ public final class Quests {
         Set<String> track = list(t, "Track");
         if (q == null || !on) {
             track.remove(id);
-        } else if (!open(player, q)) {
-        } else if (!done(player).contains(id) && track.size() < QuestsView.TRACKED) {
+        } else if (open(player, q) && !done(player).contains(id) && track.size() < QuestsView.TRACKED) {
             track.add(id);
-        } else if (track.size() >= QuestsView.TRACKED) {
         }
         list(t, "Track", track);
         sync(player);
     }
 
-    /** The player's quests as their log and HUD show them. */
+    /** Which board each player was last told is the nearest. */
+    private static final java.util.Map<java.util.UUID, S2CQuests.Near> NEAR = WorldMemory.of(new java.util.HashMap<>());
+
+    /** The player's quests as their log and their screen show them: every training and milestone, and the jobs and contracts they carry. */
     public static void sync(ServerPlayer player) {
         CompoundTag t = tag(player);
-        Set<String> daily = dailies(player, t);
+        turned(player, t);
         Set<String> done = done(player);
         Set<String> track = list(t, "Track");
         List<QuestsView.Line> lines = new ArrayList<>();
-        String side = ProfileServer.of(player).faction().name();
         for (QuestDef q : QuestBook.all()) {
-            if (q.kind() == QuestDef.Kind.DAILY && !daily.contains(q.id())) {
-                continue; // a daily not drawn for them now: not listed
-            }
-            if (q.kind() == QuestDef.Kind.FACTION && !q.side().isEmpty() && !q.side().equals(side)) {
-                continue; // phase 5: the other side's faction quests are not theirs to see
+            boolean open = open(player, q);
+            if (Board.carried(q) && !open) {
+                continue; // it hangs on a board, or nowhere now
             }
             int[] c = Arrays.copyOf(t.m_128465_("P_" + q.id()), q.objectives().size());
-            boolean finished = done.contains(q.id());
+            boolean finished = done.contains(q.id()) && !Board.carried(q);
             if (finished) {
                 for (int k = 0; k < c.length; k++) {
                     c[k] = q.objectives().get(k).count();
                 }
             }
-            lines.add(new QuestsView.Line(q.id(), c, finished, open(player, q), !finished && track.contains(q.id())));
+            lines.add(new QuestsView.Line(q.id(), c, finished, open, !finished && track.contains(q.id()), !finished && ready(player, q)));
         }
-        PieceNetwork.sendTo(player, new S2CQuests(lines, com.hexhaki.piece.quest.Dailies.left(now(player)),
-            com.hexhaki.piece.quest.Dailies.weekLeft(now(player)), ProgressServer.level(player),
-            new ArrayList<>(titles(player)), title(player)));
+        S2CQuests.Near near = NEAR.computeIfAbsent(player.m_20148_(), id -> QuestBoards.nearest(player));
+        PieceNetwork.sendTo(player, new S2CQuests(lines, Dailies.left(now(player)), Dailies.weekLeft(now(player)), ProgressServer.level(player),
+            new ArrayList<>(titles(player)), title(player), near));
         LegendServer.sync(player);
     }
 
@@ -432,9 +604,9 @@ public final class Quests {
     static Set<String> explored(ServerPlayer player) {
         Set<String> out = new LinkedHashSet<>();
         CompoundTag t = tag(player);
-        for (QuestDef q : com.hexhaki.piece.quest.QuestBook.all()) {
+        for (QuestDef q : QuestBook.all()) {
             for (int k = 0; k < q.objectives().size(); k++) {
-                if (q.objectives().get(k).distinct() && q.objectives().get(k).deed() == com.hexhaki.piece.quest.Deed.ISLAND) {
+                if (q.objectives().get(k).distinct() && q.objectives().get(k).deed() == Deed.ISLAND) {
                     out.addAll(list(t, "D_" + q.id() + "_" + k));
                 }
             }
@@ -442,25 +614,26 @@ public final class Quests {
         return out;
     }
 
-    /** Each player every five seconds: a new rotation of the dailies sent to them as it comes (theirs drawn afresh). */
+    /** Each player every five seconds: where they are, the boards' new day, and which board is nearest to them now. */
     @SubscribeEvent
     public static void tick(net.minecraftforge.event.TickEvent.PlayerTickEvent event) {
         if (event.phase != net.minecraftforge.event.TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)
             || player.f_19797_ % 100 != 61) {
             return;
         }
-        CompoundTag t = tag(player);
         explore(player);
-        if (!t.m_128441_("Day") || t.m_128454_("Day") != com.hexhaki.piece.quest.Dailies.rotation(now(player))) {
+        S2CQuests.Near near = QuestBoards.nearest(player);
+        boolean moved = !near.equals(NEAR.put(player.m_20148_(), near));
+        if (turned(player, tag(player)) || moved) {
             sync(player);
         }
     }
 
-    /** Each player's ship and where she was at their last look (phase 5: blocks sailed). */
+    /** Each player's ship and where she was at their last look, for the blocks sailed. */
     private static final java.util.Map<java.util.UUID, double[]> SAILING = WorldMemory.of(new java.util.HashMap<>());
 
     /**
-     * Phase 5, every five seconds: an island stood on (on its land, out of the water: ISLAND, its number), the Hexes owned
+     * Every five seconds: an island stood on (on its land, out of the water: ISLAND, its number), the Hexes owned
      * (WEALTH), and the blocks the ship under them has sailed since the last look (SAIL; aboard the same ship, never a jump of a
      * teleport's size).
      */
@@ -473,10 +646,10 @@ public final class Quests {
             double[] shape = WantedServer.shape(level, island);
             if (shape != null && com.hexhaki.piece.wanted.WantedRules.on(player.m_20185_(), player.m_20189_(), island, shape)
                 && com.hexhaki.piece.fleet.Decks.aboard(player) == null) {
-                post(player, com.hexhaki.piece.quest.Deed.ISLAND, String.valueOf(island), 1);
+                post(player, Deed.ISLAND, String.valueOf(island), 1);
             }
         }
-        post(player, com.hexhaki.piece.quest.Deed.WEALTH, "", (int) Math.min(Integer.MAX_VALUE, HexServer.total(player)));
+        post(player, Deed.WEALTH, "", (int) Math.min(Integer.MAX_VALUE, HexServer.total(player)));
         com.hexhaki.piece.fleet.FleetShip ship = com.hexhaki.piece.fleet.Decks.aboard(player);
         if (ship == null && player.m_20202_() instanceof com.hexhaki.piece.fleet.FleetShip riding) {
             ship = riding; // at her helm or a gun
@@ -489,11 +662,11 @@ public final class Quests {
         if (last != null && last[0] == ship.m_19879_()) {
             double moved = Math.hypot(ship.m_20185_() - last[1], ship.m_20189_() - last[2]);
             if (moved >= 1.0 && moved < 400.0) {
-                // a passenger ship (5.5.1) sailing within ESCORT of her: the miles are an escort's too (the Marines' "Escort")
+                // a passenger ship (5.5.1) sailing within ESCORT of her: the miles are an escort's too
                 com.hexhaki.piece.fleet.FleetShip own = ship;
                 boolean escort = !own.m_9236_().m_6443_(com.hexhaki.piece.fleet.FleetShip.class, own.m_20191_().m_82400_(ESCORT),
                     s -> s != own && s.m_6084_() && s.seaKind == com.hexhaki.piece.fleet.SeaShips.CIVILIAN).isEmpty();
-                post(player, com.hexhaki.piece.quest.Deed.SAIL, escort ? "escort" : "", (int) Math.round(moved));
+                post(player, Deed.SAIL, escort ? "escort" : "", (int) Math.round(moved));
             }
         }
     }
@@ -501,6 +674,8 @@ public final class Quests {
     @SubscribeEvent
     public static void loggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         SAILING.remove(event.getEntity().m_20148_());
+        STRUCK.remove(event.getEntity().m_20148_());
+        NEAR.remove(event.getEntity().m_20148_());
     }
 
     @SubscribeEvent
@@ -511,7 +686,7 @@ public final class Quests {
         }
     }
 
-    /** The owner's Progression list: a trade with a villager (TRADE). 5.7.7: here from server/WillDeeds, gone. */
+    /** A trade with a villager (TRADE). */
     @SubscribeEvent
     public static void traded(net.minecraftforge.event.entity.player.TradeWithVillagerEvent event) {
         if (((PlayerEvent) event).getEntity() instanceof ServerPlayer player) {

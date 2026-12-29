@@ -66,8 +66,9 @@ public final class OpModeTests {
         before(progress, "public static void asked(", "OpMode.on(player)", "tag(player)");
         before(progress, "public static void tick(", "OpMode.on(player)", "Quests.post(");
         String quests = read("Quests");
-        before(quests, "public static void post(", "OpMode.on(player)", "QuestBook.counting(deed)");
-        for (String writes : new String[] {"static Set<String> dailies(", "static int grant(", "static void complete("}) {
+        before(quests, "private static void count(", "OpMode.on(player)", "QuestBook.counting(deed)");
+        before(quests, "private static void take(", "OpMode.on(player)", "begin(t, taken");
+        for (String writes : new String[] {"static List<Board.Paper> papers(", "static int grant(", "static void complete("}) {
             String body = body(quests, writes);
             Check.that(body.contains("list(t, \"Done\")") && !body.contains(" done(player)"), writes + "...) keeps what was done, not what op mode shows");
         }

@@ -10,10 +10,15 @@
  */
 package com.hexhaki.piece;
 
+import com.hexhaki.piece.quest.Board;
+import com.hexhaki.piece.quest.Contracts;
+import com.hexhaki.piece.quest.Dailies;
 import com.hexhaki.piece.quest.Deed;
+import com.hexhaki.piece.quest.Hints;
 import com.hexhaki.piece.quest.QuestBook;
 import com.hexhaki.piece.quest.QuestDef;
 import com.hexhaki.piece.quest.QuestProgress;
+import com.hexhaki.piece.ui.BoardView;
 import com.hexhaki.piece.ui.LogbookView;
 import com.hexhaki.piece.ui.QuestHudView;
 import com.hexhaki.piece.ui.QuestsView;
@@ -27,7 +32,7 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 /**
- * 5.5.8: the owner's Progression list, phase 2: the quests (quest/QuestBook: the owner's long-term list), how deeds move them
+ * The quests (quest/QuestBook), the boards of the towns they are taken from (quest/Board, ui/BoardView), how deeds move them
  * (quest/QuestProgress, as server/Quests runs it), the Quests page and the HUD's tracked quests (their boxes), and the wiring (every deed
  * a quest counts is posted by the system where it happens).
  */
@@ -39,6 +44,9 @@ public final class QuestTests {
         book();
         progress();
         dailies();
+        boards();
+        hints();
+        boardView();
         chains();
         kingbreaker();
         phase5();
@@ -130,42 +138,166 @@ public final class QuestTests {
             "nothing or less: no change");
     }
 
-    /**
-     * The dailies: a rotation is a Minecraft day of game time; each player's draw is the same however often it is asked, three different
-     * quests that suit them (no robbing for a Marine, no ship's quest without a ship, no sea beast before level 30), XP grown with level.
-     */
+    /** The boards' clock: a day of game time, a week of seven; XP grown with the level of whoever took the paper. */
     static void dailies() {
-        Check.that(com.hexhaki.piece.quest.Dailies.rotation(0) == 0 && com.hexhaki.piece.quest.Dailies.rotation(23_999) == 0
-            && com.hexhaki.piece.quest.Dailies.rotation(24_000) == 1, "a rotation a Minecraft day");
-        Check.that(com.hexhaki.piece.quest.Dailies.left(0) == 24_000 && com.hexhaki.piece.quest.Dailies.left(23_999) == 1,
-            "the countdown to the next");
-        com.hexhaki.piece.quest.Dailies.Who fresh = new com.hexhaki.piece.quest.Dailies.Who(5, "", false, false, false, false, false);
-        com.hexhaki.piece.quest.Dailies.Who pirate = new com.hexhaki.piece.quest.Dailies.Who(40, "PIRATE", true, true, false, true, true);
-        Set<String> seenNew = new HashSet<>();
-        for (long day = 0; day < 300; day++) {
-            for (long seed : new long[] {1, -77, 123_456_789}) {
-                List<String> a = com.hexhaki.piece.quest.Dailies.pick(seed, day, fresh);
-                Check.that(a.equals(com.hexhaki.piece.quest.Dailies.pick(seed, day, fresh)), "the same draw for the same player and day");
-                Check.that(a.size() == com.hexhaki.piece.quest.Dailies.PICKED && new HashSet<>(a).size() == a.size(), "three different ones");
-                for (String id : a) {
-                    Check.that(QuestBook.get(id) != null && QuestBook.get(id).kind() == QuestDef.Kind.DAILY, id + ": a daily in the book");
-                    Check.that(!id.equals("daily_rob_one") && !id.equals("daily_repair") && !id.equals("daily_fit_out")
-                        && !id.equals("daily_beast") && !id.equals("daily_dodges") && !id.equals("daily_sink_one"),
-                        id + ": suits a level 5 Marine with no ship and no Observation");
+        Check.that(Dailies.rotation(0) == 0 && Dailies.rotation(23_999) == 0 && Dailies.rotation(24_000) == 1, "a turn a Minecraft day");
+        Check.that(Dailies.left(0) == 24_000 && Dailies.left(23_999) == 1, "the countdown to the next");
+        QuestDef fish = QuestBook.get("daily_fish_ten");
+        Check.that(Dailies.xp(fish, 1) == fish.reward().xp() && Dailies.xp(fish, 101) == 2 * fish.reward().xp(), "a job's XP doubles from level 1 to 101");
+        QuestDef raid = QuestBook.get("fq_raid");
+        Check.that(Dailies.xp(raid, 101) == 2 * raid.reward().xp(), "a contract's as a job's");
+        QuestDef life = QuestBook.get("lt_sink_100");
+        Check.that(Dailies.xp(life, 300) == life.reward().xp(), "a milestone's stays as it is");
+    }
+
+    private static final Dailies.Who FRESH = new Dailies.Who(1, "", false, false, false, false, false);
+    private static final Dailies.Who MARY = new Dailies.Who(5, "", false, false, false, false, false);
+    private static final Dailies.Who PIRATE = new Dailies.Who(200, "PIRATE", true, true, true, true, true, true, true);
+
+    /**
+     * The boards of the towns: each its own papers, the same however often they are read and by whoever they suit alike; as many as there
+     * is room for whoever reads them, all different, all of the reader's level, side and means, and not all of one kind; over the weeks
+     * every paper there is hangs somewhere.
+     */
+    static void boards() throws Exception {
+        Check.that(Board.CARRY >= 3 && Board.CARRY < Board.JOBS + Board.CONTRACTS, "nobody carries a whole board away");
+        for (Dailies.Who who : new Dailies.Who[] {FRESH, MARY, PIRATE}) {
+            Set<String> met = new HashSet<>();
+            Set<List<String>> boards = new HashSet<>();
+            for (long day = 0; day < 260; day++) {
+                for (long town : new long[] {1L, -77L, 4_000_000_123L}) {
+                    List<String> jobs = Board.jobs(town, day, who);
+                    List<String> contracts = Board.contracts(town, day, who);
+                    Check.that(jobs.equals(Board.jobs(town, day, who)) && contracts.equals(Board.contracts(town, day, who)), "a board stays as it hangs");
+                    Check.that(jobs.size() == Board.JOBS && new HashSet<>(jobs).size() == Board.JOBS, "five different jobs: " + jobs);
+                    Check.that(contracts.size() == Board.CONTRACTS && new HashSet<>(contracts).size() == Board.CONTRACTS, "four different contracts: " + contracts);
+                    java.util.Map<QuestDef.Category, Integer> kinds = new java.util.EnumMap<>(QuestDef.Category.class);
+                    for (String id : jobs) {
+                        QuestDef q = QuestBook.get(id);
+                        Check.that(q.kind() == QuestDef.Kind.DAILY && q.level() <= who.level(), id + ": a job of the reader's level");
+                        kinds.merge(q.category(), 1, Integer::sum);
+                    }
+                    for (String id : contracts) {
+                        QuestDef q = QuestBook.get(id);
+                        Check.that(q.kind() == QuestDef.Kind.FACTION && q.level() <= who.level() && (q.side().isEmpty() || q.side().equals(who.side())),
+                            id + ": a contract of the reader's level and side");
+                    }
+                    Check.that(java.util.Collections.max(kinds.values()) <= (who == PIRATE ? 2 : 4), "not all of one kind: " + jobs);
+                    met.addAll(jobs);
+                    met.addAll(contracts);
+                    boards.add(jobs);
                 }
-                seenNew.addAll(a);
+            }
+            Check.that(boards.size() > 500, "another board in another town and on another day: " + boards.size());
+            if (who != PIRATE) {
+                for (String id : new String[] {"daily_repair", "daily_sail", "daily_sink_one", "daily_rob_one", "daily_gift", "daily_story", "daily_dodges",
+                    "daily_coated", "daily_beast", "fq_raid", "fq_vault", "fq_home", "fq_clash", "fq_kraken"}) {
+                    Check.that(!met.contains(id), id + " is not for somebody of level " + who.level() + " with neither ship nor family");
+                }
+            } else {
+                for (QuestDef q : QuestBook.all()) {
+                    Check.that(!Board.carried(q) || met.contains(q.id()), q.id() + " hangs on some board, some day");
+                }
             }
         }
-        Check.that(seenNew.size() >= 6, "the days vary (" + seenNew.size() + " kinds seen)");
-        Set<String> seenPirate = new HashSet<>();
-        for (long day = 0; day < 400; day++) {
-            seenPirate.addAll(com.hexhaki.piece.quest.Dailies.pick(9, day, pirate));
+        // what a contract asks for is all the sea has to offer
+        Set<Deed> asked = new HashSet<>();
+        Contracts.all().forEach(q -> q.objectives().forEach(o -> asked.add(o.deed())));
+        for (Deed d : new Deed[] {Deed.RELIC, Deed.TRIAL, Deed.VAULT, Deed.RUIN, Deed.LOOT, Deed.SIEGE, Deed.HEAD, Deed.EVENT, Deed.KILL, Deed.SINK, Deed.TREASURE, Deed.CLASH}) {
+            Check.that(asked.contains(d), "a contract asks for " + d);
         }
-        Check.that(seenPirate.contains("daily_rob_one") && seenPirate.contains("daily_beast") && seenPirate.contains("daily_repair"),
-            "a level 40 pirate with a ship draws robbing, beasts and repairs too");
-        QuestDef fish = QuestBook.get("daily_fish_ten");
-        Check.that(com.hexhaki.piece.quest.Dailies.xp(fish, 1) == fish.reward().xp()
-            && com.hexhaki.piece.quest.Dailies.xp(fish, 101) == 2 * fish.reward().xp(), "a daily's XP doubles from level 1 to 101");
+        for (String f : new String[] {"npc:marine", "npc:pirate", "beast:", "boss:kraken", "boss:dragon", "warlord:"}) {
+            Check.that(Contracts.all().stream().anyMatch(q -> q.objectives().get(0).filter().equals(f)), "a contract against " + f);
+        }
+        for (QuestDef q : QuestBook.all()) {
+            Check.that(!Board.carried(q) || q.reward().hexes() <= 12_000, q.id() + ": pays beside what the deed brings, never above it");
+            Check.that(q.stars() >= 1 && q.stars() <= 5, q.id() + ": one star to five");
+            Check.that(q.kind() != QuestDef.Kind.LONG_TERM || !q.kind().board, "a milestone counts by itself");
+        }
+        // the first stage of a training is taken, the next go on by themselves; another power's first is taken again
+        Check.that(!QuestBook.get("pq_armament_1").carriesOn() && QuestBook.get("pq_armament_2").carriesOn() && QuestBook.get("pq_armament_3").carriesOn()
+            && !QuestBook.get("pq_kingbreaker_1").carriesOn() && !QuestBook.get("lt_sink_100").carriesOn(), "a training is taken once, at its first stage");
+        // the server: nothing is taken but at a board, from what hangs there, and never more than one can carry
+        String quests = Files.readString(Path.of("src/main/java/com/hexhaki/piece/server/Quests.java"));
+        String take = quests.substring(quests.indexOf("private static void take("), quests.indexOf("private static void begin("));
+        Check.that(take.indexOf("QuestBoards.at(player)") > 0 && take.indexOf("QuestBoards.at(player)") < take.indexOf("begin(t, taken")
+            && take.contains("papers(player, town)") && take.contains("Board.State.FREE") && take.contains(">= Board.CARRY") && take.contains("OpMode.on(player)"),
+            "a paper is taken at a board, from those that hang there");
+        Check.that(quests.contains("return q.kind().board ? taken(player).contains(q.id()) : reached(player, q);"), "nothing counts before it is taken");
+        Check.that(quests.contains("!Board.carried(q) || !taken.remove(id)"), "a training is not given up by mistake");
+    }
+
+    /** Every quest has its picture and says where to go; what a player is led to is a place a chart knows. */
+    static void hints() {
+        for (QuestDef q : QuestBook.all()) {
+            Check.that(Hints.icon(q).matches("(minecraft|hexhaki):[a-z0-9_]+"), q.id() + ": its picture");
+            Check.that(Hints.glyph(q) != null == (q.kind() == QuestDef.Kind.PROGRESSION), q.id() + ": a symbol for a training alone");
+            Check.that(q.kind() != QuestDef.Kind.PROGRESSION || QuestBook.first(Hints.power(q)) != null, q.id() + ": its power " + Hints.power(q));
+            for (QuestDef.Objective o : q.objectives()) {
+                String where = Hints.where(o);
+                Check.that(where.length() > 15 && where.length() < 130 && where.endsWith("."), q.id() + ": where to go, in a line or two: " + where);
+            }
+            String icon = Hints.icon(q);
+            Check.that(!icon.startsWith("hexhaki:") || new java.io.File("src/main/resources/assets/hexhaki/models/item/" + icon.substring(8) + ".json").isFile(),
+                icon + ": an item there is");
+        }
+        for (int[] at : new int[][] {{0, 0}, {-1_480, 220}, {12_000_000, -12_000_000}}) {
+            String to = com.hexhaki.piece.island.Marks.board(at[0], at[1]);
+            Check.that(com.hexhaki.piece.island.Marks.target(to), "a board is somewhere to be led to: " + to);
+            String was = com.hexhaki.piece.island.Chart.follow;
+            com.hexhaki.piece.island.Chart.follow = to;
+            com.hexhaki.piece.island.Chart.Goal goal = com.hexhaki.piece.island.Chart.goal();
+            com.hexhaki.piece.island.Chart.follow = was;
+            Check.that(goal != null && goal.x() == at[0] + 0.5 && goal.z() == at[1] + 0.5 && goal.name().equals("Quest board"), "and where it is");
+        }
+        for (String bad : new String[] {"b", "b5", "b5:", "b:5", "b1:2:3", "b999999999:1", "b1.5:2"}) {
+            Check.that(!com.hexhaki.piece.island.Marks.target(bad), "no board: " + bad);
+        }
+    }
+
+    /** A town's board on the screen: all of it on the screen at every size, and every sign, paper and button under the pointer where it is drawn. */
+    static void boardView() {
+        BoardView.Told told = BoardView.sample();
+        BoardView.Told full = new BoardView.Told(told.town(), told.papers(), Board.CARRY, 0L, 0L, 130, 0L);
+        BoardView.Told bare = new BoardView.Told("A Town With a Very Long Name Indeed", List.of(), 0, 24_000L, 160_000L, 1, 0L);
+        for (int[] size : new int[][] {{320, 240}, {427, 240}, {480, 270}, {640, 360}, {960, 540}}) {
+            for (BoardView.Told t : new BoardView.Told[] {told, full, bare}) {
+                ProgressTests.Measure m = new ProgressTests.Measure();
+                for (int sign = 0; sign < 3; sign++) {
+                    BoardView.State s = new BoardView.State();
+                    s.sign = sign;
+                    List<Board.Paper> papers = BoardView.papers(t, sign);
+                    BoardView.draw(m, size[0], size[1], t, s, null, 0L);
+                    for (int i = 0; i < papers.size(); i++) {
+                        s.pick = papers.get(i).id();
+                        BoardView.draw(m, size[0], size[1], t, s, "paper:" + s.pick, 0L);
+                        BoardView.Layout l = BoardView.Layout.of(size[0], size[1]);
+                        int[] b = l.paper(i, papers.size());
+                        Check.that(("paper:" + s.pick).equals(BoardView.at(size[0], size[1], t, s, b[0] + 5, b[1] + 5)), "a paper is under the pointer where it hangs");
+                        int[] go = l.take();
+                        String at = BoardView.at(size[0], size[1], t, s, go[0] + 5, go[1] + 5);
+                        Board.Paper p = papers.get(i);
+                        boolean carry = Board.carried(p.quest());
+                        String want = p.state() == Board.State.FREE && (!carry || t.carried() < Board.CARRY) ? "take:" + p.id()
+                            : p.state() == Board.State.TAKEN && carry ? "drop:" + p.id() : null;
+                        Check.that(java.util.Objects.equals(at, want), "its button: " + at + ", not " + want);
+                    }
+                    int[] b = BoardView.Layout.of(size[0], size[1]).sign(sign);
+                    Check.that(("sign:" + sign).equals(BoardView.at(size[0], size[1], t, s, b[0] + 3, b[1] + 3)), "a sign turns the board");
+                }
+                Check.that(m.minX >= -1 && m.minY >= 0 && m.maxX <= size[0] + 1 && m.maxY <= size[1] + 2, "the board on the screen at " + size[0] + "x" + size[1] + ": "
+                    + m.minX + " " + m.minY + " " + m.maxX + " " + m.maxY);
+            }
+        }
+        BoardView.State s = new BoardView.State();
+        Board.Paper first = BoardView.picked(told, s);
+        Check.that(first != null && first.state() == Board.State.FREE, "the first that can be taken is read");
+        Set<String> read = new HashSet<>();
+        for (int k = 0; k < BoardView.papers(told, 0).size(); k++) {
+            BoardView.step(told, s, 1);
+            read.add(s.pick);
+        }
+        Check.that(read.size() == BoardView.papers(told, 0).size() && s.pick.equals(first.id()), "the arrow keys go round all of them");
     }
 
     /**
@@ -297,7 +429,7 @@ public final class QuestTests {
                 neutral += q.side().isEmpty() ? 1 : 0;
             }
         }
-        Check.that(pirate == 6 && marine == 0 && neutral == 9, "the pirates' and the neutral quests, none for a Marine: " + pirate + " " + marine + " " + neutral);
+        Check.that(pirate >= 6 && marine == 0 && neutral >= 9, "the pirates' and the neutral quests, none for a Marine: " + pirate + " " + marine + " " + neutral);
         QuestDef wealth = QuestBook.get("lt_wealth");
         int[] c = new int[1];
         List<Set<String>> s = seen(wealth);
@@ -316,7 +448,7 @@ public final class QuestTests {
             "gifts, a child's talk, true love, townsfolk shy of the wanted");
         String quests = Files.readString(Path.of(src + "server/Quests.java"));
         Check.that(quests.contains("Deed.ISLAND") && quests.contains("Deed.SAIL") && quests.contains("Deed.WEALTH")
-            && quests.contains("!\"PIRATE\".equals(q.side()) && WantedServer.heat(player) > 0"), "islands, sailing, wealth, the wanted rule");
+            && quests.contains("wanted && q.kind() == QuestDef.Kind.FACTION && !\"PIRATE\".equals(q.side())"), "islands, sailing, wealth, the wanted rule");
         Check.that(Files.readString(Path.of(src + "server/WantedServer.java")).contains("Deed.WANTED_CLEAR")
             && Files.readString(Path.of(src + "server/WantedServer.java")).contains("Deed.WANTED,"), "wanted and cleared");
         Check.that(Files.readString(Path.of(src + "server/ProgressServer.java")).contains("rare ? \"rare\" : \"\""), "a rare catch");
@@ -359,72 +491,53 @@ public final class QuestTests {
     }
 
     /**
-     * The Quests page: its three lists (each quest in exactly one), the tracked first under Active, the locked nearest first, the kind
-     * filter, what is under the pointer (the lists' tabs, the filter, a card, its pin, Track), all inside its panel at every size.
+     * The Quests page: what is in hand (the work carried first, the training under way, the milestones nearest their end), every power's
+     * training in its order, every milestone under its kind; what is under the pointer (the lists' tabs, the kinds, a card, its pin, the
+     * buttons), all inside its panel at every size.
      */
     static void page() {
         List<QuestsView.Line> lines = QuestsView.sample();
-        QuestsView.received(lines, 14_760L, 86_760L, 26, 0L);
-        int known = 0;
+        QuestsView.received(lines, 14_760L, 86_760L, 52, 0L);
+        QuestsView.near = new com.hexhaki.piece.network.S2CQuests.Near("Coral Hollow", 1_060, -1_480);
+        com.hexhaki.piece.ui.EventInfo.received(com.hexhaki.piece.ui.EventInfo.EMPTY, 0L);
+        List<String> hand = ids(QuestsView.rows(lines, -1, QuestsView.HAND));
+        List<String> training = ids(QuestsView.rows(lines, -1, QuestsView.TRAINING));
+        List<String> life = ids(QuestsView.rows(lines, -1, QuestsView.MILESTONES));
+        int carried = 0;
+        double listed = 1.0;
+        double left = 0.0;
+        int near = 0;
         for (QuestsView.Line ln : lines) {
-            known += ln.quest() != null ? 1 : 0;
-        }
-        Check.that(QuestsView.count(lines, QuestsView.ACTIVE) + QuestsView.count(lines, QuestsView.LOCKED)
-            + QuestsView.count(lines, QuestsView.DONE) == known, "every quest in exactly one list");
-        Check.that(QuestsView.count(lines, QuestsView.DONE) == 2, "the sample's two done quests");
-        for (int list : new int[] {QuestsView.ACTIVE, QuestsView.LOCKED, QuestsView.DONE}) {
-            List<QuestsView.Row> rows = QuestsView.rows(lines, -1, list);
-            int lastLevel = -1;
-            String kind = "";
-            boolean pastPinned = false;
-            int shown = 0;
-            for (QuestsView.Row r : rows) {
-                if (r.line() == null) {
-                    kind = r.heading();
-                    lastLevel = -1;
-                    pastPinned |= !kind.equals("ON YOUR SCREEN") && !kind.equals("WORLD EVENT");
-                    continue;
+            QuestDef q = ln.quest();
+            boolean on = ln.open() && !ln.done();
+            switch (q.kind()) {
+                case DAILY, FACTION -> {
+                    carried++;
+                    Check.that(hand.contains(q.id()) == on && !training.contains(q.id()) && !life.contains(q.id()), q.id() + ": work is in hand or nowhere");
                 }
-                QuestsView.Line ln = r.line();
-                if (ln.id().equals(QuestsView.EVENT)) {
-                    continue;
-                }
-                shown++;
-                Check.that(ln.done() == (list == QuestsView.DONE) && (ln.open() || ln.done()) == (list != QuestsView.LOCKED),
-                    "list " + list + " holds its own: " + ln.id());
-                if (list == QuestsView.ACTIVE) {
-                    Check.that(ln.tracked() != pastPinned, "the tracked first, on their own: " + ln.id());
-                }
-                if (list == QuestsView.LOCKED) {
-                    Check.that(ln.quest().level() >= lastLevel, "the locked nearest first in " + kind);
-                    lastLevel = ln.quest().level();
-                    Check.that(!QuestsView.why(ln, false).isEmpty() && !QuestsView.why(ln, true).isEmpty(), "a locked quest says what opens it");
-                }
-            }
-            int all = QuestsView.count(lines, list);
-            if (list == QuestsView.ACTIVE) {
-                int far = 0;
-                int listed = 0;
-                double least = 1.0;
-                double most = 0.0;
-                for (QuestsView.Line ln : lines) {
-                    if (ln.quest() != null && ln.open() && !ln.done() && !ln.tracked() && ln.quest().kind() == QuestDef.Kind.LONG_TERM) {
-                        far++;
-                        boolean on = rows.stream().anyMatch(r -> r.line() != null && r.line().id().equals(ln.id()));
-                        listed += on ? 1 : 0;
-                        least = on ? Math.min(least, ln.share()) : least;
-                        most = on ? most : Math.max(most, ln.share());
+                case PROGRESSION -> Check.that(training.contains(q.id()) && hand.contains(q.id()) == on, q.id() + ": a training stands on its path, and in hand while it is under way");
+                default -> {
+                    Check.that(life.contains(q.id()) && (!hand.contains(q.id()) || on), q.id() + ": a milestone under its kind");
+                    if (on && !ln.tracked()) {
+                        near += hand.contains(q.id()) ? 1 : 0;
+                        listed = hand.contains(q.id()) ? Math.min(listed, ln.share()) : listed;
+                        left = hand.contains(q.id()) ? left : Math.max(left, ln.share());
                     }
                 }
-                Check.that(far > QuestsView.NEAREST && listed == QuestsView.NEAREST && least >= most,
-                    "of the long-term quests the " + QuestsView.NEAREST + " nearest their end: " + listed + " of " + far);
-                all -= far - listed;
             }
-            Check.that(shown == all, "list " + list + " shows its " + all + ", not " + shown);
-            for (QuestDef.Category cat : QuestDef.Category.values()) {
-                for (QuestsView.Row r : QuestsView.rows(lines, cat.ordinal(), list)) {
-                    Check.that(r.line() == null || r.line().quest().category() == cat, "filter " + cat + " lists its own only");
-                }
+        }
+        Check.that(carried == 4 && QuestsView.carrying(lines) == 4, "what is carried is counted: " + QuestsView.carrying(lines));
+        Check.that(hand.size() == new HashSet<>(hand).size() && near > 0 && near <= QuestsView.NEAREST && listed >= left, "the milestones nearest their end: " + near);
+        Check.that(lines.stream().filter(l -> l.id().equals(hand.get(0))).allMatch(QuestsView.Line::tracked), "the pinned first");
+        Check.that(QuestsView.rows(List.of(), -1, QuestsView.HAND).stream().anyMatch(r -> !r.note().isEmpty()), "nothing in hand: it says where work is");
+        for (QuestDef.Category cat : QuestDef.Category.values()) {
+            for (QuestsView.Row r : QuestsView.rows(lines, cat.ordinal(), QuestsView.MILESTONES)) {
+                Check.that(r.line() == null || r.line().quest().category() == cat, "kind " + cat + " lists its own only");
+            }
+        }
+        for (QuestsView.Line ln : lines) {
+            if (!ln.open() && !ln.done()) {
+                Check.that(!QuestsView.why(ln, false).isEmpty() && !QuestsView.why(ln, true).isEmpty(), ln.id() + ": it says what opens it");
             }
         }
         for (int[] size : new int[][] {{427, 240}, {640, 360}, {960, 540}}) {
@@ -433,50 +546,56 @@ public final class QuestTests {
             ProgressTests.Measure m = new ProgressTests.Measure();
             for (int list = 0; list < 3; list++) {
                 st.questList = list;
-                for (String pick : new String[] {"", "lt_sink_100", "lt_first_ship", "rf_marry", "pq_ryou_1"}) {
-                    st.questPick = pick;
+                for (QuestsView.Line pick : lines) {
+                    st.questPick = pick.id();
                     QuestsView.draw(m, l, lines, st, "", 1.0);
                 }
             }
             Check.that(m.minX >= l.x0() && m.maxX <= l.x1() && m.minY >= l.y0() && m.maxY <= l.y1() - 22,
                 "the Quests page inside its panel at " + size[0] + "x" + size[1] + ": " + m.maxX + " " + m.maxY);
-            st.questList = QuestsView.ACTIVE;
+            st.questList = QuestsView.HAND;
             st.questPick = "";
             for (int i = 0; i < 3; i++) {
-                int[] t = QuestsView.listTab(m, l, lines, i);
-                Check.that(t[2] <= l.list()[1] && ("qlist:" + i).equals(QuestsView.at(m, l, lines, st, t[0] + 3, t[1] + 4)),
-                    "list " + i + "'s tab where it is drawn");
-                int[] f = QuestsView.filterChip(l);
-                Check.that(f[0] >= t[2] || f[1] >= t[3], "the kind filter clear of the lists' tabs at " + size[0]);
+                int[] t = QuestsView.listTab(m, l, i);
+                Check.that(t[2] <= l.list()[1] && ("qlist:" + i).equals(QuestsView.at(m, l, lines, st, t[0] + 3, t[1] + 4)), "list " + i + "'s tab where it is drawn");
+                Check.that(i == 0 || QuestsView.listTab(m, l, i - 1)[2] <= t[0], "the tabs clear of each other");
             }
-            int[] f = QuestsView.filterChip(l);
-            Check.that("qfilter:0".equals(QuestsView.at(m, l, lines, st, f[0] + 3, f[1] + 4)), "the filter shows the next kind");
-            st.questFilter = QuestDef.Category.values().length - 1;
-            Check.that("qfilter:-1".equals(QuestsView.at(m, l, lines, st, f[0] + 3, f[1] + 4)), "and after the last, all again");
-            st.questFilter = -1;
-            // the first card under Active: a tracked quest, its pin untracks it, its body picks it
-            int y = QuestsView.top(l) + 14;
-            int x1 = l.list()[1] - 6;
+            st.questList = QuestsView.MILESTONES;
+            for (int i = 0; i <= QuestDef.Category.values().length; i++) {
+                int[] k = QuestsView.kind(l, i);
+                Check.that(("qfilter:" + (i - 1)).equals(QuestsView.at(m, l, lines, st, k[0] + 2, k[1] + 3)), "a kind's square where it is drawn");
+                Check.that(k[2] - k[0] >= 11 && k[3] <= QuestsView.top(l, QuestsView.MILESTONES), "room for its symbol, over the list");
+            }
+            int[] go = QuestsView.lead(l);
+            Check.that("qboard".equals(QuestsView.at(m, l, lines, st, go[0] + 4, go[1] + 4)), "the way to the board");
+            st.questList = QuestsView.HAND;
+            // the first card in hand: a tracked quest, its pin untracks it, its body picks it
+            int y = QuestsView.top(l, QuestsView.HAND) + 14;
             String card = QuestsView.at(m, l, lines, st, l.list()[0] + 12, y + 4);
-            Check.that(String.valueOf(card).startsWith("quest:"), "a card picks its quest: " + card);
-            int[] pin = QuestsView.pin(x1, y);
+            Check.that(("quest:" + hand.get(0)).equals(card), "a card picks its quest: " + card);
+            int[] pin = QuestsView.pin(l.list()[1] - 6, y);
             String pinned = QuestsView.at(m, l, lines, st, (pin[0] + pin[2]) / 2, (pin[1] + pin[3]) / 2);
-            Check.that(String.valueOf(pinned).equals("quntrack:" + card.substring(6)), "a tracked card's pin untracks it: " + pinned);
-            st.questPick = "lt_islands_25";
+            Check.that(("quntrack:" + hand.get(0)).equals(pinned), "a tracked card's pin untracks it: " + pinned);
             int[] t = QuestsView.track(l);
-            Check.that(("qtrack:lt_islands_25").equals(QuestsView.at(m, l, lines, st, t[0] + 4, t[1] + 4)), "Track under an open quest");
+            int[] d = QuestsView.drop(l);
+            Check.that(d[2] < t[0], "the buttons clear of each other");
+            st.questPick = "fq_raid";
+            Check.that("quntrack:fq_raid".equals(QuestsView.at(m, l, lines, st, t[0] + 4, t[1] + 4)) && "qdrop:fq_raid".equals(QuestsView.at(m, l, lines, st, d[0] + 4, d[1] + 4)),
+                "work in hand is unpinned and given up");
+            st.questPick = "pq_armament_2";
+            Check.that(QuestsView.at(m, l, lines, st, d[0] + 4, d[1] + 4) == null, "a training is not given up");
+            st.questPick = "pq_observation_1";
+            Check.that("qboard".equals(QuestsView.at(m, l, lines, st, t[0] + 4, t[1] + 4)), "one that waits leads to a board");
             st.questPick = "pq_ryou_1";
-            Check.that(QuestsView.at(m, l, lines, st, t[0] + 4, t[1] + 4) == null, "no Track under a locked one");
+            Check.that(QuestsView.at(m, l, lines, st, t[0] + 4, t[1] + 4) == null, "nothing under a locked one");
             // the arrow keys: from nothing picked to the first quest, then down every one, each scrolled into sight
             for (int list = 0; list < 3; list++) {
                 st.questList = list;
                 st.questPick = "";
                 st.scroll = 0;
                 List<QuestsView.Row> rows = QuestsView.rows(lines, st);
-                int seen = 0;
-                for (int k = 0; k < QuestsView.count(lines, list) + 3; k++) {
+                for (int k = 0; k < ids(rows).size() + 2; k++) {
                     QuestsView.step(l, lines, st, 1);
-                    seen++;
                     String id = st.questPick;
                     int row = -1;
                     for (int i = 0; i < rows.size(); i++) {
@@ -484,21 +603,38 @@ public final class QuestTests {
                             row = i;
                         }
                     }
-                    String hit = QuestsView.at(m, l, lines, st, l.list()[0] + 12, rowY(l, rows, st.scroll, row) + 4);
+                    String hit = QuestsView.at(m, l, lines, st, l.list()[0] + 12, rowY(l, rows, st.scroll, row, list) + 4);
                     Check.that(("quest:" + id).equals(hit), "a quest stepped to is in sight at " + size[0] + " (list " + list + "): " + hit);
                 }
-                Check.that(seen > 0, "steps taken");
                 QuestsView.step(l, lines, st, -1000);
                 Check.that(st.questPick.equals(firstQuest(rows)), "up past the top stops at the first quest");
             }
-            st.questList = QuestsView.ACTIVE;
         }
+        // given up only at the second press, soon after the first
+        LogbookView.State st = new LogbookView.State(LogbookView.QUESTS);
+        st.time = 10.0;
+        Check.that(!QuestsView.dropped(st, "qdrop:fq_raid"), "the first press asks");
+        st.time = 11.0;
+        Check.that(!QuestsView.dropped(st, "qdrop:fq_dust"), "another's asks again");
+        Check.that(QuestsView.dropped(st, "qdrop:fq_dust") && !QuestsView.dropped(st, "qdrop:fq_dust"), "the second gives it up, once");
+        st.time = 60.0;
+        Check.that(!QuestsView.dropped(st, "qdrop:fq_dust"), "a press long after asks anew");
     }
 
-    static int rowY(LogbookView.Layout l, List<QuestsView.Row> rows, int scroll, int row) {
-        int y = QuestsView.top(l);
-        for (int i = Math.max(0, Math.min(scroll, QuestsView.maxScroll(l, rows))); i < row; i++) {
-            y += rows.get(i).line() == null ? 14 : 25;
+    static List<String> ids(List<QuestsView.Row> rows) {
+        List<String> out = new ArrayList<>();
+        for (QuestsView.Row r : rows) {
+            if (r.line() != null) {
+                out.add(r.line().id());
+            }
+        }
+        return out;
+    }
+
+    static int rowY(LogbookView.Layout l, List<QuestsView.Row> rows, int scroll, int row, int list) {
+        int y = QuestsView.top(l, list);
+        for (int i = Math.max(0, Math.min(scroll, QuestsView.maxScroll(l, rows, list))); i < row; i++) {
+            y += !rows.get(i).note().isEmpty() ? 24 : rows.get(i).line() == null ? 14 : 29;
         }
         return y;
     }

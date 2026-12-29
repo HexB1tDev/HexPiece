@@ -474,6 +474,7 @@ public final class SiegeServer {
             }
             HexServer.earn(p, Math.round(w.who().hexes * part), s.name + " taken");
             ProgressServer.award(p, com.hexhaki.piece.progress.ProgressConfig.get().xp("legend") * w.who().worth * part, "a siege won");
+            Quests.post(p, com.hexhaki.piece.quest.Deed.SIEGE, s.foes.name().toLowerCase(java.util.Locale.ROOT), 1);
         }
         ServerPlayer owner = level.m_7654_().m_6846_().m_11259_(s.owner);
         if (owner == null) {

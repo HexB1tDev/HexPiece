@@ -146,6 +146,10 @@ public final class PieceEntities {
     public static final RegistryObject<EntityType<com.hexhaki.piece.vault.VaultPiece>> VAULT_PIECE = ENTITIES.register("vault_piece",
         () -> EntityType.Builder.<com.hexhaki.piece.vault.VaultPiece>m_20704_(com.hexhaki.piece.vault.VaultPiece::new, MobCategory.MISC)
             .m_20699_(1.0F, 1.0F).m_20702_(6).m_20717_(20).m_20719_().m_20712_(HexHaki.id("vault_piece").toString()));
+    /** The quest board of a town (town/QuestBoard): solid and never saved. */
+    public static final RegistryObject<EntityType<com.hexhaki.piece.town.QuestBoard>> QUEST_BOARD = ENTITIES.register("quest_board",
+        () -> EntityType.Builder.<com.hexhaki.piece.town.QuestBoard>m_20704_(com.hexhaki.piece.town.QuestBoard::new, MobCategory.MISC)
+            .m_20699_(3.0F, 3.2F).m_20702_(6).m_20717_(20).m_20719_().m_20712_(HexHaki.id("quest_board").toString()));
     public static final RegistryObject<EntityType<com.hexhaki.piece.npc.Guardian>> VAULT_GUARDIAN = ENTITIES.register("vault_guardian",
         () -> EntityType.Builder.<com.hexhaki.piece.npc.Guardian>m_20704_(com.hexhaki.piece.npc.Guardian::new, MobCategory.MISC)
             .m_20699_(4.2F, 9.4F).m_20702_(8).m_20717_(1).m_20719_().m_20712_(HexHaki.id("vault_guardian").toString()));

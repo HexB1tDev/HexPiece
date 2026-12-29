@@ -32,12 +32,16 @@ public final class VersionTests {
         Matcher stage = Pattern.compile("(?m)^STAGE = \"([A-Za-z ]*)\"$").matcher(build);
         Check.that(stage.find() && stage.group(1).equals(stage.group(1).trim()), "build.py names its STAGE");
         String workflow = Files.readString(Path.of(".github/workflows/build.yml"));
-        Check.that(workflow.contains("s/^STAGE = ") && workflow.contains("--title \"HexPiece $called\""), "a release's title carries the stage");
+        Check.that(workflow.contains("s/^STAGE = ") && workflow.contains("--title \"HexPiece ${called:-$version}\"") && workflow.contains("called=$(sed -n '1s/^# HexPiece "),
+            "a release is called what its notes' heading says");
         Check.that(!workflow.contains("sort -V"), "the latest release is the newest commit's, not the highest number's");
         // the numbers of the first numbering have release notes and tags of their own
         String version = matcher.group(1) + "." + minor + "." + patch;
         Path notes = Path.of(".github/release-notes-" + version + ".md");
-        Check.that(!Files.exists(notes) || Files.readString(notes).startsWith("# HexPiece " + version + " " + stage.group(1) + ": "),
+        String said = Files.exists(notes) ? Files.readString(notes) : "";
+        // its number and stage, or a chapter's name with the number told on the line under it
+        Check.that(said.isEmpty() || said.startsWith("# HexPiece " + version + " " + stage.group(1) + ": ")
+            || said.matches("(?s)# HexPiece Chapter \\d+\n\nVersion " + Pattern.quote(version + " " + stage.group(1)) + "\\..*"),
             "the release notes of " + version + " are this version's, not those of the one that bore its number first");
         Check.that(workflow.contains("gh release create \"$tag\"") && workflow.contains("git/ref/tags/$tag") && !workflow.contains("gh release create \"v$version\""),
             "a number used before gets a tag of its own, never the old one's");

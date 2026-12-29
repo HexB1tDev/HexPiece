@@ -30,6 +30,7 @@ import com.hexhaki.piece.vault.Show;
 import com.hexhaki.piece.vault.Trials;
 import com.hexhaki.piece.vault.VaultSounds;
 import com.hexhaki.piece.vault.VaultState;
+import com.hexhaki.piece.ui.VaultClockView;
 import com.hexhaki.piece.world.IslandField;
 import com.hexhaki.piece.world.Seas;
 import com.hexhaki.piece.world.Strongholds;
@@ -68,6 +69,7 @@ public final class VaultTests {
         door();
         relics();
         state();
+        clock();
         renewed();
         placed();
         handed();
@@ -821,6 +823,77 @@ public final class VaultTests {
         for (Relic r : Relic.values()) {
             Check.that(asked.getOrDefault(r, 0) > 200, r + " is asked for as often as any");
         }
+    }
+
+    /**
+     * The time a vault gives: twenty minutes from its door's opening to its guardian's fall. A vault whose time is up is sealed anew with nobody
+     * owed a share of it, and its door rests three hours; one that is emptied in time does not rest. The clock lives through a restart, and a
+     * world's own time set back or forward never makes it longer than it is.
+     */
+    private static void clock() {
+        Check.that(VaultState.TIME == 20L * 60L * 20L && VaultState.REST == 3L * 60L * 60L * 20L, "twenty minutes for it, three hours of rest");
+        long now = 5_000_000L;
+        VaultState v = new VaultState(5L);
+        Check.that(!v.runs() && v.left(now) < 0L && v.resting(now) == 0L, "no clock runs before its door is open");
+        for (Relic r : Relic.asked(5L)) {
+            v.set(r);
+        }
+        v.begun = now;
+        v.helped.add(new UUID(3L, 9L));
+        Check.that(v.runs() && v.left(now) == VaultState.TIME && v.left(now + 1_000L) == VaultState.TIME - 1_000L, "it runs from there");
+        VaultState kept = VaultState.read(5L, v.text());
+        Check.that(kept.begun == now && kept.left(now + 1_000L) == VaultState.TIME - 1_000L, "through a restart");
+        Check.that(v.left(now + VaultState.TIME) == 0L && v.left(now + 10L * VaultState.TIME) == 0L, "and is up after twenty minutes, however long nobody was there");
+        for (int stage = 1; stage <= VaultState.GUARDIAN; stage++) {
+            VaultState w = new VaultState(5L);
+            w.stage = stage;
+            w.begun = now;
+            w.helped.add(new UUID(3L, 9L));
+            long end = now + VaultState.TIME;
+            Check.that(w.left(end) == 0L, "at every stage");
+            w.late(end);
+            Check.that(w.stage == VaultState.SEALED && w.relics == 0 && w.owed.isEmpty() && w.helped.isEmpty() && w.mending && w.begun == 0L, "sealed anew, nobody owed anything");
+            Check.that(w.resting(end) == VaultState.REST && w.resting(end + VaultState.REST) == 0L && w.resting(end + VaultState.REST - 20L) == 20L, "its door rests three hours");
+            Check.that(VaultState.read(5L, w.text()).resting(end + 100L) == VaultState.REST - 100L, "over a restart too");
+            Check.that(w.resting(end - 100_000L) == 0L, "a world's time set back never shuts it for longer");
+            VaultState left = new VaultState(5L);
+            left.stage = stage;
+            left.begun = now;
+            left.late(end + 50_000L);
+            Check.that(left.resting(end + 50_000L) == VaultState.REST - 50_000L, "left alone, it rests from when its time was up, not from when somebody comes by");
+            left = new VaultState(5L);
+            left.stage = stage;
+            left.begun = now;
+            left.late(end + 2L * VaultState.REST);
+            Check.that(left.resting(end + 2L * VaultState.REST) == 0L, "and has rested long since after half a day");
+        }
+        VaultState o = new VaultState(5L);
+        o.stage = VaultState.OPEN;
+        o.begun = now;
+        Check.that(!o.runs() && o.left(now + VaultState.TIME) < 0L, "no clock once its guardian is down");
+        o.renew();
+        Check.that(o.resting(now) == 0L, "emptied in time, its door takes the relics again at once");
+        VaultState u = new VaultState(5L);
+        u.stage = 2;
+        Check.that(u.left(now) == VaultState.TIME && u.begun == now, "one opened by an earlier version has its full time from now on");
+        u.begun = now + 1_000_000L;
+        Check.that(u.left(now) == VaultState.TIME, "nor does a start yet to come lengthen it");
+        VaultState early = VaultState.read(5L, String.join(" ", java.util.Arrays.copyOf(v.text().split(" "), 11)));
+        Check.that(early.stage == v.stage && early.begun == 0L && early.rests == 0L, "what an earlier version kept is read");
+        // the card on the screen
+        Check.that(VaultClockView.read(24_000).equals("20:00") && VaultClockView.read(1_199).equals("1:00") && VaultClockView.read(139).equals("0:07") && VaultClockView.read(-5).equals("0:00"),
+            "minutes and seconds");
+        for (int width : new int[] {320, 427, 640, 960}) {
+            for (double ticks : new double[] {24_000, 12_345, 1_100, 3}) {
+                ProgressTests.Measure m = new ProgressTests.Measure();
+                int tall = VaultClockView.draw(m, width, 20, 1, ticks, 1_234_567L);
+                Check.that(m.minX >= 0 && m.maxX <= width && m.minY >= 19 && m.maxY <= 20 + tall, "the clock on a " + width + " wide screen");
+            }
+        }
+        VaultClockView.told(1, 200, 10_000L);
+        Check.that(VaultClockView.shown(12_000L) && !VaultClockView.shown(20_000L) && !VaultClockView.shown(9_000L), "shown while the server speaks of it");
+        VaultClockView.told(1, 0, 13_000L);
+        Check.that(!VaultClockView.shown(13_000L), "and gone at its word");
     }
 
     private static void state() {

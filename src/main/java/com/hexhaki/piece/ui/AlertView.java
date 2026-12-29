@@ -24,7 +24,8 @@ public final class AlertView {
     public enum Kind {
         LEVEL(3.4, 0xFFFFD25A, null), ISLAND(4.2, 0xFFFFF3DC, Glyph.ISLAND), OWNED(5.0, 0xFFFFD25A, Glyph.CROWN),
         SEA(4.6, 0xFFCDEBFF, Glyph.WHEEL),
-        LEGEND(5.0, 0xFFFF8F7A, Glyph.BOSS), RANK(5.5, 0xFFFFD25A, Glyph.POSTER);
+        LEGEND(5.0, 0xFFFF8F7A, Glyph.BOSS), RANK(5.5, 0xFFFFD25A, Glyph.POSTER),
+        BOUNTY(4.6, 0xFFFFD25A, Glyph.POSTER), QUEST(4.2, 0xFFFFF3DC, Glyph.SCROLL);
 
         /** How long it stays (seconds), its words' colour, the picture either side of them (null: the arrows). */
         public final double length;

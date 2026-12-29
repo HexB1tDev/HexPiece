@@ -2,9 +2,9 @@
 
 # A pirate's career
 
-Bounties and ranks, crews, the Marines and their blockades, and islands to take and hold.
+Bounties and ranks, what a player's head is worth, crews, the Marines and their blockades, and islands to take and hold.
 
-[Ranks](#ranks) · [Crews](#crews) · [Wanted: the heat of an island](#wanted-the-heat-of-an-island) · [Taking an island](#taking-an-island)
+[Ranks](#ranks) · [A player's bounty](#a-players-bounty) · [Crews](#crews) · [Wanted: the heat of an island](#wanted-the-heat-of-an-island) · [Taking an island](#taking-an-island)
 
 ## Ranks
 
@@ -25,6 +25,15 @@ sea's own people, and they come for you.
 | **King Of The Pirates** | 5 billion | 3 islands held and every warlord beaten | 500,000 Hexes |
 
 A warlord beaten is worth 30 million and more, a siege's commander 400 million.
+
+## A player's bounty
+
+Bring down a player who is not of your crew and the bounty on them pays you: Hexes for the name they have made, about 950 for ten million and
+9,500 for a billion, 20,000 at most, and a tenth of their bounty on top of your own, 100 million at most. The one who fell keeps every
+berry of theirs. A banner tells the winner what it was worth.
+
+The same head pays you again after three hours, and every other head within that time half as much as the one before. A bounty under 100,000 pays
+nothing. Leaving the game in the middle of the fight changes nothing: the winner is paid all the same.
 
 ## Crews
 

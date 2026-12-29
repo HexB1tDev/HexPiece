@@ -168,6 +168,7 @@ public final class TroveServer {
     private static void told(ServerPlayer finder, Trove t) {
         PieceNetwork.sendTo(finder, S2CAlert.of(AlertView.Kind.LEGEND, "A NAMED TREASURE", t.label, t.perk, "Taken from " + t.from + ". Use it to wear it"));
         sound(finder, "ui.toast.challenge_complete", 0.9F, 1.0F);
+        Quests.post(finder, com.hexhaki.piece.quest.Deed.TROVE, t.name().toLowerCase(java.util.Locale.ROOT), 1);
         String line = Say.line(Say.Look.TREASURE, finder.m_36316_().getName() + " found " + (t.label.startsWith("The ") ? "the " + t.label.substring(4) : "the " + t.label), "taken from " + t.from);
         for (ServerPlayer p : ((ServerLevel) finder.m_9236_()).m_7654_().m_6846_().m_11314_()) {
             Say.raw(p, line);

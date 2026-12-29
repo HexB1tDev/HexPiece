@@ -115,8 +115,9 @@ public final class PieceNetwork {
      * 130 (2.2.0): a Buster Call's shells (S2CBuster 126).
      * 131 (2.2.1): the sea's small finds (S2CFind 127).
      * 132 (2.2.4): the jewels worn (S2CProfile.jewels), one more answer in a talk (SeaTalk.Choice.JEWELS), five gestures more.
-     * 133 (2.2.6): the named treasure worn (S2CProfile.trove). */
-    private static final String PROTOCOL = "135";
+     * 133 (2.2.6): the named treasure worn (S2CProfile.trove).
+     * 136 (2.4.1): the quest boards (S2CBoard 128; S2CQuests: what waits at a board, the nearest one), a vault's clock (S2CVault.CLOCK). */
+    private static final String PROTOCOL = "136";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;
@@ -299,6 +300,8 @@ public final class PieceNetwork {
         CHANNEL.registerMessage(126, S2CBuster.class, S2CBuster::encode, S2CBuster::decode, S2CBuster::handle);
         // the Seastone Cuffs and the Impact Dial (server/FindsServer, client/find/FindFx)
         CHANNEL.registerMessage(127, S2CFind.class, S2CFind::encode, S2CFind::decode, S2CFind::handle);
+        // a town's quest board (server/QuestBoards, client/BoardScreen)
+        CHANNEL.registerMessage(128, S2CBoard.class, S2CBoard::encode, S2CBoard::decode, S2CBoard::handle);
     }
 
     /**

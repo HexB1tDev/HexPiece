@@ -27,15 +27,24 @@ Levels, skill points, quests, and what there is to win for show: titles, auras a
 
 ## Quests
 
-Open the **Quests** tab in the Captain's Log (`P`). Quests are never handed out: each one opens on its own when you reach its
-level and finish the stage before it, and from then on everything you do counts toward it. The tab lists them as **Active**,
-**Locked** (bound in chains, each saying what opens it) and **Done**, with a filter by kind. There you find:
+Work hangs on the **quest board** of a town: three blocks of planks and paper on the square, under a small roof with a lantern on either
+side. Touch it (`Right mouse`) to read it, turn the signs at its top, and take what you like. Every town has one, and every town's papers
+are its own.
 
-- **Daily quests**: new ones every Minecraft day, picked for your level and your friends. Unfinished ones are replaced
-  at the next day. Sleeping does not skip them.
-- **Long quests**: big goals in combat, sailing, exploring, jobs, friendships and family. Each one pays out only once.
-- **Haki quests**: the chains that unlock each [Haki power](haki.md#the-quests-that-open-it), and [Kingbreaker's](blades.md#kingbreaker).
-- **World events**: timed events everyone nearby can join, one every couple of hours. Crewmates take part together.
+- **Jobs**: five a day, for an hour or an evening. A new day of the game brings new ones. Sleeping does not skip one.
+- **Contracts**: four a week of game days, longer and better paid. Relics to carry off, vaults to empty, ancient places and their chests, islands
+  under siege, pirate and Marine ships, sea beasts, the Kraken, the Dragon, warlords, treasure, and the bounty on another player's head.
+- **Training**: the way to each [Haki power](haki.md#the-quests-that-open-it) and to [Kingbreaker](blades.md#kingbreaker), three stages to
+  each. Taken once at any board; the later stages follow by themselves.
+
+Five jobs and contracts can be carried at a time. What you carry stays yours until it is done, however long it takes, and pays by the level you
+have when it is. A board only hangs out what you can do: nothing over your level, nothing at sea without a ship. While the island is
+looking for you, its board has no contracts for you but a pirate's. Crewmates at your side share what a fight counts.
+
+The **Quests** tab of the Captain's Log (`P`) keeps all of it: **In hand** is what you carry and what lies nearest, **Training** shows the way to
+every power, stage by stage, and **Milestones** are what a whole life at sea adds up to. Milestones need no board: they count from the first
+day, and each pays out once. Every quest says where to go for it, and **Lead me** shows the way to the nearest board you know.
+**World events**, timed and open to everyone nearby, stand at the top while one runs.
 
 Pin up to three quests (the pin on a quest's card) to see them on your screen while you play.
 

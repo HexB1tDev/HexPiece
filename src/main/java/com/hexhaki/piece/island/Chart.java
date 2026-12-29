@@ -158,6 +158,11 @@ public final class Chart {
             Place p = place(to);
             return p == null ? null : new Goal(p.find().label, com.hexhaki.piece.chat.Glyph.STAR, 0xFFF0CF7E, p.x(), p.y(), p.z());
         }
+        if (to.startsWith("b")) {
+            int cut = to.indexOf(':');
+            return new Goal("Quest board", com.hexhaki.piece.chat.Glyph.SCROLL, 0xFFFFF3DC, Integer.parseInt(to.substring(1, cut)) + 0.5, Double.NaN,
+                Integer.parseInt(to.substring(cut + 1)) + 0.5);
+        }
         Isle i = to.startsWith("i") ? of(Long.parseLong(to.substring(1))) : null;
         return i == null ? null : new Goal(i.name(), com.hexhaki.piece.chat.Glyph.ISLAND, 0xFFBFE4FF, i.x(), Double.NaN, i.z());
     }

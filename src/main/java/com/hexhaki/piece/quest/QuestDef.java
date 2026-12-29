@@ -14,7 +14,7 @@ import java.util.List;
 
 /**
  * The owner's Progression list, phase 2: one quest as data (pure): its id (saved: never change one), title, what it says, its kind and
- * category (the Quests tab's sections and filters), what it asks ({@link Objective}s, all of them), what it needs to be open (a level, a
+ * category (the Quests page's sections and filters), what it asks ({@link Objective}s, all of them), what it needs to be open (a level, a
  * side), and what it gives, once (the owner: "Major relationship and family milestones should only reward the player once").
  */
 public record QuestDef(String id, String title, String about, Kind kind, Category category, List<Objective> objectives, int level,
@@ -25,15 +25,37 @@ public record QuestDef(String id, String title, String about, Kind kind, Categor
         this(id, title, about, kind, category, objectives, level, side, reward, "", "");
     }
 
-    /** Where a quest is listed. */
+    /**
+     * What a quest is. Training (a power's stages), jobs (new every day) and contracts (new every week) hang on the boards of the towns
+     * and count from the moment they are taken there (quest/Board); milestones are the record of a whole life at sea and count by
+     * themselves.
+     */
     public enum Kind {
-        PROGRESSION("Progression"), DAILY("Daily"), EVENT("Events"), FACTION("Faction"), LONG_TERM("Long-term");
+        PROGRESSION("Training", true), DAILY("Job", true), EVENT("Event", false), FACTION("Contract", true), LONG_TERM("Milestone", false);
 
         public final String display;
+        /** Whether it is taken from a town's board. */
+        public final boolean board;
 
-        Kind(String display) {
+        Kind(String display, boolean board) {
             this.display = display;
+            this.board = board;
         }
+    }
+
+    /** How much it asks of whoever takes it, one star to five. */
+    public int stars() {
+        if (this.kind == Kind.PROGRESSION) {
+            return this.level < 50 ? 2 : this.level < 150 ? 3 : this.level < 250 ? 4 : 5;
+        }
+        long pay = this.reward.hexes();
+        return pay < 200 ? 1 : pay < 600 ? 2 : pay < 2_500 ? 3 : pay < 8_000 ? 4 : 5;
+    }
+
+    /** Whether it is a later stage of a chain: it is taken up by itself once the stage before it is done. */
+    public boolean carriesOn() {
+        QuestDef before = this.kind != Kind.PROGRESSION || this.requires.isEmpty() ? null : QuestBook.get(this.requires);
+        return before != null && before.unlocks.isEmpty();
     }
 
     /** The owner's filters: "Combat, Haki, Naval, Exploration, Professions, Relationships and Family". */
@@ -133,7 +155,7 @@ public record QuestDef(String id, String title, String about, Kind kind, Categor
             return s.toString();
         }
 
-        static String pretty(String id) {
+        public static String pretty(String id) {
             String name = id.contains(":") ? id.substring(id.indexOf(':') + 1) : id;
             StringBuilder out = new StringBuilder();
             for (String w : name.split("_")) {

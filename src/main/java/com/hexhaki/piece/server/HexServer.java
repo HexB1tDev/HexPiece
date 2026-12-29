@@ -263,6 +263,12 @@ public final class HexServer {
             return;
         }
         if (fallen instanceof ServerPlayer player) {
+            ServerPlayer by = CrewServer.player(event.getSource().m_7639_());
+            Blow last = STRUCK.get(player.m_20148_());
+            if ((by == null || by == player) && last != null && level.m_46467_() - last.at <= HexRules.FLED) {
+                by = level.m_7654_().m_6846_().m_11259_(last.by); // pushed off a cliff, into the sea, into the fire, or by a blast of their own
+            }
+            PlayerBounty.claimed(level, by, player);
             if (!level.m_46469_().m_46207_(GameRules.f_46133_) && !player.m_5833_()) {
                 long lost = account(player).spill(day(level));
                 if (lost > 0) {
@@ -346,7 +352,11 @@ public final class HexServer {
         }
         Blow blow = STRUCK.remove(player.m_20148_());
         if (blow == null || level.m_46467_() - blow.at() > HexRules.FLED || !player.m_6084_() || player.m_7500_()
-            || player.m_5833_() || level.m_46469_().m_46207_(GameRules.f_46133_)) {
+            || player.m_5833_()) {
+            return;
+        }
+        PlayerBounty.claimed(level, level.m_7654_().m_6846_().m_11259_(blow.by()), player);
+        if (level.m_46469_().m_46207_(GameRules.f_46133_)) {
             return;
         }
         long left = account(player).spill("Left behind in a fight", day(level));

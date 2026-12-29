@@ -15,6 +15,7 @@ import com.hexhaki.piece.ruin.OldWorld;
 import com.hexhaki.piece.ruin.Plot;
 import com.hexhaki.piece.ruin.Surroundings;
 import com.hexhaki.piece.ruin.Weather;
+import com.hexhaki.piece.town.BoardSpot;
 import com.hexhaki.piece.town.House;
 import com.hexhaki.piece.npc.SeaTalk;
 import com.hexhaki.piece.town.Folk;
@@ -141,6 +142,7 @@ public final class TownPlanTests {
         }
         floats(w, p, who, wrong);
         walks(w, p, who, wrong);
+        board(w, p, who, wrong);
         // the same, its columns come in another order: all that it is itself, plants and trees aside
         MadeLand v = land(p, seed, sky, shape);
         all(v, work(v, p, TownWork.Old.NONE), 1);
@@ -199,6 +201,7 @@ public final class TownPlanTests {
         }
         floats(o, p, who + "in the old one's place: ", wrong);
         walks(o, p, who + "in the old one's place: ", wrong);
+        board(o, p, who + "in the old one's place: ", wrong);
     }
 
     /** Whatever of the town no block holds, one block to the next, down to the ground. */
@@ -232,6 +235,60 @@ public final class TownPlanTests {
         }
         if (loose > 0) {
             wrong.add(who + loose + " blocks hang in the air: " + one);
+        }
+    }
+
+    /** The quest board has its place on the square: on firm ground, nothing in it, nobody's door at it, the fountain before it, and room to read it. */
+    private static void board(MadeLand w, TownPlan p, String who, List<String> wrong) {
+        BoardSpot.Land land = new BoardSpot.Land() {
+            private String at(int x, int y, int z) {
+                String s = w.at(x, y, z);
+                int end = s.indexOf('[');
+                return end < 0 ? s : s.substring(0, end);
+            }
+
+            @Override
+            public int top(int x, int z) {
+                int y = w.y0 + w.ny - 1;
+                while (y > w.y0 && (this.open(x, y, z) || w.kind(w.at(x, y, z)) == Plot.LEAVES)) {
+                    y--;
+                }
+                return y + 1;
+            }
+
+            @Override
+            public boolean open(int x, int y, int z) {
+                String s = this.at(x, y, z);
+                return s.equals(MadeLand.AIR) || s.endsWith("grass") || s.endsWith("fern") || s.endsWith("carpet") || s.equals("minecraft:snow")
+                    || w.kind(w.at(x, y, z)) == Plot.PLANT;
+            }
+
+            @Override
+            public boolean firm(int x, int y, int z) {
+                String s = this.at(x, y, z);
+                return !this.open(x, y, z) && w.kind(w.at(x, y, z)) != Plot.LEAVES && !s.matches(".*(water|stairs|slab|fence|wall|gate|pane|lantern|chain)$");
+            }
+
+            @Override
+            public boolean door(int x, int y, int z) {
+                return this.at(x, y, z).endsWith("_door");
+            }
+        };
+        BoardSpot.Spot s = BoardSpot.on(land, p);
+        if (s == null) {
+            wrong.add(who + "no place for its quest board");
+            return;
+        }
+        int away = Math.max(Math.abs(s.x() - p.midX), Math.abs(s.z() - p.midZ));
+        if (!BoardSpot.stands(land, s) || away > 14) {
+            wrong.add(who + "its quest board is " + away + " blocks from the fountain, " + s);
+        }
+        double before = Math.hypot(s.x() + BoardSpot.X[s.facing()] * 3 - p.midX, s.z() + BoardSpot.Z[s.facing()] * 3 - p.midZ);
+        if (before >= Math.hypot(s.x() - p.midX, s.z() - p.midZ)) {
+            wrong.add(who + "its quest board turns its back on the square, " + s);
+        }
+        if (!s.equals(BoardSpot.on(land, p))) {
+            wrong.add(who + "its quest board has two places");
         }
     }
 

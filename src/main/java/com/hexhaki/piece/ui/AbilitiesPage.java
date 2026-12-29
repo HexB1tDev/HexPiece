@@ -70,13 +70,13 @@ public final class AbilitiesPage {
         entries.add(Entry.of("WiFi Haki", keys.page(keys.n()) + " hold", "a katana in the main hand",
             "Held, the katana eases a little out of its sheath and the Conqueror's lightning bursts from the gap and holds whoever stands ahead"
                 + " where they are: they cannot move, strike or use a power, and are not hurt. It drains Energy all the while; let go, the blade slides home. A katana's power alone, each opening it at its own mastery " + BladeMastery.WIFI + ".", conqueror && wifiBlade,
-            !conqueror || held == null ? "Needs the Conqueror's Haki (P, Quests)"
+            !conqueror || held == null ? "Needs the Conqueror's Haki (its training: a town's quest board)"
                 : !katana ? "Needs a katana in the main hand" : "Needs " + held.display() + " at mastery " + BladeMastery.WIFI));
         entries.add(Entry.of("Kingbreaker", keys.page(keys.m()) + ", or hold", "an empty hand, let go to strike",
             "One punch whose force goes on through the air ahead of the fist and breaks the floor under it. Tapped it is quick; held it hits far"
                 + " harder, reaches further and opens wider. Armament on the fist makes either stronger and larger, Ryou more still. Thrown at"
                 + " somebody who throws theirs back, the two fists meet and one of them gives.", king,
-            "Its quest: level 200, after Ryou (P, Quests)"));
+            "Its training: a town's quest board, level 200, after Ryou"));
         int open = 0;
         for (Entry e : entries) {
             open += e.open() ? 1 : 0;

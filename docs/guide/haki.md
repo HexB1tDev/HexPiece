@@ -41,8 +41,8 @@ Two Conqueror's Haki users can **clash** head to head, and the loser is thrown u
 ## The quests that open it
 
 Each Haki power opens with its own **quest chain**, which starts at a set level: Armament at 25, Visual Haki at 50, Conqueror's
-Haki at 100, Ryou at 175, Advanced Visual at 250 and Advanced Conqueror's Haki at 350. Reaching the level starts the quest; the
-power opens when the quest is done.
+Haki at 100, Ryou at 175, Advanced Visual at 250 and Advanced Conqueror's Haki at 350. From that level on, take it at the quest board of
+any town, under **Training**. The power opens when its third stage, the trial, is done.
 
 Previous: [Devil Fruits](devil-fruits.md) · [All pages](README.md) · Next: [Blades and Kingbreaker](blades.md)
 

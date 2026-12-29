@@ -33,6 +33,18 @@ public class TownShot {
         };
     }
 
+    /** The made land as a board's place is looked for on it. */
+    static BoardSpot.Land ground(MadeLand w) {
+        return new BoardSpot.Land() {
+            private String at(int x, int y, int z) { return w.at(x, y, z).replaceAll("\\[.*", "").replace("minecraft:", ""); }
+            private boolean leaf(String s) { return s.endsWith("leaves"); }
+            public boolean open(int x, int y, int z) { String s = at(x, y, z); return s.equals("air") || s.endsWith("grass") || s.equals("fern") || s.endsWith("carpet") || s.equals("snow") || s.equals("poppy") || s.equals("dandelion") || s.equals("cornflower") || s.equals("azure_bluet"); }
+            public int top(int x, int z) { int y = 125; while (y > 40 && (open(x, y, z) || leaf(at(x, y, z)))) y--; return y + 1; }
+            public boolean firm(int x, int y, int z) { String s = at(x, y, z); return !open(x, y, z) && !leaf(s) && !s.equals("water") && !s.contains("stairs") && !s.contains("slab") && !s.contains("fence") && !s.contains("wall"); }
+            public boolean door(int x, int y, int z) { return at(x, y, z).endsWith("_door"); }
+        };
+    }
+
     public static void main(String[] a) throws Exception {
         Vox.c("birch_log", 216, 215, 210); Vox.c("birch_leaves", 108, 140, 72); Vox.c("spruce_leaves", 62, 98, 62); Vox.c("snow snow_block", 246, 250, 252);
         long seed = Long.parseLong(a[0]);
@@ -57,6 +69,8 @@ public class TownShot {
         System.out.printf("%s level %d turn %d mid %d %d harbour %s: plan %d ms, %d columns in %d ms, %s%n", plan.look, plan.level(plan.midX, plan.midZ), plan.turn, plan.midX, plan.midZ, Arrays.toString(plan.harbour), (t1 - t0) / 1000000, n, (t3 - t2) / 1000000, has);
         Vox v = new Vox(x0, 40, z0, x1, 125, z1);
         for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) for (int y = 40; y < 126; y++) { String s = w.at(x, y, z); if (!s.equals("minecraft:air")) v.set(x, y, z, s); }
+        BoardSpot.Spot spot = Boolean.getBoolean("board") ? BoardSpot.on(ground(w), plan) : null;
+        System.out.println("board " + spot);
         int k = 0, px = Integer.getInteger("px", 1400);
         for (String shot : a[2].split(" +")) {
             double[] p = Arrays.stream(shot.split(",")).mapToDouble(Double::parseDouble).toArray();
@@ -65,7 +79,27 @@ public class TownShot {
             double cx = (by ? plan.harbour[0] : plan.midX) + OldWorld.turnX(turn, (int) p[3], (int) p[4]), cz = (by ? plan.harbour[1] : plan.midZ) + OldWorld.turnZ(turn, (int) p[3], (int) p[4]);
             double cy = p.length > 5 && p[5] > 0 ? p[5] : plan.level(plan.midX, plan.midZ) + 6;
             if (p[2] < 1.0) cy = w.ground((int) Math.floor(cx), (int) Math.floor(cz), (y, q) -> w.kind(q) == Plot.LEAVES) + 2.8; // through somebody's eyes
-            BufferedImage im = v.draw(px, px * 9 / 16, p[0] + 90.0 * turn, p[1], p[2], new double[] {cx, cy, cz}, p[2] < 1.0 ? 66 : 50);
+            double yaw = p[0] + 90.0 * turn;
+            if (spot != null && p[3] == 999) { // before the board itself, wherever it is
+                cx = spot.x() + 0.5;
+                cy = spot.y() + 1.8;
+                cz = spot.z() + 0.5;
+                yaw = p[0] - 90.0 * spot.facing();
+            }
+            int py = px * 9 / 16;
+            double fov = p[2] < 1.0 ? 66 : 50;
+            v.deep = spot == null ? null : new float[px * py];
+            if (v.deep != null) Arrays.fill(v.deep, Float.MAX_VALUE);
+            BufferedImage im = v.draw(px, py, yaw, p[1], p[2], new double[] {cx, cy, cz}, fov);
+            if (spot != null) { // the quest board among the houses
+                Small d = new Small(px, py, 0).look(new double[] {cx, cy, cz}, p[2], yaw, p[1], fov);
+                d.light = 1.0;
+                im.getRGB(0, 0, px, py, d.rgb, 0, px);
+                System.arraycopy(v.deep, 0, d.deep, 0, v.deep.length);
+                BoardArt.draw(spot.facing(), 0.0, d.out(new double[] {1, 0, 0, spot.x() + 0.5, 0, 1, 0, spot.y(), 0, 0, 1, spot.z() + 0.5}));
+                d.glow();
+                im = d.image();
+            }
             ImageIO.write(im, "png", new File(a[1] + "-" + k++ + ".png"));
         }
     }

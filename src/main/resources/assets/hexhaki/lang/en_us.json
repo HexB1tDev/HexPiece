@@ -1099,5 +1099,6 @@
   "item.hexhaki.relic_tide_pearl": "The Tide Pearl",
   "item.hexhaki.relic_phoenix_feather": "The Phoenix Feather",
   "entity.hexhaki.vault_piece": "Vault",
-  "entity.hexhaki.vault_guardian": "Guardian"
+  "entity.hexhaki.vault_guardian": "Guardian",
+  "entity.hexhaki.quest_board": "Quest Board"
 }

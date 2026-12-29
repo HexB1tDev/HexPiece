@@ -93,7 +93,7 @@ character.
 
 One punch that blows open everything before it.
 
-**Kingbreaker** has a quest chain of its own, from level 200 once Ryou's is done: Armament Haki trained, a hundred enemies beaten
+**Kingbreaker** has a training of its own on the towns' quest boards, from level 200 once Ryou's is done: Armament Haki trained, a hundred enemies beaten
 with Armament on, then a warlord. Tapped it is quick and short; held it hits far harder, goes further and opens wider. Armament
 Haki and Ryou make both stronger and larger. When two of them are thrown at each other the fists meet, and whoever's Armament
 Haki, mastery and Legend ranks weigh more has the easier time winning the clash with the left mouse button.

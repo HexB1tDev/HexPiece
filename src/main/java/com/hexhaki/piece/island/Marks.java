@@ -152,8 +152,13 @@ public final class Marks {
         return "i" + id;
     }
 
+    /** A town's quest board, by where it stands. */
+    public static String board(int x, int z) {
+        return "b" + x + ":" + z;
+    }
+
     /** Whether {@code target} is one of those ("" nothing). */
     public static boolean target(String target) {
-        return target.isEmpty() || target.matches("m\\d{1,9}|i-?\\d{1,19}|f-?\\d{1,19}:[a-z_]{1,24}");
+        return target.isEmpty() || target.matches("m\\d{1,9}|i-?\\d{1,19}|f-?\\d{1,19}:[a-z_]{1,24}|b-?\\d{1,8}:-?\\d{1,8}");
     }
 }

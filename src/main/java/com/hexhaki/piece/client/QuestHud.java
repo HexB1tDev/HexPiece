@@ -34,6 +34,9 @@ public final class QuestHud {
             }
             com.hexhaki.piece.ui.EventInfo.hereX = mc.f_91074_.m_20185_();
             com.hexhaki.piece.ui.EventInfo.hereZ = mc.f_91074_.m_20189_();
+            if (Alerts.up() && width < 570) {
+                return; // an alert lies over their place on a narrow screen: they are back when it has gone
+            }
             QuestHudView.draw(new GuiCanvas(graphics, mc.f_91062_, null), width, height, QuestsView.latest,
                 com.hexhaki.piece.ui.EventInfo.latest, System.currentTimeMillis(), com.hexhaki.piece.ui.EventInfo.hereX,
                 com.hexhaki.piece.ui.EventInfo.hereZ);

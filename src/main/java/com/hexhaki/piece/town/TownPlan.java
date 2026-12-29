@@ -376,6 +376,21 @@ public final class TownPlan {
         }
     }
 
+    /** Where the quest board may stand on the square, the best first: x, z and the way it looks (town/BoardSpot), toward the fountain. */
+    public List<int[]> boards() {
+        List<int[]> out = new ArrayList<>();
+        for (int v : new int[] {HALF - 2, HALF - 3, HALF - 1}) {
+            for (int u : new int[] {6, -6, 5, -5, 7, -7}) {
+                for (int[] at : new int[][] {{u, -v, 0, 1}, {u, v, 0, -1}, {v, u, -1, 0}, {-v, u, 1, 0}}) {
+                    int x = this.wx(at[0], at[1]);
+                    int z = this.wz(at[0], at[1]);
+                    out.add(new int[] {x, z, BoardSpot.toward(0, 0, OldWorld.turnX(this.turn, at[2], at[3]), OldWorld.turnZ(this.turn, at[2], at[3]))});
+                }
+            }
+        }
+        return out;
+    }
+
     /** From the town's own place (u to the side, v towards the sea) into the world. */
     private int wx(int u, int v) {
         return this.midX + OldWorld.turnX(this.turn, u, v);

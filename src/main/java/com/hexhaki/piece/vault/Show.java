@@ -106,6 +106,7 @@ public final class Show {
             case "crown" -> Mesh.of(Pieces.crown(look));
             case "chip" -> com.hexhaki.piece.ruin.Vaults.chip(look, i);
             case "plate" -> com.hexhaki.piece.ruin.Vaults.plate(look, i);
+            case "board", "boardlamp", "boardpaper" -> com.hexhaki.piece.town.BoardArt.made(w[0], i);
             default -> Mesh.of(com.hexhaki.piece.ruin.ColossusParts.part(w[0], i, look));
         };
     }

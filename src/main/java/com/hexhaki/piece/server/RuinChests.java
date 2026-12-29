@@ -357,6 +357,7 @@ public final class RuinChests {
             List<ItemStack> in = FloatingCrate.stacks(mark.m_128471_("Chest") ? RuinLoot.chest(find, random::m_188503_) : RuinLoot.barrel(random::m_188503_));
             Stowed.into(box, in, random::m_188503_);
             mine.m_128356_("At", now);
+            Quests.post(p, com.hexhaki.piece.quest.Deed.LOOT, find.key(), 1);
         }
         keep(box, mark, who, mine);
         box.m_19164_(changed -> keep(box, mark, who, mine));
