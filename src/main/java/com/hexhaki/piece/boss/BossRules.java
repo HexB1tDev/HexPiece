@@ -33,8 +33,8 @@ public final class BossRules {
     /** The Kraken: tentacles, their ring round it (blocks), health (a tentacle's, its own, before difficulty). */
     public static final int TENTACLES = 8;
     public static final double RING = 10.0;
-    public static final double TENTACLE_HEALTH = 1700.0;
-    public static final double KRAKEN_HEALTH = 6000.0;
+    public static final double TENTACLE_HEALTH = 600.0;
+    public static final double KRAKEN_HEALTH = 3000.0;
     /**
      * A tentacle's slam: the splash round where its tip lands (blocks), its blow. 6.6.0: a limb of the Kraken's (a lone tentacle's or
      * its own) strikes all along itself: whatever is within {@link #LIMB} of it across, from the sea up to {@link #LIMB_HIGH} over it
@@ -118,7 +118,7 @@ public final class BossRules {
     public static final float KRAKEN_TURN = 2.5F;
 
     /** The dragon: health, its bite, its breath (a cone: length, half-angle in degrees, a blow every few ticks, the fire it leaves). */
-    public static final double DRAGON_HEALTH = 6000.0;
+    public static final double DRAGON_HEALTH = 4500.0;
     /**
      * 5.6.8: it bites whoever stands within {@link #BITE_SLACK} of where its bite clip closes its jaws (npc/RedDragon.biteAhead: its neck
      * is long), and its jaws take whoever is within {@link #BITE_HIT} of them across, under them.
@@ -283,7 +283,7 @@ public final class BossRules {
     public static final long REST = 72_000L;
 
     /**
-     * Their health is astronomical, at least 1700 each. Minecraft holds a creature's health at most 1024, so
+     * They have far more health than anyone else of their sea. Minecraft holds a creature's health at most 1024, so
      * a boss keeps at most {@link #REAL_MOST} of its own and takes every blow divided by its health's share over that ({@link #scale}):
      * the health fought through is the whole of it, as its bar shows.
      */

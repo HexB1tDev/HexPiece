@@ -38,11 +38,11 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * What waits at the bottom of a vault: a colossus of stone (vault/Colossus: its body, its moves; ruin/ColossusParts: what it is built of),
- * asleep on one knee until the light falls on it. It never leaves its hall. Its stone turns a good part of every blow; twice in a fight it
+ * asleep on one knee until the light falls on it. It never leaves its hall. Its stone turns a little of every blow; twice in a fight it
  * breaks to one knee with its heart bare, and then every blow goes in. Its low sweep is jumped, its shocks run along the floor under
  * whoever is in the air, and the columns stand between it and whoever hides from its eyes. Never saved: server/VaultServer sets it in its place.
  */
-public final class Guardian extends PathfinderMob {
+public final class Guardian extends PathfinderMob implements com.hexhaki.piece.boss.Vast {
     static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.m_135353_(Guardian.class, EntityDataSerializers.f_135028_);
     static final EntityDataAccessor<Integer> MOVE = SynchedEntityData.m_135353_(Guardian.class, EntityDataSerializers.f_135028_);
     static final EntityDataAccessor<Integer> SINCE = SynchedEntityData.m_135353_(Guardian.class, EntityDataSerializers.f_135028_);
@@ -55,10 +55,10 @@ public final class Guardian extends PathfinderMob {
     public static final String[] NAME = {"THE SUN'S CHAMPION", "THE DRAGON'S CHAMPION", "THE DEEP'S CHAMPION"};
     public static final String[] TITLE = {"IT HAS WAITED FOR THE LIGHT", "IT HAS WAITED FOR THE FIRE", "IT HAS WAITED FOR THE TIDE"};
     /** Its health and the damage of its plain blow in the nearest sea; both grow with the seas (world/Seas.worth). */
-    public static final double HEALTH = 6_000.0;
-    public static final double BLOW = 46.0;
+    public static final double HEALTH = 3_500.0;
+    public static final double BLOW = 28.0;
     /** What its stone lets through, and what goes in while its heart is bare. */
-    public static final double STONE = 0.7;
+    public static final double STONE = 0.85;
     public static final double BARE = 1.7;
     /** How far from the middle of its hall it goes, how near someone wakes it, how long it stays awake with no one there (ticks). */
     static final double LEASH = 9.5;
@@ -134,6 +134,7 @@ public final class Guardian extends PathfinderMob {
         this.f_19804_.m_135381_(SCALE, (int) Math.round(scale * 100.0));
     }
 
+    @Override
     public double scale() {
         return Math.max(1.0, this.f_19804_.m_135370_(SCALE) / 100.0);
     }

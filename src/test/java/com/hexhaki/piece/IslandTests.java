@@ -63,15 +63,15 @@ public final class IslandTests {
             Check.that(all[k].from - all[k - 1].from >= 8_000 && all[k].level > all[k - 1].level, "far apart, each for a higher level: " + all[k].label);
         }
         Check.that(Seas.FARTHEST > all[all.length - 1].from + 10_000, "stronger still for a long way out");
-        double[] last = new double[6];
+        double[] last = new double[7];
         for (double far = 0; far <= 80_000; far += 250) {
-            double[] now = {Seas.health(far), Seas.damage(far), Seas.beast(far), Seas.legend(far), Seas.worth(far), Seas.beasts(far)};
+            double[] now = {Seas.health(far), Seas.damage(far), Seas.beast(far), Seas.legend(far), Seas.legendBlow(far), Seas.worth(far), Seas.beasts(far)};
             for (int k = 0; k < now.length; k++) {
                 Check.that(now[k] >= last[k] && now[k] >= 1.0, "never weaker farther out, never under the middle's: " + k + " at " + far);
             }
             last = now;
         }
-        for (double[] at : new double[][] {{Seas.health(0)}, {Seas.damage(0)}, {Seas.beast(0)}, {Seas.legend(0)}, {Seas.worth(0)}, {Seas.beasts(0)}}) {
+        for (double[] at : new double[][] {{Seas.health(0)}, {Seas.damage(0)}, {Seas.beast(0)}, {Seas.legend(0)}, {Seas.legendBlow(0)}, {Seas.worth(0)}, {Seas.beasts(0)}}) {
             Check.near(at[0], 1.0, 1.0E-9, "the world's middle is as it always was");
         }
         Check.that(com.hexhaki.piece.npc.SeaRules.HEALTH[2] * Seas.health(90_000) <= 1024.0, "the hardiest captain's health is one the game can hold");

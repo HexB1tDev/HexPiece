@@ -460,10 +460,10 @@ public final class BossTests {
         return m;
     }
 
-    /** The numbers: astronomical health past Minecraft's cap, toughness, the breath's cone, cannon fire on a tentacle, the chest. */
+    /** The numbers: health past what Minecraft holds (FightTests weighs the fights), toughness, the breath's cone, cannon fire on a tentacle, the chest. */
     static void rules() {
-        Check.that(BossRules.TENTACLE_HEALTH >= 1700 && BossRules.KRAKEN_HEALTH >= 1700 && BossRules.DRAGON_HEALTH >= 1700,
-            "at least 1700 health each");
+        Check.that(BossRules.TENTACLE_HEALTH * BossRules.TENTACLES + BossRules.KRAKEN_HEALTH >= 7_500 && BossRules.DRAGON_HEALTH >= 4000,
+            "legends: far more health than anyone else of their sea");
         Check.that(BossRules.REAL_MOST <= 1024.0, "what Minecraft keeps, within its cap");
         Check.near(BossRules.scale(1700) * BossRules.REAL_MOST, 1700, 1e-9, "a tentacle's whole health fought through");
         Check.near(BossRules.scale(500), 1.0, 1e-9, "under the cap: no divisor");

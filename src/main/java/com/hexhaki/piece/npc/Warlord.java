@@ -49,7 +49,7 @@ import net.minecraft.world.phys.Vec3;
  *
  * <p>He is never saved: the server sets him in his place again as someone comes.
  */
-public class Warlord extends PathfinderMob {
+public class Warlord extends PathfinderMob implements com.hexhaki.piece.boss.Vast {
     static final EntityDataAccessor<Integer> WHO = SynchedEntityData.m_135353_(Warlord.class, EntityDataSerializers.f_135028_);
     /** What his body does ({@link #CALM}, {@link #RISING}, {@link #STANDING}, or an act's place), and the game tick it began. */
     static final EntityDataAccessor<Integer> ACT = SynchedEntityData.m_135353_(Warlord.class, EntityDataSerializers.f_135028_);
@@ -208,6 +208,7 @@ public class Warlord extends PathfinderMob {
 
     // ------------------------------------------------------------------------------------------------------ his health
 
+    @Override
     public double scale() {
         return Math.max(1.0, this.f_19804_.m_135370_(SCALE) / 100.0);
     }

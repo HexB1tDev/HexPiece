@@ -43,7 +43,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * stunned, never let go by distance, and everyone who hurt it remembered (each is paid its one-time quest when it falls:
  * server/BossServer).
  */
-public abstract class LegendBoss extends PathfinderMob implements GeoAnimatable, com.hexhaki.piece.world.Seas.Born {
+public abstract class LegendBoss extends PathfinderMob implements GeoAnimatable, com.hexhaki.piece.world.Seas.Born, com.hexhaki.piece.boss.Vast {
     static final EntityDataAccessor<Integer> CLIP = SynchedEntityData.m_135353_(LegendBoss.class, EntityDataSerializers.f_135028_);
     static final EntityDataAccessor<Integer> CLIP_START = SynchedEntityData.m_135353_(LegendBoss.class, EntityDataSerializers.f_135028_);
     static final EntityDataAccessor<Integer> BEFORE = SynchedEntityData.m_135353_(LegendBoss.class, EntityDataSerializers.f_135028_);
@@ -200,7 +200,7 @@ public abstract class LegendBoss extends PathfinderMob implements GeoAnimatable,
 
     @Override
     public double might() {
-        return com.hexhaki.piece.world.Seas.damage(this.far()) * com.hexhaki.piece.legend.Dread.blow(this.dread());
+        return com.hexhaki.piece.world.Seas.legendBlow(this.far()) * com.hexhaki.piece.legend.Dread.blow(this.dread());
     }
 
     @Override
@@ -209,6 +209,7 @@ public abstract class LegendBoss extends PathfinderMob implements GeoAnimatable,
     }
 
     /** Each blow's divisor. */
+    @Override
     public double scale() {
         return Math.max(1.0, this.f_19804_.m_135370_(SCALE) / 100.0);
     }

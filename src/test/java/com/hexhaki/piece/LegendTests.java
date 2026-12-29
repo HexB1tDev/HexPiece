@@ -52,7 +52,7 @@ public final class LegendTests {
         for (int d = 1; d <= Dread.DEEPEST; d++) {
             Check.that(Dread.health(d) > Dread.health(d - 1) && Dread.blow(d) > Dread.blow(d - 1) && Dread.hexes(d) > Dread.hexes(d - 1)
                 && Dread.rest(100, d) < Dread.rest(100, d - 1) && Dread.xp(d, 700) > Dread.xp(d - 1, 700), "each depth harder and worth more: " + d);
-            Check.that(Dread.fallStars(d) >= Dread.fallStars(d - 1) && Dread.warlordHealth(900, d) >= 20_000 && Dread.warlordBlow(20, d) >= 200, "the weakest stands with the strongest");
+            Check.that(Dread.fallStars(d) >= Dread.fallStars(d - 1) && Dread.warlordHealth(900, d) >= 10_000 && Dread.warlordBlow(20, d) >= 80, "the weakest stands with the strongest");
             Check.that(Dread.label(d).startsWith("Dread ") && Dread.title(d, "Lord").startsWith("DREAD ") && Dread.gets(d).size() >= 3 && Dread.gives(d).size() >= 3, "it reads as what it is");
         }
         Check.that(Dread.health(0) == 1.0 && Dread.blow(0) == 1.0 && Dread.rest(37, 0) == 37 && Dread.hexes(0) == 0 && Dread.xp(0, 700) == 0.0 && Dread.fallEvery(0) == 0

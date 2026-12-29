@@ -144,8 +144,7 @@ public final class RedDragon extends LegendBoss {
             .m_22268_(Attributes.f_22276_, BossRules.REAL_MOST)
             .m_22268_(Attributes.f_22279_, 0.25)
             .m_22268_(Attributes.f_22278_, 1.0)
-            .m_22268_(Attributes.f_22277_, 64.0)
-            .m_22268_(Attributes.f_22284_, 12.0);
+            .m_22268_(Attributes.f_22277_, 64.0);
     }
 
     @Override

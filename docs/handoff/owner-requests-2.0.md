@@ -304,3 +304,7 @@ Turned down: Poneglyphs and Laugh Tale ("it's not confirmed in the show how it e
     - A player's bounty: wanted/BountyClaim, server/PlayerBounty (BountyTests).
     - A vault's twenty minutes, thrown out with a tumble, three hours of rest: vault/VaultState (TIME, REST), ui/VaultClockView (VaultTests.clock).
     - A release with a name of its own takes it from its notes' heading (build.yml, VersionTests).
+63. The great foes too strong (2026-12-29): "Ive had reports already that the Kraken, Pyrrhax and the guardians are too strong, so strong that even at max level is super hard also the warlords". DONE in 2.4.2, FightTests weighs it:
+    - Cause for the two legends: armour (12, 10, 4) on a foe whose blows are divided to fit Minecraft's 1,024 health; armour stops the most of small blows, so it took 48% and 40%. No boss/Vast (health divided) may wear armour.
+    - Before, someone with every point, alone, a blade's plain string alone: Valeria 8 minutes with 7% of her blows allowed to land; Pyrrhax at the farthest 13 minutes, the Kraken 30. Now 3:40 with 45%, 4:10 with 60%, 7:10 with 59%.
+    - Seas.LEGEND_BLOW: the legends' blows have their own curve, no longer the pirates' (8 to 14 times). The siege's commanders and the Dread's floor came down with the warlords. A coated bare fist's added damage is divided too.

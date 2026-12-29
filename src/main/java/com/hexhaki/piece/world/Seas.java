@@ -58,9 +58,10 @@ public final class Seas {
      */
     static final double[][] HEALTH = {{1.0, 2.0}, {2.5, 5.0}, {7.0, 10.0}};
     static final double[][] DAMAGE = {{1.0, 1.75}, {2.5, 5.0}, {8.0, 14.0}};
-    /** The sea beasts' health and the legends' toughness: they are huge as they are. */
+    /** The sea beasts' health, the legends' toughness and the legends' blows: they are huge as they are, so the seas add less to them. */
     static final double[][] BEAST = {{1.0, 1.4}, {1.6, 2.4}, {3.0, 4.0}};
-    static final double[][] LEGEND = {{1.0, 1.0}, {1.3, 1.6}, {2.0, 2.5}};
+    static final double[][] LEGEND = {{1.0, 1.0}, {1.2, 1.4}, {1.6, 2.0}};
+    static final double[][] LEGEND_BLOW = {{1.0, 1.3}, {1.8, 2.8}, {3.5, 5.0}};
     /** What beating someone is worth, over what their health already makes it. */
     static final double[] WORTH = {1.0, 1.5, 2.5};
     /** The finer cargo and maps: each rank's weight this many times the last's more ({@link #tilt}). */
@@ -120,6 +121,10 @@ public final class Seas {
 
     public static double legend(double far) {
         return along(LEGEND, far);
+    }
+
+    public static double legendBlow(double far) {
+        return along(LEGEND_BLOW, far);
     }
 
     public static double worth(double far) {

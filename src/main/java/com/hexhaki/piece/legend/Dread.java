@@ -39,8 +39,8 @@ public final class Dread {
     static final int[] FALL_STARS = {0, 0, 1, 2, 3, 4};
     static final double FALL_BLOW = 90.0;
     /** The least a dread warlord has and strikes with, before the depth: the weakest of them stands with the strongest. */
-    static final double WARLORD_HEALTH = 20_000.0;
-    static final double WARLORD_BLOW = 200.0;
+    static final double WARLORD_HEALTH = 10_000.0;
+    static final double WARLORD_BLOW = 80.0;
     /** From this depth a chest always holds a Magical Root. */
     public static final int ROOT = 3;
 

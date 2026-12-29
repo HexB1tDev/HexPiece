@@ -127,7 +127,7 @@ public final class WarlordRules {
 
     /** The warlords, from the weakest. */
     public enum Who {
-        SOJIN("sojin", "Sojin", "THE ASHEN RONIN", Strongholds.Keep.DOJO, Katana.DRAGONBONE, Faction.PIRATE, 1.0, 1_500.0, 24.0F, 0.33, 14, GHOST_FIRE,
+        SOJIN("sojin", "Sojin", "THE ASHEN RONIN", Strongholds.Keep.DOJO, Katana.DRAGONBONE, Faction.PIRATE, 1.0, 1_100.0, 18.0F, 0.33, 14, GHOST_FIRE,
             "sword_guard", null, "sword_draw", "Ashwalker", "The Ashen Ronin", 6_000, 1.0) {
             @Override
             List<Act> make() {
@@ -157,7 +157,7 @@ public final class WarlordRules {
                         stroke("sword_quick_cut", 0, 16, 1.0, dash(2, 7, 2.0, 12))));
             }
         },
-        SERAPHINE("seraphine", "Admiral Seraphine Voss", "THE FALLING STAR", Strongholds.Keep.BASTION, Katana.YAKUZA_KASEN, Faction.MARINE, 1.12, 6_500.0, 88.0F, 0.28, 18, STAR,
+        SERAPHINE("seraphine", "Admiral Seraphine Voss", "THE FALLING STAR", Strongholds.Keep.BASTION, Katana.YAKUZA_KASEN, Faction.MARINE, 1.12, 3_500.0, 42.0F, 0.28, 18, STAR,
             "sword_guard", null, "sword_draw", "Starbreaker", "The Falling Star", 16_000, 2.0) {
             @Override
             List<Act> make() {
@@ -186,8 +186,8 @@ public final class WarlordRules {
                         stroke("sword_charge", 0, 26, 1.0)));
             }
         },
-        HALVARD("halvard", "Halvard", "THE STORM JARL", Strongholds.Keep.HALL, Katana.MURAKUMOGIRI, Faction.PIRATE, 2.05, 14_000.0,
-            150.0F, 0.27, 20, STORM, "sword_guard_naginata", "sword_idle_naginata", "sword_kiriage_naginata", "Stormbreaker", "The Storm Jarl", 28_000, 3.0) {
+        HALVARD("halvard", "Halvard", "THE STORM JARL", Strongholds.Keep.HALL, Katana.MURAKUMOGIRI, Faction.PIRATE, 2.05, 7_500.0,
+            80.0F, 0.27, 20, STORM, "sword_guard_naginata", "sword_idle_naginata", "sword_kiriage_naginata", "Stormbreaker", "The Storm Jarl", 28_000, 3.0) {
             @Override
             List<Act> make() {
                 return List.of(
@@ -213,7 +213,7 @@ public final class WarlordRules {
                         stroke("sword_makko_naginata", 0, 34, 1.4, slam(15.2, 2.0, 5.0))));
             }
         },
-        RASHOMARU("rashomaru", "Rashomaru", "THE OGRE OF THE BURNING GATE", Strongholds.Keep.ONI, Katana.IRON_MACE, Faction.PIRATE, 2.2, 20_000.0, 230.0F, 0.29, 18, EMBER,
+        RASHOMARU("rashomaru", "Rashomaru", "THE OGRE OF THE BURNING GATE", Strongholds.Keep.ONI, Katana.IRON_MACE, Faction.PIRATE, 2.2, 10_000.0, 90.0F, 0.29, 18, EMBER,
             "sword_guard_mace", "sword_idle_mace", "sword_makko_mace", "Ogrebane", "The Burning Gate", 50_000, 4.0) {
             @Override
             List<Act> make() {
@@ -241,7 +241,7 @@ public final class WarlordRules {
                         stroke("sword_release_mace_haki", 1, 18, 0.85, dash(3, 7, 2.6, 20))));
             }
         },
-        VALERIA("valeria", "Valeria Noctis", "THE NIGHT QUEEN", Strongholds.Keep.GOTHIC, Katana.YORU, Faction.PIRATE, 1.08, 26_000.0, 225.0F, 0.35, 12,
+        VALERIA("valeria", "Valeria Noctis", "THE NIGHT QUEEN", Strongholds.Keep.GOTHIC, Katana.YORU, Faction.PIRATE, 1.08, 12_000.0, 75.0F, 0.35, 12,
             BLOOD_MOON, "sword_guard", null, "sword_draw_yoru", "Nightfall", "The Night Queen", 60_000, 4.5) {
             @Override
             List<Act> make() {
@@ -275,7 +275,7 @@ public final class WarlordRules {
             }
         },
         /** An admiral who hits once: slow, heavy, and never moved. */
-        STEELE("steele", "Admiral Brannoc Steele", "THE IRON VERDICT", null, null, Faction.MARINE, 1.5, 4_000.0, 52.0F, 0.29, 15, VERDICT,
+        STEELE("steele", "Admiral Brannoc Steele", "THE IRON VERDICT", null, null, Faction.MARINE, 1.5, 2_600.0, 32.0F, 0.29, 15, VERDICT,
             "warlord_fists", "warlord_fists", "warlord_lands", null, null, 12_000, 3.0) {
             @Override
             List<Act> make() {
@@ -306,7 +306,7 @@ public final class WarlordRules {
             }
         },
         /** An admiral no one keeps up with: the wind goes where his fists go. */
-        HALE("hale", "Admiral Corvin Hale", "THE WHITE GALE", null, null, Faction.MARINE, 1.42, 3_700.0, 44.0F, 0.36, 9, GALE,
+        HALE("hale", "Admiral Corvin Hale", "THE WHITE GALE", null, null, Faction.MARINE, 1.42, 2_400.0, 27.0F, 0.36, 9, GALE,
             "warlord_fists", "warlord_fists", "warlord_lands", null, null, 12_000, 3.0) {
             @Override
             List<Act> make() {
@@ -342,7 +342,7 @@ public final class WarlordRules {
             }
         },
         /** The captain the pirates send when the Marines come for an island: a brawler the size of a door. */
-        BLACKMAW("blackmaw", "Drogan Blackmaw", "THE SCOURGE OF THE EAST", null, null, Faction.PIRATE, 1.62, 4_300.0, 54.0F, 0.29, 15, SCOURGE,
+        BLACKMAW("blackmaw", "Drogan Blackmaw", "THE SCOURGE OF THE EAST", null, null, Faction.PIRATE, 1.62, 2_800.0, 33.0F, 0.29, 15, SCOURGE,
             "warlord_fists", "warlord_fists", "warlord_lands", null, null, 12_000, 3.0) {
             @Override
             List<Act> make() {

@@ -16,6 +16,9 @@ once in ten to fourteen hours of play, sooner in the farther seas and much soone
 everyone's **Map** for twenty minutes with a countdown: open sea for the Kraken, a stretch of an island for Pyrrhax. Players within
 1,500 blocks are told how far and which way. Go in and the legend comes; stay away and it is gone, and none is seen again for hours.
 
+They are stronger in the farther seas. Three players at home in the sea they show themselves in have a fair fight; alone, it is for someone with
+nearly every point spent. A ship helps: three cannonballs fell one of the Kraken's tentacles.
+
 Pyrrhax and the Kraken each have a battle theme of their own, heard by every player within 384 blocks.
 
 ## Sea Kings
@@ -36,6 +39,9 @@ before 2.1.6, a stronghold found in another sea than its lord's now stands empty
 | **Halvard**, the Storm Jarl | New World | A long hall | Murakumogiri |
 | **Rashomaru**, the Ogre of the Burning Gate | New World | An ogre's castle | The Kanabo |
 | **Valeria Noctis**, the Night Queen | New World | A gothic castle | Yoru |
+
+Each is meant for the sea he stands in: Sojin for a level of about 40, Seraphine for 120, the three of the New World for 250. With every point
+spent, a warlord can be beaten alone. He has half as much health again for every player beyond the first who stands before him, up to four times.
 
 ![The five warlords beside a sailor](../images/warlords-1.0.4.png)
 

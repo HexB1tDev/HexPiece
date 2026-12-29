@@ -62,8 +62,7 @@ public final class KrakenTentacle extends LegendBoss {
         return Mob.m_21552_()
             .m_22268_(Attributes.f_22276_, BossRules.REAL_MOST)
             .m_22268_(Attributes.f_22279_, 0.0)
-            .m_22268_(Attributes.f_22278_, 1.0)
-            .m_22268_(Attributes.f_22284_, 4.0);
+            .m_22268_(Attributes.f_22278_, 1.0);
     }
 
     @Override

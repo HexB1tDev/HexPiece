@@ -265,7 +265,8 @@ public final class PvpDamage {
             base /= mark.mastery(); // the style's mastery factor is Strength again: it counts once, below
         }
         if (k == PvpRules.Kind.PLAIN && mark == null && source.m_7640_() == attacker && attacker.m_21205_().m_41619_()) {
-            base += (float) (PvpRules.plainAdd(tier) * ProgressRules.armamentPower(ProgressServer.points(attacker, Attribute.ARMAMENT))); // a bare fist, coated
+            double vast = target instanceof com.hexhaki.piece.boss.Vast boss ? boss.scale() : 1.0; // (its blows are divided already)
+            base += (float) (PvpRules.plainAdd(tier) * ProgressRules.armamentPower(ProgressServer.points(attacker, Attribute.ARMAMENT)) / vast); // a bare fist, coated
         }
         int strength = k.strong(tier != PvpRules.Haki.NONE) ? ProgressServer.points(attacker, Attribute.STRENGTH) : 0;
         double rage = k == PvpRules.Kind.STYLE || k == PvpRules.Kind.PLAIN ? Rage.times(attacker) : 1.0;
