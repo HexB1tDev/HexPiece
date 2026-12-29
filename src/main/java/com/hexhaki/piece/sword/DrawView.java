@@ -63,17 +63,20 @@ public final class DrawView {
 
     // ------------------------------------------------------------------------------------------------------- the poses, by intent
 
-    /** The drawn blade held between cuts: the grip, the blade's way, its edge (view). The blade forward and up from the right hand. */
-    static final double[] HELD_GRIP = {0.42, -0.48, -0.92};
-    static final double[] HELD_BLADE = {-0.32, 0.86, -0.40};
-    static final double[] HELD_EDGE = {-0.6, 0.0, -0.8};
+    /**
+     * The drawn blade held between cuts: the grip, the blade's way, its edge (view). The fist low in the right corner, the blade sloped up
+     * and away from it, so that the whole of it, point and all, stands in the view and nothing of it before the crosshair.
+     */
+    static final double[] HELD_GRIP = {0.62, -0.58, -1.12};
+    static final double[] HELD_BLADE = {-0.18, 0.70, -0.69};
+    static final double[] HELD_EDGE = {-0.8, -0.2, -0.55};
     /**
      * The naginata held between cuts: the fist {@link #POLE_ALONG} model px up its shaft, the shaft sloped away ahead, so that its blade
      * stands in the view beside the crosshair (held upright by a sword's handle, the head would be over the top of the view). Coming off
      * the back it swings in from the right side, where the third person's draw brings it out ({@link #SIDE_GRIP}).
      */
     static final double POLE_ALONG = 1.0;
-    static final double[] POLE_GRIP = {0.46, -0.46, -0.86};
+    static final double[] POLE_GRIP = {0.62, -0.56, -1.10};
     static final double[] POLE_BLADE = {-0.12, 0.62, -0.77};
     static final double[] POLE_EDGE = {-0.75, -0.35, -0.55};
     static final double[] SIDE_GRIP = {1.05, -0.80, -0.62};
@@ -81,8 +84,14 @@ public final class DrawView {
     static final double[] SIDE_EDGE = {0.4, 0.0, -0.9};
     /** 2.6.1: how much the view's up steadies the right fist's roll against the blade's way ({@link #gripped}). */
     static final double ROLL_STEADY = 0.6;
-    /** The right shoulder, below the lower right of the view: every right arm runs from here to its fist. */
-    static final double[] R_SHOULDER = {0.50, -1.0, -0.38};
+    /**
+     * The way from the right fist back to its elbow: to the right, down and toward the eye, more to the right the further to the right the
+     * fist is, more from below the higher it is. The forearm lies across the handle, so that the fist is seen closed round it, and always
+     * runs out of the view under its lower edge: no end of an arm is ever seen.
+     */
+    static final double[] ELBOW = {0.42, -0.46, 0.66};
+    static final double ELBOW_ACROSS = 0.35;
+    static final double ELBOW_UNDER = 0.60;
     /** Where the right arm waits below the view (its fist), and the left arm's way out to the lower left. */
     static final double[] RIGHT_AWAY = {0.62, -1.15, -0.85};
     static final double[] LEFT_AWAY = {-0.62, -1.15, -0.8};
@@ -503,7 +512,7 @@ public final class DrawView {
 
     /**
      * The right arm's frame gripping the blade in {@code blade}: the fist's centre on the handle ({@code KatanaGrip.GRIP}), the arm
-     * running to it from the shoulder below the lower right of the view ({@link #R_SHOULDER}), the blade standing out of the fist's
+     * running to it from below the lower right of the view ({@link #elbow}), the blade standing out of the fist's
      * front as the game holds an item (the arm's -z), so the wrist turns with the blade and the arm never swings through the view.
      */
     static Frame gripped(Frame blade, double sz) {
@@ -513,7 +522,7 @@ public final class DrawView {
     /** {@link #gripped(Frame, double)} with the fist {@code along} model px up the blade's line. */
     static Frame gripped(Frame blade, double sz, double along) {
         double[] fist = point(blade, 0, along * sz, 0);
-        double[] y = HolsterView.norm(HolsterView.sub(fist, R_SHOULDER));
+        double[] y = HolsterView.scale(elbow(fist), -1.0);
         double[] b = rotate(blade.q(), new double[] {0, 1, 0});
         // 2.6.1: the roll from the blade's way across the arm, steadied by the view's up across it: when the blade nearly continues
         // the arm (the held blade is 23 degrees off it) its way across is a tiny vector that swung the fist round by up to 190 degrees
@@ -528,6 +537,13 @@ public final class DrawView {
         double[] z = HolsterView.scale(HolsterView.norm(front), -1);
         double[] x = HolsterView.cross(y, z);
         return new Frame(fist, quat(HolsterView.columns(x, y, z)));
+    }
+
+    /** The way back to the elbow of a right fist at {@code fist} ({@link #ELBOW}). */
+    static double[] elbow(double[] fist) {
+        double x = Math.max(-0.35, Math.min(0.75, fist[0]));
+        double over = Math.max(-0.15, Math.min(0.9, fist[1] + 0.58));
+        return HolsterView.norm(new double[] {ELBOW[0] + ELBOW_ACROSS * x, ELBOW[1] - ELBOW_UNDER * over, ELBOW[2]});
     }
 
     /** The left fist at the saya's mouth: a little down the saya from the guard and over it, the forearm along the holster's. */

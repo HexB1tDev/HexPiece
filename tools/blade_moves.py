@@ -13,7 +13,8 @@ Two schools, one timing (the hits land on the very ticks sword/SwordMove opens i
 - the katana (iaido): the hips turn into each cut, the arm is thrown out straight through it, and the blade runs on past the foe into the
   next cut's coil, so a string is one line from the first cut to the last. The free hand counters, aims, or works the saya.
 - the saber (a fencer's): side on, the right shoulder to the foe, the free arm raised behind for balance; every cut opens with a turn of
-  the wrist (a moulinet) and whips. Its right click is a flurry: small fast slashes, one every two ticks, for as long as it is held.
+  the wrist (a moulinet) and whips. Its right click is a flurry: broad cuts crossing one another, one every four ticks, for as long as it
+  is held.
 
 No clip here keys a leg or the head, nor the body's place, height or pitch: the legs walk, the head looks, and only the hips' turn (under
 30 degrees), a small lean and the arms are the clip's.
@@ -254,38 +255,39 @@ def iai():
 
 
 # --- the saber's right click: the flurry ---------------------------------------------------------------------------------------------
-FLURRY_IN = 4          # ticks before the first slash, where the loop returns to (sword/SwordRules.FLURRY_IN)
-FLURRY_STEP = 2        # ticks a slash (sword/SwordRules.FLURRY_STEP)
-# the slashes: how the plane of each leans (0 level, 90 upright); the blade runs from one side to the other through each and back through
-# the next, the arm out before the body all the while
-FLURRY = (30.0, -24.0, 4.0, 30.0, -30.0, 18.0, -12.0, 34.0)
-FLURRY_ARM, FLURRY_BLADE = 44.0, 84.0
+FLURRY_IN = 4          # ticks before the first cut, where the loop returns to (sword/SwordRules.FLURRY_IN)
+FLURRY_STEP = 4        # ticks a cut (sword/SwordRules.FLURRY_STEP)
+HIP = (30.0, 0.0, -40.0, -88.0)     # the free hand set on the hip, the elbow out behind it
 
 
 def flurry():
-    """Small fast slashes, the arm held out and the wrist whipping the blade from side to side: eight of them, two ticks each, round and
-    round for as long as the button is held; then the last one, thrown out wide all the way across."""
-    def at(t, k):
-        out = 1.0 if k % 2 == 0 else -1.0
-        lean = FLURRY[k % len(FLURRY)]
-        # the hand keeps nearer the level than the blade: before the chest, never the face
-        return K(t, out * FLURRY_ARM - 4.0, out * FLURRY_BLADE, lean, 14.0 - out * 16.0, 3.0, free=br.FENCE, rise=lean * 0.2)
+    """The moulinets: broad cuts that cross before the body, the hips thrown into every one: from high right down to the left, from high left
+    down to the right, flat back to the left, and up again to the right, four ticks each, round and round for as long as the button is held;
+    then the last one, wound up behind the shoulder and thrown out wide all the way across. Between two cuts the wrist carries the blade
+    round at the side it has run out on."""
+    r, t = -30.0, 30.0
 
-    n = len(FLURRY)
-    end = FLURRY_IN + FLURRY_STEP * n
-    turns = [(0, br.LEFT)]
-    for k in range(n + 1):
-        # the hand turns the edge over where the blade turns back
-        t = FLURRY_IN + FLURRY_STEP * k
-        turns += [(t, 90.0), (t + 1, br.LEFT if k % 2 == 0 else br.RIGHT)]
-    loop = arc("sword_flurry", [at(0, 0)] + [at(FLURRY_IN + FLURRY_STEP * k, k) for k in range(n + 1)], turns[:-1], end,
-               "The saber's flurry (its right click held): small fast slashes, one every two ticks.", ((FLURRY_IN + 1, end),),
-               first=(0.0, float(FLURRY_IN)), last=(end + 1.0, end + 2.0))
+    def eight(at):
+        """The four cuts from tick {at} on: (the wound-up moment, the middle, the end), the next wound up a tick after."""
+        return [
+            K(at, 112, 168, 40, r, -3, free=HIP), K(at + 1.5, 34, 26, 38, 2, 3, free=HIP), K(at + 3, -54, -104, 34, t, 6, free=HIP),
+            K(at + 4, -54, -136, -34, t + 2, -1, free=HIP, rise=2.0), K(at + 5.5, 14, 6, -38, 0, 3, free=HIP, rise=-26.0),
+            K(at + 7, 98, 128, -34, r, 6, free=HIP),
+            K(at + 8, 114, 168, 6, r - 2, 1, free=HIP), K(at + 9.5, 34, 24, 4, 2, 3, free=HIP), K(at + 11, -56, -110, 6, t, 5, free=HIP),
+            K(at + 12, -58, -136, 44, t + 2, 6, free=HIP), K(at + 13.5, 14, 6, 44, 2, 1, free=HIP), K(at + 15, 98, 130, 42, r, -4, free=HIP)]
+
+    end = FLURRY_IN + 4 * FLURRY_STEP
+    into, over = eight(FLURRY_IN), eight(end)
+    edges = [(0, br.LEFT), (FLURRY_IN + 3, br.LEFT), (FLURRY_IN + 4, br.RIGHT), (FLURRY_IN + 7, br.RIGHT), (FLURRY_IN + 8, br.LEFT),
+             (FLURRY_IN + 11, br.LEFT), (FLURRY_IN + 12, br.RIGHT), (FLURRY_IN + 15, br.RIGHT), (end, br.LEFT)]
+    loop = arc("sword_flurry", [K(0, 66, 90, 34, -8, 0, free=HIP), K(3, 116, 172, 42, r - 2, -3, free=HIP)] + into + over[:1], edges, end,
+               "The saber's flurry (its right click held): broad cuts crossing one another, one every four ticks.", ((FLURRY_IN + 1, end),),
+               first=(0.0, 3.0), last=(end + 1.0, end + 2.0))
     sa.MOVES[loop.name].loop = FLURRY_IN
     arc("sword_flurry_end", [
-        K(0, 40, 84, 30, -2, 3, free=br.FENCE), K(2, 124, 204, 16, -34, 1, free=br.FENCE), K(3, 46, 40, 12, -4, 3, free=br.WIDE),
+        K(0, 112, 168, 40, r, -3, free=HIP), K(2, 126, 206, 18, -36, 0, free=HIP), K(3, 46, 40, 12, -4, 3, free=br.WIDE),
         K(4, -34, -80, 6, 24, 5, free=br.BACK), K(5, -60, -120, 2, 34, 5, free=br.BACK), K(8, -64, -126, 2, 35, 5, free=br.BACK)],
-        br.LEFT, 13, "The flurry's last slash, thrown out wide all the way across.", ((3, 4),), begin=loop.held(FLURRY_IN), first=(0.0, 0.5))
+        br.LEFT, 13, "The flurry's last cut, thrown out wide all the way across.", ((3, 4),), begin=loop.held(FLURRY_IN), first=(0.0, 0.5))
 
 
 # --- the rest: the clash, the draw, the sheathing, the guard and the idle --------------------------------------------------------------

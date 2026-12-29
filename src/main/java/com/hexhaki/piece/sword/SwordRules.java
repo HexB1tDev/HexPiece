@@ -100,19 +100,19 @@ public final class SwordRules {
     public static final int YORU_DRAW_TICKS = 44;
     public static final int YORU_SHEATHE_TICKS = 36;
     /**
-     * The saber's right click, the flurry: small fast slashes for as long as it is held ({@link #FLURRY_LEAST} ticks of them for a tap,
+     * The saber's right click, the flurry: broad cuts crossing one another for as long as it is held ({@link #FLURRY_LEAST} ticks of them for a tap,
      * {@link #FLURRY_MOST} at the most), one every {@link #FLURRY_STEP} ticks after the {@link #FLURRY_IN} the blade takes to come up,
      * then one last wide cut ({@code sword_flurry_end}). A slash holds nobody: whoever is in it can step out of it.
      */
     public static final int FLURRY_IN = 4;
-    public static final int FLURRY_STEP = 2;
+    public static final int FLURRY_STEP = 4;
     public static final int FLURRY_LOOP = 16;
-    public static final int FLURRY_LEAST = 6;
+    public static final int FLURRY_LEAST = 8;
     public static final int FLURRY_MOST = 24;
     public static final int FLURRY_END = 13;
     public static final int FLURRY_END_FROM = 3;
     public static final int FLURRY_END_TO = 4;
-    public static final float FLURRY_DAMAGE = 1.2F;
+    public static final float FLURRY_DAMAGE = 2.4F;
     public static final float FLURRY_LAST = 8.0F;
     public static final int FLURRY_COOLDOWN = 50;
     /** Past the blade's tip, the cut's swept volume reaches this far (blocks): the air the cut moves. And the volume's radius. */

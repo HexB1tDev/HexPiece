@@ -32,8 +32,8 @@ import net.minecraft.world.phys.Vec3;
  */
 final class NamedEdges {
     /** When each wielder last set one free and on how many; until when each one caught is safe. */
-    private static final Map<UUID, long[]> LAST = new HashMap<>();
-    private static final Map<UUID, Long> SAFE = new HashMap<>();
+    private static final Map<UUID, long[]> LAST = WorldMemory.of(new HashMap<>());
+    private static final Map<UUID, Long> SAFE = WorldMemory.of(new HashMap<>());
 
     private NamedEdges() {
     }
