@@ -31,13 +31,13 @@ public final class RifleAimView {
     public static final double[] AIM_TRIGGER = {0.11, -0.20, -0.78};
     /** The wrist's cant while aiming (degrees): a touch, the lock's side to the eye. */
     static final double CANT = 5.0;
-    /** The relaxed hold: ready in both hands, the trigger at the lower right, the muzzle ahead and to the left, a little down (degrees). */
-    static final double[] LOW_TRIGGER = {0.40, -0.30, -0.84};
-    static final double LOW_DIP = 2.0;
-    static final double LOW_LEFT = 17.0;
+    /** The relaxed hold: ready in both hands, the trigger at the lower right, the muzzle ahead, a touch to the left (degrees). */
+    static final double[] LOW_TRIGGER = {0.32, -0.335, -0.90};
+    static final double LOW_DIP = 1.5;
+    static final double LOW_LEFT = 6.0;
     /** Where the arms come from: the right elbow behind and below its hand, the left under the lower left of the view. */
-    static final double[] AIM_SHOULDER = {0.46, -1.15, -0.05};
-    static final double[] LOW_SHOULDER = {0.80, -1.10, 0.05};
+    static final double[] AIM_SHOULDER = {0.34, -1.05, 0.20};
+    static final double[] LOW_SHOULDER = {0.62, -1.00, 0.30};
     static final double[] LEFT_SHOULDER = {-0.24, -1.25, -0.50};
     /** Where the left forearm comes from while it loads (from the lower left, behind the hand): its cut end always under the view. */
     static final double[] LOAD_SHOULDER = {-0.36, -0.90, 0.04};
@@ -70,7 +70,7 @@ public final class RifleAimView {
     /** How far the thumb draws the hammer back (blocks along the barrel). */
     static final double DRAW = 0.035;
     /** Where the right fist's centre is (the rifle's px), under the wrist of the stock and to its right, which lies in it: the stock is seen whole; the left fingertips (arm px: the ball's and the thumb's place). */
-    static final double[] GRASP = {0.6, -2.6, 0.9};
+    static final double[] GRASP = {0.4, -2.1, 0.7};
     static final double[] FINGERTIP = {-2.0, 1.9, -1.9};
     /** Where the left hand holds the fore-end (the rifle's px): a little nearer than the third person's, whose arm is the longer. */
     static final float[] FORE = {0.0F, 0.3F, -8.5F};

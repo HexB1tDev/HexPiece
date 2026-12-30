@@ -512,6 +512,10 @@ public final class GunTests {
         double[] fist = point(arm, -1.0 / 16.0, 8.5 / 16.0, 0.0);
         double[] elbow = point(arm, -1.0 / 16.0, -2.0 / 16.0, 0.0);
         Check.that(elbow[2] - fist[2] > 0.2, gun.key() + ": the forearm comes from behind the hand, " + what + " (" + (elbow[2] - fist[2]) + ")");
+        double barrel = Math.toDegrees(Math.atan2(-v.way()[0], -v.way()[2]));
+        double forearm = Math.toDegrees(Math.atan2(elbow[0] - fist[0], elbow[2] - fist[2]));
+        Check.that(Math.abs(barrel) < 9.0, gun.key() + ": the barrel points ahead, " + what + " (" + barrel + ")");
+        Check.that(Math.abs(forearm - barrel) < 17.0, gun.key() + ": the forearm in line with the barrel, " + what + " (" + forearm + ", " + barrel + ")");
         double[][] frame = apply(v.gun());
         double k = Gun.SCALE * GunAimView.larger(gun);
         if (gun.twoHanded()) {
