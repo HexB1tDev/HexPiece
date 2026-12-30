@@ -10,7 +10,6 @@
  */
 package com.hexhaki.piece.server;
 
-import com.hexhaki.fx.Impact;
 import com.hexhaki.piece.Loaded;
 import com.hexhaki.piece.PieceSounds;
 import com.hexhaki.piece.fleet.Hulls;
@@ -334,14 +333,14 @@ public final class GunShots {
     }
 
     static void strike(Ball ball, LivingEntity other, Vec3 at) {
-        other.f_19802_ = 0;
+        Footing.open(ball.owner, other);
         Vec3 dir = ball.velocity.m_82541_();
         boolean heavy = ball.gun.twoHanded();
         net.minecraft.world.damagesource.DamageSource source = ball.owner instanceof ServerPlayer player ? StyleCombat.plain(player)
             : ball.owner.m_269291_().m_269333_(ball.owner);
+        Footing.Met met = Footing.meet(ball.owner, other, ball.haki || heavy ? Hit.Weight.MEDIUM : Hit.Weight.LIGHT, 0);
         if (other.m_6469_(source, GunRules.damage(ball.gun, ball.haki))) {
-            Impact.hit(ball.owner, other, StyleCombat.spec(ball.haki || heavy ? Hit.Weight.MEDIUM : Hit.Weight.LIGHT,
-                dir.m_82490_((ball.haki ? 0.5 : 0.25) * (heavy ? 1.5 : 1.0)).m_82520_(0.0, 0.1, 0.0)));
+            met.land(ball.owner, dir.m_82490_((ball.haki ? 0.5 : 0.25) * (heavy ? 1.5 : 1.0)).m_82520_(0.0, 0.1, 0.0));
             if (other.m_6084_()) {
                 Wounds.open(ball.owner, other);
                 mark(ball.owner, other, ball.gun.shot(), dir);

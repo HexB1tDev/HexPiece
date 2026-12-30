@@ -75,13 +75,17 @@ public final class SwingView {
      * A mace's blow. Its weight is at the far end of a long shaft, so laid across the view as a blade is, its head would pass outside the
      * screen and leave a bare stick: here the shaft follows the arm out ahead, and it is the head that crosses the view, over the
      * crosshair, on a line from the shoulder ({@link #HEAVY_AIM}). It is swung back until the head is over the shoulder, let go, and
-     * stopped with the head still in sight ({@link #HEAVY_OUT}), where the blow throws it back a little ({@link #REBOUND}). How far the arm
-     * goes past straight ahead (degrees): to its own side, across the body, up and down.
+     * stopped with the head still in sight ({@link #HEAVY_OUT}), where the blow throws it back a little ({@link #REBOUND}). A blow that goes to
+     * the arm's own side is stopped with the head short of the fist ({@link #HEAVY_OUT_RIGHT}) and swung from further back for it: run out past
+     * the arm there, the shaft would lie along the eye's own line, nothing to be seen of it but the end of its head. How far the arm goes
+     * past straight ahead (degrees): to its own side, across the body, up and down.
      */
     static final double[] HEAVY_AIM = {-0.14, 0.0, -1.0};
     static final double HEAVY_BACK = 64.0;
     static final double HEAVY_OUT = -24.0;
-    static final double[] HEAVY_REACH = {21.0, 24.0, 32.0, 5.0};
+    static final double HEAVY_BACK_RIGHT = 88.0;
+    static final double HEAVY_OUT_RIGHT = 18.0;
+    static final double[] HEAVY_REACH = {29.0, 24.0, 32.0, 5.0};
     static final double HEAVY_LEVELS = 0.1;
     static final double REBOUND = 5.0;
 
@@ -274,7 +278,10 @@ public final class SwingView {
         go = HolsterView.norm(HolsterView.sub(go, HolsterView.scale(ahead, HolsterView.dot(go, ahead))));
         double[] arm = HolsterView.add(HolsterView.scale(ahead, Math.cos(a)), HolsterView.scale(go, Math.sin(a)));
         double[] thumb = HolsterView.sub(HolsterView.scale(ahead, Math.sin(a)), HolsterView.scale(go, Math.cos(a)));
-        return in(katana, DrawView.armTo(arm, thumb), HEAVY_BACK + (HEAVY_OUT - HEAVY_BACK) * u);
+        double right = smooth(Math.max(0.0, Math.min(1.0, Math.cos(w) * 1.5)));
+        double back = HEAVY_BACK + (HEAVY_BACK_RIGHT - HEAVY_BACK) * right;
+        double out = HEAVY_OUT + (HEAVY_OUT_RIGHT - HEAVY_OUT) * right;
+        return in(katana, DrawView.armTo(arm, thumb), back + (out - back) * u);
     }
 
     private static double smooth(double u) {

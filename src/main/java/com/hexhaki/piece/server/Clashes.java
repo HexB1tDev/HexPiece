@@ -125,6 +125,16 @@ public final class Clashes {
             if (distance >= nearest || walled(level, user, chest, at) || walled(level, other, theirChest, at)) {
                 continue;
             }
+            if (Footing.outmatched(user, other)) {
+                stop(other, now, false); // a lesser fighter's blow is lost against a player's, whose own goes on
+                LEDGER.spend(ClashLedger.key(other.m_19879_(), blow.lands()), now, now + REMEMBER);
+                continue;
+            }
+            if (Footing.outmatched(other, user)) {
+                stop(user, now, false);
+                LEDGER.spend(myKey, now, now + REMEMBER);
+                return true;
+            }
             if (ClashRules.bladeWins(mine, blow)) {
                 // without Armament a blade cannot be clashed, and with its reach it comes up on top
                 if (mine.blade()) {

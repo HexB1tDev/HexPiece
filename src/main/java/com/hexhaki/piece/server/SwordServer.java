@@ -1843,7 +1843,7 @@ public final class SwordServer {
     /** One cut lands on {@code target}: hurt, thrown through the original's impact, stunned, seen (a glint and sparks where it hit). */
     static boolean strike(LivingEntity user, LivingEntity target, float damage, Hit.Weight weight, Vec3 launch, int stun, DamageSource source,
                           Vec3 at, Vec3 dir) {
-        target.f_19802_ = 0;
+        Footing.open(user, target);
         State maceState = user instanceof ServerPlayer p0 ? STATES.get(p0.m_20148_()) : null;
         // 6.7.4: a player's blade cuts as its own mastery and character have it (server/BladeServer)
         ServerPlayer wielder = user instanceof ServerPlayer p1 && maceState != null && maceState.katana != null ? p1 : null;
@@ -1853,6 +1853,8 @@ public final class SwordServer {
             launch = shaped.launch();
             stun = shaped.stun();
         }
+        Footing.Met met = Footing.meet(user, target, weight, stun); // (a player struck by one of the sea's fighters keeps their footing)
+        stun = met.stun();
         if (!target.m_6469_(source, damage)) {
             return false;
         }
@@ -1890,7 +1892,7 @@ public final class SwordServer {
                 GRACE.values().removeIf(t -> t < now);
             }
         } else {
-            Impact.hit(user, target, StyleCombat.spec(weight, launch));
+            met.land(user, launch);
         }
         if (stun > 0) {
             target.m_7292_(new MobEffectInstance(MobEffects.f_19597_, stun, 3, false, false, false));
