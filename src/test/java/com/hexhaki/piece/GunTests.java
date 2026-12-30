@@ -491,6 +491,59 @@ public final class GunTests {
             Check.that(at[1] > fist[1] && at[2] < fist[2], gun.key() + ": the gun over the hand and ahead of it");
             Check.that((v.left() != null) == gun.twoHanded(), gun.key() + ": a long gun in both hands");
         }
+        for (float up = 0.0F; up <= 1.001F; up += 0.25F) {
+            gripped(gun, GunAimView.view(gun, up, GunAnims.HOLD, 0.0F, false, 0.0F, 0.0F), "aimed " + up);
+        }
+        if (!gun.twoHanded()) {
+            for (float t = 0.0F; t <= gun.spec().reload(); t += 0.5F) {
+                GunAimView.View v = GunAimView.view(gun, 1.0F, GunAnims.RELOAD, t, false, 0.0F, 0.0F);
+                double[] fist = point(mul(mul(apply(v.right()), move(-5.0 / 16.0, 2.0 / 16.0, 0.0)), turnZ(0.1)), -1.0 / 16.0, 8.5 / 16.0, 0.0);
+                Check.that(-fist[1] / -fist[2] < edge * 1.05 && Math.abs(fist[0]) / -fist[2] < edge * 1.4, gun.key() + ": the hand on the grip seen as it loads, at " + t);
+            }
+        }
+    }
+
+    /**
+     * How {@code gun} lies in the right hand as the eye has it: the forearm runs back from the grip toward the eye; a pistol's handle is
+     * inside the fist, its end hidden behind the hand, never lying on the arm; a long gun's stock is seen over the hand.
+     */
+    private static void gripped(Gun gun, GunAimView.View v, String what) {
+        double[][] arm = mul(mul(apply(v.right()), move(-5.0 / 16.0, 2.0 / 16.0, 0.0)), turnZ(0.1));
+        double[] fist = point(arm, -1.0 / 16.0, 8.5 / 16.0, 0.0);
+        double[] elbow = point(arm, -1.0 / 16.0, -2.0 / 16.0, 0.0);
+        Check.that(elbow[2] - fist[2] > 0.2, gun.key() + ": the forearm comes from behind the hand, " + what + " (" + (elbow[2] - fist[2]) + ")");
+        double[][] frame = apply(v.gun());
+        double k = Gun.SCALE * GunAimView.larger(gun);
+        if (gun.twoHanded()) {
+            Check.that(!behind(arm, point(frame, 0.0, 1.0 * k, 0.6 * k)), gun.key() + ": the stock's neck seen over the hand, " + what);
+            return;
+        }
+        double[] middle = within(arm, point(frame, 0.0, -0.7 * k, 0.4 * k));
+        Check.that(Math.abs(middle[0] + 1.0) < 2.0 && middle[1] > 5.0 && middle[1] < 10.0 && Math.abs(middle[2]) < 2.0, gun.key() + ": the handle in the fist, " + what);
+        Check.that(behind(arm, point(frame, 0.0, -1.6 * k, 1.2 * k)), gun.key() + ": the handle's end behind the hand, not on the arm, " + what);
+        Check.that(!behind(arm, point(frame, 0.0, 3.0 * k, -4.0 * k)), gun.key() + ": the lock seen over the hand, " + what);
+    }
+
+    /** {@code p} (view space) in the arm's own px. */
+    private static double[] within(double[][] arm, double[] p) {
+        double[] out = new double[3];
+        for (int i = 0; i < 3; i++) {
+            for (int j = 0; j < 3; j++) {
+                out[i] += arm[j][i] * (p[j] - arm[j][3]) * 16.0;
+            }
+        }
+        return out;
+    }
+
+    /** Whether the right arm (its 12 px box) is between the eye and {@code p}. */
+    private static boolean behind(double[][] arm, double[] p) {
+        for (int i = 1; i < 400; i++) {
+            double[] at = within(arm, new double[] {p[0] * i / 400.0, p[1] * i / 400.0, p[2] * i / 400.0});
+            if (at[0] > -3.0 && at[0] < 1.0 && at[1] > -2.0 && at[1] < 10.0 && Math.abs(at[2]) < 2.0) {
+                return true;
+            }
+        }
+        return false;
     }
 
     static void finite(GunAimView.View v, String what) {

@@ -68,7 +68,7 @@ public final class GunEyes extends EyeShots {
         People.Frame eye = this.hand(to);
         double size = Gun.SCALE * GunAimView.larger(this.gun);
         People.Frame f = apply(eye.copy(), this.view.gun()).size(size, size, size);
-        AimShots.mesh(to, f, this.mesh, this.gun.rank() < 0 ? "gun" : "grand_line");
+        AimShots.mesh(to, f, this.mesh, "grand_line");
         arm(to, eye, this.view.right(), true);
         arm(to, eye, this.view.left(), false);
     }

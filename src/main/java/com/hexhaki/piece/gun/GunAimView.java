@@ -27,39 +27,42 @@ import com.hexhaki.piece.sword.HolsterView;
  */
 public final class GunAimView {
     /** Aimed: the trigger's place (blocks), and how far ahead the barrel meets the view's centre line. */
-    public static final double[] AIM_TRIGGER = {0.1, -0.235, -0.92};
+    public static final double[] AIM_TRIGGER = {0.1, -0.25, -1.0};
     public static final double CONVERGE = 30.0;
     /** The wrist's cant while aiming (degrees, the gun's top rolled to the left): the lock's side turned a little to the eye. */
     static final double CANT = 6.0;
     /** The relaxed hold: the whole gun and the hand on it in view at the lower right, the barrel level and a little to the left (degrees). */
-    static final double[] LOW_TRIGGER = {0.36, -0.33, -0.92};
+    static final double[] LOW_TRIGGER = {0.42, -0.36, -0.95};
     static final double LOW_DIP = 2.0;
-    static final double LOW_LEFT = 14.0;
-    /** Where the right arm comes from, aimed and relaxed: the elbow, under the view and to the right of the gun, behind the hand. */
-    static final double[] AIM_SHOULDER = {0.90, -0.85, -0.55};
-    static final double[] LOW_SHOULDER = {1.15, -0.80, -0.55};
+    static final double LOW_LEFT = 18.0;
+    /**
+     * Where the right arm comes from, aimed and relaxed: the elbow, behind the hand and under the view's lower right corner, so that the
+     * forearm runs back from the grip toward the eye. (Out to the side of the gun, it would cross under the handle and carry it on the sleeve.)
+     */
+    static final double[] AIM_SHOULDER = {0.40, -0.95, -0.10};
+    static final double[] LOW_SHOULDER = {0.74, -0.88, 0.10};
     /** The shot's kick: the muzzle up (degrees), the gun back toward the eye and up (blocks); how fast it settles (a tick). */
     static final double KICK_UP = 17.0;
     static final double KICK_BACK = 0.075;
     static final double KICK_RISE = 0.022;
     static final double SETTLE = 0.7;
     /**
-     * The reload: the fist kept low in the middle as it aims, the barrel tipped up round it and toward the left (degrees) so the
-     * muzzle stands up past the crosshair, the right forearm in line with the gun behind it; its ticks in and out.
+     * The reload: the pistol held across before the body, the fist on its grip at the lower right, the barrel to the left and tipped up a
+     * little (degrees), the whole gun and both hands in view; its ticks in and out.
      */
-    static final double[] RELOAD_TRIGGER = {0.42, -0.42, -0.50};
-    static final double RELOAD_UP = 14.0;
-    static final double RELOAD_LEFT = 46.0;
+    static final double[] RELOAD_TRIGGER = {0.40, -0.36, -0.80};
+    static final double RELOAD_UP = 15.0;
+    static final double RELOAD_LEFT = 68.0;
     /** ... how far the forearm turns into the gun's line meanwhile. */
-    static final double RELOAD_ALONG = 0.6;
+    static final double RELOAD_ALONG = 0.2;
     static final float RELOAD_IN = 5.0F;
     static final float RELOAD_OUT = 6.0F;
     /**
-     * The left arm: the way its forearm runs into the fist (in from the left, a little up and forward), the way the back of its hand
+     * The left arm: the way its forearm runs into the fist (up from below, a little forward and in from the left), the way the back of its hand
      * faces (away from the eye: the ball in its fingertips is seen), where it waits below the lower left, the belt it takes the ball
      * from, how far it presses the ball into the muzzle (blocks).
      */
-    static final double[] L_WAY = {0.20, 0.80, -0.80};
+    static final double[] L_WAY = {0.10, 1.20, -0.90};
     static final double[] L_BACK = {0.0, -0.45, -1.0};
     static final double[] LEFT_AWAY = {-0.50, -0.80, -0.50};
     static final double[] BELT = {-0.30, -0.62, -0.48};
@@ -70,11 +73,11 @@ public final class GunAimView {
     static final float LEFT_FROM = 1.5F;
     static final float LEFT_GONE = 20.0F;
     /**
-     * Where the fist's centre is on a pistol's grip (the gun's px): close behind the trigger, the forearm across from the right, so that the
-     * grip runs through the hand and its butt shows behind it. The named pistols' grips are longer and stand straighter: lower on those.
+     * Where the fist's centre is on a pistol's grip (the gun's px): its middle. A grip is hardly longer than the fist is broad: all of it is
+     * in the hand, the trigger before the fingers and the barrel over them. The named pistols' grips reach a little lower.
      */
-    static final double[] GRASP = {0.2, -0.9, -1.4};
-    static final double[] LONG_GRASP = {0.2, -1.9, -0.3};
+    static final double[] GRASP = {0.0, -0.8, 0.3};
+    static final double[] LONG_GRASP = {0.0, -1.0, 0.6};
     /** The left fingertips (arm px, GunLayer FINGERTIP); a pistol's trigger and muzzle. */
     static final double[] FINGERTIP = {-2.0, 1.9, -1.9};
     public static final double[] TRIGGER = {0.0, -0.3, -2.8};
