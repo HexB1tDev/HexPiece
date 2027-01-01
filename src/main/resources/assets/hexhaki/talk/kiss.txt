@@ -1,0 +1,238 @@
+# What is said of a kiss nobody asked for (npc/KissLines, npc/KissChance, server/StolenKiss), written as hearts.txt is: word tempers | line
+#   word: melt (taken: the first breath after it), ask, ask_known, ask_type (what was that supposed to mean: to a stranger, to a friend, to
+#         somebody they are not drawn to), shove, slap (turned down), taken (they are another player's), type (not drawn to the player),
+#         enough (turned down too often that day), left (asked, and no answer), mine_yes, mine_no ("I want you to be mine"), like ("I like you"),
+#         fun, hurt ("it was just a kiss": those who laugh, those who mind), other ("I'm with somebody"), tomorrow (no going out today),
+#         first1 to first3 (on a first date), first_end (what are we now), first_broken (left standing), first_yes, friends
+#   {player} the player's name
+
+# -------------------------------------------------- melt
+melt * | ...Oh.
+melt * | I... wow. Give me a second.
+melt * | My knees. Where did my knees go?
+melt * | ...Nobody's ever just done that before.
+melt kind | Oh, my. That was... that was gentle.
+melt timid | I forgot to breathe. I'm breathing now. I think.
+melt gruff | ...Hmph. My pipe went out.
+melt chatty | I had a whole sentence ready and it's GONE!
+melt shrewd | Well. I did not see that in the accounts.
+melt rowdy | HA! Now THAT'S how you board a ship!
+melt cunning | Mm. And here I thought I was the thief.
+melt loyal | ...I felt that down to my boots.
+melt dutiful | I'm on duty. I was on duty. What day is it?
+melt stern | ...You will give me a moment. That is an order.
+melt easy | Whoa. Okay. Hi.
+
+# -------------------------------------------------- ask
+ask * | Wait, wait. What was that supposed to mean? I don't even know you!
+ask * | You just kissed me. You can't just... what does that mean? Do you want a date or something?
+ask * | So. Do you do that to everybody, or am I supposed to be special?
+ask kind | That was sweet, and I don't even know your name. What did you mean by it, dear?
+ask timid | W-was that on purpose? Did you mean me? What happens now?
+ask gruff | Right. Explain yourself. Is this a proposal, or did you trip?
+ask chatty | Who ARE you? What was THAT? Is this a date? Are we on a date right now?
+ask shrewd | Nobody gives that away for free. So what is it you're after?
+ask rowdy | HA! A stranger with guts! So what now, do you buy me a drink?
+ask cunning | Bold. I like bold. So tell me, what exactly did you have in mind?
+ask loyal | I don't take that lightly, stranger. What did you mean by it?
+ask dutiful,stern | You had better have a very good explanation for that. I'm listening.
+ask easy | Huh. That was nice. Random, but nice. So... what are we doing here?
+
+# -------------------------------------------------- ask_known
+ask_known * | So... what does this mean, {player}? What are we now?
+ask_known * | You finally did it. Now say it, too. What was that?
+ask_known * | I've thought about that more than I'd admit. Did you mean it, {player}?
+ask_known kind | I'd hoped you would, one day. Did you mean it the way I felt it?
+ask_known timid | I-I wanted that for ages. Please tell me it meant something?
+ask_known gruff | Took you long enough. Well? What did you mean by it?
+ask_known chatty | I KNEW it! I told everybody! Okay, quick, what does it mean? Is it a date?
+ask_known shrewd | I've been betting against myself on this. So, {player}, what are your terms?
+ask_known rowdy | Ha! About time, {player}! So what is it, a date or a dare?
+ask_known cunning | I wondered when you'd give in. Now, what do you want, {player}?
+ask_known loyal | You know I don't do things halfway, {player}. So tell me what that was.
+ask_known dutiful,stern | {player}. I need to know what that was. Plainly, please.
+ask_known easy | Been wondering about you and me. So, what was that, {player}?
+
+# -------------------------------------------------- ask_type
+ask_type * | Well, that's a first. You're not who I go for, you know. What was that about?
+ask_type * | Huh. I didn't hate it. My heart goes another way, though. Why'd you do it?
+ask_type * | That was a surprise for both of us, I think. What did you mean by it?
+ask_type timid | Oh! I... I like somebody else's sort. But it was nice? Why me?
+ask_type gruff,stern | I'm flattered. I'm also not your sort. Care to explain?
+ask_type chatty,rowdy | HA! Wrong harbour, friend! Good kiss, though! What was it for?
+
+# -------------------------------------------------- shove
+shove * | Whoa! What do you think you're doing?
+shove * | Hey! Back up. I don't know what you thought this was.
+shove * | No. No, no. We are not there. We are nowhere near there.
+shove * | Personal space! Ever heard of it?
+shove kind | Oh, no, dear. I'm sorry. Not like that, not out of nowhere.
+shove timid | Eek! I-I'm sorry! You scared me! Please don't just do that!
+shove gruff | Get off. Go and kiss a fish.
+shove chatty | Excuse me! Hello! You say a name first! Then you say another thing! THEN maybe!
+shove shrewd | That wasn't on offer. It isn't on sale, either.
+shove rowdy | OI! You want to wrestle, just say so!
+shove cunning | Nice try. I saw that coming from three streets away.
+shove loyal | That's for somebody I trust. You're not that, not yet.
+shove dutiful | I am in uniform! Step back. Now.
+shove stern | Two paces back. And stay there.
+shove easy | Whoa, whoa, easy. Let's not.
+
+# -------------------------------------------------- slap
+slap * | How DARE you!
+slap * | That's what you get. Try asking next time!
+slap * | Do that again and I'll use the other hand.
+slap * | Who raised you, seagulls?
+slap kind | I am so sorry. No. No, I'm not sorry. You had that coming!
+slap timid | I hit you. Oh no. I hit you! ...Well, you started it!
+slap gruff | There. Now we've both had a surprise.
+slap chatty | Did you SEE that? Did everybody SEE that? The nerve!
+slap shrewd | Consider that one free of charge. The next will cost you.
+slap rowdy | HA! Right on the cheek! Want the matching pair?
+slap cunning | You'll have to be a good deal quicker than that.
+slap loyal | I don't kiss strangers. I hit them. Remember the difference.
+slap dutiful | Assaulting a Marine with your face. Unbelievable.
+slap stern | I trust that was clear enough.
+slap easy | Sorry, reflex. But also, really? No.
+
+# -------------------------------------------------- taken
+taken * | I'm with somebody! And they carry a sword!
+taken * | No! I have somebody, and it isn't you.
+taken * | My heart's spoken for. So are my lips. Hands off.
+taken timid | I can't! I have somebody! What if they saw?
+taken gruff,stern | I'm taken. You've got until three to be somewhere else.
+taken chatty,rowdy | HA! Wait until I tell my sweetheart about YOU!
+
+# -------------------------------------------------- type
+type * | Sorry! You're really not my type.
+type * | No offence, but my heart goes another way entirely.
+type * | Not in this life, friend. But I'll take it as a compliment.
+type kind | You're a dear, but not that kind of dear. Not to me.
+type timid | Oh! No, I... I don't like... I mean, I like you, but not you, you know?
+type gruff,stern | Wrong door. Keep walking.
+type chatty,rowdy | HA! Wrong harbour, friend! Try the next one over!
+
+# -------------------------------------------------- enough
+enough * | No. I've said no all day. Keep your distance.
+enough * | One more step and I call somebody. Ask me another day.
+enough * | You don't listen, do you? Leave me be.
+enough timid | Please stop. Please. Just... go away for today.
+enough gruff,stern | That's the last time. Go.
+enough chatty,rowdy | Are you COUNTING how often I've said no? I am!
+
+# -------------------------------------------------- left
+left * | Hey! You can't just kiss somebody and walk off!
+left * | ...Right. No answer. That's an answer, too.
+left * | So that's it? Fine. I didn't want to know anyway.
+left timid | Oh. They left. Was it me?
+left gruff,stern | Typical.
+left chatty,rowdy | COME BACK HERE! I asked you a QUESTION!
+
+# -------------------------------------------------- mine_yes
+mine_yes * | ...Yes. This is mad. Yes!
+mine_yes * | All right. Yours. Don't make me regret it, {player}.
+mine_yes * | You could have asked first, you know. I'd have said the same. Yes.
+mine_yes kind | Yes, love. I think I'd like that more than anything.
+mine_yes timid | Y-yes! Yes. Oh, I said it out loud. Yes!
+mine_yes gruff | Fine. Yes. Stop grinning. ...I said stop grinning.
+mine_yes chatty | YES! I'm telling everybody! I'm telling the FISH!
+mine_yes shrewd | I'll take that deal before you come to your senses. Yes.
+mine_yes rowdy | HA! Yes! You and me against the whole sea!
+mine_yes cunning | I was going to steal you by the end of the week. Yes.
+mine_yes loyal | Then I'm yours. For good. I don't know another way to do it.
+mine_yes dutiful,stern | Yes. I've decided. I don't change my mind.
+mine_yes easy | Yeah. Yeah, okay. You and me. I like how that sounds.
+
+# -------------------------------------------------- mine_no
+mine_no * | Ha! Slow down. One kiss and you want all of me? Take me somewhere first.
+mine_no * | That's a lot, all at once. Ask me for a date like a normal person.
+mine_no * | Yours? I don't even know what you eat for breakfast. Start smaller.
+mine_no timid | T-that's very fast! Could we... could we start with a walk?
+mine_no gruff,stern | No. You haven't earned that. A date, maybe. Maybe.
+mine_no chatty,rowdy | WHOA! Easy there! Feed me first, THEN we'll talk!
+
+# -------------------------------------------------- like
+like * | ...I think I like you, too. Let's see where this goes.
+like * | That's honest. I'll take honest.
+like * | Then come by more often. And bring that smile.
+like timid | You do? Me? I... oh. Okay. Good. Me too.
+like gruff,stern | Hmph. You're not the worst thing to happen to me today.
+like chatty,rowdy | HA! I KNEW it! I like you, too! Come and find me tomorrow!
+
+# -------------------------------------------------- fun
+fun * | Ha! Fair enough. It was a good one.
+fun * | Just a kiss. Well, it was the best part of my day.
+fun * | Fine by me! No strings, no knots.
+fun * | Then you owe me one. I'll collect it some day.
+
+# -------------------------------------------------- hurt
+hurt * | ...Just a kiss. Right. Of course it was.
+hurt * | Oh. I see. Forget I asked.
+hurt * | Not to me, it wasn't. You should go.
+hurt timid | Oh. I thought... never mind what I thought.
+hurt gruff,stern | Then keep them to yourself from now on.
+
+# -------------------------------------------------- other
+other * | You're WHAT? Then what are you doing kissing me?
+other * | With somebody. And you did that. Go home, {player}.
+other * | Oh. ...Then this never happened. Go and be good to them.
+other timid | Oh no. Oh no, no. They're going to hate me!
+other gruff,stern | Then you owe two people an apology. Start with the other one.
+other chatty,rowdy | You have SOMEBODY? Ohh, you are in SO much trouble!
+
+# -------------------------------------------------- tomorrow
+tomorrow * | I'd like that. Not today, though. Ask me tomorrow?
+tomorrow * | Yes! Tomorrow. Let me find something nice to wear first.
+tomorrow * | Tomorrow. I want to look forward to it for a night.
+tomorrow gruff,stern | Tomorrow. Don't be late.
+
+# -------------------------------------------------- first1
+first1 * | So. This is a date. I haven't been on one of these in a while.
+first1 * | I nearly didn't come. I'm glad I did.
+first1 * | Is it strange that I'm nervous? You've already kissed me!
+first1 timid | I practised what to say. All of it's gone. Hi.
+first1 gruff,stern | Well. Here we are. Nobody's drawn a blade yet. Good start.
+first1 chatty,rowdy | I told EVERYBODY where I was going! They're so jealous!
+
+# -------------------------------------------------- first2
+first2 * | Tell me something nobody knows about you. I'll go second.
+first2 * | You're not what I expected. That's a good thing, by the way.
+first2 * | You laugh with your whole face. Has anybody told you that?
+first2 timid | I like how quiet it is with you. Not a bad quiet.
+first2 gruff,stern | You talk less than I feared. I like that.
+first2 chatty,rowdy | So what's the best fight you ever won? Start from the beginning!
+
+# -------------------------------------------------- first3
+first3 * | I could get used to this. I probably shouldn't say that yet.
+first3 * | I was going to leave an hour ago. Look at me, still here.
+first3 * | If you'd asked me yesterday, I'd have laughed. Look at us.
+first3 timid | I'm not nervous any more. When did that happen?
+first3 gruff,stern | I've had worse evenings. I can't remember a better one.
+first3 chatty,rowdy | Best date EVER! I'm counting! It's a short list!
+
+# -------------------------------------------------- first_end
+first_end * | I had a good time, {player}. A really good time. So... is this something now? Are we?
+first_end * | I don't want to go home and wonder. What are we, {player}?
+first_end * | So that's a kiss and a date. Where I come from, people start to talk. Should they?
+first_end timid | Can I ask? I'm going to ask. Are we... together now?
+first_end gruff,stern | I don't play games. Are we doing this, {player}, or not?
+first_end chatty,rowdy | So are we a THING? Say we're a thing! Are we?
+
+# -------------------------------------------------- first_broken
+first_broken * | You asked me out and then you ran off. Charming.
+first_broken * | I suppose that was the date, then. Short.
+first_broken * | You left me standing there. Some first impression.
+
+# -------------------------------------------------- first_yes
+first_yes * | Good. I was going to be so cross if you'd said no.
+first_yes * | You and me. I like the sound of that. Say it again.
+first_yes * | Then it's settled. Come here, you.
+first_yes timid | R-really? Really, really? I'm so happy I could hide!
+first_yes gruff,stern | Good. That's settled, then. ...I'm smiling. Don't mention it.
+first_yes chatty,rowdy | YES! We're a thing! HEY! EVERYBODY! WE'RE A THING!
+
+# -------------------------------------------------- friends
+friends * | Friends. Yes. I can do friends. I make a very good friend.
+friends * | Ah. Well, it was a lovely day all the same. Friends, then.
+friends * | That's fair. Better said than left hanging. Friends.
+friends gruff,stern | Understood. I've had worse offers.

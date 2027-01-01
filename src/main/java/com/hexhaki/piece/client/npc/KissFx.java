@@ -350,11 +350,12 @@ public final class KissFx {
         if (own.side == 0) {
             // the side with more room about it
             double best = -1.0;
-            for (int side = 1; side >= -1; side -= 2) {
+            for (int i = 0; i < 2; i++) {
+                int side = i == 0 ? own.kiss.sided() : -own.kiss.sided();
                 own.kiss.camera(Kiss.SWEEP, side, CAM, AIM);
                 Vec3 look = place(feet, own.yaw, AIM);
                 double room = DragonCamera.shot(entity, look, place(feet, own.yaw, CAM)).m_82554_(look);
-                if (room > best + 0.05) {
+                if (room > best + (own.kiss.refused() ? Kiss.SIDED : 0.05)) { // (one turned down is staged for its own side)
                     best = room;
                     own.side = side;
                 }

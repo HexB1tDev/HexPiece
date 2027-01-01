@@ -97,6 +97,8 @@ public final class Hearts {
     }
 
     private static final Map<UUID, Heart> HEARTS = WorldMemory.of(new HashMap<>());
+    /** Those on a first date with a player who is not theirs yet (server/StolenKiss), and that player. */
+    private static final Map<UUID, UUID> FIRST = WorldMemory.of(new HashMap<>());
 
     private Hearts() {
     }
@@ -370,21 +372,46 @@ public final class Hearts {
         return line(npc, player, outing.asked(), 0);
     }
 
+    /**
+     * {@code player} asks {@code npc}, who is nobody's, out for the first time: what they say to it, or "" when there is no going now (the player
+     * has had a date today). It goes as any other date does, with words of its own, and ends in a question (server/StolenKiss).
+     */
+    static String first(ServerPlayer player, LivingEntity npc) {
+        CompoundTag mine = FamilyServer.family(player);
+        Heart heart = HEARTS.get(player.m_20148_());
+        if (heart != null && heart.date != null || mine.m_128441_("Dated") && mine.m_128454_("Dated") == SeaTalkServer.day(player)) {
+            return "";
+        }
+        FIRST.put(npc.m_20148_(), player.m_20148_());
+        return ask(player, npc);
+    }
+
+    /** Whether {@code npc} is on a first date with {@code player}. */
+    private static boolean first(LivingEntity npc, ServerPlayer player) {
+        return !FIRST.isEmpty() && player.m_20148_().equals(FIRST.get(npc.m_20148_()));
+    }
+
     /** One look at the date {@code heart} is on. */
     private static void date(ServerPlayer player, ServerLevel level, Heart heart, long now) {
         Date date = heart.date;
         long time = Math.floorMod(level.m_46468_(), 24000L);
-        if (!(level.m_8791_(date.with) instanceof Mob partner) || !partner.m_6084_() || FamilyServer.stage(player, partner) == 0) {
+        if (!(level.m_8791_(date.with) instanceof Mob partner) || !partner.m_6084_()
+            || FamilyServer.stage(player, partner) == 0 && !first(partner, player)) {
             heart.date = null;
+            FIRST.remove(date.with);
             return;
         }
+        boolean first = first(partner, player);
         double off = Math.sqrt(partner.m_20280_(player));
         boolean trouble = player.f_20916_ > 0 || partner.f_20916_ > 0 || partner instanceof SeaFighter fighter && fighter.busy()
             || partner instanceof Civilian civilian && civilian.running();
         if (trouble || date.beat == 0 && (now - date.asked > Outing.FIND || date.outing.over(time, level.m_46471_())) || off > (date.beat == 0 ? 48.0 : Outing.LEFT)) {
             heart.date = null;
+            FIRST.remove(date.with);
             RomanceActs.gesture(partner, Gesture.NONE, now);
-            if (!trouble) {
+            if (!trouble && first) {
+                StolenKiss.says(partner, player, "first_broken");
+            } else if (!trouble) {
                 say(partner, player, "broken", 0);
             }
             return;
@@ -410,7 +437,11 @@ public final class Hearts {
             if (date.outing == Outing.RAIN) {
                 RomanceActs.gesture(partner, Gesture.DANCE, now);
             }
-            say(partner, player, date.outing.beat(date.beat), 0);
+            if (first) {
+                StolenKiss.says(partner, player, "first" + date.beat);
+            } else {
+                say(partner, player, date.outing.beat(date.beat), 0);
+            }
             date.beat++;
             date.next = now + Outing.BEAT;
             return;
@@ -421,6 +452,12 @@ public final class Hearts {
         RomanceActs.gesture(partner, Gesture.NONE, now);
         FamilyServer.family(player).m_128356_("Dated", SeaTalkServer.day(player));
         regard(player, partner, Outing.REGARD);
+        if (first) {
+            FIRST.remove(date.with);
+            LoveTunes.play(partner, LoveSounds.Tune.GIFT);
+            StolenKiss.wonders(player, partner);
+            return;
+        }
         LongingServer.eases(player, partner, Longing.DATED);
         say(partner, player, date.outing.ends(), 0);
         LoveTunes.play(partner, LoveSounds.Tune.GIFT);
@@ -475,7 +512,8 @@ public final class Hearts {
         if (HEARTS.isEmpty() || !(npc.m_9236_() instanceof ServerLevel level)) {
             return null;
         }
-        String id = FamilyServer.partnerOf(npc);
+        UUID first = FIRST.isEmpty() ? null : FIRST.get(npc.m_20148_());
+        String id = first != null ? first.toString() : FamilyServer.partnerOf(npc);
         if (id.isEmpty()) {
             return null;
         }

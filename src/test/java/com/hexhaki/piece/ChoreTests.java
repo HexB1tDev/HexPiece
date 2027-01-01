@@ -241,7 +241,7 @@ public final class ChoreTests {
 
     private static void motion() {
         Check.that(Solo.TIDY.gesture == Gesture.TIDY && Solo.TIDIED > 0 && Solo.TIDIED < Solo.TIDY.ticks() && !Gesture.TIDY.idle() && !Gesture.TIDY.together(), "a motion of its own, over by itself, done before its end");
-        Check.that(Gesture.values()[Gesture.values().length - 1] == Gesture.TIDY, "the newest gesture last: they are sent by number");
+        Check.that(Gesture.values()[Gesture.TIDY.ordinal() + 1] == Gesture.SHOVE && Gesture.values()[Gesture.values().length - 1] == Gesture.SLAP, "the newest gesture last: they are sent by number");
     }
 
     private static void lines() throws Exception {

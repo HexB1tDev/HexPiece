@@ -12,10 +12,15 @@ package com.hexhaki.piece;
 
 import com.hexhaki.piece.npc.Gesture;
 import com.hexhaki.piece.npc.GesturePose;
+import com.hexhaki.piece.npc.HeartLines;
 import com.hexhaki.piece.npc.Kiss;
 import com.hexhaki.piece.npc.KissArt;
 import com.hexhaki.piece.npc.KissCamera;
+import com.hexhaki.piece.npc.KissChance;
+import com.hexhaki.piece.npc.KissLines;
 import com.hexhaki.piece.npc.RomanceRules;
+import com.hexhaki.piece.npc.SeaBonds;
+import com.hexhaki.piece.npc.SeaTalk;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashSet;
@@ -39,6 +44,8 @@ public final class KissTests {
         hold();
         hearts();
         grows();
+        stolen();
+        said();
         wiring();
         Check.done("KissTests");
     }
@@ -200,6 +207,81 @@ public final class KissTests {
         Check.that(Kiss.tip(60.0) == 1.0 && Kiss.tip(102.0) == -1.0 && Kiss.tip(135.0) == 1.0 && Kiss.tip(170.0) == -1.0 && Kiss.tip(270.0) == -1.0, "from side to side");
         Check.that(!RomanceRules.parts(200, true, false), "it lasts as long as the key is held");
         Check.that(RomanceRules.parts(RomanceRules.HOLD_MOST, true, false) && RomanceRules.HOLD_MOST < Kiss.LIPS.ticks(), "and never for good");
+    }
+
+    /**
+     * A kiss nobody asked for: a chance at every trust and with every temper, next to none with a stranger, better with every bit of trust;
+     * none at all with another player's; turned down it is half of it again. The scene of one turned down is the kiss itself until they bend back.
+     */
+    static void stolen() {
+        for (SeaTalk.Temper temper : SeaTalk.Temper.values()) {
+            double before = 0.0;
+            for (int trust = -100; trust <= 100; trust++) {
+                double chance = KissChance.chance(trust, temper, true, false, 0);
+                Check.that(chance > 0.0 && chance < 1.0 && chance >= before, temper + " at " + trust + ": never for sure, never hopeless, better with trust: " + chance);
+                before = chance;
+                double other = KissChance.chance(trust, temper, false, false, 0);
+                Check.that(other > 0.0 && other < chance * 0.5, temper + " at " + trust + ": somebody who goes for others, seldom");
+                Check.that(Math.abs(KissChance.chance(trust, temper, true, false, 1) - chance * 0.5) < 0.02, temper + ": half of it the second time that day");
+                Check.that(KissChance.chance(trust, temper, true, true, 0) == 0.0, temper + ": another player's: never");
+                for (int times = 0; times < KissChance.ENOUGH; times++) {
+                    double slap = KissChance.slap(trust, temper, times);
+                    Check.that(slap >= 0.05 && slap <= 0.95, temper + ": a shove or a slap, either may be");
+                }
+                Check.that(KissChance.mine(trust) >= 0.1 && (trust < SeaBonds.ROMANCE) == (KissChance.mine(trust) < 1.0), "asked to be theirs: for sure only from the trust anybody is courted at");
+            }
+            double stranger = KissChance.chance(SeaBonds.CIVILIAN_PIRATE, temper, true, false, 0);
+            Check.that(stranger > 0.01 && stranger < 0.06, temper + ": a pirate nobody knows: " + stranger);
+            double courted = KissChance.chance(SeaBonds.ROMANCE, temper, true, false, 0);
+            Check.that(courted > 0.5 && courted < 0.85, temper + ": one they would be with: " + courted);
+        }
+        Check.that(KissChance.of(0.3, 0.5, 0.29, 0.9) == KissChance.Outcome.MELTS && KissChance.of(0.3, 0.5, 0.3, 0.49) == KissChance.Outcome.SLAPS
+            && KissChance.of(0.3, 0.5, 0.99, 0.5) == KissChance.Outcome.SHOVES, "the draws");
+        Check.that(KissChance.near(0.7, 0.0, 0.99) && !KissChance.near(1.6, 0.0, 0.99) && !KissChance.near(0.7, 1.0, 0.99) && !KissChance.near(0.7, 0.0, 0.5), "nose to nose, on one floor, face to face");
+        for (Kiss kiss : new Kiss[] {Kiss.SHOVED, Kiss.SLAPPED}) {
+            Check.that(kiss.refused() && !kiss.hearts() && !Kiss.LIPS.refused(), kiss + ": no hearts");
+            double[] cam = new double[3];
+            double[] aim = new double[3];
+            double[] lips = new double[3];
+            double[] at = new double[3];
+            for (int t = 0; t <= 10; t++) {
+                kiss.camera(t, 1, cam, aim);
+                Kiss.LIPS.camera(t, 1, lips, at);
+                Check.that(Math.abs(cam[0] - lips[0]) + Math.abs(cam[1] - lips[1]) + Math.abs(cam[2] - lips[2]) < 0.08, kiss + " at " + t + ": nobody can tell yet");
+            }
+            for (int i = 0; i < 2; i++) {
+                float[][] held = GesturePose.pose(kiss.gesture, 4.0F, i == 1);
+                float[][] kissed = GesturePose.pose(Gesture.LIPS, 4.0F, i == 1);
+                for (int part = 0; part < GesturePose.PARTS; part++) {
+                    for (int c = 0; c < 6; c++) {
+                        Check.that(Math.abs(held[part][c] - kissed[part][c]) < 0.6F, kiss + ": the step nearer is the kiss's own, part " + part);
+                    }
+                }
+                Check.that(!Kiss.shut(kiss.gesture, 20.0), kiss + ": with open eyes");
+            }
+        }
+    }
+
+    /** Words for all of it in every temper, short enough for a bubble and a page. */
+    static void said() {
+        HeartLines lines = KissLines.get();
+        Set<String> known = new HashSet<>(KissLines.WORDS);
+        Check.that(known.size() == KissLines.WORDS.size() && lines.lines().size() > 180, "words for all of it: " + lines.lines().size());
+        Set<String> tempers = new HashSet<>();
+        for (SeaTalk.Temper temper : SeaTalk.Temper.values()) {
+            tempers.add(temper.name().toLowerCase(java.util.Locale.ROOT));
+            for (String word : known) {
+                Check.that(lines.find(word, temper.name()).size() >= 3, word + " " + temper + ": enough to say");
+                for (int roll = 0; roll < 40; roll++) {
+                    String line = lines.pick(word, temper.name(), roll, "SixteenLettersXY", 0);
+                    Check.that(!line.isEmpty() && line.length() <= 118 && line.indexOf('{') < 0, word + " " + temper + ": " + line.length() + " " + line);
+                }
+            }
+        }
+        Set<String> once = new HashSet<>();
+        for (HeartLines.Line line : lines.lines()) {
+            Check.that(known.contains(line.word()) && tempers.containsAll(line.tempers()) && once.add(line.text()), line.word() + ": a word and tempers there are, said once: " + line.text());
+        }
     }
 
     static void hearts() {

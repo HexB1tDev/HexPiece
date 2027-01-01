@@ -50,7 +50,7 @@ public final class LoveSoundsTests {
             return 0;
         }
         cues++;
-        Check.that(cue.loud() > 0.1F && cue.loud() <= 0.55F, of + ": soft: " + cue);
+        Check.that(cue.loud() > 0.1F && cue.loud() <= (List.of(LoveSounds.SHOVE, LoveSounds.SLAP).contains(cue.sound()) ? 0.9F : 0.55F), of + ": soft: " + cue);
         Check.that(cue.pitch() >= 0.5F && cue.pitch() <= 2.0F, of + ": a pitch the game can play: " + cue);
         if (cue.sound().startsWith("piece.")) {
             Check.that(List.of(LoveSounds.ALL).contains(cue.sound()), of + ": one of its own: " + cue);

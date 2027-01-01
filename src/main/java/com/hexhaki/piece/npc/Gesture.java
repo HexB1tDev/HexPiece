@@ -162,7 +162,9 @@ public enum Gesture {
      */
     WEAR_CROWN(104), WEAR_EARRINGS(92), WEAR_NECKLACE(96), WEAR_RIGHT(96), WEAR_LEFT(96),
     /** At a chest of the family's (server/ChoreServer): the lid up, both hands in it, one thing held up and looked at, and laid where it belongs. */
-    TIDY(98);
+    TIDY(98),
+    /** A kiss nobody asked for (server/StolenKiss), turned down ({@link Kiss#SHOVED}, {@link Kiss#SLAPPED}): both palms to the chest and off with them; a slap. */
+    SHOVE(74), SLAP(76);
 
     /** How long it lasts (ticks). */
     public final int ticks;
@@ -277,7 +279,7 @@ public enum Gesture {
 
     /** Whether it is one half of a scene for two ({@link Kiss}): the other one's body plays the other half. */
     public boolean together() {
-        return this.ordinal() >= LIPS.ordinal() && this.ordinal() <= EMBRACE.ordinal() || this == CARRIED || this.near();
+        return this.ordinal() >= LIPS.ordinal() && this.ordinal() <= EMBRACE.ordinal() || this == CARRIED || this == SHOVE || this == SLAP || this.near();
     }
 
     /** Whether it is one of those in the sun: on a towel, or getting down to it or up from it. */

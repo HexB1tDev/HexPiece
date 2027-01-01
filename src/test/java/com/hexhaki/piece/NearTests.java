@@ -61,8 +61,8 @@ public final class NearTests {
             }
         }
         for (Kiss kiss : Kiss.values()) {
-            Check.that(seen.contains(kiss) || kiss.holding() || kiss == Kiss.LIPS || kiss == Kiss.LETGO || kiss == Kiss.HAND,
-                kiss + ": there is a key for it (the kiss on the hand is a greeting, the talk's own)");
+            Check.that(seen.contains(kiss) || kiss.holding() || kiss == Kiss.LIPS || kiss == Kiss.LETGO || kiss == Kiss.HAND || kiss.refused(),
+                kiss + ": there is a key for it (the kiss on the hand is a greeting, the talk's own; one turned down is nobody's to ask for)");
         }
         Check.that(!NearGame.offers(Kiss.LIPS) && !NearGame.offers(Kiss.HOLD), "the lips are the sneak key's");
         var sheet = ImageIO.read(Path.of("src/main/resources/assets/hexhaki/textures/piece/cosy/near.png").toFile());

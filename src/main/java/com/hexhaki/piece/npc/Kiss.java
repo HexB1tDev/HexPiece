@@ -34,7 +34,10 @@ public enum Kiss {
     NOSES(Gesture.NOSES, "kiss_noses", 14, 64, 1.44, 2.3, 82.0, 14.0),
     BEHIND(Gesture.BEHIND, "kiss_behind", 26, 94, 1.3, 2.6, 132.0, -16.0),
     TWIRL(Gesture.TWIRL, "kiss_twirl", 56, 80, 1.2, 3.1, 84.0, 18.0),
-    LETGO(Gesture.LETGO, "kiss_let", 8, 20, 1.34, 2.6, 74.0, 8.0);
+    LETGO(Gesture.LETGO, "kiss_let", 8, 20, 1.34, 2.6, 74.0, 8.0),
+    /** One nobody asked for (server/StolenKiss), turned down just before the lips meet: shoved off a step; slapped. Until then it is {@link #LIPS}. */
+    SHOVED(Gesture.SHOVE, "kiss_shoved", 20, 30, 1.42, 2.5, 74.0, 12.0),
+    SLAPPED(Gesture.SLAP, "kiss_slapped", 19, 30, 1.42, 2.5, 74.0, 12.0);
 
     /** How far apart they stand, and how long the partner takes over the last step to there (ticks). */
     public static final double FACE = KissTable.FACE;
@@ -52,6 +55,9 @@ public enum Kiss {
     private static final double[] SIDES = {89.0, 115.0, 155.0, 183.0};
     /** The hands are taken by then; both ways of holding them come round again ({@link Gesture#HANDS} from here). */
     public static final int TAKEN = 14;
+    /** How far round the camera goes after a slap (degrees), and how much more room the other side must have for one turned down to be filmed from there (blocks). */
+    private static final double SWUNG = 7.0;
+    public static final double SIDED = 0.9;
     private static final String PARTED = "kiss_lips_end";
     /** What a clip's name ends in that is posed against a woman's size (npc/Stature, tools/kiss_anims.py). */
     private static final String HER = "_her";
@@ -163,7 +169,17 @@ public enum Kiss {
 
     /** Whether it has hearts of its own. */
     public boolean hearts() {
-        return !this.holding() && this != LETGO;
+        return !this.holding() && this != LETGO && !this.refused();
+    }
+
+    /** The side it is best seen from (1 the player's right, -1 the left): a slap comes from the partner's right hand. */
+    public int sided() {
+        return this == SLAPPED ? -1 : 1;
+    }
+
+    /** Whether it is one turned down. */
+    public boolean refused() {
+        return this == SHOVED || this == SLAPPED;
     }
 
     /** Whether they kiss {@code t} ticks in (their eyes shut, hearts between them). */
@@ -266,9 +282,21 @@ public enum Kiss {
                 aim[2] += 0.6 * left * far[2];
             }
         }
+        double jolt = 0.0;
+        if (this.refused()) {
+            // the blow: out of the closeness at once, with a start that dies away in half a second
+            double since = t - this.touch;
+            if (this == SLAPPED) {
+                turn += Math.toRadians(SWUNG) * smooth((since - 7.0) / 16.0); // (round to the sore cheek)
+            }
+            near += 0.62 * smooth(since / 9.0) - 0.12 * smooth((since - 20.0) / 30.0);
+            jolt = since <= 0.0 ? 0.0 : (this == SLAPPED ? 0.085 : 0.05) * Math.exp(-since / 3.2) * Math.sin(since * 1.9);
+        }
         cam[0] = side * Math.sin(turn) * near;
         cam[1] = aim[1] + 0.16 + (this == LIFT ? 0.1 : 0.0);
         cam[2] = aim[2] - Math.cos(turn) * near;
+        cam[1] += jolt;
+        aim[1] += jolt * 0.6;
     }
 
     static double smooth(double t) {

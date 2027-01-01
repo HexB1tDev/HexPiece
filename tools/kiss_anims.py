@@ -414,6 +414,72 @@ def touched():
     return you, they
 
 
+def wary(press=0.0, turn=0.0):
+    """Leaned in on, and not having it: they bend back from it with wide eyes, both palms on the player's chest ({press}: the arms straightening),
+    the face turned aside by {turn}."""
+    you = p(STAND, body={"pitch": -2 + 4 * press, "bend": 7 - 4 * press, "z": 0.05 * press}, head={"pitch": -7 + 5 * press, "roll": 11 * (1.0 - press), "yaw": 2},
+            rightArm=arm(-46, -14, 14, -40), leftArm=arm(-42, 14, -16, -44), rightLeg=leg(-8, 3, 6), leftLeg=leg(8, -3, 3))
+    they = p(THEM, body={"pitch": 9 - 7 * press}, head={"pitch": 3 - (9 if her else 0), "yaw": 30 * turn, "roll": -7 * turn}, rightArm=arm(-70, -10, 0), leftArm=arm(-70, 10, 0),
+             rightLeg=leg(12, 1), leftLeg=leg(-8 - 6 * press, -2))
+    you, they = grounded(you), back(grounded(they), 0.1 + 0.05 * press)
+    they = hand(they, "right", of(you, (3.0, 3.6, -2.6), MINE), THEIRS)
+    they = hand(they, "left", of(you, (-3.0, 3.6, -2.6), MINE), THEIRS)
+    return you, they
+
+
+def thrust(far=1.0, flail=1.0):
+    """Shoved off: their arms straight out with the whole body behind them, the player thrown back a step, the arms flying."""
+    you = p(STAND, body={"pitch": 15 * flail, "bend": 9 * flail, "z": 0.36 * far}, head={"pitch": 20 * flail - 4, "roll": -6 * flail},
+            rightArm=arm(-64 * flail - 6, 16, 34 * flail, -24), leftArm=arm(-78 * flail - 6, -16, -30 * flail, -18),
+            rightLeg=leg(32 * flail, 4, 10), leftLeg=leg(-34 * flail, -4, 14 * flail))
+    they = p(THEM, body={"pitch": -11 * flail, "z": 0.06}, head={"pitch": 2, "roll": 4}, rightArm=arm(-90, -7, 0), leftArm=arm(-90, 7, 0),
+             rightLeg=leg(20 * flail, 2), leftLeg=leg(-18 * flail, -2))
+    return grounded(you), grounded(they)
+
+
+def staggers(side=1.0, far=1.0):
+    """The player catching their feet again, a step this way and that."""
+    you = p(STAND, body={"pitch": -3, "bend": 8, "z": 0.36 * far, "roll": 4 * side}, head={"pitch": 2, "roll": -5 * side},
+            rightArm=arm(-22, 8, 26 + 8 * side, -30), leftArm=arm(-22, -8, -26 + 8 * side, -30), rightLeg=leg(14 * side, 4, 12), leftLeg=leg(-14 * side, -4, 12))
+    return grounded(you), cross()[1]
+
+
+def cross(away=1.0, stamp=0.0):
+    """Their arms folded, the chin up, turned half away; the player with both hands raised, the palms out: all right, all right."""
+    you = p(STAND, body={"pitch": -4 - 2 * stamp, "bend": 3, "z": 0.34}, head={"pitch": 8 + 5 * stamp, "roll": -6 + 9 * stamp}, rightArm=arm(-34 - 7 * stamp, 6, 24, -92), leftArm=arm(-34 - 7 * stamp, -6, -24, -92),
+            rightLeg=leg(6, 4, 5), leftLeg=leg(-5, -3, 5))
+    you = grounded(you)
+    they = p(THEM, body={"yaw": 30 * away, "pitch": 3, "z": 0.08}, head={"pitch": -9, "yaw": -24 * away, "roll": 5}, rightArm=arm(-54, -40, 0), leftArm=arm(-62, 40, 0),
+             rightLeg=leg(-4 - 12 * stamp, 3), leftLeg=leg(4, -4))
+    return you, grounded(they)
+
+
+def swung(way, struck=0.0, back_=1.0):
+    """A slap: {way} 1 the arm flung out behind for it, 0 the palm on the player's left cheek, -1 past it; {struck}: the player's head thrown round by it."""
+    wound = max(0.0, way)
+    past = max(0.0, -way)
+    you = p(STAND, body={"pitch": -2 + 2 * struck, "bend": 7 - 2 * struck, "yaw": -24 * struck, "roll": 10 * struck, "z": 0.14 * struck},
+            head={"pitch": -7 + 15 * struck, "roll": 11 - 2 * struck, "yaw": 2 + 58 * struck},
+            rightArm=arm(-46 + 26 * struck, -14 + 10 * struck, 14 + 20 * struck, -40), leftArm=arm(-42 + 10 * struck, 14, -16 - 24 * struck, -44),
+            rightLeg=leg(-8 + 30 * struck, 3 + 5 * struck, 6 + 10 * struck), leftLeg=leg(8 - 26 * struck, -3, 3 + 12 * struck))
+    you = grounded(you)
+    they = p(THEM, body={"yaw": 30 * past - 34 * wound, "pitch": 7 * wound - 8 * past}, head={"yaw": 30 * past - 30 * wound, "pitch": 3 - (9 if her else 0)},
+             rightArm=arm(-100 - 12 * past, 74 * wound - 38 * past, 0), leftArm=arm(-24 * back_, 0, -22 - 20 * past), rightLeg=leg(12 * wound - 10 * past, 2), leftLeg=leg(-10 * wound + 12 * past, -2))
+    they = back(grounded(they), 0.14)
+    if way == 0.0:
+        they = hand(they, "right", head_point(you, LEFT_CHEEK), THEIRS)
+    return you, they
+
+
+def smarts(scold=0.0):
+    """Slapped: the player's hand on the cheek, the head still turned; they shake a finger at the player, the other fist at the hip."""
+    you = p(STAND, body={"bend": 7, "yaw": -10, "z": 0.1}, head={"pitch": 9, "yaw": -9, "roll": 10}, leftArm=arm(-104, -14, -10, -84), rightArm=arm(4, 0, 8, -14), rightLeg=leg(5, 4, 6), leftLeg=leg(-4, -3, 6))
+    you = grounded(you)
+    you = hand(you, "left", head_point(you, (6.2, -3.6, -3.0)), MINE)
+    they = p(THEM, body={"pitch": -7, "z": 0.16}, head={"pitch": 4 - (8 if her else 0), "roll": 7 * scold}, rightArm=arm(-82 + 15 * scold, -10, 0), leftArm=arm(24, 0, -34), rightLeg=leg(-6, 2), leftLeg=leg(7, -3))
+    return you, grounded(they)
+
+
 def turned(pair, degrees):
     """Both turned about the player's own middle by {degrees} (to the left), as one."""
     you, they = copy(pair[0]), copy(pair[1])
@@ -759,6 +825,12 @@ def scenes(woman):
                                   (67, "inoutsine", dip(0.0, 0.2)), (74, "inoutsine", opened()), (78, "outsine", glad(0.8)), (82, "insine", glad()),
                                   (88, "inoutsine", END)]),
         "lift": ("LIFT", 92, None, spun()),
+        "shoved": ("SHOVE", 74, None, [(0, "linear", END), (4, "inoutsine", stepping(True)), (10, "inoutsine", wary()), (14, "linear", wary(0.15, 0.5)), (18, "insine", wary(0.0, 1.0)),
+                                       (21, "outsine", thrust()), (26, "inoutsine", thrust(1.1, 0.8)), (33, "inoutsine", staggers(1.0)), (40, "inoutsine", staggers(-0.6, 0.9)),
+                                       (48, "inoutsine", cross()), (54, "inoutsine", cross(1.0, 1.0)), (60, "inoutsine", cross()), (64, "linear", cross()), (74, "inoutsine", END)]),
+        "slapped": ("SLAP", 76, None, [(0, "linear", END), (4, "inoutsine", stepping(True)), (10, "inoutsine", wary()), (13, "linear", wary(0.1, 0.0)), (17, "outsine", swung(1.0)),
+                                       (19, "insine", swung(0.0)), (21, "outsine", swung(-1.0, 1.0)), (29, "inoutsine", swung(-0.8, 0.85)), (37, "inoutsine", smarts()),
+                                       (42, "inoutsine", smarts(1.0)), (47, "inoutsine", smarts(-0.3)), (52, "inoutsine", smarts(1.0)), (57, "inoutsine", smarts()), (76, "inoutsine", END)]),
         "hug": ("EMBRACE", 70, None, [(0, "linear", END), (4, "inoutsine", stepping(True)), (11, "outsine", hug(0.0)), (22, "inoutsine", hug(1.0)),
                                       (36, "inoutsine", hug(-1.0)), (50, "inoutsine", hug(0.6)), (56, "inoutsine", hug(0.0)), (63, "inoutsine", opened()),
                                       (70, "inoutsine", END)]),
@@ -792,6 +864,7 @@ WHAT = {
     "cheek": "kissed on the cheek, a hand up to it after", "brow": "a kiss on the brow, their face between the hands",
     "hand": "down on one knee, a kiss on the hand", "dip": "laid back over an arm and kissed", "lift": "lifted, carried twice round and kissed",
     "hug": "held close, swaying", "hands": "taking one another's hands, swaying, as long as they like", "hold": "hand in hand again after anything else",
+    "shoved": "leaned in on and not having it: shoved off a step", "slapped": "leaned in on and not having it: a slap, and a finger shaken",
     "stroke": "their head on the player's shoulder, a hand going down their hair", "boop": "a finger on the nose, and one back", "squish": "their cheeks squeezed between the hands",
     "whisper": "something whispered in the ear, a hand over the smile", "noses": "brow to brow, nose rubbed against nose",
     "behind": "held from behind, leaning back, swaying", "twirl": "sent twice round on the toes, the arms flung out, and caught", "let": "the hands pressed and let go",
@@ -853,6 +926,9 @@ def joints(name, woman):
     return worst
 
 
+DOWN = ("shoved", "slapped")
+
+
 def table():
     """The partner's half, for npc/GesturePose."""
     out = [JAVA_HEADER.rstrip("\n"), "package com.hexhaki.piece.npc;", "", "/**",
@@ -860,7 +936,11 @@ def table():
            " * (kiss_*.json) so that the two of them meet. A row a beat: its tick, its easing (0 linear, 1 in and out, 2 in, 3 out, 4 out past the",
            " * mark and back), the body's place (blocks) and turn, then the head's, the right and left arms' and the right and left legs' (degrees).",
            " */", "final class KissTable {", "    /** How far apart the two stand (blocks). */", f"    static final double FACE = {FACE};", ""]
-    for woman, name in [(w, n) for w in (False, True) for n in SCENES[w]]:
+    # (one class holds no more numbers than a method of it has room for: those turned down have a class of their own)
+    for woman, name in [(w, n) for w in (False, True) for n in SCENES[w] if n not in DOWN] + [(None, None)] + [(w, n) for w in (False, True) for n in DOWN]:
+        if name is None:
+            out += ["", "    /** A kiss turned down. */", "    static final class Down {", "        private Down() {", "        }", ""]
+            continue
         gesture, ticks, again, beats = SCENES[woman][name]
         out.append(f"    /** {WHAT[name][0].upper() + WHAT[name][1:]}: {ticks} ticks" + (f", round again from {again}" if again else "")
                    + (" (a woman's). */" if woman else ". */"))
@@ -875,6 +955,7 @@ def table():
                 line = "    " + line[cut + 1:]
             out.append("        " + line)
         out.append("    };")
+    out += ["    }", ""]
     for woman in (False, True):
         out.append("    /** Where the lips are through a kiss on them (blocks: right, up, ahead of the player), a row a beat: tick, easing, place"
                    + (" (with a woman). */" if woman else ". */"))

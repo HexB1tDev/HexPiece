@@ -162,6 +162,7 @@ public final class SeaTalkServer {
                 Quests.post(player, com.hexhaki.piece.quest.Deed.FAMILY_TALK, npc.m_20148_().toString(), 1);
             }
         }
+        StolenKiss.silent(player);
         FamilyServer.settle(player, npc);
         if (npc instanceof Civilian) {
             mends(player, npc);
@@ -240,6 +241,10 @@ public final class SeaTalkServer {
             return;
         }
         AimServer.silent(player);
+        if (StolenKiss.talks(player, npc)) {
+            StolenKiss.heard(player, npc, c, choice.answer()); // what that kiss was supposed to mean, or not a word of it
+            return;
+        }
         if (choice == SeaTalk.Choice.LEAVE) {
             DialogueServer.left(player, npc);
         } else if (choice == SeaTalk.Choice.TALK || choice.ask() >= 0 || choice.answer() >= 0) {
@@ -266,6 +271,9 @@ public final class SeaTalkServer {
         SeaTalk.Reply reply = SeaTalk.answer(c, choice);
         if (choice == SeaTalk.Choice.FLIRT) {
             Hearts.flirted(player, npc); // their partner may be looking on
+            if (!c.family().partner()) {
+                LongingServer.teach(player, "steal", "Sneak up face to face and hold it to steal a kiss");
+            }
         }
         if (c.family().partner() && Hearts.hurt(npc)) {
             // still hurt by a flirt with somebody else, or cross over a child refused: the three words make it up, and until then there is no kiss and no hug
@@ -744,7 +752,15 @@ public final class SeaTalkServer {
         boolean partner = !(npc instanceof Child) && FamilyServer.stage(player, npc) > 0;
         boolean child = npc instanceof Child c && c.parent().equals(player.m_20148_().toString());
         if (!partner && !child) {
-            return false;
+            if (!kind.equals("meal") || !Hearts.fed(player, npc)) {
+                return false;
+            }
+            // what a first date over a meal waits for (server/StolenKiss)
+            if (!player.m_150110_().f_35937_) {
+                held.m_41774_(1);
+            }
+            JewelGifts.hearts(npc, 5);
+            return true;
         }
         CompoundTag bond = talks(npc).m_128441_(player.m_20148_().toString()) ? talks(npc).m_128469_(player.m_20148_().toString()) : null;
         if (bond == null) {

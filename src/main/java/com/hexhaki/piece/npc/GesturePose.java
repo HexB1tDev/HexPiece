@@ -548,6 +548,8 @@ public final class GesturePose {
             case BEHIND -> woman ? KissTable.BEHIND_HER : KissTable.BEHIND;
             case TWIRL -> woman ? KissTable.TWIRL_HER : KissTable.TWIRL;
             case LETGO -> woman ? KissTable.LETGO_HER : KissTable.LETGO;
+            case SHOVE -> woman ? KissTable.Down.SHOVE_HER : KissTable.Down.SHOVE;
+            case SLAP -> woman ? KissTable.Down.SLAP_HER : KissTable.Down.SLAP;
             default -> woman ? KissTable.EMBRACE_HER : KissTable.EMBRACE;
         };
         float at = t;

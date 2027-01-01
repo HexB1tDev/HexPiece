@@ -4,7 +4,7 @@
 
 Love, dates, marriage and children, a home aboard, and what everybody does when it gets dangerous.
 
-[Falling in love](#falling-in-love) · [Gifts](#gifts) · [Moments together](#moments-together) · [Married](#married) · [Children](#children) · [A helping hand](#a-helping-hand) · [Out together](#out-together) · [A home at sea](#a-home-at-sea) · [When it gets dangerous](#when-it-gets-dangerous)
+[Falling in love](#falling-in-love) · [A stolen kiss](#a-stolen-kiss) · [Gifts](#gifts) · [Moments together](#moments-together) · [Married](#married) · [Children](#children) · [A helping hand](#a-helping-hand) · [Out together](#out-together) · [A home at sea](#a-home-at-sea) · [When it gets dangerous](#when-it-gets-dangerous)
 
 ## Falling in love
 
@@ -25,6 +25,30 @@ Love, dates, marriage and children, a home aboard, and what everybody does when 
   again, and someone new takes over their place in town.
 - **Every loving moment is heard**, softly: kisses, hugs, whispers, giggles, a heartbeat held close, and a whole lullaby hummed in bed. Babies coo.
 - Someone who is with another player can be a friend, but never more: the talk shows **Spoken for** under their name.
+
+## A stolen kiss
+
+There is a shorter way, and a riskier one. **Walk right up to somebody, look them in the face and hold the sneak key for a moment**: you lean in.
+It works on any grown townsperson, pirate or Marine who has nothing else on, whether you have ever spoken or not. What they do is up to them.
+
+| How well they know you | The kiss is taken, about |
+| --- | --- |
+| They cannot stand you | 1 time in 100 |
+| You have never met | 1 time in 25 |
+| Friendly | 1 time in 7 |
+| A friend | 4 times in 10 |
+| Close enough to court | 2 times in 3 |
+| Full trust | nearly always |
+
+- Some tempers say yes more easily than others. Whoever could never fall for you is three times as hard to win over, and someone with another
+  player always says no.
+- **Turned down**, you are pushed away, or slapped. Strangers and the quick-tempered slap most. Either costs a little of their trust, and every
+  further try that day is half as likely. After three they have had enough of you until tomorrow.
+- **Taken**, they kiss you back, and then they ask **what that was supposed to mean**. Ask them on a date, ask them to be yours, tell them you like them, or
+  say it was only a kiss: some laugh, and some are hurt. Walking off without a word hurts as well.
+- **The first date** goes like any other: down by the water, under the stars, over a meal you hand them. At its end they ask what the two of
+  you are now. Say yes, and you are together.
+- **Your own partner** kisses you back whenever you lean in, unless you have to make up first. They mind whom else you kiss, if they see it.
 
 ## Gifts
 

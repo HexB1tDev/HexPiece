@@ -166,6 +166,8 @@ LOVE = {
     "piece.love.covers": [("block.wool.place", 0.9, 0.9), ("block.wool.step", 1.0, 0.8)],
     "piece.love.note": [("block.note_block.chime", 1.0, 1.0)],
     "piece.love.hum": [("block.note_block.flute", 1.0, 1.0)],
+    "piece.love.shove": [("entity.player.attack.knockback", 0.9, 1.15)],
+    "piece.love.slap": [("entity.player.attack.strong", 1.0, 1.6), ("entity.player.attack.strong", 1.0, 1.75)],
 }
 
 # 6.2.3: the Gates of Control (server/WillGates): the menu opened, a gate bound, cleared; the seals forming, humming; the blast up; the

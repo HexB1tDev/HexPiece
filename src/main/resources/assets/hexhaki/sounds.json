@@ -8316,5 +8316,36 @@
         "attenuation_distance": 24
       }
     ]
+  },
+  "piece.love.shove": {
+    "subtitle": "subtitles.hexhaki.piece.love.shove",
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.attack.knockback",
+        "type": "event",
+        "volume": 0.9,
+        "pitch": 1.15,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.love.slap": {
+    "subtitle": "subtitles.hexhaki.piece.love.slap",
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.attack.strong",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.6,
+        "attenuation_distance": 16
+      },
+      {
+        "name": "minecraft:entity.player.attack.strong",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.75,
+        "attenuation_distance": 16
+      }
+    ]
   }
 }

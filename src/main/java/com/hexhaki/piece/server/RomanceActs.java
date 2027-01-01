@@ -94,6 +94,9 @@ public final class RomanceActs {
         java.util.ArrayDeque<Step> then;
         /** What they say as they stand there and ask, in place of the usual word (null: that). */
         Runnable says;
+        /** A kiss the player leaned in for ({@link #takes}): their word of it in place of the usual one, and what comes of it once it is over (null: nothing). */
+        Runnable tells;
+        Runnable after;
 
         Act(UUID player, Kiss kiss, long began) {
             this.player = player;
@@ -142,6 +145,20 @@ public final class RomanceActs {
         Act act = new Act(player.m_20148_(), Kiss.LIPS, npc.m_9236_().m_46467_());
         act.own = true;
         ACTS.put(npc.m_19879_(), act);
+    }
+
+    /**
+     * {@code player} has leaned in to {@code npc}, face to face (server/StolenKiss): the scene at once, a kiss on the lips held by the sneak key
+     * that began it or one turned down; {@code tells} is their word of it, {@code after} what follows once it was played to its end.
+     */
+    static boolean takes(ServerPlayer player, LivingEntity npc, Kiss kiss, Runnable tells, Runnable after) {
+        long now = npc.m_9236_().m_46467_();
+        Act act = new Act(player.m_20148_(), kiss, now);
+        act.tells = tells;
+        act.after = after;
+        ACTS.put(npc.m_19879_(), act);
+        together(npc, player, act, now);
+        return ACTS.get(npc.m_19879_()) == act;
     }
 
     /** {@code npc} comes to {@code player} and asks for something, with {@code word}: theirs once the player answers. */
@@ -541,6 +558,10 @@ public final class RomanceActs {
             return;
         }
         act.said = true;
+        if (act.tells != null) {
+            act.tells.run();
+            return;
+        }
         if (act.kiss == Kiss.LIPS && act.wild) {
             act.wild = false;
             word(npc, player, "wild");
@@ -616,7 +637,7 @@ public final class RomanceActs {
                 }
             }
         } else if (whole && (act.stage == Stage.SCENE || act.playing == Gesture.PARTED)) {
-            LongingServer.eases(player, npc, act.kiss == Kiss.HUG ? Longing.Ask.HUG.eases : Longing.Ask.KISS.eases);
+            LongingServer.eases(player, npc, act.kiss == Kiss.HUG ? Longing.Ask.HUG.eases : Longing.Ask.KISS.eases); // (one's partner only)
         }
         if ((act.stage == Stage.SCENE || act.near != null && act.stage == Stage.PLAY) && !whole) {
             tell(Kiss.OFF, npc, player, act, 0);
@@ -627,6 +648,9 @@ public final class RomanceActs {
             } else if (!whole) {
                 HakiServerController.animate(player, "__clear__", 4);
             }
+        }
+        if (whole && act.after != null) {
+            act.after.run();
         }
     }
 

@@ -40,10 +40,13 @@ public final class LoveSounds {
     /** One note of a tune, and of what is hummed. */
     public static final String NOTE = "piece.love.note";
     public static final String HUM = "piece.love.hum";
+    /** A kiss turned down: both palms to the chest, and a slap. */
+    public static final String SHOVE = "piece.love.shove";
+    public static final String SLAP = "piece.love.slap";
     /** A baby's, a toddler's. */
     public static final String COO = "piece.baby.coo";
     public static final String LAUGH = "piece.baby.giggle";
-    public static final String[] ALL = {LIPS, SMACK, HUG, PAT, STROKE, HANDS, BOOP, SQUISH, WHISPER, GIGGLE, CHUCKLE, SPIN, HEARTBEAT, COVERS, NOTE, HUM, COO, LAUGH};
+    public static final String[] ALL = {LIPS, SMACK, HUG, PAT, STROKE, HANDS, BOOP, SQUISH, WHISPER, GIGGLE, CHUCKLE, SPIN, HEARTBEAT, COVERS, NOTE, HUM, SHOVE, SLAP, COO, LAUGH};
 
     /** What a man's own voice is lower by. */
     private static final float HIS = 0.78F;
@@ -178,6 +181,16 @@ public final class LoveSounds {
                 out.add(new Cue(30, SPIN, 0.45F, 1.15F));
                 out.add(new Cue(kiss.touch, HUG, 0.45F, 1.0F));
                 out.add(new Cue(kiss.touch + 8, GIGGLE, 0.35F, 1.1F));
+            }
+            case SHOVED -> {
+                out.add(new Cue(8, PAT, 0.3F, 1.1F));
+                out.add(new Cue(kiss.touch - 1, SHOVE, 0.6F, 1.0F));
+                out.add(new Cue(kiss.touch + 2, HUG, 0.4F, 0.8F));
+            }
+            case SLAPPED -> {
+                out.add(new Cue(8, PAT, 0.3F, 1.1F));
+                out.add(new Cue(kiss.touch - 3, SPIN, 0.45F, 1.35F));
+                out.add(new Cue(kiss.touch, SLAP, 0.9F, 1.0F));
             }
             default -> {
             }
