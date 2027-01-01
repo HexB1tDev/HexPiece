@@ -400,5 +400,5 @@ Turned down: Poneglyphs and Laugh Tale ("it's not confirmed in the show how it e
     Logia body, blows always land and hurt a fifth more.
     CANCELLING: whoever the darkness holds has no fruit at all: no move, no form, no Logia body, whatever runs ends at once. The Seastone Cuffs' gate does this already (FruitSea.bound, server/Powers.refuse and passives, PikaMoves.inWater), and Powers.set ends Gear 5 from outside the locked files (GearServerController.endGearFive): the Nika fruit's
     own files are not touched.
-    THE DARKNESS: parked as docs/handoff/yami-darkness.patch (yami/DarkArt, tools/preview/YamiShots): perch (on the body), held (in the hand), vortex, pool, sphere, loom (awake). Pure black alone, its shape shown by outline, gaps and how thin it lies; bands and domes turned to the eye, 2,900 to 12,800 quads a form. Waits for HexB1tDev's word on the look;
+    THE DARKNESS: yami/DarkArt, seen with tools/preview/YamiShots, not used by anything in the game yet: perch (on the body), held (in the hand), vortex, pool, sphere, loom (awake). Pure black alone, its shape shown by outline, gaps and how thin it lies; bands and domes turned to the eye, 2,900 to 12,800 quads a form. Waits for HexB1tDev's word on the look;
     the moves are built after it.
