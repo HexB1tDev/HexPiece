@@ -16,6 +16,7 @@ import com.hexhaki.piece.PieceRules;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CGull;
 import com.hexhaki.piece.wanted.BountyPosting;
+import com.hexhaki.piece.wanted.BountyTally;
 import com.hexhaki.piece.wanted.GullFlight;
 import com.hexhaki.piece.wanted.WantedPosterItem;
 import java.util.HashMap;
@@ -53,7 +54,60 @@ public final class BountyPosters {
 
     private static final Map<UUID, Flight> FLIGHTS = WorldMemory.of(new HashMap<>());
 
+    /** What was waiting for each player's next poster when they were last told. */
+    private static final Map<UUID, Long> TOLD = WorldMemory.of(new HashMap<>());
+    /** What the bounty was earned with since the last poster (the HexPiece root): a count and a worth for each kind of deed. */
+    private static final String TALLY = "PosterDeeds";
+
     private BountyPosters() {
+    }
+
+    /** {@code worth} berries earned by {@code deed} (wanted/BountyTally), counted for the next poster. */
+    static void count(CompoundTag root, String deed, long worth) {
+        CompoundTag all = root.m_128469_(TALLY);
+        CompoundTag one = all.m_128469_(deed);
+        one.m_128405_("Count", one.m_128451_("Count") + 1);
+        one.m_128356_("Worth", one.m_128454_("Worth") + worth);
+        all.m_128365_(deed, one);
+        root.m_128365_(TALLY, all);
+    }
+
+    /** What every deed counted for the next poster is worth in all. */
+    private static long counted(CompoundTag root) {
+        CompoundTag all = root.m_128469_(TALLY);
+        long sum = 0L;
+        for (String deed : all.m_128431_()) {
+            sum += all.m_128469_(deed).m_128454_("Worth");
+        }
+        return sum;
+    }
+
+    static void forget(CompoundTag root) {
+        root.m_128473_(TALLY);
+    }
+
+    /** What the bounty was earned with since the last poster, in words ("" nothing kept), and the count begun anew. */
+    private static String deeds(CompoundTag root, long rise) {
+        CompoundTag all = root.m_128469_(TALLY);
+        Map<String, BountyTally.Sum> tally = new HashMap<>();
+        for (String deed : all.m_128431_()) {
+            CompoundTag one = all.m_128469_(deed);
+            tally.put(deed, new BountyTally.Sum(one.m_128451_("Count"), one.m_128454_("Worth")));
+        }
+        forget(root);
+        return BountyTally.told(tally, rise);
+    }
+
+    /** The berries {@code player} has earned since their last poster. */
+    static long waiting(ServerPlayer player) {
+        CompoundTag root = ProfileServer.root(player);
+        return root.m_128441_(POSTED) ? Math.max(0L, root.m_128454_("Renown") - root.m_128454_(POSTED)) : 0L;
+    }
+
+    /** The days until {@code player}'s next poster may come. */
+    static int days(ServerPlayer player) {
+        CompoundTag root = ProfileServer.root(player);
+        return root.m_128441_(POSTED_DAY) ? (int) BountyPosting.daysLeft(today(player), root.m_128454_(POSTED_DAY)) : 0;
     }
 
     /** The bounty the world knows for a pirate's {@code root} (their last poster's; their renown before the first). */
@@ -74,10 +128,9 @@ public final class BountyPosters {
         CompoundTag root = ProfileServer.root(player);
         long today = today(player);
         if (!root.m_128441_(POSTED_DAY)) {
-            // the first check (a new pirate, or one from before 4.5.2): the bounty they have is their poster's, none brought
+            // the first check: a bounty from before there were posters is their poster's, none brought; what was earned since is new
             root.m_128356_(POSTED_DAY, today);
-            root.m_128356_(POSTED, root.m_128454_("Renown"));
-            return;
+            root.m_128356_(POSTED, Math.max(0L, root.m_128454_("Renown") - counted(root)));
         }
         if (BountyPosting.due(today, root.m_128454_(POSTED_DAY), root.m_128454_("Renown"), root.m_128454_(POSTED))) {
             // the bounty is published every five days; the seagull and the poster come only when it lifts them to a higher rank
@@ -87,15 +140,23 @@ public final class BountyPosters {
                 publish(player);
             }
         }
+        // what waits for the next poster, and how long it will, as the P menu shows it beside the bounty
+        long waiting = waiting(player) * 8L + days(player);
+        Long told = TOLD.put(player.m_20148_(), waiting);
+        if (told == null || told != waiting) {
+            PieceNetwork.sendTo(player, ProfileServer.full(player, ProfileServer.of(player)));
+        }
     }
 
-    /** The new bounty published without a poster (no higher rank): the sea hears of it, no seagull and no line in the chat. */
+    /** The new bounty published without a poster (no higher rank): the sea hears of it, and the player what it is for; no seagull. */
     static void publish(ServerPlayer player) {
         CompoundTag root = ProfileServer.root(player);
         long bounty = root.m_128454_("Renown");
+        String why = deeds(root, bounty - posted(root));
         root.m_128356_(POSTED, bounty);
         root.m_128356_(POSTED_DAY, today(player));
         ProfileServer.sync(player);
+        Say.to(player, Say.Look.BOUNTY, "Bounty " + PieceRules.berries(bounty), why.isEmpty() ? "on the new posters" : why);
         NpcBarks.bounty(player); // 4.7.5: the sea's people near say so
         CareerServer.check(player);
     }
@@ -104,11 +165,12 @@ public final class BountyPosters {
     public static void post(ServerPlayer player) {
         CompoundTag root = ProfileServer.root(player);
         long bounty = root.m_128454_("Renown");
+        String why = deeds(root, bounty - posted(root));
         root.m_128356_(POSTED, bounty);
         root.m_128356_(POSTED_DAY, today(player));
         ProfileServer.sync(player);
         String now = ProfileServer.of(player).title();
-        Say.to(player, Say.Look.BOUNTY, "Bounty " + PieceRules.berries(bounty), now + " \u00a77(a seagull brings the poster)");
+        Say.to(player, Say.Look.BOUNTY, "Bounty " + PieceRules.berries(bounty), now + (why.isEmpty() ? "" : ", " + why) + " \u00a77(a seagull brings the poster)");
         NpcBarks.bounty(player); // 4.7.5: the sea's people near say so
         int seed = java.util.concurrent.ThreadLocalRandom.current().nextInt();
         ItemStack poster = WantedPosterItem.of(com.hexhaki.piece.PieceItems.WANTED_POSTER.get(), player.m_36316_().getName(), now, bounty);
@@ -164,6 +226,7 @@ public final class BountyPosters {
     /** Leaving before the poster fell: it is theirs all the same (in their pack). */
     @SubscribeEvent
     public static void loggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        TOLD.remove(event.getEntity().m_20148_());
         Flight flight = FLIGHTS.remove(event.getEntity().m_20148_());
         if (flight != null && event.getEntity() instanceof ServerPlayer player && player.m_9236_().m_46467_() - flight.start() < GullFlight.DROP) {
             ItemStack poster = flight.poster();

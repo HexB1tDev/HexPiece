@@ -70,6 +70,13 @@ public final class SwingView {
     static final double[] KNOCKED_THUMB = {-0.4, 0.8, 0.9};
     static final double KNOCKED_COCK = 60.0;
     static final double KNOCK = 1.6;
+    /**
+     * The iai coiled with the blade out: how long the blade takes to come round into it (ticks), and the blade laid across the view from
+     * the fist, its point to the left where its cut begins; then drawn in to the body by a full hold (the fist, the blade's way, its edge).
+     */
+    static final double COIL_IN = 5.0;
+    static final double[][] COIL = {{0.34, -0.40, -0.94}, {-0.93, 0.28, -0.24}, {0.1, 0.35, -1.0}};
+    static final double[][] COILED = {{0.50, -0.37, -0.78}, {-0.95, 0.15, -0.14}, {0.1, 0.15, -1.0}};
 
     /**
      * A mace's blow. Its weight is at the far end of a long shaft, so laid across the view as a blade is, its head would pass outside the
@@ -100,8 +107,13 @@ public final class SwingView {
     /** What is seen: the blade's frame (its guard) and the right fist's. */
     public record Seen(DrawView.Frame blade, DrawView.Frame right) {
         public DrawView.Pose pose(Katana katana, boolean slim, float equip, float age) {
+            return this.pose(katana, slim, equip, age, katana.blackens() ? 1.0F : 0.45F);
+        }
+
+        /** As above, the blade shining {@code shine}. */
+        public DrawView.Pose pose(Katana katana, boolean slim, float equip, float age, float shine) {
             return new DrawView.Pose(null, DrawView.steps(DrawView.lifted(this.blade, equip, age)), DrawView.swordArm(katana, DrawView.lifted(this.right, equip, age), slim),
-                null, katana.blackens() ? 1.0F : 0.45F);
+                null, shine);
         }
 
         /** This, {@code w} (0 to 1) of the way to {@code other}. */
@@ -222,6 +234,30 @@ public final class SwingView {
         }
         double home = Math.min(end - since, STAYS + OUT);
         return last.toward(held, (t - since - Math.max(0.0, home - OUT)) / Math.min(OUT, home));
+    }
+
+    /**
+     * The iai held with the blade already out ({@link SwordAnims#IAI_DRAWN}), {@code ticks} in, taken up from {@code was}: laid
+     * across the view with its point where its cut ({@link SwordAnims#QUICK_CUT}) begins, drawn in to the body as the hold builds ({@link
+     * #COIL} to {@link #COILED}) and trembling as a charge does; letting it go runs on into the cut.
+     */
+    public static Seen coil(Katana katana, double ticks, Seen was) {
+        double t = Math.max(0.0, ticks);
+        double built = Math.min(1.0, Math.max(0.0, t - COIL_IN) / (SwordRules.CHARGE_MAX - COIL_IN));
+        Seen back = coiled(katana, COIL).toward(coiled(katana, COILED), built);
+        Seen wound = t < COIL_IN ? (was == null ? held(katana) : was).toward(back, t / COIL_IN) : back;
+        DrawView.Frame blade = DrawView.trembled(wound.blade, (float) (t - COIL_IN), katana.size());
+        return new Seen(blade, DrawView.compose(blade, DrawView.relative(wound.blade, wound.right)));
+    }
+
+    private static Seen coiled(Katana katana, double[][] to) {
+        return in(katana, DrawView.byIntent(to[0], to[1], to[2], katana.size(), DrawView.along(katana)));
+    }
+
+    /** How the coil gleams {@code ticks} in: from a held blade's shine to a full charge's. */
+    public static float gleam(Katana katana, double ticks) {
+        double built = Math.min(1.0, Math.max(0.0, ticks) / SwordRules.CHARGE_MAX);
+        return katana.blackens() ? 1.0F : (float) (0.45 + 0.55 * built);
     }
 
     /** {@code u} (0 to 1) of the way through a cut, {@code more} degrees past it. */

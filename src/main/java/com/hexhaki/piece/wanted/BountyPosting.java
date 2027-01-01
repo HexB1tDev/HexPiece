@@ -14,7 +14,8 @@ package com.hexhaki.piece.wanted;
  * When a pirate's bounty is
  * published (pure, tested in WorldTests). A pirate's renown grows as they earn it, but the world (the P menu, the title before their
  * name, the sea's people) knows the bounty of their last poster; every {@link #DAYS} Minecraft days, if it has changed, a new poster is
- * published and a seagull brings it ({@link GullFlight}).
+ * published and a seagull brings it ({@link GullFlight}). The very first one comes as soon as there is anything to print. What waits for the
+ * next one is told beside the bounty ({@link MyPoster}), and each poster says what it is for ({@link BountyTally}).
  */
 public final class BountyPosting {
     private BountyPosting() {
@@ -30,9 +31,9 @@ public final class BountyPosting {
         return Math.floorDiv(dayTime, DAY);
     }
 
-    /** Whether a poster is due: {@link #DAYS} days or more since the last one, and the bounty changed since. */
+    /** Whether a poster is due: {@link #DAYS} days or more since the last one, and the bounty changed since; the first bounty of all at once. */
     public static boolean due(long today, long postedDay, long renown, long posted) {
-        return today - postedDay >= DAYS && renown != posted;
+        return renown != posted && (posted <= 0L || today - postedDay >= DAYS);
     }
 
     /** Whether a bounty going from {@code posted} to {@code renown} lifts a pirate of {@code deeds} to a higher rank (a poster brought then). */

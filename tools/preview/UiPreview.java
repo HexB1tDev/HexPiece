@@ -2332,6 +2332,8 @@ public class UiPreview {
             int w = (Integer) shot[4];
             int h = (Integer) shot[5];
             LogbookView.Layout layout = LogbookView.Layout.of(w, h);
+            com.hexhaki.piece.wanted.MyPoster.waiting = (Integer) shot[3] >= 0 ? 0L : 45_000_000L; // (what waits for the next poster)
+            com.hexhaki.piece.wanted.MyPoster.days = 3;
             save(dir, (String) shot[0], w, h, c -> LogbookView.draw(c, layout, data, state, (String) shot[2], 7.2));
         }
         // the Bank page: a captain with savings, all or a thousand picked, a small screen, nothing owned yet

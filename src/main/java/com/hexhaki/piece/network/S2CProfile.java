@@ -20,11 +20,11 @@ import net.minecraftforge.network.NetworkEvent;
 
 /**
  * A player's HexPiece profile as a client sees it: gender, side, style, renown, the rank before their name, the title, the aura, the head effect and
- * the jewels ({@code jewels}: jewel/Wear.pack) and the named treasure ({@code trove}: server/TroveServer.told) they wear for everyone that player is seen by; the masteries, whether the start menu was done and the deeds of their rank only for the player
+ * the jewels ({@code jewels}: jewel/Wear.pack) and the named treasure ({@code trove}: server/TroveServer.told) they wear for everyone that player is seen by; the masteries, whether the start menu was done and the deeds of their rank, and what their next poster will add to the bounty and when ({@code waiting}, {@code days}), only for the player
  * themselves ({@code full}).
  */
 public record S2CProfile(int entity, int gender, int faction, int style, boolean full, boolean chosen, int[] mastery, long renown,
-                         String title, String aura, String head, int jewels, int trove, int rank, CareerRules.Deeds deeds) {
+                         String title, String aura, String head, int jewels, int trove, int rank, CareerRules.Deeds deeds, long waiting, int days) {
     public static void encode(S2CProfile message, FriendlyByteBuf buffer) {
         buffer.writeInt(message.entity);
         buffer.writeByte(message.gender);
@@ -47,6 +47,8 @@ public record S2CProfile(int entity, int gender, int faction, int style, boolean
             buffer.writeShort(message.deeds.captains());
             buffer.writeShort(message.deeds.warlords());
             buffer.writeShort(message.deeds.islands());
+            buffer.m_130103_(message.waiting);
+            buffer.writeByte(message.days);
         }
     }
 
@@ -64,7 +66,7 @@ public record S2CProfile(int entity, int gender, int faction, int style, boolean
         int rank = buffer.readByte();
         boolean full = buffer.readBoolean();
         if (!full) {
-            return new S2CProfile(entity, gender, faction, style, false, false, new int[0], renown, title, aura, head, jewels, trove, rank, CareerRules.Deeds.NONE);
+            return new S2CProfile(entity, gender, faction, style, false, false, new int[0], renown, title, aura, head, jewels, trove, rank, CareerRules.Deeds.NONE, 0L, 0);
         }
         boolean chosen = buffer.readBoolean();
         int[] mastery = new int[Math.max(0, Math.min(32, buffer.readByte()))];
@@ -72,7 +74,8 @@ public record S2CProfile(int entity, int gender, int faction, int style, boolean
             mastery[i] = buffer.readShort();
         }
         CareerRules.Deeds deeds = new CareerRules.Deeds(buffer.readShort(), buffer.readShort(), buffer.readShort());
-        return new S2CProfile(entity, gender, faction, style, true, chosen, mastery, renown, title, aura, head, jewels, trove, rank, deeds);
+        return new S2CProfile(entity, gender, faction, style, true, chosen, mastery, renown, title, aura, head, jewels, trove, rank, deeds,
+            Math.max(0L, buffer.m_130258_()), Math.max(0, buffer.readByte()));
     }
 
     public static void handle(S2CProfile message, Supplier<NetworkEvent.Context> supplier) {

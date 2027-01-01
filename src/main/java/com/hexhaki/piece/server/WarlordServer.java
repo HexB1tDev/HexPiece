@@ -494,7 +494,7 @@ public final class WarlordServer {
             LegendServer.beaten(p, as, w.dread());
             Faction side = ProfileServer.of(p).faction();
             if (side.choice() && (side != Faction.MARINE || who.side != Faction.MARINE)) {
-                ProfileServer.addRenown(p, Math.round(CareerRules.WARLORD_WORTH * who.worth * part)); // a Marine earns nothing by a Marine's fall
+                ProfileServer.addRenown(p, Math.round(CareerRules.WARLORD_WORTH * who.worth * part), com.hexhaki.piece.wanted.BountyTally.WARLORD); // a Marine earns nothing by a Marine's fall
             }
             CareerServer.check(p);
         }

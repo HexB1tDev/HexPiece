@@ -120,7 +120,7 @@ public final class PieceNetwork {
      * 137 (2.4.3): whether a quest board opens or is only read anew (S2CBoard).
      * 138 (2.4.6): a new item, the guns' bullets (gun/BulletItem).
      * 139 (2.5.2): what Visual Haki sees ahead (S2CPerceive: blows on their way, where foes will stand, shots in the air). */
-    private static final String PROTOCOL = "139";
+    private static final String PROTOCOL = "140";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;

@@ -559,7 +559,11 @@ public final class LogbookView {
         }
         String worth = PieceRules.berries(p.renown());
         String worthLabel = "BOUNTY";
-        int worthW = Math.max(c.width(worth), c.width(worthLabel));
+        // what the next poster adds to it, and when: a bounty never rises out of nowhere
+        long waiting = com.hexhaki.piece.wanted.MyPoster.waiting;
+        int days = com.hexhaki.piece.wanted.MyPoster.days;
+        String more = waiting <= 0L || !p.faction().choice() ? "" : "+" + com.hexhaki.piece.career.CareerRules.brief(waiting) + (days > 1 ? " in " + days + " days" : days == 1 ? " tomorrow" : " soon");
+        int worthW = Math.max(c.width(worth), c.width(worthLabel) + (more.isEmpty() ? 0 : c.width(more) + 6));
         int right = l.x1 - 24;
         int nx = fx + 34;
         int room = right - worthW - 12 - nx;
@@ -573,6 +577,9 @@ public final class LogbookView {
             c.text(c.fit(worn, room - c.width(sub) - 10), nx + c.width(sub) + 10, l.y0 + 20, DeckUi.BRASS, false);
         }
         c.text(worthLabel, right - c.width(worthLabel), l.y0 + 7, DeckUi.BRASS_DARK, false);
+        if (!more.isEmpty()) {
+            c.text(more, right - c.width(worthLabel) - 6 - c.width(more), l.y0 + 7, DeckUi.DIM, false);
+        }
         c.text(worth, right - c.width(worth), l.y0 + 18, DeckUi.BRASS_LIGHT, false);
     }
 

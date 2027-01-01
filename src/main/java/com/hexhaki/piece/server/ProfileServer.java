@@ -132,7 +132,7 @@ public final class ProfileServer {
      * Bounty for beating someone of the other side. It is published with the next poster (server/BountyPosters): what is earned waits for
      * it, and a new title is announced then.
      */
-    public static void addRenown(ServerPlayer player, long amount) {
+    public static void addRenown(ServerPlayer player, long amount, String deed) {
         PieceProfile profile = of(player);
         if (!profile.faction().choice() || amount <= 0) {
             return;
@@ -142,6 +142,7 @@ public final class ProfileServer {
             (int) Math.min(Integer.MAX_VALUE, Math.max(1L, amount / 1000L)));
         CompoundTag root = root(player);
         root.m_128356_("Renown", root.m_128454_("Renown") + amount);
+        BountyPosters.count(root, deed, amount);
     }
 
     /** {@code player}'s bounty set to {@code value} berries, published at once with its poster; returns it (0 for a drifter, who has none). */
@@ -152,6 +153,8 @@ public final class ProfileServer {
         }
         long after = Math.max(0L, value);
         root(player).m_128356_("Renown", after);
+        root(player).m_128356_(BountyPosters.POSTED, after); // set, not earned: its poster has no deeds to name
+        BountyPosters.forget(root(player));
         BountyPosters.post(player);
         return after;
     }
@@ -159,14 +162,15 @@ public final class ProfileServer {
     static S2CProfile full(ServerPlayer player, PieceProfile profile) {
         return new S2CProfile(player.m_19879_(), profile.gender().ordinal(), profile.faction().ordinal(), profile.style().ordinal(), true,
             profile.chosen(), profile.mastery().clone(), profile.renown(), Quests.title(player), LegendServer.worn(player),
-            LegendServer.head(player), JewelServer.packed(player), TroveServer.told(player), profile.rank(), profile.deeds());
+            LegendServer.head(player), JewelServer.packed(player), TroveServer.told(player), profile.rank(), profile.deeds(),
+            BountyPosters.waiting(player), BountyPosters.days(player));
     }
 
     static S2CProfile seen(ServerPlayer player, PieceProfile profile) {
         // 4.5.1: the renown too (the title before their name is everyone's to see, as a bounty is)
         return new S2CProfile(player.m_19879_(), profile.gender().ordinal(), profile.faction().ordinal(), profile.style().ordinal(), false,
             false, new int[0], profile.renown(), Quests.title(player), LegendServer.worn(player), LegendServer.head(player), JewelServer.packed(player), TroveServer.told(player), profile.rank(),
-            CareerRules.Deeds.NONE);
+            CareerRules.Deeds.NONE, 0L, 0);
     }
 
     /** The player told everything, everyone who sees them what shows. */

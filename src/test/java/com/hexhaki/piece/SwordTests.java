@@ -162,6 +162,35 @@ public final class SwordTests {
         }
     }
 
+    /** The iai held with the blade already out: taken from the hold, seen to build in the view the whole time, and its cut running on from it. */
+    private static void coiled(Katana katana) {
+        SwingView.Seen held = SwingView.held(katana);
+        Check.that(angle(SwingView.coil(katana, 0.0, null), held) < 1.0, katana + ": the iai with the blade out begins at the hold");
+        Check.that(angle(SwingView.coil(katana, 8.0, null), held) > 40.0, katana + ": the blade is brought round into it at once");
+        for (double t = 6.0; t <= 60.0; t += 1.0) {
+            SwingView.Seen s = SwingView.coil(katana, t, null);
+            double[] p = s.blade().p();
+            double[] way = blade(s);
+            double mid = 6.0 * katana.size() / 16.0;
+            double ahead = -(p[2] + way[2] * mid);
+            double side = Math.toDegrees(Math.atan2(p[0] + way[0] * mid, ahead));
+            double up = Math.toDegrees(Math.atan2(p[1] + way[1] * mid, ahead));
+            Check.that(ahead > 0.1 && Math.abs(side) < 40.0 && up < -2.0 && up > -32.0, katana + ": the blade in sight under the crosshair, held "
+                + t + " ticks (" + side + ", " + up + ")");
+        }
+        Check.that(angle(SwingView.coil(katana, 10.0, null), SwingView.coil(katana, 40.0, null)) > 3.0, katana + ": and drawn in as it builds");
+        Check.that(SwingView.gleam(katana, 40.0) > 0.95F, katana + ": gleaming when it is full");
+        SwingView.Seen last = SwingView.coil(katana, 30.0, null);
+        Check.that(angle(SwingView.at(katana, SwordAnims.QUICK_CUT, 0.0, last, false), last) < 1.0, katana + ": its cut begins where it was held");
+    }
+
+    /** The angle between two seen blades (degrees). */
+    private static double angle(SwingView.Seen a, SwingView.Seen b) {
+        double[] u = blade(a);
+        double[] v = blade(b);
+        return Math.toDegrees(Math.acos(Math.max(-1.0, Math.min(1.0, u[0] * v[0] + u[1] * v[1] + u[2] * v[2]))));
+    }
+
     /** Where the middle of a mace's head is seen: degrees right of the crosshair, and up. */
     private static double[] head(SwingView.Seen s, Katana k) {
         double[] way = blade(s);
@@ -1891,6 +1920,8 @@ public final class SwordTests {
             int in = Math.max(0, BladePaths.sheathTick(SwordAnims.name(SwordAnims.SHEATHE, katana)));
             whole("held", katana, 0, (k, slim, t) -> com.hexhaki.piece.sword.DrawView.held(k, slim, 0.0F, t));
             whole("charge", katana, 60, (k, slim, t) -> com.hexhaki.piece.sword.DrawView.charge(k, slim, t, 0.0F, t));
+            whole("iai held, drawn", katana, 60, (k, slim, t) -> SwingView.coil(k, t, null).pose(k, slim, 0.0F, t, SwingView.gleam(k, t)));
+            coiled(katana);
             if (katana.carry() == Katana.Carry.BACK) {
                 whole("draw", katana, draw, (k, slim, t) -> com.hexhaki.piece.sword.DrawView.backDraw(k, slim, t, free, 0.0F, t));
                 whole("sheathing", katana, home, (k, slim, t) -> com.hexhaki.piece.sword.DrawView.backSheathe(k, slim, t, in, 0.0F, t));

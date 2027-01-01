@@ -47,6 +47,8 @@ import org.joml.Quaternionf;
  *       along the saya's curve as the saya is drawn back, the point leaving the mouth and the blade whipping across the view, settling
  *       into the hand;</li>
  *   <li>drawn between cuts: the blade up from the right hand, the right arm on its handle;</li>
+ *   <li>the iai held with the blade already out: laid across the view, drawn in to the body and trembling as it builds, its cut running on
+ *       from there (sword/SwingView.coil);</li>
  *   <li>the right click's charge: the blade drawn back over the right shoulder, trembling as it builds (from the saya, drawn
  *       straight up into it);</li>
  *   <li>the sheathing: the flick clean, the blade swung back and laid at the mouth, slid home slowly, the guard home, the hands back to
@@ -151,6 +153,15 @@ public final class HolsterHand {
                 // own frames (its grip, then its push), held there until it is let go
                 pose = DrawView.draw(katana, slim, iaiFrame(ticks), SwordAnims.duration(SwordAnims.DRAW, katana),
                     BladePaths.drawTick(SwordAnims.name(SwordAnims.DRAW, katana)), equip, age);
+            } else if (anim == SwordAnims.IAI_DRAWN || anim == SwordAnims.IAI) {
+                // the iai held with the blade already out (or off the back: no saya to hold it in): laid across the view, drawn in as it builds
+                if (anim != swingAnim || SwordClient.start(id) != swingStart || katana != swingKatana) {
+                    swingAnim = anim;
+                    swingStart = SwordClient.start(id);
+                    swingKatana = katana;
+                    swingFrom = System.nanoTime() - lastAt < 250_000_000L ? last : null;
+                }
+                pose = SwingView.coil(katana, ticks, swingFrom).pose(katana, slim, equip, age, SwingView.gleam(katana, ticks));
             } else if (SwordAnims.drawn(anim, ticks, katana)) {
                 pose = DrawView.held(katana, slim, equip, age);
             } else if (back) {

@@ -24,7 +24,20 @@ sea's own people, and they come for you.
 | **Yonko** | 2.5 billion | 2 islands held | 200,000 Hexes |
 | **King Of The Pirates** | 5 billion | 3 islands held and every warlord beaten | 500,000 Hexes |
 
-A warlord beaten is worth 30 million and more, a siege's commander 400 million.
+### What makes a bounty
+
+| Deed | Worth |
+| --- | --- |
+| A townsperson saved from an attacker | 1 million |
+| A Marine beaten: recruit, seaman, petty officer, lieutenant | 2.5, 5, 9 and 20 million |
+| A Marine captain, a vice admiral | 35 and 120 million |
+| A warlord | 30 million and more |
+| A siege's commander | 400 million |
+| A player with a bounty | a tenth of theirs, 100 million at most |
+
+The first bounty is published at once. From then on the posters are printed every five days of the game, and a seagull brings one when the
+name has risen to a higher rank. What has been earned since the last one waits for the next: the log (`P`) shows it beside the bounty, with the
+days that are left, and every new poster says what it is for.
 
 ## A player's bounty
 

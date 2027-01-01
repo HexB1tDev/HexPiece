@@ -471,7 +471,7 @@ public final class SiegeServer {
             }
             Faction side = ProfileServer.of(p).faction();
             if (side.choice() && (side != Faction.MARINE || s.foes != Faction.MARINE)) {
-                ProfileServer.addRenown(p, Math.round(CareerRules.ADMIRAL_WORTH * part));
+                ProfileServer.addRenown(p, Math.round(CareerRules.ADMIRAL_WORTH * part), com.hexhaki.piece.wanted.BountyTally.ADMIRAL);
             }
             HexServer.earn(p, Math.round(w.who().hexes * part), s.name + " taken");
             ProgressServer.award(p, com.hexhaki.piece.progress.ProgressConfig.get().xp("legend") * w.who().worth * part, "a siege won");

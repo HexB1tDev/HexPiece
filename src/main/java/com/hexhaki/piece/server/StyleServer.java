@@ -585,7 +585,7 @@ public final class StyleServer {
         if (event.getEntity() instanceof ServerPlayer victim) {
             com.hexhaki.piece.PieceProfile them = ProfileServer.of(victim);
             if (them.faction() == side.enemy()) {
-                ProfileServer.addRenown(killer, PieceRules.renownForRank(them.rank()));
+                ProfileServer.addRenown(killer, PieceRules.renownForRank(them.rank()), com.hexhaki.piece.wanted.BountyTally.rank(them.rank()));
                 CareerServer.beaten(killer, them.rank());
             }
             return;
@@ -596,12 +596,12 @@ public final class StyleServer {
             Long last = HELPED.get(killer.m_20148_());
             if (last == null || now - last >= HELP_EVERY) {
                 HELPED.put(killer.m_20148_(), now);
-                ProfileServer.addRenown(killer, PieceRules.HELP_CIVILIAN);
+                ProfileServer.addRenown(killer, PieceRules.HELP_CIVILIAN, com.hexhaki.piece.wanted.BountyTally.FOLK);
             }
         }
         int rank = NpcSides.rankIfEnemy(event.getEntity(), side);
         if (rank >= 0) {
-            ProfileServer.addRenown(killer, PieceRules.renownForRank(rank)); // by its rank, as a player's
+            ProfileServer.addRenown(killer, PieceRules.renownForRank(rank), com.hexhaki.piece.wanted.BountyTally.rank(rank)); // by its rank, as a player's
             CareerServer.beaten(killer, rank);
         }
     }

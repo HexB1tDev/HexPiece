@@ -9,12 +9,15 @@
  * See LICENSE, LEGAL.md and CREDITS.md.
  */
 import com.hexhaki.piece.sword.DrawView;
+import com.hexhaki.piece.sword.SwingView;
 
 /**
  * How a sheathed or drawn sword lies in the hand, in the first person (client/sword/HolsterHand):
  * {@code HiltEyes string:KEY/POSE[/TICK] OUT/ WxH 0-0:1}, POSE holster, held, charge, draw or sheathe.
  */
 public final class HiltEyes extends EyeShots {
+    /** How long the iai is held before it is let go here (ticks). */
+    static final float HOLD = 30.0F;
     private String pose;
     private float tick;
 
@@ -38,6 +41,10 @@ public final class HiltEyes extends EyeShots {
             case "held" -> DrawView.held(this.katana, false, 0.0F, 0.0F);
             case "charge" -> DrawView.charge(this.katana, false, this.tick, 0.0F, 0.0F);
             case "chargedraw" -> DrawView.chargeDraw(this.katana, false, this.tick, 0.0F, 0.0F);
+            case "coil" -> SwingView.coil(this.katana, this.tick, null).pose(this.katana, false, 0.0F, 0.0F, SwingView.gleam(this.katana, this.tick));
+            case "iai" -> this.tick < HOLD ? SwingView.coil(this.katana, this.tick, null).pose(this.katana, false, 0.0F, 0.0F, SwingView.gleam(this.katana, this.tick))
+                : SwingView.at(this.katana, com.hexhaki.piece.sword.SwordAnims.QUICK_CUT, this.tick - HOLD, SwingView.coil(this.katana, HOLD, null), false)
+                    .pose(this.katana, false, 0.0F, 0.0F);
             case "draw" -> DrawView.draw(this.katana, false, this.tick, 28.0F, 20.0F, 0.0F, 0.0F);
             default -> DrawView.sheathe(this.katana, false, this.tick, 24.0F, 21.0F, 0.0F, 0.0F);
         };

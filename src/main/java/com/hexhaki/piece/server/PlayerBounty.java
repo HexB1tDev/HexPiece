@@ -58,7 +58,7 @@ final class PlayerBounty {
         long hexes = BountyClaim.hexes(bounty, before);
         long rise = BountyClaim.rise(bounty, before);
         HexServer.earn(by, hexes, "The bounty on " + name);
-        ProfileServer.addRenown(by, rise);
+        ProfileServer.addRenown(by, rise, com.hexhaki.piece.wanted.BountyTally.HEAD);
         PieceNetwork.sendTo(by, S2CAlert.of(AlertView.Kind.BOUNTY, "BOUNTY COLLECTED", name, HexRules.say(hexes),
             rise > 0L ? "Your own bounty rises by " + PieceRules.berries(rise) : ""));
         Say.to(by, Say.Look.BOUNTY, name, "brought down, worth " + PieceRules.berries(bounty) + " \u00a77(" + BountyClaim.said(hexes, rise) + ")");

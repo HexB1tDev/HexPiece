@@ -535,6 +535,23 @@ public final class WorldTests {
             && com.hexhaki.piece.wanted.BountyPosting.day(24_000) == 1, "a day is 24,000 ticks");
         Check.that(!com.hexhaki.piece.wanted.BountyPosting.due(4, 0, 9, 1) && com.hexhaki.piece.wanted.BountyPosting.due(5, 0, 9, 1)
             && !com.hexhaki.piece.wanted.BountyPosting.due(9, 0, 9, 9), "a poster every five days, and only when the bounty changed");
+        Check.that(com.hexhaki.piece.wanted.BountyPosting.due(0, 0, 2_500_000L, 0) && !com.hexhaki.piece.wanted.BountyPosting.due(9, 0, 0, 0),
+            "the first bounty is published at once, never saved up for days");
+        java.util.Map<String, com.hexhaki.piece.wanted.BountyTally.Sum> tally = new java.util.HashMap<>();
+        Check.that(com.hexhaki.piece.wanted.BountyTally.told(tally, 0L).isEmpty(), "nothing done, nothing said");
+        Check.that(com.hexhaki.piece.wanted.BountyTally.told(tally, 5L).equals("for older deeds"), "a rise nobody counted is older deeds'");
+        tally.put(com.hexhaki.piece.wanted.BountyTally.rank(0), new com.hexhaki.piece.wanted.BountyTally.Sum(30, 75_000_000L));
+        tally.put(com.hexhaki.piece.wanted.BountyTally.rank(5), new com.hexhaki.piece.wanted.BountyTally.Sum(1, 120_000_000L));
+        tally.put(com.hexhaki.piece.wanted.BountyTally.rank(1), new com.hexhaki.piece.wanted.BountyTally.Sum(2, 10_000_000L));
+        Check.that(com.hexhaki.piece.wanted.BountyTally.told(tally, 0L).equals("for a vice admiral, 30 recruits and 2 seamen"),
+            "a poster says what it is for, the greatest first: " + com.hexhaki.piece.wanted.BountyTally.told(tally, 0L));
+        Check.that(com.hexhaki.piece.wanted.BountyTally.told(tally, 205_000_000L).equals("for a vice admiral, 30 recruits and 2 seamen")
+            && com.hexhaki.piece.wanted.BountyTally.told(tally, 205_000_001L).equals("for a vice admiral, 30 recruits, 2 seamen and older deeds"),
+            "what the counted deeds do not explain is older deeds'");
+        tally.put(com.hexhaki.piece.wanted.BountyTally.ADMIRAL, new com.hexhaki.piece.wanted.BountyTally.Sum(1, 400_000_000L));
+        tally.put(com.hexhaki.piece.wanted.BountyTally.FOLK, new com.hexhaki.piece.wanted.BountyTally.Sum(3, 3_000_000L));
+        Check.that(com.hexhaki.piece.wanted.BountyTally.told(tally, 0L).equals("for an admiral beaten back, a vice admiral, 30 recruits, 2 seamen and more"),
+            "and no more than four kinds: " + com.hexhaki.piece.wanted.BountyTally.told(tally, 0L));
         Check.that(com.hexhaki.piece.wanted.BountyPosting.daysLeft(3, 0) == 2 && com.hexhaki.piece.wanted.BountyPosting.daysLeft(8, 0) == 0,
             "the days left");
         for (long seed : new long[] {1L, 77L, -5L, 123456789L}) {
